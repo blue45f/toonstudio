@@ -1,4 +1,4 @@
-import { Scene3dInplaceError } from "../scene3d/integration/scene3d-inplace-contract";
+import { Scene3dInplaceError } from "../scene-3d/core-runtime/integration/scene3d-inplace-contract";
 import { loadStudioBg3dModelLibraryModule } from "./studio-bg3d-model-library-loader";
 import {
   admitAndCacheStudioBg3dModel,
@@ -18,8 +18,8 @@ import { fingerprintStudioBg3dModelSourceRestriction, readStudioBg3dEffectiveMod
 import type {
   Scene3dInplacePrepared,
   Scene3dInplaceSelection,
-} from "../scene3d/integration/scene3d-inplace-controller";
-import type { SpecialistArtifact } from "../scene3d/specialists/specialist-contract";
+} from "../scene-3d/core-runtime/integration/scene3d-inplace-controller";
+import type { SpecialistArtifact } from "../scene-3d/core-runtime/specialists/specialist-contract";
 import type { StudioBg3dModelRootCacheEntry } from "./studio-bg3d-model-runtime-admission";
 import type { Bg3dModelAtomicImportDispositionV12 } from "./bg3d-model-library";
 import type { StudioBg3dInplaceToolsContext } from "./studio-bg3d-inplace-tools-context";

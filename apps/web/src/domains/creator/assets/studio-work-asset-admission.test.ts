@@ -5,7 +5,7 @@ import {
   createStudioWorkAssetInitialImageDescriptor,
   readBoundedStudioWorkAssetLocalImage,
   replaceStudioWorkAssetSourceAcrossHistory,
-} from "../studio-work-asset-admission";
+} from "../project/work-asset-admission";
 
 import {
   STUDIO_WORK_ASSET_IMAGE_ADMISSION_OPT_IN_TOKEN,

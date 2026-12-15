@@ -1,4 +1,4 @@
-import { isEffectivelyHidden } from "../studio-layers";
+import { isEffectivelyHidden } from "../layer/layers";
 import { buildStudioPackageArchiveBlob, type StudioPackageArchiveEntry } from "../studio-package-archive";
 import { createStudioDownloadFileName } from "./studio-download-file-name";
 import {

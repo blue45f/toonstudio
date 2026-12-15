@@ -2,7 +2,7 @@ import type { ComponentType } from "react";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
-import { useStudioOnDemandModule } from "../useStudioOnDemandModule";
+import { useStudioOnDemandModule } from "../workspace/useStudioOnDemandModule";
 
 /** 선택 패널의 실패는 열린 월드에 영향을 주지 않고 사용자가 명시적으로 다시 불러온다. */
 export function createStudioVirtualSpacePanel<Props extends object>(load: () => Promise<{ default: ComponentType<Props> | ComponentType<never> }>) {

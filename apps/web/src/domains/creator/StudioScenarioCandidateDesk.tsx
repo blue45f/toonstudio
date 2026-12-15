@@ -20,7 +20,7 @@ import {
   type StudioScenarioImageVariationStrategy,
 } from "./ai/studio-scenario-candidate-workflow";
 
-import type { ScenarioImageQualityProfile, ScenarioPreviewItem } from "./studio-scenario-layout";
+import type { ScenarioImageQualityProfile, ScenarioPreviewItem } from "./workspace/scenario-layout";
 
 export interface StudioScenarioCandidateDeskProps {
   readonly items: readonly ScenarioPreviewItem[];

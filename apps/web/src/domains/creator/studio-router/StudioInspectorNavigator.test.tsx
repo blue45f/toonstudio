@@ -11,8 +11,8 @@ import {
   type StudioCommandSearchRequest,
 } from "../studio-help-center-channel";
 import { STUDIO_IMAGE_INSPECTOR_SECTIONS } from "../studio-inspector-layout";
-import { createStudioInspectorTabA11y } from "../studio-inspector-tab-a11y";
-import { StudioInspectorNavigator } from "../StudioInspectorNavigator";
+import { createStudioInspectorTabA11y } from "../inspector/inspector-tab-a11y";
+import { StudioInspectorNavigator } from "../inspector/StudioInspectorNavigator";
 
 import type { StudioInspectorLayout } from "../studio-inspector-layout";
 

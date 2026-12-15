@@ -10,8 +10,8 @@ import { deserializeWorkbench, loadWorkbenchFromLocalDb, saveWorkbenchToLocalDb,
 import { boundedDocumentHistory, retainedDocumentBytes, validateCharacterImages } from "./layered-stage-document-memory";
 import { assertWorkbenchLayeredExportFits } from "./layered-stage-export-budget";
 import { captureLayeredStageStorageGuard } from "./layered-stage-storage-authority";
-import { isStudioLocalDatabaseCommitOutcomeUnknownError } from "../studio-local-database-commit-outcome";
-import { studioLocalDatabaseOwnershipBusyUserMessage } from "../studio-local-database-ownership";
+import { isStudioLocalDatabaseCommitOutcomeUnknownError } from "../workspace/local-database-commit-outcome";
+import { studioLocalDatabaseOwnershipBusyUserMessage } from "../workspace/local-database-ownership";
 import type { LayeredStageRecoveryPreview } from "./layered-stage-storage-recovery";
 
 interface DocumentSnapshot {
@@ -107,7 +107,7 @@ export function useLayeredStageDocument(actorId: string | null, documentId = "lo
     const load = async () => {
       // 명시적 재시도에서만 다른 탭과 경합해 실패한 연결을 풀고 다시 연다.
       if (loadAttempt > 0) {
-        const { resetFailedStudioLocalDatabaseOwnership } = await import("../studio-local-database-runtime");
+        const { resetFailedStudioLocalDatabaseOwnership } = await import("../workspace/local-database-runtime");
         if (cancelled || current.current !== expected) return null;
         await resetFailedStudioLocalDatabaseOwnership();
         if (cancelled || current.current !== expected) return null;

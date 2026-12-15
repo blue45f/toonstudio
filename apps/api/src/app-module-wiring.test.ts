@@ -39,8 +39,8 @@ import { StudioAiModule } from "./modules/studio-ai/studio-ai.module";
 import { StudioAiService } from "./modules/studio-ai/studio-ai.service";
 import { StudioFreeAiController } from "./modules/studio-ai/studio-openai-creative-assist.controller";
 import { StudioOpenAiCreativeAssistService } from "./modules/studio-ai/studio-openai-creative-assist.service";
-import { HandoffProofAndGuestController } from "./modules/studio-ecosystem/handoff-proof-and-guest.controller";
-import { HandoffProofAndGuestService } from "./modules/studio-ecosystem/handoff-proof-and-guest.service";
+import { HandoffProofAndGuestController } from "./modules/studio-ecosystem/handoff-guest-proof.controller";
+import { HandoffProofAndGuestService } from "./modules/studio-ecosystem/handoff-guest-proof.service";
 import { StudioEcosystemModule } from "./modules/studio-ecosystem/studio-ecosystem.module";
 import { dbPool } from "./platform/database";
 

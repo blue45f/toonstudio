@@ -11,7 +11,7 @@
  * - evidence_id: ev_0c6a677d38f821a7c782b943662be657510c27ee397e744fa128f63a1ca2d1fa
  */
 
-import type { StudioImageDataLike } from "../studio-filters";
+import type { StudioImageDataLike } from "../filter/filters";
 
 export const STUDIO_LAYER_EXPRESSION_MODES = [
   "color",

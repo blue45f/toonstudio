@@ -16,9 +16,9 @@ import {
   selectiveHslToFlat,
   type BandAdjust,
   type SelectiveHsl,
-} from "../studio-selective-hsl";
+} from "../workspace/selective-hsl";
 
-import type { StudioImageDataLike } from "../studio-filters";
+import type { StudioImageDataLike } from "../filter/filters";
 
 // ---- 테스트용 가짜 ImageData 빌더 ----
 

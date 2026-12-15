@@ -1,16 +1,16 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { computeStudioImageTraceGridJob } from "../studio-image-trace-grid";
+import { computeStudioImageTraceGridJob } from "../workspace/image-trace-grid";
 import { studioImageTracePreset } from "../studio-image-trace";
 import {
   runStudioImageTraceWorker,
   type StudioImageTraceWorkerLike,
-} from "../studio-image-trace-worker-client";
+} from "../workspace/image-trace-worker-client";
 import {
   STUDIO_IMAGE_TRACE_WORKER_PROTOCOL_VERSION,
   type StudioImageTraceWorkerResponseMessage,
   type StudioImageTraceWorkerRunMessage,
-} from "../studio-image-trace-worker-protocol";
+} from "../workspace/image-trace-worker-protocol";
 
 function rgba(pixels: ReadonlyArray<readonly [number, number, number, number]>): Uint8ClampedArray {
   const data = new Uint8ClampedArray(pixels.length * 4);
@@ -169,14 +169,14 @@ describe("runStudioImageTraceWorker — worker 모드", () => {
     const request = sampleRequest();
     const expected = computeStudioImageTraceGridJob(request.data, request.width, request.height, request.preset);
     expect(expected).not.toBeNull();
-    const bridge = await import("../wasm64-runtime-bridge/studio-wasm64-drawing-tools-bridge");
+    const bridge = await import("../wasm64/runtime-bridge/studio-wasm64-drawing-tools-bridge");
     const initial = bridge.isStudioWasmDrawingToolsAccelerationEnabled();
     const post = vi.fn();
     const warm = vi.fn();
     vi.stubGlobal("postMessage", post);
     vi.stubGlobal("onmessage", null);
     vi.stubGlobal("location", new URL("https://trace.test/"));
-    vi.doMock("../wasm64-runtime-bridge/wasm64-extended-suite-loader", () => ({
+    vi.doMock("../wasm64/runtime-bridge/wasm64-extended-suite-loader", () => ({
       loadStudioWasm64ExtendedSuiteRuntime: warm,
     }));
     try {
@@ -195,7 +195,7 @@ describe("runStudioImageTraceWorker — worker 모드", () => {
       expect(warm).not.toHaveBeenCalled();
     } finally {
       bridge.setStudioWasmDrawingToolsAccelerationEnabled(initial);
-      vi.doUnmock("../wasm64-runtime-bridge/wasm64-extended-suite-loader");
+      vi.doUnmock("../wasm64/runtime-bridge/wasm64-extended-suite-loader");
       vi.unstubAllGlobals();
     }
   });

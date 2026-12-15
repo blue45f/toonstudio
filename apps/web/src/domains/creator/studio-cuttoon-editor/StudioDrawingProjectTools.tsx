@@ -3,8 +3,8 @@ import { useMemo, type ReactNode } from "react";
 
 import { useMediaQuery } from "@/shared/hooks/use-media-query";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
-import { StudioMainMenu } from "../StudioMainMenu";
-import { isStudioWorkMode, STUDIO_WORK_MODES, STUDIO_WORK_MODE_META } from "../studio-work-mode";
+import { StudioMainMenu } from "../workspace/StudioMainMenu";
+import { isStudioWorkMode, STUDIO_WORK_MODES, STUDIO_WORK_MODE_META } from "../project/work-mode";
 import type { StudioCuttoonEditorViewSession } from "./StudioCuttoonEditorViewSession";
 import { studioDrawingCommandDestination } from "./StudioDrawingClarityCommands";
 import { useStudioDrawingClarity } from "./StudioDrawingClarityContext";

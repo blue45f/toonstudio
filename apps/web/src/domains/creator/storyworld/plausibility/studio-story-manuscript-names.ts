@@ -14,7 +14,7 @@ import { readStudioWorldLore } from "../../planning/studio-world-lore-store";
 import {
   readStudioProjectDiagnosticSource,
   type StudioProjectDiagnosticSourceStorage,
-} from "../../studio-project-diagnostic-source-store";
+} from "../../project/project-diagnostic-source-store";
 import type { ManuscriptRegisterSources } from "./studio-story-manuscript-project";
 
 export type ManuscriptNameSources = Pick<ManuscriptRegisterSources, "bibleCharacters" | "bibleLocations" | "loreLocations">;

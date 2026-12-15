@@ -4,7 +4,7 @@
 - 작성일: `2026-10-28` / 1차 조사: `2026-10-27T17:10Z`~`17:30Z`, 2차 UI/UX·스프라이트 조사: `2026-10-28T07:13Z`~`07:30Z`, 3차 오브젝트·평면도·배경 이펙트 조사: `2026-10-28T09:50Z`~`10:15Z` (UTC)
 - 작업 기준 커밋: `40179e94698323384e4804bad4a4ef473abc3794` (2026-10-28에 확인한 `origin/main`). 8·9절은 이 커밋 이후 현재 작업 브랜치의 구현도 포함하며, `main` 병합·운영 배포·전체 화면 검증 완료를 의미하지 않는다.
 - 대상: WorkAdventure, Gather, ZEP, oVice, Kumospace, SoWork, Teamflow
-- 선행 문서: [가상 스튜디오 경쟁 서비스 벤치마크 (2026-10-01)](../../apps/web/src/domains/creator/virtual-space/VIRTUAL_SPACE_BENCHMARK_2026-10-01.md)
+- 선행 문서: [가상 스튜디오 경쟁 서비스 벤치마크 (2026-10-01)](../../apps/web/src/domains/creator/virtual-space/virtual-space-benchmark.md)
   — 기능 비교와 gap 목록은 그 문서에 있다. 이 문서는 **배포 번들에서 관측한 엔진 수준 근거**와
   **웹툰 제작 스튜디오 전용 설계 합성**만 추가한다.
 

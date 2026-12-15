@@ -9,8 +9,8 @@ import {
   studioSketchStrokePath,
   type StudioSketchPoint,
   type StudioSketchStroke,
-} from "../studio-sketch-asset-recommend";
-import type { StudioUnifiedAssetItem } from "../studio-unified-asset-catalog";
+} from "../workspace/sketch-asset-recommend";
+import type { StudioUnifiedAssetItem } from "../workspace/unified-asset-catalog";
 
 const P = (x: number, y: number): StudioSketchPoint => ({ x, y });
 

@@ -7,10 +7,10 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { ExtendedTriangle } from "three-mesh-bvh";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
-import { applyCharacterPoseRuntimeV3, captureCharacterPoseRuntimeV3 } from "../character-platform/pose-v3/character-pose-runtime-adapter";
+import { applyCharacterPoseRuntimeV3, captureCharacterPoseRuntimeV3 } from "../character-platform/pose-document/character-pose-runtime-adapter";
 import { planCharacterPoseAuthoringInput } from "../character-platform/runtime/character-pose-authoring-input";
-import { PERFORMANCE_GALLERY_MODELS } from "../character-shaper/character-performance-sheets";
-import { isStudioHumanoidBoneName } from "../studio-humanoid-bones";
+import { PERFORMANCE_GALLERY_MODELS } from "../character-platform/sculpt-workspace/character-performance-sheets";
+import { isStudioHumanoidBoneName } from "./humanoid-bones";
 import { fitStudioVrmHandPresetContact, fitStudioVrmHandPresetEdits } from "./studio-vrm-hand-preset-contact";
 import { createStudioVrmHandPose, type StudioVrmHandSide } from "./studio-vrm-hand-poses";
 import { applyFingerRotations, type FingerRotationMap } from "./studio-vrm-poser-utils";

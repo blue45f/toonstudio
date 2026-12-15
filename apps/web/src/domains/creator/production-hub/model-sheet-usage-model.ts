@@ -43,7 +43,7 @@
  *   모르는 캐릭터를 가리키는 컷·장면 기록은 그 캐릭터의 집계에서만
  *   빠진다(남의 기록을 "버려진 것"으로 세지 않는 등장 역조회와 동일).
  */
-import type { StudioCharacterContinuityState } from "../studio-story-bible";
+import type { StudioCharacterContinuityState } from "../planning/story-bible";
 
 import {
   deriveModelSheetImpact,

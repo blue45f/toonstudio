@@ -27,7 +27,7 @@
  * (studio-layer-merge-bake.ts)과 동일한 방식으로 담당한다.
  */
 
-import type { StudioImageDataLike } from "./studio-filters";
+import type { StudioImageDataLike } from "./filter/filters";
 
 // ---------------------------------------------------------------------------
 // 카탈로그

@@ -3,7 +3,7 @@ import {
   STUDIO_PENDING_MOTION_TIMELINE_SEED_KEY,
   type MotionSeedCutMeta,
   type PendingMotionTimelineSeedPayload,
-} from "../fresh-ideas/fresh-ideas-timeline-audio-bridge";
+} from "../editorial-remix/storyboard/motion-timeline-bridge";
 import type { SpeakerAnchorPreset } from "../lettering/studio-bubble-viewport-tail-snap";
 import {
   stagePendingStudioScriptSeed,

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   planCausalWatercolorBrushDabs,
-} from "../studio-causal-watercolor-brush";
+} from "../workspace/causal-watercolor-brush";
 
 import {
   applyStudioBrushAliasWatercolorMaterial,

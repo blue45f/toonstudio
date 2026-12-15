@@ -13,7 +13,7 @@
   - `apps/web/src/domains/creator/drawing/studio-competitor-filter-brush-suite.ts`
   - `apps/web/src/domains/creator/drawing/StudioUniversalBrushEngineBar.tsx`
   - `apps/web/src/domains/creator/drawing/StudioNaturalMediaShowcase.tsx`
-  - `apps/web/src/domains/creator/drawing/studio-csp-benchmark-scorecard.ts`
+  - `apps/web/src/domains/creator/drawing/studio-illustration-benchmark-scorecard.ts`
   - `apps/brush-lab/src/engine/brush-engine/universal-brush-suite.ts`
 
 ---

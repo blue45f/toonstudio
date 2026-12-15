@@ -10,7 +10,7 @@ import {
 import { useId, useState } from "react";
 
 import { CONTROL_CLASS, ModifierNumberField, ModifierSelectField, ModifierToggleField } from "./StudioHybridDccModifierFields";
-import { StudioThreeDToggleControl } from "../StudioThreeDToggle";
+import { StudioThreeDToggleControl } from "../scene-3d/StudioThreeDToggle";
 import { frozenStatus5Text } from "../status-i18n/studio-viewport-chrome-status-i18n";
 
 import { cn } from "@/shared/lib/utils";

@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { createStudioAutosaveSqliteStore } from "../apps/web/src/domains/creator/storage/autosave-sqlite-store";
 import { studioAutosaveKey, type StudioAutosavePayload } from "../apps/web/src/domains/creator/studio-autosave";
-import { createStudioAutosaveSqliteStore } from "../apps/web/src/domains/creator/studio-autosave-sqlite-store";
 
 import { readStoredDocument } from "./verify-studio-living-ink-integration.mjs";
 

@@ -10,7 +10,7 @@ import {
   isStudioEditorCollaborationLocked,
   isStudioEditorMutationContinuationAllowed,
   studioEditorInstanceKey,
-} from "../studio-editor-scope";
+} from "../workspace/editor-scope";
 
 describe("isStudioEditorCollaborationLocked", () => {
   it("공유 편집은 CRDT pair와 최초 remote frontier가 모두 준비될 때까지 잠근다", () => {

@@ -1,11 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
-import { buildStudioProjectArchive, importStudioProjectArchive } from "../studio-project-archive";
-import { encodePublishRasterPng } from "../wasm64-publish-continuity-resilience/publish-raster-png";
+import { buildStudioProjectArchive, importStudioProjectArchive } from "../project/project-archive";
+import { encodePublishRasterPng } from "../wasm64/publish-continuity-resilience/publish-raster-png";
 import { createStudioBg3dBackplateSettings } from "../contracts/studio-bg3d-scenery-settings";
 import { collectStudioBg3dBackplateArchiveAttachments, collectStudioBg3dBackplateArchivePlan, restoreStudioBg3dBackplateArchive,
   verifyStudioBg3dBackplateArchive } from "./studio-bg3d-backplate-archive";
 import { hashStudioBg3dBackplateBytes, storeStudioBg3dBackplateBytes } from "./studio-bg3d-backplate-storage";
-import { inspectStudioBg3dSixPassArchiveSceneBytes } from "../scene3d/bg3d-six-pass/studio-bg3d-six-pass-project-archive";
+import { inspectStudioBg3dSixPassArchiveSceneBytes } from "../scene-3d/core-runtime/bg3d-six-pass/studio-bg3d-six-pass-project-archive";
 import { DEFAULT_STUDIO_BG3D_SIX_PASS_LT } from "../contracts/studio-bg3d-six-pass-settings";
 import { captureStudioBg3dShot, DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT, normalizeStudioBg3dSceneDocument,
   serializeStudioBg3dSceneDocument } from "./studio-bg3d-scene-document";

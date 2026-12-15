@@ -133,7 +133,7 @@ export const ENGINEERING_ATLAS_WEB_PLATFORM_CODECS: readonly EngineeringAtlasEnt
         ),
         paths: [
           "apps/web/src/domains/creator/studio-webcodecs-webm.ts",
-          "apps/web/src/domains/creator/studio-webcodecs-mp4.ts",
+          "apps/web/src/domains/creator/timeline/webcodecs-mp4.ts",
           "apps/web/src/domains/creator/studio-webcodecs-timeline.ts",
         ],
       },
@@ -144,7 +144,7 @@ export const ENGINEERING_ATLAS_WEB_PLATFORM_CODECS: readonly EngineeringAtlasEnt
           "With ImageDecoder, animated images are decoded frame by frame into an editable frame animation (up to 60 frames); without it the older import path is used.",
         ),
         paths: [
-          "apps/web/src/domains/creator/studio-webcodecs-image-decode.ts",
+          "apps/web/src/domains/creator/timeline/webcodecs-image-decode.ts",
           "apps/web/src/domains/creator/canvas/studio-canvas-image-io.ts",
         ],
         route: "/studio",
@@ -278,7 +278,7 @@ export const ENGINEERING_ATLAS_WEB_PLATFORM_CODECS: readonly EngineeringAtlasEnt
       {
         value: "60",
         label: t("애니메이션 이미지를 가져올 때 프레임 상한", "Frame cap when importing an animated image"),
-        source: "apps/web/src/domains/creator/studio-frame-animation.ts",
+        source: "apps/web/src/domains/creator/timeline/frame-animation.ts",
       },
     ],
     reviewedAt: "2026-10-07",

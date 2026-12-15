@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
-import { StudioWorkModeBar } from "../StudioWorkModeBar";
+import { StudioWorkModeBar } from "../project/StudioWorkModeBar";
 
 describe("StudioWorkModeBar", () => {
   it("모드 7종 버튼은 유지하고 현재 모드 설명은 처음에 접는다", () => {

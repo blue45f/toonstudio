@@ -9,7 +9,7 @@ import {
   encodeStudioPbrAoLayer,
   type StudioPbrSsaoInput,
   type StudioPbrSsaoParams,
-} from "../studio-pbr-ssao";
+} from "../workspace/pbr-ssao";
 
 const WIDTH = 48;
 const HEIGHT = 48;

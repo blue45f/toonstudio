@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import { applyDetail, normalizeDetail } from "../studio-detail";
+import { applyDetail, normalizeDetail } from "../workspace/detail";
 
-import type { StudioImageDataLike } from "../studio-filters";
+import type { StudioImageDataLike } from "../filter/filters";
 
 function pattern(width: number, height: number, seed: number): StudioImageDataLike {
   const data = new Uint8ClampedArray(width * height * 4);

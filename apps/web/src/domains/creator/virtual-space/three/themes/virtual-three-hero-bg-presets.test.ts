@@ -2,8 +2,8 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { describe, expect, it, vi } from "vitest";
 
-import { STUDIO_BG3D_HERO_V1_ENTRIES, type StudioBg3dHeroV1SceneEntry } from "../../../bg3d/studio-bg3d-hero-v1-catalog-entries";
-import { STUDIO_BG3D_HERO_ALL_ENTRIES } from "../../../bg3d/studio-bg3d-hero-v2-catalog-entries";
+import { STUDIO_BG3D_HERO_V1_ENTRIES, type StudioBg3dHeroV1SceneEntry } from "../../../bg3d/studio-bg3d-hero-catalog-entries";
+import { STUDIO_BG3D_HERO_ALL_ENTRIES } from "../../../bg3d/studio-bg3d-hero-catalog-entries-bg3d";
 import { DEFAULT_STUDIO_WORLD_MANIFEST } from "../../studio-virtual-space-world-manifest";
 import { buildStudioThreeWorldArchitecture } from "../studio-virtual-space-three-world-layout";
 import {

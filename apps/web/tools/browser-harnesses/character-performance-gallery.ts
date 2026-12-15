@@ -6,7 +6,7 @@ import { VRMLoaderPlugin, VRMUtils, type VRM, type VRMHumanBoneName } from "@pix
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 
-import { listCharacterSlotEntries } from "../../src/domains/creator/character-shaper/character-shaper-catalog";
+import { listCharacterSlotEntries } from "../../src/domains/creator/character-platform/sculpt-workspace/character-sculpt-catalog";
 import { EXTRA_POSE_PRESETS, NATURAL_IDLE_POSES } from "../../src/domains/creator/studio-pose-presets";
 import { prepareStudioVrmExpressionContours } from "../../src/domains/creator/vrm/studio-vrm-expression-contours";
 import { prepareStudioVrmPortraitSurface } from "../../src/domains/creator/vrm/studio-vrm-portrait-surface";

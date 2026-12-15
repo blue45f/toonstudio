@@ -4,7 +4,7 @@
  */
 import { isStudioSelectionBorderDrawGeometry, type StudioSelectionBorderDrawGeometry } from "./studio-selection-border-draw";
 
-import { isStudioColorRangeWorkerSelection } from "../studio-color-range-worker-protocol";
+import { isStudioColorRangeWorkerSelection } from "../color/color-range-worker-protocol";
 
 import type { PixelSelection } from "../studio-selection-tools";
 

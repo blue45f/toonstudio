@@ -163,7 +163,7 @@ function MotionWorkflowSession({ ownerId, projectId, onPrepare, onGenerated, rep
     const task = begin("load"); if (!task) return;
     setStorageReady(false);
     try {
-      const { retryFailedStudioLocalDatabaseOpen } = await import("../studio-local-database-runtime");
+      const { retryFailedStudioLocalDatabaseOpen } = await import("../workspace/local-database-runtime");
       if (!current(task.version, task.signal)) return;
       await retryFailedStudioLocalDatabaseOpen();
       if (!current(task.version, task.signal)) return;

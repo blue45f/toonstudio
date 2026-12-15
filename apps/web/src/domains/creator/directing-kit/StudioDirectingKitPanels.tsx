@@ -5,7 +5,7 @@
 import { CheckCircle2, Contrast, Copy, Layers, SmilePlus } from "lucide-react";
 import type { ReactElement } from "react";
 
-import type { ActionFxPresetId } from "../action-fx-procedural-lab/action-fx-vector-engine";
+import type { ActionFxPresetId } from "../action-fx-procedural/action-fx-vector-engine";
 import {
   CINEMATIC_MONTAGE_PRESETS,
   MAX_MOBILE_GUTTER_PX,

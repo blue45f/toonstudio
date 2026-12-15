@@ -5,7 +5,7 @@
  * 눈썹 · 눈가 주름 · 볼 · 이마는 슬롯이 없는 펜선 전용 파츠다. 「파츠에 그린 펜선 포함」을 켜야 의미가 있다.
  * 예: 「눈 + 눈썹 + 눈가 주름」 묶음은 눈 슬롯 선택과 세 영역 위의 펜선을 함께 담는다.
  */
-import type { CharacterSlotKind } from "../../character-shaper/character-shaper-contract";
+import type { CharacterSlotKind } from "../sculpt-workspace/character-sculpt-contract";
 
 type CharacterPresetPartId =
   | "face-shape" | "eyes" | "irises" | "eye-creases" | "brows" | "nose" | "mouth" | "cheeks" | "forehead" | "ears"

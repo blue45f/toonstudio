@@ -5,29 +5,29 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MemoryRouter, useLocation } from "react-router-dom";
 
 import { serializeStudioAutosave, studioAutosaveKey } from "../studio-autosave";
-import { EXAMPLE_PROJECT_ID, EXAMPLE_PROJECT_TITLE } from "../studio-example-project-content";
+import { EXAMPLE_PROJECT_ID, EXAMPLE_PROJECT_TITLE } from "../workspace/example-project-content";
 import {
   readStudioExactResumeContext,
   studioExactResumeStorageKey,
   writeStudioExactResumeContext,
-} from "../studio-exact-resume-context";
+} from "../workspace/exact-resume-context";
 import {
   ensureInitialStudioProjectDocument,
   studioProjectDocumentStorageKey,
-} from "../studio-project-document-store";
+} from "../project/project-document-store";
 import {
   createStudioProject,
   markStudioProjectOpened,
   readStudioProjectLibrary,
   trashStudioProject,
   updateStudioProjectThumbnailUrl,
-} from "../studio-project-library-store";
+} from "../project/project-library-store";
 import {
   createDefaultStudioSaveProfile,
   ensureStudioSaveProfile,
   readStudioSaveProfiles,
 } from "../save-first/studio-save-profile";
-import { SAMPLE_PROJECT_ID, SAMPLE_PROJECT_TITLE } from "../studio-sample-manuscript-content";
+import { SAMPLE_PROJECT_ID, SAMPLE_PROJECT_TITLE } from "../workspace/sample-manuscript-content";
 import { StudioProjectLibraryCompactCard } from "./StudioProjectLibraryCompactCard";
 import { StudioProjectLibraryPage } from "./StudioProjectLibraryPage";
 

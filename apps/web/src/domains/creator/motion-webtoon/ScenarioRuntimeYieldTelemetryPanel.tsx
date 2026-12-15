@@ -10,7 +10,7 @@ import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
 import { StudioDetailSection } from "../components/StudioDetailSection";
-import { stageScenarioYieldPrescriptionToFreshIdeas } from "../fresh-ideas/fresh-ideas-runtime-yield-prescription";
+import { stageScenarioYieldPrescriptionToFreshIdeas } from "../editorial-remix/pacing/scenario-yield-prescription";
 
 import { auditScenarioRetakeAndConfounders } from "./scenario-retake-confounder-audit";
 import { useScenarioDeviceScope, type ScenarioDeviceGuard } from "./scenario-device-store";
@@ -28,7 +28,7 @@ import {
 import {
   splitLayeredRoundtripIntent,
   stageRuntimeTelemetryFeedbackToFreshIdeas,
-} from "./scenario-yield-fresh-ideas-feedback";
+} from "./scenario-yield-editorial-remix-feedback";
 
 export interface ScenarioRuntimeYieldTelemetryPanelProps {
   readonly actorId: string | null;

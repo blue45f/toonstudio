@@ -16,7 +16,7 @@ import {
 import {
   STUDIO_BRUSH_TEXTURE_COMBINE_MODES_V1,
   STUDIO_BRUSH_TEXTURE_LIMITS_V1,
-} from "./studio-brush-texture-combine-v1";
+} from "./studio-brush-texture-combine";
 import { StudioBrushGrainTextureSection } from "./StudioBrushGrainTextureSection";
 
 import type { NormalizedStudioBrushGrainSettings, StudioBrushGrainSettings } from "./studio-brush-material-dynamics";

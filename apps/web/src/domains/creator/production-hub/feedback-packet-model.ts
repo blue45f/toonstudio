@@ -17,7 +17,7 @@
 import {
   STUDIO_COMMENTS_MAX_REFERENCES_PER_THREAD,
   type StudioCommentReference,
-} from "../studio-comments";
+} from "../review/comments";
 import { clampPinCoordinate } from "./manuscript-pin-feedback-model";
 
 /** 피드백 패킷의 세 요소 */

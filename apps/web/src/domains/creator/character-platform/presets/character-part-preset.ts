@@ -3,11 +3,11 @@ import { compareCodeUnitStrings } from "@/shared/lib/compare-code-unit-strings";
 import { characterPresetPartById } from "./character-part-preset-bundle";
 import { parseCharacterPartPresetInk, type CharacterPartPresetInk } from "./character-part-preset-ink";
 
-import type { CharacterSlotKind } from "../../character-shaper/character-shaper-contract";
+import type { CharacterSlotKind } from "../sculpt-workspace/character-sculpt-contract";
 import type {
   CharacterDocumentV2,
   CharacterSlotSelectionV2,
-} from "../document/character-document-v2";
+} from "../document/character-document";
 
 /**
  * 프리셋 형식 2(G12): 묶음 파츠(`parts` · `slots`), 선택 펜선 블록(`ink`), 썸네일을 더했다.

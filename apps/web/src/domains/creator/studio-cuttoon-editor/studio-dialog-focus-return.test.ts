@@ -16,7 +16,7 @@ import {
   resolveStudioDialogOpener,
   studioDialogFocusAnchor,
   studioDialogFocusWasDropped,
-} from "../studio-dialog-focus-return";
+} from "../workspace/dialog-focus-return";
 
 let dispose: (() => void) | null = null;
 

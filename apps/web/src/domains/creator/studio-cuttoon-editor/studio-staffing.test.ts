@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   createStudioStaffingBrief,
   rankStudioStaffingPools,
-} from "../studio-staffing";
+} from "../workspace/staffing";
 
 describe("studio staffing matching", () => {
   it("prioritizes role, region and contract-compatible pools", () => {

@@ -2,7 +2,7 @@ import { useState } from "react";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
-import type { ScenarioPreviewItem } from "../../studio-scenario-layout";
+import type { ScenarioPreviewItem } from "../../workspace/scenario-layout";
 import { buildAutoBoundCanonUpdates, buildCanonApplicationUpdates } from "../studio-ai-director-plan-gate";
 import type { CanonPanelUsage, CharacterCanonSheet } from "./studio-character-canon";
 import { CanonScenePromptLimitError } from "./studio-character-canon-prompt";

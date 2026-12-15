@@ -42,25 +42,25 @@ import {
 
 import {
   dismissStudioDestructiveActionRecord,
-} from "./studio-destructive-action-preview";
+} from "./workspace/destructive-action-preview";
 import {
   dismissStudioRejectedStroke,
   restoreStudioRejectedStroke,
   STUDIO_REJECTED_STROKE_RECOVERY_LIMIT,
   retryStudioRejectedStrokePersistence,
   retryStudioRejectedStrokeStorage,
-} from "./studio-rejected-stroke-recovery";
+} from "./workspace/rejected-stroke-recovery";
 import {
   describeStudioSafeModeReason,
   exitStudioSafeModeManually,
 } from "./studio-reliability-status-store";
-import { ensureStudioSafeModeRuntime } from "./studio-safe-mode-runtime";
+import { ensureStudioSafeModeRuntime } from "./workspace/safe-mode-runtime";
 import {
   useStudioDestructiveActionRecord,
   useStudioRejectedStrokeRecords,
   useStudioRejectedStrokeStorageError,
   useStudioReliabilityStatus,
-} from "./use-studio-reliability-status";
+} from "./workspace/use-studio-reliability-status";
 
 import type { StudioReliabilityLevel, StudioReliabilitySignal } from "./studio-reliability-status-store";
 

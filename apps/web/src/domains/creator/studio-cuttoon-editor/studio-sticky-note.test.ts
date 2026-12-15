@@ -4,7 +4,7 @@ import {
   createStudioStickyNoteElement,
   studioStickyNoteGridLayout,
   STUDIO_STICKY_NOTE_PRESETS,
-} from "../studio-sticky-note";
+} from "../workspace/sticky-note";
 
 describe("studio-sticky-note", () => {
   it("creates a sticky text card with preset colors", () => {

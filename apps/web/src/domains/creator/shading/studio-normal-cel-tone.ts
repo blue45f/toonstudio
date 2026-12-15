@@ -2,8 +2,8 @@ import { isNormalLightingCelSettings } from "@toonstudio/contracts/studio-normal
 import type { NormalLightingCelSettings } from "@toonstudio/contracts/studio-normal-lighting";
 
 import { validateNormalLightingRaster } from "./studio-normal-lighting";
-import type { StudioImageDataLike } from "../studio-filters";
-import type { StudioMultiLightSurfaceImage } from "../studio-multi-light-surface-provider";
+import type { StudioImageDataLike } from "../filter/filters";
+import type { StudioMultiLightSurfaceImage } from "../workspace/multi-light-surface-provider";
 
 function active(signal: AbortSignal): void {
   if (signal.aborted) throw new DOMException("취소했어요.", "AbortError");

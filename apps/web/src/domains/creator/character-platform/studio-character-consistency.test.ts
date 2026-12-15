@@ -4,7 +4,7 @@ import {
   evaluateStudioCharacterConsistency,
   validateStudioCharacterReference,
   type StudioCharacterReferenceProfile,
-} from "../studio-character-consistency";
+} from "./character-consistency";
 
 const PROFILE: StudioCharacterReferenceProfile = Object.freeze({
   characterId: "hero",

@@ -1,14 +1,14 @@
 import { Suspense } from "react";
 
-import { completeStudioAssetInsertion } from "./studio-asset-insertion-outcome";
+import { completeStudioAssetInsertion } from "./assets/asset-insertion-outcome";
 import { insertStudioAssetWithBundleCredit } from "./catalog/studio-bundle-source-credit";
 import {
   StudioAssetMenuPanel,
 } from "./studio-page-lazy-ui";
 import { StudioPanelLoading } from "./StudioLazySurfaceFallback";
-import { useStudioCommunityMarketplaceInitialView } from "./use-studio-community-marketplace-initial-view";
+import { useStudioCommunityMarketplaceInitialView } from "./workspace/use-studio-community-marketplace-initial-view";
 
-import type { StudioAsset } from "./studio-asset-library";
+import type { StudioAsset } from "./assets/asset-library";
 import type { StudioToolBeltContentProps } from "./StudioToolBeltContent";
 import { useT } from "@/shared/lib/i18n";
 

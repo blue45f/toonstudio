@@ -4,9 +4,9 @@ import {
   STUDIO_BG3D_SCENE_DOCUMENT_MAX_BYTES,
   type StudioBg3dSceneDocument,
 } from "../contracts/studio-bg3d-scene-document";
-import type { DecodedStudioAssetDataUrl, StudioAsset, StudioAssetSaveInput } from "../studio-asset-library";
-import { asRepositoryError, StudioAssetLibraryRepositoryError } from "../studio-asset-library-repository-error";
-import type { StudioLocalDatabase } from "../studio-local-database";
+import type { DecodedStudioAssetDataUrl, StudioAsset, StudioAssetSaveInput } from "../assets/asset-library";
+import { asRepositoryError, StudioAssetLibraryRepositoryError } from "../assets/asset-library-repository-error";
+import type { StudioLocalDatabase } from "../workspace/local-database";
 import type { StudioAssetManifestEntry } from "./studio-asset-library-manifest-entry";
 
 export const STUDIO_ASSET_LIBRARY_BG3D_SCENE_NAMESPACE = "studio-asset-library-bg3d-scene-v1";

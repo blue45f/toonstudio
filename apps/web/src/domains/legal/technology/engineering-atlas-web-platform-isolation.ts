@@ -140,7 +140,7 @@ export const ENGINEERING_ATLAS_WEB_PLATFORM_ISOLATION: readonly EngineeringAtlas
         ),
         paths: [
           "apps/web/src/domains/creator/studio-capability-probe.ts",
-          "apps/web/src/domains/creator/studio-capability-budgets.ts#STUDIO_SCULPT_NO_SHARED_MEMORY_MAX_VERTICES",
+          "apps/web/src/domains/creator/workspace/capability-budgets.ts#STUDIO_SCULPT_NO_SHARED_MEMORY_MAX_VERTICES",
         ],
       },
     ],
@@ -270,7 +270,7 @@ export const ENGINEERING_ATLAS_WEB_PLATFORM_ISOLATION: readonly EngineeringAtlas
       {
         value: "2,097,152",
         label: t("예산 사다리의 한 단: 공유 메모리가 없을 때 조각 정점 상한 (제품 화면 미연결, 실제 조각 메시 상한은 1,000,000)", "One rung of the budget ladder: sculpt vertex ceiling without shared memory (not wired to a product screen; the real sculpt mesh ceiling is 1,000,000)"),
-        source: "apps/web/src/domains/creator/studio-capability-budgets.ts",
+        source: "apps/web/src/domains/creator/workspace/capability-budgets.ts",
       },
     ],
     reviewedAt: "2026-10-07",
@@ -367,7 +367,7 @@ export const ENGINEERING_ATLAS_WEB_PLATFORM_ISOLATION: readonly EngineeringAtlas
         ),
         paths: [
           "apps/web/src/domains/creator/StudioHelpCenterDialog.tsx",
-          "apps/web/src/domains/creator/studio-device-diagnostics.ts",
+          "apps/web/src/domains/creator/workspace/device-diagnostics.ts",
           "apps/web/src/domains/creator/studio-capability-probe.ts",
           "apps/web/src/domains/creator/studio-capability-tier.ts",
         ],
@@ -387,7 +387,7 @@ export const ENGINEERING_ATLAS_WEB_PLATFORM_ISOLATION: readonly EngineeringAtlas
           "엔진 사용 가능 여부를 User-Agent가 아니라 캔버스 컨텍스트와 어댑터 실측으로 판정합니다.",
           "Engine availability comes from canvas-context and adapter probes, not from the User-Agent.",
         ),
-        paths: ["apps/web/src/domains/creator/studio-marketplace-runtime-compatibility.ts"],
+        paths: ["apps/web/src/domains/creator/assets/marketplace-runtime-compatibility.ts"],
       },
       {
         feature: t("GPU 장치 공유와 손실 복구", "GPU device sharing and loss recovery"),
@@ -398,7 +398,7 @@ export const ENGINEERING_ATLAS_WEB_PLATFORM_ISOLATION: readonly EngineeringAtlas
         paths: [
           "apps/web/src/domains/creator/render/studio-gpu-fabric.ts",
           "apps/web/src/domains/creator/studio-device-loss-recovery.ts",
-          "apps/web/src/domains/creator/studio-safe-mode-runtime.ts",
+          "apps/web/src/domains/creator/workspace/safe-mode-runtime.ts",
         ],
       },
     ],

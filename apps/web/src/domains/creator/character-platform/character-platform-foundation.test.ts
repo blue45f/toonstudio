@@ -12,12 +12,12 @@ import {
   isCharacterDocumentV2,
   parseCharacterDocumentV2,
   projectCharacterRecipeV1,
-} from "./document/character-document-v2";
+} from "./document/character-document";
 import {
   createCharacterExportPreflight,
 } from "./export/character-export-preflight";
-import { projectCharacterShaperDocument } from "../character-shaper/character-shaper-document-projection";
-import { summarizeCharacterSlotSupport } from "../character-shaper/character-shaper-slot-support";
+import { projectCharacterShaperDocument } from "./sculpt-workspace/character-sculpt-document-projection";
+import { summarizeCharacterSlotSupport } from "./sculpt-workspace/character-sculpt-slot-support";
 
 import type {
   CharacterCapabilityProfile,
@@ -25,7 +25,7 @@ import type {
   CharacterRecipe,
   CharacterSlotAvailability,
   CharacterSlotEntry,
-} from "../character-shaper/character-shaper-contract";
+} from "./sculpt-workspace/character-sculpt-contract";
 
 const recipe: CharacterRecipe = {
   version: 1,

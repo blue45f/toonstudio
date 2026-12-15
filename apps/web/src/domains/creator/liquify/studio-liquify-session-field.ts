@@ -16,7 +16,7 @@
  * - 매끄럽게: 상자 필터를 세 번 거듭하면 가우시안에 가깝다(중심극한). 반경은 브러시 반경에 맞춰
  *   필드의 굴곡(브러시 크기 규모)을 실제로 펴고, 필드 밖은 변위 0 이라는 계약대로 0 으로 채운다.
  */
-import { LIQUIFY_MAX_FIELD_CELLS } from "../studio-liquify-contract";
+import { LIQUIFY_MAX_FIELD_CELLS } from "../filter/liquify-contract";
 
 import type { LiquifyDisplacementField } from "../studio-liquify";
 import {

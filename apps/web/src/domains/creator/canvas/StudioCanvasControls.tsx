@@ -1,9 +1,9 @@
 import { Lock, Minus, Plus } from "lucide-react";
 import { memo } from "react";
 
-import { STUDIO_VIEW_ACTION_HINTS } from "../studio-view-action-hints";
+import { STUDIO_VIEW_ACTION_HINTS } from "../workspace/view-action-hints";
 import { stepStudioViewZoom } from "../studio-view-controls";
-import { StudioToolHintTarget } from "../StudioToolHint";
+import { StudioToolHintTarget } from "../inspector/StudioToolHint";
 
 import { localizeText } from "./studio-canvas-viewport-primitives";
 

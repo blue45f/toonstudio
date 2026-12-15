@@ -14,30 +14,30 @@
  */
 
 import { ensureStudioSaveProfile, type StudioSaveProfileStorage } from "../save-first/studio-save-profile";
-import { resolveStudioModeCreationPlan } from "../studio-mode-creation-plan";
+import { resolveStudioModeCreationPlan } from "../workspace/mode-creation-plan";
 import {
   createStudioProjectWithInitialDocument,
   type StudioProjectCreationStorage,
-} from "../studio-project-creation";
+} from "../project/project-creation";
 import {
   studioProjectDefinitionFromSelection,
   studioProjectFormatDocumentTitle,
   studioProjectFormatProfile,
   studioProjectFormatTemplate,
-} from "../studio-project-format-catalog";
+} from "../project/project-format-catalog";
 import {
   permanentlyDeleteStudioProject,
   trashStudioProject,
-} from "../studio-project-library-store";
+} from "../project/project-library-store";
 import {
   updateStudioProjectFeatureSuite,
   type StudioProjectFeatureSuiteStorage,
-} from "../studio-project-feature-suite-store";
+} from "../project/project-feature-suite-store";
 import { studioProjectSectionHref } from "../studio-project-views";
 import {
   storyDevelopmentStorageKey,
   type StudioStoryDevelopmentDocument,
-} from "../studio-story-adaptation";
+} from "../planning/story-adaptation";
 
 import type { MyStorySession } from "./my-story-interview";
 import {

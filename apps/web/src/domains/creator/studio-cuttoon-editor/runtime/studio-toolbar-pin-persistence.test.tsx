@@ -2,7 +2,7 @@
 import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { defaultStudioAppSettings, type StudioAppSettings } from "../../studio-app-settings";
-import { pinStudioToolbarTools, studioDrawingPinnedToolbar } from "../../studio-toolbar-configuration";
+import { pinStudioToolbarTools, studioDrawingPinnedToolbar } from "../../inspector/toolbar-configuration";
 import { useStudioPreferencesRuntime } from "./useStudioPreferencesRuntime";
 
 const repository = vi.hoisted(() => ({

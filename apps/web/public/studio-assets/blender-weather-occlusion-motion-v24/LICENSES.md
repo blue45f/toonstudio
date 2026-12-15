@@ -1,7 +1,7 @@
 # ToonStudio Blender 5.3 Architectural Weather Occlusion · Wet-Floor Ripples Kit V24 — 라이선스 및 규격 고지
 
 - 라이선스: **CC0-1.0** (Public Domain Dedication)
-- 제작: ToonStudio (`scripts/blender/generate_weather_occlusion_v24.py`, Blender 5.3.0)
+- 제작: ToonStudio (`scripts/blender/generate_weather_occlusion.py`, Blender 5.3.0)
 - 기상 차폐 기준: `2.40m` 상인방·`1.10m` 난간 콜라이더 기준 실외(`y >= 0.96m`) 강우/설화 분리 및 개폐율 비례 실내 스페큘러 파문(`0.38m ~ 1.04m`)
 - 확장 호환: 듀얼 포컬(`24mm` 배경 × `85mm` 인물) · `.toonmotion.json` 2.5D 시차 · `KO/EN/JA` 다국어 효과음 슬롯
 - 검증: 매니폴드 결함 0건 · 보존 씬 SHA-256 무손실 격리 검증 완료

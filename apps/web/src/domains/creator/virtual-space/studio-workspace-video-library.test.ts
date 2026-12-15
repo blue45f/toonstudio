@@ -1,16 +1,16 @@
 import { IDBFactory } from "fake-indexeddb";
 import { afterEach, beforeAll, beforeEach, expect, it, vi } from "vitest";
 
-import { acquireProductStudioAssetCasStore } from "../studio-asset-library-sqlite-opfs-repository";
-import { openStudioLocalDatabase, type StudioLocalDatabase, type StudioSqliteApiHandle } from "../studio-local-database";
-import { acquireStudioLocalDatabase } from "../studio-local-database-runtime";
-import { createStudioOpfsAssetStore } from "../studio-opfs-asset-store";
+import { acquireProductStudioAssetCasStore } from "../assets/asset-library-sqlite-opfs-repository";
+import { openStudioLocalDatabase, type StudioLocalDatabase, type StudioSqliteApiHandle } from "../workspace/local-database";
+import { acquireStudioLocalDatabase } from "../workspace/local-database-runtime";
+import { createStudioOpfsAssetStore } from "../storage/opfs-asset-store";
 import { createStudioOpfsMemoryFileSystem } from "../studio-opfs-filesystem";
 import { readLegacyWorkspaceVideo } from "./studio-workspace-video-legacy";
 import { listWorkspaceVideos, readWorkspaceVideo, removeWorkspaceVideo, saveWorkspaceVideo } from "./studio-workspace-video-library";
 
-vi.mock("../studio-asset-library-sqlite-opfs-repository", () => ({ acquireProductStudioAssetCasStore: vi.fn() }));
-vi.mock("../studio-local-database-runtime", () => ({ acquireStudioLocalDatabase: vi.fn() }));
+vi.mock("../assets/asset-library-sqlite-opfs-repository", () => ({ acquireProductStudioAssetCasStore: vi.fn() }));
+vi.mock("../workspace/local-database-runtime", () => ({ acquireStudioLocalDatabase: vi.fn() }));
 
 const scope = JSON.stringify(["actor", "work"]);
 const other = JSON.stringify(["other", "work"]);

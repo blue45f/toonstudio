@@ -1,7 +1,7 @@
 import { snapStrokeWithVectorMagnet } from "./studio-vector-magnet-snap";
 
 import type { DrawEl } from "../studio-element-model";
-import type { NodeDragSession } from "../studio-node-edit";
+import type { NodeDragSession } from "../workspace/node-edit";
 import type { VectorMagnetSettings, VectorMagnetSpatialGrid } from "./studio-vector-magnet-snap";
 
 export interface StudioNodeEditPointerSession {

@@ -5,7 +5,7 @@ import {
   getStudioHelpRecipe,
   STUDIO_CONTEXT_HELP_GUIDES,
   STUDIO_HELP_RECIPES,
-} from "../studio-help-content";
+} from "../inspector/help-content";
 
 describe("studio contextual help content", () => {
   it("provides a concise guide for every high-frequency canvas tool", () => {

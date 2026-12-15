@@ -130,9 +130,9 @@ export const BROWSER_STUDIO_SECTION: ArchitectureGuideSection = {
         "SQLite WASM in a dedicated worker and an OPFS recovery journal keep the work state on the device and restore it after a crash",
       ),
       paths: [
-        "apps/web/src/domains/creator/studio-local-database.ts",
-        "apps/web/src/domains/creator/studio-opfs-recovery-journal.ts",
-        "apps/web/src/domains/creator/studio-autosave-opfs-session.ts",
+        "apps/web/src/domains/creator/workspace/local-database.ts",
+        "apps/web/src/domains/creator/storage/opfs-recovery-journal.ts",
+        "apps/web/src/domains/creator/storage/autosave-opfs-session.ts",
       ],
     },
     {
@@ -141,7 +141,7 @@ export const BROWSER_STUDIO_SECTION: ArchitectureGuideSection = {
         "무거운 일을 화면 밖으로 보내는 공통 규약(요청 번호, 취소, 제한 시간)이 있고 대부분의 일꾼이 따르며, 일부는 아직 제품에 연결되지 않음",
         "A shared convention (request ids, cancellation, time limits) sends heavy work off-screen and most workers follow it; a few are not yet wired into the product",
       ),
-      paths: ["apps/web/src/domains/creator/studio-crc32-worker-client.ts", "apps/web/vite.config.ts"],
+      paths: ["apps/web/src/domains/creator/workspace/crc32-worker-client.ts", "apps/web/vite.config.ts"],
     },
     {
       what: t("서비스 워커 (앱 셸 보관)", "Service Worker (app shell)"),
@@ -200,7 +200,7 @@ export const BROWSER_STUDIO_SECTION: ArchitectureGuideSection = {
     {
       value: "v6",
       label: t("기기 안 SQLite 스키마 버전(마이그레이션 체인)", "On-device SQLite schema version (migration chain)"),
-      source: "apps/web/src/domains/creator/studio-local-database.ts",
+      source: "apps/web/src/domains/creator/workspace/local-database.ts",
     },
     {
       value: "1.5 s",

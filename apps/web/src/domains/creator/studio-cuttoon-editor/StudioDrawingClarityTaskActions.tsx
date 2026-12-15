@@ -5,8 +5,8 @@ import type { CSSProperties, ReactNode } from "react";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { StudioDrawingToolDiagram } from "./StudioDrawingToolDiagram";
 import { StudioMobileQuickModeSlot } from "./StudioMobileQuickModeSlot";
-import { splitStudioMainMenuSections } from "../studio-main-menu-model";
-import type { StudioMainMenuItem } from "../studio-main-menu-model";
+import { splitStudioMainMenuSections } from "../workspace/main-menu-model";
+import type { StudioMainMenuItem } from "../workspace/main-menu-model";
 import type { StudioDrawingClarityAction, StudioDrawingClarityQuickAction } from "./StudioDrawingClarityMore";
 
 import "./StudioDrawingTaskActions.css";

@@ -5,8 +5,8 @@ import type { ComponentProps } from "react";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { readStudioProjectLibrary } from "../studio-project-library-store";
-import { storyDevelopmentStorageKey } from "../studio-story-adaptation";
+import { readStudioProjectLibrary } from "../project/project-library-store";
+import { storyDevelopmentStorageKey } from "../planning/story-adaptation";
 
 import type { MyStoryTextCompleter } from "./my-story-ai";
 import { createMemoryStorage, FIXTURE_AT, fullSession } from "./my-story-test-fixture";

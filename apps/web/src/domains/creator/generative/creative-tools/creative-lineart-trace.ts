@@ -45,7 +45,7 @@ export async function traceCreativeLineart(blob: Blob, name: string, signal: Abo
   const source = await readCreativeReference(new File([blob], name, { type: blob.type }), "source", signal);
   if (source.kind !== "image" || !source.width || !source.height) throw new Error("PNG·JPEG·WebP 이미지가 필요해요.");
   signal.throwIfAborted();
-  const { traceStudioRasterImageViaWorker } = await import("../../studio-image-trace-browser");
+  const { traceStudioRasterImageViaWorker } = await import("../../workspace/image-trace-browser");
   signal.throwIfAborted();
   const image: Extract<El, { type: "image" }> = { id: source.id, type: "image", src: source.dataUrl, x: 0, y: 0,
     width: source.width, height: source.height, rotation: 0, opacity: 1, name: name.slice(0, 160) };

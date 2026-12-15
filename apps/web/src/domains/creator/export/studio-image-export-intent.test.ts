@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 
 import { createStudioImageExportViewScopeTracker } from "./studio-image-export-view-scope";
-import { normalizePageGrade } from "../studio-page-grade";
-import { createStudioRasterExportIntentController } from "../useStudioRasterExportOrchestration";
+import { normalizePageGrade } from "../project/page-grade";
+import { createStudioRasterExportIntentController } from "../render/useStudioRasterExportOrchestration";
 
 import type { StudioRasterExportOrchestration, StudioRasterExportOrchestrationInput } from "../render/studio-raster-export-orchestration-runtime";
 

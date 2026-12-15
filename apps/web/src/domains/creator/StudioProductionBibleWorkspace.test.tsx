@@ -10,7 +10,7 @@ import {
   addStudioProductionBibleEntry,
   createEmptyStudioProductionBible,
   type StudioProductionBiblePersistenceResult,
-} from "./studio-production-bible";
+} from "./workspace/production-bible";
 import { StudioProductionBibleWorkspace } from "./StudioProductionBibleWorkspace";
 
 afterEach(() => {

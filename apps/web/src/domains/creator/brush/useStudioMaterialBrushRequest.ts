@@ -1,6 +1,6 @@
 import { useEffect, useEffectEvent, useRef } from "react";
 
-import { loadStudioBrushLibrarySqliteRepository } from "../studio-page-editor-runtime-loaders";
+import { loadStudioBrushLibrarySqliteRepository } from "../project/page-editor-runtime-loaders";
 
 import type { StudioSavedBrush } from "./studio-brush-library";
 

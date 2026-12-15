@@ -58,7 +58,7 @@ const GATES = [
   { id: "scene3d-inplace-browser", script: "verify:studio-3d-inplace:browser", cmd: ["node", "scripts/verify-studio-scene3d-inplace.mjs"],
     env: { TOONSPECTRUM_VERIFY_DIR: art("scene3d-inplace") }, timeoutSec: 900,
     declaredLane: "swiftshader 고정(--use-angle=swiftshader)" },
-  { id: "character-shaper", script: "verify:studio-character-shaper", cmd: ["pnpm", "exec", "tsx", "scripts/verify-studio-character-shaper.mts"],
+  { id: "character-shaper", script: "verify:studio-character-shaper", cmd: ["pnpm", "exec", "tsx", "scripts/verify-studio-character-sculpt.mts"],
     env: { TOONSPECTRUM_CHARACTER_SHAPER_VERIFY_DIR: art("character-shaper") }, timeoutSec: 900,
     declaredLane: "TOONSPECTRUM_CHARACTER_GPU_LANE 기본 native(darwin) — 플래그 --no-sandbox 뿐, executablePath=/opt/pw-browsers/chromium 없으면 Playwright 번들" },
   { id: "character-production-framing", script: "verify:studio-character-production-framing", cmd: ["pnpm", "exec", "tsx", "scripts/verify-character-production-framing.mts"],

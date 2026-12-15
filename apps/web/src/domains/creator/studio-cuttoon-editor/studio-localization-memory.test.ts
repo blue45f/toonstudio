@@ -5,7 +5,7 @@ import {
   validateStudioLocalizationMemory,
   type StudioLocalizationTerm,
   type StudioTranslationMemoryEntry,
-} from "../studio-localization-memory";
+} from "../localization/localization-memory";
 
 const TERMS: readonly StudioLocalizationTerm[] = [
   {

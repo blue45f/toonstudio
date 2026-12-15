@@ -6,7 +6,7 @@ import {
   DEFAULT_SKY_PRESET_ID,
   getSkyPreset,
   normalizePanoramaRotationDegrees,
-} from "../studio-background-3d-sky";
+} from "../workspace/background-3d-sky";
 
 describe("studio-background-3d-sky", () => {
   it("기존 하늘과 웹툰 촬영용 하늘만 URL 없이 허용한다", () => {

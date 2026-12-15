@@ -12,7 +12,7 @@
 import { useId, useRef, useState, type ClipboardEvent, type FormEvent, type ReactNode } from "react";
 import { SketchPad, StrokePaths } from "@/shared/components/sketch-pad/SketchPad";
 import { PAPER, type Stroke } from "@/shared/components/sketch-pad/sketch-strokes";
-import { StudioToolArtwork, type StudioArtworkTool } from "../studio-tool-art/StudioToolArtwork";
+import { StudioToolArtwork, type StudioArtworkTool } from "../tool-artwork/StudioToolArtwork";
 import { StudioMoodboardCharacterTransfer } from "./StudioMoodboardCharacterTransfer";
 import { StudioMoodboardConnections } from "./StudioMoodboardConnections";
 import { r3c04StatusText } from "../studio-creator-workflow-status-i18n";

@@ -5,9 +5,9 @@ import {
   resolveStudioPageNavigationTarget,
   resolveStudioPageSelection,
   tokenizeStudioPageQuery,
-} from "../studio-page-navigation";
+} from "../project/page-navigation";
 
-import type { PageState } from "../studio-page-state";
+import type { PageState } from "../project/page-state";
 
 const PAGES: PageState[] = [
   {

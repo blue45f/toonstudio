@@ -10,7 +10,7 @@
  *  3. 채널마다 네 변수 3차 동차 단항식 20항 다항식을 최소제곱(Householder QR)으로 적합한다.
  *     sRGB 색역 밖 표본은 "다항식이 같은 쪽(<=0 또는 >=1)이면 오차 0"인 검열(censored) 반복 가중 적합으로
  *     처리한다. 표시값은 0~1로 자르기 때문에, 잘려 나가는 값을 따라가려고 색역 안쪽 정확도를 해치지 않기 위해서다.
- *  4. 계수와 적합 오차를 brush-lab/pigment/latent-pigment-model.generated.ts 로 쓴다.
+ *  4. 계수와 적합 오차를 brush/stroke-sandbox/pigment/latent-pigment-model.generated.ts 로 쓴다.
  *
  * 원본 Mixbox의 코드·계수·격자표·안료 상수는 보지도 쓰지도 않았다(clean-room). 입력은 이 파일의 곡선과
  * 저장소의 KM 구현뿐이다.
@@ -33,20 +33,20 @@ import {
   LATENT_PIGMENT_COUNT,
   LATENT_PIGMENT_TERM_COUNT,
   evaluateLatentPigmentTerms,
-} from "../apps/web/src/domains/creator/brush-lab/pigment/latent-pigment-basis";
+} from "../apps/web/src/domains/creator/brush/stroke-sandbox/pigment/latent-pigment-basis";
 import {
   STUDIO_SPECTRAL_PIGMENT_MIN_WAVELENGTH_NM,
   STUDIO_SPECTRAL_PIGMENT_SAMPLE_COUNT,
   STUDIO_SPECTRAL_PIGMENT_WAVELENGTH_STEP_NM,
   createStudioSpectralPigmentRecipe,
   mixStudioSpectralPigmentRecipe,
-} from "../apps/web/src/domains/creator/studio-spectral-pigment-mixing-provider";
+} from "../apps/web/src/domains/creator/workspace/spectral-pigment-mixing-provider";
 
-import type { StudioSpectralPigmentInput } from "../apps/web/src/domains/creator/studio-spectral-pigment-mixing-provider";
+import type { StudioSpectralPigmentInput } from "../apps/web/src/domains/creator/workspace/spectral-pigment-mixing-provider";
 
 const REPO_ROOT = path.resolve(fileURLToPath(new URL(".", import.meta.url)), "..");
 export const GENERATED_MODEL_RELATIVE_PATH =
-  "apps/web/src/domains/creator/brush-lab/pigment/latent-pigment-model.generated.ts";
+  "apps/web/src/domains/creator/brush/stroke-sandbox/pigment/latent-pigment-model.generated.ts";
 
 /** 1/255 단위로 오차를 보고하기 위한 배율. */
 const EIGHT_BIT = 255;

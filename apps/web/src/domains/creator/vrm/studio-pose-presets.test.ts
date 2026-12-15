@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { resolveCharacterShaperGazeForPosePreset } from "../character-shaper/character-shaper-camera-runtime";
+import { resolveCharacterShaperGazeForPosePreset } from "../character-platform/sculpt-workspace/character-sculpt-camera-runtime";
 import {
   EXPRESSION_PRESETS,
   EXTRA_POSE_PRESETS,

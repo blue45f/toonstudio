@@ -12,7 +12,7 @@ import { resetStudioShadingLineArtCacheForTest } from "./useStudioShadingLineArt
 import type { StudioShadingCommitRequest } from "./studio-shading-layer-commit-plan";
 import type { StudioShadingImageElement } from "./studio-shading-lineart-reference";
 import type { El } from "../studio-element-model";
-import type { StudioImageDataLike } from "../studio-filters";
+import type { StudioImageDataLike } from "../filter/filters";
 
 import { useI18n } from "@/shared/lib/i18n";
 

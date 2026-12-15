@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import {
   createStudioCommandExecutionBindings,
   type StudioCommandExecutionMenuGroup,
-} from "../studio-command-execution-registry";
+} from "../hardware/command-execution-registry";
 import { createStudioDrawingClarityCommandBindings } from "./StudioDrawingClarityCommands";
 
 function presentation() { return { showSavedLayout: vi.fn(), openInspector: vi.fn(), openLayers: vi.fn(), openPages: vi.fn(), closePanels: vi.fn() }; }

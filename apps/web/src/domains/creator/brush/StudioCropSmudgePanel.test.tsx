@@ -3,8 +3,8 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
-import { StudioCropPanel } from "../StudioCropPanel";
-import { StudioSmudgePanel } from "../StudioSmudgePanel";
+import { StudioCropPanel } from "../selection/StudioCropPanel";
+import { StudioSmudgePanel } from "../workspace/StudioSmudgePanel";
 
 describe("StudioCropPanel busy contract", () => {
   it("makes every crop mutation control honestly unavailable while applying", () => {

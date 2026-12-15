@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 
 import { resolveStudioEditorDocumentRoute, studioEditorPersistenceWorkId } from "./studio-editor-document-source";
-import { createStudioProjectDocument } from "./studio-project-document-store";
-import { parseStudioWorkspaceRoute, studioWorkspaceDocumentIdentity } from "./studio-workspace-route";
+import { createStudioProjectDocument } from "./project/project-document-store";
+import { parseStudioWorkspaceRoute, studioWorkspaceDocumentIdentity } from "./project/workspace-route";
 
-import type { StudioProjectDocumentStorage } from "./studio-project-document-store";
+import type { StudioProjectDocumentStorage } from "./project/project-document-store";
 
 function storage(): StudioProjectDocumentStorage {
   const entries = new Map<string, string>();

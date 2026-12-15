@@ -37,8 +37,8 @@ import {
   STUDIO_MANNEQUIN_DEFAULT_GUIDE_VISIBILITY, analyzeStudioMannequinBalance,
   applyStudioMannequinScapulohumeralRhythm, type StudioMannequinBalanceReport,
   type StudioMannequinGuideVisibility, type StudioMannequinJointLockMap,
-} from "./studio-mannequin-pro-kinematics";
-import { createStudioMannequinProOverlayController } from "./studio-mannequin-pro-overlays";
+} from "./studio-mannequin-kinematics";
+import { createStudioMannequinProOverlayController } from "./studio-mannequin-overlays";
 import {
   STUDIO_MANNEQUIN_FOV_DEFAULT_DEG, clampStudioMannequinFovDeg, computeStudioMannequinQuadViewRects,
   createStudioMannequinQuadOrthoRig, resolveStudioMannequinQuadPointerNdc,

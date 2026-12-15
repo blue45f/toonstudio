@@ -6,7 +6,7 @@ import {
   installStudioCommandExecutionBindings,
   resetStudioCommandExecutionBindingsForTests,
   subscribeStudioCommandExecutionBindings,
-} from "../studio-command-execution-registry";
+} from "../hardware/command-execution-registry";
 
 afterEach(resetStudioCommandExecutionBindingsForTests);
 

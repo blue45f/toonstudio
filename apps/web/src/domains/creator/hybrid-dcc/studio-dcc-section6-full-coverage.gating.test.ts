@@ -155,9 +155,9 @@ describe("§6 full catalog SSOT", () => {
       resolve(__dirname, "studio-dcc-material-publish-draw-lite.ts"),
       "utf8",
     );
-    const rhinoSrc = readFileSync(resolve(__dirname, "../studio-rhino3dm-lite.ts"), "utf8");
+    const rhinoSrc = readFileSync(resolve(__dirname, "../workspace/rhino3dm-lite.ts"), "utf8");
     const bimSrc = readFileSync(resolve(__dirname, "../studio-bim-room-builder-map.ts"), "utf8");
-    const occtSrc = readFileSync(resolve(__dirname, "../studio-occt-wasm-facade.ts"), "utf8");
+    const occtSrc = readFileSync(resolve(__dirname, "../scene-3d/occt-wasm-facade.ts"), "utf8");
     const combined = [
       coreSrc,
       domainSrc,

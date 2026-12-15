@@ -24,27 +24,27 @@ import {
   CHARACTER_SHAPER_TOUCH_PORTRAIT_QUERY,
   isCharacterShaperTypingTarget,
   pushCharacterShaperKeyLayer,
-} from "../../character-shaper/character-shaper-ui-model";
-import { resolveViewportKeycapStatusGuide } from "../../character-shaper/character-viewport-input-guide";
+} from "../sculpt-workspace/character-sculpt-ui-model";
+import { resolveViewportKeycapStatusGuide } from "../sculpt-workspace/character-viewport-input-guide";
 import { executeCharacterAuthoringTaskInBrowser } from "../runtime/character-authoring-worker-client";
 import { LegacyCharacterAppearanceImport } from "./LegacyCharacterAppearanceImport";
 import { CharacterGroomPanel } from "./CharacterGroomPanel";
-import { CharacterPoseV3Panel } from "../pose-v3/CharacterPoseV3Panel";
+import { CharacterPoseV3Panel } from "../pose-document/CharacterPosePanel";
 import { CharacterCanonicalPartsPanel } from "./CharacterCanonicalPartsPanel";
 import { CharacterPresetListSection, CharacterPresetSaveSection } from "./CharacterPresetLibraryPanel";
 import { useCharacterPlatformWorkbench } from "./use-character-platform-workbench";
 import { computeTabletStrokeWidthMultiplier } from "../surface-ink/character-tablet-stroke-width";
-import { characterOutputSizeIssue, characterOutputUsesWholeViewport, planCharacterOutputCapture } from "../../character-shaper/character-output-size";
-import { boundCharacterSemanticCaptureSize } from "../../character-shaper/character-shaper-semantic-psd";
-import { useCharacterOutputSizeIssueText } from "../../character-shaper/use-character-output-size-issue";
+import { characterOutputSizeIssue, characterOutputUsesWholeViewport, planCharacterOutputCapture } from "../sculpt-workspace/character-output-size";
+import { boundCharacterSemanticCaptureSize } from "../sculpt-workspace/character-sculpt-semantic-psd";
+import { useCharacterOutputSizeIssueText } from "../sculpt-workspace/use-character-output-size-issue";
 import { roundExportSize } from "../../vrm/studio-vrm-poser-helpers";
 import { CharacterOutlineControls } from "./CharacterOutlineControls";
-import { useCharacterShaperOutputSettings, useCharacterShaperSessionSettings } from "../../character-shaper/character-shaper-session-settings";
-import { CharacterShaperCameraStyleSelect, CharacterShaperGazeSelect } from "../../character-shaper/CharacterShaperCameraControls";
+import { useCharacterShaperOutputSettings, useCharacterShaperSessionSettings } from "../sculpt-workspace/character-sculpt-session-settings";
+import { CharacterShaperCameraStyleSelect, CharacterShaperGazeSelect } from "../sculpt-workspace/CharacterSculptCameraControls";
 
-import type { CharacterShaperBinding } from "../../character-shaper/character-shaper-ui-contract";
+import type { CharacterShaperBinding } from "../sculpt-workspace/character-sculpt-ui-contract";
 import type { StudioVrmPoserHost } from "../../vrm/StudioVrmPoserHost";
-import type { CharacterPoseRegion } from "../pose/character-pose-v2";
+import type { CharacterPoseRegion } from "../pose/character-pose";
 import type { ChangeEvent, ReactNode, RefObject } from "react";
 
 import { cn } from "@/shared/lib/utils";

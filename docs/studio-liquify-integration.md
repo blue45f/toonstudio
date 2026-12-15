@@ -13,7 +13,7 @@
 - `src/domains/creator/studio-liquify.test.ts` — 30개 유닛 테스트, 전부 통과(`npx vitest run
   src/domains/creator/studio-liquify.test.ts`) — 최초 24개 + 아래 §16-9 회귀 검증 과정에서 발견한
   버그를 고치며 추가한 6개(비유한 좌표 방어 회귀 테스트).
-- `src/domains/creator/StudioLiquifyPanel.tsx` — 무상태 프레젠테이션 패널(`StudioSmudgePanel.tsx`와
+- `src/domains/creator/filter/StudioLiquifyPanel.tsx` — 무상태 프레젠테이션 패널(`StudioSmudgePanel.tsx`와
   동일한 스타일: 무장 토글 1개 + 슬라이더 2개 + busy 스피너 + 상태 문구).
 
 셋 다 `npx tsc --noEmit -p .`/`npx eslint`를 이 상태(기존 파일 무수정)에서 클린 통과했다(apps/api 관련

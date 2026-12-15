@@ -1,4 +1,4 @@
-import { elBounds } from "../studio-element-geometry";
+import { elBounds } from "../workspace/element-geometry";
 
 import type { El } from "../studio-element-model";
 import type { StudioMergeBakeImageSource } from "./studio-layer-merge-bake";

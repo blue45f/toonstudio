@@ -1,6 +1,6 @@
 import { StudioBg3dDistanceLineControls, StudioBg3dDistanceToneControls } from "./StudioBg3dDistanceStyleControls";
 import { StudioBg3dLtStylePreview } from "./StudioBg3dLtStylePreview";
-import { StudioThreeDToggleIndicator } from "../StudioThreeDToggle";
+import { StudioThreeDToggleIndicator } from "../scene-3d/StudioThreeDToggle";
 
 import { useT } from "@/shared/lib/i18n";
 import "../studio-bg3d-panel-status-i18n";

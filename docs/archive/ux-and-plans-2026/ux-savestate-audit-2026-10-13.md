@@ -8,7 +8,7 @@
 
 | 부품 | 파일 | 상태 |
 | --- | --- | --- |
-| 복구 저널 + 상태 계산 (순수 로직) | `apps/web/src/domains/creator/studio-operation-recovery-coordinator.ts` (197줄) | 완성. `resolveSaveSyncStatus(journal, isOnline, isOpfsActive)` → `{ localDurable, pendingOperationsCount, lastSavedAt, lastCheckpointAt, cloudSyncStatus: synced\|pending\|offline, summaryText }` |
+| 복구 저널 + 상태 계산 (순수 로직) | `apps/web/src/domains/creator/workspace/operation-recovery-coordinator.ts` (197줄) | 완성. `resolveSaveSyncStatus(journal, isOnline, isOpfsActive)` → `{ localDurable, pendingOperationsCount, lastSavedAt, lastCheckpointAt, cloudSyncStatus: synced\|pending\|offline, summaryText }` |
 | 저장 상태 필 + 상세 다이얼로그 UI | `apps/web/src/domains/creator/StudioSaveSyncStatusCenter.tsx` (216줄) | 완성. 라벨: "저장됨" / "{n}개 변경 보존 중" / "오프라인 · 이 기기에 보관 중" / "저장 확인 필요". 상세에 이 기기/서버/복구 3단 설명, 복구 지점 만들기, 진단 복사까지 있음 |
 | 위 둘의 테스트 | `StudioSaveSyncStatusCenter.test.tsx`, `studio-operation-recovery-coordinator.test.ts` | 존재 |
 | **저널 생산자** (상태를 만드는 코드) | — | **없음.** `StudioOperationJournalState`를 참조하는 파일이 코디네이터와 컴포넌트뿐. `createEmptyOperationJournal`/`appendCanvasOperation`/`createJournalCheckpoint`를 앱 코드가 호출하지 않음 |
@@ -23,7 +23,7 @@
 
 | 파일 | 내용 | 의도된 배치 위치 |
 | --- | --- | --- |
-| `StudioSaveStatusBar.tsx` | 메뉴바 상시 한 줄 표시. 상태: 저장됨(+시각) / 저장 중… / 오프라인·이 기기에 저장됨 / 저장 확인 필요(+다시 시도 버튼) | `apps/web/src/domains/creator/StudioSaveStatusBar.tsx` (코디네이터와 같은 폴더) |
+| `StudioSaveStatusBar.tsx` | 메뉴바 상시 한 줄 표시. 상태: 저장됨(+시각) / 저장 중… / 오프라인·이 기기에 저장됨 / 저장 확인 필요(+다시 시도 버튼) | `apps/web/src/domains/creator/workspace/StudioSaveStatusBar.tsx` (코디네이터와 같은 폴더) |
 | `useStudioSaveSyncStatus.ts` | 저널 소유 훅 초안. recordOperation/recordCheckpoint 콜백 + 온라인 추적 + `resolveSaveSyncStatus` 메모 | `apps/web/src/domains/creator/useStudioSaveSyncStatus.ts` |
 | `StudioSaveSyncStatusCenter.tsx`, `studio-operation-recovery-coordinator.ts`, 테스트, `studio-editor-save-policy.ts`, `StudioDocumentChromeSlot.tsx` | 감사 근거로 받아둔 원본 사본 (수정 아님) | — |
 

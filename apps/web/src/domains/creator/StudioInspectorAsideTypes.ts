@@ -28,44 +28,44 @@ import type { StudioLayerNavigatorAction } from "./layer/StudioLayerNavigator";
 import type { BubbleShapeGeometry } from "./lettering/studio-bubble-custom-shape";
 import type { ImageFilterFields } from "./render/studio-konva-filter-fields";
 import type { StudioRasterToolId } from "./render/studio-raster-tool-availability";
-import type { StudioAdvancedFillPreview } from "./studio-advanced-fill-preview";
-import type { StudioAdvancedFillSettings } from "./studio-advanced-fill-settings";
+import type { StudioAdvancedFillPreview } from "./fill/advanced-fill-preview";
+import type { StudioAdvancedFillSettings } from "./fill/advanced-fill-settings";
 import type {
   StudioAdvancedRuler,
   StudioAdvancedRulerDocument,
-} from "./studio-advanced-ruler-document";
+} from "./workspace/advanced-ruler-document";
 import type { BgPreset, TemplateSpec } from "./studio-assets";
-import type { BrushPreset } from "./studio-brush";
+import type { BrushPreset } from "./brush/brush";
 import type { ColorRangeSample } from "./studio-color-range";
-import type { CropAspectId, CropRect } from "./studio-crop";
+import type { CropAspectId, CropRect } from "./selection/crop";
 import type {
   DodgeBurnMode,
   DodgeBurnRange,
   DodgeBurnSpongeMode,
-} from "./studio-dodge-burn";
-import type { StudioEditorMutationTicket } from "./studio-editor-scope";
-import type { DrawMode, DrawShapeKind, StudioMenu, Tool } from "./studio-editor-tool-model";
-import type { StudioEffectFavoriteState, StudioEffectId } from "./studio-effect-favorites";
+} from "./workspace/dodge-burn";
+import type { StudioEditorMutationTicket } from "./workspace/editor-scope";
+import type { DrawMode, DrawShapeKind, StudioMenu, Tool } from "./workspace/editor-tool-model";
+import type { StudioEffectFavoriteState, StudioEffectId } from "./workspace/effect-favorites";
 import type { El, ImageEl } from "./studio-element-model";
 import type { StudioExtendedBlendModeId } from "./studio-extended-blend";
 import type { StudioBlendPreview } from "./studio-blend-preview";
-import type { StudioFigmaSelectionLayoutPatch } from "./studio-figma-selection-ux";
-import type { HealCloneMode } from "./studio-heal-clone";
+import type { StudioFigmaSelectionLayoutPatch } from "./workspace/autolayout-selection-ux";
+import type { HealCloneMode } from "./workspace/heal-clone";
 import type { StudioInspectorLayout } from "./studio-inspector-layout";
-import type { StudioIsometricPrimitiveSpec } from "./studio-isometric-primitive-contract";
-import type { LayerGroup } from "./studio-layers";
-import type { StudioLiquifyMode } from "./studio-liquify-contract";
-import type { MagicResizePreset, MagicResizeStrategy } from "./studio-magic-resize";
-import type { StudioMobileSheetSnap } from "./studio-mobile-sheet-snap";
-import type { NodeEditHandle, NodeEditTool } from "./studio-node-edit";
-import type { PageGrade } from "./studio-page-grade";
-import type { PageState } from "./studio-page-state";
+import type { StudioIsometricPrimitiveSpec } from "./workspace/isometric-primitive-contract";
+import type { LayerGroup } from "./layer/layers";
+import type { StudioLiquifyMode } from "./filter/liquify-contract";
+import type { MagicResizePreset, MagicResizeStrategy } from "./workspace/magic-resize";
+import type { StudioMobileSheetSnap } from "./hardware/mobile-sheet-snap";
+import type { NodeEditHandle, NodeEditTool } from "./workspace/node-edit";
+import type { PageGrade } from "./project/page-grade";
+import type { PageState } from "./project/page-state";
 import type { StudioPathBooleanOp } from "./studio-path-boolean";
 import type { VanishingPoint } from "./studio-perspective-guide";
 import type { PixelSelectionHistoryOperation } from "./studio-pixel-selection-history";
-import type { PuppetPin } from "./studio-puppet-warp";
-import type { QuickMaskBrushMode } from "./studio-quick-mask";
-import type { StudioScrollViewportStore } from "./studio-scroll-viewport-store";
+import type { PuppetPin } from "./workspace/puppet-warp";
+import type { QuickMaskBrushMode } from "./workspace/quick-mask";
+import type { StudioScrollViewportStore } from "./workspace/scroll-viewport-store";
 import type {
   PixelSelection,
   PolyLassoSession,
@@ -76,7 +76,7 @@ import type {
   SelectionToolKind,
 } from "./studio-selection-tools";
 import type { StudioViewRotation } from "./studio-view-controls";
-import type { StudioHokusaiNaturalMediaReplaceHandler } from "./StudioHokusaiNaturalMediaInspectorMount";
+import type { StudioHokusaiNaturalMediaReplaceHandler } from "./workspace/StudioHokusaiNaturalMediaInspectorMount";
 import type { StudioMobileSheet } from "./StudioMobileEditingDock";
 import type { StudioInspectorPixelSelectionToolId } from "./StudioRasterToolRecoveryPanel";
 import type { Resizable } from "@/shared/hooks/use-resizable";
@@ -427,16 +427,16 @@ export interface StudioInspectorAsideProps {
   selectedRasterSource: string | null;
   selectedWorkAssetDestructiveEditReason: string | null;
   setSelectedId: import("react").Dispatch<import("react").SetStateAction<string | null>>;
-  studioRoute?: import("./studio-workspace-route").StudioWorkspaceRoute;
+  studioRoute?: import("./project/workspace-route").StudioWorkspaceRoute;
   autoColorScribbleCanvasArmed?: boolean;
   setAutoColorScribbleCanvasArmed?: import("react").Dispatch<import("react").SetStateAction<boolean>>;
-  autoColorCanvasSeedHit?: import("./studio-auto-color-hints-canvas-seed").StudioAutoColorCanvasSeedHit | null;
+  autoColorCanvasSeedHit?: import("./fill/auto-color-hints-canvas-seed").StudioAutoColorCanvasSeedHit | null;
   setAutoColorCanvasSeedHit?: import("react").Dispatch<
-    import("react").SetStateAction<import("./studio-auto-color-hints-canvas-seed").StudioAutoColorCanvasSeedHit | null>
+    import("react").SetStateAction<import("./fill/auto-color-hints-canvas-seed").StudioAutoColorCanvasSeedHit | null>
   >;
-  autoColorCanvasSeedHits?: readonly import("./studio-auto-color-hints-canvas-seed").StudioAutoColorCanvasSeedHit[] | null;
+  autoColorCanvasSeedHits?: readonly import("./fill/auto-color-hints-canvas-seed").StudioAutoColorCanvasSeedHit[] | null;
   setAutoColorCanvasSeedHits?: import("react").Dispatch<
-    import("react").SetStateAction<readonly import("./studio-auto-color-hints-canvas-seed").StudioAutoColorCanvasSeedHit[] | null>
+    import("react").SetStateAction<readonly import("./fill/auto-color-hints-canvas-seed").StudioAutoColorCanvasSeedHit[] | null>
   >;
   onAutoColorPlanImageSize?: (size: { width: number; height: number } | null) => void;
   setAdvancedFillPreview: import("react").Dispatch<import("react").SetStateAction<StudioAdvancedFillPreview | null>>;
@@ -630,7 +630,7 @@ export interface StudioInspectorAsideProps {
   velocitySensitivity: number;
   visibleRightPanelOpen: boolean;
   wandTolerance: number;
-  webtoonGuides: typeof import("./studio-webtoon-guides") | null;
+  webtoonGuides: typeof import("./workspace/webtoon-guides") | null;
   webtoonTheme: "classic" | "soft" | "vivid";
   stableHandlers: StudioInspectorAsideHandlers;
 }

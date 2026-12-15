@@ -7,7 +7,7 @@ import {
   sniffStudioTiffInterchange,
   STUDIO_TIFF_INTERCHANGE_LIMITS,
   StudioTiffInterchangeError,
-} from "../studio-tiff-interchange";
+} from "../workspace/tiff-interchange";
 
 const TYPE_SHORT = 3;
 const TYPE_LONG = 4;

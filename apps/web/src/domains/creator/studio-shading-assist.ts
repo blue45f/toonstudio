@@ -31,7 +31,7 @@
  * 다르므로 이 모듈 안에서만 쓴다.
  */
 
-import type { StudioImageDataLike } from "./studio-filters";
+import type { StudioImageDataLike } from "./filter/filters";
 
 // ---------------------------------------------------------------------------
 // 옵션 타입·기본값·범위

@@ -29,7 +29,7 @@ import type {
   ProductionStage,
   ProductionTask,
   ProductionWorkspace,
-} from "../studio-production/studio-production-workspace";
+} from "../production-workflow/studio-production-workspace";
 import type { BilingualLabel } from "./production-labels";
 import {
   buildStageGateFollowUps,

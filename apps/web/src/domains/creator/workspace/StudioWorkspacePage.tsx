@@ -37,7 +37,7 @@ import { StudioWorkspaceSpotlightTour } from "./StudioWorkspaceSpotlightTour";
 import { selectWorkspaceProject, workspacePanel, workspaceProjectLinks, type WorkspaceSurface } from "./studio-workspace-model";
 import { WorkspaceTeamContent, WorkspaceExploreContent } from "./StudioWorkspaceSections";
 import { WorkInviteArrivalBanner } from "../production-hub/WorkInviteArrivalBanner";
-import { STUDIO_START_GATEWAY_HREF } from "../studio-start-entry";
+import { STUDIO_START_GATEWAY_HREF } from "./start-entry";
 import { StudioWorkspaceProjectPicker } from "./StudioWorkspaceProjectPicker";
 import { StudioWorkspaceActivityRail } from "./StudioWorkspaceActivityRail";
 import { StudioWorkspaceRecentWorks } from "./StudioWorkspaceRecentWorks";

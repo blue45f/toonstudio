@@ -332,8 +332,8 @@ test("같은 계정의 두 탭은 서로의 편집을 덮지 않고 충돌 원�
     await expect(first.getByRole("status", { name: "원고 저장 상태" })).toContainText("자동 저장됨");
     // 첫 편집본을 열어 둔 채 실제 세션 종료 경로로 저장소만 양도해, 이후의 오래된 편집본도 검증한다.
     await page.evaluate(async () => {
-      const url = "/src/domains/creator/studio-local-database-runtime.ts";
-      const runtime: typeof import("../apps/web/src/domains/creator/studio-local-database-runtime") = await import(url);
+      const url = "/src/domains/creator/workspace/local-database-runtime.ts";
+      const runtime: typeof import("../apps/web/src/domains/creator/workspace/local-database-runtime") = await import(url);
       await runtime.closeStudioLocalDatabaseRuntime();
     });
     await second.getByRole("button", { name: "저장소 다시 확인", exact: true }).click();

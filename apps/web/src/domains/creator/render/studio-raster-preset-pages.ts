@@ -7,7 +7,7 @@ import {
 } from "../export/studio-export-presets";
 import type { StudioPresetRasterRegion } from "../export/studio-preset-tiled-raster";
 import { planVipsExportRoute } from "../export/studio-vips-export";
-import type { PageState } from "../studio-page-state";
+import type { PageState } from "../project/page-state";
 
 interface PresetPageCapture {
   captureCanvas(page: PageState): Promise<HTMLCanvasElement>;

@@ -2,12 +2,12 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { StudioDraftSaveCenter } from "../StudioDraftSaveCenter";
-import { acknowledgeStudioDurableSaveIntent, studioDurableSaveIntentRepository as repository } from "../studio-durable-save-intent";
+import { StudioDraftSaveCenter } from "../workspace/StudioDraftSaveCenter";
+import { acknowledgeStudioDurableSaveIntent, studioDurableSaveIntentRepository as repository } from "../workspace/durable-save-intent";
 import { resetStudioReliabilityStatus } from "../studio-reliability-status-store";
 
 const rows = vi.hoisted(() => new Map<string, string>());
-vi.mock("../studio-local-database-runtime", () => ({ acquireStudioLocalDatabase: async () => ({
+vi.mock("../workspace/local-database-runtime", () => ({ acquireStudioLocalDatabase: async () => ({
   kvGet: async (_ns: string, key: string) => rows.get(key) ?? null,
   kvSet: async (_ns: string, key: string, value: string) => { rows.set(key, value); },
   kvDelete: async (_ns: string, key: string) => { rows.delete(key); },

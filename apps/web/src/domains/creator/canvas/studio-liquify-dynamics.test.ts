@@ -13,7 +13,7 @@ import {
   applyStudioLiquifyFieldRefinement,
   planStudioLiquifyFieldRefinement,
   refineStudioLiquifyDisplacementField,
-} from "../studio-liquify-refinement";
+} from "../filter/liquify-refinement";
 
 function fieldWithCenterSpike(): LiquifyDisplacementField {
   const dx = new Float32Array(25);

@@ -9,8 +9,8 @@ import { useI18n } from "@/shared/lib/i18n";
 
 import * as commercialPreflight from "../export/studio-commercial-preflight-gate";
 import { studioAutosaveKey, writeStudioLifecycleAutosave } from "../studio-autosave";
-import { createStudioProjectDocument } from "../studio-project-document-store";
-import { createStudioProject } from "../studio-project-library-store";
+import { createStudioProjectDocument } from "../project/project-document-store";
+import { createStudioProject } from "../project/project-library-store";
 import * as manuscriptFacts from "./studio-manuscript-export-facts";
 import { extractPagePreflightDetails } from "./studio-manuscript-preflight-targets";
 import { StudioExportPanel } from "./StudioExportPanel";

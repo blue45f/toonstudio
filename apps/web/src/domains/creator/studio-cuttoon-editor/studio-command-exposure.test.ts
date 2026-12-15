@@ -13,9 +13,9 @@ import {
   studioCommandSurfaces,
   studioCommandTier,
   togglePinnedCommandId,
-} from "../studio-command-exposure";
+} from "../hardware/command-exposure";
 
-import type { StudioCommandExposureEntry } from "../studio-command-exposure";
+import type { StudioCommandExposureEntry } from "../hardware/command-exposure";
 
 /** Fixtures mirror measured catalog shapes (category + origin sources). */
 const CORE: StudioCommandExposureEntry = {

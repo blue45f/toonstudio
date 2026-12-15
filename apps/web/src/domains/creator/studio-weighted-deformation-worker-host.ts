@@ -2,7 +2,7 @@ import {
   applyStudioWeightedDeformation,
   type StudioWeightedDeformationRequest,
   type StudioWeightedDeformationResult,
-} from "./studio-weighted-deformation-provider";
+} from "./workspace/weighted-deformation-provider";
 import {
   STUDIO_WEIGHTED_DEFORMATION_WORKER_PROTOCOL_VERSION,
   snapshotStudioWeightedDeformationWorkerInboundMessage,

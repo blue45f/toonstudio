@@ -9,7 +9,7 @@ import { lazyRetry } from "@/shared/lib/lazy-retry";
 
 const LazyStudioSyncTimeMachinePanel = lazyRetry(
   () =>
-    import("../sync-timemachine-os/StudioSyncTimeMachinePanel").then((module) => ({
+    import("../offline/delta-history-snapshots/StudioSyncTimeMachinePanel").then((module) => ({
       default: module.StudioSyncTimeMachinePanel,
     })),
   "StudioSyncTimeMachinePanel",

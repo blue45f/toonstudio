@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { mp4MimeType, muxMp4, readMp4AacAudioSpecificConfig, type Mp4AacAudioTrackInput, type Mp4SampleInput } from "../studio-webcodecs-mp4";
+import { mp4MimeType, muxMp4, readMp4AacAudioSpecificConfig, type Mp4AacAudioTrackInput, type Mp4SampleInput } from "../timeline/webcodecs-mp4";
 
 // ── 최소 박스 리더 (검증 전용) ────────────────────────────────────────
 

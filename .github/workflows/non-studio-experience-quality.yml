@@ -26,7 +26,7 @@ on:
       - 'apps/web/src/domains/creator-resources/CreatorHomePage.tsx'
       - 'apps/web/src/domains/creator/production-hub/**'
       - 'apps/web/src/domains/creator/studio-exact-resume*'
-      - 'apps/web/src/domains/creator/useStudioExactResumeContext*'
+      - 'apps/web/src/domains/creator/workspace/useStudioExactResumeContext*'
       - 'apps/web/src/domains/creator/StudioCuttoonEditorHost.tsx'
       - 'apps/web/src/domains/creator/studio-shell/StudioProjectLibrary*'
       - 'apps/web/src/domains/creator/studio-shell/StudioSaveFirstProjectLibraryPage.tsx'
@@ -185,7 +185,7 @@ jobs:
           apps/web/src/domains/creator/production-hub/ProductionManagementWorkspace.test.tsx
           apps/api/src/modules/production-collaboration/production-collaboration.service.test.ts
           apps/web/src/domains/creator/production-hub/ProductionScheduleWorkspace.test.tsx
-          apps/web/src/domains/creator/studio-exact-resume-context.test.ts
+          apps/web/src/domains/creator/workspace/exact-resume-context.test.ts
           apps/web/src/domains/creator/lettering/useStudioExactResumeContext.test.tsx
           apps/web/src/domains/creator/studio-shell/StudioProjectLibraryPage.test.tsx
       - name: Production bundle

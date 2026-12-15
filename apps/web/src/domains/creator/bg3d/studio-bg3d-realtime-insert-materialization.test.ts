@@ -2,11 +2,11 @@ import { readFileSync } from "node:fs";
 
 import { describe, expect, it } from "vitest";
 
-import { createStudioShared3dSceneSessionFromElements } from "../studio-shared-3d-scene-bridge";
+import { createStudioShared3dSceneSessionFromElements } from "../workspace/shared-3d-scene-bridge";
 import {
   resolveStudioShared3dStageCollectionForBundle,
   studioShared3dStageEntryAsDocument,
-} from "../studio-shared-3d-stage-collection";
+} from "../workspace/shared-3d-stage-collection";
 import { createStudioVrmSceneDocument } from "../vrm/studio-vrm-scene-document";
 
 import { planStudioBg3dRealtimeMergedApply } from "./studio-bg3d-lt-apply";

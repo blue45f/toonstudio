@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { createOfflineFirstSyncBridge } from "../localization-sync-pro/studio-offline-first-sync-bridge";
+import { createOfflineFirstSyncBridge } from "../localization-model-sync/studio-offline-first-sync-bridge";
 import {
   computeOfflineSyncRetryDelayMs,
   deriveOfflineSyncIdempotencyKey,

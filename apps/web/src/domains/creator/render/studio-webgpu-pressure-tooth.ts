@@ -14,12 +14,12 @@
 import {
   isStudioPaperMediumV1,
   STUDIO_PAPER_MEDIA_INTERACTION_V1,
-} from "../brush/studio-paper-media-profile-v1";
+} from "../brush/studio-paper-media-profile";
 import {
   normalizeStudioStylusPressureProfile,
   studioStylusPressureProfileMap,
 } from "../brush/studio-stylus-pressure-profile";
-import { studioPressureCurveMap } from "../studio-pressure-curve-graph";
+import { studioPressureCurveMap } from "../workspace/pressure-curve-graph";
 
 import {
   fingerprintStudioEngineWebGpuTexturedBrushPlanSemantics,

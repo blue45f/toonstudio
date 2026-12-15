@@ -7,7 +7,7 @@ import { describeCharacterPresetParts } from "./character-part-preset-bundle";
 
 import type { CharacterPartPreset, CharacterPresetScope } from "./character-part-preset";
 
-import type { StudioAsyncKeyValueStore } from "../../studio-local-database";
+import type { StudioAsyncKeyValueStore } from "../../workspace/local-database";
 
 export const CHARACTER_PART_PRESET_SQLITE_NAMESPACE = "studio-character-part-presets-v12";
 export const CHARACTER_PART_PRESET_STORAGE_KEY = "library-v1";
@@ -95,7 +95,7 @@ function queryPresets(
 }
 
 async function acquirePresetStorage(): Promise<StudioAsyncKeyValueStore> {
-  const { acquireStudioLocalDatabase } = await import("../../studio-local-database-runtime");
+  const { acquireStudioLocalDatabase } = await import("../../workspace/local-database-runtime");
   return (await acquireStudioLocalDatabase()).asAsyncKeyValueStore(CHARACTER_PART_PRESET_SQLITE_NAMESPACE);
 }
 

@@ -5,7 +5,7 @@ import { StudioPanelLoading } from "./StudioLazySurfaceFallback";
 import {
   LazyStudioInsertBatchPreflight,
   LazyStudioUnifiedAssetToolPopoverContent,
-} from "./studio-unified-asset-lazy-ui";
+} from "./workspace/unified-asset-lazy-ui";
 
 import type { StudioToolBeltContentProps } from "./StudioToolBeltContent";
 import { useT } from "@/shared/lib/i18n";

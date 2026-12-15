@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createStudioCatalogPreferencesRepository } from "../catalog/studio-catalog-preferences";
 import { STUDIO_RASTER_ASSETS } from "../render/studio-raster-assets";
-import { STUDIO_ASSET_DRAG_MIME } from "../studio-insert-drag-core";
+import { STUDIO_ASSET_DRAG_MIME } from "../workspace/insert-drag-core";
 import { createStudioCharmBarStore, type StudioCharmBarStore } from "./studio-charm-bar-store";
 import { loadStudioCharmCatalogData } from "./studio-charm-catalog-data";
 import {

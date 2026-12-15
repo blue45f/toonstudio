@@ -4,7 +4,7 @@
  * The compact palette exposes one materially distinct representative per common hand-feel lane.
  * Absorbed aliases remain registered/searchable in the full library and replay in saved documents.
  */
-import { BRUSH_PRESETS, type BrushPreset } from "../studio-brush";
+import { BRUSH_PRESETS, type BrushPreset } from "./brush";
 
 import { STUDIO_BRUSH_DISCOVERY } from "./studio-brush-discovery";
 import { isStudioBrushQuarantinedPresetId } from "./studio-brush-quarantine";

@@ -12,7 +12,7 @@ import {
   STUDIO_BG3D_NORMAL_PACKING,
   STUDIO_BG3D_NORMAL_PROFILE,
   STUDIO_BG3D_STABLE_ID_PROFILE,
-} from "./studio-bg3d-artifact-capture-v2";
+} from "./studio-bg3d-artifact-capture";
 import {
   createStudioBg3dBabylonCaptureExecutor,
   runStudioBg3dBabylonBoundedImport,

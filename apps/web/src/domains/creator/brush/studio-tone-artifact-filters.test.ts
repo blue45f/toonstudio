@@ -4,7 +4,7 @@ import {
   denoiseStudioRgba,
   reduceStudioJpegArtifacts,
   removeStudioScreentoneArtifacts,
-} from "../studio-tone-artifact-filter-kernels";
+} from "../workspace/tone-artifact-filter-kernels";
 import {
   applyStudioToneArtifactResultInPlace,
   edgeAwareDenoiseKonvaFilter,
@@ -16,9 +16,9 @@ import {
   STUDIO_TONE_ARTIFACT_DIRECT_MAX_NEIGHBORHOOD_SAMPLES,
   studioToneArtifactNeighborhoodSampleEstimate,
   studioToneArtifactRequiresWorker,
-} from "../studio-tone-artifact-filters";
+} from "../workspace/tone-artifact-filters";
 
-import type { StudioImageDataLike } from "../studio-filters";
+import type { StudioImageDataLike } from "../filter/filters";
 
 function fixture(width = 16, height = 16): StudioImageDataLike {
   const data = new Uint8ClampedArray(width * height * 4);

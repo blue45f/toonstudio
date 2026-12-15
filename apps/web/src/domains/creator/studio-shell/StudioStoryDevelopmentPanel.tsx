@@ -12,9 +12,9 @@ import {
   storyDevelopmentStorageKey,
   type StudioStoryChapter,
   type StudioStoryDevelopmentDocument,
-} from "../studio-story-adaptation";
+} from "../planning/story-adaptation";
 import { serializeStudioWriterRoomDocument } from "../studio-writer-room";
-import type { StudioStoryBeat } from "../studio-storyboard-planner";
+import type { StudioStoryBeat } from "../planning/storyboard-planner";
 import { formatNumber } from "@toonstudio/core/format";
 
 const SceneOutline = lazy(() => import("../planning/StudioStorySceneOutline").then(module => ({ default: module.StudioStorySceneOutline })));

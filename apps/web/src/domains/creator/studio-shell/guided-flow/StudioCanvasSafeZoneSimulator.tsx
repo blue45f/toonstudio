@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
-import type { StudioProjectFormat } from "../../studio-project-definition";
+import type { StudioProjectFormat } from "../../project/project-definition";
 import {
   analyzeMobileSafeZone,
   type SafeZoneRhythmId,

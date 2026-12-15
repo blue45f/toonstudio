@@ -29,7 +29,7 @@ import {
   subscribeStudioViewInspection,
   toggleStudioPerformanceHud,
   toggleStudioPixelPreview,
-} from "../studio-view-inspection-store";
+} from "../workspace/view-inspection-store";
 
 import {
   EMPTY_STUDIO_VIEW_PERFORMANCE_METRICS,
@@ -67,7 +67,7 @@ const ACTION_BUTTON_CLASS =
   "inline-flex min-h-11 w-full items-center justify-start gap-2 rounded-lg border border-line bg-raised/70 px-3 py-2 text-left text-xs font-semibold text-fg [word-break:keep-all] transition-colors hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45";
 
 const importStudioGpuNextRuntimeBridge = () =>
-  import("../render/gpu-next/gpu-next-runtime-bridge");
+  import("../render/gpu-acceleration/gpu-next-runtime-bridge");
 
 let cachedGpuNextBridgePromise: ReturnType<
   typeof importStudioGpuNextRuntimeBridge

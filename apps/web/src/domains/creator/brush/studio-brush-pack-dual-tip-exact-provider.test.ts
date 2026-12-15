@@ -21,9 +21,9 @@ import type {
   StudioDynamicDualTipExactPlanV2,
   StudioDynamicDualTipExactWebGpuExecutionResultV2,
   StudioDynamicDualTipExactWebGpuRuntimeV2,
-} from "../studio-dynamic-dual-tip-webgpu-runtime-v2";
+} from "../workspace/dynamic-dual-tip-webgpu-runtime-creator";
 
-const exactModulePromise = import("../studio-dynamic-dual-tip-webgpu-runtime-v2");
+const exactModulePromise = import("../workspace/dynamic-dual-tip-webgpu-runtime-creator");
 
 function selection(): StudioBrushPackSelection {
   const result = materializeStudioBrushPackSelectionWithDualTip("g-pen-flex", {

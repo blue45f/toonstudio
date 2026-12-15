@@ -96,7 +96,7 @@ const database = vi.hoisted(() => ({
   asAsyncKeyValueStore: vi.fn(),
   resetFailedStudioLocalDatabaseOwnership: vi.fn(async () => {}),
 }));
-vi.mock("../studio-local-database-runtime", () => ({
+vi.mock("../workspace/local-database-runtime", () => ({
   acquireStudioLocalDatabase: async () => database,
   resetFailedStudioLocalDatabaseOwnership: database.resetFailedStudioLocalDatabaseOwnership,
 }));

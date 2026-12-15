@@ -1,6 +1,6 @@
 import { Trash2, Undo2 } from "lucide-react";
 
-import { StudioThreeDToggleControl } from "../StudioThreeDToggle";
+import { StudioThreeDToggleControl } from "../scene-3d/StudioThreeDToggle";
 
 import type {
   SurfaceBoundStroke,

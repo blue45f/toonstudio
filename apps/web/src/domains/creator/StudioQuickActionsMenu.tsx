@@ -11,8 +11,8 @@ import {
   STUDIO_ICON_SIZE,
   STUDIO_ICON_STROKE,
   studioChromeIconClass,
-} from "./studio-chrome-ui";
-import { STUDIO_QUICK_ACTION_PRESENTATION } from "./studio-quick-action-presentation";
+} from "./workspace/chrome-ui";
+import { STUDIO_QUICK_ACTION_PRESENTATION } from "./workspace/quick-action-presentation";
 import {
   clampStudioQuickActionsCenter,
   QUICK_ACTION_IDS,

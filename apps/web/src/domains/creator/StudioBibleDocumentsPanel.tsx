@@ -12,7 +12,7 @@ import {
   type StudioBibleDocument,
   type StudioBibleDocumentPurpose,
   type StudioSeasonArcBibleDocument,
-} from "./studio-bible-documents";
+} from "./workspace/bible-documents";
 
 export interface StudioBibleDocumentsPanelProps {
   readonly documents: readonly StudioBibleDocument[];

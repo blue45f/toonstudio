@@ -24,8 +24,8 @@ const dataUrl = `data:image/png;base64,${Buffer.from(original).toString("base64"
 const moduleCode = `
 import React from 'react';
 import {createRoot} from 'react-dom/client';
-import {StoryImageExportControls} from '/src/domains/creator/planning/plotr/StoryImageExportControls.tsx';
-import {createPlotrDocumentFromTemplate} from '/src/domains/creator/planning/plotr/plotr-device-store.ts';
+import {StoryImageExportControls} from '/src/domains/creator/planning/story-beats/StoryImageExportControls.tsx';
+import {createPlotrDocumentFromTemplate} from '/src/domains/creator/planning/story-beats/story-beat-device-store.ts';
 import {useTheme} from '/src/shared/lib/theme.ts';
 import '/src/app/styles/globals.css';
 import '/src/app/styles/design-themes.css';

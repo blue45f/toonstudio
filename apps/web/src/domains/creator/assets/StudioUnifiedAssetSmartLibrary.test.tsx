@@ -9,9 +9,9 @@ import {
 } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { StudioUnifiedAssetSmartLibrary } from "../StudioUnifiedAssetSmartLibrary";
+import { StudioUnifiedAssetSmartLibrary } from "../workspace/StudioUnifiedAssetSmartLibrary";
 
-import type { StudioUnifiedAssetItem } from "../studio-unified-asset-catalog";
+import type { StudioUnifiedAssetItem } from "../workspace/unified-asset-catalog";
 
 const school: StudioUnifiedAssetItem = {
   id: "background:school-night",

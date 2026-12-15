@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { buildStudioProjectArchive, importStudioProjectArchive } from "../studio-project-archive";
-import { parseStudioProjectFile } from "../studio-project-file";
-import { EMPTY_STUDIO_SAVED_SELECTION_LIBRARY, upsertStudioSavedSelection } from "../studio-saved-selections";
+import { buildStudioProjectArchive, importStudioProjectArchive } from "../project/project-archive";
+import { parseStudioProjectFile } from "../project/project-file";
+import { EMPTY_STUDIO_SAVED_SELECTION_LIBRARY, upsertStudioSavedSelection } from "../workspace/saved-selections";
 import { exactSelectionFromMask } from "./studio-selection-exact-mask";
 
 function project() {

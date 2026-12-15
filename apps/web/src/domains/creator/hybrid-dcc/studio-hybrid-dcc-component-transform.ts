@@ -6,7 +6,7 @@ import {
   type StudioEditableMesh,
   type StudioMeshVec3,
 } from "../studio-editable-half-edge-mesh";
-import { STUDIO_GEOMETRY_MAX_ABSOLUTE_COORDINATE } from "../studio-geometry-authority";
+import { STUDIO_GEOMETRY_MAX_ABSOLUTE_COORDINATE } from "../workspace/geometry-authority";
 
 import {
   createStudioHybridDccComponentSelection,

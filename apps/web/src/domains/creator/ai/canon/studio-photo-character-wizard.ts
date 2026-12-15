@@ -15,7 +15,7 @@
 import {
   PHOTO_WEBTOON_PRESETS,
   type PhotoWebtoonPresetId,
-} from "../../studio-photo-webtoon-preset";
+} from "../../workspace/photo-webtoon-preset";
 import {
   isStudioAiConfigured,
   type StudioAiResult,

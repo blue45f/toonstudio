@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   expandStudioSilkSample,
   studioSilkVariationCount,
-} from "../studio-silk-generative";
+} from "../workspace/silk-generative";
 
 describe("studio-silk-generative", () => {
   it("emits multi-arm mirrored silk filaments", () => {

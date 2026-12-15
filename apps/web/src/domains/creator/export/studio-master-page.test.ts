@@ -17,7 +17,7 @@ import {
   withMasterElements,
   type DocumentMaster,
   type MasterElementLike,
-} from "../studio-master-page";
+} from "../workspace/master-page";
 
 type TestEl = MasterElementLike & {
   type?: string;

@@ -6,7 +6,7 @@ import {
   TOONING_BACKGROUNDS, TOONING_BUBBLE_STYLES, TOONING_CAMERAS, TOONING_CHARACTERS,
   TOONING_EXPRESSIONS, TOONING_GENRES, TOONING_POSES, TOONING_SFX_PRESETS, TOONING_TONES,
   type TooningEpisodePlan, type TooningStoryPlanInput,
-} from "./tooning-plus-allinone-engine";
+} from "./quick-episode-allinone-engine";
 
 const catalogId = <T extends string>(catalog: readonly { readonly id: T }[]) =>
   z.custom<T>((value) => typeof value === "string" && catalog.some((item) => item.id === value));

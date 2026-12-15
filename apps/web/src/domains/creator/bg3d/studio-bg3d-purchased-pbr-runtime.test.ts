@@ -2,7 +2,7 @@ import { applyProps } from "@react-three/fiber";
 import * as THREE from "three";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
-import { createStudioBg3dEditableThreeClone } from "../studio-background-3d-model";
+import { createStudioBg3dEditableThreeClone } from "../workspace/background-3d-model";
 
 import {
   applyStudioBg3dCc0PbrMapsToStandardMaterial,

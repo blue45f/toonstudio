@@ -2,7 +2,7 @@
 import { act, cleanup, renderHook } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 
-import { createStudioSaveSyncSignalStore } from "../studio-save-sync-signals";
+import { createStudioSaveSyncSignalStore } from "../workspace/save-sync-signals";
 import { useStudioDrawingSaveDot } from "./use-studio-drawing-save-dot";
 
 afterEach(cleanup);

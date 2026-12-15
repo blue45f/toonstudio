@@ -3,9 +3,9 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { createBrushStudioV6MaterialReceipt } from "../brush-lab/brush-studio-v6-material-receipt";
-import { createBrushStudioV6Program } from "../brush-lab/brush-studio-v6-engine";
-import { createBrushStudioV6MaterialStroke, normalizeBrushStudioV6MaterialConfig } from "../brush-lab/brush-studio-v6-material-engine";
+import { createBrushStudioV6MaterialReceipt } from "./stroke-sandbox/brush-studio-material-receipt";
+import { createBrushStudioV6Program } from "./stroke-sandbox/brush-studio-engine";
+import { createBrushStudioV6MaterialStroke, normalizeBrushStudioV6MaterialConfig } from "./stroke-sandbox/brush-studio-material-engine";
 import { StudioBrushEngineProgramControls } from "./StudioBrushEngineProgramControls";
 import type { StudioBrushEngineProgramSet } from "./studio-brush-engine-program-set";
 

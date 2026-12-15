@@ -11,7 +11,7 @@ import {
   CHARACTER_CAPABILITY_EVIDENCE_LEVELS,
   CHARACTER_CAPABILITY_EVIDENCE_VERSION,
 } from "../character-platform/compatibility/character-capability-evidence";
-import { migrateCharacterPoseV2ToV3 } from "../character-platform/pose-v3/character-pose-migrate";
+import { migrateCharacterPoseV2ToV3 } from "../character-platform/pose-document/character-pose-migrate";
 import { STUDIO_DCC_CATALOG_FEATURE_DISPATCH_REVISION } from "../hybrid-dcc/studio-dcc-catalog-feature-dispatch";
 import {
   STUDIO_DCC_KERNEL_COVERAGE_REVISION,
@@ -47,9 +47,9 @@ import { BG3D_HYBRID_DCC_CHARACTER_PASSES } from "./studio-bg3d-hybrid-dcc-chara
 import {
   StudioScene3dDocumentCommandError,
   createStudioScene3dTransformOperation,
-} from "../scene3d/studio-scene3d-document-command";
-import { resolveStudioScene3dLinkedLayerRoundTrip } from "../scene3d/studio-scene3d-linked-layer-bridge";
-import { applyStudioScene3dTemplateAtomically } from "../scene3d/studio-scene3d-template-transaction";
+} from "../scene-3d/core-runtime/studio-scene3d-document-command";
+import { resolveStudioScene3dLinkedLayerRoundTrip } from "../scene-3d/core-runtime/studio-scene3d-linked-layer-bridge";
+import { applyStudioScene3dTemplateAtomically } from "../scene-3d/core-runtime/studio-scene3d-template-transaction";
 import {
   STUDIO_ATTACHMENT_GRIP_PRESETS,
   STUDIO_ATTACHMENT_SOCKET_CATALOG,

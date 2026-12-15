@@ -3,10 +3,10 @@ import { ChevronDown } from "lucide-react";
 import { useId, useState, type ReactNode } from "react";
 import { useInRouterContext } from "react-router-dom";
 
-import { StudioToolArtwork, type StudioArtworkTool } from "../studio-tool-art/StudioToolArtwork";
+import { StudioToolArtwork, type StudioArtworkTool } from "../tool-artwork/StudioToolArtwork";
 import type { LucideIcon } from "lucide-react";
 
-import { studioRoutePath } from "@/domains/creator/studio-route-registry";
+import { studioRoutePath } from "@/domains/creator/workspace/route-registry";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import Link from "@/shared/navigation/router-link";
 

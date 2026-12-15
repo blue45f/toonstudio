@@ -2,7 +2,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { PageState } from "../studio-page-state";
+import type { PageState } from "../project/page-state";
 import { StudioStoryRemixToolHost } from "./StudioStoryRemixToolHost";
 import { mergeSeededDialoguePagesIntoLiveCanvasPages } from "./studio-seeded-canvas-pages-merge";
 
@@ -21,7 +21,7 @@ const { database } = vi.hoisted(() => {
   };
 });
 
-vi.mock("../studio-local-database-runtime", () => ({
+vi.mock("../workspace/local-database-runtime", () => ({
   acquireStudioLocalDatabase: async () => database,
 }));
 

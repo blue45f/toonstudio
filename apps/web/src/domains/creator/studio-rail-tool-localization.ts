@@ -7,7 +7,7 @@
  * 다르게 불리는 일을 막을 수 있다.
  */
 
-import "./studio-rail-groups.css";
+import "./inspector/rail-groups.css";
 
 import { studioRailToolLabel, type StudioRailToolId } from "./studio-app-settings";
 

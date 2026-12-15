@@ -178,8 +178,8 @@ export const AUTOMATION_BENCHMARK_DATASET: DomainBenchmarkDataset = {
         en: "Extended deterministic macros into conditional episode batch pipelines with dry-run previews and safe rollback.",
       },
       evidencePaths: [
-        "apps/web/src/domains/creator/hyper-automation-os/automation-spectrum-pipeline-engine.ts",
-        "apps/web/src/domains/creator/hyper-automation-os/conditional-episode-batch-macro.ts",
+        "apps/web/src/domains/creator/batch-macro-automation/automation-spectrum-pipeline-engine.ts",
+        "apps/web/src/domains/creator/batch-macro-automation/conditional-episode-batch-macro.ts",
       ],
     },
     {
@@ -204,7 +204,7 @@ export const AUTOMATION_BENCHMARK_DATASET: DomainBenchmarkDataset = {
         en: "Combines script-to-storyboard flow with creator-approved relief autopilot panels across production stages.",
       },
       evidencePaths: [
-        "apps/web/src/domains/creator/idea-to-webtoon-engine/IdeaToWebtoonPipelinePanel.tsx",
+        "apps/web/src/domains/creator/story-premise/PremisePipelinePanel.tsx",
         "apps/web/src/domains/creator/creator-relief-autopilot/CreatorReliefAutopilotPanel.tsx",
         "apps/web/src/domains/creator/ai/studio-toon-automation.ts",
       ],

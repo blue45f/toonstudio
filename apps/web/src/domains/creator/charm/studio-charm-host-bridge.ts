@@ -14,7 +14,7 @@ import type {
   StudioCharmHostCommands,
   StudioCharmSelectionBounds,
 } from "./studio-charm-insert";
-import type { StudioInsertViewportTarget } from "../studio-insert-drag-core";
+import type { StudioInsertViewportTarget } from "../workspace/insert-drag-core";
 
 export interface StudioCharmClientRect {
   readonly left: number;

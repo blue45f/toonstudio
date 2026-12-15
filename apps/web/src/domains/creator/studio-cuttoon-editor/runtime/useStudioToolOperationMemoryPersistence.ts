@@ -1,25 +1,25 @@
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
 
 import type { StudioBrushSnapshot } from "../../brush/studio-brush-library";
-import type { StudioToolOperation } from "../../studio-brush";
-import { rememberedOperationForDrawMode } from "../../studio-cuttoon-editor-host-helpers";
-import type { DrawMode } from "../../studio-editor-tool-model";
-import type { StudioToolOperationMemoryController } from "../../studio-page-editor-types";
+import type { StudioToolOperation } from "../../brush/brush";
+import { rememberedOperationForDrawMode } from "../../workspace/cuttoon-editor-host-helpers";
+import type { DrawMode } from "../../workspace/editor-tool-model";
+import type { StudioToolOperationMemoryController } from "../../project/page-editor-types";
 import {
   areStudioToolOperationSnapshotsEqual,
   mergeHydratedStudioToolOperationMemory,
   normalizeStudioToolOperationMemory,
   type StudioToolOperationMemory,
-} from "../../studio-tool-operation-memory";
+} from "../../workspace/tool-operation-memory";
 
 // Host 펜·지우개 기억 저장. 받은 ref는 replace…/mark… 콜백으로만 바꾼다.
 export type StudioToolOperationMemoryModule = Pick<
-  typeof import("../../studio-tool-operation-memory-sqlite"), "getProductStudioToolOperationMemoryController"
+  typeof import("../../workspace/tool-operation-memory-sqlite"), "getProductStudioToolOperationMemoryController"
 >;
 export type StudioToolOperationMemoryPersistenceErrorCode = "corrupt" | "unavailable";
 
 const loadProductStudioToolOperationMemoryModule = (): Promise<StudioToolOperationMemoryModule> =>
-  import("../../studio-tool-operation-memory-sqlite");
+  import("../../workspace/tool-operation-memory-sqlite");
 
 export function useStudioToolOperationMemoryState() {
   const [initialToolOperationMemory] = useState<StudioToolOperationMemory>(() =>

@@ -3,9 +3,9 @@ import { createSecureRandomUuid } from "@/shared/lib/secure-random-id";
 import { readStudioLocalDraftOriginRoom, studioLocalDraftOwnerScope } from "../live/studio-live-local-draft-owner";
 import { readStudioLiveRoomQuery, resolveStudioLiveInstantWorkIdForTab, STUDIO_LIVE_ROOM_SEARCH_PARAM, withStudioLiveJamRoom } from "../live/studio-live-jam-session";
 import type { StudioDocumentLayoutRuntime } from "../studio-router/studio-document-layout-context";
-import { parseStudioWorkspaceRoute, POSER_CUT_QUERY, studioWorkspaceDocumentIdentity, type StudioWorkspaceLocationInput } from "../studio-workspace-route";
+import { parseStudioWorkspaceRoute, POSER_CUT_QUERY, studioWorkspaceDocumentIdentity, type StudioWorkspaceLocationInput } from "../project/workspace-route";
 
-export { POSER_CUT_QUERY } from "../studio-workspace-route";
+export { POSER_CUT_QUERY } from "../project/workspace-route";
 export const LEGACY_POSER_CUT_KEY = "toonstudio:poser:pending-cut-layer";
 const POSER_CUT_TTL_MS = 5 * 60 * 1_000;
 const keyFor = (id: string) => `toonstudio:poser:cut:v1:${id}`;

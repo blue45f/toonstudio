@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   executeStudioCodecProvider,
   parseStudioCodecProviderManifest,
-} from "../studio-codec-provider-contract";
+} from "../workspace/codec-provider-contract";
 import {
   STUDIO_FIRST_PARTY_WILL_V1_DOCUMENT_CLAIM_BOUNDARY,
   STUDIO_FIRST_PARTY_WILL_V1_DOCUMENT_CODEC_PROVIDER,
@@ -12,13 +12,13 @@ import {
   StudioFirstPartyWillV1DocumentCodecError,
   decodeStudioWillV1DocumentTransport,
   encodeStudioWillV1DocumentTransport,
-} from "../studio-first-party-will-v1-document-codec-provider";
+} from "../workspace/first-party-will-v1-document-codec-provider";
 import {
   STUDIO_WILL_V1_OPC_EXTENSION,
   STUDIO_WILL_V1_OPC_MEDIA_TYPE,
   STUDIO_WILL_V1_OPC_PROFILE,
   importStudioWillV1Opc,
-} from "../studio-will-v1-opc-interchange";
+} from "../workspace/will-v1-opc-interchange";
 
 const DOCUMENT = {
   width: 328,

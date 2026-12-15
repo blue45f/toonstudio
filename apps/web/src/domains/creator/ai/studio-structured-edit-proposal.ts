@@ -2,7 +2,7 @@ import {
   parseStudioDeterministicJson,
   studioDeterministicContentId,
   studioDeterministicJson,
-} from "../studio-deterministic-serialization";
+} from "../workspace/deterministic-serialization";
 
 export const STUDIO_STRUCTURED_EDIT_PROPOSAL_VERSION = 1 as const;
 

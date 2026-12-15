@@ -1,12 +1,12 @@
 import { preserveStudioBg3dLtSceneAnchorAfterRemoval } from "../runtime-leaves/studio-bg3d-lt-layer-anchor";
-import { hasTrack, removeTrack, type AnimationTimelineDoc } from "../studio-anim-tracks";
+import { hasTrack, removeTrack, type AnimationTimelineDoc } from "../timeline/anim-tracks";
 import { planBindSelectionToFrameFolder } from "../studio-frame-folder";
 import {
   planGroupEnter,
   selectionShapeForIds,
   type GroupSelectionState,
-} from "../studio-group-selection";
-import { uid } from "../studio-id";
+} from "../workspace/group-selection";
+import { uid } from "../workspace/studio-id";
 import {
   createLayerGroup,
   emptyGroupIds,
@@ -21,14 +21,14 @@ import {
   ungroupItems,
   type LayerGroup,
   type LayerItemReorderDirection,
-} from "../studio-layers";
+} from "./layers";
 import {
   createStudioPixelEditCanvas,
   encodeStudioPixelEditResultPng,
   loadStudioPixelEditImage,
   yieldStudioPixelEditMainThread,
 } from "../studio-legacy-editor-runtime-helpers";
-import { studioLinked3dPassDestructiveEditReason } from "../studio-linked-3d-raster-edit-policy";
+import { studioLinked3dPassDestructiveEditReason } from "../workspace/linked-3d-raster-edit-policy";
 import { planStudioShared3dStageCollectionRemoval } from "../contracts/studio-shared-3d-stage-collection-eager-ops";
 import { studioShared3dStageCollectionEntries } from "../contracts/studio-shared-3d-stage-collection-normalize";
 
@@ -46,7 +46,7 @@ import {
 import type { StudioBg3dSceneDocument } from "../bg3d/studio-bg3d-scene-document";
 import type { El, ImageEl } from "../studio-element-model";
 import type { StudioExtendedBlendModeId } from "../studio-extended-blend";
-import type { PageState } from "../studio-page-state";
+import type { PageState } from "../project/page-state";
 import type { StudioLayerNavigatorAction } from "./StudioLayerNavigator";
 import type { SetStateAction } from "react";
 import { frozenStatus6Text } from "../status-i18n/studio-runtime-ops-status-i18n";

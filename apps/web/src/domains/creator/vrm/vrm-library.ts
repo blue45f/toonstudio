@@ -3,7 +3,7 @@ import { studioManuscriptPortraitUrl } from "../catalog/studio-manuscript-portra
 import { STUDIO_3D_LOCAL_WASM64_MAX_BYTES, resolveStudio3dUploadLimitPolicy } from "../import-safety/studio-3d-upload-limit-policy";
 import { QUATERNIUS_FANTASY_VRMS } from "./quaternius-fantasy-catalog";
 import { QUATERNIUS_MODULAR_VRMS } from "./quaternius-modular-catalog";
-import { STUDIO_VRM_HERO_MANUSCRIPT_SAMPLES } from "./studio-vrm-hero-v1-catalog-entries";
+import { STUDIO_VRM_HERO_MANUSCRIPT_SAMPLES } from "./studio-vrm-hero-catalog-entries";
 import {
   getProductStudioVrmAssetSqliteOpfsRepository,
   StudioVrmAssetRepositoryError,

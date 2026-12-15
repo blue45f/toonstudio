@@ -3,7 +3,7 @@ import { z } from "zod";
 import { createSecureRandomUuid } from "@/shared/lib/secure-random-id";
 import { sha256HexPortable } from "@/shared/lib/sha256-portable";
 import { captureStudioComicAuthScope, studioComicAuthScopeIsCurrent } from "../ai/studio-comic-auth-scope";
-import { isStoryRasterDataUrl, MAX_STORY_IMAGE_BYTES } from "../planning/plotr/story-image-model";
+import { isStoryRasterDataUrl, MAX_STORY_IMAGE_BYTES } from "../planning/story-beats/story-image-model";
 import { STORY_PROMPT_MAX_CUTS, STORY_PROMPT_STYLE_LIMIT } from "./story-scene-prompts";
 
 const namespace = "studio-story-image-gallery";
@@ -67,8 +67,8 @@ async function openGallery(signal?: AbortSignal) {
     if (signal?.aborted || !studioComicAuthScopeIsCurrent(scope)) throw new DOMException("보관함 접근이 중단됐습니다.", "AbortError");
   };
   const [{ acquireStudioLocalDatabase }, { acquireProductStudioAssetCasStore }, db] = await Promise.all([
-    import("../studio-local-database-runtime"),
-    import("../studio-asset-library-sqlite-opfs-repository"),
+    import("../workspace/local-database-runtime"),
+    import("../assets/asset-library-sqlite-opfs-repository"),
     import("../storage/studio-local-conditional-writes"),
   ]);
   current();
@@ -134,7 +134,7 @@ export async function saveStoryGalleryImage(
 ): Promise<StoryGalleryEntry> {
   if (!isStoryRasterDataUrl(dataUrl)) throw new Error("이미지 형식이나 용량을 확인해 주세요.");
   const context = await openGallery(signal);
-  const { decodeStudioAssetDataUrl } = await import("../studio-asset-library");
+  const { decodeStudioAssetDataUrl } = await import("../assets/asset-library");
   context.current();
   const { bytes, mimeType } = decodeStudioAssetDataUrl(dataUrl);
   const createdAt = Date.now();

@@ -1,7 +1,7 @@
 import {
   studioShared3dCharacterWorldTransform,
   type StudioShared3dCharacterSource,
-} from "../studio-shared-3d-scene-bridge";
+} from "../workspace/shared-3d-scene-bridge";
 
 import {
   STUDIO_BG3D_SHARED_CHARACTER_GROUNDING_RECEIPT_KIND,

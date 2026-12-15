@@ -3,8 +3,8 @@ import { useContext, useId, useRef, useState } from "react";
 import type { FormEvent, RefObject } from "react";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
-import { renameStudioProjectDocument } from "../studio-project-document-store";
-import { renameStudioProject } from "../studio-project-library-store";
+import { renameStudioProjectDocument } from "../project/project-document-store";
+import { renameStudioProject } from "../project/project-library-store";
 import { StudioDocumentLayoutContext } from "../studio-router/studio-document-layout-context";
 import type { StudioUiDensityMode } from "../studio-ui-density";
 import type { StudioCuttoonEditorViewSession } from "./StudioCuttoonEditorViewSession";

@@ -3,14 +3,14 @@ import { useEffect, useRef, useState } from "react";
 import {
   createEmptyStudioCommentsDocument,
   type StudioCommentsDocument,
-} from "../../studio-comments";
-import { StudioTeamCommentOperationScopeRegistry } from "../../studio-team-comment-operation-scope";
+} from "../../review/comments";
+import { StudioTeamCommentOperationScopeRegistry } from "../../workspace/team-comment-operation-scope";
 
 import { useStudioDocumentMutationSetter } from "./useStudioDocumentMutationSetter";
 
 import type { StudioCommentPinReanchorPayload } from "../../live/StudioLiveCanvasOverlay";
-import type { StudioTeamCommentCapabilities } from "../../studio-team-comment-client";
-import type { StudioTeamCommentRefreshSession } from "../../studio-team-comment-refresh-session";
+import type { StudioTeamCommentCapabilities } from "../../workspace/team-comment-client";
+import type { StudioTeamCommentRefreshSession } from "../../workspace/team-comment-refresh-session";
 
 interface UseStudioCommentDocumentsRuntimeOptions {
   readonly markStudioDocumentChanged: () => boolean;

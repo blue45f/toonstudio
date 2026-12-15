@@ -31,7 +31,7 @@ const server = await createServer({
       return `import React, { useState } from 'react'; import { createRoot } from 'react-dom/client';
         import Inspector from '/apps/web/src/domains/creator/brush/StudioNativeBrushDocumentInspector.tsx';
         import { createNativeBrushDocumentEditorPreparer } from '/apps/web/src/domains/creator/brush/studio-native-brush-editor-bridge.ts';
-        import { serializeStudioProjectDocument, parseStudioProjectDocument } from '/apps/web/src/domains/creator/studio-project-document.ts';
+        import { serializeStudioProjectDocument, parseStudioProjectDocument } from '/apps/web/src/domains/creator/project/project-document.ts';
         import { exportPageToSvg } from '/apps/web/src/domains/creator/export/studio-svg-export.ts';
         const makeSource = () => ({ id:'original',type:'draw',kind:'freehand',mode:'pen',brush:'gpen',stroke:'#123456',strokeWidth:12,opacity:0.45,
           points:Array.from({length:64},(_,i)=>[150+i*5,180+Math.sin(i/8)*36]).flat(),

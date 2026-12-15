@@ -1,4 +1,4 @@
-import { getStudio3dAssetQualityMode } from "../studio-3d-asset-quality-session";
+import { getStudio3dAssetQualityMode } from "../scene-3d/studio-3d-asset-quality-session";
 
 import {
   deriveStudioBg3dGlbValidationPolicy as deriveBaseGlbValidationPolicy,

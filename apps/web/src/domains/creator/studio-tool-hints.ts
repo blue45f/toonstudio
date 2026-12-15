@@ -8,7 +8,7 @@ import type {
   StudioToolHintPreviewCanonicalVariant,
   StudioToolHintPreviewKind,
   StudioToolHintPreviewVariant,
-} from "./studio-tool-hint-preview-kind";
+} from "./inspector/tool-hint-preview-kind";
 
 type StudioToolHintCopy = {
   id: string;

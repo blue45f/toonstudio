@@ -19,7 +19,7 @@ import {
 } from "./competitor-benchmark-data";
 import { DeepDomainCompareTabsSection } from "./DeepDomainCompareTabsSection";
 import { EcosystemBenchmarkVisualDeck } from "./EcosystemBenchmarkVisualDeck";
-import { probeBrowserNextGenWebApis, type NextGenWebApiProbeReport } from "./nextgen-tech-showcase-data";
+import { probeBrowserNextGenWebApis, type NextGenWebApiProbeReport } from "./modern-tech-showcase-data";
 import {
   installSpeculationRulesOnce, readMotionAndContrastPreferences, startSafeViewTransition,
 } from "./web-platform-enhancer";
@@ -30,7 +30,7 @@ import {
 } from "./studio-benchmark-csv";
 import { StudioBrushFilterMatrixSection } from "./StudioBrushFilterMatrixSection";
 import { StudioMarketUpdateBriefSection } from "./StudioMarketUpdateBriefSection";
-import { StudioNextGenInnovationsStrip } from "./StudioNextGenInnovationsStrip";
+import { StudioNextGenInnovationsStrip } from "./StudioGenInnovationsStrip";
 
 import { UiUxDesignComparisonSection } from "@/domains/marketing/public/ui-ux-design-comparison";
 import { Container } from "@/shared/components/section";
@@ -40,7 +40,7 @@ import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { cn } from "@/shared/lib/utils";
 import Link from "@/shared/navigation/router-link";
 
-import "./showcase-nextgen-motion.css";
+import "./showcase-modern-motion.css";
 
 const LazyAiCollabApprovalCompareStage = lazyRetry(
   () => import("@/shared/components/collaboration/AiCollabApprovalCompareStage").then((m) => ({ default: m.AiCollabApprovalCompareStage })),

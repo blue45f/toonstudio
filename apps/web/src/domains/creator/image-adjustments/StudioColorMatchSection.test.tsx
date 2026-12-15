@@ -3,8 +3,8 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-libra
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { StudioColorMatchSection, type StudioColorMatchAuthority } from "./StudioColorMatchSection";
 import { encodeStudioColorMatchImage, loadStudioColorMatchImage } from "./studio-color-match-image";
-import type { StudioAdvancedColorRgbaImage } from "../studio-advanced-color-filter-kernels";
-import type { StudioEditorMutationTicket } from "../studio-editor-scope";
+import type { StudioAdvancedColorRgbaImage } from "../filter/advanced-color-filter-kernels";
+import type { StudioEditorMutationTicket } from "../workspace/editor-scope";
 import type { ImageEl } from "../studio-element-model";
 
 const auth = vi.hoisted(() => ({ revision: 0, listeners: new Set<() => void>() }));

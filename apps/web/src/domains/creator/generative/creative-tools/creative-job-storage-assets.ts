@@ -1,4 +1,4 @@
-import type { StudioOpfsAssetStore } from "../../studio-opfs-asset-store";
+import type { StudioOpfsAssetStore } from "../../storage/opfs-asset-store";
 import { creativeReferenceBytes, creativeRequestFingerprint } from "./creative-provider-request";
 import type { CreativeArtifact, CreativeReference } from "./creative-provider-schema";
 import {

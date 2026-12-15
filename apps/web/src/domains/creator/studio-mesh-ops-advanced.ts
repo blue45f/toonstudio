@@ -10,7 +10,7 @@ import {
   type StudioEditableMesh,
   type StudioMeshVec3,
 } from "./studio-editable-half-edge-mesh";
-import { fillHoleStudioEditableMesh } from "./studio-mesh-ops-modeling";
+import { fillHoleStudioEditableMesh } from "./workspace/mesh-ops-modeling";
 
 export const STUDIO_MESH_OPS_ADVANCED_REVISION = 2 as const;
 

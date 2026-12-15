@@ -8,8 +8,8 @@
  * automatically imports either key (LEGACY_DATA_MIGRATION=false).
  */
 
-import { BRUSH_PRESETS, STABILIZER_MAX } from "../studio-brush";
-import { normalizeHexColor } from "../studio-color-utils";
+import { BRUSH_PRESETS, STABILIZER_MAX } from "./brush";
+import { normalizeHexColor } from "../color/color-utils";
 
 import {
   normalizeStudioBrushDynamicsSettings,

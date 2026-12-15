@@ -302,11 +302,11 @@ async function loadProductModules() {
     customFonts,
     assetRepository,
   ] = await Promise.all([
-    import("../../../apps/web/src/domains/creator/studio-local-database"),
-    import("../../../apps/web/src/domains/creator/studio-local-database-runtime"),
-    import("../../../apps/web/src/domains/creator/studio-custom-font-sqlite-opfs-repository"),
+    import("../../../apps/web/src/domains/creator/workspace/local-database"),
+    import("../../../apps/web/src/domains/creator/workspace/local-database-runtime"),
+    import("../../../apps/web/src/domains/creator/workspace/custom-font-sqlite-opfs-repository"),
     import("../../../apps/web/src/domains/creator/studio-custom-fonts"),
-    import("../../../apps/web/src/domains/creator/studio-asset-library-sqlite-opfs-repository"),
+    import("../../../apps/web/src/domains/creator/assets/asset-library-sqlite-opfs-repository"),
   ]);
   return {
     localDatabase,

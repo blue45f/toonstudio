@@ -8,7 +8,7 @@ import {
   summarizeStudioLiveSelectionOwnership,
   type StudioLiveLayerOwnership,
 } from "../live/studio-live-layer-ownership";
-import { useStudioStableHandlers } from "../studio-stable-handlers";
+import { useStudioStableHandlers } from "../workspace/stable-handlers";
 import { frozenStatus3Text } from "../studio-authoring-tools-status-i18n";
 import {
   findStudioLayerTypeahead,
@@ -72,7 +72,7 @@ import { studioLayerReorderBlockedMessage, studioLayerReorderEdges } from "./stu
 import { EMPTY_STUDIO_LAYER_SOLO_STATE, applyLayerSoloToggle, commonLayerFieldValue, computeMergeGroupFallbackNote, createRecentlyDeletedLedger, isLayerRowControlTarget, layerSelectionModeFromPointer, purgeRecentlyDeletedEntry, recordRecentlyDeletedEntry, resolveStudioLayerMaintenanceView, restoreRecentlyDeletedEntry, stableFrontToBackItems, uniqueLayerGroups, type LayerMaintenanceItem, type RecentlyDeletedLedger, type RecentlyDeletedTrashEntry, type StudioLayerSoloState } from "./studio-layer-quick-maintenance";
 import { StudioLayerMoveButtons, StudioLayerReorderIdleHint } from "./StudioLayerReorderControls";
 import { useStudioLayerRowReorderMotion } from "./useStudioLayerRowReorderMotion";
-import type { LayerGroup, LayerItemReorderDirection, LayerSelectionDropSide } from "../studio-layers";
+import type { LayerGroup, LayerItemReorderDirection, LayerSelectionDropSide } from "./layers";
 
 import { cn } from "@/shared/lib/utils";
 

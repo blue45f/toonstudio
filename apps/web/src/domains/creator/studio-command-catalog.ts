@@ -15,7 +15,7 @@ import { STUDIO_BRUSH_LABELS } from "./brush/studio-brush-product-model";
 import {
   STUDIO_CSP_FILTER_PLUGIN_COMMANDS,
   STUDIO_CSP_FILTER_PLUGIN_MENU_ROWS_AFTER,
-} from "./filter/studio-filter-csp-plugin-commands";
+} from "./filter/studio-filter-illustration-plugin-commands";
 
 import type { StudioCommandCatalogEntry, StudioCommandSource } from "./studio-command-catalog-base";
 import type { CommandId } from "@toonstudio/studio-command-registry";
@@ -496,12 +496,12 @@ export const STUDIO_MENUBAR_INVENTORY: readonly StudioMenubarInventoryEntry[] =
  */
 export const STUDIO_LAUNCHER_INVENTORY: readonly StudioCommandInventoryEntry[] =
   Object.freeze([
-    { id: "launcher:draw", nativeId: "draw", label: "드로잉", tier: "core", surfaces: ["launcher"], stage: "art", note: "브러시, 선화, 채색", source: { file: "apps/web/src/domains/creator/StudioCreationModeLauncher.tsx", declaration: "CREATION_MODES" } },
-    { id: "launcher:story", nativeId: "story", label: "스토리", tier: "core", surfaces: ["launcher"], stage: "storyboard", note: "컷, 대사, 말풍선", source: { file: "apps/web/src/domains/creator/StudioCreationModeLauncher.tsx", declaration: "CREATION_MODES" } },
-    { id: "launcher:character", nativeId: "character", label: "캐릭터", tier: "contextual", surfaces: ["launcher"], stage: "storyboard", note: "3D 캐릭터, 포즈, 의상", source: { file: "apps/web/src/domains/creator/StudioCreationModeLauncher.tsx", declaration: "CREATION_MODES" } },
-    { id: "launcher:background", nativeId: "background", label: "배경", tier: "contextual", surfaces: ["launcher"], stage: "storyboard", note: "장면, 원근, 3D 배경", source: { file: "apps/web/src/domains/creator/StudioCreationModeLauncher.tsx", declaration: "CREATION_MODES" } },
-    { id: "launcher:assets", nativeId: "assets", label: "소재", tier: "contextual", surfaces: ["launcher"], stage: "storyboard", note: "이미지와 참고 자료", source: { file: "apps/web/src/domains/creator/StudioCreationModeLauncher.tsx", declaration: "CREATION_MODES" } },
-    { id: "launcher:ai", nativeId: "ai", label: "AI 디렉터", tier: "advanced", surfaces: ["launcher"], stage: "storyboard", note: "구도, 연출, 생성", source: { file: "apps/web/src/domains/creator/StudioCreationModeLauncher.tsx", declaration: "CREATION_MODES" } },
+    { id: "launcher:draw", nativeId: "draw", label: "드로잉", tier: "core", surfaces: ["launcher"], stage: "art", note: "브러시, 선화, 채색", source: { file: "apps/web/src/domains/creator/workspace/StudioCreationModeLauncher.tsx", declaration: "CREATION_MODES" } },
+    { id: "launcher:story", nativeId: "story", label: "스토리", tier: "core", surfaces: ["launcher"], stage: "storyboard", note: "컷, 대사, 말풍선", source: { file: "apps/web/src/domains/creator/workspace/StudioCreationModeLauncher.tsx", declaration: "CREATION_MODES" } },
+    { id: "launcher:character", nativeId: "character", label: "캐릭터", tier: "contextual", surfaces: ["launcher"], stage: "storyboard", note: "3D 캐릭터, 포즈, 의상", source: { file: "apps/web/src/domains/creator/workspace/StudioCreationModeLauncher.tsx", declaration: "CREATION_MODES" } },
+    { id: "launcher:background", nativeId: "background", label: "배경", tier: "contextual", surfaces: ["launcher"], stage: "storyboard", note: "장면, 원근, 3D 배경", source: { file: "apps/web/src/domains/creator/workspace/StudioCreationModeLauncher.tsx", declaration: "CREATION_MODES" } },
+    { id: "launcher:assets", nativeId: "assets", label: "소재", tier: "contextual", surfaces: ["launcher"], stage: "storyboard", note: "이미지와 참고 자료", source: { file: "apps/web/src/domains/creator/workspace/StudioCreationModeLauncher.tsx", declaration: "CREATION_MODES" } },
+    { id: "launcher:ai", nativeId: "ai", label: "AI 디렉터", tier: "advanced", surfaces: ["launcher"], stage: "storyboard", note: "구도, 연출, 생성", source: { file: "apps/web/src/domains/creator/workspace/StudioCreationModeLauncher.tsx", declaration: "CREATION_MODES" } },
   ]);
 
 /* --------------------------------------------------------- aggregate */
@@ -520,7 +520,7 @@ export const STUDIO_COMMAND_INVENTORY_SOURCES = Object.freeze({
   tools: { file: "apps/web/src/domains/creator/studio-app-settings.ts", declaration: "STUDIO_RAIL_TOOL_CATALOG", measuredCount: 34 },
   panels: { file: "apps/web/src/domains/creator/studio-inspector-layout.ts", declaration: "studioInspectorActions + STUDIO_INSPECTOR_*_SECTIONS", measuredCount: 11 },
   menubar: { file: "apps/web/src/domains/creator/StudioMenubarContent.tsx", declaration: "MENUBAR_HINTS / COMMAND_BAR_HINTS", measuredCount: 17 },
-  launcher: { file: "apps/web/src/domains/creator/StudioCreationModeLauncher.tsx", declaration: "CREATION_MODES", measuredCount: 6 },
+  launcher: { file: "apps/web/src/domains/creator/workspace/StudioCreationModeLauncher.tsx", declaration: "CREATION_MODES", measuredCount: 6 },
 });
 
 export function studioCommandInventoryBySurface(

@@ -17,14 +17,14 @@ import {
   resolveCreatorPublicationPageKey,
   type CreatorPublicationPageCommand,
   type CreatorPublicationReaderPolicy,
-} from "./creator-publication-reader";
+} from "./workspace/creator-publication-reader";
 import { WebtoonFxPlayer } from "./WebtoonFxPlayer";
 import { SpatialWebtoonReaderLauncher } from "./spatial/SpatialWebtoonReaderLauncher";
 
 import { CoverImage } from "@/shared/components/cover-image";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 
-import type { WorkFxSettings } from "./studio-motion-fx";
+import type { WorkFxSettings } from "./timeline/motion-fx";
 import {
   DEFAULT_CREATOR_COMMUNITY_AI_TRAINING_CONSENT,
   creatorCommunityPageAltText,

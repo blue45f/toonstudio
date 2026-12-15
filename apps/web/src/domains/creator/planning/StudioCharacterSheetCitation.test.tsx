@@ -3,7 +3,7 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 
-import type { StudioStoryBible } from "../studio-story-bible";
+import type { StudioStoryBible } from "./story-bible";
 import { StudioCharacterSheetCitation } from "./StudioCharacterSheetCitation";
 import type { StudioStoryBibleNarrative } from "./studio-character-profile";
 

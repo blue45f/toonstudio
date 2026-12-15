@@ -9,7 +9,7 @@ import {
   createStudioProject,
   readStudioProjectLibrary,
   STUDIO_PROJECT_LIBRARY_STORAGE_KEY,
-} from "../studio-project-library-store";
+} from "../project/project-library-store";
 import { CreateStartPage } from "../CreateStartPage";
 
 import { useI18n } from "@/shared/lib/i18n";

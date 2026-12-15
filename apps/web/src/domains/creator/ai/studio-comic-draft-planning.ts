@@ -1,5 +1,5 @@
 import { isStudioAiComicDirectorSessionTitle, STUDIO_AI_COMIC_DIRECTOR_SESSION_TITLE_MAX_LENGTH } from "@toonstudio/contracts/studio-ai-comic-director-limits";
-import { layoutScenarioPanels, type ScenarioPreviewItem } from "../studio-scenario-layout";
+import { layoutScenarioPanels, type ScenarioPreviewItem } from "../workspace/scenario-layout";
 import { loadOptionalStudioAiCodec } from "./studio-ai-optional-codec";
 import { compileStudioDerivedBibleContext } from "./studio-comic-derived-session";
 import { compileStudioPreviousEpisodeContext } from "./studio-comic-session-context";
@@ -7,7 +7,7 @@ import { DEFAULT_STUDIO_COMIC_CREATION_SETTINGS, hydrateStudioComicCreationSetti
 import { parseStudioComicScript } from "./studio-comic-script-import";
 import type { StudioAiComicDirectorSessionDocument } from "./studio-ai-comic-director-session";
 import type { StudioTextAiProvenance } from "./studio-ai-response-parsing";
-import type { completeAutomaticFreeText } from "../studio-server-ai-client";
+import type { completeAutomaticFreeText } from "../workspace/server-ai-client";
 
 export interface StudioComicDraftPlan {
   readonly kind: "authored-script" | "ai";
@@ -22,10 +22,10 @@ export async function planStudioComicDraft(
   session: StudioAiComicDirectorSessionDocument,
   signal: AbortSignal,
   complete: typeof completeAutomaticFreeText = async (system, user, abort) =>
-    (await import("../studio-server-ai-client")).completeAutomaticFreeText(system, user, abort),
+    (await import("../workspace/server-ai-client")).completeAutomaticFreeText(system, user, abort),
   worldContext = "",
   sceneCountHint?: number,
-  importScenarioCodec: () => Promise<typeof import("../studio-scenario-scenes")> = () => import("../studio-scenario-scenes"),
+  importScenarioCodec: () => Promise<typeof import("../workspace/scenario-scenes")> = () => import("../workspace/scenario-scenes"),
 ): Promise<StudioComicDraftPlan> {
   if (signal.aborted) throw new Error("컷 구성을 취소했어요.");
   if (!session.storyText.trim()) throw new Error("이야기나 컷 원고를 입력해 주세요.");

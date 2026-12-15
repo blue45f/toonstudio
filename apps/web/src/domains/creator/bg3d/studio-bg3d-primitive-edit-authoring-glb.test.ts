@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { exportStudioHybridDccMeshGlb } from "../hybrid-dcc/studio-hybrid-dcc-glb-export";
 import { pushPullStudioEditableMeshFaces } from "../hybrid-dcc/studio-hybrid-dcc-face-pushpull";
 import { hashStudioEditableMesh, type StudioEditableMesh } from "../studio-editable-half-edge-mesh";
-import { createStudioBg3dEditableThreeClone, loadVerifiedStudioBg3dGlbWithThree } from "../studio-background-3d-model";
+import { createStudioBg3dEditableThreeClone, loadVerifiedStudioBg3dGlbWithThree } from "../workspace/background-3d-model";
 import { readStudioVrmExportGlb, writeStudioVrmExportGlb } from "../vrm/studio-vrm-export-glb-container";
 import { DEFAULT_STUDIO_BG3D_GLB_BUDGET_PROFILES, STUDIO_BG3D_GLB_MAX_JSON_BYTES, validateStudioBg3dGlb } from "./studio-bg3d-glb-validation";
 import { createStudioBg3dPrimitiveEditAuthoring } from "./studio-bg3d-primitive-edit-authoring";

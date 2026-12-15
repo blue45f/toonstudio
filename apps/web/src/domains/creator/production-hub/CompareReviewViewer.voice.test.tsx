@@ -3,7 +3,7 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { createEmptyStudioCommentsDocument } from "../studio-comments";
+import { createEmptyStudioCommentsDocument } from "../review/comments";
 import { CompareReviewViewer } from "./CompareReviewViewer";
 import { createEmptyCompareSession, poolItemFromExternal, type CompareSession } from "./compare-review-model";
 import { captureVoiceCompareView, type VoiceCompareController } from "./voice-compare-view";

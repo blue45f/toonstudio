@@ -16,15 +16,15 @@ import {
   STUDIO_BUG_REPORT_EXCLUDED,
   STUDIO_BUG_REPORT_INCLUDED,
   STUDIO_BUG_REPORT_SCHEMA,
-} from "./studio-bug-report-package";
-import { buildStudioDiagnosticsReport } from "./studio-device-diagnostics";
+} from "./workspace/bug-report-package";
+import { buildStudioDiagnosticsReport } from "./workspace/device-diagnostics";
 import {
   redactStudioDiagnosticText,
   redactStudioLocation,
 } from "./studio-diagnostic-redaction";
 
-import type { StudioDiagnosticsInput } from "./studio-device-diagnostics";
-import type { StudioErrorJournalEntry } from "./studio-error-journal";
+import type { StudioDiagnosticsInput } from "./workspace/device-diagnostics";
+import type { StudioErrorJournalEntry } from "./workspace/error-journal";
 import type { StudioReliabilityStatusSnapshot } from "./studio-reliability-status-store";
 
 /** 개인정보가 섞인 최악의 입력. 하나라도 산출물에 남으면 계약 위반이다. */

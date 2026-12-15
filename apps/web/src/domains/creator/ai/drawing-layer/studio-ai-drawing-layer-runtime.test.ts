@@ -1,11 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { generateStudioServerFreeImage } from "../../studio-server-ai-client";
+import { generateStudioServerFreeImage } from "../../workspace/server-ai-client";
 import { generateStudioAiDrawingLayer } from "./studio-ai-drawing-layer-runtime";
 
 import type { StudioFreeRepairImageIo, StudioFreeRepairRaster } from "../studio-ai-free-image-repair";
 
-vi.mock("../../studio-server-ai-client", () => ({ generateStudioServerFreeImage: vi.fn() }));
+vi.mock("../../workspace/server-ai-client", () => ({ generateStudioServerFreeImage: vi.fn() }));
 const generate = vi.mocked(generateStudioServerFreeImage);
 const dataUrl = "data:image/png;base64,AQID";
 const input = { sourceDataUrl: dataUrl, mode: "shadow" as const, direction: "top-left" as const, referenceMaxEdge: 512, referenceModel: "reference-alias" };

@@ -4,7 +4,7 @@ import { cleanup, render, waitFor } from "@testing-library/react";
 import { Suspense, act, lazy } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 
-import { StudioFloatingToolPopover } from "../studio-chrome-ui";
+import { StudioFloatingToolPopover } from "../workspace/chrome-ui";
 
 afterEach(() => {
   cleanup();

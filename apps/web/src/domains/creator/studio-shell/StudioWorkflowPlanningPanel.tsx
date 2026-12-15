@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 
 import { StudioHiggsfieldMangakaPanel } from "../manga-toolkit/StudioHiggsfieldMangakaPanel";
 import { StudioWebtoonRolePipelineSubPanel } from "../manga-toolkit/StudioWebtoonRolePipelineSubPanel";
-import { studioRoleWorkspaceId } from "../studio-task-workspace";
+import { studioRoleWorkspaceId } from "../workspace/task-workspace";
 import type { StudioDefaultWorkspaceId } from "../studio-workspaces";
 
 import { StudioCompetitorCapabilityPanel } from "./StudioCompetitorCapabilityPanel";

@@ -10,7 +10,7 @@ import {
   isStudioPoseScope,
   studioHumanoidBoneAncestors,
   studioHumanoidBonesForScope,
-} from "../studio-humanoid-bones";
+} from "./humanoid-bones";
 
 describe("Studio semantic humanoid bone topology", () => {
   it("publishes the complete duplicate-free VRM humanoid vocabulary including fingers", () => {

@@ -1,7 +1,7 @@
 # ToonStudio Blender 5.3 2-Person Eye-Line Convergence & OTS 180-Deg Guard Kit V29 — 라이선스 및 규격 고지
 
 - 라이선스: **CC0-1.0** (Public Domain Dedication)
-- 제작: ToonStudio (`scripts/blender/generate_duo_eyeline_ots_v29.py`, Blender 5.3.0)
+- 제작: ToonStudio (`scripts/blender/generate_duo_eyeline_ots.py`, Blender 5.3.0)
 - 2인 연출 규격: `188×164cm(24cm 갭)` 로판 눈맞춤 · `0.74m` 테이블 오버더숄더(OTS) 대화 · 포털 대치 180도 연출축 레일
 - 검증: 매니폴드 결함 0건 · 보존 씬 SHA-256 무손실 격리 검증 완료
 

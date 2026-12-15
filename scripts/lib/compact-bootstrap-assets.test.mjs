@@ -14,7 +14,7 @@ import {
   planStudioServiceWorkerPrecache,
   resolveStudioServiceWorkerStaticCriticalUrls,
 } from "../../apps/web/src/app/service-worker/studio-service-worker-precache-plan";
-import { verifyStaticCspContract } from "../verify-static-csp.mjs";
+import { verifyStaticCspContract } from "../verify-static-illustration.mjs";
 
 const root = new URL("../../", import.meta.url);
 const bootstrapFiles = ["bootstrap-compat.js", "bootstrap-theme.js", "bootstrap-entry.js"];

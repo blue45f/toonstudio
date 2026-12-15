@@ -3,7 +3,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { StudioAssetRightsAuditDialog } from "../StudioAssetRightsAuditDialog";
+import { StudioAssetRightsAuditDialog } from "../assets/StudioAssetRightsAuditDialog";
 
 import type { El } from "../studio-element-model";
 

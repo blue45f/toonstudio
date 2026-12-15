@@ -4,8 +4,8 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { StudioPageDnd } from "../studio-page-dnd";
-import { StudioStoryboardGridPanel, type StoryboardGridPage } from "../StudioStoryboardGridPanel";
+import type { StudioPageDnd } from "../project/page-dnd";
+import { StudioStoryboardGridPanel, type StoryboardGridPage } from "../planning/StudioStoryboardGridPanel";
 import { StudioAiStoryboardDirector } from "./studio-ai-storyboard-director";
 import { StudioContiScrollSimulatorStrip } from "./StudioContiScrollSimulatorStrip";
 

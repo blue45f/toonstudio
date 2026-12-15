@@ -9,7 +9,7 @@
  *    중도 추가 컷(Scope Creep) 집계, 마감 48시간 전 병목 공정 위험 경보
  */
 
-import type { StudioReviewDecision, StudioReviewStatus } from "../../studio-review-workflow";
+import type { StudioReviewDecision, StudioReviewStatus } from "../../review/review-workflow";
 
 export type TriagePriorityLevel = 1 | 2 | 3 | 4;
 

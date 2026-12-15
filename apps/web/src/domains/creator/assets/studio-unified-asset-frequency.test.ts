@@ -4,14 +4,14 @@ import {
   createMaterialUsageLedger,
   materialUsageStats,
   recordMaterialUse,
-} from "../studio-material-usage";
+} from "../workspace/material-usage";
 import {
   discoverStudioUnifiedAssets,
   type StudioUnifiedAssetUsageStat,
-} from "../studio-unified-asset-intelligence";
-import { projectStudioUnifiedAssetLibrary } from "../studio-unified-asset-library-projection";
+} from "../workspace/unified-asset-intelligence";
+import { projectStudioUnifiedAssetLibrary } from "../workspace/unified-asset-library-projection";
 
-import type { StudioUnifiedAssetItem } from "../studio-unified-asset-catalog";
+import type { StudioUnifiedAssetItem } from "../workspace/unified-asset-catalog";
 
 function item(id: string, title: string, sortPriority: number): StudioUnifiedAssetItem {
   return {

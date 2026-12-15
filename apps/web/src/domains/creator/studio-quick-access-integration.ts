@@ -1,4 +1,4 @@
-import { acquireStudioLocalDatabase } from "./studio-local-database-runtime";
+import { acquireStudioLocalDatabase } from "./workspace/local-database-runtime";
 import {
   encodeStudioQuickAccessState,
   normalizeStudioQuickAccessState,
@@ -6,7 +6,7 @@ import {
   type StudioQuickAccessState,
 } from "./studio-quick-access";
 
-import type { StudioAsyncKeyValueStore } from "./studio-local-database";
+import type { StudioAsyncKeyValueStore } from "./workspace/local-database";
 import type { StudioQuickActionId } from "./studio-quick-actions";
 
 export const STUDIO_QUICK_ACCESS_COMMAND_IDS = [

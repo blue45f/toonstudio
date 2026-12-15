@@ -1,4 +1,4 @@
-import type { SceneSeed, SceneTemplate } from "../studio-scene-templates";
+import type { SceneSeed, SceneTemplate } from "../workspace/scene-templates";
 
 export interface StudioSceneTemplateSummary {
   readonly seeds: readonly SceneSeed[];

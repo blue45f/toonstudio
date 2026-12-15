@@ -3,7 +3,7 @@ import type { StudioEditableFrameSource } from "@toonstudio/contracts/studio-aut
 import type { StudioSmartEditorAsset } from "./studio-smart-editor-insertion";
 import { createFrameFolderGroupForNewFrame } from "../studio-frame-folder";
 import type { El, ImageEl } from "../studio-element-model";
-import type { LayerGroup } from "../studio-layers";
+import type { LayerGroup } from "../layer/layers";
 
 export type StudioEditableFrameBuilder = typeof import("./studio-editable-frame-builder").buildStudioEditableFrame;
 

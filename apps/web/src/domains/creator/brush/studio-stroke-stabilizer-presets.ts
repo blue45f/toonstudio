@@ -16,7 +16,7 @@
  * precision-ink 0.85→8.5, speed-range 0.45→4.5(standard, 실효 강도는 느릴 때 8·빠를 때 2).
  */
 
-import { STABILIZER_MAX } from "../studio-brush";
+import { STABILIZER_MAX } from "./brush";
 import {
   normalizeStudioStabilizerMode,
   type StudioStabilizerMode,

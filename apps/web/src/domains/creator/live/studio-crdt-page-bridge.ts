@@ -19,11 +19,11 @@ import { isStudioStrokePaintModelCompatible } from "../brush/studio-stroke-paint
 import {
   isStudioMaterialMinimumDiameterRatio,
   isStudioMaterialPressureModel,
-} from "../studio-material-pressure-model";
-import { normalizeStudioOutlineStrokeContract } from "../studio-outline-stroke-contract";
+} from "../brush/material-pressure-model";
+import { normalizeStudioOutlineStrokeContract } from "../workspace/outline-stroke-contract";
 import {
   studioShared3dStageVisibilityOverlayElementIds,
-} from "../studio-shared-3d-stage-collection";
+} from "../workspace/shared-3d-stage-collection";
 
 import {
   STUDIO_CRDT_MATERIAL_STROKE_PAYLOAD_VERSION,

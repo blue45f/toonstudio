@@ -364,7 +364,7 @@ export const COLLAB_BENCHMARK_DATASET: DomainBenchmarkDataset = {
         en: "Embedded spatial pin reviews and side-by-side revision diff directly in the workspace to remove upload round-trips.",
       },
       evidencePaths: [
-        "apps/web/src/domains/creator/pin-review-viewer/pin-review-version-compare-engine.ts",
+        "apps/web/src/domains/creator/review/pin-viewer/pin-review-version-compare-engine.ts",
         "apps/web/src/domains/creator/StudioRevisionCompareView.tsx",
       ],
     },
@@ -390,8 +390,8 @@ export const COLLAB_BENCHMARK_DATASET: DomainBenchmarkDataset = {
         en: "Distilled studio pipeline controls into webtoon-ready layer RBAC locks without enterprise setup overhead.",
       },
       evidencePaths: [
-        "apps/web/src/domains/creator/production-hub/division-os/StudioDivisionOsHub.tsx",
-        "apps/web/src/domains/creator/production-hub/division-os/layer-authority-rbac.ts",
+        "apps/web/src/domains/creator/production-hub/role-division/StudioDivisionOsHub.tsx",
+        "apps/web/src/domains/creator/production-hub/role-division/layer-authority-rbac.ts",
       ],
     },
   ],

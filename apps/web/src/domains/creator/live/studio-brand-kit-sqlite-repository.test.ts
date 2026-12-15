@@ -4,16 +4,16 @@ import {
   DEFAULT_BRAND_KIT_FONT,
   MAX_BRAND_KITS,
   serializeStudioBrandKitLibrary,
-} from "../studio-brand-kit";
+} from "../workspace/brand-kit";
 import {
   createStudioBrandKitSqliteRepository,
   STUDIO_BRAND_KIT_SQLITE_KEY,
   STUDIO_BRAND_KIT_SQLITE_NAMESPACE,
-} from "../studio-brand-kit-sqlite-repository";
-import { openStudioLocalDatabase } from "../studio-local-database";
+} from "../workspace/brand-kit-sqlite-repository";
+import { openStudioLocalDatabase } from "../workspace/local-database";
 
-import type { BrandKit } from "../studio-brand-kit";
-import type { StudioLocalDatabase } from "../studio-local-database";
+import type { BrandKit } from "../workspace/brand-kit";
+import type { StudioLocalDatabase } from "../workspace/local-database";
 
 const databases: StudioLocalDatabase[] = [];
 

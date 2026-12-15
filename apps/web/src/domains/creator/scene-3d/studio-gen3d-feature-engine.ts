@@ -1,4 +1,4 @@
-import type { ShaperBodySliderValues } from "./studio-shaper-model";
+import type { ShaperBodySliderValues } from "./studio-sculpt-model";
 
 export type Gen3dV3ModelVersion =
   | "H3.1-20260901"

@@ -4,7 +4,7 @@ import {
   type StudioShared3dStageDocument,
   type StudioShared3dStageElementSource,
   type StudioShared3dStageResolution,
-} from "../studio-shared-3d-stage-document";
+} from "../workspace/shared-3d-stage-document";
 import {
   buildCollection,
   entryFromV1Document,

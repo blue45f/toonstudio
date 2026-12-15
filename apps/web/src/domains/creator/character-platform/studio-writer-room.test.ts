@@ -506,7 +506,7 @@ describe("studio-writer-room", () => {
   });
 
   it("buildLocalStudioWriterRoomAiDraft는 7개 모든 단계에 대해 유효한 후보 초안을 결정적으로 생성한다", async () => {
-    const { buildLocalStudioWriterRoomAiDraft, parseStudioWriterRoomAiDraft } = await import("../studio-writer-room-ai");
+    const { buildLocalStudioWriterRoomAiDraft, parseStudioWriterRoomAiDraft } = await import("../workspace/writer-room-ai");
     const emptyDoc = createEmptyStudioWriterRoomDocument();
     for (const stage of STUDIO_WRITER_ROOM_STAGES) {
       const localDraft = buildLocalStudioWriterRoomAiDraft({

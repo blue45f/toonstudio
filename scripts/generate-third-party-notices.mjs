@@ -393,7 +393,7 @@ DEALINGS IN THE SOFTWARE.`;
 export const EMBEDDED_FIRST_PARTY_PORT_NOTICES = Object.freeze([
   Object.freeze({
     label:
-      "dli/paint (Fluid Paint) painting.frag CPU port — src/domains/creator/studio-impasto-relief-shading-v1.ts — MIT",
+      "dli/paint (Fluid Paint) painting.frag CPU port — src/domains/creator/brush/impasto-relief-shading.ts — MIT",
     licensePath: join(REPOSITORY_ROOT, "third_party", "dli-paint", "LICENSE"),
     upstream: "https://github.com/dli/paint/blob/master/LICENSE",
     requiredMarkers: Object.freeze([
@@ -413,7 +413,7 @@ export const EMBEDDED_FIRST_PARTY_PORT_NOTICES = Object.freeze([
   }),
   Object.freeze({
     label:
-      "croquis.js (@disjukr/croquis-js 0.0.3) capsule pen + pulled-string port — src/domains/creator/studio-croquis-capsule-pen-v1.ts — MIT option of (MIT OR Apache-2.0)",
+      "croquis.js (@disjukr/croquis-js 0.0.3) capsule pen + pulled-string port — src/domains/creator/workspace/croquis-capsule-pen.ts — MIT option of (MIT OR Apache-2.0)",
     licensePath: join(REPOSITORY_ROOT, "third_party", "croquis-js", "LICENSE-MIT"),
     upstream: "https://github.com/disjukr/croquis.js",
     requiredMarkers: Object.freeze([
@@ -423,7 +423,7 @@ export const EMBEDDED_FIRST_PARTY_PORT_NOTICES = Object.freeze([
   }),
   Object.freeze({
     label:
-      "Klecks brush kernel re-implementations — src/domains/creator/studio-oss-brush-kernels.ts, apps/web/src/domains/creator/brush-lab/brush-studio-v6-procedural-klecks-kernels.ts — MIT",
+      "Klecks brush kernel re-implementations — src/domains/creator/studio-oss-brush-kernels.ts, apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-procedural-klecks-kernels.ts — MIT",
     licensePath: join(REPOSITORY_ROOT, "third_party", "klecks", "LICENSE"),
     upstream: "https://github.com/bitbof/klecks/blob/main/LICENSE",
     requiredMarkers: Object.freeze(["bitbof", "Permission is hereby granted"]),

@@ -7,8 +7,8 @@ import { useState } from "react";
 import {
   CREATOR_COMMUNITY_KIND_LABEL,
   CREATOR_COMMUNITY_PROVENANCE_LABEL,
-} from "./creator-community-labels";
-import { FORMAT_LABEL, SERIES_STATUS_CLASS, SERIES_STATUS_LABEL } from "./creator-community-utils";
+} from "./workspace/creator-community-labels";
+import { FORMAT_LABEL, SERIES_STATUS_CLASS, SERIES_STATUS_LABEL } from "./workspace/creator-community-utils";
 import { creatorSeriesHref, creatorWorkHref } from "./publishing/showcase-links";
 
 import { CoverImage } from "@/shared/components/cover-image";

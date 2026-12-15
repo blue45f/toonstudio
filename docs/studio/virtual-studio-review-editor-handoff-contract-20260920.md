@@ -82,7 +82,7 @@ retry an uncertain document write because no such write is part of handoff.
 Run the scoped checks from the task checkout:
 
 ```sh
-pnpm exec vitest run apps/web/src/domains/creator/review-handoff apps/web/src/domains/creator/studio-comment-editor-selection.test.ts apps/web/src/domains/creator/review-capture
+pnpm exec vitest run apps/web/src/domains/creator/review/handoff apps/web/src/domains/creator/review/comment-editor-selection.test.ts apps/web/src/domains/creator/review/capture
 STUDIO_QA_BASE_URL=http://127.0.0.1:5253 pnpm exec node scripts/verify-virtual-studio-review-editor-handoff.mjs
 ```
 

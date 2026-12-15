@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { copyStudioText } from "../studio-workbench-clipboard";
+import { copyStudioText } from "../workspace/workbench-clipboard";
 
 afterEach(() => {
   vi.unstubAllGlobals();

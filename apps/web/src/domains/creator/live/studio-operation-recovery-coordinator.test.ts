@@ -7,7 +7,7 @@ import {
   formatRecoveryDiagnostics,
   getOperationsToReplay,
   resolveSaveSyncStatus,
-} from "../studio-operation-recovery-coordinator";
+} from "../workspace/operation-recovery-coordinator";
 
 describe("studio-operation-recovery-coordinator", () => {
   describe("Operation Appending & Checkpointing", () => {

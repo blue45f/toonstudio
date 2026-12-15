@@ -3,7 +3,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { StudioColorBalancePanel } from "../StudioColorBalancePanel";
+import { StudioColorBalancePanel } from "../color/StudioColorBalancePanel";
 import { COLOR_BALANCE_PRESETS, DEFAULT_COLOR_BALANCE, type ColorBalance } from "../studio-color-balance";
 import { STUDIO_COLOR_BALANCE_I18N_EN, STUDIO_COLOR_BALANCE_I18N_KO } from "./studio-color-balance-i18n";
 

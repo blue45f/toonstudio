@@ -2,7 +2,7 @@ import {
   STUDIO_BG3D_ARTIFACT_CAPTURE_MAX_LEGEND_ENTRIES,
   STUDIO_BG3D_ARTIFACT_CAPTURE_MAX_LEGEND_TEXT_BYTES,
   type StudioBg3dStableIdLegendEntry,
-} from "./studio-bg3d-artifact-capture-v2";
+} from "./studio-bg3d-artifact-capture";
 
 export interface StudioBg3dStableIdDescriptor {
   readonly stableId: string;

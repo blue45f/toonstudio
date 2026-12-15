@@ -67,11 +67,11 @@ Canvas 좌표는 Stage 전체 비율이나 DOM 존재만으로 판정하지 않�
 
 - [실제 Canvas 회귀](../../apps/api/src/modules/creator/studio-role-pipeline-canvas.integration.test.ts),
   [실제 AppModule·DB harness](../../apps/api/src/modules/creator/studio-role-pipeline-canvas-test-harness.ts)
-- [펜·원고 변경의 매핑 검사](../../apps/web/src/domains/creator/studio-collab/studio-role-pipeline-mutation.ts),
-  [제한 편집 authority](../../apps/web/src/domains/creator/studio-collab/studio-scoped-write-authority.ts)
-- [epoch 기반 저장 가능 여부](../../apps/web/src/domains/creator/studio-collab/studio-scoped-draft-save.ts),
-  [실제 Compiler 회귀](../../apps/web/src/domains/creator/studio-collab/studio-scoped-draft-save.compiler.test.mjs)
-- [viewer 저장 순서](../../apps/web/src/domains/creator/studio-collab/studio-scoped-page-save-pipeline.ts),
+- [펜·원고 변경의 매핑 검사](../../apps/web/src/domains/creator/team-collab/studio-role-pipeline-mutation.ts),
+  [제한 편집 authority](../../apps/web/src/domains/creator/team-collab/studio-scoped-write-authority.ts)
+- [epoch 기반 저장 가능 여부](../../apps/web/src/domains/creator/team-collab/studio-scoped-draft-save.ts),
+  [실제 Compiler 회귀](../../apps/web/src/domains/creator/team-collab/studio-scoped-draft-save.compiler.test.mjs)
+- [viewer 저장 순서](../../apps/web/src/domains/creator/team-collab/studio-scoped-page-save-pipeline.ts),
   [게시 감사·출처 보존](../../apps/web/src/domains/creator/export/studio-save-publication-boundary.ts)
 - [multipart 경계](../../apps/api/src/modules/studio-project-graph/studio-review-preview-producer.controller.ts),
   [실제 DI 저장 wrapper](../../apps/api/src/modules/creator/creator-publication-collaboration.repository.ts)

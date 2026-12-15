@@ -1,13 +1,13 @@
 import { useId, useSyncExternalStore } from "react";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
-import { StudioToolArtwork } from "../studio-tool-art/StudioToolArtwork";
-import { useStudioScopedDraftSaveState } from "../studio-collab/studio-scoped-draft-save";
+import { StudioToolArtwork } from "../tool-artwork/StudioToolArtwork";
+import { useStudioScopedDraftSaveState } from "../team-collab/studio-scoped-draft-save";
 import {
   EMPTY_STUDIO_SAVE_SYNC_SIGNALS,
   resolveSaveSyncStatusFromSignals,
   type StudioSaveSyncSignalStore,
-} from "../studio-save-sync-signals";
+} from "../workspace/save-sync-signals";
 
 import type { StudioCuttoonEditorViewSession } from "./StudioCuttoonEditorViewSession";
 import { useStudioDrawingClarity } from "./StudioDrawingClarityContext";

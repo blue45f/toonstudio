@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   StudioLineCorrectionControls,
   type StudioLineCorrectionControlsProps,
-} from "../StudioLineCorrectionControls";
+} from "../workspace/StudioLineCorrectionControls";
 
 function baseProps(
   overrides: Partial<StudioLineCorrectionControlsProps> = {}

@@ -23,7 +23,7 @@ import {
   studioChromeIconClass,
   STUDIO_ICON_SIZE,
   STUDIO_ICON_STROKE,
-} from "./studio-chrome-ui";
+} from "./workspace/chrome-ui";
 import { preloadStudioReferencePanel } from "./studio-page-lazy-ui";
 import { studioToolButtonClass } from "./studio-panel-ui";
 import {
@@ -35,16 +35,16 @@ import {
   preloadStudioAssetToolPopoverBody,
   preloadStudioSceneToolPopoverBody,
   preloadStudioStyleToolPopoverBody,
-} from "./studio-tool-belt-lazy-ui";
+} from "./workspace/tool-belt-lazy-ui";
 import { STUDIO_FLOATING_MENU_LAYOUTS } from "./studio-floating-menu-layouts";
 import {
   studioToolbarDisclosureAllows,
   studioToolbarIsExpanded,
   type StudioGettingStartedAction,
-} from "./studio-toolbar-disclosure";
+} from "./inspector/toolbar-disclosure";
 import { StudioPanelLoading } from "./StudioLazySurfaceFallback";
 import { StudioToolBeltCreateModeInsertTools } from "./StudioToolBeltCreateModeInsertTools";
-import { StudioToolHintTarget } from "./StudioToolHint";
+import { StudioToolHintTarget } from "./inspector/StudioToolHint";
 import { StudioWorkflowAccess } from "./StudioWorkflowAccess";
 import { StudioUnifiedAssetWorkspaceSessionProvider } from "./asset-workspace/StudioUnifiedAssetWorkspaceSessionProvider";
 

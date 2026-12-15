@@ -33,15 +33,15 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 
-import { MarketplaceBrushStudioBridge } from "../MarketplaceBrushStudioBridge";
+import { MarketplaceBrushStudioBridge } from "../assets/MarketplaceBrushStudioBridge";
 import {
   broadcastStudioExclusiveSurfaceOpen,
   subscribeStudioExclusiveSurfaceOpen,
 } from "../studio-cuttoon-editor/StudioDrawingClarityContext";
 import { frozenStatus5Text } from "../status-i18n/studio-viewport-chrome-status-i18n";
-import { BRUSH_PRESETS, resolveStudioBrushRenderFamily } from "../studio-brush";
+import { BRUSH_PRESETS, resolveStudioBrushRenderFamily } from "./brush";
 import { STUDIO_FOCUS_RING, StudioSectionHeader } from "../studio-panel-ui";
-import { STUDIO_SPECTRAL_WGM_COLOR_MIX_PROGRAM_ID } from "../studio-spectral-wgm-mix-v1";
+import { STUDIO_SPECTRAL_WGM_COLOR_MIX_PROGRAM_ID } from "../workspace/spectral-wgm-mix";
 
 import { studioBrushAuthoringTier, studioBrushListedScopeSummaryKo } from "./studio-brush-authoring-hierarchy";
 import {
@@ -90,7 +90,7 @@ import {
   type NormalizedStudioBrushTipSettings,
   type StudioBrushTipSettings,
 } from "./studio-brush-tip-stamp";
-import { StudioBrushAdvancedCspSection } from "./StudioBrushAdvancedCspSection";
+import { StudioBrushAdvancedCspSection } from "./StudioBrushAdvancedIllustrationSection";
 import {
   StudioBrushDualTipSection,
   TipShapeGlyph,

@@ -10,7 +10,7 @@ import {
 import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
-import { resetStudioFloatingSurfaceStackForTest } from "../studio-floating-surface-stack";
+import { resetStudioFloatingSurfaceStackForTest } from "../inspector/floating-surface-stack";
 
 import {
   studioDrawingPaletteFloatingLayoutKey,

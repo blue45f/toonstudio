@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { copySettingsToNewWork } from "../studio-settings-handover";
+import { copySettingsToNewWork } from "../workspace/settings-handover";
 
 describe("studio-settings-handover", () => {
   it("선택한 설정만 사본으로 이관하고 계보를 남긴다", () => {

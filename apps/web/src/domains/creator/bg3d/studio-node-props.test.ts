@@ -4,7 +4,7 @@
  */
 import { describe, expect, it, vi } from "vitest";
 
-import { resizableNodeProps, textNodeProps } from "../studio-node-props";
+import { resizableNodeProps, textNodeProps } from "../workspace/node-props";
 
 function fakeTarget(overrides: Record<string, unknown> = {}) {
   return {

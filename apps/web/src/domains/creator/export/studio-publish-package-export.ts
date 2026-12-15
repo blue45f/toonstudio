@@ -5,7 +5,7 @@ import {
   type StudioAiProvenanceDocument,
 } from "../ai/studio-ai-provenance";
 import { normalizePageReviewState } from "../studio-page-review";
-import { sha256Blob } from "../studio-page-shell-runtime";
+import { sha256Blob } from "../project/page-shell-runtime";
 import {
   buildStudioPublishPreflightInput,
   collectStudioPublishPreflightProvenance,
@@ -16,7 +16,7 @@ import {
   validateStudioPublishCompliance,
   type StudioPublishComplianceChecklist,
   type StudioPublishComplianceResult,
-} from "../studio-publish-compliance";
+} from "../publishing/publish-compliance";
 import {
   planStudioPublishPackage,
   sanitizeStudioPublishFileStem,
@@ -32,8 +32,8 @@ import {
   type StudioPublishProfile,
 } from "../studio-publish-preflight";
 
-import type { PageState } from "../studio-page-state";
-import type { WatermarkSettings } from "../studio-watermark";
+import type { PageState } from "../project/page-state";
+import type { WatermarkSettings } from "../publishing/watermark";
 
 const toolsLoadKey = "studio.publishPackage.loadToolsFailed";
 const toolsLoadFallback = "게시 도구를 불러오지 못했어요. 다시 시도해 주세요.";
@@ -104,7 +104,7 @@ export async function executeStudioPublishPackageExport(
   if (!ensureSharedDocumentAvailableForExport()) return;
   if (!publishPackagePlan?.canExport || publishPackageExportBusy) return;
   const exportModules = await Promise.all([
-    import("../publish/studio-publish-package-readiness"),
+    import("../publishing/quick-publish/studio-publish-package-readiness"),
     import("../status-i18n/studio-producer-error-i18n-publish"),
   ]).catch(() => null);
   if (!exportModules) {
@@ -157,8 +157,8 @@ export async function executeStudioPublishPackageExport(
         serializeStudioPublishPackageManifest,
       },
     ] = await Promise.all([
-      import("../studio-publish-package-renderer"),
-      import("../studio-publish-package-manifest-runtime"),
+      import("../publishing/publish-package-renderer"),
+      import("../publishing/publish-package-manifest-runtime"),
     ]);
     const sources = captured.map((canvas, index) => ({ id: pages[index].id, canvas }));
     const rendered = await renderStudioPublishPackageImages({
@@ -203,7 +203,7 @@ export async function executeStudioPublishPackageExport(
     ];
     if (effectivePublishPackageSettings.includeReviewPdf) {
       setPublishPackageExportStatus({ tone: "info", text: "검수용 PDF를 만드는 중…" });
-      const { renderStudioReviewPdf } = await import("../studio-review-pdf");
+      const { renderStudioReviewPdf } = await import("../review/review-pdf");
       // 페이지 검토 메타데이터는 내부 review.pdf의 픽셀 주석에만 전달한다. public manifest와
       // 게시용 이미지 렌더 경로에는 넘기지 않아 담당자·검토 메모가 외부 산출물에 섞이지 않는다.
       const reviewPdf = await renderStudioReviewPdf({
@@ -415,7 +415,7 @@ export async function downloadStudioPublishPackageManifest(
     { serializeStudioPublishPackageManifest },
   ] = await Promise.all([
     import("./studio-export"),
-    import("../studio-publish-package-manifest-runtime"),
+    import("../publishing/publish-package-manifest-runtime"),
   ]);
   downloadBlob(
     new Blob([serializeStudioPublishPackageManifest(publishPackagePlan.manifest)], {

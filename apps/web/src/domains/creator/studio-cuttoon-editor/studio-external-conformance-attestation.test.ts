@@ -19,7 +19,7 @@ import {
   type StudioExternalConformanceAttestationPayload,
   type StudioExternalConformanceSignatureAlgorithm,
   type StudioExternalConformanceTrustRoot,
-} from "../studio-external-conformance-attestation";
+} from "../workspace/external-conformance-attestation";
 
 const ENCODER = new TextEncoder();
 const P256_ORDER = BigInt(

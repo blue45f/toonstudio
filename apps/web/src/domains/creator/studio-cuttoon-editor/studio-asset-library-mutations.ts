@@ -1,7 +1,7 @@
-import { createStudioAssetFavoriteId, type StudioAssetFavoriteId } from "../studio-asset-favorites";
+import { createStudioAssetFavoriteId, type StudioAssetFavoriteId } from "../assets/asset-favorites";
 import { loadStudioCanvasImageFile } from "../studio-legacy-editor-runtime-helpers";
 
-import type { StudioAsset, StudioAssetWithContentHash } from "../studio-asset-library";
+import type { StudioAsset, StudioAssetWithContentHash } from "../assets/asset-library";
 import type {
   ChangeEvent,
   Dispatch,
@@ -42,12 +42,12 @@ export interface StudioAssetLibraryMutationsContext {
 export interface StudioAssetLibraryMutations {
   readonly loadAssetsList: () => Promise<void>;
   readonly createValidatedMemoryAsset: (
-    input: import("../studio-asset-library").StudioAssetSaveInput,
+    input: import("../assets/asset-library").StudioAssetSaveInput,
   ) => Promise<StudioAssetWithContentHash>;
   readonly canKeepAssetMutationInMemory: (cause: unknown) => Promise<boolean>;
   readonly enqueueAssetMutation: <T>(work: () => Promise<T>) => Promise<T>;
   readonly saveStudioAssetMutation: (
-    input: import("../studio-asset-library").StudioAssetSaveInput,
+    input: import("../assets/asset-library").StudioAssetSaveInput,
   ) => Promise<StudioAssetWithContentHash>;
   readonly deleteStudioAssetMutation: (id: string) => Promise<void>;
   readonly renameStudioAssetMutation: (id: string, name: string) => Promise<void>;
@@ -85,7 +85,7 @@ export function createStudioAssetLibraryMutations(
     setAssetsLoading(true);
     setAssetStorageState("loading");
     try {
-      const { listAssets } = await import("../studio-asset-library");
+      const { listAssets } = await import("../assets/asset-library");
       const list = await listAssets();
       if (!editorMountedRef.current || generation !== assetHydrationGenerationRef.current) return;
       replaceStudioAssets(list);
@@ -93,7 +93,7 @@ export function createStudioAssetLibraryMutations(
     } catch (err) {
       console.error("Failed to load custom assets:", err);
       if (!editorMountedRef.current || generation !== assetHydrationGenerationRef.current) return;
-      const repositoryModule = await import("../studio-asset-library-sqlite-opfs-repository"
+      const repositoryModule = await import("../assets/asset-library-sqlite-opfs-repository"
       ).catch(() => null);
       if (!editorMountedRef.current || generation !== assetHydrationGenerationRef.current) return;
       const failClosed = repositoryModule
@@ -120,9 +120,9 @@ export function createStudioAssetLibraryMutations(
   };
 
   async function createValidatedMemoryAsset(
-    input: import("../studio-asset-library").StudioAssetSaveInput,
+    input: import("../assets/asset-library").StudioAssetSaveInput,
   ): Promise<StudioAssetWithContentHash> {
-    const assetLibrary = await import("../studio-asset-library");
+    const assetLibrary = await import("../assets/asset-library");
     const actualHash = await assetLibrary.hashStudioAssetDataUrl(input.dataUrl);
     const expectedHash = assetLibrary.canonicalizeStudioAssetContentHash(input.contentHash);
     if (input.contentHash !== undefined && expectedHash !== actualHash) {
@@ -135,7 +135,7 @@ export function createStudioAssetLibraryMutations(
   }
 
   async function canKeepAssetMutationInMemory(cause: unknown): Promise<boolean> {
-    const repositoryModule = await import("../studio-asset-library-sqlite-opfs-repository"
+    const repositoryModule = await import("../assets/asset-library-sqlite-opfs-repository"
     ).catch(() => null);
     return repositoryModule === null
       || repositoryModule.isStudioAssetLibraryMemoryFallbackError(cause);
@@ -148,7 +148,7 @@ export function createStudioAssetLibraryMutations(
   }
 
   function saveStudioAssetMutation(
-    input: import("../studio-asset-library").StudioAssetSaveInput,
+    input: import("../assets/asset-library").StudioAssetSaveInput,
   ): Promise<StudioAssetWithContentHash> {
     return enqueueAssetMutation(async () => {
       const generation = ++assetMutationGenerationRef.current;
@@ -168,7 +168,7 @@ export function createStudioAssetLibraryMutations(
         return saved;
       }
       try {
-        const { saveAsset } = await import("../studio-asset-library");
+        const { saveAsset } = await import("../assets/asset-library");
         const saved = await saveAsset(input);
         if (editorMountedRef.current && generation === assetMutationGenerationRef.current) {
           assetHydrationGenerationRef.current += 1;
@@ -210,7 +210,7 @@ export function createStudioAssetLibraryMutations(
       assetHydrationGenerationRef.current += 1;
       if (!assetMemoryModeRef.current) {
         try {
-          const { deleteAsset } = await import("../studio-asset-library");
+          const { deleteAsset } = await import("../assets/asset-library");
           await deleteAsset(id);
           if (editorMountedRef.current && generation === assetMutationGenerationRef.current) {
             setAssetStorageState("sqlite-opfs");
@@ -238,7 +238,7 @@ export function createStudioAssetLibraryMutations(
     return enqueueAssetMutation(async () => {
       const generation = ++assetMutationGenerationRef.current;
       assetHydrationGenerationRef.current += 1;
-      const assetLibrary = await import("../studio-asset-library");
+      const assetLibrary = await import("../assets/asset-library");
       const normalizedName = assetLibrary.normalizeAssetName(name);
       if (!assetMemoryModeRef.current) {
         try {

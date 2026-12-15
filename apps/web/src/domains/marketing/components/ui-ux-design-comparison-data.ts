@@ -200,8 +200,8 @@ export const UI_UX_SIX_AXIS_ROWS: readonly UiUxAxisRow[] = [
       en: "Current: Lighting DNA extractor, 8-locale CSV/signage sync and Rights BOM live · Target: full 60-cut batch WebGPU LUT live preview",
     },
     verifiedEvidencePaths: [
-      "apps/web/src/domains/creator/studio-3d-modeling-npr-pipeline/lighting-dna-and-locale-signage-sync.ts",
-      "apps/web/src/domains/creator/studio-asset-rights-manifest.ts",
+      "apps/web/src/domains/creator/scene-3d/modeling-npr-pipeline/lighting-dna-and-locale-signage-sync.ts",
+      "apps/web/src/domains/creator/assets/asset-rights-manifest.ts",
     ],
   },
   {
@@ -475,8 +475,8 @@ export const UI_UX_SEVEN_CAPABILITIES: readonly UiUxCapabilityCard[] = [
       en: "Open Lighting DNA Tab",
     },
     verifiedEvidencePaths: [
-      "apps/web/src/domains/creator/studio-3d-modeling-npr-pipeline/lighting-dna-and-locale-signage-sync.ts",
-      "apps/web/src/domains/creator/studio-3d-modeling-npr-pipeline/smart-lod-physics-and-lighting-sync.ts",
+      "apps/web/src/domains/creator/scene-3d/modeling-npr-pipeline/lighting-dna-and-locale-signage-sync.ts",
+      "apps/web/src/domains/creator/scene-3d/modeling-npr-pipeline/smart-lod-physics-and-lighting-sync.ts",
     ],
   },
   {

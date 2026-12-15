@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import {
   createTwoBoneDefaultPoleTarget,
   solveTwoBoneTarget,
-} from "../studio-rig-two-bone-ik";
+} from "../workspace/rig-two-bone-ik";
 
 function expectLengthPreserved(
   result: NonNullable<ReturnType<typeof solveTwoBoneTarget>>,

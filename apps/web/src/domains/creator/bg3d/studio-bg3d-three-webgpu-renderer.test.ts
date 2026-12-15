@@ -1,7 +1,7 @@
 import { PerspectiveCamera, Scene } from "three";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { registerStudioScene3dResourceOwner } from "../scene3d/studio-scene3d-resource-owner";
+import { registerStudioScene3dResourceOwner } from "../scene-3d/core-runtime/studio-scene3d-resource-owner";
 import { probeStudioBg3dWebGpuCapability } from "./studio-bg3d-webgpu-capability";
 
 import {

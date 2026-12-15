@@ -9,7 +9,7 @@ import { ArrowRight, MessageCircle, MessagesSquare } from "lucide-react";
 import { useMemo, useState, type ReactElement } from "react";
 
 import { STUDIO_EASE, STUDIO_FOCUS_RING, STUDIO_TOUCH_TARGET } from "../studio-panel-ui";
-import type { StudioCopyFeedbackStatus } from "../use-studio-copy-feedback";
+import type { StudioCopyFeedbackStatus } from "../workspace/use-studio-copy-feedback";
 
 import { r44AiStatusText } from "./r44-cat1-status-i18n";
 import {

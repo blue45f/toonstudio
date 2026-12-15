@@ -88,7 +88,7 @@ const shellSource = readFileSync(
   "utf8",
 );
 const shellCssSource = readFileSync(
-  join(process.cwd(), "apps/web/src/domains/admin/shell/admin-visual-v2.css"),
+  join(process.cwd(), "apps/web/src/domains/admin/shell/admin-visual.css"),
   "utf8",
 );
 const communitySource = readFileSync(

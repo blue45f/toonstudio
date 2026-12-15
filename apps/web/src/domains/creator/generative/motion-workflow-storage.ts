@@ -58,7 +58,7 @@ function conflict(): never {
 /** 그래프와 revision을 한 SQLite 행에서 원자적으로 교체한다. 이전 browser KV에는 쓰지 않는다. */
 export function createMotionWorkflowRepository(deps: Dependencies = {}): MotionWorkflowRepository {
   const database = deps.database ?? (async () => {
-    const runtime = await import("../studio-local-database-runtime");
+    const runtime = await import("../workspace/local-database-runtime");
     await runtime.resetFailedStudioLocalDatabaseOwnership();
     const { requireStudioAtomicKeyValueDatabase } = await import("../storage/studio-local-conditional-writes");
     return requireStudioAtomicKeyValueDatabase(await runtime.acquireStudioLocalDatabase());

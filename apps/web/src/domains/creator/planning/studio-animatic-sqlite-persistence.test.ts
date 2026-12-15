@@ -3,14 +3,14 @@ import { describe, expect, it, vi } from "vitest";
 import {
   createStudioAnimaticSqlitePersistence,
   STUDIO_ANIMATIC_SQLITE_NAMESPACE,
-} from "../studio-animatic-sqlite-persistence";
+} from "../timeline/animatic-sqlite-persistence";
 import {
   createStudioAnimaticFromPages,
   studioAnimaticStorageKey,
-} from "../studio-animatic-timeline";
+} from "../timeline/animatic-timeline";
 import { resolveStudioAnimaticError } from "../status-i18n/studio-producer-error-i18n";
 
-import type { StudioLocalDatabase } from "../studio-local-database";
+import type { StudioLocalDatabase } from "../workspace/local-database";
 
 function databaseHarness() {
   const values = new Map<string, string>();

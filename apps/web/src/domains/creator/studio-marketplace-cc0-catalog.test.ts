@@ -1,11 +1,11 @@
 import { readFileSync } from "node:fs";
 import { createHash, randomUUID } from "node:crypto";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { STUDIO_MARKETPLACE_CC0_ASSETS } from "./studio-marketplace-cc0-catalog.generated";
+import { STUDIO_MARKETPLACE_CC0_ASSETS } from "./assets/marketplace-cc0-catalog.generated";
 import { findStudioMarketplaceCc0Asset, studioMarketplaceCc0Reference } from "./studio-marketplace-cc0-catalog";
-import { createStudioCc0ModelFile, parseStudioCc0Catalog } from "./studio-cc0-asset-delivery";
-import { isStudioCc0MarketplaceReady } from "./studio-cc0-curation";
-import { projectCreatorMarketplaceRecordToAssets, projectCreatorMarketplaceRecordToStudioPack } from "./studio-community-marketplace";
+import { createStudioCc0ModelFile, parseStudioCc0Catalog } from "./assets/cc0-asset-delivery";
+import { isStudioCc0MarketplaceReady } from "./assets/cc0-curation";
+import { projectCreatorMarketplaceRecordToAssets, projectCreatorMarketplaceRecordToStudioPack } from "./workspace/community-marketplace";
 import { resolveStudioCreatorBundledCatalogTarget, validateStudioCreatorPack } from "./studio-creator-pack-runtime";
 import { MARKET_CC0_MANIFESTS } from "../../../../../scripts/seed/market-cc0-manifests.mjs";
 import { CreatorMarketplaceResourceRecordSchema, canonicalizeCreatorMarketplaceJson, creatorMarketplaceJsonByteSize } from "@/shared/lib/creator-marketplace-resource-contract";

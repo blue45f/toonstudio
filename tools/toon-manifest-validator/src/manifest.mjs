@@ -64,7 +64,7 @@ export function canonicalJsonStringify(value, indent = 2) {
 
 /**
  * Builds a deterministic, reproducible Export Manifest AND a ToonStudio-compatible
- * `StudioArchiveManifest` (`apps/web/src/domains/creator/studio-archive-manifest.ts`)
+ * `StudioArchiveManifest` (`apps/web/src/domains/creator/storage/archive-manifest.ts`)
  * from a validated project.
  */
 export function generateExportManifest(rawProject, options = {}) {

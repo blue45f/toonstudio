@@ -11,9 +11,9 @@ import type {
 import {
   SAMPLE_EDITOR_HREF,
   SAMPLE_PROJECT_ID,
-} from "../studio-sample-manuscript-content";
+} from "./sample-manuscript-content";
 import { findSampleManuscriptPracticeCopy } from "../studio-sample-manuscript-seed";
-import { readStudioProjectLibrary, STUDIO_PROJECT_LIBRARY_UPDATED_EVENT } from "../studio-project-library-store";
+import { readStudioProjectLibrary, STUDIO_PROJECT_LIBRARY_UPDATED_EVENT } from "../project/project-library-store";
 import { StudioSampleManuscriptCard } from "./StudioSampleManuscriptCard";
 
 // 내구 저장소(OPFS/SQLite)와 로그인 세션은 jsdom 에 없으므로 심는 훅을 가짜로 바꿔 배선만 확인한다.

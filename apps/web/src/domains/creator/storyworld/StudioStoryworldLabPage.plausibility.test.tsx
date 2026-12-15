@@ -20,7 +20,7 @@ const db = vi.hoisted(() => ({
     throw new Error("테스트 준비 전입니다.");
   },
 }));
-vi.mock("../studio-local-database-runtime", () => ({ acquireStudioLocalDatabase: async () => db }));
+vi.mock("../workspace/local-database-runtime", () => ({ acquireStudioLocalDatabase: async () => db }));
 
 const labKey = (id: string) => `toonspectrum:storyworld-lab:v1:work:${id}`;
 const row = (key: string) => db.rows.get(`${STORYWORLD_DRAFT_NAMESPACE}:${key}`);

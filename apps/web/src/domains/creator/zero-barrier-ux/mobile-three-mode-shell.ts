@@ -11,7 +11,7 @@
  * - `localStorage`/`sessionStorage`/`indexedDB` 직접 호출 없이 순수 메모리 상태와 콜백으로 동작한다.
  */
 
-import { evaluateCanvasViewportRatio } from "../chrome/studio-ui-v2-chrome-contract";
+import { evaluateCanvasViewportRatio } from "../chrome/studio-ui-chrome-contract";
 
 export type MobileFocusModeId = "sketch" | "lettering" | "review";
 

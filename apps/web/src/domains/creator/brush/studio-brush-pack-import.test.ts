@@ -40,7 +40,7 @@ import {
 import {
   buildAuthoredSutFixture,
   readAuthoredSutWithNodeSqlite,
-} from "../../../../../../tests/corpus/formats/csp-sut-fixtures";
+} from "../../../../../../tests/corpus/formats/illustration-sut-fixtures";
 
 import type { StudioBrushSnapshot } from "./studio-brush-library";
 

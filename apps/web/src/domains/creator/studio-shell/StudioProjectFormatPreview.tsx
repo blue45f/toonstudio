@@ -3,8 +3,8 @@ import type { CSSProperties } from "react";
 
 import { cn } from "@/shared/lib/utils";
 
-import type { StudioProjectFormat } from "../studio-project-definition";
-import type { StudioProjectFormatProfile, StudioProjectFormatVisual } from "../studio-project-format-catalog";
+import type { StudioProjectFormat } from "../project/project-definition";
+import type { StudioProjectFormatProfile, StudioProjectFormatVisual } from "../project/project-format-catalog";
 
 type FormatPigmentDomain = "draw" | "character" | "market" | "3d";
 

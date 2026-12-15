@@ -11,8 +11,8 @@ import {
   type StudioAdvancedColorRgbaImage,
   type StudioAdvancedColorWorkBudget,
   type StudioColorLookupCube,
-} from "../studio-advanced-color-filter-kernels";
-import { parseStudioCubeLut, applyStudio3dCubeLut } from "../studio-advanced-color-filter-kernels";
+} from "../filter/advanced-color-filter-kernels";
+import { parseStudioCubeLut, applyStudio3dCubeLut } from "../filter/advanced-color-filter-kernels";
 
 function image(
   width: number,

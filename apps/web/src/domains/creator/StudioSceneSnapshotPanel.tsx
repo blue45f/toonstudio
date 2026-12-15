@@ -18,18 +18,18 @@ import {
   STUDIO_SCENE_SNAPSHOT_MAX_ENTRIES,
   STUDIO_SCENE_SNAPSHOT_TOTAL_MAX_BYTES,
   StudioSceneSnapshotLibraryError,
-} from "./studio-scene-snapshot-library";
-import { getProductStudioSceneSnapshotSqliteRepository } from "./studio-scene-snapshot-sqlite-repository";
+} from "./workspace/scene-snapshot-library";
+import { getProductStudioSceneSnapshotSqliteRepository } from "./workspace/scene-snapshot-sqlite-repository";
 
 import { useT } from "@/shared/lib/i18n";
 
 import "./studio-panel-status-i18n";
 
-import type { PageState } from "./studio-page-state";
+import type { PageState } from "./project/page-state";
 import type {
   StudioSceneSnapshot,
   StudioSceneSnapshotTheme,
-} from "./studio-scene-snapshot-library";
+} from "./workspace/scene-snapshot-library";
 
 type StatusT = ReturnType<typeof useT>;
 

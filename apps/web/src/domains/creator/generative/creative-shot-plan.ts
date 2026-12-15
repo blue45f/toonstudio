@@ -85,7 +85,7 @@ export function importShotPlan(raw: string): CreativeShotPlan {
 
 type Database = Pick<StudioAtomicKeyValueDatabase, "kvGet" | "kvCompareAndSet">;
 async function acquireDatabase(): Promise<Database> {
-  const runtime = await import("../studio-local-database-runtime");
+  const runtime = await import("../workspace/local-database-runtime");
   await runtime.resetFailedStudioLocalDatabaseOwnership();
   const { requireStudioAtomicKeyValueDatabase } = await import("../storage/studio-local-conditional-writes");
   return requireStudioAtomicKeyValueDatabase(await runtime.acquireStudioLocalDatabase());

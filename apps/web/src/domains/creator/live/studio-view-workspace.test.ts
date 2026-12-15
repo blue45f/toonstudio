@@ -9,7 +9,7 @@ import {
   studioSliderPositionToMagnification,
   studioUserZoomForMagnification,
   STUDIO_VIEW_MAGNIFICATION_SLIDER_MAX,
-} from "../studio-view-workspace";
+} from "../workspace/view-workspace";
 
 describe("studio view workspace precision math", () => {
   it("keeps effective magnification separate from the user zoom multiplier", () => {

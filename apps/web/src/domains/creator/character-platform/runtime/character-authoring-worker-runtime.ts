@@ -11,7 +11,7 @@ import {
 import {
   migrateCharacterDocumentV2ToV3,
   validateCharacterDocumentV3,
-} from "../document/character-document-v3";
+} from "../document/character-document-document";
 import {
   buildCharacterGroomRibbon,
   resampleCharacterGroomGuide,

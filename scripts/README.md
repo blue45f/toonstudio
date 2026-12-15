@@ -27,7 +27,7 @@
 | `scripts/virtual-studio/` | active | 가상 스튜디오 LPC 캐릭터 빌드·테스트 및 스타일팩 재생성 맵 | 가상 스튜디오 자산 생성 지원 |
 | `scripts/dev/` | active | 잠재 안료 혼합 비교·리포트 등 로컬 분석 도구 | 개발자 수동 실행 전용 |
 | `scripts/studio-quality-assets-20260913/` | historical | 2026-09-13 2D/3D 자산 출처 원장·검증 도우미 | 이력·재현성 보존 |
-| `scripts/experiments/` | historical | 2026-09-08 복구 실험 아카이브(`historical`) | [`experiments/recovered-20260908/README.md`](./experiments/recovered-20260908/README.md) 참고 |
+| `scripts/experiments/` | historical | 2026-09-08 복구 실험 아카이브(`historical`) | [`experiments/recovered-20260908/README.md`](./experiments/ink-fluid-recovery/README.md) 참고 |
 | `scripts/__tests__/`, `scripts/tests/` | active | Node/Vitest 보조 단위·통합 테스트 스위트 | 정책·유틸 회귀 검증 |
 | `scripts/fixtures/`, `scripts/data/`, `scripts/types/` | active | 테스트 픽스처, 정적 참조 데이터, 공용 `.d.ts` 선언 | 테스트·타입체크 지원 |
 

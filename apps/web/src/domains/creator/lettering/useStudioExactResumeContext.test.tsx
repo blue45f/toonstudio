@@ -7,10 +7,10 @@ import { useCallback, useRef, useState } from "react";
 import {
   readStudioExactResumeContext,
   writeStudioExactResumeContext,
-} from "../studio-exact-resume-context";
-import { useStudioExactResumeContext } from "../useStudioExactResumeContext";
+} from "../workspace/exact-resume-context";
+import { useStudioExactResumeContext } from "../workspace/useStudioExactResumeContext";
 
-import type { DrawMode, Tool } from "../studio-editor-tool-model";
+import type { DrawMode, Tool } from "../workspace/editor-tool-model";
 
 const PAGES = [
   { id: "page-1", elements: [{ id: "panel-1" }] },

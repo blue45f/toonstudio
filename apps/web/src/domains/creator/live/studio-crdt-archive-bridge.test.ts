@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { createBrushStudioV6Program } from "../brush-lab/brush-studio-v6-engine";
-import { createBrushStudioV6MaterialReceipt } from "../brush-lab/brush-studio-v6-material-receipt";
+import { createBrushStudioV6Program } from "../brush/stroke-sandbox/brush-studio-engine";
+import { createBrushStudioV6MaterialReceipt } from "../brush/stroke-sandbox/brush-studio-material-receipt";
 import { resolveStudioCrdtPageBridgeErrorFromCause } from "../status-i18n/studio-producer-error-i18n-live-crdt";
 import { StudioCrdtDocument, type StudioCrdtJsonObject, type StudioCrdtStrokeRecord } from "./studio-crdt-document";
 import {

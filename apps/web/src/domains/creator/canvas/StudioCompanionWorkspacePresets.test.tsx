@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   StudioCompanionWorkspacePresets,
   type StudioCompanionWorkspacePresetId,
-} from "../StudioCompanionWorkspacePresets";
+} from "../workspace/StudioCompanionWorkspacePresets";
 
 afterEach(cleanup);
 

@@ -18,7 +18,7 @@ import { useT } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
 
 import { STUDIO_FOCUS_RING } from "../../studio-panel-ui";
-import { STUDIO_Z_CLASS } from "../../studio-z-index";
+import { STUDIO_Z_CLASS } from "../../workspace/z-index";
 
 import { openAiAssistFeature } from "./ai-assist-dialog-store";
 import { AI_ASSIST_FEATURES, type AiAssistFeatureId } from "./ai-assist-features";

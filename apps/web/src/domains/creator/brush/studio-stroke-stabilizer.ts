@@ -7,12 +7,12 @@
  * behavior without a DOM or Konva dependency.
  */
 
-import { STABILIZER_MAX } from "../studio-brush";
+import { STABILIZER_MAX } from "./brush";
 import { normalizeStudioStabilizerSpeedSamples, stabilizerStrengthForSpeedSamples, type StudioStabilizerSpeedSamples } from "./studio-stabilizer-speed-samples";
 import {
   FIXED_RATE_STROKE_FILTER_TICK_MS,
   resolveFixedRateStrokeFilterParameters,
-} from "../studio-fixed-rate-stroke-filter";
+} from "../workspace/fixed-rate-stroke-filter";
 import {
   createStudioLazyBrushStabilizer,
   normalizeStudioLazyBrushOptions,
@@ -20,7 +20,7 @@ import {
   type StudioLazyBrushPointerPolicyInput,
   type StudioLazyBrushPointerType,
   type StudioLazyBrushStabilizer,
-} from "../studio-lazy-brush-stabilizer";
+} from "../workspace/lazy-brush-stabilizer";
 
 export const STUDIO_STABILIZER_MODES = [
   {

@@ -11,7 +11,7 @@ import {
   studioAutoColorHintsSuccessTransfers,
   type StudioAutoColorHintsWorkerRunMessage,
   type StudioAutoColorHintsWorkerSuccessMessage,
-} from "../studio-auto-color-hints-worker-protocol";
+} from "../fill/auto-color-hints-worker-protocol";
 
 function requestFixture(): StudioAutoColorHintRequest {
   return {

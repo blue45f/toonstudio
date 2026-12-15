@@ -7,7 +7,7 @@
  * 지연 로드해 Studio 초기 진입 번들 그래프를 0바이트도 늘리지 않는다.
  */
 
-import type { AdvancedFillImageDataLike, AdvancedFillRgba } from "../studio-advanced-fill";
+import type { AdvancedFillImageDataLike, AdvancedFillRgba } from "./advanced-fill";
 import {
   applyStudioLassoFill,
   rasterizeStudioLassoFillMask,

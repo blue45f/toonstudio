@@ -1,9 +1,9 @@
 import { buildStudioAutoColorBackgroundPixels } from "./studio-auto-color-background-pixels";
 import { planStudioAutoColorBackgroundRegions } from "./studio-auto-color-hint-image-seeds";
-import { applyColorToAlpha } from "../studio-color-to-alpha";
+import { applyColorToAlpha } from "../color/color-to-alpha";
 import { studioAutoColorPairCopy } from "./studio-auto-color-layer-pair-copy";
 import { STUDIO_AUTO_COLOR_HINT_MAX_PIXELS, type StudioAutoColorHintImageDataLike, type StudioAutoColorHintPlan, type StudioAutoColorHintSeed } from "../studio-auto-color-hints";
-import { applyStudioAutoColorHintsToPaintTarget, createStudioAutoColorBlankPaintTarget } from "../studio-auto-color-hints-advanced-fill";
+import { applyStudioAutoColorHintsToPaintTarget, createStudioAutoColorBlankPaintTarget } from "./auto-color-hints-advanced-fill";
 
 /** 두 PNG를 모두 준비한 뒤에만 전달하는 원자적 출력 계약. */
 export interface StudioAutoColorLayerPairOutput {

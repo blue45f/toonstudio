@@ -2,23 +2,23 @@ import React, { useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 
+import { buildSketchUpWebtoonSixPassLtRecipe } from "../../src/domains/creator/bg3d/studio-bg3d-mesh-webtoon-staging-bridge";
 import { createDefaultStudioBg3dSceneDocument, normalizeStudioBg3dSceneDocument } from "../../src/domains/creator/bg3d/studio-bg3d-scene-document";
-import { buildSketchUpWebtoonSixPassLtRecipe } from "../../src/domains/creator/bg3d/studio-bg3d-sketchup-webtoon-staging-bridge";
 import { DEFAULT_STUDIO_BG3D_SIX_PASS_LT } from "../../src/domains/creator/contracts/studio-bg3d-six-pass-settings";
+import { buildStudioProjectArchive, importStudioProjectArchive } from "../../src/domains/creator/project/project-archive";
+import { parseStudioProjectFile, serializeStudioProjectFile } from "../../src/domains/creator/project/project-file";
+import { createStudioOpfsAssetStore } from "../../src/domains/creator/storage/opfs-asset-store";
 import { useStudioPageHistorySnapshots } from "../../src/domains/creator/studio-cuttoon-editor/runtime/useStudioPageHistorySnapshots";
 import { bindStudioBg3dRenderedImage } from "../../src/domains/creator/studio-cuttoon-editor/studio-cuttoon-bg3d-insert";
-import { acquireStudioLinked3dPassProductAuthority } from "../../src/domains/creator/studio-linked-3d-pass-product-authority";
-import { prepareStudioLinked3dPassProjectArchiveExport, restoreStudioLinked3dPassProjectArchiveImport } from "../../src/domains/creator/studio-linked-3d-pass-project-archive";
-import { createStudioOpfsAssetStore } from "../../src/domains/creator/studio-opfs-asset-store";
 import { createStudioOpfsNativeFileSystem } from "../../src/domains/creator/studio-opfs-filesystem";
-import { createStudioPagesHistoryCommandJournal } from "../../src/domains/creator/studio-pages-history-command-journal";
-import { appendStudioPagesHistorySnapshot } from "../../src/domains/creator/studio-pending-stroke-durability";
-import { buildStudioProjectArchive, importStudioProjectArchive } from "../../src/domains/creator/studio-project-archive";
-import { parseStudioProjectFile, serializeStudioProjectFile } from "../../src/domains/creator/studio-project-file";
+import { acquireStudioLinked3dPassProductAuthority } from "../../src/domains/creator/workspace/linked-3d-pass-product-authority";
+import { prepareStudioLinked3dPassProjectArchiveExport, restoreStudioLinked3dPassProjectArchiveImport } from "../../src/domains/creator/workspace/linked-3d-pass-project-archive";
+import { createStudioPagesHistoryCommandJournal } from "../../src/domains/creator/workspace/pages-history-command-journal";
+import { appendStudioPagesHistorySnapshot } from "../../src/domains/creator/workspace/pending-stroke-durability";
 
+import type { PageState } from "../../src/domains/creator/project/page-state";
 import type { StudioBackground3DInsertResult } from "../../src/domains/creator/scene-3d/studio-3d-insert-contract";
 import type { El } from "../../src/domains/creator/studio-element-model";
-import type { PageState } from "../../src/domains/creator/studio-page-state";
 
 const runId = `six-pass-insert-proof-${crypto.randomUUID()}`;
 

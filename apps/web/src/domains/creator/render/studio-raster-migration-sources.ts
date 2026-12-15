@@ -1,7 +1,7 @@
 import {
   BrushStudioV6LegacyPigmentMigrationRequiredError,
   requiresLegacyMixboxStrokeMigration,
-} from "../brush-lab/brush-studio-v6-legacy-pigment";
+} from "../brush/stroke-sandbox/brush-studio-legacy-pigment";
 
 import type { El } from "../studio-element-model";
 

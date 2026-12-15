@@ -1,4 +1,4 @@
-import type { StudioAsyncKeyValueStore } from "../studio-local-database";
+import type { StudioAsyncKeyValueStore } from "../workspace/local-database";
 import type { StudioCatalogView } from "./studio-catalog-query";
 
 export type StudioCatalogSurface = "elements" | "scenes";
@@ -64,7 +64,7 @@ export function createStudioCatalogPreferencesRepository(store: StudioAsyncKeyVa
 let product: Promise<StudioCatalogPreferencesRepository> | null = null;
 export function acquireStudioCatalogPreferencesRepository(): Promise<StudioCatalogPreferencesRepository> {
   if (!product) {
-    product = import("../studio-local-database-runtime").then(async ({ acquireStudioLocalDatabase }) => {
+    product = import("../workspace/local-database-runtime").then(async ({ acquireStudioLocalDatabase }) => {
       const database = await acquireStudioLocalDatabase();
       return createStudioCatalogPreferencesRepository(database.asAsyncKeyValueStore("studio-catalog-browser-v1"));
     }).catch((error: unknown) => { product = null; throw error; });

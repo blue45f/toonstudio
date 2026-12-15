@@ -137,8 +137,8 @@ export const TECH_SEMINAR_MOTION_CHAPTERS: readonly TechSeminarMotionChapter[] =
     invariantBadge: "단일 Worker 쓰기 권위 · Web Locks 직렬화",
     relatedRecipeId: "offline-idempotent-zero-deploy",
     sourcePaths: [
-      "apps/web/src/domains/creator/studio-local-database-runtime.ts",
-      "apps/web/src/domains/creator/studio-local-database-worker-sqlite-loader.ts",
+      "apps/web/src/domains/creator/workspace/local-database-runtime.ts",
+      "apps/web/src/domains/creator/workspace/local-database-worker-sqlite-loader.ts",
       "apps/web/src/domains/creator/bg3d/studio-bg3d-libraries-sqlite-opfs-authority.ts",
       "apps/web/src/domains/creator/live/studio-crdt-document-host.ts",
       "apps/web/src/domains/creator/live/studio-offline-sync-queue-merger.ts",
@@ -329,7 +329,7 @@ export const TECH_SEMINAR_MOTION_CHAPTERS: readonly TechSeminarMotionChapter[] =
     sourcePaths: [
       "scripts/dispatch-cloud-deploy.mjs",
       "deploy/STANDING_APPROVAL.json",
-      "deploy/cloudflare-static/bundle-v2-deploy-manifest.json",
+      "deploy/cloudflare-static/bundle-deploy-manifest.json",
       "docs/operations/infrastructure-map.md",
     ],
     stages: [

@@ -1,4 +1,4 @@
-import type { LayerGroup } from "../studio-layers";
+import type { LayerGroup } from "./layers";
 import type {
   StudioLayerKind,
   StudioLayerNavigatorItem,

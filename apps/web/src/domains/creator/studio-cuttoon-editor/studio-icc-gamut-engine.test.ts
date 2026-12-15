@@ -5,7 +5,7 @@ import {
   calculateDeltaE,
   convertRgbToCmyk,
   convertRgbToLab,
-} from "../studio-icc-gamut-engine";
+} from "../workspace/icc-gamut-engine";
 
 describe("Studio ICC Soft-Proofing & Gamut Warning Engine", () => {
   it("converts RGB to CMYK with Total Area Coverage (TAC)", () => {

@@ -22,7 +22,7 @@ import {
   type StudioDialogueTranslationMemoryPanelProps,
 } from "../StudioDialogueTranslationMemoryPanel";
 
-import type { StudioTranslationMemoryPersistence } from "../studio-translation-memory-sqlite-persistence";
+import type { StudioTranslationMemoryPersistence } from "../workspace/translation-memory-sqlite-persistence";
 
 const BASE_PROPS: StudioDialogueTranslationMemoryPanelProps = {
   workScope: "episode-01",

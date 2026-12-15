@@ -2,14 +2,14 @@ import { resolveStudioExportPageSelection } from "../export/studio-export-page-s
 import {
   type StudioExportPreflightResult,
   type StudioExportTargetId,
-} from "../studio-export-preflight";
+} from "../export/export-preflight";
 import {
   estimateStudioExportBytes,
   recommendedStudioExportDraft,
   type StudioExportDraftInput,
   type StudioManuscriptExportFacts,
   type StudioRecommendedManuscriptBasis,
-} from "../studio-project-export-snapshot";
+} from "../project/project-export-snapshot";
 
 export const EXPORT_TARGET_VISUALS: Readonly<Record<StudioExportTargetId, string>> = {
   "webtoon-platform": "/brand/atelier-editorial/export-webtoon-platform.webp",

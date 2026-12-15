@@ -21,7 +21,7 @@ import {
   StudioBg3dThreeOperationError,
   createBgCustomModelInstance,
   type BgCustomModelInstance,
-} from "../studio-background-3d-model";
+} from "../workspace/background-3d-model";
 import {
   STUDIO_BG3D_ASSET_PLACEMENT_INVALID_RECIPE_MESSAGE,
   STUDIO_BG3D_ASSET_PLACEMENT_RECIPES,

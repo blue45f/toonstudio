@@ -27,7 +27,7 @@ import {
 import { STUDIO_BRUSH_LABELS, studioBrushEditorHref } from "./brush/studio-brush-product-model";
 
 import type { StudioMainMenuItemContext } from "./studio-main-menu-contract";
-import type { StudioMainMenuItem } from "./studio-main-menu-model";
+import type { StudioMainMenuItem } from "./workspace/main-menu-model";
 
 /** @deprecated Use the canonical full-editor helper; retained for existing host imports. */
 export const studioBrushLabHref = studioBrushEditorHref;

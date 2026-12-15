@@ -7,7 +7,7 @@ import {
   MARKETPLACE_BRUSH_SNAPSHOT_REQUEST_EVENT,
   MARKETPLACE_BRUSH_SNAPSHOT_RESPONSE_EVENT,
 } from "../MarketplaceBrushPublishShortcut";
-import { MarketplaceBrushStudioBridge } from "../MarketplaceBrushStudioBridge";
+import { MarketplaceBrushStudioBridge } from "../assets/MarketplaceBrushStudioBridge";
 
 beforeEach(() => {
   window.history.replaceState(null, "", "/studio?workspace=brush-studio");

@@ -15,7 +15,7 @@ describe("Google Ink mesh actual /studio product wiring", () => {
   // 시작 경로는 전용 모듈로 분리되었지만 편집기 호스트의 연결과 호출 순서를 함께 검증한다.
   const start = source("../studio-cuttoon-editor/studio-live-surface-start.ts");
   const viewport = readStudioCanvasViewportStack(import.meta.url, "../canvas/");
-  const host = source("../StudioInkMeshLivePreviewHost.tsx");
+  const host = source("./StudioInkMeshLivePreviewHost.tsx");
   const runtime = source("./studio-ink-mesh-live-preview.ts");
 
   it("starts from the existing pointerdown live-ink admission without changing its owner route", () => {

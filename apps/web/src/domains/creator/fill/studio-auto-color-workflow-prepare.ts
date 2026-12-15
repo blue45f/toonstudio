@@ -1,5 +1,5 @@
 import { acquireStudioImageLayerSource } from "../export/studio-image-layer-source";
-import { loadStudioAutoColorHintImageFromSrc } from "../studio-auto-color-hints-image-source";
+import { loadStudioAutoColorHintImageFromSrc } from "./auto-color-hints-image-source";
 import {
   STUDIO_AUTO_COLOR_HINT_MAX_PIXELS, type StudioAutoColorHintImageDataLike, type StudioAutoColorHintSeed,
 } from "../studio-auto-color-hints";
@@ -37,7 +37,7 @@ export async function prepareStudioAutoColorWorkflow(
   const check = () => { throwIfStudioAutoColorWorkflowAborted(signal); dependencies.assertCurrent?.(); };
   const read = dependencies.readImage ?? readImage;
   const run: StudioAutoColorWorkflowRunner = onRun ?? (async (request, abortSignal) =>
-    (await import("../studio-auto-color-hints-worker-client")).runStudioAutoColorHintsWorker(request, { signal: abortSignal }));
+    (await import("./auto-color-hints-worker-client")).runStudioAutoColorHintsWorker(request, { signal: abortSignal }));
   const checkedRun: StudioAutoColorWorkflowRunner = async (request, abortSignal) => {
     check();
     const plan = await run(request, abortSignal);

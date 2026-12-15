@@ -1,6 +1,6 @@
 import { useMemo, useState, type CSSProperties, type ReactElement } from "react";
 
-import type { ShaperBodySliderValues } from "./studio-shaper-model";
+import type { ShaperBodySliderValues } from "./studio-sculpt-model";
 import {
   STUDIO_ASSET3D_CHARACTER_LAB_MODULAR_ITEMS,
   STUDIO_ASSET3D_COMPLETED_TURNAROUND_SHEETS,

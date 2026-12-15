@@ -1,10 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
 
 import { importStudioAbrFile } from "../studio-abr-import-client";
-import { STUDIO_ABR_WORKER_PROTOCOL_VERSION } from "../studio-abr-import-worker-protocol";
+import { STUDIO_ABR_WORKER_PROTOCOL_VERSION } from "./abr-import-worker-protocol";
 
 import type { StudioAbrImportResult } from "../studio-abr-import";
-import type { StudioAbrWorkerRequest } from "../studio-abr-import-worker-protocol";
+import type { StudioAbrWorkerRequest } from "./abr-import-worker-protocol";
 
 function abrFile(): File {
   return new File([Uint8Array.of(0, 10, 0, 1)], "pack.abr", { type: "application/octet-stream" });

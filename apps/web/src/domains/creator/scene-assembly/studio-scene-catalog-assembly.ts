@@ -24,12 +24,12 @@
  * 전부 순수·결정적. 동률은 featured 우선 → id 사전순으로 고정한다.
  */
 
-import type { Studio2dAssetMetadata } from "../studio-2d-asset-quality";
-import type { CharacterAsset } from "../studio-characters";
-import type { SceneSeed } from "../studio-scene-templates";
+import type { Studio2dAssetMetadata } from "../workspace/studio-2d-asset-quality";
+import type { CharacterAsset } from "../contracts/character-model";
+import type { SceneSeed } from "../workspace/scene-templates";
 import type { StudioRasterAsset } from "../render/studio-raster-assets";
-import type { StudioAsset } from "../studio-asset-library";
-import type { StudioUnifiedAssetItem } from "../studio-unified-asset-catalog";
+import type { StudioAsset } from "../assets/asset-library";
+import type { StudioUnifiedAssetItem } from "../workspace/unified-asset-catalog";
 import type {
   StudioSceneCharacterSlot,
   StudioSceneSlotDocument,

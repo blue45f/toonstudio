@@ -8,7 +8,7 @@ import {
   normalizeWatermark,
   shouldDrawWatermark,
   watermarkPlacement,
-} from "../studio-watermark";
+} from "../publishing/watermark";
 
 describe("normalizeWatermark", () => {
   it("객체 아니면 기본값", () => {

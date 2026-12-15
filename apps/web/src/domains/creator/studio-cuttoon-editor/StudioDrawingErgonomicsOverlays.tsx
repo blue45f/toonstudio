@@ -2,7 +2,7 @@ import { Suspense, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 
 import { lazyRetry } from "@/shared/lib/lazy-retry";
-import { cycleStudioStabilizerStrength } from "../studio-pro-draw-prefs";
+import { cycleStudioStabilizerStrength } from "../workspace/draw-prefs";
 import { normalizeQuickMenuSlots } from "../drawing/studio-quickmenu-preferences";
 import {
   DEFAULT_QUICK_MENU_SLOTS,

@@ -6,7 +6,7 @@ import {
   normalizeCurveChannels,
   type CurvePoint,
   type CurveRgbChannels,
-} from "../studio-curves";
+} from "../workspace/curves";
 
 import {
   STUDIO_FILTER_PACK_KINDS,

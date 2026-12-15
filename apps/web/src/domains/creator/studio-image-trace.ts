@@ -1,9 +1,9 @@
-import { tryWasmQuantizeImageTraceLayers } from "./wasm64-runtime-bridge/studio-wasm64-production-drawing-bridge";
+import { tryWasmQuantizeImageTraceLayers } from "./wasm64/runtime-bridge/studio-wasm64-production-drawing-bridge";
 import {
   getCachedStudioWasmSuiteRuntime,
   isStudioWasmDrawingToolsAccelerationEnabled,
-} from "./wasm64-runtime-bridge/studio-wasm64-drawing-tools-bridge";
-import { getCachedExtendedSuiteRuntimeSlot } from "./wasm64-runtime-bridge/wasm64-cached-runtime-slots";
+} from "./wasm64/runtime-bridge/studio-wasm64-drawing-tools-bridge";
+import { getCachedExtendedSuiteRuntimeSlot } from "./wasm64/runtime-bridge/wasm64-cached-runtime-slots";
 /**
  * Studio Image Trace — 래스터 이미지 → 채움 벡터 패스 트레이싱 (ArtCraft cat7 T4).
  *
@@ -32,7 +32,7 @@ import {
   fitClosedContourToBezier,
   flatPointsToBezierPoints,
   type TraceBezierSegment,
-} from "./studio-image-trace-bezier";
+} from "./workspace/image-trace-bezier";
 import {
   studioPathBooleanOutputFromPortableContours,
   studioPathBooleanPieceToDrawElSeed,

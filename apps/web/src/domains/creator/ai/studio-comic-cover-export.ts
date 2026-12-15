@@ -1,6 +1,6 @@
 import { buildStudioComicCoverTextElements } from "./studio-comic-cover-text";
 import { STUDIO_COMIC_CONTEXT_LIMITS, hydrateStudioComicCoverText } from "./studio-comic-session-context";
-import type { ScenarioPreviewItem } from "../studio-scenario-layout";
+import type { ScenarioPreviewItem } from "../workspace/scenario-layout";
 
 export const STUDIO_COMIC_PROJECT_COVER_MAX_CHARACTERS = 2_000_000;
 

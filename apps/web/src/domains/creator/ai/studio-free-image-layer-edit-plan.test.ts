@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { studioBundleCreditFixture } from "../catalog/studio-bundle-source-credit.test-fixture";
-import { hasContiguousLayerGroups, type LayerGroup } from "../studio-layers";
+import { hasContiguousLayerGroups, type LayerGroup } from "../layer/layers";
 
 import {
   dilateStudioFreeLayerMask,
@@ -19,7 +19,7 @@ import {
 } from "./studio-free-image-layer-edit-plan";
 
 import type { El } from "../studio-element-model";
-import type { StudioLivingInkDocumentReceipt } from "../studio-living-ink-document";
+import type { StudioLivingInkDocumentReceipt } from "../brush/living-ink-document";
 import type { PixelSelection } from "../studio-selection-tools";
 import type { StudioAiGeneratedAssetProvenance } from "./studio-ai-generated-asset-model";
 

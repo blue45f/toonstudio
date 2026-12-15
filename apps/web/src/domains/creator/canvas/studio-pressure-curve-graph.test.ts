@@ -11,7 +11,7 @@ import {
   studioPressureCurvePathD,
   studioPressureCurveSliderMeta,
   studioPressurePreviewDiameter,
-} from "../studio-pressure-curve-graph";
+} from "../workspace/pressure-curve-graph";
 
 describe("studio pressure curve graph", () => {
   it("maps input through power curve like brush pressure sample", () => {

@@ -4,7 +4,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import type { StudioDocumentWorkspaceId } from "../studio-document-workspace";
+import type { StudioDocumentWorkspaceId } from "../project/document-workspace";
 import type { StudioDocumentLayoutRuntime } from "../studio-router/studio-document-layout-context";
 import { StudioDocumentLayoutContext } from "../studio-router/studio-document-layout-context";
 

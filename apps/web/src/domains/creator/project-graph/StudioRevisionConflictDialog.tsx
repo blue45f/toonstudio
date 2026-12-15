@@ -8,7 +8,7 @@ import { createPortal } from "react-dom";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { cn } from "@/shared/lib/utils";
 
-import { STUDIO_Z_CLASS } from "../studio-z-index";
+import { STUDIO_Z_CLASS } from "../workspace/z-index";
 import type { StudioRevisionRecord } from "./studio-project-graph-contract";
 import type {
   RevisionConflictResolution,

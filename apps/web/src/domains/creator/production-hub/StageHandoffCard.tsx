@@ -13,7 +13,7 @@ import { Suspense, useState } from "react";
 import { Link } from "react-router-dom";
 
 import type { EpisodePlanWithSynopsis } from "../planning/studio-episode-synopsis";
-import type { StudioStoryBeat } from "../studio-storyboard-planner";
+import type { StudioStoryBeat } from "../planning/storyboard-planner";
 import type { CharacterModelSheet } from "./model-sheet-freeze-model";
 import type { ReviewSessionSummaryExport } from "./review-session-summary-export";
 import {
@@ -37,7 +37,7 @@ import { cn } from "@/shared/lib/utils";
 
 const LazyStudioPptProDrawingPanel = lazyRetry(
   () =>
-    import("../pro-drawing-ppt-suite/StudioPptProDrawingPanel").then((module) => ({
+    import("../presentation-ooxml/StudioPptProDrawingPanel").then((module) => ({
       default: module.StudioPptProDrawingPanel,
     })),
   "StudioPptProDrawingPanel",

@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { generateStoryWorkspaceText } from "../story-workspace-ai";
-import type { StudioServerAiCompletion, StudioServerAiResult } from "../../studio-server-ai-client";
+import type { StudioServerAiCompletion, StudioServerAiResult } from "../../workspace/server-ai-client";
 
 const { complete } = vi.hoisted(() => ({ complete: vi.fn<() => Promise<StudioServerAiResult<StudioServerAiCompletion>>>() }));
-vi.mock("../../studio-server-ai-client", () => ({ completeStudioServerText: complete }));
+vi.mock("../../workspace/server-ai-client", () => ({ completeStudioServerText: complete }));
 
 beforeEach(() => { complete.mockReset(); });
 

@@ -25,7 +25,7 @@ import { withStudioReviewHostQaRuntime } from "./studio-review-host-qa-runtime.m
 import { createStudioReviewHostFixture, inviteStudioReviewHostEditor } from "./studio-review-host-steps";
 import { withStudioReviewLocalStorage } from "./studio-review-local-storage-runtime.mjs";
 
-import type { PageState } from "../apps/web/src/domains/creator/studio-page-state";
+import type { PageState } from "../apps/web/src/domains/creator/project/page-state";
 import type { StudioReviewLocalStorage } from "./studio-review-storage-acceptance";
 
 const out =

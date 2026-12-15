@@ -62,7 +62,7 @@ async function load(width = 1280) {
   workspace = fixture.authority.workspace;
   // Run the fixture through the same normalization that the authenticated GET parser uses.
   const client = await page.evaluate(async () => {
-    const { studioProductionServerClientTestHelpers } = await import("/src/domains/creator/studio-production/studio-production-server-client.ts");
+    const { studioProductionServerClientTestHelpers } = await import("/src/domains/creator/production-workflow/studio-production-server-client.ts");
     const data = JSON.parse(document.querySelector("#fixture-data").textContent);
     return studioProductionServerClientTestHelpers.parseServerWorkspace(data.authority.workspace, "work");
   });

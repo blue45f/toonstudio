@@ -10,7 +10,7 @@ import { memo, Suspense, useCallback, useContext, useEffect, useLayoutEffect, us
 
 import { lazyRetry } from "@/shared/lib/lazy-retry";
 
-import { StudioScopedWriteAuthorityContext } from "../studio-collab/studio-scoped-write-context";
+import { StudioScopedWriteAuthorityContext } from "../team-collab/studio-scoped-write-context";
 import {
   EMPTY_STUDIO_LIVE_CONTEXT,
   StudioLiveCollaborationContext,

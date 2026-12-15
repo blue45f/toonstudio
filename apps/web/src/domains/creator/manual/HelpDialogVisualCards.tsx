@@ -1,5 +1,5 @@
 import { Activity, Compass, LayoutGrid } from "lucide-react";
-import type { StudioDiagnosticsReport } from "../studio-device-diagnostics";
+import type { StudioDiagnosticsReport } from "../workspace/device-diagnostics";
 
 type WorkspaceZone = "rail" | "canvas" | "inspector" | "bottom";
 

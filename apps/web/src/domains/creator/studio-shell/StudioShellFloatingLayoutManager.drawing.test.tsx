@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ReactNode } from "react";
 
 import { DrawingClarityContext, type DrawingClarityState } from "../studio-cuttoon-editor/StudioDrawingClarityContext";
-import { setStudioWorkspaceArranging } from "../studio-workspace-arrangement";
+import { setStudioWorkspaceArranging } from "../project/workspace-arrangement";
 import { StudioShellFloatingLayoutManager } from "./StudioShellFloatingLayoutManager";
 import { StudioShellFloatingLayoutContext, useStudioShellFloatingLayout } from "./studio-shell-floating-layout-context";
 import { requestStudioShellFloatingLayoutManagerOpen } from "./studio-shell-floating-layout-events";

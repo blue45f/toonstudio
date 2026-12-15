@@ -7,7 +7,7 @@ import {
   createStudioWorkspaceSqliteSnapshot,
   parseStudioWorkspaceSqliteSnapshot,
   type StudioWorkspaceInvalidationChannel,
-} from "../studio-workspace-sqlite-runtime";
+} from "../project/workspace-sqlite-runtime";
 import {
   createStudioWorkspaceDefaultState,
   studioWorkspaceOwnerScope,

@@ -287,7 +287,7 @@ export const ENGINEERING_ATLAS_DRAWING_ENGINES: readonly EngineeringAtlasEntry[]
           "장치 손실 통지를 받으면 fabric에서 새 장치를 다시 빌려 복구합니다.",
           "On a device-loss notice it leases a fresh device from the fabric to recover.",
         ),
-        paths: ["apps/web/src/domains/creator/studio-safe-mode-runtime.ts"],
+        paths: ["apps/web/src/domains/creator/workspace/safe-mode-runtime.ts"],
         route: "/studio",
       },
     ],

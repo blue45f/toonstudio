@@ -8,8 +8,8 @@ import {
   saveRecoveryAnnouncement,
   saveRecoveryAnnouncementForSequence,
   type SaveRecoveryKind,
-} from "../studio-save-recovery-ux";
-import type { StudioSaveSyncStatus } from "../studio-operation-recovery-coordinator";
+} from "../workspace/save-recovery-ux";
+import type { StudioSaveSyncStatus } from "../workspace/operation-recovery-coordinator";
 
 function status(patch: Partial<StudioSaveSyncStatus> = {}): StudioSaveSyncStatus {
   return {

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from "vitest";
-import { isolateStudioModalFloatingTargets } from "../studio-modal-floating-isolation";
+import { isolateStudioModalFloatingTargets } from "../workspace/modal-floating-isolation";
 
 const cleanups: Array<() => void> = [];
 afterEach(() => { for (const cleanup of cleanups.reverse()) cleanup(); cleanups.length = 0; document.body.replaceChildren(); });

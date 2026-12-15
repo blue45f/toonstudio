@@ -85,7 +85,7 @@ describe("vite migration", () => {
     // css2 URL is assembled from these declarations at runtime, so the source carries plain names
     // rather than `family=`-encoded literals.
     const presetFonts = readFileSync(
-      join(process.cwd(), "apps/web/src/domains/creator/studio-preset-font-loading.ts"),
+      join(process.cwd(), "apps/web/src/domains/creator/workspace/preset-font-loading.ts"),
       "utf8",
     );
     const studioOnlyFamilies = [

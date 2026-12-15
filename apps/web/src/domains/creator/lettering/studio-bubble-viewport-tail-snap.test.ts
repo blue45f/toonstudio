@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { applyBubbleAnchors } from "../studio-page-shell-runtime";
+import { applyBubbleAnchors } from "../project/page-shell-runtime";
 import type { El } from "../studio-element-model";
 import { computeBubbleShapeGeometry } from "./studio-bubble-custom-shape";
 import {

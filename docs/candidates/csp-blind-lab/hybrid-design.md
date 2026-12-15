@@ -15,4 +15,4 @@
 
 블라인드 하니스는 이미지 생성 엔진도 제품 UI도 아니다. 실제 제품 결과는 Vello/CanvasKit/libmypaint/Google Ink 등 승격 후보가 만든다. 자동 pressure·golden·cross-renderer 테스트는 후보를 랩에 보내기 전 회귀를 막고, 사람 랩은 그 자동 증거로 대체할 수 없는 손맛·품질·동선 판정을 소유한다.
 
-현재 구현은 `tests/benchmarks/harness/csp-blind-lab.ts`와 16개 자동 계약 테스트다. 최신 CSP, 펜 태블릿, 평가자 없이 실제 결과를 생성하거나 통과를 주장하지 않는다.
+현재 구현은 `tests/benchmarks/harness/illustration-blind-lab.ts`와 16개 자동 계약 테스트다. 최신 CSP, 펜 태블릿, 평가자 없이 실제 결과를 생성하거나 통과를 주장하지 않는다.

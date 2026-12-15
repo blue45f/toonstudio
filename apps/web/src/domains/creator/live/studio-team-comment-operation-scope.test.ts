@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { StudioTeamCommentOperationScopeRegistry } from "../studio-team-comment-operation-scope";
+import { StudioTeamCommentOperationScopeRegistry } from "../workspace/team-comment-operation-scope";
 
 const CURRENT_CONTEXT = {
   workId: "work-1",

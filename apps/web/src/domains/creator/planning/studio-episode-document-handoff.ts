@@ -1,14 +1,14 @@
-import { studioDocumentHref } from "../studio-document-workspace";
+import { studioDocumentHref } from "../project/document-workspace";
 import {
   readStudioProjectDocuments,
   validIdentity,
   type StudioProjectDocumentEntry,
-} from "../studio-project-document-reader";
-import { readStudioProjectLibrary } from "../studio-project-library-reader";
+} from "../project/project-document-reader";
+import { readStudioProjectLibrary } from "../project/project-library-reader";
 import {
   deriveStoryBeatsFromEpisodePlan,
   type StudioStoryBeat,
-} from "../studio-storyboard-planner";
+} from "./storyboard-planner";
 import type { EpisodePlanWithSynopsis } from "./studio-episode-synopsis";
 import { readStudioProjectPlanning } from "./studio-planning-store";
 

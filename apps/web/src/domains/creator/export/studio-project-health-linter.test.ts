@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { computeStudioProductionInsights } from "../studio-production-insights";
+import { computeStudioProductionInsights } from "../workspace/production-insights";
 import {
   lintStudioProjectHealth,
   STUDIO_PROJECT_HEALTH_RULESET_VERSION,
-} from "../studio-project-health-linter";
+} from "../project/project-health-linter";
 
 describe("lintStudioProjectHealth", () => {
   it("reports a deterministic local-only health result for a clean production document", () => {

@@ -3,7 +3,7 @@
 import { useContext, useLayoutEffect, useRef } from "react";
 import type { StudioCanvasViewportProps } from "../canvas/StudioCanvasViewportTypes";
 import type { StudioCanvasViewportLiveSurfaces } from "../canvas/studio-canvas-viewport-live-surfaces";
-import { pageGradeToCssFilter } from "../studio-page-grade";
+import { pageGradeToCssFilter } from "../project/page-grade";
 import { StudioCanvasEyedropperContext } from "./studio-canvas-eyedropper-context";
 import type { StudioCanvasEyedropperSurface } from "./studio-canvas-eyedropper-surface";
 

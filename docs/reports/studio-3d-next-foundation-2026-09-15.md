@@ -18,7 +18,7 @@ semantic pass와 고해상도 출력이 각각 존재하지만, BG3D의 snapshot
 
 ### Typed command timeline
 
-`scene3d/studio-scene3d-command-core.ts`가 다음을 제공한다.
+`scene-3d/core-runtime/studio-scene3d-command-core.ts`가 다음을 제공한다.
 
 - canonical state encoding과 SHA-256 identity
 - immutable command commit, transaction, undo, redo
@@ -36,7 +36,7 @@ undo/redo, durable attachment deletion reset을 하나의 timeline으로 통합�
 
 ### Scene3D 문서 명령
 
-`scene3d/studio-scene3d-document-command.ts`는 순수 operation을 원자적 문서 command로
+`scene-3d/core-runtime/studio-scene3d-document-command.ts`는 순수 operation을 원자적 문서 command로
 묶으며 성공한 transaction에서만 revision을 한 번 증가시킨다.
 
 - multi-entity transform

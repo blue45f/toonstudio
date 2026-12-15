@@ -2,7 +2,7 @@ import {
   resolveStudioInkPressure,
   studioInkUsesResidualDabSpacing,
 } from "../brush/studio-ink-pressure-model";
-import { planStudioCausalInkDabs } from "../studio-causal-ink";
+import { planStudioCausalInkDabs } from "../workspace/causal-ink";
 
 import {
   STUDIO_GPU_STROKE_FEED_REVISION,

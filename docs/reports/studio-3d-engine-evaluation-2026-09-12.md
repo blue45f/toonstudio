@@ -21,7 +21,7 @@ Babylon 임베디드 PNG 프로필과 추가 검증은 [후속 품질 개선](sh
 | 격리된 전문 출력 작업 | `apps/web/src/domains/creator/bg3d/studio-bg3d-runtime-adapter.ts:48-107,151-163` | 정규 문서 JSON과 SHA·바이트 검증된 GLB 사본을 넘기고 실행·취소·폐기를 분리한다. 엔진 고유 scene 객체를 공유하지 않는다. |
 | Babylon 실구현 | `apps/web/src/domains/creator/bg3d/studio-bg3d-babylon-artifact-capture.ts` 및 normal/stable-ID 모듈 | beauty, depth, normal, object ID, material ID 출력 경로가 구현되어 있다. |
 | Babylon 현재 자산 제한 | 위 파일 `:373-391,692-728` | meshopt/Draco/BasisU, 이미지·텍스처 배열, 활성 pose/morph/constraints, 비기본 animation, orthographic/lensShift, 비어 있지 않은 sky 등을 거부한다. 현재 캐릭터 편집기나 일반적인 텍스처 배경의 완전 대체재가 아니다. |
-| 출력 계약의 기능 열거 | `apps/web/src/domains/creator/bg3d/studio-bg3d-artifact-capture-v2.ts:15-47,163-174` | 256 MiB typed-array 상한과 여러 pass ID가 있다. shadow/AO/emission/velocity가 타입에 있다는 사실은 Babylon 구현 완료를 뜻하지 않는다. |
+| 출력 계약의 기능 열거 | `apps/web/src/domains/creator/bg3d/studio-bg3d-artifact-capture.ts:15-47,163-174` | 256 MiB typed-array 상한과 여러 pass ID가 있다. shadow/AO/emission/velocity가 타입에 있다는 사실은 Babylon 구현 완료를 뜻하지 않는다. |
 | 실제 편집기 결합 | `apps/web/src/domains/creator/bg3d/useStudioBg3dEngineRuntime.ts:38-40`, `apps/web/src/domains/creator/bg3d/StudioBg3dEditorSceneGraph.tsx:413,513`의 Drei controls, `apps/web/src/domains/creator/bg3d/studio-bg3d-editor-transform-host.ts:689`의 Three.Box3 | renderer factory 교환 지점은 있지만 편집용 scene graph·gizmo·선택·이벤트 전체가 추상화된 것은 아니다. |
 | 캐릭터 출력 결합 | `apps/web/src/domains/creator/vrm/studio-vrm-raster-capture.ts:145-220`, `character-shaper-semantic-psd.ts` | WebGLRenderTarget·readback·Three mesh/material·MToon에 직접 결합한다. |
 

@@ -11,7 +11,7 @@ import {
   STUDIO_BG3D_NORMAL_PROFILE,
   type StudioBg3dArtifactCaptureResultV2,
   type StudioBg3dCaptureArtifactV2,
-} from "./studio-bg3d-artifact-capture-v2";
+} from "./studio-bg3d-artifact-capture";
 import {
   StudioBg3dRuntimeAdapterRegistry,
   createStudioBg3dRuntimeSnapshot,

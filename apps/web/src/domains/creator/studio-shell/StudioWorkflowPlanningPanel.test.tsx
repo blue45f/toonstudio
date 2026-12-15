@@ -8,8 +8,8 @@ import { StudioLibraryPersonalizePanels } from "./StudioLibraryPersonalizePanels
 import { useI18n } from "@/shared/lib/i18n";
 
 const requests = vi.hoisted(() => ({ load: vi.fn() }));
-vi.mock("../studio-intent-lazy-loader", async (importOriginal) => {
-  const original = await importOriginal<typeof import("../studio-intent-lazy-loader")>();
+vi.mock("../workspace/intent-lazy-loader", async (importOriginal) => {
+  const original = await importOriginal<typeof import("../workspace/intent-lazy-loader")>();
   return {
     ...original,
     createStudioIntentLazyLoader: <TModule,>(importer: () => Promise<TModule>) => {

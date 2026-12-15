@@ -6,7 +6,7 @@ import {
   studioWorkAssetDocumentSourceTransitionReason,
   studioWorkAssetSourceReplacementReason,
   studioWorkAssetSourceTransitionReason,
-} from "../studio-work-asset-edit-guard";
+} from "../project/work-asset-edit-guard";
 
 describe("studio work asset destructive edit guard", () => {
   const admitted = {

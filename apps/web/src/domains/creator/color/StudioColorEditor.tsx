@@ -7,23 +7,23 @@ import {
   SCENE_TEMPERATURE_KELVIN_RANGE,
   generateOklchThreeTonePalette,
 } from "./oklch-scene-temperature-palette";
-import { StudioToolHintTarget } from "../StudioToolHint";
+import { StudioToolHintTarget } from "../inspector/StudioToolHint";
 import { Copy, Pipette } from "lucide-react";
 import { lazy, Suspense, useEffect, useLayoutEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { getTintsAndShades } from "../studio-color-harmony-engine";
-import { normalizeHexColor } from "../studio-color-utils";
-import { createPalette } from "../studio-palette-library";
-import { getProductStudioPaletteSqliteRepository } from "../studio-palette-sqlite-repository";
-import { StudioColorQuickPicker } from "../StudioColorQuickPicker";
-import { StudioColorDiscPicker } from "../StudioColorDiscPicker";
-import { StudioColorSlidersPanel } from "../StudioColorSlidersPanel";
-import { StudioColorHarmoniesPanel } from "../StudioColorHarmoniesPanel";
-import { StudioWebtoonCelShadePanel } from "../StudioWebtoonCelShadePanel";
+import { normalizeHexColor } from "./color-utils";
+import { createPalette } from "./palette-library";
+import { getProductStudioPaletteSqliteRepository } from "./palette-sqlite-repository";
+import { StudioColorQuickPicker } from "./StudioColorQuickPicker";
+import { StudioColorDiscPicker } from "./StudioColorDiscPicker";
+import { StudioColorSlidersPanel } from "./StudioColorSlidersPanel";
+import { StudioColorHarmoniesPanel } from "./StudioColorHarmoniesPanel";
+import { StudioWebtoonCelShadePanel } from "../workspace/StudioWebtoonCelShadePanel";
 import type { StudioColorSession } from "./studio-color-session";
 import { useT } from "@/shared/lib/i18n";
 
 import "../studio-brush-canvas-status-i18n";
-import type { StudioPalette } from "../studio-color-palettes";
+import type { StudioPalette } from "./color-palettes";
 import { studioPaletteFamilyHint } from "../studio-color-popover-hints";
 
 const PaletteLibrary = lazy(() => import("../StudioPaletteLibraryPanel").then((module) => ({ default: module.StudioPaletteLibraryPanel })));
@@ -92,7 +92,7 @@ export function StudioColorEditor({ session, onChange: publishRaw, onGestureComm
     if (tab !== "palettes") return;
     let active = true;
     setPaletteFailure(false);
-    void import("../studio-color-palettes").then((module) => {
+    void import("./color-palettes").then((module) => {
       if (active) setPalettes(module.STUDIO_PALETTES);
     }).catch(() => { if (active) setPaletteFailure(true); });
     return () => { active = false; };

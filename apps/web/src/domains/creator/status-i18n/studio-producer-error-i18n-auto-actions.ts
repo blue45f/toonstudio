@@ -16,7 +16,7 @@ import {
   registerI18nLocaleEntries,
   resolveTranslationForDisplay,
 } from "@/shared/lib/i18n";
-import type { StudioAutoActionValidationError } from "../studio-auto-actions-error";
+import type { StudioAutoActionValidationError } from "../workspace/auto-actions-error";
 
 function resolveProducerError(
   key: string,

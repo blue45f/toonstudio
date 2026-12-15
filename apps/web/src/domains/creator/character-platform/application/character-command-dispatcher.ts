@@ -1,8 +1,8 @@
 import { diffCharacterDocuments } from "../document/character-document-diff";
-import { isCharacterDocumentV2 } from "../document/character-document-v2";
+import { isCharacterDocumentV2 } from "../document/character-document";
 
 import type { CharacterDocumentDiffEntry } from "../document/character-document-diff";
-import type { CharacterDocumentV2 } from "../document/character-document-v2";
+import type { CharacterDocumentV2 } from "../document/character-document";
 
 export type CharacterCommandSource = "user" | "ai-recommendation" | "photo-pose" | "webcam" | "migration";
 

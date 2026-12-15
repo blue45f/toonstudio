@@ -1,4 +1,4 @@
-import type { StudioEditorMutationTicket } from "../studio-editor-scope";
+import type { StudioEditorMutationTicket } from "../workspace/editor-scope";
 import { createCanvasImageElement, type CanvasImagePlacement } from "../studio-image-placement";
 import { STUDIO_LT_CONVERT_MAX_PIXELS } from "./studio-lt-convert";
 import type { StudioLtPngPair } from "./studio-lt-raster-output";

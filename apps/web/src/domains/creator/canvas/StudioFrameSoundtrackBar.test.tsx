@@ -2,14 +2,14 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { deconstructFreshIdeasThesis, ingestFreshIdeasSources } from "../fresh-ideas/fresh-ideas-ingest-deconstruct";
-import { generateFiveOrthogonalLenses } from "../fresh-ideas/fresh-ideas-lenses-engine";
-import { buildThreeCutStoryboardSeedPacket } from "../fresh-ideas/fresh-ideas-storyboard-seed-packet";
+import { deconstructFreshIdeasThesis, ingestFreshIdeasSources } from "../editorial-remix/lenses/source-thesis-deconstruct";
+import { generateFiveOrthogonalLenses } from "../editorial-remix/lenses/orthogonal-lenses";
+import { buildThreeCutStoryboardSeedPacket } from "../editorial-remix/storyboard/cut-seed-packet";
 import {
   clearPendingMotionTimelineSeed,
   stagePendingMotionTimelineSeed,
-} from "../fresh-ideas/fresh-ideas-timeline-audio-bridge";
-import { createAnimFrame } from "../studio-frame-animation";
+} from "../editorial-remix/storyboard/motion-timeline-bridge";
+import { createAnimFrame } from "../timeline/frame-animation";
 import { StudioFrameSoundtrackBar } from "./StudioFrameSoundtrackBar";
 import { createFrameSoundtrack } from "./studio-frame-soundtrack";
 

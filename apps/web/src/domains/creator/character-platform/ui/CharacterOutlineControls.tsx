@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { Material, Mesh, Object3D } from "three";
 
 import type { CharacterAuthoringAuthorityHookResult } from "./use-character-authoring-authority";
-import type { CharacterMaterialOverrideV3 } from "../document/character-document-v3";
+import type { CharacterMaterialOverrideV3 } from "../document/character-document-document";
 import type { StudioVrmPoserHost } from "../../vrm/StudioVrmPoserHost";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";

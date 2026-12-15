@@ -24,7 +24,7 @@ import {
 } from "./studio-bg3d-inference-math";
 import { buildStudioBg3dInferenceSourceSet } from "./studio-bg3d-inference-sources";
 
-import type { BgPrimitiveKind } from "../studio-background-3d-metadata";
+import type { BgPrimitiveKind } from "../workspace/background-3d-metadata";
 import type { StudioBg3dInferenceVec3 } from "./studio-bg3d-inference-math";
 import type {
   StudioBg3dInferenceLineSource,

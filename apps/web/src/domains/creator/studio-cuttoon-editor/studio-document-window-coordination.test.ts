@@ -5,7 +5,7 @@ import {
   parseStudioDocumentWindowMessage,
   studioDocumentWindowChannelName,
   type StudioDocumentWindowChannel,
-} from "../studio-document-window-coordination";
+} from "../project/document-window-coordination";
 
 class SharedChannel implements StudioDocumentWindowChannel {
   static readonly channels = new Map<string, Set<SharedChannel>>();

@@ -21,7 +21,7 @@ import {
   type TimelapseExportPlan,
   type TimelapseExportProgress,
   type TimelapseStepInfo,
-} from "../studio-timelapse";
+} from "../workspace/timelapse";
 
 import type { MotionCutImage, MotionRecorderLike, MotionStreamLike, MotionTrackLike } from "./studio-motion-export";
 import type { HistoryElementLike, HistoryPageLike, HistorySnapshot } from "../studio-history-labels";

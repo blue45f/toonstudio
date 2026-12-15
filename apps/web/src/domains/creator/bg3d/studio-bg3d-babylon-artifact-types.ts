@@ -3,7 +3,7 @@
  * for Studio BG3D Babylon artifact capture.
  */
 
-import type { StudioBg3dStableIdLegendEntry } from "./studio-bg3d-artifact-capture-v2";
+import type { StudioBg3dStableIdLegendEntry } from "./studio-bg3d-artifact-capture";
 import type { StudioBg3dBabylonSpecialistExecutionContext } from "./studio-bg3d-babylon-specialist-runtime";
 import type { StudioBg3dBabylonTexturePlan } from "./studio-bg3d-babylon-texture-preflight";
 import type { StudioBg3dSceneBudgets, StudioBg3dSceneDocument } from "./studio-bg3d-scene-document";

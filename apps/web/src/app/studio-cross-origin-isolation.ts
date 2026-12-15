@@ -7,7 +7,7 @@
  * one guarded reload before any Studio route is mounted.
  */
 
-import { allowStudioProgrammaticReload } from "../domains/creator/studio-unsaved-work-guard";
+import { allowStudioProgrammaticReload } from "../domains/creator/workspace/unsaved-work-guard";
 
 export const STUDIO_CROSS_ORIGIN_ISOLATION_HEADERS = Object.freeze({
   "Cross-Origin-Opener-Policy": "same-origin",

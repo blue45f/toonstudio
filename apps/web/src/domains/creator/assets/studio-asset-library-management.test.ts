@@ -5,10 +5,10 @@ import {
   selectStudioSceneLibraryPage,
   studioLocalAssetKindLabel,
   summarizeStudioAssetDeletion,
-} from "../studio-asset-library-management";
+} from "./asset-library-management";
 
-import type { StudioAsset } from "../studio-asset-library";
-import type { StudioUnifiedAssetItem } from "../studio-unified-asset-catalog";
+import type { StudioAsset } from "./asset-library";
+import type { StudioUnifiedAssetItem } from "../workspace/unified-asset-catalog";
 
 function asset(index: number): StudioAsset {
   return { id: `asset-${index}`, name: `배경 ${index}`, dataUrl: "data:image/png;base64,AA==", width: 100, height: 100, createdAt: index };

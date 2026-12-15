@@ -4,17 +4,17 @@ import { act, cleanup, renderHook } from "@testing-library/react";
 import { Euler, Quaternion } from "three";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { createEmptyCharacterRecipe } from "../../character-shaper/character-shaper-recipe";
+import { createEmptyCharacterRecipe } from "../sculpt-workspace/character-sculpt-recipe";
 import { createDefaultStudioVrmSceneDocument } from "../../vrm/studio-vrm-scene-document";
-import { createCharacterDocumentV2, projectCharacterRecipeV1 } from "../document/character-document-v2";
-import { migrateCharacterDocumentV2ToV3, parseCharacterDocumentV3, serializeCharacterDocumentV3 } from "../document/character-document-v3";
-import { CharacterDocumentV3Repository } from "../document/character-document-v3-repository";
+import { createCharacterDocumentV2, projectCharacterRecipeV1 } from "../document/character-document";
+import { migrateCharacterDocumentV2ToV3, parseCharacterDocumentV3, serializeCharacterDocumentV3 } from "../document/character-document-document";
+import { CharacterDocumentV3Repository } from "../document/character-document-repository";
 import { createCharacterPlacementSession } from "../document/character-placement-session";
 import { useCharacterAuthoringAuthority } from "./use-character-authoring-authority";
 
-import type { CharacterDocumentV3 } from "../document/character-document-v3";
-import type { CharacterDocumentV3SaveReceipt } from "../document/character-document-v3-repository";
-import type { StudioAsyncKeyValueStore } from "../../studio-local-database";
+import type { CharacterDocumentV3 } from "../document/character-document-document";
+import type { CharacterDocumentV3SaveReceipt } from "../document/character-document-repository";
+import type { StudioAsyncKeyValueStore } from "../../workspace/local-database";
 
 function document(documentId = "character:persistence-a", revision = 1): CharacterDocumentV3 {
   const recipe = createEmptyCharacterRecipe();

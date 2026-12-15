@@ -3,7 +3,7 @@ import React, { useMemo, useState } from "react";
 
 import { useT } from "@/shared/lib/i18n";
 
-import type { BgPrimitive } from "../studio-background-3d-metadata";
+import type { BgPrimitive } from "../workspace/background-3d-metadata";
 import {
   KITBASH_BACKGROUND_ARCHETYPES,
   buildParametricBackgroundKitbashPrimitives,

@@ -7,7 +7,7 @@ export {
   canonicalizeStudioScene3dCommandState as canonicalizeStudioBg3dCommandState,
   createStudioScene3dReplacementCommand as createStudioBg3dReplacementCommand,
   hashStudioScene3dCommandState as hashStudioBg3dCommandState,
-} from "../scene3d/studio-scene3d-command-core";
+} from "../scene-3d/core-runtime/studio-scene3d-command-core";
 
 export type {
   StudioScene3dCommandCommitReceipt as StudioBg3dCommandCommitReceipt,
@@ -20,4 +20,4 @@ export type {
   StudioScene3dCommandTransaction as StudioBg3dCommandTransaction,
   StudioScene3dGestureToken as StudioBg3dGestureToken,
   StudioScene3dStateCommand as StudioBg3dStateCommand,
-} from "../scene3d/studio-scene3d-command-core";
+} from "../scene-3d/core-runtime/studio-scene3d-command-core";

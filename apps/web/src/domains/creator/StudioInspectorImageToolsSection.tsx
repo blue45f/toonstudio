@@ -4,12 +4,12 @@ import { useStudioAutoColorLayerPairHost } from "./fill/useStudioAutoColorLayerP
 import { runStudioAutoColorWorkflowWorker } from "./fill/studio-auto-color-workflow-runner";
 import { useStudioPersonalImageRoute } from "./ai/studio-ai-personal-image-route";
 import { StudioRadianceExportButton } from "./canvas/StudioRadianceExportButton";
-import { DEFAULT_STUDIO_ADVANCED_FILL_SETTINGS } from "./studio-advanced-fill-settings";
-import { isCropRectNoop, initialCropRect, cropAspectRatio, applyCropAspect } from "./studio-crop";
-import { uid } from "./studio-id";
-import { studioWorkspaceDocumentIdentity } from "./studio-workspace-route";
-import { executeStudioInspectorArmedChange, executeStudioInspectorArmedToggle } from "./studio-inspector-tool-transition";
-import { LIQUIFY_RADIUS_RANGE, LIQUIFY_STRENGTH_RANGE } from "./studio-liquify-contract";
+import { DEFAULT_STUDIO_ADVANCED_FILL_SETTINGS } from "./fill/advanced-fill-settings";
+import { isCropRectNoop, initialCropRect, cropAspectRatio, applyCropAspect } from "./selection/crop";
+import { uid } from "./workspace/studio-id";
+import { studioWorkspaceDocumentIdentity } from "./project/workspace-route";
+import { executeStudioInspectorArmedChange, executeStudioInspectorArmedToggle } from "./inspector/inspector-tool-transition";
+import { LIQUIFY_RADIUS_RANGE, LIQUIFY_STRENGTH_RANGE } from "./filter/liquify-contract";
 import { updateStudioLiquifyStrokeDynamics, useStudioLiquifyStrokeDynamics } from "./liquify/studio-liquify-stroke-dynamics-store";
 import { studioLiquifyAdjustHandler, useStudioLiquifyAdjustPercent } from "./liquify/studio-liquify-adjust-store";
 import {
@@ -19,7 +19,7 @@ import {
   StudioSmudgePanel, StudioDodgeBurnPanel, StudioWetMixPanel, StudioLiquifyPanel, StudioHealClonePanel,
   StudioHistoryBrushPanel, StudioLayerMaskPanel, StudioFilterMaskPanel, StudioCropPanel, StudioPuppetWarpPanel,
 } from "./studio-page-lazy-ui";
-import { isPuppetWarpNoop, removePuppetPin, resetPuppetPinPositions, rotatePuppetPin, togglePuppetPinLock } from "./studio-puppet-warp";
+import { isPuppetWarpNoop, removePuppetPin, resetPuppetPinPositions, rotatePuppetPin, togglePuppetPinLock } from "./workspace/puppet-warp";
 import {
   setSelectionFeather, toggleSelectionInvert, emptyPixelSelection, removeLastSubpath, selectAllPixels,
   expandContractSelection, rotateSelection, flipSelection, translateSelection, scaleSelection, isSelectionUsable,
@@ -31,7 +31,7 @@ import { StudioBgRemoveButton } from "./StudioBgRemoveButton";
 import { StudioRasterVectorizeButton } from "./StudioRasterVectorizeButton";
 import { StudioAiColorizeExtras } from "./ai/StudioAiColorizeExtras";
 import { StudioPanelLoading } from "./StudioLazySurfaceFallback";
-import { StudioMagicWandPanel } from "./StudioMagicWandPanel";
+import { StudioMagicWandPanel } from "./selection/StudioMagicWandPanel";
 import { StudioOnnxInspectorImageTools } from "./ai/StudioOnnxInspectorImageTools";
 import { StudioInspectorImageAdjustments } from "./image-adjustments/StudioInspectorImageAdjustments";
 import { StudioFreeImageLayerEditLauncher } from "./ai/StudioFreeImageLayerEditLauncher";
@@ -40,7 +40,7 @@ import { StudioRasterToolRecoveryPanel, StudioInspectorFilterLauncher, StudioIns
 
 import type { El } from "./studio-element-model";
 import type { StudioInspectorAsideModel } from "./useStudioInspectorAsideModel";
-import type { StudioInspectorTabA11y } from "./studio-inspector-tab-a11y";
+import type { StudioInspectorTabA11y } from "./inspector/inspector-tab-a11y";
 
 const StudioAdvancedRasterTransformSection = lazyRetry(() =>
   import("./transform/StudioAdvancedRasterTransformSection").then((m) => ({ default: m.StudioAdvancedRasterTransformSection })),

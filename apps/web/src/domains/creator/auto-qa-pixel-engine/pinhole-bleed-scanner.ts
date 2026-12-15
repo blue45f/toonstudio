@@ -5,7 +5,7 @@
  * 2. 선화 바깥 배경 영역으로 1~8px 삐져나온 비투명 밑색 픽셀 클러스터(선화 삐져나옴) 검출 및 Auto-Trim
  */
 
-import { tryWasmAutoSealPinholesAndTrimBleed, tryWasmScanPinholeAndColorBleed } from "../wasm64-runtime-bridge/studio-wasm64-natural-media-bridge";
+import { tryWasmAutoSealPinholesAndTrimBleed, tryWasmScanPinholeAndColorBleed } from "../wasm64/runtime-bridge/studio-wasm64-natural-media-bridge";
 
 export type PixelDefectKind = "pinhole" | "color-bleed";
 export type PinholeFillReason = "transparent" | "pure-white" | "mixed";

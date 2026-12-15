@@ -3,23 +3,23 @@ import { describe, expect, it, vi } from "vitest";
 import {
   STUDIO_FIRST_PARTY_WILL_V1_DOCUMENT_CODEC_PROVIDER,
   encodeStudioWillV1DocumentTransport,
-} from "../studio-first-party-will-v1-document-codec-provider";
+} from "../workspace/first-party-will-v1-document-codec-provider";
 import {
   STUDIO_FIRST_PARTY_WILL_V1_DOCUMENT_CODEC_WORKER_DEFAULT_TIMEOUT_MS,
   STUDIO_FIRST_PARTY_WILL_V1_DOCUMENT_CODEC_WORKER_MAX_TIMEOUT_MS,
   STUDIO_FIRST_PARTY_WILL_V1_DOCUMENT_CODEC_WORKER_MIN_TIMEOUT_MS,
   runStudioFirstPartyWillV1DocumentCodecWorker,
   type StudioFirstPartyWillV1DocumentCodecWorkerLike,
-} from "../studio-first-party-will-v1-document-codec-worker-client";
+} from "../workspace/first-party-will-v1-document-codec-worker-client";
 import {
   STUDIO_FIRST_PARTY_WILL_V1_DOCUMENT_CODEC_WORKER_PROTOCOL_VERSION,
   type StudioFirstPartyWillV1DocumentCodecWorkerRunMessage,
-} from "../studio-first-party-will-v1-document-codec-worker-protocol";
+} from "../workspace/first-party-will-v1-document-codec-worker-protocol";
 import {
   executeStudioFirstPartyWillV1DocumentCodecWorkerMessage,
-} from "../studio-first-party-will-v1-document-codec.worker";
+} from "../workspace/first-party-will-v1-document-codec.worker";
 
-import type { StudioCodecExecutionRequest } from "../studio-codec-provider-contract";
+import type { StudioCodecExecutionRequest } from "../workspace/codec-provider-contract";
 
 function request(
   direction: "decode" | "encode" = "encode",

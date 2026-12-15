@@ -13,7 +13,7 @@ import {
   StudioBubbleStylePresetPanel,
   StudioGradientEnginePanel,
 } from "./studio-page-lazy-ui";
-import { StudioColorField } from "./StudioColorField";
+import { StudioColorField } from "./color/StudioColorField";
 import { StudioInspectorBubbleShadowControls } from "./StudioInspectorBubbleShadowControls";
 import { StudioPanelLoading } from "./StudioLazySurfaceFallback";
 

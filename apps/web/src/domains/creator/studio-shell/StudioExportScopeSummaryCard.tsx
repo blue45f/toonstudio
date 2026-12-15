@@ -3,7 +3,7 @@ import { Gauge, Layers, ListOrdered, Ruler } from "lucide-react";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 import { STUDIO_EXPORT_PAGE_SELECTION_MAX_LENGTH } from "../export/studio-export-page-selection";
-import type { StudioExportPreExportScopeSummary } from "../studio-project-export-snapshot";
+import type { StudioExportPreExportScopeSummary } from "../project/project-export-snapshot";
 
 function formatPixels(value: number): string {
   return value.toLocaleString("en-US");

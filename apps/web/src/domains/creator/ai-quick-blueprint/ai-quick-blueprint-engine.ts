@@ -10,7 +10,7 @@
 
 import type { StoryField } from "@/shared/lib/creator-resources";
 
-import type { StudioStoryBeatKind } from "../studio-storyboard-planner";
+import type { StudioStoryBeatKind } from "../planning/storyboard-planner";
 
 import { buildInitialCuts, deriveShortCoreTopic } from "./ai-quick-blueprint-cuts";
 import {

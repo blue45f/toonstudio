@@ -30,7 +30,7 @@ function sessionStorageFixture() {
 
 describe("Studio cross-origin isolation headers", () => {
   it.each([
-    "/src/domains/creator/character-shaper/studio-character-shaper-psd.worker.ts",
+    "/src/domains/creator/character-platform/sculpt-workspace/studio-character-sculpt-psd.worker.ts",
     "/assets/studio-character-shaper-psd.worker-BOf9Z-eP.js",
   ])("retains character PSD Worker COEP admission on a service-worker refetch of %s", (url) => {
     expect(isStudioCrossOriginIsolationWorkerRequest({ url, method: "GET", secFetchDest: "empty" })).toBe(true);
@@ -125,7 +125,7 @@ describe("Studio cross-origin isolation headers", () => {
 
   it("opts dedicated Worker responses into COEP without classifying scripts as workers", () => {
     expect(isStudioCrossOriginIsolationWorkerRequest({
-      url: "/src/domains/creator/studio-procedural-artistic-brush.worker.ts",
+      url: "/src/domains/creator/workspace/procedural-artistic-brush.worker.ts",
       method: "GET",
       accept: "*/*",
       secFetchDest: "worker",

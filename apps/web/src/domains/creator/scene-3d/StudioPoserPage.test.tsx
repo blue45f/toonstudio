@@ -9,8 +9,8 @@ import { StudioPoserCutHandoffHost } from "../studio-cuttoon-editor/StudioPoserC
 import { POSER_CUT_QUERY, type PoserCutRaster } from "../studio-cuttoon-editor/studio-poser-cut-handoff";
 import { resolveStudioLiveInstantWorkIdForTab } from "../live/studio-live-jam-session";
 import { StudioDocumentLayoutContext, type StudioDocumentLayoutRuntime } from "../studio-router/studio-document-layout-context";
-import { createStudioProject } from "../studio-project-library-store";
-import { createStudioProjectDocument } from "../studio-project-document-store";
+import { createStudioProject } from "../project/project-library-store";
+import { createStudioProjectDocument } from "../project/project-document-store";
 import { StudioPoserPage } from "./StudioPoserPage";
 
 import { SessionContext, type SessionContextValue } from "@/domains/auth/public/session/auth-session-store";

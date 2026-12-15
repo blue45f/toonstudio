@@ -5,14 +5,14 @@
 /* eslint-disable react-refresh/only-export-components -- shape kind maps + picker kinds shared with StudioPage / options bar */
 import { r3c07StatusText } from "./studio-panel-extended-status-i18n";
 import { STUDIO_DRAW_SHAPE_PICKER_KINDS as DRAW_SHAPE_PICKER_KINDS } from "./brush/studio-draw-hud";
-import { StudioToolHintTarget } from "./StudioToolHint";
+import { StudioToolHintTarget } from "./inspector/StudioToolHint";
 
 import type { StudioToolHintSpec } from "./studio-tool-hints";
 import type { ReactElement } from "react";
 
 import { cn } from "@/shared/lib/utils";
 
-export { StudioStarterCardArt, type StudioStarterArtId } from "./studio-creative-starter-art";
+export { StudioStarterCardArt, type StudioStarterArtId } from "./workspace/creative-starter-art";
 export { StudioPressureHudMeter } from "./live/StudioPressureHudMeter";
 
 /** Re-export pure kind list for pickers (SSOT: studio-draw-hud). */

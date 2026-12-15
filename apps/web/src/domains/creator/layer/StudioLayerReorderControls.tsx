@@ -1,6 +1,6 @@
 import { ArrowDown, ArrowUp } from "lucide-react";
 
-import type { LayerItemReorderDirection } from "../studio-layers";
+import type { LayerItemReorderDirection } from "./layers";
 
 import { studioLayerReorderEdgeMessage } from "./studio-layer-reorder-edges";
 import type { StudioLayerReorderEdges } from "./studio-layer-reorder-edges";

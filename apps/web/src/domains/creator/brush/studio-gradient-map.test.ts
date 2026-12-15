@@ -12,9 +12,9 @@ import {
   normalizeGradientMap,
   type GradientMap,
   type GradientStop,
-} from "../studio-gradient-map";
+} from "../workspace/gradient-map";
 
-import type { StudioImageDataLike } from "../studio-filters";
+import type { StudioImageDataLike } from "../filter/filters";
 
 // ---- 테스트용 가짜 ImageData 빌더 ----
 

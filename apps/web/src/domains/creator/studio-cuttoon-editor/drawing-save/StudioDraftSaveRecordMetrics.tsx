@@ -8,7 +8,7 @@ import {
   formatStudioDraftSaveTime,
   type StudioDraftSaveStatusSection,
   type StudioDraftSaveTone,
-} from "../../studio-draft-save-center-model";
+} from "../../workspace/draft-save-center-model";
 
 export function DraftSaveStatusIcon({ tone, className }: { readonly tone: StudioDraftSaveTone; readonly className?: string }) {
   if (tone === "danger") return <ShieldAlert aria-hidden className={className} />;

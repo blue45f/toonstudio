@@ -1,7 +1,7 @@
 import { r3c07StatusText } from "./studio-panel-extended-status-i18n";
 import { useState, type ReactElement } from "react";
 
-import { findStoredBrushSnapshotForMarketplace } from "./marketplace-brush-publish-snapshot";
+import { findStoredBrushSnapshotForMarketplace } from "./assets/marketplace-brush-publish-snapshot";
 
 import {
   createCreatorMarketplaceDraftFromBrushStudio,

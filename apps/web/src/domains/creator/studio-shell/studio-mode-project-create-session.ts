@@ -8,19 +8,19 @@ import {
   STUDIO_PROJECT_FORMAT_PROFILES,
   STUDIO_PROJECT_PURPOSE_OPTIONS,
   STUDIO_PROJECT_START_POINT_OPTIONS,
-} from "../studio-project-format-catalog";
+} from "../project/project-format-catalog";
 import type {
   StudioProjectCollaboration,
   StudioProjectFormat,
   StudioProjectPurpose,
   StudioProjectStartPoint,
-} from "../studio-project-definition";
+} from "../project/project-definition";
 import {
   STUDIO_DOCUMENT_DPI_DEFAULT,
   STUDIO_DOCUMENT_DPI_MAX,
   STUDIO_DOCUMENT_DPI_MIN,
-} from "../studio-project-document-reader";
-import type { StudioCreateLane } from "../studio-create-lane";
+} from "../project/project-document-reader";
+import type { StudioCreateLane } from "../workspace/create-lane";
 import type { AuxiliaryKind } from "./studio-mode-project-create-helpers";
 import type { StudioCreateStep } from "./useStudioCreateStepFlow";
 

@@ -11,7 +11,7 @@ import {
   subscribeStudioDraftSaveOutbox,
   writeStudioDraftSaveOutbox,
   type StudioDraftSaveOutboxStorage,
-} from "../studio-draft-save-outbox";
+} from "../workspace/draft-save-outbox";
 
 function memoryStorage(): StudioDraftSaveOutboxStorage & { readonly values: Map<string, string> } {
   const values = new Map<string, string>();

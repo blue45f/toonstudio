@@ -5,7 +5,7 @@ import { lazyRetry } from "@/shared/lib/lazy-retry";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { cn } from "@/shared/lib/utils";
-import type { PendingMotionTimelineSeedPayload } from "../fresh-ideas/fresh-ideas-timeline-audio-bridge";
+import type { PendingMotionTimelineSeedPayload } from "../editorial-remix/storyboard/motion-timeline-bridge";
 import type { PendingStudioScriptSeedPayload } from "../lettering/studio-pending-script-seed";
 import {
   compileStoryToProductionFormats,

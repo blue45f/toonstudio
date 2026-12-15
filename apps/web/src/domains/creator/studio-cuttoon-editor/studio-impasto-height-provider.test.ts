@@ -7,7 +7,7 @@ import {
   type StudioImpastoBrushDeposition,
   type StudioImpastoHeightFieldInput,
   type StudioImpastoHeightRequest,
-} from "../studio-impasto-height-provider";
+} from "../brush/impasto-height-provider";
 
 function deposition(
   overrides: Partial<StudioImpastoBrushDeposition> = {},

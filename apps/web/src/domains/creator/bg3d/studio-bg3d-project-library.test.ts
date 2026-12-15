@@ -5,7 +5,7 @@ import {
   type ImportStudioProjectArchiveResult,
   type StudioProjectArchiveImportedAttachment,
   type StudioProjectArchiveManifest,
-} from "../studio-project-archive";
+} from "../project/project-archive";
 
 import {
   buildStudioProjectArchiveWithVerifiedBg3dModels,
@@ -27,7 +27,7 @@ import type {
   Bg3dModelImportItem,
   Bg3dVerifiedStoredRecord,
 } from "./bg3d-model-library";
-import type { StudioProjectFile } from "../studio-project-file";
+import type { StudioProjectFile } from "../project/project-file";
 import { fingerprintStudioBg3dModelSourceRestriction, readStudioBg3dEffectiveModelSourceRestriction } from "./studio-bg3d-model-source-restriction";
 
 const sourceAuthority = vi.hoisted(() => ({

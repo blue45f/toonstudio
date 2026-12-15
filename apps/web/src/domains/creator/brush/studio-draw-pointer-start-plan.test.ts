@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import { BRUSH_PRESETS } from "../studio-brush";
+import { BRUSH_PRESETS } from "./brush";
 import {
   STUDIO_BRUSH_CATALOG_ID_MAX_LENGTH,
   STUDIO_BRUSH_CATALOG_NAME_MAX_LENGTH,
 } from "../studio-element-model";
-import { quantizeFixedRateStrokeSample } from "../studio-fixed-rate-stroke-filter";
-import { STUDIO_MATERIAL_PRESSURE_MODEL_CANONICAL_V1 } from "../studio-material-pressure-model";
-import { STUDIO_PIXEL_PENCIL_RENDER_MODE } from "../studio-pixel-pencil";
+import { quantizeFixedRateStrokeSample } from "../workspace/fixed-rate-stroke-filter";
+import { STUDIO_MATERIAL_PRESSURE_MODEL_CANONICAL_V1 } from "./material-pressure-model";
+import { STUDIO_PIXEL_PENCIL_RENDER_MODE } from "../workspace/pixel-pencil";
 
 import { normalizeStudioBrushDynamicsSettings } from "./studio-brush-dynamics";
 import { isDirectLiveDraftEl, planStudioDraftPreviewBackdropBoundary, planStudioDraftPreviewCompositeRuns, resolveStudioDraftPreviewActiveLane } from "./studio-draw-rendering";

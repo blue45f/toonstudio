@@ -4,7 +4,7 @@ import { render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 
-import { STUDIO_TEMPLATE_HANDOFF_KEY } from "../studio-template-catalog";
+import { STUDIO_TEMPLATE_HANDOFF_KEY } from "../project/template-catalog";
 import { StudioTemplateStartRoute } from "./StudioTemplateStartRoute";
 
 function LocationProbe() {

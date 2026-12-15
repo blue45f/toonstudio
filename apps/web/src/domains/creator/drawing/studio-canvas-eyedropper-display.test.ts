@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
-import { createEmptyAnimationTimelineDoc } from "../studio-anim-tracks";
+import { createEmptyAnimationTimelineDoc } from "../timeline/anim-tracks";
 import { parseStudioColorProofDocument } from "../color/studio-color-proof-document";
-import { normalizeStudioEyedropperSettings } from "../studio-eyedropper";
-import { DEFAULT_PAGE_GRADE } from "../studio-page-grade";
+import { normalizeStudioEyedropperSettings } from "../color/eyedropper";
+import { DEFAULT_PAGE_GRADE } from "../project/page-grade";
 import { sampleStudioCanvasEyedropper } from "./studio-canvas-eyedropper";
 import type { StudioCanvasEyedropperCaptureInput } from "./studio-canvas-eyedropper-source";
 import type { StudioCanvasEyedropperCompatibilityInput } from "./studio-canvas-eyedropper-compatibility";

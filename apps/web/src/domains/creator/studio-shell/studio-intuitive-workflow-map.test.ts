@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { STUDIO_FORBIDDEN_DEFAULT_UI_TERMS } from "../studio-product-ia";
+import { STUDIO_FORBIDDEN_DEFAULT_UI_TERMS } from "../workspace/product-ia";
 import {
   STUDIO_QUICK_INTENT_CHIPS,
   STUDIO_WORKFLOW_CANONICAL_ROUTES,

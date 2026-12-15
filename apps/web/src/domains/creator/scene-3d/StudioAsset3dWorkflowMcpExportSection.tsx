@@ -1,6 +1,6 @@
 import { useMemo, useState, type ReactElement } from "react";
 
-import type { ShaperBodySliderValues } from "./studio-shaper-model";
+import type { ShaperBodySliderValues } from "./studio-sculpt-model";
 import type { StudioAsset3dMannequinPosePresetId } from "./studio-asset3d-character-lab-diorama-catalog";
 import { StudioGen3dFeatureWorkbench } from "./StudioGen3dFeatureWorkbench";
 import { StudioAsset3dCatalogExecutionPanel } from "./StudioAsset3dCatalogExecutionPanel";

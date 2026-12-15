@@ -23,7 +23,7 @@ import {
   STUDIO_BG3D_NORMAL_PROFILE,
   STUDIO_BG3D_STABLE_ID_PROFILE,
   type StudioBg3dArtifactCaptureRequestV2,
-} from "../apps/web/src/domains/creator/bg3d/studio-bg3d-artifact-capture-v2";
+} from "../apps/web/src/domains/creator/bg3d/studio-bg3d-artifact-capture";
 import {
   resolveStudioBg3dCaptureFrame,
   resolveStudioBg3dCaptureFrameCameraSettings,

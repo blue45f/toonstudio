@@ -7,9 +7,9 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
-import { StudioPaletteSuggestPanel } from "../StudioPaletteSuggestPanel";
+import { StudioPaletteSuggestPanel } from "../color/StudioPaletteSuggestPanel";
 
-import type { PaletteSuggestion } from "../studio-palette-suggest";
+import type { PaletteSuggestion } from "../color/palette-suggest";
 
 import { useI18n } from "@/shared/lib/i18n";
 

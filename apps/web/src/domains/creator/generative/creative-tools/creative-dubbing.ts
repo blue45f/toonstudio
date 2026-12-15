@@ -43,7 +43,7 @@ function active(deps: DubbingDependencies) {
 export async function openDubbingSlot(scope: string, projectId: string): Promise<DubbingSlot> {
   if (!scope || !projectId) throw new Error("Missing scope");
   const key = sha256HexPortable(new TextEncoder().encode(JSON.stringify([scope, projectId])));
-  const runtime = await import("../../studio-local-database-runtime");
+  const runtime = await import("../../workspace/local-database-runtime");
   await runtime.resetFailedStudioLocalDatabaseOwnership();
   const { requireStudioAtomicKeyValueDatabase } = await import("../../storage/studio-local-conditional-writes");
   const database = requireStudioAtomicKeyValueDatabase(await runtime.acquireStudioLocalDatabase());

@@ -8,7 +8,7 @@ import { StudioRecoveryNotice } from "./StudioRecoveryNotice";
 import { createStudioRecoveryNewDrawingHref } from "./studio-recovery-notice-model";
 
 const resetFailedOwnership = vi.hoisted(() => vi.fn(async () => false));
-vi.mock("../studio-local-database-runtime", () => ({ resetFailedStudioLocalDatabaseOwnership: resetFailedOwnership }));
+vi.mock("../workspace/local-database-runtime", () => ({ resetFailedStudioLocalDatabaseOwnership: resetFailedOwnership }));
 
 afterEach(() => {
   resetFailedOwnership.mockClear();

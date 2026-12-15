@@ -13,7 +13,7 @@
 
 import { resolveStudioBrushRuntimeContract } from "./studio-brush-runtime-contract";
 
-import type { StudioBrushRenderFamily } from "../studio-brush";
+import type { StudioBrushRenderFamily } from "./brush";
 import type {
   StudioBrushRuntimeContract,
   StudioBrushRuntimeTip,

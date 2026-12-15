@@ -259,7 +259,7 @@ describe("PostgreSQL integration test runner", () => {
     expect(POSTGRES_INTEGRATION_SUITES).toContain("apps/api/src/modules/admin-production-changes/admin-production-changes.integration.test.ts");
     expect(POSTGRES_INTEGRATION_SUITES).toContain("apps/api/src/modules/admin-workspace/admin-workspace.integration.test.ts");
     expect(POSTGRES_INTEGRATION_SUITES).toContain(
-      "apps/api/src/modules/final-submission/final-submission.integration.test.ts",
+      "apps/api/src/modules/submission-review/final-submission.integration.test.ts",
     );
     expect(POSTGRES_INTEGRATION_SUITES).toContain("apps/api/src/modules/admin-nestjs-quality/admin-nestjs-quality.integration.test.ts");
     expect(POSTGRES_INTEGRATION_SUITES).toContain("apps/api/src/modules/admin/ai-operations/ai-operations.repository.integration.test.ts");

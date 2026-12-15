@@ -16,7 +16,7 @@ vi.mock("../story-workspace-storage", async (importOriginal) => {
   const original = await importOriginal<typeof import("../story-workspace-storage")>();
   return { ...original, storyWorkspaceStorage: original.createStoryWorkspaceStorage({ openDatabase: () => acquireDatabase() }) };
 });
-vi.mock("../../studio-local-database-runtime", () => ({ acquireStudioLocalDatabase: acquireDatabase }));
+vi.mock("../../workspace/local-database-runtime", () => ({ acquireStudioLocalDatabase: acquireDatabase }));
 
 const cover: StoryCover = { kind: "upload", source: STORY_TEST_PNG, width: 1, height: 1, altText: "" };
 let storage = createStoryStorageFixture();

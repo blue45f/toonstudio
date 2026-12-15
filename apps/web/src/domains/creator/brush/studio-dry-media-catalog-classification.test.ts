@@ -7,7 +7,7 @@ import {
   STUDIO_DRY_MEDIA_ANISOTROPIC_CATALOG_PRESETS_V1,
   STUDIO_DRY_MEDIA_AUTHORED_MORPHOLOGY_CATALOG_IDS_V1,
   STUDIO_DRY_MEDIA_INTENTIONAL_DISCRETE_CATALOG_IDS_V1,
-} from "./studio-dry-media-anisotropic-grain-v1";
+} from "./studio-dry-media-anisotropic-grain";
 
 describe("dry-media catalogue classification v1", () => {
   const dryDescriptors = STUDIO_BRUSH_PACK_DESCRIPTORS.filter(

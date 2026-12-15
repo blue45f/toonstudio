@@ -8,7 +8,7 @@ import {
 } from "./studio-brush-catalog-loader";
 import { STUDIO_BRUSH_QUALITY_PORTFOLIO } from "./studio-brush-quality-portfolio";
 import { STUDIO_BRUSH_QUARANTINED_PRESET_IDS } from "./studio-brush-quarantine";
-import { STUDIO_V6_BRUSH_CATALOG_COUNT } from "./studio-brush-v6-catalog";
+import { STUDIO_V6_BRUSH_CATALOG_COUNT } from "./studio-brush-catalog-brush";
 
 describe("studio brush catalog loader lanes", () => {
   it("keeps quarantined ids out of the deferred LISTING lane", async () => {

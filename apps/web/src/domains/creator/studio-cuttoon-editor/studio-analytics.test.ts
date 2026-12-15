@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { aggregateStudioAnalytics, type StudioAnalyticsEvent } from "../studio-analytics";
+import { aggregateStudioAnalytics, type StudioAnalyticsEvent } from "../project/analytics";
 
 function event(
   id: string,

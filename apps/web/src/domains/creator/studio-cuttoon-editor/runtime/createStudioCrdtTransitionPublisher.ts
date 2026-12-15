@@ -1,14 +1,14 @@
 import {
   canMirrorStudioOfflinePendingStrokeTransition,
   stageStudioOfflineSceneTransition,
-} from "../../offline-branch/studio-offline-host-integration";
+} from "../../offline/branch-merge/studio-offline-host-integration";
 
 import { resolveStudioCrdtScenePublishNotice } from "../../status-i18n/studio-producer-error-i18n-live-crdt";
-import { admitStudioMappedPagesCommit } from "../../studio-collab/studio-role-pipeline-mutation";
+import { admitStudioMappedPagesCommit } from "../../team-collab/studio-role-pipeline-mutation";
 
 import type { StudioCrdtDocument } from "../../live/studio-crdt-document";
 import type { StudioCrdtSceneGraphRuntime } from "../../live/StudioLiveCollaborationProvider";
-import type { PageState } from "../../studio-page-state";
+import type { PageState } from "../../project/page-state";
 
 export interface StudioCrdtTransitionPublisherInput {
   readonly actorId: string | null;

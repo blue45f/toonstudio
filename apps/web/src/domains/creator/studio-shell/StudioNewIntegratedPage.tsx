@@ -12,9 +12,9 @@ import {
   studioTemplateById,
   writeStudioTemplateHandoff,
   type StudioTemplateWorkspace,
-} from "../studio-template-catalog";
+} from "../project/template-catalog";
 import { StudioNewIntegratedPage as StudioProjectCreatePage } from "./StudioProjectCreatePage";
-import { STUDIO_START_FORM_BACK_HREF } from "../studio-start-entry";
+import { STUDIO_START_FORM_BACK_HREF } from "../workspace/start-entry";
 
 const TEMPLATE_WORKSPACE_LABELS: Readonly<Record<StudioTemplateWorkspace, { readonly ko: string; readonly en: string }>> = {
   comic: { ko: "웹툰 캔버스", en: "Webtoon canvas" },

@@ -4,8 +4,8 @@ import { MemoryRouter } from "react-router-dom";
 
 import { persistSession } from "../../src/domains/auth/public/session/auth-session-state";
 import { SessionContext } from "../../src/domains/auth/public/session/auth-session-store";
-import { createEmptyProductionWorkspace, type ProductionWorkspace } from "../../src/domains/creator/studio-production/studio-production-workspace-runtime";
-import { StudioProductionTaskBoard } from "../../src/domains/creator/studio-production/StudioProductionTaskBoard";
+import { createEmptyProductionWorkspace, type ProductionWorkspace } from "../../src/domains/creator/production-workflow/studio-production-workspace-runtime";
+import { StudioProductionTaskBoard } from "../../src/domains/creator/production-workflow/StudioProductionTaskBoard";
 import "../../src/app/styles/globals.css";
 
 // Synthetic task data; only saved view preferences use real local SQLite/OPFS.

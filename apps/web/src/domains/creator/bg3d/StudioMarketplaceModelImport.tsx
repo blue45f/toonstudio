@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState } from "react";
 
-import { createStudioCc0ModelFile, studioCc0AssetUrl } from "../studio-cc0-asset-delivery";
-import { resolveStudioMarketplaceCc0Model } from "../studio-marketplace-cc0-registry";
+import { createStudioCc0ModelFile, studioCc0AssetUrl } from "../assets/cc0-asset-delivery";
+import { resolveStudioMarketplaceCc0Model } from "../assets/marketplace-cc0-registry";
 
 import { useT } from "@/shared/lib/i18n";
 import "../studio-bg3d-panel-status-i18n";

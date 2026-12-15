@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import { BRUSH_STUDIO_V6_FULL_CAPABILITIES, BRUSH_STUDIO_V6_RECIPES, analyzeBrushStudioV6Program, type BrushStudioV6Program } from "../brush-lab/brush-studio-v6-engine";
-import { createBrushStudioV6ProductBrush } from "../brush-lab/brush-studio-v6-product-bridge";
-import { STUDIO_PIXEL_PENCIL_RENDER_MODE } from "../studio-pixel-pencil";
+import { BRUSH_STUDIO_V6_FULL_CAPABILITIES, BRUSH_STUDIO_V6_RECIPES, analyzeBrushStudioV6Program, type BrushStudioV6Program } from "../brush/stroke-sandbox/brush-studio-engine";
+import { createBrushStudioV6ProductBrush } from "../brush/stroke-sandbox/brush-studio-product-bridge";
+import { STUDIO_PIXEL_PENCIL_RENDER_MODE } from "../workspace/pixel-pencil";
 import { selectStudioLiveStrokeMedia, studioHokusaiLiveStrokeSelected } from "./studio-live-stroke-media-selection";
 
 import type { DrawEl } from "../studio-element-model";

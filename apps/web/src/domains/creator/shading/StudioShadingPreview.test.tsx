@@ -8,7 +8,7 @@ import { buildStudioShadingGeometry } from "./studio-shading-depth-geometry";
 import { composeStudioShadingBake } from "./studio-shading-layer-commit-plan";
 import { StudioShadingPreview } from "./StudioShadingPreview";
 
-import type { StudioImageDataLike } from "../studio-filters";
+import type { StudioImageDataLike } from "../filter/filters";
 
 import { useI18n } from "@/shared/lib/i18n";
 

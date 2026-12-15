@@ -26,9 +26,9 @@ import { useI18n } from "@/shared/lib/i18n";
 import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { cn } from "@/shared/lib/utils";
 
-import type { AtelierWebtoonStyleId } from "../atelier-style-ondevice-ai/atelier-style-ondevice-engine";
+import type { AtelierWebtoonStyleId } from "./ondevice-style-transfer/atelier-style-ondevice-engine";
 import type { SyntheticStylePresetId } from "../auto-style-dna-pipeline/auto-style-dna-library";
-import type { TeamStylePackTemplateId } from "../style-shader-pack-exchange/types";
+import type { TeamStylePackTemplateId } from "../style-shader-exchange/types";
 
 export type PersonalStyleSuiteId =
   | "atelier-style-ondevice-ai"
@@ -170,7 +170,7 @@ const QUICK_STYLE_PRESETS: readonly QuickPresetSpec[] = [
 // 기존 lazy pack 청크를 공유해 staticDynamicSplits(<=390) 래칫과 초기 0B 번들 예산을 함께 지킨다.
 const LazyStudioAtelierStyleOndevicePanel = lazyRetry(
   () =>
-    import("../pro-drawing-ppt-suite/three-d-character-panels-pack").then((module) => ({
+    import("../presentation-ooxml/three-d-character-panels-pack").then((module) => ({
       default: module.StudioAtelierStyleOndevicePanel,
     })),
   "StudioPersonalStyleQuickHub:atelier-style-ondevice-ai",
@@ -178,7 +178,7 @@ const LazyStudioAtelierStyleOndevicePanel = lazyRetry(
 
 const LazyStudioFederatedLoraStreamPanel = lazyRetry(
   () =>
-    import("../pro-drawing-ppt-suite/brush-wasm-frontier-panels-pack").then((module) => ({
+    import("../presentation-ooxml/brush-wasm-frontier-panels-pack").then((module) => ({
       default: module.StudioFederatedLoraStreamPanel,
     })),
   "StudioPersonalStyleQuickHub:federated-style-lora",
@@ -186,7 +186,7 @@ const LazyStudioFederatedLoraStreamPanel = lazyRetry(
 
 const LazyStudioAutoStyleDnaPipelinePanel = lazyRetry(
   () =>
-    import("../pro-drawing-ppt-suite/open-ecosystem-panels-pack").then((module) => ({
+    import("../presentation-ooxml/open-ecosystem-panels-pack").then((module) => ({
       default: module.StudioAutoStyleDnaPipelinePanel,
     })),
   "StudioPersonalStyleQuickHub:auto-style-dna-pipeline",
@@ -194,7 +194,7 @@ const LazyStudioAutoStyleDnaPipelinePanel = lazyRetry(
 
 const LazyStudioGlobalReflowDnaPanel = lazyRetry(
   () =>
-    import("../pro-drawing-ppt-suite/open-ecosystem-panels-pack").then((module) => ({
+    import("../presentation-ooxml/open-ecosystem-panels-pack").then((module) => ({
       default: module.StudioGlobalReflowDnaPanel,
     })),
   "StudioPersonalStyleQuickHub:global-reflow-dna",
@@ -202,7 +202,7 @@ const LazyStudioGlobalReflowDnaPanel = lazyRetry(
 
 const LazyStudioStyleShaderPackExchangePanel = lazyRetry(
   () =>
-    import("../pro-drawing-ppt-suite/open-ecosystem-panels-pack").then((module) => ({
+    import("../presentation-ooxml/open-ecosystem-panels-pack").then((module) => ({
       default: module.StudioStyleShaderPackExchangePanel,
     })),
   "StudioPersonalStyleQuickHub:style-shader-pack-exchange",

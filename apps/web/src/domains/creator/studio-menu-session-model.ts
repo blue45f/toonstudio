@@ -10,8 +10,8 @@ import type {
   DrawMode,
   StudioMenu,
   Tool,
-} from "./studio-editor-tool-model";
-import type { StudioToolbarGroupId } from "./studio-toolbar-groups";
+} from "./workspace/editor-tool-model";
+import type { StudioToolbarGroupId } from "./inspector/toolbar-groups";
 import type { StudioCompanionToolId } from "./studio-tools-companion";
 
 /** Every tool-menu value is explicit so newly added menus fail type-checking until classified. */

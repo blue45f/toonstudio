@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 
 import { findPoseById } from "../../vrm/studio-vrm-poser-helpers";
 import { applyPoseToVrm } from "../../vrm/studio-vrm-poser-utils";
-import { captureCharacterPoseRuntimeV3 } from "../pose-v3/character-pose-runtime-adapter";
+import { captureCharacterPoseRuntimeV3 } from "../pose-document/character-pose-runtime-adapter";
 import { resolveCharacterPosePresetDocument } from "./character-pose-preset-document";
 
 function fixture() {

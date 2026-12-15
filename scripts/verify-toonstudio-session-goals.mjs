@@ -82,37 +82,37 @@ for (const [code, expected] of [
 }
 
 const domainFiles = [
-  "apps/web/src/domains/creator/studio-route-registry.ts",
+  "apps/web/src/domains/creator/workspace/route-registry.ts",
   "apps/web/src/domains/creator/studio-project-views.ts",
-  "apps/web/src/domains/creator/studio-project-view-destinations.ts",
-  "apps/web/src/domains/creator/studio-project-workspace-store.ts",
-  "apps/web/src/domains/creator/studio-project-diagnostics.ts",
-  "apps/web/src/domains/creator/studio-project-readiness.ts",
-  "apps/web/src/domains/creator/studio-project-readiness-store.ts",
-  "apps/web/src/domains/creator/studio-story-bible.ts",
-  "apps/web/src/domains/creator/studio-storyboard-planner.ts",
-  "apps/web/src/domains/creator/studio-production-pipeline.ts",
-  "apps/web/src/domains/creator/studio-webtoon-quality.ts",
-  "apps/web/src/domains/creator/studio-webtoon-3d-render.ts",
-  "apps/web/src/domains/creator/studio-voice-motion.ts",
-  "apps/web/src/domains/creator/studio-template-system.ts",
-  "apps/web/src/domains/creator/studio-presentation-layout.ts",
-  "apps/web/src/domains/creator/studio-analytics.ts",
-  "apps/web/src/domains/creator/studio-automation-recipe.ts",
-  "apps/web/src/domains/creator/studio-series-kit.ts",
-  "apps/web/src/domains/creator/studio-localization-workflow.ts",
-  "apps/web/src/domains/creator/studio-review-workflow.ts",
-  "apps/web/src/domains/creator/studio-export-preflight.ts",
-  "apps/web/src/domains/creator/studio-asset-passport.ts",
-  "apps/web/src/domains/creator/studio-asset-provider.ts",
-  "apps/web/src/domains/creator/studio-rights-graph.ts",
-  "apps/web/src/domains/creator/studio-font-audit.ts",
-  "apps/web/src/domains/creator/studio-marketplace-submission.ts",
-  "apps/web/src/domains/creator/studio-plugin-registry.ts",
-  "apps/web/src/domains/creator/studio-archive-manifest.ts",
-  "apps/web/src/domains/creator/studio-publishing-connector.ts",
-  "apps/web/src/domains/creator/studio-publishing-package.ts",
-  "apps/web/src/domains/creator/studio-project-feature-suite-store.ts",
+  "apps/web/src/domains/creator/project/project-view-destinations.ts",
+  "apps/web/src/domains/creator/project/project-workspace-store.ts",
+  "apps/web/src/domains/creator/project/project-diagnostics.ts",
+  "apps/web/src/domains/creator/project/project-readiness.ts",
+  "apps/web/src/domains/creator/project/project-readiness-store.ts",
+  "apps/web/src/domains/creator/planning/story-bible.ts",
+  "apps/web/src/domains/creator/planning/storyboard-planner.ts",
+  "apps/web/src/domains/creator/workspace/production-pipeline.ts",
+  "apps/web/src/domains/creator/workspace/webtoon-quality.ts",
+  "apps/web/src/domains/creator/scene-3d/webtoon-3d-render.ts",
+  "apps/web/src/domains/creator/timeline/voice-motion.ts",
+  "apps/web/src/domains/creator/project/template-system.ts",
+  "apps/web/src/domains/creator/workspace/presentation-layout.ts",
+  "apps/web/src/domains/creator/project/analytics.ts",
+  "apps/web/src/domains/creator/project/automation-recipe.ts",
+  "apps/web/src/domains/creator/planning/series-kit.ts",
+  "apps/web/src/domains/creator/localization/localization-workflow.ts",
+  "apps/web/src/domains/creator/review/review-workflow.ts",
+  "apps/web/src/domains/creator/export/export-preflight.ts",
+  "apps/web/src/domains/creator/assets/asset-passport.ts",
+  "apps/web/src/domains/creator/assets/asset-provider.ts",
+  "apps/web/src/domains/creator/publishing/rights-graph.ts",
+  "apps/web/src/domains/creator/lettering/font-audit.ts",
+  "apps/web/src/domains/creator/assets/marketplace-submission.ts",
+  "apps/web/src/domains/creator/project/plugin-registry.ts",
+  "apps/web/src/domains/creator/storage/archive-manifest.ts",
+  "apps/web/src/domains/creator/publishing/publishing-connector.ts",
+  "apps/web/src/domains/creator/publishing/publishing-package.ts",
+  "apps/web/src/domains/creator/project/project-feature-suite-store.ts",
 ];
 for (const path of domainFiles) requireFile(path);
 
@@ -152,7 +152,7 @@ requireText("apps/web/src/domains/creator/studio-shell/StudioProjectFeatureSuite
   /planStudioAutomationRecipe/u,
 ]);
 
-requireText("apps/web/src/domains/creator/studio-project-view-destinations.ts", [
+requireText("apps/web/src/domains/creator/project/project-view-destinations.ts", [
   /owner:\s*"project-shell"/u,
   /section === "story"/u,
   /section === "production"/u,
@@ -170,21 +170,21 @@ requireText("apps/web/src/app/routes/groups/creator.routes.tsx", [
   'import { studioRoutePath } from "@/domains/creator/studio-route-registry";',
   'path: studioRoutePath("project-root"), element: <Navigate to="overview" replace />',
 ]);
-requireText("apps/web/src/domains/creator/studio-route-registry.ts", [
+requireText("apps/web/src/domains/creator/workspace/route-registry.ts", [
   'route("project-root", "/studio/p/:projectId", "project", "project"',
 ]);
 for (const section of ["overview", "story", "production", "assets", "review", "export", "settings"]) {
   requireText("apps/web/src/app/routes/groups/creator.routes.tsx", [
     `path: studioRoutePath("project-${section}"), element: <StudioProjectShellPage section="${section}" />`,
   ]);
-  requireText("apps/web/src/domains/creator/studio-route-registry.ts", [
+  requireText("apps/web/src/domains/creator/workspace/route-registry.ts", [
     `route("project-${section}", "/studio/p/:projectId/${section}", "project", "project"`,
   ]);
 }
 
 const testFiles = [
-  "apps/web/src/domains/creator/studio-project-feature-suite-store.test.ts",
-  "apps/web/src/domains/creator/studio-project-view-destinations.test.ts",
+  "apps/web/src/domains/creator/project/project-feature-suite-store.test.ts",
+  "apps/web/src/domains/creator/project/project-view-destinations.test.ts",
   "apps/web/src/domains/creator/studio-shell/StudioProjectFeatureSuitePanel.test.tsx",
   "apps/web/src/domains/creator/studio-shell/StudioReviewPanel.test.tsx",
   "apps/web/src/domains/creator/studio-shell/StudioAssetHubPage.test.tsx",

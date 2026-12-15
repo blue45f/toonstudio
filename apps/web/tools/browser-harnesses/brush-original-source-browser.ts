@@ -39,7 +39,7 @@ let originalLockName = "";
 Object.assign(window, {
   holdBrushOriginalStorageLock: async () => {
     if (releaseOriginalLock) throw new Error("Original lock is already held");
-    const { STUDIO_ASSET_LIBRARY_LOCK_NAME } = await import("../../src/domains/creator/studio-asset-library-sqlite-opfs-repository");
+    const { STUDIO_ASSET_LIBRARY_LOCK_NAME } = await import("../../src/domains/creator/assets/asset-library-sqlite-opfs-repository");
     originalLockName = STUDIO_ASSET_LIBRARY_LOCK_NAME;
     await new Promise<void>((resolve, reject) => {
       void navigator.locks.request(originalLockName, () => new Promise<void>((release) => {

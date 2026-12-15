@@ -8,7 +8,7 @@ import "./studio-virtual-space-character-preview.css";
 
 const LazyStudioScene3dExpansionPanel = lazyRetry(
   () =>
-    import("../scene3d-expansion-pro/StudioScene3dExpansionPanel").then((module) => ({
+    import("../scene-3d/decal-lens-pose/StudioScene3dExpansionPanel").then((module) => ({
       default: module.StudioScene3dExpansionPanel,
     })),
   "StudioScene3dExpansionPanel",

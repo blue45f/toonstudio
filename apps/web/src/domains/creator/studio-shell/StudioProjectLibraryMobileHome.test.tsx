@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useI18n } from "@/shared/lib/i18n";
 
 import { createDefaultStudioSaveProfile } from "../save-first/studio-save-profile";
-import { createStudioProject } from "../studio-project-library-store";
+import { createStudioProject } from "../project/project-library-store";
 import { StudioProjectLibraryCompactCard } from "./StudioProjectLibraryCompactCard";
 import { StudioProjectLibraryResumeCard } from "./StudioProjectLibraryResumeCard";
 

@@ -1,8 +1,8 @@
 import {
   StudioCrdtOutboxSqlCapacityError,
   requireStudioCrdtOutboxDatabase,
-} from "../studio-local-database";
-import { acquireStudioLocalDatabase } from "../studio-local-database-runtime";
+} from "../workspace/local-database";
+import { acquireStudioLocalDatabase } from "../workspace/local-database-runtime";
 
 import {
   parsePersistedStudioCrdtUpdateRequest,
@@ -13,7 +13,7 @@ import type {
   StudioCrdtOutboxDatabase,
   StudioCrdtOutboxSqlCandidate,
   StudioLocalDatabase,
-} from "../studio-local-database";
+} from "../workspace/local-database";
 
 import {
   candidateToStoredUpdate,

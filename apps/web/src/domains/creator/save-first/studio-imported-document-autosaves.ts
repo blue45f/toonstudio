@@ -1,6 +1,6 @@
 import { studioAutosaveHasContent, studioLifecycleAutosaveSidecarKey, type StudioAutosavePayload } from "../studio-autosave";
-import type { StudioAutosaveDocumentSession } from "../studio-autosave-opfs-session";
-import type { StudioAutosaveSqlitePort } from "../studio-autosave-sqlite-store";
+import type { StudioAutosaveDocumentSession } from "../storage/autosave-opfs-session";
+import type { StudioAutosaveSqlitePort } from "../storage/autosave-sqlite-store";
 
 type ImportedSnapshot = { key: string; payload: StudioAutosavePayload };
 export type StudioImportAutosavePorts = {
@@ -16,12 +16,12 @@ export async function commitImportedDocumentAutosaves<T>(input: {
   publish: () => T;
 }): Promise<T> {
   if (!input.snapshots.length) return input.publish();
-  const { openStudioAutosaveDocumentSession, persistStudioAutosaveWithOpfsPrimary } = await import("../studio-autosave-opfs-session");
+  const { openStudioAutosaveDocumentSession, persistStudioAutosaveWithOpfsPrimary } = await import("../storage/autosave-opfs-session");
   const ports = input.ports ?? {
     openDocument: openStudioAutosaveDocumentSession,
     acquireSqlite: async () => {
       const [{ retryFailedStudioLocalDatabaseOpen }, { acquireStudioAutosaveSqliteStore }] = await Promise.all([
-        import("../studio-local-database-runtime"), import("../studio-autosave-sqlite-store"),
+        import("../workspace/local-database-runtime"), import("../storage/autosave-sqlite-store"),
       ]);
       await retryFailedStudioLocalDatabaseOpen();
       return acquireStudioAutosaveSqliteStore();

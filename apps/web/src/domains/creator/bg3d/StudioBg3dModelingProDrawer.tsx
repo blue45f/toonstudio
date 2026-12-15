@@ -26,7 +26,7 @@ import {
   type GeometryTopologyInspection,
   type ModelingAxis,
   type SubdivisionScheme,
-} from "./studio-bg3d-blender-sketchup-pro-ops";
+} from "./studio-bg3d-blender-mesh-ops-bg3d";
 import { groundBufferGeometryToY0 } from "./studio-bg3d-geometry-manifold-utils";
 
 export interface StudioBg3dModelingProDrawerProps {

@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 
-import { PlotrScriveningsCodexView } from "../planning/plotr/PlotrScriveningsCodexView";
+import { PlotrScriveningsCodexView } from "../planning/story-beats/StoryBeatScriveningsCodexView";
 import { createEmptyStudioWriterRoomDocument, normalizeStudioWriterRoomDocument } from "../studio-writer-room";
 import {
   applyScriveningsKoreanEditorialWithSnapshots,

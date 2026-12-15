@@ -5,7 +5,7 @@ import type {
   ReviewPolicy,
   ScopeRef,
 } from "@toonstudio/core/production";
-import type { StudioCommentsDocument } from "../studio-comments";
+import type { StudioCommentsDocument } from "../review/comments";
 
 import { buildReviewerConsensus } from "./multi-reviewer-consensus-model";
 

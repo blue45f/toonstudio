@@ -3,7 +3,7 @@
   "createdAt": "2026-11-18",
   "creator": "ToonStudio",
   "license": "CC0-1.0",
-  "generator": "Blender 5.3.0 (scripts/blender/generate_vrm_pose_mannequin_v28.py · VRM 1.0 Pose Mannequin & Joint-Limit SHA-256 verified)",
+  "generator": "Blender 5.3.0 (scripts/blender/generate_vrm_pose_mannequin.py · VRM 1.0 Pose Mannequin & Joint-Limit SHA-256 verified)",
   "tool": "Blender 5.3.0",
   "blenderVersion": "5.3.0",
   "units": "meter",

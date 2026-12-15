@@ -21,9 +21,9 @@ try {
   page.on("pageerror", (error) => errors.push(error.message));
   await page.goto(`${base}/home?project=resume-qa`); await ready(page);
   const seed = await page.evaluate(async () => {
-    const lib = await import('/src/domains/creator/studio-project-library-store.ts');
-    const docs = await import('/src/domains/creator/studio-project-document-store.ts');
-    const resume = await import('/src/domains/creator/studio-project-resume-target.ts');
+    const lib = await import('/src/domains/creator/project/project-library-store.ts');
+    const docs = await import('/src/domains/creator/project/project-document-store.ts');
+    const resume = await import('/src/domains/creator/project/project-resume-target.ts');
     lib.createStudioProject(localStorage, { id: 'resume-qa', title: '이어하기 검증 작업실', kind: 'webtoon' }, { target: window });
     docs.createStudioProjectDocument(localStorage, 'resume-qa', { id: 'last', title: '최근 원고', kind: 'webtoon' });
     docs.createStudioProjectDocument(localStorage, 'resume-qa', { id: 'other', title: '열면 안 되는 다른 원고', kind: 'webtoon' });
@@ -35,7 +35,7 @@ try {
   await page.waitForFunction((href) => document.querySelector('.workspace-statusbar .workspace-primary')?.getAttribute('href') === href, seed.href);
   const originalLibrary = await page.evaluate((key) => localStorage.getItem(key), seed.libraryKey);
   await page.evaluate(async () => {
-    const resume = await import('/src/domains/creator/studio-exact-resume-context.ts');
+    const resume = await import('/src/domains/creator/workspace/exact-resume-context.ts');
     resume.writeStudioExactResumeContext(localStorage, { projectId: 'resume-qa', documentId: 'last', workspace: 'draw', zoom: 2.25, pageId: 'page-7' }, window);
   });
   await page.locator('.workspace-statusbar small').filter({ hasText: '225%' }).waitFor();
@@ -47,7 +47,7 @@ try {
   const second = await context.newPage(); await second.goto(`${base}/home?scope=personal`); await ready(second);
   second.on('pageerror', (error) => errors.push(error.message));
   await second.evaluate(async () => {
-    const docs = await import('/src/domains/creator/studio-project-document-store.ts');
+    const docs = await import('/src/domains/creator/project/project-document-store.ts');
     docs.trashStudioProjectDocument(localStorage, 'resume-qa', 'last');
   });
   await state(page, 'unavailable');
@@ -74,7 +74,7 @@ try {
   }
   checks.push('320px keyboard navigation keeps focused work controls above the fixed bottom menu');
   await second.evaluate(async () => {
-    const docs = await import('/src/domains/creator/studio-project-document-store.ts');
+    const docs = await import('/src/domains/creator/project/project-document-store.ts');
     docs.restoreStudioProjectDocument(localStorage, 'resume-qa', 'last');
   });
   await state(page, 'ready');

@@ -25,8 +25,8 @@ import { studioFilterGalleryPreviewCopy } from "./studio-filter-gallery-preview-
 
 import type { StudioFilterGalleryPreviewPlan, StudioFilterGalleryPreviewScheduler } from "./studio-filter-gallery-preview";
 import type { ImageFilterFields } from "../../render/studio-konva-filter-fields";
-import type { StudioImageFilterResidentWorkerSession } from "../../studio-image-filter-worker-client";
-import type { StudioImageDataLike } from "../../studio-filters";
+import type { StudioImageFilterResidentWorkerSession } from "../../workspace/image-filter-worker-client";
+import type { StudioImageDataLike } from "../filters";
 import type { FilterMaskCoverage, FilterMaskLike } from "../studio-filter-mask";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
@@ -283,7 +283,7 @@ export function StudioFilterGalleryPreview({
     setRunError(null);
     const scheduler = createStudioFilterGalleryPreviewScheduler<ImageFilterFields, StudioImageDataLike>({
       run: async (el, signal) => {
-        const client = await import("../../studio-image-filter-worker-client");
+        const client = await import("../../workspace/image-filter-worker-client");
         if (disposed) throw Object.assign(new Error("disposed"), { name: "AbortError" });
         session ??= client.createStudioImageFilterResidentWorkerSession({
           executionMode: typeof Worker === "function" ? "worker" : "direct",

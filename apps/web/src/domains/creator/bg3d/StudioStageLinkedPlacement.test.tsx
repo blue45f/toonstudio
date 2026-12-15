@@ -2,7 +2,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { createStudioShared3dSceneSession } from "../studio-shared-3d-scene-bridge";
+import { createStudioShared3dSceneSession } from "../workspace/shared-3d-scene-bridge";
 import { createStudioVrmSceneDocument } from "../vrm/studio-vrm-scene-document";
 import { StudioStageLinkedPlacement } from "./StudioStageLinkedPlacement";
 import { useI18n } from "@/shared/lib/i18n";

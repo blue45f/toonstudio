@@ -1,15 +1,15 @@
 import { afterEach, describe, expect, it } from "vitest";
 
 import { STUDIO_CANVAS_WIDTH } from "../canvas/studio-canvas-constants";
-import { projectStudioAssetRightsUsages } from "../studio-asset-rights-projection";
+import { projectStudioAssetRightsUsages } from "../assets/asset-rights-projection";
 import {
   STUDIO_IMPORT_HANDOFF_QUERY_KEY,
   clearStudioImportHandoffsForTests,
   consumeStudioImportHandoff,
-} from "../studio-import-handoff";
-import { hasStudioLinked3dPassProjectArchiveReferences } from "../studio-linked-3d-pass-project-archive";
-import { parseStudioProjectDocument } from "../studio-project-document";
-import { parseStudioProjectFile } from "../studio-project-file";
+} from "../workspace/import-handoff";
+import { hasStudioLinked3dPassProjectArchiveReferences } from "../workspace/linked-3d-pass-project-archive";
+import { parseStudioProjectDocument } from "../project/project-document";
+import { parseStudioProjectFile } from "../project/project-file";
 import { auditStudioVrmTexturePaintJsonImport } from "../vrm/studio-vrm-texture-paint-project-library";
 
 import { createPanelImportRights } from "./panel-import-rights";

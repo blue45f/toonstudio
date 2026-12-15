@@ -14,8 +14,8 @@ import type { BgViewportApi } from "./studio-bg3d-camera-application";
 import type { StudioBg3dCameraSettings } from "./studio-bg3d-scene-document-types";
 import type { StudioBg3dSkpSceneSource } from "./studio-bg3d-skp-scene-source";
 import type { StudioBg3dThreeHierarchyEntity } from "./studio-bg3d-three-hierarchy";
-import type { BgCustomModelInstance } from "../studio-background-3d-model";
-import type { BgPrimitive } from "../studio-background-3d-metadata";
+import type { BgCustomModelInstance } from "../workspace/background-3d-model";
+import type { BgPrimitive } from "../workspace/background-3d-metadata";
 
 function availableSource(): Extract<StudioBg3dSkpSceneSource, { readonly status: "available" }> {
   const bytes = new Uint8Array(createStudioBg3dSkpSceneSourceVffBytes());

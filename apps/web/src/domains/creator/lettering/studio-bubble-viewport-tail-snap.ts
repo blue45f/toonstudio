@@ -11,7 +11,7 @@
  *
  * DOM/Konva 런타임 의존성 없음(정적 번들 및 순수 단위 테스트 안전).
  */
-import { isEffectivelyLocked } from "../studio-layers";
+import { isEffectivelyLocked } from "../layer/layers";
 import {
   BUBBLE_ANCHOR_LENGTH_RANGE,
   computeBubbleAnchorTail,

@@ -5,7 +5,7 @@ import {
   disposeStudioPbrGpuRuntime,
   StudioPbrGpuRuntimeError,
   supportsStudioPbrGpu,
-} from "../studio-pbr-gpu-runtime";
+} from "../workspace/pbr-gpu-runtime";
 
 interface FakeDeviceHarness {
   readonly device: GPUDevice;

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import type { AdvancedFillImageDataLike, AdvancedFillRgba } from "../studio-advanced-fill";
+import type { AdvancedFillImageDataLike, AdvancedFillRgba } from "../fill/advanced-fill";
 import {
   appendColorizeHintStroke,
   applyStudioColorizeMask,

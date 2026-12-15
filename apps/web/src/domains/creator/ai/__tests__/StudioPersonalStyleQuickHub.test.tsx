@@ -21,9 +21,9 @@ const HUB_PATH = resolve(
 
 beforeAll(async () => {
   await Promise.all([
-    import("../../pro-drawing-ppt-suite/three-d-character-panels-pack"),
-    import("../../pro-drawing-ppt-suite/brush-wasm-frontier-panels-pack"),
-    import("../../pro-drawing-ppt-suite/open-ecosystem-panels-pack"),
+    import("../../presentation-ooxml/three-d-character-panels-pack"),
+    import("../../presentation-ooxml/brush-wasm-frontier-panels-pack"),
+    import("../../presentation-ooxml/open-ecosystem-panels-pack"),
   ]);
 }, 60_000);
 

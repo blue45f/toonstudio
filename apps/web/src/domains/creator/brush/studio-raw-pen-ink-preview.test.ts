@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   appendStudioAuthoritativeInk,
   createStudioPredictedInkTailState,
-} from "../studio-predicted-ink-tail";
+} from "../workspace/predicted-ink-tail";
 import {
   createStudioRawPenInkPreviewState,
   endStudioRawPenInkPreview,
@@ -11,7 +11,7 @@ import {
   replaceStudioRawPenInkPreview,
   syncStudioRawPenInkPreviewAuthority,
   type StudioRawPenInkPreviewEligibility,
-} from "../studio-raw-pen-ink-preview";
+} from "../workspace/raw-pen-ink-preview";
 
 const ELIGIBLE: StudioRawPenInkPreviewEligibility = {
   enabled: true,

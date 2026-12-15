@@ -4,9 +4,9 @@ import {
   captureStudioOutlineStrokeContractV1,
   createStudioIncrementalPerfectFreehandRenderPlanner,
   planStudioPerfectFreehandRender,
-} from "../studio-outline-stroke-contract";
+} from "../workspace/outline-stroke-contract";
 
-import type { StudioOutlineStrokeContractV1 } from "../studio-outline-stroke-contract";
+import type { StudioOutlineStrokeContractV1 } from "../workspace/outline-stroke-contract";
 
 /** 결정적 의사난수 — 테스트 재현성. */
 function mulberry32(seed: number): () => number {

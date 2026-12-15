@@ -3,26 +3,26 @@ import { startCharacterPrecisionGesture } from "./character-precision-gesture";
 import { VRM } from "@pixiv/three-vrm";
 import { useCallback, useEffect, useMemo, useRef } from "react";
 
-import { planCharacterSlotApply, planCharacterSlotClear, planCharacterSlotRemove, planCharacterSlotSelection } from "../../character-shaper/character-shaper-apply-plan";
-import { canEditCharacterAccessories, characterAccessoryEntry, editCharacterAccessory, validateCharacterAccessorySteps } from "../../character-shaper/character-accessory-settings";
-import { findCharacterSlotEntry } from "../../character-shaper/character-shaper-catalog";
-import { deriveCharacterRecipe } from "../../character-shaper/character-shaper-recipe";
-import { projectCharacterRecipeV1 } from "../document/character-document-v2";
-import { planShaperGradeRecommend, restoreShaperSession, serializeShaperSession, shaperCharacterFromRecipe } from "../../character-shaper/character-shaper-grade-bridge";
+import { planCharacterSlotApply, planCharacterSlotClear, planCharacterSlotRemove, planCharacterSlotSelection } from "../sculpt-workspace/character-sculpt-apply-plan";
+import { canEditCharacterAccessories, characterAccessoryEntry, editCharacterAccessory, validateCharacterAccessorySteps } from "../sculpt-workspace/character-accessory-settings";
+import { findCharacterSlotEntry } from "../sculpt-workspace/character-sculpt-catalog";
+import { deriveCharacterRecipe } from "../sculpt-workspace/character-sculpt-recipe";
+import { projectCharacterRecipeV1 } from "../document/character-document";
+import { planShaperGradeRecommend, restoreShaperSession, serializeShaperSession, shaperCharacterFromRecipe } from "../sculpt-workspace/character-sculpt-grade-bridge";
 import { createStudioVrmHandPose, STUDIO_VRM_HAND_POSE_TYPES } from "../../vrm/studio-vrm-hand-poses";
 import { planCharacterPoseAuthoringInput } from "../runtime/character-pose-authoring-input";
 import { createCharacterPoseIntensitySession } from "../runtime/character-pose-intensity";
 import { resolveCharacterPosePresetDocument } from "../runtime/character-pose-preset-document";
 import type { StudioVrmPoserHost } from "../../vrm/StudioVrmPoserHost";
 import type { CharacterAuthoringSessionEdit } from "../application/character-authoring-authority";
-import { matchesCharacterShaperPatch } from "../../character-shaper/character-shaper-custom-quality";
-import { planCharacterPresetApplication } from "../../character-shaper/character-shaper-preset-plan";
-import { characterDocumentHair, characterDocumentCompatibilityView, characterDocumentRecipe, characterDocumentSnapshot, planCharacterDocumentSteps } from "../application/character-shaper-document-plan";
+import { matchesCharacterShaperPatch } from "../sculpt-workspace/character-sculpt-custom-quality";
+import { planCharacterPresetApplication } from "../sculpt-workspace/character-sculpt-preset-plan";
+import { characterDocumentHair, characterDocumentCompatibilityView, characterDocumentRecipe, characterDocumentSnapshot, planCharacterDocumentSteps } from "../application/character-sculpt-document-plan";
 
-import type { CharacterExpressionEdit, CharacterPoseEdit, CharacterShaperBinding, CharacterShaperCommitResult, CharacterShaperPrecisionStep, CharacterSlotCommitOptions } from "../../character-shaper/character-shaper-ui-contract";
-import type { CharacterApplyPlan, CharacterApplyStep, CharacterHostSnapshot, CharacterRecipe, CharacterSlotEntry } from "../../character-shaper/character-shaper-contract";
+import type { CharacterExpressionEdit, CharacterPoseEdit, CharacterShaperBinding, CharacterShaperCommitResult, CharacterShaperPrecisionStep, CharacterSlotCommitOptions } from "../sculpt-workspace/character-sculpt-ui-contract";
+import type { CharacterApplyPlan, CharacterApplyStep, CharacterHostSnapshot, CharacterRecipe, CharacterSlotEntry } from "../sculpt-workspace/character-sculpt-contract";
 import type { CharacterAuthoringAuthorityHookResult } from "./use-character-authoring-authority";
-import type { CharacterDocumentV3 } from "../document/character-document-v3";
+import type { CharacterDocumentV3 } from "../document/character-document-document";
 
 /** 표정만 갱신한다. 섞은 표정에 이전 카드가 남거나 입·눈 등 다른 파츠가 다시 선택되지 않게 한다. */
 function editExpression(

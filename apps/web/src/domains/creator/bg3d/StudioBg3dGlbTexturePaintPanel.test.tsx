@@ -9,7 +9,7 @@ import {
   type StudioBg3dTexturePaintBrush,
 } from "./studio-bg3d-texture-paint";
 import type { StudioBg3dGlbPaintability } from "./studio-bg3d-glb-texture-paint";
-import type { BgCustomModelInstance } from "../studio-background-3d-model";
+import type { BgCustomModelInstance } from "../workspace/background-3d-model";
 
 afterEach(() => {
   cleanup();

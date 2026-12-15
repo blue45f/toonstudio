@@ -26,7 +26,7 @@ import {
   studioBrushTextureIsPlainMultiplyV1,
   type NormalizedStudioBrushTextureSettingsV1,
   type StudioBrushTextureCombineModeV1,
-} from "./studio-brush-texture-combine-v1";
+} from "./studio-brush-texture-combine";
 
 import type { NormalizedStudioBrushGrainSettings } from "./studio-brush-material-dynamics";
 

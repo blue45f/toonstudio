@@ -43,13 +43,13 @@ import {
   evaluateStudioAnimatedImageFilterCapability,
   startStudioAnimatedImageFilterFrameLoop,
   type StudioAnimatedImageFilterStatus,
-} from "./studio-animated-image-filter-runtime";
-import { resizableNodeProps } from "./studio-node-props";
-import { computePanelAutoFitPatch } from "./studio-panel-autofit";
+} from "./timeline/animated-image-filter-runtime";
+import { resizableNodeProps } from "./workspace/node-props";
+import { computePanelAutoFitPatch } from "./canvas/panel-autofit";
 import { frozenStatus4Text } from "./status-i18n/studio-media-poser-status-i18n-core";
 import { resolveStudioImageFilterWorkerErrorFromCause } from "./status-i18n/studio-producer-error-i18n-filter-worker";
 import { sha256HexPortable } from "./studio-sha256";
-import { toKonvaSkewAttrs } from "./studio-skew";
+import { toKonvaSkewAttrs } from "./workspace/skew";
 
 import type { StudioGpuFilterPreviewFrame } from "./render/studio-gpu-filter-apply";
 import type { StudioGpuFilterPresentationSurface } from "./render/studio-gpu-filter-presentation";
@@ -233,7 +233,7 @@ export function studioImageFilterSupersampleDensity(input: {
   return Math.min(IMAGE_FILTER_SUPERSAMPLE_MAX, dpr);
 }
 type StudioKonvaFiltersModule = typeof import( "./render/studio-konva-filters");
-type StudioImageFilterWorkerClientModule = typeof import("./studio-image-filter-worker-client");
+type StudioImageFilterWorkerClientModule = typeof import("./workspace/image-filter-worker-client");
 type StudioGpuFilterApplyModule = typeof import("./render/studio-gpu-filter-apply");
 type StudioImageFilterWorkerSession = ReturnType<
   StudioImageFilterWorkerClientModule["createStudioImageFilterResidentWorkerSession"]
@@ -784,7 +784,7 @@ export function StudioKonvaImageNode({
       || filterWorkerClient
     ) return;
     let active = true;
-    import("./studio-image-filter-worker-client")
+    import("./workspace/image-filter-worker-client")
       .then((mod) => {
         if (active) {
           setFilterWorkerClient(mod);

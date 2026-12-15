@@ -42,7 +42,7 @@ import {
   StudioHybridDccViewport,
 } from "./StudioHybridDccViewport";
 
-import type { StudioRenderMeshCache } from "../studio-geometry-authority";
+import type { StudioRenderMeshCache } from "../workspace/geometry-authority";
 import type { ReactNode } from "react";
 
 const fiberHarness = vi.hoisted(() => ({

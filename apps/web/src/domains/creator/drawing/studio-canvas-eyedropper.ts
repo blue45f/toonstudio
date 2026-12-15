@@ -1,6 +1,6 @@
 import { CANVAS_W } from "../studio-assets";
 import type { El } from "../studio-element-model";
-import type { StudioEyedropperSettings, StudioEyedropperSample } from "../studio-eyedropper";
+import type { StudioEyedropperSettings, StudioEyedropperSample } from "../color/eyedropper";
 import {
   planStudioEyedropperCapture,
   planStudioEyedropperReference,
@@ -9,11 +9,11 @@ import {
   type StudioEyedropperCapture,
   type StudioEyedropperLayerCandidate,
   type StudioEyedropperPoint,
-} from "../studio-eyedropper-capture";
-import { isEffectivelyHidden, isEffectivelyLocked } from "../studio-layers";
-import { composeMasterRenderElements } from "../studio-master-page";
-import { normalizePageGrade } from "../studio-page-grade";
-import type { PageState } from "../studio-page-state";
+} from "../color/eyedropper-capture";
+import { isEffectivelyHidden, isEffectivelyLocked } from "../layer/layers";
+import { composeMasterRenderElements } from "../workspace/master-page";
+import { normalizePageGrade } from "../project/page-grade";
+import type { PageState } from "../project/page-state";
 import type { StudioCanvasEyedropperScope } from "./studio-canvas-eyedropper-scope";
 import { captureStudioCanvasEyedropperRegion, type StudioCanvasEyedropperCaptureResult } from "./studio-canvas-eyedropper-source";
 import type { StudioCanvasEyedropperCompatibilityInput } from "./studio-canvas-eyedropper-compatibility";

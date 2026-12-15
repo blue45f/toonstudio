@@ -10,12 +10,12 @@ import {
   STUDIO_OUTLINE_STROKE_PACKAGE_ALGORITHM,
   StudioOutlineStrokeContractError,
   type StudioPerfectFreehandOutlineStrokeContractV1,
-} from "../studio-outline-stroke-contract";
+} from "../workspace/outline-stroke-contract";
 import {
   loadStudioPerfectFreehandStroker,
   STUDIO_PERFECT_FREEHAND_PROFILES,
   type StudioPerfectFreehandStroker,
-} from "../studio-perfect-freehand";
+} from "../workspace/perfect-freehand";
 
 function capture(
   brushId = "perfect-ink",

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createStudioProject } from "../studio-project-library-store";
+import { createStudioProject } from "../project/project-library-store";
 import { searchWorkspaceProjects } from "./studio-workspace-project-search";
 
 function work(id: string, title: string) {

@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import { createDefaultStudioDrawingAssistDocument } from "../brush/studio-drawing-assist-document";
 import { captureLayerComp } from "../layer/studio-layer-comps";
-import { createStudioDrawingPracticeDocument } from "../studio-drawing-practice-document";
-import { DEFAULT_PAGE_GRADE } from "../studio-page-grade";
+import { createStudioDrawingPracticeDocument } from "../drawing/drawing-practice-document";
+import { DEFAULT_PAGE_GRADE } from "../project/page-grade";
 import { cloneJsonObject, jsonObject, jsonValue } from "./studio-crdt-json-value";
 import { studioPageToCrdtPage as bridgePageToCrdtPage } from "./studio-crdt-page-bridge";
 import {
@@ -19,7 +19,7 @@ import {
   validateStudioCrdtPagePayload as legacyValidatePagePayload,
 } from "./studio-crdt-scene-schema";
 
-import type { PageState } from "../studio-page-state";
+import type { PageState } from "../project/page-state";
 import type { StudioCrdtJsonObject } from "./studio-crdt-json-value";
 
 const page: PageState = { id: "page", elements: [], bg: "#fff", bgGrad: null, canvasH: 1080 };

@@ -13,7 +13,7 @@ import { registerStudioImageToolRequest, STUDIO_INSPECTOR_IMAGE_TOOL_OPENING_COP
  * 3D 캡처는 막지 않는다(새 레이어를 위에 얹을 뿐이고 바로 합성 버튼만 지금처럼 숨긴다).
  */
 import { isMovingImage } from "../onnx-comic-ocr/studio-comic-ocr-geometry";
-import { isEffectivelyHidden, type LayerGroup } from "../studio-layers";
+import { isEffectivelyHidden, type LayerGroup } from "../layer/layers";
 
 import type { El } from "../studio-element-model";
 import type { StudioInspectorLayout } from "../studio-inspector-layout";

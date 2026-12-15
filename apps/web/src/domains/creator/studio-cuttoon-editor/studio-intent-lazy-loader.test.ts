@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { createStudioIntentLazyLoader } from "../studio-intent-lazy-loader";
+import { createStudioIntentLazyLoader } from "../workspace/intent-lazy-loader";
 
 describe("createStudioIntentLazyLoader", () => {
   it("coalesces preload and activation around one module request", async () => {

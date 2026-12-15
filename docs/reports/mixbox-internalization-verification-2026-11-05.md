@@ -39,7 +39,7 @@ GLSL 문자열이 각각 SHA-256으로 일치했다(2.1절). 따라서 운영 �
 
 아래 경로·줄 번호는 변경 전 기준 SHA의 소스다.
 
-1. `apps/web/src/domains/creator/brush-lab/brush-studio-v6-pigment-provider.ts:1`은
+1. `apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-pigment-provider.ts:1`은
    외부 패키지를 정적으로 가져온다. 같은 파일의 115~125행은 원본의 RGB↔잠재 변환을,
    184~191행은 `lerpFloat`를 호출한다.
 2. `createBrushStudioV6PigmentPalette`와 `mixBrushStudioV6PigmentColors`는 등록된
@@ -67,7 +67,7 @@ GLSL 문자열이 각각 SHA-256으로 일치했다(2.1절). 따라서 운영 �
 - 공개 [`manifest.json`](https://www.toonstudio.cloud/.vite/manifest.json)의 SHA-256은
   `53eadc146a5370c743e1759679becbfe97adabbed0b129fa9ab8a1c4a6439bb4`다.
 - manifest의 경로는 `index.html` → **dynamicImports** →
-  `src/domains/creator/brush-lab/StudioBrushLabPage.tsx` → **imports** →
+  `src/domains/creator/brush/stroke-sandbox/StudioBrushLabPage.tsx` → **imports** →
   `_brush-studio-v6-material-engine-JSWVCaJi.js`다. 앱 진입점의 정적 imports만으로는 도달하지 않는다.
 - 공개 [material-engine 청크](https://www.toonstudio.cloud/assets/brush-studio-v6-material-engine-JSWVCaJi.js)는
   HTTP 200, 244,406바이트, SHA-256

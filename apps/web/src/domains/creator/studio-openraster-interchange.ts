@@ -14,7 +14,7 @@ import {
   type StudioZipReaderLimits,
 } from "./studio-zip-reader";
 
-import type { StudioCrc32ExecutionMode } from "./studio-crc32-worker-client";
+import type { StudioCrc32ExecutionMode } from "./workspace/crc32-worker-client";
 
 /** OpenRaster 0.0.x interchange without DOM or image decoding dependencies. */
 

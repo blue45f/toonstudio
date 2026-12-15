@@ -36,8 +36,8 @@
     ]
   },
   "studioTargets": [
-    "src/domains/creator/studio-highbit-transfer.ts (studioHighBitSrgbToLinear / studioHighBitLinearToSrgb)",
-    "src/domains/creator/studio-highbit-colorspace.ts (convertStudioHighBitLinearGamut — STUDIO_HIGHBIT_SRGB_TO_DISPLAY_P3 / _DISPLAY_P3_TO_SRGB)"
+    "src/domains/creator/workspace/highbit-transfer.ts (studioHighBitSrgbToLinear / studioHighBitLinearToSrgb)",
+    "src/domains/creator/workspace/highbit-colorspace.ts (convertStudioHighBitLinearGamut — STUDIO_HIGHBIT_SRGB_TO_DISPLAY_P3 / _DISPLAY_P3_TO_SRGB)"
   ],
   "measurements": {
     "quantization8bitFloorDeltaE00": {

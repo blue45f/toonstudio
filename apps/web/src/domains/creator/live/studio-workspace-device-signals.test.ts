@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { readStudioWorkspaceDeviceSignals } from "../studio-workspace-device-signals";
+import { readStudioWorkspaceDeviceSignals } from "../project/workspace-device-signals";
 import { resolveStudioWorkspaceDeviceKind } from "../studio-workspaces";
 
 function matchMediaReturning(matches: boolean) {

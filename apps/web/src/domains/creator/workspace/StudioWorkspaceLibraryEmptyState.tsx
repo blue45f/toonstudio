@@ -1,7 +1,7 @@
 import { ArrowRight, FolderOpen, Plus, Upload } from "lucide-react";
 import Link from "@/shared/navigation/router-link";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
-import { STUDIO_START_GATEWAY_HREF } from "../studio-start-entry";
+import { STUDIO_START_GATEWAY_HREF } from "./start-entry";
 
 /** An empty library is a state to act on, not another product introduction. */
 export function StudioWorkspaceLibraryEmptyState() {

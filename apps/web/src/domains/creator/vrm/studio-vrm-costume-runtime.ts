@@ -1,6 +1,6 @@
 import * as THREE from "three";
 
-import { costumeRegionKey } from "../contracts/character-document-v3/character-garment-look";
+import { costumeRegionKey } from "../contracts/character-document/character-garment-look";
 
 import {
   classifyMeshName,

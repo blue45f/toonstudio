@@ -10,8 +10,8 @@ import type {
   StudioShared3dCharacterRuntimeStatus,
   StudioShared3dCharacterSource,
   StudioShared3dCharacterTransformCommitHandler,
-} from "../studio-shared-3d-scene-bridge";
-import type { StudioShared3dStageResolution } from "../studio-shared-3d-stage-document";
+} from "../workspace/shared-3d-scene-bridge";
+import type { StudioShared3dStageResolution } from "../workspace/shared-3d-stage-document";
 
 import { cx } from "@/shared/lib/cx";
 import { useT } from "@/shared/lib/i18n";

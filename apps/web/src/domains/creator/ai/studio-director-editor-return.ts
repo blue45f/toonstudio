@@ -2,7 +2,7 @@ import { z } from "zod";
 import { compileStudioDerivedBibleContext, refreshStudioComicSessionReferences } from "./studio-comic-derived-session";
 import { captureStudioComicAuthScope, studioComicAuthScopeIsCurrent } from "./studio-comic-auth-scope";
 
-import { parseStudioWorkspaceRoute } from "../studio-workspace-route";
+import { parseStudioWorkspaceRoute } from "../project/workspace-route";
 
 import { readDirectorDeviceDraft } from "./studio-director-device-draft";
 import { createStudioToonProductionHandoff } from "./studio-toon-production-board";

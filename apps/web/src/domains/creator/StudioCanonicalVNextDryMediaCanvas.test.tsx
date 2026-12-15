@@ -105,7 +105,7 @@ vi.mock("./render/studio-gpu-fabric", () => ({
   },
 }));
 
-vi.mock("./studio-canonical-dry-media-document-parity", () => ({
+vi.mock("./planning/canonical-dry-media-document-parity", () => ({
   measureStudioDryMediaDocumentParity(input: { element: DrawEl; layoutKey: string }) {
     return harness.documentParityStatus === "unavailable"
       ? { status: "unavailable", reason: "readback-unavailable" }
@@ -119,7 +119,7 @@ vi.mock("./studio-canonical-dry-media-document-parity", () => ({
   },
 }));
 
-vi.mock("./studio-canonical-vnext-dry-media-product-adapter", () => ({
+vi.mock("./planning/canonical-vnext-dry-media-product-adapter", () => ({
   async compileStudioCanonicalVNextDryMediaProductFrame(request: {
     element: DrawEl;
     signal?: AbortSignal;
@@ -143,7 +143,7 @@ vi.mock("./studio-canonical-vnext-dry-media-product-adapter", () => ({
   },
 }));
 
-vi.mock("./studio-canonical-vnext-dry-media-presentation-controller", () => ({
+vi.mock("./planning/canonical-vnext-dry-media-presentation-controller", () => ({
   StudioCanonicalVNextDryMediaPresentationController: class {
     async presentFinalLiveAndCommit(frame: unknown, signal?: AbortSignal) {
       await harness.waitForPresentation(signal);

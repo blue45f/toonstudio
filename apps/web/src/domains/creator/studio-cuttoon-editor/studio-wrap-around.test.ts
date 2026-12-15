@@ -10,7 +10,7 @@ import {
   wrapStrokeBounds,
   type WrapAroundPoint,
   type WrapAroundTileSize,
-} from "../studio-wrap-around";
+} from "../workspace/wrap-around";
 
 const TILE: WrapAroundTileSize = { width: 100, height: 80 };
 

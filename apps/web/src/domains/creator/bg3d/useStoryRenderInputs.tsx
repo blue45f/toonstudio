@@ -105,7 +105,7 @@ export function useStoryRenderInputs(cut: number, disabled: boolean, standalone 
     const count = Math.max(0, ...cuts.map(n => forCut(n).length));
     if (!count) return;
     setError("");
-    const { getStudioServerAiStatusQuiet } = await import("../studio-server-ai-client");
+    const { getStudioServerAiStatusQuiet } = await import("../workspace/server-ai-client");
     const status = await getStudioServerAiStatusQuiet(signal);
     signal.throwIfAborted();
     const limit = status.images?.references;

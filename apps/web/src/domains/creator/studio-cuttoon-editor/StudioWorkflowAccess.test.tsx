@@ -4,7 +4,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { subscribeStudioCommandSearchRequests } from "../studio-help-center-channel";
-import { STUDIO_GETTING_STARTED_TASKS } from "../studio-toolbar-disclosure";
+import { STUDIO_GETTING_STARTED_TASKS } from "../inspector/toolbar-disclosure";
 import { StudioWorkflowAccess, type StudioWorkflowAccessProps } from "../StudioWorkflowAccess";
 
 const showModalDescriptor = Object.getOwnPropertyDescriptor(HTMLDialogElement.prototype, "showModal");

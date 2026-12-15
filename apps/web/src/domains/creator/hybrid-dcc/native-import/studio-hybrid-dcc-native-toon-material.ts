@@ -1,5 +1,5 @@
 /** 자체 툰 metadata는 실제 PBR·MToon payload와 정확히 같을 때만 편집 정본으로 복원한다. */
-import { canonicalStudioCommandJson } from "../../studio-command-journal";
+import { canonicalStudioCommandJson } from "../../hardware/command-journal";
 import { createStudioHybridDccToonGltfMaterial } from "../materials/studio-hybrid-dcc-toon-gltf";
 import { hashStudioHybridDccToonMaterial, normalizeStudioHybridDccToonMaterial, type StudioHybridDccToonMaterial } from "../materials/studio-hybrid-dcc-toon-material";
 

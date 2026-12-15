@@ -3,7 +3,7 @@ import type {
   StudioCharacterContinuityState,
   StudioContinuityTransition,
   StudioStoryBible,
-} from "../studio-story-bible";
+} from "../planning/story-bible";
 
 export interface StudioStoryworldProjectProjection {
   readonly bible: StudioStoryBible;

@@ -91,5 +91,5 @@ Each owner writes its own colocated `*.test.ts`. Nobody edits another owner's fi
 
 - `pnpm vitest run` over the four touched modules — measurement math, cutting, geometry, fit report.
 - `pnpm exec tsc --noEmit`, `pnpm lint` on changed files.
-- `scripts/verify-studio-character-shaper.mts` — the browser gate must still pass, and records the
+- `scripts/verify-studio-character-sculpt.mts` — the browser gate must still pass, and records the
   garment tile delta so the fit change is visible in pixels, not just in numbers.

@@ -4,7 +4,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it } from "vitest";
 
-import { ReturnContextBanner } from "../ReturnContextBanner";
+import { ReturnContextBanner } from "../workspace/ReturnContextBanner";
 
 function renderBanner(url: string) {
   return render(

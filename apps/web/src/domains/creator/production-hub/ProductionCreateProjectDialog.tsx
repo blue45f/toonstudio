@@ -6,7 +6,7 @@ import { getApiErrorMessage, httpStatus } from "@/platform/api";
 import { getAuthSession, getAuthSessionRevision, listeners } from "@/domains/auth/public/session/auth-session-state";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
-import { getStudioTeam } from "../studio-team-client";
+import { getStudioTeam } from "../workspace/team-client";
 import { ProductionWorkspaceDialog } from "./ProductionWorkspaceDialog";
 import { getProductionProjectByWork } from "./production-api";
 import { confirmProductionProjectCreate, loadProductionCreateOwnedWorks, productionCreateOwnerConfirmed } from "./production-create-command";

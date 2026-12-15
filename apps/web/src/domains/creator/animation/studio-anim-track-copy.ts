@@ -2,7 +2,7 @@ import {
   MAX_TRACK_KEYFRAMES,
   type AnimationTimelineDoc,
   type StudioAnimKeyframe,
-} from "../studio-anim-tracks";
+} from "../timeline/anim-tracks";
 
 /**
  * 한 레이어 트랙의 키프레임을 다른 레이어 트랙으로 복사한다.

@@ -9,7 +9,7 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useInRouterContext } from "react-router-dom";
 
-import { STUDIO_3D_ACTION_LABELS } from "../studio-3d-ui/studio-3d-terminology";
+import { STUDIO_3D_ACTION_LABELS } from "../scene-3d/viewport-ui/studio-3d-terminology";
 import Link from "@/shared/navigation/router-link";
 
 import {
@@ -62,7 +62,7 @@ const LazyStudioBg3dCharacterCompositePanel = lazy(() =>
 const LazyStudioMultiObjectDeck = lazy(async () => {
   const [panelMod, layoutMod] = await Promise.all([
     import("../StudioMultiObjectPanel"),
-    import("../studio-multi-object-layout"),
+    import("../workspace/multi-object-layout"),
   ]);
   return {
     default: function MultiObjectDeck({ onStatusMessage }: { readonly onStatusMessage: (msg: string) => void }) {
@@ -139,7 +139,7 @@ const LazyStudioSceneAssemblyDeck = lazy(async () => {
 });
 
 const LazyStudio3dModelingNprPanel = lazy(async () => {
-  const mod = await import("../studio-3d-modeling-npr-pipeline");
+  const mod = await import("../scene-3d/modeling-npr-pipeline");
   return { default: mod.Studio3dModelingNprPanel };
 });
 

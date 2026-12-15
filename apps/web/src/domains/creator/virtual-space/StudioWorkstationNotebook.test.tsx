@@ -11,7 +11,7 @@ vi.mock("@/domains/auth/public/session/auth-session-store", () => ({
   useSession: () => ({ ready: fixture.ready, data: fixture.actor ? { user: { id: fixture.actor } } : null }),
   getAuthUserId: () => fixture.actor || null,
 }));
-vi.mock("../studio-local-database-runtime", () => ({
+vi.mock("../workspace/local-database-runtime", () => ({
   resetFailedStudioLocalDatabaseOwnership: async () => false,
   acquireStudioLocalDatabase: async () => ({ asAsyncKeyValueStore: () => ({
     async get(key: string) { if (fixture.readError) throw new Error("offline"); return fixture.rows.get(key) ?? null; },

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createStudioOpfsAssetStore } from "../studio-opfs-asset-store";
+import { createStudioOpfsAssetStore } from "../storage/opfs-asset-store";
 import { createStudioOpfsMemoryFileSystem } from "../studio-opfs-filesystem";
 import { createMotionEpisodeDeviceRepository } from "./motion-webtoon-device-storage";
 import { parseMotionEpisode } from "./motion-episode-validation";

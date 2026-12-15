@@ -7,12 +7,12 @@ import { SessionContext, type SessionContextValue } from "@/domains/auth/public/
 import { useI18n } from "@/shared/lib/i18n";
 
 import { studioAutosaveKey, writeStudioLifecycleAutosave } from "../studio-autosave";
-import type { PageState } from "../studio-page-state";
-import { createBlankPage } from "../studio-pages";
-import { readStudioProjectDiagnosticSource, studioProjectDiagnosticSourceStorageKey } from "../studio-project-diagnostic-source-store";
-import { ensureStudioProjectWorkspaceState, updateStudioProjectWorkspaceState } from "../studio-project-workspace-store";
-import { createStudioProjectDocument } from "../studio-project-document-store";
-import { createStudioProject } from "../studio-project-library-store";
+import type { PageState } from "../project/page-state";
+import { createBlankPage } from "../workspace/pages";
+import { readStudioProjectDiagnosticSource, studioProjectDiagnosticSourceStorageKey } from "../project/project-diagnostic-source-store";
+import { ensureStudioProjectWorkspaceState, updateStudioProjectWorkspaceState } from "../project/project-workspace-store";
+import { createStudioProjectDocument } from "../project/project-document-store";
+import { createStudioProject } from "../project/project-library-store";
 import * as facts from "./studio-manuscript-export-facts";
 import { StudioExportPanel } from "./StudioExportPanel";
 

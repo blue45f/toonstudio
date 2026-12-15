@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { findStudioOnnxModelDescriptor, validateStudioOnnxModelDescriptor } from "../studio-onnx-model-registry";
+import { findStudioOnnxModelDescriptor, validateStudioOnnxModelDescriptor } from "../wasm64/onnx-model-registry";
 import { sha256HexPortable } from "../studio-sha256";
 import {
   createStudioComicOcrModelRegistry,

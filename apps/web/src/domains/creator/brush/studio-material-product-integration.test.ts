@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { BRUSH_QUALITY_CATALOG } from "../brush-lab/brush-studio-v5-quality-catalog";
+import { BRUSH_QUALITY_CATALOG } from "./stroke-sandbox/brush-studio-quality-catalog";
 import {
   resolveBrushStudioRequestedRecipe,
   resolveProductBrushV6RecipeId,
-} from "../brush-lab/brush-studio-version-integration";
+} from "./stroke-sandbox/brush-studio-version-integration";
 
 import {
   STUDIO_DEFAULT_QUALITY_BRUSH_CATALOG_ITEMS,

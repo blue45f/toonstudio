@@ -45,10 +45,10 @@ import {
   normalizeStudioLiquifyMode,
   type StudioLiquifyBrushDynamics,
   type StudioLiquifyMode,
-} from "./studio-liquify-contract";
-import { tryWasmLiquifyFieldInPlace } from "./wasm64-runtime-bridge/studio-wasm64-drawing-tools-bridge";
+} from "./filter/liquify-contract";
+import { tryWasmLiquifyFieldInPlace } from "./wasm64/runtime-bridge/studio-wasm64-drawing-tools-bridge";
 
-import type { StudioImageDataLike } from "./studio-filters";
+import type { StudioImageDataLike } from "./filter/filters";
 
 export {
   LIQUIFY_RADIUS_DEFAULT,
@@ -70,7 +70,7 @@ export {
   normalizeStudioLiquifyMode,
   type StudioLiquifyBrushDynamics,
   type StudioLiquifyMode,
-} from "./studio-liquify-contract";
+} from "./filter/liquify-contract";
 
 // ---------------------------------------------------------------------------
 // 타입 · 상수

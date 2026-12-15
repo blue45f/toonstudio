@@ -5,7 +5,7 @@
  * 투시가 일치하는 배경과 3단 깊이 군중 레이어를 함께 생성한다.
  */
 
-import type { StudioBackgroundApply } from "../studio-background-presets";
+import type { StudioBackgroundApply } from "../workspace/background-presets";
 
 import {
   generateMatchingWebtoonBackdropSvg,

@@ -200,7 +200,7 @@ export function createStoryWorkspaceController(options: ControllerOptions) {
     const run = epoch; const alive = () => current() && epoch === run;
     emit({ loading: true });
     try {
-      const { retryFailedStudioLocalDatabaseOpen } = await import("../studio-local-database-runtime");
+      const { retryFailedStudioLocalDatabaseOpen } = await import("../workspace/local-database-runtime");
       if (!alive()) return false;
       await retryFailedStudioLocalDatabaseOpen();
       if (!alive()) return false;

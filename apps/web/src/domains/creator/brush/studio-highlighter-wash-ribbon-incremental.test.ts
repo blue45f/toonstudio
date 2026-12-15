@@ -2,14 +2,14 @@ import { describe, expect, it } from "vitest";
 
 import {
   createStudioIncrementalFxPressurePathBuilder,
-} from "../studio-fx-brush";
+} from "../workspace/fx-brush";
 import {
   createStudioIncrementalHighlighterWashRibbonBuilder,
   planStudioHighlighterWashRibbon,
-} from "../studio-highlighter-wash-ribbon";
-import { STUDIO_MATERIAL_PRESSURE_MODEL_CANONICAL_V1 } from "../studio-material-pressure-model";
+} from "../workspace/highlighter-wash-ribbon";
+import { STUDIO_MATERIAL_PRESSURE_MODEL_CANONICAL_V1 } from "./material-pressure-model";
 
-import type { StudioFxPressurePathPlan, StudioFxPressurePathSegment } from "../studio-fx-brush";
+import type { StudioFxPressurePathPlan, StudioFxPressurePathSegment } from "../workspace/fx-brush";
 
 /** 결정적 의사난수 — 테스트 재현성. */
 function mulberry32(seed: number): () => number {

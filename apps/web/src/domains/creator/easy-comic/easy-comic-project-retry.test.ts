@@ -7,7 +7,7 @@ import { readEasyComicLibrary, saveEasyComicProject } from "./easy-comic-project
 const runtime = vi.hoisted(() => ({
   acquire: vi.fn(), ownership: vi.fn(), retry: vi.fn(),
 }));
-vi.mock("../studio-local-database-runtime", () => ({
+vi.mock("../workspace/local-database-runtime", () => ({
   acquireStudioLocalDatabase: runtime.acquire,
   resetFailedStudioLocalDatabaseOwnership: runtime.ownership,
   retryFailedStudioLocalDatabaseOpen: runtime.retry,

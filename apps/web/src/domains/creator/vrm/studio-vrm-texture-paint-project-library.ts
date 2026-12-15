@@ -1,6 +1,6 @@
 import { studioProjectVrmSceneLocations, studioVrmArchiveHistoryGroups } from "./studio-project-vrm-scene-locations";
-import { STUDIO_PROJECT_ARCHIVE_LIMITS, type StudioProjectArchiveDocumentReference, type StudioProjectArchiveImportedAttachment, type StudioProjectArchiveManifest, type StudioProjectArchiveManifestAttachment, type StudioProjectArchiveAttachmentInput, type StudioProjectArchiveLimits  } from "../studio-project-archive";
-import { parseStudioProjectFile, type StudioProjectFile } from "../studio-project-file";
+import { STUDIO_PROJECT_ARCHIVE_LIMITS, type StudioProjectArchiveDocumentReference, type StudioProjectArchiveImportedAttachment, type StudioProjectArchiveManifest, type StudioProjectArchiveManifestAttachment, type StudioProjectArchiveAttachmentInput, type StudioProjectArchiveLimits  } from "../project/project-archive";
+import { parseStudioProjectFile, type StudioProjectFile } from "../project/project-file";
 
 import { STUDIO_VRM_SCENE_DOCUMENT_KIND, parseStudioVrmSceneDocument, serializeStudioVrmSceneDocument, type StudioVrmSurfacePaintTexture } from "./studio-vrm-scene-document";
 import {

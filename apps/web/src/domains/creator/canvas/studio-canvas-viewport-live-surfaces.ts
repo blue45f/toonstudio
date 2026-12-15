@@ -3,14 +3,14 @@ import { isStudioSkiaDocumentFrontierReady } from "../render/studio-skia-documen
 import { isStudioSkiaDocumentElement } from "../render/studio-skia-document-plan";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 
-import { resolveStudioPaperGrainVisibleV1 } from "../brush/studio-paper-grain-visibility-v1";
+import { resolveStudioPaperGrainVisibleV1 } from "../brush/studio-paper-grain-visibility";
 import {
   normalizeStudioPaperSurfaceSettings,
 } from "../brush/studio-paper-granulation-runtime";
 import {
   requestStudioPaperSubstrateTileHeightsV1,
   STUDIO_PAPER_SUBSTRATE_TILE_SIZE_V1,
-} from "../brush/studio-paper-substrate-tile-host-v1";
+} from "../brush/studio-paper-substrate-tile-host";
 import {
   getStudioPaperSurfacePreviewTile,
   paintStudioPaperSubstrateTileCanvas,
@@ -33,9 +33,9 @@ import type {
 } from "../render/StudioRenderSurface";
 import { hasNoStudioCanvasOverlayPreview } from "../studio-blend-preview";
 import { studioPageCanvasWidth } from "./studio-page-canvas-size";
-import { studioCanonicalDryMediaEligibilityFailure } from "../studio-canonical-vnext-dry-media-eligibility";
-import { containingPanel } from "../studio-element-geometry";
-import { isEffectivelyHidden } from "../studio-layers";
+import { studioCanonicalDryMediaEligibilityFailure } from "../brush/canonical-dry-media-eligibility";
+import { containingPanel } from "../workspace/element-geometry";
+import { isEffectivelyHidden } from "../layer/layers";
 import { planStudioCanvasStageLayout } from "../studio-view-controls";
 
 import {

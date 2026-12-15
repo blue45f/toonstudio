@@ -7,8 +7,8 @@ import type { StudioSeedAutosave } from "./save-first/studio-seed-autosave-durab
 import { parseStudioAutosave, studioAutosaveKey } from "./studio-autosave";
 import { remapStudioAutoColorLayerPairCopies } from "./contracts/studio-auto-color-layer-pair-copy";
 import type { El } from "./studio-element-model";
-import type { LayerGroup } from "./studio-layers";
-import type { PageState } from "./studio-page-state";
+import type { LayerGroup } from "./layer/layers";
+import type { PageState } from "./project/page-state";
 import {
   SAMPLE_DOCUMENT_HEIGHT,
   SAMPLE_DOCUMENT_ID,
@@ -24,19 +24,19 @@ import {
   SAMPLE_PROJECT_TITLE,
   buildSampleManuscriptPages,
   samplePracticeEditorHref,
-} from "./studio-sample-manuscript-content";
+} from "./workspace/sample-manuscript-content";
 import {
   createStudioProjectDocument,
   readStudioProjectDocuments,
-} from "./studio-project-document-store";
-import { MAX_PROJECTS } from "./studio-project-library-reader";
+} from "./project/project-document-store";
+import { MAX_PROJECTS } from "./project/project-library-reader";
 import {
   createStudioProject,
   markStudioProjectOpened,
   readStudioProjectLibrary,
   type StudioProjectLibraryEntry,
   type StudioProjectLibraryEventTarget,
-} from "./studio-project-library-store";
+} from "./project/project-library-store";
 
 /**
  * 연습용 샘플 원고 시딩 + 연습 사본 생성.

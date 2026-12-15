@@ -6,7 +6,7 @@ import {
   resolveStudioPublisherIdentity,
   studioPublishEnvironmentDescription,
   studioPublishEnvironmentLabel,
-} from "../studio-publish-review-safety";
+} from "../publishing/publish-review-safety";
 
 describe("Studio publish review safety", () => {
   it("normalizes the exact publishing identity and elevated role", () => {

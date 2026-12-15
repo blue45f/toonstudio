@@ -4,7 +4,7 @@ import {
   creatorRoleWorkspacePreset,
   creatorRoleWorkspacePresetOptions,
   recommendStudioCommandBarForRole,
-} from "../creator-role-workspace-presets";
+} from "../workspace/creator-role-workspace-presets";
 import {
   STUDIO_COMMAND_BAR_SLOT_COUNT,
   STUDIO_DEFAULT_WORKSPACES,

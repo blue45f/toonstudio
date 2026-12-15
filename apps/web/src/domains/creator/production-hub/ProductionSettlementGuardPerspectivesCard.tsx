@@ -9,9 +9,9 @@ import type {
   AdvisorySpecialistSwapId,
   EnergyBandwidthState,
   VoicePresetId,
-} from "../fresh-ideas/fresh-ideas-skill-chaining-engine";
-import { publishPaceHandoffToFreshIdeas } from "../fresh-ideas/fresh-ideas-spark-pace-bridge";
-import { buildOutsourcingSettlementPerspectivesAndVoice } from "../fresh-ideas/studio-layer-settlement-brief-perspectives";
+} from "../editorial-remix/advisory/advisory-voice-chain";
+import { publishPaceHandoffToFreshIdeas } from "../editorial-remix/pacing/spark-pace-motion-bridge";
+import { buildOutsourcingSettlementPerspectivesAndVoice } from "../editorial-remix/advisory/layer-settlement-advisor";
 import type {
   DivisionOutsourcingOrder,
   DivisionSettlementLedgerSummary,

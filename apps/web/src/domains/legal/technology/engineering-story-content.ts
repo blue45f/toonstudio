@@ -235,7 +235,7 @@ export const ENGINEERING_CHAPTERS = [
     technologies: ["Konva", "CanvasKit / Skia", "Hokusai", "WebGPU", "Three.js", "Babylon.js", "Yjs", "perfect-freehand"],
     evidence: [
       evidence("code", "packages/studio-engine-registry/src/renderer-roles.ts", "렌더러 역할·권위 원장(primary/provider/reference/lab)", "Renderer role and authority ledger (primary/provider/reference/lab)"),
-      evidence("test", "apps/web/src/domains/creator/studio-renderer-role-boundary.test.ts", "lab 엔진의 제품 호출부 0건 경계 테스트", "Boundary test: lab engines have zero product call sites"),
+      evidence("test", "apps/web/src/domains/creator/render/renderer-role-boundary.test.ts", "lab 엔진의 제품 호출부 0건 경계 테스트", "Boundary test: lab engines have zero product call sites"),
       evidence("workflow", "scripts/generate-third-party-notices.mjs", "서드파티 고지 생성", "Third-party notice generation"),
     ],
     reuseSteps: [
@@ -615,7 +615,7 @@ export const ENGINEERING_CHAPTERS = [
     technologies: ["Asset provenance", "SHA-256", "Reference roles", "Candidate review", "Revision history"],
     evidence: [
       evidence("test", "scripts/verify-studio-ai-image-references.mts", "AI 이미지 참조 계약 검증", "AI image-reference contract verification"),
-      evidence("code", "apps/web/src/domains/creator/studio-workflow/studio-generation-candidate.ts", "후보 비교와 승인 흐름", "Candidate comparison and approval flow"),
+      evidence("code", "apps/web/src/domains/creator/workflow-automation/studio-generation-candidate.ts", "후보 비교와 승인 흐름", "Candidate comparison and approval flow"),
     ],
     reuseSteps: [
       { ko: "업로드 파일에 reference role과 권리 메모를 저장합니다.", en: "Store reference role and rights notes with uploads." },

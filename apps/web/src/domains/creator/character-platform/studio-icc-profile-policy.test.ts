@@ -12,7 +12,7 @@ import {
   type StudioIccDeclaredCapabilities,
   type StudioIccProfilePolicyRequest,
   type StudioIccProviderManifest,
-} from "../studio-icc-profile-policy";
+} from "../workspace/icc-profile-policy";
 
 const RGB_CAPABILITIES: StudioIccDeclaredCapabilities = {
   matrixTrcRgb: true,

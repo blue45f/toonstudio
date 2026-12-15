@@ -26,8 +26,8 @@ import {
 } from "../apps/web/src/domains/creator/bg3d/studio-bg3d-scroll-pacing-live-sync";
 import { evaluateGenreLockGuardrail } from "../apps/web/src/domains/creator/bg3d/studio-bg3d-shot-continuity-linked-ink";
 import { evaluateCrossLabsUnifiedProductionBridge } from "../apps/web/src/domains/creator/bg3d/studio-cross-labs-production-bridge";
-import { buildShaperMtoonSettingsFromArtStylePack } from "../apps/web/src/domains/creator/character-shaper/character-shaper-art-style-bridge";
-import { DEFAULT_TOON_MATERIAL_SETTINGS } from "../apps/web/src/domains/creator/character-shaper/character-toon-material-uniforms";
+import { buildShaperMtoonSettingsFromArtStylePack } from "../apps/web/src/domains/creator/character-platform/sculpt-workspace/character-sculpt-art-style-bridge";
+import { DEFAULT_TOON_MATERIAL_SETTINGS } from "../apps/web/src/domains/creator/character-platform/sculpt-workspace/character-toon-material-uniforms";
 import {
   BLENDER_FANTASY_LIGHTING_RIG_PRESETS,
   evaluateBlenderFantasyLightingRig,
@@ -155,7 +155,7 @@ function inspectKitBaseFaceShadowUv(): boolean {
 }
 
 const shaperMtoonSource = readFileSync(
-  resolve("apps/web/src/domains/creator/character-shaper/character-toon-material-uniforms.ts"),
+  resolve("apps/web/src/domains/creator/character-platform/sculpt-workspace/character-toon-material-uniforms.ts"),
   "utf8",
 );
 const webtoonCelMtoon = buildShaperMtoonSettingsFromArtStylePack(ART_STYLE_PACKS[0]!);

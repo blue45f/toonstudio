@@ -10,7 +10,7 @@
  * 3. 코어스 → 파인: 경계 확산 초기화 → 5회 교대 스캔라인 전파 + 지수 감쇠 랜덤 탐색 → 가중 패치 투표
  * 4. 경계 포아송(Jacobi) 블렌딩으로 원본 경계와 조명·색조 봉합
  */
-import type { StudioImageDataLike } from "../studio-filters";
+import type { StudioImageDataLike } from "./filters";
 
 export interface PatchMatchInpaintOptions {
   readonly patchRadius?: number;

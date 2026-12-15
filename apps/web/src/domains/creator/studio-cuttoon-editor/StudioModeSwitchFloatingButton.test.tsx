@@ -3,7 +3,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { StudioModeSwitchFloatingButton } from "../StudioModeSwitchFloatingButton";
+import { StudioModeSwitchFloatingButton } from "../workspace/StudioModeSwitchFloatingButton";
 
 afterEach(() => {
   cleanup();

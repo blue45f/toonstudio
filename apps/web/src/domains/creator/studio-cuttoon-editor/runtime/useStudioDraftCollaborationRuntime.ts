@@ -6,7 +6,7 @@ import { studioProjectHasLocalVrmCut } from "./studio-local-vrm-cut-scope";
 import type {
   StudioDraftCollaborationProvisionGate,
   StudioDraftCollaborationReadiness,
-} from "../../studio-draft-collaboration";
+} from "../../workspace/draft-collaboration";
 
 interface UseStudioDraftCollaborationRuntimeOptions {
   readonly announce: (message: string) => void;
@@ -49,7 +49,7 @@ export function useStudioDraftCollaborationRuntime({
     }
 
     let current = true;
-    void import("../../studio-draft-collaboration")
+    void import("../../workspace/draft-collaboration")
       .then(async ({ loadOrCreateStudioDraftCollaborationIdentity }) => {
         if (!current) return;
         const identity = await loadOrCreateStudioDraftCollaborationIdentity({
@@ -103,8 +103,8 @@ export function useStudioDraftCollaborationRuntime({
         },
         { provisionCreatorDraftCollaborationRoom },
       ] = await Promise.all([
-        import("../../studio-draft-collaboration"),
-        import("../../creator-draft-collaboration-client"),
+        import("../../workspace/draft-collaboration"),
+        import("../../workspace/creator-draft-collaboration-client"),
       ]);
       if (controller.signal.aborted) return;
       const gate = consumeStudioDraftCollaborationProvisionAttempt(

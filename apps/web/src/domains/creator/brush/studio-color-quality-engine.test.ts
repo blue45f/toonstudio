@@ -6,7 +6,7 @@ import {
   parseStudioColorToLinear,
   studioColorDeltaE2000,
   type StudioLinearColor,
-} from "../studio-color-quality-engine";
+} from "../color/color-quality-engine";
 
 function expectNear(
   actual: readonly number[],

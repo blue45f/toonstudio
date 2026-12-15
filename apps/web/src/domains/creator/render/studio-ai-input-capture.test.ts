@@ -1,12 +1,12 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from "vitest";
 
-import * as legacyPigment from "../brush-lab/brush-studio-v6-legacy-pigment";
+import * as legacyPigment from "../brush/stroke-sandbox/brush-studio-legacy-pigment";
 import { captureStudioAiInput, planStudioAiInputPage, type StudioAiInputCaptureHost } from "./studio-ai-input-capture";
 
 import type { StudioAiCanvasCaptureRequest } from "../ai/assist/assist-canvas-ai-capture";
 import type { El } from "../studio-element-model";
-import type { PageState } from "../studio-page-state";
+import type { PageState } from "../project/page-state";
 import type { captureStudioSkiaDocumentForExport } from "./studio-skia-document-export";
 
 const image: El = { id: "visible", type: "image", src: "image.png", x: 12, y: 24, width: 80, height: 60, rotation: 30, maskSrc: "mask.png", maskEnabled: true, opacity: 0.5 };

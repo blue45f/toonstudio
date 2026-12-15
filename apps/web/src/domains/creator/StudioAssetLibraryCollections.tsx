@@ -6,8 +6,8 @@ import { StudioSceneAssetLibrary } from "./StudioSceneAssetLibrary";
 
 import { lazyRetry } from "@/shared/lib/lazy-retry";
 
-import type { StudioAsset } from "./studio-asset-library";
-import type { StudioUnifiedAssetItem } from "./studio-unified-asset-catalog";
+import type { StudioAsset } from "./assets/asset-library";
+import type { StudioUnifiedAssetItem } from "./workspace/unified-asset-catalog";
 
 const LazyCc0Library = lazyRetry(
   () => import("./StudioCc0AssetLibraryPanel").then((module) => ({ default: module.StudioCc0AssetLibraryPanel })),

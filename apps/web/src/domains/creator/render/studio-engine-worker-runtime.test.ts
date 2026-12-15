@@ -4,7 +4,7 @@ import {
   STUDIO_POINTER_SAMPLE_ROLE_AUTHORITATIVE,
   STUDIO_POINTER_SAMPLE_ROLE_PREDICTED,
   createStudioSharedPointerRingBuffer,
-} from "../studio-shared-pointer-ring-buffer";
+} from "../workspace/shared-pointer-ring-buffer";
 
 import {
   STUDIO_ENGINE_EXECUTION_PROFILE,

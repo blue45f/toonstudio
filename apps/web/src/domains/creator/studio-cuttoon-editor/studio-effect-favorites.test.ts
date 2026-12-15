@@ -9,7 +9,7 @@ import {
   saveStudioEffectFavoriteState,
   searchStudioEffectIds,
   toggleStudioEffectFavorite,
-} from "../studio-effect-favorites";
+} from "../workspace/effect-favorites";
 
 function memoryStorage(seed: Record<string, string> = {}) {
   const map = new Map(Object.entries(seed));

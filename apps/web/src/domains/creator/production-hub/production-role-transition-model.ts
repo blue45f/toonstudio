@@ -1,6 +1,6 @@
 import type { ProductionProjectAccess } from "./production-api";
 import type { WebtoonJobPreset } from "./production-grand-atelier-collab-model";
-import type { StudioReviewCollaboratorRole } from "../studio-review-workflow";
+import type { StudioReviewCollaboratorRole } from "../review/review-workflow";
 import type { CreatorRoleLens } from "@/shared/lib/creator-role-contract";
 
 export interface PreservedDraftEntry {

@@ -65,7 +65,7 @@ test("truncated, unsupported, or hostile WebP headers are rejected", () => {
 });
 
 test("retired low-quality backgrounds cannot be referenced by product UI", () => {
-  const legacy = JSON.parse(readFileSync(path.join(root, "apps/web/src/domains/creator/studio-2d-asset-manifest.json"), "utf8"));
+  const legacy = JSON.parse(readFileSync(path.join(root, "apps/web/src/domains/creator/workspace/studio-2d-asset-manifest.json"), "utf8"));
   const retiredSources = legacy.assets.filter((asset) => !asset.recommended)
     .flatMap((asset) => [asset.src, asset.legacySrc].filter(Boolean));
   const sourceRoot = path.join(root, "apps/web/src");

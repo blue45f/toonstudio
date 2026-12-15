@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   resolveStudioWorkspaceWidePanelToggle,
-} from "../studio-workspace-wide-mode";
+} from "../project/workspace-wide-mode";
 
 describe("resolveStudioWorkspaceWidePanelToggle", () => {
   it("collapses when one or both panels are visible", () => {

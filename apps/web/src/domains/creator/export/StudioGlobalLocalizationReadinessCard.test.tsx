@@ -6,7 +6,7 @@ import { BUILTIN_STUDIO_WORKFLOW_PACKS } from "../assistant/studio-workflow-pack
 
 import { StudioGlobalLocalizationReadinessCard } from "./StudioGlobalLocalizationReadinessCard";
 
-vi.mock("../studio-workbench-clipboard", () => ({
+vi.mock("../workspace/workbench-clipboard", () => ({
   copyStudioText: vi.fn().mockResolvedValue(true),
 }));
 

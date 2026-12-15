@@ -33,7 +33,7 @@ import {
   studioTextKeyOrder,
   type StudioServerAiProvider,
   type StudioServerAiStatus,
-} from "../studio-server-ai-client";
+} from "../workspace/server-ai-client";
 import {
   AI_DIRECTOR_INPUT_LIMIT,
   AI_DIRECTOR_SUGGESTIONS,

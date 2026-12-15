@@ -1,12 +1,12 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { createStudioOpfsAssetStore } from "../studio-opfs-asset-store";
+import { createStudioOpfsAssetStore } from "../storage/opfs-asset-store";
 import { createStudioOpfsMemoryFileSystem } from "../studio-opfs-filesystem";
 import { buildStudioPackageArchiveBytes } from "../studio-package-archive";
 import { createStudioAnimaticWorkspace, studioAnimaticWorkspaceSnapshot, type StudioAnimaticWorkspaceDocument } from "./studio-animatic-workspace";
 import { createStudioAnimaticWorkspaceRepository } from "./studio-animatic-workspace-persistence";
 
-import type { StudioLocalDatabase } from "../studio-local-database";
+import type { StudioLocalDatabase } from "../workspace/local-database";
 
 function harness() {
   const values = new Map<string, string>();

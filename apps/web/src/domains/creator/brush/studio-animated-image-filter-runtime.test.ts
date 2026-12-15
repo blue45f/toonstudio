@@ -4,7 +4,7 @@ import {
   evaluateStudioAnimatedImageFilterCapability,
   startStudioAnimatedImageFilterFrameLoop,
   type StudioAnimatedImageFilterCapabilityInput,
-} from "../studio-animated-image-filter-runtime";
+} from "../timeline/animated-image-filter-runtime";
 
 function capability(
   overrides: Partial<StudioAnimatedImageFilterCapabilityInput> = {},

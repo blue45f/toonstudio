@@ -1,10 +1,10 @@
 import { isNormalLightingSettings } from "@toonstudio/contracts/studio-normal-lighting";
 import type { NormalMapConvention, NormalLightingLight, NormalLightingSettings } from "@toonstudio/contracts/studio-normal-lighting";
-import { createStudioMultiLightSurfaceRecipe } from "../studio-multi-light-surface-provider";
+import { createStudioMultiLightSurfaceRecipe } from "../workspace/multi-light-surface-provider";
 import { composeStudioShadingBake } from "./studio-shading-layer-commit-plan";
 
-import type { StudioImageDataLike } from "../studio-filters";
-import type { StudioMultiLightSurfaceImage, StudioMultiLightSurfaceLightInput, StudioMultiLightSurfaceNormalMap, StudioMultiLightSurfaceRecipe } from "../studio-multi-light-surface-provider";
+import type { StudioImageDataLike } from "../filter/filters";
+import type { StudioMultiLightSurfaceImage, StudioMultiLightSurfaceLightInput, StudioMultiLightSurfaceNormalMap, StudioMultiLightSurfaceRecipe } from "../workspace/multi-light-surface-provider";
 
 export type { NormalMapConvention, NormalLightingLight, NormalLightingSettings } from "@toonstudio/contracts/studio-normal-lighting";
 

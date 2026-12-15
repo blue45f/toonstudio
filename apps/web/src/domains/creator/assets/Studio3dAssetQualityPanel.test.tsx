@@ -7,7 +7,7 @@ import {
   getStudio3dAssetQualitySnapshot,
   resetStudio3dAssetQualityMode,
   subscribeStudio3dAssetQuality,
-} from "../studio-3d-asset-quality-session";
+} from "../scene-3d/studio-3d-asset-quality-session";
 import { Studio3dAssetQualityPanel } from "../Studio3dAssetQualityPanel";
 import {
   getStudioBg3dWebglRecoverySnapshot,

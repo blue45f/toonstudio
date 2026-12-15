@@ -25,7 +25,7 @@ import {
   type StudioWriterRoomSuggestion,
   type StudioWriterRoomSuggestionValue,
 } from "./studio-writer-room";
-import { STUDIO_WRITER_ROOM_STAGE_META } from "./studio-writer-room-ui";
+import { STUDIO_WRITER_ROOM_STAGE_META } from "./workspace/writer-room-ui";
 import { writerRoomReviewText } from "./studio-writer-room-review-status-i18n";
 import { resolveStudioWriterRoomErrorFromCause } from "./status-i18n/studio-producer-error-i18n-comments";
 

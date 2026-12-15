@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import type { StudioImageDataLike } from "../studio-filters";
+import type { StudioImageDataLike } from "./filters";
 
 import {
   buildProceduralCubeLutText,

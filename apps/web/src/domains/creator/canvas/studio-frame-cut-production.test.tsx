@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { StudioInspectorFocusSpeedFrameControls } from "../StudioInspectorFocusSpeedFrameControls";
 import type { DrawEl, El, FrameEl } from "../studio-element-model";
-import { planPanelSplit } from "../studio-panel-split";
+import { planPanelSplit } from "./panel-split";
 
 import {
   STUDIO_CUT_GUTTER_PRESETS_PX,

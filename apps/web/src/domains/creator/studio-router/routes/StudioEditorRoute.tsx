@@ -3,10 +3,10 @@ import { Navigate, useLocation } from "react-router-dom";
 
 import { StudioOfflinePanelBoundary } from "../../offline/StudioOfflinePanelBoundary";
 import { resolveStudioLocalDocumentSource } from "../../studio-local-document-source";
-import { studioEditorInstanceKey } from "../../studio-editor-scope";
-import { studioWorkspaceDocumentIdentity } from "../../studio-workspace-route";
+import { studioEditorInstanceKey } from "../../workspace/editor-scope";
+import { studioWorkspaceDocumentIdentity } from "../../project/workspace-route";
 import { StudioRouteLoading } from "../../StudioLazySurfaceFallback";
-import { resolveStudioMobileTouchPlan } from "../../studio-mobile-touch-flow";
+import { resolveStudioMobileTouchPlan } from "../../hardware/mobile-touch-flow";
 import { MobileFullEditNotice } from "../../studio-shell/MobileFullEditNotice";
 import { StudioDocumentLayout } from "../StudioDocumentLayout";
 import { StudioDocumentRuntimeBoundary } from "../StudioDocumentRuntimeBoundary";
@@ -47,7 +47,7 @@ const StudioEpisodeDocumentHandoff = lazyRetry(
 );
 
 const StoryNativeEditorHandoff = lazyRetry(
-  () => import("../../planning/plotr/StoryNativeEditorHandoff").then((module) => ({ default: module.StoryNativeEditorHandoff })),
+  () => import("../../planning/story-beats/StoryNativeEditorHandoff").then((module) => ({ default: module.StoryNativeEditorHandoff })),
   "StoryNativeEditorHandoff",
 );
 
@@ -99,7 +99,7 @@ export function StudioEditorRoute({ resolution }: {
 
     // Start the inspector request beside the editor chunk so the canvas remains the critical paint
     // without introducing a second waterfall for the desktop properties rail.
-    void import("../../studio-inspector-aside-loader")
+    void import("../../inspector/inspector-aside-loader")
       .then(({ preloadStudioInspectorAside }) => preloadStudioInspectorAside())
       .catch(() => undefined);
   }, [route.surface]);

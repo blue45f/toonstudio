@@ -8,8 +8,8 @@ describe("frontend source paths", () => {
   });
 
   it("uses web-root-relative Vite manifest keys for nested source entries", () => {
-    expect(viteManifestKey("apps/web/src/domains/creator/studio-autosave-sqlite-store.ts"))
-      .toBe("src/domains/creator/studio-autosave-sqlite-store.ts");
+    expect(viteManifestKey("apps/web/src/domains/creator/storage/autosave-sqlite-store.ts"))
+      .toBe("src/domains/creator/storage/autosave-sqlite-store.ts");
     expect(viteManifestKey("apps/web/index.html")).toBe("index.html");
   });
 });

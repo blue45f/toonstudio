@@ -31,9 +31,9 @@
 
 ```bash
 pnpm exec vitest run \
-  apps/web/src/domains/creator/review-share/StudioPinnedReviewShareManager.test.tsx \
-  apps/web/src/domains/creator/review-share/StudioPinnedReviewSharePage.test.tsx \
-  apps/web/src/domains/creator/review-share/StudioPinnedReviewShowcasePage.test.tsx
+  apps/web/src/domains/creator/review/share/StudioPinnedReviewShareManager.test.tsx \
+  apps/web/src/domains/creator/review/share/StudioPinnedReviewSharePage.test.tsx \
+  apps/web/src/domains/creator/review/share/StudioPinnedReviewShowcasePage.test.tsx
 ```
 
 추가로 pinned-share 서버·모델 계약, 공개 경로·라우트 회귀, 전체 타입 검사, 아키텍처 경계, 프로덕션 빌드를 통과해야 한다.

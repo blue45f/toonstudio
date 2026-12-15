@@ -9,14 +9,14 @@ import { createProductionDemoProject } from "../production-hub/production-demo";
 import {
   installStudioCommandExecutionBindings,
   resetStudioCommandExecutionBindingsForTests,
-} from "../studio-command-execution-registry";
+} from "../hardware/command-execution-registry";
 import { StudioCommandSearchDialog } from "../StudioCommandSearchDialog";
 import {
   StudioProjectCenterSearch,
   StudioProjectCenterSection,
-} from "../StudioProjectCenterSearch";
+} from "../project/StudioProjectCenterSearch";
 import { normalizeStudioQuickAccessState } from "../studio-quick-access";
-import { StudioQuickAccessPalette } from "../StudioQuickAccessPalette";
+import { StudioQuickAccessPalette } from "../workspace/StudioQuickAccessPalette";
 
 afterEach(() => {
   cleanup();

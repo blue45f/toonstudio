@@ -9,7 +9,7 @@ import { tryAdaptStudioBg3dRuntimeToDocument } from "./studio-bg3d-scene-runtime
 import { fingerprintStudioBg3dModelSourceRestriction, inheritStudioBg3dModelSourceRestriction,
   readStudioBg3dEffectiveModelSourceRestriction } from "./studio-bg3d-model-source-restriction";
 
-import type { BgCustomModelInstance } from "../studio-background-3d-model";
+import type { BgCustomModelInstance } from "../workspace/background-3d-model";
 import type { StudioBg3dAuthoredModelEditSourceFailure, StudioBg3dAuthoredModelEditSourceHost, StudioBg3dAuthoredModelEditSourceSnapshot } from "./studio-bg3d-authored-model-edit-source";
 import type { StudioBg3dPrimitiveEditReplacementAsset, StudioBg3dPrimitiveEditReplacementHost } from "./studio-bg3d-primitive-edit-replacement";
 import type { StudioBg3dAttachmentRights, StudioBg3dSceneDocument } from "./studio-bg3d-scene-document-types";

@@ -53,6 +53,11 @@ import {
 } from "playwright";
 
 import {
+  resolveStudioCc0MypaintStampTuning,
+  studioCc0MypaintPresetUsesIntentionalDiscreteCarrier,
+} from "../apps/web/src/domains/creator/assets/cc0-mypaint-preset-import";
+import { BRUSH_PRESETS } from "../apps/web/src/domains/creator/brush/brush";
+import {
   resolveStudioBrushAliasPencilPasses,
   studioBrushAliasEffectiveDiameter,
 } from "../apps/web/src/domains/creator/brush/studio-brush-alias-profile";
@@ -69,6 +74,7 @@ import {
 } from "../apps/web/src/domains/creator/brush/studio-brush-catalog";
 import { studioBrushCatalogIdIsIntentionallyDiscontinuous } from "../apps/web/src/domains/creator/brush/studio-brush-continuity-audit";
 import { serializeStudioBrushDynamicsSettingsCanonical } from "../apps/web/src/domains/creator/brush/studio-brush-dynamics";
+import { isStudioV6BrushCatalogId } from "../apps/web/src/domains/creator/brush/studio-brush-id";
 import { DEFAULT_STUDIO_BRUSH_SNAPSHOT } from "../apps/web/src/domains/creator/brush/studio-brush-library";
 import { studioBrushPackDescriptorById } from "../apps/web/src/domains/creator/brush/studio-brush-pack-index";
 import {
@@ -78,21 +84,15 @@ import {
   materializeStudioBrushCatalogSelection,
   type StudioBrushCatalogSelection,
 } from "../apps/web/src/domains/creator/brush/studio-brush-selection";
-import { isStudioV6BrushCatalogId } from "../apps/web/src/domains/creator/brush/studio-brush-v6-id";
 import { captureStudioDrawPointerPressureContract } from "../apps/web/src/domains/creator/brush/studio-draw-pointer-pressure-contract";
-import { classifyStudioDryMediaCatalogIdV1 } from "../apps/web/src/domains/creator/brush/studio-dry-media-anisotropic-grain-v1";
+import { classifyStudioDryMediaCatalogIdV1 } from "../apps/web/src/domains/creator/brush/studio-dry-media-anisotropic-grain";
 import { studioWetInkBrushDepositsPigment } from "../apps/web/src/domains/creator/brush/studio-wet-ink-brush-runtime";
 import { STUDIO_APP_SETTINGS_STORAGE_KEY } from "../apps/web/src/domains/creator/studio-app-settings";
 import { studioAutosaveKey } from "../apps/web/src/domains/creator/studio-autosave";
 import {
   STUDIO_BETA_NOTICE_REVISION,
   STUDIO_BETA_NOTICE_STORAGE_KEY,
-} from "../apps/web/src/domains/creator/studio-beta-notice-storage";
-import { BRUSH_PRESETS } from "../apps/web/src/domains/creator/studio-brush";
-import {
-  resolveStudioCc0MypaintStampTuning,
-  studioCc0MypaintPresetUsesIntentionalDiscreteCarrier,
-} from "../apps/web/src/domains/creator/studio-cc0-mypaint-preset-import-v1";
+} from "../apps/web/src/domains/creator/workspace/beta-notice-storage";
 
 import { openStudioBrushCatalogThroughUi } from "./lib/studio-brush-catalog-interactions";
 import { eraserLiftMatchesPreset, type EraserLiftRatio } from "./lib/studio-brush-eraser-evidence";

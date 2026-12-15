@@ -9,12 +9,12 @@ import {
   STUDIO_BG3D_ENVIRONMENT_ASSETS_HERO_V1,
   STUDIO_BG3D_ENVIRONMENT_ASSETS_HERO_V1_MOBILE,
   STUDIO_BG3D_HERO_V1_ENTRIES,
-} from "./studio-bg3d-hero-v1-catalog-entries";
+} from "./studio-bg3d-hero-catalog-entries";
 import {
   STUDIO_BG3D_ENVIRONMENT_ASSETS_HERO_V2_MOBILE,
   STUDIO_BG3D_HERO_ALL_ENTRIES,
   STUDIO_BG3D_HERO_V2_ENTRIES,
-} from "./studio-bg3d-hero-v2-catalog-entries";
+} from "./studio-bg3d-hero-catalog-entries-bg3d";
 import {
   HERO_BG3D_MOBILE_MEMORY_MAX_GB,
   HERO_BG3D_MOBILE_VIEWPORT_MAX_PX,

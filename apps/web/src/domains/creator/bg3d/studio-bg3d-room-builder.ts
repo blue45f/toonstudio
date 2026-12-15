@@ -14,7 +14,7 @@
 // (지붕처럼 X/Z축이 이미 튼 파츠가 없다는 것이 이 단순화의 전제 — 카탈로그에 그런 파츠를 추가하려면
 // scene-templates의 rotateEulerYaw 방식으로 바꿔야 한다).
 
-import { uid } from "../studio-id";
+import { uid } from "../workspace/studio-id";
 
 import {
   buildStudioBg3dCc0SurfaceMaterialOverride,
@@ -35,7 +35,7 @@ import {
   type StudioBg3dRoomCeilingStyle, type StudioBg3dRoomTrims,
 } from "./studio-bg3d-room-trims";
 
-import type { BgPrimitive, BgPrimitiveKind } from "../studio-background-3d-metadata";
+import type { BgPrimitive, BgPrimitiveKind } from "../workspace/background-3d-metadata";
 import type { StudioBg3dMaterialOverride } from "./studio-bg3d-scene-document-types";
 
 // 가구 카탈로그는 별도 모듈로 옮겼다(800줄 한도). 기존 가져오기 경로를 유지하려고 다시 내보낸다.

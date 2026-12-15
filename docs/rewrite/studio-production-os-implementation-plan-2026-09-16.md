@@ -234,7 +234,7 @@ apps/web/src/domains/creator/
 - P2P room에서 자동 저장 성공
 - 일반 autosave 중 page capture 0
 - 일반 autosave 중 CreatorWork API 0
-- publish/review snapshot에서는 authoritative barrier 필수
+- publishing/quick-publish/review snapshot에서는 authoritative barrier 필수
 
 ## WS-10-04 두 탭 writer/follower 정책
 

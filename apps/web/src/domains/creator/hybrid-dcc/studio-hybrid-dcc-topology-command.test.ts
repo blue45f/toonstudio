@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { serializeStudioCommandJournal } from "../studio-command-journal";
+import { serializeStudioCommandJournal } from "../hardware/command-journal";
 import {
   createStudioUnitCubeMesh,
   extrudeStudioEditableMeshFacesWithReceipt,

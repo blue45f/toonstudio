@@ -10,7 +10,7 @@ import {
 } from "../render/studio-engine-canonical-filter-plan";
 import {
   createStudioOpenCvImageProvider,
-} from "../studio-opencv-image-provider";
+} from "../workspace/opencv-image-provider";
 
 import {
   createHybridPixiEditOverlayHost,

@@ -11,7 +11,7 @@ import {
   STUDIO_BG3D_NORMAL_PACKING,
   STUDIO_BG3D_NORMAL_PROFILE,
   type StudioBg3dCaptureArtifactV2,
-} from "./studio-bg3d-artifact-capture-v2";
+} from "./studio-bg3d-artifact-capture";
 import {
   STUDIO_BG3D_ARTIFACT_FX_CPU_MAX_PIXELS,
   StudioBg3dArtifactFxError,

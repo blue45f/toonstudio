@@ -4,8 +4,8 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import { useSyncExternalStore } from "react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
-import { resetStudioFloatingSurfaceStackForTest } from "../studio-floating-surface-stack";
-import { setStudioWorkspaceArranging } from "../studio-workspace-arrangement";
+import { resetStudioFloatingSurfaceStackForTest } from "../inspector/floating-surface-stack";
+import { setStudioWorkspaceArranging } from "../project/workspace-arrangement";
 import { createStudioCharmBarStore, type StudioCharmBarStore } from "./studio-charm-bar-store";
 import { createFakeStudioHost, type FakeHostElement, type FakeStudioHost } from "./studio-charm-fake-host.test-fixture";
 import { createStudioCharmId, normalizeStudioCharmBarState, type StudioCharmId } from "./studio-charm-model";

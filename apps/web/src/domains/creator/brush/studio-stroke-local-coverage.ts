@@ -14,12 +14,12 @@ import {
   resolveStudioRetainedMediaPressureSeries,
   type StudioRetainedMediaPressureResponse,
   type StudioRetainedMediaPressureProfileId,
-} from "../studio-retained-media-pressure";
+} from "../workspace/retained-media-pressure";
 import {
   MAX_DENSITY_BANDS,
   planStudioTonalBands,
   planStudioTonalBandsFromExtremes,
-} from "../studio-tonal-band-plan";
+} from "../workspace/tonal-band-plan";
 
 export const STUDIO_STROKE_LOCAL_COVERAGE_VERSION = 2 as const;
 

@@ -1,14 +1,14 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
-import { openStudioLocalDatabase } from "../studio-local-database";
-import { createDefaultStudioPagesHistoryDurableRuntime } from "../studio-pages-history-durable-runtime";
-import { createStudioPagesHistorySqliteRecovery, StudioPagesHistorySqliteRecovery } from "../studio-pages-history-sqlite-recovery";
+import { openStudioLocalDatabase } from "../workspace/local-database";
+import { createDefaultStudioPagesHistoryDurableRuntime } from "../workspace/pages-history-durable-runtime";
+import { createStudioPagesHistorySqliteRecovery, StudioPagesHistorySqliteRecovery } from "../workspace/pages-history-sqlite-recovery";
 
 import type {
   StudioLocalDatabase,
   StudioSqliteApiHandle,
-} from "../studio-local-database";
-import type { StudioHistoryJournalNavigationTarget } from "../studio-pages-history-command-journal";
+} from "../workspace/local-database";
+import type { StudioHistoryJournalNavigationTarget } from "../workspace/pages-history-command-journal";
 
 const IDENTITY = Object.freeze({
   documentId: "history-sqlite-test",

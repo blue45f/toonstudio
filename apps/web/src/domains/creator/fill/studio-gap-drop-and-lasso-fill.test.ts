@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { DEFAULT_STUDIO_ADVANCED_FILL_SETTINGS } from "../studio-advanced-fill-settings";
-import { planStudioAdvancedFillGuard, tryBinaryLineartGpuGapCloseFill } from "../studio-advanced-fill-browser";
+import { DEFAULT_STUDIO_ADVANCED_FILL_SETTINGS } from "./advanced-fill-settings";
+import { planStudioAdvancedFillGuard, tryBinaryLineartGpuGapCloseFill } from "./advanced-fill-browser";
 import { COLORIZE_MASK_DEFAULT_PARAMS, createColorizeMaskState } from "../studio-colorize-mask";
 
 import { createStudioColorizeMaskHostCommands, type StudioColorizeImageEl } from "./studio-colorize-mask-host";
@@ -14,7 +14,7 @@ import {
   runInstantLassoFill,
 } from "./studio-gap-drop-and-lasso-fill";
 
-import type { AdvancedFillImageDataLike } from "../studio-advanced-fill";
+import type { AdvancedFillImageDataLike } from "./advanced-fill";
 
 function makeOpenGapBox(width = 32, height = 32): AdvancedFillImageDataLike {
   const data = new Uint8ClampedArray(width * height * 4);

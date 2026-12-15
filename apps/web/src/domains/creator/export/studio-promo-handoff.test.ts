@@ -6,7 +6,7 @@ import { buildPromoCutDrafts, parsePromoDocumentCutBundle, promoPanelsFromCutDra
 import { promoLocaleCaptionText, resolvePromoLocale, summarizePromoLocale } from "../promo/promo-locale-batch";
 import { emptyPromoProject, parsePromoProject, promoDataUrl } from "../promo/promo-model";
 import { parsePromoTranslationBundle } from "../promo/promo-translation-drafts";
-import { DEFAULT_WATERMARK } from "../studio-watermark";
+import { DEFAULT_WATERMARK } from "../publishing/watermark";
 import { drawWatermarkOnSlice } from "./studio-export-presets";
 import {
   buildStudioPromoCutBundle,

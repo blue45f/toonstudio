@@ -4,9 +4,9 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
-import { createStudioInspectorTabA11y } from "../studio-inspector-tab-a11y";
-import { resetStudioInspectorPanelStoreForTests } from "../studio-inspector-panel-preferences";
-import { StudioInspectorNavigator } from "../StudioInspectorNavigator";
+import { createStudioInspectorTabA11y } from "../inspector/inspector-tab-a11y";
+import { resetStudioInspectorPanelStoreForTests } from "../inspector/inspector-panel-preferences";
+import { StudioInspectorNavigator } from "../inspector/StudioInspectorNavigator";
 
 import type { StudioInspectorLayout } from "../studio-inspector-layout";
 

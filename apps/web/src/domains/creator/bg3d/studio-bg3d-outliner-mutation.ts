@@ -1,4 +1,4 @@
-import type { BgCustomModelInstance } from "../studio-background-3d-model";
+import type { BgCustomModelInstance } from "../workspace/background-3d-model";
 import type { BgPrimitive } from "../studio-background-3d-primitives";
 import {
   allocateStudioBg3dNextInstanceName,

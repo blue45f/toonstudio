@@ -17,12 +17,12 @@ import {
   classifyPsdAdjustmentFidelity,
   PSD_ADJUSTMENT_FIDELITY_LABELS,
   type PsdAdjustmentUnsupportedInput,
-} from "./studio-psd-adjustment-report";
+} from "./export/psd-adjustment-report";
 import { planStudioPsdEditableText } from "./export/studio-psd-text-import";
 import type { El } from "./studio-element-model";
 
-import { encodeStudioLosslessCanvasSource } from "./studio-lossless-canvas-source";
-import { reportStudioPsdImportProgress, throwIfStudioPsdImportAborted, type StudioPsdImportOptions } from "./studio-psd-import-progress";
+import { encodeStudioLosslessCanvasSource } from "./workspace/lossless-canvas-source";
+import { reportStudioPsdImportProgress, throwIfStudioPsdImportAborted, type StudioPsdImportOptions } from "./export/psd-import-progress";
 import {
   rasterizePsdLayerMasks,
   type PsdLayerMaskRasterResult,
@@ -34,7 +34,7 @@ import {
   type PsdBlockingReason,
   type PsdImportSkipEntry,
   type PsdLossDecisionCode,
-} from "./studio-psd-import-error";
+} from "./export/psd-import-error";
 import {
   resolveStudioPsdBlockedMessage,
   resolveStudioPsdNoConversionResult,
@@ -46,8 +46,8 @@ import type { PsdImportedElement, PsdImportedAdjustmentLayer, PsdImportResult, P
 import type { StudioPsdFolder } from "./export/studio-psd-folder-structure";
 
 export type { PsdImportedElement, PsdImportedAdjustmentLayer, PsdImportResult, PsdImportEncodedPngMemory, PsdInterchangeContainer, PsdInterchangeDisposition, PsdInterchangeFeature, PsdInterchangeProfile, PsdInterchangeLossDecision, PsdInterchangeLossManifest, PsdHeaderInfo, PsdImportPreflight, PsdImportDeps, FlattenedPsdLayer };
-export { StudioPsdImportError } from "./studio-psd-import-error";
-export type { PsdAlternativeCode, PsdBlockingReason, PsdBlockingReasonCode, PsdImportSkipCode, PsdImportSkipEntry, PsdLossDecisionCode, StudioPsdImportErrorCode } from "./studio-psd-import-error";
+export { StudioPsdImportError } from "./export/psd-import-error";
+export type { PsdAlternativeCode, PsdBlockingReason, PsdBlockingReasonCode, PsdImportSkipCode, PsdImportSkipEntry, PsdLossDecisionCode, StudioPsdImportErrorCode } from "./export/psd-import-error";
 
 
 function clamp01(n: number): number {

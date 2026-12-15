@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState, type ReactElement } from "rea
 import { createPortal } from "react-dom";
 
 import { formatStudioShortcutChord, matchStudioShortcut } from "../studio-app-settings";
-import { cycleStudioStabilizerStrength } from "../studio-pro-draw-prefs";
+import { cycleStudioStabilizerStrength } from "../workspace/draw-prefs";
 import { resolveNextArtistLayerName } from "../layer/studio-drawing-layer-name";
 import { useStudioDrawingClarity } from "../studio-cuttoon-editor/StudioDrawingClarityContext";
 import type { StudioDrawingErgonomicsSession } from "../studio-cuttoon-editor/StudioDrawingQuickErgonomicsBar";

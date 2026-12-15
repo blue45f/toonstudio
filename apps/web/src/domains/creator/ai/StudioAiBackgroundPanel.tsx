@@ -6,7 +6,7 @@ import {
 import { ImageIcon, Loader2, Wand2 } from "lucide-react";
 
 import { STUDIO_EASE, STUDIO_FOCUS_RING } from "../studio-panel-ui";
-import { useStudioServerFreeImageStatus } from "../studio-server-ai-client";
+import { useStudioServerFreeImageStatus } from "../workspace/server-ai-client";
 
 import { STUDIO_AI_IMAGE_SIZES, type StudioAiImageSize } from "./studio-ai-client";
 import { aiStatusText, freeImageDataTermsSuffix } from "./studio-ai-status-i18n";

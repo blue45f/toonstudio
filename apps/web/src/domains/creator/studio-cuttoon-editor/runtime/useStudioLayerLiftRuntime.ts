@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef } from "react";
 
-import { createStudioIntentLazyLoader } from "../../studio-intent-lazy-loader";
+import { createStudioIntentLazyLoader } from "../../workspace/intent-lazy-loader";
 
 import type { StudioLayerLiftComposeWorkerClient } from "../../layer/studio-layer-lift-compose-worker-client";
 import type { StudioLayerLiftLocalForegroundProvider } from "../../layer/studio-layer-lift-local-provider";

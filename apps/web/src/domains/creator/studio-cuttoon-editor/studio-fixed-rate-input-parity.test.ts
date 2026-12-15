@@ -9,7 +9,7 @@ import {
 import {
   resolveBrushPressureSample,
   resolveBrushReleasePressureSample,
-} from "../studio-brush";
+} from "../brush/brush";
 import {
   createFixedRateStrokeFilter,
   quantizeFixedRateStrokeSample,
@@ -17,7 +17,7 @@ import {
   type FixedRateStrokeFilteredSample,
   type FixedRateStrokeFilterState,
   type FixedRateStrokeQuantizedSample,
-} from "../studio-fixed-rate-stroke-filter";
+} from "../workspace/fixed-rate-stroke-filter";
 
 type TestPointerType = "mouse" | "pen";
 

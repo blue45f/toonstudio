@@ -20,7 +20,7 @@ describe("studio WebGPU viewport contract boundary", () => {
   it("removes viewport consumers' type back-edge into the concrete engine", () => {
     const engine = source("./studio-webgpu-engine.ts");
     const viewport = source("./studio-webgpu-viewport.ts");
-    const canvas = source("../StudioWebGpuCanvas.tsx");
+    const canvas = source("../workspace/StudioWebGpuCanvas.tsx");
 
     expect(engine).toContain('from "./studio-webgpu-viewport-contract"');
     expect(engine).toMatch(

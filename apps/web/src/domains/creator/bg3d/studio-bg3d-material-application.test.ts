@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createStudioBg3dEditableThreeClone } from "../studio-background-3d-model";
+import { createStudioBg3dEditableThreeClone } from "../workspace/background-3d-model";
 import { applyStudioBg3dSurfaceMaterials } from "./studio-bg3d-material-application";
 import { assertStudioBg3dMaterialCapture } from "./studio-bg3d-material-capture-policy";
 import { StudioBg3dMaterialCaptureError } from "./studio-bg3d-material-errors";

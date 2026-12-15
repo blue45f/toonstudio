@@ -33,7 +33,7 @@ import {
   formatStudioPublicationLocalDateTime,
   resolveStudioPublicationSchedule,
   type StudioPublicationPreflightResult,
-} from "./studio-publication-preflight";
+} from "./workspace/publication-preflight";
 
 const COMMON_TIME_ZONES = [
   "Asia/Seoul",

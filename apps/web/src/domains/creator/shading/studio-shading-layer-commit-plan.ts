@@ -19,10 +19,10 @@
  */
 import { planStudioNormalLightingCommit } from "./studio-normal-lighting-commit";
 import type { StudioNormalLightingCommitAttachment } from "./studio-normal-lighting-document";
-import { isEffectivelyLocked, type LayerGroup } from "../studio-layers";
+import { isEffectivelyLocked, type LayerGroup } from "../layer/layers";
 
 import type { El } from "../studio-element-model";
-import type { StudioImageDataLike } from "../studio-filters";
+import type { StudioImageDataLike } from "../filter/filters";
 import type { StudioPublishAiProvenance } from "../studio-publish-preflight";
 import type { ShadingAssistBlendMode } from "../studio-shading-assist";
 

@@ -11,7 +11,7 @@
  * - evidence_id: ev_af42bc7907f5e98eacfcb3b02c9c7f14cbf6c06dd0234d34033ff0059556946b
  */
 
-import type { StudioImageDataLike } from "../studio-filters";
+import type { StudioImageDataLike } from "./filters";
 
 export interface BrightnessToAlphaOptions {
   /** 추출된 선 픽셀에 입힐 잉크 색상 (#rrggbb, 기본 `"#000000"`). */

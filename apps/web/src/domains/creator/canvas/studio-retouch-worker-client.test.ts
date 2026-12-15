@@ -4,7 +4,7 @@ import {
   disposeStudioRetouchModuleWorker,
   runStudioRetouchWorker,
   type StudioRetouchWorkerLike,
-} from "../studio-retouch-worker-client";
+} from "../workspace/retouch-worker-client";
 import {
   STUDIO_RETOUCH_DIRECT_MAX_IMAGE_PIXELS,
   studioRetouchSuccessTransfers,
@@ -12,8 +12,8 @@ import {
   type StudioRetouchWorkerRunMessage,
   type StudioRetouchWorkerRunRequest,
   type StudioRetouchWorkerSuccessMessage,
-} from "../studio-retouch-worker-protocol";
-import { applyStudioRetouchWorkerRequest } from "../studio-retouch-worker-runtime";
+} from "../workspace/retouch-worker-protocol";
+import { applyStudioRetouchWorkerRequest } from "../workspace/retouch-worker-runtime";
 
 afterEach(() => {
   disposeStudioRetouchModuleWorker();

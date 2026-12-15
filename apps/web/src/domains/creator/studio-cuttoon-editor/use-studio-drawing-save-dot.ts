@@ -1,8 +1,8 @@
 import { useSyncExternalStore } from "react";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
-import { EMPTY_STUDIO_SAVE_SYNC_SIGNALS } from "../studio-save-sync-signals";
-import type { StudioSaveSyncSignals, StudioSaveSyncSignalStore } from "../studio-save-sync-signals";
+import { EMPTY_STUDIO_SAVE_SYNC_SIGNALS } from "../workspace/save-sync-signals";
+import type { StudioSaveSyncSignals, StudioSaveSyncSignalStore } from "../workspace/save-sync-signals";
 
 export type StudioDrawingSaveDotState = "saved" | "saving" | "pending" | "problem";
 

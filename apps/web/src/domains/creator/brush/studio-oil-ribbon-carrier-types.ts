@@ -1,4 +1,4 @@
-import type { FxOilDab } from "../studio-fx-brush";
+import type { FxOilDab } from "../workspace/fx-brush";
 
 export const STUDIO_OIL_RIBBON_CARRIER_VERSION = "oil-ribbon-carrier-v1" as const;
 

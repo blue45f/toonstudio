@@ -16,9 +16,9 @@ import {
   STUDIO_INSERT_HUB_MAX_RECENTS,
   STUDIO_INSERT_HUB_STATE_VERSION,
   toggleStudioInsertFavorite,
-} from "../studio-insert-hub-model";
+} from "../workspace/insert-hub-model";
 
-import type { StudioUnifiedAssetItem } from "../studio-unified-asset-catalog";
+import type { StudioUnifiedAssetItem } from "../workspace/unified-asset-catalog";
 
 const localAsset: StudioUnifiedAssetItem = {
   id: "local:hero-reference",

@@ -2,7 +2,7 @@
 // 호스트 참조가 같아도 인물별 준비 상태와 연결 대상이 달라질 수 있다.
 import { Link2, UsersRound } from "lucide-react";
 import { useId } from "react";
-import type { StudioShared3dCharacterRuntimeStatus } from "../studio-shared-3d-scene-bridge";
+import type { StudioShared3dCharacterRuntimeStatus } from "../workspace/shared-3d-scene-bridge";
 import { stageCharacterIssue, type StageCaptureActor } from "./studio-stage-character-readiness";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import type { StudioBg3dSharedStageMutationKind } from "./studio-bg3d-shared-stage-editor-session";

@@ -2,7 +2,7 @@
 
 import { afterEach, describe, expect, it } from "vitest";
 
-import { shouldSuppressStudioQuickStartAutoOpen } from "../studio-quick-start-auto-open";
+import { shouldSuppressStudioQuickStartAutoOpen } from "../workspace/quick-start-auto-open";
 
 afterEach(() => {
   document.body.replaceChildren();

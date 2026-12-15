@@ -1,5 +1,5 @@
 import type { StudioBg3dSixPassBundleManifest, StudioBg3dSixPassBundleState } from "@toonstudio/contracts/studio-bg3d-six-pass-bundle";
-import type { PageState } from "../../../studio-page-state";
+import type { PageState } from "../../../project/page-state";
 
 type Bundle = StudioBg3dSixPassBundleState["bundles"][number];
 /** 정본으로 입장한 내부 history만 병합한다. 새 문서/open의 완전 교체에는 이전 원본을 섞지 않는다. */

@@ -8,7 +8,7 @@ import {
   filterStudioOriginalFreeAssets,
   findStudioOriginalFreeAsset,
   findStudioOriginalFreeAssetPackage,
-} from "../studio-original-free-asset-packs";
+} from "../workspace/original-free-asset-packs";
 
 describe("ToonStudio original free starter asset packs", () => {
   it("preserves the starter catalog and adds 24 reviewed architectural illustrations", () => {

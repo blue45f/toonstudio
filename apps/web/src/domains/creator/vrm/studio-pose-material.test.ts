@@ -14,7 +14,7 @@ import {
   parseStudioPoseMaterial,
   serializeStudioPoseMaterial,
   type StudioPoseMaterial,
-} from "../studio-pose-material";
+} from "../character-platform/pose-material";
 
 function material(
   overrides: Partial<StudioPoseMaterial> = {}

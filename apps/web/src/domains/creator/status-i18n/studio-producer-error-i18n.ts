@@ -47,7 +47,7 @@ import {
   resolveTranslationForDisplay,
 } from "@/shared/lib/i18n";
 import type { Bg3dTemplateLibraryErrorCode } from "../bg3d/bg3d-template-library";
-import type { StudioAnimaticError } from "../studio-animatic-timeline";
+import type { StudioAnimaticError } from "../timeline/animatic-timeline";
 import type {
   StudioTranslationMemoryCreateError,
   StudioTranslationMemoryExportError,

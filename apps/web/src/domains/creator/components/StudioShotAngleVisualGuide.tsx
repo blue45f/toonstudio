@@ -7,7 +7,7 @@ import {
   CAMERA_ANGLES,
   SHOT_TYPES,
   type ShotTagPatch,
-} from "../studio-panel-shot-tags";
+} from "../canvas/panel-shot-tags";
 
 export type LensFocalKind = "wide" | "standard" | "telephoto";
 

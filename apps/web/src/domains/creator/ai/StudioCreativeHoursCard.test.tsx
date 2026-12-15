@@ -6,8 +6,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   createCreativeWorkTimeTracker,
   recordCreativeActivity,
-} from "../studio-creative-work-time-tracker";
-import { StudioCreativeHoursCard } from "../StudioCreativeHoursCard";
+} from "../workspace/creative-work-time-tracker";
+import { StudioCreativeHoursCard } from "../workspace/StudioCreativeHoursCard";
 
 afterEach(() => {
   cleanup();

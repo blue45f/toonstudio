@@ -8,7 +8,7 @@ import {
   STUDIO_AI_PROMPT_LIBRARY_SQLITE_KEY,
 } from "./studio-ai-prompt-library-storage";
 
-import type { StudioAsyncKeyValueStore } from "../studio-local-database";
+import type { StudioAsyncKeyValueStore } from "../workspace/local-database";
 
 function memoryKv(initial: Record<string, string> = {}) {
   const data = new Map(Object.entries(initial));

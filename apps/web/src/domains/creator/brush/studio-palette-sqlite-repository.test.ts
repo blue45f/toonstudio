@@ -1,15 +1,15 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { openStudioLocalDatabase } from "../studio-local-database";
-import { MAX_PALETTES, serializeStudioPaletteLibrary } from "../studio-palette-library";
+import { openStudioLocalDatabase } from "../workspace/local-database";
+import { MAX_PALETTES, serializeStudioPaletteLibrary } from "../color/palette-library";
 import {
   createStudioPaletteSqliteRepository,
   STUDIO_PALETTE_SQLITE_KEY,
   STUDIO_PALETTE_SQLITE_NAMESPACE,
-} from "../studio-palette-sqlite-repository";
+} from "../color/palette-sqlite-repository";
 
-import type { StudioLocalDatabase } from "../studio-local-database";
-import type { StudioNamedPalette } from "../studio-palette-library";
+import type { StudioLocalDatabase } from "../workspace/local-database";
+import type { StudioNamedPalette } from "../color/palette-library";
 
 const databases: StudioLocalDatabase[] = [];
 

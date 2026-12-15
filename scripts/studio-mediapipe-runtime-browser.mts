@@ -7,11 +7,6 @@ import {
   disposeStudioMannequinPoseLandmarker,
   initStudioMannequinPoseLandmarker,
 } from "../apps/web/src/domains/creator/scene-3d/studio-mannequin-webcam-tracking";
-import { createStudioLocalForegroundConfidenceProvider } from "../apps/web/src/domains/creator/studio-bg-remove";
-import {
-  resolveStudioMediaPipeVisionWasmFileset,
-  type StudioMediaPipeVisionWasmVariant,
-} from "../apps/web/src/domains/creator/studio-mediapipe-vision-assets";
 import { analyzeStudioVrmAvatarReferenceImage } from "../apps/web/src/domains/creator/vrm/studio-vrm-avatar-reference-inference";
 import {
   admitStudioVrmAvatarReferenceCatalogueEnvelope,
@@ -29,6 +24,11 @@ import {
   initPhotoPoseLandmarker,
   initPoseLandmarker,
 } from "../apps/web/src/domains/creator/vrm/studio-vrm-webcam-tracking";
+import { createStudioLocalForegroundConfidenceProvider } from "../apps/web/src/domains/creator/workspace/bg-remove";
+import {
+  resolveStudioMediaPipeVisionWasmFileset,
+  type StudioMediaPipeVisionWasmVariant,
+} from "../apps/web/src/domains/creator/workspace/mediapipe-vision-assets";
 
 function check(condition: unknown, message: string): asserts condition {
   if (!condition) throw new Error(message);

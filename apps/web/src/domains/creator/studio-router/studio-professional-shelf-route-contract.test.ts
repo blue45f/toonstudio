@@ -13,7 +13,7 @@ import {
   STUDIO_PROFESSIONAL_SHELF_TARGET_IDS,
   inspectStudioProfessionalShelfRouteAlignment,
   resolveStudioProfessionalShelfRoute,
-} from "../studio-professional-shelf-route-contract";
+} from "../workspace/professional-shelf-route-contract";
 
 function availabilitySnapshot(
   availability: StudioBrushBackendAvailability,

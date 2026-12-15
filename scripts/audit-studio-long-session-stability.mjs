@@ -17,15 +17,15 @@ import {
   generateRealMediaTipMask,
   mixPigmentsKubelkaMunk,
   mixPigmentsKubelkaMunkDetailed,
-} from "../apps/web/src/domains/creator/brush-baked-cache/real-media-tip-atlas.ts";
+} from "../apps/web/src/domains/creator/brush/baked-tile-cache/real-media-tip-atlas.ts";
 import {
   DEFAULT_BAKER_MAX_MEMORY_BYTES,
   LayerStrokeBitmapBaker,
-} from "../apps/web/src/domains/creator/brush-baked-cache/layer-stroke-bitmap-baker.ts";
+} from "../apps/web/src/domains/creator/brush/baked-tile-cache/layer-stroke-bitmap-baker.ts";
 import {
   IncrementalDeltaStrokeBuffer,
   computeRgbaRegionDiff,
-} from "../apps/web/src/domains/creator/brush-baked-cache/incremental-delta-stroke-buffer.ts";
+} from "../apps/web/src/domains/creator/brush/baked-tile-cache/incremental-delta-stroke-buffer.ts";
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const DEFAULT_PNG_PATH = path.join(

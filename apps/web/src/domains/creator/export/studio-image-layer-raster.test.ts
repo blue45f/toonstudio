@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from "vitest";
-import type { PageState } from "../studio-page-state";
+import type { PageState } from "../project/page-state";
 import { createStudioSkiaDocumentProjector } from "../render/studio-skia-document-plan";
 import type { StudioExportImageLayer } from "./studio-image-layer-export-contract";
 import { renderStudioImageLayerDocumentPng, renderStudioImageLayerNativePng, studioImageLayerExportPage } from "./studio-image-layer-raster";

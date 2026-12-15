@@ -5,10 +5,10 @@ import {
   buildColorRangeMask,
   flipColorRangeMask,
 } from "../studio-color-range";
-import { executeStudioColorRangeWorkerRequest } from "../studio-color-range-worker-runtime";
+import { executeStudioColorRangeWorkerRequest } from "../color/color-range-worker-runtime";
 import { rectSelectionPolygon } from "../studio-selection-tools";
 
-import type { StudioColorRangeWorkerRunRequest } from "../studio-color-range-worker-protocol";
+import type { StudioColorRangeWorkerRunRequest } from "../color/color-range-worker-protocol";
 
 function rgbaGrid(rows: readonly string[]): Uint8ClampedArray {
   const colors = {

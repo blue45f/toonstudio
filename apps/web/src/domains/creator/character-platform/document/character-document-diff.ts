@@ -1,4 +1,4 @@
-import type { CharacterDocumentV2 } from "./character-document-v2";
+import type { CharacterDocumentV2 } from "./character-document";
 
 export type CharacterDocumentDiffKind = "added" | "removed" | "changed";
 

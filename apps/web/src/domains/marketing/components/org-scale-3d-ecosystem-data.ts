@@ -141,7 +141,7 @@ export const ORG_SCALE_TIERS: readonly OrgTierSpec[] = Object.freeze([
           "메타데이터가 없는 외부 래스터 파일은 작가 직접 확인 입력이 필요.",
           "External flattened rasters without provenance metadata require creator attestation.",
         ),
-        evidencePath: "apps/web/src/domains/creator/delivery-pack/rights-bom-validator.ts",
+        evidencePath: "apps/web/src/domains/creator/publishing/delivery-archive/rights-bom-validator.ts",
       },
       {
         id: "solo-home-gpu",
@@ -198,7 +198,7 @@ export const ORG_SCALE_TIERS: readonly OrgTierSpec[] = Object.freeze([
           "Checkout lock, snapshot rollback and redline approval engines are implemented.",
         ),
         evidencePath:
-          "apps/web/src/domains/creator/studio-production-safety-and-merch-pipeline/asset-checkout-lock-and-redline-patch.ts",
+          "apps/web/src/domains/creator/asset-lock-rating-forensics/asset-checkout-lock-and-redline-patch.ts",
       },
       {
         id: "duo-seat-division",
@@ -314,7 +314,7 @@ export const ORG_SCALE_TIERS: readonly OrgTierSpec[] = Object.freeze([
           "10단계 컷 핸드오프와 KTX2·Meshopt 런타임 현재 적용.",
           "10-stage handoff engine and KTX2/Meshopt runtimes are implemented.",
         ),
-        evidencePath: "apps/web/src/domains/creator/academy-and-roles/korean-10stage-cut-handoff.ts",
+        evidencePath: "apps/web/src/domains/creator/pipeline-governance/korean-10stage-cut-handoff.ts",
       },
       {
         id: "studio-3d-delta-branch",
@@ -386,7 +386,7 @@ export const ORG_SCALE_TIERS: readonly OrgTierSpec[] = Object.freeze([
           "Regional perceptual hash evidence receipts and platform rating preflight are live.",
         ),
         evidencePath:
-          "apps/web/src/domains/creator/studio-production-safety-and-merch-pipeline/platform-rating-and-leak-forensics.ts",
+          "apps/web/src/domains/creator/asset-lock-rating-forensics/platform-rating-and-leak-forensics.ts",
       },
       {
         id: "ent-global-localization",
@@ -438,7 +438,7 @@ export const MULTI_TOOL_PIPELINE_STAGES: readonly MultiToolPipelineStage[] = Obj
     detail: bi("정·측·후면 정렬 · 소품 계층 분리 계획 커널", "4-view alignment & prop split planning kernel"),
     maturity: "current",
     evidencePath:
-      "apps/web/src/domains/creator/studio-3d-modeling-npr-pipeline/multi-provider-3d-asset-pipeline.ts",
+      "apps/web/src/domains/creator/scene-3d/modeling-npr-pipeline/multi-provider-3d-asset-pipeline.ts",
   },
   {
     id: "topology-parts",
@@ -447,7 +447,7 @@ export const MULTI_TOOL_PIPELINE_STAGES: readonly MultiToolPipelineStage[] = Obj
     detail: bi("매니폴드 무결성 검사·예산 규칙 검증 (UI 패널 연결 목표)", "Manifold checks & poly budget rules (UI mount target)"),
     maturity: "current",
     evidencePath:
-      "apps/web/src/domains/creator/studio-3d-modeling-npr-pipeline/manifold-topology-validator.ts",
+      "apps/web/src/domains/creator/scene-3d/modeling-npr-pipeline/manifold-topology-validator.ts",
   },
   {
     id: "blender-vrm",
@@ -484,7 +484,7 @@ export const CROSS_ENGINE_3D_RECIPES: readonly CrossEngineRecipe[] = Object.free
     ),
     recommendedTiers: ["solo", "duo", "small-studio", "enterprise-ip"],
     evidencePath:
-      "apps/web/src/domains/creator/studio-3d-modeling-npr-pipeline/mcp-3d-merch-retexture-vrm-workflows.ts",
+      "apps/web/src/domains/creator/scene-3d/modeling-npr-pipeline/mcp-3d-merch-retexture-vrm-workflows.ts",
   },
   {
     id: "modular-8node-korean-bg",
@@ -536,7 +536,7 @@ export const CROSS_ENGINE_3D_RECIPES: readonly CrossEngineRecipe[] = Object.free
     ),
     recommendedTiers: ["solo", "duo", "small-studio"],
     evidencePath:
-      "apps/web/src/domains/creator/studio-3d-modeling-npr-pipeline/manifold-topology-validator.ts",
+      "apps/web/src/domains/creator/scene-3d/modeling-npr-pipeline/manifold-topology-validator.ts",
   },
   {
     id: "vrma-motion-and-3mf-usdz-merch",
@@ -554,7 +554,7 @@ export const CROSS_ENGINE_3D_RECIPES: readonly CrossEngineRecipe[] = Object.free
     ),
     recommendedTiers: ["small-studio", "enterprise-ip"],
     evidencePath:
-      "apps/web/src/domains/creator/studio-production-safety-and-merch-pipeline/merch-diecut-and-cinematography-presets.ts",
+      "apps/web/src/domains/creator/asset-lock-rating-forensics/merch-diecut-and-cinematography-presets.ts",
   },
 ]);
 

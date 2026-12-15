@@ -9,7 +9,7 @@
  */
 import * as THREE from "three";
 
-import { costumeRegionKey, isGarmentColorRegionId, type GarmentColorRegionId } from "../contracts/character-document-v3/character-garment-look";
+import { costumeRegionKey, isGarmentColorRegionId, type GarmentColorRegionId } from "../contracts/character-document/character-garment-look";
 import { STUDIO_VRM_CUSTOM_PART_OUTLINE_KEY } from "./studio-vrm-authored-attachment";
 
 import type { GarmentPart, WardrobeSlot } from "./studio-vrm-wardrobe";

@@ -12,9 +12,9 @@ import {
   normalizeDistort,
   type Distort,
   type DistortType,
-} from "../studio-distort";
+} from "../workspace/distort";
 
-import type { StudioImageDataLike } from "../studio-filters";
+import type { StudioImageDataLike } from "../filter/filters";
 
 // ---- 테스트용 가짜 ImageData 빌더 ----
 

@@ -2,7 +2,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { StudioBg3dProSuiteRuntimeContext, type StudioBg3dProSuiteRuntimeValue } from "./studio-bg3d-pro-suite-runtime-context";
+import { StudioBg3dProSuiteRuntimeContext, type StudioBg3dProSuiteRuntimeValue } from "./studio-bg3d-suite-runtime-context";
 import { composeStudioBg3dLens } from "./studio-bg3d-lens-composition";
 import { StudioBg3dProSuitePanel } from "./StudioBg3dProSuitePanelContent";
 

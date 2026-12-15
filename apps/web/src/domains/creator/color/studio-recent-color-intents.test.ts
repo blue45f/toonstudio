@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { pushRecentColor } from "../studio-color-utils";
+import { pushRecentColor } from "./color-utils";
 import { emptyStudioRecentColorIntents, reduceStudioRecentColorIntents, replayStudioRecentColorIntents } from "./studio-recent-color-intents";
 
 it("retains at most 12 intents and the same outcome as 10,000 selections", () => {

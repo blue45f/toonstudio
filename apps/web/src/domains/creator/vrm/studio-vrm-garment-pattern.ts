@@ -15,7 +15,7 @@
 import { hexToRgb } from "./studio-vrm-costume";
 
 import type { GarmentPart } from "./studio-vrm-wardrobe";
-import type { GarmentPattern, GarmentPatternProjection } from "../contracts/character-document-v3/character-garment-look";
+import type { GarmentPattern, GarmentPatternProjection } from "../contracts/character-document/character-garment-look";
 
 export const GARMENT_PATTERN_TILE_SIZE = 64;
 /** 배율 1 에서 타일 한 장이 덮는 실제 길이(미터). */

@@ -8,7 +8,7 @@ import {
   createStudioGeneric3dVerifiedManifest,
   getStudioGeneric3dCapability,
   isStudioGeneric3dSourceFormat,
-} from "../studio-generic-3d-model-mode";
+} from "../workspace/generic-3d-model-mode";
 
 import type {
   StudioBg3dGlbMetrics,

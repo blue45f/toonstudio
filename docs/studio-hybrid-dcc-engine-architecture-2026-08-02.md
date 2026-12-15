@@ -50,7 +50,7 @@
 - shipping BG3D handoff: [`studio-hybrid-dcc-bg3d-handoff.ts`](../apps/web/src/domains/creator/hybrid-dcc/studio-hybrid-dcc-bg3d-handoff.ts)
 - 현재 제품 3D 뷰포트: [`StudioBackground3D.tsx`](../apps/web/src/domains/creator/bg3d/StudioBackground3D.tsx)
 - BG3D 그림자 fit: [`studio-bg3d-shadow-frustum.ts`](../apps/web/src/domains/creator/bg3d/studio-bg3d-shadow-frustum.ts)
-- BG3D↔VRM runtime 공유 장면 계약: [`studio-shared-3d-scene-bridge.ts`](../apps/web/src/domains/creator/studio-shared-3d-scene-bridge.ts)
+- BG3D↔VRM runtime 공유 장면 계약: [`studio-shared-3d-scene-bridge.ts`](../apps/web/src/domains/creator/workspace/shared-3d-scene-bridge.ts)
 - 공유 VRM 로드·상태 적용 경계: [`studio-bg3d-shared-vrm-runtime.ts`](../apps/web/src/domains/creator/bg3d/studio-bg3d-shared-vrm-runtime.ts)
 - 공유 VRM runtime projection: [`StudioBg3dSharedVrmCharacter.tsx`](../apps/web/src/domains/creator/bg3d/StudioBg3dSharedVrmCharacter.tsx)
 - VRM 기반 캐릭터 creator: [`studio-vrm-avatar-forge.ts`](../apps/web/src/domains/creator/vrm/studio-vrm-avatar-forge.ts)
@@ -251,7 +251,7 @@ const [ws, setWs] = useState(() =>
 7. [`studio-hybrid-dcc-glb-export.ts`](../apps/web/src/domains/creator/hybrid-dcc/studio-hybrid-dcc-glb-export.ts)가 editable mesh authority에서 deterministic GLB derivative와 hash/loss report를 만든다. browser 입력은 15-section little-endian packed SoA `ArrayBuffer`로 변환되어 module Worker에 transfer되며 object graph structured clone을 사용하지 않는다.
 8. [`studio-hybrid-dcc-bg3d-handoff.ts`](../apps/web/src/domains/creator/hybrid-dcc/studio-hybrid-dcc-bg3d-handoff.ts)가 derivative를 기존 model-library에 검증·저장하고 canonical object TRS를 유지한 BG3D scene을 만들어 [`StudioBackground3D.tsx`](../apps/web/src/domains/creator/bg3d/StudioBackground3D.tsx)로 연다. 지원하지 않는 shot override와 artist ink는 silently drop하지 않고 DCC authority에 남았다는 loss로 보고한다.
 9. [`studio-hybrid-dcc-workspace-persistence.ts`](../apps/web/src/domains/creator/hybrid-dcc/studio-hybrid-dcc-workspace-persistence.ts)는 native OPFS와 origin Web Lock을 필수로 사용한다. user/work ID는 SHA-256 scope key로 경로와 분리하고, 48 MiB hard bound 안에서 document state, command journal, undo/redo, bridge, UV typed array, CAD 및 보조 상태를 canonical JSON envelope로 저장한다. byte length·CRC32·SHA-256·state hash·schema revision을 검증하고, checkpoint/head atomicity, tombstone clear, quota/corruption/version mismatch fail-closed를 테스트한다. 같은 persistence 인스턴스의 save/clear는 writer lease 전체를 FIFO 직렬화한다. `StudioPage`는 인증 준비 완료 전 복구를 시작하지 않고, 미게시 문서에는 기존 Studio autosave key에서 고정한 draft scope를 사용한다. 12초 bounded recovery gate는 기존 modal focus/inert/Escape 경계를 유지하며, 900 ms autosave·dialog close/BG3D handoff 전 flush는 scope별로 실행 중 1개와 최신 대기 snapshot 1개만 보존한다. UI는 `checking/ready/saving/saved/session-only/error`를 구분한다.
-10. [`studio-shared-3d-scene-bridge.ts`](../apps/web/src/domains/creator/studio-shared-3d-scene-bridge.ts)는 현재 페이지의 image element 중 canonical `vrmScene`을 최대 12명까지 runtime session으로 묶는다. BG3D는 camera/light/environment/background 권위를 유지하고 각 character는 VRM source authority를 보존한다. model, body/finger pose, root translation/rotation, expression, body scale, base color와 MToon 효과만 이 slice의 지원 범위다. Avatar Forge, wardrobe/costume, props, surface paint, IK constraint, physics 등 omission이 하나라도 있으면 viewport-only이며 결과 캡처와 source hide receipt에서 제외된다.
+10. [`studio-shared-3d-scene-bridge.ts`](../apps/web/src/domains/creator/workspace/shared-3d-scene-bridge.ts)는 현재 페이지의 image element 중 canonical `vrmScene`을 최대 12명까지 runtime session으로 묶는다. BG3D는 camera/light/environment/background 권위를 유지하고 각 character는 VRM source authority를 보존한다. model, body/finger pose, root translation/rotation, expression, body scale, base color와 MToon 효과만 이 slice의 지원 범위다. Avatar Forge, wardrobe/costume, props, surface paint, IK constraint, physics 등 omission이 하나라도 있으면 viewport-only이며 결과 캡처와 source hide receipt에서 제외된다.
 11. [`StudioBg3dSharedVrmCharacter.tsx`](../apps/web/src/domains/creator/bg3d/StudioBg3dSharedVrmCharacter.tsx)는 bundled 또는 content-addressed attachment VRM을 실제 Three object로 로드하고 BG3D 조명과 shadow를 함께 사용한다. 완전히 준비된 full-fidelity character만 capture receipt에 들어가며, [`StudioPage.tsx`](../apps/web/src/domains/creator/StudioPage.tsx)는 정확히 그 unlocked source layer만 delete가 아닌 `hidden:true`로 같은 undo transaction에서 보존한다. loading/unavailable이면 삽입을 차단한다. document master mode와 quad secondary views는 중복 합성을 명시적으로 피한다.
 12. Avatar Forge v3는 기존 face·hair·accent·color creator에 어깨·몸통·골반·팔·다리 비율과 5개 deterministic body preset을 추가했다. raw/skinned humanoid rig만 치수 권위로 사용하고 normalized pose rig와 geometry buffer를 변경하지 않으며 effect cleanup에서 원래 TRS를 복원한다. 이는 기존 VRM 기반 creator이지 빈 mesh 생성·topology sculpt·skin weight·morph authoring·VRM export가 아니다.
 13. 손가락 자동 grip은 선택된 contact anchor 반경과 최종 prop scale, 실제 손 치수를 사용한다. pinch/cylinder/handle/flat/support별 접촉 손가락을 분리하고 PIP 중심 굽힘, 제한된 DIP 결합, 분산된 thumb opposition, 좌우 미러, 모든 VRM joint hard limit을 적용한다. 불완전 rig·fallback socket·invalid basis·한 손의 복수 충돌은 임의 포즈 대신 fail-closed한다. wardrobe는 곡선형 lathe torso/skirt와 physical material/shadow를 사용하고, hard-surface prop은 rounded geometry adapter와 shadow를 사용한다.
@@ -368,7 +368,7 @@ interface StudioGeometryHandle {
 
 `exact-brep → editable-mesh`는 암묵 변환이 아니라 `ConvertToEditableFork` command다. 원본 B-Rep를 유지하고 새 asset ID, provenance map, loss report를 만든다. 반대 방향은 일반적으로 무손실이 아니므로 자동 왕복을 약속하지 않는다.
 
-현재 [`studio-geometry-authority.ts`](../apps/web/src/domains/creator/studio-geometry-authority.ts)는 half-edge source와 derived render cache의 분리를 이미 강제한다. 다음 단계는 record의 `kernel`을 실질적인 다중 representation handle로 확장하는 것이다.
+현재 [`studio-geometry-authority.ts`](../apps/web/src/domains/creator/workspace/geometry-authority.ts)는 half-edge source와 derived render cache의 분리를 이미 강제한다. 다음 단계는 record의 `kernel`을 실질적인 다중 representation handle로 확장하는 것이다.
 
 #### 4.4.1 Component Selection Authority
 
@@ -408,7 +408,7 @@ gizmo drag처럼 고주파인 동작은 매 pointer event를 journal에 넣지 �
 - `pointerup`: 최종 transform 하나를 command로 commit한다.
 - `Escape`, pointer cancel, worker error: preview를 폐기하고 command를 만들지 않는다.
 
-기존 [`studio-command-journal.ts`](../apps/web/src/domains/creator/studio-command-journal.ts)는 canonical JSON, checksum, transaction/group, undo/redo, 64 MiB hard limit을 제공한다. Hybrid DCC command는 이 공용 journal 규약을 사용하고 별도 역사 스택을 만들지 않는다.
+기존 [`studio-command-journal.ts`](../apps/web/src/domains/creator/hardware/command-journal.ts)는 canonical JSON, checksum, transaction/group, undo/redo, 64 MiB hard limit을 제공한다. Hybrid DCC command는 이 공용 journal 규약을 사용하고 별도 역사 스택을 만들지 않는다.
 
 ### 4.6 Worker 구조
 
@@ -488,7 +488,7 @@ Tier 0/1에서는 무거운 geometry job을 동시에 1개만 실행한다. Tier
 
 shipping BG3D의 directional shadow camera도 render cache다. [`studio-bg3d-shadow-frustum.ts`](../apps/web/src/domains/creator/bg3d/studio-bg3d-shadow-frustum.ts)가 scene hierarchy와 verified model cache의 bounds에서 매 렌더 상태에 맞는 key/fill fit을 만들지만, 그 frustum 값은 scene/document authority로 역기록하지 않는다. bounds가 없거나 잘못되면 bounded fallback을 쓰며, shadow 품질 계산 실패가 authoring geometry를 변경해서는 안 된다.
 
-이 경계는 [`check-studio-bundle.mjs`](../scripts/check-studio-bundle.mjs)와 [`studio-background-3d-bundle-boundary.test.ts`](../apps/web/src/domains/creator/studio-background-3d-bundle-boundary.test.ts)에서 구조적으로 검사한다.
+이 경계는 [`check-studio-bundle.mjs`](../scripts/check-studio-bundle.mjs)와 [`studio-background-3d-bundle-boundary.test.ts`](../apps/web/src/domains/creator/workspace/background-3d-bundle-boundary.test.ts)에서 구조적으로 검사한다.
 
 ### 4.8 2D↔3D Live Bridge
 
@@ -891,12 +891,12 @@ Boolean·CAD·unwrap의 2초 계약은 모든 임의 입력의 완료 보장이 
 
 | provider | `현행 hard` 한도 | 저장소 근거 |
 |---|---|---|
-| Manifold | input 250,000 vertices/500,000 triangles; output 500,000 vertices/1,000,000 triangles/128 MiB; concurrent 1 | [`studio-manifold-mesh-provider.ts`](../apps/web/src/domains/creator/studio-manifold-mesh-provider.ts) |
+| Manifold | input 250,000 vertices/500,000 triangles; output 500,000 vertices/1,000,000 triangles/128 MiB; concurrent 1 | [`studio-manifold-mesh-provider.ts`](../apps/web/src/domains/creator/workspace/manifold-mesh-provider.ts) |
 | xatlas | 64 meshes; mesh당 65,535 vertices; input 1,000,000 vertices/2,000,000 triangles/256 MiB; output 4,000,000 vertices/2,000,000 triangles/512 MiB; execution 120 s; pending 1 | [`studio-xatlas-uv-provider.ts`](../apps/web/src/domains/creator/xatlas-uv/studio-xatlas-uv-provider.ts) |
 | three-mesh-bvh | 2,000,000 vertices/2,000,000 triangles; depth 48; query당 triangle tests 250,000/candidates 100,000; lasso 512 points; concurrent 4 | [`studio-three-mesh-bvh-provider.ts`](../apps/web/src/domains/creator/studio-three-mesh-bvh-provider.ts) |
-| glTF Transform | input/output 각각 256 MiB; operations 4; scenes 10,000; nodes 500,000; meshes 100,000; primitives 500,000; textures 20,000; concurrent 1 | [`studio-gltf-transform-provider.ts`](../apps/web/src/domains/creator/studio-gltf-transform-provider.ts) |
-| Command Journal | default records 2,048, actors 256, command payload 1 MiB, serialized journal 16 MiB; absolute serialized ceiling 64 MiB; ID/kind 160 code units | [`studio-command-journal.ts`](../apps/web/src/domains/creator/studio-command-journal.ts) |
-| OCCT | default timeout 120 s, 허용 1–300 s; shared Worker에서 active request 1개 | [`studio-occt-worker-client.ts`](../apps/web/src/domains/creator/studio-occt-worker-client.ts) |
+| glTF Transform | input/output 각각 256 MiB; operations 4; scenes 10,000; nodes 500,000; meshes 100,000; primitives 500,000; textures 20,000; concurrent 1 | [`studio-gltf-transform-provider.ts`](../apps/web/src/domains/creator/workspace/gltf-transform-provider.ts) |
+| Command Journal | default records 2,048, actors 256, command payload 1 MiB, serialized journal 16 MiB; absolute serialized ceiling 64 MiB; ID/kind 160 code units | [`studio-command-journal.ts`](../apps/web/src/domains/creator/hardware/command-journal.ts) |
+| OCCT | default timeout 120 s, 허용 1–300 s; shared Worker에서 active request 1개 | [`studio-occt-worker-client.ts`](../apps/web/src/domains/creator/workspace/occt-worker-client.ts) |
 
 Provider 최대치가 제품의 기본 admission limit라는 뜻은 아니다. 예를 들어 xatlas output 512 MiB는 provider의 최후 방어선이고, Tier 0/1 제품은 memory estimate에 따라 훨씬 일찍 거부하거나 분할해야 한다. 특히 OCCT, rhino3dm, web-ifc에는 입력 byte·entity·topology의 공통 admission receipt가 아직 부족하다. 이것은 Phase 0/P0의 보안·안정성 차단점이다.
 

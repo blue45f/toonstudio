@@ -22,7 +22,7 @@ import type {
   StudioAssetLibraryFieldLabelCode,
   StudioAssetLibraryOperationCode,
   StudioAssetLibraryRepositoryErrorSubcode,
-} from "../studio-asset-library-repository-error";
+} from "../assets/asset-library-repository-error";
 
 function resolveProducerError(
   key: string,

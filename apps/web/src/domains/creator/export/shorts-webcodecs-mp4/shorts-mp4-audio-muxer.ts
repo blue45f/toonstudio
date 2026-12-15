@@ -8,8 +8,8 @@
  *  3) 순수 16-bit PCM 합성기(`synthesizeShortsWavTrack`)로 RIFF/WAVE `.wav` 오디오 트랙을 함께 생성한다.
  */
 
-import type { StudioVideoEncoderProbe } from "../../studio-webcodecs-capability";
-import { mp4MimeType, muxMp4, type Mp4SampleInput } from "../../studio-webcodecs-mp4";
+import type { StudioVideoEncoderProbe } from "../../timeline/webcodecs-capability";
+import { mp4MimeType, muxMp4, type Mp4SampleInput } from "../../timeline/webcodecs-mp4";
 import {
   AVC1_CODEC_CANDIDATES,
   buildAvc1VideoEncoderConfig,

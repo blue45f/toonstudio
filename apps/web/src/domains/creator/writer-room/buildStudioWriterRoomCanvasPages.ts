@@ -1,11 +1,11 @@
 import { CANVAS_W } from "../studio-assets";
-import { uid } from "../studio-id";
+import { uid } from "../workspace/studio-id";
 import { PAGE_NAME_MAX, PAGE_NOTE_MAX } from "../studio-page-meta";
-import { layoutScenarioPanels } from "../studio-scenario-layout";
+import { layoutScenarioPanels } from "../workspace/scenario-layout";
 import { createSfxTextConfig, SFX_LIBRARY } from "../studio-sfx-presets";
 
 import type { El } from "../studio-element-model";
-import type { PageState } from "../studio-page-state";
+import type { PageState } from "../project/page-state";
 import type { StudioWriterRoomDocument } from "../studio-writer-room";
 import type { StudioWriterRoomCanvasProjectionResult } from "../studio-writer-room-canvas-projection";
 

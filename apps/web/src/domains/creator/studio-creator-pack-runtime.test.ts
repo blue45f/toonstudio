@@ -7,7 +7,7 @@ import {
 import {
   STUDIO_CREATOR_PACK_CATALOG,
   type StudioCreatorPackDefinition,
-} from "./studio-creator-pack-catalog";
+} from "./workspace/creator-pack-catalog";
 import {
   inspectStudioCreatorPackInstallState,
   installStudioCreatorPack,
@@ -22,11 +22,11 @@ import {
 import {
   STUDIO_MARKETPLACE_LIBRARY_STORAGE_KEY,
   loadStudioMarketplaceLibrary,
-} from "./studio-marketplace-packages";
+} from "./assets/marketplace-packages";
 import {
   listPalettes,
   savePalette,
-} from "./studio-palette-library";
+} from "./color/palette-library";
 
 function storage(): StudioCreatorPackStorage {
   const values = new Map<string, string>();

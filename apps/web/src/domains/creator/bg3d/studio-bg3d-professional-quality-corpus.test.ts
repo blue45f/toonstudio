@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { BG_SCENE_TEMPLATES } from "../studio-background-3d-scene-templates";
+import { BG_SCENE_TEMPLATES } from "../workspace/background-3d-scene-templates";
 import {
   STUDIO_BG3D_PROFESSIONAL_QUALITY_CORPUS,
   createStudioBg3dProfessionalBenchmarkManifest,

@@ -5,13 +5,13 @@ on:
     branches: [main]
     paths:
       - "apps/web/src/domains/creator/assistant/**"
-      - "apps/web/src/domains/creator/StudioCompanionAssistantDisplay*"
+      - "apps/web/src/domains/creator/workspace/StudioCompanionAssistantDisplay*"
       - "apps/web/src/domains/creator/StudioReferencePanel*"
-      - "apps/web/src/domains/creator/studio-reference-import*"
+      - "apps/web/src/domains/creator/workspace/reference-import*"
       - "apps/web/src/domains/creator/studio-workbench-*"
-      - "apps/web/src/domains/creator/use-studio-copy-feedback*"
+      - "apps/web/src/domains/creator/workspace/use-studio-copy-feedback*"
       - "apps/web/src/domains/creator/studio-panel-ui*"
-      - "apps/web/src/domains/creator/studio-sfx-lettering*"
+      - "apps/web/src/domains/creator/lettering/sfx-lettering*"
       - "pnpm-lock.yaml"
       - ".github/workflows/webtoon-assistant-regression.yml"
   schedule:
@@ -72,9 +72,9 @@ jobs:
           set +e
           pnpm exec vitest run \
             apps/web/src/domains/creator/assistant \
-            apps/web/src/domains/creator/StudioCompanionAssistantDisplay.test.tsx \
+            apps/web/src/domains/creator/workspace/StudioCompanionAssistantDisplay.test.tsx \
             apps/web/src/domains/creator/StudioReferencePanel.test.tsx \
-            apps/web/src/domains/creator/studio-reference-import \
+            apps/web/src/domains/creator/workspace/reference-import \
             apps/web/src/domains/creator/studio-workbench-tabs.test.tsx \
             apps/web/src/domains/creator/studio-sfx-lettering.test.ts \
             --reporter=json \

@@ -1,6 +1,6 @@
 /** 포저와 캐릭터 셰이퍼가 함께 쓰는 3D 뷰포트다. */
 import { createStudio3dPointerEvents } from "../scene-3d/studio-3d-pointer-events";
-import { CharacterShaperOrbitControls } from "../character-shaper/CharacterShaperOrbitControls";
+import { CharacterShaperOrbitControls } from "../character-platform/sculpt-workspace/CharacterSculptOrbitControls";
 import { Canvas, useFrame } from "@react-three/fiber";
 import {
   AlertTriangle,
@@ -24,7 +24,7 @@ import {
 } from "./studio-vrm-pose-balance";
 import { useStudioVrmViewportBudget } from "./useStudioVrmViewportBudget";
 import type { StudioVrmIkConstraint } from "./studio-vrm-scene-document";
-import { StudioToolHintTarget } from "../StudioToolHint";
+import { StudioToolHintTarget } from "../inspector/StudioToolHint";
 import {
   enabledStudioVrmIkPolesSceneLocal,
   enabledStudioVrmIkTargetsSceneLocal,
@@ -72,7 +72,7 @@ import type {
   VRM,
   VRMHumanBoneName,
 } from "@pixiv/three-vrm";
-import type { CharacterVector3 } from "../character-platform/pose/character-pose-v2";
+import type { CharacterVector3 } from "../character-platform/pose/character-pose";
 
 /** 균형·접지 판정에 필요한 본 — 질량 세그먼트와 접점 후보를 함께 커버한다. */
 const POSE_BALANCE_BONES = [

@@ -17,9 +17,9 @@
  *   문자열로 잇지 않고 필드끼리 비교한다.
  */
 import { isMovingImage, studioComicOcrReservedSourceCode } from "../onnx-comic-ocr/studio-comic-ocr-geometry";
-import { elementLabel } from "../studio-element-label";
-import { studioFillLayerPageBounds, studioFillPageBoundsIntersect, type StudioFillReferenceLayer } from "../studio-fill-reference";
-import { isEffectivelyHidden, type LayerGroup } from "../studio-layers";
+import { elementLabel } from "../workspace/element-label";
+import { studioFillLayerPageBounds, studioFillPageBoundsIntersect, type StudioFillReferenceLayer } from "../fill/fill-reference";
+import { isEffectivelyHidden, type LayerGroup } from "../layer/layers";
 
 import type { El } from "../studio-element-model";
 

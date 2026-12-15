@@ -8,7 +8,7 @@ import { applyStudioBg3dPrimitiveEditWorkspace } from "./studio-bg3d-primitive-e
 import { createStudioBg3dPrimitiveEditHost, createStudioBg3dPrimitiveEditHostPorts } from "./studio-bg3d-primitive-edit-host";
 import { createDefaultStudioBg3dSceneDocument } from "./studio-bg3d-scene-document";
 
-import type { BgPrimitive } from "../studio-background-3d-metadata";
+import type { BgPrimitive } from "../workspace/background-3d-metadata";
 import type { Bg3dModelLibraryEntry, Bg3dVerifiedStoredRecord } from "./studio-bg3d-model-library-loader";
 import type { StudioBg3dPrimitiveEditEditorHost } from "./studio-bg3d-primitive-edit-host";
 import type { StudioBg3dPrimitiveEditOrchestratorHost } from "./studio-bg3d-primitive-edit-orchestrator";

@@ -18,7 +18,7 @@ import {
 
 import type { CharacterGroomDocument, CharacterGroomProfile } from "../groom/character-groom-document";
 import type { CharacterGroomRuntimeState } from "../groom/use-character-groom-runtime";
-import type { CharacterDocumentV3 } from "../document/character-document-v3";
+import type { CharacterDocumentV3 } from "../document/character-document-document";
 import type { CharacterAuthoringAuthorityHookResult } from "./use-character-authoring-authority";
 
 import { useT } from "@/shared/lib/i18n";

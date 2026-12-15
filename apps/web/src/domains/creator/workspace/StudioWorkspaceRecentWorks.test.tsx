@@ -3,8 +3,8 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import type { StudioProjectLibraryEntry } from "../studio-project-library-reader";
-import { createStudioProjectDocument, trashStudioProjectDocument } from "../studio-project-document-store";
+import type { StudioProjectLibraryEntry } from "../project/project-library-reader";
+import { createStudioProjectDocument, trashStudioProjectDocument } from "../project/project-document-store";
 import { StudioWorkspaceRecentWorks } from "./StudioWorkspaceRecentWorks";
 
 function entry(overrides: Partial<StudioProjectLibraryEntry> = {}): StudioProjectLibraryEntry {

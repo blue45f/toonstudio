@@ -5,7 +5,7 @@
  * `() => import(...)` 동적 로더로만 등록해 초기 정적 그래프(`studio-eager-graph`)를
  * 0바이트도 늘리지 않는다. 정적 `import`는 경량 계약(`studio-intent-lazy-loader`)만 허용한다.
  */
-import { createStudioIntentLazyLoader, type StudioIntentLazyLoader } from "../studio-intent-lazy-loader";
+import { createStudioIntentLazyLoader, type StudioIntentLazyLoader } from "../workspace/intent-lazy-loader";
 
 export type StudioEcosystemSurfaceKind = "panel" | "overlay" | "drawer" | "engine";
 export type StudioEcosystemAvailabilityStatus = "ui-ready" | "engine-ready" | "planned";
@@ -130,10 +130,10 @@ export const STUDIO_ECOSYSTEM_LAZY_ENTRIES: readonly StudioEcosystemLazyEntry[] 
   // ── Wave 3 & 4 RT: 경쟁 5종 초격차 UI & 3D 브리지 ──────────────────────
   liveEntry("head-mixer-3d-panel", "3D 두상 믹서 패널", "panel", "ui-ready",
     "../character-shaper/Studio3dHeadMixerPanel", "Studio3dHeadMixerPanel",
-    () => import("../character-shaper/Studio3dHeadMixerPanel")),
+    () => import("../character-platform/sculpt-workspace/Studio3dHeadMixerPanel")),
   liveEntry("body-ratio-matrix-pad", "2D 체형 비율 매트릭스 패드", "panel", "ui-ready",
     "../character-shaper/StudioBodyRatioMatrixPad", "StudioBodyRatioMatrixPad",
-    () => import("../character-shaper/StudioBodyRatioMatrixPad")),
+    () => import("../character-platform/sculpt-workspace/StudioBodyRatioMatrixPad")),
   liveEntry("hand-pose-triangle-pad", "4영역 손 포즈 삼각형 패드", "panel", "ui-ready",
     "../vrm/StudioHandPoseTrianglePad", "StudioHandPoseTrianglePad",
     () => import("../vrm/StudioHandPoseTrianglePad")),
@@ -157,10 +157,10 @@ export const STUDIO_ECOSYSTEM_LAZY_ENTRIES: readonly StudioEcosystemLazyEntry[] 
     () => import("../lt-convert/studio-lt-vector-brush-style")),
   liveEntry("radial-pie-3d-menu", "3D 방사형 파이 메뉴", "overlay", "ui-ready",
     "../studio-3d-ui/Studio3dRadialPieMenu", "Studio3dRadialPieMenu",
-    () => import("../studio-3d-ui/Studio3dRadialPieMenu")),
+    () => import("../scene-3d/viewport-ui/Studio3dRadialPieMenu")),
   liveEntry("unified-3d-stage-shell", "통합 4단계 3D 스테이지 셸", "panel", "ui-ready",
     "../studio-3d-ui/StudioUnified3dStageShell", "StudioUnified3dStageShell",
-    () => import("../studio-3d-ui/StudioUnified3dStageShell")),
+    () => import("../scene-3d/viewport-ui/StudioUnified3dStageShell")),
   liveEntry("false-perspective-3d-engine", "3D 과장 원근·부위 강조 셰이더", "engine", "engine-ready",
     "../scene-3d/studio-3d-false-perspective-shader", "evaluateFalsePerspectiveVertex",
     () => import("../scene-3d/studio-3d-false-perspective-shader")),
@@ -230,8 +230,8 @@ export const STUDIO_ECOSYSTEM_LAZY_ENTRIES: readonly StudioEcosystemLazyEntry[] 
     "@toonstudio/studio-brush-platform/natural-media", "evaluateDipPenRailroadingProfile",
     () => import("@toonstudio/studio-brush-platform/natural-media")),
   liveEntry("shaper-15-slot-package", "캐릭터 15슬롯·94프리셋 호환성 계약", "engine", "engine-ready",
-    "@toonstudio/studio-project-model/shaper-slots", "validateShaperSlotAssignment",
-    () => import("@toonstudio/studio-project-model/shaper-slots")),
+    "@toonstudio/studio-project-model/character-slots", "validateShaperSlotAssignment",
+    () => import("@toonstudio/studio-project-model/character-slots")),
   liveEntry("clip-vector-sut-package", "외부 원고 벡터·스크린톤·브러시 소재 파서", "engine", "engine-ready",
     "@toonstudio/studio-format-gateway", "parseClipVectorStrokeBlob",
     () => import("@toonstudio/studio-format-gateway")),
@@ -290,7 +290,7 @@ export const STUDIO_ECOSYSTEM_LAZY_ENTRIES: readonly StudioEcosystemLazyEntry[] 
     () => import("../scene-3d/studio-mannequin-screen-space-pose")),
   liveEntry("reference-pro-overlay-engine", "클릭-스루 트레이싱 레퍼런스 오버레이", "overlay", "engine-ready",
     "../companion/studio-reference-pro-overlay", "createReferenceProOverlayDocument",
-    () => import("../companion/studio-reference-pro-overlay")),
+    () => import("../companion/studio-reference-overlay")),
   liveEntry("asset-color-smart-folder-engine", "지각 색 유사도 검색·스마트 폴더", "engine", "engine-ready",
     "../asset-workspace/studio-asset-color-smart-folder-index", "queryAssetsByColorSimilarity",
     () => import("../asset-workspace/studio-asset-color-smart-folder-index")),
@@ -323,7 +323,7 @@ export const STUDIO_ECOSYSTEM_LAZY_ENTRIES: readonly StudioEcosystemLazyEntry[] 
     () => import("../character-platform/groom/character-groom-guide-cage-mesh")),
   liveEntry("autophysics-trajectory-engine", "다중 프레임 물리 무게중심·궤적 솔버", "engine", "engine-ready",
     "../character-platform/pose-v3/character-autophysics-trajectory-solver", "solveAutoPhysicsTrajectory",
-    () => import("../character-platform/pose-v3/character-autophysics-trajectory-solver")),
+    () => import("../character-platform/pose-document/character-autophysics-trajectory-solver")),
   liveEntry("vrm-video-mocap-engine", "로컬 단안 영상 3D 모캡·발 고정", "engine", "engine-ready",
     "../vrm/studio-vrm-video-mocap-pipeline", "retargetLandmarkFrameToVrmPose",
     () => import("../vrm/studio-vrm-video-mocap-pipeline")),
@@ -354,8 +354,8 @@ export const STUDIO_ECOSYSTEM_LAZY_ENTRIES: readonly StudioEcosystemLazyEntry[] 
     "../ai/node-pipeline/studio-ai-node-graph-engine", "createAiNodeGraph",
     () => import("../ai/node-pipeline/studio-ai-node-graph-engine")),
   liveEntry("fresh-ideas-workbench", "아이디어 리믹스 · 5-Lens 콘티 작업대", "panel", "ui-ready",
-    "../public/fresh-ideas-workbench", "StudioFreshIdeasV2WorkbenchCard",
-    () => import("../public/fresh-ideas-workbench")),
+    "../public/editorial-remix-workbench", "StudioFreshIdeasV2WorkbenchCard",
+    () => import("../public/editorial-remix-workbench")),
 ]);
 
 const LAZY_ENTRY_BY_ID = new Map<StudioEcosystemLoaderId, StudioEcosystemLazyEntry>(

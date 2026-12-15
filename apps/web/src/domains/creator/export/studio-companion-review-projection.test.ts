@@ -19,7 +19,7 @@ import {
   planStudioCompanionExternalScreenPlacement,
   planStudioCompanionNavigatorCapture,
   studioCompanionPlacementWindowFeatures,
-} from "../studio-companion-review-projection";
+} from "../workspace/companion-review-projection";
 
 function projection() {
   return createStudioCompanionReviewProjection({

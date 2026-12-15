@@ -173,8 +173,8 @@ export const ENGINEERING_FIELD_NOTES = [
     evidence: [
       { kind: "code", path: "apps/web/src/domains/creator/bg3d/studio-bg3d-glb-validation-worker-client.ts", label: { ko: "GLB 검증 Worker 수명·요청 계약", en: "GLB validation worker lifecycle and request contract" } },
       { kind: "code", path: "apps/web/src/domains/creator/render/studio-gpu-bristle.worker.ts", label: { ko: "GPU 브리슬 브러시 Worker", en: "GPU bristle brush worker" } },
-      { kind: "code", path: "apps/web/src/domains/creator/studio-local-database.worker.ts", label: { ko: "로컬 SQLite 전용 Worker", en: "Dedicated local SQLite worker" } },
-      { kind: "test", path: "apps/web/src/domains/creator/studio-raster-worker-queue-stability.test.ts", label: { ko: "Worker 큐·유휴 안정성 회귀", en: "Worker queue and idle stability regression" } },
+      { kind: "code", path: "apps/web/src/domains/creator/workspace/local-database.worker.ts", label: { ko: "로컬 SQLite 전용 Worker", en: "Dedicated local SQLite worker" } },
+      { kind: "test", path: "apps/web/src/domains/creator/render/raster-worker-queue-stability.test.ts", label: { ko: "Worker 큐·유휴 안정성 회귀", en: "Worker queue and idle stability regression" } },
     ],
     reuseSteps: [
       { ko: "CPU 시간뿐 아니라 payload 크기·복사 비용·메모리 수명을 포함한 Worker 후보를 고릅니다.", en: "Choose worker candidates using CPU time, payload size, copy cost and memory lifetime." },
@@ -347,9 +347,9 @@ export const ENGINEERING_FIELD_NOTES = [
     technologies: ["ONNX Runtime Web", "WebGPU execution provider", "WASM execution provider", "MediaPipe Tasks Vision", "model SHA-256", "tensor byte budget", "epoch fencing", "FIFO task arbiter"],
     evidence: [
       { kind: "code", path: "apps/web/src/domains/creator/studio-onnx-inference-provider.ts", label: { ko: "ONNX 모델, provider, budget, epoch 계약", en: "ONNX model, provider, budget and epoch contract" } },
-      { kind: "test", path: "apps/web/src/domains/creator/studio-onnx-inference-provider-boundary.test.ts", label: { ko: "범용 provider의 backend 자동 fallback 금지와 경계 회귀", en: "Generic-provider no-auto-fallback and boundary regressions" } },
-      { kind: "code", path: "apps/web/src/domains/creator/studio-mediapipe-vision-init-arbiter.ts", label: { ko: "MediaPipe process-wide 초기화 arbiter", en: "Process-wide MediaPipe initialization arbiter" } },
-      { kind: "test", path: "apps/web/src/domains/creator/studio-mediapipe-vision-init-arbiter.test.ts", label: { ko: "FIFO, abort, module retry 회귀", en: "FIFO, abort and module-retry regressions" } },
+      { kind: "test", path: "apps/web/src/domains/creator/wasm64/onnx-inference-provider-boundary.test.ts", label: { ko: "범용 provider의 backend 자동 fallback 금지와 경계 회귀", en: "Generic-provider no-auto-fallback and boundary regressions" } },
+      { kind: "code", path: "apps/web/src/domains/creator/workspace/mediapipe-vision-init-arbiter.ts", label: { ko: "MediaPipe process-wide 초기화 arbiter", en: "Process-wide MediaPipe initialization arbiter" } },
+      { kind: "test", path: "apps/web/src/domains/creator/workspace/mediapipe-vision-init-arbiter.test.ts", label: { ko: "FIFO, abort, module retry 회귀", en: "FIFO, abort and module-retry regressions" } },
     ],
     reuseSteps: [
       { ko: "모델 파일을 코드 의존성이 아니라 버전, digest, schema가 있는 배포 자산으로 등록합니다.", en: "Register model files as versioned, digested, schema-bound release assets rather than code dependencies." },
@@ -616,7 +616,7 @@ export const ENGINEERING_FIELD_NOTES = [
     },
     technologies: ["OPFS", "SQLite WASM", "append-only revision", "SHA-256", "compare-and-swap", "recovery journal", "last-known-good", "device-loss fencing"],
     evidence: [
-      { kind: "code", path: "apps/web/src/domains/creator/studio-opfs-recovery-journal.ts", label: { ko: "OPFS 복구 journal", en: "OPFS recovery journal" } },
+      { kind: "code", path: "apps/web/src/domains/creator/storage/opfs-recovery-journal.ts", label: { ko: "OPFS 복구 journal", en: "OPFS recovery journal" } },
       { kind: "code", path: "apps/web/src/domains/creator/studio-device-loss-recovery.ts", label: { ko: "GPU device loss 복구 상태", en: "GPU device-loss recovery state" } },
       { kind: "code", path: "apps/web/src/domains/creator/live/studio-crdt-recovery-vault.ts", label: { ko: "CRDT 복구 vault", en: "CRDT recovery vault" } },
       { kind: "document", path: "docs/adr/0013-v12-external-recovery-package-cas.md", label: { ko: "외부 복구 패키지 CAS 결정", en: "External recovery package CAS decision" } },
@@ -659,7 +659,7 @@ export const ENGINEERING_FIELD_NOTES = [
     },
     technologies: ["bundle activation ratchet", "dirty-region rendering", "retained GPU resources", "cold/hot path budgets", "long-stroke benchmark", "long-session soak", "quality-preserving cost policy"],
     evidence: [
-      { kind: "code", path: "apps/web/src/domains/creator/studio-performance-budget.ts", label: { ko: "Studio 성능 예산 모델", en: "Studio performance budget model" } },
+      { kind: "code", path: "apps/web/src/domains/creator/workspace/performance-budget.ts", label: { ko: "Studio 성능 예산 모델", en: "Studio performance budget model" } },
       { kind: "test", path: "scripts/__tests__/check-studio-bundle-ratchet.test.mjs", label: { ko: "번들 activation 회귀 gate", en: "Bundle activation regression gate" } },
       { kind: "workflow", path: "scripts/verify-studio-long-session.mts", label: { ko: "장시간 session·GPU 진단", en: "Long-session and GPU diagnostics" } },
       { kind: "document", path: "docs/operations/quality-preserving-cost-policy.md", label: { ko: "품질을 보존하는 비용 정책", en: "Quality-preserving cost policy" } },
@@ -763,7 +763,7 @@ export const ENGINEERING_OPEN_APIS = [
     access: { ko: "BYOK Access Key(현재 탭 sessionStorage)로 브라우저에서 고정된 https://api.unsplash.com을 직접 호출하며 서버를 거치지 않음. 운영 CSP connect-src에도 이 호스트가 등록됨", en: "Calls the fixed https://api.unsplash.com directly from the browser with a BYOK access key held in the current tab's sessionStorage, with no server hop; the production CSP connect-src also registers this host" },
     rightsGate: { ko: "API terms, attribution, download tracking 조건을 코드 라이선스와 별도로 다루며, 클라이언트가 사진마다 크레딧(UTM 포함)을 만들고 사용 시 download_location을 호출", en: "Handles API terms, attribution and download-tracking obligations separately from code licensing; the client builds a credit with UTM parameters per photo and calls download_location on use" },
     resilience: { ko: "키가 없으면 기능을 비활성으로 표시하고 다른 유료 키로 자동 fallback하지 않음", en: "Shows the feature as unavailable without a key and never falls back to another paid credential" },
-    evidence: [{ kind: "code", path: "apps/web/src/domains/creator/studio-stock-image-client.ts", label: { ko: "BYOK Unsplash 클라이언트(고정 baseURL, 크레딧, download_location)", en: "BYOK Unsplash client (fixed baseURL, credits, download_location)" } }],
+    evidence: [{ kind: "code", path: "apps/web/src/domains/creator/workspace/stock-image-client.ts", label: { ko: "BYOK Unsplash 클라이언트(고정 baseURL, 크레딧, download_location)", en: "BYOK Unsplash client (fixed baseURL, credits, download_location)" } }],
     officialUrl: "https://unsplash.com/developers",
   },
 ] as const satisfies readonly EngineeringOpenApiNote[];
@@ -845,7 +845,7 @@ export const ENGINEERING_TROUBLESHOOTING_CASES = [
     fix: { ko: "prepare→digest→journal→pointer commit→cleanup 순서와 recovery marker를 도입해 시작 시 마지막 완전 checkpoint를 재구성합니다.", en: "A prepare→digest→journal→pointer-commit→cleanup sequence and recovery markers reconstruct the last complete checkpoint at startup." },
     prevention: { ko: "각 단계 직후 강제 종료, 손상 chunk, quota 초과, stale pointer와 cleanup 재진입을 fault-injection으로 검증합니다.", en: "Fault injection terminates after every stage and covers corrupt chunks, quota exhaustion, stale pointers and cleanup re-entry." },
     evidence: [
-      { kind: "code", path: "apps/web/src/domains/creator/studio-opfs-recovery-journal.ts", label: { ko: "OPFS journal", en: "OPFS journal" } },
+      { kind: "code", path: "apps/web/src/domains/creator/storage/opfs-recovery-journal.ts", label: { ko: "OPFS journal", en: "OPFS journal" } },
       { kind: "test", path: "apps/web/src/domains/creator/studio-opfs-recovery-runtime.test.ts", label: { ko: "부분 commit 복구 회귀", en: "Partial-commit recovery regression" } },
     ],
   },
@@ -886,8 +886,8 @@ export const ENGINEERING_TROUBLESHOOTING_CASES = [
     fix: { ko: "모든 Vision task 생성을 process-wide FIFO arbiter로 직렬화하고, 시작 전 abort된 요청은 queue에서 제거하며 module import 실패는 다음 시도에서 재생성하도록 했습니다.", en: "All Vision task creation is serialized through a process-wide FIFO arbiter; requests aborted before start leave the queue, and module-import failure resets for a clean retry." },
     prevention: { ko: "서로 다른 owner 동시 요청, queued abort, active 작업 실패, module import retry와 순서 보존을 단위 테스트합니다.", en: "Unit tests cover concurrent owners, queued aborts, active-task failure, module-import retry and FIFO ordering." },
     evidence: [
-      { kind: "code", path: "apps/web/src/domains/creator/studio-mediapipe-vision-init-arbiter.ts", label: { ko: "process-wide FIFO arbiter", en: "Process-wide FIFO arbiter" } },
-      { kind: "test", path: "apps/web/src/domains/creator/studio-mediapipe-vision-init-arbiter.test.ts", label: { ko: "동시 초기화, abort, retry 회귀", en: "Concurrent initialization, abort and retry regressions" } },
+      { kind: "code", path: "apps/web/src/domains/creator/workspace/mediapipe-vision-init-arbiter.ts", label: { ko: "process-wide FIFO arbiter", en: "Process-wide FIFO arbiter" } },
+      { kind: "test", path: "apps/web/src/domains/creator/workspace/mediapipe-vision-init-arbiter.test.ts", label: { ko: "동시 초기화, abort, retry 회귀", en: "Concurrent initialization, abort and retry regressions" } },
     ],
   },
   {

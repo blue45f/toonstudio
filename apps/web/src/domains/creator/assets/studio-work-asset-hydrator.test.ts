@@ -1,17 +1,17 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { StudioWorkAssetRequestError } from "../studio-work-asset-client";
+import { StudioWorkAssetRequestError } from "../project/work-asset-client";
 import {
   studioWorkAssetResidentByteCost,
   StudioWorkAssetHydrator,
-} from "../studio-work-asset-hydrator";
-import { createStudioWorkAssetHydratorRuntime } from "../studio-work-asset-hydrator-runtime";
+} from "../project/work-asset-hydrator";
+import { createStudioWorkAssetHydratorRuntime } from "../project/work-asset-hydrator-runtime";
 
 import type {
   DownloadedStudioWorkAsset,
   StudioWorkAssetReference,
-} from "../studio-work-asset-client";
-import type { StudioWorkAssetHydratorDependencies } from "../studio-work-asset-hydrator";
+} from "../project/work-asset-client";
+import type { StudioWorkAssetHydratorDependencies } from "../project/work-asset-hydrator";
 
 const reference = { assetId: "asset-1", elementType: "image" as const };
 

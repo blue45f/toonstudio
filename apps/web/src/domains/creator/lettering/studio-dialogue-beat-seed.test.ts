@@ -4,8 +4,8 @@ import { parseDialogueScript } from "../studio-dialogue";
 import {
   deriveDialogueSeedFromBeats,
   seedDialogueBubblesFromBeats,
-} from "../studio-dialogue-beat-seed";
-import type { StudioStoryBeat } from "../studio-storyboard-planner";
+} from "./dialogue-beat-seed";
+import type { StudioStoryBeat } from "../planning/storyboard-planner";
 
 function beat(partial: Partial<StudioStoryBeat> & { id: string }): StudioStoryBeat {
   return {

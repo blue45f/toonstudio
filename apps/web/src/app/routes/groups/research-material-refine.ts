@@ -12,7 +12,7 @@ import {
  *   네트워크 예외는 그대로 던지며, 호출한 허브가 조용히 규칙 기반 해석을 유지한다.
  */
 export async function refineMaterialSentenceWithFreeAi(sentence: string, signal: AbortSignal): Promise<string | null> {
-  const { completeAutomaticFreeText } = await import("@/domains/creator/studio-server-ai-client");
+  const { completeAutomaticFreeText } = await import("@/domains/creator/workspace/server-ai-client");
   const prompt = materialRefinePrompt(sentence);
   const result = await completeAutomaticFreeText(prompt.system, prompt.user, signal);
   return result.ok ? parseRefinedMaterialSentence(result.data.content, sentence) : null;

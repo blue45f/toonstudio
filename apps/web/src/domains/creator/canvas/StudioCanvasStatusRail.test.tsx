@@ -12,7 +12,7 @@ import {
   type StudioCanvasStickyBannersContext,
 } from "./StudioCanvasStickyBanners";
 
-import { activateStudioRejectedStrokeRecovery, setStudioRejectedStrokeStorageError } from "../studio-rejected-stroke-recovery";
+import { activateStudioRejectedStrokeRecovery, setStudioRejectedStrokeStorageError } from "../workspace/rejected-stroke-recovery";
 import type { ReactNode } from "react";
 import { DrawingClarityContext } from "../studio-cuttoon-editor/StudioDrawingClarityContext";
 
@@ -30,7 +30,7 @@ vi.mock("../studio-page-lazy-ui", () => ({
   StudioLivePresenceDockConnected: () => <button type="button">팀원 보기</button>,
 }));
 
-vi.mock("../studio-view-tools-hud-loader", () => ({
+vi.mock("../workspace/view-tools-hud-loader", () => ({
   StudioViewToolsHud: ({ mode, onClose }: { mode: string; onClose: () => void }) => (
     <div role="toolbar" aria-label={`${mode} view controls`}>
       <button type="button" onClick={onClose}>보기 닫기</button>
@@ -38,7 +38,7 @@ vi.mock("../studio-view-tools-hud-loader", () => ({
   ),
 }));
 
-vi.mock("../StudioToolHint", () => ({
+vi.mock("../inspector/StudioToolHint", () => ({
   StudioToolHintTarget: ({
     hint,
     children,

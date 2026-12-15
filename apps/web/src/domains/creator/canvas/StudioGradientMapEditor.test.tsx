@@ -10,8 +10,8 @@ import { StudioSmartFiltersPanel } from "../StudioSmartFiltersPanel";
 import {
   normalizeStudioAdjustmentStack, serializeStudioAdjustmentStack,
   studioAdjustmentOperationToFilterFields, type StudioAdjustmentStack,
-} from "../studio-adjustment-stack";
-import { applyGradientMap } from "../studio-gradient-map";
+} from "../filter/adjustment-stack";
+import { applyGradientMap } from "../workspace/gradient-map";
 
 afterEach(() => {
   cleanup();

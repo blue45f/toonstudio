@@ -165,18 +165,18 @@ CSP의 브러시 크기 상한(2,000 px)과 PRO/EX 캔버스 상한은 비공식
 - [ADR-0008 라이선스 격리 정책](../adr/0008-license-isolation-policy.md), [ADR-0017 대안 엔진 레인](../adr/0017-vello-gap-alternative-engine-lanes.md),
   [ADR-0018 자동 폴백 금지](../adr/0018-no-automatic-engine-fallback-vello-primary.md), [ADR-0021 획 예산](../adr/0021-stroke-budget-myb-disposition-execution-profiles.md)
 - [Vello 기준선 핀](vello-baseline.md), [KM 안료 검토](brush-spectral-km-20260920.md), [브러시 엔진 v7 재질 설계](../brush-engine-v7-material-design.md)
-- [apps/brush-lab README](../../apps/brush-lab/README.md), [brush-lab 스파이크 실험 기록](../../apps/brush-lab/docs/experiments/2026-10-08-physics-input-pigment-spikes.md)
+- [apps/brush-lab README](../../apps/brush-lab/README.md), [brush-lab 스파이크 실험 기록](../../apps/brush-lab/docs/experiments/physics-input-pigment-spikes.md)
 
 ## 7. 스파이크 평가 라이브러리 (2026-10-08)
 
 스파이크 5건(SP-A~E)이 평가한 라이브러리의 라이선스 판정이다. 상세 결과·수치·한계는
-[brush-lab 스파이크 실험 기록](../../apps/brush-lab/docs/experiments/2026-10-08-physics-input-pigment-spikes.md)이 권위다.
+[brush-lab 스파이크 실험 기록](../../apps/brush-lab/docs/experiments/physics-input-pigment-spikes.md)이 권위다.
 
 - **확인 방법 열**: `설치본`은 샌드박스에 `npm install --ignore-scripts`로 설치한 패키지의 `LICENSE`와 `package.json`을 직접 읽은 것이다.
   `원격`은 crates.io API·GitHub raw 등 외부 조회이고, 설치본으로 확인하지 못한 부분을 뜻한다. `미설치`는 설치하지 않았다는 뜻이다.
 - **채택 상태 열**(2026-10-08 BL-3 통합으로 갱신): 스파이크 권고 어휘(`adopt-*`·`experiment-only`·`defer`·`reject`) 뒤에 **저장소 반영 상태**를 `→`로 덧붙였다.
   반영 상태 어휘: `반영(레인)`·`반영(수식 재구현)`·`반영(파생 데이터)`·`미반영`(저장소에 들이지 않음). 구현 위치·수치·한계는
-  [스파이크 기록 8절](../../apps/brush-lab/docs/experiments/2026-10-08-physics-input-pigment-spikes.md)이 권위다.
+  [스파이크 기록 8절](../../apps/brush-lab/docs/experiments/physics-input-pigment-spikes.md)이 권위다.
   의존성 추가는 통합 담당이 하고, `review` 판정은 법무 검토 전 채택하지 않는다([license-policy](../../apps/brush-lab/docs/license-policy.md) 1절).
 - 상용 판정 어휘는 license-policy의 `ok`·`review`·`reject`를 따른다.
 

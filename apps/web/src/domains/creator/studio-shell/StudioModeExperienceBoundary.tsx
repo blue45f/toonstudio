@@ -21,20 +21,20 @@ import {
 import "../ai/studio-free-image-layer-edit-i18n";
 import { requestStudioShadingAssistOpen, studioShadingAssistRouteNoticeKey } from "../shading/studio-shading-assist-open-request";
 import "../shading/studio-shading-depth-i18n";
-import { setStudioDocument3dTool, studioDocumentWorkspaceToLegacySurface } from "../studio-document-workspace";
-import { studioModeHandoffsFor, executeStudioModeHandoff } from "../studio-mode-handoff";
-import { studioProjectFormatProfile } from "../studio-project-format-catalog";
-import type { StudioWorkspaceMode } from "../studio-project-definition";
-import { resolveStudioRuntimeMode, studioModeLabel, studioModeProfile } from "../studio-mode-profile";
+import { setStudioDocument3dTool, studioDocumentWorkspaceToLegacySurface } from "../project/document-workspace";
+import { studioModeHandoffsFor, executeStudioModeHandoff } from "../workspace/mode-handoff";
+import { studioProjectFormatProfile } from "../project/project-format-catalog";
+import type { StudioWorkspaceMode } from "../project/project-definition";
+import { resolveStudioRuntimeMode, studioModeLabel, studioModeProfile } from "../workspace/mode-profile";
 import {
   readStudioProjectDocuments,
   STUDIO_PROJECT_DOCUMENTS_UPDATED_EVENT,
   type StudioDocumentWorkspace,
-} from "../studio-project-document-store";
+} from "../project/project-document-store";
 import {
   readStudioProjectLibrary,
   STUDIO_PROJECT_LIBRARY_UPDATED_EVENT,
-} from "../studio-project-library-store";
+} from "../project/project-library-store";
 
 const AI_ACTION_LABELS: Readonly<Record<string, { ko: string; en: string }>> = {
   "script-to-panels": { ko: "대본 → 컷", en: "Script → panels" },

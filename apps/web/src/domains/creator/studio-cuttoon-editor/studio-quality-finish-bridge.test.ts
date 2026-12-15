@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { inspectStudioQualityFinishSupplement } from "../studio-quality-finish-bridge";
+import { inspectStudioQualityFinishSupplement } from "../workspace/quality-finish-bridge";
 import { inspectStudioQuality } from "../studio-quality-inspection";
 
 import type { StudioFinishQualityResult, StudioFinishQualityIssue } from "../studio-finish-quality";

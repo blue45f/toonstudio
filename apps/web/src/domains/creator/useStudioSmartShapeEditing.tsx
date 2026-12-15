@@ -2,9 +2,9 @@ import { r3c07StatusText } from "./status-i18n/studio-panel-extended-status-i18n
 import { Suspense, useState } from "react";
 
 import { StudioSmartShapeEditDialog } from "./studio-page-lazy-ui";
-import { recentStudioSmartShapeStroke, studioSmartShapeEditReason } from "./studio-smart-shape-snapshot";
+import { recentStudioSmartShapeStroke, studioSmartShapeEditReason } from "./workspace/smart-shape-snapshot";
 
-import type { StudioEditorMutationTicket } from "./studio-editor-scope";
+import type { StudioEditorMutationTicket } from "./workspace/editor-scope";
 import type { DrawEl, El } from "./studio-element-model";
 
 interface SmartShapeEditingOptions {

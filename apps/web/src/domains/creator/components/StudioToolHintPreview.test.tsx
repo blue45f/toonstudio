@@ -8,7 +8,7 @@ import {
 import {
   STUDIO_TOOL_HINT_PREVIEW_KINDS,
   studioToolHintPreviewSpecFromRuntime,
-} from "../studio-tool-hint-preview-kind";
+} from "../inspector/tool-hint-preview-kind";
 
 import {
   StudioToolHintPreview,

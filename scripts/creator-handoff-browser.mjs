@@ -37,7 +37,7 @@ const selectedTheme = process.env.CREATOR_HANDOFF_BROWSER_THEME;
 if (selected && !profiles.some((profile) => profile.name === selected)) throw new Error("PROFILE은 desktop 또는 mobile이어야 합니다.");
 if (selectedTheme && !themes.includes(selectedTheme)) throw new Error("THEME은 light, dark 또는 contrast여야 합니다.");
 const required = [fixtureFile, join(root, "apps/web/vite.config.ts"),
-  join(root, "apps/web/src/domains/creator/planning/plotr/story-manuscript-pdf.ts"),
+  join(root, "apps/web/src/domains/creator/planning/story-beats/story-manuscript-pdf.ts"),
   join(root, "e2e/fixtures/creator-handoff-browser-tracking.ts"),
   join(root, "e2e/fixtures/creator-handoff-browser-webm.ts"),
   join(root, "apps/web/src/domains/creator/generative/creative-tools/CreativeMaskMovement.tsx"),

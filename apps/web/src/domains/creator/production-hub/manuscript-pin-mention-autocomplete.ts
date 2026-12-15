@@ -19,7 +19,7 @@ import {
   type SyntheticEvent,
 } from "react";
 
-import type { StudioCommentActor } from "../studio-comments";
+import type { StudioCommentActor } from "../review/comments";
 import {
   extractMentionNamesFromBody,
   type ManuscriptPinAssigneeOption,

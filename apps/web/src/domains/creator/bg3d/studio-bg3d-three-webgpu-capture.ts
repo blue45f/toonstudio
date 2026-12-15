@@ -36,8 +36,8 @@ import * as THREE from "three";
 import { beginStudioMToonGeometryScope, type StudioMToonGeometryScope } from "../mesh-materials/studio-mtoon-geometry-scope";
 import { createStudioMToonNodeGeometryPass } from "../mesh-materials/studio-mtoon-node-geometry-pass";
 import { studioThreeNodePackDepthToRgba } from "../mesh-materials/studio-three-node-depth-packing";
-import { createStudioScene3dResourcePool } from "../scene3d/studio-scene3d-resource-pool";
-import { registerStudioScene3dResourceOwner } from "../scene3d/studio-scene3d-resource-owner";
+import { createStudioScene3dResourcePool } from "../scene-3d/core-runtime/studio-scene3d-resource-pool";
+import { registerStudioScene3dResourceOwner } from "../scene-3d/core-runtime/studio-scene3d-resource-owner";
 import {
   Fn,
   depth as fragmentDepth,

@@ -5,7 +5,7 @@ import { compileCanonScenePrompt } from "./canon/studio-character-canon-prompt";
 
 const mocks = vi.hoisted(() => ({ prepare: vi.fn(), image: vi.fn(), text: vi.fn() }));
 vi.mock("./studio-ai-free-image-reference", () => ({ prepareStudioFreeImageReference: mocks.prepare }));
-vi.mock("../studio-server-ai-client", () => ({
+vi.mock("../workspace/server-ai-client", () => ({
   STUDIO_SERVER_FREE_IMAGE_PROMPT_MAX_LENGTH: 2_000,
   completeStudioServerText: mocks.text, generateStudioServerFreeImage: mocks.image,
 }));

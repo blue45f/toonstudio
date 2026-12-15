@@ -218,7 +218,7 @@ describe("Tech presentation deck data integrity & repo evidence", () => {
     const unslopAuditedFiles = [
       ...strictTokenFiles,
       "apps/web/src/domains/showcase/showcase-ui-copy.ts",
-      "apps/web/src/domains/showcase/StudioNextGenInnovationsStrip.tsx",
+      "apps/web/src/domains/showcase/StudioGenInnovationsStrip.tsx",
       "apps/web/src/domains/showcase/benchmark-visual-matrix-data.ts",
       "apps/web/src/domains/showcase/brush-filter-competitor-data.ts",
       "apps/web/src/domains/showcase/web-platform-enhancer.ts",

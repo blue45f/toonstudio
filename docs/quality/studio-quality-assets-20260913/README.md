@@ -66,15 +66,15 @@ With the repository's locked dependencies installed:
 
 ```sh
 pnpm exec vitest run \
-  apps/web/src/domains/creator/catalog/studio-quality-assets-20260913.test.ts \
+  apps/web/src/domains/creator/catalog/studio-quality-assets.test.ts \
   apps/web/src/domains/creator/catalog/studio-original-2d-asset-placement-contract.test.ts \
   apps/web/src/domains/creator/studio-original-free-asset-packs.test.ts \
-  apps/web/src/domains/creator/studio-cc0-asset-delivery.test.ts \
-  apps/web/src/domains/creator/studio-cc0-curation.test.ts \
+  apps/web/src/domains/creator/assets/cc0-asset-delivery.test.ts \
+  apps/web/src/domains/creator/assets/cc0-curation.test.ts \
   apps/web/src/domains/creator/StudioOriginalAssetMarketplacePanel.test.tsx \
   apps/web/src/domains/creator/bg3d/studio-bg3d-glb-validation.test.ts
 pnpm exec playwright install chromium
-node --import tsx scripts/studio-quality-assets-20260913/verify-illustrations.mjs
+node --import tsx scripts/studio-quality-assets/verify-illustrations.mjs
 pnpm exec tsc -p tsconfig.json --noEmit
 ```
 

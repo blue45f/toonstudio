@@ -8,9 +8,9 @@ import {
   planStudioAngledNibStrokeLocalCoverage,
   studioAngledNibCoverageWorkUpperBound,
 } from "../brush/studio-stroke-local-coverage";
-import { resolveStudioBrushRenderFamily } from "../studio-brush";
-import { studioLiveTransformPreviewBlockedForElement } from "../studio-live-transform-preview-eligibility";
-import { studioRetainedMediaMaximumSizeScale } from "../studio-retained-media-pressure";
+import { resolveStudioBrushRenderFamily } from "../brush/brush";
+import { studioLiveTransformPreviewBlockedForElement } from "./live-transform-preview-eligibility";
+import { studioRetainedMediaMaximumSizeScale } from "../workspace/retained-media-pressure";
 
 import type { El } from "../studio-element-model";
 

@@ -3,7 +3,7 @@
  *
  * 커밋 헬퍼와 함께 지연 로드된다(진입 그래프에는 `studio-liquify-session-state.ts` 만 있다).
  */
-import { LIQUIFY_MAX_FIELD_CELLS } from "../studio-liquify-contract";
+import { LIQUIFY_MAX_FIELD_CELLS } from "../filter/liquify-contract";
 
 import type { LiquifyDisplacementField } from "../studio-liquify";
 import type { StudioLiquifyRefinementSession } from "./studio-liquify-session-state";

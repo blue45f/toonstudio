@@ -1,5 +1,5 @@
-import type { StudioAsyncKeyValueStore } from "../studio-local-database";
-import { acquireStudioLocalDatabase, resetFailedStudioLocalDatabaseOwnership } from "../studio-local-database-runtime";
+import type { StudioAsyncKeyValueStore } from "../workspace/local-database";
+import { acquireStudioLocalDatabase, resetFailedStudioLocalDatabaseOwnership } from "../workspace/local-database-runtime";
 
 const pending = new Map<string, Promise<void>>();
 

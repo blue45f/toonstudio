@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 
-import { openStudioLocalDatabase } from "../../studio-local-database";
+import { openStudioLocalDatabase } from "../../workspace/local-database";
 import { createStudioMannequinStateSqliteRepository, STUDIO_MANNEQUIN_STATE_SQLITE_KEY, STUDIO_MANNEQUIN_STATE_SQLITE_NAMESPACE } from "../studio-mannequin-bg3d-preset-sqlite-repository";
 import { clampStudioMannequinFingerPose, STUDIO_MANNEQUIN_DEFAULT_BODY_PARAMS, STUDIO_MANNEQUIN_JOINT_IDS, type StudioMannequinJointId } from "../studio-mannequin-model";
 import { createStudioMannequinRestPose, parseStudioMannequinState, serializeStudioMannequinState, type StudioMannequinPersistentState } from "../studio-mannequin-poses";

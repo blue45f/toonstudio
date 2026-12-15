@@ -3,7 +3,7 @@ import { lazy, Suspense } from "react";
 import { useT } from "@/shared/lib/i18n";
 import "../studio-bg3d-panel-status-i18n";
 
-import { useStudioBg3dProSuiteRuntime } from "./studio-bg3d-pro-suite-runtime-context";
+import { useStudioBg3dProSuiteRuntime } from "./studio-bg3d-suite-runtime-context";
 
 import type { StudioBg3dProductionWorkflowPanelProps } from "./StudioBg3dProductionWorkflowPanel";
 import { StudioPanelLoading } from "../StudioLazySurfaceFallback";

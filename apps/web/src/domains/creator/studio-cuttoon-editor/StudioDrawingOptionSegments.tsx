@@ -24,7 +24,7 @@ import {
   STUDIO_SUPERGAP_RUNTIME_HUB_PANEL_ID,
   subscribeStudioSupergapRuntimeHubOpen,
   toggleStudioSupergapRuntimeHub,
-} from "../runtime-leaves/studio-supergap-runtime-hub-lazy-bridge";
+} from "../runtime-leaves/studio-capability-runtime-hub-lazy-bridge";
 import { clearStudioDynamicCoverageCommittedCache } from "../studio-dynamic-brush-coverage-renderer";
 import type { StudioDrawingErgonomicsSymmetryType } from "./studio-drawing-ergonomics-presets";
 import {

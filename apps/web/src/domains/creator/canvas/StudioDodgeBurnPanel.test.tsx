@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   StudioDodgeBurnPanel,
   type StudioDodgeBurnPanelProps,
-} from "../StudioDodgeBurnPanel";
+} from "../workspace/StudioDodgeBurnPanel";
 
 function baseProps(
   overrides: Partial<StudioDodgeBurnPanelProps> = {}

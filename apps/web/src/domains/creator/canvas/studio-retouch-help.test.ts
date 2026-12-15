@@ -4,7 +4,7 @@ import {
   STUDIO_RETOUCH_EDITABLE_COPY_NOTE,
   STUDIO_RETOUCH_TOOL_HELP,
   STUDIO_RETOUCH_TOOL_IDS,
-} from "../studio-retouch-help";
+} from "../workspace/retouch-help";
 
 describe("studio retouch help language", () => {
   it("네 도구가 행동 이름과 익숙한 전문 용어를 함께 제공한다", () => {

@@ -6,7 +6,7 @@ import {
   installStudioDialogFocusReturn,
   returnStudioDialogFocus,
   studioDialogFocusAnchor,
-} from "../studio-dialog-focus-return";
+} from "../workspace/dialog-focus-return";
 
 const disposers: (() => void)[] = [];
 afterEach(() => {

@@ -3,7 +3,7 @@
   "createdAt": "2026-11-18",
   "creator": "ToonStudio",
   "license": "CC0-1.0",
-  "generator": "Blender 5.3.0 (scripts/blender/generate_episode_handoff_v18.py · Dual-Genre Handoff & Scene Isolation SHA-256 verified)",
+  "generator": "Blender 5.3.0 (scripts/blender/generate_episode_handoff.py · Dual-Genre Handoff & Scene Isolation SHA-256 verified)",
   "tool": "Blender 5.3.0",
   "blenderVersion": "5.3.0",
   "units": "meter",

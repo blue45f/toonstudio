@@ -15,7 +15,7 @@ import { StudioProjectStoryPlanning } from "./StudioProjectStoryPlanning";
 import { StudioStorySeedBuilder } from "./StudioStorySeedBuilder";
 
 const textAi = vi.hoisted(() => ({ complete: vi.fn() }));
-vi.mock("../studio-server-ai-client", () => ({ completeAutomaticFreeText: textAi.complete }));
+vi.mock("../workspace/server-ai-client", () => ({ completeAutomaticFreeText: textAi.complete }));
 vi.mock("@/platform/use-api-resource", () => ({
   useApiResource: () => ({ data: null, error: null, loading: false }),
 }));

@@ -10,7 +10,7 @@ import {
   resolveStudioDraftServerRevision,
   resolveStudioDraftServerSavedAt,
   type StudioDraftSaveCenterInput,
-} from "../studio-draft-save-center-model";
+} from "../workspace/draft-save-center-model";
 
 function input(overrides: Partial<StudioDraftSaveCenterInput> = {}): StudioDraftSaveCenterInput {
   return {

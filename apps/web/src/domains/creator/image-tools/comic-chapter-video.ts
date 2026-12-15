@@ -1,7 +1,7 @@
 import { studioAiComicDirectorCandidateDigest, type StudioAiComicDirectorSessionDocument as Session } from "../ai/studio-ai-comic-director-session";
 import { sanitizeStudioDownloadFileStem } from "../export/studio-download-package";
 import { startWebCodecsVideoExport, type WebCodecsVideoExportDeps } from "../export/studio-webcodecs-video-export";
-import { defaultVideoEncoderProbe, selectStudioVideoCodec } from "../studio-webcodecs-capability";
+import { defaultVideoEncoderProbe, selectStudioVideoCodec } from "../timeline/webcodecs-capability";
 import { planResampledTimeline } from "../studio-webcodecs-timeline";
 import { comicChapterPages, inspectComicChapter } from "./comic-chapter-export";
 import { drawComicPanel } from "./comic-chapter-render";

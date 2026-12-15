@@ -7,7 +7,7 @@ import {
   fitOpenChainToBezier,
   fitTraceColorLayersToBezier,
   measureBezierFitError,
-} from "../studio-image-trace-bezier";
+} from "../workspace/image-trace-bezier";
 
 function circlePoints(cx: number, cy: number, r: number, count = 64) {
   return Array.from({ length: count }, (_, i) => {

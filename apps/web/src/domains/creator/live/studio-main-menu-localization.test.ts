@@ -3,9 +3,9 @@ import { describe, expect, it, vi } from "vitest";
 import {
   localizeStudioMainMenuGroups,
   type StudioMainMenuLocalizationState,
-} from "../studio-main-menu-localization";
+} from "../workspace/main-menu-localization";
 
-import type { StudioMainMenuGroup } from "../studio-main-menu-model";
+import type { StudioMainMenuGroup } from "../workspace/main-menu-model";
 
 const BASE_STATE: StudioMainMenuLocalizationState = {
   sharedNonOwnerSave: false,

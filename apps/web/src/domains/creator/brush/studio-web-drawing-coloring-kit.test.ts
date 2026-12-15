@@ -16,7 +16,7 @@ import {
   planStudioWebRadialGradientFill,
   sampleStudioWebGradientFill,
   STUDIO_WEB_COLORING_BRUSH_IDS,
-} from "../studio-web-drawing-coloring-kit";
+} from "../workspace/web-drawing-coloring-kit";
 
 const PATH = Object.freeze([
   { x: 40, y: 40, pressure: 0.35 },

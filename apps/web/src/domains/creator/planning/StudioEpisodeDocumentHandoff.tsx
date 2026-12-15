@@ -2,13 +2,13 @@ import { useEffect, useState } from "react";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { StudioStoryboardArtHandoffPanel } from "../StudioStoryboardArtHandoffPanel";
-import { STUDIO_PROJECT_DOCUMENTS_UPDATED_EVENT, validIdentity } from "../studio-project-document-reader";
-import { STUDIO_PROJECT_LIBRARY_UPDATED_EVENT } from "../studio-project-library-reader";
+import { STUDIO_PROJECT_DOCUMENTS_UPDATED_EVENT, validIdentity } from "../project/project-document-reader";
+import { STUDIO_PROJECT_LIBRARY_UPDATED_EVENT } from "../project/project-library-reader";
 import { STUDIO_PLANNING_UPDATED_EVENT } from "./studio-planning-store";
 import { readStudioEpisodeDocumentHandoff } from "./studio-episode-document-handoff";
 import { canCopyEpisodeShots, canInitializeEpisodeShotPages, initializeEpisodeShotPages } from "./studio-episode-shot-pages";
 
-import type { PageState } from "../studio-page-state";
+import type { PageState } from "../project/page-state";
 
 export interface EpisodePageEditor {
   readonly pages: readonly PageState[];

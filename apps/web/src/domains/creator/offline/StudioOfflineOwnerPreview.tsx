@@ -11,7 +11,7 @@ import { useStudioOfflineOwnerPreviewGrant } from "./use-studio-offline-owner-pr
 type OwnerPreviewGrant = Pick<NonNullable<ReturnType<typeof useStudioOfflineOwnerPreviewGrant>>, "userId" | "workId" | "revision">;
 
 async function readJournal(key: string, signal: AbortSignal) {
-  const { createStudioAutosaveOpfsSession } = await import("../studio-autosave-opfs-session");
+  const { createStudioAutosaveOpfsSession } = await import("../storage/autosave-opfs-session");
   signal.throwIfAborted();
   const session = await createStudioAutosaveOpfsSession(key, undefined, { readOnly: true });
   try {
@@ -23,7 +23,7 @@ async function readJournal(key: string, signal: AbortSignal) {
 }
 
 async function readSqlite(key: string, signal: AbortSignal) {
-  const { acquireStudioAutosaveSqliteStore } = await import("../studio-autosave-sqlite-store");
+  const { acquireStudioAutosaveSqliteStore } = await import("../storage/autosave-sqlite-store");
   signal.throwIfAborted();
   const store = await acquireStudioAutosaveSqliteStore();
   signal.throwIfAborted();

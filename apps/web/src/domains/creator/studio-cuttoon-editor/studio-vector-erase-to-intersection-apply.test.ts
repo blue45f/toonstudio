@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   isStudioVectorEraseTarget,
   planStudioVectorEraseToIntersectionApply,
-} from "../studio-vector-erase-to-intersection-apply";
+} from "../drawing/vector-erase-to-intersection-apply";
 
 import type { DrawEl, El } from "../studio-element-model";
 

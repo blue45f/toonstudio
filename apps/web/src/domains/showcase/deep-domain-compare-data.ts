@@ -156,7 +156,7 @@ const BRUSHES_DOMAIN: DeepCompareDomain = {
       }),
     row("brush-crayon-pastel", ["크레용 / 왁스 파스텔", "Crayon & Wax Pastel"],
       ["종이 요철 밀착 왁스 레지스트·건식 입자 커널을 Rust/WebGPU로 단계 고도화 중", "Paper-tooth wax-resist and dry-grain kernels actively advancing across Rust WASM and WebGPU"],
-      "apps/web/src/domains/creator/brush-physics-pro/wet-soak-impasto-wax-resist.ts", {
+      "apps/web/src/domains/creator/brush/paper-wet-physics/wet-soak-impasto-wax-resist.ts", {
         toonstudio: c("partial", "왁스 레지스트·종이 요철 고도화 중", "Wax resist & tooth advancing"), magma: c("native-strength", "브라우저 크레용·건식 입자 강점", "Standout browser crayon texture"),
         csp: c("partial", "텍스처 기반 크레용·파스텔 제공", "Textured crayon & pastel tools"), procreate: c("native-strength", "Pencil 기울기 파스텔·초크 탁월", "Fluid tilt pastel & chalk"),
         photoshop: c("partial", "Kyle 텍스처 팩 기반 건식 표현", "Dry media via Kyle tip packs"), rebelle7: c("native-strength", "실물 종이결 파스텔·초크 최강", "Benchmark paper-grain pastel"),
@@ -180,7 +180,7 @@ const BRUSHES_DOMAIN: DeepCompareDomain = {
       }),
     row("brush-wet-watercolor", ["습윤 수채화 (Wet-Edge)", "Wet-Edge Watercolor"],
       ["Wet-Edge 경계 번짐과 WebGPU LBM 수채 커널 구현 · 중력 건조 물리는 고도화 트랙에서 확장 중", "Ships Wet-Edge bloom and WebGPU LBM kernels; full gravity drying physics remains on the active expansion track"],
-      "apps/web/src/domains/creator/brush/studio-wet-edge-bloom-v1.ts", {
+      "apps/web/src/domains/creator/brush/studio-wet-edge-bloom.ts", {
         toonstudio: c("partial", "Wet-Edge·LBM 구현 · 중력 건조 확장 중", "Wet-Edge/LBM live; gravity WIP"), magma: c("limited", "수채 느낌 혼색 브러시 · 유체 없음", "Watercolor look; no fluid sim"),
         csp: c("partial", "수채 경계 효과 내장 · 중력 유체 아님", "Watercolor border; non-fluid"), procreate: c("partial", "Wet Mix 지원 · 물리 건조 없음", "Wet Mix without drying physics"),
         photoshop: c("limited", "혼색 브러시 중심 · 수채 번짐 미내장", "Mixer Brush; no water diffusion"), rebelle7: c("native-strength", "실시간 중력 번짐·건조 업계 최강", "Gold standard gravity fluid"),
@@ -188,7 +188,7 @@ const BRUSHES_DOMAIN: DeepCompareDomain = {
       }),
     row("brush-impasto-oil", ["임파스토 유화 (노멀 릴리프)", "Impasto Oil & Normal Relief"],
       ["WebGPU/Rust 측사광(Raking Light) 노멀 릴리프 커널 구축 · 두꺼운 유화 질감 표현 고도화 중", "Built WebGPU/Rust raking-light normal-relief kernels; expanding thick-oil brushstroke range"],
-      "apps/web/src/domains/creator/imaging-pro/brush-texture-max/impasto-raking-light-wgsl.ts", {
+      "apps/web/src/domains/creator/raster-imaging/brush-texture-detail/impasto-raking-light-wgsl.ts", {
         toonstudio: c("partial", "WGSL 노멀 릴리프 구축 · 질감 고도화 중", "WGSL relief built; refining feel"), magma: c("limited", "유화 브러시 질감 · 3D 릴리프 없음", "Oil brush look; no heightmap"),
         csp: c("partial", "두꺼운 채색 강점 · 높이맵 릴리프 제한", "Thick paint; limited relief map"), procreate: c("partial", "텍스처 임파스토 · 실시간 높이맵 없음", "Textured impasto; no live height"),
         photoshop: c("partial", "Mixer Brush 우수 · 릴리프는 필터 보조", "Mixer Brush; filter-based relief"), rebelle7: c("native-strength", "실시간 유화 높이맵·측사광 최강", "Industry leader in live impasto"),
@@ -212,7 +212,7 @@ const BRUSHES_DOMAIN: DeepCompareDomain = {
       }),
     row("brush-vector-ink", ["벡터 잉크 브러시", "Vector Ink Brush"],
       ["Shader 벡터 잉크 리본 LOD 테셀레이션과 Skia WebGL2 선폭 재조정 파이프라인 내장", "Shader vector ink ribbon LOD tessellation with Skia WebGL2 post-stroke width editing"],
-      "apps/web/src/domains/creator/nextgen-perf-engine/vector-ink-lod-kernel.ts", {
+      "apps/web/src/domains/creator/render/vector-lod-arena/vector-ink-lod-kernel.ts", {
         toonstudio: c("current", "Shader 벡터 리본 LOD · 선폭 조정", "Shader vector ribbon LOD"), magma: c("none", "래스터 캔버스 중심 · 벡터 잉크 없음", "Raster canvas; no vector ink"),
         csp: c("native-strength", "벡터 레이어·교차 지우개 업계 최강", "Vector layer & intersection eraser"), procreate: c("none", "래스터 전용 엔진 · 벡터 선화 없음", "Raster-only; no vector strokes"),
         photoshop: c("limited", "펜 툴 패스 중심 · 만화 벡터 약함", "Pen paths; weak comic vector"), rebelle7: c("none", "래스터 물리 회화 전용", "Raster physical painting only"),
@@ -220,7 +220,7 @@ const BRUSHES_DOMAIN: DeepCompareDomain = {
       }),
     row("brush-foley-haptic", ["청각 필기감 Foley & 햅틱", "Tactile Audio Foley & Haptics"],
       ["Web Audio 절차적 종이 사각거림·먹붓 마찰 Foley 합성 및 디바이스 햅틱 피드백 엔진 내장", "Procedural Web Audio graphite/brush paper friction foley paired with tactile haptic feedback"],
-      "apps/web/src/domains/creator/vibrant-studio-fx/studio-procedural-foley-audio.ts", {
+      "apps/web/src/domains/creator/audio/foley-friction-profiles/studio-procedural-foley-audio.ts", {
         toonstudio: c("current", "Web Audio 절차적 Foley + 햅틱 내장", "Procedural Web Audio Foley + haptics"), magma: c("none", "브러시 필기음 Foley·햅틱 미지원", "No brush audio foley or haptics"),
         csp: c("none", "필기음 Foley 합성 미지원", "No procedural pen audio foley"), procreate: c("limited", "Apple Pencil Pro 스퀴즈 햅틱 연동", "Apple Pencil Pro squeeze haptics"),
         photoshop: c("none", "필기음 Foley·브러시 햅틱 없음", "No tactile brush audio/haptics"), rebelle7: c("none", "시각 질감 특화 · 청각 Foley 없음", "Visual focus; no audio foley"),
@@ -247,7 +247,7 @@ export const DEEP_COMPARE_DOMAINS: readonly DeepCompareDomain[] = [
     rows: [
       row("filter-blur", ["가우시안 / 모션 블러", "Gaussian & Motion Blur"],
         ["183종 무료 기본 필터 정본 내 가우시안·모션·방사형·조리개 보케·틸트시프트 블러 지원", "Gaussian, motion, radial, aperture bokeh and tilt-shift blurs inside 183 free built-in filters"],
-        "apps/web/src/domains/creator/studio-advanced-blur-filters.ts", {
+        "apps/web/src/domains/creator/filter/advanced-blur-filters.ts", {
           toonstudio: c("current", "183종 무료 필터 내 광학·모션 블러", "Optical & motion blurs in 183 free"), magma: c("partial", "가우시안 등 핵심 블러 필터 제공", "Core Gaussian blur filters"),
           csp: c("native-strength", "가우시안·모션·방사형·스무딩 성숙", "Mature Gaussian, motion & radial"), procreate: c("native-strength", "터치 슬라이드 실시간 블러 UX 탁월", "Fluid gesture-driven live blur"),
           photoshop: c("native-strength", "Blur Gallery·스마트 필터 업계 표준", "Blur Gallery & Smart Filters"), rebelle7: c("partial", "기본 가우시안·모션 블러 제공", "Core Gaussian & motion blur"),
@@ -255,7 +255,7 @@ export const DEEP_COMPARE_DOMAINS: readonly DeepCompareDomain[] = [
         }),
       row("filter-liquify", ["리퀴파이 / 유동화", "Liquify & Fluid Reshape"],
         ["밀기·팽창·수축·조화 보정을 브라우저 캔버스에서 바로 처리하는 유동화 필터 모듈 내장", "In-browser liquify push/bloat/pinch and harmonization filter suite"],
-        "apps/web/src/domains/creator/filter/studio-photoshop-liquify-harmonize.ts", {
+        "apps/web/src/domains/creator/filter/studio-raster-liquify-harmonize.ts", {
           toonstudio: c("current", "브라우저 유동화·조화 필터 내장", "In-browser liquify & harmonize"), magma: c("partial", "기본 유동화 변형 도구 제공", "Core liquify push tool"),
           csp: c("native-strength", "다중 레이어 동시 유동화 강력", "Multi-layer simultaneous liquify"), procreate: c("native-strength", "초저지연 터치 리퀴파이 직관적", "Instant touch liquify controls"),
           photoshop: c("native-strength", "얼굴 인식 유동화·메쉬 복원 표준", "Face-Aware Liquify benchmark"), rebelle7: c("partial", "기본 리퀴파이 변형 도구 지원", "Built-in liquify deform tool"),
@@ -263,7 +263,7 @@ export const DEEP_COMPARE_DOMAINS: readonly DeepCompareDomain[] = [
         }),
       row("filter-puppet-warp", ["2D 퍼펫 워프 (MLS)", "2D Puppet Warp (MLS)"],
         ["Moving Least Squares(MLS) 관절 핀 기반 2D 퍼펫 워프 엔진으로 포즈·실루엣 미세 보정", "Moving Least Squares (MLS) pin-based 2D puppet warp engine for pose adjustments"],
-        "apps/web/src/domains/creator/csp-puppet-warp/puppet-warp-mls-engine.ts", {
+        "apps/web/src/domains/creator/puppet-mesh-warp/puppet-warp-mls-engine.ts", {
           toonstudio: c("current", "MLS 핀 기반 2D 퍼펫 워프 내장", "MLS pin-based 2D puppet warp"), magma: c("none", "자유 변형 위주 · 핀 퍼펫 워프 없음", "Free transform; no puppet pins"),
           csp: c("native-strength", "Ver.4 다중 레이어 퍼펫 변형 강력", "Ver.4 multi-layer Puppet Warp"), procreate: c("limited", "메쉬 워프만 지원 · 관절 핀 없음", "Mesh warp without puppet pins"),
           photoshop: c("native-strength", "스마트 오브젝트 비파괴 퍼펫 표준", "Non-destructive Puppet Warp"), rebelle7: c("none", "자유·원근 변형만 지원", "Free/perspective deform only"),
@@ -279,7 +279,7 @@ export const DEEP_COMPARE_DOMAINS: readonly DeepCompareDomain[] = [
         }),
       row("filter-gradient-map", ["그라데이션 맵 / 색온도", "Gradient Map & Color Temperature"],
         ["RGBA16F 비파괴 색보정·그라데이션 맵 + 포트라/벨비아/리소그래프 36종 마스터 LUT 무료 내장", "Non-destructive RGBA16F gradient maps plus 36 free film/risograph master LUT kernels"],
-        "apps/web/src/domains/creator/filter/studio-photoshop-adjustment-presets-v2.ts", {
+        "apps/web/src/domains/creator/filter/studio-raster-adjustment-presets.ts", {
           toonstudio: c("current", "RGBA16F 그라데이션 맵 + 36종 LUT", "RGBA16F gradient map + 36 LUTs"), magma: c("partial", "곡선·그라데이션 맵 조정 레이어 지원", "Curves & gradient map layers"),
           csp: c("native-strength", "보정 레이어·ASSETS 그라데이션 풍부", "Adjustment layers + ASSETS sets"), procreate: c("partial", "그라데이션 맵 지원 · 파괴 적용 중심", "Gradient maps (destructive)"),
           photoshop: c("native-strength", "16/32-bit 조정 레이어·Camera Raw 최강", "16/32-bit layers & Camera Raw"), rebelle7: c("partial", "기본 컬러 밸런스·커브 보정 지원", "Core color balance & curves"),
@@ -359,7 +359,7 @@ export const DEEP_COMPARE_DOMAINS: readonly DeepCompareDomain[] = [
         }),
       row("draw-rulers", ["퍼스펙티브 / 대칭 자", "Perspective & Symmetry Rulers"],
         ["1~3점·어안 투시 자, 대칭·방사형·집중선 가이드 스냅을 브라우저 캔버스에 내장", "Built-in 1-to-3-point and fisheye perspective rulers plus symmetry and speedline snapping"],
-        "apps/web/src/domains/creator/rulers-pro/studio-perspective-symmetry-ruler-snap.ts", {
+        "apps/web/src/domains/creator/drawing/perspective-effect-rulers/studio-perspective-symmetry-ruler-snap.ts", {
           toonstudio: c("current", "1~3점·어안 투시 + 대칭·집중선 스냅", "1-3pt/fisheye + symmetry snap"), magma: c("partial", "대칭·기본 도형 가이드 지원", "Symmetry & basic shape guides"),
           csp: c("native-strength", "퍼스펙티브·특수 자·집중선 업계 표준", "Perspective & special ruler king"), procreate: c("native-strength", "QuickShape·투시·대칭 가이드 직관적", "Intuitive QuickShape & guides"),
           photoshop: c("partial", "대칭 페인팅·소실점 필터 지원", "Symmetry paint & Vanishing Point"), rebelle7: c("partial", "기본 직선·원근 가이드 지원", "Core straight & perspective guide"),
@@ -383,7 +383,7 @@ export const DEEP_COMPARE_DOMAINS: readonly DeepCompareDomain[] = [
         }),
       row("draw-pro-digitizer", ["프로 디지타이저 (와콤/애플펜슬/S펜/HID)", "Pro Digitizers (Wacom / Apple Pencil / S-Pen / HID)"],
         ["PointerEvent 필압·기울기·배럴 회전과 Chromium WebHID 다이얼 매핑 구축 · OS 드라이버 검증 확대 중", "PointerEvent pressure/tilt/twist plus Chromium WebHID dial mapping; expanding OS driver coverage"],
-        "apps/web/src/domains/creator/pro-digitizer-hid-engine/pro-digitizer-engine.ts", {
+        "apps/web/src/domains/creator/drawing/digitizer-calibration/digitizer-engine.ts", {
           toonstudio: c("partial", "PointerEvent + WebHID · OS 검증 확대 중", "PointerEvent + WebHID expanding"), magma: c("partial", "브라우저 필압 지원 · WebHID 다이얼 없음", "Browser pressure; no WebHID"),
           csp: c("native-strength", "Wintab·Wacom·Apple Pencil·S펜 전 기기 최강", "Top Wacom, Pencil & S-Pen support"), procreate: c("native-strength", "Apple Pencil Pro 배럴 롤·호버 완벽 통합", "Native Apple Pencil Pro integration"),
           photoshop: c("native-strength", "Wacom·Windows Ink·macOS 업계 표준", "Desktop digitizer gold standard"), rebelle7: c("native-strength", "Wacom Art Pen 배럴 회전·기울기 정밀", "Precision Art Pen tilt & twist"),
@@ -415,7 +415,7 @@ export const DEEP_COMPARE_DOMAINS: readonly DeepCompareDomain[] = [
         }),
       row("collab-pin-review", ["캔버스 좌표 핀 검수", "Canvas Coordinate Pin Review"],
         ["컷 좌표에 핀을 꽂아 수정 요청·리앵커링·상태 필터로 PD·작가 검수를 바로 처리", "Pins review threads directly to cut coordinates with re-anchoring and status filters"],
-        "apps/web/src/domains/creator/visual-pin-review-studio/visual-pin-review-engine.ts", {
+        "apps/web/src/domains/creator/review/visual-pin-board/visual-pin-review-engine.ts", {
           toonstudio: c("current", "컷 좌표 핀 고정·리앵커·상태 필터 내장", "Coordinate pins, re-anchor & filter"), magma: c("partial", "실시간 커서·레이어 메모·채팅 피드백", "Live cursors, notes & chat"),
           csp: c("none", "외부 뷰어·메신저 캡처 검수 의존", "Relies on external review tools"), procreate: c("none", "캔버스 좌표 리뷰 핀 미지원", "No canvas coordinate review pins"),
           photoshop: c("native-strength", "웹 공유 링크 핀 코멘트·승인 성숙", "Mature web link pin comments"), rebelle7: c("none", "검수 핀 기능 없음", "No review pin workflow"),
@@ -423,7 +423,7 @@ export const DEEP_COMPARE_DOMAINS: readonly DeepCompareDomain[] = [
         }),
       row("collab-baton-signoff", ["6단계 바통터치 결재선", "6-Stage Baton-Pass Sign-Off Workflow"],
         ["콘티→선화→채색→배경→식자→PD 6단계 웹툰 직무별 승인·반려 바통터치 결재선 내장", "Built-in 6-stage webtoon role sign-off from boards, ink, color, 3D sets, lettering to PD"],
-        "apps/web/src/domains/creator/collab-signoff-hub/multi-role-signoff-engine.ts", {
+        "apps/web/src/domains/creator/collab-signoff/multi-role-signoff-engine.ts", {
           toonstudio: c("current", "콘티→선화→채색→배경→식자→PD 결재선", "6-stage webtoon role baton flow"), magma: c("partial", "팀 프로젝트 권한·역할 관리 지원", "Team project roles & permissions"),
           csp: c("limited", "페이지 상태 표기 · 직무 결재선 없음", "Page status tags; no sign-off"), procreate: c("none", "팀 결재 워크플로 없음", "No team sign-off workflow"),
           photoshop: c("limited", "공유 리뷰 승인 수준 · 6단계 바통 없음", "Review approval; no 6-stage baton"), rebelle7: c("none", "팀 결재 기능 없음", "No team approval system"),
@@ -439,7 +439,7 @@ export const DEEP_COMPARE_DOMAINS: readonly DeepCompareDomain[] = [
         }),
       row("collab-version-diff", ["비파괴 버전 / 시맨틱 컷 비교", "Non-Destructive Versioning & Semantic Cut Diff"],
         ["컷·텍스트·컬러 스크립트 리비전 차이를 시각 비교하고 원하는 시점으로 즉시 되돌림", "Visualizes cut, text and color-script revision diffs with instant point-in-time restore"],
-        "apps/web/src/domains/creator/studio-revision-diff.ts", {
+        "apps/web/src/domains/creator/workspace/revision-diff.ts", {
           toonstudio: c("current", "리비전·컬러 스크립트 시맨틱 diff 복원", "Semantic cut & color-script diff"), magma: c("partial", "클라우드 버전 스냅샷·타임랩스 기록", "Cloud snapshots & timelapse"),
           csp: c("limited", "자동 백업·타임랩스 · 시맨틱 diff 없음", "Auto-backup only; no cut diff"), procreate: c("none", "버전 히스토리·컷 diff 미지원", "No version history or cut diff"),
           photoshop: c("native-strength", "클라우드 문서 30일+ 버전·북마크 성숙", "Mature Cloud Doc version history"), rebelle7: c("none", "수동 파일명 버전 관리", "Manual filename versioning"),
@@ -463,7 +463,7 @@ export const DEEP_COMPARE_DOMAINS: readonly DeepCompareDomain[] = [
         }),
       row("collab-rights-c2pa", ["권리 BOM & C2PA 출고", "Rights BOM & C2PA Delivery"],
         ["출고 전 Rights BOM 상업 라이선스 자동 검증 구현 · 외부 CA 연동 C2PA 인증 체인은 향후 목표 트랙", "Pre-export commercial Rights BOM validator shipped; external-CA C2PA attestation chain on target track"],
-        "apps/web/src/domains/creator/delivery-pack/rights-bom-validator.ts", {
+        "apps/web/src/domains/creator/publishing/delivery-archive/rights-bom-validator.ts", {
           toonstudio: c("target", "Rights BOM 구현 · 외부 CA C2PA 목표", "Rights BOM live; external C2PA goal"), magma: c("none", "소재 권리 BOM·C2PA 서명 미지원", "No Rights BOM or C2PA signing"),
           csp: c("limited", "웹툰 일괄 분할 출고 · 권리 BOM 수동", "Slice export; manual rights tracking"), procreate: c("none", "권리 원장·C2PA 출고 검수 없음", "No rights ledger or C2PA"),
           photoshop: c("native-strength", "공식 Content Credentials(C2PA) 서명 표준", "Official C2PA Content Credentials"), rebelle7: c("none", "단일 이미지 저장 · 권리 BOM 없음", "Image export only; no BOM"),
@@ -487,7 +487,7 @@ export const DEEP_COMPARE_DOMAINS: readonly DeepCompareDomain[] = [
     rows: [
       row("s3d-browser-set", ["브라우저 3D 배경 세트장", "In-Browser 3D Background Stage"],
         ["설치 0초 WebGPU 3D 실내·건축 세트 조립과 OpenSKP/GLB 반입을 웹툰 컷에 즉시 연결", "Zero-install WebGPU 3D room staging with OpenSKP/GLB import linked straight to comic cuts"],
-        "apps/web/src/domains/creator/bg3d/StudioBg3dSketchUpWebtoonStagingSection.tsx", {
+        "apps/web/src/domains/creator/bg3d/StudioBg3dDirectMeshWebtoonStagingSection.tsx", {
           toonstudio: c("current", "설치 0초 WebGPU 3D 세트 + OpenSKP", "Zero-install 3D stage + OpenSKP"), magma: c("none", "2D 캔버스 전용 · 3D 세트장 없음", "2D canvas only; no 3D stage"),
           csp: c("native-strength", "3D 배경 배치·레이어 연동 실무 표준", "Proven 3D background staging"), procreate: c("none", "단일 3D 모델 채색만 · 세트 조립 불가", "Single-mesh paint; no room stage"),
           photoshop: c("none", "기존 3D 워크스페이스 종료", "Legacy 3D workspace retired"), rebelle7: c("none", "2D 전통 회화 전용", "2D traditional media only"),
@@ -495,7 +495,7 @@ export const DEEP_COMPARE_DOMAINS: readonly DeepCompareDomain[] = [
         }),
       row("s3d-vrm-42socket", ["VRM 캐릭터 편집과 42개 장착 위치", "VRM Character Editing and 42 Attachment Points"],
         ["42-소켓 VRM Auto-Fit 기반 구현 완료 · VRoid·CC4 수준의 미형 프리셋 다양성을 고도화 중", "42-socket VRM Auto-Fit foundation shipped; actively expanding stylized preset variety toward VRoid/CC4"],
-        "apps/web/src/domains/creator/studio-scale-and-3d-fit/vrm-autofit-socket-registry.ts", {
+        "apps/web/src/domains/creator/character-scale-autofit/vrm-autofit-socket-registry.ts", {
           toonstudio: c("partial", "42-소켓 Auto-Fit 구현 · 미형 다양성 고도화", "42-socket base live; presets WIP"), magma: c("none", "3D 캐릭터 편집 기능 없음", "No 3D character editing"),
           csp: c("native-strength", "3D 데생 인형의 체형·머리 조절", "3D figure and head adjustments"), procreate: c("none", "3D 캐릭터 편집 미지원", "No 3D character editing"),
           photoshop: c("none", "3D 캐릭터 편집 미지원", "No 3D character editing"), rebelle7: c("none", "3D 기능 미지원", "No 3D character tools"),
@@ -535,7 +535,7 @@ export const DEEP_COMPARE_DOMAINS: readonly DeepCompareDomain[] = [
         }),
       row("s3d-toon-cel", ["3D→2D 화풍 / 셀 변환", "3D-to-2D Style & Cel Shading"],
         ["MToon·셀 셰이더 팩 교환 엔진과 2D 화풍 브리지로 3D 세트를 작품 톤에 맞게 통합", "MToon/cel shader pack exchange and 2D style bridge to blend 3D sets into comic art direction"],
-        "apps/web/src/domains/creator/style-shader-pack-exchange/style-shader-pack-engine.ts", {
+        "apps/web/src/domains/creator/style-shader-exchange/style-shader-pack-engine.ts", {
           toonstudio: c("current", "MToon·셀 셰이더 팩 + 2D 화풍 브리지", "MToon/cel packs + 2D style bridge"), magma: c("none", "3D 셰이더 변환 없음", "No 3D shader conversion"),
           csp: c("partial", "카툰 렌더·윤곽선 지원 · 커스텀 셰이더 제한", "Toon render & outlines; no graph"), procreate: c("none", "3D 셀 셰이더 변환 없음", "No 3D cel shader conversion"),
           photoshop: c("none", "3D 셀 변환 없음", "No 3D cel shading"), rebelle7: c("none", "3D 기능 없음", "No 3D shading"),

@@ -1,7 +1,7 @@
 import { normalizedDataOrNull } from "@toonstudio/contracts/studio-vrm-scene-fields";
 import { describe, expect, it } from "vitest";
 
-import { GARMENT_COLOR_REGION_IDS } from "../contracts/character-document-v3/character-garment-look";
+import { GARMENT_COLOR_REGION_IDS } from "../contracts/character-document/character-garment-look";
 import { STUDIO_VRM_BODY_SILHOUETTE_VERSION } from "./studio-vrm-body-silhouette";
 import {
   FALLBACK_WARDROBE_METRICS,

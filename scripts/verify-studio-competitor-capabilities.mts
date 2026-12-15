@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 import {
   STUDIO_COMPETITOR_CAPABILITY_EVALUATION,
   STUDIO_COMPETITOR_CAPABILITY_RECORDS,
-} from "../apps/web/src/domains/creator/studio-platform/studio-competitor-capability-evidence";
+} from "../apps/web/src/domains/creator/platform-runtime/studio-competitor-capability-evidence";
 
 const scriptDir = path.dirname(fileURLToPath(import.meta.url));
 const repositoryRoot = path.resolve(scriptDir, "..");

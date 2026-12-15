@@ -15,7 +15,7 @@ import {
   rgbToLab,
   type StudioLabColor,
   type StudioRgbColor,
-} from "../studio-lab-color";
+} from "../workspace/lab-color";
 
 export type IndexedAssetFormat =
   | "2d-bg"

@@ -26,7 +26,7 @@ import {
   createVectorLineArtCubeMesh,
   extract3dVectorLineArt,
   type ClothGarmentPreset,
-} from "../scene3d-pro";
+} from "../scene-3d/vector-lineart";
 import {
   CURRENT_TOON3D_FORMAT_VERSION,
   createEmptyToon3DPackage,

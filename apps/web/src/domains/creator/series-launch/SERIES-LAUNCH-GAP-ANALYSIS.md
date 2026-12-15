@@ -37,9 +37,9 @@
 | 시리즈 생성 | `creator-community-ui.tsx` SeriesForm | 제목·소개·태그·상태만. 장르/썸네일/연령등급/요일 없음 |
 | 시리즈 상세 | `CreateSeriesPage.tsx` | 회차 목록, 소유자 관리. 양호 |
 | 원고 업로드 | `StudioUploadPublish.tsx` | 페이지 이미지 업로드 (최대 40p). 양호 |
-| 발행 규격 | `publish/spec-validator.ts` + `PublishSpecChecklistPanel.tsx` | Canvas/Tapas/자체 프리셋, 자동 최적화. 양호 |
+| 발행 규격 | `publishing/quick-publish/spec-validator.ts` + `PublishSpecChecklistPanel.tsx` | Canvas/Tapas/자체 프리셋, 자동 최적화. 양호 |
 | 예약 발행 | `publish/` 캘린더·다이얼로그·패널 + API `publish-schedule` | UI+목 API 완비 (인메모리) |
-| 썸네일 | `publish/thumbnail-generator.ts` | 3종 생성 지원 |
+| 썸네일 | `publishing/quick-publish/thumbnail-generator.ts` | 3종 생성 지원 |
 | 발행 실행 | `StudioPublishingCommandCenter.tsx` | 커맨드센터 존재 |
 
 ## 3. 갭 분석표

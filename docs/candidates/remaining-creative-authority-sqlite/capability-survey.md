@@ -92,12 +92,12 @@ SQLite-complete.
 
 ## Evidence links
 
-- Product repositories: `src/domains/creator/studio-scene-snapshot-sqlite-repository.ts`,
-  `src/domains/creator/studio-emeres-sqlite-repository.ts`
+- Product repositories: `src/domains/creator/workspace/scene-snapshot-sqlite-repository.ts`,
+  `src/domains/creator/workspace/emeres-sqlite-repository.ts`
 - Product wiring: `src/domains/creator/StudioSceneSnapshotPanel.tsx`,
   `src/domains/creator/StudioEmeresLibraryPanel.tsx`, `src/domains/creator/StudioPage.tsx`
 - Real sqlite-wasm memory round-trip tests:
   `src/domains/creator/studio-scene-snapshot-sqlite-repository.test.ts`,
   `src/domains/creator/studio-emeres-sqlite-repository.test.ts`
 - Independent product-boundary contract:
-  `src/domains/creator/studio-remaining-creative-sqlite-authority-contract.test.ts`
+  `src/domains/creator/workspace/remaining-creative-sqlite-authority-contract.test.ts`

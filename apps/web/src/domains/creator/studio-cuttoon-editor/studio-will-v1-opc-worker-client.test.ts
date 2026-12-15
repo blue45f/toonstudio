@@ -1,27 +1,27 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { STUDIO_WILL_V1_LIMITS } from "../studio-will-v1-interchange";
+import { STUDIO_WILL_V1_LIMITS } from "../workspace/will-v1-interchange";
 import {
   buildStudioWillV1OpcBytes,
   importStudioWillV1Opc,
-} from "../studio-will-v1-opc-interchange";
+} from "../workspace/will-v1-opc-interchange";
 import {
   inspectStudioWillV1OpcPacked,
   packStudioWillV1OpcBuildResult,
   packStudioWillV1OpcImportResult,
   unpackStudioWillV1OpcExportInput,
-} from "../studio-will-v1-opc-packed-codec";
+} from "../workspace/will-v1-opc-packed-codec";
 import {
   buildStudioWillV1OpcBytesInWorker,
   importStudioWillV1OpcInWorker,
   type StudioWillV1OpcWorkerLike,
-} from "../studio-will-v1-opc-worker-client";
+} from "../workspace/will-v1-opc-worker-client";
 import {
   STUDIO_WILL_V1_OPC_WORKER_PROTOCOL_VERSION,
   studioWillV1OpcWorkerResponseTransfers,
   type StudioWillV1OpcWorkerRequest,
   type StudioWillV1OpcWorkerResponse,
-} from "../studio-will-v1-opc-worker-protocol";
+} from "../workspace/will-v1-opc-worker-protocol";
 
 const SAMPLE_INPUT = {
   width: 32,

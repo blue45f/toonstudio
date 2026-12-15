@@ -9,7 +9,7 @@ import * as reader from "./layered-stage-legacy-reader";
 import { LayeredStageLegacyImportControls } from "./LayeredStageLegacyImportControls";
 import { loadWorkbenchFromLocalDb, saveWorkbenchToLocalDb } from "./layered-stage-storage-and-psd";
 import { useLayeredStageDocument } from "./use-layered-stage-document";
-import { StudioLocalDatabaseCommitOutcomeUnknownError } from "../studio-local-database-commit-outcome";
+import { StudioLocalDatabaseCommitOutcomeUnknownError } from "../workspace/local-database-commit-outcome";
 import { LAYERED_WORKBENCH_NAMESPACE } from "./layered-stage-storage-authority";
 
 vi.mock("@/shared/lib/i18n-bilingual-copy", () => ({ useBilingual: () => (ko: string) => ko }));

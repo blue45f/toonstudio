@@ -1,5 +1,5 @@
 import type { StudioAtomicKeyValueDatabase } from "../storage/studio-local-conditional-writes";
-import type { StudioOpfsAssetStore } from "../studio-opfs-asset-store";
+import type { StudioOpfsAssetStore } from "../storage/opfs-asset-store";
 import { captureStudioComicAuthScope, studioComicAuthScopeIsCurrent } from "../ai/studio-comic-auth-scope";
 
 export const LAYERED_WORKBENCH_NAMESPACE = "studio-layered-workbench-v12";
@@ -26,7 +26,7 @@ export class WorkbenchStorageConflictError extends Error {
 
 export async function acquireLayeredStageDatabase(): Promise<StudioAtomicKeyValueDatabase> {
   const [{ acquireStudioLocalDatabase }, { requireStudioAtomicKeyValueDatabase }] = await Promise.all([
-    import("../studio-local-database-runtime"),
+    import("../workspace/local-database-runtime"),
     import("../storage/studio-local-conditional-writes"),
   ]);
   try { return requireStudioAtomicKeyValueDatabase(await acquireStudioLocalDatabase()); }
@@ -34,7 +34,7 @@ export async function acquireLayeredStageDatabase(): Promise<StudioAtomicKeyValu
 }
 
 export async function acquireLayeredStageAssets(): Promise<StudioOpfsAssetStore> {
-  const { acquireProductStudioAssetCasStore } = await import("../studio-asset-library-sqlite-opfs-repository");
+  const { acquireProductStudioAssetCasStore } = await import("../assets/asset-library-sqlite-opfs-repository");
   return acquireProductStudioAssetCasStore();
 }
 

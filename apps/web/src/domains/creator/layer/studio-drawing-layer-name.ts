@@ -1,4 +1,4 @@
-import type { LayerGroup } from "../studio-layers";
+import type { LayerGroup } from "./layers";
 
 /** 패널과 퀵 다이얼이 같은 이름 규칙으로 새 그리기 대상을 만든다. */
 export function resolveNextArtistLayerName(groups: readonly LayerGroup[], preferredBase?: string): string {

@@ -22,7 +22,7 @@ import type {
   StudioProductionIssueSeverity,
   StudioProductionLimitedArea,
   StudioProductionReviewStatus,
-} from "./studio-production-insights";
+} from "./workspace/production-insights";
 
 export interface StudioProductionInsightsPanelProps {
   open: boolean;

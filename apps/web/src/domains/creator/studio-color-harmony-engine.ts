@@ -7,7 +7,7 @@
  * Pure TypeScript module — zero DOM/Konva dependencies, deterministic, fully unit-tested.
  */
 
-import { normalizeHexColor } from "./studio-color-utils";
+import { normalizeHexColor } from "./color/color-utils";
 
 export interface RgbColor {
   readonly r: number; // 0..255

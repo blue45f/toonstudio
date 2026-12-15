@@ -1,18 +1,18 @@
 import { Bookmark, Download, Loader2, Trash2, Upload } from "lucide-react";
 import { useEffect, useId, useRef, useState, type ChangeEvent } from "react";
 
-import { confirmStudioDestructiveAction } from "../studio-destructive-action-preview";
-import { studioDeletePoseMaterialRequest } from "../studio-destructive-command-catalog";
+import { confirmStudioDestructiveAction } from "../workspace/destructive-action-preview";
+import { studioDeletePoseMaterialRequest } from "../workspace/destructive-command-catalog";
 import {
   STUDIO_POSE_SCOPES,
   isStudioHumanoidBoneInScope,
   type StudioPoseScope,
-} from "../studio-humanoid-bones";
+} from "./humanoid-bones";
 import {
   STUDIO_POSE_MATERIAL_MAX_NAME_LENGTH,
   serializeStudioPoseMaterial,
   type StudioPoseMaterial,
-} from "../studio-pose-material";
+} from "../character-platform/pose-material";
 import {
   EMPTY_STUDIO_POSE_MATERIAL_LIBRARY,
   STUDIO_POSE_MATERIAL_LIBRARY_MAX_BYTES,
@@ -25,7 +25,7 @@ import {
   type StudioPoseMaterialLibraryLoadStatus,
   type StudioPoseMaterialLibraryPayload,
   type StudioPoseMaterialStorage,
-} from "../studio-pose-material-library";
+} from "../character-platform/pose-material-library";
 
 import {
   createStudioVrmPoseMaterialSqliteRepository,

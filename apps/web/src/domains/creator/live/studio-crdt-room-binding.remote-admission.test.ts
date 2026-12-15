@@ -11,7 +11,7 @@ import { StudioCrdtRoomBinding, type StudioCrdtBindingStatus } from "./studio-cr
 import { add, FakeRoom, room } from "./studio-crdt-room-binding.test-support";
 
 const { hydrate } = vi.hoisted(() => ({ hydrate: vi.fn() }));
-vi.mock("../scene3d/bg3d-six-pass/studio-bg3d-six-pass-bundle-hydration", () => ({ hydrateStudioBg3dSixPassFrontier: hydrate }));
+vi.mock("../scene-3d/core-runtime/bg3d-six-pass/studio-bg3d-six-pass-bundle-hydration", () => ({ hydrateStudioBg3dSixPassFrontier: hydrate }));
 const metadata = { requiredReaderCapabilities: [STUDIO_BG3D_SIX_PASS_BUNDLE_CAPABILITY], artifactScope: "work" as const };
 const hydrated = (frontier: StudioCrdtSceneGraphFrontier) => ({ frontier, sources: new Map<string, never>() });
 afterEach(() => { vi.useRealTimers(); vi.clearAllMocks(); });

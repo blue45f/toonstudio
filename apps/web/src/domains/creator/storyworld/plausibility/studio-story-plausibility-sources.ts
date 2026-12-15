@@ -19,7 +19,7 @@ import {
 } from "../../planning/studio-lore-name-check";
 import { validateWorldLore } from "../../planning/studio-world-lore";
 import { readStudioWorldLore } from "../../planning/studio-world-lore-store";
-import { readStudioProjectDiagnosticSource, type StudioProjectDiagnosticSourceStorage } from "../../studio-project-diagnostic-source-store";
+import { readStudioProjectDiagnosticSource, type StudioProjectDiagnosticSourceStorage } from "../../project/project-diagnostic-source-store";
 import type { StoryworldProject } from "../studio-storyworld-causality";
 import type { PlausibilityNameCheckBatch } from "./studio-story-plausibility-adapters-planning";
 import type { PlausibilityExtraSources } from "./studio-story-plausibility-report";

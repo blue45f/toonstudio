@@ -79,7 +79,7 @@ export const ENGINEERING_ATLAS_WEB_PLATFORM_HONESTY: readonly EngineeringAtlasEn
         ),
         paths: [
           "apps/web/src/domains/creator/render/studio-engine-worker-client.ts#createStudioEngineWorkerSession",
-          "apps/web/src/domains/creator/studio-shared-pointer-ring-buffer.ts",
+          "apps/web/src/domains/creator/workspace/shared-pointer-ring-buffer.ts",
           "docs/studio-browser-native-engine-vnext-2026-07-27.md",
         ],
       },
@@ -90,10 +90,10 @@ export const ENGINEERING_ATLAS_WEB_PLATFORM_HONESTY: readonly EngineeringAtlasEn
           "The OPFS shard storage Worker has no new Worker call, and the tile v2 backend, Memory64 coordinator and large-document runtime are used only by tests and a browser check script.",
         ),
         paths: [
-          "apps/web/src/domains/creator/studio-storage.worker.ts",
-          "apps/web/src/domains/creator/render/studio-engine-tile-storage-opfs-v2-backend.ts",
+          "apps/web/src/domains/creator/storage/storage.worker.ts",
+          "apps/web/src/domains/creator/render/studio-engine-tile-storage-opfs-backend.ts",
           "apps/web/src/domains/creator/kernel/Memory64WorkloadCoordinator.ts",
-          "apps/web/src/domains/creator/studio-large-document-memory64-runtime.ts",
+          "apps/web/src/domains/creator/workspace/large-document-memory64-runtime.ts",
         ],
       },
       {
@@ -103,11 +103,11 @@ export const ENGINEERING_ATLAS_WEB_PLATFORM_HONESTY: readonly EngineeringAtlasEn
           "The low-latency merge adapter, the display-p3 capability module, the GPU budget ladder, the WebCodecs planner and word-unit balloon wrapping have no callers beyond their tests. Real input goes through collectStudioStrokePointerBatch and real 2D contexts are sRGB.",
         ),
         paths: [
-          "apps/web/src/domains/creator/studio-lowlatency-ingest-adapter.ts",
+          "apps/web/src/domains/creator/workspace/lowlatency-ingest-adapter.ts",
           "apps/web/src/domains/creator/canvas/studio-pointer-input.ts#collectStudioStrokePointerBatch",
-          "apps/web/src/domains/creator/studio-highbit-capability.ts",
-          "apps/web/src/domains/creator/studio-capability-budgets.ts",
-          "apps/web/src/domains/creator/studio-webcodecs-plan.ts",
+          "apps/web/src/domains/creator/workspace/highbit-capability.ts",
+          "apps/web/src/domains/creator/workspace/capability-budgets.ts",
+          "apps/web/src/domains/creator/timeline/webcodecs-plan.ts",
           "packages/studio-project-model/src/ir/balloon-text-layout.ts",
         ],
       },
@@ -119,7 +119,7 @@ export const ENGINEERING_ATLAS_WEB_PLATFORM_HONESTY: readonly EngineeringAtlasEn
         ),
         paths: [
           "apps/web/src/domains/creator/live/studio-live-socket-connection-factory.ts#applyStudioRealtimePurposeRouting",
-          "apps/web/src/domains/creator/studio-realtime-webtransport-adapter.ts",
+          "apps/web/src/domains/creator/live/realtime-webtransport-adapter.ts",
         ],
       },
     ],
@@ -233,12 +233,12 @@ export const ENGINEERING_ATLAS_WEB_PLATFORM_HONESTY: readonly EngineeringAtlasEn
       {
         value: "1,126줄",
         label: t("제품 호출처가 없는 SAB 포인터 링 버퍼 모듈", "SAB pointer ring buffer module with no product caller"),
-        source: "apps/web/src/domains/creator/studio-shared-pointer-ring-buffer.ts",
+        source: "apps/web/src/domains/creator/workspace/shared-pointer-ring-buffer.ts",
       },
       {
         value: "897줄",
         label: t("제품 호출처가 없는 OPFS 타일 v2 백엔드", "OPFS tile v2 backend with no product caller"),
-        source: "apps/web/src/domains/creator/render/studio-engine-tile-storage-opfs-v2-backend.ts",
+        source: "apps/web/src/domains/creator/render/studio-engine-tile-storage-opfs-backend.ts",
       },
       {
         value: "882줄",
@@ -339,7 +339,7 @@ export const ENGINEERING_ATLAS_WEB_PLATFORM_HONESTY: readonly EngineeringAtlasEn
           "When a new window cannot open, it shows the way out to the default browser instead of an impossible please allow popups.",
         ),
         paths: [
-          "apps/web/src/domains/creator/studio-companion-popup-guidance.ts",
+          "apps/web/src/domains/creator/workspace/companion-popup-guidance.ts",
           "apps/web/src/domains/creator/StudioToolsCompanionPage.tsx",
         ],
         route: "/studio",

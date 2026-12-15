@@ -26,18 +26,18 @@ import {
   STUDIO_AUTO_COLOR_SCRIBBLE_PALETTE,
   studioAutoColorScribbleSeedFromRecommendation,
   type StudioAutoColorApplyTargetMode,
-} from "./studio-auto-color-hints-advanced-fill";
+} from "./fill/auto-color-hints-advanced-fill";
 import { useStudioImageFillToolFocus } from "./ai/useStudioImageFillToolFocus";
-import type { StudioAutoColorCanvasSeedHit } from "./studio-auto-color-hints-canvas-seed";
+import type { StudioAutoColorCanvasSeedHit } from "./fill/auto-color-hints-canvas-seed";
 import {
   encodeStudioAutoColorHintImageToPngDataUrl,
   loadStudioAutoColorHintImageFromSrc,
-} from "./studio-auto-color-hints-image-source";
+} from "./fill/auto-color-hints-image-source";
 import {
   createStudioAutoColorHintsDemoRequest,
   summarizeStudioAutoColorHintPlan,
   type StudioAutoColorHintPlanSummary,
-} from "./studio-auto-color-hints-summary";
+} from "./fill/auto-color-hints-summary";
 
 import { StudioAutoColorApplyControls } from "./fill/StudioAutoColorApplyControls";
 import { StudioAutoColorWorkflowControls } from "./fill/StudioAutoColorWorkflowControls";
@@ -52,7 +52,7 @@ import { BetaBadge } from "@/shared/components/ui/beta-badge";
 import { StudioAiConnectionBadge } from "./ai/StudioAiConnectionBadge";
 import { cx } from "@/shared/lib/cx";
 
-export type { StudioAutoColorCanvasSeedHit } from "./studio-auto-color-hints-canvas-seed";
+export type { StudioAutoColorCanvasSeedHit } from "./fill/auto-color-hints-canvas-seed";
 
 const controlFocusClass =
   "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";

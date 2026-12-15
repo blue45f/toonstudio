@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createStudioScene3dGpuDiagnostics } from "../scene3d/studio-scene3d-gpu-diagnostics";
+import { createStudioScene3dGpuDiagnostics } from "../scene-3d/core-runtime/studio-scene3d-gpu-diagnostics";
 import { StudioBg3dGpuDiagnostics } from "./StudioBg3dGpuDiagnostics";
 
 afterEach(cleanup);

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { createStudioLinked3dRenderPageFixture } from "../../studio-linked-3d-render-test-fixture";
+import { createStudioLinked3dRenderPageFixture } from "../../workspace/linked-3d-render-test-fixture";
 import { readStudioBg3dHistoryTarget, resolveStudioBg3dHistoryTarget } from "./studio-bg3d-layer-resume";
 
 describe("3D 배경 재편집 항목 복구", () => {

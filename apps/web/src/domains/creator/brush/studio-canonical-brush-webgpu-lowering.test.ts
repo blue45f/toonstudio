@@ -4,10 +4,10 @@ import { normalizeStudioBrushDynamicsSettings } from "./studio-brush-dynamics";
 import {
   parseStudioCanonicalBrushPlan,
   type StudioCanonicalBrushPlan,
-} from "../studio-canonical-brush-plan";
+} from "./canonical-brush-plan";
 import {
   lowerStudioCanonicalBrushPlanToWebGpuDabs,
-} from "../studio-canonical-brush-webgpu-lowering";
+} from "./canonical-brush-webgpu-lowering";
 
 function curve(minimum = 1, maximum = 1, exponent = 1) {
   return { minimum, maximum, exponent };

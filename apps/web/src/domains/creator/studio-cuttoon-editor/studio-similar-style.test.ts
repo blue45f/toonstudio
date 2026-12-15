@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import { EMERES_TEMPLATES } from "../studio-emeres-templates";
-import { SCENE_TEMPLATES } from "../studio-scene-templates";
-import { hasSameCategorySiblings, sameCategoryItems, type CategorizedCatalogItem } from "../studio-similar-style";
+import { EMERES_TEMPLATES } from "../workspace/emeres-templates";
+import { SCENE_TEMPLATES } from "../workspace/scene-templates";
+import { hasSameCategorySiblings, sameCategoryItems, type CategorizedCatalogItem } from "../ai/similar-style";
 
 interface Fixture extends CategorizedCatalogItem {
   label: string;

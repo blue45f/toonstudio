@@ -7,7 +7,7 @@ import {
   parseStudioPublishResultKind,
   resolveStudioPublishResultKind,
   studioPublishResultCopy,
-} from "../studio-publish-result";
+} from "../publishing/publish-result";
 
 function directive(
   patch: Partial<ReturnType<typeof createDefaultCreatorPublicationDirective>> = {},

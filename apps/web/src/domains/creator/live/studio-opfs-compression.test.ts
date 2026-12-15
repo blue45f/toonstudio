@@ -11,7 +11,7 @@ import {
   STUDIO_OPFS_MIN_COMPRESS_BYTES,
   studioOpfsCompressionSaving,
   studioOpfsCompressionSupport,
-} from "../studio-opfs-compression";
+} from "../storage/opfs-compression";
 
 /** 결정적 PRNG — 측정값이 실행마다 흔들리면 "실측"이라고 부를 수 없다. */
 function createRandom(seed: number): () => number {

@@ -7,8 +7,8 @@ import { STUDIO_AI_DEFAULT_SETTINGS } from "./studio-ai-client";
 import { StudioOnnxAnimeStylePanel } from "./StudioOnnxAnimeStylePanel";
 import { StudioOnnxColorizePanel } from "./StudioOnnxColorizePanel";
 import { StudioOnnxUpscalePanel } from "../StudioOnnxUpscalePanel";
-import type { StudioOnnxColorizeLayeredResult } from "../studio-onnx-colorize";
-import type { UpscaleImageOnDeviceOptions } from "../studio-onnx-upscale";
+import type { StudioOnnxColorizeLayeredResult } from "../wasm64/onnx-colorize";
+import type { UpscaleImageOnDeviceOptions } from "../wasm64/onnx-upscale";
 
 const { convertImageToAnimeStyleMock, animeStyleOnDeviceMock, colorizeOnDeviceMock, upscaleOnDeviceMock } = vi.hoisted(
   () => ({
@@ -28,15 +28,15 @@ vi.mock("./studio-ai-client", async (importOriginal) => {
   };
 });
 
-vi.mock("../studio-onnx-anime-style", () => ({
+vi.mock("../wasm64/onnx-anime-style", () => ({
   convertToAnimeStyleOnDevice: animeStyleOnDeviceMock,
 }));
 
-vi.mock("../studio-onnx-colorize", () => ({
+vi.mock("../wasm64/onnx-colorize", () => ({
   colorizeLineArtOnDeviceWithLayers: colorizeOnDeviceMock,
 }));
 
-vi.mock("../studio-onnx-upscale", () => ({
+vi.mock("../wasm64/onnx-upscale", () => ({
   upscaleImageOnDevice: upscaleOnDeviceMock,
 }));
 

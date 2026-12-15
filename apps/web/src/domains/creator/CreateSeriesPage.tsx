@@ -33,12 +33,12 @@ import {
   SHOWCASE_HOME_PATH,
   showcaseGalleryHref,
 } from "./publishing/showcase-links";
-import { SERIES_STATUS_CLASS, SERIES_STATUS_LABEL } from "./creator-community-utils";
+import { SERIES_STATUS_CLASS, SERIES_STATUS_LABEL } from "./workspace/creator-community-utils";
 import { buildStudioHref } from "./creator-studio-links";
-import { spatialShowcaseSeriesObjects } from "./spatial-showcase-placement";
-import { confirmStudioDestructiveAction } from "./studio-destructive-action-preview";
-import { studioDeleteSeriesRequest } from "./studio-destructive-command-catalog";
-import { StudioDestructiveConfirmHost } from "./StudioDestructiveConfirmHost";
+import { spatialShowcaseSeriesObjects } from "./workspace/spatial-showcase-placement";
+import { confirmStudioDestructiveAction } from "./workspace/destructive-action-preview";
+import { studioDeleteSeriesRequest } from "./workspace/destructive-command-catalog";
+import { StudioDestructiveConfirmHost } from "./workspace/StudioDestructiveConfirmHost";
 
 import { CoverImage } from "@/shared/components/cover-image";
 import { Container } from "@/shared/components/section";

@@ -14,8 +14,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { StudioUnifiedAssetWorkspace } from "./StudioUnifiedAssetWorkspace";
 import { StudioUnifiedAssetWorkspaceSessionProvider } from "./asset-workspace/StudioUnifiedAssetWorkspaceSessionProvider";
 
-import type { SceneTemplate } from "./studio-scene-templates";
-import type { StudioUnifiedAssetItem } from "./studio-unified-asset-catalog";
+import type { SceneTemplate } from "./workspace/scene-templates";
+import type { StudioUnifiedAssetItem } from "./workspace/unified-asset-catalog";
 
 vi.mock("./StudioUnifiedAssetPreviewSurface", () => ({
   StudioUnifiedAssetPreviewSurface: ({

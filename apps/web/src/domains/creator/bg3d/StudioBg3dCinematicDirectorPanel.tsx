@@ -6,7 +6,7 @@ import {
   createStudioBg3dCameraUpForDutchRoll,
   readStudioBg3dCameraDutchRollDegrees,
 } from "./studio-bg3d-camera-orientation";
-import { useStudioBg3dProSuiteRuntime } from "./studio-bg3d-pro-suite-runtime-context";
+import { useStudioBg3dProSuiteRuntime } from "./studio-bg3d-suite-runtime-context";
 import { StudioBg3dCinematicDirectorPanel as StudioBg3dCinematicDirectorPanelContent } from "./StudioBg3dCinematicDirectorPanelContent";
 import {
   StudioBg3dProductionIntentPanel,

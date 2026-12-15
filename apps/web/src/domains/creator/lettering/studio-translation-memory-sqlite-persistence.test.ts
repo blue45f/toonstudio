@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { openStudioLocalDatabase } from "../studio-local-database";
+import { openStudioLocalDatabase } from "../workspace/local-database";
 import {
   createStudioTranslationMemoryEntry,
   exportStudioTranslationMemory,
@@ -11,10 +11,10 @@ import {
   createStudioTranslationMemorySqlitePersistence,
   STUDIO_TRANSLATION_MEMORY_SQLITE_KEY,
   STUDIO_TRANSLATION_MEMORY_SQLITE_NAMESPACE,
-} from "../studio-translation-memory-sqlite-persistence";
+} from "../workspace/translation-memory-sqlite-persistence";
 import { resolveStudioTranslationMemoryExportError } from "../status-i18n/studio-producer-error-i18n";
 
-import type { StudioLocalDatabase } from "../studio-local-database";
+import type { StudioLocalDatabase } from "../workspace/local-database";
 
 const opened: StudioLocalDatabase[] = [];
 

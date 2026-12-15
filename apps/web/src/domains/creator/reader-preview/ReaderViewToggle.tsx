@@ -8,7 +8,7 @@
 import { BookOpenText } from "lucide-react";
 import type { ReactElement } from "react";
 
-import { STUDIO_ICON_SIZE, STUDIO_ICON_STROKE, studioChromeIconClass } from "../studio-chrome-ui";
+import { STUDIO_ICON_SIZE, STUDIO_ICON_STROKE, studioChromeIconClass } from "../workspace/chrome-ui";
 import { studioToolButtonClass } from "../studio-panel-ui";
 
 import { useT } from "@/shared/lib/i18n";

@@ -3,9 +3,9 @@ import { describe, expect, it, vi } from "vitest";
 import {
   synchronizeStudioCommunityMarketplaceInstalledPack,
   type StudioCommunityMarketplaceCloudSyncDependencies,
-} from "../studio-community-marketplace-cloud-sync";
+} from "../workspace/community-marketplace-cloud-sync";
 
-import type { StudioCreatorPackDefinition } from "../studio-creator-pack-catalog";
+import type { StudioCreatorPackDefinition } from "../workspace/creator-pack-catalog";
 import type {
   CreatorMarketplaceStudioInstallConfirmationReceipt,
 } from "@/shared/lib/creator-marketplace-cloud-library-contract";

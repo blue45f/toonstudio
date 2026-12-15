@@ -2,7 +2,7 @@ import { BookOpen, Keyboard } from "lucide-react";
 import { lazy, memo, Suspense } from "react";
 import { pageDisplayName } from "../studio-page-meta";
 import { useStudioDrawingClarity } from "../studio-cuttoon-editor/StudioDrawingClarityContext";
-import { useStudioOnDemandModule } from "../useStudioOnDemandModule";
+import { useStudioOnDemandModule } from "../workspace/useStudioOnDemandModule";
 import { StudioOnDemandModuleStatus } from "../StudioOnDemandModuleStatus";
 import type { StudioCanvasModalsOverlayProps } from "./StudioCanvasModalsBody";
 import { STUDIO_CANVAS_BOTTOM_HUD_CLASS, studioCanvasBottomHudStyle } from "./studio-canvas-bottom-hud";
@@ -12,7 +12,7 @@ import { cn } from "@/shared/lib/utils";
 export type { StudioCanvasModalsOverlayProps } from "./StudioCanvasModalsBody";
 const loadModals = () => import("./StudioCanvasModalsBody");
 // 하단 페이지 스트립은 넓은 데스크톱에서 기본으로 열리므로 무거운 모달 본문과 분리해 작은 청크로 불러온다.
-const StudioPageSequenceStrip = lazy(() => import("../StudioPageSequenceStrip")
+const StudioPageSequenceStrip = lazy(() => import("../project/StudioPageSequenceStrip")
   .then((module) => ({ default: module.StudioPageSequenceStrip })));
 
 /** Keep the launch controls immediate; modal wiring is requested only after an opening action. */

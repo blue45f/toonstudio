@@ -28,9 +28,9 @@ import {
   type DesktopWebtoonSliceResult,
   type DesktopWebtoonSliceSpan,
   type RawWasmWave3Exports,
-} from "./native-rust-wave3-bridge.js";
+} from "./native-rust-bridge.js";
 
-export * from "./native-rust-wave3-bridge.js";
+export * from "./native-rust-bridge.js";
 
 export type RustCoreBackendTier =
   | "native-dylib"

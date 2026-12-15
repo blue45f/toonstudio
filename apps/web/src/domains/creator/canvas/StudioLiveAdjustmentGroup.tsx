@@ -4,8 +4,8 @@ import { Group } from "react-konva/lib/ReactKonvaCore";
 import { computeFilterMaskCoverage, shouldApplyFilterMask } from "../filter/studio-filter-mask";
 import { acknowledgeStudioRasterImagePresentationDraw, registerStudioMountedRasterImagePresentation } from "../render/studio-raster-image-presentation";
 import { refreshStudioRasterPresentationCaches, registerStudioRasterCapturePreparation, registerStudioRasterPresentationCache } from "../render/studio-raster-presentation-cache";
-import type { StudioLiveAdjustmentElement } from "../studio-live-adjustment";
-import { publishStudioLiveAdjustmentStatus } from "../studio-live-adjustment-status";
+import type { StudioLiveAdjustmentElement } from "../live/live-adjustment";
+import { publishStudioLiveAdjustmentStatus } from "../live/live-adjustment-status";
 import { brushCanvasStatusText } from "../status-i18n/studio-brush-canvas-status-i18n-core";
 
 import type Konva from "konva";

@@ -83,7 +83,7 @@ const DEFAULT_THEME_PACKS = join(
   REPO_ROOT,
   "apps/web/public/assets/3d/environments/bundle-v1/theme-packs.json",
 );
-const DEFAULT_OUT = join(REPO_ROOT, "deploy/cloudflare-static/bundle-v2-deploy-manifest.json");
+const DEFAULT_OUT = join(REPO_ROOT, "deploy/cloudflare-static/bundle-deploy-manifest.json");
 
 const SHA256_HEX = /^[a-f0-9]{64}$/u;
 

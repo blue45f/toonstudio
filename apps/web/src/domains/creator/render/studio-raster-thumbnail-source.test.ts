@@ -8,7 +8,7 @@ import { acquireStudioRasterThumbnailSourceLease, studioRasterThumbnailDecodeSiz
   type StudioRasterThumbnailSourceLease } from "./studio-raster-thumbnail-source";
 
 const defaultAuthority = vi.hoisted(() => ({ acquire: vi.fn() }));
-vi.mock("../scene3d/bg3d-six-pass/studio-bg3d-six-pass-bundle-product-authority", () => ({ acquireStudioBg3dSixPassBundleProductAuthority: defaultAuthority.acquire }));
+vi.mock("../scene-3d/core-runtime/bg3d-six-pass/studio-bg3d-six-pass-bundle-product-authority", () => ({ acquireStudioBg3dSixPassBundleProductAuthority: defaultAuthority.acquire }));
 function chunk(name: string, bytes: Uint8Array): Uint8Array {
   const result = Buffer.alloc(bytes.byteLength + 12); result.writeUInt32BE(bytes.byteLength); result.write(name, 4);
   result.set(bytes, 8); result.writeUInt32BE(crc32(result.subarray(4, -4)), result.length - 4); return result;

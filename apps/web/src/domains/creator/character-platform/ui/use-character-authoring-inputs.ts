@@ -3,19 +3,19 @@ import { Quaternion } from "three";
 import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
-import { getStudioHumanoidBoneDescriptor, isStudioHumanoidBoneName } from "../../studio-humanoid-bones";
+import { getStudioHumanoidBoneDescriptor, isStudioHumanoidBoneName } from "../../vrm/humanoid-bones";
 import { assertCharacterPoseConstraintAdmission } from "../runtime/character-pose-constraint-admission";
 import { clampStudioVrmJointDegrees } from "../../vrm/studio-vrm-pose-editing";
 import {
   createStudioVrmFingerCurlPose, createStudioVrmFingerSpreadPose,
   mergeStudioVrmFingerCurl, studioVrmFingerSpreadControl, type StudioVrmHandRotations,
 } from "../../vrm/studio-vrm-hand-poses";
-import { captureCharacterPoseRuntimeV3 } from "../pose-v3/character-pose-runtime-adapter";
-import { validateCharacterDocumentV3 } from "../document/character-document-v3";
+import { captureCharacterPoseRuntimeV3 } from "../pose-document/character-pose-runtime-adapter";
+import { validateCharacterDocumentV3 } from "../document/character-document-document";
 import { planCharacterPoseAuthoringInput } from "../runtime/character-pose-authoring-input";
 import { projectCharacterFingerAuthoringEdits } from "../runtime/character-finger-authoring-projection";
 
-import type { CharacterDocumentV3 } from "../document/character-document-v3";
+import type { CharacterDocumentV3 } from "../document/character-document-document";
 import type { CharacterAuthoringAuthorityHookResult } from "./use-character-authoring-authority";
 import type { StudioVrmPhotoPoseApplyPayload } from "../../vrm/StudioVrmPhotoPoseScanner";
 import type { StudioVrmPoserHost } from "../../vrm/StudioVrmPoserHost";

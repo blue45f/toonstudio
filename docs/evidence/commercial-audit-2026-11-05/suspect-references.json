@@ -4152,7 +4152,7 @@
     "line": 208
   },
   {
-    "path": "apps/web/src/domains/creator/ai/assist/assist-rea39-wave23-platform-themes.ts",
+    "path": "apps/web/src/domains/creator/ai/assist/assist-rea39-platform-themes.ts",
     "line": 206
   },
   {
@@ -4340,15 +4340,15 @@
     "line": 242
   },
   {
-    "path": "apps/web/src/domains/creator/artcraft-suite/StudioArtCraftMultimodalAndDesktopPanel.tsx",
+    "path": "apps/web/src/domains/creator/artcraft-tools/StudioArtCraftMultimodalAndDesktopPanel.tsx",
     "line": 117
   },
   {
-    "path": "apps/web/src/domains/creator/artcraft-suite/__tests__/artcraft-suite-engines.test.ts",
+    "path": "apps/web/src/domains/creator/artcraft-tools/__tests__/artcraft-suite-engines.test.ts",
     "line": 378
   },
   {
-    "path": "apps/web/src/domains/creator/artcraft-suite/artcraft-multimodal-world-studio-engine.ts",
+    "path": "apps/web/src/domains/creator/artcraft-tools/artcraft-multimodal-world-studio-engine.ts",
     "line": 285
   },
   {
@@ -4364,435 +4364,435 @@
     "line": 1192
   },
   {
-    "path": "apps/web/src/domains/creator/brush-lab/StudioBrushV5QualityWorkbench.tsx",
+    "path": "apps/web/src/domains/creator/brush/stroke-sandbox/StudioBrushQualityWorkbench.tsx",
     "line": 169
   },
   {
-    "path": "apps/web/src/domains/creator/brush-lab/brush-studio-v5-model.test.ts",
+    "path": "apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-model.test.ts",
     "line": 31
   },
   {
-    "path": "apps/web/src/domains/creator/brush-lab/brush-studio-v5-model.test.ts",
+    "path": "apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-model.test.ts",
     "line": 33
   },
   {
-    "path": "apps/web/src/domains/creator/brush-lab/brush-studio-v5-model.test.ts",
+    "path": "apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-model.test.ts",
     "line": 39
   },
   {
-    "path": "apps/web/src/domains/creator/brush-lab/brush-studio-v5-model.test.ts",
+    "path": "apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-model.test.ts",
     "line": 64
   },
   {
-    "path": "apps/web/src/domains/creator/brush-lab/brush-studio-v5-model.test.ts",
+    "path": "apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-model.test.ts",
     "line": 65
   },
   {
-    "path": "apps/web/src/domains/creator/brush-lab/brush-studio-v5-model.test.ts",
+    "path": "apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-model.test.ts",
     "line": 66
   },
   {
-    "path": "apps/web/src/domains/creator/brush-lab/brush-studio-v5-model.ts",
+    "path": "apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-model.ts",
     "line": 19
   },
   {
-    "path": "apps/web/src/domains/creator/brush-lab/brush-studio-v5-model.ts",
+    "path": "apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-model.ts",
     "line": 64
   },
   {
-    "path": "apps/web/src/domains/creator/brush-lab/brush-studio-v5-model.ts",
+    "path": "apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-model.ts",
     "line": 68
   },
   {
-    "path": "apps/web/src/domains/creator/brush-lab/brush-studio-v5-model.ts",
+    "path": "apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-model.ts",
     "line": 166
   },
   {
-    "path": "apps/web/src/domains/creator/brush-lab/brush-studio-v5-model.ts",
+    "path": "apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-model.ts",
     "line": 221
   },
   {
-    "path": "apps/web/src/domains/creator/brush-lab/brush-studio-v5-model.ts",
+    "path": "apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-model.ts",
     "line": 227
   },
   {
-    "path": "apps/web/src/domains/creator/brush-lab/brush-studio-v5-model.ts",
+    "path": "apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-model.ts",
     "line": 420
   },
   {
-    "path": "apps/web/src/domains/creator/brush-lab/brush-studio-v5-model.ts",
+    "path": "apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-model.ts",
     "line": 426
   },
   {
-    "path": "apps/web/src/domains/creator/brush-lab/brush-studio-v5-model.ts",
+    "path": "apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-model.ts",
     "line": 435
   },
   {
-    "path": "apps/web/src/domains/creator/brush-lab/brush-studio-v5-model.ts",
+    "path": "apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-model.ts",
     "line": 440
   },
   {
-    "path": "apps/web/src/domains/creator/brush-lab/brush-studio-v5-model.ts",
+    "path": "apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-model.ts",
     "line": 441
   },
   {
-    "path": "apps/web/src/domains/creator/brush-lab/brush-studio-v5-model.ts",
+    "path": "apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-model.ts",
     "line": 465
   },
   {
-    "path": "apps/web/src/domains/creator/brush-lab/brush-studio-v5-model.ts",
+    "path": "apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-model.ts",
     "line": 470
   },
   {
-    "path": "apps/web/src/domains/creator/brush-lab/brush-studio-v5-model.ts",
+    "path": "apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-model.ts",
     "line": 643
   },
   {
-    "path": "apps/web/src/domains/creator/brush-lab/brush-studio-v5-model.ts",
+    "path": "apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-model.ts",
     "line": 645
   },
   {
-    "path": "apps/web/src/domains/creator/brush-lab/brush-studio-v5-model.ts",
+    "path": "apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-model.ts",
     "line": 647
   },
   {
-    "path": "apps/web/src/domains/creator/brush-lab/brush-studio-v5-model.ts",
+    "path": "apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-model.ts",
     "line": 648
   },
   {
-    "path": "apps/web/src/domains/creator/brush-lab/brush-studio-v5-model.ts",
+    "path": "apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-model.ts",
     "line": 670
   },
   {
-    "path": "apps/web/src/domains/creator/brush-lab/brush-studio-v5-model.ts",
+    "path": "apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-model.ts",
     "line": 685
   },
   {
-    "path": "apps/web/src/domains/creator/brush-lab/brush-studio-v5-model.ts",
+    "path": "apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-model.ts",
     "line": 697
   },
   {
-    "path": "apps/web/src/domains/creator/brush-lab/brush-studio-v5-model.ts",
+    "path": "apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-model.ts",
     "line": 776
   },
   {
-    "path": "apps/web/src/domains/creator/brush-lab/brush-studio-v5-model.ts",
+    "path": "apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-model.ts",
     "line": 777
   },
   {
-    "path": "apps/web/src/domains/creator/brush-lab/brush-studio-v5-model.ts",
+    "path": "apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-model.ts",
     "line": 778
   },
   {
-    "path": "apps/web/src/domains/creator/brush-lab/brush-studio-v5-model.ts",
+    "path": "apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-model.ts",
     "line": 779
   },
   {
-    "path": "apps/web/src/domains/creator/brush-lab/brush-studio-v5-preview.ts",
+    "path": "apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-preview.ts",
     "line": 281
   },
   {
-    "path": "apps/web/src/domains/creator/brush-lab/brush-studio-v5-quality-analysis.ts",
+    "path": "apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-quality-analysis.ts",
     "line": 113
   },
   {
-    "path": "apps/web/src/domains/creator/brush-lab/brush-studio-v5-quality-analysis.ts",
+    "path": "apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-quality-analysis.ts",
     "line": 169
   },
   {
-    "path": "apps/web/src/domains/creator/brush-lab/brush-studio-v5-quality-analysis.ts",
+    "path": "apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-quality-analysis.ts",
     "line": 191
   },
   {
-    "path": "apps/web/src/domains/creator/brush-lab/brush-studio-v5-quality-types.ts",
+    "path": "apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-quality-types.ts",
     "line": 21
   },
   {
-    "path": "apps/web/src/domains/creator/brush-lab/brush-studio-v5-quality-types.ts",
+    "path": "apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-quality-types.ts",
     "line": 93
   },
   {
-    "path": "apps/web/src/domains/creator/brush-lab/brush-studio-v5-quality-types.ts",
+    "path": "apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-quality-types.ts",
     "line": 219
   },
   {
-    "path": "apps/web/src/domains/creator/brush-lab/brush-studio-v5-quality-types.ts",
+    "path": "apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-quality-types.ts",
     "line": 233
   },
   {
-    "path": "apps/web/src/domains/creator/brush-lab/brush-studio-v5-quality-types.ts",
+    "path": "apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-quality-types.ts",
     "line": 351
   },
   {
-    "path": "apps/web/src/domains/creator/brush-lab/brush-studio-v5-quality.test.ts",
+    "path": "apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-quality.test.ts",
     "line": 34
   },
   {
-    "path": "apps/web/src/domains/creator/brush-lab/brush-studio-v5-quality.test.ts",
+    "path": "apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-quality.test.ts",
     "line": 80
   },
   {
-    "path": "apps/web/src/domains/creator/brush-lab/brush-studio-v5-quality.test.ts",
+    "path": "apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-quality.test.ts",
     "line": 83
   },
   {
-    "path": "apps/web/src/domains/creator/brush-lab/brush-studio-v5-runtime-compiler.ts",
+    "path": "apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-runtime-compiler.ts",
     "line": 42
   },
   {
-    "path": "apps/web/src/domains/creator/brush-lab/brush-studio-v5-runtime-compiler.ts",
+    "path": "apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-runtime-compiler.ts",
     "line": 94
   },
   {
-    "path": "apps/web/src/domains/creator/brush-lab/brush-studio-v5-runtime-compiler.ts",
+    "path": "apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-runtime-compiler.ts",
     "line": 100
   },
   {
-    "path": "apps/web/src/domains/creator/brush-lab/brush-studio-v5-runtime-compiler.ts",
+    "path": "apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-runtime-compiler.ts",
     "line": 101
   },
   {
-    "path": "apps/web/src/domains/creator/brush-lab/brush-studio-v5-runtime-compiler.ts",
+    "path": "apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-runtime-compiler.ts",
     "line": 147
   },
   {
-    "path": "apps/web/src/domains/creator/brush-lab/brush-studio-v5-runtime-compiler.ts",
+    "path": "apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-runtime-compiler.ts",
     "line": 180
   },
   {
-    "path": "apps/web/src/domains/creator/brush-lab/brush-studio-v5-runtime-compiler.ts",
+    "path": "apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-runtime-compiler.ts",
     "line": 191
   },
   {
-    "path": "apps/web/src/domains/creator/brush-lab/brush-studio-v5-runtime-compiler.ts",
+    "path": "apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-runtime-compiler.ts",
     "line": 192
   },
   {
-    "path": "apps/web/src/domains/creator/brush-lab/brush-studio-v5-runtime-compiler.ts",
+    "path": "apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-runtime-compiler.ts",
     "line": 193
   },
   {
-    "path": "apps/web/src/domains/creator/brush-lab/brush-studio-v5-runtime-compiler.ts",
+    "path": "apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-runtime-compiler.ts",
     "line": 194
   },
   {
-    "path": "apps/web/src/domains/creator/brush-lab/brush-studio-v5-runtime-compiler.ts",
+    "path": "apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-runtime-compiler.ts",
     "line": 195
   },
   {
-    "path": "apps/web/src/domains/creator/brush-lab/brush-studio-v5-runtime-compiler.ts",
+    "path": "apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-runtime-compiler.ts",
     "line": 196
   },
   {
-    "path": "apps/web/src/domains/creator/brush-lab/brush-studio-v5-runtime-compiler.ts",
+    "path": "apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-runtime-compiler.ts",
     "line": 197
   },
   {
-    "path": "apps/web/src/domains/creator/brush-lab/brush-studio-v5-runtime-compiler.ts",
+    "path": "apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-runtime-compiler.ts",
     "line": 198
   },
   {
-    "path": "apps/web/src/domains/creator/brush-lab/brush-studio-v5-runtime-types.ts",
+    "path": "apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-runtime-types.ts",
     "line": 425
   },
   {
-    "path": "apps/web/src/domains/creator/brush-lab/brush-studio-v5-runtime.test.ts",
+    "path": "apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-runtime.test.ts",
     "line": 60
   },
   {
-    "path": "apps/web/src/domains/creator/brush-lab/brush-studio-v5-runtime.test.ts",
+    "path": "apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-runtime.test.ts",
     "line": 61
   },
   {
-    "path": "apps/web/src/domains/creator/brush-lab/brush-studio-v5-runtime.test.ts",
+    "path": "apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-runtime.test.ts",
     "line": 118
   },
   {
-    "path": "apps/web/src/domains/creator/brush-lab/brush-studio-v5-runtime.test.ts",
+    "path": "apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-runtime.test.ts",
     "line": 119
   },
   {
-    "path": "apps/web/src/domains/creator/brush-lab/brush-studio-v5-runtime.test.ts",
+    "path": "apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-runtime.test.ts",
     "line": 152
   },
   {
-    "path": "apps/web/src/domains/creator/brush-lab/brush-studio-v6-engine.test.ts",
+    "path": "apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-engine.test.ts",
     "line": 80
   },
   {
-    "path": "apps/web/src/domains/creator/brush-lab/brush-studio-v6-engine.ts",
+    "path": "apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-engine.ts",
     "line": 74
   },
   {
-    "path": "apps/web/src/domains/creator/brush-lab/brush-studio-v6-engine.ts",
+    "path": "apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-engine.ts",
     "line": 75
   },
   {
-    "path": "apps/web/src/domains/creator/brush-lab/brush-studio-v6-engine.ts",
+    "path": "apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-engine.ts",
     "line": 92
   },
   {
-    "path": "apps/web/src/domains/creator/brush-lab/brush-studio-v6-engine.ts",
+    "path": "apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-engine.ts",
     "line": 93
   },
   {
-    "path": "apps/web/src/domains/creator/brush-lab/brush-studio-v6-engine.ts",
+    "path": "apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-engine.ts",
     "line": 111
   },
   {
-    "path": "apps/web/src/domains/creator/brush-lab/brush-studio-v6-engine.ts",
+    "path": "apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-engine.ts",
     "line": 223
   },
   {
-    "path": "apps/web/src/domains/creator/brush-lab/brush-studio-v6-engine.ts",
+    "path": "apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-engine.ts",
     "line": 250
   },
   {
-    "path": "apps/web/src/domains/creator/brush-lab/brush-studio-v6-engine.ts",
+    "path": "apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-engine.ts",
     "line": 251
   },
   {
-    "path": "apps/web/src/domains/creator/brush-lab/brush-studio-v6-engine.ts",
+    "path": "apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-engine.ts",
     "line": 252
   },
   {
-    "path": "apps/web/src/domains/creator/brush-lab/brush-studio-v6-engine.ts",
+    "path": "apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-engine.ts",
     "line": 255
   },
   {
-    "path": "apps/web/src/domains/creator/brush-lab/brush-studio-v6-engine.ts",
+    "path": "apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-engine.ts",
     "line": 257
   },
   {
-    "path": "apps/web/src/domains/creator/brush-lab/brush-studio-v6-engine.ts",
+    "path": "apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-engine.ts",
     "line": 264
   },
   {
-    "path": "apps/web/src/domains/creator/brush-lab/brush-studio-v6-engine.ts",
+    "path": "apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-engine.ts",
     "line": 266
   },
   {
-    "path": "apps/web/src/domains/creator/brush-lab/brush-studio-v6-exact-authoring.test.ts",
+    "path": "apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-exact-authoring.test.ts",
     "line": 16
   },
   {
-    "path": "apps/web/src/domains/creator/brush-lab/brush-studio-v6-license-profile.ts",
+    "path": "apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-license-profile.ts",
     "line": 130
   },
   {
-    "path": "apps/web/src/domains/creator/brush-lab/brush-studio-v6-license-profile.ts",
+    "path": "apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-license-profile.ts",
     "line": 133
   },
   {
-    "path": "apps/web/src/domains/creator/brush-lab/brush-studio-v6-license-profile.ts",
+    "path": "apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-license-profile.ts",
     "line": 134
   },
   {
-    "path": "apps/web/src/domains/creator/brush-lab/brush-studio-v6-material-engine.ts",
+    "path": "apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-material-engine.ts",
     "line": 45
   },
   {
-    "path": "apps/web/src/domains/creator/brush-lab/brush-studio-v6-material-engine.ts",
+    "path": "apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-material-engine.ts",
     "line": 67
   },
   {
-    "path": "apps/web/src/domains/creator/brush-lab/brush-studio-v6-material-engine.ts",
+    "path": "apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-material-engine.ts",
     "line": 655
   },
   {
-    "path": "apps/web/src/domains/creator/brush-lab/brush-studio-v6-pigment-provider.ts",
+    "path": "apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-pigment-provider.ts",
     "line": 27
   },
   {
-    "path": "apps/web/src/domains/creator/brush-lab/brush-studio-v6-pigment-provider.ts",
+    "path": "apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-pigment-provider.ts",
     "line": 53
   },
   {
-    "path": "apps/web/src/domains/creator/brush-lab/brush-studio-v6-recipe-catalog-core.ts",
+    "path": "apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-recipe-catalog-core.ts",
     "line": 13
   },
   {
-    "path": "apps/web/src/domains/creator/brush-lab/brush-studio-v6-recipe-catalog-core.ts",
+    "path": "apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-recipe-catalog-core.ts",
     "line": 14
   },
   {
-    "path": "apps/web/src/domains/creator/brush-lab/brush-studio-v6-recipe-catalog-core.ts",
+    "path": "apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-recipe-catalog-core.ts",
     "line": 15
   },
   {
-    "path": "apps/web/src/domains/creator/brush-lab/brush-studio-v6-recipe-catalog-core.ts",
+    "path": "apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-recipe-catalog-core.ts",
     "line": 18
   },
   {
-    "path": "apps/web/src/domains/creator/brush-lab/brush-studio-v6-recipe-catalog-material-v7-advanced.ts",
+    "path": "apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-recipe-catalog-material-advanced.ts",
     "line": 7
   },
   {
-    "path": "apps/web/src/domains/creator/brush-lab/brush-studio-v6-recipe-catalog-material-v7-advanced.ts",
+    "path": "apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-recipe-catalog-material-advanced.ts",
     "line": 11
   },
   {
-    "path": "apps/web/src/domains/creator/brush-lab/brush-studio-v6-recipe-catalog-material-v7-advanced.ts",
+    "path": "apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-recipe-catalog-material-advanced.ts",
     "line": 15
   },
   {
-    "path": "apps/web/src/domains/creator/brush-lab/brush-studio-v6-recipe-catalog-material-v7-advanced.ts",
+    "path": "apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-recipe-catalog-material-advanced.ts",
     "line": 19
   },
   {
-    "path": "apps/web/src/domains/creator/brush-lab/brush-studio-v6-recipe-catalog-material-v7-advanced.ts",
+    "path": "apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-recipe-catalog-material-advanced.ts",
     "line": 23
   },
   {
-    "path": "apps/web/src/domains/creator/brush-lab/brush-studio-v6-recipe-catalog-material-v7-advanced.ts",
+    "path": "apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-recipe-catalog-material-advanced.ts",
     "line": 27
   },
   {
-    "path": "apps/web/src/domains/creator/brush-lab/brush-studio-v6-recipe-catalog-material-v7-advanced.ts",
+    "path": "apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-recipe-catalog-material-advanced.ts",
     "line": 31
   },
   {
-    "path": "apps/web/src/domains/creator/brush-lab/brush-studio-v6-recipe-catalog-material-v7-advanced.ts",
+    "path": "apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-recipe-catalog-material-advanced.ts",
     "line": 43
   },
   {
-    "path": "apps/web/src/domains/creator/brush-lab/brush-studio-v6-recipe-catalog-material-v7.ts",
+    "path": "apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-recipe-catalog-material.ts",
     "line": 15
   },
   {
-    "path": "apps/web/src/domains/creator/brush-lab/brush-studio-v6-recipe-catalog-material-v7.ts",
+    "path": "apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-recipe-catalog-material.ts",
     "line": 31
   },
   {
-    "path": "apps/web/src/domains/creator/brush-lab/brush-studio-v6-recipe-catalog-material-v7.ts",
+    "path": "apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-recipe-catalog-material.ts",
     "line": 91
   },
   {
-    "path": "apps/web/src/domains/creator/brush-lab/brush-studio-v6-recipe-catalog-showcase.ts",
+    "path": "apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-recipe-catalog-showcase.ts",
     "line": 33
   },
   {
-    "path": "apps/web/src/domains/creator/brush-lab/brush-studio-v6-recipe-catalog-showcase.ts",
+    "path": "apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-recipe-catalog-showcase.ts",
     "line": 78
   },
   {
-    "path": "apps/web/src/domains/creator/brush-lab/brush-studio-v6-recipe-catalog-v8.ts",
+    "path": "apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-recipe-catalog.ts",
     "line": 79
   },
   {
-    "path": "apps/web/src/domains/creator/brush-lab/brush-studio-v6-recipe-catalog-v8.ts",
+    "path": "apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-recipe-catalog.ts",
     "line": 80
   },
   {
-    "path": "apps/web/src/domains/creator/brush-lab/brush-studio-v7-advanced-physics.test.ts",
+    "path": "apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-advanced-physics.test.ts",
     "line": 75
   },
   {
-    "path": "apps/web/src/domains/creator/brush-lab/brush-studio-v7-advanced-physics.test.ts",
+    "path": "apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-advanced-physics.test.ts",
     "line": 166
   },
   {
-    "path": "apps/web/src/domains/creator/brush-lab/brush-studio-version-integration.ts",
+    "path": "apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-version-integration.ts",
     "line": 41
   },
   {
@@ -5252,7 +5252,7 @@
     "line": 31
   },
   {
-    "path": "apps/web/src/domains/creator/brush/studio-brush-v6-catalog.ts",
+    "path": "apps/web/src/domains/creator/brush/studio-brush-catalog-brush.ts",
     "line": 54
   },
   {
@@ -5640,7 +5640,7 @@
     "line": 76
   },
   {
-    "path": "apps/web/src/domains/creator/brush/studio-paper-media-profile-v1.ts",
+    "path": "apps/web/src/domains/creator/brush/studio-paper-media-profile.ts",
     "line": 17
   },
   {
@@ -5660,51 +5660,51 @@
     "line": 38
   },
   {
-    "path": "apps/web/src/domains/creator/brush/studio-wet-edge-bloom-v1.ts",
+    "path": "apps/web/src/domains/creator/brush/studio-wet-edge-bloom.ts",
     "line": 53
   },
   {
-    "path": "apps/web/src/domains/creator/brush/studio-wet-edge-bloom-v1.ts",
+    "path": "apps/web/src/domains/creator/brush/studio-wet-edge-bloom.ts",
     "line": 59
   },
   {
-    "path": "apps/web/src/domains/creator/brush/studio-wet-edge-bloom-v1.ts",
+    "path": "apps/web/src/domains/creator/brush/studio-wet-edge-bloom.ts",
     "line": 60
   },
   {
-    "path": "apps/web/src/domains/creator/brush/studio-wet-edge-bloom-v1.ts",
+    "path": "apps/web/src/domains/creator/brush/studio-wet-edge-bloom.ts",
     "line": 61
   },
   {
-    "path": "apps/web/src/domains/creator/brush/studio-wet-edge-bloom-v1.ts",
+    "path": "apps/web/src/domains/creator/brush/studio-wet-edge-bloom.ts",
     "line": 62
   },
   {
-    "path": "apps/web/src/domains/creator/brush/studio-wet-edge-bloom-v1.ts",
+    "path": "apps/web/src/domains/creator/brush/studio-wet-edge-bloom.ts",
     "line": 63
   },
   {
-    "path": "apps/web/src/domains/creator/brush/studio-wet-edge-bloom-v1.ts",
+    "path": "apps/web/src/domains/creator/brush/studio-wet-edge-bloom.ts",
     "line": 64
   },
   {
-    "path": "apps/web/src/domains/creator/brush/studio-wet-edge-bloom-v1.ts",
+    "path": "apps/web/src/domains/creator/brush/studio-wet-edge-bloom.ts",
     "line": 65
   },
   {
-    "path": "apps/web/src/domains/creator/brush/studio-wet-edge-bloom-v1.ts",
+    "path": "apps/web/src/domains/creator/brush/studio-wet-edge-bloom.ts",
     "line": 66
   },
   {
-    "path": "apps/web/src/domains/creator/brush/studio-wet-edge-bloom-v1.ts",
+    "path": "apps/web/src/domains/creator/brush/studio-wet-edge-bloom.ts",
     "line": 83
   },
   {
-    "path": "apps/web/src/domains/creator/brush/studio-wet-edge-bloom-v1.ts",
+    "path": "apps/web/src/domains/creator/brush/studio-wet-edge-bloom.ts",
     "line": 94
   },
   {
-    "path": "apps/web/src/domains/creator/brush/studio-wet-edge-bloom-v1.ts",
+    "path": "apps/web/src/domains/creator/brush/studio-wet-edge-bloom.ts",
     "line": 281
   },
   {
@@ -5832,11 +5832,11 @@
     "line": 27
   },
   {
-    "path": "apps/web/src/domains/creator/export/studio-bundle-manifest-v2.test.ts",
+    "path": "apps/web/src/domains/creator/export/studio-bundle-manifest.test.ts",
     "line": 248
   },
   {
-    "path": "apps/web/src/domains/creator/export/studio-bundle-manifest-v2.test.ts",
+    "path": "apps/web/src/domains/creator/export/studio-bundle-manifest.test.ts",
     "line": 249
   },
   {
@@ -6548,119 +6548,119 @@
     "line": 315
   },
   {
-    "path": "apps/web/src/domains/creator/studio-brush.ts",
+    "path": "apps/web/src/domains/creator/brush/brush.ts",
     "line": 129
   },
   {
-    "path": "apps/web/src/domains/creator/studio-brush.ts",
+    "path": "apps/web/src/domains/creator/brush/brush.ts",
     "line": 130
   },
   {
-    "path": "apps/web/src/domains/creator/studio-brush.ts",
+    "path": "apps/web/src/domains/creator/brush/brush.ts",
     "line": 131
   },
   {
-    "path": "apps/web/src/domains/creator/studio-brush.ts",
+    "path": "apps/web/src/domains/creator/brush/brush.ts",
     "line": 132
   },
   {
-    "path": "apps/web/src/domains/creator/studio-brush.ts",
+    "path": "apps/web/src/domains/creator/brush/brush.ts",
     "line": 205
   },
   {
-    "path": "apps/web/src/domains/creator/studio-brush.ts",
+    "path": "apps/web/src/domains/creator/brush/brush.ts",
     "line": 327
   },
   {
-    "path": "apps/web/src/domains/creator/studio-brush.ts",
+    "path": "apps/web/src/domains/creator/brush/brush.ts",
     "line": 331
   },
   {
-    "path": "apps/web/src/domains/creator/studio-brush.ts",
+    "path": "apps/web/src/domains/creator/brush/brush.ts",
     "line": 334
   },
   {
-    "path": "apps/web/src/domains/creator/studio-brush.ts",
+    "path": "apps/web/src/domains/creator/brush/brush.ts",
     "line": 341
   },
   {
-    "path": "apps/web/src/domains/creator/studio-brush.ts",
+    "path": "apps/web/src/domains/creator/brush/brush.ts",
     "line": 345
   },
   {
-    "path": "apps/web/src/domains/creator/studio-brush.ts",
+    "path": "apps/web/src/domains/creator/brush/brush.ts",
     "line": 348
   },
   {
-    "path": "apps/web/src/domains/creator/studio-commercial-open-engine-evaluation.ts",
+    "path": "apps/web/src/domains/creator/workspace/commercial-open-engine-evaluation.ts",
     "line": 109
   },
   {
-    "path": "apps/web/src/domains/creator/studio-commercial-open-engine-evaluation.ts",
+    "path": "apps/web/src/domains/creator/workspace/commercial-open-engine-evaluation.ts",
     "line": 236
   },
   {
-    "path": "apps/web/src/domains/creator/studio-commercial-open-engine-evaluation.ts",
+    "path": "apps/web/src/domains/creator/workspace/commercial-open-engine-evaluation.ts",
     "line": 239
   },
   {
-    "path": "apps/web/src/domains/creator/studio-commercial-open-engine-evaluation.ts",
+    "path": "apps/web/src/domains/creator/workspace/commercial-open-engine-evaluation.ts",
     "line": 244
   },
   {
-    "path": "apps/web/src/domains/creator/studio-creative-ux.ts",
+    "path": "apps/web/src/domains/creator/workspace/creative-ux.ts",
     "line": 54
   },
   {
-    "path": "apps/web/src/domains/creator/studio-creative-ux.ts",
+    "path": "apps/web/src/domains/creator/workspace/creative-ux.ts",
     "line": 55
   },
   {
-    "path": "apps/web/src/domains/creator/studio-creative-ux.ts",
+    "path": "apps/web/src/domains/creator/workspace/creative-ux.ts",
     "line": 92
   },
   {
-    "path": "apps/web/src/domains/creator/studio-creative-ux.ts",
+    "path": "apps/web/src/domains/creator/workspace/creative-ux.ts",
     "line": 93
   },
   {
-    "path": "apps/web/src/domains/creator/studio-creative-ux.ts",
+    "path": "apps/web/src/domains/creator/workspace/creative-ux.ts",
     "line": 94
   },
   {
-    "path": "apps/web/src/domains/creator/studio-creative-ux.ts",
+    "path": "apps/web/src/domains/creator/workspace/creative-ux.ts",
     "line": 95
   },
   {
-    "path": "apps/web/src/domains/creator/studio-creative-ux.ts",
+    "path": "apps/web/src/domains/creator/workspace/creative-ux.ts",
     "line": 232
   },
   {
-    "path": "apps/web/src/domains/creator/studio-creative-ux.ts",
+    "path": "apps/web/src/domains/creator/workspace/creative-ux.ts",
     "line": 233
   },
   {
-    "path": "apps/web/src/domains/creator/studio-creative-ux.ts",
+    "path": "apps/web/src/domains/creator/workspace/creative-ux.ts",
     "line": 234
   },
   {
-    "path": "apps/web/src/domains/creator/studio-creative-ux.ts",
+    "path": "apps/web/src/domains/creator/workspace/creative-ux.ts",
     "line": 235
   },
   {
-    "path": "apps/web/src/domains/creator/studio-creative-ux.ts",
+    "path": "apps/web/src/domains/creator/workspace/creative-ux.ts",
     "line": 317
   },
   {
-    "path": "apps/web/src/domains/creator/studio-creative-ux.ts",
+    "path": "apps/web/src/domains/creator/workspace/creative-ux.ts",
     "line": 318
   },
   {
-    "path": "apps/web/src/domains/creator/studio-creative-ux.ts",
+    "path": "apps/web/src/domains/creator/workspace/creative-ux.ts",
     "line": 319
   },
   {
-    "path": "apps/web/src/domains/creator/studio-creative-ux.ts",
+    "path": "apps/web/src/domains/creator/workspace/creative-ux.ts",
     "line": 320
   },
   {
@@ -6684,223 +6684,223 @@
     "line": 13
   },
   {
-    "path": "apps/web/src/domains/creator/studio-fluid-demo-evaluation.ts",
+    "path": "apps/web/src/domains/creator/workspace/fluid-demo-evaluation.ts",
     "line": 61
   },
   {
-    "path": "apps/web/src/domains/creator/studio-fluid-demo-evaluation.ts",
+    "path": "apps/web/src/domains/creator/workspace/fluid-demo-evaluation.ts",
     "line": 75
   },
   {
-    "path": "apps/web/src/domains/creator/studio-fluid-demo-evaluation.ts",
+    "path": "apps/web/src/domains/creator/workspace/fluid-demo-evaluation.ts",
     "line": 76
   },
   {
-    "path": "apps/web/src/domains/creator/studio-fluid-demo-evaluation.ts",
+    "path": "apps/web/src/domains/creator/workspace/fluid-demo-evaluation.ts",
     "line": 77
   },
   {
-    "path": "apps/web/src/domains/creator/studio-fluid-demo-evaluation.ts",
+    "path": "apps/web/src/domains/creator/workspace/fluid-demo-evaluation.ts",
     "line": 95
   },
   {
-    "path": "apps/web/src/domains/creator/studio-fluid-demo-evaluation.ts",
+    "path": "apps/web/src/domains/creator/workspace/fluid-demo-evaluation.ts",
     "line": 137
   },
   {
-    "path": "apps/web/src/domains/creator/studio-fluid-demo-evaluation.ts",
+    "path": "apps/web/src/domains/creator/workspace/fluid-demo-evaluation.ts",
     "line": 156
   },
   {
-    "path": "apps/web/src/domains/creator/studio-fluid-demo-evaluation.ts",
+    "path": "apps/web/src/domains/creator/workspace/fluid-demo-evaluation.ts",
     "line": 161
   },
   {
-    "path": "apps/web/src/domains/creator/studio-fluid-demo-evaluation.ts",
+    "path": "apps/web/src/domains/creator/workspace/fluid-demo-evaluation.ts",
     "line": 163
   },
   {
-    "path": "apps/web/src/domains/creator/studio-google-fonts.test.ts",
+    "path": "apps/web/src/domains/creator/workspace/google-fonts.test.ts",
     "line": 171
   },
   {
-    "path": "apps/web/src/domains/creator/studio-google-fonts.test.ts",
+    "path": "apps/web/src/domains/creator/workspace/google-fonts.test.ts",
     "line": 177
   },
   {
-    "path": "apps/web/src/domains/creator/studio-google-fonts.test.ts",
+    "path": "apps/web/src/domains/creator/workspace/google-fonts.test.ts",
     "line": 182
   },
   {
-    "path": "apps/web/src/domains/creator/studio-google-fonts.test.ts",
+    "path": "apps/web/src/domains/creator/workspace/google-fonts.test.ts",
     "line": 187
   },
   {
-    "path": "apps/web/src/domains/creator/studio-google-fonts.test.ts",
+    "path": "apps/web/src/domains/creator/workspace/google-fonts.test.ts",
     "line": 193
   },
   {
-    "path": "apps/web/src/domains/creator/studio-google-fonts.test.ts",
+    "path": "apps/web/src/domains/creator/workspace/google-fonts.test.ts",
     "line": 199
   },
   {
-    "path": "apps/web/src/domains/creator/studio-google-fonts.ts",
+    "path": "apps/web/src/domains/creator/workspace/google-fonts.ts",
     "line": 122
   },
   {
-    "path": "apps/web/src/domains/creator/studio-occt-industrial.gating.test.ts",
+    "path": "apps/web/src/domains/creator/workspace/occt-industrial.gating.test.ts",
     "line": 85
   },
   {
-    "path": "apps/web/src/domains/creator/studio-occt-industrial.gating.test.ts",
+    "path": "apps/web/src/domains/creator/workspace/occt-industrial.gating.test.ts",
     "line": 87
   },
   {
-    "path": "apps/web/src/domains/creator/studio-occt-industrial.gating.test.ts",
+    "path": "apps/web/src/domains/creator/workspace/occt-industrial.gating.test.ts",
     "line": 97
   },
   {
-    "path": "apps/web/src/domains/creator/studio-occt-industrial.gating.test.ts",
+    "path": "apps/web/src/domains/creator/workspace/occt-industrial.gating.test.ts",
     "line": 148
   },
   {
-    "path": "apps/web/src/domains/creator/studio-occt-wasm-facade.ts",
+    "path": "apps/web/src/domains/creator/scene-3d/occt-wasm-facade.ts",
     "line": 2
   },
   {
-    "path": "apps/web/src/domains/creator/studio-occt-wasm-facade.ts",
+    "path": "apps/web/src/domains/creator/scene-3d/occt-wasm-facade.ts",
     "line": 8
   },
   {
-    "path": "apps/web/src/domains/creator/studio-occt-wasm-facade.ts",
+    "path": "apps/web/src/domains/creator/scene-3d/occt-wasm-facade.ts",
     "line": 140
   },
   {
-    "path": "apps/web/src/domains/creator/studio-occt-wasm-facade.ts",
+    "path": "apps/web/src/domains/creator/scene-3d/occt-wasm-facade.ts",
     "line": 156
   },
   {
-    "path": "apps/web/src/domains/creator/studio-occt-wasm-facade.ts",
+    "path": "apps/web/src/domains/creator/scene-3d/occt-wasm-facade.ts",
     "line": 180
   },
   {
-    "path": "apps/web/src/domains/creator/studio-occt-wasm-facade.ts",
+    "path": "apps/web/src/domains/creator/scene-3d/occt-wasm-facade.ts",
     "line": 315
   },
   {
-    "path": "apps/web/src/domains/creator/studio-occt-wasm-facade.ts",
+    "path": "apps/web/src/domains/creator/scene-3d/occt-wasm-facade.ts",
     "line": 322
   },
   {
-    "path": "apps/web/src/domains/creator/studio-occt-wasm-facade.ts",
+    "path": "apps/web/src/domains/creator/scene-3d/occt-wasm-facade.ts",
     "line": 340
   },
   {
-    "path": "apps/web/src/domains/creator/studio-occt-wasm-facade.ts",
+    "path": "apps/web/src/domains/creator/scene-3d/occt-wasm-facade.ts",
     "line": 341
   },
   {
-    "path": "apps/web/src/domains/creator/studio-occt-wasm-facade.ts",
+    "path": "apps/web/src/domains/creator/scene-3d/occt-wasm-facade.ts",
     "line": 345
   },
   {
-    "path": "apps/web/src/domains/creator/studio-occt-wasm-facade.ts",
+    "path": "apps/web/src/domains/creator/scene-3d/occt-wasm-facade.ts",
     "line": 366
   },
   {
-    "path": "apps/web/src/domains/creator/studio-occt-wasm-facade.ts",
+    "path": "apps/web/src/domains/creator/scene-3d/occt-wasm-facade.ts",
     "line": 369
   },
   {
-    "path": "apps/web/src/domains/creator/studio-occt-wasm-facade.ts",
+    "path": "apps/web/src/domains/creator/scene-3d/occt-wasm-facade.ts",
     "line": 370
   },
   {
-    "path": "apps/web/src/domains/creator/studio-occt-wasm-facade.ts",
+    "path": "apps/web/src/domains/creator/scene-3d/occt-wasm-facade.ts",
     "line": 385
   },
   {
-    "path": "apps/web/src/domains/creator/studio-occt-wasm-facade.ts",
+    "path": "apps/web/src/domains/creator/scene-3d/occt-wasm-facade.ts",
     "line": 386
   },
   {
-    "path": "apps/web/src/domains/creator/studio-occt-wasm-facade.ts",
+    "path": "apps/web/src/domains/creator/scene-3d/occt-wasm-facade.ts",
     "line": 891
   },
   {
-    "path": "apps/web/src/domains/creator/studio-occt-wasm-facade.ts",
+    "path": "apps/web/src/domains/creator/scene-3d/occt-wasm-facade.ts",
     "line": 1322
   },
   {
-    "path": "apps/web/src/domains/creator/studio-occt-wasm-facade.ts",
+    "path": "apps/web/src/domains/creator/scene-3d/occt-wasm-facade.ts",
     "line": 1389
   },
   {
-    "path": "apps/web/src/domains/creator/studio-occt-wasm-facade.ts",
+    "path": "apps/web/src/domains/creator/scene-3d/occt-wasm-facade.ts",
     "line": 2724
   },
   {
-    "path": "apps/web/src/domains/creator/studio-occt-wasm-facade.ts",
+    "path": "apps/web/src/domains/creator/scene-3d/occt-wasm-facade.ts",
     "line": 2853
   },
   {
-    "path": "apps/web/src/domains/creator/studio-occt-wasm-node-loader.ts",
+    "path": "apps/web/src/domains/creator/scene-3d/occt-wasm-node-loader.ts",
     "line": 28
   },
   {
-    "path": "apps/web/src/domains/creator/studio-occt-wasm-node-loader.ts",
+    "path": "apps/web/src/domains/creator/scene-3d/occt-wasm-node-loader.ts",
     "line": 29
   },
   {
-    "path": "apps/web/src/domains/creator/studio-occt-wasm-node-loader.ts",
+    "path": "apps/web/src/domains/creator/scene-3d/occt-wasm-node-loader.ts",
     "line": 33
   },
   {
-    "path": "apps/web/src/domains/creator/studio-occt-wasm-node-loader.ts",
+    "path": "apps/web/src/domains/creator/scene-3d/occt-wasm-node-loader.ts",
     "line": 63
   },
   {
-    "path": "apps/web/src/domains/creator/studio-occt-wasm-node-loader.ts",
+    "path": "apps/web/src/domains/creator/scene-3d/occt-wasm-node-loader.ts",
     "line": 70
   },
   {
-    "path": "apps/web/src/domains/creator/studio-occt-worker-client.test.ts",
+    "path": "apps/web/src/domains/creator/workspace/occt-worker-client.test.ts",
     "line": 75
   },
   {
-    "path": "apps/web/src/domains/creator/studio-occt-worker-client.ts",
+    "path": "apps/web/src/domains/creator/workspace/occt-worker-client.ts",
     "line": 39
   },
   {
-    "path": "apps/web/src/domains/creator/studio-occt-worker-client.ts",
+    "path": "apps/web/src/domains/creator/workspace/occt-worker-client.ts",
     "line": 166
   },
   {
-    "path": "apps/web/src/domains/creator/studio-occt-worker-client.ts",
+    "path": "apps/web/src/domains/creator/workspace/occt-worker-client.ts",
     "line": 522
   },
   {
-    "path": "apps/web/src/domains/creator/studio-occt.worker.ts",
+    "path": "apps/web/src/domains/creator/workspace/occt.worker.ts",
     "line": 120
   },
   {
-    "path": "apps/web/src/domains/creator/studio-onnx-animegan.test.ts",
+    "path": "apps/web/src/domains/creator/wasm64/onnx-animegan.test.ts",
     "line": 37
   },
   {
-    "path": "apps/web/src/domains/creator/studio-onnx-animegan.test.ts",
+    "path": "apps/web/src/domains/creator/wasm64/onnx-animegan.test.ts",
     "line": 39
   },
   {
-    "path": "apps/web/src/domains/creator/studio-onnx-animegan.ts",
+    "path": "apps/web/src/domains/creator/wasm64/onnx-animegan.ts",
     "line": 7
   },
   {
-    "path": "apps/web/src/domains/creator/studio-onnx-animegan.ts",
+    "path": "apps/web/src/domains/creator/wasm64/onnx-animegan.ts",
     "line": 49
   },
   {
-    "path": "apps/web/src/domains/creator/studio-onnx-animegan.ts",
+    "path": "apps/web/src/domains/creator/wasm64/onnx-animegan.ts",
     "line": 50
   },
   {
@@ -6912,63 +6912,63 @@
     "line": 177
   },
   {
-    "path": "apps/web/src/domains/creator/studio-oss-brush-hybrid-registry.ts",
+    "path": "apps/web/src/domains/creator/workspace/oss-brush-hybrid-registry.ts",
     "line": 43
   },
   {
-    "path": "apps/web/src/domains/creator/studio-oss-brush-hybrid-registry.ts",
+    "path": "apps/web/src/domains/creator/workspace/oss-brush-hybrid-registry.ts",
     "line": 272
   },
   {
-    "path": "apps/web/src/domains/creator/studio-oss-brush-hybrid-registry.ts",
+    "path": "apps/web/src/domains/creator/workspace/oss-brush-hybrid-registry.ts",
     "line": 273
   },
   {
-    "path": "apps/web/src/domains/creator/studio-oss-brush-hybrid-registry.ts",
+    "path": "apps/web/src/domains/creator/workspace/oss-brush-hybrid-registry.ts",
     "line": 508
   },
   {
-    "path": "apps/web/src/domains/creator/studio-oss-brush-hybrid-registry.ts",
+    "path": "apps/web/src/domains/creator/workspace/oss-brush-hybrid-registry.ts",
     "line": 509
   },
   {
-    "path": "apps/web/src/domains/creator/studio-oss-brush-hybrid-registry.ts",
+    "path": "apps/web/src/domains/creator/workspace/oss-brush-hybrid-registry.ts",
     "line": 510
   },
   {
-    "path": "apps/web/src/domains/creator/studio-oss-brush-hybrid-registry.ts",
+    "path": "apps/web/src/domains/creator/workspace/oss-brush-hybrid-registry.ts",
     "line": 511
   },
   {
-    "path": "apps/web/src/domains/creator/studio-oss-brush-hybrid-registry.ts",
+    "path": "apps/web/src/domains/creator/workspace/oss-brush-hybrid-registry.ts",
     "line": 512
   },
   {
-    "path": "apps/web/src/domains/creator/studio-oss-brush-hybrid-registry.ts",
+    "path": "apps/web/src/domains/creator/workspace/oss-brush-hybrid-registry.ts",
     "line": 632
   },
   {
-    "path": "apps/web/src/domains/creator/studio-oss-brush-hybrid-registry.ts",
+    "path": "apps/web/src/domains/creator/workspace/oss-brush-hybrid-registry.ts",
     "line": 671
   },
   {
-    "path": "apps/web/src/domains/creator/studio-preset-font-loading.test.ts",
+    "path": "apps/web/src/domains/creator/workspace/preset-font-loading.test.ts",
     "line": 21
   },
   {
-    "path": "apps/web/src/domains/creator/studio-preset-font-loading.test.ts",
+    "path": "apps/web/src/domains/creator/workspace/preset-font-loading.test.ts",
     "line": 67
   },
   {
-    "path": "apps/web/src/domains/creator/studio-preset-font-loading.ts",
+    "path": "apps/web/src/domains/creator/workspace/preset-font-loading.ts",
     "line": 104
   },
   {
-    "path": "apps/web/src/domains/creator/studio-will-v1-interchange.ts",
+    "path": "apps/web/src/domains/creator/workspace/will-v1-interchange.ts",
     "line": 20
   },
   {
-    "path": "apps/web/src/domains/creator/studio-will-v1-interchange.ts",
+    "path": "apps/web/src/domains/creator/workspace/will-v1-interchange.ts",
     "line": 22
   },
   {

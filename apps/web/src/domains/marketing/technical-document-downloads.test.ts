@@ -10,7 +10,7 @@ import {
 import { COMPARISON_AXES, COMPETITOR_PROFILES } from "./competitor-comparison-data";
 import { FEATURE_OVERVIEW_CATEGORIES } from "./features-overview-data";
 import { ENGINEERING_ATLAS_WEB_PLATFORM_MEDIA } from "../legal/public/engineering-atlas-web-platform-media";
-import { AI_HARNESS_PILLARS, NEXTGEN_CHROME_API_SPECS, TECH_ARCHITECTURE_CARDS } from "../showcase/public/nextgen-tech-showcase-data";
+import { AI_HARNESS_PILLARS, NEXTGEN_CHROME_API_SPECS, TECH_ARCHITECTURE_CARDS } from "../showcase/public/modern-tech-showcase-data";
 import { STUDIO_REGIONS, STUDIO_SUPPORT_TILES } from "./studio-tour-content";
 import { WORKFLOW_STAGES } from "./public/workflow-stages";
 

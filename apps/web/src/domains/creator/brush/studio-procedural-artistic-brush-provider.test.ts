@@ -11,7 +11,7 @@ import {
   type StudioProceduralArtisticBrushAdapterOutput,
   type StudioProceduralArtisticBrushCapability,
   type StudioProceduralArtisticBrushRequest,
-} from "../studio-procedural-artistic-brush-provider";
+} from "../workspace/procedural-artistic-brush-provider";
 
 const ALL_CAPABILITIES =
   [...STUDIO_PROCEDURAL_ARTISTIC_BRUSH_CAPABILITIES];

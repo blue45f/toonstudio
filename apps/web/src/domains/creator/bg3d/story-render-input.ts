@@ -1,5 +1,5 @@
 import { createContext } from "react";
-import type { StudioServerFreeImageReference } from "../studio-server-ai-client";
+import type { StudioServerFreeImageReference } from "../workspace/server-ai-client";
 import type { StudioBg3dCaptureAdapter } from "./studio-bg3d-capture-adapter";
 
 export const StoryRenderCapture = createContext<((signal: AbortSignal) => Promise<string>) | null>(null);

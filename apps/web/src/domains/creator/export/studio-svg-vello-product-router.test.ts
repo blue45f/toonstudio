@@ -4,7 +4,7 @@ import {
   STUDIO_SVG_PRODUCT_SELECTED_PROVIDER_ID,
   StudioSvgProductTournament,
   type StudioSvgProductEngines,
-} from "../studio-svg-vello-product-router";
+} from "../workspace/svg-vello-product-router";
 
 const SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="2" height="2"><rect width="2" height="2" fill="#f00"/></svg>';
 

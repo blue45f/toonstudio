@@ -1,7 +1,7 @@
 import { normalizeStudioProceduralSourceTransition, normalizeStudioProceduralDocumentTransition, studioAuthoringDocumentError } from "./studio-procedural-source-transition";
 import { registerStudioPendingStrokeCommitFlusher } from "./studio-pending-stroke-commit-flusher";
 import { requireStudioDrawingPointerTransport } from "../brush/studio-drawing-pointer-transport";
-import { admitStudioScopedPagesCommit } from "../studio-collab/studio-scoped-write-mutation";
+import { admitStudioScopedPagesCommit } from "../team-collab/studio-scoped-write-mutation";
 import { studioPageSetCommitAdmissionError, studioPageContentCommitAdmissionError } from "../page/studio-page-set-commit-admission";
 import {
   releaseStudioGpuPendingAuthorityPrefix,
@@ -10,37 +10,37 @@ import {
 import {
   planStudioCommittedInkRetainedRetry,
   type StudioCommittedInkRetainedRetryState,
-} from "../studio-committed-ink-release-retry";
+} from "../workspace/committed-ink-release-retry";
 import {
   detachStudioLinked3dCorrections,
   parseStudioLinked3dRenderDocument,
   reconcileStudioLinked3dRenderDocumentAfterElementMutation,
   validateStudioLinked3dRenderDocumentAgainstPage,
   validateStudioLinked3dReservedPageState,
-} from "../studio-linked-3d-render-document";
-import { withMasterElements, type DocumentMaster } from "../studio-master-page";
+} from "../workspace/linked-3d-render-document";
+import { withMasterElements, type DocumentMaster } from "../workspace/master-page";
 import { findChangedLockedPageId } from "../studio-page-review";
 import {
   STUDIO_GPU_TERMINAL_RECEIPT_TIMEOUT_MS,
   applyBubbleAnchors,
-} from "../studio-page-shell-runtime";
+} from "../project/page-shell-runtime";
 import {
   appendStudioPagesHistorySnapshot,
   mergeStudioPendingStrokeElements,
   projectStudioPendingStrokes,
   stripStudioPendingStrokeEchoes,
   type StudioPagesHistoryAppendResult,
-} from "../studio-pending-stroke-durability";
+} from "../workspace/pending-stroke-durability";
 import {
   STUDIO_PROJECT_MAX_CANVAS_HEIGHT,
-} from "../studio-project-file";
+} from "../project/project-file";
 import {
   reconcileStudioShared3dStageVisibilityReceiptsAfterElementMutation,
 } from "../contracts/studio-shared-3d-stage-collection-eager-ops";
 import {
   studioWorkAssetDocumentSourceTransitionReason,
   studioWorkAssetSourceTransitionReason,
-} from "../studio-work-asset-edit-guard";
+} from "../project/work-asset-edit-guard";
 import type { StudioCollaborationWiringContext } from "../live/studio-collaboration-wiring";
 import type { StudioCrdtDocument } from "../live/studio-crdt-document";
 import type { StudioLiveDynamicBrushOverlayRenderer } from "../live/studio-live-dynamic-brush-overlay";
@@ -53,15 +53,15 @@ import type { StudioGpuStroke } from "../render/studio-webgpu-stroke";
 import type {
   StudioCommittedInkSurfaceCounts,
   StudioCommittedInkSurfaceHandoff,
-} from "../studio-committed-ink-handoff-coordinator";
-import type { StudioDraftPreviewStore } from "../studio-draft-preview-store";
+} from "../workspace/committed-ink-handoff-coordinator";
+import type { StudioDraftPreviewStore } from "../workspace/draft-preview-store";
 import type { DrawEl, El } from "../studio-element-model";
-import type { PageState } from "../studio-page-state";
+import type { PageState } from "../project/page-state";
 import type {
   StudioHistoryJournalTransitionInput,
-} from "../studio-pages-history-command-journal-client";
-import type { StudioShared3dStageDccSource } from "../studio-shared-3d-stage-document";
-import type { StudioWebGpuCanvasHandle } from "../StudioWebGpuCanvas";
+} from "../workspace/pages-history-command-journal-client";
+import type { StudioShared3dStageDccSource } from "../workspace/shared-3d-stage-document";
+import type { StudioWebGpuCanvasHandle } from "../workspace/StudioWebGpuCanvas";
 import type { MutableRefObject, SetStateAction } from "react";
 import { frozenStatus6Text } from "../status-i18n/studio-runtime-ops-status-i18n";
 /**

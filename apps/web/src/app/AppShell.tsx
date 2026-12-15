@@ -23,7 +23,7 @@ import {
   writeActiveProjectContext,
 } from "@/domains/creator/studio-shell/active-project-context";
 import { noteDocumentRoute } from "@/domains/creator/public/manuscript-return";
-import { isStudioWorkspaceRoutePathname } from "@/domains/creator/studio-workspace-route";
+import { isStudioWorkspaceRoutePathname } from "@/domains/creator/project/workspace-route";
 import { isAmbientRouteAllowed } from "@/shared/ambient/ambient-routes";
 import { CommandPaletteHost } from "@/shared/components/command-palette-host";
 import { PwaInstallNudgeHost as PwaInstallNudge } from "@/shared/components/pwa-install-nudge-host";

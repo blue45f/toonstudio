@@ -284,7 +284,7 @@
      - **참조 서비스**: Poliigon, Architextures, BlenderKit, SketchupTextureClub, MatCaps Library, Sonniss Audio, Boom Library
   1. **CSM.ai·Sloyd·Kaedim·Masterpiece X 2D→3D 프롭 생성 & GLTF/VRM 지연 청크 분리** (`market-csm-sloyd-kaedim-autoload`): **90 / 100**
      - **REA 역공학 메커니즘**: Sloyd·CSM.ai 파라메트릭 프롭 생성과 studio-bg3d-gltf-loader/marketplace-asset-access 동적 청크 분리를 통해 초기 번들 블로트를 완벽 제거
-     - **내재화 모듈**: `apps/web/src/domains/creator/studio-background-3d-model.ts`
+     - **내재화 모듈**: `apps/web/src/domains/creator/workspace/background-3d-model.ts`
      - **참조 서비스**: Common Sense Machines (CSM.ai), Sloyd.ai, Kaedim 3D, Masterpiece X, CGAxis, 3DExport, RenderHub, Poly Pizza, Kenney Assets
   1. **CLO 3D·Style3D 의상 주름 시뮬레이션 프리셋 & ActionVFX·ProductionCrate 2D/3D 이펙트 팩** (`market-clo3d-style3d-drape-vfx`): **90 / 100**
      - **REA 역공학 메커니즘**: CLO 3D·Style3D 의상 패턴/주름 노멀맵과 ActionVFX·ProductionCrate 폭발·검기·마법진 알파 시퀀스를 웹툰 컷 레이어에 직결

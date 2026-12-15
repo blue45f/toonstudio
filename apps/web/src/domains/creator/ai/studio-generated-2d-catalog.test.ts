@@ -3,14 +3,14 @@ import { describe, expect, it } from "vitest";
 import {
   buildStudioUnifiedAssetCatalog,
   searchStudioUnifiedAssets,
-} from "../studio-unified-asset-catalog";
+} from "../workspace/unified-asset-catalog";
 import {
   decorateStudioGenerated2dAsset,
   isStudioGenerated2dAssetId,
   STUDIO_GENERATED_2D_PACK_INFO,
   STUDIO_GENERATED_BG_SCENES,
   STUDIO_GENERATED_ELEMENT_ITEMS,
-} from "../studio-generated-2d-catalog";
+} from "../workspace/generated-2d-catalog";
 import { STUDIO_GENERATED_2D_PACK_V2_INFO } from "../generated-2d/studio-generated-2d-ambient-scenes";
 import { STUDIO_GENERATED_2D_PACK_V3_INFO, STUDIO_GENERATED_BG_SCENES_V3 } from "../generated-2d/studio-generated-2d-illustrated-scenes";
 

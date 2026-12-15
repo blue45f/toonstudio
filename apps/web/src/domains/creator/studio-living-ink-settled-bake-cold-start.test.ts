@@ -21,13 +21,13 @@ import {
   augmentStudioLivingInkSettledBakeDabs,
   requestStudioLivingInkSettledBakeDabs,
   resetStudioLivingInkSettledBakeCacheForTests,
-} from "./studio-living-ink-settled-bake-v1";
+} from "./studio-living-ink-settled-bake";
 import {
   captureScheduledSlices,
   makePlan,
   PLANNER_DAB_CAP,
   SETTLED_SUMI,
-} from "./studio-living-ink-settled-bake.fixture";
+} from "./brush/living-ink-settled-bake.fixture";
 
 /**
  * A blow-up bound, not a budget, and for the same reason the overlay's cold-start gates are: one

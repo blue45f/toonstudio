@@ -65,8 +65,8 @@
 [제한 REST 저장](../../apps/api/src/modules/creator/studio-scoped-write-rest.ts),
 [CRDT 저장](../../apps/api/src/modules/creator/studio-crdt.repository.ts),
 [live op 저장](../../apps/api/src/modules/creator/studio-live-op.repository.ts),
-[브라우저 authority](../../apps/web/src/domains/creator/studio-collab/studio-scoped-write-authority.ts),
-[브라우저 저장](../../apps/web/src/domains/creator/studio-collab/studio-scoped-page-save-pipeline.ts).
+[브라우저 authority](../../apps/web/src/domains/creator/team-collab/studio-scoped-write-authority.ts),
+[브라우저 저장](../../apps/web/src/domains/creator/team-collab/studio-scoped-page-save-pipeline.ts).
 
 ## 실행한 개발환경 검증
 

@@ -1,7 +1,7 @@
 import { ArrowLeft, ArrowRight, Check, Eye, EyeOff, Loader2, Compass } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 
-import { creatorRoleWorkspacePreset } from "../creator-role-workspace-presets";
+import { creatorRoleWorkspacePreset } from "../workspace/creator-role-workspace-presets";
 import { resolveRolePipelinePreset, type WebtoonPipelineStageId } from "../manga-toolkit/webtoon-role-pipeline-orchestrator";
 
 import { updateMyProfile, type MeProfile } from "@/platform/me-client";

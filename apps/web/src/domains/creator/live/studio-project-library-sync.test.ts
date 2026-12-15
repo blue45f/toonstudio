@@ -6,14 +6,14 @@ import {
   createStudioProject,
   readStudioProjectLibrary,
   type StudioProjectLibraryEntry,
-} from "../studio-project-library-store";
+} from "../project/project-library-store";
 import {
   mergeStudioProjectLibraryEntries,
   readPendingDeletedIds,
   recordPendingDeletedId,
   syncStudioProjectLibrary,
   type StudioProjectLibraryTransport,
-} from "../studio-project-library-sync";
+} from "../project/project-library-sync";
 
 function memoryStorage(): Map<string, string> & {
   getItem: (key: string) => string | null;

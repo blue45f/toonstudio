@@ -200,7 +200,7 @@ export const ECOSYSTEM_BENCHMARK_SITES: readonly EcosystemBenchmarkSite[] = [
     bi("CMYK 인쇄 교정·16/32비트 정밀 합성·스마트 오브젝트·C2PA Content Credentials 표준", "Gold-standard CMYK print proofing, deep compositing, Smart Objects and C2PA provenance"),
     bi("내장 3D 워크스페이스 종료, 지속 구독 비용, 웹툰 세로 스크롤 식자·분업 검수는 외부 스크립트 의존", "Retired native 3D workspace, ongoing seat fees and script-dependent webtoon assembly"),
     bi("현재 구현: ag-psd 레이어 왕복·로컬 PatchMatch·Rights BOM 검증. 인쇄 CMYK 교정은 Photoshop 공존 권장", "Current: ag-psd round-trip, local PatchMatch & Rights BOM; recommends Photoshop for CMYK print"),
-    "apps/web/src/domains/creator/imaging-pro/studio-patchmatch-inpaint-and-freqsep.ts",
+    "apps/web/src/domains/creator/raster-imaging/studio-patchmatch-inpaint-and-freqsep.ts",
     [92, 14, 38, 12, 30, 68],
   ),
   buildSite(
@@ -218,7 +218,7 @@ export const ECOSYSTEM_BENCHMARK_SITES: readonly EcosystemBenchmarkSite[] = [
     bi("100% 무료 GPL 풀스택 3D DCC, Cycles 패스트레이싱 · EEVEE 실시간 래스터, Geometry Nodes, Grease Pencil", "Free GPL full 3D DCC with Cycles path tracing, EEVEE real-time rasterizer, Geometry Nodes and Grease Pencil"),
     bi("높은 학습 곡선과 데스크톱 전용 실행, 웹툰 세로 스크롤 식자·팀 핀 검수·Rights BOM 출고 미내장", "Steep learning curve, desktop-only runtime and no built-in vertical webtoon lettering or BOM"),
     bi("현재 구현: GLB/VRM 오픈 포맷 반입·HLR 벡터 선화·2D 컷 직결로 Blender와 최고의 보완 파트너 구성", "Current: open GLB/VRM import, HLR vector lineart & direct 2D panel handoff pairing cleanly with Blender"),
-    "apps/web/src/domains/creator/scene3d-pro/studio-3d-vector-lineart-hlr.ts",
+    "apps/web/src/domains/creator/scene-3d/vector-lineart/studio-3d-vector-lineart-hlr.ts",
     [52, 100, 18, 0, 55, 18],
   ),
   buildSite(
@@ -248,7 +248,7 @@ export const ECOSYSTEM_BENCHMARK_SITES: readonly EcosystemBenchmarkSite[] = [
     bi("비전공자·교육 현장도 즉시 컷을 완성하는 풍부한 자체 2D/3D 템플릿·캐릭터 리소스·AI 생성 편의성", "Accessible turnkey 2D/3D comic templates, character packs and fast AI creation for education"),
     bi("상업 연재 프로 작가의 커스텀 브러시·세밀한 3D/CAD 수정·생성형 배제 저작권 감사는 제한적", "Limited custom pro-artist brushwork, CAD editing and non-generative commercial provenance gating"),
     bi("현재 구현: 학습 배제 결정적 보조(Watershed 밑색·PatchMatch·HLR)와 프로 작화·Rights BOM 동시 제공", "Current: combines zero-training deterministic assist (Watershed/PatchMatch/HLR) with pro drawing & BOM"),
-    "apps/web/src/domains/creator/imaging-pro/studio-watershed-lineart-colorizer.ts",
+    "apps/web/src/domains/creator/raster-imaging/studio-watershed-lineart-colorizer.ts",
     [36, 52, 62, 10, 0, 34],
     "Tooning (투닝)",
   ),
@@ -297,7 +297,7 @@ export const ECOSYSTEM_BENCHMARK_SITES: readonly EcosystemBenchmarkSite[] = [
     bi("원격 오피스 일상 커뮤니케이션, AI 회의 요약, 팀 상태 표시와 깔끔한 가상 업무 공간 UX", "Polished remote office UX with instant team presence, daily standups and AI meeting summaries"),
     bi("일반 SaaS 팀 커뮤니케이션 특화로 웹툰 컷 검수·레이어 협업·3D 배경 제작 흐름이 없음", "Tailored to general SaaS teams without comic canvas review, layer handoffs or 3D background tools"),
     bi("전환·확장 중: 스튜디오 허들·핀 리뷰·한국 웹툰 10단계 공정 핸드오프를 가상 공간과 함께 제공", "In Progress: pairs studio huddles and pin review with Korean 10-stage webtoon handoff governance"),
-    "apps/web/src/domains/creator/academy-and-roles/korean-10stage-cut-handoff.ts",
+    "apps/web/src/domains/creator/pipeline-governance/korean-10stage-cut-handoff.ts",
     [0, 0, 30, 88, 0, 0],
   ),
   buildSite(
@@ -344,7 +344,7 @@ export const ECOSYSTEM_BENCHMARK_SITES: readonly EcosystemBenchmarkSite[] = [
     bi("텍스트·이미지에서 3D 소품 메시와 PBR 텍스처를 빠르게 생성·리메시하는 클라우드 AI 속도", "Rapid cloud text/image-to-3D prop generation, remeshing and PBR texture synthesis"),
     bi("클라우드 생성 크레딧 과금, 토폴로지 정리와 웹툰 NPR 선화·상업 권리 BOM 연계는 별도 검증 필요", "Cloud credit costs plus separate cleanup, NPR lineart extraction and commercial rights verification"),
     bi("현재 구현: 생성된 GLB 반입·품질 점검·NPR 선화 변환과 Rights BOM 라이선스 기록으로 안전하게 결합", "Current: imports external GLB props with topology QA, NPR lineart bridge & Rights BOM tracking"),
-    "apps/web/src/domains/creator/delivery-pack/rights-bom-validator.ts",
+    "apps/web/src/domains/creator/publishing/delivery-archive/rights-bom-validator.ts",
     [0, 74, 8, 0, 0, 20],
   ),
   buildSite(
@@ -364,7 +364,7 @@ export const ECOSYSTEM_BENCHMARK_SITES: readonly EcosystemBenchmarkSite[] = [
     bi("보유한 여러 PC의 Blender 노드를 묶어 Cycles/EEVEE 렌더 부하를 분산하는 검증된 애드온 구조", "Proven multi-node Blender add-on distributing Cycles/EEVEE render frames across owned machines"),
     bi("Blender 데스크톱 설치와 동일 애드온 환경이 필요하며 브라우저 2D/3D 웹툰 캔버스와 직결되지 않음", "Requires desktop Blender installs across nodes and does not connect to browser 2D/3D canvases"),
     bi("향후 목표: 로컬 브라우저 WebGPU/OPFS는 현재 구현, WebRTC STUN + FastCDC 타일 분산 홈 GPU는 목표 로드맵", "Target: local browser WebGPU/OPFS is live; WebRTC STUN + FastCDC tile home-GPU offload is on Target roadmap"),
-    "apps/web/src/domains/creator/studio-multi-device-guide-and-peripherals/StudioMultiDeviceGuidePage.tsx",
+    "apps/web/src/domains/creator/multi-device-peripherals/StudioMultiDeviceGuidePage.tsx",
     [0, 60, 0, 0, 82, 0],
   ),
   buildSite(
@@ -382,7 +382,7 @@ export const ECOSYSTEM_BENCHMARK_SITES: readonly EcosystemBenchmarkSite[] = [
     bi("오픈소스 초저지연 원격 게임·데스크톱 스트리밍, 브라우저(MoonlightWeb) 접속 및 자체 호스트 소유권", "Open-source ultra-low-latency desktop streaming with self-hosted ownership and browser client"),
     bi("화면 전체 픽셀 영상 스트림 전송 방식이라 대역폭 소모가 크고 레이어·벡터·타일 구조화 동기화 불가", "Streams full-screen video pixels rather than structured layers, vectors or deduplicated canvas tiles"),
     bi("향후 목표: 픽셀 영상 대신 64 KB FastCDC 타일·레이어 패스 차분 전송으로 대역폭 절감 설계 목표", "Target: structured 64 KB FastCDC tile/layer-pass diff sync instead of raw pixel video streams"),
-    "apps/web/src/domains/creator/studio-multi-device-guide-and-peripherals/StudioMultiDeviceGuidePage.tsx",
+    "apps/web/src/domains/creator/multi-device-peripherals/StudioMultiDeviceGuidePage.tsx",
     [20, 24, 0, 10, 86, 0],
   ),
   buildSite(
@@ -391,7 +391,7 @@ export const ECOSYSTEM_BENCHMARK_SITES: readonly EcosystemBenchmarkSite[] = [
     bi("크리에이티브 스튜디오에서 널리 쓰이는 초저지연 원격 워크스테이션 접속·필압 태블릿 패스스루·팀 권한", "Studio-proven low-latency remote workstation access with stylus passthrough and team permissions"),
     bi("원격 데스크톱 1:1 점유·영상 스트림 구조와 팀 구독 과금이 필요하며 오프라인 로컬 편집은 불가", "Requires single-host video stream occupancy and paid team seats without local-first offline editing"),
     bi("전환·확장 중: 오프라인 OPFS 정본과 `/devices` 보조기기 브리지는 현재 구현, 선택형 홈 GPU 오프로드는 목표 단계", "In Progress: offline OPFS authority & /devices peripheral hub live; optional home-GPU offload on Target roadmap"),
-    "apps/web/src/domains/creator/studio-multi-device-guide-and-peripherals/StudioMultiDeviceGuidePage.tsx",
+    "apps/web/src/domains/creator/multi-device-peripherals/StudioMultiDeviceGuidePage.tsx",
     [28, 30, 10, 24, 88, 0],
   ),
   buildSite(

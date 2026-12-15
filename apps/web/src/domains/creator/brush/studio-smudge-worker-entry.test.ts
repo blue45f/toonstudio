@@ -8,15 +8,15 @@
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { smudgeStroke, type SmudgeStrokeOptions } from "../studio-smudge";
-import { runStudioSmudgeWorker, type StudioSmudgeWorkerLike } from "../studio-smudge-worker-client";
+import { smudgeStroke, type SmudgeStrokeOptions } from "../workspace/smudge";
+import { runStudioSmudgeWorker, type StudioSmudgeWorkerLike } from "../workspace/smudge-worker-client";
 import {
   studioSmudgeRequestStrokeOptions,
   studioSmudgeRequestTransfers,
   type StudioSmudgeWorkerResponseMessage,
   type StudioSmudgeWorkerRunMessage,
   type StudioSmudgeWorkerRunRequest,
-} from "../studio-smudge-worker-protocol";
+} from "../workspace/smudge-worker-protocol";
 
 type EntryHandler = (event: MessageEvent<StudioSmudgeWorkerRunMessage>) => void;
 

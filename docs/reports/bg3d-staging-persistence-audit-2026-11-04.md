@@ -31,8 +31,8 @@
 
 주요 소스:
 
-- [스테이징 UI](../../apps/web/src/domains/creator/bg3d/StudioBg3dSketchUpWebtoonStagingSection.tsx)
-- [계산·레시피 브리지](../../apps/web/src/domains/creator/bg3d/studio-bg3d-sketchup-webtoon-staging-bridge.ts)
+- [스테이징 UI](../../apps/web/src/domains/creator/bg3d/StudioBg3dDirectMeshWebtoonStagingSection.tsx)
+- [계산·레시피 브리지](../../apps/web/src/domains/creator/bg3d/studio-bg3d-mesh-webtoon-staging-bridge.ts)
 - [기존 워크벤치 연결](../../apps/web/src/domains/creator/bg3d/StudioBg3dAdvancedWorkbenchHub.tsx)
 - [Mangaka 패널](../../apps/web/src/domains/creator/manga-toolkit/StudioHiggsfieldMangakaPanel.tsx)
 
@@ -86,7 +86,7 @@ StudioBackground3D의 handleInsert
 - [LT bundle planner](../../apps/web/src/domains/creator/bg3d/studio-bg3d-lt-layer-plan.ts)
 - [원고 삽입 adapter](../../apps/web/src/domains/creator/studio-cuttoon-editor/studio-cuttoon-bg3d-insert.ts)
 - [원고 editor host](../../apps/web/src/domains/creator/StudioCuttoonEditorHost.tsx)의 `resolveBg3dEditSource`
-- [프로젝트 파일](../../apps/web/src/domains/creator/studio-project-file.ts)
+- [프로젝트 파일](../../apps/web/src/domains/creator/project/project-file.ts)
 - [3D 편집·history 호스트](../../apps/web/src/domains/creator/bg3d/studio-bg3d-editor-scene-ops-host.ts)
 
 일반 이미지로 shadow/depth를 우회 삽입하는 안은 채택하지 않는다. 같은 group에 bundle 밖

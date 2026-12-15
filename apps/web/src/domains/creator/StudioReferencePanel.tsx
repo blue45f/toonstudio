@@ -44,7 +44,7 @@ import {
   normalizeAssetName,
   saveAsset,
   type StudioAsset,
-} from "./studio-asset-library";
+} from "./assets/asset-library";
 import {
   addStudioReferenceBoardItem,
   createStudioReferenceBoardItem,
@@ -66,24 +66,24 @@ import {
   sampleStudioReferenceColorAtBoardPoint,
   studioReferenceItemFramePercent,
   type StudioReferencePoint,
-} from "./studio-reference-color-sampler";
+} from "./workspace/reference-color-sampler";
 import {
   arrangeStudioReferenceBoardByCriteria,
   referenceHueFromHex,
   STUDIO_REFERENCE_BOARD_ARRANGE_OPTIONS,
   type StudioReferenceBoardArrangeSort,
-} from "./studio-reference-board-arrange";
+} from "./workspace/reference-board-arrange";
 import {
   describeStudioReferencePickedColor,
   registerStudioReferencePickedColor,
-} from "./studio-reference-picked-color";
+} from "./workspace/reference-picked-color";
 import {
   assertStudioReferenceGifSignature,
   assertStudioReferenceImportBatch,
   isStudioReferenceEditablePasteTarget,
   planStudioReferenceImports,
   STUDIO_REFERENCE_IMPORT_ACCEPT,
-} from "./studio-reference-import";
+} from "./workspace/reference-import";
 import {
   clampReferencePanelRect,
   defaultReferencePanelSettings,
@@ -93,12 +93,12 @@ import {
   resizeReferencePanelRect,
   resolvePinnedAsset,
   type ReferencePanelSettings,
-} from "./studio-reference-panel";
+} from "./workspace/reference-panel";
 import {
   acquireProductStudioReferencePanelPreferencesRepository,
   type StudioReferencePanelPreferencesRepository,
-} from "./studio-reference-panel-preferences-sqlite";
-import { importStudioRemoteReferenceImage } from "./studio-remote-reference-image-client";
+} from "./workspace/reference-panel-preferences-sqlite";
+import { importStudioRemoteReferenceImage } from "./workspace/remote-reference-image-client";
 
 import type {
   DragEvent as ReactDragEvent,

@@ -6,8 +6,8 @@ import {
   reconcileStudioAutosaveWithOpfsPrimary,
   type StudioAutosaveOpfsSession,
   type StudioAutosaveReconciliation,
-} from "../studio-autosave-opfs-session";
-import type { StudioAutosaveSqlitePort } from "../studio-autosave-sqlite-store";
+} from "../storage/autosave-opfs-session";
+import type { StudioAutosaveSqlitePort } from "../storage/autosave-sqlite-store";
 import {
   createStudioAutosaveDiscoveryFence,
   discoverStudioAutosaveRecovery,

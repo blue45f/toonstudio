@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { i18nDict, useI18n } from "@/shared/lib/i18n";
 
 import { decodeStudioMeshUvLayer, hashStudioMeshUvTopology } from "../mesh-uv/studio-mesh-uv-authority";
-import { serializeStudioCommandJournal } from "../studio-command-journal";
+import { serializeStudioCommandJournal } from "../hardware/command-journal";
 import { hashStudioEditableMesh, serializeStudioEditableMesh } from "../studio-editable-half-edge-mesh";
 
 import { splitStudioEditableFaceBoundaryChordWithUv } from "./studio-hybrid-dcc-boundary-chord-uv";

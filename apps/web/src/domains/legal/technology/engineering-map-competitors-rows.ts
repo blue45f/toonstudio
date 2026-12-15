@@ -568,7 +568,7 @@ const THREE_D: readonly EngineeringMapRow[] = [
       "docs/reports/shaper-competitive-benchmark-2026-09-12.md",
       "docs/studio-3d-webtoon-tool-benchmark-2026-07-19.md",
       "docs/webtoon-ai-generative-suite-benchmark-2026-09-03.md",
-      `${CREATOR}/character-shaper/character-shaper-catalog.ts`,
+      `${CREATOR}/character-platform/sculpt-workspace/character-shaper-catalog.ts`,
     ],
   }),
   row({

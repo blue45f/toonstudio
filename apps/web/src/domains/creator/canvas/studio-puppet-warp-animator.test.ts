@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { interpolateStudioPuppetPins } from "../studio-puppet-warp-animator";
+import { interpolateStudioPuppetPins } from "../workspace/puppet-warp-animator";
 
 describe("interpolateStudioPuppetPins", () => {
   it("interpolates pin positions linearly at mid time", () => {

@@ -4,10 +4,10 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
   STUDIO_FIRST_PARTY_INK_CONFORMANCE_SCHEMA,
   createStudioFirstPartyInkConformanceEvidence,
-} from "../studio-first-party-ink-codec-conformance";
+} from "../workspace/first-party-ink-codec-conformance";
 import {
   STUDIO_FIRST_PARTY_INK_CODEC_PROVIDERS,
-} from "../studio-first-party-ink-codec-provider";
+} from "../workspace/first-party-ink-codec-provider";
 
 const originalDomParser = globalThis.DOMParser;
 

@@ -13,8 +13,8 @@
  * - ev_ddb41ced2767b5780b22fb835ba93870d61c17a55583bf40f277aef4d9b6ef68
  * - ev_c10045d52f80466e2efbf42d666690099f787c85c31682edf4b202e78622f2f1
  */
-import { MAX_ANIM_FRAMES, type StudioAnimFrame } from "../studio-frame-animation";
-import { type StudioAnimKeyframe } from "../studio-anim-tracks";
+import { MAX_ANIM_FRAMES, type StudioAnimFrame } from "../timeline/frame-animation";
+import { type StudioAnimKeyframe } from "../timeline/anim-tracks";
 
 export interface MovieToCelImportPlanInput {
   readonly sourceDurationSec: number;

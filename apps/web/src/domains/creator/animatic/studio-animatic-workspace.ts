@@ -3,11 +3,11 @@ import {
   validateStudioAnimaticDocument,
   type StudioAnimaticDocument,
   type StudioAnimaticPageLike,
-} from "../studio-animatic-timeline";
+} from "../timeline/animatic-timeline";
 
 import { resolveStudioAnimaticError } from "../status-i18n/studio-producer-error-i18n";
 
-import type { StudioOpfsAssetRef } from "../studio-opfs-asset-store";
+import type { StudioOpfsAssetRef } from "../storage/opfs-asset-store";
 
 export const ANIMATIC_WORKSPACE_KIND = "toonstudio.storyboard-workspace";
 export const ANIMATIC_WORKSPACE_LIMITS = Object.freeze({

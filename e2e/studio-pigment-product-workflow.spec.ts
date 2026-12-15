@@ -4,11 +4,11 @@
  */
 import { readFile } from "node:fs/promises";
 
-import { createBrushStudioV6Program } from "../apps/web/src/domains/creator/brush-lab/brush-studio-v6-engine";
-import { createBrushStudioV6MaterialReceipt } from "../apps/web/src/domains/creator/brush-lab/brush-studio-v6-material-receipt";
+import { createBrushStudioV6Program } from "../apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-engine";
+import { createBrushStudioV6MaterialReceipt } from "../apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-material-receipt";
+import { studioDocumentPersistenceWorkId } from "../apps/web/src/domains/creator/project/document-persistence-scope";
+import { parseStudioWorkspaceRoute } from "../apps/web/src/domains/creator/project/workspace-route";
 import { serializeStudioAutosave, studioAutosaveKey } from "../apps/web/src/domains/creator/studio-autosave";
-import { studioDocumentPersistenceWorkId } from "../apps/web/src/domains/creator/studio-document-persistence-scope";
-import { parseStudioWorkspaceRoute } from "../apps/web/src/domains/creator/studio-workspace-route";
 import { withStudioCaptureCpuProfile } from "../scripts/lib/studio-capture-cpu-profile";
 import { withStudioCaptureNativeTrace } from "../scripts/lib/studio-capture-native-trace";
 import { openStudioExportPanel, openStudioMainMenu } from "../scripts/lib/studio-shell-interactions";
@@ -26,9 +26,9 @@ import { restoreIfPrompted, waitForStudioPageRestored } from "./helpers/studio-e
 import { clickPigmentBlockedPngExport } from "./helpers/studio-pigment-blocked-export";
 import { waitForPigmentEditorSettled as waitForEditorSettled } from "./helpers/studio-pigment-editor-entry";
 
-import type { BrushStudioV6MaterialConfig } from "../apps/web/src/domains/creator/brush-lab/brush-studio-v6-material-engine";
+import type { BrushStudioV6MaterialConfig } from "../apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-material-engine";
+import type { PageState } from "../apps/web/src/domains/creator/project/page-state";
 import type { DrawEl } from "../apps/web/src/domains/creator/studio-element-model";
-import type { PageState } from "../apps/web/src/domains/creator/studio-page-state";
 import type { Download, Locator, Page, TestInfo } from "@playwright/test";
 
 const INTERNAL_PROVIDER = "toonstudio-latent-pigment-v1";

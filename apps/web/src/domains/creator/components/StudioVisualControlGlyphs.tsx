@@ -5,7 +5,7 @@
  */
 import type { ReactElement } from "react";
 
-import type { PuppetWarpPresetId } from "../csp-puppet-warp/puppet-warp-mls-engine";
+import type { PuppetWarpPresetId } from "../puppet-mesh-warp/puppet-warp-mls-engine";
 import type { HalftonePattern } from "../studio-halftone";
 import type { VectorBrushShapeId } from "../vector-layer/vector-layer-model";
 

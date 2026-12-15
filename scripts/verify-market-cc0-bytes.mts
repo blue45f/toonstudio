@@ -4,8 +4,8 @@ import { readFile, mkdir, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import path from "node:path";
 
+import { STUDIO_MARKETPLACE_CC0_ASSETS } from "../apps/web/src/domains/creator/assets/marketplace-cc0-catalog.generated";
 import { validateStudioBg3dGlb, DEFAULT_STUDIO_BG3D_GLB_BUDGET_PROFILES } from "../apps/web/src/domains/creator/bg3d/studio-bg3d-glb-validation";
-import { STUDIO_MARKETPLACE_CC0_ASSETS } from "../apps/web/src/domains/creator/studio-marketplace-cc0-catalog.generated";
 
 import { summarizeVerifiedGlbAdmission } from "./lib/verified-glb-admission-report";
 

@@ -22,7 +22,7 @@ import {
   studioMenuSpecClaimedItems,
   studioMenuSpecCoverageSummary,
   studioMenuSpecMissingRows,
-} from "./studio-main-menu-group-spec-coverage";
+} from "./workspace/main-menu-group-spec-coverage";
 import { buildStudioMainMenuGroups } from "./studio-main-menu-groups";
 
 import type {

@@ -11,7 +11,7 @@ import { STUDIO_FOCUS_RING } from "../studio-panel-ui";
 import {
   STUDIO_BRUSH_OPACITY_CHIPS,
   STUDIO_BRUSH_SIZE_CHIPS,
-} from "../studio-brush";
+} from "./brush";
 
 export interface StudioDrawDockFrame {
   readonly center: number;

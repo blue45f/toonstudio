@@ -11,9 +11,9 @@ import {
   planStudioInspectorRouteTransition,
   studioInspectorTransientOwners,
   type StudioInspectorTransientState,
-} from "../studio-inspector-tool-transition";
+} from "../inspector/inspector-tool-transition";
 
-import type { DrawMode } from "../studio-editor-tool-model";
+import type { DrawMode } from "../workspace/editor-tool-model";
 import type { StudioInspectorLayout } from "../studio-inspector-layout";
 
 const FILL_LAYOUT: StudioInspectorLayout = {

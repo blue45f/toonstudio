@@ -14,7 +14,7 @@ import {
   StudioCutQuickAlignIcon,
 } from "./comic/StudioComicPanelDiagramPrimitives";
 import { StudioContinuityMetadataEditor, StudioPanelSplitPanel } from "./studio-page-lazy-ui";
-import { studioServerAiProviderLabel } from "./studio-server-ai-client";
+import { studioServerAiProviderLabel } from "./workspace/server-ai-client";
 import { SCENARIO_BEAT_LABELS, SCENARIO_BEAT_TYPES } from "./studio-story-beats";
 import { StudioPanelLoading } from "./StudioLazySurfaceFallback";
 
@@ -27,7 +27,7 @@ import { cn } from "@/shared/lib/utils";
 import { useT } from "@/shared/lib/i18n";
 
 const StudioComicEffectV2Drawer = lazy(() =>
-  import("./comic/StudioComicEffectV2Drawer").then((m) => ({ default: m.StudioComicEffectV2Drawer })),
+  import("./comic/StudioComicEffectDrawer").then((m) => ({ default: m.StudioComicEffectV2Drawer })),
 );
 
 export interface StudioInspectorFocusSpeedFrameControlsProps {

@@ -4,8 +4,8 @@ import {
   planStudioLivingInkGpuPasses,
   STUDIO_LIVING_INK_PHONE_FRAME_CONTRACT,
   STUDIO_LIVING_INK_SHARED_SMOKE_KERNEL_IDS,
-} from "../studio-living-ink-gpu-protocol";
-import { STUDIO_SMOKE_KERNEL_IDS } from "../studio-smoke-core";
+} from "./living-ink-gpu-protocol";
+import { STUDIO_SMOKE_KERNEL_IDS } from "../workspace/smoke-core";
 
 const fullCapabilities = {
   webgpu: true,

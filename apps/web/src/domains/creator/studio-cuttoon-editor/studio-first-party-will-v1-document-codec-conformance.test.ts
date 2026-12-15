@@ -3,12 +3,12 @@ import { describe, expect, it } from "vitest";
 import {
   STUDIO_FIRST_PARTY_WILL_V1_DOCUMENT_CONFORMANCE_SCHEMA,
   createStudioFirstPartyWillV1DocumentConformanceEvidence,
-} from "../studio-first-party-will-v1-document-codec-conformance";
+} from "../workspace/first-party-will-v1-document-codec-conformance";
 import {
   STUDIO_FIRST_PARTY_WILL_V1_DOCUMENT_CODEC_PROVIDER,
-} from "../studio-first-party-will-v1-document-codec-provider";
+} from "../workspace/first-party-will-v1-document-codec-provider";
 
-import type { StudioCodecProvider } from "../studio-codec-provider-contract";
+import type { StudioCodecProvider } from "../workspace/codec-provider-contract";
 
 describe("first-party WILL v1 Annex B document conformance", () => {
   it("creates deterministic exact seven-part document evidence", async () => {

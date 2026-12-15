@@ -7,13 +7,13 @@ import {
   studioCommentThreadAssignedToActor,
   studioCommentThreadMentionsActor,
   withDerivedStudioCommentMentions,
-} from "../studio-comment-inbox-filter";
+} from "../review/comment-inbox-filter";
 
 import {
   STUDIO_COMMENTS_VERSION,
   type StudioCommentActor,
   type StudioCommentThread,
-} from "../studio-comments";
+} from "../review/comments";
 
 const NOW = "2026-09-05T00:00:00.000Z";
 const CURRENT: StudioCommentActor = { id: "actor-current", displayName: "희준" };

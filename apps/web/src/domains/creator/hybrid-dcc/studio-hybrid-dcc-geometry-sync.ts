@@ -17,9 +17,9 @@ import type {
 import type {
   StudioClothXpbdCapsuleFrameV2,
   StudioClothXpbdVec3V2,
-} from "../studio-cloth-xpbd-kernel-v2";
+} from "../workspace/cloth-xpbd-kernel";
 import type { StudioEditableMesh } from "../studio-editable-half-edge-mesh";
-import { assertRenderCacheIsNotAuthority } from "../studio-geometry-authority";
+import { assertRenderCacheIsNotAuthority } from "../workspace/geometry-authority";
 import type { StudioManufacturingBom } from "../studio-manufacturing-bom-lite";
 import type { StudioUvMap } from "../studio-uv-unwrap-lite";
 
@@ -30,14 +30,14 @@ import { parseStudioHybridDccRoomPartMetadata } from "./studio-hybrid-dcc-room-a
 /** OCCT result shape (lazy-loaded; browser fetch or Node loader). */
 export type StudioOcctSolidResult = {
   readonly ok: true;
-  readonly bodyKind: import("../studio-occt-wasm-facade").StudioOcctBodyKind;
+  readonly bodyKind: import("../scene-3d/occt-wasm-facade").StudioOcctBodyKind;
   readonly mesh: StudioEditableMesh;
   readonly faceCount: number;
   readonly triangleCount: number;
   readonly vertexCount: number;
   readonly volumeApprox: number;
-  readonly topology: import("../studio-occt-wasm-facade").StudioOcctTopologyReceipt;
-  readonly massProperties: import("../studio-occt-wasm-facade").StudioOcctMassProperties;
+  readonly topology: import("../scene-3d/occt-wasm-facade").StudioOcctTopologyReceipt;
+  readonly massProperties: import("../scene-3d/occt-wasm-facade").StudioOcctMassProperties;
   readonly backend: "opencascade-wasm";
   readonly operation: string;
   readonly loadPath?: "browser" | "node";

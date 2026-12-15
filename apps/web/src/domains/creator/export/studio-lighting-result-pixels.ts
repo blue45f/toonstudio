@@ -1,6 +1,6 @@
 import { assertStudioCanvasDecodedImageSize, loadPixelEditImage, studioCanvasDecodedPixelLimit } from "../canvas/studio-canvas-image-io";
-import { readBoundedStudioAssetResponse } from "../studio-bounded-asset-response";
-import { encodeStudioLosslessCanvasSource } from "../studio-lossless-canvas-source";
+import { readBoundedStudioAssetResponse } from "../workspace/bounded-asset-response";
+import { encodeStudioLosslessCanvasSource } from "../workspace/lossless-canvas-source";
 import { StudioImageLayerExportError, throwIfStudioImageExportAborted, type StudioExportImageLayer } from "./studio-image-layer-export-contract";
 import type { StudioImageLayerSourceLease } from "./studio-image-layer-raster";
 

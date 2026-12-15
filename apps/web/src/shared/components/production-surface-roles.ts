@@ -12,7 +12,7 @@
  * - studio = 스튜디오 제작 (/studio/projects 등 /studio/* 제작 표면):
  *   **에디터 곁 협업 뷰**. 편집 중인 작품 하나의 작업·검토·버전·발표·
  *   공유를 에디터를 오가며 다루는 화면
- *   (studio-production/StudioProductionHubPageV2).
+ *   (production-workflow/StudioProductionHubPageV2).
  *
  * 장기 수렴 방향: 역할·공정 보드의 진입은 스튜디오 제작 쪽에서 떼어
  * 정본인 제작 허브로 모아 간다. 스튜디오 제작은 에디터와 붙어 있어야

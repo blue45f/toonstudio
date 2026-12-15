@@ -27,7 +27,7 @@ vi.mock("@/shared/components/section-art", () => ({
   SectionArt: () => <div data-testid="section-art-stub" />,
 }));
 
-vi.mock("../studio-3d-ui/Studio3dIllustration", () => ({
+vi.mock("../scene-3d/viewport-ui/Studio3dIllustration", () => ({
   Studio3dIllustration: () => <div data-testid="studio-3d-illustration-stub" />,
 }));
 

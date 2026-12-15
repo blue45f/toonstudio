@@ -381,11 +381,11 @@ describe("deploy-secrets-map 하드닝 보안·계약·격리 검증", () => {
     });
 
     const modelSrc = readFileSync(
-      join(ROOT, "apps/web/src/domains/creator/studio-deploy-secret-map-board/deploy-secret-map-model.ts"),
+      join(ROOT, "apps/web/src/domains/creator/deploy-secret-board/deploy-secret-map-model.ts"),
       "utf8",
     );
     const uiSrc = readFileSync(
-      join(ROOT, "apps/web/src/domains/creator/studio-deploy-secret-map-board/StudioDeploySecretMapBoard.tsx"),
+      join(ROOT, "apps/web/src/domains/creator/deploy-secret-board/StudioDeploySecretMapBoard.tsx"),
       "utf8",
     );
 

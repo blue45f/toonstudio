@@ -48,7 +48,7 @@ import {
   type StudioToonAutomationPromptRules,
 } from "./studio-toon-automation";
 
-import type { ScenarioPreviewItem } from "../studio-scenario-layout";
+import type { ScenarioPreviewItem } from "../workspace/scenario-layout";
 
 import {
   chooseNaturalKoreanVoice,

@@ -1,0 +1,91 @@
+name: WebGPU brush phase 2
+
+on:
+  pull_request:
+    paths:
+      - "apps/web/src/domains/creator/render/studio-webgpu-dab-tile-binning.ts"
+      - "apps/web/src/domains/creator/render/studio-webgpu-dab-tile-binning.test.ts"
+      - "apps/web/src/domains/creator/render/studio-webgpu-sparse-tile-atlas.ts"
+      - "apps/web/src/domains/creator/render/studio-webgpu-sparse-tile-atlas.test.ts"
+      - "apps/web/src/domains/creator/render/studio-webgpu-sparse-brush-frame.ts"
+      - "apps/web/src/domains/creator/render/studio-webgpu-sparse-brush-frame.test.ts"
+      - "apps/web/src/domains/creator/render/studio-webgpu-sparse-brush-atlas-runtime.ts"
+      - "apps/web/src/domains/creator/render/studio-webgpu-sparse-brush-atlas-runtime.test.ts"
+      - "scripts/studio-webgpu-topology-benchmark.mts"
+      - ".github/workflows/webgpu-brush.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: webgpu-brush-phase2-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+
+jobs:
+  phase2:
+    name: phase2
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+        with:
+          version: 11.4.0
+          run_install: false
+
+      - name: Setup Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 24.16.0
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile --prefer-offline
+
+      - name: Focused unit tests
+        run: >-
+          pnpm exec vitest run
+          apps/web/src/domains/creator/render/studio-webgpu-dab-tile-binning.test.ts
+          apps/web/src/domains/creator/render/studio-webgpu-sparse-tile-atlas.test.ts
+          apps/web/src/domains/creator/render/studio-webgpu-sparse-brush-frame.test.ts
+          apps/web/src/domains/creator/render/studio-webgpu-sparse-brush-atlas-runtime.test.ts
+
+      - name: Focused lint
+        run: >-
+          pnpm exec eslint --max-warnings=0
+          apps/web/src/domains/creator/render/studio-webgpu-dab-tile-binning.ts
+          apps/web/src/domains/creator/render/studio-webgpu-dab-tile-binning.test.ts
+          apps/web/src/domains/creator/render/studio-webgpu-sparse-tile-atlas.ts
+          apps/web/src/domains/creator/render/studio-webgpu-sparse-tile-atlas.test.ts
+          apps/web/src/domains/creator/render/studio-webgpu-sparse-brush-frame.ts
+          apps/web/src/domains/creator/render/studio-webgpu-sparse-brush-frame.test.ts
+          apps/web/src/domains/creator/render/studio-webgpu-sparse-brush-atlas-runtime.ts
+          apps/web/src/domains/creator/render/studio-webgpu-sparse-brush-atlas-runtime.test.ts
+          scripts/studio-webgpu-topology-benchmark.mts
+
+      - name: Typecheck
+        env:
+          NODE_OPTIONS: --max-old-space-size=12288
+        run: pnpm exec tsc -p tsconfig.json --noEmit
+
+      - name: Topology parity benchmark
+        run: >-
+          pnpm exec tsx scripts/studio-webgpu-topology-benchmark.mts
+          --check
+          --output artifacts/webgpu-brush-phase2-topology.json
+
+      - name: Upload benchmark evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: webgpu-brush-phase2-topology
+          path: artifacts/webgpu-brush-phase2-topology.json
+          if-no-files-found: warn
+          retention-days: 5

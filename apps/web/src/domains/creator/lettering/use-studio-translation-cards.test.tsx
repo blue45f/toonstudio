@@ -8,8 +8,8 @@ import {
   readStudioLocalizationCharacterCards,
   studioLocalizationProjectStorageKey,
   updateStudioLocalizationCharacterCards,
-} from "../studio-localization-project-store";
-import { updateStudioProjectStory } from "../studio-project-feature-adapters";
+} from "../localization/localization-project-store";
+import { updateStudioProjectStory } from "../project/project-feature-adapters";
 
 import {
   addManualStudioTranslationCard,
@@ -18,7 +18,7 @@ import {
 import { useStudioTranslationCards } from "./use-studio-translation-cards";
 
 import type { StudioStoryBibleNarrative } from "../planning/studio-character-profile";
-import type { StudioStoryBible } from "../studio-story-bible";
+import type { StudioStoryBible } from "../planning/story-bible";
 
 const bible: StudioStoryBible = {
   projectId: "project-1",

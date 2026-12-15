@@ -24,14 +24,14 @@ import {
 } from "../../src/domains/creator/bg3d/studio-bg3d-scene-runtime";
 import { useStudioBg3dCanonicalDocumentState } from "../../src/domains/creator/bg3d/useStudioBg3dCanonicalDocumentState";
 import { useStudioBg3dInplaceTools } from "../../src/domains/creator/bg3d/useStudioBg3dInplaceTools";
-import { createSpecialistFixture } from "../../src/domains/creator/scene3d/specialists/specialist-fixtures";
-import { createTexturedSpecialistFixture } from "../../src/domains/creator/scene3d/specialists/specialist-texture-fixtures";
-import { StudioScene3dAssetToolsPanel } from "../../src/domains/creator/scene3d/specialists/StudioScene3dAssetToolsPanel";
+import { createSpecialistFixture } from "../../src/domains/creator/scene-3d/core-runtime/specialists/specialist-fixtures";
+import { createTexturedSpecialistFixture } from "../../src/domains/creator/scene-3d/core-runtime/specialists/specialist-texture-fixtures";
+import { StudioScene3dAssetToolsPanel } from "../../src/domains/creator/scene-3d/core-runtime/specialists/StudioScene3dAssetToolsPanel";
 
 import type { StudioBg3dHistoryCommandRefs } from "../../src/domains/creator/bg3d/studio-bg3d-history-command-adapter";
 import type { StudioBg3dModelRootCacheEntry } from "../../src/domains/creator/bg3d/studio-bg3d-model-runtime-admission";
 import type { StudioBg3dModelAttachment } from "../../src/domains/creator/bg3d/studio-bg3d-scene-document";
-import type { BgCustomModelInstance } from "../../src/domains/creator/studio-background-3d-model";
+import type { BgCustomModelInstance } from "../../src/domains/creator/workspace/background-3d-model";
 
 declare global {
   interface Window {

@@ -118,7 +118,7 @@ export interface CloudflareLargeAssetDescriptor {
  * 실물은 Static Assets가 아니라 R2에만 있고 Worker가 바인딩으로 서빙한다.
  * 배포 절차와 객체 규칙(sha256 키, 권리 원장이 allow한 팩만)은
  * scripts/plan-creator-bundle-deploy.mjs가 정본이다. 커밋된
- * deploy/cloudflare-static/bundle-v2-deploy-manifest.json은 원장 이전 기록(원본 경로 키)이라
+ * deploy/cloudflare-static/bundle-deploy-manifest.json은 원장 이전 기록(원본 경로 키)이라
  * 다시 산출하기 전까지 참고용이며, 그 키로는 아무것도 서빙되지 않는다.
  *
  * GLB는 소문자 sha256 hex 64자 키(`<sha256>.glb`)만 서빙한다. 원본 폴더·파일명이 든 옛 경로형 키로

@@ -6,8 +6,8 @@
 // (탭 전환 등 커밋된 상태 변경이 화면에 반영되지 않음).
 import { Suspense } from "react";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
-import { studioHybridDccHandoffAnnouncement } from "../studio-3d-ui/studio-3d-handoff-copy";
-import { STUDIO_INTERCHANGE_IMPORT_PLACEMENT_CHOICES, STUDIO_WILL_V1_IMPORT_PLACEMENT_CHOICES } from "../studio-page-editor-runtime-contracts";
+import { studioHybridDccHandoffAnnouncement } from "../scene-3d/viewport-ui/studio-3d-handoff-copy";
+import { STUDIO_INTERCHANGE_IMPORT_PLACEMENT_CHOICES, STUDIO_WILL_V1_IMPORT_PLACEMENT_CHOICES } from "../project/page-editor-runtime-contracts";
 import {
   LazyStudioAnimaticTimelineDialog,
   LazyStudioAssetRightsAuditDialog,
@@ -18,9 +18,9 @@ import {
   LazyStudioQuickAccessSurface,
   LazyStudioQuickComicWizard,
   LazyStudioSceneSnapshotDialog,
-} from "../studio-page-modal-lazy-boundaries";
-import { STUDIO_PROJECT_MAX_PAGES } from "../studio-project-file";
-import { StudioSurfaceErrorBoundary } from "../StudioSurfaceErrorBoundary";
+} from "../project/page-modal-lazy-boundaries";
+import { STUDIO_PROJECT_MAX_PAGES } from "../project/project-file";
+import { StudioSurfaceErrorBoundary } from "../workspace/StudioSurfaceErrorBoundary";
 import { editorShellStatusText } from "../status-i18n/studio-editor-shell-status-i18n";
 import { StudioHybridDccRouteColdEntryCover } from "./StudioHybridDccRouteColdEntryCover";
 import type { StudioCuttoonEditorViewSession } from "./StudioCuttoonEditorViewSession";

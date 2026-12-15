@@ -1,7 +1,7 @@
 # ToonStudio Blender 5.3 VRM 1.0 Anatomical Pose Mannequin Kit V28 — 라이선스 및 규격 고지
 
 - 라이선스: **CC0-1.0** (Public Domain Dedication)
-- 제작: ToonStudio (`scripts/blender/generate_vrm_pose_mannequin_v28.py`, Blender 5.3.0)
+- 제작: ToonStudio (`scripts/blender/generate_vrm_pose_mannequin.py`, Blender 5.3.0)
 - 해부학 포즈 기준선: `1.10m` 난간 팔꿈치 스냅 · `0.74m` 테이블 착석 손목 접지 · `1.32m` 문고리 돌파 액션
 - 바이너리·WebGPU 가드: GLB 2.0 청크(`0x46546C67` / `JSON` / `BIN`) 무결성 검증 및 WebGPU 리소스 무누수 해제 호환
 

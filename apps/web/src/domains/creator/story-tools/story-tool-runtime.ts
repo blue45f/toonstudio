@@ -10,7 +10,7 @@ export function createStoryToolRuntime(scope: StoryToolAuthScope) {
   return createStoryToolRunner({
     isCurrent: current,
     async complete(system, user, signal) {
-      const { completeAutomaticFreeText } = await import("../studio-server-ai-client");
+      const { completeAutomaticFreeText } = await import("../workspace/server-ai-client");
       // 모듈을 불러오는 동안 계정이 바뀌면 새 계정으로 구 요청을 보내지 않는다.
       if (!current() || signal.aborted) throw new DOMException("집필 요청이 취소됐어요.", "AbortError");
       return completeAutomaticFreeText(system, user, signal);

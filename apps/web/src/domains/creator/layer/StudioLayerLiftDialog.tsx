@@ -43,7 +43,7 @@ import {
   STUDIO_EASE,
   STUDIO_FOCUS_RING,
 } from "../studio-panel-ui";
-import { useStudioModalSheet } from "../useStudioModalSheet";
+import { useStudioModalSheet } from "../workspace/useStudioModalSheet";
 import { frozenStatus5Text } from "../status-i18n/studio-viewport-chrome-status-i18n";
 
 import {

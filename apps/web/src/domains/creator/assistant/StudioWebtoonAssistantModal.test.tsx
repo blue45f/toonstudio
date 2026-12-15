@@ -9,13 +9,13 @@ import { useI18n } from "@/shared/lib/i18n";
 import {
   STUDIO_WORKBENCH_PREFS_STORAGE_KEY,
   defaultStudioWorkbenchPrefs,
-} from "../studio-workbench-prefs";
+} from "../workspace/workbench-prefs";
 
 import { StudioWebtoonAssistantModal } from "./StudioWebtoonAssistantContent";
 import { WebtoonCroquisPoseGuide } from "./webtoon-croquis-pose-guide";
 import { WEBTOON_PLATFORM_SPECS } from "./webtoon-platform-spec-validator";
 
-import type { PageState } from "../studio-page-state";
+import type { PageState } from "../project/page-state";
 
 const PREFIX = "studio-webtoon-assistant";
 

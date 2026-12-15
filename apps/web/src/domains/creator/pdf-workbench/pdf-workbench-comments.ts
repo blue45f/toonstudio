@@ -25,7 +25,7 @@ import {
   normalizeStudioCommentsDocument,
   serializeStudioCommentsDocument,
   type StudioCommentsDocument,
-} from "../studio-comments";
+} from "../review/comments";
 
 /** 워크벤치 댓글 스코프 접두사 — 다른 문서 스코프와 섞이지 않는 네임스페이스. */
 export const PDF_WORKBENCH_COMMENT_SCOPE_PREFIX = "pdf:";
@@ -73,7 +73,7 @@ export interface PdfWorkbenchCommentStore {
 /** 기본 저장소: 이 기기의 로컬 데이터베이스. 열 수 없으면 null이다. */
 async function openLocalCommentDatabase(): Promise<PdfWorkbenchCommentDatabase | null> {
   try {
-    const { acquireStudioLocalDatabase } = await import("../studio-local-database-runtime");
+    const { acquireStudioLocalDatabase } = await import("../workspace/local-database-runtime");
     return await acquireStudioLocalDatabase();
   } catch {
     return null;

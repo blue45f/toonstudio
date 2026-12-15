@@ -10,11 +10,11 @@ import {
   verifyStudioProductCodecCertificate,
   type StudioProductCodecCertificationSigner,
   type StudioProductCodecCertificationTrustRoot,
-} from "../studio-product-codec-certification";
+} from "../workspace/product-codec-certification";
 import { sha256HexPortable } from "../studio-sha256";
 
 import type { StudioInkEnvelopeWebCryptoAlgorithm } from "../brush/studio-ink-envelope-webcrypto-attestation";
-import type { StudioCodecExecutionReceipt } from "../studio-codec-provider-contract";
+import type { StudioCodecExecutionReceipt } from "../workspace/codec-provider-contract";
 
 const SCOPE = "toonstudio.product.codec-conformance.png-encode";
 const EVIDENCE_MEDIA_TYPE =

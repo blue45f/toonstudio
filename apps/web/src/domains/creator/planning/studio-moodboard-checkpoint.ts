@@ -1,5 +1,5 @@
-import type { StudioAsyncKeyValueStore } from "../studio-local-database";
-import { acquireStudioLocalDatabase, resetFailedStudioLocalDatabaseOwnership } from "../studio-local-database-runtime";
+import type { StudioAsyncKeyValueStore } from "../workspace/local-database";
+import { acquireStudioLocalDatabase, resetFailedStudioLocalDatabaseOwnership } from "../workspace/local-database-runtime";
 import { deserializeMoodboard, serializeMoodboard, studioMoodboardStorageKey, type Moodboard } from "./studio-moodboard";
 
 export interface MoodboardCheckpoint {

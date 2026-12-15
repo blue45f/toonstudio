@@ -33,7 +33,7 @@ export const COMPARISON_AXES_CORE: readonly ComparisonAxis[] = [
           repoPaths: [
             "apps/web/src/domains/creator/render/studio-webgpu-km7-spectral-core.ts",
             "apps/web/src/domains/creator/render/studio-webgpu-km7-compute-wgsl.ts",
-            "apps/web/src/domains/creator/brush-lab/brush-studio-v6-recipe-catalog-km7-spectral.ts",
+            "apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-recipe-catalog-km7-spectral.ts",
             "docs/legal/solo-founder-commercial-license-audit-20261122.md",
           ],
         },
@@ -86,9 +86,9 @@ export const COMPARISON_AXES_CORE: readonly ComparisonAxis[] = [
             "WebGPU buffer pool, async shader warmup, HDR dithering, subpixel prediction, Lanczos3 compute warp & mipmap culling implemented; Canvas2D remains primary commit authority",
           ),
           repoPaths: [
-            "apps/web/src/domains/creator/render/gpu-next/gpu-buffer-pool-and-warmup.ts",
-            "apps/web/src/domains/creator/render/gpu-next/gpu-hdr-dither-and-frame-budget.ts",
-            "apps/web/src/domains/creator/render/gpu-next/gpu-stylus-predict-and-screentone.ts",
+            "apps/web/src/domains/creator/render/gpu-acceleration/gpu-buffer-pool-and-warmup.ts",
+            "apps/web/src/domains/creator/render/gpu-acceleration/gpu-hdr-dither-and-frame-budget.ts",
+            "apps/web/src/domains/creator/render/gpu-acceleration/gpu-stylus-predict-and-screentone.ts",
             "apps/web/src/domains/creator/render/studio-webgpu-transform-resample-wgsl.ts",
             "docs/engines/renderer-roles.md",
           ],
@@ -143,7 +143,7 @@ export const COMPARISON_AXES_CORE: readonly ComparisonAxis[] = [
           ),
           repoPaths: [
             "docs/engines/renderer-roles.md",
-            "apps/web/src/domains/creator/brush-lab/brush-studio-v6-recipe-catalog-km7-spectral.ts",
+            "apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-recipe-catalog-km7-spectral.ts",
             "apps/brush-lab/src/license-policy.test.ts",
           ],
         },
@@ -196,7 +196,7 @@ export const COMPARISON_AXES_CORE: readonly ComparisonAxis[] = [
             "WebGPU compute screentone (4 patterns, moire suppression) + 4 KM7 pigment filters integrated in filter gallery",
           ),
           repoPaths: [
-            "apps/web/src/domains/creator/render/gpu-next/gpu-stylus-predict-and-screentone.ts",
+            "apps/web/src/domains/creator/render/gpu-acceleration/gpu-stylus-predict-and-screentone.ts",
             "apps/web/src/domains/creator/render/studio-webgpu-tile-viewport-culling.ts",
           ],
         },
@@ -412,8 +412,8 @@ export const COMPARISON_AXES_CORE: readonly ComparisonAxis[] = [
           ),
           repoPaths: [
             "docs/legal/solo-founder-commercial-license-audit-20261122.md",
-            "apps/web/src/domains/creator/shapr3d-parametric-cad/StudioShapr3dCadPanel.tsx",
-            "apps/web/src/domains/creator/shapr3d-parametric-cad/parametric-cad-glb.ts",
+            "apps/web/src/domains/creator/parametric-cad-glb/StudioParametricCadPanel.tsx",
+            "apps/web/src/domains/creator/parametric-cad-glb/parametric-cad-glb.ts",
             "apps/web/src/domains/creator/bg3d/StudioBg3dProductionPassPreflightPanel.tsx",
           ],
         },

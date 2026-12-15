@@ -7,8 +7,8 @@ import {
   traceStudioFxLuminousRibbonPass,
   type StudioFxLuminousBrushId,
   type StudioFxLuminousRibbonPolygon,
-} from "../studio-fx-brush";
-import { STUDIO_MATERIAL_PRESSURE_MODEL_CANONICAL_V1 } from "../studio-material-pressure-model";
+} from "../workspace/fx-brush";
+import { STUDIO_MATERIAL_PRESSURE_MODEL_CANONICAL_V1 } from "./material-pressure-model";
 
 const LUMINOUS_BRUSHES: readonly StudioFxLuminousBrushId[] = [
   "neon",

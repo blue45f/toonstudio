@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   measureStudioLivingInkAlphaCoverage,
   studioLivingInkCoverageIntersectsStroke,
-} from "../studio-living-ink-overlay";
+} from "./living-ink-overlay";
 
 describe("Living Ink canonical alpha coverage", () => {
   it("rejects malformed RGBA dimensions instead of manufacturing coverage", () => {

@@ -10,7 +10,7 @@
 
 ## 0. 새로 만든 파일
 
-- `src/domains/creator/studio-similar-style.ts` — 순수 로직(DOM/Konva/React 의존 없음). `category`
+- `src/domains/creator/ai/similar-style.ts` — 순수 로직(DOM/Konva/React 의존 없음). `category`
   필드가 있는 카탈로그라면 무엇에든 재사용 가능한 제네릭 헬퍼 2개(`sameCategoryItems`,
   `hasSameCategorySiblings`)만 export한다.
 - `src/domains/creator/studio-similar-style.test.ts` — 유닛 테스트 14개(합성 픽스처) + 실제 카탈로그
@@ -24,7 +24,7 @@
 
 ```bash
 npx tsc --noEmit -p .            # 출력 없음(에러 0)
-npx eslint src/domains/creator/studio-similar-style.ts src/domains/creator/studio-similar-style.test.ts
+npx eslint src/domains/creator/ai/similar-style.ts src/domains/creator/studio-similar-style.test.ts
 # 출력 없음(경고/에러 0)
 ```
 

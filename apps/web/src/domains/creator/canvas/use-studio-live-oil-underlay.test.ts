@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Layer } from "konva/lib/Layer";
 import { StudioLiveRetainedMediaOverlayRenderer } from "../live/studio-live-retained-media-overlay";
-import { createStudioLiveTransformDraftStore } from "../studio-live-transform-draft-store";
-import { STUDIO_KONVA_DOCUMENT_SHADOW_NAME } from "../studio-single-object-drag-layer";
+import { createStudioLiveTransformDraftStore } from "../live/live-transform-draft-store";
+import { STUDIO_KONVA_DOCUMENT_SHADOW_NAME } from "../workspace/single-object-drag-layer";
 import { useStudioLiveOilUnderlay } from "./use-studio-live-oil-underlay";
 
 const mocked = vi.hoisted(() => ({

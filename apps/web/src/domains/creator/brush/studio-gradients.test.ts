@@ -6,7 +6,7 @@ import {
   gradientToBgGrad,
   isHexColor,
   type GradientDirection,
-} from "../studio-gradients";
+} from "../workspace/gradients";
 
 // 휘도(0.299r + 0.587g + 0.114b) — 두 색의 명암 차이 검증용.
 const luminance = (hex: string): number => {

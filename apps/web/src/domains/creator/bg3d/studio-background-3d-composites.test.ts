@@ -5,7 +5,7 @@ import {
   COMPOSITE_PRESETS,
   instantiateCompositePreset,
   type BgCompositeCategory,
-} from "../studio-background-3d-composites";
+} from "../workspace/background-3d-composites";
 import { PRIMITIVE_DEFS, type BgPrimitiveKind } from "../studio-background-3d-primitives";
 
 const VALID_KINDS = new Set(Object.keys(PRIMITIVE_DEFS) as BgPrimitiveKind[]);

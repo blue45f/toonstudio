@@ -1,11 +1,11 @@
 import { r3c07StatusText } from "./studio-panel-extended-status-i18n";
 import { useId, useRef, useState } from "react";
 
-import { svgToDataUrl } from "./studio-characters";
-import { selectStudioSceneLibraryPage, type StudioSceneLibraryKind } from "./studio-asset-library-management";
+import { svgToDataUrl } from "./contracts/character-model";
+import { selectStudioSceneLibraryPage, type StudioSceneLibraryKind } from "./assets/asset-library-management";
 import { StudioSketchAssetRecommendPanel } from "./StudioSketchAssetRecommendPanel";
 
-import type { StudioUnifiedAssetItem } from "./studio-unified-asset-catalog";
+import type { StudioUnifiedAssetItem } from "./workspace/unified-asset-catalog";
 
 const CONTROL = "min-h-11 rounded-lg border border-line bg-card px-3 text-xs font-semibold text-fg-2 hover:bg-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:cursor-not-allowed disabled:opacity-50";
 const THEMES = ["학교", "회사", "카페", "거리", "실내", "밤", "로맨스", "판타지"] as const;

@@ -16,7 +16,7 @@ import type {
   StudioProjectFormat,
   StudioProjectPurpose,
   StudioProjectStartPoint,
-} from "../studio-project-definition";
+} from "../project/project-definition";
 import {
   STUDIO_AUXILIARY_WORKSPACE_OPTIONS,
   STUDIO_PROJECT_COLLABORATION_OPTIONS,
@@ -24,13 +24,13 @@ import {
   STUDIO_PROJECT_START_POINT_OPTIONS,
   studioProjectFormatFromLegacy,
   type StudioAuxiliaryWorkspaceOption,
-} from "../studio-project-format-catalog";
+} from "../project/project-format-catalog";
 import {
   STUDIO_DOCUMENT_DPI_DEFAULT,
   STUDIO_DOCUMENT_DPI_MAX,
   STUDIO_DOCUMENT_DPI_MIN,
-} from "../studio-project-document-reader";
-import type { StudioProjectKind } from "../studio-project-library-store";
+} from "../project/project-document-reader";
+import type { StudioProjectKind } from "../project/project-library-store";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import type {

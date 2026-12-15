@@ -32,7 +32,7 @@ import type {
   StudioGpuBristleStation,
   StudioGpuBristleTuftOptions,
 } from "./studio-gpu-bristle-reference";
-import type { FxOilDab } from "../studio-fx-brush";
+import type { FxOilDab } from "../workspace/fx-brush";
 import type { StudioGpuBristleSurface } from "./studio-gpu-bristle-runtime";
 
 export const STUDIO_GPU_BRISTLE_HOST_VERSION = "studio-gpu-bristle-host-v1" as const;

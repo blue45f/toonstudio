@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { webtoonMobileViewportFrames, webtoonSmartSlicePreviewLines } from "../studio-webtoon-guides";
+import { webtoonMobileViewportFrames, webtoonSmartSlicePreviewLines } from "../workspace/webtoon-guides";
 
 describe("studio-webtoon-guides 9:16 mobile frame & smart slice overlays", () => {
   it("generates centered 9:16 mobile viewport frames along vertical scroll height", () => {

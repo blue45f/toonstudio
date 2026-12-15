@@ -13,7 +13,7 @@ import type {
   SpeedLinesEl,
   TextEl,
 } from "../studio-element-model";
-import type { PageState } from "../studio-page-state";
+import type { PageState } from "../project/page-state";
 
 const VALID_BUBBLE_VARIANTS = new Set<BubbleVariant>([
   "speech",

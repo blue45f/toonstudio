@@ -30,7 +30,7 @@ wet-watercolor / wet-inkwash 주력 pin
 
 ## 코드 위치
 
-- 평가 SSOT: `src/domains/creator/studio-fluid-demo-evaluation.ts`
+- 평가 SSOT: `src/domains/creator/workspace/fluid-demo-evaluation.ts`
 - 유체 코어: `src/domains/creator/studio-webgl-stable-fluid-core.ts`
 - 제3자 고지: `third_party/webgl-fluid-simulation/`, `third_party/inkwash/`, `third_party/paint-webgl/`
 

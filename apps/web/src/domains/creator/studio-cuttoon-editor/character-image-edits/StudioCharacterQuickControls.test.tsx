@@ -25,7 +25,7 @@ vi.mock("@/shared/ai/user-ai-store", () => ({
   useUserAi: () => ({ configuration: CONFIGURATION, revision: state.aiRevision }),
 }));
 vi.mock("../../ai/studio-ai-personal-image-route", () => ({ studioPersonalImageRoutes: () => state.connected ? [ROUTE] : [] }));
-vi.mock("../../useStudioModalSheet", () => ({ useStudioModalSheet: vi.fn() }));
+vi.mock("../../workspace/useStudioModalSheet", () => ({ useStudioModalSheet: vi.fn() }));
 vi.mock("./character-image-edit-runtime", () => ({ prepareCharacterImageSource: vi.fn(), runCharacterImageEdit: vi.fn() }));
 
 const CONFIGURATION: UserAiConfiguration = {

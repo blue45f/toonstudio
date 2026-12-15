@@ -108,8 +108,8 @@ function interfaceSource(
 }
 
 const bvh = analyze("../studio-three-mesh-bvh-provider.ts");
-const gltf = analyze("../studio-gltf-transform-provider.ts");
-const manifold = analyze("../studio-manifold-mesh-provider.ts");
+const gltf = analyze("../workspace/gltf-transform-provider.ts");
+const manifold = analyze("../workspace/manifold-mesh-provider.ts");
 const productionModules = [bvh, gltf, manifold];
 
 describe("Studio 3D specialist provider source boundary", () => {

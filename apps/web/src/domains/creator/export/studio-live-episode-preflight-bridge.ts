@@ -5,25 +5,25 @@
 import {
   auditEpisodeDualThemeReadability,
   synthesizeThemeSafeRemediation,
-} from "../wasm64-wave142-oled-darkmode-viewer-contrast-and-haloing-auditor";
+} from "../wasm64/oled-darkmode-viewer-contrast-haloing-auditor";
 import {
   COMMERCIAL_DISTRIBUTION_SCOPES,
   auditEpisodeRightsBomClearance,
-} from "../wasm64-wave144-studio-rights-bom-derivative-clearance-engine";
+} from "../wasm64/rights-bom-derivative-clearance";
 import {
   runEpisodePreflightDag,
   sha256PreflightUtf8Hex,
   verifyEpisodeReleasePassport,
-} from "../wasm64-wave150-episode-end-to-end-preflight-dag-orchestrator";
+} from "../wasm64/episode-end-to-end-preflight-dag-orchestrator";
 import {
   auditEpisodeAccessibilityCompliance,
   compileAccessibleEpisodeDescriptions,
-} from "../wasm64-wave154-accessible-webtoon-alt-scene-description-compiler";
+} from "../wasm64/accessible-webtoon-alt-scene-description-compiler";
 import {
   createSample100EngineTelemetryScenario,
   runStudio100EngineTelemetryGovernor,
-} from "../wasm64-wave160-studio-100-engine-telemetry-and-memory-governor";
-import { runMultilingualPanelReflowSolver } from "../wasm64-wave161-multilingual-text-expansion-panel-reflow-solver";
+} from "../wasm64/engine-telemetry-memory-governor";
+import { runMultilingualPanelReflowSolver } from "../wasm64/multilingual-text-expansion-panel-reflow-solver";
 
 import type { StudioWorkflowPack, WorkflowPackLicenseCode } from "../assistant/studio-workflow-pack";
 import type { WebtoonPlatformId } from "../assistant/webtoon-platform-spec-validator";

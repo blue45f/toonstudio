@@ -11,7 +11,7 @@
 import {
   createStudioOffscreenRasterSession,
   type StudioOffscreenRasterRunResult,
-} from "../studio-offscreen-raster-worker-client";
+} from "../workspace/offscreen-raster-worker-client";
 import {
   STUDIO_OFFSCREEN_RASTER_MAX_DIMENSION,
   STUDIO_OFFSCREEN_RASTER_MAX_JOB_KEY_CHARS,
@@ -21,7 +21,7 @@ import {
   isStudioOffscreenRasterEncodedBlobExact,
   type StudioOffscreenRasterOutput,
   type StudioOffscreenRasterPixelSource,
-} from "../studio-offscreen-raster-worker-protocol";
+} from "../workspace/offscreen-raster-worker-protocol";
 
 import {
   STUDIO_ENGINE_SETTLED_TILE_RASTER_BACKEND,

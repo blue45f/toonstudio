@@ -9,7 +9,7 @@ import {
   parsePngChunks,
   pngChunkCrc32,
   type ApngEncodeProgress,
-} from "../studio-apng-encoder";
+} from "../timeline/apng-encoder";
 
 // ── 테스트 전용 독립 CRC32 — 인코더 구현과 교차 검증한다 ──────────────
 

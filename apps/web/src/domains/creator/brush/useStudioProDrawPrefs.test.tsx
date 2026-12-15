@@ -6,10 +6,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   createStudioProDrawPreferencesRepository,
   type StudioProDrawBroadcastChannelLike,
-} from "../studio-pro-draw-preferences-sqlite";
-import { useStudioProDrawPrefs } from "../useStudioProDrawPrefs";
+} from "../workspace/draw-preferences-sqlite";
+import { useStudioProDrawPrefs } from "../workspace/useStudioProDrawPrefs";
 
-import type { StudioAsyncKeyValueStore } from "../studio-local-database";
+import type { StudioAsyncKeyValueStore } from "../workspace/local-database";
 
 class FakeChannel implements StudioProDrawBroadcastChannelLike {
   readonly listeners = new Set<(event: MessageEvent<unknown>) => void>();

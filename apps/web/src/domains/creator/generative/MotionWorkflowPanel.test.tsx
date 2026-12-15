@@ -8,7 +8,7 @@ import { createMotionProductionManager } from "./motion-production-manager";
 import { createMotionWorkflow, motionWorkflowStorageKey, type MotionWorkflowRequest } from "./motion-workflow-editor";
 import { serializeMotionWorkflow } from "./motion-workflow";
 import { createMotionWorkflowRepository, type MotionWorkflowSaved } from "./motion-workflow-storage";
-import * as databaseRuntime from "../studio-local-database-runtime";
+import * as databaseRuntime from "../workspace/local-database-runtime";
 
 vi.mock("@/shared/lib/i18n-bilingual-copy", () => { const translate = (ko: string) => ko; return { useBilingual: () => translate }; });
 beforeEach(() => { localStorage.clear(); });

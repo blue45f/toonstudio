@@ -30,7 +30,7 @@ import {
   STUDIO_SPEED_LINE_DEFAULTS,
   type StudioLineSegment,
 } from "./render/studio-radial-line-geometry";
-import { isEffectivelyHidden, type LayerGroup } from "./studio-layers";
+import { isEffectivelyHidden, type LayerGroup } from "./layer/layers";
 import { clampThumbStroke, downsamplePoints } from "./render/studio-thumbnail-stroke";
 
 export { clampThumbStroke, downsamplePoints };
@@ -860,4 +860,4 @@ export {
   dropIndicatorFor,
   dropSlotToReorderTarget,
   isNoopDropSlot,
-} from "./studio-page-dnd";
+} from "./project/page-dnd";

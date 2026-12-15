@@ -3,7 +3,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { LegacyStudioEditorAdapter } from "./studio-legacy-editor-adapter";
-import { parseStudioWorkspaceRoute, type StudioWorkspaceRoute } from "./studio-workspace-route";
+import { parseStudioWorkspaceRoute, type StudioWorkspaceRoute } from "./project/workspace-route";
 
 vi.mock("./canvas/studio-canvas-shared-runtime", () => ({ recordStudioRenderProfile: vi.fn() }));
 vi.mock("./StudioPage", () => ({

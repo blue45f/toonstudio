@@ -13,7 +13,7 @@ import {
   TURN_FREE_SAFETY_CEILING_GB,
   buildHardwareViewportPreviewPlan,
   guardP2pPayloadAgainstPaidTurn,
-} from "../studio-edge-accelerators";
+} from "../edge-accelerators";
 
 import { AI_RUNTIME_ANCHOR } from "./ai-studio-hub";
 import {

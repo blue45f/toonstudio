@@ -13,7 +13,7 @@ import {
   settleStudioAssetBatchItem,
   validateStudioAssetFamily,
   type StudioAssetFamily,
-} from "../studio-asset-family-revision";
+} from "./asset-family-revision";
 
 const revision1 = createStudioAssetRevision({
   id: "revision-1",

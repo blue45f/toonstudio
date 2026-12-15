@@ -21,7 +21,7 @@ import {
   type BlenderMonsterPoseMode,
   type BlenderWeaponSocketSlot,
 } from "../scene-3d/studio-3d-blender-fantasy-weapon-monster-crowd";
-import type { BgPrimitive } from "../studio-background-3d-metadata";
+import type { BgPrimitive } from "../workspace/background-3d-metadata";
 import {
   BLENDER_FREESTYLE_INK_PRESETS,
   BLENDER_NPR_SHADER_PRESETS,
@@ -51,7 +51,7 @@ import {
   evaluateRightsBomCommercialReadiness,
   type ToonRenderQualityTier,
 } from "./studio-bg3d-multipass-rights-remediation";
-import type { StudioBg3dProSuiteRuntimeValue } from "./studio-bg3d-pro-suite-runtime-context";
+import type { StudioBg3dProSuiteRuntimeValue } from "./studio-bg3d-suite-runtime-context";
 import type { StudioBg3dCameraSettings } from "./studio-bg3d-scene-document-types";
 import {
   buildBlenderLiveSceneSyncBridge,

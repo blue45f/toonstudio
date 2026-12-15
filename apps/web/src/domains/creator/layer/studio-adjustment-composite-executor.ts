@@ -39,16 +39,16 @@ import {
   type StudioAdjustmentParameters,
 } from "../filter/studio-adjustment-executor";
 import type { StudioAdjustmentKind } from "../filter/studio-adjustment-effect-graph";
-import { applyChannelMixer, type ChannelMixer, type MixerChannel } from "../studio-channel-mixer";
+import { applyChannelMixer, type ChannelMixer, type MixerChannel } from "../workspace/channel-mixer";
 import { applyColorBalance, type ColorBalance } from "../studio-color-balance";
-import { applyCurveChannels, DEFAULT_CURVE, type CurvePoint } from "../studio-curves";
-import type { StudioImageDataLike } from "../studio-filters";
-import { applyGradientMap, type GradientMap, type GradientStop } from "../studio-gradient-map";
-import { applyLevelsChannels, type LevelsParams } from "../studio-levels";
-import { hslToRgb, rgbToHsl } from "../studio-selective-hsl";
+import { applyCurveChannels, DEFAULT_CURVE, type CurvePoint } from "../workspace/curves";
+import type { StudioImageDataLike } from "../filter/filters";
+import { applyGradientMap, type GradientMap, type GradientStop } from "../workspace/gradient-map";
+import { applyLevelsChannels, type LevelsParams } from "../workspace/levels";
+import { hslToRgb, rgbToHsl } from "../workspace/selective-hsl";
 import type { El } from "../studio-element-model";
-import type { StudioLiveAdjustmentRenderTree } from "../studio-live-adjustment";
-import { buildStudioLiveAdjustmentRenderTree } from "../studio-live-adjustment";
+import type { StudioLiveAdjustmentRenderTree } from "../live/live-adjustment";
+import { buildStudioLiveAdjustmentRenderTree } from "../live/live-adjustment";
 
 import { adjustmentSpecFromEl, type AdjustmentElement } from "./studio-adjustment-layer-elements";
 

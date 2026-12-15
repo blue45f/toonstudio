@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 
 import { describe, expect, it, vi } from "vitest";
 
-import { STUDIO_COLOR_VISION_HINTS } from "./studio-color-vision-coach";
+import { STUDIO_COLOR_VISION_HINTS } from "./color/color-vision-coach";
 import { catalogShortcutIndex } from "./studio-command-catalog";
 import { buildStudioSelectToolMenuItems } from "./studio-main-menu-items-selection";
 import { resolveStudioViewShortcut } from "./studio-view-controls";
@@ -14,7 +14,7 @@ import type {
   StudioMainMenuItemContext,
   StudioMainMenuUiActions,
 } from "./studio-main-menu-contract";
-import type { StudioMainMenuItem } from "./studio-main-menu-model";
+import type { StudioMainMenuItem } from "./workspace/main-menu-model";
 
 /**
  * §15.3 Select 그룹의 "광고와 실제" 계약 (감사 D5·D6, 2026-08-08 브라우저 실측).

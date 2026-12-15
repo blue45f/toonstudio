@@ -5,7 +5,7 @@ import {
   studioDurableSaveIntentRepository,
   studioSaveAcknowledgementVersion, studioSaveIntentScopeKey,
   STUDIO_DURABLE_SAVE_INTENT_NAMESPACE, subscribeStudioDurableSaveIntent,
-} from "../studio-durable-save-intent";
+} from "../workspace/durable-save-intent";
 
 import { createStudioDurableSaveIntentRepository, decodeStudioDurableSaveIntent } from "../studio-durable-save-intent-sqlite";
 
@@ -15,7 +15,7 @@ const database = vi.hoisted(() => ({
   kvSet: vi.fn(async (_namespace: string, key: string, value: string) => { storage.set(key, value); }),
   kvDelete: vi.fn(async (_namespace: string, key: string) => { storage.delete(key); }),
 }));
-vi.mock("../studio-local-database-runtime", () => ({ acquireStudioLocalDatabase: async () => database }));
+vi.mock("../workspace/local-database-runtime", () => ({ acquireStudioLocalDatabase: async () => database }));
 const scope = { ownerId: "owner-a", documentKey: "local-untitled-1" };
 let sequence = 0;
 const repository = () => createStudioDurableSaveIntentRepository({

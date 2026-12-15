@@ -1,15 +1,15 @@
 import { describe, expect, it } from "vitest";
 
-import { planStudioFxBrushPressurePath } from "../studio-fx-brush";
+import { planStudioFxBrushPressurePath } from "../workspace/fx-brush";
 import {
   planStudioHighlighterWashRibbon,
   planStudioHighlighterWashTap,
   studioHighlighterWashPlanPathData,
   traceStudioHighlighterWashPlan,
-} from "../studio-highlighter-wash-ribbon";
-import { STUDIO_MATERIAL_PRESSURE_MODEL_CANONICAL_V1 } from "../studio-material-pressure-model";
+} from "../workspace/highlighter-wash-ribbon";
+import { STUDIO_MATERIAL_PRESSURE_MODEL_CANONICAL_V1 } from "./material-pressure-model";
 
-import type { StudioHighlighterWashBrushId } from "../studio-highlighter-wash-ribbon";
+import type { StudioHighlighterWashBrushId } from "../workspace/highlighter-wash-ribbon";
 
 function pressurePath(
   brushId: StudioHighlighterWashBrushId,

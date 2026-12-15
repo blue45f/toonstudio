@@ -50,10 +50,10 @@ vi.mock("../ai/studio-ai-personal-image-route", () => ({
     imageGenerationPath: "/images/generations", imageEditPath: "/images/edits", chatCompletionsPath: "/chat/completions",
   }] : [],
 }));
-vi.mock("../studio-brand-kit-sqlite-repository", () => ({
+vi.mock("../workspace/brand-kit-sqlite-repository", () => ({
   getProductStudioBrandKitSqliteRepository: () => ({ list: mocks.kits }),
 }));
-vi.mock("../studio-palette-sqlite-repository", () => ({
+vi.mock("../color/palette-sqlite-repository", () => ({
   getProductStudioPaletteSqliteRepository: () => ({ list: mocks.palettes }),
 }));
 vi.mock("./creative-image-engine", () => ({

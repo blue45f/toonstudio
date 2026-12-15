@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { beginStudioLassoFillDrag, moveStudioLassoFillDrag } from "../studio-lasso-fill-gesture";
+import { beginStudioLassoFillDrag, moveStudioLassoFillDrag } from "../selection/lasso-fill-gesture";
 import { finishStudioShadingRegionGesture } from "./studio-shading-region-gesture";
 
 import type { StudioShadingRegionSelection } from "./studio-shading-region-mask";

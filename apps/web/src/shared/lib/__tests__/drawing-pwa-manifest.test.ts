@@ -114,11 +114,11 @@ describe("ToonStudio Draw PWA", () => {
 
   it("projects one editor runtime through integrated and app chrome", () => {
     const view = source("apps/web/src/domains/creator/studio-cuttoon-editor/StudioCuttoonEditorView.tsx");
-    const presentation = source("apps/web/src/domains/creator/studio-drawing-presentation.ts");
+    const presentation = source("apps/web/src/domains/creator/drawing/drawing-presentation.ts");
     const switcher = source("apps/web/src/domains/creator/studio-shell/StudioDocumentWorkspaceSwitcher.tsx");
     const appBar = source("apps/web/src/domains/creator/studio-cuttoon-editor/StudioDrawingAppBar.tsx");
     const host = source("apps/web/src/domains/creator/StudioCuttoonEditorHost.tsx");
-    const gestures = source("apps/web/src/domains/creator/studio-mobile-history-touch-gesture-host.ts");
+    const gestures = source("apps/web/src/domains/creator/hardware/mobile-history-touch-gesture-host.ts");
 
     expect(view).toContain("useStudioDrawingPresentation");
     expect(view).toContain("<StudioDrawingAppBar session={s} />");

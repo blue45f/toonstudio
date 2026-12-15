@@ -16,9 +16,9 @@ import {
   appendStudioCausalDynamicBrushDepositsV2,
   beginStudioCausalDynamicBrushDepositV2,
   planStudioCausalDynamicBrushDepositsV2,
-} from "../studio-causal-dynamic-brush-deposit-v2";
-import { validateStudioCanonicalVNextDryMediaCompiledFrame } from "../studio-canonical-vnext-dry-media-presentation-controller";
-import { compileStudioCanonicalVNextDryMediaProductFrame } from "../studio-canonical-vnext-dry-media-product-adapter";
+} from "../workspace/causal-dynamic-brush-deposit";
+import { validateStudioCanonicalVNextDryMediaCompiledFrame } from "../planning/canonical-vnext-dry-media-presentation-controller";
+import { compileStudioCanonicalVNextDryMediaProductFrame } from "../planning/canonical-vnext-dry-media-product-adapter";
 
 import { planStudioDynamicBrushRender } from "../studio-dynamic-brush-render-plan";
 

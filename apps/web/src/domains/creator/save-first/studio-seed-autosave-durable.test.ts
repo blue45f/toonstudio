@@ -6,7 +6,7 @@ import {
   type StudioAutosavePayload,
   type StudioAutosaveStorage,
 } from "../studio-autosave";
-import type { StudioAutosaveDocumentLease } from "../studio-autosave-document-leader";
+import type { StudioAutosaveDocumentLease } from "../storage/autosave-document-leader";
 import {
   StudioAutosaveDocumentBusyError,
   persistStudioAutosaveWithOpfsPrimary,
@@ -14,11 +14,11 @@ import {
   withStudioAutosaveDocumentLeadership,
   type StudioAutosaveDocumentSession,
   type StudioAutosaveOpfsSession,
-} from "../studio-autosave-opfs-session";
+} from "../storage/autosave-opfs-session";
 import type {
   StudioAutosaveSqlitePort,
   StudioAutosaveSqliteReadResult,
-} from "../studio-autosave-sqlite-store";
+} from "../storage/autosave-sqlite-store";
 import {
   persistSeedAutosaveDurably,
   type StudioSeedAutosave,

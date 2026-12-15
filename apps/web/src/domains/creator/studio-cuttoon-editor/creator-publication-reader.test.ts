@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   resolveCreatorPublicationPageKey,
   resolveCreatorPublicationReaderPolicy,
-} from "../creator-publication-reader";
+} from "../workspace/creator-publication-reader";
 
 describe("resolveCreatorPublicationReaderPolicy", () => {
   it("keeps legacy works on the historical open vertical experience", () => {

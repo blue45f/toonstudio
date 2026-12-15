@@ -8,18 +8,18 @@ import { Stage, Layer, Rect, Shape, Group } from "react-konva/lib/ReactKonvaCore
 import { drawLiveFreehandDraftToContext } from "../brush/studio-draw-rendering";
 import { STUDIO_AUTOMATIC_RASTER_PUBLICATION_ENABLED } from "../render/studio-raster-publication-feature";
 import { studioPageCanvasWidth } from "./studio-page-canvas-size";
-import { studioBackgroundGradientColorStops } from "../studio-background-gradient-color-stops";
-import { vignetteCss } from "../studio-page-grade";
-import { shouldRenderStudioDrawingPracticeGuide } from "../studio-drawing-practice-runtime";
-import { createStudioLiveTransformDraftStore } from "../studio-live-transform-draft-store";
-import { STUDIO_KONVA_DOCUMENT_SHADOW_NAME } from "../studio-single-object-drag-layer";
+import { studioBackgroundGradientColorStops } from "../workspace/background-gradient-color-stops";
+import { vignetteCss } from "../project/page-grade";
+import { shouldRenderStudioDrawingPracticeGuide } from "../drawing/drawing-practice-runtime";
+import { createStudioLiveTransformDraftStore } from "../live/live-transform-draft-store";
+import { STUDIO_KONVA_DOCUMENT_SHADOW_NAME } from "../workspace/single-object-drag-layer";
 import {
   StudioRasterCrdtSurface,
   StudioRemoteCursorOverlay,
   StudioTextEditOverlay,
   preloadStudioCommentThreadPopover,
 } from "../studio-page-lazy-ui";
-import { colorBlindFilterStyle } from "../StudioColorBlindPreview";
+import { colorBlindFilterStyle } from "../color/StudioColorBlindPreview";
 import { resolveStudioRasterReplayError } from "../status-i18n/studio-producer-error-i18n-live-raster";
 
 import { isStudioBrushCursorMode, studioEraserLatchActive } from "./studio-canvas-cursor";

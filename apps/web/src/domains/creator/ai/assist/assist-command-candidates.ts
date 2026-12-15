@@ -6,7 +6,7 @@
  * 카탈로그는 모델이 비슷한 명령을 구분하도록 설명·별칭만 보태 준다.
  */
 import type { StudioCommandCatalogEntry } from "../../studio-command-catalog";
-import type { StudioCommandExecutionBinding } from "../../studio-command-execution-registry";
+import type { StudioCommandExecutionBinding } from "../../hardware/command-execution-registry";
 
 import type { AiCommandCandidate } from "./assist-command-plan";
 

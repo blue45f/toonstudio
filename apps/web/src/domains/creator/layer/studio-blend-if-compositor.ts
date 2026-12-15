@@ -11,7 +11,7 @@
  *   40바이트 바이너리 블록 및 메타데이터와 무손실 라운드트립 직렬화/역직렬화를 제공한다.
  */
 
-import type { StudioImageDataLike } from "../studio-filters";
+import type { StudioImageDataLike } from "../filter/filters";
 
 export type BlendIfChannel = "gray" | "r" | "g" | "b";
 

@@ -10,7 +10,7 @@ import {
   labToRgb,
   rgbToLab,
   STUDIO_DOCUMENT_COLOR_PROFILES,
-} from "../studio-lab-color";
+} from "../workspace/lab-color";
 
 describe("studio-lab-color", () => {
   describe("RGB <-> CIELAB Conversions", () => {

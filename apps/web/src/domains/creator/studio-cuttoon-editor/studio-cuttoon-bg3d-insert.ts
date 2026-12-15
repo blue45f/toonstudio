@@ -4,7 +4,7 @@
  * 이 모듈은 그 가방에만 의존한다(추출 전 클로저와 동일 의미).
  */
 import { planStudioBg3dLtDetachComposite, planStudioBg3dLtDrawingAssist, planStudioBg3dRealtimeMergedApply, planStudioBg3dSharedCharacterVisibility, planStudioBg3dSharedStageMutation, resolveStudioBg3dCapturedCharacterPlacements, resolveStudioBg3dLinkedRenderState, resolveStudioBg3dLtLinkedScene } from "../bg3d/studio-bg3d-lt-apply";
-import { preserveStudioBg3dSixPassArtistLayers, preserveStudioBg3dSixPassArtistGroups } from "../scene3d/bg3d-six-pass/studio-bg3d-six-pass-recapture";
+import { preserveStudioBg3dSixPassArtistLayers, preserveStudioBg3dSixPassArtistGroups } from "../scene-3d/core-runtime/bg3d-six-pass/studio-bg3d-six-pass-recapture";
 import { planStudioBg3dLtLayers } from "../bg3d/studio-bg3d-lt-layer-plan";
 import { attachStudioBg3dMagicFilterMaskToLtPlan } from "../bg3d/studio-bg3d-magic-layer-attach";
 import type { StudioBg3dSixPassBundleManifest, StudioBg3dSixPassBundleState } from "@toonstudio/contracts/studio-bg3d-six-pass-bundle";
@@ -14,15 +14,15 @@ import type { StudioBackground3DInsertResult } from "../scene-3d/studio-3d-inser
 import { mapStudioBg3dPerspectiveGuidesToAnchor } from "../contracts/studio-3d-insert-controller";
 import { CANVAS_W } from "../studio-assets";
 import type { El } from "../studio-element-model";
-import type { PageState } from "../studio-page-state";
-import { uid } from "../studio-id";
+import type { PageState } from "../project/page-state";
+import { uid } from "../workspace/studio-id";
 import { createCanvasImageElement } from "../studio-image-placement";
-import { isEffectivelyLocked } from "../studio-layers";
-import { commitStudioLinked3dPreparedPass, prepareStudioLinked3dLinePass } from "../studio-linked-3d-pass-transaction";
-import { detachStudioLinked3dCorrections, materializeStudioLinked3dLinePassLocator, removeStudioLinked3dRenderLinks, upsertStudioLinked3dRenderLink } from "../studio-linked-3d-render-document";
+import { isEffectivelyLocked } from "../layer/layers";
+import { commitStudioLinked3dPreparedPass, prepareStudioLinked3dLinePass } from "../workspace/linked-3d-pass-transaction";
+import { detachStudioLinked3dCorrections, materializeStudioLinked3dLinePassLocator, removeStudioLinked3dRenderLinks, upsertStudioLinked3dRenderLink } from "../workspace/linked-3d-render-document";
 import { resolveStudioBg3dDetachError, resolveStudioBg3dLtLayerPlanError, resolveStudioBg3dSnapshotChangedError, resolveStudioShared3dVisibilityError } from "../status-i18n/studio-producer-error-i18n-bg3d-lt";
-import { studioCutVrmDocumentScope, studioTeamCutVrmDocumentScope } from "../studio-shared-3d-scene-runtime";
-import { studioShared3dStageEntryAsDocument } from "../studio-shared-3d-stage-collection";
+import { studioCutVrmDocumentScope, studioTeamCutVrmDocumentScope } from "../workspace/shared-3d-scene-runtime";
+import { studioShared3dStageEntryAsDocument } from "../workspace/shared-3d-stage-collection";
 
 // The host is a mutable runtime bag by design; keep the dynamic seam isolated to this adapter.
 type StudioBg3dInsertHost = Record<string, unknown>;
@@ -93,7 +93,7 @@ export function bindStudioBg3dRenderedImage(h: StudioBg3dInsertHost) {
       try {
         const scoped = scopedWriteRuntime?.authority;
         const writeContext = scoped && (!scoped.snapshot?.fullEdit || scoped.mappedFullEdit) ? scoped.purposeContext() : undefined;
-        const { publishTeamVrmCutLayer } = await import("../scene3d/studio-team-vrm-cut-publish");
+        const { publishTeamVrmCutLayer } = await import("../scene-3d/core-runtime/studio-team-vrm-cut-publish");
         const added = await publishTeamVrmCutLayer({ workId, pageId: activePage.id, session: ticket, canvasHeight: canvasH,
           current, existing: id => host.activeElementsRef.current.find((el: { id: string }) => el.id === id), add: addEl, result, writeContext, previous });
         if (added) setStatusNotice("모델과 채색을 작품에 저장하고 고정 컷 레이어를 추가했어요.");
@@ -118,7 +118,7 @@ export function bindStudioBg3dRenderedImage(h: StudioBg3dInsertHost) {
         setError("고정 컷을 저장할 원고의 편집 권한과 레이어 잠금을 확인하세요."); return false;
       }
       try {
-        const { assertStudioFrozenSixPassResult } = await import("../scene3d/bg3d-six-pass/studio-bg3d-six-pass-vrm-source");
+        const { assertStudioFrozenSixPassResult } = await import("../scene-3d/core-runtime/bg3d-six-pass/studio-bg3d-six-pass-vrm-source");
         assertStudioFrozenSixPassResult(result);
       } catch (cause) { setError(cause instanceof Error ? cause.message : "고정 배우의 6패스를 확인하지 못했어요."); return false; }
       // 컬러 원본에서 분리 패스를 만들 때에는 원래 레이어와 불변 서버 앵커를 보존한다.
@@ -303,8 +303,8 @@ export function bindStudioBg3dRenderedImage(h: StudioBg3dInsertHost) {
     if (sixPass && authorizedWorkAssetScopeId && recoveryTarget?.type === "image" && recoveryTarget.bg3dLtBundleId && recoveryTarget.groupId) {
       try {
         const [bundleModule, lineModule, api] = await Promise.all([
-          import("../scene3d/bg3d-six-pass/studio-bg3d-six-pass-bundle-product-authority"),
-          import("../studio-linked-3d-pass-product-authority"), import("../scene3d/bg3d-six-pass/studio-bg3d-six-pass-bundle-api"),
+          import("../scene-3d/core-runtime/bg3d-six-pass/studio-bg3d-six-pass-bundle-product-authority"),
+          import("../workspace/linked-3d-pass-product-authority"), import("../scene-3d/core-runtime/bg3d-six-pass/studio-bg3d-six-pass-bundle-api"),
         ]);
         const [authority, lineAuthority] = await Promise.all([bundleModule.acquireStudioBg3dSixPassBundleProductAuthority(), lineModule.acquireStudioLinked3dPassProductAuthority()]);
         const recovered = await api.recoverStudioBg3dSixPassRemoteBundleState({ workId: authorizedWorkAssetScopeId,
@@ -328,7 +328,7 @@ export function bindStudioBg3dRenderedImage(h: StudioBg3dInsertHost) {
     });
     const previousManifest = previousBundle?.revisions.find((revision: { renderRevisionId: string }) => revision.renderRevisionId === previousBundle.activeRevisionId) ?? restoredManifests.at(-1);
     const cutRevisionKey = pinnedVrm && sixPass && workId
-      ? await (await import("../scene3d/bg3d-six-pass/studio-bg3d-six-pass-vrm-source")).studioFrozenSixPassRevisionKey(result,
+      ? await (await import("../scene-3d/core-runtime/bg3d-six-pass/studio-bg3d-six-pass-vrm-source")).studioFrozenSixPassRevisionKey(result,
           { workId, pageId: activePage.id, targetId: originalTargetId, parent: previousManifest?.renderRevisionId })
       : undefined;
     if (cutRevisionKey && !cutAccessCurrent()) { setError("원고나 편집 권한이 바뀌어 저장을 중단했어요."); return false; }
@@ -489,7 +489,7 @@ export function bindStudioBg3dRenderedImage(h: StudioBg3dInsertHost) {
         return false;
       }
       try {
-        const { acquireStudioLinked3dPassProductAuthority } = await import("../studio-linked-3d-pass-product-authority"
+        const { acquireStudioLinked3dPassProductAuthority } = await import("../workspace/linked-3d-pass-product-authority"
         );
         const authority = await acquireStudioLinked3dPassProductAuthority();
         const previousPass = currentLinkedRender?.links.find(
@@ -516,12 +516,12 @@ export function bindStudioBg3dRenderedImage(h: StudioBg3dInsertHost) {
         let commitBundle = (apply: () => Promise<boolean>): Promise<boolean> => apply();
         if (sixPass) {
           const [{ acquireStudioBg3dSixPassBundleProductAuthority }, transaction] = await Promise.all([
-            import("../scene3d/bg3d-six-pass/studio-bg3d-six-pass-bundle-product-authority"), import("../scene3d/bg3d-six-pass/studio-bg3d-six-pass-bundle-transaction"),
+            import("../scene-3d/core-runtime/bg3d-six-pass/studio-bg3d-six-pass-bundle-product-authority"), import("../scene-3d/core-runtime/bg3d-six-pass/studio-bg3d-six-pass-bundle-transaction"),
           ]);
           const bundleAuthority = await acquireStudioBg3dSixPassBundleProductAuthority();
           const scoped = scopedWriteRuntime?.authority;
           const writeContext = scoped && (!scoped.snapshot?.fullEdit || scoped.mappedFullEdit) ? scoped.purposeContext() : undefined;
-          const source = pinnedVrm && workId ? await (await import("../scene3d/bg3d-six-pass/studio-bg3d-six-pass-vrm-source")).sealStudioSixPassVrmSource({
+          const source = pinnedVrm && workId ? await (await import("../scene-3d/core-runtime/bg3d-six-pass/studio-bg3d-six-pass-vrm-source")).sealStudioSixPassVrmSource({
             workId, pageId: activePage.id, result, current: cutAccessCurrent, writeContext,
             previous: previousManifest?.version === 2 ? previousManifest.workVrmCut : originalTargetId?.startsWith("vrmcut-") ? originalTargetId : undefined,
           }) : undefined;
@@ -533,7 +533,7 @@ export function bindStudioBg3dRenderedImage(h: StudioBg3dInsertHost) {
             await transaction.preflightStudioBg3dSixPassPageCommit({ document: studioCrdtDocumentRef?.current ?? null,
               pages: [activePage], nextPage });
             if (authorizedWorkAssetScopeId) {
-              const api = await import("../scene3d/bg3d-six-pass/studio-bg3d-six-pass-bundle-api");
+              const api = await import("../scene-3d/core-runtime/bg3d-six-pass/studio-bg3d-six-pass-bundle-api");
               await api.sealStudioBg3dSixPassRemoteBundle({ workId: authorizedWorkAssetScopeId, prepared: bundle, authority: bundleAuthority, writeContext,
                 current: pinnedVrm ? cutAccessCurrent : snapshotIsCurrent, signal: result.cutWorkSignal });
             }

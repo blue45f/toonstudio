@@ -11,7 +11,7 @@ import {
   parseStudioLinked3dPassLocator,
   STUDIO_LINKED_3D_PASS_MAX_PNG_BYTES,
   type StudioLinked3dPassCasAuthority,
-} from "../studio-linked-3d-pass-transaction";
+} from "../workspace/linked-3d-pass-transaction";
 import { sha256HexPortable } from "../studio-sha256";
 
 export const STUDIO_RASTER_SOURCE_DEFAULT_MAX_SOURCE_BYTES =
@@ -711,9 +711,9 @@ export async function acquireStudioRasterSourceLease(
   let authority: StudioRasterSourceAuthority;
   try {
     authority = options.authority ?? (bundleHash
-      ? await waitForSignal(import("../scene3d/bg3d-six-pass/studio-bg3d-six-pass-bundle-product-authority").then(({ acquireStudioBg3dSixPassBundleProductAuthority }) => acquireStudioBg3dSixPassBundleProductAuthority()), options.signal)
+      ? await waitForSignal(import("../scene-3d/core-runtime/bg3d-six-pass/studio-bg3d-six-pass-bundle-product-authority").then(({ acquireStudioBg3dSixPassBundleProductAuthority }) => acquireStudioBg3dSixPassBundleProductAuthority()), options.signal)
       : await waitForSignal(
-        import("../studio-linked-3d-pass-product-authority").then(
+        import("../workspace/linked-3d-pass-product-authority").then(
           ({ acquireStudioLinked3dPassProductAuthority }) =>
             acquireStudioLinked3dPassProductAuthority(),
         ),

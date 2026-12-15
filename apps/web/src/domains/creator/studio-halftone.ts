@@ -8,7 +8,7 @@
  * Konva/DOM 의존 없음 — StudioPage 캔버스 로직과 단위 테스트가 공유한다.
  */
 
-import type { StudioImageDataLike } from "./studio-filters";
+import type { StudioImageDataLike } from "./filter/filters";
 import {
   HALFTONE_ROT_FLAG_INVERT,
   HALFTONE_ROT_FLAG_MONO,
@@ -18,7 +18,7 @@ import {
   HALFTONE_ROT_PATTERN_LINE,
   HALFTONE_ROT_PATTERN_STAR,
   tryWasmHalftoneRotScreenU8,
-} from "./wasm64-runtime-bridge/studio-wasm64-hotpath-accelerators";
+} from "./wasm64/runtime-bridge/studio-wasm64-hotpath-accelerators";
 
 // ---------------------------------------------------------------------------
 // 파라미터 타입·기본값·범위

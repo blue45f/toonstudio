@@ -7,7 +7,7 @@ import {
   studioProceduralArtisticBrushWorkerResultTransfers,
   type StudioProceduralArtisticBrushWorkerRenderMessage,
   type StudioProceduralArtisticBrushWorkerResultMessage,
-} from "../studio-procedural-artistic-brush-worker-protocol";
+} from "../workspace/procedural-artistic-brush-worker-protocol";
 
 const HASH = `sha256:${"a".repeat(64)}` as const;
 

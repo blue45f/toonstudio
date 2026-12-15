@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useT } from "@/shared/lib/i18n";
-import type { StudioAdvancedColorRgbaImage } from "../studio-advanced-color-filter-kernels";
+import type { StudioAdvancedColorRgbaImage } from "../filter/advanced-color-filter-kernels";
 
 import { paintStudioColorMatchPreview } from "./studio-color-match-preview";
 

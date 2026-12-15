@@ -1,15 +1,15 @@
 import { readFileSync } from "node:fs";
 
 import { describe, expect, it, vi } from "vitest";
-import { createBrushStudioV6Program } from "../brush-lab/brush-studio-v6-engine";
-import { createBrushStudioV6ProductBrush } from "../brush-lab/brush-studio-v6-product-bridge";
+import { createBrushStudioV6Program } from "../brush/stroke-sandbox/brush-studio-engine";
+import { createBrushStudioV6ProductBrush } from "../brush/stroke-sandbox/brush-studio-product-bridge";
 import { studioMaterialBrushBounds } from "../brush/studio-material-brush-runtime";
 
 import {
   prepareStudioVectorReferenceExport,
   renderPreparedStudioVectorReference,
   renderStudioVectorReference,
-} from "../studio-vector-fill-reference";
+} from "../drawing/vector-fill-reference";
 
 import {
   applyStudioEditableRasterCopy,
@@ -26,7 +26,7 @@ import {
 import { resolveStudioRasterEditReason } from "../status-i18n/studio-producer-error-i18n-exports-raster";
 
 import type { El } from "../studio-element-model";
-import type { StudioVectorReferencePreparedExport } from "../studio-vector-fill-reference";
+import type { StudioVectorReferencePreparedExport } from "../drawing/vector-fill-reference";
 
 const PNG = "data:image/png;base64,iVBORw0KGgo=";
 const PAGE_COMPOSITE_MAX_BYTES = 4 * 1024 * 1024;

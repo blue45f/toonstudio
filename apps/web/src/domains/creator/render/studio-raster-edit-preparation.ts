@@ -10,12 +10,12 @@ import { studioMaterialBrushBounds } from "../brush/studio-material-brush-runtim
 import {
   exportPageToSvg,
 } from "../export/studio-svg-export";
-import { isEffectivelyHidden, isEffectivelyLocked } from "../studio-layers";
+import { isEffectivelyHidden, isEffectivelyLocked } from "../layer/layers";
 import { createStudioVectorReferenceSourceBudgetReceipt } from "../studio-vector-reference-source-budget-receipt";
 
 import type { SvgExportResult, SvgExportTheme, SvgExportWetPaperBake } from "../export/studio-svg-export-types";
 import type { El, ImageEl } from "../studio-element-model";
-import type { LayerGroup } from "../studio-layers";
+import type { LayerGroup } from "../layer/layers";
 import type {
   StudioVectorReferenceInput,
   StudioVectorReferenceBudgets,
@@ -23,7 +23,7 @@ import type {
   StudioVectorReferencePreparedRenderOptions,
   StudioVectorReferenceRenderOptions,
   StudioVectorReferenceResult,
-} from "../studio-vector-fill-reference";
+} from "../drawing/vector-fill-reference";
 import type { StudioVectorReferenceSourceBudgetReceipt } from "../studio-vector-reference-source-budget-receipt";
 
 import { StudioRasterEditError, type StudioRasterEditReason } from "./studio-raster-edit-error";

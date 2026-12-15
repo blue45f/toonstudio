@@ -24,7 +24,7 @@ import {
   type StudioAssetRightsManifestAsset,
   type StudioAssetRightsManifestResult,
   type StudioAssetRightsPermission,
-} from "./studio-asset-rights-manifest";
+} from "./assets/asset-rights-manifest";
 
 export interface StudioAssetRightsManifestPanelProps {
   readonly result: StudioAssetRightsManifestResult;

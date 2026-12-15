@@ -4,9 +4,9 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { StudioColorHarmoniesPanel } from "../StudioColorHarmoniesPanel";
+import { StudioColorHarmoniesPanel } from "../color/StudioColorHarmoniesPanel";
 import { hexToHsv } from "../studio-color-harmony-engine";
-import { getGamutMaskPreset, isHexInGamut } from "../studio-gamut-mask";
+import { getGamutMaskPreset, isHexInGamut } from "../color/gamut-mask";
 
 function ControlledHarmony({
   initial = "#ff0000",

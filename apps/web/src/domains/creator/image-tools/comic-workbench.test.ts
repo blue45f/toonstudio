@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { getStoryToolDefinition } from "../story-tools/story-tool-catalog";
 import { createStudioAiComicDirectorSession } from "../ai/studio-ai-comic-director-session";
-import { layoutScenarioPanels } from "../studio-scenario-layout";
+import { layoutScenarioPanels } from "../workspace/scenario-layout";
 import { changeHistory, decodeHistory, historyScope, type ComicResult } from "./comic-image-history";
 import { validateComicImageSize, applicationCopy, checkedComicImage } from "./comic-image-io";
 import { appendComicPage, registerCast, reviewComicResult } from "./comic-image-review";

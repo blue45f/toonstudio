@@ -11,7 +11,7 @@ import {
   vp9CodecString,
   type StudioCodecProbeResult,
   type StudioVideoEncoderProbe,
-} from "../studio-webcodecs-capability";
+} from "../timeline/webcodecs-capability";
 
 // ── 가짜 VideoEncoder 프로브 ────────────────────────────────────────────
 //

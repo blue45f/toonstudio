@@ -8,7 +8,7 @@ import {
 import { createDefaultStudioDrawingAssistDocument } from "../brush/studio-drawing-assist-document";
 import { STUDIO_CANVAS_WIDTH } from "../canvas/studio-canvas-constants";
 import { captureLayerComp } from "../layer/studio-layer-comps";
-import { createStudioDrawingPracticeDocument } from "../studio-drawing-practice-document";
+import { createStudioDrawingPracticeDocument } from "../drawing/drawing-practice-document";
 import {
   LEGACY_STUDIO_AUTOSAVE_KEY,
   parseStudioAutosave,
@@ -21,8 +21,8 @@ import {
   writeStudioLifecycleAutosave,
 } from "../studio-autosave";
 import { createStudioReferenceBoardDocument } from "../studio-reference-board";
-import { migrateStudioShared3dStageCollectionDocument } from "../studio-shared-3d-stage-collection";
-import { createNativePluralShared3dStageFixture } from "../studio-shared-3d-stage-test-fixture";
+import { migrateStudioShared3dStageCollectionDocument } from "../workspace/shared-3d-stage-collection";
+import { createNativePluralShared3dStageFixture } from "../workspace/shared-3d-stage-test-fixture";
 
 const PRIVATE_PROMPT = "공개하면 안 되는 반전 프롬프트";
 const AI_IMAGE_REFERENCES = hydrateStudioAiImageReferenceDocument({

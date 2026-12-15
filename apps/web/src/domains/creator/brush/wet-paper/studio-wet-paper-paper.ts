@@ -15,7 +15,7 @@
 import {
   getStudioPaperPresetV1,
   samplePaperHeightV1,
-} from "../studio-paper-media-profile-v1";
+} from "../studio-paper-media-profile";
 
 import {
   clamp01,

@@ -2,7 +2,7 @@
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { buildGradientLut, normalizeGradientMap } from "../studio-gradient-map";
+import { buildGradientLut, normalizeGradientMap } from "../workspace/gradient-map";
 import {
   STUDIO_BG3D_2D_LIGHT_SYNC_EVENT,
   STUDIO_BG3D_2D_LIGHT_SYNC_MAX_KELVIN,

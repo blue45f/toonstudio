@@ -12,7 +12,7 @@ import { createPortal } from "react-dom";
 
 import { cn } from "../../../shared/lib/utils";
 import { parseDialogueScript } from "../studio-dialogue";
-import { studioBackgroundPreviewCss } from "../studio-background-presets";
+import { studioBackgroundPreviewCss } from "../workspace/background-presets";
 
 import {
   applySimpleProductionDefaults,

@@ -10,7 +10,7 @@ import {
   studioMobileSheetSizeStyle,
   studioMobileSheetSnapLabel,
   studioMobileSheetSnapValue,
-} from "../studio-mobile-sheet-snap";
+} from "../hardware/mobile-sheet-snap";
 
 describe("studio mobile sheet snap", () => {
   it("expands and collapses exactly one level, dismissing only below compact", () => {

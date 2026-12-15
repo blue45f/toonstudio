@@ -7,7 +7,7 @@
 import {
   PIPELINE_STAGE_LABELS_KO,
   type NextGenVirtualStudioEngineState,
-} from "./studio-virtual-office-nextgen-engine-data";
+} from "./studio-virtual-office-modern-engine-data";
 
 export type StudioPracticalWorkModeId =
   | "deep-focus-dnd"

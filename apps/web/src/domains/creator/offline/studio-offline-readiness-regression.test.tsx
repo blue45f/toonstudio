@@ -8,15 +8,15 @@ import {
   STUDIO_OFFLINE_MAX_DOWNLOAD_BYTES,
   STUDIO_OFFLINE_MAX_RESOURCE_BYTES,
 } from "@/shared/lib/studio-offline-protocol";
-import { SqliteUnavailableError } from "../studio-local-database";
-import { StudioLocalDatabaseWorkerLockError } from "../studio-local-database-worker-lock";
-import { isStudioLocalDatabaseSoftDegradeError } from "../studio-local-database-ownership";
+import { SqliteUnavailableError } from "../workspace/local-database";
+import { StudioLocalDatabaseWorkerLockError } from "../workspace/local-database-worker-lock";
+import { isStudioLocalDatabaseSoftDegradeError } from "../workspace/local-database-ownership";
 import {
   getStudioRejectedStrokeRecords,
   recordStudioRejectedStroke,
   resetStudioRejectedStrokeRecovery,
   setStudioRejectedStrokeRestorer,
-} from "../studio-rejected-stroke-recovery";
+} from "../workspace/rejected-stroke-recovery";
 import { resetStudioReliabilityStatus } from "../studio-reliability-status-store";
 import { StudioReliabilityStatusRail } from "../StudioReliabilityStatusRail";
 import { collectLoadedStudioResources } from "./studio-offline-client";

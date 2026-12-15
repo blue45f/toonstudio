@@ -1,15 +1,16 @@
+import { DEFAULT_STUDIO_LIVING_INK_MATERIAL_CONTROLS } from "../apps/web/src/domains/creator/brush/living-ink-gpu-protocol";
+import {
+  createStudioLivingInkExecutionProvider,
+  StudioLivingInkExecutionProvider,
+  type StudioLivingInkWorkerLike,
+} from "../apps/web/src/domains/creator/brush/living-ink-provider";
 import {
   canonicalStudioLivingInkDisplayRgba8,
   canonicalStudioLivingInkDisplayRgba8BottomUp,
   isStudioLivingInkExecutionReadbackProvenance,
 } from "../apps/web/src/domains/creator/studio-living-ink-execution-protocol";
-import { DEFAULT_STUDIO_LIVING_INK_MATERIAL_CONTROLS } from "../apps/web/src/domains/creator/studio-living-ink-gpu-protocol";
-import {
-  createStudioLivingInkExecutionProvider,
-  StudioLivingInkExecutionProvider,
-  type StudioLivingInkWorkerLike,
-} from "../apps/web/src/domains/creator/studio-living-ink-provider";
 
+import type { StudioLivingInkDisplayMode } from "../apps/web/src/domains/creator/brush/living-ink-gpu-protocol";
 import type {
   StudioLivingInkExecutionConfig,
   StudioLivingInkExecutionFrame,
@@ -22,7 +23,6 @@ import type {
   StudioLivingInkOperation,
   StudioLivingInkSelectionMask,
 } from "../apps/web/src/domains/creator/studio-living-ink-field";
-import type { StudioLivingInkDisplayMode } from "../apps/web/src/domains/creator/studio-living-ink-gpu-protocol";
 
 declare global {
   interface Window {
@@ -68,7 +68,7 @@ class CrashableLivingInkWorker implements StudioLivingInkWorkerLike {
   onerror: ((event: ErrorEvent) => void) | null = null;
 
   private readonly worker = new Worker(
-    new URL("../apps/web/src/domains/creator/studio-living-ink.worker.ts", import.meta.url),
+    new URL("../apps/web/src/domains/creator/brush/living-ink.worker.ts", import.meta.url),
     { type: "module", name: "studio-living-ink-crash-recovery-qa" },
   );
 

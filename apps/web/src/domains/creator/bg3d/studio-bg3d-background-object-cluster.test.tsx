@@ -7,17 +7,17 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { violatesErrorPattern } from "@/shared/language/error-pattern";
 import { findToneViolations } from "@/shared/language/tone-policy";
 
-import { COMPOSITE_PRESETS, instantiateCompositePreset } from "../studio-background-3d-composites";
+import { COMPOSITE_PRESETS, instantiateCompositePreset } from "../workspace/background-3d-composites";
 import { KITBASH_V10_BG_OBJECT_PRESETS } from "./studio-background-3d-kitbash-presets";
 import {
   encodeBg3dSceneHash,
   parseBg3dSceneFromDataUrl,
   type BgPrimitive,
-} from "../studio-background-3d-metadata";
+} from "../workspace/background-3d-metadata";
 import {
   encodeBg3dSceneWithModelsHash,
   parseBg3dSceneWithModelsFromDataUrl,
-} from "../studio-background-3d-model";
+} from "../workspace/background-3d-model";
 import { clonePrimitives, makeGeometry } from "../studio-background-3d-primitives";
 import { StudioBg3dBackgroundObjectClusterSection } from "./StudioBg3dBackgroundObjectClusterSection";
 import { StudioBg3dWebtoonBackgroundPicker } from "./StudioBg3dWebtoonBackgroundPicker";
@@ -53,7 +53,7 @@ import { createStudioBg3dWorkbenchInsertionFromHost } from "./studio-bg3d-workbe
 vi.mock("./studio-bg3d-editor-runtime-bindings", async () => {
   const react = await import("react");
   const rooms = await import("./studio-bg3d-room-builder");
-  const composites = await import("../studio-background-3d-composites");
+  const composites = await import("../workspace/background-3d-composites");
   const prims = await import("../studio-background-3d-primitives");
   const derivations = await import("./studio-bg3d-editor-derivations");
   const physicsUi = await import("./studio-bg3d-physics-ui");

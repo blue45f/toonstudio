@@ -13,8 +13,8 @@ import {
 } from "../studio-advanced-pixel-filters";
 import { isIdentityBlurFx, normalizeBlurFx } from "../studio-blur";
 import { isIdentityColorBalance, normalizeColorBalance } from "../studio-color-balance";
-import { isIdentityCurve, isIdentityCurveChannels, normalizeCurve } from "../studio-curves";
-import { isIdentityLevels, isIdentityLevelsChannels, normalizeLevels } from "../studio-levels";
+import { isIdentityCurve, isIdentityCurveChannels, normalizeCurve } from "../workspace/curves";
+import { isIdentityLevels, isIdentityLevelsChannels, normalizeLevels } from "../workspace/levels";
 
 import {
   composeStudioGpuLut3,

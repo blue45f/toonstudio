@@ -13,8 +13,8 @@ on:
       - 'apps/web/src/domains/auth/public/session/use-auth-actor-id.ts'
       - 'apps/web/src/domains/creator/production-hub/*Manuscript*'
       - 'apps/web/src/domains/creator/production-hub/production-manuscript-*'
-      - 'apps/web/src/domains/creator/review-export/**'
-      - 'apps/web/src/domains/creator/review-share/StudioPinnedReviewShareManager*'
+      - 'apps/web/src/domains/creator/review/export/**'
+      - 'apps/web/src/domains/creator/review/share/StudioPinnedReviewShareManager*'
       - 'apps/web/src/domains/creator/virtual-space/StudioPinnedReviewPanel*'
       - 'apps/web/tools/browser-harnesses/virtual-studio-review-export*'
       - 'apps/web/tools/browser-harnesses/production-manuscript-workspace*'
@@ -32,8 +32,8 @@ on:
       - 'apps/web/src/domains/auth/public/session/use-auth-actor-id.ts'
       - 'apps/web/src/domains/creator/production-hub/*Manuscript*'
       - 'apps/web/src/domains/creator/production-hub/production-manuscript-*'
-      - 'apps/web/src/domains/creator/review-export/**'
-      - 'apps/web/src/domains/creator/review-share/StudioPinnedReviewShareManager*'
+      - 'apps/web/src/domains/creator/review/export/**'
+      - 'apps/web/src/domains/creator/review/share/StudioPinnedReviewShareManager*'
       - 'apps/web/src/domains/creator/virtual-space/StudioPinnedReviewPanel*'
       - 'apps/web/tools/browser-harnesses/virtual-studio-review-export*'
       - 'apps/web/tools/browser-harnesses/production-manuscript-workspace*'
@@ -96,9 +96,9 @@ jobs:
             apps/web/src/domains/creator/production-hub/ProductionManuscriptWorkspace.test.tsx \
             apps/web/src/domains/creator/production-hub/production-manuscript-model.test.ts \
             apps/web/src/domains/creator/production-hub/production-manuscript-ux.test.ts \
-            apps/web/src/domains/creator/review-export/StudioReviewDelivery.test.tsx \
-            apps/web/src/domains/creator/review-export/StudioReviewExport.test.tsx \
-            apps/web/src/domains/creator/review-share/StudioPinnedReviewShareManager.test.tsx \
+            apps/web/src/domains/creator/review/export/StudioReviewDelivery.test.tsx \
+            apps/web/src/domains/creator/review/export/StudioReviewExport.test.tsx \
+            apps/web/src/domains/creator/review/share/StudioPinnedReviewShareManager.test.tsx \
             apps/web/src/domains/creator/virtual-space/StudioPinnedReviewPanel.test.tsx
       - name: Cache Playwright Chromium
         id: playwright-cache

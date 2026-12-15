@@ -672,9 +672,9 @@
       "src/domains/creator/bg3d/StudioBackground3D.tsx": 86
     },
     "isolatedDynamicEntries": [
-      "src/domains/creator/scene3d/specialists/StudioScene3dAssetToolsPanel.tsx",
-      "src/domains/creator/scene3d/specialists/StudioScene3dSplatReferencePanel.tsx",
-      "src/domains/creator/scene3d/specialists/splat-reference-runtime.ts",
+      "src/domains/creator/scene-3d/core-runtime/specialists/StudioScene3dAssetToolsPanel.tsx",
+      "src/domains/creator/scene-3d/core-runtime/specialists/StudioScene3dSplatReferencePanel.tsx",
+      "src/domains/creator/scene-3d/core-runtime/specialists/splat-reference-runtime.ts",
       "../../node_modules/.pnpm/@sparkjsdev+spark@2.2.0_three@0.184.0/node_modules/@sparkjsdev/spark/dist/spark.module.js"
     ],
     "worker": "specialist.worker-DYfpKX8m.js"

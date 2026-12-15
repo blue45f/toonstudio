@@ -5,7 +5,7 @@ import {
   enableStudioPixelArtMode,
   snapStudioPixelArtPoint,
   studioPixelArtModeHudLabel,
-} from "../studio-pixel-art-mode";
+} from "../workspace/pixel-art-mode";
 
 describe("studio-pixel-art-mode", () => {
   it("enables Piskel/Lospec-class defaults", () => {

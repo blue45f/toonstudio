@@ -3,7 +3,7 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { StudioLineCorrectionControls } from "../StudioLineCorrectionControls";
+import { StudioLineCorrectionControls } from "../workspace/StudioLineCorrectionControls";
 
 import {
   flushStudioFastFlickStabilizerTail,

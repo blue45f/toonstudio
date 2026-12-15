@@ -106,7 +106,7 @@ try {
       if (target.commandBindings) {
         // 경로의 빈 캔버스만 준비된 상태와 실제 편집 호스트가 연결된 상태를 구분한다.
         await page.waitForFunction(async () => {
-          const registry = await import("/src/domains/creator/studio-command-execution-registry.ts");
+          const registry = await import("/src/domains/creator/hardware/command-execution-registry.ts");
           return registry.getStudioCommandExecutionBindings().size > 0
             && Boolean(document.querySelector("#studio-menubar button, #studio-menubar summary"));
         }, undefined, { timeout: 45000 });
@@ -151,7 +151,7 @@ try {
       result.finalUrl = page.url();
       if (target.commandBindings && profile.name === "desktop") {
         result.commandRuntime = await page.evaluate(async () => {
-          const registry = await import("/src/domains/creator/studio-command-execution-registry.ts");
+          const registry = await import("/src/domains/creator/hardware/command-execution-registry.ts");
           const { STUDIO_COMMAND_CATALOG } = await import("/src/domains/creator/studio-command-catalog.ts");
           const bindings = registry.getStudioCommandExecutionBindings();
           return STUDIO_COMMAND_CATALOG.map((command) => {

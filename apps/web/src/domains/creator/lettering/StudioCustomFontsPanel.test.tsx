@@ -19,7 +19,7 @@ import type {
   StudioCustomFontPage,
   StudioCustomFontRepository,
   StudioCustomFontWithContentHash,
-} from "../studio-custom-font-sqlite-opfs-repository";
+} from "../workspace/custom-font-sqlite-opfs-repository";
 
 import { useI18n } from "@/shared/lib/i18n";
 

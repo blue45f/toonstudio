@@ -6,7 +6,7 @@
  * `shaders/splat.frag` for the capsule stamp and `shaders/painting.frag` for the Sobel
  * height→normal + GGX / Smith-visibility / Schlick-fresnel relief. The BRDF itself is **not**
  * re-implemented here — this module is a thin adapter over the already-verified CPU port
- * `../studio-impasto-relief-shading-v1.ts`, which that file's own tests pin. Re-porting it would
+ * `../brush/impasto-relief-shading.ts`, which that file's own tests pin. Re-porting it would
  * create a second BRDF that could drift from the one already shipping.
  *
  * WHAT IT IS FOR. `computeStudioImpastoReliefShading` returns a per-pixel *shading multiplier*.
@@ -32,7 +32,7 @@ import {
 import {
   computeStudioImpastoReliefShading,
   type StudioImpastoReliefShadingQuality,
-} from "../studio-impasto-relief-shading-v1";
+} from "../brush/impasto-relief-shading";
 
 import {
   STUDIO_GPU_BRISTLE_COMPONENTS_PER_SPLAT,

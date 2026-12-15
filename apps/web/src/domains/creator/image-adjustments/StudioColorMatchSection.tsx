@@ -11,8 +11,8 @@ import {
   loadStudioColorMatchImage,
   StudioColorMatchImageError,
 } from "./studio-color-match-image";
-import type { StudioAdvancedColorRgbaImage } from "../studio-advanced-color-filter-kernels";
-import type { StudioEditorMutationTicket } from "../studio-editor-scope";
+import type { StudioAdvancedColorRgbaImage } from "../filter/advanced-color-filter-kernels";
+import type { StudioEditorMutationTicket } from "../workspace/editor-scope";
 import type { El, ImageEl } from "../studio-element-model";
 
 export interface StudioColorMatchAuthority {

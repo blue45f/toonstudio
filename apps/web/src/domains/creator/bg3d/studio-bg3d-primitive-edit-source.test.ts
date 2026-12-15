@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import type { BgPrimitive } from "../studio-background-3d-metadata";
-import type { BgCustomModelInstance } from "../studio-background-3d-model";
+import type { BgPrimitive } from "../workspace/background-3d-metadata";
+import type { BgCustomModelInstance } from "../workspace/background-3d-model";
 import { createDefaultStudioBg3dSceneDocument, DEFAULT_STUDIO_BG3D_MATERIAL_OVERRIDE, serializeStudioBg3dSceneDocument } from "./studio-bg3d-scene-document";
 import { hydrateStudioBg3dDocumentToRuntime, tryAdaptStudioBg3dRuntimeToDocument } from "./studio-bg3d-scene-runtime";
 import type { StudioBg3dModelAttachment } from "./studio-bg3d-scene-document-types";

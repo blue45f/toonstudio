@@ -1,11 +1,11 @@
-import { studioCutVrmDocumentScope, studioTeamCutVrmDocumentScope } from "./studio-shared-3d-scene-runtime";
+import { studioCutVrmDocumentScope, studioTeamCutVrmDocumentScope } from "./workspace/shared-3d-scene-runtime";
 import { matchesCharacterStageSession, useStudioCharacterStageEntry } from "./runtime-leaves/studio-character-stage-entry";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { studioPageCanvasSize } from "./canvas/studio-page-canvas-size";
 import { panelStatusText } from "./status-i18n/studio-panel-primary-status-i18n-core";
 import { Loader2 } from "lucide-react";
 import { Suspense, memo, useEffect, useMemo, useState, type ReactNode } from "react";
-import { StudioSurfaceErrorBoundary } from "./StudioSurfaceErrorBoundary";
+import { StudioSurfaceErrorBoundary } from "./workspace/StudioSurfaceErrorBoundary";
 import { useStudioPersonalImageRoute } from "./ai/studio-ai-personal-image-route";
 import { subscribeStudioAiComicComposerOpenRequest } from "./ai/studio-ai-comic-composer-intent";
 import {
@@ -22,7 +22,7 @@ import {
   StudioTeamVrmCutEditorGate,
   StudioCharacterShaper,
 } from "./studio-page-lazy-ui";
-import { isEffectivelyLocked } from "./studio-layers";
+import { isEffectivelyLocked } from "./layer/layers";
 import { pageDisplayName } from "./studio-page-meta";
 import {
   EMPTY_STUDIO_SHARED_3D_SCENE_SESSION,

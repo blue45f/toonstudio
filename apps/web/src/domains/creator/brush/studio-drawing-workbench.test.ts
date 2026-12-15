@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { normalizeStudioDrawingPaletteLayout } from "./studio-drawing-palettes";
-import { backupStudioDrawingWorkbenchLayout, restoreStudioDrawingWorkbenchLayout } from "../studio-drawing-workbench";
+import { backupStudioDrawingWorkbenchLayout, restoreStudioDrawingWorkbenchLayout } from "../drawing/drawing-workbench";
 import {
   areStudioWorkspaceLayoutsEqual,
   createStudioWorkspaceDefaultState,

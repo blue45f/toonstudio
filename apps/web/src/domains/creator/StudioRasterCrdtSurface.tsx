@@ -14,7 +14,7 @@ import {
   studioRasterTileIntersectsDocumentRect,
   type StudioRasterVisibleDocumentRect,
 } from "./render/studio-raster-visible-rect";
-import { StudioTiledDocWebGpuSurface } from "./StudioTiledDocWebGpuSurface";
+import { StudioTiledDocWebGpuSurface } from "./workspace/StudioTiledDocWebGpuSurface";
 
 import type { StudioCrdtDocument } from "./live/studio-crdt-document";
 import type { StudioRasterReplayRuntimeResult } from "./live/studio-crdt-raster-replay-runtime";

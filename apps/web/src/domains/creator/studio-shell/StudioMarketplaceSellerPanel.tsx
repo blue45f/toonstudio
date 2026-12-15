@@ -17,12 +17,12 @@ import {
   type StudioMarketplaceAiClassification,
   type StudioMarketplaceFileRole,
   type StudioMarketplaceSubmission,
-} from "../studio-marketplace-submission";
+} from "../assets/marketplace-submission";
 import {
   createStudioMarketplaceSubmissionDraft,
   readStudioMarketplaceSubmissionDraft,
   writeStudioMarketplaceSubmissionDraft,
-} from "../studio-marketplace-submission-store";
+} from "../assets/marketplace-submission-store";
 import {
   getCurrentUiLocale,
   translateBilingualValueForLocale,

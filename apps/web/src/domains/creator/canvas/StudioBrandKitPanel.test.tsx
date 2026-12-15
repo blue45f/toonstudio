@@ -3,8 +3,8 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { DEFAULT_BRAND_KIT_FONT, type BrandKit } from "../studio-brand-kit";
-import { StudioBrandKitSqliteRepositoryError } from "../studio-brand-kit-sqlite-repository";
+import { DEFAULT_BRAND_KIT_FONT, type BrandKit } from "../workspace/brand-kit";
+import { StudioBrandKitSqliteRepositoryError } from "../workspace/brand-kit-sqlite-repository";
 import {
   StudioBrandKitPanel,
   type StudioBrandKitLibraryRepository,

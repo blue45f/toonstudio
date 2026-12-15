@@ -22,7 +22,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
-import type { StudioProjectStatus } from "../studio-project-library-store";
+import type { StudioProjectStatus } from "../project/project-library-store";
 import type { StudioProjectSection } from "../studio-project-views";
 
 import type { BilingualText } from "@/shared/lib/i18n-bilingual-copy";

@@ -15,7 +15,7 @@ import { poseCandidatesFromPresets } from "./webtoon-cut-pose-suggestion";
 import { TENSION_MAP_CONFIG } from "./webtoon-tension-map";
 import { TENSION_MAP_SAMPLE_SCRIPT } from "./webtoon-tension-map-source";
 
-import type { PageState } from "../studio-page-state";
+import type { PageState } from "../project/page-state";
 import type { StudioWebtoonTensionMapTabProps } from "./StudioWebtoonTensionMapTab";
 import type { StudioWebtoonAssistantPanel } from "./studio-webtoon-assistant-document";
 import type { CutPoseCandidate } from "./webtoon-cut-pose-suggestion";

@@ -1,4 +1,4 @@
-import type { StudioPsdImportProgress } from "../studio-psd-import-progress";
+import type { StudioPsdImportProgress } from "./psd-import-progress";
 
 /** Presentation-only copy; the PSD decoder remains behind loadStudioPsdImportModule. */
 export function studioDocumentImportProgressMessage(

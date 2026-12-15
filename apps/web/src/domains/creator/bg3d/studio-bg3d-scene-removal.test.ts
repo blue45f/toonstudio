@@ -16,7 +16,7 @@ import { adaptStudioBg3dRuntimeToDocument, hydrateStudioBg3dDocumentToRuntime } 
 import { calculateStudioBg3dThreeWorldMatrix } from "./studio-bg3d-three-hierarchy";
 import { loadStageActor } from "./studio-stage-actor.test-fixture";
 
-import type { BgCustomModelInstance } from "../studio-background-3d-model";
+import type { BgCustomModelInstance } from "../workspace/background-3d-model";
 import type { BgPrimitive } from "../studio-background-3d-primitives";
 import type {
   StudioBg3dJointPoseOverride,

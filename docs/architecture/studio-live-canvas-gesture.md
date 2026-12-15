@@ -20,7 +20,7 @@ pointer 이동은 scene state, history, autosave, CRDT를 쓰지 않는다. poin
 기존 문서 commit을 정확히 한 번 호출한다.
 
 공통 interface는
-`apps/web/src/domains/creator/studio-live-canvas-gesture.ts`에 있다. Konva, React, brush, storage,
+`apps/web/src/domains/creator/live/live-canvas-gesture.ts`에 있다. Konva, React, brush, storage,
 history, collaboration을 알지 못한다. CanvasKit, Vello, WebGPU adapter도 같은 transient interface를
 구현할 수 있다.
 

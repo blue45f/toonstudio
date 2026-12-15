@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { legacyStudioEditorHref } from "./studio-entry-redirect";
-import { STUDIO_DRAFT_CANVAS_PATHNAME } from "@/domains/creator/studio-workspace-route";
+import { STUDIO_DRAFT_CANVAS_PATHNAME } from "@/domains/creator/project/workspace-route";
 
 describe("market editor entry", () => {
   it.each(["?id=work-1&room=team-a", "?remix=source-1", "?tool=draw"])("첫 편집기 이동에서도 앵커를 유지한다: %s", (search) => {

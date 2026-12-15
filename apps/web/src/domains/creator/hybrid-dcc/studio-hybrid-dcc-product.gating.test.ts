@@ -11,7 +11,7 @@ import {
   exportStudioMeshObj,
   exportStudioMeshStlAscii,
 } from "../export/studio-mesh-export-adapters";
-import { STUDIO_CLOTH_XPBD_V2_BUDGETS } from "../studio-cloth-xpbd-kernel-v2";
+import { STUDIO_CLOTH_XPBD_V2_BUDGETS } from "../workspace/cloth-xpbd-kernel";
 import { readStudioCuttoonEditorSource } from "../studio-cuttoon-editor/read-studio-cuttoon-editor-source";
 import {
   createStudioEditableMeshFromPolygons,

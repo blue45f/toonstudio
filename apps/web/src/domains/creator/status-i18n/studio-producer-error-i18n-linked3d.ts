@@ -15,7 +15,7 @@ import {
   registerI18nLocaleEntries,
   resolveTranslationForDisplay,
 } from "@/shared/lib/i18n";
-import type { StudioLinked3dRenderValidationDetail } from "../studio-linked-3d-render-document";
+import type { StudioLinked3dRenderValidationDetail } from "../workspace/linked-3d-render-document";
 
 function resolveProducerError(
   key: string,

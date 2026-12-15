@@ -6,7 +6,7 @@ import { STUDIO_HYBRID_DCC_VIEWPORT_DEFAULTS, STUDIO_HYBRID_DCC_VIEWPORT_PREFERE
 import { useStudioHybridDccViewportPreferences } from "./useStudioHybridDccViewportPreferences";
 
 const db = vi.hoisted(() => ({ get: vi.fn(), set: vi.fn(), acquire: vi.fn(), asAsyncKeyValueStore: vi.fn() }));
-vi.mock("../studio-local-database-runtime", () => ({ acquireStudioLocalDatabase: db.acquire }));
+vi.mock("../workspace/local-database-runtime", () => ({ acquireStudioLocalDatabase: db.acquire }));
 function deferred<T>() {
   let resolve!: (value: T) => void;
   const promise = new Promise<T>((yes) => { resolve = yes; });

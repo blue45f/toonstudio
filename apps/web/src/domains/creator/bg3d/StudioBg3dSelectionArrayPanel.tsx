@@ -2,7 +2,7 @@ import { Copy } from "lucide-react";
 import { useId, useRef, useState, type KeyboardEvent } from "react";
 import { useT } from "@/shared/lib/i18n";
 
-import { parseSketchUpArrayInput, SKETCHUP_ARRAY_MAX_COUNT } from "./studio-bg3d-sketchup-direct-modeling";
+import { parseSketchUpArrayInput, SKETCHUP_ARRAY_MAX_COUNT } from "./studio-bg3d-mesh-direct-modeling";
 import type {
   StudioBg3dExecuteSelectionArray,
   StudioBg3dSelectionArrayRequest,

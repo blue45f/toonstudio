@@ -1,11 +1,11 @@
-import { isEffectivelyHidden, type LayerGroup } from "../studio-layers";
+import { isEffectivelyHidden, type LayerGroup } from "../layer/layers";
 import {
   drawVignette,
   isDefaultPageGrade,
   normalizePageGrade,
   pageGradeToCssFilter,
   type PageGrade,
-} from "../studio-page-grade";
+} from "../project/page-grade";
 import {
   buildThumbNodes,
   type ThumbElement,
@@ -13,7 +13,7 @@ import {
 } from "../studio-page-thumbs";
 import { drawWatermarkOnSlice } from "./studio-export-presets";
 
-import type { WatermarkSettings } from "../studio-watermark";
+import type { WatermarkSettings } from "../publishing/watermark";
 import type { ExportFormat } from "./studio-export";
 
 export interface StudioExportPreviewPageLike {

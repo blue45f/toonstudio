@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { Navigate, useLocation, useNavigate } from "react-router-dom";
 
 import { StudioRouteLoading } from "../StudioLazySurfaceFallback";
-import { isStudioCanonicalHref } from "../studio-workspace-route";
+import { isStudioCanonicalHref } from "../project/workspace-route";
 import { resolveEffectiveCompanionHash } from "../companion/companion-hash-route";
 import { StudioAiComicDirectorRoute, StudioLift3dPage } from "./studio-lazy-surfaces";
 import { StudioCompanionRoute } from "./routes/StudioCompanionRoute";

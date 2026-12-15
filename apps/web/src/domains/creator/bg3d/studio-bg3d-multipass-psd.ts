@@ -25,7 +25,7 @@ import { writePsdUint8Array, type BlendMode, type Layer, type Psd } from "ag-psd
 import {
   tryWasmCrc32IeeeU8,
   tryWasmPackbitsRleEncode,
-} from "../wasm64-runtime-bridge/studio-wasm64-hotpath-accelerators";
+} from "../wasm64/runtime-bridge/studio-wasm64-hotpath-accelerators";
 import {
   STUDIO_BG3D_SHOT_PSD_MAX_AGGREGATE_LAYER_PIXELS,
   STUDIO_BG3D_SHOT_PSD_MAX_CANVAS_PIXELS,

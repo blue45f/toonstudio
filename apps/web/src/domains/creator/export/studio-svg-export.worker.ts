@@ -3,7 +3,7 @@ import {
   hydrateStudioBrushR8GrainAsset,
   resetStudioBrushR8GrainRegistry,
 } from "../brush/studio-brush-r8-grain-runtime";
-import { loadStudioPerfectFreehandStroker } from "../studio-perfect-freehand";
+import { loadStudioPerfectFreehandStroker } from "../workspace/perfect-freehand";
 
 import { exportPageToSvg } from "./studio-svg-export";
 import {

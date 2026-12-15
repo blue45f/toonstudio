@@ -15,7 +15,7 @@
  *   같은 조건 — 시기 표기도 순서 키도 없는 사건), 연결 상대 이름 해소, 요약 수치.
  *   정렬 규칙을 여기서 다시 정의하지 않는다 — loreTimeline 이 단일 출처다.
  */
-import type { StudioStoryCharacter } from "../studio-story-bible";
+import type { StudioStoryCharacter } from "./story-bible";
 import {
   loreRelatedEntries,
   loreTimeline,

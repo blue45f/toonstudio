@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   STUDIO_HAND_PRESETS,
   solveHandLandmarksToPose,
-} from "../studio-hand-pose-scanner";
+} from "../workspace/hand-pose-scanner";
 
 describe("StudioHandPosePanel integration", () => {
   it("has 6 hand presets covering common webtoon gestures", () => {

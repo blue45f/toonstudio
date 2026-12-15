@@ -6,7 +6,7 @@ import { frozenD1Text } from "../status-i18n/studio-community-live-status-i18n";
 import {
   nudgeStudioCommentPointAnchor,
   projectStudioCommentPointerToPointAnchor,
-} from "../studio-comment-pin-reanchor";
+} from "../review/comment-pin-reanchor";
 import {
   studioLivePresenceAlwaysVisible,
   studioPresenceConnectionLabel,
@@ -41,7 +41,7 @@ import { useStudioLiveDisplaySync } from "./use-studio-live-display-sync";
 
 import type { StudioLiveCursorPayload, StudioLiveParticipant, StudioLiveViewportState } from "./studio-live-collaboration-protocol";
 import type { StudioLiveDirectPort } from "./studio-live-direct-port";
-import type { StudioCommentAnchor } from "../studio-comments";
+import type { StudioCommentAnchor } from "../review/comments";
 import type { StudioLivePeer } from "./studio-live-collaboration-room";
 
 import { cn } from "@/shared/lib/utils";

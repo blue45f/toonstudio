@@ -1,7 +1,7 @@
 import { Hand, Ruler } from "lucide-react";
 
-import type { StudioDccWorkbenchMode } from "../studio-workspace-route";
-import type { StudioArtworkTool } from "../studio-tool-art/StudioToolArtwork";
+import type { StudioDccWorkbenchMode } from "../project/workspace-route";
+import type { StudioArtworkTool } from "../tool-artwork/StudioToolArtwork";
 import type { LucideIcon } from "lucide-react";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";

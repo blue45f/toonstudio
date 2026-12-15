@@ -1,5 +1,5 @@
-import { reorderLayerItem, reorderLayerSelection } from "../studio-layers";
-import type { LayerItemReorderDirection } from "../studio-layers";
+import { reorderLayerItem, reorderLayerSelection } from "./layers";
+import type { LayerItemReorderDirection } from "./layers";
 
 import { translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
 

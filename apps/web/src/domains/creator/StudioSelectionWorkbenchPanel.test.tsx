@@ -8,7 +8,7 @@ import {
   studioSavedSelectionStorageKey,
   upsertStudioSavedSelection,
   type StudioSelectionStorage,
-} from "./studio-saved-selections";
+} from "./workspace/saved-selections";
 import {
   emptyPixelSelection,
   rectSelectionPolygon,

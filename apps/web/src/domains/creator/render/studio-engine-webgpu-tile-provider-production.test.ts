@@ -8,8 +8,8 @@ import {
 } from "./studio-engine-webgpu-tile-provider-production";
 
 import type { StudioEngineTileProviderInput } from "./studio-engine-tile-authority";
-import type { StudioEngineWebGpuTileProviderV1 } from "./studio-engine-webgpu-tile-provider-v1";
-import type { StudioEngineWebGpuTileProviderV2 } from "./studio-engine-webgpu-tile-provider-v2-atlas";
+import type { StudioEngineWebGpuTileProviderV1 } from "./studio-engine-webgpu-tile-provider";
+import type { StudioEngineWebGpuTileProviderV2 } from "./studio-engine-webgpu-tile-provider-atlas";
 
 function input(): StudioEngineTileProviderInput {
   return { kind: "test-input" } as unknown as StudioEngineTileProviderInput;

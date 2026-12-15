@@ -2,10 +2,10 @@ import {
   mirrorStudioConcentricRulerHorizontally,
   mirrorStudioParallelRulerHorizontally,
   mirrorStudioRadialRulerHorizontally,
-} from "../studio-advanced-ruler-guide-snap";
-import { mirrorStudioCurveRulerHorizontally, type StudioCurvePoint } from "../studio-curve-ruler";
-import { mirrorStudioFisheyeRulerHorizontally } from "../studio-fisheye-ruler";
-import type { StudioAdvancedRuler, StudioAdvancedRulerDocument } from "../studio-advanced-ruler-document";
+} from "../workspace/advanced-ruler-guide-snap";
+import { mirrorStudioCurveRulerHorizontally, type StudioCurvePoint } from "../workspace/curve-ruler";
+import { mirrorStudioFisheyeRulerHorizontally } from "../workspace/fisheye-ruler";
+import type { StudioAdvancedRuler, StudioAdvancedRulerDocument } from "../workspace/advanced-ruler-document";
 
 function pointEqual(left: StudioCurvePoint, right: StudioCurvePoint): boolean {
   return left.x === right.x && left.y === right.y;

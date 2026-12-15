@@ -11,14 +11,14 @@ import { studioBg3dModelCacheKey, studioBg3dModelRuntimeVariant } from "./studio
 import { studioBg3dSkpGeometryTransform } from "./studio-bg3d-skp-scene-source";
 import { createStudioBg3dSkpSceneSourceVffBytes } from "./studio-bg3d-skp-scene-source.test-fixture";
 import { createStudioBg3dSkpSourceReaderFromHost, inspectStudioBg3dSkpSourceSelection } from "./studio-bg3d-skp-source-read-command";
-import type { BgPrimitive } from "../studio-background-3d-metadata";
-import type { BgCustomModelInstance } from "../studio-background-3d-model";
+import type { BgPrimitive } from "../workspace/background-3d-metadata";
+import type { BgCustomModelInstance } from "../workspace/background-3d-model";
 import type { StudioBg3dMaterialOverride } from "./studio-bg3d-scene-document";
 import { createStudioBg3dWorkbenchHostPorts } from "./studio-bg3d-workbench-host-ports";
 import { buildStudioBg3dSurfacePresetOverride } from "./studio-bg3d-surface-presets";
 import { syncLinkedCloneAppearance } from "./studio-bg3d-linked-clones";
 import { STUDIO_BG3D_PURCHASED_SURFACE_MATERIALS } from "./studio-bg3d-purchased-surface-material-catalog";
-import { StudioBg3dProSuiteRuntimeContext } from "./studio-bg3d-pro-suite-runtime-context";
+import { StudioBg3dProSuiteRuntimeContext } from "./studio-bg3d-suite-runtime-context";
 import { DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT } from "./studio-bg3d-scene-document";
 
 

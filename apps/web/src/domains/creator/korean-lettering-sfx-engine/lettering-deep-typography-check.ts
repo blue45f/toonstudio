@@ -2,12 +2,12 @@
  * 한국어 식자·말풍선·음향 효과 정밀 점검 지연 번들 헬퍼.
  * - 단일 동적 청크로 식자·운율·음향·금칙 리플로우 모듈을 묶어 로드한다.
  */
-import * as balloonSdf from "../wasm64-wave6-moonshot";
-import * as mixedOpt from "../wasm64-wave25-acoustic-typography-qa";
-import * as acousticSfx from "../wasm64-wave29-live2d-rig-balloon-sfx";
-import * as spineSync from "../wasm64-wave36-parallax-sfx-storyboard-sync";
-import * as prosodyShaper from "../wasm64-wave47-acoustic-balloon-sfx-shaper";
-import * as l10nReflow from "../wasm64-wave59-multilingual-balloon-reflow-l10n";
+import * as balloonSdf from "../wasm64/moire-balloon-scroll-solver";
+import * as mixedOpt from "../wasm64/hangul-optical-kerning-scroll-muxer";
+import * as acousticSfx from "../wasm64/delaunay-puppet-korean-sfx-synth";
+import * as spineSync from "../wasm64/parallax-sfx-storyboard-sync";
+import * as prosodyShaper from "../wasm64/acoustic-balloon-sfx-sculpt";
+import * as l10nReflow from "../wasm64/multilingual-balloon-reflow-l10n";
 
 export interface DeepTypographyCheckInput {
   readonly sampleText: string;

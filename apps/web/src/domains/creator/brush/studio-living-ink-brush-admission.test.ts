@@ -5,7 +5,7 @@ import {
   studioLivingInkAdmitsBrush,
   studioLivingInkExplicitBrushKey,
   studioLivingInkSupportsExplicitBrush,
-} from "../studio-living-ink-brush-admission";
+} from "./living-ink-brush-admission";
 
 describe("studio Living Ink brush admission", () => {
   it.each([

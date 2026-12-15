@@ -7,7 +7,7 @@
  * ## 기존 레이어 타입 유니온 확장 포인트 (수정 없이 문서화)
  *
  * 현재 스튜디오의 그리기 요소는 `../studio-element-model.ts`의 `DrawEl` 로 표현되며,
- * 종류는 `kind?: "freehand" | DrawShapeKind` 유니온(`../studio-editor-tool-model.ts`의
+ * 종류는 `kind?: "freehand" | DrawShapeKind` 유니온(`../workspace/editor-tool-model.ts`의
  * `DrawShapeKind` = line | rect | ellipse | star | arrow | triangle | polygon)으로 구분된다.
  * 벡터 레이어를 기존 문서 모델에 편입할 때의 확장 포인트는 다음과 같으며,
  * 이 파일은 기존 파일을 수정하지 않고 계약만 제공한다:

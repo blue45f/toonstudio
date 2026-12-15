@@ -12,8 +12,8 @@ import type {
   StudioScreenShareState,
   StudioScreenShareViewer,
 } from "../studio-screen-share";
-import type { StudioScreenIcePolicyMode } from "../studio-screen-ice-policy";
-import type { StudioTeamRole } from "../studio-team-client";
+import type { StudioScreenIcePolicyMode } from "../workspace/screen-ice-policy";
+import type { StudioTeamRole } from "../workspace/team-client";
 import type { StudioLiveAvailability, StudioLiveRecoveryState } from "./studio-live-collaboration-context";
 import type { StudioLiveChatMessage, StudioLivePeer } from "./studio-live-collaboration-room";
 import type { StudioLiveTransportMode } from "./studio-live-collaboration-transport";

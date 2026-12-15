@@ -1,5 +1,5 @@
-import type { StudioEyedropperCapturePlan, StudioEyedropperImageDataLike } from "../studio-eyedropper-capture";
-import { isDefaultPageGrade, pageGradeToCssFilter, type PageGrade } from "../studio-page-grade";
+import type { StudioEyedropperCapturePlan, StudioEyedropperImageDataLike } from "../color/eyedropper-capture";
+import { isDefaultPageGrade, pageGradeToCssFilter, type PageGrade } from "../project/page-grade";
 import { bakeStudioPageGradeIntoCanvas } from "../render/studio-page-grade-bake";
 import { CANVAS_W } from "../studio-assets";
 import type { StudioCanvasEyedropperCaptureResult } from "./studio-canvas-eyedropper-source";

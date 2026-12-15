@@ -8,8 +8,8 @@ import {
 import {
   planStudioDeferredStrokePostprocess,
   replaceStudioPendingStrokePostprocess,
-} from "../studio-deferred-stroke-postprocess";
-import { STUDIO_PIXEL_PENCIL_RENDER_MODE } from "../studio-pixel-pencil";
+} from "../workspace/deferred-stroke-postprocess";
+import { STUDIO_PIXEL_PENCIL_RENDER_MODE } from "../workspace/pixel-pencil";
 
 import type { DrawEl } from "../studio-element-model";
 

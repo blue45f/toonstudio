@@ -50,7 +50,7 @@ import {
   registerStudioKonvaFilters,
   type KonvaLike,
 } from "../../../apps/web/src/domains/creator/render/studio-konva-filters";
-import { STUDIO_IMAGE_FILTER_WORKER_PROTOCOL_VERSION } from "../../../apps/web/src/domains/creator/studio-image-filter-worker-protocol";
+import { STUDIO_IMAGE_FILTER_WORKER_PROTOCOL_VERSION } from "../../../apps/web/src/domains/creator/workspace/image-filter-worker-protocol";
 
 import type { ImageFilterFields } from "../../../apps/web/src/domains/creator/render/studio-konva-filter-fields";
 

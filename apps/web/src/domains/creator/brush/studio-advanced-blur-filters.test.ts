@@ -9,14 +9,14 @@ import {
 import {
   applyStudioAdvancedBlurFilter,
   type StudioAdvancedBlurKernelId,
-} from "../studio-advanced-blur-filter-kernels";
+} from "../filter/advanced-blur-filter-kernels";
 import {
   STUDIO_ADVANCED_BLUR_DIRECT_MAX_SOURCE_SAMPLES,
   studioAdvancedBlurRequiresWorker,
-} from "../studio-advanced-blur-filters";
+} from "../filter/advanced-blur-filters";
 
 import type { ImageFilterFields } from "../render/studio-konva-filter-fields";
-import type { StudioImageDataLike } from "../studio-filters";
+import type { StudioImageDataLike } from "../filter/filters";
 
 const registry: KonvaLike = { Filters: {} };
 registerStudioKonvaFilters(registry);

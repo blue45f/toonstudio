@@ -12,9 +12,9 @@ import {
   normalizeDetail,
   type Detail,
   type DetailType,
-} from "../studio-detail";
+} from "../workspace/detail";
 
-import type { StudioImageDataLike } from "../studio-filters";
+import type { StudioImageDataLike } from "../filter/filters";
 
 // ---- 테스트용 가짜 ImageData 빌더 ----
 

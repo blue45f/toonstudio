@@ -22,11 +22,11 @@ import {
   renamePaletteInMemory,
   upsertPaletteInMemory,
   type StudioNamedPalette,
-} from "./studio-palette-library";
+} from "./color/palette-library";
 import {
   getProductStudioPaletteSqliteRepository,
   StudioPaletteSqliteRepositoryError,
-} from "./studio-palette-sqlite-repository";
+} from "./color/palette-sqlite-repository";
 
 import { cx } from "@/shared/lib/cx";
 

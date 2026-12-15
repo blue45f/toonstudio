@@ -11,7 +11,7 @@ import {
   scaleToFitResize,
   type MagicResizeElementLike,
   type MagicResizePreset,
-} from "../studio-magic-resize";
+} from "../workspace/magic-resize";
 
 // ---------------------------------------------------------------------------
 // 프리셋 카탈로그

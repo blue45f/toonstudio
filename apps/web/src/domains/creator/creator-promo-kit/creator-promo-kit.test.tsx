@@ -3,8 +3,8 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { StudioCreativeHoursCard } from "../StudioCreativeHoursCard";
-import { createCreativeWorkTimeTracker } from "../studio-creative-work-time-tracker";
+import { StudioCreativeHoursCard } from "../workspace/StudioCreativeHoursCard";
+import { createCreativeWorkTimeTracker } from "../workspace/creative-work-time-tracker";
 import {
   addDaysToIsoDate,
   buildBeforeAfterEmbedSnippets,

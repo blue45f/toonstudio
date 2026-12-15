@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import * as databaseRuntime from "../../studio-local-database-runtime";
+import * as databaseRuntime from "../../workspace/local-database-runtime";
 import { createCreativeJobManager, creativeJobScope } from "./creative-job-manager";
 import { createCreativeJobStore, type CreativeJob } from "./creative-job-store";
 import { creativeRequestFingerprint } from "./creative-provider-request";

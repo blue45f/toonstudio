@@ -9,7 +9,7 @@ import {
   studioHighBitSurfaceToBytes,
   writeStudioHighBitPixel,
   type StudioHighBitStorage,
-} from "../studio-highbit-buffer";
+} from "../workspace/highbit-buffer";
 import {
   accumulateStudioHighBitDab,
   blendStudioHighBitPixel,
@@ -18,12 +18,12 @@ import {
   compositeStudioHighBitSurface,
   compositeStudioLegacy8BitOverPixel,
   studioHighBitDabCoverage,
-} from "../studio-highbit-composite";
+} from "../workspace/highbit-composite";
 import {
   studioHighBitLinearToByte,
   studioHighBitLinearToSrgb,
   studioHighBitSrgbToLinear,
-} from "../studio-highbit-transfer";
+} from "../workspace/highbit-transfer";
 
 describe("선형광 vs 감마 공간 합성 — 알려진 색쌍의 수치 차이", () => {
   it("검정 위 흰색 알파 0.5 에서 60 코드 차이가 난다", () => {

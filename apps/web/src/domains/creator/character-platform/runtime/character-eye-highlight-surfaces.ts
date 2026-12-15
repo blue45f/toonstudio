@@ -14,7 +14,7 @@
  */
 import * as THREE from "three";
 
-import type { CharacterEyeSide } from "../../contracts/character-document-v3/character-eye-highlight";
+import type { CharacterEyeSide } from "../../contracts/character-document/character-eye-highlight";
 import type { CharacterEyeFrame } from "./character-eye-highlight-placement";
 
 export type CharacterEyeSurfaceRole = "white" | "iris";

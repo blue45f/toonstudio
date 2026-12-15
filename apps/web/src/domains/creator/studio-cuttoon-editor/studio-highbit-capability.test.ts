@@ -5,7 +5,7 @@ import {
   probeStudioHighBitEnvironment,
   resolveStudioHighBitCapability,
   type StudioHighBitCanvasLike,
-} from "../studio-highbit-capability";
+} from "../workspace/highbit-capability";
 
 function canvasStub(appliedColorSpace: string | null): StudioHighBitCanvasLike {
   return {

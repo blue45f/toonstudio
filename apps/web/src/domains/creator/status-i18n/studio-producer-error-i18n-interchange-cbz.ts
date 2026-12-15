@@ -18,7 +18,7 @@ import type {
   StudioCbzError,
   StudioCbzErrorVariant,
   StudioCbzWarning,
-} from "../studio-cbz-interchange";
+} from "../workspace/cbz-interchange";
 
 function resolveProducerError(
   key: string,

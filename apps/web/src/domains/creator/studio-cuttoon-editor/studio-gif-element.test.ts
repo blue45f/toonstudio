@@ -6,7 +6,7 @@ import {
   isAnimatedGifBytes,
   isAnimatedGifDataUrl,
   isGifFile,
-} from "../studio-gif-element";
+} from "../workspace/gif-element";
 
 // ---------------------------------------------------------------------------
 // 합성 GIF 바이트 빌더 — 실제 인코더 출력 없이 GIF89a 블록 구조를 손으로 조립한다.

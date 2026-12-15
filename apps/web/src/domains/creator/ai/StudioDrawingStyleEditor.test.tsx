@@ -12,7 +12,7 @@ const fixture = vi.hoisted(() => {
   }) };
   return { rows, db, open: vi.fn(async () => db), retry: vi.fn(async () => false) };
 });
-vi.mock("../studio-local-database-runtime", () => ({
+vi.mock("../workspace/local-database-runtime", () => ({
   acquireStudioLocalDatabase: fixture.open,
   resetFailedStudioLocalDatabaseOwnership: fixture.retry,
 }));

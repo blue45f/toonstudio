@@ -62,7 +62,7 @@ The production build retains existing import-meta, upstream eval, and VRM compat
 
 ```sh
 pnpm install --frozen-lockfile
-pnpm exec vitest run apps/web/src/domains/creator/scene3d/specialists --maxWorkers=2
+pnpm exec vitest run apps/web/src/domains/creator/scene-3d/core-runtime/specialists --maxWorkers=2
 pnpm run verify:studio-3d-professional-completion --maxWorkers=2
 NODE_OPTIONS=--max-old-space-size=12288 pnpm exec tsc -p tsconfig.json
 pnpm run build:bundle

@@ -1,11 +1,11 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import type { StudioImageDataLike } from "../studio-filters";
+import type { StudioImageDataLike } from "../filter/filters";
 import type {
   StudioHealCloneWorkerResponseMessage,
   StudioHealCloneWorkerRunMessage,
   StudioHealCloneWorkerRunRequest,
-} from "../studio-heal-clone-worker-protocol";
+} from "../workspace/heal-clone-worker-protocol";
 
 interface WorkerScopeHarness {
   onmessage: ((event: MessageEvent<StudioHealCloneWorkerRunMessage>) => void) | null;
@@ -48,7 +48,7 @@ async function loadWorkerHarness(): Promise<{
   vi.stubGlobal("postMessage", vi.fn((message: StudioHealCloneWorkerResponseMessage) => {
     messages.push(message);
   }));
-  await import("../studio-heal-clone.worker");
+  await import("../workspace/heal-clone.worker");
   return { messages, scope: globalThis as unknown as WorkerScopeHarness };
 }
 

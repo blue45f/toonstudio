@@ -57,7 +57,7 @@ describe("ToonStudio integration closure", () => {
   it("routes canonical project sections through the integrated runtime instead of a shell-only page", () => {
     const routePages = source("apps/web/src/app/routes/groups/creator-route-pages.ts");
     const routes = source("apps/web/src/app/routes/groups/creator.routes.tsx");
-    const productIa = source("apps/web/src/domains/creator/studio-product-ia.ts");
+    const productIa = source("apps/web/src/domains/creator/workspace/product-ia.ts");
 
     expect(routePages).toContain('import("@/domains/creator/studio-shell/StudioProjectIntegratedPage")');
     expect(routePages).toContain("default: module.StudioProjectIntegratedPage");
@@ -160,9 +160,9 @@ describe("ToonStudio integration closure", () => {
   });
 
   it("keeps the consolidated product catalogue and V6 program ownership reachable from one brush route", () => {
-    const page = source("apps/web/src/domains/creator/brush-lab/StudioBrushLabPage.tsx");
-    const workbench = source("apps/web/src/domains/creator/brush-lab/StudioBrushIntegratedWorkbench.tsx");
-    const versionBridge = source("apps/web/src/domains/creator/brush-lab/brush-studio-version-integration.ts");
+    const page = source("apps/web/src/domains/creator/brush/stroke-sandbox/StudioBrushLabPage.tsx");
+    const workbench = source("apps/web/src/domains/creator/brush/stroke-sandbox/StudioBrushIntegratedWorkbench.tsx");
+    const versionBridge = source("apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-version-integration.ts");
     const routes = source("apps/web/src/app/routes/groups/creator.routes.tsx");
 
     expect(page).toContain("<StudioBrushIntegratedWorkbench");

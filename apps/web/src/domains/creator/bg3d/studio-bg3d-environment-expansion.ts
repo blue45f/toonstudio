@@ -25,7 +25,7 @@ export const STUDIO_BG3D_ENVIRONMENT_ASSETS_EXPANSION_V1 = Object.freeze(
   }, Object.freeze({
     ...V3_PROVENANCE,
     origin: "original-procedural-with-cc0-sources",
-    generator: "scripts/blender/generate_studio_environment_expansion_v1.py",
+    generator: "scripts/blender/generate_studio_environment_expansion.py",
     sources: Object.freeze([...new Set([
       ...asset.sourceModels.map(({ sourceUrl }) => sourceUrl),
       ...asset.sourceMaterials.map(({ sourceUrl }) => sourceUrl),
@@ -49,7 +49,7 @@ export const STUDIO_BG3D_CURRENT_EXPANSION_ENVIRONMENTS = Object.freeze(
       url: `/assets/3d/environments/expansion-v2/${original.fileName}`,
       byteSize: revision.byteSize,
       sha256: revision.sha256 as `sha256:${string}`,
-    }, Object.freeze({ ...original.provenance, generator: "scripts/blender/refine_studio_environment_expansion_v2.py" }));
+    }, Object.freeze({ ...original.provenance, generator: "scripts/blender/refine_studio_environment_expansion.py" }));
   }),
 );
 

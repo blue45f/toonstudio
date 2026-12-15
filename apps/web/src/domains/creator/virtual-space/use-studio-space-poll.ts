@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { resetFailedStudioLocalDatabaseOwnership } from "../studio-local-database-runtime";
+import { resetFailedStudioLocalDatabaseOwnership } from "../workspace/local-database-runtime";
 import { accessStudioSpaceRecord, observeStudioSpaceRecords } from "./studio-space-device-record";
 import {
   castStudioPollVote, closeStudioPoll, createStudioPoll, parseStudioPoll, serializeStudioPoll, studioPollStatus,

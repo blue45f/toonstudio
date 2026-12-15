@@ -4,7 +4,7 @@ import {
   createToonMultiPassCompositor,
   generateCompositeLayerStack,
   updatePassConfig,
-} from "../studio-toon-multi-pass";
+} from "../workspace/toon-multi-pass";
 
 describe("Studio Toon Multi-Pass Compositor", () => {
   it("initializes multi-pass compositor with standard passes and blend modes", () => {

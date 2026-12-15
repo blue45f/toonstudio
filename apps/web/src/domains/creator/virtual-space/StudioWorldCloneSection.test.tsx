@@ -11,7 +11,7 @@ import { readStudioWorldAuthoringDraft, readStudioWorldAuthoringDraftRecord, wri
 import { createSpaceDeviceRecordFixture } from "./studio-space-device-record.test-fixture";
 
 const db = createSpaceDeviceRecordFixture();
-vi.mock("../studio-local-database-runtime", () => ({ acquireStudioLocalDatabase: async () => db }));
+vi.mock("../workspace/local-database-runtime", () => ({ acquireStudioLocalDatabase: async () => db }));
 beforeEach(() => { db.records.clear(); vi.clearAllMocks(); });
 
 

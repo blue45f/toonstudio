@@ -47,7 +47,7 @@ vi.mock("@/domains/auth/public/session/auth-session-store", () => ({
   getAuthUserId: () => null,
 }));
 
-vi.mock("../studio-local-database-runtime", () => ({
+vi.mock("../workspace/local-database-runtime", () => ({
   acquireStudioLocalDatabase: async () => ({
     kvGet: async () => null,
     kvSet: async () => undefined,

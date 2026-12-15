@@ -1,4 +1,4 @@
-import type { RadialPieActionItem } from "../studio-3d-ui/studio-3d-radial-pie-favorites";
+import type { RadialPieActionItem } from "../scene-3d/viewport-ui/studio-3d-radial-pie-favorites";
 import type { LiveInkPreviewMode } from "./studio-bg3d-live-ink-bake-bridge";
 import type { StudioBg3dWorkspacePresetId } from "./studio-bg3d-professional-workspace-layout";
 import { STUDIO_BG3D_WEBTOON_ATMOSPHERE_PRESETS, type StudioBg3dWebtoonAtmospherePreset } from "./studio-bg3d-lighting-studio";

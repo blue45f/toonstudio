@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { StudioDualColorWell, STUDIO_DUAL_COLOR_WELL_HINTS } from "../StudioDualColorWell";
-import { createStudioRecentColorsOwnerToken, registerStudioRecentColorsOwner, resetStudioRecentColorsBridgeForTests } from "../studio-recent-colors-bridge";
+import { StudioDualColorWell, STUDIO_DUAL_COLOR_WELL_HINTS } from "../workspace/StudioDualColorWell";
+import { createStudioRecentColorsOwnerToken, registerStudioRecentColorsOwner, resetStudioRecentColorsBridgeForTests } from "../workspace/recent-colors-bridge";
 
 afterEach(() => { cleanup(); resetStudioRecentColorsBridgeForTests(); vi.restoreAllMocks(); });
 

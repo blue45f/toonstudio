@@ -1,7 +1,7 @@
 import { Redo2, Undo2 } from "lucide-react";
 import { useEffect, useId, useState, type ComponentProps, type PointerEvent as ReactPointerEvent } from "react";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
-import { StudioToolArtwork } from "../studio-tool-art/StudioToolArtwork";
+import { StudioToolArtwork } from "../tool-artwork/StudioToolArtwork";
 import { drawingCommandShortcut, type DrawingCommandSettings } from "./studio-drawing-command-shortcut";
 import type { StudioDrawingClarityPanel } from "./StudioDrawingClarityContext";
 import type { StudioCuttoonEditorViewSession } from "./StudioCuttoonEditorViewSession";

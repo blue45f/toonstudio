@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import { STUDIO_VOLUME_COMPOSITE_SPEC } from "../studio-volume-composite";
+import { STUDIO_VOLUME_COMPOSITE_SPEC } from "../workspace/volume-composite";
 import {
   STUDIO_VOLUME_CONTRACT_VERSION,
   STUDIO_VOLUME_INPUT_CONTRACT,
   STUDIO_VOLUME_OUTPUT_CONTRACT,
   createStudioVolumeGridFromCells,
   validateStudioVolumeInput,
-} from "../studio-volume-contract";
+} from "../workspace/volume-contract";
 import {
   sampleStudioVolumeDensity,
   studioVolumeCellCenter,

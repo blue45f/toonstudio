@@ -554,7 +554,7 @@ async function main() {
           {
             label: "verify-static-csp",
             executable: "pnpm",
-            args: ["exec", "node", "scripts/verify-static-csp.mjs", "dist/index.html"],
+            args: ["exec", "node", "scripts/verify-static-illustration.mjs", "dist/index.html"],
           },
           {
             label: "verify-static-headers",

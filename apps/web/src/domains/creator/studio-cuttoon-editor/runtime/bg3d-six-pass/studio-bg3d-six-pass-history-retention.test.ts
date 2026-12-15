@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 import { createBg3dBundleProjectFixture } from "../../../bg3d/studio-bg3d-bundle-project.test-fixture";
 import { retainStudioBg3dSixPassHistory } from "./studio-bg3d-six-pass-history-retention";
-import type { PageState } from "../../../studio-page-state";
+import type { PageState } from "../../../project/page-state";
 
 it("첫 삽입 이전 undo snapshot에도 원본을 보존하고 active만 null로 남긴다", async () => {
   const fixture = await createBg3dBundleProjectFixture();

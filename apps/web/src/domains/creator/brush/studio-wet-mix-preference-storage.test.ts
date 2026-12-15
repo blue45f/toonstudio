@@ -9,7 +9,7 @@
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { applyStudioRetouchWorkerRequest } from "../studio-retouch-worker-runtime";
+import { applyStudioRetouchWorkerRequest } from "../workspace/retouch-worker-runtime";
 import { wetMixStroke, type WetMixSettings } from "./studio-wet-mix";
 import {
   readStudioWetMixStoredModel,
@@ -431,7 +431,7 @@ describe("혼색 선택 · 모듈 평가와 Worker 경로는 저장소에 닿지
 
     vi.resetModules();
     await import("./studio-wet-mix-preference-storage");
-    await import("../studio-retouch-worker-protocol");
+    await import("../workspace/retouch-worker-protocol");
     const model = await import("./studio-wet-mix-model");
     const texture = await import("./studio-wet-mix-texture");
     expect(touch).not.toHaveBeenCalled();

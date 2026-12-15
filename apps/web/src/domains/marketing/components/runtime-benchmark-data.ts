@@ -179,8 +179,8 @@ export const RUNTIME_BENCHMARK_DATASET: DomainBenchmarkDataset = {
         en: "Designed a WASM64 Memory64 ABI adapter and WebGPU zero-copy tile ring to ease browser memory and copy bottlenecks.",
       },
       evidencePaths: [
-        "apps/web/src/domains/creator/wasm64-runtime-bridge/wasm64-memory64-abi-adapter.ts",
-        "apps/web/src/domains/creator/webgpu-nextgen-runtime/zero-copy-tile-ring.ts",
+        "apps/web/src/domains/creator/wasm64/runtime-bridge/wasm64-memory64-abi-adapter.ts",
+        "apps/web/src/domains/creator/render/adaptive-lod-ringbuffer/zero-copy-tile-ring.ts",
       ],
     },
     {
@@ -192,7 +192,7 @@ export const RUNTIME_BENCHMARK_DATASET: DomainBenchmarkDataset = {
         en: "Pairs SQLite autosave stores with an OPFS self-healing engine so offline crashes never corrupt local manuscripts.",
       },
       evidencePaths: [
-        "apps/web/src/domains/creator/studio-autosave-sqlite-store.ts",
+        "apps/web/src/domains/creator/storage/autosave-sqlite-store.ts",
         "apps/web/src/domains/creator/storage/studio-opfs-self-heal-engine.ts",
       ],
     },

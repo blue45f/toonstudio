@@ -4,7 +4,7 @@ import { Object3D } from "three";
 import { CharacterMaterialOverrideRuntime } from "./character-material-override-runtime";
 import { CharacterGeometryStrokeThreeRuntime } from "./character-geometry-stroke-three-runtime";
 
-import type { CharacterDocumentV3 } from "../document/character-document-v3";
+import type { CharacterDocumentV3 } from "../document/character-document-document";
 import type { StudioVrmPoserHost } from "../../vrm/StudioVrmPoserHost";
 
 export interface CharacterRenderExtrasState {

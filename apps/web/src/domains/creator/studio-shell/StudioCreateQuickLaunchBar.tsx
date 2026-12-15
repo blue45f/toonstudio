@@ -2,8 +2,8 @@ import { ArrowRight } from "lucide-react";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
-import type { StudioProjectFormat } from "../studio-project-definition";
-import { studioFormatPigmentDomain } from "../studio-project-format-catalog";
+import type { StudioProjectFormat } from "../project/project-definition";
+import { studioFormatPigmentDomain } from "../project/project-format-catalog";
 import { StudioCreateStepActions } from "./StudioCreateStepFlow";
 import type { StudioCreateStep } from "./useStudioCreateStepFlow";
 

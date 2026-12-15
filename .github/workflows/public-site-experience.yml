@@ -293,9 +293,9 @@ jobs:
             apps/web/src/shared/components/site-experience/SiteArtSurfaceSpotlight.test.tsx \
             apps/web/src/shared/components/site-experience/site-art-ui-pack.test.ts \
             apps/web/src/shared/components/production-surface-guide.test.ts \
-            apps/web/src/domains/creator/studio-production/StudioProductionHubPage.export.test.tsx \
-            apps/web/src/domains/creator/studio-production/StudioProductionHubPage.scope.test.tsx \
-            apps/web/src/domains/creator/studio-production/StudioProductionHubPage.behavior.test.tsx \
+            apps/web/src/domains/creator/production-workflow/StudioProductionHubPage.export.test.tsx \
+            apps/web/src/domains/creator/production-workflow/StudioProductionHubPage.scope.test.tsx \
+            apps/web/src/domains/creator/production-workflow/StudioProductionHubPage.behavior.test.tsx \
             apps/web/src/domains/creator/production-hub/ProductionCreateProjectDialog.test.tsx \
             apps/web/src/domains/creator/production-hub/ProductionEpisodeRoomPage.test.tsx \
             apps/web/src/domains/creator/production-hub/ProductionSampleJourneyGuide.test.tsx \
@@ -309,7 +309,7 @@ jobs:
             apps/web/src/domains/creator/production-hub/collab-notification-model.test.ts \
             apps/web/src/domains/creator/studio-cuttoon-editor/studio-visual-widgets.smoke.test.tsx \
             apps/web/src/domains/creator/studio-shell/StudioExportPanel.test.tsx \
-            apps/web/src/domains/creator/studio-project-export-snapshot.test.ts \
+            apps/web/src/domains/creator/project/project-export-snapshot.test.ts \
             apps/web/src/domains/creator/promo/google-flow-bridge.test.ts \
             apps/web/src/domains/creator/promo/PromoGoogleFlowBridge.test.tsx \
             apps/web/src/domains/creator/promo/google-flow-ecosystem-packs.test.ts \

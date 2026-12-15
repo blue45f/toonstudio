@@ -1,8 +1,8 @@
-import { readStudioProjectDocuments } from "../studio-project-document-reader";
+import { readStudioProjectDocuments } from "../project/project-document-reader";
 import { studioProjectSectionHref } from "../studio-project-views";
-import { resolveStudioProjectResumeTarget, type StudioProjectResumeTarget } from "../studio-project-resume-target";
-import type { StudioProjectLibraryEntry } from "../studio-project-library-reader";
-import type { StudioExactResumeStorage } from "../studio-exact-resume-context";
+import { resolveStudioProjectResumeTarget, type StudioProjectResumeTarget } from "../project/project-resume-target";
+import type { StudioProjectLibraryEntry } from "../project/project-library-reader";
+import type { StudioExactResumeStorage } from "./exact-resume-context";
 
 export interface WorkspaceResumeSnapshot {
   readonly status: "idle" | "ready" | "unavailable" | "storage-error";

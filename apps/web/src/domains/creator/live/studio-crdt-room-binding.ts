@@ -5,7 +5,7 @@ import { createStudioCrdtOutbox, type StudioCrdtOutbox } from "./studio-crdt-out
 import { defaultSetTimeout, defaultClearTimeout } from "./studio-crdt-binding-timers";
 import { bindStudioCrdtWriteBoundary, captureStudioCrdtWriteContext } from "./studio-crdt-write-context";
 import { computeOfflineCrdtResyncRetryDelayMs, deduplicateOfflineCrdtUpdateRequests } from "./studio-offline-crdt-resync";
-import type { StudioScopedCrdtPublisher } from "../studio-collab/studio-scoped-write-authority";
+import type { StudioScopedCrdtPublisher } from "../team-collab/studio-scoped-write-authority";
 import {
   STUDIO_CRDT_ORIGIN_REMOTE,
   STUDIO_CRDT_ORIGIN_SYNC,

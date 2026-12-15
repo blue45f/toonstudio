@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import {
   resolveStudioEditorReturnStrategy,
   runStudioEditorReturnNavigation,
-} from "../studio-editor-return-navigation";
+} from "../workspace/editor-return-navigation";
 
 const CURRENT = "https://toonstudio.cloud/studio/canvas";
 

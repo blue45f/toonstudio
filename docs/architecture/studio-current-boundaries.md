@@ -126,7 +126,7 @@ config/http-response-headers.json
 ```
 
 `/studio`는 현재 COOP `same-origin`, COEP `credentialless` 경계를 사용한다. CSP는
-`scripts/verify-static-csp.mjs`로 검사한다. Vercel 설정은 폐기되었으며 현재 배포 권위가 아니다.
+`scripts/verify-static-illustration.mjs`로 검사한다. Vercel 설정은 폐기되었으며 현재 배포 권위가 아니다.
 
 ## 9. 오프라인과 복구 표면
 

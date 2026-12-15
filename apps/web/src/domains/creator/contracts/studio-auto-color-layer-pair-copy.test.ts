@@ -1,12 +1,12 @@
-import { parseStudioProjectFile, serializeStudioProjectFile } from "../studio-project-file";
+import { parseStudioProjectFile, serializeStudioProjectFile } from "../project/project-file";
 import { buildPracticeCopyPages } from "../studio-sample-manuscript-seed";
 import { insertVerticalDrawingSpace, deleteVerticalDrawingSpace } from "../page/studio-shift-drawing";
 import { describe, expect, it, vi } from "vitest";
-import { runStudioInsertClip } from "../studio-cuttoon-edit/studio-host-wave6-content-insert-helpers";
+import { runStudioInsertClip } from "../cuttoon-edit/studio-host-content-insert-helpers";
 import { autoColorPairProject, createAutoColorPairFixture } from "../fill/studio-auto-color-layer-pair-test-fixture";
 import { planStudioAutoColorResultBundle } from "../export/studio-auto-color-result-plan";
 import { buildClipboardPayload, planClipboardPaste } from "../studio-page-meta";
-import { duplicateMirroredPage, duplicatePageState } from "../studio-pages";
+import { duplicateMirroredPage, duplicatePageState } from "../workspace/pages";
 import type { El } from "../studio-element-model";
 import { remapStudioAutoColorLayerPairCopies } from "./studio-auto-color-layer-pair-copy";
 

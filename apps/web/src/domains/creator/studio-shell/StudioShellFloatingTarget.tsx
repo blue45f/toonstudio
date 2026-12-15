@@ -23,11 +23,11 @@ import {
   type StudioFloatingSurfaceConstraints,
   type StudioFloatingSurfaceDock,
   type StudioFloatingSurfaceRect,
-} from "../studio-floating-surface";
+} from "../inspector/floating-surface";
 import {
   startStudioFloatingSurfacePointerSession,
   type StudioFloatingSurfacePointerSession,
-} from "../studio-floating-surface-pointer";
+} from "../inspector/floating-surface-pointer";
 import {
   bringStudioFloatingSurfaceToFront,
   registerStudioFloatingSurface,
@@ -36,13 +36,13 @@ import {
   studioFloatingSurfaceZIndex,
   subscribeStudioFloatingSurfaceLayoutReset,
   subscribeStudioFloatingSurfaceStack,
-} from "../studio-floating-surface-stack";
+} from "../inspector/floating-surface-stack";
 import { STUDIO_FOCUS_RING } from "../studio-panel-ui";
 import {
   studioWorkspaceArrangingSnapshot,
   subscribeStudioWorkspaceArranging,
-} from "../studio-workspace-arrangement";
-import { useStudioFloatingSurfaceLayout } from "../use-studio-floating-surface-layout";
+} from "../project/workspace-arrangement";
+import { useStudioFloatingSurfaceLayout } from "../inspector/use-studio-floating-surface-layout";
 import {
   observeStudioShellCanvasBounds,
   readStudioShellFloatingViewport as readViewport,

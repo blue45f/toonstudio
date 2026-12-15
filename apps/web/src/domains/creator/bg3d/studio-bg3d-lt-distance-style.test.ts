@@ -1,6 +1,6 @@
 import { OrthographicCamera, PerspectiveCamera, Vector3 } from "three";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import * as accelerators from "../wasm64-runtime-bridge/studio-wasm64-hotpath-accelerators";
+import * as accelerators from "../wasm64/runtime-bridge/studio-wasm64-hotpath-accelerators";
 import { DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT } from "./studio-bg3d-scene-document";
 import { renderStudioBg3dLtLayers, type StudioBg3dLtRasterInput, type StudioBg3dLtRenderResult, type StudioBg3dLtRenderSettings } from "./studio-bg3d-lt-render";
 import { interpolateStudioBg3dDistance, studioBg3dLtStyleHalo } from "./studio-bg3d-lt-distance-style";

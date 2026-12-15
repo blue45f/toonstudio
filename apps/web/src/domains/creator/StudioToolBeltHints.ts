@@ -6,7 +6,7 @@
  */
 
 import { studioToolHintFromLabel, type StudioToolHintSpec } from "./studio-tool-hints";
-import { STUDIO_VIEW_ACTION_HINTS } from "./studio-view-action-hints";
+import { STUDIO_VIEW_ACTION_HINTS } from "./workspace/view-action-hints";
 
 export const TOOL_BELT_HINTS = {
   assets: studioToolHintFromLabel(

@@ -9,7 +9,7 @@ import type {
 } from "./studio-onnx-inference-provider";
 import {
   findStudioOnnxModelDescriptor,
-} from "./studio-onnx-model-registry";
+} from "./wasm64/onnx-model-registry";
 import {
   STUDIO_TAG2PIX_BUNDLED_WEIGHTS_DISABLED_REASON,
   loadStudioTag2pixModelBytes,

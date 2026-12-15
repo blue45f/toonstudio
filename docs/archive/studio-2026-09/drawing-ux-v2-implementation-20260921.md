@@ -22,7 +22,7 @@
 ## 검증 증거
 
 - 관련 로컬 테스트는 실행 로그와 최종 PR에 파일·테스트 수를 기록한다. 정적인 JSX 표현 검사는 명령/잠금 조건을 유지하는 정의 객체 표현에 맞게 옮겼다.
-- `scripts/verify-studio-drawing-ux-v2.mjs`는 loopback만 허용한다. Chromium 151 및 Firefox 153에서 각 6개 시나리오 묶음(총 12개), pageerror 0건을 확인했다.
+- `scripts/verify-studio-drawing-ux.mjs`는 loopback만 허용한다. Chromium 151 및 Firefox 153에서 각 6개 시나리오 묶음(총 12개), pageerror 0건을 확인했다.
 - 브라우저 검증은 실컴포넌트와 실제 SQLite WASM/OPFS 저장소를 사용하는 격리 하네스다. 계정·운영 원고·서버 API·마이그레이션을 변경하지 않는다.
 - 27개 저장 후 실제 재진입, 밀도 변경 유지, 35개 추가 순서, 실행/고정 분리, 무효 HEX/취소/한 번 확정, 주·보조 분리, 이력 재로드, 객체 Undo 콜백 1건, 문서 전환 취소, 캔버스 클릭 통과 방지, 도킹, 390×700·360×640 실제 모바일 도크 경로를 검증한다.
 - 저장은 Chromium/Firefox에서 `saved`를 필수 조건으로 검사한다. localStorage나 메모리 저장을 영속 성공으로 대체하지 않는다.
@@ -32,7 +32,7 @@
 
 ```sh
 pnpm exec vite --host 127.0.0.1 --port 5219 --strictPort
-node scripts/verify-studio-drawing-ux-v2.mjs http://127.0.0.1:5219 chromium,firefox
+node scripts/verify-studio-drawing-ux.mjs http://127.0.0.1:5219 chromium,firefox
 ```
 
 실행 보고서/스크린샷은 `artifacts/drawing-ux-v2/`에 생성하며 소스로 커밋하지 않는다.

@@ -2,7 +2,7 @@ import { CheckCircle2, Copy, Globe2, ShieldAlert } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import { STUDIO_EASE, STUDIO_FOCUS_RING, STUDIO_TOUCH_TARGET } from "../studio-panel-ui";
-import { copyStudioText } from "../studio-workbench-clipboard";
+import { copyStudioText } from "../workspace/workbench-clipboard";
 
 import { evaluateAgencySubmissionBatch } from "./studio-agency-submission-preview";
 import { verifySeriesIpProvenanceChain } from "./studio-ip-provenance-chain-verifier";

@@ -18,7 +18,7 @@ import {
   STUDIO_BRUSH_TEXTURE_COMBINE_MODES_V1,
   STUDIO_BRUSH_TEXTURE_LIMITS_V1,
   type StudioBrushTextureCombineModeV1,
-} from "./studio-brush-texture-combine-v1";
+} from "./studio-brush-texture-combine";
 import { CompactRange } from "./StudioBrushCompactRange";
 
 import type { NormalizedStudioBrushDynamicsSettings } from "./studio-brush-dynamics";

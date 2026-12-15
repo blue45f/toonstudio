@@ -12,7 +12,7 @@ on:
       - "scripts/verify-blender-character-pipeline.mjs"
       - "scripts/verify-blender-package-roundtrip.mts"
       - "apps/web/src/domains/creator/vrm/studio-vrm-blender-package-import*"
-      - "apps/web/src/domains/creator/character-shaper/CharacterShaperBlenderPackage*"
+      - "apps/web/src/domains/creator/character-platform/sculpt-workspace/CharacterSculptBlenderPackage*"
       - "apps/web/src/domains/creator/vrm/studio-vrm-blender-character-package*"
       - "tests/blender/**"
       - "tools/blender/toonstudio_blender_kit/**"
@@ -74,8 +74,8 @@ jobs:
           scripts/verify-blender-package-roundtrip.mts
           apps/web/src/domains/creator/vrm/studio-vrm-blender-package-import.ts
           apps/web/src/domains/creator/vrm/studio-vrm-blender-package-import.test.ts
-          apps/web/src/domains/creator/character-shaper/CharacterShaperBlenderPackage.tsx
-          apps/web/src/domains/creator/character-shaper/CharacterShaperBlenderPackage.workflow.test.tsx
+          apps/web/src/domains/creator/character-platform/sculpt-workspace/CharacterSculptBlenderPackage.tsx
+          apps/web/src/domains/creator/character-platform/sculpt-workspace/CharacterSculptBlenderPackage.workflow.test.tsx
           apps/web/src/domains/creator/vrm/studio-vrm-blender-character-package.ts
           apps/web/src/domains/creator/vrm/studio-vrm-blender-character-package.test.ts
 
@@ -84,8 +84,8 @@ jobs:
           pnpm exec vitest run
           apps/web/src/domains/creator/vrm/studio-vrm-blender-character-package.test.ts
           apps/web/src/domains/creator/vrm/studio-vrm-blender-package-import.test.ts
-          apps/web/src/domains/creator/character-shaper/CharacterShaperBlenderPackage.test.tsx
-          apps/web/src/domains/creator/character-shaper/CharacterShaperBlenderPackage.workflow.test.tsx
+          apps/web/src/domains/creator/character-platform/sculpt-workspace/CharacterSculptBlenderPackage.test.tsx
+          apps/web/src/domains/creator/character-platform/sculpt-workspace/CharacterSculptBlenderPackage.workflow.test.tsx
 
       - name: Type-check the web workspace
         # 단일 tsc의 heap 초과를 피하고 같은 root tsconfig의 전체 파일을 분할 검사한다.

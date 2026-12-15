@@ -3,12 +3,12 @@ import { bindStudioBg3dRenderedImage } from "../studio-cuttoon-editor/studio-cut
 import { createStudioBg3dShotBatchPlan } from "./studio-bg3d-shot-batch-plan";
 import { createDefaultStudioBg3dSceneDocument, normalizeStudioBg3dSceneDocument, serializeStudioBg3dSceneDocument } from "./studio-bg3d-scene-document";
 import { DEFAULT_STUDIO_BG3D_SIX_PASS_LT_SETTINGS } from "../contracts/studio-bg3d-six-pass-settings";
-import { createStudioScene3dDocument } from "../scene3d/studio-scene3d-document";
-import { createStudioScene3dVersionedCut } from "../scene3d/studio-scene3d-shot-versions";
-import { studioCutVrmDocumentScope, studioTeamCutVrmDocumentScope } from "../studio-shared-3d-scene-runtime";
+import { createStudioScene3dDocument } from "../scene-3d/core-runtime/studio-scene3d-document";
+import { createStudioScene3dVersionedCut } from "../scene-3d/core-runtime/studio-scene3d-shot-versions";
+import { studioCutVrmDocumentScope, studioTeamCutVrmDocumentScope } from "../workspace/shared-3d-scene-runtime";
 import { createStudioVrmSceneDocument } from "../vrm/studio-vrm-scene-document";
 import type { StudioBackground3DInsertResult } from "../scene-3d/studio-3d-insert-contract";
-import type { PageState } from "../studio-page-state";
+import type { PageState } from "../project/page-state";
 
 function scene() {
   const base = createDefaultStudioBg3dSceneDocument();

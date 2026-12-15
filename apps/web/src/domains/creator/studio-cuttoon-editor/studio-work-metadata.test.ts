@@ -5,7 +5,7 @@ import {
   clearStudioWorkMetadataValidationError,
   parseStudioWorkTagTokens,
   validateStudioWorkMetadata,
-} from "../studio-work-metadata";
+} from "../project/work-metadata";
 
 describe("Studio work metadata", () => {
   it("normalizes comma, whitespace, and hash-separated tag input without truncating it", () => {

@@ -207,7 +207,7 @@
       "unknowns": [
         "Klecks 파일에 Harmony 출처 표기가 없어 MIT 가 그 파일을 실제로 덮는지 확인하지 못했다."
       ],
-      "internalization": "apps/web/src/domains/creator/brush-lab/brush-studio-v6-procedural-klecks-kernels.ts (MIT 이식, 고지 등록)."
+      "internalization": "apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-procedural-klecks-kernels.ts (MIT 이식, 고지 등록)."
     },
     {
       "id": "photopea",
@@ -278,23 +278,23 @@
       "kind": "ported-data (CC0)"
     },
     {
-      "path": "apps/web/src/domains/creator/brush-lab/brush-studio-v6-procedural-klecks-kernels.ts",
+      "path": "apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-procedural-klecks-kernels.ts",
       "kind": "ported-code (MIT, Klecks)"
     },
     {
-      "path": "apps/web/src/domains/creator/brush-lab/brush-studio-v6-procedural-harmony-kernels.ts",
+      "path": "apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-procedural-harmony-kernels.ts",
       "kind": "independent-implementation (Harmony 개념)"
     },
     {
-      "path": "apps/web/src/domains/creator/brush-lab/brush-studio-v6-procedural-concept-kernels.ts",
+      "path": "apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-procedural-concept-kernels.ts",
       "kind": "independent-implementation (Krita 매뉴얼 개념)"
     },
     {
-      "path": "apps/web/src/domains/creator/brush-lab/pigment/latent-pigment-table.ts",
+      "path": "apps/web/src/domains/creator/brush/stroke-sandbox/pigment/latent-pigment-table.ts",
       "kind": "independent-implementation"
     },
     {
-      "path": "apps/web/src/domains/creator/brush-lab/pigment/latent-pigment-shaders.ts",
+      "path": "apps/web/src/domains/creator/brush/stroke-sandbox/pigment/latent-pigment-shaders.ts",
       "kind": "independent-implementation"
     },
     {

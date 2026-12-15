@@ -79,7 +79,7 @@
 
 | 도메인 | 신규/확장 모듈 | 주요 통합 기능 |
 | --- | --- | --- |
-| **SketchUp 3D 전 기능 엔진** | `apps/web/src/domains/creator/bg3d/studio-bg3d-sketchup-full-engine.ts` | Sandbox 지형(`From Contours`, `From Scratch`, `Smoove`, `Stamp`, `Drape`), Solid Tools 6종 불리언(`Outer Shell`, `Union`, `Subtract`, `Trim`, `Intersect`, `Split`) & Manifold Solid Inspector, Match Photo 2소실점 투시 카메라 캘리브레이터, 파라메트릭 건축 컴포넌트 생성기(`BgPrimitive[]`), 8종 CAD/BIM/LayOut SVG 통합 번들 |
+| **SketchUp 3D 전 기능 엔진** | `apps/web/src/domains/creator/bg3d/studio-bg3d-mesh-full-engine.ts` | Sandbox 지형(`From Contours`, `From Scratch`, `Smoove`, `Stamp`, `Drape`), Solid Tools 6종 불리언(`Outer Shell`, `Union`, `Subtract`, `Trim`, `Intersect`, `Split`) & Manifold Solid Inspector, Match Photo 2소실점 투시 카메라 캘리브레이터, 파라메트릭 건축 컴포넌트 생성기(`BgPrimitive[]`), 8종 CAD/BIM/LayOut SVG 통합 번들 |
 | **SketchUp 3D 확장 UI** | `apps/web/src/domains/creator/bg3d/StudioBg3dSketchUpFullSections.tsx` | 섹션 6~9 아코디언 및 **현재 3D 장면에 즉시 배치 / 카메라 적용** 액션 |
 | **Blender 5.2 전 기능 엔진** | `apps/web/src/domains/creator/bg3d/studio-bg3d-blender-full-engine.ts` | 6대 카테고리 모디파이어 스택 & GN 에셋(`MOD_ARRAY`, `MOD_CURVE_TO_TUBE`, `MOD_SCATTER_ON_SURFACE`), Edit Mesh 22종 & Sculpt 다이나토포·필터, Grease Pencil v3 레이어 트리·마스크·어니언 스킨 & Freestyle 9종 엣지 세트, Compositor 17종 노드 파이프라인, 물리 시뮬레이션(RigidBody·Cloth·Mantaflow Fluid), 어안 K0~K4·Shift X/Y·보케 조리개 카메라 & `BgPrimitive[]` 장면 생성기 |
 | **Blender 5.2 확장 UI** | `apps/web/src/domains/creator/bg3d/StudioBg3dBlenderFullSections.tsx` | 섹션 6~10 제어 패널 및 **현재 3D 장면에 즉시 배치 / 카메라·선화 동기화** 액션 |

@@ -1,6 +1,6 @@
 /** 외부 자원을 읽지 않고 OBJ polygon을 실제 편집 가능한 half-edge 자산으로 복원한다. */
 import { createStudioEditableMeshFromPolygons, validateStudioEditableMeshSerializableAuthority, type StudioMeshVec3 } from "../../studio-editable-half-edge-mesh";
-import { STUDIO_GEOMETRY_MAX_ABSOLUTE_COORDINATE } from "../../studio-geometry-authority";
+import { STUDIO_GEOMETRY_MAX_ABSOLUTE_COORDINATE } from "../../workspace/geometry-authority";
 import { decodeStudioMeshUvLayer, hashStudioMeshUvTopology } from "../../mesh-uv/studio-mesh-uv-authority";
 import { createStudioHybridDccIdentityTransform } from "../studio-hybrid-dcc-object-transform";
 

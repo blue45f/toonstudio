@@ -21,7 +21,7 @@ import {
   type MToonInkConversionReport,
   type SceneTraverseObjectLike,
   type UnifiedInkContract,
-} from "../studio-3d-pro/kwebtoon-npr-ink-contract";
+} from "../scene-3d/dcc-rig-interop/kwebtoon-npr-ink-contract";
 import {
   COMPOSITE_BAKE_PASS_ORDER,
   DEFAULT_ENABLED_BAKE_PASSES,

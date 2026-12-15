@@ -2,8 +2,8 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { PRIMITIVE_DEFS } from "../studio-background-3d-metadata";
-import { COMPOSITE_PRESETS, instantiateCompositePreset } from "../studio-background-3d-composites";
+import { PRIMITIVE_DEFS } from "../workspace/background-3d-metadata";
+import { COMPOSITE_PRESETS, instantiateCompositePreset } from "../workspace/background-3d-composites";
 import { KITBASH_COMPOSITE_PRESETS } from "./studio-background-3d-kitbash-presets";
 import { StudioBg3dArchitecturalModelingPanel } from "./StudioBg3dArchitecturalModelingPanel";
 import { StudioBg3dKitbashCharacterModelerPanel } from "./StudioBg3dKitbashCharacterModelerPanel";
@@ -17,7 +17,7 @@ import {
   buildParametricCharacterModelingPrimitives,
   generateKitbashCharacterModelingFreshIdeas,
 } from "./studio-bg3d-kitbash-character-modeler";
-import { buildSketchUpArchitecturalComponentPrimitives } from "./studio-bg3d-sketchup-full-engine";
+import { buildSketchUpArchitecturalComponentPrimitives } from "./studio-bg3d-mesh-full-engine";
 
 describe("studio-bg3d-kitbash-character-modeler & high-density background presets", () => {
   afterEach(() => {

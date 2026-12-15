@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { resolveStudioRoute } from "../studio-router/studio-route-manifest";
 
-import { STUDIO_BG3D_HERO_V1_ENTRIES } from "./studio-bg3d-hero-v1-catalog-entries";
+import { STUDIO_BG3D_HERO_V1_ENTRIES } from "./studio-bg3d-hero-catalog-entries";
 import { StudioBg3dProfessionalWorkspace } from "./StudioBg3dProfessionalWorkspace";
 import { subscribeStudioBg3dViewportLayoutChange } from "./studio-bg3d-viewport-layout-events";
 import {

@@ -8,12 +8,12 @@ import {
   STUDIO_SOLID_BACKGROUNDS,
   studioBackgroundGradientColorStops,
   studioBackgroundPreviewCss,
-} from "../studio-background-presets";
+} from "../workspace/background-presets";
 import {
   loadStudioBackgroundRecent,
   pushStudioBackgroundRecent,
   rememberStudioBackgroundRecent,
-} from "../studio-background-recent";
+} from "../workspace/background-recent";
 
 describe("studio-background-presets", () => {
   it("ships solids, multi-stop gradients, patterns and atmospheres", () => {
@@ -74,7 +74,7 @@ describe("studio-background-presets", () => {
   });
 
   it("builds horizontal gradient SVG", async () => {
-    const { buildStudioBackgroundGradientSvg, isStudioBackgroundFillLayerName } = await import("../studio-background-presets"
+    const { buildStudioBackgroundGradientSvg, isStudioBackgroundFillLayerName } = await import("../workspace/background-presets"
     );
     const svg = buildStudioBackgroundGradientSvg(100, 50, ["#ff0000", "#0000ff"], "horizontal");
     expect(svg).toContain("linearGradient");

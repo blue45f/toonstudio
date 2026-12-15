@@ -1,4 +1,4 @@
-import { processPencilPoints } from "../studio-brush";
+import { processPencilPoints } from "./brush";
 
 import { resolveStudioBrushAliasPencilPasses } from "./studio-brush-alias-profile";
 

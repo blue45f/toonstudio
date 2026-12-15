@@ -4,7 +4,7 @@ import {
   tryWasmPackbitsRleDecode,
   tryWasmPackbitsRleEncode,
   tryWasmXorTileDeltaBytes,
-} from "../wasm64-runtime-bridge/studio-wasm64-hotpath-accelerators";
+} from "../wasm64/runtime-bridge/studio-wasm64-hotpath-accelerators";
 
 const CODEC_MAGIC = [0x54, 0x53, 0x52, 0x44] as const;
 const CODEC_HEADER_BYTES = 9;

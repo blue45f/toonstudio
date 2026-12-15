@@ -17,7 +17,7 @@ import { StudioBetaNoticeGate } from "../StudioBetaNoticeGate";
 import {
   STUDIO_BETA_NOTICE_REVISION,
   STUDIO_BETA_NOTICE_STORAGE_KEY,
-} from "../studio-beta-notice-storage";
+} from "../workspace/beta-notice-storage";
 
 const initialLanguage = useI18n.getState().lang;
 

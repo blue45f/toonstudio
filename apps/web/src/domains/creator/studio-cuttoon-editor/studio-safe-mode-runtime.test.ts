@@ -7,7 +7,7 @@ import {
 import {
   disposeStudioSafeModeRuntime,
   ensureStudioSafeModeRuntime,
-} from "../studio-safe-mode-runtime";
+} from "../workspace/safe-mode-runtime";
 
 import type { StudioDeviceLossClock } from "../studio-device-loss-recovery";
 

@@ -3,7 +3,7 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { StudioEraserQuickPicker } from "../StudioEraserQuickPicker";
+import { StudioEraserQuickPicker } from "../workspace/StudioEraserQuickPicker";
 
 import { useI18n } from "@/shared/lib/i18n";
 

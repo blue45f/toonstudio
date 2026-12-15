@@ -12,7 +12,7 @@ import {
   STUDIO_TOURBOX_DRAWING_PROFILE,
   validateHardwareProfile,
   type StudioCommandBundleDefinition,
-} from "../studio-hardware-profiles";
+} from "../hardware/hardware-profiles";
 
 import type { StudioCommandCatalogEntry } from "../studio-command-catalog";
 

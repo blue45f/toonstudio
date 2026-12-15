@@ -4,7 +4,7 @@ import {
   executeStudioCodecProvider,
   parseStudioCodecProviderManifest,
   type StudioCodecExecutionRequest,
-} from "../studio-codec-provider-contract";
+} from "../workspace/codec-provider-contract";
 import {
   decodeStudioCodecRgbaEnvelope,
   encodeStudioCodecRgbaEnvelope,
@@ -13,7 +13,7 @@ import {
   STUDIO_FIRST_PARTY_RASTER_CODEC_PROVIDERS,
   STUDIO_FIRST_PARTY_RASTER_CODEC_VERSION,
   StudioFirstPartyRasterCodecError,
-} from "../studio-first-party-raster-codec-provider";
+} from "../workspace/first-party-raster-codec-provider";
 
 const MIME_BY_FORMAT = Object.freeze({
   bmp: "image/bmp",

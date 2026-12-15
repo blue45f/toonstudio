@@ -9,7 +9,7 @@ import { listStudioBoothDrafts, readStudioBoothDraft, removeStudioBoothDraft, sa
 import type { StudioRecordingBoothMediaDriver } from "./studio-virtual-space-recording-booth-media-driver";
 
 const database = vi.hoisted(() => ({ rows: new Map<string, string>(), reject: false }));
-vi.mock("../studio-local-database-runtime", () => ({
+vi.mock("../workspace/local-database-runtime", () => ({
   acquireStudioLocalDatabase: async () => ({
     kvGet: async (_namespace: string, scope: string) => database.rows.get(scope) ?? null,
     kvSet: async (_namespace: string, scope: string, value: string) => {

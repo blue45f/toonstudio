@@ -6,8 +6,8 @@ import type {
   StudioShared3dCharacterRuntimeStatus,
   StudioShared3dCharacterStageTransform,
   StudioShared3dSceneSession,
-} from "../studio-shared-3d-scene-bridge";
-import type { StudioShared3dStageResolution } from "../studio-shared-3d-stage-document";
+} from "../workspace/shared-3d-scene-bridge";
+import type { StudioShared3dStageResolution } from "../workspace/shared-3d-stage-document";
 
 export type StudioBg3dSharedStageMutationKind =
   | "background-only"

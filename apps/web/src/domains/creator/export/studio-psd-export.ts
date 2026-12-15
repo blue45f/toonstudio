@@ -66,7 +66,7 @@ import {
   type DialogueRubyExportMetadataRecord,
 } from "../lettering/studio-dialogue-ruby-export";
 import { bakeStudioPageGradeIntoCanvas } from "../render/studio-raster-export-orchestration-runtime";
-import { normalizePageGrade, isDefaultPageGrade, type PageGrade } from "../studio-page-grade";
+import { normalizePageGrade, isDefaultPageGrade, type PageGrade } from "../project/page-grade";
 import { readStudioExportResolutionDpi } from "../render/studio-raster-resolution-metadata";
 
 import type {
@@ -239,7 +239,7 @@ export type PsdExportEl =
 export interface PsdExportOptions {
   /** 출력 배율 — 래스터 크기·left/top 좌표에 곱한다. 기본 1(캔버스 원본 크기). */
   scale?: number;
-  groups?: readonly import("../studio-layers").LayerGroup[];
+  groups?: readonly import("../layer/layers").LayerGroup[];
   /** Whole-document grade is baked when a live adjustment graph requires composite export. */
   pageGrade?: Partial<PageGrade>;
   /** 배경(단색/그라데이션) 레이어를 맨 아래에 추가할지. `background` 가 없으면 무의미. 기본 true. */

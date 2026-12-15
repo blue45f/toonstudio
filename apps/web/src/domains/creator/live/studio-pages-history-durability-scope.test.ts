@@ -46,7 +46,7 @@ import { describe, expect, it } from "vitest";
 import {
   createStudioPagesHistoryCommandJournal,
   restoreStudioPagesHistoryCommandJournal,
-} from "../studio-pages-history-command-journal";
+} from "../workspace/pages-history-command-journal";
 
 const PAYLOAD_MARKER = "durability-scope-marker-7f3a";
 

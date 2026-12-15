@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { createEmptyAnimationTimelineDoc } from "../studio-anim-tracks";
+import { createEmptyAnimationTimelineDoc } from "../timeline/anim-tracks";
 import { copyTrackKeyframes } from "./studio-anim-track-copy";
 
 describe("copyTrackKeyframes", () => {

@@ -293,7 +293,7 @@ export const COMPETITOR_ROWS_DRAWING: readonly EngineeringMapRow[] = [
       "Learned: judge by engine state such as pigment, water and paper height, and mix pigments only from user-supplied reflectance. Not adopted: importing commercial code, presets or paper scans (clean-room).",
     ),
     overlap: t("스펙트럼 혼색·부호 있는 임파스토 높이장·개별 섬유 붓털 제공자와 Hokusai 엔진.", "The spectral mixing, signed impasto height and individual-fiber bristle providers, and the Hokusai engine."),
-    evidence: [RADAR, INTAKE, MORPHOLOGY, "docs/brush-texture-competitive-analysis-2026-08-22.md", `${CREATOR}/studio-impasto-height-provider.ts`, `${CREATOR}/render/wet-ink-lab-b/studio-wet-ink-b-km.ts`],
+    evidence: [RADAR, INTAKE, MORPHOLOGY, "docs/brush-texture-competitive-analysis-2026-08-22.md", `${CREATOR}/studio-impasto-height-provider.ts`, `${CREATOR}/render/wet-ink-diffusion/studio-wet-ink-b-km.ts`],
   }),
   row({
     id: "artrage",

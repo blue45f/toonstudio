@@ -16,7 +16,7 @@ import type { StudioBg3dViewPanelProps } from "./StudioBg3dViewPanelContent";
 vi.mock("./StudioBg3dViewPanelContent", async () => {
   const { StudioBg3dCompositionLensPanel } = await import("./StudioBg3dCompositionLensPanel");
   const { Studio3dCharacterStudioInspectorPanel } = await import("./Studio3dCharacterStudioInspectorPanel");
-  const { useStudioBg3dProSuiteRuntime } = await import("./studio-bg3d-pro-suite-runtime-context");
+  const { useStudioBg3dProSuiteRuntime } = await import("./studio-bg3d-suite-runtime-context");
   function ConnectedCameraControls() {
     const runtime = useStudioBg3dProSuiteRuntime();
     return <><StudioBg3dCompositionLensPanel /><Studio3dCharacterStudioInspectorPanel

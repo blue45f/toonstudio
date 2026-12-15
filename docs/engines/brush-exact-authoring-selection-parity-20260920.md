@@ -58,7 +58,7 @@ The unchanged 64MiB UTF-16 SVG budget still rejects oversized output visibly; no
 ```sh
 node scripts/verify-brush-selection-isolation.mjs /tmp/brush-selection-review
 node scripts/verify-brush-exact-authoring.mjs /tmp/brush-exact-review
-TOONSPECTRUM_BRUSH_V6_VERIFY_DIR=/tmp/brush-material-review node scripts/verify-studio-brush-v6-quality.mjs
+TOONSPECTRUM_BRUSH_V6_VERIFY_DIR=/tmp/brush-material-review node scripts/verify-studio-brush-quality.mjs
 pnpm exec tsx scripts/benchmark-brush-material-svg.mts
 ```
 

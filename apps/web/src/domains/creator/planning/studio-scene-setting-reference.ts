@@ -29,8 +29,8 @@ import type {
   StudioStoryCharacter,
   StudioStoryFact,
   StudioStoryLocation,
-} from "../studio-story-bible";
-import type { StudioStoryBeat } from "../studio-storyboard-planner";
+} from "./story-bible";
+import type { StudioStoryBeat } from "./storyboard-planner";
 import type { StudioLoreEntry, StudioWorldLore } from "./studio-world-lore";
 
 /** 패널에 한 번에 보여줄 관련 설정 상한. 나머지는 잘린 개수로만 알린다. */

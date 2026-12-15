@@ -14,17 +14,17 @@ import {
   STUDIO_CUSTOM_FONT_SQLITE_NAMESPACE,
   type StudioCustomFontManifestEntry,
   type StudioCustomFontWithContentHash,
-} from "../studio-custom-font-sqlite-opfs-repository";
-import { openStudioLocalDatabase } from "../studio-local-database";
-import { StudioLocalDatabaseCommitOutcomeUnknownError } from "../studio-local-database-commit-outcome";
-import { createStudioOpfsAssetStore } from "../studio-opfs-asset-store";
+} from "../workspace/custom-font-sqlite-opfs-repository";
+import { openStudioLocalDatabase } from "../workspace/local-database";
+import { StudioLocalDatabaseCommitOutcomeUnknownError } from "../workspace/local-database-commit-outcome";
+import { createStudioOpfsAssetStore } from "../storage/opfs-asset-store";
 import { createStudioOpfsMemoryFileSystem } from "../studio-opfs-filesystem";
 
 import type {
   StudioLocalDatabase,
   StudioSqliteApiHandle,
-} from "../studio-local-database";
-import type { StudioOpfsAssetStore } from "../studio-opfs-asset-store";
+} from "../workspace/local-database";
+import type { StudioOpfsAssetStore } from "../storage/opfs-asset-store";
 import type { StudioOpfsMemoryFileSystem } from "../studio-opfs-filesystem";
 
 let sqlite3: StudioSqliteApiHandle;

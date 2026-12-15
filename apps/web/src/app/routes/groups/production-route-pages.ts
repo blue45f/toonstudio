@@ -36,7 +36,7 @@ export const ProductionExternalReviewPage = lazyRetry(
 );
 
 export const StudioPinnedReviewSharePage = lazyRetry(
-  () => import("@/domains/creator/review-share/StudioPinnedReviewSharePage").then((module) => ({
+  () => import("@/domains/creator/review/share/StudioPinnedReviewSharePage").then((module) => ({
     default: module.StudioPinnedReviewSharePage,
   })),
   "StudioPinnedReviewSharePage",

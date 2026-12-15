@@ -4,7 +4,7 @@ import {
   STUDIO_FEATURE_CAPABILITY_COUNT,
   STUDIO_FEATURE_MODULE_REGISTRY,
   studioFeatureModule,
-} from "../studio-feature-registry";
+} from "../workspace/feature-registry";
 
 describe("studio feature registry", () => {
   it("owns every route-reachable advanced capability in one complete registry", () => {

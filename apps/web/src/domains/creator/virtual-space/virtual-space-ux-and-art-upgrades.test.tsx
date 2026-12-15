@@ -24,10 +24,10 @@ import { Office2dParticles } from "./office2d/office2d-particles";
 import {
   OFFICE2D_STUDIO_CHARACTER_PRESETS,
   resolveOffice2dPoseKinematics,
-} from "./office2d-studio-pro/office2d-avatar-presets";
-import { Office2dCrewPortrait } from "./office2d-studio-pro/Office2dCrewPortrait";
-import { STUDIO_CREW_PORTRAIT_URLS } from "./office2d-studio-pro/studio-crew-portrait-catalog";
-import { Office2dProWorkspaceHud } from "./office2d-studio-pro/Office2dProWorkspaceHud";
+} from "./office2d-workspace/office2d-avatar-presets";
+import { Office2dCrewPortrait } from "./office2d-workspace/Office2dCrewPortrait";
+import { STUDIO_CREW_PORTRAIT_URLS } from "./office2d-workspace/studio-crew-portrait-catalog";
+import { Office2dProWorkspaceHud } from "./office2d-workspace/Office2dProWorkspaceHud";
 import { studioVirtualCampusManifest } from "./studio-virtual-space-campus-world";
 import {
   bindStudioCameraPan,

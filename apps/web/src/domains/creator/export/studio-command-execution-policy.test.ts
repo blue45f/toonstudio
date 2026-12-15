@@ -3,9 +3,9 @@ import { describe, expect, it, vi } from "vitest";
 import {
   canStudioCommandExecuteFromSearch,
   createStudioCommandExecutionBindings,
-} from "../studio-command-execution-registry";
+} from "../hardware/command-execution-registry";
 
-import type { StudioCommandExecutionMenuItem } from "../studio-command-execution-registry";
+import type { StudioCommandExecutionMenuItem } from "../hardware/command-execution-registry";
 
 function menuItem(
   commandId: string,

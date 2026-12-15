@@ -1,6 +1,6 @@
 import { r3c07StatusText } from "./studio-panel-extended-status-i18n";
-import "./studio-inspector-responsive.css";
-import { StudioEditTargetSummary } from "./StudioEditTargetSummary";
+import "./inspector/inspector-responsive.css";
+import { StudioEditTargetSummary } from "./workspace/StudioEditTargetSummary";
 import { StudioPinnedColorPanelSlot } from "./color/StudioPinnedColorPanelSlot";
 import { ChevronRight, Loader2, Move, PanelRight } from "lucide-react";
 import { Suspense, useRef, useState } from "react";
@@ -10,36 +10,36 @@ import { StudioLayerCompsPanel } from "./layer/StudioLayerCompsPanel";
 import { EMPTY_LAYER_EFFECTS_STACK } from "./layer/studio-layer-effects-stack";
 import { buildPageElementsFromInstantiatedTemplate } from "./layer/studio-layer-template";
 import { StudioLayerTonePanel } from "./layer/StudioLayerTonePanel";
-import { StudioReferenceCanvasCard } from "./StudioReferenceCanvasCard";
+import { StudioReferenceCanvasCard } from "./workspace/StudioReferenceCanvasCard";
 import { CANVAS_W } from "./studio-assets";
-import { elBounds } from "./studio-element-geometry";
-import { elementLabel } from "./studio-element-label";
+import { elBounds } from "./workspace/element-geometry";
+import { elementLabel } from "./workspace/element-label";
 import { openStudioHelpCenter } from "./studio-help-center-channel";
-import { uid } from "./studio-id";
+import { uid } from "./workspace/studio-id";
 import { normalizeStudioInspectorLayout } from "./studio-inspector-layout";
-import { useStudioInspectorDockSide } from "./studio-inspector-dock";
+import { useStudioInspectorDockSide } from "./inspector/inspector-dock";
 import { requestStudioInspectorFocus } from "./studio-inspector-focus";
 import type { StudioLayerEffectsStack } from "./layer/studio-layer-effects-stack";
 import type { StudioInspectorFocusTarget } from "./studio-inspector-focus";
-import type { StudioInspectorTabA11y } from "./studio-inspector-tab-a11y";
-import { executeStudioInspectorRouteTransition } from "./studio-inspector-tool-transition";
-import { isEffectivelyHidden } from "./studio-layers";
+import type { StudioInspectorTabA11y } from "./inspector/inspector-tab-a11y";
+import { executeStudioInspectorRouteTransition } from "./inspector/inspector-tool-transition";
+import { isEffectivelyHidden } from "./layer/layers";
 import { isIdentityHalftone } from "./studio-halftone";
 import { countActiveImageLayerEffects, formatInspectorCollapsedActiveBadge } from "./studio-inspector-density";
-import { studioMobileSheetSizeStyle } from "./studio-mobile-sheet-snap";
-import { resolveStudioTemplateGutterCapability } from "./studio-template-gutter-layout";
+import { studioMobileSheetSizeStyle } from "./hardware/mobile-sheet-snap";
+import { resolveStudioTemplateGutterCapability } from "./project/template-gutter-layout";
 import {
   DEFAULT_STUDIO_INSPECTOR_FLOATING_LAYOUT,
   loadStudioDetachablePanelState,
   saveStudioDetachablePanelState,
-} from "./studio-detachable-panels";
+} from "./workspace/detachable-panels";
 import { StudioLayerNavigator } from "./studio-page-lazy-ui";
 import { STUDIO_WORKSPACE_RIGHT_PANEL_WIDTH } from "./studio-workspaces";
-import { STUDIO_INSPECTOR_LAYER_SPLIT_MIN_WIDTH } from "./studio-workspace-layout-metrics";
+import { STUDIO_INSPECTOR_LAYER_SPLIT_MIN_WIDTH } from "./project/workspace-layout-metrics";
 import { StudioCommandSearchHost } from "./StudioCommandSearchHost";
-import { StudioDetachablePanelSlot } from "./StudioDetachablePanelSlot";
+import { StudioDetachablePanelSlot } from "./workspace/StudioDetachablePanelSlot";
 import { StudioInspectorCanvasControls } from "./StudioInspectorCanvasControls";
-import { StudioInspectorNavigator } from "./StudioInspectorNavigator";
+import { StudioInspectorNavigator } from "./inspector/StudioInspectorNavigator";
 import { StudioInspectorSceneEditActions } from "./studio-cuttoon-editor/StudioInspectorSceneEditActions";
 import { useStudioDrawingClarity } from "./studio-cuttoon-editor/StudioDrawingClarityContext";
 import {
@@ -47,8 +47,8 @@ import {
   StudioInspectorPageGradeSurface,
   StudioInspectorPublishPanel,
 } from "./StudioInspectorUtilityPanels";
-import { StudioMinimapViewportBox } from "./StudioMinimapViewportBox";
-import { StudioMobileSheetHandle } from "./StudioMobileSheetHandle";
+import { StudioMinimapViewportBox } from "./canvas/StudioMinimapViewportBox";
+import { StudioMobileSheetHandle } from "./hardware/StudioMobileSheetHandle";
 
 import {
   collectLayerBlendModeMap,

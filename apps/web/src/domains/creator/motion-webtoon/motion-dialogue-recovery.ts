@@ -1,4 +1,4 @@
-import { installStudioUnloadGuard, type StudioUnloadGuardTarget } from "../studio-unsaved-work-guard";
+import { installStudioUnloadGuard, type StudioUnloadGuardTarget } from "../workspace/unsaved-work-guard";
 import type { MotionDialogueScope, MotionDialogueWaveResult } from "./motion-dialogue-device-store";
 
 interface RecoveryReservation { readonly scope: MotionDialogueScope; readonly fingerprint: string; readonly token: symbol }

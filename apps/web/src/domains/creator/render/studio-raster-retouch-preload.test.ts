@@ -9,12 +9,12 @@ const mocks = vi.hoisted(() => ({
 vi.mock("../export/studio-document-export-loaders", () => ({
   loadStudioSvgExportWorkerClientModule: mocks.loadSvgWorkerClient,
 }));
-vi.mock("../studio-vector-fill-reference", () => ({
+vi.mock("../drawing/vector-fill-reference", () => ({
   preloadStudioVectorReferenceRasterizer: mocks.preloadVectorRasterizer,
 }));
 vi.mock("./studio-raster-edit-preparation", () => ({}));
-vi.mock("../studio-pixel-edit-brush-runtime", () => ({}));
-vi.mock("../studio-liquify-browser", () => ({}));
+vi.mock("../workspace/pixel-edit-brush-runtime", () => ({}));
+vi.mock("../filter/liquify-browser", () => ({}));
 
 describe("Studio raster retouch intent preload", () => {
   let preloadStudioRasterRetouchRuntime: typeof import("./studio-raster-retouch-preload"

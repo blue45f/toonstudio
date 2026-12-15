@@ -1,6 +1,6 @@
 /** Strict integrity boundary for one atomically committed shot-batch result. */
 
-import { compareStudioValidationStrings } from "../studio-validation-string-order";
+import { compareStudioValidationStrings } from "../workspace/validation-string-order";
 
 import {
   verifyStudioBg3dLayeredPsdFile,

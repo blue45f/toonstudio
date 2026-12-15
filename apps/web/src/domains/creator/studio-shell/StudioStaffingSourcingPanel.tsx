@@ -15,7 +15,7 @@ import {
   type StudioStaffingBrief,
   type StudioStaffingRegion,
   type StudioStaffingRole,
-} from "../studio-staffing";
+} from "../workspace/staffing";
 import { formatNumber } from "@toonstudio/core/format";
 
 const FIELD = "min-h-11 w-full rounded-xl border border-line bg-panel px-3 py-2 text-sm text-fg outline-none focus:border-accent focus:ring-2 focus:ring-accent/20";

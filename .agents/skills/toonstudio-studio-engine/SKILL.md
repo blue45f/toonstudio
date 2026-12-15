@@ -58,7 +58,7 @@ description: ToonStudio 2D/3D 스튜디오 에디터 런타임 권위와 번들�
 - **배럴(`index.ts`) 신설 금지**: 배럴 재노출은 지연 청크를 정적 간선으로 묶어 지연 로딩을 무효화(`lazyInvalidated`)한다.
 - **사용자 의도 시점 지연 로드 3패턴**:
   1. 라우트 단위: `apps/web/src/shared/lib/lazy-retry.ts`의 `lazyRetry(() => import(...), "ChunkId")`
-  2. 패널·도구 단위: `apps/web/src/domains/creator/studio-intent-lazy-loader.ts`의 `createStudioIntentLazyLoader`로 `load`/`preload` 쌍 제공 (`hover`·`focus`·`pointer` 의도 신호에서만 `preload`)
+  2. 패널·도구 단위: `apps/web/src/domains/creator/workspace/intent-lazy-loader.ts`의 `createStudioIntentLazyLoader`로 `load`/`preload` 쌍 제공 (`hover`·`focus`·`pointer` 의도 신호에서만 `preload`)
   3. 비-React 런타임: `*-loader.ts`에서 캐시된 `Promise` + 실패 시 캐시 초기화(타입만 `import type`, 구현 정적 import 금지)
 - **드로잉 핫패스 보호**: 브러시·포인터·캔버스 합성 핫패스는 번들 바이트를 이유로 무리하게 분할·지연하지 않는다.
 - **전문 엔진 1-hop 격리(`check:studio-bundle`)**: `StudioBackground3D`, `studio-bg3d-babylon-specialist-entry.ts`, `studio-bg3d-three-webgpu-entry.ts`, `studio-bg3d-shot-batch-runtime.ts`, SVG/PSD/CRDT/WebRTC/Worker 경계는 승인된 1-hop 동적 경계 밖에서 공유·정적 import할 수 없다.

@@ -13,8 +13,8 @@ vi.mock("./illustration-raster", async (loadOriginal) => ({
 vi.mock("./illustration-output-validation", async (loadOriginal) => ({
   ...await loadOriginal<typeof import("./illustration-output-validation")>(), readIllustrationOutputPixels: mocks.readPixels,
 }));
-vi.mock("../studio-onnx-foreground", () => ({ removeBackgroundWithGeneralSubject: mocks.foreground }));
-vi.mock("../studio-onnx-upscale", () => ({ upscaleImageOnDevice: mocks.upscale }));
+vi.mock("../wasm64/onnx-foreground", () => ({ removeBackgroundWithGeneralSubject: mocks.foreground }));
+vi.mock("../wasm64/onnx-upscale", () => ({ upscaleImageOnDevice: mocks.upscale }));
 vi.mock("../export/studio-nanopixel-browser-runner", () => ({ upscaleCanvasPixelsWithNanopixel: mocks.nanopixel }));
 
 const CRC_TABLE = Uint32Array.from({ length: 256 }, (_, index) => {

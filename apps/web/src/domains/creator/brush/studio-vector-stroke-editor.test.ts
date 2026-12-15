@@ -6,7 +6,7 @@ import {
   exportStrokeToSvgPath,
   simplifyVectorStroke,
   type VectorStroke,
-} from "../studio-vector-stroke-editor";
+} from "../drawing/vector-stroke-editor";
 
 describe("Studio Vector Line & Stroke Editor Engine", () => {
   function makeStroke(id: string, coords: [number, number][], width: number = 4): VectorStroke {

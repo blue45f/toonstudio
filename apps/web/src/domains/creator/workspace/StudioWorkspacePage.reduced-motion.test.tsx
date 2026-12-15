@@ -9,8 +9,8 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ReactNode } from "react";
-import type { StudioProjectLibraryEntry } from "../studio-project-library-reader";
-import { createStudioProject } from "../studio-project-library-store";
+import type { StudioProjectLibraryEntry } from "../project/project-library-reader";
+import { createStudioProject } from "../project/project-library-store";
 import { StudioWorkspacePage } from "./StudioWorkspacePage";
 
 const state = vi.hoisted(() => ({

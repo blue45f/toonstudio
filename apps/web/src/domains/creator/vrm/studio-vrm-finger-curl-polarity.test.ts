@@ -6,10 +6,10 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { describe, expect, it } from "vitest";
 
-import { PERFORMANCE_GALLERY_MODELS } from "../character-shaper/character-performance-sheets";
+import { PERFORMANCE_GALLERY_MODELS } from "../character-platform/sculpt-workspace/character-performance-sheets";
 import { selectableSampleVrmUrl } from "./vrm-library";
 import { POSER_FINGER_BONES, pickNaturalIdlePose } from "../studio-pose-presets";
-import { applyCharacterPoseRuntimeV3, captureCharacterPoseRuntimeV3 } from "../character-platform/pose-v3/character-pose-runtime-adapter";
+import { applyCharacterPoseRuntimeV3, captureCharacterPoseRuntimeV3 } from "../character-platform/pose-document/character-pose-runtime-adapter";
 import { planCharacterPoseAuthoringInput } from "../character-platform/runtime/character-pose-authoring-input";
 import { createStudioVrmVirtualFingertipProbe, sampleStudioVrmVirtualFingertip } from "./studio-vrm-virtual-fingertip";
 import { fitStudioVrmHandPresetEdits } from "./studio-vrm-hand-preset-contact";

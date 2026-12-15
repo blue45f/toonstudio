@@ -7,7 +7,7 @@ import { usePointerTilt } from "@/shared/hooks/use-pointer-tilt";
 import { coverGridPriority } from "./cover-image-sizing";
 import { TitlePoster } from "./title-poster";
 
-import "./spectacle.css";
+import "./showcase.css";
 
 export interface CoverCardProps {
   /** 표지 데이터 — 타이포 폴백·그라디언트·메타는 TitlePoster 계약을 그대로 승격한다. */

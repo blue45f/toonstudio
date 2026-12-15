@@ -6,7 +6,7 @@ import {
   type StudioClothXpbdCompiledModelV2,
   type StudioClothXpbdFailureCodeV2,
   type StudioClothXpbdKinematicPinV2,
-} from "../studio-cloth-xpbd-kernel-v2";
+} from "../workspace/cloth-xpbd-kernel";
 import { sha256HexPortable } from "../studio-sha256";
 
 import type {

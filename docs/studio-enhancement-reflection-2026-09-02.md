@@ -39,7 +39,7 @@
 
 근거:
 
-- 프로필 상한 32MiB: `src/domains/creator/studio-will-v1-interchange.ts:28-37`(`maxStrokesBytes`),
+- 프로필 상한 32MiB: `src/domains/creator/workspace/will-v1-interchange.ts:28-37`(`maxStrokesBytes`),
   OPC 프로필 재수출 `studio-will-v1-opc-interchange.ts:67-76`.
 - 직접 CRC 상한 1MiB: `studio-crc32-worker-client.ts` `STUDIO_CRC32_DIRECT_MAX_BYTES`, `runDirect`가
   초과 시 throw.
@@ -91,7 +91,7 @@
   `explicit-provider-selection`으로 **개명**했다(추가가 아니라 1:1 치환).
 - 마이그레이션 `migrateLegacyAssetRendererSubstitution`은 최상위 `fallback` 지시만 `providerUnavailable`로
   바꾸고 `replacementCondition.requiredEvidence`는 스프레드로 통과시켰다.
-- 이전 릴리스의 레지스트리(`git show 0520c7e1^:src/domains/creator/studio-asset-metadata-registry.ts`)는
+- 이전 릴리스의 레지스트리(`git show 0520c7e1^:src/domains/creator/assets/asset-metadata-registry.ts`)는
   myb/kpp/svg 카드마다 `fallback` 지시와 `requiredEvidence: [..., "fallback", ...]`를 **같은 객체에** 냈다.
 - 카탈로그 키·리비전(`catalog.v1`, revision 1)은 그 커밋에서 바뀌지 않았으므로 구형 스냅숏은 리비전 검사를
   통과하고 `register` → `parseAssetMetadata`에서 Zod `invalid_value`로 실패한다. `loadFrom`은 의도적으로

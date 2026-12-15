@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { StudioCrdtDocument } from "../live/studio-crdt-document";
 import { studioCrdtElementToSceneElement, studioElementToCrdtSceneElement } from "../live/studio-crdt-page-bridge";
 import { parseStudioAutosave, serializeStudioAutosave } from "../studio-autosave";
-import { parseStudioProjectFile, serializeStudioProjectFile } from "../studio-project-file";
+import { parseStudioProjectFile, serializeStudioProjectFile } from "../project/project-file";
 import { createNormalLightingCelPreset, createNormalLightingCelSettings } from "./studio-normal-cel-settings";
 import { DEFAULT_NORMAL_LIGHTING, normalLightingRecipe } from "./studio-normal-lighting";
 import { createNormalLightingHistory, updateNormalLightingHistory } from "./studio-normal-lighting-history";

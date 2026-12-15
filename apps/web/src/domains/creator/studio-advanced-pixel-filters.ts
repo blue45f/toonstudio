@@ -1,4 +1,4 @@
-import { tryWasmSpatialPixelFilterRgba } from "./wasm64-runtime-bridge/studio-wasm64-production-drawing-bridge";
+import { tryWasmSpatialPixelFilterRgba } from "./wasm64/runtime-bridge/studio-wasm64-production-drawing-bridge";
 /**
  * Bounded, deterministic pixel filters shared by Konva and the module Worker.
  *
@@ -9,8 +9,8 @@ import { tryWasmSpatialPixelFilterRgba } from "./wasm64-runtime-bridge/studio-wa
 import {
   withStudioFilterScratchBuffer,
   type StudioImageDataLike,
-} from "./studio-filters";
-import { tryWasmRasterAdjustmentInPlace } from "./wasm64-runtime-bridge/studio-wasm64-drawing-tools-bridge";
+} from "./filter/filters";
+import { tryWasmRasterAdjustmentInPlace } from "./wasm64/runtime-bridge/studio-wasm64-drawing-tools-bridge";
 
 export type StudioExposureAdjustment = {
   /** Exposure value in stops. */

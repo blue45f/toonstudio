@@ -20,7 +20,7 @@
  *  - 입력 배열/객체는 절대 변형하지 않는다. 바뀐 페이지·요소만 새 객체로 만들고,
  *    적용된 것이 하나도 없으면 입력 배열을 그대로(참조 동일) 돌려준다.
  */
-import { isEffectivelyLocked } from "../studio-layers";
+import { isEffectivelyLocked } from "../layer/layers";
 
 import {
   collectDialogueItems,

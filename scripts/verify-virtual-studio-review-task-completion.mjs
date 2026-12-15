@@ -58,7 +58,7 @@ async function load(width = 1280) {
   await page.getByRole("button", { name: "해결된 의견의 작업 완료 검토", exact: true }).waitFor();
   ({ fixture, completion } = JSON.parse(await page.locator("#fixture-data").textContent()));
   workspace = await page.evaluate(async () => {
-    const { studioProductionServerClientTestHelpers } = await import("/src/domains/creator/studio-production/studio-production-server-client.ts");
+    const { studioProductionServerClientTestHelpers } = await import("/src/domains/creator/production-workflow/studio-production-server-client.ts");
     return studioProductionServerClientTestHelpers.parseServerWorkspace(JSON.parse(document.querySelector("#fixture-data").textContent).fixture.authority.workspace, "work");
   });
 }

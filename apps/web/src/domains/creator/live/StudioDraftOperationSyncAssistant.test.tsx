@@ -10,7 +10,7 @@ import {
 } from "./studio-live-collaboration-context";
 import { INITIAL_STUDIO_LIVE_SYNC_SNAPSHOT } from "./studio-live-sync-safety";
 import { StudioDraftOperationSyncAssistant, TRANSIENT_SYNC_PROGRESS_HOLD_MS, type StudioDraftOperationSyncAssistantProps } from "../StudioDraftOperationSyncAssistant";
-import type { StudioOfflineBranchConflictDetail } from "../offline-branch/studio-offline-branch-runtime";
+import type { StudioOfflineBranchConflictDetail } from "../offline/branch-merge/studio-offline-branch-runtime";
 import { STUDIO_MENUBAR_STATUS_SLOT_REFS } from "../studio-shell/studio-menubar-status-slot";
 
 function renderAssistant(

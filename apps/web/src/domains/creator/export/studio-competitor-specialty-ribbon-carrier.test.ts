@@ -11,7 +11,7 @@ import {
   beginStudioCausalDynamicBrushDepositV3,
   planStudioCausalDynamicBrushDepositsV3,
   type StudioCausalDynamicBrushSampleV2,
-} from "../studio-causal-dynamic-brush-deposit-v2";
+} from "../workspace/causal-dynamic-brush-deposit";
 import {
   planStudioCompetitorSpecialtyRibbonCarrier,
   STUDIO_COMPETITOR_SPECIALTY_RIBBON_CARRIER_VERSION,
@@ -22,7 +22,7 @@ import {
   studioCompetitorSpecialtyRibbonCarrierWorkMultiplier,
   type StudioCompetitorSpecialtyRibbonCatalogId,
   type StudioCompetitorSpecialtyRibbonSourceMark,
-} from "../studio-competitor-specialty-ribbon-carrier";
+} from "../workspace/competitor-specialty-ribbon-carrier";
 import {
   planStudioDynamicBrushCoverageMarks,
   renderStudioDynamicBrushCoverageMark,

@@ -155,8 +155,8 @@ flowchart TB
 | --- | --- |
 | 캔버스·입력 (/studio) | `packages/studio-engine-registry/src/renderer-roles.ts` |
 | 획 시작과 표면 고정 | `apps/web/src/domains/creator/brush/studio-stroke-surface-route.ts` |
-| 로컬 DB와 자동 저장 | `apps/web/src/domains/creator/studio-local-database.ts` |
-| Worker 일꾼 규약 | `apps/web/src/domains/creator/studio-crc32-worker-client.ts` |
+| 로컬 DB와 자동 저장 | `apps/web/src/domains/creator/workspace/local-database.ts` |
+| Worker 일꾼 규약 | `apps/web/src/domains/creator/workspace/crc32-worker-client.ts` |
 | 서비스 워커 (앱 셸 보관) | `apps/web/src/app/service-worker/studio-service-worker-policy.ts` |
 
 **오해하기 쉬운 점**: '오프라인이면 다 된다'는 뜻이 아닙니다. 한 번 온라인으로 연 뒤의 그리기·저장까지이고 협업·AI·게시는 서버가 필요합니다. 브라우저별 실측(WebGPU·격리)은 이 페이지에서 확인하지 못했습니다.
@@ -257,7 +257,7 @@ flowchart LR
 
 | 기능·영역 | 대표 경로 |
 | --- | --- |
-| 작업 원본 (내 기기) | `apps/web/src/domains/creator/studio-local-database.ts` |
+| 작업 원본 (내 기기) | `apps/web/src/domains/creator/workspace/local-database.ts` |
 | 서버 원장 | `apps/api/src/platform/database/pg-connection.ts` |
 | 비공개 파일 저장소 | `apps/api/src/platform/adapters/private-object-storage/private-object-storage.config.ts` |
 | 임시 실시간 상태 | `deploy/cloudflare-realtime/src/room.ts` |
@@ -363,7 +363,7 @@ flowchart LR
 | 가상 스튜디오 화면 | `apps/web/src/domains/creator/virtual-space/StudioVirtualSpacePage.tsx` |
 | 월드 발행 (서버 확정) | `apps/api/src/modules/studio-project-graph/studio-world-publication.repository.ts` |
 | 3D 뷰포트와 LT 삽입 | `apps/web/src/domains/creator/bg3d/StudioBg3dEditorViewport.tsx` |
-| VRM 캐릭터 포즈 | `apps/web/src/domains/creator/studio-humanoid-bones.ts` |
+| VRM 캐릭터 포즈 | `apps/web/src/domains/creator/vrm/humanoid-bones.ts` |
 | 3D 파일 들이기·그림에서 3D | `apps/web/src/domains/creator/bg3d/studio-bg3d-model-import.ts` |
 
 **오해하기 쉬운 점**: '가상 스튜디오 안에서 3D 를 본다'는 오해입니다. 2D 공간은 이미지 에셋과 Phaser 만 쓰고 3D 와 코드로 이어진 곳을 찾지 못했습니다. 운영 DB 의 실제 발행 월드와 다중 사용자 실측은 확인하지 못했습니다.
@@ -485,11 +485,11 @@ flowchart TB
 
 | 기능·영역 | 대표 경로 |
 | --- | --- |
-| 자동 저장과 복구 | `apps/web/src/domains/creator/studio-opfs-recovery-journal.ts` |
-| 탭 하나만 저장 | `apps/web/src/domains/creator/studio-autosave-document-leader.ts` |
+| 자동 저장과 복구 | `apps/web/src/domains/creator/storage/opfs-recovery-journal.ts` |
+| 탭 하나만 저장 | `apps/web/src/domains/creator/storage/autosave-document-leader.ts` |
 | 서버 장애 때 같은 화면 | `apps/web/src/app/service-worker/studio-service-worker-navigation.ts` |
 | GPU 끊김 복구 | `apps/web/src/domains/creator/studio-device-loss-recovery.ts` |
-| 저장 공간·업데이트 안전 | `apps/web/src/domains/creator/studio-storage-recovery-runtime.ts` |
+| 저장 공간·업데이트 안전 | `apps/web/src/domains/creator/storage/storage-recovery-runtime.ts` |
 
 **오해하기 쉬운 점**: '오프라인이면 다 된다'고 말하면 틀립니다. 첫 방문 오프라인은 불가하고 협업·AI·게시는 서버가 필요합니다. 결함 주입·소크 시험은 시뮬레이션이며 실기기 검증이 남은 항목이 있습니다.
 

@@ -19,8 +19,8 @@ import {
 import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 
-import { loadStudioQualityReviewState, saveStudioQualityReviewState } from "./quality-review-store";
-import { inspectStudioQualityFinishSupplement } from "./studio-quality-finish-bridge";
+import { loadStudioQualityReviewState, saveStudioQualityReviewState } from "./workspace/quality-review-store";
+import { inspectStudioQualityFinishSupplement } from "./workspace/quality-finish-bridge";
 import {
   inspectStudioQuality,
   type StudioQualityCategory,
@@ -32,13 +32,13 @@ import {
   inspectStudioRasterAssets,
   type StudioRasterInspectionProgress,
   type StudioRasterInspectionResult,
-} from "./studio-quality-raster-inspection";
+} from "./workspace/quality-raster-inspection";
 import { StudioFinishQualityView } from "./StudioFinishQualityView";
 import { frozenStatus3Text } from "./studio-authoring-tools-status-i18n";
 
-import type { StudioCommentsDocument } from "./studio-comments";
-import type { StudioContinuityIssue } from "./studio-continuity";
-import type { PageState } from "./studio-page-state";
+import type { StudioCommentsDocument } from "./review/comments";
+import type { StudioContinuityIssue } from "./project/continuity";
+import type { PageState } from "./project/page-state";
 
 const CATEGORY_LABELS: Readonly<Record<StudioQualityCategory, string>> = {
   document: "문서 무결성",

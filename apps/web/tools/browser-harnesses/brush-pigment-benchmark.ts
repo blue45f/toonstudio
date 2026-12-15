@@ -1,7 +1,7 @@
-import { createBrushStudioV6Program, replaceBrushStudioV6Slot } from "../../src/domains/creator/brush-lab/brush-studio-v6-engine";
-import { createBrushStudioV6MaterialStroke } from "../../src/domains/creator/brush-lab/brush-studio-v6-material-engine";
-import { BrushStudioV6MaterialPaletteCache } from "../../src/domains/creator/brush-lab/brush-studio-v6-material-palette-cache";
-import { createBrushStudioV6PigmentPalette, type BrushStudioV6PigmentProviderId } from "../../src/domains/creator/brush-lab/brush-studio-v6-pigment-provider";
+import { createBrushStudioV6Program, replaceBrushStudioV6Slot } from "../../src/domains/creator/brush/stroke-sandbox/brush-studio-engine";
+import { createBrushStudioV6MaterialStroke } from "../../src/domains/creator/brush/stroke-sandbox/brush-studio-material-engine";
+import { BrushStudioV6MaterialPaletteCache } from "../../src/domains/creator/brush/stroke-sandbox/brush-studio-material-palette-cache";
+import { createBrushStudioV6PigmentPalette, type BrushStudioV6PigmentProviderId } from "../../src/domains/creator/brush/stroke-sandbox/brush-studio-pigment-provider";
 
 const MODES: readonly { id: BrushStudioV6PigmentProviderId; node: string }[] = [
   { id: "spectral-wgm-v1", node: "pigment-spectral" },

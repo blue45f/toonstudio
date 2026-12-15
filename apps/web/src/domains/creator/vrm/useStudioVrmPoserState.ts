@@ -194,7 +194,7 @@ import type {
   StudioMediaPipeVisionFaceLandmarker as FaceLandmarker,
   StudioMediaPipeVisionHandLandmarker as HandLandmarker,
   StudioMediaPipeVisionPoseLandmarker as PoseLandmarker,
-} from "../studio-mediapipe-vision-init-arbiter";
+} from "../workspace/mediapipe-vision-init-arbiter";
 import type {
   VRM,
   VRMHumanBoneName,

@@ -7,14 +7,14 @@ import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSP
 import { createPortal } from "react-dom";
 import type { Virtualizer } from "@tanstack/react-virtual";
 
-import { DEFAULT_STUDIO_BRUSH_CATALOG_FLOATING_LAYOUT } from "../studio-detachable-panels";
-import { planGlowBrushPasses, planNeonBrushPasses } from "../studio-fx-brush";
+import { DEFAULT_STUDIO_BRUSH_CATALOG_FLOATING_LAYOUT } from "../workspace/detachable-panels";
+import { planGlowBrushPasses, planNeonBrushPasses } from "../workspace/fx-brush";
 import { STUDIO_EASE, STUDIO_FOCUS_RING } from "../studio-panel-ui";
-import { StudioEraserQuickPicker } from "../StudioEraserQuickPicker";
+import { StudioEraserQuickPicker } from "../workspace/StudioEraserQuickPicker";
 import { studioQuickEraserId } from "./studio-eraser-presets";
-import { StudioFloatingSurface } from "../StudioFloatingSurface";
+import { StudioFloatingSurface } from "../inspector/StudioFloatingSurface";
 import { VirtualizedBrushGrid } from "./studio-brush-virtual";
-import { useStudioFloatingSurfaceLayout } from "../use-studio-floating-surface-layout";
+import { useStudioFloatingSurfaceLayout } from "../inspector/use-studio-floating-surface-layout";
 import { frozenStatus5Text } from "../status-i18n/studio-viewport-chrome-status-i18n";
 import { prepareStudioFoleyOnToolClick } from "../studio-cuttoon-editor/studio-foley-tool-gesture";
 import {
@@ -47,7 +47,7 @@ import {
   studioBrushPreviewRibbonD,
   studioBrushPreviewStrokeWidth,
 } from "./studio-brush-visual";
-import { isStudioV6BrushCatalogId } from "./studio-brush-v6-id";
+import { isStudioV6BrushCatalogId } from "./studio-brush-id";
 import { STUDIO_BRUSH_LIBRARY_TABS } from "./studio-draw-ux";
 import {
   buildProceduralBrushMotifPrimitives,
@@ -57,15 +57,15 @@ import {
 } from "./studio-brush-library-dedupe-view";
 import { preloadPhysicalMediaBridgeRuntime } from "./studio-watercolor-and-bristle-enhancements";
 import { StudioBrushPresetIcon } from "./StudioBrushPresetIcon";
-import { StudioNextGenBrushPreview } from "./StudioNextGenBrushPreview";
+import { StudioNextGenBrushPreview } from "./StudioGenBrushPreview";
 import { StudioBrushReferenceInspection, StudioBrushReferenceSample } from "./StudioBrushReferenceSample";
 import { studioBrushReferenceSample } from "./studio-brush-reference-sample";
 
-import type { StudioToolOperation } from "../studio-brush";
+import type { StudioToolOperation } from "./brush";
 import type { StudioBrushCatalogItem } from "./studio-brush-catalog";
 import type { StudioBrushCatalogSelection } from "./studio-brush-selection";
 import type { StudioBrushSelectionLifecycle } from "./studio-pending-catalog-input";
-import type { StudioBrushTrayItem } from "../studio-creative-ux";
+import type { StudioBrushTrayItem } from "../workspace/creative-ux";
 
 import { cn } from "@/shared/lib/utils";
 

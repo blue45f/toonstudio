@@ -7,7 +7,7 @@ import {
   type StudioSettingChangeImpact,
   type StudioSettingChangeNotice,
   type StudioSettingImpactKind,
-} from "./studio-setting-change-impact";
+} from "./workspace/setting-change-impact";
 
 export interface StudioSettingChangeImpactPanelProps {
   readonly notices: readonly StudioSettingChangeNotice[];

@@ -4,14 +4,14 @@ import {
   STUDIO_CREATOR_FILTER_PRESET_LIBRARY_KEY,
   type StudioCreatorInstalledFilterPreset,
   type StudioCreatorPackStorage,
-} from "../studio-creator-filter-preset-reader";
+} from "../workspace/creator-filter-preset-reader";
 import {
   SqliteUnavailableError,
   openStudioLocalDatabase,
   requireStudioFilterLibraryDatabase,
   type StudioLocalDatabase,
   type StudioSqliteApiHandle,
-} from "../studio-local-database";
+} from "../workspace/local-database";
 
 import {
   FILTER_LIBRARY_LEGACY_MIGRATION_KEY,

@@ -7,7 +7,7 @@ import {
   studioRetouchSuccessTransfers,
   type StudioRetouchWorkerRunMessage,
   type StudioRetouchWorkerSuccessMessage,
-} from "../studio-retouch-worker-protocol";
+} from "../workspace/retouch-worker-protocol";
 
 function message(): StudioRetouchWorkerRunMessage {
   return {

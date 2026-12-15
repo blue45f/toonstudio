@@ -3,7 +3,7 @@ import type { StudioProceduralSvgSource } from "@toonstudio/contracts/studio-pro
 import type { StudioEditableFrameSource } from "@toonstudio/contracts/studio-authoring-geometry";
 import type { StudioLegacyPigmentArchive } from "@toonstudio/contracts/studio-legacy-pigment-archive";
 import type { StudioNormalLightingDocument, StudioNormalLightingAttachment } from "./shading/studio-normal-lighting-document";
-import type { StudioSavedSelectionLibrary } from "./studio-saved-selections";
+import type { StudioSavedSelectionLibrary } from "./workspace/saved-selections";
 import type { StudioBg3dSixPassBundleImageReference } from "@toonstudio/contracts/studio-bg3d-six-pass-reference";
 import type { StudioBundleSourceCredit } from "./catalog/studio-bundle-source-credit";
 import type { StudioLiveAdjustmentMetadata } from "./contracts/studio-live-adjustment-contract";
@@ -32,65 +32,65 @@ import type { BubbleTailSpec } from "./lettering/studio-bubble-path";
 import type { TextPathConfig } from "./lettering/studio-text-path";
 import type { StudioHokusaiLiveDocumentReceipt } from "./render/studio-hokusai-live-brush-document-receipt";
 import type { StudioRasterAsset } from "./render/studio-raster-assets";
-import type { StudioAdjustmentStack } from "./studio-adjustment-stack";
+import type { StudioAdjustmentStack } from "./filter/adjustment-stack";
 import type {
   StudioFieldIrisBlurOptions,
   StudioLensBlurOptions,
   StudioSelectiveGaussianBlurOptions,
   StudioTiltShiftBlurOptions,
-} from "./studio-advanced-blur-filter-kernels";
+} from "./filter/advanced-blur-filter-kernels";
 import type { BubbleVariant } from "./studio-assets";
-import type { AutoAdjust } from "./studio-auto-adjust";
+import type { AutoAdjust } from "./filter/auto-adjust";
 import type { BlurFx } from "./studio-blur";
-import type { ChannelMixer } from "./studio-channel-mixer";
-import type { Clarity } from "./studio-clarity";
+import type { ChannelMixer } from "./workspace/channel-mixer";
+import type { Clarity } from "./workspace/clarity";
 import type { ColorBalance } from "./studio-color-balance";
-import type { ColorToAlpha } from "./studio-color-to-alpha";
-import type { StudioCommunityAssetCredit } from "./studio-community-asset-license";
-import type { StudioStoryBeat } from "./studio-continuity";
-import type { CurvePoint } from "./studio-curves";
-import type { Detail } from "./studio-detail";
-import type { Distort } from "./studio-distort";
-import type { DrawShapeKind } from "./studio-editor-tool-model";
+import type { ColorToAlpha } from "./color/color-to-alpha";
+import type { StudioCommunityAssetCredit } from "./workspace/community-asset-license";
+import type { StudioStoryBeat } from "./project/continuity";
+import type { CurvePoint } from "./workspace/curves";
+import type { Detail } from "./workspace/detail";
+import type { Distort } from "./workspace/distort";
+import type { DrawShapeKind } from "./workspace/editor-tool-model";
 import type { StudioFrameSoundtrack } from "./canvas/studio-frame-soundtrack";
-import type { StudioAnimFrame } from "./studio-frame-animation";
-import type { Glow } from "./studio-glow";
-import type { StudioGradientSpec } from "./studio-gradient-engine";
-import type { GradientMap } from "./studio-gradient-map";
-import type { Grain } from "./studio-grain";
+import type { StudioAnimFrame } from "./timeline/frame-animation";
+import type { Glow } from "./workspace/glow";
+import type { StudioGradientSpec } from "./workspace/gradient-engine";
+import type { GradientMap } from "./workspace/gradient-map";
+import type { Grain } from "./workspace/grain";
 import type { Halftone } from "./studio-halftone";
-import type { Light } from "./studio-light";
-import type { LineArtCleanupOptions } from "./studio-line-cleanup";
-import type { StudioLinked3dCorrectionProvenance } from "./studio-linked-3d-render-document";
-import type { StudioLivingInkDocumentReceipt } from "./studio-living-ink-document";
+import type { Light } from "./workspace/light";
+import type { LineArtCleanupOptions } from "./workspace/line-cleanup";
+import type { StudioLinked3dCorrectionProvenance } from "./workspace/linked-3d-render-document";
+import type { StudioLivingInkDocumentReceipt } from "./brush/living-ink-document";
 import type {
   StudioMaterialMinimumDiameterRatio,
   StudioMaterialPressureModel,
-} from "./studio-material-pressure-model";
-import type { Outline } from "./studio-outline";
-import type { StudioOutlineStrokeContractV1 } from "./studio-outline-stroke-contract";
-import type { StudioPatternSpec } from "./studio-pattern-fill";
-import type { PhotoFilter } from "./studio-photo-filter";
+} from "./brush/material-pressure-model";
+import type { Outline } from "./workspace/outline";
+import type { StudioOutlineStrokeContractV1 } from "./workspace/outline-stroke-contract";
+import type { StudioPatternSpec } from "./workspace/pattern-fill";
+import type { PhotoFilter } from "./workspace/photo-filter";
 import type {
   StudioDifferenceOfGaussiansOptions,
   StudioDustScratchesOptions,
   StudioTileableBlurOptions,
-} from "./studio-professional-filter-kernels";
+} from "./workspace/professional-filter-kernels";
 import type { StudioPublishAiProvenance } from "./studio-publish-preflight";
 import type { PanelImportRights } from "./panel-detect/panel-import-rights";
-import type { StudioSketchStyle } from "./studio-rough-shape";
-import type { SelectiveHsl } from "./studio-selective-hsl";
-import type { ShadowHighlight } from "./studio-shadow-highlight";
-import type { Sketch } from "./studio-sketch";
-import type { StudioStockImageCredit } from "./studio-stock-image-client";
+import type { StudioSketchStyle } from "./workspace/rough-shape";
+import type { SelectiveHsl } from "./workspace/selective-hsl";
+import type { ShadowHighlight } from "./workspace/shadow-highlight";
+import type { Sketch } from "./workspace/sketch";
+import type { StudioStockImageCredit } from "./workspace/stock-image-client";
 import type { ScenarioBeatType } from "./studio-story-beats";
-import type { Stylize } from "./studio-stylize";
+import type { Stylize } from "./workspace/stylize";
 import type {
   StudioEdgeAwareDenoiseOptions,
   StudioJpegArtifactReductionOptions,
   StudioScreentoneRemovalOptions,
-} from "./studio-tone-artifact-filter-kernels";
-import type { Vibrance } from "./studio-vibrance";
+} from "./workspace/tone-artifact-filter-kernels";
+import type { Vibrance } from "./workspace/vibrance";
 import type { StudioVrmSceneDocument } from "./vrm/studio-vrm-scene-document";
 import type { StudioFilterMaskSurfaceId } from "@/shared/lib/studio-filter-mask-surface-contract";
 import type { StudioInkInputContract } from "@/shared/lib/studio-ink-input-contract";
@@ -467,7 +467,7 @@ export interface DrawEl extends StudioBrushCatalogIdentityMetadata, StudioElemen
   type: "draw";
   kind?: "freehand" | DrawShapeKind;
   /** Original authored stroke retained for editable Smart Shape correction and exact restore. */
-  smartShape?: import("./studio-smart-shape-edit").StudioSmartShapeEditSnapshot;
+  smartShape?: import("./workspace/smart-shape-edit").StudioSmartShapeEditSnapshot;
   mode?: "pen" | "eraser";
   points: number[];
   stroke: string;

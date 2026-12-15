@@ -7,7 +7,7 @@ import {
 
 import type { StudioLayerSmartView } from "./studio-layer-intelligence";
 import type { StudioLayerSemanticKind } from "./studio-layer-palette-visual";
-import type { LayerGroup } from "../studio-layers";
+import type { LayerGroup } from "./layers";
 
 export {
   STUDIO_LAYER_QUALITY_ISSUES,

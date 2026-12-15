@@ -3,11 +3,11 @@ import { useCallback, useRef, useState, type RefObject } from "react";
 import {
   createStudioHistoryRetentionUiState,
   observeStudioHistoryRetentionAppend,
-} from "../../studio-history-retention-ui";
+} from "../../workspace/history-retention-ui";
 
 import type { StudioCrdtDocument } from "../../live/studio-crdt-document";
-import type { PageState } from "../../studio-page-state";
-import type { StudioPagesHistoryAppendResult } from "../../studio-pending-stroke-durability";
+import type { PageState } from "../../project/page-state";
+import type { StudioPagesHistoryAppendResult } from "../../workspace/pending-stroke-durability";
 
 /** Tracks bounded-history evictions and exposes user-facing retention diagnostics. */
 export function useStudioHistoryRetention(

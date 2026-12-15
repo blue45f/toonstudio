@@ -3,7 +3,7 @@ import { useLocation } from "react-router-dom";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
-import { STUDIO_IMPORT_HANDOFF_QUERY_KEY } from "../studio-import-handoff";
+import { STUDIO_IMPORT_HANDOFF_QUERY_KEY } from "../workspace/import-handoff";
 import type { StudioImportHandoffHostProps } from "./StudioImportHandoffHost";
 
 function ImportHandoffLoadError() {

@@ -7,12 +7,12 @@ import Link from "@/shared/navigation/router-link";
 import {
   STUDIO_PROJECT_DOCUMENTS_UPDATED_EVENT,
   readStudioProjectDocuments,
-} from "../studio-project-document-reader";
+} from "../project/project-document-reader";
 import { manuscriptCompletion, type ManuscriptCompletion } from "./studio-workspace-hero-model";
-import type { StudioProjectLibraryEntry } from "../studio-project-library-reader";
-import type { StudioProjectResumeTarget } from "../studio-project-resume-target";
+import type { StudioProjectLibraryEntry } from "../project/project-library-reader";
+import type { StudioProjectResumeTarget } from "../project/project-resume-target";
 import { useResolvedStudioProjectThumbnailUrl } from "../studio-shell/useStudioProjectThumbnailUrl";
-import { STUDIO_START_GATEWAY_HREF } from "../studio-start-entry";
+import { STUDIO_START_GATEWAY_HREF } from "./start-entry";
 
 function useManuscriptCompletion(projectId: string | null): ManuscriptCompletion | null {
   const [revision, setRevision] = useState(0);

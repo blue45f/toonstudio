@@ -33,7 +33,7 @@ import {
   type StudioComicOcrResult,
 } from "../onnx-comic-ocr/studio-comic-ocr-types";
 import type { El } from "../studio-element-model";
-import type { PageState } from "../studio-page-state";
+import type { PageState } from "../project/page-state";
 
 import {
   createStudioDialogueOcrDraftSources,

@@ -17,19 +17,19 @@ import {
   moveStudioAdvancedFillTap,
 } from "../studio-advanced-fill-tap";
 import { colorDropGestureView, endColorDropSession } from "../studio-colordrop-gesture";
-import { endStudioLassoFillDrag } from "../studio-lasso-fill-gesture";
+import { endStudioLassoFillDrag } from "../selection/lasso-fill-gesture";
 import { finishStudioAutoColorCanvasStroke } from "../fill/studio-auto-color-canvas-stroke";
-import { elBounds } from "../studio-element-geometry";
+import { elBounds } from "../workspace/element-geometry";
 import {
   expandSelectionIdsToGroupUnits,
   selectionShapeForIds,
-} from "../studio-group-selection";
-import { uid } from "../studio-id";
-import { isEffectivelyHidden, isEffectivelyLocked } from "../studio-layers";
-import { isStudioLiquifyPointerOwner } from "../studio-liquify-pointer";
-import { planPanelSplit } from "../studio-panel-split";
+} from "../workspace/group-selection";
+import { uid } from "../workspace/studio-id";
+import { isEffectivelyHidden, isEffectivelyLocked } from "../layer/layers";
+import { isStudioLiquifyPointerOwner } from "../filter/liquify-pointer";
+import { planPanelSplit } from "../canvas/panel-split";
 import { isStudioStrokePointerEvent } from "../canvas/studio-pointer-input";
-import { selectIdsByMarquee } from "../studio-selection";
+import { selectIdsByMarquee } from "../selection/selection";
 import type { El } from "../studio-element-model";
 import type { StudioKonvaEventLike } from "../canvas/studio-stage-handle-types";
 import { recordStudioDrawingStabilityCounts } from "./studio-cuttoon-drawing-stability-telemetry";

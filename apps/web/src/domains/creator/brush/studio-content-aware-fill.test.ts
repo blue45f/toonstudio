@@ -10,9 +10,9 @@ import {
   contentAwareFillPixelsAsync,
   type ContentAwareFillCanvasFactory,
   type ContentAwareFillCtx2DLike,
-} from "../studio-content-aware-fill";
+} from "../fill/content-aware-fill";
 
-import type { StudioImageDataLike } from "../studio-filters";
+import type { StudioImageDataLike } from "../filter/filters";
 import type { MaskCanvasLike, MaskImageSource } from "../studio-selection-tools";
 
 // ---------------------------------------------------------------------------

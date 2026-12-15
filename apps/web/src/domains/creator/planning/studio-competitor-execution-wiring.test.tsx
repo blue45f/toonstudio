@@ -16,7 +16,7 @@ import {
   createStudioCommandExecutionBindings,
   installStudioCommandExecutionBindings,
   resetStudioCommandExecutionBindingsForTests,
-} from "../studio-command-execution-registry";
+} from "../hardware/command-execution-registry";
 import {
   buildStudioMainMenuGroups,
   type StudioMainMenuBuilderState,

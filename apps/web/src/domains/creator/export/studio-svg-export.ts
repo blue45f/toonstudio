@@ -54,8 +54,8 @@ import {
   resolveStudioTextShapeFlow,
   textWithShapeFlow,
 } from "../lettering/studio-text-shape-flow";
-import { estimateTextGradientBBox, legacyTextGradientToSpec } from "../studio-gradient-engine";
-import { isEffectivelyHidden, type LayerGroup } from "../studio-layers";
+import { estimateTextGradientBBox, legacyTextGradientToSpec } from "../workspace/gradient-engine";
+import { isEffectivelyHidden, type LayerGroup } from "../layer/layers";
 import {
   layoutVerticalText,
   verticalBlockAlign,
@@ -120,7 +120,7 @@ export {
 
 export { escapeXml } from "./studio-svg-export-geometry";
 export { svgSegmentedDynamicDabVariations } from "./studio-svg-export-draw";
-export { planStudioWebDrawingKitOwnedDabs } from "../studio-web-drawing-stroke-bridge";
+export { planStudioWebDrawingKitOwnedDabs } from "../workspace/web-drawing-stroke-bridge";
 
 function reportVerticalRubyPlan(
   ctx: ExportCtx,

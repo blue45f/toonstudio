@@ -15,12 +15,12 @@
  * 담당한다(studio-advanced-fill-browser.ts 와 동일한 분리 — 순수 코어를 Worker 클라이언트에서
  * 순환 참조 없이 재사용하기 위함).
  */
-import { scanFloodRegionMask } from "./studio-flood-fill";
+import { scanFloodRegionMask } from "./workspace/flood-fill";
 import {
   getCachedStudioWasmSuiteRuntime,
   isStudioWasmDrawingToolsAccelerationEnabled,
-} from "./wasm64-runtime-bridge/studio-wasm64-drawing-tools-bridge";
-import { getCachedExtendedSuiteRuntimeSlot } from "./wasm64-runtime-bridge/wasm64-cached-runtime-slots";
+} from "./wasm64/runtime-bridge/studio-wasm64-drawing-tools-bridge";
+import { getCachedExtendedSuiteRuntimeSlot } from "./wasm64/runtime-bridge/wasm64-cached-runtime-slots";
 import {
   addSelectionSubpath,
   MIN_SELECTION_SUBPATH_AREA,

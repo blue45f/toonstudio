@@ -45,7 +45,7 @@ import type {
   StudioBg3dLinkedVrmPreparedState,
   StudioBg3dLinkedVrmRuntimeOwner,
 } from "./studio-bg3d-shared-vrm-runtime";
-import type { StudioShared3dCharacterSource } from "../studio-shared-3d-scene-bridge";
+import type { StudioShared3dCharacterSource } from "../workspace/shared-3d-scene-bridge";
 import type { VRM } from "@pixiv/three-vrm";
 import type { Object3D } from "three";
 

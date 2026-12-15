@@ -118,8 +118,8 @@ test("CI 셸은 Vite·license·CSP·manifest를 같은 절대 QA 빌드 경로�
     assert.equal(outDir, join(directory, ".qa/studio-filter-canonical/dist"));
     assert.deepEqual(invocations.find(({ args }) => args[0] === "scripts/generate-third-party-notices.mjs").args,
       ["scripts/generate-third-party-notices.mjs", "--output", join(outDir, "legal/THIRD_PARTY_NOTICES.generated.md")]);
-    assert.deepEqual(invocations.find(({ args }) => args[0] === "scripts/verify-static-csp.mjs").args,
-      ["scripts/verify-static-csp.mjs", join(outDir, "index.html")]);
+    assert.deepEqual(invocations.find(({ args }) => args[0] === "scripts/verify-static-illustration.mjs").args,
+      ["scripts/verify-static-illustration.mjs", join(outDir, "index.html")]);
   } finally { rmSync(directory, { recursive: true, force: true }); }
 });
 

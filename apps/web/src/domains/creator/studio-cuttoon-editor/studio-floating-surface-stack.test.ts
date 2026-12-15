@@ -13,7 +13,7 @@ import {
   subscribeStudioFloatingSurfaceStack,
   requestStudioFloatingSurfaceLayoutReset,
   subscribeStudioFloatingSurfaceLayoutReset,
-} from "../studio-floating-surface-stack";
+} from "../inspector/floating-surface-stack";
 
 afterEach(resetStudioFloatingSurfaceStackForTest);
 

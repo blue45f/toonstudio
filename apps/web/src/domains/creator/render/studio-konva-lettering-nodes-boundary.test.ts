@@ -160,7 +160,7 @@ describe("Studio Konva lettering node boundary", () => {
 
   it("moves the complete bubble renderer behind one clipped Page call site", () => {
     const viewport = moduleShape("../canvas/StudioCanvasViewportDocumentLayer.tsx");
-    const bubbleNode = moduleShape("../StudioKonvaBubbleNode.tsx");
+    const bubbleNode = moduleShape("../workspace/StudioKonvaBubbleNode.tsx");
 
     expect(
       viewport.valueImports.filter((specifier) => specifier === "../StudioKonvaBubbleNode"),
@@ -235,7 +235,7 @@ describe("Studio Konva lettering node boundary", () => {
 
   it("locks the minimal bubble props and resolves the live draft at the Page boundary", () => {
     const viewport = moduleShape("../canvas/StudioCanvasViewportDocumentLayer.tsx");
-    const bubbleNode = moduleShape("../StudioKonvaBubbleNode.tsx");
+    const bubbleNode = moduleShape("../workspace/StudioKonvaBubbleNode.tsx");
     const expectedProps = [
       "el",
       "theme",
@@ -278,7 +278,7 @@ describe("Studio Konva lettering node boundary", () => {
   });
 
   it("keeps bubble rendering one-way and shares the collaboration interaction guards", () => {
-    const bubbleNode = moduleShape("../StudioKonvaBubbleNode.tsx");
+    const bubbleNode = moduleShape("../workspace/StudioKonvaBubbleNode.tsx");
 
     expect(bubbleNode.dynamicImports).toEqual([]);
     expect(bubbleNode.valueImports).toEqual([
@@ -332,7 +332,7 @@ describe("Studio Konva lettering node boundary", () => {
 
   it("paints horizontal and vertical-rl ruby overlays in both product lettering mounts", () => {
     const nodes = moduleShape("../StudioKonvaTextNodes.tsx");
-    const bubbleNode = moduleShape("../StudioKonvaBubbleNode.tsx");
+    const bubbleNode = moduleShape("../workspace/StudioKonvaBubbleNode.tsx");
     const layout = moduleShape("../lettering/studio-dialogue-ruby-layout.ts");
 
     // Layout planner is a pure export used by both paint sites (not reimplemented in nodes).

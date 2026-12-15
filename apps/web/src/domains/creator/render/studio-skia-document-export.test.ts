@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { SkiaDocumentFrame, SkiaDocumentRenderer } from "@toonstudio/studio-engine-skia";
 
 import type { El } from "../studio-element-model";
-import type { PageState } from "../studio-page-state";
+import type { PageState } from "../project/page-state";
 import { captureStudioSkiaDocumentForExport } from "./studio-skia-document-export";
 
 function frame(id: string, x = 0): El {

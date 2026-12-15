@@ -7,7 +7,7 @@ import {
   type StudioLayerLiftMediaPipeRaster,
 } from "./studio-layer-lift-mediapipe-inference";
 
-import type { StudioLocalForegroundSegmenterRuntime } from "../studio-bg-remove";
+import type { StudioLocalForegroundSegmenterRuntime } from "../workspace/bg-remove";
 
 function mask(
   values: readonly number[],

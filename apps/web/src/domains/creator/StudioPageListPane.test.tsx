@@ -7,8 +7,8 @@ import {
   resetStudioDestructiveActionLedger,
   setStudioDestructiveConfirmPresenter,
   type StudioDestructiveActionRequest,
-} from "./studio-destructive-action-preview";
-import { STUDIO_MOBILE_PAGES_SHEET_ID } from "./studio-mobile-sheet-snap";
+} from "./workspace/destructive-action-preview";
+import { STUDIO_MOBILE_PAGES_SHEET_ID } from "./hardware/mobile-sheet-snap";
 import { createStudioUiPreferencesRepository } from "./studio-ui-preferences-sqlite";
 import {
   StudioPageListPane,
@@ -16,7 +16,7 @@ import {
   type StudioPageListPaneProps,
 } from "./StudioPageListPane";
 
-import type { PageState } from "./studio-page-state";
+import type { PageState } from "./project/page-state";
 
 /**
  * 파괴 승인은 이제 구조화된 요청을 거친다(네이티브 confirm 문자열이 아니다).

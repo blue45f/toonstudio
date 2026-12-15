@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 
 import { describe, expect, it, vi } from "vitest";
 
-import { StudioLargeDocumentMemory64Runtime } from "../studio-large-document-memory64-runtime";
+import { StudioLargeDocumentMemory64Runtime } from "../workspace/large-document-memory64-runtime";
 import { createStudioWasmMemoryRuntime } from "../studio-wasm64-memory-governor";
 
 import {

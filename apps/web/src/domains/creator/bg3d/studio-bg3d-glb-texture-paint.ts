@@ -35,7 +35,7 @@ import {
   type StudioBg3dTexturePaint,
   type StudioBg3dTexturePaintStroke,
 } from "./studio-bg3d-texture-paint";
-import { createStudioBg3dModelTexturePaintTargetKey } from "../studio-bg3d-model-texture-paint";
+import { createStudioBg3dModelTexturePaintTargetKey } from "../contracts/bg3d-model-texture-paint";
 
 export {
   STUDIO_BG3D_MODEL_TEXTURE_PAINT_MAX_TARGETS,
@@ -45,7 +45,7 @@ export {
   normalizeStudioBg3dModelTexturePaint,
   parseStudioBg3dModelTexturePaintTargetKey,
   upsertStudioBg3dModelTexturePaintTarget,
-} from "../studio-bg3d-model-texture-paint";
+} from "../contracts/bg3d-model-texture-paint";
 
 export type {
   StudioBg3dModelTexturePaint,

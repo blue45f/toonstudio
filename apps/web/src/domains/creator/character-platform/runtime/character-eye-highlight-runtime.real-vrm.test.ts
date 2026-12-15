@@ -9,7 +9,7 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { describe, expect, it } from "vitest";
 
-import { DEFAULT_CHARACTER_EYE_HIGHLIGHT, type CharacterEyeHighlightLookV3 } from "../../contracts/character-document-v3/character-eye-highlight";
+import { DEFAULT_CHARACTER_EYE_HIGHLIGHT, type CharacterEyeHighlightLookV3 } from "../../contracts/character-document/character-eye-highlight";
 import { createStudioVrmGenerateRecipe, exportStudioVrmFromGenerateRecipe } from "../../vrm/studio-vrm-generate-recipe";
 
 import {

@@ -1,8 +1,8 @@
 import { useEffect, useId, useRef, useState } from "react";
 
-import { buildCreatorPublicReaderPreviewHref } from "../creator-public-reader-preview";
+import { buildCreatorPublicReaderPreviewHref } from "../workspace/creator-public-reader-preview";
 import { creatorWorkHref } from "../publishing/showcase-links";
-import { CREATOR_COMMUNITY_PROVENANCE_LABEL } from "../creator-community-labels";
+import { CREATOR_COMMUNITY_PROVENANCE_LABEL } from "../workspace/creator-community-labels";
 import { StudioStorySelect } from "./StudioStorySelect";
 import { storyEditorHref } from "./story-workspace-publication";
 import { STORY_BUTTON_CLASS, STORY_FIELD_CLASS, STORY_PRIMARY_CLASS } from "./story-workspace-ui";

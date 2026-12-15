@@ -2,7 +2,7 @@ import {
   BRUSH_PRESETS,
   type BrushPreset,
   type StudioToolOperation,
-} from "../studio-brush";
+} from "./brush";
 
 import {
   normalizeStudioBrushDynamicsSettings,
@@ -11,7 +11,7 @@ import {
 } from "./studio-brush-dynamics";
 import { resolveCanonicalStudioBrushCatalogId } from "./studio-brush-canonical-dedupe";
 import { isStudioBrushPackCatalogId } from "./studio-brush-pack-id";
-import { isStudioV6BrushCatalogId } from "./studio-brush-v6-id";
+import { isStudioV6BrushCatalogId } from "./studio-brush-id";
 
 import type { StudioBrushEngineProgramSet } from "./studio-brush-engine-program-set";
 
@@ -55,11 +55,11 @@ function loadStudioBrushPackRuntime() {
 }
 
 let studioV6BrushCatalogRuntimePromise:
-  | Promise<typeof import("./studio-brush-v6-catalog-runtime")>
+  | Promise<typeof import("./studio-brush-catalog-runtime")>
   | null = null;
 
 function loadStudioV6BrushCatalogRuntime() {
-  studioV6BrushCatalogRuntimePromise ??= import("./studio-brush-v6-catalog-runtime")
+  studioV6BrushCatalogRuntimePromise ??= import("./studio-brush-catalog-runtime")
     .catch((error) => {
       studioV6BrushCatalogRuntimePromise = null;
       throw error;

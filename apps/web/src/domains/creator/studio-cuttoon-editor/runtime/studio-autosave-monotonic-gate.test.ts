@@ -4,7 +4,7 @@ import {
   createStudioSaveSyncSignalStore,
   resolveSaveSyncCutMatch,
   resolveSaveSyncStatusFromSignals,
-} from "../../studio-save-sync-signals";
+} from "../../workspace/save-sync-signals";
 import {
   composeStudioEmergencyPendingFingerprint,
   createStudioAutosaveMonotonicGate,

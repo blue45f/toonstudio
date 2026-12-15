@@ -4,9 +4,9 @@ import { useMemo } from "react";
 import { BoxGeometry, Group, Mesh, MeshStandardMaterial } from "three";
 import { afterEach, describe, expect, it } from "vitest";
 
-import { createCharacterDocumentV2 } from "../document/character-document-v2";
-import { migrateCharacterDocumentV2ToV3 } from "../document/character-document-v3";
-import { CharacterDocumentV3Repository } from "../document/character-document-v3-repository";
+import { createCharacterDocumentV2 } from "../document/character-document";
+import { migrateCharacterDocumentV2ToV3 } from "../document/character-document-document";
+import { CharacterDocumentV3Repository } from "../document/character-document-repository";
 import { useCharacterRenderExtras } from "../runtime/use-character-render-extras";
 import { useCharacterAuthoringAuthority } from "./use-character-authoring-authority";
 import { CharacterOutlineControls } from "./CharacterOutlineControls";

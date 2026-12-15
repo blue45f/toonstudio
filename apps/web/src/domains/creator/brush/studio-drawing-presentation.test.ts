@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { withStudioDrawingPresentation } from "../studio-drawing-presentation";
+import { withStudioDrawingPresentation } from "../drawing/drawing-presentation";
 
 describe("studio drawing presentation", () => {
   it("adds app chrome hints without replacing unrelated document state", () => {

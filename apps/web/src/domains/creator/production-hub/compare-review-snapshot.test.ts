@@ -6,7 +6,7 @@ import {
   addStudioCommentThread,
   createEmptyStudioCommentsDocument,
   type StudioCommentsDocument,
-} from "../studio-comments";
+} from "../review/comments";
 import {
   addComparePoolItems,
   createCompareImageAnchor,

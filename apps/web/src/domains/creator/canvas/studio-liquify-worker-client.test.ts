@@ -9,16 +9,16 @@ import {
   disposeStudioLiquifyModuleWorker,
   runStudioLiquifyWorker,
   type StudioLiquifyWorkerLike,
-} from "../studio-liquify-worker-client";
+} from "../filter/liquify-worker-client";
 import {
   studioLiquifySuccessTransfers,
   type StudioLiquifyWorkerResponseMessage,
   type StudioLiquifyWorkerRunMessage,
   type StudioLiquifyWorkerRunRequest,
   type StudioLiquifyWorkerSuccessMessage,
-} from "../studio-liquify-worker-protocol";
+} from "../filter/liquify-worker-protocol";
 
-import type { StudioImageDataLike } from "../studio-filters";
+import type { StudioImageDataLike } from "../filter/filters";
 
 function image(width: number, height: number): StudioImageDataLike {
   const data = new Uint8ClampedArray(width * height * 4);

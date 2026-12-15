@@ -1,7 +1,7 @@
 import { parseStudioBg3dBackplateAsset, type StudioBg3dBackplateAsset } from "../contracts/studio-bg3d-scenery-settings";
 import { parseStudioBg3dSceneDocument, serializeStudioBg3dSceneDocument } from "./studio-bg3d-scene-document";
 import { readStudioBg3dBackplateBytes, storeStudioBg3dBackplateBytes, verifyStudioBg3dBackplateBytes } from "./studio-bg3d-backplate-storage";
-import type { ImportStudioProjectArchiveResult, StudioProjectArchiveAttachmentInput, StudioProjectArchiveDocumentReference } from "../studio-project-archive";
+import type { ImportStudioProjectArchiveResult, StudioProjectArchiveAttachmentInput, StudioProjectArchiveDocumentReference } from "../project/project-archive";
 
 interface Plan { readonly asset: StudioBg3dBackplateAsset; readonly references: StudioProjectArchiveDocumentReference[] }
 export interface StudioBg3dBackplateArchiveEvidence {

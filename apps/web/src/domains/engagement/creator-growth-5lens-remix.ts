@@ -10,7 +10,7 @@
 import type {
   PaceToFreshIdeasHandoffPacket,
   StoryboardCutCountOption,
-} from "@/domains/creator/public/fresh-ideas-bridges";
+} from "@/domains/creator/public/editorial-remix-bridges";
 
 import {
   assessGrowthExperiment,

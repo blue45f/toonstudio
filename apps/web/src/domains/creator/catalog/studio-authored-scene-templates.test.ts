@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { STUDIO_AUTHORED_SCENE_TEMPLATES } from "./studio-authored-scene-templates";
-import { STUDIO_AUTHORED_SCENE_TEMPLATES_V2 } from "./studio-authored-scene-templates-v2";
+import { STUDIO_AUTHORED_SCENE_TEMPLATES_V2 } from "./studio-authored-scene-templates-catalog";
 import { summarizeStudioSceneTemplate } from "./studio-scene-template-summary";
 
 const LEGACY_IDS = [

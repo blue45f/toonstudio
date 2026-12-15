@@ -16,7 +16,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 import { readStudioCuttoonEditorSource } from "./studio-cuttoon-editor/read-studio-cuttoon-editor-source";
-import { STUDIO_PROJECT_REVIEW_ACTION_IDS } from "./studio-project-review-actions";
+import { STUDIO_PROJECT_REVIEW_ACTION_IDS } from "./project/project-review-actions";
 
 
 function source(fileName: string): string {
@@ -25,7 +25,7 @@ function source(fileName: string): string {
 
 const page = readStudioCuttoonEditorSource();
 const menubar = source("./StudioMenubarContent.tsx");
-const projectCenterSurface = source("./StudioProjectCenterSurface.tsx");
+const projectCenterSurface = source("./project/StudioProjectCenterSurface.tsx");
 const reviewActions = source("./StudioProjectReviewActions.tsx");
 
 /** `<StudioToolBelt …>` 여는 태그 전체 (호스트의 뷰포트 게이트가 여기에 있다). */

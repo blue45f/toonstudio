@@ -7,8 +7,8 @@ import {
   studioAdvancedFillResultMessage,
   summarizeStudioAdvancedFillPreview,
   type StudioAdvancedFillBrowserResult,
-} from "../studio-advanced-fill-browser";
-import { DEFAULT_STUDIO_ADVANCED_FILL_SETTINGS } from "../studio-advanced-fill-settings";
+} from "../fill/advanced-fill-browser";
+import { DEFAULT_STUDIO_ADVANCED_FILL_SETTINGS } from "../fill/advanced-fill-settings";
 
 function pixels(values: number[]): Uint8ClampedArray {
   return new Uint8ClampedArray(values);

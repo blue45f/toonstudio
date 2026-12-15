@@ -10,7 +10,7 @@ import {
   type GapClosingFillOptions,
   type GapClosingFillResult,
   type RgbaTuple,
-} from "./drawing-pro/studio-gap-closing-fill-and-dual-brush";
+} from "./drawing/colordrop-quickshape/studio-gap-closing-fill-and-dual-brush";
 
 export interface StudioSmartGapFillOptions {
   /** 윤곽선 세기 판단 임계값 (0–255). 기본값 32. */

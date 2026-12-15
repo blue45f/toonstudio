@@ -1,4 +1,4 @@
-import "../studio-3d-ui/studio-3d-reference-workspace.css";
+import "../scene-3d/viewport-ui/studio-3d-reference-workspace.css";
 // The legacy editor still reuses one mutable host object. Keep this shell out of React Compiler
 // memoization until the remaining document/session controllers stop mutating that identity.
 
@@ -7,12 +7,12 @@ import { useCallback, useLayoutEffect, useMemo, useReducer, useRef, useState } f
 import { createPortal } from "react-dom";
 import { Link, useInRouterContext } from "react-router-dom";
 
-import { StudioToolArtwork } from "../studio-tool-art/StudioToolArtwork";
-import { STUDIO_3D_ACTION_LABELS } from "../studio-3d-ui/studio-3d-terminology";
-import { useStudio3dVisualViewport } from "../studio-3d-ui/useStudio3dVisualViewport";
+import { StudioToolArtwork } from "../tool-artwork/StudioToolArtwork";
+import { STUDIO_3D_ACTION_LABELS } from "../scene-3d/viewport-ui/studio-3d-terminology";
+import { useStudio3dVisualViewport } from "../scene-3d/viewport-ui/useStudio3dVisualViewport";
 import { PageMotionExplainerBanner } from "@/shared/components/PageMotionExplainerBanner";
 import "./studio-bg3d-mobile-workspace.css";
-import "../studio-3d-ui/studio-3d-illustrated-chrome.css";
+import "../scene-3d/viewport-ui/studio-3d-illustrated-chrome.css";
 
 import type { ReactNode, RefObject } from "react";
 

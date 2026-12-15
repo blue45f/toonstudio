@@ -7,7 +7,7 @@ import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { bindStudioCuttoonStagePointersDownArmed } from "../studio-cuttoon-editor/studio-cuttoon-stage-pointers-down-armed";
-import { planGroupClickSelection } from "../studio-group-selection";
+import { planGroupClickSelection } from "../workspace/group-selection";
 import { useStudioVectorNodeBubbleEdit } from "../vector/studio-node-bubble-edit-controller";
 
 import { StudioSkiaDocumentHitLayer } from "./StudioSkiaDocumentHitLayer";
@@ -17,7 +17,7 @@ import { studioCanvasDocumentSelectionEnabled } from "./studio-canvas-selection-
 import type { StudioCuttoonStagePointersApi } from "../studio-cuttoon-editor/studio-cuttoon-stage-pointers-api";
 import type { StudioCuttoonStagePointersHost } from "../studio-cuttoon-editor/studio-cuttoon-stage-pointers-types";
 import type { DrawEl } from "../studio-element-model";
-import type { GroupSelectionState } from "../studio-group-selection";
+import type { GroupSelectionState } from "../workspace/group-selection";
 import type Konva from "konva";
 
 type HitEvent = Konva.KonvaEventObject<PointerEvent>;

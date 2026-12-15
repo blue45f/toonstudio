@@ -2,7 +2,7 @@
 import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { StudioImageAdjustmentsPanel } from "../StudioImageAdjustmentsPanel";
+import { StudioImageAdjustmentsPanel } from "../workspace/StudioImageAdjustmentsPanel";
 
 import { getStudioShadingAssistRequestSnapshot, requestStudioShadingAssistOpen, takeStudioShadingAssistRequest } from "./studio-shading-assist-open-request";
 

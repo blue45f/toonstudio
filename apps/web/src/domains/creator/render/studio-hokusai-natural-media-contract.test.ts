@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   captureStudioOutlineStrokeContractV1,
-} from "../studio-outline-stroke-contract";
+} from "../workspace/outline-stroke-contract";
 
 import {
   STUDIO_HOKUSAI_NATURAL_MEDIA_CONTRACT_VERSION,

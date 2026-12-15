@@ -12,8 +12,8 @@ import {
   createStudioCloudflareRealtimeAdapterFactory,
   studioCloudflareRealtimeRoomUrl,
   type StudioCloudflareRealtimeWebSocketLike,
-} from "../studio-realtime-provider-cloudflare-adapter";
-import { StudioRealtimeProviderSession } from "../studio-realtime-provider-runtime";
+} from "./realtime-provider-cloudflare-adapter";
+import { StudioRealtimeProviderSession } from "./realtime-provider-runtime";
 
 import type {
   StudioRealtimeCapability,
@@ -253,7 +253,7 @@ function upsertEvent(): StudioRealtimeOutboundEvent {
 }
 
 describe("Cloudflare realtime provider adapter", () => {
-  it("waits for presence snapshot and replay, then maps publish/ack/live events", async () => {
+  it("waits for presence snapshot and replay, then maps publishing/quick-publish/ack/live events", async () => {
     const socket = new FakeWebSocket();
     const createWebSocket = vi.fn(() => socket);
     const factory = createStudioCloudflareRealtimeAdapterFactory({

@@ -9,7 +9,7 @@ import {
   studioVolumeDistanceFromViewDepth,
   studioVolumeLinearToSrgb,
   unpremultiplyStudioVolumeRgba,
-} from "../studio-volume-composite";
+} from "../workspace/volume-composite";
 
 describe("studio-volume-composite · 계약 상수", () => {
   it("프리멀티플라이드 · 선형 sRGB · 적분 클립 깊이 정책을 못 박는다", () => {

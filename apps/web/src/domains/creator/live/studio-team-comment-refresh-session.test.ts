@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import {
   createStudioTeamCommentRefreshSession,
   type StudioTeamCommentRefreshReason,
-} from "../studio-team-comment-refresh-session";
+} from "../workspace/team-comment-refresh-session";
 
 class VisibilityTarget extends EventTarget {
   visibilityState: "visible" | "hidden" = "visible";

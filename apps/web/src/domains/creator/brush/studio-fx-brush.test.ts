@@ -8,7 +8,7 @@ import {
   planNeonBrushPasses,
   planOilBrushDabs,
   planPastelBrushDabs,
-} from "../studio-fx-brush";
+} from "../workspace/fx-brush";
 
 describe("fxBrushSeedFromKey", () => {
   it("is stable for the same key and differs across ids", () => {

@@ -9,7 +9,7 @@
 import {
   createStudioCrc32WorkerSession,
   type StudioCrc32ExecutionMode,
-} from "./studio-crc32-worker-client";
+} from "./workspace/crc32-worker-client";
 
 const ZIP_LOCAL_FILE_HEADER_SIGNATURE = 0x04034b50;
 const ZIP_CENTRAL_DIRECTORY_SIGNATURE = 0x02014b50;

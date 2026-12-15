@@ -3,9 +3,9 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { createStudioRasterExportOrchestration } from "../render/studio-raster-export-orchestration-runtime";
-import { DEFAULT_PAGE_GRADE } from "../studio-page-grade";
-import type { PageState } from "../studio-page-state";
-import { DEFAULT_WATERMARK } from "../studio-watermark";
+import { DEFAULT_PAGE_GRADE } from "../project/page-grade";
+import type { PageState } from "../project/page-state";
+import { DEFAULT_WATERMARK } from "../publishing/watermark";
 import { StudioExportBasicOptions } from "./StudioExportBasicOptions";
 import {
   renderStudioExportCompositePreviewToCanvas,

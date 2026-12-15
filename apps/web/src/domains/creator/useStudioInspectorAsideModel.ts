@@ -14,23 +14,23 @@ import {
 } from "./render/studio-raster-tool-availability";
 import { localizeStudioInspectorRasterPolicy } from "./render/studio-raster-tool-reason-localization";
 import { CANVAS_W } from "./studio-assets";
-import { BRUSH_PRESETS } from "./studio-brush";
-import { isCropRectNoop } from "./studio-crop";
+import { BRUSH_PRESETS } from "./brush/brush";
+import { isCropRectNoop } from "./selection/crop";
 import {
   resolveStudioInspectorContentMode,
   resolveStudioInspectorInteractionPolicy,
-} from "./studio-inspector-interaction-policy";
+} from "./inspector/inspector-interaction-policy";
 import type { StudioImageInspectorSection } from "./studio-inspector-layout";
 import { resolveStudioInspectorRasterToolPolicy } from "./studio-inspector-raster-tool-policy";
 import {
   studioInspectorTransientOwners,
   type StudioInspectorTransientState,
-} from "./studio-inspector-tool-transition";
+} from "./inspector/inspector-tool-transition";
 import {
   isEffectivelyHidden,
   isEffectivelyLocked,
-} from "./studio-layers";
-import { isPuppetWarpNoop } from "./studio-puppet-warp";
+} from "./layer/layers";
+import { isPuppetWarpNoop } from "./workspace/puppet-warp";
 import { isSelectionUsable } from "./studio-selection-tools";
 import type {
   StudioInspectorAsideHandlers,
@@ -40,7 +40,7 @@ import type {
   StudioInspectorPixelSelectionToolId,
   StudioRasterRecoveryRequest,
 } from "./StudioRasterToolRecoveryPanel";
-import { useStudioRasterSourcePresentation } from "./use-studio-raster-source-presentation";
+import { useStudioRasterSourcePresentation } from "./render/use-studio-raster-source-presentation";
 
 import type { El, ImageEl } from "./studio-element-model";
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import type { StudioStoryBible } from "../studio-story-bible";
+import type { StudioStoryBible } from "./story-bible";
 import { createWorldLoreExamples, emptyWorldLore, upsertLoreEntry, type StudioLoreEntry } from "./studio-world-lore";
 import {
   buildLoreNameDictionary,

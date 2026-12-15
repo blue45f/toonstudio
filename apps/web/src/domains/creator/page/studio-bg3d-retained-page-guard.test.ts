@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 import { createBg3dBundleProjectFixture } from "../bg3d/studio-bg3d-bundle-project.test-fixture";
 import { studioBg3dRetainedPageRemovalReason } from "./studio-page-set-commit-admission";
-import type { PageState } from "../studio-page-state";
+import type { PageState } from "../project/page-state";
 
 it("native 원본 페이지 제거와 전역 교체를 거부하고 동일 페이지의 레이어 비우기는 허용한다", async () => {
   const fixture = await createBg3dBundleProjectFixture(), native: PageState = fixture.project.pagesList[0];

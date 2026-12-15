@@ -8,7 +8,7 @@ import {
   createFixedRateStrokeSampleClock,
   normalizeFixedRateStrokeSampleTimeStamps,
   type FixedRateStrokeFrameCallback,
-} from "../studio-fixed-rate-stroke-frame-pump";
+} from "../workspace/fixed-rate-stroke-frame-pump";
 
 function createFrameScheduler() {
   let nextHandle = 1;

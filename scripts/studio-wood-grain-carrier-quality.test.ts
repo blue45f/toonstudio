@@ -6,11 +6,11 @@ import { materializeStudioBrushPackSelection } from "../apps/web/src/domains/cre
 import { STUDIO_DYNAMIC_BRUSH_CAUSAL_STAMP_GRID } from "../apps/web/src/domains/creator/brush/studio-brush-render-budget";
 import { sampleStudioBrushTipAlphaMap } from "../apps/web/src/domains/creator/brush/studio-brush-tip-stamp";
 import { resolveStudioDynamicBrushMaterialIdentity } from "../apps/web/src/domains/creator/brush/studio-dry-media-dynamic-bridge";
-import { planStudioCausalDynamicBrushDepositSegmentsV3 } from "../apps/web/src/domains/creator/studio-causal-dynamic-brush-deposit-v2";
 import {
   planStudioDynamicBrushCoverageMarks,
   type StudioDynamicBrushCoverageMark,
 } from "../apps/web/src/domains/creator/studio-dynamic-brush-coverage-renderer";
+import { planStudioCausalDynamicBrushDepositSegmentsV3 } from "../apps/web/src/domains/creator/workspace/causal-dynamic-brush-deposit";
 
 import { analyzeStudioLongBrushQuality } from "./studio-brush-long-matrix-quality";
 

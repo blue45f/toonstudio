@@ -25,9 +25,9 @@ import {
   estimateTextGradientBBox,
   konvaGradientProps,
   legacyTextGradientToSpec,
-} from "./studio-gradient-engine";
-import { textNodeProps } from "./studio-node-props";
-import { toKonvaSkewAttrs } from "./studio-skew";
+} from "./workspace/gradient-engine";
+import { textNodeProps } from "./workspace/node-props";
+import { toKonvaSkewAttrs } from "./workspace/skew";
 
 import type { El } from "./studio-element-model";
 import type Konva from "konva";

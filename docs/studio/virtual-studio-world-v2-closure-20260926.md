@@ -54,7 +54,7 @@
 | VS-16 No-code 공간 규칙 | `StudioWorldRuleEditor.tsx`와 허용된 interaction registry. | **current**: 등록된 행동만 사용한다. 네트워크·AI 비용·권한 동작을 근접만으로 자동 승인하지 않는다. |
 | VS-17 슬롯 임시 점유 | slots hook와 실제 authoritative lock capability. | **current**: provider 지원/만료/이동·집중·월드 변경 경계. 새 장소 전환과 지연 grant 회귀를 보존한다. |
 | VS-18 역할형 NPC | NPC director/interaction·locomotion, living-world presentation. | **migration**: 루틴과 행동은 존재하지만 독립 장소별 NPC/동선·ambient 완성은 P1이다. NPC를 온라인 팀원 수로 세지 않는다. |
-| VS-19 프레임 아트 품질 | character registry와 `scripts/extract-virtual-studio-imagegen25-v6.py`, 방향별 추출/manifest. | **migration**: 현재 일부 strip은 같은 프레임을 위치 이동해 만든다. 실제 관절 동작·발 피벗·실루엣 검수와 중복 교체를 완료로 볼 수 없다. |
+| VS-19 프레임 아트 품질 | character registry와 `scripts/extract-virtual-studio-imagegen25.py`, 방향별 추출/manifest. | **migration**: 현재 일부 strip은 같은 프레임을 위치 이동해 만든다. 실제 관절 동작·발 피벗·실루엣 검수와 중복 교체를 완료로 볼 수 없다. |
 | VS-20 대본 리딩 | session kind와 `StudioSessionAgenda.tsx`의 고정 자료·차례·대사 제안. | **migration**: 제안 저장과 원고의 승인된 대사 적용은 다르다. VS-03과 같은 기존 명령 적용 연결이 필요하다. |
 | VS-21 3D 검토 연결 | scene-review 세션과 `model/work-session-evidence.ts`, API evidence projection의 `nativeSceneKind`. | **migration**: 이 경로에서 exact scene/camera/shot 선택 고정과 적용은 확인하지 못했다. 앱의 다른 3D 기능 전체가 없다는 뜻은 아니다. |
 | VS-22 에셋 공동 후보함 | `StudioSessionMaterialBoard.tsx`의 후보·투표·결정 이력. | **migration**: 현재 안내대로 결정 기록이 원고나 사용 권리를 바꾸지 않는다. 권한 있는 명시 적용 bridge를 별도 연결·검증해야 한다. |
@@ -111,7 +111,7 @@ Place(동선·충돌·portal·앵커), Theme(재사용 가능한 아트/재질),
 | G3 실제 tile/chunk 파이프라인 | 기존 `studio-virtual-space-tiled-adapter.ts`는 tilelayer 타입 이름이 있어도 객체 layer를 읽는다. `studio-virtual-space-living-world.ts`는 전체 128px 격자에 좌표 기반 frame을 선택해 image를 놓는다. 이번 작업 중 `model/world-tilemap.ts`가 추가되고 있으나 아직 통합 검증되지 않았다. | tileset/GID/layer 데이터를 보존해 실제 renderer에 전달하고, 보이는 chunk 생성·해제와 texture lifetime을 측정한다. actor interest management를 tile streaming으로 대체 설명하지 않는다. Wang/terrain 자동 연결은 별도 실제 지원 여부를 확인한다. |
 | G4 독립 장소와 portal | `studio-virtual-space-place-catalog.ts`는 14개 카드지만 cafe/beach는 lounge, plaza/event-stage는 live room을 재사용한다. Page의 이동은 같은 manifest의 `studioWorldSpawn(...roomId)`로 path를 설정한다. | 먼저 4개 gold 장소의 독립 공간 데이터·도착점·왕복 portal을 완성한 뒤 8~12장소로 늘린다. 모든 portal의 실제 도달성과 세션 정리를 검증한다. |
 | G5 가림·지붕·장소별 생동감 | manifest의 roof polygon/구역 portal과 Canvas의 배경 복제 image·geometry mask는 존재한다. 이것만으로 독립 소품 foreground와 roof fade 품질이 증명되지 않는다. | 플레이어/NPC의 발 위치·깊이·실내 진입에 맞는 실제 layer 가림과 부드러운 roof 전환, 장소별 ambient/NPC 동선을 확인한다. |
-| G6 캐릭터 실제 프레임 | `scripts/extract-virtual-studio-imagegen25-v6.py`의 `animated_strip`은 같은 추출 프레임을 이동해 walk/talk/draw/review strip을 만든다. 방향별 source crop 변경은 WIP다. | 방향별 실제 구도와 동작 프레임, 발 피벗·실루엣·색상 일관성을 검수한다. 픽셀 hash가 다른 것과 읽을 수 있는 걷기/앉기 자세를 구별한다. |
+| G6 캐릭터 실제 프레임 | `scripts/extract-virtual-studio-imagegen25.py`의 `animated_strip`은 같은 추출 프레임을 이동해 walk/talk/draw/review strip을 만든다. 방향별 source crop 변경은 WIP다. | 방향별 실제 구도와 동작 프레임, 발 피벗·실루엣·색상 일관성을 검수한다. 픽셀 hash가 다른 것과 읽을 수 있는 걷기/앉기 자세를 구별한다. |
 | G7 아트·theme·environment 품질 | `imagegen25-v7/manifest.json`은 source board 2개, place preview 14개·backdrop 4개·atlas 1개를 기록한다. 생성기는 deterministic crop 중심이다. v7 gate는 hash/bytes/치수/경로/provenance 검사이며 지각적 중복 품질 판정은 아니다. | 생성 원본·후처리·검수 이력을 분리하고 실제 재사용 tileset/props로 3 theme와 4 gold 장소를 완성한다. 기존 6 theme·추가 4방향 theme·시간/날씨/이벤트는 P2로 남긴다. |
 | G8 기존 제작 기능의 실제 종료점 | `StudioSessionAgenda.tsx`, `StudioSessionMaterialBoard.tsx`, `StudioSessionEvidencePanel.tsx`는 각각 세션 제안, 투표 기록, 저장 증거 투영의 한계를 명시한다. VS-21/26도 kind/metadata만으로 전체 권한·작업 적용을 증명할 수 없다. | VS-03/20 명시 원고 적용, VS-21 exact scene/camera/shot, VS-22 명시 에셋 적용, VS-24 입력/변경/채택 근거, VS-26 제한된 멘토 역할을 실제 소비자와 권한 경계에 연결한다. 아래 세 핵심 여정을 새 world에서 끝까지 검증한다. |
 
@@ -175,7 +175,7 @@ STUDIO_QA_BASE_URL=http://127.0.0.1:5248 node scripts/validate-virtual-studio-ru
 
 ### G6 / VS-19: 실제 동작 프레임 교체가 필요한 근거
 
-- `scripts/extract-virtual-studio-imagegen25-v6.py:129`의 `animated_strip`은 하나의 정지 프레임을 네 번 합성하며 좌표만 바꾼다. `walk`, `talk`, `draw`, `review` 각각을 네 방향에 적용하는 경로는 같은 파일의 166~170행이다. 이 방식은 기반 커밋에도 존재했고, 보존된 WIP는 방향별 원본 crop 좌표와 산출물을 바꾸지만 동작 생성 방식은 고치지 않았다.
+- `scripts/extract-virtual-studio-imagegen25.py:129`의 `animated_strip`은 하나의 정지 프레임을 네 번 합성하며 좌표만 바꾼다. `walk`, `talk`, `draw`, `review` 각각을 네 방향에 적용하는 경로는 같은 파일의 166~170행이다. 이 방식은 기반 커밋에도 존재했고, 보존된 WIP는 방향별 원본 crop 좌표와 산출물을 바꾸지만 동작 생성 방식은 고치지 않았다.
 - 실제 WebP 16개를 각각 160×160 셀 네 개로 메모리에서 읽고, 각 셀의 알파 경계 밖 여백만 제외한 RGBA 바이트를 비교했다. **16개 중 16개에서 네 셀의 크기와 RGBA SHA-256이 모두 동일했다.** 바깥 여백이나 전체 프레임의 hash 차이는 관절 움직임의 증거가 아니다. 이 산출물에는 해당 strip 내의 실제 걷기·말하기·그리기·검토 동작 변화가 없다.
 - 예를 들어 `player-imagegen25-walk-down.webp`의 네 알파 경계는 `(28,9,128,145)`, `(30,5,130,141)`, `(32,9,132,145)`, `(30,10,130,146)`이다. 모두 100×136 픽셀이며, 여백 제거 뒤 SHA-256은 네 개 모두 `ce4daa5e145f15ad1ca6c767a4999817a332c81a2c36d68d53829d48570550f5`다.
 - 방향 이미지도 직접 열어 확인했다. `direction-up`에는 정면의 두 눈이 보이고, `direction-left/right`도 좌우 측면 자세로 읽히지 않는다. `direction-right` 오른쪽에는 캐릭터와 떨어진 밝은 세로 조각이 남아 있다. `direction-down`은 나머지 방향과 머리·의상 형태가 일치하지 않는다. 다른 파일 hash 네 개를 확보하는 것만으로 네 방향 검수를 통과했다고 볼 수 없다.
@@ -216,7 +216,7 @@ PY
 
 ### G7: v7 지형과 무결성 검증의 실제 범위
 
-- `scripts/generate-virtual-studio-imagegen25-v7.py:153`의 지형 생성은 원본의 26×26 조각 아홉 개를 128×128로 확대한 다음, 일곱 개를 mirror/flip/180도 회전해 16셀 atlas를 만든다. 실제 atlas의 추가 일곱 셀도 이 변환 복사본과 RGBA 바이트가 정확히 일치했다. 이 파일은 47개의 서로 다른 지형 전환 작화나 높은 원본 해상도의 증거가 아니다.
+- `scripts/generate-virtual-studio-imagegen25.py:153`의 지형 생성은 원본의 26×26 조각 아홉 개를 128×128로 확대한 다음, 일곱 개를 mirror/flip/180도 회전해 16셀 atlas를 만든다. 실제 atlas의 추가 일곱 셀도 이 변환 복사본과 RGBA 바이트가 정확히 일치했다. 이 파일은 47개의 서로 다른 지형 전환 작화나 높은 원본 해상도의 증거가 아니다.
 - v7의 장소 미리보기 14개와 배경 네 개는 같은 source board의 영역 crop이다. 미리보기 용도와 독립 월드의 동선·충돌·portal·별도 작화 완성 수를 구분한다.
 - v6 verifier에 추가된 방향 중복 조건은 manifest의 `visualSignature` 문자열 네 개가 서로 다른지 검사한다. 해당 값이 실제 방향 자세인지, 알파 여백을 제외한 동작이 다른지는 검증하지 않는다. v6/v7의 hash·bytes·치수·경로 검사는 파일 무결성 범위로 해석해야 한다.
 - source PNG에서 `gpt-image`·`trainedAlgorithmicMedia` 문자열을 찾는 검사는 provenance 관련 내용의 존재를 확인하는 수준이다. 생성 모델 버전의 독립 인증이나 C2PA 서명 체인 검증을 수행한 결과로 확대하지 않는다.
@@ -227,7 +227,7 @@ PY
 
 | 검사 | 실제 결과 | 해석 |
 | --- | --- | --- |
-| `node --test scripts/verify-virtual-studio-living-town-v6.test.mjs scripts/verify-virtual-studio-imagegen25-v7.test.mjs` | 2개 통과, 0개 실패 | 위 동작·방향 결함이 존재해도 통과한다. 아트 품질 통과 근거로 사용하지 않는다. |
+| `node --test scripts/verify-virtual-studio-living-town.test.mjs scripts/verify-virtual-studio-imagegen25.test.mjs` | 2개 통과, 0개 실패 | 위 동작·방향 결함이 존재해도 통과한다. 아트 품질 통과 근거로 사용하지 않는다. |
 | `node --test scripts/ci-executed-gates.test.mjs` | 20개 통과, 0개 실패 | 실행되는 CI gate와 sparse checkout 계약의 회귀 검사다. |
 | 보존 WIP의 `.github/workflows/ci.yml`·`package.json` diff | v7 sparse checkout, 생성 명령과 검증 명령 추가 | 기존 v3/v4/v5/v6 검증 삭제·완화나 자동 배포 재활성화는 이 diff에서 발견하지 못했다. |
 

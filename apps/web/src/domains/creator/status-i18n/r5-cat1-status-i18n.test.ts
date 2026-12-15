@@ -45,7 +45,7 @@ const CONSUMERS = [
   "bg3d/StudioBg3dLtLineDetailControls.tsx",
   "bg3d/StudioBg3dTexturePaintPanel.tsx",
   "brush/StudioBrushEngineProgramControls.tsx",
-  "brush-lab/StudioBrushV6Workbench.tsx",
+  "brush/stroke-sandbox/StudioBrushV6Workbench.tsx",
   "storyworld/plausibility/StudioStoryPlausibilityManuscript.tsx",
 ] as const;
 

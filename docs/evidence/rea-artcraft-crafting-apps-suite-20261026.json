@@ -724,18 +724,18 @@
     "formatGatewayModule": "packages/studio-format-gateway/src/artcraft-suite-formats.ts",
     "formatGatewayTests": "packages/studio-format-gateway/src/__tests__/artcraft-suite-formats.test.ts",
     "creatorDomainModules": [
-      "apps/web/src/domains/creator/artcraft-suite/artcraft-launcher-security-catalog.ts",
-      "apps/web/src/domains/creator/artcraft-suite/artcraft-creative-media-engines.ts",
-      "apps/web/src/domains/creator/artcraft-suite/artcraft-publishing-office-cad-engines.ts",
-      "apps/web/src/domains/creator/artcraft-suite/artcraft-multimodal-world-studio-engine.ts",
-      "apps/web/src/domains/creator/artcraft-suite/artcraft-desktop-native-deep-engines.ts",
-      "apps/web/src/domains/creator/artcraft-suite/StudioArtCraftSuiteWorkbench.tsx",
-      "apps/web/src/domains/creator/artcraft-suite/StudioArtCraftSuiteInspectorPanels.tsx",
-      "apps/web/src/domains/creator/artcraft-suite/StudioArtCraftMultimodalAndDesktopPanel.tsx"
+      "apps/web/src/domains/creator/artcraft-tools/artcraft-launcher-security-catalog.ts",
+      "apps/web/src/domains/creator/artcraft-tools/artcraft-creative-media-engines.ts",
+      "apps/web/src/domains/creator/artcraft-tools/artcraft-publishing-office-cad-engines.ts",
+      "apps/web/src/domains/creator/artcraft-tools/artcraft-multimodal-world-studio-engine.ts",
+      "apps/web/src/domains/creator/artcraft-tools/artcraft-desktop-native-deep-engines.ts",
+      "apps/web/src/domains/creator/artcraft-tools/StudioArtCraftSuiteWorkbench.tsx",
+      "apps/web/src/domains/creator/artcraft-tools/StudioArtCraftSuiteInspectorPanels.tsx",
+      "apps/web/src/domains/creator/artcraft-tools/StudioArtCraftMultimodalAndDesktopPanel.tsx"
     ],
     "creatorDomainTests": [
-      "apps/web/src/domains/creator/artcraft-suite/__tests__/artcraft-suite-engines.test.ts",
-      "apps/web/src/domains/creator/artcraft-suite/__tests__/StudioArtCraftSuiteWorkbench.test.tsx"
+      "apps/web/src/domains/creator/artcraft-tools/__tests__/artcraft-suite-engines.test.ts",
+      "apps/web/src/domains/creator/artcraft-tools/__tests__/StudioArtCraftSuiteWorkbench.test.tsx"
     ]
   }
 }

@@ -4,7 +4,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import { useLayoutEffect, useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { serializeStudioCommandJournal } from "../../studio-command-journal";
+import { serializeStudioCommandJournal } from "../../hardware/command-journal";
 import { createStudioHybridDccComponentSelection } from "../studio-hybrid-dcc-component-selection";
 import { hybridDccCommitGeometry } from "../studio-hybrid-dcc-document";
 import { deriveStudioHybridDccViewportSnapshot } from "../StudioHybridDccViewportCore";

@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import { serializeStudioCommandJournal } from "../studio-command-journal";
+import { serializeStudioCommandJournal } from "../hardware/command-journal";
 import { createStudioEditableMeshFromPolygons } from "../studio-editable-half-edge-mesh";
-import type { StudioOpfsRecoveryJournalAdapter } from "../studio-opfs-recovery-journal";
+import type { StudioOpfsRecoveryJournalAdapter } from "../storage/opfs-recovery-journal";
 import { hashStudioMeshUvLayer } from "../mesh-uv/studio-mesh-uv-authority";
 
 import { createStudioHybridDccComponentSelection, mutateStudioHybridDccComponentSelection } from "./studio-hybrid-dcc-component-selection";

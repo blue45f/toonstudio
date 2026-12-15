@@ -195,7 +195,7 @@
           "sha": "6d7dab3f8a654dc8932965a0a41677e719d86dfb",
           "exactSamePathBlob": false,
           "sameBlobOtherPaths": [
-            "scripts/experiments/recovered-20260908/evidence/architecture/bristle-model.json"
+            "scripts/experiments/ink-fluid-recovery/evidence/architecture/bristle-model.json"
           ]
         },
         "rawClass": "exact_blob_only_in_integration",
@@ -225,7 +225,7 @@
           "sha": "b19b66fa76c247be86d595a258a9e63a47ceb175",
           "exactSamePathBlob": false,
           "sameBlobOtherPaths": [
-            "scripts/experiments/recovered-20260908/evidence/architecture/living-ink-fluid.json"
+            "scripts/experiments/ink-fluid-recovery/evidence/architecture/living-ink-fluid.json"
           ]
         },
         "rawClass": "exact_blob_only_in_integration",

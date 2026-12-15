@@ -54,7 +54,7 @@
 ## 검증 기록
 
 - 색상: `StudioColorHarmoniesPanel.test.tsx`의 제어된 부모 상태로 기본 follow, 잠긴 배색의 파생색 연속 선택, 저장 이름/배열, 키보드/포커스, 중복 색, 타이머 정리를 확인한다.
-- 부모 팝오버 연결과 흰색/검정의 중복 radio, 조화/웹툰 두 모드의 비동기 저장 실패도 확인했다. `pnpm_config_verify_deps_before_run=false pnpm exec vitest run apps/web/src/domains/creator/StudioColorPopoverAdvanced.test.tsx apps/web/src/domains/creator/StudioColorPopover.test.tsx apps/web/src/domains/creator/StudioColorHarmoniesPanel.test.tsx`: **3개 파일, 21개 테스트 통과**.
+- 부모 팝오버 연결과 흰색/검정의 중복 radio, 조화/웹툰 두 모드의 비동기 저장 실패도 확인했다. `pnpm_config_verify_deps_before_run=false pnpm exec vitest run apps/web/src/domains/creator/color/StudioColorPopoverAdvanced.test.tsx apps/web/src/domains/creator/StudioColorPopover.test.tsx apps/web/src/domains/creator/color/StudioColorHarmoniesPanel.test.tsx`: **3개 파일, 21개 테스트 통과**.
 - 선택·레이어·출력의 구현과 집중 회귀 검증을 완료했다. 펼친 그룹 헤더를 지나 첫 자식까지만 Shift 선택했는데 범위 밖 형제까지 선택되던 문제는 최종 리뷰에서 수정했다. 그룹 직접 클릭·접힌 그룹 범위 선택은 전체 그룹을 선택하는 기존 의미를 유지한다.
 - 레이어 최종 리뷰 회귀: `studio-layer-keyboard-navigation.test.ts`와 `StudioLayerNavigator.interaction.test.tsx` **2개 파일, 26개 테스트 통과**. 제어된 부모 상태에서 범위 확장/축소, 펼침/접힘 전환, 그룹 직접 선택을 확인했다.
 - 실제 native Worker 증거: `/private/tmp/toonstudio-non3d-qa/border-runtime/result.json`. Headless Chromium **151.0.7922.34**, Vite 개발 서버의 module Worker/OffscreenCanvas에서 **8개 시나리오, 28개 픽셀 검사**, 모든 실행 `worker`, `passed: true`, `errors: []`. 안쪽·바깥쪽·중앙·구멍·반전·전체 안쪽·전체 바깥쪽·페더 보존을 확인했다. 페더 사례는 부분 알파 5,288개를 확인했다. 이는 실제 Worker 실행/픽셀 결과 증거이며 운영 UI·실제 태블릿·GPU 성능 검증으로 확대하지 않는다.

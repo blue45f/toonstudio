@@ -25,7 +25,7 @@ import {
   selectableSampleVrmUrl,
   type VrmLibraryEntry,
 } from "../../vrm/vrm-library";
-import { serializeCharacterDocumentV3, type CharacterDocumentV3 } from "../document/character-document-v3";
+import { serializeCharacterDocumentV3, type CharacterDocumentV3 } from "../document/character-document-document";
 import { captureCharacterThumbnail } from "../thumbnail/character-thumbnail-capture";
 
 import { writeCharacterProjectArchive, type CharacterProjectWriteFile } from "./character-project-archive-write";

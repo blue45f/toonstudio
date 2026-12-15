@@ -415,7 +415,7 @@ const AMBIGUOUS_FAILURE_NO_RETRY: EngineeringAtlasEntry = {
         "과금되는 제출은 한 번만 보내고, 이미 있는 작업의 상태·다운로드 조회만 재시도합니다.",
         "The billed submission is sent once; only status and download queries for an existing job are retried.",
       ),
-      paths: ["apps/api/src/modules/studio-ai/studio-hyper3d-rodin-provider.ts"],
+      paths: ["apps/api/src/modules/studio-ai/studio-rodin-3d-rodin-provider.ts"],
     },
   ],
   samples: [

@@ -1,5 +1,5 @@
 import { parseDialogueScript } from "../studio-dialogue";
-import { PANEL_LAYOUTS, type PanelLayoutPreset } from "../studio-panel-layouts";
+import { PANEL_LAYOUTS, type PanelLayoutPreset } from "../canvas/panel-layouts";
 
 export const QUICK_COMIC_LONG_DIALOGUE_CHARACTERS = 52;
 export const QUICK_COMIC_SPLIT_TARGET_CHARACTERS = 42;

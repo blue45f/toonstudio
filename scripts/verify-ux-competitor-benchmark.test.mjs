@@ -274,11 +274,11 @@ export function maskSensitiveSupportInput(v) { return v; }`,
 
   // 축 7: 올인원 크리에이티브 깊이
   for (const rel of [
-    "apps/web/src/domains/creator/photoshop-pro/photoshop-layer-fx-compositor.ts",
-    "apps/web/src/domains/creator/photoshop-pro/photoshop-smart-object-stack.ts",
-    "apps/web/src/domains/creator/photoshop-pro/photoshop-camera-raw-channels.ts",
-    "apps/web/src/domains/creator/photoshop-pro/photoshop-retouch-frequency.ts",
-    "apps/web/src/domains/creator/photoshop-pro/PhotoshopProStudioWorkbench.tsx",
+    "apps/web/src/domains/creator/filter/camera-raw-layer-fx/raster-layer-fx-compositor.ts",
+    "apps/web/src/domains/creator/filter/camera-raw-layer-fx/raster-smart-object-stack.ts",
+    "apps/web/src/domains/creator/filter/camera-raw-layer-fx/raster-camera-raw-channels.ts",
+    "apps/web/src/domains/creator/filter/camera-raw-layer-fx/raster-retouch-frequency.ts",
+    "apps/web/src/domains/creator/filter/camera-raw-layer-fx/RasterStudioWorkbench.tsx",
     "apps/web/src/domains/creator/ai-creative-suites/layout-smart-template-engine.ts",
     "apps/web/src/domains/creator/ai-creative-suites/component-ai-layout-engine.ts",
     "apps/web/src/domains/creator/ai-creative-suites/story-beat-layout-engine.ts",
@@ -291,9 +291,9 @@ export function maskSensitiveSupportInput(v) { return v; }`,
     "apps/web/src/domains/creator/stage-3d-compositor/stage-3d-bg-character-compositor.ts",
     "apps/web/src/domains/creator/stage-3d-compositor/stage-3d-compositor-catalog.ts",
     "apps/web/src/domains/creator/stage-3d-compositor/Studio3dBgCharacterCompositorPanel.tsx",
-    "apps/web/src/domains/creator/studio-3d-pro/kwebtoon-npr-ink-contract.ts",
-    "apps/web/src/domains/creator/studio-3d-pro/cascadeur-designdoll-rig-pro.ts",
-    "apps/web/src/domains/creator/studio-3d-pro/blender-sketchup-vroid-pro-ops.ts",
+    "apps/web/src/domains/creator/scene-3d/dcc-rig-interop/kwebtoon-npr-ink-contract.ts",
+    "apps/web/src/domains/creator/scene-3d/dcc-rig-interop/cascadeur-designdoll-rig.ts",
+    "apps/web/src/domains/creator/scene-3d/dcc-rig-interop/blender-mesh-vroid-ops.ts",
     "apps/web/src/domains/creator/auto-bg-crowd/auto-bg-crowd-engine.ts",
     "apps/web/src/domains/creator/auto-bg-crowd/auto-bg-crowd-backdrop-svg.ts",
     "apps/web/src/domains/creator/auto-bg-crowd/auto-bg-crowd-crowd-layer.ts",
@@ -302,43 +302,43 @@ export function maskSensitiveSupportInput(v) { return v; }`,
   ]) {
     writeFixtureFile(tmp, rel, "// creative depth fixture\n");
   }
-  writeFixtureFile(tmp, "apps/web/src/domains/creator/StudioImageAdjustmentsPanel.tsx", `import("./photoshop-pro/PhotoshopProStudioWorkbench");`);
+  writeFixtureFile(tmp, "apps/web/src/domains/creator/workspace/StudioImageAdjustmentsPanel.tsx", `import("./photoshop-pro/PhotoshopProStudioWorkbench");`);
   writeFixtureFile(tmp, "apps/web/src/domains/creator/studio-shell/StudioFreeAiAssistWorkbench.tsx", `import("../ai-creative-suites/StudioDesignStoryAi4SuitesPanel");`);
   writeFixtureFile(tmp, "apps/web/src/domains/creator/ai-assist/StudioWebtoonModelerImageGenPanel.tsx", `import("../ai-creative-suites/StudioVisualAi4SuitesPanel");`);
-  writeFixtureFile(tmp, "apps/web/src/domains/creator/scene3d/StudioScene3dCutPanel.tsx", `import("../stage-3d-compositor/Studio3dBgCharacterCompositorPanel");`);
+  writeFixtureFile(tmp, "apps/web/src/domains/creator/scene-3d/core-runtime/StudioScene3dCutPanel.tsx", `import("../stage-3d-compositor/Studio3dBgCharacterCompositorPanel");`);
   writeFixtureFile(tmp, "apps/web/src/domains/creator/StudioBackgroundPanel.tsx", `import("./auto-bg-crowd/StudioAutoBgCrowdDrawerPanel");`);
 
   // 축 8: 스튜디오 분업 OS
   writeFixtureFile(
     tmp,
-    "apps/web/src/domains/creator/production-hub/division-os/cut-slice-partition-stitch.ts",
+    "apps/web/src/domains/creator/production-hub/role-division/cut-slice-partition-stitch.ts",
     `export interface CutSliceLease {} // previousCutContext nextCutContext`,
   );
   writeFixtureFile(
     tmp,
-    "apps/web/src/domains/creator/production-hub/division-os/layer-authority-rbac.ts",
+    "apps/web/src/domains/creator/production-hub/role-division/layer-authority-rbac.ts",
     `export const DIVISION_ROLE_IDS = ["pd","art_director","writer","storyboard","bg3d","line","flat","shade","finishing_lettering"];
 export const STANDARD_LAYER_FOLDERS = ["00_CONTI","60_LETTERING","99_AD_REDLINE"];`,
   );
   writeFixtureFile(
     tmp,
-    "apps/web/src/domains/creator/production-hub/division-os/ad-regulation-qa-engine.ts",
+    "apps/web/src/domains/creator/production-hub/role-division/ad-regulation-qa-engine.ts",
     `export const QA = ["oklch_color_chip","line_weight_cv","color_script_mood","mobile_375_readability","rights_bom_license"];`,
   );
   writeFixtureFile(
     tmp,
-    "apps/web/src/domains/creator/production-hub/division-os/studio-royalty-ledger.ts",
+    "apps/web/src/domains/creator/production-hub/role-division/studio-royalty-ledger.ts",
     `export const MODES = ["studio-no9-cut-plus-royalty","korean-cp-mg-rs","withholding_3_3","corporate_vat_10"];`,
   );
   writeFixtureFile(
     tmp,
-    "apps/web/src/domains/creator/production-hub/division-os/binary-lock-forensic-guard.ts",
+    "apps/web/src/domains/creator/production-hub/role-division/binary-lock-forensic-guard.ts",
     `export function checkoutBinaryAssetLock() {}
 export function embedForensicLsbWatermark() {}
 export function extractForensicLsbWatermark() {}`,
   );
-  writeFixtureFile(tmp, "apps/web/src/domains/creator/production-hub/division-os/StudioDivisionOsHub.tsx", `export function StudioDivisionOsHub() {}`);
-  writeFixtureFile(tmp, "apps/web/src/domains/creator/production-hub/division-os/studio-division-os.test.tsx", `// test`);
+  writeFixtureFile(tmp, "apps/web/src/domains/creator/production-hub/role-division/StudioDivisionOsHub.tsx", `export function StudioDivisionOsHub() {}`);
+  writeFixtureFile(tmp, "apps/web/src/domains/creator/production-hub/role-division/studio-division.test.tsx", `// test`);
   writeFixtureFile(tmp, "apps/web/src/domains/creator/production-hub/ProductionHubPage.tsx", `import("./division-os/StudioDivisionOsHub");`);
 
   // 축 9: 진입 번들 & 비차단 세션
@@ -640,8 +640,8 @@ export const MOBILE_THUMB_DOCK_ACTIONS = [];`,
     const tmp = createPassingRepoFixture();
     try {
       fs.rmSync(path.join(tmp, "apps/web/src/domains/creator/ai-creative-suites/layout-smart-template-engine.ts"));
-      fs.rmSync(path.join(tmp, "apps/web/src/domains/creator/photoshop-pro/photoshop-layer-fx-compositor.ts"));
-      fs.rmSync(path.join(tmp, "apps/web/src/domains/creator/production-hub/division-os/binary-lock-forensic-guard.ts"));
+      fs.rmSync(path.join(tmp, "apps/web/src/domains/creator/filter/camera-raw-layer-fx/raster-layer-fx-compositor.ts"));
+      fs.rmSync(path.join(tmp, "apps/web/src/domains/creator/production-hub/role-division/binary-lock-forensic-guard.ts"));
       writeFixtureFile(tmp, "scripts/verify-free-ai-assist-zero-cost.mjs", `// guard removed`);
 
       const report = evaluateUxCompetitorBenchmark({ root: tmp, minScore: 95 });

@@ -6,11 +6,11 @@ import {
   STUDIO_ROUTE_REGISTRY,
   auditStudioRouteRegistry,
   studioRoutePath,
-} from "../../../domains/creator/studio-route-registry";
+} from "../../../domains/creator/workspace/route-registry";
 
 const SOURCE = readFileSync(new URL("./creator.routes.tsx", import.meta.url), "utf8");
 const PAGE_SOURCE = readFileSync(
-  new URL("../../../domains/creator/brush-lab/StudioBrushLabPage.tsx", import.meta.url),
+  new URL("../../../domains/creator/brush/stroke-sandbox/StudioBrushLabPage.tsx", import.meta.url),
   "utf8",
 );
 

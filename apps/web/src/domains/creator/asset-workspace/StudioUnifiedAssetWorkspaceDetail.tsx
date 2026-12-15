@@ -2,15 +2,15 @@ import { ArrowLeft, Box, Heart, Plus } from "lucide-react";
 import { useRef, type RefObject } from "react";
 
 import { StudioUnifiedAssetPreviewSurface } from "../StudioUnifiedAssetPreviewSurface";
-import type { StudioInsertPlacementMode } from "../studio-insert-hub-model";
+import type { StudioInsertPlacementMode } from "../workspace/insert-hub-model";
 import {
   assetWorkspaceDetailsForItem,
   assetWorkspacePlacementLabel,
   assetWorkspaceText as bi,
 } from "./studio-unified-asset-workspace-model";
 
-import type { StudioUnifiedAssetItem } from "../studio-unified-asset-catalog";
-import type { StudioUnifiedAssetRichPreview } from "../studio-unified-asset-preview";
+import type { StudioUnifiedAssetItem } from "../workspace/unified-asset-catalog";
+import type { StudioUnifiedAssetRichPreview } from "../workspace/unified-asset-preview";
 
 export function StudioUnifiedAssetWorkspaceDetail({
   item,

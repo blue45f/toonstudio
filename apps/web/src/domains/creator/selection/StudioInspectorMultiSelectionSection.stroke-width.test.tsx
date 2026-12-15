@@ -6,11 +6,11 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { StudioInspectorMultiSelectionSection } from "../StudioInspectorMultiSelectionSection";
 
 import type { DrawEl, El, FrameEl } from "../studio-element-model";
-import type { LayerGroup } from "../studio-layers";
+import type { LayerGroup } from "../layer/layers";
 import type { StudioInspectorAsideModel } from "../useStudioInspectorAsideModel";
 
 // 이 시험은 공통 선 두께 슬라이더만 본다. 나머지 자식은 이 모델에서 쓰지 않는 무거운 화면이라 얇게 대체한다.
-vi.mock("../StudioColorField", () => ({ StudioColorField: () => <div data-testid="color-field-stub" /> }));
+vi.mock("../color/StudioColorField", () => ({ StudioColorField: () => <div data-testid="color-field-stub" /> }));
 vi.mock("../StudioInspectorBatchRenameSection", () => ({ StudioInspectorBatchRenameSection: () => null }));
 vi.mock("../StudioInspectorOrderAlignSection", () => ({ StudioInspectorSelectionActions: () => null }));
 vi.mock("../StudioInspectorUtilityPanels", () => ({ StudioInspectorMutationLockNotice: () => null }));

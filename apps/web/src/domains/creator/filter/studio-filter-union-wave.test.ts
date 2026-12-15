@@ -29,7 +29,7 @@ import {
 
 import type { StudioFilterUnionWaveKind } from "./studio-filter-union-wave";
 import type { ImageFilterFields, KonvaLike } from "../render/studio-konva-filters";
-import type { StudioImageDataLike } from "../studio-filters";
+import type { StudioImageDataLike } from "./filters";
 
 function patternedImage(width = 31, height = 23): StudioImageDataLike {
   const data = new Uint8ClampedArray(width * height * 4);

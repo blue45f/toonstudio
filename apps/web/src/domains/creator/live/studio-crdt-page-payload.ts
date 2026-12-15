@@ -5,9 +5,9 @@ import { PAPER_GRAIN_KINDS } from "../brush/studio-paper-texture";
 import {
   parseStudioDrawingPracticeDocument,
   type StudioDrawingPracticeDocument,
-} from "../studio-drawing-practice-document";
+} from "../drawing/drawing-practice-document";
 import { parseStudioLayerComps } from "../layer/studio-layer-comps-document";
-import { copyStudioAdvancedRulerAsJson, type StudioAdvancedRulerDocument } from "../studio-advanced-ruler-document";
+import { copyStudioAdvancedRulerAsJson, type StudioAdvancedRulerDocument } from "../workspace/advanced-ruler-document";
 
 import {
   boundedString,
@@ -26,7 +26,7 @@ import type {
 import type { StudioDrawingAssistDocument } from "../brush/studio-drawing-assist-document";
 import type { StudioPaperSurfaceSettings } from "../brush/studio-paper-granulation-runtime";
 import type { StudioLayerComp } from "../layer/studio-layer-comps";
-import type { StudioShared3dStagePersistedState } from "../studio-shared-3d-stage-collection";
+import type { StudioShared3dStagePersistedState } from "../workspace/shared-3d-stage-collection";
 
 const PAGE_PAYLOAD_KEYS = [
   "bg", "bgGrad", "canvasH", "canvasW", "name", "note", "hideMaster", "shotType", "cameraAngle",

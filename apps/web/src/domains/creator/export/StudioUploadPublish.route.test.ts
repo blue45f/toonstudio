@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { resolveStudioUploadWorkId } from "../studio-upload-route";
+import { resolveStudioUploadWorkId } from "../workspace/upload-route";
 
 describe("StudioUploadPublish route identity", () => {
   it("prefers the canonical path identity and preserves the legacy query fallback", () => {

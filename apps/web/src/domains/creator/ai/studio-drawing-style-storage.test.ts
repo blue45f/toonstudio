@@ -3,7 +3,7 @@ import { blankDrawingStyle, createDrawingStyleLibrary, getScopedDrawingStyleLibr
 
 // SQLite 소유권/행 API의 단위 fixture다. 실제 SQLite 지속성은 브라우저 통합 검증에서 확인한다.
 const disk = vi.hoisted(() => ({ namespaces: new Map<string, Map<string, string>>() }));
-vi.mock("../studio-local-database-runtime", () => {
+vi.mock("../workspace/local-database-runtime", () => {
   const db = { asAsyncKeyValueStore: (namespace: string) => {
     const rows = disk.namespaces.get(namespace) ?? new Map<string, string>(); disk.namespaces.set(namespace, rows);
     return { get: async (key: string) => rows.get(key) ?? null, set: async (key: string, value: string) => { rows.set(key, value); }, delete: async (key: string) => { rows.delete(key); } };

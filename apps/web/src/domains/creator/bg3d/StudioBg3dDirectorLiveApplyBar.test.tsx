@@ -8,14 +8,14 @@ import { StudioBg3dStoryboardArchetypeBridgeBar } from "./StudioBg3dStoryboardAr
 import {
   StudioBg3dProSuiteRuntimeContext,
   type StudioBg3dProSuiteRuntimeValue,
-} from "./studio-bg3d-pro-suite-runtime-context";
+} from "./studio-bg3d-suite-runtime-context";
 import { BG3D_SCENE_MEASUREMENT_PENDING_TAG } from "./studio-bg3d-5lens-choreography-bridge";
 import {
   deconstructFreshIdeasThesis,
   ingestFreshIdeasSources,
-} from "../fresh-ideas/fresh-ideas-ingest-deconstruct";
-import { generateFiveOrthogonalLenses } from "../fresh-ideas/fresh-ideas-lenses-engine";
-import { buildThreeCutStoryboardSeedPacket } from "../fresh-ideas/fresh-ideas-storyboard-seed-packet";
+} from "../editorial-remix/lenses/source-thesis-deconstruct";
+import { generateFiveOrthogonalLenses } from "../editorial-remix/lenses/orthogonal-lenses";
+import { buildThreeCutStoryboardSeedPacket } from "../editorial-remix/storyboard/cut-seed-packet";
 
 function createMockProSuiteRuntime(
   overrides: Partial<StudioBg3dProSuiteRuntimeValue> = {},

@@ -4,7 +4,7 @@ import { createCompareImageAnchor } from "./compare-review-model";
 import {
   addStudioCommentReply, addStudioCommentThread, createEmptyStudioCommentsDocument,
   normalizeStudioCommentsDocument, serializeStudioCommentsDocument,
-} from "../studio-comments";
+} from "../review/comments";
 
 const at = new Date("2026-10-30T03:00:00.000Z");
 const author = { id: "reviewer", displayName: "검수자" };

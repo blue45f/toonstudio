@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import {
   parseStudioProfessionalBristleDynamicsPlan,
   resolveStudioProfessionalBristleDynamics,
-} from "../studio-professional-bristle-dynamics";
+} from "../workspace/professional-bristle-dynamics";
 
 function dynamics(overrides: Record<string, unknown> = {}) {
   return {

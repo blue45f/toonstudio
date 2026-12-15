@@ -325,8 +325,8 @@ export const TOONSTUDIO_HONEST_LIMITATIONS: readonly ToonStudioLimitationNote[] 
     ),
     repoPaths: [
       "apps/web/src/domains/creator/studio-wasm64-memory-governor.ts",
-      "apps/web/src/domains/creator/wasm64-runtime-bridge/studio-wasm64-studio-bootstrap.ts",
-      "apps/web/src/domains/creator/render/gpu-next/gpu-frame-budget-and-lru-tiles.ts",
+      "apps/web/src/domains/creator/wasm64/runtime-bridge/studio-wasm64-studio-bootstrap.ts",
+      "apps/web/src/domains/creator/render/gpu-acceleration/gpu-frame-budget-and-lru-tiles.ts",
     ],
   },
   {

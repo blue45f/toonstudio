@@ -225,7 +225,7 @@ node scripts/generate-creator-bundle-theme-packs.mjs \
     팩 귀속이 모호하므로 계획 자체를 만들지 않는다. 실제 정의 42개는 서로소다.
   - 하드 링크는 경로로 구분할 수 없다. 내용은 sha256·크기·GLB 헤더로 고정되고 트리 자체는 소유자의 것이라 신뢰한다.
     다른 사람이 쓸 수 있는 트리에서 업로드를 실행하지 않는다.
-- 객체 목록 기록: `deploy/cloudflare-static/bundle-v2-deploy-manifest.json`은 2026-10-22 산출
+- 객체 목록 기록: `deploy/cloudflare-static/bundle-deploy-manifest.json`은 2026-10-22 산출
   스냅샷(GLB 13,597개·8,644,055,380바이트 + 배포 인덱스 1개 = 13,598객체·8,644,055,541바이트, 커밋 `3344060fa`가
   원장 이전 계획기로 만들었다)이며 원본 경로 키·hold 팩 객체를 포함하는 **원장 이전 기록**이다. 업로드의 입력이
   아니므로(업로드는 실행 때마다 새 계획을 만든다) 재생성 전까지 참고용으로만 쓴다. 이 기록의 키로는 Worker가

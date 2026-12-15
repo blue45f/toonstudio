@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { encodePublishRasterPng } from "../wasm64-publish-continuity-resilience/publish-raster-png";
+import { encodePublishRasterPng } from "../wasm64/publish-continuity-resilience/publish-raster-png";
 import { inspectStudioBg3dBackplateImage, normalizeStudioBg3dBackplateUpload } from "./studio-bg3d-backplate-image";
 import { hashStudioBg3dBackplateBytes, readStudioBg3dBackplateBytes, storeStudioBg3dBackplateBytes } from "./studio-bg3d-backplate-storage";
 import type { StudioBg3dLibrariesAuthority, StudioBg3dLibraryBlobReceipt } from "./studio-bg3d-libraries-sqlite-opfs-authority";

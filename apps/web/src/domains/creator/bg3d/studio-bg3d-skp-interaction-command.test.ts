@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { describe, expect, it, vi } from "vitest";
-import { cloneBgCustomModelInstances, duplicateBgCustomModelInstance, type BgCustomModelInstance } from "../studio-background-3d-model";
+import { cloneBgCustomModelInstances, duplicateBgCustomModelInstance, type BgCustomModelInstance } from "../workspace/background-3d-model";
 import { createDefaultStudioBg3dSceneDocument, normalizeStudioBg3dGlbAttachment,
   parseStudioBg3dSceneDocument, serializeStudioBg3dSceneDocument } from "./studio-bg3d-scene-document";
 import { adaptStudioBg3dRuntimeToDocument, hydrateStudioBg3dDocumentToRuntime } from "./studio-bg3d-scene-runtime";

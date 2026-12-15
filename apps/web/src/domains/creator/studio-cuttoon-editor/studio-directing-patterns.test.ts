@@ -6,8 +6,8 @@ import {
   getDirectingPattern,
   insertDirectingPattern,
   previewDirectingPattern,
-} from "../studio-directing-patterns";
-import { planStudioStoryboard, type StudioStoryBeat } from "../studio-storyboard-planner";
+} from "../workspace/directing-patterns";
+import { planStudioStoryboard, type StudioStoryBeat } from "../planning/storyboard-planner";
 
 function beat(id: string, order: number, kind: StudioStoryBeat["kind"] = "dialogue"): StudioStoryBeat {
   return {

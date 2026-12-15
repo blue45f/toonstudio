@@ -4,7 +4,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { parseStudioLessonMission } from "../studio-lesson-mission";
+import { parseStudioLessonMission } from "../workspace/lesson-mission";
 import { StudioLessonMissionBarSlot } from "./StudioLessonMissionBarSlot";
 import { hasStudioLessonMissionLinkShape } from "./studio-lesson-mission-link-shape";
 

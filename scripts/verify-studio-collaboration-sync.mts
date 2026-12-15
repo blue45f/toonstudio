@@ -27,11 +27,11 @@ import {
 import {
   STUDIO_LIVE_OWNER_ROOM_SESSION_KEY,
 } from "../apps/web/src/domains/creator/live/studio-live-jam-session";
+import { STUDIO_DRAFT_CANVAS_PATHNAME } from "../apps/web/src/domains/creator/project/workspace-route";
 import {
   STUDIO_BETA_NOTICE_REVISION,
   STUDIO_BETA_NOTICE_STORAGE_KEY,
-} from "../apps/web/src/domains/creator/studio-beta-notice-storage";
-import { STUDIO_DRAFT_CANVAS_PATHNAME } from "../apps/web/src/domains/creator/studio-workspace-route";
+} from "../apps/web/src/domains/creator/workspace/beta-notice-storage";
 
 import { drawingCaptureEvidence, recordDrawingStrokePath, verifyDrawingCapturePaths,
   drawableCanvasBand,

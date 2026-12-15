@@ -24,7 +24,7 @@ import {
   listStudio3DPropCatalogByCategory,
   type Studio3DObjectInstance,
   type Studio3DPropCatalogCategory,
-} from "./studio-multi-object-layout";
+} from "./workspace/multi-object-layout";
 import {
   StudioPanelChip,
   StudioSectionHeader,

@@ -1,5 +1,5 @@
 import type { StudioAtomicKeyValueDatabase } from "../storage/studio-local-conditional-writes";
-import type { StudioOpfsAssetStore } from "../studio-opfs-asset-store";
+import type { StudioOpfsAssetStore } from "../storage/opfs-asset-store";
 import { inspectStudioUploadSourceImage } from "../studio-upload-image-safety";
 import { parsePromoProject, type PromoProject } from "./promo-model";
 import {
@@ -20,13 +20,13 @@ export interface PromoJobStorageOptions {
   assets?: () => Promise<PromoJobAssetStore>;
 }
 async function database(): Promise<Database> {
-  const { acquireStudioLocalDatabase, resetFailedStudioLocalDatabaseOwnership } = await import("../studio-local-database-runtime");
+  const { acquireStudioLocalDatabase, resetFailedStudioLocalDatabaseOwnership } = await import("../workspace/local-database-runtime");
   const { requireStudioAtomicKeyValueDatabase } = await import("../storage/studio-local-conditional-writes");
   await resetFailedStudioLocalDatabaseOwnership();
   return requireStudioAtomicKeyValueDatabase(await acquireStudioLocalDatabase());
 }
 async function assets(): Promise<StudioOpfsAssetStore> {
-  const { acquireProductStudioAssetCasStore } = await import("../studio-asset-library-sqlite-opfs-repository");
+  const { acquireProductStudioAssetCasStore } = await import("../assets/asset-library-sqlite-opfs-repository");
   return acquireProductStudioAssetCasStore();
 }
 

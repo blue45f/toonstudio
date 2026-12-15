@@ -3,7 +3,7 @@ import React, { useMemo, useState } from "react";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
-import type { BgPrimitive } from "../studio-background-3d-metadata";
+import type { BgPrimitive } from "../workspace/background-3d-metadata";
 import {
   buildBlenderPresetScenePrimitives,
   evaluateBlenderCameraRig,

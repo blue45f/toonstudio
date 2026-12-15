@@ -6,23 +6,23 @@ import {
   scopedStudioCanonicalImageId,
   scopedStudioCanonicalMutationLocked,
   scopedStudioLivingInkReplacement,
-} from "../studio-collab/studio-scoped-canonical-image";
+} from "../team-collab/studio-scoped-canonical-image";
 import { studioLiveBrushEffectiveDiameter } from "../brush/studio-draw-rendering";
 import { CANVAS_W } from "../studio-assets";
 import type { StudioHokusaiLiveCanonicalResult } from "../render/studio-hokusai-live-brush-runtime";
 import { createStudioHokusaiLiveCanonicalTransaction } from "../render/studio-hokusai-live-brush-transaction";
 import { studioHokusaiSourceRevision } from "../render/studio-hokusai-natural-media-contract";
-import { uid } from "../studio-id";
+import { uid } from "../workspace/studio-id";
 import {
   createStudioLivingInkCanonicalTransaction,
   studioLivingInkReceiptReplayToken,
   type StudioLivingInkCanonicalResult,
-} from "../studio-living-ink-document";
-import { studioLivingInkCoverageIntersectsStroke } from "../studio-living-ink-overlay";
-import type { StudioLivingInkFinishedWork } from "../studio-living-ink-studio-coordinator";
+} from "../brush/living-ink-document";
+import { studioLivingInkCoverageIntersectsStroke } from "../brush/living-ink-overlay";
+import type { StudioLivingInkFinishedWork } from "../brush/living-ink-studio-coordinator";
 import { claimStudioStrokeSurfaceLifecycle } from "../brush/studio-stroke-surface-route";
 import type { DrawEl, El, ImageEl } from "../studio-element-model";
-import type { PageState } from "../studio-page-state";
+import type { PageState } from "../project/page-state";
 import type {
   StudioCuttoonStagePointersHost,
   StudioHokusaiPinnedLiveStroke,

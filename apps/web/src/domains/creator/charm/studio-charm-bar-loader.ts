@@ -3,7 +3,7 @@
  * 실패하면 캐시를 비워 다음 호출이 다시 시도한다(`createStudioIntentLazyLoader`).
  */
 
-import { createStudioIntentLazyLoader } from "../studio-intent-lazy-loader";
+import { createStudioIntentLazyLoader } from "../workspace/intent-lazy-loader";
 
 const loader = createStudioIntentLazyLoader(() => import("./StudioCharmBar"));
 

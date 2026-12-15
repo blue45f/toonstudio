@@ -3,7 +3,7 @@ import {
   probeStudioOpfsSyncAccessCapability,
   type StudioOpfsSyncAccessHandleLike,
   type StudioOpfsSyncDirectoryHandleLike,
-} from "../studio-opfs-sync-access-store";
+} from "../storage/opfs-sync-access-store";
 import { sha256HexPortable } from "../studio-sha256";
 
 import {
@@ -18,7 +18,7 @@ import {
 import type {
   StudioFreehandInputBinaryCasStore,
   StudioFreehandInputCasBlobKind,
-} from "../studio-freehand-input-binary-spool-opfs-store";
+} from "../drawing/freehand-input-binary-spool-opfs-store";
 
 export const STUDIO_DRY_MEDIA_UNION_CAS_ROOT_NAME =
   "toonstudio-studio-dry-media-union-v1";

@@ -1,7 +1,7 @@
 import {
   resolveStudioProductionScope,
   studioProductionLifecycleKey,
-} from "../studio-production/studio-production-scope";
+} from "../production-workflow/studio-production-scope";
 import {
   STUDIO_DRAFT_CANVAS_PATHNAME,
   STUDIO_HOME_PATHNAME,
@@ -14,10 +14,10 @@ import {
   type StudioWorkspaceLocationInput,
   type StudioWorkspaceRoute,
   type StudioWorkspaceRouteErrorCode,
-} from "../studio-workspace-route";
+} from "../project/workspace-route";
 
 import type { StudioLift3dSubject } from "../lift3d/studio-lift3d-contract";
-import { studioBrushTaskLifecycleKey } from "../brush-lab/studio-brush-task-route";
+import { studioBrushTaskLifecycleKey } from "../brush/stroke-sandbox/studio-brush-task-route";
 
 const STUDIO_LIFT3D_SUBJECTS = [
   "character",

@@ -4,7 +4,7 @@ import {
   openStudioHelpHub,
   studioHelpHubListenerCount,
   subscribeStudioHelpHub,
-} from "../studio-help-hub-channel";
+} from "../inspector/help-hub-channel";
 
 describe("studio help hub channel", () => {
   it("reports an unmounted host instead of silently accepting a request", () => {

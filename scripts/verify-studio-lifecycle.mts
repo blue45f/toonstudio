@@ -31,7 +31,7 @@ import {
 
 
 import { STUDIO_CANVAS_WIDTH } from "../apps/web/src/domains/creator/canvas/studio-canvas-constants";
-import { DEFAULT_CANVAS_H } from "../apps/web/src/domains/creator/studio-pages";
+import { DEFAULT_CANVAS_H } from "../apps/web/src/domains/creator/workspace/pages";
 
 import { DIST_DIR } from "./lib/repo-paths.mjs";
 import { planStudioLifecyclePhysicalCapture } from "./lib/studio-lifecycle-capture-policy.mjs";

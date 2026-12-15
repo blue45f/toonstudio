@@ -8,7 +8,7 @@ import {
   STUDIO_CBZ_MIME,
   StudioCbzError,
   type StudioCbzErrorCode,
-} from "../studio-cbz-interchange";
+} from "../workspace/cbz-interchange";
 import {
   buildStudioPackageArchiveBytes as buildStudioPackageArchiveBytesWithBackend,
 } from "../studio-package-archive";

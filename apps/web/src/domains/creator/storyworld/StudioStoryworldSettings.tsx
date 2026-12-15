@@ -15,7 +15,7 @@ import { useT } from "@/shared/lib/i18n";
 import "./storyworld-status-i18n";
 import { projectStoryworldToStudioProjectStory } from "./studio-storyworld-project-projection";
 
-import { EMPHASIS_PRESETS, REVEAL_PRESETS } from "../studio-motion-fx";
+import { EMPHASIS_PRESETS, REVEAL_PRESETS } from "../timeline/motion-fx";
 import type {
   StoryworldCharacter,
   StoryworldFactDefinition,

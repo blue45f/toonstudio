@@ -18,7 +18,7 @@ import {
 import { useStudioConnectivity } from "./use-studio-connectivity";
 
 const OfflineConflictResolverPanel = React.lazy(
-  () => import("../offline-conflict-crdt/OfflineConflictResolverPanel"),
+  () => import("./tile-clock-crdt/OfflineConflictResolverPanel"),
 );
 
 /** 오프라인 상태에서 미캐시 충돌 해결기 청크 로드가 실패해도 저장·백업 안내는 유지한다. */

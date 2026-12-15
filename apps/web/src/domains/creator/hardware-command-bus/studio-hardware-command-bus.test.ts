@@ -22,11 +22,11 @@ import {
 import {
   StudioSpatialDeviceHubPanel,
   type StudioSpatialDeviceHubPanelProps,
-} from "../spatial-device-hub/StudioSpatialDeviceHubPanel";
+} from "../spatial-device-routing/StudioSpatialDeviceHubPanel";
 import {
   DEFAULT_WATCH_COMPANION_STATE,
   routeWatchCompanionEvent,
-} from "../spatial-device-hub/mac-ipad-watch-companion";
+} from "../spatial-device-routing/mac-ipad-watch-companion";
 import {
   resetStudioStrokeFocusActivityForTests,
   setStudioStrokeFocusActivity,

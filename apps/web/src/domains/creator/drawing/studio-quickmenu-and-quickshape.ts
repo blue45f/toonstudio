@@ -7,7 +7,7 @@ import {
   recognizeCleanroomQuickShape,
   type CleanroomQuickShapeOptions,
   type CleanroomQuickShapeResult,
-} from "../drawing-pro/studio-quickshape-and-colordrop";
+} from "./colordrop-quickshape/studio-quickshape-and-colordrop";
 
 export type QuickMenuActionId =
   | "undo"

@@ -11,9 +11,9 @@ import {
   saveEmeresLibraryItem,
   setEmeresLibraryItemCategory,
   type StudioEmeresLibraryItem,
-} from "../studio-emeres-library";
+} from "../workspace/emeres-library";
 
-import type { EmeresCategory } from "../studio-emeres-templates";
+import type { EmeresCategory } from "../workspace/emeres-templates";
 
 // 인메모리 가짜 저장소 (studio-brush-library.test.ts와 동일 패턴)
 function fakeStorage(initial: Record<string, string> = {}) {

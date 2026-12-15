@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { emptyStudioComicWorldDocument, type StudioComicWorldDocument } from "@toonstudio/contracts/studio-comic-world";
 
 import { useApp } from "@/shared/lib/store";
-import { createStudioProject, trashStudioProject } from "../../studio-project-library-store";
+import { createStudioProject, trashStudioProject } from "../../project/project-library-store";
 import { withLoreEntryDefaults, type StudioLoreEntry } from "../../planning/studio-world-lore";
 import { readStudioWorldLore, saveStudioWorldLoreEntries } from "../../planning/studio-world-lore-store";
 import { StudioComicWorldImports } from "./StudioComicWorldImports";

@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import { createStudioAutoActionsController } from "../studio-auto-actions-controller";
+import { createStudioAutoActionsController } from "../workspace/auto-actions-controller";
 
-import type { StudioAutoActionPlan, StudioAutoActionSet } from "../studio-auto-actions";
-import type { StudioAutoActionsControllerDeps } from "../studio-auto-actions-controller";
+import type { StudioAutoActionPlan, StudioAutoActionSet } from "../workspace/auto-actions";
+import type { StudioAutoActionsControllerDeps } from "../workspace/auto-actions-controller";
 
 /**
  * P2 리뷰 회귀: busy 는 렌더에 캡처된 상태라 `saveNamedCheckpoint` 대기 중의 재클릭을 막지

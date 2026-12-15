@@ -36,7 +36,7 @@
 | 글과 이미지로 생성 | 원고의 AI 배경 생성에서 설명과 세 가지 출력 비율을 선택한다. 선화·풍 변환·캐릭터 참조는 이미지 편집 요청으로 원본 파일과 지시문을 함께 보낸다. | [배경 패널](../../apps/web/src/domains/creator/ai/StudioAiBackgroundPanel.tsx), [클라이언트](../../apps/web/src/domains/creator/ai/studio-ai-client.ts), [전송 계약 테스트](../../apps/web/src/domains/creator/ai/studio-ai-client.test.ts). 이번 비교에서 외부 유료 모델 호출은 수행하지 않았다. |
 | 그림체와 제외 표현 | 제작 스위트의 화풍 편집 화면에서 제외 표현을 확인하고 복사할 수 있다. 생성 도구에 넘길 때는 제외 표현을 입력 문장에 포함한다. | [화풍 편집](../../apps/web/src/domains/creator/ai/StudioAiSuperSuiteModal.tsx), [전달 형식](../../apps/web/src/domains/creator/ai/studio-ai-suite-handoff.ts). 일반 배경 화면의 별도 제외 단어 입력란이나 공급자 전용 negative 필드와의 동등성은 확인하지 않았다. |
 | 생성 장수 | 시나리오 컷 후보 화면은 컷마다 1·2·4장을 고른다. 일반 배경 생성은 요청당 1장이다. | [컷 후보 화면](../../apps/web/src/domains/creator/StudioScenarioCandidateDesk.tsx), [후보별 생성](../../apps/web/src/domains/creator/ai/studio-scenario-image-generation.ts). |
-| 내 보관함 | 생성한 에셋을 저장해 원고에 넣고, 소재 관리에서 검색하거나 다시 삽입한다. 기기 영속 저장소는 SQLite/OPFS를 사용하며 메모리 전용 예외가 있다. | [소재 관리](../../apps/web/src/domains/creator/StudioLocalAssetManager.tsx), [SQLite 저장소](../../apps/web/src/domains/creator/studio-asset-library-sqlite-opfs-repository.ts). 글을 입력하는 즉시 새 이미지를 생성하는 기능과 비공개 모델 품질은 이 점검 범위에서 확인할 수 없었다. |
+| 내 보관함 | 생성한 에셋을 저장해 원고에 넣고, 소재 관리에서 검색하거나 다시 삽입한다. 기기 영속 저장소는 SQLite/OPFS를 사용하며 메모리 전용 예외가 있다. | [소재 관리](../../apps/web/src/domains/creator/StudioLocalAssetManager.tsx), [SQLite 저장소](../../apps/web/src/domains/creator/assets/asset-library-sqlite-opfs-repository.ts). 글을 입력하는 즉시 새 이미지를 생성하는 기능과 비공개 모델 품질은 이 점검 범위에서 확인할 수 없었다. |
 
 [3D Studio Magic 제작사 가이드](https://www.youtube.com/watch?v=D2QyH26UBq8)는 생성 스타일과 컷별 입력을 소개한다. 이번 촬영표는 작가가 실제 장면의 촬영 조건을 다음 공정으로 넘기는 텍스트 출력이다. 경쟁사 생성 엔진과의 동등성, 동일한 결과, 인증 후 편집기 전 기능은 검증 범위 밖이다.
 

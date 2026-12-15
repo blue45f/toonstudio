@@ -1,11 +1,11 @@
 import { Quaternion, Vector3 } from "three";
 
-import { isStudioHumanoidBoneName } from "../../studio-humanoid-bones";
-import { applyCharacterPoseRuntimeV3 } from "../pose-v3/character-pose-runtime-adapter";
+import { isStudioHumanoidBoneName } from "../../vrm/humanoid-bones";
+import { applyCharacterPoseRuntimeV3 } from "../pose-document/character-pose-runtime-adapter";
 import { createCharacterPoseEvaluationVrm } from "./character-pose-preset-document";
 
 import type { VRM } from "@pixiv/three-vrm";
-import type { CharacterPoseDocumentV3 } from "../pose-v3/character-pose-v3";
+import type { CharacterPoseDocumentV3 } from "../pose-document/character-pose";
 
 /** 고정된 접점과 컨트롤을 벗어난 외부 포즈는 원본에 확정하지 않는다. */
 export function assertCharacterPoseConstraintAdmission(source: VRM, previous: CharacterPoseDocumentV3, candidate: CharacterPoseDocumentV3): void {

@@ -6,16 +6,16 @@ import { afterEach, describe, expect, it } from "vitest";
 import {
   createCharacterDocumentV2,
   projectCharacterRecipeV1,
-} from "../document/character-document-v2";
+} from "../document/character-document";
 import {
   migrateCharacterDocumentV2ToV3,
   type CharacterDocumentV3,
-} from "../document/character-document-v3";
-import { CharacterDocumentV3Repository } from "../document/character-document-v3-repository";
+} from "../document/character-document-document";
+import { CharacterDocumentV3Repository } from "../document/character-document-repository";
 import { useCharacterAuthoringAuthority } from "./use-character-authoring-authority";
 
-import type { StudioAsyncKeyValueStore } from "../../studio-local-database";
-import type { CharacterRecipe } from "../../character-shaper/character-shaper-contract";
+import type { StudioAsyncKeyValueStore } from "../../workspace/local-database";
+import type { CharacterRecipe } from "../sculpt-workspace/character-sculpt-contract";
 
 const recipe: CharacterRecipe = {
   version: 1,

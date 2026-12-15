@@ -11,7 +11,7 @@
  *
  * 순수·결정적·입력 무변이 모듈로, DOM/Konva에 직접 의존하지 않는다.
  */
-import type { StudioImageDataLike } from "../studio-filters";
+import type { StudioImageDataLike } from "../filter/filters";
 
 export type PochadeToolMode = "lasso-fill" | "fan-fill" | "line-blend";
 

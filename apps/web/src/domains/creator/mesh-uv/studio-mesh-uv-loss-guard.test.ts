@@ -18,9 +18,9 @@ import {
   workspaceWeldActive,
   type StudioHybridDccWorkspace,
 } from "../hybrid-dcc/studio-hybrid-dcc-workspace";
-import { serializeStudioCommandJournal } from "../studio-command-journal";
+import { serializeStudioCommandJournal } from "../hardware/command-journal";
 import { hashStudioEditableMesh } from "../studio-editable-half-edge-mesh";
-import { applyStudioGeometryAuthorityModifierStack, commitStudioGeometryAuthorityMesh } from "../studio-geometry-authority";
+import { applyStudioGeometryAuthorityModifierStack, commitStudioGeometryAuthorityMesh } from "../workspace/geometry-authority";
 import { evaluateStudioMeshModifierStack, hashStudioMeshModifierStack } from "../studio-mesh-modifier-stack";
 
 function cube() { return workspaceAddUnitCube(createStudioHybridDccWorkspace("uv-loss-guard"), "cube"); }

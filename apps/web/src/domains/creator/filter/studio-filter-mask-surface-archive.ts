@@ -6,8 +6,8 @@ import {
 import {
   STUDIO_PROJECT_ARCHIVE_LIMITS,
   type StudioProjectArchiveLimits,
-} from "../studio-project-archive";
-import { parseStudioProjectFile, type StudioProjectFile } from "../studio-project-file";
+} from "../project/project-archive";
+import { parseStudioProjectFile, type StudioProjectFile } from "../project/project-file";
 
 import { materializeStudioFilterMaskReplayPng } from "./studio-filter-mask-surface-hydrator";
 

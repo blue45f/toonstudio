@@ -6,7 +6,7 @@ import {
 import {
   assertGeneratedVideoActive, generatedVideoDelay, probeGeneratedVideo,
 } from "./generated-video-media";
-import { defaultVideoEncoderProbe, selectStudioVideoCodec } from "../studio-webcodecs-capability";
+import { defaultVideoEncoderProbe, selectStudioVideoCodec } from "../timeline/webcodecs-capability";
 import { planConstantRateTimeline } from "../studio-webcodecs-timeline";
 import { startWebCodecsVideoExport, type WebCodecsVideoExportDeps } from "../export/studio-webcodecs-video-export";
 import { probeAvc1EncoderConfig, startWebCodecsMp4Export } from "../export/studio-webcodecs-mp4-export";

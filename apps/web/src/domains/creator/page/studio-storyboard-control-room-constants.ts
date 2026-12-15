@@ -1,4 +1,4 @@
-import { serializeStoryboardControlRoomCsv, type StoryboardControlFilter, type StoryboardControlRoomRow } from "../studio-storyboard-control-room";
+import { serializeStoryboardControlRoomCsv, type StoryboardControlFilter, type StoryboardControlRoomRow } from "../planning/storyboard-control-room";
 import type { ThumbPageLike } from "../studio-page-thumbs";
 
 export type StoryboardGridPage = ThumbPageLike & {

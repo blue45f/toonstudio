@@ -3,7 +3,7 @@ import { useEffect, useRef } from "react";
 import type {
   StudioExportFindingLocation,
   StudioExportTargetId,
-} from "../studio-export-preflight";
+} from "./export-preflight";
 import { resolveStudioExportPageSelection } from "./studio-export-page-selection";
 import type { ExportFormat } from "./studio-export-presets";
 

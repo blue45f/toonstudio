@@ -4,8 +4,8 @@ import { runInNewContext } from "node:vm";
 import ts from "typescript";
 import { describe, expect, it, vi } from "vitest";
 
+import { STUDIO_DRAFT_CANVAS_PATHNAME } from "../apps/web/src/domains/creator/project/workspace-route";
 import { resolveStudioRoute } from "../apps/web/src/domains/creator/studio-router/studio-route-manifest";
-import { STUDIO_DRAFT_CANVAS_PATHNAME } from "../apps/web/src/domains/creator/studio-workspace-route";
 
 import {
   installStudioCollaborationPreviewSession,

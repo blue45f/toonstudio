@@ -34,10 +34,10 @@
  * correctly and only the clip lands at release, which is exactly today's behaviour and strictly
  * better than standing the whole preview down.
  */
-import { studioLiveTransformClipChanged } from "./studio-live-transform-clip-tracking";
+import { studioLiveTransformClipChanged } from "./live/live-transform-clip-tracking";
 
 import type { StudioNodeLike, StudioSceneNodeLike } from "./canvas/studio-stage-handle-types";
-import type { StudioLiveTransformClipRect } from "./studio-live-transform-clip-tracking";
+import type { StudioLiveTransformClipRect } from "./live/live-transform-clip-tracking";
 
 /**
  * Attr holding this gesture's claim on a container: what it last WROTE, and the value to restore.

@@ -14,8 +14,8 @@
 import { useMemo } from "react";
 import { r3c04StatusText } from "../studio-creator-workflow-status-i18n";
 import type { SeasonPlan } from "@toonstudio/core/production";
-import type { StudioStoryCharacter } from "../studio-story-bible";
-import type { StudioStoryBeat } from "../studio-storyboard-planner";
+import type { StudioStoryCharacter } from "./story-bible";
+import type { StudioStoryBeat } from "./storyboard-planner";
 import type { EpisodePlanWithSynopsis } from "./studio-episode-synopsis";
 import {
   buildSeasonBeatBoard,

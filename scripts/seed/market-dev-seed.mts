@@ -33,13 +33,13 @@ import {
 import {
   projectCreatorMarketplaceRecordToAssets,
   projectCreatorMarketplaceRecordToStudioPack,
-} from "../../apps/web/src/domains/creator/studio-community-marketplace";
+} from "../../apps/web/src/domains/creator/workspace/community-marketplace";
 import {
   validateStudioCreatorPack,
 } from "../../apps/web/src/domains/creator/studio-creator-pack-runtime";
 import {
   findStudioOriginalFreeAsset,
-} from "../../apps/web/src/domains/creator/studio-original-free-asset-packs";
+} from "../../apps/web/src/domains/creator/workspace/original-free-asset-packs";
 import {
   startIsolatedMarketApi,
   stopIsolatedMarketApi,

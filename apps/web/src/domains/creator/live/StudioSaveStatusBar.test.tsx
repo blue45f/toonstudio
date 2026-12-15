@@ -4,14 +4,14 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { registerModalStatusSlot } from "@/shared/lib/modal-status-slot";
-import { StudioSaveStatusBar } from "../StudioSaveStatusBar";
+import { StudioSaveStatusBar } from "../workspace/StudioSaveStatusBar";
 import {
   createStudioSaveSyncSignalStore,
   resolveSaveSyncStatusFromSignals,
   type StudioSaveSyncReceiptRecord,
-} from "../studio-save-sync-signals";
+} from "../workspace/save-sync-signals";
 import type { StudioConnectivitySnapshot } from "../offline/studio-connectivity";
-import type { StudioSaveSyncStatus } from "../studio-operation-recovery-coordinator";
+import type { StudioSaveSyncStatus } from "../workspace/operation-recovery-coordinator";
 
 afterEach(cleanup);
 

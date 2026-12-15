@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { appendComicPage, reviewComicResult } from "../image-tools/comic-image-review";
-import { computeStudioScenarioDraftRelayout } from "../studio-cuttoon-edit/studio-host-canvas-element-helpers";
-import { planStudioScenarioProductionImport } from "../studio-cuttoon-edit/studio-host-wave2-ai-assist-helpers";
-import { layoutScenarioPanels } from "../studio-scenario-layout";
+import { computeStudioScenarioDraftRelayout } from "../cuttoon-edit/studio-host-canvas-element-helpers";
+import { planStudioScenarioProductionImport } from "../cuttoon-edit/studio-host-ai-assist-helpers";
+import { layoutScenarioPanels } from "../workspace/scenario-layout";
 import { createStudioAiComicDirectorSession, hydrateStudioAiComicDirectorSession } from "./studio-ai-comic-director-session";
 import { planStudioComicNativePageInsertion } from "./studio-comic-native-pages";
 import { hydrateStudioComicScriptSource } from "./studio-comic-script-source";

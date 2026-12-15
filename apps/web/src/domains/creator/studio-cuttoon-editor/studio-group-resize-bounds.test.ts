@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { finitePositiveGroupResizeBounds } from "../studio-group-resize-bounds";
+import { finitePositiveGroupResizeBounds } from "../workspace/group-resize-bounds";
 
 import type { StudioGroupUniformResizeBounds } from "../studio-group-uniform-resize";
 

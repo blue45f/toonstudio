@@ -5,7 +5,7 @@ import type {
 import type {
   StudioLivingInkDisplayMode,
   StudioLivingInkMaterialControls,
-} from "./studio-living-ink-gpu-protocol";
+} from "./brush/living-ink-gpu-protocol";
 
 export const STUDIO_LIVING_INK_EXECUTION_PROTOCOL_VERSION = 1 as const;
 export const STUDIO_LIVING_INK_EXECUTION_ENGINE_VERSION =

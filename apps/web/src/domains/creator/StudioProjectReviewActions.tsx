@@ -27,7 +27,7 @@ import {
 import type {
   StudioProjectReviewActionHandlers,
   StudioProjectReviewActionId,
-} from "./studio-project-review-actions";
+} from "./project/project-review-actions";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useT } from "@/shared/lib/i18n";

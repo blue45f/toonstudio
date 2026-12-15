@@ -19,7 +19,7 @@ import {
 import { drawWatermarkOnSlice } from "./studio-export-presets";
 import {
   PublishSpecAutoOptimizeSection,
-} from "../publish/PublishSpecAutoOptimizeSection";
+} from "../publishing/quick-publish/PublishSpecAutoOptimizeSection";
 import {
   StudioExportMenuPanel,
   type StudioExportMenuPackageContext,

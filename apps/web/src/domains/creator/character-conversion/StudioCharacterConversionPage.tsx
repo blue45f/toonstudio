@@ -9,8 +9,8 @@ import { useDocumentTitle } from "@/shared/seo/use-document-title";
 
 import { formatStudio3dByteLimit, resolveStudio3dUploadLimitPolicy } from "../import-safety/studio-3d-upload-limit-policy";
 import { resolveStudioBg3dGlbErrorFromCause } from "../status-i18n/studio-producer-error-i18n-glb";
-import { Studio3dIllustration } from "../studio-3d-ui/Studio3dIllustration";
-import "../studio-3d-ui/studio-3d-illustrated-chrome.css";
+import { Studio3dIllustration } from "../scene-3d/viewport-ui/Studio3dIllustration";
+import "../scene-3d/viewport-ui/studio-3d-illustrated-chrome.css";
 import {
   buildCharacterConversionManifestCsv,
   downloadCharacterConversionCsv,

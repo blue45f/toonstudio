@@ -24,7 +24,7 @@ import {
   type ThumbNode,
   type ThumbPageLike,
 } from "../studio-page-thumbs";
-import { reorderPages, type PageLike } from "../studio-pages";
+import { reorderPages, type PageLike } from "../workspace/pages";
 
 import type { El } from "../studio-element-model";
 import type { StudioPageDndItemProps } from "../StudioPageThumbnails";

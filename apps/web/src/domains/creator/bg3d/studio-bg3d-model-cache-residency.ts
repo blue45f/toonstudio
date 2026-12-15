@@ -2,9 +2,9 @@ import {
   planStudioScene3dResidency,
   type StudioScene3dResidencyCandidate,
   type StudioScene3dResidencyPlan,
-} from "../scene3d/studio-scene3d-residency-policy";
+} from "../scene-3d/core-runtime/studio-scene3d-residency-policy";
 
-import type { BgCustomModelInstance } from "../studio-background-3d-model";
+import type { BgCustomModelInstance } from "../workspace/background-3d-model";
 import type { StudioBg3dModelRootCacheEntry } from "./studio-bg3d-model-runtime-admission";
 
 export class StudioBg3dModelCacheResidencyError extends Error {

@@ -3,8 +3,8 @@ import { createRoot } from "react-dom/client";
 
 import { persistSession } from "../../src/domains/auth/public/session/auth-session-state";
 import { SessionContext } from "../../src/domains/auth/public/session/auth-session-store";
-import { createEmptyProductionWorkspace, type ProductionWorkspace } from "../../src/domains/creator/studio-production/studio-production-workspace-runtime";
-import { StudioProductionTaskBoard } from "../../src/domains/creator/studio-production/StudioProductionTaskBoard";
+import { createEmptyProductionWorkspace, type ProductionWorkspace } from "../../src/domains/creator/production-workflow/studio-production-workspace-runtime";
+import { StudioProductionTaskBoard } from "../../src/domains/creator/production-workflow/StudioProductionTaskBoard";
 import { StudioReviewDraftShelf } from "../../src/domains/creator/virtual-space/StudioReviewDraftShelf";
 import "../../src/app/styles/globals.css";
 

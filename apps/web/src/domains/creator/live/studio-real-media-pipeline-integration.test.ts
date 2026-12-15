@@ -9,19 +9,19 @@ import {
 import {
   createStudioImpastoHeightProvider,
   type StudioImpastoHeightFieldInput,
-} from "../studio-impasto-height-provider";
+} from "../brush/impasto-height-provider";
 import {
   createStudioMultiLightSurfaceRecipe,
   renderStudioMultiLightSurfaceCpuOracle,
   STUDIO_MULTI_LIGHT_SURFACE_COLOR_CONTRACT,
   type StudioMultiLightSurfaceImage,
   type StudioMultiLightSurfaceScalarMap,
-} from "../studio-multi-light-surface-provider";
+} from "../workspace/multi-light-surface-provider";
 import {
   createStudioSpectralPigmentRecipe,
   mixStudioSpectralPigmentRecipe,
   STUDIO_SPECTRAL_PIGMENT_SAMPLE_COUNT,
-} from "../studio-spectral-pigment-mixing-provider";
+} from "../workspace/spectral-pigment-mixing-provider";
 
 function spectrum(
   sample: (wavelengthNm: number) => number,

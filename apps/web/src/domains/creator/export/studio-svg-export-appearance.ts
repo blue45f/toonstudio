@@ -1,4 +1,4 @@
-import { encodeStudioLosslessCanvasSource } from "../studio-lossless-canvas-source";
+import { encodeStudioLosslessCanvasSource } from "../workspace/lossless-canvas-source";
 
 export interface StudioSvgAppearanceExportResult {
   readonly svg: string;

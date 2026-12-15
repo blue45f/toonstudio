@@ -21,7 +21,7 @@ import type {
   StudioGeneric3dAdmissionMessageCode,
   StudioGeneric3dCapabilityDetailCode,
   StudioGeneric3dLimitationDetailCode,
-} from "../studio-generic-3d-model-mode-codes";
+} from "../workspace/generic-3d-model-mode-codes";
 import type {
   StudioGeneric3dAdmissionManifest,
   StudioGeneric3dCapability,
@@ -29,7 +29,7 @@ import type {
   StudioGeneric3dClassification,
   StudioGeneric3dLimitation,
   StudioGeneric3dRigStatus,
-} from "../studio-generic-3d-model-mode";
+} from "../workspace/generic-3d-model-mode";
 
 function resolveProducerError(
   key: string,

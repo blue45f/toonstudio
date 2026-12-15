@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { setStudioCanvasStartDockExpanded } from "./studio-canvas-start-dock-state";
 import { defaultStudioAppSettings } from "../studio-app-settings";
-import { StudioQuickStartPanel } from "../StudioQuickStartPanel";
+import { StudioQuickStartPanel } from "../workspace/StudioQuickStartPanel";
 
 import { useI18n } from "@/shared/lib/i18n";
 

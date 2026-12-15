@@ -4,7 +4,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-libra
 import type { ComponentProps } from "react";
 import { StudioDocumentLayoutContext, type StudioDocumentLayoutRuntime } from "../studio-router/studio-document-layout-context";
 import { StudioLocalToolImportAuthorityContext } from "../toolchain/studio-local-tool-import-authority";
-import type { StudioEditorMutationTicket } from "../studio-editor-scope";
+import type { StudioEditorMutationTicket } from "../workspace/editor-scope";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { StudioToonBridgeClient } from "../toolchain/studio-toonbridge-client";

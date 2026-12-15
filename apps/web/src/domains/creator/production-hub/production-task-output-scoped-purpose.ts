@@ -1,6 +1,6 @@
 import type { ProductionProjectAggregate, ProductionTask, SubmitProductionTaskOutputCommand } from "@toonstudio/core/production";
 import type { StudioScopedWritePolicy, StudioScopedWriteContext } from "@toonstudio/contracts/studio-scoped-write";
-import { getStudioScopedWritePolicy } from "../studio-collab/studio-scoped-write-client";
+import { getStudioScopedWritePolicy } from "../team-collab/studio-scoped-write-client";
 import { taskOutputActorAssignments } from "./production-task-output-model";
 
 export interface TaskOutputScopedPurpose {

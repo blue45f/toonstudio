@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import type { StudioCommentsDocument, StudioCommentThread } from "../studio-comments";
+import type { StudioCommentsDocument, StudioCommentThread } from "../review/comments";
 import {
   createEmptyProductionWorkspace,
   parseProductionWorkspace,
   serializeProductionWorkspace,
   type ProductionTask,
-} from "../studio-production/studio-production-workspace";
+} from "../production-workflow/studio-production-workspace";
 import { MANUSCRIPT_PIN_URGENT_PREFIX } from "./manuscript-pin-feedback-model";
 import {
   applyPinTaskSyncToWorkspace,

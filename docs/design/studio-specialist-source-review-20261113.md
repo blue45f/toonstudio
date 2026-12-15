@@ -123,7 +123,7 @@
 | 소유 소스 | 판정 근거 |
 | --- | --- |
 | [creator-showcase-redirects.tsx](../../apps/web/src/app/routes/groups/creator-showcase-redirects.tsx) | Showcase 정문으로 전달하는 호환 화면이다. |
-| [CharacterShaperLandingPage.tsx](../../apps/web/src/domains/creator/CharacterShaperLandingPage.tsx) | 공개 안내/editor=open을 분리한다. PC·모바일 기존6카테고리를 유지하며 새3분류 rail은 tablet 분기다. |
+| [CharacterShaperLandingPage.tsx](../../apps/web/src/domains/creator/CharacterSculptLandingPage.tsx) | 공개 안내/editor=open을 분리한다. PC·모바일 기존6카테고리를 유지하며 새3분류 rail은 tablet 분기다. |
 | [CreateStartPage.tsx](../../apps/web/src/domains/creator/CreateStartPage.tsx) | 두 핵심 선택과 section별 별도 시작 화면이다. |
 | [StudioToolsCompanionPage.tsx](../../apps/web/src/domains/creator/StudioToolsCompanionPage.tsx) | effectiveSurface·mode로 작업/내비게이터/검수/참고를 hidden 분기한다. 창 배치는 details다. |
 | [CreatorInferencePage.tsx](../../apps/web/src/domains/creator/ai/CreatorInferencePage.tsx) | 개인 AI Runtime 정문으로 넘기는 호환 표면이다. |
@@ -132,7 +132,7 @@
 | [CreatorAnalyticsPage.tsx](../../apps/web/src/domains/creator/analytics/CreatorAnalyticsPage.tsx) | 조회/유입/리텐션은 동일 분석 결과다. 로그인/오류/예시 opt-in을 분기한다. |
 | [AnchorLabPage.tsx](../../apps/web/src/domains/creator/anchor-consistency/ui/AnchorLabPage.tsx) | 기본 입력·후보 검토 앞 비교 알고리즘을 고급 설정으로 접었다. 실제 열기·선택을 확인했다. |
 | [BranchingCuttoonLabPage.tsx](../../apps/web/src/domains/creator/branching-cuttoon/BranchingCuttoonLabPage.tsx) | edit/play 분기를 유지하며 분기 검증을 별도 disclosure로 옮겼다. |
-| [StudioBrushLabPage.tsx](../../apps/web/src/domains/creator/brush-lab/StudioBrushLabPage.tsx) | 고르기/조절/입력·엔진/질감·톤 4 URL과 미저장 인스턴스·recipe 재선택 경계 회귀를 추가했다. |
+| [StudioBrushLabPage.tsx](../../apps/web/src/domains/creator/brush/stroke-sandbox/StudioBrushLabPage.tsx) | 고르기/조절/입력·엔진/질감·톤 4 URL과 미저장 인스턴스·recipe 재선택 경계 회귀를 추가했다. |
 | [StudioCharacterConversionPage.tsx](../../apps/web/src/domains/creator/character-conversion/StudioCharacterConversionPage.tsx) | 변환 방향→원본→설정→미리보기·실행의 한 작업이다. 렌더 패스는 결과 안에서 선택한다. |
 | [CreatorEcosystemPage.tsx](../../apps/web/src/domains/creator/ecosystem/CreatorEcosystemPage.tsx) | 11 topic panel은 active·hidden으로 하나씩 읽으며 SectionTabs/footer로 이동한다. |
 | [CreatorEcosystemViewerPage.tsx](../../apps/web/src/domains/creator/ecosystem/CreatorEcosystemViewerPage.tsx) | loaded.kind별 beta 검토/review/제작 과정을 상호배타 렌더한다. 파일 전에는 빈 상태다. |

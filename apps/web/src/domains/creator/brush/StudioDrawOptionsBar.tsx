@@ -44,8 +44,8 @@ import {
   nearestStudioBrushOpacityChip,
   nearestStudioBrushSizeChip,
   resolveStudioBrushPresetOperation,
-} from "../studio-brush";
-import { studioBrushTrayItem } from "../studio-creative-ux";
+} from "./brush";
+import { studioBrushTrayItem } from "../workspace/creative-ux";
 import {
   StudioOpacityGlyph,
   StudioPostCorrectGlyph,
@@ -61,13 +61,13 @@ import { studioToolHintFromLabel } from "../studio-tool-hints";
 import {
   STUDIO_ERASE_TO_INTERSECTION_LABEL,
   STUDIO_ERASE_TO_INTERSECTION_TIP,
-} from "../studio-vector-erase-to-intersection-apply";
-import { StudioDualColorWell } from "../StudioDualColorWell";
+} from "../drawing/vector-erase-to-intersection-apply";
+import { StudioDualColorWell } from "../workspace/StudioDualColorWell";
 import {
   StudioLivingInkControls,
   type StudioLivingInkControlsProps,
 } from "../StudioLivingInkControls";
-import { StudioToolHintTarget } from "../StudioToolHint";
+import { StudioToolHintTarget } from "../inspector/StudioToolHint";
 
 import { STUDIO_BRUSH_SIZE_RANGE } from "./studio-draw-ux";
 import { MATERIAL_BRUSH_OPACITY_RANGE, MATERIAL_BRUSH_STROKE_WIDTH_RANGE } from "./studio-brush-library";
@@ -77,7 +77,7 @@ import { StudioPreciseNumberInput } from "./StudioPreciseNumberInput";
 
 import type { StudioBrushSlot } from "./studio-brush-slots";
 import type { StudioStabilizerMode } from "./studio-stroke-stabilizer";
-import type { StudioBrushTrayItem } from "../studio-creative-ux";
+import type { StudioBrushTrayItem } from "../workspace/creative-ux";
 
 import { cn } from "@/shared/lib/utils";
 

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
-import type { BgPrimitive } from "../studio-background-3d-metadata";
-import type { BgCustomModelInstance } from "../studio-background-3d-model";
+import type { BgPrimitive } from "../workspace/background-3d-metadata";
+import type { BgCustomModelInstance } from "../workspace/background-3d-model";
 import { createStudioBg3dHistorySnapshot } from "./studio-bg3d-editor-derivations";
 import { createStudioBg3dGeneratedPartsCommand } from "./studio-bg3d-generated-parts-command";
 import {

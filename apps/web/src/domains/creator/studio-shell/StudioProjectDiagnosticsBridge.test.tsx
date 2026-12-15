@@ -8,14 +8,14 @@ import {
   STUDIO_PROJECT_DIAGNOSTICS_FAILED_EVENT,
   STUDIO_PROJECT_DIAGNOSTIC_SOURCE_UPDATED_EVENT,
   writeStudioProjectDiagnosticSource,
-} from "../studio-project-diagnostic-source-store";
+} from "../project/project-diagnostic-source-store";
 import {
   STUDIO_PROJECT_READINESS_REQUEST_EVENT,
   STUDIO_PROJECT_READINESS_UPDATED_EVENT,
   readStudioProjectReadinessSnapshot,
-} from "../studio-project-readiness-store";
+} from "../project/project-readiness-store";
 
-import type { StudioProjectDiagnosticSource } from "../studio-project-diagnostics";
+import type { StudioProjectDiagnosticSource } from "../project/project-diagnostics";
 
 function source(): StudioProjectDiagnosticSource {
   return {

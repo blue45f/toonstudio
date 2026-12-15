@@ -60,7 +60,7 @@ import {
   type WebtoonStyleTransferPresetId,
 } from "./assist/assist-competitor-full-suite";
 import type { WebtoonProductionAssistInput } from "./assist/assist-webtoon-production-schemas";
-import { StudioPhase6EcosystemSuitePanel } from "./StudioPhase6EcosystemSuitePanel";
+import { StudioPhase6EcosystemSuitePanel } from "./StudioEcosystemSuitePanel";
 import { StudioRea15PlatformsWorkbenchPanel } from "./StudioRea15PlatformsWorkbenchPanel";
 
 export type CompetitorSuiteTabId =

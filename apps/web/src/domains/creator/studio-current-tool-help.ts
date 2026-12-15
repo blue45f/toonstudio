@@ -19,7 +19,7 @@
 
 import { STUDIO_COMMAND_CATALOG } from "./studio-command-catalog";
 import { searchStudio } from "./studio-command-search";
-import { studioGuidedHelpArticleForCommand } from "./studio-guided-help";
+import { studioGuidedHelpArticleForCommand } from "./drawing/guided-help";
 
 import type { StudioCommandCatalogEntry } from "./studio-command-catalog";
 import type { StudioSearchEntry } from "./studio-command-search";

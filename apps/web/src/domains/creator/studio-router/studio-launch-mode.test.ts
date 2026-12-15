@@ -6,7 +6,7 @@ import {
   readStudioLaunchDensity,
   readStudioLaunchPrimaryTool,
   STUDIO_LAUNCH_DENSITY_BY_UI_MODE,
-} from "../studio-launch-mode";
+} from "../workspace/launch-mode";
 
 describe("studio launch density mapping (BLUEPRINT §4.1: existing uiMode mapping, pinned)", () => {
   it("declares the full uiMode alias table in one place", () => {

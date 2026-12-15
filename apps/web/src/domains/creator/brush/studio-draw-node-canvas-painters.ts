@@ -13,13 +13,13 @@ import {
   type FxPastelDab,
   type StudioFxLuminousBrushId,
   type StudioIncrementalFxPressurePathBuilder,
-} from "../studio-fx-brush";
+} from "../workspace/fx-brush";
 import {
   traceStudioHighlighterWashDetail,
   traceStudioHighlighterWashPlan,
   type StudioHighlighterWashPlan,
-} from "../studio-highlighter-wash-ribbon";
-import type { StudioRetainedMediaRibbonPlan } from "../studio-retained-media-ribbon";
+} from "../workspace/highlighter-wash-ribbon";
+import type { StudioRetainedMediaRibbonPlan } from "../workspace/retained-media-ribbon";
 
 import type { StudioBrushAliasPencilPass } from "./studio-brush-alias-profile";
 import type { StudioCalligraphyRibbonPlan } from "./studio-calligraphy-ribbon";

@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { ShowcasePage } from "../ShowcasePage";
+import { ShowcasePage } from "../workspace/ShowcasePage";
 import { buildShowcaseViewSpecCsv } from "./showcase-view-csv";
 
 const creatorClient = vi.hoisted(() => ({

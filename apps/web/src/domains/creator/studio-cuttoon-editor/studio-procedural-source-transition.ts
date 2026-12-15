@@ -1,7 +1,7 @@
 import { assertStudioAuthoringDocument } from "@toonstudio/contracts/studio-authoring-reader";
 import { parseStudioProceduralSvgSource, studioProceduralSvgRenderUri } from "@toonstudio/contracts/studio-procedural-svg";
 import type { El, FrameEl } from "../studio-element-model";
-import type { PageState } from "../studio-page-state";
+import type { PageState } from "../project/page-state";
 
 function frameShapeIsAffine(before: FrameEl, after: FrameEl): boolean {
   if (!before.points || !after.points || before.points.length !== after.points.length

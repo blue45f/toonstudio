@@ -1,18 +1,18 @@
 import { resolveStudioFileImageAppend } from "../layer/studio-file-image-append";
 import { studioPageCanvasWidth } from "../canvas/studio-page-canvas-size";
-import { studioEditorInstanceKey } from "../studio-editor-scope";
-import { readStudioProjectDocuments, validIdentity } from "../studio-project-document-reader";
-import { readStudioProjectLibrary } from "../studio-project-library-reader";
-import { studioWorkspaceDocumentIdentity } from "../studio-workspace-route";
+import { studioEditorInstanceKey } from "../workspace/editor-scope";
+import { readStudioProjectDocuments, validIdentity } from "../project/project-document-reader";
+import { readStudioProjectLibrary } from "../project/project-library-reader";
+import { studioWorkspaceDocumentIdentity } from "../project/workspace-route";
 import type { StudioDocumentLayoutRuntime } from "../studio-router/studio-document-layout-context";
 import { studioLineartHandoffs } from "../generative/creative-tools/creative-lineart-handoff";
 import { placeCreativeLineart, traceCreativeLineart } from "../generative/creative-tools/creative-lineart-trace";
 import type { Dispatch, RefObject, SetStateAction } from "react";
-import type { StudioEditorMutationTicket } from "../studio-editor-scope";
-import type { Tool } from "../studio-editor-tool-model";
+import type { StudioEditorMutationTicket } from "../workspace/editor-scope";
+import type { Tool } from "../workspace/editor-tool-model";
 import type { El } from "../studio-element-model";
-import type { PageState } from "../studio-page-state";
-import type { StudioWorkspaceRoute } from "../studio-workspace-route";
+import type { PageState } from "../project/page-state";
+import type { StudioWorkspaceRoute } from "../project/workspace-route";
 
 /** 실제 세션과 같은 18개 필드 계약만 연결한다. 권한 ticket·페이지 patch·commit 결과의 의미는 그대로 유지한다. */
 export interface StudioLineartEditor {

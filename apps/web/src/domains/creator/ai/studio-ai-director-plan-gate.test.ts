@@ -10,7 +10,7 @@ import {
   evaluateComicDirectorPreRenderPlan,
   resolvePreviousCutVisualAnchor,
 } from "./studio-ai-director-plan-gate";
-import type { ScenarioPreviewItem } from "../studio-scenario-layout";
+import type { ScenarioPreviewItem } from "../workspace/scenario-layout";
 
 function makeScene(overrides: Partial<ScenarioPreviewItem> = {}): ScenarioPreviewItem {
   return {

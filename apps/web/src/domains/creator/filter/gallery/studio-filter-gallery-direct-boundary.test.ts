@@ -5,7 +5,7 @@ import {
   createStudioImageFilterWorkerSession,
   runStudioImageFilterWorker,
   studioImageFilterRequiresWorker,
-} from "../../studio-image-filter-worker-client";
+} from "../../workspace/image-filter-worker-client";
 
 import { applyStudioFilterGalleryStack } from "./studio-filter-gallery-engine";
 import { findStudioFilterGalleryEffect } from "./studio-filter-gallery-registry";

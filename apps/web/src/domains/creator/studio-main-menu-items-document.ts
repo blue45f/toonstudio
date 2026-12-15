@@ -43,7 +43,7 @@ import {
 import { STUDIO_EDIT_MENU_COMMANDS } from "./studio-edit-controls";
 
 import type { StudioMainMenuItemContext } from "./studio-main-menu-contract";
-import type { StudioMainMenuItem } from "./studio-main-menu-model";
+import type { StudioMainMenuItem } from "./workspace/main-menu-model";
 
 export function buildStudioFileMenuItems({
   state,

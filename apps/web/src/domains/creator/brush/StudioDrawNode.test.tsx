@@ -2,8 +2,8 @@
 
 import { act, cleanup, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createBrushStudioV6Program } from "../brush-lab/brush-studio-v6-engine";
-import { createBrushStudioV6ProductBrush } from "../brush-lab/brush-studio-v6-product-bridge";
+import { createBrushStudioV6Program } from "./stroke-sandbox/brush-studio-engine";
+import { createBrushStudioV6ProductBrush } from "./stroke-sandbox/brush-studio-product-bridge";
 
 
 import { exportPageToSvg } from "../export/studio-svg-export";
@@ -11,18 +11,18 @@ import {
   planStudioCausalDynamicBrushDepositSegmentsV3,
   planStudioCausalDynamicBrushDepositsV2,
   STUDIO_CAUSAL_DYNAMIC_BRUSH_MAX_DABS,
-} from "../studio-causal-dynamic-brush-deposit-v2";
+} from "../workspace/causal-dynamic-brush-deposit";
 import {
   clearStudioDynamicCoverageCommittedCache,
   studioDynamicCoverageCommittedCacheStats,
 } from "../studio-dynamic-brush-coverage-renderer";
-import { planGlowBrushPasses, planNeonBrushPasses } from "../studio-fx-brush";
-import { STUDIO_MATERIAL_PRESSURE_MODEL_CANONICAL_V1 } from "../studio-material-pressure-model";
+import { planGlowBrushPasses, planNeonBrushPasses } from "../workspace/fx-brush";
+import { STUDIO_MATERIAL_PRESSURE_MODEL_CANONICAL_V1 } from "./material-pressure-model";
 import {
   captureStudioOutlineStrokeContractV1,
   planStudioPerfectFreehandRender,
-} from "../studio-outline-stroke-contract";
-import { peekStudioPerfectFreehandStroker } from "../studio-perfect-freehand";
+} from "../workspace/outline-stroke-contract";
+import { peekStudioPerfectFreehandStroker } from "../workspace/perfect-freehand";
 
 import {
   applyStudioBrushAliasWatercolorMaterial,
@@ -48,7 +48,7 @@ import { STUDIO_WET_RIBBON_OPACITY_BUCKET_COUNT, planStudioWetRibbonCarrier  } f
 import { STUDIO_PENCIL_RIBBON_ALPHA_BUCKET_COUNT, StudioDrawNode } from "./StudioDrawNode";
 
 import type { DrawEl } from "../studio-element-model";
-import type { StudioPatternSpec } from "../studio-pattern-fill";
+import type { StudioPatternSpec } from "../workspace/pattern-fill";
 
 interface CapturedKonvaNode {
   kind: string;
@@ -310,8 +310,8 @@ vi.mock("react-konva/lib/ReactKonvaCore", async () => {
   };
 });
 
-vi.mock("../studio-pattern-fill", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("../studio-pattern-fill")>();
+vi.mock("../workspace/pattern-fill", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../workspace/pattern-fill")>();
   return {
     ...actual,
     // Scale is applied through Konva props and intentionally does not change the tile bitmap URL.
@@ -323,8 +323,8 @@ vi.mock("../studio-pattern-fill", async (importOriginal) => {
   };
 });
 
-vi.mock("../studio-causal-watercolor-brush", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("../studio-causal-watercolor-brush")>();
+vi.mock("../workspace/causal-watercolor-brush", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../workspace/causal-watercolor-brush")>();
   return {
     ...actual,
     planCausalWatercolorBrushDabs: watercolorCapture.causalPlan,
@@ -466,7 +466,7 @@ function expectPencilAlphaLadder(
 
 async function flushStampRenderer(): Promise<void> {
   await act(async () => {
-    await import("../StudioStampDrawShape");
+    await import("../workspace/StudioStampDrawShape");
   });
 }
 
@@ -840,7 +840,7 @@ describe("StudioDrawNode orchestration", () => {
   });
 
   it("renders G-pen aliases as distinct single-outline curves instead of capped segments", async () => {
-    const { loadStudioPerfectFreehandStroker } = await import("../studio-perfect-freehand");
+    const { loadStudioPerfectFreehandStroker } = await import("../workspace/perfect-freehand");
     await act(async () => {
       await loadStudioPerfectFreehandStroker();
     });
@@ -903,7 +903,7 @@ describe("StudioDrawNode orchestration", () => {
     penView.unmount();
     konvaCapture.nodes.length = 0;
 
-    const { loadStudioPerfectFreehandStroker } = await import("../studio-perfect-freehand");
+    const { loadStudioPerfectFreehandStroker } = await import("../workspace/perfect-freehand");
     await act(async () => {
       await loadStudioPerfectFreehandStroker();
     });
@@ -3092,7 +3092,7 @@ describe("StudioDrawNode perfect-freehand outline brush", () => {
   it("falls back to a clean Line before the stroker chunk loads, then swaps to a filled Path", async () => {
     // 로더 상태는 모듈 전역이라 이 파일에서는 아직 로드 전이다 — 폴백 계약을 먼저 검증한다.
     const { peekStudioPerfectFreehandStroker, loadStudioPerfectFreehandStroker } =
-      await import("../studio-perfect-freehand");
+      await import("../workspace/perfect-freehand");
     const alreadyLoaded = peekStudioPerfectFreehandStroker() !== null;
     if (alreadyLoaded) {
       return;
@@ -3121,7 +3121,7 @@ describe("StudioDrawNode perfect-freehand outline brush", () => {
   });
 
   it("keeps very short perfect strokes on Line fallback even after stroker loads", async () => {
-    const { loadStudioPerfectFreehandStroker } = await import("../studio-perfect-freehand");
+    const { loadStudioPerfectFreehandStroker } = await import("../workspace/perfect-freehand");
     await act(async () => {
       await loadStudioPerfectFreehandStroker();
     });
@@ -3141,7 +3141,7 @@ describe("StudioDrawNode perfect-freehand outline brush", () => {
   });
 
   it("keeps pressure geometry for a very short G-pen flick", async () => {
-    const { loadStudioPerfectFreehandStroker } = await import("../studio-perfect-freehand");
+    const { loadStudioPerfectFreehandStroker } = await import("../workspace/perfect-freehand");
     await act(async () => {
       await loadStudioPerfectFreehandStroker();
     });
@@ -3160,7 +3160,7 @@ describe("StudioDrawNode perfect-freehand outline brush", () => {
   });
 
   it("keeps legacy missing-pressure G-pen at the historical 0.6 fallback without draft drift", async () => {
-    const { loadStudioPerfectFreehandStroker } = await import("../studio-perfect-freehand");
+    const { loadStudioPerfectFreehandStroker } = await import("../workspace/perfect-freehand");
     await act(async () => {
       await loadStudioPerfectFreehandStroker();
     });
@@ -3184,7 +3184,7 @@ describe("StudioDrawNode perfect-freehand outline brush", () => {
   });
 
   it("renders both perfect profiles as distinct deterministic outlines once loaded", async () => {
-    const { loadStudioPerfectFreehandStroker } = await import("../studio-perfect-freehand");
+    const { loadStudioPerfectFreehandStroker } = await import("../workspace/perfect-freehand");
     await act(async () => {
       await loadStudioPerfectFreehandStroker();
     });

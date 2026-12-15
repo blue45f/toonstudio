@@ -20,10 +20,10 @@ import {
   resolveBubbleLineHeight,
 } from "./lettering/studio-bubble-text-fit";
 import { hasControlCharacter, PLACEHOLDER_PATTERNS } from "./lettering/studio-dialogue-finish-rules";
-import { hasContiguousLayerGroups, missingLayerGroupIds } from "./studio-layers";
+import { hasContiguousLayerGroups, missingLayerGroupIds } from "./layer/layers";
 import { normalizePageReviewState } from "./studio-page-review";
 
-import type { StudioCommentsDocument } from "./studio-comments";
+import type { StudioCommentsDocument } from "./review/comments";
 import type {
   BubbleEl,
   DrawEl,
@@ -32,8 +32,8 @@ import type {
   StudioDialogueRubySpan,
   TextEl,
 } from "./studio-element-model";
-import type { LayerGroup } from "./studio-layers";
-import type { PageState } from "./studio-page-state";
+import type { LayerGroup } from "./layer/layers";
+import type { PageState } from "./project/page-state";
 
 export const STUDIO_FINISH_QUALITY_VERSION = 1 as const;
 export const STUDIO_FINISH_QUALITY_MAX_ISSUES = 500;

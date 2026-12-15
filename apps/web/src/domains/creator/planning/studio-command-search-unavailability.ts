@@ -13,10 +13,10 @@ import { TerminologyIndex } from "@toonstudio/studio-command-registry";
 
 import type { UnavailableStudioFeatureMatch } from "@/shared/components/unified-search";
 
-import { STUDIO_FEATURE_TUTORIALS } from "../studio-feature-tutorials";
+import { STUDIO_FEATURE_TUTORIALS } from "../workspace/feature-tutorials";
 import { buildStudioSearchIndex, searchStudio } from "../studio-command-search";
 
-import type { StudioCommandExecutionBinding } from "../studio-command-execution-registry";
+import type { StudioCommandExecutionBinding } from "../hardware/command-execution-registry";
 import type { StudioSearchEntry, StudioSearchIndex } from "../studio-command-search";
 import type { StudioInspectorFocusTarget } from "../studio-inspector-focus";
 import type {

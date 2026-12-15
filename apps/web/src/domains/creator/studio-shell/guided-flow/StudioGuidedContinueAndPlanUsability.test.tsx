@@ -13,18 +13,18 @@ import {
 } from "@/shared/lib/webtoon-production-onboarding";
 
 import { CreateStartPage } from "../../CreateStartPage";
-import { readStudioExactResumeContext, writeStudioExactResumeContext } from "../../studio-exact-resume-context";
+import { readStudioExactResumeContext, writeStudioExactResumeContext } from "../../workspace/exact-resume-context";
 import type {
   StudioProjectCollaboration,
   StudioProjectPurpose,
   StudioProjectStartPoint,
-} from "../../studio-project-definition";
-import { createStudioProjectDocument } from "../../studio-project-document-store";
+} from "../../project/project-definition";
+import { createStudioProjectDocument } from "../../project/project-document-store";
 import {
   createStudioProject,
   markStudioProjectOpened,
   readStudioProjectLibrary,
-} from "../../studio-project-library-store";
+} from "../../project/project-library-store";
 import { StudioNewIntegratedPage as StudioProjectCreatePage } from "../StudioProjectCreatePage";
 import { CreateStartContinueSection } from "./CreateStartContinueSection";
 import { StudioCreateProductionPlanSection } from "./StudioCreateProductionPlanSection";

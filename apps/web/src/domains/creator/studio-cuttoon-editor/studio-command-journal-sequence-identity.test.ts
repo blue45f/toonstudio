@@ -10,7 +10,7 @@ import {
   type StudioCommandJournal,
   type StudioCommandJournalErrorCode,
   type StudioCommandJsonValue,
-} from "../studio-command-journal";
+} from "../hardware/command-journal";
 import {
   STUDIO_COMMAND_IDENTITY_POLICY_KEY as POLICY_KEY,
   STUDIO_COMMAND_SEQUENCE_IDENTITY_POLICY as SEQUENCE_POLICY,

@@ -8,7 +8,7 @@ import { createElement, useEffect, useEffectEvent, useMemo, useRef, useState } f
 import ts from "typescript";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { readStudioWorkspaceDeviceSignalsFromGlobals } from "../studio-workspace-device-signals";
+import { readStudioWorkspaceDeviceSignalsFromGlobals } from "../project/workspace-device-signals";
 import {
   DEFAULT_STUDIO_WORKSPACE_STATE, captureStudioWorkspaceDeviceLayout,
   normalizeStudioWorkspaceLayout, resolveStudioWorkspaceControlSide,

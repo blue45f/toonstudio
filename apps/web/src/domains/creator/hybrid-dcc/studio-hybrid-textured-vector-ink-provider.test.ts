@@ -4,7 +4,7 @@ import {
   createStudioVectorInkGeometry,
   type StudioVectorInkGeometryArtifact,
   type StudioVectorInkSampleCandidate,
-} from "../studio-vector-ink-geometry";
+} from "../drawing/vector-ink-geometry";
 
 import {
   createStudioHybridTexturedVectorInkProvider,

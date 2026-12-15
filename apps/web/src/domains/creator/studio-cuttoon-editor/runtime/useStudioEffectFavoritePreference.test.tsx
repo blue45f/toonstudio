@@ -7,7 +7,7 @@ import {
   createStudioEffectId,
   normalizeStudioEffectFavoriteState,
   type StudioEffectFavoriteState,
-} from "../../studio-effect-favorites";
+} from "../../workspace/effect-favorites";
 import { useStudioPreferencesRuntime } from "./useStudioPreferencesRuntime";
 
 const repository = vi.hoisted(() => ({

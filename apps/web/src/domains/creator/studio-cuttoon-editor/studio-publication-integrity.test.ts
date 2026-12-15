@@ -4,7 +4,7 @@ import {
   hashStudioPublicationPages,
   resolveStudioPublicationOrigin,
   writeStudioPublicationIntegrity,
-} from "../studio-publication-integrity";
+} from "../workspace/publication-integrity";
 
 import {
   readCreatorPublicationAudit,

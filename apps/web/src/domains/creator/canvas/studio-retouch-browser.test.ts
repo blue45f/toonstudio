@@ -9,7 +9,7 @@ import {
   loadStudioRetouchSourceImage,
   runStudioDodgeBurnRetouch,
   runStudioWetMixRetouch,
-} from "../studio-retouch-browser";
+} from "../workspace/retouch-browser";
 
 class FakeFileReader {
   error: DOMException | null = null;

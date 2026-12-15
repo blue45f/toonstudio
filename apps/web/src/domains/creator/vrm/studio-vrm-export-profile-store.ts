@@ -12,7 +12,7 @@ import {
   type StudioVrmExportProfile,
 } from "./studio-vrm-generate-export-meta";
 
-import type { StudioAsyncKeyValueStore } from "../studio-local-database";
+import type { StudioAsyncKeyValueStore } from "../workspace/local-database";
 
 export const STUDIO_VRM_EXPORT_PROFILE_NAMESPACE = "studio-vrm-export-profile-v1";
 const PROFILE_KEY = "profile";
@@ -31,7 +31,7 @@ export type StudioVrmExportProfileStoreOptions = {
 };
 
 async function acquireDefaultStore(): Promise<StudioAsyncKeyValueStore> {
-  const { acquireStudioLocalDatabase } = await import("../studio-local-database-runtime");
+  const { acquireStudioLocalDatabase } = await import("../workspace/local-database-runtime");
   const database = await acquireStudioLocalDatabase();
   return database.asAsyncKeyValueStore(STUDIO_VRM_EXPORT_PROFILE_NAMESPACE);
 }

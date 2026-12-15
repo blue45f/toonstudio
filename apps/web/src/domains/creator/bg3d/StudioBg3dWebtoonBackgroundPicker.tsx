@@ -42,7 +42,7 @@ import {
   type StudioBg3dMoodId,
   type StudioBg3dWebtoonUniverseId,
   type StudioBg3dWorldBuildResult,
-} from "./studio-bg3d-webtoon-world-shaper";
+} from "./studio-bg3d-webtoon-world-sculpt";
 import {
   STUDIO_ASSET3D_ISOMETRIC_DIORAMA_SCENES,
   STUDIO_ASSET3D_WEBTOON_PROP_ASSETS,
@@ -61,7 +61,7 @@ import {
 } from "./studio-bg3d-rea-webtoon-background-engine";
 import { StudioBg3dBackgroundObjectClusterSection } from "./StudioBg3dBackgroundObjectClusterSection";
 
-import type { BgPrimitive } from "../studio-background-3d-metadata";
+import type { BgPrimitive } from "../workspace/background-3d-metadata";
 
 /** 호스트가 현재 카메라(월드 좌표)를 넘겨 주는 모양. 자동 단면 판정에만 쓴다. */
 export interface StudioBg3dWebtoonCameraView {

@@ -19,14 +19,14 @@ import {
   studioFilterCatalogEntry,
   studioFilterGroupLabel,
 } from "./filter/studio-filter-catalog";
-import { StudioSmartGradientMapPanel } from "./StudioGradientMapPanel";
+import { StudioSmartGradientMapPanel } from "./workspace/StudioGradientMapPanel";
 import { StudioFilterFocusPad, StudioFilterSeedButton } from "./filter/StudioFilterSeedAndCenterControls";
 import { StudioSmartFilterUnionControls } from "./filter/StudioSmartFilterUnionControls";
 import {
   duplicateStudioEffectEntry,
   resetStudioEffectEntry,
-} from "./studio-effects-workspace";
-import { studioSmartFilterMutationError } from "./studio-smart-filter-mutation";
+} from "./workspace/effects-workspace";
+import { studioSmartFilterMutationError } from "./workspace/smart-filter-mutation";
 import {
   STUDIO_ADJUSTMENT_ADDABLE_ENGINE_IDS,
   STUDIO_ADJUSTMENT_ENGINE_IDS,
@@ -41,10 +41,10 @@ import {
   type StudioAdjustmentEngineId,
   type StudioAdjustmentEntry,
   type StudioAdjustmentStack,
-} from "./studio-adjustment-stack";
-import { STUDIO_POSTERIZE_MAX_LEVELS } from "./studio-filters";
+} from "./filter/adjustment-stack";
+import { STUDIO_POSTERIZE_MAX_LEVELS } from "./filter/filters";
 import { StudioEffectsWorkspacePanel } from "./StudioEffectsWorkspacePanel";
-import { StudioToolHintTarget } from "./StudioToolHint";
+import { StudioToolHintTarget } from "./inspector/StudioToolHint";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { cn } from "@/shared/lib/utils";

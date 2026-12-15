@@ -1,17 +1,17 @@
 import { r3c07StatusText } from "./studio-panel-extended-status-i18n";
-import { studioToolbarProfileMatches, studioToolbarProfileNameError } from "./studio-toolbar-profile-names";
-import { StudioToolbarProfileManager } from "./StudioToolbarProfileManager";
+import { studioToolbarProfileMatches, studioToolbarProfileNameError } from "./inspector/toolbar-profile-names";
+import { StudioToolbarProfileManager } from "./inspector/StudioToolbarProfileManager";
 import { ArrowDown, ArrowUp, ChevronsDown, ChevronsUp, GripVertical, Search } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import {
   DEFAULT_STUDIO_RAIL_TOOL_ORDER, isStudioRailToolId, studioRailToolLabel,
   type StudioRailToolId, type StudioToolbarPreferences, type StudioToolbarView,
 } from "./studio-app-settings";
-import { matchesStudioRailToolQuery } from "./studio-rail-tool-search";
+import { matchesStudioRailToolQuery } from "./inspector/rail-tool-search";
 import {
   configuredStudioToolbar, moveStudioToolbarTool, pinAllStudioToolbarTools,
   pinStudioToolbarTools, STUDIO_TOOLBAR_PRESETS, unpinStudioToolbarTools,
-} from "./studio-toolbar-configuration";
+} from "./inspector/toolbar-configuration";
 import { useT } from "@/shared/lib/i18n";
 
 const action = "min-h-11 rounded-lg border border-line px-3 text-xs text-fg hover:bg-raised focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-45";

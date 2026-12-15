@@ -12,7 +12,7 @@
  */
 import { readBrowserPreference, writeBrowserPreference, type StorageResolver } from "@/shared/lib/browser-preferences";
 
-import type { SmudgeMixModel, SmudgeStrokeOptions } from "../studio-smudge";
+import type { SmudgeMixModel, SmudgeStrokeOptions } from "../workspace/smudge";
 
 export const STUDIO_SMUDGE_MIX_SETTINGS_VERSION = 1 as const;
 export const STUDIO_SMUDGE_MIX_SETTINGS_STORAGE_KEY = "toonstudio:smudge-mix-settings:v1";

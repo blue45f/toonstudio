@@ -30,10 +30,10 @@ import { StudioComicOcrError } from "./onnx-comic-ocr/studio-comic-ocr-types";
 import {
   STUDIO_ANIMEGAN_MODEL_BYTE_LENGTHS,
   type StudioAnimeganStyleKind,
-} from "./studio-onnx-animegan";
+} from "./wasm64/onnx-animegan";
 import {
   STUDIO_REALESRGAN_MODEL_BYTE_LENGTH,
-} from "./studio-onnx-realesrgan";
+} from "./wasm64/onnx-realesrgan";
 import {
   STUDIO_SLIMSAM_DECODER_BYTE_LENGTH,
   STUDIO_SLIMSAM_ENCODER_BYTE_LENGTH,
@@ -43,10 +43,10 @@ import {
 } from "./studio-onnx-tag2pix";
 import {
   STUDIO_TEED_MODEL_BYTE_LENGTH,
-} from "./studio-onnx-teed";
+} from "./wasm64/onnx-teed";
 import {
   STUDIO_U2NETP_MODEL_BYTE_LENGTH,
-} from "./studio-onnx-u2netp";
+} from "./wasm64/onnx-u2netp";
 import { sha256HexPortable } from "./studio-sha256";
 
 let runtimePromise: Promise<StudioOnnxRuntime> | null = null;

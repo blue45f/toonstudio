@@ -32,15 +32,15 @@ import {
   encodeStudioCrdtServerStateVectorBytes,
 } from "../../../../../../apps/api/src/modules/creator/studio-crdt.service";
 import {
+  BRUSH_PRESETS,
+  STUDIO_BRUSH_RENDER_FAMILY,
+} from "../../../../../../apps/web/src/domains/creator/brush/brush";
+import {
   studioBrushDynamicsSettingsForBrushId,
 } from "../../../../../../apps/web/src/domains/creator/brush/studio-brush-dynamics";
 import {
   isStudioStrokePaintModelCompatible as hasValidBrowserStrokePaintContract,
 } from "../../../../../../apps/web/src/domains/creator/brush/studio-stroke-paint-model";
-import {
-  BRUSH_PRESETS,
-  STUDIO_BRUSH_RENDER_FAMILY,
-} from "../../../../../../apps/web/src/domains/creator/studio-brush";
 import { compactStudioRasterOperationLog } from "../../../../../../apps/web/src/shared/lib/studio-crdt-raster-compaction";
 import {
   STUDIO_CRDT_RASTER_CHECKPOINTS_ROOT,

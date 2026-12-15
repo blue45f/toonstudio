@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { createRightsBomRegistry } from "../studio-rights-bom-provenance";
+import { createRightsBomRegistry } from "../publishing/rights-bom-provenance";
 
 import {
   DEFAULT_SPLAT_LOD_BUDGETS,

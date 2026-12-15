@@ -3,7 +3,7 @@
  *
  * 컴포넌트가 아닌 값은 이 파일에 모아 fast-refresh 규칙을 지킨다.
  */
-import type { StudioProjectDiagnosticSource } from "../../studio-project-diagnostics";
+import type { StudioProjectDiagnosticSource } from "../../project/project-diagnostics";
 import type { PlausibilityRunDeps } from "./studio-story-plausibility-run";
 
 export const HUB_NOW = new Date("2026-10-15T09:30:00.000Z");

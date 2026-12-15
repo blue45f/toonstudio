@@ -11,13 +11,13 @@ import {
   BRUSH_STUDIO_V6_COMMERCIAL_REPLACEMENT_MAP,
   BRUSH_STUDIO_V6_EXACT_SLOT_ALIAS_ENTRIES,
   resolveCanonicalBrushStudioV6RecipeId,
-} from "../brush-lab/brush-studio-v6-recipe-dedupe";
+} from "./stroke-sandbox/brush-studio-recipe-dedupe";
 
 import {
   isStudioV6BrushCatalogId,
   studioV6BrushCatalogId,
   studioV6RecipeIdFromCatalogId,
-} from "./studio-brush-v6-id";
+} from "./studio-brush-id";
 
 import type { StudioBrushCatalogItem } from "./studio-brush-catalog-core";
 

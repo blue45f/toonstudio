@@ -128,7 +128,7 @@ export const PIPELINE_READINESS_METRICS: readonly PipelineReadinessDatum[] = [
     numerator: 110,
     denominator: 110,
     unitLabel: bi("110 exports", "110 exports"),
-    evidencePath: "apps/web/src/domains/creator/wasm64-runtime-bridge/studio-wasm64-studio-bootstrap.ts",
+    evidencePath: "apps/web/src/domains/creator/wasm64/runtime-bridge/studio-wasm64-studio-bootstrap.ts",
   },
 ];
 

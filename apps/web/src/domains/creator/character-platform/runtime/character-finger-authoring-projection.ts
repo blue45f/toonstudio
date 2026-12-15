@@ -1,12 +1,12 @@
 import { Euler, Quaternion } from "three";
 
-import { getStudioHumanoidBoneDescriptor, isStudioHumanoidBoneName } from "../../studio-humanoid-bones";
+import { getStudioHumanoidBoneDescriptor, isStudioHumanoidBoneName } from "../../vrm/humanoid-bones";
 import { resolveFingerAdductPolarity, resolveFingerCurlPolarity } from "../../vrm/studio-vrm-poser-utils";
 import { createCharacterPoseEvaluationVrm } from "./character-pose-preset-document";
 
 import type { VRM } from "@pixiv/three-vrm";
 import type { FingerRotationMap } from "../../vrm/studio-vrm-poser-utils";
-import type { CharacterPoseDocumentV3 } from "../pose-v3/character-pose-v3";
+import type { CharacterPoseDocumentV3 } from "../pose-document/character-pose";
 
 /** V3의 모델 축 회전을 기존 저장 형식의 저작 축으로 되돌린다. 실제 모델은 건드리지 않는다. */
 export function projectCharacterFingerAuthoringEdits(

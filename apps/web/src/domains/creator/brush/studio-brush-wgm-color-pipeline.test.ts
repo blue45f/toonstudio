@@ -5,7 +5,7 @@ import {
   mixStudioSpectralWgm,
   STUDIO_SPECTRAL_WGM_COLOR_MIX_PAINT_MODE,
   STUDIO_SPECTRAL_WGM_COLOR_MIX_PROGRAM_ID,
-} from "../studio-spectral-wgm-mix-v1";
+} from "../workspace/spectral-wgm-mix";
 
 import {
   serializeStudioBrushDynamicsSettingsCanonical,

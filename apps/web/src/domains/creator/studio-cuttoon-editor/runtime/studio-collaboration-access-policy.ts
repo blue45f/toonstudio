@@ -1,4 +1,4 @@
-import { isStudioEditorCollaborationLocked } from "../../studio-editor-scope";
+import { isStudioEditorCollaborationLocked } from "../../workspace/editor-scope";
 
 export interface StudioCollaborationAccessPolicyInput {
   /** Saved ACL-backed work. Its operation lane must also prove durable protection. */

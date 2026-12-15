@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { sha256HexPortable } from "@/shared/lib/sha256-portable";
-import type { StudioAsyncKeyValueStore } from "../studio-local-database";
+import type { StudioAsyncKeyValueStore } from "../workspace/local-database";
 import { motionScope, type MotionOperation } from "./motion-production-contract";
 import { createMotionProductionManager } from "./motion-production-manager";
 import { createMotionProductionRepository } from "./motion-production-store";

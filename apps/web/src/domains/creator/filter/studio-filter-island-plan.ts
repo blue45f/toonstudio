@@ -14,7 +14,7 @@ import { quantizePow2Bucket } from "@toonstudio/studio-engine-registry/tournamen
 import {
   getStudioTournamentRuntime,
   peekStudioTournamentRuntime,
-} from "../studio-renderer-tournament-runtime";
+} from "../render/renderer-tournament-runtime";
 
 import {
   megapixelsOf,
@@ -144,7 +144,7 @@ const DEFAULT_TOURNAMENT_BOOTSTRAP: StudioFilterTournamentBootstrap = {
     if (typeof idle === "function") idle(() => task(), { timeout: 4_000 });
     else globalThis.setTimeout(task, 0);
   },
-  loadPersistence: () => import("../studio-tournament-sqlite-persistence"),
+  loadPersistence: () => import("../workspace/tournament-sqlite-persistence"),
 };
 
 let tournamentBootstrap = DEFAULT_TOURNAMENT_BOOTSTRAP;

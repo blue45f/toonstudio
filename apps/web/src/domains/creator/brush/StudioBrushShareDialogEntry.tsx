@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
-import { createStudioIntentLazyLoader } from "../studio-intent-lazy-loader";
+import { createStudioIntentLazyLoader } from "../workspace/intent-lazy-loader";
 import type { StudioSavedBrush } from "./studio-brush-library";
 
 const shareDialogLoader = createStudioIntentLazyLoader(() => import("./StudioBrushShareDialog"));

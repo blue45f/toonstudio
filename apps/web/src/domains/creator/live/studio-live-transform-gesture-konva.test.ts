@@ -4,20 +4,20 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { planStudioDrawObjectTransform } from "../brush/studio-draw-object-transform";
 import { studioKonvaRuntime } from "../render/studio-konva-runtime";
-import { beginStudioLiveCanvasGesture } from "../studio-live-canvas-gesture";
-import * as drawCompiler from "../studio-live-transform-draw-compiler";
-import { createStudioLiveTransformDraftStore } from "../studio-live-transform-draft-store";
-import { STUDIO_LIVE_TRANSFORM_EXACT_MAX_BACKING_PIXELS } from "../studio-live-transform-exact-draft-admission";
+import { beginStudioLiveCanvasGesture } from "./live-canvas-gesture";
+import * as drawCompiler from "./live-transform-draw-compiler";
+import { createStudioLiveTransformDraftStore } from "./live-transform-draft-store";
+import { STUDIO_LIVE_TRANSFORM_EXACT_MAX_BACKING_PIXELS } from "./live-transform-exact-draft-admission";
 import {
   beginStudioKonvaDrawTransformGesture,
   studioKonvaDrawTransformIsBusy,
-} from "../studio-live-transform-gesture-konva";
-import { attachStudioLiveTransformSurface } from "../studio-live-transform-surface";
-import { STUDIO_LIVE_TRANSFORM_WIREFRAME_FALLBACK_NAME } from "../studio-live-transform-wireframe-fallback-konva";
+} from "./live-transform-gesture-konva";
+import { attachStudioLiveTransformSurface } from "./live-transform-surface";
+import { STUDIO_LIVE_TRANSFORM_WIREFRAME_FALLBACK_NAME } from "./live-transform-wireframe-fallback-konva";
 import { STUDIO_LIVE_TRANSFORM_PREVIEW_ACTIVE_ATTR } from "../studio-selection-chrome-mirror";
 
 import type { DrawEl } from "../studio-element-model";
-import type { StudioLiveTransformPreviewScheduler } from "../studio-live-transform-preview-session";
+import type { StudioLiveTransformPreviewScheduler } from "./live-transform-preview-session";
 import type Konva from "konva";
 
 function installCanvasContextStub(): () => void {

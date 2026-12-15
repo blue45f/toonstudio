@@ -19,9 +19,9 @@ import {
   normalizeAnimationTimelineDoc,
   type AnimationTimelineDoc,
   type StudioAnimKeyframe,
-} from "../studio-anim-tracks";
+} from "../timeline/anim-tracks";
 
-import type { StudioAnimFrame } from "../studio-frame-animation";
+import type { StudioAnimFrame } from "../timeline/frame-animation";
 
 export const XDTS_MAGIC_HEADER = "exchangeDigitalTimeSheet Save Data";
 export const XDTS_SUPPORTED_VERSION = 5;

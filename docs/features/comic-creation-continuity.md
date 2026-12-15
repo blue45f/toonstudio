@@ -50,7 +50,7 @@ API의 3종 tsconfig 전체 검사는 exit 0을 확인했다. 공유 `.mjs` 계�
 | 회차 기획 도입부 | `/studio/p/:projectId/story?view=episodes`에서 회차 선택 | 기존 [회차 기획 화면](../../apps/web/src/domains/creator/planning/StudioEpisodeStoryPage.tsx)에 이전 도입부 가져오기 추가 |
 | 원고 편집·이미지 생성 | 기존 Studio 편집기와 시나리오 후보 UI | 기존 엔진에 [실제 이미지 executor](../../apps/web/src/domains/creator/ai/studio-scenario-image-generation.ts) 권한·World 연결 보강 |
 
-URL 등록의 정본은 [Studio 등록부](../../apps/web/src/domains/creator/studio-route-registry.ts)와
+URL 등록의 정본은 [Studio 등록부](../../apps/web/src/domains/creator/workspace/route-registry.ts)와
 [런타임 route manifest](../../apps/web/src/domains/creator/studio-router/studio-route-manifest.ts)다.
 새 화면을 만들었다는 사실만으로 메뉴·실행·저장 연결까지 완료했다고 판정하지 않는다.
 
@@ -103,8 +103,8 @@ Background/배경 등은 그림 문맥으로 읽고, Location/Time은 이미지 
 
 [계획 실행](../../apps/web/src/domains/creator/ai/studio-comic-draft-planning.ts)과
 [작업대](../../apps/web/src/domains/creator/ai/StudioComicDraftWorkbench.tsx)는 준비·실행·검토·적용을 구분한다.
-[레이아웃](../../apps/web/src/domains/creator/studio-scenario-layout.ts)과
-[실제 재배치 helper](../../apps/web/src/domains/creator/studio-cuttoon-edit/studio-host-canvas-element-helpers.ts)는
+[레이아웃](../../apps/web/src/domains/creator/workspace/scenario-layout.ts)과
+[실제 재배치 helper](../../apps/web/src/domains/creator/cuttoon-edit/studio-host-canvas-element-helpers.ts)는
 원문 컷의 긴 대사를 프레임 안에 유지하고 다음 컷과 겹치지 않도록 출처·화풍·장소 문맥을 전달한다.
 
 ### 원고 예시와 빈 컷 파일
@@ -357,7 +357,7 @@ World 브라우저의 저장·AI는 fixture이며 전체 라우터·실제 로�
 | 당시 compose 화면 | 실제 Workbench·내장 집필·페이지 버전과 13개 CSS 레이어를 light/dark × 375×812·768×1024·1440×900 **6조건**에서 확인. 템플릿·캐릭터 삽입·원문 언어·컷 수·집필 교체/추가/취소·컷 append·실제 PNG 페이지 미리보기/복귀 통과. 최소 대비 **5.6717:1**, 터치 44px, 넘침·잘림·깨진 이미지·콘솔/네트워크 오류 0. AI는 명시적인 고정 응답 fixture. 정상 적용 직후 잘못된 stale 안내를 제거한 뒤 패널 12개와 light 375px 실제 흐름을 재확인 |
 | 페이지 버전 | 페이지 버전 계약 13·UI 7·후보 계약 7·실제 이미지 executor 20의 **47 tests** 통과. 기존 세션/기기 보관 7개 추가 통과. 동일 생성 묶음의 완성성·복귀·stale/auth guard·batch ID hydrate 확인. 담당 변경 18파일 ESLint 통과. 실제 공급자 재생성·전체 앱 브라우저 검증은 포함하지 않음 |
 | 네이티브 페이지·파일 왕복 | helper **4 tests** 통과. 실제 host 가져오기·적용 함수와 실제 Konva 프레임/말풍선/텍스트 노드, 제품 raster orchestration을 실행해 원문 Page 2·4를 2개 네이티브 페이지로 추가. PNG 2개·2쪽 PDF·4쪽 ZIP 생성 및 기존 ZIP 이미지 importer의 4개 PNG 바이트 완전 일치 확인. 아래 실행 경계 참고 |
-| 원문·재배치 | [파서](../../apps/web/src/domains/creator/ai/studio-comic-script-import.test.ts), [실제 재배치](../../apps/web/src/domains/creator/studio-cuttoon-edit/studio-host-canvas-element-helpers.test.ts)의 배경 오분류·긴 대사 회귀 |
+| 원문·재배치 | [파서](../../apps/web/src/domains/creator/ai/studio-comic-script-import.test.ts), [실제 재배치](../../apps/web/src/domains/creator/cuttoon-edit/studio-host-canvas-element-helpers.test.ts)의 배경 오분류·긴 대사 회귀 |
 | 이미지·World 실행 | [실제 executor 회귀 25개](../../apps/web/src/domains/creator/ai/studio-comic-image-world-runtime.test.ts): 인증 세대, 컷별 준비, 권리 거절, 참조 전달, snapshot/digest stale. 아래 병합 후 34개 실행에 포함되므로 합산하지 않음 |
 | World 네이티브 통합 | 8 suites / 60 tests: metadata 왕복·컷 snapshot·인물/장소 참조 전달·인증 변경 취소 확인. 위 범위와 합산하지 않음 |
 | 기획 세계관 가져오기 | `fb549c051`의 [실제 기기 프로젝트 선택](../../apps/web/src/domains/creator/ai/world/StudioComicWorldProjectPicker.test.tsx) 8 tests: 명시 선택·미리보기·복사·원본 변경·계정 전환·저장 재시도 |

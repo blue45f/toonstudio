@@ -6,7 +6,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite
 import type {
   StudioUnifiedAssetItem,
   StudioUnifiedAssetSource,
-} from "./studio-unified-asset-catalog";
+} from "./workspace/unified-asset-catalog";
 import type { StudioToolBeltContentProps } from "./StudioToolBeltContent";
 
 import { StudioAssetToolPopoverWorkspace } from "./StudioAssetToolPopoverWorkspace";
@@ -16,8 +16,8 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("./studio-bg-scenes", () => ({ BG_SCENES: [] }));
-vi.mock("./studio-bg-scenes-extra", () => ({ BG_SCENES_EXTRA: [] }));
-vi.mock("./studio-scene-templates", () => ({ SCENE_TEMPLATES: [] }));
+vi.mock("./workspace/bg-scenes-extra", () => ({ BG_SCENES_EXTRA: [] }));
+vi.mock("./workspace/scene-templates", () => ({ SCENE_TEMPLATES: [] }));
 vi.mock("./StudioAssetLegacyPanel", () => ({
   StudioAssetLegacyPanel: () => (
     <div data-testid="legacy-panel">기존 보관함</div>
@@ -33,9 +33,9 @@ vi.mock("./StudioUnifiedAssetPreviewSurface", () => ({
     <div data-testid={`preview-${preview.kind}`}>미리보기</div>
   ),
 }));
-vi.mock("./studio-unified-asset-catalog", async (importOriginal) => {
+vi.mock("./workspace/unified-asset-catalog", async (importOriginal) => {
   const actual = await importOriginal<
-    typeof import("./studio-unified-asset-catalog")
+    typeof import("./workspace/unified-asset-catalog")
   >();
   return {
     ...actual,

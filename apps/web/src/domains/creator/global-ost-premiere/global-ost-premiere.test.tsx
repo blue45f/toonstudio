@@ -7,7 +7,7 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it } from "vitest";
 
-import { PublishSpecAutoOptimizeSection } from "../publish/PublishSpecAutoOptimizeSection";
+import { PublishSpecAutoOptimizeSection } from "../publishing/quick-publish/PublishSpecAutoOptimizeSection";
 import {
   DEFAULT_SCROLL_DWELL_SAMPLES,
   GLOBAL_20_LOCALIZATION_LOCALES,

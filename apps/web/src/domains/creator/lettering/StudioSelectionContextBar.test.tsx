@@ -8,7 +8,7 @@ import { STUDIO_POINTER_DISTANCE_BUDGETS_PX } from "../studio-oncanvas-command-s
 import {
   StudioSelectionContextBar,
   type StudioSelectionContextBarHandlers,
-} from "../StudioSelectionContextBar";
+} from "../selection/StudioSelectionContextBar";
 
 const SELECTION = { left: 600, top: 400, width: 120, height: 90 };
 const CANVAS = { left: 224, top: 44, width: 900, height: 800 };

@@ -30,7 +30,7 @@ import {
   type StudioShadingLineArtKey,
 } from "./studio-shading-lineart-reference";
 
-import type { StudioImageDataLike } from "../studio-filters";
+import type { StudioImageDataLike } from "../filter/filters";
 import type { StudioShadingLineWalls } from "../studio-shading-assist";
 
 /** unavailable: 대상 그림 픽셀을 읽지 못해 선화 없이 계산한다(커밋을 막지 않는다). */

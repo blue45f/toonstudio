@@ -8,7 +8,7 @@ import type { StudioCharacterBibleEntry } from "../studio-character-bible";
 import { SFX_LIBRARY } from "../studio-sfx-presets";
 import { createEmptyStudioWriterRoomDocument, type StudioWriterRoomDocument } from "../studio-writer-room";
 import { projectStudioWriterRoomToCanvasPlan } from "../studio-writer-room-canvas-projection";
-import { StudioWriterRoomPanel } from "../StudioWriterRoomPanel";
+import { StudioWriterRoomPanel } from "../workspace/StudioWriterRoomPanel";
 import { buildStudioWriterRoomCanvasPages } from "./buildStudioWriterRoomCanvasPages";
 import {
   buildWriterRoomDocumentFromAutopilotPacket,

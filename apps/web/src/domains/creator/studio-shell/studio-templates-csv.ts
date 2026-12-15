@@ -3,7 +3,7 @@ import {
   studioTemplateStartHref,
   type StudioTemplateCatalogItem,
   type StudioTemplateCategory,
-} from "../studio-template-catalog";
+} from "../project/template-catalog";
 
 export type TemplateSpecPreset =
   | "all"

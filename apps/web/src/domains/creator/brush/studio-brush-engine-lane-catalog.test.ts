@@ -1,17 +1,17 @@
 import { describe, expect, it } from "vitest";
 
 import { exportPageToSvg } from "../export/studio-svg-export";
-import { BRUSH_PRESETS } from "../studio-brush";
+import { BRUSH_PRESETS } from "./brush";
 import {
   describeStudioOssBrushHybridStack,
   hasStudioBrushTextureKindExactPin,
   resolveStudioBrushTextureKind,
-} from "../studio-oss-brush-hybrid-registry";
+} from "../workspace/oss-brush-hybrid-registry";
 import {
   STUDIO_CROQUIS_CAPSULE_OUTLINE_STROKE_ENGINE,
   captureStudioOutlineStrokeContractV1,
-} from "../studio-outline-stroke-contract";
-import { loadStudioPerfectFreehandStroker } from "../studio-perfect-freehand";
+} from "../workspace/outline-stroke-contract";
+import { loadStudioPerfectFreehandStroker } from "../workspace/perfect-freehand";
 
 import { applyStudioBrushAliasWatercolorMaterial } from "./studio-brush-alias-profile";
 import {

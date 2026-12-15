@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { BRUSH_PRESETS } from "../studio-brush";
+import { BRUSH_PRESETS } from "./brush";
 import {
   STUDIO_BRUSH_TEXTURE_ENGINE_MATCHES,
   STUDIO_OSS_BRUSH_HYBRID_REGISTRY_VERSION,
@@ -10,7 +10,7 @@ import {
   resolveStudioBrushTextureKind,
   resolveStudioOssBrushHybridFamily,
   studioBrushTextureKindToLegacyFamily,
-} from "../studio-oss-brush-hybrid-registry";
+} from "../workspace/oss-brush-hybrid-registry";
 
 describe("studio brush texture engine matching", () => {
   it("pins a distinct verified engine for every texture kind", () => {

@@ -4,8 +4,8 @@ import {
   type StudioFloatingSurfaceLayout,
   type StudioFloatingSurfaceRect,
   type StudioFloatingSurfaceViewport,
-} from "../studio-floating-surface";
-import type { StudioFloatingSurfaceLayoutOverride } from "../use-studio-floating-surface-layout";
+} from "../inspector/floating-surface";
+import type { StudioFloatingSurfaceLayoutOverride } from "../inspector/use-studio-floating-surface-layout";
 import type { StudioShellFloatingSurfaceDefinition } from "./studio-shell-floating-layout";
 
 export interface StudioShellCanvasBounds {

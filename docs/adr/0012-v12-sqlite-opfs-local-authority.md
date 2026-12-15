@@ -152,23 +152,23 @@ tombstone은 stale primary와 sidecar보다 우선하고 둘을 제거한다.
 - journal/two-slot/fault recovery:
   `src/domains/creator/studio-pages-history-sqlite-recovery.test.ts`
 - V12 파일명/namespace/legacy 차단 drift gate:
-  `src/domains/creator/studio-v12-data-discard-policy.test.ts`
+  `src/domains/creator/workspace/data-discard-policy.test.ts`
 - Emeres·장면 스냅샷 제품 SQLite authority/fail-closed gate:
-  `src/domains/creator/studio-remaining-creative-sqlite-authority-contract.test.ts`
+  `src/domains/creator/workspace/remaining-creative-sqlite-authority-contract.test.ts`
 - VRM custom pose·full poser state·pose-material 제품 SQLite authority:
   `src/domains/creator/studio-vrm-creative-sqlite-product-boundary.test.ts`
 - named palette·Brand Kit·saved clip 제품 SQLite authority:
-  `src/domains/creator/studio-palette-brand-clip-sqlite-authority-contract.test.ts`
+  `src/domains/creator/color/palette-brand-clip-sqlite-authority-contract.test.ts`
 - CRDT outbox의 구조화 SQLite queue/ACK tombstone과 retry metadata:
   `src/domains/creator/studio-crdt-outbox-sqlite.test.ts`
 - BG3D shot recovery의 canonical catalog + OPFS SHA-256 CAS:
   `src/domains/creator/studio-bg3d-shot-batch-recovery-store.test.ts`
 - 이름 있는 프로젝트 체크포인트의 제품 SQLite authority, 동시 생성 직렬화, 손상 fail-closed:
-  `src/domains/creator/studio-checkpoints-sqlite.test.ts`
+  `src/domains/creator/workspace/checkpoints-sqlite.test.ts`
 - 영구 거절 CRDT frontier/marker의 제품 SQLite authority, bounded chunk, 손상 fail-closed:
   `src/domains/creator/studio-crdt-recovery-vault-sqlite.test.ts`
 - Community share 후보의 brush/filter/palette SQLite hydration과 legacy 자동 발견 차단:
-  `src/domains/creator/studio-v12-data-discard-policy.test.ts`
+  `src/domains/creator/workspace/data-discard-policy.test.ts`
 - 마네킹 상태·BG3D LT 사용자 프리셋의 canonical SQLite repository와 제품 boundary:
   `src/domains/creator/studio-mannequin-bg3d-preset-sqlite-product-boundary.test.ts`
 - 원본 에셋 마켓 설치 manifest의 SQLite 제품 권위, 동시 writer 병합, overflow 무축출:
@@ -187,8 +187,8 @@ tombstone은 stale primary와 sidecar보다 우선하고 둘을 제거한다.
 - autosave native OPFS/Web Locks, reload, lifecycle-sidecar 승격, durable clear tombstone gate:
   `scripts/verify-studio-autosave-opfs-session.mts`,
   `scripts/verify-studio-autosave-opfs-session.test.ts`,
-  `src/domains/creator/studio-autosave-opfs-session.test.ts`,
-  `src/domains/creator/studio-autosave-opfs-product-boundary.test.ts`
+  `src/domains/creator/storage/autosave-opfs-session.test.ts`,
+  `src/domains/creator/storage/autosave-opfs-product-boundary.test.ts`
 - VRM asset의 actual production Worker SQLite/OPFS CAS close/reopen와 terminate recovery:
   `tests/benchmarks/results/vrm-asset-sqlite-opfs-browser.json`,
   `tests/visual/vrm-asset-sqlite-opfs-browser-contract.test.ts`

@@ -1,4 +1,4 @@
-import { StudioThreeDToggleControl } from "../StudioThreeDToggle";
+import { StudioThreeDToggleControl } from "../scene-3d/StudioThreeDToggle";
 
 export const CONTROL_CLASS =
   "min-h-11 w-full min-w-0 rounded-lg border border-line bg-card px-3 text-sm text-fg outline-none transition-[border-color,background-color] duration-150 hover:bg-raised focus-visible:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45 motion-reduce:transition-none";

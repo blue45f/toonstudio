@@ -41,7 +41,7 @@ import {
   createStudioOnnxModelRegistry,
   type StudioOnnxModelDescriptor,
   type StudioOnnxModelRegistry,
-} from "./studio-onnx-model-registry";
+} from "./wasm64/onnx-model-registry";
 
 export const STUDIO_TAG2PIX_MODEL_ID = "tag2pix" as const;
 export const STUDIO_TAG2PIX_MODEL_VERSION = "1" as const;

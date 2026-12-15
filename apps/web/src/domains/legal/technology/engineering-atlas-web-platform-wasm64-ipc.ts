@@ -19,8 +19,8 @@ export const ENGINEERING_ATLAS_WEB_PLATFORM_WASM64_IPC: readonly EngineeringAtla
     ),
     background: [
       t(
-        "메인 스레드와 WASM·렌더 워커가 postMessage로 매 프레임 레이어 트리와 포인터 배치를 복사하면 직렬화(structured-clone)와 가비지 컬렉션(GC) 멈춤이 누적됩니다. apps/web/src/domains/creator/wasm64-zero-copy-ipc/ 는 64바이트 캐시라인 정렬 공유 아레나(Wasm64SharedArena) 위에 모든 공유 구조를 올려 복사 없이 같은 메모리를 바라보게 설계했습니다.",
-        "Copying layer trees and pointer batches across postMessage every frame builds up structured-clone overhead and GC pauses. apps/web/src/domains/creator/wasm64-zero-copy-ipc/ places shared structures inside a 64-byte cache-line-aligned arena (Wasm64SharedArena) so threads read the same memory without copies.",
+        "메인 스레드와 WASM·렌더 워커가 postMessage로 매 프레임 레이어 트리와 포인터 배치를 복사하면 직렬화(structured-clone)와 가비지 컬렉션(GC) 멈춤이 누적됩니다. apps/web/src/domains/creator/wasm64/zero-copy-ipc/ 는 64바이트 캐시라인 정렬 공유 아레나(Wasm64SharedArena) 위에 모든 공유 구조를 올려 복사 없이 같은 메모리를 바라보게 설계했습니다.",
+        "Copying layer trees and pointer batches across postMessage every frame builds up structured-clone overhead and GC pauses. apps/web/src/domains/creator/wasm64/zero-copy-ipc/ places shared structures inside a 64-byte cache-line-aligned arena (Wasm64SharedArena) so threads read the same memory without copies.",
       ),
       t(
         "명령 전달은 락프리 SPSC 링 버퍼(wasm64-zero-copy-ipc-ring.ts)가 맡습니다. 생산자 head(오프셋 64B)와 소비자 tail(128B)을 별도 64B 캐시라인에 떼어 놓아 False Sharing을 막고, 64B 고정 바이너리 명령을 실어 나릅니다. Vitest 실측에서 10,000건 처리에 0.931ms(초당 1,074만 명령, 10.74M cmds/s)를 기록했습니다.",
@@ -79,7 +79,7 @@ export const ENGINEERING_ATLAS_WEB_PLATFORM_WASM64_IPC: readonly EngineeringAtla
           "SharedArrayBuffer(또는 ArrayBuffer 폴백) 위에서 64B 배수로 슬랩을 할당해 TypedArray 뷰를 직접 돌려줍니다.",
           "Allocates 64-byte-aligned slabs inside a SharedArrayBuffer (or ArrayBuffer fallback) and hands back direct TypedArray views.",
         ),
-        paths: ["apps/web/src/domains/creator/wasm64-zero-copy-ipc/wasm64-shared-arena.ts"],
+        paths: ["apps/web/src/domains/creator/wasm64/zero-copy-ipc/wasm64-shared-arena.ts"],
         route: "/studio",
       },
       {
@@ -88,7 +88,7 @@ export const ENGINEERING_ATLAS_WEB_PLATFORM_WASM64_IPC: readonly EngineeringAtla
           "PointerStrokeBatch, TileDirtyCommit, CameraTransformUpdate, FrameTelemetrySample 64B 명령을 직렬화 없이 전송합니다.",
           "Transports 64-byte PointerStrokeBatch, TileDirtyCommit, CameraTransformUpdate and FrameTelemetrySample commands with zero serialization.",
         ),
-        paths: ["apps/web/src/domains/creator/wasm64-zero-copy-ipc/wasm64-zero-copy-ipc-ring.ts"],
+        paths: ["apps/web/src/domains/creator/wasm64/zero-copy-ipc/wasm64-zero-copy-ipc-ring.ts"],
       },
       {
         feature: t("SoA 렌더 상태 트리 + Atomics Seqlock", "SoA render-state tree with Atomics Seqlock"),
@@ -96,7 +96,7 @@ export const ENGINEERING_ATLAS_WEB_PLATFORM_WASM64_IPC: readonly EngineeringAtla
           "12개 레이어 속성 열을 캐시 친화적으로 배치하고 짝수 세대 검증으로 락 없는 일관 스냅샷 읽기를 제공합니다.",
           "Lays out 12 layer attribute columns cache-friendly and guarantees lock-free consistent snapshots via even-sequence validation.",
         ),
-        paths: ["apps/web/src/domains/creator/wasm64-zero-copy-ipc/wasm64-soa-render-state-tree.ts"],
+        paths: ["apps/web/src/domains/creator/wasm64/zero-copy-ipc/wasm64-soa-render-state-tree.ts"],
       },
       {
         feature: t("256×256 XOR-Delta + RLE 무손실 타일 언두", "256x256 XOR-Delta + RLE lossless tile undo"),
@@ -105,8 +105,8 @@ export const ENGINEERING_ATLAS_WEB_PLATFORM_WASM64_IPC: readonly EngineeringAtla
           "Reuses one symmetric XOR packet for both lossless Undo and Redo with a raw-xor (+16 B) cap for high-entropy tiles.",
         ),
         paths: [
-          "apps/web/src/domains/creator/wasm64-zero-copy-ipc/wasm64-tile-undo-compressor.ts",
-          "apps/web/src/domains/creator/wasm64-zero-copy-ipc/wasm64-zero-copy-ipc.test.ts",
+          "apps/web/src/domains/creator/wasm64/zero-copy-ipc/wasm64-tile-undo-compressor.ts",
+          "apps/web/src/domains/creator/wasm64/zero-copy-ipc/wasm64-zero-copy-ipc.test.ts",
         ],
       },
     ],
@@ -149,7 +149,7 @@ export const ENGINEERING_ATLAS_WEB_PLATFORM_WASM64_IPC: readonly EngineeringAtla
           "before ^ after를 한 번 더 XOR 하면 after가 before로, 다시 한 번 XOR 하면 after로 돌아옵니다. 실제 압축기는 연속 0 구간을 3바이트 확장 제로런으로 묶어 RAM을 98.19% 줄입니다.",
           "Applying before ^ after once reverts to before and again reapplies after. The real compressor collapses zero runs into 3-byte extended tokens, saving 98.19% RAM.",
         ),
-        source: "apps/web/src/domains/creator/wasm64-zero-copy-ipc/wasm64-tile-undo-compressor.ts",
+        source: "apps/web/src/domains/creator/wasm64/zero-copy-ipc/wasm64-tile-undo-compressor.ts",
         verify: "types",
       },
     ],
@@ -203,17 +203,17 @@ export const ENGINEERING_ATLAS_WEB_PLATFORM_WASM64_IPC: readonly EngineeringAtla
       {
         value: "0.931ms (10.74M/s)",
         label: t("락프리 SPSC 링 64B 바이너리 명령 처리 실측", "Lock-free SPSC ring 64B command throughput"),
-        source: "apps/web/src/domains/creator/wasm64-zero-copy-ipc/wasm64-zero-copy-ipc-ring.ts",
+        source: "apps/web/src/domains/creator/wasm64/zero-copy-ipc/wasm64-zero-copy-ipc-ring.ts",
       },
       {
         value: "98.19% (55.17×)",
         label: t("256×256 타일 XOR+RLE 언두 RAM 절감 · 0B 오차", "256x256 tile XOR+RLE undo RAM savings (0B diff)"),
-        source: "apps/web/src/domains/creator/wasm64-zero-copy-ipc/wasm64-tile-undo-compressor.ts",
+        source: "apps/web/src/domains/creator/wasm64/zero-copy-ipc/wasm64-tile-undo-compressor.ts",
       },
       {
         value: "12 cols / 64B",
         label: t("SoA 렌더 상태 트리 정렬 열 수 · Seqlock 오프셋 128B", "Aligned SoA render-state columns; Seqlock at byte 128"),
-        source: "apps/web/src/domains/creator/wasm64-zero-copy-ipc/wasm64-soa-render-state-tree.ts",
+        source: "apps/web/src/domains/creator/wasm64/zero-copy-ipc/wasm64-soa-render-state-tree.ts",
       },
     ],
     reviewedAt: "2026-11-26",
@@ -230,8 +230,8 @@ export const ENGINEERING_ATLAS_WEB_PLATFORM_WASM64_IPC: readonly EngineeringAtla
     ),
     background: [
       t(
-        "초고해상도 웹툰 원고의 가우시안 블러·프로시저럴 망점 스크린톤·3D LT(선화·음영) G-Buffer 윤곽선 추출을 CPU 로만 돌리면 수백 밀리초가 걸립니다. apps/web/src/domains/creator/wasm64-webgpu-compute/ 는 @workgroup_size(16, 16) 워크그룹 공유 메모리(workgroup<vec4<f32>>)를 활용하는 WGSL 컴퓨트 커널 3종과 파이프라인·바인드그룹 캐시 디스패처를 구현했습니다.",
-        "Running Gaussian blur, procedural halftone screentones and 3D LT G-Buffer contour extraction purely on the CPU takes hundreds of milliseconds on large webtoon pages. apps/web/src/domains/creator/wasm64-webgpu-compute/ implements three @workgroup_size(16, 16) WGSL compute kernels using workgroup shared memory plus a cached compute dispatcher.",
+        "초고해상도 웹툰 원고의 가우시안 블러·프로시저럴 망점 스크린톤·3D LT(선화·음영) G-Buffer 윤곽선 추출을 CPU 로만 돌리면 수백 밀리초가 걸립니다. apps/web/src/domains/creator/wasm64/webgpu-compute/ 는 @workgroup_size(16, 16) 워크그룹 공유 메모리(workgroup<vec4<f32>>)를 활용하는 WGSL 컴퓨트 커널 3종과 파이프라인·바인드그룹 캐시 디스패처를 구현했습니다.",
+        "Running Gaussian blur, procedural halftone screentones and 3D LT G-Buffer contour extraction purely on the CPU takes hundreds of milliseconds on large webtoon pages. apps/web/src/domains/creator/wasm64/webgpu-compute/ implements three @workgroup_size(16, 16) WGSL compute kernels using workgroup shared memory plus a cached compute dispatcher.",
       ),
       t(
         "동시에 4GiB를 넘는 초대형 원고(16GiB+ 가상 오프셋)를 브라우저 RAM에 통째로 올리면 탭이 즉시 종료됩니다. opfs-streaming-tile-mmap.ts는 OPFS FileSystemSyncAccessHandle 호환 바이너리 포맷(\"TSM6\" 64B 헤더 + 40B 희소 디렉터리)에 BigInt 64비트 오프셋으로 타일을 배치합니다.",
@@ -288,8 +288,8 @@ export const ENGINEERING_ATLAS_WEB_PLATFORM_WASM64_IPC: readonly EngineeringAtla
           "Provides separable Gaussian blur, 4-mode procedural halftone screentone, and 3D LT G-Buffer contour kernels with static validation.",
         ),
         paths: [
-          "apps/web/src/domains/creator/wasm64-webgpu-compute/wgsl-compute-kernels.ts",
-          "apps/web/src/domains/creator/wasm64-webgpu-compute/webgpu-compute-dispatcher.ts",
+          "apps/web/src/domains/creator/wasm64/webgpu-compute/wgsl-compute-kernels.ts",
+          "apps/web/src/domains/creator/wasm64/webgpu-compute/webgpu-compute-dispatcher.ts",
         ],
         route: "/studio",
       },
@@ -300,8 +300,8 @@ export const ENGINEERING_ATLAS_WEB_PLATFORM_WASM64_IPC: readonly EngineeringAtla
           "Pages documents beyond 4 GiB safely using BigInt 64-bit offsets, a sparse directory, a 16 MiB LRU cap and FNV-1a checksums.",
         ),
         paths: [
-          "apps/web/src/domains/creator/wasm64-webgpu-compute/opfs-streaming-tile-mmap.ts",
-          "apps/web/src/domains/creator/wasm64-webgpu-compute/wasm64-webgpu-compute.test.ts",
+          "apps/web/src/domains/creator/wasm64/webgpu-compute/opfs-streaming-tile-mmap.ts",
+          "apps/web/src/domains/creator/wasm64/webgpu-compute/wasm64-webgpu-compute.test.ts",
         ],
       },
     ],
@@ -343,7 +343,7 @@ export const ENGINEERING_ATLAS_WEB_PLATFORM_WASM64_IPC: readonly EngineeringAtla
           "타일을 OPFS에 쓸 때 해시를 디렉터리 슬롯에 남기고, 다시 읽을 때 1비트라도 다르면 TileChecksumMismatchError를 던져 깨진 픽셀이 원고에 섞이지 않게 막습니다.",
           "Writes record the FNV-1a hash into the tile directory; any single-bit mismatch on reload raises TileChecksumMismatchError before bad pixels enter the canvas.",
         ),
-        source: "apps/web/src/domains/creator/wasm64-webgpu-compute/opfs-streaming-tile-mmap.ts",
+        source: "apps/web/src/domains/creator/wasm64/webgpu-compute/opfs-streaming-tile-mmap.ts",
         verify: "types",
       },
     ],
@@ -397,17 +397,17 @@ export const ENGINEERING_ATLAS_WEB_PLATFORM_WASM64_IPC: readonly EngineeringAtla
       {
         value: "3 kernels (16×16)",
         label: t("WGSL 워크그룹 공유 메모리 컴퓨트 셰이더(블러, 망점, LT)", "WGSL workgroup-memory compute kernels (blur, tone, LT)"),
-        source: "apps/web/src/domains/creator/wasm64-webgpu-compute/wgsl-compute-kernels.ts",
+        source: "apps/web/src/domains/creator/wasm64/webgpu-compute/wgsl-compute-kernels.ts",
       },
       {
         value: "16 MiB (64 tiles)",
         label: t("64비트 OPFS 타일 매퍼 기본 상주 RAM 상한", "Default resident RAM cap of the 64-bit OPFS tile mapper"),
-        source: "apps/web/src/domains/creator/wasm64-webgpu-compute/opfs-streaming-tile-mmap.ts",
+        source: "apps/web/src/domains/creator/wasm64/webgpu-compute/opfs-streaming-tile-mmap.ts",
       },
       {
         value: "FNV-1a 32-bit",
         label: t("타일 슬롯별 무결성 검증 및 변조 차단", "Per-tile integrity check blocking tampered reads"),
-        source: "apps/web/src/domains/creator/wasm64-webgpu-compute/opfs-streaming-tile-mmap.ts",
+        source: "apps/web/src/domains/creator/wasm64/webgpu-compute/opfs-streaming-tile-mmap.ts",
       },
     ],
     reviewedAt: "2026-11-26",

@@ -24,14 +24,14 @@
 ```bash
 pnpm exec vitest run \
   src/domains/creator/studio-comment-inbox-filter.test.ts \
-  src/domains/creator/studio-comment-inbox-integration.test.ts \
+  src/domains/creator/review/comment-inbox-integration.test.ts \
   src/domains/creator/StudioCommentsPanel.test.tsx \
   src/domains/creator/StudioCommentThreadPopover.test.tsx
 
 pnpm exec eslint \
-  src/domains/creator/studio-comment-inbox-filter.ts \
+  src/domains/creator/review/comment-inbox-filter.ts \
   src/domains/creator/studio-comment-inbox-filter.test.ts \
-  src/domains/creator/studio-comment-inbox-integration.test.ts \
+  src/domains/creator/review/comment-inbox-integration.test.ts \
   src/domains/creator/StudioCommentsPanel.tsx \
   src/domains/creator/StudioCommentThreadPopover.tsx
 

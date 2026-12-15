@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it } from "vitest";
 
-import { resolveStudioCommunityMarketplaceInitialView } from "./studio-community-marketplace-view";
+import { resolveStudioCommunityMarketplaceInitialView } from "./workspace/community-marketplace-view";
 import { StudioCommunityMarketplacePanel } from "./StudioCommunityMarketplacePanel";
 
 import { useI18n } from "@/shared/lib/i18n";
@@ -17,11 +17,11 @@ const lifecycleSource = readFileSync(
   "utf8",
 );
 const cloudSyncSource = readFileSync(
-  new URL("./studio-community-marketplace-cloud-sync.ts", import.meta.url),
+  new URL("./workspace/community-marketplace-cloud-sync.ts", import.meta.url),
   "utf8",
 );
 const assetMenuSource = readFileSync(
-  new URL("./StudioAssetMenuPanel.tsx", import.meta.url),
+  new URL("./assets/StudioAssetMenuPanel.tsx", import.meta.url),
   "utf8",
 );
 const assetMenuBoundarySource = readFileSync(

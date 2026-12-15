@@ -1,17 +1,17 @@
 import { Euler } from "three";
 
-import { STUDIO_HUMANOID_BONE_NAMES, getStudioHumanoidBoneDescriptor } from "../../studio-humanoid-bones";
+import { STUDIO_HUMANOID_BONE_NAMES, getStudioHumanoidBoneDescriptor } from "../../vrm/humanoid-bones";
 import { createStudioVrmPhotoPoseApplyPlan } from "../../vrm/studio-vrm-photo-pose-apply";
 import { fitStudioVrmHandPresetContact } from "../../vrm/studio-vrm-hand-preset-contact";
 import type { StudioVrmHandPoseType } from "../../vrm/studio-vrm-hand-poses";
 import { applyFingerRotations } from "../../vrm/studio-vrm-poser-utils";
-import { applyCharacterPoseRuntimeV3, captureCharacterPoseRuntimeV3 } from "../pose-v3/character-pose-runtime-adapter";
-import { validateCharacterPoseDocumentV3 } from "../pose-v3/character-pose-v3";
+import { applyCharacterPoseRuntimeV3, captureCharacterPoseRuntimeV3 } from "../pose-document/character-pose-runtime-adapter";
+import { validateCharacterPoseDocumentV3 } from "../pose-document/character-pose";
 import { assertCharacterPoseConstraintAdmission } from "./character-pose-constraint-admission";
 import { createCharacterPoseEvaluationVrm } from "./character-pose-preset-document";
 
 import type { VRM } from "@pixiv/three-vrm";
-import type { CharacterPoseDocumentV3 } from "../pose-v3/character-pose-v3";
+import type { CharacterPoseDocumentV3 } from "../pose-document/character-pose";
 import type { StudioVrmPhotoPoseApplyInput } from "../../vrm/studio-vrm-photo-pose-apply";
 
 export interface CharacterPoseAuthoringInput {

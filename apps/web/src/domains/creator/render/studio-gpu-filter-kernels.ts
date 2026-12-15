@@ -28,12 +28,12 @@
  */
 
 import { normalizeColorBalance } from "../studio-color-balance";
-import { buildCurveChannelLuts, normalizeCurve } from "../studio-curves";
-import { buildChannelLevelsLuts } from "../studio-levels";
+import { buildCurveChannelLuts, normalizeCurve } from "../workspace/curves";
+import { buildChannelLevelsLuts } from "../workspace/levels";
 
 import type { ColorBalance } from "../studio-color-balance";
-import type { CurvePoint, CurveRgbChannels } from "../studio-curves";
-import type { LevelsParams, LevelsRgbChannels } from "../studio-levels";
+import type { CurvePoint, CurveRgbChannels } from "../workspace/curves";
+import type { LevelsParams, LevelsRgbChannels } from "../workspace/levels";
 
 // ---------------------------------------------------------------------------
 // 공용 상수 — 디스패치 좌표계·바인딩 인덱스·uniform 레이아웃 오프셋

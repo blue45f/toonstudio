@@ -29,7 +29,7 @@ import { beforeAll, describe, expect, it, vi } from "vitest";
 
 import { captureStudioRasterAtExportScale, createStudioRasterExportOrchestration } from "../render/studio-raster-export-orchestration-runtime";
 import { readStudioPageCompositionSource } from "../studio-cuttoon-editor/read-studio-cuttoon-editor-source";
-import { DEFAULT_PAGE_GRADE } from "../studio-page-grade";
+import { DEFAULT_PAGE_GRADE } from "../project/page-grade";
 import { planStudioCanvasStageLayout, type StudioViewStageLayout } from "../studio-view-controls";
 
 import { readStudioCanvasViewportStack } from "./read-studio-canvas-viewport-stack";
@@ -40,8 +40,8 @@ import {
 } from "./studio-stage-document-view";
 
 
-import type { PageState } from "../studio-page-state";
-import type { WatermarkSettings } from "../studio-watermark";
+import type { PageState } from "../project/page-state";
+import type { WatermarkSettings } from "../publishing/watermark";
 import type Konva from "konva";
 
 // Encoders and file sinks are not the subject here; the capture geometry is. Keeping the real

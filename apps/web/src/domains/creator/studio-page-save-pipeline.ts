@@ -1,12 +1,12 @@
 import { flushSync } from "react-dom";
-import type { StudioScopedPageSaveBindings } from "./studio-collab/studio-scoped-page-save-pipeline";
+import type { StudioScopedPageSaveBindings } from "./team-collab/studio-scoped-page-save-pipeline";
 
 import { projectStudioFilterMaskElementsForServerSave, projectStudioFilterMaskPagesForServerSave } from "./filter/studio-filter-mask-surface-projection";
 import {
   StudioApiPayloadSafetyError,
   assertStudioApiJsonPayloadSize,
-} from "./studio-api-payload-safety";
-import { acknowledgeStudioDurableSaveIntent, boundStudioSaveIntentOperation, studioDurableSaveIntentRepository, type StudioDurableSaveIntent } from "./studio-durable-save-intent";
+} from "./workspace/api-payload-safety";
+import { acknowledgeStudioDurableSaveIntent, boundStudioSaveIntentOperation, studioDurableSaveIntentRepository, type StudioDurableSaveIntent } from "./workspace/durable-save-intent";
 import { CANVAS_W } from "./studio-assets";
 import {
   LEGACY_STUDIO_AUTOSAVE_KEY,
@@ -17,9 +17,9 @@ import {
   invalidateStudioOwnerDetailAfterSharedSave,
   isStudioEditorAsyncScopeCurrent,
   type StudioEditorMutationTicket,
-} from "./studio-editor-scope";
+} from "./workspace/editor-scope";
 import { downscaleStudioCanvasDataUrl } from "./studio-legacy-editor-runtime-helpers";
-import { serializeDocumentMaster, type DocumentMaster } from "./studio-master-page";
+import { serializeDocumentMaster, type DocumentMaster } from "./workspace/master-page";
 import {
   loadStudioSavePayloadRuntime,
   preloadStudioCaptureReadinessRuntime,
@@ -27,23 +27,23 @@ import {
 } from "./studio-page-lazy-ui";
 import { normalizePageReviewState } from "./studio-page-review";
 import { creatorWorkHref } from "./publishing/showcase-links";
-import { withStudioLinked3dCloudSaveRecoveryState } from "./studio-page-shell-runtime";
+import { withStudioLinked3dCloudSaveRecoveryState } from "./project/page-shell-runtime";
 import { validateStudioPublishPreflight } from "./studio-publish-preflight";
-import { validateStudioWorkMetadata } from "./studio-work-metadata";
+import { validateStudioWorkMetadata } from "./project/work-metadata";
 
 import type { StudioCrdtDocument } from "./live/studio-crdt-document";
 import type {
   StudioCrdtAuthoritativeSaveBarrier,
   StudioCrdtSceneGraphRuntime,
 } from "./live/StudioLiveCollaborationProvider";
-import type { StudioDraftCollaborationReadiness } from "./studio-draft-collaboration";
+import type { StudioDraftCollaborationReadiness } from "./workspace/draft-collaboration";
 import type { El } from "./studio-element-model";
-import type { PageState } from "./studio-page-state";
+import type { PageState } from "./project/page-state";
 import type {
   StudioPublishAiProvenance,
   StudioPublishPreflightInput,
 } from "./studio-publish-preflight";
-import type { StudioSharedDocument } from "./studio-shared-document-client";
+import type { StudioSharedDocument } from "./workspace/shared-document-client";
 import type { WorkDetail } from "@/platform/creator-client";
 import type { StudioExportStageLike } from "./canvas/studio-stage-handle-types";
 import type { Location, NavigateFunction } from "react-router-dom";
@@ -307,7 +307,7 @@ export async function runStudioPageSavePipeline(
     );
     return;
   }
-  if (sharedDocument && deps.scopedWrite?.authority && await (await import("./studio-collab/studio-scoped-page-save-pipeline")).runStudioScopedSaveOrPending(status, deps)) return;
+  if (sharedDocument && deps.scopedWrite?.authority && await (await import("./team-collab/studio-scoped-page-save-pipeline")).runStudioScopedSaveOrPending(status, deps)) return;
   if (collaborationDocumentLocked) {
     setError(collaborationLockMessage());
     return;
@@ -400,7 +400,7 @@ export async function runStudioPageSavePipeline(
   } | null = null;
   let linkedCloudUploadWorkId: string | null = null;
   let linkedCloudUploadReceipts: Awaited<ReturnType<
-    typeof import("./studio-linked-3d-pass-cloud-project").ensureStudioLinked3dPassCloudProject
+    typeof import("./workspace/linked-3d-pass-cloud-project").ensureStudioLinked3dPassCloudProject
   >> = [];
   let linkedCloudSaveCommitted = false;
   const durableIntentScope = { ownerId: saveAuthScopeKey, documentKey: autosaveKey };
@@ -572,7 +572,7 @@ export async function runStudioPageSavePipeline(
     if (!canApplyStudioMutation(saveMutationTicket, { allowDuringSave: true })) return;
     if (serverSavePages.some((page) => page.linked3dRender !== undefined || page.bg3dLtBundles !== undefined)) {
       const canonicalSaveProject = creatorWorkSnapshotToStudioProject(payload);
-      const { ensureStudioLinked3dPassCloudProject } = await import("./studio-linked-3d-pass-cloud-project"
+      const { ensureStudioLinked3dPassCloudProject } = await import("./workspace/linked-3d-pass-cloud-project"
       );
       if (workId) {
         linkedCloudUploadReceipts = await ensureStudioLinked3dPassCloudProject({
@@ -595,7 +595,7 @@ export async function runStudioPageSavePipeline(
         }
         let draftIdentity = draftCollaboration?.identity;
         if (!draftIdentity) {
-          const { loadOrCreateStudioDraftCollaborationIdentity } = await import("./studio-draft-collaboration"
+          const { loadOrCreateStudioDraftCollaborationIdentity } = await import("./workspace/draft-collaboration"
           );
           draftIdentity = await loadOrCreateStudioDraftCollaborationIdentity({
             documentScopeKey: autosaveKey,
@@ -619,10 +619,10 @@ export async function runStudioPageSavePipeline(
             { getWork, updateWork },
             { retireStudioDraftCollaborationIdentity },
           ] = await Promise.all([
-            import("./studio-linked-3d-new-work-cloud-save"),
-            import("./creator-draft-collaboration-client"),
+            import("./workspace/linked-3d-new-work-cloud-save"),
+            import("./workspace/creator-draft-collaboration-client"),
             import("@/platform/creator-client"),
-            import("./studio-draft-collaboration"),
+            import("./workspace/draft-collaboration"),
           ]);
           const directSavePlan = buildStudioDirectWorkSavePlan({
             payload,
@@ -652,7 +652,7 @@ export async function runStudioPageSavePipeline(
                 });
               },
               compensateCloudArtifacts: async (provisionalWorkId, receipts) => {
-                const { compensateStudioLinked3dPassCloudUploads } = await import("./studio-linked-3d-pass-cloud-sync"
+                const { compensateStudioLinked3dPassCloudUploads } = await import("./workspace/linked-3d-pass-cloud-sync"
                 );
                 await compensateStudioLinked3dPassCloudUploads({
                   workId: provisionalWorkId,
@@ -719,7 +719,7 @@ export async function runStudioPageSavePipeline(
       const {
         isStudioSharedDocumentScopeCurrent,
         updateStudioSharedDocument,
-      } = await import("./studio-shared-document-client");
+      } = await import("./workspace/shared-document-client");
       if (
         !saveAuthScopeKey ||
         !saveScopeStillCurrent() ||
@@ -895,7 +895,7 @@ export async function runStudioPageSavePipeline(
       let canReopenMetadata = true;
       if (!(err instanceof StudioApiPayloadSafetyError) && sharedDocument && workId && saveAuthScopeKey) {
         try {
-          const { getStudioSharedDocumentMeta } = await import("./studio-shared-document-client");
+          const { getStudioSharedDocumentMeta } = await import("./workspace/shared-document-client");
           const fresh = await getStudioSharedDocumentMeta(workId, saveController.signal);
           if (saveScopeStillCurrent()) {
             if (fresh.access !== "edit") { lockStudioMutationsNow(); canReopenMetadata = false; }
@@ -949,7 +949,7 @@ export async function runStudioPageSavePipeline(
   } finally {
     if (!linkedCloudSaveCommitted && linkedCloudUploadWorkId && linkedCloudUploadReceipts.length > 0) {
       try {
-        const { compensateStudioLinked3dPassCloudUploads } = await import("./studio-linked-3d-pass-cloud-sync");
+        const { compensateStudioLinked3dPassCloudUploads } = await import("./workspace/linked-3d-pass-cloud-sync");
         await compensateStudioLinked3dPassCloudUploads({
           workId: linkedCloudUploadWorkId,
           receipts: linkedCloudUploadReceipts,

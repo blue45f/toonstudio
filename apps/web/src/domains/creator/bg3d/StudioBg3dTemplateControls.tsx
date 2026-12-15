@@ -1,4 +1,4 @@
-import { StudioThreeDToggleControl } from "../StudioThreeDToggle";
+import { StudioThreeDToggleControl } from "../scene-3d/StudioThreeDToggle";
 
 /**
  * 템플릿 탭의 지연 로드 패널(방 만들기·웹툰 배경 선택기) 전용 컨트롤.

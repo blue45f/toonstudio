@@ -205,7 +205,7 @@
   "studio.tutorial.export.step.2.title": "Backup project",
   "studio.tutorial.export.step.2.body": "JSON backup stores layers and bubbles together. Reload it later when you return.",
   "studio.tutorial.export.step.3.title": "Final check",
-  "studio.tutorial.export.step.3.body": "Before publish/upload, review once more and export only selected cuts if needed.",
+  "studio.tutorial.export.step.3.body": "Before publishing/quick-publish/upload, review once more and export only selected cuts if needed.",
   "studio.tutorial.gif-export.title": "GIF/APNG Export",
   "studio.tutorial.gif-export.summary": "Save frame animation as a playable animation file anywhere.",
   "studio.tutorial.gif-export.tryLabel": "Open Frame Animation",

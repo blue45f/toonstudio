@@ -5,16 +5,16 @@ import {
   STUDIO_FIRST_PARTY_RASTER_CODEC_PROFILE,
   STUDIO_FIRST_PARTY_RASTER_CODEC_PROVIDERS,
   STUDIO_FIRST_PARTY_RASTER_CODEC_VERSION,
-} from "../studio-first-party-raster-codec-provider";
+} from "../workspace/first-party-raster-codec-provider";
 import {
   createStudioFirstPartyRasterCodecWorkerRunMessage,
-} from "../studio-first-party-raster-codec-worker-protocol";
+} from "../workspace/first-party-raster-codec-worker-protocol";
 import {
   installStudioFirstPartyRasterCodecWorkerRuntime,
   type StudioFirstPartyRasterCodecDedicatedWorkerScope,
-} from "../studio-first-party-raster-codec.worker";
+} from "../workspace/first-party-raster-codec.worker";
 
-import type { StudioCodecExecutionRequest } from "../studio-codec-provider-contract";
+import type { StudioCodecExecutionRequest } from "../workspace/codec-provider-contract";
 
 function request(): StudioCodecExecutionRequest {
   const provider = STUDIO_FIRST_PARTY_RASTER_CODEC_PROVIDERS.find(

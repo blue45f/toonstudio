@@ -11,9 +11,9 @@
 // 좌표: 거리 중심이 원점, 도로 윗면이 y=0, 길 방향이 Z, 서쪽 건물이 -X 쪽이다. 바퀴를 뺀 모든 파츠는 회전이 없다.
 // 프리미티브 단위 크기: box 1, cylinder 지름 0.6·높이 1, sphere 지름 1 (makeGeometry 참고).
 
-import { uid } from "../studio-id";
+import { uid } from "../workspace/studio-id";
 
-import type { BgPrimitive, BgPrimitiveKind } from "../studio-background-3d-metadata";
+import type { BgPrimitive, BgPrimitiveKind } from "../workspace/background-3d-metadata";
 
 type Vec3 = readonly [number, number, number];
 

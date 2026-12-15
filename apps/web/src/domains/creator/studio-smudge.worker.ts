@@ -1,4 +1,4 @@
-import { smudgeStroke } from "./studio-smudge";
+import { smudgeStroke } from "./workspace/smudge";
 import {
   STUDIO_SMUDGE_WORKER_PROTOCOL_VERSION,
   studioSmudgeRequestStrokeOptions,
@@ -7,7 +7,7 @@ import {
   type StudioSmudgeWorkerResponseMessage,
   type StudioSmudgeWorkerRunMessage,
   type StudioSmudgeWorkerSuccessMessage,
-} from "./studio-smudge-worker-protocol";
+} from "./workspace/smudge-worker-protocol";
 
 interface StudioSmudgeWorkerScope {
   onmessage: ((event: MessageEvent<StudioSmudgeWorkerRunMessage>) => void) | null;

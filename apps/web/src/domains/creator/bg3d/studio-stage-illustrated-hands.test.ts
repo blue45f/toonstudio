@@ -1,7 +1,7 @@
 import { Box3, Group, Vector3 } from "three";
 import { describe, expect, it } from "vitest";
 
-import { computeAutoFitScale, createBgCustomModelInstance } from "../studio-background-3d-model";
+import { computeAutoFitScale, createBgCustomModelInstance } from "../workspace/background-3d-model";
 import { collectStudioBg3dThreeJoints, createStudioBg3dThreePoseController } from "./studio-background-3d-rig";
 import { applyBgCustomModelPoseUpdate } from "./studio-bg3d-custom-model-updaters";
 import { placeStudioBg3dImportedModel } from "./studio-bg3d-import-placement";

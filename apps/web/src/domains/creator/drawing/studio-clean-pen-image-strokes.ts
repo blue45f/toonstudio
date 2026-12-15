@@ -1,6 +1,6 @@
 import type { DrawEl, El } from "../studio-element-model";
-import type { PageState } from "../studio-page-state";
-import { normalizeHexColor } from "../studio-color-utils";
+import type { PageState } from "../project/page-state";
+import { normalizeHexColor } from "../color/color-utils";
 
 export interface StudioCleanPenImageStroke {
   readonly points: readonly number[];

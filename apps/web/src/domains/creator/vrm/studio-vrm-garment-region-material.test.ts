@@ -12,7 +12,7 @@ import {
 import { FALLBACK_WARDROBE_METRICS, buildGarmentParts, createWardrobeEquip, type WardrobeEquip } from "./studio-vrm-wardrobe";
 import { applyWardrobeRegionStyle } from "./studio-vrm-wardrobe-regions";
 
-import type { GarmentPattern } from "../contracts/character-document-v3/character-garment-look";
+import type { GarmentPattern } from "../contracts/character-document/character-garment-look";
 import type { MToonMaterial } from "@pixiv/three-vrm";
 
 const TARTAN: GarmentPattern = { kind: "tartan", colors: ["#b91c1c", "#14532d"], scale: 1, rotation: 0, offset: [0, 0], projection: "auto", density: 0.5 };

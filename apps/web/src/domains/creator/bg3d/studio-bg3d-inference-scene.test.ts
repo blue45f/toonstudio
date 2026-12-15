@@ -13,8 +13,8 @@ import {
   setStudioBg3dMeasurementGuideVisibility,
 } from "./studio-bg3d-measurement";
 
-import type { BgPrimitive } from "../studio-background-3d-metadata";
-import type { BgCustomModelInstance } from "../studio-background-3d-model";
+import type { BgPrimitive } from "../workspace/background-3d-metadata";
+import type { BgCustomModelInstance } from "../workspace/background-3d-model";
 
 function primitive(patch: Partial<BgPrimitive> & Pick<BgPrimitive, "id">): BgPrimitive {
   return {

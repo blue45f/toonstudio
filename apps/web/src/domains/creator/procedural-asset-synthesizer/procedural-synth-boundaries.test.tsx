@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { validateDeliveryRightsBom } from "../delivery-pack/rights-bom-validator";
+import { validateDeliveryRightsBom } from "../publishing/delivery-archive/rights-bom-validator";
 import { PROCEDURAL_ASSET_RECIPES, StudioProceduralAssetSynthPanel, exportProceduralAssetManifestJson, exportSynthesizedAssetSvg, formatOklch, normalizeSeed, synthesizeProceduralAsset, type ProceduralAssetSynthInput, type ProceduralAssetSynthResult } from "./index";
 
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); vi.restoreAllMocks(); });

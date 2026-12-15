@@ -1,21 +1,21 @@
 import { CHARACTER_BODY_LAYER, characterBodyLayer, readCharacterBodyLayer } from "../application/character-document-body";
-import { planCharacterPresetApplication } from "../../character-shaper/character-shaper-preset-plan";
-import { findCharacterSlotEntry } from "../../character-shaper/character-shaper-catalog";
-import { planCharacterSlotClear } from "../../character-shaper/character-shaper-apply-plan";
+import { planCharacterPresetApplication } from "../sculpt-workspace/character-sculpt-preset-plan";
+import { findCharacterSlotEntry } from "../sculpt-workspace/character-sculpt-catalog";
+import { planCharacterSlotClear } from "../sculpt-workspace/character-sculpt-apply-plan";
 import { createCharacterPartPreset } from "../presets/character-part-preset";
-import { deriveCharacterRecipe } from "../../character-shaper/character-shaper-recipe";
-import { characterDocumentSnapshot, characterDocumentHair, characterSelectionWithoutOverrides } from "../application/character-shaper-document-plan";
-import { characterAccessoriesMatch, validateCharacterAccessorySteps } from "../../character-shaper/character-accessory-settings";
-import type { CharacterShaperRuntimeBinding } from "../../character-shaper/useCharacterShaperBinding";
+import { deriveCharacterRecipe } from "../sculpt-workspace/character-sculpt-recipe";
+import { characterDocumentSnapshot, characterDocumentHair, characterSelectionWithoutOverrides } from "../application/character-sculpt-document-plan";
+import { characterAccessoriesMatch, validateCharacterAccessorySteps } from "../sculpt-workspace/character-accessory-settings";
+import type { CharacterShaperRuntimeBinding } from "../sculpt-workspace/useCharacterSculptBinding";
 import { createAvatarForgeState, sanitizeAvatarForgeState } from "../../vrm/studio-vrm-avatar-forge";
-import { characterGarmentLookKey } from "../../contracts/character-document-v3/character-garment-look";
+import { characterGarmentLookKey } from "../../contracts/character-document/character-garment-look";
 import { planCharacterGarmentLookApply } from "../application/character-garment-look-plan";
 
-import type { CharacterShaperBinding } from "../../character-shaper/character-shaper-ui-contract";
+import type { CharacterShaperBinding } from "../sculpt-workspace/character-sculpt-ui-contract";
 import type { StudioVrmPoserHost } from "../../vrm/StudioVrmPoserHost";
-import type { CharacterDocumentV2, CharacterRecipeSlotKindV2 } from "../document/character-document-v2";
-import type { CharacterDocumentV3 } from "../document/character-document-v3";
-import type { CharacterSlotKind } from "../../character-shaper/character-shaper-contract";
+import type { CharacterDocumentV2, CharacterRecipeSlotKindV2 } from "../document/character-document";
+import type { CharacterDocumentV3 } from "../document/character-document-document";
+import type { CharacterSlotKind } from "../sculpt-workspace/character-sculpt-contract";
 
 function same(left: unknown, right: unknown): boolean {
   return JSON.stringify(left) === JSON.stringify(right);

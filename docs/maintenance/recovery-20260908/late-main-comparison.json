@@ -27,7 +27,7 @@
       "diff": "--- integration/apps/web/src/domains/creator/StudioQuickShapePanel.test.tsx\n\n+++ active-root/apps/web/src/domains/creator/StudioQuickShapePanel.test.tsx\n\n@@ -32,3 +32,19 @@\n\n     expect(onOpenTutorial).toHaveBeenCalledOnce();\n   });\n+\n+  it(\"exposes the current-stroke editor door when the host wires it\", () => {\n+    const onCorrectCurrentStroke = vi.fn();\n+    render(\n+      <StudioQuickShapePanel\n+        active\n+        matchedKindLabel=\"\uc9c1\uc120\"\n+        onToggleActive={vi.fn()}\n+        onCorrectCurrentStroke={onCorrectCurrentStroke}\n+      />,\n+    );\n+    const correct = screen.getByRole(\"button\", { name: \"\ud604\uc7ac \uc2a4\ud2b8\ub85c\ud06c \uad50\uc815\u2026\" });\n+    expect(correct.className).toContain(\"min-h-11\");\n+    fireEvent.click(correct);\n+    expect(onCorrectCurrentStroke).toHaveBeenCalledOnce();\n+  });\n });"
     },
     {
-      "path": "apps/web/src/domains/creator/StudioQuickShapePanel.tsx",
+      "path": "apps/web/src/domains/creator/workspace/StudioQuickShapePanel.tsx",
       "identical": true,
       "existsInIntegration": true
     },

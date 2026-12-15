@@ -4,7 +4,7 @@ import { resolve } from "node:path";
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
 
-import { STUDIO_VRM_HERO_V1_SAMPLES } from "../../vrm/studio-vrm-hero-v1-catalog-entries";
+import { STUDIO_VRM_HERO_V1_SAMPLES } from "../../vrm/studio-vrm-hero-catalog-entries";
 import { parseStudioVrmLicenseMetadata } from "../../vrm/studio-vrm-license-metadata";
 import {
   BUNDLED_VRM_RIGHTS_BLOCKS,

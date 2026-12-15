@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { studioDocumentHref } from "../studio-document-workspace";
+import { studioDocumentHref } from "../project/document-workspace";
 import { isStudioDrawingEditorRoute } from "./StudioDrawingClarityPolicy";
 
 function editor(pathname: string, search = "") {

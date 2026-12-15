@@ -1,4 +1,4 @@
-import { isStudioEditorMutationContinuationAllowed } from "../studio-editor-scope";
+import { isStudioEditorMutationContinuationAllowed } from "../workspace/editor-scope";
 import { sha256HexPortable } from "../studio-sha256";
 
 import {
@@ -11,7 +11,7 @@ import { isTrustedStudioLayerLiftCompositionReceipt } from "./studio-layer-lift-
 import { isStudioSceneLayerLiftTrustedSuccess } from "./studio-layer-lift-contract";
 import { isStudioLayerLiftSourceCurrent } from "./studio-layer-lift-plan";
 
-import type { StudioEditorMutationState, StudioEditorMutationTicket } from "../studio-editor-scope";
+import type { StudioEditorMutationState, StudioEditorMutationTicket } from "../workspace/editor-scope";
 import type { El } from "../studio-element-model";
 import type {
   StudioLayerLiftArtifactPairReceipt,
@@ -22,7 +22,7 @@ import type {
   StudioSceneLayerLiftResult,
   StudioSceneLayerLiftSuccess,
 } from "./studio-layer-lift-contract";
-import type { LayerGroup } from "../studio-layers";
+import type { LayerGroup } from "./layers";
 
 const MAXIMUM_OPERATION_EPOCH = 0x7fff_ffff;
 const MAXIMUM_AUTHORITY_ID_LENGTH = 160;

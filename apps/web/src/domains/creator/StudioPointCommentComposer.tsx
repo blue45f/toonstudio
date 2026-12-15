@@ -13,11 +13,11 @@ import { createPortal } from "react-dom";
 import {
   STUDIO_COMMENTS_MAX_BODY_LENGTH,
   type StudioCommentAnchor,
-} from "./studio-comments";
+} from "./review/comments";
 import {
   planStudioPointCommentComposerPosition,
   type StudioPointCommentViewportBounds,
-} from "./studio-point-comment-composer-model";
+} from "./workspace/point-comment-composer-model";
 
 export interface StudioPointCommentComposerProps {
   anchor: Extract<StudioCommentAnchor, { type: "point" }>;

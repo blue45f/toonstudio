@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import {
   DEFAULT_STUDIO_CAUSAL_WATERCOLOR_MAX_DABS,
   planCausalWatercolorBrushDabs,
-} from "../studio-causal-watercolor-brush";
+} from "../workspace/causal-watercolor-brush";
 
 import { applyStudioBrushAliasWatercolorMaterial, resolveStudioBrushAliasWatercolorPlanSettings } from "./studio-brush-alias-profile";
 import {

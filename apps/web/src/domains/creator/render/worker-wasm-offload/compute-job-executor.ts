@@ -14,12 +14,12 @@ import type { MasterFilterId } from "../../filter/master-lut-fx/master-filter-lu
 import {
   extract3dLightingRigFrom2dCut,
   type CutTo3dLightingRig,
-} from "../../pro-craft-engines/cut-to-3d-lighting-matcher";
+} from "../../lighting-cutline-calibration/cut-to-3d-lighting-matcher";
 import {
   generateDieCutSvgFromAlpha,
   type GoodsCutlineOptions,
   type GoodsCutlineResult,
-} from "../../pro-craft-engines/goods-print-cutline-preflight";
+} from "../../lighting-cutline-calibration/goods-print-cutline-preflight";
 import {
   runWasmPixelKernel,
   type WasmPixelKernelBackend,

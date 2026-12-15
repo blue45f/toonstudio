@@ -1,7 +1,7 @@
 import type { VRM } from "@pixiv/three-vrm";
 import * as THREE from "three";
 
-import { STUDIO_VRM_HERO_V1_SAMPLES } from "../../vrm/studio-vrm-hero-v1-catalog-entries";
+import { STUDIO_VRM_HERO_V1_SAMPLES } from "../../vrm/studio-vrm-hero-catalog-entries";
 import { isStudioVrmProductionModelUrl } from "../../vrm/studio-vrm-model-quality";
 import { isStudioVrmTechnicallyAdmittedModel } from "../../vrm/studio-vrm-model-technical-denylist.generated";
 import { isStudioVrmProductionThumbnailUrl } from "../../vrm/studio-vrm-thumbnail-quality";

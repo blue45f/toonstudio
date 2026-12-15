@@ -37,7 +37,7 @@ TECHNICAL_DOCUMENT_FILES = (
     REPO_ROOT / "apps/web/src/domains/marketing/competitor-comparison-profiles.ts",
     REPO_ROOT / "apps/web/src/domains/marketing/studio-tour-content.ts",
     REPO_ROOT / "apps/web/src/domains/marketing/public/workflow-stages.ts",
-    REPO_ROOT / "apps/web/src/domains/showcase/nextgen-tech-showcase-data.ts",
+    REPO_ROOT / "apps/web/src/domains/showcase/modern-tech-showcase-data.ts",
     REPO_ROOT / "apps/web/src/domains/legal/technology/engineering-atlas-web-platform-media.ts",
 )
 OUT_DIR = REPO_ROOT / "apps/web/public/fonts"

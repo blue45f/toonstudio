@@ -7,7 +7,7 @@ import {
   gifDelayCentiseconds,
   isGifEncodeCancelled,
   type GifEncodeProgress,
-} from "../studio-gif-encoder";
+} from "../workspace/gif-encoder";
 
 // ── 테스트 전용 최소 GIF 디코더 — 인코더와 독립 구현으로 왕복을 검증한다 ──
 

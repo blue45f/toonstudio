@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { studioDrawingPinnedToolbar, unpinStudioToolbarTools, pinAllStudioToolbarTools, pinStudioToolbarTools } from "./studio-toolbar-configuration";
+import { studioDrawingPinnedToolbar, unpinStudioToolbarTools, pinAllStudioToolbarTools, pinStudioToolbarTools } from "./inspector/toolbar-configuration";
 
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -9,7 +9,7 @@ import {
   type StudioLeftToolRailClient,
   type StudioLeftToolRailClientInput,
 } from "./editor-client/studio-left-tool-rail-client";
-import { studioDrawingVisibleTools } from "./studio-drawing-core-tools";
+import { studioDrawingVisibleTools } from "./drawing/drawing-core-tools";
 import { DEFAULT_STUDIO_RAIL_TOOL_ORDER, defaultStudioAppSettings, normalizeStudioAppSettings } from "./studio-app-settings";
 import {
   StudioLeftToolRail,
@@ -68,7 +68,7 @@ interface MockRailButtonProps {
   readonly unavailableReason?: string;
 }
 
-vi.mock("./studio-chrome-ui", () => ({
+vi.mock("./workspace/chrome-ui", () => ({
   STUDIO_ICON_SIZE: {
     rail: 14,
     subtab: 14,
@@ -140,7 +140,7 @@ vi.mock("./studio-chrome-ui", () => ({
   ),
 }));
 
-vi.mock("./StudioToolHint", () => ({
+vi.mock("./inspector/StudioToolHint", () => ({
   StudioToolHintTarget: ({ children }: { children: ReactNode }) => <>{children}</>,
 }));
 
@@ -1019,7 +1019,7 @@ describe("StudioLeftToolRail", () => {
   });
 
   it("renders the live tool belt in STUDIO_CHROME_RAIL_TOOL_GROUPS order", async () => {
-    const { STUDIO_CHROME_DEFAULT_RAIL_TOOL_ORDER } = await import("./studio-chrome-ia-map");
+    const { STUDIO_CHROME_DEFAULT_RAIL_TOOL_ORDER } = await import("./workspace/chrome-ia-map");
     const appSettings = defaultStudioAppSettings();
     appSettings.toolbar.visibleIds = [...DEFAULT_STUDIO_RAIL_TOOL_ORDER];
     render(<StudioLeftToolRail {...createProps({ appSettings })} />);
@@ -1055,7 +1055,7 @@ describe("StudioLeftToolRail", () => {
   });
 
   it("labels rail group dividers from the chrome IA map (CSP scannable groups)", async () => {
-    const { STUDIO_CHROME_RAIL_TOOL_GROUPS } = await import("./studio-chrome-ia-map");
+    const { STUDIO_CHROME_RAIL_TOOL_GROUPS } = await import("./workspace/chrome-ia-map");
     render(<StudioLeftToolRail {...createProps()} />);
     for (const group of STUDIO_CHROME_RAIL_TOOL_GROUPS) {
       const divider = document.querySelector(

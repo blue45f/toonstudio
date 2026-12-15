@@ -9,7 +9,7 @@
 import type { SeasonPlan } from "@toonstudio/core/production";
 
 import { STUDIO_PROJECT_VIEW_LABELS, type StudioProjectView } from "../studio-project-views";
-import type { StudioStoryBible } from "../studio-story-bible";
+import type { StudioStoryBible } from "./story-bible";
 import type { CharacterAppearanceRecord } from "./studio-character-coverage";
 import type { EpisodePlanWithSynopsis } from "./studio-episode-synopsis";
 import {

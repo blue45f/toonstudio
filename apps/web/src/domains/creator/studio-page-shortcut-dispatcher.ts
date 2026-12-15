@@ -18,16 +18,16 @@ import {
   resolveStudioEditShortcut,
   shouldHandleStudioEditEvent,
 } from "./studio-edit-controls";
-import { planGroupEscape, type GroupSelectionState } from "./studio-group-selection";
-import { isEffectivelyLocked, type LayerGroup } from "./studio-layers";
-import { STUDIO_FILTER_SHORTCUTS } from "./studio-page-editor-runtime-contracts";
+import { planGroupEscape, type GroupSelectionState } from "./workspace/group-selection";
+import { isEffectivelyLocked, type LayerGroup } from "./layer/layers";
+import { STUDIO_FILTER_SHORTCUTS } from "./project/page-editor-runtime-contracts";
 import {
   canRedoPixelSelectionHistory,
   canUndoPixelSelectionHistory,
   resolvePixelSelectionHistoryShortcut,
   type PixelSelectionHistoryOperation,
-} from "./studio-pixel-selection-session-history";
-import { cycleStudioStabilizerStrength, type StudioProDrawPrefs } from "./studio-pro-draw-prefs";
+} from "./workspace/pixel-selection-session-history";
+import { cycleStudioStabilizerStrength, type StudioProDrawPrefs } from "./workspace/draw-prefs";
 import {
   isSelectionUsable,
   planSelectionAdjust,
@@ -36,21 +36,21 @@ import {
   type SelectionToolKind,
 } from "./studio-selection-tools";
 import { resolveStudioViewShortcut } from "./studio-view-controls";
-import type { StudioShortcutAnnouncement } from "./studio-page-shortcut-notice";
+import type { StudioShortcutAnnouncement } from "./project/page-shortcut-notice";
 
 import type { NormalizedStudioBrushDynamicsSettings } from "./brush/studio-brush-dynamics";
 import type { StudioBrushEngineProgramSet } from "./brush/studio-brush-engine-program-set";
 import type { StudioFilterKind } from "./filter/studio-filter-menu";
 import type { BubbleVariant } from "./studio-assets";
-import type { CropRect } from "./studio-crop";
-import type { DrawMode, StudioMenu, Tool } from "./studio-editor-tool-model";
+import type { CropRect } from "./selection/crop";
+import type { DrawMode, StudioMenu, Tool } from "./workspace/editor-tool-model";
 import type { El } from "./studio-element-model";
-import type { HealCloneMode } from "./studio-heal-clone";
-import type { NodeEditTool } from "./studio-node-edit";
+import type { HealCloneMode } from "./workspace/heal-clone";
+import type { NodeEditTool } from "./workspace/node-edit";
 import type { PixelSelectionHistory } from "./studio-pixel-selection-history";
-import type { PuppetPin } from "./studio-puppet-warp";
+import type { PuppetPin } from "./workspace/puppet-warp";
 import type { StudioMobileSheet } from "./StudioMobileEditingDock";
-import type { StudioProDrawPrefsMutation } from "./useStudioProDrawPrefs";
+import type { StudioProDrawPrefsMutation } from "./workspace/useStudioProDrawPrefs";
 import type { Dispatch, SetStateAction } from "react";
 
 /**

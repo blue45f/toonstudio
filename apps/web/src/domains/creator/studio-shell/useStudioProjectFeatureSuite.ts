@@ -8,8 +8,8 @@ import {
   updateStudioProjectFeatureSuite,
   type StudioProjectFeatureSuiteState,
   type StudioProjectFeatureSuiteUpdater,
-} from "../studio-project-feature-suite-store";
-import { matchesStudioProjectStorageEvent } from "../studio-project-storage-event";
+} from "../project/project-feature-suite-store";
+import { matchesStudioProjectStorageEvent } from "../project/project-storage-event";
 
 const bi = <TKo, TEn>(ko: TKo, en: TEn): TKo =>
   translateBilingualValueForActiveLocale("useStudioProjectFeatureSuite", ko, en);

@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import type { StudioStoryBible } from "../studio-story-bible";
+import type { StudioStoryBible } from "../planning/story-bible";
 import {
   detectSettingConflicts,
   settingConflictQcExtras,
   settingFactKeywords,
   type EpisodeSettingInput,
-} from "../studio-setting-conflict";
+} from "../workspace/setting-conflict";
 
 const bible: StudioStoryBible = {
   projectId: "p1",

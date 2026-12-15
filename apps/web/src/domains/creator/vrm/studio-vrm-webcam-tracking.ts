@@ -12,14 +12,14 @@
 import {
   resolveStudioMediaPipeVisionWasmFileset,
   type StudioMediaPipeVisionDelegate,
-} from "../studio-mediapipe-vision-assets";
+} from "../workspace/mediapipe-vision-assets";
 import {
   loadStudioMediaPipeVisionModule,
   runStudioMediaPipeVisionTaskCreation,
   type StudioMediaPipeVisionFaceLandmarker as FaceLandmarker,
   type StudioMediaPipeVisionHandLandmarker as HandLandmarker,
   type StudioMediaPipeVisionPoseLandmarker as PoseLandmarker,
-} from "../studio-mediapipe-vision-init-arbiter";
+} from "../workspace/mediapipe-vision-init-arbiter";
 
 import { resolveStudioVrmExpressionConflicts } from "./studio-vrm-expression-conflict";
 import { TrackingChannelFilterBank } from "./studio-vrm-one-euro";

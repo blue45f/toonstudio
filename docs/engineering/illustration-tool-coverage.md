@@ -148,12 +148,12 @@
 | 번호 | 실제 소스 경로 |
 | --- | --- |
 | S1 | `apps/web/src/domains/creator/illustration/illustration-tool-catalog.ts`, `apps/web/src/domains/creator/illustration/illustration-option-controls.ts`, `apps/web/src/domains/creator/illustration/IllustrationToolControls.tsx` |
-| S2 | `apps/web/src/domains/creator/illustration/illustration-generation.ts`, `apps/web/src/domains/creator/studio-server-ai-client.ts`, `apps/web/src/domains/creator/ai/studio-ai-free-image-reference.ts` |
+| S2 | `apps/web/src/domains/creator/illustration/illustration-generation.ts`, `apps/web/src/domains/creator/workspace/server-ai-client.ts`, `apps/web/src/domains/creator/ai/studio-ai-free-image-reference.ts` |
 | S2 서버 | `apps/api/src/modules/studio-ai/studio-ai-capabilities.ts`, `apps/api/src/modules/studio-ai/studio-ai-cloudflare-media.ts`, `apps/api/src/modules/studio-ai/studio-ai-image.service.ts` |
 | S3 | `apps/web/src/domains/creator/illustration/IllustrationToolsPanel.tsx`, `apps/web/src/domains/creator/illustration/IllustrationResultPreview.tsx`, `apps/web/src/domains/creator/illustration/use-illustration-tool-runner.ts`, `apps/web/src/domains/creator/illustration/use-illustration-shading-preview.ts`, `apps/web/src/domains/creator/illustration/illustration-result-assets.ts` |
 | S4 | `apps/web/src/domains/creator/illustration/illustration-local-operations.ts`, `apps/web/src/domains/creator/illustration/illustration-raster.ts`, `apps/web/src/domains/creator/illustration/illustration-output-validation.ts` |
 | S4 픽셀 | `apps/web/src/domains/creator/illustration/illustration-color-layers.ts`, `apps/web/src/domains/creator/illustration/illustration-layer-separation.ts`, `apps/web/src/domains/creator/illustration/illustration-shading.ts` |
-| S4 재사용 | `apps/web/src/domains/creator/studio-onnx-foreground.ts`, `apps/web/src/domains/creator/studio-onnx-upscale.ts`, `apps/web/src/domains/creator/export/studio-nanopixel-browser-runner.ts`, `apps/web/src/domains/creator/studio-restricted-palette.ts` |
+| S4 재사용 | `apps/web/src/domains/creator/wasm64/onnx-foreground.ts`, `apps/web/src/domains/creator/wasm64/onnx-upscale.ts`, `apps/web/src/domains/creator/export/studio-nanopixel-browser-runner.ts`, `apps/web/src/domains/creator/workspace/restricted-palette.ts` |
 | S5 | `apps/web/src/domains/creator/illustration/illustration-workbench-bridge.ts`, `apps/web/src/domains/creator/generative/StudioLayeredStageWorkbench.tsx`, `apps/web/src/domains/creator/generative/use-layered-stage-document.ts` |
 | S5 한도·PSD | `apps/web/src/domains/creator/generative/layered-stage-export-budget.ts`, `apps/web/src/domains/creator/generative/layered-stage-storage-and-psd.ts`, `packages/studio-format-gateway/src/layered-psd-types.ts` |
 | S6 | `apps/web/src/domains/creator/easy-comic/EasyComicProjectControls.tsx`, `apps/web/src/domains/creator/easy-comic/LayeredStageEasyComicHandoff.tsx`, `apps/web/src/domains/creator/easy-comic/easy-comic-project-storage.ts` |

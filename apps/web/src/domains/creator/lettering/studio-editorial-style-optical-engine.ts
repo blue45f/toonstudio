@@ -5,7 +5,7 @@
  * 다중 마스터 상속 + 로컬 해제, Primary Text Frame 스레딩, 도련·DPI·CMYK·폰트 Rights BOM 프리플라이트).
  */
 
-import { normalizeMasterElement, type MasterElementLike } from "../studio-master-page";
+import { normalizeMasterElement, type MasterElementLike } from "../workspace/master-page";
 
 import { isKinsokuNoLineEnd, isKinsokuNoLineStart, segmentGraphemes } from "./studio-kinsoku-line-break";
 

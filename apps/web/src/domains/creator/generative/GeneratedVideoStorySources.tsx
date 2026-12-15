@@ -1,7 +1,7 @@
 import { useEffect, useId, useState } from "react";
 import { translateBilingualPair, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
-import { loadPlotrDocument, STUDIO_PLOTR_UPDATED_EVENT } from "../planning/plotr/plotr-device-store";
-import { readStudioProjectLibrary } from "../studio-project-library-reader";
+import { loadPlotrDocument, STUDIO_PLOTR_UPDATED_EVENT } from "../planning/story-beats/story-beat-device-store";
+import { readStudioProjectLibrary } from "../project/project-library-reader";
 import { generatedVideoStorySources, type GeneratedVideoStorySource } from "./generated-video-batch";
 import { GENERATED_VIDEO_BATCH_LIMIT } from "./generated-video-provider";
 

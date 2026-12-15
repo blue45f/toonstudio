@@ -1,7 +1,7 @@
 import { r3c07StatusText } from "./studio-panel-extended-status-i18n";
 import { Link2, Unlink2 } from "lucide-react";
 
-import type { StudioSelectionResizeAnchor } from "./studio-selection-transform-advanced";
+import type { StudioSelectionResizeAnchor } from "./selection/selection-transform-advanced";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { cn } from "@/shared/lib/utils";

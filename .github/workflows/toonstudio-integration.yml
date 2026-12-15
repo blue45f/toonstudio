@@ -106,7 +106,7 @@ jobs:
                 apps/web/src/domains/creator/ai/StudioAiProjectHandoffHost.test.tsx)
                   ui=true
                   ;;
-                apps/web/src/domains/creator/brush-lab/*|\
+                apps/web/src/domains/creator/brush/stroke-sandbox/*|\
                 apps/web/src/domains/creator/canvas/*|\
                 apps/web/src/domains/creator/studio-cuttoon-editor/*)
                   editor=true
@@ -337,7 +337,7 @@ jobs:
               ui:apps/web/src/platform/*)
                 include=true
                 ;;
-              editor:apps/web/src/domains/creator/brush-lab/*|\
+              editor:apps/web/src/domains/creator/brush/stroke-sandbox/*|\
               editor:apps/web/src/domains/creator/canvas/*|\
               editor:apps/web/src/domains/creator/studio-cuttoon-editor/*|\
               editor:apps/web/src/app/routes/groups/*|\

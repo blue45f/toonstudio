@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { PAGE_NOTE_MAX, STUDIO_PROJECT_MAX_PAGES } from "../page/studio-page-constants";
 import { canCopyEpisodeShots, canInitializeEpisodeShotPages, initializeEpisodeShotPages } from "./studio-episode-shot-pages";
 
-import type { PageState } from "../studio-page-state";
+import type { PageState } from "../project/page-state";
 
 const title = "1화 원고";
 const starter: PageState = {

@@ -4,7 +4,7 @@ import type { LeftHandStudioActionId } from "../drawing/studio-webhid-left-hand-
 import type {
   WatchCompanionRouteResult,
   WatchCompanionStudioState,
-} from "../spatial-device-hub/mac-ipad-watch-companion";
+} from "../spatial-device-routing/mac-ipad-watch-companion";
 
 import type { StudioHardwareCommand } from "./studio-hardware-command-bus";
 

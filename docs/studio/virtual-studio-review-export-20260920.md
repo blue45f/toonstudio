@@ -35,4 +35,4 @@
 
 재현: 개발 서버를 이 작업트리에서 시작하고 `STUDIO_QA_BASE_URL=http://127.0.0.1:5253 node scripts/verify-virtual-studio-review-export.mjs`로 실행한다. 결과는 `.qa/virtual-studio-review-export/report.json`, `export-{1280,390}.png`, `approved-review-{1280,390}.zip`에 보관했다. 두 viewport의 렌더 결과를 직접 확인했으며 44px 터치 영역·가로 넘침 검사도 통과했다.
 
-직접 source: [export 준비](../../apps/web/src/domains/creator/review-export/studio-review-export.ts), [저장 UI](../../apps/web/src/domains/creator/review-export/StudioReviewExport.tsx), [browser verifier](../../scripts/verify-virtual-studio-review-export.mjs).
+직접 source: [export 준비](../../apps/web/src/domains/creator/review/export/studio-review-export.ts), [저장 UI](../../apps/web/src/domains/creator/review/export/StudioReviewExport.tsx), [browser verifier](../../scripts/verify-virtual-studio-review-export.mjs).

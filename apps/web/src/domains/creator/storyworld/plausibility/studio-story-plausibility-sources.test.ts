@@ -4,7 +4,7 @@ import { createForeshadowSeed, upsertForeshadowSeed, writeStudioForeshadowLedger
 import { ensureStudioProjectPlanning, saveStudioEpisodePlan } from "../../planning/studio-planning-store";
 import { emptyWorldLore, upsertLoreEntry, withLoreEntryDefaults } from "../../planning/studio-world-lore";
 import { writeStudioWorldLore } from "../../planning/studio-world-lore-store";
-import type { StudioProjectDiagnosticSourceStorage } from "../../studio-project-diagnostic-source-store";
+import type { StudioProjectDiagnosticSourceStorage } from "../../project/project-diagnostic-source-store";
 import type { StoryworldProject } from "../studio-storyworld-causality";
 import { DOJIN, HAEUN, makeStory } from "./studio-story-plausibility-golden-fixtures";
 import {

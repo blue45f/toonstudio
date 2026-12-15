@@ -5,7 +5,7 @@
  * `rubySpans` array on dialogue elements so save/reload and undo stay lossless without
  * inventing a full rich-text engine. Rendering can map spans to <rt> or stacked glyphs.
  */
-import { isEffectivelyLocked } from "../studio-layers";
+import { isEffectivelyLocked } from "../layer/layers";
 
 import {
   isDialogueElement,

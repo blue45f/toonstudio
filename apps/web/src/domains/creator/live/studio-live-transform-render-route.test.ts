@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   studioLiveTransformRouteOfPoints,
   studioLiveTransformRouteSurvivesScale,
-} from "../studio-live-transform-render-route";
+} from "./live-transform-render-route";
 
 /** A stroke comfortably inside every route: thick enough, long enough, densely sampled. */
 const SAFE = {

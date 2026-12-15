@@ -19,7 +19,7 @@ import { STUDIO_DEPTH_ANYTHING_MODEL_ID, STUDIO_DEPTH_WORK_MAX_SIDE } from "../o
 import {
   encodeStudioAutoColorHintImageToPngDataUrl,
   loadStudioAutoColorHintImageFromSrc,
-} from "../studio-auto-color-hints-image-source";
+} from "../fill/auto-color-hints-image-source";
 import { STUDIO_FOCUS_RING } from "../studio-panel-ui";
 import {
   buildStudioShadingAssistDraft,
@@ -73,7 +73,7 @@ import { useStudioShadingRegion } from "./useStudioShadingRegion";
 
 import type { StudioShadingLayerContext } from "./studio-shading-lineart-reference";
 import type { El } from "../studio-element-model";
-import type { StudioImageDataLike } from "../studio-filters";
+import type { StudioImageDataLike } from "../filter/filters";
 import type { StudioPublishAiProvenance } from "../studio-publish-preflight";
 import type { ReactElement } from "react";
 

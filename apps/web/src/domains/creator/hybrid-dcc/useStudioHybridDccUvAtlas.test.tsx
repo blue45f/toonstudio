@@ -3,7 +3,7 @@
 import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { serializeStudioCommandJournal } from "../studio-command-journal";
+import { serializeStudioCommandJournal } from "../hardware/command-journal";
 import { createStudioEditableMeshFromPolygons, serializeStudioEditableMesh } from "../studio-editable-half-edge-mesh";
 import { buildStudioXAtlasUvArtifact } from "../xatlas-uv/studio-xatlas-uv-provider-output";
 import { STUDIO_XATLAS_UV_PROVIDER_LIMITS } from "../xatlas-uv/studio-xatlas-uv-provider";

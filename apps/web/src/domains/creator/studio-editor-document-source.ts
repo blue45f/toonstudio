@@ -1,8 +1,8 @@
-import { readStudioProjectDocuments } from "./studio-project-document-reader";
-import { readStudioProjectLibrary } from "./studio-project-library-reader";
+import { readStudioProjectDocuments } from "./project/project-document-reader";
+import { readStudioProjectLibrary } from "./project/project-library-reader";
 
-import type { StudioProjectDocumentStorage } from "./studio-project-document-reader";
-import type { StudioWorkspaceRoute } from "./studio-workspace-route";
+import type { StudioProjectDocumentStorage } from "./project/project-document-reader";
+import type { StudioWorkspaceRoute } from "./project/workspace-route";
 
 /**
  * A project-library document is local metadata, not a creator API work. Only a

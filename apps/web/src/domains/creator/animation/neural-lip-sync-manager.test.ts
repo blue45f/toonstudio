@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createStudioOpfsAssetStore } from "../studio-opfs-asset-store";
+import { createStudioOpfsAssetStore } from "../storage/opfs-asset-store";
 import { createStudioOpfsMemoryFileSystem } from "../studio-opfs-filesystem";
 import { createNeuralLipSyncManager } from "./neural-lip-sync-manager";
 import { createNeuralLipSyncRepository } from "./neural-lip-sync-repository";

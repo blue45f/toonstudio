@@ -9,8 +9,8 @@ import {
   QUICK_MASK_BRUSH_RADIUS_DEFAULT,
   QUICK_MASK_TINT_COLOR_DEFAULT,
   QUICK_MASK_TINT_OPACITY_DEFAULT,
-} from "../studio-quick-mask";
-import { StudioQuickMaskPanel, type StudioQuickMaskPanelProps } from "../StudioQuickMaskPanel";
+} from "../workspace/quick-mask";
+import { StudioQuickMaskPanel, type StudioQuickMaskPanelProps } from "../workspace/StudioQuickMaskPanel";
 
 afterEach(cleanup);
 

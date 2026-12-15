@@ -13,7 +13,7 @@ import {
   STUDIO_FACE_MODELING_LIMITS,
 } from "../hybrid-dcc/studio-hybrid-dcc-face-modeling-mesh";
 
-import type { BgPrimitive, BgPrimitiveKind } from "../studio-background-3d-metadata";
+import type { BgPrimitive, BgPrimitiveKind } from "../workspace/background-3d-metadata";
 import type { StudioBg3dVec3 } from "./studio-bg3d-scene-document-types";
 
 export type StudioBg3dPrimitiveEditMeshSource = Readonly<Pick<BgPrimitive, "id" | "kind">>;

@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import { snapStudioAdvancedRulerStrokePoint } from "../studio-advanced-ruler-snap";
+import { snapStudioAdvancedRulerStrokePoint } from "../workspace/advanced-ruler-snap";
 import { curveArcThroughPoint, sampleThreePointArc, snapPointToThreePointArc } from "./studio-curve-arc-snap";
-import type { StudioAuthoredCurveRuler } from "../studio-advanced-ruler-document";
+import type { StudioAuthoredCurveRuler } from "../workspace/advanced-ruler-document";
 
 describe("snapPointToThreePointArc", () => {
   it("keeps a stroke on the arc that passes through the middle handle", () => {

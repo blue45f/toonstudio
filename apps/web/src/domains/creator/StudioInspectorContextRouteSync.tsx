@@ -9,7 +9,7 @@ import {
   getServerStudioInspectorPanelState,
   getStudioInspectorPanelState,
   subscribeStudioInspectorPanelState,
-} from "./studio-inspector-panel-preferences";
+} from "./inspector/inspector-panel-preferences";
 
 import type { StudioInspectorLayout } from "./studio-inspector-layout";
 

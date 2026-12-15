@@ -36,7 +36,7 @@ import {
   TECH_ARCHITECTURE_CARDS,
   TECH_SHOWCASE_READING_GUIDE,
   probeBrowserNextGenWebApis,
-} from "./nextgen-tech-showcase-data";
+} from "./modern-tech-showcase-data";
 import {
   installSpeculationRulesOnce,
   startSafeViewTransition,

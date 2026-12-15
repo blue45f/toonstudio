@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { projectStudioSkiaLiveTransformElements } from "./studio-skia-live-transform-projection";
 
 import type { DrawEl, El } from "../studio-element-model";
-import type { StudioLiveTransformDraftSnapshot } from "../studio-live-transform-draft-store";
+import type { StudioLiveTransformDraftSnapshot } from "../live/live-transform-draft-store";
 
 function stroke(id: string, offset = 0): DrawEl & El {
   return {

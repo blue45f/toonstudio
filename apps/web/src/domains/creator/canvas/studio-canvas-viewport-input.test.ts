@@ -2,8 +2,8 @@
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { createBrushStudioV6Program } from "../brush-lab/brush-studio-v6-engine";
-import { createBrushStudioV6ProductBrush } from "../brush-lab/brush-studio-v6-product-bridge";
+import { createBrushStudioV6Program } from "../brush/stroke-sandbox/brush-studio-engine";
+import { createBrushStudioV6ProductBrush } from "../brush/stroke-sandbox/brush-studio-product-bridge";
 import { defaultStudioAppSettings } from "../studio-app-settings";
 import { isStudioMultiTouchTap } from "../studio-cuttoon-editor/studio-touch-gesture-policy";
 

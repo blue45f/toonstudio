@@ -4,7 +4,7 @@ import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from "@t
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Bone, Group, Vector3 } from "three";
 
-import { useCharacterShaperBinding } from "../../character-shaper/useCharacterShaperBinding";
+import { useCharacterShaperBinding } from "../sculpt-workspace/useCharacterSculptBinding";
 import { createCharacterPartPreset } from "../presets/character-part-preset";
 import { CHARACTER_PART_PRESET_SQLITE_NAMESPACE, createCharacterPartPresetStore } from "../presets/character-part-preset-store";
 import { createEmptyCharacterSurfaceInkDocument } from "../surface-ink/character-surface-ink";
@@ -23,7 +23,7 @@ const database = vi.hoisted(() => ({
   set: vi.fn<(namespace: string, key: string, value: string) => Promise<void>>(),
   delete: vi.fn<(namespace: string, key: string) => Promise<void>>(),
 }));
-vi.mock("../../studio-local-database-runtime", () => ({
+vi.mock("../../workspace/local-database-runtime", () => ({
   acquireStudioLocalDatabase: async () => ({
     asAsyncKeyValueStore: (namespace: string) => ({
       get: (key: string) => database.get(namespace, key),

@@ -1,8 +1,8 @@
 import { readStudioStageInDocumentView } from "../canvas/studio-stage-document-view";
-import { STUDIO_KONVA_DOCUMENT_SHADOW_NAME } from "../studio-single-object-drag-layer";
+import { STUDIO_KONVA_DOCUMENT_SHADOW_NAME } from "../workspace/single-object-drag-layer";
 import { STUDIO_LIVE_TRANSFORM_PREVIEW_ACTIVE_ATTR } from "../studio-selection-chrome-mirror";
 import { CANVAS_W } from "../studio-assets";
-import type { StudioEyedropperCapturePlan, StudioEyedropperImageDataLike } from "../studio-eyedropper-capture";
+import type { StudioEyedropperCapturePlan, StudioEyedropperImageDataLike } from "../color/eyedropper-capture";
 import type { StudioCanvasEyedropperCaptureResult } from "./studio-canvas-eyedropper-source";
 import type { StudioCanvasEyedropperSurface, StudioEyedropperSurfaceNode } from "./studio-canvas-eyedropper-surface";
 import { readStudioCanvasEyedropperPixels } from "./studio-canvas-eyedropper-pixels";

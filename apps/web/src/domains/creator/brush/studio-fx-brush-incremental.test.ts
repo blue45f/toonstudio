@@ -3,10 +3,10 @@ import { describe, expect, it } from "vitest";
 import {
   createStudioIncrementalFxPressurePathBuilder,
   planStudioFxBrushPressurePath,
-} from "../studio-fx-brush";
-import { STUDIO_MATERIAL_PRESSURE_MODEL_CANONICAL_V1 } from "../studio-material-pressure-model";
+} from "../workspace/fx-brush";
+import { STUDIO_MATERIAL_PRESSURE_MODEL_CANONICAL_V1 } from "./material-pressure-model";
 
-import type { StudioFxPressurePathSegment } from "../studio-fx-brush";
+import type { StudioFxPressurePathSegment } from "../workspace/fx-brush";
 
 /** 결정적 의사난수 — 테스트 재현성. */
 function mulberry32(seed: number): () => number {

@@ -3,15 +3,15 @@ import { describe, expect, it } from "vitest";
 import { normalizeStudioBrushDynamicsSettings } from "./studio-brush-dynamics";
 import { encodeStudioBrushTipAlphaMapBase64 } from "./studio-brush-tip-stamp";
 import { sampleStudioEngineTexturedBrushTipCpu } from "../render/studio-engine-webgpu-textured-brush-plan";
-import { adaptStudioDrawElementToCanonicalBrushPlan } from "../studio-canonical-brush-draw-adapter";
-import { hashStudioCanonicalBrushPlan } from "../studio-canonical-brush-plan";
+import { adaptStudioDrawElementToCanonicalBrushPlan } from "./canonical-brush-draw-adapter";
+import { hashStudioCanonicalBrushPlan } from "./canonical-brush-plan";
 import { sha256HexPortable } from "../studio-sha256";
 
 import type { NormalizedStudioBrushDynamicsSettings } from "./studio-brush-dynamics";
 import type {
   StudioCanonicalBrushDrawAdapterReady,
   StudioCanonicalBrushDrawAdapterRequest,
-} from "../studio-canonical-brush-draw-adapter";
+} from "./canonical-brush-draw-adapter";
 import type { DrawEl } from "../studio-element-model";
 
 const TRANSFORM = {

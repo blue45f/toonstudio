@@ -1,12 +1,12 @@
 import { describe, expect, it, vi } from "vitest";
 
 import { STUDIO_LIVING_INK_EXECUTION_ENGINE_VERSION } from "../studio-living-ink-execution-protocol";
-import { DEFAULT_STUDIO_LIVING_INK_MATERIAL_CONTROLS } from "../studio-living-ink-gpu-protocol";
+import { DEFAULT_STUDIO_LIVING_INK_MATERIAL_CONTROLS } from "./living-ink-gpu-protocol";
 import {
   StudioLivingInkStudioCoordinator,
   type StudioLivingInkCoordinatorProvider,
   type StudioLivingInkStrokeRecipeSnapshot,
-} from "../studio-living-ink-studio-coordinator";
+} from "./living-ink-studio-coordinator";
 
 import type {
   StudioLivingInkExecutionApplied,

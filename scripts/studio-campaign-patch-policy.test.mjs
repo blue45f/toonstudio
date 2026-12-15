@@ -25,8 +25,8 @@ const change = (path, additions = 10, deletions = 0, extra = {}) => ({
 
 test("accepts a bounded source change accompanied by a focused test", () => {
   const result = evaluateStudioCampaignPatch(config, [
-    change("apps/web/src/domains/creator/studio-smart-shape-edit.ts", 80, 3),
-    change("apps/web/src/domains/creator/studio-smart-shape-edit.test.ts", 70, 0, { status: "A" }),
+    change("apps/web/src/domains/creator/workspace/smart-shape-edit.ts", 80, 3),
+    change("apps/web/src/domains/creator/workspace/smart-shape-edit.test.ts", 70, 0, { status: "A" }),
   ]);
 
   assert.equal(result.ok, true);

@@ -5,7 +5,7 @@ import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
-import type { StudioReviewHistoryDocument } from "../studio-review-history-store";
+import type { StudioReviewHistoryDocument } from "../review/review-history-store";
 import { ProductionRoleTransitionBanner } from "../production-hub/ProductionReviewDeepLinkBanners";
 import type { PreservedDraftEntry, RoleTransitionSummary } from "../production-hub/production-role-transition-model";
 import {
@@ -16,7 +16,7 @@ import {
   type StudioReviewPinCoordinate,
   type StudioReviewRolePermissions,
   type StudioReviewThread,
-} from "../studio-review-workflow";
+} from "../review/review-workflow";
 
 export function StudioReviewRoleAndPinBoard({
   activeRole,

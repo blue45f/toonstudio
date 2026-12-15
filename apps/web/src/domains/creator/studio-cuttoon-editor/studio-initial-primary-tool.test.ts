@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   normalizeStudioRememberedPrimaryTool,
   resolveStudioInitialPrimaryTool,
-} from "../studio-initial-primary-tool";
+} from "../workspace/initial-primary-tool";
 
 describe("studio initial primary tool", () => {
   it("opens an empty document straight on the draw tool", () => {

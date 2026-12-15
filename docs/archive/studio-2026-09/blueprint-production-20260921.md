@@ -35,7 +35,7 @@ Corrupt or over-limit saved-view data is rejected without overwriting. A failed 
 - Full typecheck, broader regression shard, production build and exact-head remote CI are separate gates recorded in the PR rather than assumed from these focused results.
 
 ```sh
-pnpm exec vitest run --maxWorkers=2 apps/web/src/domains/creator/studio-production
+pnpm exec vitest run --maxWorkers=2 apps/web/src/domains/creator/production-workflow
 pnpm run typecheck
 node scripts/ci-core-regression-shards.mjs studio-foundation
 pnpm run build:bundle

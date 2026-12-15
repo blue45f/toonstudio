@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import { planStudioEmeresUnderlayElement } from "../studio-emeres-underlay-placement";
+import { planStudioEmeresUnderlayElement } from "../workspace/emeres-underlay-placement";
 
-import type { StudioEmeresUnderlayInput } from "../studio-emeres-underlay-placement";
+import type { StudioEmeresUnderlayInput } from "../workspace/emeres-underlay-placement";
 
 /**
  * 카탈로그 틀(addEmeresTemplate)과 개인 보관함 항목(addEmeresLibraryItem)은 이 계획기를 공유한다.

@@ -8,7 +8,7 @@ import {
   isStudioAssetFavorite,
   type StudioAssetFavoriteId,
   type StudioAssetFavoriteState,
-} from "./studio-asset-favorites";
+} from "./assets/asset-favorites";
 
 import type { StudioRasterAsset } from "./render/studio-raster-assets";
 import type { Dispatch, SetStateAction } from "react";

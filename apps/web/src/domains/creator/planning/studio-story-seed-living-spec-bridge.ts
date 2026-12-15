@@ -5,15 +5,15 @@
  * - `studio-browser-kv-authority-boundary.test.ts` 규약을 100% 준수한다(직접 localStorage 쓰기 0건).
  */
 
-import type { CoreLensId, ExtendedLensId } from "../fresh-ideas/fresh-ideas-contracts";
-import type { EpisodeTelemetryCutLike, EpisodeTelemetrySourceInput } from "../fresh-ideas/fresh-ideas-episode-telemetry-adapter";
-import type { BlindSpotAxisId, FreshIdeasReviewFeedbackSignal } from "../fresh-ideas/fresh-ideas-lenses-engine";
-import type { FreshIdeasStorySeedPayload } from "../fresh-ideas/fresh-ideas-story-seed-bridge";
-import type { FreshIdeasThreeCutStoryboardPacket } from "../fresh-ideas/fresh-ideas-storyboard-seed-packet";
-import { loadPlotrDocumentSync, savePlotrDocument } from "./plotr/plotr-device-store";
-import { extractConsistencyAssetsFromScript } from "./plotr/plotr-genre-templates";
-import { batchToggleCutBubbles, parseScriptToPlotrCuts } from "./plotr/plotr-script-cut-engine";
-import type { PlotrDocumentState, PlotrOutputFormat } from "./plotr/plotr-types";
+import type { CoreLensId, ExtendedLensId } from "../editorial-remix/contracts";
+import type { EpisodeTelemetryCutLike, EpisodeTelemetrySourceInput } from "../editorial-remix/pacing/episode-cut-telemetry";
+import type { BlindSpotAxisId, FreshIdeasReviewFeedbackSignal } from "../editorial-remix/lenses/orthogonal-lenses";
+import type { FreshIdeasStorySeedPayload } from "../editorial-remix/storyboard/story-seed-bridge";
+import type { FreshIdeasThreeCutStoryboardPacket } from "../editorial-remix/storyboard/cut-seed-packet";
+import { loadPlotrDocumentSync, savePlotrDocument } from "./story-beats/story-beat-device-store";
+import { extractConsistencyAssetsFromScript } from "./story-beats/story-beat-genre-templates";
+import { batchToggleCutBubbles, parseScriptToPlotrCuts } from "./story-beats/story-beat-script-cut-engine";
+import type { PlotrDocumentState, PlotrOutputFormat } from "./story-beats/story-beat-types";
 import {
   STORY_REVIEW_PERSPECTIVE_LABELS_KO,
   createEmptyCutReadinessSlots,

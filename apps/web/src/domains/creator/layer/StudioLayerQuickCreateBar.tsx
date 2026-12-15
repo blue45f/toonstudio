@@ -5,7 +5,7 @@ import {
   STUDIO_LAYER_NAVIGATOR_FOCUS_RING as focusRing,
 } from "./studio-layer-navigator-row-ui";
 
-import type { LayerGroup } from "../studio-layers";
+import type { LayerGroup } from "./layers";
 import { resolveNextArtistLayerName } from "./studio-drawing-layer-name";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";

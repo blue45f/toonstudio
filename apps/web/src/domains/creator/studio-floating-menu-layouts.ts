@@ -2,7 +2,7 @@ import {
   STUDIO_FLOATING_SURFACE_LAYOUT_VERSION,
   type StudioFloatingSurfaceDock,
   type StudioFloatingSurfaceLayout,
-} from "./studio-floating-surface";
+} from "./inspector/floating-surface";
 
 function floatingMenuLayout(
   xRatio: number,

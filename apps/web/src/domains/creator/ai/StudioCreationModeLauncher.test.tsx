@@ -6,8 +6,8 @@ import { describe, expect, it, vi } from "vitest";
 import {
   STUDIO_CREATION_MODE_EVENT,
   requestStudioCreationMode,
-} from "../studio-creation-mode";
-import { StudioCreationModeLauncher } from "../StudioCreationModeLauncher";
+} from "../workspace/creation-mode";
+import { StudioCreationModeLauncher } from "../workspace/StudioCreationModeLauncher";
 
 describe("StudioCreationModeLauncher", () => {
   it("opens the visual workspace palette and dispatches the selected mode", () => {

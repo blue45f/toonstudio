@@ -5,7 +5,7 @@ import {
   createScreeningCampaign,
   generateScreeningWatermark,
   type ReaderScreeningSession,
-} from "../studio-private-reader-screening";
+} from "../workspace/private-reader-screening";
 
 describe("Studio Private Reader Screening System", () => {
   it("creates screening campaign and generates dynamic security watermark", () => {

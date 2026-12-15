@@ -1,8 +1,8 @@
 import { vi } from "vitest";
 
 import { exportStudioHybridDccMeshGlb } from "../hybrid-dcc/studio-hybrid-dcc-glb-export";
-import { inspectStudioGeneric3dRuntimeHints } from "../studio-generic-3d-runtime-hints";
-import { collectStudioBg3dThreeJoints, collectStudioBg3dThreeMorphTargets, computeAutoFitScale, loadVerifiedStudioBg3dGlbWithThree, measureBg3dObjectSize } from "../studio-background-3d-model";
+import { inspectStudioGeneric3dRuntimeHints } from "../workspace/generic-3d-runtime-hints";
+import { collectStudioBg3dThreeJoints, collectStudioBg3dThreeMorphTargets, computeAutoFitScale, loadVerifiedStudioBg3dGlbWithThree, measureBg3dObjectSize } from "../workspace/background-3d-model";
 import { hashStudioEditableMesh } from "../studio-editable-half-edge-mesh";
 import { BG3D_MODEL_LIBRARY_V12_MANIFEST_KIND, BG3D_MODEL_LIBRARY_V12_MANIFEST_VERSION,
   createStudioBg3dModelAttachment, parseV12ModelManifest } from "./bg3d-model-library";
@@ -16,8 +16,8 @@ import { tryAdaptStudioBg3dRuntimeToDocument } from "./studio-bg3d-scene-runtime
 import { classifyStudioBg3dThreeSemanticMaterials } from "./studio-bg3d-three-semantic-materials";
 import { parseStudioBg3dModelSourceRestriction, readStudioBg3dEffectiveModelSourceRestriction } from "./studio-bg3d-model-source-restriction";
 
-import type { BgCustomModelInstance } from "../studio-background-3d-model";
-import type { BgPrimitive } from "../studio-background-3d-metadata";
+import type { BgCustomModelInstance } from "../workspace/background-3d-model";
+import type { BgPrimitive } from "../workspace/background-3d-metadata";
 import type { Bg3dVerifiedStoredRecord } from "./bg3d-model-library";
 import type { StudioBg3dViewportFramingState } from "./studio-bg3d-camera-application";
 import type { StudioBg3dModalSession } from "./studio-bg3d-modal-operation-coordinator";
@@ -29,7 +29,7 @@ import type { StudioBg3dModelAttachment, StudioBg3dSceneBudgets } from "./studio
 import type { StudioBg3dSceneGlbExportHost } from "./studio-bg3d-scene-glb-source";
 import type { StudioBg3dLibrariesAuthority, StudioBg3dLibraryBlobReceipt, StudioBg3dLibraryManifestSlot,
   StudioBg3dLibraryMutationContext, StudioBg3dLibraryMutationResult, StudioBg3dLibraryReadSnapshotContext } from "./studio-bg3d-libraries-sqlite-opfs-authority";
-import type { StudioOpfsContentHash } from "../studio-opfs-asset-store";
+import type { StudioOpfsContentHash } from "../storage/opfs-asset-store";
 
 export type MutableSceneGlbHost = { -readonly [Key in keyof StudioBg3dSceneGlbExportHost]: StudioBg3dSceneGlbExportHost[Key] };
 const fixtures: { readonly session: { readonly current: StudioBg3dModalSession | null }; readonly entries: readonly StudioBg3dModelRootCacheEntry[] }[] = [];

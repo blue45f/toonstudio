@@ -2,7 +2,7 @@ import { Loader2, Paintbrush } from "lucide-react";
 import { cx } from "@/shared/lib/cx";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { studioAutoColorApplyModeCopy, studioAutoColorPairCopy } from "./studio-auto-color-layer-pair-copy";
-import { STUDIO_AUTO_COLOR_APPLY_TARGET_MODES, type StudioAutoColorApplyTargetMode } from "../studio-auto-color-hints-advanced-fill";
+import { STUDIO_AUTO_COLOR_APPLY_TARGET_MODES, type StudioAutoColorApplyTargetMode } from "./auto-color-hints-advanced-fill";
 
 export function StudioAutoColorApplyControls(props: {
   mode: StudioAutoColorApplyTargetMode;

@@ -2,14 +2,14 @@ import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
 import { r3c07StatusText } from "./studio-panel-extended-status-i18n";
-import { STUDIO_PHOTO_DEVELOP_PRESETS, resolveStudioPhotoDevelopPreset } from "./studio-photo-develop";
-import { STUDIO_Z_CLASS } from "./studio-z-index";
-import { useStudioModalSheet } from "./useStudioModalSheet";
+import { STUDIO_PHOTO_DEVELOP_PRESETS, resolveStudioPhotoDevelopPreset } from "./workspace/photo-develop";
+import { STUDIO_Z_CLASS } from "./workspace/z-index";
+import { useStudioModalSheet } from "./workspace/useStudioModalSheet";
 import type { SceneRasterAlgorithm, StudioLineExtractMaterial, StudioLineExtractPreview } from "./lt-convert/studio-manuscript-line-extract";
 
 import { useT } from "@/shared/lib/i18n";
-import { studioWorkspaceDocumentIdentity } from "./studio-workspace-route";
-import { uid } from "./studio-id";
+import { studioWorkspaceDocumentIdentity } from "./project/workspace-route";
+import { uid } from "./workspace/studio-id";
 import type { StudioInspectorAsideModel } from "./useStudioInspectorAsideModel";
 import { buildManuscriptLineLayerInsertion, resolveManuscriptLineMaterial } from "./lt-convert/studio-manuscript-line-target";
 import "./lt-convert/studio-manuscript-line-labels";

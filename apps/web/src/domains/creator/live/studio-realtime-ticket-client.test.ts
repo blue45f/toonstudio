@@ -3,11 +3,11 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { isAbortError } from "@/platform/api-error";
 import {
   StudioRealtimeTicketDeniedError,
-} from "../studio-realtime-provider-runtime";
+} from "./realtime-provider-runtime";
 import {
   resetStudioRealtimeTicketCircuit,
   StudioRealtimeHttpTicketIssuer,
-} from "../studio-realtime-ticket-client";
+} from "./realtime-ticket-client";
 
 import type { StudioRealtimeTicketRequest } from "../studio-realtime-provider-protocol";
 

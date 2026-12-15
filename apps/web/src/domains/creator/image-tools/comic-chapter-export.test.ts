@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createStudioAiComicDirectorSession, studioAiComicDirectorCandidateDigest } from "../ai/studio-ai-comic-director-session";
 import { appendScenarioImageCandidate, approveScenarioImageCandidate,
   scenarioImageInputFingerprint, scenarioImageReferenceSignature } from "../ai/studio-scenario-candidate-workflow";
-import { layoutScenarioPanels } from "../studio-scenario-layout";
+import { layoutScenarioPanels } from "../workspace/scenario-layout";
 import { comicChapterPages, exportComicChapter, inspectComicChapter, prepareComicChapterPublication } from "./comic-chapter-export";
 import { renderComicChapterPage } from "./comic-chapter-render";
 
@@ -86,7 +86,7 @@ describe("검토한 회차 전체 저장", () => {
 it("페이지별 PNG와 AI 사용 여부를 넘기고 전달 도중 취소하면 임시 자료를 정리한다", async () => {
   const session = seed();
   session.scenes[0].imageProvenance = { action: "generated", provider: "test" };
-  const api = await import("../studio-publish-handoff");
+  const api = await import("../publishing/publish-handoff");
   const repository = api.acquireStudioPublishHandoffRepository();
   const saved = { version: 1 as const, id: "chapter-record", title: session.title, createdAt: 1,
     expiresAt: 2, sourceWorkId: null, pages: [] };

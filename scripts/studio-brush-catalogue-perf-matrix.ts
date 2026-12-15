@@ -40,11 +40,11 @@ import {
   type StudioDynamicBrushMaterialIdentity,
 } from "../apps/web/src/domains/creator/brush/studio-dry-media-dynamic-bridge";
 import { studioDryMediaUnionRibbonCarrierOwnsMaterial } from "../apps/web/src/domains/creator/brush/studio-dry-media-union-ribbon-carrier";
-import { planStudioCausalDynamicBrushDepositSegmentsV3 } from "../apps/web/src/domains/creator/studio-causal-dynamic-brush-deposit-v2";
 import {
   planStudioDynamicBrushCoverageMarks,
   type StudioDynamicBrushCoverageMark,
 } from "../apps/web/src/domains/creator/studio-dynamic-brush-coverage-renderer";
+import { planStudioCausalDynamicBrushDepositSegmentsV3 } from "../apps/web/src/domains/creator/workspace/causal-dynamic-brush-deposit";
 
 export const STUDIO_BRUSH_CATALOGUE_PERF_MATRIX_VERSION = 2 as const;
 

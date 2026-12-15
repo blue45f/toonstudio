@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { StudioStoryBeat } from "../studio-storyboard-planner";
+import type { StudioStoryBeat } from "../planning/storyboard-planner";
 import { updateStudioStoryPlan } from "./studio-story-plan-update";
 
 const beat = (id: string, sceneId: string, order: number): StudioStoryBeat => ({

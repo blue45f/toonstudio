@@ -5,7 +5,7 @@ import {
   shouldAnnounceStudioWorkStateChange,
   validateStudioInternalWorkSignals,
   type StudioInternalWorkSignals,
-} from "../studio-work-state";
+} from "../project/work-state";
 
 const SAVED: StudioInternalWorkSignals = Object.freeze({
   localSnapshotSafe: true,

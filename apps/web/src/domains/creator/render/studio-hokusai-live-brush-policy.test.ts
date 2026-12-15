@@ -5,7 +5,7 @@ import {
 } from "../brush/studio-brush-backend-quality-policy";
 import { STUDIO_BRUSH_PACK_DESCRIPTORS } from "../brush/studio-brush-pack-index";
 import { materializeAllStudioBrushPackSelections } from "../brush/studio-brush-pack-runtime";
-import { BRUSH_PRESETS } from "../studio-brush";
+import { BRUSH_PRESETS } from "../brush/brush";
 
 import {
   STUDIO_HOKUSAI_LIVE_ADAPTER_VERSION,

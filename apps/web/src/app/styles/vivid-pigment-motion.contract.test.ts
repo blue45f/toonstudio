@@ -22,7 +22,7 @@ const atelierMotionCss = readFileSync(new URL("./atelier-motion.css", import.met
 const inkMotionCss = readFileSync(new URL("./ink-motion.css", import.meta.url), "utf8");
 const globalsCss = readFileSync(new URL("./globals.css", import.meta.url), "utf8");
 const spectacleEffectsCss = readFileSync(
-  new URL("../../shared/spectacle/spectacle-effects.css", import.meta.url),
+  new URL("../../shared/showcase-ui/showcase-effects.css", import.meta.url),
   "utf8",
 );
 const chipTsx = readFileSync(new URL("../../shared/components/ui/chip.tsx", import.meta.url), "utf8");

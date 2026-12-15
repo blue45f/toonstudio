@@ -12,7 +12,7 @@ import {
 import {
   useStudioPageWorkspacePersistence,
   type StudioPageWorkspacePersistenceContext,
-} from "../../studio-page-workspace-persistence";
+} from "../../project/page-workspace-persistence";
 import {
   createStudioWorkspaceDefaultState,
   studioWorkspaceOwnerScope,
@@ -23,10 +23,10 @@ import {
 import type {
   StudioWorkspacePersistenceRuntime,
   StudioWorkspaceRuntimeHydrationResult,
-} from "../../studio-workspace-sqlite-runtime";
+} from "../../project/workspace-sqlite-runtime";
 
 const { createRuntime } = vi.hoisted(() => ({ createRuntime: vi.fn() }));
-vi.mock("../../studio-workspace-sqlite-runtime", () => ({
+vi.mock("../../project/workspace-sqlite-runtime", () => ({
   createStudioWorkspacePersistenceRuntime: createRuntime,
 }));
 vi.mock("../../studio-legacy-editor-runtime-helpers", () => ({

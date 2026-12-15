@@ -7,7 +7,7 @@ import {
   validateStudioVoiceProfile,
   type StudioCharacterVoiceProfile,
   type StudioVoiceSegment,
-} from "../studio-voice-motion";
+} from "../timeline/voice-motion";
 
 const PROFILE: StudioCharacterVoiceProfile = Object.freeze({
   characterId: "hero",

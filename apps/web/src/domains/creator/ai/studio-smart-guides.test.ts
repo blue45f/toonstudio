@@ -16,7 +16,7 @@ import {
   snapPointToObjectGuides,
   type GuideBox,
   type SmartGuideOverlay,
-} from "../studio-smart-guides";
+} from "../workspace/smart-guides";
 
 /** 테스트용 박스 빌더. */
 const box = (id: string, x: number, y: number, width: number, height: number): GuideBox => ({

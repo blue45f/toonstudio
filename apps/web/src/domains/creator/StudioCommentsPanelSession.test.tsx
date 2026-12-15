@@ -4,7 +4,7 @@ import { cleanup, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { StudioCommentsPanelSession } from "./StudioCommentsPanelSession";
-import { createStudioCommentsPanelSessionProps } from "./StudioCommentsPanelSession.test-fixture";
+import { createStudioCommentsPanelSessionProps } from "./review/StudioCommentsPanelSession.test-fixture";
 
 import type { StudioCommentsPanelProps } from "./StudioCommentsPanel";
 import type { SetStateAction } from "react";

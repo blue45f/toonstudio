@@ -3,12 +3,12 @@ import "../../shared/styles/studio-route.css";
 import { Profiler, type ReactNode } from "react";
 
 import { recordStudioRenderProfile } from "./canvas/studio-canvas-shared-runtime";
-import { studioEditorSourceRoute } from "./studio-editor-source-scope";
+import { studioEditorSourceRoute } from "./workspace/editor-source-scope";
 import { useStudioNoAutoTranslate } from "./browser-translate/studio-no-auto-translate";
 import { StudioCuttoonEditor } from "./StudioPage";
 
 import type { EpisodePageEditor } from "./planning/StudioEpisodeDocumentHandoff";
-import type { StudioWorkspaceRoute } from "./studio-workspace-route";
+import type { StudioWorkspaceRoute } from "./project/workspace-route";
 
 export interface LegacyStudioEditorAdapterProps {
   /** Canonical path identity supplied by StudioRouter; never re-read from a query alias. */

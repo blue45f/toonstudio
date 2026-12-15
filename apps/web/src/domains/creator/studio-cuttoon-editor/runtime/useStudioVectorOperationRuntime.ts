@@ -6,7 +6,7 @@ import {
   type RefObject,
 } from "react";
 
-import type { StudioQualityWorkerClient } from "../../studio-quality-worker-client";
+import type { StudioQualityWorkerClient } from "../../workspace/quality-worker-client";
 
 interface StudioPaperVectorRefinementClient {
   advanceEngineEpoch(): number;

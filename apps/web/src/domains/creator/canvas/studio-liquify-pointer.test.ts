@@ -4,7 +4,7 @@ import {
   appendStudioLiquifyPointerPoint,
   beginStudioLiquifyPointerSession,
   endStudioLiquifyPointerSession,
-} from "../studio-liquify-pointer";
+} from "../filter/liquify-pointer";
 
 const frame = { x: 0, y: 0, width: 100, height: 100 };
 

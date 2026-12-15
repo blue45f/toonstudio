@@ -10,7 +10,7 @@ import * as stageSpawner from "./studio-stage-actor-spawner";
 import { allocateStudioBg3dTemplateInstanceNodeIds } from "./studio-bg3d-template-instance";
 import { studioBg3dAssistantLocationId } from "./studio-bg3d-assistant-location";
 import { copyStudioBg3dBundledEnvironmentLibraryEntries } from "./studio-bg3d-bundled-environment-library";
-import { BG_SCENE_TEMPLATES } from "../studio-background-3d-scene-templates";
+import { BG_SCENE_TEMPLATES } from "../workspace/background-3d-scene-templates";
 import { createHost, geometryPort } from "./studio-bg3d-assistant-test-host";
 import { StudioBg3dSceneAssistantWorkspace } from "./StudioBg3dSceneAssistantWorkspace";
 

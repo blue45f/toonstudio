@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import {
   STUDIO_SVG_PRODUCT_SELECTED_PROVIDER_ID,
   StudioSvgProductTournament,
-} from "../studio-svg-vello-product-router";
+} from "../workspace/svg-vello-product-router";
 
 /**
  * Vello 제품 라우터의 활성 콘텐츠 검사 최악 입력 시간 회귀 테스트(CodeQL js/polynomial-redos).

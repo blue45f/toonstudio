@@ -70,7 +70,7 @@ C10의 자동 모의 완주는 실제 사람의 현장 검증을 대체하지 �
 
 상태: **target — 현재 소스에 근거한 구현 기준이며 기능 구현·실행 검증 완료가 아님**.
 
-[ADR-0022](../adr/0022-studio-authority-identity-production-modes.md)는 의미 ID와 Authoring ID, 검수 버전의 권위를 구분한다. [페이지 bridge](../../apps/web/src/domains/creator/live/studio-crdt-page-bridge.ts)는 원고의 페이지·요소 ID를 실시간 문서에 보존한다. 최초 감사에서는 Production의 `ScopeRef`와 그 원고 ID를 서버가 보증하는 연결이 없었다. 후속 소스의 명시 target·grant를 이 절 기준으로 검증하며, [의미 ID 모델](../../apps/web/src/domains/creator/studio-foundation/studio-semantic-identity.ts)의 존재만으로 영속·적용을 판정하지 않는다.
+[ADR-0022](../adr/0022-studio-authority-identity-production-modes.md)는 의미 ID와 Authoring ID, 검수 버전의 권위를 구분한다. [페이지 bridge](../../apps/web/src/domains/creator/live/studio-crdt-page-bridge.ts)는 원고의 페이지·요소 ID를 실시간 문서에 보존한다. 최초 감사에서는 Production의 `ScopeRef`와 그 원고 ID를 서버가 보증하는 연결이 없었다. 후속 소스의 명시 target·grant를 이 절 기준으로 검증하며, [의미 ID 모델](../../apps/web/src/domains/creator/foundation/studio-semantic-identity.ts)의 존재만으로 영속·적용을 판정하지 않는다.
 
 컷 이름과 clip이 같은 폴더를 찾는 [frame-folder 경로](../../apps/web/src/domains/creator/studio-frame-folder.ts)도 권한 등록부로 사용하지 않는다. 검수 mapping은 저장 원고의 위치를 증명하며 편집권을 부여하지 않는다. master 요소나 근처의 stroke를 특정 컷 소유라고 추정하지 않는다.
 

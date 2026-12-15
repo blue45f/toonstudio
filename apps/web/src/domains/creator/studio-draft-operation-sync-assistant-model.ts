@@ -10,7 +10,7 @@ import type {
   StudioLiveSyncPhase,
 } from "./live/studio-live-sync-safety";
 import type { StudioLiveTransportMode } from "./live/studio-live-collaboration-transport";
-import { offlineConflictText } from "./offline-branch/studio-offline-conflict-i18n";
+import { offlineConflictText } from "./offline/branch-merge/studio-offline-conflict-i18n";
 import { r3c07StatusText } from "./status-i18n/studio-panel-extended-status-i18n-core";
 
 export type StudioDraftOperationSyncTone =

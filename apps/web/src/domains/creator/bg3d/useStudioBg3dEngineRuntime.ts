@@ -18,7 +18,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useStudioBg3dWebGpuModule } from "./useStudioBg3dWebGpuModule";
 import { observeStudioBg3dWebGl2FirstFrame, type StudioBg3dFrameRenderer } from "./studio-bg3d-canvas-renderer-admission";
 
-import { createStudioScene3dGpuDiagnostics, type StudioScene3dGpuDiagnostics } from "../scene3d/studio-scene3d-gpu-diagnostics";
+import { createStudioScene3dGpuDiagnostics, type StudioScene3dGpuDiagnostics } from "../scene-3d/core-runtime/studio-scene3d-gpu-diagnostics";
 
 import {
   EMPTY_STUDIO_BG3D_ENGINE_WEBGL_ONLY_FEATURES,

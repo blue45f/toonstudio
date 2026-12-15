@@ -4,7 +4,7 @@
  */
 
 import type { BgScene } from "../studio-bg-scenes";
-import type { StudioElementItem } from "../studio-elements-catalog";
+import type { StudioElementItem } from "../workspace/elements-catalog";
 import {
   BLUE,
   characterBust,
@@ -20,7 +20,7 @@ import {
   PROP_DEFS,
   SKIN,
   SOFT_INK,
-} from "../studio-generated-2d-foundation";
+} from "../workspace/generated-2d-foundation";
 
 const svgText = (x: number, y: number, value: string, size = 22) =>
   `<text x="${x}" y="${y}" text-anchor="middle" font-family="system-ui,sans-serif" font-size="${size}" font-weight="750" fill="${SOFT_INK}">${value}</text>`;

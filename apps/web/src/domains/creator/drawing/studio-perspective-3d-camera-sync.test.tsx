@@ -6,7 +6,7 @@ import {
   computePerspectiveRigFrom3dCamera,
   describePerspectiveSnapStatus,
 } from "./studio-perspective-3d-camera-sync";
-import { StudioPerspectivePanel } from "../StudioPerspectivePanel";
+import { StudioPerspectivePanel } from "./StudioPerspectivePanel";
 import {
   StudioDrawingQuickErgonomicsBar,
   type StudioDrawingErgonomicsSession,

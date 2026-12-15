@@ -3,8 +3,8 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import { PublishedWorkReader } from "./PublishedWorkReader";
-import { resolveCreatorPublicationReaderPolicy } from "./creator-publication-reader";
-import { readWorkFx } from "./studio-motion-fx";
+import { resolveCreatorPublicationReaderPolicy } from "./workspace/creator-publication-reader";
+import { readWorkFx } from "./timeline/motion-fx";
 
 vi.mock("./WebtoonFxPlayer", () => ({
   WebtoonFxPlayer: ({ title, pages, pageAltTexts }: {

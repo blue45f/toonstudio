@@ -202,7 +202,7 @@ export const BENCHMARK_COLLAB_OFFICE_DATASET: BenchmarkDataset = {
         "Opens the studio, canvas and local virtual space preview directly in-browser without mandatory sign-up.",
       ),
       evidencePaths: [
-        "apps/web/src/domains/creator/studio-workspace-sqlite-runtime.ts",
+        "apps/web/src/domains/creator/project/workspace-sqlite-runtime.ts",
         "apps/web/src/domains/creator/virtual-space/StudioVirtualSpaceEntryLobby.tsx",
       ],
       honestLimit: t(
@@ -338,7 +338,7 @@ export const BENCHMARK_COLLAB_OFFICE_DATASET: BenchmarkDataset = {
         "apps/web/src/domains/creator/virtual-space/StudioPinnedReviewPanel.tsx",
         "apps/web/src/domains/creator/virtual-space/StudioReviewFrameComparison.tsx",
         "apps/web/src/domains/creator/virtual-space/StudioReviewVoiceNotes.tsx",
-        "apps/web/src/domains/creator/pin-review-viewer/pin-review-version-compare-engine.ts",
+        "apps/web/src/domains/creator/review/pin-viewer/pin-review-version-compare-engine.ts",
       ],
       honestLimit: t(
         "4K ProRes 영상 타임코드 프레임 단위 리뷰와 NLE(Premiere/DaVinci) 연동은 Frame.io/SyncSketch가 전문 영역입니다.",
@@ -370,9 +370,9 @@ export const BENCHMARK_COLLAB_OFFICE_DATASET: BenchmarkDataset = {
         "Division OS enforces per-role layer permissions, binary forensic locks, slice partitioning and multi-episode schedules.",
       ),
       evidencePaths: [
-        "apps/web/src/domains/creator/production-hub/division-os/StudioDivisionOsHub.tsx",
-        "apps/web/src/domains/creator/production-hub/division-os/layer-authority-rbac.ts",
-        "apps/web/src/domains/creator/production-hub/division-os/binary-lock-forensic-guard.ts",
+        "apps/web/src/domains/creator/production-hub/role-division/StudioDivisionOsHub.tsx",
+        "apps/web/src/domains/creator/production-hub/role-division/layer-authority-rbac.ts",
+        "apps/web/src/domains/creator/production-hub/role-division/binary-lock-forensic-guard.ts",
       ],
       honestLimit: t(
         "대형 에이전시의 급여/세무 ERP 및 외부 Slack/Jira 대규모 엔터프라이즈 연동은 점진 확장 영역입니다.",
@@ -404,7 +404,7 @@ export const BENCHMARK_COLLAB_OFFICE_DATASET: BenchmarkDataset = {
         "3-way workspace merge engine and visual revision compare view inspect diffs and roll back safely.",
       ),
       evidencePaths: [
-        "apps/web/src/domains/creator/studio-workspace-three-way-merge.ts",
+        "apps/web/src/domains/creator/project/workspace-three-way-merge.ts",
         "apps/web/src/domains/creator/StudioRevisionCompareView.tsx",
       ],
       honestLimit: t(
@@ -639,7 +639,7 @@ export const BENCHMARK_COLLAB_OFFICE_DATASET: BenchmarkDataset = {
         "All beta features are KRW 0 and manuscripts stay locally authoritative in OPFS/SQLite even without a subscription.",
       ),
       evidencePaths: [
-        "apps/web/src/domains/creator/studio-workspace-sqlite-runtime.ts",
+        "apps/web/src/domains/creator/project/workspace-sqlite-runtime.ts",
         "apps/web/src/domains/creator/live/studio-crdt-recovery-vault.ts",
       ],
       honestLimit: t(

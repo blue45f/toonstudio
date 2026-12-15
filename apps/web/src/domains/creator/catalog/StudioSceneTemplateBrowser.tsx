@@ -9,7 +9,7 @@ import { StudioCatalogPreviewDialog } from "./StudioCatalogPreviewDialog";
 import { StudioSceneTemplateMap } from "./StudioSceneTemplateMap";
 import { useStudioCatalogPreferences } from "./use-studio-catalog-preferences";
 
-import type { SceneTemplate } from "../studio-scene-templates";
+import type { SceneTemplate } from "../workspace/scene-templates";
 import type { StudioCatalogPreferencesRepository } from "./studio-catalog-preferences";
 
 import "./studio-catalog-browser.css";

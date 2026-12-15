@@ -26,7 +26,7 @@ import {
   STUDIO_AI_ERROR_T4T5_CORE_KO,
 } from "./studio-ai-error-i18n-t4t5-core";
 import type { StudioAiEpisodeIssue } from "./studio-ai-episode-production-director";
-import type { ScenarioImageQualityFinding } from "../studio-scenario-layout";
+import type { ScenarioImageQualityFinding } from "../workspace/scenario-layout";
 
 export { aiErrorText } from "./studio-ai-error-i18n-t4t5-core";
 

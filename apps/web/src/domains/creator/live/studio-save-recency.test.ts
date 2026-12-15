@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { resolveSavedRecency } from "../studio-save-recency";
+import { resolveSavedRecency } from "../workspace/save-recency";
 
 const SAVED_AT = 1_700_000_000_000;
 

@@ -2,7 +2,7 @@
 import { cleanup, renderHook } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import * as THREE from "three";
-import { createStudioBg3dEditableThreeClone } from "../studio-background-3d-model";
+import { createStudioBg3dEditableThreeClone } from "../workspace/background-3d-model";
 import { materialFixture } from "./studio-bg3d-material-editing.test-fixture";
 import { resolveStudioBg3dMaterialMesh } from "./studio-bg3d-material-slots";
 import { useStudioBg3dModelSurfaceMaterials } from "./useStudioBg3dModelSurfaceMaterials";

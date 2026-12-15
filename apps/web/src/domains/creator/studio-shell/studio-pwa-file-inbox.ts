@@ -7,7 +7,7 @@ import {
 import { createSecureRandomUuid } from "@/shared/lib/secure-random-id";
 
 import type { StudioPwaImportScope } from "./studio-pwa-import-handoff";
-import { isStudioRoutePathname } from "../studio-workspace-route";
+import { isStudioRoutePathname } from "../project/workspace-route";
 
 const MAX_PENDING_FILES = 8;
 const FILE_REVIEW_TTL_MS = 5 * 60 * 1000;

@@ -1,6 +1,6 @@
 import { buildMarketCc0ReleaseManifests } from "./market-cc0-release-manifests";
 
-import type { StudioCc0Asset } from "../../apps/web/src/domains/creator/studio-cc0-asset-delivery";
+import type { StudioCc0Asset } from "../../apps/web/src/domains/creator/assets/cc0-asset-delivery";
 
 /** Compatibility export for existing tests and seed callers; canonical release preparation is single-sourced. */
 export const MARKET_CC0_MANIFESTS = buildMarketCc0ReleaseManifests();

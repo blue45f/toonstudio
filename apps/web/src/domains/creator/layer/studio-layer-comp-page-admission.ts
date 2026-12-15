@@ -3,7 +3,7 @@ import {
   studioPageToCrdtPage,
 } from "../live/studio-crdt-page-payload";
 
-import type { PageState } from "../studio-page-state";
+import type { PageState } from "../project/page-state";
 
 /** Keep accepted preset pages publishable without serializing metadata on every drawing sample. */
 export function studioLayerCompPageAdmissionError(

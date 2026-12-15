@@ -2,20 +2,20 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { StudioSelectionBrushControl } from "./StudioSelectionBrushControl";
-import { loadStudioHistogramImageData } from "../studio-histogram";
+import { loadStudioHistogramImageData } from "../workspace/histogram";
 import { DEFAULT_STUDIO_BRUSH_SNAPSHOT, type StudioSavedBrush } from "./studio-brush-library";
 
 const repository = vi.hoisted(() => ({
   put: vi.fn(async (brush: StudioSavedBrush) => brush),
   notify: vi.fn(),
 }));
-vi.mock("../studio-page-editor-runtime-loaders", () => ({
+vi.mock("../project/page-editor-runtime-loaders", () => ({
   loadStudioBrushLibrarySqliteRepository: async () => ({
     openProductBrushLibraryRepository: async () => ({ authority: "sqlite", repository }),
     notifyStudioBrushLibraryChanged: repository.notify,
   }),
 }));
-vi.mock("../studio-histogram", () => ({ loadStudioHistogramImageData: vi.fn() }));
+vi.mock("../workspace/histogram", () => ({ loadStudioHistogramImageData: vi.fn() }));
 afterEach(() => { cleanup(); vi.clearAllMocks(); });
 const props = {
   element: { id: "image", type: "image" as const, src: "local", width: 1, height: 1, x: 0, y: 0, rotation: 0 },

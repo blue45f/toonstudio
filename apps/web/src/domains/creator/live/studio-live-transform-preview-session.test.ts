@@ -1,11 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { createStudioLiveTransformPreviewSession } from "../studio-live-transform-preview-session";
+import { createStudioLiveTransformPreviewSession } from "./live-transform-preview-session";
 
 import type {
   StudioLiveTransformPreviewPresentation,
   StudioLiveTransformPreviewScheduler,
-} from "../studio-live-transform-preview-session";
+} from "./live-transform-preview-session";
 
 function manualScheduler() {
   let nextHandle = 1;

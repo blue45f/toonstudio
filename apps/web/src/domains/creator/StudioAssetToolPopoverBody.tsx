@@ -20,12 +20,12 @@ import { Suspense } from "react";
 
 import { StudioSceneTemplateBrowser } from "./catalog/studio-catalog-lazy-ui";
 import { StudioCharmBarToggleButton } from "./charm/StudioCharmBarControls";
-import { completeStudioAssetInsertion } from "./studio-asset-insertion-outcome";
+import { completeStudioAssetInsertion } from "./assets/asset-insertion-outcome";
 import { insertStudioAssetWithBundleCredit } from "./catalog/studio-bundle-source-credit";
 import { CANVAS_W, TEMPLATES, groupTemplates } from "./studio-assets";
-import { svgToDataUrl } from "./studio-characters";
-import { StudioMenuPopoverHeader, StudioMenuSubtabs } from "./studio-chrome-ui";
-import { writeStudioInsertDragPayload } from "./studio-insert-drag-writer";
+import { svgToDataUrl } from "./contracts/character-model";
+import { StudioMenuPopoverHeader, StudioMenuSubtabs } from "./workspace/chrome-ui";
+import { writeStudioInsertDragPayload } from "./workspace/insert-drag-writer";
 import {
   StudioAssetMenuPanel,
   StudioCollagePanel,
@@ -35,11 +35,11 @@ import {
   StudioStickerGrid,
   preloadStudioAssetMenuPanel,
 } from "./studio-page-lazy-ui";
-import { hasSameCategorySiblings } from "./studio-similar-style";
+import { hasSameCategorySiblings } from "./ai/similar-style";
 import { StudioPanelLoading } from "./StudioLazySurfaceFallback";
-import { useStudioCommunityMarketplaceInitialView } from "./use-studio-community-marketplace-initial-view";
+import { useStudioCommunityMarketplaceInitialView } from "./workspace/use-studio-community-marketplace-initial-view";
 
-import type { StudioMenu } from "./studio-editor-tool-model";
+import type { StudioMenu } from "./workspace/editor-tool-model";
 import type { ImageEl } from "./studio-element-model";
 import type {
   FxPickerSection,

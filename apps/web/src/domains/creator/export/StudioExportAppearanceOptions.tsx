@@ -1,7 +1,7 @@
 import { useId } from "react";
 
 import { cx } from "@/shared/lib/cx";
-import { WATERMARK_POSITIONS, type WatermarkSettings } from "../studio-watermark";
+import { WATERMARK_POSITIONS, type WatermarkSettings } from "../publishing/watermark";
 import type { ExportFormat } from "./studio-export";
 import { exportMenuText } from "./studio-export-menu-i18n";
 import { StudioExportSection } from "./StudioExportSection";

@@ -9,7 +9,7 @@
 import {
   normalizeBrushStudioV6MaterialConfig,
   type BrushStudioV6MaterialConfig,
-} from "../brush-lab/brush-studio-v6-material-engine";
+} from "./stroke-sandbox/brush-studio-material-engine";
 
 import type { StudioOilRibbonCarrierOptions } from "./studio-oil-ribbon-carrier";
 

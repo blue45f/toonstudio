@@ -3,17 +3,17 @@ import { describe, expect, it, vi } from "vitest";
 import {
   STUDIO_ASSET_DRAG_MIME,
   type StudioWritableDataTransfer,
-} from "../studio-insert-drag-core";
+} from "../workspace/insert-drag-core";
 import {
   canDragStudioInsertHubEntry,
   resolveStudioInsertHubDragDescriptor,
   writeStudioInsertHubDragPayload,
-} from "../studio-insert-hub-drag";
-import { buildStudioInsertHubEntries } from "../studio-insert-hub-model";
-import { parseStudioAssetDragPayload } from "../studio-shared-asset-drag";
+} from "../workspace/insert-hub-drag";
+import { buildStudioInsertHubEntries } from "../workspace/insert-hub-model";
+import { parseStudioAssetDragPayload } from "../workspace/shared-asset-drag";
 
-import type { StudioInsertHubEntry } from "../studio-insert-hub-model";
-import type { StudioUnifiedAssetItem } from "../studio-unified-asset-catalog";
+import type { StudioInsertHubEntry } from "../workspace/insert-hub-model";
+import type { StudioUnifiedAssetItem } from "../workspace/unified-asset-catalog";
 
 function backgroundItem(svg: string): StudioUnifiedAssetItem {
   return {

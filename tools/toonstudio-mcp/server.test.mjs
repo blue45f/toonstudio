@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 
 import { createToonStudioMcpEngine } from "./server.mjs";
 import { runToonStudioCli } from "./cli.mjs";
-import { containsSensitiveSecret } from "./tools-ecosystem-v2.mjs";
+import { containsSensitiveSecret } from "./tools-ecosystem.mjs";
 
 const MCP_DIR = dirname(fileURLToPath(import.meta.url));
 

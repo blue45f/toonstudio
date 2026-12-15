@@ -6,8 +6,8 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { StudioCreationModeLauncher } from "../StudioCreationModeLauncher";
-import { StudioWorkModeBar } from "../StudioWorkModeBar";
+import { StudioCreationModeLauncher } from "../workspace/StudioCreationModeLauncher";
+import { StudioWorkModeBar } from "../project/StudioWorkModeBar";
 import { StudioWorkspaceLibraryEmptyState } from "../workspace/StudioWorkspaceLibraryEmptyState";
 import { ProductionLandingPage } from "../production-hub/ProductionLandingPage";
 

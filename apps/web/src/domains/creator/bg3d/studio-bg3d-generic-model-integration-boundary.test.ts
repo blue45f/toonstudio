@@ -10,7 +10,7 @@ const taskNavigationSource = readFileSync(
   "utf8",
 );
 const runtimeHintsSource = readFileSync(
-  new URL("../studio-generic-3d-runtime-hints.ts", import.meta.url),
+  new URL("../workspace/generic-3d-runtime-hints.ts", import.meta.url),
   "utf8",
 );
 const admissionSource = readFileSync(

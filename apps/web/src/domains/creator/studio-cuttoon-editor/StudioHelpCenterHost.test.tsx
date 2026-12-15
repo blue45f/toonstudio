@@ -15,9 +15,9 @@ import { afterEach, describe, expect, it } from "vitest";
 import {
   STUDIO_BUG_REPORT_EXCLUDED,
   STUDIO_BUG_REPORT_INCLUDED,
-} from "../studio-bug-report-package";
+} from "../workspace/bug-report-package";
 import { openStudioHelpCenter } from "../studio-help-center-channel";
-import { StudioHelpCenterHost } from "../StudioHelpCenterHost";
+import { StudioHelpCenterHost } from "../inspector/StudioHelpCenterHost";
 
 afterEach(cleanup);
 

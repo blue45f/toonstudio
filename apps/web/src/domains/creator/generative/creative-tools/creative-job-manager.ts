@@ -214,7 +214,7 @@ export function createCreativeJobManager(options: CreativeJobManagerOptions) {
       const retryCurrent = () => !disposed && version === generation && options.key().trim() === key && studioComicAuthScopeIsCurrent(auth);
       emit({ busy: true });
       try {
-        const { retryFailedStudioLocalDatabaseOpen } = await import("../../studio-local-database-runtime");
+        const { retryFailedStudioLocalDatabaseOpen } = await import("../../workspace/local-database-runtime");
         if (!retryCurrent()) return;
         await retryFailedStudioLocalDatabaseOpen();
         if (!retryCurrent()) return;

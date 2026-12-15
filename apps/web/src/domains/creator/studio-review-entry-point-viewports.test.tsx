@@ -29,10 +29,10 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { STUDIO_PROJECT_REVIEW_ACTION_IDS } from "./studio-project-review-actions";
+import { STUDIO_PROJECT_REVIEW_ACTION_IDS } from "./project/project-review-actions";
 import { StudioMenubarContent } from "./StudioMenubarContent";
-import { createProps } from "./StudioMenubarContent.test-fixture";
-import { StudioToolHintPreferencesProvider } from "./StudioToolHint";
+import { createProps } from "./inspector/StudioMenubarContent.test-fixture";
+import { StudioToolHintPreferencesProvider } from "./inspector/StudioToolHint";
 
 vi.mock("./studio-page-lazy-ui", () => ({
   StudioExportMenuPanel: () => <div data-studio-export-menu-panel="true" />,

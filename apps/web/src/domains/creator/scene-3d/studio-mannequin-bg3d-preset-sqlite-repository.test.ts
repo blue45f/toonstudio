@@ -9,7 +9,7 @@ import {
   STUDIO_BG3D_LT_PRESET_MAX_BYTES,
   type StudioBg3dLtPresetPayload,
 } from "../bg3d/studio-bg3d-lt-presets";
-import { openStudioLocalDatabase } from "../studio-local-database";
+import { openStudioLocalDatabase } from "../workspace/local-database";
 
 import {
   STUDIO_BG3D_LT_PRESET_SQLITE_KEY,
@@ -36,7 +36,7 @@ import {
   type StudioMannequinPersistentState,
 } from "./studio-mannequin-poses";
 
-import type { StudioLocalDatabase } from "../studio-local-database";
+import type { StudioLocalDatabase } from "../workspace/local-database";
 
 const databases: StudioLocalDatabase[] = [];
 

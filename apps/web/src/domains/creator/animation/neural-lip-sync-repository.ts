@@ -1,6 +1,6 @@
 import { z } from "zod";
-import type { StudioAsyncKeyValueStore } from "../studio-local-database";
-import type { StudioOpfsAssetStore } from "../studio-opfs-asset-store";
+import type { StudioAsyncKeyValueStore } from "../workspace/local-database";
+import type { StudioOpfsAssetStore } from "../storage/opfs-asset-store";
 import { generatedVideoMime } from "../generative/generated-video-media";
 import { NEURAL_LIP_SYNC_LIMITS as LIMITS, neuralLipSyncText as t, type NeuralLipSyncPrepared } from "./neural-lip-sync-input";
 
@@ -63,10 +63,10 @@ export function createNeuralLipSyncRepository(options: {
   readonly acquireMetadata?: () => Promise<StudioAsyncKeyValueStore>; readonly acquireAssets?: () => Promise<StudioOpfsAssetStore>;
 } = {}) {
   const metadata = options.acquireMetadata ?? (async () => {
-    const { acquireStudioLocalDatabase, resetFailedStudioLocalDatabaseOwnership } = await import("../studio-local-database-runtime");
+    const { acquireStudioLocalDatabase, resetFailedStudioLocalDatabaseOwnership } = await import("../workspace/local-database-runtime");
     await resetFailedStudioLocalDatabaseOwnership(); return (await acquireStudioLocalDatabase()).asAsyncKeyValueStore(NAMESPACE);
   });
-  const assets = options.acquireAssets ?? (async () => (await import("../studio-asset-library-sqlite-opfs-repository")).acquireProductStudioAssetCasStore());
+  const assets = options.acquireAssets ?? (async () => (await import("../assets/asset-library-sqlite-opfs-repository")).acquireProductStudioAssetCasStore());
   async function put(cas: StudioOpfsAssetStore, blob: Blob, expectedHash?: string) {
     const bytes = new Uint8Array(await blob.arrayBuffer()); const mime = blob.type || "application/octet-stream";
     const result = await cas.put(bytes, { mime }); const readBack = await cas.get(result.ref.hash, { verify: true });

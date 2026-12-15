@@ -13,7 +13,7 @@ import {
   sanitizeGarmentRegionStyles,
   type CharacterGarmentLookV3,
   type GarmentRegionStyles,
-} from "../../contracts/character-document-v3/character-garment-look";
+} from "../../contracts/character-document/character-garment-look";
 import { WARDROBE_SLOTS } from "../../vrm/studio-vrm-wardrobe";
 
 import type { CostumeState } from "../../vrm/studio-vrm-costume";

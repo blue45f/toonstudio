@@ -35,7 +35,7 @@
  *  - 입력 배열/객체는 절대 변형하지 않는다. 사용자 노출 문자열은 한글.
  */
 
-import { isEffectivelyHidden, type LayerGroup } from "../studio-layers";
+import { isEffectivelyHidden, type LayerGroup } from "../layer/layers";
 import {
   dialogueExcerpt,
   isDialogueElement,

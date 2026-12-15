@@ -3,11 +3,11 @@ import { describe, expect, it, vi } from "vitest";
 import {
   parseStudioCanonicalBrushPlan,
   type StudioCanonicalBrushPlan,
-} from "../studio-canonical-brush-plan";
+} from "../brush/canonical-brush-plan";
 import {
   parseStudioProfessionalBrushDynamicsPlan,
   type StudioProfessionalBrushDynamicsPlan,
-} from "../studio-professional-brush-dynamics";
+} from "../workspace/professional-brush-dynamics";
 import { sha256HexPortable } from "../studio-sha256";
 
 import {

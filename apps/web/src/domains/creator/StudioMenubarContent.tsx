@@ -1,8 +1,8 @@
 import { studioExportPrefetchProps } from "./studio-shell/studio-chrome-prefetch-tools";
-import { useStudioMenubarRole } from "./studio-menubar-role/use-studio-menubar-role";
+import { useStudioMenubarRole } from "./menubar-roles/use-studio-menubar-role";
 import { StudioPsdSourceDownloads } from "./export/StudioPsdSourceDownloads";
 import { StudioDocumentChromeSlot } from "./studio-shell/StudioDocumentChromeSlot";
-import { useStudioScopedDraftSaveState } from "./studio-collab/studio-scoped-draft-save";
+import { useStudioScopedDraftSaveState } from "./team-collab/studio-scoped-draft-save";
 import { syncScrollClippedControls } from "./studio-shell/studio-scroll-clip-visibility";
 import {
   Bookmark,
@@ -68,7 +68,7 @@ import {
 import {
   createStudioCommandExecutionBindings,
   installStudioCommandExecutionBindings,
-} from "./studio-command-execution-registry";
+} from "./hardware/command-execution-registry";
 import {
   createStudioMainMenuPresentation,
   insertStudioMainMenuAdvancedSectionFoldRows,
@@ -87,13 +87,13 @@ import {
   updateStudioWorkspaceLiveLayout,
 } from "./studio-workspaces";
 import { studioWriterRoomHasContent } from "./studio-writer-room";
-import { StudioEditorReturnButton } from "./StudioEditorReturnButton";
-import { StudioProjectCenterSearch, StudioProjectCenterSection } from "./StudioProjectCenterSearch";
-import { StudioProjectCenterSurface } from "./StudioProjectCenterSurface";
+import { StudioEditorReturnButton } from "./workspace/StudioEditorReturnButton";
+import { StudioProjectCenterSearch, StudioProjectCenterSection } from "./project/StudioProjectCenterSearch";
+import { StudioProjectCenterSurface } from "./project/StudioProjectCenterSurface";
 import { StudioProjectReviewActions } from "./StudioProjectReviewActions";
-import { preloadStudioAssetToolPopoverBody } from "./studio-tool-belt-lazy-ui";
-import { StudioToolHintTarget } from "./StudioToolHint";
-import { StudioWorkspaceContextControls } from "./studio-workspaces/StudioWorkspaceContextControls";
+import { preloadStudioAssetToolPopoverBody } from "./workspace/tool-belt-lazy-ui";
+import { StudioToolHintTarget } from "./inspector/StudioToolHint";
+import { StudioWorkspaceContextControls } from "./workspace-presets/StudioWorkspaceContextControls";
 import { StudioMenubarStatusSlots } from "./studio-shell/StudioMenubarStatusSlots";
 import type { StudioAiProvenanceDocument } from "./ai/studio-ai-provenance";
 import type { ExportFormat } from "./export/studio-export";
@@ -106,13 +106,13 @@ import type {
   StudioRasterInterchangeFormat,
 } from "./render/studio-raster-interchange";
 import type { StudioCharacterBible } from "./studio-character-bible";
-import type { StudioMenu } from "./studio-editor-tool-model";
-import type { StudioInkMlExportResult } from "./studio-inkml-interchange";
-import type { StudioProjectReviewActionHandlers } from "./studio-project-review-actions";
-import type { StudioSharedDocument } from "./studio-shared-document-client";
+import type { StudioMenu } from "./workspace/editor-tool-model";
+import type { StudioInkMlExportResult } from "./workspace/inkml-interchange";
+import type { StudioProjectReviewActionHandlers } from "./project/project-review-actions";
+import type { StudioSharedDocument } from "./workspace/shared-document-client";
 import type { StudioToolHintSpec } from "./studio-tool-hints";
-import type { StudioToolbarGroupId } from "./studio-toolbar-groups";
-import type { WatermarkSettings } from "./studio-watermark";
+import type { StudioToolbarGroupId } from "./inspector/toolbar-groups";
+import type { WatermarkSettings } from "./publishing/watermark";
 import type {
   StudioCommandBarCommandId,
   StudioCommandBarPreferences,

@@ -31,7 +31,7 @@ import {
   studioCommentThreadAssignedToActor,
   studioCommentThreadMentionsActor,
   withDerivedStudioCommentMentions,
-} from "./studio-comment-inbox-filter";
+} from "./review/comment-inbox-filter";
 import {
   addStudioCommentReply,
   addStudioCommentThread,
@@ -56,8 +56,8 @@ import {
   type StudioCommentAnchor,
   type StudioCommentThread,
   type StudioCommentsDocument,
-} from "./studio-comments";
-import { compileStudioReviewTask } from "./studio-review-task-compiler";
+} from "./review/comments";
+import { compileStudioReviewTask } from "./review/review-task-compiler";
 import { frozenStatusText } from "./studio-library-export-status-i18n";
 import { resolveStudioCommentClusterErrorFromCause } from "./status-i18n/studio-producer-error-i18n-comments";
 import {
@@ -72,9 +72,9 @@ import {
   type CommentMessageTarget,
   type CurrentActorRelation,
   type StudioCommentAnchorOption,
-} from "./studio-comments-panel-helpers";
+} from "./review/comments-panel-helpers";
 
-export type { StudioCommentAnchorOption } from "./studio-comments-panel-helpers";
+export type { StudioCommentAnchorOption } from "./review/comments-panel-helpers";
 
 export interface StudioCommentsPanelSharedReplySubmission {
   readonly threadId: string;

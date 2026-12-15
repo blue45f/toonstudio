@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import { studioDrawElementToCrdtStroke } from "../live/studio-crdt-draw-bridge";
-import { smoothStrokePoints } from "../studio-brush";
-import { STUDIO_PIXEL_PENCIL_RENDER_MODE } from "../studio-pixel-pencil";
+import { smoothStrokePoints } from "./brush";
+import { STUDIO_PIXEL_PENCIL_RENDER_MODE } from "../workspace/pixel-pencil";
 
 import {
   planStudioDrawPointerRelease,

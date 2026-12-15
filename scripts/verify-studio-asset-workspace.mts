@@ -1,21 +1,21 @@
 import assert from "node:assert/strict";
 
+import { STUDIO_TEMPLATE_CATALOG } from "../apps/web/src/domains/creator/project/template-catalog";
 import { BG_SCENES } from "../apps/web/src/domains/creator/studio-bg-scenes";
-import { BG_SCENES_EXTRA } from "../apps/web/src/domains/creator/studio-bg-scenes-extra";
-import { listStudioElementLibrary } from "../apps/web/src/domains/creator/studio-elements-catalog";
+import { BG_SCENES_EXTRA } from "../apps/web/src/domains/creator/workspace/bg-scenes-extra";
+import { listStudioElementLibrary } from "../apps/web/src/domains/creator/workspace/elements-catalog";
 import {
   decorateStudioGenerated2dAsset,
   STUDIO_GENERATED_BG_SCENES,
   STUDIO_GENERATED_ELEMENT_ITEMS,
-} from "../apps/web/src/domains/creator/studio-generated-2d-catalog";
-import { listStudioObjectInsertItems } from "../apps/web/src/domains/creator/studio-object-insert-catalog";
-import { SCENE_TEMPLATES } from "../apps/web/src/domains/creator/studio-scene-templates";
-import { STUDIO_TEMPLATE_CATALOG } from "../apps/web/src/domains/creator/studio-template-catalog";
-import { buildStudioUnifiedAssetCatalog } from "../apps/web/src/domains/creator/studio-unified-asset-catalog";
+} from "../apps/web/src/domains/creator/workspace/generated-2d-catalog";
+import { listStudioObjectInsertItems } from "../apps/web/src/domains/creator/workspace/object-insert-catalog";
+import { SCENE_TEMPLATES } from "../apps/web/src/domains/creator/workspace/scene-templates";
+import { buildStudioUnifiedAssetCatalog } from "../apps/web/src/domains/creator/workspace/unified-asset-catalog";
 import {
   auditStudioUnifiedAssetPreviews,
   resolveStudioUnifiedAssetRichPreview,
-} from "../apps/web/src/domains/creator/studio-unified-asset-preview";
+} from "../apps/web/src/domains/creator/workspace/unified-asset-preview";
 
 const backgrounds = [
   ...STUDIO_GENERATED_BG_SCENES,

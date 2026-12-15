@@ -20,7 +20,7 @@ import type {
   StudioBg3dLtLayerRole,
 } from "../bg3d/studio-bg3d-lt-layer-plan";
 import type { StudioBg3dEditableCompositeDetachFailure } from "../bg3d/studio-bg3d-editable-composite-detach-plan";
-import type { StudioShared3dSourceLayerVisibilityErrorCode } from "../studio-shared-3d-scene-bridge";
+import type { StudioShared3dSourceLayerVisibilityErrorCode } from "../workspace/shared-3d-scene-bridge";
 
 
 function resolveProducerError(

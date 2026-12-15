@@ -10,8 +10,8 @@ import { useI18n } from "@/shared/lib/i18n";
 import { useApp } from "@/shared/lib/store";
 
 import { consumeStudioAiProjectHandoff } from "../ai/studio-ai-project-handoff";
-import { createStudioProjectDefinition } from "../studio-project-definition";
-import { createStudioProject, renameStudioProject } from "../studio-project-library-store";
+import { createStudioProjectDefinition } from "../project/project-definition";
+import { createStudioProject, renameStudioProject } from "../project/project-library-store";
 import {
   readStudioAssistantSessionState,
   writeStudioAssistantSessionState,

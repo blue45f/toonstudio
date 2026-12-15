@@ -3,7 +3,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { createStudioShared3dSceneSession } from "../studio-shared-3d-scene-bridge";
+import { createStudioShared3dSceneSession } from "../workspace/shared-3d-scene-bridge";
 import {
   createStudioVrmSceneDocument,
   normalizeStudioVrmSceneDocument,
@@ -15,7 +15,7 @@ import { StudioBg3dSharedCharacterPlacementPanel } from "./StudioBg3dSharedChara
 import type {
   StudioShared3dCharacterTransformCommitHandler,
   StudioShared3dCharacterTransformUpdateRequest,
-} from "../studio-shared-3d-scene-bridge";
+} from "../workspace/shared-3d-scene-bridge";
 
 afterEach(cleanup);
 

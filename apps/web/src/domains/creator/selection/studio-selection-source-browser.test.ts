@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { readStudioSelectionSourceSize, selectOpaqueFromImageSource } from "../studio-selection-source-browser";
+import { readStudioSelectionSourceSize, selectOpaqueFromImageSource } from "./selection-source-browser";
 import { pointInSelection } from "../studio-selection-tools";
 
 afterEach(() => vi.unstubAllGlobals());

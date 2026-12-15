@@ -3,8 +3,8 @@ import { useId, useRef, useState, type FormEvent, type ReactElement } from "reac
 import { createPortal } from "react-dom";
 
 import { STUDIO_EASE, STUDIO_FOCUS_RING } from "../studio-panel-ui";
-import { STUDIO_Z_CLASS } from "../studio-z-index";
-import { useStudioModalSheet } from "../useStudioModalSheet";
+import { STUDIO_Z_CLASS } from "../workspace/z-index";
+import { useStudioModalSheet } from "../workspace/useStudioModalSheet";
 
 import type {
   StudioVrmAttestedContentClassification,

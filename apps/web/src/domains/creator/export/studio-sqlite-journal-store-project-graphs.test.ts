@@ -9,13 +9,13 @@ import {
 } from "@toonstudio/studio-project-model";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { openStudioLocalDatabase } from "../studio-local-database";
-import { SqliteJournalStore, createSqliteJournalStore } from "../studio-sqlite-journal-store";
+import { openStudioLocalDatabase } from "../workspace/local-database";
+import { SqliteJournalStore, createSqliteJournalStore } from "../storage/sqlite-journal-store";
 
 import type {
   StudioLocalDatabase,
   StudioSqliteApiHandle,
-} from "../studio-local-database";
+} from "../workspace/local-database";
 
 /**
  * 프로젝트 그래프 명령(comic/animation/effects)이 SQLite 저널 스토어 위에서도

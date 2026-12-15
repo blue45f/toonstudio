@@ -10,7 +10,7 @@ import {
 } from "./studio-shading-layer-commit-plan";
 
 import type { El } from "../studio-element-model";
-import type { LayerGroup } from "../studio-layers";
+import type { LayerGroup } from "../layer/layers";
 import type { StudioPublishAiProvenance } from "../studio-publish-preflight";
 
 type ImageLayer = Extract<El, { type: "image" }>;

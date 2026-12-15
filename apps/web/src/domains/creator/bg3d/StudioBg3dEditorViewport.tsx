@@ -8,7 +8,7 @@ import { StudioBg3dCameraNavigationBridge } from "./StudioBg3dCameraNavigationBr
 import { StudioBg3dCameraNavigationPanel } from "./StudioBg3dCameraNavigationPanel";
 import { Pin, PinOff, TriangleAlert } from "lucide-react";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
-import { STUDIO_3D_ACTION_LABELS } from "../studio-3d-ui/studio-3d-terminology";
+import { STUDIO_3D_ACTION_LABELS } from "../scene-3d/viewport-ui/studio-3d-terminology";
 import { STUDIO_BG3D_TRANSPARENT_CHECKERBOARD_STYLE } from "./studio-bg3d-editor-ui";
 import { StudioBg3dEnvironmentCameraButton } from "./StudioBg3dEnvironmentCameraButton";
 import { readStudioBg3dEditorBindings } from "./studio-bg3d-editor-bindings";

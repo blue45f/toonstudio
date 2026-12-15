@@ -8,13 +8,13 @@ import { Component, Suspense, useEffect, useId, useRef, useState, type KeyboardE
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { lazyRetry } from "@/shared/lib/lazy-retry";
-import { StudioToolArtwork } from "../studio-tool-art/StudioToolArtwork";
+import { StudioToolArtwork } from "../tool-artwork/StudioToolArtwork";
 
 import {
   requestStudioCreationMode,
   type StudioCreationMode,
-} from "../studio-creation-mode";
-import { readStudioLaunchPrimaryTool } from "../studio-launch-mode";
+} from "../workspace/creation-mode";
+import { readStudioLaunchPrimaryTool } from "../workspace/launch-mode";
 import {
   readStudioCanvasStartDockCollapsed,
   rememberStudioCanvasStartDockCollapsed,

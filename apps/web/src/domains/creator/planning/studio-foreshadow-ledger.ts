@@ -18,7 +18,7 @@
  * 저장 방식은 studio-planning-store 와 같은 관례(프로젝트별 localStorage 키,
  * 파서로 검증한 스냅샷, 업데이트 이벤트)를 따른다.
  */
-import type { StudioProjectDiagnosticSourceStorage } from "../studio-project-diagnostic-source-store";
+import type { StudioProjectDiagnosticSourceStorage } from "../project/project-diagnostic-source-store";
 
 export const FORESHADOW_STATUSES = [
   "planted",

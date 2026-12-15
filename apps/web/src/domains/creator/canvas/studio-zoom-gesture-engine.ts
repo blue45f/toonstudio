@@ -9,7 +9,7 @@ import {
 } from "react";
 
 import { CANVAS_W } from "../studio-assets";
-import { clampZoom } from "../studio-page-shell-runtime";
+import { clampZoom } from "../project/page-shell-runtime";
 import {
   clampStudioViewZoomGestureAnchor,
   planStudioViewZoomGestureFrame,

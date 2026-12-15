@@ -50,11 +50,11 @@
       "sha256": "f615dc250f2403cd6512766ac7c005a60073a3adb51c0ca392a1345e9dde4647"
     },
     {
-      "path": "apps/web/src/domains/creator/publish/StudioPublishPackageReadinessSummary.tsx",
+      "path": "apps/web/src/domains/creator/publishing/quick-publish/StudioPublishPackageReadinessSummary.tsx",
       "sha256": "888e45315931ec883784b40741327402fee376f6d70a2140928ea56dd02ae466"
     },
     {
-      "path": "apps/web/src/domains/creator/publish/studio-publish-package-readiness.ts",
+      "path": "apps/web/src/domains/creator/publishing/quick-publish/studio-publish-package-readiness.ts",
       "sha256": "9269dc7bf783352cabd4fd05259db7433347f19b1a63ced00abe63bc2de30de9"
     },
     {

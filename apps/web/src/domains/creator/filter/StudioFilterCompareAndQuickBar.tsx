@@ -276,7 +276,7 @@ export function StudioFilterCompareAndQuickBar({
     try {
       const { buffer: base } = await loadStudioFilterSourceOrSwatchRgba(imageSrc, 160, 108);
       if (selectedBrushPreset === "pencil-bloom" || selectedBrushPreset === "pencil-chromatic") {
-        const pencilMod = await import("../drawing/studio-procreate-adjustments-engine");
+        const pencilMod = await import("../drawing/studio-stroke-adjustments-engine");
         const session = new pencilMod.ProcreatePencilFilterSession(
           base.width,
           base.height,

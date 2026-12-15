@@ -9,7 +9,7 @@ import type { Resizable } from "@/shared/hooks/use-resizable";
 import {
   useStudioInspectorDockSide,
   type StudioInspectorDockSide,
-} from "../studio-inspector-dock";
+} from "../inspector/inspector-dock";
 
 export interface StudioInspectorDockResize {
   readonly inspectorDockSide: StudioInspectorDockSide;

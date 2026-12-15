@@ -12,7 +12,7 @@ import {
   resolveStudioFreehandRenderPath,
   strokeRenderDistance,
   type CalligraphyStylusInput,
-} from "../studio-brush";
+} from "./brush";
 import type {
   StudioDynamicBrushCoverageMarkPlan,
 } from "../studio-dynamic-brush-coverage-renderer";
@@ -31,27 +31,27 @@ import {
   type FxOilDab,
   type FxOilPlanInput,
   type StudioFxLuminousBrushId,
-} from "../studio-fx-brush";
+} from "../workspace/fx-brush";
 import {
   planStudioHighlighterWashRibbon,
   resolveStudioHighlighterWashBrushId,
   type StudioHighlighterWashPlan,
-} from "../studio-highlighter-wash-ribbon";
-import { STUDIO_MATERIAL_PRESSURE_MODEL_CANONICAL_V1 } from "../studio-material-pressure-model";
+} from "../workspace/highlighter-wash-ribbon";
+import { STUDIO_MATERIAL_PRESSURE_MODEL_CANONICAL_V1 } from "./material-pressure-model";
 import {
   buildStudioPerfectFreehandOutline,
   studioPerfectFreehandOutlineToPathData,
   type StudioPerfectFreehandProfile,
   type StudioPerfectFreehandStroker,
-} from "../studio-perfect-freehand";
-import { isStudioPixelPencilRenderMode } from "../studio-pixel-pencil";
+} from "../workspace/perfect-freehand";
+import { isStudioPixelPencilRenderMode } from "../workspace/pixel-pencil";
 import {
   planStudioRetainedMediaPressureCurve,
   resolveStudioRetainedMediaPressure,
   resolveStudioRetainedMediaPressureProfileId,
   type StudioRetainedMediaPressureProfileId,
-} from "../studio-retained-media-pressure";
-import { planStudioRetainedMediaRibbon } from "../studio-retained-media-ribbon";
+} from "../workspace/retained-media-pressure";
+import { planStudioRetainedMediaRibbon } from "../workspace/retained-media-ribbon";
 
 import {
   isStudioBrushEraserAliasId,

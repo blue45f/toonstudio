@@ -16,7 +16,7 @@
  *   localStorage 키 + 업데이트 이벤트.
  */
 import { validStrokes, type Stroke } from "@/shared/components/sketch-pad/sketch-strokes";
-import type { StudioProjectDiagnosticSourceStorage } from "../studio-project-diagnostic-source-store";
+import type { StudioProjectDiagnosticSourceStorage } from "../project/project-diagnostic-source-store";
 
 export type MoodboardCardKind = "image" | "note" | "link" | "todo" | "sketch";
 

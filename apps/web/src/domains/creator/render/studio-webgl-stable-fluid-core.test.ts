@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   resolveStudioFluidDemoAdoptionPlan,
   studioFluidDemoEvaluationById,
-} from "../studio-fluid-demo-evaluation";
+} from "../workspace/fluid-demo-evaluation";
 
 import {
   createStudioStableFluidState,

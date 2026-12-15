@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
-import { loadFreshIdeasBridgeEnvelope } from "@/domains/creator/public/fresh-ideas-bridges";
+import { loadFreshIdeasBridgeEnvelope } from "@/domains/creator/public/editorial-remix-bridges";
 
 import {
   buildGrowthFiveLensAnalysis,

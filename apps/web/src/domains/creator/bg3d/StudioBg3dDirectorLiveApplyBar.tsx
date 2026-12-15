@@ -9,7 +9,7 @@
 import { Camera, Clapperboard, RotateCcw } from "lucide-react";
 import { useMemo, useState } from "react";
 
-import type { StoryboardCameraShotCode } from "../fresh-ideas/fresh-ideas-storyboard-blueprints";
+import type { StoryboardCameraShotCode } from "../editorial-remix/storyboard/shot-blueprints";
 import {
   buildBg3dFiveLensChoreography,
   resolveFullSixPassLtSettings,
@@ -18,7 +18,7 @@ import type { FreshIdeaLensId } from "./studio-bg3d-five-lens-verify-ai";
 import {
   useStudioBg3dProSuiteRuntime,
   type StudioBg3dProSuiteRuntimeValue,
-} from "./studio-bg3d-pro-suite-runtime-context";
+} from "./studio-bg3d-suite-runtime-context";
 import type {
   StudioBg3dCameraSettings,
   StudioBg3dSixPassLtSettings,

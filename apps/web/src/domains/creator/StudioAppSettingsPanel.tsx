@@ -31,7 +31,7 @@ import {
 import { createPortal } from "react-dom";
 
 import { StudioErgonomicsSettingsSection } from "./ergonomics/StudioErgonomicsSettingsSection";
-import { StudioNextGenPerfTelemetryCard } from "./nextgen-perf-engine";
+import { StudioNextGenPerfTelemetryCard } from "./render/vector-lod-arena";
 import {
   STUDIO_APP_SETTINGS_TABS,
   studioAppSettingsTabLabel,
@@ -54,14 +54,14 @@ import {
   searchStudioAppSettings,
   serializeStudioAppSettings,
   type StudioAppSettingsProfileId,
-} from "./studio-app-settings-management";
-import { runStudioDestructiveAction } from "./studio-destructive-action-preview";
-import { studioResetApplicationSettingsRequest } from "./studio-destructive-command-catalog";
+} from "./inspector/app-settings-management";
+import { runStudioDestructiveAction } from "./workspace/destructive-action-preview";
+import { studioResetApplicationSettingsRequest } from "./workspace/destructive-command-catalog";
 import {
   StudioAppSettingsPanel as StudioAppSettingsEditor,
   type StudioAppSettingsPanelProps as StudioAppSettingsEditorProps,
-} from "./StudioAppSettingsEditor";
-import { activateStudioModalSheet } from "./useStudioModalSheet";
+} from "./inspector/StudioAppSettingsEditor";
+import { activateStudioModalSheet } from "./workspace/useStudioModalSheet";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useT } from "@/shared/lib/i18n";

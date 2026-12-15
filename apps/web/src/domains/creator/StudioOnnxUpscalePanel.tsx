@@ -55,7 +55,7 @@ export function StudioOnnxUpscalePanel({
             signal: controller.signal,
             onProgress,
           })
-        : await (await import("./studio-onnx-upscale")).upscaleImageOnDevice(src, {
+        : await (await import("./wasm64/onnx-upscale")).upscaleImageOnDevice(src, {
             signal: controller.signal,
             onProgress,
           });

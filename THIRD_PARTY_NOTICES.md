@@ -107,21 +107,21 @@ undefined fragment-quad derivative at translucent fill edges while retaining
 the upstream spectral pigment blend, public API, attribution, and license.
 
 Six natural-media modules embed third-party code ported by hand rather than
-resolved from npm: `src/domains/creator/studio-impasto-relief-shading-v1.ts`
+resolved from npm: `src/domains/creator/brush/impasto-relief-shading.ts`
 (CPU port of dli/paint `shaders/painting.frag` and its `paint.js` defaults,
 MIT), `src/domains/creator/render/studio-gpu-bristle-wgsl.ts` (WGSL port of
 dli/paint `brush.js` and its six constraint fragment shaders
 `project.frag`, `distanceconstraint.frag`, `bendingconstraint.frag`,
 `planeconstraint.frag`, `setbristles.frag` and `updatevelocity.frag`, plus
 `shaders/splat.frag` and `shaders/painting.frag`, MIT),
-`src/domains/creator/studio-croquis-capsule-pen-v1.ts` (re-typed port of
+`src/domains/creator/workspace/croquis-capsule-pen.ts` (re-typed port of
 croquis.js `brush/simple.ts` and `stabilizer/pulled-string.ts`, dual
 `(MIT OR Apache-2.0)` with the MIT option elected),
 `src/domains/creator/studio-oss-brush-kernels.ts` (clean re-implementations of
 Klecks brush algorithms that closely follow specific upstream functions, MIT;
 the libmypaint `.myb` recipes it also carries are ISC parameter values covered
 by the libmypaint WASM notice above),
-`apps/web/src/domains/creator/brush-lab/brush-studio-v6-procedural-klecks-kernels.ts`
+`apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-procedural-klecks-kernels.ts`
 (re-typed ports of Klecks `src/app/script/klecks/brushes/sketchy-brush.ts`
 `SketchyBrush.goLine` and `chemy-brush.ts` `ChemyBrush.goLine`/`drawShape`, MIT,
 Copyright (c) 2026 bitbof; adapted to seeded hash randomness, a 64-point
@@ -191,7 +191,7 @@ this record exists to make the grant auditable **before** any line is ported.
 
 **As of this entry no inkwash code is present in this repository.** The
 watercolour/ink lane's parameter reuse is a clean-room reimplementation and says
-so in code at `src/domains/creator/brush/studio-wet-edge-bloom-v1.ts`, and
+so in code at `src/domains/creator/brush/studio-wet-edge-bloom.ts`, and
 `scripts/verify-studio-living-ink-inkwash-oracle.mjs` drives a locally pinned
 original without bundling or copying it. Both of those statements are true
 today and both become false on the first ported line: a port must update them
@@ -277,7 +277,7 @@ carry the applicable LGPL source-and-relinking obligations separately.
 
 Source: https://github.com/lwander/open-km/tree/24222a131c94cdaf8cbbe76c0c228d44a536c99a
 
-The scalar K/S-mixture and opaque-reflectance kernels are adapted with validation and a numerically stable inverse. The original browser demo, approximate gamma, hard-coded interface correction and fictitious example pigment spectra are not used in production. Original source and license are retained in `apps/web/src/domains/creator/brush-lab/pigment/vendor/`.
+The scalar K/S-mixture and opaque-reflectance kernels are adapted with validation and a numerically stable inverse. The original browser demo, approximate gamma, hard-coded interface correction and fictitious example pigment spectra are not used in production. Original source and license are retained in `apps/web/src/domains/creator/brush/stroke-sandbox/pigment/vendor/`.
 
 MIT License
 

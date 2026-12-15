@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { prepareStudioBg3dInplaceDerivative } from "./studio-bg3d-inplace-storage";
 import { createStudioBg3dInplaceToolsBridge, readStudioBg3dInplaceSelection } from "./useStudioBg3dInplaceTools";
-import { digestScene3dBytes } from "../scene3d/integration/scene3d-inplace-controller";
+import { digestScene3dBytes } from "../scene-3d/core-runtime/integration/scene3d-inplace-controller";
 import { fingerprintStudioBg3dModelSourceRestriction, inheritStudioBg3dModelSourceRestriction, readStudioBg3dEffectiveModelSourceRestriction } from "./studio-bg3d-model-source-restriction";
 import type { StudioBg3dModelSourceRestrictionV1 } from "./studio-bg3d-model-source-restriction";
 import {
@@ -19,7 +19,7 @@ import type { StudioBg3dHistoryCommandRefs } from "./studio-bg3d-history-command
 import type { StudioBg3dInplaceToolsContext } from "./studio-bg3d-inplace-tools-context";
 import type { Bg3dVerifiedStoredRecord } from "./bg3d-model-library";
 import type { StudioBg3dModelRootCacheEntry } from "./studio-bg3d-model-runtime-admission";
-import type { SpecialistArtifact } from "../scene3d/specialists/specialist-contract";
+import type { SpecialistArtifact } from "../scene-3d/core-runtime/specialists/specialist-contract";
 import type { StudioBg3dKtx2Renderer } from "./studio-bg3d-ktx2-renderer-runtime";
 import type { StudioBg3dResolvedDeviceQuality } from "./studio-bg3d-device-quality";
 import { createStudioBg3dCacheTestEntry, createStudioBg3dCacheTestRecord } from "./studio-bg3d-model-cache.test-fixture";

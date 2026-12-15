@@ -30,7 +30,7 @@ import { StudioComicDerivedSessionPanel } from "../../ai/StudioComicDerivedSessi
 import { StudioComicCoverActions } from "../../ai/StudioComicCoverActions";
 import { scenarioImageReferenceSignature } from "../../ai/studio-scenario-candidate-workflow";
 import { StudioToonAutomationWorkspace } from "../../ai/StudioToonAutomationWorkspace";
-import { retryFailedStudioLocalDatabaseOpen } from "../../studio-local-database-runtime";
+import { retryFailedStudioLocalDatabaseOpen } from "../../workspace/local-database-runtime";
 import { DirectorDeviceOpenFailure, readDirectorDeviceDraft, writeDirectorDeviceDraft } from "../../ai/studio-director-device-draft";
 import { prepareDirectorEditorReturn } from "../../ai/studio-director-editor-return";
 import { StudioDirectorDraftSync, type DirectorDraftPatch } from "../../ai/studio-director-draft-sync";

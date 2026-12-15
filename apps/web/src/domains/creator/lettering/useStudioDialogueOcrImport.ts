@@ -14,8 +14,8 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 
 import type { StudioComicOcrProgress } from "../onnx-comic-ocr/studio-comic-ocr-types";
 import type { El } from "../studio-element-model";
-import type { PageState } from "../studio-page-state";
-import type { StudioDialogueTranslatePanelProps, StudioDialogueTranslateSurface } from "../StudioDialogueTranslatePanel";
+import type { PageState } from "../project/page-state";
+import type { StudioDialogueTranslatePanelProps, StudioDialogueTranslateSurface } from "./StudioDialogueTranslatePanel";
 
 import {
   importStudioDialogueOcrApproved, isStudioDialogueOcrCancel, scanStudioDialogueOcrSource, studioDialogueOcrIssueOf,

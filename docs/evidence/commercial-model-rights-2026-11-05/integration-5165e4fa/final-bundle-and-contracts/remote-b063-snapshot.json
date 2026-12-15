@@ -1291,7 +1291,7 @@
             "head_sha": "b063d8e52c00d6f500a3eea37c7cda80f05973f9",
             "head_branch": "codex/commercial-model-license-audit-20261105",
             "html_url": "https://github.com/blue45f/toonstudio/actions/runs/42038804161",
-            "path": ".github/workflows/character-shaper-discovery-quality.yml",
+            "path": ".github/workflows/character-sculpt-discovery-quality.yml",
             "created_at": "2026-11-05T13:46:52Z",
             "updated_at": "2026-11-05T13:50:06Z",
             "run_attempt": 1
@@ -3007,7 +3007,7 @@
             "head_sha": "b063d8e52c00d6f500a3eea37c7cda80f05973f9",
             "head_branch": "codex/commercial-model-license-audit-20261105",
             "html_url": "https://github.com/blue45f/toonstudio/actions/runs/42038804161",
-            "path": ".github/workflows/character-shaper-discovery-quality.yml",
+            "path": ".github/workflows/character-sculpt-discovery-quality.yml",
             "created_at": "2026-11-05T13:46:52Z",
             "updated_at": "2026-11-05T13:53:09Z",
             "run_attempt": 1
@@ -4720,7 +4720,7 @@
             "head_sha": "b063d8e52c00d6f500a3eea37c7cda80f05973f9",
             "head_branch": "codex/commercial-model-license-audit-20261105",
             "html_url": "https://github.com/blue45f/toonstudio/actions/runs/42038804161",
-            "path": ".github/workflows/character-shaper-discovery-quality.yml",
+            "path": ".github/workflows/character-sculpt-discovery-quality.yml",
             "created_at": "2026-11-05T13:46:52Z",
             "updated_at": "2026-11-05T13:53:09Z",
             "run_attempt": 1

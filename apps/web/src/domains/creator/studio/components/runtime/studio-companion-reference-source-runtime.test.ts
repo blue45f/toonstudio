@@ -12,7 +12,7 @@ import {
   type StudioCompanionReferenceSourceDependencies,
 } from "./studio-companion-reference-source-runtime";
 
-import type { StudioAsset } from "@/domains/creator/studio-asset-library";
+import type { StudioAsset } from "@/domains/creator/assets/asset-library";
 import type {
   StudioReferenceBoardDocument,
   StudioReferenceBoardItem,

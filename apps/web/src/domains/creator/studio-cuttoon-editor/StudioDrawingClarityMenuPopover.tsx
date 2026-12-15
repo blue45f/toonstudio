@@ -3,8 +3,8 @@ import { useEffect, useId, useRef, useState } from "react";
 import type { KeyboardEvent } from "react";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
-import { StudioMainMenu } from "../StudioMainMenu";
-import type { StudioMainMenuGroup } from "../StudioMainMenu";
+import { StudioMainMenu } from "../workspace/StudioMainMenu";
+import type { StudioMainMenuGroup } from "../workspace/StudioMainMenu";
 import { StudioRowPopoverPortal } from "./StudioDrawingOptionsRowControls";
 import { studioRowPopoverAnchor, useStudioRowPopoverDismiss } from "./use-studio-row-popover";
 import type { StudioRowPopoverAnchor } from "./use-studio-row-popover";

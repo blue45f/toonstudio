@@ -19,17 +19,17 @@ import {
   adaptStudioDrawElementToCanonicalBrushPlan,
   type StudioCanonicalBrushDrawAdapterReady,
   type StudioCanonicalBrushDrawAdapterRequirement,
-} from "../studio-canonical-brush-draw-adapter";
+} from "../brush/canonical-brush-draw-adapter";
 import {
   hashStudioCanonicalBrushPlan,
   type StudioCanonicalBrushAffineTransform,
   type StudioCanonicalBrushPlan,
-} from "../studio-canonical-brush-plan";
-import { canonicalStudioCommandJson } from "../studio-command-journal";
+} from "../brush/canonical-brush-plan";
+import { canonicalStudioCommandJson } from "../hardware/command-journal";
 import { sha256HexPortable } from "../studio-sha256";
 
 import type { StudioBrushCatalogSelection } from "../brush/studio-brush-selection";
-import type { StudioLinearColorSpace } from "../studio-color-quality-engine";
+import type { StudioLinearColorSpace } from "../color/color-quality-engine";
 import type { DrawEl } from "../studio-element-model";
 import type { StudioEngineWebGpuTexturedBrushAssetPayload } from "./studio-engine-webgpu-textured-brush-plan";
 

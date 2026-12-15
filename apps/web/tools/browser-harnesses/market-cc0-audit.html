@@ -3,9 +3,9 @@
 <head><meta charset="utf-8"><title>Market CC0 browser integration audit</title></head>
 <body><h1>Market CC0 browser integration audit</h1><div id="results"></div>
 <script type="module">
-import { STUDIO_MARKETPLACE_CC0_ASSETS as assets } from '/src/domains/creator/studio-marketplace-cc0-catalog.generated.ts';
-import { createStudioCommunityMarketplaceAssetRecord } from '/src/domains/creator/studio-community-marketplace-asset.ts';
-import { prepareStudioMarketplaceCc0ModelScene } from '/src/domains/creator/studio-marketplace-cc0-model.ts';
+import { STUDIO_MARKETPLACE_CC0_ASSETS as assets } from '/src/domains/creator/assets/marketplace-cc0-catalog.generated.ts';
+import { createStudioCommunityMarketplaceAssetRecord } from '/src/domains/creator/workspace/community-marketplace-asset.ts';
+import { prepareStudioMarketplaceCc0ModelScene } from '/src/domains/creator/assets/marketplace-cc0-model.ts';
 import { getStoredBg3dModelByHashV12 } from '/src/domains/creator/bg3d/bg3d-model-library.ts';
 window.runMarketCc0Audit = async () => {
  const results=[];

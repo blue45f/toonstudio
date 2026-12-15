@@ -53,7 +53,7 @@ const FOCUS_TARGET_MOUNTS = {
     markers: ['sectionId="element.order-align"'],
   },
   "selection.geometry": {
-    path: "../StudioFigmaDesignPanel.tsx",
+    path: "../StudioAutolayoutDesignPanel.tsx",
     markers: [
       'useStudioInspectorFocusRequest("selection.geometry"',
       'data-inspector-section="selection.geometry"',

@@ -13,7 +13,7 @@
  */
 import type { SeasonPlan } from "@toonstudio/core/production";
 
-import type { StudioProjectDiagnosticSourceStorage } from "../studio-project-diagnostic-source-store";
+import type { StudioProjectDiagnosticSourceStorage } from "../project/project-diagnostic-source-store";
 import type { EpisodePlanWithSynopsis } from "./studio-episode-synopsis";
 
 export const STUDIO_PLANNING_UPDATED_EVENT =

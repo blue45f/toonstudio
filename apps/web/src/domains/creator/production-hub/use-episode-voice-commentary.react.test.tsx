@@ -4,7 +4,7 @@ import { act, cleanup, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { emitSession } from "@/domains/auth/public/session/auth-session-state";
-import { addStudioCommentThread, createEmptyStudioCommentsDocument } from "../studio-comments";
+import { addStudioCommentThread, createEmptyStudioCommentsDocument } from "../review/comments";
 import {
   listProductionVoiceCommentaries,
   readProductionVoiceCommentary,

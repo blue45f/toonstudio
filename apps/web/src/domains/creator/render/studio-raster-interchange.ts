@@ -13,7 +13,7 @@ import {
   decodeStudioTiffInterchange,
   encodeStudioTiffInterchange,
   sniffStudioTiffInterchange,
-} from "../studio-tiff-interchange";
+} from "../workspace/tiff-interchange";
 
 export type StudioRasterInterchangeFormat = "bmp" | "tga" | "ppm" | "pam" | "qoi" | "tiff" | "hdr";
 

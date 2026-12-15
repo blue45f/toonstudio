@@ -6,13 +6,13 @@
 import { useState } from "react";
 import { createRoot } from "react-dom/client";
 
-import StudioExtremeInputPipelineSection from "../apps/web/src/domains/creator/extreme-input-pipeline/StudioExtremeInputPipelineSection";
+import StudioExtremeInputPipelineSection from "../apps/web/src/domains/creator/drawing/offscreen-input-pipeline/StudioInputPipelineSection";
 
 import type {
   ExtremeDeviceLossDrillResult,
   ExtremeWorkerDiagnosticsPayload,
-} from "../apps/web/src/domains/creator/extreme-input-pipeline/studio-extreme-canvas.worker";
-import type { StudioExtremeOffscreenHostBridge } from "../apps/web/src/domains/creator/extreme-input-pipeline/studio-extreme-offscreen-host-bridge";
+} from "../apps/web/src/domains/creator/drawing/offscreen-input-pipeline/studio-canvas.worker";
+import type { StudioExtremeOffscreenHostBridge } from "../apps/web/src/domains/creator/drawing/offscreen-input-pipeline/studio-offscreen-host-bridge";
 
 interface StrokeStepPoint {
   readonly x: number;

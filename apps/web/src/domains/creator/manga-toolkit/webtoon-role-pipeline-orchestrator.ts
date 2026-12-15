@@ -9,7 +9,7 @@
 
 import { STUDIO_ROLE_PIPELINE_ROLES, type StudioRolePipelineGroupId, type StudioRolePipelineStageId } from "@toonstudio/contracts/studio-role-pipeline";
 
-import { creatorRoleWorkspacePreset } from "../creator-role-workspace-presets";
+import { creatorRoleWorkspacePreset } from "../workspace/creator-role-workspace-presets";
 import type { StudioDefaultWorkspaceId } from "../studio-workspaces";
 
 import {

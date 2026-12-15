@@ -9,14 +9,9 @@ import path from "node:path";
 import { performance } from "node:perf_hooks";
 
 import {
-  buildDeformableGridMesh,
-  computeMlsRigidDeformation,
-  createDefaultWebtoonPuppetPins,
-} from "../apps/web/src/domains/creator/csp-puppet-warp/puppet-warp-mls-engine";
-import {
   eraseVectorPolylinesAtIntersections,
   type VectorPolylineStroke,
-} from "../apps/web/src/domains/creator/drawing-pro/studio-vector-intersection-eraser";
+} from "../apps/web/src/domains/creator/drawing/colordrop-quickshape/studio-vector-intersection-eraser";
 import { rgbaToCmykBytes } from "../apps/web/src/domains/creator/export/studio-pdf-print-export";
 import { computeExactSquaredDistanceField } from "../apps/web/src/domains/creator/fill/studio-lineart-gap-closing";
 import {
@@ -25,14 +20,19 @@ import {
   computeTileXorDeltaBytes,
   decompressTilePackbitsRle,
 } from "../apps/web/src/domains/creator/giga-canvas-virtual-swap/giga-canvas-tile-codec";
-import { dedupWebtoonStripTilesFnv64 } from "../apps/web/src/domains/creator/publishing-preflight-pro/smart-cut-safe-slicer";
+import { dedupWebtoonStripTilesFnv64 } from "../apps/web/src/domains/creator/publishing/platform-preflight/smart-cut-safe-slicer";
+import {
+  buildDeformableGridMesh,
+  computeMlsRigidDeformation,
+  createDefaultWebtoonPuppetPins,
+} from "../apps/web/src/domains/creator/puppet-mesh-warp/puppet-warp-mls-engine";
 import { applyHalftone } from "../apps/web/src/domains/creator/studio-halftone";
-import { tryWasmKuwaharaInkSmoothRgba } from "../apps/web/src/domains/creator/wasm64-runtime-bridge/studio-wasm64-hotpath-accelerators";
+import { tryWasmKuwaharaInkSmoothRgba } from "../apps/web/src/domains/creator/wasm64/runtime-bridge/studio-wasm64-hotpath-accelerators";
 import {
   attachStudioWasmFastKernelsFromBytes,
   attachStudioWasmSuiteAcceleratorFromBytes,
   resetStudioWasm64SuiteBootstrapForTests,
-} from "../apps/web/src/domains/creator/wasm64-runtime-bridge/studio-wasm64-studio-bootstrap";
+} from "../apps/web/src/domains/creator/wasm64/runtime-bridge/studio-wasm64-studio-bootstrap";
 
 const REPO_ROOT = path.resolve(import.meta.dirname, "..");
 const FAST64_PATH = path.join(REPO_ROOT, "apps/web/public/wasm/studio-wasm64-fast-kernels-memory64.wasm");

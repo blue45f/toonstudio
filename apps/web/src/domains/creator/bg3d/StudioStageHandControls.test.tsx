@@ -3,7 +3,7 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import type { BgCustomModelInstance } from "../studio-background-3d-model";
+import type { BgCustomModelInstance } from "../workspace/background-3d-model";
 import { StudioStageHandControls } from "./StudioStageHandControls";
 import { planBgCustomModelPoseUpdate } from "./studio-bg3d-custom-model-updaters";
 import type { StudioBg3dPoseLayer } from "./studio-bg3d-scene-document-types";

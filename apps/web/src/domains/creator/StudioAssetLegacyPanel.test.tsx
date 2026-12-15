@@ -22,10 +22,10 @@ vi.mock("./studio-page-lazy-ui", () => ({
 vi.mock("./StudioLazySurfaceFallback", () => ({
   StudioPanelLoading: () => <div>불러오는 중</div>,
 }));
-vi.mock("./use-studio-community-marketplace-initial-view", () => ({
+vi.mock("./workspace/use-studio-community-marketplace-initial-view", () => ({
   useStudioCommunityMarketplaceInitialView: () => "share",
 }));
-vi.mock("./studio-asset-insertion-outcome", () => ({
+vi.mock("./assets/asset-insertion-outcome", () => ({
   completeStudioAssetInsertion: (
     insert: () => unknown,
     close: () => void,

@@ -37,7 +37,7 @@ import {
   type NormalizedStudioBrushDynamicsSettings,
 } from "./studio-brush-dynamics";
 import { studioStampOssTipCoverage } from "./studio-brush-stamp-engine";
-import { STUDIO_DRY_MEDIA_ANISOTROPIC_PRESETS_V1 } from "./studio-dry-media-anisotropic-grain-v1";
+import { STUDIO_DRY_MEDIA_ANISOTROPIC_PRESETS_V1 } from "./studio-dry-media-anisotropic-grain";
 import type {
   NormalizedStudioBrushTipSettings,
   StudioBrushTipAlphaMap,

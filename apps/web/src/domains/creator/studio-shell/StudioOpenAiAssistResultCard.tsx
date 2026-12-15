@@ -11,7 +11,7 @@ import type {
   StudioOpenAiExtendedStructuredResult,
   StudioOpenAiScriptToCutsData,
 } from "../ai/studio-openai-creative-assist-client";
-import type { StudioStoryBeat } from "../studio-storyboard-planner";
+import type { StudioStoryBeat } from "../planning/storyboard-planner";
 import { StudioOpenAiExtendedResultBody } from "./StudioOpenAiExtendedResultBody";
 
 function isExtendedStructuredResult(

@@ -11,7 +11,7 @@ import {
   type CornerPinQuad,
   type CornerPinTransformOptions,
 } from "./studio-corner-pin-transform";
-import type { StudioImageDataLike } from "../studio-filters";
+import type { StudioImageDataLike } from "../filter/filters";
 
 export interface OrientedBoundingBox {
   readonly center: CornerPinPoint;

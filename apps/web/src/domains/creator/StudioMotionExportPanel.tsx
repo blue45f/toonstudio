@@ -22,8 +22,8 @@ import {
   type MotionExportHandle,
   type MotionExportProgress,
 } from "./export/studio-motion-export";
-import { findBgmMood } from "./studio-bgm";
-import { REVEAL_PRESETS, findAmbientPreset, readWorkFx } from "./studio-motion-fx";
+import { findBgmMood } from "./workspace/bgm";
+import { REVEAL_PRESETS, findAmbientPreset, readWorkFx } from "./timeline/motion-fx";
 
 import type { WorkDetail } from "@/platform/creator-client";
 

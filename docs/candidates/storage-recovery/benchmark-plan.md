@@ -39,8 +39,8 @@ Raw data:
 - `tests/visual/production-bible-sqlite-opfs-browser-contract.test.ts`
 - `tests/visual/recovery-package-cas-contract.test.ts`
 - `src/domains/creator/studio-pages-history-sqlite-recovery.test.ts`
-- `src/domains/creator/studio-autosave-sqlite-store.test.ts`
-- `src/domains/creator/studio-v12-data-discard-policy.test.ts`
+- `src/domains/creator/storage/autosave-sqlite-store.test.ts`
+- `src/domains/creator/workspace/data-discard-policy.test.ts`
 
 ## 3. 제품 문서별 게이트
 

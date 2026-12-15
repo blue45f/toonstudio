@@ -23,7 +23,7 @@ import { closedShapeOutlinePoints, joinClosedCutPieces, polylineCutParameters } 
 import { offsetStrokePoints, strokeOffsetDistance } from "./studio-stroke-offset";
 
 import type { DrawEl } from "../studio-element-model";
-import type { NodeEditVectorSurgeryTool } from "../studio-node-edit";
+import type { NodeEditVectorSurgeryTool } from "../workspace/node-edit";
 
 export type VectorSurgeryToolId = NodeEditVectorSurgeryTool | "simplify";
 export type VectorSurgeryInteractionKind = "drag-deform" | "brush-sweep" | "guide-stroke" | "point-click";

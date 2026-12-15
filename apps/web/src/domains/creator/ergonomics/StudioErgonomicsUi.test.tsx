@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { StudioAppSettingsPanel } from "../StudioAppSettingsPanel";
 import { defaultStudioAppSettings } from "../studio-app-settings";
-import { searchStudioAppSettings } from "../studio-app-settings-management";
+import { searchStudioAppSettings } from "../inspector/app-settings-management";
 
 import {
   STUDIO_ERGONOMICS_STORAGE_KEY,

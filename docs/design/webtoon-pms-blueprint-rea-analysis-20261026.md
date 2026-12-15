@@ -2,7 +2,7 @@
 
 - **작성일**: 2026-10-26
 - **문서 상태**:
-  - `current`: ToonStudio 기존 제작 허브(`apps/web/src/domains/creator/production-hub/`) 및 스튜디오 블루프린트(`apps/web/src/domains/creator/studio-production/`)의 단계·일정·검수 기본 구조, 그리고 본 변경에서 즉시 내재화 완료한 다중 어시스턴트 파일 인계·스마트 역산 캘린더·에셋 캐스팅·쿼터·노션형 다중 뷰 데이터베이스 엔진(`production-pms-blueprint-model.ts`, `ProductionPmsBlueprintSuite.tsx`).
+  - `current`: ToonStudio 기존 제작 허브(`apps/web/src/domains/creator/production-hub/`) 및 스튜디오 블루프린트(`apps/web/src/domains/creator/production-workflow/`)의 단계·일정·검수 기본 구조, 그리고 본 변경에서 즉시 내재화 완료한 다중 어시스턴트 파일 인계·스마트 역산 캘린더·에셋 캐스팅·쿼터·노션형 다중 뷰 데이터베이스 엔진(`production-pms-blueprint-model.ts`, `ProductionPmsBlueprintSuite.tsx`).
   - `target`: 데스크톱 동기화 에이전트(`apps/desktop-sync-agent`)와 실시간 파일시스템 감시를 결합한 원클릭 `.clip`/`.psd`/`.skp` 레이어 검증 자동화.
   - `migration`: 외부 스프레드시트·노션 템플릿(CSV/Markdown)에서 ToonStudio 블루프린트 DB로의 무손실 양방향 스키마 가져오기.
   - `legacy exception`: 정적 마케팅 번들만 공개된 외부 상용 SaaS의 서버 내부 비공개 DB 스키마는 직접 열람하지 않고, 공개 런타임 캡처·공식 가이드·클라이언트 번들 AST 증거로부터 클린룸(Clean-room) 역산하여 재설계함.

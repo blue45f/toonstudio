@@ -8,7 +8,7 @@
 
 import { describe, expect, it } from "vitest";
 
-import { planOilBrushDabs } from "../studio-fx-brush";
+import { planOilBrushDabs } from "../workspace/fx-brush";
 
 import {
   mapStudioBrushAliasPressure,
@@ -28,7 +28,7 @@ import {
   STUDIO_DRY_MEDIA_ANISOTROPIC_PRESETS_V1,
   resolveStudioDryMediaAnisotropicDabResponseV1,
   resolveStudioDryMediaAnisotropicPresetIdV1,
-} from "./studio-dry-media-anisotropic-grain-v1";
+} from "./studio-dry-media-anisotropic-grain";
 import {
   bridgeStudioDynamicDabsToDryMediaV1,
   resolveStudioDynamicBrushMaterialIdentity,

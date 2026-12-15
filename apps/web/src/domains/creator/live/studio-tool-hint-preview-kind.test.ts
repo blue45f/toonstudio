@@ -12,7 +12,7 @@ import {
   type StudioToolHintPreviewKind,
   type StudioToolHintPreviewSpec,
   type StudioToolHintPreviewVariant,
-} from "../studio-tool-hint-preview-kind";
+} from "../inspector/tool-hint-preview-kind";
 
 describe("Studio tool hint preview kind/variant contract", () => {
   it("keeps one exhaustive runtime catalog for every default preview", () => {

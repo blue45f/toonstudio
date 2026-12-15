@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { StudioBg3dProfessionalWorkspace } from "./StudioBg3dProfessionalWorkspace";
 
 const observed = vi.hoisted(() => { const preferences: Array<boolean | undefined> = []; return { preferences }; });
-vi.mock("../scene3d/StudioScene3dBg3dCutPanel", () => ({
+vi.mock("../scene-3d/core-runtime/StudioScene3dBg3dCutPanel", () => ({
   StudioScene3dBg3dCutPanel: ({ preferredExpanded }: { readonly preferredExpanded?: boolean }) => {
     observed.preferences.push(preferredExpanded);
     return <span data-testid="cut-preference">{String(preferredExpanded)}</span>;

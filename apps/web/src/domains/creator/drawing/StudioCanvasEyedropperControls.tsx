@@ -1,5 +1,5 @@
 import { useContext } from "react";
-import { StudioEyedropperPanel } from "../StudioEyedropperPanel";
+import { StudioEyedropperPanel } from "../color/StudioEyedropperPanel";
 import { StudioCanvasEyedropperContext } from "./studio-canvas-eyedropper-context";
 
 export function StudioCanvasEyedropperControls(props: {

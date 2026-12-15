@@ -1,5 +1,5 @@
-import { readStudioProjectLibrary, STUDIO_PROJECT_LIBRARY_STORAGE_KEY } from "../studio-project-library-store";
-import { readStudioProjectDocuments, studioProjectDocumentStorageKey } from "../studio-project-document-store";
+import { readStudioProjectLibrary, STUDIO_PROJECT_LIBRARY_STORAGE_KEY } from "../project/project-library-store";
+import { readStudioProjectDocuments, studioProjectDocumentStorageKey } from "../project/project-document-store";
 import { readStudioSaveProfiles, STUDIO_SAVE_PROFILE_STORAGE_KEY } from "./studio-save-profile";
 import { readStudioSubmissions, STUDIO_SUBMISSION_STORAGE_KEY } from "./studio-submission-store";
 import { invalidCloudBackup } from "./personal-cloud-backup-model";

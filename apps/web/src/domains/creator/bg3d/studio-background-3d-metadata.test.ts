@@ -5,7 +5,7 @@ import {
   parseBg3dSceneFromDataUrl,
   parseStudio3dTool,
   type BgPrimitive,
-} from "../studio-background-3d-metadata";
+} from "../workspace/background-3d-metadata";
 
 const PRIMITIVE: BgPrimitive = {
   id: "bg3d-roundtrip",

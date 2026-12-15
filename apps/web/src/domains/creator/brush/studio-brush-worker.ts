@@ -2,7 +2,7 @@
 /**
  * Dedicated Web Worker for background brush stroke calculation & smoothing.
  */
-import { processFreehandPoints } from "../studio-brush";
+import { processFreehandPoints } from "./brush";
 
 import {
   STUDIO_BRUSH_WORKER_PROTOCOL_VERSION,

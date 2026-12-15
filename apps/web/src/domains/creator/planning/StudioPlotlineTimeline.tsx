@@ -15,7 +15,7 @@
 import { Suspense, lazy, useMemo, useState } from "react";
 import { r3c04StatusText } from "../studio-creator-workflow-status-i18n";
 import type { SeasonPlan } from "@toonstudio/core/production";
-import type { StudioStoryCharacter, StudioStoryLocation } from "../studio-story-bible";
+import type { StudioStoryCharacter, StudioStoryLocation } from "./story-bible";
 import type { DualSubwayTimelineDocument } from "./studio-dual-subway-timeline";
 import type { EpisodePlanWithSynopsis } from "./studio-episode-synopsis";
 import {
@@ -30,7 +30,7 @@ import {
 } from "./studio-plotline-timeline";
 
 const LazyPlotrDualSubwayTimelineView = lazy(() =>
-  import("./plotr/PlotrDualSubwayTimelineView").then((m) => ({
+  import("./story-beats/StoryBeatDualSubwayTimelineView").then((m) => ({
     default: m.PlotrDualSubwayTimelineView,
   })),
 );

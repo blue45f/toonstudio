@@ -1,8 +1,8 @@
 import type { El } from "../studio-element-model";
-import type { PageState } from "../studio-page-state";
+import type { PageState } from "../project/page-state";
 import type { StudioCrdtSceneElementRecord } from "./studio-crdt-document";
 import type { StudioCrdtSceneGraphFrontier } from "./studio-crdt-history";
-import { studioShared3dStageVisibilityOverlayElementIds } from "../studio-shared-3d-stage-collection";
+import { studioShared3dStageVisibilityOverlayElementIds } from "../workspace/shared-3d-stage-collection";
 
 const SOURCE_IDENTITY_KEYS = ["elementType", "src", "groupId", "bg3dLtBundleReference", "bg3dLtBundleId", "bg3dLtRole", "bg3dLtRenderMode"] as const;
 

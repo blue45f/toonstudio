@@ -6,8 +6,8 @@
  * contour profile) and evaluating live `proSuiteRuntime.sceneSummary` against `desktop-hero@1`
  * and `mobile-hero@1` budgets without fabricating metrics when no scene is loaded.
  */
-import type { CoreLensId } from "../fresh-ideas/fresh-ideas-contracts";
-import type { StoryboardCameraShotCode } from "../fresh-ideas/fresh-ideas-storyboard-blueprints";
+import type { CoreLensId } from "../editorial-remix/contracts";
+import type { StoryboardCameraShotCode } from "../editorial-remix/storyboard/shot-blueprints";
 import type { FreshIdeaLensId } from "./studio-bg3d-five-lens-verify-ai";
 import type { StudioBg3dProductionSceneSummary } from "./studio-bg3d-production-workflow";
 import type {

@@ -18,7 +18,7 @@ import {
   STUDIO_ASSET_DATA_URL_MAX_CHARS,
   STUDIO_ASSET_LIBRARY_DB_VERSION,
   type StudioAsset,
-} from "../studio-asset-library";
+} from "./asset-library";
 
 interface FakeAssetDbState {
   records: Map<string, unknown>;

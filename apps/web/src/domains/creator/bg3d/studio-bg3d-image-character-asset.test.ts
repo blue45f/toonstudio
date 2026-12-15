@@ -5,7 +5,7 @@ import { decodeAuthoredImagePng, imageCharacterFixture, imageCharacterPixels } f
 import { readStudioBg3dImageCharacterMetadata, STUDIO_BG3D_IMAGE_CHARACTER_KEY } from "./studio-bg3d-image-character-format";
 import { readStudioBg3dImageCharacterSource, studioBg3dImageCharacterFoot, applyStudioBg3dImageCharacterDefaults } from "./studio-bg3d-image-character-source";
 import { loadStudioBg3dMetricAttachment, measureStudioBg3dPlacementAsset, placeStudioBg3dCatalogFurniture } from "./studio-bg3d-model-metric-placement";
-import { createBgCustomModelInstance, createStudioBg3dEditableThreeClone } from "../studio-background-3d-model";
+import { createBgCustomModelInstance, createStudioBg3dEditableThreeClone } from "../workspace/background-3d-model";
 import { createDefaultStudioBg3dSceneDocument } from "./studio-bg3d-scene-document";
 import { DEFAULT_STUDIO_BG3D_GLB_BUDGET_PROFILES, validateStudioBg3dGlb } from "./studio-bg3d-glb-validation";
 import type { StudioBg3dModelAttachment } from "./studio-bg3d-scene-document-types";

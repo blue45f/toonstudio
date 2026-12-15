@@ -8,9 +8,9 @@ import {
   createStudioDraftSaveOutboxEntry,
   readStudioDraftSaveOutbox,
   writeStudioDraftSaveOutbox,
-} from "../studio-draft-save-outbox";
+} from "../workspace/draft-save-outbox";
 import { resetStudioReliabilityStatus } from "../studio-reliability-status-store";
-import { StudioDraftSaveCenter } from "../StudioDraftSaveCenter";
+import { StudioDraftSaveCenter } from "../workspace/StudioDraftSaveCenter";
 
 function setOnline(value: boolean): void {
   Object.defineProperty(window.navigator, "onLine", {

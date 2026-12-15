@@ -15,7 +15,7 @@ ToonStudio source basis at commit 7707c5e2cc9a10fc09bf9822f9f81387f2e44e89:
 - src/domains/creator/StudioShortcutsHelp.tsx (documented default shortcut subset)
 - src/domains/creator/studio-help-menu-items.ts (actual help entry labels)
 - src/domains/creator/StudioHelpCenterDialog.tsx (diagnosis/recovery/report capabilities)
-- src/domains/creator/studio-workspace-route.ts (workspace destinations)
+- src/domains/creator/project/workspace-route.ts (workspace destinations)
 
 No fixed publishing-platform dimensions, guaranteed recovery, universal model/engine support, or live custom shortcut synchronization is promised. Manual text never starts a diagnostics scan, camera, GPU renderer, storage reset or document write.
 

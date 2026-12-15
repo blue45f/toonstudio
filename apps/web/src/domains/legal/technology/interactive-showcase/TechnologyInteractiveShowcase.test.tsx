@@ -145,7 +145,7 @@ describe("5개 쇼케이스 위젯 렌더링 · 상호작용 · 접근성 역할
     fireEvent.click(screen.getByRole("tab", { name: /4\. SQLite WASM · OPFS · Yjs CRDT/u }));
     expect(detailPanel?.getAttribute("data-active-blueprint-layer")).toBe("sqlite-opfs-crdt");
     expect(
-      screen.getByText("apps/web/src/domains/creator/studio-local-database-runtime.ts"),
+      screen.getByText("apps/web/src/domains/creator/workspace/local-database-runtime.ts"),
     ).toBeTruthy();
 
     // 키보드 ArrowDown으로 5계층(Cloudflare Edge · 서울 onpod API) 이동

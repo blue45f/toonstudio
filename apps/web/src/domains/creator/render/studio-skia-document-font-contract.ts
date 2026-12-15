@@ -3,11 +3,11 @@ import {
   buildGoogleFontCss2Url,
   findStudioGoogleFont,
   firstFontFamilyName,
-} from "../studio-google-fonts";
+} from "../workspace/google-fonts";
 import {
   buildStudioPresetFontsCss2Url,
   findStudioPresetFont,
-} from "../studio-preset-font-loading";
+} from "../workspace/preset-font-loading";
 
 export const STUDIO_SKIA_PRETENDARD_FONT_URL = "/fonts/pretendard/v1.3.9/PretendardVariable.woff2";
 

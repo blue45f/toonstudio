@@ -11,13 +11,13 @@ import {
   peekPendingScenarioGraphSeed,
   subscribePendingScenarioGraphSeed,
   type PendingScenarioGraphSeedPayload,
-} from "../fresh-ideas/fresh-ideas-scenario-node-bridge";
+} from "../editorial-remix/storyboard/scenario-node-bridge";
 import {
   clearPendingSeasonScenarioBundle,
   peekPendingSeasonScenarioBundle,
   subscribePendingSeasonScenarioBundle,
   type SeasonScenarioBundlePack,
-} from "../fresh-ideas/season-arc-scenario-bundle-bridge";
+} from "../editorial-remix/pacing/season-arc-scenario-bridge";
 
 import type { CutProvenanceSummary } from "./motion-webtoon-model";
 import type { useScenarioProject } from "./use-scenario-project";

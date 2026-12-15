@@ -5,7 +5,7 @@ import {
   studioGeometryMeshBounds,
   studioGeometryTriangleCount,
   studioGeometryVertexCount,
-} from "../studio-geometry-nodes-mesh";
+} from "../workspace/geometry-nodes-mesh";
 import {
   studioGeometryCube,
   studioGeometryCubeCounts,
@@ -15,9 +15,9 @@ import {
   studioGeometryGridCounts,
   studioGeometrySphere,
   studioGeometrySphereCounts,
-} from "../studio-geometry-nodes-primitives";
+} from "../workspace/geometry-nodes-primitives";
 
-import type { StudioGeometryMesh, StudioGeometryResult } from "../studio-geometry-nodes-mesh";
+import type { StudioGeometryMesh, StudioGeometryResult } from "../workspace/geometry-nodes-mesh";
 
 function unwrap(result: StudioGeometryResult<StudioGeometryMesh>): StudioGeometryMesh {
   if (!result.ok) throw new Error(`${result.code}: ${result.detail}`);

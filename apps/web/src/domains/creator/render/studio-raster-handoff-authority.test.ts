@@ -17,7 +17,7 @@ import {
   type StudioRasterHandoffCandidate,
 } from "./studio-raster-handoff-authority";
 
-import type { Tool } from "../studio-editor-tool-model";
+import type { Tool } from "../workspace/editor-tool-model";
 
 const viewport = {
   surface: { left: 10, top: 20, width: 300, height: 400 },

@@ -1,6 +1,6 @@
 import { createMotionProductionRepository } from "../../src/domains/creator/generative/motion-production-store";
 import { createMotionWorkflowRepository } from "../../src/domains/creator/generative/motion-workflow-storage";
-import { createStudioOpfsAssetStore } from "../../src/domains/creator/studio-opfs-asset-store";
+import { createStudioOpfsAssetStore } from "../../src/domains/creator/storage/opfs-asset-store";
 import { createStudioOpfsMemoryFileSystem } from "../../src/domains/creator/studio-opfs-filesystem";
 
 // 실제 작업 기록·노드 참조·저장 버전 검증을 유지하고 브라우저 검증 탭의 데이터만 메모리에 둔다.

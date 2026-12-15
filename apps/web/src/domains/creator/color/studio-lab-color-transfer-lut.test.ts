@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { normalizeGradientMap } from "../studio-gradient-map";
+import { normalizeGradientMap } from "../workspace/gradient-map";
 
 import {
   applyLabColorTransferLut,
@@ -12,7 +12,7 @@ import {
   STUDIO_COLOR_TRANSFER_MOOD_PRESETS,
 } from "./studio-lab-color-transfer-lut";
 
-import type { StudioImageDataLike } from "../studio-filters";
+import type { StudioImageDataLike } from "../filter/filters";
 
 function createSolidGradientImage(
   width: number,

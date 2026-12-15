@@ -30,25 +30,25 @@ import {
 import { isStudioBrushCursorMode, shouldShowStudioBrushCursor } from "../canvas/studio-canvas-cursor";
 import { bubbleShapeCanvasPointToLocal, hasCustomBubbleShape, moveBubbleShapePoint } from "../lettering/studio-bubble-custom-shape";
 import { beginStudioAdvancedFillTap, endStudioAdvancedFillTap, moveStudioAdvancedFillTap } from "../studio-advanced-fill-tap";
-import { resolveActiveStudioAdvancedRuler, type StudioAdvancedRuler } from "../studio-advanced-ruler-document";
-import { snapStudioAdvancedRulerStrokePoint } from "../studio-advanced-ruler-snap";
+import { resolveActiveStudioAdvancedRuler, type StudioAdvancedRuler } from "../workspace/advanced-ruler-document";
+import { snapStudioAdvancedRulerStrokePoint } from "../workspace/advanced-ruler-snap";
 import { CANVAS_W } from "../studio-assets";
 import {
   mapStudioDocumentPointToAutoColorSeed,
   sampleStudioAutoColorStrokeSeeds,
   shouldKeepStudioAutoColorStrokeSample,
   STUDIO_AUTO_COLOR_STROKE_MIN_DISTANCE_DOC_DEFAULT,
-} from "../studio-auto-color-hints-canvas-seed";
-import { normalizeCalligraphyStylusInput, strokeSampleDistanceForScale } from "../studio-brush";
+} from "../fill/auto-color-hints-canvas-seed";
+import { normalizeCalligraphyStylusInput, strokeSampleDistanceForScale } from "../brush/brush";
 import { applyStudioStylusTiltHandedness } from "../brush/studio-stylus-tilt-mouse-policy";
 import {
   hasStudioCanonicalVNextQualityShadowRuntime,
   submitStudioCanonicalVNextQualityShadowFinalParity,
-} from "../studio-canonical-vnext-quality-shadow";
+} from "../brush/canonical-quality-shadow";
 import { studioElementIdOf } from "../canvas/studio-canvas-shared-runtime";
-import { shouldAppendStudioCausalInkSample } from "../studio-causal-ink";
-import { shouldOwnStudioCoalescedBatchDraft } from "../studio-coalesced-batch-mutation";
-import { COLOR_WHEEL_LONG_PRESS_MS, shouldCancelLongPress } from "../studio-color-wheel";
+import { shouldAppendStudioCausalInkSample } from "../workspace/causal-ink";
+import { shouldOwnStudioCoalescedBatchDraft } from "../workspace/coalesced-batch-mutation";
+import { COLOR_WHEEL_LONG_PRESS_MS, shouldCancelLongPress } from "../color/color-wheel";
 import {
   studioDrawElementSampleSlice,
   studioDrawElementToCrdtStroke,
@@ -59,28 +59,28 @@ import {
   cropHitTolerance,
   hitTestCropHandle,
   updateCropDrag,
-} from "../studio-crop";
-import { NODE_SMOOTH_DRAG_RANGE_PX, smoothPointsAroundIndex, updateSmoothStrengthDrag } from "../studio-curve-smoothing";
-import { planStudioDeferredStrokePostprocess } from "../studio-deferred-stroke-postprocess";
-import { containingPanel, elBounds } from "../studio-element-geometry";
+} from "../selection/crop";
+import { NODE_SMOOTH_DRAG_RANGE_PX, smoothPointsAroundIndex, updateSmoothStrengthDrag } from "../workspace/curve-smoothing";
+import { planStudioDeferredStrokePostprocess } from "../workspace/deferred-stroke-postprocess";
+import { containingPanel, elBounds } from "../workspace/element-geometry";
 import { attachStudioFilterMaskSurfaceAcrossHistory } from "../filter/studio-filter-mask-surface-admission";
 import {
   createFixedRateStrokeFilter,
   quantizeFixedRateStrokeSample,
   transitionFixedRateStrokeFilter,
   type FixedRateStrokeFilteredSample,
-} from "../studio-fixed-rate-stroke-filter";
+} from "../workspace/fixed-rate-stroke-filter";
 import {
   advanceFixedRateStrokeFrameClock,
   advanceFixedRateStrokeSampleClockFloor,
   normalizeFixedRateStrokeSampleTimeStamps,
-} from "../studio-fixed-rate-stroke-frame-pump";
+} from "../workspace/fixed-rate-stroke-frame-pump";
 import {
   expandSelectionIdsToGroupUnits,
   planAtomicSelectionTranslation,
   selectionShapeForIds,
-} from "../studio-group-selection";
-import { computeHealCloneSourceOffset, healCloneSourcePoint } from "../studio-heal-clone";
+} from "../workspace/group-selection";
+import { computeHealCloneSourceOffset, healCloneSourcePoint } from "../workspace/heal-clone";
 import type { StudioHokusaiLiveCanonicalResult } from "../render/studio-hokusai-live-brush-runtime";
 import {
   createStudioHokusaiLiveCanonicalTransaction,
@@ -88,36 +88,36 @@ import {
 import {
   studioHokusaiSourceRevision,
 } from "../render/studio-hokusai-natural-media-contract";
-import { uid } from "../studio-id";
+import { uid } from "../workspace/studio-id";
 import {
   resolveIsometricAxisRay,
   shouldSnapStrokeToIsometricAxis,
   snapStrokePointToIsometricGrid,
 } from "../studio-isometric-grid";
 import { studioKonvaRuntime as KonvaRuntime } from "../render/studio-konva-runtime";
-import { isEffectivelyHidden, isEffectivelyLocked } from "../studio-layers";
+import { isEffectivelyHidden, isEffectivelyLocked } from "../layer/layers";
 import {
   createStudioPixelEditCanvas,
   loadStudioPixelEditImage,
   studioInkGestureTimeOrigin,
 } from "../studio-legacy-editor-runtime-helpers";
-import { studioLinked3dPassDestructiveEditReason } from "../studio-linked-3d-raster-edit-policy";
-import { createStudioLinked3dCorrectionProvenance } from "../studio-linked-3d-render-document";
+import { studioLinked3dPassDestructiveEditReason } from "../workspace/linked-3d-raster-edit-policy";
+import { createStudioLinked3dCorrectionProvenance } from "../workspace/linked-3d-render-document";
 import {
   appendStudioLiquifyPointerPoint,
   beginStudioLiquifyPointerSession,
   isStudioLiquifyPointerOwner,
-} from "../studio-liquify-pointer";
-import { studioLiquifyDragMinDistance } from "../studio-liquify-stroke-sampling";
+} from "../filter/liquify-pointer";
+import { studioLiquifyDragMinDistance } from "../filter/liquify-stroke-sampling";
 import { resolveStudioLivePublishedCursorTool } from "../live/studio-live-canvas-overlay-model";
 import {
   createStudioLivingInkCanonicalTransaction,
   studioLivingInkReceiptReplayToken,
   type StudioLivingInkCanonicalResult,
-} from "../studio-living-ink-document";
-import { studioLivingInkCoverageIntersectsStroke } from "../studio-living-ink-overlay";
-import { studioLivingInkFailureDisposition } from "../studio-living-ink-product-admission";
-import type { StudioLivingInkFinishedWork } from "../studio-living-ink-studio-coordinator";
+} from "../brush/living-ink-document";
+import { studioLivingInkCoverageIntersectsStroke } from "../brush/living-ink-overlay";
+import { studioLivingInkFailureDisposition } from "../brush/living-ink-product-admission";
+import type { StudioLivingInkFinishedWork } from "../brush/living-ink-studio-coordinator";
 import {
   beginNodeDrag,
   hitTestNodeHandle,
@@ -126,11 +126,11 @@ import {
   updateNodeDragWidth,
   withPointMoved,
   withPressureEdited,
-} from "../studio-node-edit";
+} from "../workspace/node-edit";
 import { snapStudioObjectDragPosition } from "../studio-object-drag-snap";
-import { STUDIO_POINTER_PREDICTION_ENABLED } from "../studio-page-shell-runtime";
-import { beginPanelSplitDrag, planPanelSplit, previewPanelSplit, type PanelSplitLine } from "../studio-panel-split";
-import { normalizeStudioPersistedPointerChannels } from "../studio-persisted-pointer-channels";
+import { STUDIO_POINTER_PREDICTION_ENABLED } from "../project/page-shell-runtime";
+import { beginPanelSplitDrag, planPanelSplit, previewPanelSplit, type PanelSplitLine } from "../canvas/panel-split";
+import { normalizeStudioPersistedPointerChannels } from "../workspace/persisted-pointer-channels";
 import { resolvePerspectiveRay, snapStrokePointToPerspective } from "../studio-perspective-guide";
 import {
   createPerspectivePenSnapSession,
@@ -139,7 +139,7 @@ import {
 import {
   isStudioPixelPencilRenderMode,
   planStudioPixelPencilSampleUpdate,
-} from "../studio-pixel-pencil";
+} from "../workspace/pixel-pencil";
 import {
   beginStudioStrokePointerSession,
   collectStudioStrokePointerBatch,
@@ -153,19 +153,19 @@ import {
   planStudioPointerReleaseEndpoint,
   type StudioPointerReleaseEndpointSample,
 } from "../canvas/studio-pointer-release-endpoint-plan";
-import { planStudioPredictedInkSuffixDraft } from "../studio-predicted-ink-tail";
-import { addPuppetPin } from "../studio-puppet-warp";
-import { applyMaskStrokeDabs } from "../studio-quick-mask";
+import { planStudioPredictedInkSuffixDraft } from "../workspace/predicted-ink-tail";
+import { addPuppetPin } from "../workspace/puppet-warp";
+import { applyMaskStrokeDabs } from "../workspace/quick-mask";
 import { canPublishStudioRasterLayer } from "../render/studio-raster-layer-write-guard";
 import { STUDIO_AUTOMATIC_RASTER_PUBLICATION_ENABLED } from "../render/studio-raster-publication-feature";
 import {
   appendStudioRasterRetouchDragPoint,
   thinStudioRasterRetouchPointsForApply,
 } from "../render/studio-raster-retouch-stroke-sampling";
-import { QUICKSHAPE_KIND_LABELS } from "../studio-quickshape-labels";
-import { replaceStudioRawPenInkPreview, syncStudioRawPenInkPreviewAuthority } from "../studio-raw-pen-ink-preview";
-import { appendStudioPendingRasterRetouchGesturePoint } from "../studio-retouch-raster-gesture";
-import { normalizeMarqueeRect, selectIdsByMarquee } from "../studio-selection";
+import { QUICKSHAPE_KIND_LABELS } from "../workspace/quickshape-labels";
+import { replaceStudioRawPenInkPreview, syncStudioRawPenInkPreviewAuthority } from "../workspace/raw-pen-ink-preview";
+import { appendStudioPendingRasterRetouchGesturePoint } from "../workspace/retouch-raster-gesture";
+import { normalizeMarqueeRect, selectIdsByMarquee } from "../selection/selection";
 import {
   appendBrushPointInPlace,
   appendPolyLassoVertex,
@@ -199,7 +199,7 @@ import {
   shouldMutateStrokeWithObjectSnap,
   snapPointToObjectGuides,
   type GuideBox,
-} from "../studio-smart-guides";
+} from "../workspace/smart-guides";
 import {
   shouldSynchronizeStudioStagePointerPosition,
   snapshotStudioStagePointerBatchMapper,
@@ -226,14 +226,14 @@ import {
   filterStudioThinLineInkInput,
   flushStudioThinLineInkInput,
   shouldFilterStudioThinLineInkInput,
-} from "../studio-thin-line-ink-input-v1";
-import { studioWorkAssetDestructiveEditReason } from "../studio-work-asset-edit-guard";
+} from "../workspace/thin-line-ink-input";
+import { studioWorkAssetDestructiveEditReason } from "../project/work-asset-edit-guard";
 import type { StudioCrdtSceneGraphRuntime } from "../live/StudioLiveCollaborationProvider";
 
 import type { StudioCrdtDocument } from "../live/studio-crdt-document";
 import type { StudioBackground3DMagicFilterMask } from "../scene-3d/studio-3d-insert-contract";
 import type { DrawEl, El, FrameEl, ImageEl } from "../studio-element-model";
-import type { PageState } from "../studio-page-state";
+import type { PageState } from "../project/page-state";
 
 import { isStudioInkInputContractV2 } from "@/shared/lib/studio-ink-input-contract";
 

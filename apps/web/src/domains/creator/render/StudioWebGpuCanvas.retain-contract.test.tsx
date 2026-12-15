@@ -4,7 +4,7 @@ import { createRef } from "react";
 import { cleanup, render } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { StudioWebGpuCanvas, type StudioWebGpuCanvasHandle } from "../StudioWebGpuCanvas";
+import { StudioWebGpuCanvas, type StudioWebGpuCanvasHandle } from "../workspace/StudioWebGpuCanvas";
 
 const retainRequests: Array<{ requestId: string }> = [];
 

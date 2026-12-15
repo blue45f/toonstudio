@@ -12,7 +12,7 @@ import {
   type FxOilCapStationMode,
   type FxOilPaintBody,
   type FxOilTipProfile,
-} from "../studio-fx-brush";
+} from "../workspace/fx-brush";
 
 export const STUDIO_FLUID_PAINT_REFERENCE_VERSION =
   "studio-fluid-paint-reference-v1" as const;

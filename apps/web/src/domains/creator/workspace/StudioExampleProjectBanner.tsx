@@ -14,9 +14,9 @@ import {
   toggleExampleJourneyStep,
   type ExampleJourneyState,
   type ExampleJourneyStepId,
-} from "../studio-example-project-content";
+} from "./example-project-content";
 import { ensureExampleProjectSeeded } from "../studio-example-project-seed";
-import { markStudioProjectOpened, restoreStudioProject } from "../studio-project-library-store";
+import { markStudioProjectOpened, restoreStudioProject } from "../project/project-library-store";
 import { useStudioSeedAutosavePersistence } from "./useStudioSeedAutosavePersistence";
 
 type BannerState =

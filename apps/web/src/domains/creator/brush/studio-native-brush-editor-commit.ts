@@ -1,7 +1,7 @@
 import { prepareStudioNativeBrushDocumentCommit } from "./studio-native-brush-document-commit";
 import type { StudioNativeBrushDocumentTarget } from "./studio-native-brush-document-commit";
 import type { El } from "../studio-element-model";
-import type { PageState } from "../studio-page-state";
+import type { PageState } from "../project/page-state";
 
 interface ReadRef<T> {
   readonly current: T;

@@ -6,9 +6,9 @@ import {
   StudioCaptureReadinessError,
   waitForStudioCaptureReady,
   type StudioCaptureStageLike,
-} from "../studio-capture-readiness";
+} from "../workspace/capture-readiness";
 
-import type { StudioLinked3dPassCasAuthority } from "../studio-linked-3d-pass-transaction";
+import type { StudioLinked3dPassCasAuthority } from "../workspace/linked-3d-pass-transaction";
 
 afterEach(() => {
   vi.useRealTimers();

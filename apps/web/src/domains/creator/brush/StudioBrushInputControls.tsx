@@ -1,4 +1,4 @@
-import { StudioPressureCurveGraph } from "../StudioPressureCurveGraph";
+import { StudioPressureCurveGraph } from "../workspace/StudioPressureCurveGraph";
 
 import { cx } from "@/shared/lib/cx";
 

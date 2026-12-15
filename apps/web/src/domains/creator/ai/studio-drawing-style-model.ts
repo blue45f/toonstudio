@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { STUDIO_LOOKS, type StudioLook } from "../studio-looks";
+import { STUDIO_LOOKS, type StudioLook } from "../workspace/looks";
 
 export const STYLE_TRAITS = ["line", "figure", "color", "texture", "background"] as const;
 export const drawingStyleLooks = [

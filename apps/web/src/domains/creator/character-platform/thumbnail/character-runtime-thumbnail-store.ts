@@ -1,11 +1,11 @@
 import { compareCodeUnitStrings } from "@/shared/lib/compare-code-unit-strings";
 
-import { saveStudioCharacterPreview } from "../../character-shaper/studio-character-asset-library";
+import { saveStudioCharacterPreview } from "../sculpt-workspace/studio-character-asset-library";
 import { useEffect, useLayoutEffect, useRef, useSyncExternalStore } from "react";
 
 import { captureCharacterThumbnail } from "./character-thumbnail-capture";
 
-import type { CharacterShaperBinding } from "../../character-shaper/character-shaper-ui-contract";
+import type { CharacterShaperBinding } from "../sculpt-workspace/character-sculpt-ui-contract";
 import type { StudioVrmPoserHost } from "../../vrm/StudioVrmPoserHost";
 
 interface CharacterRuntimeThumbnailRecord {

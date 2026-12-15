@@ -26,12 +26,12 @@ import {
   type RefObject,
 } from "react";
 
-import { writeStudioAssetDragPayload } from "./studio-insert-drag-writer";
+import { writeStudioAssetDragPayload } from "./workspace/insert-drag-writer";
 import { frozenStatus4Text } from "./studio-media-poser-status-i18n";
 import {
   getProductStudioMarketplaceLibrarySqliteRepository,
   type StudioMarketplaceLibrarySqliteRepository,
-} from "./studio-marketplace-library-sqlite-repository";
+} from "./assets/marketplace-library-sqlite-repository";
 import {
   STUDIO_MARKETPLACE_REDISTRIBUTION_NOTICE,
   cloneStudioMarketplacePackageToLibrary,
@@ -41,7 +41,7 @@ import {
   resolveStudioMarketplaceImport,
   type StudioMarketplaceAccessModel,
   type StudioMarketplaceLibraryState,
-} from "./studio-marketplace-packages";
+} from "./assets/marketplace-packages";
 import {
   STUDIO_ORIGINAL_FREE_ASSET_PACKAGES,
   createStudioOriginalFreeAssetRecord,
@@ -51,11 +51,11 @@ import {
   type StudioOriginalFreeAsset,
   type StudioOriginalFreeAssetCategory,
   type StudioOriginalFreeAssetPackage,
-} from "./studio-original-free-asset-packs";
-import { serializeStudioLocalAssetDragPayload } from "./studio-shared-asset-drag";
-import { useStudioModalSheet } from "./useStudioModalSheet";
+} from "./workspace/original-free-asset-packs";
+import { serializeStudioLocalAssetDragPayload } from "./workspace/shared-asset-drag";
+import { useStudioModalSheet } from "./workspace/useStudioModalSheet";
 
-import type { StudioAsset } from "./studio-asset-library";
+import type { StudioAsset } from "./assets/asset-library";
 
 import { cx } from "@/shared/lib/cx";
 

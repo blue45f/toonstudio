@@ -115,7 +115,7 @@ describe("Studio canvas image I/O module boundary", () => {
     // studio-page-clipboard-controller.ts 로 추출되며 그 안의 load 1회가
     // 함께 이동 — StudioPage 3 → 2, 클립보드 모듈 1.
     expect(callCount(page.sourceFile, "loadStudioCanvasImageFile")).toBe(2);
-    const clipboardController = moduleShape("../studio-page-clipboard-controller.ts");
+    const clipboardController = moduleShape("../project/page-clipboard-controller.ts");
     expect(callCount(clipboardController.sourceFile, "loadStudioCanvasImageFile")).toBe(1);
     const assetLibraryMutations = moduleShape(
       "../studio-cuttoon-editor/studio-asset-library-mutations.ts"
@@ -145,23 +145,23 @@ describe("Studio canvas image I/O module boundary", () => {
     // 의도적 변경(2026-08-20): 확장 블렌드 병합이 layer/studio-layer-operations 로 추출되며
     // 그 안의 load 1회 / canvas 2회가 함께 이동 — load 20 → 19, canvas 30 → 28.
     // 의도적 변경(2026-11-22): 크롭·퍼펫 워프·마스크·히스토리 브러시·리퀴파이 헬퍼가
-    // studio-cuttoon-edit/studio-host-raster-edit-and-shape-helpers.ts 및
+    // cuttoon-edit/studio-host-raster-edit-and-shape-helpers.ts 및
     // studio-host-liquify-and-selection-pointer-helpers.ts 로 추출되며 호출 소유권이 분산되었다
     // (총 호출 수 보존: loadStudioPixelEditImage 14+5=19, loadStudioRetouchSourceImage 4+1=5).
     // 의도적 변경(2026-11-30): 리퀴파이 획과 복원·매끄럽게가 각자 원본을 읽는 세션 헬퍼로 옮겨
     // loadStudioRetouchSourceImage 는 호스트 3 + 포인터 헬퍼 1 + 세션 헬퍼 2 = 6 이다.
     const rasterEditHelpers = moduleShape(
-      "../studio-cuttoon-edit/studio-host-raster-edit-and-shape-helpers.ts",
+      "../cuttoon-edit/studio-host-raster-edit-and-shape-helpers.ts",
     );
     const liquifyPointerHelpers = moduleShape(
-      "../studio-cuttoon-edit/studio-host-liquify-and-selection-pointer-helpers.ts",
+      "../cuttoon-edit/studio-host-liquify-and-selection-pointer-helpers.ts",
     );
     // 의도적 변경(2026-12): applySelectionFrameScale에서 대상 이미지 1회 로드 및 마스크/변형 캔버스 2회,
     // historyBrushStroke에서 원본+현재 2회 로드로 호스트 15 + 래스터 편집 헬퍼 6.
     expect(callCount(page.sourceFile, "loadStudioPixelEditImage")).toBe(15);
     expect(callCount(rasterEditHelpers.sourceFile, "loadStudioPixelEditImage")).toBe(6);
     // 리퀴파이 획·복원·매끄럽게 커밋은 세션 헬퍼로 옮겼다. 원본 로드마다 그 커밋의 취소 신호를 넘긴다.
-    const liquifySession = moduleShape("../studio-cuttoon-edit/studio-host-liquify-session-helpers.ts");
+    const liquifySession = moduleShape("../cuttoon-edit/studio-host-liquify-session-helpers.ts");
     expect(callCount(page.sourceFile, "loadStudioRetouchSourceImage")).toBe(3);
     expect(callCount(page.sourceFile, "runStudioLiquifyStrokeCommit")).toBe(1);
     expect(callCount(page.sourceFile, "runStudioLiquifyRefinementCommit")).toBe(1);

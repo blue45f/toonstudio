@@ -184,4 +184,4 @@ export {
   type AssistVolcanoGlacierDesertDune,
   type AssistXianxiaFlyingSwordInnBamboo,
   type AssistZombieBarricadeGasMaskLockpick,
-} from "./assist-localize-wave45-directors";
+} from "./assist-localize-directors";

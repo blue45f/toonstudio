@@ -1,7 +1,7 @@
 import { z } from "zod";
 
-import { decodeStudioAssetDataUrl } from "../studio-asset-library";
-import type { StudioOpfsAssetStore } from "../studio-opfs-asset-store";
+import { decodeStudioAssetDataUrl } from "../assets/asset-library";
+import type { StudioOpfsAssetStore } from "../storage/opfs-asset-store";
 import { parseStudioUploadImageDimensions } from "../studio-upload-image-safety";
 import type { StudioAtomicKeyValueDatabase } from "../storage/studio-local-conditional-writes";
 import type { CreativeImageResult } from "./creative-image-engine";
@@ -164,14 +164,14 @@ async function readImage(assets: HistoryAssets, entry: Entry): Promise<Uint8Arra
 
 async function acquireDatabase(): Promise<HistoryDatabase> {
   const [{ acquireStudioLocalDatabase }, { requireStudioAtomicKeyValueDatabase }] = await Promise.all([
-    import("../studio-local-database-runtime"),
+    import("../workspace/local-database-runtime"),
     import("../storage/studio-local-conditional-writes"),
   ]);
   return requireStudioAtomicKeyValueDatabase(await acquireStudioLocalDatabase());
 }
 
 async function acquireAssets(): Promise<HistoryAssets> {
-  const { acquireProductStudioAssetCasStore } = await import("../studio-asset-library-sqlite-opfs-repository");
+  const { acquireProductStudioAssetCasStore } = await import("../assets/asset-library-sqlite-opfs-repository");
   return acquireProductStudioAssetCasStore();
 }
 

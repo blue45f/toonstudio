@@ -10,11 +10,11 @@ import {
   resolveStudioMediaPipeVisionWasmFileset,
   type StudioMediaPipeVisionDelegate,
   type StudioMediaPipeVisionWasmSelection,
-} from "../studio-mediapipe-vision-assets";
+} from "../workspace/mediapipe-vision-assets";
 import {
   loadStudioMediaPipeVisionModule,
   runStudioMediaPipeVisionTaskCreation,
-} from "../studio-mediapipe-vision-init-arbiter";
+} from "../workspace/mediapipe-vision-init-arbiter";
 import { solvePoseToVrmBones, type PoseLandmark } from "../vrm/studio-vrm-pose-solver";
 
 import { isStudioMannequinJointId, type StudioMannequinJointId } from "./studio-mannequin-model";

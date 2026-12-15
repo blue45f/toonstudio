@@ -6,13 +6,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ResearchHomeRoute } from "./research-home-route";
 import { refineMaterialSentenceWithFreeAi } from "./research-material-refine";
 
-import type { StudioServerAiCompletion, StudioServerAiResult } from "@/domains/creator/studio-server-ai-client";
+import type { StudioServerAiCompletion, StudioServerAiResult } from "@/domains/creator/workspace/server-ai-client";
 
 const mocks = vi.hoisted(() => ({
   complete: vi.fn<(system: string, user: string, signal?: AbortSignal) => Promise<unknown>>(),
 }));
 
-vi.mock("@/domains/creator/studio-server-ai-client", () => ({ completeAutomaticFreeText: mocks.complete }));
+vi.mock("@/domains/creator/workspace/server-ai-client", () => ({ completeAutomaticFreeText: mocks.complete }));
 
 vi.mock("@/domains/creator-resources/CreatorHubPage", () => ({
   CreatorHubPage: ({ refineMaterialSentence }: { refineMaterialSentence?: (sentence: string, signal: AbortSignal) => Promise<string | null> }) => {

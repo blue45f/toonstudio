@@ -10,7 +10,7 @@ import { reconcileStudioCrdtSceneGraphPages, studioCrdtElementToSceneElement } f
 import { applyStudioCrdtBg3dReaderUpdate, studioCrdtBg3dReaderMetadata, studioCrdtPeerSyncResponse } from "./studio-crdt-bg3d-reader-fence";
 import { STUDIO_CRDT_PROTOCOL_VERSION } from "./studio-crdt-protocol";
 import type { ImageEl } from "../studio-element-model";
-import type { PageState } from "../studio-page-state";
+import type { PageState } from "../project/page-state";
 
 const CAPS = ["procedural-svg.v1", "authoring-geometry.v1"];
 function pages(width = 1920, bubbleWidth = 240) {

@@ -3,8 +3,8 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { StudioCreativeHoursCard } from "../StudioCreativeHoursCard";
-import type { CreativeWorkTimeTrackerState } from "../studio-creative-work-time-tracker";
+import { StudioCreativeHoursCard } from "../workspace/StudioCreativeHoursCard";
+import type { CreativeWorkTimeTrackerState } from "../workspace/creative-work-time-tracker";
 
 afterEach(() => {
   cleanup();

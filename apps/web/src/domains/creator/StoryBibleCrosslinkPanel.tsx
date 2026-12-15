@@ -9,7 +9,7 @@ import {
   type StoryBibleDocument,
   type StoryBibleEntity,
   type StoryBibleEntityKind,
-} from "./story-bible-crosslink-model";
+} from "./planning/story-bible-crosslink-model";
 
 /** 후보를 새 바이블 항목으로 만들 때 고를 수 있는 종류 (호스트 저장 모델과 일치). */
 export type StoryBibleCreatableKind = "scene" | "location" | "prop";

@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 
-import { StudioAssetBatchInserter, type BatchInsertItem } from "../studio-asset-batch-inserter";
+import { StudioAssetBatchInserter, type BatchInsertItem } from "./asset-batch-inserter";
 
 describe("StudioAssetBatchInserter", () => {
   function sampleItems(): BatchInsertItem[] {

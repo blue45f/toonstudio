@@ -8,7 +8,7 @@ import {
 import {
   createStudioFreehandInputMemoryBinaryCasState,
   createStudioFreehandInputMemoryBinaryCasStore,
-} from "../studio-freehand-input-binary-spool-opfs-store";
+} from "../drawing/freehand-input-binary-spool-opfs-store";
 import {
   STUDIO_WASM_PAGE_BYTES,
   StudioWasmLinearMemoryRuntime,

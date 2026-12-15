@@ -32,7 +32,7 @@ import { STUDIO_EASE, STUDIO_FOCUS_RING, StudioEmptyState, StudioSectionHeader }
 import type {
   StudioCustomFontPage,
   StudioCustomFontRepository,
-} from "./studio-custom-font-sqlite-opfs-repository";
+} from "./workspace/custom-font-sqlite-opfs-repository";
 
 import { useT } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
@@ -87,7 +87,7 @@ type StudioCustomFontStorageState =
 const PRODUCT_FONT_PAGE_SIZE = 32;
 
 async function loadProductRepository(): Promise<StudioCustomFontRepository> {
-  const module = await import("./studio-custom-font-sqlite-opfs-repository");
+  const module = await import("./workspace/custom-font-sqlite-opfs-repository");
   return module.getProductStudioCustomFontRepository();
 }
 

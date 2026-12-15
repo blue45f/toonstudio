@@ -7,7 +7,7 @@ import {
   validateBalloonLayout,
   type BalloonRecord,
   type ObstacleRect,
-} from "../studio-balloon-auto-layout";
+} from "../lettering/balloon-auto-layout";
 
 describe("Studio Responsive Balloon Auto-Layout & Tail Generator", () => {
   it("computes hug-content text bounds dynamically", () => {

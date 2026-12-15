@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { exportStudioHybridDccMeshGlb } from "../hybrid-dcc/studio-hybrid-dcc-glb-export";
 import type { StudioHybridDccObjectTransform } from "../hybrid-dcc/studio-hybrid-dcc-object-transform";
-import type { BgCustomModelInstance } from "../studio-background-3d-model";
+import type { BgCustomModelInstance } from "../workspace/background-3d-model";
 import { hashStudioEditableMesh } from "../studio-editable-half-edge-mesh";
 import type { Bg3dVerifiedStoredRecord } from "./bg3d-model-library";
 import { resolveStudioBg3dDeviceQuality } from "./studio-bg3d-device-quality";

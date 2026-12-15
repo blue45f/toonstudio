@@ -2,7 +2,7 @@ import type { StudioToolBeltContentHandlers } from "../studio-cuttoon-editor/stu
 import type { StoryGalleryEntry } from "../scene-3d/story-image-gallery";
 import type { BubbleEl, TextEl } from "../studio-element-model";
 import { createStudioTextAt } from "../lettering/studio-pending-text-insert";
-import { uid } from "../studio-id";
+import { uid } from "../workspace/studio-id";
 
 export type StudioSourceLayer =
   | { readonly kind: "text" | "bubble"; readonly text: string }

@@ -1,7 +1,7 @@
 import {
   getSkyPreset,
   normalizePanoramaRotationDegrees,
-} from "../studio-background-3d-sky";
+} from "../workspace/background-3d-sky";
 
 import {
   resolveStudioBg3dInsertBackgroundMode,

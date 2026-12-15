@@ -1,6 +1,6 @@
 import { useMemo, useState, type ReactElement } from "react";
 
-import type { ShaperBodySliderValues } from "./studio-shaper-model";
+import type { ShaperBodySliderValues } from "./studio-sculpt-model";
 import {
   BLEND_AI_SCALE_GUIDES,
   buildGen3dCustomizationRecipe,

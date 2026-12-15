@@ -7,7 +7,7 @@ import { commentedCode, t } from "./engineering-atlas-drawing-kit";
  */
 
 const KERNELS = "apps/web/src/domains/creator/render/studio-gpu-filter-kernels.ts";
-const SPECTRAL = "apps/web/src/domains/creator/studio-spectral-wgm-mix-v1.ts";
+const SPECTRAL = "apps/web/src/domains/creator/workspace/spectral-wgm-mix.ts";
 
 export const ENGINEERING_ATLAS_DRAWING_PAINT: readonly EngineeringAtlasEntry[] = [
   {
@@ -101,9 +101,9 @@ export const ENGINEERING_ATLAS_DRAWING_PAINT: readonly EngineeringAtlasEntry[] =
           "Compares spectral WGM, Spectral.js, open-km, ColorMix Lab and project-authored latent pigment. Former Mixbox pigment nodes use the project engine and display the change.",
         ),
         paths: [
-          "apps/web/src/domains/creator/brush-lab/brush-studio-v6-pigment-provider.ts",
-          "apps/web/src/domains/creator/brush-lab/brush-studio-v6-license-profile.ts",
-          "apps/web/src/domains/creator/brush-lab/pigment/latent-pigment-mixer.ts",
+          "apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-pigment-provider.ts",
+          "apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-license-profile.ts",
+          "apps/web/src/domains/creator/brush/stroke-sandbox/pigment/latent-pigment-mixer.ts",
           "docs/features/latent-pigment-mixing.md",
           "THIRD_PARTY_NOTICES.md",
         ],
@@ -290,7 +290,7 @@ export const ENGINEERING_ATLAS_DRAWING_PAINT: readonly EngineeringAtlasEntry[] =
           "접두 안정 이방성 입자 커널이 스트리밍 청크 경계와 상관없이 바이트 단위로 같은 입자를 만듭니다.",
           "A prefix-stable anisotropic grain kernel produces byte-identical grain regardless of streaming chunk boundaries.",
         ),
-        paths: ["apps/web/src/domains/creator/brush/studio-dry-media-anisotropic-grain-v1.ts"],
+        paths: ["apps/web/src/domains/creator/brush/studio-dry-media-anisotropic-grain.ts"],
         route: "/studio",
       },
       {
@@ -299,7 +299,7 @@ export const ENGINEERING_ATLAS_DRAWING_PAINT: readonly EngineeringAtlasEntry[] =
           "획 가장자리에 커피링처럼 진해지는 띠와 입자감을 붓 자국 단위의 순수 함수로 더합니다.",
           "Adds a coffee-ring style darker rim and grain at stroke edges as a pure per-dab function.",
         ),
-        paths: ["apps/web/src/domains/creator/brush/studio-wet-edge-bloom-v1.ts"],
+        paths: ["apps/web/src/domains/creator/brush/studio-wet-edge-bloom.ts"],
         route: "/studio",
       },
       {
@@ -309,7 +309,7 @@ export const ENGINEERING_ATLAS_DRAWING_PAINT: readonly EngineeringAtlasEntry[] =
           "Runs a reduced 2D bristle simulation on a fixed 8 ms step and multiplies the ribbon by how bristles spread, split and run dry.",
         ),
         paths: [
-          "apps/web/src/domains/creator/brush/studio-bristle-physics-oil-v1.ts",
+          "apps/web/src/domains/creator/brush/studio-bristle-physics-oil.ts",
           "apps/web/src/domains/creator/brush/studio-oil-ribbon-carrier.ts",
         ],
         route: "/studio",
@@ -405,8 +405,8 @@ export const ENGINEERING_ATLAS_DRAWING_PAINT: readonly EngineeringAtlasEntry[] =
     technologies: ["Canvas2D", "Height field", "WetBrush"],
     facts: [
       { value: "contact-tooth-v2", label: t("새 획에 붙는 종이 모델 키", "Paper-model key attached to new strokes"), source: "apps/web/src/domains/creator/brush/studio-paper-substrate-model.ts" },
-      { value: "8 ms", label: t("유화 붓털 시뮬레이션의 고정 스텝", "Fixed step of the oil bristle simulation"), source: "apps/web/src/domains/creator/brush/studio-bristle-physics-oil-v1.ts" },
-      { value: "1.35 · 0.55", label: t("수채 가장자리 번짐 기본값(가장자리 어둡기 · 입자감)", "Watercolor edge-bloom defaults (edge darkening, granulation)"), source: "apps/web/src/domains/creator/brush/studio-wet-edge-bloom-v1.ts" },
+      { value: "8 ms", label: t("유화 붓털 시뮬레이션의 고정 스텝", "Fixed step of the oil bristle simulation"), source: "apps/web/src/domains/creator/brush/studio-bristle-physics-oil.ts" },
+      { value: "1.35 · 0.55", label: t("수채 가장자리 번짐 기본값(가장자리 어둡기 · 입자감)", "Watercolor edge-bloom defaults (edge darkening, granulation)"), source: "apps/web/src/domains/creator/brush/studio-wet-edge-bloom.ts" },
     ],
     reviewedAt: "2026-10-07",
   },
@@ -475,7 +475,7 @@ export const ENGINEERING_ATLAS_DRAWING_PAINT: readonly EngineeringAtlasEntry[] =
           "Choosing one of 16 modes such as normal, multiply, screen or overlay flattens the whole element into one bitmap and blends it once.",
         ),
         paths: [
-          "apps/web/src/domains/creator/BlendIsolationGroup.tsx",
+          "apps/web/src/domains/creator/workspace/BlendIsolationGroup.tsx",
           "apps/web/src/domains/creator/canvas/StudioCanvasViewportDocumentLayer.tsx",
           "apps/web/src/domains/creator/StudioInspectorSelectionSection.tsx",
         ],
@@ -487,7 +487,7 @@ export const ENGINEERING_ATLAS_DRAWING_PAINT: readonly EngineeringAtlasEntry[] =
           "source-in 합성을 캐시된 그룹 안에 가두어 마스크의 알파로 정확히 잘라냅니다.",
           "Traps the source-in composite inside a cached group so content is cut exactly by the mask's alpha.",
         ),
-        paths: ["apps/web/src/domains/creator/ClipMaskGroup.tsx"],
+        paths: ["apps/web/src/domains/creator/workspace/ClipMaskGroup.tsx"],
         route: "/studio",
       },
       {
@@ -602,7 +602,7 @@ export const ENGINEERING_ATLAS_DRAWING_PAINT: readonly EngineeringAtlasEntry[] =
     technologies: ["Konva", "Canvas2D", "WebGPU"],
     facts: [
       { value: "16", label: t("인스펙터가 제공하는 혼합 모드 수", "Blend modes offered by the inspector"), source: "apps/web/src/domains/creator/StudioInspectorSelectionSection.tsx" },
-      { value: "120 · 350 · 700 · 1200 ms", label: t("늦게 로드된 이미지를 따라잡는 재캐시 시점", "Re-cache times that catch up with late-loading images"), source: "apps/web/src/domains/creator/BlendIsolationGroup.tsx" },
+      { value: "120 · 350 · 700 · 1200 ms", label: t("늦게 로드된 이미지를 따라잡는 재캐시 시점", "Re-cache times that catch up with late-loading images"), source: "apps/web/src/domains/creator/workspace/BlendIsolationGroup.tsx" },
     ],
     reviewedAt: "2026-10-07",
   },

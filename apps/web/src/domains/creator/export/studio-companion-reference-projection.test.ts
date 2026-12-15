@@ -17,7 +17,7 @@ import {
   studioCompanionReferenceFailureBackoffMs,
   verifyStudioCompanionReferenceWebpBlob,
   type StudioCompanionReferencePreviewFrame,
-} from "../studio-companion-reference-projection";
+} from "../workspace/companion-reference-projection";
 
 function projection(overrides: Record<string, unknown> = {}) {
   return {

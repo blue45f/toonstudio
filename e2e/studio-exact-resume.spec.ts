@@ -1,16 +1,16 @@
 import { createHash } from "node:crypto";
 
+import { studioProjectDocumentStorageKey } from "../apps/web/src/domains/creator/project/project-document-store";
+import { STUDIO_PROJECT_LIBRARY_STORAGE_KEY } from "../apps/web/src/domains/creator/project/project-library-store";
 import { serializeStudioAutosave, studioAutosaveKey } from "../apps/web/src/domains/creator/studio-autosave";
 import {
   STUDIO_BETA_NOTICE_REVISION,
   STUDIO_BETA_NOTICE_STORAGE_KEY,
-} from "../apps/web/src/domains/creator/studio-beta-notice-storage";
+} from "../apps/web/src/domains/creator/workspace/beta-notice-storage";
 import {
   STUDIO_EXACT_RESUME_RESTORED_EVENT,
   studioExactResumeStorageKey,
-} from "../apps/web/src/domains/creator/studio-exact-resume-context";
-import { studioProjectDocumentStorageKey } from "../apps/web/src/domains/creator/studio-project-document-store";
-import { STUDIO_PROJECT_LIBRARY_STORAGE_KEY } from "../apps/web/src/domains/creator/studio-project-library-store";
+} from "../apps/web/src/domains/creator/workspace/exact-resume-context";
 import { readDurableStudioAutosaveDocument, resolveDurableStudioAutosaveModuleUrl, seedDurableStudioAutosaveDocument } from "../scripts/lib/studio-verify-durable-autosave.mjs";
 
 import { expect, test } from "./fixtures/non-studio-test";

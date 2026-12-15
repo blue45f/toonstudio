@@ -11,7 +11,7 @@ import { StudioDocumentLayoutContext, type StudioDocumentLayoutRuntime } from ".
 import { StudioLocalToolImportAuthorityContext } from "../toolchain/studio-local-tool-import-authority";
 import { StudioToonBridgeClient } from "../toolchain/studio-toonbridge-client";
 import type { StudioToonBridgeConnectionState } from "../toolchain/useStudioToonBridgeConnection";
-import type { StudioEditorMutationTicket } from "../studio-editor-scope";
+import type { StudioEditorMutationTicket } from "../workspace/editor-scope";
 
 const { useConnection, authListeners } = vi.hoisted(() => ({ useConnection: vi.fn(), authListeners: new Set<() => void>() }));
 vi.mock("@/domains/auth/public/session/auth-session-state", () => ({

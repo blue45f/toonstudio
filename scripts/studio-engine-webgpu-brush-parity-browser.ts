@@ -11,6 +11,16 @@
  * exact submission observed for that receipt.
  */
 import {
+  parseStudioCanonicalBrushPlan,
+  type StudioCanonicalBrushAffineTransform,
+} from "../apps/web/src/domains/creator/brush/canonical-brush-plan";
+import {
+  lowerStudioCanonicalBrushPlanToWebGpuDabs,
+  type StudioCanonicalWebGpuAnalyticDab,
+  type StudioCanonicalWebGpuAnalyticShape,
+  type StudioCanonicalWebGpuPorterDuff,
+} from "../apps/web/src/domains/creator/brush/canonical-brush-webgpu-lowering";
+import {
   adaptLoweredStudioCanonicalBrushWebGpuDabs,
   convertLegacyStudioGpuDabPlanToWebGpuDiagnosticOracle,
   createStudioEngineWebGpuBrushRuntime,
@@ -27,16 +37,6 @@ import {
   type StudioEngineWebGpuBrushRuntime,
   type StudioEngineWebGpuBrushSurface,
 } from "../apps/web/src/domains/creator/render/studio-engine-webgpu-brush-runtime";
-import {
-  parseStudioCanonicalBrushPlan,
-  type StudioCanonicalBrushAffineTransform,
-} from "../apps/web/src/domains/creator/studio-canonical-brush-plan";
-import {
-  lowerStudioCanonicalBrushPlanToWebGpuDabs,
-  type StudioCanonicalWebGpuAnalyticDab,
-  type StudioCanonicalWebGpuAnalyticShape,
-  type StudioCanonicalWebGpuPorterDuff,
-} from "../apps/web/src/domains/creator/studio-canonical-brush-webgpu-lowering";
 
 import type {
   StudioGpuDab,

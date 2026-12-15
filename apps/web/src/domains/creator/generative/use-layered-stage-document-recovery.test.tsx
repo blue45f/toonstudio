@@ -6,7 +6,7 @@ import { useApp } from "@/shared/lib/store";
 import { createInitialWorkbenchState, type WorkbenchDocumentState } from "./layered-stage-canvas-engine";
 import { useLayeredStageDocument } from "./use-layered-stage-document";
 import type { LayeredStageRecoveryCandidate, LayeredStageRecoveryPreview } from "./layered-stage-storage-recovery";
-import { StudioLocalDatabaseCommitOutcomeUnknownError } from "../studio-local-database-commit-outcome";
+import { StudioLocalDatabaseCommitOutcomeUnknownError } from "../workspace/local-database-commit-outcome";
 import type { LayeredStageStorageGuard } from "./layered-stage-storage-authority";
 
 const storage = vi.hoisted(() => ({

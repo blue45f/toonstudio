@@ -3,9 +3,9 @@ import path from "node:path";
 export const manuscriptSources = Object.freeze([
   "apps/web/src/app/service-worker/studio-service-worker-registration.ts",
   "apps/web/src/domains/creator/studio-update-safety.ts",
-  "apps/web/src/domains/creator/studio-autosave-opfs-session.ts",
+  "apps/web/src/domains/creator/storage/autosave-opfs-session.ts",
   "apps/web/src/domains/creator/studio-autosave.ts",
-  "apps/web/src/domains/creator/studio-unsaved-work-guard.ts",
+  "apps/web/src/domains/creator/workspace/unsaved-work-guard.ts",
   "apps/web/src/shared/lib/chunk-load-recovery.ts",
 ]);
 

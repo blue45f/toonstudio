@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import { useSearchParams } from "react-router-dom";
 
 import { StudioFileExportChoice } from "../../publishing/StudioFileExportChoice";
-import { ReturnContextBanner } from "../../ReturnContextBanner";
+import { ReturnContextBanner } from "../../workspace/ReturnContextBanner";
 import { StudioRouteLoading } from "../../StudioLazySurfaceFallback";
 import { StudioDocumentRuntimeBoundary } from "../StudioDocumentRuntimeBoundary";
 import { useStudioDraftScope } from "../useStudioDraftScope";
@@ -26,14 +26,14 @@ const StudioPublishingCommandCenter = lazyRetry(
 );
 
 const PublishScheduleSeriesSection = lazyRetry(
-  () => import("../../publish/PublishScheduleSeriesSection").then((module) => ({
+  () => import("../../publishing/quick-publish/PublishScheduleSeriesSection").then((module) => ({
     default: module.PublishScheduleSeriesSection,
   })),
   "PublishScheduleSeriesSectionRoute",
 );
 
 const SeriesPublishingPanel = lazyRetry(
-  () => import("../../publish/SeriesPublishingPanel").then((module) => ({
+  () => import("../../publishing/quick-publish/SeriesPublishingPanel").then((module) => ({
     default: module.SeriesPublishingPanel,
   })),
   "SeriesPublishingPanelRoute",

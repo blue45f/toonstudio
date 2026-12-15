@@ -26,7 +26,7 @@ export function StudioSessionMaterialPreview({ workId, asset, title, expiresAt }
     const visibility = () => { if (document.visibilityState === "hidden") clear(); };
     const expiry = setTimeout(clear, remaining);
     document.addEventListener("visibilitychange", visibility);
-    void import("../studio-work-asset-client").then(({ downloadStudioWorkAsset }) => downloadStudioWorkAsset(workId, { assetId, elementType }, request.signal)).then((result) => {
+    void import("../project/work-asset-client").then(({ downloadStudioWorkAsset }) => downloadStudioWorkAsset(workId, { assetId, elementType }, request.signal)).then((result) => {
       if (disposed || request.signal.aborted || document.visibilityState === "hidden") return;
       if (result.manifest.sha256 !== digest || !/^image\/(png|jpeg|webp)$/u.test(result.blob.type)) throw new Error("Material preview mismatch");
       url = URL.createObjectURL(result.blob); setState({ key, url, phase: "ready" });

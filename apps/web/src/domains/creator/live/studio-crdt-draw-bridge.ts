@@ -27,11 +27,11 @@ import {
   isStudioMaterialPressureModel,
   type StudioMaterialMinimumDiameterRatio,
   type StudioMaterialPressureModel,
-} from "../studio-material-pressure-model";
+} from "../brush/material-pressure-model";
 import {
   normalizeStudioOutlineStrokeContract,
   type StudioOutlineStrokeContractV1,
-} from "../studio-outline-stroke-contract";
+} from "../workspace/outline-stroke-contract";
 
 import {
   STUDIO_CRDT_ENGINE_PROGRAM_STROKE_PAYLOAD_VERSION,

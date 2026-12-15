@@ -19,7 +19,7 @@ import {
 import {
   ILLUSTRATED_V11_CREATOR_PERSONAS,
   type IllustratedCreatorPersonaId,
-} from "./studio-virtual-office-nextgen-engine-data";
+} from "./studio-virtual-office-modern-engine-data";
 import {
   ILLUSTRATED_2D_WORKSTATIONS,
   ILLUSTRATED_V15_ACTION_SPRITES,

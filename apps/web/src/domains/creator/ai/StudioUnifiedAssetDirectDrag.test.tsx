@@ -13,7 +13,7 @@ vi.mock("../StudioUnifiedAssetToolPopoverContent", () => ({
   ),
 }));
 
-vi.mock("../StudioInsertHubDirectDragBoundary", () => ({
+vi.mock("../workspace/StudioInsertHubDirectDragBoundary", () => ({
   StudioInsertHubDirectDragBoundary: ({ children }: { children: React.ReactNode }) => (
     <div data-testid="mock-drag-boundary">{children}</div>
   ),

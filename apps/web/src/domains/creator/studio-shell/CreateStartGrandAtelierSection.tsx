@@ -13,7 +13,7 @@ import { useStudioQuickStartLink } from "./use-studio-quick-start-link";
 
 const LazyAllInOneCreatorSuite = lazyRetry(
   () =>
-    import("../pro-drawing-ppt-suite/StudioPptProDrawingPanel").then((m) => ({
+    import("../presentation-ooxml/StudioPptProDrawingPanel").then((m) => ({
       default: m.StudioPptProDrawingPanel,
     })),
   "StudioPptProDrawingPanel",

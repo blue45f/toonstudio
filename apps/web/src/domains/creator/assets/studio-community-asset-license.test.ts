@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   createStudioCommunityAssetCredit,
   formatStudioCommunityAssetCredit,
-} from "../studio-community-asset-license";
+} from "../workspace/community-asset-license";
 
 describe("studio community asset license ledger", () => {
   it("fails closed when an asset response has no recognized license", () => {

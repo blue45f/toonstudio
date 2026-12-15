@@ -5,13 +5,13 @@ import {
   STUDIO_CRC32_DIRECT_MAX_BYTES,
   createStudioCrc32WorkerSession,
   type StudioCrc32WorkerLike,
-} from "../studio-crc32-worker-client";
+} from "../workspace/crc32-worker-client";
 import {
   studioCrc32SuccessTransfers,
   type StudioCrc32WorkerResponseMessage,
   type StudioCrc32WorkerRunMessage,
   type StudioCrc32WorkerSuccessMessage,
-} from "../studio-crc32-worker-protocol";
+} from "../workspace/crc32-worker-protocol";
 
 class ControlledWorker implements StudioCrc32WorkerLike {
   onmessage: StudioCrc32WorkerLike["onmessage"] = null;

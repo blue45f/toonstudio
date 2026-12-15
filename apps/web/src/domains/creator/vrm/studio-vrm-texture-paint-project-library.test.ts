@@ -7,7 +7,7 @@ import {
   type StudioProjectArchiveImportedAttachment,
   type StudioProjectArchiveManifest,
   type StudioProjectArchiveManifestAttachment,
-} from "../studio-project-archive";
+} from "../project/project-archive";
 
 import {
   createDefaultStudioVrmSceneDocument,

@@ -53,7 +53,7 @@
 - undo/redo는 기존 history를 사용한다. 같은 문서의 snapshot에는 immutable 원본 revision을
   보존하고 active 포인터만 되돌린다. 새/open/import의 전체 문서 교체에는 이전 원본을 섞지 않는다.
 
-핵심 구현은 Creator의 [6패스 저장 모듈](../../apps/web/src/domains/creator/scene3d/bg3d-six-pass/),
+핵심 구현은 Creator의 [6패스 저장 모듈](../../apps/web/src/domains/creator/scene-3d/core-runtime/bg3d-six-pass/),
 [원고 삽입 adapter](../../apps/web/src/domains/creator/studio-cuttoon-editor/studio-cuttoon-bg3d-insert.ts),
 [CRDT 수신 경계](../../apps/web/src/domains/creator/live/studio-crdt-frontier-reconciliation-binding.ts)다.
 

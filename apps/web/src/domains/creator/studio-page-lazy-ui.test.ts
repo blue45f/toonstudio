@@ -100,7 +100,7 @@ describe("StudioPage optional UI registry", () => {
   });
 
   it("injects filter intent from the Host while the registry owns the single activation loader", () => {
-    const intent = moduleEdges("./studio-filter-dialog-intent.ts");
+    const intent = moduleEdges("./filter/filter-dialog-intent.ts");
     const registry = moduleEdges("./studio-page-lazy-ui.ts");
     const page = moduleEdges("./StudioCuttoonEditorHost.tsx");
 
@@ -119,7 +119,7 @@ describe("StudioPage optional UI registry", () => {
       ["./StudioMobileEditingDock.tsx", "./filter/StudioMobileFilterSelect"],
       ["./filter/StudioMobileFilterSelect.tsx", "../studio-filter-dialog-intent"],
       ["./StudioRasterToolRecoveryPanel.tsx", "./studio-filter-dialog-intent"],
-      ["./StudioMainMenu.tsx", "./studio-filter-dialog-intent"],
+      ["./workspace/StudioMainMenu.tsx", "./studio-filter-dialog-intent"],
     ] as const) {
       const consumer = moduleEdges(consumerPath);
       expect(consumer.valueImports).toContain(intentOwner);
@@ -127,7 +127,7 @@ describe("StudioPage optional UI registry", () => {
       expect(consumer.dynamicImports.some((specifier) => /(?:^|\/)StudioFilterDialog$/.test(specifier))).toBe(false);
     }
     expect(moduleEdges("./StudioMobileEditingDock.tsx").source).toContain("<StudioMobileFilterSelect");
-    const menuIntent = moduleEdges("./studio-main-menu-intent-preload.ts");
+    const menuIntent = moduleEdges("./workspace/main-menu-intent-preload.ts");
     expect(menuIntent.valueImports).toEqual([]);
     expect(menuIntent.source).toContain("preloadFilterDialog();");
   });

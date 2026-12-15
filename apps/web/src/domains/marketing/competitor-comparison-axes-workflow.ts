@@ -31,8 +31,8 @@ export const COMPARISON_AXES_WORKFLOW: readonly ComparisonAxis[] = [
             "Clean-room 2D Knuth-Plass elliptical chord DP engine with Korean kinsoku, bound particle guards & optical kerning verified by tests",
           ),
           repoPaths: [
-            "apps/web/src/domains/creator/typesetting-pro/studio-knuth-plass-balloon-typeset.ts",
-            "apps/web/src/domains/creator/typesetting-pro/studio-knuth-plass-balloon-typeset.test.ts",
+            "apps/web/src/domains/creator/lettering/optical-tategaki-typeset/studio-knuth-plass-balloon-typeset.ts",
+            "apps/web/src/domains/creator/lettering/optical-tategaki-typeset/studio-knuth-plass-balloon-typeset.test.ts",
           ],
         },
         cells: {
@@ -76,8 +76,8 @@ export const COMPARISON_AXES_WORKFLOW: readonly ComparisonAxis[] = [
             "RTL vertical columns, 90° punctuation rotation, tate-chu-yoko & PAVA O(m) ruby overlap solver implemented and tested",
           ),
           repoPaths: [
-            "apps/web/src/domains/creator/typesetting-pro/studio-tategaki-ruby-layout.ts",
-            "apps/web/src/domains/creator/typesetting-pro/studio-tategaki-ruby-layout.test.ts",
+            "apps/web/src/domains/creator/lettering/optical-tategaki-typeset/studio-tategaki-ruby-layout.ts",
+            "apps/web/src/domains/creator/lettering/optical-tategaki-typeset/studio-tategaki-ruby-layout.test.ts",
           ],
         },
         cells: {
@@ -117,9 +117,9 @@ export const COMPARISON_AXES_WORKFLOW: readonly ComparisonAxis[] = [
             "Fail-closed Rights BOM validator across 6 asset categories with automatic attribution lists & 3D import receipts",
           ),
           repoPaths: [
-            "apps/web/src/domains/creator/delivery-pack/rights-bom-validator.ts",
-            "apps/web/src/domains/creator/delivery-pack/rights-bom-and-bundler.test.ts",
-            "apps/web/src/domains/creator/delivery-pack/StudioEpisodeDeliveryPackPanel.tsx",
+            "apps/web/src/domains/creator/publishing/delivery-archive/rights-bom-validator.ts",
+            "apps/web/src/domains/creator/publishing/delivery-archive/rights-bom-and-bundler.test.ts",
+            "apps/web/src/domains/creator/publishing/delivery-archive/StudioEpisodeDeliveryPackPanel.tsx",
           ],
         },
         cells: {
@@ -155,9 +155,9 @@ export const COMPARISON_AXES_WORKFLOW: readonly ComparisonAxis[] = [
             "Naver/Kakao/Lezhin/Global presets + balloon-safe cut planner + standardized ZIP bundler implemented and tested",
           ),
           repoPaths: [
-            "apps/web/src/domains/creator/delivery-pack/platform-delivery-specs.ts",
-            "apps/web/src/domains/creator/delivery-pack/safe-slice-planner.ts",
-            "apps/web/src/domains/creator/delivery-pack/safe-slice-planner.test.ts",
+            "apps/web/src/domains/creator/publishing/delivery-archive/platform-delivery-specs.ts",
+            "apps/web/src/domains/creator/publishing/delivery-archive/safe-slice-planner.ts",
+            "apps/web/src/domains/creator/publishing/delivery-archive/safe-slice-planner.test.ts",
           ],
         },
         cells: {
@@ -213,8 +213,8 @@ export const COMPARISON_AXES_WORKFLOW: readonly ComparisonAxis[] = [
             "Division OS hub (layer RBAC, cut-slice lease/stitch, 5-week scheduler, AD redline QA, forensic watermark & royalty ledger) implemented; studio pilot validation is ongoing",
           ),
           repoPaths: [
-            "apps/web/src/domains/creator/production-hub/division-os/StudioDivisionOsHub.tsx",
-            "apps/web/src/domains/creator/production-hub/division-os/studio-division-os.test.tsx",
+            "apps/web/src/domains/creator/production-hub/role-division/StudioDivisionOsHub.tsx",
+            "apps/web/src/domains/creator/production-hub/role-division/studio-division.test.tsx",
           ],
         },
         cells: {
@@ -353,8 +353,8 @@ export const COMPARISON_AXES_WORKFLOW: readonly ComparisonAxis[] = [
             "Binary asset checkout locks, scoped outsource links & invisible LSB forensic watermark embed/extract built into Division OS",
           ),
           repoPaths: [
-            "apps/web/src/domains/creator/production-hub/division-os/StudioDivisionOsHub.tsx",
-            "apps/web/src/domains/creator/production-hub/division-os/studio-division-os.test.tsx",
+            "apps/web/src/domains/creator/production-hub/role-division/StudioDivisionOsHub.tsx",
+            "apps/web/src/domains/creator/production-hub/role-division/studio-division.test.tsx",
           ],
         },
         cells: {

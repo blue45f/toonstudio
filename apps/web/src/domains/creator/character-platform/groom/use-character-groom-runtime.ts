@@ -7,7 +7,7 @@ import { isStudioVrmCustomPart } from "../../vrm/studio-vrm-authored-attachment"
 
 import type { VRM } from "@pixiv/three-vrm";
 import type { StudioVrmHeadFit } from "../../vrm/studio-vrm-head-fit";
-import type { CharacterDocumentV3 } from "../document/character-document-v3";
+import type { CharacterDocumentV3 } from "../document/character-document-document";
 import type { StudioVrmPoserHost } from "../../vrm/StudioVrmPoserHost";
 
 export interface CharacterGroomRuntimeState {

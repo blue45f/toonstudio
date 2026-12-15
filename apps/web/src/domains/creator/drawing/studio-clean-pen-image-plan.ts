@@ -1,5 +1,5 @@
 import type { El } from "../studio-element-model";
-import { isEffectivelyHidden, isEffectivelyLocked, type LayerGroup } from "../studio-layers";
+import { isEffectivelyHidden, isEffectivelyLocked, type LayerGroup } from "../layer/layers";
 import { planStudioFreeLayerEditNewLayer } from "../ai/studio-free-image-layer-edit-plan";
 
 export type StudioCleanPenImageTarget = Extract<El, { type: "image" }>;

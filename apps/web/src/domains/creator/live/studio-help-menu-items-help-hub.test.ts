@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import {
   studioHelpHubListenerCount,
   subscribeStudioHelpHub,
-} from "../studio-help-hub-channel";
+} from "../inspector/help-hub-channel";
 import { buildStudioHelpGroupItems } from "../studio-help-menu-items";
 
 import type {

@@ -27,7 +27,7 @@ describe("개발 환경 캡처 진단", () => {
   it("준비 관측은 기존 getter의 호출 순서·단락 평가·프레임 수를 유지한다", async () => {
     const timing = performanceRecorder();
     vi.stubGlobal("performance", timing);
-    const { waitForStudioCaptureReady } = await import("../studio-capture-readiness");
+    const { waitForStudioCaptureReady } = await import("../workspace/capture-readiness");
     const events: string[] = [];
     let frames = 0;
     const stage = { batchDraw() {} };
@@ -64,7 +64,7 @@ describe("개발 환경 캡처 진단", () => {
     vi.useFakeTimers();
     const timing = performanceRecorder();
     vi.stubGlobal("performance", timing);
-    const { waitForStudioCaptureReady } = await import("../studio-capture-readiness");
+    const { waitForStudioCaptureReady } = await import("../workspace/capture-readiness");
     const page = { id: "private-page-id", elements: [] };
     const committed = { pageId: page.id, historyIndex: 0, page, exporting: false, masterEditMode: true };
     const getRenderedPageId = vi.fn(() => null);
@@ -96,7 +96,7 @@ describe("개발 환경 캡처 진단", () => {
     vi.useFakeTimers();
     const timing = performanceRecorder();
     vi.stubGlobal("performance", timing);
-    const { waitForStudioCaptureReady } = await import("../studio-capture-readiness");
+    const { waitForStudioCaptureReady } = await import("../workspace/capture-readiness");
     let resolveFonts: (() => void) | undefined;
     const fonts = vi.fn(() => new Promise<void>((resolve) => { resolveFonts = resolve; }));
     const assets = vi.fn(async () => undefined);

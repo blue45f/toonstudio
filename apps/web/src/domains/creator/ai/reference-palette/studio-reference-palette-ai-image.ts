@@ -1,4 +1,4 @@
-import { probeImageBlob } from "../../submission-package/submission-image-probe";
+import { probeImageBlob } from "../../publishing/submission-archive/submission-image-probe";
 import { fitWithinEdge, type ArtDirectorImageInput } from "../assist/assist-art-director";
 import {
   ART_DIRECTOR_MAX_ENCODED_BYTES, ART_DIRECTOR_MAX_PIXELS,

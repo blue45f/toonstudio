@@ -1,4 +1,4 @@
-import { STABILIZER_MAX } from "../studio-brush";
+import { STABILIZER_MAX } from "./brush";
 
 /** 이 화면 속도(CSS px/ms) 이하는 느린 쪽 보정 강도를 그대로 쓴다. */
 export const STUDIO_STABILIZER_SLOW_SPEED_PX_PER_MS = 0.08;

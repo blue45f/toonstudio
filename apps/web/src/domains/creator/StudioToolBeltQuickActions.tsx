@@ -7,11 +7,11 @@ import {
   studioChromeIconClass,
   STUDIO_ICON_SIZE,
   STUDIO_ICON_STROKE,
-} from "./studio-chrome-ui";
+} from "./workspace/chrome-ui";
 import { studioToolHintFromLabel } from "./studio-tool-hints";
-import { StudioToolHintTarget } from "./StudioToolHint";
+import { StudioToolHintTarget } from "./inspector/StudioToolHint";
 
-import type { PageState } from "./studio-page-state";
+import type { PageState } from "./project/page-state";
 
 import { cn } from "@/shared/lib/utils";
 

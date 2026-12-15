@@ -36,8 +36,8 @@ import {
   type StudioOpenAiAssistSuccess,
   type StudioOpenAiTargetPlatform,
 } from "../ai/studio-openai-creative-assist-client";
-import { readStudioProjectLibrary } from "../studio-project-library-store";
-import type { StudioStoryBeat } from "../studio-storyboard-planner";
+import { readStudioProjectLibrary } from "../project/project-library-store";
+import type { StudioStoryBeat } from "../planning/storyboard-planner";
 import {
   completeStudioAssistantRequest,
   defaultOpenAiModeForSection,
@@ -51,7 +51,7 @@ import {
   type StudioProjectAssistantSectionId,
 } from "./guided-flow/studio-assistant-session-store";
 import { StudioOpenAiAssistResultCard } from "./StudioOpenAiAssistResultCard";
-import { StudioPlotBranchIdeatorCard } from "./StudioPlotBranchIdeatorCard";
+import { StudioPlotBranchIdeatorCard } from "./StudioPlotBranchExplorerCard";
 import { updateStudioStoryPlan } from "./studio-story-plan-update";
 import { useStudioProjectFeatureSuite } from "./useStudioProjectFeatureSuite";
 

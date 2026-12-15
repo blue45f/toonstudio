@@ -9,7 +9,7 @@ import {
   psdAdjustmentSupportForPsdType,
   psdAdjustmentSupportSummaryLine,
   PSD_ADJUSTMENT_SUPPORT_TABLE,
-} from "../studio-psd-adjustment-report";
+} from "./psd-adjustment-report";
 
 import type { AdjustmentLayer } from "ag-psd";
 

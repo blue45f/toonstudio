@@ -6,8 +6,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   createStudioGeneric3dGlbManifest,
   createStudioGeneric3dRightsFromAttachment,
-} from "../studio-generic-3d-model-mode";
-import { createStudioGeneric3dPoseProxies } from "../studio-generic-3d-pose-proxy";
+} from "../workspace/generic-3d-model-mode";
+import { createStudioGeneric3dPoseProxies } from "../workspace/generic-3d-pose-proxy";
 import { StudioGeneric3dModelModePanel } from "../StudioGeneric3dModelModePanel";
 
 import type {

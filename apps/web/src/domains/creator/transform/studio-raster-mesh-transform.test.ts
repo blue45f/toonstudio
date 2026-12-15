@@ -13,7 +13,7 @@ import {
   subdivideRasterMeshTriangles,
 } from "./studio-raster-mesh-transform";
 
-import type { StudioImageDataLike } from "../studio-filters";
+import type { StudioImageDataLike } from "../filter/filters";
 
 function createPatternImage(width: number, height: number): StudioImageDataLike {
   const data = new Uint8ClampedArray(width * height * 4);

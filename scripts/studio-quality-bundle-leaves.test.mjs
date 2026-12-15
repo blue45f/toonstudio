@@ -16,7 +16,7 @@ for (const name of leaves) {
       if (ts.isExportDeclaration(node) && node.moduleSpecifier) assert.equal(node.isTypeOnly, true);
     }
     const config = readFileSync("apps/web/config/vite-manual-chunks.ts", "utf8");
-    const start = config.indexOf('id.endsWith("/src/domains/creator/studio-layers.ts")');
+    const start = config.indexOf('id.endsWith("/src/domains/creator/layer/layers.ts")');
     const end = config.indexOf('return "studio-document-micro-models";', start);
     assert.ok(start >= 0 && end > start);
     assert.ok(config.slice(start, end).includes('/src/domains/creator/' + name));

@@ -6,8 +6,8 @@ import {createRoot} from 'react-dom/client';
 import {BrowserRouter} from 'react-router-dom';
 import {SessionContext,persistSession} from '/src/domains/auth/public/session/auth-session-store.ts';
 import {getAuthUserId} from '/src/domains/auth/public/session/auth-session-state.ts';
-import {StoryLipSyncControls} from '/src/domains/creator/planning/plotr/StoryLipSyncControls.tsx';
-import {createPlotrDocumentFromTemplate} from '/src/domains/creator/planning/plotr/plotr-device-store.ts';
+import {StoryLipSyncControls} from '/src/domains/creator/planning/story-beats/StoryLipSyncControls.tsx';
+import {createPlotrDocumentFromTemplate} from '/src/domains/creator/planning/story-beats/story-beat-device-store.ts';
 import {loadStudioFalApiKey,saveStudioFalApiKey} from '/src/domains/creator/ai/studio-lora-fal.ts';
 import {studioLoraAccountScope} from '/src/domains/creator/ai/studio-lora-job-scope.ts';
 import {useTheme} from '/src/shared/lib/theme.ts';
@@ -20,7 +20,7 @@ const image={dataUrl:${JSON.stringify(imageDataUrl)},width:160,height:96,model:'
 const digest=async(blob)=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',await blob.arrayBuffer())),value=>value.toString(16).padStart(2,'0')).join('');
 fixture.inspect=async()=>{
  const {neuralLipSyncRepository}=await import('/src/domains/creator/animation/neural-lip-sync-repository.ts');
- const {acquireProductStudioAssetCasStore}=await import('/src/domains/creator/studio-asset-library-sqlite-opfs-repository.ts');
+ const {acquireProductStudioAssetCasStore}=await import('/src/domains/creator/assets/asset-library-sqlite-opfs-repository.ts');
  const scope=JSON.stringify([getAuthUserId()??'local',fixture.scope.projectId,studioLoraAccountScope(loadStudioFalApiKey())]);
  const jobs=await neuralLipSyncRepository.list(scope);const cas=await acquireProductStudioAssetCasStore();
  const records=[];

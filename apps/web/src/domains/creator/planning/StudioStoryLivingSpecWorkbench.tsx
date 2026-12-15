@@ -55,7 +55,7 @@ import {
 } from "./studio-story-seed-living-spec-bridge";
 
 const LazyPlotrStoryAtelierWorkbench = lazy(() =>
-  import("./plotr/PlotrStoryAtelierWorkbench").then((m) => ({
+  import("./story-beats/StoryBeatStoryAtelierWorkbench").then((m) => ({
     default: m.PlotrStoryAtelierWorkbench,
   })),
 );

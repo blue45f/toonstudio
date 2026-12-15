@@ -18,7 +18,7 @@ import {
   pageGradeToCssFilter,
   vignetteCss,
   type PageGrade,
-} from "./studio-page-grade";
+} from "./project/page-grade";
 import {
   buildThumbNodes,
   type ThumbNode,
@@ -26,12 +26,12 @@ import {
 } from "./studio-page-thumbs";
 import { studioThumbnailNativeBlends, type StudioThumbnailNativeBlend } from "./render/studio-thumbnail-native-blend";
 import { useStudioThumbnailPixelScale } from "./render/use-studio-thumbnail-pixel-scale";
-import { useStudioRasterSourcePresentation } from "./use-studio-raster-source-presentation";
+import { useStudioRasterSourcePresentation } from "./render/use-studio-raster-source-presentation";
 
 import { parseStudioWorkAssetSourceUri } from "@/shared/lib/studio-work-asset-contract";
 import { cn } from "@/shared/lib/utils";
 
-export type { StudioPageDnd, StudioPageDndItemProps } from "./studio-page-dnd";
+export type { StudioPageDnd, StudioPageDndItemProps } from "./project/page-dnd";
 
 // ── 썸네일 ──────────────────────────────────────────────────────────────────────────
 

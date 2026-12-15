@@ -6,7 +6,7 @@ import type { StudioBg3dSharedCharacterGroundingResult } from "./studio-bg3d-sha
 import type {
   StudioShared3dCharacterRuntimeStatus,
   StudioShared3dCharacterSource,
-} from "../studio-shared-3d-scene-bridge";
+} from "../workspace/shared-3d-scene-bridge";
 
 const LazyStudioBg3dSharedVrmCharacter = lazy(
   () => import("./StudioBg3dSharedVrmCharacter"),

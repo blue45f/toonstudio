@@ -81,11 +81,11 @@ const EXTERNAL_WEBAPP_CORE_ADOPTION_GUIDES: readonly ExternalAdoptionBlueprint[]
     ),
     codeTitle: bi("Dual-ABI 단일 부트스트랩 최소 경계", "Minimal Dual-ABI Single Bootstrap Boundary"),
     snippet: ADOPTION_SNIPPET_WASM64,
-    primaryRepoAnchor: "apps/web/src/domains/creator/wasm64-runtime-bridge/studio-wasm64-studio-bootstrap.ts",
+    primaryRepoAnchor: "apps/web/src/domains/creator/wasm64/runtime-bridge/studio-wasm64-studio-bootstrap.ts",
     repoAnchors: [
-      "apps/web/src/domains/creator/wasm64-runtime-bridge/wasm64-memory64-abi-adapter.ts",
-      "apps/web/src/domains/creator/wasm64-runtime-bridge/studio-wasm64-studio-bootstrap.ts",
-      "apps/web/src/domains/creator/wasm64-runtime-bridge/studio-wasm64-drawing-tools-bridge.ts",
+      "apps/web/src/domains/creator/wasm64/runtime-bridge/wasm64-memory64-abi-adapter.ts",
+      "apps/web/src/domains/creator/wasm64/runtime-bridge/studio-wasm64-studio-bootstrap.ts",
+      "apps/web/src/domains/creator/wasm64/runtime-bridge/studio-wasm64-drawing-tools-bridge.ts",
     ],
   },
   {
@@ -132,8 +132,8 @@ const EXTERNAL_WEBAPP_CORE_ADOPTION_GUIDES: readonly ExternalAdoptionBlueprint[]
     primaryRepoAnchor: "apps/web/src/domains/creator/render/studio-cumulative-layer-bake-bridge.ts",
     repoAnchors: [
       "apps/web/src/domains/creator/render/studio-cumulative-layer-bake-bridge.ts",
-      "apps/web/src/domains/creator/brush-baked-cache/layer-stroke-bitmap-baker.ts",
-      "apps/web/src/domains/creator/brush-physics-pro/dirty-tile-compositor.ts",
+      "apps/web/src/domains/creator/brush/baked-tile-cache/layer-stroke-bitmap-baker.ts",
+      "apps/web/src/domains/creator/brush/paper-wet-physics/dirty-tile-compositor.ts",
     ],
   },
   {

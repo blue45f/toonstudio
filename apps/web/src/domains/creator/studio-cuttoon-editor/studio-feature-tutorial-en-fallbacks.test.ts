@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { studioTutorialSourceCopy } from "../studio-feature-tutorial-en-fallbacks";
-import { STUDIO_FEATURE_TUTORIAL_BY_ID } from "../studio-feature-tutorials";
+import { studioTutorialSourceCopy } from "../workspace/feature-tutorial-en-fallbacks";
+import { STUDIO_FEATURE_TUTORIAL_BY_ID } from "../workspace/feature-tutorials";
 
 describe("studioTutorialSourceCopy", () => {
   it("keeps Korean source copy for Korean locales", () => {

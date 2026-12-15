@@ -1,7 +1,7 @@
 apps/web/src/app/app-shell-no-splash.test.ts
 apps/web/src/app/entry-intro-policy.test.ts
 apps/web/src/app/public-site-wiring.test.ts
-apps/web/src/domains/creator/StudioPageSequenceStrip.test.tsx
+apps/web/src/domains/creator/project/StudioPageSequenceStrip.test.tsx
 apps/web/src/domains/creator/canvas/StudioCinematicCanvasWelcome.test.tsx
 apps/web/src/domains/creator/export/CreateStartPage.test.tsx
 apps/web/src/domains/creator/export/StudioExportMenuPanel.interchange.test.tsx
@@ -30,8 +30,8 @@ apps/web/src/domains/creator/studio-cuttoon-editor/runtime/studio-save-status-ho
 apps/web/src/domains/creator/studio-cuttoon-editor/runtime/studio-work-mode-gating.test.ts
 apps/web/src/domains/creator/studio-cuttoon-editor/studio-ui-density.test.ts
 apps/web/src/domains/creator/studio-cuttoon-editor/studio-work-mode.test.ts
-apps/web/src/domains/creator/studio-draft-save-center-product-boundary.test.ts
-apps/web/src/domains/creator/studio-pending-stroke-lifecycle-contract.test.ts
+apps/web/src/domains/creator/workspace/draft-save-center-product-boundary.test.ts
+apps/web/src/domains/creator/workspace/pending-stroke-lifecycle-contract.test.ts
 apps/web/src/domains/creator/studio-router/studio-launch-mode.test.ts
 apps/web/src/domains/creator/studio-shell/StudioProjectDraftIsolation.test.tsx
 apps/web/src/domains/creator/studio-shell/StudioProjectFeatureSuitePanel.test.tsx

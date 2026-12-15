@@ -49,7 +49,7 @@ import {
 
 import { applyStudioBg3dRuntimeAssetQuality } from "./studio-bg3d-runtime-asset-quality";
 
-import type { StudioShared3dCharacterSource } from "../studio-shared-3d-scene-bridge";
+import type { StudioShared3dCharacterSource } from "../workspace/shared-3d-scene-bridge";
 import type { WardrobeMetrics } from "../vrm/studio-vrm-wardrobe";
 import type { VRM } from "@pixiv/three-vrm";
 

@@ -14,7 +14,7 @@ import {
   STUDIO_DESTRUCTIVE_UNDO_HINT,
   subscribeStudioDestructiveActionLedger,
   summarizeStudioDestructiveLosses,
-} from "../studio-destructive-action-preview";
+} from "../workspace/destructive-action-preview";
 import {
   settleStudioDestructiveCommit,
   studioApplyTemplateRequest,
@@ -28,7 +28,7 @@ import {
   studioRemoveEmeresUnderlaysRequest,
   studioResetApplicationSettingsRequest,
   studioRestoreCheckpointRequest,
-} from "../studio-destructive-command-catalog";
+} from "../workspace/destructive-command-catalog";
 
 afterEach(() => {
   setStudioDestructiveConfirmPresenter(null);

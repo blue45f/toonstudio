@@ -1,9 +1,9 @@
-import { PLOTR_ART_STYLE_PRESETS } from "../planning/plotr/plotr-consistency-and-batch";
+import { PLOTR_ART_STYLE_PRESETS } from "../planning/story-beats/story-beat-consistency-and-batch";
 import type {
   PlotrArtStyleDna,
   PlotrArtStylePresetId,
-} from "../planning/plotr/plotr-types";
-import { acquireStudioLocalDatabase } from "../studio-local-database-runtime";
+} from "../planning/story-beats/story-beat-types";
+import { acquireStudioLocalDatabase } from "../workspace/local-database-runtime";
 import type { ConsistencyAssetSlot } from "./StudioConsistencyAssetStrip";
 import {
   commitExpandedLiveWorkspace,

@@ -1,6 +1,6 @@
 import { describe, expect, expectTypeOf, it } from "vitest";
 
-import { layoutScenarioPanels, type ScenarioSceneInput } from "../studio-scenario-layout";
+import { layoutScenarioPanels, type ScenarioSceneInput } from "../workspace/scenario-layout";
 import { SFX_LIBRARY } from "../studio-sfx-presets";
 import {
   createEmptyStudioWriterRoomDocument,

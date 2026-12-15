@@ -156,7 +156,7 @@ OCCT의 CAD 입출력·기하 연산을 단순 mesh placeholder로 대체해서�
 | --- | --- |
 | 통과 | `node scripts/agent-harness.mjs doctor`, `node scripts/agent-harness.mjs check` (초기 hooks 미설정 경고, 설치 후 prepare 실행) |
 | 통과 | `node --test scripts/third-party-license-files.test.mjs` — 1개. 초기 테스트의 Array.map basename callback 인자 오류는 수정 후 재검증 |
-| 통과 | `node node_modules/vitest/vitest.mjs run scripts/__tests__/generate-third-party-notices.test.mjs apps/web/src/domains/creator/studio-onnx-animegan.test.ts apps/web/src/domains/creator/export/studio-vips-export.test.ts` — 54개 |
+| 통과 | `node node_modules/vitest/vitest.mjs run scripts/__tests__/generate-third-party-notices.test.mjs apps/web/src/domains/creator/wasm64/onnx-animegan.test.ts apps/web/src/domains/creator/export/studio-vips-export.test.ts` — 54개 |
 | 통과 | `node node_modules/vitest/vitest.mjs run apps/web/src/domains/creator/studio-onnx-tag2pix.test.ts apps/web/src/domains/marketing/ProductTourPage.test.tsx` — 35개 |
 | 통과 | `pnpm audit:licenses` — 598 pnpm 행, Vello CPU/GPU 86/142 crates, opaque WASM inventory 3개, license text 448개, root license file 누락 51개 보고 |
 | 통과 | `pnpm audit:security` — known vulnerability 없음 |

@@ -6,7 +6,7 @@ import {
   listStudioCommentThreadsForAnchor,
   type StudioCommentActor,
   type StudioCommentsDocument,
-} from "../studio-comments";
+} from "../review/comments";
 import { createPdfPageAnchor } from "./pdf-workbench-anchor";
 import {
   createPdfWorkbenchCommentStore,

@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { computeStudioFloodFillBleedPreview } from "./studio-flood-fill-bleed-preview";
-import { DEFAULT_STUDIO_ADVANCED_FILL_SETTINGS } from "../studio-advanced-fill-settings";
+import { DEFAULT_STUDIO_ADVANCED_FILL_SETTINGS } from "../fill/advanced-fill-settings";
 import { StudioFloodFillPanel } from "../StudioFloodFillPanel";
 
 describe("P1-12 채색 보조 (참조 레이어 · 틈 닫기 · 번짐 범위 미리보기 · 실행 취소)", () => {

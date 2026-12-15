@@ -1,5 +1,5 @@
 import { getActiveI18nLocale, translateBilingualValueForActiveLocale } from "@/shared/lib/i18n-bilingual-copy";
-import { studioProjectFormatProfile } from "../studio-project-format-catalog";
+import { studioProjectFormatProfile } from "../project/project-format-catalog";
 import {
   studioSaveProfileNeedsDestination,
   type StudioSaveProfile,
@@ -7,7 +7,7 @@ import {
 import type {
   StudioProjectKind,
   StudioProjectLibraryEntry,
-} from "../studio-project-library-store";
+} from "../project/project-library-store";
 
 const bi = <TKo, TEn>(ko: TKo, en: TEn): TKo =>
   translateBilingualValueForActiveLocale("studio-project-library-management-model", ko, en);

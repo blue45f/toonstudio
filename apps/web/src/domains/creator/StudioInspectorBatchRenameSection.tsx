@@ -2,15 +2,15 @@ import { r3c07StatusText } from "./studio-panel-extended-status-i18n";
 import { AlertTriangle, ChevronDown, ListOrdered, Replace, Tag } from "lucide-react";
 import { useId, useMemo, useState } from "react";
 
-import { planStudioBatchRename } from "./studio-batch-rename";
-import { isEffectivelyLocked } from "./studio-layers";
+import { planStudioBatchRename } from "./workspace/batch-rename";
+import { isEffectivelyLocked } from "./layer/layers";
 
 import type {
   StudioBatchRenameMode,
   StudioBatchRenameOrder,
-} from "./studio-batch-rename";
+} from "./workspace/batch-rename";
 import type { El } from "./studio-element-model";
-import type { LayerGroup } from "./studio-layers";
+import type { LayerGroup } from "./layer/layers";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { cn } from "@/shared/lib/utils";

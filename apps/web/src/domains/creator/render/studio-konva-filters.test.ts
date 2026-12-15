@@ -3,9 +3,9 @@ import { describe, expect, it, vi } from "vitest";
 import {
   studioAdjustmentDefaultParams,
   type StudioAdjustmentEngineId,
-} from "../studio-adjustment-stack";
+} from "../filter/adjustment-stack";
 import { applyColorBalance, type ColorBalance } from "../studio-color-balance";
-import { IMAGE_FILTER_PRESETS, STUDIO_POSTERIZE_MAX_LEVELS, type StudioImageDataLike } from "../studio-filters";
+import { IMAGE_FILTER_PRESETS, STUDIO_POSTERIZE_MAX_LEVELS, type StudioImageDataLike } from "../filter/filters";
 
 import {
   hasActiveImageFilters as hasLightweightActiveImageFilters,

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import type { StudioStoryBible } from "../studio-story-bible";
+import type { StudioStoryBible } from "../planning/story-bible";
 import {
   STUDIO_BIBLE_DOCUMENT_PURPOSES,
   bibleDocumentPurposeCounts,
@@ -21,7 +21,7 @@ import {
   validateBibleDocumentSet,
   validateContinuityDbAgainstStoryBible,
   type StudioSeasonArcBibleDocument,
-} from "../studio-bible-documents";
+} from "../workspace/bible-documents";
 
 const STAMP = createBibleDocumentStamp({ seasonLabel: "시즌 1" });
 

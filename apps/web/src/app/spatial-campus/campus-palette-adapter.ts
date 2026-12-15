@@ -21,8 +21,8 @@ interface CampusPalettePort {
 
 async function loadCampusPalettePort(): Promise<CampusPalettePort> {
   const [{ createPalette }, { getProductStudioPaletteSqliteRepository }] = await Promise.all([
-    import("@/domains/creator/studio-palette-library"),
-    import("@/domains/creator/studio-palette-sqlite-repository"),
+    import("@/domains/creator/color/palette-library"),
+    import("@/domains/creator/color/palette-sqlite-repository"),
   ]);
   const repository = getProductStudioPaletteSqliteRepository();
   return { create: createPalette, commit: (input) => repository.commitBatch(input) };

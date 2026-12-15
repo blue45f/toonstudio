@@ -2,10 +2,10 @@ import { createHash } from "node:crypto";
 import { performance } from "node:perf_hooks";
 import { gzipSync } from "node:zlib";
 
+import { createBrushStudioV6Program } from "../apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-engine";
+import { brushStudioV6MaterialMarksToSvg } from "../apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-material-engine";
+import { createBrushStudioV6MaterialReceipt } from "../apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-material-receipt";
 import { planStudioMaterialBrush } from "../apps/web/src/domains/creator/brush/studio-material-brush-runtime";
-import { createBrushStudioV6Program } from "../apps/web/src/domains/creator/brush-lab/brush-studio-v6-engine";
-import { brushStudioV6MaterialMarksToSvg } from "../apps/web/src/domains/creator/brush-lab/brush-studio-v6-material-engine";
-import { createBrushStudioV6MaterialReceipt } from "../apps/web/src/domains/creator/brush-lab/brush-studio-v6-material-receipt";
 
 const rows = [];
 for (const recipe of ["oil-hair-mixer", "mineral-bloom", "document-halftone"]) {

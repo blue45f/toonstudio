@@ -520,7 +520,7 @@ export const TOONSTUDIO_FREE_AI_ROUTES: readonly ToonStudioFreeAiRoute[] = [
     ),
     evidence: [
       "apps/web/src/domains/creator/toon-silicon-runtime/studio-onnx-session-cascade.ts",
-      "apps/web/src/domains/creator/wasm64-webgpu-compute/opfs-streaming-tile-mmap.ts",
+      "apps/web/src/domains/creator/wasm64/webgpu-compute/opfs-streaming-tile-mmap.ts",
       "docs/operations/infrastructure-map.md",
       "docs/operations/free-ai-runtime.md",
     ],
@@ -535,7 +535,7 @@ export const TOONSTUDIO_FREE_AI_ROUTES: readonly ToonStudioFreeAiRoute[] = [
     evidence: [
       "apps/api/src/modules/studio-ai/openai-assist/studio-openai-guardrails.ts",
       "apps/web/src/domains/creator/free-ai-edge-optimizer/semantic-cosine-index.ts",
-      "apps/web/src/domains/creator/wasm64-offline-pwa/pwa-base-asset-pinner-guards.ts",
+      "apps/web/src/domains/creator/wasm64/offline-pwa/pwa-base-asset-pinner-guards.ts",
       "docs/operations/free-ai-runtime.md",
     ],
   },
@@ -547,10 +547,10 @@ export const TOONSTUDIO_FREE_AI_ROUTES: readonly ToonStudioFreeAiRoute[] = [
       "Verified lazy-loaded zero-token browser modules (2026-11-26) keep recurring editorial memory and QA off cloud LLMs: 30-ep/150-cut local copilot RAG (1.222 ms, BM25+256D cosine, optional Chrome Built-in AI hook), OKLCH artist style profiler, 1-line semantic 3D scene composer (0.09 ms), OKLCH continuity diff & C2PA clipboard guard, 40-cut mobile retention heatmap (2 ms), 64-cut dialogue binder (7 ms) and 120-episode continuity plot graph (2 ms), all at 0 tokens and 0 B eager bundle impact.",
     ),
     evidence: [
-      "apps/web/src/domains/creator/wasm64-multipass-copilot-ledger/ondevice-creative-copilot-rag.ts",
-      "apps/web/src/domains/creator/wasm64-creator-defense-healer/artist-style-profiler.ts",
-      "apps/web/src/domains/creator/wasm64-publish-continuity-resilience/continuity-diff-and-clipboard-guard.ts",
-      "apps/web/src/domains/creator/wasm64-supergap-motion-audio/retention-heatmap-spreadsheet-plotgraph.ts",
+      "apps/web/src/domains/creator/wasm64/multipass-copilot-ledger/ondevice-creative-copilot-rag.ts",
+      "apps/web/src/domains/creator/wasm64/creator-defense-healer/artist-style-profiler.ts",
+      "apps/web/src/domains/creator/wasm64/publish-continuity-resilience/continuity-diff-and-clipboard-guard.ts",
+      "apps/web/src/domains/creator/wasm64/dialogue-reflow-retention/retention-heatmap-spreadsheet-plotgraph.ts",
     ],
   },
 ];

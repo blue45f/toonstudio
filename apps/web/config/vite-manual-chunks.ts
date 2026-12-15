@@ -43,7 +43,7 @@ export function createStudioManualChunks(predicates: {
 }) {
   const { isInitialIconModule, isStudioCoreIconModule } = predicates;
   return (id: string): string | undefined => {
-    if (id.endsWith("/src/domains/creator/studio-marketplace-cc0-catalog.generated.ts")) {
+    if (id.endsWith("/src/domains/creator/assets/marketplace-cc0-catalog.generated.ts")) {
       // The curated Marketplace catalogue is a dependency-free ~300 KiB data leaf. Keep it
       // isolated so routes that never resolve built-in CC0 records do not share its payload.
       return "studio-marketplace-cc0-catalog";
@@ -88,7 +88,7 @@ export function createStudioManualChunks(predicates: {
       id.endsWith("/src/domains/creator/bg3d/studio-bg3d-production-workflow.ts")
       || id.endsWith("/src/domains/creator/bg3d/studio-bg3d-production-pass-readiness.ts")
       || id.endsWith("/src/domains/creator/bg3d/studio-bg3d-production-multipass.ts")
-      || id.endsWith("/src/domains/creator/bg3d/studio-bg3d-pro-suite-runtime-context.tsx")
+      || id.endsWith("/src/domains/creator/bg3d/studio-bg3d-suite-runtime-context.tsx")
     ) {
       // The editor already needs these production UI contracts and its shared context.
       // Co-locate the 200-byte context instead of issuing another request on activation.
@@ -118,7 +118,7 @@ export function createStudioManualChunks(predicates: {
     if (
       id.endsWith("/src/domains/creator/studio-selection-tools.ts")
       || id.endsWith("/src/domains/creator/studio-magic-wand.ts")
-      || id.endsWith("/src/domains/creator/studio-alpha-lock.ts")
+      || id.endsWith("/src/domains/creator/selection/alpha-lock.ts")
       || id.endsWith("/src/domains/creator/studio-quick-selection.ts")
     ) {
       // Advanced Fill's user-triggered browser engine shares alpha-lock and magic-wand
@@ -130,7 +130,7 @@ export function createStudioManualChunks(predicates: {
     }
     if (
       id.endsWith("/src/domains/creator/studio-tool-hints.ts")
-      || id.endsWith("/src/domains/creator/studio-view-action-hints.ts")
+      || id.endsWith("/src/domains/creator/workspace/view-action-hints.ts")
       || id.endsWith("/src/domains/creator/studio-inspector-layout.ts")
     ) {
       // The view HUD, always-visible rails and inspector shell share this small UI
@@ -179,19 +179,19 @@ export function createStudioManualChunks(predicates: {
     }
     if (
       id.endsWith("/lib/studio-raster-asset-admission.ts")
-      || id.endsWith("/src/domains/creator/studio-background-gradient-color-stops.ts")
-      || id.endsWith("/src/domains/creator/studio-characters.ts")
+      || id.endsWith("/src/domains/creator/workspace/background-gradient-color-stops.ts")
+      || id.endsWith("/src/domains/creator/contracts/character-model.ts")
       || id.endsWith("/src/domains/creator/brush/studio-brush-pack-format.ts")
       || id.endsWith("/src/domains/creator/studio-help-center-channel.ts")
       || id.endsWith("/src/domains/creator/studio-inspector-focus.ts")
-      || id.endsWith("/src/domains/creator/studio-liquify-contract.ts")
-      || id.endsWith("/src/domains/creator/studio-mobile-sheet-snap.ts")
-      || id.endsWith("/src/domains/creator/studio-similar-style.ts")
+      || id.endsWith("/src/domains/creator/filter/liquify-contract.ts")
+      || id.endsWith("/src/domains/creator/hardware/mobile-sheet-snap.ts")
+      || id.endsWith("/src/domains/creator/ai/similar-style.ts")
       || id.endsWith("/src/domains/creator/studio-story-beats.ts")
       || id.endsWith("/src/domains/creator/studio-element-model.ts")
       || id.endsWith("/src/domains/creator/render/studio-raster-image-presentation.ts")
       || id.endsWith("/src/domains/creator/contracts/studio-adjustment-engine-ids.ts")
-      || id.endsWith("/src/domains/creator/studio-live-adjustment-status.ts")
+      || id.endsWith("/src/domains/creator/live/live-adjustment-status.ts")
       || id.endsWith("/src/domains/creator/render/studio-raster-presentation-cache.ts")
       || id.endsWith("/src/domains/creator/color/studio-color-proof-document.ts")
       || id.endsWith("/src/domains/creator/color/StudioColorProofContext.tsx")
@@ -208,7 +208,7 @@ export function createStudioManualChunks(predicates: {
       return "studio-core-micro-contracts";
     }
     if (
-      id.endsWith("/src/domains/creator/studio-panel-split.ts")
+      id.endsWith("/src/domains/creator/canvas/panel-split.ts")
       || id.endsWith("/src/domains/creator/studio-edit-controls.ts")
       || id.endsWith("/src/domains/creator/studio-macro-recorder.ts")
       || id.endsWith("/src/domains/creator/studio-pathfinder-vector-engine.ts")
@@ -247,36 +247,36 @@ export function createStudioManualChunks(predicates: {
       return "studio-document-metadata-contracts";
     }
     if (
-      id.endsWith("/src/domains/creator/studio-material-pressure-model.ts")
-      || id.endsWith("/src/domains/creator/studio-hand-feel-media-load-v1.ts")
+      id.endsWith("/src/domains/creator/brush/material-pressure-model.ts")
+      || id.endsWith("/src/domains/creator/brush/hand-feel-media-load.ts")
       || id.endsWith("/src/domains/creator/brush/studio-ink-pressure-model.ts")
-      || id.endsWith("/src/domains/creator/studio-color-utils.ts")
-      || id.endsWith("/src/domains/creator/studio-color-wheel.ts")
+      || id.endsWith("/src/domains/creator/color/color-utils.ts")
+      || id.endsWith("/src/domains/creator/color/color-wheel.ts")
     ) {
       // Audited dependency-free numeric brush contracts, already needed at Studio entry.
       // Do not include renderers, catalogues, Workers, or their mutable runtime state here.
       return "studio-brush-numeric-contracts";
     }
     if (
-      id.endsWith("/src/domains/creator/studio-id.ts")
+      id.endsWith("/src/domains/creator/workspace/studio-id.ts")
       || id.endsWith("/src/domains/creator/render/studio-engine-failure-policy.ts")
       || id.endsWith("/src/domains/creator/contracts/studio-live-lock-resource.ts")
       || id.endsWith("/packages/contracts/src/studio-live-lock-resource.ts")
       || id.endsWith("/src/domains/creator/live/studio-live-local-transport-support.ts")
-      || id.endsWith("/src/domains/creator/studio-content-aware-fill-contract.ts")
-      || id.endsWith("/src/domains/creator/studio-z-index.ts")
-      || id.endsWith("/src/domains/creator/studio-initial-primary-tool.ts")
+      || id.endsWith("/src/domains/creator/fill/content-aware-fill-contract.ts")
+      || id.endsWith("/src/domains/creator/workspace/z-index.ts")
+      || id.endsWith("/src/domains/creator/workspace/initial-primary-tool.ts")
     ) {
       // 의존성이 없는 구현과 잠금 계약의 호환 진입점만 묶는다. 공용 패키지로 옮긴
       // 잠금 구현도 같은 청크를 사용하며 패키지 전체나 UI를 이 경계에 포함하지 않는다.
       return "studio-tiny-capability-contracts";
     }
     if (
-      id.endsWith("/src/domains/creator/studio-layers.ts")
-      || id.endsWith("/src/domains/creator/studio-work-metadata.ts")
+      id.endsWith("/src/domains/creator/layer/layers.ts")
+      || id.endsWith("/src/domains/creator/project/work-metadata.ts")
       || id.endsWith("/src/domains/creator/studio-page-review.ts")
       || id.endsWith("/src/domains/creator/studio-frame-animation-timing.ts")
-      || id.endsWith("/src/domains/creator/studio-live-adjustment-visibility.ts")
+      || id.endsWith("/src/domains/creator/live/live-adjustment-visibility.ts")
     ) {
       // These pure document models have no runtime dependencies. Review status and frame
       // timing are already needed by the editor and reused by the lazy quality inspector;

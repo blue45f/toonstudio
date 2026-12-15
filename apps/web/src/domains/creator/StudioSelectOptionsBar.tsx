@@ -23,12 +23,12 @@ import {
   studioSelectionCountChip,
 } from "./studio-commercial-residuals";
 import { STUDIO_EASE, STUDIO_FOCUS_RING } from "./studio-panel-ui";
-import { StudioToolHintTarget } from "./StudioToolHint";
+import { StudioToolHintTarget } from "./inspector/StudioToolHint";
 
 import type {
   StudioToolHintPreviewKind,
   StudioToolHintPreviewVariant,
-} from "./studio-tool-hint-preview-kind";
+} from "./inspector/tool-hint-preview-kind";
 import type { StudioToolHintSpec } from "./studio-tool-hints";
 import type { CSSProperties, ReactElement } from "react";
 

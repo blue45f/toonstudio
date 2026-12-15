@@ -5,7 +5,7 @@ import {
   inspectStudioFileCandidate,
   parseStudioRecentLocalFiles,
   studioFileExtension,
-} from "../studio-file-control-center-model";
+} from "../workspace/file-control-center-model";
 
 describe("studio file control center model", () => {
   it("recognizes the multi-part portable project extension", () => {

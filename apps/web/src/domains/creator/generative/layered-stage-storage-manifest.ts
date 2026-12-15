@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import type { StudioOpfsAssetStore } from "../studio-opfs-asset-store";
+import type { StudioOpfsAssetStore } from "../storage/opfs-asset-store";
 import { MAX_WORKBENCH_LAYER_PIXELS, MAX_WORKBENCH_NODES, validateWorkbenchDimensions, type WorkbenchDocumentState } from "./layered-stage-canvas-engine";
 import { MAX_CHARACTER_IMAGE_CHARS } from "./layered-stage-document-memory";
 import { decodeWorkbenchSnapshot, MAX_WORKBENCH_SNAPSHOT_BYTES } from "./layered-stage-document-snapshot";

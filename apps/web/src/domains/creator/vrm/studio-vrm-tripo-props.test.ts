@@ -6,7 +6,7 @@ import { Box3, Mesh, Triangle, Vector3, type Material, type Object3D } from "thr
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { describe, expect, it } from "vitest";
 
-import { listStudioObjectInsertItems } from "../studio-object-insert-catalog";
+import { listStudioObjectInsertItems } from "../workspace/object-insert-catalog";
 
 import { STUDIO_VRM_SUPPORTED_GLTF_CODEC_EXTENSIONS } from "./studio-vrm-gltf-codec-runtime";
 import { isAiGeneratedVrmPropId } from "./studio-vrm-prop-assets";

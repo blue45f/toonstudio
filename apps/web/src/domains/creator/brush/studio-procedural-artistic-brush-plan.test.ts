@@ -6,7 +6,7 @@ import {
   planStudioProceduralArtisticBrushRequest,
   type StudioProceduralArtisticBrushPlanInput,
   type StudioProceduralArtisticBrushPlanTechnique,
-} from "../studio-procedural-artistic-brush-plan";
+} from "../workspace/procedural-artistic-brush-plan";
 import {
   STUDIO_PROCEDURAL_ARTISTIC_BRUSH_CAPABILITIES,
   createStudioProceduralArtisticBrushProvider,
@@ -14,7 +14,7 @@ import {
   type StudioProceduralArtisticBrushAdapterInput,
   type StudioProceduralArtisticBrushAdapterOutput,
   type StudioProceduralArtisticSurfaceFactory,
-} from "../studio-procedural-artistic-brush-provider";
+} from "../workspace/procedural-artistic-brush-provider";
 
 function input(
   overrides: Partial<StudioProceduralArtisticBrushPlanInput> = {},

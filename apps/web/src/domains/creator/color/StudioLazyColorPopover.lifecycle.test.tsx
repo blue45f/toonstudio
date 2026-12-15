@@ -4,7 +4,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { StudioColorWorkspaceProvider } from "./StudioColorWorkspaceContext";
-import { LazyStudioColorPopover } from "../StudioLazyColorPopover";
+import { LazyStudioColorPopover } from "../workspace/StudioLazyColorPopover";
 
 vi.mock("../studio-page-lazy-ui", async () => {
   const { StudioColorPopover } = await import("../StudioColorPopover");

@@ -1,6 +1,6 @@
 import type { JSX } from "react";
 
-import type { PendingMotionTimelineSeedPayload } from "../fresh-ideas/fresh-ideas-timeline-audio-bridge";
+import type { PendingMotionTimelineSeedPayload } from "../editorial-remix/storyboard/motion-timeline-bridge";
 
 export interface MotionWebtoonStudioSeedBannerProps {
   readonly pendingMotionSeed: PendingMotionTimelineSeedPayload | null;

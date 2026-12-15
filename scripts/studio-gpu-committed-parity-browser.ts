@@ -18,8 +18,8 @@ import type { StudioGpuFrameReceipt, StudioGpuStroke } from "@/domains/creator/r
 import { STUDIO_INK_PRESSURE_MODEL_LINEAR_FULL_V1 } from "@/domains/creator/brush/studio-ink-pressure-model";
 import { createStudioWebGpuCommittedHandoff } from "@/domains/creator/render/studio-webgpu-committed-handoff";
 import { planStudioGpuDabs, StudioWebGpuEngine } from "@/domains/creator/render/studio-webgpu-engine";
-import { planStudioCausalInk } from "@/domains/creator/studio-causal-ink";
-import { fillStudioCausalInkDabs } from "@/domains/creator/studio-causal-ink-canvas";
+import { planStudioCausalInk } from "@/domains/creator/workspace/causal-ink";
+import { fillStudioCausalInkDabs } from "@/domains/creator/workspace/causal-ink-canvas";
 
 const WIDTH = 128;
 const HEIGHT = 96;

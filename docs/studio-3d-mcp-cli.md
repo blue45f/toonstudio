@@ -223,7 +223,7 @@ MCP Free Environment Pack v1은 다음 프로필을 사용했다.
 
 ## 권리 경계
 
-무료 지갑으로 생성한 배경 팩은 비상업용 출력의 권리 제한 때문에 공개 번들에서 제거했다. 기존 원고의 배경 참조는 자체 제작한 CC0 팩 `authored-v1`로 해석한다. 현재 회귀 검사는 구형 바이너리의 부재와 대체 에셋의 출처를 확인한다. [현재 배경 팩 검증](../apps/web/src/domains/creator/bg3d/studio-bg3d-environment-mcp-free-v1.test.ts)
+무료 지갑으로 생성한 배경 팩은 비상업용 출력의 권리 제한 때문에 공개 번들에서 제거했다. 기존 원고의 배경 참조는 자체 제작한 CC0 팩 `authored-v1`로 해석한다. 현재 회귀 검사는 구형 바이너리의 부재와 대체 에셋의 출처를 확인한다. [현재 배경 팩 검증](../apps/web/src/domains/creator/bg3d/studio-bg3d-environment-mcp-free.test.ts)
 
 - Terms: https://www.tripo3d.ai/terms
 - Official MCP: https://github.com/VAST-AI-Research/tripo-mcp
@@ -231,8 +231,8 @@ MCP Free Environment Pack v1은 다음 프로필을 사용했다.
 
 ## 재현·검증
 
-- Blender normalization and QA: `scripts/blender/process_tripo_mcp_environment_pack_v1.py`
-- Manifest builder: `scripts/build_tripo_mcp_environment_manifest_v1.py`
+- Blender normalization and QA: `scripts/blender/process_tripo_mcp_environment_pack.py`
+- Manifest builder: `scripts/build_tripo_mcp_environment_manifest.py`
 - Runtime and rights regression: `studio-bg3d-environment-mcp-free-v1.test.ts`
 
 검증 항목은 실제 SHA-256, 파일 크기, glTF 2.0 구조, Meshopt/WebP extension topology, embedded image dimensions, mobile budget, 외부 URI 부재, root provenance, billing receipt, rights projection, thumbnail hash를 포함한다.

@@ -17,8 +17,8 @@ import { studioCrdtElementToSceneElement, studioPageToCrdtPage, studioSceneEleme
 import { encodeStudioCrdtUpdate, STUDIO_CRDT_PROTOCOL_VERSION } from "../../../../../../apps/web/src/domains/creator/live/studio-crdt-protocol";
 import { STUDIO_CRDT_READER_CAPABILITIES } from "../../../../../../apps/web/src/domains/creator/live/studio-crdt-reader-capability";
 import { validateStudioCrdtSceneElementPayload } from "../../../../../../apps/web/src/domains/creator/live/studio-crdt-scene-schema";
+import { parseStudioProjectFile, serializeStudioProjectFile } from "../../../../../../apps/web/src/domains/creator/project/project-file";
 import { parseStudioAutosave, serializeStudioAutosave } from "../../../../../../apps/web/src/domains/creator/studio-autosave";
-import { parseStudioProjectFile, serializeStudioProjectFile } from "../../../../../../apps/web/src/domains/creator/studio-project-file";
 
 import { MemoryStudioCrdtRepository, service, services } from "./studio-crdt.service.test-support";
 

@@ -11,8 +11,8 @@ import {
   supportsActiveProjectBridge,
   writeActiveProjectContext,
 } from "./active-project-context";
-import { EXAMPLE_PROJECT_ID } from "../studio-example-project-content";
-import { SAMPLE_PROJECT_ID } from "../studio-sample-manuscript-content";
+import { EXAMPLE_PROJECT_ID } from "../workspace/example-project-content";
+import { SAMPLE_PROJECT_ID } from "../workspace/sample-manuscript-content";
 import { useProjectReturnHref } from "./use-project-return-href";
 import { useStudioProjectLibrary } from "./useStudioProjectLibrary";
 

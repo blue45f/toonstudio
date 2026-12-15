@@ -2,12 +2,12 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import type { BgPrimitive } from "../studio-background-3d-metadata";
+import type { BgPrimitive } from "../workspace/background-3d-metadata";
 import { DEFAULT_STUDIO_BG3D_MATERIAL_OVERRIDE } from "./studio-bg3d-scene-document-types";
 import {
   buildSketchUpArchitecturalComponentPrimitives,
   type SketchUpArchitecturalComponentKind,
-} from "./studio-bg3d-sketchup-full-engine";
+} from "./studio-bg3d-mesh-full-engine";
 import { StudioBg3dArchitecturalModelingPanel } from "./StudioBg3dArchitecturalModelingPanel";
 
 describe("StudioBg3dArchitecturalModelingPanel", () => {

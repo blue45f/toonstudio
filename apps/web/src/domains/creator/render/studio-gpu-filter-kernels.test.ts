@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import { applyColorBalance } from "../studio-color-balance";
-import { buildCurveChannelLuts, normalizeCurve } from "../studio-curves";
-import { buildChannelLevelsLuts } from "../studio-levels";
+import { buildCurveChannelLuts, normalizeCurve } from "../workspace/curves";
+import { buildChannelLevelsLuts } from "../workspace/levels";
 
 import {
   STUDIO_GPU_COLOR_BALANCE_OFFSETS,

@@ -1,7 +1,7 @@
 import { useEffect, useId, useMemo, useRef } from "react";
 
-import { StudioColorField } from "../StudioColorField";
-import { isEffectivelyLocked } from "../studio-layers";
+import { StudioColorField } from "../color/StudioColorField";
+import { isEffectivelyLocked } from "../layer/layers";
 import {
   applyStudioMultiTextFill,
   applyStudioMultiTextFontSize,

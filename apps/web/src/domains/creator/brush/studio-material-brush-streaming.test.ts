@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { createBrushStudioV6Program } from "../brush-lab/brush-studio-v6-engine";
-import { createBrushStudioV6ProductBrush } from "../brush-lab/brush-studio-v6-product-bridge";
+import { createBrushStudioV6Program } from "./stroke-sandbox/brush-studio-engine";
+import { createBrushStudioV6ProductBrush } from "./stroke-sandbox/brush-studio-product-bridge";
 import { runStudioSvgExportWorker } from "../export/studio-svg-export-worker-client";
 import {
   planStudioMaterialBrush, StudioMaterialBrushPlanner, StudioMaterialBrushRenderCache,

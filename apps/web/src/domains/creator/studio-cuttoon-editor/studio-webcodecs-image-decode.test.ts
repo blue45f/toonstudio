@@ -12,7 +12,7 @@ import {
   type AnimatedImageDecodeProgress,
   type DecodedImageFrameLike,
   type ImageDecoderLike,
-} from "../studio-webcodecs-image-decode";
+} from "../timeline/webcodecs-image-decode";
 
 // ── 가짜 ImageDecoder ───────────────────────────────────────────────────
 

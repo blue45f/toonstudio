@@ -9,7 +9,7 @@ import {
   STUDIO_TOOL_HINT_WARM_SWITCH_DELAY_MS,
   StudioToolHintPreferencesProvider,
   StudioToolHintTarget,
-} from "../StudioToolHint";
+} from "../inspector/StudioToolHint";
 
 function renderPair() {
   return render(

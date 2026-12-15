@@ -2,7 +2,7 @@
   "generatedAt": "2026-09-08T13:57:17.528191+00:00",
   "mainAtReview": "a1c08fa111cc79efdaaed73ab71cdcff4d3c490c",
   "sourceSha": "0a630760455ad6ddc70e038caf86224861d42b1c",
-  "sourcePatch": "scripts/experiments/recovered-20260908/source-patches/architecture.patch",
+  "sourcePatch": "scripts/experiments/ink-fluid-recovery/source-patches/architecture.patch",
   "scope": "Read-only audit of recovered shared/server ESLint, QA noise classifier, discovery timing, and ignore rules; devNavigationMs narrowly restored with parent explicit authorization after audit.",
   "sourceHunks": {
     ".dockerignore": "diff --git a/.dockerignore b/.dockerignore\nindex 5ee809011..2a618a51f 100644\n--- a/.dockerignore\n+++ b/.dockerignore\n@@ -4,7 +4,7 @@ node_modules\n dist\n **/dist\n apps/api/dist\n-public/data\n+apps/web/public\n .git\n .github\n *.log\n@@ -14,3 +14,7 @@ public/data\n .vercel\n coverage\n .DS_Store\n+crates/**/target/\n+docs/\n+tests/\n+e2e/",

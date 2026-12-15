@@ -6,7 +6,7 @@
  */
 import { useEffect, useMemo, useState } from "react";
 
-import type { StudioProjectDiagnosticSourceStorage } from "../../studio-project-diagnostic-source-store";
+import type { StudioProjectDiagnosticSourceStorage } from "../../project/project-diagnostic-source-store";
 import type { StoryworldAnalysisResult, StoryworldProject } from "../studio-storyworld-causality";
 import type { StoryworldContinuityIssue } from "../studio-storyworld-continuity";
 import { storyworldManuscriptStore } from "./studio-story-manuscript-store";

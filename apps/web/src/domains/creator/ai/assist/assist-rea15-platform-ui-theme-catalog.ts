@@ -1,4 +1,4 @@
-import { REA39_WAVE23_PLATFORM_UI_THEMES } from "./assist-rea39-wave23-platform-themes";
+import { REA39_WAVE23_PLATFORM_UI_THEMES } from "./assist-rea39-platform-themes";
 
 /* ============================================================================
  * 0. 65대 웹툰·스토리보드·3D·드로잉·번역·채색·LoRA/ControlNet·캐릭터메이커·오디오 AI 보조 플랫폼 REA 정본 카탈로그 및 UI/UX 디자인 토큰 스키마

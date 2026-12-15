@@ -10,7 +10,7 @@ import {
   type StudioExtendedBlendModeId,
 } from "../studio-extended-blend";
 
-import type { StudioImageDataLike } from "../studio-filters";
+import type { StudioImageDataLike } from "../filter/filters";
 
 /** 1×1 RGBA 픽셀 버퍼. */
 function pixel(r: number, g: number, b: number, a = 255): StudioImageDataLike {

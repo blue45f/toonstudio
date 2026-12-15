@@ -43,7 +43,7 @@ import {
   type StudioVrmProportions,
 } from "./studio-vrm-proportion-core";
 
-import type { StudioHumanoidBoneName } from "../studio-humanoid-bones";
+import type { StudioHumanoidBoneName } from "./humanoid-bones";
 import type { AvatarForgeFaceParams } from "./studio-vrm-avatar-forge";
 
 export const STUDIO_VRM_HUMANOID_RIG_VERSION = 2 as const;

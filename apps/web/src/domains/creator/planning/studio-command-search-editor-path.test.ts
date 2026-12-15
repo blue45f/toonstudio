@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { canStudioCommandExecuteFromSearch } from "../studio-command-execution-registry";
+import { canStudioCommandExecuteFromSearch } from "../hardware/command-execution-registry";
 import { searchStudio } from "../studio-command-search";
 
 import {

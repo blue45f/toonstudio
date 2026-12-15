@@ -5,17 +5,17 @@ import {
 } from "./studio-bg3d-scene-document";
 import { bakeStudioBg3dTagVisibilityIntoDocument } from "./studio-bg3d-hierarchy";
 import { studioBg3dFocalLengthToFovDegrees } from "./studio-bg3d-lens-math";
-import { isStudioLinked3dPassRevisionForScene } from "../studio-linked-3d-pass-transaction";
+import { isStudioLinked3dPassRevisionForScene } from "../workspace/linked-3d-pass-transaction";
 import {
   parseStudioLinked3dRenderDocument,
   validateStudioLinked3dRenderDocumentAgainstPage,
   type StudioLinked3dRenderElementLike,
-} from "../studio-linked-3d-render-document";
+} from "../workspace/linked-3d-render-document";
 import {
   studioShared3dStageCollectionEntries,
   type StudioShared3dStagePersistedState,
 } from "./studio-shared-3d-stage-collection-normalize";
-import type { StudioShared3dStageElementSource } from "../studio-shared-3d-stage-document";
+import type { StudioShared3dStageElementSource } from "../workspace/shared-3d-stage-document";
 
 type LinkedLayerElement = StudioLinked3dRenderElementLike & StudioShared3dStageElementSource;
 

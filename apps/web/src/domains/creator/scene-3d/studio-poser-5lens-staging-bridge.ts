@@ -6,22 +6,22 @@
  * `posePresetId`, and `headCountRatio` / `bodyPatch`) and bridges inbound packets from
  * `loadFreshIdeasBridgeEnvelope()` + session handoff storage.
  */
-import type { AnyLensId, CoreLensId } from "../fresh-ideas/fresh-ideas-contracts";
+import type { AnyLensId, CoreLensId } from "../editorial-remix/contracts";
 import {
   deconstructFreshIdeasThesis,
   ingestFreshIdeasSources,
-} from "../fresh-ideas/fresh-ideas-ingest-deconstruct";
-import { generateFiveOrthogonalLenses } from "../fresh-ideas/fresh-ideas-lenses-engine";
+} from "../editorial-remix/lenses/source-thesis-deconstruct";
+import { generateFiveOrthogonalLenses } from "../editorial-remix/lenses/orthogonal-lenses";
 import {
   FRESH_IDEAS_BRIDGE_EVENT,
   loadFreshIdeasBridgeEnvelope,
-} from "../fresh-ideas/fresh-ideas-spark-pace-bridge";
-import type { StoryboardCameraShotCode } from "../fresh-ideas/fresh-ideas-storyboard-blueprints";
+} from "../editorial-remix/pacing/spark-pace-motion-bridge";
+import type { StoryboardCameraShotCode } from "../editorial-remix/storyboard/shot-blueprints";
 import {
   buildThreeCutStoryboardSeedPacket,
   type FreshIdeasThreeCutStoryboardPacket,
   type StoryboardSeedCutV3,
-} from "../fresh-ideas/fresh-ideas-storyboard-seed-packet";
+} from "../editorial-remix/storyboard/cut-seed-packet";
 import type { StudioAsset3dMannequinPosePresetId } from "./studio-asset3d-character-lab-diorama-catalog";
 import type { StudioMannequinBodyParams } from "./studio-mannequin-model";
 

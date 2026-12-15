@@ -10,7 +10,7 @@ import {
   verifyC2paManifestIntegrity,
   type C2paProvenanceManifest,
   type C2paTrainingMiningUse,
-} from "../open-standards-publish/c2pa-provenance-and-standards";
+} from "../publishing/open-standards/c2pa-provenance-and-standards";
 import { isValidPngBytes } from "./studio-png-rights-chunk-codec";
 
 const PNG_SIGNATURE_LENGTH = 8;

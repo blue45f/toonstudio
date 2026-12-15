@@ -5,7 +5,7 @@ import {
   type StudioOffscreenRasterRunInput,
   type StudioOffscreenRasterSessionOptions,
   type StudioOffscreenRasterWorkerLike,
-} from "../studio-offscreen-raster-worker-client";
+} from "../workspace/offscreen-raster-worker-client";
 import {
   STUDIO_OFFSCREEN_RASTER_WORKER_PROTOCOL_VERSION,
   adoptStudioOffscreenPixelBuffer,
@@ -13,7 +13,7 @@ import {
   type StudioOffscreenRasterResponseMessage,
   type StudioOffscreenRasterRunMessage,
   type StudioOffscreenRasterSource,
-} from "../studio-offscreen-raster-worker-protocol";
+} from "../workspace/offscreen-raster-worker-protocol";
 
 interface MessageEventLike {
   readonly data: unknown;

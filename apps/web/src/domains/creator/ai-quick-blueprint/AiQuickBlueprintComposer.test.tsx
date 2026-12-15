@@ -9,8 +9,8 @@ import { useI18n } from "@/shared/lib/i18n";
 
 import type { MyStoryTextCompletion } from "../my-story/my-story-ai";
 import * as myStoryAiClient from "../my-story/my-story-ai-client";
-import { readStudioProjectLibrary } from "../studio-project-library-store";
-import { storyDevelopmentStorageKey } from "../studio-story-adaptation";
+import { readStudioProjectLibrary } from "../project/project-library-store";
+import { storyDevelopmentStorageKey } from "../planning/story-adaptation";
 
 import { AiQuickBlueprintComposer } from "./AiQuickBlueprintComposer";
 

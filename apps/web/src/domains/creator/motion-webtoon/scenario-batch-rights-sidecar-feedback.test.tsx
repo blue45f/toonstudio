@@ -15,8 +15,8 @@ import {
   buildComfyProvenanceRecipeSnapshot,
   clearStagedContiForLayeredStage,
 } from "../ai/studio-conti-layered-roundtrip-bridge";
-import { resetFreshIdeasBridgeEnvelope } from "../fresh-ideas/fresh-ideas-spark-pace-bridge";
-import { StudioFreshIdeasV2WorkbenchCard } from "../fresh-ideas/StudioFreshIdeasV2WorkbenchCard";
+import { resetFreshIdeasBridgeEnvelope } from "../editorial-remix/pacing/spark-pace-motion-bridge";
+import { StudioFreshIdeasV2WorkbenchCard } from "../editorial-remix/EditorialRemixWorkbenchCard";
 import {
   importDocumentComfyRecipeSidecarJson,
   saveLayerComfyRecipe,

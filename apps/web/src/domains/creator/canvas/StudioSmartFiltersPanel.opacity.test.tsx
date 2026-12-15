@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { StudioSmartFiltersPanel } from "../StudioSmartFiltersPanel";
-import type { StudioAdjustmentStack } from "../studio-adjustment-stack";
+import type { StudioAdjustmentStack } from "../filter/adjustment-stack";
 
 afterEach(cleanup);
 

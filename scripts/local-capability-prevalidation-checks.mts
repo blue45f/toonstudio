@@ -30,17 +30,12 @@ import {
 import { convertStudioAdjustmentToPsd } from "../apps/web/src/domains/creator/export/studio-psd-adjustment-export";
 import { exportPageToSvg } from "../apps/web/src/domains/creator/export/studio-svg-export";
 import { StudioCrdtDocument } from "../apps/web/src/domains/creator/live/studio-crdt-document";
+import { mergeStudioWorkspaceStates } from "../apps/web/src/domains/creator/project/workspace-three-way-merge";
 import { buildVectorPdf } from "../apps/web/src/domains/creator/render/studio-canvaskit-pdf-vector";
-import {
-  auditStudioAccessibility,
-  studioColorContrast,
-} from "../apps/web/src/domains/creator/studio-accessibility-audit";
 import {
   STUDIO_AUTOSAVE_SQLITE_NAMESPACE,
   createStudioAutosaveSqliteStore,
-} from "../apps/web/src/domains/creator/studio-autosave-sqlite-store";
-import { planStudioImport } from "../apps/web/src/domains/creator/studio-import-compatibility";
-import { openStudioLocalDatabase } from "../apps/web/src/domains/creator/studio-local-database";
+} from "../apps/web/src/domains/creator/storage/autosave-sqlite-store";
 import { convertPsdAdjustmentLayer } from "../apps/web/src/domains/creator/studio-psd-adjustment-import";
 import {
   PSD_IMPORT_MAX_DIMENSION_PX,
@@ -50,7 +45,6 @@ import {
   mapPsdBlendMode,
   preflightPsdImport,
 } from "../apps/web/src/domains/creator/studio-psd-import";
-import { mergeStudioWorkspaceStates } from "../apps/web/src/domains/creator/studio-workspace-three-way-merge";
 import {
   DEFAULT_STUDIO_WORKSPACE_STATE,
   normalizeStudioWorkspaceState,
@@ -59,10 +53,16 @@ import {
   updateStudioWorkspaceLiveLayout,
 } from "../apps/web/src/domains/creator/studio-workspaces";
 import {
+  auditStudioAccessibility,
+  studioColorContrast,
+} from "../apps/web/src/domains/creator/workspace/accessibility-audit";
+import { planStudioImport } from "../apps/web/src/domains/creator/workspace/import-compatibility";
+import { openStudioLocalDatabase } from "../apps/web/src/domains/creator/workspace/local-database";
+import {
   CLIP_BY_DESIGN_UNSUPPORTED_CODES,
   importChunkedSqliteDocument,
 } from "../packages/studio-format-gateway/src/chunked-sqlite-document";
-import { importCspToolFile, inspectCspToolFile } from "../packages/studio-format-gateway/src/csp-sut";
+import { importCspToolFile, inspectCspToolFile } from "../packages/studio-format-gateway/src/sut-brush";
 import { parseSvgToScene } from "../packages/studio-format-gateway/src/svg";
 import { buildClipDocument } from "../tests/corpus/formats/chunked-sqlite-document-fixtures";
 import {
@@ -74,12 +74,12 @@ import {
 import {
   buildAuthoredSutFixture,
   readAuthoredSutWithNodeSqlite,
-} from "../tests/corpus/formats/csp-sut-fixtures";
+} from "../tests/corpus/formats/illustration-sut-fixtures";
 import { openNodeSqlite } from "../tests/corpus/formats/node-sqlite-clip-reader";
 import {
   V12_FAULT_MATRIX_TARGETS,
   runV12RuntimeFaultMatrix,
-} from "../tests/fault-injection/v12-runtime-fault-harness";
+} from "../tests/fault-injection/runtime-fault-harness";
 
 import {
   verifyCodeScanningAndDependabotHardening,

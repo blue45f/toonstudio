@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 
-import { planOilBrushDabs } from "../studio-fx-brush";
+import { planOilBrushDabs } from "../workspace/fx-brush";
 
 import { planStudioOilRibbonCarrier } from "./studio-oil-ribbon-carrier";
 import {

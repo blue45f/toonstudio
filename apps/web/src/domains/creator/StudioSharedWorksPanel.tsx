@@ -29,9 +29,9 @@ import {
   STUDIO_SHARED_WORKS_PAGE_SIZE,
   type StudioSharedWork,
   type StudioSharedWorksRequestScope,
-} from "./studio-shared-works-client";
+} from "./workspace/shared-works-client";
 
-import type { StudioTeamRole } from "./studio-team-client";
+import type { StudioTeamRole } from "./workspace/team-client";
 
 import { Button } from "@/shared/components/ui/button";
 import { useT } from "@/shared/lib/i18n";

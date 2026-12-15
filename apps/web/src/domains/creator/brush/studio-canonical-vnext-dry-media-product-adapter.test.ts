@@ -3,11 +3,11 @@ import { describe, expect, it } from "vitest";
 import { normalizeStudioBrushDynamicsSettings } from "./studio-brush-dynamics";
 import { materializeAllStudioBrushPackSelections } from "./studio-brush-pack-runtime";
 import { resolveStudioCanonicalDryMediaSelectedElement } from "../canvas/studio-canonical-dry-media-authority";
-import { validateStudioCanonicalVNextDryMediaCompiledFrame } from "../studio-canonical-vnext-dry-media-presentation-controller";
+import { validateStudioCanonicalVNextDryMediaCompiledFrame } from "../planning/canonical-vnext-dry-media-presentation-controller";
 import {
   compileStudioCanonicalVNextDryMediaProductFrame,
   type StudioCanonicalVNextDryMediaProductCompileResult,
-} from "../studio-canonical-vnext-dry-media-product-adapter";
+} from "../planning/canonical-vnext-dry-media-product-adapter";
 
 import type { DrawEl } from "../studio-element-model";
 

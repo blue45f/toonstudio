@@ -35,7 +35,7 @@ import {
 import { anchorAssetRightsMetadata, type AnchorRights } from "./anchor-rights";
 
 import type { AnchorCaptureSet } from "./anchor-capture-set";
-import type { StudioAssetRightsMetadata } from "../studio-asset-library";
+import type { StudioAssetRightsMetadata } from "../assets/asset-library";
 
 const SHA256_HEX_PATTERN = /^[0-9a-f]{64}$/u;
 const SHOT_ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$/u;

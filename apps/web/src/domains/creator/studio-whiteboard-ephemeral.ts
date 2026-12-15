@@ -5,7 +5,7 @@
  * a full project. Pure state helpers — transport remains Studio live layer.
  */
 
-import { uid } from "./studio-id";
+import { uid } from "./workspace/studio-id";
 
 export const STUDIO_WHITEBOARD_EPHEMERAL_TTL_MS = 24 * 60 * 60 * 1000;
 

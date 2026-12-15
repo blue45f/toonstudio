@@ -3,7 +3,7 @@
  * and storage-budget estimators for Studio 3D shot-batch recovery.
  */
 
-import { compareStudioValidationStrings } from "../studio-validation-string-order";
+import { compareStudioValidationStrings } from "../workspace/validation-string-order";
 
 import {
   type StudioBg3dShotBatchImage,

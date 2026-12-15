@@ -1,6 +1,6 @@
-import { BRUSH_STUDIO_V6_RECIPE_SEEDS } from "../brush-lab/brush-studio-v6-recipe-catalog";
-import { brushStudioV6ProviderManifestForNode } from "../brush-lab/brush-studio-v6-license-profile";
-import { brushStudioV6Topology } from "../brush-lab/brush-studio-v6-topology-catalog";
+import { BRUSH_STUDIO_V6_RECIPE_SEEDS } from "./stroke-sandbox/brush-studio-recipe-catalog-lab";
+import { brushStudioV6ProviderManifestForNode } from "./stroke-sandbox/brush-studio-license-profile";
+import { brushStudioV6Topology } from "./stroke-sandbox/brush-studio-topology-catalog";
 import { studioBrushDefaultSizeProfile } from "./studio-brush-default-size-policy";
 import {
   resolveStudioBrushEngineLaneLabelKo,
@@ -8,10 +8,10 @@ import {
 } from "./studio-brush-engine-lane-catalog";
 import { studioBrushPackDescriptorById } from "./studio-brush-pack-index";
 import { describeStudioBrushRuntimeSemantics } from "./studio-brush-semantic-quality";
-import { studioV6RecipeIdFromCatalogId } from "./studio-brush-v6-id";
+import { studioV6RecipeIdFromCatalogId } from "./studio-brush-id";
 
-import type { BrushStudioV6RecipeSeed } from "../brush-lab/brush-studio-v6-recipe-catalog";
-import type { StudioBrushTrayItem } from "../studio-creative-ux";
+import type { BrushStudioV6RecipeSeed } from "./stroke-sandbox/brush-studio-recipe-catalog-lab";
+import type { StudioBrushTrayItem } from "../workspace/creative-ux";
 
 export type StudioBrushEngineStageRole =
   | "motion" | "carrier" | "tip" | "surface" | "deposition" | "pickup"

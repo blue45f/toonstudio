@@ -23,7 +23,7 @@ import {
   type StudioPackedTileInstance,
 } from "./studio-webgpu-zero-copy-pack";
 
-import type { StudioImageDataLike } from "../studio-filters";
+import type { StudioImageDataLike } from "../filter/filters";
 import type { StudioGpuRect } from "./studio-webgpu-tile-plan";
 
 export const STUDIO_MIPMAP_DEFAULT_TILE_SIZE = 512 as const;

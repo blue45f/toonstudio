@@ -23,14 +23,14 @@
 
 ## 1. 새로 만든 파일
 
-- `src/domains/creator/studio-panel-autofit.ts` — 순수 로직(DOM/Konva 의존 없음). 사각형 겹침 비율
+- `src/domains/creator/canvas/panel-autofit.ts` — 순수 로직(DOM/Konva 의존 없음). 사각형 겹침 비율
   계산 + 드롭 대상 프레임 판정 + 자격(eligibility) 판정 + `studio-fit.ts` 의 `coverFitInFrame` 을
   재사용한 최종 patch 계산.
 - `src/domains/creator/studio-panel-autofit.test.ts` — 26개 유닛 테스트, 전부 통과
   (`npx vitest run src/domains/creator/studio-panel-autofit.test.ts`).
 
 둘 다 이 상태(기존 파일 무수정)에서 `npx tsc --noEmit -p .` / `npx eslint
-src/domains/creator/studio-panel-autofit.ts src/domains/creator/studio-panel-autofit.test.ts` 클린
+src/domains/creator/canvas/panel-autofit.ts src/domains/creator/studio-panel-autofit.test.ts` 클린
 통과했다.
 
 `export` 목록:

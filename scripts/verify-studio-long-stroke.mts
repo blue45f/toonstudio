@@ -116,7 +116,7 @@ const GPU_VALIDATION_WARNING = /is invalid due to a previous error|WebGPU|GPUDev
 const DEV_MODULES = {
   catalog: "/src/domains/creator/brush/studio-brush-catalog.ts",
   autosave: "/src/domains/creator/studio-autosave.ts",
-  sqliteStore: "/src/domains/creator/studio-autosave-sqlite-store.ts",
+  sqliteStore: "/src/domains/creator/storage/autosave-sqlite-store.ts",
 } as const;
 
 interface Box { readonly x: number; readonly y: number; readonly width: number; readonly height: number }

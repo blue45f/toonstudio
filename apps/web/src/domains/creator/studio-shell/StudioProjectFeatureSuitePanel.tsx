@@ -19,20 +19,20 @@ import {
 import type { LucideIcon } from "lucide-react";
 import { useMemo, useState, type ReactNode } from "react";
 
-import { aggregateStudioAnalytics, type StudioAnalyticsEventType } from "../studio-analytics";
-import { planStudioAutomationRecipe } from "../studio-automation-recipe";
-import { auditStudioPresentation } from "../studio-presentation-layout";
-import { analyzeStudioProductionPipeline, type StudioProductionTaskStatus } from "../studio-production-pipeline";
-import { analyzeStudioStoryContinuity } from "../studio-story-bible";
-import { planStudioStoryboard, type StudioStoryBeat, type StudioStoryBeatKind } from "../studio-storyboard-planner";
-import { planStudioTemplateApplication } from "../studio-template-system";
-import { buildStudioMotionSchedule, planStudioVoiceRegeneration } from "../studio-voice-motion";
+import { aggregateStudioAnalytics, type StudioAnalyticsEventType } from "../project/analytics";
+import { planStudioAutomationRecipe } from "../project/automation-recipe";
+import { auditStudioPresentation } from "../workspace/presentation-layout";
+import { analyzeStudioProductionPipeline, type StudioProductionTaskStatus } from "../workspace/production-pipeline";
+import { analyzeStudioStoryContinuity } from "../planning/story-bible";
+import { planStudioStoryboard, type StudioStoryBeat, type StudioStoryBeatKind } from "../planning/storyboard-planner";
+import { planStudioTemplateApplication } from "../project/template-system";
+import { buildStudioMotionSchedule, planStudioVoiceRegeneration } from "../timeline/voice-motion";
 import {
   STUDIO_WEBTOON_3D_PASSES,
   planStudioWebtoon3dRender,
   type StudioWebtoon3dPass,
-} from "../studio-webtoon-3d-render";
-import { analyzeStudioWebtoonQuality } from "../studio-webtoon-quality";
+} from "../scene-3d/webtoon-3d-render";
+import { analyzeStudioWebtoonQuality } from "../workspace/webtoon-quality";
 import type { StudioProjectSection } from "../studio-project-views";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { cn } from "@/shared/lib/utils";

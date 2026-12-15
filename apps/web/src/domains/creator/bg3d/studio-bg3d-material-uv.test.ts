@@ -1,7 +1,7 @@
 import { createSceneGlbFixture, disposeSceneGlbFixtures } from "./studio-bg3d-scene-glb.test-fixture";
 import * as THREE from "three";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createStudioBg3dEditableThreeClone } from "../studio-background-3d-model";
+import { createStudioBg3dEditableThreeClone } from "../workspace/background-3d-model";
 import { DEFAULT_STUDIO_BG3D_MATERIAL_OVERRIDE, parseStudioBg3dSceneDocument, serializeStudioBg3dSceneDocument, type StudioBg3dMaterialUvTransform } from "./studio-bg3d-scene-document";
 import { applyStudioBg3dMaterialUvTransform, resolveStudioBg3dUvPaintPoint } from "./studio-bg3d-material-uv-runtime";
 import { copyStudioBg3dMaterialSettings, readStudioBg3dMaterialClipboard } from "./studio-bg3d-material-clipboard";

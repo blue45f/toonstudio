@@ -2,7 +2,7 @@
 
 > **상태: 보관(archived, 2026-11-27).** 독립 실험 앱 `apps/character-lab`은 2026-11-27에 ToonStudio 본 서비스 3D 캐릭터 셰이퍼(`/studio/character`)로 핵심 기능을 흡수한 뒤 퇴역했습니다.
 >
-> - 화풍 팩 8종 · 27채널 OKLab 색 조화 계약 → `@toonstudio/studio-project-model/character-style` 및 `apps/web/src/domains/creator/character-shaper/`
+> - 화풍 팩 8종 · 27채널 OKLab 색 조화 계약 → `@toonstudio/studio-project-model/character-style` 및 `apps/web/src/domains/creator/character-platform/sculpt-workspace/`
 > - 모듈형 캐릭터 키트 · 얼굴 필드 · 품질 게이트 계약 → `@toonstudio/studio-project-model/character-kit`
 > - Blender 제작 키트·캐릭터·소품 GLB 원본 → `data/character-studio-assets/`
 > - 기존 `/character-lab`, `/studio/character-lab` URL은 `/studio/character`로 자동 리다이렉트되며 구버전 레시피·기초 로컬 초안은 읽기 전용으로 계속 가져올 수 있습니다.

@@ -10,7 +10,7 @@ import {
   type CharacterAuthoringWorkerTask,
 } from "./character-authoring-worker-protocol";
 import { CharacterAuthoringWorkerRuntimeError, executeCharacterAuthoringTask } from "./character-authoring-worker-runtime";
-import { validateCharacterDocumentV3 } from "../document/character-document-v3";
+import { validateCharacterDocumentV3 } from "../document/character-document-document";
 import { validateCharacterGroomDocument } from "../groom/character-groom-document";
 
 export type CharacterAuthoringWorkerClientErrorCode =

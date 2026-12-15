@@ -14,10 +14,10 @@ import {
   STUDIO_FOCUS_LINE_DEFAULTS,
   STUDIO_SPEED_LINE_DEFAULTS,
 } from "./render/studio-radial-line-geometry";
-import { resizableNodeProps } from "./studio-node-props";
+import { resizableNodeProps } from "./workspace/node-props";
 
 import type { FocusLinesEl, FrameEl, SpeedLinesEl } from "./studio-element-model";
-import { STUDIO_WORK_ASSET_PLACEHOLDER_NODE, type StudioWorkAssetRenderPlaceholder } from "./studio-work-asset-render-projection";
+import { STUDIO_WORK_ASSET_PLACEHOLDER_NODE, type StudioWorkAssetRenderPlaceholder } from "./project/work-asset-render-projection";
 import type Konva from "konva";
 
 export function StudioWorkAssetPlaceholderNode({

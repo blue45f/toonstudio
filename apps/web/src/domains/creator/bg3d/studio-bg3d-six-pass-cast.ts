@@ -1,8 +1,8 @@
 import type { Object3D } from "three";
 
-import type { StudioBg3dSixPassActorPixels } from "../studio-shared-3d-insert-contract";
+import type { StudioBg3dSixPassActorPixels } from "../workspace/shared-3d-insert-contract";
 
-export type { StudioBg3dSixPassActorPixels } from "../studio-shared-3d-insert-contract";
+export type { StudioBg3dSixPassActorPixels } from "../workspace/shared-3d-insert-contract";
 type Source = Omit<StudioBg3dSixPassActorPixels, "pixels">;
 const mounted = new WeakMap<Object3D, Source>();
 

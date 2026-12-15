@@ -7,9 +7,9 @@ import {
 } from "react";
 
 import { forgetOfflineOwnerReceipt } from "../../offline/studio-offline-owner-receipt";
-import { isStudioEditorAsyncScopeCurrent } from "../../studio-editor-scope";
+import { isStudioEditorAsyncScopeCurrent } from "../../workspace/editor-scope";
 
-import type { StudioSharedDocument } from "../../studio-shared-document-client";
+import type { StudioSharedDocument } from "../../workspace/shared-document-client";
 
 export interface StudioSharedDocumentScope {
   readonly authScopeKey: string;
@@ -79,7 +79,7 @@ export function useStudioSharedDocumentRevalidation({
         });
 
       try {
-        const { getStudioSharedDocumentMeta } = await import("../../studio-shared-document-client");
+        const { getStudioSharedDocumentMeta } = await import("../../workspace/shared-document-client");
         if (!requestIsCurrent()) return;
         const fresh = await getStudioSharedDocumentMeta(workId, controller.signal);
         if (!requestIsCurrent()) return;

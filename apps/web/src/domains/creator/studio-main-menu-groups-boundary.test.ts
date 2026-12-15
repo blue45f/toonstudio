@@ -34,11 +34,11 @@ const CATALOGUE_MODULE_LINE_BUDGETS = {
   // 7대 표준 메뉴 투영은 정본 카탈로그에서 분리하되 순수 변환·파일 예산을 함께 검사한다.
   "./studio-shell/studio-standard-seven-menu-projection.ts": 200,
   // Row constructors and the spec types the table is written in.
-  "./studio-main-menu-group-spec-model.ts": 120,
+  "./workspace/main-menu-group-spec-model.ts": 120,
   // Readers over the table: order, lookup, coverage summary, shortfall list.
-  "./studio-main-menu-group-spec-coverage.ts": 120,
+  "./workspace/main-menu-group-spec-coverage.ts": 120,
   // Help's §15.3 rows. Its notes carry what each surface actually measures.
-  "./studio-main-menu-group-spec-help.ts": 120,
+  "./workspace/main-menu-group-spec-help.ts": 120,
   // Filter 의 §15.3 행. Filter 메뉴는 레지스트리 종류마다 행을 만들어 귀속 목록이 필터 카탈로그를
   // 따라 자란다. 공유 표의 상한을 올리는 대신 이 그룹을 떼어 냈다(creator 루트가 파일 수 예산에
   // 닿아 있어 filter/ 아래).
@@ -47,24 +47,24 @@ const CATALOGUE_MODULE_LINE_BUDGETS = {
   "./studio-main-menu-item-routing.ts": 160,
   // Host contract for the "open a surface that already ships" rows, and its
   // name-for-name binding to the page's handler bundle.
-  "./studio-main-menu-surface-contract.ts": 160,
+  "./workspace/main-menu-surface-contract.ts": 160,
   "./studio-main-menu-surface-bindings.ts": 160,
   "./studio-main-menu-items-document.ts": 530,
-  "./studio-main-menu-items-artwork.ts": 500,
+  "./workspace/main-menu-items-artwork.ts": 500,
   "./studio-main-menu-items-filter.ts": 500,
-  "./studio-main-menu-items-story.ts": 500,
-  "./studio-main-menu-items-workspace.ts": 500,
+  "./workspace/main-menu-items-story.ts": 500,
+  "./workspace/main-menu-items-workspace.ts": 500,
   "./studio-main-menu-items-selection.ts": 500,
-  "./studio-main-menu-items-animation.ts": 500,
-  "./studio-main-menu-items-collaboration.ts": 500,
-  "./studio-main-menu-items-production.ts": 500,
-  "./studio-main-menu-items-project.ts": 500,
-  "./studio-main-menu-items-authoring.ts": 500,
+  "./workspace/main-menu-items-animation.ts": 500,
+  "./workspace/main-menu-items-collaboration.ts": 500,
+  "./workspace/main-menu-items-production.ts": 500,
+  "./workspace/main-menu-items-project.ts": 500,
+  "./workspace/main-menu-items-authoring.ts": 500,
   // Brush left the artwork module when its §15.3 rows landed; a group whose
   // whole product is the brush should not share a cap with three others.
   "./studio-main-menu-items-brush.ts": 300,
-  "./studio-main-menu-localization.ts": 200,
-  "./studio-main-menu-unavailable.ts": 200,
+  "./workspace/main-menu-localization.ts": 200,
+  "./workspace/main-menu-unavailable.ts": 200,
 } as const;
 
 const CATALOGUE_MODULES = Object.keys(
@@ -144,7 +144,7 @@ describe("studio main-menu catalogue ownership boundary", () => {
     // 프로토콜 파사드(studio-tools-companion.ts)는 같은 이름으로 재수출만 한다.
     const companionFacade = source("./studio-tools-companion.ts");
     const companion = source("./studio-tools-companion-primary.ts");
-    const companionRuntime = source("./studio-tools-companion-runtime.ts");
+    const companionRuntime = source("./workspace/tools-companion-runtime.ts");
     const start = page.indexOf("const studioMainMenuGroups = useMemo(");
     // 메뉴 조합 useMemo 바로 다음 문장이 끝 표지다. 예전 표지(모바일 하단 막대 주석)는
     // 2026-10-03 7d0554d11에서 헬퍼 모듈로 옮겨졌다. 표지가 사라지면 slice가 파일 끝까지

@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ServiceDegradedBanner } from "./ServiceDegradedBanner";
 import { StudioSaveSyncStatusCenter } from "@/domains/creator/StudioSaveSyncStatusCenter";
-import { createEmptyOperationJournal } from "@/domains/creator/studio-operation-recovery-coordinator";
+import { createEmptyOperationJournal } from "@/domains/creator/workspace/operation-recovery-coordinator";
 
 import { useI18n } from "@/shared/lib/i18n";
 import { getActiveEditorStatusSlot, registerEditorStatusSlot, registerModalStatusSlot } from "@/shared/lib/modal-status-slot";

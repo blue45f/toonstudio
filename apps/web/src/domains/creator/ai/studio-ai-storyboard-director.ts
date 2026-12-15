@@ -20,7 +20,7 @@ import {
   type StudioStoryboardPlan,
   type StudioStoryBeat,
   type StudioStoryBeatKind,
-} from "../studio-storyboard-planner";
+} from "../planning/storyboard-planner";
 import {
   describeStudioArtistStyleTraits,
   type StudioArtistLineWeight,

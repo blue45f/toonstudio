@@ -19,7 +19,7 @@ const hudState = vi.hoisted(() => ({
   },
 }));
 
-vi.mock("../studio-view-tools-hud-loader", () => ({
+vi.mock("../workspace/view-tools-hud-loader", () => ({
   StudioViewToolsHud: (props: NonNullable<typeof hudState.props>) => {
     hudState.props = props;
     return (

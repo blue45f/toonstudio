@@ -3,8 +3,8 @@ import { ArrowUpRight, CalendarClock, Check, ChevronDown, ChevronUp, Clock, Clip
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
-import { buildReviewSessionThirtySecBrief } from "../fresh-ideas/studio-surface-meeting-brief-bridge";
-import type { StudioReviewCollaboratorRole, StudioReviewSession } from "../studio-review-workflow";
+import { buildReviewSessionThirtySecBrief } from "../editorial-remix/advisory/surface-meeting-brief-bridge";
+import type { StudioReviewCollaboratorRole, StudioReviewSession } from "../review/review-workflow";
 
 export function StudioReviewThirtySecBriefCard({
   session,

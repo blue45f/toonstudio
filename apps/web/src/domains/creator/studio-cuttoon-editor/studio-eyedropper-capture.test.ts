@@ -9,7 +9,7 @@ import {
   sampleStudioEyedropperTopLayer,
   studioEyedropperCaptureHasOpaqueCenter,
   withStudioEyedropperIsolatedLayer,
-} from "../studio-eyedropper-capture";
+} from "../color/eyedropper-capture";
 
 function fakeCanvas(width: number, height: number, rgba: readonly number[]) {
   const data = new Uint8ClampedArray(width * height * 4);

@@ -1,10 +1,10 @@
 // 선택 정렬/분배 — StudioPage 에서 추출. 팩토리가 아니라 순수 함수로, 호출 시점의
 // 렌더 값·헬퍼를 deps 로 주입해 추출 전과 동일한 클로저 의미를 유지한다.
 import { CANVAS_W } from "../studio-assets";
-import { containingPanel, elBounds } from "../studio-element-geometry";
-import { planAtomicSelectionTranslation } from "../studio-group-selection";
-import { isEffectivelyLocked } from "../studio-layers";
-import { computeAlignDeltas, computeEqualGapDeltas, unionBounds } from "../studio-selection";
+import { containingPanel, elBounds } from "../workspace/element-geometry";
+import { planAtomicSelectionTranslation } from "../workspace/group-selection";
+import { isEffectivelyLocked } from "../layer/layers";
+import { computeAlignDeltas, computeEqualGapDeltas, unionBounds } from "../selection/selection";
 
 import type { El, FrameEl } from "../studio-element-model";
 

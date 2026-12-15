@@ -18,11 +18,11 @@ vi.mock("@/domains/auth/public/session/auth-session-store", () => ({
   useSession: () => ({ ready: true, data: { user: { id: "author" } } }),
 }));
 vi.mock("@/shared/lib/i18n-bilingual-copy", () => ({ useBilingual: () => (ko: string) => ko }));
-vi.mock("../studio-local-database-runtime", () => ({ acquireStudioLocalDatabase: () => ({ kvList: mock.list }) }));
+vi.mock("../workspace/local-database-runtime", () => ({ acquireStudioLocalDatabase: () => ({ kvList: mock.list }) }));
 vi.mock("../storage/studio-local-conditional-writes", () => ({ requireStudioEnumerableKeyValueDatabase: (db: unknown) => db }));
 vi.mock("../ai/story-workspace-storage", () => ({ STORY_WORKSPACE_NAMESPACE: "stories", storyWorkspaceStorage: { read: mock.read } }));
 vi.mock("../scene-3d/story-image-gallery", () => ({ listStoryGallery: mock.gallery, readStoryGalleryImage: mock.image }));
-vi.mock("../planning/plotr/story-image-raster", () => ({ decodeStoryImage: async () => ({ width: 360, height: 240 }) }));
+vi.mock("../planning/story-beats/story-image-raster", () => ({ decodeStoryImage: async () => ({ width: 360, height: 240 }) }));
 
 const key = storyWorkspaceStorageKey(storyServerWorkspaceId("author", "work"))!;
 const source = () => ({

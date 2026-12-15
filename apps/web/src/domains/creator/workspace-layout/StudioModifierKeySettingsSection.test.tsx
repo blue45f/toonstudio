@@ -3,7 +3,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { StudioHelpHubDialog } from "../StudioHelpHubDialog";
+import { StudioHelpHubDialog } from "../inspector/StudioHelpHubDialog";
 import {
   STUDIO_RADIAL_MENU_PRESETS,
   normalizeStudioQuickActionsPreferences,

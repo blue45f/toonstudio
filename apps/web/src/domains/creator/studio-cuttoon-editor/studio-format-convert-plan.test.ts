@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { buildConvertPlan } from "../studio-format-convert-plan";
+import { buildConvertPlan } from "../workspace/format-convert-plan";
 
 describe("studio-format-convert-plan", () => {
   it("지원 경로는 단계를 돌려준다", () => {

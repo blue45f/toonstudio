@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { createStudioLocalizationUnit } from "../studio-localization-workflow";
+import { createStudioLocalizationUnit } from "../localization/localization-workflow";
 import {
   updateStudioProjectAssets,
   updateStudioProjectLocalization,
   updateStudioProjectStory,
-} from "../studio-project-feature-adapters";
-import { ensureStudioProjectWorkspaceState } from "../studio-project-workspace-store";
+} from "../project/project-feature-adapters";
+import { ensureStudioProjectWorkspaceState } from "../project/project-workspace-store";
 
 class MemoryStorage {
   private readonly values = new Map<string, string>();

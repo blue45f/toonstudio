@@ -1,4 +1,4 @@
-import { tryWasmTonalColorOpInPlace } from "./wasm64-runtime-bridge/studio-wasm64-production-drawing-bridge";
+import { tryWasmTonalColorOpInPlace } from "./wasm64/runtime-bridge/studio-wasm64-production-drawing-bridge";
 /**
  * Studio Color Balance Engine
  * 포토샵 "색상 균형(Color Balance)" 보정 — 그림자/중간톤/하이라이트별 R·G·B 채널을
@@ -7,7 +7,7 @@ import { tryWasmTonalColorOpInPlace } from "./wasm64-runtime-bridge/studio-wasm6
  * 전부 순수·결정적(랜덤 없음).
  */
 
-import type { StudioImageDataLike } from "./studio-filters";
+import type { StudioImageDataLike } from "./filter/filters";
 
 // ---------------------------------------------------------------------------
 // 파라미터 타입·기본값·범위

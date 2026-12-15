@@ -24,14 +24,14 @@ import {
   STUDIO_PAPER_PRESET_IDS_V1,
   getStudioPaperPresetV1,
   samplePaperHeightV1,
-} from "./studio-paper-media-profile-v1";
+} from "./studio-paper-media-profile";
 
 import type { StudioBrushR8TextureGrainSource } from "./studio-brush-r8-grain-asset-contract";
 import type {
   StudioBrushR8GrainHydrationResult,
   StudioBrushR8GrainRegistry,
 } from "./studio-brush-r8-grain-runtime";
-import type { StudioPaperPresetIdV1 } from "./studio-paper-media-profile-v1";
+import type { StudioPaperPresetIdV1 } from "./studio-paper-media-profile";
 
 export const STUDIO_PAPER_MEDIA_R8_GRAIN_VERSION_V1 = 1 as const;
 

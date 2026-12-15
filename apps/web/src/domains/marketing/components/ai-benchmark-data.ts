@@ -183,8 +183,8 @@ export const AI_BENCHMARK_DATASET: DomainBenchmarkDataset = {
         en: "Implemented zero-fee local Watershed flatting and PatchMatch repair so creators keep crisp hand-drawn ink without IP or credit overhead.",
       },
       evidencePaths: [
-        "apps/web/src/domains/creator/imaging-pro/studio-watershed-lineart-colorizer.ts",
-        "apps/web/src/domains/creator/imaging-pro/studio-patchmatch-inpaint-and-freqsep.ts",
+        "apps/web/src/domains/creator/raster-imaging/studio-watershed-lineart-colorizer.ts",
+        "apps/web/src/domains/creator/raster-imaging/studio-patchmatch-inpaint-and-freqsep.ts",
       ],
     },
     {
@@ -196,7 +196,7 @@ export const AI_BENCHMARK_DATASET: DomainBenchmarkDataset = {
         en: "Paired a fail-closed Rights BOM export validator with a creator model router and cost cap to prevent silent licensing gaps.",
       },
       evidencePaths: [
-        "apps/web/src/domains/creator/delivery-pack/rights-bom-validator.ts",
+        "apps/web/src/domains/creator/publishing/delivery-archive/rights-bom-validator.ts",
         "apps/web/src/domains/creator/ai/assist/assist-creator-model-router.ts",
       ],
     },

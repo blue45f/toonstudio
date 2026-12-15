@@ -20,7 +20,7 @@ vi.mock("./studio-offline-owner-receipt", async (importOriginal) => ({
 }));
 
 // 실제 figure의 마운트·해제를 검사한다. 원고나 파일을 만들지 않고 워커의 읽기 결과만 제공한다.
-vi.mock("../studio-autosave-opfs-session", () => ({
+vi.mock("../storage/autosave-opfs-session", () => ({
   createStudioAutosaveOpfsSession: () => ({
     readLatest: () => ({
       state: "snapshot", savedAt: "2026-11-23T00:00:00.000Z",
@@ -29,7 +29,7 @@ vi.mock("../studio-autosave-opfs-session", () => ({
     dispose: () => undefined,
   }),
 }));
-vi.mock("../studio-autosave-sqlite-store", () => ({ acquireStudioAutosaveSqliteStore: () => ({ read: () => null }) }));
+vi.mock("../storage/autosave-sqlite-store", () => ({ acquireStudioAutosaveSqliteStore: () => ({ read: () => null }) }));
 vi.mock("../studio-page-lazy-ui", () => ({ StudioPageThumbnail: () => null }));
 
 const onlineDescriptor = Object.getOwnPropertyDescriptor(navigator, "onLine");

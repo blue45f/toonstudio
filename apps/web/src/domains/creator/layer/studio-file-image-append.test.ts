@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
-import { isStudioEditorMutationContinuationAllowed, type StudioEditorMutationTicket } from "../studio-editor-scope";
+import { isStudioEditorMutationContinuationAllowed, type StudioEditorMutationTicket } from "../workspace/editor-scope";
 import type { FrameEl } from "../studio-element-model";
 import { resolveStudioFileImageAppend } from "./studio-file-image-append";
-import type { PageState } from "../studio-page-state";
+import type { PageState } from "../project/page-state";
 
 const first: FrameEl = { id: "frame", type: "frame", x: 10, y: 15, width: 100, height: 90 };
 const remote: FrameEl = { ...first, id: "second" };

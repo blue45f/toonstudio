@@ -1,8 +1,8 @@
 import { Check } from "lucide-react";
 import { useRef, type KeyboardEvent } from "react";
 
-import { STUDIO_COLOR_VISION_HINTS } from "./studio-color-vision-coach";
-import { StudioToolHintTarget } from "./StudioToolHint";
+import { STUDIO_COLOR_VISION_HINTS } from "./color/color-vision-coach";
+import { StudioToolHintTarget } from "./inspector/StudioToolHint";
 
 import type { CvdMode } from "./studio-color-vision-model";
 

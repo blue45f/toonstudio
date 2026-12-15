@@ -1,7 +1,7 @@
 import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { Suspense, useId, useMemo } from "react";
 
-import { StudioBlendModeListbox } from "./StudioBlendModeListbox";
+import { StudioBlendModeListbox } from "./layer/StudioBlendModeListbox";
 import { STUDIO_LAYER_BLEND_MODE_OPTIONS } from "./studio-blend-preview";
 
 import {
@@ -15,21 +15,21 @@ import { listTextFlowShapes } from "./lettering/studio-text-shape-flow";
 import { localizeStudioRasterToolAvailability } from "./render/studio-raster-tool-reason-localization";
 import { StudioSelectionBrushControl } from "./brush/StudioSelectionBrushControl";
 import { CANVAS_W } from "./studio-assets";
-import { collectStudioDocumentColors } from "./studio-document-colors";
-import { containingPanel } from "./studio-element-geometry";
-import { elementLabel } from "./studio-element-label";
-import { executeStudioInspectorArmedToggle } from "./studio-inspector-tool-transition";
-import { groupOfItem } from "./studio-layers";
+import { collectStudioDocumentColors } from "./project/document-colors";
+import { containingPanel } from "./workspace/element-geometry";
+import { elementLabel } from "./workspace/element-label";
+import { executeStudioInspectorArmedToggle } from "./inspector/inspector-tool-transition";
+import { groupOfItem } from "./layer/layers";
 import {
   StudioBubbleTailControls,
   StudioBubbleAnchorPanel,
   StudioExtendedBlendPanel,
 } from "./studio-page-lazy-ui";
-import { normalizeSkewPatch } from "./studio-skew";
+import { normalizeSkewPatch } from "./workspace/skew";
 import { TypographyConceptIcon } from "./components/StudioDrawingConceptIcons";
-import { StudioColorField } from "./StudioColorField";
+import { StudioColorField } from "./color/StudioColorField";
 import { StudioInspectorBubbleAppearanceControls } from "./StudioInspectorBubbleAppearanceControls";
-import { StudioInspectorBubbleShapeControls } from "./StudioInspectorBubbleShapeControls";
+import { StudioInspectorBubbleShapeControls } from "./inspector/StudioInspectorBubbleShapeControls";
 import { StudioInspectorFocusSpeedFrameControls } from "./StudioInspectorFocusSpeedFrameControls";
 import { StudioInspectorSelectedImageTools } from "./StudioInspectorImageToolsSection";
 import { StudioInspectorOrderAlignSection } from "./StudioInspectorOrderAlignSection";
@@ -42,12 +42,12 @@ import { StudioInspectorTypographySection } from "./StudioInspectorTypographySec
 import { StudioInspectorMutationLockNotice } from "./StudioInspectorUtilityPanels";
 import { StudioPanelLoading } from "./StudioLazySurfaceFallback";
 import { StudioRasterToolRecoveryPanel } from "./StudioRasterToolRecoveryPanel";
-import { StudioSkewPanel } from "./StudioSkewPanel";
+import { StudioSkewPanel } from "./workspace/StudioSkewPanel";
 import { STUDIO_LAYER_BLEND_I18N_KO } from "./layer/studio-layer-blend-i18n";
 
 import type { El } from "./studio-element-model";
 import type { StudioInspectorAsideModel } from "./useStudioInspectorAsideModel";
-import type { StudioInspectorTabA11y } from "./studio-inspector-tab-a11y";
+import type { StudioInspectorTabA11y } from "./inspector/inspector-tab-a11y";
 
 
 import { cn } from "@/shared/lib/utils";

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { createEmptyStudioCommentsDocument, normalizeStudioCommentsDocument, serializeStudioCommentsDocument,
-  type StudioCommentsDocument } from "../studio-comments";
+  type StudioCommentsDocument } from "../review/comments";
 import { readProductionReviewLocalState, writeProductionReviewLocalState,
   type ProductionReviewLocalScope } from "./production-review-local-state";
 

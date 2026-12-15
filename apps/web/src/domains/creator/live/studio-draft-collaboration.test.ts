@@ -11,7 +11,7 @@ import {
   type StudioDraftCollaborationIdentity,
   type StudioDraftCollaborationIdentityRepository,
   type StudioDraftCollaborationTemporaryRoom,
-} from "../studio-draft-collaboration";
+} from "../workspace/draft-collaboration";
 
 const NOW = Date.parse("2026-07-26T00:00:00.000Z");
 const UUIDS = {

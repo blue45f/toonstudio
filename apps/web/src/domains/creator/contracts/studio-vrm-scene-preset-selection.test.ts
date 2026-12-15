@@ -1,8 +1,8 @@
 import { isWorkVrmCutActorScene } from "@toonstudio/contracts/studio-work-vrm-cut-scene-shape";
 import { describe, expect, it } from "vitest";
-import { createStudioScene3dDocument } from "../scene3d/studio-scene3d-document";
-import { createStudioScene3dVersionedCut, parseStudioScene3dCutSource } from "../scene3d/studio-scene3d-shot-versions";
-import { buildStudioProjectArchive, importStudioProjectArchive } from "../studio-project-archive";
+import { createStudioScene3dDocument } from "../scene-3d/core-runtime/studio-scene3d-document";
+import { createStudioScene3dVersionedCut, parseStudioScene3dCutSource } from "../scene-3d/core-runtime/studio-scene3d-shot-versions";
+import { buildStudioProjectArchive, importStudioProjectArchive } from "../project/project-archive";
 import {
   createDefaultStudioVrmSceneDocument, migrateStudioVrmLegacyMetadata, parseStudioVrmSceneDocument,
   serializeStudioVrmSceneDocument,

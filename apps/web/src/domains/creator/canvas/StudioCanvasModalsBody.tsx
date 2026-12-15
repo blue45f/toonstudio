@@ -9,14 +9,14 @@ import {
   dialogueTranslationCoverage,
 } from "../lettering/studio-dialogue-translate";
 import { useStudioDialogueOcrImport } from "../lettering/useStudioDialogueOcrImport";
-import { moveKeyframe, removeKeyframe, removeTrack, resolveTimelineComposite, type AnimationTimelineDoc } from "../studio-anim-tracks";
+import { moveKeyframe, removeKeyframe, removeTrack, resolveTimelineComposite, type AnimationTimelineDoc } from "../timeline/anim-tracks";
 import { defaultStudioAppSettings, type StudioAppSettings, type StudioAppSettingsTab } from "../studio-app-settings";
-import { elementLabel } from "../studio-element-label";
-import { MAX_ANIM_FRAMES, type OnionSkinSettings } from "../studio-frame-animation";
-import { computeHistoryBrushAvailability } from "../studio-history-brush";
-import { isEffectivelyHidden, isEffectivelyLocked, type LayerGroup } from "../studio-layers";
-import { createEmptyDocumentMaster, togglePageHideMaster, type DocumentMaster } from "../studio-master-page";
-import type { PageState } from "../studio-page-state";
+import { elementLabel } from "../workspace/element-label";
+import { MAX_ANIM_FRAMES, type OnionSkinSettings } from "../timeline/frame-animation";
+import { computeHistoryBrushAvailability } from "../workspace/history-brush";
+import { isEffectivelyHidden, isEffectivelyLocked, type LayerGroup } from "../layer/layers";
+import { createEmptyDocumentMaster, togglePageHideMaster, type DocumentMaster } from "../workspace/master-page";
+import type { PageState } from "../project/page-state";
 import {
   StudioAnimTimelinePanel,
   StudioAppSettingsPanel,

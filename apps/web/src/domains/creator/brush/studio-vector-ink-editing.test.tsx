@@ -10,7 +10,7 @@ import {
 } from "./studio-line-width-adjust";
 import { StudioLineWidthAdjustmentPanel } from "./StudioLineWidthAdjustmentPanel";
 import type { DrawEl } from "../studio-element-model";
-import { planStudioVectorEraseToIntersectionApply } from "../studio-vector-erase-to-intersection-apply";
+import { planStudioVectorEraseToIntersectionApply } from "../drawing/vector-erase-to-intersection-apply";
 
 describe("P1-11 벡터 잉크 편집 (교차점 지우기 · 선 굵기 비파괴 수정 · 원본 복원)", () => {
   beforeEach(() => {

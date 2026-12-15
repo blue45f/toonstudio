@@ -1,10 +1,10 @@
 import { z } from "zod";
 
-import { acquireProductStudioAssetCasStore } from "../studio-asset-library-sqlite-opfs-repository";
-import { acquireStudioLocalDatabase } from "../studio-local-database-runtime";
+import { acquireProductStudioAssetCasStore } from "../assets/asset-library-sqlite-opfs-repository";
+import { acquireStudioLocalDatabase } from "../workspace/local-database-runtime";
 
-import type { StudioLocalDatabase } from "../studio-local-database";
-import type { StudioOpfsAssetStore } from "../studio-opfs-asset-store";
+import type { StudioLocalDatabase } from "../workspace/local-database";
+import type { StudioOpfsAssetStore } from "../storage/opfs-asset-store";
 import type { StudioBotRecording } from "./studio-virtual-space-bot-recording";
 
 const recordingSchema = z.object({

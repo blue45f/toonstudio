@@ -1,20 +1,20 @@
 import { r3c07StatusText } from "./status-i18n/studio-panel-extended-status-i18n-core";
 import { type ComponentProps, lazy, Suspense } from "react";
 
-import { studioMobileSheetSizeStyle } from "./studio-mobile-sheet-snap";
+import { studioMobileSheetSizeStyle } from "./hardware/mobile-sheet-snap";
 
-import type { StudioMobileSheetSnap } from "./studio-mobile-sheet-snap";
+import type { StudioMobileSheetSnap } from "./hardware/mobile-sheet-snap";
 
 import { cn } from "@/shared/lib/utils";
 
 const LazyStudioMobileSheetHandle = lazy(() =>
-  import("./StudioMobileSheetHandle").then(({ StudioMobileSheetHandle }) => ({
+  import("./hardware/StudioMobileSheetHandle").then(({ StudioMobileSheetHandle }) => ({
     default: StudioMobileSheetHandle,
   }))
 );
 
 export function StudioMobileSheetHandleBoundary(
-  props: ComponentProps<typeof import("./StudioMobileSheetHandle").StudioMobileSheetHandle>
+  props: ComponentProps<typeof import("./hardware/StudioMobileSheetHandle").StudioMobileSheetHandle>
 ) {
   return (
     <Suspense fallback={<div aria-hidden className="min-h-11 lg:hidden" />}>

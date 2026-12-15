@@ -1,5 +1,5 @@
 import { hasStudioBg3dSixPassAutosaveMarkers } from "../studio-cuttoon-editor/runtime/bg3d-six-pass/studio-bg3d-six-pass-persistence-markers";
-import { planStudioImport } from "../studio-import-compatibility";
+import { planStudioImport } from "../workspace/import-compatibility";
 import { createSecureRandomUuid } from "@/shared/lib/secure-random-id";
 
 import {
@@ -19,7 +19,7 @@ import {
   type StudioDocumentKind,
   type StudioDocumentWorkspace,
   type StudioProjectDocumentEntry,
-} from "../studio-project-document-store";
+} from "../project/project-document-store";
 import {
   archiveStudioProject,
   createStudioProject,
@@ -31,7 +31,7 @@ import {
   writeSerializedStudioProjectLibrary,
   type StudioProjectKind,
   type StudioProjectLibraryEntry,
-} from "../studio-project-library-store";
+} from "../project/project-library-store";
 import { readStudioZipArchive } from "../studio-zip-reader";
 import {
   ensureStudioSaveProfile,

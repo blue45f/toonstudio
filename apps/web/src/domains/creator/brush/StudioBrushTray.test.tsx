@@ -9,10 +9,10 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { STUDIO_BRUSH_QUARANTINED_PRESET_IDS } from "./studio-brush-quarantine";
-import { STUDIO_V6_BRUSH_CATALOG_ITEMS } from "./studio-brush-v6-catalog";
+import { STUDIO_V6_BRUSH_CATALOG_ITEMS } from "./studio-brush-catalog-brush";
 import { StudioBrushTray } from "./StudioBrushTray";
 
-import type { StudioBrushTrayItem } from "../studio-creative-ux";
+import type { StudioBrushTrayItem } from "../workspace/creative-ux";
 
 const traySource = readFileSync(
   resolve(process.cwd(), "apps/web/src/domains/creator/brush/StudioBrushTray.tsx"),

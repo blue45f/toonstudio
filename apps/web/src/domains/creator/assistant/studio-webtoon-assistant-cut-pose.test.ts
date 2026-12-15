@@ -8,7 +8,7 @@ import {
   type StudioWebtoonAssistantCutPoseHost,
 } from "./studio-webtoon-assistant-cut-pose";
 
-import type { PageState } from "../studio-page-state";
+import type { PageState } from "../project/page-state";
 
 function page(id: string, extra: Partial<PageState> & { posePresetId?: string } = {}): PageState {
   return { id, elements: [], bg: "paper", bgGrad: null, canvasH: 1200, ...extra };

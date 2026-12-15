@@ -34,7 +34,7 @@ import {
   runAssistScrollPaceSilentBeatRhythmDirector,
   runAssistSubsurfaceScatteringTearSpecularLockDirector,
   runAssistTattooStigmaUvTopologyLockDirector,
-} from "./assist/assist-phase6-ecosystem-suite";
+} from "./assist/assist-ecosystem-suite";
 import {
   appendStageDirectionToCut,
   buildDeterministicActingSfxReport,

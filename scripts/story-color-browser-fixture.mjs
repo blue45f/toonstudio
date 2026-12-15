@@ -3,14 +3,14 @@ export function storyColorFixtureModule(png) {
   return `
 import React,{useState} from 'react';
 import {createRoot} from 'react-dom/client';
-import {StoryColorWorkbench} from '/src/domains/creator/planning/plotr/StoryColorWorkbench.tsx';
-import {storyColorStorage,storyColorScopeKey} from '/src/domains/creator/planning/plotr/story-color-storage.ts';
-import {createPlotrDocumentFromTemplate,loadPlotrDocument,savePlotrDocument,plotrStorageKey} from '/src/domains/creator/planning/plotr/plotr-device-store.ts';
-import {createStudioProjectWithInitialDocument} from '/src/domains/creator/studio-project-creation.ts';
-import {acquireStudioLocalDatabase,probeStudioLocalDatabaseRuntime} from '/src/domains/creator/studio-local-database-runtime.ts';
+import {StoryColorWorkbench} from '/src/domains/creator/planning/story-beats/StoryColorWorkbench.tsx';
+import {storyColorStorage,storyColorScopeKey} from '/src/domains/creator/planning/story-beats/story-color-storage.ts';
+import {createPlotrDocumentFromTemplate,loadPlotrDocument,savePlotrDocument,plotrStorageKey} from '/src/domains/creator/planning/story-beats/story-beat-device-store.ts';
+import {createStudioProjectWithInitialDocument} from '/src/domains/creator/project/project-creation.ts';
+import {acquireStudioLocalDatabase,probeStudioLocalDatabaseRuntime} from '/src/domains/creator/workspace/local-database-runtime.ts';
 import {getAuthUserId,getAuthSessionRevision,emitSession} from '/src/domains/auth/public/session/auth-session-state.ts';
-import {getProductStudioAssetLibraryRepository} from '/src/domains/creator/studio-asset-library-sqlite-opfs-repository.ts';
-import {exportCompletedStoryColorArchive,stageCompletedStoryColorArchive} from '/src/domains/creator/planning/plotr/story-color-archive.ts';
+import {getProductStudioAssetLibraryRepository} from '/src/domains/creator/assets/asset-library-sqlite-opfs-repository.ts';
+import {exportCompletedStoryColorArchive,stageCompletedStoryColorArchive} from '/src/domains/creator/planning/story-beats/story-color-archive.ts';
 import {sha256HexPortable} from '/src/shared/lib/sha256-portable.ts';
 import {useTheme} from '/src/shared/lib/theme.ts';
 import '/src/app/styles/globals.css';import '/src/app/styles/design-themes.css';import '/src/app/styles/unified-theme-contract.css';

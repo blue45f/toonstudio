@@ -10,17 +10,17 @@ import { studioLiveBrushPressure } from "../brush/studio-draw-rendering";
 import { requireStudioDrawingPointerTransport } from "../brush/studio-drawing-pointer-transport";
 import { studioInkFallbackPressure } from "../brush/studio-ink-pressure-model";
 import { isStudioBrushCursorMode } from "../canvas/studio-canvas-cursor";
-import { transitionFixedRateStrokeFilter } from "../studio-fixed-rate-stroke-filter";
+import { transitionFixedRateStrokeFilter } from "../workspace/fixed-rate-stroke-filter";
 import {
   advanceFixedRateStrokeFrameClock,
   advanceFixedRateStrokeSampleClockFloor,
-} from "../studio-fixed-rate-stroke-frame-pump";
-import type { StudioLowLatencyPredictor as StudioLowLatencyPredictorInstance } from "../studio-lowlatency-predictor";
+} from "../workspace/fixed-rate-stroke-frame-pump";
+import type { StudioLowLatencyPredictor as StudioLowLatencyPredictorInstance } from "../workspace/lowlatency-predictor";
 import { CANVAS_W } from "../studio-assets";
-import { STUDIO_POINTER_PREDICTION_ENABLED } from "../studio-page-shell-runtime";
+import { STUDIO_POINTER_PREDICTION_ENABLED } from "../project/page-shell-runtime";
 import { isStudioStrokePointerEvent } from "../canvas/studio-pointer-input";
 import { canCollectStudioPointerPredictionsForActiveTail } from "../canvas/studio-pointer-prediction-capability";
-import { replaceStudioRawPenInkPreview } from "../studio-raw-pen-ink-preview";
+import { replaceStudioRawPenInkPreview } from "../workspace/raw-pen-ink-preview";
 import type { DrawEl } from "../studio-element-model";
 import { recordStudioDrawingStabilityCounts } from "./studio-cuttoon-drawing-stability-telemetry";
 import { planStudioStrokeCancelOrAbortRecovery } from "./studio-cuttoon-stroke-interruption-guard";
@@ -176,7 +176,7 @@ export function bindStudioCuttoonStagePointersPublish(
     if (lowLatencyPredictor) return lowLatencyPredictor;
     if (!lowLatencyPredictorLoadStarted) {
       lowLatencyPredictorLoadStarted = true;
-      void import("../studio-lowlatency-predictor")
+      void import("../workspace/lowlatency-predictor")
         .then((mod) => {
           lowLatencyPredictor = new mod.StudioLowLatencyPredictor({
             maxHorizonMs: 16,

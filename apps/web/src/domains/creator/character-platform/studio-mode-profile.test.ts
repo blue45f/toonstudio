@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { studioDocumentWorkspaces } from "../studio-project-document-store";
-import { STUDIO_PROJECT_KINDS } from "../studio-project-library-reader";
+import { studioDocumentWorkspaces } from "../project/project-document-store";
+import { STUDIO_PROJECT_KINDS } from "../project/project-library-reader";
 import {
   STUDIO_MODE_PROFILES,
   resolveStudioRuntimeMode,
   studioModeProfile,
-} from "../studio-mode-profile";
+} from "../workspace/mode-profile";
 
 describe("studio mode profiles", () => {
   it("covers every project kind with a valid document workspace", () => {

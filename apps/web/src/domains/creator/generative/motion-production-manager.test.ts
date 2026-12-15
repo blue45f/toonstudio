@@ -4,9 +4,9 @@ import { AppApiError } from "@/platform/api-error";
 import { createMotionProductionManager, withMotionSubmissionLock } from "./motion-production-manager";
 import { initialMotionFields, buildMotionPayload, motionInputFingerprint, motionJobSchema, motionScope, type MotionJob, type MotionOperation } from "./motion-production-contract";
 import { createMotionProductionRepository, type MotionProductionRepository } from "./motion-production-store";
-import { createStudioOpfsAssetStore } from "../studio-opfs-asset-store";
+import { createStudioOpfsAssetStore } from "../storage/opfs-asset-store";
 import { createStudioOpfsMemoryFileSystem } from "../studio-opfs-filesystem";
-import type { StudioAsyncKeyValueStore } from "../studio-local-database";
+import type { StudioAsyncKeyValueStore } from "../workspace/local-database";
 import type { MotionTaskStatus } from "./motion-production-client";
 
 vi.mock("@/platform/api", () => ({ apiPath: (path: string) => "/api" + path, api: {} }));

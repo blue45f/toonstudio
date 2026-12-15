@@ -3,7 +3,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { StudioCompanionNavigator } from "../StudioCompanionNavigator";
+import { StudioCompanionNavigator } from "../workspace/StudioCompanionNavigator";
 
 import { useI18n } from "@/shared/lib/i18n";
 

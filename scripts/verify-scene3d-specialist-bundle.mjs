@@ -7,9 +7,9 @@ export const SCENE3D_SPECIALIST_BUNDLE_ENTRIES = Object.freeze({
   app: "index.html",
   studio: "src/domains/creator/studio-legacy-editor-adapter.tsx",
   editor: "src/domains/creator/bg3d/StudioBackground3D.tsx",
-  tools: "src/domains/creator/scene3d/specialists/StudioScene3dAssetToolsPanel.tsx",
-  reference: "src/domains/creator/scene3d/specialists/StudioScene3dSplatReferencePanel.tsx",
-  spark: "src/domains/creator/scene3d/specialists/splat-reference-runtime.ts",
+  tools: "src/domains/creator/scene-3d/core-runtime/specialists/StudioScene3dAssetToolsPanel.tsx",
+  reference: "src/domains/creator/scene-3d/core-runtime/specialists/StudioScene3dSplatReferencePanel.tsx",
+  spark: "src/domains/creator/scene-3d/core-runtime/specialists/splat-reference-runtime.ts",
 });
 /** Numeric size approval must never permit optional engines to become eager. */
 export function verifyScene3dSpecialistBundle(manifest, files) {

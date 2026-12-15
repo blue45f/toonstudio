@@ -15,7 +15,7 @@ import {
 } from "lucide-react";
 import { Suspense, useCallback, useRef } from "react";
 
-import { StudioMenuPopoverHeader, StudioMenuSubtabs } from "../studio-chrome-ui";
+import { StudioMenuPopoverHeader, StudioMenuSubtabs } from "../workspace/chrome-ui";
 import {
   StudioAdvancedAiTools,
   StudioAiAssistHub,
@@ -53,8 +53,8 @@ import { StudioProductionWorkflowPanel } from "./StudioProductionWorkflowPanel";
 import { StudioCreatorCopilotAndStyleSyncDrawer } from "./StudioCreatorCopilotAndStyleSyncDrawer";
 import { StudioComicWorldDraftButton } from "./world/StudioComicWorldDraftButton";
 
-import type { StudioMenu } from "../studio-editor-tool-model";
-import type { StudioServerAiProviderPreference } from "../studio-server-ai-client";
+import type { StudioMenu } from "../workspace/editor-tool-model";
+import type { StudioServerAiProviderPreference } from "../workspace/server-ai-client";
 import type { StudioAiEpisodeProductionPlan } from "./studio-ai-episode-production-director";
 import type { StudioToolBeltContentProps } from "../StudioToolBeltContent";
 

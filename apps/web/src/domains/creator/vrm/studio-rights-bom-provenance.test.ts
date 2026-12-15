@@ -7,7 +7,7 @@ import {
   generateProvenanceCertificate,
   removeRightsBomItem,
   type RightsBomItem,
-} from "../studio-rights-bom-provenance";
+} from "../publishing/rights-bom-provenance";
 
 describe("Studio Rights BOM & Provenance Engine", () => {
   const fontItem: RightsBomItem = {

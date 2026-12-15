@@ -11,7 +11,7 @@ import {
   type CleanroomColorDropControllerOptions,
   type ColorDropToleranceMappingOptions,
   type ColorDropToleranceSnapshot,
-} from "../drawing-pro/studio-quickshape-and-colordrop";
+} from "./colordrop-quickshape/studio-quickshape-and-colordrop";
 
 export interface PressureCurveControlPoints {
   /** 첫 번째 제어점 (x1, y1), 각 0..1 범위 */

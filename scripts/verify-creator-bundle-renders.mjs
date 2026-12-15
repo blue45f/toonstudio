@@ -140,7 +140,7 @@ try {
       if (!entry) throw new Error("실제 전달 카탈로그에 신규 소재가 없습니다.");
       const record = await delivery.createStudioBundleImageRecord(entry);
       return { id: record.id, contentHash: record.contentHash, bundleSourceCredit: record.bundleSourceCredit };
-    }, { assetId: id, moduleUrl: `${origin.origin}/src/domains/creator/studio-bundle-asset-delivery.ts` });
+    }, { assetId: id, moduleUrl: `${origin.origin}/src/domains/creator/workspace/bundle-asset-delivery.ts` });
     assert.deepEqual(delivered, { id: `bundle:${id}`, contentHash: credit.contentHash, bundleSourceCredit: credit });
     assert.deepEqual(await page.locator("canvas").evaluate(canvas => ({ width: canvas.width, height: canvas.height })), decoded);
     await checkOverflow(`${scope}:${id}:inserted`);

@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   addStudioCommentThread,
   createEmptyStudioCommentsDocument,
-} from "../studio-comments";
+} from "../review/comments";
 
 import { StudioLiveRoom } from "./studio-live-collaboration-room";
 import { StudioLiveQuickCollaborationControls } from "./StudioLiveQuickCollaborationControls";

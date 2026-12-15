@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { DEFAULT_PAGE_GRADE } from "../studio-page-grade";
+import { DEFAULT_PAGE_GRADE } from "../project/page-grade";
 
-import type { PageState } from "../studio-page-state";
+import type { PageState } from "../project/page-state";
 import type Konva from "konva";
 
 import {

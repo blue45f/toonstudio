@@ -577,7 +577,7 @@ export const ENGINEERING_ATLAS_WEB_PLATFORM_SURFACE: readonly EngineeringAtlasEn
         paths: [
           "apps/web/src/domains/creator/lettering/studio-kinsoku-line-break.ts",
           "apps/web/src/domains/creator/lettering/studio-localization-overflow-gate.ts",
-          "apps/web/src/domains/creator/StudioDialogueTranslatePanel.tsx",
+          "apps/web/src/domains/creator/lettering/StudioDialogueTranslatePanel.tsx",
         ],
         route: "/studio",
       },

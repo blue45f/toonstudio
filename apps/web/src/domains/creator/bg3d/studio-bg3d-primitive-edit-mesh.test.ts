@@ -7,7 +7,7 @@ import { analyzeStudioEditableMeshIntegrity, readStudioMeshFaceLoops } from "../
 
 import { convertStudioBg3dPrimitiveToEditableMesh, type StudioBg3dPrimitiveEditMeshValue } from "./studio-bg3d-primitive-edit-mesh";
 
-import type { BgPrimitiveKind } from "../studio-background-3d-metadata";
+import type { BgPrimitiveKind } from "../workspace/background-3d-metadata";
 import type { StudioBg3dVec3 } from "./studio-bg3d-scene-document-types";
 
 interface PrimitiveCase { readonly kind: BgPrimitiveKind; readonly rawVertices: number; readonly vertices: number; readonly triangles: number; readonly boundary: number }

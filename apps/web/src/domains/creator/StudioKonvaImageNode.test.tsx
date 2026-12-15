@@ -3,8 +3,8 @@
 import { act, cleanup, render, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { BlendIsolationGroup } from "./BlendIsolationGroup";
-import { ClipMaskGroup } from "./ClipMaskGroup";
+import { BlendIsolationGroup } from "./workspace/BlendIsolationGroup";
+import { ClipMaskGroup } from "./workspace/ClipMaskGroup";
 import {
   STUDIO_HOKUSAI_LIVE_DOCUMENT_RECEIPT_VERSION,
 } from "./render/studio-hokusai-live-brush-document-receipt";
@@ -21,14 +21,14 @@ import {
   snapshotStudioMountedRasterImagePresentations,
   STUDIO_RASTER_IMAGE_PRESENTATION_PROBE_VERSION,
 } from "./render/studio-raster-image-presentation";
-import { studioAdjustmentStackToFilterFields } from "./studio-adjustment-stack";
-import { waitForStudioCaptureReady } from "./studio-capture-readiness";
+import { studioAdjustmentStackToFilterFields } from "./filter/adjustment-stack";
+import { waitForStudioCaptureReady } from "./workspace/capture-readiness";
 import { STUDIO_LIVING_INK_EXECUTION_ENGINE_VERSION } from "./studio-living-ink-execution-protocol";
-import { DEFAULT_STUDIO_LIVING_INK_MATERIAL_CONTROLS } from "./studio-living-ink-gpu-protocol";
+import { DEFAULT_STUDIO_LIVING_INK_MATERIAL_CONTROLS } from "./brush/living-ink-gpu-protocol";
 import { sha256HexPortable } from "./studio-sha256";
 import { StudioKonvaImageNode } from "./StudioKonvaImageNode";
 
-import type { StudioAnimatedImageFilterStatus } from "./studio-animated-image-filter-runtime";
+import type { StudioAnimatedImageFilterStatus } from "./timeline/animated-image-filter-runtime";
 import type { FrameEl, ImageEl } from "./studio-element-model";
 
 type DragEndEventStub = {
@@ -181,7 +181,7 @@ vi.mock("./render/studio-konva-filters", () => ({
   registerStudioKonvaFilters: filterCapture.register,
 }));
 
-vi.mock("./studio-image-filter-worker-client", () => ({
+vi.mock("./workspace/image-filter-worker-client", () => ({
   createStudioImageFilterResidentWorkerSession: undefined,
   runStudioImageFilterWorker: filterCapture.runWorker,
   studioImageFilterRequiresWorker: () => false,

@@ -2,10 +2,10 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { StudioPaletteSuggestPanel } from "../StudioPaletteSuggestPanel";
-import { runStudioExecuteSuggestColorPalette } from "../studio-cuttoon-edit/studio-host-wave2-ai-assist-helpers";
-import { createStudioImageAiExecutors } from "../studio-cuttoon-edit/studio-image-ai-executors";
-import { buildLocalWebtoonPaletteSuggestion } from "../studio-palette-suggest";
+import { StudioPaletteSuggestPanel } from "../color/StudioPaletteSuggestPanel";
+import { runStudioExecuteSuggestColorPalette } from "../cuttoon-edit/studio-host-ai-assist-helpers";
+import { createStudioImageAiExecutors } from "../cuttoon-edit/studio-image-ai-executors";
+import { buildLocalWebtoonPaletteSuggestion } from "../color/palette-suggest";
 import { StudioAiBackgroundPanel } from "./StudioAiBackgroundPanel";
 import { StudioAiCharacterConsistencyPanel } from "./StudioAiCharacterConsistencyPanel";
 import { StudioAiColorizePanel } from "./StudioAiColorizePanel";

@@ -5,9 +5,9 @@ import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { PinnedShareView } from "@toonstudio/studio-project-model/pinned-review-share";
 
-import { StudioPinnedReviewSharePage } from "../review-share/StudioPinnedReviewSharePage";
-import { createInitialStudioProjectDiagnosticSource } from "../studio-project-diagnostic-source-defaults";
-import type { StudioProjectWorkspaceState } from "../studio-project-workspace-store";
+import { StudioPinnedReviewSharePage } from "../review/share/StudioPinnedReviewSharePage";
+import { createInitialStudioProjectDiagnosticSource } from "../project/project-diagnostic-source-defaults";
+import type { StudioProjectWorkspaceState } from "../project/project-workspace-store";
 import { StudioReviewPanel } from "../studio-shell/StudioReviewPanel";
 import { useStudioProjectWorkspace } from "../studio-shell/useStudioProjectWorkspace";
 import { ProductionClarificationAnswer } from "./ProductionClarificationAnswer";
@@ -17,7 +17,7 @@ import { ProductionReviewWorkspace } from "./ProductionReviewWorkspace";
 import type { ProductionClientCommand } from "./production-api";
 
 const shareMocks = vi.hoisted(() => ({ view: vi.fn(), image: vi.fn(), feedback: vi.fn() }));
-vi.mock("../review-share/studio-pinned-review-share-client", () => ({
+vi.mock("../review/share/studio-pinned-review-share-client", () => ({
   viewPinnedReviewShare: shareMocks.view,
   loadPinnedReviewSharePage: shareMocks.image,
   submitPinnedReviewShareFeedback: shareMocks.feedback,

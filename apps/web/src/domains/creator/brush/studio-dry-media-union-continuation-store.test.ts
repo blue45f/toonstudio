@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   createStudioFreehandInputMemoryBinaryCasState,
   createStudioFreehandInputMemoryBinaryCasStore,
-} from "../studio-freehand-input-binary-spool-opfs-store";
+} from "../drawing/freehand-input-binary-spool-opfs-store";
 
 import {
   STUDIO_DRY_MEDIA_UNION_COMPOSABLE_PROGRAM_DIGEST,

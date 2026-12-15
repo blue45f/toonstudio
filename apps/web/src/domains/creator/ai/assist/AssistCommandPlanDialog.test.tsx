@@ -13,7 +13,7 @@ import {
   installStudioCommandExecutionBindings,
   resetStudioCommandExecutionBindingsForTests,
   type StudioCommandExecutionBinding,
-} from "../../studio-command-execution-registry";
+} from "../../hardware/command-execution-registry";
 
 import { resetRecentRequestsForTests } from "./ai-assist-recents";
 import { AssistCommandPlanDialog } from "./AssistCommandPlanDialog";

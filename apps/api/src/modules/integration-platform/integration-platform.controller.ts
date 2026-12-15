@@ -64,7 +64,7 @@ export class IntegrationPlatformController {
     return this.service.validateRecipe(body);
   }
 
-  @Post("publish/package")
+  @Post("publishing/quick-publish/package")
   buildPublishPackage(
     @Headers("x-user-id") userId: string | undefined,
     @Body(new ZodValidationPipe(PublishPackageSchema)) body: PublishPackageDto,

@@ -1,5 +1,5 @@
 
-import { selectFilterLane } from "../studio-renderer-tournament-runtime";
+import { selectFilterLane } from "../render/renderer-tournament-runtime";
 
 import {
   STUDIO_STROKE_SURFACE_ROUTE_PRIORITY,

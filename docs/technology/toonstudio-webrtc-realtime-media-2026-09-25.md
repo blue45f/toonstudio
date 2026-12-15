@@ -177,7 +177,7 @@ host가 화면 capture 시작
 - `apps/web/src/domains/creator/live/huddle/studio-p2p-huddle-controller.ts`
 - `apps/web/src/domains/creator/live/huddle/studio-p2p-huddle-protocol.ts`
 - `apps/web/src/domains/creator/studio-screen-share.ts`
-- `apps/web/src/domains/creator/studio-voice-ice-policy.ts`
+- `apps/web/src/domains/creator/workspace/voice-ice-policy.ts`
 - `apps/web/src/domains/creator/virtual-space/studio-virtual-space-rtc-diagnostics.ts`
 - `docs/studio-p2p-huddle.md`
 - `docs/studio/virtual-studio-completion-acceptance-20260920.md`

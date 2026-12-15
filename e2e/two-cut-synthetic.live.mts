@@ -13,9 +13,9 @@ import { chromium, expect, type BrowserContext, type Page, type Request } from '
 import { OpenAiScriptToCutsOutputSchema } from '@toonstudio/contracts/studio-openai-assist-result';
 
 import { buildDialogueSuggestPrompt, formatDialogueSuggestionLine, parseDialogueSuggestResponse } from '../apps/web/src/domains/creator/lettering/studio-dialogue-suggest';
+import { studioDocumentPersistenceWorkId } from '../apps/web/src/domains/creator/project/document-persistence-scope';
+import { studioProjectFeatureSuiteStorageKey } from '../apps/web/src/domains/creator/project/project-feature-suite-store';
 import { studioAutosaveKey } from '../apps/web/src/domains/creator/studio-autosave';
-import { studioDocumentPersistenceWorkId } from '../apps/web/src/domains/creator/studio-document-persistence-scope';
-import { studioProjectFeatureSuiteStorageKey } from '../apps/web/src/domains/creator/studio-project-feature-suite-store';
 import { openStudioLayerNavigator, openStudioMainMenu, runStudioClarityAction } from '../scripts/lib/studio-shell-interactions';
 import { readDurableStudioAutosaveDocument } from '../scripts/lib/studio-verify-durable-autosave.mjs';
 

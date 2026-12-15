@@ -320,14 +320,14 @@ const EXPECTED_KO: Readonly<Record<string, string>> = {
 };
 
 const CONSUMERS = [
-  "character-shaper/CharacterShaperBlenderPackage.tsx",
-  "character-shaper/CharacterShaperOutputDock.tsx",
-  "character-shaper/CharacterShaperShelf.tsx",
-  "character-shaper/CharacterShaperSummaryBar.tsx",
-  "character-shaper/CharacterShaperViewportHud.tsx",
-  "character-shaper/character-shaper-lt-capture.ts",
-  "character-shaper/StudioCharacterShaperDialog.tsx",
-  "character-shaper/StudioStcGuidedFlowPanel.tsx",
+  "character-platform/sculpt-workspace/CharacterShaperBlenderPackage.tsx",
+  "character-platform/sculpt-workspace/CharacterShaperOutputDock.tsx",
+  "character-platform/sculpt-workspace/CharacterShaperShelf.tsx",
+  "character-platform/sculpt-workspace/CharacterShaperSummaryBar.tsx",
+  "character-platform/sculpt-workspace/CharacterShaperViewportHud.tsx",
+  "character-platform/sculpt-workspace/character-shaper-lt-capture.ts",
+  "character-platform/sculpt-workspace/StudioCharacterShaperDialog.tsx",
+  "character-platform/sculpt-workspace/StudioStcGuidedFlowPanel.tsx",
   "planning/StudioCharacterAppearanceList.tsx",
   "planning/StudioCharacterCoverageMap.tsx",
   "planning/StudioCharacterSheetCitation.tsx",
@@ -349,25 +349,25 @@ const CONSUMERS = [
   "planning/StudioSeasonBeatBoard.tsx",
   "planning/StudioStorySeedBuilder.tsx",
   "planning/StudioWorldLoreHub.tsx",
-  "studio-production/CreatorProjectRoleSwitcher.tsx",
-  "studio-production/CreatorRoleNotificationCenter.tsx",
-  "studio-production/CreatorRoleTaskInbox.tsx",
-  "studio-production/CreatorRoleTodayQueue.tsx",
-  "studio-production/StudioExternalReviewPanel.tsx",
-  "studio-production/StudioPitchDocumentCard.tsx",
-  "studio-production/StudioPitchPptxCard.tsx",
-  "studio-production/StudioProductionHubPage.tsx",
-  "studio-production/StudioProductionReviewBoard.tsx",
-  "studio-production/StudioProductionTaskBoard.tsx",
-  "studio-production/StudioReviewLinkManager.tsx",
-  "studio-production/StudioServerVersionsCard.tsx",
+  "production-workflow/CreatorProjectRoleSwitcher.tsx",
+  "production-workflow/CreatorRoleNotificationCenter.tsx",
+  "production-workflow/CreatorRoleTaskInbox.tsx",
+  "production-workflow/CreatorRoleTodayQueue.tsx",
+  "production-workflow/StudioExternalReviewPanel.tsx",
+  "production-workflow/StudioPitchDocumentCard.tsx",
+  "production-workflow/StudioPitchPptxCard.tsx",
+  "production-workflow/StudioProductionHubPage.tsx",
+  "production-workflow/StudioProductionReviewBoard.tsx",
+  "production-workflow/StudioProductionTaskBoard.tsx",
+  "production-workflow/StudioReviewLinkManager.tsx",
+  "production-workflow/StudioServerVersionsCard.tsx",
 ] as const;
 
 /** 이관하지 않은 잔여 파일(본문·헤더만 보유) — 탐지기 위반 0만 고정한다. */
 const RESIDUAL_FILES = [
-  "character-shaper/CharacterShaperFramingControls.tsx",
-  "studio-production/CreatorRoleToolkit.tsx",
-  "studio-production/CreatorRoleWorkloadPanel.tsx",
+  "character-platform/sculpt-workspace/CharacterShaperFramingControls.tsx",
+  "production-workflow/CreatorRoleToolkit.tsx",
+  "production-workflow/CreatorRoleWorkloadPanel.tsx",
 ] as const;
 
 describe("studio shaper/planning/production status i18n r3c04", () => {

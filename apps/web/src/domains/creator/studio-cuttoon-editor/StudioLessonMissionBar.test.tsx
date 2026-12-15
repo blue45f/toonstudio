@@ -5,7 +5,7 @@ import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { StudioLessonMissionBar } from "../StudioLessonMissionBar";
-import { parseStudioLessonMission } from "../studio-lesson-mission";
+import { parseStudioLessonMission } from "../workspace/lesson-mission";
 
 // 실습 기록은 소유자별로 갈라진다 — 이 테스트는 비로그인 상태라 게스트 파티션 키를 읽는다.
 const PRACTICE_KEY = "toonstudio:learning-practice:v1:guest";

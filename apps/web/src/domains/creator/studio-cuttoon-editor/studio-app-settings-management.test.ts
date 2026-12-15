@@ -14,7 +14,7 @@ import {
   resetStudioAppSettingsTab,
   searchStudioAppSettings,
   serializeStudioAppSettings,
-} from "../studio-app-settings-management";
+} from "../inspector/app-settings-management";
 
 describe("Studio application settings management", () => {
   it("프로필은 사용자 단축키와 도구막대를 보존하면서 실제 입력 설정만 조정한다", () => {

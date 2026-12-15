@@ -4,7 +4,7 @@ import {
   resolveStudioInspectorContentMode,
   resolveStudioInspectorInteractionPolicy,
   studioInspectorToolToggleDisabled,
-} from "../studio-inspector-interaction-policy";
+} from "../inspector/inspector-interaction-policy";
 
 function policy(
   patch: Partial<

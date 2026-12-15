@@ -8,7 +8,7 @@ import {
   serializeStudioPublishCompliance,
   type StudioPublishComplianceChecklist,
   validateStudioPublishCompliance,
-} from "../studio-publish-compliance";
+} from "../publishing/publish-compliance";
 
 function completeChecklist(
   overrides: Partial<StudioPublishComplianceChecklist> = {}

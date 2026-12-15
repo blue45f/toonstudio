@@ -7,7 +7,7 @@ import { StudioBg3dShotBatchPublicPlanError } from "./studio-bg3d-shot-batch-pub
 import { StudioBg3dShotBatchArchiveError } from "./studio-bg3d-shot-batch-archive-error";
 import { isStudioBg3dTilePipelineId, STUDIO_BG3D_TILED_PNG_PROFILE } from "./studio-bg3d-tiled-batch-policy";
 import { buildStudioPackageArchiveBlob } from "../studio-package-archive";
-import { compareStudioValidationStrings } from "../studio-validation-string-order";
+import { compareStudioValidationStrings } from "../workspace/validation-string-order";
 import {
   verifyStudioBg3dLayeredPsdFile,
   verifyStudioBg3dOpaqueRgb8PngFile,
@@ -36,7 +36,7 @@ import {
   STUDIO_BG3D_SHOT_PSD_MIME,
 } from "./studio-bg3d-shot-psd-contract";
 
-import type { StudioCrc32ExecutionMode } from "../studio-crc32-worker-client";
+import type { StudioCrc32ExecutionMode } from "../workspace/crc32-worker-client";
 
 export const STUDIO_BG3D_SHOT_BATCH_MAX_SHOTS = 64;
 export const STUDIO_BG3D_SHOT_BATCH_MAX_ARTIFACTS = STUDIO_BG3D_SHOT_BATCH_MAX_FILES;

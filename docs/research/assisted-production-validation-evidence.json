@@ -1385,7 +1385,7 @@
           "afterSha256": "ac9aeb40e028a527a34de96dd0919b586b56e4ffcfac48636f9a149b46c9f1b0"
         },
         {
-          "path": "apps/web/src/domains/creator/studio-cuttoon-edit/studio-image-ai-executors.ts",
+          "path": "apps/web/src/domains/creator/cuttoon-edit/studio-image-ai-executors.ts",
           "beforeSha256": "4a415ba8b84929cd46e5ecd9d8de3ee603fe3d47ae54fa22b50c5d1fb3896d24",
           "afterSha256": "c359a8d27a331cdcbfe5685c05a9b40b58d6543d024cce69c5334fbc967d49a6"
         }

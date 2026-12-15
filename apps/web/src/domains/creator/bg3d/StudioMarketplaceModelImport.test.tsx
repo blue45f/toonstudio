@@ -2,11 +2,11 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { createStudioCc0ModelFile } from "../studio-cc0-asset-delivery";
+import { createStudioCc0ModelFile } from "../assets/cc0-asset-delivery";
 import { StudioMarketplaceModelImport } from "./StudioMarketplaceModelImport";
 
-vi.mock("../studio-cc0-asset-delivery", async (importOriginal) => ({
-  ...await importOriginal<typeof import("../studio-cc0-asset-delivery")>(),
+vi.mock("../assets/cc0-asset-delivery", async (importOriginal) => ({
+  ...await importOriginal<typeof import("../assets/cc0-asset-delivery")>(),
   createStudioCc0ModelFile: vi.fn(),
 }));
 const modelId = "polyhaven-large-iron-gate";

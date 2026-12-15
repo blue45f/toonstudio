@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { buildMatrixTrcIccProfile } from "../render/studio-canvaskit-icc-profile";
-import { STUDIO_BUNDLED_SRGB_ICC_MANIFEST } from "../studio-icc-profile-policy";
+import { STUDIO_BUNDLED_SRGB_ICC_MANIFEST } from "../workspace/icc-profile-policy";
 
 import { exportStudioPdfConformanceCandidate } from "./studio-pdf-conformance-export";
 

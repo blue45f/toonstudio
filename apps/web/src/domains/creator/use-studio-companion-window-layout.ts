@@ -7,13 +7,13 @@ import {
   type StudioCompanionWindowLayoutV1,
   type StudioCompanionWindowMetricsLike,
   type StudioCompanionWindowPlacement,
-} from "./studio-companion-window-layout";
+} from "./workspace/companion-window-layout";
 import {
   createStudioCompanionWindowPreferencesRuntime,
   type CreateStudioCompanionWindowPreferencesRuntimeOptions,
   type StudioCompanionWindowPreferencesAuthority,
   type StudioCompanionWindowPreferencesRuntime,
-} from "./studio-companion-window-preferences-sqlite";
+} from "./workspace/companion-window-preferences-sqlite";
 
 export const STUDIO_COMPANION_WINDOW_LAYOUT_POLL_MS = 1_000;
 export const STUDIO_COMPANION_WINDOW_LAYOUT_RESIZE_DEBOUNCE_MS = 250;

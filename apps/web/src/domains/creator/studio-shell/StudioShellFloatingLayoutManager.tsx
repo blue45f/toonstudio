@@ -27,17 +27,17 @@ import { STUDIO_FLOATING_MENU_LAYOUTS } from "../studio-floating-menu-layouts";
 import {
   arrangeStudioFloatingSurfaces,
   requestStudioFloatingSurfaceLayoutReset,
-} from "../studio-floating-surface-stack";
+} from "../inspector/floating-surface-stack";
 import {
   STUDIO_DESKTOP_FLOATING_QUERY,
   StudioDesktopFloatingSurface,
-} from "../StudioDesktopFloatingSurface";
+} from "../workspace/StudioDesktopFloatingSurface";
 import { STUDIO_FOCUS_RING } from "../studio-panel-ui";
 import {
   setStudioWorkspaceArranging,
   studioWorkspaceArrangingSnapshot,
   subscribeStudioWorkspaceArranging,
-} from "../studio-workspace-arrangement";
+} from "../project/workspace-arrangement";
 import { editorShellStatusText } from "../status-i18n/studio-editor-shell-status-i18n";
 import { useStudioShellFloatingLayout } from "./studio-shell-floating-layout-context";
 import { StudioShellFloatingTarget } from "./StudioShellFloatingTarget";

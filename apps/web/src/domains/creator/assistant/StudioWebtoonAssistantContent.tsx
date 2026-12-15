@@ -29,20 +29,20 @@ import {
   STUDIO_TOUCH_TARGET,
   StudioEmptyState,
 } from "../studio-panel-ui";
-import { copyStudioText } from "../studio-workbench-clipboard";
+import { copyStudioText } from "../workspace/workbench-clipboard";
 import { frozenStatus5Text } from "../status-i18n/studio-viewport-chrome-status-i18n";
 import {
   loadStudioWorkbenchPrefs,
   pickStudioWorkbenchOption,
   saveStudioWorkbenchPrefs,
   studioWorkbenchPrefsStorage,
-} from "../studio-workbench-prefs";
+} from "../workspace/workbench-prefs";
 import {
   StudioWorkbenchTabStrip,
   studioWorkbenchTabPanelProps,
   type StudioWorkbenchTab,
-} from "../studio-workbench-tabs";
-import { useStudioModalSheet } from "../useStudioModalSheet";
+} from "../workspace/workbench-tabs";
+import { useStudioModalSheet } from "../workspace/useStudioModalSheet";
 
 import {
   WebtoonColorHarmonyAssistant,
@@ -79,7 +79,7 @@ import { WebtoonPerspectiveGuidePreview } from "./WebtoonPerspectiveGuidePreview
 
 import type { ReactNode } from "react";
 
-import type { PageState } from "../studio-page-state";
+import type { PageState } from "../project/page-state";
 
 import type {
   StudioWebtoonAssistantPanel,

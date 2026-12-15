@@ -320,8 +320,8 @@ export const GLOSSARY_MORE_DATA: readonly GlossaryTerm[] = [
       "Like inspecting spare parts in a hangar (staging + SRI), swapping only when work is saved, auto-restocking if cleared, and keeping an emergency purge lever.",
     ),
     inToonstudio: t(
-      "wasm64-offline-pwa/pwa-base-asset-pinner.ts가 가용 쿼터 20%/48 MiB 상한, .wasm 매직+SHA-256 원자 스왑, hasUnsavedCanvasEdits 보류, Safari ITP 자가 치유, ?reset-pwa-cache=1 킬스위치를 단위 테스트로 검증했습니다.",
-      "wasm64-offline-pwa/pwa-base-asset-pinner.ts enforces 20%/48 MiB limits, .wasm magic + SHA-256 atomic swaps, hasUnsavedCanvasEdits deferral, Safari ITP self-healing and the ?reset-pwa-cache=1 kill-switch.",
+      "wasm64/offline-pwa/pwa-base-asset-pinner.ts가 가용 쿼터 20%/48 MiB 상한, .wasm 매직+SHA-256 원자 스왑, hasUnsavedCanvasEdits 보류, Safari ITP 자가 치유, ?reset-pwa-cache=1 킬스위치를 단위 테스트로 검증했습니다.",
+      "wasm64/offline-pwa/pwa-base-asset-pinner.ts enforces 20%/48 MiB limits, .wasm magic + SHA-256 atomic swaps, hasUnsavedCanvasEdits deferral, Safari ITP self-healing and the ?reset-pwa-cache=1 kill-switch.",
     ),
     chapters: ["pwa-continuity", "pwa-safe-update"],
     atlasIds: ["pwa-base-asset-pinner-5-guards", "user-approved-update-kill-switch"],
@@ -415,7 +415,7 @@ export const GLOSSARY_MORE_DATA: readonly GlossaryTerm[] = [
       "Like a conservator checking one shelf between page turns and replacing damaged pages from verified parity proofs without interrupting the author.",
     ),
     inToonstudio: t(
-      "wasm64-wave22-ultragap/opfs-merkle-scrubber.ts가 0x00/0x01 도메인 분리 머클 검증, ≤2.0ms 유휴 예산 준수, 비트 반전, 영점화, 절단 자가 치유 및 복구 불가 시 안전 격리를 검증했습니다.",
+      "wasm64/hdr-ribbon-spline-opfs-merkle/opfs-merkle-scrubber.ts가 0x00/0x01 도메인 분리 머클 검증, ≤2.0ms 유휴 예산 준수, 비트 반전, 영점화, 절단 자가 치유 및 복구 불가 시 안전 격리를 검증했습니다.",
       "opfs-merkle-scrubber.ts verified 0x00/0x01 domain-separated Merkle checks, <=2.0 ms idle budget compliance, journal/XOR healing and safe quarantine on double faults.",
     ),
     chapters: ["storage", "pwa-continuity"],

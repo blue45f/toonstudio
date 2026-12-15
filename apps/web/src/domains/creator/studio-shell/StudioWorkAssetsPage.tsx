@@ -5,23 +5,23 @@ import { useLocation, useNavigate } from "react-router-dom";
 
 import { StudioUnifiedAssetPreviewSurface } from "../StudioUnifiedAssetPreviewSurface";
 import { STUDIO_RASTER_ASSETS } from "../render/studio-raster-assets";
-import { listAssets, type StudioAsset } from "../studio-asset-library";
+import { listAssets, type StudioAsset } from "../assets/asset-library";
 import { BG_SCENES } from "../studio-bg-scenes";
-import { BG_SCENES_EXTRA } from "../studio-bg-scenes-extra";
+import { BG_SCENES_EXTRA } from "../workspace/bg-scenes-extra";
 import {
   STUDIO_GENERATED_BG_SCENES,
   decorateStudioGenerated2dAsset,
-} from "../studio-generated-2d-catalog";
-import { readStudioProjectLibrary } from "../studio-project-library-reader";
-import { SCENE_TEMPLATES } from "../studio-scene-templates";
+} from "../workspace/generated-2d-catalog";
+import { readStudioProjectLibrary } from "../project/project-library-reader";
+import { SCENE_TEMPLATES } from "../workspace/scene-templates";
 import {
   STUDIO_UNIFIED_ASSET_CATEGORY_LABELS,
   buildStudioUnifiedAssetCatalog,
   countStudioUnifiedAssets,
   searchStudioUnifiedAssets,
   type StudioUnifiedAssetCategory,
-} from "../studio-unified-asset-catalog";
-import { resolveStudioUnifiedAssetRichPreview } from "../studio-unified-asset-preview";
+} from "../workspace/unified-asset-catalog";
+import { resolveStudioUnifiedAssetRichPreview } from "../workspace/unified-asset-preview";
 
 import { Container } from "@/shared/components/section";
 import Link from "@/shared/navigation/router-link";

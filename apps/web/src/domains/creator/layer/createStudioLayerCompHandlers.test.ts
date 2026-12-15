@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { createStudioLayerCompHandlers } from "./createStudioLayerCompHandlers";
 import { captureLayerComp } from "./studio-layer-comps";
 
-import type { PageState } from "../studio-page-state";
+import type { PageState } from "../project/page-state";
 
 const comp = captureLayerComp("선화", [{ id: "ink", visible: false, opacity: 0.4 }], "comp-1", 1000);
 

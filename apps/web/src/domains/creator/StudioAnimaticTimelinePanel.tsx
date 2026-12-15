@@ -4,7 +4,7 @@ import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import {
   createStudioAnimaticSqlitePersistence,
   type StudioAnimaticPersistencePort,
-} from "./studio-animatic-sqlite-persistence";
+} from "./timeline/animatic-sqlite-persistence";
 import { frozenStatus3Text } from "./studio-authoring-tools-status-i18n";
 import { resolveStudioAnimaticError } from "./status-i18n/studio-producer-error-i18n";
 import {
@@ -17,7 +17,7 @@ import {
   validateStudioAnimaticDocument, type StudioAnimaticCueKind, type StudioAnimaticDocument,
   type StudioAnimaticLoadResult, type StudioAnimaticPageLike, type StudioAnimaticPreviewSample,
   type StudioAnimaticSegment, type StudioAnimaticStorage, type StudioAnimaticTransitionKind,
-} from "./studio-animatic-timeline";
+} from "./timeline/animatic-timeline";
 
 import { cx } from "@/shared/lib/cx";
 

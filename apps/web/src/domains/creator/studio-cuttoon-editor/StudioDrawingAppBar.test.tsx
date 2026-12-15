@@ -4,18 +4,18 @@ import { MemoryRouter, useNavigate } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { StudioDrawingAppBar } from "./StudioDrawingAppBar";
-import { STUDIO_DRAWING_PRESENTATION_SESSION_KEY, useStudioDrawingPresentation } from "../studio-drawing-presentation";
+import { STUDIO_DRAWING_PRESENTATION_SESSION_KEY, useStudioDrawingPresentation } from "../drawing/drawing-presentation";
 import type { StudioCuttoonEditorViewSession } from "./StudioCuttoonEditorViewSession";
-import { bindStudioScopedWriteAuthority } from "../studio-collab/studio-scoped-write-authority";
-import { createStudioScopedWriteFixture } from "../studio-collab/studio-scoped-write.test-fixture";
-import { createStudioScopedHistory } from "../studio-collab/studio-scoped-history";
-import { admitStudioScopedDrawStart, admitStudioScopedPagesCommit } from "../studio-collab/studio-scoped-write-mutation";
+import { bindStudioScopedWriteAuthority } from "../team-collab/studio-scoped-write-authority";
+import { createStudioScopedWriteFixture } from "../team-collab/studio-scoped-write.test-fixture";
+import { createStudioScopedHistory } from "../team-collab/studio-scoped-history";
+import { admitStudioScopedDrawStart, admitStudioScopedPagesCommit } from "../team-collab/studio-scoped-write-mutation";
 import { resolveStudioEditAvailability } from "../studio-edit-controls";
 import { StudioCrdtDocument } from "../live/studio-crdt-document";
 import { studioDrawElementToCrdtStroke, studioPageToCrdtPage } from "../live/studio-crdt-page-bridge";
 import { publishStudioCrdtSceneGraphDiff } from "../live/studio-crdt-scene-publisher";
-import { EMPTY_STUDIO_SAVE_SYNC_SIGNALS } from "../studio-save-sync-signals";
-import type { PageState } from "../studio-page-state";
+import { EMPTY_STUDIO_SAVE_SYNC_SIGNALS } from "../workspace/save-sync-signals";
+import type { PageState } from "../project/page-state";
 
 afterEach(() => {
   cleanup();

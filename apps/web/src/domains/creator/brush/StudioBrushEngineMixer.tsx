@@ -12,7 +12,7 @@ import {
 } from "lucide-react";
 import { useEffect, useId, useMemo, useState, type ChangeEvent, type ReactNode } from "react";
 
-import { resolveStudioBrushRenderFamily } from "../studio-brush";
+import { resolveStudioBrushRenderFamily } from "./brush";
 import { STUDIO_FOCUS_RING, StudioSectionHeader } from "../studio-panel-ui";
 
 import {

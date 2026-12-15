@@ -1,5 +1,5 @@
 import { verifyStudioBg3dShotBatchPublicRenderDigest } from "./studio-bg3d-shot-batch-public-digest";
-import { compareStudioValidationStrings } from "../studio-validation-string-order";
+import { compareStudioValidationStrings } from "../workspace/validation-string-order";
 
 import {
   STUDIO_BG3D_SHOT_BATCH_MAX_ARCHIVE_ARTIFACTS,

@@ -5,8 +5,8 @@ import {
   classifyStudioTouchViewport,
   resolveStudioMobileTouchPlan,
   shouldShowStudioMobileTouchNotice,
-} from "../studio-mobile-touch-flow";
-import { STUDIO_2D_WORKSPACE_SURFACES } from "../studio-workspace-route";
+} from "../hardware/mobile-touch-flow";
+import { STUDIO_2D_WORKSPACE_SURFACES } from "../project/workspace-route";
 
 /**
  * 모바일·터치 제작 동선 정본 경계 테스트 (A7).

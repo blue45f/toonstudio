@@ -84,7 +84,7 @@ export const TECH_STUDIO_DEEP_DIVE_SLIDES: readonly TechDeepDiveSlide[] = [
     ],
     takeaway: "포저에서 만든 캐릭터를 그대로 VRM으로 꺼내 다른 앱에서도 쓸 수 있습니다.",
     route: "/studio/character",
-    source: "STUDIO_3D_DCC_MANUAL.md §6 · apps/web/src/domains/creator/character-shaper/",
+    source: "STUDIO_3D_DCC_MANUAL.md §6 · apps/web/src/domains/creator/character-platform/sculpt-workspace/",
   },
   {
     id: "geometry-kernels",

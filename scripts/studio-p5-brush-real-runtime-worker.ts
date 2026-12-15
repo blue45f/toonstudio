@@ -13,7 +13,7 @@ import {
 import type {
   StudioProceduralArtisticBrushAdapterInput,
   StudioProceduralArtisticOffscreenWebGl2Surface,
-} from "../apps/web/src/domains/creator/studio-procedural-artistic-brush-provider";
+} from "../apps/web/src/domains/creator/workspace/procedural-artistic-brush-provider";
 import type {
   StudioP5BrushContextAffinityStressResult,
 } from "./studio-p5-brush-real-runtime-protocol";

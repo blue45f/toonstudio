@@ -225,14 +225,14 @@ describe("사실 근거 대조", () => {
   });
 
   it("작품 대체 텍스트 칸과 독자 화면 규칙, 내보내기 사전 점검 규칙은 구현과 같다", () => {
-    const controls = read("apps/web/src/domains/creator/StudioPublicationRightsControls.tsx");
+    const controls = read("apps/web/src/domains/creator/workspace/StudioPublicationRightsControls.tsx");
     expect(controls).toContain("maxLength={1_000}");
     expect(controls).toContain("작품 대체 텍스트");
     expect(controls).toContain("이미지를 볼 수 없는 독자도 핵심 장면을 이해할 수 있게 설명해요.");
     const contract = read("packages/contracts/src/creator-community-publication-contract.ts");
     expect(contract).toContain("${metadata.altText}${pageLabel}");
     expect(contract).toContain('"ALT_TEXT_REQUIRED"');
-    const preflight = read("apps/web/src/domains/creator/studio-export-preflight.ts");
+    const preflight = read("apps/web/src/domains/creator/export/export-preflight.ts");
     // 대상별 요구: 웹툰 플랫폼·전자책은 읽기 순서, SNS·전자책은 대체 텍스트.
     const profileBlock = (id: string): string => {
       const start = preflight.indexOf(`id: "${id}"`);

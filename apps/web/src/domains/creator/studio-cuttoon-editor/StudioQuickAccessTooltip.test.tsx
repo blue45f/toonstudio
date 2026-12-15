@@ -8,7 +8,7 @@ import { AccessibleTooltipLayer } from "@/shared/components/AccessibleTooltipLay
 
 import { DEFAULT_STUDIO_QUICK_ACCESS_STATE } from "../studio-quick-access";
 import { buildStudioQuickAccessCommandCatalog } from "../studio-quick-access-integration";
-import { StudioQuickAccessSurface } from "../StudioQuickAccessSurface";
+import { StudioQuickAccessSurface } from "../workspace/StudioQuickAccessSurface";
 
 const catalogue = buildStudioQuickAccessCommandCatalog({ undo: true, redo: true, save: true });
 let surfaceBounds = new DOMRect(1092, 76, 332, 720);

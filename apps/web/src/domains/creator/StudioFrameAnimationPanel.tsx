@@ -16,16 +16,16 @@ import {
   resolveStudioMotionExportErrorFromCause, planFrameAnimationExport, startFrameAnimationExport,
   startFrameAnimMediaExport, type FrameAnimMediaProgress, type GifDitherMode, type MotionExportProgress,
 } from "./export/studio-frame-animation-export";
-import { confirmStudioDestructiveAction } from "./studio-destructive-action-preview";
-import { studioRemoveFrameAnimationRequest } from "./studio-destructive-command-catalog";
+import { confirmStudioDestructiveAction } from "./workspace/destructive-action-preview";
+import { studioRemoveFrameAnimationRequest } from "./workspace/destructive-command-catalog";
 import {
   DEFAULT_FRAME_FPS, MAX_ANIM_FRAMES, MAX_FRAME_FPS, MIN_FRAME_FPS, clampFrameIndex,
   duplicateFrame, frameDurationsMs, frameIndexAtElapsed, frameIndexOf, normalizeFrameFps,
   removeFrame, reorderFrame, setFrameDuration, type OnionSkinSettings, type StudioAnimFrame,
-} from "./studio-frame-animation";
+} from "./timeline/frame-animation";
 import { PANEL_LABEL_ROW, StudioSliderRow, StudioToggleChip } from "./studio-panel-ui";
 import { frozenStatus4Text } from "./studio-media-poser-status-i18n";
-import { StudioToolHintTarget } from "./StudioToolHint";
+import { StudioToolHintTarget } from "./inspector/StudioToolHint";
 
 import type { ReactElement } from "react";
 

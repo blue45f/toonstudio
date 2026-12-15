@@ -2,7 +2,7 @@ import { isStudioBrushBlendMode } from "../brush/studio-brush-composite-settings
 import { resolveStudioStampBrushKind } from "../brush/studio-brush-stamp-engine";
 import { isDirectLiveDraftEl, isDirectLiveStampDraftEl } from "../brush/studio-draw-rendering";
 import { studioHokusaiProductLivePreset, studioLivingInkSupportsElement } from "../studio-legacy-editor-runtime-helpers";
-import { isStudioPixelPencilRenderMode } from "../studio-pixel-pencil";
+import { isStudioPixelPencilRenderMode } from "../workspace/pixel-pencil";
 import { studioLiveDynamicBrushOverlaySupportsElement } from "./studio-live-dynamic-brush-overlay";
 import { studioLiveInkLaneSelectsGpu } from "./studio-live-ink-lane-admission";
 import { studioLiveRetainedMediaOverlaySupportsElement } from "./studio-live-retained-media-overlay";

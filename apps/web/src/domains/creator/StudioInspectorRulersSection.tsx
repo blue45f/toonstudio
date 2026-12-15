@@ -19,10 +19,10 @@ import { MAX_VANISHING_POINTS, type VanishingPoint } from "./studio-perspective-
 
 import type { StudioSyncedPerspectiveRig } from "./drawing/studio-perspective-3d-camera-sync";
 import type { StudioPerspectiveGuideState } from "./drawing/StudioRulersPanel";
-import type { StudioAdvancedRuler, StudioAdvancedRulerDocument } from "./studio-advanced-ruler-document";
+import type { StudioAdvancedRuler, StudioAdvancedRulerDocument } from "./workspace/advanced-ruler-document";
 import type { DrawEl } from "./studio-element-model";
-import type { StudioIsometricPrimitiveSpec } from "./studio-isometric-primitive-contract";
-import type { LayerGroup } from "./studio-layers";
+import type { StudioIsometricPrimitiveSpec } from "./workspace/isometric-primitive-contract";
+import type { LayerGroup } from "./layer/layers";
 
 import { useT } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";

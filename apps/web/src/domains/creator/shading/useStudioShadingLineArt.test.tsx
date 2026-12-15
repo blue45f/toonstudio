@@ -7,7 +7,7 @@ import { resetStudioShadingLineArtCacheForTest, useStudioShadingLineArt, type Us
 import type { StudioShadingLineArtComposer } from "./studio-shading-lineart-compose";
 import type { StudioShadingImageElement } from "./studio-shading-lineart-reference";
 import type { El } from "../studio-element-model";
-import type { StudioImageDataLike } from "../studio-filters";
+import type { StudioImageDataLike } from "../filter/filters";
 
 const WIDTH = 40;
 const HEIGHT = 20;

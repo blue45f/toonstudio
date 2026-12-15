@@ -4,7 +4,7 @@ import {
   STUDIO_REFERENCE_PICKED_PALETTE_MAX_COLORS,
   describeStudioReferencePickedColor,
   registerStudioReferencePickedColor,
-} from "../studio-reference-picked-color";
+} from "../workspace/reference-picked-color";
 
 describe("describeStudioReferencePickedColor", () => {
   it("HEX/RGB/HSV 정보를 함께 만든다", () => {

@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useApp } from "@/shared/lib/store";
 import { createEmptyStudioCharacterBible } from "../studio-character-bible";
-import { layoutScenarioPanels, type ScenarioPreviewItem } from "../studio-scenario-layout";
+import { layoutScenarioPanels, type ScenarioPreviewItem } from "../workspace/scenario-layout";
 import { STUDIO_AI_DEFAULT_SETTINGS, type StudioAiResolvedImageReference, type StudioAiResult } from "./studio-ai-client";
 import * as studioAiClient from "./studio-ai-client";
 import { createEmptyStudioAiImageReferenceDocument } from "./studio-ai-image-reference-roles";

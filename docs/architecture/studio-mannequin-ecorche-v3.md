@@ -18,15 +18,15 @@ ToonStudio 3D 데생 인형 v5는 위 실사용 5대 축(자세·손발 접촉·
 | 모듈 경로 | 계층 | 핵심 역할 |
 | --- | --- | --- |
 | [studio-mannequin-ecorche-anatomy.ts](../../apps/web/src/domains/creator/scene-3d/studio-mannequin-ecorche-anatomy.ts) | 순수 데이터·수학 | 에코르셰(`ecorche`)·아사로 다면체(`planar`)·클래식(`standard`) 모드, **골반→요추→흉곽 단일 9단면 연속 3본 스키닝 명세(`buildStudioMannequinSkinnedTorsoSpec`)**, 능동 근육 팽창, 2D 핸드 패드 및 손가락 벌림 |
-| [studio-mannequin-pro-kinematics.ts](../../apps/web/src/domains/creator/scene-3d/studio-mannequin-pro-kinematics.ts) | 순수 키네마틱스 | 관절 잠금(`StudioMannequinJointLockMap`), 2:1 견갑상완 리듬, Winter 19분절 질량 기반 무게중심(CoM) 분석 및 원클릭 균형 보정, 루미스 두상·정중선·단축 등고선 폴리라인 |
+| [studio-mannequin-pro-kinematics.ts](../../apps/web/src/domains/creator/scene-3d/studio-mannequin-kinematics.ts) | 순수 키네마틱스 | 관절 잠금(`StudioMannequinJointLockMap`), 2:1 견갑상완 리듬, Winter 19분절 질량 기반 무게중심(CoM) 분석 및 원클릭 균형 보정, 루미스 두상·정중선·단축 등고선 폴리라인 |
 | [studio-mannequin-gesture-dynamics.ts](../../apps/web/src/domains/creator/scene-3d/studio-mannequin-gesture-dynamics.ts) | 순수 동세·접촉 | 3D 동세선(`analyzeStudioMannequinGesture`), 상지 카운터밸런스·바닥 접지(`lowestY=0`) 통합 좌/우 콘트라포스토(`buildStudioMannequinContrappostoPose`), **체형 적응형 1인 손-신체·손-바닥 접촉 IK 솔버(`applyStudioMannequinHandContact`: 골반·턱·가슴·뒷머리·바닥 3점 착지)**, 시선 응시, 호흡 확장 |
 | [studio-mannequin-quad-view.ts](../../apps/web/src/domains/creator/scene-3d/studio-mannequin-quad-view.ts) | Three.js 뷰포트 | 단일 WebGL 캔버스 온디맨드 2×2 4분할 사면도 렌더링, **서브뷰별 카메라·포인터 NDC 역투영(`resolveStudioMannequinQuadPointerNdc`)**, 서브뷰 종횡비 보정, 만화 원근 화각(15°~85°) |
-| [studio-mannequin-pro-overlays.ts](../../apps/web/src/domains/creator/scene-3d/studio-mannequin-pro-overlays.ts) | Three.js 지오메트리 | `skinIndex`/`skinWeight` 버퍼를 내장한 연속 몸통 `BufferGeometry`(`buildStudioMannequinSkinnedTorsoGeometry`), 스무스/아사로 로프트 지오메트리, 작화 보조선 오버레이 |
+| [studio-mannequin-pro-overlays.ts](../../apps/web/src/domains/creator/scene-3d/studio-mannequin-overlays.ts) | Three.js 지오메트리 | `skinIndex`/`skinWeight` 버퍼를 내장한 연속 몸통 `BufferGeometry`(`buildStudioMannequinSkinnedTorsoGeometry`), 스무스/아사로 로프트 지오메트리, 작화 보조선 오버레이 |
 | [studio-mannequin-scene-figure.ts](../../apps/web/src/domains/creator/scene-3d/studio-mannequin-scene-figure.ts) | Three.js 피규어 | 실시간 `THREE.Bone`(`pelvis`→`spine`→`chest`) 바인딩 `THREE.SkinnedMesh` 및 법선 팽창 스키닝 외곽선 마운트·해제, 능동 근육 스케일 동기화 |
 | [studio-mannequin-scene.ts](../../apps/web/src/domains/creator/scene-3d/studio-mannequin-scene.ts) | Three.js 입력·렌더 | 4분할 사면도 전 영역(`main`/`front`/`side`/`top`) 직접 레이캐스트 픽킹·IK 드래그, **모바일 2손가락 멀티터치 핀치 가드(`activeTouchPointers`)**, 터치 포인터 IK 히트 반경 보정(`1.95×`) |
 | [StudioMannequinFramingHud.tsx](../../apps/web/src/domains/creator/scene-3d/StudioMannequinFramingHud.tsx) | React UI | 카메라 앵글 프리셋, 4분할 사면도 토글, 만화 원근 화각(FOV) 슬라이더·프리셋, 모바일 44px 터치 타깃(`pointer-coarse:min-h-11`) 및 포커스 링 |
 | [StudioMannequinProSections.tsx](../../apps/web/src/domains/creator/scene-3d/StudioMannequinProSections.tsx) | React UI | 체형·해부학·웹툰 원형·관절·콘트라포스토·손 신체/바닥 밀착 스냅·키보드 조작 지원 `role="slider"` 2D 핸드 패드 |
-| [build-ecorche-mannequin-v3.py](../../scripts/blender/build-ecorche-mannequin-v3.py) | Blender 5.2 DCC | `ToonStudio_Ecorche_Scene` 격리 빌드 — **양손 30마디 본 헤드·테일과 손가락 로프트 조인트 0.000mm 1:1 피벗 일치(`compute_hand_digit_chains`)** 및 주요 관절 다중 본 페더링 웨이트 적용 후 [toonstudio_ecorche_mannequin_v3.glb](../../apps/web/public/models/mannequin/toonstudio_ecorche_mannequin_v3.glb) 익스포트 |
+| [build-ecorche-mannequin-v3.py](../../scripts/blender/build-ecorche-mannequin.py) | Blender 5.2 DCC | `ToonStudio_Ecorche_Scene` 격리 빌드 — **양손 30마디 본 헤드·테일과 손가락 로프트 조인트 0.000mm 1:1 피벗 일치(`compute_hand_digit_chains`)** 및 주요 관절 다중 본 페더링 웨이트 적용 후 [toonstudio_ecorche_mannequin_v3.glb](../../apps/web/public/models/mannequin/toonstudio_ecorche_mannequin_v3.glb) 익스포트 |
 
 ## 3. 핵심 설계 불변식
 

@@ -8,7 +8,7 @@ import {
   STUDIO_PATH_BOOLEAN_SYNC_MAX_TOTAL_POINTS,
 } from "../studio-page-vector-ops";
 
-import type { AnimationTimelineDoc } from "../studio-anim-tracks";
+import type { AnimationTimelineDoc } from "../timeline/anim-tracks";
 import type { DrawEl, El } from "../studio-element-model";
 import type {
   StudioPageVectorOps,

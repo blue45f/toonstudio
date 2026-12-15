@@ -14,7 +14,7 @@ vi.mock("./ProductionUxKit", () => ({
   ProductionSpotlightTour: () => <div>협업 안내</div>,
 }));
 vi.mock("./TeamInviteWizard", () => ({ TeamInviteWizard: () => <div>팀원 초대</div> }));
-vi.mock("../studio-team-client", () => ({ inviteStudioTeamMember: vi.fn() }));
+vi.mock("../workspace/team-client", () => ({ inviteStudioTeamMember: vi.fn() }));
 
 const owner: ProductionProjectAccess = { view: true, comment: true, edit: true, manage: true, owner: true, role: "owner" };
 afterEach(() => cleanup());

@@ -1,4 +1,4 @@
-import type { Tool } from "../studio-editor-tool-model";
+import type { Tool } from "../workspace/editor-tool-model";
 import type { ImageEl } from "../studio-element-model";
 import type { StudioInspectorRoute } from "../studio-inspector-layout";
 import type { StudioMobileSheet } from "../StudioMobileEditingDock";

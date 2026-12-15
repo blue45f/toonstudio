@@ -2,10 +2,10 @@ import { readFile } from "node:fs/promises";
 
 import { expect, test, type Locator, type Page, type TestInfo } from "@playwright/test";
 
-import { characterEditCategory } from "../apps/web/src/domains/creator/character-shaper/character-shaper-reference-model";
-import { STUDIO_BETA_NOTICE_REVISION, STUDIO_BETA_NOTICE_STORAGE_KEY } from "../apps/web/src/domains/creator/studio-beta-notice-storage";
+import { characterEditCategory } from "../apps/web/src/domains/creator/character-platform/sculpt-workspace/character-sculpt-reference-model";
+import { STUDIO_BETA_NOTICE_REVISION, STUDIO_BETA_NOTICE_STORAGE_KEY } from "../apps/web/src/domains/creator/workspace/beta-notice-storage";
 
-import type { CharacterSlotKind } from "../apps/web/src/domains/creator/character-shaper/character-shaper-contract";
+import type { CharacterSlotKind } from "../apps/web/src/domains/creator/character-platform/sculpt-workspace/character-sculpt-contract";
 
 const ROOT = '[data-character-shaper="true"]';
 const SLOTS: readonly CharacterSlotKind[] = ["face-shape", "eyes", "irises", "nose", "mouth", "ears", "hair", "body", "top", "bottom", "shoes", "accessory", "expression", "pose", "hand-pose"];

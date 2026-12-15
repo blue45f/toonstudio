@@ -2,7 +2,7 @@ import { io } from "socket.io-client";
 
 import {
   resolveStudioCloudflareRealtimeOrigin,
-} from "../studio-realtime-provider-cloudflare-adapter";
+} from "./realtime-provider-cloudflare-adapter";
 
 import {
   parseStudioLiveGesturePreviewPayload,

@@ -9,7 +9,7 @@
 
 import { useEffect, useRef, type Dispatch, type MutableRefObject, type SetStateAction } from "react";
 
-import type { DrawMode } from "../studio-editor-tool-model";
+import type { DrawMode } from "../workspace/editor-tool-model";
 import {
   studioStrokeFocusActivitySnapshot,
   subscribeStudioStrokeFocusActivity,

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 import { sha256HexPortable } from "../studio-sha256";
-import type { StudioU2netpSegmenter } from "../studio-onnx-u2netp";
+import type { StudioU2netpSegmenter } from "../wasm64/onnx-u2netp";
 
 import {
   STUDIO_SCENE_LAYER_LIFT_CONTRACT_VERSION,

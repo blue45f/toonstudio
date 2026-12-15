@@ -9,7 +9,7 @@ import {
   studioProjectSectionPath,
   studioRoutePath,
   studioRouteRegistration,
-} from "../studio-route-registry";
+} from "../workspace/route-registry";
 
 describe("Studio route registry", () => {
   it("keeps one valid canonical owner for every Studio route", () => {

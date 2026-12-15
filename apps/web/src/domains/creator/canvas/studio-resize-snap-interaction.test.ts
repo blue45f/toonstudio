@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { snapResizeTransformBox } from "../studio-transform-interaction";
+import { snapResizeTransformBox } from "../selection/transform-interaction";
 
 describe("snapResizeTransformBox (CSP 4.0 resize handle object snap)", () => {
   it("snaps active right and bottom resize edges to sibling alignment stops", () => {

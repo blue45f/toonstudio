@@ -10,7 +10,7 @@
 
 import { isValidAnchorCharacterId, isValidAnchorId } from "./anchor-capture-spec";
 
-import type { StudioAssetRightsMetadata } from "../studio-asset-library";
+import type { StudioAssetRightsMetadata } from "../assets/asset-library";
 
 export const ANCHOR_RIGHTS_SCHEMA = "toonstudio.anchor-rights" as const;
 export const ANCHOR_RIGHTS_VERSION = 1 as const;

@@ -23,7 +23,7 @@ import {
   resolveTranslationForDisplay,
 } from "@/shared/lib/i18n";
 
-import type { StudioOpfsRecoveryJournalErrorSubcode } from "../studio-opfs-recovery-journal-error";
+import type { StudioOpfsRecoveryJournalErrorSubcode } from "../storage/opfs-recovery-journal-error";
 
 function resolveProducerError(
   key: string,

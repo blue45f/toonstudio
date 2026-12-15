@@ -5,7 +5,7 @@
  */
 import { createContext, useContext } from "react";
 
-import type { PageState } from "../studio-page-state";
+import type { PageState } from "../project/page-state";
 
 export interface StudioLiveCanvasBridgeValue {
   readonly projectId: string;

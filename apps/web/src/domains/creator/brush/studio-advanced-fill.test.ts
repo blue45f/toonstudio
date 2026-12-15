@@ -11,7 +11,7 @@ import {
   type AdvancedFillOptions,
   type AdvancedFillRequest,
   type AdvancedFillRgba,
-} from "../studio-advanced-fill";
+} from "../fill/advanced-fill";
 
 const CLEAR: AdvancedFillRgba = [0, 0, 0, 0];
 const WHITE: AdvancedFillRgba = [255, 255, 255, 255];

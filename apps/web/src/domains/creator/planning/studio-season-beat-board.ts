@@ -15,8 +15,8 @@
  *   (episodeOrder 우선, 나머지는 회차 번호순)이라 줄거리 표면과 어긋나지 않는다.
  */
 import type { SeasonPlan } from "@toonstudio/core/production";
-import type { StudioStoryCharacter } from "../studio-story-bible";
-import type { StudioStoryBeat } from "../studio-storyboard-planner";
+import type { StudioStoryCharacter } from "./story-bible";
+import type { StudioStoryBeat } from "./storyboard-planner";
 import { seasonArcView, type EpisodePlanWithSynopsis } from "./studio-episode-synopsis";
 
 /** 작가가 보드에서 직접 적은 비트 한 줄. 저장은 호출자(표면·스토어) 몫이며 이 모델은 읽기만 한다. */

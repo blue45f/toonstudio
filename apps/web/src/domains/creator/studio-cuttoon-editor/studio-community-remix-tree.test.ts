@@ -6,7 +6,7 @@ import {
   createCommunityRemixTree,
   validateIpSandboxRules,
   type OfficialIpSandboxRule,
-} from "../studio-community-remix-tree";
+} from "../workspace/community-remix-tree";
 
 describe("Studio Community Remix Tree & IP Sandbox", () => {
   const rootWork = {

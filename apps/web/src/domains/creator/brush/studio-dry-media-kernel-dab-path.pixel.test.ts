@@ -18,7 +18,7 @@ import { createRequire } from "node:module";
 
 import { describe, expect, it } from "vitest";
 
-import { planStudioCausalDynamicBrushDepositSegmentsV3 } from "../studio-causal-dynamic-brush-deposit-v2";
+import { planStudioCausalDynamicBrushDepositSegmentsV3 } from "../workspace/causal-dynamic-brush-deposit";
 import {
   planStudioDynamicBrushCoverageMarks,
   type StudioDynamicBrushCoverageMark,

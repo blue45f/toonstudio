@@ -11,7 +11,7 @@ import {
   type StudioCodecProvider,
   type StudioCodecProviderManifest,
   type StudioCodecProviderRawResult,
-} from "../studio-codec-provider-contract";
+} from "../workspace/codec-provider-contract";
 import { sha256HexPortable } from "../studio-sha256";
 
 const NOW = Date.parse("2026-07-30T00:00:00.000Z");

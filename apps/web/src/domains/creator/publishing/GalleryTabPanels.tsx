@@ -14,7 +14,7 @@ import { useState } from "react";
 
 import { CreateFeaturedSections } from "../CreateFeaturedSections";
 import { SeriesCard, WorkGridSkeleton } from "../creator-community-ui";
-import { spatialShowcaseObjects, spatialShowcaseSeriesObjects } from "../spatial-showcase-placement";
+import { spatialShowcaseObjects, spatialShowcaseSeriesObjects } from "../workspace/spatial-showcase-placement";
 import { TABPANEL_ID, galleryTabId, hasActiveFilters, type GalleryView, type WorksQuery } from "./gallery-query";
 import { SeriesCreateEntry } from "./SeriesCreateEntry";
 import { SHOWCASE_CHALLENGES_PATH } from "./showcase-links";

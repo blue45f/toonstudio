@@ -1,7 +1,7 @@
 import {
   STUDIO_FEATURE_ROLLOUT_BUCKET_COUNT,
   resolveStudioFeatureRollout,
-} from "../studio-feature-rollout";
+} from "../workspace/feature-rollout";
 
 import {
   resolveStudioLiveInkBackendPreference,

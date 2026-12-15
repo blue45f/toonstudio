@@ -2,7 +2,7 @@ import { applyStudioBg3dMaterialUvTransform } from "./studio-bg3d-material-uv-ru
 /** 재질 교체 → 표면 페인트 → 선화 순서와 역순 정리를 viewport·캡처의 동일 메시에서 보장한다. */
 import { useLayoutEffect, useMemo, useState } from "react";
 import type * as THREE from "three";
-import type { BgCustomModelInstance, StudioBg3dEditableThreeClone } from "../studio-background-3d-model";
+import type { BgCustomModelInstance, StudioBg3dEditableThreeClone } from "../workspace/background-3d-model";
 import { applyStudioBg3dSurfaceMaterials } from "./studio-bg3d-material-application";
 import { applyStudioBg3dMissingTextureOverridesToClone, type StudioBg3dInstanceMissingTextureState } from "./studio-bg3d-glb-missing-textures";
 import { collectStudioBg3dGlbTexturePaintTargets, applyStudioBg3dGlbTexturePaint } from "./studio-bg3d-glb-texture-paint-three";

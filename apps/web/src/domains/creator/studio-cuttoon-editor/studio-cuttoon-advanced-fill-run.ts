@@ -3,13 +3,13 @@
  * StudioCuttoonEditorHost에서 추출한 어댑터 — 호스트가 상태·핸들러 가방을 넘기고,
  * 이 모듈은 그 가방에만 의존한다(추출 전 클로저와 동일 의미).
  */
-import { shouldClipToExistingAlpha } from "../studio-alpha-lock";
-import { collectOverlappingStudioFillReferenceLayers, composeStudioFillReferenceImageWithPageReferences } from "../studio-fill-reference";
-import type { StudioFillPageReference, StudioFillReferenceLayer  } from "../studio-fill-reference";
+import { shouldClipToExistingAlpha } from "../selection/alpha-lock";
+import { collectOverlappingStudioFillReferenceLayers, composeStudioFillReferenceImageWithPageReferences } from "../fill/fill-reference";
+import type { StudioFillPageReference, StudioFillReferenceLayer  } from "../fill/fill-reference";
 import { flipNormalizedPoint } from "../studio-magic-wand";
 import { canvasPointToNormalized } from "../studio-selection-tools";
 import type { SelectionFrame } from "../studio-selection-tools";
-import { describeStudioAdvancedFillVectorReferenceExclusion, planStudioAdvancedFillVectorTarget, renderStudioAdvancedFillVectorReference, StudioVectorReferenceError } from "../studio-vector-fill-reference";
+import { describeStudioAdvancedFillVectorReferenceExclusion, planStudioAdvancedFillVectorTarget, renderStudioAdvancedFillVectorReference, StudioVectorReferenceError } from "../drawing/vector-fill-reference";
 import { resolveStudioVectorFillExclusionNotice, resolveStudioVectorReferenceErrorFromCause } from "../status-i18n/studio-producer-error-i18n-vector";
 
 // The host is a mutable runtime bag by design; keep the dynamic seam isolated to this adapter.
@@ -93,7 +93,7 @@ export function bindStudioAdvancedFillRun(h: StudioAdvancedFillRunHost) {
     try {
       // The browser raster engine is only needed after an explicit fill gesture. Start loading it
       // beside the busy-state paint/reference preparation instead of charging every Studio launch.
-      const advancedFillBrowserModulePromise = import("../studio-advanced-fill-browser");
+      const advancedFillBrowserModulePromise = import("../fill/advanced-fill-browser");
       // Give React one paint opportunity so large source scans do not hide the busy state.
       await new Promise<void>((resolve) => globalThis.requestAnimationFrame(() => resolve()));
       if (
@@ -435,8 +435,8 @@ export function bindStudioLassoFillRun(h: StudioAdvancedFillRunHost) {
     setAdvancedFillBusy(true);
     setAdvancedFillStatus("둘러싼 영역의 경계와 누수 가능성을 분석하고 있어요…");
     try {
-      const lassoBrowserModulePromise = import("../studio-lasso-fill-browser");
-      const advancedFillBrowserModulePromise = import("../studio-advanced-fill-browser");
+      const lassoBrowserModulePromise = import("../selection/lasso-fill-browser");
+      const advancedFillBrowserModulePromise = import("../fill/advanced-fill-browser");
       await new Promise<void>((resolve) => globalThis.requestAnimationFrame(() => resolve()));
       if (
         runId !== advancedFillRunIdRef.current ||

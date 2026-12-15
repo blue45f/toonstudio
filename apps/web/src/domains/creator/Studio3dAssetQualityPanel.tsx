@@ -13,7 +13,7 @@ import {
   initializeStudio3dAssetQualitySession,
   resetStudio3dAssetQualityMode,
   subscribeStudio3dAssetQuality,
-} from "./studio-3d-asset-quality-session";
+} from "./scene-3d/studio-3d-asset-quality-session";
 
 interface Studio3dAssetQualityPanelProps {
   readonly active: boolean;

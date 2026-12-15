@@ -4,7 +4,7 @@ import { runInNewContext } from "node:vm";
 import ts from "typescript";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { STUDIO_GPU_PIN_REQUEST_TIMEOUT_MS, STUDIO_GPU_TERMINAL_RECEIPT_TIMEOUT_MS } from "../studio-page-shell-runtime";
+import { STUDIO_GPU_PIN_REQUEST_TIMEOUT_MS, STUDIO_GPU_TERMINAL_RECEIPT_TIMEOUT_MS } from "../project/page-shell-runtime";
 
 import { createStudioLiveStrokeGpuAppend } from "./studio-live-stroke-gpu-append";
 import { createStudioLiveStrokeGpuAudit } from "./studio-live-stroke-gpu-audit";
@@ -12,7 +12,7 @@ import { advanceStudioGpuLiveSourceJournal, createStudioGpuLiveSourceJournal } f
 import { StudioGpuPinReceiptWatchdog } from "./studio-webgpu-pin-receipt-watchdog";
 
 import type { DrawEl } from "../studio-element-model";
-import type { StudioLiveStrokeBackendAuditSession } from "../studio-page-editor-types";
+import type { StudioLiveStrokeBackendAuditSession } from "../project/page-editor-types";
 import type { StudioGpuLiveSourceJournalIdentity } from "./studio-webgpu-live-source-journal";
 
 const host = ts.createSourceFile("Host.tsx", readFileSync(

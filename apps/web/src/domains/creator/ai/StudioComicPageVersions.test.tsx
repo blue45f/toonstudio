@@ -3,7 +3,7 @@ import { act, cleanup, fireEvent, render, screen, within } from "@testing-librar
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { useApp } from "@/shared/lib/store";
-import { layoutScenarioPanels, type ScenarioPreviewItem } from "../studio-scenario-layout";
+import { layoutScenarioPanels, type ScenarioPreviewItem } from "../workspace/scenario-layout";
 import { createStudioAiComicDirectorSession } from "./studio-ai-comic-director-session";
 import { appendScenarioImageCandidate, scenarioImageInputFingerprint, scenarioImageReferenceSignature } from "./studio-scenario-candidate-workflow";
 import { StudioComicPageVersions, type StudioComicPageVersionsProps } from "./StudioComicPageVersions";

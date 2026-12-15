@@ -150,7 +150,7 @@ export const TECH_DEEP_DIVE_SLIDES: readonly TechDeepDiveSlide[] = [
     ],
     takeaway: "무거운 연산은 워커·WASM으로 빼고, 메인 스레드는 입력과 화면에만 씁니다.",
     route: "/studio",
-    source: "apps/web/src/domains/creator/render/gpu-next/ · STUDIO_3D_DCC_MANUAL.md §14",
+    source: "apps/web/src/domains/creator/render/gpu-acceleration/ · STUDIO_3D_DCC_MANUAL.md §14",
   },
   {
     id: "bg3d-pipeline",
@@ -188,7 +188,7 @@ export const TECH_DEEP_DIVE_SLIDES: readonly TechDeepDiveSlide[] = [
     ],
     takeaway: "AI는 초안을 제안하고, 사람이 고른 것만 원고가 됩니다.",
     route: "/studio",
-    source: "apps/web/src/domains/creator/studio-writer-room-ai.ts · docs/qa/ai-feature-e2e-inventory-2026-11-23.md",
+    source: "apps/web/src/domains/creator/workspace/writer-room-ai.ts · docs/qa/ai-feature-e2e-inventory-2026-11-23.md",
   },
   {
     id: "ai-tools-map",

@@ -8,7 +8,7 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { studioKonvaRuntime } from "../render/studio-konva-runtime";
-import { studioLiveTransformCommittedClip } from "../studio-live-transform-clip-tracking";
+import { studioLiveTransformCommittedClip } from "./live-transform-clip-tracking";
 import {
   applyStudioLiveTransformClip,
   findStudioLiveTransformClipHost,

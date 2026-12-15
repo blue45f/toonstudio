@@ -8,11 +8,11 @@ import {
   addStudioPromisePayoffEntry,
   createEmptyStudioPromisePayoffLedger,
   type StudioPromisePayoffLedger,
-} from "../studio-promise-payoff-ledger";
+} from "../workspace/promise-payoff-ledger";
 import {
   StudioPromisePayoffLedgerPanel,
   type StudioPromisePayoffLedgerPanelProps,
-} from "../StudioPromisePayoffLedgerPanel";
+} from "../workspace/StudioPromisePayoffLedgerPanel";
 
 function link(id: string, episode: number, frameId: string) {
   return {

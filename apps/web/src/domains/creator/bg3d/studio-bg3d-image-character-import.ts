@@ -1,4 +1,4 @@
-import { inspectSpecialistImage } from "../scene3d/specialists/specialist-image-budget";
+import { inspectSpecialistImage } from "../scene-3d/core-runtime/specialists/specialist-image-budget";
 import { buildStudioBg3dImageCharacterAsset, type StudioBg3dImageCharacterOptions, type StudioBg3dImageCharacterPixels } from "./studio-bg3d-image-character-asset";
 import { assertStudioBg3dImagePixels, STUDIO_BG3D_IMAGE_CHARACTER_MAX_BYTES } from "./studio-bg3d-image-character-format";
 

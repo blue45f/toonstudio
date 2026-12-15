@@ -19,7 +19,7 @@ import {
   hydrateStudioBg3dDocumentToRuntime,
 } from "./studio-bg3d-scene-runtime";
 
-import type { BgCustomModelInstance } from "../studio-background-3d-model";
+import type { BgCustomModelInstance } from "../workspace/background-3d-model";
 import type { BgPrimitive } from "../studio-background-3d-primitives";
 
 function primitive(id: string, extra: Partial<BgPrimitive> = {}): BgPrimitive {

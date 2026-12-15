@@ -5,17 +5,17 @@
 // (탭 전환 등 커밋된 상태 변경이 화면에 반영되지 않음).
 import { Lock, MessageCircle, UsersRound, Undo2, X } from "lucide-react";
 import { Suspense } from "react";
-import { STUDIO_ICON_SIZE, STUDIO_ICON_STROKE, StudioAppMenubar, StudioToolBelt, studioChromeIconClass } from "../studio-chrome-ui";
+import { STUDIO_ICON_SIZE, STUDIO_ICON_STROKE, StudioAppMenubar, StudioToolBelt, studioChromeIconClass } from "../workspace/chrome-ui";
 import { StudioBrushCatalogPortal, StudioPublishContextBanner } from "../studio-page-lazy-ui";
-import { StudioWorkModeBar } from "../StudioWorkModeBar";
+import { StudioWorkModeBar } from "../project/StudioWorkModeBar";
 import { studioUiDensityAllows } from "../studio-ui-density";
-import { returnFromStudioEditorInBrowser } from "../studio-editor-return-navigation";
-import { LazyStudioMenubarContent } from "../studio-page-modal-lazy-boundaries";
+import { returnFromStudioEditorInBrowser } from "../workspace/editor-return-navigation";
+import { LazyStudioMenubarContent } from "../project/page-modal-lazy-boundaries";
 import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { useI18n } from "@/shared/lib/i18n";
 import { StudioToolBeltContent } from "../StudioToolBeltContent";
 import { studioPageCanvasWidth } from "../canvas/studio-page-canvas-size";
-import { StudioToolHintTarget } from "../StudioToolHint";
+import { StudioToolHintTarget } from "../inspector/StudioToolHint";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { cn } from "@/shared/lib/utils";
 import type { StudioCuttoonEditorViewSession } from "./StudioCuttoonEditorViewSession";

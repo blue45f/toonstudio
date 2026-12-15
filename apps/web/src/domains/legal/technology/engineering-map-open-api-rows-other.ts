@@ -249,10 +249,10 @@ export const OPEN_API_BROWSER_ROWS: readonly EngineeringMapRow[] = [
     status: "configured",
     link: { title: "Unsplash API documentation", url: "https://unsplash.com/documentation" },
     evidence: [
-      "apps/web/src/domains/creator/studio-stock-image-client.ts",
+      "apps/web/src/domains/creator/workspace/stock-image-client.ts",
       "apps/web/src/domains/creator/StudioStockImagePanel.tsx",
       "apps/web/src/domains/integrations/api-key-hub/UnsplashKeyConnectCard.tsx",
-      "apps/web/src/domains/creator/studio-stock-image-client.test.ts",
+      "apps/web/src/domains/creator/workspace/stock-image-client.test.ts",
       HEADERS,
     ],
   }),

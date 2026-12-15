@@ -6,7 +6,7 @@ import {
   type StudioFiberBristleBrushProvider,
   type StudioFiberBristleBrushRecipe,
   type StudioFiberBristleRenderRequest,
-} from "../studio-fiber-bristle-brush-provider";
+} from "../workspace/fiber-bristle-brush-provider";
 import {
   createStudioFiberBristleWorkerClient,
   type StudioFiberBristleWorkerLike,

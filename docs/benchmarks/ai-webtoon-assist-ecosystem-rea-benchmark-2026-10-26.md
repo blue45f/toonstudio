@@ -69,7 +69,7 @@
 
 1. **에이드 (AiD 3.1, `aid-raw.com`)**
    - **관찰(Observation)**: `index-CZwBVDky.js` 분석 결과 `01 스케치`(`liveSketch`) → `02 선화`(`characterListModalInPentouch`) → `03 채색`(`characterListModalInColor`) → `04 배경`(`backgrounds`) 4단계 파이프라인, `2,048×2,048` 캔버스(`잉크 펜 12px`, `선 보정 35%`, `필압 곡선 1`, `#232128`), `하나의 캐릭터 · 5가지 구도 · 선화와 채색`(정면·측면·후면 + 감정·포즈 2종 = 선화 5장 + 채색 5장 총 10장 시트), `캐릭터 형질 합성`(최대 3인 조합), 업로드 체크리스트(흰 배경 검정 선화, 선화 제거 투명 PNG 채색본), 그리고 CLIP STUDIO PAINT 호환 멀티레이어 `PSD`/`PSB`(`psdClip`) 내보내기가 확인되었다.
-   - **내재화(Internalization)**: [`pro-drawing-coloring-assist-suite.ts`](../../apps/web/src/domains/creator/ai/pro-drawing-coloring-assist-suite.ts)의 `runAidStudioPipeline`에 전 공정을 구현했다.
+   - **내재화(Internalization)**: [`pro-drawing-coloring-assist-suite.ts`](../../apps/web/src/domains/creator/ai/drawing-coloring-assist-suite.ts)의 `runAidStudioPipeline`에 전 공정을 구현했다.
 2. **네이버웹툰 AI 페인터 (Webtoon AI Painter)**
    - **관찰 및 추론(Observation & Inference)**: 스케치 위 색상 힌트 포인트 3~6곳만 찍으면 선화 경계를 침범하지 않고 그라데이션 밑색·명암을 확산한다.
    - **내재화(Internalization)**: `runNaverWebtoonAiHintPainter`에서 힌트 포인트별 밑색·그림자·하이라이트 색상 확산과 실시간 SVG Data URL 프리뷰를 생성한다.

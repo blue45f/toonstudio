@@ -11,9 +11,9 @@ import type { StudioBg3dPrimitiveEditRuntime } from "./studio-bg3d-primitive-edi
 import { deriveStudioBg3dSessionGlbValidationPolicy } from "./studio-bg3d-session-glb-policy";
 import { isStudioBg3dSceneGlbExportAvailable } from "./studio-bg3d-scene-glb-availability";
 
-import { canonicalStudioCommandJson } from "../studio-command-journal";
-import type { BgPrimitive } from "../studio-background-3d-metadata";
-import type { BgCustomModelInstance } from "../studio-background-3d-model";
+import { canonicalStudioCommandJson } from "../hardware/command-journal";
+import type { BgPrimitive } from "../workspace/background-3d-metadata";
+import type { BgCustomModelInstance } from "../workspace/background-3d-model";
 import type { StudioBg3dSectionPlaneState } from "./studio-bg3d-section-plane";
 import { fingerprintStudioBg3dModelSourceRestriction, readStudioBg3dEffectiveModelSourceRestriction } from "./studio-bg3d-model-source-restriction";
 

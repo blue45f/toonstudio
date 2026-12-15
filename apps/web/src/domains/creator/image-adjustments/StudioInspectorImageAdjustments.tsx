@@ -1,7 +1,7 @@
 import { StudioImageAdjustmentsPanel } from "../studio-page-lazy-ui";
 import { applyStudioShadingCommit } from "../shading/studio-shading-layer-commit-plan";
-import { uid } from "../studio-id";
-import { studioWorkspaceDocumentIdentity } from "../studio-workspace-route";
+import { uid } from "../workspace/studio-id";
+import { studioWorkspaceDocumentIdentity } from "../project/workspace-route";
 import type { StudioInspectorAsideModel } from "../useStudioInspectorAsideModel";
 
 /** 기존 필터 지연 진입은 유지하고, 비동기 색감 편집에는 호스트의 문서 권한을 전달한다. */

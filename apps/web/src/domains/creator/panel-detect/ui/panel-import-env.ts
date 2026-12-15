@@ -8,7 +8,7 @@
 import { createContext, useContext } from "react";
 
 import { downloadBlob } from "../../export/studio-export";
-import { uid } from "../../studio-id";
+import { uid } from "../../workspace/studio-id";
 import { BROWSER_PANEL_CANVAS_DEPS, type PanelCanvasDeps } from "../panel-canvas-adapter";
 import { buildCardNewsBundle } from "../panel-card-export";
 import { replanCardSlicesAsync, sliceCardsAsync, type CardSliceAnalysis } from "../panel-card-slice";

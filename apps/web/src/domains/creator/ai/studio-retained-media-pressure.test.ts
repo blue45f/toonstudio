@@ -7,7 +7,7 @@ import {
   resolveStudioRetainedMediaPressure,
   resolveStudioRetainedMediaPressureProfileId,
   resolveStudioRetainedMediaPressureSeries,
-} from "../studio-retained-media-pressure";
+} from "../workspace/retained-media-pressure";
 
 describe("studio retained media pressure", () => {
   it("keeps neutral mouse pressure at the exact nominal material response", () => {

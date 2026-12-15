@@ -7,7 +7,7 @@ import {
   resolveStudioLowLatencySurfacePolicy,
   studioLowLatencyContextAttributes,
   type StudioLowLatencySurfaceRole,
-} from "../studio-lowlatency-surface-policy";
+} from "../workspace/lowlatency-surface-policy";
 
 type ProbeCanvas = { getContext: (contextId: string, attributes?: unknown) => unknown };
 

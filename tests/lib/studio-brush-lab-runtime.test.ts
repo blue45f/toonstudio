@@ -2,13 +2,13 @@ import assert from "node:assert/strict";
 
 import { describe, it } from "vitest";
 
-import { studioCoreBrushCatalogSelection } from "../../apps/web/src/domains/creator/brush/studio-brush-selection";
-import { createBrushLabRecipe } from "../../apps/web/src/domains/creator/brush-lab/brush-lab-recipe";
+import { BRUSH_PRESETS } from "../../apps/web/src/domains/creator/brush/brush";
+import { createBrushLabRecipe } from "../../apps/web/src/domains/creator/brush/stroke-sandbox/brush-lab-recipe";
 import {
   brushLabDocumentFromSelection, brushLabSnapshotKey, compileBrushLabRecipe,
   createInitialBrushLabDocument, readBrushLabJson, writeBrushLabJson,
-} from "../../apps/web/src/domains/creator/brush-lab/brush-lab-runtime";
-import { BRUSH_PRESETS } from "../../apps/web/src/domains/creator/studio-brush";
+} from "../../apps/web/src/domains/creator/brush/stroke-sandbox/brush-lab-runtime";
+import { studioCoreBrushCatalogSelection } from "../../apps/web/src/domains/creator/brush/studio-brush-selection";
 
 import type { StudioBrushEngineProgramSet } from "../../apps/web/src/domains/creator/brush/studio-brush-engine-program-set";
 

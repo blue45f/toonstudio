@@ -8,7 +8,7 @@ import {
   STUDIO_TOOL_HINT_SCROLL_HOVER_SUPPRESSION_MS,
   StudioToolHintPreferencesProvider,
   StudioToolHintTarget,
-} from "../StudioToolHint";
+} from "../inspector/StudioToolHint";
 
 function renderHint(id: string, touchHoldDelayMs = 480) {
   return render(

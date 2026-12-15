@@ -1,6 +1,6 @@
 import { createContext } from "react";
 
-import type { StudioImageDataLike } from "../studio-filters";
+import type { StudioImageDataLike } from "../filter/filters";
 
 export interface StudioNormalMapTransferImage {
   readonly image: StudioImageDataLike;

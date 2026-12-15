@@ -24,7 +24,7 @@ import {
   StudioSliderRow,
 } from "./studio-panel-ui";
 
-import type { StudioProceduralArtisticBrushTechnique } from "./studio-procedural-artistic-brush-provider";
+import type { StudioProceduralArtisticBrushTechnique } from "./workspace/procedural-artistic-brush-provider";
 import type { LucideIcon } from "lucide-react";
 import type { ReactElement } from "react";
 

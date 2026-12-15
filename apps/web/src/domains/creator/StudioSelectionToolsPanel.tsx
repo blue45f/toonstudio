@@ -21,10 +21,10 @@ import {
   type PixelSelection, type SelectionAdjustPlan, type SelectionOperationMode,
   type SelectionContentTransform, type SelectionToolKind,
 } from "./studio-selection-tools";
-import { StudioToolHintTarget } from "./StudioToolHint";
+import { StudioToolHintTarget } from "./inspector/StudioToolHint";
 import { frozenStatus3Text } from "./studio-authoring-tools-status-i18n";
 
-import type { StudioToolHintPreviewKind } from "./studio-tool-hint-preview-kind";
+import type { StudioToolHintPreviewKind } from "./inspector/tool-hint-preview-kind";
 import type { StudioToolHintSpec } from "./studio-tool-hints";
 import type { ReactElement } from "react";
 

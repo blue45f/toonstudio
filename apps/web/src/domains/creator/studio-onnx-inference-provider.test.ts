@@ -21,7 +21,7 @@ import {
 import {
   createStudioOnnxModelRegistry,
   type StudioOnnxModelDescriptor,
-} from "./studio-onnx-model-registry";
+} from "./wasm64/onnx-model-registry";
 import { sha256HexPortable } from "./studio-sha256";
 
 const MODEL_BYTES = Uint8Array.of(1, 3, 3, 7);

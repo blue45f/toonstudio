@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
-import { isFreshIdeasAccountCurrent, useFreshIdeasAccountScope, type FreshIdeasAccountScope } from "../fresh-ideas/use-fresh-ideas-action-authority";
-import { loadPlotrDocument, STUDIO_PLOTR_UPDATED_EVENT } from "./plotr/plotr-device-store";
-import type { PlotrDocumentState } from "./plotr/plotr-types";
-import { validateStoryDocument } from "./plotr/story-document-validation";
+import { isFreshIdeasAccountCurrent, useFreshIdeasAccountScope, type FreshIdeasAccountScope } from "../editorial-remix/use-action-authority";
+import { loadPlotrDocument, STUDIO_PLOTR_UPDATED_EVENT } from "./story-beats/story-beat-device-store";
+import type { PlotrDocumentState } from "./story-beats/story-beat-types";
+import { validateStoryDocument } from "./story-beats/story-document-validation";
 
 interface Scope extends FreshIdeasAccountScope { readonly projectId: string }
 interface State {

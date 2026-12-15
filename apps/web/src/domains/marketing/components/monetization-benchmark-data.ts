@@ -194,7 +194,7 @@ export const MONETIZATION_BENCHMARK_DATASET: DomainBenchmarkDataset = {
         en: "Transforms production Rights BOM records and series bibles directly into an auditable B2B IP licensing VDR.",
       },
       evidencePaths: [
-        "apps/web/src/domains/creator/studio-ip-dealroom-story-and-fandom/rights-verified-ip-dealroom-vdr.ts",
+        "apps/web/src/domains/creator/ip-dealroom-watermark/rights-verified-ip-dealroom-vdr.ts",
         "apps/web/src/domains/creator/storyworld/studio-ip-expansion.ts",
       ],
     },

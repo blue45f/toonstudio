@@ -8,14 +8,14 @@ import {
   archiveStudioReviewSession,
   findLatestActiveStudioReviewSession,
   reconcileConcurrentStudioReviewMutation,
-} from "../studio-review-history-store";
+} from "../review/review-history-store";
 import {
   addStudioReviewThread,
   createStudioReviewSession,
   recordStudioReviewDecision,
   resubmitStudioRevision,
   submitStudioReview,
-} from "../studio-review-workflow";
+} from "../review/review-workflow";
 import { createProductionDemoProject } from "./production-demo";
 import {
   peekProductionDemoSession,

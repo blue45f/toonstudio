@@ -1,7 +1,7 @@
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
-import type { StudioCommentsDocument } from "../studio-comments";
+import type { StudioCommentsDocument } from "../review/comments";
 import { COMPARE_VIEWPORT_IDENTITY, type CompareSession } from "./compare-review-model";
 import { captureVoiceCompareView, voiceCompareSessionForReplay, type VoiceCompareController } from "./voice-compare-view";
 import type { CompareReviewViewport } from "./use-compare-review-viewport";

@@ -1,10 +1,10 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
-import { DEFAULT_LEVELS } from "../studio-levels";
-import { StudioLevelsPanel } from "../StudioLevelsPanel";
+import { DEFAULT_LEVELS } from "../workspace/levels";
+import { StudioLevelsPanel } from "../workspace/StudioLevelsPanel";
 
-import type { StudioImageDataLike } from "../studio-filters";
+import type { StudioImageDataLike } from "../filter/filters";
 
 // 양끝 클리핑 + 중간톤 — 히스토그램 막대/마커가 확실히 생기는 최소 픽셀 소스.
 function histogramSource(): StudioImageDataLike {

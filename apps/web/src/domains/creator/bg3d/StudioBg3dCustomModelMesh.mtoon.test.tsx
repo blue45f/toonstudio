@@ -5,17 +5,17 @@ import * as THREE from "three";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { StudioMToonMaterial } from "../mesh-materials/studio-mtoon-webgl-runtime";
-import type { StudioBg3dEditableThreeClone } from "../studio-background-3d-model";
+import type { StudioBg3dEditableThreeClone } from "../workspace/background-3d-model";
 import { BgCustomModelMesh } from "./StudioBg3dCustomModelMesh";
 import { beginStudioBg3dBillboardCapture } from "./studio-bg3d-billboard";
 
-type CloneFactory = typeof import("../studio-background-3d-model")["createStudioBg3dEditableThreeClone"];
+type CloneFactory = typeof import("../workspace/background-3d-model")["createStudioBg3dEditableThreeClone"];
 interface FrameState { readonly clock: { readonly elapsedTime: number }; readonly camera: THREE.PerspectiveCamera; readonly size: { readonly width: number; readonly height: number } }
 type Frame = (state: FrameState, delta: number) => void;
 const f = vi.hoisted(() => ({
   clone: vi.fn<CloneFactory>(), frames: new Set<Frame>(), groups: new Set<THREE.Group>(), scene: null as THREE.Scene | null,
 }));
-vi.mock("../studio-background-3d-model", async (load) => ({ ...await load<typeof import("../studio-background-3d-model")>(), createStudioBg3dEditableThreeClone: f.clone }));
+vi.mock("../workspace/background-3d-model", async (load) => ({ ...await load<typeof import("../workspace/background-3d-model")>(), createStudioBg3dEditableThreeClone: f.clone }));
 vi.mock("@react-three/fiber", async () => {
   const { useLayoutEffect } = await import("react"), three = await import("three");
   const state = { camera: new three.PerspectiveCamera(), scene: new three.Scene(), invalidate: vi.fn() };
@@ -54,7 +54,7 @@ function fixture() {
   return { root, body, sourceDisposed, geometryDisposed };
 }
 async function actualClone(root: THREE.Group) {
-  const actual = await vi.importActual<typeof import("../studio-background-3d-model")>("../studio-background-3d-model");
+  const actual = await vi.importActual<typeof import("../workspace/background-3d-model")>("../workspace/background-3d-model");
   const clone = await actual.createStudioBg3dEditableThreeClone(root); releases.push(() => clone.dispose()); return clone;
 }
 function body(clone: StudioBg3dEditableThreeClone): StudioMToonMaterial {

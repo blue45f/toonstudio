@@ -2,7 +2,7 @@
  * 모션 웹툰 내보내기 — GIF·MP4·WebM (+ 숏폼 화면비 프리셋·세이프존 자막 번인·오프라인 PCM/WAV·SRT/VTT·CSV·Rights BOM 번들).
  */
 
-import { encodeGif, gifDelayCentiseconds, type GifEncoderFrame } from "../studio-gif-encoder";
+import { encodeGif, gifDelayCentiseconds, type GifEncoderFrame } from "../workspace/gif-encoder";
 import {
   buildVideoEncoderConfig,
   defaultVideoEncoderProbe,
@@ -10,7 +10,7 @@ import {
   selectStudioVideoCodec,
   STUDIO_WEBCODECS_CODECS,
   type StudioCodecProbeResult,
-} from "../studio-webcodecs-capability";
+} from "../timeline/webcodecs-capability";
 import { planConstantRateTimeline } from "../studio-webcodecs-timeline";
 import {
   createDefaultWebCodecsYield,

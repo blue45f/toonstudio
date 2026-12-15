@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   createStudioAudiencePolicy,
   evaluateStudioAudiencePolicy,
-} from "../studio-audience-policy";
+} from "../workspace/audience-policy";
 
 describe("studio audience policy", () => {
   it("keeps general-audience projects ready by default", () => {

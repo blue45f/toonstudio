@@ -6,7 +6,7 @@ import {
   type StudioSmartLayoutConnector,
   type StudioSmartLayoutNode,
   type StudioSmartLayoutPlan,
-} from "../studio-smart-layout-auto-fix";
+} from "../workspace/smart-layout-auto-fix";
 
 function expectPlan(
   result: ReturnType<typeof planStudioSmartLayoutAutoFix>

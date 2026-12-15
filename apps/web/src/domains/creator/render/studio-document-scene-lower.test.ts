@@ -10,8 +10,8 @@ import {
   studioDocumentAllowsKonvaHide,
 } from "./studio-document-scene-lower";
 
-import { captureStudioOutlineStrokeContractV1, planStudioPerfectFreehandRender } from "../studio-outline-stroke-contract";
-import { peekStudioPerfectFreehandStroker, studioPerfectFreehandOutlineToPathData, studioPerfectFreehandOutlineToPathIR } from "../studio-perfect-freehand";
+import { captureStudioOutlineStrokeContractV1, planStudioPerfectFreehandRender } from "../workspace/outline-stroke-contract";
+import { peekStudioPerfectFreehandStroker, studioPerfectFreehandOutlineToPathData, studioPerfectFreehandOutlineToPathIR } from "../workspace/perfect-freehand";
 
 import type { El } from "../studio-element-model";
 

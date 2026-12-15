@@ -18,7 +18,7 @@ import {
   registerI18nLocaleEntries,
   resolveTranslationForDisplay,
 } from "@/shared/lib/i18n";
-import type { StudioPublishPackageErrorCode } from "../studio-publish-package-error";
+import type { StudioPublishPackageErrorCode } from "../publishing/publish-package-error";
 import type {
   StudioPublishPackageIssue,
   StudioPublishPackageIssueCode,

@@ -3,8 +3,8 @@ import { StudioBg3dDollyZoomControls } from "./StudioBg3dDollyZoomControls";
 
 import { STUDIO_BG3D_CONTROL_BUTTON, studioBg3dClassNames as cx } from "./studio-bg3d-editor-ui";
 import { STUDIO_BG3D_COMPOSITION_LENSES } from "./studio-bg3d-lens-composition";
-import { useStudioBg3dProSuiteRuntime } from "./studio-bg3d-pro-suite-runtime-context";
-import { StudioCameraAngleBookmarkPanel } from "../camera-angles-pro/StudioCameraAngleBookmarkPanel";
+import { useStudioBg3dProSuiteRuntime } from "./studio-bg3d-suite-runtime-context";
+import { StudioCameraAngleBookmarkPanel } from "../camera-angle-bookmarks/StudioCameraAngleBookmarkPanel";
 
 import { useT } from "@/shared/lib/i18n";
 import "../studio-bg3d-panel-status-i18n";

@@ -1,4 +1,4 @@
-import { disposeStudioBg3dThreeResources } from "../studio-background-3d-model";
+import { disposeStudioBg3dThreeResources } from "../workspace/background-3d-model";
 import { resolveStudio3dUploadLimitPolicy, type Studio3dRuntimeCapabilitySignals } from "../import-safety/studio-3d-upload-limit-policy";
 import { markStudioBg3dSkpMetricImport } from "./studio-bg3d-skp-metric-provenance";
 import { createStudioBg3dTrackedLoadingManager as createTrackedLoadingManager } from "./studio-bg3d-import-loading-manager";

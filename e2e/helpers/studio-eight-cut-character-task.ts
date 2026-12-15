@@ -89,8 +89,8 @@ async function seedManuscript(page: Page) {
       if (!original) throw new Error("Authored template not saved");
       const result = await createStudioCharacterAsset(original, "다른 등장인물");
       return String(result.asset.documentId);
-    }, { id: lead, documentModule: "/src/domains/creator/character-platform/document/character-document-v3-repository.ts",
-      libraryModule: "/src/domains/creator/character-shaper/studio-character-asset-library.ts" });
+    }, { id: lead, documentModule: "/src/domains/creator/character-platform/document/character-document-repository.ts",
+      libraryModule: "/src/domains/creator/character-platform/sculpt-workspace/studio-character-asset-library.ts" });
   }
   expect(control).not.toBe(lead);
   const project = angle.project;

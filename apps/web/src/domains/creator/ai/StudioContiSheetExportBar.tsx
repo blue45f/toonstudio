@@ -8,7 +8,7 @@ import { Download, FileSpreadsheet } from "lucide-react";
 import { useMemo, type ReactElement } from "react";
 
 import { STUDIO_EASE, STUDIO_FOCUS_RING, STUDIO_TOUCH_TARGET } from "../studio-panel-ui";
-import type { StudioCopyFeedbackStatus } from "../use-studio-copy-feedback";
+import type { StudioCopyFeedbackStatus } from "../workspace/use-studio-copy-feedback";
 
 import type { StoryboardDirectingResult } from "./studio-ai-storyboard-director";
 import { formatStoryboardDirectionMarkdown } from "./studio-ai-super-suite-chain";

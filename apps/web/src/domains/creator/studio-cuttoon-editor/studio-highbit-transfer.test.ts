@@ -8,7 +8,7 @@ import {
   studioHighBitLinearToByte,
   studioHighBitLinearToSrgb,
   studioHighBitSrgbToLinear,
-} from "../studio-highbit-transfer";
+} from "../workspace/highbit-transfer";
 
 describe("sRGB 전달 함수", () => {
   it("표준 고정점을 정확히 재현한다", () => {

@@ -9,7 +9,7 @@ import {
   generateStudioServerFreeImage,
   STUDIO_SERVER_FREE_IMAGE_PROMPT_MAX_LENGTH,
   type StudioServerFreeImageReference,
-} from "../studio-server-ai-client";
+} from "../workspace/server-ai-client";
 
 import { aiErrorText } from "./studio-ai-error-i18n";
 import { prepareStudioFreeImageReference } from "./studio-ai-free-image-reference";

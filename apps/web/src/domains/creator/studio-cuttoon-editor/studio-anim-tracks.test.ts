@@ -32,10 +32,10 @@ import {
   trackKeyframeIndexOf,
   type AnimationTimelineDoc,
   type StudioAnimKeyframe,
-} from "../studio-anim-tracks";
-import { DEFAULT_ONION_SKIN } from "../studio-frame-animation";
+} from "../timeline/anim-tracks";
+import { DEFAULT_ONION_SKIN } from "../timeline/frame-animation";
 
-import type { StudioAnimFrame } from "../studio-frame-animation";
+import type { StudioAnimFrame } from "../timeline/frame-animation";
 
 function animFrame(id: string): StudioAnimFrame {
   return { id, src: `data:${id}` };

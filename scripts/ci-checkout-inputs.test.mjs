@@ -351,7 +351,7 @@ test("기반 회귀는 실제 씬 카탈로그의 히어로·기존 VRM 원본�
   assert.match(scene, /\[\.\.\.STUDIO_THREE_HERO_VRM_URLS, \.\.\.LEGACY_STUDIO_THREE_VRM_URLS\]/u);
   const legacy = [...legacyCatalog.matchAll(/"(\/vrm\/[^"\n]+\.vrm)"/gu)].map((match) => match[1]);
   assert.equal(legacy.length, 9);
-  const heroCatalog = await fs.readFile(path.join(root, "apps/web/src/domains/creator/vrm/studio-vrm-hero-v1-catalog-entries.ts"), "utf8");
+  const heroCatalog = await fs.readFile(path.join(root, "apps/web/src/domains/creator/vrm/studio-vrm-hero-catalog-entries.ts"), "utf8");
   assert.match(scene, /STUDIO_VRM_HERO_V1_SAMPLES\.map\(\(sample\) => sample\.url\)/u);
   assert.match(heroCatalog, /url: `\/vrm\/toonstudio-hero-v1\/\$\{spec\.archetypeId\}\.vrm`/u);
   const hero = [...heroCatalog.matchAll(/archetypeId: "([a-z-]+)",/gu)].map((match) => `/vrm/toonstudio-hero-v1/${match[1]}.vrm`);
@@ -403,7 +403,7 @@ test("린트·타입·회귀 체크아웃은 정적 환경 JSON을 보존하고 
     "apps/web/src/domains/creator/bg3d/studio-bg3d-reviewed-prop-catalog.ts"), "utf8");
   assert(reviewedPropSource.includes("toonstudio-props/reviewed-v1/manifest.json"));
   const retiredTestSource = await fs.readFile(path.join(root,
-    "apps/web/src/domains/creator/bg3d/studio-bg3d-environment-mcp-free-v1.test.ts"), "utf8");
+    "apps/web/src/domains/creator/bg3d/studio-bg3d-environment-mcp-free.test.ts"), "utf8");
   assert(!retiredTestSource.includes('import mcpManifest from "../../../../public/assets/3d/environments/mcp-free-v1/manifest.json"'));
   const directory = await fs.mkdtemp(path.join(os.tmpdir(), "editing-harness-checkout-"));
   const git = (...args) => execFileSync("git", args, {

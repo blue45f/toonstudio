@@ -29,7 +29,7 @@
 JS/WASM 인터페이스, 렌더 어댑터와 corpus 입력은 두 비교에서 동일하다.
 
 전체 원시 결과는
-[`vello-cpu-upgrade-2026-11-23.json`](../../tests/benchmarks/results/vello-cpu-upgrade-2026-11-23.json)에 있다.
+[`vello-cpu-upgrade-2026-11-23.json`](../../tests/benchmarks/results/vello-cpu-upgrade.json)에 있다.
 이 JSON의 `diagnostic-only-no-golden-approval`은 자동 진단 자체의 범위이며,
 아래의 별도 검토 결정과 구분한다. 역사적 `cross-renderer-diff.json`은 덮어쓰지 않았다.
 

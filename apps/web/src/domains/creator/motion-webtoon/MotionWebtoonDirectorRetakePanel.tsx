@@ -16,7 +16,7 @@ import { loadEffectiveStudioAiSettings } from "../ai/studio-ai-settings";
 import { repairStudioAiComicImageRegion } from "../ai/studio-ai-comic-director-media";
 import {
   useStudioServerFreeImageStatus,
-} from "../studio-server-ai-client";
+} from "../workspace/server-ai-client";
 import {
   buildLivingPanelPreset,
   compileDirectorTimeline,

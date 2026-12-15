@@ -21,7 +21,7 @@ import {
   unpackZeroCopyWorkerPacket,
 } from "./studio-webgpu-zero-copy-pack";
 
-import type { StudioImageDataLike } from "../studio-filters";
+import type { StudioImageDataLike } from "../filter/filters";
 
 describe("studio-webgpu-tile-viewport-culling", () => {
   it("WGSL Mipmap 다운샘플 Compute 셰이더가 wesl 파싱·링크 및 예약어 검사를 통과한다", async () => {

@@ -3,9 +3,9 @@ import { describe, expect, it, vi } from "vitest";
 import {
   createStudioTutorialProgressRepository,
   STUDIO_TUTORIAL_PROGRESS_SQLITE_NAMESPACE,
-} from "../studio-tutorial-progress-sqlite";
+} from "../workspace/tutorial-progress-sqlite";
 
-import type { StudioAsyncKeyValueStore } from "../studio-local-database";
+import type { StudioAsyncKeyValueStore } from "../workspace/local-database";
 
 function memoryStore(initial?: string): {
   readonly values: Map<string, string>;

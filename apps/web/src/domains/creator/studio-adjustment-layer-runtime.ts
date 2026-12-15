@@ -1,6 +1,6 @@
 import { canonicalizeStudioLiveAdjustmentElement } from "./contracts/studio-live-adjustment-contract";
-import { buildStudioAdjustmentLayerCompositorPlan } from "./studio-adjustment-layer-plan";
-import type { StudioLiveAdjustmentElement } from "./studio-live-adjustment";
+import { buildStudioAdjustmentLayerCompositorPlan } from "./filter/adjustment-layer-plan";
+import type { StudioLiveAdjustmentElement } from "./live/live-adjustment";
 import {
   applyGpuFilterChain,
 } from "./render/studio-gpu-filter-apply";
@@ -14,11 +14,11 @@ import {
   createEmptyStudioAdjustmentStack,
   studioAdjustmentOperationToFilterFields,
   type StudioAdjustmentFilterOperation,
-} from "./studio-adjustment-stack";
+} from "./filter/adjustment-stack";
 import {
   runStudioImageFilterWorker,
   type StudioImageFilterWorkerClientOptions,
-} from "./studio-image-filter-worker-client";
+} from "./workspace/image-filter-worker-client";
 
 import type { StudioGpuFilterRuntimeOptions } from "./render/studio-gpu-filter-runtime";
 import type {
@@ -27,8 +27,8 @@ import type {
   StudioAdjustmentLayerPass,
   StudioAdjustmentLayerPlanStatus,
   StudioAdjustmentLayerRenderKind,
-} from "./studio-adjustment-layer-plan";
-import type { StudioImageDataLike } from "./studio-filters";
+} from "./filter/adjustment-layer-plan";
+import type { StudioImageDataLike } from "./filter/filters";
 
 /**
  * Pixel execution boundary for first-class adjustment layers.

@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { renderExpandedExportPanel } from "./StudioExportMenuPanel.test-helpers";
 
-import { STUDIO_WILL_V1_OPC_ASSURANCE } from "../studio-will-v1-opc-interchange";
+import { STUDIO_WILL_V1_OPC_ASSURANCE } from "../workspace/will-v1-opc-interchange";
 
 import {
   STUDIO_WILL_V1_EXPORT_DISCLAIMER,

@@ -5,7 +5,7 @@
 import { CANVAS_W } from "../studio-assets";
 import { normalizePageReviewState } from "../studio-page-review";
 
-import type { PageState } from "../studio-page-state";
+import type { PageState } from "../project/page-state";
 import type {
   StudioPublishAiProvenance,
   StudioPublishAiUsage,

@@ -1,4 +1,4 @@
-import type { CharacterSemanticPassId } from "../../character-shaper/character-shaper-contract";
+import type { CharacterSemanticPassId } from "../sculpt-workspace/character-sculpt-contract";
 
 export type CharacterApplyPurpose =
   | "manuscript"

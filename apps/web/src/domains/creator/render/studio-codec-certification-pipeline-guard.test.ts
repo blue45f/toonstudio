@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import {
   createStudioCodecCertificationPipelineGuard,
-} from "../studio-codec-certification-pipeline-guard";
+} from "../workspace/codec-certification-pipeline-guard";
 
 describe("Studio codec certification pipeline guard", () => {
   it("uses one deadline across sequential codec, conformance, and signing phases", async () => {

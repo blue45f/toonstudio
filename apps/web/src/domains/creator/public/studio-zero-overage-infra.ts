@@ -5,10 +5,10 @@
 export {
   StudioInfraArchitecturePage,
   type StudioInfraArchitecturePageProps,
-} from "../studio-zero-overage-infra/StudioInfraArchitecturePage";
+} from "../quota-budget-guard/StudioInfraArchitecturePage";
 export {
   BACKEND_API_SIX_LANES,
   COMMERCIAL_FREE_INFRA_CATALOG,
   HONEST_ARCHITECTURE_BOUNDARIES,
   ONPOD_CREDIT_BURST_ONLY_WORKLOADS,
-} from "../studio-zero-overage-infra/commercial-free-infra-catalog";
+} from "../quota-budget-guard/commercial-free-infra-catalog";

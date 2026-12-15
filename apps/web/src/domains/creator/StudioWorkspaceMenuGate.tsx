@@ -6,8 +6,8 @@ import {
   STUDIO_ICON_SIZE,
   STUDIO_ICON_STROKE,
   studioChromeIconClass,
-} from "./studio-chrome-ui";
-import { createStudioIntentLazyLoader } from "./studio-intent-lazy-loader";
+} from "./workspace/chrome-ui";
+import { createStudioIntentLazyLoader } from "./workspace/intent-lazy-loader";
 import {
   isStudioWorkspaceDirty,
   resolveStudioWorkspace,

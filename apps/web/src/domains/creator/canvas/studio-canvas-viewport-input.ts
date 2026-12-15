@@ -3,8 +3,8 @@ import {
   STUDIO_MULTI_TOUCH_TAP_SLOP_PX,
   studioPinchSpreadThresholdPx,
 } from "../studio-cuttoon-editor/studio-touch-gesture-policy";
-import { clampZoom, isStudioViewToolsHudEventTarget } from "../studio-page-shell-runtime";
-import { shouldStartStudioSpacePan } from "../studio-space-pan-shortcut";
+import { clampZoom, isStudioViewToolsHudEventTarget } from "../project/page-shell-runtime";
+import { shouldStartStudioSpacePan } from "../workspace/space-pan-shortcut";
 import { stepStudioViewWheelZoom } from "../studio-view-controls";
 
 import { resolveStudioCanvasGestureDisposition } from "./studio-canvas-gesture-arbitration";

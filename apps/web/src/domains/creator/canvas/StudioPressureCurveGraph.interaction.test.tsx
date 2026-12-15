@@ -3,7 +3,7 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { StudioPressureCurveGraph } from "../StudioPressureCurveGraph";
+import { StudioPressureCurveGraph } from "../workspace/StudioPressureCurveGraph";
 
 function renderPressureCurve(onPressureCurveChange = vi.fn<(value: number) => void>()) {
   const view = render(

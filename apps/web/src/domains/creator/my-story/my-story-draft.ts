@@ -12,7 +12,7 @@
  * missingFields로 드러낸다"는 규율을 쓰는 것과 같은 원칙을 따른다 — 여기서는 사용자의 답변이 근거 시트다.
  */
 
-import type { StudioStoryBeat, StudioStoryBeatKind } from "../studio-storyboard-planner";
+import type { StudioStoryBeat, StudioStoryBeatKind } from "../planning/storyboard-planner";
 
 import type { MyStorySession } from "./my-story-interview";
 import {

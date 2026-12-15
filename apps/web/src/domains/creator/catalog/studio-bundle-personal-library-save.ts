@@ -5,7 +5,7 @@ import {
   type StudioAsset,
   type StudioAssetRightsMetadata,
   type StudioAssetWithContentHash,
-} from "../studio-asset-library";
+} from "../assets/asset-library";
 import { parseStudioBundleSourceCredit, requireStudioBundleSourceCredit } from "./studio-bundle-source-credit";
 
 import { registerI18nLocaleEntries } from "@/shared/lib/i18n";

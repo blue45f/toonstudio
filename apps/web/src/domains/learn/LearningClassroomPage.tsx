@@ -44,7 +44,7 @@ const LazyEducationInstitutionPanel = lazy(() =>
 );
 
 const LazyKaistoryLearningPlatformSection = lazy(() =>
-  import("./KaistoryLearningPlatformSection").then((m) => ({
+  import("./ContiLearningPlatformSection").then((m) => ({
     default: m.KaistoryLearningPlatformSection,
   })),
 );

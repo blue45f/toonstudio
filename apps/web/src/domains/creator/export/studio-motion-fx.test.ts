@@ -31,7 +31,7 @@ import {
   suggestSeqMarksFromStudioDoc,
   type WorkCutSeqMark,
   type WorkFxSettings,
-} from "../studio-motion-fx";
+} from "../timeline/motion-fx";
 import {
   AMBIENT_WORK_FX_IDS,
   EMPHASIS_WORK_FX_IDS,

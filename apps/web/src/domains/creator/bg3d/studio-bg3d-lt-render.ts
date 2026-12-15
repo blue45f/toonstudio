@@ -14,7 +14,7 @@ import {
   tryWasmHairlineDarkRidgeBinarizeU8,
   tryWasmHalftoneRotScreenU8,
   tryWasmKuwaharaInkSmoothRgba,
-} from "../wasm64-runtime-bridge/studio-wasm64-hotpath-accelerators";
+} from "../wasm64/runtime-bridge/studio-wasm64-hotpath-accelerators";
 /**
  * Deterministic, browser-neutral raster stage for Studio's 3D line-and-tone (LT) output.
  *

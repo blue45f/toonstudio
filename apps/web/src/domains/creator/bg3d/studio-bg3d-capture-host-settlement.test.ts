@@ -15,10 +15,10 @@ import { studioBg3dModalOperationCoordinator } from "./studio-bg3d-modal-operati
 import { resolveStudioBg3dLtCaptureSize } from "./studio-bg3d-lt-capture-size";
 import { StudioBg3dLtRenderWorkerError } from "./studio-bg3d-lt-render-worker-client";
 import { DEFAULT_STUDIO_BG3D_SIX_PASS_LT_SETTINGS } from "../contracts/studio-bg3d-six-pass-settings";
-import { createStudioScene3dDocument } from "../scene3d/studio-scene3d-document";
-import { createStudioScene3dVersionedCut } from "../scene3d/studio-scene3d-shot-versions";
+import { createStudioScene3dDocument } from "../scene-3d/core-runtime/studio-scene3d-document";
+import { createStudioScene3dVersionedCut } from "../scene-3d/core-runtime/studio-scene3d-shot-versions";
 import { createStudioVrmSceneDocument } from "../vrm/studio-vrm-scene-document";
-import { studioCutVrmDocumentScope } from "../studio-shared-3d-scene-runtime";
+import { studioCutVrmDocumentScope } from "../workspace/shared-3d-scene-runtime";
 import type { StudioBg3dCaptureAdapter, StudioBg3dCapturedRaster, StudioBg3dCaptureRequest } from "./studio-bg3d-capture-adapter";
 import type { StudioBg3dSceneDocument } from "./studio-bg3d-scene-document-types";
 

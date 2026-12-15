@@ -23,19 +23,19 @@ import {
   studioProjectDefaultView,
   type StudioProjectSection as StudioProjectSectionId,
 } from "../studio-project-views";
-import { resolveStudioProjectViewDestination } from "../studio-project-view-destinations";
+import { resolveStudioProjectViewDestination } from "../project/project-view-destinations";
 import {
   readStudioProjectLibrary,
   STUDIO_PROJECT_LIBRARY_UPDATED_EVENT,
   type StudioProjectLibraryEntry,
-} from "../studio-project-library-store";
+} from "../project/project-library-store";
 import {
   readStudioProjectDocuments,
   STUDIO_PROJECT_DOCUMENTS_UPDATED_EVENT,
-} from "../studio-project-document-reader";
-import { resolveStudioProjectResumeTarget } from "../studio-project-resume-target";
-import { preserveStudioLaunchDensity, readStudioLaunchDensity } from "../studio-launch-mode";
-import { readStudioReviewHistory } from "../studio-review-history-store";
+} from "../project/project-document-reader";
+import { resolveStudioProjectResumeTarget } from "../project/project-resume-target";
+import { preserveStudioLaunchDensity, readStudioLaunchDensity } from "../workspace/launch-mode";
+import { readStudioReviewHistory } from "../review/review-history-store";
 import { readStudioProjectPlanning } from "../planning/studio-planning-store";
 import { StudioBeginnerQuickTipsBar } from "./guided-flow/StudioBeginnerQuickTipsBar";
 import { StudioJourneyStepBar, type StudioJourneyStepId } from "./StudioJourneyStepBar";

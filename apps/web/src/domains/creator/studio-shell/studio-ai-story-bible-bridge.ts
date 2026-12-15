@@ -19,18 +19,18 @@ import {
   saveStudioEpisodePlan,
 } from "../planning/studio-planning-store";
 import { readStudioWorldLore } from "../planning/studio-world-lore-store";
-import { updateStudioProjectStory } from "../studio-project-feature-adapters";
+import { updateStudioProjectStory } from "../project/project-feature-adapters";
 import {
   updateStudioProjectFeatureSuite,
-} from "../studio-project-feature-suite-store";
-import { ensureStudioProjectWorkspaceState } from "../studio-project-workspace-store";
+} from "../project/project-feature-suite-store";
+import { ensureStudioProjectWorkspaceState } from "../project/project-workspace-store";
 import type {
   StudioCharacterContinuityState,
   StudioContinuityTransition,
   StudioStoryBible,
   StudioStoryCharacter,
-} from "../studio-story-bible";
-import type { StudioStoryBeat, StudioStoryBeatKind } from "../studio-storyboard-planner";
+} from "../planning/story-bible";
+import type { StudioStoryBeat, StudioStoryBeatKind } from "../planning/storyboard-planner";
 
 import { updateStudioStoryPlan } from "./studio-story-plan-update";
 

@@ -18,28 +18,28 @@ import {
   useState,
 } from "react";
 
-import { createStudioColorRangeWorkerSession } from "./studio-color-range-worker-client";
+import { createStudioColorRangeWorkerSession } from "./color/color-range-worker-client";
 import {
   STUDIO_SELECTION_BORDER_MAX_WIDTH_PX,
   STUDIO_SELECTION_BORDER_PLACEMENTS,
   studioSelectionBorderRasterSize,
   type StudioSelectionBorderPlacement,
-} from "./studio-selection-border";
+} from "./selection/selection-border";
 import {
   PIXEL_SELECTION_SMOOTH_PRESETS,
   canSmoothPixelSelection,
   type PixelSelectionSmoothPresetId,
-} from "./studio-selection-refinement-contract";
+} from "./selection/selection-refinement-contract";
 import {
   STUDIO_SELECTION_SUBJECT_THRESHOLD_DEFAULT,
   STUDIO_SELECTION_SUBJECT_THRESHOLD_RANGE,
-} from "./studio-selection-source";
+} from "./selection/selection-source";
 import {
   readStudioSelectionSourceSize,
   selectOpaqueFromImageSource,
   selectSubjectFromImageSource,
   studioSelectionSourceErrorMessage,
-} from "./studio-selection-source-browser";
+} from "./selection/selection-source-browser";
 import {
   EMPTY_STUDIO_SAVED_SELECTION_LIBRARY,
   readStudioSavedSelectionLibrary,
@@ -49,7 +49,7 @@ import {
   writeStudioSavedSelectionLibrary,
   type StudioSavedSelectionLibrary,
   type StudioSelectionStorage,
-} from "./studio-saved-selections";
+} from "./workspace/saved-selections";
 import {
   SELECTION_OPERATION_MODES,
   isSelectionUsable,
@@ -323,7 +323,7 @@ export function StudioSelectionWorkbenchPanel({
     setSourceJob("smooth");
     setStatus(t("studio.panelStatus.selectionWorkbench.refinementPreparing", "선택 경계 정제기를 준비하고 있어요."));
     try {
-      const { smoothPixelSelection } = await import("./studio-selection-refinement");
+      const { smoothPixelSelection } = await import("./selection/selection-refinement");
       if (smoothGenerationRef.current !== generation) return;
       const next = smoothPixelSelection(selection, preset);
       onCommitSelection(next, "smooth");

@@ -8,8 +8,8 @@ import { cn } from "@/shared/lib/utils";
 import { getSharedShaderPipelinePrewarmer } from "@/shared/runtime/shader-pipeline-prewarmer";
 
 import { stageUnified3dCameraGuide } from "../ai/studio-comfy-lineart-guide-bridge";
-import { CHARACTER_CAMERA_FOCAL_PRESETS } from "../character-shaper/character-camera-optics-metrics";
-import { STUDIO_3D_ACTION_LABELS } from "../studio-3d-ui/studio-3d-terminology";
+import { CHARACTER_CAMERA_FOCAL_PRESETS } from "../character-platform/sculpt-workspace/character-camera-optics-metrics";
+import { STUDIO_3D_ACTION_LABELS } from "../scene-3d/viewport-ui/studio-3d-terminology";
 
 import { StudioShotReverseCameraDropper } from "./StudioShotReverseCameraDropper";
 

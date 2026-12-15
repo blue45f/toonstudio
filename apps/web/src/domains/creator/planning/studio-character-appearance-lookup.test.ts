@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import type { StudioCharacterContinuityState, StudioStoryCharacter } from "../studio-story-bible";
+import type { StudioCharacterContinuityState, StudioStoryCharacter } from "./story-bible";
 import type {
   CharacterAppearanceRecord,
   CoverageEpisodeRef,

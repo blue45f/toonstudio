@@ -20,7 +20,7 @@ import {
   type StudioBg3dProductionBatchPreset,
 } from "./studio-bg3d-production-multipass";
 
-import type { StudioBg3dProductionBatchRuntime } from "./studio-bg3d-pro-suite-runtime-context";
+import type { StudioBg3dProductionBatchRuntime } from "./studio-bg3d-suite-runtime-context";
 import type { StudioBg3dShot } from "./studio-bg3d-scene-document";
 import { formatNumber } from "@toonstudio/core/format";
 

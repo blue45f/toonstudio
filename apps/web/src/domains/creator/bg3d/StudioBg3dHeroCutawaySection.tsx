@@ -9,7 +9,7 @@ import { cn } from "@/shared/lib/utils";
 
 import {
   STUDIO_BG3D_HERO_ALL_ENTRIES,
-} from "./studio-bg3d-hero-v2-catalog-entries";
+} from "./studio-bg3d-hero-catalog-entries-bg3d";
 import {
   formatHeroBg3dDeliveryBadgeKo,
   formatHeroBg3dMegabytes,

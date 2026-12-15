@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef } from "react";
 
-import { installStudioUnloadGuard, type StudioUnloadGuardOptions } from "../../studio-unsaved-work-guard";
+import { installStudioUnloadGuard, type StudioUnloadGuardOptions } from "../../workspace/unsaved-work-guard";
 
 /** 이탈 방지는 입력 task에서 바로 무장하고, 이를 위해 편집기 전체를 다시 렌더하지 않는다. */
 export function useStudioUnloadGuard({ target, hasUnsavedWork }: StudioUnloadGuardOptions): (armed: boolean) => void {

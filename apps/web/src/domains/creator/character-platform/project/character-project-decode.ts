@@ -21,7 +21,7 @@ import { inspectVrmGlbBytes, SAMPLE_VRMS, type BundledVrmLicenseNotice } from ".
 import {
   parseCharacterDocumentV3,
   type CharacterDocumentV3,
-} from "../document/character-document-v3";
+} from "../document/character-document-document";
 import { validateCharacterGroomDocument, type CharacterGroomDocument } from "../groom/character-groom-document";
 import { parseCharacterPartPresetV1, type CharacterPartPreset } from "../presets/character-part-preset";
 import { validateCharacterSurfaceInkDocument, type CharacterSurfaceInkDocument } from "../surface-ink/character-surface-ink";

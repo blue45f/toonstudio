@@ -2,14 +2,14 @@ import { useState } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter, Route, Routes, useParams } from "react-router-dom";
 
-import { verifyBrushV6ProductionQuality } from "../../../../scripts/studio-brush-v6-production-quality-browser";
+import { verifyBrushV6ProductionQuality } from "../../../../scripts/studio-brush-production-quality-browser";
+import { createBrushStudioV6ExactEditorProgram } from "../../src/domains/creator/brush/stroke-sandbox/brush-studio-authoring-document";
+import { createBrushStudioV6Program } from "../../src/domains/creator/brush/stroke-sandbox/brush-studio-engine";
+import { parseBrushStudioV6Import } from "../../src/domains/creator/brush/stroke-sandbox/brush-studio-experiments";
+import { createBrushStudioV6MaterialReceipt } from "../../src/domains/creator/brush/stroke-sandbox/brush-studio-material-receipt";
+import { createBrushStudioV6ProductBrush } from "../../src/domains/creator/brush/stroke-sandbox/brush-studio-product-bridge";
+import { StudioBrushV6Workbench } from "../../src/domains/creator/brush/stroke-sandbox/StudioBrushWorkbench";
 import { StudioMaterialBrushControls } from "../../src/domains/creator/brush/StudioMaterialBrushControls";
-import { createBrushStudioV6ExactEditorProgram } from "../../src/domains/creator/brush-lab/brush-studio-v6-authoring-document";
-import { createBrushStudioV6Program } from "../../src/domains/creator/brush-lab/brush-studio-v6-engine";
-import { parseBrushStudioV6Import } from "../../src/domains/creator/brush-lab/brush-studio-v6-experiments";
-import { createBrushStudioV6MaterialReceipt } from "../../src/domains/creator/brush-lab/brush-studio-v6-material-receipt";
-import { createBrushStudioV6ProductBrush } from "../../src/domains/creator/brush-lab/brush-studio-v6-product-bridge";
-import { StudioBrushV6Workbench } from "../../src/domains/creator/brush-lab/StudioBrushV6Workbench";
 
 const sources = ["pigment-spectral-js", "pigment-open-km-spectral", "pigment-colormix-lab"];
 const tool = { strokeWidth: 33, brushOpacity: 0.42, color: "#002185" };

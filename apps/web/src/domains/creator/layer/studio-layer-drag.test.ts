@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { createLayerGroup } from "../studio-layers";
+import { createLayerGroup } from "./layers";
 
 import {
   applyStudioLayerClipDrop,

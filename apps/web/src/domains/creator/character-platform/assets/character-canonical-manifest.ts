@@ -1,6 +1,6 @@
 import { compareCodeUnitStrings } from "@/shared/lib/compare-code-unit-strings";
 
-import type { CharacterSemanticPassId } from "../../character-shaper/character-shaper-contract";
+import type { CharacterSemanticPassId } from "../sculpt-workspace/character-sculpt-contract";
 
 export const CHARACTER_CANONICAL_MANIFEST_VERSION = 2 as const;
 

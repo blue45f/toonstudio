@@ -46,7 +46,7 @@ import {
   STUDIO_GPU_SPATIAL_FILTER_KERNELS,
 } from "./studio-gpu-filter-spatial-kernels";
 
-import type { StudioImageDataLike } from "../studio-filters";
+import type { StudioImageDataLike } from "../filter/filters";
 import type { StudioGpuFilterKernelId } from "./studio-gpu-filter-kernels";
 import type {
   StudioGpuFilterPlan,

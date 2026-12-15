@@ -6,13 +6,13 @@ import {
   createStudioProject,
   readStudioProjectLibrary,
   trashStudioProject,
-} from "../studio-project-library-store";
+} from "../project/project-library-store";
 import {
   archiveStudioProjectsBulk,
   permanentlyDeleteStudioProjectsBulk,
   restoreStudioProjectsBulk,
   trashStudioProjectsBulk,
-} from "../studio-project-library-bulk";
+} from "../project/project-library-bulk";
 
 beforeEach(() => {
   window.localStorage.clear();

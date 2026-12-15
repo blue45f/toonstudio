@@ -16,11 +16,11 @@ on:
       - "apps/web/src/domains/creator/ai/StudioAiSuperSuite*.tsx"
       - "apps/web/src/domains/creator/StudioScenarioCandidateDesk*.tsx"
       - "apps/web/src/domains/creator/studio-cuttoon-editor/StudioScenarioCandidateDesk.test.tsx"
-      - "apps/web/src/domains/creator/StudioScenarioAutoLayoutPanel*.tsx"
+      - "apps/web/src/domains/creator/workspace/StudioScenarioAutoLayoutPanel*.tsx"
       - "apps/web/src/domains/creator/StudioThreeDPreviewPanelStack.tsx"
       - "apps/web/src/domains/creator/StudioLazyPanelStack.tsx"
       - "apps/web/src/domains/creator/StudioCuttoonEditorHost.tsx"
-      - "apps/web/src/domains/creator/studio-scenario-layout.ts"
+      - "apps/web/src/domains/creator/workspace/scenario-layout.ts"
       - "apps/web/src/domains/creator/studio-router/routes/StudioAiComicDirectorRoute*.tsx"
       - "apps/web/src/domains/creator/studio-router/studio-ai-comic-director-route*.ts"
       - "apps/web/src/domains/creator/studio-router/studio-route-manifest*.ts"
@@ -43,11 +43,11 @@ on:
       - "apps/web/src/domains/creator/ai/StudioAiSuperSuite*.tsx"
       - "apps/web/src/domains/creator/StudioScenarioCandidateDesk*.tsx"
       - "apps/web/src/domains/creator/studio-cuttoon-editor/StudioScenarioCandidateDesk.test.tsx"
-      - "apps/web/src/domains/creator/StudioScenarioAutoLayoutPanel*.tsx"
+      - "apps/web/src/domains/creator/workspace/StudioScenarioAutoLayoutPanel*.tsx"
       - "apps/web/src/domains/creator/StudioThreeDPreviewPanelStack.tsx"
       - "apps/web/src/domains/creator/StudioLazyPanelStack.tsx"
       - "apps/web/src/domains/creator/StudioCuttoonEditorHost.tsx"
-      - "apps/web/src/domains/creator/studio-scenario-layout.ts"
+      - "apps/web/src/domains/creator/workspace/scenario-layout.ts"
       - "apps/web/src/domains/creator/studio-router/routes/StudioAiComicDirectorRoute*.tsx"
       - "apps/web/src/domains/creator/studio-router/studio-ai-comic-director-route*.ts"
       - "apps/web/src/domains/creator/studio-router/studio-route-manifest*.ts"
@@ -100,7 +100,7 @@ jobs:
           apps/web/src/domains/creator/ai/studio-ai-comic-composer-intent.test.ts
           apps/web/src/domains/creator/ai/studio-ai-comic-director.test.ts
           apps/web/src/domains/creator/ai/StudioAiComicDirectorPanel.test.tsx
-          apps/web/src/domains/creator/StudioScenarioAutoLayoutPanel.test.tsx
+          apps/web/src/domains/creator/workspace/StudioScenarioAutoLayoutPanel.test.tsx
           apps/web/src/domains/creator/ai/StudioAiProductionLaunchpad.test.tsx
           apps/web/src/domains/creator/ai/studio-scenario-candidate-workflow.test.ts
           apps/web/src/domains/creator/studio-cuttoon-editor/StudioScenarioCandidateDesk.test.tsx
@@ -125,7 +125,7 @@ jobs:
             apps/web/src/domains/creator/ai/StudioAiSuperSuite*.tsx \
             apps/web/src/domains/creator/StudioScenarioCandidateDesk*.tsx \
             apps/web/src/domains/creator/studio-cuttoon-editor/StudioScenarioCandidateDesk.test.tsx \
-            apps/web/src/domains/creator/StudioScenarioAutoLayoutPanel*.tsx \
+            apps/web/src/domains/creator/workspace/StudioScenarioAutoLayoutPanel*.tsx \
             apps/web/src/domains/creator/studio-router/routes/StudioAiComicDirectorRoute*.tsx \
             apps/web/src/domains/creator/studio-router/studio-ai-comic-director-route*.ts \
             apps/api/src/modules/studio-ai/studio-ai-comic-director*.ts

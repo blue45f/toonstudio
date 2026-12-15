@@ -5,7 +5,7 @@ import {
   recommendStudioHelpArticles,
   searchStudioHelpArticles,
   validateStudioHelpKnowledge,
-} from "../studio-help-knowledge";
+} from "../inspector/help-knowledge";
 
 describe("studio help knowledge", () => {
   it("keeps article and guide references internally valid", () => {

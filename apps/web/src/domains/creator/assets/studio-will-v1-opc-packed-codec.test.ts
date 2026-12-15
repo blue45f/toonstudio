@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import {
   buildStudioWillV1OpcBytes,
   importStudioWillV1Opc,
-} from "../studio-will-v1-opc-interchange";
+} from "../workspace/will-v1-opc-interchange";
 import {
   STUDIO_WILL_V1_OPC_PACKED_MAGIC,
   STUDIO_WILL_V1_OPC_PACKED_SCHEMA_VERSION,
@@ -16,7 +16,7 @@ import {
   unpackStudioWillV1OpcExportInput,
   unpackStudioWillV1OpcImportResult,
   unpackStudioWillV1OpcImportResultWithMetrics,
-} from "../studio-will-v1-opc-packed-codec";
+} from "../workspace/will-v1-opc-packed-codec";
 
 const SAMPLE_INPUT = {
   width: 640,

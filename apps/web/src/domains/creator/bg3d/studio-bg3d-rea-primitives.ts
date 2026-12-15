@@ -3,7 +3,7 @@
  * studio-bg3d-rea-webtoon-background-engine.ts ↔ studio-bg3d-prop-diorama-builders.ts
  * 순환 의존성 제거용.
  */
-import type { BgPrimitiveKind } from "../studio-background-3d-metadata";
+import type { BgPrimitiveKind } from "../workspace/background-3d-metadata";
 
 export type Bg3dPrimitiveShape = BgPrimitiveKind;
 export type Vec3 = readonly [number, number, number];

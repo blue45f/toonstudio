@@ -10,7 +10,7 @@ import {
   type StudioRailToolId,
 } from "../studio-app-settings";
 import { StudioAllToolsCatalog } from "../StudioAllToolsCatalog";
-import type { StudioRailToolButtonProps } from "../studio-chrome-ui";
+import type { StudioRailToolButtonProps } from "../workspace/chrome-ui";
 import {
   resolveStudioTerminology,
   searchStudio,
@@ -21,18 +21,18 @@ import { requestStudioCommandSearch, subscribeStudioCommandSearchHostReadiness }
 import {
   STUDIO_RAIL_TOOL_ALIASES,
   matchesStudioRailToolQuery,
-} from "../studio-rail-tool-search";
+} from "../inspector/rail-tool-search";
 import { StudioDrawingClarityProvider } from "../studio-cuttoon-editor/StudioDrawingClarity";
 import { useStudioDrawingClarity } from "../studio-cuttoon-editor/StudioDrawingClarityContext";
 import { StudioDrawingClarityBar } from "../studio-cuttoon-editor/StudioDrawingClarityBar";
 import type { StudioCuttoonEditorViewSession } from "../studio-cuttoon-editor/StudioCuttoonEditorViewSession";
-import { createStudioSaveSyncSignalStore } from "../studio-save-sync-signals";
+import { createStudioSaveSyncSignalStore } from "../workspace/save-sync-signals";
 import { createStudioWorkspaceDefaultState } from "../studio-workspaces";
 
-vi.mock("../studio-collab/studio-scoped-draft-save", () => ({
+vi.mock("../team-collab/studio-scoped-draft-save", () => ({
   useStudioScopedDraftSaveState: () => ({ available: false, pendingConfirmation: false }),
 }));
-vi.mock("../studio-tool-belt-lazy-ui", () => ({
+vi.mock("../workspace/tool-belt-lazy-ui", () => ({
   preloadStudioAssetToolPopoverBody: vi.fn(),
 }));
 

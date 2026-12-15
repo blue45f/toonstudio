@@ -5,8 +5,8 @@
 
 import { createPortal } from "react-dom";
 
-import { StudioFirstPublishSuggestion } from "./StudioFirstPublishSuggestion";
-import { StudioSaveStatusBar } from "./StudioSaveStatusBar";
+import { StudioFirstPublishSuggestion } from "./workspace/StudioFirstPublishSuggestion";
+import { StudioSaveStatusBar } from "./workspace/StudioSaveStatusBar";
 import { StudioSaveSyncStatusCenter } from "./StudioSaveSyncStatusCenter";
 import { requestStudioConnectivityRecheck } from "./offline/studio-connectivity";
 import { useStudioConnectivity } from "./offline/use-studio-connectivity";
@@ -14,9 +14,9 @@ import { useStudioChromePortalTarget } from "./studio-shell/use-studio-chrome-po
 import {
   useStudioSaveSyncSignals,
   useStudioSaveSyncView,
-} from "./use-studio-save-sync-signals";
+} from "./workspace/use-studio-save-sync-signals";
 
-import type { StudioSaveSyncSignalStore } from "./studio-save-sync-signals";
+import type { StudioSaveSyncSignalStore } from "./workspace/save-sync-signals";
 
 export interface StudioFirstPublishSuggestionMount {
   /** 1회성 기억의 단위(문서·회차 식별자). */

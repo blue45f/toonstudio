@@ -5,13 +5,13 @@ import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import Link from "@/shared/navigation/router-link";
 
-import { activateStudioProjectsBulk, archiveStudioProjectsBulk } from "../studio-project-library-bulk";
+import { activateStudioProjectsBulk, archiveStudioProjectsBulk } from "../project/project-library-bulk";
 import {
   readStudioProjectLibrary,
   STUDIO_PROJECT_LIBRARY_STORAGE_KEY,
   STUDIO_PROJECT_LIBRARY_UPDATED_EVENT,
   type StudioProjectLibraryEntry,
-} from "../studio-project-library-store";
+} from "../project/project-library-store";
 import { studioProjectSectionHref } from "../studio-project-views";
 import { StudioProjectLibraryModal } from "./StudioProjectLibraryManagementUi";
 import { studioProjectLibraryManagementViewHref } from "./studio-project-library-management-model";

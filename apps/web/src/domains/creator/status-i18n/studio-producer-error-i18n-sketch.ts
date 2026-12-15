@@ -22,7 +22,7 @@ import type {
   StudioSketchRecommendationReason,
   StudioSketchSearchGuidance as StudioSketchGuidance,
   StudioSketchShapeKind,
-} from "../studio-sketch-asset-recommend";
+} from "../workspace/sketch-asset-recommend";
 
 function resolveProducerError(
   key: string,

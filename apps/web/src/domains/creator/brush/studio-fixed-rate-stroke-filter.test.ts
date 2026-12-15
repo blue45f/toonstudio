@@ -15,7 +15,7 @@ import {
   type FixedRateStrokeFilteredSample,
   type FixedRateStrokeFilterState,
   type FixedRateStrokeRawSample,
-} from "../studio-fixed-rate-stroke-filter";
+} from "../workspace/fixed-rate-stroke-filter";
 
 function append(
   state: FixedRateStrokeFilterState,

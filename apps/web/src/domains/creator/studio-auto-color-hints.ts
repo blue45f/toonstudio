@@ -11,8 +11,8 @@ import type {
   AdvancedFillBounds,
   AdvancedFillImageDataLike,
   AdvancedFillRgba,
-} from "./studio-advanced-fill";
-import type { WorkflowKernelsRuntime } from "./wasm64-runtime-bridge/workflow-kernels-wasm64-loader";
+} from "./fill/advanced-fill";
+import type { WorkflowKernelsRuntime } from "./wasm64/runtime-bridge/workflow-kernels-wasm64-loader";
 
 const WORKFLOW_KERNELS_SLOT_KEY = Symbol.for("toonstudio.workflowKernelsRuntime");
 const WORKFLOW_SUMMARY_STRIDE = 9;

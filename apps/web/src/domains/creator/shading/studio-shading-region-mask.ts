@@ -1,7 +1,7 @@
 import { rasterizeStudioLassoFillMask, type StudioLassoFillPoint } from "../studio-lasso-fill";
 import { SHADING_ASSIST_MAX_PIXELS, type StudioShadingOutputMask } from "../studio-shading-assist";
 
-import type { StudioImageDataLike } from "../studio-filters";
+import type { StudioImageDataLike } from "../filter/filters";
 
 export type StudioShadingRegionSelection =
   | { readonly kind: "all" }

@@ -5,7 +5,7 @@ import {
   StudioProjectArchiveFinalInstallLockError,
   runStudioProjectArchiveFinalInstallExclusive,
   type StudioProjectArchiveFinalInstallLockManagerLike,
-} from "../studio-project-archive-final-install-lock";
+} from "../project/project-archive-final-install-lock";
 
 function immediateLockManager(): StudioProjectArchiveFinalInstallLockManagerLike {
   return {

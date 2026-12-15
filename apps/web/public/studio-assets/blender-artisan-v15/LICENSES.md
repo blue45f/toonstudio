@@ -1,7 +1,7 @@
 # ToonStudio Blender Artisan Atelier Kit V15 — 라이선스 고지
 
 - 라이선스: **CC0-1.0** (Public Domain Dedication)
-- 제작: ToonStudio (`scripts/blender/generate_artisan_atelier_v15.py`, Blender 5.3.0)
+- 제작: ToonStudio (`scripts/blender/generate_artisan_atelier.py`, Blender 5.3.0)
 - 검증: 비매니폴드 모서리 0 · 열린 경계 0 · 고립 정점 0 · 0면적 면 0
 
 ## 포함 파일 목록 (총 8종)

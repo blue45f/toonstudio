@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { CameraAngleDiagramSvg } from "../components/StudioShotAngleVisualGuide";
 import type { StudioCharacterBibleEntry } from "../studio-character-bible";
-import { completeAutomaticFreeText, studioServerAiProviderLabel } from "../studio-server-ai-client";
+import { completeAutomaticFreeText, studioServerAiProviderLabel } from "../workspace/server-ai-client";
 import { admitStudioWriterRoomDocument, type StudioWriterRoomDocument } from "../studio-writer-room";
 import type { StudioWriterRoomCanvasPlanSummary } from "../StudioWriterRoomReviewSurfaces";
 import { enqueueWriterRoomKoreanEditorialSuggestions } from "./scrivenings-korean-editorial-bridge";

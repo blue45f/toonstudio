@@ -1,14 +1,14 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
-import { parseStudioCc0Catalog } from "../apps/web/src/domains/creator/studio-cc0-asset-delivery";
+import { parseStudioCc0Catalog } from "../apps/web/src/domains/creator/assets/cc0-asset-delivery";
 import {
   getStudioCc0ReviewStatus,
   isStudioCc0AssemblyComponent,
   isStudioCc0EligibleForNewSelection,
   isStudioCc0MarketplaceReady,
   isStudioCc0Quarantined,
-} from "../apps/web/src/domains/creator/studio-cc0-curation";
+} from "../apps/web/src/domains/creator/assets/cc0-curation";
 
 const root = resolve(import.meta.dirname, "..");
 const manifestPath = resolve(root, "apps/web/public/assets/studio/cc0-20260906/manifest.json");

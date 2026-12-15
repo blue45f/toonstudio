@@ -8,13 +8,13 @@ import { readStudioWebtoonOnboardingProfile } from "@/shared/lib/webtoon-product
 import {
   loadFreshIdeasBridgeEnvelope,
   resetFreshIdeasBridgeEnvelope,
-} from "../fresh-ideas/fresh-ideas-spark-pace-bridge";
+} from "../editorial-remix/pacing/spark-pace-motion-bridge";
 import {
   clearPendingStudioScriptSeed,
   peekPendingStudioScriptSeed,
 } from "../lettering/studio-pending-script-seed";
-import { readStudioProjectDocuments } from "../studio-project-document-store";
-import { readStudioProjectLibrary } from "../studio-project-library-store";
+import { readStudioProjectDocuments } from "../project/project-document-store";
+import { readStudioProjectLibrary } from "../project/project-library-store";
 import { readStudioSaveProfiles } from "../save-first/studio-save-profile";
 import { StudioNewIntegratedPage as StudioProjectCreatePage } from "./StudioProjectCreatePage";
 

@@ -5,7 +5,7 @@
 import { Check, Copy, Link2, Loader2, Share2, Smartphone } from "lucide-react";
 import { useId, useMemo, useRef, useState } from "react";
 
-import type { StudioPublishResultKind } from "../studio-publish-result";
+import type { StudioPublishResultKind } from "./publish-result";
 import { creatorWorkHref } from "./showcase-links";
 
 import { SharePageButton } from "@/shared/components/share-page-button";

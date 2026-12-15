@@ -7,7 +7,7 @@
  * early-opacity clipping risk, speed-density response, and perceptual fingerprint collisions.
  */
 
-import type { StudioToolOperation } from "../studio-brush";
+import type { StudioToolOperation } from "./brush";
 
 import {
   auditStudioBrushContinuity,

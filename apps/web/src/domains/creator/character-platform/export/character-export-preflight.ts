@@ -3,7 +3,7 @@ import { createCharacterCompatibilityReport } from "../compatibility/character-c
 import type {
   CharacterCapabilityProfile,
   CharacterSemanticPassId,
-} from "../../character-shaper/character-shaper-contract";
+} from "../sculpt-workspace/character-sculpt-contract";
 import type { CharacterCompatibilityReport } from "../compatibility/character-compatibility-report";
 
 export type CharacterExportFormat = "png" | "psd";

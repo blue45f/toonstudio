@@ -7,7 +7,7 @@ import { uploadPersonalCloudBackup, inspectPersonalCloudBackup, downloadPersonal
 import { prepareStudioProductionBackup, restoreStudioProductionBackup, type RestoredStudioProductionBackup } from "./studio-production-backup-device";
 import { assertCloudBackupActive, cloudBackupErrorMessage, cloudBackupText as t, PersonalCloudBackupError,
   type BackupRemoteFile, type PersonalCloudBackupManifest } from "./personal-cloud-backup-model";
-import { installStudioUnloadGuard } from "../studio-unsaved-work-guard";
+import { installStudioUnloadGuard } from "../workspace/unsaved-work-guard";
 import type { GeneratedVideoProjectScope } from "../generative/generated-video-project";
 
 export interface PersonalCloudBackupDependencies {

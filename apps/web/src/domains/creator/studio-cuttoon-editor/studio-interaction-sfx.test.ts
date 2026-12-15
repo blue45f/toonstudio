@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   resolveInteractionSfx,
   shouldPlayInteractionSfx,
-} from "../studio-interaction-sfx";
+} from "../workspace/interaction-sfx";
 
 const base = {
   sfxEnabled: true,

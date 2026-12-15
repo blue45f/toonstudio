@@ -8,10 +8,10 @@ import {
   validateStudioLinked3dPassRevisionDescriptor,
   type StudioLinked3dPassCasAuthority,
   type StudioLinked3dPreparedPass,
-} from "../studio-linked-3d-pass-transaction";
-import { createStudioLinked3dPassRevisionFixture } from "../studio-linked-3d-render-test-fixture";
+} from "../workspace/linked-3d-pass-transaction";
+import { createStudioLinked3dPassRevisionFixture } from "../workspace/linked-3d-render-test-fixture";
 import { sha256HexPortable } from "../studio-sha256";
-import { hashStudioShared3dStageBackground } from "../studio-shared-3d-stage-document";
+import { hashStudioShared3dStageBackground } from "../workspace/shared-3d-stage-document";
 
 const PNG_DATA_URL =
   "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Y9Zcy8AAAAASUVORK5CYII=";

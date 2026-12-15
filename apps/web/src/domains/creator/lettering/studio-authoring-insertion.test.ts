@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import type { El } from "../studio-element-model";
-import type { LayerGroup } from "../studio-layers";
+import type { LayerGroup } from "../layer/layers";
 import { insertStudioEditableFrame } from "./studio-authoring-insertion";
 import { buildStudioEditableFrame } from "./studio-editable-frame-builder";
 

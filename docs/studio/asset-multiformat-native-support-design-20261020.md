@@ -149,7 +149,7 @@ v2는 원본 포맷 자산을 기술한다. 소비자는 표면에 맞는 쪽을
    포맷 판정 + 포맷별 three.js 로더 동적 import(GLTF/FBX/OBJ+MTL/Collada) +
    Meshopt 디코더 재사용(`loadStudioBg3dMeshoptDecoder`) + 의존 파일 URL 해석
    (LoadingManager URL modifier). 로더 팩토리 주입이 가능해 단위 테스트가 three 없이 돈다.
-3. **매니페스트 v2 소비** (`apps/web/src/domains/creator/studio-bundle-manifest-v2.ts` 신규):
+3. **매니페스트 v2 소비** (`apps/web/src/domains/creator/workspace/bundle-manifest.ts` 신규):
    v2 파서(스키마·권리 검증) + 표면별 최적 에셋 선택(웹: glb>gltf>fbx>obj>dae,
    unity-stage: glb>gltf, offline: 전 포맷) + 로드 디스크립터 생성.
 4. **배선**:

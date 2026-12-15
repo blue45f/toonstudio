@@ -1,6 +1,6 @@
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { getAuthSessionRevision, getAuthUserId, listeners as authListeners } from "@/domains/auth/public/session/auth-session-state";
-import { useStudioStableHandlers } from "../studio-stable-handlers";
+import { useStudioStableHandlers } from "../workspace/stable-handlers";
 import { studioHandoffClient } from "./studio-handoff-envelope-client";
 import { EMPTY_HANDOFF, StudioHandoffEnvelopeController } from "./studio-handoff-envelope-controller";
 

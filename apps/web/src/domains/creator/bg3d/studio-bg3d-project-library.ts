@@ -8,7 +8,7 @@ import {
   type StudioProjectArchiveAttachmentInput,
   type StudioProjectArchiveLimits,
   type StudioProjectArchiveOptions,
-} from "../studio-project-archive";
+} from "../project/project-archive";
 
 import {
   compensateImportedBg3dModelsIfCreationMatchesV12 as compensateImportedBg3dModelsIfCreationMatches,
@@ -27,7 +27,7 @@ import {
   type StudioBg3dAttachmentRights,
 } from "./studio-bg3d-scene-document";
 
-import type { StudioProjectFile } from "../studio-project-file";
+import type { StudioProjectFile } from "../project/project-file";
 import {
   resolveStudioBg3dModelExportProvenance,
   assertStudioBg3dModelExportReceiptCurrent,

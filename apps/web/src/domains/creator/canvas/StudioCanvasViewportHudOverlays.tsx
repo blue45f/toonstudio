@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 
-import { BRUSH_PRESETS } from "../studio-brush";
+import { BRUSH_PRESETS } from "../brush/brush";
 import { QuickStartPanel } from "../studio-page-lazy-ui";
 
 import { StudioCanvasControls } from "./StudioCanvasControls";

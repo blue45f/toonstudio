@@ -13,7 +13,7 @@ import {
 import { readDurableStudioAutosaveDocument } from "./lib/studio-verify-durable-autosave.mjs";
 
 import type { StudioLayerComp } from "../apps/web/src/domains/creator/layer/studio-layer-comps";
-import type { PageState } from "../apps/web/src/domains/creator/studio-page-state";
+import type { PageState } from "../apps/web/src/domains/creator/project/page-state";
 
 const baseUrl = process.env.TOONSPECTRUM_VERIFY_ORIGIN ?? "http://127.0.0.1:5227";
 const output = process.env.TOONSPECTRUM_VERIFY_DIR ?? "/tmp/toonstudio-studio-layer-comps";

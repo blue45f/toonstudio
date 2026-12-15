@@ -10,12 +10,12 @@ import {
   removeStudioCommentThread,
   reopenStudioCommentThread,
   resolveStudioCommentThread,
-} from "../studio-comments";
+} from "../review/comments";
 import {
   planStudioTeamCommentMutation,
   planStudioTeamCommentReanchorMutation,
   planStudioTeamCommentReplyMentions,
-} from "../studio-team-comment-mutation-plan";
+} from "../workspace/team-comment-mutation-plan";
 
 const actor = { id: "user-1", displayName: "하린" };
 const at = new Date("2026-07-18T01:00:00.000Z");

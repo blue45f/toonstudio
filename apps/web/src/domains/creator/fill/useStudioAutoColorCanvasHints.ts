@@ -1,7 +1,7 @@
 import { useCallback, useLayoutEffect, useRef, useState, type SetStateAction } from "react";
 
 import type { StudioAutoColorHintRgba, StudioAutoColorHintSeed } from "../studio-auto-color-hints";
-import type { StudioAutoColorCanvasSeedHit } from "../studio-auto-color-hints-canvas-seed";
+import type { StudioAutoColorCanvasSeedHit } from "./auto-color-hints-canvas-seed";
 import {
   createStudioAutoColorStrokeHintsState,
   ingestStudioAutoColorStrokeHints,

@@ -11,17 +11,17 @@ import { createStudioBg3dSharedStageEditorState } from "./studio-bg3d-shared-sta
 import { characterStageDestinations, enteringCharacterId, selectedCharacterStage } from "../runtime-leaves/studio-character-stage-entry";
 import { createStudioShared3dSceneSessionForStage } from "../runtime-leaves/studio-shared-3d-stage-session";
 import { DEFAULT_STUDIO_QUICK_ACTIONS } from "../studio-quick-actions";
-import { createStudioShared3dSceneSessionFromElements, type StudioShared3dSceneSession } from "../studio-shared-3d-scene-bridge";
+import { createStudioShared3dSceneSessionFromElements, type StudioShared3dSceneSession } from "../workspace/shared-3d-scene-bridge";
 import {
   createStudioShared3dStageDocument, resolveStudioShared3dStageBundleIdForElement,
   type StudioShared3dStageResolution,
-} from "../studio-shared-3d-stage-document";
+} from "../workspace/shared-3d-stage-document";
 import { createStudioVrmSceneDocument } from "../vrm/studio-vrm-scene-document";
 
-import type { StudioCharacterShaperProps } from "../character-shaper/StudioCharacterShaper";
+import type { StudioCharacterShaperProps } from "../character-platform/sculpt-workspace/StudioCharacterSculpt";
 import type { StudioShared3dSceneSessionModules } from "../runtime-leaves/studio-shared-3d-scene-session-loader";
 import type { ImageEl } from "../studio-element-model";
-import type { PageState } from "../studio-page-state";
+import type { PageState } from "../project/page-state";
 
 interface BackgroundProps {
   sharedSceneSession: StudioShared3dSceneSession;

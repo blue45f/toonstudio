@@ -5,8 +5,8 @@ import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { CampusObjectPublisherContext, type CampusObjectPublisher } from "@/shared/components/spatial-campus/campus-object-context";
-import { archiveStudioProject, createStudioProject } from "../studio-project-library-store";
-import { createStudioProjectDocument } from "../studio-project-document-store";
+import { archiveStudioProject, createStudioProject } from "../project/project-library-store";
+import { createStudioProjectDocument } from "../project/project-document-store";
 import { StudioProjectShellPage } from "./StudioProjectShellPage";
 
 function LocationProbe() {

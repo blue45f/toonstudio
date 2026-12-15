@@ -9,15 +9,15 @@ import {
   studioCommentThreadSessionDraftBlocksResolutionChange,
   studioCommentThreadSessionMutationId,
   type StudioCommentThreadSessionState,
-} from "../studio-comment-thread-session";
+} from "../review/comment-thread-session";
 import {
   addStudioCommentReply,
   addStudioCommentThread,
   createEmptyStudioCommentsDocument,
   resolveStudioCommentThread,
   type StudioCommentThread,
-} from "../studio-comments";
-import { planStudioTeamCommentMutation } from "../studio-team-comment-mutation-plan";
+} from "../review/comments";
+import { planStudioTeamCommentMutation } from "../workspace/team-comment-mutation-plan";
 
 const actor = { id: "user-1", displayName: "하린" };
 const otherActor = { id: "user-2", displayName: "민호" };

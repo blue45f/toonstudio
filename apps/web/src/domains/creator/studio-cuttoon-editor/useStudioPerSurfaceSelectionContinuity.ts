@@ -1,6 +1,6 @@
 import { useEffect, useRef, type MutableRefObject } from "react";
 
-import { selectionShapeForIds } from "../studio-group-selection";
+import { selectionShapeForIds } from "../workspace/group-selection";
 
 export interface StudioPerSurfaceSelectionContinuityInput {
   readonly documentScopeKey: string;

@@ -1,0 +1,1741 @@
+import {
+  REALTIME_PROTOCOL_VERSION,
+  REALTIME_TICKET_PROTOCOL_PREFIX,
+  REALTIME_WEBSOCKET_PROTOCOL,
+  parseRealtimeServerMessage,
+  type PresenceSnapshotEntry,
+  type RealtimeChannel,
+  type RealtimePayload,
+  type ServerEventMessage,
+  type ServerPresenceSnapshotMessage,
+  type ServerReplayMessage,
+  type ServerWelcomeMessage,
+} from "../../../../../../deploy/cloudflare-realtime/src/protocol";
+
+import {
+  STUDIO_REALTIME_PROVIDER_LIMITS,
+  STUDIO_REALTIME_PROVIDER_PROTOCOL_VERSION,
+  parseStudioRealtimeInboundEvent,
+  type StudioRealtimeConnectionRequest,
+  type StudioRealtimeInboundEvent,
+  type StudioRealtimeOutboundEvent,
+  type StudioRealtimeProviderHello,
+  type StudioRealtimePublishAck,
+  type StudioRealtimeWorkload,
+} from "../studio-realtime-provider-protocol";
+import {
+  StudioRealtimeProviderFallbackRequiredError,
+  type StudioRealtimeProviderAdapter,
+  type StudioRealtimeProviderAdapterFactory,
+  type StudioRealtimeProviderAdapterHandlers,
+  type StudioRealtimeProviderDescriptor,
+} from "./realtime-provider-runtime";
+import {
+  StudioCloudflareSequenceProjection,
+  canonicalFingerprint,
+  sameSet,
+  type ProjectedEventRecord,
+} from "./studio-realtime-provider-cloudflare-projection";
+
+const CONNECT_TIMEOUT_MS = 8_000;
+const PUBLISH_TIMEOUT_MS = 8_000;
+const HEARTBEAT_MS = 20_000;
+const PONG_TIMEOUT_MS = 10_000;
+const MAX_BUFFERED_NEGOTIATION_EVENTS = 4_096;
+const MAX_PRESENCE_SNAPSHOT_ENTRIES =
+  STUDIO_REALTIME_PROVIDER_LIMITS.maxPresenceParticipants;
+const MAX_PEER_CONNECTIONS = 512;
+const WEB_SOCKET_OPEN = 1;
+
+export interface StudioCloudflareRealtimeWebSocketLike {
+  readonly readyState: number;
+  readonly protocol: string;
+  send(data: string): void;
+  close(code?: number, reason?: string): void;
+  addEventListener(
+    type: "open" | "message" | "close" | "error",
+    listener: (event: Event | MessageEvent<unknown> | CloseEvent) => void,
+  ): void;
+  removeEventListener(
+    type: "open" | "message" | "close" | "error",
+    listener: (event: Event | MessageEvent<unknown> | CloseEvent) => void,
+  ): void;
+}
+
+export type StudioCloudflareRealtimeWebSocketFactory = (
+  url: string,
+  protocols: readonly string[],
+) => StudioCloudflareRealtimeWebSocketLike;
+
+export interface StudioCloudflareRealtimeAdapterFactoryOptions {
+  readonly providerId: string;
+  readonly realtimeOrigin: string;
+  readonly createWebSocket?: StudioCloudflareRealtimeWebSocketFactory;
+  readonly randomId?: () => string;
+  readonly queueMicrotask?: (handler: () => void) => void;
+  readonly setTimeout?: (handler: () => void, delay: number) => unknown;
+  readonly clearTimeout?: (handle: unknown) => void;
+  readonly setInterval?: (handler: () => void, delay: number) => unknown;
+  readonly clearInterval?: (handle: unknown) => void;
+  readonly connectTimeoutMs?: number;
+  readonly publishTimeoutMs?: number;
+}
+
+interface PendingPublish {
+  readonly event: StudioRealtimeOutboundEvent;
+  readonly wireClientSequence: number;
+  readonly resolve: (ack: StudioRealtimePublishAck) => void;
+  readonly reject: (error: Error) => void;
+  readonly timeout: unknown;
+}
+
+interface PresenceSnapshotAssembly {
+  readonly snapshotId: string;
+  readonly sequence: number;
+  readonly generatedAtMs: number;
+  nextPage: number;
+  readonly entries: PresenceSnapshotEntry[];
+}
+
+interface ConnectHandshake {
+  readonly request: StudioRealtimeConnectionRequest;
+  readonly resolve: (hello: StudioRealtimeProviderHello) => void;
+  readonly reject: (error: Error) => void;
+  readonly signal: AbortSignal;
+  readonly abort: () => void;
+  readonly timeout: unknown;
+  readonly completedReplay: Set<StudioRealtimeWorkload>;
+  readonly resumeAfter: Map<StudioRealtimeWorkload, number>;
+  /** Workloads admitted fresh at the replay floor during this handshake. */
+  readonly freshFloorWorkloads: Set<StudioRealtimeWorkload>;
+  /** Fresh-floor workloads that already spent their one floor re-adoption. */
+  readonly floorRetries: Set<StudioRealtimeWorkload>;
+  readonly pendingWireEvents: Map<
+    StudioRealtimeWorkload,
+    Map<number, ServerEventMessage>
+  >;
+  readonly bufferedInbound: StudioRealtimeInboundEvent[];
+  welcome: ServerWelcomeMessage | null;
+  presenceSnapshot: PresenceSnapshotAssembly | null;
+  presenceSnapshotComplete: boolean;
+  settled: boolean;
+}
+
+function exactRealtimeOrigin(value: string): string | null {
+  try {
+    const url = new URL(value);
+    if (
+      url.protocol !== "https:" ||
+      url.origin !== value ||
+      url.pathname !== "/" ||
+      url.search !== "" ||
+      url.hash !== "" ||
+      url.username !== "" ||
+      url.password !== ""
+    ) {
+      return null;
+    }
+    return url.origin;
+  } catch {
+    return null;
+  }
+}
+
+export function resolveStudioCloudflareRealtimeOrigin(
+  value: string | null | undefined,
+): string | null {
+  const trimmed = value?.trim();
+  return trimmed ? exactRealtimeOrigin(trimmed) : null;
+}
+
+export function studioCloudflareRealtimeRoomUrl(
+  realtimeOrigin: string,
+  workId: string,
+  roomId: string,
+): string {
+  const origin = exactRealtimeOrigin(realtimeOrigin);
+  if (!origin || !workId || !roomId) {
+    throw new Error("Cloudflare 실시간 작업실 주소가 올바르지 않아요.");
+  }
+  const url = new URL(origin);
+  url.protocol = "wss:";
+  url.pathname = `/v1/rooms/${encodeURIComponent(workId)}/${encodeURIComponent(
+    roomId,
+  )}`;
+  return url.toString();
+}
+
+function defaultCreateWebSocket(
+  url: string,
+  protocols: readonly string[],
+): StudioCloudflareRealtimeWebSocketLike {
+  return new WebSocket(url, [...protocols]);
+}
+
+function defaultRandomId(): string {
+  if (typeof globalThis.crypto?.randomUUID !== "function") {
+    throw new Error("안전한 실시간 이벤트 식별자를 만들 수 없어요.");
+  }
+  return globalThis.crypto.randomUUID();
+}
+
+function boundedTiming(value: number | undefined, fallback: number): number {
+  return Math.min(
+    30_000,
+    Math.max(1_000, Math.trunc(Number.isFinite(value) ? value! : fallback)),
+  );
+}
+
+function targetClientId(payload: RealtimePayload): string | null {
+  return "targetClientId" in payload ? payload.targetClientId : null;
+}
+
+function inboundEvent(
+  event: ServerEventMessage,
+  projection: ProjectedEventRecord,
+  scope: StudioRealtimeConnectionRequest["scope"],
+): StudioRealtimeInboundEvent | null {
+  const common = {
+    version: STUDIO_REALTIME_PROVIDER_PROTOCOL_VERSION,
+    scope,
+    eventId: projection.eventId,
+    idempotencyKey: projection.idempotencyKey,
+    serverSequence: projection.localSequence,
+    sentAt: new Date(event.serverAtMs).toISOString(),
+    senderSessionId: event.clientId,
+    targetSessionId: targetClientId(event.payload),
+  } as const;
+  switch (event.payload.kind) {
+    case "presence.update":
+      return {
+        ...common,
+        workload: "presence",
+        kind: "presence.upsert",
+        payload: {
+          participant: {
+            sessionId: event.clientId,
+            displayName: event.payload.profile.displayName,
+            role: event.payload.profile.role,
+            state: event.payload.profile.state,
+            pageId: event.payload.pageId,
+            tool: event.payload.tool,
+            updatedAt: new Date(event.serverAtMs).toISOString(),
+          },
+        },
+      };
+    case "presence.cursor":
+      return {
+        ...common,
+        workload: "presence",
+        kind: "presence.cursor",
+        payload: {
+          x: event.payload.x,
+          y: event.payload.y,
+          pageId: event.payload.pageId,
+          tool: event.payload.tool,
+          drawing: event.payload.drawing,
+          ...(event.payload.strokeColor === undefined
+            ? {}
+            : { strokeColor: event.payload.strokeColor }),
+          ...(event.payload.strokeWidth === undefined
+            ? {}
+            : { strokeWidth: event.payload.strokeWidth }),
+          ...(event.payload.strokeOpacity === undefined
+            ? {}
+            : { strokeOpacity: event.payload.strokeOpacity }),
+          ...(event.payload.points === undefined
+            ? {}
+            : { points: [...event.payload.points] }),
+        },
+      };
+    case "presence.leave":
+      return {
+        ...common,
+        workload: "presence",
+        kind: "presence.remove",
+        payload: { sessionId: event.clientId, reason: "left" },
+      };
+    case "presence.bubble":
+      // 말풍선은 Godot 무대 전용 일시 전파(프로토콜 확장)라 classic 진입
+      // 이벤트로 바꾸지 않는다 — 호출부가 와이어 기준선만 전진시키고 버린다.
+      return null;
+    case "presence.layout":
+      // 공간 배치 저장 알림도 Godot 셸 전용 신호다 — classic은 같은 방식으로
+      // 기준선만 전진시키고 버린다 (정의 본문은 Core API가 정본).
+      return null;
+    case "presence.reaction":
+      // 이모트 전파도 Godot 무대 표시 전용 신호다 — classic은 자기 이모트
+      // 런타임이 따로 있어 이 와이어를 진입 이벤트로 바꾸지 않는다.
+      return null;
+    case "comment.changed":
+      return {
+        ...common,
+        workload: "comments",
+        kind: "comments.changed",
+        payload: {
+          threadId: event.payload.threadId,
+          activitySequence: event.payload.activitySequence,
+          change: event.payload.change,
+        },
+      };
+    case "signal.announce":
+      return {
+        ...common,
+        workload: "screen-signaling",
+        kind: "screen.announce",
+        payload: {
+          shareId: event.payload.shareId,
+          label: event.payload.label,
+        },
+      };
+    case "signal.request":
+      return {
+        ...common,
+        workload: "screen-signaling",
+        kind: "screen.request",
+        payload: { shareId: event.payload.shareId },
+      };
+    case "signal.access":
+      return {
+        ...common,
+        workload: "screen-signaling",
+        kind: "screen.access",
+        payload: {
+          shareId: event.payload.shareId,
+          decision: event.payload.decision,
+        },
+      };
+    case "signal.offer":
+    case "signal.answer":
+      return {
+        ...common,
+        workload: "screen-signaling",
+        kind: "screen.description",
+        payload: {
+          shareId: event.payload.sessionId,
+          type: event.payload.kind === "signal.offer" ? "offer" : "answer",
+          sdp: event.payload.sdp,
+        },
+      };
+    case "signal.ice":
+      return {
+        ...common,
+        workload: "screen-signaling",
+        kind: "screen.ice",
+        payload: {
+          shareId: event.payload.sessionId,
+          candidate: event.payload.candidate.candidate,
+          sdpMid: event.payload.candidate.sdpMid,
+          sdpMLineIndex: event.payload.candidate.sdpMLineIndex,
+          usernameFragment: event.payload.candidate.usernameFragment,
+        },
+      };
+    case "signal.stop":
+      return {
+        ...common,
+        workload: "screen-signaling",
+        kind: "screen.stop",
+        payload: { shareId: event.payload.shareId },
+      };
+  }
+}
+
+function peerConnectionKey(
+  shareId: string,
+  leftSessionId: string,
+  rightSessionId: string,
+): string {
+  const sessions = [leftSessionId, rightSessionId].sort();
+  return `${shareId}\u0000${sessions[0]}\u0000${sessions[1]}`;
+}
+
+class StudioCloudflareRealtimeAdapter
+implements StudioRealtimeProviderAdapter {
+  readonly descriptor: StudioRealtimeProviderDescriptor;
+  private readonly realtimeOrigin: string;
+  private readonly committedProjection: StudioCloudflareSequenceProjection;
+  private projection: StudioCloudflareSequenceProjection;
+  private readonly createWebSocket: StudioCloudflareRealtimeWebSocketFactory;
+  private readonly randomId: () => string;
+  private readonly enqueueMicrotask: (handler: () => void) => void;
+  private readonly scheduleTimeout: (handler: () => void, delay: number) => unknown;
+  private readonly cancelTimeout: (handle: unknown) => void;
+  private readonly scheduleInterval: (handler: () => void, delay: number) => unknown;
+  private readonly cancelInterval: (handle: unknown) => void;
+  private readonly connectTimeoutMs: number;
+  private readonly publishTimeoutMs: number;
+  private readonly pending = new Map<string, PendingPublish>();
+  private readonly activeConnectionsByClient = new Map<string, Set<string>>();
+  private readonly peerConnectionByPair = new Map<string, string>();
+  private readonly activationBuffer: StudioRealtimeInboundEvent[] = [];
+  private socket: StudioCloudflareRealtimeWebSocketLike | null = null;
+  private request: StudioRealtimeConnectionRequest | null = null;
+  private handlers: StudioRealtimeProviderAdapterHandlers | null = null;
+  private welcome: ServerWelcomeMessage | null = null;
+  private handshake: ConnectHandshake | null = null;
+  private heartbeat: unknown = null;
+  private pongDeadline: unknown = null;
+  private activationPending = false;
+  private wireClientSequence = 0;
+  private closed = false;
+
+  constructor(
+    options: StudioCloudflareRealtimeAdapterFactoryOptions,
+    projection: StudioCloudflareSequenceProjection,
+  ) {
+    this.descriptor = Object.freeze({
+      providerId: options.providerId,
+      kind: "custom",
+      protocolVersion: STUDIO_REALTIME_PROVIDER_PROTOCOL_VERSION,
+    });
+    const realtimeOrigin = resolveStudioCloudflareRealtimeOrigin(
+      options.realtimeOrigin,
+    );
+    if (!realtimeOrigin) {
+      throw new Error("Cloudflare 실시간 origin이 올바르지 않아요.");
+    }
+    this.realtimeOrigin = realtimeOrigin;
+    this.committedProjection = projection;
+    this.projection = projection;
+    this.createWebSocket = options.createWebSocket ?? defaultCreateWebSocket;
+    this.randomId = options.randomId ?? defaultRandomId;
+    this.enqueueMicrotask =
+      options.queueMicrotask ??
+      ((handler) => globalThis.queueMicrotask(handler));
+    this.scheduleTimeout =
+      options.setTimeout ??
+      ((handler, delay) => globalThis.setTimeout(handler, delay));
+    this.cancelTimeout =
+      options.clearTimeout ??
+      ((handle) =>
+        globalThis.clearTimeout(handle as ReturnType<typeof setTimeout>));
+    this.scheduleInterval =
+      options.setInterval ??
+      ((handler, delay) => globalThis.setInterval(handler, delay));
+    this.cancelInterval =
+      options.clearInterval ??
+      ((handle) =>
+        globalThis.clearInterval(handle as ReturnType<typeof setInterval>));
+    this.connectTimeoutMs = boundedTiming(
+      options.connectTimeoutMs,
+      CONNECT_TIMEOUT_MS,
+    );
+    this.publishTimeoutMs = boundedTiming(
+      options.publishTimeoutMs,
+      PUBLISH_TIMEOUT_MS,
+    );
+  }
+
+  connect(
+    request: StudioRealtimeConnectionRequest,
+    ticket: string,
+    handlers: StudioRealtimeProviderAdapterHandlers,
+    signal: AbortSignal,
+  ): Promise<unknown> {
+    if (this.closed || this.socket || signal.aborted) {
+      return Promise.reject(
+        new DOMException("The operation was aborted.", "AbortError"),
+      );
+    }
+    this.projection = this.committedProjection.fork();
+    this.request = request;
+    this.handlers = handlers;
+    const socket = this.createWebSocket(
+      studioCloudflareRealtimeRoomUrl(
+        this.realtimeOrigin,
+        request.scope.workId,
+        request.scope.roomId,
+      ),
+      [
+        REALTIME_WEBSOCKET_PROTOCOL,
+        `${REALTIME_TICKET_PROTOCOL_PREFIX}${ticket}`,
+      ],
+    );
+    this.socket = socket;
+    this.installSteadyListeners(socket);
+
+    return new Promise<StudioRealtimeProviderHello>((resolve, reject) => {
+      const abort = () => {
+        this.failHandshake(
+          new DOMException("The operation was aborted.", "AbortError"),
+          1000,
+          "aborted",
+        );
+      };
+      const timeout = this.scheduleTimeout(() => {
+        this.failHandshake(
+          new Error("Cloudflare 실시간 연결 시간이 초과됐어요."),
+          4000,
+          "connect-timeout",
+        );
+      }, this.connectTimeoutMs);
+      this.handshake = {
+        request,
+        resolve,
+        reject,
+        signal,
+        abort,
+        timeout,
+        completedReplay: new Set(),
+        resumeAfter: new Map(),
+        freshFloorWorkloads: new Set(),
+        floorRetries: new Set(),
+        pendingWireEvents: new Map(
+          request.requiredWorkloads.map((workload) => [
+            workload,
+            new Map<number, ServerEventMessage>(),
+          ]),
+        ),
+        bufferedInbound: [],
+        welcome: null,
+        presenceSnapshot: null,
+        presenceSnapshotComplete:
+          !request.requiredWorkloads.includes("presence"),
+        settled: false,
+      };
+      signal.addEventListener("abort", abort, { once: true });
+      if (signal.aborted) abort();
+    });
+  }
+
+  publish(
+    event: StudioRealtimeOutboundEvent,
+    signal: AbortSignal,
+  ): Promise<unknown> {
+    const socket = this.socket;
+    const welcome = this.welcome;
+    const request = this.request;
+    if (
+      this.closed ||
+      signal.aborted ||
+      !socket ||
+      socket.readyState !== WEB_SOCKET_OPEN ||
+      !welcome ||
+      !request ||
+      this.handshake
+    ) {
+      return Promise.reject(
+        new DOMException("The operation was aborted.", "AbortError"),
+      );
+    }
+    let payload: RealtimePayload;
+    try {
+      payload = this.outboundPayload(event);
+    } catch (error) {
+      return Promise.reject(
+        error instanceof Error
+          ? error
+          : new Error("실시간 이벤트가 올바르지 않아요."),
+      );
+    }
+    if (this.pending.size > 0) {
+      return Promise.reject(
+        new Error("이전 실시간 이벤트의 발행 확인을 기다리고 있어요."),
+      );
+    }
+    const wireClientSequence = this.wireClientSequence + 1;
+    return new Promise<StudioRealtimePublishAck>((resolve, reject) => {
+      const abort = () => {
+        this.completePending(
+          event.idempotencyKey,
+          new DOMException("The operation was aborted.", "AbortError"),
+        );
+        // The Worker may have committed the frame before the caller aborted,
+        // so the client sequence can no longer be proven. Reconnect with a
+        // fresh socket instead of guessing and poisoning later publishes.
+        this.disconnect("network-lost", true);
+      };
+      const timeout = this.scheduleTimeout(() => {
+        signal.removeEventListener("abort", abort);
+        this.completePending(
+          event.idempotencyKey,
+          new Error("Cloudflare 실시간 발행 확인 시간이 초과됐어요."),
+        );
+        this.disconnect("network-lost", true);
+      }, this.publishTimeoutMs);
+      this.pending.set(event.idempotencyKey, {
+        event,
+        wireClientSequence,
+        resolve: (ack) => {
+          signal.removeEventListener("abort", abort);
+          resolve(ack);
+        },
+        reject: (error) => {
+          signal.removeEventListener("abort", abort);
+          reject(error);
+        },
+        timeout,
+      });
+      signal.addEventListener("abort", abort, { once: true });
+      try {
+        this.sendRaw({
+          version: REALTIME_PROTOCOL_VERSION,
+          type: "publish",
+          idempotencyKey: event.idempotencyKey,
+          clientSequence: wireClientSequence,
+          sentAtMs: Date.parse(event.sentAt),
+          channel: event.workload,
+          payload,
+        });
+      } catch (error) {
+        this.completePending(
+          event.idempotencyKey,
+          error instanceof Error
+            ? error
+            : new Error("Cloudflare 실시간 이벤트를 보내지 못했어요."),
+        );
+        this.disconnect("network-lost", true);
+      }
+    });
+  }
+
+  close(): void {
+    if (this.closed) return;
+    this.closed = true;
+    if (this.handshake) {
+      const handshake = this.handshake;
+      this.handshake = null;
+      handshake.settled = true;
+      this.cancelTimeout(handshake.timeout);
+      handshake.signal.removeEventListener("abort", handshake.abort);
+      handshake.reject(
+        new DOMException("The operation was aborted.", "AbortError"),
+      );
+    }
+    this.stopHeartbeat();
+    this.removeSteadyListeners();
+    this.closeSocket(1000, "client-close");
+    this.socket = null;
+    this.request = null;
+    this.handlers = null;
+    this.welcome = null;
+    this.activationPending = false;
+    this.activationBuffer.length = 0;
+    this.activeConnectionsByClient.clear();
+    this.peerConnectionByPair.clear();
+    for (const key of [...this.pending.keys()]) {
+      this.completePending(
+        key,
+        new DOMException("The operation was aborted.", "AbortError"),
+      );
+    }
+  }
+
+  private readonly onOpen = () => {
+    const socket = this.socket;
+    if (!socket || socket.protocol === REALTIME_WEBSOCKET_PROTOCOL) return;
+    this.failHandshake(
+      new Error("Cloudflare 실시간 하위 프로토콜이 달라요."),
+      1002,
+      "protocol-mismatch",
+    );
+  };
+
+  private readonly onSteadyMessage = (
+    rawEvent: Event | MessageEvent<unknown>,
+  ) => {
+    const data = (rawEvent as MessageEvent<unknown>).data;
+    if (typeof data !== "string") {
+      this.failOrDisconnect("Cloudflare 실시간 이진 프레임은 허용되지 않아요.");
+      return;
+    }
+    const parsed = parseRealtimeServerMessage(data);
+    if (!parsed.ok) {
+      this.failOrDisconnect("Cloudflare 실시간 응답 계약이 올바르지 않아요.");
+      return;
+    }
+    const message = parsed.value;
+    if (message.type === "pong") {
+      this.clearPongDeadline();
+      return;
+    }
+    if (message.type === "welcome") {
+      this.handleWelcome(message);
+      return;
+    }
+    const handshake = this.handshake;
+    if (handshake && !handshake.welcome) {
+      this.failHandshake(
+        new Error("Cloudflare 실시간 welcome이 필요해요."),
+        1002,
+        "welcome-required",
+      );
+      return;
+    }
+    if (message.type === "ack") {
+      this.handleAck(message);
+      return;
+    }
+    if (message.type === "error") {
+      if (handshake && !message.idempotencyKey) {
+        if (message.code === "resume-gap" && message.channel) {
+          const channel = message.channel;
+          // Pruning raced the welcome snapshot: the floor advanced between
+          // the channel states negotiated above and this resume. A workload
+          // that was fresh-admitted at the floor may adopt the floor the
+          // Worker just reported, exactly once. Any other gap (a cursor
+          // resume, or a second race) ends in the same FallbackRequired
+          // terminal as the welcome-time check instead of a generic failure
+          // that would retry this route forever.
+          if (
+            handshake.freshFloorWorkloads.has(channel) &&
+            !handshake.floorRetries.has(channel) &&
+            !handshake.completedReplay.has(channel) &&
+            typeof message.replayFloorSequence === "number" &&
+            Number.isSafeInteger(message.replayFloorSequence) &&
+            message.replayFloorSequence >= 1
+          ) {
+            handshake.floorRetries.add(channel);
+            this.sendResume(channel, message.replayFloorSequence - 1);
+            return;
+          }
+          this.failHandshake(
+            new StudioRealtimeProviderFallbackRequiredError(
+              this.descriptor.providerId,
+            ),
+            1008,
+            "resume-gap",
+          );
+          return;
+        }
+        this.failHandshake(
+          new Error("Cloudflare 실시간 재개가 거부됐어요."),
+          1008,
+          message.code,
+        );
+        return;
+      }
+      if (message.idempotencyKey) {
+        this.completePending(
+          message.idempotencyKey,
+          new Error("Cloudflare 실시간 발행이 거부됐어요."),
+        );
+        if (message.code === "session-expired") {
+          this.disconnect("ticket-expired", true);
+        } else if (message.code === "scope-denied") {
+          this.disconnect("access-revoked", false);
+        }
+        return;
+      }
+      if (!message.retryable) {
+        this.disconnect(
+          message.code === "session-expired"
+            ? "ticket-expired"
+            : message.code === "scope-denied"
+              ? "access-revoked"
+              : "protocol-error",
+          message.code === "session-expired",
+        );
+      }
+      return;
+    }
+    if (message.type === "presence-snapshot") {
+      if (!handshake) {
+        this.disconnect("protocol-error", false);
+        return;
+      }
+      this.handlePresenceSnapshot(handshake, message);
+      return;
+    }
+    if (message.type === "replay") {
+      if (!handshake) {
+        this.disconnect("protocol-error", false);
+        return;
+      }
+      this.handleReplay(handshake, message);
+      return;
+    }
+    if (handshake) {
+      if (handshake.completedReplay.has(message.channel)) {
+        try {
+          const inbound = this.processWireEvent(message, false);
+          if (inbound) handshake.bufferedInbound.push(inbound);
+        } catch {
+          this.failHandshake(
+            new Error("Cloudflare 실시간 live 이벤트를 변환하지 못했어요."),
+            1002,
+            "live-event-invalid",
+          );
+        }
+      } else {
+        this.bufferHandshakeWireEvent(handshake, message);
+      }
+      return;
+    }
+    try {
+      this.processWireEvent(message);
+    } catch {
+      this.disconnect("protocol-error", false);
+    }
+  };
+
+  private readonly onSteadyClose = (rawEvent: Event | CloseEvent) => {
+    const closeEvent = rawEvent as CloseEvent;
+    if (this.handshake) {
+      this.failHandshake(
+        new Error("Cloudflare 실시간 연결이 닫혔어요."),
+        closeEvent.code || 1000,
+        "closed",
+      );
+      return;
+    }
+    this.disconnect(
+      closeEvent.code === 4003 ? "ticket-expired" : "network-lost",
+      true,
+    );
+  };
+
+  private readonly onSteadyError = () => {
+    if (this.handshake) {
+      this.failHandshake(
+        new Error("Cloudflare 실시간 연결에 실패했어요."),
+        1000,
+        "network-error",
+      );
+      return;
+    }
+    this.disconnect("network-lost", true);
+  };
+
+  private handleWelcome(welcome: ServerWelcomeMessage): void {
+    const handshake = this.handshake;
+    if (!handshake || handshake.welcome) {
+      this.failOrDisconnect("Cloudflare 실시간 welcome이 중복됐어요.");
+      return;
+    }
+    const request = handshake.request;
+    if (
+      welcome.workId !== request.scope.workId ||
+      welcome.roomId !== request.scope.roomId ||
+      welcome.clientId !== request.sessionId ||
+      !sameSet(welcome.scopes, request.requiredWorkloads)
+    ) {
+      this.failHandshake(
+        new Error("Cloudflare 실시간 입장 범위가 요청과 달라요."),
+        1008,
+        "scope-mismatch",
+      );
+      return;
+    }
+    handshake.welcome = welcome;
+    this.welcome = welcome;
+    for (const workload of request.requiredWorkloads) {
+      if (workload === "presence") continue;
+      let afterSequence: number;
+      try {
+        afterSequence = this.projection.resumeAfter(request, workload);
+      } catch (error) {
+        this.failHandshake(
+          error instanceof Error
+            ? error
+            : new Error("Cloudflare 실시간 재개 위치가 올바르지 않아요."),
+          1008,
+          "resume-invalid",
+        );
+        return;
+      }
+      const channelState = welcome.channelStates[workload];
+      const floorAfter = Math.max(0, channelState.replayFloorSequence - 1);
+      if (afterSequence > channelState.currentSequence) {
+        // The cursor points past the Worker's current sequence (a different
+        // epoch or a reset room). Nothing here can reconcile that, so fail
+        // this optional route over to the always-connected primary authority.
+        this.failHandshake(
+          new StudioRealtimeProviderFallbackRequiredError(
+            this.descriptor.providerId,
+          ),
+          1008,
+          "resume-gap",
+        );
+        return;
+      }
+      if (afterSequence < floorAfter) {
+        // A replay gap only matters when this client already holds state it
+        // could silently lose: a retained resume cursor, or events consumed
+        // earlier in this projection (a non-zero baseline). Those keep the
+        // fail-over above. A genuinely fresh join (no cursor, zero baseline)
+        // has nothing to lose — its correct baseline is the Worker's
+        // retention floor, so adopt the floor and replay everything still
+        // retained. Comments travel as invalidations over REST-authoritative
+        // content, and screen-signaling history is either targeted at other
+        // clients or recoverable through the discovery re-announce, so the
+        // retained window is sufficient for a new participant. Without this,
+        // one prune would brick the route for every future fresh join,
+        // because the floor never moves back down.
+        const hasCursor = request.resume.some(
+          (candidate) => candidate.workload === workload,
+        );
+        if (hasCursor || afterSequence !== 0) {
+          this.failHandshake(
+            new StudioRealtimeProviderFallbackRequiredError(
+              this.descriptor.providerId,
+            ),
+            1008,
+            "resume-gap",
+          );
+          return;
+        }
+        handshake.freshFloorWorkloads.add(workload);
+        afterSequence = floorAfter;
+      }
+      this.sendResume(workload, afterSequence);
+    }
+    if (!request.requiredWorkloads.includes("presence")) {
+      this.maybeCompleteHandshake(handshake);
+    }
+  }
+
+  private handlePresenceSnapshot(
+    handshake: ConnectHandshake,
+    message: ServerPresenceSnapshotMessage,
+  ): void {
+    if (
+      !handshake.request.requiredWorkloads.includes("presence") ||
+      handshake.presenceSnapshotComplete
+    ) {
+      this.failHandshake(
+        new Error("Cloudflare presence snapshot 순서가 올바르지 않아요."),
+        1002,
+        "snapshot-unexpected",
+      );
+      return;
+    }
+    const assembly = handshake.presenceSnapshot;
+    if (
+      message.sequence !==
+      handshake.welcome?.channelStates.presence.currentSequence
+    ) {
+      this.failHandshake(
+        new Error("Cloudflare presence snapshot 순서점이 welcome과 달라요."),
+        1002,
+        "snapshot-sequence-mismatch",
+      );
+      return;
+    }
+    if (!assembly) {
+      if (message.page !== 0) {
+        this.failHandshake(
+          new Error("Cloudflare presence snapshot 첫 페이지가 없어요."),
+          1002,
+          "snapshot-page-gap",
+        );
+        return;
+      }
+      handshake.presenceSnapshot = {
+        snapshotId: message.snapshotId,
+        sequence: message.sequence,
+        generatedAtMs: message.generatedAtMs,
+        nextPage: 1,
+        entries: [...message.entries],
+      };
+    } else {
+      if (
+        message.snapshotId !== assembly.snapshotId ||
+        message.sequence !== assembly.sequence ||
+        message.generatedAtMs !== assembly.generatedAtMs ||
+        message.page !== assembly.nextPage
+      ) {
+        this.failHandshake(
+          new Error("Cloudflare presence snapshot 페이지가 연속적이지 않아요."),
+          1002,
+          "snapshot-page-gap",
+        );
+        return;
+      }
+      assembly.nextPage += 1;
+      assembly.entries.push(...message.entries);
+    }
+    const current = handshake.presenceSnapshot!;
+    if (current.entries.length > MAX_PRESENCE_SNAPSHOT_ENTRIES) {
+      this.failHandshake(
+        new Error("Cloudflare presence snapshot 참가자가 너무 많아요."),
+        1009,
+        "snapshot-too-large",
+      );
+      return;
+    }
+    if (!message.complete) return;
+    try {
+      handshake.bufferedInbound.push(
+        ...this.projectPresenceSnapshot(handshake.request, current),
+      );
+    } catch {
+      this.failHandshake(
+        new Error("Cloudflare presence snapshot을 변환하지 못했어요."),
+        1002,
+        "snapshot-invalid",
+      );
+      return;
+    }
+    handshake.presenceSnapshotComplete = true;
+    this.sendResume("presence", current.sequence);
+  }
+
+  private handleReplay(
+    handshake: ConnectHandshake,
+    message: ServerReplayMessage,
+  ): void {
+    if (
+      !handshake.request.requiredWorkloads.includes(message.channel) ||
+      handshake.completedReplay.has(message.channel)
+    ) {
+      this.failHandshake(
+        new Error("Cloudflare 실시간 재생 채널이 올바르지 않아요."),
+        1002,
+        "replay-unexpected",
+      );
+      return;
+    }
+    const expectedAfter = handshake.resumeAfter.get(message.channel);
+    if (
+      expectedAfter === undefined ||
+      message.fromSequence !== expectedAfter + 1 ||
+      message.toSequence < expectedAfter ||
+      message.currentSequence < message.toSequence ||
+      (!message.complete && message.toSequence <= expectedAfter) ||
+      (message.complete &&
+        message.toSequence !== message.currentSequence)
+    ) {
+      this.failHandshake(
+        new Error("Cloudflare 실시간 재생 시작점이 요청과 달라요."),
+        1002,
+        "replay-frontier-mismatch",
+      );
+      return;
+    }
+    for (const event of message.events) {
+      if (
+        event.channel !== message.channel ||
+        event.sequence < message.fromSequence ||
+        event.sequence > message.toSequence
+      ) {
+        this.failHandshake(
+          new Error("Cloudflare 실시간 재생 이벤트 범위가 올바르지 않아요."),
+          1002,
+          "replay-range-invalid",
+        );
+        return;
+      }
+      this.bufferHandshakeWireEvent(handshake, event);
+    }
+    if (!message.complete) {
+      handshake.resumeAfter.set(message.channel, message.toSequence);
+      this.sendResume(message.channel, message.toSequence);
+      return;
+    }
+    const pending = handshake.pendingWireEvents.get(message.channel);
+    if (!pending) {
+      this.failHandshake(
+        new Error("Cloudflare 실시간 재생 버퍼가 없어요."),
+        1002,
+        "replay-buffer-missing",
+      );
+      return;
+    }
+    for (const event of [...pending.values()].sort(
+      (left, right) => left.sequence - right.sequence,
+    )) {
+      try {
+        const inbound = this.processWireEvent(event, false);
+        if (inbound) handshake.bufferedInbound.push(inbound);
+      } catch {
+        this.failHandshake(
+          new Error("Cloudflare 실시간 재생 이벤트를 변환하지 못했어요."),
+          1002,
+          "replay-invalid",
+        );
+        return;
+      }
+    }
+    pending.clear();
+    this.projection.advanceWireFrontier(
+      message.channel,
+      message.toSequence,
+    );
+    handshake.completedReplay.add(message.channel);
+    this.maybeCompleteHandshake(handshake);
+  }
+
+  private bufferHandshakeWireEvent(
+    handshake: ConnectHandshake,
+    event: ServerEventMessage,
+  ): void {
+    const pending = handshake.pendingWireEvents.get(event.channel);
+    if (!pending || handshake.completedReplay.has(event.channel)) {
+      this.failHandshake(
+        new Error("Cloudflare 실시간 이벤트 채널이 요청과 달라요."),
+        1002,
+        "event-channel-invalid",
+      );
+      return;
+    }
+    const previous = pending.get(event.sequence);
+    if (
+      previous &&
+      canonicalFingerprint(previous) !== canonicalFingerprint(event)
+    ) {
+      this.failHandshake(
+        new Error("Cloudflare 실시간 이벤트 순서가 충돌했어요."),
+        1002,
+        "event-sequence-conflict",
+      );
+      return;
+    }
+    pending.set(event.sequence, event);
+    let buffered = 0;
+    for (const events of handshake.pendingWireEvents.values()) {
+      buffered += events.size;
+    }
+    if (buffered > MAX_BUFFERED_NEGOTIATION_EVENTS) {
+      this.failHandshake(
+        new StudioRealtimeProviderFallbackRequiredError(
+          this.descriptor.providerId,
+        ),
+        1009,
+        "replay-too-large",
+      );
+    }
+  }
+
+  private maybeCompleteHandshake(handshake: ConnectHandshake): void {
+    if (
+      this.handshake !== handshake ||
+      !handshake.welcome ||
+      !handshake.presenceSnapshotComplete ||
+      handshake.completedReplay.size !==
+        handshake.request.requiredWorkloads.length
+    ) {
+      return;
+    }
+    this.committedProjection.replaceWith(this.projection);
+    this.projection = this.committedProjection;
+    handshake.settled = true;
+    this.handshake = null;
+    this.cancelTimeout(handshake.timeout);
+    handshake.signal.removeEventListener("abort", handshake.abort);
+    this.activationPending = true;
+    this.activationBuffer.push(...handshake.bufferedInbound);
+    const hello: StudioRealtimeProviderHello = {
+      version: STUDIO_REALTIME_PROVIDER_PROTOCOL_VERSION,
+      providerId: this.descriptor.providerId,
+      providerSessionId: handshake.welcome.connectionId,
+      scope: handshake.request.scope,
+      acceptedWorkloads: [...handshake.request.requiredWorkloads],
+      capabilities: [...handshake.request.requiredCapabilities],
+      resume: handshake.request.requiredWorkloads.map((workload) => {
+        const cursor = handshake.request.resume.find(
+          (candidate) => candidate.workload === workload,
+        );
+        return cursor
+          ? {
+              workload,
+              status: "resumed" as const,
+              serverSequence: cursor.serverSequence,
+            }
+          : {
+              workload,
+              status: "fresh" as const,
+              serverSequence: "0",
+            };
+      }),
+      limits: {
+        maxEventBytes: STUDIO_REALTIME_PROVIDER_LIMITS.maxEventBytes,
+        heartbeatMs: HEARTBEAT_MS,
+      },
+    };
+    this.startHeartbeat();
+    handshake.resolve(hello);
+    this.enqueueMicrotask(() => this.flushActivationBuffer());
+  }
+
+  private projectPresenceSnapshot(
+    request: StudioRealtimeConnectionRequest,
+    snapshot: PresenceSnapshotAssembly,
+  ): StudioRealtimeInboundEvent[] {
+    const connections = new Map<string, Set<string>>();
+    const participants = new Map<
+      string,
+      {
+        sessionId: string;
+        displayName: string;
+        role: "owner" | "admin" | "editor" | "commenter" | "viewer";
+        state: "active" | "idle" | "away";
+        pageId: string | null;
+        tool: string | null;
+        updatedAt: string;
+      }
+    >();
+    const generatedAt = new Date(snapshot.generatedAtMs).toISOString();
+    for (const entry of snapshot.entries) {
+      const active = connections.get(entry.clientId) ?? new Set<string>();
+      active.add(entry.connectionId);
+      connections.set(entry.clientId, active);
+      if (entry.update) {
+        participants.set(entry.clientId, {
+          sessionId: entry.clientId,
+          displayName: entry.update.profile.displayName,
+          role: entry.update.profile.role,
+          state: entry.update.profile.state,
+          pageId: entry.update.pageId,
+          tool: entry.update.tool,
+          updatedAt: generatedAt,
+        });
+      }
+    }
+    const candidateProjection = this.projection.fork();
+    const snapshotProjection = candidateProjection.projectSynthetic(
+      "presence",
+      snapshot.sequence,
+      canonicalFingerprint(snapshot),
+      this.randomId,
+    );
+    const result: StudioRealtimeInboundEvent[] = [
+      {
+        version: STUDIO_REALTIME_PROVIDER_PROTOCOL_VERSION,
+        scope: request.scope,
+        workload: "presence",
+        kind: "presence.snapshot",
+        eventId: snapshotProjection.eventId,
+        idempotencyKey: snapshotProjection.idempotencyKey,
+        serverSequence: snapshotProjection.localSequence,
+        sentAt: generatedAt,
+        senderSessionId: request.sessionId,
+        targetSessionId: null,
+        payload: { participants: [...participants.values()] },
+      },
+    ];
+    for (const entry of snapshot.entries) {
+      if (!entry.cursor) continue;
+      const cursorProjection = candidateProjection.projectSynthetic(
+        "presence",
+        snapshot.sequence,
+        canonicalFingerprint({
+          snapshotId: snapshot.snapshotId,
+          connectionId: entry.connectionId,
+          cursor: entry.cursor,
+        }),
+        this.randomId,
+      );
+      result.push({
+        version: STUDIO_REALTIME_PROVIDER_PROTOCOL_VERSION,
+        scope: request.scope,
+        workload: "presence",
+        kind: "presence.cursor",
+        eventId: cursorProjection.eventId,
+        idempotencyKey: cursorProjection.idempotencyKey,
+        serverSequence: cursorProjection.localSequence,
+        sentAt: generatedAt,
+        senderSessionId: entry.clientId,
+        targetSessionId: null,
+        payload: {
+          x: entry.cursor.x,
+          y: entry.cursor.y,
+          pageId: entry.cursor.pageId,
+          tool: entry.cursor.tool,
+          drawing: entry.cursor.drawing,
+          ...(entry.cursor.strokeColor === undefined
+            ? {}
+            : { strokeColor: entry.cursor.strokeColor }),
+          ...(entry.cursor.strokeWidth === undefined
+            ? {}
+            : { strokeWidth: entry.cursor.strokeWidth }),
+          ...(entry.cursor.strokeOpacity === undefined
+            ? {}
+            : { strokeOpacity: entry.cursor.strokeOpacity }),
+        },
+      });
+    }
+    const parsed = result.map((event) =>
+      parseStudioRealtimeInboundEvent(event, request.scope),
+    );
+    if (parsed.some((event) => event === null)) {
+      throw new Error(
+        "Cloudflare presence snapshot이 Studio 계약과 달라요.",
+      );
+    }
+    this.projection.replaceWith(candidateProjection);
+    this.activeConnectionsByClient.clear();
+    for (const [clientId, active] of connections) {
+      this.activeConnectionsByClient.set(clientId, active);
+    }
+    return parsed as StudioRealtimeInboundEvent[];
+  }
+
+  private processWireEvent(
+    event: ServerEventMessage,
+    emit = true,
+  ): StudioRealtimeInboundEvent | null {
+    const request = this.request;
+    if (!request || !request.requiredWorkloads.includes(event.channel)) {
+      throw new Error("Cloudflare 실시간 이벤트 채널이 요청과 달라요.");
+    }
+    const target = targetClientId(event.payload);
+    if (target && target !== request.sessionId) {
+      if (event.clientId !== request.sessionId) {
+        throw new Error("Cloudflare 실시간 대상 이벤트가 다른 세션을 가리켜요.");
+      }
+      this.projection.advanceWireFrontier(event.channel, event.sequence);
+      return null;
+    }
+    // The worker echoes accepted publishes to their sender. ACK is the local commit authority;
+    // projecting the echo would duplicate local presence/screen state.
+    if (event.clientId === request.sessionId) {
+      this.projection.advanceWireFrontier(event.channel, event.sequence);
+      return null;
+    }
+    const candidateProjection = this.projection.fork();
+    const projection = candidateProjection.projectEvent(
+      event,
+      this.randomId,
+    );
+    if (projection.duplicate) return null;
+    const inbound = inboundEvent(event, projection.record, request.scope);
+    if (!inbound) {
+      // 진입 이벤트로 바꾸지 않는 와이어 값(예: presence.bubble) — 로컬
+      // 시퀀스를 소비하지 않고 와이어 기준선만 전진시켜 재생 루프를 막는다.
+      this.projection.advanceWireFrontier(event.channel, event.sequence);
+      return null;
+    }
+    const parsed = parseStudioRealtimeInboundEvent(inbound, request.scope);
+    if (!parsed) {
+      // The Worker and product schemas are independently versioned. Skip a
+      // worker-valid value that cannot enter Studio without consuming a local
+      // sequence; the wire baseline prevents an endless replay loop.
+      this.projection.advanceWireFrontier(event.channel, event.sequence);
+      return null;
+    }
+    if (event.channel === "presence") {
+      const active =
+        this.activeConnectionsByClient.get(event.clientId) ??
+        new Set<string>();
+      if (event.payload.kind === "presence.leave") {
+        active.delete(event.connectionId);
+        if (active.size > 0) {
+          this.activeConnectionsByClient.set(event.clientId, active);
+          this.projection.advanceWireFrontier(event.channel, event.sequence);
+          return null;
+        }
+        this.activeConnectionsByClient.delete(event.clientId);
+      } else {
+        active.add(event.connectionId);
+        this.activeConnectionsByClient.set(event.clientId, active);
+      }
+    }
+    if (!this.validateInboundPeerConnection(event, request.sessionId)) {
+      this.projection.advanceWireFrontier(event.channel, event.sequence);
+      return null;
+    }
+    this.projection.replaceWith(candidateProjection);
+    if (emit) this.emitInbound(parsed);
+    return parsed;
+  }
+
+  private outboundPayload(event: StudioRealtimeOutboundEvent): RealtimePayload {
+    switch (event.kind) {
+      case "presence.upsert":
+        return {
+          kind: "presence.update",
+          pageId: event.payload.participant.pageId,
+          profile: {
+            displayName: event.payload.participant.displayName,
+            role: event.payload.participant.role,
+            state: event.payload.participant.state,
+          },
+          tool: event.payload.participant.tool,
+        };
+      case "presence.remove":
+        return { kind: "presence.leave" };
+      case "presence.cursor":
+        return {
+          kind: "presence.cursor",
+          x: event.payload.x,
+          y: event.payload.y,
+          pageId: event.payload.pageId,
+          tool: event.payload.tool,
+          drawing: event.payload.drawing,
+          ...(event.payload.strokeColor === undefined
+            ? {}
+            : { strokeColor: event.payload.strokeColor }),
+          ...(event.payload.strokeWidth === undefined
+            ? {}
+            : { strokeWidth: event.payload.strokeWidth }),
+          ...(event.payload.strokeOpacity === undefined
+            ? {}
+            : { strokeOpacity: event.payload.strokeOpacity }),
+          ...(event.payload.points === undefined
+            ? {}
+            : { points: event.payload.points }),
+        };
+      case "comments.changed":
+        return {
+          kind: "comment.changed",
+          threadId: event.payload.threadId,
+          activitySequence: event.payload.activitySequence,
+          change: event.payload.change,
+        };
+      case "screen.announce":
+        return {
+          kind: "signal.announce",
+          shareId: event.payload.shareId,
+          label: event.payload.label,
+        };
+      case "screen.request":
+        if (!event.targetSessionId) {
+          throw new Error("화면 요청 대상이 필요해요.");
+        }
+        return {
+          kind: "signal.request",
+          shareId: event.payload.shareId,
+          sessionId: event.payload.shareId,
+          targetClientId: event.targetSessionId,
+        };
+      case "screen.access":
+        if (!event.targetSessionId) {
+          throw new Error("화면 접근 응답 대상이 필요해요.");
+        }
+        return {
+          kind: "signal.access",
+          shareId: event.payload.shareId,
+          sessionId: event.payload.shareId,
+          targetClientId: event.targetSessionId,
+          decision: event.payload.decision,
+        };
+      case "screen.description": {
+        if (!event.targetSessionId) {
+          throw new Error("화면 연결 설명 대상이 필요해요.");
+        }
+        const key = peerConnectionKey(
+          event.payload.shareId,
+          event.senderSessionId,
+          event.targetSessionId,
+        );
+        let peerConnectionId = this.peerConnectionByPair.get(key);
+        if (event.payload.type === "offer") {
+          peerConnectionId ??= event.eventId;
+          this.rememberPeerConnection(key, peerConnectionId);
+        }
+        if (!peerConnectionId) {
+          throw new Error("화면 연결 offer의 peer 식별자가 없어요.");
+        }
+        return {
+          kind:
+            event.payload.type === "offer"
+              ? "signal.offer"
+              : "signal.answer",
+          sessionId: event.payload.shareId,
+          peerConnectionId,
+          targetClientId: event.targetSessionId,
+          sdp: event.payload.sdp,
+        };
+      }
+      case "screen.ice": {
+        if (!event.targetSessionId) {
+          throw new Error("화면 ICE 대상이 필요해요.");
+        }
+        const peerConnectionId = this.peerConnectionByPair.get(
+          peerConnectionKey(
+            event.payload.shareId,
+            event.senderSessionId,
+            event.targetSessionId,
+          ),
+        );
+        if (!peerConnectionId) {
+          throw new Error("화면 ICE의 peer 식별자가 없어요.");
+        }
+        return {
+          kind: "signal.ice",
+          sessionId: event.payload.shareId,
+          peerConnectionId,
+          targetClientId: event.targetSessionId,
+          candidate: {
+            candidate: event.payload.candidate,
+            sdpMid: event.payload.sdpMid,
+            sdpMLineIndex: event.payload.sdpMLineIndex,
+            usernameFragment: event.payload.usernameFragment,
+          },
+        };
+      }
+      case "screen.stop":
+        this.clearPeerConnectionsForShare(event.payload.shareId);
+        return { kind: "signal.stop", shareId: event.payload.shareId };
+    }
+  }
+
+  private validateInboundPeerConnection(
+    event: ServerEventMessage,
+    localSessionId: string,
+  ): boolean {
+    const payload = event.payload;
+    if (
+      payload.kind !== "signal.offer" &&
+      payload.kind !== "signal.answer" &&
+      payload.kind !== "signal.ice" &&
+      payload.kind !== "signal.stop"
+    ) {
+      return true;
+    }
+    if (payload.kind === "signal.stop") {
+      this.clearPeerConnectionsForShare(payload.shareId);
+      return true;
+    }
+    const key = peerConnectionKey(
+      payload.sessionId,
+      event.clientId,
+      localSessionId,
+    );
+    const existing = this.peerConnectionByPair.get(key);
+    if (payload.kind === "signal.offer") {
+      // A reconnecting host starts a new WebRTC generation while the viewer's
+      // provider socket may remain connected. The offer is the generation
+      // boundary, so it atomically replaces the prior pair mapping.
+      this.rememberPeerConnection(key, payload.peerConnectionId);
+      return true;
+    }
+    // Delayed answer/ICE from the previous generation is expected around
+    // asymmetric reconnects. Drop it without poisoning an otherwise healthy
+    // provider route.
+    return existing === payload.peerConnectionId;
+  }
+
+  private rememberPeerConnection(key: string, peerConnectionId: string): void {
+    this.peerConnectionByPair.delete(key);
+    this.peerConnectionByPair.set(key, peerConnectionId);
+    while (this.peerConnectionByPair.size > MAX_PEER_CONNECTIONS) {
+      const oldest = this.peerConnectionByPair.keys().next().value;
+      if (typeof oldest !== "string") break;
+      this.peerConnectionByPair.delete(oldest);
+    }
+  }
+
+  private clearPeerConnectionsForShare(shareId: string): void {
+    const prefix = `${shareId}\u0000`;
+    for (const key of this.peerConnectionByPair.keys()) {
+      if (key.startsWith(prefix)) this.peerConnectionByPair.delete(key);
+    }
+  }
+
+  private handleAck(message: {
+    readonly channel: RealtimeChannel;
+    readonly idempotencyKey: string;
+    readonly sequence: number;
+    readonly duplicate: boolean;
+  }): void {
+    const pending = this.pending.get(message.idempotencyKey);
+    if (!pending || !this.welcome || !this.request) return;
+    if (pending.event.workload !== message.channel || message.sequence < 1) {
+      this.disconnect("protocol-error", false);
+      return;
+    }
+    this.cancelTimeout(pending.timeout);
+    this.pending.delete(message.idempotencyKey);
+    this.wireClientSequence = pending.wireClientSequence;
+    pending.resolve({
+      version: STUDIO_REALTIME_PROVIDER_PROTOCOL_VERSION,
+      providerId: this.descriptor.providerId,
+      providerSessionId: this.welcome.connectionId,
+      scope: this.request.scope,
+      workload: pending.event.workload,
+      eventId: pending.event.eventId,
+      idempotencyKey: pending.event.idempotencyKey,
+      clientSequence: pending.event.clientSequence,
+      serverSequence: String(message.sequence),
+      duplicate: message.duplicate,
+    });
+  }
+
+  private sendResume(
+    channel: StudioRealtimeWorkload,
+    afterSequence: number,
+  ): void {
+    try {
+      this.handshake?.resumeAfter.set(channel, afterSequence);
+      this.sendRaw({
+        version: REALTIME_PROTOCOL_VERSION,
+        type: "resume",
+        channel,
+        afterSequence,
+      });
+    } catch {
+      this.failHandshake(
+        new Error("Cloudflare 실시간 재개 요청을 보내지 못했어요."),
+        1000,
+        "resume-send-failed",
+      );
+    }
+  }
+
+  private emitInbound(event: StudioRealtimeInboundEvent): void {
+    if (this.activationPending) {
+      this.activationBuffer.push(event);
+      return;
+    }
+    try {
+      this.handlers?.onEvent(event);
+    } catch {
+      // Runtime handlers own neither the socket nor its resume frontier.
+    }
+  }
+
+  private flushActivationBuffer(): void {
+    if (this.closed || !this.activationPending) return;
+    this.activationPending = false;
+    const events = this.activationBuffer.splice(0);
+    for (const event of events) {
+      try {
+        this.handlers?.onEvent(event);
+      } catch {
+        // One consumer cannot prevent the remainder of a negotiated replay.
+      }
+    }
+  }
+
+  private startHeartbeat(): void {
+    if (this.heartbeat !== null) return;
+    this.heartbeat = this.scheduleInterval(() => {
+      if (this.socket?.readyState !== WEB_SOCKET_OPEN) return;
+      if (this.pongDeadline !== null) {
+        this.disconnect("network-lost", true);
+        return;
+      }
+      try {
+        this.sendRaw({ version: REALTIME_PROTOCOL_VERSION, type: "ping" });
+        this.pongDeadline = this.scheduleTimeout(() => {
+          this.pongDeadline = null;
+          this.disconnect("network-lost", true);
+        }, PONG_TIMEOUT_MS);
+      } catch {
+        this.disconnect("network-lost", true);
+      }
+    }, HEARTBEAT_MS);
+  }
+
+  private clearPongDeadline(): void {
+    if (this.pongDeadline !== null) {
+      this.cancelTimeout(this.pongDeadline);
+    }
+    this.pongDeadline = null;
+  }
+
+  private stopHeartbeat(): void {
+    if (this.heartbeat !== null) this.cancelInterval(this.heartbeat);
+    this.heartbeat = null;
+    this.clearPongDeadline();
+  }
+
+  private installSteadyListeners(
+    socket: StudioCloudflareRealtimeWebSocketLike,
+  ): void {
+    socket.addEventListener("open", this.onOpen);
+    socket.addEventListener("message", this.onSteadyMessage);
+    socket.addEventListener("close", this.onSteadyClose);
+    socket.addEventListener("error", this.onSteadyError);
+  }
+
+  private removeSteadyListeners(): void {
+    const socket = this.socket;
+    if (!socket) return;
+    socket.removeEventListener("open", this.onOpen);
+    socket.removeEventListener("message", this.onSteadyMessage);
+    socket.removeEventListener("close", this.onSteadyClose);
+    socket.removeEventListener("error", this.onSteadyError);
+  }
+
+  private failOrDisconnect(message: string): void {
+    if (this.handshake) {
+      this.failHandshake(new Error(message), 1002, "protocol-error");
+    } else {
+      this.disconnect("protocol-error", false);
+    }
+  }
+
+  private failHandshake(
+    error: Error,
+    closeCode: number,
+    closeReason: string,
+  ): void {
+    const handshake = this.handshake;
+    if (!handshake || handshake.settled) return;
+    handshake.settled = true;
+    this.handshake = null;
+    this.cancelTimeout(handshake.timeout);
+    handshake.signal.removeEventListener("abort", handshake.abort);
+    this.removeSteadyListeners();
+    this.closeSocket(closeCode, closeReason);
+    this.socket = null;
+    this.request = null;
+    this.handlers = null;
+    this.welcome = null;
+    this.projection = this.committedProjection;
+    handshake.reject(error);
+  }
+
+  private sendRaw(value: unknown): void {
+    const socket = this.socket;
+    if (!socket || socket.readyState !== WEB_SOCKET_OPEN) {
+      throw new Error("Cloudflare 실시간 연결이 준비되지 않았어요.");
+    }
+    socket.send(JSON.stringify(value));
+  }
+
+  private completePending(key: string, error: Error): void {
+    const pending = this.pending.get(key);
+    if (!pending) return;
+    this.pending.delete(key);
+    this.cancelTimeout(pending.timeout);
+    pending.reject(error);
+  }
+
+  private disconnect(
+    code:
+      | "network-lost"
+      | "provider-shutdown"
+      | "ticket-expired"
+      | "access-revoked"
+      | "protocol-error",
+    recoverable: boolean,
+  ): void {
+    if (this.closed) return;
+    const handlers = this.handlers;
+    this.stopHeartbeat();
+    this.removeSteadyListeners();
+    this.closeSocket(1000, "provider-disconnect");
+    this.socket = null;
+    this.request = null;
+    this.handlers = null;
+    this.welcome = null;
+    this.activationPending = false;
+    this.activationBuffer.length = 0;
+    this.activeConnectionsByClient.clear();
+    this.peerConnectionByPair.clear();
+    for (const key of [...this.pending.keys()]) {
+      this.completePending(
+        key,
+        new Error("Cloudflare 실시간 연결이 끊어졌어요."),
+      );
+    }
+    handlers?.onDisconnect({ code, recoverable });
+  }
+
+  private closeSocket(code: number, reason: string): void {
+    try {
+      this.socket?.close(code, reason);
+    } catch {
+      // Closing is best-effort and must never reflect provider details.
+    }
+  }
+}
+
+export function createStudioCloudflareRealtimeAdapterFactory(
+  options: StudioCloudflareRealtimeAdapterFactoryOptions,
+): StudioRealtimeProviderAdapterFactory {
+  const projection = new StudioCloudflareSequenceProjection();
+  const descriptor = Object.freeze({
+    providerId: options.providerId,
+    kind: "custom" as const,
+    protocolVersion: STUDIO_REALTIME_PROVIDER_PROTOCOL_VERSION,
+  });
+  return Object.freeze({
+    descriptor,
+    create: () => new StudioCloudflareRealtimeAdapter(options, projection),
+  });
+}

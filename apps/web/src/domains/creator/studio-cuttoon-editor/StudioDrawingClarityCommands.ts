@@ -2,7 +2,7 @@ import {
   createStudioCommandExecutionBindings,
   type StudioCommandExecutionBinding,
   type StudioCommandExecutionMenuGroup,
-} from "../studio-command-execution-registry";
+} from "../hardware/command-execution-registry";
 
 export interface StudioDrawingCommandPresentation {
   readonly showSavedLayout: () => void;

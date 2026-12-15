@@ -16,7 +16,7 @@ import {
   type AiStudioAllocationPresetId,
   type ExpiryPriorityTierId,
   type NotebookLmAudioFocusId,
-} from "./google-pro-credit-maximizer";
+} from "./google-credit-maximizer";
 import {
   AI_STUDIO_LANE_COPY_EN,
   AI_STUDIO_PRESET_COPY_EN,
@@ -25,7 +25,7 @@ import {
   EXPIRY_POOL_COPY_EN,
   EXPIRY_TIER_COPY_EN,
   describeWorkloadShareEn,
-} from "./google-pro-credit-maximizer-copy";
+} from "./google-credit-maximizer-copy";
 
 export interface StudioCreditMaximizerPanelProps {
   readonly className?: string;

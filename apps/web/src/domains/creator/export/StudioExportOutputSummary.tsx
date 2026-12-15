@@ -3,7 +3,7 @@ import type { Ref } from "react";
 
 import { translateBilingualValueForActiveLocale } from "@/shared/lib/i18n-bilingual-copy";
 
-import type { WatermarkSettings } from "../studio-watermark";
+import type { WatermarkSettings } from "../publishing/watermark";
 import { exportFormatLabel, type ExportFormat } from "./studio-export";
 import { exportMenuText } from "./studio-export-menu-i18n";
 import { studioExportAppearanceSummary } from "./studio-export-summary";

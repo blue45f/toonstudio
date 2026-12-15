@@ -9,9 +9,9 @@
  */
 
 import { StudioCommandSearchHost } from "../StudioCommandSearchHost";
-import { getStudioCommandExecutionBindings } from "../studio-command-execution-registry";
+import { getStudioCommandExecutionBindings } from "../hardware/command-execution-registry";
 import { deferStudioCommandSearchAction, openStudioHelpCenter } from "../studio-help-center-channel";
-import { openStudioHelpHub } from "../studio-help-hub-channel";
+import { openStudioHelpHub } from "../inspector/help-hub-channel";
 import { useStudioDrawingClarity } from "./StudioDrawingClarityContext";
 
 import type { StudioCommandSearchDeferredAction } from "../studio-help-center-channel";

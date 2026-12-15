@@ -3,10 +3,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { archiveInspectionErrorMessage } from "./studio-archive-inspection-error";
 import { importCommitErrorMessage } from "./studio-import-commit-error";
 import { createStudioInterchangeImportOrchestration, type StudioInterchangeImportOrchestrationInput } from "./studio-interchange-import";
-import type { StudioEditorMutationTicket } from "../studio-editor-scope";
-import type { PageState } from "../studio-page-state";
+import type { StudioEditorMutationTicket } from "../workspace/editor-scope";
+import type { PageState } from "../project/page-state";
 import type { PsdImportResult } from "../studio-psd-import";
-import type { StudioPsdImportOptions } from "../studio-psd-import-progress";
+import type { StudioPsdImportOptions } from "./psd-import-progress";
 import type { ChangeEvent } from "react";
 
 const { importPsd } = vi.hoisted(() => ({ importPsd: vi.fn() }));

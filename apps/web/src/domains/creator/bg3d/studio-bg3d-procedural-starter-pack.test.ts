@@ -19,7 +19,7 @@ import {
 } from "./studio-bg3d-scene-document";
 import { adaptStudioBg3dRuntimeToDocument } from "./studio-bg3d-scene-runtime";
 
-import type { BgPrimitive } from "../studio-background-3d-metadata";
+import type { BgPrimitive } from "../workspace/background-3d-metadata";
 
 const EMPTY_USAGE: StudioBg3dProceduralBudgetUsage = {
   nodes: 0,

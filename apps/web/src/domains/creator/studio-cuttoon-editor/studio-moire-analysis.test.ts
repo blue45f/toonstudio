@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { analyzeStudioMoireForProduct } from "../studio-moire-analysis";
+import { analyzeStudioMoireForProduct } from "../workspace/moire-analysis";
 
 function periodicImage(width = 16, height = 16) {
   const data = new Uint8ClampedArray(width * height * 4);

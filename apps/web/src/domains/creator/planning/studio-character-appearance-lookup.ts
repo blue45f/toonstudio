@@ -30,7 +30,7 @@
 import type {
   StudioCharacterContinuityState,
   StudioStoryCharacter,
-} from "../studio-story-bible";
+} from "./story-bible";
 import type {
   CharacterAppearanceRecord,
   CoverageEpisodeRef,

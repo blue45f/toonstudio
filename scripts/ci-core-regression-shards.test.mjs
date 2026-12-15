@@ -52,7 +52,7 @@ test("장시간 명령 기록의 중복 판정과 기록 탐색·복구 회귀�
     "apps/web/src/domains/creator/studio-cuttoon-editor/runtime/history/studio-command-journal-identity.test.ts",
     "apps/web/src/domains/creator/studio-cuttoon-editor/studio-command-journal-sequence-identity.test.ts",
     "apps/web/src/domains/creator/studio-cuttoon-editor/studio-command-journal.test.ts",
-    "apps/web/src/domains/creator/studio-pages-history-command-journal-client.test.ts",
+    "apps/web/src/domains/creator/workspace/pages-history-command-journal-client.test.ts",
     "apps/web/src/domains/creator/live/studio-pages-history-command-journal.test.ts",
     "apps/web/src/domains/creator/live/studio-pages-history-durable-runtime.test.ts",
     "apps/web/src/domains/creator/live/studio-pages-history-journal-long-session.test.ts",
@@ -74,12 +74,12 @@ test("semantic sharding keeps expensive domains isolated", () => {
     // studio-foundation 에 두면 CI 에서만 ENOENT 로 터진다(2026-10-16 PR #2325).
     ["apps/web/src/domains/creator/charm/studio-charm-bar-host-contract.test.ts", "product"],
     ["apps/web/src/domains/learn/accessible-webtoon-guide-docs.test.ts", "product"],
-    ["apps/web/src/domains/creator/studio-project-creation.test.ts", "studio-foundation"],
+    ["apps/web/src/domains/creator/project/project-creation.test.ts", "studio-foundation"],
     ["apps/web/src/domains/creator/brush/StudioBrushTray.test.tsx", "studio-editing"],
     ["apps/web/src/domains/creator/live/studio-live-transform-draft-store.test.ts", "studio-editing"],
     ["apps/web/src/domains/creator/bg3d/studio-bg3d-camera-selection.test.ts", "studio-3d"],
     ["apps/web/src/domains/creator/vrm/studio-vrm-wardrobe.test.ts", "studio-character"],
-    ["apps/web/src/domains/creator/character-shaper/character-shaper-export.test.ts", "studio-character"],
+    ["apps/web/src/domains/creator/character-platform/sculpt-workspace/character-sculpt-export.test.ts", "studio-character"],
   ]);
   for (const [target, expected] of fixtures) {
     assert.equal(shardForTarget(target), expected, target);
@@ -110,14 +110,14 @@ test("required foundation execution includes virtual-world consent, media and co
   const foundation = executionTargetsByShard()["studio-foundation"];
   for (const target of [
     "apps/web/src/domains/creator/virtual-space",
-    "apps/web/src/domains/creator/review-handoff",
-    "apps/web/src/domains/creator/review-export",
-    "apps/web/src/domains/creator/review-production",
-    "apps/web/src/domains/creator/review-task-completion",
-    "apps/web/src/domains/creator/review-resolution",
+    "apps/web/src/domains/creator/review/handoff",
+    "apps/web/src/domains/creator/review/export",
+    "apps/web/src/domains/creator/review/production",
+    "apps/web/src/domains/creator/review/task-completion",
+    "apps/web/src/domains/creator/review/resolution",
     "packages/studio-project-model/src/__tests__/review-task-role-assignment.test.ts",
     "packages/studio-project-model/src/__tests__/world-tilemap.test.ts",
-    "apps/web/src/domains/creator/studio-comment-editor-selection.test.ts",
+    "apps/web/src/domains/creator/review/comment-editor-selection.test.ts",
     "apps/web/src/domains/creator/live/huddle",
     "apps/web/tests/vite-react-compiler-runtime-interop.test.ts",
   ]) {
@@ -126,15 +126,15 @@ test("required foundation execution includes virtual-world consent, media and co
     assert.ok(targetIsCovered(target, foundation), `target must execute in foundation: ${target}`);
   }
   for (const test of [
-    "apps/web/src/domains/creator/review-handoff/studio-review-editor-host.test.ts",
-    "apps/web/src/domains/creator/review-handoff/StudioReviewEditorHandoffMount.test.tsx",
-    "apps/web/src/domains/creator/review-production/studio-review-production-controller.test.ts",
-    "apps/web/src/domains/creator/review-production/StudioReviewProductionConnection.test.tsx",
-    "apps/web/src/domains/creator/review-resolution/StudioReviewResolution.test.tsx",
-    "apps/web/src/domains/creator/review-task-completion/StudioReviewTaskCompletion.test.tsx",
-    "apps/web/src/domains/creator/review-task-completion/studio-review-task-completion-controller.test.ts",
-    "apps/web/src/domains/creator/review-export/studio-review-export.test.ts",
-    "apps/web/src/domains/creator/review-export/StudioReviewExport.test.tsx",
+    "apps/web/src/domains/creator/review/handoff/studio-review-editor-host.test.ts",
+    "apps/web/src/domains/creator/review/handoff/StudioReviewEditorHandoffMount.test.tsx",
+    "apps/web/src/domains/creator/review/production/studio-review-production-controller.test.ts",
+    "apps/web/src/domains/creator/review/production/StudioReviewProductionConnection.test.tsx",
+    "apps/web/src/domains/creator/review/resolution/StudioReviewResolution.test.tsx",
+    "apps/web/src/domains/creator/review/task-completion/StudioReviewTaskCompletion.test.tsx",
+    "apps/web/src/domains/creator/review/task-completion/studio-review-task-completion-controller.test.ts",
+    "apps/web/src/domains/creator/review/export/studio-review-export.test.ts",
+    "apps/web/src/domains/creator/review/export/StudioReviewExport.test.tsx",
     "apps/web/src/domains/creator/virtual-space/studio-virtual-space-social.test.ts",
     "apps/web/src/domains/creator/virtual-space/studio-virtual-space-world.test.ts",
     "apps/web/src/domains/creator/virtual-space/studio-virtual-space-npc-director.test.ts",
@@ -291,7 +291,7 @@ test("클라우드 보드의 계약·API·ACL은 product에서, 실제 DB는 보
 });
 
 test("개인 제출 점검의 계약·API는 필수 정적 회귀로, 실제 DB는 보호된 PostgreSQL에서 실행한다", () => {
-  const module = "apps/api/src/modules/final-submission";
+  const module = "apps/api/src/modules/submission-review";
   const contracts = "packages/contracts/src/final-submission";
   const integration = `${module}/final-submission.integration.test.ts`;
   assert.ok(REQUIRED_VITEST_TARGETS.includes(module), "제출 점검 API를 필수 모듈로 수집해야 합니다.");
@@ -600,7 +600,7 @@ test("each non-Vitest contract has one owning shard", () => {
     assert.equal(serialized.split(command).length - 1, 1, command);
   }
   const packageScripts = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).scripts;
-  assert.equal(packageScripts["test:studio-material-brush"].split(/\s+/u).filter((arg) => arg === "scripts/studio-brush-v6-pixel-quality.test.ts").length, 1, "Chemy 정책 회귀는 기존 재질 시험 명령에 정확히 한 번 포함해야 합니다.");
+  assert.equal(packageScripts["test:studio-material-brush"].split(/\s+/u).filter((arg) => arg === "scripts/studio-brush-pixel-quality.test.ts").length, 1, "Chemy 정책 회귀는 기존 재질 시험 명령에 정확히 한 번 포함해야 합니다.");
   assert(SHARD_COMMANDS["studio-editing"].some(({ argv }) => argv.some((arg) => arg.includes("pnpm run test:studio-material-brush"))), "재질 정책 회귀의 필수 소유 shard를 유지해야 합니다.");
 });
 
@@ -757,7 +757,7 @@ test("6패스 원본 계약·GPU 계산·문서 복구·실제 DB 경계를 각�
   for (const [name, targets] of Object.entries({
     product: ["apps/api/src/modules/creator/studio-bg3d-linked-pass-admission.test.ts", "apps/api/src/modules/creator/studio-crdt-bg3d-reader-gate.test.ts"],
     "studio-3d": ["apps/web/src/domains/creator/bg3d/studio-bg3d-canvas-renderer-admission.test.tsx", "apps/web/src/domains/creator/bg3d/studio-bg3d-three-six-pass-capture.test.ts", "apps/web/src/domains/creator/bg3d/studio-bg3d-bundle-project-archive.test.ts"],
-    "studio-foundation": ["tests/unit/contracts/studio-bg3d-six-pass-bundle.test.ts", "tests/integration/api-web/api/modules/creator/studio-crdt-bg3d-native-history.test.ts", "apps/web/src/domains/creator/scene3d/bg3d-six-pass/studio-bg3d-six-pass-cloud-project.test.ts", "apps/web/src/domains/creator/studio-cuttoon-editor/runtime/bg3d-six-pass/studio-bg3d-six-pass-history-retention.test.ts"],
+    "studio-foundation": ["tests/unit/contracts/studio-bg3d-six-pass-bundle.test.ts", "tests/integration/api-web/api/modules/creator/studio-crdt-bg3d-native-history.test.ts", "apps/web/src/domains/creator/scene-3d/core-runtime/bg3d-six-pass/studio-bg3d-six-pass-cloud-project.test.ts", "apps/web/src/domains/creator/studio-cuttoon-editor/runtime/bg3d-six-pass/studio-bg3d-six-pass-history-retention.test.ts"],
   })) for (const target of targets) {
     assert.equal(shardForTarget(target), name, target);
     assert.deepEqual(SHARD_NAMES.filter((owner) => files[owner].includes(target)), [name], `6패스 회귀 실행 소유 누락·중복: ${target}`);
@@ -794,7 +794,7 @@ test("콘티 제작·2D 인계·영상 편집 회귀를 필수 foundation에서 
     "PlotrStoryAtelierWorkbench.test.tsx", "StoryScriptHelperControls.test.tsx", "StorySheetImageExport.test.tsx", "plotr-engines.test.ts",
     "plotr-visual-consistency.test.tsx", "story-asset-undo.test.tsx", "story-atelier-cleanroom-extensions.test.tsx", "story-camera-axis.test.ts",
     "story-cut-reconciliation.test.ts", "story-image-export.test.ts", "story-native-editor-handoff.test.ts", "story-project-assets.test.ts", "story-script-production.test.ts",
-  ].map((name) => "apps/web/src/domains/creator/planning/plotr/" + name);
+  ].map((name) => "apps/web/src/domains/creator/planning/story-beats/" + name);
   const targets = [...plotr, ...["GeneratedClipEditor.test.tsx", "generated-video-edit.test.ts", "generated-video-frame.test.ts"].map((name) => "apps/web/src/domains/creator/generative/" + name)];
   const execution = executionTargetsByShard();
   const files = Object.fromEntries(SHARD_NAMES.map((name) => [name, resolveRequiredTargets(expandGlobTargets(execution[name]))]));

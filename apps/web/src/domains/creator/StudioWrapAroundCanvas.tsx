@@ -18,7 +18,7 @@ import {
   splitStrokeAtTileEdges,
   type WrapAroundPoint,
   type WrapAroundTileSize,
-} from "./studio-wrap-around";
+} from "./workspace/wrap-around";
 
 import type { PointerEvent as ReactPointerEvent, ReactElement } from "react";
 

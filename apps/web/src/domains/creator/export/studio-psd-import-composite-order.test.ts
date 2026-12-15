@@ -3,7 +3,7 @@ import { readPsd, writePsd, type Layer, type PixelData } from "ag-psd";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 
 import { importPsdFile, type PsdImportedElement } from "../studio-psd-import";
-import { DEFAULT_WATERMARK } from "../studio-watermark";
+import { DEFAULT_WATERMARK } from "../publishing/watermark";
 import { renderStudioExportCompositePreviewToCanvas } from "./studio-export-composite-preview";
 import {
   decodePngDataUrl,

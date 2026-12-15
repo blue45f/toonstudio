@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import {
   StudioRealtimeWorkloadCoordinator,
   type StudioRealtimeWorkloadRoute,
-} from "../studio-realtime-workload-coordinator";
+} from "./realtime-workload-coordinator";
 
 import type {
   StudioRealtimeConnectionRequest,
@@ -14,7 +14,7 @@ import type {
 import type {
   StudioRealtimeProviderAdapter,
   StudioRealtimeProviderAdapterFactory,
-} from "../studio-realtime-provider-runtime";
+} from "./realtime-provider-runtime";
 
 const scope = { workId: "work-1", roomId: "room-1" } as const;
 const clientId = "00000000-0000-4000-8000-000000000001";

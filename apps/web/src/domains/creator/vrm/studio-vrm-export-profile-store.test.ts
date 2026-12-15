@@ -6,7 +6,7 @@ import {
   studioVrmExportProfileFromDraft,
 } from "./studio-vrm-generate-export-meta";
 
-import type { StudioAsyncKeyValueStore } from "../studio-local-database";
+import type { StudioAsyncKeyValueStore } from "../workspace/local-database";
 
 function memoryStore(initial: Record<string, string> = {}): StudioAsyncKeyValueStore & { values: Map<string, string> } {
   const values = new Map(Object.entries(initial));

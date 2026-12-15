@@ -10,7 +10,7 @@ import type * as Phaser from "phaser";
 import type {
   CreatorPersonaPose,
   IllustratedCreatorPersonaId,
-} from "./studio-virtual-office-nextgen-engine-data";
+} from "./studio-virtual-office-modern-engine-data";
 
 export type IllustratedV15ActionId =
   | "stride-draw"

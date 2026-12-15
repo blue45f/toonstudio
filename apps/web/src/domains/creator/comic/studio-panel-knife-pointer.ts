@@ -14,7 +14,7 @@ import {
   type PanelPoint,
 } from "./studio-comic-panel-splitter";
 import { polygonFrameToSvgPath, splitFrameDiagonal } from "../manga-toolkit/manga-frame";
-import { containingPanel, elBounds } from "../studio-element-geometry";
+import { containingPanel, elBounds } from "../workspace/element-geometry";
 import {
   createFrameFolderGroupForNewFrame,
   formatFrameFolderGroupName,
@@ -24,7 +24,7 @@ import {
 } from "../studio-frame-folder";
 
 import type { El } from "../studio-element-model";
-import type { LayerGroup } from "../studio-layers";
+import type { LayerGroup } from "../layer/layers";
 
 /** `StudioElementLayerMetadata`(`name`, `locked` 등)를 포함한 정본 프레임 요소 타입. */
 export type PanelKnifeFrameEl = Extract<El, { type: "frame" }>;

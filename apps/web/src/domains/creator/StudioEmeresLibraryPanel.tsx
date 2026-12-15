@@ -25,10 +25,10 @@ import {
   setEmeresLibraryItemCategoryInMemory,
   type StudioEmeresLibraryItem,
   upsertEmeresLibraryItem,
-} from "./studio-emeres-library";
-import { getProductStudioEmeresSqliteRepository } from "./studio-emeres-sqlite-repository";
-import { EMERES_CATEGORIES, type EmeresCategory } from "./studio-emeres-templates";
-import { downscaleImageFile } from "./studio-image-utils";
+} from "./workspace/emeres-library";
+import { getProductStudioEmeresSqliteRepository } from "./workspace/emeres-sqlite-repository";
+import { EMERES_CATEGORIES, type EmeresCategory } from "./workspace/emeres-templates";
+import { downscaleImageFile } from "./workspace/image-utils";
 
 import { cx } from "@/shared/lib/cx";
 

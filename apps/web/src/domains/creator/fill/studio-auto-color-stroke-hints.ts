@@ -1,6 +1,6 @@
-import { appendStudioAutoColorScribbleSeed } from "../studio-auto-color-hints-advanced-fill";
+import { appendStudioAutoColorScribbleSeed } from "./auto-color-hints-advanced-fill";
 import type { StudioAutoColorHintRgba, StudioAutoColorHintSeed } from "../studio-auto-color-hints";
-import { studioAutoColorCanvasSeedId, type StudioAutoColorCanvasSeedHit } from "../studio-auto-color-hints-canvas-seed";
+import { studioAutoColorCanvasSeedId, type StudioAutoColorCanvasSeedHit } from "./auto-color-hints-canvas-seed";
 
 export interface StudioAutoColorStrokeHintsState {
   readonly seeds: StudioAutoColorHintSeed[];

@@ -29,7 +29,7 @@ import {
   setFrameDuration,
   type OnionSkinSettings,
   type StudioAnimFrame,
-} from "../studio-frame-animation";
+} from "../timeline/frame-animation";
 
 import type { MotionExportDeps } from "./studio-motion-export";
 

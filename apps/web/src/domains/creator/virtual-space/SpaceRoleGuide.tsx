@@ -21,7 +21,7 @@ const MAX_ROLE_WORK = 2;
 
 const LazyStudioHyperAutomationOsPanel = lazyRetry(
   () =>
-    import("../hyper-automation-os/StudioHyperAutomationOsPanel").then((module) => ({
+    import("../batch-macro-automation/StudioHyperAutomationPanel").then((module) => ({
       default: module.StudioHyperAutomationOsPanel,
     })),
   "StudioHyperAutomationOsPanel",

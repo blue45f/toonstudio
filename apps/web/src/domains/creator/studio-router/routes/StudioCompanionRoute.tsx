@@ -7,7 +7,7 @@ import { parseCompanionQueryAndHash } from "../../companion/companion-hash-route
 import {
   StudioCompanionEinkReviewView,
   StudioCompanionQrPaletteView,
-} from "../../studio-multi-device-guide-and-peripherals/StudioCompanionQrAndEinkViews";
+} from "../../multi-device-peripherals/StudioCompanionQrAndEinkViews";
 import { StudioToolsCompanionPage } from "../studio-lazy-surfaces";
 
 export function StudioCompanionRoute({

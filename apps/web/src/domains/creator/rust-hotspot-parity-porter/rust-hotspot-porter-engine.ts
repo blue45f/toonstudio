@@ -190,7 +190,7 @@ export const TOP_5PCT_HOTSPOT_TARGETS: readonly HotspotTargetSpec[] = [
     id: "mls-puppet-warp", order: 6, paretoRank: 6,
     titleKo: "MLS 강체 퍼펫 워프 메시 솔버", titleEn: "MLS Rigid Puppet Warp Mesh Solver",
     shortLabelKo: "MLS 퍼펫 워프", shortLabelEn: "MLS Puppet Warp", domainKo: "변형 솔버 · 메시", domainEn: "Deformation · Mesh",
-    tsReferenceModule: "apps/web/src/domains/creator/csp-puppet-warp/puppet-warp-mls-engine.ts",
+    tsReferenceModule: "apps/web/src/domains/creator/puppet-mesh-warp/puppet-warp-mls-engine.ts",
     rustTargetCrate: "crates/studio-wasm64-drawing-core/src/filter_warp_kernel.rs",
     wasmExportSymbol: "warp_mesh_rigid_mls", rustPortReadiness: "wasm-kernel-built",
     estimatedLoc: 4480, codebaseLocSharePct: 0.59, frameTimeWeightPct: 8.5, defaultTolerance: 1e-4, defaultInjectedDrift: 0.35,

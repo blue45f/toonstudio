@@ -19,7 +19,7 @@ import {
   encodeCharacterShaperCanvas,
   enqueueCharacterShaperOffscreenJob,
   resetCharacterShaperOffscreenRenderer,
-} from "../../character-shaper/character-sculpt-offscreen-renderer";
+} from "../sculpt-workspace/character-sculpt-offscreen-renderer";
 import { characterPresetPartById } from "../presets/character-part-preset-bundle";
 import { CHARACTER_PART_PRESET_THUMBNAIL_MAX_CHARS } from "../presets/character-part-preset";
 import { classifyCharacterInkMeshPart, createCharacterInkPartContext } from "../surface-ink/character-surface-ink-part-classifier";

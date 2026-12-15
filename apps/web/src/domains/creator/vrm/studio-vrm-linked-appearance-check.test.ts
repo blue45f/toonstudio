@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import {
   createStudioShared3dSceneSession,
   inspectStudioShared3dCaptureReadiness,
-} from "../studio-shared-3d-scene-bridge";
+} from "../workspace/shared-3d-scene-bridge";
 import { createAvatarForgeState } from "./studio-vrm-avatar-forge";
 import { createStudioVrmAvatarForgeFaceController } from "./studio-vrm-avatar-forge-face-controller";
 import { applyStudioVrmCostumeState, isStudioVrmCostumeStateApplied } from "./studio-vrm-costume-runtime";

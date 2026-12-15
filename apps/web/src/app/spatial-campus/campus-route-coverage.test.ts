@@ -2,7 +2,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
-import { STUDIO_ROUTE_REGISTRY } from "@/domains/creator/studio-route-registry";
+import { STUDIO_ROUTE_REGISTRY } from "@/domains/creator/workspace/route-registry";
 import { CAMPUS_ROUTE_DISTRICTS, campusBinding, campusOwnsFrame, campusProtectedSearch } from "@/shared/lib/spatial-campus/campus-bindings";
 import { CAMPUS_DISTRICTS } from "@/shared/lib/spatial-campus/campus-model";
 

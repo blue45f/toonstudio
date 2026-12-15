@@ -1,9 +1,9 @@
 # Studio History Brush — 설계 문서 (StudioPage.tsx / StudioHistoryPanel.tsx 통합 지침)
 
 > 이 문서가 다루는 범위: **새 파일 4개는 이미 작성·테스트 완료됨** —
-> `src/domains/creator/studio-history-brush.ts`(순수 로직 + 28개 유닛 테스트),
-> `src/domains/creator/StudioHistoryBrushOverlay.tsx`(Konva 오버레이),
-> `src/domains/creator/StudioHistoryBrushPanel.tsx`(인스펙터 패널).
+> `src/domains/creator/workspace/history-brush.ts`(순수 로직 + 28개 유닛 테스트),
+> `src/domains/creator/workspace/StudioHistoryBrushOverlay.tsx`(Konva 오버레이),
+> `src/domains/creator/workspace/StudioHistoryBrushPanel.tsx`(인스펙터 패널).
 > 이 세션에서는 **`StudioPage.tsx`와 `StudioHistoryPanel.tsx`를 의도적으로 건드리지 않았다** —
 > 아래 내용은 후속 통합 패스가 정확히 어디에 무엇을 추가해야 하는지에 대한 지시서다. 라인 번호는
 > 이 문서 작성 시점(`StudioPage.tsx` 15,047줄, `StudioHistoryPanel.tsx` 129줄) 기준이며,
@@ -27,7 +27,7 @@ Photoshop History Brush 대응 — 사용자가 브러시로 이미지 위를 �
 
 ## 1. 새로 만든 파일 3개
 
-### 1.1 `src/domains/creator/studio-history-brush.ts` (순수 로직)
+### 1.1 `src/domains/creator/workspace/history-brush.ts` (순수 로직)
 
 | 구분 | export |
 |---|---|
@@ -66,7 +66,7 @@ Photoshop History Brush 대응 — 사용자가 브러시로 이미지 위를 �
 2/4/9-인자 오버로드를 전부 지원해 `HistoryBrushCtx2DLike`(4-인자 스케일 그리기 포함)를 구조적으로
 만족한다(heal-clone 의 `HealCloneCtx2DLike`와 동일한 관례, 메서드 바이베리언스로 컴파일 검증됨).
 
-### 1.2 `src/domains/creator/StudioHistoryBrushOverlay.tsx` (Konva 오버레이)
+### 1.2 `src/domains/creator/workspace/StudioHistoryBrushOverlay.tsx` (Konva 오버레이)
 
 `StudioHealCloneOverlay`보다 더 단순하다 — **소스 앵커 크로스헤어가 없다**(소스는 캔버스 위의 한
 점이 아니라 "작업 내역 패널에서 고른 시점의 이미지 전체"라 캔버스에 표시할 단일 좌표가 없다).
@@ -77,7 +77,7 @@ heal-clone 오버레이가 scale 로 나누는 대상은 전부 "화면에서 �
 Props: `frame`(`SelectionFrame`), `drag`(`{points: SelPoint[]} | null`, RAF 스로틀된 진행 중
 스트로크), `radiusPx`.
 
-### 1.3 `src/domains/creator/StudioHistoryBrushPanel.tsx` (패널)
+### 1.3 `src/domains/creator/workspace/StudioHistoryBrushPanel.tsx` (패널)
 
 `StudioSmudgePanel`과 동일한 "무장 토글 + 반경/경도/불투명도 슬라이더" 골격에, heal-clone 의
 "소스 지정 상태 안내 + 소스 해제 버튼" 개념을 붙였다. heal-clone 과 다른 점: "Alt+클릭으로

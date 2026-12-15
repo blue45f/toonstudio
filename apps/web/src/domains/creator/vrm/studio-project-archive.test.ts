@@ -25,9 +25,9 @@ import {
   StudioProjectArchiveError,
   type StudioProjectArchiveAttachmentInput,
   type StudioProjectArchiveManifest,
-} from "../studio-project-archive";
-import { migrateStudioShared3dStageCollectionDocument } from "../studio-shared-3d-stage-collection";
-import { createNativePluralShared3dStageFixture } from "../studio-shared-3d-stage-test-fixture";
+} from "../project/project-archive";
+import { migrateStudioShared3dStageCollectionDocument } from "../workspace/shared-3d-stage-collection";
+import { createNativePluralShared3dStageFixture } from "../workspace/shared-3d-stage-test-fixture";
 import { buildVrmPoseDataUrlMetadata } from "./studio-vrm-poser-utils";
 import {
   STUDIO_VRM_SCENE_DOCUMENT_VERSION,

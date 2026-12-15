@@ -1,7 +1,7 @@
 /** 문서 hash·snapshot의 단일 경계. 기존 무재질 문서의 순서와 bytes를 보존한다. */
-import { canonicalStudioCommandJson } from "../../studio-command-journal";
+import { canonicalStudioCommandJson } from "../../hardware/command-journal";
 import { deserializeStudioEditableMesh, matchesStudioEditableMeshPersistedHash, serializeStudioEditableMesh } from "../../studio-editable-half-edge-mesh";
-import { createStudioGeometryAuthorityRegistry, registerStudioGeometryAuthority, type StudioGeometryAuthorityRegistry } from "../../studio-geometry-authority";
+import { createStudioGeometryAuthorityRegistry, registerStudioGeometryAuthority, type StudioGeometryAuthorityRegistry } from "../../workspace/geometry-authority";
 import { createStudioMeshModifierStack, deserializeStudioMeshModifierStack, hashStudioMeshModifierStack, serializeStudioMeshModifierStack } from "../../studio-mesh-modifier-stack";
 import { sha256HexPortable } from "../../studio-sha256";
 import { createStudioHybridDccIdentityTransform, hashStudioHybridDccObjectTransform, normalizeStudioHybridDccObjectTransform } from "../studio-hybrid-dcc-object-transform";

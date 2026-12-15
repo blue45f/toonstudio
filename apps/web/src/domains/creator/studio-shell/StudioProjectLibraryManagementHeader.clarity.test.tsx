@@ -8,9 +8,9 @@ import { useI18n } from "@/shared/lib/i18n";
 import { useUi } from "@/shared/lib/ui-store";
 
 import { ensureStudioSaveProfile } from "../save-first/studio-save-profile";
-import { EXAMPLE_PROJECT_ID } from "../studio-example-project-content";
-import { archiveStudioProject, createStudioProject, STUDIO_PROJECT_LIBRARY_STORAGE_KEY, trashStudioProject } from "../studio-project-library-store";
-import { SAMPLE_PROJECT_ID } from "../studio-sample-manuscript-content";
+import { EXAMPLE_PROJECT_ID } from "../workspace/example-project-content";
+import { archiveStudioProject, createStudioProject, STUDIO_PROJECT_LIBRARY_STORAGE_KEY, trashStudioProject } from "../project/project-library-store";
+import { SAMPLE_PROJECT_ID } from "../workspace/sample-manuscript-content";
 import * as ownerHistory from "./useStudioRecentOwnerWork";
 import { StudioProjectLibraryManagementContent } from "./StudioProjectLibraryManagementContent";
 import { StudioProjectLibraryManagementHeader } from "./StudioProjectLibraryManagementHeader";

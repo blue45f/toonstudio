@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
-import { resetFailedStudioLocalDatabaseOwnership } from "../../studio-local-database-runtime";
+import { resetFailedStudioLocalDatabaseOwnership } from "../../workspace/local-database-runtime";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 import {

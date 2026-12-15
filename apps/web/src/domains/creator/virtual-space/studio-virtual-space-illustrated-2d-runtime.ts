@@ -17,8 +17,8 @@ import {
   type IllustratedStudioThemeId,
   type IllustratedV13EmoteId,
   type IllustratedV13PropId,
-} from "./studio-virtual-office-nextgen-engine-data";
-import { ILLUSTRATED_V14_WALK_SPRITES } from "./studio-virtual-office-nextgen-engine-model";
+} from "./studio-virtual-office-modern-engine-data";
+import { ILLUSTRATED_V14_WALK_SPRITES } from "./studio-virtual-office-modern-engine-model";
 import type { StudioCharacterFramePresentation, StudioCharacterMotionState } from "./studio-virtual-space-character-skins";
 import type { StudioVirtualSpaceFacing, StudioVirtualSpacePoint } from "./studio-virtual-space-model";
 import {

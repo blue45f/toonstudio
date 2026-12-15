@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import {
   adaptStudioDualTipR8ToTexturedBrushAsset,
   compileStudioDualTipR8,
-} from "../studio-dual-tip-r8-compiler";
+} from "../workspace/dual-tip-r8-compiler";
 import { sha256HexPortable } from "../studio-sha256";
 
 function source(

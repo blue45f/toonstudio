@@ -4,7 +4,7 @@ import { act, cleanup, render } from "@testing-library/react";
 import * as THREE from "three";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { createStudioShared3dSceneSession } from "../studio-shared-3d-scene-bridge";
+import { createStudioShared3dSceneSession } from "../workspace/shared-3d-scene-bridge";
 import { DEFAULT_VRM_PROP_RIG_METRICS, resolvePropAttachment } from "../vrm/studio-vrm-prop-rig";
 import { createPropInstance, propDefById, serializeVrmProps, type PropInstance } from "../vrm/studio-vrm-props";
 import {
@@ -19,7 +19,7 @@ import {
 
 import { StudioBg3dSharedVrmAppearanceRuntime } from "./StudioBg3dSharedVrmAppearanceRuntime";
 
-import type { StudioShared3dCharacterSource } from "../studio-shared-3d-scene-bridge";
+import type { StudioShared3dCharacterSource } from "../workspace/shared-3d-scene-bridge";
 
 type RegisterProp = (uid: string, object: THREE.Object3D, follower: THREE.Group | null) => void | (() => void);
 

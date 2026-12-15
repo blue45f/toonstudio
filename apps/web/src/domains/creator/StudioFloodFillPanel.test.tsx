@@ -3,13 +3,13 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
-import { DEFAULT_STUDIO_ADVANCED_FILL_SETTINGS } from "./studio-advanced-fill-settings";
+import { DEFAULT_STUDIO_ADVANCED_FILL_SETTINGS } from "./fill/advanced-fill-settings";
 import {
   StudioFloodFillPanel,
   type StudioFloodFillPanelProps,
 } from "./StudioFloodFillPanel";
 
-import type { AdvancedFillDiagnostics } from "./studio-advanced-fill";
+import type { AdvancedFillDiagnostics } from "./fill/advanced-fill";
 
 const noop = () => {
   // 정적 렌더 테스트에서는 콜백을 실행하지 않는다.

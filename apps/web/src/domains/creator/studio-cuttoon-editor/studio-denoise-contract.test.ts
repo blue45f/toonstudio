@@ -8,7 +8,7 @@ import {
   sanitizeStudioDenoiseFrame,
   studioDenoiseLuminance,
   validateStudioDenoiseFrame,
-} from "../studio-denoise-contract";
+} from "../workspace/denoise-contract";
 
 function rgb(pixels: number, value = 0): Float32Array {
   return new Float32Array(pixels * 3).fill(value);

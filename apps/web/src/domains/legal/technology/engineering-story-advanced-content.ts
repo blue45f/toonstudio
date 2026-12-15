@@ -178,7 +178,7 @@ export const ENGINEERING_ADVANCED_CHAPTERS = [
     technologies: ["Pointer Events", "prediction", "WebGPU", "CanvasKit", "Rust/WASM", "OffscreenCanvas", "tile commit", "renderer registry"],
     evidence: [
       evidence("code", "packages/studio-engine-registry/src/renderer-roles.ts", "renderer 역할과 문서 권위 registry", "Renderer roles and document-authority registry"),
-      evidence("code", "apps/web/src/domains/creator/brush-lab/brush-studio-v5-runtime-types.ts", "preview·live·commit·export phase 계약", "Preview, live, commit and export phase contract"),
+      evidence("code", "apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-runtime-types.ts", "preview·live·commit·export phase 계약", "Preview, live, commit and export phase contract"),
       evidence("test", "scripts/verify-studio-gpu-committed-parity.mts", "GPU 표시와 committed 결과 패리티", "GPU display-to-commit parity"),
       evidence("document", "docs/engines/native-brush-benchmark-optimization-2026-09-19.md", "브러시 benchmark와 최적화 근거", "Brush benchmark and optimization evidence"),
     ],
@@ -224,7 +224,7 @@ export const ENGINEERING_ADVANCED_CHAPTERS = [
       evidence("code", "apps/web/src/domains/creator/live/studio-live-p2p-overlay-transport.ts", "라이브 룸 DataChannel 풀메시 오버레이(상한 8피어)", "Live-room DataChannel full-mesh overlay (eight-peer cap)"),
       evidence("code", "apps/web/src/domains/creator/live/studio-peer-bulk-transfer.ts", "24KiB 청크·sha256·최대 256MiB 벌크 전송 프로토콜", "Bulk-transfer protocol: 24 KiB chunks, sha256, 256 MiB cap"),
       evidence("code", "apps/web/src/domains/creator/studio-screen-share.ts", "양방향 동의형 화면 공유", "Two-sided-consent screen sharing"),
-      evidence("code", "apps/web/src/domains/creator/studio-voice-ice-policy.ts", "단기 TURN 정책과 기존 peer 갱신", "Short-lived TURN policy and existing-peer refresh"),
+      evidence("code", "apps/web/src/domains/creator/workspace/voice-ice-policy.ts", "단기 TURN 정책과 기존 peer 갱신", "Short-lived TURN policy and existing-peer refresh"),
       evidence("document", "docs/studio-p2p-huddle.md", "시그널링·데이터·미디어 권위 경계", "Signaling, data and media authority boundary"),
       evidence("document", "docs/studio/virtual-studio-completion-acceptance-20260920.md", "실제 브라우저 수신자·media edge 검증", "Real-browser recipient and media-edge evidence"),
       evidence("document", "docs/technology/toonstudio-webrtc-realtime-media-2026-09-25.md", "WebRTC 권위·복구·벤치마크 정리", "WebRTC authority, recovery and benchmark review"),
@@ -311,8 +311,8 @@ export const ENGINEERING_ADVANCED_CHAPTERS = [
     technologies: ["ONNX Runtime Web", "WebGPU execution provider", "WASM execution provider", "SHA-256 digest", "lazy loading"],
     evidence: [
       evidence("code", "apps/web/src/domains/creator/studio-onnx-inference-provider.ts", "모델 레지스트리·다이제스트 검증·실행 제공자 선택", "Model registry, digest verification and execution-provider selection"),
-      evidence("code", "apps/web/src/domains/creator/studio-onnx-webgpu-probe.ts", "WebGPU 어댑터 실재 프로브(페이지 전역 1회)", "WebGPU adapter existence probe (once per page)"),
-      evidence("test", "apps/web/src/domains/creator/studio-onnx-webgpu-probe.test.ts", "어댑터 부재 시 세션 생성 시도 0회 검사", "Zero session-creation attempts when no adapter exists"),
+      evidence("code", "apps/web/src/domains/creator/wasm64/onnx-webgpu-probe.ts", "WebGPU 어댑터 실재 프로브(페이지 전역 1회)", "WebGPU adapter existence probe (once per page)"),
+      evidence("test", "apps/web/src/domains/creator/wasm64/onnx-webgpu-probe.test.ts", "어댑터 부재 시 세션 생성 시도 0회 검사", "Zero session-creation attempts when no adapter exists"),
       evidence("code", "apps/web/src/domains/creator/studio-onnx-runtime-assets.ts", "런타임과 모델 자산의 지연 로드", "Lazy loading of runtime and model assets"),
       evidence("code", "apps/web/src/domains/creator/ai/StudioOnnxColorizePanel.tsx", "기기 안 채색 패널", "On-device colorize panel"),
       evidence("document", "apps/web/src/domains/creator/assets/u2netp.LICENSE.md", "모델별 출처와 라이선스 고지", "Per-model provenance and license notices"),
@@ -400,10 +400,10 @@ export const ENGINEERING_ADVANCED_CHAPTERS = [
     },
     technologies: ["WebTransport", "HTTP/3 (QUIC)", "WebSocket fallback", "datagrams", "capability detection"],
     evidence: [
-      evidence("code", "apps/web/src/domains/creator/studio-realtime-webtransport-socket.ts", "WebSocket 계약을 WebTransport로 구현한 소켓", "Socket implementing the WebSocket contract over WebTransport"),
-      evidence("code", "apps/web/src/domains/creator/studio-realtime-webtransport-adapter.ts", "WebTransport 어댑터 팩토리와 체인 합성", "WebTransport adapter factory and chain composition"),
+      evidence("code", "apps/web/src/domains/creator/live/realtime-webtransport-socket.ts", "WebSocket 계약을 WebTransport로 구현한 소켓", "Socket implementing the WebSocket contract over WebTransport"),
+      evidence("code", "apps/web/src/domains/creator/live/realtime-webtransport-adapter.ts", "WebTransport 어댑터 팩토리와 체인 합성", "WebTransport adapter factory and chain composition"),
       evidence("code", "apps/web/src/domains/creator/live/studio-live-purpose-routed-transport.ts", "엔드포인트 옵션이 있을 때만 Cloudflare 휘발성 경로 체인에 WebTransport를 넣는 배선(운영 호출부는 아직 옵션을 넘기지 않음)", "Wiring that adds WebTransport to the Cloudflare ephemeral-route chain only when the endpoint option is present (the production caller does not pass it yet)"),
-      evidence("test", "apps/web/src/domains/creator/studio-realtime-webtransport-adapter.test.ts", "프레이밍·레인 구분·핸드셰이크 왕복 검사", "Framing, lane separation and handshake round-trip tests"),
+      evidence("test", "apps/web/src/domains/creator/live/realtime-webtransport-adapter.test.ts", "프레이밍·레인 구분·핸드셰이크 왕복 검사", "Framing, lane separation and handshake round-trip tests"),
     ],
     reuseSteps: [
       { ko: "전송을 바꾸기 전에 기존 소켓 계약을 먼저 고정하고, 새 전송이 그 계약을 구현하게 합니다.", en: "Freeze the existing socket contract first, and make the new transport implement it." },
@@ -535,7 +535,7 @@ export const ENGINEERING_ADVANCED_CHAPTERS = [
       evidence("code", "apps/web/src/shared/lib/screen-wake-lock.ts", "리더 화면 유지 모듈", "Reader wake-lock module"),
       evidence("code", "apps/web/src/shared/lib/speculation-rules.ts", "문서 이동 프리렌더 규칙 모듈(운영 CSP 로는 막힘: 로컬 재현, 운영 미측정)", "Document-navigation prerender rules module (blocked by the production CSP in a local reproduction; production unmeasured)"),
       evidence("code", "apps/web/src/shared/lib/compute-pressure.ts", "Compute Pressure 관찰 모듈(소비처는 설정 화면 표시뿐)", "Compute Pressure observation module (its only consumer is the settings display)"),
-      evidence("code", "apps/web/src/domains/creator/StudioColorToAlphaPanel.tsx", "토글 없이 감지만으로 켜지는 EyeDropper 키 색 추출", "EyeDropper key-color picking enabled by detection alone, with no toggle"),
+      evidence("code", "apps/web/src/domains/creator/color/StudioColorToAlphaPanel.tsx", "토글 없이 감지만으로 켜지는 EyeDropper 키 색 추출", "EyeDropper key-color picking enabled by detection alone, with no toggle"),
       evidence("test", "apps/web/src/shared/lib/web-platform-capabilities.test.ts", "감지 경계와 never-throw 검사", "Detection boundary and never-throw tests"),
     ],
     reuseSteps: [

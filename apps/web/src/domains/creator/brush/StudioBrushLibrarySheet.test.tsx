@@ -7,7 +7,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { listStudioBrushTrayItems } from "../studio-creative-ux";
+import { listStudioBrushTrayItems } from "../workspace/creative-ux";
 
 import {
   filterStudioBrushCatalogItems,
@@ -30,7 +30,7 @@ import {
   StudioBrushLibrarySheet,
 } from "./StudioBrushLibrarySheet";
 
-import type { StudioBrushTrayItem } from "../studio-creative-ux";
+import type { StudioBrushTrayItem } from "../workspace/creative-ux";
 
 // 가상화는 별도 테스트에서 검증한다. 상호작용 테스트는 전체 행을 렌더하는
 // no-op virtualizer로 실행해 기존 선택/키보드/즐겨찾기 계약을 그대로 둔다.

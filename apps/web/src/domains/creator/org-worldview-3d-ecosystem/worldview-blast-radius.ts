@@ -7,8 +7,8 @@ import {
   isSafeNonNegativeInt,
   normalizeNonEmptyText,
   type Sha256Digest,
-} from "../org-universe-and-asset-vault/org-ledger-crypto";
-import { compareCodeUnits } from "../studio-ip-dealroom-story-and-fandom/hmac-sha256-primitives";
+} from "../organization-asset-vault/org-ledger-crypto";
+import { compareCodeUnits } from "../ip-dealroom-watermark/hmac-sha256-primitives";
 import type { BaseWorldview, TitleDeltaOverride } from "./org-ecosystem-types";
 
 export type SharedChangeKind =

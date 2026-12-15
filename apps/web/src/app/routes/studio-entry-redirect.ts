@@ -1,4 +1,4 @@
-import { STUDIO_DRAFT_CANVAS_PATHNAME, STUDIO_HOME_PATHNAME } from "@/domains/creator/studio-workspace-route";
+import { STUDIO_DRAFT_CANVAS_PATHNAME, STUDIO_HOME_PATHNAME } from "@/domains/creator/project/workspace-route";
 
 const LEGACY_STUDIO_EDITOR_QUERY_KEYS = new Set([
   "id",

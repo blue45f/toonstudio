@@ -5,8 +5,8 @@ import { useLayoutEffect } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { STUDIO_CANVAS_WIDTH } from "../canvas/studio-canvas-constants";
-import { resetStudioFloatingSurfaceStackForTest } from "../studio-floating-surface-stack";
-import { setStudioWorkspaceArranging } from "../studio-workspace-arrangement";
+import { resetStudioFloatingSurfaceStackForTest } from "../inspector/floating-surface-stack";
+import { setStudioWorkspaceArranging } from "../project/workspace-arrangement";
 import { createStudioCharmBarStore, type StudioCharmBarStore } from "./studio-charm-bar-store";
 import { deriveHostLockFields } from "./studio-charm-fake-host.test-fixture";
 import { normalizeStudioCharmBarState } from "./studio-charm-model";

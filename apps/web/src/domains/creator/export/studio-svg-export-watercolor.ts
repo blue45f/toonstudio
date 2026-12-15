@@ -42,11 +42,11 @@ import {
   createWetPaperSolve,
   finishWetPaperSolve,
 } from "../brush/wet-paper/studio-wet-paper-solver";
-import { processFreehandPoints } from "../studio-brush";
+import { processFreehandPoints } from "../brush/brush";
 import {
   DEFAULT_STUDIO_CAUSAL_WATERCOLOR_MAX_DABS,
   planCausalWatercolorBrushDabs,
-} from "../studio-causal-watercolor-brush";
+} from "../workspace/causal-watercolor-brush";
 
 import { addSkip } from "./studio-svg-export-defs";
 import { StudioSvgTextureBudgetError } from "./studio-svg-export-fidelity";

@@ -15,7 +15,7 @@
  */
 
 import { studioBubbleSpawnSize } from "../lettering/studio-bubble-spawn-size";
-import { svgToDataUrl } from "../studio-characters";
+import { svgToDataUrl } from "../contracts/character-model";
 import {
   cascadeCanvasPlacementAnchor,
   createCanvasImageElement,
@@ -27,11 +27,11 @@ import {
   type StudioInsertPoint,
   type StudioInsertTarget,
   type StudioInsertViewportTarget,
-} from "../studio-insert-drag-core";
+} from "../workspace/insert-drag-core";
 import { snapStudioObjectDragPosition } from "../studio-object-drag-snap";
 
 import type { BubbleVariant } from "../studio-assets";
-import type { StudioObjectInsertOpenTarget } from "../studio-object-insert-catalog";
+import type { StudioObjectInsertOpenTarget } from "../workspace/object-insert-catalog";
 import type { StudioRasterAsset } from "../render/studio-raster-assets";
 import type { SfxPreset } from "../studio-sfx-presets";
 import type { StudioCharmDescriptor } from "./studio-charm-descriptor";

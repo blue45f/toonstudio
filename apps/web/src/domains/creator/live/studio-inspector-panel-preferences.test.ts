@@ -22,7 +22,7 @@ import {
   setStudioInspectorPanelPrimaryTabVisible,
   setStudioInspectorPrimaryTabVisible,
   subscribeStudioInspectorPanelState,
-} from "../studio-inspector-panel-preferences";
+} from "../inspector/inspector-panel-preferences";
 
 beforeEach(() => {
   resetStudioInspectorPanelStoreForTests();

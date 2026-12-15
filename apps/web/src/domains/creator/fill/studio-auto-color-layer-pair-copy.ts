@@ -1,5 +1,5 @@
 import { translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
-import type { StudioAutoColorApplyTargetMode } from "../studio-auto-color-hints-advanced-fill";
+import type { StudioAutoColorApplyTargetMode } from "./auto-color-hints-advanced-fill";
 
 type Translator = (ko: string, en: string) => string;
 const COPY = {

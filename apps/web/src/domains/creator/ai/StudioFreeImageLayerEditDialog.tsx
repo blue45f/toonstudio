@@ -8,8 +8,8 @@
 import { useId, useRef } from "react";
 import { createPortal } from "react-dom";
 
-import { STUDIO_Z_CLASS } from "../studio-z-index";
-import { useStudioModalSheet } from "../useStudioModalSheet";
+import { STUDIO_Z_CLASS } from "../workspace/z-index";
+import { useStudioModalSheet } from "../workspace/useStudioModalSheet";
 
 import { freeImageDataTermsSuffix } from "./studio-ai-status-i18n";
 import { useStudioPersonalImageRoute } from "./studio-ai-personal-image-route";

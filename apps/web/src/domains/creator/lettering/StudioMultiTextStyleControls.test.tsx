@@ -5,13 +5,13 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { StudioInspectorMultiSelectionSection } from "../StudioInspectorMultiSelectionSection";
 import { applyStudioMultiTextFill } from "./studio-multi-text-style";
 
-import type { StudioColorFieldProps } from "../StudioColorField";
+import type { StudioColorFieldProps } from "../color/StudioColorField";
 import type { El, TextEl } from "../studio-element-model";
 import type { StudioInspectorAsideModel } from "../useStudioInspectorAsideModel";
 
 import { useI18n } from "@/shared/lib/i18n";
 
-vi.mock("../StudioColorField", () => ({
+vi.mock("../color/StudioColorField", () => ({
   StudioColorField: ({ label, onRequestCanvasEyedropper, onChange }: StudioColorFieldProps) => (
     <div>
       <button aria-label={`sample-${label}`} onClick={onRequestCanvasEyedropper}>색 추출</button>

@@ -14,8 +14,8 @@ import {
 import {
   shotTagPlainSummary,
   type ShotTagPatch,
-} from "../studio-panel-shot-tags";
-import type { StoryboardGridPage } from "../StudioStoryboardGridPanel";
+} from "../canvas/panel-shot-tags";
+import type { StoryboardGridPage } from "../planning/StudioStoryboardGridPanel";
 
 import { cn } from "@/shared/lib/utils";
 

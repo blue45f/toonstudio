@@ -14,8 +14,8 @@ import {
   type StudioWebtoonDesignToken,
 } from "../studio-webtoon-design-tokens";
 
-import type { BrandKit } from "../studio-brand-kit";
-import type { SceneSeed } from "../studio-scene-templates";
+import type { BrandKit } from "../workspace/brand-kit";
+import type { SceneSeed } from "../workspace/scene-templates";
 
 function documentWith(
   tokens: readonly StudioWebtoonDesignToken[],

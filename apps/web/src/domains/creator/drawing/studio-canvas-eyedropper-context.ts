@@ -1,9 +1,9 @@
 import { createContext } from "react";
 import type { StudioCanvasEyedropperSurfaceRegistry } from "./studio-canvas-eyedropper-surface";
-import type { StudioEyedropperSettings, StudioEyedropperTarget } from "../studio-eyedropper";
-import type { StudioEyedropperPoint } from "../studio-eyedropper-capture";
-import type { StudioEyedropperPointerAnchor } from "../studio-eyedropper-loupe";
-import type { StudioEyedropperDisplaySample } from "../StudioEyedropperPanel";
+import type { StudioEyedropperSettings, StudioEyedropperTarget } from "../color/eyedropper";
+import type { StudioEyedropperPoint } from "../color/eyedropper-capture";
+import type { StudioEyedropperPointerAnchor } from "../color/eyedropper-loupe";
+import type { StudioEyedropperDisplaySample } from "../color/StudioEyedropperPanel";
 import type { StudioCanvasEyedropperResult } from "./studio-canvas-eyedropper";
 
 export type StudioCanvasEyedropperPhase =

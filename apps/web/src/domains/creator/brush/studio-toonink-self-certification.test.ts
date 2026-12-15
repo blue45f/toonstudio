@@ -10,7 +10,7 @@ import {
   STUDIO_TOONINK_SELF_CERTIFICATION_VERSION,
   STUDIO_TOONINK_VERIFIED_BADGE,
   verifyStudioToonInkSelfCertification,
-} from "../studio-toonink-self-certification";
+} from "../workspace/toonink-self-certification";
 
 function documentInput() {
   const timestamp = "2026-07-30T00:00:00.000Z";

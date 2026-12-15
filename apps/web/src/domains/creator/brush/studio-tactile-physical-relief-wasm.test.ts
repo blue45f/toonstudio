@@ -6,11 +6,11 @@ import { afterEach, describe, expect, it } from "vitest";
 import {
   getStudioWasmDrawingToolsTelemetry,
   setStudioWasmDrawingToolsAccelerationEnabled,
-} from "../wasm64-runtime-bridge/studio-wasm64-drawing-tools-bridge";
+} from "../wasm64/runtime-bridge/studio-wasm64-drawing-tools-bridge";
 import {
   attachStudioWasmSuiteAcceleratorFromBytes,
   resetStudioWasm64SuiteBootstrapForTests,
-} from "../wasm64-runtime-bridge/studio-wasm64-studio-bootstrap";
+} from "../wasm64/runtime-bridge/studio-wasm64-studio-bootstrap";
 import {
   applyStudioTactilePhysicalReliefToRgba,
   applyStudioTactileReliefToTileContext,

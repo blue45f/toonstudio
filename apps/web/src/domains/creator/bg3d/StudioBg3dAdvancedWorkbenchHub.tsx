@@ -25,10 +25,10 @@ import {
   StudioBg3dPlaceSetPackagePanel,
 } from "./StudioBg3dPlaceSetPackagePanel";
 import { StudioBg3dRenderEffectsPanel } from "./StudioBg3dRenderEffectsPanel";
-import { StudioBg3dShaperCharacterStudioPanel } from "./StudioBg3dShaperCharacterStudioPanel";
+import { StudioBg3dShaperCharacterStudioPanel } from "./StudioBg3dSculptCharacterStudioPanel";
 import { StudioBg3dSpatialModelerPanel } from "./StudioBg3dSpatialModelerPanel";
 import { StudioBg3dSpatialFxPanel } from "./StudioBg3dSpatialFxPanel";
-import type { BgPrimitive } from "../studio-background-3d-metadata";
+import type { BgPrimitive } from "../workspace/background-3d-metadata";
 import type { StudioBg3dWorkbenchHostPorts } from "./studio-bg3d-workbench-host-ports";
 import type { StudioBg3dExecuteSelectionArray } from "./studio-bg3d-selection-array";
 import { StudioBg3dSpatialWebtoonPanel } from "./StudioBg3dSpatialWebtoonPanel";
@@ -43,7 +43,7 @@ import {
   type StudioBg3dPlaceSetState,
   type StudioBg3dPlaceSetUsageRef,
 } from "./studio-bg3d-place-set-package";
-import { useStudioBg3dProSuiteRuntime } from "./studio-bg3d-pro-suite-runtime-context";
+import { useStudioBg3dProSuiteRuntime } from "./studio-bg3d-suite-runtime-context";
 import type { StudioBg3dCameraSettings } from "./studio-bg3d-scene-document-types";
 import "./studio-bg3d-panels-i18n";
 

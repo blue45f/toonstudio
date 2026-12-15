@@ -6,13 +6,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import canvasKo from "../apps/web/public/i18n/studio/canvas/ko.json";
 import mainMenuKo from "../apps/web/public/i18n/studio/mainMenu/ko.json";
+import { resetStudioInspectorSectionStateCache } from "../apps/web/src/domains/creator/inspector/inspector-section-state";
 import { StudioDrawingClarityCoreTools } from "../apps/web/src/domains/creator/studio-cuttoon-editor/StudioDrawingClarityCoreTools";
-import { resetStudioInspectorSectionStateCache } from "../apps/web/src/domains/creator/studio-inspector-section-state";
-import { buildStudio3dMenuItems } from "../apps/web/src/domains/creator/studio-main-menu-items-story";
 import {
   StudioInspectorCanvasControls,
   type StudioInspectorCanvasControlsProps,
 } from "../apps/web/src/domains/creator/StudioInspectorCanvasControls";
+import { buildStudio3dMenuItems } from "../apps/web/src/domains/creator/workspace/main-menu-items-story";
 
 import { canvasHeightSnapshotMatches, parseStudioLogicalCanvasSize } from "./lib/studio-verify-canvas-dimensions";
 import {

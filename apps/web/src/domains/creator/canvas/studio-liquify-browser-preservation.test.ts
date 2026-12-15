@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { bakeLiquifyStrokeToCanvas, type LiquifyCanvasFactory } from "../studio-liquify-browser";
+import { bakeLiquifyStrokeToCanvas, type LiquifyCanvasFactory } from "../filter/liquify-browser";
 
-import type { StudioImageDataLike } from "../studio-filters";
+import type { StudioImageDataLike } from "../filter/filters";
 import type { MaskImageSource } from "../studio-selection-tools";
 
 type TestSource = MaskImageSource & { pixels: StudioImageDataLike };

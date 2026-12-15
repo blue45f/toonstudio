@@ -3,7 +3,7 @@
   "createdAt": "2026-11-13",
   "creator": "ToonStudio",
   "license": "CC0-1.0",
-  "generator": "scripts/blender/generate_kitbash_v11_upper_sets.py",
+  "generator": "scripts/blender/generate_kitbash_upper_sets.py",
   "tool": "Blender 5.2.0 LTS",
   "units": "meter",
   "upAxis": "Y",

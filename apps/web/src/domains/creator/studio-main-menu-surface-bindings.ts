@@ -18,7 +18,7 @@ import type { StudioWebtoonCanvasPresetId } from "./studio-webtoon-canvas-preset
 import type {
   StudioMainMenuSurfaceActions,
   StudioPixelSelectionToolId,
-} from "./studio-main-menu-surface-contract";
+} from "./workspace/main-menu-surface-contract";
 
 /**
  * The handler names the page already exposes. Structural on purpose: the page

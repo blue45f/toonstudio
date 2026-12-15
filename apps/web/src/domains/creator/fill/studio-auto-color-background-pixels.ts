@@ -1,5 +1,5 @@
-import { applyColorToAlpha } from "../studio-color-to-alpha";
-import { createStudioAutoColorBlankPaintTarget, planStudioAutoColorHintsAdvancedFillJobs } from "../studio-auto-color-hints-advanced-fill";
+import { applyColorToAlpha } from "../color/color-to-alpha";
+import { createStudioAutoColorBlankPaintTarget, planStudioAutoColorHintsAdvancedFillJobs } from "./auto-color-hints-advanced-fill";
 import type { StudioAutoColorHintImageDataLike, StudioAutoColorHintPlan, StudioAutoColorHintRgba } from "../studio-auto-color-hints";
 import type { StudioAutoColorLayerPairPixels } from "./studio-auto-color-layer-pair";
 import { studioAutoColorPairCopy } from "./studio-auto-color-layer-pair-copy";

@@ -3,7 +3,7 @@ import {
   STUDIO_BG3D_STABLE_ID_PROFILE,
   normalizeStudioBg3dArtifactCaptureResultV2,
   type StudioBg3dStableIdLegendEntry,
-} from "./studio-bg3d-artifact-capture-v2";
+} from "./studio-bg3d-artifact-capture";
 import {
   runStudioBg3dAtomicSpecialist,
   StudioBg3dAtomicSpecialistError,

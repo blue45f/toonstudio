@@ -2273,7 +2273,7 @@
         "StudioBrushLabPage"
       ],
       "pageSources": [
-        "apps/web/src/domains/creator/brush-lab/StudioBrushLabPage.tsx"
+        "apps/web/src/domains/creator/brush/stroke-sandbox/StudioBrushLabPage.tsx"
       ],
       "redirect": null,
       "dynamic": false,
@@ -2291,7 +2291,7 @@
         "StudioBrushLabPage"
       ],
       "pageSources": [
-        "apps/web/src/domains/creator/brush-lab/StudioBrushLabPage.tsx"
+        "apps/web/src/domains/creator/brush/stroke-sandbox/StudioBrushLabPage.tsx"
       ],
       "redirect": null,
       "dynamic": true,
@@ -2309,7 +2309,7 @@
         "CharacterShaperLandingPage"
       ],
       "pageSources": [
-        "apps/web/src/domains/creator/CharacterShaperLandingPage.tsx"
+        "apps/web/src/domains/creator/CharacterSculptLandingPage.tsx"
       ],
       "redirect": null,
       "dynamic": false,
@@ -2593,7 +2593,7 @@
         "StudioPinnedReviewShowcasePage"
       ],
       "pageSources": [
-        "apps/web/src/domains/creator/review-share/StudioPinnedReviewShowcasePage.tsx"
+        "apps/web/src/domains/creator/review/share/StudioPinnedReviewShowcasePage.tsx"
       ],
       "redirect": null,
       "dynamic": false,
@@ -2611,7 +2611,7 @@
         "StudioPinnedReviewShowcaseDetailPage"
       ],
       "pageSources": [
-        "apps/web/src/domains/creator/review-share/StudioPinnedReviewSharePage.tsx"
+        "apps/web/src/domains/creator/review/share/StudioPinnedReviewSharePage.tsx"
       ],
       "redirect": null,
       "dynamic": true,
@@ -2855,7 +2855,7 @@
         "StudioBrushLabPage"
       ],
       "pageSources": [
-        "apps/web/src/domains/creator/brush-lab/StudioBrushLabPage.tsx"
+        "apps/web/src/domains/creator/brush/stroke-sandbox/StudioBrushLabPage.tsx"
       ],
       "redirect": null,
       "dynamic": true,
@@ -2873,7 +2873,7 @@
         "StudioBrushLabPage"
       ],
       "pageSources": [
-        "apps/web/src/domains/creator/brush-lab/StudioBrushLabPage.tsx"
+        "apps/web/src/domains/creator/brush/stroke-sandbox/StudioBrushLabPage.tsx"
       ],
       "redirect": null,
       "dynamic": true,
@@ -4169,7 +4169,7 @@
         "StudioPinnedReviewSharePage"
       ],
       "pageSources": [
-        "apps/web/src/domains/creator/review-share/StudioPinnedReviewSharePage.tsx"
+        "apps/web/src/domains/creator/review/share/StudioPinnedReviewSharePage.tsx"
       ],
       "redirect": null,
       "dynamic": false,
@@ -7575,7 +7575,7 @@
         "production-pinned-review"
       ],
       "pageSources": [
-        "apps/web/src/domains/creator/review-share/StudioPinnedReviewSharePage.tsx"
+        "apps/web/src/domains/creator/review/share/StudioPinnedReviewSharePage.tsx"
       ],
       "dynamic": false,
       "shell": "보호 목적지 셸",
@@ -8972,7 +8972,7 @@
         "creator-showcase-reviews"
       ],
       "pageSources": [
-        "apps/web/src/domains/creator/review-share/StudioPinnedReviewShowcasePage.tsx"
+        "apps/web/src/domains/creator/review/share/StudioPinnedReviewShowcasePage.tsx"
       ],
       "dynamic": false,
       "shell": "공개 사이트 셸",
@@ -8992,7 +8992,7 @@
         "creator-showcase-review"
       ],
       "pageSources": [
-        "apps/web/src/domains/creator/review-share/StudioPinnedReviewSharePage.tsx"
+        "apps/web/src/domains/creator/review/share/StudioPinnedReviewSharePage.tsx"
       ],
       "dynamic": true,
       "shell": "공개 사이트 셸",
@@ -9108,7 +9108,7 @@
       ],
       "collectorSources": [
         "scripts/audit-sitewide-visual-ux.mjs:REPRESENTATIVE_ROUTES",
-        "apps/web/src/domains/creator/studio-route-registry.ts"
+        "apps/web/src/domains/creator/workspace/route-registry.ts"
       ],
       "routeIds": [
         "creator-studio-home"
@@ -9130,7 +9130,7 @@
         "/studio/ai-lab"
       ],
       "collectorSources": [
-        "apps/web/src/domains/creator/studio-route-registry.ts"
+        "apps/web/src/domains/creator/workspace/route-registry.ts"
       ],
       "routeIds": [
         "creator-ai-inference"
@@ -9150,7 +9150,7 @@
         "/studio/ai-runtime"
       ],
       "collectorSources": [
-        "apps/web/src/domains/creator/studio-route-registry.ts"
+        "apps/web/src/domains/creator/workspace/route-registry.ts"
       ],
       "routeIds": [
         "creator-ai-runtime"
@@ -9170,7 +9170,7 @@
         "/studio/ai-settings"
       ],
       "collectorSources": [
-        "apps/web/src/domains/creator/studio-route-registry.ts"
+        "apps/web/src/domains/creator/workspace/route-registry.ts"
       ],
       "routeIds": [
         "creator-ai-settings"
@@ -9211,7 +9211,7 @@
         "/studio/assets"
       ],
       "collectorSources": [
-        "apps/web/src/domains/creator/studio-route-registry.ts"
+        "apps/web/src/domains/creator/workspace/route-registry.ts"
       ],
       "routeIds": [
         "creator-studio-assets"
@@ -9231,7 +9231,7 @@
         "/studio/assets/3d"
       ],
       "collectorSources": [
-        "apps/web/src/domains/creator/studio-route-registry.ts"
+        "apps/web/src/domains/creator/workspace/route-registry.ts"
       ],
       "routeIds": [
         "creator-studio"
@@ -9251,7 +9251,7 @@
         "/studio/assets/audio"
       ],
       "collectorSources": [
-        "apps/web/src/domains/creator/studio-route-registry.ts"
+        "apps/web/src/domains/creator/workspace/route-registry.ts"
       ],
       "routeIds": [
         "creator-studio-assets-audio"
@@ -9271,7 +9271,7 @@
         "/studio/assets/brushes"
       ],
       "collectorSources": [
-        "apps/web/src/domains/creator/studio-route-registry.ts"
+        "apps/web/src/domains/creator/workspace/route-registry.ts"
       ],
       "routeIds": [
         "creator-studio"
@@ -9291,13 +9291,13 @@
         "/studio/assets/brushes/new"
       ],
       "collectorSources": [
-        "apps/web/src/domains/creator/studio-route-registry.ts"
+        "apps/web/src/domains/creator/workspace/route-registry.ts"
       ],
       "routeIds": [
         "creator-studio-assets-brush-new"
       ],
       "pageSources": [
-        "apps/web/src/domains/creator/brush-lab/StudioBrushLabPage.tsx"
+        "apps/web/src/domains/creator/brush/stroke-sandbox/StudioBrushLabPage.tsx"
       ],
       "dynamic": false,
       "shell": "SpatialCampus·Workspace 셸",
@@ -9311,13 +9311,13 @@
         "/studio/assets/brushes/:brushId/edit"
       ],
       "collectorSources": [
-        "apps/web/src/domains/creator/studio-route-registry.ts"
+        "apps/web/src/domains/creator/workspace/route-registry.ts"
       ],
       "routeIds": [
         "creator-studio-assets-brush-edit"
       ],
       "pageSources": [
-        "apps/web/src/domains/creator/brush-lab/StudioBrushLabPage.tsx"
+        "apps/web/src/domains/creator/brush/stroke-sandbox/StudioBrushLabPage.tsx"
       ],
       "dynamic": true,
       "shell": "SpatialCampus·Workspace 셸",
@@ -9331,13 +9331,13 @@
         "/studio/assets/characters/new"
       ],
       "collectorSources": [
-        "apps/web/src/domains/creator/studio-route-registry.ts"
+        "apps/web/src/domains/creator/workspace/route-registry.ts"
       ],
       "routeIds": [
         "creator-studio-assets-character-new"
       ],
       "pageSources": [
-        "apps/web/src/domains/creator/CharacterShaperLandingPage.tsx"
+        "apps/web/src/domains/creator/CharacterSculptLandingPage.tsx"
       ],
       "dynamic": false,
       "shell": "SpatialCampus·Workspace 셸",
@@ -9455,7 +9455,7 @@
         "/studio/character-convert"
       ],
       "collectorSources": [
-        "apps/web/src/domains/creator/studio-route-registry.ts"
+        "apps/web/src/domains/creator/workspace/route-registry.ts"
       ],
       "routeIds": [
         "creator-character-convert"
@@ -9601,7 +9601,7 @@
         "/studio/draft/:draftId"
       ],
       "collectorSources": [
-        "apps/web/src/domains/creator/studio-route-registry.ts"
+        "apps/web/src/domains/creator/workspace/route-registry.ts"
       ],
       "routeIds": [
         "creator-studio-draft-document"
@@ -9621,7 +9621,7 @@
         "/studio/ecosystem"
       ],
       "collectorSources": [
-        "apps/web/src/domains/creator/studio-route-registry.ts"
+        "apps/web/src/domains/creator/workspace/route-registry.ts"
       ],
       "routeIds": [
         "creator-ecosystem"
@@ -9641,7 +9641,7 @@
         "/studio/ecosystem/viewer"
       ],
       "collectorSources": [
-        "apps/web/src/domains/creator/studio-route-registry.ts"
+        "apps/web/src/domains/creator/workspace/route-registry.ts"
       ],
       "routeIds": [
         "creator-ecosystem-viewer"
@@ -9661,7 +9661,7 @@
         "/studio/engines"
       ],
       "collectorSources": [
-        "apps/web/src/domains/creator/studio-route-registry.ts"
+        "apps/web/src/domains/creator/workspace/route-registry.ts"
       ],
       "routeIds": [
         "creator-studio-engines"
@@ -9681,7 +9681,7 @@
         "/studio/environment"
       ],
       "collectorSources": [
-        "apps/web/src/domains/creator/studio-route-registry.ts"
+        "apps/web/src/domains/creator/workspace/route-registry.ts"
       ],
       "routeIds": [
         "creator-environment-guide"
@@ -9701,7 +9701,7 @@
         "/studio/generate"
       ],
       "collectorSources": [
-        "apps/web/src/domains/creator/studio-route-registry.ts"
+        "apps/web/src/domains/creator/workspace/route-registry.ts"
       ],
       "routeIds": [
         "creator-studio-generative"
@@ -9741,7 +9741,7 @@
         "/studio/growth-ip"
       ],
       "collectorSources": [
-        "apps/web/src/domains/creator/studio-route-registry.ts"
+        "apps/web/src/domains/creator/workspace/route-registry.ts"
       ],
       "routeIds": [
         "creator-growth-ip"
@@ -9761,7 +9761,7 @@
         "/studio/immersive"
       ],
       "collectorSources": [
-        "apps/web/src/domains/creator/studio-route-registry.ts"
+        "apps/web/src/domains/creator/workspace/route-registry.ts"
       ],
       "routeIds": [
         "creator-studio-immersive"
@@ -9781,7 +9781,7 @@
         "/studio/import"
       ],
       "collectorSources": [
-        "apps/web/src/domains/creator/studio-route-registry.ts"
+        "apps/web/src/domains/creator/workspace/route-registry.ts"
       ],
       "routeIds": [
         "creator-studio-import"
@@ -9801,7 +9801,7 @@
         "/studio/jobs"
       ],
       "collectorSources": [
-        "apps/web/src/domains/creator/studio-route-registry.ts"
+        "apps/web/src/domains/creator/workspace/route-registry.ts"
       ],
       "routeIds": [
         "creator-studio-jobs"
@@ -9863,7 +9863,7 @@
         "/studio/manual"
       ],
       "collectorSources": [
-        "apps/web/src/domains/creator/studio-route-registry.ts"
+        "apps/web/src/domains/creator/workspace/route-registry.ts"
       ],
       "routeIds": [
         "creator-studio-manual"
@@ -9883,7 +9883,7 @@
         "/studio/manual/:articleId"
       ],
       "collectorSources": [
-        "apps/web/src/domains/creator/studio-route-registry.ts"
+        "apps/web/src/domains/creator/workspace/route-registry.ts"
       ],
       "routeIds": [
         "creator-studio-manual-article"
@@ -9903,7 +9903,7 @@
         "/studio/new"
       ],
       "collectorSources": [
-        "apps/web/src/domains/creator/studio-route-registry.ts"
+        "apps/web/src/domains/creator/workspace/route-registry.ts"
       ],
       "routeIds": [
         "creator-studio-new"
@@ -9923,7 +9923,7 @@
         "/studio/p/:projectId"
       ],
       "collectorSources": [
-        "apps/web/src/domains/creator/studio-route-registry.ts"
+        "apps/web/src/domains/creator/workspace/route-registry.ts"
       ],
       "routeIds": [
         "creator-studio"
@@ -9943,7 +9943,7 @@
         "/studio/p/:projectId/assets"
       ],
       "collectorSources": [
-        "apps/web/src/domains/creator/studio-route-registry.ts"
+        "apps/web/src/domains/creator/workspace/route-registry.ts"
       ],
       "routeIds": [
         "creator-studio-project-assets"
@@ -9963,7 +9963,7 @@
         "/studio/p/:projectId/d/:documentId"
       ],
       "collectorSources": [
-        "apps/web/src/domains/creator/studio-route-registry.ts"
+        "apps/web/src/domains/creator/workspace/route-registry.ts"
       ],
       "routeIds": [
         "creator-studio-project-document"
@@ -9983,7 +9983,7 @@
         "/studio/p/:projectId/export"
       ],
       "collectorSources": [
-        "apps/web/src/domains/creator/studio-route-registry.ts"
+        "apps/web/src/domains/creator/workspace/route-registry.ts"
       ],
       "routeIds": [
         "creator-studio-project-export"
@@ -10003,7 +10003,7 @@
         "/studio/p/:projectId/overview"
       ],
       "collectorSources": [
-        "apps/web/src/domains/creator/studio-route-registry.ts"
+        "apps/web/src/domains/creator/workspace/route-registry.ts"
       ],
       "routeIds": [
         "creator-studio-project-overview"
@@ -10023,7 +10023,7 @@
         "/studio/p/:projectId/production"
       ],
       "collectorSources": [
-        "apps/web/src/domains/creator/studio-route-registry.ts"
+        "apps/web/src/domains/creator/workspace/route-registry.ts"
       ],
       "routeIds": [
         "creator-studio-project-production"
@@ -10043,7 +10043,7 @@
         "/studio/p/:projectId/review"
       ],
       "collectorSources": [
-        "apps/web/src/domains/creator/studio-route-registry.ts"
+        "apps/web/src/domains/creator/workspace/route-registry.ts"
       ],
       "routeIds": [
         "creator-studio-project-review"
@@ -10063,7 +10063,7 @@
         "/studio/p/:projectId/settings"
       ],
       "collectorSources": [
-        "apps/web/src/domains/creator/studio-route-registry.ts"
+        "apps/web/src/domains/creator/workspace/route-registry.ts"
       ],
       "routeIds": [
         "creator-studio-project-settings"
@@ -10083,7 +10083,7 @@
         "/studio/p/:projectId/space"
       ],
       "collectorSources": [
-        "apps/web/src/domains/creator/studio-route-registry.ts"
+        "apps/web/src/domains/creator/workspace/route-registry.ts"
       ],
       "routeIds": [
         "creator-studio-project-space"
@@ -10103,7 +10103,7 @@
         "/studio/p/:projectId/story"
       ],
       "collectorSources": [
-        "apps/web/src/domains/creator/studio-route-registry.ts"
+        "apps/web/src/domains/creator/workspace/route-registry.ts"
       ],
       "routeIds": [
         "creator-studio-project-story"
@@ -10207,7 +10207,7 @@
         "/studio/recovery"
       ],
       "collectorSources": [
-        "apps/web/src/domains/creator/studio-route-registry.ts"
+        "apps/web/src/domains/creator/workspace/route-registry.ts"
       ],
       "routeIds": [
         "creator-studio"
@@ -10317,7 +10317,7 @@
         "creator-studio-remix-brush-lab"
       ],
       "pageSources": [
-        "apps/web/src/domains/creator/brush-lab/StudioBrushLabPage.tsx"
+        "apps/web/src/domains/creator/brush/stroke-sandbox/StudioBrushLabPage.tsx"
       ],
       "dynamic": true,
       "shell": "기본 사이트 셸",
@@ -10583,7 +10583,7 @@
         "/studio/space"
       ],
       "collectorSources": [
-        "apps/web/src/domains/creator/studio-route-registry.ts"
+        "apps/web/src/domains/creator/workspace/route-registry.ts"
       ],
       "routeIds": [
         "creator-studio-personal-space"
@@ -10624,7 +10624,7 @@
         "/studio/support"
       ],
       "collectorSources": [
-        "apps/web/src/domains/creator/studio-route-registry.ts"
+        "apps/web/src/domains/creator/workspace/route-registry.ts"
       ],
       "routeIds": [
         "creator-studio-support"
@@ -10644,7 +10644,7 @@
         "/studio/templates"
       ],
       "collectorSources": [
-        "apps/web/src/domains/creator/studio-route-registry.ts"
+        "apps/web/src/domains/creator/workspace/route-registry.ts"
       ],
       "routeIds": [
         "creator-studio-templates"
@@ -10664,7 +10664,7 @@
         "/studio/toolchain"
       ],
       "collectorSources": [
-        "apps/web/src/domains/creator/studio-route-registry.ts"
+        "apps/web/src/domains/creator/workspace/route-registry.ts"
       ],
       "routeIds": [
         "creator-studio-toolchain"
@@ -10684,7 +10684,7 @@
         "/studio/trash"
       ],
       "collectorSources": [
-        "apps/web/src/domains/creator/studio-route-registry.ts"
+        "apps/web/src/domains/creator/workspace/route-registry.ts"
       ],
       "routeIds": [
         "creator-studio"
@@ -10815,7 +10815,7 @@
         "creator-studio-work-brush-lab"
       ],
       "pageSources": [
-        "apps/web/src/domains/creator/brush-lab/StudioBrushLabPage.tsx"
+        "apps/web/src/domains/creator/brush/stroke-sandbox/StudioBrushLabPage.tsx"
       ],
       "dynamic": true,
       "shell": "기본 사이트 셸",

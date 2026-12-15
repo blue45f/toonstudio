@@ -1,12 +1,12 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { serializeReferencePanelSettings } from "../studio-reference-panel";
+import { serializeReferencePanelSettings } from "../workspace/reference-panel";
 import {
   STUDIO_REFERENCE_PANEL_SETTINGS_KEY,
   createStudioReferencePanelPreferencesRepository,
-} from "../studio-reference-panel-preferences-sqlite";
+} from "../workspace/reference-panel-preferences-sqlite";
 
-import type { StudioAsyncKeyValueStore } from "../studio-local-database";
+import type { StudioAsyncKeyValueStore } from "../workspace/local-database";
 
 function memoryStore(initial: string | null = null): {
   readonly values: Map<string, string>;

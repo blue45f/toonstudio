@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import type { StudioTeamInvitationSummary } from "../studio-team-client";
+import type { StudioTeamInvitationSummary } from "../workspace/team-client";
 
 import {
   WORK_INVITE_ARRIVAL_PREVIEW_LIMIT,

@@ -2,7 +2,7 @@ import { requireStudioBundleSourceCredit } from "@toonstudio/contracts/studio-bu
 
 import manifest from "../../../../public/assets/studio/bundle-scenes-v1/manifest.json";
 
-import type { Studio2dAssetMetadata, Studio2dScene } from "../studio-2d-asset-quality";
+import type { Studio2dAssetMetadata, Studio2dScene } from "../workspace/studio-2d-asset-quality";
 
 /** 완성 장면은 생성 AI나 다른 CC0 제공자로 표시하지 않고 실제 구매 팩 출처를 보존한다. */
 export const STUDIO_BUNDLE_BACKGROUND_METADATA: readonly Studio2dAssetMetadata[] = Object.freeze(

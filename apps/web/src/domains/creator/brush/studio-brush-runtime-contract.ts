@@ -16,7 +16,7 @@ import {
   type BrushPreset,
   type StudioBrushRenderFamily,
   type StudioToolOperation,
-} from "../studio-brush";
+} from "./brush";
 
 import { STUDIO_BRUSH_ENGINE_LANE_CATALOG_ROWS } from "./studio-brush-engine-lane-catalog";
 

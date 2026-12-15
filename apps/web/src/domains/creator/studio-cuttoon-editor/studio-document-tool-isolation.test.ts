@@ -2,8 +2,8 @@
 
 import { beforeEach, describe, expect, it } from "vitest";
 
-import { writeStudioExactResumeContext } from "../studio-exact-resume-context";
-import { resolveStudioInitialPrimaryTool } from "../studio-initial-primary-tool";
+import { writeStudioExactResumeContext } from "../workspace/exact-resume-context";
+import { resolveStudioInitialPrimaryTool } from "../workspace/initial-primary-tool";
 import { resolveStudioDocumentScopedInitialToolDecision } from "./studio-document-tool-isolation";
 
 beforeEach(() => {

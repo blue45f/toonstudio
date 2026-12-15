@@ -4,7 +4,7 @@
  * 영역의 실효 색 = 영역 색 → 메시 색(`recolor`) → 재질 원래 색. "같은 색 영역 함께 바꾸기"는 이 실효 색이 같은
  * 영역을 모두 바꾼다.
  */
-import { normalizeGarmentHex, sanitizeCostumeRegionStyles } from "../contracts/character-document-v3/character-garment-look";
+import { normalizeGarmentHex, sanitizeCostumeRegionStyles } from "../contracts/character-document/character-garment-look";
 
 import type { CostumeState } from "./studio-vrm-costume";
 

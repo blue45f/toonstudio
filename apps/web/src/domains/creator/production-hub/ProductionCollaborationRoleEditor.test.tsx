@@ -5,7 +5,7 @@ import { canonicalJson } from "@toonstudio/studio-project-model";
 import { productionRolePermissionProfile, type ProductionProjectAggregate } from "@toonstudio/core/production";
 import { AppApiError } from "@/platform/api";
 import { useI18n } from "@/shared/lib/i18n-core";
-import type { StudioTeamSnapshot } from "../studio-team-client";
+import type { StudioTeamSnapshot } from "../workspace/team-client";
 import type { ProductionClientCommand } from "./production-api";
 import { ProductionCommandRevisionChangedError, type ProductionCommandExecutor } from "./production-command-execution";
 import { ProductionCollaborationRoleEditor } from "./ProductionCollaborationRoleEditor";
@@ -13,7 +13,7 @@ import { productionReviewFlowFixture } from "./production-review-flow.test-fixtu
 import { clearProductionCommandRecovery, loadProductionCommandRecovery, saveProductionCommandRecovery } from "./production-command-recovery";
 
 const io = vi.hoisted(() => ({ team: vi.fn(), actor: "review-flow-owner" as string | null, revision: 1, listeners: new Set<() => void>() }));
-vi.mock("../studio-team-client", () => ({ getStudioTeam: io.team }));
+vi.mock("../workspace/team-client", () => ({ getStudioTeam: io.team }));
 vi.mock("@/domains/auth/public/session/auth-session-state", () => ({
   getAuthUserId: () => io.actor, getAuthSession: () => io.actor ? { user: { id: io.actor } } : null,
   getAuthSessionRevision: () => io.revision, listeners: io.listeners,

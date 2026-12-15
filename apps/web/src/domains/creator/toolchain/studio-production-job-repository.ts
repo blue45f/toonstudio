@@ -1,11 +1,11 @@
-import { acquireStudioLocalDatabase } from "../studio-local-database-runtime";
+import { acquireStudioLocalDatabase } from "../workspace/local-database-runtime";
 import {
   retainStudioProductionJobs,
   studioProductionJobSchema,
   type StudioProductionJob,
 } from "./studio-production-jobs";
 
-import type { StudioLocalDatabase } from "../studio-local-database";
+import type { StudioLocalDatabase } from "../workspace/local-database";
 
 export const STUDIO_PRODUCTION_JOB_NAMESPACE = "studio-production-jobs-v1";
 export const STUDIO_PRODUCTION_JOB_REMOVED_NAMESPACE = "studio-production-jobs-removed-v1";

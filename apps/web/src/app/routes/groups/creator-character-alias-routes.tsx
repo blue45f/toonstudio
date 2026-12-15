@@ -1,4 +1,4 @@
-import { studioRoutePath } from "@/domains/creator/studio-route-registry";
+import { studioRoutePath } from "@/domains/creator/workspace/route-registry";
 import { defineAppRoutes } from "../app-route-definition";
 import { CharacterEntryRedirect } from "./creator-character-redirect";
 

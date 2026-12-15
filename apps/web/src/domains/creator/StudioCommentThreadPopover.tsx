@@ -29,7 +29,7 @@ import {
   type StudioCommentActor,
   type StudioCommentReply,
   type StudioCommentThread,
-} from "./studio-comments";
+} from "./review/comments";
 
 export interface StudioCommentThreadPopoverCapabilities {
   reply: boolean;

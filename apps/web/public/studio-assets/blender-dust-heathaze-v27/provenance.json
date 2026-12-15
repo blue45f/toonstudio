@@ -3,7 +3,7 @@
   "createdAt": "2026-11-18",
   "creator": "ToonStudio",
   "license": "CC0-1.0",
-  "generator": "Blender 5.3.0 (scripts/blender/generate_dust_heathaze_v27.py · Post-Impact Dust & Thermal Heat-Haze SHA-256 verified)",
+  "generator": "Blender 5.3.0 (scripts/blender/generate_dust_heathaze.py · Post-Impact Dust & Thermal Heat-Haze SHA-256 verified)",
   "tool": "Blender 5.3.0",
   "blenderVersion": "5.3.0",
   "units": "meter",

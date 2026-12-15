@@ -2,10 +2,10 @@ import { useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 
 import { StudioBrushR8GrainHydrator } from "../../brush/studio-brush-r8-grain-hydrator";
 import { StudioLazyFilterMaskSurfaceHydrator } from "../../filter/studio-filter-mask-surface-hydrator-lazy";
-import { StudioWorkAssetAdmissionCoordinator } from "../../studio-work-asset-admission";
-import { StudioWorkAssetHydrator } from "../../studio-work-asset-hydrator";
+import { StudioWorkAssetAdmissionCoordinator } from "../../project/work-asset-admission";
+import { StudioWorkAssetHydrator } from "../../project/work-asset-hydrator";
 
-import type { StudioWorkAssetSceneReference } from "../../studio-work-asset-render-projection";
+import type { StudioWorkAssetSceneReference } from "../../project/work-asset-render-projection";
 
 /** Resource hydration owners and their low-frequency observable revisions. */
 export function useStudioHydrationRuntime() {

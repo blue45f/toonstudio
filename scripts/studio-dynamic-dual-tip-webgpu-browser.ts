@@ -8,23 +8,23 @@
 import {
   parseStudioCanonicalBrushPlan,
   type StudioCanonicalBrushPlan,
-} from "../apps/web/src/domains/creator/studio-canonical-brush-plan";
+} from "../apps/web/src/domains/creator/brush/canonical-brush-plan";
+import { sha256HexPortable } from "../apps/web/src/domains/creator/studio-sha256";
 import {
   buildStudioDynamicDualTipPlan,
   type StudioDynamicDualTipBlendFamily,
   type StudioDynamicDualTipExtension,
   type StudioDynamicDualTipPlan,
-} from "../apps/web/src/domains/creator/studio-dynamic-dual-tip-plan";
+} from "../apps/web/src/domains/creator/workspace/dynamic-dual-tip-plan";
 import {
   createStudioDynamicDualTipWebGpuRuntime,
   type StudioDynamicDualTipWebGpuReceipt,
   type StudioDynamicDualTipWebGpuRuntime,
-} from "../apps/web/src/domains/creator/studio-dynamic-dual-tip-webgpu-runtime";
+} from "../apps/web/src/domains/creator/workspace/dynamic-dual-tip-webgpu-runtime";
 import {
   parseStudioProfessionalBrushDynamicsPlan,
   type StudioProfessionalBrushDynamicsPlan,
-} from "../apps/web/src/domains/creator/studio-professional-brush-dynamics";
-import { sha256HexPortable } from "../apps/web/src/domains/creator/studio-sha256";
+} from "../apps/web/src/domains/creator/workspace/professional-brush-dynamics";
 
 const WIDTH = 64;
 const HEIGHT = 48;

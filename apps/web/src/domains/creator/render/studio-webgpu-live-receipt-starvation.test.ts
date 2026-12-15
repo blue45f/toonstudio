@@ -5,11 +5,11 @@ import ts from "typescript";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { isStudioBrushAliasId } from "../brush/studio-brush-alias-profile";
-import { STUDIO_GPU_LIVE_SOURCE_JOURNAL_STYLE_KEY } from "../studio-page-editor-types";
+import { STUDIO_GPU_LIVE_SOURCE_JOURNAL_STYLE_KEY } from "../project/page-editor-types";
 import {
   STUDIO_GPU_PIN_REQUEST_TIMEOUT_MS,
   STUDIO_GPU_TERMINAL_RECEIPT_TIMEOUT_MS,
-} from "../studio-page-shell-runtime";
+} from "../project/page-shell-runtime";
 
 import { createStudioLiveStrokeGpuAppend } from "./studio-live-stroke-gpu-append";
 import { createStudioLiveStrokeGpuAudit } from "./studio-live-stroke-gpu-audit";
@@ -20,8 +20,8 @@ import { StudioGpuPinReceiptWatchdog } from "./studio-webgpu-pin-receipt-watchdo
 
 import type { StudioLiveStrokeGpuFailureReason, StudioLiveStrokeUnavailableReason } from "../live/studio-live-stroke-render-backend";
 import type { DrawEl } from "../studio-element-model";
-import type { StudioLiveStrokeBackendAuditSession } from "../studio-page-editor-types";
-import type { StudioWebGpuCanvasHandle } from "../StudioWebGpuCanvas";
+import type { StudioLiveStrokeBackendAuditSession } from "../project/page-editor-types";
+import type { StudioWebGpuCanvasHandle } from "../workspace/StudioWebGpuCanvas";
 import type { StudioGpuFrameReceipt } from "./studio-webgpu-frame-contract";
 import type { StudioGpuLiveSourceJournalIdentity, StudioGpuLiveSourceJournalState } from "./studio-webgpu-live-source-journal";
 import type { StudioGpuPendingDrawAuthority } from "./studio-webgpu-pending-authority";

@@ -12,7 +12,7 @@ import {
   serializeStudioAssetRightsManifestJson,
   type StudioAssetRightsManifestBuildInput,
   type StudioAssetRightsUsageInput,
-} from "../studio-asset-rights-manifest";
+} from "../assets/asset-rights-manifest";
 
 const NOW = Date.parse("2026-07-26T06:00:00.000Z");
 const REVIEWED_AT = "2026-07-26T05:55:00.000Z";

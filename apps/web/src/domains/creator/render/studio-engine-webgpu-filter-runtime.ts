@@ -1,4 +1,4 @@
-import { announceStudioGpuDeviceLoss } from "../studio-safe-mode-runtime";
+import { announceStudioGpuDeviceLoss } from "../workspace/safe-mode-runtime";
 
 import {
   STUDIO_CANONICAL_FILTER_CURVE_LUT_SIZE,

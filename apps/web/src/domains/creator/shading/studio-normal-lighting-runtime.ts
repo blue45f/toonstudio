@@ -4,7 +4,7 @@ import {
   splitNormalLightingResult, validateNormalLightingRaster,
 } from "./studio-normal-lighting";
 
-import type { StudioImageDataLike } from "../studio-filters";
+import type { StudioImageDataLike } from "../filter/filters";
 import type { NormalLightingResult, NormalLightingSettings } from "./studio-normal-lighting";
 
 export const NORMAL_LIGHTING_MAX_FILE_BYTES = 20 * 1024 * 1024;

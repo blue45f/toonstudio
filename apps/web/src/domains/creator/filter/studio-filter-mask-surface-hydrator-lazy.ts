@@ -4,7 +4,7 @@
  */
 import { isStudioFilterMaskSurfaceId } from "@/shared/lib/studio-filter-mask-surface-contract";
 
-import { createStudioIntentLazyLoader } from "../studio-intent-lazy-loader";
+import { createStudioIntentLazyLoader } from "../workspace/intent-lazy-loader";
 
 import type { StudioCrdtDocument } from "../live/studio-crdt-document";
 import type {

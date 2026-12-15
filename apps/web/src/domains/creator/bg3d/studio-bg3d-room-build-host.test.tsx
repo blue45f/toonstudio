@@ -11,13 +11,13 @@ import { adaptStudioBg3dRuntimeToDocument, hydrateStudioBg3dDocumentToRuntime } 
 import { createStudioBg3dHistorySnapshot } from "./studio-bg3d-editor-derivations";
 import { commitStudioBg3dDebouncedHistory, resetStudioBg3dCommandHistory, stepStudioBg3dCommandHistory, type StudioBg3dHistoryCommandRefs } from "./studio-bg3d-history-command-adapter";
 
-import type { BgPrimitive } from "../studio-background-3d-metadata";
+import type { BgPrimitive } from "../workspace/background-3d-metadata";
 
 // 실제 씬 연산 호스트를 붙이고, 런타임 바인딩만 필요한 만큼 대체한다(studio-bg3d-scene-edit-readiness 와 같은 방식).
 vi.mock("./studio-bg3d-editor-runtime-bindings", async () => {
   const react = await import("react");
   const rooms = await import("./studio-bg3d-room-builder");
-  const composites = await import("../studio-background-3d-composites");
+  const composites = await import("../workspace/background-3d-composites");
   return {
     ...react,
     DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT: { camera: {}, attachments: [], budgets: { complexity: { maxNodes: 100 } } },
@@ -277,7 +277,7 @@ describe("씬 연산 호스트의 방 추가(addRoomBuild)와 공통 묶음 추�
   });
 
   it("복합 오브젝트 추가도 같은 공통 경로를 쓰고 동작이 그대로다", async () => {
-    const { COMPOSITE_PRESETS, instantiateCompositePreset } = await import("../studio-background-3d-composites");
+    const { COMPOSITE_PRESETS, instantiateCompositePreset } = await import("../workspace/background-3d-composites");
     const preset = COMPOSITE_PRESETS[0];
     const view = renderHost({ spec: classroom, liveView: OUTSIDE_SOUTH });
     act(() => view.result.current.addComposite(preset.id));

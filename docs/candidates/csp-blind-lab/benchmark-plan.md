@@ -31,7 +31,7 @@
 계약 테스트:
 
 ```bash
-pnpm exec vitest run tests/benchmarks/harness/csp-blind-lab.test.ts
+pnpm exec vitest run tests/benchmarks/harness/illustration-blind-lab.test.ts
 ```
 
 테스트는 deterministic counterbalancing, sealed-key 분리, 완전성, 통과/실패/표본 부족, tie 계산, 잘못된 연구·응답 거부를 검증한다. 실제 CSP 결과나 사람 평가를 합성하지 않는다.
@@ -39,11 +39,11 @@ pnpm exec vitest run tests/benchmarks/harness/csp-blind-lab.test.ts
 운영자는 참가자 packet과 sealed key를 다음 명령으로 서로 다른 위치에 생성한다. 기존 파일은 덮어쓰지 않으며 key 파일은 `0600`으로 만든다.
 
 ```bash
-pnpm exec tsx tests/benchmarks/harness/csp-blind-lab-cli.ts packet \
+pnpm exec tsx tests/benchmarks/harness/illustration-blind-lab-cli.ts packet \
   --study study.json --evaluator artist-001 \
   --packet-out packet-artist-001.json --key-out sealed/key-artist-001.json
 
-pnpm exec tsx tests/benchmarks/harness/csp-blind-lab-cli.ts analyze \
+pnpm exec tsx tests/benchmarks/harness/illustration-blind-lab-cli.ts analyze \
   --study study.json --keys sealed-keys.json --responses responses.json \
   --out analysis.json
 ```

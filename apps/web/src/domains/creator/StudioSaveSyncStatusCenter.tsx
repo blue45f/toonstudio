@@ -41,17 +41,17 @@ import {
   type SaveConflictResolutionChoice,
   type SaveConflictSummary,
 } from "./save-first/StudioSaveConflictResolutionDialog";
-import { resolveSaveRecoveryView } from "./studio-save-recovery-ux";
+import { resolveSaveRecoveryView } from "./workspace/save-recovery-ux";
 import {
   formatRecoveryDiagnostics,
   resolveSaveSyncStatus,
   type StudioOperationJournalState,
   type StudioSaveSyncStatus,
-} from "./studio-operation-recovery-coordinator";
-import { useStudioCopyFeedback } from "./use-studio-copy-feedback";
+} from "./workspace/operation-recovery-coordinator";
+import { useStudioCopyFeedback } from "./workspace/use-studio-copy-feedback";
 
 import type { StudioConnectivitySnapshot } from "./offline/studio-connectivity";
-import type { StudioSaveSyncCutMatch } from "./studio-save-sync-signals";
+import type { StudioSaveSyncCutMatch } from "./workspace/save-sync-signals";
 
 const bi = (ko: string, en: string): string =>
   translateBilingualValueForActiveLocale("StudioSaveSyncStatusCenter", ko, en);

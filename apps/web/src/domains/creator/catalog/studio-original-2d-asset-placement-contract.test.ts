@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import { STUDIO_ORIGINAL_FREE_ASSETS } from "../studio-original-free-asset-packs";
+import { STUDIO_ORIGINAL_FREE_ASSETS } from "../workspace/original-free-asset-packs";
 
-import type { StudioMarketplacePlacementPreset } from "../studio-marketplace-packages";
+import type { StudioMarketplacePlacementPreset } from "../assets/marketplace-packages";
 
 const ALLOWED = new Set<StudioMarketplacePlacementPreset>([
   "current-view",

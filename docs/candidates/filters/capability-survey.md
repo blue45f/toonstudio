@@ -77,7 +77,7 @@ tests/benchmarks/results/filter-candidates.json, M4 Mac·Node 24 단일 스레�
 판정 메모(정정 포함):
 - **OpenCV.js는 이미 프로덕션 의존성이다** — 하이브리드 프로바이더 핀(5.0.0-release.1,
   generate-third-party-notices HYBRID_PROVIDER_DEPENDENCIES)과 워커 프로토콜
-  (src/domains/creator/studio-opencv-image-worker-protocol.ts)이 기배선. 이번 벤치는 dev 하니스의
+  (src/domains/creator/workspace/opencv-image-worker-protocol.ts)이 기배선. 이번 벤치는 dev 하니스의
   추가 실측 증거이며, V11 FilterProvider 디스크립터 등록(E16 레인)이 남은 작업이다.
 - **wasm-vips만 신규 devDependency 후보**(번들 0바이트). 프로덕션 배선은 §9.1 lazy worker +
   engine-lab 번들 규칙 + LGPL 격리 모드 게이트를 통과하는 별도 슬라이스로 진행한다.

@@ -23,7 +23,7 @@ import { STUDIO_PAPER_SUBSTRATE_FALLBACK_PRESSURE } from "./studio-paper-substra
 
 import type { StudioBrushTipAlphaMap } from "./studio-brush-tip-stamp";
 import type { StudioPaperGranulationTile } from "./studio-paper-granulation-runtime";
-import type { StudioPaperMediumV1 } from "./studio-paper-media-profile-v1";
+import type { StudioPaperMediumV1 } from "./studio-paper-media-profile";
 
 
 /**

@@ -57,7 +57,7 @@ vi.mock("./StudioBg3dEditorViewport", () => ({
   StudioBg3dEditorViewport: () => <canvas data-testid="shared-viewport-canvas" />,
 }));
 vi.mock("./StudioBg3dEditorSidebar", () => ({ StudioBg3dEditorSidebar: () => null }));
-vi.mock("../scene3d/StudioScene3dBg3dCutPanel", () => ({
+vi.mock("../scene-3d/core-runtime/StudioScene3dBg3dCutPanel", () => ({
   StudioScene3dBg3dCutPanel: () => <div data-testid="mock-cut-panel" />,
 }));
 vi.mock("./StudioBg3dSceneAssistantWorkspace", () => ({

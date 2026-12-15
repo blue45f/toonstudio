@@ -4,11 +4,11 @@ import {
   createStudioEmeresSqliteRepository,
   STUDIO_EMERES_SQLITE_KEY,
   STUDIO_EMERES_SQLITE_NAMESPACE,
-} from "../studio-emeres-sqlite-repository";
-import { openStudioLocalDatabase } from "../studio-local-database";
+} from "../workspace/emeres-sqlite-repository";
+import { openStudioLocalDatabase } from "../workspace/local-database";
 
-import type { StudioEmeresLibraryItem } from "../studio-emeres-library";
-import type { StudioLocalDatabase } from "../studio-local-database";
+import type { StudioEmeresLibraryItem } from "../workspace/emeres-library";
+import type { StudioLocalDatabase } from "../workspace/local-database";
 
 const databases: StudioLocalDatabase[] = [];
 

@@ -31,7 +31,7 @@ import {
   type ArtifactIntakeItem,
   type ArtifactIntakeSource,
   type ArtifactIntakeTray,
-} from "./studio-artifact-intake-tray";
+} from "./workspace/artifact-intake-tray";
 
 import { cn } from "@/shared/lib/utils";
 

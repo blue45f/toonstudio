@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { addStudioCommentThread, resolveStudioCommentThread } from "../studio-comments";
+import { addStudioCommentThread, resolveStudioCommentThread } from "../review/comments";
 import { comparePinToCommentAnchor } from "./manuscript-pin-feedback-model";
 import { createProductionDemoProject, PRODUCTION_DEMO_ANCHOR_AT } from "./production-demo";
 import {

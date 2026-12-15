@@ -2,7 +2,7 @@
  * AI 자동 콘티·스토리 블루프린트 포맷 상수 — ai-quick-blueprint-engine.ts와
  * ai-quick-blueprint-handoff.ts 간 순환 의존성 제거용 리프 모듈.
  */
-import type { StudioProjectFormat } from "../studio-project-definition";
+import type { StudioProjectFormat } from "../project/project-definition";
 
 export type AiBlueprintLocale = "ko" | "en";
 export type AiBlueprintFormatId = "instatoon-4" | "webtoon-6" | "movingtoon-4";

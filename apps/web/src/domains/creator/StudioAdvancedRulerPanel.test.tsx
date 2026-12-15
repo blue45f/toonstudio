@@ -11,7 +11,7 @@ import {
 import type {
   StudioAdvancedRuler,
   StudioAdvancedRulerDocument,
-} from "./studio-advanced-ruler-document";
+} from "./workspace/advanced-ruler-document";
 
 afterEach(cleanup);
 

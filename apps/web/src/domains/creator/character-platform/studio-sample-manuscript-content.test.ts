@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { hasContiguousLayerGroups } from "../studio-layers";
+import { hasContiguousLayerGroups } from "../layer/layers";
 import {
   SAMPLE_EDITOR_HREF,
   SAMPLE_LAYER_GROUP_IDS,
@@ -8,7 +8,7 @@ import {
   SAMPLE_MANUSCRIPT_LICENSE_NOTICE,
   SAMPLE_PAGE_IDS,
   buildSampleManuscriptPages,
-} from "../studio-sample-manuscript-content";
+} from "../workspace/sample-manuscript-content";
 
 describe("sample manuscript content", () => {
   it("is an original two-page manuscript with a fixed editor href", () => {

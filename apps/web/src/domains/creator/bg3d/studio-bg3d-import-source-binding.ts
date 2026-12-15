@@ -1,7 +1,7 @@
 import {
   normalizeStudioGeneric3dSourceFormat,
   parseStudioGeneric3dWorkflowMetadata,
-} from "../studio-generic-3d-workflow-metadata";
+} from "../workspace/generic-3d-workflow-metadata";
 import { createStudioBg3dModelAttachment } from "./studio-bg3d-model-library-loader";
 import { readStudioBg3dModelCacheEntry } from "./studio-bg3d-model-material-variant";
 import { StudioBg3dModelPlacementAdmissionError } from "./studio-bg3d-model-placement-admission";
@@ -12,7 +12,7 @@ import {
   confirmSessionModelStorage, readSessionModelSource, rememberSessionModelSource,
   retainSessionModelSource, verifyStudioModelSourceReuse,
 } from "./studio-bg3d-session-model-storage";
-import type { StudioGeneric3dSourceFormat } from "../studio-generic-3d-model-mode";
+import type { StudioGeneric3dSourceFormat } from "../workspace/generic-3d-model-mode";
 import type { Bg3dModelUploadSource, Bg3dVerifiedStoredRecord } from "./bg3d-model-library";
 import type { StudioBg3dGlbValidationPolicy } from "./studio-bg3d-device-quality";
 import type { StudioBg3dModelImportActionsContext } from "./studio-bg3d-editor-model-import-actions";

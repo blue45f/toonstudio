@@ -95,7 +95,7 @@ API 경계(`apps/api`)는 코드 변경이 필요 없었고 다음 사실을 테
 `creator-ai-training-copy.test.ts`가 이를 검사한다.
 
 **소스 위치.** 표기 UI·카피·테스트는 `apps/web/src/domains/creator/ai-training-consent/`에, 게시 패키지의
-표기 섹션과 `rights` 읽기 모듈은 `apps/web/src/domains/creator/publish/`에 둔다.
+표기 섹션과 `rights` 읽기 모듈은 `apps/web/src/domains/creator/publishing/quick-publish/`에 둔다.
 `domains/creator` 루트는 소스 배치 래칫(`config/architecture-source-ratchet.json`의 `creatorRootFiles`)이
 직속 파일 수 증가를 막으므로 새 파일은 하위 폴더에 둔다.
 
@@ -139,8 +139,8 @@ API 경계(`apps/api`)는 코드 변경이 필요 없었고 다음 사실을 테
 pnpm exec vitest run \
   packages/contracts/src/creator-community-ai-training.test.ts \
   apps/web/src/domains/creator/ai-training-consent \
-  apps/web/src/domains/creator/publish-package/rights.test.ts \
-  apps/web/src/domains/creator/publish/StudioPublishPackageAiSection.test.tsx \
+  apps/web/src/domains/creator/publishing/release-package/rights.test.ts \
+  apps/web/src/domains/creator/publishing/quick-publish/StudioPublishPackageAiSection.test.tsx \
   apps/web/src/domains/creator/StudioPublicationRightsControls.test.tsx \
   apps/web/src/domains/creator/PublishedWorkReader.test.tsx \
   apps/web/src/domains/creator/StudioPublishResultReceipt.test.tsx \

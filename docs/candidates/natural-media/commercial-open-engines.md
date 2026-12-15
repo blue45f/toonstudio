@@ -50,5 +50,5 @@ Rebelle 5 Pro에 탑재된 **상용 안료 스택**. 공개 저장소는 **비�
 
 ## 코드
 
-- SSOT: `src/domains/creator/studio-commercial-open-engine-evaluation.ts`
+- SSOT: `src/domains/creator/workspace/commercial-open-engine-evaluation.ts`
 - 테스트: `studio-commercial-open-engine-evaluation.test.ts`

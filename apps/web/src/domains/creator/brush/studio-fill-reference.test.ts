@@ -15,7 +15,7 @@ import {
   studioFillPageToLayerMatrix,
   withStudioFillPageReferenceLayers,
   type StudioFillReferenceLayer,
-} from "../studio-fill-reference";
+} from "../fill/fill-reference";
 
 function layer(patch: Partial<StudioFillReferenceLayer> = {}): StudioFillReferenceLayer {
   return {

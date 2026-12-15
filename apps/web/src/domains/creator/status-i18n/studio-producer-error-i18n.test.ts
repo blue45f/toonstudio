@@ -15,7 +15,7 @@ import {
   validateStudioAnimaticDocument,
   type StudioAnimaticDocument,
   type StudioAnimaticStorage,
-} from "../studio-animatic-timeline";
+} from "../timeline/animatic-timeline";
 import {
   createStudioTranslationMemoryEntry,
   exportStudioTranslationMemory,
@@ -374,7 +374,7 @@ describe("R9 animatic — display-side resolution keeps ko copy identical", () =
   });
 
   it("producer source no longer carries the animatic error literals", () => {
-    const producer = readFileSync(new URL("../studio-animatic-timeline.ts", import.meta.url), "utf-8");
+    const producer = readFileSync(new URL("../timeline/animatic-timeline.ts", import.meta.url), "utf-8");
     for (const literal of [
       "애니매틱 문서 형식이 아닙니다.",
       "지원하는 ToonStudio 애니매틱 v1 문서가 아닙니다.",

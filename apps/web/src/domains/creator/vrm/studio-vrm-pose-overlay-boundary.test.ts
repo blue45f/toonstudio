@@ -3,11 +3,11 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 import { readStudioPageCompositionSource } from "../studio-cuttoon-editor/read-studio-cuttoon-editor-source";
-import { formatStudioDestructivePreview } from "../studio-destructive-action-preview";
+import { formatStudioDestructivePreview } from "../workspace/destructive-action-preview";
 import {
   studioSharePoseConsentRequest,
   studioVrmPoseShareUseContextConsentRequest,
-} from "../studio-destructive-command-catalog";
+} from "../workspace/destructive-command-catalog";
 
 import { readStudioVrmPoserImplementationSource } from "./studio-vrm-poser-implementation-source";
 
@@ -22,7 +22,7 @@ const studioLazyPanelStackSource = readFileSync(
   "utf8"
 );
 const destructiveCatalogSource = readFileSync(
-  new URL("../studio-destructive-command-catalog.ts", import.meta.url),
+  new URL("../workspace/destructive-command-catalog.ts", import.meta.url),
   "utf8"
 );
 

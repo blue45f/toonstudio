@@ -3,7 +3,7 @@ import { BoxGeometry, Mesh } from "three";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { createStudioShared3dSceneSession, type StudioShared3dCharacterTransformCommitHandler } from "../studio-shared-3d-scene-bridge";
+import { createStudioShared3dSceneSession, type StudioShared3dCharacterTransformCommitHandler } from "../workspace/shared-3d-scene-bridge";
 import { createStudioVrmSceneDocument } from "../vrm/studio-vrm-scene-document";
 import { readAssistantHostSnapshot } from "./studio-bg3d-assistant-host";
 import { DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT as defaults } from "./studio-bg3d-scene-document";

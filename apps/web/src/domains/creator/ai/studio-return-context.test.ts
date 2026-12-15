@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   marketReturnContext,
   resolveStudioReturnContext,
-} from "../studio-marketplace-deep-link";
+} from "../assets/marketplace-deep-link";
 
 const LEGACY = "?assetMarket=community&installMarketResource=r-1&marketReturn=%2Fmarket%2Fresource%2Fr-1";
 

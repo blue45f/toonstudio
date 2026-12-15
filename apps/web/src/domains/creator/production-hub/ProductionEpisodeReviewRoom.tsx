@@ -4,7 +4,7 @@ import { Link, useSearchParams } from "react-router-dom";
 
 import type { ProductionProjectAggregate, ReviewLane } from "@toonstudio/core/production";
 
-import type { StudioCommentsDocument } from "../studio-comments";
+import type { StudioCommentsDocument } from "../review/comments";
 import { LiveCursorOverlay } from "./LiveCursorOverlay";
 import {
   buildLiveViewState,

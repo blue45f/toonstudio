@@ -4,12 +4,12 @@ import { extname, resolve, sep } from "node:path";
 
 import { chromium } from "playwright";
 
-import { parseStudioCc0Catalog } from "../apps/web/src/domains/creator/studio-cc0-asset-delivery";
+import { parseStudioCc0Catalog } from "../apps/web/src/domains/creator/assets/cc0-asset-delivery";
 import {
   isStudioCc0MarketplaceCandidate,
   isStudioCc0MarketplaceReady,
   STUDIO_CC0_MARKETPLACE_PERCEPTUAL_DUPLICATE_IDS,
-} from "../apps/web/src/domains/creator/studio-cc0-curation";
+} from "../apps/web/src/domains/creator/assets/cc0-curation";
 
 const ROOT = resolve(import.meta.dirname, "..");
 const PUBLIC_ROOT = resolve(ROOT, "apps/web/public");

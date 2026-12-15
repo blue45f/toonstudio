@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from "vitest";
 
-import { shouldStartStudioSpacePan } from "../studio-space-pan-shortcut";
+import { shouldStartStudioSpacePan } from "../workspace/space-pan-shortcut";
 
 describe("Studio Space pan shortcut", () => {
   it("starts from the canvas or its non-interactive keyboard host", () => {

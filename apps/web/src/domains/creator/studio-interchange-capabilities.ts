@@ -7,7 +7,7 @@
  * codec. It is kept separate from `available` so product copy never promises a button that does
  * not exist yet.
  */
-import { STUDIO_CLIP_INTERCHANGE_CAPABILITY_DEFINITION } from "./studio-interchange-capability-clip";
+import { STUDIO_CLIP_INTERCHANGE_CAPABILITY_DEFINITION } from "./workspace/interchange-capability-clip";
 
 export type StudioInterchangeCategory =
   | "3d"

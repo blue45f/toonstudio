@@ -10,7 +10,7 @@ pnpm exec vitest run \
   src/domains/creator/studio-palette-sqlite-repository.test.ts \
   src/domains/creator/studio-brand-kit-sqlite-repository.test.ts \
   src/domains/creator/studio-saved-clip-sqlite-repository.test.ts \
-  src/domains/creator/studio-palette-brand-clip-sqlite-authority-contract.test.ts \
+  src/domains/creator/color/palette-brand-clip-sqlite-authority-contract.test.ts \
   src/domains/creator/StudioPaletteLibraryPanel.test.tsx \
   src/domains/creator/StudioBrandKitPanel.test.tsx
 ```

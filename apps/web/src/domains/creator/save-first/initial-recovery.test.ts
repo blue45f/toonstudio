@@ -5,11 +5,11 @@ import { describe, expect, it, vi } from "vitest";
 import { createStudioInitialRecoveryAdmission, guardStudioInitialRecoveryPointer } from "./initial-recovery";
 import { isStudioJoinedLiveJamRoom, shouldRequireStudioLiveServer } from "../live/studio-live-jam-session";
 import { projectStudioCollaborationAccessPolicy } from "../studio-cuttoon-editor/runtime/studio-collaboration-access-policy";
-import { bindStudioScopedWriteAuthority } from "../studio-collab/studio-scoped-write-authority";
-import { createStudioScopedWriteFixture } from "../studio-collab/studio-scoped-write.test-fixture";
-import { canStartStudioScopedDrawing } from "../studio-collab/studio-scoped-drawing-boundary";
+import { bindStudioScopedWriteAuthority } from "../team-collab/studio-scoped-write-authority";
+import { createStudioScopedWriteFixture } from "../team-collab/studio-scoped-write.test-fixture";
+import { canStartStudioScopedDrawing } from "../team-collab/studio-scoped-drawing-boundary";
 import { studioProjectBackupUnavailableReason } from "./backup-readiness";
-import { parseStudioWorkspaceRoute } from "../studio-workspace-route";
+import { parseStudioWorkspaceRoute } from "../project/workspace-route";
 import { ensureExampleProjectSeeded } from "../studio-example-project-seed";
 import { resolveStudioLocalDocumentSource } from "../studio-local-document-source";
 

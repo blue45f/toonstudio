@@ -21,11 +21,11 @@ import type {
   StudioProductionBibleErrorCode,
   StudioProductionBibleImportError,
   StudioProductionBibleImportErrorCode,
-} from "../studio-production-bible-error";
+} from "../workspace/production-bible-error";
 import type {
   StudioProductionBibleEntryKind,
   StudioProductionBibleReferenceIssue,
-} from "../studio-production-bible";
+} from "../workspace/production-bible";
 
 function resolveProducerError(
   key: string,

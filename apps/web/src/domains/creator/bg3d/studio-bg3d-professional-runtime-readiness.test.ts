@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import type { BgPrimitive } from "../studio-background-3d-metadata";
+import type { BgPrimitive } from "../workspace/background-3d-metadata";
 import { DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT } from "./studio-bg3d-scene-document";
 import {
   deriveStudioBg3dProfessionalDeviceCapabilities,

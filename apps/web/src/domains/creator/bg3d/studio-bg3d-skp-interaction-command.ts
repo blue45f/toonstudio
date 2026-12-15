@@ -1,5 +1,5 @@
 import type { Object3D } from "three";
-import type { BgCustomModelInstance } from "../studio-background-3d-model";
+import type { BgCustomModelInstance } from "../workspace/background-3d-model";
 import { stepStudioBg3dSkpInteractionState } from "../contracts/studio-bg3d-skp-interaction-state";
 import { collectStudioBg3dEffectivelyVisibleEntityIds, readStudioBg3dHiddenTagSet } from "./studio-bg3d-hierarchy";
 import { createStudioBg3dHistorySnapshot } from "./studio-bg3d-editor-derivations";

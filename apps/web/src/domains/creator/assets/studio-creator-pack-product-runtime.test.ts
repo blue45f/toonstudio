@@ -12,31 +12,31 @@ import {
 import {
   STUDIO_CREATOR_FILTER_PRESET_LIBRARY_KEY,
   type StudioCreatorPackStorage,
-} from "../studio-creator-filter-preset-reader";
+} from "../workspace/creator-filter-preset-reader";
 import {
   STUDIO_CREATOR_PACK_CATALOG,
   type StudioCreatorPackDefinition,
-} from "../studio-creator-pack-catalog";
+} from "../workspace/creator-pack-catalog";
 import {
   STUDIO_CREATOR_PACK_SQLITE_NAMESPACE,
   StudioCreatorPackInstallStaleError,
   inspectStudioCreatorPackInstallStateProduct,
   installStudioCreatorPackProduct,
   uninstallStudioCreatorPackProduct,
-} from "../studio-creator-pack-product-runtime";
+} from "../workspace/creator-pack-product-runtime";
 import {
   openStudioLocalDatabase,
   type StudioLocalDatabase,
   type StudioSqliteApiHandle,
-} from "../studio-local-database";
-import { STUDIO_MARKETPLACE_LIBRARY_STORAGE_KEY } from "../studio-marketplace-packages";
-import { PALETTE_LIBRARY_KEY } from "../studio-palette-library";
+} from "../workspace/local-database";
+import { STUDIO_MARKETPLACE_LIBRARY_STORAGE_KEY } from "./marketplace-packages";
+import { PALETTE_LIBRARY_KEY } from "../color/palette-library";
 import {
   STUDIO_PALETTE_SQLITE_KEY,
   STUDIO_PALETTE_SQLITE_NAMESPACE,
   createStudioPaletteSqliteRepository,
   type StudioPaletteSqliteRepository,
-} from "../studio-palette-sqlite-repository";
+} from "../color/palette-sqlite-repository";
 
 import {
   CREATOR_MARKETPLACE_INSTALL_RECEIPT_STORAGE_KEY,

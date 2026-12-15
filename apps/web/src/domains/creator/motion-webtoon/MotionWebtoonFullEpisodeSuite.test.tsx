@@ -4,15 +4,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useI18n } from "@/shared/lib/i18n";
 
-import { deconstructFreshIdeasThesis, ingestFreshIdeasSources } from "../fresh-ideas/fresh-ideas-ingest-deconstruct";
-import { generateFiveOrthogonalLenses } from "../fresh-ideas/fresh-ideas-lenses-engine";
+import { deconstructFreshIdeasThesis, ingestFreshIdeasSources } from "../editorial-remix/lenses/source-thesis-deconstruct";
+import { generateFiveOrthogonalLenses } from "../editorial-remix/lenses/orthogonal-lenses";
 import {
   clearPendingMotionSeasonArcSeed,
   peekPendingMotionSeasonArcSeed,
   stagePendingMotionSeasonArcSeed,
-} from "../fresh-ideas/fresh-ideas-motion-season-bridge";
-import { runFreshIdeasModeCWorkflow } from "../fresh-ideas/fresh-ideas-quality-ecosystem";
-import { buildSerializedArcBiblePack } from "../fresh-ideas/fresh-ideas-series-arc-and-sharpen";
+} from "../editorial-remix/pacing/motion-season-arc-bridge";
+import { runFreshIdeasModeCWorkflow } from "../editorial-remix/channel-drafts/distribution-quality";
+import { buildSerializedArcBiblePack } from "../editorial-remix/pacing/season-arc-bible";
 
 import { MotionWebtoonEditor } from "./MotionWebtoonEditor";
 import { MotionWebtoonPage } from "./MotionWebtoonPage";

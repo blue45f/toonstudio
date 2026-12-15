@@ -2,8 +2,8 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
 import { StudioSmartFiltersPanel } from "../StudioSmartFiltersPanel";
-import { studioSmartFilterMutationError } from "../studio-smart-filter-mutation";
-import { STUDIO_ADJUSTMENT_ADDABLE_ENGINE_IDS } from "../studio-adjustment-stack";
+import { studioSmartFilterMutationError } from "../workspace/smart-filter-mutation";
+import { STUDIO_ADJUSTMENT_ADDABLE_ENGINE_IDS } from "../filter/adjustment-stack";
 
 describe("StudioSmartFiltersPanel", () => {
   // Catalogue titles are the #771 (c9ef0ff7) vocabulary; the former names remain search keywords.

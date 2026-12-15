@@ -10,7 +10,7 @@ import {
   createStudioAutoColorHintsDemoRequest,
   planStudioAutoColorHintsDemo,
   summarizeStudioAutoColorHintPlan,
-} from "../studio-auto-color-hints-summary";
+} from "../fill/auto-color-hints-summary";
 
 const WHITE: StudioAutoColorHintRgba = [255, 255, 255, 255];
 const BLACK: StudioAutoColorHintRgba = [0, 0, 0, 255];

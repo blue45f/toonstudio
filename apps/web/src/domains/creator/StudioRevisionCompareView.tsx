@@ -20,17 +20,17 @@ import { useEffect, useRef } from "react";
 import {
   studioRevisionCurrentLocation,
   type StudioRevisionCompareLocation,
-} from "./studio-revision-compare-location";
+} from "./workspace/revision-compare-location";
 import {
   STUDIO_REVISION_CHANGE_KINDS,
   type StudioRevisionChange,
   type StudioRevisionChangeKind,
   type StudioRevisionDiff,
-} from "./studio-revision-diff";
+} from "./workspace/revision-diff";
 
-import { StudioTextDiffView } from "./StudioTextDiffView";
+import { StudioTextDiffView } from "./workspace/StudioTextDiffView";
 
-import type { StudioServerRevisionComparison } from "./studio-server-revision-comparison";
+import type { StudioServerRevisionComparison } from "./workspace/server-revision-comparison";
 
 /**
  * One dialogue/script text pair resolved from the two snapshots by the caller. The semantic

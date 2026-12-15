@@ -6,7 +6,7 @@
  * Source-Over · Multiply · Screen · Overlay 합성을 수행한다.
  */
 
-import type { CspReaFilterId, CspReaFilterParamMap } from "../filter/csp-rea/csp-rea-filter-descriptors";
+import type { CspReaFilterId, CspReaFilterParamMap } from "../filter/illustration-filters/illustration-rea-filter-descriptors";
 
 import { clampByte, fnv1aChecksum32 } from "./wasm64-raster-fallback";
 import {

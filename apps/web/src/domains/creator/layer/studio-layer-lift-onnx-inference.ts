@@ -24,7 +24,7 @@
  * (`studio-layer-lift-mediapipe-inference`)가 확립한 방식과 같다. 정적
  * import로 되돌리지 말 것.
  */
-import type { StudioU2netpSegmenter } from "../studio-onnx-u2netp";
+import type { StudioU2netpSegmenter } from "../wasm64/onnx-u2netp";
 import type {
   StudioLayerLiftLocalForegroundInferenceEngine,
   StudioLayerLiftLocalForegroundInferenceInput,
@@ -92,7 +92,7 @@ export function createStudioLayerLiftOnnxInferenceLoader(
   let segmenterPromise: Promise<StudioU2netpSegmenter> | null = null;
   const loadSegmenter = (): Promise<StudioU2netpSegmenter> => {
     if (segmenter) return Promise.resolve(segmenter);
-    segmenterPromise ??= import("../studio-onnx-foreground").then((module) => {
+    segmenterPromise ??= import("../wasm64/onnx-foreground").then((module) => {
       segmenter = module.createStudioOnnxForegroundSegmenter();
       return segmenter;
     });
@@ -104,7 +104,7 @@ export function createStudioLayerLiftOnnxInferenceLoader(
   ): Promise<StudioLayerLiftLocalForegroundInferenceEngine> => {
     if (signal.aborted) throw createAbortError();
     const [u2netp, provider] = await Promise.all([
-      import("../studio-onnx-u2netp"),
+      import("../wasm64/onnx-u2netp"),
       import("../studio-onnx-inference-provider"),
     ]);
     const activeSegmenter = await loadSegmenter();

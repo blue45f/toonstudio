@@ -7,7 +7,7 @@ import {
   recordAssetUsage,
   togglePinAsset,
   type EnhancedStudioAssetItem,
-} from "../studio-asset-catalog-enhancements";
+} from "./asset-catalog-enhancements";
 
 describe("studio-asset-catalog-enhancements", () => {
   const sampleAssets: readonly EnhancedStudioAssetItem[] = [

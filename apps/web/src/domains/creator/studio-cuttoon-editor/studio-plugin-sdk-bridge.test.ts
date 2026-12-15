@@ -10,7 +10,7 @@ import {
   registerPluginManifest,
   serializeBridgeMessage,
   type StudioPluginManifest,
-} from "../studio-plugin-sdk-bridge";
+} from "../project/plugin-sdk-bridge";
 
 describe("Studio Plugin Extension SDK & Runtime Bridge", () => {
   const samplePlugin: StudioPluginManifest = {

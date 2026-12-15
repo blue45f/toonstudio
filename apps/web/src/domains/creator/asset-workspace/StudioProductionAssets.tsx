@@ -3,7 +3,7 @@ import { useSession } from "@/domains/auth/public/session/auth-session-store";
 import { useApp } from "@/shared/lib/store";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { captureStudioComicAuthScope, studioComicAuthScopeIsCurrent } from "../ai/studio-comic-auth-scope";
-import { decodeStoryImage } from "../planning/plotr/story-image-raster";
+import { decodeStoryImage } from "../planning/story-beats/story-image-raster";
 import { listStoryGallery, readStoryGalleryImage, type StoryGalleryEntry } from "../scene-3d/story-image-gallery";
 import { dialogueChoices, listSourceStories, sourceIsCurrent, type StorySource } from "./studio-source-stories";
 import type { BeginStudioSourceInsert, StudioSourceLayer } from "./studio-source-insertion";

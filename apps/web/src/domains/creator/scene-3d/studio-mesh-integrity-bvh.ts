@@ -8,8 +8,8 @@
 import {
   getCachedStudioWasmSuiteRuntime,
   isStudioWasmDrawingToolsAccelerationEnabled,
-} from "../wasm64-runtime-bridge/studio-wasm64-drawing-tools-bridge";
-import { getCachedExtendedSuiteRuntimeSlot } from "../wasm64-runtime-bridge/wasm64-cached-runtime-slots";
+} from "../wasm64/runtime-bridge/studio-wasm64-drawing-tools-bridge";
+import { getCachedExtendedSuiteRuntimeSlot } from "../wasm64/runtime-bridge/wasm64-cached-runtime-slots";
 
 export type Vec3 = readonly [number, number, number];
 

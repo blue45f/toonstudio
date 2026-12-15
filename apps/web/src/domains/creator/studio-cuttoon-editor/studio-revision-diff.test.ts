@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { createStudioLinked3dRenderPageFixture } from "../studio-linked-3d-render-test-fixture";
-import { parseStudioProjectFile, type StudioProjectFile } from "../studio-project-file";
+import { createStudioLinked3dRenderPageFixture } from "../workspace/linked-3d-render-test-fixture";
+import { parseStudioProjectFile, type StudioProjectFile } from "../project/project-file";
 import {
   diffStudioProjectRevisions,
   STUDIO_REVISION_CHANGE_DETAIL_LIMIT,
@@ -9,7 +9,7 @@ import {
   STUDIO_REVISION_DESCRIPTOR_STRING_LIMIT,
   StudioRevisionDiffError,
   type StudioRevisionChange,
-} from "../studio-revision-diff";
+} from "../workspace/revision-diff";
 
 type TestElement = Record<string, unknown> & { id: string };
 

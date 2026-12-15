@@ -10,7 +10,7 @@ import type {
   StudioMultiLightSurfaceRecipe,
   StudioMultiLightSurfaceRequest,
   StudioMultiLightSurfaceScalarMap,
-} from "./studio-multi-light-surface-provider";
+} from "./workspace/multi-light-surface-provider";
 
 export const STUDIO_MULTI_LIGHT_SURFACE_WORKER_PROTOCOL_VERSION = 1 as const;
 

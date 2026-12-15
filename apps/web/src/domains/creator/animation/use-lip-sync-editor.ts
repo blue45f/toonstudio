@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { getAuthSessionRevision, getAuthUserId, listeners } from "@/domains/auth/public/session/auth-session-state";
-import { decodeStoryImage, readStoryImageFile } from "../planning/plotr/story-image-raster";
-import { storyImageFingerprint } from "../planning/plotr/story-image-generation";
+import { decodeStoryImage, readStoryImageFile } from "../planning/story-beats/story-image-raster";
+import { storyImageFingerprint } from "../planning/story-beats/story-image-generation";
 import { readLipSyncAudio } from "./lip-sync-audio";
 import { exportLipSyncVideo } from "./lip-sync-export";
 import { correctLipSyncRange, createLipSyncPlan, DEFAULT_LIP_SYNC_PLACEMENT, lipSyncText as t,

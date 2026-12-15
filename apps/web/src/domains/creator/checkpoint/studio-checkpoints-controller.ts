@@ -5,16 +5,16 @@ import {
   deleteDurableStudioCheckpoint,
   listDurableStudioCheckpoints,
   type StudioCheckpoint,
-} from "../studio-checkpoint-loader";
-import { confirmStudioDestructiveAction } from "../studio-destructive-action-preview";
+} from "../workspace/checkpoint-loader";
+import { confirmStudioDestructiveAction } from "../workspace/destructive-action-preview";
 import {
   settleStudioDestructiveCommit,
   studioDeleteCheckpointRequest,
   studioRestoreCheckpointRequest,
-} from "../studio-destructive-command-catalog";
-import { parseStudioProjectFile, type StudioProjectFile } from "../studio-project-file";
+} from "../workspace/destructive-command-catalog";
+import { parseStudioProjectFile, type StudioProjectFile } from "../project/project-file";
 
-import type { PageState } from "../studio-page-state";
+import type { PageState } from "../project/page-state";
 import type { StudioProjectSnapshot } from "../studio-project-snapshot";
 
 export interface UseStudioCheckpointsOptions {

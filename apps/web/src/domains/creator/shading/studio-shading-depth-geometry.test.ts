@@ -18,7 +18,7 @@ import {
   type StudioShadingDepthMap,
 } from "./studio-shading-depth-geometry";
 
-import type { StudioImageDataLike } from "../studio-filters";
+import type { StudioImageDataLike } from "../filter/filters";
 
 /** 가운데 원판만 불투명한 그림(배경 투명). */
 function disc(size: number, radius: number): StudioImageDataLike {

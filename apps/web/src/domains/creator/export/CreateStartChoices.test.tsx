@@ -4,9 +4,9 @@ import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { useI18n } from "@/shared/lib/i18n";
-import { archiveStudioProjectDocument, createStudioProjectDocument } from "../studio-project-document-store";
+import { archiveStudioProjectDocument, createStudioProjectDocument } from "../project/project-document-store";
 import { CreateStartPage } from "../CreateStartPage";
-import { createStudioProject, markStudioProjectOpened, readStudioProjectLibrary, STUDIO_PROJECT_LIBRARY_STORAGE_KEY } from "../studio-project-library-store";
+import { createStudioProject, markStudioProjectOpened, readStudioProjectLibrary, STUDIO_PROJECT_LIBRARY_STORAGE_KEY } from "../project/project-library-store";
 
 const initial = useI18n.getState().lang;
 const mount = () => render(<MemoryRouter initialEntries={["/create"]}><CreateStartPage /></MemoryRouter>);

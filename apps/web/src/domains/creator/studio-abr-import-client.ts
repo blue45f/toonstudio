@@ -9,7 +9,7 @@ import {
   STUDIO_ABR_WORKER_PROTOCOL_VERSION,
   type StudioAbrWorkerRequest,
   type StudioAbrWorkerResponse,
-} from "./studio-abr-import-worker-protocol";
+} from "./brush/abr-import-worker-protocol";
 
 export const STUDIO_ABR_WORKER_TIMEOUT_MS = 45_000;
 export type StudioAbrImportExecutionBackend = "worker" | "direct";
@@ -61,7 +61,7 @@ function fileNameLooksLikeAbr(file: File): boolean {
 }
 
 function defaultWorkerFactory(): WorkerLike {
-  return new Worker(new URL("./studio-abr-import.worker.ts", import.meta.url), { type: "module" });
+  return new Worker(new URL("./brush/abr-import.worker.ts", import.meta.url), { type: "module" });
 }
 
 /**

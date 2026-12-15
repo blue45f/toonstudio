@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { CHARACTER_SLOT_KINDS } from "../../character-shaper/character-shaper-contract";
-import { planCharacterPresetApplication } from "../../character-shaper/character-shaper-preset-plan";
-import { CHARACTER_SHAPER_EMPTY_SNAPSHOT } from "../../character-shaper/character-binding-defaults";
-import { EMPTY_CHARACTER_CAPABILITY_PROFILE } from "../../character-shaper/character-shaper-capability";
-import { createCharacterDocumentV2, projectCharacterRecipeV1 } from "../document/character-document-v2";
+import { CHARACTER_SLOT_KINDS } from "../sculpt-workspace/character-sculpt-contract";
+import { planCharacterPresetApplication } from "../sculpt-workspace/character-sculpt-preset-plan";
+import { CHARACTER_SHAPER_EMPTY_SNAPSHOT } from "../sculpt-workspace/character-binding-defaults";
+import { EMPTY_CHARACTER_CAPABILITY_PROFILE } from "../sculpt-workspace/character-sculpt-capability";
+import { createCharacterDocumentV2, projectCharacterRecipeV1 } from "../document/character-document";
 import {
   CHARACTER_PART_PRESET_VERSION,
   applyCharacterPartPreset,
@@ -18,7 +18,7 @@ import {
 } from "./character-part-preset";
 import { createCharacterPartPresetStore, CHARACTER_PART_PRESET_STORAGE_KEY } from "./character-part-preset-store";
 
-import type { CharacterRecipe } from "../../character-shaper/character-shaper-contract";
+import type { CharacterRecipe } from "../sculpt-workspace/character-sculpt-contract";
 import type { CharacterPartPresetInk } from "./character-part-preset-ink";
 
 function document(eyes: string, nose: string | null = null) {

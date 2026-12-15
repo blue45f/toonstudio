@@ -1,7 +1,7 @@
-import { STUDIO_EXACT_RESUME_UPDATED_EVENT, studioExactResumeStorageKey, type StudioExactResumeStorage } from "../studio-exact-resume-context";
-import { STUDIO_PROJECT_DOCUMENTS_UPDATED_EVENT, studioProjectDocumentStorageKey } from "../studio-project-document-reader";
-import type { StudioProjectLibraryEntry } from "../studio-project-library-reader";
-import { resolveStudioProjectResumeTarget, type StudioProjectResumeTarget } from "../studio-project-resume-target";
+import { STUDIO_EXACT_RESUME_UPDATED_EVENT, studioExactResumeStorageKey, type StudioExactResumeStorage } from "../workspace/exact-resume-context";
+import { STUDIO_PROJECT_DOCUMENTS_UPDATED_EVENT, studioProjectDocumentStorageKey } from "../project/project-document-reader";
+import type { StudioProjectLibraryEntry } from "../project/project-library-reader";
+import { resolveStudioProjectResumeTarget, type StudioProjectResumeTarget } from "../project/project-resume-target";
 
 /** 마운트된 목록의 읽기 캐시다. 문서·이어하기 저장소를 정본으로 유지한다. */
 export function createStudioProjectLibraryResumeCache({

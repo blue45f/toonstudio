@@ -1,11 +1,11 @@
 import { memo } from "react";
 
-import { StudioToolbarDivider } from "./studio-chrome-ui";
+import { StudioToolbarDivider } from "./workspace/chrome-ui";
 import { studioToolButtonClass } from "./studio-panel-ui";
 import { studioUiDensityAllows } from "./studio-ui-density";
 import { studioWorkModeAllowsRegion } from "./studio-cuttoon-editor/runtime/studio-work-mode-gating";
 import { TOOL_BELT_HINTS } from "./StudioToolBeltHints";
-import { StudioToolBeltCanvasControls } from "./StudioToolBeltCanvasControls";
+import { StudioToolBeltCanvasControls } from "./workspace/StudioToolBeltCanvasControls";
 import { StudioToolBeltCreateModeGroups } from "./StudioToolBeltCreateModeGroups";
 import { StudioToolBeltQuickActions } from "./StudioToolBeltQuickActions";
 

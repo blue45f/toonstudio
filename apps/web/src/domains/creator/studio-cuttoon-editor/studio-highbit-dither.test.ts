@@ -4,7 +4,7 @@ import {
   createStudioHighBitSurface,
   studioHighBitSurfaceToBytes,
   writeStudioHighBitPixel,
-} from "../studio-highbit-buffer";
+} from "../workspace/highbit-buffer";
 import {
   STUDIO_HIGHBIT_BAYER_8,
   STUDIO_HIGHBIT_BAYER_EDGE,
@@ -15,8 +15,8 @@ import {
   studioHighBitDitherOffset,
   type StudioHighBitBandingReport,
   type StudioHighBitDitherMode,
-} from "../studio-highbit-dither";
-import { studioHighBitSrgbToLinear } from "../studio-highbit-transfer";
+} from "../workspace/highbit-dither";
+import { studioHighBitSrgbToLinear } from "../workspace/highbit-transfer";
 
 const WIDTH = 512;
 

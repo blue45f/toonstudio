@@ -18,7 +18,7 @@ import {
   evaluateStudioCspBenchmarkScorecard,
   measureLivePigmentEngineBenchmark,
   measureMagmaAndKlekiEngineBenchmark,
-} from "../drawing/studio-csp-benchmark-scorecard";
+} from "../drawing/studio-illustration-benchmark-scorecard";
 
 afterEach(() => {
   cleanup();

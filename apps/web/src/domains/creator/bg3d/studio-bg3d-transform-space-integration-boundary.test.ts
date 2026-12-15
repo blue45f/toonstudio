@@ -1,7 +1,7 @@
 
 import { describe, expect, it } from "vitest";
 
-import { STUDIO_3D_ACTION_LABELS } from "../studio-3d-ui/studio-3d-terminology";
+import { STUDIO_3D_ACTION_LABELS } from "../scene-3d/viewport-ui/studio-3d-terminology";
 import { readStudioBg3dEditorSource } from "./read-studio-bg3d-editor-source";
 
 const source = readStudioBg3dEditorSource();

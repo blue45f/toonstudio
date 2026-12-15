@@ -4,8 +4,8 @@ import { MToonMaterial } from "@pixiv/three-vrm";
 import { Group, Mesh, Scene, Vector3 } from "three";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { createCharacterDocumentV2 } from "../document/character-document-v2";
-import { migrateCharacterDocumentV2ToV3, parseCharacterDocumentV3, serializeCharacterDocumentV3 } from "../document/character-document-v3";
+import { createCharacterDocumentV2 } from "../document/character-document";
+import { migrateCharacterDocumentV2ToV3, parseCharacterDocumentV3, serializeCharacterDocumentV3 } from "../document/character-document-document";
 import { executeCharacterAuthoringTaskInBrowser } from "../runtime/character-authoring-worker-client";
 import { executeCharacterAuthoringTask } from "../runtime/character-authoring-worker-runtime";
 import { addCharacterGroomGroup, addCharacterGroomGuide } from "./character-groom-edit";

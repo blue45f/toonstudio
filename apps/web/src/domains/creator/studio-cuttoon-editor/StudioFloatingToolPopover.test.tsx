@@ -3,7 +3,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { StudioFloatingToolPopover } from "../studio-chrome-ui";
+import { StudioFloatingToolPopover } from "../workspace/chrome-ui";
 
 afterEach(() => {
   cleanup();

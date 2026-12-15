@@ -6,7 +6,7 @@ import {
   createMicroMotionTimeline,
   sampleTrackPropertiesAtTime,
   validatePhotosensitivitySafety,
-} from "../studio-micro-motion";
+} from "../workspace/micro-motion";
 
 describe("Studio Micro Motion Timeline & Living Stroke Engine", () => {
   it("creates timeline and interpolates keyframe properties", () => {

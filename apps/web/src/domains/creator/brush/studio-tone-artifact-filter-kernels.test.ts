@@ -8,7 +8,7 @@ import {
   type StudioToneArtifactAppliedReceipt,
   type StudioToneArtifactRgbaImage,
   type StudioToneArtifactWorkBudget,
-} from "../studio-tone-artifact-filter-kernels";
+} from "../workspace/tone-artifact-filter-kernels";
 
 function image(
   width: number,

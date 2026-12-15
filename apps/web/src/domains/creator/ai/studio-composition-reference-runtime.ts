@@ -2,7 +2,7 @@ import { captureStudioAiGeneratedAssetProvenance, type StudioAiGeneratedAssetPro
 import { studioFreeImageAiProviderContext, studioImageAiProviderContext } from "./studio-ai-provenance-recorder";
 import type { StudioAiSettings } from "./studio-ai-settings";
 import { isStudioAiConfigured } from "./studio-ai-settings";
-import type { StudioServerFreeImageStatus } from "../studio-server-ai-client";
+import type { StudioServerFreeImageStatus } from "../workspace/server-ai-client";
 import type { StudioAiResult } from "./studio-ai-client";
 import type { StudioAiResolvedImageReference } from "./studio-ai-reference-images";
 
@@ -52,7 +52,7 @@ export async function generateStudioCompositionReferenceImage(
     if (!payload) return { ok: false, code: "invalid_input", error: "A requested composition reference could not be read" };
     payloads.push(payload);
   }
-  const { generateStudioServerFreeImage } = await import("../studio-server-ai-client");
+  const { generateStudioServerFreeImage } = await import("../workspace/server-ai-client");
   if (signal.aborted) return { ok: false, code: "network_error", error: "Request cancelled" };
   const result = await generateStudioServerFreeImage({
     prompt: references.map((item, index) => `Reference image ${index}: ${item.label ?? "composition reference"}. ${item.guidance ?? "Preserve the camera, framing and pose staging. Replace the mannequin with the requested subject."}`).join("\n") + `\n\n${prompt}`,

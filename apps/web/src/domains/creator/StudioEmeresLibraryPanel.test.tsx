@@ -8,7 +8,7 @@ import {
   type StudioEmeresLibraryRepository,
 } from "./StudioEmeresLibraryPanel";
 
-import type { StudioEmeresLibraryItem } from "./studio-emeres-library";
+import type { StudioEmeresLibraryItem } from "./workspace/emeres-library";
 
 function item(id: string, name: string): StudioEmeresLibraryItem {
   return {

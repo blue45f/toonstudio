@@ -8,7 +8,7 @@
 //  - 사이징은 모델별 골격 실측 치수(WardrobeMetrics)로 계산 → 어떤 VRM에도 자동 핏.
 //  - 부착 본은 VRM 필수 humanoid 본만 사용(spine/hips/팔다리/발) — chest·neck 등 옵셔널 본 미의존.
 
-import { sanitizeGarmentRegionStyles, withoutGarmentImagePatterns, type GarmentColorRegionId, type GarmentRegionStyles } from "../contracts/character-document-v3/character-garment-look";
+import { sanitizeGarmentRegionStyles, withoutGarmentImagePatterns, type GarmentColorRegionId, type GarmentRegionStyles } from "../contracts/character-document/character-garment-look";
 import { cutStudioVrmBlazerPanels } from "./studio-vrm-blazer-cut";
 import { declareGarmentColorRegions } from "./studio-vrm-wardrobe-region-declarations";
 import {

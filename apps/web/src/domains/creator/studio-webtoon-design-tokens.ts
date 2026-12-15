@@ -1,6 +1,6 @@
-import type { BrandKit } from "./studio-brand-kit";
-import type { StudioNamedPalette } from "./studio-palette-library";
-import type { SceneSeed } from "./studio-scene-templates";
+import type { BrandKit } from "./workspace/brand-kit";
+import type { StudioNamedPalette } from "./color/palette-library";
+import type { SceneSeed } from "./workspace/scene-templates";
 
 /**
  * ToonStudio Webtoon Design Tokens

@@ -14,7 +14,7 @@ const trackedServerTextCalls = new Set([
 function trackedCallSources(): Map<string, string[]> {
   const targetFiles = [
     new URL("../StudioCuttoonEditorHost.tsx", import.meta.url),
-    new URL("../studio-cuttoon-edit/studio-host-wave2-ai-assist-helpers.ts", import.meta.url),
+    new URL("../cuttoon-edit/studio-host-ai-assist-helpers.ts", import.meta.url),
   ];
   const calls = new Map<string, string[]>();
   for (const fileUrl of targetFiles) {

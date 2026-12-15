@@ -167,14 +167,14 @@ describe("라이브러리 해설 영역 5~8 · 숫자 주장", () => {
 
   it("영역 5 의 대기 시간·유예·계약 버전 수치가 코드 상수와 같다", () => {
     const storage = area("local-storage-pwa");
-    const handoff = read("apps/web/src/domains/creator/studio-local-database-worker-handoff.ts");
+    const handoff = read("apps/web/src/domains/creator/workspace/local-database-worker-handoff.ts");
     const delays = [...(/STUDIO_DATABASE_HANDOFF_DELAYS_MS\s*=\s*\[([^\]]*)\]/u.exec(handoff)?.[1] ?? "").matchAll(/\d+/gu)].map((match) => Number(match[0]));
     expect(delays.length).toBeGreaterThan(0);
     const waitSeconds = delays.reduce((sum, delay) => sum + delay, 0) / 1000;
     expect(storage).toContain(`DB 락을 ${waitSeconds}초만`);
     expect(storage).toContain(`${waitSeconds} s for the DB lock`);
 
-    const assetStore = read("apps/web/src/domains/creator/studio-opfs-asset-store.ts");
+    const assetStore = read("apps/web/src/domains/creator/storage/opfs-asset-store.ts");
     const graceMs = Number((/const graceMs = options\.graceMs \?\? ([\d_]+)/u.exec(assetStore)?.[1] ?? "").replaceAll("_", ""));
     expect(graceMs).toBeGreaterThan(0);
     expect(storage).toContain(`${graceMs / 60_000}분 유예`);

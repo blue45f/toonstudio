@@ -7,8 +7,8 @@ import {
   STUDIO_TEMPLATE_HANDOFF_KEY,
   createStudioTemplateHandoff,
   writeStudioTemplateHandoff,
-} from "../studio-template-catalog";
-import { readStudioProjectFeatureSuite } from "../studio-project-feature-suite-store";
+} from "../project/template-catalog";
+import { readStudioProjectFeatureSuite } from "../project/project-feature-suite-store";
 import {
   STUDIO_TEMPLATE_APPLIED_EVENT,
   StudioTemplateHandoffHost,

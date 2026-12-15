@@ -2,12 +2,12 @@ import { createHash } from "node:crypto";
 import { describe, expect, it, vi } from "vitest";
 
 import { StudioWorkAssetElementSchema, StudioWorkAssetManifestSchema, parseStudioWorkAssetStructuredEditValue } from "@toonstudio/contracts/studio-work-asset-contract";
-import { createAssetRecord } from "../studio-asset-library";
-import { projectStudioAssetRightsUsages } from "../studio-asset-rights-projection";
+import { createAssetRecord } from "../assets/asset-library";
+import { projectStudioAssetRightsUsages } from "../assets/asset-rights-projection";
 import { applyStudioBundleSourcePatch, insertStudioAssetWithBundleCredit, parseStudioBundleSourceCredit, studioBundleAssetRights, studioBundleFrameBackgroundPatch, studioBundleCreditMatchesSource } from "./studio-bundle-source-credit";
 import { studioBundleCreditFixture } from "./studio-bundle-source-credit.test-fixture";
-import { buildStudioProjectArchive, importStudioProjectArchive } from "../studio-project-archive";
-import { parseStudioProjectFile, serializeStudioProjectFile } from "../studio-project-file";
+import { buildStudioProjectArchive, importStudioProjectArchive } from "../project/project-archive";
+import { parseStudioProjectFile, serializeStudioProjectFile } from "../project/project-file";
 
 import type { FrameEl, ImageEl } from "../studio-element-model";
 

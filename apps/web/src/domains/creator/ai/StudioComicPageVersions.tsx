@@ -5,7 +5,7 @@ import { useApp } from "@/shared/lib/store";
 import { studioComicAuthScopeIsCurrent } from "./studio-comic-auth-scope";
 import { inspectStudioComicPageVersions, restoreStudioComicPageVersion, StudioComicPageVersionError, type StudioComicPageVersion } from "./studio-comic-page-versions";
 
-import type { ScenarioPreviewItem } from "../studio-scenario-layout";
+import type { ScenarioPreviewItem } from "../workspace/scenario-layout";
 import type { StudioAiComicDirectorSessionDocument } from "./studio-ai-comic-director-session";
 
 type Session = StudioAiComicDirectorSessionDocument;

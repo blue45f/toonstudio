@@ -9,7 +9,7 @@ import {
   projectStudioReviewPdfDocumentMetadata,
   projectStudioReviewPdfPageMetadata,
   renderStudioReviewPdf,
-} from "../studio-review-pdf";
+} from "../review/review-pdf";
 
 import type { PdfPagesRenderOptions, PdfRenderResult } from "./studio-pdf-export";
 

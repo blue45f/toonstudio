@@ -13,8 +13,8 @@ import { StudioCanvasViewport } from "../canvas/StudioCanvasViewport";
 import { studioPageCanvasWidth } from "../canvas/studio-page-canvas-size";
 import { STUDIO_FIT_MAXIMUM_SCALE } from "../canvas/studio-page-view-controller";
 import { StudioCommentThreadPopover, StudioPointCommentComposer, StudioCanvasRulerBars } from "../studio-page-lazy-ui";
-import { STUDIO_TRANSIENT_PEN_INK_SURFACE_ENABLED } from "../studio-page-shell-runtime";
-import { StudioScrollViewportSubscriber } from "../StudioScrollViewportSubscriber";
+import { STUDIO_TRANSIENT_PEN_INK_SURFACE_ENABLED } from "../project/page-shell-runtime";
+import { StudioScrollViewportSubscriber } from "../workspace/StudioScrollViewportSubscriber";
 import { StudioDrawingPracticeBar } from "../StudioDrawingPracticeBar";
 import { StudioLessonMissionBarSlot } from "./StudioLessonMissionBarSlot";
 import { StudioPixelSelectionHud } from "../StudioPixelSelectionHud";
@@ -565,7 +565,7 @@ export function StudioCuttoonEditorCanvasColumn(s: StudioCuttoonEditorViewSessio
             );
           }}
           onSmooth={() => {
-            void import("../studio-selection-refinement")
+            void import("../selection/selection-refinement")
               .then(({ smoothPixelSelection }) => {
                 s.commitPixelSelectionState(
                   (selection: PixelSelection | null) => smoothPixelSelection(selection, { passes: 2, strength: 0.26 }),

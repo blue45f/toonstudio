@@ -22,9 +22,9 @@ import { defineEnvironment, getRefinedEnvironmentCamera, V3_PROVENANCE } from ".
 import type { StudioBg3dEnvironmentAsset, StudioBg3dEnvironmentProvenance, StudioBg3dEnvironmentTheme } from "./studio-bg3d-environment-definition";
 
 import { STUDIO_BG3D_CURRENT_EXPANSION_ENVIRONMENTS, STUDIO_BG3D_ENVIRONMENT_ASSETS_EXPANSION_V1 } from "./studio-bg3d-environment-expansion";
-import { STUDIO_BG3D_ENVIRONMENT_ASSETS_HERO_V1, STUDIO_BG3D_ENVIRONMENT_ASSETS_HERO_V1_MOBILE, STUDIO_BG3D_ENVIRONMENT_ASSETS_HERO_V1_ORIGINAL, STUDIO_BG3D_HERO_V1_ENTRIES } from "./studio-bg3d-hero-v1-catalog-entries";
+import { STUDIO_BG3D_ENVIRONMENT_ASSETS_HERO_V1, STUDIO_BG3D_ENVIRONMENT_ASSETS_HERO_V1_MOBILE, STUDIO_BG3D_ENVIRONMENT_ASSETS_HERO_V1_ORIGINAL, STUDIO_BG3D_HERO_V1_ENTRIES } from "./studio-bg3d-hero-catalog-entries";
 
-import { STUDIO_BG3D_ENVIRONMENT_ASSETS_HERO_V2, STUDIO_BG3D_ENVIRONMENT_ASSETS_HERO_V2_MOBILE } from "./studio-bg3d-hero-v2-catalog-entries";
+import { STUDIO_BG3D_ENVIRONMENT_ASSETS_HERO_V2, STUDIO_BG3D_ENVIRONMENT_ASSETS_HERO_V2_MOBILE } from "./studio-bg3d-hero-catalog-entries-bg3d";
 import { STUDIO_BG3D_REVIEWED_PROPS, STUDIO_BG3D_REVIEWED_PROPS_MOBILE } from "./studio-bg3d-reviewed-prop-catalog";
 
 export { STUDIO_BG3D_CURRENT_EXPANSION_ENVIRONMENTS, STUDIO_BG3D_ENVIRONMENT_ASSETS_EXPANSION_V1, STUDIO_BG3D_ENVIRONMENT_ASSETS_HERO_V1, STUDIO_BG3D_ENVIRONMENT_ASSETS_HERO_V1_MOBILE, STUDIO_BG3D_HERO_V1_ENTRIES };
@@ -36,17 +36,17 @@ export const STUDIO_BG3D_ENVIRONMENT_PACK_VERSION = 1 as const;
 
 const V4_PROVENANCE = Object.freeze({
   ...V3_PROVENANCE,
-  generator: "scripts/blender/generate_environment_pack_v4.py",
+  generator: "scripts/blender/generate_interior_cc0_environments.py",
 } as const);
 
 const V5_PROVENANCE = Object.freeze({
   ...V3_PROVENANCE,
-  generator: "scripts/blender/generate_environment_pack_v5.py",
+  generator: "scripts/blender/generate_pbr_textured_environments.py",
 } as const);
 
 const WEBTOON_V7_PROVENANCE = Object.freeze({
   ...V3_PROVENANCE,
-  generator: "scripts/blender/generate_environment_pack_v7.py",
+  generator: "scripts/blender/generate_reconstructed_pbr_environments.py",
 } as const);
 
 export const STUDIO_BG3D_ENVIRONMENT_ASSETS_V3 = Object.freeze([
@@ -265,7 +265,7 @@ export const STUDIO_BG3D_ENVIRONMENT_ASSETS_V6 = Object.freeze(
     }, Object.freeze({
       ...V3_PROVENANCE,
       origin: "original-procedural-with-cc0-sources",
-      generator: "scripts/blender/refine_studio_environments_v6.py",
+      generator: "scripts/blender/refine_studio_environments.py",
       sources: Object.freeze([...refined.sources]),
     }));
   }),
@@ -306,7 +306,7 @@ export const STUDIO_BG3D_ENVIRONMENT_ASSETS_AUTHORED_V1 = Object.freeze(
     byteSize: asset.byteSize, sha256: asset.sha256 as `sha256:${string}`,
     bounds: asset.bounds as [number, number, number],
     camera: { position: asset.camera.position as [number, number, number], target: asset.camera.target as [number, number, number], fovDegrees: asset.camera.fovDegrees },
-  }, Object.freeze({ ...V3_PROVENANCE, generator: "scripts/generate_self_authored_environment_pack_v1.py" }))),
+  }, Object.freeze({ ...V3_PROVENANCE, generator: "scripts/generate_self_authored_environment_pack.py" }))),
 );
 
 function defineBlenderSet(

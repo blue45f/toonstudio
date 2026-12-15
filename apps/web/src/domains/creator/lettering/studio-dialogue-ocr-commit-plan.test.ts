@@ -4,8 +4,8 @@ import { buildStudioComicOcrPageInput } from "../onnx-comic-ocr/studio-comic-ocr
 import type { StudioComicOcrBlock, StudioComicOcrColors } from "../onnx-comic-ocr/studio-comic-ocr-types";
 import type { PanelImportRights } from "../panel-detect/panel-import-rights";
 import type { El } from "../studio-element-model";
-import { hasContiguousLayerGroups } from "../studio-layers";
-import type { PageState } from "../studio-page-state";
+import { hasContiguousLayerGroups } from "../layer/layers";
+import type { PageState } from "../project/page-state";
 import {
   addStudioDialogueOcrKnownSrcs,
   createStudioDialogueOcrDraftSources,

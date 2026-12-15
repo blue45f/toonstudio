@@ -6,7 +6,7 @@ import {
   retainStudioKonvaTransformCleanupRecovery,
   studioKonvaDrawTransformRecoveryPendingForElement,
 } from "./studio-live-transform-recovery";
-import * as dragLayer from "../studio-single-object-drag-layer";
+import * as dragLayer from "../workspace/single-object-drag-layer";
 
 afterEach(() => {
   vi.restoreAllMocks();

@@ -69,7 +69,7 @@ function resultFromPixels(
 
 async function foregroundPixels(sourceDataUrl: string, source: IllustrationRaster, signal?: AbortSignal): Promise<IllustrationRaster> {
   throwIfIllustrationAborted(signal);
-  const { removeBackgroundWithGeneralSubject } = await import("../studio-onnx-foreground");
+  const { removeBackgroundWithGeneralSubject } = await import("../wasm64/onnx-foreground");
   throwIfIllustrationAborted(signal);
   const dataUrl = await removeBackgroundWithGeneralSubject(sourceDataUrl, { signal });
   throwIfIllustrationAborted(signal);
@@ -106,7 +106,7 @@ async function upscale(
   let note = "기기 안 픽셀 보간으로 2배 확대했어요. AI가 새 세부를 추정한 결과는 아니에요.";
   if (factor === 4) {
     try {
-      const { upscaleImageOnDevice } = await import("../studio-onnx-upscale");
+      const { upscaleImageOnDevice } = await import("../wasm64/onnx-upscale");
       throwIfIllustrationAborted(signal);
       image = await upscaleImageOnDevice(sourceDataUrl, { signal });
       model = "Real-ESRGAN";

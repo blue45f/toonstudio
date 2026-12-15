@@ -292,7 +292,7 @@ export async function runStaticWeb({ dryRun, syncWorkerSecrets, env }, {
   verifyPrebuiltStaticDist(rootDir, releaseSha);
   const run = (bin, args, options = {}) => runCommand(bin, args, { cwd: rootDir, env, ...options });
   run("node", ["scripts/cloudflare-static-rules.mjs", "--check"]);
-  run("node", ["scripts/verify-static-csp.mjs", "dist/index.html"]);
+  run("node", ["scripts/verify-static-illustration.mjs", "dist/index.html"]);
   run("node", ["scripts/verify-static-service-worker.mjs"]);
 
   if (dryRun) {

@@ -1,4 +1,4 @@
-import type { StudioAdvancedColorRgbaImage } from "../studio-advanced-color-filter-kernels";
+import type { StudioAdvancedColorRgbaImage } from "../filter/advanced-color-filter-kernels";
 
 /** 비교용 버퍼만 작게 샘플링하며, 적용할 원본·결과 버퍼는 바꾸지 않는다. */
 export function paintStudioColorMatchPreview(

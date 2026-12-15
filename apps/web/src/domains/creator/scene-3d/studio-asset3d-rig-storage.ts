@@ -1,5 +1,5 @@
-import { acquireStudioLocalDatabase } from "../studio-local-database-runtime";
-import { createStudioOpfsAssetStore } from "../studio-opfs-asset-store";
+import { acquireStudioLocalDatabase } from "../workspace/local-database-runtime";
+import { createStudioOpfsAssetStore } from "../storage/opfs-asset-store";
 import { createStudioOpfsNativeFileSystem, type StudioOpfsStorageManagerLike } from "../studio-opfs-filesystem";
 
 const NS = "studio-poser-rig-v1";

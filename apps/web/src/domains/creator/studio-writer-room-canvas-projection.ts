@@ -14,7 +14,7 @@ import {
 import {
   layoutScenarioPanels,
   type ScenarioSceneInput,
-} from "./studio-scenario-layout";
+} from "./workspace/scenario-layout";
 import { SFX_LIBRARY, type SfxCategory } from "./studio-sfx-presets";
 import {
   normalizeStudioWriterRoomDocument,

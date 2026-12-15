@@ -8,10 +8,10 @@ import type { ChangeEvent } from "react";
 import type {
   PendingStudioInterchangeImport,
   StudioInterchangeImportChoice,
-} from "../studio-document-interchange-commit";
-import type { StudioEditorMutationTicket } from "../studio-editor-scope";
-import type { PageState } from "../studio-page-state";
-import type { PendingStudioWillV1Import } from "../studio-will-v1-import-bridge";
+} from "../project/document-interchange-commit";
+import type { StudioEditorMutationTicket } from "../workspace/editor-scope";
+import type { PageState } from "../project/page-state";
+import type { PendingStudioWillV1Import } from "../workspace/will-v1-import-bridge";
 
 export interface StudioInterchangeImportStatus {
   readonly tone: "good" | "warn" | "bad";

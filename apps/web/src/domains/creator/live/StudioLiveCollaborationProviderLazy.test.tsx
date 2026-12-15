@@ -8,8 +8,8 @@ import { renderToString } from "react-dom/server";
 import ts from "typescript";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { createStudioScopedWriteFixture } from "../studio-collab/studio-scoped-write.test-fixture";
-import { canParticipantEdit, StudioScopedWriteAuthorityContext } from "../studio-collab/studio-scoped-write-context";
+import { createStudioScopedWriteFixture } from "../team-collab/studio-scoped-write.test-fixture";
+import { canParticipantEdit, StudioScopedWriteAuthorityContext } from "../team-collab/studio-scoped-write-context";
 import { StudioLiveRoom } from "./studio-live-collaboration-room";
 import {
   EMPTY_STUDIO_LIVE_CONTEXT,

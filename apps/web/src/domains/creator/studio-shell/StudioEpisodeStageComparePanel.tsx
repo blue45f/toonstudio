@@ -4,7 +4,7 @@ import {
 import { useCallback, useMemo, useState, type FormEvent, type MouseEvent } from "react";
 
 import { readStudioProjectPlanning } from "../planning/studio-planning-store";
-import { readStudioProjectDocuments } from "../studio-project-document-reader";
+import { readStudioProjectDocuments } from "../project/project-document-reader";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useBilingual, type BilingualText } from "@/shared/lib/i18n-bilingual-copy";

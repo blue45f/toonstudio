@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { smoothStrokePoints } from "../studio-brush";
+import { smoothStrokePoints } from "./brush";
 
 import {
   STUDIO_STROKE_POSTPROCESS_MAX_COORDINATES,

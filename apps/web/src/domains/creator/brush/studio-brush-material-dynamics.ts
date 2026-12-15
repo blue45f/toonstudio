@@ -12,7 +12,7 @@ import {
   STUDIO_SPECTRAL_WGM_COLOR_MIX_PAINT_MODE,
   STUDIO_SPECTRAL_WGM_COLOR_MIX_PROGRAM_ID,
   type StudioSpectralWgmColorMixProgramId,
-} from "../studio-spectral-wgm-mix-v1";
+} from "../workspace/spectral-wgm-mix";
 
 import {
   normalizeStudioBrushR8TextureGrainSource,
@@ -31,7 +31,7 @@ import {
   studioBrushTextureIsPlainMultiplyV1,
   type NormalizedStudioBrushTextureSettingsV1,
   type StudioBrushTextureSettingsV1,
-} from "./studio-brush-texture-combine-v1";
+} from "./studio-brush-texture-combine";
 
 import {
   studioBrushInputColorField,

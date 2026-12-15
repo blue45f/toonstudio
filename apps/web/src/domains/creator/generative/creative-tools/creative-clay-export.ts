@@ -1,6 +1,6 @@
 import { translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
 import { startWebCodecsVideoExport, type WebCodecsVideoExportDeps } from "../../export/studio-webcodecs-video-export";
-import { defaultVideoEncoderProbe, selectStudioVideoCodec } from "../../studio-webcodecs-capability";
+import { defaultVideoEncoderProbe, selectStudioVideoCodec } from "../../timeline/webcodecs-capability";
 import { planConstantRateTimeline } from "../../studio-webcodecs-timeline";
 import { generatedVideoDelay, probeGeneratedVideo } from "../generated-video-media";
 import type { CreativeArtifact } from "./creative-provider-schema";

@@ -2,7 +2,7 @@ import { StudioBg3dSectionPanel } from "./StudioBg3dSectionPanel";
 import { StudioBg3dShotList, type StudioBg3dShotOutputViewport } from "./StudioBg3dShotList";
 import type { StudioBg3dShotAspectCommand } from "./studio-bg3d-shot-aspect-authoring";
 import { useBilingual, formatI18nTemplate, translateCurrentStaticSourceText } from "@/shared/lib/i18n-bilingual-copy";
-import type { Scene3dInplaceToolsBridge } from "../scene3d/integration/scene3d-inplace-contract";
+import type { Scene3dInplaceToolsBridge } from "../scene-3d/core-runtime/integration/scene3d-inplace-contract";
 import { CheckCircle2, Cpu, Loader2, RotateCcw, TriangleAlert } from "lucide-react";
 import { useId } from "react";
 import { StudioBg3dPsdOutputNotice } from "./StudioBg3dPsdOutputNotice";
@@ -136,16 +136,16 @@ interface StudioBg3dViewPanelContext {
   readonly applySunRigConfig: (patch: Partial<StudioBg3dSunRigConfig>) => void; readonly activeWebtoonAtmosphereId?: import("./studio-bg3d-lighting-studio").StudioBg3dWebtoonAtmospherePresetId | null; readonly applyWebtoonAtmospherePreset?: (preset: import("./studio-bg3d-lighting-studio").StudioBg3dWebtoonAtmospherePreset | import("./studio-bg3d-lighting-studio").StudioBg3dWebtoonAtmospherePresetId) => void;
   readonly formatBg3dSunTime: (hours: number) => string;
   readonly Globe: typeof import("lucide-react").Globe;
-  readonly BG_SKY_PRESETS: readonly import("../studio-background-3d-sky").BgSkyPreset[];
+  readonly BG_SKY_PRESETS: readonly import("../workspace/background-3d-sky").BgSkyPreset[];
   readonly skyPresetId: StudioBg3dBackgroundSettings["skyPresetId"];
   readonly updateBackgroundSettings: (patch: Partial<StudioBg3dBackgroundSettings>) => void;
-  readonly selectedSky: import("../studio-background-3d-sky").BgSkyPreset;
+  readonly selectedSky: import("../workspace/background-3d-sky").BgSkyPreset;
   readonly panoramaRotation: number;
   readonly normalizePanoramaRotationDegrees: (value: unknown) => number;
   readonly PanoramaRotationNumberField: typeof import("./studio-bg3d-control-fields").PanoramaRotationNumberField;
   readonly CircleDashed: typeof import("lucide-react").CircleDashed;
   readonly STUDIO_BG3D_FOG_PRESETS: readonly [{ readonly id: "air"; readonly label: "공기감"; readonly near: 18; readonly far: 80; }, { readonly id: "depth"; readonly label: "거리감"; readonly near: 8; readonly far: 40; }, { readonly id: "mist"; readonly label: "짙게"; readonly near: 2; readonly far: 22; }];
-  readonly getSkyPreset: (id: unknown) => import("../studio-background-3d-sky").BgSkyPreset;
+  readonly getSkyPreset: (id: unknown) => import("../workspace/background-3d-sky").BgSkyPreset;
   readonly fogNear: number;
   readonly fogSliderMax: number;
   readonly STUDIO_BG3D_FOG_MIN_GAP: number;
@@ -162,7 +162,7 @@ interface StudioBg3dViewPanelContext {
 }
 export interface StudioBg3dViewPanelProps extends StudioBg3dWorkbenchHostPorts {
   readonly sectionPorts?: import("./studio-bg3d-section-ports").StudioBg3dSectionPorts;
-  readonly engineDiagnostics?: import("../scene3d/studio-scene3d-gpu-diagnostics").StudioScene3dGpuDiagnostics;
+  readonly engineDiagnostics?: import("../scene-3d/core-runtime/studio-scene3d-gpu-diagnostics").StudioScene3dGpuDiagnostics;
   readonly inplaceTools?: Scene3dInplaceToolsBridge;
   readonly hidden: boolean;
   readonly context: StudioBg3dViewPanelContext;

@@ -2,10 +2,10 @@ import { useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 
 import { STUDIO_BUNDLE_BG_SCENES } from "../../src/domains/creator/catalog/studio-bundle-backgrounds";
-import { createStudio2dCanvasImage } from "../../src/domains/creator/studio-2d-source-size";
 import { Studio2dSceneBrowser } from "../../src/domains/creator/Studio2dSceneBrowser";
+import { createStudio2dCanvasImage } from "../../src/domains/creator/workspace/studio-2d-source-size";
 
-import type { Studio2dScene } from "../../src/domains/creator/studio-2d-asset-quality";
+import type { Studio2dScene } from "../../src/domains/creator/workspace/studio-2d-asset-quality";
 
 import "../../src/app/styles/globals.css";
 

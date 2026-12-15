@@ -6,9 +6,9 @@ import {
   resolveStudioVideoExportPlan,
   resolveTimingMode,
   type StudioVideoExportPlanRequest,
-} from "../studio-webcodecs-plan";
+} from "../timeline/webcodecs-plan";
 
-import type { StudioVideoEncoderProbe } from "../studio-webcodecs-capability";
+import type { StudioVideoEncoderProbe } from "../timeline/webcodecs-capability";
 
 function probeFor(prefixes: readonly string[], hardware = true): StudioVideoEncoderProbe {
   return {

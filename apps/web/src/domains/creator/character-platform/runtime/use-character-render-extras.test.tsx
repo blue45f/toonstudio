@@ -3,13 +3,13 @@ import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import { BoxGeometry, Group, Mesh, MeshStandardMaterial } from "three";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { createCharacterDocumentV2 } from "../document/character-document-v2";
-import { migrateCharacterDocumentV2ToV3 } from "../document/character-document-v3";
+import { createCharacterDocumentV2 } from "../document/character-document";
+import { migrateCharacterDocumentV2ToV3 } from "../document/character-document-document";
 import { executeCharacterAuthoringTask } from "./character-authoring-worker-runtime";
 import { useCharacterRenderExtras } from "./use-character-render-extras";
 
 import type { CharacterAuthoringWorkerTask } from "./character-authoring-worker-protocol";
-import type { CharacterDocumentV3 } from "../document/character-document-v3";
+import type { CharacterDocumentV3 } from "../document/character-document-document";
 
 const worker = vi.hoisted(() => ({ execute: vi.fn() }));
 vi.mock("./character-authoring-worker-client", () => ({ executeCharacterAuthoringTaskInBrowser: (...args: unknown[]) => worker.execute(...args) }));

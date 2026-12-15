@@ -5,8 +5,8 @@ import { studioBundleCreditFixture } from "../catalog/studio-bundle-source-credi
 import { DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT } from "../contracts/studio-bg3d-scene-document";
 import { bindStudioSavedBg3dInsertion } from "./studio-saved-bg3d-insertion";
 
-import type { StudioAsset } from "../studio-asset-library";
-import type { StudioEditorMutationTicket } from "../studio-editor-scope";
+import type { StudioAsset } from "../assets/asset-library";
+import type { StudioEditorMutationTicket } from "../workspace/editor-scope";
 import type { El } from "../studio-element-model";
 import type { CanvasImagePlacement } from "../studio-image-placement";
 
@@ -27,7 +27,7 @@ function fixture() {
   const closeMenu = vi.fn();
   const reportReadFailure = vi.fn();
   const canApplyMutation = vi.fn(() => true);
-  const readScene = vi.fn<typeof import("../studio-asset-library").readStudioAssetBg3dScene>();
+  const readScene = vi.fn<typeof import("../assets/asset-library").readStudioAssetBg3dScene>();
   const insert = bindStudioSavedBg3dInsertion({
     elements, intent: { current: 0 }, captureMutationTicket: () => ticket, canApplyMutation,
     readScope: () => ({ ...scope }), readAssets: () => assets, addImage, closeMenu, reportReadFailure,

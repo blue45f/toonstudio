@@ -16,13 +16,13 @@ import {
   augmentStudioLivingInkSettledBakeDabs,
   resolveStudioLivingInkSettledBakeProgram,
   type StudioLivingInkSettledBakePhase,
-} from "../studio-living-ink-settled-bake-v1";
+} from "../studio-living-ink-settled-bake";
 
 import { resolveStudioBrushEngineLaneWatercolorMaterial } from "./studio-brush-engine-lane-catalog";
 import {
   augmentStudioWetEdgeBloomDabs,
   resolveStudioWetEdgeBloomProgram,
-} from "./studio-wet-edge-bloom-v1";
+} from "./studio-wet-edge-bloom";
 
 import { studioEraserPressureProfiles, type StudioEraserPressureId } from "./studio-eraser-render-profiles";
 

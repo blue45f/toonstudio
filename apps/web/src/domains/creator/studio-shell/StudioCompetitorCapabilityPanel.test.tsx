@@ -219,7 +219,7 @@ describe("StudioCompetitorCapabilityPanel", () => {
       STUDIO_PAGE_BY_PAGE_REA_BENCHMARKS,
       computeToonStudioSiteWideQualityScorecard,
       matchStudioCompetitorWorkflowPreset,
-    } = await import("../studio-workspace-recommendation");
+    } = await import("../project/workspace-recommendation");
 
     const scorecard = computeToonStudioSiteWideQualityScorecard();
     expect(scorecard.totalReaEvidenceRecords).toBe(1563);

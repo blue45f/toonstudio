@@ -16,10 +16,10 @@ import {
   planDiagonalAnglePanelSplit,
   updatePanelKnifePointerSession,
 } from "./studio-panel-knife-pointer";
-import { StudioComicEffectV2Drawer } from "./StudioComicEffectV2Drawer";
+import { StudioComicEffectV2Drawer } from "./StudioComicEffectDrawer";
 import { StudioPanelKnifeControlSection } from "./StudioPanelKnifeControlSection";
 import { createFrameFolderGroupForNewFrame } from "../studio-frame-folder";
-import { hasContiguousLayerGroups, missingLayerGroupIds, type LayerGroup } from "../studio-layers";
+import { hasContiguousLayerGroups, missingLayerGroupIds, type LayerGroup } from "../layer/layers";
 
 import type { DrawEl, El } from "../studio-element-model";
 

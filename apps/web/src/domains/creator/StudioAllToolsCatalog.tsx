@@ -1,8 +1,8 @@
 import { r3c07StatusText } from "./studio-panel-extended-status-i18n";
 import { ArrowLeft, Pin, PinOff, Search } from "lucide-react";
-import { StudioToolArtwork } from "./studio-tool-art/StudioToolArtwork";
-import { studioRailArtwork } from "./studio-tool-art/studio-rail-artwork";
-import { StudioToolHintTarget } from "./StudioToolHint";
+import { StudioToolArtwork } from "./tool-artwork/StudioToolArtwork";
+import { studioRailArtwork } from "./tool-artwork/studio-rail-artwork";
+import { StudioToolHintTarget } from "./inspector/StudioToolHint";
 import { studioToolHintFromLabel } from "./studio-tool-hints";
 import { useId, useRef, useState } from "react";
 import { STUDIO_RAIL_TOOL_CATALOG, studioRailToolLabel, type StudioRailToolId } from "./studio-app-settings";
@@ -11,9 +11,9 @@ import {
   StudioAllToolsDisabledItemGuidance,
 } from "./planning/StudioAllToolsUnavailableGuidance";
 import { useAllToolsCrossSurfaceMatches } from "./planning/studio-command-search-unavailability";
-import { STUDIO_CHROME_RAIL_TOOL_GROUPS } from "./studio-chrome-ia-map";
-import type { StudioRailToolButtonProps } from "./studio-chrome-ui";
-import { matchesStudioRailToolQuery } from "./studio-rail-tool-search";
+import { STUDIO_CHROME_RAIL_TOOL_GROUPS } from "./workspace/chrome-ia-map";
+import type { StudioRailToolButtonProps } from "./workspace/chrome-ui";
+import { matchesStudioRailToolQuery } from "./inspector/rail-tool-search";
 import { useT } from "@/shared/lib/i18n";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 

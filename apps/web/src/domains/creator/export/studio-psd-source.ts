@@ -1,6 +1,6 @@
 import { isStudioOpfsContentHash, type StudioOpfsContentHash } from "../studio-upload-image-safety";
 
-import type { StudioOpfsAssetStore } from "../studio-opfs-asset-store";
+import type { StudioOpfsAssetStore } from "../storage/opfs-asset-store";
 
 export const STUDIO_PSD_SOURCE_MIME = "image/vnd.adobe.photoshop";
 export const STUDIO_PSD_SOURCE_MAX_BYTES = 128 * 1024 * 1024;
@@ -37,7 +37,7 @@ export function validateStudioPsdSourceBytes(bytes: Uint8Array): void {
 }
 
 export async function acquireStudioPsdSourceStore(): Promise<StudioOpfsAssetStore> {
-  const { acquireProductStudioAssetCasStore } = await import("../studio-asset-library-sqlite-opfs-repository");
+  const { acquireProductStudioAssetCasStore } = await import("../assets/asset-library-sqlite-opfs-repository");
   return acquireProductStudioAssetCasStore();
 }
 

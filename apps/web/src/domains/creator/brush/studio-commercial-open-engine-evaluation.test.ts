@@ -6,7 +6,7 @@ import {
   resolveCommercialOpenEnginesForTextureKind,
   resolveStudioCommercialOpenEngineAdoptionSummary,
   STUDIO_COMMERCIAL_OPEN_ENGINE_CATALOG,
-} from "../studio-commercial-open-engine-evaluation";
+} from "../workspace/commercial-open-engine-evaluation";
 import {
   mixStudioSpectralPigmentApprox,
   studioSpectralMixBeatsRgbLerpOnBlueYellow,

@@ -168,8 +168,8 @@
         "Notion 서버의 오프라인 CRDT 트랜잭션 병합 엔진(SyncRecordValues 서버 워커) 내부 충돌 해결 정책 세부는 서버 사이드 전용이다."
       ],
       "toonStudioImplementations": [
-        "apps/web/src/domains/creator/production-hub/production-notion-knowledge-calendar-model.ts",
-        "apps/web/src/domains/creator/production-hub/ProductionNotionKnowledgeCalendarSuite.tsx"
+        "apps/web/src/domains/creator/production-hub/production-lorebook-knowledge-calendar-model.ts",
+        "apps/web/src/domains/creator/production-hub/ProductionLorebookKnowledgeCalendarSuite.tsx"
       ]
     }
   ]

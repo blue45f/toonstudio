@@ -15,7 +15,7 @@ import {
   perspectiveRigFrom3dCameraProjection,
   project3dCameraToPerspective,
 } from "./studio-3d-camera-perspective-bridge";
-import { createDefaultStudioAdvancedRulerDocument } from "../studio-advanced-ruler-document";
+import { createDefaultStudioAdvancedRulerDocument } from "../workspace/advanced-ruler-document";
 import { StudioInspectorRulersSection } from "../StudioInspectorRulersSection";
 
 import type { StudioBg3dCameraSettings } from "../bg3d/studio-bg3d-scene-document-types";

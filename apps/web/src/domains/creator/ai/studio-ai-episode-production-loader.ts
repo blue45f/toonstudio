@@ -1,4 +1,4 @@
-import { createStudioIntentLazyLoader } from "../studio-intent-lazy-loader";
+import { createStudioIntentLazyLoader } from "../workspace/intent-lazy-loader";
 
 /**
  * The one lazy boundary for the episode production director. The gateway mounts it through

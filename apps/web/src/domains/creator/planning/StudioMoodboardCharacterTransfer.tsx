@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 
-import { readStudioProjectDiagnosticSource, STUDIO_PROJECT_DIAGNOSTIC_SOURCE_UPDATED_EVENT } from "../studio-project-diagnostic-source-store";
-import { updateStudioProjectWorkspaceState } from "../studio-project-workspace-store";
+import { readStudioProjectDiagnosticSource, STUDIO_PROJECT_DIAGNOSTIC_SOURCE_UPDATED_EVENT } from "../project/project-diagnostic-source-store";
+import { updateStudioProjectWorkspaceState } from "../project/project-workspace-store";
 
 import { upsertStoryCharacterProfile } from "./studio-character-profile";
 import { readDeviceMoodboard } from "./studio-moodboard-device-store";

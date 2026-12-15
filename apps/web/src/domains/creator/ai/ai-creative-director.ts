@@ -1,7 +1,7 @@
 import type {
   StudioServerAiStatus,
   StudioServerAiTask,
-} from "../studio-server-ai-client";
+} from "../workspace/server-ai-client";
 
 /**
  * AI 크리에이티브 디렉터(Luna) 제안 목록과 요청 조립 규칙.

@@ -70,10 +70,10 @@
 
 ## 5. 근거와 재현 경로
 
-- 기능/보안 테스트: `packages/studio-format-gateway/src/__tests__/csp-sut.test.ts`, `krita-bundle.test.ts`
-- 자가 제작 corpus: `tests/corpus/formats/csp-sut-fixtures.ts`, `krita-bundle-fixtures.ts`
+- 기능/보안 테스트: `packages/studio-format-gateway/src/__tests__/sut-brush.test.ts`, `krita-bundle.test.ts`
+- 자가 제작 corpus: `tests/corpus/formats/illustration-sut-fixtures.ts`, `krita-bundle-fixtures.ts`
 - 제품 Worker/SQLite 실측: `src/domains/creator/studio-csp-sut-sqlite-reader-{runtime,client,browser}.test.ts`
-- `/studio` SQLite catalog vertical slice: `src/domains/creator/studio-external-brush-product-import.test.ts`, `StudioBrushLibraryPanel.test.tsx`
+- `/studio` SQLite catalog vertical slice: `src/domains/creator/workspace/external-brush-product-import.test.ts`, `StudioBrushLibraryPanel.test.tsx`
 - 실제 Hokusai 렌더 게이트: `tests/format-gateway/external-brush-format-fidelity.test.ts`
 - 품질 원시 결과: `tests/format-gateway/results/external-brush-fidelity.json`
 - 성능 하니스/원시 결과: `tests/format-gateway/format-import-benchmark.ts`, `tests/format-gateway/results/external-format-import.json`

@@ -4,7 +4,7 @@
  * `rest * (factor - 1)` 꼴이라 중립 비율에서는 정확히 0 이 된다.
  */
 
-import type { StudioHumanoidBoneName } from "../studio-humanoid-bones";
+import type { StudioHumanoidBoneName } from "./humanoid-bones";
 import type {
   StudioVrmBoneRest,
   StudioVrmProportions,

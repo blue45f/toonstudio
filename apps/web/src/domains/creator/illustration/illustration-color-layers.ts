@@ -1,5 +1,5 @@
-import { yieldStudioMainThread } from "../studio-pixel-edit-async";
-import { studioRestrictedPaletteDistanceSq } from "../studio-restricted-palette";
+import { yieldStudioMainThread } from "../workspace/pixel-edit-async";
+import { studioRestrictedPaletteDistanceSq } from "../workspace/restricted-palette";
 
 import type { IllustrationGenerationResult } from "./illustration-generation";
 import type { IllustrationPixelLayer } from "./illustration-layer-separation";

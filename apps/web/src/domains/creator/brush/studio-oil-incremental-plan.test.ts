@@ -19,7 +19,7 @@ import {
   planOilBrushDabs,
   type FxOilDab,
   type FxOilPlanInput,
-} from "../studio-fx-brush";
+} from "../workspace/fx-brush";
 
 import { planStudioOilRibbonCarrier, studioOilRibbonProgramsForBrush } from "./studio-oil-ribbon-carrier";
 

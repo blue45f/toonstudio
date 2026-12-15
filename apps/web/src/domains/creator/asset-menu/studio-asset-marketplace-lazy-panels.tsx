@@ -1,4 +1,4 @@
-import { createStudioIntentLazyLoader } from "../studio-intent-lazy-loader";
+import { createStudioIntentLazyLoader } from "../workspace/intent-lazy-loader";
 
 import { lazyRetry } from "@/shared/lib/lazy-retry";
 

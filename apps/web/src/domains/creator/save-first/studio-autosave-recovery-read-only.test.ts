@@ -2,10 +2,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { FakeAutosaveJournal, payload, session } from "../live/studio-autosave-opfs-test-fixtures";
 import { serializeStudioAutosave, studioLifecycleAutosaveSidecarKey } from "../studio-autosave";
-import { reconcileStudioAutosaveWithOpfsPrimary } from "../studio-autosave-opfs-session";
+import { reconcileStudioAutosaveWithOpfsPrimary } from "../storage/autosave-opfs-session";
 
 import type { StudioAutosaveStorage } from "../studio-autosave";
-import type { StudioAutosaveSqlitePort, StudioAutosaveSqliteReadResult } from "../studio-autosave-sqlite-store";
+import type { StudioAutosaveSqlitePort, StudioAutosaveSqliteReadResult } from "../storage/autosave-sqlite-store";
 
 const KEY = "toonstudio-studio-autosave:v12:guest:work:recovery-read-only";
 const OLDER = "2026-07-30T01:00:00.000Z";

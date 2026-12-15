@@ -14,7 +14,7 @@ import {
   computeTurnaroundGuideLines,
   TURNAROUND_HEAD_RATIOS,
 } from "./turnaround-sheet-svg";
-import { StudioReferenceCanvasCard } from "../StudioReferenceCanvasCard";
+import { StudioReferenceCanvasCard } from "../workspace/StudioReferenceCanvasCard";
 
 describe("turnaround-sheet-svg: 캐릭터 4방향 턴어라운드 비율 시트", () => {
   it("6~8등신 선택에 따라 눈·턱·어깨·허리·무릎 기준선이 위에서 아래로 단조 증가한다", () => {

@@ -7,7 +7,7 @@ import {
 } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
-import type { StudioDocumentWorkspaceId } from "../studio-document-workspace";
+import type { StudioDocumentWorkspaceId } from "../project/document-workspace";
 
 const bi = <TKo, TEn>(ko: TKo, en: TEn): TKo =>
   translateBilingualValueForActiveLocale("StudioDocumentStagePillBar", ko, en);

@@ -3,7 +3,7 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { useState, type ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { useStudioQuickAccessSurfaceLifecycle } from "../use-studio-quick-access-surface-lifecycle";
+import { useStudioQuickAccessSurfaceLifecycle } from "../workspace/use-studio-quick-access-surface-lifecycle";
 
 function Surface({ children, onClose = () => undefined, mobile = true }: {
   children?: ReactNode; onClose?: () => void; mobile?: boolean;

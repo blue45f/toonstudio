@@ -25,7 +25,7 @@ import {
   type StudioShadingNormalField,
 } from "../studio-shading-assist";
 
-import type { StudioImageDataLike } from "../studio-filters";
+import type { StudioImageDataLike } from "../filter/filters";
 
 export interface StudioShadingShape {
   /** 둥글기 ρ 0..1 — 실루엣 팽창 섞기. */

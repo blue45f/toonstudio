@@ -1,7 +1,7 @@
 # ToonStudio Blender 5.3 Articulated Props & Character IK Socket Kit V20 — 라이선스 및 소켓 규격 고지
 
 - 라이선스: **CC0-1.0** (Public Domain Dedication)
-- 제작: ToonStudio (`scripts/blender/generate_articulated_ik_bridge_v20.py`, Blender 5.3.0)
+- 제작: ToonStudio (`scripts/blender/generate_articulated_ik_bridge.py`, Blender 5.3.0)
 - 내장 캐릭터 IK 스냅 소켓: 발 접지 `0.18m` · 손목 데스크 `0.92m`(0.18+0.74m) · 팔꿈치 난간 `1.10m` · 도어 핸들 `1.32m`
 - 검증: 매니폴드 결함 0건 · 보존 씬 5종 SHA-256 무손실 격리 검증 완료
 

@@ -57,7 +57,7 @@ const count = (prefix: string) => ALL_KEYS.filter((key) => key.startsWith(prefix
 
 const CONSUMER_SOURCES: Record<string, string> = {
   host: readSource("StudioCuttoonEditorHost.tsx"),
-  commentProjection: readSource("studio-cuttoon-edit/studio-host-comment-projection-helpers.ts"),
+  commentProjection: readSource("cuttoon-edit/studio-host-comment-projection-helpers.ts"),
   prodOps: readProdOps(),
 };
 

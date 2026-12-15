@@ -8,7 +8,7 @@
  * - PSD `vmsk` 26바이트 경로 레코드(8.24 고정소수점) 및 `ag-psd` `LayerVectorMask` 라운드트립
  */
 import type { BezierKnot, BezierPath, BooleanOperation, LayerVectorMask } from "ag-psd";
-import type { StudioImageDataLike } from "../studio-filters";
+import type { StudioImageDataLike } from "../filter/filters";
 
 export interface VectorMaskVec2 {
   readonly x: number;

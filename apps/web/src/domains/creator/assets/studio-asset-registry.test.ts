@@ -7,7 +7,7 @@ import {
   registerAsset,
   updateAssetUsage,
   type StudioAssetRecord,
-} from "../studio-asset-registry";
+} from "./asset-registry";
 
 describe("Studio Asset Registry & Recipe Bundler", () => {
   const brushAsset: StudioAssetRecord = {

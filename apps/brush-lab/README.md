@@ -102,7 +102,7 @@ scripts/                브라우저 프로브(browser-probe.mjs·browser-probe.
 `mpm-paint`·`bristle-pbd`·`bristle-rapier`는 레지스트리에서 `maturity: "experimental"`이다(생략 = stable). 검증 범위는 **Node 22 단일 스레드 측정이 중심**이고 브라우저는 소프트웨어 렌더러(SwiftShader) 스모크만 했으며(아래 브라우저 확인 단락), 성능·결정성·실기기·GPU·교차 머신·실펜 손맛은 미검증이다.
 그래서 **인증 판정(PASS/FAIL) 집계에서 제외**한다: A/B 비교의 종합 판정은 "인증 제외(실험)"로 바뀌고(지표·임계값 표의 지표별 판정 셀은 "FAIL (참고)"처럼 참고용 스타일이고 원래 종합 판정은 안내 문구에 남는다), 세션 리포트 탭의 집계(PASS/FAIL/UNAVAILABLE)에는 세지 않고 "실험 레인 N건 제외"로만 센다. 레지스트리에 없는 레인(구버전 세션 등)은 성숙도를 알 수 없어 안전하게 "레인 미등록"으로 따로 센다. 리포트 원문·다운로드 JSON의 `verdict`는 성숙도를 담지 않는 원시 판정이라(스키마는 바꾸지 않았다) 실험·미등록 레인이면 원문 위와 다운로드 버튼 옆에 그 사실을 안내한다
 (`app/state/lane-maturity.ts`; 리포트 스키마는 성숙도를 담지 않아 레지스트리에서 레인 ID로 찾는다). 배지(점선 "실험")와 한글 검증 범위 설명은 그리기 화면의 엔진 선택·HUD, A/B 비교의 레인 선택기, 레인 능력 배너에 붙는다. 상세 구현 위치·실측·한계는
-[스파이크 실험 기록 8절](docs/experiments/2026-10-08-physics-input-pigment-spikes.md)이 권위다.
+[스파이크 실험 기록 8절](./docs/experiments/physics-input-pigment-spikes.md)이 권위다.
 
 | 레인 | 구현 위치 | 방식 | 인증 판정 | 알려진 한계 |
 | --- | --- | --- | --- | --- |
@@ -115,11 +115,11 @@ scripts/                브라우저 프로브(browser-probe.mjs·browser-probe.
 Rapier 첫 로드(동적 import + `RAPIER.init`) 150~190 ms(2026-10-08 5회 재측정 150.4~189.8 ms, 이전 한 번의 측정은 194 ms), 레인 `init` 2.5~3.3 ms, 256² 지그재그 `addSamples` p50은 Rapier 3.7 ms·PBD 2.4 ms다. 프로덕션 번들(`pnpm build:brush-lab`)은 Rapier를 별도 청크(3,405 kB, `gzip -9` 1,288 kB — Vite 빌드 로그의 gzip 표기는 압축 설정 차이로 1,302 kB)로 분리하고 메인 번들(gzip 326 kB)은 동적 `import()`로만 참조한다.
 
 붓털 레인 필압·프리셋 개선(BL-4a, 2026-10-10, Node 22.22 단일 스레드): 256² 가로 직선 폭(압력 0.15 / 0.5 / 1.0, 잉크 픽셀 중앙값)이 수정 전 붓펜 12/14/14·목탄 12/14/14·G펜 7/8/9 px(PBD)에서 붓펜 6/16/40·목탄 4/8/13·G펜 2/4/6 px로 바뀌어 압력 1.0 / 0.15 비가 6.67·3.25·3.00(cpu-reference 11.0·3.00·4.00)이고, 팁 지름이 같은 붓펜·목탄의 지그재그 잉크 차이가 0.15 %(10,891 vs 10,875 px)에서 151 %(19,171 vs 7,640 px)가 됐다. `addSamples` p50은 저장소 시험 환경(vitest)에서 수정 전의 0.78~1.35배(1.5배 한도 안)다. 다만 `tsx`로 직접 실행하면 그레인 응답이 켜진 연필 HB가 4~5배 느리고(원인 미규명, 브라우저 미측정) 8.5의 "환경 의존"에 적었다.
-원인·전후 표·남은 한계는 [스파이크 실험 기록 8.5](docs/experiments/2026-10-08-physics-input-pigment-spikes.md), 재측정은 `BRUSH_LAB_BRISTLE_QUALITY_OUT=<json> pnpm exec vitest run apps/brush-lab/src/lanes/physics/bristle-quality.test.ts`다. 브라우저(SwiftShader Chromium) 512²에서 두 레인·네 프리셋을 그리고 스크린샷을 열어 폭 변화와 프리셋 차이가 보임을 확인했으며(종이 그레인 알갱이는 눈으로 구분되지 않음), 실펜 압력·GPU·교차 머신은 미검증이다.
+원인·전후 표·남은 한계는 [스파이크 실험 기록 8.5](./docs/experiments/physics-input-pigment-spikes.md), 재측정은 `BRUSH_LAB_BRISTLE_QUALITY_OUT=<json> pnpm exec vitest run apps/brush-lab/src/lanes/physics/bristle-quality.test.ts`다. 브라우저(SwiftShader Chromium) 512²에서 두 레인·네 프리셋을 그리고 스크린샷을 열어 폭 변화와 프리셋 차이가 보임을 확인했으며(종이 그레인 알갱이는 눈으로 구분되지 않음), 실펜 압력·GPU·교차 머신은 미검증이다.
 
 브라우저 확인(Z-1, 2026-10-08, 헤드리스 Chromium 141 SwiftShader + Vite dev, `scripts/browser-draw-probe.mjs`의 `--lane`·`--input-modes`·`--compare-check`·`--rapier-delay-ms`·`--rapier-fail-check`): 세 레인 모두 마우스·펜으로 실제로 그려지고, 입력 방식 4종(1€·끈 당김·물리 펜·끔)으로 그린 스크린샷을 열어 확인했으며, 합성 `pointercancel` 뒤 문서 잉크 픽셀이 변하지 않았다(`abortStroke`).
 실험 배지와 한글 검증 범위, A/B 비교의 "인증 제외(실험)" 판정, 리포트 탭 집계 제외가 화면에 나왔다. Rapier는 모듈 요청을 늦췄을 때 "초기화 중" 문구가, **브라우저 네트워크 계층에서 요청을 차단했을 때**(로더 스텁이 아니라 실제 `import()` 실패) 사유 코드와 한글 사유가 나오고 다른 레인으로 바뀌지 않았다.
-위 표의 "브라우저 검증" 열은 레인 구현 시점의 서술이며 이 확인을 대신하지 않는다 — 이 확인은 소프트웨어 렌더러·부하 환경의 스모크라 성능·결정성·실펜 손맛·실기기 증거가 아니다. **발견한 한계와 수정(MP-2)**: `mpm-paint`를 기본 캔버스(1024×640)에서 구아슈로 약 960 px 마우스 곡선을 그리면 이 환경에서 메인 스레드가 20분 넘게 끝나지 않았다(Z-1, 512²는 완료). 근본 원인은 시뮬레이션 시계가 표본 시각(실시간)에 묶여 있고 한 호출이 따라잡는 서브스텝 수에 개수 기반 상한이 없다는 것이다: 입자가 약 5,600개(Node, 브라우저는 더 적게)를 넘어 서브스텝 1회가 dt(2.08 ms)보다 오래 걸리면 다음 프레임의 표본 간격이 직전 호출 소요만큼 벌어져 따라잡을 서브스텝이 늘고 호출이 더 길어지는 되먹임이 발산한다(Node 비용 모델 재현: 호출 68개째 한 호출이 17,665 서브스텝·54 s). 격자 순회·방출·정착·readback은 원인이 아니거나 부차적이었다(측정은 [스파이크 기록 8.4](docs/experiments/2026-10-08-physics-input-pigment-spikes.md)).
+위 표의 "브라우저 검증" 열은 레인 구현 시점의 서술이며 이 확인을 대신하지 않는다 — 이 확인은 소프트웨어 렌더러·부하 환경의 스모크라 성능·결정성·실펜 손맛·실기기 증거가 아니다. **발견한 한계와 수정(MP-2)**: `mpm-paint`를 기본 캔버스(1024×640)에서 구아슈로 약 960 px 마우스 곡선을 그리면 이 환경에서 메인 스레드가 20분 넘게 끝나지 않았다(Z-1, 512²는 완료). 근본 원인은 시뮬레이션 시계가 표본 시각(실시간)에 묶여 있고 한 호출이 따라잡는 서브스텝 수에 개수 기반 상한이 없다는 것이다: 입자가 약 5,600개(Node, 브라우저는 더 적게)를 넘어 서브스텝 1회가 dt(2.08 ms)보다 오래 걸리면 다음 프레임의 표본 간격이 직전 호출 소요만큼 벌어져 따라잡을 서브스텝이 늘고 호출이 더 길어지는 되먹임이 발산한다(Node 비용 모델 재현: 호출 68개째 한 호출이 17,665 서브스텝·54 s). 격자 순회·방출·정착·readback은 원인이 아니거나 부차적이었다(측정은 [스파이크 기록 8.4](./docs/experiments/physics-input-pigment-spikes.md)).
 수정은 개수 기반 결정적 예산(`Mpm2D.setWorkBudget`, 레인 `MPM_LANE_WORK_BUDGET_PER_CALL`·`MPM_LANE_SETTLE_WORK_BUDGET`)과 활성 타일 격자·영역 밖 행 컬링이며 걸리면 영수증·HUD에 한글 사유로 드러난다. 수정 뒤 같은 환경에서 1024×640 구아슈 곡선이 입력~합성 12~17 s(프로브 자체 오버헤드가 지배: 같은 프로브에서 wasm-cpu도 17 s)에 끝나고 `pointercancel`·빠른 획·PNG 저장도 통과했다. 호출당 예산은 호출 단위라 **예산이 걸릴 때만** `addSamples`를 나누는 방식이 결과에 들어가며(걸리지 않으면 분할 = 일괄), 1024×640은 `init`에서 거부하지 않는다(512²와 같은 수준이고 입자 수는 캔버스 면적이 아니라 획이 정한다). 브라우저 회귀 확인은 `BRUSH_LAB_BROWSER_PROBE=1 TMPDIR=/tmp timeout 600 node apps/brush-lab/scripts/browser-draw-probe.mjs --lane mpm-paint --presets gouache --max-stroke-ms 300000 [--mouse-gap-ms 250]`이다(획이 한도 안에 끝나지 않으면 실패로 중단하고 획마다 소요·HUD를 요약에 남긴다).
 
 레인이 unavailable이면 UI 배너와 셀렉터에 사유 코드(`webgpu-api-unavailable`, `dom-unavailable`, `not-implemented` 등)를
@@ -341,7 +341,7 @@ SP-C의 지터(0.738 → 0.112)와 수치가 조금 다른 것은 이쪽이 앱�
 `docs/evidence/brush-lab/`에 커밋 → `src/engine` → `packages/studio-brush-engine-sumi` 추출(경계 테스트·서비스 패키지 미의존) →
 `apps/web` 레인 연결 PR(엔진 레지스트리 descriptor·라이선스 게이트·ADR-0018 단일 선택) → 회귀 게이트(픽셀 해시·δ48·성능 p95).
 상세는 [승격 프로세스 초안](docs/drafts/brush-lab-promotion-process.md), 설계는
-[Sumi 엔진 아키텍처 초안](docs/drafts/brush-lab-sumi-engine-architecture-2026-10-01.md), 증거 디렉터리 규약은
+[Sumi 엔진 아키텍처 초안](./docs/drafts/brush-lab-sumi-engine-architecture.md), 증거 디렉터리 규약은
 [증거 README 초안](docs/drafts/evidence-brush-lab-README.md), 결정 기록은
 [ADR-0026](../../docs/adr/0026-labs-experimental-apps-engine-selection-and-promotion.md)이다.
 

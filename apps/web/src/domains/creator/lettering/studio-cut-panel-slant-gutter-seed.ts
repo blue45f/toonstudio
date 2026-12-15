@@ -20,7 +20,7 @@ import {
   type DialogueReplaceScope,
 } from "./studio-dialogue-batch";
 import type { ParsedScriptCut, ScriptDialogueKind } from "./studio-script-to-panels-seed";
-import { isEffectivelyLocked } from "../studio-layers";
+import { isEffectivelyLocked } from "../layer/layers";
 
 export type CutPanelSlantPresetId =
   | "rect"

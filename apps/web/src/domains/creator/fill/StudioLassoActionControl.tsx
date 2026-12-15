@@ -1,5 +1,5 @@
 import { registerI18nLocaleEntries, useT } from "@/shared/lib/i18n";
-import type { StudioAdvancedFillSettings } from "../studio-advanced-fill-settings";
+import type { StudioAdvancedFillSettings } from "./advanced-fill-settings";
 
 registerI18nLocaleEntries("ko", {
   "studio.lassoEraser.action": "캔버스 동작",

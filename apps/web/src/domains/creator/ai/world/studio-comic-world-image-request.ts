@@ -1,4 +1,4 @@
-import type { ScenarioPreviewItem } from "../../studio-scenario-layout";
+import type { ScenarioPreviewItem } from "../../workspace/scenario-layout";
 import type { StudioAiResolvedImageReference } from "../studio-ai-client";
 import { captureStudioComicAuthScope } from "../studio-comic-auth-scope";
 import type { StudioComicEditorContext } from "../studio-comic-session-context";

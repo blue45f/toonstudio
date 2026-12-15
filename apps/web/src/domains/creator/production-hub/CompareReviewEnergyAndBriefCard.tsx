@@ -5,13 +5,13 @@ import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { useI18n } from "@/shared/lib/i18n-core";
 import { copyText } from "@/shared/lib/copy-text";
 
-import type { EnergyBandwidthState } from "../fresh-ideas/fresh-ideas-skill-chaining-engine";
-import { publishPaceHandoffToFreshIdeas } from "../fresh-ideas/fresh-ideas-spark-pace-bridge";
+import type { EnergyBandwidthState } from "../editorial-remix/advisory/advisory-voice-chain";
+import { publishPaceHandoffToFreshIdeas } from "../editorial-remix/pacing/spark-pace-motion-bridge";
 import {
   buildCompareReviewEnergyAndBrief,
   type CompareReviewTriagedAction,
-} from "../fresh-ideas/studio-handoff-compare-energy-brief";
-import type { StudioCommentActor, StudioCommentsDocument } from "../studio-comments";
+} from "../editorial-remix/advisory/handoff-comparison-brief";
+import type { StudioCommentActor, StudioCommentsDocument } from "../review/comments";
 import type { CompareSession } from "./compare-review-model";
 
 export interface CompareReviewEnergyAndBriefCardProps {

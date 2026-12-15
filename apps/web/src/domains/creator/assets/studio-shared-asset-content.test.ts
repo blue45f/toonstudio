@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import {
   assertStudioSharedAssetContentMatchesCatalog,
   verifyStudioSharedAssetContent,
-} from "../studio-shared-asset-content";
+} from "../workspace/shared-asset-content";
 
 import type { SharedAssetCatalogItem, SharedAssetContent } from "@/platform/creator-client";
 

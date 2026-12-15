@@ -8,7 +8,7 @@ import {
   studioLowLatencyPercentile,
   type StudioLatencyInputSample,
   type StudioLatencyPresent,
-} from "../studio-lowlatency-latency-metrics";
+} from "../workspace/lowlatency-latency-metrics";
 
 describe("studio low latency percentile", () => {
   it("uses nearest rank so every reported value was actually observed", () => {

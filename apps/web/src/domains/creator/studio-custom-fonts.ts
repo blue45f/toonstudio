@@ -15,7 +15,7 @@
  * 막고, 실제 디스크 여유는 OPFS quota estimator가 별도로 검사한다.
  */
 
-import { firstFontFamilyName } from "./studio-google-fonts";
+import { firstFontFamilyName } from "./workspace/google-fonts";
 
 // ── 모델 ────────────────────────────────────────────────────────────────
 

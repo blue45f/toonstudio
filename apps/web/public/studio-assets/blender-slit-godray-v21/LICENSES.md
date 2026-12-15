@@ -1,7 +1,7 @@
 # ToonStudio Blender 5.3 Slit God-Ray & Shadow Drift Sequence Kit V21 — 라이선스 및 시퀀스 고지
 
 - 라이선스: **CC0-1.0** (Public Domain Dedication)
-- 제작: ToonStudio (`scripts/blender/generate_slit_godray_sequence_v21.py`, Blender 5.3.0)
+- 제작: ToonStudio (`scripts/blender/generate_slit_godray_sequence.py`, Blender 5.3.0)
 - 시퀀스 구성: `15%`(칼날 슬릿 역광) · `65%`(확산 프리즘 돌파) · `100%`(전면 할로 실루엣)
 - 검증: 매니폴드 결함 0건 · 보존 씬 6종 SHA-256 무손실 격리 검증 완료
 

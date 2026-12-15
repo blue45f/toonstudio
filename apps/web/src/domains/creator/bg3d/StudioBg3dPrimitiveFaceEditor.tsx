@@ -2,7 +2,7 @@ import { useEffect, useEffectEvent, useId, useLayoutEffect, useRef, useState } f
 import { createPortal } from "react-dom";
 import { Redo2, Undo2, X } from "lucide-react";
 import { useT } from "@/shared/lib/i18n";
-import { activateStudioModalSheet } from "../useStudioModalSheet";
+import { activateStudioModalSheet } from "../workspace/useStudioModalSheet";
 import { StudioHybridDccViewport as Viewport } from "../hybrid-dcc/StudioHybridDccViewportCore";
 import { StudioHybridDccFaceModelingTools } from "../hybrid-dcc/StudioHybridDccFaceModelingTools";
 import { useStudioHybridDccFaceModeling } from "../hybrid-dcc/useStudioHybridDccFaceModeling";

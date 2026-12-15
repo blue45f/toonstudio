@@ -486,7 +486,7 @@ describe("Cloudflare production release gates (all child process calls mocked)",
     expect(result.status).toBe(0);
     expect(commands.map((command) => command.args)).toEqual([
       ["run", "generate:cloudflare-static-rules", "--", "--check"],
-      ["exec", "node", "scripts/verify-static-csp.mjs", "dist/index.html"],
+      ["exec", "node", "scripts/verify-static-illustration.mjs", "dist/index.html"],
       ["exec", "tsx", "scripts/prepare-cloudflare-static-assets.mts", "--check-headers"],
       ["exec", "node", "scripts/verify-static-service-worker.mjs"],
       ["exec", "node", "scripts/verify-web-release-transition.mjs", "capture", "--dist", join(directory, "dist"),
@@ -564,7 +564,7 @@ describe("Cloudflare production release gates (all child process calls mocked)",
     expect(result.stdout).toContain("reused-verified-dist");
     expect(commands.map((command) => command.args)).toEqual([
       ["run", "generate:cloudflare-static-rules", "--", "--check"],
-      ["exec", "node", "scripts/verify-static-csp.mjs", "dist/index.html"],
+      ["exec", "node", "scripts/verify-static-illustration.mjs", "dist/index.html"],
       ["exec", "tsx", "scripts/prepare-cloudflare-static-assets.mts", "--check-headers"],
       ["exec", "node", "scripts/verify-static-service-worker.mjs"],
       ["exec", "node", "scripts/verify-web-release-transition.mjs", "capture", "--dist", join(directory, "dist"),

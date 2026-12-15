@@ -2,7 +2,7 @@
 
 - 상태: 각 결함의 코드 위치·브라우저 재현 결과는 `origin/main`(`e48cdc2563227ba5dd10bd491b54977ce92b4afa`) 기준 확인된 사실(**current**)이며, 제시된 통합 diff 코드 블록은 담당 페이지/공통 컴포넌트 소유자가 충돌 없이 반영할 수 있도록 분리한 최소 패치 후보(**target**)다.
 - 기준 일자: `2026-11-07`
-- 소유 경계: 본 감사는 앱 구현(`apps/**`, `packages/**`, `config/**`, `e2e/**`)을 **READ-ONLY(0바이트 수정)** 로 유지하며, 재현 스크립트([route-inventory-audit.ts](../../scripts/accessibility-sweep-20261107/route-inventory-audit.ts), [browser-accessibility-sweep.mjs](../../scripts/accessibility-sweep-20261107/browser-accessibility-sweep.mjs))와 본 문서의 최소 패치 제안만 독점 경로에 기록한다.
+- 소유 경계: 본 감사는 앱 구현(`apps/**`, `packages/**`, `config/**`, `e2e/**`)을 **READ-ONLY(0바이트 수정)** 로 유지하며, 재현 스크립트([route-inventory-audit.ts](../../scripts/accessibility-sweep/route-inventory-audit.ts), [browser-accessibility-sweep.mjs](../../scripts/accessibility-sweep/browser-accessibility-sweep.mjs))와 본 문서의 최소 패치 제안만 독점 경로에 기록한다.
 
 ---
 
@@ -14,7 +14,7 @@
 | `GAP-A11Y-02` | High | 모바일(`320px`/`390px`) DOM 포커스 순서 | [FloatingControls.tsx](../../apps/web/src/shared/components/FloatingControls.tsx) | SC 2.4.3 Focus Order (A), SC 2.1.1 Keyboard (A) | 모바일 뷰포트(`320×844`, `390×844`)에서 `화면·언어·OST 설정` 버튼 `Enter` 실행 → 정방향 `Tab` 입력 시 펼쳐진 패널로 진입하지 못하고 외부로 이탈 |
 | `GAP-A11Y-03` | High | `200%` 확대 · `reduced-motion` · `role="switch"` | [AccessibilityLab.tsx](../../apps/web/src/domains/legal/AccessibilityLab.tsx) | SC 1.4.4 Resize Text (AA), SC 2.3.3 Animation, SC 4.1.2 Name, Role, Value (A) | `/accessibility`의 `#accessibility-text-scale` 슬라이더가 `max="160"`(160%)으로 제한되어 200% 확대를 지원하지 않으며, `PreferenceToggle`이 `SwitchIndicator`를 쓰면서 `role="switch" aria-checked` 대신 `aria-pressed`를 사용 |
 | `GAP-A11Y-04` | Medium | `aria-expanded` · `aria-controls` 상태 계약 | [AppearanceTrigger.tsx](../../apps/web/src/shared/components/appearance/AppearanceTrigger.tsx), [AppearanceDialog.tsx](../../apps/web/src/shared/components/appearance/AppearanceDialog.tsx) | SC 4.1.2 Name, Role, Value (A) | 헤더에서 `디자인 테마` 대화상자를 열면 동일 `scope`를 공유하는 플로팅 컨트롤의 `AppearanceTrigger`까지 동시에 `aria-expanded="true"`가 되며 `aria-controls` 연결이 없음 |
-| `GAP-A11Y-05` | Medium | 스튜디오 편집기 랜드마크 · 모바일 `<h1>` · 스킵 순서 | [studio-chrome-ui.tsx](../../apps/web/src/domains/creator/studio-chrome-ui.tsx), [StudioOfflinePanel.tsx](../../apps/web/src/domains/creator/offline/StudioOfflinePanel.tsx) | SC 1.3.1 Info and Relationships (A), SC 2.4.1 Bypass Blocks (A) | `/studio/canvas`에서 `<main>` 내부에 `StudioAppMenubar`(`role="banner"`)가 중첩되고, 모바일 편집기 셸에 `<h1>`이 없으며 오프라인 배너 `<summary>`가 스킵 링크보다 먼저 초점을 받음 |
+| `GAP-A11Y-05` | Medium | 스튜디오 편집기 랜드마크 · 모바일 `<h1>` · 스킵 순서 | [studio-chrome-ui.tsx](../../apps/web/src/domains/creator/workspace/chrome-ui.tsx), [StudioOfflinePanel.tsx](../../apps/web/src/domains/creator/offline/StudioOfflinePanel.tsx) | SC 1.3.1 Info and Relationships (A), SC 2.4.1 Bypass Blocks (A) | `/studio/canvas`에서 `<main>` 내부에 `StudioAppMenubar`(`role="banner"`)가 중첩되고, 모바일 편집기 셸에 `<h1>`이 없으며 오프라인 배너 `<summary>`가 스킵 링크보다 먼저 초점을 받음 |
 
 ---
 
@@ -215,7 +215,7 @@
 ### 2.5 `GAP-A11Y-05` — 스튜디오 편집기 `<main>` 내부 `role="banner"` 중첩 및 모바일 `<h1>`·스킵 링크 순서 (`Medium`)
 
 #### 현상 및 코드 원인 (`current`)
-- 위치: [studio-chrome-ui.tsx](../../apps/web/src/domains/creator/studio-chrome-ui.tsx) 296~350행 (`StudioAppMenubar`), [StudioOfflinePanel.tsx](../../apps/web/src/domains/creator/offline/StudioOfflinePanel.tsx)
+- 위치: [studio-chrome-ui.tsx](../../apps/web/src/domains/creator/workspace/chrome-ui.tsx) 296~350행 (`StudioAppMenubar`), [StudioOfflinePanel.tsx](../../apps/web/src/domains/creator/offline/StudioOfflinePanel.tsx)
 - `StudioAppMenubar`(317행)가 `<main id="main-content">` 자손이면서도 `role="banner"`를 선언하여 HTML/ARIA 명세상 문서 최상위에만 허용되는 배너 랜드마크 규칙(`landmark-banner-is-top-level`)에 위배된다.
 - 모바일 뷰포트(`320×844`, `390×844`) 편집기 셸에서는 시각적 공간을 아끼기 위해 제목 요소가 생략되어 `<h1>`이 존재하지 않으며(`page-has-heading-one`), 오프라인 상태 안내(`StudioOfflinePanel`)의 `<summary>`가 `nav[aria-label="작업 영역 바로가기"]` 스킵 링크보다 먼저 Tab 초점을 받는다.
 

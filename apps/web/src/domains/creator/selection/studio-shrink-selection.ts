@@ -1,4 +1,4 @@
-import { tryWasmShrinkSelectionMask } from "../wasm64-runtime-bridge/studio-wasm64-production-drawing-bridge";
+import { tryWasmShrinkSelectionMask } from "../wasm64/runtime-bridge/studio-wasm64-production-drawing-bridge";
 /**
  * Studio Shrink Selection — CSP `축소 선택(Shrink selection, var 151)` 및
  * `참조 레이어 틈 닫기 자동 선택(Reference-Layer Gap-Closing Auto Select, vars 22/23/459)` 순수 엔진.

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
-import { waitForStudioCaptureReady } from "../studio-capture-readiness";
-import { BrushStudioV6LegacyPigmentMigrationRequiredError } from "../brush-lab/brush-studio-v6-legacy-pigment";
+import { waitForStudioCaptureReady } from "../workspace/capture-readiness";
+import { BrushStudioV6LegacyPigmentMigrationRequiredError } from "../brush/stroke-sandbox/brush-studio-legacy-pigment";
 
 const legacy = { id: "previous-pigment", type: "draw", kind: "freehand", brushEnginePrograms: {
   material: { version: 2, runtime: { bindings: [{ providerId: "mixbox-js-v2" }] } },

@@ -12,10 +12,10 @@ import { refineStudioDrawElementWithPaper } from "./brush/studio-paper-vector-do
 import {
   combineStudioShapesWithCanvasKit,
 } from "./render/studio-canvaskit-path-boolean-document-adapter";
-import { hasTrack, removeTrack, type AnimationTimelineDoc } from "./studio-anim-tracks";
-import { selectionShapeForIds, type GroupSelectionState } from "./studio-group-selection";
-import { uid } from "./studio-id";
-import { isEffectivelyLocked, type LayerGroup } from "./studio-layers";
+import { hasTrack, removeTrack, type AnimationTimelineDoc } from "./timeline/anim-tracks";
+import { selectionShapeForIds, type GroupSelectionState } from "./workspace/group-selection";
+import { uid } from "./workspace/studio-id";
+import { isEffectivelyLocked, type LayerGroup } from "./layer/layers";
 import {
   drawElToStudioPathBooleanSpec,
   studioPathBooleanOpLabel,
@@ -25,12 +25,12 @@ import {
   type StudioPathBooleanOp,
   type StudioPathBooleanShapeSpec,
 } from "./studio-path-boolean";
-import { studioVectorAsyncCommandStaleReason } from "./studio-vector-async-command-guard";
+import { studioVectorAsyncCommandStaleReason } from "./drawing/vector-async-command-guard";
 
-import type { StudioEditorMutationTicket } from "./studio-editor-scope";
+import type { StudioEditorMutationTicket } from "./workspace/editor-scope";
 import type { DrawEl, El } from "./studio-element-model";
-import type { PageState } from "./studio-page-state";
-import type { StudioQualityWorkerClient } from "./studio-quality-worker-client";
+import type { PageState } from "./project/page-state";
+import type { StudioQualityWorkerClient } from "./workspace/quality-worker-client";
 import { frozenStatus6Text } from "./status-i18n/studio-runtime-ops-status-i18n";
 import {
   resolveStudioPathBooleanReasonCode,
@@ -434,7 +434,7 @@ export function createStudioPageVectorOps(
       const top = indexed[1]!.el; // 위
       const baseSpec = drawElToStudioPathBooleanSpec(base)!;
       const topSpec = drawElToStudioPathBooleanSpec(top)!;
-      const qualityModule = await import("./studio-quality-worker-client");
+      const qualityModule = await import("./workspace/quality-worker-client");
       if (
         controller.signal.aborted
         || !pathBooleanActiveRef.current
@@ -672,7 +672,7 @@ export function createStudioPageVectorOps(
     } as const;
     setPathBooleanBusy(true);
     try {
-      const { combineStudioShapesSync } = await import("./studio-pathfinder-boolean-adapter");
+      const { combineStudioShapesSync } = await import("./drawing/pathfinder-boolean-adapter");
       const result = combineStudioShapesSync(
         baseSpec,
         topSpec,

@@ -19,7 +19,7 @@ import { planStudioDynamicBrushRender } from "../studio-dynamic-brush-render-pla
 import {
   planStudioWebDrawingKitOwnedDabs,
   STUDIO_WEB_DRAWING_KIT_OWNED_BRUSH_IDS,
-} from "../studio-web-drawing-stroke-bridge";
+} from "../workspace/web-drawing-stroke-bridge";
 
 import type { StudioDynamicBrushDab } from "../brush/studio-brush-dynamics";
 import type { DrawEl } from "../studio-element-model";

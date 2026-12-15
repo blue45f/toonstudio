@@ -6,13 +6,13 @@ import {
   filterStudioInsertHubEntriesByIntent,
   reconcileStudioAssetComparisonIds,
   toggleStudioAssetComparisonId,
-} from "../studio-asset-workspace-decision";
+} from "../assets/asset-workspace-decision";
 
 import type {
   StudioInsertHubAssetEntry,
   StudioInsertHubEntry,
-} from "../studio-insert-hub-model";
-import type { StudioUnifiedAssetItem } from "../studio-unified-asset-catalog";
+} from "../workspace/insert-hub-model";
+import type { StudioUnifiedAssetItem } from "../workspace/unified-asset-catalog";
 
 type LocalItemOptions = {
   readonly caution?: boolean;

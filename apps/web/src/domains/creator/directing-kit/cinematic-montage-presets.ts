@@ -7,11 +7,11 @@
  * - 순수 OKLCH 색상 · 결정적 계산 · Web Storage 0건
  */
 
-import type { ActionFxPresetId } from "../action-fx-procedural-lab/action-fx-vector-engine";
+import type { ActionFxPresetId } from "../action-fx-procedural/action-fx-vector-engine";
 import type {
   StudioAnimaticCameraEasing,
   StudioAnimaticTransitionKind,
-} from "../studio-animatic-timeline";
+} from "../timeline/animatic-timeline";
 
 export const MOBILE_VIEWPORT_WIDTH_PX = 390;
 export const MOBILE_VIEWPORT_HEIGHT_PX = 844;

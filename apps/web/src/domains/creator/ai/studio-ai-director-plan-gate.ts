@@ -6,7 +6,7 @@
  * - `CharacterCanonSheet`와 대본 화자명을 자동 매칭해 수동 프롬프트 복사 없이 외형·의상·특징 가드를 바인딩한다.
  * - Google Flow/LTX 식 직전 승인 컷의 후보 이미지를 다음 컷 시각 연속성 앵커로 참조할 수 있게 정규화한다.
  */
-import type { ScenarioPreviewItem } from "../studio-scenario-layout";
+import type { ScenarioPreviewItem } from "../workspace/scenario-layout";
 import type { CharacterCanonSheet } from "./canon/studio-character-canon";
 import { compileCanonScenePrompt } from "./canon/studio-character-canon-prompt";
 import { analyzeStudioAiComicDirectorQuality } from "./studio-ai-comic-director";

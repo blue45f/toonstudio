@@ -17,7 +17,7 @@ import {
   type StudioWasm64HotpathRuntime,
   type Wasm64CpuTier,
   type Wasm64HotpathBackendMode,
-} from "../wasm64-runtime-bridge";
+} from "../wasm64/runtime-bridge";
 
 export type StudioWasmAcceleratedFilterKind =
   | "unsharp-mask"

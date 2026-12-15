@@ -61,7 +61,7 @@ export const EXTENDED_ENGINE_METRICS: readonly ExtendedEngineMetricItem[] = [
     evidencePaths: [
       "apps/web/src/domains/creator/giga-canvas-virtual-swap/giga-canvas-swap-engine.ts",
       "apps/web/src/domains/creator/giga-canvas-virtual-swap/giga-canvas-tile-codec.ts",
-      "apps/web/src/domains/creator/studio-dag-timeline-and-cut-patch/hash-dag-layer-timeline-and-otio.ts",
+      "apps/web/src/domains/creator/dag-timeline-cut-patch/hash-dag-layer-timeline-and-otio.ts",
     ],
   },
   {
@@ -88,7 +88,7 @@ export const EXTENDED_ENGINE_METRICS: readonly ExtendedEngineMetricItem[] = [
     evidencePaths: [
       "apps/web/src/domains/creator/filter/gallery/studio-filter-gallery-engine.ts",
       "apps/web/src/domains/creator/render/studio-webgpu-km7-spectral-core.ts",
-      "apps/web/src/domains/creator/imaging-pro/studio-separable-frequency-separation.ts",
+      "apps/web/src/domains/creator/raster-imaging/studio-separable-frequency-separation.ts",
     ],
   },
   {
@@ -115,7 +115,7 @@ export const EXTENDED_ENGINE_METRICS: readonly ExtendedEngineMetricItem[] = [
     evidencePaths: [
       "apps/web/src/domains/creator/live/studio-crdt-document.ts",
       "apps/web/src/domains/creator/studio-opfs-filesystem.ts",
-      "apps/web/src/domains/creator/studio-workspace-sqlite-runtime.ts",
+      "apps/web/src/domains/creator/project/workspace-sqlite-runtime.ts",
     ],
   },
   {
@@ -141,11 +141,11 @@ export const EXTENDED_ENGINE_METRICS: readonly ExtendedEngineMetricItem[] = [
     },
     evidencePaths: [
       "apps/web/src/domains/creator/studio-psd-adjustment-import.ts",
-      "apps/web/src/domains/creator/studio-interchange-capability-clip.ts",
+      "apps/web/src/domains/creator/workspace/interchange-capability-clip.ts",
       "apps/web/src/domains/creator/bg3d/studio-bg3d-skp-converter.ts",
       "apps/web/src/domains/creator/vrm/studio-vrm-export-glb-container.ts",
       "apps/web/src/domains/creator/virtual-space/three/studio-virtual-space-three-vrma-emotes.ts",
-      "apps/web/src/domains/creator/studio-dag-timeline-and-cut-patch/otio-vertical-cut-bridge.ts",
+      "apps/web/src/domains/creator/dag-timeline-cut-patch/otio-vertical-cut-bridge.ts",
     ],
   },
   {

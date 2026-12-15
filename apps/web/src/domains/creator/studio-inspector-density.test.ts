@@ -30,7 +30,7 @@ import {
   STUDIO_INSPECTOR_DEFAULT_BUDGET,
   STUDIO_INSPECTOR_DENSITY,
 } from "./studio-inspector-density";
-import { STUDIO_SEARCH_CORPUS_BY_ID } from "./studio-search-corpus";
+import { STUDIO_SEARCH_CORPUS_BY_ID } from "./workspace/search-corpus";
 
 import type { StudioInspectorPanelId } from "./studio-inspector-density";
 
@@ -65,7 +65,7 @@ const PANEL_SOURCE_FILES: Readonly<Record<StudioInspectorPanelId, readonly strin
     "StudioInspectorTypographySection.tsx",
     "lettering/StudioAdvancedTypographyControls.tsx",
     "StudioInspectorOrderAlignSection.tsx",
-    "StudioFigmaDesignPanel.tsx",
+    "StudioAutolayoutDesignPanel.tsx",
   ],
   "tool-properties": [
     "StudioInspectorDrawingSection.tsx",

@@ -5,7 +5,7 @@ import {
   exportStudioInkMl,
   importStudioInkMl,
   studioInkMlFileName,
-} from "../studio-inkml-interchange";
+} from "../workspace/inkml-interchange";
 
 import type { DrawEl } from "../studio-element-model";
 

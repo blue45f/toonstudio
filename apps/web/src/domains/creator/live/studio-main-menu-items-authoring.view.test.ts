@@ -4,11 +4,11 @@ import type { StudioMainMenuItemContext } from "../studio-main-menu-contract";
 import {
   STUDIO_SHELL_FLOATING_LAYOUT_OPEN_EVENT,
   buildStudioViewSurfaceMenuItems,
-} from "../studio-main-menu-items-authoring";
+} from "../workspace/main-menu-items-authoring";
 import {
   getStudioViewInspectionSnapshot,
   resetStudioViewInspectionStateForTests,
-} from "../studio-view-inspection-store";
+} from "../workspace/view-inspection-store";
 
 describe("studio view surface menu", () => {
   beforeEach(() => {

@@ -4,11 +4,11 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { MemoryRouter, useLocation, useNavigate } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { EXAMPLE_PROJECT_ID } from "../studio-example-project-content";
-import { SAMPLE_PROJECT_ID } from "../studio-sample-manuscript-content";
+import { EXAMPLE_PROJECT_ID } from "../workspace/example-project-content";
+import { SAMPLE_PROJECT_ID } from "../workspace/sample-manuscript-content";
 import { ActiveProjectContextBridge } from "./ActiveProjectContextBridge";
 
-import type { StudioProjectLibraryEntry } from "../studio-project-library-store";
+import type { StudioProjectLibraryEntry } from "../project/project-library-store";
 import type { AnchorHTMLAttributes, PropsWithChildren } from "react";
 
 const CONTEXT_KEY = "toonstudio:active-project-context:v1";

@@ -9,9 +9,9 @@ on:
       - apps/web/src/domains/legal/**
       - packages/core/src/legal-policy.ts
       - apps/web/src/domains/creator/studio-editor-document-source*
-      - apps/web/src/domains/creator/studio-project-document-store.ts
-      - apps/web/src/domains/creator/studio-workspace-route.ts
-      - apps/web/src/domains/creator/studio-document-workspace.ts
+      - apps/web/src/domains/creator/project/project-document-store.ts
+      - apps/web/src/domains/creator/project/workspace-route.ts
+      - apps/web/src/domains/creator/project/document-workspace.ts
       - apps/web/src/domains/creator/studio-router/routes/StudioEditorRoute.tsx
       - apps/web/src/domains/creator/studio-cuttoon-editor/runtime/useStudioDocumentAccessRuntime.ts
   workflow_dispatch:

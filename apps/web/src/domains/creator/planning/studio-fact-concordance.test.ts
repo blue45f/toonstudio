@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import type { StudioStoryBible } from "../studio-story-bible";
+import type { StudioStoryBible } from "./story-bible";
 import {
   buildFactConcordance,
   factCheckRejectionReason,

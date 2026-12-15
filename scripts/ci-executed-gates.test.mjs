@@ -98,7 +98,7 @@ test("production integrity follows the real menu verifier and its CI bootstrap",
     "scripts/verify-studio-menus.mts",
     "scripts/verify-studio-menus-ci.mjs",
     "apps/web/src/domains/creator/StudioBetaNoticeGate.tsx",
-    "apps/web/src/domains/creator/studio-beta-notice-storage.ts",
+    "apps/web/src/domains/creator/workspace/beta-notice-storage.ts",
   ]) {
     assert.equal(
       productionIntegritySource.split(`      - '${path}'`).length - 1,
@@ -126,8 +126,8 @@ test("production integrity follows the real menu verifier and its CI bootstrap",
     const authorityStep = workflow.slice(start, workflow.indexOf("      - name: Build", start));
     assert.match(authorityStep, /run: \|\n {10}pnpm exec vitest run/u);
     for (const target of [
-      "apps/web/src/domains/creator/offline-branch/studio-offline-branch-runtime.test.ts",
-      "apps/web/src/domains/creator/offline-branch/studio-offline-host-integration.test.ts",
+      "apps/web/src/domains/creator/offline/branch-merge/studio-offline-branch-runtime.test.ts",
+      "apps/web/src/domains/creator/offline/branch-merge/studio-offline-host-integration.test.ts",
       "apps/web/src/domains/creator/studio-cuttoon-editor/studio-deferred-stroke-commit.test.ts",
       "scripts/verify-studio-menus.test.ts",
     ]) assert.ok(authorityStep.includes(target), `missing paired authority contract: ${target}`);
@@ -735,7 +735,7 @@ test("문서 없는 typecheck checkout도 Git 추적 정본을 확인하고 미�
 
 test("공통 scripts checkout은 Linux Chemy 골든과 selector를 다섯 shard와 preflight에 보존한다", () => {
   const inputs = [
-    "scripts/lib/studio-chemy-v1-pressure-baselines.ts",
+    "scripts/lib/studio-chemy-pressure-baselines.ts",
     "scripts/fixtures/studio-chemy-v1-pressure/linux-x64/baseline.json",
     "scripts/fixtures/studio-chemy-v1-pressure/linux-x64/low.png",
     "scripts/fixtures/studio-chemy-v1-pressure/linux-x64/high.png",
@@ -1100,7 +1100,7 @@ test("focused ToonStudio checkout includes imported metadata, validated artwork 
     "experience-v8/backdrop-neon-city.png",
   ].map((file) => `apps/web/public/assets/virtual-studio/${file}`);
   const requiredInputs = [...manifests, ...validatedArt, "apps/web/public/assets/3d/environments/bundle-v1/deploy-index.b90b58fd4c87e9fddb2e39a7f1cbeb75ce93f0bc19f4f1cc053ac696e55e377c.json"];
-  const faultEvidence = "tests/benchmarks/results/v12-runtime-fault-matrix.json";
+  const faultEvidence = "tests/benchmarks/results/runtime-fault-matrix.json";
   const unrelatedResult = "tests/benchmarks/results/unrelated-benchmark.json";
   const artwork = "apps/web/public/assets/3d/environments/unrelated-pack/large-model.glb";
   const scratch = mkdtempSync(join(tmpdir(), "toonstudio-focused-inputs-"));

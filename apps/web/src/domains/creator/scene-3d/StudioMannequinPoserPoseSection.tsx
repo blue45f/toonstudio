@@ -15,15 +15,15 @@
 import { FlipHorizontal2, PersonStanding, Pin, RotateCcw, Search, X } from "lucide-react";
 import { useMemo, useState, type ReactElement } from "react";
 
-import { STUDIO_HAND_PRESETS } from "../studio-hand-pose-scanner";
+import { STUDIO_HAND_PRESETS } from "../workspace/hand-pose-scanner";
 import { STUDIO_FOCUS_RING, StudioSectionHeader, StudioToggleChip } from "../studio-panel-ui";
-import { StudioHandPosePanel, type StudioHandPosePanelProps } from "../StudioHandPosePanel";
+import { StudioHandPosePanel, type StudioHandPosePanelProps } from "../workspace/StudioHandPosePanel";
 import {
   STUDIO_MANNEQUIN_POSE_CATEGORIES,
   type StudioMannequinPoseCategory,
 } from "./studio-mannequin-poses";
 
-import type { StudioHandPoseData } from "../studio-hand-pose-scanner";
+import type { StudioHandPoseData } from "../workspace/hand-pose-scanner";
 import {
   clearMannequinPosePresetRecent,
   readMannequinPosePresetFavorites,

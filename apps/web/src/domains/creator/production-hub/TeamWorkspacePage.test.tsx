@@ -16,7 +16,7 @@ vi.mock("@/platform/api", () => ({ getApiErrorMessage: async (_error: unknown, f
 vi.mock("./team-workspace-api", () => ({ getEffectiveOperationPolicy: mocks.operation, listTeamWorkspaces: mocks.list, getTeamWorkspace: mocks.detail,
   getTeamUsage: mocks.usage, createTeamWorkspace: mocks.create, commandTeamWorkspace: mocks.command, acceptTeamInvite: mocks.accept, previewTeamInvite: mocks.preview }));
 vi.mock("./production-dashboard-api", () => ({ listProductionProjects: mocks.projects }));
-vi.mock("../studio-team-client", () => ({ inviteStudioTeamMember: mocks.projectInvite, getStudioTeam: mocks.team }));
+vi.mock("../workspace/team-client", () => ({ inviteStudioTeamMember: mocks.projectInvite, getStudioTeam: mocks.team }));
 const workspace = { id: "team-a", name: "비공개 검수 팀", ownerUserId: "owner", role: "owner", revision: 3,
   createdAt: "2026-09-22T00:00:00Z", projectCount: 1, memberCount: 1, pendingInvites: 0 };
 function App({ path = "/production/workspaces" }: { path?: string }) {

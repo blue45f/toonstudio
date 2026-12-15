@@ -3,7 +3,7 @@
  * 흰 바탕 위 JPEG로 바꾼다. 공식 문서상 참조는 512x512보다 작아야 해서, 상한에서 8px 여유를 둔다.
  * 투명 배경 캐릭터 시트가 검게 칠해지지 않도록 흰색을 먼저 깐다. 브라우저 캔버스가 필요하다.
  */
-import type { StudioServerFreeImageReference } from "../studio-server-ai-client";
+import type { StudioServerFreeImageReference } from "../workspace/server-ai-client";
 
 const FREE_IMAGE_REFERENCE_EDGE_MARGIN = 8;
 const FREE_IMAGE_REFERENCE_JPEG_QUALITY = 0.9;

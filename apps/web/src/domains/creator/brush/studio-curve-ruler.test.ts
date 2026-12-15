@@ -13,7 +13,7 @@ import {
   secondDerivativeStudioCubicBezier,
   snapStudioCurvePoint,
   type StudioCurveRuler,
-} from "../studio-curve-ruler";
+} from "../workspace/curve-ruler";
 
 const lineRuler = (overrides: Partial<StudioCurveRuler> = {}): StudioCurveRuler => ({
   id: "curve-a",

@@ -1,5 +1,5 @@
 import { createDefaultMotionExportDeps, pickMotionVideoMime, recommendVideoBitsPerSecond, type MotionExportDeps, type MotionStreamLike } from "../export/studio-motion-export";
-import { planStudioAnimaticPreview, sampleStudioAnimaticPreview } from "../studio-animatic-timeline";
+import { planStudioAnimaticPreview, sampleStudioAnimaticPreview } from "../timeline/animatic-timeline";
 import { resolveStudioAnimaticError } from "../status-i18n/studio-producer-error-i18n";
 import { scheduleStudioAnimaticAudio } from "./studio-animatic-audio";
 import { drawStudioAnimaticFrame, type StudioAnimaticImages } from "./studio-animatic-renderer";

@@ -1,7 +1,7 @@
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 
-import { clampPanoramaRotationDegrees } from "../studio-background-3d-sky";
-import { StudioThreeDToggleControl } from "../StudioThreeDToggle";
+import { clampPanoramaRotationDegrees } from "../workspace/background-3d-sky";
+import { StudioThreeDToggleControl } from "../scene-3d/StudioThreeDToggle";
 
 import { resolveStudioBg3dAnimationDisplayTime } from "./studio-bg3d-animation-time";
 

@@ -77,7 +77,7 @@ export const ENGINEERING_ATLAS_DRAWING_DOCUMENT: readonly EngineeringAtlasEntry[
         ),
         paths: [
           `${HISTORY}#applyStudioPagesHistoryRetention`,
-          "apps/web/src/domains/creator/studio-pending-stroke-durability.ts",
+          "apps/web/src/domains/creator/workspace/pending-stroke-durability.ts",
         ],
         route: "/studio",
       },
@@ -87,7 +87,7 @@ export const ENGINEERING_ATLAS_DRAWING_DOCUMENT: readonly EngineeringAtlasEntry[
           "정리가 일어난 순간에만 '메모리 예산에 도달해 N단계를 정리했어요'라는 문장을 한 번 만들어, 스크린리더에도 같은 경고가 반복되지 않게 합니다.",
           "Builds the sentence saying the memory budget was reached and N steps were cleared only when trimming happens, so screen readers do not repeat the same warning.",
         ),
-        paths: ["apps/web/src/domains/creator/studio-history-retention-ui.ts#observeStudioHistoryRetentionAppend"],
+        paths: ["apps/web/src/domains/creator/workspace/history-retention-ui.ts#observeStudioHistoryRetentionAppend"],
         route: "/studio",
       },
       {
@@ -261,7 +261,7 @@ export const ENGINEERING_ATLAS_DRAWING_DOCUMENT: readonly EngineeringAtlasEntry[
         ),
         paths: [
           "apps/web/src/domains/creator/render/studio-tiledoc-product-island.ts",
-          "apps/web/src/domains/creator/StudioTiledDocWebGpuSurface.tsx",
+          "apps/web/src/domains/creator/workspace/StudioTiledDocWebGpuSurface.tsx",
           "apps/web/src/domains/creator/StudioRasterCrdtSurface.tsx",
         ],
         route: "/studio",
@@ -470,8 +470,8 @@ export const ENGINEERING_ATLAS_DRAWING_DOCUMENT: readonly EngineeringAtlasEntry[
         ),
         paths: [
           `${WAND}#scanMagicWandRegionFromImageData`,
-          "apps/web/src/domains/creator/studio-flood-fill.ts#scanFloodRegionMask",
-          "apps/web/src/domains/creator/studio-magic-wand-worker-client.ts",
+          "apps/web/src/domains/creator/workspace/flood-fill.ts#scanFloodRegionMask",
+          "apps/web/src/domains/creator/selection/magic-wand-worker-client.ts",
         ],
         route: "/studio",
       },
@@ -497,7 +497,7 @@ export const ENGINEERING_ATLAS_DRAWING_DOCUMENT: readonly EngineeringAtlasEntry[
         paths: [
           "apps/web/src/domains/creator/studio-opencv-selection.ts#maskToPathIR",
           "apps/web/src/domains/creator/studio-image-trace.ts",
-          "apps/web/src/domains/creator/studio-raster-vectorize-product.ts",
+          "apps/web/src/domains/creator/render/raster-vectorize-product.ts",
         ],
         route: "/studio",
       },
@@ -710,7 +710,7 @@ export const ENGINEERING_ATLAS_DRAWING_DOCUMENT: readonly EngineeringAtlasEntry[
           "합자·커닝 같은 OpenType 셰이핑용 provider로 입력 예산(폰트 32 MiB, 텍스트 65,536 코드유닛 등)을 갖췄지만, 제품 코드의 import는 없습니다.",
           "A provider for OpenType shaping such as ligatures and kerning, with input budgets (32 MiB fonts, 65,536 text code units and more), but no product code imports it.",
         ),
-        paths: ["apps/web/src/domains/creator/studio-harfbuzz-shaping-provider.ts"],
+        paths: ["apps/web/src/domains/creator/workspace/harfbuzz-shaping-provider.ts"],
       },
     ],
     samples: [

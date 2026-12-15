@@ -18,7 +18,7 @@ import {
   STUDIO_FOCUS_RING,
 } from "../studio-panel-ui";
 
-import type { StudioWorkbenchTab } from "../studio-workbench-tabs";
+import type { StudioWorkbenchTab } from "../workspace/workbench-tabs";
 import type { PromptGenreHint } from "./studio-ai-prompt-enhancer";
 import type {
   AmbientLightingTemperature,

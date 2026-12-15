@@ -26,13 +26,13 @@ vi.mock("../virtual-space/studio-virtual-space-review-invitation", async (import
   return { ...actual, verifyStudioVirtualSpaceReviewSubject: f.verify };
 });
 
-vi.mock("../review-share/StudioPinnedReviewShareManager", () => ({
+vi.mock("../review/share/StudioPinnedReviewShareManager", () => ({
   StudioPinnedReviewShareManager: ({ verified }: { readonly verified: StudioVirtualSpaceVerifiedReview }) => (
     <div>SHARE MANAGER {verified.subject.reviewId}</div>
   ),
 }));
 
-vi.mock("../review-export/StudioReviewExport", () => ({
+vi.mock("../review/export/StudioReviewExport", () => ({
   StudioReviewExport: ({ verified }: { readonly verified: StudioVirtualSpaceVerifiedReview }) => (
     <div>OFFICIAL DELIVERY {verified.subject.reviewId}</div>
   ),

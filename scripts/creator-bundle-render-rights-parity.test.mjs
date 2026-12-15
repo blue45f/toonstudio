@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 
 import { describe, expect, it } from "vitest";
 
-import { parseStudioBundleCatalog } from "../apps/web/src/domains/creator/studio-bundle-asset-delivery.ts";
+import { parseStudioBundleCatalog } from "../apps/web/src/domains/creator/workspace/bundle-asset-delivery.ts";
 import { loadPackRightsLedger } from "./lib/creator-bundle-pack-rights.mjs";
 import {
   isDraftRenderSlot,

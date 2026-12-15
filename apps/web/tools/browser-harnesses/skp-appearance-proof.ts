@@ -231,7 +231,7 @@ export async function runStudioBg3dSkpAppearanceProof(options: StudioBg3dSkpAppe
       import("openskp"), import("three"), import("three/examples/jsm/loaders/GLTFLoader.js"),
       import("../../src/domains/creator/bg3d/studio-bg3d-model-import"),
       import("../../src/domains/creator/bg3d/studio-bg3d-scene-glb-exact-images"),
-      import("../../src/domains/creator/studio-apng-encoder"), import("../../src/domains/creator/studio-background-3d-model"),
+      import("../../src/domains/creator/timeline/apng-encoder"), import("../../src/domains/creator/workspace/background-3d-model"),
     ]);
     abortIfNeeded(signal);
     const png = (rgba: Rgba) => encoder.encodeStudioBg3dSceneGlbRgbaPng({ width: 1, height: 1, rgba: Uint8Array.from(rgba), signal, maximumBytes: 4096, maximumRgbaBytes: 4 });

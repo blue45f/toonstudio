@@ -12,7 +12,7 @@ import {
   traceStudioFxLuminousRibbonPassRange,
   type StudioFxLuminousRibbonPassPlan,
   type StudioIncrementalFxLuminousRibbonBuilder,
-} from "../studio-fx-brush";
+} from "../workspace/fx-brush";
 
 import { STUDIO_BRUSH_RETAINED_DRAFT_SYMMETRY_VARIATIONS } from "./studio-brush-symmetry";
 

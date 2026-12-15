@@ -3,13 +3,13 @@
  * Separate from image `json-asset` payloads so canvas drop can open production tools.
  */
 
-import { PRIMITIVE_DEFS, type BgPrimitiveKind } from "./studio-background-3d-metadata";
+import { PRIMITIVE_DEFS, type BgPrimitiveKind } from "./workspace/background-3d-metadata";
 
 import type {
   StudioObjectInsertItem,
   StudioObjectInsertOpenTarget,
   StudioObjectInsertPlacementPlan,
-} from "./studio-object-insert-catalog";
+} from "./workspace/object-insert-catalog";
 
 export const STUDIO_OBJECT_INSERT_DRAG_MIME =
   "application/x-studio-object-insert+json" as const;

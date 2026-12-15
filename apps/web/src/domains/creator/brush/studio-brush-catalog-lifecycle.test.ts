@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { STUDIO_BEGINNER_BRUSH_IDS } from "../studio-creative-ux";
+import { STUDIO_BEGINNER_BRUSH_IDS } from "../workspace/creative-ux";
 
 import {
   STUDIO_ALL_BRUSH_CATALOG_ITEMS,

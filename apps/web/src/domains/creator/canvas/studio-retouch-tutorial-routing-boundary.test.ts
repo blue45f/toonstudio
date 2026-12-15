@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { readStudioInspectorAsideSurface } from "../read-studio-inspector-aside-source";
+import { readStudioInspectorAsideSurface } from "../workspace/read-studio-inspector-aside-source";
 
 const inspectorSource = readStudioInspectorAsideSurface();
 

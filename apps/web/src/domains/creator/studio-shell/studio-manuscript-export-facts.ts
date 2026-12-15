@@ -1,10 +1,10 @@
 import { STUDIO_CANVAS_WIDTH } from "../canvas/studio-canvas-constants";
 import { studioPageCanvasWidth } from "../canvas/studio-page-canvas-size";
 import { collectStudioProjectWorkspaceSnapshots } from "../save-first/studio-project-workspace-snapshots";
-import { readStudioProjectDocuments, type StudioProjectDocumentEntry } from "../studio-project-document-reader";
-import type { StudioExportPageFact, StudioManuscriptExportFacts } from "../studio-project-export-snapshot";
-import { readStudioProjectLibrary } from "../studio-project-library-store";
-import { resolveStudioProjectResumeTarget } from "../studio-project-resume-target";
+import { readStudioProjectDocuments, type StudioProjectDocumentEntry } from "../project/project-document-reader";
+import type { StudioExportPageFact, StudioManuscriptExportFacts } from "../project/project-export-snapshot";
+import { readStudioProjectLibrary } from "../project/project-library-store";
+import { resolveStudioProjectResumeTarget } from "../project/project-resume-target";
 import { extractPagePreflightDetails } from "./studio-manuscript-preflight-targets";
 
 function positiveIntOrFallback(value: unknown, fallback: number): number {

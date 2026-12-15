@@ -7,9 +7,9 @@ import {
   readStudioLocalizationCharacterCards,
   studioLocalizationProjectStorageKey,
   updateStudioLocalizationCharacterCards,
-} from "../studio-localization-project-store";
-import { readStudioProjectDiagnosticSource } from "../studio-project-diagnostic-source-store";
-import { updateStudioProjectStory } from "../studio-project-feature-adapters";
+} from "../localization/localization-project-store";
+import { readStudioProjectDiagnosticSource } from "../project/project-diagnostic-source-store";
+import { updateStudioProjectStory } from "../project/project-feature-adapters";
 
 import { StudioTranslationCharacterCardSection } from "./StudioTranslationCharacterCardSection";
 import { STUDIO_TRANSLATION_CARD_LIMITS } from "./studio-translation-character-card";
@@ -17,7 +17,7 @@ import { addManualStudioTranslationCard } from "./studio-translation-character-c
 import { useStudioTranslationCards } from "./use-studio-translation-cards";
 
 import type { StudioStoryBibleNarrative } from "../planning/studio-character-profile";
-import type { StudioStoryBible } from "../studio-story-bible";
+import type { StudioStoryBible } from "../planning/story-bible";
 import type { DialogueBatchItem } from "./studio-dialogue-batch";
 
 const PROJECT = "project-1";

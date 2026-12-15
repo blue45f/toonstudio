@@ -6,13 +6,13 @@ import {
   listStudioElements,
   STUDIO_ELEMENT_CATEGORY_CHIPS,
   STUDIO_ELEMENT_ITEMS,
-} from "../studio-elements-catalog";
+} from "../workspace/elements-catalog";
 import {
   loadStudioElementsRecent,
   normalizeStudioElementsRecentState,
   pushStudioElementRecent,
   rememberStudioElementRecent,
-} from "../studio-elements-recent";
+} from "../workspace/elements-recent";
 
 describe("studio-elements-catalog", () => {
   it("ships 100+ unique, self-contained vector elements", () => {

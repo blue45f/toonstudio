@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 
 import type { StudioAutoColorHintSeed } from "../studio-auto-color-hints";
-import { encodeStudioAutoColorHintImageToPngDataUrl } from "../studio-auto-color-hints-image-source";
+import { encodeStudioAutoColorHintImageToPngDataUrl } from "./auto-color-hints-image-source";
 import type { StudioAutoColorLayerPairOutput } from "./studio-auto-color-layer-pair";
 import {
   StudioAutoColorLatestController,

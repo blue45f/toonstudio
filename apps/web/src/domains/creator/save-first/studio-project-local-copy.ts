@@ -1,9 +1,9 @@
 import { createSecureRandomUuid } from "@/shared/lib/secure-random-id";
 
 import type { StudioAutosavePayload } from "../studio-autosave";
-import type { PageState } from "../studio-page-state";
-import { readStudioProjectDocuments } from "../studio-project-document-store";
-import { readStudioProjectLibrary } from "../studio-project-library-store";
+import type { PageState } from "../project/page-state";
+import { readStudioProjectDocuments } from "../project/project-document-store";
+import { readStudioProjectLibrary } from "../project/project-library-store";
 
 import { commitStudioLocalProjectCopy, type StudioProjectPackageImportOptions } from "./studio-project-package-import";
 import { readStudioSaveProfiles } from "./studio-save-profile";

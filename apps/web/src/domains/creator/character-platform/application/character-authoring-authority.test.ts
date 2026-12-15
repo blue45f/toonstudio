@@ -8,13 +8,13 @@ import {
 import {
   createCharacterDocumentV2,
   projectCharacterRecipeV1,
-} from "../document/character-document-v2";
+} from "../document/character-document";
 import {
   migrateCharacterDocumentV2ToV3,
   validateCharacterDocumentV3,
-} from "../document/character-document-v3";
+} from "../document/character-document-document";
 
-import type { CharacterRecipe } from "../../character-shaper/character-shaper-contract";
+import type { CharacterRecipe } from "../sculpt-workspace/character-sculpt-contract";
 
 const recipe: CharacterRecipe = {
   version: 1,

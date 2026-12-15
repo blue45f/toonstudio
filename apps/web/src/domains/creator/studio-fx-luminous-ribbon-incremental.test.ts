@@ -29,8 +29,8 @@ import {
   type StudioFxLuminousBrushId,
   type StudioFxLuminousRibbonPassPlan,
   type StudioFxLuminousRibbonPolygon,
-} from "./studio-fx-brush";
-import { STUDIO_MATERIAL_PRESSURE_MODEL_CANONICAL_V1 } from "./studio-material-pressure-model";
+} from "./workspace/fx-brush";
+import { STUDIO_MATERIAL_PRESSURE_MODEL_CANONICAL_V1 } from "./brush/material-pressure-model";
 
 /** 결함 재현에 쓰인 그 획 — 반지름 150 원. */
 const SAMPLE_COUNT = 360;

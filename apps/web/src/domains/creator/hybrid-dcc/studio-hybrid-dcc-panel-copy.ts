@@ -1,4 +1,4 @@
-import type { StudioDccWorkbenchMode } from "../studio-workspace-route";
+import type { StudioDccWorkbenchMode } from "../project/workspace-route";
 
 /** 3D 작업대 패널의 모드 안내·저장 상태 문구 표. 패널 본체에서 분리한 정적 데이터다. */
 

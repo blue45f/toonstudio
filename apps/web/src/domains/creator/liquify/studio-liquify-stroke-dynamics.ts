@@ -14,7 +14,7 @@
  *     반경 단위로 재므로 해상도·dab 간격이 다른 미리보기와 확정 굽기가 거의 같은 무늬를 낸다.
  * 두 값이 0(기본)이면 호출부가 이 모듈을 부르지 않아 dab 계획과 변위 필드가 이전과 바이트 단위로 같다.
  */
-import { liquifyMomentumReachPx } from "../studio-liquify-contract";
+import { liquifyMomentumReachPx } from "../filter/liquify-contract";
 
 /** dab 계획이 쓰는 모양(`studio-liquify.ts` 의 LiquifyBrushDab 과 구조가 같다). */
 export interface LiquifyStrokeDynamicsDab {

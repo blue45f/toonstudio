@@ -8,7 +8,7 @@ import {
   startStudioResidualInk,
   STUDIO_CAUSAL_INK_MAX_DABS,
   type StudioResidualInkState,
-} from "../studio-causal-ink";
+} from "../workspace/causal-ink";
 
 import {
   STUDIO_GPU_STROKE_FEED_REVISION,

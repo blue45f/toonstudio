@@ -26,7 +26,7 @@ import { useStudioHybridDccUvEditor, type StudioHybridDccUvEditorHost } from "./
 import { StudioHybridDccToonEditor } from "./materials/StudioHybridDccToonEditor";
 import { useStudioHybridDccToonEditor } from "./materials/useStudioHybridDccToonEditor";
 
-import type { StudioDccWorkbenchMode } from "../studio-workspace-route";
+import type { StudioDccWorkbenchMode } from "../project/workspace-route";
 
 // eslint-disable-next-line react-refresh/only-export-components -- preserve the public viewport projection/test contracts
 export * from "./StudioHybridDccViewportCore";

@@ -1,7 +1,7 @@
 import {
   studioSearchTextMatches,
   tokenizeStudioSearchQuery,
-} from "./studio-search-text";
+} from "./workspace/search-text";
 
 import type { StudioInspectorFocusTarget } from "./studio-inspector-focus";
 

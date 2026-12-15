@@ -1,6 +1,6 @@
 import { canonicalJson, reviewAnchorSchema, reviewPenStrokesSchema, STUDIO_REVIEW_PEN_MAX_JSON_BYTES, studioEntityIdSchema } from "@toonstudio/studio-project-model";
 import { z } from "zod";
-import type { StudioAsyncKeyValueStore } from "../studio-local-database";
+import type { StudioAsyncKeyValueStore } from "../workspace/local-database";
 import { parseStudioVirtualSpaceReviewSubject, type StudioVirtualSpaceReviewSubject } from "./studio-virtual-space-review-subject";
 
 export const draftNoteInputSchema = z.object({
@@ -90,7 +90,7 @@ export function createReviewDraftRepository(store: StudioAsyncKeyValueStore, loc
   };
 }
 export async function acquireReviewDraftRepository(): Promise<ReviewDraftRepository> {
-  const { acquireStudioLocalDatabase } = await import("../studio-local-database-runtime");
+  const { acquireStudioLocalDatabase } = await import("../workspace/local-database-runtime");
   const database = await acquireStudioLocalDatabase();
   return createReviewDraftRepository(database.asAsyncKeyValueStore("studio-private-review-drafts-v1"), async (key, action) => {
     if (typeof navigator.locks?.request !== "function") throw new Error("Private draft storage requires Web Locks");

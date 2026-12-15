@@ -7,12 +7,12 @@
 import type {
   StudioCompanionReferenceControl,
   StudioCompanionReferenceProjection,
-} from "../studio-companion-reference-projection";
+} from "../workspace/companion-reference-projection";
 import type {
   StudioCompanionReviewControl,
   StudioCompanionReviewProjection,
-} from "../studio-companion-review-projection";
-import { isValidStudioWorkspaceWorkId } from "../studio-workspace-route";
+} from "../workspace/companion-review-projection";
+import { isValidStudioWorkspaceWorkId } from "../project/workspace-route";
 
 export const STUDIO_TOOLS_COMPANION_CHANNEL = "toonstudio.studio.tools-companion.v1";
 export const STUDIO_TOOLS_COMPANION_WINDOW_NAME = "toonstudio-studio-tools";

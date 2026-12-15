@@ -3,8 +3,8 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { resetStudioFloatingSurfaceStackForTest } from "../studio-floating-surface-stack";
-import { setStudioWorkspaceArranging } from "../studio-workspace-arrangement";
+import { resetStudioFloatingSurfaceStackForTest } from "../inspector/floating-surface-stack";
+import { setStudioWorkspaceArranging } from "../project/workspace-arrangement";
 import { createStudioCharmBarStore, type StudioCharmBarStore } from "./studio-charm-bar-store";
 import { deriveHostLockFields } from "./studio-charm-fake-host.test-fixture";
 import { createStudioCharmId, normalizeStudioCharmBarState } from "./studio-charm-model";

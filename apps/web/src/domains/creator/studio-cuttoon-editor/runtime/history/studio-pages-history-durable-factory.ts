@@ -1,16 +1,16 @@
 import { calculateStudioCrc32 } from "../../../studio-crc32";
-import { acquireStudioLocalDatabase } from "../../../studio-local-database-runtime";
+import { acquireStudioLocalDatabase } from "../../../workspace/local-database-runtime";
 import { selectStudioOpfsFileSystem, type StudioOpfsFileSystemSelection } from "../../../studio-opfs-filesystem";
 import { createStudioOpfsRecoveryJournal, createStudioOpfsRecoveryJournalAdapter,
   type StudioOpfsRecoveryAppendInput, type StudioOpfsRecoveryCheckpointInput,
   type StudioOpfsRecoveryEntry, type StudioOpfsRecoveryJournalIdentity,
-  type StudioOpfsRecoveryScan, type StudioOpfsRecoveryWriterLease } from "../../../studio-opfs-recovery-journal";
+  type StudioOpfsRecoveryScan, type StudioOpfsRecoveryWriterLease } from "../../../storage/opfs-recovery-journal";
 import { createStudioOpfsRecoveryRuntime, type StudioOpfsRecoveryRuntime } from "../../../studio-opfs-recovery-runtime";
 import { createStudioPagesHistoryCommandJournal, restoreStudioPagesHistoryCommandJournal,
-} from "../../../studio-pages-history-command-journal";
-import { createStudioPagesHistorySqliteRecovery } from "../../../studio-pages-history-sqlite-recovery";
-import { requestStudioAutosaveDocumentLeadership } from "../../../studio-autosave-document-leader";
-import { StudioAutosaveDocumentBusyError } from "../../../studio-autosave-opfs-error";
+} from "../../../workspace/pages-history-command-journal";
+import { createStudioPagesHistorySqliteRecovery } from "../../../workspace/pages-history-sqlite-recovery";
+import { requestStudioAutosaveDocumentLeadership } from "../../../storage/autosave-document-leader";
+import { StudioAutosaveDocumentBusyError } from "../../../storage/autosave-opfs-error";
 import { createStudioPagesHistoryWriterSession } from "./studio-pages-history-writer-session";
 import { hashStudioPagesHistoryIdentity, studioPagesHistoryRecoveryIdentity, studioPagesHistoryRecoveryPageId, studioPagesHistoryDocumentKey } from "./studio-pages-history-recovery-identity";
 import { withStudioHistoryCleanup } from "./studio-pages-history-cleanup";

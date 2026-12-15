@@ -1,7 +1,7 @@
 import {
   resolveStudioRouteRegistration,
   type StudioRouteId,
-} from "@/domains/creator/studio-route-registry";
+} from "@/domains/creator/workspace/route-registry";
 import {
   resolveStudioRoute,
   type StudioRouteResolution,

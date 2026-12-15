@@ -1,4 +1,4 @@
-import { studioDeterministicContentId } from "../studio-deterministic-serialization";
+import { studioDeterministicContentId } from "../workspace/deterministic-serialization";
 
 export interface StudioRationalRate {
   readonly numerator: number;

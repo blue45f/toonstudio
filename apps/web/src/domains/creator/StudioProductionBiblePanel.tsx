@@ -20,9 +20,9 @@ import {
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { confirmStudioDestructiveAction } from "./studio-destructive-action-preview";
+import { confirmStudioDestructiveAction } from "./workspace/destructive-action-preview";
 import { frozenStatus3Text } from "./studio-authoring-tools-status-i18n";
-import { studioDeleteProductionBibleEntryRequest } from "./studio-destructive-command-catalog";
+import { studioDeleteProductionBibleEntryRequest } from "./workspace/destructive-command-catalog";
 import {
   addStudioProductionBibleEntry,
   createStudioProductionBibleEntryId,
@@ -45,10 +45,10 @@ import {
   type StudioProductionBibleEntryKind,
   type StudioProductionBibleEntryPatch,
   type StudioProductionBiblePersistenceBackend,
-} from "./studio-production-bible";
-import { createEmptyStudioPromisePayoffLedger } from "./studio-promise-payoff-ledger";
+} from "./workspace/production-bible";
+import { createEmptyStudioPromisePayoffLedger } from "./workspace/promise-payoff-ledger";
 import { resolveStudioProductionBibleErrorFromCause, resolveStudioProductionBibleImportError, resolveStudioProductionBibleIssue } from "./status-i18n/studio-producer-error-i18n-bible";
-import { StudioPromisePayoffLedgerPanel } from "./StudioPromisePayoffLedgerPanel";
+import { StudioPromisePayoffLedgerPanel } from "./workspace/StudioPromisePayoffLedgerPanel";
 import { StudioWorldWikiPanel } from "./StudioWorldWikiPanel";
 import {
   buildPublicWiki,
@@ -56,11 +56,11 @@ import {
   wikiSourcesFromProductionBible,
   type StudioWikiSettings,
   type StudioWikiSourceEntry,
-} from "./studio-world-wiki";
+} from "./workspace/world-wiki";
 import {
   ensureStudioWorldWikiSettings,
   writeStudioWorldWikiSettings,
-} from "./studio-world-wiki-store";
+} from "./workspace/world-wiki-store";
 
 export interface StudioProductionBibleLinkOption {
   readonly id: string;

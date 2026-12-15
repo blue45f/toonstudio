@@ -2,7 +2,7 @@ import { assertStudioCanvasDecodedImageSize, createPixelEditCanvas, loadPixelEdi
 import type { StudioBg3dOutputSettings } from "../bg3d/studio-bg3d-scene-document-types";
 import { resolveStudioLineExtractJob, studioLineExtractJobToBg3dLineSettings } from "../bg3d/studio-line-extract-pipeline";
 import type { EdgeDetectionAlgorithm } from "../scene-3d/studio-3d-line-art-extractor";
-import type { StudioPhotoDevelopPreset } from "../studio-photo-develop";
+import type { StudioPhotoDevelopPreset } from "../workspace/photo-develop";
 import { encodeStudioLtPng } from "./studio-lt-raster-output";
 
 export type StudioLineExtractMaterial =
@@ -30,7 +30,7 @@ export interface StudioLineExtractPreview {
 export async function previewStudioManuscriptLines(request: StudioLineExtractRequest): Promise<StudioLineExtractPreview> {
   const { material, signal, src, sensitivity, widthPx, algorithm, develop } = request;
   if (material.kind === "colorize-photo") {
-    const { extractLineArtOnDevice } = await import("../studio-onnx-line-extract");
+    const { extractLineArtOnDevice } = await import("../wasm64/onnx-line-extract");
     const original = await extractLineArtOnDevice(src, { sensitivity, signal });
     if (develop.id === "none") return { dataUrl: original.dataUrl };
     signal.throwIfAborted();

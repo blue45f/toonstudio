@@ -1,9 +1,9 @@
 import { Camera, Combine, FileCode2, Mountain, Compass } from "lucide-react";
 import React, { useMemo, useState } from "react";
 
-import type { BgPrimitive } from "../studio-background-3d-metadata";
+import type { BgPrimitive } from "../workspace/background-3d-metadata";
 import { StudioBg3dBackgroundObjectClusterSection } from "./StudioBg3dBackgroundObjectClusterSection";
-import { StudioBg3dSketchUpWebtoonStagingSection } from "./StudioBg3dSketchUpWebtoonStagingSection";
+import { StudioBg3dSketchUpWebtoonStagingSection } from "./StudioBg3dDirectMeshWebtoonStagingSection";
 import type { StudioBg3dInsertScenePrimitives } from "./studio-bg3d-workbench-insertion";
 import type { StudioBg3dCameraSettings } from "./studio-bg3d-scene-document-types";
 import {
@@ -17,7 +17,7 @@ import {
   inspectSketchUpManifoldSolid,
   synthesizeSketchUpTerrainPrimitives,
   type SketchUpSolidOperationKind,
-} from "./studio-bg3d-sketchup-full-engine";
+} from "./studio-bg3d-mesh-full-engine";
 
 export interface StudioBg3dSpatialModelerSectionsProps {
   readonly disabled?: boolean;

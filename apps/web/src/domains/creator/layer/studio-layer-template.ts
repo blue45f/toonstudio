@@ -14,7 +14,7 @@ import { normalizeStudioLayerExpressionColorSettings } from "./studio-layer-expr
 import { normalizeStudioLayerColor, normalizeStudioLayerRole } from "./studio-layer-navigator";
 
 import type { El } from "../studio-element-model";
-import type { LayerGroup } from "../studio-layers";
+import type { LayerGroup } from "./layers";
 import type { StudioLayerExpressionColorSettings } from "./studio-layer-expression-color";
 import type { StudioLayerColor, StudioLayerRole } from "./studio-layer-navigator";
 

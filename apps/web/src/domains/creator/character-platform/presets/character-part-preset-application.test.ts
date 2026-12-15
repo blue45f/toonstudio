@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { createCharacterDocumentV2 } from "../document/character-document-v2";
+import { createCharacterDocumentV2 } from "../document/character-document";
 import { applyCharacterPartPreset, createCharacterPartPreset } from "./character-part-preset";
 
 describe("complete preset document projection", () => {

@@ -17,7 +17,7 @@
 
 import { WebGPURenderer } from "three/webgpu";
 import { GPUFeatureName as ThreeGpuFeatures } from "three/src/renderers/webgpu/utils/WebGPUConstants.js";
-import { disposeStudioScene3dResourceOwner } from "../scene3d/studio-scene3d-resource-owner";
+import { disposeStudioScene3dResourceOwner } from "../scene-3d/core-runtime/studio-scene3d-resource-owner";
 
 import {
   STUDIO_BG3D_WEBGPU_MIN_BUFFER_SIZE,

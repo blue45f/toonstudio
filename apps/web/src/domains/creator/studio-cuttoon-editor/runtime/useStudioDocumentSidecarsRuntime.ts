@@ -15,10 +15,10 @@ import {
   composeMasterRenderElements,
   createEmptyDocumentMaster,
   type DocumentMaster,
-} from "../../studio-master-page";
+} from "../../workspace/master-page";
 import {
   createEmptyStudioPublicationAnalyticsSnapshot,
-} from "../../studio-publication-analytics-loader";
+} from "../../workspace/publication-analytics-loader";
 import {
   areStudioReferenceBoardDocumentsEqual,
   createDefaultStudioReferenceBoardDocument,
@@ -27,16 +27,16 @@ import {
 } from "../../studio-reference-board";
 import {
   createEmptyStudioReleaseScheduleSnapshot,
-} from "../../studio-release-schedule-loader";
+} from "../../workspace/release-schedule-loader";
 
 import { useStudioDocumentMutationSetter } from "./useStudioDocumentMutationSetter";
 
 import type { El } from "../../studio-element-model";
-import type { StudioPageHistoryJournal } from "../../studio-page-editor-types";
+import type { StudioPageHistoryJournal } from "../../project/page-editor-types";
 import type {
   StudioPublicationAnalyticsDocument,
-} from "../../studio-publication-analytics";
-import type { StudioReleaseSchedule } from "../../studio-release-schedule";
+} from "../../workspace/publication-analytics";
+import type { StudioReleaseSchedule } from "../../workspace/release-schedule";
 
 interface UseStudioDocumentSidecarsRuntimeOptions {
   readonly advanceStudioRevisionProjectGeneration: () => void;

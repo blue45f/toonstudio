@@ -21,7 +21,7 @@ vi.mock("./render/studio-raster-retouch-preload", () => ({
 }));
 
 const preloadStudioFilterDialog = vi.hoisted(() => vi.fn());
-vi.mock("./studio-filter-dialog-intent", () => ({
+vi.mock("./filter/filter-dialog-intent", () => ({
   useStudioFilterDialogIntent: () => preloadStudioFilterDialog,
 }));
 

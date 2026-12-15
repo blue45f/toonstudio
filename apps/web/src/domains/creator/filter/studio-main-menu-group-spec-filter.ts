@@ -8,9 +8,9 @@
  *
  * 순수 선언만 둔다 — React·브라우저·페이지 상태 없음.
  */
-import { gap, has, ours, part } from "../studio-main-menu-group-spec-model";
+import { gap, has, ours, part } from "../workspace/main-menu-group-spec-model";
 
-import type { StudioMenuGroupSpec } from "../studio-main-menu-group-spec-model";
+import type { StudioMenuGroupSpec } from "../workspace/main-menu-group-spec-model";
 
 export const STUDIO_MENU_FILTER_GROUP_SPEC: StudioMenuGroupSpec = {
   id: "filter",

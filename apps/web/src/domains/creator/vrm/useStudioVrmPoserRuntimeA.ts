@@ -13,10 +13,10 @@ import {
 } from "../brush/studio-brush-stamp-engine";
 import {
   confirmStudioDestructiveAction,
-} from "../studio-destructive-action-preview";
+} from "../workspace/destructive-action-preview";
 import {
   studioDeleteSharedPoseRequest,
-} from "../studio-destructive-command-catalog";
+} from "../workspace/destructive-command-catalog";
 
 import {
   deriveStudioVrmAvatarForgeFaceScale,

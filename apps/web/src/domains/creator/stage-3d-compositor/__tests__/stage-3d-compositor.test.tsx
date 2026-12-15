@@ -5,12 +5,12 @@ import { resolve } from "node:path";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import type { MToonMaterialLike, SceneTraverseObjectLike } from "../../studio-3d-pro/kwebtoon-npr-ink-contract";
-import { StudioScene3dCutPanel } from "../../scene3d/StudioScene3dCutPanel";
-import { StudioScene3dCutSession, type StudioScene3dCutHost } from "../../scene3d/studio-scene3d-cut-session";
-import { createStudioScene3dDocument } from "../../scene3d/studio-scene3d-document";
-import { parseStudioScene3dCutSource } from "../../scene3d/studio-scene3d-shot-versions";
-import { StudioWebAuthoringProjectV3Repository } from "../../studio-web-runtime/studio-web-authoring-project-v3-repository";
+import type { MToonMaterialLike, SceneTraverseObjectLike } from "../../scene-3d/dcc-rig-interop/kwebtoon-npr-ink-contract";
+import { StudioScene3dCutPanel } from "../../scene-3d/core-runtime/StudioScene3dCutPanel";
+import { StudioScene3dCutSession, type StudioScene3dCutHost } from "../../scene-3d/core-runtime/studio-scene3d-cut-session";
+import { createStudioScene3dDocument } from "../../scene-3d/core-runtime/studio-scene3d-document";
+import { parseStudioScene3dCutSource } from "../../scene-3d/core-runtime/studio-scene3d-shot-versions";
+import { StudioWebAuthoringProjectV3Repository } from "../../web-runtime/studio-web-authoring-project-repository";
 import { Studio3dBgCharacterCompositorPanel } from "../Studio3dBgCharacterCompositorPanel";
 import {
   COMPOSITE_BAKE_PASS_ORDER,
@@ -537,7 +537,7 @@ describe("Wave 13D: UI 렌더링 · 점진적 공개 · 접근성 · StudioScene
   it("StudioScene3dCutPanel 에서 접이식 지연 마운트로 연결되어 기본 접힘을 유지하고 열 때 합성 스테이지를 로드한다", async () => {
     const cutPanelPath = resolve(
       process.cwd(),
-      "apps/web/src/domains/creator/scene3d/StudioScene3dCutPanel.tsx",
+      "apps/web/src/domains/creator/scene-3d/core-runtime/StudioScene3dCutPanel.tsx",
     );
     const cutPanelSrc = readFileSync(cutPanelPath, "utf8");
     expect(cutPanelSrc).toContain('import("../stage-3d-compositor/Studio3dBgCharacterCompositorPanel")');

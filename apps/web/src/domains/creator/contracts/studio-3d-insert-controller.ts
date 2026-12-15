@@ -2,7 +2,7 @@ import type {
   StudioBackground3DInsertResult,
   StudioVrmPoserInsertResult,
 } from "../scene-3d/studio-3d-insert-contract";
-import type { StudioEditorMutationTicket } from "../studio-editor-scope";
+import type { StudioEditorMutationTicket } from "../workspace/editor-scope";
 
 export type Studio3dInsertMutationAdmission = (
   ticket: StudioEditorMutationTicket

@@ -8,14 +8,14 @@ import {
 import type { Camera as ThreeCamera, Object3D } from "three";
 import type { StudioBg3dMorphLayer, StudioBg3dPoseLayer } from "./studio-bg3d-scene-document";
 import type { BgViewportApi } from "./studio-bg3d-camera-application";
-import { STUDIO_3D_STAGE_LABELS } from "../studio-3d-ui/studio-3d-terminology";
+import { STUDIO_3D_STAGE_LABELS } from "../scene-3d/viewport-ui/studio-3d-terminology";
 import type { Bg3dShelfStageId } from "./StudioBg3dAssetShelf";
 import type { StudioBg3dSharedCharacterGroundingResult } from "./studio-bg3d-shared-character-grounding";
 import type {
   StudioShared3dCharacterRuntimeStatus,
   StudioShared3dCharacterSource,
   StudioShared3dCharacterTransformCommitHandler,
-} from "../studio-shared-3d-scene-bridge";
+} from "../workspace/shared-3d-scene-bridge";
 import type {
   StudioBg3dSharedStageMaterializationKind,
   StudioBg3dSharedStageMutationKind,

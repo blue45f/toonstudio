@@ -18,11 +18,11 @@ import {
 import {
   attachStudioGeneric3dWorkflowMetadata,
   parseStudioGeneric3dWorkflowMetadata,
-} from "../studio-generic-3d-workflow-metadata";
+} from "../workspace/generic-3d-workflow-metadata";
 import {
   blendStudioPoseMaterialMergePlan,
   createStudioPoseMaterialStrengthMergePlan,
-} from "../studio-pose-material-blend";
+} from "../character-platform/pose-material-blend";
 import {
   createStudioVrmExpressionApplyPlan,
 } from "../vrm/studio-vrm-expression-apply";

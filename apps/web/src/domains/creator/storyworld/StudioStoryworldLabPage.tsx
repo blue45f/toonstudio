@@ -58,7 +58,7 @@ import {
   parseStoryworldProject,
 } from "./studio-storyworld-document";
 import { projectStoryworldToStudioProjectStory } from "./studio-storyworld-project-projection";
-import { updateStudioProjectStory } from "../studio-project-feature-adapters";
+import { updateStudioProjectStory } from "../project/project-feature-adapters";
 import {
   STORYWORLD_DEMO_PROJECT,
   STUDIO_STORYWORLD_SCHEMA_VERSION,

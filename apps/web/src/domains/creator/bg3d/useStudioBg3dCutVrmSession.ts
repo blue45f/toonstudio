@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { createStudioShared3dSceneSession, type StudioShared3dSceneSession, type StudioShared3dCaptureReadiness, type StudioShared3dCharacterRuntimeStatus, type StudioShared3dCharacterSource } from "../studio-shared-3d-scene-bridge";
+import { createStudioShared3dSceneSession, type StudioShared3dSceneSession, type StudioShared3dCaptureReadiness, type StudioShared3dCharacterRuntimeStatus, type StudioShared3dCharacterSource } from "../workspace/shared-3d-scene-bridge";
 import type { StudioBg3dSceneDocument } from "./studio-bg3d-scene-document";
 
 /** 고정 캐릭터는 같은 원고·페이지의 뷰포트에서만 현재 원본을 대신한다. */

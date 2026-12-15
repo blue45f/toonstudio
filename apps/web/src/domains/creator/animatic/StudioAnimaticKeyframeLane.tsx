@@ -10,7 +10,7 @@ import {
   type StudioAnimaticCameraEasing,
   type StudioAnimaticDocument,
   type StudioAnimaticSegment,
-} from "../studio-animatic-timeline";
+} from "../timeline/animatic-timeline";
 import { cameraKeyframesToTracks, sampleCameraTracksAt } from "./animatic-keyframe-model";
 import { StudioAnimaticKeyframeCurveEditor } from "./StudioAnimaticKeyframeCurveEditor";
 

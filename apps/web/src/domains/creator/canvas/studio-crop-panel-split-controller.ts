@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 
-import type { CropAspectId, CropDragSession, CropRect } from "../studio-crop";
-import type { PanelSplitLine, PanelSplitPreview } from "../studio-panel-split";
-import type { PuppetPin } from "../studio-puppet-warp";
+import type { CropAspectId, CropDragSession, CropRect } from "../selection/crop";
+import type { PanelSplitLine, PanelSplitPreview } from "./panel-split";
+import type { PuppetPin } from "../workspace/puppet-warp";
 import type { SelectionFrame } from "../studio-selection-tools";
 
 export interface UseStudioCropPanelSplitToolsOptions {

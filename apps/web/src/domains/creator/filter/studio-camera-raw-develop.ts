@@ -5,7 +5,7 @@
  * 8색 HSL·3-휠 그레이딩·비네팅·결정적 그레인·.cube 3D LUT) + .sketch / .ai / DNG 메타·디모자이킹 어댑터.
  */
 
-import type { StudioImageDataLike } from "../studio-filters";
+import type { StudioImageDataLike } from "./filters";
 
 import { parseCubeLut, type StudioCubeLut } from "./studio-adjustment-executor";
 

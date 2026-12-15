@@ -13,7 +13,7 @@ import {
   selectionToMask,
   QUICK_MASK_MAX_DIM,
   type QuickMaskDab,
-} from "../studio-quick-mask";
+} from "../workspace/quick-mask";
 import {
   emptyPixelSelection,
   pointInSelection,

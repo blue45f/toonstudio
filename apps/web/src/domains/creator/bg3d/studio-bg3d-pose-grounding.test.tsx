@@ -8,7 +8,7 @@ import {
 import { clone } from "three/examples/jsm/utils/SkeletonUtils.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import type { BgCustomModelInstance } from "../studio-background-3d-model";
+import type { BgCustomModelInstance } from "../workspace/background-3d-model";
 import { collectStudioBg3dThreeJoints, createStudioBg3dThreePoseController } from "./studio-background-3d-rig";
 import { planBgCustomModelPoseUpdate, type CustomModelPoseUpdateInput } from "./studio-bg3d-custom-model-updaters";
 import { createStudioBg3dHistorySnapshot, type StudioBg3dHistorySnapshot } from "./studio-bg3d-editor-derivations";

@@ -2,7 +2,7 @@ import {
   getStudioHumanoidBoneDescriptor,
   isStudioHumanoidBoneName,
   type StudioHumanoidBoneName,
-} from "../studio-humanoid-bones";
+} from "./humanoid-bones";
 
 import type {
   DirectionTarget,

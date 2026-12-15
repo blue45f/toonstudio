@@ -1,5 +1,5 @@
 /** Shared SQLite/OPFS authority; no browser-KV or hidden persistence fallback. */
-import type { StudioLocalDatabase } from "../studio-local-database";
+import type { StudioLocalDatabase } from "../workspace/local-database";
 import type { StoryworldProject } from "./studio-storyworld-causality";
 
 export const STORYWORLD_DRAFT_NAMESPACE = "studio-storyworld-drafts-v1";
@@ -50,6 +50,6 @@ export function createStoryworldDraftStore(acquireDatabase: () => Promise<Databa
   };
 }
 export const storyworldDraftStore = createStoryworldDraftStore(async () => {
-  const { acquireStudioLocalDatabase } = await import("../studio-local-database-runtime");
+  const { acquireStudioLocalDatabase } = await import("../workspace/local-database-runtime");
   return acquireStudioLocalDatabase();
 });

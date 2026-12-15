@@ -1,7 +1,7 @@
 import { z } from "zod";
 
-import { isEffectivelyLocked, type LayerGroup } from "../studio-layers";
-import type { PageState } from "../studio-page-state";
+import { isEffectivelyLocked, type LayerGroup } from "./layers";
+import type { PageState } from "../project/page-state";
 import { captureLayerComp, STUDIO_LAYER_COMPS_MAX_COUNT, updateLayerCompWithCurrentLayers, type StudioLayerComp } from "./studio-layer-comps";
 
 const wireTextSchema = z.string().refine((value) => !value.includes("\0"));

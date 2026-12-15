@@ -9,13 +9,13 @@ import {
 import {
   replaceStudioWorkAssetSourceAcrossHistory,
   type StudioWorkAssetAdmissionCoordinator,
-} from "../studio-work-asset-admission";
-import { useStudioAutosaveDocumentRuntime } from "../useStudioAutosaveDocumentRuntime";
+} from "../project/work-asset-admission";
+import { useStudioAutosaveDocumentRuntime } from "../storage/useStudioAutosaveDocumentRuntime";
 
 import { releaseStudioLiveMutationLocks } from "./studio-live-mutation-lock-coordinator";
 
-import type { PageState } from "../studio-page-state";
-import type { StudioSharedDocument } from "../studio-shared-document-client";
+import type { PageState } from "../project/page-state";
+import type { StudioSharedDocument } from "../workspace/shared-document-client";
 import type { StudioTeamCommentLiveEvent } from "../contracts/studio-team-comment-live-event";
 import type { StudioCrdtDocument } from "./studio-crdt-document";
 import type { StudioLiveRoom } from "./studio-live-collaboration-room";

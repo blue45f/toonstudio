@@ -9,16 +9,16 @@
  * 일러스트(원본 파일을 받아 와야 함)와 효과음(텍스트 요소)은 끌어다 놓기 계약이 없어 누르기로만 붙인다.
  */
 
-import { svgToDataUrl } from "../studio-characters";
-import { writeStudioAssetDragPayload, writeStudioInsertDragPayload } from "../studio-insert-drag-writer";
-import { findStudioObjectInsertItem, planStudioObjectInsertPlacement } from "../studio-object-insert-catalog";
+import { svgToDataUrl } from "../contracts/character-model";
+import { writeStudioAssetDragPayload, writeStudioInsertDragPayload } from "../workspace/insert-drag-writer";
+import { findStudioObjectInsertItem, planStudioObjectInsertPlacement } from "../workspace/object-insert-catalog";
 import { writeStudioObjectInsertDragPayload } from "../studio-object-insert-drag";
 import {
   parseStudioAssetDragPayload,
   serializeStudioLocalAssetDragPayload,
-} from "../studio-shared-asset-drag";
+} from "../workspace/shared-asset-drag";
 
-import type { StudioWritableDataTransfer } from "../studio-insert-drag-core";
+import type { StudioWritableDataTransfer } from "../workspace/insert-drag-core";
 import type { StudioCharmDescriptor } from "./studio-charm-descriptor";
 
 export interface StudioCharmDragCanvas {

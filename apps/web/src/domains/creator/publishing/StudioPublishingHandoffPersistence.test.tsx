@@ -7,7 +7,7 @@ import { StudioPublishingCommandCenter } from "../StudioPublishingCommandCenter"
 import {
   StudioSharedDocumentAccessError,
   StudioSharedDocumentRevisionConflictError,
-} from "../studio-shared-document-client";
+} from "../workspace/shared-document-client";
 
 const DUMMY_PIXEL_DATA_URL =
   "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
@@ -40,15 +40,15 @@ vi.mock("@/platform/creator-client", () => ({
   getSeries: vi.fn(),
 }));
 
-vi.mock("../studio-publish-handoff", () => ({
+vi.mock("./publish-handoff", () => ({
   loadStudioPublishHandoffAsUploadPages: (...args: unknown[]) => mockLoadHandoff(...args),
   acquireStudioPublishHandoffRepository: () => ({
     remove: (...args: unknown[]) => mockRemoveHandoff(...args),
   }),
 }));
 
-vi.mock("../studio-shared-document-client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("../studio-shared-document-client")>();
+vi.mock("../workspace/shared-document-client", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../workspace/shared-document-client")>();
   return {
     ...actual,
     getStudioSharedDocument: (...args: unknown[]) => mockGetSharedDocument(...args),
@@ -67,7 +67,7 @@ vi.mock("../studio-upload-image-safety", () => ({
   selectStudioUploadDecodedPixelLimit: () => 16_000_000,
 }));
 
-vi.mock("../studio-image-utils", () => ({
+vi.mock("../workspace/image-utils", () => ({
   downscaleImageFile: async () => ({
     src: DUMMY_PIXEL_DATA_URL,
     width: 800,
@@ -75,8 +75,8 @@ vi.mock("../studio-image-utils", () => ({
   }),
 }));
 
-vi.mock("../studio-publication-cover", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("../studio-publication-cover")>();
+vi.mock("../workspace/publication-cover", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../workspace/publication-cover")>();
   return {
     ...actual,
     createStudioPublicationCoverDataUrl: async () => DUMMY_PIXEL_DATA_URL,

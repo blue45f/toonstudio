@@ -7,7 +7,7 @@ import {
   type StudioProfessionalBrushChannelName,
   type StudioProfessionalBrushDynamicsPlan,
   type StudioProfessionalBrushMapping,
-} from "../studio-professional-brush-dynamics";
+} from "../workspace/professional-brush-dynamics";
 
 const identityCurve = {
   interpolation: "monotone-cubic",

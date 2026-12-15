@@ -5,9 +5,9 @@ import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as authSession from "@/domains/auth/public/session/auth-session-state";
 
-import { updateStudioProjectStory } from "../studio-project-feature-adapters";
+import { updateStudioProjectStory } from "../project/project-feature-adapters";
 import { STUDIO_PROJECT_SECTION_VIEWS } from "../studio-project-views";
-import { STUDIO_FORBIDDEN_DEFAULT_UI_TERMS } from "../studio-product-ia";
+import { STUDIO_FORBIDDEN_DEFAULT_UI_TERMS } from "../workspace/product-ia";
 import {
   STUDIO_STORY_PLANNING_VIEWS,
   StudioProjectStoryPlanning,
@@ -19,8 +19,8 @@ import {
 } from "./studio-character-profile";
 import { loadFactConcordanceSideData } from "./studio-fact-concordance";
 import { readStudioForeshadowLedger } from "./studio-foreshadow-ledger";
-import * as plotrDeviceStore from "./plotr/plotr-device-store";
-import type { PlotrDocumentState } from "./plotr/plotr-types";
+import * as plotrDeviceStore from "./story-beats/story-beat-device-store";
+import type { PlotrDocumentState } from "./story-beats/story-beat-types";
 import { useStoryPlanningDocument } from "./use-story-planning-document";
 import {
   ensureStudioProjectPlanning,

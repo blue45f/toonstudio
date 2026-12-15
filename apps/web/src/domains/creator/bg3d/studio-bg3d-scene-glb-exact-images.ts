@@ -2,7 +2,7 @@
 import { unzlibSync, zlibSync } from "fflate";
 import type { Texture } from "three";
 import type { GLTFExporterPlugin } from "three/examples/jsm/exporters/GLTFExporter.js";
-import { pngChunkCrc32 } from "../studio-apng-encoder";
+import { pngChunkCrc32 } from "../timeline/apng-encoder";
 import { readStudioVrmExportGlb } from "../vrm/studio-vrm-export-glb-container";
 import { STUDIO_BG3D_GLB_MAX_JSON_BYTES } from "./studio-bg3d-glb-validation";
 

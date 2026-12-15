@@ -1,7 +1,7 @@
 import { createContext, useContext } from "react";
 
 import type { StudioLiveInviteRole } from "../live/studio-live-jam-session";
-import type { StudioDocumentWorkspaceId } from "../studio-document-workspace";
+import type { StudioDocumentWorkspaceId } from "../project/document-workspace";
 
 /**
  * Document-identity-scoped runtime published by `StudioDocumentLayout`.

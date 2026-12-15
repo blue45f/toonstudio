@@ -1,7 +1,7 @@
-import { StudioAutosaveDocumentBusyError } from "../../../studio-autosave-opfs-error";
+import { StudioAutosaveDocumentBusyError } from "../../../storage/autosave-opfs-error";
 import { withStudioHistoryCleanup } from "./studio-pages-history-cleanup";
-import type { StudioAutosaveDocumentLease } from "../../../studio-autosave-document-leader";
-import type { StudioPagesHistoryRecoveryPort } from "../../../studio-pages-history-durable-runtime";
+import type { StudioAutosaveDocumentLease } from "../../../storage/autosave-document-leader";
+import type { StudioPagesHistoryRecoveryPort } from "../../../workspace/pages-history-durable-runtime";
 
 // 같은 탭의 StrictMode 세대도 acquire→write→release 전체를 순서대로 수행한다.
 const documentWrites = new Map<string, Promise<unknown>>();

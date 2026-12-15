@@ -6,7 +6,7 @@ import {
   deepFreeze,
   isSafeNonNegativeInt,
   isSafePositiveInt,
-} from "../org-universe-and-asset-vault/org-ledger-crypto";
+} from "../organization-asset-vault/org-ledger-crypto";
 import {
   IP_SCOPE_LICENSES,
   ORGANIZATION_SCALE_LABELS_KO,

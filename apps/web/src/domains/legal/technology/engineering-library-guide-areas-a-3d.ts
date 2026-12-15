@@ -281,8 +281,8 @@ export const LIBRARY_AREA_VRM_3D: LibraryGuideArea = {
         "The production CSP has no unsafe-eval, so two pnpm patches defer glTF Transform's Function()-based image kernel and remove ktx2-encoder's new Function calls while adding mip options. Measurements use synthetic samples.",
       ),
       paths: [
-        `${CREATOR}/scene3d/specialists/specialist-assets.ts`,
-        `${CREATOR}/scene3d/specialists/specialist.worker.ts`,
+        `${CREATOR}/scene-3d/core-runtime/specialists/specialist-assets.ts`,
+        `${CREATOR}/scene-3d/core-runtime/specialists/specialist.worker.ts`,
         "patches/@gltf-transform__functions@4.4.2.patch",
       ],
       license: "MIT",
@@ -314,7 +314,7 @@ export const LIBRARY_AREA_VRM_3D: LibraryGuideArea = {
       ),
       paths: [
         `${CREATOR}/studio-manifold-mesh-provider.ts`,
-        `${CREATOR}/scene3d/specialists/specialist-csg.ts`,
+        `${CREATOR}/scene-3d/core-runtime/specialists/specialist-csg.ts`,
         "patches/manifold-3d@3.5.1.patch",
       ],
       license: "Apache-2.0",
@@ -346,8 +346,8 @@ export const LIBRARY_AREA_VRM_3D: LibraryGuideArea = {
       ),
       paths: [
         `${CREATOR}/bg3d/studio-bg3d-physics.worker.ts`,
-        `${CREATOR}/scene3d/specialists/specialist-navigation.ts`,
-        `${CREATOR}/scene3d/specialists/specialist-ik.ts`,
+        `${CREATOR}/scene-3d/core-runtime/specialists/specialist-navigation.ts`,
+        `${CREATOR}/scene-3d/core-runtime/specialists/specialist-ik.ts`,
       ],
       license: "Apache-2.0",
       status: "live",

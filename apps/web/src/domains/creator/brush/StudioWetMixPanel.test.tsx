@@ -3,8 +3,8 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { studioRetouchToolHelp } from "../studio-retouch-help";
-import { StudioWetMixPanel, type StudioWetMixPanelProps } from "../StudioWetMixPanel";
+import { studioRetouchToolHelp } from "../workspace/retouch-help";
+import { StudioWetMixPanel, type StudioWetMixPanelProps } from "../workspace/StudioWetMixPanel";
 
 import { resetStudioRebelleEnvironmentForTests as resetPaperEnvironment } from "./studio-rebelle-physics-store";
 import { getStudioWetMixModelPreference, resetStudioWetMixModelPreference } from "./studio-wet-mix-model";
@@ -417,7 +417,7 @@ describe("StudioWetMixPanel · 브라우저에 기억하는 선택", () => {
 
     // 저장소는 그대로 두고 모듈 상태만 새로 만든다 — 탭을 다시 연 것과 같다.
     vi.resetModules();
-    const reopened = await import("../StudioWetMixPanel");
+    const reopened = await import("../workspace/StudioWetMixPanel");
     expect(reopened.StudioWetMixPanel).not.toBe(StudioWetMixPanel);
     render(<reopened.StudioWetMixPanel {...baseProps()} />);
 
@@ -433,7 +433,7 @@ describe("StudioWetMixPanel · 브라우저에 기억하는 선택", () => {
   it("기억된 값을 읽을 수 없으면 다시 연 패널은 기본 선택으로 시작한다", async () => {
     window.localStorage.setItem(STUDIO_WET_MIX_PREFERENCE_STORAGE_KEY, '{"version":1,"mixModel":"oil","texture":"thick"}');
     vi.resetModules();
-    const reopened = await import("../StudioWetMixPanel");
+    const reopened = await import("../workspace/StudioWetMixPanel");
     render(<reopened.StudioWetMixPanel {...baseProps()} />);
 
     expect(screen.getByRole("button", { name: "섞는 방식: RGB 평균" }).getAttribute("aria-pressed")).toBe("true");
@@ -452,7 +452,7 @@ describe("StudioWetMixPanel · 브라우저에 기억하는 선택", () => {
   it("기억된 기록의 질감 자리에 다시 쓸 수 없는 값이 있어도, 고른 섞는 방식이 칩에 바로 반영되고 기억된다", async () => {
     window.localStorage.setItem(STUDIO_WET_MIX_PREFERENCE_STORAGE_KEY, `{"version":1,"mixModel":"ryb","texture":${DEEP}}`);
     vi.resetModules();
-    const reopened = await import("../StudioWetMixPanel");
+    const reopened = await import("../workspace/StudioWetMixPanel");
     render(<reopened.StudioWetMixPanel {...baseProps()} />);
     expect(pressedModelChips()).toEqual(["빨노파 색상환"]);
 
@@ -465,7 +465,7 @@ describe("StudioWetMixPanel · 브라우저에 기억하는 선택", () => {
   it("기억된 기록의 섞는 방식 자리에 다시 쓸 수 없는 값이 있어도, 옮긴 물감 질감 슬라이더가 바로 반영되고 기억된다", async () => {
     window.localStorage.setItem(STUDIO_WET_MIX_PREFERENCE_STORAGE_KEY, `{"version":1,"mixModel":${DEEP},"texture":{"blur":0.4}}`);
     vi.resetModules();
-    const reopened = await import("../StudioWetMixPanel");
+    const reopened = await import("../workspace/StudioWetMixPanel");
     render(<reopened.StudioWetMixPanel {...baseProps()} />);
     const sliders = screen.getAllByRole("slider") as HTMLInputElement[];
     expect(sliderLabels(sliders).slice(7, 9)).toEqual(["결 깊이", "물감 흐림"]);

@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { buildStudioModeLaunchHref, resolveStudioModeCreationPlan } from "../studio-mode-creation-plan";
+import { buildStudioModeLaunchHref, resolveStudioModeCreationPlan } from "../workspace/mode-creation-plan";
 import { defaultStudioAppSettings } from "../studio-app-settings";
-import { applyStudioLaunchDensity, readStudioLaunchDensity } from "../studio-launch-mode";
+import { applyStudioLaunchDensity, readStudioLaunchDensity } from "../workspace/launch-mode";
 import { createStudioWorkspaceDefaultState } from "../studio-workspaces";
-import { applyStudioTaskWorkspace, studioTaskWorkspaceId } from "../studio-task-workspace";
+import { applyStudioTaskWorkspace, studioTaskWorkspaceId } from "../workspace/task-workspace";
 import { isStudioDrawingEditorRoute } from "../studio-cuttoon-editor/StudioDrawingClarityPolicy";
 
 const EXPECTED = {

@@ -22,7 +22,7 @@ import {
 } from "./studio-vrm-garment-pattern";
 import { resolveGarmentPartColor, resolveGarmentPartPattern } from "./studio-vrm-wardrobe-regions";
 
-import type { GarmentPattern } from "../contracts/character-document-v3/character-garment-look";
+import type { GarmentPattern } from "../contracts/character-document/character-garment-look";
 import type { GarmentPart, WardrobeEquip } from "./studio-vrm-wardrobe";
 import type { MToonMaterial } from "@pixiv/three-vrm";
 

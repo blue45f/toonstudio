@@ -13,7 +13,7 @@ import {
   type StudioBg3dDepthArtifact,
   type StudioBg3dEmissionArtifact,
   type StudioBg3dNormalArtifact,
-} from "./studio-bg3d-artifact-capture-v2";
+} from "./studio-bg3d-artifact-capture";
 import {
   normalizeStudioBg3dWebtoonFxCaptureRequest,
   type StudioBg3dWebtoonFxPass,

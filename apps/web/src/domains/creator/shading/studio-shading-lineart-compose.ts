@@ -16,10 +16,10 @@ import {
   studioFillAffineIsPixelAligned,
   studioFillLayerToTargetMatrix,
   type StudioFillReferenceLayer,
-} from "../studio-fill-reference";
-import { loadFloodFillSourceImage } from "../studio-flood-fill";
+} from "../fill/fill-reference";
+import { loadFloodFillSourceImage } from "../workspace/flood-fill";
 
-import type { StudioImageDataLike } from "../studio-filters";
+import type { StudioImageDataLike } from "../filter/filters";
 
 export interface StudioShadingLineArtComposeInput {
   /** 대상 레이어(변형만 쓴다). */

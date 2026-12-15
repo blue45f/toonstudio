@@ -5,7 +5,7 @@ import {
   parseProductionWorkspace,
   serializeProductionWorkspace,
   type ProductionTask,
-} from "../studio-production/studio-production-workspace";
+} from "../production-workflow/studio-production-workspace";
 import {
   applyGateFollowUpSyncToWorkspace,
   buildGateFollowUpTask,

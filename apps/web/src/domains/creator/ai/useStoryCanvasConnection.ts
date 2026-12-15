@@ -36,7 +36,7 @@ export function useStoryCanvasConnection(blocked = false) {
     const canEdit = () => alive.current && latest.current.epoch === epoch && latest.current.workspaceId === scope && !latest.current.blocked
       && latest.current.bridge?.projectId === projectId && latest.current.bridge?.currentPageId === pageId;
     if (!canEdit()) return false;
-    const { importStoryPanels } = await import("../studio-cuttoon-edit/storyboard-story-import");
+    const { importStoryPanels } = await import("../cuttoon-edit/storyboard-story-import");
     if (!canEdit()) return false;
     return importStoryPanels({
       story, canvasWidth: CANVAS_W, canEdit,

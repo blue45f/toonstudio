@@ -6,7 +6,7 @@ import { StudioBg3dProSuitePanel } from "./StudioBg3dProSuitePanel";
 
 const state = vi.hoisted(() => ({ active: false, disabled: false, loaded: vi.fn() }));
 
-vi.mock("./studio-bg3d-pro-suite-runtime-context", () => ({
+vi.mock("./studio-bg3d-suite-runtime-context", () => ({
   useStudioBg3dProSuiteRuntime: () => ({
     proSuiteActive: state.active,
     disabled: state.disabled,

@@ -2,7 +2,7 @@ import type {
   StudioRasterOverlaySourceElement,
   StudioRasterOverlaySourceOperation,
 } from "../live/studio-crdt-raster-ui-bridge";
-import type { Tool } from "../studio-editor-tool-model";
+import type { Tool } from "../workspace/editor-tool-model";
 import type { StudioWebGpuCommittedPlanGates } from "./studio-webgpu-committed-plan";
 import type { StudioWebGpuViewportSurfacePlan } from "./studio-webgpu-viewport";
 

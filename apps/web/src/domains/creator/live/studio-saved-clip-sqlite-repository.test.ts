@@ -4,16 +4,16 @@ import {
   MAX_CLIPS,
   MAX_CLIP_ELEMENTS,
   serializeStudioSavedClipLibrary,
-} from "../studio-clips";
-import { openStudioLocalDatabase } from "../studio-local-database";
+} from "../workspace/clips";
+import { openStudioLocalDatabase } from "../workspace/local-database";
 import {
   createStudioSavedClipSqliteRepository,
   STUDIO_SAVED_CLIP_SQLITE_KEY,
   STUDIO_SAVED_CLIP_SQLITE_NAMESPACE,
-} from "../studio-saved-clip-sqlite-repository";
+} from "../workspace/saved-clip-sqlite-repository";
 
-import type { StudioClip } from "../studio-clips";
-import type { StudioLocalDatabase } from "../studio-local-database";
+import type { StudioClip } from "../workspace/clips";
+import type { StudioLocalDatabase } from "../workspace/local-database";
 
 const databases: StudioLocalDatabase[] = [];
 

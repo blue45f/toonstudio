@@ -8,8 +8,8 @@ import { Container } from "@/shared/components/section";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 
 
-import { parseStudioDocumentLocation } from "../studio-document-workspace";
-import { isStudioCanonicalHref } from "../studio-workspace-route";
+import { parseStudioDocumentLocation } from "../project/document-workspace";
+import { isStudioCanonicalHref } from "../project/workspace-route";
 import { StudioEditorRoute } from "../studio-router/routes/StudioEditorRoute";
 import { resolveStudioRoute } from "../studio-router/studio-route-manifest";
 import { useStudioI18nPriorityLoading } from "../studio-router/useStudioI18nPriorityLoading";

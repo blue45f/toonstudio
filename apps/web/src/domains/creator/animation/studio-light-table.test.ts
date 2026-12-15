@@ -8,7 +8,7 @@ import {
   onionSkinLayers,
   resolveOnionSkinLayerColorRgb,
   type StudioAnimFrame,
-} from "../studio-frame-animation";
+} from "../timeline/frame-animation";
 
 import {
   DEFAULT_LIGHT_TABLE_TRANSFORM,

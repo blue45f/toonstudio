@@ -76,7 +76,7 @@ describe("Studio brush browser beta admission", () => {
     expect(clearRecovery).toMatch(/return false;\s*\}\s*$/u);
 
     const autosaveRuntime = readFileSync(
-      new URL("../apps/web/src/domains/creator/studio-page-autosave-runtime.ts", import.meta.url), "utf8",
+      new URL("../apps/web/src/domains/creator/project/page-autosave-runtime.ts", import.meta.url), "utf8",
     );
     const clearStart = autosaveRuntime.indexOf("export async function clearStudioAutosaveRecord");
     const clearEnd = autosaveRuntime.indexOf("export interface StudioClearAutosaveContext", clearStart);

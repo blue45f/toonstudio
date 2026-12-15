@@ -5,7 +5,7 @@ import {
   readStudioMarketplaceSubmissionDraft,
   studioMarketplaceSubmissionStorageKey,
   writeStudioMarketplaceSubmissionDraft,
-} from "../studio-marketplace-submission-store";
+} from "./marketplace-submission-store";
 
 class MemoryStorage {
   readonly values = new Map<string, string>();

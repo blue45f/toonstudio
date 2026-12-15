@@ -7,9 +7,9 @@ import {
 import { Vector3, type Box3, type Object3D } from "three";
 import { measureStudioBg3dModelBounds } from "./studio-bg3d-model-bounds";
 import { translateCurrentStaticSourceText } from "@/shared/lib/i18n-bilingual-copy";
-import { attachStudioGeneric3dWorkflowMetadata, parseStudioGeneric3dWorkflowMetadata } from "../studio-generic-3d-workflow-metadata";
+import { attachStudioGeneric3dWorkflowMetadata, parseStudioGeneric3dWorkflowMetadata } from "../workspace/generic-3d-workflow-metadata";
 
-import type { BgCustomModelInstance } from "../studio-background-3d-model";
+import type { BgCustomModelInstance } from "../workspace/background-3d-model";
 import type { StudioBg3dModelAttachment } from "./studio-bg3d-scene-document-types";
 import type { StudioBg3dModelRootCacheEntry } from "./studio-bg3d-model-runtime-admission";
 import { isStudioBg3dEnvironmentAssetId } from "./studio-bg3d-environment-catalog";

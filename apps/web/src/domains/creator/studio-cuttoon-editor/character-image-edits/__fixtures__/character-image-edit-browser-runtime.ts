@@ -9,7 +9,7 @@ import { EMPTY_AI_CONFIGURATION, type UserAiConfiguration } from "@/shared/ai/us
 import { installAppearanceSync, setAppearanceScope, useTheme } from "@/shared/lib/theme";
 
 import type { El } from "../../../studio-element-model";
-import { parseStudioWorkspaceRoute } from "../../../studio-workspace-route";
+import { parseStudioWorkspaceRoute } from "../../../project/workspace-route";
 import type { CharacterImageEditHost } from "../character-image-edit-plan";
 
 type CharacterImageLayer = Extract<El, { type: "image" }>;
@@ -159,7 +159,7 @@ export function switchCharacterImageEditBrowserAccount() {
 }
 
 export async function serializeCharacterImageEditBrowserFixture() {
-  const { serializeStudioProjectFile, parseStudioProjectFile } = await import("../../../studio-project-file");
+  const { serializeStudioProjectFile, parseStudioProjectFile } = await import("../../../project/project-file");
   const raw = serializeStudioProjectFile({ version: 2, currentPageId: PAGE_ID, pagesList: [{
     id: PAGE_ID, elements: getCharacterImageEditBrowserSnapshot().elements, bg: "#ffffff", bgGrad: null, canvasH: 540,
   }] });

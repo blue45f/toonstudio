@@ -14,7 +14,7 @@
 | HTTP·외부 서비스·DB | `apps/api/src/platform/{http,adapters,database}/` | 요청 보안·외부 I/O·DB 연결을 UI나 순수 모델에 넣지 않음 |
 | 교차 앱 DTO·schema | `packages/contracts/`, focused Studio package의 `package.json` exports | 실제 두 번째 소비자와 실행 환경 중립성이 있을 때 승격. Web/API 내부 구현을 공용 패키지로 포장하지 않음 |
 | Studio 명령·문서 | `packages/studio-command-registry/src/index.ts`, `packages/studio-project-model/src/index.ts` | 메뉴·단축키·HUD의 같은 명령 ID, 직렬화 가능한 모델·journal 계약 재사용 |
-| 로컬 저장·동기화 | `apps/web/src/domains/creator/studio-local-database*.ts`, `apps/desktop-sync/src/` | SQLite WASM·OPFS의 문서 내구성과 클라우드 동기화·충돌 해결을 구분 |
+| 로컬 저장·동기화 | `apps/web/src/domains/creator/workspace/local-database*.ts`, `apps/desktop-sync/src/` | SQLite WASM·OPFS의 문서 내구성과 클라우드 동기화·충돌 해결을 구분 |
 | 실험·추론 | `apps/character-lab/`, `apps/brush-lab/`, `services/creator-inference/` | 실험 앱·CPU 시험을 제품 승격·GPU 운영 배포로 간주하지 않음 |
 
 [프런트 계층](../architecture/frontend-layered-architecture.md), [API 경계](../architecture/api-current-boundaries.md), [목표 모노레포](../architecture/modular-monorepo-target.md)를 현재 경로와 대조한다. `packages/domains/*`나 새로운 병렬 Studio 앱을 선제적으로 만들지 않는다. 직접 import하는 의존성은 소비 workspace에 선언한다.
@@ -55,10 +55,10 @@ UI 색상은 `apps/web/src/shared/lib/theme.ts`·`theme-presets.ts`와 [디자�
 
 렌더러의 역할은 `packages/studio-engine-registry/src/renderer-roles.ts`와 [생성 문서](../engines/renderer-roles.md)가 정본이다. Three.js·three-vrm 기본 장면과 Babylon 전문 capture pass를 임의로 뒤바꾸지 않는다.
 
-- 직렬화 가능한 3D 모델은 `packages/studio-project-model/src/ir/scene-3d-v3.ts`와 앱의 문서 변환·명령 경로를 확인한다. 렌더 객체·GPU 포인터·캐시 핸들은 저장하지 않는다.
+- 직렬화 가능한 3D 모델은 `packages/studio-project-model/src/ir/scene-3d.ts`와 앱의 문서 변환·명령 경로를 확인한다. 렌더 객체·GPU 포인터·캐시 핸들은 저장하지 않는다.
 - 무거운 기능은 기존 loader 경계에서 사용자 의도 시점에 로드한다. 타입 import 때문에 구현까지 정적 의존성으로 끌어들이지 않는다. 드로잉 입력 핫패스를 번들 크기만으로 지연시키지 않는다.
 - 공유 GPU는 `creator/render/studio-gpu-fabric.ts`의 lease를 사용한다. lease 반환은 공유 디바이스 파괴와 다르다. `device.lost`·명시적 종료·획득 도중 취소를 구분한다.
-- Scene3D는 `scene3d/studio-scene3d-resource-owner.ts`·`studio-scene3d-resource-pool.ts`의 owner·예산·멱등 해제를 재사용한다. 실패한 자원은 재사용하지 않고 GPU 작업이 끝난 뒤 반환한다. `bg3d/studio-bg3d-model-cache-residency.ts`의 캐시 수명도 함께 확인한다.
+- Scene3D는 `scene-3d/core-runtime/studio-scene3d-resource-owner.ts`·`studio-scene3d-resource-pool.ts`의 owner·예산·멱등 해제를 재사용한다. 실패한 자원은 재사용하지 않고 GPU 작업이 끝난 뒤 반환한다. `bg3d/studio-bg3d-model-cache-residency.ts`의 캐시 수명도 함께 확인한다.
 - 파일 업로드·GLB/VRM·texture는 크기·형식·외부 참조·권리와 소유권을 검증한다. 공유 자산은 마지막 소비자 이전에 dispose하지 않는다. unmount·문서 교체·재열기·취소·실패 경로에서 Worker·구독·object URL도 회수한다.
 
 권리·품질·공개 기준은 [3D 에셋 거버넌스](../architecture/studio-3d-asset-governance-v1.md)를 따른다. owner/pool의 기존 `*.test.ts`는 수명 확장의 출발점이며 실제 GPU 품질 검증을 대신하지 않는다.
@@ -90,7 +90,7 @@ pnpm validate:documentation
 pnpm typecheck
 # 아래는 예제: 변경한 계약의 기존 시험 경로를 골라 실행한다.
 pnpm exec vitest run apps/web/src/shared/lib/theme.test.ts apps/web/src/shared/lib/theme-presets.test.ts
-pnpm exec vitest run apps/web/src/domains/creator/scene3d/studio-scene3d-resource-owner.test.ts apps/web/src/domains/creator/scene3d/studio-scene3d-resource-pool.test.ts
+pnpm exec vitest run apps/web/src/domains/creator/scene-3d/core-runtime/studio-scene3d-resource-owner.test.ts apps/web/src/domains/creator/scene-3d/core-runtime/studio-scene3d-resource-pool.test.ts
 ```
 
 | 영향 | 추가 검증·증거 |

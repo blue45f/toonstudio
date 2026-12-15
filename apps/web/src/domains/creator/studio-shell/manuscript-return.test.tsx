@@ -3,8 +3,8 @@ import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { noteDocumentRoute, useTabManuscript, useTabManuscriptDetails } from "../public/manuscript-return";
-import { createStudioProjectWithInitialDocument } from "../studio-project-creation";
-import { archiveStudioProject } from "../studio-project-library-store";
+import { createStudioProjectWithInitialDocument } from "../project/project-creation";
+import { archiveStudioProject } from "../project/project-library-store";
 import { tabDocumentVisits } from "./tab-document-visit";
 import { watchManuscriptReturn } from "./watch-manuscript-return";
 

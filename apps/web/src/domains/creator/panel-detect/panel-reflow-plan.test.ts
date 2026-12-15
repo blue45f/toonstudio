@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { STUDIO_CANVAS_WIDTH } from "../canvas/studio-canvas-constants";
-import { STUDIO_PROJECT_MAX_CANVAS_HEIGHT, STUDIO_PROJECT_MAX_PAGES } from "../studio-project-file";
+import { STUDIO_PROJECT_MAX_CANVAS_HEIGHT, STUDIO_PROJECT_MAX_PAGES } from "../project/project-file";
 import {
   PANEL_REFLOW_PAGE_TARGET_HEIGHT,
   PANEL_REFLOW_STANDARD_GAP,

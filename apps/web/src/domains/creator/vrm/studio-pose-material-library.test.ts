@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { STUDIO_HUMANOID_BONE_NAMES } from "../studio-humanoid-bones";
+import { STUDIO_HUMANOID_BONE_NAMES } from "./humanoid-bones";
 import {
   STUDIO_POSE_MATERIAL_KIND,
   STUDIO_POSE_MATERIAL_VERSION,
   STUDIO_POSE_ROTATION_CONVENTION,
   type StudioPoseMaterial,
-} from "../studio-pose-material";
+} from "../character-platform/pose-material";
 import {
   EMPTY_STUDIO_POSE_MATERIAL_LIBRARY,
   EMPTY_STUDIO_POSE_MATERIAL_LIBRARY_JSON,
@@ -26,7 +26,7 @@ import {
   type StudioPoseMaterialLibraryMutationResult,
   type StudioPoseMaterialLibrarySuccess,
   type StudioPoseMaterialStorage,
-} from "../studio-pose-material-library";
+} from "../character-platform/pose-material-library";
 
 class MemoryStorage implements StudioPoseMaterialStorage {
   readonly values = new Map<string, string>();

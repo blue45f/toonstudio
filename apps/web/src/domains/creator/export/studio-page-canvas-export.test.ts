@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { runStudioExportCurrentPageToSvg, runStudioExportCurrentPageToVectorPdf } from "../studio-cuttoon-edit/studio-host-wave5-project-save-export-helpers";
+import { runStudioExportCurrentPageToSvg, runStudioExportCurrentPageToVectorPdf } from "../cuttoon-edit/studio-host-project-save-export-helpers";
 import { layoutTextInShape, readShapeFlowOutline, textWithShapeFlow } from "../lettering/studio-text-shape-flow";
 import type { DrawEl, El, ImageEl, TextEl } from "../studio-element-model";
-import { konvaGradientProps, legacyTextGradientToSpec } from "../studio-gradient-engine";
-import { parseStudioProjectFile, serializeStudioProjectFile } from "../studio-project-file";
+import { konvaGradientProps, legacyTextGradientToSpec } from "../workspace/gradient-engine";
+import { parseStudioProjectFile, serializeStudioProjectFile } from "../project/project-file";
 import { exportPageToSvg, type SvgExportPageInput } from "./studio-svg-export";
 import { studioImageLayerExportPage } from "./studio-image-layer-raster";
 

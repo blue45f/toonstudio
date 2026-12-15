@@ -10,7 +10,7 @@ import {
   createStudioTournamentRuntime,
   installStudioTournamentRuntime,
   peekStudioTournamentRuntime,
-} from "../studio-renderer-tournament-runtime";
+} from "../render/renderer-tournament-runtime";
 
 import {
   deriveStudioFilterIslandCostFingerprint,

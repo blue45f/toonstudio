@@ -10,7 +10,7 @@ import {
   DEFAULT_STUDIO_PUBLISH_COMPLIANCE,
   normalizeStudioPublishCompliance,
   type StudioPublishComplianceChecklist,
-} from "./studio-publish-compliance";
+} from "./publishing/publish-compliance";
 import {
   resolveEpisodePageOrder,
   type StudioEpisodeMetadata,

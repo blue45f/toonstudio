@@ -1,10 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { CHARACTER_SLOT_KINDS } from "../../character-shaper/character-shaper-contract";
+import { CHARACTER_SLOT_KINDS } from "../sculpt-workspace/character-sculpt-contract";
 import {
   createCharacterDocumentV2,
   projectCharacterRecipeV1,
-} from "../document/character-document-v2";
+} from "../document/character-document";
 import {
   applyCharacterPartPreset,
   createCharacterPartPreset,
@@ -12,7 +12,7 @@ import {
 } from "./character-part-preset";
 import { createCharacterPartPresetStore } from "./character-part-preset-store";
 
-import type { CharacterRecipe } from "../../character-shaper/character-shaper-contract";
+import type { CharacterRecipe } from "../sculpt-workspace/character-sculpt-contract";
 
 function recipe(eyes: string): CharacterRecipe {
   return {

@@ -4,7 +4,7 @@ import {
   clearStudioCanvas2dDabSurface,
   renderStudioCanvas2dDabSurface,
   type StudioCanvas2dDabViewport,
-} from "../studio-canvas2d-dab-surface";
+} from "../canvas/canvas2d-dab-surface";
 
 import type {
   StudioGpuDab,

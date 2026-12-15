@@ -3,7 +3,7 @@ import {
   attachStudioSharedPointerRingConsumer,
   type StudioPointerSampleRole,
   type StudioSharedPointerRingConsumer,
-} from "../studio-shared-pointer-ring-buffer";
+} from "../workspace/shared-pointer-ring-buffer";
 
 import {
   STUDIO_ENGINE_EXECUTION_PROFILE,

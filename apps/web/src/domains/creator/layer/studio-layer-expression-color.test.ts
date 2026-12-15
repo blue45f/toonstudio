@@ -9,7 +9,7 @@ import {
   normalizeStudioLayerExpressionColorSettings,
 } from "./studio-layer-expression-color";
 
-import type { StudioImageDataLike } from "../studio-filters";
+import type { StudioImageDataLike } from "../filter/filters";
 
 function createImage(
   width: number,

@@ -5,22 +5,22 @@ import {
   executeAndCertifyStudioFirstPartyInkCodec,
   studioFirstPartyInkCodecCertificationScope,
   verifyStudioFirstPartyInkCertifiedExecution,
-} from "../studio-first-party-ink-codec-certification";
+} from "../workspace/first-party-ink-codec-certification";
 import {
   encodeStudioInkEnvelopeDocumentTransport,
   encodeStudioInkMlTraceTransport,
-} from "../studio-first-party-ink-codec-provider";
+} from "../workspace/first-party-ink-codec-provider";
 import {
   STUDIO_INKML_PROFILE,
 } from "../studio-inkml-codec";
 import {
   issueStudioProductCodecCertificate,
-} from "../studio-product-codec-certification";
+} from "../workspace/product-codec-certification";
 
 import type {
   StudioProductCodecCertificationSigner,
   StudioProductCodecCertificationTrustRoot,
-} from "../studio-product-codec-certification";
+} from "../workspace/product-codec-certification";
 
 const ISSUED_AT = "2026-07-30T00:00:00.000Z";
 const EXPIRES_AT = "2026-07-31T00:00:00.000Z";

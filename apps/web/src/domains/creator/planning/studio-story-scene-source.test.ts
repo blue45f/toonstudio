@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { buildStudioStoryAdaptationPlan, buildWriterRoomFromStoryAdaptation, createStudioStoryDevelopmentDocument } from "../studio-story-adaptation";
-import { parseScreenplay } from "../studio-screenplay-import";
+import { buildStudioStoryAdaptationPlan, buildWriterRoomFromStoryAdaptation, createStudioStoryDevelopmentDocument } from "./story-adaptation";
+import { parseScreenplay } from "../workspace/screenplay-import";
 import { matchNamedStudioScene, readStudioStorySceneSources } from "./studio-story-scene-source";
 
 describe("회차 대본의 장면 구성", () => {

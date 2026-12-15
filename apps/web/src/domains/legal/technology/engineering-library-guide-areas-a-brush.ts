@@ -269,9 +269,9 @@ export const LIBRARY_AREA_BRUSH_ENGINES: LibraryGuideArea = {
         "Former Mixbox brushes now use the project mixer, so new stroke colors may change. Visual and performance equivalence to Mixbox has not been established.",
       ),
       paths: [
-        `${DRAWING}/brush-lab/pigment/latent-pigment-mixer.ts`,
-        `${DRAWING}/brush-lab/brush-studio-v6-pigment-provider.ts`,
-        `${DRAWING}/brush-lab/brush-studio-v6-license-profile.ts`,
+        `${DRAWING}/brush/stroke-sandbox/pigment/latent-pigment-mixer.ts`,
+        `${DRAWING}/brush/stroke-sandbox/brush-studio-v6-pigment-provider.ts`,
+        `${DRAWING}/brush/stroke-sandbox/brush-studio-v6-license-profile.ts`,
         "docs/features/latent-pigment-mixing.md",
       ],
       license: "Project license",

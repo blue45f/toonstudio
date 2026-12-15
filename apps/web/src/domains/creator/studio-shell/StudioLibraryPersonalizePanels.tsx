@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useId, useRef, useState, type ComponentType } from "react";
 
-import { createStudioIntentLazyLoader } from "../studio-intent-lazy-loader";
+import { createStudioIntentLazyLoader } from "../workspace/intent-lazy-loader";
 
 import { StudioProjectStartPanel } from "./StudioProjectStartPanel";
 import { StudioRolePersonalizationCenter } from "./StudioRolePersonalizationCenter";

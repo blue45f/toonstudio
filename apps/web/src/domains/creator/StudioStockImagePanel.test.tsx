@@ -14,7 +14,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, afterEach } from "vitest";
 
-import { STUDIO_STOCK_IMAGE_ACCESS_KEY_STORAGE_KEY } from "./studio-stock-image-client";
+import { STUDIO_STOCK_IMAGE_ACCESS_KEY_STORAGE_KEY } from "./workspace/stock-image-client";
 import { StudioStockImagePanel } from "./StudioStockImagePanel";
 
 // studio-stock-image-client.test.ts의 createMemoryStorage와 동일한 최소 stub. 이 저장소는 Node

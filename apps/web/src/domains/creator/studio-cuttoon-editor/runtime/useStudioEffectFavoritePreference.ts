@@ -6,7 +6,7 @@ import {
   toggleStudioEffectFavorite,
   type StudioEffectFavoriteState,
   type StudioEffectId,
-} from "../../studio-effect-favorites";
+} from "../../workspace/effect-favorites";
 import { acquireProductStudioUiPreferencesRepository } from "../../studio-legacy-editor-runtime-helpers";
 
 /** 효과 목록과 저장 revision을 소유하며, 부모 수화 과정에도 같은 ref를 제공한다. */

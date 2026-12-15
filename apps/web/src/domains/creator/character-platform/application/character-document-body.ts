@@ -3,7 +3,7 @@ import { STUDIO_VRM_BODY_MATRIX_AXES, parseStudioVrmBodyMatrixAuthoring } from "
 import { STUDIO_VRM_BODY_SHAPE_KEYS } from "../../vrm/studio-vrm-body-shape-core";
 import { STUDIO_VRM_PROPORTION_KEYS } from "../../vrm/studio-vrm-proportion-core";
 
-import type { CharacterDeformationLayerV3, CharacterDocumentV3 } from "../document/character-document-v3";
+import type { CharacterDeformationLayerV3, CharacterDocumentV3 } from "../document/character-document-document";
 
 export const CHARACTER_BODY_LAYER = "deform:body-proportions";
 type BodyLayer = Extract<CharacterDeformationLayerV3, { kind: "proportion" }>;

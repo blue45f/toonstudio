@@ -16,7 +16,7 @@ import {
   quarantineCorruptStudioSqliteImage,
   runStudioLocalDatabaseMigrations,
   wipeStudioSqliteOpfsDirectory,
-} from "../studio-local-database";
+} from "../workspace/local-database";
 
 import type {
   StudioCostSampleKind,
@@ -24,7 +24,7 @@ import type {
   StudioSqliteApiHandle,
   StudioSqliteDatabaseHandle,
   StudioSqlitePoolUtilHandle,
-} from "../studio-local-database";
+} from "../workspace/local-database";
 
 /**
  * 이 스위트는 node 에서 실 sqlite-wasm(:memory: DB)로 실제 SQL 을 실행한다

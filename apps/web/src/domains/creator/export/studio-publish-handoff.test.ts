@@ -7,14 +7,14 @@ import {
   StudioPublishHandoffError,
   createStudioPublishHandoffRepository,
   studioPublishHandoffHref,
-} from "../studio-publish-handoff";
+} from "../publishing/publish-handoff";
 
-import type { StudioLocalDatabase } from "../studio-local-database";
+import type { StudioLocalDatabase } from "../workspace/local-database";
 import type {
   StudioOpfsAssetEntry,
   StudioOpfsAssetStore,
   StudioOpfsContentHash,
-} from "../studio-opfs-asset-store";
+} from "../storage/opfs-asset-store";
 
 function png(width: number, height: number): Uint8Array {
   const bytes = new Uint8Array(24);

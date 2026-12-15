@@ -1,5 +1,5 @@
 import type { DragEvent } from "react";
-import { studioTransferCanInsert, studioTransferHasFiles } from "../studio-asset-transfer";
+import { studioTransferCanInsert, studioTransferHasFiles } from "../assets/asset-transfer";
 import { translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
 
 const COPY_SCOPE = "StudioCanvasDropImport";

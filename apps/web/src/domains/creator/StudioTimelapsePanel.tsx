@@ -17,9 +17,9 @@ import {
   type TimelapseExportHandle,
   type TimelapseExportProgress,
   type TimelapseExportResult,
-} from "./studio-timelapse";
-import { StudioToolHintTarget } from "./StudioToolHint";
-import { StudioTimelapseShortformPlanner } from "./timelapse-pro/StudioTimelapseShortformPlanner";
+} from "./workspace/timelapse";
+import { StudioToolHintTarget } from "./inspector/StudioToolHint";
+import { StudioTimelapseShortformPlanner } from "./timelapse-shortform/StudioTimelapseShortformPlanner";
 import {
   StudioTimelapseShareDialog,
   type TimelapseShareClipSource,

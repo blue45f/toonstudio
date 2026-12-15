@@ -3,10 +3,10 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { auditStudioInspectorDensity } from "../studio-inspector-dom-density";
-import { StudioSelectionMatchingPanel } from "../StudioSelectionMatchingPanel";
+import { auditStudioInspectorDensity } from "../inspector/inspector-dom-density";
+import { StudioSelectionMatchingPanel } from "../selection/StudioSelectionMatchingPanel";
 
-import type { StudioSelectMatchingOption } from "../studio-select-matching";
+import type { StudioSelectMatchingOption } from "../workspace/select-matching";
 
 const OPTIONS: readonly StudioSelectMatchingOption[] = [
   {

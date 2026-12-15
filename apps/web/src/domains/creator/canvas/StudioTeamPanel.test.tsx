@@ -11,7 +11,7 @@ import {
   type StudioTeamActivityItem,
   type StudioTeamInvitationSummary,
   type StudioTeamSnapshot,
-} from "../studio-team-client";
+} from "../workspace/team-client";
 import {
   StudioTeamPanel,
   StudioTeamPanelView,
@@ -21,7 +21,7 @@ import {
 import type {
   StudioDraftCollaborationIdentity,
   StudioDraftCollaborationReadiness,
-} from "../studio-draft-collaboration";
+} from "../workspace/draft-collaboration";
 
 const noop = () => {
   // Node SSR 회귀 테스트에서는 이벤트를 실행하지 않는다.

@@ -1,4 +1,4 @@
-import { prepareSyntheticPigmentLayers } from "../../src/domains/creator/brush-lab/pigment/external-pigments";
+import { prepareSyntheticPigmentLayers } from "../../src/domains/creator/brush/stroke-sandbox/pigment/external-pigments";
 
 export function benchmarkPigmentLayers() {
   const args = ["#002185", "#fcd200", "#ffffff"] as const;

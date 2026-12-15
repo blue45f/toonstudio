@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { auditStudioPresentation } from "../studio-presentation-layout";
+import { auditStudioPresentation } from "../workspace/presentation-layout";
 
 describe("Studio presentation layout", () => {
   it("accepts a clear editable pitch slide and recommends a hero layout", () => {

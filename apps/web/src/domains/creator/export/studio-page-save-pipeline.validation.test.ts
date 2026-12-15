@@ -4,7 +4,7 @@ import {
   runStudioPageSavePipeline,
   type StudioPageSavePipelineDeps,
 } from "../studio-page-save-pipeline";
-import { STUDIO_WORK_TITLE_REQUIRED_ERROR } from "../studio-work-metadata";
+import { STUDIO_WORK_TITLE_REQUIRED_ERROR } from "../project/work-metadata";
 
 function validationDeps(
   overrides: Partial<StudioPageSavePipelineDeps> = {},

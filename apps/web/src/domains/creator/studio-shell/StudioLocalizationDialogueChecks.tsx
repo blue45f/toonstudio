@@ -5,7 +5,7 @@ import { StudioDialogueLengthBudgetSection } from "../lettering/StudioDialogueLe
 import { StudioDialogueVoiceSection } from "../lettering/StudioDialogueVoiceSection";
 import { previewDialogueBubbleFit } from "../lettering/studio-dialogue-bubble-fit";
 import { previewDialogueLengthBudget } from "../lettering/studio-dialogue-length-budget";
-import type { StudioLocalizationUnit } from "../studio-localization-workflow";
+import type { StudioLocalizationUnit } from "../localization/localization-workflow";
 
 const PAGE_ID = "loc-page-1";
 

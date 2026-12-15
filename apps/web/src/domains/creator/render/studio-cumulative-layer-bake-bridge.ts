@@ -5,12 +5,12 @@ import type {
   LiveTilePatch,
   PixelBounds,
   TileCompositeOptions,
-} from "../brush-baked-cache/layer-stroke-bitmap-baker";
+} from "../brush/baked-tile-cache/layer-stroke-bitmap-baker";
 import type {
   DirtyTileCompositor256,
   DirtyTileFlushResult,
   TileLayerBlendMode,
-} from "../brush-physics-pro/dirty-tile-compositor";
+} from "../brush/paper-wet-physics/dirty-tile-compositor";
 
 export const DEFAULT_CUMULATIVE_HOT_STROKE_LIMIT = 24 as const;
 export const DEFAULT_INCREMENTAL_BAKE_BUDGET_MS = 4.5 as const;
@@ -191,8 +191,8 @@ export class StudioCumulativeLayerBakeBridge {
     if (!this.loadingPromise) {
       this.loadingPromise = (async () => {
         const [{ LayerStrokeBitmapBaker }, { DirtyTileCompositor256 }] = await Promise.all([
-          import("../brush-baked-cache/layer-stroke-bitmap-baker"),
-          import("../brush-physics-pro/dirty-tile-compositor"),
+          import("../brush/baked-tile-cache/layer-stroke-bitmap-baker"),
+          import("../brush/paper-wet-physics/dirty-tile-compositor"),
         ]);
         if (this.disposed) return;
         this.baker ??= new LayerStrokeBitmapBaker(this.bakerOptions);

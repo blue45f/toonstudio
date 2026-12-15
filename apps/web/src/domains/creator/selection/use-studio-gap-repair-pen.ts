@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
 import type { El } from "../studio-element-model";
-import { studioLinked3dPassDestructiveEditReason } from "../studio-linked-3d-raster-edit-policy";
-import { studioWorkAssetDestructiveEditReason } from "../studio-work-asset-edit-guard";
+import { studioLinked3dPassDestructiveEditReason } from "../workspace/linked-3d-raster-edit-policy";
+import { studioWorkAssetDestructiveEditReason } from "../project/work-asset-edit-guard";
 import type { PixelSelection } from "../studio-selection-tools";
 
 /** 비동기 라벨링 중 레이어·페이지·소스가 바뀌면 이전 획은 문서에 쓰지 않는다. */

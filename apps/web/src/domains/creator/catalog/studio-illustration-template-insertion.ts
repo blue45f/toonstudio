@@ -1,7 +1,7 @@
 import { getStudioIllustrationTemplateBackground, STUDIO_ILLUSTRATION_SCENE_TEMPLATES } from "./studio-illustration-scene-templates";
 import { summarizeStudioSceneTemplate } from "./studio-scene-template-summary";
-import { elBounds } from "../studio-element-geometry";
-import { STUDIO_PROJECT_MAX_CANVAS_HEIGHT } from "../studio-project-file";
+import { elBounds } from "../workspace/element-geometry";
+import { STUDIO_PROJECT_MAX_CANVAS_HEIGHT } from "../project/project-file";
 
 import type { El } from "../studio-element-model";
 

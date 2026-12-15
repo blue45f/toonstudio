@@ -10,8 +10,8 @@ import {
   resolveBg3dModelHashV12,
   resolveStudioBg3dModelAttachmentSource,
 } from "./bg3d-model-library";
-import { openStudioLocalDatabase, type StudioLocalDatabase } from "../studio-local-database";
-import { createStudioOpfsAssetStore } from "../studio-opfs-asset-store";
+import { openStudioLocalDatabase, type StudioLocalDatabase } from "../workspace/local-database";
+import { createStudioOpfsAssetStore } from "../storage/opfs-asset-store";
 import { createStudioOpfsMemoryFileSystem } from "../studio-opfs-filesystem";
 import { createStudioBg3dLibrariesAuthority, STUDIO_BG3D_LIBRARIES_SQLITE_NAMESPACE, STUDIO_BG3D_LIBRARY_MANIFEST_KEYS } from "./studio-bg3d-libraries-sqlite-opfs-authority";
 import type { StudioBg3dLibrariesAuthority } from "./studio-bg3d-libraries-sqlite-opfs-authority";

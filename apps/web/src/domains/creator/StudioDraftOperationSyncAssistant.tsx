@@ -21,7 +21,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { useBilingualI18nRevision } from "@/shared/lib/i18n-bilingual-copy";
-import { StudioOfflineConflictResolution } from "./offline-branch/StudioOfflineConflictResolution";
+import { StudioOfflineConflictResolution } from "./offline/branch-merge/StudioOfflineConflictResolution";
 
 import {
   resolveStudioDraftOperationSyncAssistant,

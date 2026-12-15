@@ -4,14 +4,14 @@ import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import { Bone, Group, Quaternion, Vector3 } from "three";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { useCharacterShaperBinding } from "../../character-shaper/useCharacterShaperBinding";
+import { useCharacterShaperBinding } from "../sculpt-workspace/useCharacterSculptBinding";
 import { EMPTY_STUDIO_VRM_POSE_TRANSLATIONS } from "../../vrm/studio-vrm-pose-translations";
 import type { StudioVrmPoseTranslations } from "../../vrm/studio-vrm-scene-document";
-import { serializeCharacterDocumentV3 } from "../document/character-document-v3";
+import { serializeCharacterDocumentV3 } from "../document/character-document-document";
 import { useCharacterPlatformWorkbench } from "./use-character-platform-workbench";
 
 const storage = vi.hoisted(() => ({ rows: new Map<string, string>() }));
-vi.mock("../../studio-local-database-runtime", () => ({
+vi.mock("../../workspace/local-database-runtime", () => ({
   acquireStudioLocalDatabase: async () => ({ asAsyncKeyValueStore: (namespace: string) => ({
     get: async (key: string) => storage.rows.get(`${namespace}/${key}`) ?? null,
     set: async (key: string, value: string) => { storage.rows.set(`${namespace}/${key}`, value); },

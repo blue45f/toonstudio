@@ -1,6 +1,6 @@
 import {
   hashStudioFiberBristleRequestFlow,
-} from "./studio-fiber-bristle-brush-integrity";
+} from "./workspace/fiber-bristle-brush-integrity";
 import { sha256HexPortable } from "./studio-sha256";
 
 import type {
@@ -11,7 +11,7 @@ import type {
   StudioFiberBristleRenderReceipt,
   StudioFiberBristleRenderRequest,
   StudioFiberBristleSampleInput,
-} from "./studio-fiber-bristle-brush-provider";
+} from "./workspace/fiber-bristle-brush-provider";
 
 export const STUDIO_FIBER_BRISTLE_WORKER_PROTOCOL_VERSION = 1 as const;
 export const STUDIO_FIBER_BRISTLE_WORKER_SAMPLE_STRIDE = 9 as const;

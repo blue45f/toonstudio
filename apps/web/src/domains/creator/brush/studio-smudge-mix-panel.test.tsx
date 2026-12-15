@@ -10,7 +10,7 @@
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { StudioSmudgePanel, type StudioSmudgePanelProps } from "../StudioSmudgePanel";
+import { StudioSmudgePanel, type StudioSmudgePanelProps } from "../workspace/StudioSmudgePanel";
 
 import { STUDIO_SMUDGE_MIX_I18N_EN, STUDIO_SMUDGE_MIX_I18N_KO } from "./studio-smudge-mix-i18n";
 import {
@@ -182,7 +182,7 @@ describe("StudioSmudgePanel · 색 섞기와 가장자리 단단함", () => {
     vi.resetModules();
     try {
       const reloadedSettings = await import("./studio-smudge-mix-settings");
-      const reloadedPanel = await import("../StudioSmudgePanel");
+      const reloadedPanel = await import("../workspace/StudioSmudgePanel");
       expect(reloadedSettings.getStudioSmudgeMixSettings).not.toBe(getStudioSmudgeMixSettings);
 
       render(<reloadedPanel.StudioSmudgePanel {...baseProps()} />);

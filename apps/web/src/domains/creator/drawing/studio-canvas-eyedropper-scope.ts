@@ -1,6 +1,6 @@
 import type { El } from "../studio-element-model";
-import type { DocumentMaster } from "../studio-master-page";
-import type { PageState } from "../studio-page-state";
+import type { DocumentMaster } from "../workspace/master-page";
+import type { PageState } from "../project/page-state";
 
 export interface StudioCanvasEyedropperScope {
   readonly page: PageState | undefined;

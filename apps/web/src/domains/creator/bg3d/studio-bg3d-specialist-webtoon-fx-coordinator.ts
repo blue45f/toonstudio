@@ -16,7 +16,7 @@ import {
   normalizeStudioBg3dArtifactCaptureResultV2,
   type StudioBg3dArtifactCaptureRequestV2,
   type StudioBg3dRequestedArtifactV2,
-} from "./studio-bg3d-artifact-capture-v2";
+} from "./studio-bg3d-artifact-capture";
 import {
   STUDIO_BG3D_ARTIFACT_FX_CPU_MAX_PIXELS,
   StudioBg3dArtifactFxError,

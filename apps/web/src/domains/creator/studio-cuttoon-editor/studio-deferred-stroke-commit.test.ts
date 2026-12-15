@@ -8,11 +8,11 @@ import { reconcileStudioCrdtSceneGraphPages } from "../live/studio-crdt-page-bri
 import * as pagePayload from "../live/studio-crdt-page-payload";
 import { publishStudioCrdtSceneGraphDiff } from "../live/studio-crdt-scene-publisher";
 import { STUDIO_CRDT_PAGE_MAX_BYTES } from "../live/studio-crdt-scene-schema";
-import { computeMagicResize, presetCanvasSize } from "../studio-magic-resize";
+import { computeMagicResize, presetCanvasSize } from "../workspace/magic-resize";
 import { withPageMeta } from "../studio-page-meta";
-import { duplicateMirroredPage, duplicatePageState } from "../studio-pages";
-import { serializeStudioProjectFile } from "../studio-project-file";
-import { discardStudioRetainedStrokeRedo } from "../studio-retained-stroke-history";
+import { duplicateMirroredPage, duplicatePageState } from "../workspace/pages";
+import { serializeStudioProjectFile } from "../project/project-file";
+import { discardStudioRetainedStrokeRedo } from "../workspace/retained-stroke-history";
 import { studioWebtoonCanvasMagicResizePresetForId } from "../studio-webtoon-canvas-presets";
 
 import { createStudioCrdtTransitionPublisher } from "./runtime/createStudioCrdtTransitionPublisher";
@@ -20,8 +20,8 @@ import { createStudioDeferredStrokeCommitEngine } from "./studio-deferred-stroke
 
 import type { StudioCrdtSceneGraphRuntime } from "../live/StudioLiveCollaborationProvider";
 import type { DrawEl, El } from "../studio-element-model";
-import type { PageState } from "../studio-page-state";
-import type { StudioRetainedStrokeUndoneBatch } from "../studio-retained-stroke-history";
+import type { PageState } from "../project/page-state";
+import type { StudioRetainedStrokeUndoneBatch } from "../workspace/retained-stroke-history";
 import type { StudioCrdtTransitionPublisher } from "./runtime/createStudioCrdtTransitionPublisher";
 import type { PendingStrokeCommitBatch, StudioDeferredStrokeCommitEngineContext } from "./studio-deferred-stroke-commit";
 

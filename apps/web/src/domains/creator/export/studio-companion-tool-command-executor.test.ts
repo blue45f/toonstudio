@@ -3,9 +3,9 @@ import { describe, expect, it, vi } from "vitest";
 import {
   executeStudioCompanionToolCommand,
   type StudioCompanionToolCommandActions,
-} from "../studio-companion-tool-command-executor";
+} from "../workspace/companion-tool-command-executor";
 
-import type { DrawMode } from "../studio-editor-tool-model";
+import type { DrawMode } from "../workspace/editor-tool-model";
 import type { StudioCompanionCommandName } from "../studio-tools-companion";
 
 interface ActionHarness {

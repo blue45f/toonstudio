@@ -11,7 +11,7 @@ import {
   StudioBristlePhysicsOilPlanner,
   planStudioBristlePhysicsOil,
   type StudioBristlePhysicsOilPlan,
-} from "./studio-bristle-physics-oil-v1";
+} from "./studio-bristle-physics-oil";
 import {
   studioOilRibbonProgramsFromSet,
   type StudioBrushOilProgramSet,
@@ -21,7 +21,7 @@ import {
   StudioOilBristleLoadDynamicsPlanner,
   planStudioOilBristleLoadDynamics,
   type StudioOilBristleLoadDynamicsPlan,
-} from "./studio-oil-bristle-load-dynamics-v1";
+} from "./studio-oil-bristle-load-dynamics";
 import { planFixedAnchorBristleLanesFast } from "./studio-oil-ribbon-fixed-anchor";
 import {
   STUDIO_OIL_PHYSICS_REST_RADIUS_ANCHOR_STATIONS,
@@ -59,7 +59,7 @@ import {
 } from "./studio-oil-ribbon-paint";
 import { applyStudioOilWetIntoWetStroke } from "./studio-oil-wet-into-wet";
 
-import type { FxOilDab } from "../studio-fx-brush";
+import type { FxOilDab } from "../workspace/fx-brush";
 
 export * from "./studio-oil-ribbon-carrier-types";
 

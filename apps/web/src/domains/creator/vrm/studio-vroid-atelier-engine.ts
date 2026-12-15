@@ -75,7 +75,7 @@ import {
   type VroidVrm1ExpressionSpec,
 } from "./studio-vroid-atelier-presets";
 
-import type { StudioHumanoidBoneName } from "../studio-humanoid-bones";
+import type { StudioHumanoidBoneName } from "./humanoid-bones";
 import type { AvatarForgeFaceParams, AvatarForgeSemanticFaceMorphState } from "./studio-vrm-avatar-forge";
 import type { StudioVrmBodyMtoonProfile } from "./studio-vrm-custom-part-material";
 

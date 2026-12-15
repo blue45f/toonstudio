@@ -2,8 +2,8 @@
 
 import { describe, expect, it, vi } from "vitest";
 
-import { createBrushStudioV6Program } from "../brush-lab/brush-studio-v6-engine";
-import { createBrushStudioV6ProductBrush } from "../brush-lab/brush-studio-v6-product-bridge";
+import { createBrushStudioV6Program } from "./stroke-sandbox/brush-studio-engine";
+import { createBrushStudioV6ProductBrush } from "./stroke-sandbox/brush-studio-product-bridge";
 import { defaultStudioAppSettings } from "../studio-app-settings";
 import { readStudioCuttoonEditorSource } from "../studio-cuttoon-editor/read-studio-cuttoon-editor-source";
 import { buildStudioShortcutHandler, type StudioShortcutHandlerContext } from "../studio-page-shortcut-dispatcher";

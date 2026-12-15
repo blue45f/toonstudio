@@ -6,7 +6,7 @@
 // 설계 원칙: three/VRM 의존 없이 "이름 → 분류" 순수 함수로 분리해 단위 테스트가 가능하다.
 // 실제 씬그래프 순회·머티리얼 변경은 StudioVrmPoser가 이 분류 결과를 받아 수행한다.
 
-import { costumeRegionStylesToList, sanitizeCostumeRegionStyles, type CostumeRegionStyles } from "../contracts/character-document-v3/character-garment-look";
+import { costumeRegionStylesToList, sanitizeCostumeRegionStyles, type CostumeRegionStyles } from "../contracts/character-document/character-garment-look";
 
 export const VRM_COSTUME_VERSION = 1 as const;
 

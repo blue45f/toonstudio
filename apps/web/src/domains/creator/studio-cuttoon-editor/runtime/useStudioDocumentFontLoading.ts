@@ -5,7 +5,7 @@ import {
   collectStudioPresetFontsInUse,
   ensureStudioDocumentFontStylesheet,
   type StudioFontBearingElementLike,
-} from "../../studio-preset-font-loading";
+} from "../../workspace/preset-font-loading";
 
 interface StudioDocumentFontLoadingOptions {
   elements: readonly StudioFontBearingElementLike[];

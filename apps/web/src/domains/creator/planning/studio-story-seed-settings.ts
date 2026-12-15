@@ -17,7 +17,7 @@
  *   바이블 장소 id 와 공간이 달라 보통 충돌하지 않는다.
  * - 이름이 빈 항목은 인용할 수 없으므로 뺀다. 내용을 지어내지 않는다.
  */
-import type { StudioStoryBible } from "../studio-story-bible";
+import type { StudioStoryBible } from "./story-bible";
 
 import type { StudioStoryCharacterProfile } from "./studio-character-profile";
 import type { StorySeedSettingRef } from "./studio-story-seed";

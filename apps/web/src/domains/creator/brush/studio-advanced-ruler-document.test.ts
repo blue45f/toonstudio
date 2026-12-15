@@ -19,7 +19,7 @@ import {
   type StudioAuthoredFisheyeRuler,
   type StudioAuthoredParallelRuler,
   type StudioAuthoredRadialRuler,
-} from "../studio-advanced-ruler-document";
+} from "../workspace/advanced-ruler-document";
 
 const curve: StudioAuthoredCurveRuler = {
   id: "curve-a",

@@ -478,7 +478,7 @@ lucide-react import 블록에 새 아이콘을 추가할 필요가 없다(`Langu
           )}
 ```
 
-## 5. 새 패널 — `src/domains/creator/StudioDialogueTranslatePanel.tsx` (설계, 미구현)
+## 5. 새 패널 — `src/domains/creator/lettering/StudioDialogueTranslatePanel.tsx` (설계, 미구현)
 
 `StudioDialogueBatchPanel.tsx`와 동일한 셸(플로팅 카드, `absolute right-3 top-3`, Esc로 닫힘,
 `role`/포커스 관례 동일)을 그대로 복제해 재사용한다. 내부는 두 화면으로 나뉜다(`draft` prop의

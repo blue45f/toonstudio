@@ -27,8 +27,8 @@ The canonical recipe-driven pipeline is:
 - recipe contract: `scripts/studio-2d-background-atlas-recipes.test.mjs`
 - dry-run/BYOK generator: `scripts/generate-studio-2d-background-atlas.mjs`
 - installed-asset audit: `scripts/audit-studio-2d-background-atlas.mjs`
-- generated manifest: `apps/web/src/domains/creator/studio-2d-generated-scene-manifest.json`
-- runtime adapter: `apps/web/src/domains/creator/studio-2d-generated-backgrounds.ts`
+- generated manifest: `apps/web/src/domains/creator/workspace/studio-2d-generated-scene-manifest.json`
+- runtime adapter: `apps/web/src/domains/creator/workspace/studio-2d-generated-backgrounds.ts`
 
 Safe local checks:
 

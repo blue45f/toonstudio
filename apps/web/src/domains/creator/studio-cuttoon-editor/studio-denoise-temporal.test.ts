@@ -1,17 +1,17 @@
 import { describe, expect, it } from "vitest";
 
-import { denoiseStudioFrame } from "../studio-denoise-atrous";
-import { sanitizeStudioDenoiseFrame, type StudioDenoiseFrame } from "../studio-denoise-contract";
+import { denoiseStudioFrame } from "../workspace/denoise-atrous";
+import { sanitizeStudioDenoiseFrame, type StudioDenoiseFrame } from "../workspace/denoise-contract";
 import {
   createStudioDenoiseGaussian,
   createStudioDenoiseMaterialSplitScene,
   studioDenoiseRmse,
-} from "../studio-denoise-scene-fixture";
+} from "../workspace/denoise-scene-fixture";
 import {
   accumulateStudioDenoiseTemporal,
   createStudioDenoiseHistory,
   type StudioDenoiseHistory,
-} from "../studio-denoise-temporal";
+} from "../workspace/denoise-temporal";
 
 function flatFrame(
   width: number,

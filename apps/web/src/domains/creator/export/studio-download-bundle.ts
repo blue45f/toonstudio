@@ -3,7 +3,7 @@ import {
   type StudioPackageArchiveEntry,
 } from "../studio-package-archive";
 
-import type { StudioCrc32ExecutionMode } from "../studio-crc32-worker-client";
+import type { StudioCrc32ExecutionMode } from "../workspace/crc32-worker-client";
 
 import {
   appendStudioDownloadSuffix,

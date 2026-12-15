@@ -15,7 +15,7 @@ import {
   studioProfessionalShelfRibbonCarrierWorkMultiplier,
   type StudioProfessionalShelfRibbonCatalogId,
   type StudioProfessionalShelfRibbonSourceMark,
-} from "../studio-professional-shelf-ribbon-carrier";
+} from "../workspace/professional-shelf-ribbon-carrier";
 
 import type { StudioDynamicBrushDab } from "../brush/studio-brush-dynamics";
 

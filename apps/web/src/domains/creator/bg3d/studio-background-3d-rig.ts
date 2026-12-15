@@ -5,7 +5,7 @@ import * as THREE from "three";
 
 import { bakeStudioBg3dRigPoseLayer } from "./studio-bg3d-rig-pose-bake";
 import { isStudioBg3dThreeAnalyticIkMatrixSupported } from "./studio-bg3d-three-hierarchy";
-import { solveTwoBoneTarget } from "../studio-rig-two-bone-ik";
+import { solveTwoBoneTarget } from "../workspace/rig-two-bone-ik";
 
 import type {
   StudioBg3dConstraintLayer,

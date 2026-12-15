@@ -5,7 +5,7 @@ import {
   checkStylusDwellHold,
   recognizeSmartShapeFromStroke,
   snapAngleDeg,
-} from "../studio-smart-shape-interactive";
+} from "../workspace/smart-shape-interactive";
 
 describe("studio-smart-shape-interactive", () => {
   describe("Angles and snapping", () => {

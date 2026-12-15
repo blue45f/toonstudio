@@ -1,5 +1,5 @@
 import { translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
-import { readMp4AacAudioSpecificConfig } from "../studio-webcodecs-mp4";
+import { readMp4AacAudioSpecificConfig } from "../timeline/webcodecs-mp4";
 import { generatedVideoAudioPcmBudget, validateGeneratedVideoAudioTracks, type GeneratedVideoAudioMix, type GeneratedVideoAudioTrack } from "./generated-video-audio";
 import { createGeneratedVideoComposition, generatedVideoCompositionGain, type GeneratedVideoComposition } from "./generated-video-composition";
 import { GENERATED_VIDEO_LIMITS } from "./generated-video-edit";

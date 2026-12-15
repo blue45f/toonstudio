@@ -10,8 +10,8 @@
 
 import { BRUSH_SOURCE_ARCHIVE_KIND, BRUSH_SOURCE_ARCHIVE_MAX_CHARACTERS, BRUSH_SOURCE_ARCHIVE_MAX_BYTES, BRUSH_SOURCE_SETTINGS_MAX_CHARACTERS, requireStudioBrushOriginalSource, requireEmbeddedStudioBrushOriginalSource, type StudioBrushOriginalSource } from "./studio-brush-original-source";
 
-import { STABILIZER_MAX } from "../studio-brush";
-import { normalizeHexColor } from "../studio-color-utils";
+import { STABILIZER_MAX } from "./brush";
+import { normalizeHexColor } from "../color/color-utils";
 
 import {
   DEFAULT_STUDIO_BRUSH_DYNAMICS_SETTINGS,

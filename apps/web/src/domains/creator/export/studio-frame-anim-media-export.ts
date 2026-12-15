@@ -9,20 +9,20 @@
  * 뒤에만 로드된다(studio-frame-animation-export를 통해서만 재수출).
  */
 import { muxAnimatedWebpFrames } from "../animation/studio-webp-anim-muxer";
-import { assembleApng, isApngEncodeCancelled } from "../studio-apng-encoder";
+import { assembleApng, isApngEncodeCancelled } from "../timeline/apng-encoder";
 import {
   encodeGif,
   gifDelayCentiseconds,
   isGifEncodeCancelled,
   type GifDitherMode,
-} from "../studio-gif-encoder";
+} from "../workspace/gif-encoder";
 
 import { MotionExportCancelledError } from "./studio-motion-export";
 
 import type { MotionCutImage } from "./studio-motion-export";
 
-export { GIF_DITHER_PRESETS } from "../studio-gif-encoder";
-export type { GifDitherMode } from "../studio-gif-encoder";
+export { GIF_DITHER_PRESETS } from "../workspace/gif-encoder";
+export type { GifDitherMode } from "../workspace/gif-encoder";
 
 export type FrameAnimMediaFormat = "apng" | "gif" | "webp";
 

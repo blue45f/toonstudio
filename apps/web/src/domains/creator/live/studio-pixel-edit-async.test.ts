@@ -4,7 +4,7 @@ import {
   encodeStudioPixelEditCanvasPng,
   runStudioPixelEditBakePipeline,
   yieldStudioMainThread,
-} from "../studio-pixel-edit-async";
+} from "../workspace/pixel-edit-async";
 
 class FakeFileReader {
   error: DOMException | null = null;

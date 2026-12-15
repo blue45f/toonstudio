@@ -16,7 +16,7 @@ import {
 vi.mock("@/shared/lib/store", () => ({ useApp: () => "owner" }));
 vi.mock("@/platform/api", () => ({ getApiErrorMessage: async (_e: unknown, fb: string) => fb }));
 vi.mock("./production-dashboard-api", () => ({ listProductionProjects: vi.fn().mockResolvedValue({ projects: [] }) }));
-vi.mock("../studio-team-client", () => ({
+vi.mock("../workspace/team-client", () => ({
   inviteStudioTeamMember: vi.fn(),
   getStudioTeam: vi.fn().mockResolvedValue({
     workId: "work-a",

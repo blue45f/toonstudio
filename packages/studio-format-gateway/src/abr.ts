@@ -2,7 +2,7 @@
 
 import { stripTrailingNuls, utf16UnitsToString } from "./nul-text";
 
-import type { AbrV6DescriptorBrush, AbrV6ErrorCode, AbrV6SampledTip } from "./abr-v6";
+import type { AbrV6DescriptorBrush, AbrV6ErrorCode, AbrV6SampledTip } from "./abr-brush-format";
 
 export interface AbrComputedBrush {
   kind: "computed";
@@ -66,7 +66,7 @@ function scanV6Sections(bytes: Uint8Array, view: DataView, version: number): Abr
 }
 
 export async function importAbrV6(bytes: Uint8Array): Promise<AbrImportResult> {
-  const { parseAbrV6Container } = await import("./abr-v6");
+  const { parseAbrV6Container } = await import("./abr-brush-format");
   const parsed = parseAbrV6Container(bytes, (msg, code) => {
     throw new AbrParseError(msg, code);
   });

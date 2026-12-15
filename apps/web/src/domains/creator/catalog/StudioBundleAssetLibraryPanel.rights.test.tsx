@@ -5,11 +5,11 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { StudioBundleAssetLibraryPanel } from "../StudioBundleAssetLibraryPanel";
-import { parseStudioBundleCatalog } from "../studio-bundle-asset-delivery";
+import { parseStudioBundleCatalog } from "../workspace/bundle-asset-delivery";
 
 const loadCatalog = vi.hoisted(() => vi.fn());
-vi.mock("../studio-bundle-asset-delivery", async (importOriginal) => ({
-  ...await importOriginal<typeof import("../studio-bundle-asset-delivery")>(),
+vi.mock("../workspace/bundle-asset-delivery", async (importOriginal) => ({
+  ...await importOriginal<typeof import("../workspace/bundle-asset-delivery")>(),
   loadStudioBundleCatalog: loadCatalog,
 }));
 

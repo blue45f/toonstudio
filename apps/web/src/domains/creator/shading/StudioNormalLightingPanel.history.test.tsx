@@ -7,7 +7,7 @@ import { StudioNormalLightingPanel } from "./StudioNormalLightingPanel";
 import { DEFAULT_NORMAL_LIGHTING } from "./studio-normal-lighting";
 
 import type { El } from "../studio-element-model";
-import type { StudioImageDataLike } from "../studio-filters";
+import type { StudioImageDataLike } from "../filter/filters";
 import type { NormalLightingResult } from "./studio-normal-lighting";
 import type { StudioShadingCommitOutcome, StudioShadingCommitRequest } from "./studio-shading-layer-commit-plan";
 

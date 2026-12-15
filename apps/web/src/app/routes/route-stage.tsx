@@ -13,7 +13,7 @@ import { resolvePageIntroMotif } from "@/shared/ambient/page-intro-motif";
 import {
   isStudioRoutePathname,
   studioRouteStageKey,
-} from "@/domains/creator/studio-workspace-route";
+} from "@/domains/creator/project/workspace-route";
 import {
   formatI18nTemplate,
   translateBilingualValueForActiveLocale,

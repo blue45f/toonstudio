@@ -3,12 +3,12 @@ import { useMemo, useState, type KeyboardEvent } from "react";
 
 import { copyText } from "@/shared/lib/copy-text";
 
-import type { EnergyBandwidthState } from "../fresh-ideas/fresh-ideas-skill-chaining-engine";
-import { publishPaceHandoffToFreshIdeas } from "../fresh-ideas/fresh-ideas-spark-pace-bridge";
+import type { EnergyBandwidthState } from "../editorial-remix/advisory/advisory-voice-chain";
+import { publishPaceHandoffToFreshIdeas } from "../editorial-remix/pacing/spark-pace-motion-bridge";
 import {
   buildVirtualSpaceHandoffEnergyAndBrief,
   type VirtualSpaceTriagedAction,
-} from "../fresh-ideas/studio-handoff-compare-energy-brief";
+} from "../editorial-remix/advisory/handoff-comparison-brief";
 import type { SpaceCutReviewPin } from "./crdt/studio-virtual-space-yjs-doc";
 import type { SpaceCutHandoffItem, SpaceCutHandoffRoomId } from "./studio-virtual-space-cut-handoff";
 

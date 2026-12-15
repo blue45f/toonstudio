@@ -1,4 +1,4 @@
-import { isEffectivelyHidden, isEffectivelyLocked } from "../studio-layers";
+import { isEffectivelyHidden, isEffectivelyLocked } from "../layer/layers";
 import { hasActiveImageFilters } from "../render/studio-konva-filter-fields";
 import { studioAutoColorLayerPairUnsupportedReason } from "./studio-auto-color-layer-pair-commit";
 import { studioAutoColorPairCopy } from "./studio-auto-color-layer-pair-copy";

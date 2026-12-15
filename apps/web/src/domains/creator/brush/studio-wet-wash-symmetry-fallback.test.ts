@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 
-import { planCausalWatercolorBrushDabs } from "../studio-causal-watercolor-brush";
+import { planCausalWatercolorBrushDabs } from "../workspace/causal-watercolor-brush";
 
 import { applyStudioBrushAliasWatercolorMaterial } from "./studio-brush-alias-profile";
 import { planStudioWetRibbonCarrier } from "./studio-wet-ribbon-carrier";

@@ -18,7 +18,7 @@ import {
   type StudioRealtimeProviderAdapterFactory,
   type StudioRealtimeProviderAdapterHandlers,
   type StudioRealtimeProviderKind,
-} from "../studio-realtime-provider-runtime";
+} from "./realtime-provider-runtime";
 
 const UUIDS = {
   client: "00000000-0000-4000-8000-000000000001",

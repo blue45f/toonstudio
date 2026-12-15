@@ -6,8 +6,8 @@ import { offerFirstVisitSiteBetaNotice } from "@/shared/components/site-header-b
 import {
   acknowledgeStudioBetaNotice,
   hasAcknowledgedStudioBetaNotice,
-} from "./studio-beta-notice-storage";
-import { isStudioRoutePathname } from "./studio-workspace-route";
+} from "./workspace/beta-notice-storage";
+import { isStudioRoutePathname } from "./project/workspace-route";
 
 /** 몰입 에디터처럼 머리가 없는 화면에서도 말풍선을 그릴 자리. 머리·작업공간 탐색에 자리가 있으면 그쪽이 그린다. */
 const SiteBetaNoticeHost = lazy(() =>

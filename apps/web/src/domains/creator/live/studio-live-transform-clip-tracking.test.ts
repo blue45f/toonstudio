@@ -4,7 +4,7 @@ import {
   studioLiveTransformClipChanged,
   studioLiveTransformCommittedClip,
   studioLiveTransformTargetBounds,
-} from "../studio-live-transform-clip-tracking";
+} from "./live-transform-clip-tracking";
 
 import type { El } from "../studio-element-model";
 

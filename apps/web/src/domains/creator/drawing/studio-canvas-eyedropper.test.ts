@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { normalizeStudioEyedropperSettings } from "../studio-eyedropper";
+import { normalizeStudioEyedropperSettings } from "../color/eyedropper";
 import type { El } from "../studio-element-model";
 import { sampleStudioCanvasEyedropper } from "./studio-canvas-eyedropper";
 import type { StudioCanvasEyedropperCaptureInput } from "./studio-canvas-eyedropper-source";

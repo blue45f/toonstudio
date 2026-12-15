@@ -1,5 +1,5 @@
 /** Device-local music uses the shared SQLite/OPFS authority, never a second browser database. */
-import type { StudioLocalDatabase } from "../studio-local-database";
+import type { StudioLocalDatabase } from "../workspace/local-database";
 import type { LocalMusicTrack } from "./studio-music-client";
 import type {
   MusicProviderId,
@@ -237,7 +237,7 @@ export function createMusicLibrary(acquireDatabase: () => Promise<Database>, loc
   };
 }
 const library = createMusicLibrary(async () => {
-  const { acquireStudioLocalDatabase } = await import("../studio-local-database-runtime");
+  const { acquireStudioLocalDatabase } = await import("../workspace/local-database-runtime");
   return acquireStudioLocalDatabase();
 });
 export const loadMusicTracks = library.load;

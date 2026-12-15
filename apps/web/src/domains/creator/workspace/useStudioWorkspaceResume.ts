@@ -1,5 +1,5 @@
 import { useMemo, useSyncExternalStore, type MouseEvent } from "react";
-import type { StudioProjectLibraryEntry } from "../studio-project-library-reader";
+import type { StudioProjectLibraryEntry } from "../project/project-library-reader";
 import { createWorkspaceResumeStore } from "./studio-workspace-resume-store";
 
 export function useStudioWorkspaceResume(project: StudioProjectLibraryEntry | null, locale: "ko" | "en") {

@@ -3,7 +3,7 @@ import {
   type StudioCrdtUpdateRequest,
 } from "./studio-crdt-protocol";
 
-import type { StudioCrdtOutboxSqlCandidate } from "../studio-local-database";
+import type { StudioCrdtOutboxSqlCandidate } from "../workspace/local-database";
 
 export const STUDIO_CRDT_OUTBOX_MAX_REQUEST_BYTES = 96 * 1024;
 export const MAX_RETRY_ERROR_CODE_LENGTH = 160;

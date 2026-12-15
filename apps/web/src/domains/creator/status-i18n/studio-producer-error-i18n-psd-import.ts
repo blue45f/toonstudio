@@ -19,7 +19,7 @@ import type {
   PsdImportSkipEntry,
   PsdLossDecisionCode,
   StudioPsdImportErrorCode,
-} from "../studio-psd-import-error";
+} from "../export/psd-import-error";
 import type {
   PsdImportPreflight,
   PsdInterchangeLossDecision,

@@ -3,13 +3,13 @@ import { lazy, Suspense, useId, useState } from "react";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 import { STUDIO_BG3D_CONTROL_BUTTON, studioBg3dClassNames as cx } from "./studio-bg3d-editor-ui";
-import { StudioBg3dProSuiteRuntimeContext, useStudioBg3dProSuiteRuntime } from "./studio-bg3d-pro-suite-runtime-context";
+import { StudioBg3dProSuiteRuntimeContext, useStudioBg3dProSuiteRuntime } from "./studio-bg3d-suite-runtime-context";
 import { StudioPanelLoading } from "../StudioLazySurfaceFallback";
 import { StudioBg3dCompositionLensPanel } from "./StudioBg3dCompositionLensPanel";
 import { StudioBg3dProfessionalReadinessPanel } from "./StudioBg3dProfessionalReadinessPanel";
 
-const SplatReference = lazy(() => import("../scene3d/specialists/StudioScene3dSplatReferencePanel").then((module) => ({ default: module.StudioScene3dSplatReferencePanel })));
-const AssetTools = lazy(() => import("../scene3d/specialists/StudioScene3dAssetToolsPanel").then((module) => ({ default: module.StudioScene3dAssetToolsPanel })));
+const SplatReference = lazy(() => import("../scene-3d/core-runtime/specialists/StudioScene3dSplatReferencePanel").then((module) => ({ default: module.StudioScene3dSplatReferencePanel })));
+const AssetTools = lazy(() => import("../scene-3d/core-runtime/specialists/StudioScene3dAssetToolsPanel").then((module) => ({ default: module.StudioScene3dAssetToolsPanel })));
 const Director = lazy(() => import("./StudioBg3dCinematicDirectorPanel").then((module) => ({ default: module.StudioBg3dCinematicDirectorPanel })));
 const MultiPass = lazy(() => import("./StudioBg3dMultiPassExporterPanel").then((module) => ({ default: module.StudioBg3dMultiPassExporterPanel })));
 

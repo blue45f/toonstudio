@@ -14,7 +14,7 @@ import {
   skewDegToKonva,
   snapSkewDeg,
   toKonvaSkewAttrs,
-} from "../studio-skew";
+} from "../workspace/skew";
 
 describe("studio-skew: 범위·스냅 상수", () => {
   it("한계각은 ±60°, 슬라이더 범위는 1° 단위다", () => {

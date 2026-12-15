@@ -18,12 +18,12 @@ import { defaultScenarioGraph, loadSavedScenarioDraft, saveScenarioDraft } from 
 import { SCENARIO_DRAFT_NAMESPACE } from "./scenario-storage-contract";
 import { LAYERED_TEST_PNG } from "../../../../../../tests/fixtures/layered-stage";
 import { resolveNormalizedBalloonSafeZonePlacement } from "../ai/studio-comfy-balloon-safezone-mask";
-import { resetFreshIdeasBridgeEnvelope } from "../fresh-ideas/fresh-ideas-spark-pace-bridge";
+import { resetFreshIdeasBridgeEnvelope } from "../editorial-remix/pacing/spark-pace-motion-bridge";
 import {
   clearPendingSeasonScenarioBundle, peekPendingSeasonScenarioBundle,
   STUDIO_PENDING_SEASON_SCENARIO_BUNDLE_EVENT, STUDIO_PENDING_SEASON_SCENARIO_BUNDLE_KEY,
-} from "../fresh-ideas/season-arc-scenario-bundle-bridge";
-import { StudioFreshIdeasV2WorkbenchCard } from "../fresh-ideas/StudioFreshIdeasV2WorkbenchCard";
+} from "../editorial-remix/pacing/season-arc-scenario-bridge";
+import { StudioFreshIdeasV2WorkbenchCard } from "../editorial-remix/EditorialRemixWorkbenchCard";
 
 import {
   auditEpisodeDialogueAudioClarity,

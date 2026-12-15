@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef } from "react";
 
-import type { StudioCommandExecutionBinding } from "../studio-command-execution-registry";
-import { cycleStudioStabilizerStrength } from "../studio-pro-draw-prefs";
+import type { StudioCommandExecutionBinding } from "../hardware/command-execution-registry";
+import { cycleStudioStabilizerStrength } from "../workspace/draw-prefs";
 import { STUDIO_DRAWING_OPTION_COMMANDS, createStudioDrawingOptionCommandBindings } from "./studio-drawing-option-commands";
 import type { StudioDrawingOptionId } from "./studio-drawing-option-commands";
 import type { StudioCuttoonEditorViewSession } from "./StudioCuttoonEditorViewSession";

@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
 import { generatedVideoProjectScopeSchema } from "../generative/generated-video-project";
-import { storyColorArchiveManifestSchema, type StoryColorArchiveManifest } from "../planning/plotr/story-color-archive-model";
+import { storyColorArchiveManifestSchema, type StoryColorArchiveManifest } from "../planning/story-beats/story-color-archive-model";
 import { PERSONAL_CLOUD_PROVIDER_IDS } from "./personal-cloud-client";
 
 export const cloudBackupText = (ko: string, en: string) => translateBilingualPair("studio.personalCloudBackup", ko, en);

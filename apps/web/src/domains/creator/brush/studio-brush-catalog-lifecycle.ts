@@ -22,7 +22,7 @@
  * Imports the FULL catalogue (lazy boundary) plus the governance manifest, so it is
  * governance/lab/CI-side by construction — never import it from always-visible Studio chrome.
  */
-import { STUDIO_BEGINNER_BRUSH_IDS } from "../studio-creative-ux";
+import { STUDIO_BEGINNER_BRUSH_IDS } from "../workspace/creative-ux";
 
 import { STUDIO_ALL_BRUSH_CATALOG_ITEMS } from "./studio-brush-catalog";
 import { studioBrushPackDescriptorById } from "./studio-brush-pack-index";

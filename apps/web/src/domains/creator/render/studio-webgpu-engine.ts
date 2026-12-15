@@ -2,7 +2,7 @@ import { resolveStudioInkPressure } from "../brush/studio-ink-pressure-model";
 import {
   clearStudioCanvas2dDabSurface,
   renderStudioCanvas2dDabSurface,
-} from "../studio-canvas2d-dab-surface";
+} from "../canvas/canvas2d-dab-surface";
 
 import {
   buildStudioGpuTilePresentationShader,

@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
-import { parseStudioDocumentLocation } from "../apps/web/src/domains/creator/studio-document-workspace";
-import { studioExactResumeStorageKey } from "../apps/web/src/domains/creator/studio-exact-resume-context";
+import { parseStudioDocumentLocation } from "../apps/web/src/domains/creator/project/document-workspace";
+import { studioExactResumeStorageKey } from "../apps/web/src/domains/creator/workspace/exact-resume-context";
 import { openStudioLayerNavigator, openStudioMainMenu, showStudioProjectWindowTools } from "../scripts/lib/studio-shell-interactions";
 
 async function expectManuscriptChrome(page: Page) {

@@ -5,8 +5,8 @@ import {
   DEFAULT_STUDIO_LENS_BLUR_OPTIONS,
   DEFAULT_STUDIO_SELECTIVE_GAUSSIAN_BLUR_OPTIONS,
   DEFAULT_STUDIO_TILT_SHIFT_BLUR_OPTIONS,
-} from "../studio-advanced-blur-filter-kernels";
-import { STUDIO_CURVE_MAX_CONTROL_POINTS } from "../studio-curves";
+} from "../filter/advanced-blur-filter-kernels";
+import { STUDIO_CURVE_MAX_CONTROL_POINTS } from "../workspace/curves";
 
 import {
   STUDIO_CRDT_MAX_RUBY_READING_LENGTH,

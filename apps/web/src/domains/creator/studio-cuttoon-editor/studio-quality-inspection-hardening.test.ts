@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { computeStudioQualityRevisionKey, inspectStudioQuality } from "../studio-quality-inspection";
 
 import type { El } from "../studio-element-model";
-import type { PageState } from "../studio-page-state";
+import type { PageState } from "../project/page-state";
 
 function page(elements: El[]): PageState {
   return { id: "page", elements, canvasH: 800, bg: "#fff", bgGrad: null,

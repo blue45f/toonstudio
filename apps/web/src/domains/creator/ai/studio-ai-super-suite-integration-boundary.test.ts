@@ -10,7 +10,7 @@ function source(path: string): string {
 describe("AI super-suite production integration boundary", () => {
   it("keeps a non-lossy menu fallback when an optional host callback is absent", () => {
     const menu = source(
-      "apps/web/src/domains/creator/studio-main-menu-items-production.ts"
+      "apps/web/src/domains/creator/workspace/main-menu-items-production.ts"
     );
 
     expect(menu).toContain("requestStudioAiSuperSuiteOpen");

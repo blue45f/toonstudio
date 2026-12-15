@@ -7,7 +7,7 @@ import {
   getStudio3dAssetQualitySnapshot,
   resetStudio3dAssetQualityMode,
   subscribeStudio3dAssetQuality,
-} from "../studio-3d-asset-quality-session";
+} from "../scene-3d/studio-3d-asset-quality-session";
 
 import { resolveStudioBg3dDeviceQuality } from "./studio-bg3d-device-quality";
 import { StudioBg3dStaleModalOperationError } from "./studio-bg3d-modal-operation-coordinator";
@@ -23,8 +23,8 @@ import type { Bg3dVerifiedStoredRecord } from "./bg3d-model-library";
 
 const mocks = vi.hoisted(() => ({ admit: vi.fn(), load: vi.fn() }));
 vi.mock("./studio-bg3d-model-library-loader", () => ({ admitStoredBg3dModelForRenderingV12: mocks.admit }));
-vi.mock("../studio-background-3d-model", async (importOriginal) => ({
-  ...await importOriginal<typeof import("../studio-background-3d-model")>(),
+vi.mock("../workspace/background-3d-model", async (importOriginal) => ({
+  ...await importOriginal<typeof import("../workspace/background-3d-model")>(),
   loadVerifiedStudioBg3dGlbWithThree: mocks.load,
 }));
 

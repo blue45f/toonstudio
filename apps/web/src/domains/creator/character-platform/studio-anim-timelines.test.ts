@@ -27,8 +27,8 @@ import {
   validateTimelineSet,
   type AnimCelClip,
   type AnimTimelineSet,
-} from "../studio-anim-timelines";
-import type { StudioAnimFrame } from "../studio-frame-animation";
+} from "../timeline/anim-timelines";
+import type { StudioAnimFrame } from "../timeline/frame-animation";
 
 let seq = 0;
 function nextId(kind: string): string {

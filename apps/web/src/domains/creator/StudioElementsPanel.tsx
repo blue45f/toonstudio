@@ -13,18 +13,18 @@ import { StudioCatalogPreviewDialog } from "./catalog/StudioCatalogPreviewDialog
 import { StudioCharmPinAction } from "./charm/StudioCharmBarControls";
 import { useStudioCatalogPreferences } from "./catalog/use-studio-catalog-preferences";
 import "./catalog/studio-catalog-browser.css";
-import { svgToDataUrl } from "./studio-characters";
+import { svgToDataUrl } from "./contracts/character-model";
 import {
   findStudioElement,
   listStudioElementLibrary,
   STUDIO_ELEMENT_CATEGORY_CHIPS,
   type StudioElementCategory,
   type StudioElementItem,
-} from "./studio-elements-catalog";
+} from "./workspace/elements-catalog";
 import {
   rememberStudioElementRecent,
-} from "./studio-elements-recent";
-import { writeStudioAssetDragPayload } from "./studio-insert-drag-writer";
+} from "./workspace/elements-recent";
+import { writeStudioAssetDragPayload } from "./workspace/insert-drag-writer";
 import {
   filterStudioObjectInsertItems,
   listStudioObjectInsertFamilies,
@@ -32,10 +32,10 @@ import {
   type StudioObjectInsertFamily,
   type StudioObjectInsertItem,
   type StudioObjectInsertPlacementPlan,
-} from "./studio-object-insert-catalog";
+} from "./workspace/object-insert-catalog";
 import { writeStudioObjectInsertDragPayload } from "./studio-object-insert-drag";
 import { STUDIO_EASE, STUDIO_FOCUS_RING } from "./studio-panel-ui";
-import { serializeStudioLocalAssetDragPayload } from "./studio-shared-asset-drag";
+import { serializeStudioLocalAssetDragPayload } from "./workspace/shared-asset-drag";
 import {
   acquireProductStudioUiPreferencesRepository,
   type StudioUiPreferencesRepository,
@@ -43,7 +43,7 @@ import {
 import { StudioSvgAssetPreview } from "./StudioSvgAssetPreview";
 
 import type { StudioCatalogPreferencesRepository } from "./catalog/studio-catalog-preferences";
-import type { StudioSvgProductTournament } from "./studio-svg-vello-product-router";
+import type { StudioSvgProductTournament } from "./workspace/svg-vello-product-router";
 
 import { cn } from "@/shared/lib/utils";
 

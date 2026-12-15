@@ -13,7 +13,7 @@ import { requireStudioDrawingPointerTransport } from "../brush/studio-drawing-po
 import { finishStudioAutoColorCanvasStroke } from "../fill/studio-auto-color-canvas-stroke";
 import { endStudioAdvancedFillTap } from "../studio-advanced-fill-tap";
 import { colorDropGestureView, endColorDropSession } from "../studio-colordrop-gesture";
-import { isStudioLiquifyPointerOwner } from "../studio-liquify-pointer";
+import { isStudioLiquifyPointerOwner } from "../filter/liquify-pointer";
 import { shouldCommitStudioStrokeOnPointerCancel } from "../canvas/studio-pointer-input";
 import type { StudioKonvaEventLike } from "../canvas/studio-stage-handle-types";
 import { planStudioStrokeCancelOrAbortRecovery } from "./studio-cuttoon-stroke-interruption-guard";

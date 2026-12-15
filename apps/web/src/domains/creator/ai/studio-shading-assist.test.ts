@@ -11,7 +11,7 @@ import {
 } from "../studio-shading-assist";
 import { countStudioShadingLineParts } from "../shading/studio-shading-lineart-barrier";
 
-import type { StudioImageDataLike } from "../studio-filters";
+import type { StudioImageDataLike } from "../filter/filters";
 
 function makeImage(width: number, height: number, fill: number[]): StudioImageDataLike {
   const data = new Uint8ClampedArray(width * height * 4);

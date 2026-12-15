@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
 
-import { PRIMITIVE_DEFS } from "../studio-background-3d-metadata";
+import { PRIMITIVE_DEFS } from "../workspace/background-3d-metadata";
 import { makeGeometry } from "../studio-background-3d-primitives";
 
 import {
@@ -11,7 +11,7 @@ import {
   listStudioBg3dInferencePointsNear,
 } from "./studio-bg3d-inference-sources";
 
-import type { BgPrimitiveKind } from "../studio-background-3d-metadata";
+import type { BgPrimitiveKind } from "../workspace/background-3d-metadata";
 import type { StudioBg3dInferenceSceneEntity } from "./studio-bg3d-inference-sources";
 
 const ALL_KINDS = Object.keys(PRIMITIVE_DEFS) as BgPrimitiveKind[];

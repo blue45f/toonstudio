@@ -23,7 +23,7 @@
 
 | 파일 | 역할 |
 |---|---|
-| `src/domains/creator/studio-background-3d-scene-templates.ts` | 순수 로직 — 템플릿 카탈로그(`BG_SCENE_TEMPLATES`, 6개) + 전개 함수(`instantiateSceneTemplate`). Konva/DOM/React 의존 없음, 결정적. |
+| `src/domains/creator/workspace/background-3d-scene-templates.ts` | 순수 로직 — 템플릿 카탈로그(`BG_SCENE_TEMPLATES`, 6개) + 전개 함수(`instantiateSceneTemplate`). Konva/DOM/React 의존 없음, 결정적. |
 | `src/domains/creator/StudioBg3dSceneTemplatePanel.tsx` | 프레젠테이션, 무상태. 카테고리 칩 + 템플릿 카드 그리드(UI는 `StudioBackground3D.tsx`의 기존 복합 오브젝트 프리셋 그리드와 동형). |
 | `src/domains/creator/studio-background-3d-scene-templates.test.ts` | vitest — 16개 케이스(유효성·순수성·yaw 회전 정확성 등 원본 11개 + 검증 패스에서 추가한 실측 기하 회귀 테스트 5개, §6 참고). 이미 실행해 전부 통과 확인함. |
 

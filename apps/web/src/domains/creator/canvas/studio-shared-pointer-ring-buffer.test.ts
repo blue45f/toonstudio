@@ -17,7 +17,7 @@ import {
   type StudioSharedPointerRingEnvironment,
   type StudioSharedPointerSample,
   type StudioPointerSampleRole,
-} from "../studio-shared-pointer-ring-buffer";
+} from "../workspace/shared-pointer-ring-buffer";
 
 const ISOLATED_ENVIRONMENT: StudioSharedPointerRingEnvironment = {
   crossOriginIsolated: true,

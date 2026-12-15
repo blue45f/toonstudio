@@ -1,7 +1,7 @@
 import { Euler, Quaternion } from "three";
 import { describe, expect, it } from "vitest";
 
-import { applyCharacterPoseRuntimeV3, captureCharacterPoseRuntimeV3 } from "../pose-v3/character-pose-runtime-adapter";
+import { applyCharacterPoseRuntimeV3, captureCharacterPoseRuntimeV3 } from "../pose-document/character-pose-runtime-adapter";
 import { createAuthoringPoseVrm } from "./__fixtures__/character-authoring-vrm";
 import { planCharacterPoseAuthoringInput } from "./character-pose-authoring-input";
 

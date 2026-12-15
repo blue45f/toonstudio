@@ -3,10 +3,10 @@
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { StudioMainMenu } from "../StudioMainMenu";
-import { StudioToolHintPreferencesProvider } from "../StudioToolHint";
+import { StudioMainMenu } from "../workspace/StudioMainMenu";
+import { StudioToolHintPreferencesProvider } from "../inspector/StudioToolHint";
 
-import type { StudioMainMenuGroup } from "../studio-main-menu-model";
+import type { StudioMainMenuGroup } from "../workspace/main-menu-model";
 
 import { useI18n } from "@/shared/lib/i18n";
 

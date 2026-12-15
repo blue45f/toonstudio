@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createEmptyProductionWorkspace, type ProductionWorkspace } from "../studio-production/studio-production-workspace-runtime";
+import { createEmptyProductionWorkspace, type ProductionWorkspace } from "../production-workflow/studio-production-workspace-runtime";
 import { studioWorkspaceAssignedTasks } from "./studio-workspace-inbox-projection";
 
 function fixture(): ProductionWorkspace {

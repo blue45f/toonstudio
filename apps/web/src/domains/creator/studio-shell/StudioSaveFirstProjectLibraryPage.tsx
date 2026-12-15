@@ -19,10 +19,10 @@ import { chooseStudioProjectPackageSaveTarget, studioProjectPackageFileName, wri
 import { buildStudioProjectPackageWithWorkspace } from "../save-first/studio-project-package-with-workspace";
 import { studioSaveSafetySummary, type StudioSaveProfile } from "../save-first/studio-save-profile";
 import { readStudioSubmissions } from "../save-first/studio-submission-store";
-import { removeStudioExactResumeContext } from "../studio-exact-resume-context";
-import { ensureInitialStudioProjectDocument, readStudioProjectDocuments, studioProjectDocumentStorageKey } from "../studio-project-document-store";
-import { resolveStudioProjectResumeTarget } from "../studio-project-resume-target";
-import type { StudioProjectLibraryEntry, StudioProjectStatus } from "../studio-project-library-store";
+import { removeStudioExactResumeContext } from "../workspace/exact-resume-context";
+import { ensureInitialStudioProjectDocument, readStudioProjectDocuments, studioProjectDocumentStorageKey } from "../project/project-document-store";
+import { resolveStudioProjectResumeTarget } from "../project/project-resume-target";
+import type { StudioProjectLibraryEntry, StudioProjectStatus } from "../project/project-library-store";
 import { PersonalCloudConnectionPanel } from "./PersonalCloudConnectionPanel";
 import { PersonalCloudUploadActions } from "./PersonalCloudUploadActions";
 import { StudioProjectCardThumbnail } from "./StudioProjectCardThumbnail";

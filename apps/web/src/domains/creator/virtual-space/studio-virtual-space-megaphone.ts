@@ -11,7 +11,7 @@
  * 실제 음성 송출은 로컬 시뮬레이션 범위다. 실제 P2P/SFU 송출은 후속 작업.
  */
 
-import type { StudioTeamRole } from "../studio-team-client";
+import type { StudioTeamRole } from "../workspace/team-client";
 
 /** 메가폰 방송 범위. */
 export type MegaphoneScope = "room" | "world";

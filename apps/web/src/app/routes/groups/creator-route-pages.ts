@@ -11,16 +11,16 @@ function startStudioI18nCorePreload(): void {
 
 export const StudioMusicPage = lazyPage(() => import("@/domains/creator/music/StudioMusicPage"), "StudioMusicPage");
 export const CreateGalleryPage = lazyPage(() => import("@/domains/creator/CreateGalleryPage"), "CreateGalleryPage");
-export const ShowcasePage = lazyPage(() => import("@/domains/creator/ShowcasePage"), "ShowcasePage");
+export const ShowcasePage = lazyPage(() => import("@/domains/creator/workspace/ShowcasePage"), "ShowcasePage");
 export const CreateStartPage = lazyPage(() => import("@/domains/creator/CreateStartPage"), "CreateStartPage");
 export const StudioPinnedReviewShowcasePage = lazyRetry(
-  () => import("@/domains/creator/review-share/StudioPinnedReviewShowcasePage").then((module) => ({
+  () => import("@/domains/creator/review/share/StudioPinnedReviewShowcasePage").then((module) => ({
     default: module.StudioPinnedReviewShowcasePage,
   })),
   "StudioPinnedReviewShowcasePage",
 );
 export const StudioPinnedReviewShowcaseDetailPage = lazyRetry(
-  () => import("@/domains/creator/review-share/StudioPinnedReviewSharePage").then((module) => ({
+  () => import("@/domains/creator/review/share/StudioPinnedReviewSharePage").then((module) => ({
     default: module.StudioPinnedReviewSharePage,
   })),
   "StudioPinnedReviewShowcaseDetailPage",
@@ -30,7 +30,7 @@ export const CreateSeriesPage = lazyPage(() => import("@/domains/creator/CreateS
 export const CreateChallengesPage = lazyPage(() => import("@/domains/creator/CreateChallengesPage"), "CreateChallengesPage");
 export const StudioPromoPage = lazyPage(() => import("@/domains/creator/promo/StudioPromoPage"), "StudioPromoPage");
 export const CharacterShaperLandingPage = lazyRetry(
-  () => import("@/domains/creator/CharacterShaperLandingPage").then((module) => ({
+  () => import("@/domains/creator/CharacterSculptLandingPage").then((module) => ({
     default: module.CharacterShaperLandingPage,
   })),
   "CharacterShaperLandingPage",
@@ -38,7 +38,7 @@ export const CharacterShaperLandingPage = lazyRetry(
 export const StudioBrushLabPage = lazyRetry(
   () => {
     startStudioI18nCorePreload();
-    return import("@/domains/creator/brush-lab/StudioBrushLabPage").then((module) => ({
+    return import("@/domains/creator/brush/stroke-sandbox/StudioBrushLabPage").then((module) => ({
       default: module.StudioBrushLabPage,
     }));
   },

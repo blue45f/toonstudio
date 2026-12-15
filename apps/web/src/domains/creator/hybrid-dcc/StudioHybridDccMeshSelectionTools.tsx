@@ -12,7 +12,7 @@ import {
   type StudioHybridDccSelectionComponent,
 } from "./studio-hybrid-dcc-selection-commands";
 import { deriveStudioHybridDccViewportSnapshot, type StudioHybridDccViewportProps } from "./StudioHybridDccViewportCore";
-import { MeshSelectionModeStrip } from "../scene3d/StudioSceneVisualWidgets";
+import { MeshSelectionModeStrip } from "../scene-3d/core-runtime/StudioSceneVisualWidgets";
 import { subStatusText } from "../status-i18n/studio-sub-status-i18n";
 
 interface Props extends StudioHybridDccViewportProps {

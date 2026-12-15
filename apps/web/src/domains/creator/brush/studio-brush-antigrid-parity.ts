@@ -13,7 +13,7 @@
 import {
   resolveStudioFreehandRenderPath,
   strokeRenderDistance,
-} from "../studio-brush";
+} from "./brush";
 import {
   isStudioBrushEraserAliasId,
   mapStudioBrushAliasPressure,
@@ -29,7 +29,7 @@ import {
   isStudioFxPressureBrushId,
   resolveStudioFxBrushTapPressureResponse,
 } from "./studio-fx-brush-pressure-path";
-import { STUDIO_MATERIAL_PRESSURE_MODEL_CANONICAL_V1 } from "../studio-material-pressure-model";
+import { STUDIO_MATERIAL_PRESSURE_MODEL_CANONICAL_V1 } from "./material-pressure-model";
 
 import type { DrawEl } from "../studio-element-model";
 import type { NormalizedStudioBrushTipSettings } from "./studio-brush-tip-stamp";

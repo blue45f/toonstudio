@@ -8,7 +8,7 @@ import { resetStudioShadingLineArtCacheForTest } from "./useStudioShadingLineArt
 
 import type { StudioShadingCommitOutcome, StudioShadingCommitRequest } from "./studio-shading-layer-commit-plan";
 import type { StudioShadingImageElement } from "./studio-shading-lineart-reference";
-import type { StudioImageDataLike } from "../studio-filters";
+import type { StudioImageDataLike } from "../filter/filters";
 
 import { useI18n } from "@/shared/lib/i18n";
 

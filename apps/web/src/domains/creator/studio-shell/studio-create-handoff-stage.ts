@@ -8,7 +8,7 @@ import type { ThreeCutRemixBlueprint } from "@/shared/lib/title-to-three-cut-rem
 
 import { consumeEasyComicProHandoff } from "../easy-comic/easy-comic-director";
 import { PENDING_EASY_COMIC_HANDOFF_KEY } from "../easy-comic/easy-comic-handoff";
-import { publishSparkHandoffToFreshIdeas } from "../fresh-ideas/fresh-ideas-spark-pace-bridge";
+import { publishSparkHandoffToFreshIdeas } from "../editorial-remix/pacing/spark-pace-motion-bridge";
 import {
   peekPendingStudioScriptSeed,
   stagePendingStudioScriptSeed,

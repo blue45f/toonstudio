@@ -11,7 +11,7 @@ import {
   STUDIO_PAPER_MEDIA_MODULATION_IDENTITY_V1,
   type StudioPaperMediumV1,
   type StudioPaperPresetIdV1,
-} from "./studio-paper-media-profile-v1";
+} from "./studio-paper-media-profile";
 
 /**
  * Adversarial-review regression (Lens 3, minor — stamp hot-path allocation).

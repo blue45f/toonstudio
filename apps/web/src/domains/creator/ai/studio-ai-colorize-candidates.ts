@@ -8,7 +8,7 @@
  * 과금 폭주 방지: 후보 수 상한을 기본 3으로 고정한다.
  */
 
-import type { StudioEditorMutationTicket } from "../studio-editor-scope";
+import type { StudioEditorMutationTicket } from "../workspace/editor-scope";
 
 export interface StudioAiColorizeCandidate {
   readonly id: string;

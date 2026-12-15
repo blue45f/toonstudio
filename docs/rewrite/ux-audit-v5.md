@@ -419,11 +419,11 @@ Undo/Redo/작업 내역은 갖춰져 있다. 그러나 V5가 요구하는 **prev
 - 선행 감사(경계값): `docs/architecture/studio-current-boundaries.md`
 - 주요 실측 대상 파일
   - `src/domains/creator/studio-main-menu-groups.ts` (8그룹/116항목/85 `onSelect`)
-  - `src/domains/creator/studio-main-menu-model.ts:11-28` (`StudioMainMenuItem` — `commandId` 없음)
+  - `src/domains/creator/workspace/main-menu-model.ts:11-28` (`StudioMainMenuItem` — `commandId` 없음)
   - `src/domains/creator/studio-workspaces.ts:337` (7 프로파일)
   - `src/domains/creator/StudioInspectorAside.tsx:1719-3285` (속성 33개)
   - `src/domains/creator/StudioDrawOptionsBar.tsx:296,1005,1122` (Advanced 구획 — 좋은 사례)
-  - `src/domains/creator/StudioImageAdjustmentsPanel.tsx:575-621` (progressive disclosure 정답 패턴)
+  - `src/domains/creator/workspace/StudioImageAdjustmentsPanel.tsx:575-621` (progressive disclosure 정답 패턴)
   - `src/domains/creator/StudioCanvasStatusRail.tsx:321-356` (세션 복구 UI — 좋은 사례)
   - `packages/studio-command-registry/src/index.ts` (import 사이트 0)
   - `src/domains/creator/studio-device-loss-recovery.ts` / `studio-gpu-fabric.ts` / `studio-opfs-recovery-runtime.ts` (dead code)

@@ -6,16 +6,16 @@ import {
   DEFAULT_STUDIO_LENS_BLUR_OPTIONS,
   DEFAULT_STUDIO_SELECTIVE_GAUSSIAN_BLUR_OPTIONS,
   DEFAULT_STUDIO_TILT_SHIFT_BLUR_OPTIONS,
-} from "../studio-advanced-blur-filter-kernels";
-import { normalizeClarity } from "../studio-clarity";
+} from "../filter/advanced-blur-filter-kernels";
+import { normalizeClarity } from "../workspace/clarity";
 import { normalizeColorBalance } from "../studio-color-balance";
-import { normalizeCurve } from "../studio-curves";
-import { normalizeGlow } from "../studio-glow";
-import { normalizeGradientMap } from "../studio-gradient-map";
-import { normalizeGrain } from "../studio-grain";
+import { normalizeCurve } from "../workspace/curves";
+import { normalizeGlow } from "../workspace/glow";
+import { normalizeGradientMap } from "../workspace/gradient-map";
+import { normalizeGrain } from "../workspace/grain";
 import { normalizeHalftone } from "../studio-halftone";
-import { normalizeLight } from "../studio-light";
-import { normalizeLineArtCleanup } from "../studio-line-cleanup";
+import { normalizeLight } from "../workspace/light";
+import { normalizeLineArtCleanup } from "../workspace/line-cleanup";
 import {
   LOOK_FILTER_KEYS,
   STUDIO_LOOKS,
@@ -23,17 +23,17 @@ import {
   looksResetPatch,
   type StudioLook,
   type StudioLookCategory,
-} from "../studio-looks";
-import { normalizePhotoFilter } from "../studio-photo-filter";
-import { normalizeShadowHighlight } from "../studio-shadow-highlight";
-import { normalizeSketch } from "../studio-sketch";
-import { normalizeStylize } from "../studio-stylize";
+} from "../workspace/looks";
+import { normalizePhotoFilter } from "../workspace/photo-filter";
+import { normalizeShadowHighlight } from "../workspace/shadow-highlight";
+import { normalizeSketch } from "../workspace/sketch";
+import { normalizeStylize } from "../workspace/stylize";
 import {
   normalizeStudioEdgeAwareDenoiseOptions,
   normalizeStudioJpegArtifactReductionOptions,
   normalizeStudioScreentoneRemovalOptions,
-} from "../studio-tone-artifact-filter-kernels";
-import { normalizeVibrance } from "../studio-vibrance";
+} from "../workspace/tone-artifact-filter-kernels";
+import { normalizeVibrance } from "../workspace/vibrance";
 
 import type { ImageFilterFields } from "../render/studio-konva-filters";
 

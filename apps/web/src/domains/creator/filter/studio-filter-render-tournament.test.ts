@@ -1,13 +1,13 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { openStudioLocalDatabase } from "../studio-local-database";
+import { openStudioLocalDatabase } from "../workspace/local-database";
 import {
   createStudioTournamentRuntime,
   installStudioTournamentRuntime,
   type PersistedTournamentStateV1,
   type TournamentPersistencePort,
-} from "../studio-renderer-tournament-runtime";
-import { createSqliteTournamentPersistence } from "../studio-tournament-sqlite-persistence";
+} from "../render/renderer-tournament-runtime";
+import { createSqliteTournamentPersistence } from "../workspace/tournament-sqlite-persistence";
 
 import {
   resetStudioFilterRenderTournamentForTests,

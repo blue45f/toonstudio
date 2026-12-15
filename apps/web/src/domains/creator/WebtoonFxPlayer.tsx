@@ -21,7 +21,7 @@ import {
   findBgmMood,
   type BgmPlayer,
   type SfxStingerPlayer,
-} from "./studio-bgm";
+} from "./workspace/bgm";
 import {
   CUT_BGM_SILENCE,
   REVEAL_SHOWN_STYLE,
@@ -40,7 +40,7 @@ import {
   type AmbientPreset,
   type WorkCutSeqMark,
   type WorkFxSettings,
-} from "./studio-motion-fx";
+} from "./timeline/motion-fx";
 
 import { CoverImage } from "@/shared/components/cover-image";
 import { cn } from "@/shared/lib/utils";

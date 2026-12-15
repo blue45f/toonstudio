@@ -22,8 +22,8 @@ import {
   type EpisodePlanWithSynopsis,
 } from "../planning/studio-episode-synopsis";
 import type { StudioStoryCharacterProfile } from "../planning/studio-character-profile";
-import type { StudioStoryBeat } from "../studio-storyboard-planner";
-import type { StudioStoryCharacter } from "../studio-story-bible";
+import type { StudioStoryBeat } from "../planning/storyboard-planner";
+import type { StudioStoryCharacter } from "../planning/story-bible";
 import {
   frozenModelSheetRevision,
   modelSheetCompleteness,

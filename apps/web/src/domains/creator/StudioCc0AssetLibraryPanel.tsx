@@ -5,15 +5,15 @@ import {
   createStudioCc0ImageRecord, createStudioCc0ModelPreviewImageRecord, createStudioCc0SceneObjectInstance, filterStudioCc0Assets, loadStudioCc0Catalog,
   STUDIO_CC0_CATEGORY_LABELS, studioCc0AssetUrl,
   type StudioCc0Asset, type StudioCc0AssetKind, type StudioCc0SceneObjectInstance,
-} from "./studio-cc0-asset-delivery";
+} from "./assets/cc0-asset-delivery";
 import {
   curateStudioCc0Selection, isStudioCc0AssemblyComponent, isStudioCc0EligibleForNewSelection,
   studioCc0ReviewLabel, studioCc0StyleLabel,
   type StudioCc0StyleFilter,
-} from "./studio-cc0-curation";
-import { useStudioModalSheet } from "./useStudioModalSheet";
+} from "./assets/cc0-curation";
+import { useStudioModalSheet } from "./workspace/useStudioModalSheet";
 
-import type { StudioAsset } from "./studio-asset-library";
+import type { StudioAsset } from "./assets/asset-library";
 
 import { useDebouncedValue } from "@/shared/hooks/use-debounced-value";
 

@@ -4,7 +4,7 @@ import { STUDIO_PAGES_HISTORY_RETAINED_BYTES_BUDGET } from "../studio-history-re
 import {
   createStudioHistoryRetentionUiState,
   observeStudioHistoryRetentionAppend,
-} from "../studio-history-retention-ui";
+} from "../workspace/history-retention-ui";
 
 describe("studio history retention UI state", () => {
   it("starts without a stale document notice", () => {

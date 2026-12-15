@@ -4,29 +4,29 @@ import { Group, Rect, Text } from "react-konva/lib/ReactKonvaCore";
 import { lazyRetry } from "@/shared/lib/lazy-retry";
 
 import { CANVAS_W } from "../studio-assets";
-import { elBounds } from "../studio-element-geometry";
-import { isEffectivelyHidden, isEffectivelyLocked, type LayerGroup } from "../studio-layers";
+import { elBounds } from "../workspace/element-geometry";
+import { isEffectivelyHidden, isEffectivelyLocked, type LayerGroup } from "../layer/layers";
 import { StudioDrawSelectionOverlay } from "../studio-page-lazy-ui";
-import { unionBounds } from "../studio-selection";
+import { unionBounds } from "../selection/selection";
 import { STUDIO_GROUP_SELECTION_OVERLAY_NAME } from "../studio-selection-chrome-mirror";
-import { StudioNaturalTransformer } from "../StudioNaturalTransformer";
+import { StudioNaturalTransformer } from "../workspace/StudioNaturalTransformer";
 import {
   constrainStudioTransformBox,
   snapResizeTransformBox,
   studioTransformMinimumDocumentSize,
   type StudioResizeSnapReferenceBox,
-} from "../studio-transform-interaction";
+} from "../selection/transform-interaction";
 
-import type { Tool } from "../studio-editor-tool-model";
+import type { Tool } from "../workspace/editor-tool-model";
 import type { DrawEl, El } from "../studio-element-model";
 import type { StudioGroupUniformResizeBounds } from "../studio-group-uniform-resize";
-import type { StudioLiveTransformDraftStore } from "../studio-live-transform-draft-store";
+import type { StudioLiveTransformDraftStore } from "../live/live-transform-draft-store";
 import type Konva from "konva";
 import type { Box as KonvaTransformerBox } from "konva/lib/shapes/Transformer";
 
 const StudioGroupUniformResizeProxy = lazyRetry(
   () =>
-    import("../StudioGroupUniformResizeProxy").then((mod) => ({
+    import("../workspace/StudioGroupUniformResizeProxy").then((mod) => ({
       default: mod.StudioGroupUniformResizeProxy,
     })),
   "StudioGroupUniformResizeProxy",

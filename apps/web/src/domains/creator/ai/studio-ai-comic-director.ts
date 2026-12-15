@@ -3,7 +3,7 @@ import {
   scenarioImageCandidates,
 } from "./studio-scenario-candidate-workflow";
 
-import type { ScenarioPreviewItem } from "../studio-scenario-layout";
+import type { ScenarioPreviewItem } from "../workspace/scenario-layout";
 
 export const STUDIO_AI_COMIC_DIRECTOR_STAGE_IDS = [
   "brief",

@@ -3,8 +3,8 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 
-import { StudioHelpCenterHost } from "../StudioHelpCenterHost";
-import { openStudioHelpHub } from "../studio-help-hub-channel";
+import { StudioHelpCenterHost } from "../inspector/StudioHelpCenterHost";
+import { openStudioHelpHub } from "../inspector/help-hub-channel";
 
 afterEach(cleanup);
 

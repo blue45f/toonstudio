@@ -27,7 +27,7 @@ import {
   type StudioServerAiProviderPreference,
   type StudioServerAiResult,
   type StudioServerAiTask,
-} from "../studio-server-ai-client";
+} from "../workspace/server-ai-client";
 import { aiErrorText } from "./studio-ai-error-i18n";
 
 export type StudioAiStreamMode = "rust-sidecar" | "ts-fallback" | "user-byok";

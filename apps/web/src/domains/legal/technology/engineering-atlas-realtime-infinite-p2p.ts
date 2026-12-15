@@ -19,8 +19,8 @@ export const ENGINEERING_ATLAS_REALTIME_INFINITE_P2P: readonly EngineeringAtlasE
     ),
     background: [
       t(
-        "초대형 무한 캔버스에서 여러 작가가 120Hz 펜으로 동시 작업하면 타일 메모리 폭증, 드로우콜 병목, 서버 중계 대역폭 과금, 초당 수만 번의 객체 생성으로 인한 GC 멈춤이 한꺼번에 터집니다. apps/web/src/domains/creator/wasm64-infinite-collab/ 는 네 병목을 지연 로드 전용 모듈(초기 스튜디오 번들 0B) 네 개로 정면 분해했습니다.",
-        "Simultaneous 120 Hz multi-artist drawing on an infinite canvas hits four bottlenecks at once: tile RAM bloat, draw-call stalls, relay-server bandwidth bills and GC pauses from high-rate allocations. apps/web/src/domains/creator/wasm64-infinite-collab/ tackles all four inside lazy-loaded modules with 0 B eager-graph impact.",
+        "초대형 무한 캔버스에서 여러 작가가 120Hz 펜으로 동시 작업하면 타일 메모리 폭증, 드로우콜 병목, 서버 중계 대역폭 과금, 초당 수만 번의 객체 생성으로 인한 GC 멈춤이 한꺼번에 터집니다. apps/web/src/domains/creator/wasm64/infinite-canvas-collab/ 는 네 병목을 지연 로드 전용 모듈(초기 스튜디오 번들 0B) 네 개로 정면 분해했습니다.",
+        "Simultaneous 120 Hz multi-artist drawing on an infinite canvas hits four bottlenecks at once: tile RAM bloat, draw-call stalls, relay-server bandwidth bills and GC pauses from high-rate allocations. apps/web/src/domains/creator/wasm64/infinite-canvas-collab/ tackles all four inside lazy-loaded modules with 0 B eager-graph impact.",
       ),
       t(
         "① infinite-vector-tile-streamer.ts는 16 GiB+ OPFS 가상 타일 위에서 쿼드트리 공간 색인과 줌 연동 LOD(RDP 폴리라인 단순화·뷰포트 선행 프리페치·CPU/GPU 상주 예산)로 보이는 타일만 스트리밍합니다. ② webgpu-collab-compositor.ts는 여러 피어의 임시 스트로크와 타일을 더티-렉트 병합 후 단일 패스로 합성해 단위 테스트 실측 기준 드로우콜을 97.4% 줄였습니다(미지원 시 CPU 컴포지터 폴백).",
@@ -74,7 +74,7 @@ export const ENGINEERING_ATLAS_REALTIME_INFINITE_P2P: readonly EngineeringAtlasE
           "지그재그 타일 좌표 인코딩·줌 연동 LOD·RDP 벡터 단순화·뷰포트 선행 프리페치로 초대형 캔버스를 상수 메모리에 맞춥니다.",
           "Uses zigzag tile coding, zoom-driven LOD, RDP simplification and lookahead prefetch to keep infinite canvases inside bounded RAM.",
         ),
-        paths: ["apps/web/src/domains/creator/wasm64-infinite-collab/infinite-vector-tile-streamer.ts"],
+        paths: ["apps/web/src/domains/creator/wasm64/infinite-canvas-collab/infinite-vector-tile-streamer.ts"],
         route: "/studio",
       },
       {
@@ -83,7 +83,7 @@ export const ENGINEERING_ATLAS_REALTIME_INFINITE_P2P: readonly EngineeringAtlasE
           "인접 더티 사각형을 병합해 멀티피어 스트로크 합성 드로우콜을 97.4% 절감하고, 미지원 시 CPU 컴포지터로 폴백합니다.",
           "Coalesces peer dirty rectangles to cut multi-peer composite draw calls by 97.4%, with a CPU fallback.",
         ),
-        paths: ["apps/web/src/domains/creator/wasm64-infinite-collab/webgpu-collab-compositor.ts"],
+        paths: ["apps/web/src/domains/creator/wasm64/infinite-canvas-collab/webgpu-collab-compositor.ts"],
       },
       {
         feature: t("WebRTC 16 KiB SCTP 무손실 XOR+RLE P2P 에셋 동기화", "WebRTC 16 KiB SCTP lossless XOR+RLE P2P sync"),
@@ -91,7 +91,7 @@ export const ENGINEERING_ATLAS_REALTIME_INFINITE_P2P: readonly EngineeringAtlasE
           "FNV-1a 64비트 차분·16 KiB 프레임 분할·슬라이딩 윈도우 재전송으로 대역폭을 99.22% 줄이고 3피어 혼돈에서 0-byte-diff 수렴합니다.",
           "Cuts bandwidth by 99.22% via 64-bit FNV-1a diffs, 16 KiB SCTP chunking and sliding-window retries, reaching 0-byte-diff across 3 chaotic peers.",
         ),
-        paths: ["apps/web/src/domains/creator/wasm64-infinite-collab/p2p-lossless-delta-asset-sync.ts"],
+        paths: ["apps/web/src/domains/creator/wasm64/infinite-canvas-collab/p2p-lossless-delta-asset-sync.ts"],
       },
       {
         feature: t("120Hz 10만 스트로크 Zero-GC 객체 풀", "120 Hz 100K-stroke Zero-GC object pool"),
@@ -100,8 +100,8 @@ export const ENGINEERING_ATLAS_REALTIME_INFINITE_P2P: readonly EngineeringAtlasE
           "Recycles affine matrices, stroke vertices, dirty rects and tile slabs at a 99.9987% reuse rate with 0 leaks.",
         ),
         paths: [
-          "apps/web/src/domains/creator/wasm64-infinite-collab/heap-zero-gc-object-pool.ts",
-          "apps/web/src/domains/creator/wasm64-infinite-collab/wasm64-infinite-collab.test.ts",
+          "apps/web/src/domains/creator/wasm64/infinite-canvas-collab/heap-zero-gc-object-pool.ts",
+          "apps/web/src/domains/creator/wasm64/infinite-canvas-collab/wasm64-infinite-collab.test.ts",
         ],
       },
     ],
@@ -127,7 +127,7 @@ export const ENGINEERING_ATLAS_REALTIME_INFINITE_P2P: readonly EngineeringAtlasE
           "실제 p2p-lossless-delta-asset-sync.ts는 각 청크에 매직 헤더, 시퀀스, 총 청크 수·FNV-1a/SHA-256 검증을 붙이고 슬라이딩 윈도우 백프레셔로 재전송을 관리합니다.",
           "The production p2p-lossless-delta-asset-sync.ts wraps each chunk with headers, sequence IDs, FNV-1a/SHA-256 verification and sliding-window backpressure.",
         ),
-        source: "apps/web/src/domains/creator/wasm64-infinite-collab/p2p-lossless-delta-asset-sync.ts",
+        source: "apps/web/src/domains/creator/wasm64/infinite-canvas-collab/p2p-lossless-delta-asset-sync.ts",
         verify: "types",
       },
     ],
@@ -181,22 +181,22 @@ export const ENGINEERING_ATLAS_REALTIME_INFINITE_P2P: readonly EngineeringAtlasE
       {
         value: "97.4% draw-call↓",
         label: t("WebGPU 멀티피어 더티-렉트 컴포지터 드로우콜 절감", "WebGPU multi-peer dirty-rect draw-call reduction"),
-        source: "apps/web/src/domains/creator/wasm64-infinite-collab/webgpu-collab-compositor.ts",
+        source: "apps/web/src/domains/creator/wasm64/infinite-canvas-collab/webgpu-collab-compositor.ts",
       },
       {
         value: "99.22% / 0 B server",
         label: t("WebRTC 16 KiB SCTP XOR+RLE 대역폭 절감 · 3피어 0-byte-diff", "WebRTC 16 KiB SCTP XOR+RLE savings & 3-peer 0-byte-diff"),
-        source: "apps/web/src/domains/creator/wasm64-infinite-collab/p2p-lossless-delta-asset-sync.ts",
+        source: "apps/web/src/domains/creator/wasm64/infinite-canvas-collab/p2p-lossless-delta-asset-sync.ts",
       },
       {
         value: "99.9987% / 0 leaks",
         label: t("120Hz 10만 스트로크 Zero-GC 객체 풀 재사용률 · 누수 0건", "120 Hz 100K-stroke Zero-GC pool reuse rate & 0 leaks"),
-        source: "apps/web/src/domains/creator/wasm64-infinite-collab/heap-zero-gc-object-pool.ts",
+        source: "apps/web/src/domains/creator/wasm64/infinite-canvas-collab/heap-zero-gc-object-pool.ts",
       },
       {
         value: "16 GiB+ Quadtree",
         label: t("OPFS 쿼드트리 LOD 무한 캔버스 타일 스트리머", "OPFS quadtree LOD infinite canvas tile streamer"),
-        source: "apps/web/src/domains/creator/wasm64-infinite-collab/infinite-vector-tile-streamer.ts",
+        source: "apps/web/src/domains/creator/wasm64/infinite-canvas-collab/infinite-vector-tile-streamer.ts",
       },
     ],
     reviewedAt: "2026-11-26",

@@ -3,27 +3,27 @@ import {
   type StudioDrawingAssistDocument,
 } from "../brush/studio-drawing-assist-document";
 import { CANVAS_W } from "../studio-assets";
-import { uid } from "../studio-id";
+import { uid } from "../workspace/studio-id";
 import { createCanvasImageElement } from "../studio-image-placement";
-import { isEffectivelyLocked, type LayerGroup } from "../studio-layers";
+import { isEffectivelyLocked, type LayerGroup } from "../layer/layers";
 import {
   ensureStudioLinked3dRenderShot,
   parseStudioLinked3dRenderDocument,
-} from "../studio-linked-3d-render-document";
+} from "../workspace/linked-3d-render-document";
 import {
   planStudioShared3dCapturedSourceLayerVisibility,
-} from "../studio-shared-3d-scene-bridge";
+} from "../workspace/shared-3d-scene-bridge";
 import {
   migrateStudioShared3dStageCollectionDocument,
   planStudioShared3dStageCollectionRemoval,
   planStudioShared3dStageCollectionUpsert,
   studioShared3dStageEntryAsDocument,
   studioShared3dStageReusableHiddenCharacterElementIds,
-} from "../studio-shared-3d-stage-collection";
+} from "../workspace/shared-3d-stage-collection";
 import {
   createStudioShared3dStageDocument,
   resolveStudioShared3dStageBundleIdForElement,
-} from "../studio-shared-3d-stage-document";
+} from "../workspace/shared-3d-stage-document";
 
 import {
   planStudioBg3dEditableCompositeDetach,
@@ -39,16 +39,16 @@ import {
 import type { StudioBg3dSceneDocument } from "./studio-bg3d-scene-document";
 import type { StudioBackground3DInsertResult } from "../scene-3d/studio-3d-insert-contract";
 import type { El } from "../studio-element-model";
-import type { StudioLinked3dRenderDocument } from "../studio-linked-3d-render-document";
-import type { PageState } from "../studio-page-state";
+import type { StudioLinked3dRenderDocument } from "../workspace/linked-3d-render-document";
+import type { PageState } from "../project/page-state";
 import type {
   StudioShared3dSourceLayerVisibilityPlan,
-} from "../studio-shared-3d-scene-bridge";
+} from "../workspace/shared-3d-scene-bridge";
 import type {
   StudioShared3dStageCollectionDocument,
   StudioShared3dStageCollectionMutation,
-} from "../studio-shared-3d-stage-collection";
-import type { StudioShared3dStageDccSource } from "../studio-shared-3d-stage-document";
+} from "../workspace/shared-3d-stage-collection";
+import type { StudioShared3dStageDccSource } from "../workspace/shared-3d-stage-document";
 
 /**
  * Pure planning half of StudioPage's applyBg3dRenderedImage, extracted verbatim as staged

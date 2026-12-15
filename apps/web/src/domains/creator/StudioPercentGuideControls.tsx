@@ -6,7 +6,7 @@ import {
   parseStudioGuidePercent,
   STUDIO_GUIDE_PERCENT_PRESETS,
   studioGuidePercentToPx,
-} from "./studio-guide-percent";
+} from "./drawing/guide-percent";
 
 import { cn } from "@/shared/lib/utils";
 

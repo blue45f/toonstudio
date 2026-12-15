@@ -18,14 +18,14 @@ import {
 import {
   parseRecommendedCutRoutingFromDirectingRule,
   type RecommendedCutComfyRouting,
-} from "../fresh-ideas/fresh-ideas-scenario-node-bridge";
+} from "../editorial-remix/storyboard/scenario-node-bridge";
 import {
   computePunctuationPauseSeconds,
   countSpokenUnits,
   inferRehearsalVoiceTone,
   MAX_SINGLE_BREATH_SECONDS,
   type RehearsalVoiceToneId,
-} from "../fresh-ideas/fresh-ideas-voice-rehearsal-meter";
+} from "../editorial-remix/storyboard/balloon-voice-meter";
 import { clampCutDuration, type MotionEpisode } from "./motion-webtoon-model";
 import { convertScenarioGraphToMotionEpisode } from "./scenario-node-to-motion-bridge";
 

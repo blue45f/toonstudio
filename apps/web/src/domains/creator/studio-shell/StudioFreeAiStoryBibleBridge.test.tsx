@@ -6,9 +6,9 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { upsertStoryCharacterProfile } from "../planning/studio-character-profile";
 import { readStudioProjectPlanning } from "../planning/studio-planning-store";
 import { saveStudioWorldLoreEntries } from "../planning/studio-world-lore-store";
-import { updateStudioProjectStory } from "../studio-project-feature-adapters";
-import { readStudioProjectFeatureSuite } from "../studio-project-feature-suite-store";
-import { ensureStudioProjectWorkspaceState } from "../studio-project-workspace-store";
+import { updateStudioProjectStory } from "../project/project-feature-adapters";
+import { readStudioProjectFeatureSuite } from "../project/project-feature-suite-store";
+import { ensureStudioProjectWorkspaceState } from "../project/project-workspace-store";
 
 import { StudioFreeAiAssistWorkbench } from "./StudioFreeAiAssistWorkbench";
 

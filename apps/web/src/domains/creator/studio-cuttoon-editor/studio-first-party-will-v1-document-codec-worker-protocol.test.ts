@@ -3,19 +3,19 @@ import { describe, expect, it } from "vitest";
 import {
   STUDIO_FIRST_PARTY_WILL_V1_DOCUMENT_CODEC_PROVIDER,
   encodeStudioWillV1DocumentTransport,
-} from "../studio-first-party-will-v1-document-codec-provider";
+} from "../workspace/first-party-will-v1-document-codec-provider";
 import {
   createStudioFirstPartyWillV1DocumentCodecWorkerRunMessage,
   parseStudioFirstPartyWillV1DocumentCodecWorkerSuccessMessage,
   studioFirstPartyWillV1DocumentCodecWorkerRequestTransfers,
   type StudioFirstPartyWillV1DocumentCodecWorkerExpectedResponse,
-} from "../studio-first-party-will-v1-document-codec-worker-protocol";
+} from "../workspace/first-party-will-v1-document-codec-worker-protocol";
 import {
   executeStudioFirstPartyWillV1DocumentCodecWorkerMessage,
-} from "../studio-first-party-will-v1-document-codec.worker";
+} from "../workspace/first-party-will-v1-document-codec.worker";
 import { sha256HexPortable } from "../studio-sha256";
 
-import type { StudioCodecExecutionRequest } from "../studio-codec-provider-contract";
+import type { StudioCodecExecutionRequest } from "../workspace/codec-provider-contract";
 
 function request(
   direction: "decode" | "encode" = "encode",

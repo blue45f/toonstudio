@@ -23,7 +23,7 @@ import {
 import type {
   StudioProjectArchiveDiagnostic,
   StudioProjectArchiveError,
-} from "../studio-project-archive";
+} from "../project/project-archive";
 
 function resolveProducerError(
   key: string,

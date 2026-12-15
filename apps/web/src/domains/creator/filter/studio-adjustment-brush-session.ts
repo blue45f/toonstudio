@@ -20,7 +20,7 @@ import {
   type AdjustmentElement,
   type AdjustmentParameters,
 } from "../layer/studio-adjustment-layer-elements";
-import type { StudioImageDataLike } from "../studio-filters";
+import type { StudioImageDataLike } from "./filters";
 
 import type { StudioAdjustmentKind } from "./studio-adjustment-effect-graph";
 

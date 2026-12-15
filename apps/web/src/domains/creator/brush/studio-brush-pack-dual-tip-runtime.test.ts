@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { STUDIO_DUAL_TIP_CONTRACT_VERSION } from "../studio-dual-brush-tip-engine";
+import { STUDIO_DUAL_TIP_CONTRACT_VERSION } from "../workspace/dual-brush-tip-engine";
 
 import { serializeStudioBrushDynamicsSettingsCanonical } from "./studio-brush-dynamics";
 import {

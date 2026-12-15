@@ -1,5 +1,5 @@
 import { creatorRestStatusText } from "../creator-rest-status-i18n";
-import { SceneAssemblyStageCard } from "../scene3d/StudioSceneVisualWidgets";
+import { SceneAssemblyStageCard } from "../scene-3d/core-runtime/StudioSceneVisualWidgets";
 import { useId, useMemo, useState } from "react";
 
 import {

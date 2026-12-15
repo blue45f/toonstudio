@@ -25,13 +25,13 @@ import { MAX_FRAME_FPS, MIN_FRAME_FPS } from "./studio-frame-animation-timing";
 import {
   hasContiguousLayerGroups,
   missingLayerGroupIds,
-} from "./studio-layers";
+} from "./layer/layers";
 import { normalizePageReviewState } from "./studio-page-review";
 
 import type {
   StudioContinuityIssue,
   StudioContinuityIssueCode,
-} from "./studio-continuity";
+} from "./project/continuity";
 import type {
   BubbleEl,
   DrawEl,
@@ -39,7 +39,7 @@ import type {
   FrameEl,
   TextEl,
 } from "./studio-element-model";
-import type { PageState } from "./studio-page-state";
+import type { PageState } from "./project/page-state";
 
 export const STUDIO_QUALITY_INSPECTION_VERSION = 1 as const;
 

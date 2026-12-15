@@ -1,8 +1,8 @@
 # Track B 상세 보고서: Export/Import 중 Abort·Quota 오류·손상 Archive 원본 불변성 Fault Injection 감사
 
 - **연결 문서**: [감사 종합 요약 (README.md)](./README.md) | [Track A 왕복·마이그레이션 보고서](./track-a-roundtrip-migration.md)
-- **실행 테스트**: [track-b-fault-injection.test.ts](../../scripts/project-roundtrip-audit-20261107/track-b-fault-injection/track-b-fault-injection.test.ts)
-- **폴트 인젝션 하네스**: [fault-harness.ts](../../scripts/project-roundtrip-audit-20261107/track-b-fault-injection/fault-harness.ts)
+- **실행 테스트**: [track-b-fault-injection.test.ts](../../scripts/project-roundtrip-audit/fault-injection/fault-injection.test.ts)
+- **폴트 인젝션 하네스**: [fault-harness.ts](../../scripts/project-roundtrip-audit/fault-injection/fault-harness.ts)
 
 ---
 
@@ -36,7 +36,7 @@
 ## 2. 재현된 폴트 인젝션 결함 및 최소 Patch 제안 (`GAP-B1` ~ `GAP-B6`)
 
 ### `GAP-B1`: `persistStudioAutosaveWithOpfsPrimary`가 OPFS `AbortError`를 내구성 장애로 오판해 취소된 쓰기를 SQLite에 커밋하고 로컬 슬롯을 삭제함
-- **위치**: [studio-autosave-opfs-session.ts](../../apps/web/src/domains/creator/studio-autosave-opfs-session.ts) (744~786행)
+- **위치**: [studio-autosave-opfs-session.ts](../../apps/web/src/domains/creator/storage/autosave-opfs-session.ts) (744~786행)
 - **재현 조건**: OPFS `session.write(payload, signal)` 도중 `AbortSignal`이 abort되어 `DOMException("...", "AbortError")`가 던져지면, `catch (cause)` 블록이 `AbortError`를 재던지지 않고 `durableFailure = cause`로 잡아먹는다. 그 결과:
   1. `sqlite` 폴백이 있으면 **사용자가 취소한 페이로드를 SQLite에 기록**하고 `deleteCompatibilityStorageKeys`를 호출해 기존 `localStorage` 원본을 삭제한다.
   2. `sqlite`가 `null`이면 `onDurableAuthorityDegraded` 콜백을 오발동시키고 `StudioAutosaveDurabilityError`를 던진다.
@@ -67,7 +67,7 @@
 ```
 
 ### `GAP-B2`: `reconcileStudioAutosaveWithOpfsPrimary`가 OPFS `readLatest` 중 발생한 `AbortError`를 삼키고 하위 호환 후보로 진행함
-- **위치**: [studio-autosave-opfs-session.ts](../../apps/web/src/domains/creator/studio-autosave-opfs-session.ts) (840~859행)
+- **위치**: [studio-autosave-opfs-session.ts](../../apps/web/src/domains/creator/storage/autosave-opfs-session.ts) (840~859행)
 - **재현 조건**: `input.session.readLatest(input.signal)`이 `AbortError`를 던지면 855행 `catch` 블록이 `StudioAutosaveUnsupportedVersionError`만 재던지고 `AbortError`는 무시하여, 최신 OPFS 저널 대신 구버전 `browser-storage-compatibility` 후보를 승자로 반환한다.
 - **최소 Patch 제안**:
 ```diff
@@ -120,7 +120,7 @@
 ### `GAP-B4`: `importStudioProjectPackage` 및 `importStudioProjectArchive`의 `AbortSignal` 미지원
 - **위치**:
   - [studio-project-package-import.ts](../../apps/web/src/domains/creator/save-first/studio-project-package-import.ts) (217행, 344행)
-  - [studio-project-archive.ts](../../apps/web/src/domains/creator/studio-project-archive.ts) (302행, 2379행)
+  - [studio-project-archive.ts](../../apps/web/src/domains/creator/project/project-archive.ts) (302행, 2379행)
 - **재현 조건**: 대용량 `.toonstudio` 또는 `.toonproject.zip` 파일을 읽는 도중 사용자가 작업을 취소해도 `options.signal`을 받지 않아 `Blob.slice()` 및 `storage.setItem()`이 끝까지 실행된다.
 - **최소 Patch 제안**:
 ```diff
@@ -140,8 +140,8 @@
 
 ### `GAP-B5`: V12 `restoreStudioV12RecoveryPackage` 저널 append 실패 시 스냅샷 잔류 및 `restoreStudioAutosaveRecovery` 사이드카 예외 시 `pagesHistoryRef` 부분 변이
 - **위치**:
-  - [studio-v12-recovery-package.ts](../../apps/web/src/domains/creator/studio-v12-recovery-package.ts) (1468~1495행)
-  - [studio-page-autosave-runtime.ts](../../apps/web/src/domains/creator/studio-page-autosave-runtime.ts) (342~375행)
+  - [studio-v12-recovery-package.ts](../../apps/web/src/domains/creator/storage/recovery-package.ts) (1468~1495행)
+  - [studio-page-autosave-runtime.ts](../../apps/web/src/domains/creator/project/page-autosave-runtime.ts) (342~375행)
 - **재현 조건**:
   1. `restoreStudioV12RecoveryPackage`에서 `writeSnapshot` 성공 후 `history.append`가 첫 엔트리에서 실패하면, 대상 `JournalStore`에 스냅샷이 남아 같은 스토어에 대한 재시도가 `DESTINATION_NOT_EMPTY`로 영구 차단된다.
   2. `restoreStudioAutosaveRecovery`에서 342행 `pagesHistoryRef.current = [restoredPages]` 실행 후 `setStudioComments` 등 후속 사이드카 setter가 예외를 던지면 `pagesHistoryRef.current`와 `pagesHiRef.current`가 롤백되지 않는다.

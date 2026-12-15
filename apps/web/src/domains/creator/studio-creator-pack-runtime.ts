@@ -28,7 +28,7 @@ import {
   removeStudioMarketplacePackageFromLibrary,
   resolveStudioMarketplaceImport,
   saveStudioMarketplaceLibrary,
-} from "./studio-marketplace-packages";
+} from "./assets/marketplace-packages";
 import {
   MAX_COLORS_PER_PALETTE,
   MAX_PALETTES,
@@ -37,14 +37,14 @@ import {
   listPalettes,
   savePalette,
   type StudioNamedPalette,
-} from "./studio-palette-library";
-import { SCENE_TEMPLATES } from "./studio-scene-templates";
-import { resolveStudioMarketplaceCc0Model } from "./studio-marketplace-cc0-registry";
+} from "./color/palette-library";
+import { SCENE_TEMPLATES } from "./workspace/scene-templates";
+import { resolveStudioMarketplaceCc0Model } from "./assets/marketplace-cc0-registry";
 
 import type {
   StudioCreatorPackDefinition,
   StudioCreatorPackEntry,
-} from "./studio-creator-pack-catalog";
+} from "./workspace/creator-pack-catalog";
 import type {
   CreatorMarketplaceJsonValue,
   CreatorMarketplaceResourceKind,

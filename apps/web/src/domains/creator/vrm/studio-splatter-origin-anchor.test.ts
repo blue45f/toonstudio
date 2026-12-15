@@ -18,7 +18,7 @@ import {
 import {
   STUDIO_SPLATTER_ORIGIN_ANCHOR_MAX_DIAMETER,
   STUDIO_SPLATTER_ORIGIN_ANCHOR_MIN_DIAMETER,
-} from "../studio-splatter-origin-anchor";
+} from "../workspace/splatter-origin-anchor";
 
 import type { StudioDynamicBrushDab } from "../brush/studio-brush-dynamics";
 import type { DrawEl } from "../studio-element-model";

@@ -13,7 +13,7 @@ import {
   STUDIO_EXPORT_TARGET_PROFILES,
   type StudioExportPreflightResult,
   type StudioExportTargetId,
-} from "../studio-export-preflight";
+} from "../export/export-preflight";
 import {
   clampStudioExportScale,
   createStudioProjectExportSnapshot,
@@ -22,7 +22,7 @@ import {
   summarizeStudioExportPreExportScope,
   type StudioExportDraftInput,
   type StudioManuscriptExportFacts,
-} from "../studio-project-export-snapshot";
+} from "../project/project-export-snapshot";
 import {
   buildInitialDraft,
   computeManuscriptBasis,

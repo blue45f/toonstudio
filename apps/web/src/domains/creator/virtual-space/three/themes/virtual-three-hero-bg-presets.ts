@@ -10,8 +10,8 @@ import type { StudioBg3dEnvironmentTheme } from "../../../bg3d/studio-bg3d-envir
 import {
   HERO_V1_DESKTOP_NODE_NAMES,
   HERO_V1_MOBILE_NODE_NAMES,
-} from "../../../bg3d/studio-bg3d-hero-v1-catalog-entries";
-import { STUDIO_BG3D_HERO_ALL_ENTRIES } from "../../../bg3d/studio-bg3d-hero-v2-catalog-entries";
+} from "../../../bg3d/studio-bg3d-hero-catalog-entries";
+import { STUDIO_BG3D_HERO_ALL_ENTRIES } from "../../../bg3d/studio-bg3d-hero-catalog-entries-bg3d";
 import {
   readBrowserHeroBg3dDeliveryContext,
   resolveHeroBg3dDeliveryAsset,

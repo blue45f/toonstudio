@@ -29,7 +29,7 @@ import {
   PublicationAnalyticsChartVisual,
   PublicationOperationsHeaderStrip,
   PublicationScheduleTimelineVisual,
-} from "./review-export/PublishAndReviewVisualCards";
+} from "./review/export/PublishAndReviewVisualCards";
 import {
   computeStudioPublicationAnalytics,
   createEmptyStudioPublicationAnalyticsDocument,
@@ -43,7 +43,7 @@ import {
   type StudioPublicationAnalyticsDocument,
   type StudioPublicationAnalyticsImportResult,
   type StudioPublicationAnalyticsMergeResult,
-} from "./studio-publication-analytics";
+} from "./workspace/publication-analytics";
 import { frozenStatus2Text } from "./status-i18n/studio-collaboration-publish-status-i18n";
 import {
   addStudioReleaseScheduleItem,
@@ -64,7 +64,7 @@ import {
   type StudioReleaseSchedule,
   type StudioReleaseScheduleItemPatch,
   type StudioReleaseStatus,
-} from "./studio-release-schedule";
+} from "./workspace/release-schedule";
 
 export interface StudioPublicationOperationsPanelProps {
   open: boolean;

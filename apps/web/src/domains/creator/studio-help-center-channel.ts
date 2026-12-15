@@ -16,7 +16,7 @@
  * 순수 모듈이다. React·DOM·타이머 없음.
  */
 
-import type { StudioCommandSearchScope } from "./studio-command-search-scope";
+import type { StudioCommandSearchScope } from "./hardware/command-search-scope";
 import type { StudioInspectorFocusTarget } from "./studio-inspector-focus";
 import type { StudioInspectorRoute } from "./studio-inspector-layout";
 
@@ -70,7 +70,7 @@ function createChannel<T>() {
   };
 }
 
-export type { StudioCommandSearchScope } from "./studio-command-search-scope";
+export type { StudioCommandSearchScope } from "./hardware/command-search-scope";
 
 export interface StudioCommandSearchRequest {
   readonly scope?: StudioCommandSearchScope;

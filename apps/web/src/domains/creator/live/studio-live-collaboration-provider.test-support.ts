@@ -2,10 +2,10 @@ import { vi } from "vitest";
 
 import { STUDIO_CRDT_PROTOCOL_VERSION } from "./studio-crdt-protocol";
 import { StudioLiveCollaborationProvider } from "./StudioLiveCollaborationProvider";
-import { StudioScopedWriteAuthorityContext } from "../studio-collab/studio-scoped-write-context";
-import type { StudioScopedWriteAuthority } from "../studio-collab/studio-scoped-write-authority";
+import { StudioScopedWriteAuthorityContext } from "../team-collab/studio-scoped-write-context";
+import type { StudioScopedWriteAuthority } from "../team-collab/studio-scoped-write-authority";
 
-import type { StudioOfflineBranchConflictDetail, StudioOfflineBranchResolveInput } from "../offline-branch/studio-offline-branch-runtime";
+import type { StudioOfflineBranchConflictDetail, StudioOfflineBranchResolveInput } from "../offline/branch-merge/studio-offline-branch-runtime";
 import type { StudioCrdtRecoveryVaultEntry } from "./studio-crdt-recovery-vault";
 import type { StudioLiveCollaborationContextValue } from "./studio-live-collaboration-context";
 import type { StudioLiveParticipant } from "./studio-live-collaboration-protocol";
@@ -209,11 +209,11 @@ const offlineAuthority = vi.hoisted(() => ({
   instances: [] as OfflineTestRuntime[],
 }));
 
-vi.mock("../offline-branch/studio-offline-branch-feature", () => ({
+vi.mock("../offline/branch-merge/studio-offline-branch-feature", () => ({
   studioAutomergeOfflineBranchEnabled: () => offlineAuthority.enabled,
 }));
 
-vi.mock("../offline-branch/studio-offline-branch-runtime", () => ({
+vi.mock("../offline/branch-merge/studio-offline-branch-runtime", () => ({
   StudioOfflineBranchRuntime: {
     create: async ({ canonicalAuthority }: { canonicalAuthority: boolean }) => {
       const status = { canonicalAuthority, pendingOperations: offlineAuthority.initialConflicts.length };
@@ -243,7 +243,7 @@ vi.mock("../offline-branch/studio-offline-branch-runtime", () => ({
   },
 }));
 
-vi.mock("../offline-branch/studio-offline-branch-p2p", () => ({
+vi.mock("../offline/branch-merge/studio-offline-branch-p2p", () => ({
   connectStudioOfflineBranchPeerSync: () => ({ announce: () => undefined, close: () => undefined }),
 }));
 

@@ -13,7 +13,7 @@ import {
   saveStudioInspectorDockSide,
   setStudioInspectorDockSide,
   subscribeStudioInspectorDockSide,
-} from "../studio-inspector-dock";
+} from "../inspector/inspector-dock";
 
 beforeEach(() => {
   resetStudioInspectorDockStoreForTests();

@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
-import { openStudioLocalDatabase, type StudioLocalDatabase, type StudioSqliteApiHandle } from "../studio-local-database";
-import { createStudioOpfsAssetStore } from "../studio-opfs-asset-store";
+import { openStudioLocalDatabase, type StudioLocalDatabase, type StudioSqliteApiHandle } from "../workspace/local-database";
+import { createStudioOpfsAssetStore } from "../storage/opfs-asset-store";
 import { createStudioOpfsMemoryFileSystem } from "../studio-opfs-filesystem";
 import { createSqliteBrushLibraryRepository, studioBrushToSqlRecord } from "./studio-brush-library-sqlite-repository";
 import { commitStudioBrushPackImport, importStudioMybBytes, importStudioKppBytes, importStudioBrushJsonText } from "./studio-brush-pack-import";

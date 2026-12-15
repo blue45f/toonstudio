@@ -7,7 +7,7 @@
 import { AlertTriangle, BookMarked, CheckCircle2, Copy, Minus, Plus } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 
-import type { StudioStoryCharacter } from "../studio-story-bible";
+import type { StudioStoryCharacter } from "../planning/story-bible";
 import { ContinuityCrossCutChecklistCard } from "./ContinuityCrossCutChecklistCard";
 import { ContinuityMiniReferenceCard } from "./ContinuityMiniReferenceCard";
 import {

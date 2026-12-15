@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import type { StudioMainMenuItem } from "../studio-main-menu-model";
+import type { StudioMainMenuItem } from "../workspace/main-menu-model";
 import { applyStudioSaveFirstFileMenu } from "./studio-save-first-menu";
 
 function item(id: string, label: string): StudioMainMenuItem {

@@ -4,7 +4,7 @@ import { BoxGeometry, Mesh, MeshStandardMaterial, PerspectiveCamera, Scene,
   DirectionalLight, AmbientLight, WebGPURenderer, RenderTarget } from "three/webgpu";
 
 import { StudioBg3dGpuDiagnostics } from "../../src/domains/creator/bg3d/StudioBg3dGpuDiagnostics";
-import { createStudioScene3dGpuDiagnostics } from "../../src/domains/creator/scene3d/studio-scene3d-gpu-diagnostics";
+import { createStudioScene3dGpuDiagnostics } from "../../src/domains/creator/scene-3d/core-runtime/studio-scene3d-gpu-diagnostics";
 
 function assert(ok: unknown, message: string): asserts ok { if (!ok) throw new Error(message); }
 const wait = async (test: () => boolean) => {

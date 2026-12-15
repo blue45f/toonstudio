@@ -5,7 +5,7 @@ import {
   createStudioProjectDocumentEnvelope,
   parseStudioProjectDocument,
   serializeStudioProjectDocument,
-} from "../studio-project-document";
+} from "../project/project-document";
 
 const metadata = {
   documentId: "brush-version-document", revision: 4,

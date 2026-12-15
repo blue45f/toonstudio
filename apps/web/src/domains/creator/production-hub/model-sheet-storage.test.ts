@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   validateStudioStoryBible,
   type StudioStoryBible,
-} from "../studio-story-bible";
+} from "../planning/story-bible";
 
 import {
   addModelSheetRevision,

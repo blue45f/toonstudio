@@ -1,4 +1,4 @@
-import type { StudioProjectKind } from "../studio-project-library-store";
+import type { StudioProjectKind } from "../project/project-library-store";
 import { STUDIO_WEBTOON_CANVAS_PRESETS } from "../studio-webtoon-canvas-presets";
 import type { StudioStorageProvider } from "./studio-save-profile";
 

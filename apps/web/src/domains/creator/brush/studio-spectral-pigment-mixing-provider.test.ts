@@ -9,7 +9,7 @@ import {
   STUDIO_SPECTRAL_PIGMENT_SAMPLE_COUNT,
   StudioSpectralPigmentError,
   type StudioSpectralPigmentInput,
-} from "../studio-spectral-pigment-mixing-provider";
+} from "../workspace/spectral-pigment-mixing-provider";
 
 function spectrum(
   sample: (wavelengthNm: number) => number,

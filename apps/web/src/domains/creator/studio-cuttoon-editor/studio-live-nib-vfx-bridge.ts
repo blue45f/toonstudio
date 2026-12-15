@@ -3,7 +3,7 @@
  * 지연 `import()`로 연결하는 메모리 전용 경량 브리지.
  * - 브라우저 영속 키-값 저장소(`localStorage`/`sessionStorage`)를 사용하지 않는다.
  */
-import type { NibTactileVfxMode, NibVfxPointerSample } from "../brush-feel-vfx/nib-tactile-vfx-engine";
+import type { NibTactileVfxMode, NibVfxPointerSample } from "../brush/nib-particle-vfx/nib-tactile-vfx-engine";
 
 export type { NibTactileVfxMode, NibVfxPointerSample };
 
@@ -22,7 +22,7 @@ let liveNibVfxLoadPromise: Promise<LiveNibVfxBridgeModule | null> | null = null;
 function ensureLiveNibVfxModule(): LiveNibVfxBridgeModule | null {
   if (liveNibVfxModule) return liveNibVfxModule;
   if (!liveNibVfxLoadPromise) {
-    liveNibVfxLoadPromise = import("../brush-feel-vfx/StudioNibTactileVfxOverlay")
+    liveNibVfxLoadPromise = import("../brush/nib-particle-vfx/StudioNibTactileVfxOverlay")
       .then((mod) => {
         liveNibVfxModule = {
           emitStudioNibVfxSample: mod.emitStudioNibVfxSample,

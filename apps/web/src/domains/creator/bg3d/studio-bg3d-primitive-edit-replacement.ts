@@ -1,6 +1,6 @@
 import { measureStudioBg3dEditReplacementAsset, validateStudioBg3dEditReplacementAsset } from "./studio-bg3d-edit-replacement-asset";
-import type { BgCustomModelInstance } from "../studio-background-3d-model";
-import type { BgPrimitive } from "../studio-background-3d-metadata";
+import type { BgCustomModelInstance } from "../workspace/background-3d-model";
+import type { BgPrimitive } from "../workspace/background-3d-metadata";
 import type { Bg3dVerifiedStoredRecord } from "./bg3d-model-library";
 import { createStudioBg3dHistorySnapshot, type StudioBg3dHistorySnapshot } from "./studio-bg3d-editor-derivations";
 import {

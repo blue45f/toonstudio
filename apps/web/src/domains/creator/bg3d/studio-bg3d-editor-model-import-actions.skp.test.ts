@@ -7,7 +7,7 @@ import { createSkpReportFixture } from "./studio-bg3d-skp.test-fixture";
 
 import type { StudioBg3dSkpImportOptions } from "./studio-bg3d-skp-import";
 import type { StudioBg3dCanonicalDocumentMutation } from "./useStudioBg3dCanonicalDocumentState";
-import type { BgCustomModelInstance } from "../studio-background-3d-model";
+import type { BgCustomModelInstance } from "../workspace/background-3d-model";
 
 // .skp 가져오기가 에디터 액션에서 결과 화면·자산 메타데이터와 이어지는 배선만 확인한다.
 // 변환·검증·장면 배치 자체는 각자의 테스트가 다루므로 여기서는 경계를 가짜로 둔다.

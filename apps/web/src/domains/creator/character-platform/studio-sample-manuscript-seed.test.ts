@@ -6,23 +6,23 @@ import {
 } from "../save-first/studio-save-profile";
 import type { StudioSeedAutosave } from "../save-first/studio-seed-autosave-durable";
 import { studioAutosaveKey } from "../studio-autosave";
-import type { PageState } from "../studio-page-state";
+import type { PageState } from "../project/page-state";
 import {
   SAMPLE_DOCUMENT_ID,
   SAMPLE_EDITOR_HREF,
   SAMPLE_PROJECT_ID,
-} from "../studio-sample-manuscript-content";
+} from "../workspace/sample-manuscript-content";
 import {
   buildPracticeCopyPages,
   createSampleManuscriptPracticeCopy,
   ensureSampleManuscriptSeeded,
   findSampleManuscriptPracticeCopy,
 } from "../studio-sample-manuscript-seed";
-import { readStudioProjectDocuments } from "../studio-project-document-store";
+import { readStudioProjectDocuments } from "../project/project-document-store";
 import {
   readStudioProjectLibrary,
   trashStudioProject,
-} from "../studio-project-library-store";
+} from "../project/project-library-store";
 
 class MemoryStorage {
   readonly values = new Map<string, string>();
@@ -186,8 +186,8 @@ describe("createSampleManuscriptPracticeCopy", () => {
 
 describe("buildPracticeCopyPages", () => {
   it("preserves group contiguity while remapping ids", async () => {
-    const { buildSampleManuscriptPages } = await import("../studio-sample-manuscript-content");
-    const { hasContiguousLayerGroups } = await import("../studio-layers");
+    const { buildSampleManuscriptPages } = await import("../workspace/sample-manuscript-content");
+    const { hasContiguousLayerGroups } = await import("../layer/layers");
     const pages = buildPracticeCopyPages(buildSampleManuscriptPages(), "sample-practice-9", "trace");
     for (const page of pages) {
       expect(hasContiguousLayerGroups(page.elements)).toBe(true);

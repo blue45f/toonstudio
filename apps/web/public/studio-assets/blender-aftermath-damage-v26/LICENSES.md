@@ -1,7 +1,7 @@
 # ToonStudio Blender 5.3 3-Stage Prop Damage & Aftermath Kit V26 — 라이선스 및 규격 고지
 
 - 라이선스: **CC0-1.0** (Public Domain Dedication)
-- 제작: ToonStudio (`scripts/blender/generate_aftermath_damage_v26.py`, Blender 5.3.0)
+- 제작: ToonStudio (`scripts/blender/generate_aftermath_damage.py`, Blender 5.3.0)
 - 파손·흔적 단계: `Intact (0%)` → `Cracked (50%, 파편 14개)` → `Shattered (100%, 파편 28개)` 수밀 교체 파츠
 - 연동 규격: 대사 주변 배경 선화 자동 감쇠 · 독자 가독성(야간 OLED/색각 이상) · `.toonsubs.vtt` 다국어 자막 큐시트
 - 검증: 매니폴드 결함 0건 · 보존 씬 SHA-256 무손실 격리 검증 완료

@@ -6,7 +6,7 @@ import {
   STUDIO_AI_GENERATION_LABEL_RULESET_VERSION,
   STUDIO_AI_GENERATION_LABEL_STATUTE,
   planStudioAiGenerationLabel,
-} from "../studio-ai-generation-label";
+} from "./ai-generation-label";
 
 describe("planStudioAiGenerationLabel", () => {
   it("AI를 쓰지 않으면 표기 대상이 없고 워터마크 사양도 만들지 않는다", () => {

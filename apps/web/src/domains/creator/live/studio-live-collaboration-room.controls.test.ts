@@ -11,7 +11,7 @@ import type {
   StudioLiveCursorChatMessage,
   StudioLiveRoomEvent,
 } from "./studio-live-collaboration-room";
-import type { StudioTeamRole } from "../studio-team-client";
+import type { StudioTeamRole } from "../workspace/team-client";
 
 function createRoom(
   hub: StudioMemoryBroadcastHub,

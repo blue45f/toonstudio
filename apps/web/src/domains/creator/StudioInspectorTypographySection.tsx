@@ -33,14 +33,14 @@ import { StudioGlyphOffsetControls } from "./lettering/StudioGlyphOffsetControls
 import { StudioTextShapeFlowSelect } from "./lettering/StudioTextShapeFlowSelect";
 import { StudioTextRangeFormatControls } from "./lettering/StudioTextRangeFormatControls";
 import { StudioTextStylePresetControls } from "./lettering/StudioTextStylePresetControls";
-import { BRAND_KIT_FONTS, DEFAULT_BRAND_KIT_FONT } from "./studio-brand-kit";
+import { BRAND_KIT_FONTS, DEFAULT_BRAND_KIT_FONT } from "./workspace/brand-kit";
 import {
   StudioCustomFontsPanel,
 } from "./studio-page-lazy-ui";
-import { StudioPresetFontPreload } from "./studio-preset-font-loading";
+import { StudioPresetFontPreload } from "./workspace/preset-font-loading";
 import { StudioAdvancedTypographyControls } from "./lettering/StudioAdvancedTypographyControls";
 import { TypographyConceptIcon } from "./components/StudioDrawingConceptIcons";
-import { StudioColorField } from "./StudioColorField";
+import { StudioColorField } from "./color/StudioColorField";
 import { StudioInspectorSection } from "./StudioInspectorSection";
 import { StudioPanelLoading } from "./StudioLazySurfaceFallback";
 

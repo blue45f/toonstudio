@@ -54,7 +54,7 @@ import {
   loadCollabInboxReadIds,
   saveCollabInboxReadIds,
 } from "./collab-notification-landing-source";
-import { listStudioTeamComments } from "../studio-team-comment-client";
+import { listStudioTeamComments } from "../workspace/team-comment-client";
 
 import { requestAuthModalOpen } from "@/domains/auth/public/session/auth-modal-intent";
 import { ActionableEmptyState } from "@/shared/components/ActionableEmptyState";

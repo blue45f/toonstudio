@@ -16,7 +16,7 @@ import {
   studioWorkModePrimaryRegions,
   suggestStudioWorkModeForStage,
   type StudioWorkModeStorage,
-} from "../studio-work-mode";
+} from "../project/work-mode";
 import type { StudioUiChromeRegion } from "../studio-ui-density";
 
 const ALL_REGIONS: readonly StudioUiChromeRegion[] = [

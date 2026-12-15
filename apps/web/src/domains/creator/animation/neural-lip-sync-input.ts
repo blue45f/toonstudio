@@ -1,7 +1,7 @@
 import { sha256HexPortable } from "@/shared/lib/sha256-portable";
 import { translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
-import { decodeStoryOriginalRaster } from "../planning/plotr/story-source-archive";
-import { decodeStoryImage } from "../planning/plotr/story-image-raster";
+import { decodeStoryOriginalRaster } from "../planning/story-beats/story-source-archive";
+import { decodeStoryImage } from "../planning/story-beats/story-image-raster";
 import { generatedVideoAudioWave, mixGeneratedVideoAudio } from "../generative/generated-video-audio";
 import { assertLipSyncActive, readLipSyncAudio } from "./lip-sync-audio";
 import type { LipSyncAudio, LipSyncRaster } from "./lip-sync-model";

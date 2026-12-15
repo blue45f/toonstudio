@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { beginStudioLiveCanvasGesture } from "../studio-live-canvas-gesture";
+import { beginStudioLiveCanvasGesture } from "./live-canvas-gesture";
 
 type Frame = { readonly x: number };
 

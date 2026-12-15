@@ -13,7 +13,7 @@ import { captureStudioBg3dPrimitiveEditSource } from "./studio-bg3d-primitive-ed
 import { createStudioBg3dPrimitiveEditWorkspace, exportStudioBg3dPrimitiveEditWorkspace } from "./studio-bg3d-primitive-edit-workspace";
 import { StudioBg3dPrimitiveFaceEditor } from "./StudioBg3dPrimitiveFaceEditor";
 
-import type { BgPrimitive } from "../studio-background-3d-metadata";
+import type { BgPrimitive } from "../workspace/background-3d-metadata";
 import type { StudioHybridDccViewportProps } from "../hybrid-dcc/StudioHybridDccViewportCore";
 import type { StudioBg3dPrimitiveEditWorkspace } from "./studio-bg3d-primitive-edit-workspace";
 import type { StudioBg3dPrimitiveFaceApplyResult, StudioBg3dPrimitiveFaceEditorProps } from "./StudioBg3dPrimitiveFaceEditor";

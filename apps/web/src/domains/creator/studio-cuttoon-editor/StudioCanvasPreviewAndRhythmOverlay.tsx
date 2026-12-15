@@ -33,7 +33,7 @@ import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { isImeKeyboardEvent } from "@/shared/lib/palette-ime-guard";
 import { cn } from "@/shared/lib/utils";
 
-import { StudioToolArtwork } from "../studio-tool-art/StudioToolArtwork";
+import { StudioToolArtwork } from "../tool-artwork/StudioToolArtwork";
 import {
   LIGHTING_DNA_LOOKBOOK_PRESETS,
   buildLightingDnaCssAndShaderUniforms,

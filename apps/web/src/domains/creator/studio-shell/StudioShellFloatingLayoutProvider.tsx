@@ -34,7 +34,7 @@ import {
 import {
   studioWorkspaceArrangingSnapshot,
   subscribeStudioWorkspaceArranging,
-} from "../studio-workspace-arrangement";
+} from "../project/workspace-arrangement";
 import {
   studioStrokeFocusActivitySnapshot,
   subscribeStudioStrokeFocusActivity,

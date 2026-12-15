@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createEmptyStudioCharacterBible } from "../studio-character-bible";
-import { layoutScenarioPanels } from "../studio-scenario-layout";
+import { layoutScenarioPanels } from "../workspace/scenario-layout";
 
 import { STUDIO_AI_DEFAULT_SETTINGS, type StudioAiResult } from "./studio-ai-client";
 import * as studioAiClient from "./studio-ai-client";

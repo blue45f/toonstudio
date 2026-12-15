@@ -16,7 +16,7 @@ import {
   type StudioRoughGeneratorHandle,
   type StudioRoughShapeInput,
   type StudioSketchStyle,
-} from "../studio-rough-shape";
+} from "../workspace/rough-shape";
 
 import type { Op as RoughOp } from "roughjs/bin/core";
 

@@ -1,5 +1,5 @@
-import type { StudioAsyncKeyValueStore } from "../../studio-local-database";
-import type { StudioOpfsAssetStore } from "../../studio-opfs-asset-store";
+import type { StudioAsyncKeyValueStore } from "../../workspace/local-database";
+import type { StudioOpfsAssetStore } from "../../storage/opfs-asset-store";
 import {
   assertCreativeJobCurrent as active, CREATIVE_JOB_LIMITS, CREATIVE_JOB_NAMESPACE as NAMESPACE,
   creativeJobConflict, creativeJobHeadSchema, creativeJobReferences, creativeJobRevisionSchema, creativeJobScopeKey,
@@ -32,7 +32,7 @@ interface Mutation<T> {
 const headKey = (key: string) => "current:" + key;
 const revisionKey = (key: string, revision: string) => "revision:" + key + ":" + revision;
 async function acquireMetadata(): Promise<CreativeJobMetadataStore> {
-  const runtime = await import("../../studio-local-database-runtime");
+  const runtime = await import("../../workspace/local-database-runtime");
   await runtime.resetFailedStudioLocalDatabaseOwnership();
   const { requireStudioAtomicKeyValueDatabase } = await import("../../storage/studio-local-conditional-writes");
   const database = requireStudioAtomicKeyValueDatabase(await runtime.acquireStudioLocalDatabase());
@@ -72,7 +72,7 @@ async function pin(cas: StudioOpfsAssetStore, owner: string, hashes: readonly st
 /** 목록에는 메타데이터만 읽고, 입력·결과 파일은 명시적으로 열 때만 CAS에서 복원한다. */
 export function createCreativeJobStorage(deps: CreativeJobStorageDependencies = {}) {
   const metadata = deps.metadata ?? acquireMetadata;
-  const assets = deps.assets ?? (async () => (await import("../../studio-asset-library-sqlite-opfs-repository")).acquireProductStudioAssetCasStore());
+  const assets = deps.assets ?? (async () => (await import("../../assets/asset-library-sqlite-opfs-repository")).acquireProductStudioAssetCasStore());
   const exclusive = deps.exclusive ?? (<T>(key: string, action: () => Promise<T>): Promise<T> => {
     if (typeof navigator === "undefined" || !navigator.locks) throw new CreativeJobStorageError("unsupported", t("안전한 작업 저장 잠금을 사용할 수 없어요. 최신 브라우저에서 다시 열어 주세요.", "Safe job storage locks are unavailable. Reopen this in a current browser."));
     return navigator.locks.request(NAMESPACE + ":" + key, action);

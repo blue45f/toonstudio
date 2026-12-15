@@ -10,7 +10,7 @@ import {
   resetStudioExportResolutionDpi,
 } from "../render/studio-raster-resolution-metadata";
 import { StudioMaterialBrushSvgBudgetError } from "../brush/studio-material-brush-runtime";
-import { STUDIO_Z } from "../studio-z-index";
+import { STUDIO_Z } from "../workspace/z-index";
 
 import { resetStudioExportGeometryDraft } from "./studio-export-geometry-draft";
 import { StudioSvgTextureBudgetError } from "./studio-svg-export-fidelity";
@@ -22,7 +22,7 @@ import {
 import { loadStudioSvgExportModule } from "./studio-document-export-loaders";
 import { StudioExportMenuPanel } from "./StudioExportMenuPanel";
 
-vi.mock("../studio-cbz-interchange", () => ({
+vi.mock("../workspace/cbz-interchange", () => ({
   buildStudioCbzBlob: vi.fn(async () => ({
     blob: new Blob(["cbz"], { type: "application/vnd.comicbook+zip" }),
     warnings: [],

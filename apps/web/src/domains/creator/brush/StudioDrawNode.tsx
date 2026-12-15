@@ -25,12 +25,12 @@ import {
   screentoneDotRadius,
   screentoneDotsForStroke,
   screentoneDotsForStrokeIncremental,
-} from "../studio-brush";
+} from "./brush";
 import {
   DEFAULT_STUDIO_CAUSAL_WATERCOLOR_MAX_DABS,
   planCausalWatercolorBrushDabs,
   planCausalWatercolorBrushDabsIncremental,
-} from "../studio-causal-watercolor-brush";
+} from "../workspace/causal-watercolor-brush";
 import {
   planStudioDynamicBrushCoverageAndLegacyMarks,
   renderStudioDynamicBrushCoverage,
@@ -49,44 +49,44 @@ import {
   releaseOilBrushDabDraftPlanners,
   planPastelBrushDabs,
   resolveStudioFxBrushTapPressureResponse,
-} from "../studio-fx-brush";
-import { konvaGradientProps } from "../studio-gradient-engine";
+} from "../workspace/fx-brush";
+import { konvaGradientProps } from "../workspace/gradient-engine";
 import {
   planStudioHighlighterWashTap,
   resolveStudioHighlighterWashBrushId,
-} from "../studio-highlighter-wash-ribbon";
-import { STUDIO_MATERIAL_PRESSURE_MODEL_CANONICAL_V1 } from "../studio-material-pressure-model";
+} from "../workspace/highlighter-wash-ribbon";
+import { STUDIO_MATERIAL_PRESSURE_MODEL_CANONICAL_V1 } from "./material-pressure-model";
 import {
   planStudioPerfectFreehandRender,
   planStudioPerfectFreehandRenderIncremental,
-} from "../studio-outline-stroke-contract";
+} from "../workspace/outline-stroke-contract";
 import {
   konvaPatternProps,
   loadPatternTileImage,
   patternDataUrl,
-} from "../studio-pattern-fill";
+} from "../workspace/pattern-fill";
 import {
   loadStudioPerfectFreehandStroker,
   peekStudioPerfectFreehandStroker,
   resolveStudioPerfectFreehandProfile,
-} from "../studio-perfect-freehand";
+} from "../workspace/perfect-freehand";
 import {
   fillStudioPixelPencilCells,
   planStudioPixelPencilCells,
-} from "../studio-pixel-pencil";
+} from "../workspace/pixel-pencil";
 import {
   planStudioRetainedMediaTapDab,
   resolveStudioRetainedMediaPressure,
   resolveStudioRetainedMediaPressureProfileId,
-} from "../studio-retained-media-pressure";
+} from "../workspace/retained-media-pressure";
 import {
   buildStudioRoughShapeRenderPlan,
   loadStudioRoughGenerator,
   peekStudioRoughGenerator,
   studioRoughSeedFromElementId,
   studioSketchStyleOfElement,
-} from "../studio-rough-shape";
-import { StudioStampDrawShape } from "../StudioStampDrawShape";
+} from "../workspace/rough-shape";
+import { StudioStampDrawShape } from "../workspace/StudioStampDrawShape";
 
 import { StudioMaterialBrushShape } from "./StudioMaterialBrushShape";
 
@@ -195,11 +195,11 @@ import { planStudioWetWashLivePipeline } from "./studio-wet-wash-live-pipeline";
 import { drawStudioWetPaperBake, releaseStudioWetPaperBakeRequesters, resolveStudioWatercolorSettledSurface, resolveStudioWetPaperBakeProgramIdForBrush } from "./wet-paper/studio-watercolor-settled-surface";
 
 import type { DrawEl } from "../studio-element-model";
-import type { StudioIncrementalFxPressurePathBuilder } from "../studio-fx-brush";
+import type { StudioIncrementalFxPressurePathBuilder } from "../workspace/fx-brush";
 import type { StudioPaperSurfaceSettings } from "./studio-paper-granulation-runtime";
-import type { StudioPatternSpec } from "../studio-pattern-fill";
-import type { StudioPerfectFreehandStroker } from "../studio-perfect-freehand";
-import type { StudioRoughGeneratorHandle } from "../studio-rough-shape";
+import type { StudioPatternSpec } from "../workspace/pattern-fill";
+import type { StudioPerfectFreehandStroker } from "../workspace/perfect-freehand";
+import type { StudioRoughGeneratorHandle } from "../workspace/rough-shape";
 import type Konva from "konva";
 
 export { STUDIO_PENCIL_RIBBON_ALPHA_BUCKET_COUNT };

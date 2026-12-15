@@ -4,30 +4,30 @@ import {
   executeAndCertifyStudioFirstPartyRasterCodec,
   studioFirstPartyRasterCodecCertificationScope,
   verifyStudioFirstPartyRasterCertifiedExecution,
-} from "../studio-first-party-raster-codec-certification";
+} from "../workspace/first-party-raster-codec-certification";
 import {
   serializeStudioFirstPartyRasterConformanceEvidence,
-} from "../studio-first-party-raster-codec-conformance";
+} from "../workspace/first-party-raster-codec-conformance";
 import {
   encodeStudioCodecRgbaEnvelope,
-} from "../studio-first-party-raster-codec-provider";
+} from "../workspace/first-party-raster-codec-provider";
 import {
   executeStudioFirstPartyRasterCodecWorkerMessage,
-} from "../studio-first-party-raster-codec.worker";
+} from "../workspace/first-party-raster-codec.worker";
 import {
   issueStudioProductCodecCertificate,
-} from "../studio-product-codec-certification";
+} from "../workspace/product-codec-certification";
 
 import type {
   StudioFirstPartyRasterCodecWorkerLike,
-} from "../studio-first-party-raster-codec-worker-client";
+} from "../workspace/first-party-raster-codec-worker-client";
 import type {
   StudioFirstPartyRasterCodecWorkerRunMessage,
-} from "../studio-first-party-raster-codec-worker-protocol";
+} from "../workspace/first-party-raster-codec-worker-protocol";
 import type {
   StudioProductCodecCertificationSigner,
   StudioProductCodecCertificationTrustRoot,
-} from "../studio-product-codec-certification";
+} from "../workspace/product-codec-certification";
 
 const ISSUED_AT = "2026-07-30T00:00:00.000Z";
 const EXPIRES_AT = "2026-07-31T00:00:00.000Z";

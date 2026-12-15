@@ -121,7 +121,7 @@ export const ENGINEERING_ATLAS_AI_SILICON: readonly EngineeringAtlasEntry[] = [
           "워커, ONNX, WebCodecs 간 ArrayBuffer를 재할당 없이 대여·반납해 고해상도 작업 중 GC 멈춤을 줄입니다.",
           "Leases and recycles ArrayBuffers across Workers, ONNX and WebCodecs to cut GC pauses on high-res tasks.",
         ),
-        paths: ["apps/web/src/domains/creator/wasm64-zero-copy-ipc/studio-zero-copy-buffer-pool.ts"],
+        paths: ["apps/web/src/domains/creator/wasm64/zero-copy-ipc/studio-zero-copy-buffer-pool.ts"],
       },
     ],
     samples: [
@@ -209,7 +209,7 @@ export const ENGINEERING_ATLAS_AI_SILICON: readonly EngineeringAtlasEntry[] = [
       {
         value: "0-GC Slab Pool",
         label: t("텐서·프레임 Transferable 버퍼 재사용 풀", "Transferable slab buffer pool for tensors & frames"),
-        source: "apps/web/src/domains/creator/wasm64-zero-copy-ipc/studio-zero-copy-buffer-pool.ts",
+        source: "apps/web/src/domains/creator/wasm64/zero-copy-ipc/studio-zero-copy-buffer-pool.ts",
       },
     ],
     reviewedAt: "2026-11-26",

@@ -15,11 +15,11 @@ import {
   STUDIO_PROJECT_DOCUMENT_CURRENT_VERSION,
   STUDIO_PROJECT_DOCUMENT_FORMAT_ID,
   STUDIO_PROJECT_DOCUMENT_PAYLOAD_TYPE,
-} from "../studio-project-document";
+} from "../project/project-document";
 import {
   captureStudioProjectDocumentSession,
   planStudioProjectDocumentSessionExport,
-} from "../studio-project-document-session";
+} from "../project/project-document-session";
 
 const metadata = Object.freeze({
   documentId: "work:canonical-session",

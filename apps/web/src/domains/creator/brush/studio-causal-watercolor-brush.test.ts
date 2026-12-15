@@ -16,7 +16,7 @@ import {
   previewCausalWatercolorBrushEndpoint,
   STUDIO_CAUSAL_WATERCOLOR_DAB_CAP_RANGE,
   type StudioCausalWatercolorSample,
-} from "../studio-causal-watercolor-brush";
+} from "../workspace/causal-watercolor-brush";
 
 const SETTINGS = {
   baseWidth: 20,

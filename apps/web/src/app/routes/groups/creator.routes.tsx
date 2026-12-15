@@ -2,7 +2,7 @@ import { Navigate } from "react-router-dom";
 
 import { lazyRetry } from "@/shared/lib/lazy-retry";
 
-import { studioRoutePath } from "@/domains/creator/studio-route-registry";
+import { studioRoutePath } from "@/domains/creator/workspace/route-registry";
 import { defineAppRoutes } from "../app-route-definition";
 import { StudioEntryRedirect } from "./LegacyCanvasRedirect";
 import { creatorCharacterAliasRoutes } from "./creator-character-alias-routes";

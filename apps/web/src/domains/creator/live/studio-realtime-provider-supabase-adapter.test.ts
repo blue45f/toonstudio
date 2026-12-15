@@ -4,7 +4,7 @@ import {
   STUDIO_REALTIME_CAPABILITIES,
   type StudioRealtimeConnectionRequest,
 } from "../studio-realtime-provider-protocol";
-import { createStudioSupabaseRealtimeAdapterFactory } from "../studio-realtime-provider-supabase-adapter";
+import { createStudioSupabaseRealtimeAdapterFactory } from "./realtime-provider-supabase-adapter";
 
 const request: StudioRealtimeConnectionRequest = {
   version: 1,

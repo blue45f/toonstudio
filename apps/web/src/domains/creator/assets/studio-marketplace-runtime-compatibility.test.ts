@@ -4,7 +4,7 @@ import {
   STUDIO_MARKETPLACE_COMPATIBILITY_VERSION,
   getProductStudioMarketplaceRuntimeCompatibility,
   probeStudioMarketplaceRuntimeCompatibility,
-} from "../studio-marketplace-runtime-compatibility";
+} from "./marketplace-runtime-compatibility";
 
 describe("Studio marketplace runtime compatibility", () => {
   it("publishes a compatibility authority independent from the application package version", () => {

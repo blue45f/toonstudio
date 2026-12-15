@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { STABILIZER_MAX } from "../studio-brush";
+import { STABILIZER_MAX } from "./brush";
 import {
   createStudioStrokeStabilizerState,
   isStudioStabilizerMode,

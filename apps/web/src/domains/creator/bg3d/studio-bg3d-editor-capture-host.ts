@@ -186,7 +186,7 @@ export function attachStudioBg3dEditorCaptureHost(h: Record<string, any>) {
       if (!componentActiveRef.current) return;
       if (!saved) { setError(SESSION_MODEL_STORAGE_NOTICE); return; }
       // Load the asset writer only on explicit save while the capture guard excludes re-entry.
-      const { saveAsset } = await import("../studio-asset-library");
+      const { saveAsset } = await import("../assets/asset-library");
       const captureAdapter = await acquireStudioBg3dCaptureAdapterAfterViewTransition({
         isActive: () => componentActiveRef.current,
         readAdapter: () => captureRef.current.adapter,

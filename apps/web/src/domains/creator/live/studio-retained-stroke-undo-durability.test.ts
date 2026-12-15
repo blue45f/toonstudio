@@ -2,20 +2,20 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { StudioCrdtDocument } from "./studio-crdt-document";
 import { publishStudioCrdtDrawGraphDiff } from "./studio-crdt-scene-publisher";
-import { StudioAutosaveOpfsSession } from "../studio-autosave-opfs-session";
+import { StudioAutosaveOpfsSession } from "../storage/autosave-opfs-session";
 import { isStudioAutosaveSupersededFailure } from "../studio-cuttoon-editor/runtime/studio-autosave-monotonic-gate";
 import { createStudioOpfsMemoryFileSystem } from "../studio-opfs-filesystem";
-import { createStudioOpfsRecoveryJournal } from "../studio-opfs-recovery-journal";
-import { createStudioLifecycleEmergencyAutosave } from "../studio-pending-stroke-durability";
+import { createStudioOpfsRecoveryJournal } from "../storage/opfs-recovery-journal";
+import { createStudioLifecycleEmergencyAutosave } from "../workspace/pending-stroke-durability";
 import {
   undoStudioRetainedStrokeHistory,
   type StudioRetainedStrokeQueuedBatch,
   type StudioRetainedStrokeUndoneBatch,
-} from "../studio-retained-stroke-history";
+} from "../workspace/retained-stroke-history";
 
-import type { StudioAutosavePersistenceReceipt } from "../studio-autosave-opfs-session";
+import type { StudioAutosavePersistenceReceipt } from "../storage/autosave-opfs-session";
 import type { DrawEl } from "../studio-element-model";
-import type { PageState } from "../studio-page-state";
+import type { PageState } from "../project/page-state";
 
 const stroke: DrawEl = {
   id: "pending", type: "draw", mode: "pen", kind: "freehand", brush: "pen",

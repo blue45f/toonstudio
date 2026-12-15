@@ -4,7 +4,7 @@ import {
   openStudioLocalDatabase,
   type StudioLocalDatabase,
   type StudioSqliteApiHandle,
-} from "../studio-local-database";
+} from "../workspace/local-database";
 import { StudioCrdtDocument, type StudioCrdtDrawStrokePayload } from "./studio-crdt-document";
 import { createStudioCrdtOutbox } from "./studio-crdt-outbox";
 import {

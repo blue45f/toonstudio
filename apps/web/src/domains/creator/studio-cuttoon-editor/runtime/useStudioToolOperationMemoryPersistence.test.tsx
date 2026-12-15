@@ -5,20 +5,20 @@ import { StrictMode, useRef, useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { DEFAULT_STUDIO_BRUSH_SNAPSHOT, type StudioBrushSnapshot } from "../../brush/studio-brush-library";
-import type { DrawMode } from "../../studio-editor-tool-model";
+import type { DrawMode } from "../../workspace/editor-tool-model";
 import {
   isBrushSnapshotCompatibleWithOperation,
   normalizeStudioToolOperationMemory,
   rememberStudioToolOperationSnapshot,
   type StudioToolOperationMemory,
-} from "../../studio-tool-operation-memory";
+} from "../../workspace/tool-operation-memory";
 import {
   createStudioToolOperationMemoryController,
   parseStudioToolOperationMemory,
   serializeStudioToolOperationMemory,
   type StudioToolOperationMemoryController,
   type StudioToolOperationMemoryPersistencePort,
-} from "../../studio-tool-operation-memory-sqlite";
+} from "../../workspace/tool-operation-memory-sqlite";
 import {
   useStudioToolOperationMemoryPersistence,
   useStudioToolOperationMemoryState,

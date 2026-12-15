@@ -31,7 +31,7 @@ import type { InvitableWorkspaceRole } from "@toonstudio/contracts/production-wo
 import { canonicalProductionProcessKey } from "@toonstudio/contracts/production-workflow";
 import type { ReviewLane } from "@toonstudio/core/production";
 
-import type { StudioProjectDiagnosticSourceStorage } from "../studio-project-diagnostic-source-store";
+import type { StudioProjectDiagnosticSourceStorage } from "../project/project-diagnostic-source-store";
 import type { BilingualLabel } from "./production-labels";
 
 /* ------------------------------------------------------------------ */

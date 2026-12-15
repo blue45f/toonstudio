@@ -48,7 +48,7 @@ import {
   occtSolidWorksGradeSuite,
   occtStepRoundTripBox,
   STUDIO_OCCT_WASM_FACADE_REVISION,
-} from "../studio-occt-wasm-facade";
+} from "./occt-wasm-facade";
 import {
   createStudioPureConvexSolidBooleanBackend,
 } from "../studio-solid-boolean-backend";

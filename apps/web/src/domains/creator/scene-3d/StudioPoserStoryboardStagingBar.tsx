@@ -9,8 +9,8 @@
 import { Clapperboard, RotateCcw } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 
-import { subscribeFreshIdeasBridgeSync } from "../fresh-ideas/fresh-ideas-spark-pace-bridge";
-import type { FreshIdeasThreeCutStoryboardPacket } from "../fresh-ideas/fresh-ideas-storyboard-seed-packet";
+import { subscribeFreshIdeasBridgeSync } from "../editorial-remix/pacing/spark-pace-motion-bridge";
+import type { FreshIdeasThreeCutStoryboardPacket } from "../editorial-remix/storyboard/cut-seed-packet";
 import type { StudioAsset3dMannequinPosePresetId } from "./studio-asset3d-character-lab-diorama-catalog";
 import type { StudioMannequinBodyParams } from "./studio-mannequin-model";
 import {

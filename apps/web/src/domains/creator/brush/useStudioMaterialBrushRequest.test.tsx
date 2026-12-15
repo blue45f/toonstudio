@@ -2,12 +2,12 @@
 import { cleanup, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { createBrushStudioV6Program } from "../brush-lab/brush-studio-v6-engine";
-import { createBrushStudioV6ProductBrush } from "../brush-lab/brush-studio-v6-product-bridge";
+import { createBrushStudioV6Program } from "./stroke-sandbox/brush-studio-engine";
+import { createBrushStudioV6ProductBrush } from "./stroke-sandbox/brush-studio-product-bridge";
 import { useStudioMaterialBrushRequest } from "./useStudioMaterialBrushRequest";
 
 const getById = vi.hoisted(() => vi.fn());
-vi.mock("../studio-page-editor-runtime-loaders", () => ({
+vi.mock("../project/page-editor-runtime-loaders", () => ({
   loadStudioBrushLibrarySqliteRepository: async () => ({
     openProductBrushLibraryRepository: async () => ({ repository: { getById } }),
   }),

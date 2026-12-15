@@ -9,13 +9,13 @@ import {
   parseCompanionQueryAndHash,
   resolveEffectiveCompanionHash,
 } from "./companion/companion-hash-route";
-import { StudioCompanionEinkReviewView, StudioCompanionQrPaletteView } from "./studio-multi-device-guide-and-peripherals/StudioCompanionQrAndEinkViews";
+import { StudioCompanionEinkReviewView, StudioCompanionQrPaletteView } from "./multi-device-peripherals/StudioCompanionQrAndEinkViews";
 
 import {
   StudioCompanionReferenceObjectUrlOwner,
   type StudioCompanionReferencePreviewFrame,
   type StudioCompanionReferenceProjection,
-} from "./studio-companion-reference-projection";
+} from "./workspace/companion-reference-projection";
 import {
   mergeStudioCompanionBrushPatches,
   planStudioCompanionExternalScreenPlacement,
@@ -23,7 +23,7 @@ import {
   type StudioCompanionBrushPatch,
   type StudioCompanionNormalizedPoint,
   type StudioCompanionReviewProjection,
-} from "./studio-companion-review-projection";
+} from "./workspace/companion-review-projection";
 import {
   buildStudioCompanionCommand,
   buildStudioCompanionControl,
@@ -56,19 +56,19 @@ import {
   type StudioCompanionSurface,
   type StudioCompanionToolId,
 } from "./studio-tools-companion";
-import { StudioCompanionAssistantDisplay } from "./StudioCompanionAssistantDisplay";
-import { StudioCompanionNavigator } from "./StudioCompanionNavigator";
-import { StudioCompanionReviewConsole } from "./StudioCompanionReviewConsole";
+import { StudioCompanionAssistantDisplay } from "./workspace/StudioCompanionAssistantDisplay";
+import { StudioCompanionNavigator } from "./workspace/StudioCompanionNavigator";
+import { StudioCompanionReviewConsole } from "./workspace/StudioCompanionReviewConsole";
 import {
   StudioCompanionWindowLayoutControls,
   type StudioCompanionWindowLayoutPersistenceStatus,
 } from "./StudioCompanionWindowLayoutControls";
-import { studioBrowserWorkspaceEditorHref, type StudioBrowserOpenSurfaces, type StudioCompanionOpenMode } from "./studio-companion-browser-workspace";
+import { studioBrowserWorkspaceEditorHref, type StudioBrowserOpenSurfaces, type StudioCompanionOpenMode } from "./workspace/companion-browser-workspace";
 import { StudioCompanionWindowManager } from "./StudioCompanionWindowManager";
 import {
   StudioCompanionWorkspacePresets,
   type StudioCompanionWorkspacePresetId,
-} from "./StudioCompanionWorkspacePresets";
+} from "./workspace/StudioCompanionWorkspacePresets";
 import { useStudioCompanionWindowLayout } from "./use-studio-companion-window-layout";
 import "./localization/studio-panel-labels-i18n";
 

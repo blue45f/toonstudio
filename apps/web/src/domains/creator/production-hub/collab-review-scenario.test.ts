@@ -19,12 +19,12 @@ import {
   reopenStudioCommentThread,
   resolveStudioCommentThread,
   type StudioCommentsDocument,
-} from "../studio-comments";
+} from "../review/comments";
 import {
   createEmptyProductionWorkspace,
   parseProductionWorkspace,
   serializeProductionWorkspace,
-} from "../studio-production/studio-production-workspace";
+} from "../production-workflow/studio-production-workspace";
 import {
   addComparePoolItems,
   applyComparePreset,

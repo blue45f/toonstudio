@@ -1,6 +1,6 @@
 /** 문서 권위와 별개인 표시 projection. 조형 preview는 이 경계를 넘어 저장되지 않는다. */
 import { hashStudioEditableMesh, validateStudioEditableMeshSerializableAuthority, type StudioEditableMesh } from "../studio-editable-half-edge-mesh";
-import { assertRenderCacheIsNotAuthority, type StudioGeometryAuthorityRecord, type StudioRenderMeshCache } from "../studio-geometry-authority";
+import { assertRenderCacheIsNotAuthority, type StudioGeometryAuthorityRecord, type StudioRenderMeshCache } from "../workspace/geometry-authority";
 import { STUDIO_MESH_SURFACE_INTERACTIVE_BUDGET, STUDIO_MESH_SURFACE_INTERACTIVE_TOTAL_EAR_TESTS } from "../mesh-surface/studio-mesh-surface-interactive-budget";
 import { inspectStudioMeshSurfaceForInteractiveProjection, type StudioMeshSurfaceInteractiveInspection } from "../mesh-surface/studio-mesh-surface-interactive";
 import { projectStudioMeshSurfaceForRender } from "../mesh-surface/studio-mesh-surface-render";

@@ -122,7 +122,7 @@ describe("라이브러리 해설 영역 1~4 · 숫자·상태 주장", () => {
   });
 
   it("뼈 이름 허용 목록 55개·필수 뼈 15개·획 레인 8가지가 코드 상수와 같다", () => {
-    const names = stringArrayLength(read("apps/web/src/domains/creator/studio-humanoid-bones.ts"), "export const STUDIO_HUMANOID_BONE_NAMES");
+    const names = stringArrayLength(read("apps/web/src/domains/creator/vrm/humanoid-bones.ts"), "export const STUDIO_HUMANOID_BONE_NAMES");
     const required = stringArrayLength(read("apps/web/src/domains/creator/vrm/studio-vrm-proportion-core.ts"), "export const STUDIO_VRM_REQUIRED_HUMANOID_BONES");
     const lanes = stringArrayLength(read("apps/web/src/domains/creator/brush/studio-stroke-surface-route.ts"), "export const STUDIO_STROKE_SURFACE_ROUTE_PRIORITY");
 
@@ -180,7 +180,7 @@ describe("라이브러리 해설 영역 1~4 · 숫자·상태 주장", () => {
     expect(card("brush-engines", "google-ink")).toContain("76개 소스");
     expect(card("brush-engines", "google-ink")).toContain("76 translation units");
 
-    const profile = read("apps/web/src/domains/creator/brush-lab/brush-studio-v6-license-profile.ts");
+    const profile = read("apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-license-profile.ts");
     expect(profile).toContain('id: "toonstudio-latent-pigment-v1"');
     expect(profile).not.toContain('id: "mixbox-js-v2"');
     expect(card("brush-engines", "mixbox")).toContain("자체 잠재 안료");

@@ -12,7 +12,7 @@ import {
 } from "lucide-react";
 import { Suspense, lazy, useEffect, useRef, useState } from "react";
 
-import { STUDIO_3D_ACTION_LABELS, STUDIO_3D_STAGE_LABELS } from "../studio-3d-ui/studio-3d-terminology";
+import { STUDIO_3D_ACTION_LABELS, STUDIO_3D_STAGE_LABELS } from "../scene-3d/viewport-ui/studio-3d-terminology";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 import type { BakedManuscriptCutLayer, Stage3DMode } from "./studio-bg3d-live-ink-bake-bridge";

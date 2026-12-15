@@ -38,7 +38,7 @@ import {
   triggerStockImageDownload,
   type StudioStockImageRateLimit,
   type StudioStockPhoto,
-} from "./studio-stock-image-client";
+} from "./workspace/stock-image-client";
 
 export interface StudioStockImagePanelProps {
   /** 선택한 사진(이미 data: URL로 인라인 변환됨) + 원본 픽셀 크기를 캔버스에 얹고 싶을 때 호출된다.

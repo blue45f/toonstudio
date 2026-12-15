@@ -19,7 +19,7 @@ import { resolveStudioHokusaiLivePreset } from "../render/studio-hokusai-live-br
 import {
   STUDIO_HOKUSAI_WORKER_ADAPTER_VERSION,
 } from "../render/studio-hokusai-natural-media-worker-protocol";
-import { STUDIO_PIXEL_PENCIL_RENDER_MODE } from "../studio-pixel-pencil";
+import { STUDIO_PIXEL_PENCIL_RENDER_MODE } from "../workspace/pixel-pencil";
 
 import {
   STUDIO_BRUSH_ENGINE_LANE_CATALOG_ROWS,

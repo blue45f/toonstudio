@@ -37,7 +37,7 @@ describe("Studio advanced WebGPU live-ink integration", () => {
 
   it("keeps the engine provider immutable and allows Canvas2D only by explicit selection", () => {
     const engine = source("./studio-webgpu-engine.ts");
-    const canvas = source("../StudioWebGpuCanvas.tsx");
+    const canvas = source("../workspace/StudioWebGpuCanvas.tsx");
     const renderStart = engine.indexOf("private renderPreparedStrokes(");
     const renderEnd = engine.indexOf("public clear(): void", renderStart);
     const renderSource = engine.slice(renderStart, renderEnd);

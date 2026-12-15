@@ -7,7 +7,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { createInitialWorkbenchState } from "./layered-stage-canvas-engine";
 import { loadWorkbenchFromLocalDb, saveWorkbenchToLocalDb, workbenchStorageKey } from "./layered-stage-storage-and-psd";
 import { layeredProjectDocumentId, useLayeredStageDocument } from "./use-layered-stage-document";
-import { StudioLocalDatabaseCommitOutcomeUnknownError } from "../studio-local-database-commit-outcome";
+import { StudioLocalDatabaseCommitOutcomeUnknownError } from "../workspace/local-database-commit-outcome";
 
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 

@@ -21,14 +21,14 @@ import { StudioIpProvenanceAuditCard } from "../export/StudioIpProvenanceAuditCa
 import { StudioMovingToonVoiceConsentCard } from "../export/StudioMovingToonVoiceConsentCard";
 import { StudioPortfolioBatchReissuanceCard } from "../export/StudioPortfolioBatchReissuanceCard";
 import { StudioReaderTrustSealPreviewCard } from "../export/StudioReaderTrustSealPreviewCard";
-import { StudioWave100MasterCockpitCard } from "../export/StudioWave100MasterCockpitCard";
-import { StudioWave1000MillenniumCockpitCard } from "../export/StudioWave1000MillenniumCockpitCard";
+import { StudioWave100MasterCockpitCard } from "../export/StudioMasterCockpitCard";
+import { StudioWave1000MillenniumCockpitCard } from "../export/StudioMillenniumCockpitCard";
 import {
   applyRightsRemediationPlan,
   buildRightsRemediationPlan,
 } from "../export/studio-rights-receipt-remediation";
 import { STUDIO_EASE, STUDIO_FOCUS_RING, STUDIO_TOUCH_TARGET } from "../studio-panel-ui";
-import { copyStudioText } from "../studio-workbench-clipboard";
+import { copyStudioText } from "../workspace/workbench-clipboard";
 
 import {
   routeStudioAssistantSkills,

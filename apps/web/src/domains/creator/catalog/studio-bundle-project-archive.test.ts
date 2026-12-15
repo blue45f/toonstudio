@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { buildStudioProjectArchive, importStudioProjectArchive } from "../studio-project-archive";
+import { buildStudioProjectArchive, importStudioProjectArchive } from "../project/project-archive";
 import { prepareStudioBundleWorkAssetArchiveExport } from "./studio-bundle-project-archive";
 import { STUDIO_BUNDLE_BG_SCENES } from "./studio-bundle-backgrounds";
 

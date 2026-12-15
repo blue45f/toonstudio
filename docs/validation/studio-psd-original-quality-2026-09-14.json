@@ -41,7 +41,7 @@
   "browser": "152.0.7977.83",
   "hashes": {
     "apps/web/src/domains/creator/studio-psd-import.ts": "1131b67189977063ab391b247ab7d7ee7a03d086afde2deb880a0b1f448fe4ef",
-    "apps/web/src/domains/creator/studio-lossless-canvas-source.ts": "1a2b930683d17507108996c2a83a210741b2dea505b8abb825dd383a020ed93b",
+    "apps/web/src/domains/creator/workspace/lossless-canvas-source.ts": "1a2b930683d17507108996c2a83a210741b2dea505b8abb825dd383a020ed93b",
     "apps/web/tools/browser-harnesses/studio-psd-original-quality.ts": "0cf025328e42a54ad624523fa1d7482d5b7ac088c481e1ff7477ef13c7d00bd2"
   }
 }

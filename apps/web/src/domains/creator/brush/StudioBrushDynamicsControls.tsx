@@ -5,7 +5,7 @@ import { lazy, Suspense, useMemo } from "react";
 import {
   findStudioBrushGrainSourceEntryV1,
   listStudioBrushGrainSourcesV1,
-} from "./studio-brush-grain-source-catalog-v1";
+} from "./studio-brush-grain-source-catalog";
 import {
   findStudioBrushDynamicsMapping,
   removeStudioBrushDynamicsMapping,
@@ -42,7 +42,7 @@ import { useT } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
 
 const StudioBrushAdvancedCspSection = lazy(() =>
-  import("./StudioBrushAdvancedCspSection").then((m) => ({ default: m.StudioBrushAdvancedCspSection })),
+  import("./StudioBrushAdvancedIllustrationSection").then((m) => ({ default: m.StudioBrushAdvancedCspSection })),
 );
 const StudioBrushInputColorSection = lazy(() =>
   import("./StudioBrushInputColorSection").then((m) => ({ default: m.StudioBrushInputColorSection })),

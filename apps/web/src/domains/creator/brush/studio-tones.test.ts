@@ -6,7 +6,7 @@ import {
   type ToneCategory,
   toneCategoryLabel,
   toneDataUrl,
-} from "../studio-tones";
+} from "../workspace/tones";
 
 const CATEGORIES: ToneCategory[] = ["dot", "line", "gradient", "crosshatch"];
 

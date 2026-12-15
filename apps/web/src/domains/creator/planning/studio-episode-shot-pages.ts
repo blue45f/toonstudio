@@ -1,7 +1,7 @@
-import { uid } from "../studio-id";
+import { uid } from "../workspace/studio-id";
 import { DEFAULT_BG, PAGE_NOTE_MAX, STUDIO_PROJECT_MAX_PAGES } from "../page/studio-page-constants";
 
-import type { PageState } from "../studio-page-state";
+import type { PageState } from "../project/page-state";
 
 // 빈 원고 템플릿이 만드는 필드만 허용한다. 새 메타데이터가 추가되면 기존 작업으로 취급한다.
 const STARTER_FIELDS = new Set(["id", "elements", "bg", "bgGrad", "canvasH", "name"]);

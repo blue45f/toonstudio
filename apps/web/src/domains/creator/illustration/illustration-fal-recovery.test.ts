@@ -11,7 +11,7 @@ import {
 import { connectTrainedModelAccount, falJson, pngResponse, TRAINED_PNG_BASE64, TRAINED_PNG_DATA_URL, TRAINED_TEST_FAL_KEY } from "./illustration-trained-models.test-fixtures";
 
 const managed = vi.hoisted(() => vi.fn());
-vi.mock("../studio-server-ai-client", () => ({ generateStudioServerFreeImage: managed, STUDIO_SERVER_FREE_IMAGE_PROMPT_MAX_LENGTH: 2000 }));
+vi.mock("../workspace/server-ai-client", () => ({ generateStudioServerFreeImage: managed, STUDIO_SERVER_FREE_IMAGE_PROMPT_MAX_LENGTH: 2000 }));
 vi.mock("../ai/studio-ai-free-image-reference", () => ({ prepareStudioFreeImageReference: vi.fn() }));
 
 const closeBitmap = vi.fn();

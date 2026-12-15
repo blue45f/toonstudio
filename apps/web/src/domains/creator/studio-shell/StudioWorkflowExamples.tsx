@@ -2,7 +2,7 @@ import { ArrowLeft, ArrowRight, ChevronDown } from "lucide-react";
 import { useState } from "react";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
-import type { StudioExportActualScopeSummary, StudioExportPageFact } from "../studio-project-export-snapshot";
+import type { StudioExportActualScopeSummary, StudioExportPageFact } from "../project/project-export-snapshot";
 import "./studio-workflow-examples.css";
 
 /** 실제 검토 세션과 분리된 시연이다. 원고, 핀, 승인 내역에 쓰지 않는다. */

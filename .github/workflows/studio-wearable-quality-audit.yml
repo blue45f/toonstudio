@@ -33,7 +33,7 @@ on:
       - 'scripts/studio-wearable-motion-*.mjs'
       - 'scripts/studio-wearable-review-preview.mjs'
       - 'scripts/studio-wearable-review-page.mjs'
-      - 'scripts/verify-studio-wearable-v5.mts'
+      - 'scripts/verify-studio-wearable.mts'
       - '.github/workflows/studio-wearable-quality-audit.yml'
   workflow_dispatch:
 permissions:
@@ -117,10 +117,10 @@ jobs:
           fs.writeFileSync('.artifacts/wearable-glb-validation.json',JSON.stringify(reports,null,2));
           if(reports.some(report=>report.issues.numErrors))throw new Error('GLB validation errors');
           EOF
-          pnpm exec vitest run apps/web/src/domains/creator/vrm/studio-vrm-wearable-v5.test.ts apps/web/src/domains/creator/vrm/studio-vrm-props.test.ts apps/web/src/domains/creator/studio-everyday-props-pack-v4.test.ts apps/web/src/domains/creator/vrm/studio-vrm-painted-props.test.ts apps/web/src/domains/creator/vrm/studio-vrm-tripo-props.test.ts apps/web/src/domains/creator/vrm/studio-vrm-petal-hair-clip.test.ts
+          pnpm exec vitest run apps/web/src/domains/creator/vrm/studio-vrm-wearable.test.ts apps/web/src/domains/creator/vrm/studio-vrm-props.test.ts apps/web/src/domains/creator/workspace/everyday-props-pack.test.ts apps/web/src/domains/creator/vrm/studio-vrm-painted-props.test.ts apps/web/src/domains/creator/vrm/studio-vrm-tripo-props.test.ts apps/web/src/domains/creator/vrm/studio-vrm-petal-hair-clip.test.ts
       - name: Inspect standalone and worn production renderers
         if: matrix.mode == 'catalog'
-        run: pnpm exec tsx scripts/verify-studio-wearable-v5.mts ${{ github.event_name == 'pull_request' && '--headwear-only' || '' }}
+        run: pnpm exec tsx scripts/verify-studio-wearable.mts ${{ github.event_name == 'pull_request' && '--headwear-only' || '' }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always() && matrix.mode == 'catalog'
         with:
@@ -153,7 +153,7 @@ jobs:
         run: pnpm exec vitest run apps/web/src/domains/creator/vrm/studio-vrm-microphone-thumb-contact.test.ts
       - name: Measure worn prop motion on both VRM rigs
         if: matrix.mode == 'motion'
-        run: pnpm exec tsx scripts/verify-studio-wearable-v5.mts --motion-only
+        run: pnpm exec tsx scripts/verify-studio-wearable.mts --motion-only
       - name: Verify ponytail root contact across measured head profiles
         if: matrix.mode == 'hair'
         run: pnpm exec vitest run apps/web/src/domains/creator/vrm/studio-vrm-ponytail-fit.test.ts

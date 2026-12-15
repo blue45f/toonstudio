@@ -8,7 +8,7 @@ import {
   purgeExpiredLeases,
   releaseSemanticLock,
   renewSemanticLease,
-} from "../studio-semantic-lock";
+} from "../workspace/semantic-lock";
 
 describe("Studio Semantic Lock Manager", () => {
   it("acquires and releases hard locks", () => {

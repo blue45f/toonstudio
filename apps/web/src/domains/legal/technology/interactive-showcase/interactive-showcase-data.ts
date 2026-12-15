@@ -138,8 +138,8 @@ export const ARCHITECTURE_BLUEPRINT_LAYERS: readonly ArchitectureBlueprintLayer[
     ),
     dataFlowLabel: tShowcase("서명된 증분 동기화 · 정적/대형 자산 요청", "Signed incremental sync & static/R2 asset fetch"),
     ownedModules: [
-      "apps/web/src/domains/creator/studio-local-database-runtime.ts",
-      "apps/web/src/domains/creator/studio-local-database-worker-sqlite-loader.ts",
+      "apps/web/src/domains/creator/workspace/local-database-runtime.ts",
+      "apps/web/src/domains/creator/workspace/local-database-worker-sqlite-loader.ts",
       "apps/web/src/domains/creator/live/studio-crdt-document-host.ts",
       "apps/web/src/domains/creator/live/studio-offline-sync-queue-merger.ts",
     ],
@@ -363,7 +363,7 @@ export const FIVE_STAGE_TOUR_ITEMS: readonly FiveStageTourItem[] = Object.freeze
     ),
     engineBadge: tShowcase("MSDF Typography · Locale QA", "MSDF Typography · Locale QA"),
     metricBadge: tShowcase("4대 문화권 조판 · 오탈자/넘침 감시", "4-Region Typesetting & Overflow QA"),
-    evidencePath: "apps/web/src/domains/creator/wasm64-reader-a11y-resilience/reader-super-res-and-balloon-reflow.ts",
+    evidencePath: "apps/web/src/domains/creator/wasm64/reader-a11y-resilience/reader-super-res-and-balloon-reflow.ts",
   },
   {
     id: "cmyk-audiotoon-qa",
@@ -449,8 +449,8 @@ export const QUALITY_SECURITY_ATTESTATIONS: readonly QualitySecurityAttestationI
       "Pairs RFC 8391 SHA-256 WOTS+ hash-chain signatures with zero-seed-exposure Fiat-Shamir Schnorr NIZKPoK.",
     ),
     verifyCommand:
-      "pnpm exec vitest run apps/web/src/domains/creator/wasm64-supergap-security-ops-hw/wasm64-supergap-security-ops-hw.test.ts",
-    evidencePath: "apps/web/src/domains/creator/wasm64-supergap-security-ops-hw/pq-hash-signature.ts",
+      "pnpm exec vitest run apps/web/src/domains/creator/wasm64/security-coldboot-redline/wasm64-capability-security-ops-hw.test.ts",
+    evidencePath: "apps/web/src/domains/creator/wasm64/security-coldboot-redline/pq-hash-signature.ts",
   },
   {
     id: "korean-pii-linear",

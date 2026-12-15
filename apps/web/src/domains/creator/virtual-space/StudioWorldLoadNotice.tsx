@@ -2,7 +2,7 @@ import { useState } from "react";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
-import { resetFailedStudioLocalDatabaseOwnership } from "../studio-local-database-runtime";
+import { resetFailedStudioLocalDatabaseOwnership } from "../workspace/local-database-runtime";
 import type { StudioVirtualSpaceWorldLoadStage } from "./state/use-virtual-space-world-runtime";
 
 /**

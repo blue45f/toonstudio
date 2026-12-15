@@ -7,7 +7,7 @@
  * 건너뛴 사실을 `stats`로 알린다. three.js에 의존하지 않는다.
  */
 
-import { PRIMITIVE_DEFS } from "../studio-background-3d-metadata";
+import { PRIMITIVE_DEFS } from "../workspace/background-3d-metadata";
 
 import {
   STUDIO_BG3D_INFERENCE_BUDGET,
@@ -27,7 +27,7 @@ import {
   vec3,
 } from "./studio-bg3d-inference-math";
 
-import type { BgPrimitiveKind } from "../studio-background-3d-metadata";
+import type { BgPrimitiveKind } from "../workspace/background-3d-metadata";
 import type {
   StudioBg3dInferenceMat3,
   StudioBg3dInferenceMat4,

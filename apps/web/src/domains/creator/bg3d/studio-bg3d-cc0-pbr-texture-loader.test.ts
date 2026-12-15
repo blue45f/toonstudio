@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { afterEach, describe, expect, it } from "vitest";
 
-import { createStudioBg3dEditableThreeClone } from "../studio-background-3d-model";
+import { createStudioBg3dEditableThreeClone } from "../workspace/background-3d-model";
 
 import {
   applyStudioBg3dCc0PbrMapsToStandardMaterial,

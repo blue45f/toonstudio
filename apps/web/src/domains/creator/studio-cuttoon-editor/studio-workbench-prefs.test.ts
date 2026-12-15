@@ -11,7 +11,7 @@ import {
   studioWorkbenchPrefsStorage,
   type StudioWorkbenchPrefs,
   type StudioWorkbenchPrefsStorage,
-} from "../studio-workbench-prefs";
+} from "../workspace/workbench-prefs";
 
 function memoryStorage(seed?: Record<string, string>): StudioWorkbenchPrefsStorage & {
   readonly map: Map<string, string>;

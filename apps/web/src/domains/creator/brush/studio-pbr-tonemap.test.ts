@@ -11,7 +11,7 @@ import {
   studioPbrToneBandThresholds,
   type StudioPbrRgb,
   type StudioPbrToneMapMode,
-} from "../studio-pbr-tonemap";
+} from "../workspace/pbr-tonemap";
 
 const MODES: StudioPbrToneMapMode[] = ["none", "neutral", "aces"];
 

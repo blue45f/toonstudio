@@ -8,9 +8,9 @@ import {
   normalizeStudioScenarioExtensionSelection,
   serializeStudioScenarioExtensionContext,
   STUDIO_SCENARIO_EXTENSION_CONTEXT_MAX_CHARS,
-} from "../studio-scenario-extension";
+} from "../workspace/scenario-extension";
 
-import type { ScenarioPreviewItem } from "../studio-scenario-layout";
+import type { ScenarioPreviewItem } from "../workspace/scenario-layout";
 
 function scene(
   summary: string,

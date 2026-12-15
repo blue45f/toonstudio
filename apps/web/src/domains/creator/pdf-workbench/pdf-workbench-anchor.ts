@@ -27,7 +27,7 @@
  *   현재 상태의 페이지 항목과 대조해 역으로 찾는다 — 앵커 자체에 순서를 넣지 않는다.
  */
 
-import { canonicalStudioCommentAnchorKey } from "../studio-comments";
+import { canonicalStudioCommentAnchorKey } from "../review/comments";
 import type { PdfWorkbenchPageEntry } from "./pdf-workbench-model";
 
 /** PDF 한 페이지(원본 기준)를 가리키는 댓글 앵커. 좌표는 선택 — 없으면 페이지 전체 앵커. */

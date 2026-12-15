@@ -5,20 +5,20 @@
 // 컴파일러가 h 참조 동일성만 보고 JSX/계산을 캐시하면 첫 렌더에서 UI 가 영구 동결된다
 // (탭 전환 등 커밋된 상태 변경이 화면에 반영되지 않음).
 
-import { assertStudioScopedDrawContinuation } from "../studio-collab/studio-scoped-write-mutation";
+import { assertStudioScopedDrawContinuation } from "../team-collab/studio-scoped-write-mutation";
 import { studioLiveBrushPressureSamples } from "../brush/studio-draw-rendering";
 import { requireStudioDrawingPointerTransport } from "../brush/studio-drawing-pointer-transport";
 import { studioInkFallbackPressure } from "../brush/studio-ink-pressure-model";
-import { shouldOwnStudioCoalescedBatchDraft } from "../studio-coalesced-batch-mutation";
+import { shouldOwnStudioCoalescedBatchDraft } from "../workspace/coalesced-batch-mutation";
 import { studioDrawElementSampleSlice } from "../live/studio-crdt-draw-bridge";
-import { normalizeFixedRateStrokeSampleTimeStamps } from "../studio-fixed-rate-stroke-frame-pump";
-import { isStudioPixelPencilRenderMode } from "../studio-pixel-pencil";
+import { normalizeFixedRateStrokeSampleTimeStamps } from "../workspace/fixed-rate-stroke-frame-pump";
+import { isStudioPixelPencilRenderMode } from "../workspace/pixel-pencil";
 import {
   collectStudioStrokePointerBatch,
   isStudioStrokePointerEvent,
 } from "../canvas/studio-pointer-input";
-import { planStudioPredictedInkSuffixDraft } from "../studio-predicted-ink-tail";
-import { syncStudioRawPenInkPreviewAuthority } from "../studio-raw-pen-ink-preview";
+import { planStudioPredictedInkSuffixDraft } from "../workspace/predicted-ink-tail";
+import { syncStudioRawPenInkPreviewAuthority } from "../workspace/raw-pen-ink-preview";
 import {
   shouldSynchronizeStudioStagePointerPosition,
   snapshotStudioStagePointerBatchMapper,

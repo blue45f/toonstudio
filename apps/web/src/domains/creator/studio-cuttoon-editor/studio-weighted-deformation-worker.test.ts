@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { applyStudioWeightedDeformation } from "../studio-weighted-deformation-provider";
+import { applyStudioWeightedDeformation } from "../workspace/weighted-deformation-provider";
 import {
   createStudioWeightedDeformationWorkerClient,
   type StudioWeightedDeformationWorkerLike,

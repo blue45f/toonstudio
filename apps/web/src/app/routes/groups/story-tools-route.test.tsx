@@ -5,12 +5,12 @@ import { matchRoutes, MemoryRouter, useLocation } from "react-router-dom";
 import { describe, expect, it } from "vitest";
 import { StudioStoryToolsPage } from "@/domains/creator/story-tools/StudioStoryToolsPage";
 import { resolveStudioRoute } from "@/domains/creator/studio-router/studio-route-manifest";
-import { shouldPreserveStudioRouteLifecycle, studioRouteStageKey } from "@/domains/creator/studio-workspace-route";
+import { shouldPreserveStudioRouteLifecycle, studioRouteStageKey } from "@/domains/creator/project/workspace-route";
 import { useApp } from "@/shared/lib/store";
 import { RouteStage } from "../route-stage";
 import { creatorRoutes } from "./creator.routes";
 import { resolveRouteStageDesign } from "../route-stage-design";
-import { STUDIO_DISCOVERY_ROUTE_IDS, studioRoutePath } from "@/domains/creator/studio-route-registry";
+import { STUDIO_DISCOVERY_ROUTE_IDS, studioRoutePath } from "@/domains/creator/workspace/route-registry";
 
 describe("집필 도구의 실제 라우트 등록", () => {
   it("직접 주소가 편집기 wildcard 대신 lazy 집필 화면을 가리킨다", () => {

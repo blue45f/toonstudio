@@ -30,12 +30,12 @@ const ROUTE_ROOTS = [
   "apps/web/src/domains/creator/brush/StudioDrawNode.tsx",
   "apps/web/src/domains/creator/export/studio-svg-export.ts",
   "apps/web/src/domains/creator/brush/studio-brush-alias-profile.ts",
-  "apps/web/src/domains/creator/studio-living-ink-settled-bake-v1.ts",
+  "apps/web/src/domains/creator/studio-living-ink-settled-bake.ts",
 ] as const;
 
 const WGSL_LIBRARY = "apps/web/src/domains/creator/studio-living-ink-wgsl-shaders.ts";
 const FLUID_REFERENCE_LEAF = "apps/web/src/domains/creator/studio-living-ink-fluid-reference.ts";
-const SETTLED_BAKE = "apps/web/src/domains/creator/studio-living-ink-settled-bake-v1.ts";
+const SETTLED_BAKE = "apps/web/src/domains/creator/studio-living-ink-settled-bake.ts";
 
 /**
  * Static value-import specifiers of one TS/TSX source. Line-anchored so commented-out imports

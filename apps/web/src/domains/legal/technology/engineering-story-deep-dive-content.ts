@@ -44,9 +44,9 @@ export const ENGINEERING_DEEP_DIVE_CHAPTERS = [
     technologies: ["Dedicated Worker", "OffscreenCanvas", "Transferable", "AbortController", "SharedArrayBuffer"],
     evidence: [
       evidence("code", "apps/web/src/domains/creator/hybrid-dcc/studio-hybrid-dcc-glb-export-worker-client.ts", "GLB 내보내기 Worker 계약", "GLB export Worker contract"),
-      evidence("code", "apps/web/src/domains/creator/studio-local-database.worker.ts", "SQLite 전용 Worker", "SQLite-owned Worker"),
+      evidence("code", "apps/web/src/domains/creator/workspace/local-database.worker.ts", "SQLite 전용 Worker", "SQLite-owned Worker"),
       evidence("test", "apps/web/src/domains/creator/hybrid-dcc/studio-hybrid-dcc-glb-export-worker-client.test.ts", "전송·취소·실패 회귀 검사", "Transfer, cancellation and failure regression tests"),
-      evidence("test", "apps/web/src/domains/creator/studio-local-database-worker-client.test.ts", "DB Worker 소유권 검사", "Database Worker ownership tests"),
+      evidence("test", "apps/web/src/domains/creator/workspace/local-database-worker-client.test.ts", "DB Worker 소유권 검사", "Database Worker ownership tests"),
     ],
     reuseSteps: [
       { ko: "UI 지연에 영향을 주는 작업을 측정하고 순수 입력·출력 계약으로 분리합니다.", en: "Measure UI-blocking jobs and isolate them behind pure input/output contracts." },
@@ -124,7 +124,7 @@ export const ENGINEERING_DEEP_DIVE_CHAPTERS = [
     technologies: ["OPFS", "SQLite WASM", "WebAssembly", "WebGPU", "Web Locks"],
     evidence: [
       evidence("code", "apps/web/src/domains/creator/studio-opfs-filesystem.ts", "OPFS 파일 계층", "OPFS file layer"),
-      evidence("code", "apps/web/src/domains/creator/studio-local-database.worker.ts", "SQLite WASM Worker 권위", "SQLite WASM Worker authority"),
+      evidence("code", "apps/web/src/domains/creator/workspace/local-database.worker.ts", "SQLite WASM Worker 권위", "SQLite WASM Worker authority"),
       evidence("test", "scripts/verify-local-first-contracts.mjs", "로컬 우선 경계 검증", "Local-first boundary verification"),
       evidence("document", "docs/operations/quality-preserving-cost-policy.md", "품질 보존형 로컬 계산 정책", "Quality-preserving local-compute policy"),
     ],
@@ -164,9 +164,9 @@ export const ENGINEERING_DEEP_DIVE_CHAPTERS = [
     technologies: ["Three.js", "React Three Fiber", "Babylon.js", "VRM", "OpenCascade WASM", "Manifold", "GLB/glTF"],
     evidence: [
       evidence("code", "apps/web/src/domains/creator/hybrid-dcc/StudioHybridDccViewportCore.tsx", "상호작용형 Three.js 뷰포트", "Interactive Three.js viewport"),
-      evidence("code", "apps/web/src/domains/creator/studio-occt.worker.ts", "OpenCascade Worker 형상 연산", "OpenCascade Worker geometry operations"),
-      evidence("code", "apps/web/src/domains/creator/studio-manifold-mesh-provider.ts", "예산·영수증 기반 Manifold backend", "Budgeted, receipted Manifold backend"),
-      evidence("test", "apps/web/src/domains/creator/studio-occt-worker-client.test.ts", "정밀 형상 Worker 회귀 검사", "Precision-geometry Worker regression tests"),
+      evidence("code", "apps/web/src/domains/creator/workspace/occt.worker.ts", "OpenCascade Worker 형상 연산", "OpenCascade Worker geometry operations"),
+      evidence("code", "apps/web/src/domains/creator/workspace/manifold-mesh-provider.ts", "예산·영수증 기반 Manifold backend", "Budgeted, receipted Manifold backend"),
+      evidence("test", "apps/web/src/domains/creator/workspace/occt-worker-client.test.ts", "정밀 형상 Worker 회귀 검사", "Precision-geometry Worker regression tests"),
     ],
     reuseSteps: [
       { ko: "렌더링, 편집 권위, 정밀 연산과 내보내기를 서로 다른 책임으로 나눕니다.", en: "Separate rendering, edit authority, precision operations and export responsibilities." },
@@ -203,7 +203,7 @@ export const ENGINEERING_DEEP_DIVE_CHAPTERS = [
     },
     technologies: ["Blender bpy", "MCP", "VRM", "GLB", "SHA-256", "Headless QA"],
     evidence: [
-      evidence("code", "scripts/blender/render_everyday_props_pack_v4_qa.py", "Blender 리깅·IK·렌더 QA", "Blender rigging, IK and render QA"),
+      evidence("code", "scripts/blender/render_everyday_props_pack_qa.py", "Blender 리깅·IK·렌더 QA", "Blender rigging, IK and render QA"),
       evidence("code", "apps/web/src/domains/creator/vrm/studio-vrm-generate-mcp.ts", "fail-closed MCP host 계약", "Fail-closed MCP host contract"),
       evidence("workflow", "scripts/studio-vrm-generate-mcp-host.mts", "VRM 생성·Blender probe CLI", "VRM generation and Blender probe CLI"),
       evidence("test", "apps/web/src/domains/creator/vrm/studio-vrm-blender-package-import.test.ts", "Blender 패키지 무결성·경로 검증", "Blender package integrity and path tests"),
@@ -623,7 +623,7 @@ export const ENGINEERING_REFERENCES = [
     caution: { ko: "렌더러 object를 프로젝트 원본으로 저장하지 않고 GPU 자원 해제와 context loss를 별도로 다룹니다.", en: "Renderer objects are not project source data; GPU disposal and context loss are handled separately." },
     evidence: [
       evidence("code", "apps/web/src/domains/creator/hybrid-dcc/StudioHybridDccViewportCore.tsx", "Hybrid DCC 뷰포트", "Hybrid DCC viewport"),
-      evidence("code", "apps/web/src/domains/creator/studio-background-3d-model.ts", "3D 배경 모델 runtime", "3D background model runtime"),
+      evidence("code", "apps/web/src/domains/creator/workspace/background-3d-model.ts", "3D 배경 모델 runtime", "3D background model runtime"),
     ],
   },
   {
@@ -667,7 +667,7 @@ export const ENGINEERING_REFERENCES = [
     applied: { ko: "headless Python script가 입력 파일과 지정된 출력만 다루고 사용자 설정이나 저장소 원본을 변경하지 않습니다.", en: "Headless Python scripts touch only declared inputs and outputs and never reset user preferences or rewrite repository sources." },
     caution: { ko: "Blender·VRM add-on 버전과 색 관리·좌표 변환을 고정하지 않으면 재현성이 깨집니다.", en: "Reproducibility depends on pinned Blender and VRM add-on versions, color management and coordinate transforms." },
     evidence: [
-      evidence("workflow", "scripts/blender/render_everyday_props_pack_v4_qa.py", "Blender QA 렌더", "Blender QA render"),
+      evidence("workflow", "scripts/blender/render_everyday_props_pack_qa.py", "Blender QA 렌더", "Blender QA render"),
       evidence("test", "apps/web/src/domains/creator/vrm/studio-vrm-blender-package-import.test.ts", "DCC 패키지 preflight", "DCC package preflight"),
     ],
   },
@@ -682,8 +682,8 @@ export const ENGINEERING_REFERENCES = [
     applied: { ko: "WASM 지연 로드, topology budget, backpressure, 명시적 handle 삭제와 결과 hash를 사용합니다.", en: "WASM is lazy-loaded with topology budgets, backpressure, explicit handle deletion and output hashes." },
     caution: { ko: "대형 WASM과 복잡도 폭증 때문에 입력 제한 없이 범용 CAD처럼 노출하지 않습니다. xatlas UV provider는 구현과 테스트만 있고 제품 호출처가 아직 연결되지 않았습니다.", en: "Large WASM and complexity blow-ups prevent exposing it as unrestricted general-purpose CAD. The xatlas UV provider is implemented and tested but not yet wired to a product call site." },
     evidence: [
-      evidence("code", "apps/web/src/domains/creator/studio-occt.worker.ts", "OpenCascade Worker", "OpenCascade Worker"),
-      evidence("code", "apps/web/src/domains/creator/studio-manifold-mesh-provider.ts", "Manifold mesh provider", "Manifold mesh provider"),
+      evidence("code", "apps/web/src/domains/creator/workspace/occt.worker.ts", "OpenCascade Worker", "OpenCascade Worker"),
+      evidence("code", "apps/web/src/domains/creator/workspace/manifold-mesh-provider.ts", "Manifold mesh provider", "Manifold mesh provider"),
     ],
   },
   {
@@ -914,7 +914,7 @@ export const ENGINEERING_TROUBLESHOOTING_CASES = [
     lesson: { ko: "오프라인 기능을 한 API에 몰지 말고 저장 권위와 네트워크 재전송 책임을 분리해야 합니다.", en: "Offline design must separate storage authority from network retransmission instead of centralizing both in one API." },
     evidence: [
       evidence("document", "docs/studio-service-worker.md", "Background Sync 제외 결정", "Background Sync exclusion decision"),
-      evidence("test", "apps/web/src/domains/creator/studio-local-database-ownership.test.ts", "DB 단일 소유권 검사", "Single database ownership tests"),
+      evidence("test", "apps/web/src/domains/creator/workspace/local-database-ownership.test.ts", "DB 단일 소유권 검사", "Single database ownership tests"),
     ],
   },
   {

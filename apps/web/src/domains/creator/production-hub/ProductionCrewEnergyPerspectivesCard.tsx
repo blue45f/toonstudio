@@ -9,9 +9,9 @@ import type {
   AdvisorySpecialistSwapId,
   EnergyBandwidthState,
   VoicePresetId,
-} from "../fresh-ideas/fresh-ideas-skill-chaining-engine";
-import { publishPaceHandoffToFreshIdeas } from "../fresh-ideas/fresh-ideas-spark-pace-bridge";
-import { buildCrewWorkloadEnergyAndPerspectives } from "../fresh-ideas/studio-crew-cutdep-energy-perspectives";
+} from "../editorial-remix/advisory/advisory-voice-chain";
+import { publishPaceHandoffToFreshIdeas } from "../editorial-remix/pacing/spark-pace-motion-bridge";
+import { buildCrewWorkloadEnergyAndPerspectives } from "../editorial-remix/advisory/crew-dependency-advisor";
 import type {
   CrewSeatContractRecord,
   CrewWorkloadContractSummary,

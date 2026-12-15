@@ -10,6 +10,7 @@ import { basename, dirname, join, relative } from "node:path";
 
 import { decodePng } from "image-js";
 
+import { studioCc0MypaintPresetUsesIntentionalDiscreteCarrier } from "../apps/web/src/domains/creator/assets/cc0-mypaint-preset-import";
 import { studioBrushPresetUsesIntentionalDiscreteCarrier } from "../apps/web/src/domains/creator/brush/studio-brush-carrier-quality";
 import {
   STUDIO_LISTED_ALL_BRUSH_CATALOG_ITEMS,
@@ -29,9 +30,8 @@ import {
 } from "../apps/web/src/domains/creator/brush/studio-brush-gpu-quality-evidence";
 import { studioBrushPackDescriptorById } from "../apps/web/src/domains/creator/brush/studio-brush-pack-index";
 import { materializeStudioBrushCatalogSelection } from "../apps/web/src/domains/creator/brush/studio-brush-selection";
-import { classifyStudioDryMediaCatalogIdV1 } from "../apps/web/src/domains/creator/brush/studio-dry-media-anisotropic-grain-v1";
+import { classifyStudioDryMediaCatalogIdV1 } from "../apps/web/src/domains/creator/brush/studio-dry-media-anisotropic-grain";
 import { studioWetInkBrushDepositsPigment } from "../apps/web/src/domains/creator/brush/studio-wet-ink-brush-runtime";
-import { studioCc0MypaintPresetUsesIntentionalDiscreteCarrier } from "../apps/web/src/domains/creator/studio-cc0-mypaint-preset-import-v1";
 
 import {
   classifyStudioLongBrushQualityPolicy,

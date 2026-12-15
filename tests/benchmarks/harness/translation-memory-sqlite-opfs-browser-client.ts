@@ -1,6 +1,14 @@
 /** Dedicated Worker half of the real Chromium translation-memory SQLite OPFS probe. */
 
 import {
+  createStudioTranslationMemoryEntry,
+  exportStudioTranslationMemory,
+  queryStudioTranslationMemory,
+  STUDIO_TRANSLATION_MEMORY_STORAGE_KEY,
+  upsertStudioTranslationMemoryEntry,
+  type StudioTranslationMemoryEntry,
+} from "../../../apps/web/src/domains/creator/studio-translation-memory";
+import {
   openStudioLocalDatabase,
   probeSqliteSupport,
   SqliteUnavailableError,
@@ -10,20 +18,12 @@ import {
   type StudioSqliteApiHandle,
   type StudioSqliteDatabaseHandle,
   type StudioSqlitePoolUtilHandle,
-} from "../../../apps/web/src/domains/creator/studio-local-database";
-import {
-  createStudioTranslationMemoryEntry,
-  exportStudioTranslationMemory,
-  queryStudioTranslationMemory,
-  STUDIO_TRANSLATION_MEMORY_STORAGE_KEY,
-  upsertStudioTranslationMemoryEntry,
-  type StudioTranslationMemoryEntry,
-} from "../../../apps/web/src/domains/creator/studio-translation-memory";
+} from "../../../apps/web/src/domains/creator/workspace/local-database";
 import {
   createStudioTranslationMemorySqlitePersistence,
   STUDIO_TRANSLATION_MEMORY_SQLITE_KEY,
   STUDIO_TRANSLATION_MEMORY_SQLITE_NAMESPACE,
-} from "../../../apps/web/src/domains/creator/studio-translation-memory-sqlite-persistence";
+} from "../../../apps/web/src/domains/creator/workspace/translation-memory-sqlite-persistence";
 
 const REPORT_SCHEMA_VERSION = 1;
 const ENTRY_COUNT = 512;

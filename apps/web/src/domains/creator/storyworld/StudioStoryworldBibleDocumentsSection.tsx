@@ -11,7 +11,7 @@ import {
   createSeasonArcBibleTemplate,
   type StudioBibleDocument,
   type StudioBibleDocumentPurpose,
-} from "../studio-bible-documents";
+} from "../workspace/bible-documents";
 import type { StoryworldProject } from "./studio-storyworld-causality";
 import { projectStoryworldToStudioProjectStory } from "./studio-storyworld-project-projection";
 

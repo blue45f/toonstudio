@@ -7,7 +7,7 @@ import {
 } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
-import type { StudioReviewThread } from "../studio-review-workflow";
+import type { StudioReviewThread } from "../review/review-workflow";
 
 export function ReviewStat({
   label,

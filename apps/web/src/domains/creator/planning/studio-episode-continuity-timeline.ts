@@ -23,7 +23,7 @@
  * 시각(아침/밤 등)은 판정에 쓰지 않고 timeLabel 로 표시만 한다 — 문자열 시각을
  * 억지로 순서화하지 않는다.
  */
-import type { StudioStoryLocation } from "../studio-story-bible";
+import type { StudioStoryLocation } from "./story-bible";
 
 /** 타임라인이 열로 삼는 회차 최소 참조. core EpisodePlan 이 구조적으로 만족한다. */
 export interface ContinuityEpisodeRef {

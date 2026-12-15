@@ -9,7 +9,7 @@ import { StudioSelectionToolsPanel } from "./StudioSelectionToolsPanel";
 import type { StudioToolHintSpec } from "./studio-tool-hints";
 import type { ReactNode } from "react";
 
-vi.mock("./StudioToolHint", () => ({
+vi.mock("./inspector/StudioToolHint", () => ({
   StudioToolHintTarget: ({
     hint,
     children,

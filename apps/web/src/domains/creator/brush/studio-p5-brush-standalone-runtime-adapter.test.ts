@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import {
   createStudioProceduralArtisticBrushProvider,
   type StudioProceduralArtisticBrushRequest,
-} from "../studio-procedural-artistic-brush-provider";
+} from "../workspace/procedural-artistic-brush-provider";
 
 import {
   STUDIO_P5_BRUSH_STANDALONE_ADAPTER_VERSION,

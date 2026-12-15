@@ -9,11 +9,11 @@ import { removeStudioSaveProfilesBulk } from "../save-first/studio-save-profile-
 import type { StudioSaveProfile } from "../save-first/studio-save-profile";
 import { chooseStudioProjectPackageSaveTarget, studioProjectPackageFileName, writeStudioProjectPackageToTarget } from "../save-first/studio-project-package";
 import { readStudioSubmissions } from "../save-first/studio-submission-store";
-import { readStudioProjectDocuments, studioProjectDocumentStorageKey } from "../studio-project-document-store";
-import { removeStudioExactResumeContext } from "../studio-exact-resume-context";
+import { readStudioProjectDocuments, studioProjectDocumentStorageKey } from "../project/project-document-store";
+import { removeStudioExactResumeContext } from "../workspace/exact-resume-context";
 import { createStudioProjectLibraryResumeCache } from "./studio-project-library-resume-cache";
-import { activateStudioProjectsBulk, archiveStudioProjectsBulk, permanentlyDeleteStudioProjectsBulk, restoreStudioProjectsBulk, trashStudioProjectsBulk, type StudioProjectBulkMutationResult } from "../studio-project-library-bulk";
-import type { StudioProjectLibraryEntry } from "../studio-project-library-store";
+import { activateStudioProjectsBulk, archiveStudioProjectsBulk, permanentlyDeleteStudioProjectsBulk, restoreStudioProjectsBulk, trashStudioProjectsBulk, type StudioProjectBulkMutationResult } from "../project/project-library-bulk";
+import type { StudioProjectLibraryEntry } from "../project/project-library-store";
 import { resolveStudioProjectLibraryManagementView, sortStudioProjectLibraryProjects, studioProjectIsTemporaryWork, studioProjectLibraryLocale, studioProjectLibrarySearchText, type StudioProjectLibrarySortMode } from "./studio-project-library-management-model";
 import { useStudioRecentOwnerWork } from "./useStudioRecentOwnerWork";
 import { useStudioProjectLibrary } from "./useStudioProjectLibrary";

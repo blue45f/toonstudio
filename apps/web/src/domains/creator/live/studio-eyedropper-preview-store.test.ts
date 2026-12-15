@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { createStudioEyedropperPreviewStore } from "../studio-eyedropper-preview-store";
+import { createStudioEyedropperPreviewStore } from "../color/eyedropper-preview-store";
 
 const capture = {
   imageData: { data: new Uint8ClampedArray([1, 2, 3, 255]), width: 1, height: 1 },

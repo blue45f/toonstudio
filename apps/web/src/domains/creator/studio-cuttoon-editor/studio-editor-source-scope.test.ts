@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 
 import { studioAutosaveKey } from "../studio-autosave";
-import { studioCheckpointKey } from "../studio-checkpoint-loader";
-import { STUDIO_DOCUMENT_WORKSPACES } from "../studio-document-workspace";
-import { isStudioSourceHydrationPending } from "../studio-editor-scope";
-import { studioEditorPersistenceWorkId, studioEditorSourceRoute } from "../studio-editor-source-scope";
-import { parseStudioWorkspaceRoute, studioWorkspaceDocumentIdentity } from "../studio-workspace-route";
+import { studioCheckpointKey } from "../workspace/checkpoint-loader";
+import { STUDIO_DOCUMENT_WORKSPACES } from "../project/document-workspace";
+import { isStudioSourceHydrationPending } from "../workspace/editor-scope";
+import { studioEditorPersistenceWorkId, studioEditorSourceRoute } from "../workspace/editor-source-scope";
+import { parseStudioWorkspaceRoute, studioWorkspaceDocumentIdentity } from "../project/workspace-route";
 
 function routeFor(pathname: string, search = "") {
   const route = parseStudioWorkspaceRoute({ pathname, search });

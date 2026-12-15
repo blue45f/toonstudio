@@ -17,7 +17,7 @@ import { useI18n } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
 import Link from "@/shared/navigation/router-link";
 
-import { studio2dHref } from "../studio-workspace-route";
+import { studio2dHref } from "../project/workspace-route";
 import {
   CameraAngleDiagramSvg,
   ShotTypeFrameSvg,

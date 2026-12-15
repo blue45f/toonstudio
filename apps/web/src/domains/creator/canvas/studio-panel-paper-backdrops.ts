@@ -1,5 +1,5 @@
 import type { El, FrameEl } from "../studio-element-model";
-import { isEffectivelyHidden, type LayerGroup } from "../studio-layers";
+import { isEffectivelyHidden, type LayerGroup } from "../layer/layers";
 
 function isOpaquePanelPaperBackdrop(
   el: El,

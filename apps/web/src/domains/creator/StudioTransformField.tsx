@@ -14,7 +14,7 @@ import {
   resolveStudioTransformFieldDraft,
   stepStudioTransformFieldValue,
   type StudioTransformPercentMode,
-} from "./studio-transform-field-math";
+} from "./selection/transform-field-math";
 
 import { cn } from "@/shared/lib/utils";
 

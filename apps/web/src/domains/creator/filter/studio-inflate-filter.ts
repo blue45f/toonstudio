@@ -13,7 +13,7 @@
  * - evidence_id: ev_0c6a677d38f821a7c782b943662be657510c27ee397e744fa128f63a1ca2d1fa
  */
 
-import type { StudioImageDataLike } from "../studio-filters";
+import type { StudioImageDataLike } from "./filters";
 
 export interface InflateFilterOptions {
   /** 정규화 돔 최대 높이 상한 (0.05..1.0, 1보다 크면 100분율로 해석; 기본 0.75). */

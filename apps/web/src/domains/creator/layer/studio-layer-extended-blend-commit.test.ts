@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { createEmptyAnimationTimelineDoc } from "../studio-anim-tracks";
+import { createEmptyAnimationTimelineDoc } from "../timeline/anim-tracks";
 import type { ImageEl } from "../studio-element-model";
 
 import { createStudioLayerOperations, type StudioLayerOperationsContext } from "./studio-layer-operations";

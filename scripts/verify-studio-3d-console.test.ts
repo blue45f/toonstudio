@@ -7,7 +7,7 @@ import {
   STUDIO_BG3D_DEPTH_FLOAT32_PROFILE,
   STUDIO_BG3D_NORMAL_PROFILE,
   STUDIO_BG3D_STABLE_ID_PROFILE,
-} from "../apps/web/src/domains/creator/bg3d/studio-bg3d-artifact-capture-v2";
+} from "../apps/web/src/domains/creator/bg3d/studio-bg3d-artifact-capture";
 
 import {
   BABYLON_ALIGNED_RASTER_SMOKE_SIZE,

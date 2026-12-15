@@ -10,8 +10,8 @@ import type {
   StudioAutosaveDocumentSession,
   studioAutosaveDocumentBusy,
   withStudioAutosaveDocumentLeadership,
-} from "../studio-autosave-opfs-session";
-import type { StudioAutosaveSqlitePort } from "../studio-autosave-sqlite-store";
+} from "../storage/autosave-opfs-session";
+import type { StudioAutosaveSqlitePort } from "../storage/autosave-sqlite-store";
 
 /**
  * 번들 예제·샘플 원고처럼 "시스템이 미리 만들어 둔 초안"을 편집기가 실제로 열 수 있는 내구 저장소에 심는다.

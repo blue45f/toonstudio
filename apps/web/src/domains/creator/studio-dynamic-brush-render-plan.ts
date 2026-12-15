@@ -71,23 +71,23 @@ import {
   planStudioCausalDynamicBrushDepositSegmentsV3,
   planStudioCausalDynamicBrushDepositsV2,
   STUDIO_CAUSAL_DYNAMIC_BRUSH_MAX_DABS,
-} from "./studio-causal-dynamic-brush-deposit-v2";
+} from "./workspace/causal-dynamic-brush-deposit";
 import {
   resolveStudioDynamicBrushCoverageBudgetContract,
   type StudioDynamicBrushSegmentedDabVariation,
 } from "./studio-dynamic-brush-coverage-renderer";
 import {
   studioSplatterOriginAnchorMarkCount,
-} from "./studio-splatter-origin-anchor";
+} from "./workspace/splatter-origin-anchor";
 import {
   planStudioWebDrawingKitOwnedDabs,
-} from "./studio-web-drawing-stroke-bridge";
+} from "./workspace/web-drawing-stroke-bridge";
 
 import type {
   NormalizedStudioBrushDynamicsSettings,
   StudioDynamicBrushDab,
 } from "./brush/studio-brush-dynamics";
-import type { StudioPaperMediumV1 } from "./brush/studio-paper-media-profile-v1";
+import type { StudioPaperMediumV1 } from "./brush/studio-paper-media-profile";
 import type { DrawEl } from "./studio-element-model";
 
 const dynamicsBySnapshot = new WeakMap<object, NormalizedStudioBrushDynamicsSettings>();

@@ -4,7 +4,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { createRef } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { DEFAULT_PAGE_GRADE } from "../studio-page-grade";
+import { DEFAULT_PAGE_GRADE } from "../project/page-grade";
 import {
   StudioInspectorDrawColorControls,
   StudioInspectorPageGradeSurface,

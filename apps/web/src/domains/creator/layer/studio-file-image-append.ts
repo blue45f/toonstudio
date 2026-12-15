@@ -1,7 +1,7 @@
 import { studioPageCanvasWidth } from "../canvas/studio-page-canvas-size";
-import type { StudioEditorMutationTicket } from "../studio-editor-scope";
+import type { StudioEditorMutationTicket } from "../workspace/editor-scope";
 import type { El, FrameEl } from "../studio-element-model";
-import type { PageState } from "../studio-page-state";
+import type { PageState } from "../project/page-state";
 
 /** 협업 원고의 파일 가져오기는 새 레이어를 추가하므로 기존 레이어를 최신 배열 그대로 보존한다. */
 export function resolveStudioFileImageAppend(input: {

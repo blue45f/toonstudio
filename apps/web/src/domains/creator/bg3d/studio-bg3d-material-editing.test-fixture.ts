@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import type { BgCustomModelInstance } from "../studio-background-3d-model";
+import type { BgCustomModelInstance } from "../workspace/background-3d-model";
 import { createDefaultStudioBg3dSceneDocument, normalizeStudioBg3dGlbAttachment } from "./studio-bg3d-scene-document";
 import { adaptStudioBg3dRuntimeToDocument } from "./studio-bg3d-scene-runtime";
 import { collectStudioBg3dMaterialRows } from "./studio-bg3d-material-editing-plan";

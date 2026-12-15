@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { deriveStudioMeshUvIslands } from "../mesh-uv/studio-mesh-uv-authority";
 import { inspectStudioMeshSurfaceForInteractiveProjection } from "../mesh-surface/studio-mesh-surface-interactive";
-import { serializeStudioCommandJournal } from "../studio-command-journal";
+import { serializeStudioCommandJournal } from "../hardware/command-journal";
 import { createStudioEditableMeshFromPolygons, hashStudioEditableMesh, loopCutStudioEditableMesh, studioEditableMeshStats } from "../studio-editable-half-edge-mesh";
 
 import { hybridDccCommitGeometry } from "./studio-hybrid-dcc-document";

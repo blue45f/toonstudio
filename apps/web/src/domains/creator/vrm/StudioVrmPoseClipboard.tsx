@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState } from "react";
 
-import { STUDIO_POSE_SCOPES, isStudioPoseScope, type StudioPoseScope } from "../studio-humanoid-bones";
+import { STUDIO_POSE_SCOPES, isStudioPoseScope, type StudioPoseScope } from "./humanoid-bones";
 
 import { StudioVrmPoseMix } from "./StudioVrmPoseMix";
 

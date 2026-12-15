@@ -357,10 +357,10 @@ export const THREE_D_EXTENDED_PROFILES: readonly ThreeDServiceProfile[] = [
         "Tripo Studio and Meshy MCP/CLI are NOT invoked live by end-user runtime sessions. They operate exclusively inside our internal offline 3D asset factory and batch refinement pipeline, prioritizing local batch plans, GLB transforms and offline `glbforge`/Rights BOM validation whenever OpenAPI wallet credits are zero.",
       ),
       evidencePaths: [
-        "apps/web/src/domains/creator/studio-shared-3d-stage-document.ts",
+        "apps/web/src/domains/creator/workspace/shared-3d-stage-document.ts",
         "apps/web/src/domains/creator/bg3d/StudioBg3dProductionMultiPassExporterPanel.tsx",
         "apps/web/src/domains/creator/bg3d/StudioBg3dPerspectiveSyncControl.tsx",
-        "apps/web/src/domains/creator/shapr3d-parametric-cad/parametric-cad-glb.ts",
+        "apps/web/src/domains/creator/parametric-cad-glb/parametric-cad-glb.ts",
         "apps/web/src/domains/creator/vrm/StudioVrmMotionClipSection.tsx",
         "apps/web/src/domains/creator/scene-3d/StudioMannequinDuoPartnerCard.tsx",
         "apps/web/src/domains/creator/bg3d/studio-bg3d-skp-converter.ts",

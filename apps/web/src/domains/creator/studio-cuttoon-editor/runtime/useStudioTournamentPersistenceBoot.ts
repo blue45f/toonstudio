@@ -4,7 +4,7 @@ import { useEffect } from "react";
 export function useStudioTournamentPersistenceBoot(): void {
   useEffect(() => {
     let active = true;
-    void import("../../studio-tournament-persistence-bootstrap")
+    void import("../../workspace/tournament-persistence-bootstrap")
       .then(({ bootStudioTournamentPersistence }) => {
         if (active) void bootStudioTournamentPersistence();
       })

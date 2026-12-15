@@ -89,7 +89,7 @@ export const DEPLOYABLE_WORKSPACES = Object.freeze([
     packageName: "toonstudio",
     labelKo: "ToonStudio 메인 웹 스튜디오 (3D Labs · Character Shaper 포함)",
     buildCommand: "pnpm run build",
-    verifyCommand: "pnpm exec tsx scripts/verify-blender-fresh-ideas-ai-gate.mts",
+    verifyCommand: "pnpm exec tsx scripts/verify-blender-editorial-remix-ai-gate.mts",
     artifactDir: "apps/web/dist",
     defaultPort: 4173,
   },

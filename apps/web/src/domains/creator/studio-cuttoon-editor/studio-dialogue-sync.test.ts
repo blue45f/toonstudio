@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { checkDialogueSync } from "../studio-dialogue-sync";
+import { checkDialogueSync } from "../lettering/dialogue-sync";
 
 describe("studio-dialogue-sync", () => {
   it("세 가지 불일치를 모두 찾아낸다", () => {

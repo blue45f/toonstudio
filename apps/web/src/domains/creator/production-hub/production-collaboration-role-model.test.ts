@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { canonicalJson } from "@toonstudio/studio-project-model";
 import { evaluateRoleAssignmentPermissionGuardrails, productionRolePermissionProfile, projectScope, type ProductionProjectAggregate, type RoleAssignment } from "@toonstudio/core/production";
-import type { StudioTeamMember } from "../studio-team-client";
+import type { StudioTeamMember } from "../workspace/team-client";
 import { productionReviewFlowFixture, REVIEW_FLOW_AT } from "./production-review-flow.test-fixture";
 import { buildProductionRoleSetupRequest, productionRoleLocalDateTime, productionRoleSetupConfirmed, productionRoleSetupDraft,
   productionRoleSetupSelectMember, productionRoleSetupSelectParty, type ProductionRoleSetupDraft } from "./production-collaboration-role-model";

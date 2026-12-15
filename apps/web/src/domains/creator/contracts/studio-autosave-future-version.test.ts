@@ -3,9 +3,9 @@ import {
   readStudioAutosave, serializeStudioAutosave, writeStudioLifecycleAutosave,
   StudioAutosaveUnsupportedVersionError, type StudioAutosavePayload,
 } from "../studio-autosave";
-import { createStudioAutosaveSqliteStore, studioAutosaveSqliteLastKnownGoodKey } from "../studio-autosave-sqlite-store";
-import { StudioAutosaveOpfsSession, persistStudioAutosaveWithOpfsPrimary, reconcileStudioAutosaveWithOpfsPrimary, type StudioAutosaveOpfsJournalPort } from "../studio-autosave-opfs-session";
-import type { StudioOpfsRecoveryEntry } from "../studio-opfs-recovery-journal";
+import { createStudioAutosaveSqliteStore, studioAutosaveSqliteLastKnownGoodKey } from "../storage/autosave-sqlite-store";
+import { StudioAutosaveOpfsSession, persistStudioAutosaveWithOpfsPrimary, reconcileStudioAutosaveWithOpfsPrimary, type StudioAutosaveOpfsJournalPort } from "../storage/autosave-opfs-session";
+import type { StudioOpfsRecoveryEntry } from "../storage/opfs-recovery-journal";
 
 const SAVED_AT = "2026-11-04T00:00:00.000Z";
 const PAYLOAD: StudioAutosavePayload = { version: 2, savedAt: SAVED_AT, pagesList: [{ id: "p1", elements: [{ id: "line", type: "draw" }] }] };

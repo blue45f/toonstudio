@@ -17,7 +17,7 @@ import {
 import {
   studioSearchTextMatches,
   tokenizeStudioSearchQuery,
-} from "./studio-search-text";
+} from "./workspace/search-text";
 import {
   STUDIO_SHORTCUT_CONTEXT_RULES,
   autoResolveStudioShortcutConflicts,

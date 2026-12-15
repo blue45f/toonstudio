@@ -6,12 +6,12 @@ import { appendStudioAiOperation } from "../../ai/studio-ai-provenance";
 import { hydrateStudioAiImageReferenceDocument } from "../../ai/studio-ai-image-reference-roles";
 import { StudioCrdtDocument } from "../../live/studio-crdt-document";
 import { publishStudioCrdtDrawGraphDiff } from "../../live/studio-crdt-scene-publisher";
-import { addStudioCommentReply, addStudioCommentThread, createEmptyStudioCommentsDocument } from "../../studio-comments";
+import { addStudioCommentReply, addStudioCommentThread, createEmptyStudioCommentsDocument } from "../../review/comments";
 import { createStudioHistoryJournal } from "../../studio-history-journal";
-import { addStudioReleaseScheduleItem } from "../../studio-release-schedule";
+import { addStudioReleaseScheduleItem } from "../../workspace/release-schedule";
 import { DEFAULT_STUDIO_REFERENCE_BOARD_ITEM_VIEW } from "../../studio-reference-board";
-import { discardStudioRetainedStrokeRedo, resumeStudioRetainedStrokeHistory, undoStudioRetainedStrokeHistory } from "../../studio-retained-stroke-history";
-import { StudioWorkAssetHydrator } from "../../studio-work-asset-hydrator";
+import { discardStudioRetainedStrokeRedo, resumeStudioRetainedStrokeHistory, undoStudioRetainedStrokeHistory } from "../../workspace/retained-stroke-history";
+import { StudioWorkAssetHydrator } from "../../project/work-asset-hydrator";
 import { createStudioDeferredStrokeCommitEngine } from "../studio-deferred-stroke-commit";
 
 import { useStudioDocumentSidecarsRuntime } from "./useStudioDocumentSidecarsRuntime";
@@ -20,9 +20,9 @@ import { useStudioDocumentAccessRuntime } from "./useStudioDocumentAccessRuntime
 
 import type { StudioPageHistoryJournal } from "../../history/studio-page-sidecars-controller";
 import type { DrawEl } from "../../studio-element-model";
-import type { PageState } from "../../studio-page-state";
+import type { PageState } from "../../project/page-state";
 import type { StudioReferenceBoardItem } from "../../studio-reference-board";
-import type { StudioRetainedStrokeQueuedBatch, StudioRetainedStrokeUndoneBatch } from "../../studio-retained-stroke-history";
+import type { StudioRetainedStrokeQueuedBatch, StudioRetainedStrokeUndoneBatch } from "../../workspace/retained-stroke-history";
 import type { StudioDeferredStrokeCommitEngineContext } from "../studio-deferred-stroke-commit";
 
 afterEach(cleanup);

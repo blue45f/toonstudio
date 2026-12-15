@@ -1,7 +1,7 @@
 import { ChevronDown, Compass, RotateCcw, ScanSearch, Search, Trash2 } from "lucide-react";
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type RefObject } from "react";
 
-import { StudioThreeDToggleControl } from "../StudioThreeDToggle";
+import { StudioThreeDToggleControl } from "../scene-3d/StudioThreeDToggle";
 import { frozenStatus5Text } from "../status-i18n/studio-viewport-chrome-status-i18n";
 
 import { HAIR_CLIP_ANCHORS, primaryPropAnchor } from "./studio-vrm-prop-anchors";

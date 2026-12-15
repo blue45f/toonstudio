@@ -1,8 +1,8 @@
 import { FileImage, FileText, Layers, Loader2, Scissors, Send } from "lucide-react";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { publishStudioExportPrintBoxMm, publishStudioExportResolutionDpi } from "../render/studio-raster-resolution-metadata";
-import { CONTACT_SHEET_PAGE_PRESETS, contactSheetResultMessage, DEFAULT_CONTACT_SHEET_COLUMNS, DEFAULT_CONTACT_SHEET_ROWS, exportContactSheetPdf } from "../studio-pdf-contact-sheet";
-import type { WatermarkSettings } from "../studio-watermark";
+import { CONTACT_SHEET_PAGE_PRESETS, contactSheetResultMessage, DEFAULT_CONTACT_SHEET_COLUMNS, DEFAULT_CONTACT_SHEET_ROWS, exportContactSheetPdf } from "./pdf-contact-sheet";
+import type { WatermarkSettings } from "../publishing/watermark";
 import { resolveStudioCbzWarning, resolveStudioInterchangeExportErrorMessage, resolveStudioOpenRasterWarning } from "./studio-interchange-display-message";
 import { StudioContactSheetPanel } from "../StudioContactSheetPanel";
 import { frozenStatusText } from "../studio-library-export-status-i18n";
@@ -65,7 +65,7 @@ import type {
   StudioRasterEncoded,
   StudioRasterInterchangeFormat,
 } from "../render/studio-raster-interchange";
-import type { StudioInkMlExportResult } from "../studio-inkml-interchange";
+import type { StudioInkMlExportResult } from "../workspace/inkml-interchange";
 import type { PsdExportResult } from "./studio-psd-export";
 import type { SvgExportResult } from "./studio-svg-export";
 import type { StudioVectorPdfExportResult } from "./studio-vector-pdf-product";
@@ -477,7 +477,7 @@ export function StudioExportMenuPanel({
     try {
       const captured = await captureMultiPageExportCanvases();
       if (ctrl.signal.aborted || !mountedRef.current) return;
-      const handoff = await import("../studio-publish-handoff");
+      const handoff = await import("../publishing/publish-handoff");
       const record = await handoff.prepareStudioPublishHandoffFromCanvases({
         title: exportTitle, sourceWorkId, canvases: captured.pages,
         pageNames: captured.indices.map((index) => pageLabels[index] ?? `page-${index + 1}`),
@@ -595,7 +595,7 @@ export function StudioExportMenuPanel({
       if (ctrl.signal.aborted || !mountedRef.current) return;
       const safeTitle = safeExportBaseName(exportTitle);
       if (kind === "cbz") {
-        const { buildStudioCbzBlob } = await import("../studio-cbz-interchange");
+        const { buildStudioCbzBlob } = await import("../workspace/cbz-interchange");
         const result = await buildStudioCbzBlob(
           { pages: pngPages.map((image) => ({ image })), metadata: { title: exportTitle.trim() || safeTitle, count: pngPages.length, format: "Webtoon" } },
           { crc32ExecutionMode: "worker" },

@@ -10,7 +10,7 @@
  * JSON 지문 문자열 안도 같은 규칙). 기하 해시는 그대로 두므로 모델 바이트가 같을 때만 펜선이 다시 유효해진다.
  * 결과는 기존 계약 검증기로 다시 검증한다.
  */
-import { validateCharacterDocumentV3, type CharacterDocumentV3 } from "../document/character-document-v3";
+import { validateCharacterDocumentV3, type CharacterDocumentV3 } from "../document/character-document-document";
 import { markCharacterGroomTopology, validateCharacterGroomDocument, type CharacterGroomDocument } from "../groom/character-groom-document";
 import { parseCharacterPartPresetV1, type CharacterPartPreset } from "../presets/character-part-preset";
 import { validateCharacterSurfaceInkDocument, type CharacterSurfaceInkDocument } from "../surface-ink/character-surface-ink";

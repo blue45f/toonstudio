@@ -2,7 +2,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { peekPendingMotionTimelineSeed } from "../fresh-ideas/fresh-ideas-timeline-audio-bridge";
+import { peekPendingMotionTimelineSeed } from "../editorial-remix/storyboard/motion-timeline-bridge";
 import { peekPendingStudioScriptSeed } from "../lettering/studio-pending-script-seed";
 import { StudioMultimodalConverterPanel } from "./StudioMultimodalConverterPanel";
 

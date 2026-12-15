@@ -14,7 +14,7 @@
  * 결과가 온전히 덮이게 한다(기기 지우기는 섞지 않아 그대로 둔다). throw하지 않는다.
  */
 import { loadPixelEditImage } from "../canvas/studio-canvas-image-io";
-import { bakeContentAwareFillToCanvasAsync } from "../studio-content-aware-fill";
+import { bakeContentAwareFillToCanvasAsync } from "../fill/content-aware-fill";
 import {
   createStudioPixelEditCanvas,
   encodeStudioPixelEditResultPng,

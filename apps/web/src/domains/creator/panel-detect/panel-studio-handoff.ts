@@ -10,7 +10,7 @@ import {
   registerStudioImportHandoff,
   studioImportHandoffHref,
   type StudioImportHandoff,
-} from "../studio-import-handoff";
+} from "../workspace/import-handoff";
 
 import type { PanelStudioProject } from "./panel-studio-document";
 

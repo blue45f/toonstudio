@@ -68,7 +68,7 @@ import {
 
 import type { StudioFilterPackKind } from "./filter/studio-filter-pack-registry";
 import type { StudioMainMenuItemContext } from "./studio-main-menu-contract";
-import type { StudioMainMenuItem } from "./studio-main-menu-model";
+import type { StudioMainMenuItem } from "./workspace/main-menu-model";
 import type { LucideIcon } from "lucide-react";
 
 /**

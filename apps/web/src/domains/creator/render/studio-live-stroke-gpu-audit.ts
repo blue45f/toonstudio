@@ -1,5 +1,5 @@
 import { StudioLiveStrokeRenderBackendCoordinator } from "../live/studio-live-stroke-render-backend";
-import { STUDIO_GPU_PIN_REQUEST_TIMEOUT_MS } from "../studio-page-shell-runtime";
+import { STUDIO_GPU_PIN_REQUEST_TIMEOUT_MS } from "../project/page-shell-runtime";
 
 import { StudioGpuPinReceiptWatchdog } from "./studio-webgpu-pin-receipt-watchdog";
 
@@ -8,8 +8,8 @@ import type {
   StudioLiveStrokeGpuSurfaceContinuity,
   StudioLiveStrokeUnavailableReason,
 } from "../live/studio-live-stroke-render-backend";
-import type { StudioLiveStrokeBackendAuditSession } from "../studio-page-editor-types";
-import type { StudioWebGpuCanvasHandle, StudioWebGpuSurfaceFrameRequest } from "../StudioWebGpuCanvas";
+import type { StudioLiveStrokeBackendAuditSession } from "../project/page-editor-types";
+import type { StudioWebGpuCanvasHandle, StudioWebGpuSurfaceFrameRequest } from "../workspace/StudioWebGpuCanvas";
 import type { StudioWebGpuAuthorityFrame } from "./studio-webgpu-authority";
 import type { StudioGpuBackend, StudioGpuFrameReceipt } from "./studio-webgpu-frame-contract";
 import type { StudioGpuLiveSourceJournalRejectionReason } from "./studio-webgpu-live-source-journal";

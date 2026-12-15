@@ -4,7 +4,7 @@ import { STUDIO_AUTO_COLOR_HINT_MAX_PIXELS } from "../studio-auto-color-hints";
 import {
   fitStudioAutoColorHintRasterSize,
   loadStudioAutoColorHintImageFromSrc,
-} from "../studio-auto-color-hints-image-source";
+} from "../fill/auto-color-hints-image-source";
 
 
 describe("fitStudioAutoColorHintRasterSize", () => {

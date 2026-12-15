@@ -6,7 +6,7 @@ import {
   StudioBg3dProSuiteRuntimeContext,
   type StudioBg3dProductionBatchRuntime,
   type StudioBg3dProSuiteRuntimeValue,
-} from "./studio-bg3d-pro-suite-runtime-context";
+} from "./studio-bg3d-suite-runtime-context";
 import { StudioBg3dCinematicDirectorPanel } from "./StudioBg3dCinematicDirectorPanel";
 import { StudioBg3dMultiPassExporterPanel } from "./StudioBg3dMultiPassExporterPanel";
 

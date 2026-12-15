@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   compileStoryDocument,
   type CompilerSourcePanel,
-} from "../studio-multi-format-story-compiler";
+} from "../workspace/multi-format-story-compiler";
 
 describe("Studio Multi-format Story Compiler", () => {
   function makePanels(count: number): CompilerSourcePanel[] {

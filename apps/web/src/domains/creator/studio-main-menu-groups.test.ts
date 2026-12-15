@@ -1,4 +1,4 @@
-import { createStudioCommandExecutionBindings } from "./studio-command-execution-registry";
+import { createStudioCommandExecutionBindings } from "./hardware/command-execution-registry";
 import { describe, expect, it, vi } from "vitest";
 
 import { resolveTranslationForDisplay } from "@/shared/lib/i18n-core";
@@ -18,7 +18,7 @@ import {
 import type {
   StudioMainMenuGroup,
   StudioMainMenuItem,
-} from "./studio-main-menu-model";
+} from "./workspace/main-menu-model";
 import type { CommandId } from "@toonstudio/studio-command-registry";
 
 const AVAILABLE_EDIT_ACTIONS: StudioMainMenuEditAvailability = {

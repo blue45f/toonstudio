@@ -1,4 +1,4 @@
-import type { StudioMarketplaceImageAsset } from "./studio-marketplace-assets";
+import type { StudioMarketplaceImageAsset } from "./assets/marketplace-assets";
 import { frozenStatus2Text } from "./status-i18n/studio-collaboration-publish-status-i18n";
 import { frozenD1Text } from "./status-i18n/studio-community-live-status-i18n";
 import {
@@ -56,15 +56,15 @@ import {
   type StudioCommunityShareCandidateIdentity,
   type StudioCommunityShareCandidate,
   type StudioCommunityShareCandidateKind,
-} from "./studio-community-marketplace";
+} from "./workspace/community-marketplace";
 import {
   synchronizeStudioCommunityMarketplaceInstalledPack,
-} from "./studio-community-marketplace-cloud-sync";
+} from "./workspace/community-marketplace-cloud-sync";
 import {
   inspectStudioCreatorPackInstallStateProduct,
   installStudioCreatorPackProduct,
   uninstallStudioCreatorPackProduct,
-} from "./studio-creator-pack-product-runtime";
+} from "./workspace/creator-pack-product-runtime";
 import {
   browserStudioCreatorPackStorage,
   inspectStudioCreatorPackInstallState,
@@ -72,17 +72,17 @@ import {
 } from "./studio-creator-pack-runtime";
 import {
   STUDIO_MARKETPLACE_REDISTRIBUTION_NOTICE,
-} from "./studio-marketplace-packages";
+} from "./assets/marketplace-packages";
 import {
   getProductStudioMarketplaceRuntimeCompatibility,
   type StudioMarketplaceRuntimeCompatibilityContext,
-} from "./studio-marketplace-runtime-compatibility";
+} from "./assets/marketplace-runtime-compatibility";
 import {
   createStudioMarketplaceImageRecord,
-} from "./studio-marketplace-assets";
+} from "./assets/marketplace-assets";
 import {
   getProductStudioPaletteSqliteRepository,
-} from "./studio-palette-sqlite-repository";
+} from "./color/palette-sqlite-repository";
 import {
   StudioOwnedLifecycleBadge,
   StudioOwnedPackageHistory,
@@ -90,9 +90,9 @@ import {
 } from "./StudioCommunityMarketplaceLifecycle";
 
 import type { StudioSavedBrush } from "./brush/studio-brush-library";
-import type { StudioAsset } from "./studio-asset-library";
-import type { StudioCommunityMarketplaceView } from "./studio-community-marketplace-view";
-import type { StudioNamedPalette } from "./studio-palette-library";
+import type { StudioAsset } from "./assets/asset-library";
+import type { StudioCommunityMarketplaceView } from "./workspace/community-marketplace-view";
+import type { StudioNamedPalette } from "./color/palette-library";
 
 import {
   CREATOR_MARKETPLACE_STUDIO_CONFIRMABLE_KINDS,

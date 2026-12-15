@@ -1,5 +1,5 @@
 import { studioPageCanvasWidth } from "../canvas/studio-page-canvas-size";
-import { isEffectivelyHidden } from "../studio-layers";
+import { isEffectivelyHidden } from "../layer/layers";
 import { buildStudioPackageArchiveBlob, STUDIO_PACKAGE_ARCHIVE_LIMITS, type StudioPackageArchiveEntry } from "../studio-package-archive";
 import { createStudioDownloadFileName, dedupeStudioDownloadFileNames } from "./studio-download-file-name";
 import {

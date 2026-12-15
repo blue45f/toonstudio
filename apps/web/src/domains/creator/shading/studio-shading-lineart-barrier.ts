@@ -15,7 +15,7 @@
  */
 import { closeLineartGapsWithDetailGuard } from "../fill/studio-lineart-gap-closing";
 
-import type { StudioImageDataLike } from "../studio-filters";
+import type { StudioImageDataLike } from "../filter/filters";
 
 export const STUDIO_SHADING_LINE_GAP_RADIUS_PX = 2;
 export const STUDIO_SHADING_LINE_INK_THRESHOLD = 185;

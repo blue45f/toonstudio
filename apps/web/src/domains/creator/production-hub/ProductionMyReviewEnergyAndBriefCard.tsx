@@ -6,9 +6,9 @@ import { copyText } from "@/shared/lib/copy-text";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { useI18n } from "@/shared/lib/i18n-core";
 
-import type { EnergyBandwidthState } from "../fresh-ideas/fresh-ideas-skill-chaining-engine";
-import { publishPaceHandoffToFreshIdeas } from "../fresh-ideas/fresh-ideas-spark-pace-bridge";
-import { buildMyReviewTriageEnergyAndBrief } from "../fresh-ideas/studio-triage-taskbrief-energy-voice";
+import type { EnergyBandwidthState } from "../editorial-remix/advisory/advisory-voice-chain";
+import { publishPaceHandoffToFreshIdeas } from "../editorial-remix/pacing/spark-pace-motion-bridge";
+import { buildMyReviewTriageEnergyAndBrief } from "../editorial-remix/advisory/task-triage-brief";
 import {
   buildMyReviewTargetCutHref,
   type MyReviewTriageFilters,

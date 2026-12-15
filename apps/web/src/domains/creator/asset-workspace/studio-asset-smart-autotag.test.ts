@@ -4,14 +4,14 @@ import {
   extractSmartAssetAutotagMetadata,
   extractStudioAssetAutotagMetadata,
 } from "./studio-asset-smart-autotag";
-import { selectStudioLocalAssetPage } from "../studio-asset-library-management";
+import { selectStudioLocalAssetPage } from "../assets/asset-library-management";
 import {
   buildStudioUnifiedAssetCatalog,
   searchStudioUnifiedAssets,
-} from "../studio-unified-asset-catalog";
+} from "../workspace/unified-asset-catalog";
 import { assetWorkspaceDetailsForItem } from "./studio-unified-asset-workspace-model";
 
-import type { StudioAsset } from "../studio-asset-library";
+import type { StudioAsset } from "../assets/asset-library";
 
 function makeSolidRgba(
   width: number,

@@ -24,7 +24,7 @@ import {
   type StorylineDialoguePackage,
 } from "../planning/studio-plot-development";
 import { STUDIO_EASE, STUDIO_FOCUS_RING, STUDIO_TOUCH_TARGET } from "../studio-panel-ui";
-import type { StudioCopyFeedbackStatus } from "../use-studio-copy-feedback";
+import type { StudioCopyFeedbackStatus } from "../workspace/use-studio-copy-feedback";
 
 import { loadEffectiveStudioAiSettings } from "./studio-ai-settings";
 import {

@@ -8,10 +8,10 @@
 
 ## 0. 새로 만든 파일
 
-- `src/domains/creator/studio-kaleidoscope.ts` — 순수 기하 코어(Konva/DOM 의존 없음). 기존
+- `src/domains/creator/workspace/kaleidoscope.ts` — 순수 기하 코어(Konva/DOM 의존 없음). 기존
   "radial" 대칭(회전 N개)을 확장해 "회전 N개 + 반사 N개 = 2N개"인 kaleidoscope 대칭을 계산한다.
-- `src/domains/creator/studio-kaleidoscope.test.ts` — 14개 유닛 테스트, 전부 통과(`npx vitest run
-  src/domains/creator/studio-kaleidoscope.test.ts`). 그중 "mirror=false면 기존 StudioPage radial
+- `src/domains/creator/workspace/kaleidoscope.test.ts` — 14개 유닛 테스트, 전부 통과(`npx vitest run
+  src/domains/creator/workspace/kaleidoscope.test.ts`). 그중 "mirror=false면 기존 StudioPage radial
   분기와 바이트 단위로 동일하다" 테스트가 이번 통합의 무회귀성을 보장한다 — 기존 radial 분기를 이
   모듈 호출로 완전히 대체해도 `symmetryType==="radial"`을 쓰던 기존 그림은 픽셀 하나 안 바뀐다.
 

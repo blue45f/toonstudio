@@ -4,7 +4,7 @@ import {
   Skeleton, SkinnedMesh, Uint16BufferAttribute, Vector3,
 } from "three";
 
-import { createBgCustomModelInstance, type BgCustomModelInstance } from "../studio-background-3d-model";
+import { createBgCustomModelInstance, type BgCustomModelInstance } from "../workspace/background-3d-model";
 import { placeStudioBg3dImportedModel } from "./studio-bg3d-import-placement";
 import { computeStudioBg3dAutoFitScale } from "./studio-bg3d-model-scale-contract";
 import {

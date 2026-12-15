@@ -64,7 +64,7 @@ describe("Studio BG3D panel source boundary", () => {
     expect(bindingsSource).toContain('from "./StudioBg3dViewPanel"');
     expect(bindingsSource).toContain('from "./StudioBg3dLtPanel"');
 
-    const loaderImports = moduleImports("../studio-background-3d-loader.ts");
+    const loaderImports = moduleImports("../workspace/background-3d-loader.ts");
     expect(loaderImports.staticImports).not.toContain("./bg3d/StudioBackground3D");
     expect(loaderImports.dynamicImports).toEqual(["./bg3d/StudioBackground3D"]);
   });

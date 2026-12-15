@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { createAnimFrame } from "../studio-frame-animation";
+import { createAnimFrame } from "../timeline/frame-animation";
 import {
   FRAME_SOUNDTRACK_MAX_BYTES,
   createFrameSoundtrack,

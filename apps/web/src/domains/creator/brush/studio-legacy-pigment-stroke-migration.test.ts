@@ -1,18 +1,18 @@
 import { describe, expect, it, vi } from "vitest";
-import { createBrushStudioV6Program } from "../brush-lab/brush-studio-v6-engine";
-import { createBrushStudioV6MaterialReceipt } from "../brush-lab/brush-studio-v6-material-receipt";
-import { createBrushStudioV6MaterialStroke, normalizeBrushStudioV6MaterialConfig, type BrushStudioV6MaterialConfig } from "../brush-lab/brush-studio-v6-material-engine";
-import { BrushStudioV6LegacyPigmentMigrationRequiredError, hasVisibleLegacyMixboxStrokes, requiresLegacyMixboxStrokeMigration } from "../brush-lab/brush-studio-v6-legacy-pigment";
+import { createBrushStudioV6Program } from "./stroke-sandbox/brush-studio-engine";
+import { createBrushStudioV6MaterialReceipt } from "./stroke-sandbox/brush-studio-material-receipt";
+import { createBrushStudioV6MaterialStroke, normalizeBrushStudioV6MaterialConfig, type BrushStudioV6MaterialConfig } from "./stroke-sandbox/brush-studio-material-engine";
+import { BrushStudioV6LegacyPigmentMigrationRequiredError, hasVisibleLegacyMixboxStrokes, requiresLegacyMixboxStrokeMigration } from "./stroke-sandbox/brush-studio-legacy-pigment";
 import { planStudioMaterialBrush, studioMaterialBrushToSvg } from "./studio-material-brush-runtime";
 import { planLegacyPigmentStrokeCopies, restoreLegacyPigmentArchivedStroke } from "./studio-legacy-pigment-stroke-migration";
-import { hasContiguousLayerGroups, isEffectivelyHidden } from "../studio-layers";
-import { resolveTimelineComposite, resolveTimelineTransforms, type AnimationTimelineDoc } from "../studio-anim-tracks";
+import { hasContiguousLayerGroups, isEffectivelyHidden } from "../layer/layers";
+import { resolveTimelineComposite, resolveTimelineTransforms, type AnimationTimelineDoc } from "../timeline/anim-tracks";
 import { exportPageToSvg } from "../export/studio-svg-export";
 import { createStudioRasterExportOrchestration } from "../render/studio-raster-export-orchestration-runtime";
-import { DEFAULT_PAGE_GRADE } from "../studio-page-grade";
+import { DEFAULT_PAGE_GRADE } from "../project/page-grade";
 import type { DrawEl, El } from "../studio-element-model";
-import type { PageState } from "../studio-page-state";
-import { withMasterElements } from "../studio-master-page";
+import type { PageState } from "../project/page-state";
+import { withMasterElements } from "../workspace/master-page";
 
 export function legacyPigmentStroke(version: 1 | 2 = 2): DrawEl {
   const program = { ...createBrushStudioV6Program("mixbox-pigment-spray"), licenseProfile: "noncommercial-full" as const };

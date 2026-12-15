@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
-import type { BgPrimitive } from "../studio-background-3d-metadata";
-import { buildSketchUpArchitecturalComponentPrimitives } from "./studio-bg3d-sketchup-full-engine";
+import type { BgPrimitive } from "../workspace/background-3d-metadata";
+import { buildSketchUpArchitecturalComponentPrimitives } from "./studio-bg3d-mesh-full-engine";
 import {
   createStudioBg3dWorkbenchInsertionCommand,
   createStudioBg3dWorkbenchInsertionFromHost,

@@ -671,7 +671,7 @@ export const FREE_TIER_DEVICE_AND_TOOL_ROWS: readonly EngineeringMapRow[] = [
     link: { title: "ONNX Runtime Web tutorials", url: "https://onnxruntime.ai/docs/tutorials/web/" },
     evidence: [
       "apps/web/src/domains/creator/studio-onnx-inference-provider.ts",
-      "apps/web/src/domains/creator/studio-onnx-model-registry.ts",
+      "apps/web/src/domains/creator/wasm64/onnx-model-registry.ts",
       "apps/web/src/domains/creator/assets",
       "package.json",
     ],
@@ -698,7 +698,7 @@ export const FREE_TIER_DEVICE_AND_TOOL_ROWS: readonly EngineeringMapRow[] = [
     status: "live",
     link: { title: "MediaPipe solutions guide", url: "https://developers.google.com/edge/mediapipe/solutions/guide" },
     evidence: [
-      "apps/web/src/domains/creator/studio-mediapipe-vision-assets.ts",
+      "apps/web/src/domains/creator/workspace/mediapipe-vision-assets.ts",
       "apps/web/src/domains/creator/vrm/studio-vrm-webcam-tracking.ts",
       "apps/web/src/domains/creator/vrm/studio-vrm-avatar-reference-recommendation.ts",
       "package.json",

@@ -4,7 +4,7 @@ import { createStudioAiComicDirectorSession } from "../ai/studio-ai-comic-direct
 import { appendScenarioImageCandidate, approveScenarioImageCandidate,
   scenarioImageInputFingerprint, scenarioImageReferenceSignature } from "../ai/studio-scenario-candidate-workflow";
 import type { WebCodecsVideoExportDeps } from "../export/studio-webcodecs-video-export";
-import { layoutScenarioPanels } from "../studio-scenario-layout";
+import { layoutScenarioPanels } from "../workspace/scenario-layout";
 import { drawComicPanel } from "./comic-chapter-render";
 import { exportComicChapterVideo } from "./comic-chapter-video";
 

@@ -12,7 +12,7 @@
  * 사용자 노출 문자열은 한글.
  */
 
-import type { WatermarkSettings } from "../studio-watermark";
+import type { WatermarkSettings } from "../publishing/watermark";
 import { frozenStatus6Text } from "../status-i18n/studio-runtime-ops-status-i18n";
 
 import {

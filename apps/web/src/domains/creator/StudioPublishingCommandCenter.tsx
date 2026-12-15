@@ -4,7 +4,7 @@ import {
   Globe2, ImagePlus, Link2, LockKeyhole, PenLine, RefreshCw, Save, Send,
   ShieldCheck, Star, Trash2,
 } from "lucide-react";
-import { StudioPublishingPreflightPanel } from "./StudioPublishingPreflightPanel";
+import { StudioPublishingPreflightPanel } from "./publishing/StudioPublishingPreflightPanel";
 import {
   StudioPublishBusyBar,
   StudioPublishCoverFocalButtons,
@@ -13,7 +13,7 @@ import {
   StudioPublishSmartphonePreview,
   StudioPublishVisualStepper,
   type PublishCommandStep,
-} from "./review-export/StudioPublishVisualStepper";
+} from "./review/export/StudioPublishVisualStepper";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 
@@ -21,24 +21,24 @@ import { buildStudioHref } from "./creator-studio-links";
 import { frozenStatus2Text } from "./status-i18n/studio-collaboration-publish-status-i18n";
 import {
   confirmStudioDestructiveAction, recordStudioDestructiveOutcome,
-} from "./studio-destructive-action-preview";
-import { studioDiscardLocalChangesRequest } from "./studio-destructive-command-catalog";
-import { downscaleImageFile } from "./studio-image-utils";
+} from "./workspace/destructive-action-preview";
+import { studioDiscardLocalChangesRequest } from "./workspace/destructive-command-catalog";
+import { downscaleImageFile } from "./workspace/image-utils";
 import {
   getStudioSharedDocument, getStudioSharedDocumentMeta, isStudioSharedDocumentAccessError,
   isStudioSharedDocumentRevisionConflictError, updateStudioSharedDocument, type StudioSharedDocumentMeta,
-} from "./studio-shared-document-client";
+} from "./workspace/shared-document-client";
 import {
   assertStudioUploadSourceBatch, inspectStudioUploadSourceImage, selectStudioUploadDecodedPixelLimit,
 } from "./studio-upload-image-safety";
 import {
   formatStudioUploadBytes, studioDataUrlByteLength, summarizeStudioUploadConversion,
   type StudioUploadImageSourceMetadata,
-} from "./studio-upload-conversion";
+} from "./workspace/upload-conversion";
 import {
   STUDIO_UPLOAD_ACTION_DOCK_CLASS, STUDIO_UPLOAD_CONTAINER_CLASS, STUDIO_UPLOAD_PAGE_CONTROL_CLASS,
   STUDIO_UPLOAD_PAGE_CONTROLS_CLASS, STUDIO_UPLOAD_PAGE_LIST_CLASS, STUDIO_UPLOAD_PAGE_ROW_CLASS,
-} from "./studio-upload-layout";
+} from "./workspace/upload-layout";
 import {
   advanceStudioUploadSharedMetaAfterSave, assertStudioUploadJsonPayloadSize,
   assertStudioUploadPublishScope, assertStudioUploadSharedMetaUnchanged,
@@ -51,8 +51,8 @@ import {
   shouldResetStudioUploadDraft, validateStudioUploadHydratedSharedDocument,
   validateStudioUploadSavedWork, type StudioUploadCurrentScope,
   type StudioUploadHydrationStatus, type StudioUploadPublishScope,
-} from "./studio-upload-publish-safety";
-import { resolveStudioUploadWorkId } from "./studio-upload-route";
+} from "./workspace/upload-publish-safety";
+import { resolveStudioUploadWorkId } from "./workspace/upload-route";
 import {
   refreshStudioUpdateSafety, registerStudioUpdateSafetySource, type StudioUpdateSafetySourceSnapshot,
 } from "./studio-update-safety";
@@ -62,31 +62,31 @@ import {
   resolveStudioPublicationErrorStep,
   suggestStudioPublicationSocialMetadata,
   validateStudioPublicationPreflight,
-} from "./studio-publication-preflight";
+} from "./workspace/publication-preflight";
 import {
   createStudioPublicationCoverDataUrl, normalizeStudioPublicationCover, readStudioPublicationCover,
   resolveStudioPublicationCoverPageIndex, writeStudioPublicationCover,
-} from "./studio-publication-cover";
+} from "./workspace/publication-cover";
 import { StudioPublicationControls } from "./StudioPublicationControls";
 import { CreatorAiTrainingBadgeFor } from "./ai-training-consent/CreatorAiTrainingBadge";
-import { StudioPublicationRightsControls } from "./StudioPublicationRightsControls";
+import { StudioPublicationRightsControls } from "./workspace/StudioPublicationRightsControls";
 import {
   StudioPublishContextBanner,
   type PublishContext,
-} from "./StudioPublishContextBanner";
-import { StudioPublishAccountReviewCard } from "./StudioPublishAccountReviewCard";
+} from "./publishing/StudioPublishContextBanner";
+import { StudioPublishAccountReviewCard } from "./publishing/StudioPublishAccountReviewCard";
 import { StudioPublishResultReceipt } from "./StudioPublishResultReceipt";
-import { projectStudioPublishReceiptCommunity } from "./studio-publish-receipt-data";
+import { projectStudioPublishReceiptCommunity } from "./publishing/publish-receipt-data";
 import {
   resolveStudioPublishEnvironment,
   resolveStudioPublisherIdentity,
-} from "./studio-publish-review-safety";
+} from "./publishing/publish-review-safety";
 import {
   buildStudioPublishResultHref,
   parseStudioPublishResultKind,
   resolveStudioPublishResultKind,
-} from "./studio-publish-result";
-import type { PublishVerdictInput } from "./studio-publish-verdict";
+} from "./publishing/publish-result";
+import type { PublishVerdictInput } from "./publishing/publish-verdict";
 import {
   StudioPublishingHandoffDismissButton,
   StudioPublishingHandoffLocalBadge,
@@ -630,7 +630,7 @@ export function StudioPublishingCommandCenter({
     setHandoffError(null);
     setHandoffContext(null);
 
-    void import("./studio-publish-handoff")
+    void import("./publishing/publish-handoff")
       .then(({ loadStudioPublishHandoffAsUploadPages: load }) =>
         chapterActor === undefined ? load(handoffId) : load(handoffId, undefined, chapterActor),
       )
@@ -1106,7 +1106,7 @@ export function StudioPublishingCommandCenter({
     let integrityDocument: Record<string, unknown>;
     try {
       const { resolveStudioPublicationOrigin, writeStudioPublicationIntegrity } = await import(
-        "./studio-publication-integrity"
+        "./workspace/publication-integrity"
       );
       const communityDocument = writeCreatorCommunityMetadata(
         baseDoc,
@@ -1287,7 +1287,7 @@ export function StudioPublishingCommandCenter({
       setPublisherConfirmed(false);
       if (handoffId) {
         try {
-          const { acquireStudioPublishHandoffRepository } = await import("./studio-publish-handoff");
+          const { acquireStudioPublishHandoffRepository } = await import("./publishing/publish-handoff");
           await acquireStudioPublishHandoffRepository().remove(handoffId);
         } catch {
           // 서버 저장은 이미 성공했다. 인계 원고는 24시간 만료 정리가 있으므로 게시 결과 이동을 막지 않는다.
@@ -1352,9 +1352,9 @@ export function StudioPublishingCommandCenter({
 
   async function handleMakePrivate() {
     if (!workId || recoveryBusy || saving) return;
-    let recovery: typeof import("./studio-publish-recovery");
+    let recovery: typeof import("./publishing/publish-recovery");
     try {
-      recovery = await import("./studio-publish-recovery");
+      recovery = await import("./publishing/publish-recovery");
     } catch {
       setRecoveryError(frozenStatus2Text("studio.frozenStatus2.pub.recoveryLoadFailed", "비공개 전환 기능을 불러오지 못했어요. 다시 시도해 주세요."));
       return;

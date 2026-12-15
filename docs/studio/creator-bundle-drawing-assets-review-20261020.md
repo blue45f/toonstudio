@@ -9,7 +9,7 @@
 
 ### 1-1. CC0 에셋 라이브러리 — 드로잉 소재의 정본 동선
 - 패널: `apps/web/src/domains/creator/StudioCc0AssetLibraryPanel.tsx` — 종류 필터(3D 소품/2D 배경/2D 투명 소품/효과 마스크/표면 재질), 검색, 선택 시 `onUseAsset(StudioAsset)`로 캔버스에 삽입.
-- 로더·모델: `apps/web/src/domains/creator/studio-cc0-asset-delivery.ts`
+- 로더·모델: `apps/web/src/domains/creator/assets/cc0-asset-delivery.ts`
   - 배포 루트 `STUDIO_CC0_DELIVERY_ROOT = "/assets/studio/cc0-20260906/"`, 매니페스트(최대 4MB)를 fetch해 sha256·바이트·치수를 전수 검증한 뒤에만 삽입.
   - 종류 5종: `model | effect-mask | surface-texture | background | prop-image`.
   - 이미지 종류는 `createStudioCc0ImageRecord()`가 StudioAsset 레코드(kind "imported", rights 블록 포함)로 변환해 캔버스 레이어가 된다. `model`은 이 경로를 거부하고 GLB 가져오기 파이프라인으로 보낸다.
@@ -29,7 +29,7 @@ CC0 매니페스트에 이미 `kind: "prop-image"`, category `rendered-prop`, st
 즉 **모델을 오프라인 렌더해 투명 PNG/WebP 소재로 등록하는 파이프라인은 이 레포에 이미 존재하는 관례**이고, 번들은 같은 관례를 라이선스만 바꿔 따르면 된다.
 
 ### 1-3. 2D 장면(배경) 라이브러리
-- `apps/web/src/domains/creator/studio-2d-cc0-scene-manifest.json` — 완성 이미지 배경을 2D 장면 라이브러리에 노출하는 별도 매니페스트. 필드: id, label, title, genre, src, sourceManifest(SOURCE.json 경로), width/height/bytes/sha256, tags, environment, timeOfDay, containsPeople/containsText, recommended, review{method,status,reviewedAt,notes}, provenance.
+- `apps/web/src/domains/creator/workspace/studio-2d-cc0-scene-manifest.json` — 완성 이미지 배경을 2D 장면 라이브러리에 노출하는 별도 매니페스트. 필드: id, label, title, genre, src, sourceManifest(SOURCE.json 경로), width/height/bytes/sha256, tags, environment, timeOfDay, containsPeople/containsText, recommended, review{method,status,reviewedAt,notes}, provenance.
 - 배경 사진(2048×1152)이 이 경로로 들어간다. 환경 렌더 완성본의 진입로가 이미 있다.
 
 ### 1-4. 레퍼런스 보드 (서브뷰 계열)
@@ -39,7 +39,7 @@ CC0 매니페스트에 이미 `kind: "prop-image"`, category `rendered-prop`, st
 - `apps/web/src/domains/creator/production-hub/compare-review-model.ts`·`CompareSourcePoolStrip.tsx`·`compare-review-seed-pool.ts` — 소스 풀은 이미지(내부 리비전·외부 파일/URL·레퍼런스 보드)를 모은다. 드로잉 페이지 본체가 아니라 제작 허브 검수 표면이지만, 렌더 이미지는 일반 이미지 소스로 들어갈 수 있다.
 
 ### 1-6. 패턴 채우기
-- `apps/web/src/domains/creator/studio-pattern-fill.ts` + `StudioPatternFillPanel.tsx` — 패턴 카탈로그가 **코드 내 SVG 타일 문자열**로 정의되고 스펙은 patternId로 직렬화된다. 엔진은 로드된 타일 이미지를 Konva fillPatternImage로 반복할 수 있으나, 카탈로그 자체는 매니페스트 구동이 아니다.
+- `apps/web/src/domains/creator/workspace/pattern-fill.ts` + `StudioPatternFillPanel.tsx` — 패턴 카탈로그가 **코드 내 SVG 타일 문자열**로 정의되고 스펙은 patternId로 직렬화된다. 엔진은 로드된 타일 이미지를 Konva fillPatternImage로 반복할 수 있으나, 카탈로그 자체는 매니페스트 구동이 아니다.
 
 ### 1-7. 브러시 팁·재료 브러시
 - 브러시 팁: `apps/web/src/domains/creator/brush/studio-brush-tip-stamp.ts`(알파 맵), `studio-brush-textured-stamp.ts`(풀해상도 알파 팁 래스터 캐시). 팁 이미지가 들어가는 경로는 실재한다 — 선례 `studio-cc0-krita-rgba-tip-import-v1.ts`는 외부 팁 이미지를 알파 맵으로 환원(감축 공식 문서화)해 등록했다.

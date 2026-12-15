@@ -1,7 +1,7 @@
 import type { El } from "../studio-element-model";
-import type { StudioEyedropperCapture, StudioEyedropperCapturePlan, StudioEyedropperImageDataLike } from "../studio-eyedropper-capture";
-import type { PageState } from "../studio-page-state";
-import type { PageGrade } from "../studio-page-grade";
+import type { StudioEyedropperCapture, StudioEyedropperCapturePlan, StudioEyedropperImageDataLike } from "../color/eyedropper-capture";
+import type { PageState } from "../project/page-state";
+import type { PageGrade } from "../project/page-grade";
 import type { captureStudioSkiaDocumentForExport } from "../render/studio-skia-document-export";
 import { acquireStudioImageLayerSource, type StudioImageLayerSourceLease } from "../export/studio-image-layer-source";
 import { readStudioCanvasEyedropperPixels } from "./studio-canvas-eyedropper-pixels";

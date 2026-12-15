@@ -4,12 +4,12 @@ import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import {
   validateStudioSeriesKit,
   type StudioSeriesKit,
-} from "../studio-series-kit";
+} from "../planning/series-kit";
 import {
   createDefaultStudioSeriesKit,
   ensureStudioSeriesKit,
   saveNextStudioSeriesKitVersion,
-} from "../studio-series-kit-store";
+} from "../planning/series-kit-store";
 import { StudioDesignPlatformWorkbench } from "../design-platform/StudioDesignPlatformWorkbench";
 import type { DesignPlatformStyleShufflePack } from "../design-platform/design-platform-brand-bulk-engine";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -20,7 +20,7 @@ import { cn } from "@/shared/lib/utils";
 const LazySeriesSceneAssetReusePanel = lazy(async () => {
   const [panelModule, graphModule] = await Promise.all([
     import("../StudioSceneAssetReusePanel"),
-    import("../studio-scene-asset-reuse-graph"),
+    import("../workspace/scene-asset-reuse-graph"),
   ]);
   return {
     default: function SeriesSceneAssetReuseBridge({

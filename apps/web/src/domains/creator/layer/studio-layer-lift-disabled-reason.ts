@@ -4,7 +4,7 @@
 import { inspectStudioLayerLiftAvailability } from "./studio-layer-lift-availability";
 
 import type { El } from "../studio-element-model";
-import type { LayerGroup } from "../studio-layers";
+import type { LayerGroup } from "./layers";
 
 /** 렌더마다 계산되는 진입 차단 사유. 잠금·재생·저장 게이트가 가용성 검사보다 앞선다. */
 export interface StudioLayerLiftDisabledReasonInput {

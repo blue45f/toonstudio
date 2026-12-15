@@ -3,13 +3,13 @@ import { useEffect, useEffectEvent, useId, useRef, useState, type PointerEvent }
 import {
   beginStudioLassoFillDrag, moveStudioLassoFillDrag,
   type StudioLassoFillDragGesture,
-} from "../studio-lasso-fill-gesture";
+} from "../selection/lasso-fill-gesture";
 import { STUDIO_FOCUS_RING } from "../studio-panel-ui";
 import { studioShadingRegionCopy as copy } from "./studio-shading-region-copy";
 import { finishStudioShadingRegionGesture } from "./studio-shading-region-gesture";
 import { STUDIO_SHADING_REGION_MAX_POINTS, type StudioShadingRegionSettings } from "./studio-shading-region-mask";
 
-import type { StudioImageDataLike } from "../studio-filters";
+import type { StudioImageDataLike } from "../filter/filters";
 import type { ShadingAssistRefusalReason } from "../studio-shading-assist";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";

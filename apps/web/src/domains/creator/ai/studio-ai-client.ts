@@ -48,8 +48,8 @@ import {
 import {
   completeStudioServerText,
   type StudioServerAiTask,
-} from "../studio-server-ai-client";
-import type { StudioWriterRoomAiDraft } from "../studio-writer-room-ai";
+} from "../workspace/server-ai-client";
+import type { StudioWriterRoomAiDraft } from "../workspace/writer-room-ai";
 
 import {
   answerTuningMaxTokens,
@@ -61,8 +61,8 @@ import { normalizeStudioAiCompositionSuggestion } from "./studio-ai-composition-
 import { StudioAiWebtoonStyleFilterEngine, type WebtoonStylePurposeId } from "./studio-ai-webtoon-style-filter";
 import { compileStudioAiImageReferencePromptContexts } from "./studio-ai-image-reference-roles";
 
-import type { PaletteSuggestion } from "../studio-palette-suggest";
-import type { ScenarioScenesPlan } from "../studio-scenario-scenes";
+import type { PaletteSuggestion } from "../color/palette-suggest";
+import type { ScenarioScenesPlan } from "../workspace/scenario-scenes";
 import type { StudioWriterRoomStage } from "../studio-writer-room";
 import { formatNumber } from "@toonstudio/core/format";
 
@@ -881,8 +881,8 @@ export async function generateScenarioScenes(
   storyText: string,
   opts: { sceneCountHint?: number; characterContext?: string; signal?: AbortSignal; dialogueLanguage?: string; strictReview?: boolean } = {},
   transport: StudioTextAiTransport = DEFAULT_TEXT_AI_TRANSPORT,
-  importScenarioCodec: () => Promise<typeof import("../studio-scenario-scenes")> = () =>
-    import("../studio-scenario-scenes")
+  importScenarioCodec: () => Promise<typeof import("../workspace/scenario-scenes")> = () =>
+    import("../workspace/scenario-scenes")
 ): Promise<StudioAiResult<StudioTextAiData<ScenarioScenesPlan>>> {
   const trimmed = storyText.trim();
   if (!trimmed) return { ok: false, code: "invalid_input", error: aiErrorText("studio.aiError.client.storyIdeaRequired", "스토리 아이디어를 입력하세요.") };
@@ -890,7 +890,7 @@ export async function generateScenarioScenes(
     return { ok: false, code: "not_configured", error: aiErrorText("studio.aiError.client.serverLoginOrApiKeyRequired", "서버 AI에 로그인하거나 설정에서 API 키를 등록하세요.") };
   }
   const signal = opts.signal ?? transport.signal;
-  let scenarioCodec: typeof import("../studio-scenario-scenes");
+  let scenarioCodec: typeof import("../workspace/scenario-scenes");
   try {
     scenarioCodec = await loadOptionalStudioAiCodec(importScenarioCodec, signal);
   } catch (error) {
@@ -934,8 +934,8 @@ export async function generateStudioWriterRoomDraft(
     signal?: AbortSignal;
   },
   transport: StudioTextAiTransport = DEFAULT_TEXT_AI_TRANSPORT,
-  importWriterRoomCodec: () => Promise<typeof import("../studio-writer-room-ai")> = () =>
-    import("../studio-writer-room-ai")
+  importWriterRoomCodec: () => Promise<typeof import("../workspace/writer-room-ai")> = () =>
+    import("../workspace/writer-room-ai")
 ): Promise<StudioAiResult<StudioTextAiData<StudioWriterRoomAiDraft>>> {
   if (!isStudioTextAiConfigured(settings, transport)) {
     return {
@@ -945,7 +945,7 @@ export async function generateStudioWriterRoomDraft(
     };
   }
   const signal = input.signal ?? transport.signal;
-  let writerRoomCodec: typeof import("../studio-writer-room-ai");
+  let writerRoomCodec: typeof import("../workspace/writer-room-ai");
   try {
     writerRoomCodec = await loadOptionalStudioAiCodec(importWriterRoomCodec, signal);
   } catch (error) {
@@ -1084,8 +1084,8 @@ export async function suggestColorPalette(
   settings: StudioAiSettings,
   moodText: string,
   transport: StudioTextAiTransport = DEFAULT_TEXT_AI_TRANSPORT,
-  importPaletteCodec: () => Promise<typeof import("../studio-palette-suggest")> = () =>
-    import("../studio-palette-suggest"),
+  importPaletteCodec: () => Promise<typeof import("../color/palette-suggest")> = () =>
+    import("../color/palette-suggest"),
   opts: { answerTuning?: AnswerTuning } = {}
 ): Promise<StudioAiResult<StudioTextAiData<PaletteSuggestion>>> {
   const trimmed = moodText.trim();
@@ -1093,7 +1093,7 @@ export async function suggestColorPalette(
   if (!isStudioTextAiConfigured(settings, transport)) {
     return { ok: false, code: "not_configured", error: aiErrorText("studio.aiError.client.serverLoginOrApiKeyRequired", "서버 AI에 로그인하거나 설정에서 API 키를 등록하세요.") };
   }
-  let paletteCodec: typeof import("../studio-palette-suggest");
+  let paletteCodec: typeof import("../color/palette-suggest");
   try {
     paletteCodec = await loadOptionalStudioAiCodec(importPaletteCodec, transport.signal);
   } catch (error) {

@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { resetStudioReliabilityStatus } from "../studio-reliability-status-store";
-import { disposeStudioSafeModeRuntime } from "../studio-safe-mode-runtime";
+import { disposeStudioSafeModeRuntime } from "../workspace/safe-mode-runtime";
 
 import {
   STUDIO_CANONICAL_FILTER_CURVE_INTERPOLATION,

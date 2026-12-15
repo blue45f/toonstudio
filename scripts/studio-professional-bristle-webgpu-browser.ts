@@ -22,13 +22,13 @@ import {
 import {
   resolveStudioProfessionalBristleDynamics,
   type StudioProfessionalBristleResolveResult,
-} from "../apps/web/src/domains/creator/studio-professional-bristle-dynamics";
+} from "../apps/web/src/domains/creator/workspace/professional-bristle-dynamics";
 import {
   lowerStudioProfessionalBristleToWebGpu,
   STUDIO_PROFESSIONAL_BRISTLE_WEBGPU_EXTENSION_V1,
   type StudioProfessionalBristleWebGpuCapabilityReceipt,
   type StudioProfessionalBristleWebGpuLoweringResult,
-} from "../apps/web/src/domains/creator/studio-professional-bristle-webgpu-lowering";
+} from "../apps/web/src/domains/creator/workspace/professional-bristle-webgpu-lowering";
 
 const WIDTH = 128;
 const HEIGHT = 96;

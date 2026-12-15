@@ -399,7 +399,7 @@ flowchart LR
 | bounded metadata·content hash | durable backup·object storage |
 | ephemeral awareness는 별도 channel | large raster checkpoint bytes |
 
-Yjs는 shared type의 update를 병합하는 CRDT framework이며 network provider와 persistence를 강제하지 않는다. Automerge도 local-first·offline merge의 대표 라이브러리이며, ToonStudio에서는 `@automerge/automerge`가 직접 의존성으로 오프라인 작업 브랜치(`apps/web/src/domains/creator/offline-branch/studio-offline-branch-automerge.ts`)의 문서 병합에 쓰인다. 기능 플래그(`VITE_STUDIO_AUTOMERGE_OFFLINE_BRANCH`)로 켜며, 실시간 룸의 구현 정본은 Yjs다.
+Yjs는 shared type의 update를 병합하는 CRDT framework이며 network provider와 persistence를 강제하지 않는다. Automerge도 local-first·offline merge의 대표 라이브러리이며, ToonStudio에서는 `@automerge/automerge`가 직접 의존성으로 오프라인 작업 브랜치(`apps/web/src/domains/creator/offline/branch-merge/studio-offline-branch-automerge.ts`)의 문서 병합에 쓰인다. 기능 플래그(`VITE_STUDIO_AUTOMERGE_OFFLINE_BRANCH`)로 켜며, 실시간 룸의 구현 정본은 Yjs다.
 
 ### 8.2 권위 분리
 
@@ -450,7 +450,7 @@ flowchart LR
 - 사람과 현재 활동 찾기
 - 방·책상·보드·도구 이동
 - 작업 상태·검수 요청·회의 제안
-- world authoring과 publish/rollback
+- world authoring과 publishing/quick-publish/rollback
 - 목록·검색·keyboard와 공간 화면의 상호 이동
 
 ### 9.2 모듈 경계

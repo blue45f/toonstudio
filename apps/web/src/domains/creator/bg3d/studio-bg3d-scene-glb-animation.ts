@@ -1,6 +1,6 @@
 /** 현재 frame은 runtime 순서로 고정하고 원본 clip은 복제 인스턴스의 UUID에 결합한다. */
 import * as THREE from "three";
-import { sampleStudioBg3dAnimationActionAtTime, type StudioBg3dEditableThreeClone } from "../studio-background-3d-model";
+import { sampleStudioBg3dAnimationActionAtTime, type StudioBg3dEditableThreeClone } from "../workspace/background-3d-model";
 import { resolveStudioBg3dAnimationTime } from "./studio-bg3d-animation-time";
 import { StudioBg3dSceneGlbGraphError } from "./studio-bg3d-scene-glb-errors";
 import type { StudioBg3dModelNode } from "./studio-bg3d-scene-document-types";

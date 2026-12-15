@@ -3,7 +3,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { auditStudioInspectorDensity } from "./studio-inspector-dom-density";
+import { auditStudioInspectorDensity } from "./inspector/inspector-dom-density";
 import { StudioInspectorBatchRenameSection } from "./StudioInspectorBatchRenameSection";
 
 import type { El, ImageEl } from "./studio-element-model";

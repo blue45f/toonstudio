@@ -105,14 +105,14 @@ jobs:
       - run: |
           pnpm exec vitest run \
             apps/web/src/app/routes/studio-entry-redirect.test.ts \
-            apps/web/src/domains/creator/studio-marketplace-catalog-open.test.ts \
+            apps/web/src/domains/creator/assets/marketplace-catalog-open.test.ts \
             apps/web/src/domains/creator/studio-host-architecture-ratchet.test.ts \
-            apps/web/src/domains/creator/scene3d/studio-pixel-selection-scene-target.test.ts \
+            apps/web/src/domains/creator/scene-3d/core-runtime/studio-pixel-selection-scene-target.test.ts \
             apps/web/src/domains/creator/studio-marketplace-cc0-catalog.test.ts \
-            apps/web/src/domains/creator/studio-community-marketplace.test.ts \
-            apps/web/src/domains/creator/studio-marketplace-deep-link.test.ts \
+            apps/web/src/domains/creator/workspace/community-marketplace.test.ts \
+            apps/web/src/domains/creator/assets/marketplace-deep-link.test.ts \
             apps/web/src/domains/creator/studio-creator-pack-runtime.test.ts \
-            apps/web/src/domains/creator/StudioCommunityMarketplacePanel.race.test.tsx \
-            apps/web/src/domains/creator/studio-cc0-asset-delivery.test.ts \
+            apps/web/src/domains/creator/workspace/StudioCommunityMarketplacePanel.race.test.tsx \
+            apps/web/src/domains/creator/assets/cc0-asset-delivery.test.ts \
             apps/web/src/domains/creator/StudioCommunityMarketplacePanel.test.tsx \
             apps/web/src/domains/market/components/MarketResourceDetailArticle.test.tsx

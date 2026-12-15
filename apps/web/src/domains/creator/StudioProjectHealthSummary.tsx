@@ -12,9 +12,9 @@ import {
   type StudioProjectHealthCategory,
   type StudioProjectHealthSeverity,
   type StudioProjectHealthStatus,
-} from "./studio-project-health-linter";
+} from "./project/project-health-linter";
 
-import type { StudioProductionInsights } from "./studio-production-insights";
+import type { StudioProductionInsights } from "./workspace/production-insights";
 
 export interface StudioProjectHealthSummaryProps {
   insights: StudioProductionInsights;

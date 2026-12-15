@@ -18,7 +18,7 @@
  * - 캐릭터 노드는 어떤 항목과라도 연결된 캐릭터만 넣는다. 연결 없는 캐릭터까지
  *   전부 그리면 관계도가 아니라 캐릭터 명단이 된다.
  */
-import type { StudioStoryCharacter } from "../studio-story-bible";
+import type { StudioStoryCharacter } from "./story-bible";
 import {
   STUDIO_LORE_ENTRY_KINDS,
   type StudioLoreEntryKind,

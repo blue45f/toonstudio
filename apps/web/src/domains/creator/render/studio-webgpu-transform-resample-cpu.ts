@@ -16,7 +16,7 @@ import {
   type StudioMeshWarpConfig,
 } from "./studio-webgpu-transform-warp-math";
 
-import type { StudioImageDataLike } from "../studio-filters";
+import type { StudioImageDataLike } from "../filter/filters";
 import type { StudioGpuMatrix3x3 } from "./studio-webgpu-zero-copy-pack";
 
 export {

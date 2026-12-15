@@ -18,7 +18,7 @@ import {
   reopenStudioTeamCommentThread,
   resolveStudioTeamCommentThread,
   type StudioTeamCommentThread,
-} from "../studio-team-comment-client";
+} from "../workspace/team-comment-client";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";

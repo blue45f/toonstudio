@@ -11,7 +11,7 @@ import {
 } from "./studio-3d-ai-reference-application";
 
 import type { StudioBg3dAiMethodReferenceCapture } from "./studio-3d-ai-reference-handoff";
-import type { StudioAssetWithContentHash } from "../studio-asset-library";
+import type { StudioAssetWithContentHash } from "../assets/asset-library";
 
 const capture = {
   version: 1,

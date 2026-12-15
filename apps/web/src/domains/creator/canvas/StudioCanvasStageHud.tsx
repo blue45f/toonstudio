@@ -2,21 +2,21 @@ import { Clapperboard, Eraser, Eye, EyeOff, FlipHorizontal2, Grid3X3, Maximize2,
 import { Fragment, Suspense, type Dispatch, type ReactNode, type SetStateAction } from "react";
 
 import { studioDrawHudToolLabel, studioPressureCurveHudLabel, studioShapeFillHudLabel, studioShapeKindLabel, studioStabilizerHudLabel, studioSymmetryHudLabel } from "../brush/studio-draw-hud";
-import { STUDIO_ICON_SIZE, StudioHudPill, StudioStatusBar } from "../studio-chrome-ui";
-import { elementLabel } from "../studio-element-label";
+import { STUDIO_ICON_SIZE, StudioHudPill, StudioStatusBar } from "../workspace/chrome-ui";
+import { elementLabel } from "../workspace/element-label";
 import { StudioLivePressureHudPill } from "../studio-page-lazy-ui";
 import { pageDisplayName } from "../studio-page-meta";
 import { studioUiDensityDescription, studioUiDensityLabel, type StudioUiDensityMode } from "../studio-ui-density";
-import { STUDIO_VIEW_ACTION_HINTS } from "../studio-view-action-hints";
+import { STUDIO_VIEW_ACTION_HINTS } from "../workspace/view-action-hints";
 import { stepStudioViewZoom } from "../studio-view-controls";
-import { StudioToolHintTarget } from "../StudioToolHint";
+import { StudioToolHintTarget } from "../inspector/StudioToolHint";
 import { localizeText } from "./studio-canvas-viewport-primitives";
 import { StudioViewInputModeControls } from "./StudioCanvasViewInputModeControls";
 import type { StudioLivePressureStore } from "../live/StudioLiveInkHosts";
 import type { StudioAppSettings } from "../studio-app-settings";
-import type { DrawMode, DrawShapeKind, Tool } from "../studio-editor-tool-model";
+import type { DrawMode, DrawShapeKind, Tool } from "../workspace/editor-tool-model";
 import type { El } from "../studio-element-model";
-import type { PageState } from "../studio-page-state";
+import type { PageState } from "../project/page-state";
 import { cn } from "@/shared/lib/utils";
 
 import "./studio-canvas-stage-hud-i18n";

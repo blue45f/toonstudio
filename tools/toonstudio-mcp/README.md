@@ -47,7 +47,7 @@ node tools/toonstudio-mcp/cli.mjs draw-demo
 | `tools/toonstudio-mcp/plugin.json` | MCP 서버·CLI 명령·공식 스킬·권한 스코프 정본 매니페스트 (`verify-plugin` 통과) |
 | `tools/toonstudio-mcp/skills/toonstudio-creator/SKILL.md` | 외부 AI 에이전트용 ToonStudio 표준 5단계 웹툰 창작 스킬 가이드 |
 | `tools/toonstudio-mcp/server.mjs` | JSON-RPC 2.0 STDIO MCP 서버 (`tools/*`, `resources/*`, `prompts/*`, `ping`) |
-| `tools/toonstudio-mcp/tools-ecosystem-v2.mjs` | Waves 12~24 핵심 생태계 12종 MCP 툴 및 리소스·프롬프트 정본 |
+| `tools/toonstudio-mcp/tools-ecosystem.mjs` | Waves 12~24 핵심 생태계 12종 MCP 툴 및 리소스·프롬프트 정본 |
 | `tools/toonstudio-mcp/cli.mjs` | `doctor`, `mcp-config`, `init-skill`, `completion`, `verify-plugin`, `batch`, `call` 통합 CLI |
 
 ## 제공 MCP 툴 (총 48종)

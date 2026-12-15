@@ -29,7 +29,7 @@ import {
   type StudioInspectorRasterToolPolicy,
 } from "./studio-inspector-raster-tool-policy";
 import { STUDIO_EASE, STUDIO_FOCUS_RING, StudioContextPill } from "./studio-panel-ui";
-import { useStudioFilterDialogIntent } from "./studio-filter-dialog-intent";
+import { useStudioFilterDialogIntent } from "./filter/filter-dialog-intent";
 
 import type { StudioFilterKind } from "./filter/studio-filter-menu";
 import type {

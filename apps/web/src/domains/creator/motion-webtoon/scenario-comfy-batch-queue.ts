@@ -21,7 +21,7 @@ import type { ComfyProvenanceRecipeSnapshot } from "../ai/studio-conti-layered-r
 import {
   parseRecommendedCutRoutingFromDirectingRule,
   type RecommendedCutComfyRouting,
-} from "../fresh-ideas/fresh-ideas-scenario-node-bridge";
+} from "../editorial-remix/storyboard/scenario-node-bridge";
 import { scenarioCutInputFingerprint } from "./scenario-runtime-identity";
 import {
   recordScenarioRuntimeYieldEvent,

@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import { isStudioAutoColorLayerPair, isStudioAutoColorLayerPairElement } from "@toonstudio/contracts/studio-auto-color-layer-pair";
 import { parseStudioWorkAssetStructuredEditValue, StudioWorkAssetElementSchema } from "@toonstudio/contracts/studio-work-asset-contract";
 import { parseStudioAutosave, serializeStudioAutosave } from "../studio-autosave";
-import { parseStudioProjectFile, serializeStudioProjectFile } from "../studio-project-file";
-import { buildStudioProjectArchive, importStudioProjectArchive } from "../studio-project-archive";
+import { parseStudioProjectFile, serializeStudioProjectFile } from "../project/project-file";
+import { buildStudioProjectArchive, importStudioProjectArchive } from "../project/project-archive";
 import { buildStudioAutoColorLayerPairCommit } from "./studio-auto-color-layer-pair-commit";
 import { AUTO_COLOR_TEST_PNG, autoColorPairProject, createAutoColorPairFixture } from "./studio-auto-color-layer-pair-test-fixture";
 

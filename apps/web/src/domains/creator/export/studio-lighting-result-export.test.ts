@@ -3,7 +3,7 @@ import { planStudioFreeLayerEditNewLayer } from "../ai/studio-free-image-layer-e
 import { DEFAULT_NORMAL_LIGHTING } from "../shading/studio-normal-lighting";
 import { planStudioShadingCommit } from "../shading/studio-shading-layer-commit-plan";
 import type { El } from "../studio-element-model";
-import type { PageState } from "../studio-page-state";
+import type { PageState } from "../project/page-state";
 import type { StudioPackageArchiveEntry } from "../studio-package-archive";
 import type { StudioExportImageLayer } from "./studio-image-layer-export-contract";
 import { exportStudioLightingResultBundle } from "./studio-lighting-result-export";

@@ -18,7 +18,7 @@ import {
 import type {
   StudioPathBooleanReasonCode,
   StudioPathBooleanReasonParams,
-} from "../studio-path-boolean-reason";
+} from "../workspace/path-boolean-reason";
 
 function resolveProducerError(
   key: string,

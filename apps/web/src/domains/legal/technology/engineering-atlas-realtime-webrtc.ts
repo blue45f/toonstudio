@@ -486,7 +486,7 @@ console.log(meshCost(9, 400)); // 36 pairs, 3200 kbps upload`,
         ),
         paths: [
           "apps/api/src/modules/creator/studio-voice-ice-policy.service.ts",
-          "apps/web/src/domains/creator/studio-voice-ice-policy.ts",
+          "apps/web/src/domains/creator/workspace/voice-ice-policy.ts",
         ],
       },
       {

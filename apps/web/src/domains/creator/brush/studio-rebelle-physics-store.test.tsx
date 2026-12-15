@@ -16,7 +16,7 @@ import { STUDIO_WET_PAPER_BAKE_PROGRAMS } from "./wet-paper/studio-wet-paper-pro
 import { createWetPaperTileFiller } from "./wet-paper/studio-wet-paper-paper";
 import { createWetPaperState, prepareWetPaperStep, swapWetPaperBuffers, type WetPaperGrid } from "./wet-paper/studio-wet-paper-state";
 import { stepWetPaperWater } from "./wet-paper/studio-wet-paper-water";
-import { StudioWetMixPanel } from "../StudioWetMixPanel";
+import { StudioWetMixPanel } from "../workspace/StudioWetMixPanel";
 
 afterEach(() => {
   resetStudioRebelleEnvironmentForTests();

@@ -23,24 +23,24 @@
  * 평가하지 않고 즉시 반환한다(부분 결과를 렌더에 흘리지 않는다).
  */
 
-import { validateStudioGeometryGraph } from "./studio-geometry-nodes-graph";
+import { validateStudioGeometryGraph } from "./workspace/geometry-nodes-graph";
 import {
   STUDIO_GEOMETRY_DEFAULT_BUDGETS,
   studioGeometryMeshByteLength,
-} from "./studio-geometry-nodes-mesh";
+} from "./workspace/geometry-nodes-mesh";
 import { studioGeometryDefaultNodeRegistry } from "./studio-geometry-nodes-registry";
 
-import type { StudioGeometryNodesPlanarBooleanBackend } from "./studio-geometry-nodes-boolean";
+import type { StudioGeometryNodesPlanarBooleanBackend } from "./workspace/geometry-nodes-boolean";
 import type {
   StudioGeometryGraph,
   StudioGeometryGraphIssue,
   StudioGeometryGraphLink,
   StudioGeometryParamValue,
-} from "./studio-geometry-nodes-graph";
+} from "./workspace/geometry-nodes-graph";
 import type {
   StudioGeometryBudgets,
   StudioGeometryFailureCode,
-} from "./studio-geometry-nodes-mesh";
+} from "./workspace/geometry-nodes-mesh";
 import type {
   StudioGeometryNodeRegistry,
   StudioGeometryOutputs,

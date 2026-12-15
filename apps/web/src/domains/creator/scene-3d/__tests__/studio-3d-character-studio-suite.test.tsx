@@ -2,7 +2,7 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
-import { StudioBg3dShaperCharacterStudioPanel } from "../../bg3d/StudioBg3dShaperCharacterStudioPanel";
+import { StudioBg3dShaperCharacterStudioPanel } from "../../bg3d/StudioBg3dSculptCharacterStudioPanel";
 import {
   applyTdCharacterStyleAcrossSceneCuts,
   applyTdSceneTemplateWithCharacterMapping,

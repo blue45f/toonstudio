@@ -1,5 +1,5 @@
 import { calculateStudioCrc32 } from "../studio-crc32";
-import { STUDIO_CRC32_WORKER_MAX_BYTES } from "../studio-crc32-worker-protocol";
+import { STUDIO_CRC32_WORKER_MAX_BYTES } from "../workspace/crc32-worker-protocol";
 import {
   createStudioWasmMemoryRuntime,
   STUDIO_WASM_PAGE_BYTES,

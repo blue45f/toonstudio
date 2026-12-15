@@ -11,7 +11,7 @@ import {
   patchStudioDrawingPracticeDocument,
   relinkStudioDrawingPracticeSource,
   retryStudioDrawingPracticeDocument,
-} from "../studio-drawing-practice-document";
+} from "../drawing/drawing-practice-document";
 
 const SHA = `sha256:${"a".repeat(64)}` as const;
 const viewport = { canvasWidth: 800, canvasHeight: 1_200 };

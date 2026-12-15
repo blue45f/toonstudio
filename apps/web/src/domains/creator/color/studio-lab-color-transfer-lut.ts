@@ -11,8 +11,8 @@
  * - evidence_id: ev_0c6a677d38f821a7c782b943662be657510c27ee397e744fa128f63a1ca2d1fa
  */
 
-import type { StudioImageDataLike } from "../studio-filters";
-import type { GradientStop } from "../studio-gradient-map";
+import type { StudioImageDataLike } from "../filter/filters";
+import type { GradientStop } from "../workspace/gradient-map";
 
 export const LAB_LUT_GRID_SIZE = 16;
 

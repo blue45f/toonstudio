@@ -9,7 +9,7 @@ import {
   endStudioPendingRasterRetouchGesture,
   STUDIO_PENDING_RETOUCH_MAX_POINTS,
   type StudioRasterRetouchGestureTool,
-} from "../studio-retouch-raster-gesture";
+} from "../workspace/retouch-raster-gesture";
 
 const owner = { pointerId: 7, pointerType: "mouse" };
 const normalizedPoints = [{ x: 0.1, y: 0.1 }, { x: 0.5, y: 0.5 }];

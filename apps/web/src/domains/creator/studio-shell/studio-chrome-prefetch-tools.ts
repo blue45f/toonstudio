@@ -1,12 +1,12 @@
 import { Box, Boxes, PersonStanding, UsersRound } from "lucide-react";
 
-import type { StudioRailToolButtonProps } from "../studio-chrome-ui";
+import type { StudioRailToolButtonProps } from "../workspace/chrome-ui";
 
 type Prefetch3dToolId = "bg3d" | "mannequin3d" | "vrm3d" | "hybrid-dcc";
 
 const DOMAIN_PREFETCH_LOADERS = {
   preloadBackground3d: () => {
-    void import("../studio-background-3d-loader").then((m) => m.preloadStudioBackground3D());
+    void import("../workspace/background-3d-loader").then((m) => m.preloadStudioBackground3D());
   },
   preloadExportPanel: () => {
     void import("./StudioExportPanel");

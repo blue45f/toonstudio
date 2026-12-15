@@ -9,28 +9,28 @@ import {
   openProductFilterLibraryRepository,
   type ProductFilterLibraryRepository,
 } from "../filter/studio-filter-library-sqlite-repository";
-import { projectCreatorMarketplaceRecordToStudioPack } from "../studio-community-marketplace";
+import { projectCreatorMarketplaceRecordToStudioPack } from "../workspace/community-marketplace";
 import {
   STUDIO_CREATOR_PACK_SQLITE_NAMESPACE,
   studioCreatorPackReceiptKey,
-} from "../studio-community-pack-legacy-migration";
+} from "../workspace/community-pack-legacy-migration";
 import {
   inspectStudioCreatorPackInstallStateProduct,
   installStudioCreatorPackProduct,
   uninstallStudioCreatorPackProduct,
   type StudioCreatorPackProductRuntimeOptions,
-} from "../studio-creator-pack-product-runtime";
+} from "../workspace/creator-pack-product-runtime";
 import {
   openStudioLocalDatabase,
   type StudioLocalDatabase,
   type StudioSqliteApiHandle,
-} from "../studio-local-database";
+} from "../workspace/local-database";
 import {
   createStudioPaletteSqliteRepository,
   type StudioPaletteSqliteRepository,
-} from "../studio-palette-sqlite-repository";
+} from "../color/palette-sqlite-repository";
 
-import type { StudioCreatorPackDefinition } from "../studio-creator-pack-catalog";
+import type { StudioCreatorPackDefinition } from "../workspace/creator-pack-catalog";
 import type {
   CreatorMarketplaceJsonValue,
   CreatorMarketplaceResourceIdentity,

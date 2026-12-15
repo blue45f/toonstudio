@@ -12,7 +12,7 @@ import { PANEL_IMPORT_RIGHTS_STATEMENT_KO, PANEL_IMPORT_TOOL, type PanelImportRi
 
 import type { RenderedCard } from "./panel-card-render";
 import type { CardAlignment, CardSlicePlan, CardSliceWarning } from "./panel-card-slice-types";
-import type { StudioCrc32ExecutionMode } from "../studio-crc32-worker-client";
+import type { StudioCrc32ExecutionMode } from "../workspace/crc32-worker-client";
 
 export const CARD_BUNDLE_SCHEMA = "toonstudio.card-news-bundle/v1" as const;
 export const CARD_BUNDLE_MIME = "application/zip" as const;

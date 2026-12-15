@@ -8,7 +8,7 @@ import {
 } from "../../studio-history-journal";
 
 import type { StudioCharacterBible } from "../../studio-character-bible";
-import type { StudioPageHistoryJournal } from "../../studio-page-editor-types";
+import type { StudioPageHistoryJournal } from "../../project/page-editor-types";
 import type { StudioWriterRoomDocument } from "../../studio-writer-room";
 
 /** Orders snapshot and sidecar undo entries on one timeline without duplicating page payloads. */

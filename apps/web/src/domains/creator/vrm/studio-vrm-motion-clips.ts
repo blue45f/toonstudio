@@ -12,7 +12,7 @@ import {
   type MultiCutPoseSnapshot,
   type VrmaMotionSegmentInput,
   type VrmaRetargetMultiCutResult,
-} from "../studio-3d-modeling-npr-pipeline/vrma-motion-retarget-and-mirror";
+} from "../scene-3d/modeling-npr-pipeline/vrma-motion-retarget-and-mirror";
 
 import type { PoseBoneMap } from "./studio-vrm-poser-utils";
 import type { VRMHumanBoneName } from "@pixiv/three-vrm";

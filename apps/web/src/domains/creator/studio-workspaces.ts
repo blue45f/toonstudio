@@ -28,7 +28,7 @@ import {
   STUDIO_WORKSPACE_RIGHT_PANEL_DEFAULT_WIDTH,
   STUDIO_WORKSPACE_RIGHT_PANEL_MAX_WIDTH,
   STUDIO_WORKSPACE_RIGHT_PANEL_MIN_WIDTH,
-} from "./studio-workspace-layout-metrics";
+} from "./project/workspace-layout-metrics";
 
 export {
   DEFAULT_STUDIO_DRAWING_PALETTE_LAYOUT,

@@ -17,7 +17,7 @@ import "@/app/styles/globals.css";
 import "@/app/styles/design-themes.css";
 import "@/app/styles/unified-theme-contract.css";
 
-const Composer = lazy(() => import("@/domains/creator/planning/plotr/StoryMultimodalComposerBar").then((module) => ({ default: module.StoryMultimodalComposerBar })));
+const Composer = lazy(() => import("@/domains/creator/planning/story-beats/StoryMultimodalComposerBar").then((module) => ({ default: module.StoryMultimodalComposerBar })));
 const VideoMaskEditor = lazy(() => import("@/domains/creator/generative/creative-tools/CreativeVideoMaskEditor").then((module) => ({ default: module.CreativeVideoMaskEditor })));
 const AiAssistDock = lazy(() => import("@/domains/creator/ai-assist/AiAssistDock").then((module) => ({ default: module.AiAssistDock })));
 type ImageFixture = { name: string; base64: string; rgba: number[]; width: number; height: number; sha256: string };

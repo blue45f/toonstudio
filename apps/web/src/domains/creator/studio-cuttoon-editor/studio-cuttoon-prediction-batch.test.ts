@@ -5,7 +5,7 @@ import { captureStudioInkInputContractV2 } from "@/shared/lib/studio-ink-input-c
 import { StudioDrawingPointerTransportController } from "../brush/studio-drawing-pointer-transport";
 import { beginStudioStrokePointerSession } from "../canvas/studio-pointer-input";
 import type { DrawEl } from "../studio-element-model";
-import type { StudioPredictedInkTailState } from "../studio-predicted-ink-tail";
+import type { StudioPredictedInkTailState } from "../workspace/predicted-ink-tail";
 import type { StudioCuttoonStagePointersApi } from "./studio-cuttoon-stage-pointers-api";
 import { bindStudioCuttoonStagePointersBatch } from "./studio-cuttoon-stage-pointers-batch";
 import { bindStudioCuttoonStagePointersFreehand } from "./studio-cuttoon-stage-pointers-freehand";

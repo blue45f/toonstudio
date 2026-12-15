@@ -1,7 +1,7 @@
 # ToonStudio Studio Storyboard Control Room — 경쟁 제품 벤치마크와 구현 결정
 
 조사·구현일: 2026-09-09  
-대상: `apps/web/src/domains/creator/StudioStoryboardGridPanel.tsx` 및 페이지 검토 메타데이터  
+대상: `apps/web/src/domains/creator/planning/StudioStoryboardGridPanel.tsx` 및 페이지 검토 메타데이터  
 원칙: 기능 이름을 복제하지 않고, 웹툰 제작자가 **순서·연출·검토·인계의 병목을 한 화면에서 해결**하도록 제품 가치를 번역한다.
 
 > `toonstudio.cloud/studio`의 배포 편집 화면은 자동화된 문서 수집기에서 직접 열리지 않았다. 따라서 현재

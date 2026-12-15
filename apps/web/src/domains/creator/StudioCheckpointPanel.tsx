@@ -10,13 +10,13 @@ import { STUDIO_CHECKPOINT_LIMIT, type StudioCheckpoint } from "./studio-checkpo
 import {
   studioRevisionCurrentLocation,
   type StudioRevisionCompareLocation,
-} from "./studio-revision-compare-location";
+} from "./workspace/revision-compare-location";
 import { StudioRevisionCompareView } from "./StudioRevisionCompareView";
-import { StudioCollabWorkbench } from "./studio-collab/StudioCollabWorkbench";
-import type { CompareVersion } from "./studio-collab/studio-side-by-side-compare";
-import type { StudioProjectFile } from "./studio-project-file";
-import type { StudioRevisionChange } from "./studio-revision-diff";
-import type { StudioServerRevisionComparison } from "./studio-server-revision-comparison";
+import { StudioCollabWorkbench } from "./team-collab/StudioCollabWorkbench";
+import type { CompareVersion } from "./team-collab/studio-side-by-side-compare";
+import type { StudioProjectFile } from "./project/project-file";
+import type { StudioRevisionChange } from "./workspace/revision-diff";
+import type { StudioServerRevisionComparison } from "./workspace/server-revision-comparison";
 
 import { getWorkRevisionComparison } from "@/platform/creator-client";
 import { resolveStudioRevisionCompareErrorFromCause } from "./status-i18n/studio-producer-error-i18n-revision-compare";

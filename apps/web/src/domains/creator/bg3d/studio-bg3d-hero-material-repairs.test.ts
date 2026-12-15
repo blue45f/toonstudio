@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import manifest from "../../../../public/assets/3d/environments/hero-v1/material-restored/manifest.json";
 import { applyStudioBg3dHeroMaterialRepair } from "./studio-bg3d-hero-material-repairs";
-import { STUDIO_BG3D_HERO_V1_ENTRIES, STUDIO_BG3D_HERO_V1_ORIGINAL_ENTRIES } from "./studio-bg3d-hero-v1-catalog-entries";
+import { STUDIO_BG3D_HERO_V1_ENTRIES, STUDIO_BG3D_HERO_V1_ORIGINAL_ENTRIES } from "./studio-bg3d-hero-catalog-entries";
 import { STUDIO_BG3D_ENVIRONMENT_ASSETS, getStudioBg3dEnvironmentAsset, getStudioBg3dEnvironmentAssetByHash, resolveStudioBg3dEnvironmentUrl } from "./studio-bg3d-environment-catalog";
 import { STUDIO_BG3D_BUNDLED_ENVIRONMENT_LIBRARY_ENTRIES } from "./studio-bg3d-bundled-environment-library";
 import { evaluateStudioBg3dAssetReview, selectStudioBg3dReviewedAssets, type StudioBg3dAssetReviewReceipt } from "./studio-bg3d-asset-review";

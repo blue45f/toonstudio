@@ -22,7 +22,7 @@ import {
   resolveTranslationForDisplay,
 } from "@/shared/lib/i18n";
 
-import type { StudioAutosaveOpfsErrorCode } from "../studio-autosave-opfs-error";
+import type { StudioAutosaveOpfsErrorCode } from "../storage/autosave-opfs-error";
 
 function resolveProducerError(
   key: string,

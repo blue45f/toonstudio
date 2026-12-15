@@ -4,7 +4,7 @@ import {
   StudioPublishRecoveryError,
   makeStudioPublishedWorkPrivate,
   privateStudioPublicationDirective,
-} from "../studio-publish-recovery";
+} from "../publishing/publish-recovery";
 
 import type {
   UpdateWorkInput,

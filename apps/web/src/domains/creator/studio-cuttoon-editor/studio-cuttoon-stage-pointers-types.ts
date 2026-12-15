@@ -8,7 +8,7 @@ export type StudioLivingInkPinnedStroke = any;
 
 export type StudioCuttoonStagePointersHost = {
   scopedDrawAllowed?: () => boolean;
-  scopedCanvasBoundaryRef?: import("../studio-collab/studio-scoped-drawing-boundary").StudioScopedCanvasBoundaryRef;
+  scopedCanvasBoundaryRef?: import("../team-collab/studio-scoped-drawing-boundary").StudioScopedCanvasBoundaryRef;
   capturePendingCatalogInput?(event: PointerEvent, stage: StudioStageLike | null): boolean;
   pendingStrokeAdmissionRef?: { current: import("../live/studio-pending-stroke-admission").StudioPendingStrokeAdmissionQueue | null };
   activeCatalogBrush: any;

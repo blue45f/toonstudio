@@ -1,6 +1,6 @@
-import { normalizeStudioPersistedPointerChannels } from "../studio-persisted-pointer-channels";
+import { normalizeStudioPersistedPointerChannels } from "../workspace/persisted-pointer-channels";
 
-import type { NormalizedCalligraphyStylusInput } from "../studio-brush";
+import type { NormalizedCalligraphyStylusInput } from "./brush";
 import type { DrawEl } from "../studio-element-model";
 
 import { captureStudioInkInputContractV2 } from "@/shared/lib/studio-ink-input-contract";

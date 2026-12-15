@@ -8,15 +8,15 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { defaultStudioAppSettings } from "../studio-app-settings";
 import { createStudioWorkspaceDefaultState } from "../studio-workspaces";
 import { registerStudioCommandSearchHost, subscribeStudioCommandSearchRequests } from "../studio-help-center-channel";
-import { subscribeStudioAllTools } from "../studio-toolbar-channel";
-import { getStudioCommandExecutionBindings } from "../studio-command-execution-registry";
+import { subscribeStudioAllTools } from "../inspector/toolbar-channel";
+import { getStudioCommandExecutionBindings } from "../hardware/command-execution-registry";
 import { StudioDocumentLayoutContext, type StudioDocumentLayoutRuntime } from "../studio-router/studio-document-layout-context";
-import { createStudioSaveSyncSignalStore } from "../studio-save-sync-signals";
+import { createStudioSaveSyncSignalStore } from "../workspace/save-sync-signals";
 import { MobileFullEditNotice } from "../studio-shell/MobileFullEditNotice";
-import { resolveStudioMobileTouchPlan } from "../studio-mobile-touch-flow";
+import { resolveStudioMobileTouchPlan } from "../hardware/mobile-touch-flow";
 import { useStudioMenubarStatusSlot } from "../studio-shell/studio-menubar-status-slot";
-import { StudioSupergapRuntimeHubLazyHost } from "../runtime-leaves/studio-supergap-runtime-hub-lazy";
-import { closeStudioSupergapRuntimeHub } from "../runtime-leaves/studio-supergap-runtime-hub-lazy-bridge";
+import { StudioSupergapRuntimeHubLazyHost } from "../runtime-leaves/studio-capability-runtime-hub-lazy";
+import { closeStudioSupergapRuntimeHub } from "../runtime-leaves/studio-capability-runtime-hub-lazy-bridge";
 import { StudioDrawingClarityProvider, type StudioDrawingClaritySession } from "./StudioDrawingClarity";
 import { useStudioDrawingClarity } from "./StudioDrawingClarityContext";
 import { StudioDrawingClarityReceipt } from "./StudioDrawingClarityReceipt";
@@ -25,9 +25,9 @@ import { StudioMobileQuickModeSlot } from "./StudioMobileQuickModeSlot";
 import type { StudioDrawingClarityMobileSession } from "./StudioDrawingClarityMobileBar";
 import type { StudioCuttoonEditorViewSession } from "./StudioCuttoonEditorViewSession";
 
-vi.mock("../studio-collab/studio-scoped-draft-save", () => ({ useStudioScopedDraftSaveState: () => ({ available: false, pendingConfirmation: false }) }));
-vi.mock("../studio-tool-belt-lazy-ui", () => ({ preloadStudioAssetToolPopoverBody: vi.fn() }));
-vi.mock("../studio-supergap-runtime-hub", () => new Promise(() => {}));
+vi.mock("../team-collab/studio-scoped-draft-save", () => ({ useStudioScopedDraftSaveState: () => ({ available: false, pendingConfirmation: false }) }));
+vi.mock("../workspace/tool-belt-lazy-ui", () => ({ preloadStudioAssetToolPopoverBody: vi.fn() }));
+vi.mock("../runtime-loopback-extensions", () => new Promise(() => {}));
 afterEach(() => { cleanup(); closeStudioSupergapRuntimeHub(); vi.unstubAllGlobals(); });
 
 // 저장 권한 필드는 폰 상단이 더는 쓰지 않지만, 같은 값으로 데스크톱 막대로 다시 그리는 시험이 있어 함께 둔다.

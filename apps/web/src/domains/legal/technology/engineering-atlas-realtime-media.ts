@@ -113,7 +113,7 @@ export const ENGINEERING_ATLAS_REALTIME_MEDIA: readonly EngineeringAtlasEntry[] 
           "Sends changes made offline to peers in chunks through bulk transfer; the receiver imports only bytes whose SHA-256 matches. It is wired into editing sessions where the offline-branch setting is on.",
         ),
         paths: [
-          "apps/web/src/domains/creator/offline-branch/studio-offline-branch-p2p.ts",
+          "apps/web/src/domains/creator/offline/branch-merge/studio-offline-branch-p2p.ts",
           `${LIVE}/studio-peer-bulk-transfer.ts`,
         ],
       },

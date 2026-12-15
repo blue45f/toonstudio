@@ -7,11 +7,11 @@ import {
   BRUSH_LAB_MEASUREMENT_PENDING_TAG,
   CHARACTER_LAB_MEASUREMENT_PENDING_TAG,
   useCrossLabsMeasuredTelemetry,
-} from "../character-shaper/character-lab-cross-labs-telemetry";
-import { buildCrossLabsEnvelopeFromBg3dInputs } from "../fresh-ideas/fresh-ideas-cross-labs-adapter";
-import type { FreshIdeasThreeCutStoryboardPacket } from "../fresh-ideas/fresh-ideas-storyboard-seed-packet";
-import { buildBg3dEpisodeTelemetrySource } from "../fresh-ideas/fresh-ideas-studio-host-telemetry";
-import { StudioFreshIdeasV2WorkbenchCard } from "../fresh-ideas/StudioFreshIdeasV2WorkbenchCard";
+} from "../character-platform/sculpt-workspace/character-lab-cross-labs-telemetry";
+import { buildCrossLabsEnvelopeFromBg3dInputs } from "../editorial-remix/pacing/cross-labs-telemetry-adapter";
+import type { FreshIdeasThreeCutStoryboardPacket } from "../editorial-remix/storyboard/cut-seed-packet";
+import { buildBg3dEpisodeTelemetrySource } from "../editorial-remix/pacing/host-episode-telemetry";
+import { StudioFreshIdeasV2WorkbenchCard } from "../editorial-remix/EditorialRemixWorkbenchCard";
 import { publishStoryboardPacketForPoser } from "../scene-3d/studio-poser-5lens-staging-bridge";
 import { StudioBg3dCrossLabsDraftsDisclosure } from "./StudioBg3dCrossLabsDraftsDisclosure";
 import { StudioBg3dDirectorLiveApplyBar } from "./StudioBg3dDirectorLiveApplyBar";
@@ -20,7 +20,7 @@ import { StudioBg3dStoryboardArchetypeBridgeBar } from "./StudioBg3dStoryboardAr
 import { StudioBg3dVerifyAiPreflightCards } from "./StudioBg3dVerifyAiPreflightCards";
 import type { BlenderSceneVerifyAiReport, FreshIdeaLensId, FreshIdeaLensRemix } from "./studio-bg3d-five-lens-verify-ai";
 import type { MultiPassToonPsdExportPlan, RightsBomCommercialAuditResult, ToonRenderQualityTier, VerifyAiAutoRemediationPlan } from "./studio-bg3d-multipass-rights-remediation";
-import type { StudioBg3dProSuiteRuntimeValue } from "./studio-bg3d-pro-suite-runtime-context";
+import type { StudioBg3dProSuiteRuntimeValue } from "./studio-bg3d-suite-runtime-context";
 import type { StudioBg3dCameraSettings } from "./studio-bg3d-scene-document-types";
 import type { BlenderLiveSceneSyncBridge, BlenderSceneIsolationGuardReport, VerticalScrollCutPacingPlan } from "./studio-bg3d-scroll-pacing-live-sync";
 import type { CrossGenreDatumGenreId, DarkroomProofingState, GenreCutDensityRejectionRoiResult } from "./studio-bg3d-shared-datum-proofing";

@@ -6,7 +6,7 @@ import {
   scenarioGenerationPreferencesFromHandoff,
   scenarioPanelAspect,
   type ScenarioFrameRect,
-} from "../studio-scenario-layout";
+} from "../workspace/scenario-layout";
 
 const CANVAS_W = 720;
 

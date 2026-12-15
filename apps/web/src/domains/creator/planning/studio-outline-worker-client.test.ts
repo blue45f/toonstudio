@@ -1,11 +1,11 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { applyOutline, normalizeOutline } from "../studio-outline";
+import { applyOutline, normalizeOutline } from "../workspace/outline";
 import {
   STUDIO_OUTLINE_WORKER_RUN_TIMEOUT_MS,
   createStudioOutlineWorkerSession,
   type StudioOutlineWorkerLike,
-} from "../studio-outline-worker-client";
+} from "../workspace/outline-worker-client";
 import {
   STUDIO_OUTLINE_WORKER_MAX_PIXELS,
   assertStudioOutlineImageData,
@@ -14,7 +14,7 @@ import {
   type StudioOutlineWorkerResponseMessage,
   type StudioOutlineWorkerRunMessage,
   type StudioOutlineWorkerSuccessMessage,
-} from "../studio-outline-worker-protocol";
+} from "../workspace/outline-worker-protocol";
 
 function imageFixture(width = 5, height = 5) {
   const data = new Uint8ClampedArray(width * height * 4);

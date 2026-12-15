@@ -8,7 +8,7 @@ import {
   normalizeStudioPageSearchQuery,
   resolveStudioPageKeyboardTarget,
   resolveStudioPageRangeSelection,
-} from "../studio-page-organizer";
+} from "../project/page-organizer";
 
 const PAGES = [
   {

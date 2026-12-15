@@ -4,12 +4,12 @@ import {
   analyzeBrushStudioV6Program,
   BRUSH_STUDIO_V6_FULL_CAPABILITIES,
   createBrushStudioV6Program,
-} from "../brush-lab/brush-studio-v6-engine";
+} from "./stroke-sandbox/brush-studio-engine";
 import {
   brushStudioV6MaterialMarksToSvg,
   createBrushStudioV6MaterialStroke,
   isBrushStudioV6MaterialNodeImplemented,
-} from "../brush-lab/brush-studio-v6-material-engine";
+} from "./stroke-sandbox/brush-studio-material-engine";
 
 import { refineStudioCompetitorFreehandStroke } from "./studio-competitor-stroke-refinement";
 

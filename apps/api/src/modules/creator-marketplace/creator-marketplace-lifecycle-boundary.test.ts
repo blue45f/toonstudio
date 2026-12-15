@@ -136,7 +136,7 @@ describe("creator marketplace release lifecycle boundary", () => {
     expect(publicDetail).not.toContain("releaseOrdinal");
   });
 
-  it("serializes publish/relist with one lock and advances lifecycle audit time", () => {
+  it("serializes publishing/quick-publish/relist with one lock and advances lifecycle audit time", () => {
     const publish = repositorySource.slice(
       repositorySource.indexOf("async publish("),
       repositorySource.indexOf("async report(")

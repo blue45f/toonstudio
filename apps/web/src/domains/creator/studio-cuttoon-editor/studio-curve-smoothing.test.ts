@@ -10,7 +10,7 @@ import {
   findSmoothWindow,
   smoothPointsAroundIndex,
   updateSmoothStrengthDrag,
-} from "../studio-curve-smoothing";
+} from "../workspace/curve-smoothing";
 
 /** 직선을 따라 n개 점을 spacing 간격으로 생성 — [0,0, spacing,0, 2*spacing,0, ...]. */
 function straightLinePoints(n: number, spacing = 1): number[] {

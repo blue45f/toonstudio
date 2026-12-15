@@ -12,7 +12,7 @@ import {
   clampStudioMannequinBodyParams,
   type StudioMannequinBodyParams,
 } from "./studio-mannequin-model";
-import type { ShaperBodySliderValues } from "./studio-shaper-model";
+import type { ShaperBodySliderValues } from "./studio-sculpt-model";
 
 /** 근육/체지방/슬림 모프. 각 −100~+100, 양수일수록 해당 특성이 강해집니다. */
 export interface StudioBodyMorph {

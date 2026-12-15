@@ -4,11 +4,11 @@ import {
   createStudioCbzImportLossPreview,
   createStudioOpenRasterImportLossPreview,
   createStudioPsdImportLossPreview,
-} from "../studio-document-interchange-preview";
-import { buildPsdAdjustmentImportReport } from "../studio-psd-adjustment-report";
-import { summarizeStudioInterchangeLoss } from "../studio-interchange-loss-preview";
+} from "../project/document-interchange-preview";
+import { buildPsdAdjustmentImportReport } from "../export/psd-adjustment-report";
+import { summarizeStudioInterchangeLoss } from "../workspace/interchange-loss-preview";
 
-import type { StudioCbzImportResult } from "../studio-cbz-interchange";
+import type { StudioCbzImportResult } from "../workspace/cbz-interchange";
 import type { StudioOpenRasterImportResult } from "../studio-openraster-interchange";
 import type { PsdImportResult } from "../studio-psd-import";
 

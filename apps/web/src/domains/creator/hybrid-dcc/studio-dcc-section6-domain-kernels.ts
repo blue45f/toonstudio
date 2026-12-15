@@ -62,7 +62,7 @@ import {
   shrinkwrapStudioMesh,
   subdivideStudioMeshCatmullLite,
 } from "../studio-mesh-ops-advanced";
-import { occtSolidWorksGradeSuite } from "../studio-occt-wasm-facade";
+import { occtSolidWorksGradeSuite } from "../scene-3d/occt-wasm-facade";
 import {
   applyStudioClonerField,
   arrayStudioAlongCurve,
@@ -71,7 +71,7 @@ import {
 import {
   createStudioRhino3dmBinaryFixture,
   parseStudioRhino3dmLite,
-} from "../studio-rhino3dm-lite";
+} from "../workspace/rhino3dm-lite";
 import {
   createStudioRhino3dmNurbsFixture,
   evaluateStudioNurbsCurve,

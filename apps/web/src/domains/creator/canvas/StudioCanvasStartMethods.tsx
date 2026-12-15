@@ -13,7 +13,7 @@ import { useId, type KeyboardEvent } from "react";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
-import type { StudioCreationMode } from "../studio-creation-mode";
+import type { StudioCreationMode } from "../workspace/creation-mode";
 
 const SCENE_ROOT = "/brand/studio-canvas-previews";
 

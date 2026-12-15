@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
-import { createStudioWorkspaceArrangementDevice } from "../studio-workspace-arrangement-device";
-import { decodeStudioWorkspaceArrangement } from "../studio-workspace-arrangement";
-import type { StudioAsyncKeyValueStore } from "../studio-local-database";
+import { createStudioWorkspaceArrangementDevice } from "../project/workspace-arrangement-device";
+import { decodeStudioWorkspaceArrangement } from "../project/workspace-arrangement";
+import type { StudioAsyncKeyValueStore } from "../workspace/local-database";
 
 const entry = { id: "tool-rail", detached: true, collapsed: true, layout: { version: 2, xRatio: 0.2, yRatio: 0.2, width: 120, height: 600, dock: "free", positionLocked: false, sizeLocked: false } };
 const raw = JSON.stringify({ version: 1, entries: [entry] });

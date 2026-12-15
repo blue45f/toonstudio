@@ -21,15 +21,15 @@ import {
 import type {
   StudioVectorEraseReasonCode,
   StudioVectorEraseReasonParams,
-} from "../studio-vector-erase-to-intersection";
+} from "../drawing/vector-erase-to-intersection";
 import type {
   StudioAdvancedFillVectorTargetPlan,
   StudioVectorFillExclusionNotice,
-} from "../studio-vector-fill-reference";
+} from "../drawing/vector-fill-reference";
 import type {
   StudioVectorFillDetailCode,
   StudioVectorReferenceError,
-} from "../studio-vector-fill-reference-error";
+} from "../drawing/vector-fill-reference-error";
 
 function resolveProducerError(
   key: string,

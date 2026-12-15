@@ -28,7 +28,7 @@ import {
   tokenizeStudioSearchQuery,
 } from "./studio-command-search";
 import { studioInspectorActions } from "./studio-inspector-layout";
-import { STUDIO_SEARCH_CORPUS } from "./studio-search-corpus";
+import { STUDIO_SEARCH_CORPUS } from "./workspace/search-corpus";
 
 import type {
   StudioSearchKind,

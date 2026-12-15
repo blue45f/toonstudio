@@ -2,15 +2,15 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { StudioAsyncKeyValueStore } from "../studio-local-database";
+import type { StudioAsyncKeyValueStore } from "../workspace/local-database";
 
-import { deconstructFreshIdeasThesis, ingestFreshIdeasSources } from "../fresh-ideas/fresh-ideas-ingest-deconstruct";
-import { generateFiveOrthogonalLenses } from "../fresh-ideas/fresh-ideas-lenses-engine";
-import { buildThreeCutStoryboardSeedPacket } from "../fresh-ideas/fresh-ideas-storyboard-seed-packet";
-import { buildFreshIdeasStorySeedPayload } from "../fresh-ideas/fresh-ideas-story-seed-bridge";
+import { deconstructFreshIdeasThesis, ingestFreshIdeasSources } from "../editorial-remix/lenses/source-thesis-deconstruct";
+import { generateFiveOrthogonalLenses } from "../editorial-remix/lenses/orthogonal-lenses";
+import { buildThreeCutStoryboardSeedPacket } from "../editorial-remix/storyboard/cut-seed-packet";
+import { buildFreshIdeasStorySeedPayload } from "../editorial-remix/storyboard/story-seed-bridge";
 import { StudioProjectStoryPlanning } from "./StudioProjectStoryPlanning";
-import { clearPlotrMemoryStoreForTest, loadPlotrDocumentSync, savePlotrDocument } from "./plotr/plotr-device-store";
-import { splitPlotrCut } from "./plotr/plotr-script-cut-engine";
+import { clearPlotrMemoryStoreForTest, loadPlotrDocumentSync, savePlotrDocument } from "./story-beats/story-beat-device-store";
+import { splitPlotrCut } from "./story-beats/story-beat-script-cut-engine";
 import {
   applyFreshIdeasToPlotrAtelier,
   buildLivingSpecProposalsFromStorySeed,
@@ -21,7 +21,7 @@ import {
   ensureParentEdgesForStoryNodes,
   normalizeFreshIdeasScriptForPlotr,
 } from "./studio-story-seed-living-spec-bridge";
-import { updateStudioProjectStory } from "../studio-project-feature-adapters";
+import { updateStudioProjectStory } from "../project/project-feature-adapters";
 import { EMPTY_STORY_BIBLE_NARRATIVE } from "./studio-character-profile";
 import { ensureStudioProjectPlanning, saveStudioEpisodePlan } from "./studio-planning-store";
 import {
@@ -55,7 +55,7 @@ vi.mock("@/platform/use-api-resource", () => ({
   useApiResource: () => ({ data: null, loading: false, error: null }),
 }));
 
-vi.mock("../studio-local-database-runtime", () => ({
+vi.mock("../workspace/local-database-runtime", () => ({
   acquireStudioLocalDatabase: async () => database,
   resetFailedStudioLocalDatabaseOwnership: async () => false,
 }));

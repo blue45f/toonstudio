@@ -17,7 +17,7 @@ import { Cloud, Loader2, Palette, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 import { STUDIO_EASE, STUDIO_FOCUS_RING } from "../studio-panel-ui";
-import type { StudioAnimeganStyleKind } from "../studio-onnx-animegan";
+import type { StudioAnimeganStyleKind } from "../wasm64/onnx-animegan";
 import {
   WEBTOON_STYLE_PURPOSES,
   type WebtoonStylePurposeId,
@@ -78,7 +78,7 @@ export function StudioOnnxAnimeStylePanel({
     const controller = new AbortController();
     abortRef.current = controller;
     try {
-      const service = await import("../studio-onnx-anime-style");
+      const service = await import("../wasm64/onnx-anime-style");
       const result = await service.convertToAnimeStyleOnDevice(src, {
         kind,
         signal: controller.signal,

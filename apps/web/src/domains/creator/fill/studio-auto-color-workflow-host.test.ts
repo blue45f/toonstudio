@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import type { El } from "../studio-element-model";
-import { parseStudioWorkspaceRoute } from "../studio-workspace-route";
-import { resolveStudioInspectorInteractionPolicy } from "../studio-inspector-interaction-policy";
+import { parseStudioWorkspaceRoute } from "../project/workspace-route";
+import { resolveStudioInspectorInteractionPolicy } from "../inspector/inspector-interaction-policy";
 import { StudioCrdtDocument } from "../live/studio-crdt-document";
 import { reconcileStudioCrdtSceneGraphPages } from "../live/studio-crdt-page-bridge";
 import { publishStudioCrdtSceneGraphDiff } from "../live/studio-crdt-scene-publisher";

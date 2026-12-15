@@ -31,7 +31,7 @@ import {
 } from "./brush/studio-brush-stroke-color-dynamics";
 import { STUDIO_BRUSH_CUSTOM_TIP_ALPHA_MAP_MAX_SIZE } from "./brush/studio-brush-tip-stamp";
 
-import type { StudioBrushTextureDepthControlSourceV1 } from "./brush/studio-brush-texture-combine-v1";
+import type { StudioBrushTextureDepthControlSourceV1 } from "./brush/studio-brush-texture-combine";
 import type { BrushProgramIR } from "@toonstudio/studio-project-model";
 import type { Abr, Brush, BrushDynamics, BrushShape, SampleInfo } from "ag-psd";
 

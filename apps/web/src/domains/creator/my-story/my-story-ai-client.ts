@@ -6,7 +6,7 @@
  * 순수 로직(my-story-ai)과 분리해 둔 이유는 네트워크 의존을 이 한 파일에만 가두기 위해서다.
  */
 
-import { completeStudioServerText } from "../studio-server-ai-client";
+import { completeStudioServerText } from "../workspace/server-ai-client";
 
 import type { MyStoryTextCompleter } from "./my-story-ai";
 

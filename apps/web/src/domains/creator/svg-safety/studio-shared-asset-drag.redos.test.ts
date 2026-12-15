@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   parseStudioAssetDragPayload,
   serializeStudioLocalAssetDragPayload,
-} from "../studio-shared-asset-drag";
+} from "../workspace/shared-asset-drag";
 
 /**
  * 드래그 payload SVG 검증기의 최악 입력 시간 회귀 테스트(CodeQL js/polynomial-redos).

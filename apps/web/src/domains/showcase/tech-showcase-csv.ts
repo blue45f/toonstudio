@@ -4,7 +4,7 @@ import {
   type NextGenWebApiProbeReport,
   type TECH_ARCHITECTURE_CARDS,
   type TechTabId,
-} from "./nextgen-tech-showcase-data";
+} from "./modern-tech-showcase-data";
 
 export const VALID_TECH_SHOWCASE_TABS: readonly TechTabId[] = [
   "presentation",

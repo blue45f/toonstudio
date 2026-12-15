@@ -7,7 +7,7 @@ import { getAuthSessionRevision, getAuthUserId, listeners } from "@/domains/auth
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { StudioWorkSessionEntry } from "../work-session/StudioWorkSessionEntry";
 import { StudioHandoffEnvelopeInbox } from "../handoff-envelope/StudioHandoffEnvelope";
-import { loadStudioServerProductionWorkspace, type StudioServerProductionSnapshot } from "../studio-production/studio-production-server-client";
+import { loadStudioServerProductionWorkspace, type StudioServerProductionSnapshot } from "../production-workflow/studio-production-server-client";
 import { listStudioVirtualSpaceReviewSubjects, studioVirtualSpaceReviewHref, type StudioVirtualSpaceReviewChoices } from "../virtual-space/studio-virtual-space-review-invitation";
 import { studioWorkspaceAssignedTasks } from "./studio-workspace-inbox-projection";
 

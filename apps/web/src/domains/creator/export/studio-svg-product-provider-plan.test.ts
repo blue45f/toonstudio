@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { planStudioSvgProductProvider } from "../studio-svg-product-provider-plan";
+import { planStudioSvgProductProvider } from "../workspace/svg-product-provider-plan";
 
 describe("Studio SVG provider preflight", () => {
   it("keeps path-only SVG on Vello", () => {

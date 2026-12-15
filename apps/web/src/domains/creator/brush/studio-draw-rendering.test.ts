@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import { planStudioCausalInk } from "../studio-causal-ink";
-import { fillStudioCausalInkDabs } from "../studio-causal-ink-canvas";
-import { STUDIO_PIXEL_PENCIL_RENDER_MODE } from "../studio-pixel-pencil";
+import { planStudioCausalInk } from "../workspace/causal-ink";
+import { fillStudioCausalInkDabs } from "../workspace/causal-ink-canvas";
+import { STUDIO_PIXEL_PENCIL_RENDER_MODE } from "../workspace/pixel-pencil";
 
 import { drawStampStroke } from "./studio-brush-stamp-engine";
 import {

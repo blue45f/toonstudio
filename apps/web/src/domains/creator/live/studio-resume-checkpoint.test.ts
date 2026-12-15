@@ -8,7 +8,7 @@ import {
   planStudioResumeViewportRestore,
   readStudioResumeCheckpoint,
   writeStudioResumeCheckpoint,
-} from "../studio-resume-checkpoint";
+} from "../workspace/resume-checkpoint";
 
 class MemoryStorage {
   value: string | null = null;

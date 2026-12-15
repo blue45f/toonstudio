@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import {
   StudioGpuNextRuntimeHub,
   formatStudioGpuNextTelemetrySummary,
-} from "../render/gpu-next/gpu-next-runtime-bridge";
+} from "../render/gpu-acceleration/gpu-next-runtime-bridge";
 
 import {
   WEBGPU_DIRTY_TILE_APRON_PX,

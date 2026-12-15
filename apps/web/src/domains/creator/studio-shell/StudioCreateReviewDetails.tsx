@@ -2,7 +2,7 @@ import type { ComponentProps } from "react";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
-import type { StudioProjectFormatProfile } from "../studio-project-format-catalog";
+import type { StudioProjectFormatProfile } from "../project/project-format-catalog";
 import { StudioCreateReturnToStart } from "./StudioCreateLaunchSummary";
 import { StudioModeWorkspacePreview } from "./StudioModeWorkspacePreview";
 import { StudioProjectFormatPreview } from "./StudioProjectFormatPreview";

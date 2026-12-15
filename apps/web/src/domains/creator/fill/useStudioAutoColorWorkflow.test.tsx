@@ -5,14 +5,14 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { El } from "../studio-element-model";
 import { planStudioAutoColorHints } from "../studio-auto-color-hints";
-import { createStudioAutoColorHintsDemoRequest } from "../studio-auto-color-hints-summary";
+import { createStudioAutoColorHintsDemoRequest } from "./auto-color-hints-summary";
 import { createStudioAutoColorStrokeHintsState, type StudioAutoColorStrokeHintsState } from "./studio-auto-color-stroke-hints";
 import { createStudioAutoColorWorkflowSelection } from "./studio-auto-color-workflow-selection";
 import type { StudioAutoColorWorkflowBasis, StudioAutoColorWorkflowPort, StudioAutoColorWorkflowPrepared } from "./studio-auto-color-workflow-contract";
 import { useStudioAutoColorWorkflow } from "./useStudioAutoColorWorkflow";
 
 // PNG 인코더 경계만 대체한다. 영역 계획은 실제 알고리즘으로 만들고 실행 권위 호출을 확인한다.
-vi.mock("../studio-auto-color-hints-image-source", () => ({
+vi.mock("./auto-color-hints-image-source", () => ({
   encodeStudioAutoColorHintImageToPngDataUrl: () => "data:image/png;base64,fixture",
 }));
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });

@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { Compass, Layers, MapPin, UserCheck, Wand2, X } from "lucide-react";
 
 import { StudioVirtualDynamicSpriteWorkspace } from "./StudioVirtualDynamicSpriteWorkspace";
-import { StudioVirtualOfficeNextGenEnginePanel } from "./StudioVirtualOfficeNextGenEnginePanel";
+import { StudioVirtualOfficeNextGenEnginePanel } from "./StudioVirtualOfficeGenEnginePanel";
 import { StudioVirtualOfficeSpatialCanvasHud } from "./StudioVirtualOfficeSpatialCanvasHud";
 import { StudioVirtualSpaceWorkstationLiveModal } from "./StudioVirtualSpaceWorkstationLiveModal";
 import {
@@ -14,8 +14,8 @@ import {
   type IllustratedCreatorPersonaId,
   type IllustratedStudioThemeId,
   type IllustratedV13EmoteId,
-} from "./studio-virtual-office-nextgen-engine-data";
-import { ILLUSTRATED_V14_WALK_SPRITES } from "./studio-virtual-office-nextgen-engine-model";
+} from "./studio-virtual-office-modern-engine-data";
+import { ILLUSTRATED_V14_WALK_SPRITES } from "./studio-virtual-office-modern-engine-model";
 import {
   requestStudioActiveBridgeEmote,
   requestStudioActiveBridgeTeleport,

@@ -10,14 +10,14 @@ import { loadStudioBrushCatalogItemById } from "./brush/studio-brush-catalog-loa
 import { isStudioBrushPackCatalogId } from "./brush/studio-brush-pack-id";
 import { describeStudioBrushRuntimeSemantics } from "./brush/studio-brush-semantic-quality";
 import { STUDIO_STABILIZER_MODES } from "./brush/studio-stroke-stabilizer";
-import { isStudioV6BrushCatalogId } from "./brush/studio-brush-v6-id";
+import { isStudioV6BrushCatalogId } from "./brush/studio-brush-id";
 import { StudioBrushPresetIcon } from "./brush/StudioBrushPresetIcon";
 import { StudioBrushReferenceInspection } from "./brush/StudioBrushReferenceSample";
 import { studioBrushReferenceSample } from "./brush/studio-brush-reference-sample";
 
 import type { StudioBrushCatalogItem } from "./brush/studio-brush-catalog-core";
 import type { StudioStabilizerMode } from "./brush/studio-stroke-stabilizer";
-import type { StudioBrushTrayItem } from "./studio-creative-ux";
+import type { StudioBrushTrayItem } from "./workspace/creative-ux";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";

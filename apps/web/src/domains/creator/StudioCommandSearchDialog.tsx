@@ -13,7 +13,7 @@ import { usePaletteImeGuard } from "@/shared/lib/palette-ime-guard";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import "@/shared/components/command-palette-motion.css";
 
-import { STUDIO_ICON_SIZE, STUDIO_ICON_STROKE, studioChromeIconClass } from "./studio-chrome-ui";
+import { STUDIO_ICON_SIZE, STUDIO_ICON_STROKE, studioChromeIconClass } from "./workspace/chrome-ui";
 import { StudioCommandSearchBeginnerGuide } from "./planning/StudioCommandSearchBeginnerGuide";
 import {
   StudioCommandSearchOptionUnavailableMeta,
@@ -30,7 +30,7 @@ import {
   getStudioCommandExecutionBindings,
   subscribeStudioCommandExecutionBindings,
   type StudioCommandExecutionBinding,
-} from "./studio-command-execution-registry";
+} from "./hardware/command-execution-registry";
 import { searchStudio } from "./studio-command-search";
 import { handleStudioCommandSearchScopeKey } from "./planning/studio-command-search-scope-keyboard";
 import {
@@ -38,7 +38,7 @@ import {
   STUDIO_COMMAND_SEARCH_SCOPE_LABELS,
   STUDIO_COMMAND_SEARCH_SCOPES,
   type StudioCommandSearchScope,
-} from "./studio-command-search-scope";
+} from "./hardware/command-search-scope";
 
 import type {
   StudioSearchEntry,
@@ -83,7 +83,7 @@ export interface StudioCommandSearchDialogProps {
   initialQuery?: string;
 }
 
-export type { StudioCommandSearchScope } from "./studio-command-search-scope";
+export type { StudioCommandSearchScope } from "./hardware/command-search-scope";
 
 const SCOPE_LABELS = STUDIO_COMMAND_SEARCH_SCOPE_LABELS;
 

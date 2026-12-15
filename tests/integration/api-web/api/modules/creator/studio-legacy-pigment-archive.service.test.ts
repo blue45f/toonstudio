@@ -7,8 +7,8 @@ import { resolveCreatorCollaborationAccess } from "../../../../../../apps/api/sr
 import { hasValidStudioCrdtRootSchema } from "../../../../../../apps/api/src/modules/creator/studio-crdt-root-schema";
 import { StudioCrdtService, StudioCrdtInvalidPayloadError } from "../../../../../../apps/api/src/modules/creator/studio-crdt.service";
 import { assertStudioLegacyPigmentArchiveRestDocumentInTransaction } from "../../../../../../apps/api/src/modules/creator/studio-legacy-pigment-archive-rest-gate";
+import { createBrushStudioV6Program } from "../../../../../../apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-engine";
 import { planLegacyPigmentStrokeCopies } from "../../../../../../apps/web/src/domains/creator/brush/studio-legacy-pigment-stroke-migration";
-import { createBrushStudioV6Program } from "../../../../../../apps/web/src/domains/creator/brush-lab/brush-studio-v6-engine";
 import { StudioCrdtDocument } from "../../../../../../apps/web/src/domains/creator/live/studio-crdt-document";
 import { studioDrawElementToCrdtStroke, studioLayerGroupToCrdtGroup, studioPageToCrdtPage } from "../../../../../../apps/web/src/domains/creator/live/studio-crdt-page-bridge";
 

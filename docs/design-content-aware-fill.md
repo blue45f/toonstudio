@@ -20,7 +20,7 @@ Photoshop의 "내용 인식 채우기"에 대응하는 기능. 사용자가 이�
 
 ## §2. 알고리즘 — 타일 기반 근사 + BFS 전파 + 문맥 SSD 매칭
 
-파일: `src/domains/creator/studio-content-aware-fill.ts` (신규, 기존 파일 무수정)
+파일: `src/domains/creator/fill/content-aware-fill.ts` (신규, 기존 파일 무수정)
 
 1. **타일 그리드**: 선택 알파(`mask`, `rasterizeSelectionMask` 결과)의 bbox를 구하고 한 타일
    두께(`tilePx`, 기본 12px, 범위 8~16px)만큼 패딩한다. 이 패딩 덕분에 그리드 가장자리 링은
@@ -51,7 +51,7 @@ Photoshop의 "내용 인식 채우기"에 대응하는 기능. 사용자가 이�
 
 | 파일 | 역할 |
 |---|---|
-| `src/domains/creator/studio-content-aware-fill.ts` | 순수 코어 + 캔버스 orchestration(신규) |
+| `src/domains/creator/fill/content-aware-fill.ts` | 순수 코어 + 캔버스 orchestration(신규) |
 | `src/domains/creator/studio-content-aware-fill.test.ts` | 유닛 테스트 18건(신규, 검토 패스에서 4건 추가) |
 | `docs/design-content-aware-fill.md` | 본 문서(신규) |
 

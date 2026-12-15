@@ -19,7 +19,7 @@ import {
 } from "./studio-bg3d-street-builder";
 
 import type { StudioBg3dRoomOpening, StudioBg3dRoomSpec } from "./studio-bg3d-room-builder";
-import type { BgPrimitive } from "../studio-background-3d-metadata";
+import type { BgPrimitive } from "../workspace/background-3d-metadata";
 
 // 웹툰 배경(교실·복도·거리)이 "사람이 선 눈금"에 맞는지를 수치로 고정한다.
 //

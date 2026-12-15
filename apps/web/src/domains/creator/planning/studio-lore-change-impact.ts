@@ -1,4 +1,4 @@
-import type { StudioStoryBeat } from "../studio-storyboard-planner";
+import type { StudioStoryBeat } from "./storyboard-planner";
 import type { EpisodePlanWithSynopsis } from "./studio-episode-synopsis";
 import {
   STUDIO_LORE_KIND_LABELS,

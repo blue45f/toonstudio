@@ -51,13 +51,13 @@ try {
       report.routeReadiness = await waitForAuditRouteReadiness(page, { timeoutMs: 30000 });
       // 캔버스만 먼저 나온 route-ready와 실제 메뉴 호스트 설치를 구분한다.
       await page.waitForFunction(async () => {
-        const registry = await import("/src/domains/creator/studio-command-execution-registry.ts");
+        const registry = await import("/src/domains/creator/hardware/command-execution-registry.ts");
         const { hasStudioCommandSearchHost } = await import("/src/domains/creator/studio-help-center-channel.ts");
         return hasStudioCommandSearchHost() && registry.getStudioCommandExecutionBindings().size > 0 && document.querySelector("#studio-menubar button, #studio-menubar summary") !== null;
       }, undefined, { timeout: 45000 });
       const catalog = await page.evaluate(async () => {
         const { STUDIO_COMMAND_CATALOG } = await import("/src/domains/creator/studio-command-catalog.ts");
-        const { getStudioCommandExecutionBindings } = await import("/src/domains/creator/studio-command-execution-registry.ts");
+        const { getStudioCommandExecutionBindings } = await import("/src/domains/creator/hardware/command-execution-registry.ts");
         const bindings = getStudioCommandExecutionBindings();
         return STUDIO_COMMAND_CATALOG.map((command) => {
           const binding = bindings.get(command.id);

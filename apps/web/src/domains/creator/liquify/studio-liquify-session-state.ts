@@ -1,7 +1,7 @@
 /**
  * 리퀴파이 복원·매끄럽게·효과 양 세션의 상태 계약 — 세션 타입과 보정 모드 목록.
  *
- * 세션 찾기·사용 가능 판정은 호스트 보관소(`studio-cuttoon-edit/studio-host-liquify-session-store.ts`),
+ * 세션 찾기·사용 가능 판정은 호스트 보관소(`cuttoon-edit/studio-host-liquify-session-store.ts`),
  * 이력 갱신은 `studio-liquify-session-history.ts`, 필드 합성·보정은 `studio-liquify-session-field.ts`(Worker 전용)에 있다.
  */
 import type { LiquifyDisplacementField } from "../studio-liquify";

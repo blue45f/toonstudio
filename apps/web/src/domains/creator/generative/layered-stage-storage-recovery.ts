@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 import type { StudioAtomicKeyValueDatabase, StudioEnumerableKeyValueDatabase } from "../storage/studio-local-conditional-writes";
-import type { StudioOpfsAssetStore } from "../studio-opfs-asset-store";
+import type { StudioOpfsAssetStore } from "../storage/opfs-asset-store";
 import type { WorkbenchDocumentState } from "./layered-stage-canvas-engine";
 import { encodeWorkbenchSnapshot } from "./layered-stage-document-snapshot";
 import { workbenchStorageKey } from "./layered-stage-storage-and-psd";

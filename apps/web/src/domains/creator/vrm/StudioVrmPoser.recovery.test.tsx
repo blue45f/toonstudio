@@ -5,7 +5,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useI18n } from "@/shared/lib/i18n";
-import { probeCharacterShaperWebGl } from "../character-shaper/character-shaper-entry";
+import { probeCharacterShaperWebGl } from "../character-platform/sculpt-workspace/character-sculpt-entry";
 import { createDefaultStudioVrmSceneDocument } from "./studio-vrm-scene-document";
 import { StudioVrmPoser } from "./StudioVrmPoser";
 import type { StudioVrmPoserProps } from "./StudioVrmPoserTypes";
@@ -23,8 +23,8 @@ const signals = vi.hoisted(() => ({
   failRender: false,
 }));
 
-vi.mock("../character-shaper/character-shaper-entry", async (importOriginal) => ({
-  ...await importOriginal<typeof import("../character-shaper/character-shaper-entry")>(),
+vi.mock("../character-platform/sculpt-workspace/character-sculpt-entry", async (importOriginal) => ({
+  ...await importOriginal<typeof import("../character-platform/sculpt-workspace/character-sculpt-entry")>(),
   probeCharacterShaperWebGl: vi.fn(() => "unsupported"),
 }));
 

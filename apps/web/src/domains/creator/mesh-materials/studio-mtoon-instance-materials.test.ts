@@ -3,7 +3,7 @@ import * as THREE from "three";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { DEFAULT_STUDIO_BG3D_MATERIAL_OVERRIDE } from "../bg3d/studio-bg3d-scene-document";
-import { createStudioBg3dEditableThreeClone, type StudioBg3dEditableThreeClone } from "../studio-background-3d-model";
+import { createStudioBg3dEditableThreeClone, type StudioBg3dEditableThreeClone } from "../workspace/background-3d-model";
 
 import { synchronizeStudioMToonMaterialOverride, updateStudioMToonInstanceMaterials } from "./studio-mtoon-instance-materials";
 import { readStudioMToonRuntimeIdentity } from "./studio-mtoon-runtime-identity";

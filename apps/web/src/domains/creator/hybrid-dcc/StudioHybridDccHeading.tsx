@@ -1,4 +1,4 @@
-import { StudioToolArtwork } from "../studio-tool-art/StudioToolArtwork";
+import { StudioToolArtwork } from "../tool-artwork/StudioToolArtwork";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 

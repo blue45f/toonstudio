@@ -9,7 +9,7 @@ import { StudioHybridDccViewport } from "./StudioHybridDccViewportCore";
 import { loadHybridDccViewportPreferences } from "./viewport-preferences-store";
 
 const db = vi.hoisted(() => ({ rows: new Map<string, string>(), get: vi.fn(), set: vi.fn(), acquire: vi.fn(), asAsyncKeyValueStore: vi.fn() }));
-vi.mock("../studio-local-database-runtime", () => ({ acquireStudioLocalDatabase: db.acquire }));
+vi.mock("../workspace/local-database-runtime", () => ({ acquireStudioLocalDatabase: db.acquire }));
 vi.mock("@react-three/fiber", () => ({
   Canvas: (props: { readonly onPointerMissed?: () => void }) => <div role="application" aria-label="테스트 Canvas 표면">
     <button type="button" onClick={props.onPointerMissed}>테스트 빈 공간</button>

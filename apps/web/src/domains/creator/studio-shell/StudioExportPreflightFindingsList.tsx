@@ -4,7 +4,7 @@ import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import Link from "@/shared/navigation/router-link";
 
 import { buildStudioExportFindingJumpHref } from "../export/studio-export-url-handoff";
-import type { StudioExportPreflightFinding } from "../studio-export-preflight";
+import type { StudioExportPreflightFinding } from "../export/export-preflight";
 
 export function StudioExportPreflightFindingsList({
   findings,

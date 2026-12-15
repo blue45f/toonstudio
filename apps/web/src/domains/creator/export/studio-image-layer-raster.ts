@@ -1,8 +1,8 @@
 import { studioPageCanvasWidth } from "../canvas/studio-page-canvas-size";
 import { loadPixelEditImage, assertStudioCanvasDecodedImageSize, studioCanvasDecodedPixelLimit } from "../canvas/studio-canvas-image-io";
 import type { captureStudioSkiaDocumentForExport } from "../render/studio-skia-document-export";
-import { isEffectivelyHidden } from "../studio-layers";
-import type { PageState } from "../studio-page-state";
+import { isEffectivelyHidden } from "../layer/layers";
+import type { PageState } from "../project/page-state";
 import { canvasToBlob } from "./studio-export";
 import {
   StudioImageLayerExportError, throwIfStudioImageExportAborted,

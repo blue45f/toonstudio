@@ -1,10 +1,10 @@
 import { CheckCircle2, ChevronDown, Languages, Plus, RotateCcw, Save, Compass, Trash2 } from "lucide-react";
 import { Suspense, useEffect, useMemo, useState } from "react";
 
-import { createStudioLocalizationUnit, evaluateStudioLocalizationQa, summarizeStudioLocalization, transitionStudioLocalizationUnit, type StudioLocalizationStatus, type StudioLocalizationUnit, type StudioLocalizationUnitKind } from "../studio-localization-workflow";
-import { projectLocalizationDiagnostics, readStudioLocalizationProject, STUDIO_LOCALIZATION_PROJECT_UPDATED_EVENT, writeStudioLocalizationProject, type StudioLocalizationProjectDocument } from "../studio-localization-project-store";
+import { createStudioLocalizationUnit, evaluateStudioLocalizationQa, summarizeStudioLocalization, transitionStudioLocalizationUnit, type StudioLocalizationStatus, type StudioLocalizationUnit, type StudioLocalizationUnitKind } from "../localization/localization-workflow";
+import { projectLocalizationDiagnostics, readStudioLocalizationProject, STUDIO_LOCALIZATION_PROJECT_UPDATED_EVENT, writeStudioLocalizationProject, type StudioLocalizationProjectDocument } from "../localization/localization-project-store";
 import { StudioMultilingualBalloonFitCard } from "../lettering/StudioMultilingualBalloonFitCard";
-import { StudioSfxTypoStampPanel } from "../sfx-typo-pro/StudioSfxTypoStampPanel";
+import { StudioSfxTypoStampPanel } from "../lettering/sfx-typography-stamps/StudioSfxTypoStampPanel";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useI18n } from "@/shared/lib/i18n";
@@ -15,7 +15,7 @@ import { cn } from "@/shared/lib/utils";
 import { useStudioProjectWorkspace } from "./useStudioProjectWorkspace";
 
 const StudioLocalizationAiSyncPanel = lazyRetry(
-  () => import("../localization-sync-pro/StudioLocalizationAiSyncPanel"),
+  () => import("../localization-model-sync/StudioLocalizationAiSyncPanel"),
   "StudioLocalizationAiSyncPanel",
 );
 

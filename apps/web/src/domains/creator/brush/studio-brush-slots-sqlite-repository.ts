@@ -1,6 +1,6 @@
 /** SQLite/OPFS product authority for device-scoped brush quick slots. */
 
-import { acquireStudioLocalDatabase } from "../studio-local-database-runtime";
+import { acquireStudioLocalDatabase } from "../workspace/local-database-runtime";
 
 import {
   emptyStudioBrushSlots,
@@ -14,7 +14,7 @@ import type {
   StudioBrushSlot,
   StudioBrushSlotsState,
 } from "./studio-brush-slots";
-import type { StudioLocalDatabase } from "../studio-local-database";
+import type { StudioLocalDatabase } from "../workspace/local-database";
 
 export const STUDIO_BRUSH_QUICK_SLOTS_SQLITE_NAMESPACE =
   "studio-brush-quick-slots-v12";

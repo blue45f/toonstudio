@@ -11,7 +11,7 @@ const styles = [
   "../apps/web/src/app/styles/sitewide-visual-ux.css",
   "../apps/web/src/app/styles/mobile-first-shell.css",
   "../apps/web/src/shared/styles/studio-route.css",
-  "../apps/web/src/domains/creator/studio-shell/studio-visual-identity-v2.css",
+  "../apps/web/src/domains/creator/studio-shell/studio-visual-identity-shell.css",
   "../apps/web/src/domains/creator/studio-shell/studio-document-chrome.css",
   "../apps/web/src/domains/creator/studio-cuttoon-editor/StudioDrawingClarity.css",
   "../apps/web/src/domains/creator/studio-cuttoon-editor/StudioDrawingDocument.css",

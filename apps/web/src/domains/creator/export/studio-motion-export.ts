@@ -16,7 +16,7 @@
  * 주의: MediaRecorder+captureStream은 실시간 녹화라 내보내기에 영상 길이만큼 시간이 걸린다.
  */
 
-import { buildProgression, findBgmMood, noteToFreq, type BgmMood } from "../studio-bgm";
+import { buildProgression, findBgmMood, noteToFreq, type BgmMood } from "../workspace/bgm";
 import {
   buildAmbientParticles,
   cutFx,
@@ -27,7 +27,7 @@ import {
   type AmbientParticle,
   type AmbientPreset,
   type WorkFxSettings,
-} from "../studio-motion-fx";
+} from "../timeline/motion-fx";
 
 import { MotionExportCodecUnavailableError, StudioMotionExportError } from "./studio-motion-export-error";
 

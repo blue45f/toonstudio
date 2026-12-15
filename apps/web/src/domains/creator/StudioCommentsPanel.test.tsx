@@ -16,12 +16,12 @@ import type {
   StudioCommentActor,
   StudioCommentThread,
   StudioCommentsDocument,
-} from "./studio-comments";
+} from "./review/comments";
 import {
   addStudioCommentReply,
   addStudioCommentThread,
   createEmptyStudioCommentsDocument,
-} from "./studio-comments";
+} from "./review/comments";
 
 const source = readFileSync(resolve("apps/web/src/domains/creator/StudioCommentsPanel.tsx"), "utf8");
 const studioPageSource = readStudioPageCompositionSource();
@@ -34,7 +34,7 @@ const studioShortcutDispatcherSource = readFileSync(
 // 의도된 변경(2026-08, B-06): 라이브 새로고침 큐 본문(queueStudioTeamCommentLiveRefresh)은
 // studio-page-comments-runtime.ts 로 추출 — StudioPage 는 팩토리 배선과 handler ref 대입만 가진다.
 const studioCommentsRuntimeSource = readFileSync(
-  resolve("apps/web/src/domains/creator/studio-page-comments-runtime.ts"),
+  resolve("apps/web/src/domains/creator/project/page-comments-runtime.ts"),
   "utf8"
 );
 // Intentional change: the live-room comment subscription moved into the extracted

@@ -180,7 +180,7 @@ export const BRUSH_FILTER_COMPETITOR_ROWS: readonly BrushFilterCategoryRow[] = [
       "Sobel+DoG 초정밀 선화 추출, 스마트 단색 배경 투명화, 휘도→투명, 스크린톤 제거, 한지·수채지·린넨 종이결, CRT/VHS/Bayer 디더링 포함 183종 무료 필터",
       "183 free filters including Sobel+DoG line extract, smart matte keying, luma-to-alpha, descreening, Hanji/watercolor/linen grain & CRT/VHS/Bayer dithering",
     ),
-    repoEvidence: "apps/web/src/domains/creator/filter/studio-photoshop-web-filter-presets.ts",
+    repoEvidence: "apps/web/src/domains/creator/filter/studio-raster-web-filter-presets.ts",
     cells: {
       toonstudio: { grade: "lead", note: bi("웹툰 마감·선화추출·LUT·종이결 통합 183종 무료", "183 free filters spanning comic finishing, LUT & line extract") },
       csp: { grade: "lead", note: bi("EX LT 변환·아티스틱·휘도→투명 최강", "EX LT conversion, artistic & luma-to-alpha") },
@@ -207,7 +207,7 @@ export const STUDIO_NEXTGEN_CAPABILITY_CARDS: readonly StudioNextGenCapabilityCa
       "기존 드로잉 앱(CSP·Procreate·ibisPaint)은 슬라이드 제작 미지원 — 웹툰 기획서·IR 피치덱·콘티 발표를 한 도구에서 끝내요.",
       "Drawing apps (CSP, Procreate, ibisPaint) lack slide authoring; ToonStudio handles comic pitches, IR decks, and storyboards in one tab.",
     ),
-    repoAnchor: "apps/web/src/domains/creator/pro-drawing-ppt-suite/pptx-ooxml/",
+    repoAnchor: "apps/web/src/domains/creator/presentation-ooxml/pptx-ooxml/",
     status: "shipped",
   },
   {
@@ -223,7 +223,7 @@ export const STUDIO_NEXTGEN_CAPABILITY_CARDS: readonly StudioNextGenCapabilityCa
       "원고 작화 뒤 홍보 카드뉴스·굿즈 시안을 Canva나 Figma로 옮길 필요 없이 같은 아트보드와 브랜드 토큰으로 마감해요.",
       "Finish promo cards, thumbnails, and merch layouts with the same artboards and brand tokens instead of bouncing to Canva or Figma.",
     ),
-    repoAnchor: "apps/web/src/domains/creator/design-editor-suite/",
+    repoAnchor: "apps/web/src/domains/creator/design-layout-editor/",
     status: "shipped",
   },
   {
@@ -239,7 +239,7 @@ export const STUDIO_NEXTGEN_CAPABILITY_CARDS: readonly StudioNextGenCapabilityCa
       "단순 파일 덮어쓰기(Last-Write-Wins) 동기화와 달리 교환·결합·멱등 CRDT 수렴과 스냅샷 무결성 체크섬을 수학적으로 검증해요.",
       "Replaces destructive last-write-wins file sync with mathematically verified commutative, associative, idempotent CRDT merging and manifest checksums.",
     ),
-    repoAnchor: "apps/web/src/domains/creator/offline-conflict-crdt/",
+    repoAnchor: "apps/web/src/domains/creator/offline/tile-clock-crdt/",
     status: "verified",
   },
   {
@@ -271,7 +271,7 @@ export const STUDIO_NEXTGEN_CAPABILITY_CARDS: readonly StudioNextGenCapabilityCa
       "단순 이미지 1장 생성과 달리 화수 단위 연출 리듬, 장기 연재 설정 일관성, 사운드 호흡까지 결정론적으로 검증해 바로 작화에 넘겨요.",
       "Goes beyond single-frame image prompts by deterministically auditing episode pacing, character continuity, and music cues before handing off to the canvas.",
     ),
-    repoAnchor: "apps/web/src/domains/creator/idea-to-webtoon-engine/",
+    repoAnchor: "apps/web/src/domains/creator/premise-to-webtoon-engine/",
     status: "shipped",
   },
   {
@@ -383,7 +383,7 @@ export const SHAPER_3D_BREAKTHROUGH_PILLARS: readonly Shaper3dBreakthroughPillar
     title: bi("② 스플라인 리본 헤어 + 천사링 셰이더 + 42-소켓 의상 드레이프", "2. Spline Ribbon Hair + Angel-Ring Shader + 42-Socket Drape"),
     honestGapNow: bi("단순 볼륨 머리카락과 피부 밀착형 의상은 로판·현대물 웹툰의 머릿결·옷 주름 디테일을 따라가지 못해요.", "Simple blob hair and skin-tight outfits lack webtoon hair-strand flow and cloth folds."),
     breakthroughArchitecture: bi("뿌리→끝 테이퍼 베지어 리본 헤어 + 시선 연동 엔젤링 하이라이트 + 42-소켓 본 자동 밀착(`1.5~3mm Anti-Clip`)·패턴 드레이프(`studio-vrm-pattern-sewing-drape.ts`)를 결합해요.", "Combines tapered Bezier hair ribbons, view-dependent angel-ring highlights and 42-socket anti-clip garment draping."),
-    repoAnchor: "apps/web/src/domains/creator/studio-scale-and-3d-fit/",
+    repoAnchor: "apps/web/src/domains/creator/character-scale-autofit/",
     status: "current",
   },
   {
@@ -399,7 +399,7 @@ export const SHAPER_3D_BREAKTHROUGH_PILLARS: readonly Shaper3dBreakthroughPillar
     title: bi("④ 캔버스 직결 3레이어 출고 (가변 굵기 선화 · 셀 음영 · 파트 ID 마스크)", "4. Direct 3-Layer Canvas Output (Variable Lineart · Cel · Mask)"),
     honestGapNow: bi("3D 캐릭터 작업실 결과물이 단순 3D 스냅샷으로만 들어가면 2D 웹툰 컷 위에서 이질적으로 떠 보여요.", "Dropping flat 3D snapshots onto a 2D comic panel creates visual mismatch."),
     breakthroughArchitecture: bi("캐릭터 배치 즉시 [1] 크리즈+인버티드 헐 가변 굵기 흑백 선화, [2] 조명 연동 셀 음영, [3] 머리카락·피부·의상 파트 ID 마스크 3개 레이어로 자동 분해해 2D 브러시로 1초 만에 덧칠할 수 있게 해요.", "Splits any posed character into editable variable-width ink lineart, cel-shading and per-part ID masks in one click."),
-    repoAnchor: "apps/web/src/domains/creator/studio-scale-and-3d-fit/",
+    repoAnchor: "apps/web/src/domains/creator/character-scale-autofit/",
     status: "current",
   },
 ];

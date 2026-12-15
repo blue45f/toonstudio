@@ -45,7 +45,7 @@ on:
       - apps/web/src/app/styles/sitewide-visual-ux.css
       - apps/web/src/app/styles/mobile-first-shell.css
       - apps/web/src/shared/styles/studio-route.css
-      - apps/web/src/domains/creator/studio-shell/studio-visual-identity-v2.css
+      - apps/web/src/domains/creator/studio-shell/studio-visual-identity-shell.css
       - scripts/lib/studio-shell-interactions.ts
       - scripts/lib/studio-shell-readiness.test.ts
       - scripts/lib/studio-preview-navigation-settlement.*
@@ -99,21 +99,21 @@ on:
       - scripts/studio-canvaskit-quality-worker-browser.ts
       - scripts/verify-studio-dynamic-dual-tip-webgpu.mjs
       - scripts/studio-dynamic-dual-tip-webgpu-browser.ts
-      - scripts/verify-studio-dynamic-dual-tip-webgpu-v2.mjs
-      - scripts/studio-dynamic-dual-tip-webgpu-v2-browser.ts
+      - scripts/verify-studio-dynamic-dual-tip-webgpu-scripts.mjs
+      - scripts/studio-dynamic-dual-tip-webgpu-browser-scripts.ts
       - scripts/verify-studio-engine-webgpu-textured-brush.mjs
       - scripts/studio-engine-webgpu-textured-brush-browser.ts
       - scripts/verify-studio-engine-webgpu-tile-provider.mjs
       - scripts/studio-engine-webgpu-tile-provider-browser.ts
-      - scripts/verify-studio-engine-tile-storage-opfs-v2.mjs
-      - scripts/studio-engine-tile-storage-opfs-v2-browser.ts
+      - scripts/verify-studio-engine-tile-storage-opfs.mjs
+      - scripts/studio-engine-tile-storage-opfs-browser.ts
       - scripts/verify-studio-engine-webgpu-presentation.mjs
       - scripts/studio-engine-webgpu-presentation-browser.ts
       - scripts/verify-studio-living-ink-execution.mjs
       - scripts/studio-living-ink-execution-browser.ts
       - apps/web/src/domains/creator/studio-living-ink-*
-      - apps/web/src/domains/creator/studio-living-ink.worker.ts
-      - apps/web/src/domains/creator/scene3d/studio-living-ink-wgsl-shaders.test.ts
+      - apps/web/src/domains/creator/brush/living-ink.worker.ts
+      - apps/web/src/domains/creator/scene-3d/core-runtime/studio-living-ink-wgsl-shaders.test.ts
       - apps/web/src/domains/creator/render/studio-engine-webgpu-presentation-*
       - apps/web/src/domains/creator/render/studio-engine-webgpu-textured-brush-runtime.ts
       - apps/web/src/domains/creator/render/studio-engine-webgpu-textured-brush-plan.ts

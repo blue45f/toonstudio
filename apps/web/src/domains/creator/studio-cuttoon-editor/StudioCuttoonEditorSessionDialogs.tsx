@@ -7,7 +7,7 @@
 import { useStudioAppliedFilterIntent } from "../filter/studio-applied-filter-context";
 import { Suspense } from "react";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
-import { isEffectivelyLocked } from "../studio-layers";
+import { isEffectivelyLocked } from "../layer/layers";
 import { hasActiveImageFilters } from "../render/studio-konva-filter-fields";
 import { createStudioPixelEditCanvas, encodeStudioPixelEditResultPng, loadStudioPixelEditImage } from "../studio-legacy-editor-runtime-helpers";
 import { StudioFilterDialog as StudioSingleFilterDialog, StudioLayerLiftDialog } from "../studio-page-lazy-ui";
@@ -150,7 +150,7 @@ export function StudioCuttoonEditorSessionDialogs(s: StudioCuttoonEditorViewSess
                   const {
                     createStudioSelectionFilterMaskTransactionAsync,
                     commitStudioSelectionFilterMaskTransaction,
-                  } = await import("../studio-selection-filter-mask-transaction");
+                  } = await import("../selection/selection-filter-mask-transaction");
                   const result = await createStudioSelectionFilterMaskTransactionAsync({
                     target,
                     selection,

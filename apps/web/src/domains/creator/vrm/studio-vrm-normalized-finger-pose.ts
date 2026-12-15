@@ -1,9 +1,9 @@
 import { Quaternion } from "three";
 
-import { getStudioHumanoidBoneDescriptor, isStudioHumanoidBoneName } from "../studio-humanoid-bones";
+import { getStudioHumanoidBoneDescriptor, isStudioHumanoidBoneName } from "./humanoid-bones";
 
 import type { Object3D } from "three";
-import type { StudioHumanoidBoneName } from "../studio-humanoid-bones";
+import type { StudioHumanoidBoneName } from "./humanoid-bones";
 
 export type StudioVrmNormalizedFingerPose = Readonly<Record<string, readonly [number, number, number, number]>>;
 

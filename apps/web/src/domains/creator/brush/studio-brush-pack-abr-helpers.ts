@@ -8,7 +8,7 @@
 import {
   STUDIO_BRUSH_TEXTURE_COMBINE_MODES_V1,
   type StudioBrushTextureCombineModeV1,
-} from "./studio-brush-texture-combine-v1";
+} from "./studio-brush-texture-combine";
 import {
   STUDIO_BRUSH_CUSTOM_TIP_ALPHA_MAP_MAX_SIZE,
   encodeStudioBrushTipAlphaMapBase64,

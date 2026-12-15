@@ -8,9 +8,9 @@ import { translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
 
 import { planStudio3dInsertCaptureSize } from "../scene-3d/studio-3d-insert-capture-plan";
 import { EXTRA_POSE_PRESETS, NATURAL_IDLE_POSES, pickNaturalIdlePose, POSER_FINGER_BONES } from "../studio-pose-presets";
-import { isStudioHumanoidBoneName } from "../studio-humanoid-bones";
+import { isStudioHumanoidBoneName } from "./humanoid-bones";
 import { retargetStudioVrmPresetTorso } from "./studio-vrm-preset-torso";
-import { createTwoBoneDefaultPoleTarget } from "../studio-rig-two-bone-ik";
+import { createTwoBoneDefaultPoleTarget } from "../workspace/rig-two-bone-ik";
 
 import { STUDIO_VRM_HTML_FALLBACK_ERROR as HTML_FALLBACK_VRM_ERROR } from "./studio-vrm-asset-runtime";
 import { studioVrmCustomExpressionLabel } from "./studio-vrm-generate-expressions";

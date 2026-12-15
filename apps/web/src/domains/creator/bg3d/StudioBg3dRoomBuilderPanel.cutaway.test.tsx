@@ -7,7 +7,7 @@ import { StudioBg3dRoomBuilderPanel, type StudioBg3dRoomBuilderPanelProps } from
 import { STUDIO_BG3D_BUILD_FAILED_NOTICE, STUDIO_BG3D_RESTORE_WALLS_LABEL } from "./studio-bg3d-build-notice";
 import { getStudioBg3dRoomPreset, planStudioBg3dRoomBuild } from "./studio-bg3d-room-builder";
 
-import type { BgPrimitive } from "../studio-background-3d-metadata";
+import type { BgPrimitive } from "../workspace/background-3d-metadata";
 
 afterEach(cleanup);
 

@@ -6,8 +6,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   characterAccessoryEntry, projectCharacterAccessories, readCharacterAccessoryItems,
-} from "../../character-shaper/character-accessory-settings";
-import { useCharacterShaperBinding } from "../../character-shaper/useCharacterShaperBinding";
+} from "../sculpt-workspace/character-accessory-settings";
+import { useCharacterShaperBinding } from "../sculpt-workspace/useCharacterSculptBinding";
 import { createAvatarForgeState } from "../../vrm/studio-vrm-avatar-forge";
 import { createPropInstance, type PropInstance } from "../../vrm/studio-vrm-props";
 import { createCharacterPartPreset } from "../presets/character-part-preset";
@@ -15,7 +15,7 @@ import { applyCharacterDocumentToHost } from "../runtime/character-document-host
 import { useCharacterPlatformWorkbench } from "./use-character-platform-workbench";
 
 const database = vi.hoisted(() => ({ rows: new Map<string, string>() }));
-vi.mock("../../studio-local-database-runtime", () => ({
+vi.mock("../../workspace/local-database-runtime", () => ({
   acquireStudioLocalDatabase: async () => ({ asAsyncKeyValueStore: (namespace: string) => ({
     get: async (key: string) => database.rows.get(`${namespace}/${key}`) ?? null,
     set: async (key: string, value: string) => { database.rows.set(`${namespace}/${key}`, value); },

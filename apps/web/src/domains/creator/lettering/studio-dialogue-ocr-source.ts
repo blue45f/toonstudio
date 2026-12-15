@@ -20,9 +20,9 @@ import type { El } from "../studio-element-model";
 import {
   isStudioLinked3dReservedRasterSource,
   studioLinked3dPassDestructiveEditReason,
-} from "../studio-linked-3d-raster-edit-policy";
-import type { PageState } from "../studio-page-state";
-import { studioWorkAssetDestructiveEditReason } from "../studio-work-asset-edit-guard";
+} from "../workspace/linked-3d-raster-edit-policy";
+import type { PageState } from "../project/page-state";
+import { studioWorkAssetDestructiveEditReason } from "../project/work-asset-edit-guard";
 
 type ImageLayer = Extract<El, { type: "image" }>;
 

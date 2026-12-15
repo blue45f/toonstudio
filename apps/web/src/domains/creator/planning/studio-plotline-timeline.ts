@@ -16,7 +16,7 @@
  *   줄거리 표면·비트 보드와 어긋나지 않게 한다.
  */
 import type { SeasonPlan } from "@toonstudio/core/production";
-import type { StudioStoryCharacter } from "../studio-story-bible";
+import type { StudioStoryCharacter } from "./story-bible";
 import { seasonArcView, type EpisodePlanWithSynopsis } from "./studio-episode-synopsis";
 
 export type PlotlineKind = "main" | "sub" | "character-arc";

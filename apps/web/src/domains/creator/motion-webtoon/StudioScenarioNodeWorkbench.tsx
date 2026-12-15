@@ -39,7 +39,7 @@ import {
 import {
   stageScenarioGraphToFreshIdeas,
   type PendingScenarioGraphSeedPayload,
-} from "../fresh-ideas/fresh-ideas-scenario-node-bridge";
+} from "../editorial-remix/storyboard/scenario-node-bridge";
 import { prepareScenarioComfyExport, stageScenarioContiWithSavedRecipe, useScenarioWorkbenchDevice } from "./use-scenario-workbench-device";
 import {
   scenarioCutInputFingerprint,

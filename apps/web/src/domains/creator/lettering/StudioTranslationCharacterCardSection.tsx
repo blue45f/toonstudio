@@ -12,7 +12,7 @@ import { ChevronDown, ChevronRight, UserPlus, Users } from "lucide-react";
 import { useId, useRef, useState } from "react";
 
 import { STUDIO_FOCUS_RING, STUDIO_TOUCH_TARGET } from "../studio-panel-ui";
-import { StudioSurfaceState } from "../StudioSurfaceState";
+import { StudioSurfaceState } from "../workspace/StudioSurfaceState";
 
 import { StudioTranslationCardEditor } from "./StudioTranslationCardEditor";
 import { StudioTranslationSpeakerAssignments } from "./StudioTranslationSpeakerAssignments";

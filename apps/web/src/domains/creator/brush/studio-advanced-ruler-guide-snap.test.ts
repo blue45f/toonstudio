@@ -23,7 +23,7 @@ import {
   snapStudioConcentricPoint,
   snapStudioParallelPoint,
   snapStudioRadialPoint,
-} from "../studio-advanced-ruler-guide-snap";
+} from "../workspace/advanced-ruler-guide-snap";
 
 describe("canonicalization", () => {
   it("recovers defaults from hostile input without invoking accessors", () => {

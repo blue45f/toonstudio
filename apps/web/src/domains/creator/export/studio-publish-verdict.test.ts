@@ -5,7 +5,7 @@ import {
   PUBLISH_VERDICT_PORTFOLIO_NOTE,
   formatPublishVerdictDate,
   resolvePublishVerdictView,
-} from "../studio-publish-verdict";
+} from "../publishing/publish-verdict";
 
 /**
  * 첫 게시 후 판정 가시화 계약:

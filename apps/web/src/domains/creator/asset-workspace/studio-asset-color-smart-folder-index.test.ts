@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { rgbToLab } from "../studio-lab-color";
+import { rgbToLab } from "../workspace/lab-color";
 import {
   buildHierarchicalTagTree,
   deltaE2000,

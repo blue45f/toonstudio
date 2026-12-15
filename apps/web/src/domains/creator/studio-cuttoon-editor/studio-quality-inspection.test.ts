@@ -8,7 +8,7 @@ import {
 
 import type { BubbleTextMeasurer } from "../lettering/studio-bubble-text-fit";
 import type { El } from "../studio-element-model";
-import type { PageState } from "../studio-page-state";
+import type { PageState } from "../project/page-state";
 
 const deterministicMeasurer: BubbleTextMeasurer = {
   measureWidth(text, fontPx) {

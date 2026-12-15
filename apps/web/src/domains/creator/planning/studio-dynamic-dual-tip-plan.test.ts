@@ -2,13 +2,13 @@ import { describe, expect, it, vi } from "vitest";
 
 import {
   parseStudioCanonicalBrushPlan,
-} from "../studio-canonical-brush-plan";
+} from "../brush/canonical-brush-plan";
 import {
   buildStudioDynamicDualTipPlan,
-} from "../studio-dynamic-dual-tip-plan";
+} from "../workspace/dynamic-dual-tip-plan";
 import {
   parseStudioProfessionalBrushDynamicsPlan,
-} from "../studio-professional-brush-dynamics";
+} from "../workspace/professional-brush-dynamics";
 import { sha256HexPortable } from "../studio-sha256";
 
 import type {
@@ -18,16 +18,16 @@ import type {
 } from "../render/studio-engine-webgpu-textured-brush-plan";
 import type {
   StudioCanonicalBrushPlan,
-} from "../studio-canonical-brush-plan";
+} from "../brush/canonical-brush-plan";
 import type {
   StudioDynamicDualTipBlendFamily,
   StudioDynamicDualTipExtension,
   StudioDynamicDualTipPlanResult,
-} from "../studio-dynamic-dual-tip-plan";
+} from "../workspace/dynamic-dual-tip-plan";
 import type {
   StudioProfessionalBrushAcceptedSample,
   StudioProfessionalBrushDynamicsPlan,
-} from "../studio-professional-brush-dynamics";
+} from "../workspace/professional-brush-dynamics";
 
 const PRIMARY_BYTES = new Uint8Array([0, 96, 192, 255]);
 const SECONDARY_BYTES = new Uint8Array([255, 128, 32, 16, 128, 255]);

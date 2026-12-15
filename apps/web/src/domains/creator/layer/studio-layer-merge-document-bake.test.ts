@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { renderStudioVectorReference } from "../studio-vector-fill-reference";
+import { renderStudioVectorReference } from "../drawing/vector-fill-reference";
 
 import { planStudioLayerMergeSelected } from "./studio-layer-merge";
 import {

@@ -6,7 +6,7 @@
  * carrier's deposit program, deterministic seed and replay/export contract.
  */
 
-import { resolveStudioBrushRenderFamily, type StudioBrushRenderFamily } from "../studio-brush";
+import { resolveStudioBrushRenderFamily, type StudioBrushRenderFamily } from "./brush";
 
 import {
   normalizeStudioBrushDynamicsSettings,

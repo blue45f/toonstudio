@@ -8,10 +8,10 @@ import { resolveStudioColorSurfacePosition } from "./color/studio-color-surface-
 import { useStudioColorTargetKey } from "./color/StudioColorWorkspaceContext";
 import { useStudioColorSession } from "./color/useStudioColorSession";
 import { studioColorPopoverTriggerHint, type StudioColorPopoverPurpose } from "./studio-color-popover-hints";
-import type { StudioRecentColorsStatus } from "./studio-recent-colors-bridge";
-import { StudioColorTrigger, type StudioColorTriggerVariant } from "./StudioColorTrigger";
-import { StudioToolHintTarget } from "./StudioToolHint";
-import { activateStudioModalSheet } from "./useStudioModalSheet";
+import type { StudioRecentColorsStatus } from "./workspace/recent-colors-bridge";
+import { StudioColorTrigger, type StudioColorTriggerVariant } from "./color/StudioColorTrigger";
+import { StudioToolHintTarget } from "./inspector/StudioToolHint";
+import { activateStudioModalSheet } from "./workspace/useStudioModalSheet";
 import { cx } from "@/shared/lib/cx";
 
 /** Legacy tab ids remain valid; the editor groups them under Select / Palettes / Harmony. */

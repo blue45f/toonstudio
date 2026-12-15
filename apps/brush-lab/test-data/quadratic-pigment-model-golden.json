@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "sourceCommit": "8054fc0cc70cf1d961bf081d72837dfc4da3009d",
-  "sourcePath": "apps/brush-lab/src/engine/brush-engine/competitor-wave36-kernels.ts",
+  "sourcePath": "apps/brush-lab/src/engine/brush-engine/competitor-kernels.ts",
   "sourceSha256": "fb342ac06b266874a9bd83e573310b1ac3783a632dd7b8b547389e6f0b10142f",
   "scopeKo": "기존 로컬 출력 보존용 골든이며 외부 구현 호환·계수 원산지·라이선스 인증의 증거가 아니다.",
   "cases": [

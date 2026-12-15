@@ -19,7 +19,7 @@ import { stableStringify } from "../shared/stable-json";
 import { ART_STYLE_IDS, proportionSchema } from "./art-style";
 import { HUMANOID_BONE_NAMES } from "./bones";
 import { KIT_BASE_IDS, KIT_CURRENT_VERSION, KIT_DEFAULT_BASE_ID, KIT_DEFAULT_ID, KIT_DEFAULT_SLOTS } from "./character-kit";
-import { KIT_V2_ARCHETYPE_IDS } from "./character-kit-v2-archetypes";
+import { KIT_V2_ARCHETYPE_IDS } from "./character-kit-archetypes";
 import { channelColorsSchema } from "./color-channels";
 import { createDefaultHairColor, createDefaultWardrobe, hairColorSchema, isAccessoryInstanceId, partParamsSchema, surfacesSchema, wardrobeSchema } from "./customization";
 import { failVisible } from "./errors";

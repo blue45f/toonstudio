@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 
-import type { GradientMap } from "../studio-gradient-map";
+import type { GradientMap } from "../workspace/gradient-map";
 import type { GradientLibrarySnapshot } from "./studio-gradient-map-library";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";

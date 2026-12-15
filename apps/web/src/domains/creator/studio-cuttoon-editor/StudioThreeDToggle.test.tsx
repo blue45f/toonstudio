@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   StudioThreeDStatePill,
   StudioThreeDToggleControl,
-} from "../StudioThreeDToggle";
+} from "../scene-3d/StudioThreeDToggle";
 
 afterEach(cleanup);
 

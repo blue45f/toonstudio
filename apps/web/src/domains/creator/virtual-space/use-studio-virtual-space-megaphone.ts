@@ -9,7 +9,7 @@
 
 import { useEffect, useState } from "react";
 
-import type { StudioTeamRole } from "../studio-team-client";
+import type { StudioTeamRole } from "../workspace/team-client";
 import type { StudioShareBandwidth } from "./studio-virtual-space-bubble-share";
 import {
   canMegaphoneBroadcast,

@@ -1,7 +1,7 @@
 # ToonStudio Blender 5.3 Lumière Grand Salon Kit V17 — 라이선스 고지
 
 - 라이선스: **CC0-1.0** (Public Domain Dedication)
-- 제작: ToonStudio (`scripts/blender/generate_lumiere_salon_v17.py`, Blender 5.3.0)
+- 제작: ToonStudio (`scripts/blender/generate_lumiere_salon.py`, Blender 5.3.0)
 - 검증: 비매니폴드 모서리 0 · 열린 경계 0 · 고립 정점 0 · 비파괴 SOLIDIFY/SUBSURF/SIMPLE_DEFORM(TWIST) 및 OpenPBR Dispersion 적용
 
 ## 포함 파일 목록 (총 4종)

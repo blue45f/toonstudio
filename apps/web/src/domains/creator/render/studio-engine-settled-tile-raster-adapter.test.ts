@@ -1,6 +1,6 @@
 import { describe, expect, expectTypeOf, it } from "vitest";
 
-import { STUDIO_CANONICAL_BRUSH_PLAN_VERSION } from "../studio-canonical-brush-plan";
+import { STUDIO_CANONICAL_BRUSH_PLAN_VERSION } from "../brush/canonical-brush-plan";
 
 import {
   createStudioEngineSettledTileRasterAdapter,
@@ -25,12 +25,12 @@ import {
   type StudioEngineTileReadResult,
 } from "./studio-engine-tile-authority";
 
-import type { StudioEngineWebGpuTileProviderV1 } from "./studio-engine-webgpu-tile-provider-v1";
+import type { StudioEngineWebGpuTileProviderV1 } from "./studio-engine-webgpu-tile-provider";
 import type {
   StudioOffscreenRasterRunInput,
   StudioOffscreenRasterRunOptions,
   StudioOffscreenRasterRunResult,
-} from "../studio-offscreen-raster-worker-client";
+} from "../workspace/offscreen-raster-worker-client";
 
 const PNG_OUTPUT = Object.freeze({
   kind: "encoded",

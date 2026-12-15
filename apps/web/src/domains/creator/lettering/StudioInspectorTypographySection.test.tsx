@@ -8,7 +8,7 @@ import { StudioInspectorTypographySection } from "../StudioInspectorTypographySe
 import {
   resetStudioInspectorSectionStateCache,
   STUDIO_INSPECTOR_SECTION_STATE_STORAGE_KEY,
-} from "../studio-inspector-section-state";
+} from "../inspector/inspector-section-state";
 import { listTextFlowShapes } from "./studio-text-shape-flow";
 import type { TextEl } from "../studio-element-model";
 

@@ -6,7 +6,7 @@
  */
 import { useEffect, useState } from "react";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
-import type { StudioStoryLocation } from "../studio-story-bible";
+import type { StudioStoryLocation } from "./story-bible";
 import { StudioEpisodeContinuityTimeline } from "./StudioEpisodeContinuityTimeline";
 import type {
   ContinuityEpisodeRef,
@@ -35,7 +35,7 @@ function parseContinuityTags(raw: string | null): readonly EpisodeTimePlaceTag[]
 async function readContinuityTags(projectId: string): Promise<readonly EpisodeTimePlaceTag[]> {
   if (typeof window === "undefined") return [];
   try {
-    const { acquireStudioLocalDatabase } = await import("../studio-local-database-runtime");
+    const { acquireStudioLocalDatabase } = await import("../workspace/local-database-runtime");
     const database = await acquireStudioLocalDatabase();
     return parseContinuityTags(await database.kvGet(CONTINUITY_KV_NAMESPACE, projectId));
   } catch {
@@ -48,7 +48,7 @@ function writeContinuityTags(
   tags: readonly EpisodeTimePlaceTag[],
 ): void {
   if (typeof window === "undefined") return;
-  void import("../studio-local-database-runtime")
+  void import("../workspace/local-database-runtime")
     .then(({ acquireStudioLocalDatabase }) => acquireStudioLocalDatabase())
     .then((database) =>
       database.kvSet(CONTINUITY_KV_NAMESPACE, projectId, JSON.stringify(tags)),

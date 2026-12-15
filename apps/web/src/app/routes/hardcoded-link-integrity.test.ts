@@ -178,7 +178,7 @@ describe("hardcoded link integrity", () => {
     expect(author).not.toContain('"/browse"');
 
     const registry = readFileSync(
-      new URL("../../domains/creator/studio-feature-surface-registry.ts", import.meta.url),
+      new URL("../../domains/creator/workspace/feature-surface-registry.ts", import.meta.url),
       "utf8",
     );
     expect(registry).toContain('href: "/market/manage"');

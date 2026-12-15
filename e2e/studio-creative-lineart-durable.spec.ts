@@ -6,7 +6,7 @@ import { buffer } from "node:stream/consumers";
 
 import { expect, test, type Locator, type Page, type Request, type TestInfo } from "@playwright/test";
 
-import { STUDIO_BETA_NOTICE_REVISION, STUDIO_BETA_NOTICE_STORAGE_KEY } from "../apps/web/src/domains/creator/studio-beta-notice-storage";
+import { STUDIO_BETA_NOTICE_REVISION, STUDIO_BETA_NOTICE_STORAGE_KEY } from "../apps/web/src/domains/creator/workspace/beta-notice-storage";
 import { studioOfflinePreviewCapabilities } from "../scripts/lib/studio-offline-preview-fixture.mjs";
 import { openStudioLayerNavigator, selectStudioLayerThroughNavigator } from "../scripts/lib/studio-shell-interactions";
 import { readDurableStudioAutosaveDocument } from "../scripts/lib/studio-verify-durable-autosave.mts";
@@ -14,15 +14,15 @@ import { readDurableStudioAutosaveDocument } from "../scripts/lib/studio-verify-
 import { activateDrawingControl, closeDrawingInspector, drawingBackup, drawingHistory, importDrawingImage, type DrawingBackup } from "./helpers/studio-ai-drawing-layer-ui";
 
 type Point = { x: number; y: number };
-type SqliteModule = typeof import("../apps/web/src/domains/creator/studio-autosave-sqlite-store");
-type OpfsModule = typeof import("../apps/web/src/domains/creator/studio-autosave-opfs-session");
-type ScopeModule = typeof import("../apps/web/src/domains/creator/studio-document-persistence-scope");
-type RouteModule = typeof import("../apps/web/src/domains/creator/studio-workspace-route");
+type SqliteModule = typeof import("../apps/web/src/domains/creator/storage/autosave-sqlite-store");
+type OpfsModule = typeof import("../apps/web/src/domains/creator/storage/autosave-opfs-session");
+type ScopeModule = typeof import("../apps/web/src/domains/creator/project/document-persistence-scope");
+type RouteModule = typeof import("../apps/web/src/domains/creator/project/workspace-route");
 type LocalDocumentModule = typeof import("../apps/web/src/domains/creator/studio-local-document-source");
 type AutosaveModule = typeof import("../apps/web/src/domains/creator/studio-autosave");
 type AuthModule = typeof import("../apps/web/src/domains/creator/ai/studio-comic-auth-scope");
-type TraceRun = import("../apps/web/src/domains/creator/studio-image-trace-worker-protocol").StudioImageTraceWorkerRunMessage;
-type TraceResponse = import("../apps/web/src/domains/creator/studio-image-trace-worker-protocol").StudioImageTraceWorkerResponseMessage;
+type TraceRun = import("../apps/web/src/domains/creator/workspace/image-trace-worker-protocol").StudioImageTraceWorkerRunMessage;
+type TraceResponse = import("../apps/web/src/domains/creator/workspace/image-trace-worker-protocol").StudioImageTraceWorkerResponseMessage;
 interface TraceWorkerReceipt {
   id: number;
   runs: { version: number; width: number; height: number; pixelBytes: number; transferCount: number; inputTransferred: boolean; inputDetached: boolean; posted: boolean }[];
@@ -32,11 +32,11 @@ interface TraceWorkerReceipt {
 type ObservedWindow = Window & { __studioLineartWorkerEvidence?: TraceWorkerReceipt[] };
 const OWNER = "123e4567-e89b-42d3-a456-000000000061";
 const MODULES = {
-  sqlite: "/src/domains/creator/studio-autosave-sqlite-store.ts",
-  opfs: "/src/domains/creator/studio-autosave-opfs-session.ts",
+  sqlite: "/src/domains/creator/storage/autosave-sqlite-store.ts",
+  opfs: "/src/domains/creator/storage/autosave-opfs-session.ts",
   autosave: "/src/domains/creator/studio-autosave.ts",
-  scope: "/src/domains/creator/studio-document-persistence-scope.ts",
-  route: "/src/domains/creator/studio-workspace-route.ts",
+  scope: "/src/domains/creator/project/document-persistence-scope.ts",
+  route: "/src/domains/creator/project/workspace-route.ts",
   localDocument: "/src/domains/creator/studio-local-document-source.ts",
   auth: "/src/domains/creator/ai/studio-comic-auth-scope.ts",
 };

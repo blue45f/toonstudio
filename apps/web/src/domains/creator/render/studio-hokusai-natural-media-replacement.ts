@@ -1,10 +1,10 @@
-import { uid } from "../studio-id";
-import { isEffectivelyLocked } from "../studio-layers";
+import { uid } from "../workspace/studio-id";
+import { isEffectivelyLocked } from "../layer/layers";
 
 import { studioHokusaiSourceRevision } from "./studio-hokusai-natural-media-contract";
 
 import type { El } from "../studio-element-model";
-import type { LayerGroup } from "../studio-layers";
+import type { LayerGroup } from "../layer/layers";
 import type { StudioHokusaiNaturalMediaProductResult } from "./studio-hokusai-natural-media-product";
 
 /**

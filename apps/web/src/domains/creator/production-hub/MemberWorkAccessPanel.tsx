@@ -7,7 +7,7 @@ import type {
 } from "@toonstudio/contracts/production-workspace";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
-import { getStudioTeam, type StudioTeamSnapshot } from "../studio-team-client";
+import { getStudioTeam, type StudioTeamSnapshot } from "../workspace/team-client";
 import {
   buildMemberWorkAccessOverview,
   PROJECT_ROLE_LABELS,

@@ -9,7 +9,7 @@ import {
   tryWasmPolylineIntersectEraseSpansF32,
   tryWasmVectorSimplifyRdp,
   tryWasmVectorSmoothChaikin,
-} from "../wasm64-runtime-bridge/studio-wasm64-hotpath-accelerators";
+} from "../wasm64/runtime-bridge/studio-wasm64-hotpath-accelerators";
 
 export interface StudioCutSegment {
   readonly x1: number;

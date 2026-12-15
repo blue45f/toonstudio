@@ -18,11 +18,11 @@ import {
   StudioReferenceOverlay,
   StudioWebGpuCanvas,
 } from "../studio-page-lazy-ui";
-import { StudioInkMeshLivePreviewHost } from "../StudioInkMeshLivePreviewHost";
-import { StudioPixiSceneOverlayHost } from "../StudioPixiSceneOverlayHost";
+import { StudioInkMeshLivePreviewHost } from "../brush/StudioInkMeshLivePreviewHost";
+import { StudioPixiSceneOverlayHost } from "../workspace/StudioPixiSceneOverlayHost";
 
 import type { StudioCanvasViewportLiveSurfaces } from "./studio-canvas-viewport-live-surfaces";
-import type { StudioLiveTransformDraftStore } from "../studio-live-transform-draft-store";
+import type { StudioLiveTransformDraftStore } from "../live/live-transform-draft-store";
 import type {
   StudioCanvasViewportHandlers,
   StudioCanvasViewportProps,

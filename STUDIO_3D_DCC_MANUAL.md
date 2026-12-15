@@ -185,7 +185,7 @@ ToonStudio Studio의 3D DCC 엔진은 단순히 외부 3D 파일을 불러와 �
 
 ## 2. 다중 기하 커널과 Authority 구조
 
-3D 오브젝트의 표현 목적에 따라 7가지 권한(Geometry Authority) 분류로 나눕니다. 아래 이름은 웹 저작 프로젝트 V3의 리소스 분류(`StudioWebGeometryAuthority`, `studio-web-runtime/studio-web-authoring-project-v3.ts`)를 따릅니다:
+3D 오브젝트의 표현 목적에 따라 7가지 권한(Geometry Authority) 분류로 나눕니다. 아래 이름은 웹 저작 프로젝트 V3의 리소스 분류(`StudioWebGeometryAuthority`, `web-runtime/studio-web-authoring-project-v3.ts`)를 따릅니다:
 
 | Authority 명칭 | 설명 및 사용 분야 | 대표 연동 포맷 | 편집 모드 |
 |---|---|---|---|

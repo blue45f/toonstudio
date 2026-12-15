@@ -2,7 +2,7 @@
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { openStudioToolsCompanionForMenu } from "../studio-tools-companion-runtime";
+import { openStudioToolsCompanionForMenu } from "../workspace/tools-companion-runtime";
 
 function input(overrides: Record<string, unknown> = {}) {
   return {

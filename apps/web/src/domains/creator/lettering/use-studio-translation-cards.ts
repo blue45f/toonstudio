@@ -21,12 +21,12 @@ import {
   readStudioLocalizationCharacterCards,
   updateStudioLocalizationCharacterCards,
   studioLocalizationProjectStorageKey,
-} from "../studio-localization-project-store";
+} from "../localization/localization-project-store";
 import {
   STUDIO_PROJECT_DIAGNOSTIC_SOURCE_UPDATED_EVENT,
   readStudioProjectDiagnosticSource,
   studioProjectDiagnosticSourceStorageKey,
-} from "../studio-project-diagnostic-source-store";
+} from "../project/project-diagnostic-source-store";
 
 import {
   EMPTY_STUDIO_TRANSLATION_CARD_SET,
@@ -34,7 +34,7 @@ import {
 } from "./studio-translation-character-card";
 
 import type { StudioStoryBibleNarrative } from "../planning/studio-character-profile";
-import type { StudioStoryBible } from "../studio-story-bible";
+import type { StudioStoryBible } from "../planning/story-bible";
 import type {
   StudioTranslationCharacterCardSet,
   StudioTranslationEffectiveCard,

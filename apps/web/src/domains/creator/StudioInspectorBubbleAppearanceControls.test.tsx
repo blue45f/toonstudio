@@ -19,7 +19,7 @@ vi.mock("./lettering/StudioBubbleVariantGlyph", () => ({
   ),
 }));
 
-vi.mock("./StudioLazyColorPopover", () => ({
+vi.mock("./workspace/StudioLazyColorPopover", () => ({
   LazyStudioColorPopover: ({
     onChange,
     onLoadRecentColors,

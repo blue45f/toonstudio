@@ -2,7 +2,7 @@ import { r3c07StatusText } from "./studio-panel-extended-status-i18n";
 import { useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
-import { decimateStrokeHandles } from "./studio-node-edit";
+import { decimateStrokeHandles } from "./workspace/node-edit";
 import {
   commitStudioSmartShapeEdit,
   createStudioSmartShapePath,
@@ -14,8 +14,8 @@ import {
   studioSmartShapeBounds,
   transformStudioSmartShapePath,
   type StudioSmartShapeEditKind,
-} from "./studio-smart-shape-edit";
-import { useStudioModalSheet } from "./useStudioModalSheet";
+} from "./workspace/smart-shape-edit";
+import { useStudioModalSheet } from "./workspace/useStudioModalSheet";
 
 import type { DrawEl } from "./studio-element-model";
 

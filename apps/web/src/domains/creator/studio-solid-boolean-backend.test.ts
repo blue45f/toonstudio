@@ -11,7 +11,7 @@ import {
 import type {
   StudioManifoldRuntime,
   StudioManifoldTopology,
-} from "./studio-manifold-mesh-provider";
+} from "./workspace/manifold-mesh-provider";
 import type { StudioSolidBooleanBackend } from "./studio-mesh-modifier-stack";
 
 const tetrahedron = {

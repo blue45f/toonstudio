@@ -4,7 +4,7 @@ import {
   planStudioRecovery,
   validateStudioRecoverySnapshot,
   type StudioRecoverySnapshot,
-} from "../studio-recovery-policy";
+} from "../storage/recovery-policy";
 
 const SNAPSHOT: StudioRecoverySnapshot = Object.freeze({
   documentId: "document-1",

@@ -17,12 +17,12 @@ import type { OcrPageInput, OcrTextBlock } from "../lettering/studio-dialogue-oc
 import { parseStudioWorkAssetSourceUri } from "@/shared/lib/studio-work-asset-contract";
 
 import type { El, ImageEl } from "../studio-element-model";
-import { isEffectivelyHidden, isEffectivelyLocked, type LayerGroup } from "../studio-layers";
+import { isEffectivelyHidden, isEffectivelyLocked, type LayerGroup } from "../layer/layers";
 import {
   isStudioLinked3dReservedRasterSource,
   studioLinked3dPassDestructiveEditReason,
-} from "../studio-linked-3d-raster-edit-policy";
-import { studioWorkAssetDestructiveEditReason } from "../studio-work-asset-edit-guard";
+} from "../workspace/linked-3d-raster-edit-policy";
+import { studioWorkAssetDestructiveEditReason } from "../project/work-asset-edit-guard";
 import {
   STUDIO_COMIC_OCR_LIMITS,
   StudioComicOcrError,

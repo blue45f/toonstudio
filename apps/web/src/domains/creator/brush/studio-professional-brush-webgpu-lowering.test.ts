@@ -6,16 +6,16 @@ import {
 import {
   parseStudioCanonicalBrushPlan,
   type StudioCanonicalBrushPlan,
-} from "../studio-canonical-brush-plan";
+} from "./canonical-brush-plan";
 import {
   parseStudioProfessionalBrushDynamicsPlan,
   type StudioProfessionalBrushChannelName,
   type StudioProfessionalBrushDynamicsPlan,
   type StudioProfessionalBrushMapping,
-} from "../studio-professional-brush-dynamics";
+} from "../workspace/professional-brush-dynamics";
 import {
   lowerStudioProfessionalBrushToWebGpu,
-} from "../studio-professional-brush-webgpu-lowering";
+} from "../workspace/professional-brush-webgpu-lowering";
 
 const identityCurve = {
   interpolation: "monotone-cubic",

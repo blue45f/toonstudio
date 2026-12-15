@@ -16,7 +16,7 @@ import { STUDIO_CANVAS_WIDTH } from "./canvas/studio-canvas-constants";
 import {
   areStudioDrawingPracticeDocumentsEqual,
   parseStudioDrawingPracticeDocument,
-} from "./studio-drawing-practice-document";
+} from "./drawing/drawing-practice-document";
 
 // StudioPage 의 El 과 구조 호환되는 최소 형태 — diff 휴리스틱에 쓰는 필드만 선언한다.
 export interface HistoryElementLike {

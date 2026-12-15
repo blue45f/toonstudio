@@ -9,7 +9,7 @@ import {
   SAMPLE_MANUSCRIPT_LAYERS,
   SAMPLE_MANUSCRIPT_LICENSE_NOTICE,
   SAMPLE_PROJECT_ID,
-} from "../studio-sample-manuscript-content";
+} from "./sample-manuscript-content";
 import {
   createSampleManuscriptPracticeCopy,
   ensureSampleManuscriptSeeded,
@@ -17,7 +17,7 @@ import {
   type SamplePracticeCopyRef,
   type SamplePracticeMode,
 } from "../studio-sample-manuscript-seed";
-import { markStudioProjectOpened, restoreStudioProject } from "../studio-project-library-store";
+import { markStudioProjectOpened, restoreStudioProject } from "../project/project-library-store";
 import { useStudioSeedAutosavePersistence } from "./useStudioSeedAutosavePersistence";
 
 type CardState =

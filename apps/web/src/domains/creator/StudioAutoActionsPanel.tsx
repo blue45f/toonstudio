@@ -29,7 +29,7 @@ import type {
   StudioAutoActionPlan,
   StudioAutoActionScope,
   StudioAutoActionSet,
-} from "./studio-auto-actions";
+} from "./workspace/auto-actions";
 
 const COMMAND_LABELS: Record<StudioAutoActionCommand["type"], string> = {
   "lettering.set-font": "글꼴 통일",

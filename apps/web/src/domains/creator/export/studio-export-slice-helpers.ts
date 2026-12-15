@@ -8,7 +8,7 @@ import {
   shouldDrawWatermark,
   watermarkPlacement,
   type WatermarkSettings,
-} from "../studio-watermark";
+} from "../publishing/watermark";
 
 export type ExportFormat = "png" | "jpg" | "webp";
 

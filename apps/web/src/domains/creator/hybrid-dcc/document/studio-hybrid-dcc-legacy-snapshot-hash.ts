@@ -1,5 +1,5 @@
 /** 이전 v3 snapshot 해시 이관 전용. 새 툰 재질 권위에는 적용하지 않는다. */
-import { canonicalStudioCommandJson } from "../../studio-command-journal";
+import { canonicalStudioCommandJson } from "../../hardware/command-journal";
 import { serializeStudioMeshModifierStack } from "../../studio-mesh-modifier-stack";
 import { sha256HexPortable } from "../../studio-sha256";
 import { hashStudioHybridDccObjectTransform } from "../studio-hybrid-dcc-object-transform";

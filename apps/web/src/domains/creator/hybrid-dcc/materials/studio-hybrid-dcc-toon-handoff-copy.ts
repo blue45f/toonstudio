@@ -1,1 +1,1 @@
-export { studioHybridDccHandoffAnnouncement, studioHybridDccToonHandoffNotice } from "../../studio-3d-ui/studio-3d-handoff-copy";
+export { studioHybridDccHandoffAnnouncement, studioHybridDccToonHandoffNotice } from "../../scene-3d/viewport-ui/studio-3d-handoff-copy";

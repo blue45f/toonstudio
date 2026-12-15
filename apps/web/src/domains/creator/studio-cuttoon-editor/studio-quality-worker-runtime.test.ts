@@ -5,10 +5,10 @@ import {
   STUDIO_QUALITY_WORKER_PROTOCOL_REVISION,
   type StudioQualityWorkerRequestMessage,
   type StudioQualityWorkerResponseMessage,
-} from "../studio-quality-worker-protocol";
+} from "../workspace/quality-worker-protocol";
 import {
   createStudioQualityWorkerRuntime,
-} from "../studio-quality-worker-runtime";
+} from "../workspace/quality-worker-runtime";
 
 import type {
   StudioPathOpsResult,

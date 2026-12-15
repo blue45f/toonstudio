@@ -13,7 +13,7 @@ import {
   type VectorIntersectionEraserOptions,
   type VectorPolylinePoint,
   type VectorPolylineStroke,
-} from "../drawing-pro/studio-vector-intersection-eraser";
+} from "../drawing/colordrop-quickshape/studio-vector-intersection-eraser";
 import {
   clampVectorWidthScale,
   VECTOR_STROKE_MIN_WIDTH_PX,

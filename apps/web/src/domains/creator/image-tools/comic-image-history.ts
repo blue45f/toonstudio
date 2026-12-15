@@ -1,5 +1,5 @@
 import type { StudioPublishAiProvenance } from "../studio-publish-preflight";
-import { acquireStudioLocalDatabase, resetFailedStudioLocalDatabaseOwnership } from "../studio-local-database-runtime";
+import { acquireStudioLocalDatabase, resetFailedStudioLocalDatabaseOwnership } from "../workspace/local-database-runtime";
 import { requireStudioAtomicKeyValueDatabase } from "../storage/studio-local-conditional-writes";
 import { creativeReferenceBlob } from "../generative/creative-tools/creative-input";
 import { checkedComicImage, comicReference, validateComicImageSize } from "./comic-image-io";

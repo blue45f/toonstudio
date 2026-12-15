@@ -4,11 +4,11 @@ import {
   type CharacterDocumentV3,
   type CharacterMaterialOverrideV3,
   type CharacterSemanticOutputRecipeV3,
-} from "../document/character-document-v3";
+} from "../document/character-document-document";
 
 import { markCharacterGroomTopology, type CharacterGroomDocument } from "../groom/character-groom-document";
 import type { CharacterLinkedLayerDocument } from "../linked-layer/character-linked-layer";
-import type { CharacterPoseDocumentV3 } from "../pose-v3/character-pose-v3";
+import type { CharacterPoseDocumentV3 } from "../pose-document/character-pose";
 import {
   markCharacterSurfaceInkTopology,
   type CharacterSurfaceInkDocument,
@@ -21,7 +21,7 @@ import type {
   CharacterCameraShotV2,
   CharacterRecipeSlotKindV2,
   CharacterSlotSelectionV2,
-} from "../document/character-document-v2";
+} from "../document/character-document";
 
 export type CharacterAuthoringCommandSource =
   | "user"

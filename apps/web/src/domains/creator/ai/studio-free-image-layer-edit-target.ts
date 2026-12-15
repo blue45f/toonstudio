@@ -14,9 +14,9 @@ import {
   isThreeDimensionalCapture,
   studioComicOcrReservedSourceCode,
 } from "../onnx-comic-ocr/studio-comic-ocr-geometry";
-import { isEffectivelyHidden, isEffectivelyLocked, type LayerGroup } from "../studio-layers";
-import { studioLinked3dPassDestructiveEditReason } from "../studio-linked-3d-raster-edit-policy";
-import { studioWorkAssetDestructiveEditReason } from "../studio-work-asset-edit-guard";
+import { isEffectivelyHidden, isEffectivelyLocked, type LayerGroup } from "../layer/layers";
+import { studioLinked3dPassDestructiveEditReason } from "../workspace/linked-3d-raster-edit-policy";
+import { studioWorkAssetDestructiveEditReason } from "../project/work-asset-edit-guard";
 
 import type { El, ImageEl } from "../studio-element-model";
 import type { StudioFreeLayerEditMode } from "./studio-free-image-layer-edit-request";

@@ -4,11 +4,11 @@ import { Bone } from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { expect, it, vi } from "vitest";
 
-import { createCharacterDocumentV2, projectCharacterRecipeV1 } from "../character-platform/document/character-document-v2";
-import { migrateCharacterDocumentV2ToV3, parseCharacterDocumentV3, serializeCharacterDocumentV3 } from "../character-platform/document/character-document-v3";
-import { applyCharacterPoseRuntimeV3, captureCharacterPoseRuntimeV3 } from "../character-platform/pose-v3/character-pose-runtime-adapter";
-import { createEmptyCharacterRecipe } from "../character-shaper/character-shaper-recipe";
-import { isStudioHumanoidBoneName } from "../studio-humanoid-bones";
+import { createCharacterDocumentV2, projectCharacterRecipeV1 } from "../character-platform/document/character-document";
+import { migrateCharacterDocumentV2ToV3, parseCharacterDocumentV3, serializeCharacterDocumentV3 } from "../character-platform/document/character-document-document";
+import { applyCharacterPoseRuntimeV3, captureCharacterPoseRuntimeV3 } from "../character-platform/pose-document/character-pose-runtime-adapter";
+import { createEmptyCharacterRecipe } from "../character-platform/sculpt-workspace/character-sculpt-recipe";
+import { isStudioHumanoidBoneName } from "./humanoid-bones";
 import { NATURAL_IDLE_POSES } from "../studio-pose-presets";
 import { createStudioVrmGenerateRecipe, exportStudioVrmFromGenerateRecipe } from "./studio-vrm-generate-recipe";
 import { buildStudioVrmSpawnPose } from "./studio-vrm-poser-helpers";

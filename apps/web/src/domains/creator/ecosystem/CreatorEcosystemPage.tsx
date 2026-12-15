@@ -27,7 +27,7 @@ import { useDocumentTitle } from "@/shared/seo/use-document-title";
 import { Container } from "@/shared/components/section";
 import { SectionArt } from "@/shared/components/section-art";
 
-import { completeAutomaticFreeText } from "../studio-server-ai-client";
+import { completeAutomaticFreeText } from "../workspace/server-ai-client";
 import { SectionTabs, SectionTabsFooter } from "../publishing/SectionTabs";
 import { useSectionTabHash, type SectionTab } from "../publishing/section-tabs";
 import {

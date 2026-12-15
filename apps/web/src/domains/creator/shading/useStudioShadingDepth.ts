@@ -36,7 +36,7 @@ import {
   type StudioShadingShape,
 } from "./studio-shading-depth-geometry";
 
-import type { StudioImageDataLike } from "../studio-filters";
+import type { StudioImageDataLike } from "../filter/filters";
 
 export type StudioShadingDepthPhase = "idle" | "confirm" | "download" | "session" | "infer" | "ready" | "failed" | "cancelled";
 export type StudioShadingDepthFailure = StudioDepthErrorCode | "tooElongated" | "tooLarge" | "unreadable";

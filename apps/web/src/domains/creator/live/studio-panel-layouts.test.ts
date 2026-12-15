@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { CANVAS_W } from "../studio-assets";
-import { materializePanelLayout, PANEL_LAYOUTS } from "../studio-panel-layouts";
+import { materializePanelLayout, PANEL_LAYOUTS } from "../canvas/panel-layouts";
 
 describe("컷(패널) 레이아웃 템플릿 스키마", () => {
   it("provides at least 12 presets with unique ids", () => {

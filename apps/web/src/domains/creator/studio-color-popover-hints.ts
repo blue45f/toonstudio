@@ -1,4 +1,4 @@
-import type { StudioToolHintPreviewVariant } from "./studio-tool-hint-preview-kind";
+import type { StudioToolHintPreviewVariant } from "./inspector/tool-hint-preview-kind";
 import type { StudioToolHintSpec } from "./studio-tool-hints";
 
 export type StudioColorPopoverPurpose =

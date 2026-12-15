@@ -1,4 +1,4 @@
-import type { StudioServerAiCompletion, StudioServerAiResult } from "../studio-server-ai-client";
+import type { StudioServerAiCompletion, StudioServerAiResult } from "../workspace/server-ai-client";
 import { buildStoryToolPrompt, normalizeStoryToolInput, StoryToolPromptLimitError, type StoryToolInputIssue, type StoryToolPrompt } from "./story-tool-prompts";
 import { StoryToolHistoryError, type LegacyStoryToolEntry, type StoryToolResult } from "./story-tool-history";
 

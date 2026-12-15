@@ -10,10 +10,10 @@ import { studioPersonalImageRoutes } from "../ai/studio-ai-personal-image-route"
 import type { StudioAiImageSize } from "../ai/studio-ai-client";
 import { STUDIO_AI_ROLE_REFERENCE_REQUEST_LIMITS } from "../ai/studio-ai-reference-images";
 import { STUDIO_AI_IMAGE_REFERENCE_LIMITS } from "../ai/studio-ai-image-reference-roles";
-import type { BrandKit } from "../studio-brand-kit";
-import { getProductStudioBrandKitSqliteRepository } from "../studio-brand-kit-sqlite-repository";
-import type { StudioNamedPalette } from "../studio-palette-library";
-import { getProductStudioPaletteSqliteRepository } from "../studio-palette-sqlite-repository";
+import type { BrandKit } from "../workspace/brand-kit";
+import { getProductStudioBrandKitSqliteRepository } from "../workspace/brand-kit-sqlite-repository";
+import type { StudioNamedPalette } from "../color/palette-library";
+import { getProductStudioPaletteSqliteRepository } from "../color/palette-sqlite-repository";
 import {
   creativeImageUsesRequestedSize, runCreativeImageBatch, validateCreativeImageRequest,
   type CreativeImageOperation, type CreativeImageReference, type CreativeImageRequest, type CreativeImageResult,

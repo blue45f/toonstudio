@@ -35,8 +35,8 @@ const studioRouteCssSource = readFileSync(
   new URL("../../../shared/styles/studio-route.css", import.meta.url),
   "utf8",
 );
-const perspectiveSource = readFileSync(new URL("../StudioPerspectiveOverlay.tsx", import.meta.url), "utf8");
-const isometricSource = readFileSync(new URL("../StudioIsometricGridOverlay.tsx", import.meta.url), "utf8");
+const perspectiveSource = readFileSync(new URL("../drawing/StudioPerspectiveOverlay.tsx", import.meta.url), "utf8");
+const isometricSource = readFileSync(new URL("../workspace/StudioIsometricGridOverlay.tsx", import.meta.url), "utf8");
 const guideSource = readFileSync(new URL("./StudioCanvasGuideLayers.tsx", import.meta.url), "utf8");
 
 function studioPageSourceBetween(startMarker: string, endMarker: string): string {

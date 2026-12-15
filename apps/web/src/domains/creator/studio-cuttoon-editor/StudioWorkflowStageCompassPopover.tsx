@@ -33,7 +33,7 @@ import {
   readActiveProjectContext,
 } from "../studio-shell/active-project-context";
 import { openStudioHelpCenter } from "../studio-help-center-channel";
-import { STUDIO_Z_CLASS } from "../studio-z-index";
+import { STUDIO_Z_CLASS } from "../workspace/z-index";
 
 export type StudioHeaderWorkflowStageKey =
   | "story"

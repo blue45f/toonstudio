@@ -7,16 +7,16 @@
  *   초기 `/studio` 진입 그래프에 0 바이트 영향을 보장한다.
  */
 import * as iccProfile from "../render/studio-canvaskit-icc-profile";
-import * as iccPolicy from "../studio-icc-profile-policy";
-import * as productionPack from "../studio-nextgen-production-pack";
-import * as flashSafety from "../wasm64-wave8-singularity";
-import * as printPreflight from "../wasm64-wave17-finalcraft";
-import * as provenanceSeal from "../wasm64-wave20-grand-finale";
-import * as thumbnailQa from "../wasm64-wave21-horizon";
-import * as readingOrder from "../wasm64-wave27-audio-haptic-print-mastery";
-import * as masterPreflight from "../wasm64-wave30-grand-milestone-verify";
-import * as cutQuality from "../wasm64-wave37-collab-webgpu-agent-fabric";
-import * as platformPreflight from "../wasm64-wave49-platform-delivery-preflight";
+import * as iccPolicy from "../workspace/icc-profile-policy";
+import * as productionPack from "../continuity-merkle-repair";
+import * as flashSafety from "../wasm64/arap-pose-crdt-glyph";
+import * as printPreflight from "../wasm64/catenary-cloth-deepzoom-spine";
+import * as provenanceSeal from "../wasm64/hand-grasp-ik-sfx-provenance";
+import * as thumbnailQa from "../wasm64/wang-tile-foil-shortform-audit";
+import * as readingOrder from "../wasm64/balloon-dag-epub-stylus-haptic";
+import * as masterPreflight from "../wasm64/episode-preflight-thermal-governor";
+import * as cutQuality from "../wasm64/collab-webgpu-agent-fabric";
+import * as platformPreflight from "../wasm64/platform-delivery-preflight";
 import * as appMarket from "./studio-app-market-release-readiness";
 import * as bookSpreadLayout from "./studio-book-layout-spread-model";
 import * as impositionCreep from "./studio-imposition-creep";

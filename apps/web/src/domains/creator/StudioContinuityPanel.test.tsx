@@ -6,15 +6,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { StudioContinuityPanel } from "./StudioContinuityPanel";
 
 import type { El } from "./studio-element-model";
-import type { PageState } from "./studio-page-state";
+import type { PageState } from "./project/page-state";
 
 
 // Own complete store operations before their first await, including reads that
 // have not reached the lazy runtime import yet. Import snapshots and a sentinel
 // read do not own another read's pending get() response.
 const reviewOperations = vi.hoisted(() => ({ pending: new Set<Promise<unknown>>() }));
-vi.mock("./quality-review-store", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("./quality-review-store")>();
+vi.mock("./workspace/quality-review-store", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("./workspace/quality-review-store")>();
   function track<T>(operation: Promise<T>): Promise<T> {
     reviewOperations.pending.add(operation);
     // Use both handlers instead of an ignored finally() rejection chain.
@@ -38,7 +38,7 @@ async function drainReviewOperations(): Promise<void> {
 }
 
 const reviewDb = vi.hoisted(() => ({ rows: new Map<string, string>(), get: vi.fn(), set: vi.fn(), asAsyncKeyValueStore: vi.fn(), acquire: vi.fn() }));
-vi.mock("./studio-local-database-runtime", () => ({ acquireStudioLocalDatabase: reviewDb.acquire }));
+vi.mock("./workspace/local-database-runtime", () => ({ acquireStudioLocalDatabase: reviewDb.acquire }));
 function resetReviewDatabase() {
   reviewDb.rows.clear();
   reviewDb.get.mockReset().mockImplementation(async (key: string) => reviewDb.rows.get(key) ?? null);

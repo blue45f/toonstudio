@@ -12,7 +12,7 @@ import {
   planStudioWebRadialBurstSamples,
   planStudioWebStraightenPath,
   STUDIO_WEB_ASSIST_BRUSH_IDS,
-} from "../studio-web-drawing-assist-kit";
+} from "../workspace/web-drawing-assist-kit";
 
 const PATH = Object.freeze([
   { x: 100, y: 100, pressure: 0.4 },

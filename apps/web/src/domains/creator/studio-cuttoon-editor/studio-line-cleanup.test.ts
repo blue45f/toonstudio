@@ -5,9 +5,9 @@ import {
   applyLineArtCleanup,
   lineArtCleanupKonvaFilter,
   normalizeLineArtCleanup,
-} from "../studio-line-cleanup";
+} from "../workspace/line-cleanup";
 
-import type { StudioImageDataLike } from "../studio-filters";
+import type { StudioImageDataLike } from "../filter/filters";
 
 function lineFixture(): StudioImageDataLike {
   const width = 5;

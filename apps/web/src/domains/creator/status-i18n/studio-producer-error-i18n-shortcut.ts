@@ -18,7 +18,7 @@ import {
 import type {
   StudioShortcutAnnouncement,
   StudioShortcutNoticeCode,
-} from "../studio-page-shortcut-notice";
+} from "../project/page-shortcut-notice";
 
 function resolveProducerError(
   key: string,

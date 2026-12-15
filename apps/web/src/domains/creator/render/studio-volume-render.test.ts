@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { compositeStudioVolumeImageOver } from "../studio-volume-composite";
+import { compositeStudioVolumeImageOver } from "../workspace/volume-composite";
 import { prepareStudioVolume, studioVolumeVoxelIndex } from "../studio-volume-grid";
 import { buildStudioVolumeOccupancy } from "../studio-volume-occupancy";
 import {

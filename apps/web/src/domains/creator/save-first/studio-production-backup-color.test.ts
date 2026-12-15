@@ -1,12 +1,12 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { decode } from "image-js";
-import { createStudioProject, readStudioProjectLibrary, STUDIO_PROJECT_LIBRARY_STORAGE_KEY } from "../studio-project-library-store";
+import { createStudioProject, readStudioProjectLibrary, STUDIO_PROJECT_LIBRARY_STORAGE_KEY } from "../project/project-library-store";
 import type { GeneratedVideoProjectRepository } from "../generative/generated-video-project-storage";
-import { storyColorArchiveManifestSchema, storyColorArchiveRefSchema, type StoryColorArchiveRef } from "../planning/plotr/story-color-archive-model";
-import type { exportCompletedStoryColorArchive, stageCompletedStoryColorArchive } from "../planning/plotr/story-color-archive";
-import { colorTestArtifact, colorTestInput, colorTestPrepared, colorTestResult, colorTestSnapshot } from "../planning/plotr/story-color-test-fixtures";
-import type { StoryColorSource } from "../planning/plotr/story-color-model";
+import { storyColorArchiveManifestSchema, storyColorArchiveRefSchema, type StoryColorArchiveRef } from "../planning/story-beats/story-color-archive-model";
+import type { exportCompletedStoryColorArchive, stageCompletedStoryColorArchive } from "../planning/story-beats/story-color-archive";
+import { colorTestArtifact, colorTestInput, colorTestPrepared, colorTestResult, colorTestSnapshot } from "../planning/story-beats/story-color-test-fixtures";
+import type { StoryColorSource } from "../planning/story-beats/story-color-model";
 import { encodeStudioProductionBackup, decodeStudioProductionBackup } from "./studio-production-backup-codec";
 import { prepareStudioProductionBackup, restoreStudioProductionBackup } from "./studio-production-backup-device";
 import { uploadPersonalCloudBackup } from "./personal-cloud-backup-transfer";

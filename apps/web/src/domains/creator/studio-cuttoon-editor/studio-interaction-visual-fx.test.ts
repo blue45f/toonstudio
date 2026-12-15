@@ -5,7 +5,7 @@ import {
   buildStrokeRippleSpec,
   buildToolFlashSpec,
   isVisualFxDurationValid,
-} from "../studio-interaction-visual-fx";
+} from "../workspace/interaction-visual-fx";
 
 describe("studio-interaction-visual-fx", () => {
   it("스트로크 리플 스펙을 만든다", () => {

@@ -32,7 +32,7 @@
 
 ## current — 기존 서비스 경로와 권리
 
-기존에 BG3D 번들 매니페스트·생성기·배포 플래너·[테마 팩 패널](../../apps/web/src/domains/creator/bg3d/StudioBg3dBundleThemePackPanel.tsx)이 있다. 드로잉에는 [번들 렌더 소재 패널](../../apps/web/src/domains/creator/StudioBundleAssetLibraryPanel.tsx)과 [전달 검증기](../../apps/web/src/domains/creator/studio-bundle-asset-delivery.ts)가 있다. 새 소재 기능을 별도로 만들기보다 이 동선에 검수된 파생 이미지를 넣는다.
+기존에 BG3D 번들 매니페스트·생성기·배포 플래너·[테마 팩 패널](../../apps/web/src/domains/creator/bg3d/StudioBg3dBundleThemePackPanel.tsx)이 있다. 드로잉에는 [번들 렌더 소재 패널](../../apps/web/src/domains/creator/StudioBundleAssetLibraryPanel.tsx)과 [전달 검증기](../../apps/web/src/domains/creator/workspace/bundle-asset-delivery.ts)가 있다. 새 소재 기능을 별도로 만들기보다 이 동선에 검수된 파생 이미지를 넣는다.
 
 조사 시작 시점 `bundle-renders-v1`은 파일·해시가 없는 예시 슬롯 4개뿐이었다. 또한 과거 `theme-packs.json`에 나열된 14,928개 모델은 실제 제공 중인 수나 권리 허용 수가 아니었다. 2026-10-28의 원장 스냅샷은 allow 16/hold 49였으며 공식 CC0 증빙이 있는 16팩을 먼저 편입했다. 이 수치는 과거 기록이다.
 

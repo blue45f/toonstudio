@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { createStudioImageExportViewScopeTracker } from "./studio-image-export-view-scope";
 import { runStudioImageLayerExport, type StudioImageLayerExportRuntimeInput } from "./studio-image-layer-export-runtime";
 
-import type { PageState } from "../studio-page-state";
+import type { PageState } from "../project/page-state";
 
 const page: PageState = { id: "page", elements: [], canvasH: 500, bg: "#fff", bgGrad: null };
 const result = { blob: new Blob(["png"]), fileName: "layer.png", exportedCount: 1, totalCount: 1, issues: [] };

@@ -6,10 +6,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import * as clipboard from "@/shared/lib/copy-text";
 import { useI18n } from "@/shared/lib/i18n-core";
 import { useApp } from "@/shared/lib/store";
-import * as raster from "../planning/plotr/story-image-raster";
+import * as raster from "../planning/story-beats/story-image-raster";
 import { buildStoryImagePrompts } from "../scene-3d/story-scene-prompts";
 import type { StorySceneCue } from "../scene-3d/story-scene-cues";
-import * as server from "../studio-server-ai-client";
+import * as server from "../workspace/server-ai-client";
 import * as builders from "./studio-bg3d-story-cues";
 import type { StudioBg3dInsertScenePrimitives } from "./studio-bg3d-workbench-insertion";
 import {

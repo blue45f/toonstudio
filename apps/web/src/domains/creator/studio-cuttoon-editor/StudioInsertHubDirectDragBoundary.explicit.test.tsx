@@ -3,8 +3,8 @@
 import { cleanup, fireEvent, render, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { StudioInsertHubDirectDragBoundary } from "../StudioInsertHubDirectDragBoundary";
-import { STUDIO_INSERT_DRAG_MIME } from "../studio-insert-drag-core";
+import { StudioInsertHubDirectDragBoundary } from "../workspace/StudioInsertHubDirectDragBoundary";
+import { STUDIO_INSERT_DRAG_MIME } from "../workspace/insert-drag-core";
 
 import type { StudioToolBeltContentProps } from "../StudioToolBeltContent";
 

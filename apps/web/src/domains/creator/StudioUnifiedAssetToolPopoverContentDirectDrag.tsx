@@ -6,12 +6,12 @@ import {
   type AiTeammateAssignment,
   type RecommendedAssetBundle,
   type StudioSmartAssetItem,
-} from "./ai-teammate-and-search";
+} from "./ai/teammate-asset-search";
 import {
   StudioUnifiedAssetToolPopoverContent,
   type StudioUnifiedAssetToolPopoverContentProps,
 } from "./StudioUnifiedAssetToolPopoverContent";
-import { StudioInsertHubDirectDragBoundary } from "./StudioInsertHubDirectDragBoundary";
+import { StudioInsertHubDirectDragBoundary } from "./workspace/StudioInsertHubDirectDragBoundary";
 
 function buildScreentoneOverlaySvg(title: string): string {
   const safeLabel = title.replace(/[<>&"']/gu, "");

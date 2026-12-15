@@ -8,12 +8,12 @@ import {
   readStagedStudioComfyLineartGuide,
 } from "../ai/studio-comfy-lineart-guide-bridge";
 import { StudioRulersPanel } from "../drawing/StudioRulersPanel";
-import { clearPendingScenarioGraphSeed } from "../fresh-ideas/fresh-ideas-scenario-node-bridge";
-import { resetFreshIdeasBridgeEnvelope } from "../fresh-ideas/fresh-ideas-spark-pace-bridge";
+import { clearPendingScenarioGraphSeed } from "../editorial-remix/storyboard/scenario-node-bridge";
+import { resetFreshIdeasBridgeEnvelope } from "../editorial-remix/pacing/spark-pace-motion-bridge";
 import { clearScenarioRuntimeYieldEvents } from "../motion-webtoon/scenario-runtime-yield-telemetry";
 import { StudioScenarioNodeWorkbench } from "../motion-webtoon/StudioScenarioNodeWorkbench";
-import { acquireStudioLocalDatabase } from "../studio-local-database-runtime";
-import { getProductStudioPaletteSqliteRepository } from "../studio-palette-sqlite-repository";
+import { acquireStudioLocalDatabase } from "../workspace/local-database-runtime";
+import { getProductStudioPaletteSqliteRepository } from "../color/palette-sqlite-repository";
 import { createInitialWorkbenchState } from "./layered-stage-canvas-engine";
 import { loadDocumentLayerRecipes, mergeDocumentLayerRecipes, saveLayerComfyRecipe, type LayerComfyRecipeMap } from "./layered-stage-comfy-recipe-store";
 import { LayeredStageCollabAndGuideControls, type LayeredStageCollabAndGuideControlsProps } from "./LayeredStageCollabAndGuideControls";

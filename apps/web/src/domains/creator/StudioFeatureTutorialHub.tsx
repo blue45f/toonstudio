@@ -12,7 +12,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 
-import { studioTutorialSourceCopy } from "./studio-feature-tutorial-en-fallbacks";
+import { studioTutorialSourceCopy } from "./workspace/feature-tutorial-en-fallbacks";
 import {
   groupStudioFeatureTutorials,
   isTutorialCompleted,
@@ -25,15 +25,15 @@ import {
   type StudioTutorialCategory,
   type StudioTutorialProgress,
   type StudioTutorialTryAction,
-} from "./studio-feature-tutorials";
+} from "./workspace/feature-tutorials";
 import {
   studioSearchTextMatches,
   tokenizeStudioSearchQuery,
-} from "./studio-search-text";
+} from "./workspace/search-text";
 import {
   acquireProductStudioTutorialProgressRepository,
   type StudioTutorialProgressRepository,
-} from "./studio-tutorial-progress-sqlite";
+} from "./workspace/tutorial-progress-sqlite";
 
 import { useI18n, useT } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";

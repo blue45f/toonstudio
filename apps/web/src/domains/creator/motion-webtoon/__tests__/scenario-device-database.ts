@@ -1,8 +1,8 @@
 import { afterEach, beforeAll, beforeEach, vi } from "vitest";
 
-import { openStudioLocalDatabase, type StudioSqliteApiHandle } from "../../studio-local-database";
+import { openStudioLocalDatabase, type StudioSqliteApiHandle } from "../../workspace/local-database";
 import { requireStudioAtomicKeyValueDatabase, requireStudioEnumerableKeyValueDatabase, type StudioAtomicKeyValueDatabase } from "../../storage/studio-local-conditional-writes";
-import * as databaseRuntime from "../../studio-local-database-runtime";
+import * as databaseRuntime from "../../workspace/local-database-runtime";
 
 let sqlite: StudioSqliteApiHandle;
 let database: StudioAtomicKeyValueDatabase | null = null;

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { studioCanonicalDryMediaEligibilityFailure } from "../studio-canonical-vnext-dry-media-eligibility";
-import { compileStudioCanonicalVNextDryMediaProductFrame } from "../studio-canonical-vnext-dry-media-product-adapter";
+import { studioCanonicalDryMediaEligibilityFailure } from "../brush/canonical-dry-media-eligibility";
+import { compileStudioCanonicalVNextDryMediaProductFrame } from "../planning/canonical-vnext-dry-media-product-adapter";
 
 import type { DrawEl } from "../studio-element-model";
 

@@ -13,11 +13,11 @@ import {
 } from "react";
 import * as THREE from "three";
 
-import type { StudioScene3dGpuDiagnostics } from "../scene3d/studio-scene3d-gpu-diagnostics";
+import type { StudioScene3dGpuDiagnostics } from "../scene-3d/core-runtime/studio-scene3d-gpu-diagnostics";
 
 import {
   type BgCustomModelInstance,
-} from "../studio-background-3d-model";
+} from "../workspace/background-3d-model";
 
 import {
   applyStudioBg3dProjectionAwareZoom,

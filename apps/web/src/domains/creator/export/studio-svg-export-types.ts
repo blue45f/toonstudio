@@ -14,13 +14,13 @@ import type { StudioRubySpanInput } from "../lettering/studio-dialogue-ruby-layo
 import type { TextPathConfig } from "../lettering/studio-text-path";
 import type { ImageFilterFields } from "../render/studio-konva-filter-fields";
 import type { BubbleVariant } from "../studio-assets";
-import type { CalligraphyTipSettings } from "../studio-brush";
-import type { StudioGradientSpec } from "../studio-gradient-engine";
-import type { LayerGroup } from "../studio-layers";
-import type { StudioMaterialMinimumDiameterRatio, StudioMaterialPressureModel } from "../studio-material-pressure-model";
-import type { StudioPatternSpec } from "../studio-pattern-fill";
-import type { StudioSketchStyle } from "../studio-rough-shape";
-import type { SkewFields } from "../studio-skew";
+import type { CalligraphyTipSettings } from "../brush/brush";
+import type { StudioGradientSpec } from "../workspace/gradient-engine";
+import type { LayerGroup } from "../layer/layers";
+import type { StudioMaterialMinimumDiameterRatio, StudioMaterialPressureModel } from "../brush/material-pressure-model";
+import type { StudioPatternSpec } from "../workspace/pattern-fill";
+import type { StudioSketchStyle } from "../workspace/rough-shape";
+import type { SkewFields } from "../workspace/skew";
 
 /** 모든 요소가 공유하는 레이어 메타(El 인터섹션과 동일 필드). */
 export interface SvgElMeta {

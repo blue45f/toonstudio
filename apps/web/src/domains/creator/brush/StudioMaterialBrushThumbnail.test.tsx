@@ -2,9 +2,9 @@
 import { act, cleanup, render } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 
-import { createBrushStudioV6Program } from "../brush-lab/brush-studio-v6-engine";
-import * as materialEngine from "../brush-lab/brush-studio-v6-material-engine";
-import { createBrushStudioV6ProductBrush } from "../brush-lab/brush-studio-v6-product-bridge";
+import { createBrushStudioV6Program } from "./stroke-sandbox/brush-studio-engine";
+import * as materialEngine from "./stroke-sandbox/brush-studio-material-engine";
+import { createBrushStudioV6ProductBrush } from "./stroke-sandbox/brush-studio-product-bridge";
 import { StudioMaterialBrushThumbnail } from "./StudioMaterialBrushThumbnail";
 import * as runtime from "./studio-material-brush-runtime";
 

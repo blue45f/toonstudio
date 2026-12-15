@@ -1,5 +1,5 @@
-import type { StudioProjectLibraryStorage } from "../../studio-project-library-reader";
-import type { StudioProjectDiagnosticSourceStorage } from "../../studio-project-diagnostic-source-store";
+import type { StudioProjectLibraryStorage } from "../../project/project-library-reader";
+import type { StudioProjectDiagnosticSourceStorage } from "../../project/project-diagnostic-source-store";
 import type { StudioWorldLore } from "../../planning/studio-world-lore";
 
 export interface StudioComicWorldProjectChoice {
@@ -16,14 +16,14 @@ export interface StudioComicWorldProjectSource {
 
 /** 계정 동기화를 시작하지 않는다. 사용자가 고를 기기의 native 프로젝트 정본만 읽는다. */
 export async function listStudioComicWorldProjects(storage: StudioProjectLibraryStorage): Promise<readonly StudioComicWorldProjectChoice[]> {
-  const { readStudioProjectLibrary } = await import("../../studio-project-library-reader");
+  const { readStudioProjectLibrary } = await import("../../project/project-library-reader");
   return readStudioProjectLibrary(storage).projects.flatMap(project => project.status === "trashed" ? [] : [{
     id: project.id, title: project.title, createdAt: project.createdAt, status: project.status,
   }]);
 }
 
 export async function readStudioComicWorldProjectSource(storage: StudioProjectDiagnosticSourceStorage, projectId: string): Promise<StudioComicWorldProjectSource> {
-  const { validProjectId } = await import("../../studio-project-library-reader");
+  const { validProjectId } = await import("../../project/project-library-reader");
   if (!validProjectId(projectId)) throw new Error("올바른 기획 프로젝트를 선택해 주세요.");
   const { readStudioWorldLore } = await import("../../planning/studio-world-lore-store");
   const project = (await listStudioComicWorldProjects(storage)).find(item => item.id === projectId);

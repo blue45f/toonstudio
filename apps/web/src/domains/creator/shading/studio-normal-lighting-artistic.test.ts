@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import { createStudioMultiLightSurfaceRecipe, parseStudioMultiLightSurfaceRecipe, renderStudioMultiLightSurfaceCpuOracle } from "../studio-multi-light-surface-provider";
+import { createStudioMultiLightSurfaceRecipe, parseStudioMultiLightSurfaceRecipe, renderStudioMultiLightSurfaceCpuOracle } from "../workspace/multi-light-surface-provider";
 import { createNormalLightingLight, DEFAULT_NORMAL_LIGHTING, normalLightingNormalMap, normalLightingRecipe, normalLightingSource } from "./studio-normal-lighting";
 
-import type { StudioImageDataLike } from "../studio-filters";
+import type { StudioImageDataLike } from "../filter/filters";
 import type { NormalLightingLight, NormalLightingSettings } from "./studio-normal-lighting";
 
 const image: StudioImageDataLike = { width: 2, height: 1, data: new Uint8ClampedArray([80, 120, 170, 255, 40, 60, 90, 127]) };

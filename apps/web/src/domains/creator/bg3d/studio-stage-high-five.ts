@@ -1,6 +1,6 @@
 import type { Object3D } from "three";
 
-import type { BgCustomModelInstance } from "../studio-background-3d-model";
+import type { BgCustomModelInstance } from "../workspace/background-3d-model";
 import { createStudioBg3dHistorySnapshot } from "./studio-bg3d-editor-derivations";
 import type { StudioBg3dModelImportActionsContext } from "./studio-bg3d-editor-model-import-actions";
 import { isFiniteVec3, isWithinWorldBounds } from "./studio-bg3d-inference-math";

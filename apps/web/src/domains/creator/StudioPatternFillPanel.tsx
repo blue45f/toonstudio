@@ -31,7 +31,7 @@ import {
   setPatternScale,
   type StudioPatternSpec,
   type StudioPatternDef,
-} from "./studio-pattern-fill";
+} from "./workspace/pattern-fill";
 import {
   DEFAULT_SEAMLESS_FEATHER_PX,
   SEAMLESS_FEATHER_RANGE,
@@ -42,12 +42,12 @@ import {
   makeTileSeamless,
   seamVisibilityScore,
   type SeamlessTileImage,
-} from "./studio-seamless-tile";
+} from "./workspace/seamless-tile";
 import {
   drawSeamlessTileToCanvas,
   rasterizePatternTile,
   type SeamlessTileRasterizer,
-} from "./studio-seamless-tile-raster";
+} from "./workspace/seamless-tile-raster";
 import { StudioWrapAroundCanvas } from "./StudioWrapAroundCanvas";
 
 import type { ReactElement } from "react";

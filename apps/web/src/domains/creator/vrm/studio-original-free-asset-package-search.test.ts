@@ -4,7 +4,7 @@ import {
   STUDIO_ORIGINAL_FREE_ASSET_LICENSE,
   filterStudioOriginalFreeAssets,
   findStudioOriginalFreeAssetPackage,
-} from "../studio-original-free-asset-packs";
+} from "../workspace/original-free-asset-packs";
 
 describe("expanded original CC0 catalog boundary", () => {
   it("normalizes package and item rights to the canonical CC0 object", () => {

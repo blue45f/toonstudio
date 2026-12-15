@@ -3,7 +3,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { DEFAULT_STUDIO_LIVING_INK_MATERIAL_CONTROLS } from "../studio-living-ink-gpu-protocol";
+import { DEFAULT_STUDIO_LIVING_INK_MATERIAL_CONTROLS } from "./living-ink-gpu-protocol";
 import { StudioLivingInkControls } from "../StudioLivingInkControls";
 
 afterEach(cleanup);

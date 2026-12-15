@@ -21,9 +21,9 @@
 
 관련 구현:
 
-- `src/domains/creator/studio-inspector-multi-selection.ts`
+- `src/domains/creator/inspector/inspector-multi-selection.ts`
 - `src/domains/creator/selection/studio-selection-transform-controller.ts`
-- `src/domains/creator/StudioFigmaDesignPanel.tsx`
+- `src/domains/creator/StudioAutolayoutDesignPanel.tsx`
 - `src/domains/creator/StudioInspectorMultiSelectionSection.tsx`
 - `src/domains/creator/StudioInspectorOrderAlignSection.tsx`
 - `src/domains/creator/StudioInspectorAsideBody.tsx`
@@ -51,8 +51,8 @@ Figma의 공식 Bulk edit는 여러 프레임·그룹·섹션의 레이어를 �
 
 관련 구현:
 
-- `src/domains/creator/studio-select-matching.ts`
-- `src/domains/creator/StudioSelectionMatchingPanel.tsx`
+- `src/domains/creator/workspace/select-matching.ts`
+- `src/domains/creator/selection/StudioSelectionMatchingPanel.tsx`
 - `src/domains/creator/StudioInspectorAsideBody.tsx`
 
 Figma는 같은 Properties, Fill, Stroke, Effect, Text properties, Font, Instance를 가진 레이어를 일괄 선택하는 흐름을 제공한다.
@@ -76,7 +76,7 @@ Figma는 같은 Properties, Fill, Stroke, Effect, Text properties, Font, Instanc
 
 관련 구현:
 
-- `src/domains/creator/studio-batch-rename.ts`
+- `src/domains/creator/workspace/batch-rename.ts`
 - `src/domains/creator/StudioInspectorBatchRenameSection.tsx`
 - `src/domains/creator/StudioInspectorMultiSelectionSection.tsx`
 

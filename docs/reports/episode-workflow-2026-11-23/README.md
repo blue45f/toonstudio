@@ -75,7 +75,7 @@ CLIP STUDIO PAINT EX에는 선·톤 변환, Procreate에는 필압·테이퍼 �
 | 오프라인 원고 | [소유자 미리보기](../../../apps/web/src/domains/creator/offline/StudioOfflineOwnerPreview.tsx), [서비스 워커 드로잉 캐시](../../../apps/web/src/app/service-worker/studio-service-worker-drawing-plan.ts) |
 | 보관함 → 최근 작화 | [현재 권한과 최근 원고 확인](../../../apps/web/src/domains/creator/studio-shell/useStudioRecentOwnerWork.ts), [계정별 이어가기 기록](../../../apps/web/src/domains/creator/offline/studio-recent-owner-work.ts) |
 | 펜 미리보기 → 기기 재열기 | [실제 화면에서 선 윤곽과 다시 연 RGBA 대조](../../../scripts/verify-studio-pen-render-roundtrip.mts) |
-| 휴대폰 메모 → 편집 | [검수 댓글을 편집 대상으로 변환](../../../apps/web/src/domains/creator/review-handoff/studio-review-editor-handoff.ts), [도착한 지점 표시](../../../apps/web/src/domains/creator/review-handoff/use-studio-comment-editor-focus.ts) |
+| 휴대폰 메모 → 편집 | [검수 댓글을 편집 대상으로 변환](../../../apps/web/src/domains/creator/review/handoff/studio-review-editor-handoff.ts), [도착한 지점 표시](../../../apps/web/src/domains/creator/review/handoff/use-studio-comment-editor-focus.ts) |
 | 3D 배경과 손선 | [현재 원고에 적용하는 코드](../../../apps/web/src/domains/creator/studio-cuttoon-editor/studio-cuttoon-bg3d-insert.ts), [6패스 삽입 중 손선 보존 검사](../../../apps/web/src/domains/creator/bg3d/studio-bg3d-six-pass-insert.test.ts) |
 | 승인본 납품 | [승인 원본의 권리 검사](../../../apps/api/src/modules/studio-project-graph/review-delivery/review-delivery-material-rights.ts), [승인 이미지·순서 대조와 발행](../../../apps/api/src/modules/studio-project-graph/review-delivery/review-delivery.service.ts), [검수·납품 PostgreSQL 통합 테스트](../../../apps/api/src/modules/studio-project-graph/studio-review-preview-producer.integration.test.ts) |
 | 캐릭터 편집 | [원고 셰이퍼의 표면 브러시](../../../apps/web/src/domains/creator/vrm/useStudioVrmSurfacePaintTool.ts), [텍스처 페인트 출력](../../../apps/web/src/domains/creator/vrm/studio-vrm-texture-paint-projection.ts), [자체 헤어 재생성](../../../tools/blender/character_kit/build_swept_hair_edition.py), [키트 판 무결성](../../../scripts/lib/character-kit-directory-files.mjs), [툰 윤곽 정책](../../../packages/studio-project-model/src/character-kit/quality-gate/outline-policy.ts) |
@@ -84,7 +84,7 @@ CLIP STUDIO PAINT EX에는 선·톤 변환, Procreate에는 필압·테이퍼 �
 
 새 헤어 단품은 glbforge의 데스크톱 예산을 통과했다. 전체 여성 베이스와 아틀리에 주인공은 각각 드로콜 10개와 18개로 같은 프로필의 예산 8개를 초과했다. 원고 셰이퍼의 하늘은 두 판본 모두 드로콜 21개, 비다양체 변 1개였다. 재킷 채색을 분리하면서 추정 텍스처 메모리는 51,949,075바이트에서 56,132,893바이트로 늘었다. 재킷 안에서 좌우 소매는 기존 대칭 UV를 사용한다.
 
-정식 원고 셰이퍼 검사에서는 데스크톱 GPU에서 투명 PNG 2048×1119와 4096×2237, PSD 2048×1119의 18개 레이어(래스터 12개)를 읽었다. PNG와 PSD 레이어를 다시 합성한 결과의 평균 알파 차이는 0이었다. 출력 취소 중 다운로드는 0건이었다. 320px와 390px에서 설정을 펴고 접는 여덟 상태를 확인했다. 한 예비 실행에서는 PNG와 PSD 높이가 1119px와 1090px로 달랐다. 최종 재실행은 규격과 합성 검사를 통과했지만 예비 실행의 차이는 원인을 확정하지 못했다. [셰이퍼 브라우저 검사](../../../scripts/verify-studio-character-shaper.mts)
+정식 원고 셰이퍼 검사에서는 데스크톱 GPU에서 투명 PNG 2048×1119와 4096×2237, PSD 2048×1119의 18개 레이어(래스터 12개)를 읽었다. PNG와 PSD 레이어를 다시 합성한 결과의 평균 알파 차이는 0이었다. 출력 취소 중 다운로드는 0건이었다. 320px와 390px에서 설정을 펴고 접는 여덟 상태를 확인했다. 한 예비 실행에서는 PNG와 PSD 높이가 1119px와 1090px로 달랐다. 최종 재실행은 규격과 합성 검사를 통과했지만 예비 실행의 차이는 원인을 확정하지 못했다. [셰이퍼 브라우저 검사](../../../scripts/verify-studio-character-sculpt.mts)
 
 ## 재검증 경로
 
@@ -106,7 +106,7 @@ pnpm exec vitest run apps/api/src/modules/studio-project-graph/studio-review-pre
 
 검수 메모를 “2컷에서 하늘을 손드는 포즈로 바꾸고 배경 카메라를 넓혀 주세요”로 바꾼 뒤 같은 원고에서 두 편집기를 이어서 열었다. 작가는 모델에 ‘손들어 인사’를 적용하고 배경 편집기에서 화각·선폭·톤·태양 그림자를 조정했다. 합성 배경에는 새 포즈의 인물이 들어갔고, 원고에는 숨긴 편집용 인물과 장면 연결이 남았다.
 
-예비 납품에서 서버는 83.295초에 수령을 기록했지만 ZIP을 풀어보니 인물 위치에 ‘이미지 에셋 오류’ 안내가 찍혀 있었다. 저장된 배경의 색과 일치한 표본이 660,866개 중 0개였다. 공동 편집의 숨김 변경을 새 이미지 참조로 잘못 읽었던 것이 원인이었다. 기존 공동 편집 판정을 재사용하고 화면에 보이는 자산 오류는 캡처 단계에서 중단하도록 고쳤다. Chromium의 실제 캔버스에서도 보이는 자산을 읽지 못하면 PNG 생성이 중단되고 원고 이미지 참조가 보존됐다. [공동 편집 이미지 판정](../../../apps/web/src/domains/creator/studio-work-asset-render-projection.ts) · [캡처 준비 검사](../../../apps/web/src/domains/creator/studio-capture-readiness.ts)
+예비 납품에서 서버는 83.295초에 수령을 기록했지만 ZIP을 풀어보니 인물 위치에 ‘이미지 에셋 오류’ 안내가 찍혀 있었다. 저장된 배경의 색과 일치한 표본이 660,866개 중 0개였다. 공동 편집의 숨김 변경을 새 이미지 참조로 잘못 읽었던 것이 원인이었다. 기존 공동 편집 판정을 재사용하고 화면에 보이는 자산 오류는 캡처 단계에서 중단하도록 고쳤다. Chromium의 실제 캔버스에서도 보이는 자산을 읽지 못하면 PNG 생성이 중단되고 원고 이미지 참조가 보존됐다. [공동 편집 이미지 판정](../../../apps/web/src/domains/creator/project/work-asset-render-projection.ts) · [캡처 준비 검사](../../../apps/web/src/domains/creator/workspace/capture-readiness.ts)
 
 수정 후 작가의 서버 원고를 다시 열고 2컷을 내보냈다. 독립 검사에서 숨긴 인물 영역 중 가장자리 보간에 민감하지 않은 660,866픽셀을 저장된 합성 원본과 비교했다. 모든 표본에서 8비트 색상 채널 차이가 1 이하였다. 1440×1660 PNG 세 장을 순서대로 복호화하자 요청한 2컷만 달라졌다. 세 컷의 손선 데이터와 1·3컷의 원고 요소·완성 픽셀은 그대로였다. 두 편집기 중 배경 편집기는 기기의 WebGL2 계속하기로 렌더했다. 2컷 인물 장면에는 같은 모델과 바뀐 포즈가 남았다.
 

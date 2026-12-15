@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useId, useMemo, useState, type CSSProperties, type ReactElement } from "react";
 
-import type { ShaperBodySliderValues } from "./studio-shaper-model";
+import type { ShaperBodySliderValues } from "./studio-sculpt-model";
 import type { StudioAsset3dMannequinPosePresetId } from "./studio-asset3d-character-lab-diorama-catalog";
-import { SHAPER_WEBTOON_UNIVERSE_PROFILES, blendShaperWebtoonUniverseProfiles, type ShaperWebtoonUniverseId } from "./studio-shaper-webtoon-customizer";
+import { SHAPER_WEBTOON_UNIVERSE_PROFILES, blendShaperWebtoonUniverseProfiles, type ShaperWebtoonUniverseId } from "./studio-sculpt-webtoon-customizer";
 import { STUDIO_ASSET3D_TURNTABLE_MULTIVIEW_METRICS, computeAsset3dTransparentCameraFit, evaluateAsset3dMultiViewFramePlan, solveAsset3dTwoBoneIk } from "./studio-asset3d-decal-ik-turntable-engine";
 import { STUDIO_ASSET3D_IDENTITY_MAP_ADJUSTMENT, STUDIO_ASSET3D_TEXTURE_BRUSH_DEFAULTS, evaluateAsset3dBumpSculptHeightScalar, evaluateAsset3dMapAdjustmentTexel, stepAsset3dPbrBrushSizeByKey } from "./studio-asset3d-map-adjust-bridge-dag-engine";
 import { createStudioAsset3dViewportHudState, type StudioAsset3dViewportHudState } from "./studio-asset3d-preview-inspector";

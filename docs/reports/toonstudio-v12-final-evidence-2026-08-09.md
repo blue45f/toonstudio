@@ -289,8 +289,8 @@ pnpm run verify:push
 
 pnpm exec vitest run packages/studio-engine-registry/src/__tests__/tournament-evidence.test.ts
 pnpm exec vitest run \
-  src/domains/creator/studio-autosave-opfs-session.test.ts \
-  src/domains/creator/studio-autosave-opfs-product-boundary.test.ts \
+  src/domains/creator/storage/autosave-opfs-session.test.ts \
+  src/domains/creator/storage/autosave-opfs-product-boundary.test.ts \
   src/domains/creator/studio-crdt-recovery-vault-sqlite.test.ts \
   src/domains/creator/studio-crdt-recovery-vault-sqlite-product-boundary.test.ts \
   src/domains/creator/studio-vrm-tracking-calibration-sqlite-repository.test.ts \
@@ -309,7 +309,7 @@ pnpm exec vitest run \
   tests/visual/renderer-tournament-browser-contract.test.ts \
   tests/visual/crdt-recovery-sqlite-opfs-browser-contract.test.ts \
   tests/visual/vrm-surface-brush-browser-contract.test.ts \
-  tests/visual/studio-v12-browser-qa-contract.test.ts \
+  tests/visual/studio-browser-qa-contract.test.ts \
   tests/visual/svg-vello-native.test.ts \
   tests/visual/tiledoc-webgpu-browser-contract.test.ts \
   tests/visual/large-scene-million-contract.test.ts \
@@ -384,19 +384,19 @@ provider 귀속 native CPU/GPU·texture/buffer peak는 production adapter와 Web
 - retained WebGPU filter: `tests/benchmarks/results/gpu-filter-retained-presentation.json`,
   `src/domains/creator/studio-gpu-filter-presentation.ts`,
   `src/domains/creator/studio-gpu-filter-apply.test.ts`,
-  `src/domains/creator/StudioKonvaImageNode.race.test.tsx`
+  `src/domains/creator/workspace/StudioKonvaImageNode.race.test.tsx`
 - WGSL pipeline cache: `tests/benchmarks/results/wgsl-pipeline-cache.json`,
   `tests/benchmarks/harness/wgsl-pipeline-cache-browser.ts`,
   `tests/benchmarks/harness/wgsl-pipeline-cache-browser-page.ts`,
-  `tests/visual/wgsl-pipeline-cache-browser-csp-contract.test.ts`,
+  `tests/visual/wgsl-pipeline-cache-browser-illustration-contract.test.ts`,
   `packages/studio-engine-registry/src/wgsl-pipeline-cache.ts`
 - revision-comparison Worker CSP boundary:
   `src/domains/creator/studio-revision-compare.worker-bootstrap.ts`,
   `src/domains/creator/studio-revision-compare-worker-client.ts`,
-  `src/domains/creator/studio-revision-compare-worker-csp.test.ts`
+  `src/domains/creator/workspace/revision-compare-worker-illustration.test.ts`
 - Living Ink: `tests/benchmarks/results/living-ink-probe.json`,
   `src/domains/creator/studio-living-ink-execution-protocol.test.ts`,
-  `src/domains/creator/studio-living-ink-webgl2-presentation.test.ts`,
+  `src/domains/creator/brush/living-ink-webgl2-presentation.test.ts`,
   `src/domains/creator/studio-living-ink-wgsl-shaders.test.ts`,
   `src/domains/creator/studio-living-ink-studio-coordinator.test.ts`,
   `src/domains/creator/studio-living-ink-live-draft-boundary.test.ts`
@@ -405,8 +405,8 @@ provider 귀속 native CPU/GPU·texture/buffer peak는 production adapter와 Web
   `tests/benchmarks/harness/custom-font-sqlite-opfs-browser.ts`
 - autosave OPFS reconciliation: `scripts/verify-studio-autosave-opfs-session.mts`,
   `scripts/verify-studio-autosave-opfs-session.test.ts`,
-  `src/domains/creator/studio-autosave-opfs-session.test.ts`,
-  `src/domains/creator/studio-autosave-opfs-product-boundary.test.ts`,
+  `src/domains/creator/storage/autosave-opfs-session.test.ts`,
+  `src/domains/creator/storage/autosave-opfs-product-boundary.test.ts`,
   `src/domains/creator/studio-storage-recovery-runtime.test.ts`
 - CRDT recovery SQLite: `src/domains/creator/studio-crdt-recovery-vault.ts`,
   `src/domains/creator/studio-crdt-recovery-vault-sqlite.test.ts`,
@@ -417,11 +417,11 @@ provider 귀속 native CPU/GPU·texture/buffer peak는 production adapter와 Web
   `tests/benchmarks/harness/crdt-recovery-sqlite-opfs-browser.ts`,
   `tests/visual/crdt-recovery-sqlite-opfs-browser-contract.test.ts`
 - 제품 기본 SQLite Worker:
-  `src/domains/creator/studio-local-database-worker-protocol.ts`,
-  `src/domains/creator/studio-local-database.worker.ts`,
-  `src/domains/creator/studio-local-database-worker-client.ts`,
-  `src/domains/creator/studio-local-database-worker-client.test.ts`,
-  `src/domains/creator/studio-local-database-runtime.ts`,
+  `src/domains/creator/workspace/local-database-worker-protocol.ts`,
+  `src/domains/creator/workspace/local-database.worker.ts`,
+  `src/domains/creator/workspace/local-database-worker-client.ts`,
+  `src/domains/creator/workspace/local-database-worker-client.test.ts`,
+  `src/domains/creator/workspace/local-database-runtime.ts`,
   `scripts/verify-studio-launch.mts`
 - VRM tracking calibration SQLite:
   `src/domains/creator/studio-vrm-tracking-calibration-sqlite-repository.ts`,
@@ -442,15 +442,15 @@ provider 귀속 native CPU/GPU·texture/buffer peak는 production adapter와 Web
   `tests/benchmarks/harness/vrm-surface-brush-browser.ts`,
   `tests/visual/vrm-surface-brush-browser-contract.test.ts`
 - owner-scoped UI SQLite:
-  `src/domains/creator/studio-workspace-sqlite-runtime.ts`,
+  `src/domains/creator/project/workspace-sqlite-runtime.ts`,
   `src/domains/creator/studio-workspace-sqlite-runtime.test.ts`,
   `src/domains/creator/studio-quick-access-integration.ts`,
-  `src/domains/creator/studio-draft-collaboration.ts`,
+  `src/domains/creator/workspace/draft-collaboration.ts`,
   `src/domains/creator/studio-ui-preferences-sqlite.ts`,
-  `src/domains/creator/studio-pro-draw-preferences-sqlite.ts`,
-  `src/domains/creator/studio-companion-window-preferences-sqlite.ts`,
-  `src/domains/creator/studio-reference-panel-preferences-sqlite.ts`,
-  `src/domains/creator/studio-watermark-preferences-sqlite.ts`
+  `src/domains/creator/workspace/draw-preferences-sqlite.ts`,
+  `src/domains/creator/workspace/companion-window-preferences-sqlite.ts`,
+  `src/domains/creator/workspace/reference-panel-preferences-sqlite.ts`,
+  `src/domains/creator/publishing/watermark-preferences-sqlite.ts`
 - SVG/Vello: `tests/benchmarks/results/vello-svg-native-browser.json`,
   `tests/visual/svg-vello-native.test.ts`
 - tiled/million-scale: `tests/benchmarks/results/tiledoc-webgpu-browser.json`,
@@ -461,8 +461,8 @@ provider 귀속 native CPU/GPU·texture/buffer peak는 production adapter와 Web
   `tests/visual/vrm-asset-sqlite-opfs-browser-contract.test.ts`,
   `tests/benchmarks/results/bg3d-libraries-sqlite-opfs-browser.json`,
   `tests/visual/bg3d-libraries-sqlite-opfs-browser-contract.test.ts`
-- `/studio` production browser QA: `tests/benchmarks/results/studio-v12-browser-qa.json`,
-  `tests/visual/studio-v12-browser-qa-contract.test.ts`
+- `/studio` production browser QA: `tests/benchmarks/results/studio-browser-qa.json`,
+  `tests/visual/studio-browser-qa-contract.test.ts`
 - ruby PDF/PSD: `docs/candidates/dialogue-ruby-export/benchmark-plan.md`,
   `src/domains/creator/studio-dialogue-ruby-export.test.ts`,
   `src/domains/creator/studio-canvaskit-pdf-vector.test.ts`,
@@ -472,7 +472,7 @@ provider 귀속 native CPU/GPU·texture/buffer peak는 production adapter와 Web
   `packages/studio-brush-platform/src/ink-modeler/THIRD_PARTY_INVENTORY.json`,
   `packages/studio-brush-platform/src/ink-mesh/THIRD_PARTY_INVENTORY.json`,
   `packages/studio-brush-platform/src/libmypaint/THIRD_PARTY_INVENTORY.json`
-- soak: `tests/benchmarks/results/soak-leak-regression-2026-08-08.json`,
+- soak: `tests/benchmarks/results/soak-leak-regression.json`,
   `tests/benchmarks/results/soak.json`
 
 ## Visual correctness results

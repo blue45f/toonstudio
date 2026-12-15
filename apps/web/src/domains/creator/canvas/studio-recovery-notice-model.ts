@@ -1,4 +1,4 @@
-import { studioDocumentHref } from "../studio-document-workspace";
+import { studioDocumentHref } from "../project/document-workspace";
 
 /** A new identity, without the old work, project or collaboration room parameters. */
 export function createStudioRecoveryNewDrawingHref(): string {

@@ -6,7 +6,7 @@ import { STUDIO_CLEAN_PEN_IMAGE_COPY } from "./studio-clean-pen-image-copy";
 import type { StudioCleanPenImageEditState } from "./studio-clean-pen-image-session";
 import { CLEAN_PEN_TEST_PNG, CLEAN_PEN_TEST_RESULT, CLEAN_PEN_TEST_STROKE } from "./studio-clean-pen-image-test-fixture";
 
-vi.mock("../useStudioModalSheet", () => ({ useStudioModalSheet: vi.fn() }));
+vi.mock("../workspace/useStudioModalSheet", () => ({ useStudioModalSheet: vi.fn() }));
 afterEach(cleanup);
 
 function props() {

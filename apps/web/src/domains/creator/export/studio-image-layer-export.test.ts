@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import type { PageState } from "../studio-page-state";
+import type { PageState } from "../project/page-state";
 import type { StudioPackageArchiveEntry } from "../studio-package-archive";
 import { exportStudioImageLayerAssets } from "./studio-image-layer-export";
 import { StudioImageLayerExportError, type StudioExportImageLayer } from "./studio-image-layer-export-contract";

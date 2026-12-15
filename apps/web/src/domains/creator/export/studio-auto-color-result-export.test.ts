@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { AUTO_COLOR_TEST_PNG, createAutoColorPairFixture } from "../fill/studio-auto-color-layer-pair-test-fixture";
 import type { ImageEl } from "../studio-element-model";
-import type { PageState } from "../studio-page-state";
+import type { PageState } from "../project/page-state";
 import type { StudioPackageArchiveEntry } from "../studio-package-archive";
 import { exportStudioAutoColorResultBundle } from "./studio-auto-color-result-export";
 import { StudioImageLayerExportError } from "./studio-image-layer-export-contract";

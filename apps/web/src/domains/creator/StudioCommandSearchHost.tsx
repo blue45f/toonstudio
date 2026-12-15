@@ -19,10 +19,10 @@ import {
   subscribeStudioCommandSearchFromAppShell,
 } from "@/shared/lib/studio-command-search-bridge";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
-import { getStudioCommandExecutionBindings } from "./studio-command-execution-registry";
+import { getStudioCommandExecutionBindings } from "./hardware/command-execution-registry";
 
 import { AiAssistLauncher } from "./ai/assist/AiAssistLauncher";
-import { STUDIO_ICON_SIZE, STUDIO_ICON_STROKE, studioChromeIconClass } from "./studio-chrome-ui";
+import { STUDIO_ICON_SIZE, STUDIO_ICON_STROKE, studioChromeIconClass } from "./workspace/chrome-ui";
 import {
   registerStudioCommandSearchHost, studioCommandSearchHostCount, subscribeStudioCommandSearchDeferredActions,
   subscribeStudioCommandSearchRequests, takeDeferredStudioCommandSearchAction,

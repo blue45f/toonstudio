@@ -22,8 +22,8 @@ import {
   type StudioDocumentStatus,
   type StudioDocumentWorkspace,
   type StudioProjectDocumentEntry,
-} from "../studio-project-document-store";
-import { markStudioProjectOpened } from "../studio-project-library-store";
+} from "../project/project-document-store";
+import { markStudioProjectOpened } from "../project/project-library-store";
 import { useStudioProjectDocuments } from "./useStudioProjectDocuments";
 import { formatNumber } from "@toonstudio/core/format";
 

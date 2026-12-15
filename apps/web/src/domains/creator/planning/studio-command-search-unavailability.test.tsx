@@ -7,14 +7,14 @@ import { StudioAllToolsCatalog } from "../StudioAllToolsCatalog";
 import {
   installStudioCommandExecutionBindings,
   resetStudioCommandExecutionBindingsForTests,
-} from "../studio-command-execution-registry";
+} from "../hardware/command-execution-registry";
 import { searchStudio } from "../studio-command-search";
 import { subscribeStudioCommandSearchRequests } from "../studio-help-center-channel";
 import { StudioCommandSearchDialog } from "../StudioCommandSearchDialog";
 import {
   StudioProjectCenterSearch,
   StudioProjectCenterSection,
-} from "../StudioProjectCenterSearch";
+} from "../project/StudioProjectCenterSearch";
 
 import {
   searchUnavailableStudioFeaturesForDocument,

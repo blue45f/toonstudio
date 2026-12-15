@@ -6,12 +6,12 @@ import { IDBFactory } from "fake-indexeddb";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { StudioAutosavePayload } from "../studio-autosave";
-import type { StudioProjectLibraryStorage } from "../studio-project-library-reader";
+import type { StudioProjectLibraryStorage } from "../project/project-library-reader";
 import {
   createStudioProject,
   readStudioProjectLibrary,
   updateStudioProjectThumbnailUrl,
-} from "../studio-project-library-store";
+} from "../project/project-library-store";
 import {
   buildStudioProjectThumbnailSvg,
   deleteStudioProjectThumbnail,
@@ -24,7 +24,7 @@ import {
   studioProjectThumbnailFingerprint,
   studioProjectThumbnailLocator,
   syncStudioProjectThumbnailAfterSave,
-} from "../studio-project-thumbnail";
+} from "../project/project-thumbnail";
 
 function memoryStorage(): StudioProjectLibraryStorage {
   const map = new Map<string, string>();

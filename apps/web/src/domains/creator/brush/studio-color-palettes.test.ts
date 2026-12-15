@@ -9,7 +9,7 @@ import {
   pushRecentColor,
   readRecentColors,
   storeRecentColors,
-} from "../studio-color-palettes";
+} from "../color/color-palettes";
 
 // 휘도(0.299r + 0.587g + 0.114b) — 듀오톤 shadow/highlight 명암 검증용.
 const luminance = (hex: string): number => {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { resolveStudioWorkspacePanelLayoutVisibility } from "../studio-workspace-presentation-layout";
+import { resolveStudioWorkspacePanelLayoutVisibility } from "../project/workspace-presentation-layout";
 
 describe("studio workspace panel layout visibility", () => {
   it("hides both docks in canvas-only mode", () => {

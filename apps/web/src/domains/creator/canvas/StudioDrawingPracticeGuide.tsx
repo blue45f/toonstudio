@@ -2,12 +2,12 @@ import { useEffect, useRef, useState } from "react";
 import { Group, Image as KImage, Transformer } from "react-konva/lib/ReactKonvaCore";
 
 import { studioKonvaRuntime as KonvaRuntime } from "../render/studio-konva-runtime";
-import { registerStudioDrawingPracticeCaptureExclusion } from "../studio-drawing-practice-runtime";
+import { registerStudioDrawingPracticeCaptureExclusion } from "../drawing/drawing-practice-runtime";
 
 import type {
   StudioDrawingPracticeDocument,
   StudioDrawingPracticeView,
-} from "../studio-drawing-practice-document";
+} from "../drawing/drawing-practice-document";
 import type Konva from "konva";
 
 export interface StudioDrawingPracticeGuideProps {

@@ -137,7 +137,7 @@
         "knownImportOnlyEquivalent": false
       },
       {
-        "path": "apps/web/src/domains/creator/studio-smart-shape-copy.ts",
+        "path": "apps/web/src/domains/creator/workspace/smart-shape-copy.ts",
         "bytes": 1982,
         "mode": "0o644",
         "sha256": "96ea285855ced080b18bb946a5f8be5446964c39f576416e47c3e3f9358edeeb",
@@ -166,7 +166,7 @@
     "movedOrRemovedUntrackedPaths": [
       "apps/web/src/domains/creator/ai/studio-scenario-image-generation.test.ts",
       "apps/web/src/domains/creator/studio-smart-shape-copy.test.ts",
-      "apps/web/src/domains/creator/studio-smart-shape-copy.ts"
+      "apps/web/src/domains/creator/workspace/smart-shape-copy.ts"
     ],
     "finishedAt": "2026-09-08T15:18:38.319523+00:00"
   }

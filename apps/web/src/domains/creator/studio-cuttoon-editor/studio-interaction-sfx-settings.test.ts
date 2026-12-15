@@ -5,7 +5,7 @@ import {
   parseInteractionSfxSettings,
   serializeInteractionSfxSettings,
   STUDIO_INTERACTION_SFX_DEFAULT_VOLUME,
-} from "../studio-interaction-sfx-settings";
+} from "../workspace/interaction-sfx-settings";
 
 describe("studio-interaction-sfx-settings", () => {
   it("기본값은 켜짐·낮은 볼륨·전 카테고리 켜짐이다", () => {

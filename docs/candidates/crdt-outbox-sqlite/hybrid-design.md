@@ -20,7 +20,7 @@ local Yjs update
        count pending rows + SUM(payload_bytes)
        INSERT pending row
      COMMIT
-  -> ordered publish/retry
+  -> ordered publishing/quick-publish/retry
   -> authoritative server ACK
   -> BEGIN IMMEDIATE
        INSERT/retain ACK tombstone

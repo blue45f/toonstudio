@@ -5,12 +5,12 @@ import {
   createStudioBundleImageRecord, filterStudioBundleAssets, isStudioBundleAssetEligibleForSelection,
   loadStudioBundleCatalog, STUDIO_BUNDLE_CATEGORY_LABELS, studioBundleAssetUrl,
   type StudioBundleAsset, type StudioBundleAssetKind,
-} from "./studio-bundle-asset-delivery";
-import { useStudioModalSheet } from "./useStudioModalSheet";
+} from "./workspace/bundle-asset-delivery";
+import { useStudioModalSheet } from "./workspace/useStudioModalSheet";
 import { saveStudioBundleToPersonalLibrary } from "./catalog/studio-bundle-personal-library-save";
 import { resolveStudioAssetLibraryErrorFromCause } from "./status-i18n/studio-producer-error-i18n-asset-library";
 
-import type { StudioAsset } from "./studio-asset-library";
+import type { StudioAsset } from "./assets/asset-library";
 
 import { useDebouncedValue } from "@/shared/hooks/use-debounced-value";
 

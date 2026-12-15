@@ -1,4 +1,4 @@
-import type { StudioDocumentWorkspaceId } from "../studio-document-workspace";
+import type { StudioDocumentWorkspaceId } from "../project/document-workspace";
 
 export interface StudioDocumentWindowPreset {
   readonly id: string;

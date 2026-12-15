@@ -22,7 +22,7 @@ import {
   STUDIO_HUMANOID_BONE_NAMES,
   getStudioHumanoidBoneDescriptor,
   type StudioHumanoidBoneName,
-} from "../studio-humanoid-bones";
+} from "./humanoid-bones";
 
 import { isStudioAuthoredAttachment, isStudioVrmCustomPart } from "./studio-vrm-authored-attachment";
 import {

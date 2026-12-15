@@ -6,12 +6,12 @@ import {
   isStudioCompanionReferenceControl,
   isStudioCompanionReferencePreviewFrame,
   isStudioCompanionReferenceProjection,
-} from "../studio-companion-reference-projection";
+} from "../workspace/companion-reference-projection";
 import {
   isStudioCompanionNavigatorFrame,
   isStudioCompanionReviewControl,
   isStudioCompanionReviewProjection,
-} from "../studio-companion-review-projection";
+} from "../workspace/companion-review-projection";
 import {
   STUDIO_COMPANION_COMMANDS,
   STUDIO_COMPANION_DENSITIES,

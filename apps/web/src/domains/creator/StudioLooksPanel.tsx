@@ -14,10 +14,10 @@ import {
   isStudioEffectFavorite,
   type StudioEffectFavoriteState,
   type StudioEffectId,
-} from "./studio-effect-favorites";
+} from "./workspace/effect-favorites";
 import { STUDIO_LOOK_STRENGTH_RANGE } from "./filter/studio-look-strength";
 import { STUDIO_LOOK_STRENGTH_I18N_KO } from "./filter/studio-look-strength-i18n";
-import { STUDIO_LOOKS, type StudioLook, type StudioLookCategory } from "./studio-looks";
+import { STUDIO_LOOKS, type StudioLook, type StudioLookCategory } from "./workspace/looks";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useT } from "@/shared/lib/i18n";

@@ -4,8 +4,8 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { MemoryRouter } from "react-router-dom";
 
-import { StudioDialogueSuggestPanel } from "../StudioDialogueSuggestPanel";
-import { StudioPaletteSuggestPanel } from "../StudioPaletteSuggestPanel";
+import { StudioDialogueSuggestPanel } from "../lettering/StudioDialogueSuggestPanel";
+import { StudioPaletteSuggestPanel } from "../color/StudioPaletteSuggestPanel";
 
 afterEach(() => cleanup());
 

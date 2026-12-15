@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { createStudioResvgSvgProvider } from "../studio-resvg-svg-provider";
+import { createStudioResvgSvgProvider } from "../workspace/resvg-svg-provider";
 
 /**
  * SVG 살균 정규식의 최악 입력 시간 회귀 테스트(CodeQL js/polynomial-redos).

@@ -17,7 +17,7 @@ pnpm exec vitest run \
   src/domains/creator/studio-marketplace-library-sqlite-repository.test.ts \
   src/domains/creator/studio-marketplace-packages.test.ts \
   src/domains/creator/StudioOriginalAssetMarketplacePanel.test.tsx \
-  src/domains/creator/studio-v12-data-discard-policy.test.ts
+  src/domains/creator/workspace/data-discard-policy.test.ts
 ```
 
 ## 승격 유지 게이트

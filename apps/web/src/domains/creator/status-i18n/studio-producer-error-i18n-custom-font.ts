@@ -17,7 +17,7 @@ import {
   registerI18nLocaleEntries,
   resolveTranslationForDisplay,
 } from "@/shared/lib/i18n";
-import type { StudioCustomFontRepositoryErrorDetail } from "../studio-custom-font-sqlite-opfs-repository";
+import type { StudioCustomFontRepositoryErrorDetail } from "../workspace/custom-font-sqlite-opfs-repository";
 
 function resolveProducerError(
   key: string,

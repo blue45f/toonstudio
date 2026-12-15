@@ -10,12 +10,12 @@ import {
 } from "@toonstudio/studio-brush-platform";
 import { beforeAll, describe, expect, it } from "vitest";
 
-import { importCspToolFile } from "../../packages/studio-format-gateway/src/csp-sut";
 import { importKritaBundle } from "../../packages/studio-format-gateway/src/krita-bundle";
+import { importCspToolFile } from "../../packages/studio-format-gateway/src/sut-brush";
 import {
   buildAuthoredSutFixture,
   readAuthoredSutWithNodeSqlite,
-} from "../corpus/formats/csp-sut-fixtures";
+} from "../corpus/formats/illustration-sut-fixtures";
 import {
   buildKritaBundleFixture,
   inflateFixtureRaw,

@@ -33,7 +33,7 @@ import { studioVrmBodyUnit } from "./studio-vrm-humanoid-body-frame";
 import { computeWeldedSmoothNormals } from "./studio-vrm-humanoid-mesh-geometry";
 import { STUDIO_VRM_RIG_BONES, type StudioVrmRig } from "./studio-vrm-humanoid-rig";
 
-import type { StudioHumanoidBoneName } from "../studio-humanoid-bones";
+import type { StudioHumanoidBoneName } from "./humanoid-bones";
 import type { StudioVrmExportPrimitive } from "./studio-vrm-export-plan";
 import type { StudioVrmSkirtRig } from "./studio-vrm-generate-skirt-rig";
 import type { StudioVrmHairRig } from "./studio-vrm-hair-rig";

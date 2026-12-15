@@ -11,7 +11,7 @@ import {
   STUDIO_HYBRID_DCC_RECOVERY_TIMEOUT_MS,
   type StudioHybridDccPersistenceUiState,
   type StudioHybridDccWorkspacePersistence,
-} from "../studio-page-editor-types";
+} from "../project/page-editor-types";
 
 import type { StudioHybridDccWorkspace } from "../hybrid-dcc/studio-hybrid-dcc-workspace";
 

@@ -3,7 +3,7 @@ import { createRequire } from "node:module";
 
 import { describe, expect, it } from "vitest";
 
-import { planOilBrushDabs } from "../studio-fx-brush";
+import { planOilBrushDabs } from "../workspace/fx-brush";
 import { exportPageToSvg } from "../export/studio-svg-export";
 import { STUDIO_OIL_IMPASTO_RELIEF_SHADOW_COLOR } from "./studio-oil-ribbon-impasto-relief";
 

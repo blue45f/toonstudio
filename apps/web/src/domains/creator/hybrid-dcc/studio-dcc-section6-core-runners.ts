@@ -133,7 +133,7 @@ import {
 import { applyStudioSculptStroke } from "./studio-hybrid-sculpt-kernel";
 
 import type { StudioDccKernelResult } from "./studio-dcc-section6-domain-kernels";
-import type { StudioOpfsRecoveryJournalAdapter } from "../studio-opfs-recovery-journal";
+import type { StudioOpfsRecoveryJournalAdapter } from "../storage/opfs-recovery-journal";
 
 /** In-memory OPFS adapter for DOC-004 journal recovery exercise. */
 class Section6CoreOpfsAdapter implements StudioOpfsRecoveryJournalAdapter {

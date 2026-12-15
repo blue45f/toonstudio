@@ -1,8 +1,8 @@
 import { beforeAll, describe, expect, it } from "vitest";
 
 import { exportPageToSvg } from "../export/studio-svg-export";
-import { BRUSH_PRESETS, type BrushPreset } from "../studio-brush";
-import { loadStudioPerfectFreehandStroker } from "../studio-perfect-freehand";
+import { BRUSH_PRESETS, type BrushPreset } from "./brush";
+import { loadStudioPerfectFreehandStroker } from "../workspace/perfect-freehand";
 
 import {
   DEFAULT_STUDIO_BRUSH_SNAPSHOT,

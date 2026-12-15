@@ -14,12 +14,12 @@ import {
   STUDIO_BG3D_HERO_V1_ENTRIES,
   type Bg3dHeroDeviceTier,
   type StudioBg3dHeroV1SceneEntry,
-} from "./studio-bg3d-hero-v1-catalog-entries";
+} from "./studio-bg3d-hero-catalog-entries";
 import {
   STUDIO_BG3D_ENVIRONMENT_ASSETS_HERO_ALL_MOBILE,
   STUDIO_BG3D_HERO_ALL_ENTRIES,
   type StudioBg3dHeroV2SceneEntry,
-} from "./studio-bg3d-hero-v2-catalog-entries";
+} from "./studio-bg3d-hero-catalog-entries-bg3d";
 
 export type StudioBg3dHeroSceneEntry = StudioBg3dHeroV1SceneEntry | StudioBg3dHeroV2SceneEntry;
 

@@ -10,7 +10,7 @@ import { describe, expect, it } from "vitest";
 import {
   cameraViewMatrix,
   renderAnimationFrames,
-} from "../studio-animation-production";
+} from "../timeline/animation-production";
 
 import type {
   AnimationGraphIR,

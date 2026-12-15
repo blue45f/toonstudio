@@ -3,29 +3,29 @@ import { insertStudioEditableFrame, withStudioProceduralSvgSource, type StudioEd
 import type { StudioSmartEditorAsset } from "./lettering/studio-smart-editor-insertion";
 import type { StudioEditableFrameSource } from "@toonstudio/contracts/studio-authoring-geometry";
 import { useStudioMobileSheetTransition } from "./studio-cuttoon-editor/runtime/useStudioMobileSheetTransition";
-import { enterStudioSelectionTransform } from "./studio-transform-entry";
-import { preloadStudioAssetToolPopoverBody } from "./studio-tool-belt-lazy-ui";
+import { enterStudioSelectionTransform } from "./selection/transform-entry";
+import { preloadStudioAssetToolPopoverBody } from "./workspace/tool-belt-lazy-ui";
 import "./studio-host-status-i18n";
 import { hostErrorText } from "./status-i18n/studio-host-reason-i18n";
 import { resolveStudioShortcutAnnouncement } from "./status-i18n/studio-producer-error-i18n-shortcut";
 import { resolveStudioVectorFillPlanFailure, resolveStudioVectorReferenceErrorFromCause } from "./status-i18n/studio-producer-error-i18n-vector";
 import { getActiveI18nLocale, translateBilingualValueForActiveLocale, useBilingualI18nRevision } from "@/shared/lib/i18n-bilingual-copy";
 import { useUserAi, userAiLegacySettings } from "@/shared/ai/user-ai-store";
-import { applyStudioTaskWorkspace, studioTaskWorkspaceId } from "./studio-task-workspace";
-import { readStudioLocalCanvasSeed, studioLocalCanvasSeedPage } from "./studio-local-canvas-seed";
-import { readStudioLaunchPrimaryTool } from "./studio-launch-mode";
-import { resolvePixelSelectionSceneTarget } from "./studio-pixel-selection-scene-target";
+import { applyStudioTaskWorkspace, studioTaskWorkspaceId } from "./workspace/task-workspace";
+import { readStudioLocalCanvasSeed, studioLocalCanvasSeedPage } from "./workspace/local-canvas-seed";
+import { readStudioLaunchPrimaryTool } from "./workspace/launch-mode";
+import { resolvePixelSelectionSceneTarget } from "./workspace/pixel-selection-scene-target";
 import { selectStudioLiveStrokeMedia, studioHokusaiLiveStrokeSelected } from "./live/studio-live-stroke-media-selection";
 import { useStudioMaterialBrushRequest } from "./brush/useStudioMaterialBrushRequest";
-import { createStudioAutosaveSnapshotFence, studioEmptyAutosaveNeedsTombstone } from "./studio-autosave-snapshot-fence";
-import { useStudioAdjustmentLayerCommands } from "./useStudioAdjustmentLayerCommands";
+import { createStudioAutosaveSnapshotFence, studioEmptyAutosaveNeedsTombstone } from "./storage/autosave-snapshot-fence";
+import { useStudioAdjustmentLayerCommands } from "./filter/useStudioAdjustmentLayerCommands";
 import { StudioColorProofProvider } from "./color/StudioColorProofContext";
-import { applyStudioBundleSourcePatch, createStudio2dCanvasImage, studioBundleFrameBackgroundPatch } from "./studio-2d-source-size";
+import { applyStudioBundleSourcePatch, createStudio2dCanvasImage, studioBundleFrameBackgroundPatch } from "./workspace/studio-2d-source-size";
 import { useStudioSmartShapeEditing } from "./useStudioSmartShapeEditing";
-import { useStudioRecentColors } from "./useStudioRecentColors";
+import { useStudioRecentColors } from "./workspace/useStudioRecentColors";
 import { readStudioColorHistoryScope, studioRecentColorOwnerScope, subscribeStudioColorHistoryScope } from "./color/studio-color-history-scope";
 import { useWatchRemoteCanvasBridge } from "./studio-cuttoon-editor/use-watch-remote-canvas-bridge";
-import { copyStudioSmartShapeSnapshot } from "./studio-smart-shape-copy";
+import { copyStudioSmartShapeSnapshot } from "./workspace/smart-shape-copy";
 /** Editor host extracted from the /studio page entry.
  * StudioPage.tsx stays the route-facing re-export so the lazy Studio chunk
  * still starts at that path; this file owns remaining editor session logic.
@@ -64,7 +64,7 @@ import { removeReferenceAttachment, type StudioAiReferenceAttachment } from "./a
 import {
   createInteractionSfxPlayer,
   type StudioInteractionSfxPlayer,
-} from "./studio-interaction-sfx-play";
+} from "./workspace/interaction-sfx-play";
 import {
   DEFAULT_STUDIO_AI_IMAGE_SIZE,
   generateBackgroundImage,
@@ -153,7 +153,7 @@ import {
   discardStudioRetainedStrokeRedo, prepareStudioPendingStrokeCommitPage,
   restoreStudioRetainedStrokeCommitBatch, resumeStudioRetainedStrokeHistory,
   undoStudioRetainedStrokeHistory,
-} from "./studio-retained-stroke-history";
+} from "./workspace/retained-stroke-history";
 import { acquireStudioCatalogInputRecoveryRepository, serializeStudioCatalogInputRecovery, restoreStudioCatalogInputRecovery } from "./brush/studio-pending-catalog-input-persistence";
 import { StudioPendingCatalogInput, type StudioBrushSelectionLifecycle } from "./brush/studio-pending-catalog-input";
 import { bindStudioBg3dRenderedImage, studioBg3dInsertLoader } from "./studio-cuttoon-editor/runtime/loadStudioBg3dInsertRuntime";
@@ -161,7 +161,7 @@ import {
   bindStudioAdvancedFillRun,
   bindStudioLassoFillRun,
 } from "./studio-cuttoon-editor/studio-cuttoon-advanced-fill-run";
-import type { StudioLassoFillDragSession } from "./studio-lasso-fill-gesture";
+import type { StudioLassoFillDragSession } from "./selection/lasso-fill-gesture";
 import { bindStudioCuttoonStagePointers } from "./studio-cuttoon-editor/studio-cuttoon-stage-pointers";
 import { triggerStudioUiMicroFoleyIfLoaded } from "./studio-cuttoon-editor/studio-foley-tool-gesture";
 import { bindStudioDrawLiveSurfaces } from "./studio-cuttoon-editor/studio-live-surface-start";
@@ -194,7 +194,7 @@ import { useStudioDocumentMutationSetter } from "./studio-cuttoon-editor/runtime
 import { useStudioMenuPopoverDismiss } from "./studio-cuttoon-editor/runtime/useStudioMenuPopoverDismiss";
 import { useStudioHistoryDurability } from "./studio-cuttoon-editor/runtime/useStudioHistoryDurability";
 import { useStudioHistoryRetention } from "./studio-cuttoon-editor/runtime/useStudioHistoryRetention";
-import { useStudioRejectedStrokeRecords } from "./use-studio-reliability-status";
+import { useStudioRejectedStrokeRecords } from "./workspace/use-studio-reliability-status";
 import { useStudioPageHistorySnapshots } from "./studio-cuttoon-editor/runtime/useStudioPageHistorySnapshots";
 import { useStudioUnifiedHistoryJournal } from "./studio-cuttoon-editor/runtime/useStudioUnifiedHistoryJournal";
 import { useStudioDocumentScopedInitialToolSync } from "./studio-cuttoon-editor/studio-document-tool-isolation";
@@ -207,7 +207,7 @@ import {
   useStudioSharedDocumentRevalidation,
 } from "./studio-cuttoon-editor/runtime/useStudioSharedDocumentRevalidation";
 import { useStudioBg3dRoutedEntry } from "./studio-cuttoon-editor/runtime/useStudioBg3dRoutedEntry";
- import { useStudioPageClipboard } from "./studio-page-clipboard-controller";
+ import { useStudioPageClipboard } from "./project/page-clipboard-controller";
 import { useStudioPageViewControls } from "./canvas/studio-page-view-controller";
 import { studioPageSequenceOpenByDefault, useStudioPageManagement } from "./page/studio-page-management-controller";
 import { useStudioVectorNodeBubbleEdit } from "./vector/studio-node-bubble-edit-controller";
@@ -215,44 +215,44 @@ import { useStudioCropPanelSplitTools } from "./canvas/studio-crop-panel-split-c
 import { useStudioCheckpoints } from "./checkpoint/studio-checkpoints-controller";
 import { useStudioTemplateLayout } from "./template/studio-template-layout-controller";
 import { useStudioSelectionTransform } from "./selection/studio-selection-transform-controller";
-import { useStudioQuickComic } from "./comipo/studio-quick-comic-controller";
+import { useStudioQuickComic } from "./quick-comic-stamps/studio-quick-comic-controller";
 import { StudioCuttoonEditorView } from "./studio-cuttoon-editor/StudioCuttoonEditorView";
-import { createStudioScopedHistory, routeStudioCompanionHistory } from "./studio-collab/studio-scoped-history";
-import { canStartStudioScopedDrawing, type StudioScopedCanvasBoundary } from "./studio-collab/studio-scoped-drawing-boundary";
-import { useStudioScopedDraftSaveState } from "./studio-collab/studio-scoped-draft-save";
+import { createStudioScopedHistory, routeStudioCompanionHistory } from "./team-collab/studio-scoped-history";
+import { canStartStudioScopedDrawing, type StudioScopedCanvasBoundary } from "./team-collab/studio-scoped-drawing-boundary";
+import { useStudioScopedDraftSaveState } from "./team-collab/studio-scoped-draft-save";
 import { applyStudioBg3dInsertResult, applyStudioVrmInsertResult } from "./contracts/studio-3d-insert-controller";
 import {
   planStudioActiveStrokeUnmountRecovery,
   runStudioDrawingUnmountLifecycle,
   studioActiveStrokeRecoveryFingerprint,
   type StudioActiveStrokePointerType,
-} from "./studio-active-stroke-lifecycle";
+} from "./workspace/active-stroke-lifecycle";
 import { resolveStudioActiveToolCommandId } from "./studio-active-tool-command";
-import { resolveStudioAdvancedFillEntry } from "./studio-advanced-fill-entry";
+import { resolveStudioAdvancedFillEntry } from "./fill/advanced-fill-entry";
 import {
   DEFAULT_STUDIO_ADVANCED_FILL_SETTINGS,
   type StudioAdvancedFillSettings,
-} from "./studio-advanced-fill-settings";
+} from "./fill/advanced-fill-settings";
 import type { StudioAdvancedFillTapGesture } from "./studio-advanced-fill-tap";
 import type {
   ColorDropGestureView,
   ColorDropSession,
 } from "./studio-colordrop-gesture";
-import type { StudioAdvancedRuler } from "./studio-advanced-ruler-document";
-import type { StudioAdvancedRulerSnapState } from "./studio-advanced-ruler-snap";
+import type { StudioAdvancedRuler } from "./workspace/advanced-ruler-document";
+import type { StudioAdvancedRulerSnapState } from "./workspace/advanced-ruler-snap";
 import {
   clampGlobalFrameIndex,
   hasTrack,
   normalizeAnimationTimelineDoc,
-} from "./studio-anim-tracks";
+} from "./timeline/anim-tracks";
 import {
   normalizeStudioAssetFavoriteState,
   removeStudioAssetFavorite,
   toggleStudioAssetFavorite,
   type StudioAssetFavoriteId,
   type StudioAssetFavoriteState,
-} from "./studio-asset-favorites";
-import { studioTransferCanInsert, studioTransferHasFiles } from "./studio-asset-transfer";
+} from "./assets/asset-favorites";
+import { studioTransferCanInsert, studioTransferHasFiles } from "./assets/asset-transfer";
 import { clearStudioDropIndicator, handleStudioCanvasDragLeave, handleStudioCanvasDragOver } from "./canvas/studio-canvas-drop-feedback";
 import type { StudioCanvasDropImportPlan } from "./canvas/studio-canvas-drop-import";
 import {
@@ -267,29 +267,29 @@ import {
   type StudioAutosavePayload,
   type StudioPendingStrokeDurabilityReason,
 } from "./studio-autosave";
-import { createStudioAutosaveBusyRetry } from "./studio-autosave-busy-retry";
-import { studioAutosaveLeadershipAllowsLocalEdit } from "./studio-autosave-document-leader";
-import { studioAutosaveDocumentBusy } from "./studio-autosave-opfs-error";
-import { createStudioSaveSyncSignalStore } from "./studio-save-sync-signals";
+import { createStudioAutosaveBusyRetry } from "./storage/autosave-busy-retry";
+import { studioAutosaveLeadershipAllowsLocalEdit } from "./storage/autosave-document-leader";
+import { studioAutosaveDocumentBusy } from "./storage/autosave-opfs-error";
+import { createStudioSaveSyncSignalStore } from "./workspace/save-sync-signals";
 import { useStudioSaveSyncSignalWiring } from "./studio-cuttoon-editor/runtime/useStudioSaveSyncSignalWiring";
 import { StudioFormalSaveDialogMount as StudioFormalSaveDialog } from "./save-first/StudioFormalSaveDialogMount";
-import { studioReviewCaptureSaveNavigation } from "./review-capture/studio-review-capture-navigation";
-import { useStudioReviewCaptureHost } from "./review-capture/useStudioReviewCaptureHost";
-import { useStudioCommentEditorFocus } from "./review-handoff/use-studio-comment-editor-focus";
+import { studioReviewCaptureSaveNavigation } from "./review/capture/studio-review-capture-navigation";
+import { useStudioReviewCaptureHost } from "./review/capture/useStudioReviewCaptureHost";
+import { useStudioCommentEditorFocus } from "./review/handoff/use-studio-comment-editor-focus";
 import { isStudioCommentAnchorValidInPages } from "./studio-cuttoon-editor/studio-comment-anchor-validity";
 import { resolveStudioEditorExplicitSaveAction } from "./save-first/studio-editor-save-policy";
 import type { StudioProjectPackageSaveTarget } from "./save-first/studio-project-package";
 import { studioSaveProfileForProject } from "./save-first/studio-save-profile";
-import { readStudioProjectLibrary } from "./studio-project-library-reader";
+import { readStudioProjectLibrary } from "./project/project-library-reader";
 import { readStudioBg3dHistoryTarget, resolveStudioBg3dHistoryTarget, studioBg3dLayerEditSource } from "./studio-cuttoon-editor/runtime/studio-bg3d-layer-resume";
-import { BRAND_KIT_LOGO_MASTER_ID, placeBrandKitLogo, type BrandKit } from "./studio-brand-kit";
+import { BRAND_KIT_LOGO_MASTER_ID, placeBrandKitLogo, type BrandKit } from "./workspace/brand-kit";
 import {
   BRUSH_PRESETS,
   resolveStudioBrushPresetDrawMode,
   resolveStudioBrushPresetOperation,
   type BrushPreset,
   type StudioToolOperation,
-} from "./studio-brush";
+} from "./brush/brush";
 import {
   bubbleShapePointHandles,
   computeBubbleShapeGeometry,
@@ -304,26 +304,26 @@ import {
 import { recordStudioHotPathRender } from "./canvas/studio-canvas-shared-runtime";
 import { resolveStudioCanvasPresetSize } from "./canvas/studio-canvas-size";
 import { applyStudioPageCanvasSize, studioPageCanvasWidth, studioPageCanvasSizeError, type StudioPageCanvasSize } from "./canvas/studio-page-canvas-size";
-import { studioPostCorrectionRunsDuringPointerContact, type StudioCausalPostCorrectionState } from "./studio-causal-post-correction";
+import { studioPostCorrectionRunsDuringPointerContact, type StudioCausalPostCorrectionState } from "./workspace/causal-post-correction";
 import {
   normalizeStudioCharacterBible,
   type StudioCharacterBible,
 } from "./studio-character-bible";
-import { svgToDataUrl } from "./studio-characters";
-import { STUDIO_ICON_SIZE, STUDIO_ICON_STROKE, studioChromeIconClass } from "./studio-chrome-ui";
-import { deleteSavedClipInMemory, prepareStudioSavedClipElements, upsertSavedClipInMemory, type StudioClip } from "./studio-clips";
+import { svgToDataUrl } from "./contracts/character-model";
+import { STUDIO_ICON_SIZE, STUDIO_ICON_STROKE, studioChromeIconClass } from "./workspace/chrome-ui";
+import { deleteSavedClipInMemory, prepareStudioSavedClipElements, upsertSavedClipInMemory, type StudioClip } from "./workspace/clips";
 import {
   COLOR_RANGE_FUZZINESS_DEFAULT,
   type ColorRangeSample,
 } from "./studio-color-range";
-import { clampWheelCenter } from "./studio-color-wheel";
+import { clampWheelCenter } from "./color/color-wheel";
 import {
   createStudioCommentThreadSessionState,
   projectStudioCommentThreadSession,
   reduceStudioCommentThreadSession,
   selectStudioCommentThreadSessionSourceThreads,
   type StudioCommentThreadSessionCloseReason,
-} from "./studio-comment-thread-session";
+} from "./review/comment-thread-session";
 import {
   addStudioCommentThread,
   createEmptyStudioCommentsDocument,
@@ -335,22 +335,22 @@ import {
   type StudioCommentAnchor,
   type StudioCommentThread,
   type StudioCommentsDocument,
-} from "./studio-comments";
+} from "./review/comments";
 import {
   transitionStudioCommittedInkHandoffHead,
   type StudioCommittedInkAuthorityEvidence,
   type StudioCommittedInkSurfaceCounts,
   type StudioCommittedInkSurfaceHandoff,
   type StudioCommittedInkVisibleDrawReceipt,
-} from "./studio-committed-ink-handoff-coordinator";
-import type { StudioCommittedInkRetainedRetryState } from "./studio-committed-ink-release-retry";
+} from "./workspace/committed-ink-handoff-coordinator";
+import type { StudioCommittedInkRetainedRetryState } from "./workspace/committed-ink-release-retry";
 import {
   appendStudioCommittedInkHandoff,
-} from "./studio-skia-committed-ink-bridge";
-import { useStudioSkiaCommittedInkHostRuntime } from "./use-studio-skia-committed-ink-host-runtime";
-import { createStudioCommunityAssetCredit } from "./studio-community-asset-license";
-import { executeStudioCompanionToolCommand } from "./studio-companion-tool-command-executor";
-import { type StudioContinuityIssue } from "./studio-continuity";
+} from "./render/skia-committed-ink-bridge";
+import { useStudioSkiaCommittedInkHostRuntime } from "./render/use-studio-skia-committed-ink-host-runtime";
+import { createStudioCommunityAssetCredit } from "./workspace/community-asset-license";
+import { executeStudioCompanionToolCommand } from "./workspace/companion-tool-command-executor";
+import { type StudioContinuityIssue } from "./project/continuity";
 import {
   commitPendingStrokeBatchForAdmission,
 } from "./live/studio-live-ink-lane-admission";
@@ -358,13 +358,13 @@ import { useStudioCollaborationWiring } from "./live/studio-collaboration-wiring
 import { studioDrawElementToCrdtStroke } from "./live/studio-crdt-draw-bridge";
 import { StudioCrdtLiveStrokePublisher } from "./live/studio-crdt-live-stroke-publisher";
 import { readStudioCreatorWorkProject } from "./studio-creator-work-project";
-import { initialCropRect } from "./studio-crop";
-import { confirmStudioDestructiveAction } from "./studio-destructive-action-preview";
+import { initialCropRect } from "./selection/crop";
+import { confirmStudioDestructiveAction } from "./workspace/destructive-action-preview";
 import {
   settleStudioDestructiveCommit,
   studioClearLivingInkRequest,
   studioRemoveEmeresUnderlaysRequest,
-} from "./studio-destructive-command-catalog";
+} from "./workspace/destructive-command-catalog";
 import {
   applyDialogueTextEdit,
   applyReplacePlanToPages,
@@ -378,7 +378,7 @@ import {
   type DialogueTranslationCardContextMap,
 } from "./lettering/studio-dialogue-translate";
 import { studioAiSuperSuiteModalLoader } from "./ai/studio-ai-super-suite-loader";
-import { runStudioApplyOneLineDirectorBundle } from "./studio-cuttoon-edit/studio-host-director-bundle-helpers";
+import { runStudioApplyOneLineDirectorBundle } from "./cuttoon-edit/studio-host-director-bundle-helpers";
 import { StudioWebtoonAssistantModal } from "./assistant/StudioWebtoonAssistantModal";
 import { buildStudioWebtoonAssistantDocumentAnalysis } from "./assistant/studio-webtoon-assistant-document";
 import {
@@ -393,21 +393,21 @@ import {
   type DodgeBurnMode,
   type DodgeBurnRange,
   type DodgeBurnSpongeMode,
-} from "./studio-dodge-burn";
-import { StudioDraftPreviewStore } from "./studio-draft-preview-store";
-import { createStudioAutoActionsController } from "./studio-auto-actions-controller";
+} from "./workspace/dodge-burn";
+import { StudioDraftPreviewStore } from "./workspace/draft-preview-store";
+import { createStudioAutoActionsController } from "./workspace/auto-actions-controller";
 import {
   describeStudioCollaborationLock,
   labelStudioCollaborationRole,
-} from "./studio-collaboration-lock-copy";
-import { createStudioDrawingAssistHandlers } from "./studio-drawing-assist-handlers";
+} from "./live/collaboration-lock-copy";
+import { createStudioDrawingAssistHandlers } from "./drawing/drawing-assist-handlers";
 import { useStudioEditorHardwareCommandBridge } from "./hardware-command-bus/studio-editor-hardware-bridge";
 import { setStudioStrokeFocusActivity } from "./studio-stroke-focus-activity";
 import {
   markAllStudioTeamCommentThreadsRead,
   markStudioTeamCommentThreadRead,
   type StudioTeamCommentReadMarkingDeps,
-} from "./studio-team-comment-read-marking";
+} from "./workspace/team-comment-read-marking";
 import {
   normalizeStudioDrawingAssistDocument,
   resolveStudioDrawingAssistPreviewDocument,
@@ -423,9 +423,9 @@ import {
   isStudioCuttoonSourceFormat,
   isStudioEditorAsyncScopeCurrent,
   type StudioEditorMutationTicket,
-} from "./studio-editor-scope";
-import { containingPanel, elBounds } from "./studio-element-geometry";
-import { elementLabel } from "./studio-element-label";
+} from "./workspace/editor-scope";
+import { containingPanel, elBounds } from "./workspace/element-geometry";
+import { elementLabel } from "./workspace/element-label";
 import type { ExportFormat } from "./export/studio-export";
 import {
   buildStudioPublishPreflightInput,
@@ -433,7 +433,7 @@ import {
 } from "./runtime-leaves/studio-publish-preflight-input";
 import { useStudioCanvasEyedropper } from "./drawing/useStudioCanvasEyedropper";
 import { StudioCanvasEyedropperProvider } from "./drawing/StudioCanvasEyedropperProvider";
-import { collectOverlappingStudioFillReferenceLayers, type StudioFillReferenceLayer } from "./studio-fill-reference";
+import { collectOverlappingStudioFillReferenceLayers, type StudioFillReferenceLayer } from "./fill/fill-reference";
 import { canFilterMask, type FilterMaskPaintMode } from "./filter/studio-filter-mask";
 import { useStudioRetouchMaskTools } from "./filter/studio-retouch-mask-tools-controller";
 import {
@@ -441,22 +441,22 @@ import {
   projectStudioFilterMaskSurfacesForRender,
   type StudioInlineFilterMaskMutationPatch,
 } from "./filter/studio-filter-mask-surface-projection";
-import type { FixedRateStrokeFilterState } from "./studio-fixed-rate-stroke-filter";
+import type { FixedRateStrokeFilterState } from "./workspace/fixed-rate-stroke-filter";
 import {
   type FixedRateStrokeFrameClockState,
   type FixedRateStrokeFramePump,
   type FixedRateStrokeSampleClockState,
-} from "./studio-fixed-rate-stroke-frame-pump";
-import { DEFAULT_ONION_SKIN, type OnionSkinSettings } from "./studio-frame-animation";
+} from "./workspace/fixed-rate-stroke-frame-pump";
+import { DEFAULT_ONION_SKIN, type OnionSkinSettings } from "./timeline/frame-animation";
 import { type SharedGutterSegment } from "./studio-frame-folder";
 import {
   expandSelectionIdsToGroupUnits,
   selectionShapeForIds,
   type GroupSelectionState,
-} from "./studio-group-selection";
+} from "./workspace/group-selection";
 import type { StudioGroupUniformResizeBounds } from "./studio-group-uniform-resize";
-import { planStudioSelectionTransformCommit } from "./studio-selection-transform-commit";
-import { planHealCloneDabs } from "./studio-heal-clone";
+import { planStudioSelectionTransformCommit } from "./selection/selection-transform-commit";
+import { planHealCloneDabs } from "./workspace/heal-clone";
 import {
   createStudioHistoryJournal,
   readStudioHistoryJournalRedoEntry,
@@ -468,7 +468,7 @@ import { initialGpuLiveSourceJournalMatchesPlan } from "./canvas/studio-hokusai-
 import { StudioHokusaiLiveOverlayRenderer } from "./render/studio-hokusai-live-brush-overlay";
 import { StudioHokusaiLiveBrushProvider } from "./render/studio-hokusai-live-brush-runtime";
 import { useStudioHybridDccPersistence } from "./contracts/studio-hybrid-dcc-persistence";
-import { uid } from "./studio-id";
+import { uid } from "./workspace/studio-id";
 import { bindSourceInsertion } from "./asset-workspace/studio-source-insertion";
 import { studioCanvasInputStatus } from "./canvas/studio-canvas-input-status";
 import { createStudioTextAt, type StudioLetteringEditTarget } from "./lettering/studio-pending-text-insert";
@@ -477,7 +477,7 @@ import {
   STUDIO_GPU_LIVE_INK_PROVIDER_LABEL,
   studioRejectedLiveSurfaceMessage,
   useStudioRejectedStrokeRecoveryHost,
-} from "./studio-rejected-stroke-recovery-host";
+} from "./workspace/rejected-stroke-recovery-host";
 import { useStudioCharacterEditingSession } from "./studio-cuttoon-editor/runtime/useStudioCharacterEditingSession";
 import { useStudio3dToolMutationTickets, useStudioCharacterLtInsert } from "./studio-cuttoon-editor/runtime/useStudio3dToolMutationTickets";
 import {
@@ -491,8 +491,8 @@ import {
   resolveStudioInsertTarget,
   STUDIO_ASSET_DRAG_MIME,
   STUDIO_INSERT_DRAG_MIME,
-} from "./studio-insert-drag-core";
-import type { StudioRememberedPrimaryTool } from "./studio-initial-primary-tool";
+} from "./workspace/insert-drag-core";
+import type { StudioRememberedPrimaryTool } from "./workspace/initial-primary-tool";
 import { requestStudioInspectorFocus } from "./studio-inspector-focus";
 import {
   navigateStudioInspector,
@@ -500,7 +500,7 @@ import {
   type StudioInspectorRoute,
 } from "./studio-inspector-layout";
 import { openStudioInspectorRouteSurface } from "./inspector/studio-inspector-route-open";
-import { resolveStudioInteractiveThreeDSurfaceAdmission } from "./studio-interactive-3d-surface";
+import { resolveStudioInteractiveThreeDSurfaceAdmission } from "./workspace/interactive-3d-surface";
 import { clampIsometricCellSize, setStudioGuideLattice, STUDIO_GUIDE_LATTICE_EVENT, studioGuideLatticeForDocument, type IsometricAxisRay, type StudioGuideLattice } from "./studio-isometric-grid";
 import type { ImageFilterFields } from "./render/studio-konva-filter-fields";
 import { studioKonvaRuntime as KonvaRuntime } from "./render/studio-konva-runtime";
@@ -521,7 +521,7 @@ import {
   isEffectivelyHidden,
   isEffectivelyLocked,
   reorderLayerItem,
-} from "./studio-layers";
+} from "./layer/layers";
 import {
   acquireProductStudioUiPreferencesRepository,
   createStudioPixelEditCanvas,
@@ -539,9 +539,9 @@ import {
 import {
   studioLinked3dPassDestructiveEditReason,
   studioLinked3dPassSourceReplacementReason,
-} from "./studio-linked-3d-raster-edit-policy";
-import type { StudioLiquifyMode } from "./studio-liquify-contract";
-import { type StudioLiquifyPointerSession } from "./studio-liquify-pointer";
+} from "./workspace/linked-3d-raster-edit-policy";
+import type { StudioLiquifyMode } from "./filter/liquify-contract";
+import { type StudioLiquifyPointerSession } from "./filter/liquify-pointer";
 import {
   StudioLiveDynamicBrushOverlayRenderer,
   studioLiveDynamicBrushOverlaySupportsElement,
@@ -550,7 +550,7 @@ import {
   StudioLiveRetainedMediaOverlayRenderer,
   studioLiveRetainedMediaOverlaySupportsElement,
 } from "./live/studio-live-retained-media-overlay";
-import * as studioOfflineHost from "./offline-branch/studio-offline-host-integration";
+import * as studioOfflineHost from "./offline/branch-merge/studio-offline-host-integration";
 import { StudioLiveGesturePreviewPublisher } from "./live/studio-live-gesture-preview-publisher";
 import { decideStudioLiveInkBackend } from "./live/studio-live-ink-backend";
 import {
@@ -568,13 +568,13 @@ import {
   STUDIO_LIVING_INK_NEW_PHYSICAL_STROKES_ENABLED,
   studioLivingInkExplicitBrushKey,
   studioLivingInkSupportsExplicitBrush,
-} from "./studio-living-ink-brush-admission";
+} from "./brush/living-ink-brush-admission";
 import {
   createStudioLivingInkCanonicalTransaction,
   studioLivingInkReceiptReplayToken,
   verifyStudioLivingInkCanonicalImageAuthority,
   type StudioLivingInkCanonicalResult,
-} from "./studio-living-ink-document";
+} from "./brush/living-ink-document";
 import {
   DEFAULT_STUDIO_LIVING_INK_MATERIAL_CONTROLS,
   type StudioLivingInkMaterialControls,
@@ -584,28 +584,28 @@ import {
   resolveLivingInkStrokeRoute,
   withPencilSeen,
   type StudioLivingInkInputRoutingState,
-} from "./studio-living-ink-input-routing";
-import { type StudioLivingInkOverlayPresentationReceipt } from "./studio-living-ink-overlay";
+} from "./brush/living-ink-input-routing";
+import { type StudioLivingInkOverlayPresentationReceipt } from "./brush/living-ink-overlay";
 import {
   studioLivingInkCanReuseAcceptedAuthority,
   studioLivingInkEffectiveScope,
   studioLivingInkProductAdmissionBlocked,
   type StudioLivingInkAcceptedAuthority,
-} from "./studio-living-ink-product-admission";
+} from "./brush/living-ink-product-admission";
 import {
   planStudioLivingInkProductExecutionConfig,
   studioLivingInkConfigMeetsProductQualityFloor,
-} from "./studio-living-ink-product-policy";
+} from "./brush/living-ink-product-policy";
 import {
   StudioLivingInkStudioCoordinator,
   type StudioLivingInkStrokeMode,
   type StudioLivingInkStudioState,
-} from "./studio-living-ink-studio-coordinator";
+} from "./brush/living-ink-studio-coordinator";
 import {
   isStudioLocalDatabaseOwnershipBusyError,
   isStudioLocalDatabaseSoftDegradeError,
   STUDIO_WATERMARK_PREFERENCES_OWNERSHIP_BUSY_HINT,
-} from "./studio-local-database-ownership";
+} from "./workspace/local-database-ownership";
 import {
   createStudioMacroSession,
   recordStudioMacroCommand,
@@ -618,7 +618,7 @@ import {
   MAGIC_RESIZE_DEFAULT_STRATEGY,
   type MagicResizePreset,
   type MagicResizeStrategy,
-} from "./studio-magic-resize";
+} from "./workspace/magic-resize";
 import { studioWebtoonCanvasMagicResizePresetForId } from "./studio-webtoon-canvas-presets";
 import {
   flipNormalizedPoint,
@@ -630,13 +630,13 @@ import {
 import { bindStudioMainMenuEditorActions } from "./studio-main-menu-editor-bindings";
 import { buildStudioMainMenuGroups } from "./studio-main-menu-groups";
 import { studioBrushLabHref } from "./studio-main-menu-items-brush";
-import { StudioFilterDialogIntentContext } from "./studio-filter-dialog-intent";
+import { StudioFilterDialogIntentContext } from "./filter/filter-dialog-intent";
 import { bindStudioMainMenuSurfaceActions, type StudioMainMenuSurfaceHandlerBundle } from "./studio-main-menu-surface-bindings";
 import {
   normalizeDocumentMaster,
   withMasterElements,
   type DocumentMaster,
-} from "./studio-master-page";
+} from "./workspace/master-page";
 import {
   EMPTY_STUDIO_MENU_SESSION,
   reduceStudioAppMenuOpenUpdate,
@@ -645,8 +645,8 @@ import {
   type StudioMenuSessionState,
   type StudioWorkspaceLayoutSource,
 } from "./studio-menu-session-model";
-import { STUDIO_MOBILE_EDITING_DOCK_UI } from "./studio-mobile-dock-presets-config";
-import { useStudioMobileHistoryTouchGestures, type StudioMobileHistoryGestureActions } from "./studio-mobile-history-touch-gesture-host";
+import { STUDIO_MOBILE_EDITING_DOCK_UI } from "./hardware/mobile-dock-presets-config";
+import { useStudioMobileHistoryTouchGestures, type StudioMobileHistoryGestureActions } from "./hardware/mobile-history-touch-gesture-host";
 import {
   saveStudioMobileImmersivePreference,
   shouldStartStudioMobileImmersive,
@@ -660,15 +660,15 @@ import {
   isStudioMarketplaceDeepLinkOperationCurrent,
   releaseStudioMarketplaceDeepLinkLifecycleSoon,
   retainStudioMarketplaceDeepLinkLifecycle,
-} from "./studio-marketplace-deep-link";
-import type { StudioCreatorPackDefinition } from "./studio-creator-pack-catalog";
+} from "./assets/marketplace-deep-link";
+import type { StudioCreatorPackDefinition } from "./workspace/creator-pack-catalog";
 import {
   decimateStrokeHandles,
   isNodeEditableKind,
   NODE_EDIT_DEFAULT_MAX_HANDLES,
   NODE_EDIT_DEFAULT_MIN_SPACING_PX,
   type NodeEditHandle,
-} from "./studio-node-edit";
+} from "./workspace/node-edit";
 import type { CreatorMarketplaceResourceRecord } from "@/shared/lib/creator-marketplace-resource-contract";
 import { parseStudioObjectInsertDragPayload, resolveStudioObjectInsertOpenSeed, STUDIO_OBJECT_INSERT_DRAG_MIME } from "./studio-object-insert-drag";
 import {
@@ -680,7 +680,7 @@ import {
   requestStudioAutosaveClear,
   readStudioCompatibilityRecovery,
   restoreStudioAutosaveRecovery,
-} from "./studio-page-autosave-runtime";
+} from "./project/page-autosave-runtime";
 import {
   buildStudioCommentThreadPopoverScreenProjection,
   buildStudioCommentViewDocument,
@@ -688,7 +688,7 @@ import {
   buildStudioPointCommentScreenProjection,
   createStudioCommentPinReanchor,
   createStudioTeamCommentLiveRefreshRuntime,
-} from "./studio-page-comments-runtime";
+} from "./project/page-comments-runtime";
 import {
   BRUSH_DELETE_UNDO_MS,
   filterSfxPresets,
@@ -696,7 +696,7 @@ import {
   isStudioBg3dRecoveryScopeLocallyCurrent,
   studioBg3dRecoveryMemoryIdentity,
   studioPatchValuesEqual,
-} from "./studio-page-editor-runtime-contracts";
+} from "./project/page-editor-runtime-contracts";
 import {
   loadStudioBrushLibrarySqliteRepository,
   loadStudioLiquifyBrowserRuntime,
@@ -704,7 +704,7 @@ import {
   loadStudioPixelEditBrushRuntime,
   readAllProductBrushes,
   type ProductBrushLibraryRepository,
-} from "./studio-page-editor-runtime-loaders";
+} from "./project/page-editor-runtime-loaders";
 import {
   EMPTY_STUDIO_GPU_STROKES,
   STUDIO_GPU_LIVE_OPERATION_ORDER_PREFIX,
@@ -716,7 +716,7 @@ import {
   type StudioLivingInkOverlaySurfaceState,
   type StudioLivingInkPinnedStroke,
   type StudioQuickAccessIntegrationModule,
-} from "./studio-page-editor-types";
+} from "./project/page-editor-types";
 import {
   EMPTY_EFFECT_EMOJIS,
   EMPTY_FX_LINE_PRESETS,
@@ -728,13 +728,13 @@ import {
   FX_LINE_PRESETS,
   type PendingBrushDelete,
   type PendingStudioWorkspaceSync,
-} from "./studio-page-editor-ui-contracts";
+} from "./project/page-editor-ui-contracts";
 import {
   isDefaultPageGrade,
   normalizePageGrade,
   pageGradeToCssFilter,
   type PageGrade,
-} from "./studio-page-grade";
+} from "./project/page-grade";
 import {
   loadStudioCaptureReadinessRuntime,
   loadStudioComipoShipped,
@@ -753,7 +753,7 @@ import {
 import { pageDisplayName } from "./studio-page-meta";
 import { isPageReviewLocked, patchPageReviewState, type PageReviewState } from "./studio-page-review";
 import { runStudioPageSavePipeline } from "./studio-page-save-pipeline";
-import { clearStudioWorkMetadataValidationError } from "./studio-work-metadata";
+import { clearStudioWorkMetadataValidationError } from "./project/work-metadata";
 import {
   closedStudioLayerLiftUiState,
   type StudioLayerLiftUiState,
@@ -766,10 +766,10 @@ import {
   STUDIO_VISIBLE_LIVE_INK_PREFERENCE,
   STUDIO_VISIBLE_LIVE_INK_SELECTION_ENABLED,
   STUDIO_GPU_TERMINAL_RECEIPT_TIMEOUT_MS,
-} from "./studio-page-shell-runtime";
-import { useStudioAdvancedFill } from "./studio-page-advanced-fill";
+} from "./project/page-shell-runtime";
+import { useStudioAdvancedFill } from "./project/page-advanced-fill";
 import { useStudioCompanionRuntime } from "./studio-page-companion-runtime";
-import { useStudioMenuAssetLoader } from "./studio-page-menu-asset-loaders";
+import { useStudioMenuAssetLoader } from "./project/page-menu-asset-loaders";
 import { buildStudioShortcutHandler } from "./studio-page-shortcut-dispatcher";
 import { createStudioPageVectorOps } from "./studio-page-vector-ops";
 import {
@@ -778,9 +778,9 @@ import {
   useStudioPageWorkspacePersistence,
   useStudioUiBooleanPreferenceHydration,
   useStudioWorkspacePanelOpenOverrides,
-} from "./studio-page-workspace-persistence";
-import { studioExactResumeRequested, studioExactResumeSourceReady, studioExactResumeSummary } from "./studio-exact-resume-context";
-import { useStudioExactResumeContext } from "./useStudioExactResumeContext";
+} from "./project/page-workspace-persistence";
+import { studioExactResumeRequested, studioExactResumeSourceReady, studioExactResumeSummary } from "./workspace/exact-resume-context";
+import { useStudioExactResumeContext } from "./workspace/useStudioExactResumeContext";
 import { useStudioPerSurfaceSelectionContinuity } from "./studio-cuttoon-editor/useStudioPerSurfaceSelectionContinuity";
 import {
   DEFAULT_STUDIO_PAPER_SURFACE,
@@ -795,7 +795,7 @@ import { studioPaperVectorDocumentIneligibilityReason } from "./brush/studio-pap
 import {
   appendStudioPagesHistorySnapshot,
   createStudioLifecycleEmergencyAutosave,
-} from "./studio-pending-stroke-durability";
+} from "./workspace/pending-stroke-durability";
 import type { PerspectiveRay, VanishingPoint } from "./studio-perspective-guide";
 import type { StudioPerspectiveGuideState } from "./drawing/StudioRulersPanel";
 import {
@@ -807,24 +807,24 @@ import {
   admitStudioPixelArtStrokeColor,
   createStudioPixelArtMode,
   type StudioPixelArtModeState,
-} from "./studio-pixel-art-mode";
-import { isStudioPixelPencilRenderMode } from "./studio-pixel-pencil";
+} from "./workspace/pixel-art-mode";
+import { isStudioPixelPencilRenderMode } from "./workspace/pixel-pencil";
 import {
   createPixelSelectionHistory,
   redoPixelSelectionHistory,
   undoPixelSelectionHistory,
   type PixelSelectionHistoryOperation,
-} from "./studio-pixel-selection-session-history";
+} from "./workspace/pixel-selection-session-history";
 import { canUseStudioPointerPredictionForSession } from "./canvas/studio-pointer-prediction-capability";
-import { type StudioPredictedInkTailState } from "./studio-predicted-ink-tail";
+import { type StudioPredictedInkTailState } from "./workspace/predicted-ink-tail";
 import { useStudioDocumentFontLoading } from "./studio-cuttoon-editor/runtime/useStudioDocumentFontLoading";
-import { executeStudioPrimaryCanvasToolTransition } from "./studio-primary-canvas-tool-transition";
+import { executeStudioPrimaryCanvasToolTransition } from "./workspace/primary-canvas-tool-transition";
 import {
   applyBrushPresetWithLocks,
   rememberRecentBrushId,
   rememberStudioBrushLibraryView,
-} from "./studio-pro-draw-prefs";
-import { resetStudioAiProvenanceForRemix, type StudioProjectFile } from "./studio-project-file";
+} from "./workspace/draw-prefs";
+import { resetStudioAiProvenanceForRemix, type StudioProjectFile } from "./project/project-file";
 import {
   buildStudioProjectFileSnapshot,
   resolveStudioDurableProjectPages,
@@ -834,13 +834,13 @@ import {
 import {
   createEmptyStudioPublicationAnalyticsSnapshot,
   normalizeStudioPublicationAnalyticsDeferred,
-} from "./studio-publication-analytics-loader";
-import { normalizeStudioPublishCompliance, validateStudioPublishCompliance } from "./studio-publish-compliance";
-import { DEFAULT_STUDIO_PUBLISH_PACKAGE_SETTINGS, normalizeStudioPublishPackageSettings, type StudioPublishPackageSettings } from "./publish-package/settings";
+} from "./workspace/publication-analytics-loader";
+import { normalizeStudioPublishCompliance, validateStudioPublishCompliance } from "./publishing/publish-compliance";
+import { DEFAULT_STUDIO_PUBLISH_PACKAGE_SETTINGS, normalizeStudioPublishPackageSettings, type StudioPublishPackageSettings } from "./publishing/release-package/settings";
 import type { StudioPublishPackagePlan } from "./studio-publish-package";
 import { normalizeStudioPublishPackSettings, validateStudioPublishPreflight } from "./studio-publish-preflight";
 import type { StudioQuickActionId, StudioQuickActionsPreferences } from "./studio-quick-actions";
-import { invertMask, maskToSelection } from "./studio-quick-mask";
+import { invertMask, maskToSelection } from "./workspace/quick-mask";
 import {
   anchorQuickShapePointsForLiveDrag,
   classifyQuickShape,
@@ -848,8 +848,8 @@ import {
   trimQuickShapeDwellTail,
   QUICKSHAPE_LOCK_HOLD_MS,
   type QuickShapeKind,
-} from "./studio-quickshape";
-import { resolveStudioSmartShapeBrushEffectAvailability } from "./studio-smart-shape-brush-effect";
+} from "./workspace/quickshape";
+import { resolveStudioSmartShapeBrushEffectAvailability } from "./workspace/smart-shape-brush-effect";
 import {
   filterStudioRasterAssets,
   STUDIO_RASTER_ASSETS,
@@ -871,9 +871,9 @@ import {
 import { thinStudioRasterRetouchPointsForApply } from "./render/studio-raster-retouch-stroke-sampling";
 import { resolveStudioRasterToolResumePlan } from "./render/studio-raster-tool-resume-plan";
 import { studioRasterVisibleDocumentRectFromViewport } from "./render/studio-raster-visible-rect";
-import { type StudioRawPenInkPreviewEligibility, type StudioRawPenInkPreviewState } from "./studio-raw-pen-ink-preview";
+import { type StudioRawPenInkPreviewEligibility, type StudioRawPenInkPreviewState } from "./workspace/raw-pen-ink-preview";
 import { useStudioCanvasOnlyViewport } from "./studio-cuttoon-editor/runtime/useStudioCanvasOnlyViewport";
-import { useStudioDrawingPracticeRuntime } from "./use-studio-drawing-practice-runtime";
+import { useStudioDrawingPracticeRuntime } from "./drawing/use-studio-drawing-practice-runtime";
 import {
   createDefaultStudioReferenceBoardDocument,
   normalizeStudioReferenceBoardDocument,
@@ -882,26 +882,26 @@ import {
   createEmptyStudioReleaseScheduleSnapshot,
   loadStudioReleaseScheduleRuntime,
   normalizeStudioReleaseScheduleDeferred,
-} from "./studio-release-schedule-loader";
+} from "./workspace/release-schedule-loader";
 import { studioSafeModeQuality } from "./studio-reliability-status-store";
-import { publishStudioRenderBackend } from "./studio-render-backend-beacon";
+import { publishStudioRenderBackend } from "./render/render-backend-beacon";
 import {
   type StudioPendingRasterRetouchGesture,
   type StudioRasterRetouchGestureTool,
   type StudioRasterRetouchNormalizedPoint,
-} from "./studio-retouch-raster-gesture";
+} from "./workspace/retouch-raster-gesture";
 import { useStudioDocumentLayout } from "./studio-router/studio-document-layout-context";
 import { resolveStudioDccRouteAccess, useStudioDccWorkbenchNavigation } from "./studio-router/studio-dcc-workbench-navigation";
 import { StudioDccWorkbenchRoute } from "./studio-router/StudioDccWorkbenchRoute";
-import { announceStudioGpuDeviceLoss } from "./studio-safe-mode-runtime";
-import type { ScenarioPreviewItem } from "./studio-scenario-layout";
+import { announceStudioGpuDeviceLoss } from "./workspace/safe-mode-runtime";
+import type { ScenarioPreviewItem } from "./workspace/scenario-layout";
 import {
   STUDIO_SCROLL_VIEWPORT_ORIGIN,
   createStudioScrollViewportStore,
   type StudioScrollViewport,
   type StudioScrollViewportStore,
-} from "./studio-scroll-viewport-store";
-import { clampCanvasPlacementCenter, viewportSpawnCenter } from "./studio-selection";
+} from "./workspace/scroll-viewport-store";
+import { clampCanvasPlacementCenter, viewportSpawnCenter } from "./selection/selection";
 import {
   applySelectionAdjustToCanvas,
   applySelectionContentTransformToCanvas,
@@ -941,28 +941,28 @@ import {
   applySelectionFrameScaleToCanvas,
   scaleSelectionAlongFrame,
 } from "./selection/studio-selection-frame-scale";
-import { studioMagneticLassoFieldKey, type StudioMagneticLassoFieldState } from "./studio-magnetic-lasso-authority";
+import { studioMagneticLassoFieldKey, type StudioMagneticLassoFieldState } from "./workspace/magnetic-lasso-authority";
 import type {
   StudioServerAiProviderPreference,
   StudioServerAiStatus,
-} from "./studio-server-ai-client";
+} from "./workspace/server-ai-client";
 import {
   resolveStudioShared3dStageBundleIdForElement,
   type StudioShared3dStageDccSource,
-} from "./studio-shared-3d-stage-document";
-import { verifyStudioSharedAssetContent } from "./studio-shared-asset-content";
-import { DEFAULT_STUDIO_SILK_GENERATIVE_SPEC, type StudioSilkGenerativeSpec } from "./studio-silk-generative";
-import { sameCategoryItems } from "./studio-similar-style";
+} from "./workspace/shared-3d-stage-document";
+import { verifyStudioSharedAssetContent } from "./workspace/shared-asset-content";
+import { DEFAULT_STUDIO_SILK_GENERATIVE_SPEC, type StudioSilkGenerativeSpec } from "./workspace/silk-generative";
+import { sameCategoryItems } from "./ai/similar-style";
 import {
   EMPTY_FREEHAND_OBJECT_SNAP_LATCH,
   EMPTY_SMART_GUIDE_OVERLAY,
   smartGuideOverlaysEqual,
   type FreehandObjectSnapLatch,
   type SmartGuideOverlay,
-} from "./studio-smart-guides";
-import { SMUDGE_RADIUS_DEFAULT, SMUDGE_STRENGTH_DEFAULT } from "./studio-smudge";
+} from "./workspace/smart-guides";
+import { SMUDGE_RADIUS_DEFAULT, SMUDGE_STRENGTH_DEFAULT } from "./workspace/smudge";
 import { useStudioGapRepairPen } from "./selection/use-studio-gap-repair-pen";
-import { useStudioStableHandlers } from "./studio-stable-handlers";
+import { useStudioStableHandlers } from "./workspace/stable-handlers";
 import {
   useStudioZoomGestureEngine,
   type StudioZoomGestureState,
@@ -973,7 +973,7 @@ import {
   acquireStudioStagePointerFrameMapperCache,
   type StudioStagePointerFrameMapperCache,
 } from "./canvas/studio-stage-pointer-coordinate";
-import { createStudioStickyNoteElement } from "./studio-sticky-note";
+import { createStudioStickyNoteElement } from "./workspace/sticky-note";
 import {
   noteStudioSaveSucceeded,
   reportStudioAutosaveFailure,
@@ -993,21 +993,21 @@ import {
   resolveStudioStrokeSurfaceRoute,
   type StudioStrokeSurfaceRoute,
 } from "./brush/studio-stroke-surface-route";
-import { mergeStudioTeamCommentMutationReceipt } from "./studio-team-comment-frontier";
-import { createStudioThinLineInkInputState } from "./studio-thin-line-ink-input-v1";
-import { suppressNextStudioToolHintFocus } from "./studio-tool-hint-focus-suppression";
+import { mergeStudioTeamCommentMutationReceipt } from "./workspace/team-comment-frontier";
+import { createStudioThinLineInkInputState } from "./workspace/thin-line-ink-input";
+import { suppressNextStudioToolHintFocus } from "./inspector/tool-hint-focus-suppression";
 import {
   isBrushSnapshotCompatibleWithOperation,
   rememberStudioToolOperationSnapshot, resolveRestoredToolOperationSnapshot,
-} from "./studio-tool-operation-memory";
-import { openStudioToolsCompanionForMenu } from "./studio-tools-companion-runtime";
-import { hasStudioUnloadPromptWork, studioPendingStrokeFingerprint } from "./studio-unsaved-work-guard";
+} from "./workspace/tool-operation-memory";
+import { openStudioToolsCompanionForMenu } from "./workspace/tools-companion-runtime";
+import { hasStudioUnloadPromptWork, studioPendingStrokeFingerprint } from "./workspace/unsaved-work-guard";
 import { useStudioUnloadGuard } from "./studio-cuttoon-editor/runtime/useStudioUnloadGuard";
 import { useStudioToolOperationMemoryPersistence, useStudioToolOperationMemoryState } from "./studio-cuttoon-editor/runtime/useStudioToolOperationMemoryPersistence";
-import { useStudioEditorUpdateSafety } from "./use-studio-editor-update-safety";
+import { useStudioEditorUpdateSafety } from "./workspace/use-studio-editor-update-safety";
 import { useStudioEditorStatusNotices } from "./studio-cuttoon-editor/use-studio-editor-status-notices";
-import { STUDIO_ERASE_TO_INTERSECTION_LABEL } from "./studio-vector-erase-to-intersection-apply";
-import { currentStudioVectorReferenceBudgets, materializeStudioAdvancedFillVectorTarget, planStudioAdvancedFillVectorTarget, prepareStudioVectorReferenceExport, renderPreparedStudioVectorReference, renderStudioVectorReference, type StudioAdvancedFillVirtualTarget } from "./studio-vector-fill-reference";
+import { STUDIO_ERASE_TO_INTERSECTION_LABEL } from "./drawing/vector-erase-to-intersection-apply";
+import { currentStudioVectorReferenceBudgets, materializeStudioAdvancedFillVectorTarget, planStudioAdvancedFillVectorTarget, prepareStudioVectorReferenceExport, renderPreparedStudioVectorReference, renderStudioVectorReference, type StudioAdvancedFillVirtualTarget } from "./drawing/vector-fill-reference";
 import {
   planStudioViewRotationTransition,
   projectStudioViewPointToDocument,
@@ -1015,7 +1015,7 @@ import {
   type StudioViewRotation,
   type StudioViewSnapshot,
 } from "./studio-view-controls";
-import { DEFAULT_WATERMARK, type WatermarkSettings } from "./studio-watermark";
+import { DEFAULT_WATERMARK, type WatermarkSettings } from "./publishing/watermark";
 import {
   isStudioWebGpuAuthorityCurrent,
   snapshotStudioWebGpuAuthority,
@@ -1052,22 +1052,22 @@ import {
   studioWorkAssetDestructiveEditReason,
   studioWorkAssetDocumentSourceTransitionReason,
   studioWorkAssetSourceReplacementReason,
-} from "./studio-work-asset-edit-guard";
+} from "./project/work-asset-edit-guard";
 import {
   projectStudioWorkAssetPageForRender,
   resolveStudioWorkAssetReadableImageSource,
   type StudioWorkAssetRenderPlaceholder,
-} from "./studio-work-asset-render-projection";
-import { resolveStudioWorkspaceCanvasDockInsets } from "./studio-workspace-canvas-dock";
-import { readStudioWorkspaceDeviceSignalsFromGlobals } from "./studio-workspace-device-signals";
-import { resolveStudioWorkspacePanelLayoutVisibility } from "./studio-workspace-presentation-layout";
+} from "./project/work-asset-render-projection";
+import { resolveStudioWorkspaceCanvasDockInsets } from "./project/workspace-canvas-dock";
+import { readStudioWorkspaceDeviceSignalsFromGlobals } from "./project/workspace-device-signals";
+import { resolveStudioWorkspacePanelLayoutVisibility } from "./project/workspace-presentation-layout";
 import { useStudioViewportPanelBounds, useStudioViewportPanelMemory } from "./studio-cuttoon-editor/runtime/useStudioViewportPanelMemory";
 import type { StudioDrawingClarityBaseline } from "./studio-cuttoon-editor/StudioDrawingClarityPolicy";
 import { broadcastStudioExclusiveSurfaceOpen, useStudioExclusiveSurfaceSync } from "./studio-cuttoon-editor/StudioDrawingClarityContext";
 import {
   studioDocumentToolNavigation, studioWorkspaceDocumentIdentity,
   type Studio2dWorkspaceSurface,
-} from "./studio-workspace-route";
+} from "./project/workspace-route";
 import {
   STUDIO_WORKSPACE_LEFT_PANEL_WIDTH,
   STUDIO_WORKSPACE_RIGHT_PANEL_WIDTH,
@@ -1094,7 +1094,7 @@ import type {
   StudioHokusaiLiveOverlaySurfaceBinding,
   StudioLivingInkOverlaySurfaceBinding,
 } from "./canvas/StudioCanvasViewport";
-import type { CvdMode } from "./StudioColorBlindPreview";
+import type { CvdMode } from "./color/StudioColorBlindPreview";
 import type { StudioLazyPanelStackHandlers, StudioLazyPanelStackProps } from "./StudioLazyPanelStack";
 import type {
   StudioOptionsBarsDrawModel,
@@ -1110,15 +1110,15 @@ import type {
   StudioSfxPacks,
   StudioToolBeltContentHandlers,
 } from "./StudioToolBeltContent";
-import { useStudioModalSheet } from "./useStudioModalSheet";
-import { useStudioProDrawPrefs } from "./useStudioProDrawPrefs";
-import { useStudioProjectArchiveOrchestration } from "./useStudioProjectArchiveOrchestration";
+import { useStudioModalSheet } from "./workspace/useStudioModalSheet";
+import { useStudioProDrawPrefs } from "./workspace/useStudioProDrawPrefs";
+import { useStudioProjectArchiveOrchestration } from "./project/useStudioProjectArchiveOrchestration";
 import { studioProjectBackupUnavailableReason } from "./save-first/backup-readiness";
 import { createStudioInitialRecoveryAdmission, guardStudioInitialRecoveryPointer } from "./save-first/initial-recovery";
 import { useStudioSharedRecoveryVisit } from "./save-first/use-studio-shared-recovery-visit";
-import { useStudioRasterExportOrchestration } from "./useStudioRasterExportOrchestration";
+import { useStudioRasterExportOrchestration } from "./render/useStudioRasterExportOrchestration";
 import { StudioPendingStrokeAdmissionQueue } from "./live/studio-pending-stroke-admission";
-import { hasUnpersistedStudioPendingStrokeCheckpoints } from "./studio-rejected-stroke-recovery";
+import { hasUnpersistedStudioPendingStrokeCheckpoints } from "./workspace/rejected-stroke-recovery";
 import { requestStudioVrmProjectArchiveUseContext } from "./runtime-leaves/studio-vrm-archive-attestation-lazy-bridge";
 import { useStudioLiveTransportAuth } from "./live/use-studio-live-transport-auth";
 import { useStudioBrushBaselineController } from "./brush/useStudioBrushBaselineController";
@@ -1154,81 +1154,81 @@ import type {
 } from "./render/studio-webgpu-live-stroke-plan";
 import type { StudioGpuStroke } from "./render/studio-webgpu-stroke";
 import type { StudioBg3dAiMethodReferenceCapture } from "./scene-3d/studio-3d-ai-reference-handoff";
-import type { AdvancedFillMaskLike } from "./studio-advanced-fill";
-import type { StudioAdvancedFillPreview } from "./studio-advanced-fill-preview";
-import type { StudioAsset } from "./studio-asset-library";
+import type { AdvancedFillMaskLike } from "./fill/advanced-fill";
+import type { StudioAdvancedFillPreview } from "./fill/advanced-fill-preview";
+import type { StudioAsset } from "./assets/asset-library";
 import type {
   StudioAutoActionExecutionProgress,
   StudioAutoActionPlan,
   StudioAutoActionScope,
   StudioAutoActionSet,
-} from "./studio-auto-actions";
-import type { StudioPageInsertState } from "./studio-comipo-shipped";
+} from "./workspace/auto-actions";
+import type { StudioPageInsertState } from "./workspace/quick-comic-shipped";
 import type {
   PendingStudioInterchangeImport,
   StudioInterchangeImportChoice,
-} from "./studio-document-interchange-commit";
+} from "./project/document-interchange-commit";
 import type {
   DrawMode,
   DrawShapeKind,
   StudioMenu,
   Tool,
-} from "./studio-editor-tool-model";
+} from "./workspace/editor-tool-model";
 import type {
   DrawEl,
   El,
   ImageEl,
 } from "./studio-element-model";
-import { studioLiquifySessionCanRefine, useStudioLiquifySessionStore } from "./studio-cuttoon-edit/studio-host-liquify-session-store";
-import type { StudioLiquifyCommitDeps } from "./studio-cuttoon-edit/studio-host-liquify-session-helpers";
+import { studioLiquifySessionCanRefine, useStudioLiquifySessionStore } from "./cuttoon-edit/studio-host-liquify-session-store";
+import type { StudioLiquifyCommitDeps } from "./cuttoon-edit/studio-host-liquify-session-helpers";
 import type { StudioLiquifySessionRefineMode } from "./liquify/studio-liquify-session-state";
-import type { StudioEmeresLibraryItem } from "./studio-emeres-library";
+import type { StudioEmeresLibraryItem } from "./workspace/emeres-library";
 import type { StudioExtendedBlendModeId } from "./studio-extended-blend";
-import type { StudioTutorialTryAction } from "./studio-feature-tutorials";
-import type { StudioInkMlExportResult } from "./studio-inkml-interchange";
-import type { StudioIsometricPrimitiveSpec } from "./studio-isometric-primitive-contract";
+import type { StudioTutorialTryAction } from "./workspace/feature-tutorials";
+import type { StudioInkMlExportResult } from "./workspace/inkml-interchange";
+import type { StudioIsometricPrimitiveSpec } from "./workspace/isometric-primitive-contract";
 import type { StudioLivingInkExecutionConfig } from "./studio-living-ink-execution-protocol";
 import type { StudioLivingInkSelectionMask } from "./studio-living-ink-field";
 import type {
   StudioMainMenuSurfaceState,
   StudioPixelSelectionToolId,
-} from "./studio-main-menu-surface-contract";
-import type { StudioMobileSheetSnap } from "./studio-mobile-sheet-snap";
+} from "./workspace/main-menu-surface-contract";
+import type { StudioMobileSheetSnap } from "./hardware/mobile-sheet-snap";
 import type { MotionCutImage } from "./export/studio-motion-export";
-import type { StudioBg3dRecoveryAccessSnapshot } from "./studio-page-editor-runtime-contracts";
-import type { PageState } from "./studio-page-state";
-import type { PaletteSuggestion } from "./studio-palette-suggest";
-import type { PanelLayoutPreset } from "./studio-panel-layouts";
+import type { StudioBg3dRecoveryAccessSnapshot } from "./project/page-editor-runtime-contracts";
+import type { PageState } from "./project/page-state";
+import type { PaletteSuggestion } from "./color/palette-suggest";
+import type { PanelLayoutPreset } from "./canvas/panel-layouts";
 import type { PsdExportEl, PsdExportResult } from "./export/studio-psd-export";
-import type { StudioPublicationAnalyticsDocument } from "./studio-publication-analytics";
+import type { StudioPublicationAnalyticsDocument } from "./workspace/publication-analytics";
 import type { StudioPublishAiProvenance, StudioPublishAiUsage, StudioPublishPreflightInput, StudioPublishProfile } from "./studio-publish-preflight";
 import type { StudioQuickAccessCommandMeta, StudioQuickAccessState } from "./studio-quick-access";
 import type { StudioQuickAccessCommandAvailability } from "./studio-quick-access-integration";
-import { useStudioQuickAccessPersonalKitBridge } from "./use-studio-quick-access-personal-kit";
-import type { StudioReleaseSchedule } from "./studio-release-schedule";
-import type { SceneTemplate } from "./studio-scene-templates";
+import { useStudioQuickAccessPersonalKitBridge } from "./workspace/use-studio-quick-access-personal-kit";
+import type { StudioReleaseSchedule } from "./workspace/release-schedule";
+import type { SceneTemplate } from "./workspace/scene-templates";
 import type { SfxPreset } from "./studio-sfx-presets";
-import type { StudioStockPhoto } from "./studio-stock-image-client";
-import type { StudioTeamCommentMutationPlan } from "./studio-team-comment-mutation-plan";
-import type { StudioToolbarGroupId } from "./studio-toolbar-groups";
-import type { StudioVelocityPressureState } from "./studio-velocity-pressure-response";
-import type { StudioWatermarkPreferenceRuntime, StudioWatermarkPreferenceSnapshot } from "./studio-watermark-preferences-sqlite";
-import type { PendingStudioWillV1Import } from "./studio-will-v1-import-bridge";
-import type { StudioWorkspacePersistenceRuntime } from "./studio-workspace-sqlite-runtime";
-import type { StudioAssetShareOptions, StudioAssetSortOrder, StudioAssetTab } from "./StudioAssetMenuPanel";
+import type { StudioStockPhoto } from "./workspace/stock-image-client";
+import type { StudioTeamCommentMutationPlan } from "./workspace/team-comment-mutation-plan";
+import type { StudioToolbarGroupId } from "./inspector/toolbar-groups";
+import type { StudioVelocityPressureState } from "./workspace/velocity-pressure-response";
+import type { StudioWatermarkPreferenceRuntime, StudioWatermarkPreferenceSnapshot } from "./publishing/watermark-preferences-sqlite";
+import type { PendingStudioWillV1Import } from "./workspace/will-v1-import-bridge";
+import type { StudioWorkspacePersistenceRuntime } from "./project/workspace-sqlite-runtime";
+import type { StudioAssetShareOptions, StudioAssetSortOrder, StudioAssetTab } from "./assets/StudioAssetMenuPanel";
 import type { StudioInspectorAsideHandlers } from "./StudioInspectorAside";
-import { createStudioDrawingWorkbenchRestoreActions } from "./studio-drawing-workbench-restore";
+import { createStudioDrawingWorkbenchRestoreActions } from "./drawing/drawing-workbench-restore";
 import type { StudioLeftToolRailHandlers } from "./StudioLeftToolRail";
 import type { StudioMenubarContentHandlers } from "./StudioMenubarContent";
 import type { StudioBrushCatalogHandlers, StudioMobileEditingDockHandlers, StudioMobileSheet } from "./StudioMobileEditingDock";
 import type { StudioPageListPaneHandlers } from "./StudioPageListPane";
-import type { PublishContext } from "./StudioPublishContextBanner";
-import type { StudioWebGpuCanvasHandle } from "./StudioWebGpuCanvas";
+import type { PublishContext } from "./publishing/StudioPublishContextBanner";
+import type { StudioWebGpuCanvasHandle } from "./workspace/StudioWebGpuCanvas";
 import type { CreatorAssetReportReason } from "@/shared/lib/creator-asset-contract";
 import type { GeneratedAssetQuality, GeneratedAssetSize, SharedAssetCatalogItem, WorkDetail, WorkRevisionSummary } from "@/platform/creator-client";
 import type Konva from "konva";
 import { scheduleIdle } from "@/domains/auth/public/schedule-idle";
-import { scheduleAutosaveDiscovery } from "./studio-autosave-opfs-bounded-race";
+import { scheduleAutosaveDiscovery } from "./storage/autosave-opfs-bounded-race";
 import { createStudioAutosaveDiscoveryFence, discoverStudioAutosaveRecovery, discoverStudioAutosaveRecoveryBounded, studioAutosaveRecoveryBlockedReason, StudioAutosaveDiscoverySupersededError, useStudioInitialRecoverySessionRevision } from "./save-first/autosave-discovery";
 import { useIsMobile } from "@/shared/hooks/use-media-query";
 import { useResizable } from "@/shared/hooks/use-resizable";
@@ -1244,7 +1244,7 @@ import {
   afterInspectorCommit,
   mobileBarBtn,
   rememberedOperationForDrawMode,
-} from "./studio-cuttoon-editor-host-helpers";
+} from "./workspace/cuttoon-editor-host-helpers";
 import {
   applyStudioScenarioScenePatch,
   computeStudioBubbleOutlinePointInsert,
@@ -1256,7 +1256,7 @@ import {
   extractStudioMacroCommandsFromPatch,
   planStudioDiagonalSplitFrames,
   planStudioSplitFrameSelected,
-} from "./studio-cuttoon-edit/studio-host-canvas-element-helpers";
+} from "./cuttoon-edit/studio-host-canvas-element-helpers";
 import {
   applyLocalStudioCommentMutationPlan,
   deriveStudioActiveCommentAnchor,
@@ -1270,7 +1270,7 @@ import {
   runSubmitStudioCommentThreadReply,
   selectStudioCommentPinThreadFromDocument,
   type StudioCommentThreadPopoverTarget,
-} from "./studio-cuttoon-edit/studio-host-comment-projection-helpers";
+} from "./cuttoon-edit/studio-host-comment-projection-helpers";
 import {
   createStudioPendingPixelSelectionRasterGesture,
   runStudioLiquifyLivePreviewPump,
@@ -1282,7 +1282,7 @@ import {
   type StudioPendingPixelSelectionRasterGesture,
   type StudioPixelDragSession,
   type StudioPixelSelectionStateUpdate,
-} from "./studio-cuttoon-edit/studio-host-liquify-and-selection-pointer-helpers";
+} from "./cuttoon-edit/studio-host-liquify-and-selection-pointer-helpers";
 import {
   deriveStudioMainMenuSurfaceState,
   deriveStudioMobileSelectionLocked,
@@ -1293,7 +1293,7 @@ import {
   deriveStudioSelectedLinked3dReview,
   deriveStudioSharedGutterSegments,
   resolveStudioMenuPixelSelectionTool,
-} from "./studio-cuttoon-edit/studio-host-options-and-menu-derivations";
+} from "./cuttoon-edit/studio-host-options-and-menu-derivations";
 import {
   buildStudioPublishPackagePlan,
   collectStudioPublishPackageCreditsText,
@@ -1304,7 +1304,7 @@ import {
   filterStudioBgSceneCatalogSections,
   filterStudioEmeresCatalogSections,
   hasStudioFxPickerResults,
-} from "./studio-cuttoon-edit/studio-host-publish-continuity-helpers";
+} from "./cuttoon-edit/studio-host-publish-continuity-helpers";
 import {
   runStudioApplyCropToSelectedImage,
   runStudioApplyPuppetWarpToSelectedImage,
@@ -1312,7 +1312,7 @@ import {
   runStudioBubbleShapePointerDown,
   runStudioCreateLayerMaskFromSelection,
   runStudioVectorEraseToIntersectionAt,
-} from "./studio-cuttoon-edit/studio-host-raster-edit-and-shape-helpers";
+} from "./cuttoon-edit/studio-host-raster-edit-and-shape-helpers";
 import {
   projectStudioHostClientPointToDocument,
   resolveStudioHostCanvasInsertionTarget,
@@ -1320,25 +1320,25 @@ import {
   validateStudioSelectionResizeBegin,
   validateStudioSelectionResizeCommit,
   type StudioGroupResizeSession,
-} from "./studio-cuttoon-edit/studio-host-view-and-resize-helpers";
+} from "./cuttoon-edit/studio-host-view-and-resize-helpers";
 import {
   buildStudioTextAiSettlementOptions, planStudioScenarioProductionImport, resolveStudioAddReferenceAttachment, buildStudioComicNativeElements, planStudioComicNativePageInsertion,
   cancelStudioAiRequest, runStudioApplyAiAssistPresetPrompt, runStudioApplyDialogueSuggestion,
   runStudioExecuteSuggestColorPalette, runStudioExecuteSuggestDialogueLines, runStudioWriterRoomAiDraft,
   type StudioAiDialogueLockedTarget,
-} from "./studio-cuttoon-edit/studio-host-wave2-ai-assist-helpers";
-import type { StudioColorizeTarget, StudioImageAiSurface } from "./studio-cuttoon-edit/studio-image-ai-executors";
+} from "./cuttoon-edit/studio-host-ai-assist-helpers";
+import type { StudioColorizeTarget, StudioImageAiSurface } from "./cuttoon-edit/studio-image-ai-executors";
 import {
   applyStudioSnapEnabledVisible, applyStudioToolOperationSnapshot, deriveStudioOptionsBarsDrawModel,
   deriveStudioSelectedForInspector, hasStudioBg3dCurrentTarget, runStudioExecuteQuickAccessCommand,
   runStudioStartCanvasEditText,
-} from "./studio-cuttoon-edit/studio-host-wave2-draw-options-helpers";
+} from "./cuttoon-edit/studio-host-draw-options-helpers";
 import {
   buildStudioFxOverlayImageElement, buildStudioInsertState, computeStudioBubbleFitHeight, planStudioLayerItemsPatch,
   runStudioAddToneElement, runStudioCaptureAnimFrame, runStudioCaptureTimelineKeyframe, runStudioCommitVerticalGapDrag,
   runStudioImportDialogueInterchange, runStudioInsertEmeresUnderlay, runStudioMergeSelectedBubbles,
   runStudioPreviewSharedGutterDrag, runStudioPreviewVerticalGapDrag,
-} from "./studio-cuttoon-edit/studio-host-wave2-element-layout-helpers";
+} from "./cuttoon-edit/studio-host-element-layout-helpers";
 import {
   advanceStudioQuickShapePointerMove,
   collectStudioCommittedInkAuthorityEvidence,
@@ -1356,7 +1356,7 @@ import {
   runStudioScheduleMarqueeRect,
   runStudioSealCausalPostCorrection,
   runStudioSetLivingInkOverlaySurface,
-} from "./studio-cuttoon-edit/studio-host-wave2-live-ink-helpers";
+} from "./cuttoon-edit/studio-host-live-ink-helpers";
 import {
   acquireStudioFixedRateStrokePump,
   countStudioEditableRasterTargets,
@@ -1371,66 +1371,66 @@ import {
   runStudioQuickSelectionStrokeStart,
   runStudioRefreshQuickMaskTint,
   runStudioSchedulePaintRetouchStrokePreview,
-} from "./studio-cuttoon-edit/studio-host-wave2-pixel-retouch-helpers";
+} from "./cuttoon-edit/studio-host-pixel-retouch-helpers";
 import {
   buildStudioCurrentProjectSnapshot, deriveStudioWorkAssetRenderPlaceholders, projectStudioWorkAssetPreviewPage,
   runStudioJumpToHistoryIndex, runStudioOpenCommentThreadInReview, runStudioOpenCommentThreadPopover,
   runStudioSelectCommentSharedReplyThread, runStudioSelectElementFromCanvas, runStudioToggleCanvasWideMode,
   runStudioToggleLayerSolo, runStudioToggleLocalHidden,
-} from "./studio-cuttoon-edit/studio-host-wave2-workspace-helpers";
+} from "./cuttoon-edit/studio-host-workspace-helpers";
 import {
   buildStudioMenuAssetLoaderEntries, runStudioAddDialogueBubbles,
   runStudioApplyTranslationDraft, runStudioDeleteSharedAsset, runStudioLoadCommunityAssetsEffect,
   runStudioLoadMoreSharedAssets, runStudioLoadSharedAssets, runStudioReportSharedAsset,
   runStudioRetryMarketplaceCloudSync, runStudioShareAsset,
-} from "./studio-cuttoon-edit/studio-host-wave5-assets-catalog-helpers";
+} from "./cuttoon-edit/studio-host-assets-catalog-helpers";
 import {
   buildStudioCompanionReviewProjectionInput, runStudioApplyCommentsPanelChange,
   runStudioApplyWriterRoomAiReview, runStudioApplyWriterRoomCanvasPlan,
   runStudioCloseCommentThreadPopover, runStudioCompanionControl,
   runStudioNavigateCommentPinCluster, runStudioOpenWorkMetadataStep,
   runStudioSelectCommentEditorTarget, runStudioTeamCommentsRefreshEffect,
-} from "./studio-cuttoon-edit/studio-host-wave5-comments-companion-helpers";
+} from "./cuttoon-edit/studio-host-comments-companion-helpers";
 import {
   buildStudioAdvancedFillSelectionMask, runStudioColorRangeSample,
   runStudioDesignateHistoryBrushSource, runStudioInvertImageMask,
   runStudioMagicWandSelectOnTarget, runStudioMagneticLassoFieldEffect,
   runStudioScanQuickSelectionSession,
-} from "./studio-cuttoon-edit/studio-host-wave5-pixel-selection-helpers";
+} from "./cuttoon-edit/studio-host-pixel-selection-helpers";
 import {
   runStudioDodgeBurnStroke, runStudioSmudgeStroke, runStudioWetMixStroke,
-} from "./studio-cuttoon-edit/studio-host-wave5-pixel-stroke-helpers";
+} from "./cuttoon-edit/studio-host-pixel-stroke-helpers";
 import {
   runStudioCaptureTimelapseStep, runStudioExportCurrentPageToInkMl,
   runStudioExportCurrentPageToSvg, runStudioExportCurrentPageToVectorPdf,
   runStudioOpenLocalFormalSave, runStudioPickImageFile, runStudioSaveElementAsEmeresLibraryItem,
   runStudioSaveLocalProjectFile, runStudioSendCurrentPageToCompareReview,
-} from "./studio-cuttoon-edit/studio-host-wave5-project-save-export-helpers";
+} from "./cuttoon-edit/studio-host-project-save-export-helpers";
 import {
   runStudioLoadPublishContextEffect, runStudioLoadServerRevisionsEffect,
   runStudioOpenOwnerFxPanel, runStudioReloadServerRevisions,
-} from "./studio-cuttoon-edit/studio-host-wave5-server-revision-helpers";
+} from "./cuttoon-edit/studio-host-server-revision-helpers";
 import {
   bindStudioScrollViewportCommitRefs, runStudioEnterCanvasOnlyMode,
   runStudioServerAutosaveIdleEffect, runStudioToggleFullscreen,
-} from "./studio-cuttoon-edit/studio-host-wave5-viewport-lifecycle-helpers";
+} from "./cuttoon-edit/studio-host-viewport-lifecycle-helpers";
 import {
   buildStudioMainMenuSurfaceActions, buildStudioOnCanvasSurfaceHandlers,
   runStudioCommitEditText, runStudioFilterPreflightEffect,
   runStudioHandleBrushPackImportFromMenu, runStudioOpenQuickAccessPalette,
-} from "./studio-cuttoon-edit/studio-host-wave5-workspace-surface-helpers";
+} from "./cuttoon-edit/studio-host-workspace-surface-helpers";
 import {
   runStudioContextNoteChange, runStudioOnGenerateAsset,
-} from "./studio-cuttoon-edit/studio-image-ai-intents";
+} from "./cuttoon-edit/studio-image-ai-intents";
 import {
   runStudioInkMeshPreviewEffect, runStudioRasterOverlayUnmountCleanup,
   runStudioRasterServerAuthorityEffect, runStudioStartFixedRateStrokePump,
   runStudioWorkAssetHydrationReconcileEffect, runStudioWorkAssetObservationEffect,
-} from "./studio-cuttoon-edit/studio-host-wave6-asset-and-authority-helpers";
+} from "./cuttoon-edit/studio-host-asset-and-authority-helpers";
 import {
   runStudioAddFrame, runStudioCommitDrawingAssistDocument,
   runStudioEcosystemSampleImportEffect, runStudioInsertClip,
-} from "./studio-cuttoon-edit/studio-host-wave6-content-insert-helpers";
+} from "./cuttoon-edit/studio-host-content-insert-helpers";
 import {
   buildStudioGpuLiveStrokePlan, resolveStudioLiveBrushPressureSamples,
   runStudioAppendAuthoritativePredictedInkState, runStudioAppendHokusaiAuthoritativeSuffix,
@@ -1438,7 +1438,7 @@ import {
   runStudioFailHokusaiLiveStroke, runStudioLivingInkUnmountCleanup,
   runStudioReplacePredictedInkTail, runStudioStartCausalPostCorrection,
   runStudioStartPredictedInkTail,
-} from "./studio-cuttoon-edit/studio-host-wave6-live-ink-and-gpu-helpers";
+} from "./cuttoon-edit/studio-host-live-ink-and-gpu-helpers";
 import {
   resolveStudioPixelToolTargetAvailability, runStudioAdvancedFillColorDropCommit,
   runStudioCancelAdvancedFillColorDropPreview, runStudioClearMarqueePreview,
@@ -1449,20 +1449,20 @@ import {
   runStudioRasterPrepUnmountCleanup, runStudioReleasePendingPixelGestureCapture,
   runStudioReleasePendingRetouchGestureCapture, runStudioSelectionOwnerResetEffect,
   runStudioToggleSelectedClippingMask,
-} from "./studio-cuttoon-edit/studio-host-wave6-pixel-and-retouch-helpers";
+} from "./cuttoon-edit/studio-host-pixel-and-retouch-helpers";
 import {
   runStudioDrawingUnmountCleanup, runStudioResetTransientInkForHistoryTransitionRefs,
-} from "./studio-cuttoon-edit/studio-host-wave6-redo-and-history-helpers";
+} from "./cuttoon-edit/studio-host-redo-and-history-helpers";
 import {
   buildStudioBrushCatalogHandlers, buildStudioLeftToolRailHandlers,
   isStudioCanvasGestureOwned, runStudioLinked3dRecoveryNoticeCleanupEffect,
   runStudioQuickStartEarlyInteractionEffect, runStudioSyncSelectedPageIdsEffect,
-} from "./studio-cuttoon-edit/studio-host-wave6-surface-and-comment-helpers";
+} from "./cuttoon-edit/studio-host-surface-and-comment-helpers";
 import {
   buildStudioCanvasViewportRestHandlers, buildStudioInspectorAsideRestHandlers,
   buildStudioLayerCompHandlers, buildStudioLazyPanelStackRestHandlers,
   buildStudioOptionsBarsRestHandlers,
-} from "./studio-cuttoon-edit/studio-host-wave6-surface-handlers";
+} from "./cuttoon-edit/studio-host-surface-handlers";
 import {
   runStudioBrushR8GrainHydratorEffect, runStudioFilterMaskSurfaceHydratorEffect,
   runStudioMobileInspectorReturnFocusEffect, runStudioOpenFrameAnimationForSelected,
@@ -1470,13 +1470,13 @@ import {
   runStudioSavedBrushesHydrationEffect, runStudioSetGridAppSettingVisible,
   runStudioTimelapseRecordingEnd, runStudioTimelapseRecordingStart,
   runStudioTimelinePlaybackEffect, runStudioZoomLockedCancelEffect,
-} from "./studio-cuttoon-edit/studio-host-wave6-tool-memory-and-brush-helpers";
+} from "./cuttoon-edit/studio-host-tool-memory-and-brush-helpers";
 import {
   buildStudioWrapPanAndMinimapHandlers, runStudioCloseViewToolWithFocus,
   runStudioCompanionPanelCommand, runStudioMobileKeyboardInsetEffect,
   runStudioMutationScopeResetEffect,
   runStudioViewRestoreEffect,
-} from "./studio-cuttoon-edit/studio-host-wave6-ui-effects-and-resize-helpers";
+} from "./cuttoon-edit/studio-host-ui-effects-and-resize-helpers";
 import type { LegacyStudioEditorAdapterProps } from "./studio-legacy-editor-adapter";
 
 const bi = <T,>(ko: T, en: T): T => translateBilingualValueForActiveLocale("StudioCuttoonEditorHost", ko, en);
@@ -1727,7 +1727,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
     setAutoActionError(null);
   }
   async function stopMacroRecord() {
-    const { runStudioStopMacroRecord } = await import("./studio-cuttoon-edit/studio-host-wave6-async-actions");
+    const { runStudioStopMacroRecord } = await import("./cuttoon-edit/studio-host-async-actions");
     await runStudioStopMacroRecord({
       macroSession, setMacroSession, setAutoActionSet, setAutoActionPlan, setAutoActionStatus,
     });
@@ -3529,7 +3529,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
     return true;
   }
   const autosaveRecoveryCandidateRef = useRef<
-    import("./studio-autosave-opfs-session").StudioAutosaveRecoveryCandidate | null
+    import("./storage/autosave-opfs-session").StudioAutosaveRecoveryCandidate | null
   >(null);
   const [autosaveRestoreBlockedReason, setAutosaveRestoreBlockedReason] = useState<
     "legacy-unversioned" | "work-mismatch" | "revision-mismatch" | null
@@ -4084,7 +4084,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
     if (applyInspectorSample) applyInspectorSample(next);
     else setColor(admitStudioPixelArtStrokeColor(next, pixelArtMode));
   }
-  function insertStudioStickyNote(presetId: import("./studio-sticky-note").StudioStickyNotePresetId) {
+  function insertStudioStickyNote(presetId: import("./workspace/sticky-note").StudioStickyNotePresetId) {
     const note = createStudioStickyNoteElement({
       x: 80 + Math.random() * 40,
       y: 120 + Math.random() * 40,
@@ -4138,7 +4138,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
     if (clipsLoadRef.current) return;
     const generation = ++clipHydrationGenerationRef.current;
     setClipStorageState("loading");
-    clipsRepositoryRef.current ??= import("./studio-saved-clip-sqlite-repository")
+    clipsRepositoryRef.current ??= import("./workspace/saved-clip-sqlite-repository")
       .then(({ getProductStudioSavedClipSqliteRepository }) => getProductStudioSavedClipSqliteRepository());
     clipsLoadRef.current = clipsRepositoryRef.current
       .then((repository) => repository.list())
@@ -4415,7 +4415,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
   }
 
   async function undoBrushDelete(pending: PendingBrushDelete) {
-    const { runStudioUndoBrushDelete } = await import("./studio-cuttoon-edit/studio-host-wave6-async-actions");
+    const { runStudioUndoBrushDelete } = await import("./cuttoon-edit/studio-host-async-actions");
     await runStudioUndoBrushDelete({
       pending, productBrushRepository, refreshSavedBrushesFromRepository,
       setPendingBrushDeletes, setPausedBrushDeleteId, announceDrawingShortcut,
@@ -5305,7 +5305,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
           current.sharedDocumentRevision === expectedRevision;
       },
       verify: async () => {
-        const { getStudioSharedDocumentMeta } = await import("./studio-shared-document-client");
+        const { getStudioSharedDocumentMeta } = await import("./workspace/shared-document-client");
         const fresh = await getStudioSharedDocumentMeta(scope.workId, signal);
         return fresh.workId === scope.workId &&
           fresh.status === "active" &&
@@ -5822,7 +5822,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
   const studioSfx = sfxPacks ?? EMPTY_STUDIO_SFX_PACKS;
   const clipsLoadRef = useRef<Promise<void> | null>(null);
   const clipsRepositoryRef = useRef<Promise<
-    import("./studio-saved-clip-sqlite-repository").StudioSavedClipSqliteRepository
+    import("./workspace/saved-clip-sqlite-repository").StudioSavedClipSqliteRepository
   > | null>(null);
 
   useStudioSharedDocumentRevalidation({
@@ -6209,7 +6209,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
         void (async () => {
           const [{ withStudioAutosaveDocumentLeadership }, session, acquiredSqlite] =
             await Promise.all([
-              import("./studio-autosave-opfs-session"),
+              import("./storage/autosave-opfs-session"),
               sessionPromise ?? Promise.resolve(null),
               sqlitePromise ?? Promise.resolve(null),
             ]);
@@ -6285,7 +6285,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
       };
       const sessionPromise = autosaveOpfsSessionRef.current;
       const sqlitePromise = autosaveSqliteStoreRef.current;
-      void import("./studio-autosave-opfs-session")
+      void import("./storage/autosave-opfs-session")
         .then(async ({ persistStudioAutosaveWithOpfsPrimary }) => {
           const [session, sqlite] = await Promise.all([
             sessionPromise ?? Promise.resolve(null),
@@ -6329,7 +6329,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
             savedPageLabel,
           });
           // 대표 썸네일은 내구 저장 성공 뒤에만 갱신한다 — 실패해도 저장을 흔들지 않게 비동기로 흘려보낸다.
-          void import("./studio-project-thumbnail").then(({ syncStudioProjectThumbnailAfterSave }) => syncStudioProjectThumbnailAfterSave({
+          void import("./project/project-thumbnail").then(({ syncStudioProjectThumbnailAfterSave }) => syncStudioProjectThumbnailAfterSave({
             storage: globalThis.localStorage, projectId: studioRoute.projectId, payload,
           })).catch(() => undefined);
         })
@@ -6463,7 +6463,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
         pendingStroke: Boolean(pendingStrokeCommitsRef.current),
       }));
       void (async () => {
-        let saved: import("./studio-autosave-opfs-session").StudioAutosaveRecoveryCandidate | null;
+        let saved: import("./storage/autosave-opfs-session").StudioAutosaveRecoveryCandidate | null;
         let recoveryCheckFailed: boolean;
         let confirmedEmpty = false;
         try {
@@ -6762,7 +6762,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
 
     if (insertData) {
       const targetPageId = activePage.id, targetMasterEditMode = masterEditMode, insertDropPoint = dropStagePoint();
-      const { parseStudioInsertDragPayload } = await import("./studio-insert-drag");
+      const { parseStudioInsertDragPayload } = await import("./workspace/insert-drag");
       if (!isStudioPasteScopeCurrent({
         mutationAllowed: canApplyStudioMutation(mutationTicket), reviewLocked: activeSurfaceReviewLockedRef.current,
         targetPageId, currentPageId: currentPageIdRef.current, targetMasterEditMode, currentMasterEditMode: masterEditModeRef.current,
@@ -6817,7 +6817,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
     try {
       const targetPageId = activePage.id, targetMasterEditMode = masterEditMode;
       const assetDropPoint = dropStagePoint();
-      const { parseStudioAssetDragPayload } = await import("./studio-shared-asset-drag");
+      const { parseStudioAssetDragPayload } = await import("./workspace/shared-asset-drag");
       if (!isStudioPasteScopeCurrent({
         mutationAllowed: canApplyStudioMutation(mutationTicket), reviewLocked: activeSurfaceReviewLockedRef.current,
         targetPageId, currentPageId: currentPageIdRef.current, targetMasterEditMode, currentMasterEditMode: masterEditModeRef.current,
@@ -10818,7 +10818,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
     expectedScope?: { workId: string; generation: number }
   ): Promise<boolean> {
     const { executeStudioTeamCommentMutation } = await loadChunkWithReloadRecovery(
-      () => import("./studio-team-comment-mutation-controller"),
+      () => import("./workspace/team-comment-mutation-controller"),
       "StudioTeamCommentMutationController"
     );
     return executeStudioTeamCommentMutation({
@@ -11591,7 +11591,7 @@ const puppetWarpArmed =
           return;
         }
         const hydratedProject = hasLinked3dRender
-          ? await import("./studio-linked-3d-pass-cloud-project")
+          ? await import("./workspace/linked-3d-pass-cloud-project")
               .then(({ hydrateStudioLinked3dPassCloudProject }) =>
                 hydrateStudioLinked3dPassCloudProject({
                   workId: resolvedTargetId,
@@ -11773,8 +11773,8 @@ const puppetWarpArmed =
     setStudioStickerAssetsLoading, setStudioStickerAssetsError, setStudioStickerAssetsLoaded,
     setStudioEmeresAssetsLoading, setStudioEmeresAssetsError, setStudioEmeresAssetsLoaded,
     setStudioOptionalAssets,
-    loadBgScenes: () => Promise.all([import("./studio-bg-scenes"), import("./studio-bg-scenes-extra")]),
-    loadStickerAssets: () => Promise.all([import("./studio-fx-assets"), import("./studio-creature-stickers"), import("./studio-prop-stickers")]),
+    loadBgScenes: () => Promise.all([import("./studio-bg-scenes"), import("./workspace/bg-scenes-extra")]),
+    loadStickerAssets: () => Promise.all([import("./workspace/fx-assets"), import("./workspace/creature-stickers"), import("./workspace/prop-stickers")]),
     errorMessages: {
       panelLayouts: t("studio.hostStatus.panelLayoutsLoadFailed", "컷 레이아웃을 불러오지 못했어요."),
       sceneTemplates: t("studio.hostStatus.sceneTemplatesLoadFailed", "장면 템플릿을 불러오지 못했어요."),
@@ -12442,13 +12442,13 @@ const puppetWarpArmed =
               { synchronizeStudioCommunityMarketplaceInstalledPack },
             ] = await Promise.all([
               import("@/platform/creator-marketplace-client"),
-              import("./studio-community-marketplace"),
-              import("./studio-creator-pack-product-runtime"),
+              import("./workspace/community-marketplace"),
+              import("./workspace/creator-pack-product-runtime"),
               import("./studio-creator-pack-runtime"),
-              import("./studio-marketplace-catalog-open"),
-              import("./studio-marketplace-assets"),
-              import("./studio-marketplace-runtime-compatibility"),
-              import("./studio-community-marketplace-cloud-sync"),
+              import("./assets/marketplace-catalog-open"),
+              import("./assets/marketplace-assets"),
+              import("./assets/marketplace-runtime-compatibility"),
+              import("./workspace/community-marketplace-cloud-sync"),
             ]);
             const storage = browserStudioCreatorPackStorage();
             const compatibilityContext =
@@ -13286,7 +13286,7 @@ const puppetWarpArmed =
       const {
         createStudioIsometricPrimitiveElements,
         planStudioIsometricPrimitive,
-      } = await import("./studio-isometric-solid");
+      } = await import("./workspace/isometric-solid");
       const plan = planStudioIsometricPrimitive({
         ...spec,
         originX: isometricOriginX,
@@ -14840,7 +14840,7 @@ const puppetWarpArmed =
     kind: "background" | "colorize" | "character",
     ticket: StudioEditorMutationTicket,
     execute: (
-      executors: ReturnType<typeof import("./studio-cuttoon-edit/studio-image-ai-executors").createStudioImageAiExecutors>,
+      executors: ReturnType<typeof import("./cuttoon-edit/studio-image-ai-executors").createStudioImageAiExecutors>,
       ticket: StudioEditorMutationTicket,
       controller: AbortController,
     ) => Promise<void>,
@@ -14855,7 +14855,7 @@ const puppetWarpArmed =
     setBusy(true);
     setFailure(null);
     try {
-      const engine = await import("./studio-cuttoon-edit/studio-image-ai-executors");
+      const engine = await import("./cuttoon-edit/studio-image-ai-executors");
       if (controller.signal.aborted || !canApplyStudioMutation(ticket)) return;
       await execute(engine.createStudioImageAiExecutors({
         ...imageAiSurfaceAccess, requestSurface: imageAiSurface,
@@ -14926,7 +14926,7 @@ const puppetWarpArmed =
   async function onApplyColorizeCandidate() {
     const target = aiColorizeCandidateTarget;
     if (!target || !canApplyStudioMutation(target.ticket)) return;
-    const engine = await import("./studio-cuttoon-edit/studio-image-ai-executors");
+    const engine = await import("./cuttoon-edit/studio-image-ai-executors");
     const appliedTarget = engine.applyStudioImageAiCandidate(target, imageAiSurfaceAccess, {
       candidateSession: aiColorizeCandidateSession, candidateProvenanceRef: aiColorizeCandidateProvenanceRef,
       setError: setAiColorizeError, canApplyMutation: canApplyStudioMutation, captureMutationTicket: captureStudioMutationTicket,
@@ -14994,7 +14994,7 @@ const puppetWarpArmed =
   // 장면 초안을 만들고, 사용자가 프롬프트·대사를 검토한 뒤 필요한 이미지만 생성한다. 전체 재생성 없이
   // 장면 하나만 고치고 다시 그릴 수 있어 AI-first 경쟁 제품의 review loop를 안전하게 근사한다.
   async function executeGenerateScenario() {
-    const { runStudioExecuteGenerateScenario } = await import("./studio-cuttoon-edit/studio-host-wave6-async-actions");
+    const { runStudioExecuteGenerateScenario } = await import("./cuttoon-edit/studio-host-async-actions");
     await runStudioExecuteGenerateScenario({
       collaborationAccessRef, scenarioAbortControllerRef, captureStudioMutationTicket,
       masterEditMode, scenarioStoryText, textConfigured: textAiConfigured, scenarioBusy, scenarioCancelRef, beginScenarioRequest,
@@ -15261,7 +15261,7 @@ const puppetWarpArmed =
     try {
       // Palette codecs/storage are needed only for an explicit library save, not initial drawing.
       const [{ createPalette }, { getProductStudioPaletteSqliteRepository }] = await Promise.all([
-        import("./studio-palette-library"), import("./studio-palette-sqlite-repository"),
+        import("./color/palette-library"), import("./color/palette-sqlite-repository"),
       ]);
       if (!editorMountedRef.current || generation !== aiPaletteSaveGenerationRef.current) return;
       const palette = createPalette(suggestion.name, suggestion.colors.map((c) => c.hex));
@@ -15301,7 +15301,7 @@ const puppetWarpArmed =
   }
   // 선택 이미지를 들어있는 패널(없으면 캔버스)에 꽉 채운다(cover) — 드롭 후 수동 리사이즈 제거.
   async function fitSelectedToFrame() {
-    const { runStudioFitSelectedToFrame } = await import("./studio-cuttoon-edit/studio-host-wave6-async-actions");
+    const { runStudioFitSelectedToFrame } = await import("./cuttoon-edit/studio-host-async-actions");
     runStudioFitSelectedToFrame({
       selected, groups, elements, canvasH, captureStudioMutationTicket, canApplyStudioMutation, patchEl,
     });
@@ -15350,7 +15350,7 @@ const puppetWarpArmed =
       readStageInDocumentView, setSelectedId,
       hideContextMenu: () => setContextMenu((prev) => ({ ...prev, visible: false })),
       saveEmeresItem: async (item) => {
-        const { getProductStudioEmeresSqliteRepository } = await import("./studio-emeres-sqlite-repository");
+        const { getProductStudioEmeresSqliteRepository } = await import("./workspace/emeres-sqlite-repository");
         await getProductStudioEmeresSqliteRepository().save(item);
       },
       setError,
@@ -15454,7 +15454,7 @@ const puppetWarpArmed =
   // 최초 사용 고지(runWithAiNotice) 대상이 아니다(StudioAiCompositionPanel과 동일 판단 — 고지는 "생성형 AI 이미지"에
   // 한정). cardContexts는 패널이 인물 카드에서 만든 화자별 문맥(화자 지정 대사에만, own 키만 읽는다 — id가 "constructor" 여도 안전).
   async function executeGenerateTranslations(cardContexts?: DialogueTranslationCardContextMap, ocr?: import("./lettering/studio-dialogue-ocr-translate").StudioDialogueOcrTranslateRequest) {
-    const { runStudioExecuteGenerateTranslations } = await import("./studio-cuttoon-edit/studio-host-wave6-async-actions");
+    const { runStudioExecuteGenerateTranslations } = await import("./cuttoon-edit/studio-host-async-actions");
     await runStudioExecuteGenerateTranslations({
       cardContexts, ocr, collaborationAccessRef, captureStudioMutationTicket, canApplyStudioMutation,
       editorMountedRef, translateBusy, pages, setTranslateError,
@@ -15497,7 +15497,7 @@ const puppetWarpArmed =
 
   function commitSavedClipMutation(
     persisted: (
-      repository: import("./studio-saved-clip-sqlite-repository").StudioSavedClipSqliteRepository,
+      repository: import("./workspace/saved-clip-sqlite-repository").StudioSavedClipSqliteRepository,
     ) => Promise<StudioClip[]>,
     memoryUpdate: (current: readonly StudioClip[]) => StudioClip[],
   ): Promise<"durable" | "memory" | "rejected"> {
@@ -15518,7 +15518,7 @@ const puppetWarpArmed =
       }
 
       try {
-        const repositoryModule = await import("./studio-saved-clip-sqlite-repository");
+        const repositoryModule = await import("./workspace/saved-clip-sqlite-repository");
         clipsRepositoryRef.current ??= Promise.resolve(
           repositoryModule.getProductStudioSavedClipSqliteRepository(),
         );
@@ -15535,7 +15535,7 @@ const puppetWarpArmed =
         if (!editorMountedRef.current || generation !== clipMutationGenerationRef.current) {
           return "rejected";
         }
-        const repositoryModule = await import("./studio-saved-clip-sqlite-repository").catch(() => null);
+        const repositoryModule = await import("./workspace/saved-clip-sqlite-repository").catch(() => null);
         if (
           repositoryModule
           && cause instanceof repositoryModule.StudioSavedClipSqliteRepositoryError
@@ -15793,7 +15793,7 @@ const puppetWarpArmed =
     colorRangeActiveRunIdRef.current = runId;
     setPixelBusy(true);
     try {
-      const { colorRangeSelectionFromImage } = await import("./studio-color-range-browser");
+      const { colorRangeSelectionFromImage } = await import("./color/color-range-browser");
       const result = await colorRangeSelectionFromImage(
         target.src,
         colorRangeSamples,
@@ -15848,7 +15848,7 @@ const puppetWarpArmed =
     const sel = pixelSel;
     setPixelBusy(true);
     try {
-      const { runStudioPixelEditBakePipeline } = await import("./studio-pixel-edit-async");
+      const { runStudioPixelEditBakePipeline } = await import("./workspace/pixel-edit-async");
       const img = await loadStudioPixelEditImage(target.src);
       const w = img.naturalWidth || img.width;
       const h = img.naturalHeight || img.height;
@@ -15979,7 +15979,7 @@ const puppetWarpArmed =
     const sel = pixelSel;
     setPixelBusy(true);
     try {
-      const { runStudioPixelEditBakePipeline } = await import("./studio-pixel-edit-async");
+      const { runStudioPixelEditBakePipeline } = await import("./workspace/pixel-edit-async");
       const img = await loadStudioPixelEditImage(target.src);
       const w = img.naturalWidth || img.width;
       const h = img.naturalHeight || img.height;
@@ -16055,7 +16055,7 @@ const puppetWarpArmed =
     const sel = pixelSel;
     setPixelBusy(true);
     try {
-      const { runStudioPixelEditBakePipeline } = await import("./studio-pixel-edit-async");
+      const { runStudioPixelEditBakePipeline } = await import("./workspace/pixel-edit-async");
       const img = await loadStudioPixelEditImage(target.src);
       const w = img.naturalWidth || img.width;
       const h = img.naturalHeight || img.height;
@@ -16111,7 +16111,7 @@ const puppetWarpArmed =
     setPixelBusy(true);
     try {
       const [{ bakeContentAwareFillToCanvasAsync }, img] = await Promise.all([
-        import("./studio-content-aware-fill"),
+        import("./fill/content-aware-fill"),
         loadStudioPixelEditImage(target.src),
       ]);
       const w = img.naturalWidth || img.width;
@@ -18239,7 +18239,7 @@ const beginStudioDrawLiveSurfaces = bindStudioDrawLiveSurfaces({
   }
 
   async function captureReadyStageForHistoryPage(page: PageState, historyIndex: number): Promise<Konva.Stage> {
-    const { runStudioCaptureReadyStageForHistoryPage } = await import("./studio-cuttoon-edit/studio-host-wave6-async-actions");
+    const { runStudioCaptureReadyStageForHistoryPage } = await import("./cuttoon-edit/studio-host-async-actions");
     return runStudioCaptureReadyStageForHistoryPage({
       page, historyIndex, studioRevisionProjectGenerationRef,
       ensureSharedDocumentAvailableForExport, studioWorkAssetHydrator,
@@ -20023,7 +20023,7 @@ function clearSelectionForEdit() {
   }
 
   async function downloadAiPublicSummary(summary: unknown) {
-    const { runStudioDownloadAiPublicSummary } = await import("./studio-cuttoon-edit/studio-host-wave6-async-actions");
+    const { runStudioDownloadAiPublicSummary } = await import("./cuttoon-edit/studio-host-async-actions");
     await runStudioDownloadAiPublicSummary({ summary, title, ensureSharedDocumentAvailableForExport });
   }
 
@@ -20397,7 +20397,7 @@ function clearSelectionForEdit() {
     comparedBaseRevision: number
   ): Promise<boolean> {
     const { restoreStudioServerRevision } = await loadChunkWithReloadRecovery(
-      () => import("./studio-server-revision-restore-controller"),
+      () => import("./workspace/server-revision-restore-controller"),
       "StudioServerRevisionRestoreController"
     );
     return restoreStudioServerRevision({

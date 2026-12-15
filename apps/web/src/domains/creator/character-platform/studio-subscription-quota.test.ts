@@ -5,7 +5,7 @@ import {
   getTierEntitlements,
   recordResourceUsage,
   type SubscriptionUsageState,
-} from "../studio-subscription-quota";
+} from "../workspace/subscription-quota";
 
 describe("Studio Subscription Entitlements & Quota Monitor", () => {
   it("derives tier entitlements from the canonical membership policy", () => {

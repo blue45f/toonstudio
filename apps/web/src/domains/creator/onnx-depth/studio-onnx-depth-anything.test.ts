@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 
 import { describe, expect, it } from "vitest";
 
-import { findStudioOnnxModelDescriptor, validateStudioOnnxModelDescriptor } from "../studio-onnx-model-registry";
+import { findStudioOnnxModelDescriptor, validateStudioOnnxModelDescriptor } from "../wasm64/onnx-model-registry";
 import { sha256HexPortable } from "../studio-sha256";
 
 import {

@@ -2,7 +2,7 @@
 import { BoxGeometry, CanvasTexture, DataTexture, Mesh, MeshStandardMaterial, NoColorSpace, Scene, SRGBColorSpace } from "three";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { unzlibSync } from "fflate";
-import { parsePngChunks } from "../studio-apng-encoder";
+import { parsePngChunks } from "../timeline/apng-encoder";
 import { createStudioBg3dSceneGlbImageReplacementRegistry } from "./studio-bg3d-scene-glb-exact-images";
 import { prepareStudioBg3dSceneGlbTextureImages } from "./studio-bg3d-scene-glb-texture-image-bridge";
 import type { StudioBg3dSceneGlbTextureCapture, StudioBg3dSceneGlbTextureExportSupport } from "./studio-bg3d-scene-glb-texture-export";

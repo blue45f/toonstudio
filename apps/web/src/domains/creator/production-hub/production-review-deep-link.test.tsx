@@ -4,7 +4,7 @@ import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { PinnedShareView } from "@toonstudio/studio-project-model/pinned-review-share";
 
-import { StudioPinnedReviewSharePage } from "../review-share/StudioPinnedReviewSharePage";
+import { StudioPinnedReviewSharePage } from "../review/share/StudioPinnedReviewSharePage";
 import { createProductionDemoProject } from "./production-demo";
 import { ProductionGrandAtelierCollabHub } from "./ProductionGrandAtelierCollabHub";
 import {
@@ -17,7 +17,7 @@ import {
 import { ProductionReviewSurface } from "./ProductionReviewSurface";
 
 const shareMocks = vi.hoisted(() => ({ view: vi.fn(), image: vi.fn(), feedback: vi.fn() }));
-vi.mock("../review-share/studio-pinned-review-share-client", () => ({
+vi.mock("../review/share/studio-pinned-review-share-client", () => ({
   viewPinnedReviewShare: shareMocks.view,
   loadPinnedReviewSharePage: shareMocks.image,
   submitPinnedReviewShareFeedback: shareMocks.feedback,

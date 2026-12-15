@@ -6,7 +6,7 @@ import { captureLayerComp, type StudioLayerComp } from "../../../../../../apps/w
 import { parseStudioLayerComps } from "../../../../../../apps/web/src/domains/creator/layer/studio-layer-comps-document";
 import { StudioCrdtDocument } from "../../../../../../apps/web/src/domains/creator/live/studio-crdt-document";
 import { studioPageToCrdtPage } from "../../../../../../apps/web/src/domains/creator/live/studio-crdt-page-payload";
-import { parseStudioProjectFile, serializeStudioProjectFile } from "../../../../../../apps/web/src/domains/creator/studio-project-file";
+import { parseStudioProjectFile, serializeStudioProjectFile } from "../../../../../../apps/web/src/domains/creator/project/project-file";
 
 
 const LAYER = { layerId: "layer-1", visible: true, opacity: 0.75, blendMode: "multiply", groupId: "group-1" };

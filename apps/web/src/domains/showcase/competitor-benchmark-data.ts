@@ -284,7 +284,7 @@ export const BENCHMARK_AXES: readonly BenchmarkAxis[] = [
     ),
     toonStudioMaturity: "current",
     evidencePaths: [
-      "apps/web/src/domains/creator/studio-workspace-device-signals.ts",
+      "apps/web/src/domains/creator/project/workspace-device-signals.ts",
       "apps/web/src/domains/showcase/web-platform-enhancer.ts",
     ],
     cells: {
@@ -412,8 +412,8 @@ export const BENCHMARK_AXES: readonly BenchmarkAxis[] = [
     ),
     toonStudioMaturity: "current",
     evidencePaths: [
-      "apps/web/src/domains/creator/delivery-pack/rights-bom-validator.ts",
-      "apps/web/src/domains/creator/publishing-preflight-pro/rights-bom-cc0-preflight.ts",
+      "apps/web/src/domains/creator/publishing/delivery-archive/rights-bom-validator.ts",
+      "apps/web/src/domains/creator/publishing/platform-preflight/rights-bom-cc0-preflight.ts",
     ],
     cells: {
       toonstudio: cell("current", "출고 전 Rights BOM 검증", "Pre-export Rights BOM", "소재 라이선스 이력·상업 충돌 경고·규격 슬라이스 내장", "Built-in asset provenance ledger, commercial conflict check & export pack"),
@@ -463,9 +463,9 @@ export const BENCHMARK_AXES: readonly BenchmarkAxis[] = [
     ),
     toonStudioMaturity: "partial",
     evidencePaths: [
-      "apps/web/src/domains/creator/vibrant-studio-fx/studio-paper-and-pigment-physics.ts",
-      "apps/web/src/domains/creator/render/gpu-next/gpu-frame-budget-and-lru-tiles.ts",
-      "apps/web/src/domains/creator/render/gpu-next/gpu-stylus-subpixel-predictor.ts",
+      "apps/web/src/domains/creator/audio/foley-friction-profiles/studio-paper-and-pigment-physics.ts",
+      "apps/web/src/domains/creator/render/gpu-acceleration/gpu-frame-budget-and-lru-tiles.ts",
+      "apps/web/src/domains/creator/render/gpu-acceleration/gpu-stylus-subpixel-predictor.ts",
     ],
     documentation: {
       csp: "https://help.clip-studio.com/en-us/manual_en/240_brushes/Customizing_brush_tools.htm",
@@ -547,8 +547,8 @@ export const BENCHMARK_AXES: readonly BenchmarkAxis[] = [
       "apps/web/src/domains/creator/crosscut-modelsheet-drift-coach/modelsheet-drift-engine.ts",
       "apps/web/src/domains/creator/ai/StudioAiSuperSuiteModal.tsx",
       "apps/web/src/domains/creator/StudioCuttoonEditorHost.tsx",
-      "apps/web/src/domains/creator/studio-cuttoon-edit/studio-host-director-bundle-helpers.ts",
-      "apps/web/src/domains/creator/pro-drawing-ppt-suite/AutoQaCollabHubPanel.tsx",
+      "apps/web/src/domains/creator/cuttoon-edit/studio-host-director-bundle-helpers.ts",
+      "apps/web/src/domains/creator/presentation-ooxml/AutoQaCollabHubPanel.tsx",
       "apps/web/src/domains/creator/oneline-multi-advisor-chain/StudioOneLineOrchestratorPanel.tsx",
     ],
     cells: {

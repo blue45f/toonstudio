@@ -1,6 +1,6 @@
 import type { Layer, PixelData } from "ag-psd";
 import type { El } from "../studio-element-model";
-import type { PageState } from "../studio-page-state";
+import type { PageState } from "../project/page-state";
 import type {
   UnderpaintingBlendMode,
   UnderpaintingImageLike,

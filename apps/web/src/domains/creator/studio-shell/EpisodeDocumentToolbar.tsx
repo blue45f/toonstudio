@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef } from "react";
-import type { TooningEpisodePlan, TooningLocale } from "./tooning-plus-allinone-engine";
+import type { TooningEpisodePlan, TooningLocale } from "./quick-episode-allinone-engine";
 import { EPISODE_BACKUP_MAX_BYTES, downloadEpisodeText, parseEpisodeDocument, serializeEpisodeDocument } from "./episode-authoring-document";
 
 interface Props {

@@ -3,7 +3,7 @@
 import { renderHook } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
-import { useStudioStableHandlers } from "../studio-stable-handlers";
+import { useStudioStableHandlers } from "../workspace/stable-handlers";
 
 describe("useStudioStableHandlers", () => {
   it("keeps the handler bag identity while invoking the latest committed closure", () => {

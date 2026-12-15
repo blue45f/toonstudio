@@ -16,7 +16,7 @@ import {
 } from "./studio-brush-r8-grain-runtime";
 
 import type { StudioBrushR8TextureGrainSource } from "./studio-brush-r8-grain-asset-contract";
-import type { DownloadedStudioWorkAsset } from "../studio-work-asset-client";
+import type { DownloadedStudioWorkAsset } from "../project/work-asset-client";
 
 function sourceForPng(
   assetId: string,

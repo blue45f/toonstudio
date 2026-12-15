@@ -78,7 +78,7 @@ export const ENGINEERING_ATLAS_DRAWING_INPUT: readonly EngineeringAtlasEntry[] =
         paths: [
           `${POINTER_INPUT}#collectStudioStrokePointerBatch`,
           "apps/web/src/domains/creator/canvas/studio-pointer-prediction-capability.ts",
-          "apps/web/src/domains/creator/studio-predicted-ink-tail.ts",
+          "apps/web/src/domains/creator/workspace/predicted-ink-tail.ts",
         ],
         route: "/studio",
       },
@@ -203,7 +203,7 @@ export const ENGINEERING_ATLAS_DRAWING_INPUT: readonly EngineeringAtlasEntry[] =
     technologies: ["Pointer Events", "Canvas2D"],
     facts: [
       { value: "128", label: t("직전 전달분으로 보관하는 샘플 수(중복 비교 창)", "Samples kept from the previous delivery (overlap window)"), source: POINTER_INPUT },
-      { value: "2", label: t("예측 시뮬레이션이 참고하는 문맥 샘플 수", "Context samples a prediction simulation may read"), source: "apps/web/src/domains/creator/studio-predicted-ink-tail.ts" },
+      { value: "2", label: t("예측 시뮬레이션이 참고하는 문맥 샘플 수", "Context samples a prediction simulation may read"), source: "apps/web/src/domains/creator/workspace/predicted-ink-tail.ts" },
     ],
     reviewedAt: "2026-10-07",
   },
@@ -278,7 +278,7 @@ export const ENGINEERING_ATLAS_DRAWING_INPUT: readonly EngineeringAtlasEntry[] =
         ),
         paths: [
           "apps/web/src/domains/creator/brush/studio-stroke-stabilizer.ts#stabilizeStudioStrokeSample",
-          "apps/web/src/domains/creator/studio-brush.ts#STABILIZER_MAX",
+          "apps/web/src/domains/creator/brush/brush.ts#STABILIZER_MAX",
         ],
         route: "/studio",
       },
@@ -288,7 +288,7 @@ export const ENGINEERING_ATLAS_DRAWING_INPUT: readonly EngineeringAtlasEntry[] =
           "불규칙하게 도착한 샘플을 5ms 논리 시계로 다시 재어 필터를 돌리고, 낸 구간은 고쳐 쓰지 않습니다.",
           "Re-times irregular samples onto a 5 ms logical clock before filtering, and never rewrites output already emitted.",
         ),
-        paths: ["apps/web/src/domains/creator/studio-fixed-rate-stroke-filter.ts"],
+        paths: ["apps/web/src/domains/creator/workspace/fixed-rate-stroke-filter.ts"],
         route: "/studio",
       },
       {
@@ -298,8 +298,8 @@ export const ENGINEERING_ATLAS_DRAWING_INPUT: readonly EngineeringAtlasEntry[] =
           "When the mode is fixed-rate and strength is 0, applies a One Euro filter first to only the nine thin-pen brush ids registered in code, and aligns the endpoint at pen-up. Seven of them are currently quarantined out of the brush picker.",
         ),
         paths: [
-          "apps/web/src/domains/creator/studio-thin-line-ink-input-v1.ts",
-          "apps/web/src/domains/creator/brush/studio-stroke-one-euro-v1.ts",
+          "apps/web/src/domains/creator/workspace/thin-line-ink-input.ts",
+          "apps/web/src/domains/creator/brush/studio-stroke-one-euro.ts",
           "apps/web/src/domains/creator/studio-cuttoon-editor/studio-cuttoon-stage-pointers-freehand.ts",
         ],
         route: "/studio",
@@ -310,7 +310,7 @@ export const ENGINEERING_ATLAS_DRAWING_INPUT: readonly EngineeringAtlasEntry[] =
           "lazy-brush 계열의 가상 끈 데드존으로 긴 선화와 곡선의 흔들림을 잡습니다.",
           "Uses a lazy-brush style virtual-string dead zone to steady long line art and curves.",
         ),
-        paths: ["apps/web/src/domains/creator/studio-lazy-brush-stabilizer.ts"],
+        paths: ["apps/web/src/domains/creator/workspace/lazy-brush-stabilizer.ts"],
         route: "/studio",
       },
     ],
@@ -447,8 +447,8 @@ export const ENGINEERING_ATLAS_DRAWING_INPUT: readonly EngineeringAtlasEntry[] =
     technologies: ["One Euro filter", "lazy-brush", "Pointer Events"],
     facts: [
       { value: "8 + 4.8 × 강도 ms", label: t("지수평활의 시간 상수(강도 10이면 56ms)", "Exponential-smoothing time constant (56 ms at strength 10)"), source: "apps/web/src/domains/creator/brush/studio-stroke-stabilizer.ts" },
-      { value: "5 ms", label: t("고정 주기 필터의 논리 시계 간격", "Logical clock tick of the fixed-rate filter"), source: "apps/web/src/domains/creator/studio-fixed-rate-stroke-filter.ts" },
-      { value: "0.95 Hz · 0.02", label: t("가는 펜 One Euro 최소 컷오프 · beta", "Thin-pen One Euro minimum cutoff and beta"), source: "apps/web/src/domains/creator/studio-thin-line-ink-input-v1.ts" },
+      { value: "5 ms", label: t("고정 주기 필터의 논리 시계 간격", "Logical clock tick of the fixed-rate filter"), source: "apps/web/src/domains/creator/workspace/fixed-rate-stroke-filter.ts" },
+      { value: "0.95 Hz · 0.02", label: t("가는 펜 One Euro 최소 컷오프 · beta", "Thin-pen One Euro minimum cutoff and beta"), source: "apps/web/src/domains/creator/workspace/thin-line-ink-input.ts" },
     ],
     reviewedAt: "2026-10-07",
   },
@@ -528,7 +528,7 @@ export const ENGINEERING_ATLAS_DRAWING_INPUT: readonly EngineeringAtlasEntry[] =
         ),
         paths: [
           "apps/web/src/domains/creator/brush/studio-paper-substrate-model.ts",
-          "apps/web/src/domains/creator/brush/studio-dry-media-anisotropic-grain-v1.ts",
+          "apps/web/src/domains/creator/brush/studio-dry-media-anisotropic-grain.ts",
         ],
         route: "/studio",
       },

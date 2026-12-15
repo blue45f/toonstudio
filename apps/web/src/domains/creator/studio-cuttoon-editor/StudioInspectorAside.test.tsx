@@ -6,7 +6,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { STUDIO_BRUSH_SIZE_RANGE } from "../brush/studio-draw-ux";
-import { readStudioInspectorAsideSurface } from "../read-studio-inspector-aside-source";
+import { readStudioInspectorAsideSurface } from "../workspace/read-studio-inspector-aside-source";
 import { StudioBrushSizePresetGrid } from "../StudioInspectorAside";
 
 const asideSource = readStudioInspectorAsideSurface();

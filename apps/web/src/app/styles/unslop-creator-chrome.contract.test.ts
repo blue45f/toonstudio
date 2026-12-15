@@ -3,7 +3,7 @@ import { resolve } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { STUDIO_FORBIDDEN_DEFAULT_UI_TERMS } from "../../domains/creator/studio-product-ia";
+import { STUDIO_FORBIDDEN_DEFAULT_UI_TERMS } from "../../domains/creator/workspace/product-ia";
 
 const ROOT = process.cwd();
 
@@ -20,24 +20,24 @@ function readRepoFile(relativePath: string): string {
  */
 const REFINED_CHROME_CSS_FILES = [
   "apps/web/src/domains/creator/studio-shell/studio-visual-identity.css",
-  "apps/web/src/domains/creator/studio-shell/studio-visual-identity-v2.css",
+  "apps/web/src/domains/creator/studio-shell/studio-visual-identity-shell.css",
   "apps/web/src/domains/creator/studio-shell/studio-illustrated-editor-chrome.css",
   "apps/web/src/domains/creator/studio-shell/studio-illustrated-project-surfaces.css",
-  "apps/web/src/domains/creator/studio-3d-ui/studio-3d-illustrated-chrome.css",
+  "apps/web/src/domains/creator/scene-3d/viewport-ui/studio-3d-illustrated-chrome.css",
   "apps/web/src/domains/creator/studio-cuttoon-editor/StudioDrawingClarity.css",
   "apps/web/src/domains/creator/studio-cuttoon-editor/StudioDrawingMobileWorkspace.css",
   "apps/web/src/domains/creator/bg3d/studio-bg3d-scene-assistant.css",
-  "apps/web/src/domains/creator/character-shaper/studio-character-shaper-workspace.css",
+  "apps/web/src/domains/creator/character-platform/sculpt-workspace/studio-character-sculpt-workspace.css",
   "apps/web/src/domains/creator/storyworld/studio-storyworld-lab.css",
   "apps/web/src/domains/creator/storyworld/plausibility/studio-story-plausibility.css",
 ] as const;
 
 const STRICT_ZERO_HEX_RGB_CSS_FILES = [
   "apps/web/src/domains/creator/studio-shell/studio-visual-identity.css",
-  "apps/web/src/domains/creator/studio-shell/studio-visual-identity-v2.css",
+  "apps/web/src/domains/creator/studio-shell/studio-visual-identity-shell.css",
   "apps/web/src/domains/creator/studio-shell/studio-illustrated-editor-chrome.css",
   "apps/web/src/domains/creator/studio-shell/studio-illustrated-project-surfaces.css",
-  "apps/web/src/domains/creator/studio-3d-ui/studio-3d-illustrated-chrome.css",
+  "apps/web/src/domains/creator/scene-3d/viewport-ui/studio-3d-illustrated-chrome.css",
   "apps/web/src/domains/creator/studio-cuttoon-editor/StudioDrawingClarity.css",
   "apps/web/src/domains/creator/studio-cuttoon-editor/StudioDrawingMobileWorkspace.css",
   "apps/web/src/domains/creator/storyworld/studio-storyworld-lab.css",
@@ -49,7 +49,7 @@ const REFINED_CHROME_TSX_FILES = [
   "apps/web/src/domains/creator/StudioCheckpointPanel.tsx",
   "apps/web/src/domains/creator/StudioDraftOperationSyncAssistant.tsx",
   "apps/web/src/domains/creator/studio-cuttoon-editor/drawing-save/StudioDraftSaveRecordMetrics.tsx",
-  "apps/web/src/domains/creator/StudioWorkspaceRegionMenu.tsx",
+  "apps/web/src/domains/creator/project/StudioWorkspaceRegionMenu.tsx",
   "apps/web/src/domains/creator/studio-router/routes/StudioAiComicDirectorRoute.tsx",
   "apps/web/src/domains/creator/vrm/StudioVrmPoserPanelBodyC.tsx",
   "apps/web/src/domains/creator/vrm/StudioVrmPoserPanelBodyD.tsx",
@@ -74,8 +74,8 @@ const REFINED_CHROME_TSX_FILES = [
   "apps/web/src/domains/creator/bg3d/StudioBg3dDynamicComponentsPanel.tsx",
   "apps/web/src/domains/creator/bg3d/StudioBg3dSpatialWebtoonPanel.tsx",
   "apps/web/src/domains/creator/bg3d/StudioBg3dLtPanel.tsx",
-  "apps/web/src/domains/creator/CharacterShaperLandingPage.tsx",
-  "apps/web/src/domains/creator/character-shaper/landing/CharacterShaperLandingHero.tsx",
+  "apps/web/src/domains/creator/CharacterSculptLandingPage.tsx",
+  "apps/web/src/domains/creator/character-platform/sculpt-workspace/landing/CharacterSculptLandingHero.tsx",
   "apps/web/src/domains/creator/scene-3d/StudioPoserPage.tsx",
   "apps/web/src/domains/creator/vrm/StudioVrmAvatarForgeGenerateSection.tsx",
   "apps/web/src/domains/creator/vrm/StudioVrmPoseMaterialPanel.tsx",
@@ -87,7 +87,7 @@ const REFINED_CHROME_TSX_FILES = [
   "apps/web/src/domains/creator/planning/StudioFactConcordancePanel.tsx",
   "apps/web/src/domains/creator/planning/StudioStorySeedBuilder.tsx",
   "apps/web/src/domains/creator/storyworld/StudioStoryworldLabPage.tsx",
-  "apps/web/src/domains/creator/StudioStoryboardGridPanel.tsx",
+  "apps/web/src/domains/creator/planning/StudioStoryboardGridPanel.tsx",
   "apps/web/src/domains/creator/studio-shell/StudioProjectLibraryManagementHeader.tsx",
   "apps/web/src/domains/creator/studio-shell/StudioProjectLibraryManagementContent.tsx",
   "apps/web/src/domains/creator/studio-shell/StudioProjectLibraryFastStartStrip.tsx",
@@ -138,7 +138,7 @@ const REFINED_CHROME_TSX_FILES = [
   "apps/web/src/domains/creator/studio-cuttoon-editor/StudioSplitWipeOverlay.tsx",
   // Wave V2-W2 / W3B / W4 (Brush Studio · Character Shaper · Virtual Space HUD)
   "apps/web/src/domains/creator/brush/StudioBrushStudio.tsx",
-  "apps/web/src/domains/creator/character-shaper/CharacterShaperShelf.tsx",
+  "apps/web/src/domains/creator/character-platform/sculpt-workspace/CharacterSculptShelf.tsx",
   "apps/web/src/domains/creator/virtual-space/StudioVirtualSpaceIllustratedStageHud.tsx",
   "apps/web/src/domains/creator/virtual-space/three/StudioVirtualSpaceThreeHud.tsx",
 ] as const;
@@ -147,7 +147,7 @@ const FORBIDDEN_TERM_GUARDED_FILES = [
   "apps/web/src/domains/creator/StudioCheckpointPanel.tsx",
   "apps/web/src/domains/creator/StudioDraftOperationSyncAssistant.tsx",
   "apps/web/src/domains/creator/studio-cuttoon-editor/drawing-save/StudioDraftSaveRecordMetrics.tsx",
-  "apps/web/src/domains/creator/StudioWorkspaceRegionMenu.tsx",
+  "apps/web/src/domains/creator/project/StudioWorkspaceRegionMenu.tsx",
   "apps/web/src/domains/creator/studio-router/routes/StudioAiComicDirectorRoute.tsx",
   "apps/web/src/domains/creator/storyworld/StudioStoryworldLabPage.tsx",
   "apps/web/src/domains/creator/scene-3d/StudioPoserPage.tsx",
@@ -166,7 +166,7 @@ const EMOJI_GUARDED_CHROME_FILES = [
   "apps/web/src/domains/creator/studio-cuttoon-editor/StudioLiveFoleyFeelControls.tsx",
   "apps/web/src/domains/creator/canvas-chrome/StudioSpectralBlendPreviewChip.tsx",
   "apps/web/src/domains/creator/brush/StudioBrushStudio.tsx",
-  "apps/web/src/domains/creator/character-shaper/CharacterShaperShelf.tsx",
+  "apps/web/src/domains/creator/character-platform/sculpt-workspace/CharacterSculptShelf.tsx",
   "apps/web/src/domains/creator/virtual-space/StudioVirtualSpaceIllustratedStageHud.tsx",
   "apps/web/src/domains/creator/virtual-space/three/StudioVirtualSpaceThreeHud.tsx",
 ] as const;
@@ -189,7 +189,7 @@ const SPARKLES_BANNED_CHROME_FILES = [
   "apps/web/src/domains/creator/studio-cuttoon-editor/StudioVisualShortcutHud.tsx",
   "apps/web/src/domains/creator/studio-cuttoon-editor/StudioSplitWipeOverlay.tsx",
   "apps/web/src/domains/creator/brush/StudioBrushStudio.tsx",
-  "apps/web/src/domains/creator/character-shaper/CharacterShaperShelf.tsx",
+  "apps/web/src/domains/creator/character-platform/sculpt-workspace/CharacterSculptShelf.tsx",
   "apps/web/src/domains/creator/virtual-space/StudioVirtualSpaceIllustratedStageHud.tsx",
   "apps/web/src/domains/creator/virtual-space/three/StudioVirtualSpaceThreeHud.tsx",
   "apps/web/src/domains/creator/studio-shell/StudioProjectLibraryManagementContent.tsx",
@@ -203,7 +203,7 @@ const SPARKLES_BANNED_CHROME_FILES = [
   "apps/web/src/domains/catalog/DiscoverMoodTempoCurator.tsx",
   "apps/web/src/domains/catalog/SearchPage.tsx",
   "apps/web/src/domains/catalog/RecommendPage.tsx",
-  "apps/web/src/domains/creator/StudioQuickShapePanel.tsx",
+  "apps/web/src/domains/creator/workspace/StudioQuickShapePanel.tsx",
   "apps/web/src/domains/creator/brush/StudioLineWidthAdjustmentPanel.tsx",
 ] as const;
 

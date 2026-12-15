@@ -54,10 +54,10 @@ import {
   type StudioTeamRequestScope,
   type StudioTeamSnapshot,
   type StudioTeamStatus,
-} from "./studio-team-client";
+} from "./workspace/team-client";
 import { StudioSharedWorksPanel } from "./StudioSharedWorksPanel";
 
-import type { StudioDraftCollaborationReadiness } from "./studio-draft-collaboration";
+import type { StudioDraftCollaborationReadiness } from "./workspace/draft-collaboration";
 
 import { Button } from "@/shared/components/ui/button";
 import { cn } from "@/shared/lib/utils";

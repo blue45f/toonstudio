@@ -1,7 +1,7 @@
 # Studio Animated GIF Upload — 설계 문서 (StudioPage.tsx 통합 지침)
 
 > 이 문서가 다루는 범위: **새 파일 2개는 이미 작성·테스트·검증 완료됨** —
-> `src/domains/creator/studio-gif-element.ts`(순수 로직, DOM 임포트 없음),
+> `src/domains/creator/workspace/gif-element.ts`(순수 로직, DOM 임포트 없음),
 > `src/domains/creator/studio-gif-element.test.ts`(28개 유닛 테스트, 전부 통과 확인 — 최초 23개 +
 > 회의적 검증 패스에서 추가된 방어적 분기 5개: 알 수 없는 블록 도입자·Image Descriptor 자체 잘림·
 > LZW 바이트 앞 잘림·이미지 데이터 서브블록 조기 잘림·`GIF_SCAN_BYTE_LIMIT` 스캔 상한의 실제
@@ -34,7 +34,7 @@
 
 ## 1. 새로 만든 파일 2개
 
-### 1.1 `src/domains/creator/studio-gif-element.ts` (순수 로직)
+### 1.1 `src/domains/creator/workspace/gif-element.ts` (순수 로직)
 
 | 구분 | export |
 |---|---|

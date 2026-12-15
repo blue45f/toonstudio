@@ -35,7 +35,7 @@ import type {
   StudioLivingInkOperation,
   StudioLivingInkSelectionMask,
 } from "./studio-living-ink-field";
-import type { StudioLivingInkDisplayMode } from "./studio-living-ink-gpu-protocol";
+import type { StudioLivingInkDisplayMode } from "./brush/living-ink-gpu-protocol";
 
 type GlSurface = Readonly<{
   texture: WebGLTexture;

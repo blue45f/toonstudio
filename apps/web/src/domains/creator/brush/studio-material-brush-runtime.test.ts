@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import { BRUSH_STUDIO_V6_FULL_CAPABILITIES, BRUSH_STUDIO_V6_RECIPES, analyzeBrushStudioV6Program, createBrushStudioV6Program, type BrushStudioV6Program } from "../brush-lab/brush-studio-v6-engine";
-import { createBrushStudioV6ProductBrush, brushStudioV6ProductBrushHref } from "../brush-lab/brush-studio-v6-product-bridge";
-import { normalizeBrushStudioV6MaterialConfig, createBrushStudioV6MaterialStroke, mapBrushStudioV6Pressure, mapBrushStudioV6Tilt } from "../brush-lab/brush-studio-v6-material-engine";
+import { BRUSH_STUDIO_V6_FULL_CAPABILITIES, BRUSH_STUDIO_V6_RECIPES, analyzeBrushStudioV6Program, createBrushStudioV6Program, type BrushStudioV6Program } from "./stroke-sandbox/brush-studio-engine";
+import { createBrushStudioV6ProductBrush, brushStudioV6ProductBrushHref } from "./stroke-sandbox/brush-studio-product-bridge";
+import { normalizeBrushStudioV6MaterialConfig, createBrushStudioV6MaterialStroke, mapBrushStudioV6Pressure, mapBrushStudioV6Tilt } from "./stroke-sandbox/brush-studio-material-engine";
 import { normalizeStudioBrushEngineProgramSet, studioBrushEngineProgramSetWithComposition, studioBrushEngineProgramSetWithoutComposition, studioBrushEngineProgramSetWithOil, studioBrushEngineProgramSetWithoutOil } from "./studio-brush-engine-program-set";
 import { sanitizeBrushSnapshot } from "./studio-brush-library";
 import { planStudioMaterialBrush, StudioMaterialBrushPlanner, studioMaterialBrushConfig, studioMaterialBrushBounds, studioMaterialBrushMarksToSvg, type StudioMaterialBrushElement } from "./studio-material-brush-runtime";

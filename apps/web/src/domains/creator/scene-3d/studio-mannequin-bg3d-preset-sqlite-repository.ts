@@ -2,11 +2,11 @@
 
 import { EMPTY_STUDIO_BG3D_LT_USER_PRESET_PAYLOAD } from "../bg3d/studio-bg3d-lt-preset-library";
 import { STUDIO_BG3D_LT_PRESET_MAX_BYTES, parseStudioBg3dLtPresetPayload, serializeStudioBg3dLtPresetPayload, type StudioBg3dLtPresetPayload } from "../bg3d/studio-bg3d-lt-presets";
-import { acquireStudioLocalDatabase } from "../studio-local-database-runtime";
+import { acquireStudioLocalDatabase } from "../workspace/local-database-runtime";
 
 import { STUDIO_MANNEQUIN_STATE_DOC_MAX_BYTES, parseStudioMannequinState, serializeStudioMannequinState, type StudioMannequinPersistentState } from "./studio-mannequin-poses";
 
-import type { StudioLocalDatabase } from "../studio-local-database";
+import type { StudioLocalDatabase } from "../workspace/local-database";
 import { isCanonicalMannequinInput } from "./studio-mannequin-sqlite-state-validation";
 
 export const STUDIO_MANNEQUIN_STATE_SQLITE_NAMESPACE =

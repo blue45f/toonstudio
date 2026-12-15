@@ -1,7 +1,7 @@
 import { Bone, BoxGeometry, Group, Mesh, MeshBasicMaterial, PerspectiveCamera, Raycaster, Scene, Vector3, type Object3D } from "three";
 import { describe, expect, it, vi } from "vitest";
 
-import { createStudioShared3dSceneSession, studioShared3dCharacterStageTransformHash } from "../studio-shared-3d-scene-bridge";
+import { createStudioShared3dSceneSession, studioShared3dCharacterStageTransformHash } from "../workspace/shared-3d-scene-bridge";
 import { createStudioVrmSceneDocument } from "../vrm/studio-vrm-scene-document";
 import { applyStudioBg3dViewToThreeCamera } from "./studio-bg3d-camera-application";
 import {

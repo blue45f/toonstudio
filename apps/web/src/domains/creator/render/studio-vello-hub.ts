@@ -26,7 +26,7 @@ import {
   type StudioScenePoint,
   type StudioSceneSelectableOverlay,
   type StudioSceneViewportMetrics,
-} from "../studio-scene-provider";
+} from "../workspace/scene-provider";
 
 import {
   StudioEngineUnavailableError,

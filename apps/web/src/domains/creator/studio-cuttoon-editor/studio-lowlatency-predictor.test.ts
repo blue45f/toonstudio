@@ -9,7 +9,7 @@ import {
   studioPredictionErrorMetrics,
   studioSamplePathAt,
   type StudioPredictorSample,
-} from "../studio-lowlatency-predictor";
+} from "../workspace/lowlatency-predictor";
 
 const DT = 8;
 

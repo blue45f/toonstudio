@@ -4,7 +4,7 @@ import {
   type StudioSharedPointerRingProducer,
   type StudioSharedPointerSample,
   type StudioSharedPointerWriteResult,
-} from "../studio-shared-pointer-ring-buffer";
+} from "../workspace/shared-pointer-ring-buffer";
 
 import {
   STUDIO_ENGINE_EXECUTION_PROFILE,
@@ -121,7 +121,7 @@ export interface StudioEngineWorkerSession {
 
 function defaultWorkerFactory(): StudioEngineWorkerLike | null {
   if (typeof Worker !== "function") return null;
-  return new Worker(new URL("../studio-engine.worker.ts", import.meta.url), {
+  return new Worker(new URL("../workspace/engine.worker.ts", import.meta.url), {
     type: "module",
     name: "toonstudio-studio-engine",
   });

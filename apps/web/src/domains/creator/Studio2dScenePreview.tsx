@@ -12,13 +12,13 @@ import {
   isLargeStudio2dAsset,
   studio2dDisplayName,
   studio2dResolutionLabel,
-} from "./studio-2d-asset-quality";
-import { studio2dImageSource } from "./studio-2d-image-source";
-import { StudioSurfaceState } from "./StudioSurfaceState";
-import { useStudio2dImageReadiness } from "./useStudio2dImageReadiness";
-import { useStudioModalSheet } from "./useStudioModalSheet";
+} from "./workspace/studio-2d-asset-quality";
+import { studio2dImageSource } from "./workspace/studio-2d-image-source";
+import { StudioSurfaceState } from "./workspace/StudioSurfaceState";
+import { useStudio2dImageReadiness } from "./workspace/useStudio2dImageReadiness";
+import { useStudioModalSheet } from "./workspace/useStudioModalSheet";
 
-import type { Studio2dScene } from "./studio-2d-asset-quality";
+import type { Studio2dScene } from "./workspace/studio-2d-asset-quality";
 
 export function Studio2dScenePreview({ scene, disabled, onPick, onClose }: {
   readonly scene: Studio2dScene;

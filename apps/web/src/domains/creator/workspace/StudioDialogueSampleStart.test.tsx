@@ -4,7 +4,7 @@ import { MemoryRouter, useLocation } from "react-router-dom";
 import { afterEach, expect, it, vi } from "vitest";
 
 import type { StudioSeedDurableOutcome } from "../save-first/studio-seed-autosave-durable";
-import { readStudioProjectLibrary } from "../studio-project-library-store";
+import { readStudioProjectLibrary } from "../project/project-library-store";
 import { StudioDialogueSampleStart } from "./StudioDialogueSampleStart";
 
 const persistence = vi.hoisted(() => ({ ownerReady: true, persist: vi.fn<() => Promise<StudioSeedDurableOutcome>>() }));

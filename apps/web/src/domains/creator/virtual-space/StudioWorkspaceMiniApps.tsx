@@ -3,7 +3,7 @@ import { useLocation, useParams } from "react-router-dom";
 import { getAuthUserId, useSession } from "@/domains/auth/public/session/auth-session-store";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { lazyRetry } from "@/shared/lib/lazy-retry";
-import { resetFailedStudioLocalDatabaseOwnership } from "../studio-local-database-runtime";
+import { resetFailedStudioLocalDatabaseOwnership } from "../workspace/local-database-runtime";
 import { readStudioLiveRoomQuery } from "../live/studio-live-jam-session";
 import { StudioVirtualSpaceAppHost } from "./StudioVirtualSpaceAppHost";
 import { StudioVirtualSpaceAppStore } from "./StudioVirtualSpaceAppStore";

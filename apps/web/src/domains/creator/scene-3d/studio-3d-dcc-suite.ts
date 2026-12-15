@@ -24,7 +24,7 @@ export * from "./studio-3d-spatial-webtoon-ar";
 export * from "./studio-3d-spatial-webtoon-vr";
 export * from "./studio-3d-spatial-audio";
 export * from "./studio-3d-spatial-hand-tracking";
-export * from "./studio-3d-shaper-toon-maker";
+export * from "./studio-3d-sculpt-toon-maker";
 export * from "./studio-3d-emotion-fx";
 export * from "./studio-3d-storyboard-cut-strip";
 export * from "./studio-3d-prop-hand-grip-solver";
@@ -42,9 +42,9 @@ export {
 export * from "./studio-3d-editable-mesh";
 export * from "./studio-3d-attachment-solver";
 export * from "../bg3d/studio-bg3d-skp-full-scene-restorer";
-export * from "../bg3d/studio-bg3d-sketchup-direct-modeling";
-export * from "../bg3d/studio-bg3d-sketchup-guides-sections-dimensions";
-export * from "../bg3d/studio-bg3d-sketchup-styles-uv-engine";
-export * from "../bg3d/studio-bg3d-sketchup-shadow-and-exporter";
-export * from "../scene3d-pro";
+export * from "../bg3d/studio-bg3d-mesh-direct-modeling";
+export * from "../bg3d/studio-bg3d-mesh-guides-sections-dimensions";
+export * from "../bg3d/studio-bg3d-mesh-styles-uv-engine";
+export * from "../bg3d/studio-bg3d-mesh-shadow-and-exporter";
+export * from "./vector-lineart";
 

@@ -14,7 +14,7 @@ import {
   STUDIO_BG3D_NORMAL_PROFILE,
   STUDIO_BG3D_STABLE_ID_PROFILE,
   type StudioBg3dArtifactCaptureResultV2,
-} from "./studio-bg3d-artifact-capture-v2";
+} from "./studio-bg3d-artifact-capture";
 import {
   captureError,
   isPlainRecord,

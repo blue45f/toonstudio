@@ -19,7 +19,7 @@ import { Container } from "@/shared/components/section";
 import { SharePageButton } from "@/shared/components/share-page-button";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { RatingInline } from "@/shared/components/ui/stars";
-import { SpectacleCountUp } from "@/shared/spectacle/SpectacleCountUp";
+import { SpectacleCountUp } from "@/shared/showcase-ui/ShowcaseCountUp";
 import { useApiResource } from "@/platform/use-api-resource";
 import { statsAreEstimated } from "@/shared/lib/estimate";
 import { genreColor, spectrumGradient } from "@/shared/lib/genre-color";

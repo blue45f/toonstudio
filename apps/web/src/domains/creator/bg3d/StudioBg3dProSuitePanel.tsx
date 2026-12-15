@@ -1,6 +1,6 @@
 import { lazy, Suspense, useState } from "react";
 
-import { useStudioBg3dProSuiteRuntime } from "./studio-bg3d-pro-suite-runtime-context";
+import { useStudioBg3dProSuiteRuntime } from "./studio-bg3d-suite-runtime-context";
 import { StudioPanelLoading } from "../StudioLazySurfaceFallback";
 
 import type { StudioBg3dProSuitePanelProps } from "./StudioBg3dProSuitePanelContent";

@@ -7,7 +7,7 @@ import {
   type StudioAppSettings,
   type StudioShortcutActionId,
 } from "../studio-app-settings";
-import { studioSearchTextMatches, tokenizeStudioSearchQuery } from "../studio-search-text";
+import { studioSearchTextMatches, tokenizeStudioSearchQuery } from "../workspace/search-text";
 import {
   STUDIO_SHORTCUT_CONTEXT_RULES,
   autoResolveStudioShortcutConflicts,

@@ -13,7 +13,7 @@ import {
   STUDIO_INKML_ROUND_TRIP_TOLERANCE,
   negotiateStudioInkMlConformance,
   validateStudioInkMlConformance,
-} from "../studio-inkml-conformance";
+} from "../workspace/inkml-conformance";
 
 const originalDomParser = globalThis.DOMParser;
 

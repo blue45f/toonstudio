@@ -14,7 +14,7 @@ import {
   shotTagBadgeText,
   shotTagBadgeTitle,
   type ShotTagCarrier,
-} from "../studio-panel-shot-tags";
+} from "../canvas/panel-shot-tags";
 
 interface Page extends ShotTagCarrier {
   id: string;

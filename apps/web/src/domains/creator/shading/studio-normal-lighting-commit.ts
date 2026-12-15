@@ -1,5 +1,5 @@
 import { hasActiveImageFilters } from "../render/studio-konva-filter-fields";
-import { isEffectivelyLocked } from "../studio-layers";
+import { isEffectivelyLocked } from "../layer/layers";
 import { isNormalLightingSettings, isStudioNormalLightingDocument } from "./studio-normal-lighting-document";
 
 import type { El, ImageEl } from "../studio-element-model";

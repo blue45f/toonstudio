@@ -32,7 +32,7 @@ import { STUDIO_COMMAND_CATALOG } from "../../studio-command-catalog";
 import {
   getStudioCommandExecutionBindings,
   subscribeStudioCommandExecutionBindings,
-} from "../../studio-command-execution-registry";
+} from "../../hardware/command-execution-registry";
 
 import { clearRecentRequests, pushRecentRequest, recentRequests } from "./ai-assist-recents";
 import { candidatesFromStudioBindings, knowledgeFromStudioCatalog } from "./assist-command-candidates";

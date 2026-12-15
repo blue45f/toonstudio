@@ -3,13 +3,13 @@ import { translateBilingualValueForActiveLocale } from "@/shared/lib/i18n-biling
 import {
   STUDIO_INSERT_HUB_COLLECTION_LABELS,
   STUDIO_INSERT_PLACEMENT_LABELS,
-} from "../studio-insert-hub-model";
+} from "../workspace/insert-hub-model";
 import type {
   StudioInsertHubCategory,
   StudioInsertHubCollection,
   StudioInsertPlacementMode,
-} from "../studio-insert-hub-model";
-import type { StudioUnifiedAssetItem } from "../studio-unified-asset-catalog";
+} from "../workspace/insert-hub-model";
+import type { StudioUnifiedAssetItem } from "../workspace/unified-asset-catalog";
 import { extractStudioAssetAutotagMetadata } from "./studio-asset-smart-autotag";
 import type { AssetWorkspaceFacet } from "./studio-unified-asset-workspace-state";
 

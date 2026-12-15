@@ -2,8 +2,8 @@ import { insertStudioAssetWithBundleCredit, studioBundleSourceCreditProperties }
 import { isStudioPasteScopeCurrent } from "../studio-edit-controls";
 
 import type { StudioBg3dSceneDocument } from "../contracts/studio-bg3d-scene-document";
-import type { StudioAsset } from "../studio-asset-library";
-import type { StudioEditorMutationTicket } from "../studio-editor-scope";
+import type { StudioAsset } from "../assets/asset-library";
+import type { StudioEditorMutationTicket } from "../workspace/editor-scope";
 import type { El, ImageEl } from "../studio-element-model";
 import type { CanvasImagePlacement } from "../studio-image-placement";
 
@@ -39,7 +39,7 @@ interface Context {
 }
 
 async function readSavedScene(asset: StudioAsset): Promise<StudioBg3dSceneDocument | null> {
-  const { readStudioAssetBg3dScene } = await import("../studio-asset-library");
+  const { readStudioAssetBg3dScene } = await import("../assets/asset-library");
   return readStudioAssetBg3dScene(asset);
 }
 

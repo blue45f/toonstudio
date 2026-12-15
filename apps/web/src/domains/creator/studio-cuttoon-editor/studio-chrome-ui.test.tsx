@@ -26,11 +26,11 @@ import {
   StudioToolbarDivider,
   StudioToolbarCluster,
   StudioVerticalToolRail,
-} from "../studio-chrome-ui";
+} from "../workspace/chrome-ui";
 import {
   STUDIO_DUAL_COLOR_WELL_HINTS,
   StudioDualColorWell,
-} from "../StudioDualColorWell";
+} from "../workspace/StudioDualColorWell";
 
 import { useI18n } from "@/shared/lib/i18n";
 

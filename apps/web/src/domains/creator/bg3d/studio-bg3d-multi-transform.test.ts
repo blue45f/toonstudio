@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
 
-import type { BgPrimitive } from "../studio-background-3d-metadata";
+import type { BgPrimitive } from "../workspace/background-3d-metadata";
 import {
   calculateStudioBg3dMultiSelectFollowerTransform,
   composeStudioBg3dDriverWorldMatrix,

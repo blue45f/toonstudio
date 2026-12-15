@@ -12,7 +12,7 @@ import { StudioDocumentWorkspaceDock } from "../studio-shell/StudioDocumentWorks
 import { StudioDocumentWorkspaceSwitcher } from "../studio-shell/StudioDocumentWorkspaceSwitcher";
 import { StudioEpisodeStageChipSlot } from "../studio-shell/StudioEpisodeStageChipSlot";
 import { StudioMarketplaceReturnNotice } from "../studio-shell/StudioMarketplaceReturnNotice";
-import { ReturnContextBanner } from "../ReturnContextBanner";
+import { ReturnContextBanner } from "../workspace/ReturnContextBanner";
 import { startStudioConnectivityRuntime } from "../offline/studio-connectivity";
 
 import {
@@ -25,7 +25,7 @@ import { useStudioLocalDraftOwner } from "./useStudioLocalDraftOwner";
 import { useSession } from "@/domains/auth/public/session/auth-session-store";
 import { lazyRetry } from "@/shared/lib/lazy-retry";
 
-import type { StudioWorkspaceRoute } from "../studio-workspace-route";
+import type { StudioWorkspaceRoute } from "../project/workspace-route";
 
 const StudioShellFloatingLayoutHost = lazyRetry(
   () => import("../studio-shell/StudioShellFloatingLayoutHost").then((module) => ({

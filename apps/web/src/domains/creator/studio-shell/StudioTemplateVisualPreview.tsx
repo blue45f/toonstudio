@@ -7,11 +7,11 @@ import {
   type ReactNode,
 } from "react";
 
-import type { StudioTemplateCatalogItem } from "../studio-template-catalog";
+import type { StudioTemplateCatalogItem } from "../project/template-catalog";
 import type {
   StudioTemplateCompositionPage,
   StudioTemplateLayoutKind,
-} from "../studio-template-system";
+} from "../project/template-system";
 
 import { useBilingual,
   useBilingualI18nRevision,

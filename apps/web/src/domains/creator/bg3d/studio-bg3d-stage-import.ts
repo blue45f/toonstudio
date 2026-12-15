@@ -5,7 +5,7 @@ import type { StudioStageScenery } from "../contracts/studio-bg3d-scene-document
 import { jsonStructuresEqual } from "../contracts/studio-bg3d-scene-document-primitives";
 import { normalizeLighting } from "../contracts/studio-bg3d-scene-document-sections";
 import { studioStageBackdrop, type StudioStageSkyId } from "./studio-stage-sky";
-import type { BgCustomModelInstance } from "../studio-background-3d-model";
+import type { BgCustomModelInstance } from "../workspace/background-3d-model";
 import type { BgViewportApi } from "./studio-bg3d-camera-application";
 import type { StudioBg3dPendingCameraTarget } from "./studio-bg3d-camera-history-transition";
 import {

@@ -20,7 +20,7 @@ import {
   finalizeStudioPublishPackageManifest,
   parseStudioPublishPackageManifest,
   serializeStudioPublishPackageManifest,
-} from "../studio-publish-package-manifest-runtime";
+} from "../publishing/publish-package-manifest-runtime";
 
 const SHA256 = "a".repeat(64);
 

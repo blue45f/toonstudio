@@ -37,10 +37,10 @@ import type { ProductionManuscriptProcess } from "./production-manuscript-model"
 import { useT } from "@/shared/lib/i18n";
 
 const StudioPinnedReviewShareManager = lazy(async () => ({
-  default: (await import("../review-share/StudioPinnedReviewShareManager")).StudioPinnedReviewShareManager,
+  default: (await import("../review/share/StudioPinnedReviewShareManager")).StudioPinnedReviewShareManager,
 }));
 const StudioReviewExport = lazy(async () => ({
-  default: (await import("../review-export/StudioReviewExport")).StudioReviewExport,
+  default: (await import("../review/export/StudioReviewExport")).StudioReviewExport,
 }));
 
 interface Props {

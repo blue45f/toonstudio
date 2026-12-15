@@ -85,8 +85,8 @@
 | 영역 | 파일 |
 | --- | --- |
 | MyPaint CC0 | `scripts/generate-studio-mypaint-cc0-library.mjs`, `apps/web/src/domains/creator/brush/mypaint-library/*`, `packages/studio-brush-platform/src/libmypaint.ts`(`primeAtFirstSample`), `third_party/mypaint-brushes/` |
-| 절차 브러시 | `apps/web/src/domains/creator/brush-lab/brush-studio-v6-procedural-*.ts`, `brush-studio-v6-recipe-catalog-procedural.ts`, `third_party/klecks/README.md` |
-| 잠재 안료 GPU·표 | `apps/web/src/domains/creator/brush-lab/pigment/latent-pigment-{table,shaders,shader-mirror}.ts`, `brush/studio-wet-mix*.ts`, `render/studio-engine-webgpu-textured-brush-shader.ts`, `render/studio-webgpu-pressure-tooth*.ts` |
+| 절차 브러시 | `apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-v6-procedural-*.ts`, `brush-studio-v6-recipe-catalog-procedural.ts`, `third_party/klecks/README.md` |
+| 잠재 안료 GPU·표 | `apps/web/src/domains/creator/brush/stroke-sandbox/pigment/latent-pigment-{table,shaders,shader-mirror}.ts`, `brush/studio-wet-mix*.ts`, `render/studio-engine-webgpu-textured-brush-shader.ts`, `render/studio-webgpu-pressure-tooth*.ts` |
 | 필터 갤러리 | `apps/web/src/domains/creator/filter/gallery/*`, `render/studio-konva-filter{s,-fields}.ts`, `studio-image-filter-worker-client.ts`, `filter/studio-filter-menu.ts`, `studio-main-menu-items-filter.ts`, `studio-command-catalog.ts`, `apps/web/public/i18n/studio/**`(75개 언어 × 2) |
 | 젖은 종이 굽기 | `apps/web/src/domains/creator/brush/wet-paper/*`, `export/studio-svg-export-watercolor.ts`, `brush/StudioDrawNode.tsx`, 브러시 레인 카탈로그·런타임 계약·아이콘·생명주기·변형군·노출 상한, `third_party/sumi/` |
 | 고지 | `THIRD_PARTY_NOTICES.md`, `scripts/generate-third-party-notices.mjs` |
@@ -121,7 +121,7 @@ pnpm exec vitest run apps/web/src/domains/creator/filter/gallery apps/web/src/do
 ```
 
 ```bash
-pnpm exec vitest run apps/web/src/domains/creator/brush-lab/brush-studio-v6-procedural-family-engine.test.ts apps/web/src/domains/creator/brush-lab/pigment
+pnpm exec vitest run apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-procedural-family-engine.test.ts apps/web/src/domains/creator/brush/stroke-sandbox/pigment
 ```
 
 ```bash

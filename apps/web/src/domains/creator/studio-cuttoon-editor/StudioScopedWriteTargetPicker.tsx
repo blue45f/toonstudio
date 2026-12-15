@@ -1,6 +1,6 @@
 import { useState, useSyncExternalStore } from "react";
 import type { StudioScopedWriteRuntime } from "./runtime/useStudioScopedWriteRuntime";
-import { useStudioTemporalClock } from "../studio-collab/use-studio-temporal-clock";
+import { useStudioTemporalClock } from "../team-collab/use-studio-temporal-clock";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 

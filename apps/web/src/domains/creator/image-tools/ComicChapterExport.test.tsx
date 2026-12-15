@@ -4,7 +4,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import { createStudioAiComicDirectorSession } from "../ai/studio-ai-comic-director-session";
 import { appendScenarioImageCandidate, approveScenarioImageCandidate,
   scenarioImageInputFingerprint, scenarioImageReferenceSignature } from "../ai/studio-scenario-candidate-workflow";
-import { layoutScenarioPanels } from "../studio-scenario-layout";
+import { layoutScenarioPanels } from "../workspace/scenario-layout";
 import { exportComicChapter, prepareComicChapterPublication } from "./comic-chapter-export";
 import ComicChapterExport from "./ComicChapterExport";
 

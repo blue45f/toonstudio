@@ -80,10 +80,10 @@
       "import": "./src/graph/recording-booth-asset.ts",
       "default": "./src/graph/recording-booth-asset.ts"
     },
-    "./shaper-slots": {
-      "types": "./src/shaper-slots/shaper-15-slot-contract.ts",
-      "import": "./src/shaper-slots/shaper-15-slot-contract.ts",
-      "default": "./src/shaper-slots/shaper-15-slot-contract.ts"
+    "./character-slots": {
+      "types": "./src/character-slots/sculpt-15-slot-contract.ts",
+      "import": "./src/character-slots/sculpt-15-slot-contract.ts",
+      "default": "./src/character-slots/sculpt-15-slot-contract.ts"
     },
     "./character-art-style": {
       "types": "./src/character-style/index.ts",
@@ -134,8 +134,12 @@
   },
   "typesVersions": {
     "*": {
-      "frame-clip": ["src/frame-clip.ts"],
-      "spatial-measurement": ["src/ir/spatial-measurement.ts"],
+      "frame-clip": [
+        "src/frame-clip.ts"
+      ],
+      "spatial-measurement": [
+        "src/ir/spatial-measurement.ts"
+      ],
       "work-session": [
         "src/graph/work-session.ts"
       ],
@@ -160,15 +164,33 @@
       "review-voice-note": [
         "src/graph/review-voice-note.ts"
       ],
-      "digest": ["src/ir/digest.ts"],
-      "graph-ids": ["src/graph/ids.ts"],
-      "path": ["src/ir/path.ts"],
-      "path-transform": ["src/ir/path-transform.ts"],
-      "brush": ["src/ir/brush.ts"],
-      "review-source-map": ["src/graph/review-source-map.ts"],
-      "shaper-slots": ["src/shaper-slots/shaper-15-slot-contract.ts"],
-      "character-art-style": ["src/character-style/index.ts"],
-      "character-kit": ["src/character-kit/index.ts"]
+      "digest": [
+        "src/ir/digest.ts"
+      ],
+      "graph-ids": [
+        "src/graph/ids.ts"
+      ],
+      "path": [
+        "src/ir/path.ts"
+      ],
+      "path-transform": [
+        "src/ir/path-transform.ts"
+      ],
+      "brush": [
+        "src/ir/brush.ts"
+      ],
+      "review-source-map": [
+        "src/graph/review-source-map.ts"
+      ],
+      "shaper-slots": [
+        "src/shaper-slots/shaper-15-slot-contract.ts"
+      ],
+      "character-art-style": [
+        "src/character-style/index.ts"
+      ],
+      "character-kit": [
+        "src/character-kit/index.ts"
+      ]
     }
   }
 }

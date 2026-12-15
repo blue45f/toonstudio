@@ -1,5 +1,5 @@
 import { createSecureRandomUuid } from "@/shared/lib/secure-random-id";
-import { layoutScenarioPanels, manualScenarioBubbles, scenarioPanelAspect, type ScenarioFrameRect } from "../studio-scenario-layout";
+import { layoutScenarioPanels, manualScenarioBubbles, scenarioPanelAspect, type ScenarioFrameRect } from "../workspace/scenario-layout";
 import { COMIC_SCRIPT_PAGE_HEIGHT, COMIC_SCRIPT_PAGE_WIDTH, comicScriptFramesOverlap, isComicScriptFrame } from "../ai/studio-comic-script-source";
 import type { StudioAiComicDirectorSessionDocument as Session } from "../ai/studio-ai-comic-director-session";
 import { DEFAULT_STUDIO_COMIC_CREATION_SETTINGS } from "../ai/studio-comic-creation-settings";

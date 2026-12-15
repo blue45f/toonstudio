@@ -11,12 +11,12 @@ import {
   StudioQualityWorkerClientError,
   createStudioQualityModuleWorker,
   type StudioQualityWorkerLike,
-} from "../apps/web/src/domains/creator/studio-quality-worker-client";
+} from "../apps/web/src/domains/creator/workspace/quality-worker-client";
 import {
   STUDIO_QUALITY_WORKER_BUDGETS,
   STUDIO_QUALITY_WORKER_PROTOCOL_REVISION,
   type StudioQualityWorkerInboundMessage,
-} from "../apps/web/src/domains/creator/studio-quality-worker-protocol";
+} from "../apps/web/src/domains/creator/workspace/quality-worker-protocol";
 
 import type {
   StudioQualityPathOp,

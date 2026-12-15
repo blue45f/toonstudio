@@ -9,16 +9,15 @@ import { createElement } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import ko from "../apps/web/public/i18n/studio/background/ko.json";
+import { studioDrawingVisibleTools } from "../apps/web/src/domains/creator/drawing/drawing-core-tools";
+import { resetStudioFloatingSurfaceStackForTest } from "../apps/web/src/domains/creator/inspector/floating-surface-stack";
+import { subscribeStudioHelpHub } from "../apps/web/src/domains/creator/inspector/help-hub-channel";
 import {
   defaultStudioAppSettings,
   showStudioRailTool,
   STUDIO_RAIL_TOOL_CATALOG,
 } from "../apps/web/src/domains/creator/studio-app-settings";
-import { studioDrawingVisibleTools } from "../apps/web/src/domains/creator/studio-drawing-core-tools";
-import { resetStudioFloatingSurfaceStackForTest } from "../apps/web/src/domains/creator/studio-floating-surface-stack";
-import { subscribeStudioHelpHub } from "../apps/web/src/domains/creator/studio-help-hub-channel";
 import { buildStudioHelpGroupItems } from "../apps/web/src/domains/creator/studio-help-menu-items";
-import { buildStudioViewSurfaceMenuItems } from "../apps/web/src/domains/creator/studio-main-menu-items-authoring";
 import { buildStudioBrushMenuItems } from "../apps/web/src/domains/creator/studio-main-menu-items-brush";
 import { localizeStudioRailToolLabel } from "../apps/web/src/domains/creator/studio-rail-tool-localization";
 import { StudioShellFloatingLayoutManager } from "../apps/web/src/domains/creator/studio-shell/StudioShellFloatingLayoutManager";
@@ -26,6 +25,7 @@ import { StudioShellFloatingLayoutProvider } from "../apps/web/src/domains/creat
 import { resetStudioStrokeFocusActivityForTests, setStudioStrokeFocusActivity } from "../apps/web/src/domains/creator/studio-stroke-focus-activity";
 import { createStudioUiPreferencesRepository } from "../apps/web/src/domains/creator/studio-ui-preferences-sqlite";
 import { StudioBackgroundPanel } from "../apps/web/src/domains/creator/StudioBackgroundPanel";
+import { buildStudioViewSurfaceMenuItems } from "../apps/web/src/domains/creator/workspace/main-menu-items-authoring";
 
 import {
   STUDIO_HEAVY_RENDER_SETTLE_TIMEOUT_MS,

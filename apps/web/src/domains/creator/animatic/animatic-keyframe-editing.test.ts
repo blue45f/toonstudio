@@ -11,7 +11,7 @@ import {
   setStudioAnimaticCameraEndpoint,
   validateStudioAnimaticDocument,
   type StudioAnimaticDocument,
-} from "../studio-animatic-timeline";
+} from "../timeline/animatic-timeline";
 import { resolveStudioAnimaticError } from "../status-i18n/studio-producer-error-i18n";
 import { cameraKeyframesToTracks, sampleCameraTracksAt } from "./animatic-keyframe-model";
 

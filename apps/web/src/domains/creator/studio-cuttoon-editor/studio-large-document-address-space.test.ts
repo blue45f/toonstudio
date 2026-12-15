@@ -9,7 +9,7 @@ import {
   STUDIO_LARGE_DOCUMENT_FOUR_GIB_BYTES,
   STUDIO_LARGE_DOCUMENT_MAX_LOGICAL_BYTES,
   STUDIO_LARGE_DOCUMENT_MAX_TILE_PAYLOAD_BYTES,
-} from "../studio-large-document-address-space";
+} from "../workspace/large-document-address-space";
 
 describe("studio large-document BigInt address space", () => {
   it("crosses the 4 GiB layer boundary without 32-bit wrapping", () => {

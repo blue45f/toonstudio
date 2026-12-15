@@ -8,7 +8,7 @@ import {
   StudioAdvancedFillRasterSizeError,
   validateStudioAdvancedFillRasterDimensions,
   type StudioAdvancedFillRasterSizeErrorCode,
-} from "../studio-advanced-fill-raster-safety";
+} from "../fill/advanced-fill-raster-safety";
 
 function expectRejectedSize(
   width: unknown,

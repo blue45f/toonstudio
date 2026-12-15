@@ -1,7 +1,7 @@
 import type {
   StudioKeyValueSqlCompareAndRestoreEntry,
   StudioLocalDatabase,
-} from "../studio-local-database";
+} from "../workspace/local-database";
 
 /** 원문 비교와 쓰기를 하나의 SQLite 트랜잭션으로 확정하는 추가 능력. */
 export interface StudioAtomicKeyValueDatabase extends StudioLocalDatabase {

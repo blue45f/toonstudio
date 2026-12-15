@@ -26,14 +26,14 @@ import {
   STUDIO_ADVANCED_FILL_SETTING_LABELS,
   type StudioAdvancedFillSettingKey,
   type StudioAdvancedFillSettings,
-} from "./studio-advanced-fill-settings";
+} from "./fill/advanced-fill-settings";
 
 import {
   toleranceToPercent,
   type ColorDropGestureView,
 } from "./studio-colordrop-gesture";
 
-import type { AdvancedFillDiagnostics } from "./studio-advanced-fill";
+import type { AdvancedFillDiagnostics } from "./fill/advanced-fill";
 
 import { cx } from "@/shared/lib/cx";
 

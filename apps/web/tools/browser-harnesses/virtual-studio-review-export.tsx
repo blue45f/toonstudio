@@ -2,8 +2,8 @@ import { useState } from "react";
 import { createRoot } from "react-dom/client";
 
 import { persistSession } from "../../src/domains/auth/public/session/auth-session-state";
-import { StudioReviewExport } from "../../src/domains/creator/review-export/StudioReviewExport";
-import { reviewProductionFixture } from "../../src/domains/creator/review-production/studio-review-production-test-fixture";
+import { StudioReviewExport } from "../../src/domains/creator/review/export/StudioReviewExport";
+import { reviewProductionFixture } from "../../src/domains/creator/review/production/studio-review-production-test-fixture";
 import "../../src/app/styles/globals.css";
 
 if (!import.meta.env.DEV) throw new Error("Review export fixture is development-only");

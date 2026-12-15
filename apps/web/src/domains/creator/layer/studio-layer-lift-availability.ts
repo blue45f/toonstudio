@@ -17,7 +17,7 @@ import {
 import { fingerprintStudioLayerLiftSource } from "./studio-layer-lift-fingerprint";
 
 import type { El, ImageEl } from "../studio-element-model";
-import type { LayerGroup } from "../studio-layers";
+import type { LayerGroup } from "./layers";
 
 const SOURCE_ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._:@+-]*$/u;
 const NORMAL_BLEND_MODES = new Set(["normal", "source-over"]);

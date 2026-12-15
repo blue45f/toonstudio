@@ -6,7 +6,7 @@ import "../studio-bg3d-panel-status-i18n";
 import type {
   GpuDiagnosticReason,
   StudioScene3dGpuDiagnostics,
-} from "../scene3d/studio-scene3d-gpu-diagnostics";
+} from "../scene-3d/core-runtime/studio-scene3d-gpu-diagnostics";
 
 const MESSAGE_KEYS: Readonly<Record<GpuDiagnosticReason, string>> = {
   "not-mounted": "studio.bg3dPanelStatus.gpuDiagnostics.notMounted",

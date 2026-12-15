@@ -13,7 +13,7 @@ import {
 } from "../live/studio-crdt-protocol";
 import { StudioCrdtRoomBinding } from "../live/studio-crdt-room-binding";
 import type { StudioLiveRoom } from "../live/studio-live-collaboration-room";
-import type { PageState } from "../studio-page-state";
+import type { PageState } from "../project/page-state";
 import { captureStudioLayerCompTransaction, parseStudioLayerComps } from "./studio-layer-comps-document";
 
 /** Transport responses use real Yjs diffs; the publication gate models delayed delivery/ACK. */

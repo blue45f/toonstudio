@@ -1,19 +1,19 @@
 // 판권 제안 CRM · IP 확장 스튜디오 · SNS 공유 · 사용 환경과 앱 설치 · 교육 과정 섹션.
 import { BookOpen, Clapperboard, Copy, ExternalLink, GraduationCap, MonitorCheck, Plus, Scale, Share2 } from "lucide-react";
-import { StudioCreativeHoursCard } from "../../StudioCreativeHoursCard";
-import { createCreativeWorkTimeTracker } from "../../studio-creative-work-time-tracker";
-import { StudioFreshIdeasV2WorkbenchCard } from "../../fresh-ideas/StudioFreshIdeasV2WorkbenchCard";
-import type { SerializedArcBiblePack } from "../../fresh-ideas/fresh-ideas-series-arc-and-sharpen";
-import type { FreshIdeasStorySeedPayload } from "../../fresh-ideas/fresh-ideas-story-seed-bridge";
-import type { FreshIdeasThreeCutStoryboardPacket } from "../../fresh-ideas/fresh-ideas-storyboard-seed-packet";
-import { buildGrowthIpEpisodeTelemetrySource } from "../../fresh-ideas/fresh-ideas-studio-host-telemetry";
+import { StudioCreativeHoursCard } from "../../workspace/StudioCreativeHoursCard";
+import { createCreativeWorkTimeTracker } from "../../workspace/creative-work-time-tracker";
+import { StudioFreshIdeasV2WorkbenchCard } from "../../editorial-remix/EditorialRemixWorkbenchCard";
+import type { SerializedArcBiblePack } from "../../editorial-remix/pacing/season-arc-bible";
+import type { FreshIdeasStorySeedPayload } from "../../editorial-remix/storyboard/story-seed-bridge";
+import type { FreshIdeasThreeCutStoryboardPacket } from "../../editorial-remix/storyboard/cut-seed-packet";
+import { buildGrowthIpEpisodeTelemetrySource } from "../../editorial-remix/pacing/host-episode-telemetry";
 import {
   applyFreshIdeasSeedToGrowthIpState,
   applySerializedArcBibleToGrowthIpState,
   applyStoryboardPacketToGrowthIpState,
   type GrowthFreshIdeasUndoSnapshot,
 } from "../growth-story-seed-bridge";
-import { StudioIpMarketAndInteractiveGuideHub } from "../../ip-market-guide-hub";
+import { StudioIpMarketAndInteractiveGuideHub } from "../../ip-market-guide";
 import { StudioIpExpansionPanel } from "../../storyworld/StudioIpExpansionPanel";
 import { useCallback, useMemo, useState } from "react";
 import { Link } from "react-router-dom";

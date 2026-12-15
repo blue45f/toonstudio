@@ -73,10 +73,10 @@ describe("large Studio epic product wiring", () => {
 
   it("keeps perceptual color sliders on the shared Lab conversion core", () => {
     const sliders = source(
-      "apps/web/src/domains/creator/StudioColorSlidersPanel.tsx",
+      "apps/web/src/domains/creator/color/StudioColorSlidersPanel.tsx",
     );
     const labCore = source(
-      "apps/web/src/domains/creator/studio-lab-color.ts",
+      "apps/web/src/domains/creator/workspace/lab-color.ts",
     );
 
     expect(sliders).toContain('from "./studio-lab-color"');

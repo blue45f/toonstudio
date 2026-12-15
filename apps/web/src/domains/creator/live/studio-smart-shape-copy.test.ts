@@ -3,12 +3,12 @@ import { describe, expect, it } from "vitest";
 import { studioDrawElementToCrdtStroke } from "./studio-crdt-draw-bridge";
 import { studioCrdtStrokeToDrawElement } from "./studio-crdt-page-bridge";
 import { buildClipboardPayload, parseClipboardPayload, planClipboardPaste, serializeClipboardPayload } from "../studio-page-meta";
-import { duplicateMirroredPage, duplicatePageState } from "../studio-pages";
-import { copyStudioSmartShapeSnapshot } from "../studio-smart-shape-copy";
+import { duplicateMirroredPage, duplicatePageState } from "../workspace/pages";
+import { copyStudioSmartShapeSnapshot } from "../workspace/smart-shape-copy";
 import {
   commitStudioSmartShapeEdit, createStudioSmartShapePath, readStudioSmartShapeSnapshot,
   restoreStudioSmartShapeOriginal,
-} from "../studio-smart-shape-edit";
+} from "../workspace/smart-shape-edit";
 
 import type { DrawEl } from "../studio-element-model";
 

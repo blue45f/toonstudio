@@ -265,7 +265,7 @@ describe("GitHub workflow safety", () => {
         "character-shaper-discovery-quality.yml",
         [
           "apps/web/src/domains/creator/studio-router/**",
-          "apps/web/src/domains/creator/studio-production/**",
+          "apps/web/src/domains/creator/production-workflow/**",
         ],
       ],
       [
@@ -330,7 +330,7 @@ describe("GitHub workflow safety", () => {
 
   it("Learning 워크플로가 이동한 음영 회귀 테스트를 실행하고 변경을 감지한다", () => {
     const workflow = requireWorkflow("learning-quality.yml").parsed;
-    const shadingTest = "apps/web/src/domains/creator/scene3d/studio-impasto-relief-shading-v1.light-constants.test.ts";
+    const shadingTest = "apps/web/src/domains/creator/scene-3d/core-runtime/studio-impasto-relief-shading.light-constants.test.ts";
     expect(existsSync(join(repositoryRoot, shadingTest)), shadingTest).toBe(true);
 
     if (!isRecord(workflow.on)) throw new Error("Learning 트리거가 없습니다");

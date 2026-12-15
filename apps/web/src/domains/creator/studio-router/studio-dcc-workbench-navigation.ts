@@ -8,7 +8,7 @@ import {
   studioWorkspaceReturnHref,
   type StudioDccWorkbenchMode,
   type StudioWorkspaceRoute,
-} from "../studio-workspace-route";
+} from "../project/workspace-route";
 
 import { useStudioDocumentLayout } from "./studio-document-layout-context";
 

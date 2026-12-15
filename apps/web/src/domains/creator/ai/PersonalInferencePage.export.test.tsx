@@ -37,7 +37,7 @@ vi.mock("@/shared/seo/use-document-title", () => ({
   useDocumentTitle: vi.fn(),
 }));
 
-vi.mock("../studio-server-ai-client", () => ({
+vi.mock("../workspace/server-ai-client", () => ({
   getStudioServerAiStatus: vi.fn().mockResolvedValue({ configured: false, providers: [] }),
   completeStudioServerText: vi.fn(),
   studioServerAiProviderLabel: (provider: string) => provider,

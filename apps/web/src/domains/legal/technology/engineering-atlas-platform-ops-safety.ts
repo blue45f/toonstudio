@@ -429,9 +429,9 @@ const FAULT_INJECTION_AND_SOAK: EngineeringAtlasEntry = {
         "Device loss, worker termination, queue-order inversion and journal crash reopens are injected a fixed number of times deterministically, and results are compared with a JSON artifact that states per item what it proves and what it does not.",
       ),
       paths: [
-        "tests/fault-injection/v12-runtime-fault-matrix.test.ts",
-        "tests/fault-injection/v12-runtime-fault-harness.ts",
-        "tests/benchmarks/results/v12-runtime-fault-matrix.json",
+        "tests/fault-injection/runtime-fault-matrix.test.ts",
+        "tests/fault-injection/runtime-fault-harness.ts",
+        "tests/benchmarks/results/runtime-fault-matrix.json",
       ],
     },
     {
@@ -673,12 +673,12 @@ const FAULT_INJECTION_AND_SOAK: EngineeringAtlasEntry = {
     {
       value: "100 · 1,000 · 64 · 64",
       label: t("V12 매트릭스의 주입 횟수: 장치 손실 · 워커 종료 · 큐 순서 역전 · 저널 크래시 재오픈", "V12 matrix injection counts: device loss, worker termination, queue inversion, journal crash reopen"),
-      source: "tests/fault-injection/v12-runtime-fault-matrix.test.ts",
+      source: "tests/fault-injection/runtime-fault-matrix.test.ts",
     },
     {
       value: "7 / 6",
       label: t("시뮬레이션 항목 / 외부 필요(required-not-run) 항목", "Simulated items / external items (required-not-run)"),
-      source: "tests/benchmarks/results/v12-runtime-fault-matrix.json",
+      source: "tests/benchmarks/results/runtime-fault-matrix.json",
     },
     {
       value: "96 MiB · 35% · 8 MiB/h",

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { createStudioShared3dSceneSession } from "../studio-shared-3d-scene-bridge";
+import { createStudioShared3dSceneSession } from "../workspace/shared-3d-scene-bridge";
 import { createStudioVrmSceneDocument } from "../vrm/studio-vrm-scene-document";
 import { applyStageCharacterGaze } from "./studio-stage-character-gaze";
 import { hasStagePlacement, resolveStageCast, resolveStageCameraSubjects, type StageDialogueSelection } from "./studio-stage-dialogue-pair";

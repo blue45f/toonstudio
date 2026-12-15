@@ -11,7 +11,7 @@
 
 | 구분 | 경로 | 소유 및 변경 정책 | 검증 상태 |
 | --- | --- | --- | --- |
-| 신규 독점 스크립트 | [`scripts/accessibility-sweep-20261107/run-audit.mjs`](../../scripts/accessibility-sweep-20261107/run-audit.mjs), [`route-inventory-audit.ts`](../../scripts/accessibility-sweep-20261107/route-inventory-audit.ts), [`route-inventory-audit.test.ts`](../../scripts/accessibility-sweep-20261107/route-inventory-audit.test.ts), [`browser-accessibility-sweep.mjs`](../../scripts/accessibility-sweep-20261107/browser-accessibility-sweep.mjs) | 본 작업 단독 생성·소유 | `readOnlyBoundaryOk: true` |
+| 신규 독점 스크립트 | [`scripts/accessibility-sweep/run-audit.mjs`](../../scripts/accessibility-sweep/run-audit.mjs), [`route-inventory-audit.ts`](../../scripts/accessibility-sweep/route-inventory-audit.ts), [`route-inventory-audit.test.ts`](../../scripts/accessibility-sweep/route-inventory-audit.test.ts), [`browser-accessibility-sweep.mjs`](../../scripts/accessibility-sweep/browser-accessibility-sweep.mjs) | 본 작업 단독 생성·소유 | `readOnlyBoundaryOk: true` |
 | 신규 독점 문서 및 증거 | [`docs/accessibility-sweep-20261107/README.md`](./README.md), [`route-inventory-and-coverage.md`](./route-inventory-and-coverage.md), [`findings-and-minimal-patches.md`](./findings-and-minimal-patches.md), [`browser-sweep-report.json`](./browser-sweep-report.json), [`screenshots/`](./screenshots/) | 본 작업 단독 생성·소유 | `readOnlyBoundaryOk: true` |
 | 앱 구현 및 공유 설정 | `apps/**`, `packages/**`, `config/**`, `e2e/**`, 루트 설정 파일 | **READ-ONLY (수정 0바이트)** | `violationCount: 0` |
 | 데이터 및 보안 경계 | 합성 게스트/오프라인 픽스처만 사용 | 개인정보·실데이터·시크릿·유료 API 미사용 | `secretlint` 통과 |
@@ -25,7 +25,7 @@
 | 라우트 권위 소스 (Authority) | 기준 파일 | 선언 경로 수 | 구체화(Expanded) 경로 수 | 비고 |
 | --- | --- | ---: | ---: | --- |
 | **`appRoutes` 통합 그룹** | [`apps/web/src/app/routes/groups/app-routes.tsx`](../../apps/web/src/app/routes/groups/app-routes.tsx) 외 11개 그룹 파일 | `314` (`309` 정적/동적 + `5` 위임) | `309` | `:id`, `:slug`, `:workId` 등 결정론적 합성 샘플 치환 |
-| **Studio Route Registry** | [`apps/web/src/domains/creator/studio-route-registry.ts`](../../apps/web/src/domains/creator/studio-route-registry.ts) | `57` | `55` (고유 구체 경로) | `/studio/*` 하위 3D·2D·보조 워크스페이스 |
+| **Studio Route Registry** | [`apps/web/src/domains/creator/workspace/route-registry.ts`](../../apps/web/src/domains/creator/workspace/route-registry.ts) | `57` | `55` (고유 구체 경로) | `/studio/*` 하위 3D·2D·보조 워크스페이스 |
 | **Studio Route Manifest** | [`apps/web/src/domains/creator/studio-router/studio-route-manifest.ts`](../../apps/web/src/domains/creator/studio-router/studio-route-manifest.ts) | `47` | `47` | 워크스페이스 매니페스트 정합성 검증 |
 | **Admin Route Authority** | [`apps/web/src/domains/admin/router/admin-route-manifest.ts`](../../apps/web/src/domains/admin/router/admin-route-manifest.ts) | `15` (`6` 정식 + `9` 별칭) | `15` | `/admin/*` 권한 및 리다이렉트 경로 |
 | **Learning Sub-Router** | [`apps/web/src/domains/learn/LearnPage.tsx`](../../apps/web/src/domains/learn/LearnPage.tsx), [`LearnContent.tsx`](../../apps/web/src/domains/learn/LearnContent.tsx), [`learning-content.ts`](../../apps/web/src/domains/learn/learning-content.ts), [`learning-paths.ts`](../../apps/web/src/domains/learn/learning-paths.ts) | `60` | `60` | `40`개 레슨 + `7`개 러닝패스 + 퀴즈/인덱스 |
@@ -35,7 +35,7 @@
 
 ## 3. 실제 브라우저 검증 매트릭스 (`current`)
 
-[`scripts/accessibility-sweep-20261107/browser-accessibility-sweep.mjs`](../../scripts/accessibility-sweep-20261107/browser-accessibility-sweep.mjs)를 통해 실제 헤드리스 Chromium에서 다음 6개 뷰포트·환경 조건과 대화형 위젯 계약을 실행 및 검증하였다.
+[`scripts/accessibility-sweep/browser-accessibility-sweep.mjs`](../../scripts/accessibility-sweep/browser-accessibility-sweep.mjs)를 통해 실제 헤드리스 Chromium에서 다음 6개 뷰포트·환경 조건과 대화형 위젯 계약을 실행 및 검증하였다.
 
 ### 3.1 멀티 뷰포트 · 200% 확대 · Reduced Motion 검증 결과
 
@@ -75,7 +75,7 @@
 | **`GAP-A11Y-02`** | **High** | [`apps/web/src/shared/components/FloatingControls.tsx`](../../apps/web/src/shared/components/FloatingControls.tsx) | 모바일에서 플로팅 컨트롤 펼침 후 정방향 `Tab` 시 패널 내부로 진입 불가 (역순 DOM 마운트) | 펼쳐진 패널을 토글 버튼 뒤(DOM 후행 위치)에 배치하고 시각적 배치는 `flex-col-reverse`로 유지, 오픈 시 첫 컨트롤 포커스 이동 |
 | **`GAP-A11Y-03`** | **Medium** | [`apps/web/src/domains/legal/AccessibilityLab.tsx`](../../apps/web/src/domains/legal/AccessibilityLab.tsx) | `#accessibility-text-scale` 상한이 `160%`로 제한되어 `200%` 텍스트 확대 미달, 스위치 UI에 `aria-pressed` 사용 | 슬라이더 `max={200}` 및 `aria-valuetext` 보강, `PreferenceToggle`에 `role="switch"` + `aria-checked={pressed}` 적용 |
 | **`GAP-A11Y-04`** | **Low** | [`apps/web/src/shared/components/appearance/AppearanceTrigger.tsx`](../../apps/web/src/shared/components/appearance/AppearanceTrigger.tsx) 외 2개 파일 | 동일 `scope`의 모든 `AppearanceTrigger`가 동시에 `aria-expanded="true"`로 표시되며 `aria-controls` 누락 | `state.returnFocusElement` 일치 여부로 `aria-expanded="true"`를 좁히고 `aria-controls="appearance-settings-dialog"` 부여 |
-| **`GAP-A11Y-05`** | **Medium** | [`apps/web/src/domains/creator/studio-chrome-ui.tsx`](../../apps/web/src/domains/creator/studio-chrome-ui.tsx) | `<main>` 내부 중첩 `role="banner"`(`landmark-banner-is-top-level` 위반) 및 몰입형 스튜디오 셸 본문 스킵 링크 부재 | `StudioAppMenubar`의 중첩 `role="banner"`를 `role="region"`으로 교체하고 스튜디오 셸 상단 스킵 링크 제공 |
+| **`GAP-A11Y-05`** | **Medium** | [`apps/web/src/domains/creator/workspace/chrome-ui.tsx`](../../apps/web/src/domains/creator/workspace/chrome-ui.tsx) | `<main>` 내부 중첩 `role="banner"`(`landmark-banner-is-top-level` 위반) 및 몰입형 스튜디오 셸 본문 스킵 링크 부재 | `StudioAppMenubar`의 중첩 `role="banner"`를 `role="region"`으로 교체하고 스튜디오 셸 상단 스킵 링크 제공 |
 
 ---
 
@@ -85,16 +85,16 @@
 
 ```bash
 # 1. 드라이런 (실행 계획 및 소유권 경계 설정 확인)
-node scripts/accessibility-sweep-20261107/run-audit.mjs --dry-run
+node scripts/accessibility-sweep/run-audit.mjs --dry-run
 
 # 2. 트랙 A: 전페이지 라우트 인벤토리 (314 선언 / 441 구체화) 및 READ-ONLY 경계 단위 테스트
-node scripts/accessibility-sweep-20261107/run-audit.mjs --track=inventory
+node scripts/accessibility-sweep/run-audit.mjs --track=inventory
 
 # 3. 트랙 B: 실제 헤드리스 Chromium 멀티 뷰포트·키보드·포커스 복귀·200%·reduced-motion 검증
-node scripts/accessibility-sweep-20261107/run-audit.mjs --track=browser
+node scripts/accessibility-sweep/run-audit.mjs --track=browser
 
 # 4. 전 트랙 통합 실행
-node scripts/accessibility-sweep-20261107/run-audit.mjs --track=all
+node scripts/accessibility-sweep/run-audit.mjs --track=all
 ```
 
 ---

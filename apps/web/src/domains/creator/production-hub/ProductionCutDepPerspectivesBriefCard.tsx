@@ -9,12 +9,12 @@ import type {
   AdvisorySpecialistSwapId,
   EnergyBandwidthState,
   VoicePresetId,
-} from "../fresh-ideas/fresh-ideas-skill-chaining-engine";
-import { publishPaceHandoffToFreshIdeas } from "../fresh-ideas/fresh-ideas-spark-pace-bridge";
+} from "../editorial-remix/advisory/advisory-voice-chain";
+import { publishPaceHandoffToFreshIdeas } from "../editorial-remix/pacing/spark-pace-motion-bridge";
 import {
   buildCutDependencyPerspectivesAndBrief,
   type CutDepScheduleAdjustment,
-} from "../fresh-ideas/studio-crew-cutdep-energy-perspectives";
+} from "../editorial-remix/advisory/crew-dependency-advisor";
 import type {
   CutDependencyCriticalPathReport,
   CutDependencyEstimatorInput,

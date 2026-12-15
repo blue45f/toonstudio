@@ -11,7 +11,7 @@ import { createPortal } from "react-dom";
 import { AlertTriangle, Eye, EyeOff, Smartphone } from "lucide-react";
 import { useMemo, useState, type ReactElement } from "react";
 
-import { safeAreaMargin } from "../studio-webtoon-guides";
+import { safeAreaMargin } from "../workspace/webtoon-guides";
 import { STUDIO_SCROLL_RHYTHM_OVERSIZED_PANEL_SCREENS } from "../studio-scroll-rhythm";
 
 import { cn } from "@/shared/lib/utils";

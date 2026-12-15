@@ -1,8 +1,8 @@
 import { createElement } from "react";
 import { createRoot } from "react-dom/client";
 
-import { createBrushStudioV6Program } from "../../src/domains/creator/brush-lab/brush-studio-v6-engine";
-import { StudioBrushV6Workbench } from "../../src/domains/creator/brush-lab/StudioBrushV6Workbench";
+import { createBrushStudioV6Program } from "../../src/domains/creator/brush/stroke-sandbox/brush-studio-engine";
+import { StudioBrushV6Workbench } from "../../src/domains/creator/brush/stroke-sandbox/StudioBrushWorkbench";
 
 import { benchmarkBrushPigments } from "./brush-pigment-benchmark";
 import { benchmarkPigmentLayers } from "./brush-pigment-layer-benchmark";

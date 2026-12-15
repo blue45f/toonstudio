@@ -8,8 +8,8 @@ import {
   installStudioAssetLibraryPortForTest,
   type StudioAsset,
   type StudioAssetLibraryPort,
-} from "../studio-asset-library";
-import { STUDIO_PROJECT_LIBRARY_STORAGE_KEY } from "../studio-project-library-reader";
+} from "../assets/asset-library";
+import { STUDIO_PROJECT_LIBRARY_STORAGE_KEY } from "../project/project-library-reader";
 
 import { useI18n } from "@/shared/lib/i18n";
 

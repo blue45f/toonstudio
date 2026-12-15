@@ -7,7 +7,7 @@ import {
   lockApprovedTake,
   selectHeroTake,
   type ShotTake,
-} from "../studio-shot-take-manager";
+} from "../workspace/shot-take-manager";
 
 describe("Studio Shot Take Manager", () => {
   function makeTake(id: string, label: string, partial: Partial<ShotTake> = {}): ShotTake {

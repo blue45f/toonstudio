@@ -3,9 +3,9 @@ import { describe, expect, it, vi } from "vitest";
 import {
   acquireStudioScreenIcePolicyLease,
   StudioScreenIcePolicySession,
-} from "../studio-screen-ice-policy";
+} from "../workspace/screen-ice-policy";
 
-import type { StudioScreenIcePolicyLease } from "../studio-screen-ice-policy";
+import type { StudioScreenIcePolicyLease } from "../workspace/screen-ice-policy";
 
 function deferred<T>() {
   let resolve!: (value: T) => void;

@@ -3,14 +3,14 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useI18n } from "@/shared/lib/i18n";
-import { deconstructFreshIdeasThesis, ingestFreshIdeasSources } from "../fresh-ideas/fresh-ideas-ingest-deconstruct";
-import { generateFiveOrthogonalLenses } from "../fresh-ideas/fresh-ideas-lenses-engine";
-import { buildThreeCutStoryboardSeedPacket } from "../fresh-ideas/fresh-ideas-storyboard-seed-packet";
+import { deconstructFreshIdeasThesis, ingestFreshIdeasSources } from "../editorial-remix/lenses/source-thesis-deconstruct";
+import { generateFiveOrthogonalLenses } from "../editorial-remix/lenses/orthogonal-lenses";
+import { buildThreeCutStoryboardSeedPacket } from "../editorial-remix/storyboard/cut-seed-packet";
 import {
   clearPendingMotionTimelineSeed,
   peekPendingMotionTimelineSeed,
   stagePendingMotionTimelineSeed,
-} from "../fresh-ideas/fresh-ideas-timeline-audio-bridge";
+} from "../editorial-remix/storyboard/motion-timeline-bridge";
 import { MotionWebtoonEditor } from "./MotionWebtoonEditor";
 import { validateMotionEpisode, type MotionEpisode } from "./motion-webtoon-model";
 

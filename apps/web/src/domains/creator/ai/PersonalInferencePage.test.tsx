@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { getUserAiSnapshot, lockUserAi } from "@/shared/ai/user-ai-store";
 
-import { getStudioServerAiStatus } from "../studio-server-ai-client";
+import { getStudioServerAiStatus } from "../workspace/server-ai-client";
 
 import { PersonalInferencePage } from "./PersonalInferencePage";
 import { detectByokFromConfiguration } from "./personal-inference-byok";
@@ -36,7 +36,7 @@ vi.mock("@/shared/seo/use-document-title", () => ({
   useDocumentTitle: vi.fn(),
 }));
 
-vi.mock("../studio-server-ai-client", () => ({
+vi.mock("../workspace/server-ai-client", () => ({
   getStudioServerAiStatus: vi.fn().mockRejectedValue(new Error("offline")),
   completeStudioServerText: vi.fn(),
   studioServerAiProviderLabel: (provider: string) => provider,

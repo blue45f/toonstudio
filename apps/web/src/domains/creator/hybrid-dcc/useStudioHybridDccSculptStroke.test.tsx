@@ -4,7 +4,7 @@ import { act, cleanup, renderHook } from "@testing-library/react";
 import { StrictMode, type RefObject } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { serializeStudioCommandJournal } from "../studio-command-journal";
+import { serializeStudioCommandJournal } from "../hardware/command-journal";
 import { hashStudioEditableMesh, serializeStudioEditableMesh, type StudioMeshVec3 } from "../studio-editable-half-edge-mesh";
 
 import { applyStudioSculptStroke } from "./studio-hybrid-sculpt-kernel";

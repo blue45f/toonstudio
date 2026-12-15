@@ -2,9 +2,9 @@ import { describe, expect, it } from "vitest";
 import { resolveStudioPsdSkipEntry } from "../status-i18n/studio-producer-error-i18n-psd-import";
 import { importPsdFile } from "../studio-psd-import";
 import { groupPsdExportLayers, psdExportFolderPath } from "./studio-psd-folder-structure";
-import { prepareStudioDocumentInterchangeCommit } from "../studio-document-interchange-commit";
+import { prepareStudioDocumentInterchangeCommit } from "../project/document-interchange-commit";
 import type { Layer, Psd } from "ag-psd";
-import type { PageState } from "../studio-page-state";
+import type { PageState } from "../project/page-state";
 
 const canvas = { width: 4, height: 4, toDataURL: () => "data:image/png;base64,AAAA" } as unknown as HTMLCanvasElement;
 function leaf(name: string, extra: Partial<Layer> = {}): Layer {

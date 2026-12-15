@@ -10,14 +10,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { CharacterRuntimeThumbnailRecorder, clearCharacterRuntimeThumbnails, useCharacterRuntimeThumbnail } from "./character-runtime-thumbnail-store";
 
-import type { CharacterShaperBinding } from "../../character-shaper/character-shaper-ui-contract";
+import type { CharacterShaperBinding } from "../sculpt-workspace/character-sculpt-ui-contract";
 import type { StudioVrmPoserHost } from "../../vrm/StudioVrmPoserHost";
 
 const capture = vi.hoisted(() => ({
   read: vi.fn(), encode: vi.fn(), acquire: vi.fn(), releaseOperation: vi.fn(),
   lease: vi.fn(), release: vi.fn(), createUrl: vi.fn(), revokeUrl: vi.fn(), save: vi.fn(),
 }));
-vi.mock("../../character-shaper/studio-character-asset-library", () => ({ saveStudioCharacterPreview: capture.save }));
+vi.mock("../sculpt-workspace/studio-character-asset-library", () => ({ saveStudioCharacterPreview: capture.save }));
 vi.mock("../../vrm/studio-vrm-raster-capture", () => ({
   captureStudioVrmRgba: capture.read,
   encodeStudioVrmCapturePngBlob: capture.encode,

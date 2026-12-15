@@ -1,6 +1,6 @@
-import { isStudioEditorMutationContinuationAllowed } from "../../studio-editor-scope";
+import { isStudioEditorMutationContinuationAllowed } from "../../workspace/editor-scope";
 
-import type { StudioEditorMutationState, StudioEditorMutationTicket } from "../../studio-editor-scope";
+import type { StudioEditorMutationState, StudioEditorMutationTicket } from "../../workspace/editor-scope";
 
 /** 실제 권한 세대 판정을 사용하며 UI props가 같은 상태로 돌아온 경우도 재현한다. */
 export function createStudioMutationAuthorityTestHarness() {

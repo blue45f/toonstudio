@@ -22,7 +22,7 @@ import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { createToonStudioMcpEngine, startStdioMcpServer } from "./server.mjs";
-import { verifyPluginManifestSandbox } from "./tools-ecosystem-v2.mjs";
+import { verifyPluginManifestSandbox } from "./tools-ecosystem.mjs";
 import { createLocalTextHost } from "./local-text-host.mjs";
 import { createAccountHost } from "./account-host.mjs";
 

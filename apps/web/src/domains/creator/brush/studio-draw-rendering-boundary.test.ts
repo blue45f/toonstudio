@@ -160,8 +160,8 @@ describe("studio draw rendering ownership boundary", () => {
     const stageHost = moduleEdges("../canvas/StudioCanvasViewportStageHost.tsx");
     const viewportTypes = moduleEdges("../canvas/StudioCanvasViewportTypes.ts");
     const drawNode = moduleEdges("./StudioDrawNode.tsx");
-    const previewLayers = moduleEdges("../StudioDraftPreviewLayers.tsx");
-    const previewStore = moduleEdges("../studio-draft-preview-store.ts");
+    const previewLayers = moduleEdges("../workspace/StudioDraftPreviewLayers.tsx");
+    const previewStore = moduleEdges("../workspace/draft-preview-store.ts");
     const rendering = moduleEdges("./studio-draw-rendering.ts");
 
     expect(
@@ -220,7 +220,7 @@ describe("studio draw rendering ownership boundary", () => {
     const drawStart = moduleEdges("../studio-cuttoon-editor/studio-cuttoon-stage-pointers-down-draw.ts");
     const viewport = moduleEdges("../canvas/StudioCanvasViewport.tsx");
     const stageHost = moduleEdges("../canvas/StudioCanvasViewportStageHost.tsx");
-    const previewLayers = moduleEdges("../StudioDraftPreviewLayers.tsx");
+    const previewLayers = moduleEdges("../workspace/StudioDraftPreviewLayers.tsx");
     const drawBranch = drawStart.source;
 
     const boundaryPlanIndex = drawBranch.indexOf("planStudioDraftPreviewBackdropBoundary({");
@@ -268,7 +268,7 @@ describe("studio draw rendering ownership boundary", () => {
 
   it("locks the stamp, watercolor, pattern, and memo routing seams in the extracted node", () => {
     const drawNode = moduleEdges("./StudioDrawNode.tsx");
-    const stampShape = moduleEdges("../StudioStampDrawShape.tsx");
+    const stampShape = moduleEdges("../workspace/StudioStampDrawShape.tsx");
     const cacheResolvedPatternTileImage = namedFunctionSource(
       "./StudioDrawNode.tsx",
       "cacheResolvedPatternTileImage",

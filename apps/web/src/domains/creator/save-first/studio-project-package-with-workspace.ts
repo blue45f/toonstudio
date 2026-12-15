@@ -1,5 +1,5 @@
-import type { StudioProjectDocumentEntry } from "../studio-project-document-store";
-import type { StudioProjectLibraryEntry } from "../studio-project-library-store";
+import type { StudioProjectDocumentEntry } from "../project/project-document-store";
+import type { StudioProjectLibraryEntry } from "../project/project-library-store";
 import {
   buildStudioProjectPackage,
   type StudioProjectPackageResult,

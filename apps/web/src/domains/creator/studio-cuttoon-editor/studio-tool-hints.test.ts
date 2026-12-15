@@ -5,8 +5,8 @@ import {
   studioFilterCatalogEntry,
   studioFilterGroupLabel,
 } from "../filter/studio-filter-catalog";
-import { STUDIO_ADJUSTMENT_ENGINE_IDS } from "../studio-adjustment-stack";
-import { studioToolHintPreview } from "../studio-tool-hint-preview-routing";
+import { STUDIO_ADJUSTMENT_ENGINE_IDS } from "../filter/adjustment-stack";
+import { studioToolHintPreview } from "../inspector/tool-hint-preview-routing";
 import {
   studioToolHint,
   studioToolHintFromLabel,

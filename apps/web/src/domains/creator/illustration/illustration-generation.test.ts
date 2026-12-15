@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { prepareStudioFreeImageReference } from "../ai/studio-ai-free-image-reference";
-import { generateStudioServerFreeImage, type StudioServerFreeImageReference } from "../studio-server-ai-client";
+import { generateStudioServerFreeImage, type StudioServerFreeImageReference } from "../workspace/server-ai-client";
 
 import {
   buildIllustrationPrompt,
@@ -22,7 +22,7 @@ import {
 } from "./illustration-tool-catalog";
 
 vi.mock("../ai/studio-ai-free-image-reference", () => ({ prepareStudioFreeImageReference: vi.fn() }));
-vi.mock("../studio-server-ai-client", () => ({ generateStudioServerFreeImage: vi.fn(), STUDIO_SERVER_FREE_IMAGE_PROMPT_MAX_LENGTH: 2_000 }));
+vi.mock("../workspace/server-ai-client", () => ({ generateStudioServerFreeImage: vi.fn(), STUDIO_SERVER_FREE_IMAGE_PROMPT_MAX_LENGTH: 2_000 }));
 
 const SOURCE = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMB/lfB/VsAAAAASUVORK5CYII=";
 const SECONDARY = "data:image/webp;base64,UklGRg==";

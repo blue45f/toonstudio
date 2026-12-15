@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { DialogueBatchItem } from "../lettering/studio-dialogue-batch";
-import type { StudioStoryBible } from "../studio-story-bible";
+import type { StudioStoryBible } from "./story-bible";
 import { buildLoreNameDictionary, checkLoreNames } from "./studio-lore-name-check";
 import {
   attachDialogueLocations,

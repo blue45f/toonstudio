@@ -3,8 +3,8 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { DEFAULT_STUDIO_EYEDROPPER_SETTINGS } from "../studio-eyedropper";
-import { StudioEyedropperPanel, type StudioEyedropperPanelProps } from "../StudioEyedropperPanel";
+import { DEFAULT_STUDIO_EYEDROPPER_SETTINGS } from "../color/eyedropper";
+import { StudioEyedropperPanel, type StudioEyedropperPanelProps } from "../color/StudioEyedropperPanel";
 
 function props(overrides: Partial<StudioEyedropperPanelProps> = {}): StudioEyedropperPanelProps {
   return {

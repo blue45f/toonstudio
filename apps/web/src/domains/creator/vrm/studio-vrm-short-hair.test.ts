@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { findCharacterSlotEntry } from "../character-shaper/character-shaper-catalog";
+import { findCharacterSlotEntry } from "../character-platform/sculpt-workspace/character-sculpt-catalog";
 import { mergeStudioVrmAuthoredHairGeometry, studioVrmHairShapeKey } from "./studio-vrm-authored-hair-geometry";
 import {
   applyAvatarForgeHairStyleRecipe, avatarForgeBangStyleOptions, buildAvatarForgeHairParts, createAvatarForgeState,

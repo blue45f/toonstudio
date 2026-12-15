@@ -12,15 +12,15 @@ import {
   createStudioAiProjectHandoff,
   writeStudioAiProjectHandoff,
 } from "../ai/studio-ai-project-handoff";
-import type { EpisodeTelemetrySourceInput } from "../fresh-ideas/fresh-ideas-episode-telemetry-adapter";
-import type { SerializedArcBiblePack } from "../fresh-ideas/fresh-ideas-series-arc-and-sharpen";
-import type { FreshIdeasStorySeedPayload } from "../fresh-ideas/fresh-ideas-story-seed-bridge";
-import type { FreshIdeasThreeCutStoryboardPacket } from "../fresh-ideas/fresh-ideas-storyboard-seed-packet";
-import { buildStoryPlanningEpisodeTelemetrySource } from "../fresh-ideas/fresh-ideas-studio-host-telemetry";
+import type { EpisodeTelemetrySourceInput } from "../editorial-remix/pacing/episode-cut-telemetry";
+import type { SerializedArcBiblePack } from "../editorial-remix/pacing/season-arc-bible";
+import type { FreshIdeasStorySeedPayload } from "../editorial-remix/storyboard/story-seed-bridge";
+import type { FreshIdeasThreeCutStoryboardPacket } from "../editorial-remix/storyboard/cut-seed-packet";
+import { buildStoryPlanningEpisodeTelemetrySource } from "../editorial-remix/pacing/host-episode-telemetry";
 import { stagePendingStudioScriptSeed } from "../lettering/studio-pending-script-seed";
 import { parseWebtoonScript } from "../lettering/studio-script-to-panels-seed";
-import { updateStudioProjectFeatureSuite } from "../studio-project-feature-suite-store";
-import type { StudioStoryBeat, StudioStoryBeatKind } from "../studio-storyboard-planner";
+import { updateStudioProjectFeatureSuite } from "../project/project-feature-suite-store";
+import type { StudioStoryBeat, StudioStoryBeatKind } from "./storyboard-planner";
 import { updateStudioStoryPlan } from "../studio-shell/studio-story-plan-update";
 
 import type { EpisodePlanWithSynopsis } from "./studio-episode-synopsis";

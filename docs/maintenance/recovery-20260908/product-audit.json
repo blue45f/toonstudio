@@ -84,15 +84,15 @@
           "identicalAtMatchingCommit": true
         },
         {
-          "path": "apps/web/src/domains/creator/studio-canonical-dry-media-document-parity.test.ts",
+          "path": "apps/web/src/domains/creator/planning/canonical-dry-media-document-parity.test.ts",
           "identicalAtMatchingCommit": true
         },
         {
-          "path": "apps/web/src/domains/creator/studio-canonical-dry-media-document-parity.ts",
+          "path": "apps/web/src/domains/creator/planning/canonical-dry-media-document-parity.ts",
           "identicalAtMatchingCommit": true
         },
         {
-          "path": "apps/web/src/domains/creator/studio-canonical-vnext-dry-media-presentation-controller.ts",
+          "path": "apps/web/src/domains/creator/planning/canonical-vnext-dry-media-presentation-controller.ts",
           "identicalAtMatchingCommit": true
         }
       ]
@@ -187,9 +187,9 @@
             "apps/web/src/domains/creator/canvas/studio-canonical-dry-media-authority.test.ts",
             "apps/web/src/domains/creator/canvas/studio-canonical-dry-media-authority.ts",
             "apps/web/src/domains/creator/canvas/studio-canvas-viewport-live-surfaces.ts",
-            "apps/web/src/domains/creator/studio-canonical-dry-media-document-parity.test.ts",
-            "apps/web/src/domains/creator/studio-canonical-dry-media-document-parity.ts",
-            "apps/web/src/domains/creator/studio-canonical-vnext-dry-media-presentation-controller.ts"
+            "apps/web/src/domains/creator/planning/canonical-dry-media-document-parity.test.ts",
+            "apps/web/src/domains/creator/planning/canonical-dry-media-document-parity.ts",
+            "apps/web/src/domains/creator/planning/canonical-vnext-dry-media-presentation-controller.ts"
           ]
         }
       ],
@@ -244,21 +244,21 @@
           "diffStat": "2\t0\tapps/web/src/domains/creator/canvas/studio-canvas-viewport-live-surfaces.ts"
         },
         {
-          "path": "apps/web/src/domains/creator/studio-canonical-dry-media-document-parity.test.ts",
+          "path": "apps/web/src/domains/creator/planning/canonical-dry-media-document-parity.test.ts",
           "sourceBlob": "6dbfea0df8c5127948517bf06824ead9b2a527d8",
           "mainBlob": "6dbfea0df8c5127948517bf06824ead9b2a527d8",
           "identical": true,
           "diffStat": ""
         },
         {
-          "path": "apps/web/src/domains/creator/studio-canonical-dry-media-document-parity.ts",
+          "path": "apps/web/src/domains/creator/planning/canonical-dry-media-document-parity.ts",
           "sourceBlob": "ad50abda51df28559a5f285319836709ac129d60",
           "mainBlob": "ad50abda51df28559a5f285319836709ac129d60",
           "identical": true,
           "diffStat": ""
         },
         {
-          "path": "apps/web/src/domains/creator/studio-canonical-vnext-dry-media-presentation-controller.ts",
+          "path": "apps/web/src/domains/creator/planning/canonical-vnext-dry-media-presentation-controller.ts",
           "sourceBlob": "28406ab0a5076bf0ef0e3af3a823d898c8ab663d",
           "mainBlob": "28406ab0a5076bf0ef0e3af3a823d898c8ab663d",
           "identical": true,
@@ -317,15 +317,15 @@
             "identicalAtMatchingCommit": true
           },
           {
-            "path": "apps/web/src/domains/creator/studio-canonical-dry-media-document-parity.test.ts",
+            "path": "apps/web/src/domains/creator/planning/canonical-dry-media-document-parity.test.ts",
             "identicalAtMatchingCommit": true
           },
           {
-            "path": "apps/web/src/domains/creator/studio-canonical-dry-media-document-parity.ts",
+            "path": "apps/web/src/domains/creator/planning/canonical-dry-media-document-parity.ts",
             "identicalAtMatchingCommit": true
           },
           {
-            "path": "apps/web/src/domains/creator/studio-canonical-vnext-dry-media-presentation-controller.ts",
+            "path": "apps/web/src/domains/creator/planning/canonical-vnext-dry-media-presentation-controller.ts",
             "identicalAtMatchingCommit": true
           }
         ]
@@ -350,7 +350,7 @@
           "subject": "fix(studio): revalidate autosave leadership after writer acquisition",
           "patch": "-",
           "files": [
-            "apps/web/src/domains/creator/studio-autosave-opfs-session.ts",
+            "apps/web/src/domains/creator/storage/autosave-opfs-session.ts",
             "apps/web/src/domains/creator/studio-autosave-two-tab-leader.test.ts"
           ]
         },
@@ -359,9 +359,9 @@
           "subject": "fix(studio): revoke released autosave lease handles",
           "patch": "-",
           "files": [
-            "apps/web/src/domains/creator/studio-autosave-document-leader.ts",
-            "apps/web/src/domains/creator/studio-autosave-opfs-session.test.ts",
-            "apps/web/src/domains/creator/studio-autosave-opfs-session.ts",
+            "apps/web/src/domains/creator/storage/autosave-document-leader.ts",
+            "apps/web/src/domains/creator/storage/autosave-opfs-session.test.ts",
+            "apps/web/src/domains/creator/storage/autosave-opfs-session.ts",
             "apps/web/src/domains/creator/studio-autosave-two-tab-leader.test.ts"
           ]
         },
@@ -370,10 +370,10 @@
           "subject": "fix(studio): release idle journal leases under document leadership",
           "patch": "-",
           "files": [
-            "apps/web/src/domains/creator/studio-autosave-opfs-session.test.ts",
-            "apps/web/src/domains/creator/studio-autosave-opfs-session.ts",
+            "apps/web/src/domains/creator/storage/autosave-opfs-session.test.ts",
+            "apps/web/src/domains/creator/storage/autosave-opfs-session.ts",
             "apps/web/src/domains/creator/studio-autosave-two-tab-leader.test.ts",
-            "apps/web/src/domains/creator/useStudioAutosaveDocumentRuntime.ts"
+            "apps/web/src/domains/creator/storage/useStudioAutosaveDocumentRuntime.ts"
           ]
         },
         {
@@ -383,8 +383,8 @@
           "files": [
             "apps/web/src/domains/creator/canvas/studio-canvas-viewport-live-surfaces.ts",
             "apps/web/src/domains/creator/studio-canonical-vnext-dry-media-eligibility.test.ts",
-            "apps/web/src/domains/creator/studio-canonical-vnext-dry-media-eligibility.ts",
-            "apps/web/src/domains/creator/studio-canonical-vnext-dry-media-product-adapter.ts"
+            "apps/web/src/domains/creator/brush/canonical-dry-media-eligibility.ts",
+            "apps/web/src/domains/creator/planning/canonical-vnext-dry-media-product-adapter.ts"
           ]
         },
         {
@@ -413,7 +413,7 @@
             "apps/web/src/domains/creator/StudioInspectorAsideTypes.ts",
             "apps/web/src/domains/creator/StudioInspectorDrawingSection.tsx",
             "apps/web/src/domains/creator/StudioMenubarContent.tsx",
-            "apps/web/src/domains/creator/StudioQuickShapePanel.tsx",
+            "apps/web/src/domains/creator/workspace/StudioQuickShapePanel.tsx",
             "apps/web/src/domains/creator/StudioSmartShapeEditDialog.test.tsx",
             "apps/web/src/domains/creator/StudioSmartShapeEditDialog.tsx",
             "apps/web/src/domains/creator/live/studio-crdt-draw-bridge.ts",
@@ -430,8 +430,8 @@
             "apps/web/src/domains/creator/studio-page-lazy-ui.ts",
             "apps/web/src/domains/creator/studio-page-shortcut-dispatcher.ts",
             "apps/web/src/domains/creator/studio-quick-access-integration.ts",
-            "apps/web/src/domains/creator/studio-smart-shape-edit.test.ts",
-            "apps/web/src/domains/creator/studio-smart-shape-edit.ts",
+            "apps/web/src/domains/creator/workspace/smart-shape-edit.test.ts",
+            "apps/web/src/domains/creator/workspace/smart-shape-edit.ts",
             "apps/web/src/domains/creator/studio-workspaces.ts",
             "scripts/verify-studio-brushes.mts",
             "scripts/verify-studio-menus.mts"
@@ -468,7 +468,7 @@
           "diffStat": "1\t9\tapps/web/src/domains/creator/StudioMenubarContent.tsx"
         },
         {
-          "path": "apps/web/src/domains/creator/StudioQuickShapePanel.tsx",
+          "path": "apps/web/src/domains/creator/workspace/StudioQuickShapePanel.tsx",
           "sourceBlob": "13521f1a13dfbf6c181b019d7b93e2d52a69e9c6",
           "mainBlob": "13737a4df1106dd5e57d48d6fade6d5c65eded95",
           "identical": false,
@@ -517,21 +517,21 @@
           "diffStat": "121\t95\tapps/web/src/domains/creator/studio-app-settings.ts"
         },
         {
-          "path": "apps/web/src/domains/creator/studio-autosave-document-leader.ts",
+          "path": "apps/web/src/domains/creator/storage/autosave-document-leader.ts",
           "sourceBlob": "e6a887a9ef0da9456c33cfa7455f11b25aad72c5",
           "mainBlob": "e6a887a9ef0da9456c33cfa7455f11b25aad72c5",
           "identical": true,
           "diffStat": ""
         },
         {
-          "path": "apps/web/src/domains/creator/studio-autosave-opfs-session.test.ts",
+          "path": "apps/web/src/domains/creator/storage/autosave-opfs-session.test.ts",
           "sourceBlob": "fb28fa9e4fa57c3be6e9bd3918a0be61281cdbee",
           "mainBlob": "29ffe802984d1f83a6511f42ab11e48fcac9b3c4",
           "identical": false,
           "diffStat": "4\t3\tapps/web/src/domains/creator/studio-autosave-opfs-session.test.ts"
         },
         {
-          "path": "apps/web/src/domains/creator/studio-autosave-opfs-session.ts",
+          "path": "apps/web/src/domains/creator/storage/autosave-opfs-session.ts",
           "sourceBlob": "f6de7a86a1e96a9878bbbda852d338b1e02999a9",
           "mainBlob": "cc1d31fded82cf8d1bfef59a2b4f8c28ca0fe18a",
           "identical": false,
@@ -552,14 +552,14 @@
           "diffStat": "1\t0\tapps/web/src/domains/creator/studio-canonical-vnext-dry-media-eligibility.test.ts"
         },
         {
-          "path": "apps/web/src/domains/creator/studio-canonical-vnext-dry-media-eligibility.ts",
+          "path": "apps/web/src/domains/creator/brush/canonical-dry-media-eligibility.ts",
           "sourceBlob": "120f7d35778bc945e9d9d653b206595074549e10",
           "mainBlob": "9587b154cb5465d357cf85a2ca05018e79956b4f",
           "identical": false,
           "diffStat": "1\t1\tapps/web/src/domains/creator/studio-canonical-vnext-dry-media-eligibility.ts"
         },
         {
-          "path": "apps/web/src/domains/creator/studio-canonical-vnext-dry-media-product-adapter.ts",
+          "path": "apps/web/src/domains/creator/planning/canonical-vnext-dry-media-product-adapter.ts",
           "sourceBlob": "91a08f63de02cd14c4f746b347d4f99ae0a6a878",
           "mainBlob": "beda7b10abc4f81bb0c31d9f88e53e655e4e06f3",
           "identical": false,
@@ -643,14 +643,14 @@
           "diffStat": "1\t5\tapps/web/src/domains/creator/studio-quick-access-integration.ts"
         },
         {
-          "path": "apps/web/src/domains/creator/studio-smart-shape-edit.test.ts",
+          "path": "apps/web/src/domains/creator/workspace/smart-shape-edit.test.ts",
           "sourceBlob": "d5fd50842d33efe589977b26862e11d22ccee0e6",
           "mainBlob": "d5fd50842d33efe589977b26862e11d22ccee0e6",
           "identical": true,
           "diffStat": ""
         },
         {
-          "path": "apps/web/src/domains/creator/studio-smart-shape-edit.ts",
+          "path": "apps/web/src/domains/creator/workspace/smart-shape-edit.ts",
           "sourceBlob": "4191fc184b7589f583ca7e89ae972e82e0a08390",
           "mainBlob": "4191fc184b7589f583ca7e89ae972e82e0a08390",
           "identical": true,
@@ -664,7 +664,7 @@
           "diffStat": "0\t1\tapps/web/src/domains/creator/studio-workspaces.ts"
         },
         {
-          "path": "apps/web/src/domains/creator/useStudioAutosaveDocumentRuntime.ts",
+          "path": "apps/web/src/domains/creator/storage/useStudioAutosaveDocumentRuntime.ts",
           "sourceBlob": "d6dc0dd39eb641bd3cb92bdab6b826f0b54cf406",
           "mainBlob": "d6dc0dd39eb641bd3cb92bdab6b826f0b54cf406",
           "identical": true,
@@ -693,8 +693,8 @@
           "apps/web/src/domains/creator/StudioSmartShapeEditDialog.test.tsx",
           "apps/web/src/domains/creator/studio-app-settings.ts",
           "apps/web/src/domains/creator/studio-canonical-vnext-dry-media-eligibility.test.ts",
-          "apps/web/src/domains/creator/studio-canonical-vnext-dry-media-eligibility.ts",
-          "apps/web/src/domains/creator/studio-canonical-vnext-dry-media-product-adapter.ts"
+          "apps/web/src/domains/creator/brush/canonical-dry-media-eligibility.ts",
+          "apps/web/src/domains/creator/planning/canonical-vnext-dry-media-product-adapter.ts"
         ],
         "outputLength": 45965
       },
@@ -852,7 +852,7 @@
           "subject": "fix(studio): revalidate autosave leadership after writer acquisition",
           "patch": "-",
           "files": [
-            "apps/web/src/domains/creator/studio-autosave-opfs-session.ts",
+            "apps/web/src/domains/creator/storage/autosave-opfs-session.ts",
             "apps/web/src/domains/creator/studio-autosave-two-tab-leader.test.ts"
           ]
         },
@@ -861,9 +861,9 @@
           "subject": "fix(studio): revoke released autosave lease handles",
           "patch": "-",
           "files": [
-            "apps/web/src/domains/creator/studio-autosave-document-leader.ts",
-            "apps/web/src/domains/creator/studio-autosave-opfs-session.test.ts",
-            "apps/web/src/domains/creator/studio-autosave-opfs-session.ts",
+            "apps/web/src/domains/creator/storage/autosave-document-leader.ts",
+            "apps/web/src/domains/creator/storage/autosave-opfs-session.test.ts",
+            "apps/web/src/domains/creator/storage/autosave-opfs-session.ts",
             "apps/web/src/domains/creator/studio-autosave-two-tab-leader.test.ts"
           ]
         },
@@ -887,10 +887,10 @@
           "subject": "fix(studio): release idle journal leases under document leadership",
           "patch": "-",
           "files": [
-            "apps/web/src/domains/creator/studio-autosave-opfs-session.test.ts",
-            "apps/web/src/domains/creator/studio-autosave-opfs-session.ts",
+            "apps/web/src/domains/creator/storage/autosave-opfs-session.test.ts",
+            "apps/web/src/domains/creator/storage/autosave-opfs-session.ts",
             "apps/web/src/domains/creator/studio-autosave-two-tab-leader.test.ts",
-            "apps/web/src/domains/creator/useStudioAutosaveDocumentRuntime.ts"
+            "apps/web/src/domains/creator/storage/useStudioAutosaveDocumentRuntime.ts"
           ]
         },
         {
@@ -900,8 +900,8 @@
           "files": [
             "apps/web/src/domains/creator/canvas/studio-canvas-viewport-live-surfaces.ts",
             "apps/web/src/domains/creator/studio-canonical-vnext-dry-media-eligibility.test.ts",
-            "apps/web/src/domains/creator/studio-canonical-vnext-dry-media-eligibility.ts",
-            "apps/web/src/domains/creator/studio-canonical-vnext-dry-media-product-adapter.ts"
+            "apps/web/src/domains/creator/brush/canonical-dry-media-eligibility.ts",
+            "apps/web/src/domains/creator/planning/canonical-vnext-dry-media-product-adapter.ts"
           ]
         },
         {
@@ -930,7 +930,7 @@
             "apps/web/src/domains/creator/StudioInspectorAsideTypes.ts",
             "apps/web/src/domains/creator/StudioInspectorDrawingSection.tsx",
             "apps/web/src/domains/creator/StudioMenubarContent.tsx",
-            "apps/web/src/domains/creator/StudioQuickShapePanel.tsx",
+            "apps/web/src/domains/creator/workspace/StudioQuickShapePanel.tsx",
             "apps/web/src/domains/creator/StudioSmartShapeEditDialog.test.tsx",
             "apps/web/src/domains/creator/StudioSmartShapeEditDialog.tsx",
             "apps/web/src/domains/creator/live/studio-crdt-draw-bridge.ts",
@@ -947,8 +947,8 @@
             "apps/web/src/domains/creator/studio-page-lazy-ui.ts",
             "apps/web/src/domains/creator/studio-page-shortcut-dispatcher.ts",
             "apps/web/src/domains/creator/studio-quick-access-integration.ts",
-            "apps/web/src/domains/creator/studio-smart-shape-edit.test.ts",
-            "apps/web/src/domains/creator/studio-smart-shape-edit.ts",
+            "apps/web/src/domains/creator/workspace/smart-shape-edit.test.ts",
+            "apps/web/src/domains/creator/workspace/smart-shape-edit.ts",
             "apps/web/src/domains/creator/studio-workspaces.ts",
             "scripts/verify-studio-brushes.mts",
             "scripts/verify-studio-menus.mts"
@@ -985,7 +985,7 @@
           "diffStat": "1\t9\tapps/web/src/domains/creator/StudioMenubarContent.tsx"
         },
         {
-          "path": "apps/web/src/domains/creator/StudioQuickShapePanel.tsx",
+          "path": "apps/web/src/domains/creator/workspace/StudioQuickShapePanel.tsx",
           "sourceBlob": "13521f1a13dfbf6c181b019d7b93e2d52a69e9c6",
           "mainBlob": "13737a4df1106dd5e57d48d6fade6d5c65eded95",
           "identical": false,
@@ -1041,21 +1041,21 @@
           "diffStat": "121\t95\tapps/web/src/domains/creator/studio-app-settings.ts"
         },
         {
-          "path": "apps/web/src/domains/creator/studio-autosave-document-leader.ts",
+          "path": "apps/web/src/domains/creator/storage/autosave-document-leader.ts",
           "sourceBlob": "e6a887a9ef0da9456c33cfa7455f11b25aad72c5",
           "mainBlob": "e6a887a9ef0da9456c33cfa7455f11b25aad72c5",
           "identical": true,
           "diffStat": ""
         },
         {
-          "path": "apps/web/src/domains/creator/studio-autosave-opfs-session.test.ts",
+          "path": "apps/web/src/domains/creator/storage/autosave-opfs-session.test.ts",
           "sourceBlob": "fb28fa9e4fa57c3be6e9bd3918a0be61281cdbee",
           "mainBlob": "29ffe802984d1f83a6511f42ab11e48fcac9b3c4",
           "identical": false,
           "diffStat": "4\t3\tapps/web/src/domains/creator/studio-autosave-opfs-session.test.ts"
         },
         {
-          "path": "apps/web/src/domains/creator/studio-autosave-opfs-session.ts",
+          "path": "apps/web/src/domains/creator/storage/autosave-opfs-session.ts",
           "sourceBlob": "f6de7a86a1e96a9878bbbda852d338b1e02999a9",
           "mainBlob": "cc1d31fded82cf8d1bfef59a2b4f8c28ca0fe18a",
           "identical": false,
@@ -1146,14 +1146,14 @@
           "diffStat": "1\t5\tapps/web/src/domains/creator/studio-quick-access-integration.ts"
         },
         {
-          "path": "apps/web/src/domains/creator/studio-smart-shape-edit.test.ts",
+          "path": "apps/web/src/domains/creator/workspace/smart-shape-edit.test.ts",
           "sourceBlob": "d5fd50842d33efe589977b26862e11d22ccee0e6",
           "mainBlob": "d5fd50842d33efe589977b26862e11d22ccee0e6",
           "identical": true,
           "diffStat": ""
         },
         {
-          "path": "apps/web/src/domains/creator/studio-smart-shape-edit.ts",
+          "path": "apps/web/src/domains/creator/workspace/smart-shape-edit.ts",
           "sourceBlob": "4191fc184b7589f583ca7e89ae972e82e0a08390",
           "mainBlob": "4191fc184b7589f583ca7e89ae972e82e0a08390",
           "identical": true,
@@ -1167,7 +1167,7 @@
           "diffStat": "0\t1\tapps/web/src/domains/creator/studio-workspaces.ts"
         },
         {
-          "path": "apps/web/src/domains/creator/useStudioAutosaveDocumentRuntime.ts",
+          "path": "apps/web/src/domains/creator/storage/useStudioAutosaveDocumentRuntime.ts",
           "sourceBlob": "d6dc0dd39eb641bd3cb92bdab6b826f0b54cf406",
           "mainBlob": "d6dc0dd39eb641bd3cb92bdab6b826f0b54cf406",
           "identical": true,
@@ -1220,7 +1220,7 @@
           "kind": "product-wiring",
           "files": [
             "apps/web/src/domains/creator/StudioCuttoonEditorHost.tsx",
-            "apps/web/src/domains/creator/StudioQuickShapePanel.tsx",
+            "apps/web/src/domains/creator/workspace/StudioQuickShapePanel.tsx",
             "apps/web/src/domains/creator/StudioInspectorDrawingSection.tsx",
             "apps/web/src/domains/creator/StudioInspectorAsideTypes.ts",
             "apps/web/src/domains/creator/studio-cuttoon-editor/StudioCuttoonEditorInspectorColumn.tsx",
@@ -1302,9 +1302,9 @@
             "apps/web/src/app/StudioRouterDocumentNavigationBoundary.tsx",
             "apps/web/src/app/studio-document-navigation.test.ts",
             "apps/web/src/domains/creator/studio-3d-asset-governance.test.ts",
-            "apps/web/src/domains/creator/studio-3d-asset-refinery.ts",
-            "apps/web/src/domains/creator/studio-workflow/studio-project-archive-v3.test.ts",
-            "apps/web/src/domains/creator/studio-workflow/studio-project-archive-v3.ts"
+            "apps/web/src/domains/creator/scene-3d/studio-3d-asset-refinery.ts",
+            "apps/web/src/domains/creator/workflow-automation/studio-project-archive.test.ts",
+            "apps/web/src/domains/creator/workflow-automation/studio-project-archive.ts"
           ]
         },
         {
@@ -1312,11 +1312,11 @@
           "subject": "fix: enforce Studio authorization and repair local validation",
           "patch": "+",
           "files": [
-            "apps/web/src/domains/creator/studio-foundation/studio-version-coordinates.test.ts",
-            "apps/web/src/domains/creator/studio-foundation/studio-version-coordinates.ts",
+            "apps/web/src/domains/creator/foundation/studio-version-coordinates.test.ts",
+            "apps/web/src/domains/creator/foundation/studio-version-coordinates.ts",
             "apps/web/src/domains/creator/studio-panel-ui.test.tsx",
-            "apps/web/src/domains/creator/studio-workflow/studio-mutation-coordinator.test.ts",
-            "apps/web/src/domains/creator/studio-workflow/studio-mutation-coordinator.ts",
+            "apps/web/src/domains/creator/workflow-automation/studio-mutation-coordinator.test.ts",
+            "apps/web/src/domains/creator/workflow-automation/studio-mutation-coordinator.ts",
             "packages/core/src/content-graph.test.ts",
             "packages/core/src/content-graph.ts",
             "scripts/verify-creator-marketplace-db.mts",
@@ -1375,21 +1375,21 @@
           "diffStat": "52\t61\tapps/web/src/domains/creator/studio-3d-asset-governance.test.ts"
         },
         {
-          "path": "apps/web/src/domains/creator/studio-3d-asset-refinery.ts",
+          "path": "apps/web/src/domains/creator/scene-3d/studio-3d-asset-refinery.ts",
           "sourceBlob": "b6390ffd6622df7fb8f7c2b087aacc1465ec2329",
           "mainBlob": "674798477bb467873ada968b920a273e75918cdd",
           "identical": false,
           "diffStat": "5\t20\tapps/web/src/domains/creator/studio-3d-asset-refinery.ts"
         },
         {
-          "path": "apps/web/src/domains/creator/studio-foundation/studio-version-coordinates.test.ts",
+          "path": "apps/web/src/domains/creator/foundation/studio-version-coordinates.test.ts",
           "sourceBlob": "8ca896f99dc3b71531b52d08ab9b9e9c454cc7a3",
           "mainBlob": "d2cf0fa992027bfc96fd9d9abd9561e5dde1e67a",
           "identical": false,
           "diffStat": "54\t29\tapps/web/src/domains/creator/studio-foundation/studio-version-coordinates.test.ts"
         },
         {
-          "path": "apps/web/src/domains/creator/studio-foundation/studio-version-coordinates.ts",
+          "path": "apps/web/src/domains/creator/foundation/studio-version-coordinates.ts",
           "sourceBlob": "9f6133303db98260162a7f44f30e0f26c65311ea",
           "mainBlob": "2e6d8db12d8aa535cfea53a4c228179ad85c6567",
           "identical": false,
@@ -1403,28 +1403,28 @@
           "diffStat": "1\t1\tapps/web/src/domains/creator/studio-panel-ui.test.tsx"
         },
         {
-          "path": "apps/web/src/domains/creator/studio-workflow/studio-mutation-coordinator.test.ts",
+          "path": "apps/web/src/domains/creator/workflow-automation/studio-mutation-coordinator.test.ts",
           "sourceBlob": "6feb5e641dfae2837b49e496e7add7f76f4ca99d",
           "mainBlob": "9db0f7dc5b6b80ae87e63df4a414a9ed3c3facc0",
           "identical": false,
           "diffStat": "86\t12\tapps/web/src/domains/creator/studio-workflow/studio-mutation-coordinator.test.ts"
         },
         {
-          "path": "apps/web/src/domains/creator/studio-workflow/studio-mutation-coordinator.ts",
+          "path": "apps/web/src/domains/creator/workflow-automation/studio-mutation-coordinator.ts",
           "sourceBlob": "4638017d88ebfa26a8483db411df5d68317a54bd",
           "mainBlob": "8bfb2d329b01bad9cb0ee8211cc41ddd3f90a89a",
           "identical": false,
           "diffStat": "5\t4\tapps/web/src/domains/creator/studio-workflow/studio-mutation-coordinator.ts"
         },
         {
-          "path": "apps/web/src/domains/creator/studio-workflow/studio-project-archive-v3.test.ts",
+          "path": "apps/web/src/domains/creator/workflow-automation/studio-project-archive.test.ts",
           "sourceBlob": "47d0dca8042269b98f32265f945021adc8b846ae",
           "mainBlob": "2c5f66718abfd95c6909e1d299bee21dbf35c891",
           "identical": false,
           "diffStat": "186\t76\tapps/web/src/domains/creator/studio-workflow/studio-project-archive-v3.test.ts"
         },
         {
-          "path": "apps/web/src/domains/creator/studio-workflow/studio-project-archive-v3.ts",
+          "path": "apps/web/src/domains/creator/workflow-automation/studio-project-archive.ts",
           "sourceBlob": "1e06fee73b7634ee0c0a3ea4cee8445a2254c201",
           "mainBlob": "55efd5853b703a203e618ca798a5a7337e2212ec",
           "identical": false,
@@ -1466,13 +1466,13 @@
           "apps/api/src/modules/admin/admin-campaigns.service.test.ts",
           "apps/api/src/modules/admin/admin-campaigns.service.ts",
           "apps/web/src/domains/creator/studio-3d-asset-governance.test.ts",
-          "apps/web/src/domains/creator/studio-3d-asset-refinery.ts",
-          "apps/web/src/domains/creator/studio-foundation/studio-version-coordinates.ts",
+          "apps/web/src/domains/creator/scene-3d/studio-3d-asset-refinery.ts",
+          "apps/web/src/domains/creator/foundation/studio-version-coordinates.ts",
           "apps/web/src/domains/creator/studio-panel-ui.test.tsx",
-          "apps/web/src/domains/creator/studio-workflow/studio-mutation-coordinator.test.ts",
-          "apps/web/src/domains/creator/studio-workflow/studio-mutation-coordinator.ts",
-          "apps/web/src/domains/creator/studio-workflow/studio-project-archive-v3.test.ts",
-          "apps/web/src/domains/creator/studio-workflow/studio-project-archive-v3.ts"
+          "apps/web/src/domains/creator/workflow-automation/studio-mutation-coordinator.test.ts",
+          "apps/web/src/domains/creator/workflow-automation/studio-mutation-coordinator.ts",
+          "apps/web/src/domains/creator/workflow-automation/studio-project-archive.test.ts",
+          "apps/web/src/domains/creator/workflow-automation/studio-project-archive.ts"
         ],
         "outputLength": 41556
       },
@@ -1494,7 +1494,7 @@
           "sourceCommit": "70742bc66b291bdbeb04794373254fb10a989b80",
           "kind": "refinery-policy-divergence",
           "files": [
-            "apps/web/src/domains/creator/studio-3d-asset-refinery.ts",
+            "apps/web/src/domains/creator/scene-3d/studio-3d-asset-refinery.ts",
             "apps/web/src/domains/creator/studio-3d-asset-governance.test.ts"
           ],
           "evidence": "Source lines 254-263 introduces resolvedDiagnosticCodes, permits explicit clear only in repaired stage and rejects unknown/non-error codes. Main lines 249-250 instead replaces current same-code diagnostics at any stage. Main repairs/recurrent-error history functionality is present; explicit resolution API and repaired-only clearing policy are absent.",
@@ -1705,7 +1705,7 @@
     },
     {
       "revision": "a1c08fa111cc79efdaaed73ab71cdcff4d3c490c",
-      "path": "apps/web/src/domains/creator/studio-3d-asset-refinery.ts",
+      "path": "apps/web/src/domains/creator/scene-3d/studio-3d-asset-refinery.ts",
       "anchor": "const currentDiagnostics",
       "matches": [
         {
@@ -1716,7 +1716,7 @@
     },
     {
       "revision": "a1c08fa111cc79efdaaed73ab71cdcff4d3c490c",
-      "path": "apps/web/src/domains/creator/studio-3d-asset-refinery.ts",
+      "path": "apps/web/src/domains/creator/scene-3d/studio-3d-asset-refinery.ts",
       "anchor": "for (const entry of event.diagnostics)",
       "matches": [
         {
@@ -1727,7 +1727,7 @@
     },
     {
       "revision": "70742bc66b291bdbeb04794373254fb10a989b80",
-      "path": "apps/web/src/domains/creator/studio-3d-asset-refinery.ts",
+      "path": "apps/web/src/domains/creator/scene-3d/studio-3d-asset-refinery.ts",
       "anchor": "const resolved =",
       "matches": [
         {
@@ -1738,7 +1738,7 @@
     },
     {
       "revision": "70742bc66b291bdbeb04794373254fb10a989b80",
-      "path": "apps/web/src/domains/creator/studio-3d-asset-refinery.ts",
+      "path": "apps/web/src/domains/creator/scene-3d/studio-3d-asset-refinery.ts",
       "anchor": "input.to !== \"repaired\"",
       "matches": [
         {
@@ -1749,7 +1749,7 @@
     },
     {
       "revision": "a1c08fa111cc79efdaaed73ab71cdcff4d3c490c",
-      "path": "apps/web/src/domains/creator/studio-workflow/studio-project-archive-v3.ts",
+      "path": "apps/web/src/domains/creator/workflow-automation/studio-project-archive.ts",
       "anchor": "function normalizeArchive",
       "matches": [
         {
@@ -1760,7 +1760,7 @@
     },
     {
       "revision": "a1c08fa111cc79efdaaed73ab71cdcff4d3c490c",
-      "path": "apps/web/src/domains/creator/studio-workflow/studio-project-archive-v3.ts",
+      "path": "apps/web/src/domains/creator/workflow-automation/studio-project-archive.ts",
       "anchor": "function computeArchiveDigests",
       "matches": [
         {
@@ -1771,7 +1771,7 @@
     },
     {
       "revision": "a1c08fa111cc79efdaaed73ab71cdcff4d3c490c",
-      "path": "apps/web/src/domains/creator/studio-workflow/studio-project-archive-v3.ts",
+      "path": "apps/web/src/domains/creator/workflow-automation/studio-project-archive.ts",
       "anchor": "serializeStudioProjectArchiveV3",
       "matches": [
         {

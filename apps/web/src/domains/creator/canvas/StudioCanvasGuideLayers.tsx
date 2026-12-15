@@ -10,7 +10,7 @@ import {
   Text as KText,
 } from "react-konva/lib/ReactKonvaCore";
 
-import { mirrorAxisAngle, wedgeBoundaryAngle } from "../studio-kaleidoscope";
+import { mirrorAxisAngle, wedgeBoundaryAngle } from "../workspace/kaleidoscope";
 import {
   StudioAdvancedRulerOverlay,
   StudioIsometricGridOverlay,
@@ -19,15 +19,15 @@ import {
 import { readStudioGuideColor, studioGuideColorStroke, subscribeStudioGuideColor } from "./studio-guide-color";
 import { drawStudioRectGridCadence, readStudioRectGridAxis, subscribeStudioRectGridAxis } from "./studio-rect-grid-axis";
 import { StudioWebtoonMobileSliceGuideUnderlay } from "./StudioWebtoonMobileSliceGuideUnderlay";
-import type { WebtoonGuideObstacleBox } from "../studio-webtoon-guides";
+import type { WebtoonGuideObstacleBox } from "../workspace/webtoon-guides";
 
 import type { StudioBrushSymmetrySpec } from "../brush/studio-brush-symmetry";
-import type { StudioAdvancedRuler, StudioAdvancedRulerDocument } from "../studio-advanced-ruler-document";
+import type { StudioAdvancedRuler, StudioAdvancedRulerDocument } from "../workspace/advanced-ruler-document";
 import type { SharedGutterSegment } from "../studio-frame-folder";
 import type { IsometricGridConfig } from "../studio-isometric-grid";
 import type { VanishingPoint } from "../studio-perspective-guide";
 import type { GuideLine, GuidePoint } from "../drawing/studio-perspective-guide";
-import type { SmartGuideOverlay } from "../studio-smart-guides";
+import type { SmartGuideOverlay } from "../workspace/smart-guides";
 
 const EMPTY_ADVANCED_RULERS: StudioAdvancedRulerDocument = {
   version: 1,
@@ -39,7 +39,7 @@ const NOOP_ADVANCED_RULER_CHANGE = (): void => undefined;
 const EMPTY_PERSPECTIVE_GUIDE_SEGMENTS: readonly GuideLine[] = [];
 const EMPTY_PERSPECTIVE_GUIDE_POINTS: readonly GuidePoint[] = [];
 
-type StudioWebtoonGuideRuntime = typeof import("../studio-webtoon-guides");
+type StudioWebtoonGuideRuntime = typeof import("../workspace/webtoon-guides");
 export interface StudioCanvasGuideUnderlayProps {
   canvasWidth: number;
   canvasHeight: number;

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 
-import { openStudioLocalDatabase } from "../studio-local-database";
+import { openStudioLocalDatabase } from "../workspace/local-database";
 import { createStudioOpfsMemoryFileSystem } from "../studio-opfs-filesystem";
 
 import { createStudioVrmAssetSqliteOpfsRepository } from "./studio-vrm-asset-sqlite-opfs-repository";
@@ -16,7 +16,7 @@ import {
   saveVerifiedVrmBlob,
 } from "./vrm-library";
 
-import type { StudioLocalDatabase } from "../studio-local-database";
+import type { StudioLocalDatabase } from "../workspace/local-database";
 
 const opened: StudioLocalDatabase[] = [];
 

@@ -23,7 +23,7 @@ const studioMobileEditingDockSource = readFileSync(
   new URL("./StudioMobileEditingDock.tsx", import.meta.url),
   "utf8",
 );
-const studioChromeSource = readFileSync(new URL("./studio-chrome-ui.tsx", import.meta.url), "utf8");
+const studioChromeSource = readFileSync(new URL("./workspace/chrome-ui.tsx", import.meta.url), "utf8");
 const studioQuickControlsSource = readFileSync(
   new URL("./live/StudioLiveCollaborationQuickControls.tsx", import.meta.url),
   "utf8",

@@ -19,7 +19,7 @@
  *    종이 골 쪽으로 재배치된다. 획의 형태·굵기·필압 응답을 만드는 기하는 건드리지 않는다.
  */
 
-import { resolveStudioPaperDepositScaleForHeightV1 } from "./studio-paper-media-profile-v1";
+import { resolveStudioPaperDepositScaleForHeightV1 } from "./studio-paper-media-profile";
 import {
   STUDIO_PAPER_SUBSTRATE_DETILE_COS_V2,
   STUDIO_PAPER_SUBSTRATE_DETILE_OFFSET_V2,
@@ -43,7 +43,7 @@ import {
   type PaperHeightField,
 } from "./studio-paper-texture";
 
-import type { StudioPaperMediumV1 } from "./studio-paper-media-profile-v1";
+import type { StudioPaperMediumV1 } from "./studio-paper-media-profile";
 
 /** 문서 px ↔ 종이 텍셀 배율의 허용 범위. 1이면 종이 1텍셀 = 문서 1px. */
 export const STUDIO_PAPER_GRANULATION_LIMITS = {

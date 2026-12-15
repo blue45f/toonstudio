@@ -8,7 +8,7 @@ import { Quaternion, Vector3 } from "three";
 
 import type { StudioEditableMesh, StudioMeshVec3 } from "../studio-editable-half-edge-mesh";
 import { STUDIO_EDITABLE_MESH_LIMITS } from "../studio-editable-half-edge-mesh";
-import { STUDIO_GEOMETRY_MAX_ABSOLUTE_COORDINATE } from "../studio-geometry-authority";
+import { STUDIO_GEOMETRY_MAX_ABSOLUTE_COORDINATE } from "../workspace/geometry-authority";
 import {
   createStudioFaceModelingContext, createStudioFaceOutput, prepareStudioConvexFace,
   studioFaceEdgeCreases, type StudioFaceModelingContext, type StudioPreparedConvexFace,

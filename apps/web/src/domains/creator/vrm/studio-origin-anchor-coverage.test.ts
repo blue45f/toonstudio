@@ -15,7 +15,7 @@ import {
   studioBrushDynamicsSettingsForBrushId,
 } from "../brush/studio-brush-dynamics";
 import { materializeAllStudioBrushPackSelections } from "../brush/studio-brush-pack-runtime";
-import { studioDynamicBrushUsesSplatterOriginAnchor } from "../studio-splatter-origin-anchor";
+import { studioDynamicBrushUsesSplatterOriginAnchor } from "../workspace/splatter-origin-anchor";
 
 /** The gate's flick: short enough that dab zero dominates, fast enough to maximise scatter. */
 const FLICK_POINTS = [100, 100, 118, 104, 136, 108];

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 
-import { BRUSH_PRESETS } from "../studio-brush";
+import { BRUSH_PRESETS } from "./brush";
 
 import {
   createStudioCatalogBrushBaseline,

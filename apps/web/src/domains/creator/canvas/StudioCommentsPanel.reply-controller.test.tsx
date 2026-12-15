@@ -7,7 +7,7 @@ import {
   addStudioCommentThread,
   createEmptyStudioCommentsDocument,
   resolveStudioCommentThread,
-} from "../studio-comments";
+} from "../review/comments";
 import { StudioCommentsPanel } from "../StudioCommentsPanel";
 
 import type { StudioCommentsPanelProps } from "../StudioCommentsPanel";

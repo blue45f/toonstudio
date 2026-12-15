@@ -9,7 +9,7 @@ import { useCallback, useId, useMemo, useRef, useState } from "react";
 
 import { STUDIO_FOCUS_RING } from "../../studio-panel-ui";
 import { creatorSub2StatusText } from "../../status-i18n/studio-sub-extended-status-i18n";
-import { characterInkPartKey } from "../../contracts/character-document-v3/character-surface-ink-part-scope";
+import { characterInkPartKey } from "../../contracts/character-document/character-surface-ink-part-scope";
 import {
   CHARACTER_PRESET_PARTS,
   characterPresetPartCoversInkKey,
@@ -20,8 +20,8 @@ import { CHARACTER_PRESET_SCOPES, characterPartPresetHasInk, type CharacterPartP
 import { CharacterPresetApplyPopover } from "./CharacterPresetApplyPopover";
 
 import type { CharacterPresetPartDefinition } from "../presets/character-part-preset-bundle";
-import type { CharacterShaperBinding } from "../../character-shaper/character-shaper-ui-contract";
-import type { CharacterSlotKind } from "../../character-shaper/character-shaper-contract";
+import type { CharacterShaperBinding } from "../sculpt-workspace/character-sculpt-ui-contract";
+import type { CharacterSlotKind } from "../sculpt-workspace/character-sculpt-contract";
 import type { useCharacterPlatformWorkbench } from "./use-character-platform-workbench";
 import type { ReactNode } from "react";
 

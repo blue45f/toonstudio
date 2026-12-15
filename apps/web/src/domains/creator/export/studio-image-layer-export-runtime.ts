@@ -1,5 +1,5 @@
 import type { StudioImageExportViewScope } from "./studio-image-export-view-scope";
-import type { PageState } from "../studio-page-state";
+import type { PageState } from "../project/page-state";
 import {
   StudioImageLayerExportError, throwIfStudioImageExportAborted,
   type StudioImageLayerExportOptions, type StudioImageLayerExportResult,

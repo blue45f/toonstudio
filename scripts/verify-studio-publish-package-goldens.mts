@@ -4,6 +4,11 @@ import { relative, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
 import {
+  finalizeStudioPublishPackageManifest,
+  serializeStudioPublishPackageManifest,
+  type StudioPublishPackageActualArtifact,
+} from "../apps/web/src/domains/creator/publishing/publish-package-manifest-runtime";
+import {
   DEFAULT_STUDIO_PUBLISH_PACKAGE_SETTINGS,
   STUDIO_PUBLISH_PACKAGE_SCHEMA,
   STUDIO_PUBLISH_PACKAGE_VERSION,
@@ -14,11 +19,6 @@ import {
   type StudioPublishRenderedImageMetadata,
   type StudioPublishThumbnailMetadata,
 } from "../apps/web/src/domains/creator/studio-publish-package";
-import {
-  finalizeStudioPublishPackageManifest,
-  serializeStudioPublishPackageManifest,
-  type StudioPublishPackageActualArtifact,
-} from "../apps/web/src/domains/creator/studio-publish-package-manifest-runtime";
 
 export const STUDIO_PUBLISH_GOLDEN_SCHEMA_VERSION = 1 as const;
 export const STUDIO_PUBLISH_GOLDEN_GENERATED_AT = "2026-09-17T00:00:00.000Z";

@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import type { StudioImageDataLike } from "../studio-filters";
+import type { StudioImageDataLike } from "../filter/filters";
 import type { El } from "../studio-element-model";
 import {
   buildStudioLiveAdjustmentRenderTree,
   createStudioLiveAdjustment,
-} from "../studio-live-adjustment";
-import { mergePsdElementsWithAdjustments } from "../studio-psd-adjustment-commit";
+} from "../live/live-adjustment";
+import { mergePsdElementsWithAdjustments } from "../export/psd-adjustment-commit";
 
 import {
   createAdjustmentEl,

@@ -16,7 +16,7 @@ import {
   type StudioQuickAccessCommandMeta,
   type StudioQuickAccessState,
 } from "../studio-quick-access";
-import { StudioQuickAccessPalette } from "../StudioQuickAccessPalette";
+import { StudioQuickAccessPalette } from "../workspace/StudioQuickAccessPalette";
 
 const COMMAND_CATALOG: readonly StudioQuickAccessCommandMeta[] = [
   {

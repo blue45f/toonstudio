@@ -2,7 +2,7 @@ import { useFrame } from "@react-three/fiber";
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import type { InstancedMesh, Object3D } from "three";
 
-import type { BgCustomModelInstance } from "../studio-background-3d-model";
+import type { BgCustomModelInstance } from "../workspace/background-3d-model";
 import { registerStudioBg3dDepthExcludedObject } from "./studio-bg3d-capture-exclusion";
 import { createStudioBg3dContactShadowAlphaTexture } from "./studio-bg3d-contact-shadow-texture";
 import { createStageContactBatch } from "./studio-stage-model-contact";

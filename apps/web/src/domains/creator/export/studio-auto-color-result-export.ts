@@ -1,4 +1,4 @@
-import { isEffectivelyHidden } from "../studio-layers";
+import { isEffectivelyHidden } from "../layer/layers";
 import { studioAutoColorPairCopy } from "../fill/studio-auto-color-layer-pair-copy";
 import { buildStudioPackageArchiveBlob, STUDIO_PACKAGE_ARCHIVE_LIMITS, type StudioPackageArchiveEntry } from "../studio-package-archive";
 import { createStudioDownloadFileName } from "./studio-download-file-name";

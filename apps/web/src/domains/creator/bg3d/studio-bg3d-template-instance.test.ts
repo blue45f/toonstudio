@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { duplicateBgCustomModelInstance, type BgCustomModelInstance } from "../studio-background-3d-model";
+import { duplicateBgCustomModelInstance, type BgCustomModelInstance } from "../workspace/background-3d-model";
 import { calculateStudioBg3dThreeReparentTransform, calculateStudioBg3dThreeWorldMatrix } from "./studio-bg3d-three-hierarchy";
 import {
   allocateStudioBg3dTemplateInstanceNodeIds,

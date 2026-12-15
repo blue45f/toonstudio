@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 
-import { StudioColorField } from "./StudioColorField";
+import { StudioColorField } from "./color/StudioColorField";
 
 import type { BubbleEl } from "./studio-element-model";
 

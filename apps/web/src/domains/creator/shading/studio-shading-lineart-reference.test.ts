@@ -11,7 +11,7 @@ import {
 } from "./studio-shading-lineart-reference";
 
 import type { El } from "../studio-element-model";
-import type { LayerGroup } from "../studio-layers";
+import type { LayerGroup } from "../layer/layers";
 
 function image(id: string, patch: Partial<StudioShadingImageElement> = {}): StudioShadingImageElement {
   return { id, type: "image", src: `data:image/png;base64,${id}`, x: 0, y: 0, width: 100, height: 100, rotation: 0, ...patch };

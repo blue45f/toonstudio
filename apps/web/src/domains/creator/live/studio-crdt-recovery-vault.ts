@@ -4,8 +4,8 @@ import {
   type StudioCrdtRecoverySqlCandidate,
   type StudioCrdtRecoverySqlRowKind,
   type StudioLocalDatabase,
-} from "../studio-local-database";
-import { acquireStudioLocalDatabase } from "../studio-local-database-runtime";
+} from "../workspace/local-database";
+import { acquireStudioLocalDatabase } from "../workspace/local-database-runtime";
 
 import {
   parsePersistedStudioCrdtUpdateRequest,

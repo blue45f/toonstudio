@@ -2,10 +2,10 @@ import { THREE_D_ASSET_CARDS } from "./engineering-atlas-three-d-assets";
 import { THREE_D_CHARACTER_CARDS } from "./engineering-atlas-three-d-character";
 import { THREE_D_DCC_CARDS } from "./engineering-atlas-three-d-dcc";
 import { THREE_D_GEOMETRY_CARDS } from "./engineering-atlas-three-d-geometry";
-import { THREE_D_NEXTGEN_CARDS } from "./engineering-atlas-three-d-nextgen";
+import { THREE_D_NEXTGEN_CARDS } from "./engineering-atlas-three-d-modern";
 import { THREE_D_RENDER_CARDS } from "./engineering-atlas-three-d-render";
-import { THREE_D_SUPERGAP_35_CARDS } from "./engineering-atlas-three-d-supergap-35";
-import { THREE_D_WAVE4_CSM_MESHLET_CARDS } from "./engineering-atlas-three-d-wave4-csm-meshlet";
+import { THREE_D_SUPERGAP_35_CARDS } from "./engineering-atlas-three-d-capability-35";
+import { THREE_D_WAVE4_CSM_MESHLET_CARDS } from "./engineering-atlas-three-d-csm-meshlet";
 import { THREE_D_WAVES5TO23_SPATIAL_CARDS } from "./engineering-atlas-three-d-waves5to23-spatial";
 import { THREE_D_XR_CARDS } from "./engineering-atlas-three-d-xr";
 

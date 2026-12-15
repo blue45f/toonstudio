@@ -33,11 +33,11 @@ import {
   type StudioBg3dSceneDocument,
   type StudioBg3dSceneNode,
 } from "../contracts/studio-bg3d-scene-document";
-import { attachStudioGeneric3dWorkflowMetadata } from "../studio-generic-3d-workflow-metadata";
+import { attachStudioGeneric3dWorkflowMetadata } from "../workspace/generic-3d-workflow-metadata";
 import {
   assertRenderCacheIsNotAuthority,
   type StudioGeometryAuthorityRecord,
-} from "../studio-geometry-authority";
+} from "../workspace/geometry-authority";
 import { evaluateStudioMeshModifierStack } from "../studio-mesh-modifier-stack";
 import { sha256HexPortable } from "../studio-sha256";
 import { createStudioDefaultSolidBooleanBackend } from "../studio-solid-boolean-backend";

@@ -185,7 +185,7 @@ export const OPENING_SLIDES = [
       "Introduce the six spaces one sentence each, starting top-left. The key point: they are not separate apps; they share one project, permission and storage contract. The chips under each tile are the technology behind that space, and the basis is studio-route-registry.ts.\nAnalogy: six rooms in one building. Next, what we learned from similar products. If asked, open the ‘Renderer role ledger’ card.",
     ),
     chapterId: "product-intent",
-    evidence: ["apps/web/src/domains/creator/studio-route-registry.ts", "apps/web/src/app/routes/groups/creator.routes.tsx"],
+    evidence: ["apps/web/src/domains/creator/workspace/route-registry.ts", "apps/web/src/app/routes/groups/creator.routes.tsx"],
     relatedAtlasIds: ["renderer-role-ledger", "yjs-crdt-document", "ai-proposal-not-commit", "export-engine-deterministic-pdf"],
     seconds: 55,
   },

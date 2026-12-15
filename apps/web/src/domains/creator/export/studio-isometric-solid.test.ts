@@ -9,7 +9,7 @@ import {
   planStudioIsometricPrimitive,
   planStudioIsometricSolid,
   projectStudioIsometricPoint,
-} from "../studio-isometric-solid";
+} from "../workspace/isometric-solid";
 
 describe("studio isometric solid", () => {
   it("projects the three drafting axes deterministically", () => {

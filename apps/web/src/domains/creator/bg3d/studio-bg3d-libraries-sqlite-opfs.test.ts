@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { openStudioLocalDatabase } from "../studio-local-database";
-import { StudioLocalDatabaseCommitOutcomeUnknownError } from "../studio-local-database-commit-outcome";
-import { createStudioOpfsAssetStore } from "../studio-opfs-asset-store";
+import { openStudioLocalDatabase } from "../workspace/local-database";
+import { StudioLocalDatabaseCommitOutcomeUnknownError } from "../workspace/local-database-commit-outcome";
+import { createStudioOpfsAssetStore } from "../storage/opfs-asset-store";
 import { createStudioOpfsMemoryFileSystem } from "../studio-opfs-filesystem";
 
 import {
@@ -49,11 +49,11 @@ import { createSkpReportFixture } from "./studio-bg3d-skp.test-fixture";
 import type {
   StudioLocalDatabase,
   StudioSqliteApiHandle,
-} from "../studio-local-database";
+} from "../workspace/local-database";
 import type {
   StudioOpfsAssetStore,
   StudioOpfsContentHash,
-} from "../studio-opfs-asset-store";
+} from "../storage/opfs-asset-store";
 import type { StudioOpfsMemoryFileSystem } from "../studio-opfs-filesystem";
 
 const JSON_CHUNK = 0x4e4f534a;

@@ -1,5 +1,5 @@
 import { createContext, useContext } from "react";
-import type { StudioOfflineBranchConflictDetail, StudioOfflineBranchResolveInput } from "../offline-branch/studio-offline-branch-runtime";
+import type { StudioOfflineBranchConflictDetail, StudioOfflineBranchResolveInput } from "../offline/branch-merge/studio-offline-branch-runtime";
 
 import {
   INITIAL_STUDIO_LIVE_SYNC_SNAPSHOT,

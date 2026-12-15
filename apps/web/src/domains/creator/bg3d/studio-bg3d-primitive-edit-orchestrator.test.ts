@@ -1,7 +1,7 @@
 import { BufferGeometry } from "three";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { enableStudio3dHighAssetQuality, getStudio3dAssetQualitySnapshot, resetStudio3dAssetQualityMode } from "../studio-3d-asset-quality-session";
+import { enableStudio3dHighAssetQuality, getStudio3dAssetQualitySnapshot, resetStudio3dAssetQualityMode } from "../scene-3d/studio-3d-asset-quality-session";
 import { mutateStudioHybridDccComponentSelection } from "../hybrid-dcc/studio-hybrid-dcc-component-selection";
 import { commitStudioHybridDccFaceModeling } from "../hybrid-dcc/studio-hybrid-dcc-face-modeling-workspace";
 import { workspaceComponentSelectionSource } from "../hybrid-dcc/studio-hybrid-dcc-workspace";

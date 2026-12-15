@@ -14,7 +14,7 @@ const commands = vi.hoisted(() => ({
   apply: vi.fn(),
   capture: vi.fn(),
 }));
-vi.mock("./studio-bg3d-pro-suite-runtime-context", () => ({
+vi.mock("./studio-bg3d-suite-runtime-context", () => ({
   useStudioBg3dProSuiteRuntime: () => ({
     disabled: commands.disabled, productionShots: commands.shots,
     onApplyProductionShot: commands.apply, onCaptureCurrentShot: commands.capture,

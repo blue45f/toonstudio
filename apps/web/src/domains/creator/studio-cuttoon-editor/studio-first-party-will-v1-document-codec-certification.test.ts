@@ -5,29 +5,29 @@ import {
   executeAndCertifyStudioFirstPartyWillV1DocumentCodec,
   studioFirstPartyWillV1DocumentCodecCertificationScope,
   verifyStudioFirstPartyWillV1DocumentCertifiedExecution,
-} from "../studio-first-party-will-v1-document-codec-certification";
+} from "../workspace/first-party-will-v1-document-codec-certification";
 import {
   STUDIO_FIRST_PARTY_WILL_V1_DOCUMENT_CODEC_PROVIDER,
   encodeStudioWillV1DocumentTransport,
-} from "../studio-first-party-will-v1-document-codec-provider";
+} from "../workspace/first-party-will-v1-document-codec-provider";
 import {
   executeStudioFirstPartyWillV1DocumentCodecWorkerMessage,
-} from "../studio-first-party-will-v1-document-codec.worker";
+} from "../workspace/first-party-will-v1-document-codec.worker";
 import {
   issueStudioProductCodecCertificate,
-} from "../studio-product-codec-certification";
+} from "../workspace/product-codec-certification";
 
-import type { StudioCodecProvider } from "../studio-codec-provider-contract";
+import type { StudioCodecProvider } from "../workspace/codec-provider-contract";
 import type {
   StudioFirstPartyWillV1DocumentCodecWorkerLike,
-} from "../studio-first-party-will-v1-document-codec-worker-client";
+} from "../workspace/first-party-will-v1-document-codec-worker-client";
 import type {
   StudioFirstPartyWillV1DocumentCodecWorkerRunMessage,
-} from "../studio-first-party-will-v1-document-codec-worker-protocol";
+} from "../workspace/first-party-will-v1-document-codec-worker-protocol";
 import type {
   StudioProductCodecCertificationSigner,
   StudioProductCodecCertificationTrustRoot,
-} from "../studio-product-codec-certification";
+} from "../workspace/product-codec-certification";
 
 const ISSUED_AT = "2026-07-30T00:00:00.000Z";
 const EXPIRES_AT = "2026-07-31T00:00:00.000Z";

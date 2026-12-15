@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   acquireStudioVoiceIcePolicyLease,
   type StudioVoiceIcePolicyLeaseDependencies,
-} from "../studio-voice-ice-policy";
+} from "../workspace/voice-ice-policy";
 
 import type { StudioVoiceIcePolicyResponse } from "@/shared/lib/studio-voice-ice-policy-contract";
 

@@ -10,7 +10,7 @@ import {
   studioStrokePiecePatchFields,
   type StudioEraseToIntersectionResult,
   type StudioStrokePiece,
-} from "../studio-vector-erase-to-intersection";
+} from "../drawing/vector-erase-to-intersection";
 
 // ---------------------------------------------------------------------------
 // 픽스처 헬퍼 — 전부 결정적(난수 없음).

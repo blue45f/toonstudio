@@ -3,7 +3,7 @@
   "createdAt": "2026-11-17",
   "creator": "ToonStudio",
   "license": "CC0-1.0",
-  "generator": "Blender 5.3.0 (scripts/blender/generate_lumiere_atelier_v16.py · OpenPBR Dispersion & manifold 0-defect verified)",
+  "generator": "Blender 5.3.0 (scripts/blender/generate_lumiere_atelier.py · OpenPBR Dispersion & manifold 0-defect verified)",
   "tool": "Blender 5.3.0",
   "blenderVersion": "5.3.0",
   "units": "meter",

@@ -17,7 +17,7 @@ import {
   intersectStudioPathtraceTriangle,
   setStudioPathtraceRayNormalized,
 } from "../studio-pathtrace-geometry";
-import { createRandomTriangleSoup, fixtureRandom } from "../studio-pathtrace-test-scenes";
+import { createRandomTriangleSoup, fixtureRandom } from "../scene-3d/pathtrace-test-scenes";
 
 import type { StudioPathtraceBvh } from "../studio-pathtrace-bvh";
 

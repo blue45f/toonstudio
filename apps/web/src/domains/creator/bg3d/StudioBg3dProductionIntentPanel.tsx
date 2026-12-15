@@ -8,7 +8,7 @@ import {
 } from "lucide-react";
 import { useId, useMemo, useState } from "react";
 
-import { useStudioBg3dProSuiteRuntime } from "./studio-bg3d-pro-suite-runtime-context";
+import { useStudioBg3dProSuiteRuntime } from "./studio-bg3d-suite-runtime-context";
 import {
   detectStudioBg3dProductionIntent,
   planStudioBg3dProductionIntent,

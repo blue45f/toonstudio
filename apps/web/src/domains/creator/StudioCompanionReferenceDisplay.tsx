@@ -24,7 +24,7 @@ import type {
   StudioCompanionReferenceControl,
   StudioCompanionReferencePoint,
   StudioCompanionReferenceProjection,
-} from "./studio-companion-reference-projection";
+} from "./workspace/companion-reference-projection";
 
 import { cn } from "@/shared/lib/utils";
 import { frozenStatus5Text } from "./status-i18n/studio-viewport-chrome-status-i18n";

@@ -20,7 +20,7 @@ import {
   createFurnaceCornerScene,
   createFurnaceQuadScene,
   createPointLightScene,
-} from "../studio-pathtrace-test-scenes";
+} from "../scene-3d/pathtrace-test-scenes";
 
 import type { StudioPathtraceIntegratorOptions } from "../studio-pathtrace-integrator";
 

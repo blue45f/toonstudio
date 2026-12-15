@@ -39,7 +39,7 @@
  * - 등록 순서는 선점(claim) 순서다: entries 배열에서 먼저 들어간 항목이 그
  *   이름의 선점자다. 충돌 판정(studio-lore-consistency-gate)은 이 순서를 쓴다.
  */
-import type { StudioStoryBible } from "../studio-story-bible";
+import type { StudioStoryBible } from "./story-bible";
 
 export const STUDIO_LORE_ENTRY_KINDS = [
   "place",

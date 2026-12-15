@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   auditStudioFeatureSurfaceRegistry,
   studioFeatureSurfacesForView,
-} from "../studio-feature-surface-registry";
+} from "../workspace/feature-surface-registry";
 
 describe("ToonStudio feature surface registry", () => {
   it("gives every advanced module a route-reachable product surface", () => {

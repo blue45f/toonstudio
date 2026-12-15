@@ -3,16 +3,16 @@ import { describe, expect, it, vi } from "vitest";
 import {
   encodeStudioWillV1DocumentTransport,
   STUDIO_FIRST_PARTY_WILL_V1_DOCUMENT_CODEC_PROVIDER,
-} from "../studio-first-party-will-v1-document-codec-provider";
+} from "../workspace/first-party-will-v1-document-codec-provider";
 import {
   createStudioFirstPartyWillV1DocumentCodecWorkerRunMessage,
-} from "../studio-first-party-will-v1-document-codec-worker-protocol";
+} from "../workspace/first-party-will-v1-document-codec-worker-protocol";
 import {
   installStudioFirstPartyWillV1DocumentCodecWorkerRuntime,
   type StudioFirstPartyWillV1DocumentCodecDedicatedWorkerScope,
-} from "../studio-first-party-will-v1-document-codec.worker";
+} from "../workspace/first-party-will-v1-document-codec.worker";
 
-import type { StudioCodecExecutionRequest } from "../studio-codec-provider-contract";
+import type { StudioCodecExecutionRequest } from "../workspace/codec-provider-contract";
 
 function request(): StudioCodecExecutionRequest {
   const manifest =

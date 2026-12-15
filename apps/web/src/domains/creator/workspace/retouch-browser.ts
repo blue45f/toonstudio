@@ -1,0 +1,162 @@
+import {
+  rememberStudioRasterEditSurface,
+  takeStudioRasterEditSurface,
+} from "../render/studio-raster-edit-surface-cache";
+import { loadFloodFillSourceImage } from "./flood-fill";
+import { runStudioRetouchWorker } from "./retouch-worker-client";
+
+import type {
+  WetMixPixelPoint,
+  WetMixSettings,
+} from "../brush/studio-wet-mix";
+import type {
+  DodgeBurnPixelPoint,
+  DodgeBurnSettings,
+} from "./dodge-burn";
+
+// 혼색 브러시의 "섞는 방식"(패널이 고른 탭 단위 선택). 호스트는 획을 보낼 때 이 값을 WetMixSettings 에 담는다.
+export { getStudioWetMixModelPreference } from "../brush/studio-wet-mix-model";
+// 물감 흐림·흐림 무작위·섞기 무작위(같은 탭 단위 선택).
+export { getStudioWetMixTextureSettings } from "../brush/studio-wet-mix-texture";
+
+export interface StudioRetouchBrowserOptions {
+  readonly signal?: AbortSignal;
+}
+
+function createRetouchAbortError(): Error {
+  if (typeof DOMException === "function") {
+    return new DOMException("리터치 처리를 취소했어요.", "AbortError");
+  }
+  const error = new Error("리터치 처리를 취소했어요.");
+  error.name = "AbortError";
+  return error;
+}
+
+function throwIfAborted(signal: AbortSignal | undefined): void {
+  if (signal?.aborted) throw createRetouchAbortError();
+}
+
+export type StudioRetouchSourceImage = HTMLImageElement | HTMLCanvasElement;
+
+export function studioRetouchSourceDimensions(source: StudioRetouchSourceImage): {
+  readonly height: number;
+  readonly width: number;
+} {
+  const naturalWidth = "naturalWidth" in source ? Number(source.naturalWidth) : 0;
+  const naturalHeight = "naturalHeight" in source ? Number(source.naturalHeight) : 0;
+  return {
+    width: naturalWidth || Number(source.width),
+    height: naturalHeight || Number(source.height),
+  };
+}
+
+/** Uses the exact just-encoded surface when possible, otherwise decodes the authoritative PNG. */
+export async function loadStudioRetouchSourceImage(
+  src: string,
+  signal?: AbortSignal,
+): Promise<StudioRetouchSourceImage> {
+  throwIfAborted(signal);
+  const cached = takeStudioRasterEditSurface(src);
+  if (cached) return cached;
+  return loadFloodFillSourceImage(src, signal);
+}
+
+export async function runStudioDodgeBurnRetouch(
+  data: Uint8ClampedArray,
+  w: number,
+  h: number,
+  points: readonly DodgeBurnPixelPoint[],
+  settings: DodgeBurnSettings,
+  options: StudioRetouchBrowserOptions = {},
+): Promise<Uint8ClampedArray> {
+  const result = await runStudioRetouchWorker(
+    { kind: "dodge-burn", data, w, h, points, settings },
+    { executionMode: "worker", signal: options.signal },
+  );
+  return result.data;
+}
+
+export async function runStudioWetMixRetouch(
+  data: Uint8ClampedArray,
+  w: number,
+  h: number,
+  points: readonly WetMixPixelPoint[],
+  settings: WetMixSettings,
+  options: StudioRetouchBrowserOptions = {},
+): Promise<Uint8ClampedArray> {
+  const result = await runStudioRetouchWorker(
+    { kind: "wet-mix", data, w, h, points, settings },
+    { executionMode: "worker", signal: options.signal },
+  );
+  return result.data;
+}
+
+function blobToDataUrl(blob: Blob, signal: AbortSignal | undefined): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    let settled = false;
+    const cleanup = () => signal?.removeEventListener("abort", onAbort);
+    const finish = (callback: () => void) => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      callback();
+    };
+    const onAbort = () => {
+      reader.abort();
+      finish(() => reject(createRetouchAbortError()));
+    };
+    reader.onerror = () => finish(() => reject(
+      reader.error ?? new Error("리터치 PNG를 읽지 못했어요."),
+    ));
+    reader.onload = () => finish(() => {
+      if (typeof reader.result === "string") resolve(reader.result);
+      else reject(new Error("리터치 PNG를 data URL로 만들지 못했어요."));
+    });
+    signal?.addEventListener("abort", onAbort, { once: true });
+    if (signal?.aborted) {
+      onAbort();
+      return;
+    }
+    reader.readAsDataURL(blob);
+  });
+}
+
+/** Uses asynchronous browser PNG encoding; synchronous toDataURL remains legacy-only fallback. */
+export async function encodeStudioRetouchCanvasPng(
+  canvas: HTMLCanvasElement,
+  options: StudioRetouchBrowserOptions = {},
+): Promise<string> {
+  throwIfAborted(options.signal);
+  if (typeof canvas.toBlob !== "function") {
+    const src = canvas.toDataURL("image/png");
+    throwIfAborted(options.signal);
+    rememberStudioRasterEditSurface(src, canvas);
+    return src;
+  }
+  const blob = await new Promise<Blob>((resolve, reject) => {
+    let settled = false;
+    const cleanup = () => options.signal?.removeEventListener("abort", onAbort);
+    const finish = (callback: () => void) => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      callback();
+    };
+    const onAbort = () => finish(() => reject(createRetouchAbortError()));
+    options.signal?.addEventListener("abort", onAbort, { once: true });
+    if (options.signal?.aborted) {
+      onAbort();
+      return;
+    }
+    canvas.toBlob((value) => finish(() => {
+      if (value) resolve(value);
+      else reject(new Error("리터치 PNG 인코딩에 실패했어요."));
+    }), "image/png");
+  });
+  throwIfAborted(options.signal);
+  const src = await blobToDataUrl(blob, options.signal);
+  throwIfAborted(options.signal);
+  rememberStudioRasterEditSurface(src, canvas);
+  return src;
+}

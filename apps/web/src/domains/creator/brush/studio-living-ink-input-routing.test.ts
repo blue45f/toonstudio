@@ -8,7 +8,7 @@ import {
   resolveLivingInkStrokeRoute,
   withPencilSeen,
   STUDIO_LIVING_INK_BARREL_BUTTON_MASK,
-} from "../studio-living-ink-input-routing";
+} from "./living-ink-input-routing";
 
 describe("Living Ink dual-wield input routing", () => {
   it("maps pen to ink and finger-after-pencil to water", () => {

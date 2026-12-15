@@ -1,4 +1,4 @@
-import { computeStudioImageTraceGridJob } from "./studio-image-trace-grid";
+import { computeStudioImageTraceGridJob } from "./workspace/image-trace-grid";
 import {
   STUDIO_IMAGE_TRACE_WORKER_PROTOCOL_VERSION,
   studioImageTraceResponseTransfers,
@@ -6,8 +6,8 @@ import {
   type StudioImageTraceWorkerResponseMessage,
   type StudioImageTraceWorkerRunMessage,
   type StudioImageTraceWorkerSuccessMessage,
-} from "./studio-image-trace-worker-protocol";
-import { setStudioWasmDrawingToolsAccelerationEnabled } from "./wasm64-runtime-bridge/studio-wasm64-drawing-tools-bridge";
+} from "./workspace/image-trace-worker-protocol";
+import { setStudioWasmDrawingToolsAccelerationEnabled } from "./wasm64/runtime-bridge/studio-wasm64-drawing-tools-bridge";
 
 interface StudioImageTraceWorkerScope {
   onmessage: ((event: MessageEvent<StudioImageTraceWorkerRunMessage>) => void) | null;

@@ -1,5 +1,5 @@
 import studioRevisionCompareWorkerBootstrapSource from "./studio-revision-compare.worker-bootstrap.ts?raw";
-import studioRevisionCompareWorkerRuntimeUrl from "./studio-revision-compare.worker.ts?worker&url";
+import studioRevisionCompareWorkerRuntimeUrl from "./workspace/revision-compare.worker.ts?worker&url";
 import {
   STUDIO_REVISION_CHANGE_DETAIL_LIMIT,
   STUDIO_REVISION_CHANGE_FIELD_LIMIT,
@@ -10,20 +10,20 @@ import {
   type StudioRevisionChangeScope,
   type StudioRevisionDiff,
   type StudioRevisionNumericSnapshot,
-} from "./studio-revision-diff";
+} from "./workspace/revision-diff";
 import {
   buildStudioServerRevisionComparison,
   type StudioServerRevisionComparison,
   type StudioServerRevisionComparisonInput,
   type StudioRevisionPublicationImpact,
-} from "./studio-server-revision-comparison";
+} from "./workspace/server-revision-comparison";
 
 import {
   StudioRevisionCompareComplexityError,
   StudioRevisionCompareError,
   type StudioRevisionCompareComplexityLabelCode,
   type StudioRevisionCompareErrorCode,
-} from "./studio-revision-compare-error";
+} from "./workspace/revision-compare-error";
 
 import { projectRevisionComparisonValue } from "@/shared/lib/revision-comparison-projection";
 

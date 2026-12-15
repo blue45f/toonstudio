@@ -88,8 +88,8 @@ async function currentDocument(page) {
     });
   });
   const snapshot = await readDurableStudioAutosaveDocument(page, key, {
-    moduleUrl: new URL("/src/domains/creator/studio-autosave-opfs-session.ts", page.url()).href,
-    sqliteModuleUrl: new URL("/src/domains/creator/studio-autosave-sqlite-store.ts", page.url()).href,
+    moduleUrl: new URL("/src/domains/creator/storage/autosave-opfs-session.ts", page.url()).href,
+    sqliteModuleUrl: new URL("/src/domains/creator/storage/autosave-sqlite-store.ts", page.url()).href,
   });
   if (!snapshot) return null;
   const draws = snapshot.pagesList.flatMap((p) => (p.elements ?? []).filter((el) => el.type === "draw"));

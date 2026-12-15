@@ -1,13 +1,13 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { isStudioEditorMutationContinuationAllowed, studioEditorInstanceKey, type StudioEditorMutationTicket } from "../studio-editor-scope";
+import { isStudioEditorMutationContinuationAllowed, studioEditorInstanceKey, type StudioEditorMutationTicket } from "../workspace/editor-scope";
 import type { DrawEl, El } from "../studio-element-model";
-import type { PageState } from "../studio-page-state";
-import { createStudioProjectWithInitialDocument } from "../studio-project-creation";
-import { readStudioProjectDocuments, studioProjectDocumentStorageKey } from "../studio-project-document-reader";
-import { readStudioProjectLibrary, STUDIO_PROJECT_LIBRARY_STORAGE_KEY } from "../studio-project-library-reader";
+import type { PageState } from "../project/page-state";
+import { createStudioProjectWithInitialDocument } from "../project/project-creation";
+import { readStudioProjectDocuments, studioProjectDocumentStorageKey } from "../project/project-document-reader";
+import { readStudioProjectLibrary, STUDIO_PROJECT_LIBRARY_STORAGE_KEY } from "../project/project-library-reader";
 import { resolveStudioLocalDocumentSource } from "../studio-local-document-source";
-import { parseStudioWorkspaceRoute, studioWorkspaceDocumentIdentity, type StudioWorkspaceRoute } from "../studio-workspace-route";
+import { parseStudioWorkspaceRoute, studioWorkspaceDocumentIdentity, type StudioWorkspaceRoute } from "../project/workspace-route";
 import { createStudioLineartHandoffStore } from "../generative/creative-tools/creative-lineart-handoff";
 import { traceCreativeLineart, type CreativeLineartTrace } from "../generative/creative-tools/creative-lineart-trace";
 import { appendStudioCreativeLineart, studioLineartEditorReady, studioLineartPageBinding, type StudioLineartDocument, type StudioLineartEditor } from "./studio-creative-lineart-append";

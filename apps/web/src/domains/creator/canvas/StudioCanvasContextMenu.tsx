@@ -1,8 +1,8 @@
 import { useLayoutEffect, useRef } from "react";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { createPortal } from "react-dom";
-import { STUDIO_Z } from "../studio-z-index";
-import { readStudioMainMenuViewport } from "../studio-main-menu-viewport";
+import { STUDIO_Z } from "../workspace/z-index";
+import { readStudioMainMenuViewport } from "../workspace/main-menu-viewport";
 import {
   ArrowDownToLine,
   ArrowUpToLine,
@@ -31,7 +31,7 @@ import {
   STUDIO_ICON_SIZE,
   STUDIO_ICON_STROKE,
   studioChromeIconClass,
-} from "../studio-chrome-ui";
+} from "../workspace/chrome-ui";
 
 export type StudioCanvasLayerReorder = "front" | "forward" | "backward" | "back";
 

@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 
 import { beforeEach, describe, expect, it } from "vitest";
-import { createStudioProjectWithInitialDocument } from "../studio-project-creation";
-import { archiveStudioProjectDocument, createStudioProjectDocument } from "../studio-project-document-store";
-import { archiveStudioProject } from "../studio-project-library-store";
+import { createStudioProjectWithInitialDocument } from "../project/project-creation";
+import { archiveStudioProjectDocument, createStudioProjectDocument } from "../project/project-document-store";
+import { archiveStudioProject } from "../project/project-library-store";
 import { createInitialStudioProjectPlanning, studioPlanningStorageKey, writeStudioProjectPlanning } from "./studio-planning-store";
 import { readStudioEpisodeDocumentHandoff, readStudioEpisodeDocumentTargets, selectStudioEpisodeDocumentTarget, studioEpisodeDocumentHref, studioEpisodePlanHandoffBeats } from "./studio-episode-document-handoff";
 

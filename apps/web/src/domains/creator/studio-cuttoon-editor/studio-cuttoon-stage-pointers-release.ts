@@ -7,15 +7,15 @@
 
 import { resolveStudioBrushReleasePressure } from "../brush/studio-brush-velocity-pressure";
 import { studioInkFallbackPressure } from "../brush/studio-ink-pressure-model";
-import { transitionFixedRateStrokeFilter } from "../studio-fixed-rate-stroke-filter";
-import { normalizeStudioPersistedPointerChannels } from "../studio-persisted-pointer-channels";
+import { transitionFixedRateStrokeFilter } from "../workspace/fixed-rate-stroke-filter";
+import { normalizeStudioPersistedPointerChannels } from "../workspace/persisted-pointer-channels";
 import {
   planStudioPointerReleaseEndpoint,
   type StudioPointerReleaseEndpointSample,
 } from "../canvas/studio-pointer-release-endpoint-plan";
 import type { StudioStagePointerBatchMapper } from "../canvas/studio-stage-pointer-coordinate";
 import { flushStudioStrokeStabilizerEndpoint } from "../brush/studio-stroke-stabilizer";
-import { flushStudioThinLineInkInput } from "../studio-thin-line-ink-input-v1";
+import { flushStudioThinLineInkInput } from "../workspace/thin-line-ink-input";
 import { frozenStatus6Text } from "../status-i18n/studio-runtime-ops-status-i18n";
 import type { DrawEl } from "../studio-element-model";
 import type { StudioStageLike } from "../canvas/studio-stage-handle-types";

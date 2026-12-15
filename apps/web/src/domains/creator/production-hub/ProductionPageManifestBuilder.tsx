@@ -20,7 +20,7 @@ import { useSearchParams } from "react-router-dom";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { cn } from "@/shared/lib/utils";
 
-import { registerStudioImportHandoff, STUDIO_IMPORT_HANDOFF_QUERY_KEY } from "../studio-import-handoff";
+import { registerStudioImportHandoff, STUDIO_IMPORT_HANDOFF_QUERY_KEY } from "../workspace/import-handoff";
 import { StudioReviewImage } from "../virtual-space/StudioPinnedReviewPreview";
 import { useStudioPinnedReviewPreviews } from "../virtual-space/use-studio-pinned-review-previews";
 import {

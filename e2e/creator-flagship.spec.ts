@@ -1,10 +1,10 @@
 import { GUEST_SESSION_KEY } from "../apps/web/src/domains/auth/public/session/guest-session";
+import { STUDIO_PROJECT_LIBRARY_STORAGE_KEY } from "../apps/web/src/domains/creator/project/project-library-store";
 import {
   STUDIO_BETA_NOTICE_REVISION,
   STUDIO_BETA_NOTICE_STORAGE_KEY,
-} from "../apps/web/src/domains/creator/studio-beta-notice-storage";
-import { STUDIO_PROJECT_LIBRARY_STORAGE_KEY } from "../apps/web/src/domains/creator/studio-project-library-store";
-import { STUDIO_START_GATEWAY_HREF } from "../apps/web/src/domains/creator/studio-start-entry";
+} from "../apps/web/src/domains/creator/workspace/beta-notice-storage";
+import { STUDIO_START_GATEWAY_HREF } from "../apps/web/src/domains/creator/workspace/start-entry";
 import { WORKSPACE_TOUR_STORAGE_KEY } from "../apps/web/src/domains/creator/workspace/studio-workspace-tour-state";
 import { CREATOR_EXPERIENCE_STORAGE_KEY } from "../apps/web/src/shared/lib/creator-experience-mode";
 import { assertStudioWorkspaceHome } from "../scripts/lib/studio-workspace-browser-contract.mjs";

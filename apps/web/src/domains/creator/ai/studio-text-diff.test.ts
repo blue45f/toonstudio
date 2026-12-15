@@ -4,7 +4,7 @@ import {
   computeStudioTextDiff,
   studioTextDiffHasChanges,
   STUDIO_TEXT_DIFF_MAX_INPUT_CHARS,
-} from "../studio-text-diff";
+} from "../workspace/text-diff";
 
 describe("computeStudioTextDiff", () => {
   it("reports identical texts with every line unchanged", () => {

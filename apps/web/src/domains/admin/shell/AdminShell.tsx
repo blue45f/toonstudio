@@ -28,7 +28,7 @@ import { cn } from "@/shared/lib/utils";
 import { usePathname } from "@/shared/navigation/navigation";
 import Link from "@/shared/navigation/router-link";
 
-import "./admin-visual-v2.css";
+import "./admin-visual.css";
 
 const SIDEBAR_STORAGE_KEY = "toonstudio.admin.sidebar.collapsed.v1";
 

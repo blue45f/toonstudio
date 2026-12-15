@@ -17,9 +17,9 @@
  * Konva/DOM 의존 없음 — StudioPage 캔버스 로직과 단위 테스트가 공유한다.
  */
 
-import { hash2 } from "./studio-grain";
+import { hash2 } from "./workspace/grain";
 
-import type { StudioImageDataLike } from "./studio-filters";
+import type { StudioImageDataLike } from "./filter/filters";
 
 // ---------------------------------------------------------------------------
 // 파라미터 타입·기본값·범위

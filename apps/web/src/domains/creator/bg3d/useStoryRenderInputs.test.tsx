@@ -9,7 +9,7 @@ import { useStoryRenderInputs } from "./useStoryRenderInputs";
 const { status, save, prepare } = vi.hoisted(() => ({
   status: vi.fn(), save: vi.fn(), prepare: vi.fn(async (src: string) => ({ contentType: "image/jpeg", base64: src })),
 }));
-vi.mock("../studio-server-ai-client", () => ({ getStudioServerAiStatusQuiet: status }));
+vi.mock("../workspace/server-ai-client", () => ({ getStudioServerAiStatusQuiet: status }));
 vi.mock("../ai/studio-ai-free-image-reference", () => ({ prepareStudioFreeImageReference: prepare }));
 vi.mock("../scene-3d/story-image-gallery", () => ({ saveStoryGalleryImage: save }));
 

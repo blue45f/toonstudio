@@ -1,20 +1,20 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { applyHealCloneDabsFromSeparateRegions } from "../studio-heal-clone";
+import { applyHealCloneDabsFromSeparateRegions } from "../workspace/heal-clone";
 import {
   disposeStudioHealCloneModuleWorker,
   runStudioHealCloneWorker,
   type StudioHealCloneWorkerLike,
-} from "../studio-heal-clone-worker-client";
+} from "../workspace/heal-clone-worker-client";
 import {
   studioHealCloneSuccessTransfers,
   type StudioHealCloneWorkerResponseMessage,
   type StudioHealCloneWorkerRunMessage,
   type StudioHealCloneWorkerRunRequest,
   type StudioHealCloneWorkerSuccessMessage,
-} from "../studio-heal-clone-worker-protocol";
+} from "../workspace/heal-clone-worker-protocol";
 
-import type { StudioImageDataLike } from "../studio-filters";
+import type { StudioImageDataLike } from "../filter/filters";
 
 function image(width: number, height: number): StudioImageDataLike {
   const data = new Uint8ClampedArray(width * height * 4);

@@ -5,13 +5,13 @@ import {
   STUDIO_COMMENTS_MAX_THREADS,
   type StudioCommentActor,
   type StudioCommentsDocument,
-} from "../studio-comments";
+} from "../review/comments";
 import {
   applyStudioTeamCommentReanchorReceipt,
   mergeStudioTeamCommentMutableDocument,
   partitionStudioTeamCommentMutableDocument,
-} from "../studio-team-comment-mutable-document";
-import { planStudioTeamCommentMutation } from "../studio-team-comment-mutation-plan";
+} from "../workspace/team-comment-mutable-document";
+import { planStudioTeamCommentMutation } from "../workspace/team-comment-mutation-plan";
 
 const ACTOR: StudioCommentActor = { id: "author-1", displayName: "작가" };
 

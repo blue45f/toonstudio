@@ -4,7 +4,7 @@ import { act, cleanup, fireEvent, isInaccessible, render, within } from "@testin
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { StudioSaveStatusChromeMount } from "../StudioSaveStatusChromeMount";
-import { createStudioSaveSyncSignalStore } from "../studio-save-sync-signals";
+import { createStudioSaveSyncSignalStore } from "../workspace/save-sync-signals";
 
 import { useI18n } from "@/shared/lib/i18n";
 

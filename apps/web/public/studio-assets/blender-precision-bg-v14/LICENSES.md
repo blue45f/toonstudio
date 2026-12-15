@@ -6,7 +6,7 @@
 - 라이선스: **CC0 1.0** — ToonStudio 오리지널 미터 규격 정밀 건축·물리 기반 PBR 배경 베이 공개 도메인 에셋
 - 라이선스 원문: <https://creativecommons.org/publicdomain/zero/1.0/>
 
-아래 6개 정밀 건축 웹툰 배경 베이 GLB는 Blender 5.2.0 LTS(`scripts/blender/generate_precision_bg_v14.py` 재현 파이프라인 + 닫힌 2-매니폴드 무결성 검증 `nonManifoldEdges=0, boundaryEdges=0, looseVertices=0, zeroAreaFaces=0` + 이진 금속도 `Metallic 0.0/1.0` 물리 재질 + `glbforge` `desktop-hero@1` 및 `mobile-hero@1` 프로파일 전원 `100 / 100` 통과)로 직접 제작했다. 외부 3D 모델·상용 텍스처·제3자 저작물을 일절 포함하지 않는다.
+아래 6개 정밀 건축 웹툰 배경 베이 GLB는 Blender 5.2.0 LTS(`scripts/blender/generate_precision_bg.py` 재현 파이프라인 + 닫힌 2-매니폴드 무결성 검증 `nonManifoldEdges=0, boundaryEdges=0, looseVertices=0, zeroAreaFaces=0` + 이진 금속도 `Metallic 0.0/1.0` 물리 재질 + `glbforge` `desktop-hero@1` 및 `mobile-hero@1` 프로파일 전원 `100 / 100` 통과)로 직접 제작했다. 외부 3D 모델·상용 텍스처·제3자 저작물을 일절 포함하지 않는다.
 
 | 파일 | 내용 |
 | --- | --- |

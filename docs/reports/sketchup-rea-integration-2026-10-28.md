@@ -75,7 +75,7 @@ Sign In, Email or username, 비활성 Next가 관측됐다. 로그인이나 모�
 - 실제 렌더 도형의 정점과 transform으로 치수·용마루를 검증하는 회귀 4개를 추가했다.
   기본 부품 기준 치수 안내와 종류별 미사용 입력 처리를 검증하는 패널 회귀 2개도 추가했다.
 - 최종 관련 Vitest 7개 파일, 47개 테스트가 통과했다. 이전 35개 결과를 포함하는 검증이다.
-- 실제 `StudioBackground3D`를 사용하는 [저장·복원 검증 화면](../../apps/web/tools/browser-harnesses/sketchup-background-editor.tsx)을 추가했다.
+- 실제 `StudioBackground3D`를 사용하는 [저장·복원 검증 화면](../../apps/web/tools/browser-harnesses/mesh-background-editor.tsx)을 추가했다.
   제품 host·renderer·capture를 그대로 사용하고, `onInsert`가 반환한 문서만 실제 serializer로
   localStorage에 저장한다. 재열기는 실제 parser와 새 편집기 인스턴스의 restore 경로를 사용한다.
   이는 전체 Studio 캔버스·서버 저장 repository와는 구분되는 편집기 경계 검증이다.

@@ -19,19 +19,19 @@ export interface StudioBg3dEnvironmentProvenance {
     | "ai-generated-paid-plan";
   readonly author: "ToonStudio";
   readonly generator:
-    | "scripts/blender/generate_environment_pack_v3.py"
-    | "scripts/blender/generate_environment_pack_v4.py"
-    | "scripts/blender/generate_environment_pack_v5.py"
+    | "scripts/blender/generate_base_cc0_environments.py"
+    | "scripts/blender/generate_interior_cc0_environments.py"
+    | "scripts/blender/generate_pbr_textured_environments.py"
     | "scripts/blender/generate_botanical_glasshouse.py"
     | "scripts/blender/generate_coastal_signal_station.py"
     | "scripts/blender/generate_botanical_specimen_room.py"
     | "scripts/blender/generate_riverside_park_pavilion.py"
     | "scripts/blender/generate_harbor_boat_repair_shed.py"
-    | "scripts/blender/refine_studio_environments_v6.py"
-    | "scripts/blender/generate_studio_environment_expansion_v1.py"
-    | "scripts/blender/refine_studio_environment_expansion_v2.py"
-    | "scripts/blender/generate_environment_pack_v7.py"
-    | "scripts/generate_self_authored_environment_pack_v1.py"
+    | "scripts/blender/refine_studio_environments.py"
+    | "scripts/blender/generate_studio_environment_expansion.py"
+    | "scripts/blender/refine_studio_environment_expansion.py"
+    | "scripts/blender/generate_reconstructed_pbr_environments.py"
+    | "scripts/generate_self_authored_environment_pack.py"
     | "tools/blender/webtoon_hero_bg"
     | "official-tripo-mcp"
     | "meshy-agent";
@@ -101,7 +101,7 @@ export function getRefinedEnvironmentCamera(asset: StudioBg3dEnvironmentAsset): 
 export const V3_PROVENANCE = Object.freeze({
   origin: "original-procedural",
   author: "ToonStudio",
-  generator: "scripts/blender/generate_environment_pack_v3.py",
+  generator: "scripts/blender/generate_base_cc0_environments.py",
   blenderVersion: "5.2",
   license: "CC0-1.0",
   licenseUrl: "https://creativecommons.org/publicdomain/zero/1.0/",

@@ -5,10 +5,10 @@ import { isStudioBrushCursorMode } from "../canvas/studio-canvas-cursor";
 import {
   appendStudioLiquifyPointerPoint,
   isStudioLiquifyPointerOwner,
-} from "../studio-liquify-pointer";
-import { studioLiquifyDragMinDistance } from "../studio-liquify-stroke-sampling";
+} from "../filter/liquify-pointer";
+import { studioLiquifyDragMinDistance } from "../filter/liquify-stroke-sampling";
 import { appendStudioRasterRetouchDragPoint } from "../render/studio-raster-retouch-stroke-sampling";
-import { normalizeMarqueeRect } from "../studio-selection";
+import { normalizeMarqueeRect } from "../selection/selection";
 import {
   appendBrushPointInPlace,
   canvasPointToNormalized,

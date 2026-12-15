@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import type { BgCustomModelInstance } from "../studio-background-3d-model";
+import type { BgCustomModelInstance } from "../workspace/background-3d-model";
 import { readStudioBg3dImageCharacterMetadata, STUDIO_BG3D_IMAGE_CHARACTER_KEY, type StudioBg3dImageCharacterMetadata } from "./studio-bg3d-image-character-format";
 
 /** 표시 이름이나 extras만 믿지 않고 생성 포맷의 실제 단일 quad까지 대조한다. */

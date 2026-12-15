@@ -1,4 +1,4 @@
-import type { BgPrimitiveKind } from "../studio-background-3d-metadata";
+import type { BgPrimitiveKind } from "../workspace/background-3d-metadata";
 import type { StudioBg3dProceduralBudgetUsage } from "./studio-bg3d-procedural-starter-pack";
 
 /** 기존 공용 도형의 실제 삼각형 수다. 시각 품질 점수로 사용하지 않는다. */

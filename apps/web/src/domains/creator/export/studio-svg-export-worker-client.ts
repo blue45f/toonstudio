@@ -1,6 +1,6 @@
 import { serializeStudioBrushR8TextureGrainSourceCanonical } from "../brush/studio-brush-r8-grain-asset-contract";
 import { snapshotStudioBrushR8GrainAssetsForTransfer } from "../brush/studio-brush-r8-grain-runtime";
-import { loadStudioPerfectFreehandStroker } from "../studio-perfect-freehand";
+import { loadStudioPerfectFreehandStroker } from "../workspace/perfect-freehand";
 
 import { exportPageToSvg, type SvgExportPageInput, type SvgExportResult } from "./studio-svg-export";
 import {

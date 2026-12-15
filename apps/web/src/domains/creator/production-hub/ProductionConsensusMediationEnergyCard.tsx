@@ -5,13 +5,13 @@ import { copyText } from "@/shared/lib/copy-text";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { useI18n } from "@/shared/lib/i18n-core";
 
-import { buildCreativeConsensusPerspectivesAndEnergy } from "../fresh-ideas/studio-division-consensus-perspectives-energy";
+import { buildCreativeConsensusPerspectivesAndEnergy } from "../editorial-remix/advisory/division-consensus-advisor";
 import type {
   AdvisorySpecialistSwapId,
   EnergyBandwidthState,
   VoicePresetId,
-} from "../fresh-ideas/fresh-ideas-skill-chaining-engine";
-import { publishPaceHandoffToFreshIdeas } from "../fresh-ideas/fresh-ideas-spark-pace-bridge";
+} from "../editorial-remix/advisory/advisory-voice-chain";
+import { publishPaceHandoffToFreshIdeas } from "../editorial-remix/pacing/spark-pace-motion-bridge";
 import type {
   CreativeReviewConsensusSummary,
   CutDrawOverAnnotationPin,

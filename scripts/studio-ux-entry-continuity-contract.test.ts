@@ -91,7 +91,7 @@ describe("Studio conditional-entry continuity contract", () => {
   it.each(["pixel-transform-selection", "frame-animation-selected-image"] as const)(
     "%s의 추출된 CTA 또는 Host 연결이 사라지면 상태 전환을 거부한다",
     (id) => {
-      const helperPath = "apps/web/src/domains/creator/studio-cuttoon-edit/studio-host-wave6-surface-and-comment-helpers.ts";
+      const helperPath = "apps/web/src/domains/creator/cuttoon-edit/studio-host-surface-and-comment-helpers.ts";
       const hostPath = "apps/web/src/domains/creator/StudioCuttoonEditorHost.tsx";
       const contract = STUDIO_UX_ENTRY_CONTINUITY_CONTRACTS.find((candidate) => candidate.id === id);
       if (!contract) throw new Error(`진입 계약 누락: ${id}`);

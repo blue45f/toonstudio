@@ -3,7 +3,7 @@ import { STUDIO_SKIA_PRETENDARD_FONT_URL } from "./studio-skia-document-font-con
 import {
   getProductStudioCustomFontRepository,
   STUDIO_CUSTOM_FONT_MAX_COMPATIBILITY_ENTRIES,
-} from "../studio-custom-font-sqlite-opfs-repository";
+} from "../workspace/custom-font-sqlite-opfs-repository";
 
 const CSS_BYTE_LIMIT = 512 * 1024;
 const FONT_BYTE_LIMIT = 64 * 1024 * 1024;

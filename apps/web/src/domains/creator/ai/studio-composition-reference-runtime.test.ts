@@ -5,7 +5,7 @@ import { generateStudioCompositionReferenceImage, studioCompositionReferenceProv
 const calls = vi.hoisted(() => ({ byok: vi.fn(), prepare: vi.fn(), server: vi.fn() }));
 vi.mock("./studio-ai-client", () => ({ generateImageWithRoleReferences: calls.byok }));
 vi.mock("./studio-ai-free-image-reference", () => ({ prepareStudioFreeImageReference: calls.prepare }));
-vi.mock("../studio-server-ai-client", () => ({ generateStudioServerFreeImage: calls.server }));
+vi.mock("../workspace/server-ai-client", () => ({ generateStudioServerFreeImage: calls.server }));
 
 const PNG = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIHWP4z8DwHwAFgAI/ScLbtAAAAABJRU5ErkJggg==";
 const reference = { referenceId: "composition-capture", role: "method" as const, dataUrl: PNG };

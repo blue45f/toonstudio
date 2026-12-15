@@ -7,8 +7,8 @@ import {
 } from "@/shared/lib/i18n-bilingual-copy";
 import Link from "@/shared/navigation/router-link";
 
-import { STUDIO_3D_ACTION_LABELS } from "../studio-3d-ui/studio-3d-terminology";
-import { StudioScene3dBg3dCutPanel } from "../scene3d/StudioScene3dBg3dCutPanel";
+import { STUDIO_3D_ACTION_LABELS } from "../scene-3d/viewport-ui/studio-3d-terminology";
+import { StudioScene3dBg3dCutPanel } from "../scene-3d/core-runtime/StudioScene3dBg3dCutPanel";
 
 import type { CSSProperties, KeyboardEvent as ReactKeyboardEvent, PointerEvent as ReactPointerEvent, ReactNode } from "react";
 
@@ -73,7 +73,7 @@ import {
 } from "./studio-bg3d-wall-cutaway-runtime";
 
 const LazyStudioSplitWipeOverlay = lazy(() => import("../studio-cuttoon-editor/StudioSplitWipeOverlay").then((m) => ({ default: m.StudioSplitWipeOverlay })));
-const LazyStudio3dRadialPieMenu = lazy(() => import("../studio-3d-ui/Studio3dRadialPieMenu").then((m) => ({ default: m.Studio3dRadialPieMenu })));
+const LazyStudio3dRadialPieMenu = lazy(() => import("../scene-3d/viewport-ui/Studio3dRadialPieMenu").then((m) => ({ default: m.Studio3dRadialPieMenu })));
 const LazyStudioBg3dProStagingDrawer = lazy(() => import("./StudioBg3dProStagingDrawer").then((m) => ({ default: m.StudioBg3dProStagingDrawer })));
 
 const bi = <TKo, TEn>(ko: TKo, en: TEn): TKo =>

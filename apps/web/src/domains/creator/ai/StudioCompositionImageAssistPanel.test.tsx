@@ -7,7 +7,7 @@ import { StudioCompositionImageAssistPanel } from "./StudioCompositionImageAssis
 import { STUDIO_COMPOSITION_GENERATION_TIMEOUT_MS } from "./studio-composition-reference-generation";
 
 const calls = vi.hoisted(() => ({ generate: vi.fn(), ready: true, maxReferences: 2 }));
-vi.mock("../studio-server-ai-client", () => ({ useStudioServerFreeImageStatus: () => null }));
+vi.mock("../workspace/server-ai-client", () => ({ useStudioServerFreeImageStatus: () => null }));
 vi.mock("./studio-composition-reference-runtime", () => ({
   generateStudioCompositionReferenceImage: calls.generate,
   measureStudioCompositionImage: async () => ({ width: 1, height: 1 }),

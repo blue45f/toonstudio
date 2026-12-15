@@ -4,7 +4,7 @@ import {
   evaluateStudioVrmPoseBalance,
   studioVrmPoseBalanceSignature,
 } from "./studio-vrm-pose-balance";
-import type { CharacterVector3 } from "../character-platform/pose/character-pose-v2";
+import type { CharacterVector3 } from "../character-platform/pose/character-pose";
 
 /** 똑바로 선 포즈의 본 월드 위치(대략적인 인체 비율, 단위 m). */
 function standingBones(overrides: Record<string, CharacterVector3> = {}): Record<string, CharacterVector3> {

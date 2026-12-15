@@ -6,8 +6,8 @@
  * studio-tools-companion.ts; this module consumes them through its public surface.
  */
 
-import type { StudioCompanionOpenMode } from "./studio-companion-browser-workspace";
-import { studioCompanionPopupGuidance } from "./studio-companion-popup-guidance";
+import type { StudioCompanionOpenMode } from "./workspace/companion-browser-workspace";
+import { studioCompanionPopupGuidance } from "./workspace/companion-popup-guidance";
 import {
   STUDIO_COMPANION_REFERENCE_FAILURE_BACKOFF_MS,
   isStudioCompanionReferenceControl,
@@ -21,7 +21,7 @@ import {
   type StudioCompanionReferencePoint,
   type StudioCompanionReferencePreviewFrame,
   type StudioCompanionReferenceProjection,
-} from "./studio-companion-reference-projection";
+} from "./workspace/companion-reference-projection";
 import {
   captureStudioCompanionNavigatorFrame,
   createStudioCompanionReviewProjectionFromSource,
@@ -32,8 +32,8 @@ import {
   type StudioCompanionReviewControl,
   type StudioCompanionReviewProjection,
   type StudioCompanionReviewProjectionSourceInput,
-} from "./studio-companion-review-projection";
-import { studioCanvasPathname } from "./studio-workspace-route";
+} from "./workspace/companion-review-projection";
+import { studioCanvasPathname } from "./project/workspace-route";
 import {
   STUDIO_COMPANION_MAX_MESSAGE_AGE_MS,
   STUDIO_COMPANION_PRIMARY_BINDING_LEASE_MS,

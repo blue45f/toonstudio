@@ -6,10 +6,10 @@ import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-co
 import Link from "@/shared/navigation/router-link";
 
 import { StudioProjectCardThumbnail } from "./StudioProjectCardThumbnail";
-import { EXAMPLE_PROJECT_ID } from "../studio-example-project-content";
-import { SAMPLE_PROJECT_ID } from "../studio-sample-manuscript-content";
+import { EXAMPLE_PROJECT_ID } from "../workspace/example-project-content";
+import { SAMPLE_PROJECT_ID } from "../workspace/sample-manuscript-content";
 import type { StudioSaveProfile } from "../save-first/studio-save-profile";
-import type { StudioProjectLibraryEntry } from "../studio-project-library-store";
+import type { StudioProjectLibraryEntry } from "../project/project-library-store";
 import { StudioProjectRenameForm, StudioProjectSaveBadge, StudioProjectSelectionCheckbox } from "./StudioProjectLibraryManagementUi";
 import { studioProjectLibraryDateLabel, studioProjectLibraryTypeLabel } from "./studio-project-library-management-model";
 import type { StudioProjectLibraryLocale } from "./studio-project-library-management-model";

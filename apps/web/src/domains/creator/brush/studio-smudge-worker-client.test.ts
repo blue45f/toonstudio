@@ -1,18 +1,18 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { smudgeStroke, type SmudgeMixModel, type SmudgeStrokeOptions } from "../studio-smudge";
+import { smudgeStroke, type SmudgeMixModel, type SmudgeStrokeOptions } from "../workspace/smudge";
 import {
   disposeStudioSmudgeModuleWorker,
   runStudioSmudgeWorker,
   type StudioSmudgeWorkerLike,
-} from "../studio-smudge-worker-client";
+} from "../workspace/smudge-worker-client";
 import {
   studioSmudgeSuccessTransfers,
   type StudioSmudgeWorkerResponseMessage,
   type StudioSmudgeWorkerRunMessage,
   type StudioSmudgeWorkerRunRequest,
   type StudioSmudgeWorkerSuccessMessage,
-} from "../studio-smudge-worker-protocol";
+} from "../workspace/smudge-worker-protocol";
 
 function request(): StudioSmudgeWorkerRunRequest {
   const data = new Uint8ClampedArray(12 * 10 * 4);

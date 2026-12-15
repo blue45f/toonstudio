@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { openStudioLocalDatabase } from "../studio-local-database";
+import { openStudioLocalDatabase } from "../workspace/local-database";
 
 import {
   serializeCalibration,
@@ -12,7 +12,7 @@ import {
   STUDIO_VRM_TRACKING_CALIBRATION_SQLITE_NAMESPACE,
 } from "./studio-vrm-tracking-calibration-sqlite-repository";
 
-import type { StudioLocalDatabase } from "../studio-local-database";
+import type { StudioLocalDatabase } from "../workspace/local-database";
 
 const databases: StudioLocalDatabase[] = [];
 

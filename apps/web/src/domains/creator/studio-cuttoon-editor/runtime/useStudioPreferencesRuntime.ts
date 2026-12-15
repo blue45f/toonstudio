@@ -7,10 +7,10 @@ import {
   type StudioRailToolId,
 } from "../../studio-app-settings";
 import { acquireProductStudioUiPreferencesRepository } from "../../studio-legacy-editor-runtime-helpers";
-import { applyStudioLaunchDensity, readStudioLaunchDensity } from "../../studio-launch-mode";
+import { applyStudioLaunchDensity, readStudioLaunchDensity } from "../../workspace/launch-mode";
 
-import type { StudioDocumentWorkspaceId } from "../../studio-document-workspace";
-import { preserveStudioTaskToolbarPreference, projectStudioTaskAppSettings } from "../../studio-task-tools";
+import type { StudioDocumentWorkspaceId } from "../../project/document-workspace";
+import { preserveStudioTaskToolbarPreference, projectStudioTaskAppSettings } from "../../workspace/task-tools";
 import type { StudioToolbarPinChange } from "./studio-toolbar-pin-persistence";
 import { useStudioWorkModePreference } from "./useStudioWorkModePreference";
 import type { StudioUiBooleanPreferenceKey } from "../../studio-ui-preferences-sqlite";

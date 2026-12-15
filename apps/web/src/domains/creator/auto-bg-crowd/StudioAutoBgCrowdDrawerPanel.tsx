@@ -8,8 +8,8 @@
 import { ChevronDown, Layers, RefreshCw, ShieldCheck, Compass, Wand2 } from "lucide-react";
 import { useId, useMemo, useState, type ReactElement } from "react";
 
-import type { StudioBackgroundApply } from "../studio-background-presets";
-import { svgToDataUrl } from "../studio-characters";
+import type { StudioBackgroundApply } from "../workspace/background-presets";
+import { svgToDataUrl } from "../contracts/character-model";
 import { STUDIO_FOCUS_RING } from "../studio-panel-ui";
 
 import {

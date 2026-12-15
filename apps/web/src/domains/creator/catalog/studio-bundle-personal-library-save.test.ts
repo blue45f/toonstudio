@@ -3,11 +3,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { saveStudioBundleToPersonalLibrary } from "./studio-bundle-personal-library-save";
 import { requireStudioBundleSourceCredit } from "./studio-bundle-source-credit";
 
-import type { StudioAsset, StudioAssetContentHash, StudioAssetSaveInput } from "../studio-asset-library";
+import type { StudioAsset, StudioAssetContentHash, StudioAssetSaveInput } from "../assets/asset-library";
 
 const persistence = vi.hoisted(() => ({find: vi.fn(), save: vi.fn()}));
-vi.mock("../studio-asset-library", async (importOriginal) => ({
-  ...await importOriginal<typeof import("../studio-asset-library")>(),
+vi.mock("../assets/asset-library", async (importOriginal) => ({
+  ...await importOriginal<typeof import("../assets/asset-library")>(),
   findStudioAssetCandidatesByContentIdentity: persistence.find,
   saveAsset: persistence.save,
 }));

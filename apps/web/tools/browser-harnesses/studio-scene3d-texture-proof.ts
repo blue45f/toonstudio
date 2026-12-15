@@ -3,7 +3,7 @@ import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 
 import { createStudioBg3dKtx2RendererRuntime } from "../../src/domains/creator/bg3d/studio-bg3d-ktx2-renderer-runtime";
-import { createArtifactPreviewResourceOwner } from "../../src/domains/creator/scene3d/specialists/artifact-preview-resource-owner";
+import { createArtifactPreviewResourceOwner } from "../../src/domains/creator/scene-3d/core-runtime/specialists/artifact-preview-resource-owner";
 
 export async function verifySpecialistTexturePixels(
   source: Uint8Array<ArrayBuffer>,

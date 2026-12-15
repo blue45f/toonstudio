@@ -6,7 +6,7 @@ import { PageIntro } from "@/shared/components/page-intro";
 import { copyText } from "@/shared/lib/copy-text";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
-import "../studio-3d-ui/studio-3d-illustrated-chrome.css";
+import "../scene-3d/viewport-ui/studio-3d-illustrated-chrome.css";
 import { StudioVirtualSpaceEntryLobby } from "../virtual-space/StudioVirtualSpaceEntryLobby";
 import {
   DEFAULT_STUDIO_VIRTUAL_ART_STYLE,

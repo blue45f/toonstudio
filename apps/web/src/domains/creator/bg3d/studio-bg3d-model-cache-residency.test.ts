@@ -6,7 +6,7 @@ import {
 } from "./studio-bg3d-model-cache-residency";
 
 import type { StudioBg3dModelRootCacheEntry } from "./studio-bg3d-model-runtime-admission";
-import type { BgCustomModelInstance } from "../studio-background-3d-model";
+import type { BgCustomModelInstance } from "../workspace/background-3d-model";
 import { createStudioBg3dCacheTestEntry, createStudioBg3dCacheTestRecord } from "./studio-bg3d-model-cache.test-fixture";
 import { studioBg3dModelCacheKey, type StudioBg3dMaterialBackend } from "./studio-bg3d-model-material-variant";
 

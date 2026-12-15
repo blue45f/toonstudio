@@ -107,9 +107,9 @@ export const ENGINEERING_ATLAS_WEB_PLATFORM_RUNTIME: readonly EngineeringAtlasEn
           "A single session handles request ids, 3 s and 30 s limits, Worker termination on abort and result-buffer validation.",
         ),
         paths: [
-          "apps/web/src/domains/creator/studio-crc32-worker-client.ts",
-          "apps/web/src/domains/creator/studio-crc32-worker-protocol.ts",
-          "apps/web/src/domains/creator/studio-crc32.worker.ts",
+          "apps/web/src/domains/creator/workspace/crc32-worker-client.ts",
+          "apps/web/src/domains/creator/workspace/crc32-worker-protocol.ts",
+          "apps/web/src/domains/creator/workspace/crc32.worker.ts",
         ],
         route: "/studio",
       },
@@ -119,7 +119,7 @@ export const ENGINEERING_ATLAS_WEB_PLATFORM_RUNTIME: readonly EngineeringAtlasEn
           "버퍼 전체를 쓰는 뷰일 때만 소유권을 넘기고, 아니면 복사합니다. SharedArrayBuffer는 넘길 수 없어 전용 버퍼로 복사합니다.",
           "Ownership moves only when the view covers the whole buffer; otherwise it is copied. A SharedArrayBuffer cannot be transferred, so it is copied into a dedicated buffer.",
         ),
-        paths: ["apps/web/src/domains/creator/studio-image-filter-worker-client.ts"],
+        paths: ["apps/web/src/domains/creator/workspace/image-filter-worker-client.ts"],
       },
       {
         feature: t("로컬 데이터베이스 (SQLite 전담 워커)", "Local database (dedicated SQLite Worker)"),
@@ -128,8 +128,8 @@ export const ENGINEERING_ATLAS_WEB_PLATFORM_RUNTIME: readonly EngineeringAtlasEn
           "One dedicated Worker owns SQLite and tabs settle ownership with Web Locks (see the local-first cards).",
         ),
         paths: [
-          "apps/web/src/domains/creator/studio-local-database.worker.ts",
-          "apps/web/src/domains/creator/studio-local-database-worker-lock.ts",
+          "apps/web/src/domains/creator/workspace/local-database.worker.ts",
+          "apps/web/src/domains/creator/workspace/local-database-worker-lock.ts",
         ],
       },
       {
@@ -284,7 +284,7 @@ export const ENGINEERING_ATLAS_WEB_PLATFORM_RUNTIME: readonly EngineeringAtlasEn
       {
         value: "3초 · 30초",
         label: t("ZIP 검산 워커의 준비 · 실행 제한 시간", "Ready and run time limits of the ZIP checksum Worker"),
-        source: "apps/web/src/domains/creator/studio-crc32-worker-client.ts",
+        source: "apps/web/src/domains/creator/workspace/crc32-worker-client.ts",
       },
     ],
     reviewedAt: "2026-10-07",
@@ -379,8 +379,8 @@ export const ENGINEERING_ATLAS_WEB_PLATFORM_RUNTIME: readonly EngineeringAtlasEn
           "Yields between finding the region, painting and PNG encoding, and every 64,000 pixels while painting.",
         ),
         paths: [
-          "apps/web/src/domains/creator/studio-flood-fill.ts",
-          "apps/web/src/domains/creator/studio-pixel-edit-async.ts#yieldStudioMainThread",
+          "apps/web/src/domains/creator/workspace/flood-fill.ts",
+          "apps/web/src/domains/creator/workspace/pixel-edit-async.ts#yieldStudioMainThread",
         ],
         route: "/studio",
       },
@@ -391,7 +391,7 @@ export const ENGINEERING_ATLAS_WEB_PLATFORM_RUNTIME: readonly EngineeringAtlasEn
           "Yields between rasterize, apply and encode, and builds the PNG with asynchronous toBlob to cut freezes.",
         ),
         paths: [
-          "apps/web/src/domains/creator/studio-pixel-edit-async.ts#runStudioPixelEditBakePipeline",
+          "apps/web/src/domains/creator/workspace/pixel-edit-async.ts#runStudioPixelEditBakePipeline",
           "apps/web/src/domains/creator/StudioCuttoonEditorHost.tsx",
         ],
       },
@@ -401,7 +401,7 @@ export const ENGINEERING_ATLAS_WEB_PLATFORM_RUNTIME: readonly EngineeringAtlasEn
           "워커 없이 메인에서 계산하는 모드에서는 1MiB 조각마다 이벤트 루프에 양보합니다.",
           "In the mode that computes on the main thread without a Worker, it yields to the event loop after every 1 MiB slice.",
         ),
-        paths: ["apps/web/src/domains/creator/studio-crc32-worker-client.ts#yieldToEventLoop"],
+        paths: ["apps/web/src/domains/creator/workspace/crc32-worker-client.ts#yieldToEventLoop"],
       },
       {
         feature: t("컴패니언 검수 미리보기 캡처", "Companion review preview capture"),
@@ -409,7 +409,7 @@ export const ENGINEERING_ATLAS_WEB_PLATFORM_RUNTIME: readonly EngineeringAtlasEn
           "한가해질 때까지(최대 80ms) 기다린 뒤 입력이 대기 중이면 캡처를 건너뜁니다.",
           "Waits for idle time (up to 80 ms) and skips the capture when input is waiting.",
         ),
-        paths: ["apps/web/src/domains/creator/studio-companion-review-projection.ts"],
+        paths: ["apps/web/src/domains/creator/workspace/companion-review-projection.ts"],
       },
     ],
     samples: [
@@ -466,7 +466,7 @@ export const ENGINEERING_ATLAS_WEB_PLATFORM_RUNTIME: readonly EngineeringAtlasEn
           "선택 작업(미리보기 캡처)이 사용자의 입력을 방해하지 않게 하는 두 겹의 확인입니다. 필수 작업에는 이렇게 건너뛰기를 쓰지 않습니다.",
           "A two-layer check that keeps an optional job (a preview capture) from getting in the way of user input. Required work is never skipped like this.",
         ),
-        source: "apps/web/src/domains/creator/studio-companion-review-projection.ts",
+        source: "apps/web/src/domains/creator/workspace/companion-review-projection.ts",
         verify: "types",
       },
     ],
@@ -537,12 +537,12 @@ export const ENGINEERING_ATLAS_WEB_PLATFORM_RUNTIME: readonly EngineeringAtlasEn
       {
         value: "64,000",
         label: t("페인트 통이 양보하는 픽셀 간격", "Pixel interval at which the paint bucket yields"),
-        source: "apps/web/src/domains/creator/studio-flood-fill.ts",
+        source: "apps/web/src/domains/creator/workspace/flood-fill.ts",
       },
       {
         value: "80 ms",
         label: t("컴패니언 캡처가 한가해지길 기다리는 최대 시간", "Longest idle wait of the companion capture"),
-        source: "apps/web/src/domains/creator/studio-companion-review-projection.ts",
+        source: "apps/web/src/domains/creator/workspace/companion-review-projection.ts",
       },
     ],
     reviewedAt: "2026-10-07",
@@ -633,8 +633,8 @@ export const ENGINEERING_ATLAS_WEB_PLATFORM_RUNTIME: readonly EngineeringAtlasEn
           "Stored data is compressed with gzip (or deflate-raw) unless it is already compressed, under 1 KiB, or gains less than 10%, in which case it is stored as is.",
         ),
         paths: [
-          "apps/web/src/domains/creator/studio-opfs-compression.ts",
-          "apps/web/src/domains/creator/studio-opfs-asset-store.ts",
+          "apps/web/src/domains/creator/storage/opfs-compression.ts",
+          "apps/web/src/domains/creator/storage/opfs-asset-store.ts",
         ],
         route: "/studio",
       },
@@ -647,7 +647,7 @@ export const ENGINEERING_ATLAS_WEB_PLATFORM_RUNTIME: readonly EngineeringAtlasEn
         paths: [
           "apps/web/src/domains/creator/studio-zip-reader.ts",
           "apps/web/src/domains/creator/studio-openraster-interchange.ts",
-          "apps/web/src/domains/creator/studio-cbz-interchange.ts",
+          "apps/web/src/domains/creator/workspace/cbz-interchange.ts",
         ],
       },
       {
@@ -717,7 +717,7 @@ export const ENGINEERING_ATLAS_WEB_PLATFORM_RUNTIME: readonly EngineeringAtlasEn
           "MIME으로 먼저 거르고, 압축해 보고, 이득이 작으면 되돌립니다. 실제 코드는 gzip 지원 여부를 먼저 시험하고(없으면 deflate-raw), 압축 실패도 저장 실패로 만들지 않습니다.",
           "Filter by MIME first, try compressing, and revert if the gain is small. The real code tests gzip support first (falling back to deflate-raw) and never turns a compression failure into a save failure.",
         ),
-        source: "apps/web/src/domains/creator/studio-opfs-compression.ts",
+        source: "apps/web/src/domains/creator/storage/opfs-compression.ts",
         verify: "types",
       },
     ],
@@ -792,7 +792,7 @@ export const ENGINEERING_ATLAS_WEB_PLATFORM_RUNTIME: readonly EngineeringAtlasEn
       {
         value: "1 KiB · 90%",
         label: t("이보다 작거나 결과가 원본의 90% 이하로 안 줄면 압축하지 않음", "No compression below 1 KiB or when the result is not at or under 90%"),
-        source: "apps/web/src/domains/creator/studio-opfs-compression.ts",
+        source: "apps/web/src/domains/creator/storage/opfs-compression.ts",
       },
     ],
     reviewedAt: "2026-10-07",

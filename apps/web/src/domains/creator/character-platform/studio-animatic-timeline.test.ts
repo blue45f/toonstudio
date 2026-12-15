@@ -27,7 +27,7 @@ import {
   type StudioAnimaticDocument,
   type StudioAnimaticPageLike,
   type StudioAnimaticStorage,
-} from "../studio-animatic-timeline";
+} from "../timeline/animatic-timeline";
 import { resolveStudioAnimaticError } from "../status-i18n/studio-producer-error-i18n";
 
 const PAGES: StudioAnimaticPageLike[] = [

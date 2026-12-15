@@ -13,7 +13,7 @@ import {
 } from "lucide-react";
 import { useId, useMemo, useState, type ReactElement } from "react";
 
-import { negotiateExtremeWebGpuProfile } from "../render/webgpu-extreme-subgroups";
+import { negotiateExtremeWebGpuProfile } from "../render/webgpu-subgroups";
 
 import {
   COMPUTE_PRESSURE_STATES, CORE_COUNT_PRESETS, DEFAULT_HARDWARE_CONCURRENCY,

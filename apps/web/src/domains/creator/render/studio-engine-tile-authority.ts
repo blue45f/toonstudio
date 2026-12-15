@@ -27,12 +27,12 @@ import {
   hashStudioCanonicalBrushPlan,
   parseStudioCanonicalBrushPlan,
   type StudioCanonicalBrushPlan,
-} from "../studio-canonical-brush-plan";
+} from "../brush/canonical-brush-plan";
 import {
   canonicalStudioCommandJson,
   studioCommandPayloadChecksum,
   type StudioCommandJsonValue,
-} from "../studio-command-journal";
+} from "../hardware/command-journal";
 
 import { studioTileDocDigest } from "./studio-tiledoc-digest";
 import {

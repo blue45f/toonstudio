@@ -1,6 +1,6 @@
 /** 측정값을 포함한 사용자 템플릿의 저장·재적용 사전 검증. 쓰기 포트는 호출하지 않는다. */
 import type { BgPrimitive } from "../studio-background-3d-primitives";
-import type { BgCustomModelInstance } from "../studio-background-3d-model";
+import type { BgCustomModelInstance } from "../workspace/background-3d-model";
 import { createStudioBg3dHistorySnapshot } from "./studio-bg3d-editor-derivations";
 import { canonicalizeStudioBg3dCommandState } from "./studio-bg3d-command-core";
 import {

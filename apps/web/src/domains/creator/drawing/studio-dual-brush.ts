@@ -10,8 +10,8 @@ import {
   type DualBrushTipCompositeMode,
   type DualBrushTipCompositeOptions,
   type DualBrushTipCompositeResult,
-} from "../drawing-pro/studio-gap-closing-fill-and-dual-brush";
-import { tryWasmCompositeDualBrushF32, tryWasmGenerateDualBrushTextureTile } from "../wasm64-runtime-bridge/studio-wasm64-natural-media-bridge";
+} from "./colordrop-quickshape/studio-gap-closing-fill-and-dual-brush";
+import { tryWasmCompositeDualBrushF32, tryWasmGenerateDualBrushTextureTile } from "../wasm64/runtime-bridge/studio-wasm64-natural-media-bridge";
 import { synthesizeCrayonWaxPaperStamp, type CrayonWaxStampResult } from "./brush-quality-soak-guard";
 import type { StudioNaturalMediaBrushId } from "./studio-natural-media-brushes";
 

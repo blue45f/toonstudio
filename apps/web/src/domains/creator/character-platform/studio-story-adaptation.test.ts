@@ -4,7 +4,7 @@ import {
   buildStudioStoryAdaptationPlan,
   buildWriterRoomFromStoryAdaptation,
   createStudioStoryDevelopmentDocument,
-} from "../studio-story-adaptation";
+} from "../planning/story-adaptation";
 
 describe("studio story adaptation", () => {
   it("turns prose into deterministic scenes, beats and storyboard estimates", () => {

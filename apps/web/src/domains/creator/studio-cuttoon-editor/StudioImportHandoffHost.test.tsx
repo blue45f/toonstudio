@@ -9,7 +9,7 @@ import {
   clearStudioImportHandoffsForTests,
   peekStudioImportHandoff,
   registerStudioImportHandoff,
-} from "../studio-import-handoff";
+} from "../workspace/import-handoff";
 import { registerStudioPwaImportHandoff } from "../studio-shell/studio-pwa-import-handoff";
 import { StudioImportHandoffEntry } from "./StudioImportHandoffEntry";
 import { StudioImportHandoffHost } from "./StudioImportHandoffHost";

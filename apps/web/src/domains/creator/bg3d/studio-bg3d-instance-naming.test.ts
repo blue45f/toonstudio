@@ -4,7 +4,7 @@ import {
   createBgCustomModelInstance,
   duplicateBgCustomModelInstance,
   type BgCustomModelInstance,
-} from "../studio-background-3d-model";
+} from "../workspace/background-3d-model";
 import {
   createPrimitive,
   duplicatePrimitive,

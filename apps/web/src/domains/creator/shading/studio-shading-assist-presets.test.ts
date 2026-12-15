@@ -17,7 +17,7 @@ import {
 
 import type { ComputedShadingParams } from "../ai/studio-ai-shading-assist";
 import type { El } from "../studio-element-model";
-import type { StudioImageDataLike } from "../studio-filters";
+import type { StudioImageDataLike } from "../filter/filters";
 
 function solid(width: number, height: number, rgba: readonly [number, number, number, number]): StudioImageDataLike {
   const data = new Uint8ClampedArray(width * height * 4);

@@ -38,7 +38,7 @@ import {
   evaluateProcreateHoverPreview,
   evaluateProcreateSilicaDab,
   STUDIO_PROCREATE_BRUSH_PRESETS,
-} from "./studio-procreate-brush-studio";
+} from "./studio-stroke-brush-studio";
 import {
   vectorizeFreehandStroke,
   type StudioVectorizerPoint,

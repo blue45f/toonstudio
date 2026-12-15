@@ -5,7 +5,7 @@ import {
   isStudioFixedRateInputEligible,
   resolveStudioCausalInkInputPlan,
   type StudioFixedRateInputEligibility,
-} from "../studio-fixed-rate-input-eligibility";
+} from "../workspace/fixed-rate-input-eligibility";
 
 const STANDARD_PEN: StudioFixedRateInputEligibility = {
   stabilizerMode: "standard",

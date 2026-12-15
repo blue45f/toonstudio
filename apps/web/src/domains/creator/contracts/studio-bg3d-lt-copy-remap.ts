@@ -1,4 +1,4 @@
-import { uid } from "../studio-id";
+import { uid } from "../workspace/studio-id";
 
 import type { El } from "../studio-element-model";
 

@@ -5,19 +5,19 @@ import "../../src/app/styles/globals.css";
 import { WebIO } from "@gltf-transform/core";
 import { createRoot } from "react-dom/client";
 
-import { runScene3dSpecialistInWorker } from "../../src/domains/creator/scene3d/specialists/specialist-client";
-import { compoundFixtureBytes, compoundFixtureVolume } from "../../src/domains/creator/scene3d/specialists/specialist-compound-fixtures";
-import { createSpecialistFixture } from "../../src/domains/creator/scene3d/specialists/specialist-fixtures";
-import { inspectSpecialistGlbImages } from "../../src/domains/creator/scene3d/specialists/specialist-image-budget";
-import { scene3dSpecialistJobQueue } from "../../src/domains/creator/scene3d/specialists/specialist-job-queue";
-import { createTexturedSpecialistFixture } from "../../src/domains/creator/scene3d/specialists/specialist-texture-fixtures";
-import { StudioScene3dAssetToolsPanel } from "../../src/domains/creator/scene3d/specialists/StudioScene3dAssetToolsPanel";
-import { StudioScene3dSplatReferencePanel } from "../../src/domains/creator/scene3d/specialists/StudioScene3dSplatReferencePanel";
+import { runScene3dSpecialistInWorker } from "../../src/domains/creator/scene-3d/core-runtime/specialists/specialist-client";
+import { compoundFixtureBytes, compoundFixtureVolume } from "../../src/domains/creator/scene-3d/core-runtime/specialists/specialist-compound-fixtures";
+import { createSpecialistFixture } from "../../src/domains/creator/scene-3d/core-runtime/specialists/specialist-fixtures";
+import { inspectSpecialistGlbImages } from "../../src/domains/creator/scene-3d/core-runtime/specialists/specialist-image-budget";
+import { scene3dSpecialistJobQueue } from "../../src/domains/creator/scene-3d/core-runtime/specialists/specialist-job-queue";
+import { createTexturedSpecialistFixture } from "../../src/domains/creator/scene-3d/core-runtime/specialists/specialist-texture-fixtures";
+import { StudioScene3dAssetToolsPanel } from "../../src/domains/creator/scene-3d/core-runtime/specialists/StudioScene3dAssetToolsPanel";
+import { StudioScene3dSplatReferencePanel } from "../../src/domains/creator/scene-3d/core-runtime/specialists/StudioScene3dSplatReferencePanel";
 
 import { verifySpecialistTexturePixels } from "./studio-scene3d-texture-proof";
 
-import type { SpecialistOptions } from "../../src/domains/creator/scene3d/specialists/specialist-contract";
-import type { SpecialistJobProgress } from "../../src/domains/creator/scene3d/specialists/specialist-job-progress";
+import type { SpecialistOptions } from "../../src/domains/creator/scene-3d/core-runtime/specialists/specialist-contract";
+import type { SpecialistJobProgress } from "../../src/domains/creator/scene-3d/core-runtime/specialists/specialist-job-progress";
 
 declare global {
   interface Window {

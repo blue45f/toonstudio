@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { loadFloodFillSourceImage } from "../studio-flood-fill";
+import { loadFloodFillSourceImage } from "../workspace/flood-fill";
 
 class FakeImage {
   static instances: FakeImage[] = [];

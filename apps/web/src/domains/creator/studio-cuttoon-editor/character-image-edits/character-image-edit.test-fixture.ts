@@ -1,6 +1,6 @@
 import { vi } from "vitest";
 
-import { parseStudioWorkspaceRoute } from "../../studio-workspace-route";
+import { parseStudioWorkspaceRoute } from "../../project/workspace-route";
 import type { StudioAiGeneratedAssetProvenance } from "../../ai/studio-ai-generated-asset-model";
 import type { El } from "../../studio-element-model";
 import type { CharacterImageEditHost } from "./character-image-edit-plan";

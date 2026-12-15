@@ -7,9 +7,9 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { SessionContext, type SessionContextValue } from "@/domains/auth/public/session/auth-session-store";
 
 import { studioAutosaveKey, type StudioAutosavePayload } from "../studio-autosave";
-import * as sqliteModule from "../studio-autosave-sqlite-store";
-import { ensureInitialStudioProjectDocument, readStudioProjectDocuments } from "../studio-project-document-store";
-import { createStudioProject, markStudioProjectOpened, readStudioProjectLibrary } from "../studio-project-library-store";
+import * as sqliteModule from "../storage/autosave-sqlite-store";
+import { ensureInitialStudioProjectDocument, readStudioProjectDocuments } from "../project/project-document-store";
+import { createStudioProject, markStudioProjectOpened, readStudioProjectLibrary } from "../project/project-library-store";
 import { StudioProjectLibraryPage } from "./StudioProjectLibraryPage";
 import { prepareStudioProjectLibraryCopyFixture } from "./studio-project-library-copy-test-fixture";
 

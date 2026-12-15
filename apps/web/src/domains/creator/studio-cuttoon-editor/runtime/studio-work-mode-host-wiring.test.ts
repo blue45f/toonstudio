@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 import { STUDIO_UI_CHROME_REGIONS } from "../../studio-ui-density";
-import { STUDIO_WORK_MODES, STUDIO_WORK_MODE_EXPOSURE } from "../../studio-work-mode";
+import { STUDIO_WORK_MODES, STUDIO_WORK_MODE_EXPOSURE } from "../../project/work-mode";
 
 /**
  * 호스트 배선 계약 (A3) — 작업 모드는 모델·모드 바만으로는 부족하고, 호스트가

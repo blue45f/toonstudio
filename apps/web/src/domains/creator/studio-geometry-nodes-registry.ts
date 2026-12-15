@@ -21,13 +21,13 @@ import {
   isStudioGeometryBooleanOp,
   STUDIO_GEOMETRY_BOOLEAN_OPS,
   studioGeometryPlanarBoolean,
-} from "./studio-geometry-nodes-boolean";
+} from "./workspace/geometry-nodes-boolean";
 import {
   studioGeometryClamp,
   studioGeometryFail,
   studioGeometryOk,
   studioGeometryVertexCount,
-} from "./studio-geometry-nodes-mesh";
+} from "./workspace/geometry-nodes-mesh";
 import {
   isStudioGeometryAttributeMathOp,
   STUDIO_GEOMETRY_ATTRIBUTE_MATH_OPS,
@@ -41,31 +41,31 @@ import {
   studioGeometrySubdivide,
   studioGeometryTransform,
   studioGeometryWithPositions,
-} from "./studio-geometry-nodes-ops";
+} from "./workspace/geometry-nodes-ops";
 import {
   studioGeometryCube,
   studioGeometryCylinder,
   studioGeometryGrid,
   studioGeometrySphere,
-} from "./studio-geometry-nodes-primitives";
+} from "./workspace/geometry-nodes-primitives";
 import {
   createStudioGeometryRandom,
   studioGeometryFractalNoise3,
-} from "./studio-geometry-nodes-random";
+} from "./workspace/geometry-nodes-random";
 
-import type { StudioGeometryNodesPlanarBooleanBackend } from "./studio-geometry-nodes-boolean";
+import type { StudioGeometryNodesPlanarBooleanBackend } from "./workspace/geometry-nodes-boolean";
 import type {
   StudioGeometryParamValue,
   StudioGeometrySocketSpec,
   StudioGeometrySocketType,
-} from "./studio-geometry-nodes-graph";
+} from "./workspace/geometry-nodes-graph";
 import type {
   StudioGeometryBudgets,
   StudioGeometryMesh,
   StudioGeometryPoints,
   StudioGeometryResult,
-} from "./studio-geometry-nodes-mesh";
-import type { StudioGeometryVec3 } from "./studio-geometry-nodes-ops";
+} from "./workspace/geometry-nodes-mesh";
+import type { StudioGeometryVec3 } from "./workspace/geometry-nodes-ops";
 
 // ---------------------------------------------------------------------------
 // 값 · 컨텍스트

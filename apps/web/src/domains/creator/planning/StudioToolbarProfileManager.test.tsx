@@ -4,7 +4,7 @@ import { useState } from "react";
 import { afterEach, expect, it, vi } from "vitest";
 import { defaultStudioAppSettings, type StudioToolbarPreferences } from "../studio-app-settings";
 import { StudioToolbarConfigurator } from "../StudioToolbarConfigurator";
-import { StudioToolbarProfileManager } from "../StudioToolbarProfileManager";
+import { StudioToolbarProfileManager } from "../inspector/StudioToolbarProfileManager";
 
 afterEach(cleanup);
 function initial(): StudioToolbarPreferences {

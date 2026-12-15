@@ -5,12 +5,12 @@ import {
   ensureStudioAssetContentHash,
   type StudioAsset,
   type StudioAssetWithContentHash,
-} from "../studio-asset-library";
+} from "../assets/asset-library";
 import {
   buildStudioProjectArchive as buildStudioProjectArchiveWithBackend,
   importStudioProjectArchive,
-} from "../studio-project-archive";
-import { createStudioDrawingPracticeDocument } from "../studio-drawing-practice-document";
+} from "../project/project-archive";
+import { createStudioDrawingPracticeDocument } from "../drawing/drawing-practice-document";
 import {
   DEFAULT_STUDIO_REFERENCE_BOARD_ITEM_VIEW,
   type StudioReferenceBoardDocument,
@@ -21,7 +21,7 @@ import {
   prepareStudioReferenceBoardArchiveImport,
   prepareStudioReferenceBoardArchiveExport,
   restoreStudioReferenceBoardArchiveImport,
-} from "../studio-reference-board-archive";
+} from "../workspace/reference-board-archive";
 
 function buildStudioProjectArchive(
   input: Parameters<typeof buildStudioProjectArchiveWithBackend>[0],

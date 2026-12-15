@@ -12,7 +12,7 @@ import { RouteScrollRestoration } from "@/app/RouteScrollRestoration";
 import { useTheme } from "@/shared/lib/theme";
 
 vi.mock("@/shared/lib/i18n", () => ({ useI18n: (selector: (state: { lang: string }) => unknown) => selector({ lang: "ko" }) }));
-vi.mock("@/domains/creator/studio-workspace-route", () => ({
+vi.mock("@/domains/creator/project/workspace-route", () => ({
   isStudioRoutePathname: (path: string) => path === "/studio" || path.startsWith("/studio/"),
   shouldPreserveStudioRouteLifecycle: () => true,
 }));

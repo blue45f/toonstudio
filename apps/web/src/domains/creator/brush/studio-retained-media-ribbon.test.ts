@@ -5,8 +5,8 @@ import {
   planStudioRetainedMediaPressureCurve,
   type StudioRetainedMediaCurvePlan,
   type StudioRetainedMediaCurveSegment,
-} from "../studio-retained-media-pressure";
-import { planStudioRetainedMediaRibbon } from "../studio-retained-media-ribbon";
+} from "../workspace/retained-media-pressure";
+import { planStudioRetainedMediaRibbon } from "../workspace/retained-media-ribbon";
 
 function segment(
   sourceSegmentIndex: number,

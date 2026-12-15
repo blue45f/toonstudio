@@ -17,7 +17,7 @@ import {
   computeShadowPreservingRoomCutawayPlan,
   type RoomWallId,
   type ShadowPreservingRoomCutawayPlan,
-} from "./studio-bg3d-sketchup-webtoon-staging-bridge";
+} from "./studio-bg3d-mesh-webtoon-staging-bridge";
 
 export type Bg3dVec3 = readonly [number, number, number];
 

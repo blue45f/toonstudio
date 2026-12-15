@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   encodeStudioWorkspaceInterchange,
   type StudioWorkspaceInterchangeWorkspace,
-} from "../studio-workspace-interchange";
+} from "../project/workspace-interchange";
 import {
   STUDIO_WORKSPACE_CURRENT_EXPORT_KEY,
   applyStudioWorkspaceInterchangePlanToState,
@@ -12,7 +12,7 @@ import {
   listStudioWorkspaceInterchangeExportCandidates,
   planStudioWorkspaceInterchangeForState,
   studioWorkspaceLayoutToInterchangePresentation,
-} from "../studio-workspace-interchange-runtime";
+} from "../project/workspace-interchange-runtime";
 import {
   DEFAULT_STUDIO_WORKSPACE_STATE,
   normalizeStudioWorkspaceLayout,

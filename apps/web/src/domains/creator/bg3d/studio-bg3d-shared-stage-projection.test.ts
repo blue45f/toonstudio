@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { createStudioShared3dSceneSession } from "../studio-shared-3d-scene-bridge";
+import { createStudioShared3dSceneSession } from "../workspace/shared-3d-scene-bridge";
 import { createStudioVrmSceneDocument } from "../vrm/studio-vrm-scene-document";
 
 import {

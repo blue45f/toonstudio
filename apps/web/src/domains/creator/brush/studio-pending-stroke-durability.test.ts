@@ -14,7 +14,7 @@ import {
   mergeStudioPendingStrokeElements,
   projectStudioPendingStrokes,
   stripStudioPendingStrokeEchoes,
-} from "../studio-pending-stroke-durability";
+} from "../workspace/pending-stroke-durability";
 
 function basePayload(pagesList: StudioAutosavePayload["pagesList"]): StudioAutosavePayload {
   return {

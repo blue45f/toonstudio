@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { shouldOwnStudioCoalescedBatchDraft } from "../studio-coalesced-batch-mutation";
+import { shouldOwnStudioCoalescedBatchDraft } from "../workspace/coalesced-batch-mutation";
 
 const base = {
   authoritativeSampleCount: 4,

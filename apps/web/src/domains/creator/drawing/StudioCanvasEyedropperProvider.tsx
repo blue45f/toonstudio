@@ -8,7 +8,7 @@ import {
 import { studioCanvasEyedropperCopy, studioCanvasEyedropperStatusCopy } from "./studio-canvas-eyedropper-copy";
 
 const StudioEyedropperLoupe = lazyRetry(
-  () => import("../StudioEyedropperLoupe").then(module => ({ default: module.StudioEyedropperLoupe })),
+  () => import("../color/StudioEyedropperLoupe").then(module => ({ default: module.StudioEyedropperLoupe })),
   "StudioEyedropperLoupe",
 );
 

@@ -9,7 +9,7 @@ description: ToonStudio 3D 배경(bg3d)·VRM 캐릭터 조형 및 포저·Lift3D
 
 - 3D 거버넌스 정본: `docs/architecture/studio-3d-asset-governance-v1.md`
 - 3D 사용·포맷 정본: `STUDIO_3D_DCC_MANUAL.md` (직접 본문 편집 금지, 인앱 정본 수정 후 `pnpm manual:gen`)
-- 구현 핵심 경로: `apps/web/src/domains/creator/bg3d/`, `apps/web/src/domains/creator/vrm/`, `apps/web/src/domains/creator/scene3d/`, `apps/web/src/domains/creator/character-platform/`, `apps/web/src/domains/creator/studio-3d-asset-quality.ts`, `studio-3d-asset-supply.ts`, `studio-3d-asset-refinery.ts`
+- 구현 핵심 경로: `apps/web/src/domains/creator/bg3d/`, `apps/web/src/domains/creator/vrm/`, `apps/web/src/domains/creator/scene-3d/core-runtime/`, `apps/web/src/domains/creator/character-platform/`, `apps/web/src/domains/creator/scene-3d/studio-3d-asset-quality.ts`, `studio-3d-asset-supply.ts`, `studio-3d-asset-refinery.ts`
 
 ## 1. `glbforge` 성능 프로필 및 17종 린트 게이트
 

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { buildOcrImportDrafts, type OcrPageInput } from "../lettering/studio-dialogue-ocr-import";
 import type { El } from "../studio-element-model";
-import type { LayerGroup } from "../studio-layers";
+import type { LayerGroup } from "../layer/layers";
 import {
   buildStudioComicOcrPageInput,
   inspectStudioComicOcrSource,

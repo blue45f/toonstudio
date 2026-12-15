@@ -9,7 +9,7 @@ import {
 } from "./ai-creative-director";
 import { AI_STUDIO_SURFACES, aiStudioSurface } from "./ai-studio-hub";
 
-import type { StudioServerAiStatus } from "../studio-server-ai-client";
+import type { StudioServerAiStatus } from "../workspace/server-ai-client";
 
 function status(overrides: Partial<StudioServerAiStatus> = {}): StudioServerAiStatus {
   return {

@@ -47,7 +47,7 @@ const log = (message) => console.log(`[character-image-browser] ${message}`);
 const trackedSources = [fixtureFile, fixtureRuntimeFile, "scripts/character-image-edit-browser.mjs", "scripts/story-image-export-contrast.mjs",
   ...["StudioCharacterQuickControls.tsx", "StudioCharacterImageEditDialog.tsx", "character-image-edit-runtime.ts", "character-image-edit-plan.ts", "character-image-edit-frame.ts"]
     .map((file) => "apps/web/src/domains/creator/studio-cuttoon-editor/character-image-edits/" + file),
-  "apps/web/src/domains/creator/comic/StudioCharacterInlineQuickBar.tsx", "apps/web/src/domains/creator/studio-project-file.ts",
+  "apps/web/src/domains/creator/comic/StudioCharacterInlineQuickBar.tsx", "apps/web/src/domains/creator/project/project-file.ts",
   "apps/web/src/domains/creator/generative/creative-image-engine.ts", "apps/web/src/shared/ai/user-ai-store.ts",
   "apps/web/src/domains/auth/public/session/auth-session-state.ts", ...productStyles.map((path) => "apps/web" + path)];
 const sourceHashes = async () => Object.fromEntries(await Promise.all(trackedSources.map(async (file) => [file, hash(await readFile(join(root, file)))])));

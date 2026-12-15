@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { StudioDraftPreviewStore } from "../studio-draft-preview-store";
+import { StudioDraftPreviewStore } from "../workspace/draft-preview-store";
 
 import type { DrawEl } from "../studio-element-model";
 

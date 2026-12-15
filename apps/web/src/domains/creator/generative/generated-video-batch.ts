@@ -1,7 +1,7 @@
 import { translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
 import { sha256HexPortable } from "@/shared/lib/sha256-portable";
 import type { CreativeImageResult } from "./creative-image-engine";
-import type { PlotrDocumentState } from "../planning/plotr/plotr-types";
+import type { PlotrDocumentState } from "../planning/story-beats/story-beat-types";
 import { GENERATED_VIDEO_BATCH_LIMIT, generatedVideoRequestFingerprint, readGeneratedVideoSourceImage,
   type GeneratedVideoProviderInput } from "./generated-video-provider";
 

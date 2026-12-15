@@ -5,7 +5,7 @@ import {
   normalizeStudioAdvancedRulerDocument,
   parseStudioAdvancedRulerDocument,
   type StudioAdvancedRulerDocument,
-} from "../studio-advanced-ruler-document";
+} from "../workspace/advanced-ruler-document";
 import {
   DEFAULT_ISOMETRIC_ANGLE_DEG,
   DEFAULT_ISOMETRIC_CELL_SIZE,

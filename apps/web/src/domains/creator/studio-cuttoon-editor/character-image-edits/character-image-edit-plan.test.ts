@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { readCharacterImagePreset } from "../../comic/character-image-presets";
 import { createDefaultStudioVrmSceneDocument } from "../../contracts/studio-vrm-scene-document";
-import { parseStudioProjectFile, serializeStudioProjectFile } from "../../studio-project-file";
+import { parseStudioProjectFile, serializeStudioProjectFile } from "../../project/project-file";
 import {
   captureCharacterImageEdit, characterImageEditPrompt, isCharacterImageEditCurrent, planCharacterImageEdit,
   type CharacterImageEditHost,

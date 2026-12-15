@@ -8,15 +8,15 @@ import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { StudioAutosavePayload } from "../studio-autosave";
-import type { StudioProjectLibraryStorage } from "../studio-project-library-reader";
+import type { StudioProjectLibraryStorage } from "../project/project-library-reader";
 import {
   createStudioProject,
   readStudioProjectLibrary,
-} from "../studio-project-library-store";
+} from "../project/project-library-store";
 import {
   studioProjectThumbnailLocator,
   syncStudioProjectThumbnailAfterSave,
-} from "../studio-project-thumbnail";
+} from "../project/project-thumbnail";
 import { StudioWorkspaceRecentWorks } from "../workspace/StudioWorkspaceRecentWorks";
 import { useResolvedStudioProjectThumbnailUrl } from "./useStudioProjectThumbnailUrl";
 

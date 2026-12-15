@@ -11,7 +11,7 @@ import {
   studioPbrBloomKneeWeight,
   upsampleStudioPbrBloom,
   type StudioPbrBloomImage,
-} from "../studio-pbr-bloom";
+} from "../workspace/pbr-bloom";
 
 function uniformImage(width: number, height: number, value: number): StudioPbrBloomImage {
   return { width, height, rgb: new Float32Array(width * height * 3).fill(value) };

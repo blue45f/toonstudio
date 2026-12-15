@@ -25,7 +25,7 @@
 | `between-two-speech-bubbles` | romance | 한국어 vocal | 3:20 | character/romance song |
 | `midnight-storyboard` | creator | instrumental | 5:00 | long-form drawing focus |
 | `neon-scroll` | story | instrumental | 3:50 | discovery/community city-pop |
-| `publish-the-sky` | ending | instrumental | 2:00 | publish/completion theme |
+| `publish-the-sky` | ending | instrumental | 2:00 | publishing/quick-publish/completion theme |
 
 vocal title도 production config에 instrumental variant를 선언해 album identity를 바꾸지 않고 집중 작업용
 파생본을 만들 수 있게 한다.

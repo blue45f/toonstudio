@@ -43,8 +43,8 @@
 import { Circle, Contrast, Lasso, Pipette, Spline, SquareDashed, Wand2 } from "lucide-react";
 
 import type { StudioMainMenuItemContext } from "./studio-main-menu-contract";
-import type { StudioMainMenuItem } from "./studio-main-menu-model";
-import type { StudioPixelSelectionToolId } from "./studio-main-menu-surface-contract";
+import type { StudioMainMenuItem } from "./workspace/main-menu-model";
+import type { StudioPixelSelectionToolId } from "./workspace/main-menu-surface-contract";
 
 interface SelectToolRow {
   readonly id: string;

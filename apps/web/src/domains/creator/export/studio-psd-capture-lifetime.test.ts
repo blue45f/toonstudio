@@ -4,7 +4,7 @@ import ts from "typescript";
 import { describe, expect, it, vi } from "vitest";
 
 import { studioPageCanvasWidth } from "../canvas/studio-page-canvas-size";
-import type { PageState } from "../studio-page-state";
+import type { PageState } from "../project/page-state";
 
 // Execute the product's small Host orchestration directly, without mounting the entire GPU editor.
 // The AST extraction keeps the actual awaits/finally and metadata selection under test.

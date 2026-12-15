@@ -17,14 +17,14 @@ import {
   type ChromeNextGenCapabilityStatus,
   type ChromeNextGenProbeEnv,
   type ChromeNextGenTurboTier,
-} from "./chrome-nextgen-platform-accelerator";
+} from "./chrome-modern-platform-accelerator";
 import {
   createWasm64RasterEngine,
   type Wasm64RasterBenchmarkReport,
   type Wasm64RasterEngineOptions,
 } from "./wasm64-raster-kernel";
 
-import "./chrome-nextgen-wasm64-panel.css";
+import "./chrome-modern-wasm64-panel.css";
 
 const bi = (ko: string, en: string) =>
   translateBilingualValueForActiveLocale("ChromeWasm64PerformancePanel", ko, en);

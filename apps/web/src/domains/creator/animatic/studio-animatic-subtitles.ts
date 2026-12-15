@@ -18,7 +18,7 @@ import {
   type StudioAnimaticCueKind,
   type StudioAnimaticDocument,
   type StudioAnimaticFailure,
-} from "../studio-animatic-timeline";
+} from "../timeline/animatic-timeline";
 
 export type StudioAnimaticSubtitleFormat = "srt" | "vtt";
 

@@ -8,7 +8,7 @@ import {
   normalizeStudioVelocityPressureConfig,
   resolveStudioVelocityPressureSeries,
   type StudioVelocityPressurePointerSample,
-} from "../studio-velocity-pressure-response";
+} from "../workspace/velocity-pressure-response";
 
 const points = (
   distances: readonly number[],

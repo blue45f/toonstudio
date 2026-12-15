@@ -63,7 +63,7 @@ import { stableStringify } from "../packages/studio-project-model/src/character-
 import { checkContainerJson, loadGlbModel, parseGlbContainer, PointGrid, primsOf, targetNamesOf, triangleCountOf, trianglesOf, viewOf } from "./lib/character-kit-glb-model.mjs";
 import { decodeImageInfo } from "./lib/character-kit-image-decode.mjs";
 import { checkKitDirectoryFiles } from "./lib/character-kit-directory-files.mjs";
-import * as v2 from "./lib/character-kit-v2-checks.mjs";
+import * as v2 from "./lib/character-kit-checks.mjs";
 
 // 옮긴 모듈의 공개 함수는 이 검증기의 공개 API로 계속 내보낸다(시험·도구 호환).
 export { checkContainerJson, decodeImageInfo, loadGlbModel, parseGlbContainer };

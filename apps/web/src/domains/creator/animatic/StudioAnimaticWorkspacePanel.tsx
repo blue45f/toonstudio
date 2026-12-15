@@ -2,8 +2,8 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { creatorSub2StatusText } from "../status-i18n/studio-sub-extended-status-i18n";
 
 import { downloadBlob } from "../export/studio-export";
-import { createStudioAnimaticSqlitePersistence } from "../studio-animatic-sqlite-persistence";
-import { planStudioAnimaticPreview, type StudioAnimaticPageLike, type StudioAnimaticPreviewSample } from "../studio-animatic-timeline";
+import { createStudioAnimaticSqlitePersistence } from "../timeline/animatic-sqlite-persistence";
+import { planStudioAnimaticPreview, type StudioAnimaticPageLike, type StudioAnimaticPreviewSample } from "../timeline/animatic-timeline";
 import { StudioAnimaticTimelinePanel } from "../StudioAnimaticTimelinePanel";
 import { scheduleStudioAnimaticAudio, studioAnimaticWaveform } from "./studio-animatic-audio";
 import { exportStudioAnimaticVideo } from "./studio-animatic-video-export";

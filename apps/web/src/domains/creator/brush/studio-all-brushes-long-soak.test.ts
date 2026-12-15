@@ -1,13 +1,13 @@
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 
-import { BRUSH_STUDIO_V6_RECIPES, createBrushStudioV6Program } from "../brush-lab/brush-studio-v6-engine";
-import { createBrushStudioV6MaterialStroke, normalizeBrushStudioV6MaterialConfig } from "../brush-lab/brush-studio-v6-material-engine";
-import { brushStudioV6PigmentProviderForNode } from "../brush-lab/brush-studio-v6-pigment-provider";
-import { createBrushStudioV6MaterialReceipt } from "../brush-lab/brush-studio-v6-material-receipt";
+import { BRUSH_STUDIO_V6_RECIPES, createBrushStudioV6Program } from "./stroke-sandbox/brush-studio-engine";
+import { createBrushStudioV6MaterialStroke, normalizeBrushStudioV6MaterialConfig } from "./stroke-sandbox/brush-studio-material-engine";
+import { brushStudioV6PigmentProviderForNode } from "./stroke-sandbox/brush-studio-pigment-provider";
+import { createBrushStudioV6MaterialReceipt } from "./stroke-sandbox/brush-studio-material-receipt";
 import { exportPageToSvg } from "../export/studio-svg-export";
-import { loadStudioPerfectFreehandStroker } from "../studio-perfect-freehand";
+import { loadStudioPerfectFreehandStroker } from "../workspace/perfect-freehand";
 
-import { planStudioBristlePhysicsOil } from "./studio-bristle-physics-oil-v1";
+import { planStudioBristlePhysicsOil } from "./studio-bristle-physics-oil";
 import {
   STUDIO_ALL_BRUSH_CATALOG_ITEMS,
   STUDIO_LIBRARY_ALL_BRUSH_CATALOG_ITEMS,
@@ -29,7 +29,7 @@ import {
   resolveStudioStampBrushStyle,
   studioStampDabTipCanvasCacheSizeForTests,
 } from "./studio-brush-stamp-engine";
-import { studioV6RecipeIdFromCatalogId } from "./studio-brush-v6-id";
+import { studioV6RecipeIdFromCatalogId } from "./studio-brush-id";
 import { planStudioDrawPointerStart } from "./studio-draw-pointer-start-plan";
 import {
   resetStudioDryMediaKernelTipCacheForTests,

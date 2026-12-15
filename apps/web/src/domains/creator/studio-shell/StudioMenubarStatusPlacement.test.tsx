@@ -11,9 +11,9 @@ import {
 } from "../live/studio-live-collaboration-context";
 import { INITIAL_STUDIO_LIVE_SYNC_SNAPSHOT } from "../live/studio-live-sync-safety";
 import { StudioDraftOperationSyncAssistant } from "../StudioDraftOperationSyncAssistant";
-import { StudioDraftSaveCenter } from "../StudioDraftSaveCenter";
+import { StudioDraftSaveCenter } from "../workspace/StudioDraftSaveCenter";
 import { StudioSaveSyncStatusCenter } from "../StudioSaveSyncStatusCenter";
-import { createEmptyOperationJournal } from "../studio-operation-recovery-coordinator";
+import { createEmptyOperationJournal } from "../workspace/operation-recovery-coordinator";
 import { getActiveEditorStatusSlot } from "@/shared/lib/modal-status-slot";
 import { resetStudioReliabilityStatus } from "../studio-reliability-status-store";
 import {

@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { StudioLiveWetInkOverlayRenderer } from "../live/studio-live-wet-ink-overlay";
-import { BRUSH_PRESETS } from "../studio-brush";
+import { BRUSH_PRESETS } from "./brush";
 
 import { filterStudioBrushCatalogItems, studioBrushCatalogItemById } from "./studio-brush-catalog";
 import { isStudioBrushQuarantinedPresetId } from "./studio-brush-quarantine";

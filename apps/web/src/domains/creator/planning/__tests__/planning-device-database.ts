@@ -4,7 +4,7 @@ export const records = new Map<string, string>();
 export const deviceKey = (namespace: string, key: string) => namespace + "/" + key;
 export const writeDevice = vi.fn(async (key: string, value: string) => { records.set(key, value); });
 
-vi.mock("../../studio-local-database-runtime", () => ({
+vi.mock("../../workspace/local-database-runtime", () => ({
   resetFailedStudioLocalDatabaseOwnership: async () => false,
   acquireStudioLocalDatabase: async () => ({
     asAsyncKeyValueStore: (namespace: string) => ({

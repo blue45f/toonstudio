@@ -17,7 +17,7 @@ import {
   StudioEmptyState,
 } from "../studio-panel-ui";
 
-import type { StudioCopyFeedbackStatus } from "../use-studio-copy-feedback";
+import type { StudioCopyFeedbackStatus } from "../workspace/use-studio-copy-feedback";
 import type { ReactElement } from "react";
 
 import { useT } from "@/shared/lib/i18n";

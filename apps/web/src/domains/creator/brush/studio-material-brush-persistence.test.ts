@@ -5,13 +5,13 @@ import {
   BRUSH_STUDIO_V6_RECIPES,
   analyzeBrushStudioV6Program,
   createBrushStudioV6Program,
-} from "../brush-lab/brush-studio-v6-engine";
-import { createBrushStudioV6ProductBrush } from "../brush-lab/brush-studio-v6-product-bridge";
+} from "./stroke-sandbox/brush-studio-engine";
+import { createBrushStudioV6ProductBrush } from "./stroke-sandbox/brush-studio-product-bridge";
 import { parseStudioAutosave, serializeStudioAutosave } from "../studio-autosave";
-import { parseStudioProjectFile, serializeStudioProjectFile } from "../studio-project-file";
-import { normalizeStudioToolOperationMemory, rememberStudioToolOperationSnapshot } from "../studio-tool-operation-memory";
+import { parseStudioProjectFile, serializeStudioProjectFile } from "../project/project-file";
+import { normalizeStudioToolOperationMemory, rememberStudioToolOperationSnapshot } from "../workspace/tool-operation-memory";
 import { brushMatchesSnapshot, importBrushFromJson, normalizeStoredBrush, sanitizeBrushSnapshot, writeBrushJson } from "./studio-brush-library";
-import { parseStudioToolOperationMemory, serializeStudioToolOperationMemory } from "../studio-tool-operation-memory-sqlite";
+import { parseStudioToolOperationMemory, serializeStudioToolOperationMemory } from "../workspace/tool-operation-memory-sqlite";
 import { planStudioMaterialBrush, studioMaterialBrushConfig } from "./studio-material-brush-runtime";
 
 const SAVABLE_RECIPE_IDS = BRUSH_STUDIO_V6_RECIPES

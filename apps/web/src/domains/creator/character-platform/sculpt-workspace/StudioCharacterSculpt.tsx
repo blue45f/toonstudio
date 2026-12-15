@@ -1,0 +1,373 @@
+/**
+ * Character Shaper — the mounted surface (`/studio/character`).
+ *
+ * It builds the existing poser runtime (`useStudioVrmPoserController`) and the Shaper binding in
+ * the *same commit* as the dialog: the shell installs its key layer on mount and reads
+ * `binding.busyReason` on its first render, so a Suspense boundary between controller and dialog
+ * would leave the workshop keyboard-dead for a frame. The lazy boundary therefore lives outside
+ * this component (`StudioThreeDPreviewPanelStack`), exactly as it does for `StudioVrmPoser`.
+ *
+ * 고급 편집 swaps the whole dialog for the legacy builder over the same host — no second scene, no
+ * reload — and portals a "셰이퍼로 돌아가기" button *into* the legacy dialog element so the poser's
+ * own Tab trap keeps it reachable.
+ */
+
+import { buildCharacterStageCast, createDefaultDuoSceneState, type CharacterShaperDuoSceneState } from "./character-sculpt-duo-scene";
+import { groundSeatedStageLead } from "../../bg3d/studio-stage-seat-support";
+import type { StudioCharacterStageCast } from "../../contracts/studio-character-stage-cast";
+import { ArrowLeft } from "lucide-react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+
+import { characterDocumentHair } from "../application/character-sculpt-document-plan";
+import { CharacterRuntimeThumbnailRecorder } from "../thumbnail/character-runtime-thumbnail-store";
+import { useCharacterAuthoringInputs } from "../ui/use-character-authoring-inputs";
+import { useCharacterPlatformWorkbench } from "../ui/use-character-platform-workbench";
+import { CharacterPlatformWorkbench } from "../ui/CharacterPlatformWorkbench";
+import { STUDIO_FOCUS_RING } from "../../studio-panel-ui";
+import { StudioSurfaceErrorBoundary } from "../../workspace/StudioSurfaceErrorBoundary";
+import { CharacterGraphicsGate } from "./CharacterGraphicsGate";
+import { linkStudioVrmCapturedScene } from "../../vrm/studio-vrm-captured-scene";
+import { preserveUneditedCutPose } from "../../vrm/studio-vrm-linked-cut-frame";
+import { StudioVrmPoserViewport } from "../../vrm/StudioVrmPoserViewport";
+import { StudioVrmPoserDialog } from "../../vrm/StudioVrmPoserDialog";
+import { useStudioVrmPoserController } from "../../vrm/useStudioVrmPoserController";
+
+import {
+  buildCharacterLabTelemetryFromVrmSync,
+  recordCharacterLabTelemetry,
+} from "./character-lab-cross-labs-telemetry";
+import { PerformanceGalleryModel, performanceGalleryModel } from "./character-performance-gallery";
+import { CharacterFaceRenderSourceBridge } from "./character-face-render-source";
+import { applyCharacterSavedPose, type ApplyCharacterSavedPose } from "./character-saved-pose";
+import { applySavedAppearance, createCharacterVariantRequests, type RecallSavedAppearance } from "./character-saved-appearance";
+import { syncCustomAttachmentQuality } from "./character-sculpt-custom-quality";
+import { applyToonMaterialUniformsToVrm } from "./character-toon-material-uniforms";
+import { useCharacterShaperMaterialSettings } from "./character-sculpt-session-settings";
+import { isCharacterShaperTypingTarget, pushCharacterShaperKeyLayer } from "./character-sculpt-ui-model";
+import { CharacterShaperSessionSettingsProvider } from "./CharacterSculptSessionSettingsProvider";
+import { StudioCharacterShaperDialog } from "./StudioCharacterSculptDialog";
+import { sceneUsesCharacterModel, type StudioCharacterAsset } from "./studio-character-asset-library";
+import { useCharacterProjectFile, withCharacterProjectFileLock } from "./use-character-project-file";
+import { useLinkedCutCapture, type LinkedCutCaptureRequest } from "./use-linked-cut-capture";
+import { useStudioCharacterAssets } from "./use-studio-character-assets";
+import { useCharacterShaperBinding } from "./useCharacterSculptBinding";
+
+import type { CharacterShaperOutputTarget } from "./character-sculpt-ui-contract";
+import type { StudioVrmPoserProps } from "../../vrm/StudioVrmPoserTypes";
+import type { VrmLibraryEntry } from "../../vrm/vrm-library";
+import type { RefObject } from "react";
+
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { cn } from "@/shared/lib/utils";
+
+export type { StudioVrmPoserProps } from "../../vrm/StudioVrmPoserTypes";
+
+const RETURN_BUTTON_CLASS = cn(
+  "inline-flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-accent/55 bg-panel/95 px-3 text-[0.75rem] font-semibold text-accent shadow-sm backdrop-blur [word-break:keep-all]",
+  "transition-colors hover:bg-accent-soft motion-reduce:transition-none",
+  STUDIO_FOCUS_RING,
+);
+
+export type StudioCharacterShaperProps = StudioVrmPoserProps & {
+  readonly linkedCutCapture?: LinkedCutCaptureRequest;
+  readonly stageDestinations?: readonly { readonly id: string; readonly label: string }[];
+  readonly onOpenBackground?: (src: string, destination?: string, cast?: StudioCharacterStageCast) => void;
+  readonly onInsertLtLayers?: import("../../lt-convert/studio-lt-raster-output").StudioLtInsertLayers;
+  /** Hosts without a Studio document (the character landing) save files instead of inserting. */
+  readonly outputTarget?: CharacterShaperOutputTarget;
+  /**
+   * 3D 화면을 그리다 실패하면(그래픽 가속 꺼짐·메모리 부족) 편집기 전체가 아니라 이 작업실만 닫고
+   * 이유를 알린다. 이미 자체 복구 화면을 가진 호스트(소개 페이지의 단독 편집기)는 끈다.
+   */
+  readonly recoverFromRenderFailure?: boolean;
+};
+
+/**
+ * 스튜디오 안에서 캐릭터 셰이퍼를 여는 표면. 렌더 실패는 [StudioSurfaceErrorBoundary]가 받아
+ * 원고와 편집 기록을 그대로 둔 채 "계속 열 수 없어요" 안내와 다시 시도·닫기를 보인다.
+ * 경계는 열림 여부와 상관없이 항상 같은 자리에 있어(트리 모양 불변) 닫혔다 다시 열어도 런타임 상태가 남는다.
+ */
+export function StudioCharacterShaper({ recoverFromRenderFailure = true, ...props }: StudioCharacterShaperProps) {
+  const bt = useBilingual("StudioCharacterShaper");
+  const surface = <CharacterGraphicsGate open={props.open} onClose={props.onClose}>
+    {(admittedOpen) => <StudioCharacterShaperSurface {...props} open={admittedOpen} />}
+  </CharacterGraphicsGate>;
+  if (!recoverFromRenderFailure) return surface;
+  return (
+    <StudioSurfaceErrorBoundary
+      surfaceLabel={bt("3D 캐릭터 작업실", "3D Character Studio")}
+      detail={bt(
+        "3D 화면을 그리는 중 문제가 생겨 3D 캐릭터 작업실만 닫았어요. 그래픽 가속(WebGL)이 꺼져 있거나 메모리가 부족하면 이렇게 될 수 있어요. 현재 원고와 편집 기록은 그대로 보존되어 있어요.",
+        "Something went wrong while drawing the 3D view, so only 3D Character Studio was closed. This can happen when graphics acceleration (WebGL) is off or memory is low. Your page and edit history are untouched.",
+      )}
+      exitLabel={bt("원고로 돌아가기", "Back to the page")}
+      retryLabel={bt("다시 시도", "Try again")}
+      onExit={props.onClose}
+      resetKey="character-shaper"
+    >
+      {surface}
+    </StudioSurfaceErrorBoundary>
+  );
+}
+
+function CharacterShaperMaterialSyncBridge({ h, interactive = true }: { readonly h: ReturnType<typeof useStudioVrmPoserController>; readonly interactive?: boolean }) {
+  const { shaperMaterial, setShaperMaterial } = useCharacterShaperMaterialSettings();
+  const { vrm, captureRef, invalidateViewport } = h;
+  useEffect(() => {
+    const runSync = () => {
+      const hostScene = (captureRef?.current as { readonly scene?: import("three").Object3D } | null | undefined)?.scene;
+      applyToonMaterialUniformsToVrm(vrm, shaperMaterial);
+      syncCustomAttachmentQuality([vrm?.scene, hostScene], shaperMaterial);
+      invalidateViewport?.();
+    };
+    runSync();
+    // 절차형 헤어·워드로브·소품이 비동기 마운트된 직후 프레임에도 본체 MToon 톤과 100% 일치시킨다.
+    const raf = typeof window !== "undefined" && typeof window.requestAnimationFrame === "function"
+      ? window.requestAnimationFrame(runSync)
+      : null;
+    return () => {
+      if (raf !== null && typeof window !== "undefined" && typeof window.cancelAnimationFrame === "function") {
+        window.cancelAnimationFrame(raf);
+      }
+    };
+  }, [vrm, captureRef, invalidateViewport, shaperMaterial, h.captureSceneGeneration, h.avatarForgeState,
+    h.avatarForgeReferencePreviewActive, h.wardrobeState, h.wardrobeSurfaceReceipts, h.vrmPropItems, h.costumeState]);
+
+  useEffect(() => {
+    recordCharacterLabTelemetry(
+      buildCharacterLabTelemetryFromVrmSync({
+        material: shaperMaterial,
+        vrmLoaded: Boolean(vrm),
+        hasHumanoid: Boolean(vrm?.humanoid),
+        hasExpressions: Boolean(vrm?.expressionManager),
+        hasLookAt: Boolean(vrm?.lookAt),
+        posePresetId: typeof h.activePoseId === "string" ? h.activePoseId : null,
+      }),
+    );
+  }, [shaperMaterial, vrm, h.activePoseId]);
+
+  // Space 단축키: 웹툰 툰 ↔ 모델링 입체 셰이더 즉시 전환
+  useEffect(() => {
+    if (!interactive) return;
+    return pushCharacterShaperKeyLayer((event) => {
+      if (
+        event.key !== " "
+        || event.code !== "Space"
+        || event.repeat
+        || event.isComposing
+        || event.ctrlKey
+        || event.metaKey
+        || event.altKey
+        || isCharacterShaperTypingTarget(event.target)
+      ) return false;
+      const target = event.target as HTMLElement | null;
+      if (target && target.closest("button, a, [role='button'], [role='switch'], [role='checkbox']")) return false;
+      event.preventDefault();
+      setShaperMaterial((prev) => ({
+        ...prev,
+        shaderMode: prev.shaderMode === "modeling" ? "toon" : "modeling",
+      }));
+      return true;
+    }, window);
+  }, [interactive, setShaperMaterial]);
+
+  return null;
+}
+
+function StudioCharacterShaperSurface({ outputTarget = "canvas", onInsertLtLayers, linkedCutCapture, onOpenBackground, stageDestinations, ...props }: Omit<StudioCharacterShaperProps, "recoverFromRenderFailure">) {
+  const bt = useBilingual("StudioCharacterShaper");
+  const { open } = props;
+  const [selection, setSelection] = useState<{
+    origin: StudioVrmPoserProps["initialScene"]; asset: StudioCharacterAsset | null;
+  }>();
+  const selected = selection?.origin === props.initialScene ? selection?.asset : undefined;
+  const setSelected = (asset: StudioCharacterAsset | null) => setSelection({ origin: props.initialScene, asset });
+  // 캡처가 PNG 인코딩을 기다리는 동안 같은 모델의 다른 캐릭터나 다른 컷이 열릴 수 있다.
+  const captureScope = useMemo(() => ({ open, scene: props.initialScene, selected }), [open, props.initialScene, selected]);
+  const place = useRef<{ scope: typeof captureScope; insert: StudioVrmPoserProps["onInsert"] } | null>(null);
+  const onInsert = useCallback<StudioVrmPoserProps["onInsert"]>((result) =>
+    place.current?.scope === captureScope ? place.current.insert(result) : false, [captureScope]);
+  const h = useStudioVrmPoserController(open ? { ...props, onInsert } : props);
+  const models: readonly VrmLibraryEntry[] = Array.isArray(h.libraryEntries) ? h.libraryEntries : [];
+  const activeModel = models.find(entry => entry.id === h.activeModelId);
+  const placement = props.initialScene && sceneUsesCharacterModel(props.initialScene.model, activeModel) ? props.initialScene : undefined;
+  const documentId = selected === undefined ? placement?.characterDocumentId
+    : selected && selected.modelId === h.activeModelId ? selected.documentId : undefined;
+  const [advanced, setAdvanced] = useState(false);
+  const runtimeBinding = useCharacterShaperBinding(h, { runtimeOnly: true });
+  const controller = useCharacterPlatformWorkbench(h, runtimeBinding, {
+    documentAuthority: true, legacyEditing: advanced, readOnlyCapture: Boolean(linkedCutCapture), documentId,
+    placementScene: placement?.characterDocumentId === documentId ? placement : undefined,
+  });
+  const linked = useLinkedCutCapture({ request: linkedCutCapture, scene: props.initialScene, src: props.initialDataUrl, documentId, h, controller });
+  const assets = useStudioCharacterAssets(h, controller.authoring, documentId, setSelected, open);
+  const deliver = props.onInsert;
+  const { admitOutput } = linked;
+  useLayoutEffect(() => {
+    place.current = { scope: captureScope, insert: async result => {
+      if (!linkedCutCapture) {
+        const scene = placement && documentId && placement.characterDocumentId === documentId
+          ? preserveUneditedCutPose(placement, result.scene) : result.scene;
+        return assets.insert({ ...result, scene }, deliver);
+      }
+      if (!await admitOutput() || place.current?.scope !== captureScope) return false;
+      const scene = linkStudioVrmCapturedScene(result.scene, linkedCutCapture.documentId);
+      return scene ? deliver({ ...result, scene }) : false;
+    } };
+    return () => { place.current = null; };
+  }, [admitOutput, assets, captureScope, deliver, documentId, linkedCutCapture, placement]);
+  // 프로젝트 파일 열기는 다른 모델로 바꿀 수 있으므로 캐릭터 자산 선택을 먼저 푼다(모델 바꾸기와 같은 규칙).
+  // 열지 못하면(모델을 찾지 못함 등) 풀었던 선택과 컷 연결을 되돌린다.
+  const projectFile = useCharacterProjectFile({ h, controller, onBeforeOpen: () => {
+    const previous = selection;
+    setSelected(null);
+    return () => setSelection(previous);
+  } });
+  // 열기·저장이 도는 동안에는 라이브러리·에셋·요약 바 모델 선택·편집을 잠근다. 공유 저작 도구도 같은 바인딩을 본다.
+  const binding = withCharacterProjectFileLock(controller.binding, projectFile.busyReason);
+  const workbenchController = binding === controller.binding ? controller : { ...controller, binding };
+  const cutFingers = placement && documentId && placement.characterDocumentId === documentId
+    ? placement.pose.fingerOverrides : undefined;
+  const inputHost = useCharacterAuthoringInputs(h, controller.authoring, !advanced, cutFingers);
+  // 카드에는 확정된 헤어를 표시하고 드래그 중인 모양은 편집 뷰에만 반영한다.
+  const committedDocument = (controller.authoring.snapshot ?? controller.authoring.authority.getSnapshot()).document;
+  const thumbnailHair = useMemo(() => characterDocumentHair(committedDocument), [committedDocument]);
+  // 작업실 탭을 옮겨도 구성은 남기되 다른 원고나 원본 모델로 넘기지 않는다.
+  const [ensemble, setEnsemble] = useState<{
+    scope: typeof captureScope; modelId: string; state: CharacterShaperDuoSceneState;
+  }>();
+  const modelId = activeModel?.id;
+  if (ensemble && (ensemble.scope !== captureScope || ensemble.modelId !== modelId)) setEnsemble(undefined);
+  const castSetup = onOpenBackground && outputTarget === "canvas" && !linkedCutCapture && modelId ? {
+    owner: captureScope,
+    state: ensemble?.scope === captureScope && ensemble.modelId === modelId ? ensemble.state : createDefaultDuoSceneState(modelId),
+    update: (state: CharacterShaperDuoSceneState) => setEnsemble({ scope: captureScope, modelId, state }),
+  } : undefined;
+  const cast = castSetup?.state.enabled ? buildCharacterStageCast(castSetup.state) : undefined;
+  const applySavedPose: ApplyCharacterSavedPose = (pose, scope, label, percent) => {
+    if (!open || advanced || linkedCutCapture || binding.busyReason || binding.compareActive || binding.previewEntryId) {
+      return { ok: false, reason: "busy" };
+    }
+    return applyCharacterSavedPose(inputHost, controller.authoring, binding.profile.expressions, pose, scope, label, percent);
+  };
+  const [variantRequests] = useState(createCharacterVariantRequests);
+  const recallAppearance: RecallSavedAppearance = (name, source, scope) => {
+    if (!open || advanced || linkedCutCapture || projectFile.busyReason || variantRequests.pending) return "busy";
+    const label = scope === "hair" ? bt("저장한 헤어 적용", "Apply saved hair")
+      : scope === "outfit" ? bt("저장한 의상 적용", "Apply saved outfit")
+      : bt("저장한 외형 적용", "Apply saved appearance");
+    return applySavedAppearance(inputHost, controller.authoring, binding, name, source, label, scope, controller.groom.supported);
+  };
+  const variantHost = {
+    ...inputHost,
+    variantRequests,
+    recallAppearance,
+    appearanceSaving: controller.authoring.persistenceStatus === "saving",
+    applyCharacterSavedPose: applySavedPose,
+    openSavedPoseTools: (query: string) => {
+      if (!open || advanced || linkedCutCapture || binding.busyReason || binding.compareActive || binding.previewEntryId) return;
+      binding.cancelPreview?.();
+      h.handlePanelTabChange("pose");
+      h.setPoseBucket("all");
+      h.setPoseQuery(query);
+      setAdvanced(true);
+    },
+    castSetup,
+    stageDestinations: cast ? [] : stageDestinations,
+    handlePlaceInBackground: onOpenBackground && outputTarget === "canvas" && !linkedCutCapture
+      && typeof h.handleInsertForBackground === "function"
+      ? (destination?: string) => {
+        const stageCast = cast && !destination ? groundSeatedStageLead(cast, h.vrm?.scene) : undefined;
+        return h.handleInsertForBackground((src: string) => {
+          if (stageCast) onOpenBackground(src, undefined, stageCast);
+          else onOpenBackground(src, destination);
+        });
+      }
+      : undefined,
+    thumbnailHair: controller.authoring.hydrated ? thumbnailHair : undefined,
+    loadModelFromLibraryEntry: (entry: VrmLibraryEntry) => {
+      // 프로젝트 파일 작업이 쓰고 있는 모델을 바꾸지 않는다(복원·저장이 다른 캐릭터에 섞이지 않게).
+      if (projectFile.busyReason) return false;
+      setSelected(null);
+      return h.loadModelFromLibraryEntry(entry);
+    },
+    vrmCreativeReadOnly: inputHost.vrmCreativeReadOnly || !controller.authoring.hydrated,
+    handleSaveFullLocal: () => controller.authoring.hydrated && h.handleSaveFullLocal(controller.authoring.exportJson()),
+    handleLoadFullLocal: async (name: string) => {
+      const variant = h.savedFullStates?.[name];
+      if (projectFile.busyReason || !variant || !controller.authoring.hydrated || (variant.modelId && variant.modelId !== h.activeModelId)) return false;
+      if (typeof variant.characterDocumentV3 === "string") return controller.authoring.importJson(variant.characterDocumentV3);
+      if (h.handleLoadFullLocal(name) !== true) return false;
+      setAdvanced(true);
+      return true;
+    },
+  };
+  const cancelPreview = binding.cancelPreview;
+  const [advancedRoot, setAdvancedRoot] = useState<HTMLElement | null>(null);
+  const dialogRef = h.dialogRef as RefObject<HTMLElement | null> | undefined;
+
+  useEffect(() => {
+    if (!open) {
+      setSelection(undefined);
+      cancelPreview?.();
+      setAdvanced(false);
+    }
+  }, [cancelPreview, open]);
+
+  // The legacy dialog owns the element; read it after its commit so the return button can be
+  // portaled inside the poser's focus trap.
+  useEffect(() => {
+    if (!advanced) {
+      setAdvancedRoot(null);
+      return;
+    }
+    setAdvancedRoot(
+      dialogRef?.current?.querySelector<HTMLElement>('[data-studio-vrm-return-slot="true"]')
+      ?? dialogRef?.current
+      ?? null,
+    );
+  }, [advanced, dialogRef]);
+
+  if (!open) return null;
+  if (linkedCutCapture) return (
+    <CharacterShaperSessionSettingsProvider gazeAvailable={false} locked>
+      <CharacterShaperMaterialSyncBridge h={h} interactive={false} />
+      <div inert aria-hidden className="pointer-events-none fixed inset-0 -z-10 grid">
+        <StudioVrmPoserViewport h={{ ...h, onLinkedCutPropStatus: linked.onLinkedCutPropStatus, onLinkedCutWardrobeStatus: linked.onLinkedCutWardrobeStatus }} presentation="shaper" />
+      </div>
+    </CharacterShaperSessionSettingsProvider>
+  );
+
+  return (
+    <CharacterShaperSessionSettingsProvider gazeAvailable={Boolean(h.vrm?.lookAt) && !h.webcamActive} locked={advanced || Boolean(h.isCapturing || h.isSharingPose || h.isThumbnailCapturing)}>
+      <CharacterShaperMaterialSyncBridge h={h} />
+      {advanced ? (
+        <>
+          <StudioVrmPoserDialog h={h} />
+          {advancedRoot
+            ? createPortal(
+                <button
+                  type="button"
+                  data-character-shaper-return="true"
+                  onClick={() => setAdvanced(false)}
+                  className={RETURN_BUTTON_CLASS}
+                >
+                  <ArrowLeft size={15} aria-hidden />
+                  {bt("기본 편집으로 돌아가기", "Back to basic editing")}
+                </button>,
+                advancedRoot,
+              )
+            : null}
+        </>
+      ) : (
+        <PerformanceGalleryModel.Provider value={h.status === "ready" ? performanceGalleryModel(activeModel) : null}>
+          <StudioCharacterShaperDialog assets={assets} onInsertLtLayers={onInsertLtLayers} h={variantHost} binding={binding} outputTarget={outputTarget} onOpenAdvanced={() => setAdvanced(true)} projectFile={projectFile} />
+          <CharacterRuntimeThumbnailRecorder h={h} binding={binding} documentId={controller.authoring.hydrated ? documentId : undefined} />
+          <CharacterFaceRenderSourceBridge h={h} binding={binding} />
+          <CharacterPlatformWorkbench h={inputHost} binding={binding} controller={workbenchController} />
+        </PerformanceGalleryModel.Provider>
+      )}
+    </CharacterShaperSessionSettingsProvider>
+  );
+}

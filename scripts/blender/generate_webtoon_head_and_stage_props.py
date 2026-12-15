@@ -29,7 +29,7 @@ SCRIPT_DIR = Path(__file__).resolve().parent
 if str(SCRIPT_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPT_DIR))
 
-from shaper_webtoon_head_and_textures import (  # noqa: E402
+from sculpt_webtoon_head_and_textures import (  # noqa: E402
     _clamp01,
     _hex_to_rgb01,
     _lerp3,

@@ -33,11 +33,11 @@ import {
   runStudioPerfCalibrationRounds,
   type StudioPerfCalibrationSample,
 } from "../brush/studio-perf-calibration";
-import { BRUSH_PRESETS } from "../studio-brush";
+import { BRUSH_PRESETS } from "../brush/brush";
 import {
   planStudioCausalDynamicBrushDepositSegmentsV3,
   STUDIO_CAUSAL_DYNAMIC_BRUSH_MAX_DABS,
-} from "../studio-causal-dynamic-brush-deposit-v2";
+} from "../workspace/causal-dynamic-brush-deposit";
 import {
   planStudioDynamicBrushCoverageAndLegacyMarks,
   renderStudioDynamicBrushCoverageMark,
@@ -52,7 +52,7 @@ import {
   recommendStudioWebDrawingLiveMaxDabs,
   STUDIO_WEB_DRAWING_KIT_OWNED_BRUSH_IDS,
   studioWebDrawingKitOwnsStrokeGeometry,
-} from "../studio-web-drawing-stroke-bridge";
+} from "../workspace/web-drawing-stroke-bridge";
 
 import {
   appendDryMediaUnionAccumulator,

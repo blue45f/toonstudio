@@ -12,7 +12,7 @@ import {
   updateStudioAiComicDirectorSession,
 } from "./studio-ai-comic-director-session";
 
-import type { ScenarioPreviewItem } from "../studio-scenario-layout";
+import type { ScenarioPreviewItem } from "../workspace/scenario-layout";
 
 function scene(): ScenarioPreviewItem {
   return {

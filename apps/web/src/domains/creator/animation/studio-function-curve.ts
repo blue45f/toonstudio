@@ -12,7 +12,7 @@
  * - ev_ddb41ced2767b5780b22fb835ba93870d61c17a55583bf40f277aef4d9b6ef68
  * - ev_853855365e8ebbed8b4f1694c57c2f224a338610827337312b0d42739c4eb4bc
  */
-import { normalizeStudioAnimEase, type StudioAnimEase } from "../studio-anim-tracks";
+import { normalizeStudioAnimEase, type StudioAnimEase } from "../timeline/anim-tracks";
 
 export const FUNCTION_CURVE_CHANNELS = [
   "x",

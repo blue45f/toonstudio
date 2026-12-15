@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { buildStudioShadingLineBarrier } from "./studio-shading-lineart-barrier";
 import { composeStudioShadingLineArtReference } from "./studio-shading-lineart-compose";
 
-import type { StudioFillReferenceLayer } from "../studio-fill-reference";
+import type { StudioFillReferenceLayer } from "../fill/fill-reference";
 
 const SIZE = 8;
 

@@ -4,8 +4,8 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
-import { readStudioProjectDocuments } from "../studio-project-document-store";
-import { readStudioProjectLibrary } from "../studio-project-library-store";
+import { readStudioProjectDocuments } from "../project/project-document-store";
+import { readStudioProjectLibrary } from "../project/project-library-store";
 import { StudioNewIntegratedPage as StudioProjectCreatePage } from "./StudioProjectCreatePage";
 
 function LocationProbe() {

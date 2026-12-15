@@ -5,22 +5,22 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { StudioBundleAssetLibraryPanel } from "../StudioBundleAssetLibraryPanel";
-import { parseStudioBundleCatalog } from "../studio-bundle-asset-delivery";
+import { parseStudioBundleCatalog } from "../workspace/bundle-asset-delivery";
 import { createStudioBundleSourceCredit } from "./studio-bundle-source-credit";
 import { panelStatusText } from "../studio-panel-primary-status-i18n";
 
-import type { StudioAsset, StudioAssetContentHash, StudioAssetSaveInput, StudioAssetWithContentHash } from "../studio-asset-library";
+import type { StudioAsset, StudioAssetContentHash, StudioAssetSaveInput, StudioAssetWithContentHash } from "../assets/asset-library";
 
 import { useI18n } from "@/shared/lib/i18n";
 
 const mocks = vi.hoisted(() => ({load: vi.fn(), createRecord: vi.fn(), find: vi.fn(), save: vi.fn()}));
-vi.mock("../studio-bundle-asset-delivery", async (importOriginal) => ({
-  ...await importOriginal<typeof import("../studio-bundle-asset-delivery")>(),
+vi.mock("../workspace/bundle-asset-delivery", async (importOriginal) => ({
+  ...await importOriginal<typeof import("../workspace/bundle-asset-delivery")>(),
   loadStudioBundleCatalog: mocks.load,
   createStudioBundleImageRecord: mocks.createRecord,
 }));
-vi.mock("../studio-asset-library", async (importOriginal) => ({
-  ...await importOriginal<typeof import("../studio-asset-library")>(),
+vi.mock("../assets/asset-library", async (importOriginal) => ({
+  ...await importOriginal<typeof import("../assets/asset-library")>(),
   findStudioAssetCandidatesByContentIdentity: mocks.find,
   saveAsset: mocks.save,
 }));

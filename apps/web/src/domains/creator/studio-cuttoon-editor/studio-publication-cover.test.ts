@@ -6,7 +6,7 @@ import {
   resolveStudioPublicationCoverPageIndex,
   resolveStudioPublicationCoverCropRect,
   writeStudioPublicationCover,
-} from "../studio-publication-cover";
+} from "../workspace/publication-cover";
 
 describe("studio publication cover", () => {
   it("normalizes one stable 3:4 cover selection and clamps its focal point", () => {

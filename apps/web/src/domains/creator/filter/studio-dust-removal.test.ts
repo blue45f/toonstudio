@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { applyDustRemoval, selectDustMask } from "./studio-dust-removal";
 
-import type { StudioImageDataLike } from "../studio-filters";
+import type { StudioImageDataLike } from "./filters";
 
 function createBlankImage(
   width: number,

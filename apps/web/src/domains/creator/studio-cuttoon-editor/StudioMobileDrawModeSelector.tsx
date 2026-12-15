@@ -2,8 +2,8 @@ import { Grid3X3, Shapes } from "lucide-react";
 
 import { cn } from "@/shared/lib/utils";
 
-import type { DrawMode } from "../studio-editor-tool-model";
-import { StudioToolArtwork } from "../studio-tool-art/StudioToolArtwork";
+import type { DrawMode } from "../workspace/editor-tool-model";
+import { StudioToolArtwork } from "../tool-artwork/StudioToolArtwork";
 
 const modes = ["pen", "pixel", "eraser", "shape"] as const;
 type MobileDrawMode = (typeof modes)[number];

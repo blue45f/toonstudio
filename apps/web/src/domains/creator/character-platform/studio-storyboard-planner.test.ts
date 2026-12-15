@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { planStudioStoryboard } from "../studio-storyboard-planner";
+import { planStudioStoryboard } from "../planning/storyboard-planner";
 
 describe("Studio storyboard planner", () => {
   it("turns ordered story beats into deterministic webtoon shots", () => {

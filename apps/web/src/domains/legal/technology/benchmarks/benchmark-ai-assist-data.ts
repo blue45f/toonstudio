@@ -165,7 +165,7 @@ export const BENCHMARK_AI_ASSIST_DATASET: BenchmarkDataset = {
         "Fills flat colors deterministically from sparse color hints with anti-alias halo removal and zero server uploads.",
       ),
       evidencePaths: [
-        "apps/web/src/domains/creator/imaging-pro/studio-watershed-lineart-colorizer.ts",
+        "apps/web/src/domains/creator/raster-imaging/studio-watershed-lineart-colorizer.ts",
       ],
       honestLimit: t(
         "거친 스케치 선화에서 AI가 캐릭터 의상·명암까지 통째로 추론해 칠하는 생성형 자동 채색과는 목적이 다르며, 깔끔한 밑색 분리 전용입니다.",
@@ -195,7 +195,7 @@ export const BENCHMARK_AI_ASSIST_DATASET: BenchmarkDataset = {
         "Samples strictly from the artist's own canvas patches with zero pretrained generative weights or cloud cost.",
       ),
       evidencePaths: [
-        "apps/web/src/domains/creator/imaging-pro/studio-patchmatch-inpaint-and-freqsep.ts",
+        "apps/web/src/domains/creator/raster-imaging/studio-patchmatch-inpaint-and-freqsep.ts",
       ],
       honestLimit: t(
         "화면 밖에 없는 전혀 새로운 오브젝트나 복잡한 인물 포즈를 그려 넣는 작업은 Firefly/ComfyUI 같은 생성형 모델이 우위입니다.",
@@ -225,7 +225,7 @@ export const BENCHMARK_AI_ASSIST_DATASET: BenchmarkDataset = {
         "Extracts 100% reproducible subpixel hidden-line-removed SVG vector lines locally at KRW 0.",
       ),
       evidencePaths: [
-        "apps/web/src/domains/creator/scene3d-pro/studio-3d-vector-lineart-hlr.ts",
+        "apps/web/src/domains/creator/scene-3d/vector-lineart/studio-3d-vector-lineart-hlr.ts",
       ],
       honestLimit: t(
         "단순 2D 사진 한 장에서 만화풍 선화를 추출하는 작업은 AI 선화 추출 모델 대비 3D 메시 입력이 필요합니다.",
@@ -376,7 +376,7 @@ export const BENCHMARK_AI_ASSIST_DATASET: BenchmarkDataset = {
         "Blocks commercial delivery packages whenever any font, brush, 3D set, FX or audio asset is non-commercial, expired or uncredited.",
       ),
       evidencePaths: [
-        "apps/web/src/domains/creator/delivery-pack/rights-bom-validator.ts",
+        "apps/web/src/domains/creator/publishing/delivery-archive/rights-bom-validator.ts",
         "apps/web/src/domains/creator/export/studio-export-rights-receipt-adapter.ts",
       ],
       honestLimit: t(

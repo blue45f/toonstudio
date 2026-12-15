@@ -16,9 +16,9 @@ import {
   bakeLiquifyStrokeToCanvas,
   type LiquifyCanvasFactory,
   type LiquifyCtx2DLike,
-} from "../studio-liquify-browser";
+} from "../filter/liquify-browser";
 
-import type { StudioImageDataLike } from "../studio-filters";
+import type { StudioImageDataLike } from "../filter/filters";
 import type { MaskCanvasLike, MaskImageSource } from "../studio-selection-tools";
 
 // ---------------------------------------------------------------------------

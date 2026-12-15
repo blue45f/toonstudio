@@ -1,7 +1,7 @@
 import { StudioAllToolsCatalogSlot as StudioAllToolsCatalog } from "./StudioAllToolsCatalogSlot";
-import { preloadStudioAllToolsCatalog } from "./studio-all-tools-catalog-loader";
-import { studioProjectRailVisibleIds, studioDrawingPinnedToolbar, STUDIO_DRAWING_RAIL_FIXED_IDS, pinAllStudioToolbarTools, pinStudioToolbarTools, unpinStudioToolbarTools } from "./studio-toolbar-configuration";
-import { subscribeStudioAllTools } from "./studio-toolbar-channel";
+import { preloadStudioAllToolsCatalog } from "./workspace/all-tools-catalog-loader";
+import { studioProjectRailVisibleIds, studioDrawingPinnedToolbar, STUDIO_DRAWING_RAIL_FIXED_IDS, pinAllStudioToolbarTools, pinStudioToolbarTools, unpinStudioToolbarTools } from "./inspector/toolbar-configuration";
+import { subscribeStudioAllTools } from "./inspector/toolbar-channel";
 import {
   Circle, CircleDashed, Crop, Droplets, Eraser, Film, Hand, ImagePlus,
   Lasso, Maximize2, MessageCircle, MessageSquare, MousePointer2, Move, PaintBucket,
@@ -23,18 +23,18 @@ import {
 import { preloadStudioRasterRetouchRuntime } from "./render/studio-raster-retouch-preload";
 import { buildStudioLeftRail3dLauncherTools } from "./studio-shell/studio-chrome-prefetch-tools";
 import { STUDIO_RAIL_TOOL_CATALOG, type StudioRailToolId, type StudioToolbarPreferences, formatStudioShortcutChord } from "./studio-app-settings";
-import { STUDIO_CHROME_RAIL_TOOL_GROUPS, studioChromeRailGroupLabel } from "./studio-chrome-ia-map";
-import { StudioRailDivider, StudioRailToolButton, StudioVerticalToolRail, type StudioRailToolButtonProps } from "./studio-chrome-ui";
-import { StudioCreationModeLauncher } from "./StudioCreationModeLauncher";
-import type { StudioCreationMode } from "./studio-creation-mode";
-import { resolveStudioRailMorePosition, type StudioRailMorePosition, type StudioRailMoreViewport } from "./studio-left-tool-rail-position";
+import { STUDIO_CHROME_RAIL_TOOL_GROUPS, studioChromeRailGroupLabel } from "./workspace/chrome-ia-map";
+import { StudioRailDivider, StudioRailToolButton, StudioVerticalToolRail, type StudioRailToolButtonProps } from "./workspace/chrome-ui";
+import { StudioCreationModeLauncher } from "./workspace/StudioCreationModeLauncher";
+import type { StudioCreationMode } from "./workspace/creation-mode";
+import { resolveStudioRailMorePosition, type StudioRailMorePosition, type StudioRailMoreViewport } from "./workspace/left-tool-rail-position";
 import { preloadStudioReferencePanel } from "./studio-page-lazy-ui";
-import { STUDIO_RETOUCH_EDITABLE_COPY_NOTE, studioRetouchToolHelp } from "./studio-retouch-help";
+import { STUDIO_RETOUCH_EDITABLE_COPY_NOTE, studioRetouchToolHelp } from "./workspace/retouch-help";
 import { imageEditLockReason, rasterRetouchAutoTargetUnavailableReason, reviewLockReason } from "./status-i18n/studio-lock-reason-i18n";
 import { isSelectionUsable } from "./studio-selection-tools";
-import { suppressNextStudioToolHintFocus } from "./studio-tool-hint-focus-suppression";
+import { suppressNextStudioToolHintFocus } from "./inspector/tool-hint-focus-suppression";
 import { studioUiDensityAllows } from "./studio-ui-density";
-import type { DrawMode, DrawShapeKind } from "./studio-editor-tool-model";
+import type { DrawMode, DrawShapeKind } from "./workspace/editor-tool-model";
 
 import { translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";

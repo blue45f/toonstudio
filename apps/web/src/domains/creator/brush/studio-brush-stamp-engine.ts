@@ -19,7 +19,7 @@ import {
   resolveStudioCc0MypaintStampBrushKind,
   studioLibmypaintLinearizedDabAlpha,
   resolveStudioCc0MypaintStampTuning,
-} from "../studio-cc0-mypaint-preset-import-v1";
+} from "../assets/cc0-mypaint-preset-import";
 import {
   getCachedDabTipEntry,
   quantizeStampTipBakeRadius,
@@ -35,18 +35,18 @@ import {
   getStudioPaperPresetV1,
   isStudioPaperPresetIdV1,
   resolveStudioPaperDepositScaleV1,
-} from "./studio-paper-media-profile-v1";
+} from "./studio-paper-media-profile";
 import type {
   StudioStampBrushKind,
   StudioStampOssTexturedTipKind,
 } from "./studio-brush-dry-tooth-cache";
 import type { StudioBrushEngineLaneStampTuning } from "./studio-brush-engine-lane-catalog";
-import type { StudioCc0MypaintDabDynamicsStyle } from "../studio-cc0-mypaint-preset-import-v1";
+import type { StudioCc0MypaintDabDynamicsStyle } from "../assets/cc0-mypaint-preset-import";
 import type {
   StudioPaperMediumV1,
   StudioPaperPresetIdV1,
   StudioPaperPresetV1,
-} from "./studio-paper-media-profile-v1";
+} from "./studio-paper-media-profile";
 
 export type { StudioStampBrushKind, StudioStampOssTexturedTipKind };
 export {

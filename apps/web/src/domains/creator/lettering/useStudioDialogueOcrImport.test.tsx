@@ -10,7 +10,7 @@ import type {
 } from "../onnx-comic-ocr/studio-comic-ocr-runtime";
 import type { StudioComicOcrBlock, StudioComicOcrResult } from "../onnx-comic-ocr/studio-comic-ocr-types";
 import type { El } from "../studio-element-model";
-import type { PageState } from "../studio-page-state";
+import type { PageState } from "../project/page-state";
 
 import { studioDialogueOcrBackupId } from "./studio-dialogue-ocr-commit-plan";
 import { ocrBlocksFromPlainText } from "./studio-dialogue-ocr-import";

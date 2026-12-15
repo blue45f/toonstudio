@@ -1,12 +1,12 @@
 "use no memo";
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { normalizeHexColor } from "../studio-color-utils";
+import { normalizeHexColor } from "../color/color-utils";
 import {
   normalizeStudioEyedropperSettings,
   type StudioEyedropperSettings,
   type StudioEyedropperTarget,
-} from "../studio-eyedropper";
+} from "../color/eyedropper";
 import {
   isStudioCanvasEyedropperScopeCurrent,
   type StudioCanvasEyedropperScope,

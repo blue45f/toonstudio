@@ -11,7 +11,7 @@ import {
   validateCornerPinQuad,
 } from "./studio-corner-pin-transform";
 
-import type { StudioImageDataLike } from "../studio-filters";
+import type { StudioImageDataLike } from "../filter/filters";
 
 function createTestImage(width: number, height: number): StudioImageDataLike {
   const data = new Uint8ClampedArray(width * height * 4);

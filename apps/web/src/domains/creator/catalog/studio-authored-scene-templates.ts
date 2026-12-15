@@ -1,7 +1,7 @@
 /** Authored native compositions, not flattened art or color-generated variants. */
-import { STUDIO_AUTHORED_SCENE_TEMPLATES_V2 } from "./studio-authored-scene-templates-v2";
+import { STUDIO_AUTHORED_SCENE_TEMPLATES_V2 } from "./studio-authored-scene-templates-catalog";
 
-import type { SceneSeed, SceneSeedBubble, SceneSeedFrame, SceneSeedText, SceneTemplate } from "../studio-scene-templates";
+import type { SceneSeed, SceneSeedBubble, SceneSeedFrame, SceneSeedText, SceneTemplate } from "../workspace/scene-templates";
 
 function frame(x: number, y: number, width: number, height: number, bgColor = "#ffffff"): SceneSeedFrame {
   return { type: "frame", x, y, width, height, bgColor, stroke: "#242329", strokeWidth: 3 };

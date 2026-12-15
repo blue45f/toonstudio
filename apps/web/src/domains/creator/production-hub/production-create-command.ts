@@ -1,6 +1,6 @@
 import { listWorks, type WorkSummary } from "@/platform/creator-client";
 import { createProductionProject, type ProductionMutationResponse } from "./production-api";
-import { getStudioTeam, type StudioTeamSnapshot } from "../studio-team-client";
+import { getStudioTeam, type StudioTeamSnapshot } from "../workspace/team-client";
 import type { ProductionCreatePending, ProductionCreateScope } from "./production-create-pending";
 import { productionCreatePendingStore, type ProductionCreatePendingStore } from "./production-create-pending-store";
 

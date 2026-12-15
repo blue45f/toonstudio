@@ -3,7 +3,7 @@ import { readStorySceneCues } from "../scene-3d/story-scene-cues";
 import {
   StudioBg3dProSuiteRuntimeContext,
   type StudioBg3dProSuiteRuntimeValue,
-} from "./studio-bg3d-pro-suite-runtime-context";
+} from "./studio-bg3d-suite-runtime-context";
 import {
   evaluateStudioBg3dProductionPassReadiness,
   summarizeStudioBg3dProductionLook,

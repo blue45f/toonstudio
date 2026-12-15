@@ -1,6 +1,6 @@
 import { Euler } from "three";
 
-import { isStudioHumanoidBoneName } from "../studio-humanoid-bones";
+import { isStudioHumanoidBoneName } from "./humanoid-bones";
 import { resolveFingerAdductPolarity, resolveFingerCurlPolarity } from "./studio-vrm-poser-utils";
 
 import type { VRM } from "@pixiv/three-vrm";

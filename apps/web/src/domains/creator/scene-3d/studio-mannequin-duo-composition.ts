@@ -45,7 +45,7 @@ import {
 } from "./studio-mannequin-duo-composition-specs";
 import { applyStudioMannequinDuoHandContacts } from "./studio-mannequin-duo-contacts";
 import { measureStudioMannequinBodyFloor } from "./studio-mannequin-pose-ground-contact";
-import type { StudioMannequinJointLockMap } from "./studio-mannequin-pro-kinematics";
+import type { StudioMannequinJointLockMap } from "./studio-mannequin-kinematics";
 import {
   mirrorStudioMannequinPose,
   normalizeStudioMannequinPose,

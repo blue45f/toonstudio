@@ -2,7 +2,7 @@
  * V12 SQLite/OPFS durable recovery store implementation for Studio 3D shot batches.
  */
 
-import { acquireStudioLocalDatabase } from "../studio-local-database-runtime";
+import { acquireStudioLocalDatabase } from "../workspace/local-database-runtime";
 
 import { type StudioBg3dShotBatchShotArtifacts } from "./studio-bg3d-shot-batch-artifact-integrity";
 import {
@@ -58,8 +58,8 @@ import {
   storagePersistence,
 } from "./studio-bg3d-shot-batch-recovery-validation";
 
-import type { StudioLocalDatabase } from "../studio-local-database";
-import type { StudioOpfsAssetStore } from "../studio-opfs-asset-store";
+import type { StudioLocalDatabase } from "../workspace/local-database";
+import type { StudioOpfsAssetStore } from "../storage/opfs-asset-store";
 
 export interface SqliteOpfsShotBatchRecoveryStoreOptions {
   readonly acquireDatabase?: () => Promise<StudioLocalDatabase>;

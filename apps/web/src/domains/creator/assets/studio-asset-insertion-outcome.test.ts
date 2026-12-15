@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { completeStudioAssetInsertion } from "../studio-asset-insertion-outcome";
+import { completeStudioAssetInsertion } from "./asset-insertion-outcome";
 
 describe("completeStudioAssetInsertion", () => {
   it("삽입 커밋이 실패하면 에셋 메뉴를 닫지 않는다", () => {

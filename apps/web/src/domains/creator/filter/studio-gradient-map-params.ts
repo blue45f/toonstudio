@@ -1,4 +1,4 @@
-import { GRADIENT_MAP_PRESETS, MAX_GRADIENT_STOPS, normalizeGradientMap, type GradientMap, type GradientStop } from "../studio-gradient-map";
+import { GRADIENT_MAP_PRESETS, MAX_GRADIENT_STOPS, normalizeGradientMap, type GradientMap, type GradientStop } from "../workspace/gradient-map";
 
 type FilterParams = Record<string, number | string | boolean>;
 

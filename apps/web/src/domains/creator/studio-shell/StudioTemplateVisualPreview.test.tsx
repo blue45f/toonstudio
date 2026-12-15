@@ -3,7 +3,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 
-import { studioTemplateById } from "../studio-template-catalog";
+import { studioTemplateById } from "../project/template-catalog";
 import { StudioTemplateVisualPreview } from "./StudioTemplateVisualPreview";
 
 afterEach(() => {

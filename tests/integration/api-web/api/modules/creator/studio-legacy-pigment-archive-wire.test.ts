@@ -3,9 +3,9 @@ import { describe, expect, it } from "vitest";
 import * as Y from "yjs";
 
 import { hasValidStudioCrdtRootSchema } from "../../../../../../apps/api/src/modules/creator/studio-crdt-root-schema";
+import { createBrushStudioV6Program } from "../../../../../../apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-engine";
+import { createBrushStudioV6MaterialReceipt } from "../../../../../../apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-material-receipt";
 import { normalizeStudioBrushDynamicsSettings, STUDIO_DYNAMIC_BRUSH_DEPOSIT_PIPELINE_CAUSAL_V4 } from "../../../../../../apps/web/src/domains/creator/brush/studio-brush-dynamics";
-import { createBrushStudioV6Program } from "../../../../../../apps/web/src/domains/creator/brush-lab/brush-studio-v6-engine";
-import { createBrushStudioV6MaterialReceipt } from "../../../../../../apps/web/src/domains/creator/brush-lab/brush-studio-v6-material-receipt";
 import { StudioCrdtDocument } from "../../../../../../apps/web/src/domains/creator/live/studio-crdt-document";
 import { studioDrawElementToCrdtStroke, studioCrdtStrokeToDrawElement, studioPageToCrdtPage, type StudioCrdtCompatibleDrawElement } from "../../../../../../apps/web/src/domains/creator/live/studio-crdt-page-bridge";
 

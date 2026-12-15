@@ -1,4 +1,4 @@
-import type { DrawMode, Tool } from "../studio-editor-tool-model";
+import type { DrawMode, Tool } from "../workspace/editor-tool-model";
 import type { SelectionToolKind } from "../studio-selection-tools";
 
 /**

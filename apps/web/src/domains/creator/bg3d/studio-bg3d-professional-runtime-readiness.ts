@@ -1,6 +1,6 @@
-import type { BgPrimitive } from "../studio-background-3d-metadata";
-import type { BgCustomModelInstance } from "../studio-background-3d-model";
-import type { StudioShared3dSceneSession } from "../studio-shared-3d-scene-bridge";
+import type { BgPrimitive } from "../workspace/background-3d-metadata";
+import type { BgCustomModelInstance } from "../workspace/background-3d-model";
+import type { StudioShared3dSceneSession } from "../workspace/shared-3d-scene-bridge";
 import type { StudioBg3dSharedCharacterGroundingReceipt } from "./studio-bg3d-shared-character-grounding";
 import type { StudioBg3dDeviceSignals } from "./studio-bg3d-device-quality";
 import type {
@@ -15,22 +15,22 @@ import { tryAdaptStudioBg3dRuntimeToDocument } from "./studio-bg3d-scene-runtime
 import {
   createStudioScene3dAuthority,
   type StudioScene3dAuthoritySnapshot,
-} from "../scene3d/studio-scene3d-authority";
+} from "../scene-3d/core-runtime/studio-scene3d-authority";
 import {
   buildStudioScene3dProfessionalPlan,
   type StudioScene3dProfessionalPlan,
-} from "../scene3d/studio-scene3d-professional-plan";
+} from "../scene-3d/core-runtime/studio-scene3d-professional-plan";
 import type {
   StudioScene3dAssetAdmissionEvidence,
-} from "../scene3d/studio-scene3d-asset-admission";
+} from "../scene-3d/core-runtime/studio-scene3d-asset-admission";
 import type {
   StudioScene3dDeviceCapabilities,
-} from "../scene3d/studio-scene3d-runtime-policy";
+} from "../scene-3d/core-runtime/studio-scene3d-runtime-policy";
 import {
   planStudioScene3dRuntimeRecovery,
   type StudioScene3dRuntimeFailureKind,
   type StudioScene3dRuntimeRecoveryPlan,
-} from "../scene3d/studio-scene3d-runtime-recovery";
+} from "../scene-3d/core-runtime/studio-scene3d-runtime-recovery";
 
 export type StudioBg3dProfessionalRuntimeStatus = "ready" | "review" | "blocked";
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { planStudioPerformance } from "../studio-performance-budget";
+import { planStudioPerformance } from "../workspace/performance-budget";
 
 const DEVICE = Object.freeze({
   memoryBudgetBytes: 512 * 1024 * 1024,

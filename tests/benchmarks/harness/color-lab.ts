@@ -7,7 +7,7 @@
  *
  *   (a) canvaskit-wasm 의 색공간 변환 (MakeRasterDirectSurface P3 서피스 / readPixels
  *       dstColorSpace 변환 — 어떤 표면이 실측 가능한지 이 랩이 실행으로 확정한다)
- *   (b) 스튜디오 자체 변환 (src/domains/creator/studio-highbit-transfer.ts 의 EOTF/OETF +
+ *   (b) 스튜디오 자체 변환 (src/domains/creator/workspace/highbit-transfer.ts 의 EOTF/OETF +
  *       studio-highbit-colorspace.ts 의 선형 개멋 행렬 합성 — studioHighBitSurfaceToBytes
  *       가 쓰는 실제 합성 경로)
  *
@@ -31,11 +31,11 @@ import { pathToFileURL } from "node:url";
 
 import { loadCanvasKitNode } from "@toonstudio/studio-engine-skia/node";
 
-import { convertStudioHighBitLinearGamut } from "../../../apps/web/src/domains/creator/studio-highbit-colorspace";
+import { convertStudioHighBitLinearGamut } from "../../../apps/web/src/domains/creator/workspace/highbit-colorspace";
 import {
   studioHighBitLinearToSrgb,
   studioHighBitSrgbToLinear,
-} from "../../../apps/web/src/domains/creator/studio-highbit-transfer";
+} from "../../../apps/web/src/domains/creator/workspace/highbit-transfer";
 
 import type { CanvasKit, Surface } from "canvaskit-wasm";
 
@@ -722,8 +722,8 @@ async function main(): Promise<void> {
     },
     grid: { steps: GRID_STEPS, colors: gridColors.length, codes: [...GRID_CODES] },
     studioTargets: [
-      "apps/web/src/domains/creator/studio-highbit-transfer.ts (studioHighBitSrgbToLinear / studioHighBitLinearToSrgb)",
-      "apps/web/src/domains/creator/studio-highbit-colorspace.ts (convertStudioHighBitLinearGamut — STUDIO_HIGHBIT_SRGB_TO_DISPLAY_P3 / _DISPLAY_P3_TO_SRGB)",
+      "apps/web/src/domains/creator/workspace/highbit-transfer.ts (studioHighBitSrgbToLinear / studioHighBitLinearToSrgb)",
+      "apps/web/src/domains/creator/workspace/highbit-colorspace.ts (convertStudioHighBitLinearGamut — STUDIO_HIGHBIT_SRGB_TO_DISPLAY_P3 / _DISPLAY_P3_TO_SRGB)",
     ],
     measurements: {
       quantization8bitFloorDeltaE00: roundStats(quantizationFloor),

@@ -4,7 +4,7 @@ import {
   createStudioPublishReceipt,
   projectStudioPublishReceiptCommunity,
   studioPublishReceiptFileName,
-} from "../studio-publish-receipt-data";
+} from "../publishing/publish-receipt-data";
 
 import {
   createDefaultCreatorCommunityMetadata,

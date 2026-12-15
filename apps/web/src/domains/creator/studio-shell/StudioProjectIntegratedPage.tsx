@@ -5,7 +5,7 @@ import { useLocation, useParams } from "react-router-dom";
 import { Container } from "@/shared/components/section";
 import { useI18n } from "@/shared/lib/i18n";
 import { lazyRetry } from "@/shared/lib/lazy-retry";
-import { readStudioLaunchDensity } from "../studio-launch-mode";
+import { readStudioLaunchDensity } from "../workspace/launch-mode";
 
 import {
   resolveStudioProjectView,
@@ -28,7 +28,7 @@ import {
   downloadProjectIntegratedIntegrityCsv,
 } from "./studio-project-integrated-csv";
 import { studioVirtualSpaceReviewSubjectFromLocation } from "../virtual-space/studio-virtual-space-review-invitation";
-import { studioReviewResolutionRequestFromLocation } from "../review-resolution/studio-review-resolution-route";
+import { studioReviewResolutionRequestFromLocation } from "../review/resolution/studio-review-resolution-route";
 import { StudioProductionToolchainPanel } from "../toolchain/StudioProductionToolchainPanel";
 import { StudioSeriesKitPanel } from "./StudioSeriesKitPanel";
 import {
@@ -63,19 +63,19 @@ const StudioPinnedReviewPanel = lazyRetry(async () => {
 
 // 투고 패키지는 ZIP·PDF 작성 코드를 끌고 오므로 '만든 파일' 보기를 열 때만 불러온다.
 const StudioSubmissionPackagePanel = lazyRetry(async () => {
-  const module = await import("../submission-package/StudioSubmissionPackagePanel");
+  const module = await import("../publishing/submission-archive/StudioSubmissionPackagePanel");
   return { default: module.StudioSubmissionPackagePanel };
 }, "StudioSubmissionPackagePanel");
 
 // 화수 일괄 납품 패키지는 플랫폼 슬라이스·Rights BOM 증명서·ZIP 생성 코드를 포함하므로 출고 섹션에서만 지연 로드한다.
 const StudioEpisodeDeliveryPackPanel = lazyRetry(async () => {
-  const module = await import("../delivery-pack/StudioEpisodeDeliveryPackPanel");
+  const module = await import("../publishing/delivery-archive/StudioEpisodeDeliveryPackPanel");
   return { default: module.StudioEpisodeDeliveryPackPanel };
 }, "StudioEpisodeDeliveryPackPanel");
 
 // KAISTORY 만화 제작·다국어 검수·학습카드 워크벤치 (conti · design · editor · story 통합 표면).
 const StudioKaistoryProductionWorkbench = lazyRetry(async () => {
-  const module = await import("../kaistory/StudioKaistoryProductionWorkbench");
+  const module = await import("../episode-conti-composer/StudioContiProductionWorkbench");
   return { default: module.StudioKaistoryProductionWorkbench };
 }, "StudioKaistoryProductionWorkbench");
 
@@ -87,7 +87,7 @@ const StudioDesignPlatformWorkbench = lazyRetry(async () => {
 
 // ArtCraft 제작 앱 15종 스위트 통합 표면.
 const StudioArtCraftSuiteWorkbench = lazyRetry(async () => {
-  const module = await import("../artcraft-suite");
+  const module = await import("../artcraft-tools");
   return { default: module.StudioArtCraftSuiteWorkbench };
 }, "StudioArtCraftSuiteWorkbench");
 
@@ -102,12 +102,12 @@ const StudioWebtoonProductionCompanion = lazyRetry(async () => {
 }, "StudioWebtoonProductionCompanion");
 
 const DeadlineBatchAndGpuRouterPanel = lazyRetry(async () => {
-  const module = await import("../studio-batch-recipe-and-hybrid-gpu-router/DeadlineBatchAndGpuRouterPanel");
+  const module = await import("../batch-gpu-checkpoint-router/DeadlineBatchAndGpuRouterPanel");
   return { default: module.DeadlineBatchAndGpuRouterPanel };
 }, "DeadlineBatchAndGpuRouterPanel");
 
 const TransmediaProtectionGlobalPrintPanel = lazyRetry(async () => {
-  const module = await import("../studio-transmedia-c2pa-rtl-a11y-print/TransmediaProtectionGlobalPrintPanel");
+  const module = await import("../transmedia-c2pa-print/TransmediaProtectionGlobalPrintPanel");
   return { default: module.TransmediaProtectionGlobalPrintPanel };
 }, "TransmediaProtectionGlobalPrintPanel");
 
@@ -137,7 +137,7 @@ const StudioRoleSpecializedCockpitPanel = lazyRetry(async () => {
 }, "StudioRoleSpecializedCockpitPanel");
 
 const StudioOrgUniverseVaultPanel = lazyRetry(async () => {
-  const module = await import("../org-universe-and-asset-vault/StudioOrgUniverseVaultPanel");
+  const module = await import("../organization-asset-vault/StudioOrgUniverseVaultPanel");
   return { default: module.StudioOrgUniverseVaultPanel };
 }, "StudioOrgUniverseVaultPanel");
 
@@ -171,9 +171,9 @@ function ProjectWorkflowIntegrityDisclosure({
     setErrorText(null);
     try {
       const [integrityMod, graphAdapterMod, archiveMod] = await Promise.all([
-        import("../studio-workflow/studio-workflow-integrity"),
-        import("../studio-platform/studio-project-graph-adapter"),
-        import("../studio-workflow/studio-project-archive-v3"),
+        import("../workflow-automation/studio-workflow-integrity"),
+        import("../platform-runtime/studio-project-graph-adapter"),
+        import("../workflow-automation/studio-project-archive"),
       ]);
       const now = new Date().toISOString();
       const coordinates = {

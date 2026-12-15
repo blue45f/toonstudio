@@ -31,7 +31,7 @@ not newly admitted destructive scene commands.
 
 ## State and resource ownership
 
-- `scene3d/integration/scene3d-inplace-controller.ts` is renderer-neutral. It owns one active source
+- `scene-3d/core-runtime/integration/scene3d-inplace-controller.ts` is renderer-neutral. It owns one active source
   binding, not scene data or a second history store.
 - Source snapshots bind entity ID, source digest/size, document revision, selection-change epoch,
   modal session, renderer identity and cache identity. Local-file input clears the scene binding.

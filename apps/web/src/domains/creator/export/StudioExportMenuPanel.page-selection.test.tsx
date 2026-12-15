@@ -16,14 +16,14 @@ const encoders = vi.hoisted(() => ({
   verified: vi.fn(async () => ({ blob: new Blob(["zip"]), fileName: "test.zip", manifest: { pageCount: 3 } })),
 }));
 
-vi.mock("../studio-cbz-interchange", () => ({ buildStudioCbzBlob: encoders.cbz }));
+vi.mock("../workspace/cbz-interchange", () => ({ buildStudioCbzBlob: encoders.cbz }));
 vi.mock("./studio-download-package", () => ({ buildStudioDownloadPackage: encoders.verified }));
 vi.mock("./studio-pdf-export", async (original) => ({
   ...await original<typeof import("./studio-pdf-export")>(),
   exportPagesToPdf: encoders.pdf,
 }));
-vi.mock("../studio-pdf-contact-sheet", async (original) => ({
-  ...await original<typeof import("../studio-pdf-contact-sheet")>(),
+vi.mock("./pdf-contact-sheet", async (original) => ({
+  ...await original<typeof import("./pdf-contact-sheet")>(),
   exportContactSheetPdf: encoders.contact,
 }));
 vi.mock("./studio-export-presets", async (original) => ({

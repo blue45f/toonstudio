@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { studioLiveTransformPreviewBlockedForElement } from "../studio-live-transform-preview-eligibility";
-import { STUDIO_WEB_DRAWING_ALL_BRUSH_IDS } from "../studio-web-drawing-stroke-bridge";
+import { studioLiveTransformPreviewBlockedForElement } from "./live-transform-preview-eligibility";
+import { STUDIO_WEB_DRAWING_ALL_BRUSH_IDS } from "../workspace/web-drawing-stroke-bridge";
 
 import type { El } from "../studio-element-model";
 

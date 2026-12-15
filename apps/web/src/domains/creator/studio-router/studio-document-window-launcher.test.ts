@@ -6,7 +6,7 @@ import {
   openStudioDocumentWorkspace,
   studioDocumentWindowFeatures,
   studioDocumentWindowName,
-} from "../studio-document-window-launcher";
+} from "../project/document-window-launcher";
 
 function popup() {
   const replace = vi.fn();

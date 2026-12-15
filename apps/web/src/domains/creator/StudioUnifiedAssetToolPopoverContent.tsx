@@ -10,25 +10,25 @@ import { insertStudioAssetWithBundleCredit, studioBundleSourceCreditProperties }
 import { StudioUnifiedAssetWorkspace } from "./StudioUnifiedAssetWorkspace";
 import { CANVAS_W } from "./studio-assets";
 import { BG_SCENES } from "./studio-bg-scenes";
-import { BG_SCENES_EXTRA } from "./studio-bg-scenes-extra";
-import { elBounds } from "./studio-element-geometry";
-import { listStudioElementLibrary } from "./studio-elements-catalog";
+import { BG_SCENES_EXTRA } from "./workspace/bg-scenes-extra";
+import { elBounds } from "./workspace/element-geometry";
+import { listStudioElementLibrary } from "./workspace/elements-catalog";
 import {
   decorateStudioGenerated2dAsset,
   STUDIO_GENERATED_BG_SCENES,
   STUDIO_GENERATED_ELEMENT_ITEMS,
-} from "./studio-generated-2d-catalog";
+} from "./workspace/generated-2d-catalog";
 import { createCanvasImageElement } from "./studio-image-placement";
 import {
   resolveStudioInsertPlacement,
   type StudioInsertActionId,
   type StudioInsertPlacementMode,
-} from "./studio-insert-hub-model";
-import { SCENE_TEMPLATES } from "./studio-scene-templates";
+} from "./workspace/insert-hub-model";
+import { SCENE_TEMPLATES } from "./workspace/scene-templates";
 import {
   buildStudioUnifiedAssetCatalog,
   type StudioUnifiedAssetItem,
-} from "./studio-unified-asset-catalog";
+} from "./workspace/unified-asset-catalog";
 
 import type { StudioToolBeltContentProps } from "./StudioToolBeltContent";
 

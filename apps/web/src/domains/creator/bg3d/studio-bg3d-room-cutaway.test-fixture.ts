@@ -2,7 +2,7 @@ import * as THREE from "three";
 
 import { planStudioBg3dRoomBuild } from "./studio-bg3d-room-builder";
 
-import type { BgPrimitive } from "../studio-background-3d-metadata";
+import type { BgPrimitive } from "../workspace/background-3d-metadata";
 
 /**
  * 방 빌더가 만든 방을 three 메시로 옮긴 시험용 장면. 자동 단면이 카메라 쪽 벽을 visible:false 로 만든 것까지

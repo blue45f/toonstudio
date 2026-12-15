@@ -3,8 +3,8 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { mobileFullEditNoticeStorageKey } from "../mobile-full-edit-notice-storage";
-import { resolveStudioMobileTouchPlan, STUDIO_TOUCH_NARROW_QUERY, STUDIO_TOUCH_TABLET_QUERY } from "../studio-mobile-touch-flow";
+import { mobileFullEditNoticeStorageKey } from "../hardware/mobile-full-edit-notice-storage";
+import { resolveStudioMobileTouchPlan, STUDIO_TOUCH_NARROW_QUERY, STUDIO_TOUCH_TABLET_QUERY } from "../hardware/mobile-touch-flow";
 
 import { MobileFullEditNotice } from "./MobileFullEditNotice";
 import { requestStudioMobileDeviceGuide } from "./mobile-device-guide-channel";

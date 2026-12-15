@@ -6,8 +6,8 @@ import {
 } from "./studio-skia-camera-continuity";
 import { useLayoutEffect, useRef, useState } from "react";
 import type { SkiaDocumentRenderer } from "@toonstudio/studio-engine-skia";
-import type { StudioSkiaDocumentPresentationCandidate } from "../studio-skia-committed-ink-bridge";
-import type { StudioLiveTransformDraftStore } from "../studio-live-transform-draft-store";
+import type { StudioSkiaDocumentPresentationCandidate } from "./skia-committed-ink-bridge";
+import type { StudioLiveTransformDraftStore } from "../live/live-transform-draft-store";
 import { createStudioSkiaDocumentProjector } from "./studio-skia-document-plan";
 import { projectStudioSkiaLiveTransformElements } from "./studio-skia-live-transform-projection";
 import type { StudioSkiaSpecialistDocumentProjection } from "./studio-skia-specialist-document-projection";

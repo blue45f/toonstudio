@@ -22,20 +22,20 @@
 
 | 파일 | 역할 |
 |---|---|
-| `src/domains/creator/character-shaper/useCharacterShaperHistory.ts` | 60단계 라벨+스냅샷 스택(순수 함수 + 훅) |
-| `src/domains/creator/character-shaper/useCharacterShaperBinding.ts` | `CharacterShaperBinding` 구현 — 파생·커밋·되돌리기·비교·색 |
-| `src/domains/creator/character-shaper/StudioCharacterShaper.tsx` | 컨트롤러 + 바인딩 + 셸(또는 고급 편집) 마운트 |
-| `src/domains/creator/character-shaper/CharacterShaperBlenderPackage.tsx` | Blender 캐릭터 패키지 진입점(체형 슬롯 ▸ 정밀 제작) |
-| `src/domains/creator/studio-workspace-route.ts` · `studio-router/studio-route-manifest.ts` | `character` 표면 + 매니페스트 패턴 |
-| `src/domains/creator/studio-interactive-3d-surface.ts` | 3D 렌더러 승인 — 셰이퍼가 레거시 포저보다 우선 |
+| `src/domains/creator/character-platform/sculpt-workspace/useCharacterSculptHistory.ts` | 60단계 라벨+스냅샷 스택(순수 함수 + 훅) |
+| `src/domains/creator/character-platform/sculpt-workspace/useCharacterSculptBinding.ts` | `CharacterShaperBinding` 구현 — 파생·커밋·되돌리기·비교·색 |
+| `src/domains/creator/character-platform/sculpt-workspace/StudioCharacterSculpt.tsx` | 컨트롤러 + 바인딩 + 셸(또는 고급 편집) 마운트 |
+| `src/domains/creator/character-platform/sculpt-workspace/CharacterSculptBlenderPackage.tsx` | Blender 캐릭터 패키지 진입점(체형 슬롯 ▸ 정밀 제작) |
+| `src/domains/creator/project/workspace-route.ts` · `studio-router/studio-route-manifest.ts` | `character` 표면 + 매니페스트 패턴 |
+| `src/domains/creator/workspace/interactive-3d-surface.ts` | 3D 렌더러 승인 — 셰이퍼가 레거시 포저보다 우선 |
 | `src/domains/creator/StudioCuttoonEditorHost.tsx` | `characterShaperOpen` 상태·메뉴 오프너·라우트 분기·표면 동기화·프롭 전달·튜토리얼 액션 |
 | `src/domains/creator/StudioLazyPanelStack.tsx` · `StudioThreeDPreviewPanelStack.tsx` · `studio-page-lazy-ui.ts` | 지연 마운트(포저와 동일한 `onInsert`/`onClose` 정리) |
 | `src/domains/creator/studio-cuttoon-editor/*` | 세션 백 필드와 툴레일 입력 배선 |
 | `src/domains/creator/studio-command-catalog.ts` · `studio-main-menu-*` | `insert.character-shaper` 명령 + `3D ▸ 캐릭터 셰이퍼` 메뉴 |
 | `src/domains/creator/StudioLeftToolRail.tsx` · `studio-app-settings.ts` · `studio-chrome-ia-map.ts` · `editor-client/studio-left-tool-rail-client.ts` | 툴레일 런처(`character-shaper`) |
-| `src/domains/creator/studio-search-corpus.ts` | 통합 검색 패널 항목(셰이퍼·캐릭터 만들기·프리셋…) |
+| `src/domains/creator/workspace/search-corpus.ts` | 통합 검색 패널 항목(셰이퍼·캐릭터 만들기·프리셋…) |
 | `components/command-palette-data.ts` · `components/command-palette.tsx` | ⌘K 스튜디오 도구 + `/shaper` 페이지, 단축키 없는 도구의 라우트 이동 |
-| `src/domains/creator/studio-feature-tutorials.ts` · `studio-feature-tutorial-en-fallbacks.ts` | `character-shaper` 튜토리얼 + 영어 안전 문구 |
+| `src/domains/creator/workspace/feature-tutorials.ts` · `studio-feature-tutorial-en-fallbacks.ts` | `character-shaper` 튜토리얼 + 영어 안전 문구 |
 | `docs/studio/character-shaper.md` · `STUDIO_MANUAL.md` · `README.md` | 문서 |
 
 ## 3. 설계 결정 세 가지
@@ -58,7 +58,7 @@
 
 ```bash
 pnpm exec vitest run src/domains/creator/character-shaper \
-  src/domains/creator/studio-router src/domains/creator/studio-workspace-route.test.ts
+  src/domains/creator/studio-router src/domains/creator/project/workspace-route.test.ts
 # → 32 files / 386 tests pass
 
 pnpm exec vitest run \
@@ -68,7 +68,7 @@ pnpm exec vitest run \
   src/domains/creator/studio-main-menu-group-spec.test.ts \
   src/domains/creator/studio-main-menu-localization.test.ts \
   src/domains/creator/studio-chrome-ia-map.test.ts \
-  src/domains/creator/studio-primary-action-reachability.test.ts \
+  src/domains/creator/workspace/primary-action-reachability.test.ts \
   src/domains/creator/studio-app-settings.test.ts \
   src/domains/creator/StudioLeftToolRail.test.tsx \
   src/domains/creator/editor-client/studio-left-tool-rail-client.test.ts \
@@ -84,20 +84,20 @@ pnpm exec vitest run \
 
 pnpm exec vitest run \
   src/domains/creator/studio-host-architecture-ratchet.test.ts \
-  src/domains/creator/studio-lazy-panel-stack-boundary.test.ts \
-  src/domains/creator/studio-left-tool-rail-boundary.test.ts \
-  src/domains/creator/studio-tool-belt-content-boundary.test.ts \
+  src/domains/creator/workspace/lazy-panel-stack-boundary.test.ts \
+  src/domains/creator/workspace/left-tool-rail-boundary.test.ts \
+  src/domains/creator/workspace/tool-belt-content-boundary.test.ts \
   src/domains/creator/studio-main-menu-groups-boundary.test.ts \
   src/domains/creator/studio-menu-shipped-surface-entry-points.test.ts \
-  src/domains/creator/studio-creative-modes-surface-boundary.test.ts \
-  src/domains/creator/studio-optional-ui-bundle-boundary.test.ts \
-  src/domains/creator/studio-page-tool-transition-boundary.test.ts \
-  src/domains/creator/studio-menubar-content-boundary.test.ts \
-  src/domains/creator/studio-menu-session-model-boundary.test.ts \
+  src/domains/creator/workspace/creative-modes-surface-boundary.test.ts \
+  src/domains/creator/workspace/optional-ui-bundle-boundary.test.ts \
+  src/domains/creator/project/page-tool-transition-boundary.test.ts \
+  src/domains/creator/inspector/menubar-content-boundary.test.ts \
+  src/domains/creator/workspace/menu-session-model-boundary.test.ts \
   src/domains/creator/StudioMenubarContent.test.tsx \
   src/domains/creator/scene-3d/studio-3d-insert-controller-boundary.test.ts \
   src/domains/creator/vrm/studio-vrm-character-workshop-boundary.test.ts \
-  src/domains/creator/CharacterShaperLandingPage.test.tsx
+  src/domains/creator/CharacterSculptLandingPage.test.tsx
 # → 15 files / 200 tests pass
 
 pnpm exec eslint --max-warnings=0 <변경 파일 전부>   # → 0 problems

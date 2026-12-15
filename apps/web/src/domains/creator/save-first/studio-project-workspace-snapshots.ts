@@ -6,12 +6,12 @@ import {
 import {
   createStudioAutosaveOpfsSession,
   type StudioAutosaveOpfsReadResult,
-} from "../studio-autosave-opfs-session";
+} from "../storage/autosave-opfs-session";
 import type {
   StudioAutosaveSqlitePort,
   StudioAutosaveSqliteReadResult,
-} from "../studio-autosave-sqlite-store";
-import type { StudioProjectDocumentEntry } from "../studio-project-document-store";
+} from "../storage/autosave-sqlite-store";
+import type { StudioProjectDocumentEntry } from "../project/project-document-store";
 
 export const STUDIO_PROJECT_WORKSPACE_INDEX_ENTRY = "documents/index.json";
 
@@ -128,7 +128,7 @@ function browserCandidate(
 async function optionalSqliteStore(): Promise<StudioAutosaveSqlitePort | null> {
   try {
     const { acquireStudioAutosaveSqliteStore } = await import(
-      "../studio-autosave-sqlite-store"
+      "../storage/autosave-sqlite-store"
     );
     return await acquireStudioAutosaveSqliteStore();
   } catch {

@@ -344,7 +344,7 @@ export function createStudioAutosaveOpfsBrowserHarnessSource(
 ): string {
   const sessionImport = browserHarnessImport(
     repositoryRoot,
-    "apps/web/src/domains/creator/studio-autosave-opfs-session.ts",
+    "apps/web/src/domains/creator/storage/autosave-opfs-session.ts",
   );
   const autosaveImport = browserHarnessImport(
     repositoryRoot,
@@ -352,11 +352,11 @@ export function createStudioAutosaveOpfsBrowserHarnessSource(
   );
   const sqliteStoreImport = browserHarnessImport(
     repositoryRoot,
-    "apps/web/src/domains/creator/studio-autosave-sqlite-store.ts",
+    "apps/web/src/domains/creator/storage/autosave-sqlite-store.ts",
   );
   const sqliteRuntimeImport = browserHarnessImport(
     repositoryRoot,
-    "apps/web/src/domains/creator/studio-local-database-runtime.ts",
+    "apps/web/src/domains/creator/workspace/local-database-runtime.ts",
   );
   return `
 globalThis.__zod_globalConfig ??= {};

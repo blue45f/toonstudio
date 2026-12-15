@@ -99,7 +99,7 @@ if (/\{prop\.emoji\}/.test(scenePropPanel)) {
 }
 
 const highFidelityEmojiGuards = [
-  ["apps/web/src/domains/creator/StudioHandPosePanel.tsx", /🔴|✋/u, "hand-pose controls"],
+  ["apps/web/src/domains/creator/workspace/StudioHandPosePanel.tsx", /🔴|✋/u, "hand-pose controls"],
   ["apps/web/src/domains/creator/scene-3d/StudioMannequinPoserPanel.tsx", /🔒|🔓|🖐|😀|↔️/u, "mannequin controls"],
   ["apps/web/src/domains/creator/vrm/StudioVrmCharacterLibraryPanel.tsx", /💡/u, "VRM library guidance"],
   ["apps/web/src/shared/components/SiteBackgroundMusicPlayer.tsx", /preset\.emoji/u, "site BGM native select"],

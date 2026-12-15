@@ -3,8 +3,8 @@ import { describe, expect, it } from "vitest";
 import {
   createStudioLowLatencyPointerIngest,
   type StudioLowLatencyPointerEventLike,
-} from "../studio-lowlatency-ingest-adapter";
-import { studioLowLatencyStrokeGeometry } from "../studio-lowlatency-sample-merge";
+} from "../workspace/lowlatency-ingest-adapter";
+import { studioLowLatencyStrokeGeometry } from "../workspace/lowlatency-sample-merge";
 
 interface FakePointerEvent extends StudioLowLatencyPointerEventLike {
   pointerId: number;

@@ -7,7 +7,7 @@ import {
   findPhotoWebtoonPreset,
   resetPhotoWebtoonPreset,
   type PhotoWebtoonPreset,
-} from "../studio-photo-webtoon-preset";
+} from "../workspace/photo-webtoon-preset";
 
 import type { ImageFilterFields } from "../render/studio-konva-filter-fields";
 

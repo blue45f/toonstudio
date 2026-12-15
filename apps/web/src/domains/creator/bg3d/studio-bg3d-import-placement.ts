@@ -1,14 +1,14 @@
 import { resolveStudio3dUploadLimitPolicy } from "../import-safety/studio-3d-upload-limit-policy";
-import { createBgCustomModelInstance, type BgCustomModelInstance } from "../studio-background-3d-model";
+import { createBgCustomModelInstance, type BgCustomModelInstance } from "../workspace/background-3d-model";
 import type {
   StudioGeneric3dClassification,
   StudioGeneric3dSourceFormat,
-} from "../studio-generic-3d-model-mode";
+} from "../workspace/generic-3d-model-mode";
 import {
   normalizeStudioGeneric3dClassification,
   normalizeStudioGeneric3dSourceFormat,
   parseStudioGeneric3dWorkflowMetadata,
-} from "../studio-generic-3d-workflow-metadata";
+} from "../workspace/generic-3d-workflow-metadata";
 import type { Bg3dModelUploadSource } from "./bg3d-model-library";
 import type { StudioBg3dGlbValidationPolicy } from "./studio-bg3d-device-quality";
 import { applyStudioBg3dImageCharacterDefaults, readStudioBg3dImageCharacterSource } from "./studio-bg3d-image-character-source";

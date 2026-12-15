@@ -13,7 +13,7 @@ import {
   studioAssetFavoriteStorageKey,
   toggleStudioAssetFavorite,
   type StudioAssetFavoriteState,
-} from "../studio-asset-favorites";
+} from "./asset-favorites";
 
 function memoryStorage(initial: Record<string, string> = {}) {
   const values = new Map(Object.entries(initial));

@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createStudioOpfsAssetStore } from "../studio-opfs-asset-store";
+import { createStudioOpfsAssetStore } from "../storage/opfs-asset-store";
 import { createStudioOpfsMemoryFileSystem } from "../studio-opfs-filesystem";
 import { createGeneratedVideoProjectRepository } from "../generative/generated-video-project-storage";
 import { generatedVideoProjectScopeKey } from "../generative/generated-video-project";
-import { clearPlotrMemoryStoreForTest, createEmptyPlotrDocument, loadPlotrDocument, plotrStorageKey, savePlotrDocument, stageNewPlotrDocument } from "../planning/plotr/plotr-device-store";
-import type { StudioAsyncKeyValueStore } from "../studio-local-database";
+import { clearPlotrMemoryStoreForTest, createEmptyPlotrDocument, loadPlotrDocument, plotrStorageKey, savePlotrDocument, stageNewPlotrDocument } from "../planning/story-beats/story-beat-device-store";
+import type { StudioAsyncKeyValueStore } from "../workspace/local-database";
 import { BACKUP_SCOPE, BACKUP_VIDEO_SOURCE, backupAudio, backupVideo } from "./personal-cloud-backup-test-fixtures";
 
 const storyDisk = vi.hoisted(() => ({ values: new Map<string, string>(), writes: 0, fail: false, corruptReadback: false, hold: null as Promise<void> | null }));

@@ -284,7 +284,7 @@ CPU 4x 스로틀:
 ### 추가로 기록해 둘 것 (Top 5 밖, 저비용 개선)
 - **`pencil`은 pointerdown에 아무 점도 찍지 않는다** (400ms 내 변화 픽셀 0, 최대 채널 델타 2).
   탭 = 무반응으로 체감된다. 원인은 hokusai 라우팅이 아니라 리테인드 렌더러의 기하 정의다 —
-  `src/domains/creator/studio-retained-media-pressure.ts:252-261`이 `sourcePointCount < 2`이면
+  `src/domains/creator/workspace/retained-media-pressure.ts:252-261`이 `sourcePointCount < 2`이면
   `segments: []`를 반환하고, `StudioDrawNode.tsx:1636-1638`의 셀 순회 본문이 한 번도 실행되지 않는다.
   레거시 분기도 좌표 1쌍짜리 `<Line>`이라 `moveTo`만 있고 stroke가 없다.
   반면 `oil`(`planOilBrushDabs`, `StudioDrawNode.tsx:2013-2020`)과 `charcoal`(dry-media dab)은

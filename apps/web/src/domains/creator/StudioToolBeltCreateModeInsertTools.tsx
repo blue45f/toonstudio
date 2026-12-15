@@ -14,18 +14,18 @@ import {
   STUDIO_ICON_SIZE,
   STUDIO_ICON_STROKE,
   StudioToolbarDivider,
-} from "./studio-chrome-ui";
+} from "./workspace/chrome-ui";
 import { STUDIO_FLOATING_MENU_LAYOUTS } from "./studio-floating-menu-layouts";
-import { writeStudioInsertDragPayload } from "./studio-insert-drag-writer";
+import { writeStudioInsertDragPayload } from "./workspace/insert-drag-writer";
 import { studioToolButtonClass } from "./studio-panel-ui";
 import {
   LazyStudioBubbleToolPopoverBody,
   preloadStudioAssetToolPopoverBody,
   preloadStudioBubbleToolPopoverBody,
-} from "./studio-tool-belt-lazy-ui";
-import { LazyStudioColorPopover } from "./StudioLazyColorPopover";
+} from "./workspace/tool-belt-lazy-ui";
+import { LazyStudioColorPopover } from "./workspace/StudioLazyColorPopover";
 import { StudioPanelLoading } from "./StudioLazySurfaceFallback";
-import { StudioToolHintTarget } from "./StudioToolHint";
+import { StudioToolHintTarget } from "./inspector/StudioToolHint";
 
 import type {
   StudioToolBeltContentProps,

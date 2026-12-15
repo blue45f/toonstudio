@@ -1,4 +1,4 @@
-import type { StudioOpfsRecoveryJournalIdentity } from "../../../studio-opfs-recovery-journal";
+import type { StudioOpfsRecoveryJournalIdentity } from "../../../storage/opfs-recovery-journal";
 
 export const HISTORY_RECOVERY_ENGINE_VERSION = "studio-pages-history-command-journal-1";
 export const HISTORY_RECOVERY_DOCUMENT_VERSION = 1;

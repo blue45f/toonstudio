@@ -10,9 +10,9 @@ import {
   levelsKonvaFilter,
   normalizeLevels,
   type LevelsParams,
-} from "../studio-levels";
+} from "../workspace/levels";
 
-import type { StudioImageDataLike } from "../studio-filters";
+import type { StudioImageDataLike } from "../filter/filters";
 
 // ---- 테스트용 가짜 ImageData 빌더 ----
 

@@ -584,7 +584,7 @@ async function withFallback<T>(call: () => Promise<T>, local: T, dailyLimit = 10
       {
         feature: t("스튜디오 · 스톡 이미지 검색(Unsplash)", "Studio · stock image search (Unsplash)"),
         role: t("사용자 본인의 Access Key를 탭 sessionStorage 에만 두고 api.unsplash.com을 브라우저가 직접 호출합니다. 키는 서버를 거치지 않습니다.", "The user's own access key stays in tab sessionStorage and the browser calls api.unsplash.com directly. The key never goes through our server."),
-        paths: ["apps/web/src/domains/creator/studio-stock-image-client.ts"],
+        paths: ["apps/web/src/domains/creator/workspace/stock-image-client.ts"],
         route: "/studio",
       },
       {
@@ -595,7 +595,7 @@ async function withFallback<T>(call: () => Promise<T>, local: T, dailyLimit = 10
       {
         feature: t("운영 응답 헤더 검사", "Production response-header check"),
         role: t("connect-src 허용 목록과 Permissions-Policy를 배포 설정에 두고, 스크립트가 unsafe-eval 부재와 connect-src의 느슨함을 검사합니다.", "The connect-src allowlist and Permissions-Policy live in deploy config, and a script checks for the absence of unsafe-eval and for a too-open connect-src."),
-        paths: ["config/http-response-headers.json", "scripts/verify-static-csp.mjs"],
+        paths: ["config/http-response-headers.json", "scripts/verify-static-illustration.mjs"],
       },
     ],
     samples: [
@@ -625,10 +625,10 @@ assertConnectSrc(csp, ["https://api.artic.edu"]); //~ 통과 ## passes
 console.log(directive(csp, "connect-src").includes("https://ipfs.io")); //~ false: 목록에 없으니 브라우저가 막는다 ## false: not listed, so the browser blocks it
 `),
         explain: t(
-          "scripts/verify-static-csp.mjs의 connect-src 검사 아이디어를 줄인 예제입니다. 실제 스크립트는 통째로 여는 https:·wss: 를 거절하고, 'self'·blob: 각 1개, 실시간 서버와 분석 비콘의 정확한 오리진, Supabase 단일 오리진까지 확인합니다.",
+          "scripts/verify-static-illustration.mjs의 connect-src 검사 아이디어를 줄인 예제입니다. 실제 스크립트는 통째로 여는 https:·wss: 를 거절하고, 'self'·blob: 각 1개, 실시간 서버와 분석 비콘의 정확한 오리진, Supabase 단일 오리진까지 확인합니다.",
           "A reduction of the connect-src checks in scripts/verify-static-csp.mjs. The real script rejects the wide-open https: and wss: schemes and also verifies 'self' and exactly one blob:, the exact realtime and analytics beacon origins, and a single Supabase origin.",
         ),
-        source: "scripts/verify-static-csp.mjs",
+        source: "scripts/verify-static-illustration.mjs",
         verify: "types",
       },
     ],

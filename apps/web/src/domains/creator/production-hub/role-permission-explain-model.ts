@@ -3,7 +3,7 @@ import type { TeamWorkspaceRole } from "@toonstudio/contracts/production-workspa
 import type {
   StudioTeamCapabilities,
   StudioTeamRole,
-} from "../studio-team-client";
+} from "../workspace/team-client";
 import type { BilingualLabel } from "./production-labels";
 
 /**

@@ -7,9 +7,9 @@ import {
   BRUSH_PRESETS,
   STUDIO_BRUSH_RENDER_FAMILY,
   resolveStudioBrushRenderFamily,
-} from "../studio-brush";
-import { listStudioBrushTrayItems } from "../studio-creative-ux";
-import { loadStudioPerfectFreehandStroker } from "../studio-perfect-freehand";
+} from "./brush";
+import { listStudioBrushTrayItems } from "../workspace/creative-ux";
+import { loadStudioPerfectFreehandStroker } from "../workspace/perfect-freehand";
 
 import {
   filterStudioBrushCatalogItems,

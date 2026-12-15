@@ -10,13 +10,13 @@ import {
 } from "@toonstudio/studio-project-model";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { openStudioLocalDatabase } from "../studio-local-database";
-import { SqliteJournalStore, createSqliteJournalStore } from "../studio-sqlite-journal-store";
+import { openStudioLocalDatabase } from "../workspace/local-database";
+import { SqliteJournalStore, createSqliteJournalStore } from "../storage/sqlite-journal-store";
 
 import type {
   StudioLocalDatabase,
   StudioSqliteApiHandle,
-} from "../studio-local-database";
+} from "../workspace/local-database";
 import type { SceneNodeIR } from "@toonstudio/studio-project-model";
 
 /**

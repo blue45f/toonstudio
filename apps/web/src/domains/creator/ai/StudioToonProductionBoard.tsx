@@ -31,7 +31,7 @@ import {
   summarizeStudioToonProductionScenes,
 } from "./studio-toon-production-board";
 
-import type { ScenarioPreviewItem } from "../studio-scenario-layout";
+import type { ScenarioPreviewItem } from "../workspace/scenario-layout";
 
 export interface StudioToonProductionBoardProps {
   readonly items: readonly ScenarioPreviewItem[];

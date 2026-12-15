@@ -32,7 +32,7 @@ const sourcePaths = [
   "apps/web/src/domains/creator/generative/generated-video-edit.ts", "apps/web/src/domains/creator/generative/generated-video-media.ts",
   "apps/web/src/domains/creator/generative/generated-video-toonbridge.ts", "apps/web/src/domains/creator/toolchain/studio-toonbridge-client.ts",
   "apps/web/src/domains/creator/toolchain/studio-production-jobs.ts", "apps/web/src/domains/creator/export/studio-webcodecs-mp4-export.ts",
-  "apps/web/src/domains/creator/studio-webcodecs-mp4.ts", "tools/toonbridge/server.mjs", "tools/toonbridge/catalog.mjs",
+  "apps/web/src/domains/creator/timeline/webcodecs-mp4.ts", "tools/toonbridge/server.mjs", "tools/toonbridge/catalog.mjs",
   "tools/toonbridge/command-plans.mjs", "tools/toonbridge/file-integrity.mjs", "tools/toonbridge/job-receipts.mjs", "config/studio-production-toolchain.json",
 ];
 const hashes = async () => Object.fromEntries(await Promise.all(sourcePaths.map(async (name) => [name, await hashFile(path.join(root, name))])));

@@ -6,7 +6,7 @@ import studioMediaPipeVisionModuleWasmUrl from "@mediapipe/tasks-vision/vision_w
 import {
   loadStudioMediaPipeVisionModule,
   runStudioMediaPipeVisionTaskCreation,
-} from "../studio-mediapipe-vision-init-arbiter";
+} from "../workspace/mediapipe-vision-init-arbiter";
 import { createSha256Portable, sha256HexPortable } from "../studio-sha256";
 
 import {
@@ -27,7 +27,7 @@ import {
   type StudioVrmAvatarReferenceWorkerResponse,
 } from "./studio-vrm-avatar-reference-worker-protocol";
 
-import type { StudioMediaPipeVisionImageEmbedder as MediaPipeImageEmbedder } from "../studio-mediapipe-vision-init-arbiter";
+import type { StudioMediaPipeVisionImageEmbedder as MediaPipeImageEmbedder } from "../workspace/mediapipe-vision-init-arbiter";
 
 const scope = self as unknown as DedicatedWorkerGlobalScope;
 

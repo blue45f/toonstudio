@@ -1,10 +1,10 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { flushStudioDocumentInkForExport } from "../studio-capture-readiness";
+import { flushStudioDocumentInkForExport } from "../workspace/capture-readiness";
 import { serializeCanonicalStudioDocumentEnvelope } from "../studio-document-envelope";
 import { createStudioProjectArchiveOrchestration } from "../studio-project-archive-orchestration-runtime";
-import { createStudioProjectDocumentEnvelope } from "../studio-project-document";
-import { captureStudioProjectDocumentSession } from "../studio-project-document-session";
+import { createStudioProjectDocumentEnvelope } from "../project/project-document";
+import { captureStudioProjectDocumentSession } from "../project/project-document-session";
 
 import type { StudioProjectArchiveOrchestrationInput } from "../studio-project-archive-orchestration-runtime";
 import type { StudioProjectSnapshot } from "../studio-project-snapshot";

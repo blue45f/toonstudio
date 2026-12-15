@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { STUDIO_ADJUSTMENT_ENGINE_IDS } from "../studio-adjustment-stack";
+import { STUDIO_ADJUSTMENT_ENGINE_IDS } from "./adjustment-stack";
 
 import {
   STUDIO_FILTER_CATALOG,

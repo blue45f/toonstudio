@@ -1,4 +1,4 @@
-import { STUDIO_GPU_TERMINAL_RECEIPT_TIMEOUT_MS } from "../studio-page-shell-runtime";
+import { STUDIO_GPU_TERMINAL_RECEIPT_TIMEOUT_MS } from "../project/page-shell-runtime";
 
 import { studioLiveSourceJournalFailureReason } from "./studio-live-stroke-gpu-audit";
 import {
@@ -8,7 +8,7 @@ import {
 
 import type { StudioLiveStrokeGpuFailureReason } from "../live/studio-live-stroke-render-backend";
 import type { DrawEl } from "../studio-element-model";
-import type { StudioWebGpuCanvasHandle } from "../StudioWebGpuCanvas";
+import type { StudioWebGpuCanvasHandle } from "../workspace/StudioWebGpuCanvas";
 import type { StudioLiveStrokeGpuAudit, StudioLiveStrokeGpuAuditContext } from "./studio-live-stroke-gpu-audit";
 import type { StudioGpuLiveSourceJournalIdentity, StudioGpuLiveSourceJournalState } from "./studio-webgpu-live-source-journal";
 import type { MutableRefObject } from "react";

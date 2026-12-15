@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { projectStudioPointCommentToScreen } from "../studio-comment-screen-projection";
+import { projectStudioPointCommentToScreen } from "../review/comment-screen-projection";
 
 const RECT = { left: 100, top: 40, width: 600, height: 300 };
 

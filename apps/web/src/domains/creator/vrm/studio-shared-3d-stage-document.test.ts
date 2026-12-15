@@ -12,7 +12,7 @@ import {
   resolveStudioShared3dStageDocument,
   serializeStudioShared3dStageDocument,
   type StudioShared3dStageElementSource,
-} from "../studio-shared-3d-stage-document";
+} from "../workspace/shared-3d-stage-document";
 import {
   createStudioVrmSceneDocument,
   normalizeStudioVrmSceneDocument,

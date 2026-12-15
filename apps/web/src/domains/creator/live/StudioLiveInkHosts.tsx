@@ -11,7 +11,7 @@ import {
 
 import { StudioPressureHudMeter } from "./StudioPressureHudMeter";
 import { studioPressureHudRatio } from "../brush/studio-draw-hud";
-import { StudioHudPill } from "../studio-chrome-ui";
+import { StudioHudPill } from "../workspace/chrome-ui";
 
 import type { StudioLiveDynamicBrushOverlayRenderer } from "./studio-live-dynamic-brush-overlay";
 import type {

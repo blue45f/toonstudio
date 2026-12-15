@@ -28,7 +28,7 @@
         {
           "id": "eight-hour-soak-leak-regression",
           "kind": "soak-leak-regression",
-          "path": "tests/benchmarks/results/soak-leak-regression-2026-08-08.json"
+          "path": "tests/benchmarks/results/soak-leak-regression.json"
         }
       ]
     },
@@ -47,8 +47,8 @@
         "apps/web/src/domains/creator/studio-cuttoon-editor/studio-lowlatency-prediction-budget.test.ts",
         "apps/web/src/domains/creator/brush/studio-predicted-ink-tail.test.ts",
         "apps/web/src/domains/creator/studio-dynamic-brush-coverage-renderer.test.ts",
-        "apps/web/src/domains/creator/scene3d/studio-selection-refinement.test.ts",
-        "apps/web/src/domains/creator/studio-live-adjustment.test.ts"
+        "apps/web/src/domains/creator/scene-3d/core-runtime/studio-selection-refinement.test.ts",
+        "apps/web/src/domains/creator/live/live-adjustment.test.ts"
       ],
       "artifacts": []
     },
@@ -60,7 +60,7 @@
         "apps/web/src/domains/creator/studio-psd-import.test.ts",
         "apps/web/src/domains/creator/export/studio-psd-export-text.test.ts",
         "apps/web/src/domains/creator/export/studio-psd-adjustment-graph.test.ts",
-        "apps/web/src/domains/creator/studio-clip-selection-roundtrip.test.ts",
+        "apps/web/src/domains/creator/workspace/clip-selection-roundtrip.test.ts",
         "apps/web/src/domains/creator/live/studio-workspace-interchange.test.ts"
       ],
       "artifacts": []
@@ -70,7 +70,7 @@
       "title": "Injected failure and collaboration recovery",
       "outcome": "Storage rejection, torn journals, corrupt snapshots, device loss, worker termination, queue inversion and offline retry preserve the durable prefix without duplicate commits.",
       "tests": [
-        "tests/fault-injection/v12-runtime-fault-matrix.test.ts",
+        "tests/fault-injection/runtime-fault-matrix.test.ts",
         "tests/fault-injection/journal-faults.test.ts",
         "packages/studio-project-model/src/__tests__/project-graph-collaboration.test.ts"
       ],
@@ -78,7 +78,7 @@
         {
           "id": "v12-runtime-fault-matrix",
           "kind": "runtime-fault-matrix",
-          "path": "tests/benchmarks/results/v12-runtime-fault-matrix.json"
+          "path": "tests/benchmarks/results/runtime-fault-matrix.json"
         }
       ]
     },
@@ -87,14 +87,14 @@
       "title": "Accessibility and security contract gates",
       "outcome": "Keyboard, touch target, contrast, reading order, mobile focus isolation, CSP and dependency advisory policies fail closed.",
       "tests": [
-        "apps/web/src/domains/creator/studio-accessibility-audit.test.ts",
-        "apps/web/src/domains/creator/StudioInspectorAsideShell.accessibility-contract.test.ts",
+        "apps/web/src/domains/creator/workspace/accessibility-audit.test.ts",
+        "apps/web/src/domains/creator/inspector/StudioInspectorAsideShell.accessibility-contract.test.ts",
         "apps/web/src/shared/components/site-shell-mobile-accessibility.test.tsx",
-        "apps/web/src/domains/creator/character-shaper/CharacterSlotCard.accessibility.test.tsx",
+        "apps/web/src/domains/creator/character-platform/sculpt-workspace/CharacterSlotCard.accessibility.test.tsx",
         "scripts/verify-security-advisory-exceptions.test.mjs",
         "scripts/minimatch-security-compat.test.mjs",
         "scripts/path-to-regexp-security-compat.test.mjs",
-        "scripts/verify-static-csp.test.mjs"
+        "scripts/verify-static-illustration.test.mjs"
       ],
       "artifacts": []
     }

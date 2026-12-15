@@ -10,7 +10,7 @@
  *
  * DOM/Konva 런타임 무의존 순수 코어.
  */
-import { isEffectivelyLocked } from "../studio-layers";
+import { isEffectivelyLocked } from "../layer/layers";
 import { BUBBLE_ANCHOR_LENGTH_RANGE } from "./studio-bubble-anchor";
 import {
   BUBBLE_MAX_TAILS,

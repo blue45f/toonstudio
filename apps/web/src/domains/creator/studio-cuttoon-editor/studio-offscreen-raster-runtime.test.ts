@@ -7,7 +7,7 @@ import {
   type StudioOffscreenRasterDrawable,
   type StudioOffscreenRasterHost,
   type StudioOffscreenRasterSurface,
-} from "../studio-offscreen-raster-runtime";
+} from "../workspace/offscreen-raster-runtime";
 import {
   STUDIO_OFFSCREEN_RASTER_WORKER_PROTOCOL_VERSION,
   adoptStudioOffscreenBitmap,
@@ -17,7 +17,7 @@ import {
   type StudioOffscreenRasterPlacement,
   type StudioOffscreenRasterRunMessage,
   type StudioOffscreenRasterSource,
-} from "../studio-offscreen-raster-worker-protocol";
+} from "../workspace/offscreen-raster-worker-protocol";
 
 interface RecordedDraw {
   readonly label: string;

@@ -27,7 +27,7 @@ import {
   tryWasmHairlineDarkRidgeBinarizeU8,
   tryWasmHalftoneRotScreenU8,
   tryWasmKuwaharaInkSmoothRgba,
-} from "../wasm64-runtime-bridge/studio-wasm64-hotpath-accelerators";
+} from "../wasm64/runtime-bridge/studio-wasm64-hotpath-accelerators";
 import {
   LT_ALPHA_CUTOUT_THRESHOLD_RANGE,
   LT_DEPTH_ATTENUATION_PRESETS,

@@ -44,9 +44,9 @@
 주요 직접 source:
 
 - [고정 검수 Panel](../../apps/web/src/domains/creator/virtual-space/StudioPinnedReviewPanel.tsx), [비교](../../apps/web/src/domains/creator/virtual-space/StudioPinnedReviewComparison.tsx), [공간 주석](../../apps/web/src/domains/creator/virtual-space/StudioReviewSpatialAnnotation.tsx), [결정](../../apps/web/src/domains/creator/virtual-space/StudioPinnedReviewWorkflow.tsx).
-- [editor handoff controller](../../apps/web/src/domains/creator/review-handoff/studio-review-editor-handoff.ts), [production 연결 모델](../../apps/web/src/domains/creator/review-production/studio-review-production-model.ts), [production authority](../../apps/web/src/domains/creator/review-production/studio-review-production-authority.ts), [수정본 해결 UI](../../apps/web/src/domains/creator/review-resolution/StudioReviewResolution.tsx).
+- [editor handoff controller](../../apps/web/src/domains/creator/review/handoff/studio-review-editor-handoff.ts), [production 연결 모델](../../apps/web/src/domains/creator/review/production/studio-review-production-model.ts), [production authority](../../apps/web/src/domains/creator/review/production/studio-review-production-authority.ts), [수정본 해결 UI](../../apps/web/src/domains/creator/review/resolution/StudioReviewResolution.tsx).
 - [source mapping 계약](../../packages/studio-project-model/src/graph/review-source-map.ts), [capture attestation](../../apps/api/src/modules/studio-project-graph/studio-review-capture-attestation.ts), [review repository](../../apps/api/src/modules/studio-project-graph/studio-project-graph.repository.ts).
-- [Production workspace](../../apps/web/src/domains/creator/studio-production/studio-production-workspace-runtime.ts), [인계 운영 UI](../../apps/web/src/domains/creator/studio-production/StudioProductionOperationsPanel.tsx), [역할 inbox 투영](../../apps/web/src/domains/creator/studio-production/creator-role-task-inbox.ts), [함께 보기](../../apps/web/src/domains/creator/live/StudioLiveCanvasOverlay.tsx), [콘티 grid](../../apps/web/src/domains/creator/StudioStoryboardGridPanel.tsx).
+- [Production workspace](../../apps/web/src/domains/creator/production-workflow/studio-production-workspace-runtime.ts), [인계 운영 UI](../../apps/web/src/domains/creator/production-workflow/StudioProductionOperationsPanel.tsx), [역할 inbox 투영](../../apps/web/src/domains/creator/production-workflow/creator-role-task-inbox.ts), [함께 보기](../../apps/web/src/domains/creator/live/StudioLiveCanvasOverlay.tsx), [콘티 grid](../../apps/web/src/domains/creator/planning/StudioStoryboardGridPanel.tsx).
 
 ## 사람·공간·아트: VS-10–19
 
@@ -66,7 +66,7 @@
 주요 직접 source:
 
 - 사람 카드(`../../apps/web/src/domains/creator/virtual-space/StudioVirtualSpaceSocialPanel.tsx`), 사회적 동의 모델(`../../apps/web/src/domains/creator/virtual-space/studio-virtual-space-social.ts`), 대화 모델(`../../apps/web/src/domains/creator/virtual-space/studio-virtual-space-conversation.ts`), [Huddle 연결](../../apps/web/src/domains/creator/live/huddle/StudioP2pHuddleLauncher.tsx), [현재 acoustic policy](../../apps/web/src/domains/creator/virtual-space/studio-virtual-space-acoustics.ts).
-- [외부 검토 UI](../../apps/web/src/domains/creator/studio-production/StudioExternalReviewPanel.tsx), [외부 token/현재 원고 읽기 repository](../../apps/api/src/modules/creator/studio-production.repository.ts).
+- [외부 검토 UI](../../apps/web/src/domains/creator/production-workflow/StudioExternalReviewPanel.tsx), [외부 token/현재 원고 읽기 repository](../../apps/api/src/modules/creator/studio-production.repository.ts).
 - 자리 hook(`../../apps/web/src/domains/creator/virtual-space/use-studio-virtual-space-slots.ts`), [world manifest](../../apps/web/src/domains/creator/virtual-space/studio-virtual-space-world-manifest.ts), world authoring(`../../apps/web/src/domains/creator/virtual-space/studio-virtual-space-world-authoring.ts`), NPC director(`../../apps/web/src/domains/creator/virtual-space/studio-virtual-space-npc-director.ts`), [실제 아트 registry](../../apps/web/src/domains/creator/virtual-space/studio-virtual-space-character-skins.ts).
 - WORLD 전용 구현: `apps/web/src/domains/creator/virtual-space/world-publication/`의 controller/assets/hook/Panel, `apps/api/src/modules/studio-project-graph/studio-world-{publication,acoustic,conversation}.repository.ts`. 이 source가 THIRD의 동일 파일에 이미 통합됐다는 뜻은 아니다.
 
@@ -88,8 +88,8 @@
 
 주요 직접 source:
 
-- [Writer Room review](../../apps/web/src/domains/creator/StudioWriterRoomReviewSurfaces.tsx), [3D storyboard](../../apps/web/src/domains/creator/bg3d/StudioBg3dSpatialStoryboardPanel.tsx), [통합 에셋 워크스페이스](../../apps/web/src/domains/creator/StudioUnifiedAssetWorkspace.tsx)(구 `StudioAssetDecisionPanel` 대체), [권리 audit](../../apps/web/src/domains/creator/StudioAssetRightsAuditDialog.tsx).
-- [AI 실행 preflight](../../apps/web/src/domains/creator/ai/studio-ai-execution-preflight.ts), [직접 workspace 목적지](../../apps/web/src/domains/creator/virtual-space/studio-virtual-space-model.ts), 목록(`../../apps/web/src/domains/creator/virtual-space/StudioVirtualSpaceDirectory.tsx`), [project 진단](../../apps/web/src/domains/creator/studio-project-diagnostics.ts).
+- [Writer Room review](../../apps/web/src/domains/creator/StudioWriterRoomReviewSurfaces.tsx), [3D storyboard](../../apps/web/src/domains/creator/bg3d/StudioBg3dSpatialStoryboardPanel.tsx), [통합 에셋 워크스페이스](../../apps/web/src/domains/creator/StudioUnifiedAssetWorkspace.tsx)(구 `StudioAssetDecisionPanel` 대체), [권리 audit](../../apps/web/src/domains/creator/assets/StudioAssetRightsAuditDialog.tsx).
+- [AI 실행 preflight](../../apps/web/src/domains/creator/ai/studio-ai-execution-preflight.ts), [직접 workspace 목적지](../../apps/web/src/domains/creator/virtual-space/studio-virtual-space-model.ts), 목록(`../../apps/web/src/domains/creator/virtual-space/StudioVirtualSpaceDirectory.tsx`), [project 진단](../../apps/web/src/domains/creator/project/project-diagnostics.ts).
 
 ## 세 핵심 흐름에서 다음으로 닫을 다섯 구현 단위
 

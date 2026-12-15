@@ -4,7 +4,7 @@ import {
   createMergeTemplate,
   executeDataMerge,
   substituteTemplateTokens,
-} from "../studio-bulk-create-data-merge";
+} from "../workspace/bulk-create-data-merge";
 
 describe("Studio Bulk Create & Data Merge Engine", () => {
   it("substitutes template tokens in text strings", () => {

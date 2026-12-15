@@ -17,7 +17,7 @@ vi.mock("../story-workspace-storage", async (importOriginal) => {
 });
 vi.mock("../story-document-export", () => ({ encodeStoryDocument: encodeDocument }));
 vi.mock("../../export/studio-export", () => ({ downloadBlob: download }));
-vi.mock("../../studio-local-database-runtime", () => ({ acquireStudioLocalDatabase: acquireDatabase }));
+vi.mock("../../workspace/local-database-runtime", () => ({ acquireStudioLocalDatabase: acquireDatabase }));
 let storage = createStoryStorageFixture();
 const initialAuth = (() => {
   const { userId, authGeneration, sessionToken } = useApp.getState();

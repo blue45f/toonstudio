@@ -278,7 +278,7 @@ same canonical recipe.
 
 ### Slice 1 — zero-copy input
 
-- Introduce a fixed-capacity SPSC SharedArrayBuffer ring with atomic publish/consume indices.
+- Introduce a fixed-capacity SPSC SharedArrayBuffer ring with atomic publishing/quick-publish/consume indices.
 - Keep pointer capture and normalization on the main thread.
 - Define overflow policy: preserve down/up/cancel boundaries, coalesce moves, count every drop.
 - Replay the same corpus through shared and transferable transports and require identical committed

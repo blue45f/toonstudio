@@ -163,7 +163,7 @@
 
 ```sh
 pnpm harness:verify
-pnpm exec vitest run apps/web/src/domains/creator/planning/plotr --maxWorkers=1
+pnpm exec vitest run apps/web/src/domains/creator/planning/story-beats --maxWorkers=1
 python -m pytest services/creator-inference/test_story_images.py -q
 node --import tsx scripts/verify-custom-voice-storage.mts
 node scripts/story-durable-images-browser.mjs

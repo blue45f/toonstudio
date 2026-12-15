@@ -55,7 +55,7 @@ import {
 } from "lucide-react";
 
 import { studioBrushIconId, type StudioBrushIconId } from "./studio-brush-icons";
-import "../studio-tool-art/StudioToolArtwork.css";
+import "../tool-artwork/StudioToolArtwork.css";
 
 import { cn } from "@/shared/lib/utils";
 

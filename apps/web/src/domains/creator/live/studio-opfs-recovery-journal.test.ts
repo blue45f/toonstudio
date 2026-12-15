@@ -9,7 +9,7 @@ import {
   type StudioOpfsRecoveryJournalAdapter,
   type StudioOpfsRecoveryJournalLimits,
   type StudioOpfsRecoveryWriterLease,
-} from "../studio-opfs-recovery-journal";
+} from "../storage/opfs-recovery-journal";
 
 type WriteFaultMode = "before" | "torn" | "after";
 

@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   studioOilPaintBodyForBrush,
   studioOilTipProfileForBrush,
-} from "../studio-fx-brush";
+} from "../workspace/fx-brush";
 
 import {
   STUDIO_FLUID_PAINT_BRUSH,

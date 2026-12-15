@@ -2,7 +2,7 @@ import { useState } from "react";
 
 import { copyTrackKeyframes } from "../animation/studio-anim-track-copy";
 
-import type { AnimationTimelineDoc } from "../studio-anim-tracks";
+import type { AnimationTimelineDoc } from "../timeline/anim-tracks";
 
 export function StudioTimelineTrackCopyBar({
   doc,

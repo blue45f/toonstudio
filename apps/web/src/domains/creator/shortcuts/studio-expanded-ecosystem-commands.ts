@@ -8,7 +8,7 @@
  */
 import { STUDIO_SHORTCUT_ACTIONS, normalizeStudioShortcutChordKey } from "../studio-app-settings";
 import { STUDIO_STANDARD_SEVEN_MENU_GROUPS, type StudioStandardSevenMenuId } from "../studio-main-menu-group-spec";
-import { STUDIO_FORBIDDEN_DEFAULT_UI_TERMS } from "../studio-product-ia";
+import { STUDIO_FORBIDDEN_DEFAULT_UI_TERMS } from "../workspace/product-ia";
 
 import type { StudioEcosystemLoaderId } from "../studio-cuttoon-editor/studio-ecosystem-lazy-registry";
 

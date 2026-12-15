@@ -1247,7 +1247,7 @@ describe("studio-ai-client network calls (fetch mocked)", () => {
         if (importScenarioCodec.mock.calls.length === 1) {
           throw new Error("scenario chunk temporarily unavailable");
         }
-        return import("../studio-scenario-scenes");
+        return import("../workspace/scenario-scenes");
       });
       globalThis.fetch = mockFetch as unknown as typeof fetch;
 
@@ -1291,7 +1291,7 @@ describe("studio-ai-client network calls (fetch mocked)", () => {
 
     it("does not load the scenario chunk for invalid, unconfigured, or already-aborted work", async () => {
       const mockFetch = vi.fn();
-      const importScenarioCodec = vi.fn(() => import("../studio-scenario-scenes"));
+      const importScenarioCodec = vi.fn(() => import("../workspace/scenario-scenes"));
       const controller = new AbortController();
       controller.abort();
       globalThis.fetch = mockFetch as unknown as typeof fetch;
@@ -1758,7 +1758,7 @@ describe("studio-ai-client network calls (fetch mocked)", () => {
         if (importPaletteCodec.mock.calls.length === 1) {
           throw new Error("palette chunk temporarily unavailable");
         }
-        return import("../studio-palette-suggest");
+        return import("../color/palette-suggest");
       });
       globalThis.fetch = mockFetch as unknown as typeof fetch;
 
@@ -1780,7 +1780,7 @@ describe("studio-ai-client network calls (fetch mocked)", () => {
         .fn()
         .mockRejectedValueOnce(new Error("palette chunk offline"))
         .mockRejectedValueOnce(new Error("palette chunk still offline"));
-      const unusedImport = vi.fn(() => import("../studio-palette-suggest"));
+      const unusedImport = vi.fn(() => import("../color/palette-suggest"));
       globalThis.fetch = mockFetch as unknown as typeof fetch;
 
       const failed = await suggestColorPalette(

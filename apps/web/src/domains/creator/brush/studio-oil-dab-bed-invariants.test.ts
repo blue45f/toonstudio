@@ -27,7 +27,7 @@ import {
   planOilBrushDabs,
   studioOilPaintBodyForBrush,
   studioOilTipProfileForBrush,
-} from "../studio-fx-brush";
+} from "../workspace/fx-brush";
 
 const SEED = fxBrushSeedFromKey("oil-dab-bed-invariants");
 

@@ -40,7 +40,7 @@ import {
   resolveStudioCommentThread,
   type StudioCommentActor,
   type StudioCommentsDocument,
-} from "../studio-comments";
+} from "../review/comments";
 import {
   COMPARE_PRESET_IDS,
   COMPARE_PRESET_LABELS,

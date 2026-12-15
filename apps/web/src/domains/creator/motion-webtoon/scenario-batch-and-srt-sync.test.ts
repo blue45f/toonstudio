@@ -4,13 +4,13 @@ import "./__tests__/scenario-device-database";
 import {
   deconstructFreshIdeasThesis,
   ingestFreshIdeasSources,
-} from "../fresh-ideas/fresh-ideas-ingest-deconstruct";
-import { generateFiveOrthogonalLenses } from "../fresh-ideas/fresh-ideas-lenses-engine";
+} from "../editorial-remix/lenses/source-thesis-deconstruct";
+import { generateFiveOrthogonalLenses } from "../editorial-remix/lenses/orthogonal-lenses";
 import {
   buildScenarioGraphFromStoryboardPacket,
   recommendComfyTemplateAndSafeZoneForCut,
-} from "../fresh-ideas/fresh-ideas-scenario-node-bridge";
-import { buildThreeCutStoryboardSeedPacket } from "../fresh-ideas/fresh-ideas-storyboard-seed-packet";
+} from "../editorial-remix/storyboard/scenario-node-bridge";
+import { buildThreeCutStoryboardSeedPacket } from "../editorial-remix/storyboard/cut-seed-packet";
 import {
   planScenarioComfyBatchTargets,
   runScenarioComfyBatchQueue,

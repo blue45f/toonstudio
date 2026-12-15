@@ -9,7 +9,7 @@ import { CompareReviewViewer } from "@/domains/creator/production-hub/CompareRev
 import { ReviewVoiceCommentaryPanel } from "@/domains/creator/production-hub/ReviewVoiceCommentaryPanel";
 import { useEpisodeVoiceCommentary } from "@/domains/creator/production-hub/use-episode-voice-commentary";
 import { useVoiceCompareBridge } from "@/domains/creator/production-hub/use-voice-compare-bridge";
-import { createEmptyStudioCommentsDocument } from "@/domains/creator/studio-comments";
+import { createEmptyStudioCommentsDocument } from "@/domains/creator/review/comments";
 import { useI18n } from "@/shared/lib/i18n";
 import "@/app/styles/globals.css";
 

@@ -1,6 +1,6 @@
 import { r3c07StatusText } from "./studio-panel-extended-status-i18n";
 import { useEffect, useLayoutEffect, useRef, useState, type ComponentProps } from "react";
-import { loadStudioAllToolsCatalog } from "./studio-all-tools-catalog-loader";
+import { loadStudioAllToolsCatalog } from "./workspace/all-tools-catalog-loader";
 import type { StudioAllToolsCatalog } from "./StudioAllToolsCatalog";
 
 type Catalog = typeof StudioAllToolsCatalog;

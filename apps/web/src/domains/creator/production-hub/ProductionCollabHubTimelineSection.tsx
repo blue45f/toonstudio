@@ -4,7 +4,7 @@ import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
-import type { StudioReviewSession } from "../studio-review-workflow";
+import type { StudioReviewSession } from "../review/review-workflow";
 import { REVISION_NOTES, WEBTOON_JOB_PRESETS, type WebtoonJobPreset, type WebtoonJobPresetId } from "./production-grand-atelier-collab-model";
 
 export function ProductionCollabHubRbacCard({

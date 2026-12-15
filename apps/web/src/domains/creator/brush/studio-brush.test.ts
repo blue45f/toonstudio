@@ -34,8 +34,8 @@ import {
   strokeRenderDistance,
   strokeSampleDistanceForBrushFamily,
   strokeSampleDistanceForScale,
-} from "../studio-brush";
-import { STUDIO_PIXEL_PENCIL_RENDER_MODE } from "../studio-pixel-pencil";
+} from "./brush";
+import { STUDIO_PIXEL_PENCIL_RENDER_MODE } from "../workspace/pixel-pencil";
 
 describe("BRUSH_PRESETS", () => {
   it("includes G-pen, tilt calligraphy, watercolor and commercial Canva/Express/Picsart aliases", () => {

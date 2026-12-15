@@ -1,6 +1,6 @@
 import { loadPixelEditImage } from "../canvas/studio-canvas-image-io";
-import type { StudioOpenCvConnectedComponentsArtifact } from "../studio-opencv-image-provider";
-import { createStudioOpenCvImageWorkerClient } from "../studio-opencv-image-worker-client";
+import type { StudioOpenCvConnectedComponentsArtifact } from "../workspace/opencv-image-provider";
+import { createStudioOpenCvImageWorkerClient } from "../workspace/opencv-image-worker-client";
 import { assertExactSelectionSize, exactSelectionFromMask } from "./studio-selection-exact-mask";
 
 export type StudioSmallRegionKind = "opaque" | "ink" | "gap";

@@ -4,7 +4,7 @@ import {
   canonicalStudioCommentAnchorKey,
   StudioCommentAnchorSchema,
   type StudioCommentAnchor,
-} from "../studio-comments";
+} from "../review/comments";
 import {
   addPdfSource,
   createPdfWorkbenchState,

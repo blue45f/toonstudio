@@ -22,7 +22,7 @@ import {
 } from "./studio-translation-character-card";
 
 import type { StudioStoryBibleNarrative } from "../planning/studio-character-profile";
-import type { StudioStoryBible } from "../studio-story-bible";
+import type { StudioStoryBible } from "../planning/story-bible";
 
 const bible: StudioStoryBible = {
   projectId: "project-1",

@@ -8,7 +8,7 @@
 
 import type { ReactElement } from "react";
 
-import type { ActionFxVectorPrimitive } from "../action-fx-procedural-lab/action-fx-vector-engine";
+import type { ActionFxVectorPrimitive } from "../action-fx-procedural/action-fx-vector-engine";
 import type {
   HalftoneScreentoneSvgSpec,
   PanelBreakoutPlan,

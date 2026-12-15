@@ -11,7 +11,7 @@ import {
 } from "./StudioToonAutomationWorkspace";
 
 import type { StudioToonAutomationDocument } from "./studio-toon-automation";
-import type { ScenarioPreviewItem } from "../studio-scenario-layout";
+import type { ScenarioPreviewItem } from "../workspace/scenario-layout";
 
 function scene(index: number): ScenarioPreviewItem {
   return {

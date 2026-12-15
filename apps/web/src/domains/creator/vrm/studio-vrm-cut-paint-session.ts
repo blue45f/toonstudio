@@ -1,4 +1,4 @@
-import type { StudioTeamVrmCutResources } from "../scene3d/studio-team-vrm-cut-assets";
+import type { StudioTeamVrmCutResources } from "../scene-3d/core-runtime/studio-team-vrm-cut-assets";
 import type { StudioVrmSceneModel } from "./studio-vrm-scene-document";
 import type { StudioVrmTexturePaintPersistenceDependencies } from "./studio-vrm-texture-paint-persistence";
 import { canonicalizeVrmContentHash, type VrmLibraryEntry } from "./vrm-library";

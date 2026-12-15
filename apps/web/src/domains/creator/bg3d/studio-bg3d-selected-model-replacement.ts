@@ -1,4 +1,4 @@
-import { parseStudioGeneric3dWorkflowMetadata } from "../studio-generic-3d-workflow-metadata";
+import { parseStudioGeneric3dWorkflowMetadata } from "../workspace/generic-3d-workflow-metadata";
 import { StudioBg3dModelPlacementAdmissionError } from "./studio-bg3d-model-placement-admission";
 import { planStudioBg3dSceneEntityRemoval } from "./studio-bg3d-scene-removal";
 import type { StudioBg3dModelImportActionsContext } from "./studio-bg3d-editor-model-import-actions";

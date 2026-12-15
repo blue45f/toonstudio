@@ -926,8 +926,8 @@ pnpm exec vitest run --no-file-parallelism --maxWorkers=1 apps/web/src/domains/c
 첫 집중 19사례는 갤러리 범위에 포함되므로 합산하지 않는다. 실제 명령은 다음과 같다.
 
 ```bash
-pnpm exec vitest run --no-file-parallelism --maxWorkers=1 apps/web/src/domains/creator/filter/gallery apps/web/src/domains/creator/filter/studio-filter-mask.test.ts apps/web/src/domains/creator/filter/studio-filter-mask-alpha.integration.test.ts apps/web/src/domains/creator/scene3d/studio-image-filter-worker-client.test.ts apps/web/src/domains/creator/scene3d/studio-image-filter-worker-stability.test.ts
-pnpm exec vitest run --no-file-parallelism --maxWorkers=1 apps/web/src/domains/creator/StudioKonvaImageNode.test.tsx apps/web/src/domains/creator/StudioKonvaImageNode.race.test.tsx apps/web/src/domains/creator/useStudioModalSheet.test.ts apps/web/src/domains/creator/studio-cuttoon-editor/studio-modal-floating-isolation.test.ts
+pnpm exec vitest run --no-file-parallelism --maxWorkers=1 apps/web/src/domains/creator/filter/gallery apps/web/src/domains/creator/filter/studio-filter-mask.test.ts apps/web/src/domains/creator/filter/studio-filter-mask-alpha.integration.test.ts apps/web/src/domains/creator/scene-3d/core-runtime/studio-image-filter-worker-client.test.ts apps/web/src/domains/creator/scene-3d/core-runtime/studio-image-filter-worker-stability.test.ts
+pnpm exec vitest run --no-file-parallelism --maxWorkers=1 apps/web/src/domains/creator/StudioKonvaImageNode.test.tsx apps/web/src/domains/creator/workspace/StudioKonvaImageNode.race.test.tsx apps/web/src/domains/creator/workspace/useStudioModalSheet.test.ts apps/web/src/domains/creator/studio-cuttoon-editor/studio-modal-floating-isolation.test.ts
 ```
 
 위 두 관련 회귀는 후속 후보 `3b1125037e1f1369f671081588a75fe6a283cf49`와 로컬 7파일 변경에서 실행했다.

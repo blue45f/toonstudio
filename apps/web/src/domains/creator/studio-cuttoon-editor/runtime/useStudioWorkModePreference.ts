@@ -13,7 +13,7 @@ import {
   suggestStudioWorkModeForStage,
   type StudioWorkMode,
   type StudioWorkModeState,
-} from "../../studio-work-mode";
+} from "../../project/work-mode";
 import {
   composeStudioChromeExposure,
   type StudioChromeGateExposure,

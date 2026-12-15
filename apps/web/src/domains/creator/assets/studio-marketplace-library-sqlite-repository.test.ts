@@ -1,21 +1,21 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { openStudioLocalDatabase } from "../studio-local-database";
+import { openStudioLocalDatabase } from "../workspace/local-database";
 import {
   createStudioMarketplaceLibrarySqliteRepository,
   STUDIO_MARKETPLACE_LIBRARY_SQLITE_KEY,
   STUDIO_MARKETPLACE_LIBRARY_SQLITE_NAMESPACE,
-} from "../studio-marketplace-library-sqlite-repository";
+} from "./marketplace-library-sqlite-repository";
 import {
   STUDIO_MARKETPLACE_MAX_LIBRARY_PACKAGES,
   serializeCanonicalStudioMarketplaceLibrary,
-} from "../studio-marketplace-packages";
+} from "./marketplace-packages";
 
-import type { StudioLocalDatabase } from "../studio-local-database";
+import type { StudioLocalDatabase } from "../workspace/local-database";
 import type {
   StudioMarketplaceLibraryEntry,
   StudioMarketplaceLibraryState,
-} from "../studio-marketplace-packages";
+} from "./marketplace-packages";
 
 const databases: StudioLocalDatabase[] = [];
 

@@ -4,7 +4,7 @@ import { studioVrmPoseControlOrder } from "./studio-vrm-pose-bake";
 import { createStudioVrmPoseEvaluationRig } from "./studio-vrm-pose-evaluation-rig";
 import { applyPoseToVrm } from "./studio-vrm-poser-utils";
 
-import type { StudioHumanoidBoneName } from "../studio-humanoid-bones";
+import type { StudioHumanoidBoneName } from "./humanoid-bones";
 import type { planStudioVrmPoseReuse } from "./studio-vrm-pose-reuse";
 import type { FullVrmState, Vec3 } from "./studio-vrm-poser-utils";
 import type { VRM } from "@pixiv/three-vrm";

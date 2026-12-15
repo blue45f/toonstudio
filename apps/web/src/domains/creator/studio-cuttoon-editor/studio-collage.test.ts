@@ -9,7 +9,7 @@ import {
   STUDIO_COLLAGE_LAYOUTS,
   studioCollageLayoutIsValid,
   studioCollagePreviewRects,
-} from "../studio-collage";
+} from "../workspace/collage";
 
 describe("studio-collage", () => {
   it("ships PicsArt-depth layouts with unique ids and valid slots", () => {

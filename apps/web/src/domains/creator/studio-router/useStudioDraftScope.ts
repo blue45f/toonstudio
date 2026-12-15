@@ -4,7 +4,7 @@ import {
   advanceStudioDraftIdentityScope,
   createStudioDraftIdentityScope,
   type StudioDraftIdentityScope,
-} from "../studio-editor-scope";
+} from "../workspace/editor-scope";
 
 /**
  * Maintains the draft epoch for one canonical route/auth identity. Route components use the epoch

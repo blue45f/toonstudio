@@ -69,7 +69,7 @@ async function loadStudioWebIfcRuntime(): Promise<StudioWebIfcRuntime> {
       const nodeLoaderModuleId = "./studio-web-ifc-node-loader";
       const { loadStudioWebIfcRuntimeFromNode } = await import(
         /* @vite-ignore */ nodeLoaderModuleId
-      ) as typeof import("./studio-web-ifc-node-loader");
+      ) as typeof import("./workspace/web-ifc-node-loader");
       const loaded = await loadStudioWebIfcRuntimeFromNode();
       cachedRuntime = loaded;
       return loaded;

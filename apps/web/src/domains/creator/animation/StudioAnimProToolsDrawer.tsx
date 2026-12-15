@@ -16,8 +16,8 @@
 import { useEffect, useMemo, useState } from "react";
 
 import { canvasToBlob, downloadBlob } from "../export/studio-export";
-import { normalizeAnimationTimelineDoc } from "../studio-anim-tracks";
-import { DEFAULT_ONION_SKIN } from "../studio-frame-animation";
+import { normalizeAnimationTimelineDoc } from "../timeline/anim-tracks";
+import { DEFAULT_ONION_SKIN } from "../timeline/frame-animation";
 import { STUDIO_FOCUS_RING } from "../studio-panel-ui";
 
 import { createStudioAnimCamera2DFolder, generateCamera2DLocus, setCamera2DKeyframe } from "./studio-anim-camera-2d";
@@ -35,8 +35,8 @@ import {
   parseXdtsTimesheet, serializeXdtsTimesheet,
 } from "./studio-xdts-timesheet";
 
-import type { AnimationTimelineDoc, StudioAnimKeyframe } from "../studio-anim-tracks";
-import type { StudioAnimFrame } from "../studio-frame-animation";
+import type { AnimationTimelineDoc, StudioAnimKeyframe } from "../timeline/anim-tracks";
+import type { StudioAnimFrame } from "../timeline/frame-animation";
 import type { FunctionCurveChannelId, FunctionCurveInterpolation } from "./studio-function-curve";
 import type { LightTableEntry, StudioLightTableState } from "./studio-light-table";
 import type { MovieToCelImportPlan, VideoFrameDecodeAdapter } from "./studio-movie-import";

@@ -1,7 +1,7 @@
 import { CheckCircle2, TriangleAlert, Compass } from "lucide-react";
 import { useId, useMemo } from "react";
 
-import { useStudioBg3dProSuiteRuntime } from "./studio-bg3d-pro-suite-runtime-context";
+import { useStudioBg3dProSuiteRuntime } from "./studio-bg3d-suite-runtime-context";
 import { evaluateStudioBg3dProductionPassReadiness } from "./studio-bg3d-production-pass-readiness";
 
 export function StudioBg3dProductionPassPreflightPanel() {

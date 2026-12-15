@@ -2,8 +2,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createDefaultStudioBg3dSceneDocument } from "../bg3d/studio-bg3d-scene-document";
 import { renderStudioBg3dLtLayersInWorker } from "../bg3d/studio-bg3d-lt-render-worker-client";
-import { resolveStudioPhotoDevelopPreset } from "../studio-photo-develop";
-import { extractLineArtOnDevice } from "../studio-onnx-line-extract";
+import { resolveStudioPhotoDevelopPreset } from "../workspace/photo-develop";
+import { extractLineArtOnDevice } from "../wasm64/onnx-line-extract";
 import { previewStudioManuscriptLines, type StudioLineExtractRequest } from "./studio-manuscript-line-extract";
 import { encodeStudioLtPng } from "./studio-lt-raster-output";
 
@@ -24,7 +24,7 @@ vi.mock("../bg3d/studio-bg3d-lt-render-worker-client", () => ({
   renderStudioBg3dLtLayersInWorker: vi.fn(async (input, settings) =>
     (await import("../bg3d/studio-bg3d-lt-render")).renderStudioBg3dLtLayers(input, settings)),
 }));
-vi.mock("../studio-onnx-line-extract", () => ({
+vi.mock("../wasm64/onnx-line-extract", () => ({
   extractLineArtOnDevice: vi.fn(async (_src: string, options: { develop?: unknown }) => ({
     dataUrl: options.develop ? "developed" : "original",
   })),

@@ -8,13 +8,13 @@ import {
   resolveStudioPbrIblBudget,
   resolveStudioSculptBudget,
   resolveStudioSmokeGridBudget,
-} from "../studio-capability-budgets";
+} from "../workspace/capability-budgets";
 import {
   describeStudioCapabilityBudget,
   describeStudioCapabilityTier,
   formatStudioCapabilityBytes,
   summarizeStudioCapabilityPlan,
-} from "../studio-capability-messages";
+} from "../workspace/capability-messages";
 import {
   classifyStudioCapabilityTier,
   type StudioCapabilityAdapterLimits,

@@ -25,15 +25,15 @@ import {
   type StudioBackgroundApply,
   type StudioBackgroundCategory,
   type StudioBackgroundPreset,
-} from "./studio-background-presets";
+} from "./workspace/background-presets";
 import {
   StudioPhotoLtBackgroundPanel,
   type StudioPhotoLtBackgroundPlacement,
 } from "./lt-convert/StudioPhotoLtBackgroundPanel";
 import {
   rememberStudioBackgroundRecent,
-} from "./studio-background-recent";
-import { svgToDataUrl } from "./studio-characters";
+} from "./workspace/background-recent";
+import { svgToDataUrl } from "./contracts/character-model";
 import { STUDIO_EASE, STUDIO_FOCUS_RING } from "./studio-panel-ui";
 import {
   acquireProductStudioUiPreferencesRepository,

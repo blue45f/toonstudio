@@ -1,4 +1,4 @@
-import { STUDIO_VRM_HERO_MANUSCRIPT_SAMPLES } from "./studio-vrm-hero-v1-catalog-entries";
+import { STUDIO_VRM_HERO_MANUSCRIPT_SAMPLES } from "./studio-vrm-hero-catalog-entries";
 
 /**
  * Visual-admission authority for deployment-owned VRM cards.

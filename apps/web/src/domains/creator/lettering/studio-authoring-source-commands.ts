@@ -1,8 +1,8 @@
 import { parseStudioProceduralSvgSource, studioProceduralSvgRenderUri, type StudioProceduralSvgSource } from "@toonstudio/contracts/studio-procedural-svg";
 import { isStudioFramePolygonPoints, parseStudioEditableFrameSource, type StudioEditableFrameSource } from "@toonstudio/contracts/studio-authoring-geometry";
 import type { El, FrameEl, ImageEl } from "../studio-element-model";
-import type { StudioEditorMutationTicket } from "../studio-editor-scope";
-import { isEffectivelyHidden, isEffectivelyLocked, type LayerGroup } from "../studio-layers";
+import type { StudioEditorMutationTicket } from "../workspace/editor-scope";
+import { isEffectivelyHidden, isEffectivelyLocked, type LayerGroup } from "../layer/layers";
 import type { StudioEditableFrameBuilder } from "./studio-authoring-insertion";
 import type { StudioSmartEditorAsset } from "./studio-smart-editor-insertion";
 

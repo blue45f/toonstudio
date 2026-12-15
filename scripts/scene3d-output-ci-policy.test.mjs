@@ -156,7 +156,7 @@ it("keeps all current environment manifests for related tests, without admitting
 
 it("keeps the real source/result comparison proof in the Scene3D CI dependency boundary", () => {
   const scene = workflow("studio-scene3d-next.yml");
-  for (const file of ["scripts/lib/scene3d-review-browser-proof.mjs", "apps/web/src/domains/creator/scene3d/specialists/artifact-review-runtime.ts", "apps/web/src/domains/creator/scene3d/specialists/StudioScene3dArtifactPreview.test.tsx"]) {
+  for (const file of ["scripts/lib/scene3d-review-browser-proof.mjs", "apps/web/src/domains/creator/scene-3d/core-runtime/specialists/artifact-review-runtime.ts", "apps/web/src/domains/creator/scene-3d/core-runtime/specialists/StudioScene3dArtifactPreview.test.tsx"]) {
     expect(scene.on.pull_request.paths.some((pattern) => matchesGlob(file, pattern)), file).toBe(true);
   }
   const script = readFileSync(new URL("scripts/verify-studio-scene3d-specialists.mjs", repoRoot), "utf8");
@@ -174,7 +174,7 @@ it("specialists 실제 checkout은 Worker·해시 카탈로그·폰트를 보존
   const kept = [
     "package.json", "scripts/verify-studio-scene3d-inplace.mjs",
     "apps/web/tools/browser-harnesses/studio-scene3d-inplace.tsx",
-    "apps/web/src/domains/creator/scene3d/specialists/specialist.worker.ts",
+    "apps/web/src/domains/creator/scene-3d/core-runtime/specialists/specialist.worker.ts",
     `apps/web/public${release.catalog.url}`,
     "apps/web/public/fonts/pretendard/v1.3.9/PretendardVariable.woff2",
     "apps/web/public/vendor/codec.wasm",

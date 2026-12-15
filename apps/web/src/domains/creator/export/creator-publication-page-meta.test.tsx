@@ -6,7 +6,7 @@ import {
   createCreatorPublicationPageMetaModel,
   useCreatorPublicationPageMeta,
   type CreatorPublicationPageMetaInput,
-} from "../creator-publication-page-meta";
+} from "../workspace/creator-publication-page-meta";
 
 import { createDefaultCreatorPublicationDirective } from "@/shared/lib/creator-publication-contract";
 

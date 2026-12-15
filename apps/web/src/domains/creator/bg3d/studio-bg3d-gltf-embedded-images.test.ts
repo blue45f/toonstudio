@@ -7,7 +7,7 @@ import { Color, DoubleSide, FrontSide, Mesh, MeshStandardMaterial, SRGBColorSpac
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { disposeStudioBg3dThreeResources } from "../studio-background-3d-model";
+import { disposeStudioBg3dThreeResources } from "../workspace/background-3d-model";
 import { createStudioBg3dGltfEmbeddedImagesPlugin } from "./studio-bg3d-gltf-embedded-images";
 import { createStudioBg3dTrackedLoadingManager } from "./studio-bg3d-import-loading-manager";
 import { convertStudioBg3dModelFilesToGlb } from "./studio-bg3d-model-import";

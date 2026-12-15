@@ -6,7 +6,7 @@
  * 들어온 행은 실행 바인딩도 여기서 만든다. 선언 데이터와 순수 함수만 둔다(React·상태 없음).
  * `zen`(캔버스만 보기)은 메뉴 행 `window.canvas-only`와 같은 명령이라 실행 바인딩을 메뉴 쪽 하나만 둔다.
  */
-import type { StudioCommandExecutionBinding } from "../studio-command-execution-registry";
+import type { StudioCommandExecutionBinding } from "../hardware/command-execution-registry";
 
 export const STUDIO_DRAWING_OPTION_COMMANDS = Object.freeze({
   stabilizer: "brush.stabilizer-strength",

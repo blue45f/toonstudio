@@ -32,7 +32,7 @@ import { useCallback, useRef } from "react";
 
 import type { ProductionProjectAggregate } from "@toonstudio/core/production";
 
-import type { StudioCommentsDocument } from "../studio-comments";
+import type { StudioCommentsDocument } from "../review/comments";
 import {
   commitStudioProductionWorkspace,
   createEmptyProductionWorkspace,
@@ -41,7 +41,7 @@ import {
   loadStudioProductionWorkspace,
   STUDIO_PRODUCTION_NAMESPACE,
   type ProductionWorkspace,
-} from "../studio-production/studio-production-workspace";
+} from "../production-workflow/studio-production-workspace";
 import {
   applyPinTaskSyncToWorkspace,
   type PinTaskSource,

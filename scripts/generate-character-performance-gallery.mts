@@ -11,12 +11,12 @@ import { parseArgs } from "node:util";
 
 import { chromium } from "playwright";
 
-import { CHARACTER_HAIR_SHEETS } from "../apps/web/src/domains/creator/character-shaper/character-hair-sheets";
+import { CHARACTER_HAIR_SHEETS } from "../apps/web/src/domains/creator/character-platform/sculpt-workspace/character-hair-sheets";
 import {
   CHARACTER_PERFORMANCE_SHEETS,
   characterPerformanceStem,
-} from "../apps/web/src/domains/creator/character-shaper/character-performance-sheets";
-import { listCharacterSlotEntries } from "../apps/web/src/domains/creator/character-shaper/character-shaper-catalog";
+} from "../apps/web/src/domains/creator/character-platform/sculpt-workspace/character-performance-sheets";
+import { listCharacterSlotEntries } from "../apps/web/src/domains/creator/character-platform/sculpt-workspace/character-sculpt-catalog";
 import { SAMPLE_VRM_ENTRIES, SAMPLE_VRM_ID, selectableSampleVrmUrl } from "../apps/web/src/domains/creator/vrm/vrm-library";
 
 import type { renderCharacterHairGallery } from "../apps/web/tools/browser-harnesses/character-hair-gallery";

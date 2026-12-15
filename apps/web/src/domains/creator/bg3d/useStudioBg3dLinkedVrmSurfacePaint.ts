@@ -1,6 +1,6 @@
 import { useEffectEvent, useLayoutEffect, useMemo, useState } from "react";
 
-import type { StudioTeamVrmCutResources } from "../scene3d/studio-team-vrm-cut-assets";
+import type { StudioTeamVrmCutResources } from "../scene-3d/core-runtime/studio-team-vrm-cut-assets";
 import type { StudioVrmSurfacePaintSettings } from "../vrm/studio-vrm-scene-document";
 import type { StudioVrmPaintPresentation } from "../vrm/studio-vrm-texture-paint-presentation";
 import type { Object3D } from "three";

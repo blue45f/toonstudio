@@ -1,5 +1,5 @@
-import { isAnimatedGifDataUrl, isGifFile } from "../studio-gif-element";
-import { MAX_ANIM_FRAMES, type StudioAnimFrame } from "../studio-frame-animation";
+import { isAnimatedGifDataUrl, isGifFile } from "../workspace/gif-element";
+import { MAX_ANIM_FRAMES, type StudioAnimFrame } from "../timeline/frame-animation";
 import {
   inspectStudioUploadSourceImage,
   selectStudioUploadDecodedPixelLimit,
@@ -186,7 +186,7 @@ function blobToDataUrl(blob: Blob): Promise<string> {
 }
 
 async function materializeDecodedFrameAsPng(
-  image: import("../studio-webcodecs-image-decode").DecodedImageFrameLike,
+  image: import("../timeline/webcodecs-image-decode").DecodedImageFrameLike,
 ): Promise<string> {
   const width = Math.max(1, Math.round(image.displayWidth));
   const height = Math.max(1, Math.round(image.displayHeight));
@@ -206,7 +206,7 @@ async function decodeAnimatedImageFileForCanvas(file: File): Promise<{
   src: string; width: number; height: number; isAnimatedGif: false;
   frames?: StudioAnimFrame[]; frameFps?: number; frameLoop?: boolean;
 }> {
-  const runtime = await import("../studio-webcodecs-image-decode");
+  const runtime = await import("../timeline/webcodecs-image-decode");
   const mimeType = file.type.trim().toLowerCase();
   if (!runtime.isAnimatedImageDecodeSupported() || !runtime.isAnimatedImageDecodeMime(mimeType)) {
     const converted = await downscaleImageFile(file);

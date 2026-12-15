@@ -16,22 +16,22 @@ import {
   strokeSampleDistanceForBrushFamily,
   strokeSampleDistanceForScale,
   type NormalizedCalligraphyStylusInput,
-} from "../studio-brush";
+} from "./brush";
 import type { DrawEl } from "../studio-element-model";
 import {
   resolveStudioCausalInkInputPlan,
   type StudioCausalInkInputPlan,
-} from "../studio-fixed-rate-input-eligibility";
+} from "../workspace/fixed-rate-input-eligibility";
 import {
   quantizeFixedRateStrokeSample,
   type FixedRateStrokeQuantizedSample,
-} from "../studio-fixed-rate-stroke-filter";
-import { captureStudioOutlineStrokeContractV1 } from "../studio-outline-stroke-contract";
+} from "../workspace/fixed-rate-stroke-filter";
+import { captureStudioOutlineStrokeContractV1 } from "../workspace/outline-stroke-contract";
 import {
   normalizeStudioPixelPencilStrokeWidth,
   STUDIO_PIXEL_PENCIL_MIN_STROKE_WIDTH,
   STUDIO_PIXEL_PENCIL_RENDER_MODE,
-} from "../studio-pixel-pencil";
+} from "../workspace/pixel-pencil";
 import { normalizeStudioBrushCatalogIdentityMetadata } from "./studio-brush-catalog-identity";
 import { studioBrushBlendFromSettings } from "./studio-brush-composite-settings";
 import { normalizeStudioMaterialPointerPressure } from "./studio-brush-velocity-pressure";
@@ -64,7 +64,7 @@ import {
 } from "./studio-stroke-paint-model";
 
 import type { StudioBrushEngineProgramSet } from "./studio-brush-engine-program-set";
-import type { DrawMode, DrawShapeKind } from "../studio-editor-tool-model";
+import type { DrawMode, DrawShapeKind } from "../workspace/editor-tool-model";
 import type { StudioStabilizerMode } from "./studio-stroke-stabilizer";
 
 export interface StudioDrawPointerStartSample {

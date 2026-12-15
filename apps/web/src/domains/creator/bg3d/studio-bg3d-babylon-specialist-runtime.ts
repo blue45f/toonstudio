@@ -1,4 +1,4 @@
-import { normalizeStudioBg3dArtifactCaptureResultV2 } from "./studio-bg3d-artifact-capture-v2";
+import { normalizeStudioBg3dArtifactCaptureResultV2 } from "./studio-bg3d-artifact-capture";
 import {
   STUDIO_BG3D_RUNTIME_CATALOG,
   type StudioBg3dRuntimeCapability,

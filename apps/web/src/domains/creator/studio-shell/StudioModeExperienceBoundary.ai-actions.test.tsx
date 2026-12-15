@@ -17,9 +17,9 @@ import {
   takeStudioShadingAssistRequest,
   type StudioShadingAssistOpenOutcome,
 } from "../shading/studio-shading-assist-open-request";
-import { createStudioProjectDocument } from "../studio-project-document-store";
-import { createStudioProject } from "../studio-project-library-store";
-import type { StudioProjectKind } from "../studio-project-definition";
+import { createStudioProjectDocument } from "../project/project-document-store";
+import { createStudioProject } from "../project/project-library-store";
+import type { StudioProjectKind } from "../project/project-definition";
 
 import { StudioModeExperienceBoundary } from "./StudioModeExperienceBoundary";
 

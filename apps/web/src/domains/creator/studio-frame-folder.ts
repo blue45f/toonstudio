@@ -15,7 +15,7 @@ import {
   groupItems,
   type LayerGroup,
   type LayerItemLike,
-} from "./studio-layers";
+} from "./layer/layers";
 
 export interface FrameFolderFrameLike {
   readonly id: string;

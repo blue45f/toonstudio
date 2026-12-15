@@ -204,7 +204,7 @@ SPA 링크가 아니라 일반 문서 링크(`<a href="/studio">`)로 바꾸면*
 **근거**
 - pixi 계열 9개 청크(`lib-FCHq9tEM.js` 본체 + `Geometry`/`GraphicsContext`/`RenderTargetSystem`/`FederatedEventTarget`/`FilterSystem`/`Filter`/`GCManagedHash`/`BufferResource`) 합계 **823 KiB raw / 239 KiB gzip**, 마지막 두 웨이브(정상 +641~859 ms / 저사양 +4964~5828 ms)에 도착.
 - `lib-FCHq9tEM.js` 파싱·컴파일만 **28.0 ms**(정상) — StudioPage 다음으로 큰 단일 청크 비용.
-- 트리거: `src/domains/creator/StudioPixiSceneOverlayHost.tsx:48-62`의 mount `useEffect`가 `createStudioPixiSceneProvider`를 호출 → `studio-pixi-scene-provider.ts:70-72`의 `import("pixi.js")`.
+- 트리거: `src/domains/creator/workspace/StudioPixiSceneOverlayHost.tsx:48-62`의 mount `useEffect`가 `createStudioPixiSceneProvider`를 호출 → `studio-pixi-scene-provider.ts:70-72`의 `import("pixi.js")`.
 - `enabled`는 `STUDIO_PIXI_SCENE_HOST_ALWAYS_ON = true` 상수(`studio-pixi-scene-host-admission.ts:16`)이고, `StudioCanvasViewport.tsx:3717-3719`에서 `enabled` prop을 명시적으로 넘긴다. 실질 게이트는 "스테이지 크기 > 0", 즉 **첫 페인트**뿐이다.
 - 용도는 선택 오버레이 chrome인데, **선택된 것이 없으면 그릴 게 없다.**
 

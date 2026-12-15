@@ -4,8 +4,8 @@ import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { useI18n } from "@/shared/lib/i18n";
-import { createStudioInspectorTabA11y } from "../studio-inspector-tab-a11y";
-import { StudioInspectorNavigator } from "../StudioInspectorNavigator";
+import { createStudioInspectorTabA11y } from "../inspector/inspector-tab-a11y";
+import { StudioInspectorNavigator } from "../inspector/StudioInspectorNavigator";
 import { StudioDrawingClarityPaneMenu } from "./StudioDrawingClarityBarPaneMenu";
 import { STUDIO_MANUAL_SAVE_ATTRIBUTE, isStudioManualSaveKey, useStudioManualSaveConfirm } from "./StudioDrawingClarityBarSaveConfirm";
 import { STUDIO_STAGE_TRANSITION_ATTRIBUTE, runStudioStageTransition } from "./StudioDrawingClarityBarStageTransition";

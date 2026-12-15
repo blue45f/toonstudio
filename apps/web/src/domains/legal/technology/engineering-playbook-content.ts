@@ -279,7 +279,7 @@ export const ENGINEERING_PLAYBOOK_DOSSIERS = [
       { ko: "Worker 직렬화와 duplicate memory도 비용이므로 작은 작업까지 무조건 이동하지 않습니다.", en: "Worker serialization and duplicate memory cost matter, so small jobs do not move automatically." },
       { ko: "Service Worker offline 준비와 사용자 문서 backup을 같은 기능으로 홍보하지 않습니다.", en: "Service Worker offline readiness is never marketed as user-document backup." },
     ],
-    evidence: ["apps/web/src/domains/creator/bg3d/studio-bg3d-glb-validation-worker-client.ts", "apps/web/src/domains/creator/studio-local-database.worker.ts", "apps/web/src/app/service-worker/studio-service-worker-registration.ts", "docs/studio-service-worker.md"],
+    evidence: ["apps/web/src/domains/creator/bg3d/studio-bg3d-glb-validation-worker-client.ts", "apps/web/src/domains/creator/workspace/local-database.worker.ts", "apps/web/src/app/service-worker/studio-service-worker-registration.ts", "docs/studio-service-worker.md"],
   },
   {
     id: "virtual-studio-living-world",
@@ -350,7 +350,7 @@ export const ENGINEERING_PLAYBOOK_DOSSIERS = [
       { ko: "브라우저에서 범용 Blender·CAD 전체 기능을 재현한다고 주장하지 않습니다.", en: "The browser product does not claim to reproduce all of Blender or general-purpose CAD." },
       { ko: "대형 WASM, GPU memory와 mobile compatibility 때문에 전문 기능은 지연 로드·입력 budget·fallback이 필요합니다.", en: "Large WASM, GPU memory and mobile compatibility require lazy loading, input budgets and fallbacks." },
     ],
-    evidence: ["apps/web/src/domains/creator/hybrid-dcc/studio-hybrid-dcc-glb-export-worker-client.ts", "apps/web/src/domains/creator/vrm/studio-vrm-blender-package-import.ts", "apps/web/src/domains/creator/studio-occt.worker.ts", "tools/blender/toonstudio_blender_kit/mcp.py"],
+    evidence: ["apps/web/src/domains/creator/hybrid-dcc/studio-hybrid-dcc-glb-export-worker-client.ts", "apps/web/src/domains/creator/vrm/studio-vrm-blender-package-import.ts", "apps/web/src/domains/creator/workspace/occt.worker.ts", "tools/blender/toonstudio_blender_kit/mcp.py"],
   },
   {
     id: "ai-assisted-product-engineering",

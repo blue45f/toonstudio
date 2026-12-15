@@ -66,7 +66,7 @@ export function StudioProceduralArtisticBrushInspectorSection({
         probe={async (signal) => {
           const {
             probeStudioProceduralArtisticBrushProduct,
-          } = await import("./studio-procedural-artistic-brush-product");
+          } = await import("./workspace/procedural-artistic-brush-product");
           return probeStudioProceduralArtisticBrushProduct(signal);
         }}
         generate={async (settings, signal) => {
@@ -74,7 +74,7 @@ export function StudioProceduralArtisticBrushInspectorSection({
           const targetMasterEditMode = masterEditMode;
           const {
             generateStudioProceduralArtisticBrushProduct,
-          } = await import("./studio-procedural-artistic-brush-product");
+          } = await import("./workspace/procedural-artistic-brush-product");
           const result =
             await generateStudioProceduralArtisticBrushProduct(
               settings,

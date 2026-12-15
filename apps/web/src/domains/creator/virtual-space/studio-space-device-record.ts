@@ -1,4 +1,4 @@
-import { acquireStudioLocalDatabase } from "../studio-local-database-runtime";
+import { acquireStudioLocalDatabase } from "../workspace/local-database-runtime";
 
 const namespace = "studio-space-device-records-v1";
 function openChannel() {

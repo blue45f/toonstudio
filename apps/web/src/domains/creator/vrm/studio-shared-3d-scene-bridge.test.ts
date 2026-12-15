@@ -14,7 +14,7 @@ import {
   planStudioShared3dCharacterTransformUpdate,
   selectStudioShared3dVisibleSceneElements,
   studioShared3dCharacterWorldTransform,
-} from "../studio-shared-3d-scene-bridge";
+} from "../workspace/shared-3d-scene-bridge";
 import { createAvatarForgeState } from "./studio-vrm-avatar-forge";
 import { createPropInstance, serializeVrmProps } from "./studio-vrm-props";
 import {

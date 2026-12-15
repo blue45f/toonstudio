@@ -5,19 +5,19 @@
 // (탭 전환 등 커밋된 상태 변경이 화면에 반영되지 않음).
 import { SlidersHorizontal } from "lucide-react";
 import { Suspense } from "react";
-import { resolveStudioPaperGrainVisibleV1 } from "../brush/studio-paper-grain-visibility-v1";
+import { resolveStudioPaperGrainVisibleV1 } from "../brush/studio-paper-grain-visibility";
 import { hasActiveImageFilters } from "../render/studio-konva-filter-fields";
 import { reopenStudioVrmCut } from "./studio-reopen-vrm-cut";
-import { StudioEdgeRailButton } from "../studio-chrome-ui";
-import { LazyStudioInspectorAside } from "../studio-inspector-aside-loader";
+import { StudioEdgeRailButton } from "../workspace/chrome-ui";
+import { LazyStudioInspectorAside } from "../inspector/inspector-aside-loader";
 import { StudioInspectorAsideFallback } from "../studio-mobile-dock-presets";
-import { STUDIO_MOBILE_EDITING_DOCK_UI } from "../studio-mobile-dock-presets-config";
-import { StudioMobileEditingDock } from "../studio-mobile-editing-dock-loader";
+import { STUDIO_MOBILE_EDITING_DOCK_UI } from "../hardware/mobile-dock-presets-config";
+import { StudioMobileEditingDock } from "../hardware/mobile-editing-dock-loader";
 import { resolveStudioPathBooleanReasonCode } from "../status-i18n/studio-producer-error-i18n-path-boolean";
 import { studioPathBooleanUnavailableReason } from "../studio-path-boolean";
 import { resolveExtendedBlendUnavailableReason } from "../studio-blend-preview";
-import { canRedoPixelSelectionHistory, canUndoPixelSelectionHistory } from "../studio-pixel-selection-session-history";
-import { StudioPanelResizeHandle } from "../StudioPanelResizeHandle";
+import { canRedoPixelSelectionHistory, canUndoPixelSelectionHistory } from "../workspace/pixel-selection-session-history";
+import { StudioPanelResizeHandle } from "../canvas/StudioPanelResizeHandle";
 import { useStudioAutoColorInspectorLifetime } from "../fill/useStudioAutoColorInspectorLifetime";
 import { useStudioInspectorDockResize } from "./use-studio-inspector-dock-resize";
 import type { El } from "../studio-element-model";

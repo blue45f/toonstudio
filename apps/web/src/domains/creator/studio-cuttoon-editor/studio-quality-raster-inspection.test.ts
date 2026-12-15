@@ -1,9 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { inspectStudioRasterAssets } from "../studio-quality-raster-inspection";
+import { inspectStudioRasterAssets } from "../workspace/quality-raster-inspection";
 
 import type { El } from "../studio-element-model";
-import type { PageState } from "../studio-page-state";
+import type { PageState } from "../project/page-state";
 
 function page(elements: readonly El[]): PageState {
   return {

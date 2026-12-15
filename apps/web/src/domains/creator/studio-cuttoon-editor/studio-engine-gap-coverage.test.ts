@@ -22,7 +22,7 @@ import {
 } from "@toonstudio/studio-engine-registry";
 import { describe, expect, it } from "vitest";
 
-import { STUDIO_KNOWN_ENGINE_DESCRIPTORS } from "../studio-asset-metadata-registry";
+import { STUDIO_KNOWN_ENGINE_DESCRIPTORS } from "../assets/asset-metadata-registry";
 
 const byId = new Map(
   STUDIO_KNOWN_ENGINE_DESCRIPTORS.map((descriptor) => [descriptor.id, descriptor])

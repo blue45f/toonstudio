@@ -7,7 +7,7 @@ import { DEFAULT_NORMAL_LIGHTING } from "./studio-normal-lighting";
 import { requestStudioShadingAssistOpen, takeStudioShadingAssistRequest } from "./studio-shading-assist-open-request";
 
 import type { El, ImageEl } from "../studio-element-model";
-import type { StudioImageDataLike } from "../studio-filters";
+import type { StudioImageDataLike } from "../filter/filters";
 import type { StudioShadingCommitRequest, StudioShadingCommitOutcome } from "./studio-shading-layer-commit-plan";
 import type { NormalLightingResult } from "./studio-normal-lighting";
 

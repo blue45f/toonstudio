@@ -3,7 +3,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { StudioFirstPublishSuggestion } from "../StudioFirstPublishSuggestion";
+import { StudioFirstPublishSuggestion } from "../workspace/StudioFirstPublishSuggestion";
 import {
   FIRST_PUBLISH_SUGGESTION_CUT_THRESHOLD,
   firstPublishSuggestionStorageKey,
@@ -11,7 +11,7 @@ import {
   readFirstPublishSuggestionDismissed,
   shouldSuggestFirstPublish,
   type FirstPublishSuggestionStorage,
-} from "../studio-first-publish-suggestion";
+} from "../workspace/first-publish-suggestion";
 
 import { useI18n } from "@/shared/lib/i18n";
 

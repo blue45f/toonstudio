@@ -1,4 +1,4 @@
-import type { StudioHumanoidBoneName } from "../studio-humanoid-bones";
+import type { StudioHumanoidBoneName } from "./humanoid-bones";
 import type {
   StudioVrmBoneHierarchySnapshot,
   StudioVrmProportionBoneTarget,

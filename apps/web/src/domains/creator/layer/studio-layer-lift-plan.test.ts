@@ -4,12 +4,12 @@ import {
   createPanelImportRights,
   panelImportRightsAssetId,
 } from "../panel-detect/panel-import-rights";
-import { projectStudioAssetRightsUsages } from "../studio-asset-rights-projection";
+import { projectStudioAssetRightsUsages } from "../assets/asset-rights-projection";
 import {
   createLayerGroup,
   hasContiguousLayerGroups,
   type LayerGroup,
-} from "../studio-layers";
+} from "./layers";
 
 import {
   fingerprintStudioLayerLiftSource,

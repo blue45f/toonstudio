@@ -6,7 +6,7 @@
 import type {
   StudioLocalForegroundDelegate,
   StudioLocalForegroundSegmenterRuntime,
-} from "../studio-bg-remove";
+} from "../workspace/bg-remove";
 import type {
   StudioLayerLiftLocalForegroundInferenceEngine,
   StudioLayerLiftLocalForegroundInferenceInput,
@@ -100,7 +100,7 @@ function modelIdentity(
 function createInferenceEngine(
   runtime: StudioLocalForegroundSegmenterRuntime,
   createRaster: StudioLayerLiftMediaPipeRasterFactory,
-  segmentRaster: typeof import("../studio-bg-remove")["segmentStudioLocalForegroundRasterSource"],
+  segmentRaster: typeof import("../workspace/bg-remove")["segmentStudioLocalForegroundRasterSource"],
 ): StudioLayerLiftLocalForegroundInferenceEngine {
   return Object.freeze({
     model: modelIdentity(runtime),
@@ -145,7 +145,7 @@ export function createStudioLayerLiftMediaPipeInferenceLoader(
     throwIfAborted(signal);
     // Layer Lift is explicit user work. Importing the segmenter here keeps the MediaPipe
     // arbiter, WASM resolver, and foreground compositor outside the Studio startup graph.
-    const foreground = await import("../studio-bg-remove");
+    const foreground = await import("../workspace/bg-remove");
     const loadRuntime = options.loadRuntime ?? (() => (
       options.delegate === undefined
         ? foreground.getStudioLocalForegroundSegmenterRuntime()

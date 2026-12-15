@@ -28,7 +28,7 @@ import {
   setGradientType,
   updateGradientStop,
   type StudioGradientSpec,
-} from "./studio-gradient-engine";
+} from "./workspace/gradient-engine";
 import {
   StudioRasterFreeformGradientSection,
   type StudioRasterFreeformGradientUiState,

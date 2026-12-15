@@ -9,10 +9,10 @@ import { StudioDrawingDocumentPopover } from "./StudioDrawingDocumentPopover";
 import { useStudioDrawingClarity } from "./StudioDrawingClarityContext";
 import { defaultStudioAppSettings } from "../studio-app-settings";
 import { createStudioWorkspaceDefaultState, switchStudioWorkspace, updateStudioWorkspaceLiveLayout } from "../studio-workspaces";
-import { createStudioSaveSyncSignalStore } from "../studio-save-sync-signals";
-import { studioDocumentHref } from "../studio-document-workspace";
-import { applyStudioTaskWorkspace } from "../studio-task-workspace";
-import { projectStudioTaskAppSettings } from "../studio-task-tools";
+import { createStudioSaveSyncSignalStore } from "../workspace/save-sync-signals";
+import { studioDocumentHref } from "../project/document-workspace";
+import { applyStudioTaskWorkspace } from "../workspace/task-workspace";
+import { projectStudioTaskAppSettings } from "../workspace/task-tools";
 import { StudioDrawingClarityProvider, type StudioDrawingClaritySession } from "./StudioDrawingClarity";
 
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });

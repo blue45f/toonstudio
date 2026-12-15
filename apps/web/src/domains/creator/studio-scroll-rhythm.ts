@@ -7,7 +7,7 @@
  * (`OVERSIZED_PANEL` when `panel.height / viewportHeight > 1.4`).
  */
 
-import type { StudioShotSize } from "./studio-storyboard-planner";
+import type { StudioShotSize } from "./planning/storyboard-planner";
 
 export const STUDIO_SCROLL_RHYTHM_LIMITS = Object.freeze({
   maxPages: 2_000,

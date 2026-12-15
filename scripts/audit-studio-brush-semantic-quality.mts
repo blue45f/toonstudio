@@ -43,9 +43,9 @@ import {
   type StudioBrushSemanticAuditResult,
 } from "../apps/web/src/domains/creator/brush/studio-brush-semantic-quality";
 import { resolveStudioStampBrushKind } from "../apps/web/src/domains/creator/brush/studio-brush-stamp-engine";
-import { planStudioWebAssistSamplesForBrush } from "../apps/web/src/domains/creator/studio-web-drawing-assist-kit";
-import { planStudioWebColoringSamplesForBrush } from "../apps/web/src/domains/creator/studio-web-drawing-coloring-kit";
-import { planStudioWebCompetitiveSamplesForBrush } from "../apps/web/src/domains/creator/studio-web-drawing-competitive-kit";
+import { planStudioWebAssistSamplesForBrush } from "../apps/web/src/domains/creator/workspace/web-drawing-assist-kit";
+import { planStudioWebColoringSamplesForBrush } from "../apps/web/src/domains/creator/workspace/web-drawing-coloring-kit";
+import { planStudioWebCompetitiveSamplesForBrush } from "../apps/web/src/domains/creator/workspace/web-drawing-competitive-kit";
 
 import {
   profileStudioBrushSettledGranulationEvidence,

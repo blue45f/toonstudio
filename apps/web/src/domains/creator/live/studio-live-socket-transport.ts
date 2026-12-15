@@ -1,6 +1,6 @@
 import {
   resolveStudioCloudflareRealtimeOrigin,
-} from "../studio-realtime-provider-cloudflare-adapter";
+} from "./realtime-provider-cloudflare-adapter";
 import { STUDIO_ACOUSTIC_CONVERSATION_EVENT } from "@toonstudio/studio-project-model/world-conversation";
 import { parseStudioLiveAcousticInvalidation, type StudioLiveAcousticCoreBinding } from "./studio-live-acoustic-control";
 

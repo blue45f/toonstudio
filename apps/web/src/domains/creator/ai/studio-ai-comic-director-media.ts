@@ -12,7 +12,7 @@ import type {
   ScenarioImageQualityFinding,
   ScenarioImageQualityReport,
   ScenarioImageRepairRecord,
-} from "../studio-scenario-layout";
+} from "../workspace/scenario-layout";
 import type { StudioPublishAiProvenance } from "../studio-publish-preflight";
 import type { StudioFreeRepairRaster } from "./studio-ai-free-image-repair";
 

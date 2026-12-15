@@ -31,18 +31,18 @@ on:
       - apps/web/src/domains/creator/__fixtures__/studio-browser-kv-*.ts
       - apps/web/src/domains/creator/__fixtures__/studio-creative-lineart-*.tsx
       - apps/web/src/domains/creator/studio-image-trace*
-      - apps/web/src/domains/creator/studio-node-edit*
+      - apps/web/src/domains/creator/workspace/node-edit*
       - apps/web/src/domains/creator/studio-cuttoon-editor/*Lineart*
       - apps/web/src/domains/creator/studio-cuttoon-editor/studio-creative-lineart-*
       - apps/web/src/domains/creator/studio-cuttoon-editor/studio-image-trace-*
       - apps/web/src/domains/creator/studio-cuttoon-editor/StudioCuttoonEditorHosts.tsx
       - apps/web/src/domains/creator/export/studio-svg-export*
-      - apps/web/src/domains/creator/studio-local-database*
+      - apps/web/src/domains/creator/workspace/local-database*
       - apps/web/src/domains/creator/studio-autosave*
-      - apps/web/src/domains/creator/studio-document-persistence-scope*
-      - apps/web/src/domains/creator/studio-workspace-route*
+      - apps/web/src/domains/creator/project/document-persistence-scope*
+      - apps/web/src/domains/creator/project/workspace-route*
       - apps/web/src/domains/creator/studio-local-document*
-      - apps/web/src/domains/creator/studio-asset-library-sqlite-opfs-repository.ts
+      - apps/web/src/domains/creator/assets/asset-library-sqlite-opfs-repository.ts
       - apps/web/src/shared/lib/site-background-music*.ts
       - scripts/creative-workspace-browser.mjs
       - scripts/lib/creative-workspace-feature-browser.mjs
@@ -81,18 +81,18 @@ on:
       - apps/web/src/domains/creator/__fixtures__/studio-browser-kv-*.ts
       - apps/web/src/domains/creator/__fixtures__/studio-creative-lineart-*.tsx
       - apps/web/src/domains/creator/studio-image-trace*
-      - apps/web/src/domains/creator/studio-node-edit*
+      - apps/web/src/domains/creator/workspace/node-edit*
       - apps/web/src/domains/creator/studio-cuttoon-editor/*Lineart*
       - apps/web/src/domains/creator/studio-cuttoon-editor/studio-creative-lineart-*
       - apps/web/src/domains/creator/studio-cuttoon-editor/studio-image-trace-*
       - apps/web/src/domains/creator/studio-cuttoon-editor/StudioCuttoonEditorHosts.tsx
       - apps/web/src/domains/creator/export/studio-svg-export*
-      - apps/web/src/domains/creator/studio-local-database*
+      - apps/web/src/domains/creator/workspace/local-database*
       - apps/web/src/domains/creator/studio-autosave*
-      - apps/web/src/domains/creator/studio-document-persistence-scope*
-      - apps/web/src/domains/creator/studio-workspace-route*
+      - apps/web/src/domains/creator/project/document-persistence-scope*
+      - apps/web/src/domains/creator/project/workspace-route*
       - apps/web/src/domains/creator/studio-local-document*
-      - apps/web/src/domains/creator/studio-asset-library-sqlite-opfs-repository.ts
+      - apps/web/src/domains/creator/assets/asset-library-sqlite-opfs-repository.ts
       - apps/web/src/shared/lib/site-background-music*.ts
       - scripts/creative-workspace-browser.mjs
       - scripts/lib/creative-workspace-feature-browser.mjs

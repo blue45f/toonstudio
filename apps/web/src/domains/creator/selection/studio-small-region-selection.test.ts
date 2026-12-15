@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { selectionToMask } from "../studio-quick-mask";
+import { selectionToMask } from "../workspace/quick-mask";
 import { markStudioSmallRegionCandidates, studioSmallRegionSelection } from "./studio-small-region-selection";
 
 describe("먼지 픽셀 선택", () => {

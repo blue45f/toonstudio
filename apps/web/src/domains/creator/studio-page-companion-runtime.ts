@@ -11,9 +11,9 @@ import {
   type StudioToolsCompanionPrimaryRuntime,
   type StudioToolsCompanionReviewProjectionInput,
   type StudioToolsCompanionRuntimeInput,
-} from "./studio-tools-companion-runtime";
+} from "./workspace/tools-companion-runtime";
 
-import type { StudioCompanionReviewControl } from "./studio-companion-review-projection";
+import type { StudioCompanionReviewControl } from "./workspace/companion-review-projection";
 import type { StudioCompanionCommandName } from "./studio-tools-companion";
 import type { StudioUiDensityMode } from "./studio-ui-density";
 

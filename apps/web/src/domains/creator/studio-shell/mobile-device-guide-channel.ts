@@ -1,4 +1,4 @@
-import { parseStudioWorkspaceRoute } from "../studio-workspace-route";
+import { parseStudioWorkspaceRoute } from "../project/workspace-route";
 
 import { STUDIO_TOUCH_NARROW_QUERY, STUDIO_TOUCH_TABLET_QUERY } from "./studio-touch-viewport-queries";
 

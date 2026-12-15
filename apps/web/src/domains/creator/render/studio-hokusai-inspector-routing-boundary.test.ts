@@ -11,11 +11,11 @@ const shapeSectionSource = readFileSync(
   "utf8",
 );
 const mountSource = readFileSync(
-  new URL("../StudioHokusaiNaturalMediaInspectorMount.tsx", import.meta.url),
+  new URL("../workspace/StudioHokusaiNaturalMediaInspectorMount.tsx", import.meta.url),
   "utf8",
 );
 const freehandControlsSource = readFileSync(
-  new URL("../StudioInspectorFreehandPathControls.tsx", import.meta.url),
+  new URL("../inspector/StudioInspectorFreehandPathControls.tsx", import.meta.url),
   "utf8",
 );
 

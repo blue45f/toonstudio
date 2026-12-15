@@ -6,7 +6,7 @@ import {
   studioRetainedStrokeRealtimeIdsForUndo,
   truncateStudioRetainedStrokeRealtimeHistoryRanges,
   type StudioRetainedStrokeRealtimeHistoryRange,
-} from "../../studio-retained-stroke-history";
+} from "../../workspace/retained-stroke-history";
 
 type PendingStrokeLike = {
   readonly strokes: readonly { readonly id: string }[];

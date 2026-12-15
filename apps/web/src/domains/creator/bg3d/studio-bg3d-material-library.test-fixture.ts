@@ -1,5 +1,5 @@
-import { openStudioLocalDatabase } from "../studio-local-database";
-import { createStudioOpfsAssetStore } from "../studio-opfs-asset-store";
+import { openStudioLocalDatabase } from "../workspace/local-database";
+import { createStudioOpfsAssetStore } from "../storage/opfs-asset-store";
 import { createStudioOpfsMemoryFileSystem } from "../studio-opfs-filesystem";
 import { importVerifiedBg3dModelsAtomicallyWithDispositionV12 } from "./bg3d-model-library";
 import { createStudioBg3dLibrariesAuthority, type StudioBg3dLibrariesRunExclusive } from "./studio-bg3d-libraries-sqlite-opfs-authority";

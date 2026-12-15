@@ -12,8 +12,8 @@ import {
   resolveStudioMenubarLaneOverflow,
   type StudioMenubarContentProps,
 } from "./StudioMenubarContent";
-import { createHandlers, createProps } from "./StudioMenubarContent.test-fixture";
-import { StudioToolHintPreferencesProvider } from "./StudioToolHint";
+import { createHandlers, createProps } from "./inspector/StudioMenubarContent.test-fixture";
+import { StudioToolHintPreferencesProvider } from "./inspector/StudioToolHint";
 
 import { useI18n } from "@/shared/lib/i18n";
 
@@ -27,7 +27,7 @@ const {
   mainMenuTriggerClicks: [] as string[],
 }));
 
-vi.mock("./studio-tool-belt-lazy-ui", () => ({
+vi.mock("./workspace/tool-belt-lazy-ui", () => ({
   preloadStudioAssetToolPopoverBody,
 }));
 

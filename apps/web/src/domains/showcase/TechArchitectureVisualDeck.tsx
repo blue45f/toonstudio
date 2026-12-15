@@ -1,7 +1,7 @@
 import { ArrowRight } from "lucide-react";
 import { useState } from "react";
 
-import type { NextGenWebApiProbeReport } from "./nextgen-tech-showcase-data";
+import type { NextGenWebApiProbeReport } from "./modern-tech-showcase-data";
 
 import { usePointerTilt } from "@/shared/hooks/use-pointer-tilt";
 import { cn } from "@/shared/lib/utils";

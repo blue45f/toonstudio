@@ -42,7 +42,7 @@
 2. **멀티 재질 소품 툰 텍스처 파괴 & 듀오 상대역 전체 플라스틱화 (`apps/character-lab/src/render/babylon/`)**:
    - `character-rig.ts`, `character-engine-toon.ts`, `character-engine.ts`: `RigPart.meshToons` 맵과 `resolveMeshToonMaterial`을 추가해 멀티 재질 GLB 소품이 툰 모드에서도 서브메시별 고유 알베도 텍스처·색상을 유지하고 해제 시 누수 없이 정리되도록 수정.
    - `hand-prop-attachment.ts`: `attachDuoPartnerToRig`의 일괄 `"accessory"` 하드코딩을 `inferDuoPartnerPartRole` 역할 추론(`hair`/`skin`/`head`/`eyeball`/`iris`/`top`/`bottom`/`shoes`)으로 교체해 피부 SSS·헤어 이방성·따뜻한 피부 음영 틴트가 정상 적용되도록 수정.
-3. **커스텀 장착 후 MToon/비-MToon 재질 동기화 누락 & 이중 헤어·이중 의상 Z-fighting (`apps/web/src/domains/creator/character-shaper/`)**:
+3. **커스텀 장착 후 MToon/비-MToon 재질 동기화 누락 & 이중 헤어·이중 의상 Z-fighting (`apps/web/src/domains/creator/character-platform/sculpt-workspace/`)**:
    - `character-shaper-custom-quality.ts` & `StudioCharacterShaper.tsx`: `avatarForgeState`·`wardrobeState`·`vrmPropItems`·`costumeState` 변경 시(및 비동기 마운트 직후 RAF) `applyShaperMtoonUniformsToVrm` + `syncCustomAttachmentQuality`를 재실행해 비-MToon 커스텀 파츠의 거칠기·금속도·`envMapIntensity`·`flatShading`·`SRGBColorSpace`·그림자를 본체와 일치시킴.
    - `useCharacterShaperBinding.ts`, `CharacterShaperHairInspector.tsx`, `CharacterShaperGarmentSection.tsx`: 원본 헤어→절차형 헤어 전환 시 `replaceOriginal: true` 자동 보정(`resolveHairCommitPatch`), 절차형 워드로브 장착 시 충돌하는 원본 VRM 의상 슬롯 자동 숨김 및 해제 시 복원(`computeOriginalCostumeHiddenKeysForWardrobe`), SpringBone `hitRadius >= 0.015` 하한 보장.
 

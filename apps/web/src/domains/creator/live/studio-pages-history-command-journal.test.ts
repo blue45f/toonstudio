@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   createStudioPagesHistoryCommandJournal,
   summarizeStudioHistorySnapshot,
-} from "../studio-pages-history-command-journal";
+} from "../workspace/pages-history-command-journal";
 
 function pages(elementCount: number, id = "page-1") {
   return [

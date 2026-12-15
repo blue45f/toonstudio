@@ -1,7 +1,7 @@
 import { CheckCircle2, Cpu, Loader2, TriangleAlert, Zap } from "lucide-react";
 import { useId } from "react";
 
-import type { StudioScene3dGpuDiagnostics } from "../scene3d/studio-scene3d-gpu-diagnostics";
+import type { StudioScene3dGpuDiagnostics } from "../scene-3d/core-runtime/studio-scene3d-gpu-diagnostics";
 import { StudioBg3dGpuDiagnostics } from "./StudioBg3dGpuDiagnostics";
 
 import { useT } from "@/shared/lib/i18n";

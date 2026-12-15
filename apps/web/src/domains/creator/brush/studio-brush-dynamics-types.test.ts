@@ -10,7 +10,7 @@ import {
   DEFAULT_STUDIO_CAUSAL_WATERCOLOR_MAX_DABS,
   normalizeStudioCausalWatercolorSettings,
   STUDIO_CAUSAL_WATERCOLOR_DAB_CAP_RANGE,
-} from "../studio-causal-watercolor-brush";
+} from "../workspace/causal-watercolor-brush";
 import { planStudioDynamicBrush } from "./studio-brush-dynamics-plan";
 import {
   DEFAULT_STUDIO_DYNAMIC_BRUSH_MAX_DABS,

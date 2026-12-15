@@ -8,7 +8,7 @@ import {
   type WebtoonImageFormat,
   type WebtoonPlatformId,
 } from "../assistant/webtoon-platform-spec-validator";
-import type { StudioProjectDocumentEntry } from "../studio-project-document-store";
+import type { StudioProjectDocumentEntry } from "../project/project-document-store";
 
 export const STUDIO_PLATFORM_DELIVERY_IDS = Object.freeze([
   "naver-webtoon",

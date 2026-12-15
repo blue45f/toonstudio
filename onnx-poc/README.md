@@ -1,6 +1,6 @@
 # ONNX Runtime Web PoC — U-2-Netp 전경 분리 (2026-10-03)
 
-검토 트랙의 실측 PoC 기록이다. 프로덕션 적용 경로는 `apps/web/src/domains/creator/studio-onnx-u2netp.ts`에 통합되었다.
+검토 트랙의 실측 PoC 기록이다. 프로덕션 적용 경로는 `apps/web/src/domains/creator/wasm64/onnx-u2netp.ts`에 통합되었다.
 
 ## 파일
 

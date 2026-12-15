@@ -1,4 +1,4 @@
-import type { StudioShared3dCharacterRuntimeStatus, StudioShared3dCharacterSource } from "../studio-shared-3d-scene-bridge";
+import type { StudioShared3dCharacterRuntimeStatus, StudioShared3dCharacterSource } from "../workspace/shared-3d-scene-bridge";
 import { createStageModelResolver } from "./studio-stage-model-identity";
 import type { StudioBg3dHandGrip } from "./studio-bg3d-scene-document-types";
 

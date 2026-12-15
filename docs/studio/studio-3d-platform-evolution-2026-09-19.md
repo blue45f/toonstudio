@@ -77,7 +77,7 @@ shadow 구현과 visual corpus가 들어오는 변경에서만 CSM capability를
 
 코드의 단일 원장은:
 
-`apps/web/src/domains/creator/scene3d/studio-scene3d-platform-evolution.ts`
+`apps/web/src/domains/creator/scene-3d/core-runtime/studio-scene3d-platform-evolution.ts`
 
 이다.
 

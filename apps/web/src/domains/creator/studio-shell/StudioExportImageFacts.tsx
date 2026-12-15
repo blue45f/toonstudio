@@ -4,7 +4,7 @@ import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 import { selectStudioUploadDecodedPixelLimit } from "../studio-upload-image-safety";
-import { probeImageBlob } from "../submission-package/submission-image-probe";
+import { probeImageBlob } from "../publishing/submission-archive/submission-image-probe";
 
 type Measurement =
   | { state: "loading" | "unsupported" | "unreadable" | "tooLarge" }

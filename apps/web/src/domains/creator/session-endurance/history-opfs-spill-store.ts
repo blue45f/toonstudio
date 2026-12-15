@@ -16,7 +16,7 @@ import {
   studioOpfsCompressionSupport,
   type StudioOpfsCodec,
   type StudioOpfsCompressionScope,
-} from "../studio-opfs-compression";
+} from "../storage/opfs-compression";
 import {
   createStudioOpfsMemoryFileSystem,
   selectStudioOpfsFileSystem,

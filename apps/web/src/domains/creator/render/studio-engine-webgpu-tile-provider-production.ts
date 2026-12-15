@@ -16,7 +16,7 @@ import {
   type StudioEngineWebGpuTileProviderRequest,
   type StudioEngineWebGpuTileProviderStats,
   type StudioEngineWebGpuTileProviderV1,
-} from "./studio-engine-webgpu-tile-provider-v1";
+} from "./studio-engine-webgpu-tile-provider";
 import {
   createStudioEngineWebGpuTileProviderV2,
   STUDIO_ENGINE_WEBGPU_TILE_PROVIDER_V2_VERSION,
@@ -25,7 +25,7 @@ import {
   type StudioEngineWebGpuTileProviderV2Request,
   type StudioEngineWebGpuTileProviderV2Stats,
   type StudioEngineWebGpuTileProviderV2,
-} from "./studio-engine-webgpu-tile-provider-v2-atlas";
+} from "./studio-engine-webgpu-tile-provider-atlas";
 
 import type {
   StudioEngineTileProviderDeltaBatch,

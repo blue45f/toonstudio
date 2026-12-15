@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
-import { filterSfxPresets } from "../studio-page-editor-runtime-contracts";
+import { filterSfxPresets } from "../project/page-editor-runtime-contracts";
 import { createSfxTextConfig, editorSfxPresets, SFX_LIBRARY } from "../studio-sfx-presets";
 import { StudioSfxPicker } from "./StudioSfxPicker";
 

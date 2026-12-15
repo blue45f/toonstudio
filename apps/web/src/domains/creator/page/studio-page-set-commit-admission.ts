@@ -1,8 +1,8 @@
 import { studioLayerCompPageAdmissionError } from "../layer/studio-layer-comp-page-admission";
 import { hasStudioBg3dSixPassImageMarker } from "../studio-cuttoon-editor/runtime/bg3d-six-pass/studio-bg3d-six-pass-persistence-markers";
-import { STUDIO_PROJECT_MAX_CANVAS_HEIGHT, STUDIO_PROJECT_MAX_PAGES } from "../studio-project-file";
+import { STUDIO_PROJECT_MAX_CANVAS_HEIGHT, STUDIO_PROJECT_MAX_PAGES } from "../project/project-file";
 import { frozenStatus6Text } from "../status-i18n/studio-runtime-ops-status-i18n";
-import type { PageState } from "../studio-page-state";
+import type { PageState } from "../project/page-state";
 
 /** 원고의 레이어 삭제와 달리 페이지 제거에는 별도 보존 계약이 필요하다. */
 export function studioBg3dRetainedPageRemovalReason(before: readonly PageState[], after: readonly PageState[]): string | null {

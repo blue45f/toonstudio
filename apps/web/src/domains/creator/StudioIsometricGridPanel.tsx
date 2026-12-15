@@ -27,7 +27,7 @@ import {
   STUDIO_ISOMETRIC_STAIRS_STEPS_MIN,
   type StudioIsometricPrimitiveKind,
   type StudioIsometricPrimitiveSpec,
-} from "./studio-isometric-primitive-contract";
+} from "./workspace/isometric-primitive-contract";
 import {
   StudioCoordinateInput,
   StudioPanelChip,

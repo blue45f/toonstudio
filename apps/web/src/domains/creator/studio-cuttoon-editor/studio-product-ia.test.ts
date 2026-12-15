@@ -9,7 +9,7 @@ import {
   STUDIO_USER_WORK_STATES,
   studioCapabilityById,
   validateStudioProductIa,
-} from "../studio-product-ia";
+} from "../workspace/product-ia";
 import {
   TOONSTUDIO_PRIMARY_NAVIGATION,
   siteNavigationContextForPath,

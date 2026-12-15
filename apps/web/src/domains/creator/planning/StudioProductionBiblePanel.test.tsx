@@ -5,7 +5,7 @@ import {
   addStudioProductionBibleEntry,
   createEmptyStudioProductionBible,
   type StudioProductionBible,
-} from "../studio-production-bible";
+} from "../workspace/production-bible";
 import {
   StudioProductionBiblePanel,
   StudioProductionBiblePanelSurface,

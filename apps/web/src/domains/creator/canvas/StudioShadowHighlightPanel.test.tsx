@@ -7,8 +7,8 @@ import {
   DEFAULT_SHADOW_HIGHLIGHT,
   SHADOW_HIGHLIGHT_PRESETS,
   normalizeShadowHighlight,
-} from "../studio-shadow-highlight";
-import { StudioShadowHighlightPanel } from "../StudioShadowHighlightPanel";
+} from "../workspace/shadow-highlight";
+import { StudioShadowHighlightPanel } from "../workspace/StudioShadowHighlightPanel";
 
 type PanelProps = Parameters<typeof StudioShadowHighlightPanel>[0];
 

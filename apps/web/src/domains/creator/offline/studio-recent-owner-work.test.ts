@@ -5,13 +5,13 @@ import { readStudioRecentWork, rememberStudioEditableWork } from "./studio-recen
 
 const local = vi.hoisted(() => ({ values: new Map<string, string>() }));
 const access = vi.hoisted(() => ({ team: vi.fn(), receipt: vi.fn(), forget: vi.fn() }));
-vi.mock("../studio-local-database-runtime", () => ({
+vi.mock("../workspace/local-database-runtime", () => ({
   acquireStudioLocalDatabase: async () => ({
     kvSet: async (namespace: string, actorId: string, value: string) => local.values.set(namespace + actorId, value),
     kvGet: async (namespace: string, actorId: string) => local.values.get(namespace + actorId) ?? null,
   }),
 }));
-vi.mock("../studio-team-client", () => ({ getStudioTeam: access.team }));
+vi.mock("../workspace/team-client", () => ({ getStudioTeam: access.team }));
 vi.mock("./studio-offline-owner-receipt", () => ({ readOfflineOwnerReceipt: access.receipt, forgetOfflineOwnerReceipt: access.forget }));
 const signal = new AbortController().signal;
 beforeEach(() => { local.values.clear(); vi.resetAllMocks(); });

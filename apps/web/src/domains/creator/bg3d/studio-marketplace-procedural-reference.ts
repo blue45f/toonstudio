@@ -6,7 +6,7 @@ import {
   findCreatorMarketplaceProceduralRecipe,
 } from "@toonstudio/contracts/creator-marketplace-procedural-recipes";
 
-import type { StudioCreatorPackDefinition, StudioCreatorPackEntry } from "../studio-creator-pack-catalog";
+import type { StudioCreatorPackDefinition, StudioCreatorPackEntry } from "../workspace/creator-pack-catalog";
 import type { CreatorMarketplaceResourceRecord } from "@/shared/lib/creator-marketplace-resource-contract";
 
 import { canonicalizeCreatorMarketplaceJson } from "@/shared/lib/creator-marketplace-resource-contract";

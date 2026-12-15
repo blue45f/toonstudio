@@ -8,7 +8,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { useI18n } from "@/shared/lib/i18n";
 
 import { STUDIO_FILTER_CATALOG } from "../studio-filter-catalog";
-import { PHOTOSHOP_WEB_FILTER_PRESETS } from "../studio-photoshop-web-filter-presets";
+import { PHOTOSHOP_WEB_FILTER_PRESETS } from "../studio-raster-web-filter-presets";
 
 import { MasterFilterLutGalleryPanel } from "./MasterFilterLutGalleryPanel";
 import {

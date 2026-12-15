@@ -1,6 +1,6 @@
 import { registerI18nLocaleEntries } from "@/shared/lib/i18n";
 
-import type { StudioAppSettingsProfileId } from "./studio-app-settings-management";
+import type { StudioAppSettingsProfileId } from "./inspector/app-settings-management";
 
 export type StudioAppSettingsCenterProfileCopyPart = "label" | "description" | "recommendedFor";
 export type StudioAppSettingsCenterSearchCopyPart = "label" | "description";

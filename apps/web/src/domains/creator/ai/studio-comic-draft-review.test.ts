@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { layoutScenarioPanels, type ScenarioPreviewItem } from "../studio-scenario-layout";
+import { layoutScenarioPanels, type ScenarioPreviewItem } from "../workspace/scenario-layout";
 import { createStudioAiComicDirectorSession, updateStudioAiComicDirectorSession } from "./studio-ai-comic-director-session";
 import { DEFAULT_STUDIO_COMIC_CREATION_SETTINGS } from "./studio-comic-creation-settings";
 import type { StudioComicDraftPlan } from "./studio-comic-draft-planning";

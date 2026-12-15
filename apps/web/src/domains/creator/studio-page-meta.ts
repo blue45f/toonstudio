@@ -12,12 +12,12 @@ import {
   MAX_TRACK_KEYFRAMES,
   type AnimationTimelineDoc,
   type StudioAnimKeyframe,
-} from "./studio-anim-tracks";
-import { copyStudioSmartShapeSnapshot } from "./studio-smart-shape-copy";
+} from "./timeline/anim-tracks";
+import { copyStudioSmartShapeSnapshot } from "./workspace/smart-shape-copy";
 import { STUDIO_UPLOAD_DESKTOP_MAX_DECODED_PIXELS } from "./studio-upload-image-safety";
 import { serializeStudioVrmSceneDocument } from "./contracts/studio-vrm-scene-document";
 
-import type { LayerGroup } from "./studio-layers";
+import type { LayerGroup } from "./layer/layers";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // 1) 페이지 메타 (이름 · 콘티 메모)

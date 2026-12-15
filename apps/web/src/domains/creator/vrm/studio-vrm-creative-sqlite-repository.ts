@@ -7,8 +7,8 @@
  */
 
 import { STUDIO_VRM_CUSTOM_POSE_MAX_LABEL_LENGTH } from "./studio-vrm-pose-name";
-import { isStudioHumanoidBoneName } from "../studio-humanoid-bones";
-import { acquireStudioLocalDatabase } from "../studio-local-database-runtime";
+import { isStudioHumanoidBoneName } from "./humanoid-bones";
+import { acquireStudioLocalDatabase } from "../workspace/local-database-runtime";
 
 import {
   EMPTY_STUDIO_VRM_POSE_TRANSLATIONS,
@@ -22,7 +22,7 @@ import {
   type PoseBoneMap,
 } from "./studio-vrm-poser-utils";
 
-import type { StudioLocalDatabase } from "../studio-local-database";
+import type { StudioLocalDatabase } from "../workspace/local-database";
 import type { StudioVrmPoseTranslations } from "./studio-vrm-scene-document";
 
 export const STUDIO_VRM_CUSTOM_POSE_SQLITE_NAMESPACE = "studio-vrm-custom-poses-v12";

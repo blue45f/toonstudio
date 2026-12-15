@@ -10,7 +10,7 @@ import {
   createStudioOpenCvImageProvider,
   type StudioOpenCvImageProviderOptions,
   type StudioOpenCvImageResult,
-} from "../studio-opencv-image-provider";
+} from "../workspace/opencv-image-provider";
 import {
   expandContractSelection,
   isSelectionUsable,

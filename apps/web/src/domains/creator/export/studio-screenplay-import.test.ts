@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { planStudioStoryboard } from "../studio-storyboard-planner";
+import { planStudioStoryboard } from "../planning/storyboard-planner";
 import {
   appendScreenplayBeats,
   buildScreenplayImportDraft,
   parseScreenplay,
   screenplayToStoryBeats,
-} from "../studio-screenplay-import";
+} from "../workspace/screenplay-import";
 
 const SCRIPT = [
   "S#1 카페 - 낮",

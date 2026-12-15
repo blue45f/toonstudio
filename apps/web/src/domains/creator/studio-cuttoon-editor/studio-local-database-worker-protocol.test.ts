@@ -5,7 +5,7 @@ import {
   StudioLocalDatabaseWorkerLockError,
   acquireStudioLocalDatabaseWorkerLock,
   type StudioLocalDatabaseWorkerLockManagerLike,
-} from "../studio-local-database-worker-lock";
+} from "../workspace/local-database-worker-lock";
 import {
   STUDIO_LOCAL_DATABASE_WORKER_METHODS,
   STUDIO_LOCAL_DATABASE_WORKER_MUTATION_METHODS,
@@ -15,7 +15,7 @@ import {
   isStudioLocalDatabaseWorkerResponse,
   serializeStudioLocalDatabaseWorkerError,
   studioLocalDatabaseWorkerRequestId,
-} from "../studio-local-database-worker-protocol";
+} from "../workspace/local-database-worker-protocol";
 
 describe("Studio local database Worker protocol", () => {
   it("accepts only versioned allowlisted RPC methods", () => {

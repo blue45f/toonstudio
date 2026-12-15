@@ -4,7 +4,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type { ComponentProps } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { createEmptyStudioCommentsDocument } from "../studio-comments";
+import { createEmptyStudioCommentsDocument } from "../review/comments";
 import { CompareReviewViewer } from "./CompareReviewViewer";
 import {
   createEmptyCompareSession,

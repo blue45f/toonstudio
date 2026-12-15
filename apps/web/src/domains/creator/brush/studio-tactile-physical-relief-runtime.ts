@@ -12,8 +12,8 @@
  *   명시적 `mode` 옵션에서만 활성화한다.
  */
 
-import { resolveStudioBrushRenderFamily } from "../studio-brush";
-import { tryWasmApplyImpastoSobelReliefRgba } from "../wasm64-runtime-bridge/studio-wasm64-drawing-tools-bridge";
+import { resolveStudioBrushRenderFamily } from "./brush";
+import { tryWasmApplyImpastoSobelReliefRgba } from "../wasm64/runtime-bridge/studio-wasm64-drawing-tools-bridge";
 import { resolveStudioDocumentPaperSurface } from "./studio-paper-granulation-runtime";
 import {
   DEFAULT_REBELLE_LIGHT_AZIMUTH_DEG,

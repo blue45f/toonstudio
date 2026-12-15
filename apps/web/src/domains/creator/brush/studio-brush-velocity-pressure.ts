@@ -19,13 +19,13 @@ import {
   resolveStudioHybridPressureProfile,
   resolveStudioHybridPressureSample,
 } from "../contracts/studio-hybrid-pressure-profile";
-import { resolveBrushReleasePressureSample } from "../studio-brush";
+import { resolveBrushReleasePressureSample } from "./brush";
 import {
   advanceStudioVelocityPressure,
   type StudioVelocityPressurePointerSample,
   type StudioVelocityPressureSample,
   type StudioVelocityPressureState,
-} from "../studio-velocity-pressure-response";
+} from "../workspace/velocity-pressure-response";
 
 import type { StudioBrushEngineProgramSet } from "./studio-brush-engine-program-set";
 

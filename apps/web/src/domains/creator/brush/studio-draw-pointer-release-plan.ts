@@ -7,19 +7,19 @@
  * geometry stored by the commit path plus whether that path may use the deferred batch.
  */
 
-import { smoothStrokePoints } from "../studio-brush";
-import { isStudioPixelPencilRenderMode } from "../studio-pixel-pencil";
+import { smoothStrokePoints } from "./brush";
+import { isStudioPixelPencilRenderMode } from "../workspace/pixel-pencil";
 import {
   planStudioQuickShapeRelease,
   type StudioQuickShapeBrushEffectMode,
   type StudioQuickShapeBrushEffectStatus,
   type StudioQuickShapeReleaseTransition,
-} from "../studio-quickshape-release-promotion";
+} from "../workspace/quickshape-release-promotion";
 
 import { isStudioImmediateFreehandCommit } from "./studio-draw-completion";
 
 import type { DrawEl } from "../studio-element-model";
-import type { StudioSmartShapeBrushEffectUnavailableReason } from "../studio-smart-shape-brush-effect";
+import type { StudioSmartShapeBrushEffectUnavailableReason } from "../workspace/smart-shape-brush-effect";
 
 export type StudioDrawReleaseShapeKind = Exclude<
   NonNullable<DrawEl["kind"]>,

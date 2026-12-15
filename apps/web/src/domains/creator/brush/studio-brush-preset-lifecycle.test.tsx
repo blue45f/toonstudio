@@ -8,7 +8,7 @@ import {
   DEFAULT_STUDIO_PRO_DRAW_PREFS,
   rememberRecentBrushId,
   toggleFavoriteBrushId,
-} from "../studio-pro-draw-prefs";
+} from "../workspace/draw-prefs";
 
 import { DEFAULT_STUDIO_BRUSH_SNAPSHOT, createBrush } from "./studio-brush-library";
 import {

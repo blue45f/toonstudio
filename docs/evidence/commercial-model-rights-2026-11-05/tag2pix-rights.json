@@ -49,7 +49,7 @@
       "git_blob": "c110836baf4e0d9baca66e0b84cacc44803cf673"
     },
     {
-      "path": "apps/web/src/domains/creator/studio-onnx-colorize.ts",
+      "path": "apps/web/src/domains/creator/wasm64/onnx-colorize.ts",
       "bytes": 9104,
       "sha256": "82f44fd144b3d71fdf4ff798e7b75c905d1493c451116aa4189b175883398c88",
       "git_blob": "24ab8f713e44fbdd77314da5f93b5a253da76815"

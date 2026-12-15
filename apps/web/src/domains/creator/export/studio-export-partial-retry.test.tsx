@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { renderExpandedExportPanel } from "./StudioExportMenuPanel.test-helpers";
 import { parsePromoDocumentCutBundle } from "../promo/promo-document-cuts";
-import { DEFAULT_WATERMARK } from "../studio-watermark";
+import { DEFAULT_WATERMARK } from "../publishing/watermark";
 import { resetStudioExportGeometryDraft } from "./studio-export-geometry-draft";
 import { EXPORT_PRESETS, exportPresetSlices, PresetSlicePartialExportError } from "./studio-export-presets";
 import { StudioExportMenuPanel } from "./StudioExportMenuPanel";

@@ -126,7 +126,7 @@ describe("장면 측정 가이드 선택 필드", () => {
   it("측정 필드가 없는 기존 기본 문서의 해시와 왕복 바이트를 유지한다", () => {
     // 신규 문서의 기본 DPR 변경과 관계없이 8ef318ad5의 실제 저장 바이트를 다시 연다.
     const original = readFileSync(
-      new URL("./fixtures/legacy-scene-document-20261023.json", import.meta.url), "utf8",
+      new URL("./fixtures/legacy-scene-document.json", import.meta.url), "utf8",
     ).trimEnd();
     expect(createHash("sha256").update(original).digest("hex")).toBe(DEFAULT_DOCUMENT_SHA256);
     const reopened = canonicalDocument(JSON.parse(original));

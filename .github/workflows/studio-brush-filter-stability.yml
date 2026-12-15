@@ -6,14 +6,14 @@ on:
     branches: [main]
     paths:
       - 'apps/web/src/domains/creator/brush/**'
-      - 'apps/web/src/domains/creator/brush-lab/**'
+      - 'apps/web/src/domains/creator/brush/stroke-sandbox/**'
       - 'apps/web/src/domains/creator/filter/**'
       - 'apps/web/src/domains/creator/live/studio-live-retained-media-overlay.ts'
       - 'apps/web/src/domains/creator/export/studio-svg-export-freehand-media.ts'
       - 'apps/web/src/domains/creator/StudioBrushHubPanel*'
       - 'apps/web/src/domains/creator/studio-brush-*'
       - 'apps/web/src/domains/creator/studio-image-filter*'
-      - 'apps/web/src/domains/creator/studio-detail*'
+      - 'apps/web/src/domains/creator/workspace/detail*'
       - 'scripts/verify-studio-brushes.mts'
       - 'scripts/lib/studio-brush-eraser-evidence*.ts'
       - 'scripts/lib/studio-brush-long-route*.ts'
@@ -45,27 +45,27 @@ on:
       - 'apps/api/src/platform/storage/**'
       - 'apps/web/src/app/styles/studio-overlay-stacking.css'
       - 'apps/web/src/domains/creator/studio-shell/MobileFullEditNotice*'
-      - 'apps/web/src/domains/creator/studio-status-overlay-stacking.test.ts'
+      - 'apps/web/src/domains/creator/workspace/status-overlay-stacking.test.ts'
       - 'apps/web/src/domains/creator/live/studio-live-socket-endpoint*'
       - 'apps/web/vite.config.ts'
       - 'scripts/verify-studio-source-hydration.mts'
       - 'apps/web/src/platform/creator-work-read-options*'
       - 'apps/web/src/domains/creator/StudioCuttoonEditorHost.tsx'
-      - 'apps/web/src/domains/creator/studio-shared-document-client*'
-      - 'apps/web/src/domains/creator/studio-release-schedule-loader*'
+      - 'apps/web/src/domains/creator/workspace/shared-document-client*'
+      - 'apps/web/src/domains/creator/workspace/release-schedule-loader*'
       - '.github/workflows/studio-brush-filter-stability.yml'
   push:
     branches: [main]
     paths:
       - 'apps/web/src/domains/creator/brush/**'
-      - 'apps/web/src/domains/creator/brush-lab/**'
+      - 'apps/web/src/domains/creator/brush/stroke-sandbox/**'
       - 'apps/web/src/domains/creator/filter/**'
       - 'apps/web/src/domains/creator/live/studio-live-retained-media-overlay.ts'
       - 'apps/web/src/domains/creator/export/studio-svg-export-freehand-media.ts'
       - 'apps/web/src/domains/creator/StudioBrushHubPanel*'
       - 'apps/web/src/domains/creator/studio-brush-*'
       - 'apps/web/src/domains/creator/studio-image-filter*'
-      - 'apps/web/src/domains/creator/studio-detail*'
+      - 'apps/web/src/domains/creator/workspace/detail*'
       - 'scripts/verify-studio-brushes.mts'
       - 'scripts/lib/studio-brush-eraser-evidence*.ts'
       - 'scripts/lib/studio-brush-long-route*.ts'
@@ -97,14 +97,14 @@ on:
       - 'apps/api/src/platform/storage/**'
       - 'apps/web/src/app/styles/studio-overlay-stacking.css'
       - 'apps/web/src/domains/creator/studio-shell/MobileFullEditNotice*'
-      - 'apps/web/src/domains/creator/studio-status-overlay-stacking.test.ts'
+      - 'apps/web/src/domains/creator/workspace/status-overlay-stacking.test.ts'
       - 'apps/web/src/domains/creator/live/studio-live-socket-endpoint*'
       - 'apps/web/vite.config.ts'
       - 'scripts/verify-studio-source-hydration.mts'
       - 'apps/web/src/platform/creator-work-read-options*'
       - 'apps/web/src/domains/creator/StudioCuttoonEditorHost.tsx'
-      - 'apps/web/src/domains/creator/studio-shared-document-client*'
-      - 'apps/web/src/domains/creator/studio-release-schedule-loader*'
+      - 'apps/web/src/domains/creator/workspace/shared-document-client*'
+      - 'apps/web/src/domains/creator/workspace/release-schedule-loader*'
       - '.github/workflows/studio-brush-filter-stability.yml'
   workflow_dispatch:
 
@@ -209,8 +209,8 @@ jobs:
             apps/web/src/domains/creator/brush/studio-brush-composition-runtime.test.ts \
             apps/web/src/domains/creator/brush/studio-brush-composition-runtime-boundary.test.ts \
             apps/web/src/domains/creator/brush/StudioBrushEngineProgramControls.test.tsx \
-            apps/web/src/domains/creator/brush-lab/brush-studio-v5-quality.test.ts \
-            apps/web/src/domains/creator/brush-lab/brush-studio-version-integration.test.ts \
+            apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-quality.test.ts \
+            apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-version-integration.test.ts \
             2>&1 | tee /tmp/studio-stability-unit-evidence/brush-product-contracts.log
           pnpm exec tsx scripts/audit-studio-brush-quality-portfolio.mts \
             2>&1 | tee /tmp/studio-stability-unit-evidence/brush-product-audit.log
@@ -220,8 +220,8 @@ jobs:
           mkdir -p /tmp/studio-stability-unit-evidence
           git rev-parse HEAD > /tmp/studio-stability-unit-evidence/commit.txt
           pnpm exec vitest run \
-            apps/web/src/domains/creator/scene3d/studio-image-filter-worker-client.test.ts \
-            apps/web/src/domains/creator/scene3d/studio-image-filter-worker-stability.test.ts \
+            apps/web/src/domains/creator/scene-3d/core-runtime/studio-image-filter-worker-client.test.ts \
+            apps/web/src/domains/creator/scene-3d/core-runtime/studio-image-filter-worker-stability.test.ts \
             apps/web/src/domains/creator/brush/studio-brush-r8-grain-hydrator.test.ts \
             apps/web/src/domains/creator/brush/studio-brush-r8-png-decoder.test.ts \
             apps/web/src/domains/creator/brush/studio-brush-browser-harness-boundary.test.ts \
@@ -240,7 +240,7 @@ jobs:
             scripts/lib/studio-filter-comparison-clip.test.ts \
             scripts/lib/studio-filter-verification-mode.test.ts \
             apps/web/src/domains/creator/filter/StudioFilterDialog.test.tsx \
-            apps/web/src/domains/creator/offline-branch/studio-offline-branch-scene-bridge.test.ts \
+            apps/web/src/domains/creator/offline/branch-merge/studio-offline-branch-scene-bridge.test.ts \
             2>&1 | tee /tmp/studio-stability-unit-evidence/tests.log
       - name: Preserve focused regression results
         if: always()
@@ -441,7 +441,7 @@ jobs:
           pnpm run prebuild
           pnpm exec vite build --config apps/web/vite.config.ts --outDir "$PWD/.qa/studio-filter-canonical/dist"
           node scripts/generate-third-party-notices.mjs --output "$PWD/.qa/studio-filter-canonical/dist/legal/THIRD_PARTY_NOTICES.generated.md"
-          node scripts/verify-static-csp.mjs "$PWD/.qa/studio-filter-canonical/dist/index.html"
+          node scripts/verify-static-illustration.mjs "$PWD/.qa/studio-filter-canonical/dist/index.html"
           test -s "$PWD/.qa/studio-filter-canonical/dist/.vite/manifest.json"
       - name: 실제 인증 원고의 연결 단절·필터 거절·로컬과 서버 원본 보존
         if: matrix.suite == 'filters'

@@ -2,7 +2,7 @@
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { StudioMainMenu } from "../../apps/web/src/domains/creator/StudioMainMenu";
+import { StudioMainMenu } from "../../apps/web/src/domains/creator/workspace/StudioMainMenu";
 
 import {
   openStudioShapeCorrectionMenu,
@@ -12,10 +12,10 @@ import {
 
 import type { Page } from "playwright";
 
-vi.mock("../../apps/web/src/domains/creator/StudioToolHint", () => ({
+vi.mock("../../apps/web/src/domains/creator/inspector/StudioToolHint", () => ({
   StudioToolHintTarget: ({ children }: { children: import("react").ReactNode }) => <>{children}</>,
 }));
-vi.mock("../../apps/web/src/domains/creator/studio-main-menu-intent-preload", () => ({
+vi.mock("../../apps/web/src/domains/creator/workspace/main-menu-intent-preload", () => ({
   preloadStudioMainMenuGroupRuntime: vi.fn(),
 }));
 afterEach(() => { cleanup(); document.body.replaceChildren(); vi.restoreAllMocks(); });

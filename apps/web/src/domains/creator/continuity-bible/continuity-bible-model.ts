@@ -5,7 +5,7 @@
  * 직전 화 대비 변경·누락 경고(예: "12화 왼뺨 흉터 누락 체크") 체크시트를 계산·영속화한다.
  */
 
-import type { StudioStoryCharacter } from "../studio-story-bible";
+import type { StudioStoryCharacter } from "../planning/story-bible";
 
 export {
   buildCrossCutCheckKey,

@@ -34,8 +34,8 @@ const server = vi.hoisted(() => ({
   quota: null as unknown,
   getStatus: vi.fn(async () => undefined),
 }));
-vi.mock("../studio-server-ai-client", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../studio-server-ai-client")>()),
+vi.mock("../workspace/server-ai-client", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../workspace/server-ai-client")>()),
   useStudioServerFreeImageStatus: () => server.status,
   useStudioServerFreeImageQuota: () => server.quota,
   readStudioServerFreeImageQuota: () => server.quota,

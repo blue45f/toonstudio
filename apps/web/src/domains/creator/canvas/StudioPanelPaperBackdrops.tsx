@@ -2,7 +2,7 @@ import { Fragment, type ReactElement } from "react";
 import { Line, Rect } from "react-konva/lib/ReactKonvaCore";
 
 import type { El } from "../studio-element-model";
-import type { LayerGroup } from "../studio-layers";
+import type { LayerGroup } from "../layer/layers";
 
 import {
   collectStudioPanelPaperBackdrops,

@@ -10,7 +10,7 @@ import {
 import {
   applyStudioBrushTextureV1,
   studioBrushTextureIsPlainMultiplyV1,
-} from "./studio-brush-texture-combine-v1";
+} from "./studio-brush-texture-combine";
 
 import { resolveStudioBrushGrainMovementAnchor } from "./studio-brush-grain-movement";
 import type { NormalizedStudioBrushGrainSettings } from "./studio-brush-material-dynamics";

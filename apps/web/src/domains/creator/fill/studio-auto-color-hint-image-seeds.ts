@@ -3,7 +3,7 @@ import {
   type StudioAutoColorHintImageDataLike, type StudioAutoColorHintPlan,
   type StudioAutoColorHintRgba, type StudioAutoColorHintSeed,
 } from "../studio-auto-color-hints";
-import { studioFillLayerToTargetMatrix } from "../studio-fill-reference";
+import { studioFillLayerToTargetMatrix } from "./fill-reference";
 import { studioAutoColorPairCopy } from "./studio-auto-color-layer-pair-copy";
 import type { StudioAutoColorWorkflowImage } from "./studio-auto-color-workflow-contract";
 

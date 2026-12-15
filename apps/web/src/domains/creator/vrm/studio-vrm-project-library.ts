@@ -1,5 +1,5 @@
 import { canonicalStudioProjectVrmSceneLocations, studioVrmArchiveHistoryGroups } from "./studio-project-vrm-scene-locations";
-import { parseStudioProjectFile, type StudioProjectFile } from "../studio-project-file";
+import { parseStudioProjectFile, type StudioProjectFile } from "../project/project-file";
 
 import {
   evaluateStudioVrmLicenseAuthority,
@@ -33,7 +33,7 @@ import type {
   StudioProjectArchiveAttachmentInput,
   StudioProjectArchiveDocumentReference,
   StudioProjectArchiveImportedAttachment,
-} from "../studio-project-archive";
+} from "../project/project-archive";
 import { frozenStatus6Text } from "../status-i18n/studio-runtime-ops-status-i18n";
 
 /**

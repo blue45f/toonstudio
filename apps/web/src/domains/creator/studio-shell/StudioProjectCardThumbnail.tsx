@@ -5,9 +5,9 @@ import { formatI18nTemplate, useBilingual, useBilingualI18nRevision } from "@/sh
 import { lazyRetry } from "@/shared/lib/lazy-retry";
 
 import type { StudioAutosavePayload, studioAutosaveKey } from "../studio-autosave";
-import { readStudioProjectDocuments } from "../studio-project-document-reader";
-import type { StudioProjectLibraryEntry } from "../studio-project-library-reader";
-import { studioProjectFormatProfile } from "../studio-project-format-catalog";
+import { readStudioProjectDocuments } from "../project/project-document-reader";
+import type { StudioProjectLibraryEntry } from "../project/project-library-reader";
+import { studioProjectFormatProfile } from "../project/project-format-catalog";
 import { StudioProjectFormatVisual } from "./StudioProjectFormatPreview";
 import { useResolvedStudioProjectThumbnailUrl } from "./useStudioProjectThumbnailUrl";
 import { latestStudioPreviewRecord, studioProjectPreviewFromAutosave, type PreviewCandidate, type PreviewDurableRecord } from "../offline/studio-autosave-preview-page";
@@ -117,7 +117,7 @@ function previewFromSources(
 
 async function readPreviewOpfsRows(keys: readonly string[]): Promise<PreviewDurableRecord[]> {
   try {
-    const { createStudioAutosaveOpfsSession } = await import("../studio-autosave-opfs-session");
+    const { createStudioAutosaveOpfsSession } = await import("../storage/autosave-opfs-session");
     return await Promise.all(keys.map(async (key) => {
       let session: Awaited<ReturnType<typeof createStudioAutosaveOpfsSession>> = null;
       try {
@@ -152,7 +152,7 @@ function startProjectPreviewLoad(
   }));
   const sqliteRows = browserRead.then(async ({ keys }) => {
     try {
-      const { acquireStudioAutosaveSqliteStore } = await import("../studio-autosave-sqlite-store");
+      const { acquireStudioAutosaveSqliteStore } = await import("../storage/autosave-sqlite-store");
       const store = await acquireStudioAutosaveSqliteStore();
       return await Promise.all(keys.map(async (key) => {
         try { return await store.read(key); } catch { return null; }

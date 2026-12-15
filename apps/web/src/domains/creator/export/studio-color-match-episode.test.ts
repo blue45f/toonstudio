@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { createSyntheticReferenceRgba } from "../studio-color-match-presets";
+import { createSyntheticReferenceRgba } from "../color/color-match-presets";
 import {
   applyStudioReferenceToneToEpisodePages,
   createReferenceToneMatchOptions,
-} from "../studio-color-match-episode";
+} from "../color/color-match-episode";
 
 describe("studio-color-match-episode", () => {
   const reference = createSyntheticReferenceRgba(

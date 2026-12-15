@@ -76,11 +76,11 @@
       "sha256": "46a7ec09415bc8168d7cc809c925b623055dece0fd556338f7b6b2ad1ff26959"
     },
     {
-      "path": "apps/web/src/domains/creator/scene3d/bg3d-six-pass/studio-bg3d-six-pass-bundle-hydration.test.ts",
+      "path": "apps/web/src/domains/creator/scene-3d/core-runtime/bg3d-six-pass/studio-bg3d-six-pass-bundle-hydration.test.ts",
       "sha256": "8772f627772ccb72c2c396aa10ea005ee29bf396a65a8a384f387ce957adde4e"
     },
     {
-      "path": "apps/web/src/domains/creator/scene3d/bg3d-six-pass/studio-bg3d-six-pass-bundle-hydration.ts",
+      "path": "apps/web/src/domains/creator/scene-3d/core-runtime/bg3d-six-pass/studio-bg3d-six-pass-bundle-hydration.ts",
       "sha256": "046e069038e8851eedc7b3e20e00ba594b0f1b15770223a693fcfe1cd411f3e1"
     },
     {

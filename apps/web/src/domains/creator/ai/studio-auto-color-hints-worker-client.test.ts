@@ -5,14 +5,14 @@ import {
   runStudioAutoColorHintsWorker,
   StudioAutoColorHintsWorkerClient,
   type StudioAutoColorHintsWorkerLike,
-} from "../studio-auto-color-hints-worker-client";
+} from "../fill/auto-color-hints-worker-client";
 import {
   STUDIO_AUTO_COLOR_HINTS_WORKER_PROTOCOL_VERSION,
   studioAutoColorHintsSuccessTransfers,
   type StudioAutoColorHintsWorkerFailureMessage,
   type StudioAutoColorHintsWorkerRunMessage,
   type StudioAutoColorHintsWorkerSuccessMessage,
-} from "../studio-auto-color-hints-worker-protocol";
+} from "../fill/auto-color-hints-worker-protocol";
 
 function requestFixture(): StudioAutoColorHintRequest {
   return {

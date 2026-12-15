@@ -1,14 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 
-import { listAssets } from "../../src/domains/creator/studio-asset-library";
+import { listAssets } from "../../src/domains/creator/assets/asset-library";
+import { StudioBundleAssetLibraryPanel } from "../../src/domains/creator/StudioBundleAssetLibraryPanel";
 import {
   createStudioBundleImageRecord,
   loadStudioBundleCatalog,
-} from "../../src/domains/creator/studio-bundle-asset-delivery";
-import { StudioBundleAssetLibraryPanel } from "../../src/domains/creator/StudioBundleAssetLibraryPanel";
+} from "../../src/domains/creator/workspace/bundle-asset-delivery";
 
-import type { StudioAsset } from "../../src/domains/creator/studio-asset-library";
+import type { StudioAsset } from "../../src/domains/creator/assets/asset-library";
 
 import "../../src/app/styles/globals.css";
 

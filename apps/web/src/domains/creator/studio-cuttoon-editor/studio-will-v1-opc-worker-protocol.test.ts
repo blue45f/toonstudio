@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { buildStudioWillV1OpcBytes } from "../studio-will-v1-opc-interchange";
+import { buildStudioWillV1OpcBytes } from "../workspace/will-v1-opc-interchange";
 import {
   packStudioWillV1OpcBuildResult,
   packStudioWillV1OpcExportInput,
-} from "../studio-will-v1-opc-packed-codec";
+} from "../workspace/will-v1-opc-packed-codec";
 import {
   STUDIO_WILL_V1_OPC_WORKER_MAX_PACKED_POINTS,
   STUDIO_WILL_V1_OPC_WORKER_MAX_STRUCTURED_CLONE_POINTS,
@@ -16,7 +16,7 @@ import {
   studioWillV1OpcWorkerResponseTransfers,
   type StudioWillV1OpcWorkerEncodeRequest,
   type StudioWillV1OpcWorkerEncodeSuccess,
-} from "../studio-will-v1-opc-worker-protocol";
+} from "../workspace/will-v1-opc-worker-protocol";
 
 const SAMPLE_INPUT = {
   width: 32,

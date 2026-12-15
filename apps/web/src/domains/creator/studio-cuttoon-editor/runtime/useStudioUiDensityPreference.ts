@@ -7,7 +7,7 @@ import {
 import {
   applyStudioLaunchDensity,
   type StudioLaunchDensity,
-} from "../../studio-launch-mode";
+} from "../../workspace/launch-mode";
 import {
   loadStudioUiDensityState,
   saveStudioUiDensityState,

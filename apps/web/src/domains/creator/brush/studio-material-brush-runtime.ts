@@ -1,10 +1,10 @@
-import { mapBrushStudioMaterialInput } from "../brush-lab/brush-studio-material-input";
+import { mapBrushStudioMaterialInput } from "./stroke-sandbox/brush-studio-material-input";
 import {
   createBrushStudioV6MaterialStroke,
   brushStudioV6MaterialMarksToSvg,
   renderBrushStudioV6MaterialMarks,
   type BrushStudioV6MaterialConfig,
-} from "../brush-lab/brush-studio-v6-material-engine";
+} from "./stroke-sandbox/brush-studio-material-engine";
 
 import type { StudioBrushEngineProgramSet } from "./studio-brush-engine-program-set";
 import { studioBrushSymmetryTransforms, type StudioBrushSymmetrySpec } from "./studio-brush-symmetry";

@@ -13,21 +13,21 @@ on:
       - 'scripts/verify-studio-menus-ci.mjs'
       - 'scripts/verify-studio-menus.test.ts'
       - 'scripts/lib/studio-verify-render-settle*'
-      - 'apps/web/src/domains/creator/offline-branch/**'
+      - 'apps/web/src/domains/creator/offline/branch-merge/**'
       - 'apps/web/src/domains/creator/studio-cuttoon-editor/studio-deferred-stroke-commit*'
       - 'apps/web/src/domains/creator/studio-cuttoon-editor/runtime/createStudioCrdtTransitionPublisher.ts'
       - 'apps/web/src/domains/creator/StudioBetaNoticeGate.tsx'
-      - 'apps/web/src/domains/creator/studio-beta-notice-storage.ts'
+      - 'apps/web/src/domains/creator/workspace/beta-notice-storage.ts'
       - 'apps/web/vite.config.ts'
       - 'package.json'
       - 'pnpm-lock.yaml'
-      - 'apps/web/src/domains/creator/studio-production/**'
+      - 'apps/web/src/domains/creator/production-workflow/**'
       - 'apps/web/src/domains/creator/studio-router/studio-route-manifest*'
       - 'apps/web/src/domains/creator/studio-router/StudioRouteCollaborationGateway*'
       - 'apps/web/src/domains/creator/studio-router/studio-production-command-center-boundary*'
       - 'apps/web/src/domains/creator/studio-router/StudioRouteEntryContracts*'
       - 'apps/web/src/domains/creator/StudioInspector*'
-      - 'apps/web/src/domains/creator/studio-batch-rename*'
+      - 'apps/web/src/domains/creator/workspace/batch-rename*'
       - '.github/workflows/ci.yml'
       - '.github/workflows/studio-production-integrity.yml'
       - 'scripts/ci-executed-gates.test.mjs'
@@ -43,21 +43,21 @@ on:
       - 'scripts/verify-studio-menus-ci.mjs'
       - 'scripts/verify-studio-menus.test.ts'
       - 'scripts/lib/studio-verify-render-settle*'
-      - 'apps/web/src/domains/creator/offline-branch/**'
+      - 'apps/web/src/domains/creator/offline/branch-merge/**'
       - 'apps/web/src/domains/creator/studio-cuttoon-editor/studio-deferred-stroke-commit*'
       - 'apps/web/src/domains/creator/studio-cuttoon-editor/runtime/createStudioCrdtTransitionPublisher.ts'
       - 'apps/web/src/domains/creator/StudioBetaNoticeGate.tsx'
-      - 'apps/web/src/domains/creator/studio-beta-notice-storage.ts'
+      - 'apps/web/src/domains/creator/workspace/beta-notice-storage.ts'
       - 'apps/web/vite.config.ts'
       - 'package.json'
       - 'pnpm-lock.yaml'
-      - 'apps/web/src/domains/creator/studio-production/**'
+      - 'apps/web/src/domains/creator/production-workflow/**'
       - 'apps/web/src/domains/creator/studio-router/studio-route-manifest*'
       - 'apps/web/src/domains/creator/studio-router/StudioRouteCollaborationGateway*'
       - 'apps/web/src/domains/creator/studio-router/studio-production-command-center-boundary*'
       - 'apps/web/src/domains/creator/studio-router/StudioRouteEntryContracts*'
       - 'apps/web/src/domains/creator/StudioInspector*'
-      - 'apps/web/src/domains/creator/studio-batch-rename*'
+      - 'apps/web/src/domains/creator/workspace/batch-rename*'
       - '.github/workflows/ci.yml'
       - '.github/workflows/studio-production-integrity.yml'
       - 'scripts/ci-executed-gates.test.mjs'
@@ -163,21 +163,21 @@ jobs:
       - name: Verify actual production routes and Inspector integration
         run: |
           pnpm exec vitest run \
-            apps/web/src/domains/creator/studio-production/studio-production-scope.test.ts \
-            apps/web/src/domains/creator/studio-production/StudioProductionHubPage.scope.test.tsx \
+            apps/web/src/domains/creator/production-workflow/studio-production-scope.test.ts \
+            apps/web/src/domains/creator/production-workflow/StudioProductionHubPage.scope.test.tsx \
             apps/web/src/domains/creator/studio-router/studio-route-manifest.test.ts \
             apps/web/src/domains/creator/studio-router/StudioRouteCollaborationGateway.test.tsx \
             apps/web/src/domains/creator/studio-router/studio-production-command-center-boundary.test.ts \
             apps/web/src/domains/creator/studio-router/StudioRouteEntryContracts.test.tsx \
-            apps/web/src/domains/creator/studio-batch-rename.test.ts \
+            apps/web/src/domains/creator/workspace/batch-rename.test.ts \
             apps/web/src/domains/creator/StudioInspectorBatchRenameSection.test.tsx \
-            apps/web/src/domains/creator/studio-inspector-multi-selection-boundary.test.ts \
+            apps/web/src/domains/creator/inspector/inspector-multi-selection-boundary.test.ts \
             apps/web/src/domains/creator/StudioInspectorOrderAlignSection.test.tsx
       - name: Verify canonical resize and offline rejection contracts
         run: |
           pnpm exec vitest run \
-            apps/web/src/domains/creator/offline-branch/studio-offline-branch-runtime.test.ts \
-            apps/web/src/domains/creator/offline-branch/studio-offline-host-integration.test.ts \
+            apps/web/src/domains/creator/offline/branch-merge/studio-offline-branch-runtime.test.ts \
+            apps/web/src/domains/creator/offline/branch-merge/studio-offline-host-integration.test.ts \
             apps/web/src/domains/creator/studio-cuttoon-editor/studio-deferred-stroke-commit.test.ts \
             scripts/verify-studio-menus.test.ts
       - name: Build production browser without repeating the core typecheck

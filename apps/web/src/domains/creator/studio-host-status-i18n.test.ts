@@ -266,8 +266,8 @@ describe("studio host status i18n batch2", () => {
     const hostSource = readSource("StudioCuttoonEditorHost.tsx");
     const source = [
       hostSource,
-      readSource("studio-cuttoon-edit/studio-host-raster-edit-and-shape-helpers.ts"),
-      readSource("studio-cuttoon-edit/studio-image-ai-executors.ts"),
+      readSource("cuttoon-edit/studio-host-raster-edit-and-shape-helpers.ts"),
+      readSource("cuttoon-edit/studio-image-ai-executors.ts"),
     ].join("\n");
     expect(hostSource.includes('import "./studio-host-status-i18n";')).toBe(true);
     expect(hostSource).toContain('await import("./studio-cuttoon-edit/studio-image-ai-executors")');

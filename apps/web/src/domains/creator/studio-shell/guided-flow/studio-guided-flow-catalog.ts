@@ -1,4 +1,4 @@
-import type { StudioProjectFormat, StudioProjectStartPoint } from "../../studio-project-definition";
+import type { StudioProjectFormat, StudioProjectStartPoint } from "../../project/project-definition";
 
 export interface GuidedGenreStarterSpec {
   readonly id: string;

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { STUDIO_Z, STUDIO_Z_CLASS } from "../studio-z-index";
+import { STUDIO_Z, STUDIO_Z_CLASS } from "../workspace/z-index";
 
 describe("studio z-index scale", () => {
   it("orders chrome so menubar outranks options, and portaled menus beat chrome", () => {

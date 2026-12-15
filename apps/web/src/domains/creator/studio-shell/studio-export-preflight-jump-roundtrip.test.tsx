@@ -15,8 +15,8 @@ import { studioAutosaveKey, writeStudioLifecycleAutosave } from "../studio-autos
 import { StudioExportPreflightReturnBanner } from "../studio-cuttoon-editor/StudioExportPreflightReturnBanner";
 import type { StudioCuttoonEditorViewSession } from "../studio-cuttoon-editor/StudioCuttoonEditorViewSession";
 import type { El } from "../studio-element-model";
-import { createStudioProjectDocument } from "../studio-project-document-store";
-import { createStudioProject } from "../studio-project-library-store";
+import { createStudioProjectDocument } from "../project/project-document-store";
+import { createStudioProject } from "../project/project-library-store";
 import * as manuscriptFacts from "./studio-manuscript-export-facts";
 import { StudioExportPanel } from "./StudioExportPanel";
 

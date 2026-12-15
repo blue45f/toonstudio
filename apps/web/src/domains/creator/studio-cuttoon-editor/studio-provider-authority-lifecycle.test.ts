@@ -12,7 +12,7 @@ import {
   STUDIO_PROVIDER_AUTHORITY_LIFECYCLE_VERSION,
   type AuthorityPromotionReceiptInput,
   type AuthorityStage,
-} from "../studio-provider-authority-lifecycle";
+} from "../workspace/provider-authority-lifecycle";
 
 const EXPECTED_TRANSITIONS: Readonly<Record<AuthorityStage, readonly AuthorityStage[]>> = {
   "legacy-authoritative": ["observed"],

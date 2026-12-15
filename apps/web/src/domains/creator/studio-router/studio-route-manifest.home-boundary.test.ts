@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { parseStudioWorkspaceRoute } from "../studio-workspace-route";
+import { parseStudioWorkspaceRoute } from "../project/workspace-route";
 
 import { resolveStudioRoute } from "./studio-route-manifest";
 

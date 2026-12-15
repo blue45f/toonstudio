@@ -2,9 +2,9 @@ import {
   studioBrushSymmetryTransforms,
   transformStudioBrushSymmetryPoint,
 } from "../brush/studio-brush-symmetry";
-import { skewDegToKonva, type SkewFields } from "../studio-skew";
+import { skewDegToKonva, type SkewFields } from "../workspace/skew";
 
-import type { StudioFxLuminousRibbonPassPlan } from "../studio-fx-brush";
+import type { StudioFxLuminousRibbonPassPlan } from "../workspace/fx-brush";
 import type { SvgDrawElLike } from "./studio-svg-export-types";
 
 /** 좌표/치수 포맷 — 소수 둘째 자리 반올림, 꼬리 0 제거, -0/비유한수는 0. */

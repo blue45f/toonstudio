@@ -5,7 +5,7 @@ import { createStudioBg3dPrimitiveEditWorkspace, exportStudioBg3dPrimitiveEditWo
 import { mutateStudioHybridDccComponentSelection } from "../hybrid-dcc/studio-hybrid-dcc-component-selection";
 import { commitStudioHybridDccFaceModeling, previewStudioHybridDccFaceModeling } from "../hybrid-dcc/studio-hybrid-dcc-face-modeling-workspace";
 import { workspaceCommitObjectTransform, workspaceComponentSelectionSource, workspaceRedo, workspaceUndo } from "../hybrid-dcc/studio-hybrid-dcc-workspace";
-import type { BgPrimitive } from "../studio-background-3d-metadata";
+import type { BgPrimitive } from "../workspace/background-3d-metadata";
 
 function source() {
   const primitive: BgPrimitive = { id: "source-box", kind: "box", color: "#c9a876", name: "원본 상자",

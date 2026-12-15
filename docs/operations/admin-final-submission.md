@@ -61,7 +61,7 @@ API와 화면에는 이 작업을 실행하는 기능이 없다. 기존 가격·
 ## 저장과 권한 경계
 
 공유 계약은 `packages/contracts/src/final-submission/`에 있고, 화면과 API가 같은 검증을 쓴다.
-API는 `apps/api/src/modules/final-submission/`에 있다.
+API는 `apps/api/src/modules/submission-review/`에 있다.
 
 | API | 동작 |
 | --- | --- |
@@ -118,9 +118,9 @@ runtime ACL은 `scripts/admin-final-submission-database-contract.mjs`의
 ## 검증 경로
 
 - 계약: `packages/contracts/src/final-submission/final-submission.test.ts`
-- 화면·내보내기·가져오기·권한 경합: `apps/admin-web/src/domains/final-submission/`의 테스트
+- 화면·내보내기·가져오기·권한 경합: `apps/admin-web/src/domains/submission-review/`의 테스트
 - 독립 화면 권한: `apps/admin-web/src/app/shell/FinalSubmissionAccess.test.tsx`
-- HTTP/CSRF·저장·DB: `apps/api/src/modules/final-submission/`의 테스트
+- HTTP/CSRF·저장·DB: `apps/api/src/modules/submission-review/`의 테스트
 - SQL·ACL 등록: `scripts/admin-final-submission-database-contract.test.mjs`
 
 실제 PostgreSQL 테스트는 격리된 테스트 DB의 전용 schema만 사용한다. 운영 DB 주소를 테스트

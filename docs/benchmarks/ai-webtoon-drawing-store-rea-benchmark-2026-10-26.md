@@ -43,7 +43,7 @@
 ### 2.2 전문 드로잉/편집 프로그램 & 범용 만화 메이커 (클립스튜디오 v5.1.5 · 메디방 · BlankComic · 캔바)
 1. **BlankComic**:
    - **관측 사실**: 30종 패널 템플릿, 12종 다각형·곡선 패널 도형, 6종 말풍선(`말하기`, `생각`, `외침`, `속삭임`, `내레이션`, `캡션`), 6종 페이지 규격(`US Comic`, `A4`, `Manga`, `Square`, `Webtoon`, `Custom`) 인쇄 여백·재단선·안전 영역 가이드, 5종 내보내기(`PNG`, `JPG`, `PDF`, `SVG`, `.blank`)가 확인됨.
-   - **내재화 모듈**: `apps/web/src/domains/creator/manga-toolkit/blankcomic-canva-medibang-suite.ts` 및 `StudioBlankComicProDrawingSubPanel.tsx`.
+   - **내재화 모듈**: `apps/web/src/domains/creator/manga-toolkit/blankcomic-template-cloud-canvas-suite.ts` 및 `StudioBlankComicProDrawingSubPanel.tsx`.
 2. **클립스튜디오 페인트 v5.1.5**:
    - **관측 사실**: 로컬 `CLIP STUDIO PAINT.app/Contents/Info.plist`에서 `.clip`, `.cmc`, `.csnf`, `.cs3c`, `.cs3o`, `.cs3s`, `.pep`, `.c2fr`, `.c2fc`, `.sut`, `.sutg`, `.laf`, `.cls`, `.xdts` 포맷이 확인되었고, 웹 페이지에서 스마트폰 표시 영역 비율 프리뷰, 세로 웹툰 분할 내보내기, 레이어 망점 스크린톤 변환 기능이 확인됨.
    - **내재화 모듈**: `CSP_V5_NATIVE_DOCUMENT_FORMATS`, `calculateCspWebtoonSmartphoneViewportAndSlices`, `convertLayerToHalftoneScreentone`.

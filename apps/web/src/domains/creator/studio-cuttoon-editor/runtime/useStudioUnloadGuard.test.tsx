@@ -5,7 +5,7 @@ import { StrictMode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { useStudioUnloadGuard } from "./useStudioUnloadGuard";
-import type { StudioUnloadGuardOptions } from "../../studio-unsaved-work-guard";
+import type { StudioUnloadGuardOptions } from "../../workspace/unsaved-work-guard";
 
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 

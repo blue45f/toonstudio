@@ -36,11 +36,11 @@ import { translateCurrentStaticSourceText } from "@/shared/lib/i18n-bilingual-co
 import {
   evaluateStudioCspBenchmarkScorecard,
   resolveStudioDeviceFormFactor,
-} from "../drawing/studio-csp-benchmark-scorecard";
-import { returnFromStudioEditorInBrowser } from "../studio-editor-return-navigation";
-import { StudioEditorReturnButton } from "../StudioEditorReturnButton";
+} from "../drawing/studio-illustration-benchmark-scorecard";
+import { returnFromStudioEditorInBrowser } from "../workspace/editor-return-navigation";
+import { StudioEditorReturnButton } from "../workspace/StudioEditorReturnButton";
 import { isStudioDraftSaveConflictMessage } from "./studio-draft-save-error";
-import { EMPTY_STUDIO_SAVE_SYNC_SIGNALS, resolveSaveSyncStatusFromSignals } from "../studio-save-sync-signals";
+import { EMPTY_STUDIO_SAVE_SYNC_SIGNALS, resolveSaveSyncStatusFromSignals } from "../workspace/save-sync-signals";
 
 import type { StudioCuttoonEditorViewSession } from "./StudioCuttoonEditorViewSession";
 

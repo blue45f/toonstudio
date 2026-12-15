@@ -21,20 +21,20 @@ import {
   type PreflightBubbleBox,
   type StudioExportTargetId,
 } from "./export/studio-unified-preflight-contract";
-import type { StudioFloatingSurfaceLayout } from "./studio-floating-surface";
+import type { StudioFloatingSurfaceLayout } from "./inspector/floating-surface";
 import { StudioPublishQualityChecks } from "./components/StudioPublishQualityChecks";
-import { STUDIO_DESKTOP_FLOATING_QUERY, StudioDesktopFloatingSurface } from "./StudioDesktopFloatingSurface";
+import { STUDIO_DESKTOP_FLOATING_QUERY, StudioDesktopFloatingSurface } from "./workspace/StudioDesktopFloatingSurface";
 import type {
   StudioPublishComplianceChecklist,
   StudioPublishComplianceResult,
   StudioPublishContentFlags,
-} from "./studio-publish-compliance";
+} from "./publishing/publish-compliance";
 import type {
   StudioPublishAiUsage,
   StudioPublishPreflightResult,
   StudioPublishProfile,
 } from "./studio-publish-preflight";
-import { useStudioModalSheet } from "./useStudioModalSheet";
+import { useStudioModalSheet } from "./workspace/useStudioModalSheet";
 
 import { useMediaQuery } from "@/shared/hooks/use-media-query";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";

@@ -9,7 +9,7 @@ import {
   peekStudioImportHandoff,
   type StudioImportHandoff,
   type StudioImportHandoffTarget,
-} from "../studio-import-handoff";
+} from "../workspace/import-handoff";
 import {
   getStudioPwaImportHandoffScope,
   isStudioPwaImportScopeCurrent,

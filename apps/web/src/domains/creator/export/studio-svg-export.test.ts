@@ -35,13 +35,13 @@ import {
 } from "../brush/studio-brush-tip-stamp";
 import { STUDIO_WET_RIBBON_OPACITY_BUCKET_COUNT } from "../brush/studio-wet-ribbon-carrier";
 import { bubblePathData, doubleBubblePathData } from "../lettering/studio-bubble-path";
-import { parsePngChunks } from "../studio-apng-encoder";
-import { screentoneDotsForStroke } from "../studio-brush";
+import { parsePngChunks } from "../timeline/apng-encoder";
+import { screentoneDotsForStroke } from "../brush/brush";
 import {
   planStudioCausalDynamicBrushDepositSegmentsV3,
   planStudioCausalDynamicBrushDepositsV2,
   STUDIO_CAUSAL_DYNAMIC_BRUSH_MAX_DABS,
-} from "../studio-causal-dynamic-brush-deposit-v2";
+} from "../workspace/causal-dynamic-brush-deposit";
 import {
   planStudioDynamicBrushCoverageAndLegacyMarks,
   type StudioDynamicBrushCoverageMark,
@@ -51,22 +51,22 @@ import {
   planGlowBrushPasses,
   planNeonBrushPasses,
   studioLuminousCoreColor,
-} from "../studio-fx-brush";
-import { STUDIO_MATERIAL_PRESSURE_MODEL_CANONICAL_V1 } from "../studio-material-pressure-model";
+} from "../workspace/fx-brush";
+import { STUDIO_MATERIAL_PRESSURE_MODEL_CANONICAL_V1 } from "../brush/material-pressure-model";
 import {
   captureStudioOutlineStrokeContractV1,
   planStudioPerfectFreehandRender,
-} from "../studio-outline-stroke-contract";
-import { peekStudioPerfectFreehandStroker } from "../studio-perfect-freehand";
+} from "../workspace/outline-stroke-contract";
+import { peekStudioPerfectFreehandStroker } from "../workspace/perfect-freehand";
 import {
   planStudioPixelPencilCells,
   STUDIO_PIXEL_PENCIL_RENDER_MODE,
-} from "../studio-pixel-pencil";
-import { buildStudioRoughSvgParityPlan } from "../studio-rough-svg-parity";
+} from "../workspace/pixel-pencil";
+import { buildStudioRoughSvgParityPlan } from "../workspace/rough-svg-parity";
 import {
   planStudioWebDrawingKitOwnedDabs,
   STUDIO_WEB_DRAWING_KIT_OWNED_BRUSH_IDS,
-} from "../studio-web-drawing-stroke-bridge";
+} from "../workspace/web-drawing-stroke-bridge";
 
 import {
   SVG_EXPORT_MIME,
@@ -1079,7 +1079,7 @@ describe("도형 직렬화", () => {
   });
 
   it("G펜 4종을 첫 화면과 같은 단일 가변 폭 outline으로 결정적 내보내기한다", async () => {
-    const { loadStudioPerfectFreehandStroker } = await import("../studio-perfect-freehand");
+    const { loadStudioPerfectFreehandStroker } = await import("../workspace/perfect-freehand");
     await loadStudioPerfectFreehandStroker();
     const brushes = ["gpen", "mapping-pen", "kaburapen", "liner"] as const;
     const points = [4, 28, 14, 8, 30, 2, 48, 12, 56, 30, 48, 48, 28, 55, 10, 44];
@@ -1112,7 +1112,7 @@ describe("도형 직렬화", () => {
   });
 
   it("누락된 레거시 G펜 필압은 명시적 0.6 배열과 같은 SVG를 만든다", async () => {
-    const { loadStudioPerfectFreehandStroker } = await import("../studio-perfect-freehand");
+    const { loadStudioPerfectFreehandStroker } = await import("../workspace/perfect-freehand");
     await loadStudioPerfectFreehandStroker();
     const points = [0, 8, 16, 0, 32, 5, 48, 18, 64, 12];
     const base = rectEl({

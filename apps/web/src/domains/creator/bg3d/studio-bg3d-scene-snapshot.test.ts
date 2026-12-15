@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createBgCustomModelInstance } from "../studio-background-3d-model";
+import { createBgCustomModelInstance } from "../workspace/background-3d-model";
 import { createPrimitive } from "../studio-background-3d-primitives";
 import {
   DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT,

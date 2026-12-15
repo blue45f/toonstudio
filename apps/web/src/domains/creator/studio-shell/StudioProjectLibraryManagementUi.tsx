@@ -13,8 +13,8 @@ import { buttonClass } from "@/shared/components/ui/button-utils";
 import { cn } from "@/shared/lib/utils";
 
 import type { StudioSaveProfile } from "../save-first/studio-save-profile";
-import type { StudioProjectLibraryEntry } from "../studio-project-library-store";
-import { useStudioModalSheet } from "../useStudioModalSheet";
+import type { StudioProjectLibraryEntry } from "../project/project-library-store";
+import { useStudioModalSheet } from "../workspace/useStudioModalSheet";
 import {
   studioProjectIsTemporaryWork,
   studioProjectLibraryTypeLabel,

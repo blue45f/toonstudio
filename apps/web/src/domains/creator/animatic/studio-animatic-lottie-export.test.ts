@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import type { StudioAnimaticDocument } from "../studio-animatic-timeline";
+import type { StudioAnimaticDocument } from "../timeline/animatic-timeline";
 import {
   buildStudioAnimaticLottie,
   lottieTangentsForEasing,

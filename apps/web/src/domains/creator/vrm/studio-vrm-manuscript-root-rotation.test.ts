@@ -9,7 +9,7 @@ import {
   applyCharacterPoseRuntimeV3,
   captureCharacterPoseRuntimeV3,
   readCharacterPoseRuntimeSource,
-} from "../character-platform/pose-v3/character-pose-runtime-adapter";
+} from "../character-platform/pose-document/character-pose-runtime-adapter";
 import { disposeStudioVrmAsset, loadStudioVrmAsset } from "./studio-vrm-asset-runtime";
 import { EMPTY_STUDIO_VRM_POSE_TRANSLATIONS } from "./studio-vrm-pose-translations";
 import { applyRotationToVrm, createStudioVrmProportionPoseTransaction } from "./StudioVrmViewportUtils";

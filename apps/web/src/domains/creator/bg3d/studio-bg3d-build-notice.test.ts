@@ -9,7 +9,7 @@ import {
 } from "./studio-bg3d-build-notice";
 import { buildStudioBg3dWebtoonBackground } from "./studio-bg3d-webtoon-background-templates";
 
-import type { BgPrimitive } from "../studio-background-3d-metadata";
+import type { BgPrimitive } from "../workspace/background-3d-metadata";
 
 const wall = (id: string, name: string, visible?: boolean): BgPrimitive =>
   ({

@@ -10,8 +10,8 @@
  *    대사 읽기 순서·말풍선 인덱스(`collectDialogueItems`)에 일절 영향을 주지 않는다.
  *  - `gutterSourceFrameId`로 기준 컷 프레임을 추적해 사선 프레임·여백 재정렬 시에도 항상 프레임 직하단에 밀착된다.
  */
-import type { StudioGradientSpec } from "../studio-gradient-engine";
-import { isEffectivelyLocked } from "../studio-layers";
+import type { StudioGradientSpec } from "../workspace/gradient-engine";
+import { isEffectivelyLocked } from "../layer/layers";
 import {
   DEFAULT_KONVA_CANVAS_WIDTH_PX,
   type ViewportSafeRect,

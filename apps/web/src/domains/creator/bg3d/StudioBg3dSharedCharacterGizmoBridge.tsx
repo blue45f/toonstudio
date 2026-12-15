@@ -5,7 +5,7 @@ import {
   studioShared3dCharacterWorldTransform,
   type StudioShared3dCharacterSource,
   type StudioShared3dCharacterTransformCommitHandler,
-} from "../studio-shared-3d-scene-bridge";
+} from "../workspace/shared-3d-scene-bridge";
 
 import { registerStudioBg3dCaptureExcludedObject } from "./studio-bg3d-capture-exclusion";
 import { StudioBg3dAttachedTransformControls } from "./StudioBg3dAttachedTransformControls";

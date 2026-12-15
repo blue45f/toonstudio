@@ -1,4 +1,4 @@
-import { normalizeHexColor } from "../studio-color-utils";
+import { normalizeHexColor } from "./color-utils";
 
 export interface StudioColorSession {
   readonly targetKey: string;

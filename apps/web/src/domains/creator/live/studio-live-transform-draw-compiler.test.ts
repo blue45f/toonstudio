@@ -3,8 +3,8 @@ import { describe, expect, it } from "vitest";
 import {
   admitStudioLiveTransformDrawCompilation,
   compileStudioLiveTransformDrawSnapshot,
-} from "../studio-live-transform-draw-compiler";
-import { captureStudioOutlineStrokeContractV1 } from "../studio-outline-stroke-contract";
+} from "./live-transform-draw-compiler";
+import { captureStudioOutlineStrokeContractV1 } from "../workspace/outline-stroke-contract";
 
 import type { DrawEl } from "../studio-element-model";
 

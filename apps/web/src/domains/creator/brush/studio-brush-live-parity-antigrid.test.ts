@@ -1,14 +1,14 @@
 import { describe, expect, it } from "vitest";
 
 import { StudioLiveRetainedMediaOverlayRenderer } from "../live/studio-live-retained-media-overlay";
-import { resolveStudioFreehandRenderPath, strokeRenderDistance } from "../studio-brush";
+import { resolveStudioFreehandRenderPath, strokeRenderDistance } from "./brush";
 import { planStudioDynamicBrushCoverageMarks } from "../studio-dynamic-brush-coverage-renderer";
 import {
   planStudioDynamicBrushRender,
   type StudioDynamicBrushRenderPlanResult,
 } from "../studio-dynamic-brush-render-plan";
-import { planStudioHighlighterWashTap } from "../studio-highlighter-wash-ribbon";
-import { STUDIO_MATERIAL_PRESSURE_MODEL_CANONICAL_V1 } from "../studio-material-pressure-model";
+import { planStudioHighlighterWashTap } from "../workspace/highlighter-wash-ribbon";
+import { STUDIO_MATERIAL_PRESSURE_MODEL_CANONICAL_V1 } from "./material-pressure-model";
 import {
   measureStudioBrushSubPixelGridDispersion,
   resolveStudioRetainedCalligraphyRenderInput,

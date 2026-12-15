@@ -14,7 +14,7 @@ import {
 } from "@/shared/navigation/return-context";
 import Link from "@/shared/navigation/router-link";
 
-import { parseStudioLessonMission } from "./studio-lesson-mission";
+import { parseStudioLessonMission } from "./workspace/lesson-mission";
 
 const STATUS_LABEL: Record<MissionStatus, string> = {
   "not-started": "시작 전",

@@ -3,12 +3,12 @@ import { useLayoutEffect, useRef, type CSSProperties, type ReactNode } from "rea
 import { createPortal } from "react-dom";
 
 import { useStudioDrawingClarity } from "../studio-cuttoon-editor/StudioDrawingClarityContext";
-import { presentStudioAutosaveDocumentLeadership, type StudioAutosaveDocumentLeadershipBasis, type StudioAutosaveDocumentRole } from "../studio-autosave-document-leader";
+import { presentStudioAutosaveDocumentLeadership, type StudioAutosaveDocumentLeadershipBasis, type StudioAutosaveDocumentRole } from "../storage/autosave-document-leader";
 import { StudioRecoveryNotice } from "./StudioRecoveryNotice";
 import { observeStudioCanvasNoticePlacement } from "./studio-canvas-notice-placement";
-import { useStudioRejectedStrokeStorageError } from "../use-studio-reliability-status";
+import { useStudioRejectedStrokeStorageError } from "../workspace/use-studio-reliability-status";
 import { StudioReliabilityStatusRail, StudioStrokeRecoveryReadNotice } from "../StudioReliabilityStatusRail";
-import { StudioToolHintTarget } from "../StudioToolHint";
+import { StudioToolHintTarget } from "../inspector/StudioToolHint";
 import { cn } from "@/shared/lib/utils";
 import { useIsMobile } from "@/shared/hooks/use-media-query";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";

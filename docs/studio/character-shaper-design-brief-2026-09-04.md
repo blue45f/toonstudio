@@ -227,7 +227,7 @@ Transparent PNG download and "캔버스에 추가" reuse `h.handleInsert` / `enc
 
 ## 10. Public page
 
-`/shaper` — `src/domains/creator/CharacterShaperLandingPage.tsx`: hero (eyebrow "CHARACTER SHAPER",
+`/shaper` — `src/domains/creator/CharacterSculptLandingPage.tsx`: hero (eyebrow "CHARACTER SHAPER",
 headline, two CTAs: "스튜디오에서 열기" → `/studio/character`, "사용 가이드"), four feature blocks
 with inline SVG illustrations (presets, drawing, AI, output), a numbered HOW TO (5 steps), keyboard
 shortcuts table, honest capability notes (what needs a VRM with shape keys, what runs on device),

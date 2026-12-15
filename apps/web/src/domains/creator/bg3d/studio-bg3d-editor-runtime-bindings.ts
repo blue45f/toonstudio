@@ -73,7 +73,7 @@ export {
   COMPOSITE_PRESETS,
   instantiateCompositePreset,
   type BgCompositeCategory,
-} from "../studio-background-3d-composites";
+} from "../workspace/background-3d-composites";
 export {
   cloneBgCustomModelInstances,
   createBgCustomModelInstance,
@@ -83,7 +83,7 @@ export {
   parseBg3dSceneWithModelsFromDataUrl,
   StudioBg3dThreeOperationError,
   type BgCustomModelInstance,
-} from "../studio-background-3d-model";
+} from "../workspace/background-3d-model";
 export {
   clonePrimitives,
   createPrimitive,
@@ -98,40 +98,40 @@ export {
   BG_SCENE_TEMPLATES,
   instantiateSceneTemplate,
   type BgSceneTemplateCategory,
-} from "../studio-background-3d-scene-templates";
+} from "../workspace/background-3d-scene-templates";
 export {
   BG_SKY_PRESETS,
   getSkyPreset,
   normalizePanoramaRotationDegrees,
-} from "../studio-background-3d-sky";
+} from "../workspace/background-3d-sky";
 export {
   createStudioGeneric3dRightsFromAttachment,
   createStudioGeneric3dVerifiedManifest,
   type StudioGeneric3dClassification,
   type StudioGeneric3dSourceFormat,
-} from "../studio-generic-3d-model-mode";
-export { createStudioGeneric3dPoseProxies } from "../studio-generic-3d-pose-proxy";
+} from "../workspace/generic-3d-model-mode";
+export { createStudioGeneric3dPoseProxies } from "../workspace/generic-3d-pose-proxy";
 export {
   mergeStudioGeneric3dWorkflowMaps,
   normalizeStudioGeneric3dClassification,
   normalizeStudioGeneric3dSourceFormat,
   parseStudioGeneric3dWorkflowMetadata,
-} from "../studio-generic-3d-workflow-metadata";
-export { createTwoBoneDefaultPoleTarget } from "../studio-rig-two-bone-ik";
+} from "../workspace/generic-3d-workflow-metadata";
+export { createTwoBoneDefaultPoleTarget } from "../workspace/rig-two-bone-ik";
 export {
   createStudioShared3dCharacterShadowEntity,
-} from "../studio-shared-3d-scene-runtime";
+} from "../workspace/shared-3d-scene-runtime";
 export {
   StudioGeneric3dModelModePanel,
   type StudioGeneric3dControlMode,
 } from "../StudioGeneric3dModelModePanel";
-export { StudioToolHintTarget } from "../StudioToolHint";
+export { StudioToolHintTarget } from "../inspector/StudioToolHint";
 export {
   resolveBg3dTemplateMigrationDataPreservedNote,
   resolveBg3dTemplateMigrationErrorByCode,
 } from "../status-i18n/studio-producer-error-i18n";
-export { useStudioBg3dSharedCharacterStatus } from "../useStudioBg3dSharedCharacterStatus";
-export { useStudioModalSheet } from "../useStudioModalSheet";
+export { useStudioBg3dSharedCharacterStatus } from "../scene-3d/useStudioBg3dSharedCharacterStatus";
+export { useStudioModalSheet } from "../workspace/useStudioModalSheet";
 export { useStudioBg3dViewportHostRef } from "./useStudioBg3dViewportHost";
 
 export { snapshotStudioBg3dLiveAnimationPlayback } from "./studio-bg3d-animation-time";
@@ -142,7 +142,7 @@ export {
   STUDIO_BG3D_NORMAL_PROFILE,
   STUDIO_BG3D_STABLE_ID_PROFILE,
   normalizeStudioBg3dArtifactCaptureResultV2,
-} from "./studio-bg3d-artifact-capture-v2";
+} from "./studio-bg3d-artifact-capture";
 export { copyStudioBg3dBundledEnvironmentLibraryEntries } from "./studio-bg3d-bundled-environment-library";
 export {
   isStudioBg3dViewportControlTarget,

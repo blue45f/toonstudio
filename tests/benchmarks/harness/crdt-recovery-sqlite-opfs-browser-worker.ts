@@ -437,8 +437,8 @@ async function expectedDigest(
 
 async function loadProductModules() {
   const [localDatabase, runtime, recovery, protocol] = await Promise.all([
-    import("../../../apps/web/src/domains/creator/studio-local-database"),
-    import("../../../apps/web/src/domains/creator/studio-local-database-runtime"),
+    import("../../../apps/web/src/domains/creator/workspace/local-database"),
+    import("../../../apps/web/src/domains/creator/workspace/local-database-runtime"),
     import("../../../apps/web/src/domains/creator/live/studio-crdt-recovery-vault.test.ts"),
     import("../../../apps/web/src/domains/creator/live/studio-crdt-protocol.test.ts"),
   ]);

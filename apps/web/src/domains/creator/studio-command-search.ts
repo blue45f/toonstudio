@@ -8,9 +8,9 @@
 import { TerminologyIndex } from "@toonstudio/studio-command-registry";
 
 import { STUDIO_COMMAND_CATALOG } from "./studio-command-catalog";
-import { STUDIO_FEATURE_TUTORIALS } from "./studio-feature-tutorials";
+import { STUDIO_FEATURE_TUTORIALS } from "./workspace/feature-tutorials";
 import { studioInspectorActions } from "./studio-inspector-layout";
-import { STUDIO_SEARCH_CORPUS } from "./studio-search-corpus";
+import { STUDIO_SEARCH_CORPUS } from "./workspace/search-corpus";
 import {
   EXTRA_COMPETITOR_SEARCH_ENTRIES,
   mergeCompetitorAliases,
@@ -18,7 +18,7 @@ import {
 import {
   normalizeStudioSearchText,
   tokenizeStudioSearchQuery,
-} from "./studio-search-text";
+} from "./workspace/search-text";
 
 import type {
   StudioInspectorAction,
@@ -27,15 +27,15 @@ import type {
 import type {
   StudioSearchKind,
   StudioSearchTarget,
-} from "./studio-search-corpus";
+} from "./workspace/search-corpus";
 import type { TerminologyAlias } from "@toonstudio/studio-command-registry";
 
-export type { StudioSearchKind, StudioSearchTarget } from "./studio-search-corpus";
+export type { StudioSearchKind, StudioSearchTarget } from "./workspace/search-corpus";
 export {
   normalizeStudioSearchText,
   studioSearchTextMatches,
   tokenizeStudioSearchQuery,
-} from "./studio-search-text";
+} from "./workspace/search-text";
 
 /* ------------------------------------------------------------------ types */
 

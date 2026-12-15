@@ -5,8 +5,8 @@ import { webcrypto } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { exportStudioHybridDccMeshGlb } from "../hybrid-dcc/studio-hybrid-dcc-glb-export";
-import { collectStudioBg3dThreeJoints, collectStudioBg3dThreeMorphTargets, loadVerifiedStudioBg3dGlbWithThree, measureBg3dObjectSize } from "../studio-background-3d-model";
-import { inspectStudioGeneric3dRuntimeHints } from "../studio-generic-3d-runtime-hints";
+import { collectStudioBg3dThreeJoints, collectStudioBg3dThreeMorphTargets, loadVerifiedStudioBg3dGlbWithThree, measureBg3dObjectSize } from "../workspace/background-3d-model";
+import { inspectStudioGeneric3dRuntimeHints } from "../workspace/generic-3d-runtime-hints";
 import { hashStudioEditableMesh } from "../studio-editable-half-edge-mesh";
 import { applyStudioBg3dAuthoredModelEditWorkspace } from "./studio-bg3d-authored-model-edit-orchestrator";
 import { resolveStudioBg3dDeviceQuality } from "./studio-bg3d-device-quality";
@@ -24,7 +24,7 @@ import { tryAdaptStudioBg3dRuntimeToDocument } from "./studio-bg3d-scene-runtime
 import { classifyStudioBg3dThreeSemanticMaterials } from "./studio-bg3d-three-semantic-materials";
 
 import type { StudioHybridDccObjectTransform } from "../hybrid-dcc/studio-hybrid-dcc-object-transform";
-import type { BgCustomModelInstance } from "../studio-background-3d-model";
+import type { BgCustomModelInstance } from "../workspace/background-3d-model";
 import type { Bg3dVerifiedStoredRecord } from "./bg3d-model-library";
 import type { StudioBg3dModelRootCacheEntry } from "./studio-bg3d-model-runtime-admission";
 import type { StudioBg3dPrimitiveEditEditorHost } from "./studio-bg3d-primitive-edit-host";

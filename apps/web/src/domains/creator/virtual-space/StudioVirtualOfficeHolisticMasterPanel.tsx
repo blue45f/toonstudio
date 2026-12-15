@@ -33,7 +33,7 @@ import {
   type IllustratedCharacterPose,
   type TranslationLocaleCode,
 } from "./studio-virtual-office-holistic-master-model";
-import { StudioVirtualOfficeNextGenEnginePanel } from "./StudioVirtualOfficeNextGenEnginePanel";
+import { StudioVirtualOfficeNextGenEnginePanel } from "./StudioVirtualOfficeGenEnginePanel";
 
 const PRESENTATION_MODES: readonly {
   readonly id: CreatorPresentationOverlayMode;

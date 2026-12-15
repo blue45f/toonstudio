@@ -17,7 +17,7 @@ import {
 
 import type { El } from "../studio-element-model";
 import type { StudioInspectorLayout } from "../studio-inspector-layout";
-import type { LayerGroup } from "../studio-layers";
+import type { LayerGroup } from "../layer/layers";
 
 export type StudioFreeLayerEditMode = "remove" | "fill" | "expand" | "relight";
 export type StudioFreeLayerEditOpenOutcome = "opened" | "opening" | "no-image" | "unsupported" | "unhandled";

@@ -14,7 +14,7 @@ import { StudioRouterDocumentNavigationBoundary } from "./StudioRouterDocumentNa
 import { installStudioDocumentNavigationBridge } from "./studio-document-navigation";
 
 import { AuthMenuShell } from "@/domains/auth/components/auth-menu-shell";
-import { isStudioRoutePathname } from "@/domains/creator/studio-workspace-route";
+import { isStudioRoutePathname } from "@/domains/creator/project/workspace-route";
 import { AppearanceBridge } from "@/shared/components/appearance/AppearanceBridge";
 import { SiteHeader } from "@/shared/components/site-header";
 import { isPublicCreativeRoute } from "@/shared/components/site-public-routes";

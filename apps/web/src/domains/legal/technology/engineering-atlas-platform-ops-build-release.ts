@@ -117,7 +117,7 @@ const HASHED_ASSETS_CACHE_CONTRACT: EngineeringAtlasEntry = {
       ),
       paths: [
         "scripts/cloudflare-static-rules.test.mjs",
-        "apps/web/src/domains/creator/studio-cc0-catalog-cache.test.ts",
+        "apps/web/src/domains/creator/assets/cc0-catalog-cache.test.ts",
         "scripts/verify-studio-service-worker.mts",
       ],
     },

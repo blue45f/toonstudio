@@ -1,8 +1,8 @@
 import { Archive, BadgeCheck, Blocks, ExternalLink, PackageCheck, ShieldCheck, Store } from "lucide-react";
 import { Link } from "react-router-dom";
 
-import { studioFeatureModule } from "../studio-feature-registry";
-import { studioFeatureSurfacesForView, type StudioFeatureSurfaceTone } from "../studio-feature-surface-registry";
+import { studioFeatureModule } from "../workspace/feature-registry";
+import { studioFeatureSurfacesForView, type StudioFeatureSurfaceTone } from "../workspace/feature-surface-registry";
 import type { StudioProjectSection } from "../studio-project-views";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import {

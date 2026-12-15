@@ -5,7 +5,7 @@
  * `HTMLAudioElement.ontimeupdate` 시점의 목표 볼륨(0~1), 실효 덕킹 감쇠량(dB), 중복 방지 효과음 트리거 키를 계산한다.
  */
 
-import type { CelFrameBeatMarker, CelFrameSoundtrackBeatPlan } from "../fresh-ideas/fresh-ideas-timeline-audio-bridge";
+import type { CelFrameBeatMarker, CelFrameSoundtrackBeatPlan } from "../editorial-remix/storyboard/cel-soundtrack-beats";
 import type { StudioMotionSfxKind } from "../motion-webtoon/motion-webtoon-sfx-auto";
 
 export interface SoundtrackBeatDuckSample {

@@ -4,12 +4,12 @@ import { scanMagicWandRegionFromImageData } from "../studio-magic-wand";
 import {
   runStudioMagicWandWorker,
   type StudioMagicWandWorkerLike,
-} from "../studio-magic-wand-worker-client";
+} from "../selection/magic-wand-worker-client";
 
 import type {
   StudioMagicWandWorkerResponseMessage,
   StudioMagicWandWorkerRunMessage,
-} from "../studio-magic-wand-worker-protocol";
+} from "../selection/magic-wand-worker-protocol";
 
 function request() {
   return {

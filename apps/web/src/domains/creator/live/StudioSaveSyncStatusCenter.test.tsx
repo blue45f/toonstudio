@@ -10,13 +10,13 @@ import {
   createEmptyOperationJournal,
   createJournalCheckpoint,
   type StudioSaveSyncStatus,
-} from "../studio-operation-recovery-coordinator";
+} from "../workspace/operation-recovery-coordinator";
 import { StudioSaveSyncStatusCenter } from "../StudioSaveSyncStatusCenter";
 import {
   createStudioSaveSyncSignalStore,
   resolveSaveSyncStatusFromSignals,
   saveSyncJournalSnapshotFromSignals,
-} from "../studio-save-sync-signals";
+} from "../workspace/save-sync-signals";
 
 import type { StudioConnectivitySnapshot } from "../offline/studio-connectivity";
 import { getActiveEditorStatusSlot, getActiveServiceStatusSlot, useEditorStatusSlot, useServiceStatusSlot } from "@/shared/lib/modal-status-slot";
@@ -630,7 +630,7 @@ describe("drawing save purpose screen", () => {
 
   it("offers direct local backup download and suppresses saving badge during quota failure", async () => {
     const { createStudioSaveSyncSignalStore, resolveSaveSyncCutMatch, resolveSaveSyncStatusFromSignals } =
-      await import("../studio-save-sync-signals");
+      await import("../workspace/save-sync-signals");
     const signalStore = createStudioSaveSyncSignalStore();
     signalStore.reset("doc-quota");
     signalStore.noteActivePage("cut-1", "EP01 원고");

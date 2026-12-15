@@ -3,12 +3,12 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { filterStudio2dScenes, studio2dDisplayName } from "../studio-2d-asset-quality";
+import { filterStudio2dScenes, studio2dDisplayName } from "../workspace/studio-2d-asset-quality";
 import { BG_SCENES, groupBgScenes } from "../studio-bg-scenes";
-import { BG_SCENES_EXTRA } from "../studio-bg-scenes-extra";
+import { BG_SCENES_EXTRA } from "../workspace/bg-scenes-extra";
 import { Studio2dSceneBrowser } from "../Studio2dSceneBrowser";
 
-import type { Studio2dScene } from "../studio-2d-asset-quality";
+import type { Studio2dScene } from "../workspace/studio-2d-asset-quality";
 
 const groups = groupBgScenes([...BG_SCENES, ...BG_SCENES_EXTRA]);
 // 카탈로그 큐레이션(추천 승격 등)마다 깨지던 고정 개수 대신 원장에서 기대값을 파생한다.

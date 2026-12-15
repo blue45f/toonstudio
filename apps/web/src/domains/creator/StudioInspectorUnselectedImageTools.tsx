@@ -1,6 +1,6 @@
 import { Suspense, useEffect, useRef } from "react";
 
-import { DEFAULT_STUDIO_ADVANCED_FILL_SETTINGS } from "./studio-advanced-fill-settings";
+import { DEFAULT_STUDIO_ADVANCED_FILL_SETTINGS } from "./fill/advanced-fill-settings";
 import { StudioFloodFillPanel } from "./studio-page-lazy-ui";
 import { StudioPanelLoading } from "./StudioLazySurfaceFallback";
 import {
@@ -9,7 +9,7 @@ import {
   StudioInspectorPixelSelectionLauncher,
 } from "./StudioRasterToolRecoveryPanel";
 
-import type { StudioInspectorTabA11y } from "./studio-inspector-tab-a11y";
+import type { StudioInspectorTabA11y } from "./inspector/inspector-tab-a11y";
 import type { StudioInspectorAsideModel } from "./useStudioInspectorAsideModel";
 import { useT } from "@/shared/lib/i18n";
 

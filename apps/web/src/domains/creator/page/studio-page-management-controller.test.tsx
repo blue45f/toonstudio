@@ -3,10 +3,10 @@
 import { act, renderHook } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
-import { appendStudioPagesHistorySnapshot } from "../studio-pending-stroke-durability";
+import { appendStudioPagesHistorySnapshot } from "../workspace/pending-stroke-durability";
 import { useStudioPageManagement } from "./studio-page-management-controller";
 
-import type { PageState } from "../studio-page-state";
+import type { PageState } from "../project/page-state";
 
 function createHarness(pendingStrokeCommitsRef: { current: unknown } = { current: null }, flush = () => true) {
   const initialPage: PageState = {

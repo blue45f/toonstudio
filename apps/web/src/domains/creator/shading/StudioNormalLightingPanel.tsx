@@ -13,7 +13,7 @@ import "./studio-depth-normal-map-i18n";
 import { StudioNormalMapTransferContext } from "./studio-normal-map-transfer-context";
 
 import type { El } from "../studio-element-model";
-import type { StudioImageDataLike } from "../studio-filters";
+import type { StudioImageDataLike } from "../filter/filters";
 import type { NormalLightingSettings } from "./studio-normal-lighting";
 import type { StudioShadingCommitOutcome, StudioShadingCommitRequest } from "./studio-shading-layer-commit-plan";
 import type { StudioShadingLayerContext } from "./studio-shading-lineart-reference";

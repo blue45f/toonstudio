@@ -7,7 +7,7 @@
  * 정확한 raw 끝점까지 도달시키면서 마지막 유효 접촉 필압 추세를 보존하는 순수 함수를 제공한다.
  */
 
-import { STABILIZER_MAX } from "../studio-brush";
+import { STABILIZER_MAX } from "./brush";
 
 import {
   flushStudioStrokeStabilizerEndpoint,

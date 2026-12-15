@@ -5,7 +5,7 @@ import {
   computeAlphaSilhouetteDistance,
 } from "./studio-inflate-filter";
 
-import type { StudioImageDataLike } from "../studio-filters";
+import type { StudioImageDataLike } from "./filters";
 
 function createCircleImage(size: number, radius: number): StudioImageDataLike {
   const data = new Uint8ClampedArray(size * size * 4);

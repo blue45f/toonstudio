@@ -10,7 +10,7 @@ import {
   studioRgbToCmyk,
   studioRgbToHsl,
   toneMapStudioHdr,
-} from "../studio-soft-proofing";
+} from "../workspace/soft-proofing";
 
 describe("studio professional color management", () => {
   it("round-trips HSL and device CMYK controls", () => {

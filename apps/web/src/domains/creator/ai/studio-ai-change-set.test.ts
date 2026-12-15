@@ -5,7 +5,7 @@ import {
   createAiChangeSet,
   rejectAiChangeSet,
   rollbackAiChangeSet,
-} from "../studio-ai-change-set";
+} from "./ai-change-set";
 
 describe("Studio AI Change Set & Semantic Production Graph", () => {
   function makeChangeSet() {

@@ -4,7 +4,7 @@ import { ASSIST_DEFAULT_MODEL_ID } from "@/shared/ai/assist/assist-models";
 
 import { captionIllustration } from "./illustration-caption";
 
-import type { StudioServerFreeImageReference } from "../studio-server-ai-client";
+import type { StudioServerFreeImageReference } from "../workspace/server-ai-client";
 
 const mocks = vi.hoisted(() => ({ post: vi.fn(), prepare: vi.fn(), locale: vi.fn() }));
 vi.mock("@/platform/api", async (loadOriginal) => {

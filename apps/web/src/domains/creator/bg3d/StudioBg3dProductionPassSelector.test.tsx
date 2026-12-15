@@ -3,7 +3,7 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { StudioBg3dProductionMultiPassExporterPanel } from "./StudioBg3dProductionMultiPassExporterPanel";
 import { StudioBg3dProSuitePanel } from "./StudioBg3dProSuitePanelContent";
-import { StudioBg3dProSuiteRuntimeContext, type StudioBg3dProSuiteRuntimeValue, type StudioBg3dProductionBatchRuntime } from "./studio-bg3d-pro-suite-runtime-context";
+import { StudioBg3dProSuiteRuntimeContext, type StudioBg3dProSuiteRuntimeValue, type StudioBg3dProductionBatchRuntime } from "./studio-bg3d-suite-runtime-context";
 import { DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT } from "./studio-bg3d-scene-document";
 import { STUDIO_BG3D_SHOT_BATCH_PASSES, STUDIO_BG3D_SHOT_BATCH_PASS_LABELS } from "./studio-bg3d-shot-batch-pass-catalog";
 import { paintStudioBg3dLtPreview } from "./studio-bg3d-lt-style-preview-canvas";

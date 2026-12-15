@@ -3,8 +3,8 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { StudioHealClonePanel } from "../StudioHealClonePanel";
-import { StudioHistoryBrushPanel } from "../StudioHistoryBrushPanel";
+import { StudioHealClonePanel } from "../workspace/StudioHealClonePanel";
+import { StudioHistoryBrushPanel } from "../workspace/StudioHistoryBrushPanel";
 import { StudioPuppetWarpPanel } from "../StudioPuppetWarpPanel";
 
 afterEach(cleanup);

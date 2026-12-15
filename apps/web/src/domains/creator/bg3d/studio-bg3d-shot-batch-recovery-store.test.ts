@@ -5,8 +5,8 @@ import {
   openStudioLocalDatabase,
   type StudioLocalDatabase,
   type StudioSqliteApiHandle,
-} from "../studio-local-database";
-import { createStudioOpfsAssetStore } from "../studio-opfs-asset-store";
+} from "../workspace/local-database";
+import { createStudioOpfsAssetStore } from "../storage/opfs-asset-store";
 import { createStudioOpfsMemoryFileSystem } from "../studio-opfs-filesystem";
 
 import {

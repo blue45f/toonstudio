@@ -7,12 +7,12 @@ import { useEffect, useLayoutEffect, useRef } from "react";
 
 import {
   confirmStudioDestructiveAction,
-} from "../studio-destructive-action-preview";
+} from "../workspace/destructive-action-preview";
 import {
   studioDeleteCustomPoseRequest,
   studioImportPosesRequest,
-} from "../studio-destructive-command-catalog";
-import { isStudioPoseScope, type StudioPoseScope } from "../studio-humanoid-bones";
+} from "../workspace/destructive-command-catalog";
+import { isStudioPoseScope, type StudioPoseScope } from "./humanoid-bones";
 
 import {
   parseAvatarForgeState,

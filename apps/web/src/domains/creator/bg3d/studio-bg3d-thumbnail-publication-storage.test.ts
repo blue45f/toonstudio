@@ -4,9 +4,9 @@
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { openStudioLocalDatabase } from "../studio-local-database";
-import { StudioLocalDatabaseCommitOutcomeUnknownError } from "../studio-local-database-commit-outcome";
-import { createStudioOpfsAssetStore } from "../studio-opfs-asset-store";
+import { openStudioLocalDatabase } from "../workspace/local-database";
+import { StudioLocalDatabaseCommitOutcomeUnknownError } from "../workspace/local-database-commit-outcome";
+import { createStudioOpfsAssetStore } from "../storage/opfs-asset-store";
 import { createStudioOpfsMemoryFileSystem } from "../studio-opfs-filesystem";
 
 import {
@@ -19,8 +19,8 @@ import {
   createStudioBg3dLibrariesAuthority,
 } from "./studio-bg3d-libraries-sqlite-opfs-authority";
 
-import type { StudioLocalDatabase } from "../studio-local-database";
-import type { StudioOpfsAssetStore } from "../studio-opfs-asset-store";
+import type { StudioLocalDatabase } from "../workspace/local-database";
+import type { StudioOpfsAssetStore } from "../storage/opfs-asset-store";
 import type { StudioBg3dLibrariesRunExclusive } from "./studio-bg3d-libraries-sqlite-opfs-authority";
 
 const MODEL_ID = "thumbnail-publication-model";

@@ -20,7 +20,7 @@ import {
   type StudioColorizeImageEl,
 } from "./studio-colorize-mask-host";
 
-import type { AdvancedFillImageDataLike, AdvancedFillRgba } from "../studio-advanced-fill";
+import type { AdvancedFillImageDataLike, AdvancedFillRgba } from "./advanced-fill";
 import type { El } from "../studio-element-model";
 
 const WHITE: AdvancedFillRgba = [255, 255, 255, 255];

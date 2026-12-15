@@ -13,7 +13,7 @@ import { useEffect, useMemo, useState } from "react";
 import {
   CREATOR_COMMUNITY_KIND_LABEL,
   CREATOR_COMMUNITY_PROVENANCE_LABEL,
-} from "./creator-community-labels";
+} from "./workspace/creator-community-labels";
 import { CreatorAiTrainingConsentField } from "./ai-training-consent/CreatorAiTrainingConsentField";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
@@ -48,7 +48,7 @@ import {
   type WorkDetail,
   type WorkReportReason,
 } from "@/platform/creator-client";
-import { CreatorCommunityPublicationReleases } from "./publish/CreatorCommunityPublicationReleases";
+import { CreatorCommunityPublicationReleases } from "./publishing/quick-publish/CreatorCommunityPublicationReleases";
 
 const DESCRIPTOR_LABEL: Record<CreatorCommunityContentDescriptor, string> = {
   violence: "폭력",

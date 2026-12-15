@@ -19,11 +19,11 @@ import {
   openStudioHelpCenter,
   requestStudioCommandSearch,
 } from "./studio-help-center-channel";
-import { openStudioHelpHub } from "./studio-help-hub-channel";
-import { buildStudioHelpMenuItems } from "./studio-main-menu-items-workspace";
+import { openStudioHelpHub } from "./inspector/help-hub-channel";
+import { buildStudioHelpMenuItems } from "./workspace/main-menu-items-workspace";
 
-import type { StudioHelpMenuItemsInput } from "./studio-main-menu-items-workspace";
-import type { StudioMainMenuItem } from "./studio-main-menu-model";
+import type { StudioHelpMenuItemsInput } from "./workspace/main-menu-items-workspace";
+import type { StudioMainMenuItem } from "./workspace/main-menu-model";
 
 const LABELS = {
   ko: {

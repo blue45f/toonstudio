@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import { minimumStudioProjectFileVersion, resolveStudioProjectFileVersion } from "../save-first/studio-project-reader-version";
 import { parseStudioAutosave, serializeStudioAutosave, assertStudioAutosaveReaderSupported } from "../studio-autosave";
-import { buildStudioProjectDocumentSaveArtifact, parseStudioProjectDocument } from "../studio-project-document";
-import { parseStudioProjectFile } from "../studio-project-file";
+import { buildStudioProjectDocumentSaveArtifact, parseStudioProjectDocument } from "../project/project-document";
+import { parseStudioProjectFile } from "../project/project-file";
 
 const emptyPages = [{ id: "page-1", elements: [], bg: "#ffffff", bgGrad: null, canvasH: 1080 }];
 const metadata = { documentId: "bundle-reader", revision: 1, createdAt: "2026-11-05T00:00:00.000Z", updatedAt: "2026-11-05T00:00:00.000Z" };

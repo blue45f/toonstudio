@@ -4,9 +4,9 @@
  * 수치는 아래 근거 모듈에서만 가져오고, 측정 조건·게이트 기준·함수 계산값을 구분해 표기한다.
  * - AI 품질 게이트: apps/web/src/domains/creator/ai/studio-ai-quality-benchmark.ts
  * - 업계 패리티: apps/web/src/domains/creator/ai/studio-webtoon-industry-benchmarks.ts
- * - 드로잉 스코어카드: apps/web/src/domains/creator/drawing/studio-csp-benchmark-scorecard.ts
+ * - 드로잉 스코어카드: apps/web/src/domains/creator/drawing/studio-illustration-benchmark-scorecard.ts
  * - bg3d 도입 게이트: apps/web/src/domains/creator/bg3d/studio-bg3d-engine-benchmark-analysis.ts
- * - 브러시 런타임: apps/web/src/domains/creator/brush-lab/brush-studio-v5-runtime-benchmark.ts
+ * - 브러시 런타임: apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-runtime-benchmark.ts
  */
 
 export type BenchmarkDeckVisualKind =

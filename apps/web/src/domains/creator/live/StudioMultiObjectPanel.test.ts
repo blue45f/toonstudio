@@ -13,7 +13,7 @@ import {
   findStudio3DPropCatalogEntry,
   listStudio3DPropCatalogByCategory,
   type Studio3DPropCatalogCategory,
-} from "../studio-multi-object-layout";
+} from "../workspace/multi-object-layout";
 
 describe("StudioMultiObjectPanel integration", () => {
   it("room presets contain classroom and cafe", () => {

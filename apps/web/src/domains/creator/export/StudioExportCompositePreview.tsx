@@ -4,14 +4,14 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { cx } from "@/shared/lib/cx";
 import { translateBilingualValueForActiveLocale } from "@/shared/lib/i18n-bilingual-copy";
 
-import { isEffectivelyHidden } from "../studio-layers";
+import { isEffectivelyHidden } from "../layer/layers";
 import {
   renderStudioExportCompositePreviewToCanvas,
   summarizeStudioExportLayerVisibility,
   type StudioExportPreviewPageLike,
 } from "./studio-export-composite-preview";
 
-import type { WatermarkSettings } from "../studio-watermark";
+import type { WatermarkSettings } from "../publishing/watermark";
 import type { ExportFormat } from "./studio-export";
 
 const bi = <TKo, TEn>(ko: TKo, en: TEn): TKo =>

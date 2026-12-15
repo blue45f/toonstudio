@@ -7,6 +7,10 @@
  */
 
 import {
+  lowerStudioCanonicalBrushPlanToWebGpuDabs,
+  type StudioCanonicalWebGpuAnalyticDab,
+} from "../apps/web/src/domains/creator/brush/canonical-brush-webgpu-lowering";
+import {
   STUDIO_ENGINE_TILE_AUTHORITY_VERSION,
   STUDIO_ENGINE_TILE_ENCODING,
   studioEngineRgba16FloatTileDigest,
@@ -24,13 +28,9 @@ import {
   type StudioEngineWebGpuTileProviderRequest,
   type StudioEngineWebGpuTileProviderResult,
   type StudioEngineWebGpuTileProviderV1,
-} from "../apps/web/src/domains/creator/render/studio-engine-webgpu-tile-provider-v1";
-import {
-  lowerStudioCanonicalBrushPlanToWebGpuDabs,
-  type StudioCanonicalWebGpuAnalyticDab,
-} from "../apps/web/src/domains/creator/studio-canonical-brush-webgpu-lowering";
+} from "../apps/web/src/domains/creator/render/studio-engine-webgpu-tile-provider";
 
-import type { StudioCanonicalBrushPlan } from "../apps/web/src/domains/creator/studio-canonical-brush-plan";
+import type { StudioCanonicalBrushPlan } from "../apps/web/src/domains/creator/brush/canonical-brush-plan";
 
 const REQUEST_EPOCH = 41;
 const INITIAL_DEVICE_EPOCH = 1;

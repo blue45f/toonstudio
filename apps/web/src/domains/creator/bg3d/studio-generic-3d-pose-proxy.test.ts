@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { createStudioGeneric3dGlbManifest } from "../studio-generic-3d-model-mode";
+import { createStudioGeneric3dGlbManifest } from "../workspace/generic-3d-model-mode";
 import {
   createStudioGeneric3dPoseProxies,
   createStudioGeneric3dProxyTransformCommand,
-} from "../studio-generic-3d-pose-proxy";
+} from "../workspace/generic-3d-pose-proxy";
 
 import type { StudioBg3dGlbValidationSuccess } from "./studio-bg3d-glb-validation";
 

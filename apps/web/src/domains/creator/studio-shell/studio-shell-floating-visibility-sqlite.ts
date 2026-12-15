@@ -5,7 +5,7 @@ import {
   type StudioShellFloatingVisibilityState,
 } from "./studio-shell-floating-layout";
 
-import type { StudioAsyncKeyValueStore } from "../studio-local-database";
+import type { StudioAsyncKeyValueStore } from "../workspace/local-database";
 
 export const STUDIO_SHELL_FLOATING_VISIBILITY_SQLITE_NAMESPACE =
   "studio-shell-floating-visibility-v1";
@@ -129,7 +129,7 @@ export function createStudioShellFloatingVisibilityRepository(
 let sharedRepository: Promise<StudioShellFloatingVisibilityRepository> | null = null;
 
 async function acquireStudioShellFloatingVisibilityDatabase() {
-  const { acquireStudioLocalDatabase } = await import("../studio-local-database-runtime");
+  const { acquireStudioLocalDatabase } = await import("../workspace/local-database-runtime");
   return acquireStudioLocalDatabase();
 }
 

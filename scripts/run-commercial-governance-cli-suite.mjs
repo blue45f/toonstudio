@@ -20,8 +20,8 @@ import { verifyRightsBomReceiptJson } from "./verify-rights-bom-receipt-cli.mjs"
 import { verifySealReissuanceRecordJson } from "./verify-seal-reissuance-cli.mjs";
 import { verifySealRevocationAndDerivativeJson } from "./verify-seal-revocation-and-derivative-cli.mjs";
 import { verifyVoiceConsentLedgerJson } from "./verify-voice-consent-ledger-cli.mjs";
-import { verifyWave100MasterJson } from "./verify-wave100-master-cli.mjs";
-import { verifyWave1000MillenniumJson } from "./verify-wave1000-millennium-cli.mjs";
+import { verifyWave100MasterJson } from "./verify-master-cli.mjs";
+import { verifyWave1000MillenniumJson } from "./verify-millennium-cli.mjs";
 
 function fnv1aHex(input) {
   let hash = 0x811c9dc5;

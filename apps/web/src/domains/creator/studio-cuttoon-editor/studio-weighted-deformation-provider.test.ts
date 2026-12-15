@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   applyStudioWeightedDeformation,
   type StudioWeightedDeformationRequest,
-} from "../studio-weighted-deformation-provider";
+} from "../workspace/weighted-deformation-provider";
 
 function request(
   overrides: Partial<StudioWeightedDeformationRequest> = {},

@@ -2,7 +2,7 @@
 import { cleanup, render, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { createStudioDrawingPracticeDocument } from "../studio-drawing-practice-document";
+import { createStudioDrawingPracticeDocument } from "../drawing/drawing-practice-document";
 import { StudioDrawingPracticeGuide } from "./StudioDrawingPracticeGuide";
 
 import type { ReactNode } from "react";

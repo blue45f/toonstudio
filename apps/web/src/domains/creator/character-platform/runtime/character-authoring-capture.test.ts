@@ -1,7 +1,7 @@
 import { Bone, BufferGeometry, CustomBlending, Float32BufferAttribute, Group, Mesh, MeshStandardMaterial, PerspectiveCamera, Scene, ZeroFactor } from "three";
 import { describe, expect, it } from "vitest";
 
-import { captureCharacterSemanticPasses } from "../../character-shaper/character-shaper-semantic-psd";
+import { captureCharacterSemanticPasses } from "../sculpt-workspace/character-sculpt-semantic-psd";
 import { CharacterGroomThreeRuntime } from "../groom/character-groom-three-runtime";
 import { addCharacterGroomGroup } from "../groom/character-groom-edit";
 import { createEmptyCharacterGroomDocument } from "../groom/character-groom-document";

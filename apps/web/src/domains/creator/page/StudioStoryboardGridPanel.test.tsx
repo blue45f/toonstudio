@@ -4,10 +4,10 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { STUDIO_CREATION_MODE_EVENT } from "../studio-creation-mode";
+import { STUDIO_CREATION_MODE_EVENT } from "../workspace/creation-mode";
 import { withCutPose } from "../studio-cut-pose";
-import type { StudioPageDnd } from "../studio-page-dnd";
-import { StudioStoryboardGridPanel, type StoryboardGridPage } from "../StudioStoryboardGridPanel";
+import type { StudioPageDnd } from "../project/page-dnd";
+import { StudioStoryboardGridPanel, type StoryboardGridPage } from "../planning/StudioStoryboardGridPanel";
 import { storyboardTeamReviewInUse } from "./studio-storyboard-team-review";
 
 import type { PoseCatalogEntry } from "../scene-3d/studio-pose-suggestion";

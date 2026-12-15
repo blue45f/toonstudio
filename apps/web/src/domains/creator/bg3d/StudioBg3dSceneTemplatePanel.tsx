@@ -14,11 +14,11 @@ import {
 } from "lucide-react";
 import { useEffect, useState } from "react";
 
-import type { BgCompositePreset } from "../studio-background-3d-composites";
+import type { BgCompositePreset } from "../workspace/background-3d-composites";
 import type {
   BgSceneTemplate,
   BgSceneTemplateCategory,
-} from "../studio-background-3d-scene-templates";
+} from "../workspace/background-3d-scene-templates";
 
 import { cx } from "@/shared/lib/cx";
 

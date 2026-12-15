@@ -15,7 +15,7 @@ import {
   type StudioDualTipCombineMode,
   type StudioDualTipExactDepositionPixel,
   type StudioDualTipRequest,
-} from "../studio-dual-brush-tip-engine";
+} from "../workspace/dual-brush-tip-engine";
 
 function constantField(alpha: number): StudioDualTipAlphaField {
   return { width: 1, height: 1, alpha: [alpha] };

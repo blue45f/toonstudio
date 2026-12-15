@@ -1,4 +1,4 @@
-import { isEffectivelyHidden, isEffectivelyLocked, type LayerGroup } from "../studio-layers";
+import { isEffectivelyHidden, isEffectivelyLocked, type LayerGroup } from "../layer/layers";
 
 import { planStudioFreeLayerEditNewLayer } from "./studio-free-image-layer-edit-plan";
 

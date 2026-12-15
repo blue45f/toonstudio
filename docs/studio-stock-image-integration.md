@@ -33,7 +33,7 @@ AI(OpenAI 호환 API)로 이미지를 **새로 만드는** 기능이라 "생성�
 
 ## 1. 새로 만든 파일(전부 이 세션에서 작성·검증 완료)
 
-- `src/domains/creator/studio-stock-image-client.ts` — 순수 로직(DOM/Konva 의존 없음, 단
+- `src/domains/creator/workspace/stock-image-client.ts` — 순수 로직(DOM/Konva 의존 없음, 단
   `inlineStockPhotoForCanvas` 하나만 예외 — §5-2). Access Key 저장/조회
   (`loadStudioStockImageAccessKey`/`saveStudioStockImageAccessKey`/`isStudioStockImageConfigured`),
   검색(`searchStockPhotos(query, accessKey, opts?)` — Unsplash `GET /search/photos`), 다운로드 트리거
@@ -41,8 +41,8 @@ AI(OpenAI 호환 API)로 이미지를 **새로 만드는** 기능이라 "생성�
   (`inlineStockPhotoForCanvas(url, opts?)`). 모든 async 함수는 **throw하지 않고**
   `StudioStockImageResult<T>`(`{ok:true,data}`/`{ok:false,code,error}`)를 resolve한다 — 키
   미설정·빈 검색어는 fetch를 호출하지 않고 즉시 `ok:false`를 반환한다.
-- `src/domains/creator/studio-stock-image-client.test.ts` — 21개 유닛 테스트, 전부 통과
-  (`npx vitest run src/domains/creator/studio-stock-image-client.test.ts`). fetch는 전부 모킹(실제
+- `src/domains/creator/workspace/stock-image-client.test.ts` — 21개 유닛 테스트, 전부 통과
+  (`npx vitest run src/domains/creator/workspace/stock-image-client.test.ts`). fetch는 전부 모킹(실제
   네트워크 호출 없음) — 키 없을 때/빈 검색어일 때 호출 자체가 안 나가는지, 키 있을 때 정확한
   URL(`https://api.unsplash.com/search/photos?query=...&page=...&per_page=20&content_filter=low`)/
   헤더(`Authorization: Client-ID {key}`, `Accept-Version: v1`)로 나가는지, 응답 매핑(사진
@@ -61,7 +61,7 @@ AI(OpenAI 호환 API)로 이미지를 **새로 만드는** 기능이라 "생성�
 - `docs/studio-stock-image-integration.md` — 이 문서.
 
 전부 이 상태(기존 파일 무수정)에서 `npx tsc --noEmit -p .`(전체 프로젝트, 에러 0건) / `npx eslint
-src/domains/creator/studio-stock-image-client.ts src/domains/creator/studio-stock-image-client.test.ts
+src/domains/creator/workspace/stock-image-client.ts src/domains/creator/workspace/stock-image-client.test.ts
 src/domains/creator/StudioStockImagePanel.tsx`(경고 0건) / `npx vitest run src/domains/creator`
 (132개 파일 · 3084개 테스트 전부 통과, 기존 테스트 포함 — 회귀 없음) 클린 통과했다.
 

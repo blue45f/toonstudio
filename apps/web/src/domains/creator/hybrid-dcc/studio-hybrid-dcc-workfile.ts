@@ -1,5 +1,5 @@
 /** `.toon3d` 파일용 portable JSON. OPFS 경로·로그인 범위는 파일에서 가져오지 않는다. */
-import { canonicalStudioCommandJson } from "../studio-command-journal";
+import { canonicalStudioCommandJson } from "../hardware/command-journal";
 import { sha256HexPortable } from "../studio-sha256";
 
 import {

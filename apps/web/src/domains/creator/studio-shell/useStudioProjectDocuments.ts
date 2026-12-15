@@ -20,8 +20,8 @@ import {
   type StudioDocumentWorkspace,
   type StudioProjectDocumentEntry,
   type StudioProjectDocumentState,
-} from "../studio-project-document-store";
-import { removeStudioExactResumeContext } from "../studio-exact-resume-context";
+} from "../project/project-document-store";
+import { removeStudioExactResumeContext } from "../workspace/exact-resume-context";
 
 
 export interface StudioProjectDocumentsController {

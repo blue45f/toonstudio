@@ -16,10 +16,10 @@
  * - StreamUseJag, StreamJagNumber, StreamJagLength, ConcentrateStreamFillOpacity
  */
 
-import { createEffectPrng, hashEffectSeed } from "./studio-effect-line-planner-v2";
+import { createEffectPrng, hashEffectSeed } from "./studio-effect-line-planner";
 
 import type { FocusLinesEl } from "../studio-element-model";
-import type { EffectPoint2D } from "./studio-effect-line-planner-v2";
+import type { EffectPoint2D } from "./studio-effect-line-planner";
 
 export type StudioFlashVariant =
   | "flash"

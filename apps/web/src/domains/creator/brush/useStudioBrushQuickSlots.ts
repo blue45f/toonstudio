@@ -3,12 +3,12 @@ import { useEffect, useRef, useState, type RefObject } from "react";
 import {
   isStudioLocalDatabaseOwnershipBusyError,
   STUDIO_BRUSH_QUICK_SLOTS_OWNERSHIP_BUSY_HINT,
-} from "../studio-local-database-ownership";
+} from "../workspace/local-database-ownership";
 import {
   loadStudioBrushQuickSlotsSqliteRepository,
   type StudioBrushQuickSlotsSnapshot,
-} from "../studio-page-editor-runtime-loaders";
-import { studioBrushQuickSlotsDeviceProfile } from "../studio-page-shell-runtime";
+} from "../project/page-editor-runtime-loaders";
+import { studioBrushQuickSlotsDeviceProfile } from "../project/page-shell-runtime";
 
 import {
   emptyStudioBrushSlots,

@@ -1,6 +1,6 @@
 import type { Group } from "three";
 
-import { disposeStudioBg3dThreeResources } from "../studio-background-3d-model";
+import { disposeStudioBg3dThreeResources } from "../workspace/background-3d-model";
 import type { createStudioBg3dTrackedLoadingManager } from "./studio-bg3d-import-loading-manager";
 import { removeStudioBg3dFbxRuntimeTransformMetadata } from "./studio-bg3d-fbx-runtime-metadata";
 import { throwIfAborted, type StudioBg3dParsedExportCandidate } from "./studio-bg3d-model-import-shared";

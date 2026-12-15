@@ -16,12 +16,12 @@ import {
   studioEffectRecipeCategoryLabel,
   type StudioEffectRecipeApplyMode,
   type StudioEffectRecipeCategory,
-} from "./studio-effects-workspace";
+} from "./workspace/effects-workspace";
 
 import {
   createEmptyStudioAdjustmentStack,
   type StudioAdjustmentStack,
-} from "./studio-adjustment-stack";
+} from "./filter/adjustment-stack";
 
 export interface StudioEffectsWorkspacePanelProps {
   readonly stack: StudioAdjustmentStack;

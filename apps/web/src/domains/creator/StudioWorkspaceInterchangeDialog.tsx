@@ -30,14 +30,14 @@ import {
   type StudioWorkspaceInterchangeDocument,
   type StudioWorkspaceInterchangeFailureReason,
   type StudioWorkspaceInterchangeScope,
-} from "./studio-workspace-interchange";
+} from "./project/workspace-interchange";
 import {
   STUDIO_WORKSPACE_CURRENT_EXPORT_KEY,
   applyStudioWorkspaceInterchangePlanToState,
   encodeStudioWorkspaceInterchangeSelection,
   listStudioWorkspaceInterchangeExportCandidates,
   planStudioWorkspaceInterchangeForState,
-} from "./studio-workspace-interchange-runtime";
+} from "./project/workspace-interchange-runtime";
 import {
   isStudioWorkspaceDirty,
   updateStudioWorkspaceLiveLayout,
@@ -50,7 +50,7 @@ import {
   STUDIO_ICON_SIZE,
   STUDIO_ICON_STROKE,
   studioChromeIconClass,
-} from "./studio-chrome-ui";
+} from "./workspace/chrome-ui";
 import { frozenStatus2Text } from "./status-i18n/studio-collaboration-publish-status-i18n";
 
 import { cn } from "@/shared/lib/utils";

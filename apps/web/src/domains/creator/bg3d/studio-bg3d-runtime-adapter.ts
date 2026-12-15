@@ -3,7 +3,7 @@ import {
   normalizeStudioBg3dArtifactCaptureResultV2,
   type StudioBg3dArtifactCaptureRequestV2,
   type StudioBg3dArtifactCaptureResultV2,
-} from "./studio-bg3d-artifact-capture-v2";
+} from "./studio-bg3d-artifact-capture";
 import { bakeStudioBg3dTagVisibilityIntoDocument } from "./studio-bg3d-hierarchy";
 import {
   normalizeStudioBg3dPhysicsWorld,

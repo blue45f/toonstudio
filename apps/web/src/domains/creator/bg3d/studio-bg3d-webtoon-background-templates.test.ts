@@ -16,7 +16,7 @@ import {
   STUDIO_BG3D_WEBTOON_BACKGROUNDS,
 } from "./studio-bg3d-webtoon-background-templates";
 
-import type { BgPrimitive } from "../studio-background-3d-metadata";
+import type { BgPrimitive } from "../workspace/background-3d-metadata";
 
 // 편집기 기본 카메라(studio-bg3d-editor-derivations 의 default 프리셋과 같은 값).
 const DEFAULT_CAMERA = { position: [4, 3, 6], target: [0, 0.6, 0] } as const;

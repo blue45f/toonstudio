@@ -7,7 +7,7 @@ import { captureStudioBg3dPrimitiveEditSource } from "./studio-bg3d-primitive-ed
 import { createStudioBg3dPrimitiveEditWorkspace, exportStudioBg3dPrimitiveEditWorkspace } from "./studio-bg3d-primitive-edit-workspace";
 import { createDefaultStudioBg3dSceneDocument } from "./studio-bg3d-scene-document";
 
-import type { BgPrimitive } from "../studio-background-3d-metadata";
+import type { BgPrimitive } from "../workspace/background-3d-metadata";
 import type { StudioHybridDccViewportProps } from "../hybrid-dcc/StudioHybridDccViewportCore";
 import type { StudioBg3dPrimitiveEditBeginResult, StudioBg3dPrimitiveEditPorts } from "./studio-bg3d-primitive-edit-ports";
 

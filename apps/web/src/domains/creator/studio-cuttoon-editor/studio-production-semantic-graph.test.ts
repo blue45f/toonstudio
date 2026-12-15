@@ -8,7 +8,7 @@ import {
   type StudioProductionSemanticEdge,
   type StudioProductionSemanticGraphInput,
   type StudioProductionSemanticNode,
-} from "../studio-production-semantic-graph";
+} from "../workspace/production-semantic-graph";
 
 function completeGraph(): StudioProductionSemanticGraphInput {
   const nodes: StudioProductionSemanticNode[] = [

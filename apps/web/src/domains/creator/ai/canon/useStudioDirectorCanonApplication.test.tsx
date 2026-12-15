@@ -2,7 +2,7 @@
 import { act, cleanup, renderHook } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import type { ScenarioPreviewItem } from "../../studio-scenario-layout";
+import type { ScenarioPreviewItem } from "../../workspace/scenario-layout";
 import { scenarioImageInputFingerprint } from "../studio-scenario-candidate-workflow";
 import { buildCharacterCanonSheet } from "./studio-character-canon";
 import { compileCanonScenePrompt } from "./studio-character-canon-prompt";

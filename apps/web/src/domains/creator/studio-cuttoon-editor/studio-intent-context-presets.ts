@@ -3,7 +3,7 @@
  * 의도 기반 빠른 미리보기·점검 액션과 `/studio/toolchain` 딥링크를 매핑한다.
  */
 
-import type { DrawMode, StudioMenu, Tool } from "../studio-editor-tool-model";
+import type { DrawMode, StudioMenu, Tool } from "../workspace/editor-tool-model";
 
 export type IntentQuickActionKind =
   | "scroll-preview"

@@ -1,5 +1,5 @@
 import { createRequire } from "node:module";
-import { redactSensitiveText } from "./ecosystem-v2-catalog.mjs";
+import { redactSensitiveText } from "./ecosystem-catalog.mjs";
 
 // 독립 배포 시 공용 모듈이 빠져도 로컬 입력의 개수·길이만으로 검토할 수 있다.
 let redactCreatorText;

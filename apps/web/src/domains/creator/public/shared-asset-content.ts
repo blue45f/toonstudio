@@ -1,1 +1,1 @@
-export { verifyStudioSharedAssetContent } from "../studio-shared-asset-content";
+export { verifyStudioSharedAssetContent } from "../workspace/shared-asset-content";

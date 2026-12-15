@@ -4,25 +4,25 @@ import {
   STUDIO_ASSET_DRAG_MIME,
   STUDIO_INSERT_DRAG_MIME,
   type StudioWritableDataTransfer,
-} from "../studio-insert-drag-core";
+} from "../workspace/insert-drag-core";
 import {
   canDragStudioInsertHubEntry,
   resolveStudioInsertHubDragDescriptor,
   writeStudioInsertHubDragPayload,
-} from "../studio-insert-hub-drag";
+} from "../workspace/insert-hub-drag";
 import {
   buildStudioInsertHubEntries,
   type StudioInsertActionId,
   type StudioInsertHubEntry,
-} from "../studio-insert-hub-model";
-import { listStudioObjectInsertItems } from "../studio-object-insert-catalog";
+} from "../workspace/insert-hub-model";
+import { listStudioObjectInsertItems } from "../workspace/object-insert-catalog";
 import {
   parseStudioObjectInsertDragPayload,
   STUDIO_OBJECT_INSERT_DRAG_MIME,
 } from "../studio-object-insert-drag";
-import { parseStudioAssetDragPayload } from "../studio-shared-asset-drag";
+import { parseStudioAssetDragPayload } from "../workspace/shared-asset-drag";
 
-import type { StudioUnifiedAssetItem } from "../studio-unified-asset-catalog";
+import type { StudioUnifiedAssetItem } from "../workspace/unified-asset-catalog";
 
 const LOCAL_DATA_URL = "data:image/png;base64,AA==";
 

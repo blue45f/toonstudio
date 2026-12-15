@@ -5,7 +5,7 @@ import { useLocation } from "react-router-dom";
 import { LoadingState } from "@/shared/components/LoadingState";
 import { RouteSilhouetteSkeleton, type RouteSilhouetteFamily } from "@/shared/components/route-silhouette";
 import { resolveStudioRoute } from "@/domains/creator/studio-router/studio-route-manifest";
-import { isStudioRoutePathname } from "@/domains/creator/studio-workspace-route";
+import { isStudioRoutePathname } from "@/domains/creator/project/workspace-route";
 import { defineBilingualText, translateBilingualValueForActiveLocale } from "@/shared/lib/i18n-bilingual-copy";
 import { useT } from "@/shared/lib/i18n";
 import { resolveSiteRouteExperience } from "@/shared/lib/site-route-experience";

@@ -9,7 +9,7 @@ import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 import Link from "@/shared/navigation/router-link";
 
-import type { StudioProjectFormat } from "../../studio-project-definition";
+import type { StudioProjectFormat } from "../../project/project-definition";
 
 import { buildGuidedGenreStarterHref, STUDIO_GUIDED_GENRE_STARTERS } from "./studio-guided-flow-catalog";
 

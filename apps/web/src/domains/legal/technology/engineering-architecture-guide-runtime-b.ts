@@ -81,7 +81,7 @@ export const DATA_AUTHORITY_SECTION: ArchitectureGuideSection = {
         "SQLite WASM + OPFS가 제품 스튜디오의 기본 로컬 내구성 권위이고, 서버 저장은 따로 고르는 경로",
         "SQLite WASM plus OPFS is the studio's default local durability authority; server saving is a separate path you choose",
       ),
-      paths: ["apps/web/src/domains/creator/studio-local-database.ts", "docs/architecture/studio-current-boundaries.md"],
+      paths: ["apps/web/src/domains/creator/workspace/local-database.ts", "docs/architecture/studio-current-boundaries.md"],
     },
     {
       what: t("서버 원장", "Server ledger"),
@@ -159,7 +159,7 @@ export const DATA_AUTHORITY_SECTION: ArchitectureGuideSection = {
     {
       value: "v6",
       label: t("기기 안 SQLite 스키마 버전(마이그레이션 체인)", "On-device SQLite schema version (migration chain)"),
-      source: "apps/web/src/domains/creator/studio-local-database.ts",
+      source: "apps/web/src/domains/creator/workspace/local-database.ts",
     },
     {
       value: "15 min",

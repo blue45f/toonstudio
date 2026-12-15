@@ -31,7 +31,7 @@ import {
   type BlankComicPagePresetId,
   type BlankComicPanelShapeId,
   type CspScreentoneDotShape,
-} from "./blankcomic-canva-medibang-suite";
+} from "./blankcomic-template-cloud-canvas-suite";
 
 type ProSuiteMode =
   | "blankcomic"

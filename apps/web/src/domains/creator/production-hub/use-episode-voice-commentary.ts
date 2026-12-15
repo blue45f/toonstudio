@@ -12,7 +12,7 @@ import {
 } from "./production-voice-commentary-api";
 import type { VoiceViewCapture } from "./ReviewVoiceCommentaryPanel";
 import { mergeVoiceCommentaryTracks, type VoiceCommentaryTrack, type VoiceViewSnapshot } from "./review-voice-commentary-model";
-import type { StudioCommentsDocument } from "../studio-comments";
+import type { StudioCommentsDocument } from "../review/comments";
 import { compareSourceKey } from "./compare-review-model";
 
 export interface EpisodeVoiceCommentaryHostInput {

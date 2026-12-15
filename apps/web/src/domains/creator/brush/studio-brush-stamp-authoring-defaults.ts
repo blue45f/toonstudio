@@ -1,4 +1,4 @@
-import { resolveStudioCc0MypaintStampTuning } from "../studio-cc0-mypaint-preset-import-v1";
+import { resolveStudioCc0MypaintStampTuning } from "../assets/cc0-mypaint-preset-import";
 import { resolveStudioStampBrushKind, STUDIO_STAMP_BRUSH_DEFAULTS } from "./studio-brush-stamp-engine";
 
 import type { StudioBrushStampTuning } from "./studio-brush-library";

@@ -19,7 +19,7 @@ import {
   decodePngToR8AlphaMask,
   type R8TipPyramid,
 } from "../../../../../../packages/studio-format-gateway/src/png-alpha-decode";
-import { STABILIZER_MAX } from "../studio-brush";
+import { STABILIZER_MAX } from "./brush";
 
 import {
   DEFAULT_STUDIO_BRUSH_DYNAMICS_SETTINGS,
@@ -47,11 +47,11 @@ import {
 import {
   STUDIO_BRUSH_TEXTURE_COMBINE_MODES_V1,
   type StudioBrushTextureCombineModeV1,
-} from "./studio-brush-texture-combine-v1";
+} from "./studio-brush-texture-combine";
 import { STUDIO_BRUSH_CUSTOM_TIP_ALPHA_MAP_MAX_SIZE } from "./studio-brush-tip-stamp";
 
-import type { CspProgramFeatureExtensions } from "../../../../../../packages/studio-format-gateway/src/csp-sut-variant-schema";
-import type { ProcreateBrushFeatures } from "../../../../../../packages/studio-format-gateway/src/procreate-brushset";
+import type { CspProgramFeatureExtensions } from "../../../../../../packages/studio-format-gateway/src/sut-brush-variant-schema";
+import type { ProcreateBrushFeatures } from "../../../../../../packages/studio-format-gateway/src/brushset-archive";
 import type { BrushProgramIR, DynamicInputIR, DynamicMappingIR } from "@toonstudio/studio-project-model";
 
 /** Krita's stock UI diameter cap — the same reference `kpp.ts` / `csp-sut.ts` normalize against. */

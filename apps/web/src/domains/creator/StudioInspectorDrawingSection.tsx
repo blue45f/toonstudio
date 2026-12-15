@@ -16,11 +16,11 @@ import {
   StudioQuickShapePanel,
   StudioBrushStudio,
 } from "./studio-page-lazy-ui";
-import { QUICKSHAPE_KIND_LABELS } from "./studio-quickshape-labels";
+import { QUICKSHAPE_KIND_LABELS } from "./workspace/quickshape-labels";
 import { StudioBrushMutatorControls } from "./brush/StudioBrushMutatorControls";
 import { StudioInspectorBrushEssentials } from "./brush/StudioInspectorBrushEssentials";
-import { StudioHokusaiNaturalMediaInspectorMount } from "./StudioHokusaiNaturalMediaInspectorMount";
-import { StudioInspectorDrawModeControls } from "./StudioInspectorDrawModeControls";
+import { StudioHokusaiNaturalMediaInspectorMount } from "./workspace/StudioHokusaiNaturalMediaInspectorMount";
+import { StudioInspectorDrawModeControls } from "./inspector/StudioInspectorDrawModeControls";
 import {
   StudioInspectorSymmetrySection,
   StudioInspectorRulersSection,
@@ -32,11 +32,11 @@ import {
   StudioInspectorDrawColorControls,
 } from "./StudioInspectorUtilityPanels";
 import { StudioPanelLoading } from "./StudioLazySurfaceFallback";
-import { StudioLineCorrectionControls } from "./StudioLineCorrectionControls";
+import { StudioLineCorrectionControls } from "./workspace/StudioLineCorrectionControls";
 import { StudioProceduralArtisticBrushInspectorSection } from "./StudioProceduralArtisticBrushInspectorSection";
-import { useStudioProDrawPrefs } from "./useStudioProDrawPrefs";
+import { useStudioProDrawPrefs } from "./workspace/useStudioProDrawPrefs";
 
-import type { DrawShapeKind } from "./studio-editor-tool-model";
+import type { DrawShapeKind } from "./workspace/editor-tool-model";
 import type { DrawEl, El } from "./studio-element-model";
 import type { StudioInspectorAsideModel } from "./useStudioInspectorAsideModel";
 

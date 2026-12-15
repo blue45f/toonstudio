@@ -7,7 +7,7 @@ import {
   STUDIO_ASSET_RIGHTS_MANIFEST_EXPORT_SCHEMA,
   buildStudioAssetRightsManifest,
   type StudioAssetRightsUsageInput,
-} from "../studio-asset-rights-manifest";
+} from "../assets/asset-rights-manifest";
 import { StudioAssetRightsManifestPanel } from "../StudioAssetRightsManifestPanel";
 
 const NOW = Date.parse("2026-07-26T06:00:00.000Z");

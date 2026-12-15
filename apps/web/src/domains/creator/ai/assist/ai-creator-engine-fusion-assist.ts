@@ -31,7 +31,7 @@ import type { CharacterEmotionalTone, StoryboardCameraAngle, StoryboardShotScale
 
 import { resolveCreatorTaskModelRoute, type AssistCreatorTaskId } from "./assist-creator-model-router";
 import { estimateStructuredCostCapUsd } from "./assist-feature-cost-cap";
-import type { Phase6EcosystemEnvelope, Phase6EcosystemExecutionMeta } from "./assist-phase6-ecosystem-schemas";
+import type { Phase6EcosystemEnvelope, Phase6EcosystemExecutionMeta } from "./assist-ecosystem-schemas";
 import type { RunWebtoonProductionAssistOptions } from "./assist-webtoon-production-schemas";
 
 function resolveActiveAssistRoute(

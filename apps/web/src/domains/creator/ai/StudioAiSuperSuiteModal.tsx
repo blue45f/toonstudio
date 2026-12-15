@@ -24,14 +24,14 @@ import {
   pickStudioWorkbenchOption,
   saveStudioWorkbenchPrefs,
   studioWorkbenchPrefsStorage,
-} from "../studio-workbench-prefs";
+} from "../workspace/workbench-prefs";
 import {
   StudioWorkbenchTabStrip,
   studioWorkbenchTabPanelProps,
-} from "../studio-workbench-tabs";
-import { useStudioCopyFeedback } from "../use-studio-copy-feedback";
+} from "../workspace/workbench-tabs";
+import { useStudioCopyFeedback } from "../workspace/use-studio-copy-feedback";
 import { frozenStatus5Text } from "../status-i18n/studio-viewport-chrome-status-i18n";
-import { useStudioModalSheet } from "../useStudioModalSheet";
+import { useStudioModalSheet } from "../workspace/useStudioModalSheet";
 
 import {
   StudioOneLineOrchestratorPanel,

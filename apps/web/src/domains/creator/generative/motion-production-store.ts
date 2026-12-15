@@ -1,6 +1,6 @@
 import { z } from "zod";
-import type { StudioAsyncKeyValueStore } from "../studio-local-database";
-import type { StudioOpfsAssetStore } from "../studio-opfs-asset-store";
+import type { StudioAsyncKeyValueStore } from "../workspace/local-database";
+import type { StudioOpfsAssetStore } from "../storage/opfs-asset-store";
 import { sha256HexPortable } from "@/shared/lib/sha256-portable";
 import { motionJobSchema, motionScopeSchema, type MotionJob } from "./motion-production-contract";
 import { validateMotionArtifact } from "./motion-production-client";
@@ -54,11 +54,11 @@ export function createMotionProductionRepository(options: {
   readonly acquireAssets?: () => Promise<StudioOpfsAssetStore>;
 } = {}) {
   const metadata = options.acquireMetadata ?? (async () => {
-    const { acquireStudioLocalDatabase, resetFailedStudioLocalDatabaseOwnership } = await import("../studio-local-database-runtime");
+    const { acquireStudioLocalDatabase, resetFailedStudioLocalDatabaseOwnership } = await import("../workspace/local-database-runtime");
     await resetFailedStudioLocalDatabaseOwnership();
     return (await acquireStudioLocalDatabase()).asAsyncKeyValueStore(NAMESPACE);
   });
-  const assets = options.acquireAssets ?? (async () => (await import("../studio-asset-library-sqlite-opfs-repository")).acquireProductStudioAssetCasStore());
+  const assets = options.acquireAssets ?? (async () => (await import("../assets/asset-library-sqlite-opfs-repository")).acquireProductStudioAssetCasStore());
   const list = async (scope: string) => parse(await (await metadata()).get(key(scope)), scope);
   return {
     list,

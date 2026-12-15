@@ -33,7 +33,7 @@ import type { StageJointDescriptorLike } from "./studio-stage-pose-presets";
 import { canSelectStudioStageCatalogEntry } from "./studio-stage-catalog-review";
 
 import type { AssetShelfEntry } from "./StudioBg3dAssetShelf";
-import type { StudioShared3dCharacterTransformCommitHandler } from "../studio-shared-3d-scene-bridge";
+import type { StudioShared3dCharacterTransformCommitHandler } from "../workspace/shared-3d-scene-bridge";
 
 export { readStudioStageReplacementTarget } from "./studio-bg3d-selected-model-replacement";
 

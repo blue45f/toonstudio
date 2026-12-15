@@ -4,12 +4,12 @@ import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { STUDIO_PROJECT_DIAGNOSTICS_FAILED_EVENT } from "../studio-project-diagnostic-source-store";
+import { STUDIO_PROJECT_DIAGNOSTICS_FAILED_EVENT } from "../project/project-diagnostic-source-store";
 import {
   STUDIO_PROJECT_READINESS_UPDATED_EVENT,
   writeStudioProjectReadinessSnapshot,
   type StudioProjectReadinessSnapshot,
-} from "../studio-project-readiness-store";
+} from "../project/project-readiness-store";
 import {
   STUDIO_PLAUSIBILITY_SUMMARY_NAMESPACE,
   plausibilitySummaryKey,
@@ -21,7 +21,7 @@ import { StudioProjectReadinessPanel } from "./StudioProjectReadinessPanel";
 
 // 개연성 점검 요약은 공용 SQLite 저장소에서 읽는다. 테스트에서는 이름 공간 저장소를 메모리로 대신한다.
 const runtime = vi.hoisted(() => ({ rows: new Map<string, string>(), failOpen: false }));
-vi.mock("../studio-local-database-runtime", () => ({
+vi.mock("../workspace/local-database-runtime", () => ({
   acquireStudioLocalDatabase: async () => {
     if (runtime.failOpen) throw new Error("저장소를 열 수 없어요");
     return {

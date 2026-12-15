@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { applyStudioToonShading } from "../studio-toon-shading-pipeline";
+import { applyStudioToonShading } from "../workspace/toon-shading-pipeline";
 
 describe("applyStudioToonShading", () => {
   it("applies 2-tone cell shading ramp bands to RGBA buffer", () => {

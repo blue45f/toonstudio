@@ -15,7 +15,7 @@ import {
   type StudioProceduralArtisticBrushAdapterOutput,
   type StudioProceduralArtisticBrushCapability,
   type StudioProceduralArtisticBrushParameter,
-} from "../studio-procedural-artistic-brush-provider";
+} from "../workspace/procedural-artistic-brush-provider";
 
 export const STUDIO_P5_BRUSH_STANDALONE_ADAPTER_VERSION =
   "2.2.1-adapter.7" as const;

@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
 
-import type { StudioHumanoidBoneName } from "../studio-humanoid-bones";
+import type { StudioHumanoidBoneName } from "./humanoid-bones";
 
 import { STUDIO_VRM_BODY_SHAPE_GAINS, studioVrmBodyShapeMorphName, type StudioVrmBodyShape } from "./studio-vrm-body-shape-core";
 import { createStudioVrmBodyShapeRuntime } from "./studio-vrm-body-shape-runtime";

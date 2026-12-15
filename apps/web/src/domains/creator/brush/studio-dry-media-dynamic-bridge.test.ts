@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   STUDIO_DRY_MEDIA_ANISOTROPIC_CATALOG_PRESETS_V1,
   STUDIO_DRY_MEDIA_ANISOTROPIC_PRESETS_V1,
-} from "./studio-dry-media-anisotropic-grain-v1";
+} from "./studio-dry-media-anisotropic-grain";
 import {
   bridgeStudioDynamicDabVariationToDryMediaV1,
   bridgeStudioDynamicDabsToDryMediaV1,

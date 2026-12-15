@@ -9,7 +9,7 @@
  *   (그림 전체 사본이 아니다).
  */
 import type { ComputedShadingParams } from "../ai/studio-ai-shading-assist";
-import type { StudioImageDataLike } from "../studio-filters";
+import type { StudioImageDataLike } from "../filter/filters";
 import type { ShadingAssistBlendMode, ShadingAssistDraft, ShadingAssistOptions } from "../studio-shading-assist";
 
 export interface ShadingMoodPreset {

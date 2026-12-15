@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   planStudioToolHintPosition,
   readStudioToolHintViewport,
-} from "../studio-tool-hint-position";
+} from "../inspector/tool-hint-position";
 
 const anchor = (left: number, top: number, width = 40, height = 40) => ({
   left,

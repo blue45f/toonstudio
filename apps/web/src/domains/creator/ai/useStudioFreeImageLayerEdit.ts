@@ -14,14 +14,14 @@ import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState, useSyncEx
 
 import { studioCanvasDecodedPixelLimit } from "../canvas/studio-canvas-image-io";
 import { CANVAS_W } from "../studio-assets";
-import { uid } from "../studio-id";
+import { uid } from "../workspace/studio-id";
 import {
   getStudioServerAiStatus,
   readStudioServerFreeImageQuota,
   useStudioServerFreeImageQuota,
   useStudioServerFreeImageStatus,
-} from "../studio-server-ai-client";
-import { studioWorkspaceDocumentIdentity } from "../studio-workspace-route";
+} from "../workspace/server-ai-client";
+import { studioWorkspaceDocumentIdentity } from "../project/workspace-route";
 import { isSelectionUsable } from "../studio-selection-tools";
 
 import {

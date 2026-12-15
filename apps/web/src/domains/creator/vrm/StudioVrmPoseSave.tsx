@@ -1,7 +1,7 @@
 import { BookmarkPlus } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 
-import { pushCharacterShaperKeyLayer } from "../character-shaper/character-shaper-ui-model";
+import { pushCharacterShaperKeyLayer } from "../character-platform/sculpt-workspace/character-sculpt-ui-model";
 import { STUDIO_FOCUS_RING } from "../studio-panel-ui";
 
 import { normalizeStudioVrmPoseName, STUDIO_VRM_CUSTOM_POSE_MAX_LABEL_LENGTH } from "./studio-vrm-pose-name";

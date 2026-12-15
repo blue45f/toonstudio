@@ -13,13 +13,13 @@ import {
   respondToStudioTeamInvitation,
   updateStudioTeamMemberRole,
   type StudioTeamSnapshot,
-} from "../studio-team-client";
+} from "../workspace/team-client";
 import { StudioTeamPanel, type StudioTeamPanelProps } from "../StudioTeamPanel";
 
 import StudioShareAndInviteDialog from "./StudioShareAndInviteDialog";
 
-vi.mock("../studio-team-client", async (importOriginal) => ({
-  ...await importOriginal<typeof import("../studio-team-client")>(),
+vi.mock("../workspace/team-client", async (importOriginal) => ({
+  ...await importOriginal<typeof import("../workspace/team-client")>(),
   getStudioTeam: vi.fn(),
   getStudioTeamActivity: vi.fn(),
   getStudioTeamInvitations: vi.fn(),

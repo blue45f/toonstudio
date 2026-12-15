@@ -10,7 +10,7 @@ import {
   createLayerGroup,
   hasContiguousLayerGroups,
   type LayerGroup,
-} from "../studio-layers";
+} from "./layers";
 import {
   fingerprintStudioLayerLiftSource,
   inspectStudioLayerLiftSource,

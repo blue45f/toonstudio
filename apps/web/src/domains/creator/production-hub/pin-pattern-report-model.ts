@@ -12,7 +12,7 @@
  * 플레이북 저장소)의 몫이다.
  */
 
-import type { StudioCommentsDocument } from "../studio-comments";
+import type { StudioCommentsDocument } from "../review/comments";
 import {
   MANUSCRIPT_PIN_URGENT_PREFIX,
   resolvePinStatusFromThread,

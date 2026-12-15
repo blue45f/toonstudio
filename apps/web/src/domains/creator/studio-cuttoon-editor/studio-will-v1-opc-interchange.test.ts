@@ -11,7 +11,7 @@ import {
   STUDIO_WILL_V1_OPC_STROKE_RELATIONSHIP_TYPE,
   StudioWillV1OpcInterchangeError,
   type StudioWillV1OpcExportInput,
-} from "../studio-will-v1-opc-interchange";
+} from "../workspace/will-v1-opc-interchange";
 import { readStudioZipArchive } from "../studio-zip-reader";
 
 const textEncoder = new TextEncoder();

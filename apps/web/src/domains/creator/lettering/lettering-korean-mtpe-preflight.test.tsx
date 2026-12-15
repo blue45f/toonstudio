@@ -5,9 +5,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   loadFreshIdeasBridgeEnvelope,
   resetFreshIdeasBridgeEnvelope,
-} from "../fresh-ideas/fresh-ideas-spark-pace-bridge";
-import type { EpisodeCutInput } from "../publishing-preflight-pro/platform-publishing-specs";
-import { StudioPublishingPreflightPanel } from "../publishing-preflight-pro/StudioPublishingPreflightPanel";
+} from "../editorial-remix/pacing/spark-pace-motion-bridge";
+import type { EpisodeCutInput } from "../publishing/platform-preflight/platform-publishing-specs";
+import { StudioPublishingPreflightPanel } from "../publishing/platform-preflight/StudioPublishingPreflightPanel";
 import {
   auditDialogueReviewKoreanMtpe,
   auditEpisodeCutsKoreanLetteringPreflight,

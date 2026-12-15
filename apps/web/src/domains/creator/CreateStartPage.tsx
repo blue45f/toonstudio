@@ -3,7 +3,7 @@ import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight } from "lucide-react";
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Navigate, useLocation, useSearchParams } from "react-router-dom";
 
-import type { StudioProjectLibraryEntry } from "./studio-project-library-store";
+import type { StudioProjectLibraryEntry } from "./project/project-library-store";
 import { studioLibraryRecentWork } from "./studio-shell/studio-library-recent-work";
 import { readWorkspaceResume } from "./workspace/studio-workspace-resume";
 import { useStudioWorkspaceResume } from "./workspace/useStudioWorkspaceResume";

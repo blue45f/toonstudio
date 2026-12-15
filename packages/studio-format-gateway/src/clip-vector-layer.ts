@@ -14,8 +14,8 @@ import {
   type ClipSqliteDatabase,
   type ClipSqliteValue,
 } from "./chunked-sqlite-document-types";
-import { type CspSqliteSnapshot } from "./csp-sut";
 import { bytesToBase64, fnv1a64Hex, type FormatIssue } from "./format-common";
+import { type CspSqliteSnapshot } from "./sut-brush";
 
 const PNG_SIGNATURE = Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 const PNG_IEND_BYTES = Uint8Array.from([0x49, 0x45, 0x4e, 0x44]); // "IEND"

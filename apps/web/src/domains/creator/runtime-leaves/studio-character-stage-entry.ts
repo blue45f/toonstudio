@@ -1,15 +1,15 @@
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import { studioBg3dLayerEditSource } from "../studio-cuttoon-editor/runtime/studio-bg3d-layer-resume";
-import { isEffectivelyLocked } from "../studio-layers";
+import { isEffectivelyLocked } from "../layer/layers";
 
 import type { StudioBg3dSceneDocument } from "../bg3d/studio-bg3d-scene-document";
 import type { StudioVrmInsertHandler } from "../scene-3d/studio-3d-insert-controller";
 import type { El } from "../studio-element-model";
-import type { PageState } from "../studio-page-state";
+import type { PageState } from "../project/page-state";
 import type { StudioCharacterStageCast } from "../contracts/studio-character-stage-cast";
-import type { StudioShared3dSceneSession } from "../studio-shared-3d-scene-bridge";
-import type { StudioShared3dStageResolution } from "../studio-shared-3d-stage-document";
+import type { StudioShared3dSceneSession } from "../workspace/shared-3d-scene-bridge";
+import type { StudioShared3dStageResolution } from "../workspace/shared-3d-stage-document";
 
 /** 같은 이미지를 복제한 컷이 있어도 이번 작업으로 원고에 반영한 인물 하나만 찾는다. */
 export interface StudioCharacterStageEntry {

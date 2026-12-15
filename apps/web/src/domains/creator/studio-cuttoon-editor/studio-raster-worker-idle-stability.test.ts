@@ -1,12 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { disposeStudioRetouchModuleWorker, runStudioRetouchWorker } from "../studio-retouch-worker-client";
-import { applyStudioRetouchWorkerRequest } from "../studio-retouch-worker-runtime";
-import { smudgeStroke } from "../studio-smudge";
-import { disposeStudioSmudgeModuleWorker, runStudioSmudgeWorker } from "../studio-smudge-worker-client";
+import { disposeStudioRetouchModuleWorker, runStudioRetouchWorker } from "../workspace/retouch-worker-client";
+import { applyStudioRetouchWorkerRequest } from "../workspace/retouch-worker-runtime";
+import { smudgeStroke } from "../workspace/smudge";
+import { disposeStudioSmudgeModuleWorker, runStudioSmudgeWorker } from "../workspace/smudge-worker-client";
 
-import type { StudioRetouchWorkerRunMessage } from "../studio-retouch-worker-protocol";
-import type { StudioSmudgeWorkerRunMessage } from "../studio-smudge-worker-protocol";
+import type { StudioRetouchWorkerRunMessage } from "../workspace/retouch-worker-protocol";
+import type { StudioSmudgeWorkerRunMessage } from "../workspace/smudge-worker-protocol";
 
 const cases = [
   {

@@ -18,7 +18,7 @@ import {
   CspToolFileError,
   type CspSutSqliteReader,
   type CspToolFileImportResult,
-} from "../../../../../../packages/studio-format-gateway/src/csp-sut";
+} from "../../../../../../packages/studio-format-gateway/src/sut-brush";
 import { parseKppPreset, KppParseError } from "../../../../../../packages/studio-format-gateway/src/kpp";
 import type {
   KritaBundleImportOptions,
@@ -28,7 +28,7 @@ import { importMybBrush, MybParseError } from "../../../../../../packages/studio
 import type {
   ProcreateBrushsetImportOptions,
   ProcreateBrushsetImportResult,
-} from "../../../../../../packages/studio-format-gateway/src/procreate-brushset";
+} from "../../../../../../packages/studio-format-gateway/src/brushset-archive";
 
 import {
   createBrush,
@@ -207,7 +207,7 @@ export async function importStudioProcreateBrushsetBytes(
 ): Promise<StudioBrushPackImportResult> {
   if (options.signal?.aborted) throw new StudioBrushProgramImportError("cancelled", "brushset");
   const { importProcreateBrushset, ProcreateBrushsetError } = await import(
-    "../../../../../../packages/studio-format-gateway/src/procreate-brushset"
+    "../../../../../../packages/studio-format-gateway/src/brushset-archive"
   );
   if (options.signal?.aborted) throw new StudioBrushProgramImportError("cancelled", "brushset");
   let parsed: ProcreateBrushsetImportResult;
@@ -491,7 +491,7 @@ export async function importStudioBrushProgramFile(
   }
   const sqliteReader =
     options.cspSqliteReader ??
-    (await import("../studio-csp-sut-sqlite-reader-client")).createBrowserCspSutSqliteReader();
+    (await import("../workspace/illustration-sut-sqlite-reader-client")).createBrowserCspSutSqliteReader();
   return importStudioCspToolBytes(bytes, file.name, format, sqliteReader, options.signal);
 }
 

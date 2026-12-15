@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 
-import { extractPalette } from "../../studio-color-palette";
+import { extractPalette } from "../../color/color-palette";
 import {
   normalizeReferenceColor,
   REFERENCE_PALETTE_MAX_REGIONS,

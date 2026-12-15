@@ -1,4 +1,4 @@
-import { useStudioOnDemandModule } from "../useStudioOnDemandModule";
+import { useStudioOnDemandModule } from "../workspace/useStudioOnDemandModule";
 
 import { useT } from "@/shared/lib/i18n";
 import "../studio-bg3d-panel-status-i18n";

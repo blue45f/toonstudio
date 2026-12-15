@@ -14,7 +14,7 @@ import {
   studioHighBitGamutMatrix,
   studioHighBitRelativeLuminance,
   type StudioHighBitRgb,
-} from "../studio-highbit-colorspace";
+} from "../workspace/highbit-colorspace";
 
 const IDENTITY = [1, 0, 0, 0, 1, 0, 0, 0, 1] as const;
 

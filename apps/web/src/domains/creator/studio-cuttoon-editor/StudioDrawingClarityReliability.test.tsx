@@ -4,8 +4,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { StudioReliabilityStatusRail } from "../StudioReliabilityStatusRail";
 import { enterStudioSafeMode, reportStudioReliabilitySignal, resetStudioReliabilityStatus } from "../studio-reliability-status-store";
-import { disposeStudioSafeModeRuntime } from "../studio-safe-mode-runtime";
-import { createStudioSaveSyncSignalStore } from "../studio-save-sync-signals";
+import { disposeStudioSafeModeRuntime } from "../workspace/safe-mode-runtime";
+import { createStudioSaveSyncSignalStore } from "../workspace/save-sync-signals";
 import { DrawingClarityContext, type DrawingClarityState } from "./StudioDrawingClarityContext";
 import { StudioDrawingDocumentPopover } from "./StudioDrawingDocumentPopover";
 import { StudioDrawingMobileDocumentSheet, type StudioDrawingMobileDocumentSheetSession } from "./StudioDrawingMobileDocumentSheet";

@@ -53,33 +53,33 @@ import {
   resolveStudioFreehandRenderPath,
   resolveStudioBrushRenderFamily,
   strokeRenderDistance,
-} from "../studio-brush";
+} from "../brush/brush";
 import {
   isStudioFxPressureBrushId,
   resolveStudioFxBrushTapPressureResponse,
-} from "../studio-fx-brush";
+} from "../workspace/fx-brush";
 import {
   planStudioHighlighterWashTap,
   resolveStudioHighlighterWashBrushId,
   studioHighlighterWashPlanPathData,
-} from "../studio-highlighter-wash-ribbon";
-import { STUDIO_MATERIAL_PRESSURE_MODEL_CANONICAL_V1 } from "../studio-material-pressure-model";
+} from "../workspace/highlighter-wash-ribbon";
+import { STUDIO_MATERIAL_PRESSURE_MODEL_CANONICAL_V1 } from "../brush/material-pressure-model";
 import {
   STUDIO_CROQUIS_CAPSULE_OUTLINE_STROKE_ENGINE,
   planStudioPerfectFreehandRender,
   type StudioPerfectFreehandRenderPlan,
-} from "../studio-outline-stroke-contract";
+} from "../workspace/outline-stroke-contract";
 import {
   peekStudioPerfectFreehandStroker,
-} from "../studio-perfect-freehand";
+} from "../workspace/perfect-freehand";
 import {
   isStudioPixelPencilRenderMode,
   planStudioPixelPencilCells,
-} from "../studio-pixel-pencil";
+} from "../workspace/pixel-pencil";
 import {
   resolveStudioRetainedMediaPressure,
   resolveStudioRetainedMediaPressureProfileId,
-} from "../studio-retained-media-pressure";
+} from "../workspace/retained-media-pressure";
 
 import { serializeStudioDynamicCoverageMarks } from "./studio-svg-export-coverage";
 import { addSkip } from "./studio-svg-export-defs";

@@ -1,8 +1,8 @@
 import { Matrix4, Quaternion, SkinnedMesh, Vector3, type Object3D } from "three";
 import { clone } from "three/examples/jsm/utils/SkeletonUtils.js";
 
-import type { BgCustomModelInstance } from "../studio-background-3d-model";
-import { solveTwoBoneTarget } from "../studio-rig-two-bone-ik";
+import type { BgCustomModelInstance } from "../workspace/background-3d-model";
+import { solveTwoBoneTarget } from "../workspace/rig-two-bone-ik";
 import { createStudioBg3dThreePoseController } from "./studio-background-3d-rig";
 import { normalizeStudioBg3dPoseLayer, type StudioBg3dPoseLayer } from "./studio-bg3d-scene-document";
 

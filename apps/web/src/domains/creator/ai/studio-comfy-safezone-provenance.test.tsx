@@ -16,7 +16,7 @@ import { IDBFactory } from "fake-indexeddb";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { LAYERED_TEST_PNG } from "../../../../../../tests/fixtures/layered-stage";
-import { StudioFreshIdeasV2WorkbenchCard } from "../fresh-ideas/StudioFreshIdeasV2WorkbenchCard";
+import { StudioFreshIdeasV2WorkbenchCard } from "../editorial-remix/EditorialRemixWorkbenchCard";
 import {
   loadDocumentLayerRecipes,
   saveLayerComfyRecipe,

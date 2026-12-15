@@ -1,7 +1,7 @@
 import { Eye, EyeOff, RotateCcw } from "lucide-react";
 
-import { STUDIO_3D_ACTION_LABELS } from "../studio-3d-ui/studio-3d-terminology";
-import { StudioThreeDToggleControl } from "../StudioThreeDToggle";
+import { STUDIO_3D_ACTION_LABELS } from "../scene-3d/viewport-ui/studio-3d-terminology";
+import { StudioThreeDToggleControl } from "../scene-3d/StudioThreeDToggle";
 
 import {
   BG3D_CUTAWAY_CONTROLLABLE_ROLES,

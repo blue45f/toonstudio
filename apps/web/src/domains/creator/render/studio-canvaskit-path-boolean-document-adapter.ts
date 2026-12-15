@@ -9,11 +9,11 @@ import {
 import type {
   StudioPathBooleanReasonCode,
   StudioPathBooleanReasonParams,
-} from "../studio-path-boolean-reason";
+} from "../workspace/path-boolean-reason";
 import type {
   StudioQualityWorkerClientResult,
   StudioQualityWorkerRunOptions,
-} from "../studio-quality-worker-client";
+} from "../workspace/quality-worker-client";
 
 export const STUDIO_CANVASKIT_PATH_BOOLEAN_DOCUMENT_ADAPTER_VERSION =
   1 as const;

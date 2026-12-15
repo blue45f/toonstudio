@@ -12,7 +12,7 @@ import {
   buildStoryImagePrompts, STORY_PROMPT_NOTE_LIMIT, STORY_PROMPT_STYLE_LIMIT,
   type StoryImagePrompt,
 } from "../scene-3d/story-scene-prompts";
-import { MAX_STORY_IMAGE_BYTES } from "../planning/plotr/story-image-model";
+import { MAX_STORY_IMAGE_BYTES } from "../planning/story-beats/story-image-model";
 import { hasStoryGalleryAccount, readStoryGalleryImage, saveStoryGalleryImage } from "../scene-3d/story-image-gallery";
 import { StudioBg3dStoryGallery } from "./StudioBg3dStoryGallery";
 import { useStoryRenderInputs } from "./useStoryRenderInputs";
@@ -188,8 +188,8 @@ export function StudioBg3dStoryImagePrompts({ cuts, index, disabled, signedIn: a
     setNotice(null);
     try {
       const [server, raster] = await Promise.all([
-        import("../studio-server-ai-client"),
-        import("../planning/plotr/story-image-raster"),
+        import("../workspace/server-ai-client"),
+        import("../planning/story-beats/story-image-raster"),
       ]);
       if (!current()) return;
       await renders.checkQueue(queue.map((item) => item.cut), signal);

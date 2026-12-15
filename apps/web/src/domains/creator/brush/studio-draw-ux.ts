@@ -3,12 +3,12 @@
  * Pure, no React.
  */
 
-import { BRUSH_PRESETS, type BrushPreset } from "../studio-brush";
+import { BRUSH_PRESETS, type BrushPreset } from "./brush";
 import {
   listStudioBrushTrayItems,
   type StudioBrushTrayCategory,
   type StudioBrushTrayItem,
-} from "../studio-creative-ux";
+} from "../workspace/creative-ux";
 import { matchesStudioToolSearch, studioToolSearchTerms } from "../studio-tool-search";
 
 import {
@@ -17,7 +17,7 @@ import {
 } from "./studio-brush-engine-lane-catalog";
 import { STUDIO_BRUSH_MATERIAL_GROUP_LABELS } from "./studio-brush-material-group";
 import { studioBrushProductProfileSearchTerms } from "./studio-brush-product-profile";
-import { isStudioV6BrushCatalogId } from "./studio-brush-v6-id";
+import { isStudioV6BrushCatalogId } from "./studio-brush-id";
 
 import { STUDIO_BRUSH_OPACITY_RANGE, STUDIO_BRUSH_SIZE_RANGE } from "./studio-brush-size-range";
 

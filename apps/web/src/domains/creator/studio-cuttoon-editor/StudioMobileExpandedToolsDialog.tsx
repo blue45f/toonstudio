@@ -3,7 +3,7 @@ import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
-import { createStudioIntentLazyLoader } from "../studio-intent-lazy-loader";
+import { createStudioIntentLazyLoader } from "../workspace/intent-lazy-loader";
 import { STUDIO_MOBILE_EXPANDED_TOOLS_CHANGE } from "./studio-mobile-back-stack";
 
 const loader = createStudioIntentLazyLoader(() => import("./StudioExpandedToolsDrawer"));

@@ -1,7 +1,7 @@
 import { Box3, Euler, Vector3 } from "three";
 import { describe, expect, it } from "vitest";
 
-import { createBgCustomModelInstance, type BgCustomModelInstance } from "../studio-background-3d-model";
+import { createBgCustomModelInstance, type BgCustomModelInstance } from "../workspace/background-3d-model";
 import { loadStageActor, loadStageMesh } from "./studio-stage-actor.test-fixture";
 import { planStageHandPropPose } from "./studio-stage-hand-prop-pose";
 import { STUDIO_STAGE_MESHY_PROP_PACK } from "./studio-stage-mcp-prop-catalog";

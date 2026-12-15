@@ -22,8 +22,8 @@ import {
   synopsisHints,
   type EpisodePlanWithSynopsis,
 } from "./studio-episode-synopsis";
-import type { StudioStoryBeat } from "../studio-storyboard-planner";
-import type { StudioStoryBible } from "../studio-story-bible";
+import type { StudioStoryBeat } from "./storyboard-planner";
+import type { StudioStoryBible } from "./story-bible";
 import type { StudioWorldLore } from "./studio-world-lore";
 import {
   applyDevelopmentSuggestion,
@@ -33,13 +33,13 @@ import {
 } from "./studio-plot-development";
 
 const LazyPlotrStoryAtelierWorkbench = lazy(() =>
-  import("./plotr/PlotrStoryAtelierWorkbench").then((m) => ({
+  import("./story-beats/StoryBeatStoryAtelierWorkbench").then((m) => ({
     default: m.PlotrStoryAtelierWorkbench,
   })),
 );
 
 const LazyStudioGenreSkeletonPanel = lazy(() =>
-  import("../genre-skeleton-pro/StudioGenreSkeletonPanel").then((m) => ({
+  import("./genre-beat-templates/StudioGenreSkeletonPanel").then((m) => ({
     default: m.StudioGenreSkeletonPanel,
   })),
 );

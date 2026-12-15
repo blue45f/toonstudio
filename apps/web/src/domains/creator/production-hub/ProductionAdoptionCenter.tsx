@@ -12,7 +12,7 @@ import {
 import { Suspense, useState } from "react";
 import { Link } from "react-router-dom";
 
-import { ACADEMY_AND_ROLES_HUB_SUMMARY } from "../academy-and-roles";
+import { ACADEMY_AND_ROLES_HUB_SUMMARY } from "../pipeline-governance";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useT } from "@/shared/lib/i18n";
@@ -24,7 +24,7 @@ import type { ProductionManuscriptProcess } from "./production-manuscript-model"
 
 const LazyStudioAcademyAndRoleCraftHub = lazyRetry(
   () =>
-    import("../academy-and-roles/StudioAcademyAndRoleCraftHub").then((module) => ({
+    import("../pipeline-governance/StudioAcademyAndRoleCraftHub").then((module) => ({
       default: module.StudioAcademyAndRoleCraftHub,
     })),
   "StudioAcademyAndRoleCraftHub",

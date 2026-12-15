@@ -2,10 +2,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { useApp } from "@/shared/lib/store";
 import { createStudioProductAssetCasStore } from "../storage/studio-asset-cas-runtime";
-import { createStudioOpfsAssetStore } from "../studio-opfs-asset-store";
+import { createStudioOpfsAssetStore } from "../storage/opfs-asset-store";
 import { createStudioOpfsMemoryFileSystem } from "../studio-opfs-filesystem";
 import { requireStudioEnumerableKeyValueDatabase } from "../storage/studio-local-conditional-writes";
-import { StudioLocalDatabaseCommitOutcomeUnknownError } from "../studio-local-database-commit-outcome";
+import { StudioLocalDatabaseCommitOutcomeUnknownError } from "../workspace/local-database-commit-outcome";
 import { createInitialWorkbenchState, type WorkbenchDocumentState } from "./layered-stage-canvas-engine";
 import { encodeWorkbenchSnapshot } from "./layered-stage-document-snapshot";
 import { createLayeredStageSqliteStorage, WorkbenchStorageCompatibilityConflictError } from "./layered-stage-sqlite-storage";

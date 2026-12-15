@@ -64,7 +64,7 @@ function parseEnvelope(raw: string, key: string, trustedLocalBinding = false) {
 }
 async function openDatabase(): Promise<Database> {
   const [{ acquireStudioLocalDatabase }, { requireStudioAtomicKeyValueDatabase, requireStudioEnumerableKeyValueDatabase }] = await Promise.all([
-    import("../studio-local-database-runtime"), import("../storage/studio-local-conditional-writes"),
+    import("../workspace/local-database-runtime"), import("../storage/studio-local-conditional-writes"),
   ]);
   const database = await acquireStudioLocalDatabase();
   const atomic = requireStudioAtomicKeyValueDatabase(database);

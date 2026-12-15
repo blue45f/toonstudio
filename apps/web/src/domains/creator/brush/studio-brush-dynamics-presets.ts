@@ -18,7 +18,7 @@ import {
   type StudioBrushDynamicsSettings,
 } from "./studio-brush-dynamics-types";
 import { STUDIO_BRUSH_DYNAMICS_VARIANTS } from "./studio-brush-dynamics-variants";
-import { STUDIO_BRUSH_TEXTURE_PAPER_BOUNDARY_HELP_V1 } from "./studio-brush-texture-paper-boundary-v1";
+import { STUDIO_BRUSH_TEXTURE_PAPER_BOUNDARY_HELP_V1 } from "./studio-brush-texture-paper-boundary";
 
 /**
  * A detached, directly JSON-serializable input value. Normalization uses a private copy so external

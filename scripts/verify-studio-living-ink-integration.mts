@@ -32,8 +32,8 @@ import {
   type Page,
 } from "playwright";
 
+import { STUDIO_LIVING_INK_NEW_PHYSICAL_STROKES_ENABLED } from "../apps/web/src/domains/creator/brush/living-ink-brush-admission";
 import { studioAutosaveKey } from "../apps/web/src/domains/creator/studio-autosave";
-import { STUDIO_LIVING_INK_NEW_PHYSICAL_STROKES_ENABLED } from "../apps/web/src/domains/creator/studio-living-ink-brush-admission";
 
 import { DIST_DIR } from "./lib/repo-paths.mjs";
 import { openStudioBrushCatalogThroughUi, waitForStudioSelectedBrushThroughUi } from "./lib/studio-brush-catalog-interactions";

@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   STUDIO_CAPABILITY_FULL_TIER_LIMITS,
   STUDIO_CAPABILITY_SPEC_FLOOR_LIMITS,
-} from "../studio-capability-budgets";
+} from "../workspace/capability-budgets";
 import {
   STUDIO_CAPABILITY_TIER_REQUIREMENTS,
   classifyStudioCapabilityTier,

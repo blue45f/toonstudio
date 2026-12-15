@@ -23,7 +23,7 @@ import { StudioStageHandControls } from "./StudioStageHandControls";
 import { isStageHandProp, type UnifiedSceneGraphNode } from "./studio-unified-scene-graph-controller";
 import { createStageModelResolver, supportsStageHandGrip } from "./studio-stage-model-identity";
 import { StudioStageHandProp } from "./StudioStageHandProp";
-import { StudioSafeRouterLink } from "../studio-3d-ui/StudioSafeRouterLink";
+import { StudioSafeRouterLink } from "../scene-3d/viewport-ui/StudioSafeRouterLink";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 

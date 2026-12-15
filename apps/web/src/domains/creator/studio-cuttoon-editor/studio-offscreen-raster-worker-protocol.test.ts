@@ -18,7 +18,7 @@ import {
   type StudioOffscreenRasterResultMessage,
   type StudioOffscreenRasterRunMessage,
   type StudioOffscreenRasterSource,
-} from "../studio-offscreen-raster-worker-protocol";
+} from "../workspace/offscreen-raster-worker-protocol";
 
 function placement(overrides: Partial<StudioOffscreenRasterPlacement> = {}): StudioOffscreenRasterPlacement {
   return { dx: 0, dy: 0, dw: 4, dh: 2, opacity: 1, rotation: 0, flipX: false, flipY: false, ...overrides };

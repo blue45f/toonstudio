@@ -1,8 +1,8 @@
-import { parseStudio3dTool } from "../../studio-background-3d-metadata";
+import { parseStudio3dTool } from "../../workspace/background-3d-metadata";
 import type { El, ImageEl } from "../../studio-element-model";
-import { isEffectivelyLocked } from "../../studio-layers";
+import { isEffectivelyLocked } from "../../layer/layers";
 import { isPageReviewLocked } from "../../studio-page-review";
-import type { PageState } from "../../studio-page-state";
+import type { PageState } from "../../project/page-state";
 import { resolveStudioScene3dLinkedLayerEditSource, snapshotStudioScene3dLinkedLayerEditSource } from "../../contracts/studio-scene3d-linked-layer-source";
 
 type ScenePage = Pick<PageState, "linked3dRender" | "shared3dStage">;

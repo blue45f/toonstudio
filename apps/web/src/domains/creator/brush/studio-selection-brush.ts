@@ -1,8 +1,8 @@
 import { CANVAS_W } from "../studio-assets";
 import type { DrawEl, ImageEl } from "../studio-element-model";
-import { loadStudioHistogramImageData } from "../studio-histogram";
-import { loadStudioBrushLibrarySqliteRepository } from "../studio-page-editor-runtime-loaders";
-import { selectionToMask } from "../studio-quick-mask";
+import { loadStudioHistogramImageData } from "../workspace/histogram";
+import { loadStudioBrushLibrarySqliteRepository } from "../project/page-editor-runtime-loaders";
+import { selectionToMask } from "../workspace/quick-mask";
 import { isSelectionUsable, type PixelSelection } from "../studio-selection-tools";
 import { createBrush, DEFAULT_STUDIO_BRUSH_SNAPSHOT, type StudioSavedBrush } from "./studio-brush-library";
 import { normalizeStudioBrushDynamicsSettings } from "./studio-brush-dynamics-normalize";
@@ -62,7 +62,7 @@ export async function readStudioPatternSelection(request: StudioPatternSelection
   const { element, readableSrc, selection, canvasHeight } = request;
   let src = readableSrc;
   if (element.type === "draw") {
-    const { renderStudioVectorReference } = await import("../studio-vector-fill-reference");
+    const { renderStudioVectorReference } = await import("../drawing/vector-fill-reference");
     const rendered = await renderStudioVectorReference({
       width: CANVAS_W, height: canvasHeight, elements: [element], transparentBg: true,
     }, { signal });

@@ -56,7 +56,7 @@ namespace를 분리해 저장한다.
 - `tests/visual/production-bible-sqlite-opfs-browser-contract.test.ts`
 - `tests/visual/recovery-package-cas-contract.test.ts`
 - `src/domains/creator/studio-pages-history-sqlite-recovery.test.ts`
-- `src/domains/creator/studio-autosave-sqlite-store.test.ts`
+- `src/domains/creator/storage/autosave-sqlite-store.test.ts`
 
 위 브라우저 수치는 Chromium 140/macOS의 한 장치 결과다. Safari/Firefox, Windows/Linux,
 quota eviction과 다중 탭 충돌은 장치·fault 매트릭스가 더 필요하다. 메모리 API가 값을

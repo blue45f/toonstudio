@@ -69,7 +69,7 @@
 ./node_modules/.bin/vitest run \
   apps/web/src/domains/creator/studio-drawing-practice-document.test.ts \
   apps/web/src/domains/creator/studio-drawing-practice-runtime.test.ts \
-  apps/web/src/domains/creator/studio-drawing-practice-integration-boundary.test.ts \
+  apps/web/src/domains/creator/drawing/drawing-practice-integration-boundary.test.ts \
   apps/web/src/domains/creator/canvas/StudioDrawingPracticeGuide.test.tsx \
   apps/web/src/domains/creator/StudioDrawingPracticeBar.test.tsx
 

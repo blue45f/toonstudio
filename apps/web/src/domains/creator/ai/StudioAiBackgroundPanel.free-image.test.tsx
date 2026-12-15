@@ -2,7 +2,7 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { getStudioServerAiStatus } from "../studio-server-ai-client";
+import { getStudioServerAiStatus } from "../workspace/server-ai-client";
 import { StudioAiBackgroundPanel } from "./StudioAiBackgroundPanel";
 
 const FREE_IMAGES = {

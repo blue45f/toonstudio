@@ -10,8 +10,8 @@ import * as THREE from "three";
 
 import { resolveStudioBg3dMeasurementGuide } from "./studio-bg3d-measurement";
 
-import type { BgPrimitive } from "../studio-background-3d-metadata";
-import type { BgCustomModelInstance } from "../studio-background-3d-model";
+import type { BgPrimitive } from "../workspace/background-3d-metadata";
+import type { BgCustomModelInstance } from "../workspace/background-3d-model";
 import type { StudioBg3dInferenceVec3 } from "./studio-bg3d-inference-math";
 import type {
   StudioBg3dInferenceLineSource,

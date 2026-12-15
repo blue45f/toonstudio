@@ -24,7 +24,7 @@ import {
   planStudioAnimaticPreview,
   type StudioAnimaticDocument,
   type StudioAnimaticSegment,
-} from "../studio-animatic-timeline";
+} from "../timeline/animatic-timeline";
 import { resolveStudioAnimaticError } from "../status-i18n/studio-producer-error-i18n";
 
 export const STUDIO_ANIMATIC_LOTTIE_VERSION = "5.7.4";

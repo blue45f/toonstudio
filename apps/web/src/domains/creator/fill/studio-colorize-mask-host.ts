@@ -14,11 +14,11 @@ import {
   colorizeLineartWithWatershed,
   type WatershedColorHint,
   type WatershedColorizeOptions,
-} from "../imaging-pro/studio-watershed-lineart-colorizer";
+} from "../raster-imaging/studio-watershed-lineart-colorizer";
 import {
   encodeStudioAutoColorHintImageToPngDataUrl,
   loadStudioAutoColorHintImageFromSrc,
-} from "../studio-auto-color-hints-image-source";
+} from "./auto-color-hints-image-source";
 import {
   appendColorizeHintStroke,
   applyStudioColorizeMask,
@@ -36,7 +36,7 @@ import {
   type ColorizeMaskParams,
   type StudioColorizeMaskState,
 } from "../studio-colorize-mask";
-import { uid } from "../studio-id";
+import { uid } from "../workspace/studio-id";
 import { STUDIO_FOCUS_RING } from "../studio-panel-ui";
 import {
   computeStudioSmartGapFillMask,
@@ -44,7 +44,7 @@ import {
 } from "../studio-smart-gap-fill";
 import { StudioColorizeMaskPanel } from "../StudioColorizeMaskPanel";
 
-import type { AdvancedFillImageDataLike } from "../studio-advanced-fill";
+import type { AdvancedFillImageDataLike } from "./advanced-fill";
 import type { El } from "../studio-element-model";
 import type { ReactElement } from "react";
 

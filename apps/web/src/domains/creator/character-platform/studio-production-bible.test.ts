@@ -26,7 +26,7 @@ import {
   studioProductionBibleStorageKey,
   type StudioProductionBible,
   type StudioProductionBibleEntryKind,
-} from "../studio-production-bible";
+} from "../workspace/production-bible";
 
 function memoryStorage() {
   const values = new Map<string, string>();

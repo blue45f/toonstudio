@@ -5,14 +5,14 @@ import {
   type StudioAssetLibraryMutationsContext,
 } from "./studio-asset-library-mutations";
 
-import type { StudioAsset } from "../studio-asset-library";
+import type { StudioAsset } from "../assets/asset-library";
 
 const storage = vi.hoisted(() => ({
   listAssets: vi.fn(),
   deleteAsset: vi.fn(),
   renameAsset: vi.fn(),
 }));
-vi.mock("../studio-asset-library", () => ({
+vi.mock("../assets/asset-library", () => ({
   ...storage,
   normalizeAssetName: (name: string) => name.trim(),
 }));

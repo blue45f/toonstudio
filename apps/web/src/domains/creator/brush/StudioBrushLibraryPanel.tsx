@@ -39,8 +39,8 @@ import {
   resolveStudioBrushPackErrorFromCause,
 } from "../status-i18n/studio-producer-error-i18n-brush";
 import { downloadBlob } from "../export/studio-export";
-import { BRUSH_PRESETS } from "../studio-brush";
-import { useStudioInspectorFocusScroll } from "../studio-inspector-focus-effect";
+import { BRUSH_PRESETS } from "./brush";
+import { useStudioInspectorFocusScroll } from "../inspector/inspector-focus-effect";
 
 import { studioCoreBrushCatalogItemById } from "./studio-brush-catalog-core";
 import {

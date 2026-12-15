@@ -6,11 +6,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useI18n } from "@/shared/lib/i18n";
 
 import { createStudioRasterExportOrchestration } from "../render/studio-raster-export-orchestration-runtime";
-import { DEFAULT_PAGE_GRADE } from "../studio-page-grade";
-import { createStudioProjectDocument } from "../studio-project-document-store";
-import { createStudioProject } from "../studio-project-library-store";
+import { DEFAULT_PAGE_GRADE } from "../project/page-grade";
+import { createStudioProjectDocument } from "../project/project-document-store";
+import { createStudioProject } from "../project/project-library-store";
 import { StudioExportPanel } from "../studio-shell/StudioExportPanel";
-import { DEFAULT_WATERMARK } from "../studio-watermark";
+import { DEFAULT_WATERMARK } from "../publishing/watermark";
 import { renderExpandedExportPanel } from "./StudioExportMenuPanel.test-helpers";
 import { resetStudioExportGeometryDraft } from "./studio-export-geometry-draft";
 import {
@@ -20,7 +20,7 @@ import {
 } from "./studio-export-presets";
 import { StudioExportMenuPanel } from "./StudioExportMenuPanel";
 
-import type { PageState } from "../studio-page-state";
+import type { PageState } from "../project/page-state";
 import type Konva from "konva";
 
 const VALID_PNG_BYTES = new Uint8Array([

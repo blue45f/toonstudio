@@ -15,7 +15,7 @@ import {
   type StudioFeatureRolloutPolicy,
   type StudioFeatureRolloutRandom,
   type StudioFeatureRolloutStorage,
-} from "../studio-feature-rollout";
+} from "../workspace/feature-rollout";
 
 class MemoryStorage implements StudioFeatureRolloutStorage {
   readonly values = new Map<string, string>();

@@ -2,7 +2,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { createStudioDrawingPracticeDocument } from "../studio-drawing-practice-document";
+import { createStudioDrawingPracticeDocument } from "../drawing/drawing-practice-document";
 import { StudioDrawingPracticeBar } from "../StudioDrawingPracticeBar";
 
 const document = createStudioDrawingPracticeDocument({

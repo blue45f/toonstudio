@@ -1,10 +1,10 @@
-import type { PlotrDocumentState } from "../planning/plotr/plotr-types";
-import { storyImageTrashSnapshotDocument } from "../planning/plotr/story-image-trash";
-import { isStoryRasterDataUrl } from "../planning/plotr/story-image-model";
-import { decodeStoryOriginalRaster } from "../planning/plotr/story-source-archive";
-import { decodeStoryImage } from "../planning/plotr/story-image-raster";
-import { storyColorArchiveManifestSchema, storyColorArchiveRefs, type StoryColorArchiveManifest } from "../planning/plotr/story-color-archive-model";
-import { validateCompletedStoryColorArchive, type exportCompletedStoryColorArchive } from "../planning/plotr/story-color-archive";
+import type { PlotrDocumentState } from "../planning/story-beats/story-beat-types";
+import { storyImageTrashSnapshotDocument } from "../planning/story-beats/story-image-trash";
+import { isStoryRasterDataUrl } from "../planning/story-beats/story-image-model";
+import { decodeStoryOriginalRaster } from "../planning/story-beats/story-source-archive";
+import { decodeStoryImage } from "../planning/story-beats/story-image-raster";
+import { storyColorArchiveManifestSchema, storyColorArchiveRefs, type StoryColorArchiveManifest } from "../planning/story-beats/story-color-archive-model";
+import { validateCompletedStoryColorArchive, type exportCompletedStoryColorArchive } from "../planning/story-beats/story-color-archive";
 import { parseStoredGeneratedVideoProject, snapshotGeneratedVideoProject, type GeneratedVideoProject, type GeneratedVideoProjectScope, type LoadedGeneratedVideoProject, type StoredGeneratedVideoProject } from "../generative/generated-video-project";
 import { normalizeGeneratedVideoOutput } from "../generative/generated-video-output";
 import { probeGeneratedVideo } from "../generative/generated-video-media";

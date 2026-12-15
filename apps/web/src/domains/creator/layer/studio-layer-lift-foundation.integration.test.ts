@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { hasContiguousLayerGroups, type LayerGroup } from "../studio-layers";
+import { hasContiguousLayerGroups, type LayerGroup } from "./layers";
 import { sha256HexPortable } from "../studio-sha256";
 
 import {

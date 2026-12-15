@@ -12,7 +12,7 @@ import { STUDIO_BG3D_TILED_OUTPUT_MAX_PIXELS } from "./studio-bg3d-tile-plan";
  */
 
 import { studioBg3dDocumentRequiresSixPassReader } from "../contracts/studio-bg3d-six-pass-settings";
-import { compareStudioValidationStrings } from "../studio-validation-string-order";
+import { compareStudioValidationStrings } from "../workspace/validation-string-order";
 
 import { getStudioBg3dCaptureBackendIdentity } from "./studio-bg3d-capture-adapter";
 import {

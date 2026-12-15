@@ -1,4 +1,4 @@
-import { planStudioAnimaticPreview, sampleStudioAnimaticPreview, type StudioAnimaticDocument, type StudioAnimaticPreviewSample, type StudioAnimaticSegment } from "../studio-animatic-timeline";
+import { planStudioAnimaticPreview, sampleStudioAnimaticPreview, type StudioAnimaticDocument, type StudioAnimaticPreviewSample, type StudioAnimaticSegment } from "../timeline/animatic-timeline";
 import { buildStudioAnimaticSubtitleTrack, type StudioAnimaticSubtitleCue } from "./studio-animatic-subtitles";
 
 import type { StudioAnimaticWorkspaceSnapshot } from "./studio-animatic-workspace";

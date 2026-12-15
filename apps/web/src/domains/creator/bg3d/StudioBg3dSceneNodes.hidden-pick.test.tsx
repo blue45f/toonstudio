@@ -11,7 +11,7 @@ import { describe, expect, it } from "vitest";
 
 import { BgPrimitiveMesh } from "./StudioBg3dSceneNodes";
 
-import type { BgPrimitive } from "../studio-background-3d-metadata";
+import type { BgPrimitive } from "../workspace/background-3d-metadata";
 
 extend(THREE as never);
 

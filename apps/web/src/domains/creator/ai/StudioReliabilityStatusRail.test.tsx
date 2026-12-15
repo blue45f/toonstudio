@@ -6,19 +6,19 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   resetStudioDestructiveActionLedger,
   setStudioDestructiveConfirmPresenter,
-} from "../studio-destructive-action-preview";
+} from "../workspace/destructive-action-preview";
 import {
   settleStudioDestructiveCommit,
   studioDeleteCheckpointRequest,
   studioRemoveEmeresUnderlaysRequest,
-} from "../studio-destructive-command-catalog";
+} from "../workspace/destructive-command-catalog";
 import {
   enterStudioSafeMode,
   getStudioReliabilityStatusSnapshot,
   reportStudioReliabilitySignal,
   resetStudioReliabilityStatus,
 } from "../studio-reliability-status-store";
-import { disposeStudioSafeModeRuntime } from "../studio-safe-mode-runtime";
+import { disposeStudioSafeModeRuntime } from "../workspace/safe-mode-runtime";
 import { StudioReliabilityStatusRail } from "../StudioReliabilityStatusRail";
 
 afterEach(() => {

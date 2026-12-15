@@ -9,16 +9,16 @@ import { z } from "zod";
 import { STUDIO_ILLUSTRATION_SCENE_TEMPLATES } from "./studio-illustration-scene-templates";
 import { summarizeStudioSceneTemplate } from "./studio-scene-template-summary";
 import { STUDIO_ILLUSTRATION_RASTER_ASSETS } from "../render/studio-raster-assets";
-import { getStudio2dAssetMetadata, isRecommendedStudio2dScene } from "../studio-2d-asset-quality";
+import { getStudio2dAssetMetadata, isRecommendedStudio2dScene } from "../workspace/studio-2d-asset-quality";
 import { BG_SCENES } from "../studio-bg-scenes";
-import { postInsertFramesComposable } from "../studio-comipo-insert";
-import { runStudioPageAddSceneTemplate, studioCanvasSnapshotFromElements } from "../studio-comipo-shipped";
+import { postInsertFramesComposable } from "../workspace/quick-comic-insert";
+import { runStudioPageAddSceneTemplate, studioCanvasSnapshotFromElements } from "../workspace/quick-comic-shipped";
 import { STUDIO_ILLUSTRATION_BG_SCENES, STUDIO_ILLUSTRATION_PACK } from "./studio-illustration-pack";
-import { getStudioSceneTemplateBackgroundIds } from "../studio-scene-template-asset-recommendations";
-import { SCENE_TEMPLATES } from "../studio-scene-templates";
-import { buildStudioUnifiedAssetCatalog, searchStudioUnifiedAssets } from "../studio-unified-asset-catalog";
-import { deriveStudioUnifiedAssetFacet } from "../studio-unified-asset-intelligence";
-import { resolveStudioUnifiedAssetRichPreview } from "../studio-unified-asset-preview";
+import { getStudioSceneTemplateBackgroundIds } from "../workspace/scene-template-asset-recommendations";
+import { SCENE_TEMPLATES } from "../workspace/scene-templates";
+import { buildStudioUnifiedAssetCatalog, searchStudioUnifiedAssets } from "../workspace/unified-asset-catalog";
+import { deriveStudioUnifiedAssetFacet } from "../workspace/unified-asset-intelligence";
+import { resolveStudioUnifiedAssetRichPreview } from "../workspace/unified-asset-preview";
 
 describe("새 생성 일러스트 원본과 통합 카탈로그", () => {
   it("배포 출처 기록과 프롬프트 원문이 카탈로그 해시와 일치한다", () => {

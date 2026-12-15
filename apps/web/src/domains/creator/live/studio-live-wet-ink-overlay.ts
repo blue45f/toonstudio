@@ -59,7 +59,7 @@ import {
   appendCausalWatercolorBrush,
   beginCausalWatercolorBrush,
   type StudioCausalWatercolorState,
-} from "../studio-causal-watercolor-brush";
+} from "../workspace/causal-watercolor-brush";
 import {
   acquireStudioLowLatencyCanvas2dContext,
   decideStudioNativeLiveSurfaceResolution,

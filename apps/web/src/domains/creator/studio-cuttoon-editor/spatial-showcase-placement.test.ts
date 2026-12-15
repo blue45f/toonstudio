@@ -4,7 +4,7 @@ import { createDefaultCreatorCommunityMetadata } from "@/shared/lib/creator-comm
 import {
   spatialShowcaseObjects,
   spatialShowcaseSeriesObjects,
-} from "../spatial-showcase-placement";
+} from "../workspace/spatial-showcase-placement";
 
 function work(
   id: string,

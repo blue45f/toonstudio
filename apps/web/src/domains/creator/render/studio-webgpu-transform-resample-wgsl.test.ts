@@ -35,7 +35,7 @@ import {
   STUDIO_TRANSFORM_UNIFORM_FLOATS,
 } from "./studio-webgpu-zero-copy-pack";
 
-import type { StudioImageDataLike } from "../studio-filters";
+import type { StudioImageDataLike } from "../filter/filters";
 
 /** 웹툰 펜선(3px 수직·수평·대각선 잉크, 밝은 원고지 배경) 테스트 패턴을 생성한다. */
 function createCrispLineartImage(width: number, height: number): StudioImageDataLike {

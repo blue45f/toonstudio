@@ -4,15 +4,15 @@ import {
   studioAutosaveKey,
   type StudioAutosavePayload,
 } from "../studio-autosave";
-import { createStudioProjectDefinition } from "../studio-project-definition";
+import { createStudioProjectDefinition } from "../project/project-definition";
 import {
   readStudioProjectDocuments,
   type StudioProjectDocumentEntry,
-} from "../studio-project-document-store";
+} from "../project/project-document-store";
 import {
   readStudioProjectLibrary,
   type StudioProjectLibraryEntry,
-} from "../studio-project-library-store";
+} from "../project/project-library-store";
 import { buildStudioProjectPackage } from "./studio-project-package";
 import { importedTestPorts, readImportedTestSnapshot } from "./studio-project-package-import-test-fixture";
 import { importStudioProjectPackage } from "./studio-project-package-import";

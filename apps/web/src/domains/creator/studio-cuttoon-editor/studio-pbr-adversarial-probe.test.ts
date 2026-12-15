@@ -15,14 +15,14 @@
  */
 import { describe, expect, it } from "vitest";
 
-import { directionalAlbedoGgx, whiteFurnaceIntegral } from "../studio-pbr-brdf";
+import { directionalAlbedoGgx, whiteFurnaceIntegral } from "../workspace/pbr-brdf";
 import {
   evaluateStudioPbrIrradianceSh9,
   projectStudioPbrIrradianceSh9,
   type StudioPbrEquirectSource,
-} from "../studio-pbr-ibl-bake";
-import { buildStudioPbrDirectionalShadowMatrix } from "../studio-pbr-shadow";
-import { studioPbrNeutral, studioPbrNeutralInverse } from "../studio-pbr-tonemap";
+} from "../workspace/pbr-ibl-bake";
+import { buildStudioPbrDirectionalShadowMatrix } from "../workspace/pbr-shadow";
+import { studioPbrNeutral, studioPbrNeutralInverse } from "../workspace/pbr-tonemap";
 
 /**
  * 독립 참조 구현: E(μ,α) = ∫ D·G/(4·μ·μi) · μi dωi (F=1) 를 반구 격자로 직접 적분한다.

@@ -11,11 +11,11 @@ import { httpStatus } from "@/platform/api";
 import { translateBilingualValueForActiveLocale, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { createStudioReviewComment, newStudioProjectGraphId } from "../project-graph/studio-project-graph-client";
 import type { StudioReviewCommentCreateInput } from "../project-graph/studio-project-graph-contract";
-import { getStudioTeam } from "../studio-team-client";
-import { StudioReviewEditorLink } from "../review-handoff/StudioReviewEditorLink";
-import { StudioReviewTaskCompletion } from "../review-task-completion/StudioReviewTaskCompletion";
-import { StudioReviewProductionConnection } from "../review-production/StudioReviewProductionConnection";
-import { studioReviewResolutionMatchesComment, type StudioReviewResolutionRequest } from "../review-resolution/studio-review-resolution-route";
+import { getStudioTeam } from "../workspace/team-client";
+import { StudioReviewEditorLink } from "../review/handoff/StudioReviewEditorLink";
+import { StudioReviewTaskCompletion } from "../review/task-completion/StudioReviewTaskCompletion";
+import { StudioReviewProductionConnection } from "../review/production/StudioReviewProductionConnection";
+import { studioReviewResolutionMatchesComment, type StudioReviewResolutionRequest } from "../review/resolution/studio-review-resolution-route";
 import { StudioReviewCommentAssignment } from "./StudioReviewCommentAssignment";
 import { studioReviewRosterName, useStudioReviewRoster } from "./use-studio-review-roster";
 import { normalizeStudioReviewAssignees, studioReviewAssigneesAllowed, studioReviewDueAt } from "./studio-review-comment-assignment";
@@ -30,9 +30,9 @@ import { StudioReviewVoiceNotes } from "./StudioReviewVoiceNotes";
 import { StudioReviewAnnotationLocation, type StudioReviewAnnotationSelection } from "./StudioReviewSpatialAnnotation";
 import { reviewPlacementPageKey, type StudioReviewPlacementFields } from "./studio-review-placement-draft";
 
-const StudioReviewResolution = lazy(async () => ({ default: (await import("../review-resolution/StudioReviewResolution")).StudioReviewResolution }));
-const StudioReviewExport = lazy(async () => ({ default: (await import("../review-export/StudioReviewExport")).StudioReviewExport }));
-const StudioPinnedReviewShareManager = lazy(async () => ({ default: (await import("../review-share/StudioPinnedReviewShareManager")).StudioPinnedReviewShareManager }));
+const StudioReviewResolution = lazy(async () => ({ default: (await import("../review/resolution/StudioReviewResolution")).StudioReviewResolution }));
+const StudioReviewExport = lazy(async () => ({ default: (await import("../review/export/StudioReviewExport")).StudioReviewExport }));
+const StudioPinnedReviewShareManager = lazy(async () => ({ default: (await import("../review/share/StudioPinnedReviewShareManager")).StudioPinnedReviewShareManager }));
 
 /** A pinned server review. This surface never substitutes the latest editable document. */
 export function StudioPinnedReviewPanel({

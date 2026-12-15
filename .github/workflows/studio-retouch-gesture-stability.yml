@@ -4,10 +4,10 @@ on:
   pull_request:
     branches: [main]
     paths:
-      - 'apps/web/src/domains/creator/studio-retouch-raster-gesture*.ts'
+      - 'apps/web/src/domains/creator/workspace/retouch-raster-gesture*.ts'
       - 'apps/web/src/domains/creator/canvas/studio-retouch-raster-gesture*.test.ts'
       - 'apps/web/src/domains/creator/studio-selection-tools.ts'
-      - 'apps/web/src/domains/creator/studio-liquify-contract.ts'
+      - 'apps/web/src/domains/creator/filter/liquify-contract.ts'
       - '.github/workflows/studio-retouch-gesture-stability.yml'
   workflow_dispatch:
   schedule:
@@ -54,7 +54,7 @@ jobs:
         run: |
           set -o pipefail
           pnpm exec eslint --max-warnings=0 \
-            apps/web/src/domains/creator/studio-retouch-raster-gesture.ts \
+            apps/web/src/domains/creator/workspace/retouch-raster-gesture.ts \
             apps/web/src/domains/creator/canvas/studio-retouch-raster-gesture-stability.test.ts \
             2>&1 | tee /tmp/studio-retouch-evidence/lint.log
       - name: Complete frontend TypeScript check

@@ -9,7 +9,7 @@ import {
   planStudioNamedStateApplication,
   resolveStudioNamedState,
   serializeStudioNamedStateDocument,
-} from "../studio-named-states";
+} from "../workspace/named-states";
 
 function document() {
   return {

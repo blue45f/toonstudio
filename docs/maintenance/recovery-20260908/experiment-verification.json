@@ -1,7 +1,7 @@
 {
   "folder": "/private/tmp/toonstudio-cleanup-active-pr-base-isolated-20260908/scripts/experiments/recovered-20260908",
   "auditJson": "/tmp/toonstudio-all-unmerged-backups-a1.json",
-  "scope": "Only scripts/experiments/recovered-20260908; no commit, push, ref/worktree removal, GPU/browser/API execution",
+  "scope": "Only scripts/experiments/ink-fluid-recovery; no commit, push, ref/worktree removal, GPU/browser/API execution",
   "files": [
     {
       "path": "README.md",

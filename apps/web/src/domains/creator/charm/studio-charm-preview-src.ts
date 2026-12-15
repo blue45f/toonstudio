@@ -1,6 +1,6 @@
 /** SVG 문자열을 미리보기용 데이터 URL 로 바꾼다. 같은 참은 한 번만 계산한다. */
 
-import { svgToDataUrl } from "../studio-characters";
+import { svgToDataUrl } from "../contracts/character-model";
 
 import type { StudioCharmDescriptor } from "./studio-charm-descriptor";
 

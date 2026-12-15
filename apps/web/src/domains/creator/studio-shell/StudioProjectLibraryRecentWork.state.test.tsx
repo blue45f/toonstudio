@@ -9,12 +9,12 @@ import { useI18n } from "@/shared/lib/i18n";
 
 import * as projectCopy from "../save-first/studio-project-local-copy";
 import { ensureStudioSaveProfile } from "../save-first/studio-save-profile";
-import { EXAMPLE_PROJECT_ID } from "../studio-example-project-content";
-import { writeStudioExactResumeContext } from "../studio-exact-resume-context";
-import { ensureInitialStudioProjectDocument } from "../studio-project-document-store";
-import { archiveStudioProject, createStudioProject, markStudioProjectOpened, readStudioProjectLibrary } from "../studio-project-library-store";
-import { resolveStudioProjectResumeTarget } from "../studio-project-resume-target";
-import { SAMPLE_PROJECT_ID } from "../studio-sample-manuscript-content";
+import { EXAMPLE_PROJECT_ID } from "../workspace/example-project-content";
+import { writeStudioExactResumeContext } from "../workspace/exact-resume-context";
+import { ensureInitialStudioProjectDocument } from "../project/project-document-store";
+import { archiveStudioProject, createStudioProject, markStudioProjectOpened, readStudioProjectLibrary } from "../project/project-library-store";
+import { resolveStudioProjectResumeTarget } from "../project/project-resume-target";
+import { SAMPLE_PROJECT_ID } from "../workspace/sample-manuscript-content";
 import { studioLibraryRecentWork } from "./studio-library-recent-work";
 import { StudioProjectLibraryManagementContent } from "./StudioProjectLibraryManagementContent";
 import { StudioProjectLibraryManagementHeader } from "./StudioProjectLibraryManagementHeader";

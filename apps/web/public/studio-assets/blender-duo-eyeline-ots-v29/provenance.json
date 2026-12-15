@@ -3,7 +3,7 @@
   "createdAt": "2026-11-18",
   "creator": "ToonStudio",
   "license": "CC0-1.0",
-  "generator": "Blender 5.3.0 (scripts/blender/generate_duo_eyeline_ots_v29.py · Duo Eye-Line & 180-Deg OTS Guard SHA-256 verified)",
+  "generator": "Blender 5.3.0 (scripts/blender/generate_duo_eyeline_ots.py · Duo Eye-Line & 180-Deg OTS Guard SHA-256 verified)",
   "tool": "Blender 5.3.0",
   "blenderVersion": "5.3.0",
   "units": "meter",

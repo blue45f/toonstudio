@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 
-import { filterStudioCc0Assets, parseStudioCc0Catalog, studioCc0AssetUrl } from '../apps/web/src/domains/creator/studio-cc0-asset-delivery';
-import { curateStudioCc0Selection, studioCc0StyleLabel } from '../apps/web/src/domains/creator/studio-cc0-curation';
+import { filterStudioCc0Assets, parseStudioCc0Catalog, studioCc0AssetUrl } from '../apps/web/src/domains/creator/assets/cc0-asset-delivery';
+import { curateStudioCc0Selection, studioCc0StyleLabel } from '../apps/web/src/domains/creator/assets/cc0-curation';
 
 const test: (name: string, body: () => void) => unknown = process.env.VITEST
   ? (await import("vitest")).test

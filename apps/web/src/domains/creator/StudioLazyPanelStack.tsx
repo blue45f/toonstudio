@@ -1,9 +1,9 @@
 import type { StudioLocalVrmCutHostScope } from "./studio-cuttoon-editor/runtime/studio-local-vrm-cut-scope";
 import { X } from "lucide-react";
 import { Suspense, memo, useContext, type Dispatch, type ReactNode, type RefObject, type SetStateAction } from "react";
-import { StudioSurfaceErrorBoundary } from "./StudioSurfaceErrorBoundary";
+import { StudioSurfaceErrorBoundary } from "./workspace/StudioSurfaceErrorBoundary";
 import { createEmptyStudioAiProvenanceDocument } from "./ai/studio-ai-provenance";
-import { selectWheelColors } from "./studio-color-wheel";
+import { selectWheelColors } from "./color/color-wheel";
 import { frozenStatus5Text } from "./status-i18n/studio-viewport-chrome-status-i18n";
 import {
   StudioAiProvenancePanel,
@@ -23,8 +23,8 @@ import {
   WorkFxPanel,
 } from "./studio-page-lazy-ui";
 import { pageDisplayName } from "./studio-page-meta";
-import { parseStudioProjectFile } from "./studio-project-file";
-import { normalizeStudioPublishCompliance } from "./studio-publish-compliance";
+import { parseStudioProjectFile } from "./project/project-file";
+import { normalizeStudioPublishCompliance } from "./publishing/publish-compliance";
 import { StudioDocumentRuntimeContext } from "./studio-router/studio-document-runtime-context";
 import { normalizeStudioWriterRoomDocument } from "./writer-room/studio-writer-room-normalize";
 import { StudioScrollScenarioPreviewPanelStack, StudioThreeDPreviewPanelStack } from "./StudioThreeDPreviewPanelStack";
@@ -46,39 +46,39 @@ import type {
   StudioAutoActionPlan,
   StudioAutoActionScope,
   StudioAutoActionSet,
-} from "./studio-auto-actions";
+} from "./workspace/auto-actions";
 import type { StudioCharacterBible } from "./studio-character-bible";
 import type { StudioCheckpoint } from "./studio-checkpoints";
 import type {
   StudioCommentActor,
   StudioCommentAnchor,
   StudioCommentsDocument,
-} from "./studio-comments";
+} from "./review/comments";
 import type {
   StudioContinuityIssue,
   StudioStoryBeat,
-} from "./studio-continuity";
-import type { StudioDraftCollaborationReadiness } from "./studio-draft-collaboration";
-import type { Tool } from "./studio-editor-tool-model";
+} from "./project/continuity";
+import type { StudioDraftCollaborationReadiness } from "./workspace/draft-collaboration";
+import type { Tool } from "./workspace/editor-tool-model";
 import type { El } from "./studio-element-model";
 import {
   getStudioMacroTruncationNotice,
   type StudioMacroSession,
 } from "./studio-macro-recorder";
-import type { StudioPageDnd } from "./studio-page-dnd";
+import type { StudioPageDnd } from "./project/page-dnd";
 import type { PageReviewState } from "./studio-page-review";
-import type { PageState } from "./studio-page-state";
-import type { StudioProductionInsights } from "./studio-production-insights";
+import type { PageState } from "./project/page-state";
+import type { StudioProductionInsights } from "./workspace/production-insights";
 import type {
   StudioPublicationAnalyticsDocument,
-} from "./studio-publication-analytics";
+} from "./workspace/publication-analytics";
 import type {
   StudioPublishComplianceChecklist,
   StudioPublishComplianceResult,
-} from "./studio-publish-compliance";
+} from "./publishing/publish-compliance";
 import type {
   StudioPublishPackageSettings,
-} from "./publish-package/settings";
+} from "./publishing/release-package/settings";
 import type {
   StudioPublishPackagePlan,
 } from "./studio-publish-package";
@@ -92,10 +92,10 @@ import type {
   StudioQuickActionsPreferences,
 } from "./studio-quick-actions";
 import type { StudioReferenceBoardDocument } from "./studio-reference-board";
-import type { StudioReleaseSchedule } from "./studio-release-schedule";
-import type { ScenarioPreviewItem } from "./studio-scenario-layout";
-import type { StudioSharedDocument } from "./studio-shared-document-client";
-import type { StudioTeamCommentCapabilities } from "./studio-team-comment-client";
+import type { StudioReleaseSchedule } from "./workspace/release-schedule";
+import type { ScenarioPreviewItem } from "./workspace/scenario-layout";
+import type { StudioSharedDocument } from "./workspace/shared-document-client";
+import type { StudioTeamCommentCapabilities } from "./workspace/team-comment-client";
 import type {
   StudioWriterRoomDocument,
   StudioWriterRoomStage,

@@ -27,7 +27,7 @@ import { drawWatermarkOnSlice } from "./studio-export-presets";
 import { planStudioPromoCutCrop, type StudioPromoCutCrop, type StudioPromoCutListing } from "./studio-promo-cuts";
 import { studioPromoTranslationDraftId, type StudioPromoTranslationListing } from "./studio-promo-translations";
 
-import type { WatermarkSettings } from "../studio-watermark";
+import type { WatermarkSettings } from "../publishing/watermark";
 
 // ── 컷 이미지 ───────────────────────────────────────────────────────────────
 

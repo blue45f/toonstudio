@@ -114,7 +114,7 @@ pre-commit에는 넣지 않았다. 커밋 훅은 "지금 스테이징한 것"만
 
 | 종류 | 책임 | 하지 않는 일 | 이 저장소의 좋은 예 |
 | --- | --- | --- | --- |
-| 순수 로직 `.ts` | 계산·검증·정규화. React·DOM·전역 상태 없음 | UI 문구, 부작용 | `apps/web/src/domains/creator/studio-release-schedule.ts` (릴리스 플래너) |
+| 순수 로직 `.ts` | 계산·검증·정규화. React·DOM·전역 상태 없음 | UI 문구, 부작용 | `apps/web/src/domains/creator/workspace/release-schedule.ts` (릴리스 플래너) |
 | 상태 훅 `use*.ts` | 상태 소유, 타입이 있는 옵션 인자, 반환 타입 명시 | 렌더링, 거대 클로저 공유 | `apps/web/src/domains/creator/studio-cuttoon-editor/runtime/useStudioDocumentAccessRuntime.ts` |
 | 표시 컴포넌트 `.tsx` | props로만 그리기, 접근성 이름·상태 표시 | 데이터 로딩 정책, 전역 접근 | `apps/web/src/domains/creator/StudioLazySurfaceFallback.tsx` |
 | 타입·상수 | 계약 | 로직 | `*-types.ts`, `*-constants.ts` |
@@ -179,7 +179,7 @@ const MarketHomePage = lazyRetry(
 
 ### 6.3 패널·도구 단위: 로더와 preload를 한 쌍으로
 
-`apps/web/src/domains/creator/studio-intent-lazy-loader.ts`의 `createStudioIntentLazyLoader`는
+`apps/web/src/domains/creator/workspace/intent-lazy-loader.ts`의 `createStudioIntentLazyLoader`는
 `load`(진행 중·완료 요청 공유, 실패 시 캐시 초기화)와 `preload`(실패를 삼키는 예열)를 같은 요청으로 묶는다.
 
 ```ts
@@ -221,7 +221,7 @@ export const preloadStudioAllToolsCatalog = loader.preload;
 | 레지스트리가 구현을 직접 import | 메타데이터 표가 모든 구현을 가져온다(§9). |
 
 타입 위치의 `typeof import("./x")`는 런타임 간선이 아니다. 모듈 타입이 필요하면 이 형태가 안전하다
-(`apps/web/src/domains/creator/studio-page-editor-runtime-loaders.ts`).
+(`apps/web/src/domains/creator/project/page-editor-runtime-loaders.ts`).
 
 ## 7. 배럴 파일과 정적 import가 진입 그래프를 키우는 방식
 

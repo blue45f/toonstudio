@@ -45,7 +45,7 @@ import {
   STUDIO_UI_V2_CHROME_CONSTANTS,
   evaluateCanvasViewportRatio,
   type StandardMenuGroupId,
-} from "./chrome/studio-ui-v2-chrome-contract";
+} from "./chrome/studio-ui-chrome-contract";
 import { STUDIO_MENU_ITEM_INVENTORY } from "./studio-command-catalog";
 
 import type { StudioUiDensityMode } from "./studio-ui-density";

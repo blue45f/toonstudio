@@ -3,7 +3,7 @@ import { act, cleanup, renderHook } from "@testing-library/react";
 import { useRef, useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { encodeBg3dSceneWithModelsHash } from "../studio-background-3d-model";
+import { encodeBg3dSceneWithModelsHash } from "../workspace/background-3d-model";
 import { normalizeStudioBg3dSceneDocument, DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT } from "./studio-bg3d-scene-document";
 import { tryAdaptStudioBg3dRuntimeToDocument } from "./studio-bg3d-scene-runtime";
 import { createSceneGlbFixture, deferredSceneGlb, disposeSceneGlbFixtures } from "./studio-bg3d-scene-glb.test-fixture";
@@ -12,8 +12,8 @@ import { commitStudioBg3dMeasurementEditorDocument, type StudioBg3dMeasurementEd
 import { setStudioBg3dMeasurementUnit } from "./studio-bg3d-measurement";
 import { readStudioBg3dSceneMeasurements } from "./studio-bg3d-scene-measurements";
 
-import type { BgPrimitive } from "../studio-background-3d-metadata";
-import type { BgCustomModelInstance } from "../studio-background-3d-model";
+import type { BgPrimitive } from "../workspace/background-3d-metadata";
+import type { BgCustomModelInstance } from "../workspace/background-3d-model";
 import type { Bg3dModelHashResolution } from "./bg3d-model-library";
 import type { StudioBg3dHistoryCommandRefs } from "./studio-bg3d-history-command-adapter";
 import type { StudioBg3dModelRootCacheEntry } from "./studio-bg3d-model-runtime-admission";
@@ -27,7 +27,7 @@ const ports = vi.hoisted(() => ({ wait: vi.fn<() => Promise<void>>(),
   admit: vi.fn<typeof import("./studio-bg3d-model-runtime-admission")["admitAndCacheStudioBg3dModel"]>(), parse: vi.fn() }));
 vi.mock("./studio-bg3d-editor-runtime-bindings", async () => {
   const react = await import("react"), document = await import("./studio-bg3d-scene-document"), derivations = await import("./studio-bg3d-editor-derivations");
-  const runtime = await import("./studio-bg3d-scene-runtime"), admission = await import("./studio-bg3d-model-runtime-admission"), model = await import("../studio-background-3d-model");
+  const runtime = await import("./studio-bg3d-scene-runtime"), admission = await import("./studio-bg3d-model-runtime-admission"), model = await import("../workspace/background-3d-model");
   const removal = await import("./studio-bg3d-scene-removal");
   return { ...react, DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT: document.DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT,
     canonicalSceneDocument: derivations.canonicalSceneDocument, createStudioBg3dHistorySnapshot: derivations.createStudioBg3dHistorySnapshot,

@@ -6,14 +6,14 @@ import { FinalSubmissionAccess } from "./FinalSubmissionAccess";
 
 const mocks = vi.hoisted(() => ({ identity: vi.fn(), mount: vi.fn() }));
 vi.mock("../../platform/http/admin-identity", () => ({ loadAdminIdentity: mocks.identity }));
-vi.mock("../../domains/final-submission/FinalSubmissionBoard", () => ({
+vi.mock("../../domains/submission-review/FinalSubmissionBoard", () => ({
   FinalSubmissionBoard: ({ userIdentity }: { userIdentity: string }) => {
     mocks.mount(userIdentity);
     return <p>개인 제출 자료 {userIdentity}</p>;
   },
 }));
 
-vi.mock("../../domains/final-submission/SubmissionCoordinationBoard", () => ({
+vi.mock("../../domains/submission-review/SubmissionCoordinationBoard", () => ({
   SubmissionCoordinationBoard: ({ userIdentity }: { userIdentity: string }) => <h1>조정 기록 {userIdentity}</h1>,
 }));
 

@@ -1,5 +1,5 @@
 import { translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
-import { defaultVideoEncoderProbe, selectStudioVideoCodec } from "../../studio-webcodecs-capability";
+import { defaultVideoEncoderProbe, selectStudioVideoCodec } from "../../timeline/webcodecs-capability";
 import { startWebCodecsVideoExport, type WebCodecsVideoExportDeps } from "../../export/studio-webcodecs-video-export";
 import { assertGeneratedVideoActive, generatedVideoDelay, openGeneratedVideo } from "../generated-video-media";
 import { CREATIVE_INPUT_LIMITS, assertCreativeReferenceTotal, creativeBlobDataUrl, creativeCanvasPng, creativeReferenceBlob, decodeCreativeImage, readCreativeReference } from "./creative-input";

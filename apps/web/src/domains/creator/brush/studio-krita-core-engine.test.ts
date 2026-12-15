@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   DEFAULT_KRITA_PRIMARY_TIP,
   StudioKritaCoreEngine,
-} from "../studio-krita-core-engine";
+} from "../workspace/krita-core-engine";
 
 describe("StudioKritaCoreEngine", () => {
   it("generates Gaussian parametric brush tip masks", () => {

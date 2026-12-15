@@ -24,7 +24,7 @@
  *   하며, 변경 전·후 값과 버전을 수정 이력에 반드시 남긴다(조용한 설정 변경 금지).
  * - 이 모듈은 판정·기록만 한다. 본문·설정 저장은 호스트 몫이다.
  */
-import type { StudioStoryBible } from "../studio-story-bible";
+import type { StudioStoryBible } from "./story-bible";
 import {
   isLoreEntryRetired,
   upsertLoreEntry,

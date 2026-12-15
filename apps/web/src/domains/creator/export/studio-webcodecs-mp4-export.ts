@@ -2,8 +2,8 @@
  * Studio WebCodecs — H.264/MP4 내보내기 오케스트레이터.
  */
 
-import { isMp4AacAudioTrack, mp4MimeType, muxMp4, validateMp4AacAudioTrack, type Mp4AudioTrackInput } from "../studio-webcodecs-mp4";
-import type { StudioVideoEncoderProbe } from "../studio-webcodecs-capability";
+import { isMp4AacAudioTrack, mp4MimeType, muxMp4, validateMp4AacAudioTrack, type Mp4AudioTrackInput } from "../timeline/webcodecs-mp4";
+import type { StudioVideoEncoderProbe } from "../timeline/webcodecs-capability";
 import type { StudioVideoTimeline } from "../studio-webcodecs-timeline";
 
 import {

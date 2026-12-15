@@ -17,7 +17,7 @@ import {
   createStudioOnnxModelRegistry,
   type StudioOnnxModelDescriptor,
   type StudioOnnxModelRegistry,
-} from "../studio-onnx-model-registry";
+} from "../wasm64/onnx-model-registry";
 import { STUDIO_COMIC_OCR_LIMITS } from "./studio-comic-ocr-types";
 
 export const STUDIO_COMIC_OCR_MODEL_VERSION = "1" as const;

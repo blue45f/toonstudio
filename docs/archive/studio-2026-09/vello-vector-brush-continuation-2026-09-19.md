@@ -26,7 +26,7 @@ pnpm exec tsc -p tsconfig.json
 pnpm exec vitest run \
   apps/web/src/domains/creator/render/studio-document-scene-lower.test.ts \
   apps/web/src/domains/creator/render/studio-document-scene-present.test.ts \
-  apps/web/src/domains/creator/studio-perfect-freehand.test.ts \
+  apps/web/src/domains/creator/workspace/perfect-freehand.test.ts \
   apps/web/src/domains/creator/studio-outline-stroke-contract.test.ts \
   apps/web/src/domains/creator/brush/StudioDrawNode.test.tsx \
   apps/web/src/domains/creator/export/studio-svg-export.test.ts --maxWorkers=1

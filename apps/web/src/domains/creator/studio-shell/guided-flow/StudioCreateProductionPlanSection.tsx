@@ -30,7 +30,7 @@ import type {
   StudioProjectCollaboration,
   StudioProjectPurpose,
   StudioProjectStartPoint,
-} from "../../studio-project-definition";
+} from "../../project/project-definition";
 import {
   OnboardingSelect,
   projectCollaborationFromOnboarding,

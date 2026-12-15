@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 import { StudioComicWorldDocumentSchema } from "@toonstudio/contracts/studio-comic-world";
 import { useApp } from "@/shared/lib/store";
 import { createStudioAiComicDirectorSession } from "../studio-ai-comic-director-session";
-import { layoutScenarioPanels } from "../../studio-scenario-layout";
+import { layoutScenarioPanels } from "../../workspace/scenario-layout";
 import { createStoryToolRunner, type StoryToolRunnerDependencies } from "../../story-tools/story-tool-runner";
 import { StudioStoryToolResult } from "../../story-tools/StudioStoryToolResult";
 import { StudioComicWorldDraftButton } from "./StudioComicWorldDraftButton";

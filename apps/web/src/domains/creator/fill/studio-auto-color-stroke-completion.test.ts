@@ -2,9 +2,9 @@ import { describe, expect, it, vi } from "vitest";
 import type { SetStateAction } from "react";
 
 import type { El } from "../studio-element-model";
-import { cloneStudioAutoColorHintsWorkerRequest } from "../studio-auto-color-hints-worker-protocol";
+import { cloneStudioAutoColorHintsWorkerRequest } from "./auto-color-hints-worker-protocol";
 import type { StudioAutoColorHintRgba } from "../studio-auto-color-hints";
-import type { StudioAutoColorCanvasSeedHit } from "../studio-auto-color-hints-canvas-seed";
+import type { StudioAutoColorCanvasSeedHit } from "./auto-color-hints-canvas-seed";
 import { finishStudioAutoColorCanvasStroke } from "./studio-auto-color-canvas-stroke";
 import { createStudioAutoColorPreviewHit, finishStudioAutoColorStroke } from "./studio-auto-color-stroke-completion";
 import { createStudioAutoColorStrokeHintsState, ingestStudioAutoColorStrokeHints, resetStudioAutoColorStrokeHints } from "./studio-auto-color-stroke-hints";

@@ -12,7 +12,7 @@ import type {
   StudioCommentReference,
   StudioCommentsDocument,
   StudioCommentThread,
-} from "../studio-comments";
+} from "../review/comments";
 
 /** 핀 상태: 미해결 / 해결됨 / 긴급 */
 export type ManuscriptPinStatus = "open" | "resolved" | "urgent";

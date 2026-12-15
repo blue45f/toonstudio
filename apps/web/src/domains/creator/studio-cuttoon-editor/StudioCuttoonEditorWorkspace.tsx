@@ -7,10 +7,10 @@
 import { lazy, Suspense, useLayoutEffect, useState } from "react";
 import { StudioCharmBarSlotLazy } from "../charm/StudioCharmBarSlotLazy";
 import { createStudioLeftToolRailRuntime } from "../editor-client/studio-left-tool-rail-client";
-import { LazyStudioLeftToolRail, LazyStudioPageListPane } from "../studio-page-modal-lazy-boundaries";
+import { LazyStudioLeftToolRail, LazyStudioPageListPane } from "../project/page-modal-lazy-boundaries";
 import { StudioWorkspaceArrangementToolbar } from "../StudioWorkspaceArrangementToolbar";
 import { StudioWorkspaceRegion } from "../StudioWorkspaceRegion";
-import { useStudioInspectorDockSide } from "../studio-inspector-dock";
+import { useStudioInspectorDockSide } from "../inspector/inspector-dock";
 import { useIsTablet, useMediaQuery } from "@/shared/hooks/use-media-query";
 import { cn } from "@/shared/lib/utils";
 import { StudioCuttoonEditorCanvasColumn } from "./StudioCuttoonEditorCanvasColumn";
@@ -23,7 +23,7 @@ import { useStudioDrawingClarity } from "./StudioDrawingClarityContext";
 import { useStudioCompactInspectorOpen } from "../inspector/studio-inspector-route-open";
 import { lazyRetry } from "@/shared/lib/lazy-retry";
 
-import "./studio-cinematic-canvas-v4.css";
+import "./studio-cinematic-canvas.css";
 
 const StudioCuttoonEditorInspectorColumn = lazyRetry(() => import("./StudioCuttoonEditorInspectorColumn").then((module) => ({ default: module.StudioCuttoonEditorInspectorColumn })), "StudioCuttoonEditorInspectorColumn");
 const LazyStudioDrawingClarityPaneHeading = lazyRetry(() => import("./StudioDrawingClarityBar").then((module) => ({ default: module.StudioDrawingClarityPaneHeading })), "StudioDrawingClarityPaneHeading");

@@ -80,7 +80,7 @@ import type { StudioHybridDccPersistenceReceiptEvidence } from "./studio-hybrid-
 import { StudioHybridDccSculptTools } from "./StudioHybridDccSculptTools";
 import { useStudioHybridDccSculptStroke } from "./useStudioHybridDccSculptStroke";
 import { commitStudioHybridDccSculptStroke } from "./studio-hybrid-dcc-sculpt-stroke-workspace";
-import type { StudioDccWorkbenchMode } from "../studio-workspace-route";
+import type { StudioDccWorkbenchMode } from "../project/workspace-route";
 import {
   PERSISTENCE_TONE_CLASS,
   STUDIO_HYBRID_DCC_MODE_GUIDE,

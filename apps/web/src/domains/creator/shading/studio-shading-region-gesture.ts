@@ -1,4 +1,4 @@
-import { endStudioLassoFillDrag, type StudioLassoFillDragGesture } from "../studio-lasso-fill-gesture";
+import { endStudioLassoFillDrag, type StudioLassoFillDragGesture } from "../selection/lasso-fill-gesture";
 
 import type { StudioLassoFillPoint } from "../studio-lasso-fill";
 import type { StudioShadingRegionSelection } from "./studio-shading-region-mask";

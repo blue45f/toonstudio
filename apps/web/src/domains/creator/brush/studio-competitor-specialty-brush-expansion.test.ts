@@ -21,8 +21,8 @@ import {
 import {
   materializeStudioBrushCatalogSelection,
 } from "./studio-brush-selection";
-import { BRUSH_PRESETS } from "../studio-brush";
-import { normalizeStudioProDrawPrefs } from "../studio-pro-draw-prefs";
+import { BRUSH_PRESETS } from "./brush";
+import { normalizeStudioProDrawPrefs } from "../workspace/draw-prefs";
 
 const SPECIALTY_IDS = [
   "hard-airbrush",

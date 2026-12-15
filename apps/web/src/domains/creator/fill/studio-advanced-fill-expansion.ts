@@ -8,7 +8,7 @@
  * - evidence_id: `ev_9e97a121e10ceaa075c9f4fb0b21c7bf2bd090aa4a639830aa6f070bec16e30f`
  */
 
-import { tryWasmSubinkAntibleedDilateU8 } from "../wasm64-runtime-bridge/studio-wasm64-hotpath-accelerators";
+import { tryWasmSubinkAntibleedDilateU8 } from "../wasm64/runtime-bridge/studio-wasm64-hotpath-accelerators";
 import {
   DEFAULT_MICRO_DETAIL_PROTECTION_AREA_PX,
   floodFillWithGapClosing,

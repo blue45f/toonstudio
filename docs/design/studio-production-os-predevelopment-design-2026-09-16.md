@@ -797,8 +797,8 @@ apps/web/src/domains/creator/
   live/studio-surface-lease-client.ts
   production/studio-production-operation-client.ts
   production/studio-production-operation-outbox.ts
-  studio-workflow/studio-review-server-client.ts
-  studio-workflow/studio-server-snapshot-client.ts
+  workflow-automation/studio-review-server-client.ts
+  workflow-automation/studio-server-snapshot-client.ts
   export/studio-publish-job-client.ts
 ```
 

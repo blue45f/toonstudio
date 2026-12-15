@@ -5,7 +5,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { StudioAllToolsCatalogSlot } from "./StudioAllToolsCatalogSlot";
 
 const loader = vi.hoisted(() => ({ load: vi.fn() }));
-vi.mock("./studio-all-tools-catalog-loader", () => ({ loadStudioAllToolsCatalog: loader.load }));
+vi.mock("./workspace/all-tools-catalog-loader", () => ({ loadStudioAllToolsCatalog: loader.load }));
 afterEach(cleanup);
 beforeEach(() => loader.load.mockReset());
 const props: ComponentProps<typeof StudioAllToolsCatalogSlot> = {

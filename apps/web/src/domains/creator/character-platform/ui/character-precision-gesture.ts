@@ -1,7 +1,7 @@
-import type { CharacterApplyStep } from "../../character-shaper/character-shaper-contract";
-import type { CharacterShaperPrecisionGesture } from "../../character-shaper/character-shaper-ui-contract";
+import type { CharacterApplyStep } from "../sculpt-workspace/character-sculpt-contract";
+import type { CharacterShaperPrecisionGesture } from "../sculpt-workspace/character-sculpt-ui-contract";
 import type { CharacterAuthoringAuthority, CharacterAuthoringSessionEdit } from "../application/character-authoring-authority";
-import type { CharacterDocumentV3 } from "../document/character-document-v3";
+import type { CharacterDocumentV3 } from "../document/character-document-document";
 
 /** 동일한 드래그만 자기 후보를 갱신한다. 문서 교체나 외부 취소 후 늦게 온 이벤트는 무시한다. */
 export function startCharacterPrecisionGesture<T = CharacterApplyStep>(

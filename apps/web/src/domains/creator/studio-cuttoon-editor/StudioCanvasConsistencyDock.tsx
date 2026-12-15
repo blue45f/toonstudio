@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type ReactElement } from "react";
-import { PLOTR_ART_STYLE_PRESETS } from "../planning/plotr/plotr-consistency-and-batch";
-import type { PlotrArtStyleDna, PlotrArtStylePresetId } from "../planning/plotr/plotr-types";
+import { PLOTR_ART_STYLE_PRESETS } from "../planning/story-beats/story-beat-consistency-and-batch";
+import type { PlotrArtStyleDna, PlotrArtStylePresetId } from "../planning/story-beats/story-beat-types";
 import { StudioConsistencyAssetStrip, type ConsistencyAssetSlot, type ExternalProjectAssetCatalog } from "./StudioConsistencyAssetStrip";
 import {
   buildCanonicalConsistencyPayload,

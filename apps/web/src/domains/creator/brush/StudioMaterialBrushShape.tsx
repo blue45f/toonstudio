@@ -2,7 +2,7 @@ import { Shape } from "react-konva/lib/ReactKonvaCore";
 import { lazy, Suspense } from "react";
 
 import { renderStudioMaterialBrush, studioMaterialBrushBounds } from "./studio-material-brush-runtime";
-import { requiresLegacyMixboxStrokeMigration } from "../brush-lab/brush-studio-v6-legacy-pigment";
+import { requiresLegacyMixboxStrokeMigration } from "./stroke-sandbox/brush-studio-legacy-pigment";
 
 import type { StudioBrushEngineProgramSet } from "./studio-brush-engine-program-set";
 import type { DrawEl } from "../studio-element-model";

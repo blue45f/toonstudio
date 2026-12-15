@@ -1,13 +1,13 @@
 // @vitest-environment jsdom
 import { act, cleanup, render, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createStudioLiveAdjustment } from "../studio-live-adjustment";
-import { readStudioLiveAdjustmentStatus } from "../studio-live-adjustment-status";
+import { createStudioLiveAdjustment } from "../live/live-adjustment";
+import { readStudioLiveAdjustmentStatus } from "../live/live-adjustment-status";
 import { snapshotStudioMountedRasterImagePresentations, waitForStudioRasterImagePresentations } from "../render/studio-raster-image-presentation";
 import { prepareStudioRasterCapture, refreshStudioRasterPresentationCaches } from "../render/studio-raster-presentation-cache";
 import { StudioLiveAdjustmentGroup } from "./StudioLiveAdjustmentGroup";
 import type Konva from "konva";
-import type { StudioImageDataLike } from "../studio-filters";
+import type { StudioImageDataLike } from "../filter/filters";
 
 const scene = vi.hoisted(() => {
   const listeners = new Set<() => void>();

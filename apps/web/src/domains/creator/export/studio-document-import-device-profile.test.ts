@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { studioDocumentImportDeviceProfile } from "../studio-document-import-device-profile";
+import { studioDocumentImportDeviceProfile } from "../project/document-import-device-profile";
 
 describe("studio document import device profile", () => {
   it("narrows archive bytes and decoded memory before mobile parsing", () => {

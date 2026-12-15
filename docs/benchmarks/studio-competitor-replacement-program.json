@@ -56,7 +56,7 @@
       "track": "workspace",
       "state": "implemented",
       "evidence": [
-        "apps/web/src/domains/creator/studio-workspace-layout-metrics.ts"
+        "apps/web/src/domains/creator/project/workspace-layout-metrics.ts"
       ]
     },
     {
@@ -74,7 +74,7 @@
       "track": "workspace",
       "state": "implemented",
       "evidence": [
-        "apps/web/src/domains/creator/studio-workspace-authored-layout-boundary.test.ts"
+        "apps/web/src/domains/creator/project/workspace-authored-layout-boundary.test.ts"
       ]
     },
     {
@@ -93,7 +93,7 @@
       "track": "storage",
       "state": "implemented",
       "evidence": [
-        "apps/web/src/domains/creator/studio-autosave-opfs-session.ts"
+        "apps/web/src/domains/creator/storage/autosave-opfs-session.ts"
       ]
     },
     {
@@ -139,7 +139,7 @@
       "track": "storage",
       "state": "implemented",
       "evidence": [
-        "apps/web/src/domains/creator/studio-production/studio-review-link-url.ts"
+        "apps/web/src/domains/creator/production-workflow/studio-review-link-url.ts"
       ]
     },
     {
@@ -148,7 +148,7 @@
       "track": "2d-core",
       "state": "implemented",
       "evidence": [
-        "packages/studio-project-model/src/ir/sparse-tile-v3.ts",
+        "packages/studio-project-model/src/ir/sparse-tile.ts",
         "apps/web/src/domains/creator/render/studio-webgpu-sparse-tile-atlas.ts"
       ]
     },
@@ -176,7 +176,7 @@
       "track": "2d-core",
       "state": "implemented",
       "evidence": [
-        "packages/studio-project-model/src/ir/vector-stroke-v3.ts"
+        "packages/studio-project-model/src/ir/vector-stroke.ts"
       ]
     },
     {
@@ -185,7 +185,7 @@
       "track": "2d-core",
       "state": "implemented",
       "evidence": [
-        "packages/studio-project-model/src/ir/layer-graph-v3.ts"
+        "packages/studio-project-model/src/ir/layer-graph.ts"
       ]
     },
     {
@@ -306,8 +306,8 @@
       "track": "formats",
       "state": "implemented",
       "evidence": [
-        "packages/studio-format-gateway/src/csp-sut.ts",
-        "apps/web/src/domains/creator/studio-import-compatibility.ts"
+        "packages/studio-format-gateway/src/sut-brush.ts",
+        "apps/web/src/domains/creator/workspace/import-compatibility.ts"
       ]
     },
     {
@@ -316,7 +316,7 @@
       "track": "3d",
       "state": "implemented",
       "evidence": [
-        "packages/studio-project-model/src/ir/scene-3d-v3.ts"
+        "packages/studio-project-model/src/ir/scene-3d.ts"
       ]
     },
     {
@@ -362,7 +362,7 @@
       "state": "implemented",
       "evidence": [
         "apps/web/src/domains/creator/live/studio-live-2d3d-bridge.ts",
-        "packages/studio-project-model/src/ir/scene-3d-v3.ts"
+        "packages/studio-project-model/src/ir/scene-3d.ts"
       ]
     },
     {
@@ -371,7 +371,7 @@
       "track": "assets",
       "state": "implemented",
       "evidence": [
-        "apps/web/src/domains/creator/studio-unified-asset-library-projection.ts"
+        "apps/web/src/domains/creator/workspace/unified-asset-library-projection.ts"
       ]
     },
     {
@@ -380,7 +380,7 @@
       "track": "assets",
       "state": "implemented",
       "evidence": [
-        "apps/web/src/domains/creator/studio-marketplace-search.ts",
+        "apps/web/src/domains/creator/assets/marketplace-search.ts",
         "apps/web/src/domains/creator/StudioUnifiedAssetPreviewSurface.tsx"
       ]
     },
@@ -428,7 +428,7 @@
       "track": "collaboration",
       "state": "implemented",
       "evidence": [
-        "apps/web/src/domains/creator/studio-workspace-three-way-merge.ts"
+        "apps/web/src/domains/creator/project/workspace-three-way-merge.ts"
       ]
     },
     {
@@ -437,7 +437,7 @@
       "track": "collaboration",
       "state": "implemented",
       "evidence": [
-        "apps/web/src/domains/creator/studio-review-workflow.ts"
+        "apps/web/src/domains/creator/review/review-workflow.ts"
       ]
     },
     {
@@ -520,7 +520,7 @@
       "track": "validation",
       "state": "validation-harness-implemented",
       "evidence": [
-        "apps/web/src/domains/creator/studio-performance-budget.ts",
+        "apps/web/src/domains/creator/workspace/performance-budget.ts",
         "tests/benchmarks/harness/soak.ts"
       ]
     },
@@ -531,7 +531,7 @@
       "state": "validation-harness-implemented",
       "evidence": [
         "scripts/verify-studio-psd-original-quality.mjs",
-        "apps/web/src/domains/creator/studio-clip-selection-roundtrip.test.ts"
+        "apps/web/src/domains/creator/workspace/clip-selection-roundtrip.test.ts"
       ]
     },
     {
@@ -540,7 +540,7 @@
       "track": "validation",
       "state": "validation-harness-implemented",
       "evidence": [
-        "tests/fault-injection/v12-runtime-fault-matrix.test.ts",
+        "tests/fault-injection/runtime-fault-matrix.test.ts",
         "packages/studio-project-model/src/testing/fault-injection.ts"
       ]
     },
@@ -550,7 +550,7 @@
       "track": "validation",
       "state": "validation-harness-implemented",
       "evidence": [
-        "apps/web/src/domains/creator/studio-accessibility-audit.ts",
+        "apps/web/src/domains/creator/workspace/accessibility-audit.ts",
         "scripts/verify-security-advisory-exceptions.mjs"
       ]
     },
@@ -577,8 +577,8 @@
         "scripts/verify-studio-operational-validation.mjs",
         "scripts/verify-studio-operational-validation.test.mjs",
         "tests/benchmarks/results/soak.json",
-        "tests/benchmarks/results/soak-leak-regression-2026-08-08.json",
-        "tests/benchmarks/results/v12-runtime-fault-matrix.json"
+        "tests/benchmarks/results/soak-leak-regression.json",
+        "tests/benchmarks/results/runtime-fault-matrix.json"
       ]
     }
   ],

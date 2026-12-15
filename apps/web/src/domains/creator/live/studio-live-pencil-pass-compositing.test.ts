@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import { studioBrushAliasEffectiveDiameter } from "../brush/studio-brush-alias-profile";
 import { studioPencilAliasPasses, studioPencilAliasPassPoints, studioPencilRibbonAlphaBucket, STUDIO_PENCIL_RIBBON_ALPHA_BUCKET_COUNT } from "../brush/studio-pencil-alias-passes";
-import { planStudioRetainedMediaPressureCurve, planStudioRetainedMediaTapDab, resolveStudioRetainedMediaPressureProfileId } from "../studio-retained-media-pressure";
-import { planStudioRetainedMediaRibbon } from "../studio-retained-media-ribbon";
+import { planStudioRetainedMediaPressureCurve, planStudioRetainedMediaTapDab, resolveStudioRetainedMediaPressureProfileId } from "../workspace/retained-media-pressure";
+import { planStudioRetainedMediaRibbon } from "../workspace/retained-media-ribbon";
 
 import { StudioLiveRetainedMediaOverlayRenderer } from "./studio-live-retained-media-overlay";
 

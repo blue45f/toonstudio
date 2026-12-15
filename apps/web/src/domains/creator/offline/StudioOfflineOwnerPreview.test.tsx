@@ -11,10 +11,10 @@ const io = vi.hoisted(() => ({
 }));
 
 vi.mock("./use-studio-offline-owner-preview-grant", () => ({ useStudioOfflineOwnerPreviewGrant: io.grant }));
-vi.mock("../studio-autosave-opfs-session", async (importOriginal) => ({
-  ...await importOriginal<typeof import("../studio-autosave-opfs-session")>(), createStudioAutosaveOpfsSession: io.open,
+vi.mock("../storage/autosave-opfs-session", async (importOriginal) => ({
+  ...await importOriginal<typeof import("../storage/autosave-opfs-session")>(), createStudioAutosaveOpfsSession: io.open,
 }));
-vi.mock("../studio-autosave-sqlite-store", () => ({
+vi.mock("../storage/autosave-sqlite-store", () => ({
   acquireStudioAutosaveSqliteStore: () => Promise.resolve({ read: io.sqliteRead, write: io.write, clear: io.clear }),
 }));
 
@@ -33,8 +33,8 @@ const saved = { state: "snapshot", savedAt, sequence: 3, revision: 3, payload };
 beforeAll(async () => {
   await Promise.all([
     import("../StudioPageThumbnails"),
-    import("../studio-autosave-opfs-session"),
-    import("../studio-autosave-sqlite-store"),
+    import("../storage/autosave-opfs-session"),
+    import("../storage/autosave-sqlite-store"),
   ]);
 });
 

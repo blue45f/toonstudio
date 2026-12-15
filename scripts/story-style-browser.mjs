@@ -25,7 +25,7 @@ const [{ chromium }, { createServer }, { default: AxeBuilder }, { Image, encodeP
 ]);
 const hash = bytes => createHash('sha256').update(bytes).digest('hex');
 const names = ['StoryStyleReferencePanel.tsx', 'StoryStyleRecipePanel.tsx', 'use-story-style-recipe.ts', 'use-story-style-auth.ts', 'story-style-analysis.ts', 'story-style-recipe.ts', 'plotr-device-store.ts', 'story-document-validation.ts', 'story-image-generation.ts', 'story-durable-image-plan.ts'];
-const sources = names.map(name => 'apps/web/src/domains/creator/planning/plotr/' + name).concat([
+const sources = names.map(name => 'apps/web/src/domains/creator/planning/story-beats/' + name).concat([
   'apps/web/src/domains/creator/ai/studio-drawing-style-library.ts', 'apps/web/src/domains/creator/ai/studio-drawing-style-model.ts',
   'apps/web/src/shared/ai/user-ai-transport.ts', 'apps/web/src/shared/ai/user-ai-store.ts',
   'apps/web/src/app/styles/globals.css', 'apps/web/src/app/styles/design-themes.css', 'apps/web/src/app/styles/unified-theme-contract.css', 'scripts/story-image-export-contrast.mjs',

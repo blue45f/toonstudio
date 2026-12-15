@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { planCausalWatercolorBrushDabs } from "../../studio-causal-watercolor-brush";
+import { planCausalWatercolorBrushDabs } from "../../workspace/causal-watercolor-brush";
 
 import { compositeStudioWetPaperRaster, STUDIO_WET_PAPER_RASTER_LIMITS } from "./studio-wet-paper-composite";
 import {

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { arrangeStudioWorkspaceRegions, readStudioWorkspaceRegionDetached, registerStudioWorkspaceRegion, restoreStudioWorkspaceArrangement, saveStudioWorkspaceArrangement, setStudioWorkspaceArranging, STUDIO_WORKSPACE_ARRANGEMENT_KEY, studioWorkspaceArrangingSnapshot, subscribeStudioWorkspaceArranging, writeStudioWorkspaceRegionDetached } from "../studio-workspace-arrangement";
+import { arrangeStudioWorkspaceRegions, readStudioWorkspaceRegionDetached, registerStudioWorkspaceRegion, restoreStudioWorkspaceArrangement, saveStudioWorkspaceArrangement, setStudioWorkspaceArranging, STUDIO_WORKSPACE_ARRANGEMENT_KEY, studioWorkspaceArrangingSnapshot, subscribeStudioWorkspaceArranging, writeStudioWorkspaceRegionDetached } from "../project/workspace-arrangement";
 
 const layout = { version: 2 as const, xRatio: 0.2, yRatio: 0.3, width: 360, height: 500, dock: "free" as const, positionLocked: false, sizeLocked: false };
 const cleanups: (() => void)[] = [];

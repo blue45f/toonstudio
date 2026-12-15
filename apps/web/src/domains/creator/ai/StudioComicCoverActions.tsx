@@ -6,7 +6,7 @@ import { createSecureRandomUuid } from "@/shared/lib/secure-random-id";
 import { approveScenarioImageCandidate, scenarioCandidateReviewStatus, scenarioImageCandidates } from "./studio-scenario-candidate-workflow";
 import { renderStudioComicProjectCover, validateStudioComicCoverText } from "./studio-comic-cover-export";
 import type { StudioAiComicDirectorSessionDocument } from "./studio-ai-comic-director-session";
-import type { ScenarioPreviewItem } from "../studio-scenario-layout";
+import type { ScenarioPreviewItem } from "../workspace/scenario-layout";
 import { captureStudioComicAuthScope, studioComicAuthScopeIsCurrent } from "./studio-comic-auth-scope";
 
 const BUTTON = "min-h-11 rounded-lg border border-line bg-card px-3 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-50";
@@ -56,7 +56,7 @@ export function StudioComicCoverActions({ session, scene, referenceSignature, di
     try {
       const rendered = await renderStudioComicProjectCover(scene);
       if (!isCurrent()) return;
-      const { saveAsset } = await import("../studio-asset-library");
+      const { saveAsset } = await import("../assets/asset-library");
       if (!isCurrent()) return;
       await saveAsset({ ...rendered, name: scene.coverText?.title ?? session.title, kind: "ai" });
       if (!isCurrent()) return;

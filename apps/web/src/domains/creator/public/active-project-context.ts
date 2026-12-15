@@ -2,8 +2,8 @@
  * 마켓·리서치·학습 등 외부 도메인이 현재 활성 프로젝트 맥락과
  * 해당 작품의 최신 원고 경로를 안전하게 조회하는 공개 경계.
  */
-import { readStudioProjectDocuments } from "../studio-project-document-reader";
-import { readStudioProjectLibrary } from "../studio-project-library-reader";
+import { readStudioProjectDocuments } from "../project/project-document-reader";
+import { readStudioProjectLibrary } from "../project/project-library-reader";
 
 export {
   activeProjectContextBadge,

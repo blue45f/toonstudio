@@ -11,28 +11,28 @@ import {
   createEmptyStudioCharacterBible,
   normalizeStudioCharacterBible,
 } from "../studio-character-bible";
-import { createEmptyStudioCommentsDocument } from "../studio-comments";
-import { createStudioLinked3dRenderPageFixture } from "../studio-linked-3d-render-test-fixture";
-import { parseStudioProjectFile, serializeStudioProjectFile } from "../studio-project-file";
+import { createEmptyStudioCommentsDocument } from "../review/comments";
+import { createStudioLinked3dRenderPageFixture } from "../workspace/linked-3d-render-test-fixture";
+import { parseStudioProjectFile, serializeStudioProjectFile } from "../project/project-file";
 import {
   buildStudioProjectFileSnapshot,
   resolveStudioDurableProjectPages,
   studioProjectSnapshotHasMeaningfulContent,
   type BuildStudioProjectFileSnapshotInput,
 } from "../studio-project-snapshot";
-import { createEmptyStudioPublicationAnalyticsDocument } from "../studio-publication-analytics";
-import { normalizeStudioPublishCompliance } from "../studio-publish-compliance";
+import { createEmptyStudioPublicationAnalyticsDocument } from "../workspace/publication-analytics";
+import { normalizeStudioPublishCompliance } from "../publishing/publish-compliance";
 import { DEFAULT_STUDIO_PUBLISH_PACKAGE_SETTINGS } from "../studio-publish-package";
 import {
   createDefaultStudioReferenceBoardDocument,
   createStudioReferenceBoardDocument,
   createStudioReferenceBoardItem,
 } from "../studio-reference-board";
-import { createEmptyStudioReleaseSchedule } from "../studio-release-schedule";
+import { createEmptyStudioReleaseSchedule } from "../workspace/release-schedule";
 import { createEmptyStudioWriterRoomDocument } from "../studio-writer-room";
 
 import type { El } from "../studio-element-model";
-import type { PageState } from "../studio-page-state";
+import type { PageState } from "../project/page-state";
 
 const CANVAS_WIDTH = 800;
 const SAVED_AT = "2026-07-19T09:30:00.000Z";

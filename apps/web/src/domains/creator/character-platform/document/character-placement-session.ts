@@ -1,10 +1,10 @@
 import { STUDIO_VRM_HUMANOID_BONES } from "@toonstudio/contracts/studio-vrm-scene-fields";
 import { Euler, Quaternion } from "three";
 
-import { serializeCharacterDocumentV3, validateCharacterDocumentV3, type CharacterDocumentV3 } from "./character-document-v3";
+import { serializeCharacterDocumentV3, validateCharacterDocumentV3, type CharacterDocumentV3 } from "./character-document-document";
 
 import type { StudioVrmSceneDocument } from "../../vrm/studio-vrm-scene-document";
-import type { CharacterDocumentV3Repository } from "./character-document-v3-repository";
+import type { CharacterDocumentV3Repository } from "./character-document-repository";
 
 export type CharacterPlacementScene = Pick<StudioVrmSceneDocument, "characterDocumentId"> &
   Partial<Pick<StudioVrmSceneDocument, "pose" | "expressions">>;

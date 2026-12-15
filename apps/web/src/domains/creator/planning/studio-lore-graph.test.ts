@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import type { StudioStoryCharacter } from "../studio-story-bible";
+import type { StudioStoryCharacter } from "./story-bible";
 import {
   LORE_GRAPH_MAX_EDGES,
   LORE_GRAPH_MAX_NODES,

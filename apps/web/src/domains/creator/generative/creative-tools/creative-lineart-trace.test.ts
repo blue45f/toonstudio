@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { waitFor } from "@testing-library/react";
 import { traceCreativeLineart, placeCreativeLineart, validateCreativeLineartTrace } from "./creative-lineart-trace";
 import type { StudioImageTraceResult } from "../../studio-image-trace";
-import * as traceBrowser from "../../studio-image-trace-browser";
+import * as traceBrowser from "../../workspace/image-trace-browser";
 
 const cv = vi.hoisted(() => ({ mask: vi.fn(async (_mask: Uint8Array | Uint8ClampedArray, _width: number, _height: number, _epsilon?: number) => ({ path: { verbs: [
   { v: "M", x: 1, y: 1 }, { v: "L", x: 7, y: 1 }, { v: "L", x: 7, y: 7 }, { v: "L", x: 1, y: 7 }, { v: "Z" },

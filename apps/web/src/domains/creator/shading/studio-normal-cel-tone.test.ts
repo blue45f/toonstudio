@@ -4,7 +4,7 @@ import { applyNormalLightingCelTone } from "./studio-normal-cel-tone";
 import { createNormalLightingCelSettings } from "./studio-normal-cel-settings";
 import { normalLightingSource, splitNormalLightingResult } from "./studio-normal-lighting";
 import type { NormalLightingCelSettings } from "@toonstudio/contracts/studio-normal-lighting";
-import type { StudioImageDataLike } from "../studio-filters";
+import type { StudioImageDataLike } from "../filter/filters";
 
 function source(width: number, height = 1): StudioImageDataLike {
   const data = new Uint8ClampedArray(width * height * 4);

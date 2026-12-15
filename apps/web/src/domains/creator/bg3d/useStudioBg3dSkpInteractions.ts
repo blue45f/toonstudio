@@ -1,7 +1,7 @@
 "use no memo";
 import { useEffect, useRef, useState } from "react";
 import type { Object3D } from "three";
-import type { BgCustomModelInstance } from "../studio-background-3d-model";
+import type { BgCustomModelInstance } from "../workspace/background-3d-model";
 import { commitStudioBg3dSkpInteraction, type StudioBg3dSkpInteractionCommandHost } from "./studio-bg3d-skp-interaction-command";
 import { collectStudioBg3dSkpInteractiveComponents, findStudioBg3dSkpInteractionPath } from "./studio-bg3d-skp-interaction-runtime";
 

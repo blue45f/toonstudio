@@ -13,7 +13,7 @@ import {
   studioReferenceRgbaToHex,
   type StudioReferenceColorSampleGeometry,
   type StudioReferenceImageRaster,
-} from "../studio-reference-color-sampler";
+} from "../workspace/reference-color-sampler";
 
 const BASE_GEOMETRY: StudioReferenceColorSampleGeometry = {
   boardWidth: 400,

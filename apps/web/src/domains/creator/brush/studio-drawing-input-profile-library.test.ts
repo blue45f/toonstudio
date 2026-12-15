@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import type { StudioAsyncKeyValueStore } from "../studio-local-database";
+import type { StudioAsyncKeyValueStore } from "../workspace/local-database";
 
 import {
   createStudioDrawingInputProfileLibraryRepository,

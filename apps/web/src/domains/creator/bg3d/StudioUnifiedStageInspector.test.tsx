@@ -9,7 +9,7 @@ import { StudioUnifiedStageInspector } from "./StudioUnifiedStageInspector";
 import {
   buildCharacterShaperHandoffPayload,
   createCharacterShaperUnifiedState,
-} from "../character-shaper-unified/character-shaper-unified-engine";
+} from "../character-platform/silhouette-audit/character-sculpt-unified-engine";
 
 vi.mock("./StudioBg3dEditorSidebar", () => ({
   StudioBg3dEditorSidebar: () => <div data-testid="mock-pro-full-sidebar">전체 전문가 탭</div>,

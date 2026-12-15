@@ -12,7 +12,7 @@ import {
   encodeStudioWillV1PathList,
   encodeStudioWillV1PathListDetailed,
   type StudioWillV1PathInput,
-} from "../studio-will-v1-interchange";
+} from "../workspace/will-v1-interchange";
 
 const MINIMAL_PATH = Object.freeze({
   points: Object.freeze([

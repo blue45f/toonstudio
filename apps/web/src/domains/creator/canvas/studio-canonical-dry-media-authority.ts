@@ -1,8 +1,8 @@
-import { classifyStudioDryMediaCatalogIdV1 } from "../brush/studio-dry-media-anisotropic-grain-v1";
-import { studioCanonicalDryMediaEligibilityFailure } from "../studio-canonical-vnext-dry-media-eligibility";
+import { classifyStudioDryMediaCatalogIdV1 } from "../brush/studio-dry-media-anisotropic-grain";
+import { studioCanonicalDryMediaEligibilityFailure } from "../brush/canonical-dry-media-eligibility";
 
 import type { NormalizedStudioBrushDynamicsSettings } from "../brush/studio-brush-dynamics-types";
-import type { StudioDryMediaAnisotropicPresetIdV1 } from "../brush/studio-dry-media-anisotropic-grain-v1";
+import type { StudioDryMediaAnisotropicPresetIdV1 } from "../brush/studio-dry-media-anisotropic-grain";
 import type { DrawEl, El } from "../studio-element-model";
 import type {
   StudioCanonicalVNextDryMediaCanvasAuthority,

@@ -1,19 +1,19 @@
-import { STUDIO_INSPECTOR_LAYER_SPLIT_MIN_WIDTH } from "./studio-workspace-layout-metrics";
+import { STUDIO_INSPECTOR_LAYER_SPLIT_MIN_WIDTH } from "./project/workspace-layout-metrics";
 import { Suspense, useId, useMemo } from "react";
 
-import { isEffectivelyHidden } from "./studio-layers";
+import { isEffectivelyHidden } from "./layer/layers";
 import {
   resolveStudioFigmaSelectionLayoutMetrics,
   selectStudioFigmaDesignTargets,
-} from "./studio-selection-transform-advanced";
+} from "./selection/selection-transform-advanced";
 import { StudioPathBooleanPanel } from "./studio-page-lazy-ui";
 import {
   resolveStudioSelectMatchingOptions,
   selectStudioMatchingElementIds,
   type StudioSelectMatchingCriterion,
-} from "./studio-select-matching";
-import { createStudioInspectorTabA11y } from "./studio-inspector-tab-a11y";
-import { StudioFigmaDesignPanel } from "./StudioFigmaDesignPanel";
+} from "./workspace/select-matching";
+import { createStudioInspectorTabA11y } from "./inspector/inspector-tab-a11y";
+import { StudioFigmaDesignPanel } from "./StudioAutolayoutDesignPanel";
 import { StudioInspectorAsideShell } from "./StudioInspectorAsideShell";
 import { StudioInspectorContextRouteSync } from "./StudioInspectorContextRouteSync";
 import { StudioInspectorDrawingSection } from "./StudioInspectorDrawingSection";
@@ -22,7 +22,7 @@ import { StudioAiDrawingLayerLauncher } from "./ai/drawing-layer/StudioAiDrawing
 import { StudioInspectorMultiSelectionSection } from "./StudioInspectorMultiSelectionSection";
 import { StudioInspectorSelectionSection } from "./StudioInspectorSelectionSection";
 import { StudioInspectorUnselectedImageTools } from "./StudioInspectorUnselectedImageTools";
-import { StudioSelectionMatchingPanel } from "./StudioSelectionMatchingPanel";
+import { StudioSelectionMatchingPanel } from "./selection/StudioSelectionMatchingPanel";
 import { useStudioInspectorAsideModel } from "./useStudioInspectorAsideModel";
 
 import type { StudioInspectorAsideProps } from "./StudioInspectorAsideTypes";

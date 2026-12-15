@@ -60,7 +60,7 @@ REA MCP의 브라우저 검사로 공식 출력 가이드의 접근성 트리 25
 
 ## 2026-12-08 REA 추가 관찰 및 클린룸 내재화 검증
 
-2026-12-08 공개 페이지와 제작 동선 관찰 4건을 REA Evidence 원장에 추가 기록하고, 관찰된 기능 요구를 ToonStudio 자체 스토리 아틀리에(`apps/web/src/domains/creator/planning/plotr/`)와 일관성 소재 스트립(`apps/web/src/domains/creator/studio-cuttoon-editor/StudioConsistencyAssetStrip.tsx`)에 100% 클린룸으로 내재화했다.
+2026-12-08 공개 페이지와 제작 동선 관찰 4건을 REA Evidence 원장에 추가 기록하고, 관찰된 기능 요구를 ToonStudio 자체 스토리 아틀리에(`apps/web/src/domains/creator/planning/story-beats/`)와 일관성 소재 스트립(`apps/web/src/domains/creator/studio-cuttoon-editor/StudioConsistencyAssetStrip.tsx`)에 100% 클린룸으로 내재화했다.
 
 ### 2026-12-08 REA 관찰 Evidence ID
 

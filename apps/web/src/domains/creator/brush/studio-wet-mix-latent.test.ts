@@ -4,9 +4,9 @@
  */
 import { describe, expect, it } from "vitest";
 
-import { isLatentPigmentTableBaked } from "../brush-lab/pigment/latent-pigment-table";
-import { assertStudioRetouchWorkerRequest } from "../studio-retouch-worker-protocol";
-import { applyStudioRetouchWorkerRequest } from "../studio-retouch-worker-runtime";
+import { isLatentPigmentTableBaked } from "./stroke-sandbox/pigment/latent-pigment-table";
+import { assertStudioRetouchWorkerRequest } from "../workspace/retouch-worker-protocol";
+import { applyStudioRetouchWorkerRequest } from "../workspace/retouch-worker-runtime";
 
 import { wetMixStroke, type WetMixSettings } from "./studio-wet-mix";
 import { STUDIO_WET_MIX_MODELS } from "./studio-wet-mix-model";

@@ -13,7 +13,7 @@ import { r3c07StatusText } from "./studio-panel-extended-status-i18n";
 import { Eraser, PencilLine, Search, Shapes, Compass } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
 
-import { svgToDataUrl } from "./studio-characters";
+import { svgToDataUrl } from "./contracts/character-model";
 import {
   buildStudioSketchSearchGuidance,
   describeStudioSketchFeatures,
@@ -21,9 +21,9 @@ import {
   studioSketchStrokePath,
   type StudioSketchPoint,
   type StudioSketchStroke,
-} from "./studio-sketch-asset-recommend";
+} from "./workspace/sketch-asset-recommend";
 import { resolveStudioSketchFeatureSummary, resolveStudioSketchGuidance, resolveStudioSketchRecommendationReason } from "./status-i18n/studio-producer-error-i18n-sketch";
-import type { StudioUnifiedAssetItem } from "./studio-unified-asset-catalog";
+import type { StudioUnifiedAssetItem } from "./workspace/unified-asset-catalog";
 
 export interface StudioSketchAssetRecommendPanelProps {
   readonly items: readonly StudioUnifiedAssetItem[];

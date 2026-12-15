@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { studioToolHintPreview } from "../studio-tool-hint-preview-routing";
+import { studioToolHintPreview } from "../inspector/tool-hint-preview-routing";
 
 describe("Studio motion-coach semantic preview contract", () => {
   it.each([

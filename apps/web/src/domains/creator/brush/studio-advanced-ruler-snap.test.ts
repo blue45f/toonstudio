@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { snapStudioAdvancedRulerStrokePoint } from "../studio-advanced-ruler-snap";
+import { snapStudioAdvancedRulerStrokePoint } from "../workspace/advanced-ruler-snap";
 
 import type {
   StudioAdvancedRuler,
@@ -8,7 +8,7 @@ import type {
   StudioAuthoredCurveRuler,
   StudioAuthoredParallelRuler,
   StudioAuthoredRadialRuler,
-} from "../studio-advanced-ruler-document";
+} from "../workspace/advanced-ruler-document";
 
 const base = {
   name: "자",

@@ -55,7 +55,7 @@ import type {
   StudioBg3dLibrariesAuthority,
   StudioBg3dLibraryBlobReceipt,
 } from "./studio-bg3d-libraries-sqlite-opfs-authority";
-import type { StudioOpfsContentHash } from "../studio-opfs-asset-store";
+import type { StudioOpfsContentHash } from "../storage/opfs-asset-store";
 
 export type { Bg3dModelImportIngress, Bg3dModelImportSourceReceipt, StudioBg3dModelSourceSnapshot } from "./studio-bg3d-model-source-storage";
 

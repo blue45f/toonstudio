@@ -9,7 +9,7 @@ import { StudioNormalMapTransferProvider } from "./StudioNormalMapTransferProvid
 import { takeStudioShadingAssistRequest } from "./studio-shading-assist-open-request";
 
 import type { ImageEl } from "../studio-element-model";
-import type { StudioImageDataLike } from "../studio-filters";
+import type { StudioImageDataLike } from "../filter/filters";
 import type { StudioNormalMapTransferImage } from "./studio-normal-map-transfer-context";
 import type { NormalLightingResult } from "./studio-normal-lighting";
 import type { StudioShadingCommitOutcome, StudioShadingCommitRequest } from "./studio-shading-layer-commit-plan";

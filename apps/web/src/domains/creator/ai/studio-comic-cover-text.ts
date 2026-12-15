@@ -1,5 +1,5 @@
 import type { TextEl } from "../studio-element-model";
-import type { ScenarioPreviewItem } from "../studio-scenario-layout";
+import type { ScenarioPreviewItem } from "../workspace/scenario-layout";
 
 /** 원고 적용 트랜잭션에 제목을 보통 텍스트 객체로 추가한다. 이미지에 합성하지 않는다. */
 export function buildStudioComicCoverTextElements(scene: ScenarioPreviewItem, uid: () => string): TextEl[] {

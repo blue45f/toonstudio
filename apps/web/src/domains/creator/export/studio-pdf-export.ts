@@ -30,7 +30,7 @@ import {
 import { computeBookCoverGeometry, drawBookCover, loadBookCoverFonts } from "./studio-book-cover";
 import { buildBookPrintPdf } from "./studio-book-pdf-export";
 
-import type { WatermarkSettings } from "../studio-watermark";
+import type { WatermarkSettings } from "../publishing/watermark";
 import type { PdfPrintOptions, PrintPdfPage } from "./studio-pdf-print-export";
 import type {
   BookPdfPage,

@@ -4,7 +4,7 @@ import { captureLayerComp } from "../layer/studio-layer-comps";
 import { parseStudioLayerComps } from "../layer/studio-layer-comps-document";
 import { studioPageToCrdtPage } from "./studio-crdt-page-payload";
 import { STUDIO_CRDT_PAGE_MAX_BYTES } from "./studio-crdt-scene-schema";
-import { parseStudioProjectFile, serializeStudioProjectFile } from "../studio-project-file";
+import { parseStudioProjectFile, serializeStudioProjectFile } from "../project/project-file";
 
 function pageWithComp(layerCount: number) {
   return {

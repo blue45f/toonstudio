@@ -90,7 +90,7 @@ jobs:
             /scripts/build-wasm64-memory64.mjs
             /scripts/lib/wasm64-extended-suite-smoke.mjs
             /scripts/lib/wasm64-memory64-abi-adapter.mjs
-            /scripts/lib/wasm64-wave3-smoke.mjs
+            /scripts/lib/wasm64-smoke.mjs
             /scripts/studio-hokusai-wasm-release-contract.mjs
             /scripts/verify-studio-hokusai-wasm.mjs
             /tests/corpus/text/
@@ -1769,7 +1769,7 @@ jobs:
           apps/api/src/modules/admin-workspace/admin-workspace.integration.test.ts
           apps/api/src/modules/business-plan/business-plan.integration.test.ts
           apps/api/src/modules/community-participation/community-participation.repository.integration.test.ts
-          apps/api/src/modules/final-submission/final-submission.integration.test.ts
+          apps/api/src/modules/submission-review/final-submission.integration.test.ts
           apps/api/src/modules/admin/ai-operations/ai-operations.repository.integration.test.ts
           apps/api/src/modules/customer-support/customer-support.repository.integration.test.ts
           apps/api/src/modules/admin/admin-cloud-workboard.integration.test.ts

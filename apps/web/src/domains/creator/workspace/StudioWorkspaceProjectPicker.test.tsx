@@ -3,7 +3,7 @@ import { createRef, type ComponentProps } from "react";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createStudioProject } from "../studio-project-library-store";
+import { createStudioProject } from "../project/project-library-store";
 import { StudioWorkspaceProjectPicker } from "./StudioWorkspaceProjectPicker";
 
 vi.mock("@/shared/lib/i18n-bilingual-copy", () => ({ useBilingual: () => (ko: string) => ko }));

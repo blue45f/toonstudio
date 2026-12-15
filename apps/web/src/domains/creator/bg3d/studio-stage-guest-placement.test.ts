@@ -10,8 +10,8 @@ import {
   buildCharacterStageCast,
   createDefaultDuoSceneState,
   resolveDuoSceneActors,
-} from "../character-shaper/character-shaper-duo-scene";
-import { listCharacterSlotEntries } from "../character-shaper/character-shaper-catalog";
+} from "../character-platform/sculpt-workspace/character-sculpt-duo-scene";
+import { listCharacterSlotEntries } from "../character-platform/sculpt-workspace/character-sculpt-catalog";
 import { CAMERA_PRESETS } from "../vrm/studio-vrm-poser-catalogs";
 import { findPoseById } from "../vrm/studio-vrm-poser-helpers";
 import { findStudioStageActorCatalogEntry } from "./studio-stage-actor-catalog";

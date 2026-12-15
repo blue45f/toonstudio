@@ -9,8 +9,8 @@ import { createHash } from "node:crypto";
 
 import { buildStudioPackageArchiveBytes } from "../../studio-package-archive";
 import { createAvatarForgeState, sanitizeAvatarForgeState, type AvatarForgeState } from "../../vrm/studio-vrm-avatar-forge";
-import { createCharacterDocumentV2 } from "../document/character-document-v2";
-import { migrateCharacterDocumentV2ToV3, validateCharacterDocumentV3, type CharacterDocumentV3 } from "../document/character-document-v3";
+import { createCharacterDocumentV2 } from "../document/character-document";
+import { migrateCharacterDocumentV2ToV3, validateCharacterDocumentV3, type CharacterDocumentV3 } from "../document/character-document-document";
 import { addCharacterSurfaceInkStroke, createEmptyCharacterSurfaceInkDocument, type CharacterSurfaceInkStroke } from "../surface-ink/character-surface-ink";
 
 import type { CharacterPartPresetV1 } from "../presets/character-part-preset";

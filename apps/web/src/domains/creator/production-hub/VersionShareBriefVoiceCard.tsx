@@ -8,9 +8,9 @@ import { useI18n } from "@/shared/lib/i18n-core";
 import type {
   AdvisorySpecialistSwapId,
   VoicePresetId,
-} from "../fresh-ideas/fresh-ideas-skill-chaining-engine";
-import { publishPaceHandoffToFreshIdeas } from "../fresh-ideas/fresh-ideas-spark-pace-bridge";
-import { buildVersionShareBriefAndVoice } from "../fresh-ideas/studio-version-share-stage-handoff-brief";
+} from "../editorial-remix/advisory/advisory-voice-chain";
+import { publishPaceHandoffToFreshIdeas } from "../editorial-remix/pacing/spark-pace-motion-bridge";
+import { buildVersionShareBriefAndVoice } from "../editorial-remix/advisory/version-release-handoff-brief";
 import type { ResolvedVersionShare } from "./production-manuscript-version-share-api";
 
 export interface VersionShareBriefVoiceCardProps {

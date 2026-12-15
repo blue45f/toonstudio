@@ -21,7 +21,7 @@ const dist = path.resolve(process.env.TOONSTUDIO_LEGACY_BANNER_DIST_DIR ?? path.
 const output = path.resolve(process.env.TOONSTUDIO_LEGACY_BANNER_VERIFY_DIR
   ?? await mkdtemp(path.join(tmpdir(), "toonstudio-legacy-banner-")));
 await mkdir(output, { recursive: true });
-const fixturePath = path.join(root, "tests/corpus/studio/legacy-pigment-project-v2.json");
+const fixturePath = path.join(root, "tests/corpus/studio/legacy-pigment-project.json");
 const fixtureBytes = await readFile(fixturePath);
 const fixture = JSON.parse(fixtureBytes.toString());
 const original = fixture.payload.data.pagesList[0].elements;
@@ -30,7 +30,7 @@ const report = {
   sourceHead: execFileSync("git", ["rev-parse", "HEAD"], { cwd: root, encoding: "utf8" }).trim(),
   sourceFiles: await Promise.all([
     "apps/web/src/domains/creator/studio-cuttoon-editor/StudioCuttoonEditorView.tsx",
-    "scripts/verify-studio-legacy-pigment-banner.mjs", "tests/corpus/studio/legacy-pigment-project-v2.json",
+    "scripts/verify-studio-legacy-pigment-banner.mjs", "tests/corpus/studio/legacy-pigment-project.json",
   ].map(async (file) => ({ path: file, sha256: createHash("sha256").update(await readFile(path.join(root, file))).digest("hex") }))),
   runtimeIndexSha256: createHash("sha256").update(await readFile(path.join(dist, "index.html"))).digest("hex"),
   runtimeManifestSha256: createHash("sha256").update(await readFile(path.join(dist, ".vite/manifest.json"))).digest("hex"),

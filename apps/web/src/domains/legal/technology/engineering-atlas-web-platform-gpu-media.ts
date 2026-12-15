@@ -19,8 +19,8 @@ export const ENGINEERING_ATLAS_WEB_PLATFORM_GPU_MEDIA: readonly EngineeringAtlas
     ),
     background: [
       t(
-        "웹툰 채색 보조와 숏폼 오디오툰 영상 렌더링을 클라우드 GPU 서버에 맡기면 사용자 수에 비례해 서버 요금이 치솟습니다. apps/web/src/domains/creator/wasm64-gpu-media-pipeline/ 는 세 핵심 파이프라인을 브라우저 로컬로 옮겨 서버 비용 ₩0 구조를 구현했습니다(초기 진입 번들 정적 import 0 B).",
-        "Offloading webtoon shading assistance and short-form AudioToon video encoding to cloud GPUs scales server costs linearly with usage. apps/web/src/domains/creator/wasm64-gpu-media-pipeline/ moves three core pipelines into the browser at ₩0 server cost with zero static eager-graph impact.",
+        "웹툰 채색 보조와 숏폼 오디오툰 영상 렌더링을 클라우드 GPU 서버에 맡기면 사용자 수에 비례해 서버 요금이 치솟습니다. apps/web/src/domains/creator/wasm64/gpu-media-pipeline/ 는 세 핵심 파이프라인을 브라우저 로컬로 옮겨 서버 비용 ₩0 구조를 구현했습니다(초기 진입 번들 정적 import 0 B).",
+        "Offloading webtoon shading assistance and short-form AudioToon video encoding to cloud GPUs scales server costs linearly with usage. apps/web/src/domains/creator/wasm64/gpu-media-pipeline/ moves three core pipelines into the browser at ₩0 server cost with zero static eager-graph impact.",
       ),
       t(
         "① webgpu-cel-light-autoshader.ts는 @workgroup_size(16, 16) WGSL 컴퓨트 셰이더로 2.5D 선화 노멀·셀 음영 밴드, 림라이트, 망점 하프톤을 한 번에 계산하고, WebGPU를 지원하지 않는 기기용 결정적 CPU 폴백(runCelLightAutoshaderCpu)을 제공합니다. ② sab-zero-copy-worker-channel.ts는 SharedArrayBuffer + Atomics 기반 64비트 BigInt 오프셋 SoA 제로-카피 워커 채널을 구현하고, COOP/COEP 비격리 환경에서는 Transferable ArrayBuffer 패킷으로 자동 폴백합니다.",
@@ -80,7 +80,7 @@ export const ENGINEERING_ATLAS_WEB_PLATFORM_GPU_MEDIA: readonly EngineeringAtlas
           "16×16 워크그룹 WGSL 셰이더로 셀 밴드, 림라이트, 스크린톤을 생성하고, WebGPU 부재 시 동일 수식의 CPU 폴백을 실행합니다.",
           "Generates cel bands, rim lighting and halftone dots via a 16x16 WGSL compute pass with a deterministic CPU fallback.",
         ),
-        paths: ["apps/web/src/domains/creator/wasm64-gpu-media-pipeline/webgpu-cel-light-autoshader.ts"],
+        paths: ["apps/web/src/domains/creator/wasm64/gpu-media-pipeline/webgpu-cel-light-autoshader.ts"],
         route: "/studio",
       },
       {
@@ -89,7 +89,7 @@ export const ENGINEERING_ATLAS_WEB_PLATFORM_GPU_MEDIA: readonly EngineeringAtlas
           "64B 캐시라인 정렬 제어 블록과 BigInt 오프셋으로 워커 간 프레임을 전송하며, 비격리 환경에서는 Transferable 패킷으로 자동 전환합니다.",
           "Passes frames across workers via a 64B-aligned control block and BigInt offsets, falling back to Transferable envelopes without COI.",
         ),
-        paths: ["apps/web/src/domains/creator/wasm64-gpu-media-pipeline/sab-zero-copy-worker-channel.ts"],
+        paths: ["apps/web/src/domains/creator/wasm64/gpu-media-pipeline/sab-zero-copy-worker-channel.ts"],
       },
       {
         feature: t("WebCodecs 로컬 9:16·16:9 60fps 오디오툰 내보내기", "WebCodecs local 9:16 & 16:9 60 fps AudioToon exporter"),
@@ -98,8 +98,8 @@ export const ENGINEERING_ATLAS_WEB_PLATFORM_GPU_MEDIA: readonly EngineeringAtlas
           "Combines cut transitions, Ken Burns easing, balloon reveals and Wave-3 stereo PCM packets for zero-server-cost local encoding.",
         ),
         paths: [
-          "apps/web/src/domains/creator/wasm64-gpu-media-pipeline/webcodecs-local-audiotoon-exporter.ts",
-          "apps/web/src/domains/creator/wasm64-gpu-media-pipeline/webcodecs-audiotoon-timeline-mux.ts",
+          "apps/web/src/domains/creator/wasm64/gpu-media-pipeline/webcodecs-local-audiotoon-exporter.ts",
+          "apps/web/src/domains/creator/wasm64/gpu-media-pipeline/webcodecs-audiotoon-timeline-mux.ts",
         ],
       },
     ],
@@ -125,7 +125,7 @@ export const ENGINEERING_ATLAS_WEB_PLATFORM_GPU_MEDIA: readonly EngineeringAtlas
           "실제 sab-zero-copy-worker-channel.ts는 64바이트 캐시라인 정렬 제어 블록, 프레임 체크섬, 배치 송수신, 4 GiB 초과 BigInt 오프셋 검증도 함께 합니다.",
           "The production sab-zero-copy-worker-channel.ts also handles 64B control blocks, frame checksums, batched I/O and BigInt offset validation past 4 GiB.",
         ),
-        source: "apps/web/src/domains/creator/wasm64-gpu-media-pipeline/sab-zero-copy-worker-channel.ts",
+        source: "apps/web/src/domains/creator/wasm64/gpu-media-pipeline/sab-zero-copy-worker-channel.ts",
         verify: "types",
       },
     ],
@@ -179,17 +179,17 @@ export const ENGINEERING_ATLAS_WEB_PLATFORM_GPU_MEDIA: readonly EngineeringAtlas
       {
         value: "16×16 WGSL + CPU",
         label: t("2.5D 선화 셀, 림라이트, 하프톤 오토 셰이더 및 결정적 CPU 폴백", "2.5D lineart cel, rim-light & halftone shader + CPU fallback"),
-        source: "apps/web/src/domains/creator/wasm64-gpu-media-pipeline/webgpu-cel-light-autoshader.ts",
+        source: "apps/web/src/domains/creator/wasm64/gpu-media-pipeline/webgpu-cel-light-autoshader.ts",
       },
       {
         value: "64-bit BigInt SAB",
         label: t("64B 정렬 제로-카피 워커 채널 · 비격리 Transferable 폴백", "64B-aligned zero-copy worker channel with Transferable fallback"),
-        source: "apps/web/src/domains/creator/wasm64-gpu-media-pipeline/sab-zero-copy-worker-channel.ts",
+        source: "apps/web/src/domains/creator/wasm64/gpu-media-pipeline/sab-zero-copy-worker-channel.ts",
       },
       {
         value: "9:16 · 16:9 · ₩0",
         label: t("WebCodecs 60fps 로컬 오디오툰 내보내기 · 서버 렌더링 비용 ₩0", "WebCodecs 60 fps local AudioToon export at ₩0 server cost"),
-        source: "apps/web/src/domains/creator/wasm64-gpu-media-pipeline/webcodecs-local-audiotoon-exporter.ts",
+        source: "apps/web/src/domains/creator/wasm64/gpu-media-pipeline/webcodecs-local-audiotoon-exporter.ts",
       },
     ],
     reviewedAt: "2026-11-26",

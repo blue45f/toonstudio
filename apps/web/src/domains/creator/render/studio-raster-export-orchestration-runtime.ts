@@ -2,27 +2,27 @@ import { createStudioImageExportViewScopeTracker, type StudioImageExportViewScop
 import { runStudioImageLayerExport } from "../export/studio-image-layer-export-runtime";
 import type { StudioImageLayerExportOptions, StudioImageLayerExportResult } from "../export/studio-image-layer-export-contract";
 import { readStudioStageInDocumentView } from "../canvas/studio-stage-document-view";
-import { BrushStudioV6LegacyPigmentMigrationRequiredError, hasVisibleLegacyMixboxStrokes } from "../brush-lab/brush-studio-v6-legacy-pigment";
+import { BrushStudioV6LegacyPigmentMigrationRequiredError, hasVisibleLegacyMixboxStrokes } from "../brush/stroke-sandbox/brush-studio-legacy-pigment";
 import { studioPageCanvasWidth } from "../canvas/studio-page-canvas-size";
 import { beginStudioCaptureDiagnostics, type StudioCaptureDiagnostics } from "./studio-capture-diagnostics";
-import { confirmStudioDestructiveAction } from "../studio-destructive-action-preview";
+import { confirmStudioDestructiveAction } from "../workspace/destructive-action-preview";
 import {
   studioExportSplitChoiceRequest,
   studioExportSplitRequiredRequest,
-} from "../studio-destructive-command-catalog";
-import { normalizePageGrade, type PageGrade } from "../studio-page-grade";
+} from "../workspace/destructive-command-catalog";
+import { normalizePageGrade, type PageGrade } from "../project/page-grade";
 import { bakeStudioPageGradeIntoCanvas } from "./studio-page-grade-bake";
 
 import type { ExportFormat } from "../export/studio-export";
 import type { PresetExportResult, PresetSliceExportOptions } from "../export/studio-export-presets";
 import type { El } from "../studio-element-model";
-import type { PageState } from "../studio-page-state";
+import type { PageState } from "../project/page-state";
 import type {
   StudioRasterEncoded,
   StudioRasterInterchangeFormat,
 } from "./studio-raster-interchange";
 import type { StudioExportStageLike } from "../canvas/studio-stage-handle-types";
-import type { WatermarkSettings } from "../studio-watermark";
+import type { WatermarkSettings } from "../publishing/watermark";
 import { formatNumber } from "@toonstudio/core/format";
 
 export { bakeStudioPageGradeIntoCanvas, StudioPageGradeBakeUnavailableError } from "./studio-page-grade-bake";

@@ -7,7 +7,7 @@ import {
   endStudioPendingRasterRetouchGesture,
   normalizeStudioPendingRasterRetouchGesture,
   STUDIO_PENDING_RETOUCH_MAX_POINTS,
-} from "../studio-retouch-raster-gesture";
+} from "../workspace/retouch-raster-gesture";
 
 const frame = { x: 10, y: 20, width: 100, height: 200, rotation: 0 };
 

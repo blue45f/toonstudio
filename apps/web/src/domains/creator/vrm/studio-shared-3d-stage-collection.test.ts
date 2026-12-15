@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT } from "../bg3d/studio-bg3d-scene-document";
-import { createStudioShared3dSceneSessionFromElements } from "../studio-shared-3d-scene-bridge";
+import { createStudioShared3dSceneSessionFromElements } from "../workspace/shared-3d-scene-bridge";
 import { createStudioShared3dSceneSessionForStage } from "../runtime-leaves/studio-shared-3d-stage-session";
 import {
   createStudioShared3dStageCollectionDocument,
@@ -21,12 +21,12 @@ import {
   resolveStudioShared3dStageCollectionForBundle,
   serializeStudioShared3dStageCollectionDocument,
   studioShared3dStageEntryAsDocument,
-} from "../studio-shared-3d-stage-collection";
+} from "../workspace/shared-3d-stage-collection";
 import {
   STUDIO_SHARED_3D_STAGE_DOCUMENT_MAX_BYTES,
   createStudioShared3dStageDocument,
   type StudioShared3dStageElementSource,
-} from "../studio-shared-3d-stage-document";
+} from "../workspace/shared-3d-stage-document";
 import {
   createStudioVrmSceneDocument,
   normalizeStudioVrmSceneDocument,

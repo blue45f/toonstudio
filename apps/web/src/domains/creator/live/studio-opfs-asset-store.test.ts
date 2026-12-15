@@ -9,7 +9,7 @@ import {
   studioOpfsQuotaLevel,
   type StudioOpfsAssetStore,
   type StudioOpfsStorageEstimator,
-} from "../studio-opfs-asset-store";
+} from "../storage/opfs-asset-store";
 import {
   createStudioOpfsLegacyLocalStorageFileSystem,
   createStudioOpfsMemoryFileSystem,

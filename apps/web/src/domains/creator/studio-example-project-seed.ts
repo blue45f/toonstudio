@@ -14,19 +14,19 @@ import {
   EXAMPLE_PROJECT_ID,
   EXAMPLE_PROJECT_TITLE,
   buildExampleProjectPage,
-} from "./studio-example-project-content";
+} from "./workspace/example-project-content";
 import {
   createStudioProjectDocument,
   readStudioProjectDocuments,
-} from "./studio-project-document-store";
-import { MAX_PROJECTS } from "./studio-project-library-reader";
+} from "./project/project-document-store";
+import { MAX_PROJECTS } from "./project/project-library-reader";
 import {
   createStudioProject,
   markStudioProjectOpened,
   readStudioProjectLibrary,
   type StudioProjectLibraryEntry,
   type StudioProjectLibraryEventTarget,
-} from "./studio-project-library-store";
+} from "./project/project-library-store";
 
 /**
  * 신규 계정(기기) 예제 프로젝트 시딩.

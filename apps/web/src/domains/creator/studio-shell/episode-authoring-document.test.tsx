@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createPlanFromSampleScenario, applyToneVariationToPlan, updatePlanCut } from "./tooning-plus-allinone-engine";
+import { createPlanFromSampleScenario, applyToneVariationToPlan, updatePlanCut } from "./quick-episode-allinone-engine";
 import { parseEpisodeDocument, reduceEpisodeHistory, regenerateEpisodePlan, serializeEpisodeDocument } from "./episode-authoring-document";
 import { EpisodeDocumentToolbar } from "./EpisodeDocumentToolbar";
-import { TooningPlusAllInOneSection } from "./TooningPlusAllInOneSection";
+import { TooningPlusAllInOneSection } from "./QuickEpisodeAllInOneSection";
 
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 const initial = () => createPlanFromSampleScenario("regression-fantasy");

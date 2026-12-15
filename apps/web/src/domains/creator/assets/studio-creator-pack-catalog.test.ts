@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   STUDIO_CREATOR_PACK_CATALOG,
   findStudioCreatorPack,
-} from "../studio-creator-pack-catalog";
+} from "../workspace/creator-pack-catalog";
 
 describe("Studio Creator Pack catalog", () => {
   it("covers every requested cross-kind resource with unique ids", () => {

@@ -3,7 +3,7 @@ import { useState, type KeyboardEvent } from "react";
 
 import {
   studioShared3dCharacterWorldTransform,
-} from "../studio-shared-3d-scene-runtime";
+} from "../workspace/shared-3d-scene-runtime";
 
 import type { StudioBg3dSharedCharacterGroundingResult } from "./studio-bg3d-shared-character-grounding";
 import type {
@@ -11,7 +11,7 @@ import type {
   StudioShared3dCharacterSource,
   StudioShared3dCharacterStageTransform,
   StudioShared3dCharacterTransformCommitHandler,
-} from "../studio-shared-3d-scene-bridge";
+} from "../workspace/shared-3d-scene-bridge";
 
 import { cn } from "@/shared/lib/utils";
 

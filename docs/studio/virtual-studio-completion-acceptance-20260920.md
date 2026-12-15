@@ -158,7 +158,7 @@ commit's GitHub Linux x64 gate.
 Useful commands, with an explicitly owned dev origin and disposable database variables:
 
 ```sh
-pnpm exec vitest run apps/web/src/domains/creator/virtual-space apps/web/src/domains/creator/review-capture
+pnpm exec vitest run apps/web/src/domains/creator/virtual-space apps/web/src/domains/creator/review/capture
 pnpm run verify:studio-virtual-art
 node scripts/verify-virtual-studio-review.mjs
 node scripts/validate-virtual-studio-runtime.mjs

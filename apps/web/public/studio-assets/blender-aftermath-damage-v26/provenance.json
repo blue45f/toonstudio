@@ -3,7 +3,7 @@
   "createdAt": "2026-11-18",
   "creator": "ToonStudio",
   "license": "CC0-1.0",
-  "generator": "Blender 5.3.0 (scripts/blender/generate_aftermath_damage_v26.py · 3-Stage Prop Damage & Aftermath SHA-256 verified)",
+  "generator": "Blender 5.3.0 (scripts/blender/generate_aftermath_damage.py · 3-Stage Prop Damage & Aftermath SHA-256 verified)",
   "tool": "Blender 5.3.0",
   "blenderVersion": "5.3.0",
   "units": "meter",

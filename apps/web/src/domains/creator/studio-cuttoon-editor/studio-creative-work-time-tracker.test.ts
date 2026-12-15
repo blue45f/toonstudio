@@ -6,7 +6,7 @@ import {
   evaluateTrackerIdleStatus,
   formatWorkTimeDuration,
   recordCreativeActivity,
-} from "../studio-creative-work-time-tracker";
+} from "../workspace/creative-work-time-tracker";
 
 describe("studio-creative-work-time-tracker", () => {
   describe("Tracking active work time", () => {

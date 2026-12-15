@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { StudioInspectorDrawColorControls } from "../StudioInspectorUtilityPanels";
 import { createStudioUiPreferencesRepository } from "../studio-ui-preferences-sqlite";
-import { useStudioRecentColors } from "../useStudioRecentColors";
+import { useStudioRecentColors } from "../workspace/useStudioRecentColors";
 
 afterEach(cleanup);
 

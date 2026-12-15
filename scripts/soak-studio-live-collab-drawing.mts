@@ -75,7 +75,7 @@ import type {
   StudioLiveRoomEvent,
 } from "../apps/web/src/domains/creator/live/studio-live-collaboration-room";
 import type { StudioLiveTransport } from "../apps/web/src/domains/creator/live/studio-live-collaboration-transport";
-import type { StudioLocalDatabase } from "../apps/web/src/domains/creator/studio-local-database";
+import type { StudioLocalDatabase } from "../apps/web/src/domains/creator/workspace/local-database";
 
 const DEFAULT_DURATION_MS = 3 * 60 * 60 * 1_000; // 3 hours
 const DEFAULT_PEER_COUNT = 6;

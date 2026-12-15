@@ -1,5 +1,5 @@
-import { acquireStudioLocalDatabase } from "../studio-local-database-runtime";
-import type { StudioLocalDatabase } from "../studio-local-database";
+import { acquireStudioLocalDatabase } from "../workspace/local-database-runtime";
+import type { StudioLocalDatabase } from "../workspace/local-database";
 import { decodeProductionCreatePending, productionCreatePendingKey, PRODUCTION_CREATE_PENDING_NAMESPACE,
   type ProductionCreatePending, type ProductionCreateScope } from "./production-create-pending";
 

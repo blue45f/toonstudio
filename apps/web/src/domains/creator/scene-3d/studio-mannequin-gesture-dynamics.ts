@@ -40,7 +40,7 @@ import {
   computeStudioMannequinWorldJointPositions,
   stabilizeStudioMannequinCenterOfMass,
   type StudioMannequinJointLockMap,
-} from "./studio-mannequin-pro-kinematics";
+} from "./studio-mannequin-kinematics";
 
 function clamp(v: number, min: number, max: number): number {
   if (!Number.isFinite(v)) return 0;

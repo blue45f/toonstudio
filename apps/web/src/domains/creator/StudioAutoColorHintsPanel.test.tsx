@@ -13,7 +13,7 @@ import {
 import {
   createStudioAutoColorHintsDemoRequest,
   summarizeStudioAutoColorHintPlan,
-} from "./studio-auto-color-hints-summary";
+} from "./fill/auto-color-hints-summary";
 import { StudioAutoColorHintsPanel } from "./StudioAutoColorHintsPanel";
 
 function mockCanvas2dContext(context: CanvasRenderingContext2D | null) {

@@ -6,7 +6,7 @@ import {
   parseStudioCodecProviderManifest,
   type StudioCodecExecutionRequest,
   type StudioCodecProvider,
-} from "../studio-codec-provider-contract";
+} from "../workspace/codec-provider-contract";
 import {
   STUDIO_FIRST_PARTY_INK_CODEC_CLAIM_BOUNDARY,
   STUDIO_FIRST_PARTY_INK_CODEC_PROVIDERS,
@@ -19,7 +19,7 @@ import {
   decodeStudioInkMlTraceTransport,
   encodeStudioInkEnvelopeDocumentTransport,
   encodeStudioInkMlTraceTransport,
-} from "../studio-first-party-ink-codec-provider";
+} from "../workspace/first-party-ink-codec-provider";
 import {
   STUDIO_INKML_PROFILE,
   type StudioInkMlDocument,

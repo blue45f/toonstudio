@@ -4,7 +4,7 @@ import { lazyRetry } from "@/shared/lib/lazy-retry";
 
 const LazyStudioManualSpectaclePanel = lazyRetry(
   () =>
-    import("../interactive-manual-spectacle/StudioManualSpectaclePanel").then((module) => ({
+    import("../ip-valuation-guide/StudioManualShowcasePanel").then((module) => ({
       default: module.StudioManualSpectaclePanel,
     })),
   "StudioManualSpectaclePanel",

@@ -7,7 +7,7 @@ import {
   validateStudioAnimaticDocument,
   type StudioAnimaticDocument,
   type StudioAnimaticPageLike,
-} from "../studio-animatic-timeline";
+} from "../timeline/animatic-timeline";
 import { drawStudioAnimaticFrame } from "./studio-animatic-renderer";
 import { createStudioAnimaticWorkspace } from "./studio-animatic-workspace";
 import { resolveStudioAnimaticError } from "../status-i18n/studio-producer-error-i18n";

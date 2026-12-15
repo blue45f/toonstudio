@@ -133,7 +133,7 @@
   - `apps/web/src/domains/creator/scene-3d/StudioMannequinPoserHeaderActions.tsx`
   - `apps/web/src/domains/creator/scene-3d/StudioMannequinRotationControls.tsx`
   - `apps/web/src/domains/creator/lift3d/StudioLift3dPage.tsx` & `StudioLift3dUi.tsx` & 신규 `studio-lift3d-sample-presets.ts`
-  - `apps/web/src/domains/creator/studio-3d-ui/studio-3d-illustrated-chrome.css` & `CharacterShaperEditorLoading.tsx`
+  - `apps/web/src/domains/creator/scene-3d/viewport-ui/studio-3d-illustrated-chrome.css` & `CharacterShaperEditorLoading.tsx`
   - `apps/web/src/domains/creator/studio-shell/StudioSpecialistSuiteBar.tsx`
 - **설계**:
   1. `/studio/poser`: 사용자 노출 문구에서 `"SQLite"` 내부 용어를 제거해 `"포즈 보관함 불러오는 중"` / `"포즈 저장 중"`으로 순화하고, 머리글 액션(`size: "md"` / `min-h-11`), 6개 우측 탭(`min-h-11`), 좌하단 회전 패드(`size-11`), 렌즈·솔버 칩(`min-h-11`), 히스토리 버튼(`min-h-11`)을 전수 규격화하며 하드코딩 HEX 색상을 시맨틱 토큰으로 교체한다.

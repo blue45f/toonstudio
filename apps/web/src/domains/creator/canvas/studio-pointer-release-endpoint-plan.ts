@@ -14,8 +14,8 @@ import { resolveStudioBrushReleasePressure } from "../brush/studio-brush-velocit
 import { studioInkFallbackPressure } from "../brush/studio-ink-pressure-model";
 import {
   normalizeCalligraphyStylusInput,
-} from "../studio-brush";
-import { normalizeStudioPersistedPointerChannels } from "../studio-persisted-pointer-channels";
+} from "../brush/brush";
+import { normalizeStudioPersistedPointerChannels } from "../workspace/persisted-pointer-channels";
 
 import type { DrawEl } from "../studio-element-model";
 

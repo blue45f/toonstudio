@@ -14,7 +14,7 @@
     "apps/web/src/domains/creator/bg3d/StudioBg3dMobileViewportToolbar.tsx": "93f5b6dc4f7f867a9275c820db6a4545eca9498c6d792a83919f2f34e877b2f0",
     "apps/web/src/domains/creator/bg3d/studio-3d-ergonomics-and-recovery.test.tsx": "11c5d0a4d6d1bca45c75f498a01c701c108c67a5c634a02da893fa6bedeeebb6",
     "apps/web/src/domains/creator/lettering/StudioSmartBubbleCharacterPanel.tsx": "4f481919332b7668d0ecc18b6a8d1f2f7c0b5b8d4993ccaa42d01e0a0b9e3f0e",
-    "apps/web/src/domains/creator/production-hub/GrandAtelierWave1.test.tsx": "214d0049d298b9e15b9386688c5f22c3500dbc990e7b2d6c7118854507218c2a",
+    "apps/web/src/domains/creator/production-hub/GrandAtelier.test.tsx": "214d0049d298b9e15b9386688c5f22c3500dbc990e7b2d6c7118854507218c2a",
     "apps/web/src/domains/creator/studio-cuttoon-editor/StudioShareAndInviteDialog.test.tsx": "627f9406262f0eec527a48fb059a546e28a7b404b250191e8f38de8ab230499d",
     "apps/web/src/domains/creator/studio-cuttoon-editor/StudioShareAndInviteDialog.tsx": "6437a76ae85a574b18a9c4b1aab87764278b5031c6714ecbeffd63924cf63eef"
   },
@@ -52,7 +52,7 @@
     "pendingTests": 0,
     "fileList": [
       "apps/api/src/modules/studio-ai/studio-ai-comic-director.contract.test.ts",
-      "apps/web/src/domains/creator/StudioScenarioAutoLayoutPanel.test.tsx",
+      "apps/web/src/domains/creator/workspace/StudioScenarioAutoLayoutPanel.test.tsx",
       "apps/web/src/domains/creator/ai/StudioAiComicDirectorPanel.test.tsx",
       "apps/web/src/domains/creator/ai/StudioAiEpisodeProductionGateway.test.tsx",
       "apps/web/src/domains/creator/ai/StudioAiEpisodeProductionModal.test.tsx",
@@ -62,7 +62,7 @@
       "apps/web/src/domains/creator/ai/StudioAiToolPopoverBody.production.test.ts",
       "apps/web/src/domains/creator/ai/__tests__/StudioStoryWorkspace.lifecycle.test.tsx",
       "apps/web/src/domains/creator/ai/__tests__/StudioStoryWorkspace.test.tsx",
-      "apps/web/src/domains/creator/ai/__tests__/creator-plus-suite.test.tsx",
+      "apps/web/src/domains/creator/ai/__tests__/creator-suite.test.tsx",
       "apps/web/src/domains/creator/ai/__tests__/story-document-export.test.ts",
       "apps/web/src/domains/creator/ai/__tests__/story-workspace-ai.test.ts",
       "apps/web/src/domains/creator/ai/__tests__/useStoryCanvasConnection.test.tsx",
@@ -77,7 +77,7 @@
       "apps/web/src/domains/creator/bg3d/StudioBg3dAdvancedWorkbenchHub.test.tsx",
       "apps/web/src/domains/creator/bg3d/StudioBg3dCharacterShotPanel.test.tsx",
       "apps/web/src/domains/creator/bg3d/StudioBg3dMobileViewportToolbar.test.tsx",
-      "apps/web/src/domains/creator/bg3d/StudioBg3dShaperCharacterStudioPanel.test.tsx",
+      "apps/web/src/domains/creator/bg3d/StudioBg3dSculptCharacterStudioPanel.test.tsx",
       "apps/web/src/domains/creator/bg3d/StudioBg3dViewPanel.lens.test.tsx",
       "apps/web/src/domains/creator/bg3d/studio-3d-ergonomics-and-recovery.test.tsx",
       "apps/web/src/domains/creator/bg3d/studio-bg3d-character-composition.test.ts",
@@ -85,13 +85,13 @@
       "apps/web/src/domains/creator/lettering/__tests__/StudioSmartBubbleCharacterPanel.insertion.test.tsx",
       "apps/web/src/domains/creator/lettering/__tests__/studio-smart-editor-insertion.test.ts",
       "apps/web/src/domains/creator/lettering/__tests__/studio-smart-editor-magic-suite.test.tsx",
-      "apps/web/src/domains/creator/production-hub/GrandAtelierWave1.test.tsx",
-      "apps/web/src/domains/creator/studio-cuttoon-edit/storyboard-story-import.test.ts",
+      "apps/web/src/domains/creator/production-hub/GrandAtelier.test.tsx",
+      "apps/web/src/domains/creator/cuttoon-edit/storyboard-story-import.test.ts",
       "apps/web/src/domains/creator/studio-cuttoon-editor/StudioScenarioCandidateDesk.test.tsx",
       "apps/web/src/domains/creator/studio-cuttoon-editor/StudioShareAndInviteDialog.test.tsx",
       "apps/web/src/domains/creator/studio-router/studio-ai-comic-director-route.test.ts",
       "apps/web/src/domains/creator/studio-shell/episode-authoring-document.test.tsx",
-      "apps/web/src/domains/creator/studio-shell/tooning-plus-allinone.test.tsx"
+      "apps/web/src/domains/creator/studio-shell/quick-episode-allinone.test.tsx"
     ]
   },
   "integrity": {
@@ -289,7 +289,7 @@
               "605b901a08307f8748732a7f2ca03c8350f15c0d177d1ba1f1547d44cfdbb927"
             ],
             [
-              "apps/web/src/domains/creator/StudioMinimapViewportBox.tsx",
+              "apps/web/src/domains/creator/canvas/StudioMinimapViewportBox.tsx",
               "b564a7af374177505718a8853b97e67f5ac4f5ed1743f3ddc0e4f64dbc44f0b8"
             ],
             [
@@ -681,27 +681,27 @@
               "8a3d46a62c6d728cb0241bafd8bea2132de9d9e279d285a4bf8520f0e0ca5794"
             ],
             [
-              "apps/web/src/domains/creator/studio-bg-remove.ts",
+              "apps/web/src/domains/creator/workspace/bg-remove.ts",
               "3dc8d671d523c6fdfb363a1bfbcd1f6d934c61925af22e25b05274ef63473d9a"
             ],
             [
-              "apps/web/src/domains/creator/studio-capture-readiness.ts",
+              "apps/web/src/domains/creator/workspace/capture-readiness.ts",
               "da414baca8fd96c895ce3932cc40559613f004d3009e670bf29ffde2c5be76ad"
             ],
             [
-              "apps/web/src/domains/creator/studio-cuttoon-edit/studio-host-view-and-resize-helpers.ts",
+              "apps/web/src/domains/creator/cuttoon-edit/studio-host-view-and-resize-helpers.ts",
               "7f04651c5e5dab87008b3551b6481e33531b58bb26ad01fb23d57265e4f9ad20"
             ],
             [
-              "apps/web/src/domains/creator/studio-cuttoon-edit/studio-host-wave5-project-save-export-helpers.ts",
+              "apps/web/src/domains/creator/cuttoon-edit/studio-host-project-save-export-helpers.ts",
               "3acbb4f053c80428f30f4a0a4206d2a536d31c5a1bbda15cf30c03a275461aff"
             ],
             [
-              "apps/web/src/domains/creator/studio-cuttoon-edit/studio-host-wave6-content-insert-helpers.ts",
+              "apps/web/src/domains/creator/cuttoon-edit/studio-host-content-insert-helpers.ts",
               "ac215f2714c91b0f30ad36d56e8303ceac0f4f6089b1e00430455c8c3bf745f1"
             ],
             [
-              "apps/web/src/domains/creator/studio-cuttoon-edit/studio-host-wave6-ui-effects-and-resize-helpers.ts",
+              "apps/web/src/domains/creator/cuttoon-edit/studio-host-ui-effects-and-resize-helpers.ts",
               "4c100e72bff60bb207c84f253a5f98049f52ca6c9c921127c1891028e987fb4d"
             ],
             [
@@ -745,15 +745,15 @@
               "1c5d78b539a4cfe219f67e487a447ee9fe6864a69ba85765a62df57077be102b"
             ],
             [
-              "apps/web/src/domains/creator/studio-line-cleanup.ts",
+              "apps/web/src/domains/creator/workspace/line-cleanup.ts",
               "b2766c909af3c9b579bfdedb1e7c21354d6f0e2d0ccbc1c7bcfe1a26483b1ff0"
             ],
             [
-              "apps/web/src/domains/creator/studio-onnx-foreground.ts",
+              "apps/web/src/domains/creator/wasm64/onnx-foreground.ts",
               "7fb4ea40c669cce7db7063b519150422af39bc6f0fc1c7eb9e1ca5d228d51c76"
             ],
             [
-              "apps/web/src/domains/creator/studio-page-state.ts",
+              "apps/web/src/domains/creator/project/page-state.ts",
               "85dcb37ef83ce2fb86bab45ad7d0ebbc638da7970ad7bd28a303e5fbd7e2ed39"
             ],
             [
@@ -761,19 +761,19 @@
               "8c0fd1c6f47bd6966a94149943b08e80304f4e4308e16af57208c88b8ac0af2d"
             ],
             [
-              "apps/web/src/domains/creator/studio-page-tool-transition-boundary.test.ts",
+              "apps/web/src/domains/creator/project/page-tool-transition-boundary.test.ts",
               "b625b5db773fe5f78032e14e69829874d78b0bd840a3fa3d583cd00b2146e3ab"
             ],
             [
-              "apps/web/src/domains/creator/studio-pages.ts",
+              "apps/web/src/domains/creator/workspace/pages.ts",
               "6d89ae266588903e4765b76d35682047e894953c776133f055eb93bae6730424"
             ],
             [
-              "apps/web/src/domains/creator/studio-project-document.ts",
+              "apps/web/src/domains/creator/project/project-document.ts",
               "13f73b4d4bd477369b410bb333088d6b50461d3063c6d0a233db10f5bd00e798"
             ],
             [
-              "apps/web/src/domains/creator/studio-project-file.ts",
+              "apps/web/src/domains/creator/project/project-file.ts",
               "dbcebfe6e73c6b76b09095490ef537a9f2e5d6cb997413c7ecb30663e799fcb4"
             ],
             [
@@ -781,7 +781,7 @@
               "2651b7251f8e81c7688cf6607a6febbf2bd672e062d1093d40401068ab04b60d"
             ],
             [
-              "apps/web/src/domains/creator/studio-project-thumbnail.ts",
+              "apps/web/src/domains/creator/project/project-thumbnail.ts",
               "a66e3ca625daced4d592e7858f548d807bfd797d6b82e8f8184ea1a7c6c82e16"
             ],
             [
@@ -809,15 +809,15 @@
               "a3a5567e072d8cda33b695dfcd878f8836888175fe59a149686666893d553341"
             ],
             [
-              "apps/web/src/domains/creator/studio-tool-belt-content-boundary.test.ts",
+              "apps/web/src/domains/creator/workspace/tool-belt-content-boundary.test.ts",
               "77260c571bbd326afbd081fe45c0e5320b8ca137204cddd8c3c204a47951cb09"
             ],
             [
-              "apps/web/src/domains/creator/studio-work-asset-render-projection.ts",
+              "apps/web/src/domains/creator/project/work-asset-render-projection.ts",
               "b97b75088fd02775243ea6713201c0f73353b9feca029fad5a907e30ab5d55bc"
             ],
             [
-              "apps/web/src/domains/creator/use-studio-raster-source-presentation.ts",
+              "apps/web/src/domains/creator/render/use-studio-raster-source-presentation.ts",
               "0cf5a0c6094053c7ff11f5471e53470f7f34aa70e1610cf479daab823d58a66a"
             ],
             [
@@ -1029,7 +1029,7 @@
               "605b901a08307f8748732a7f2ca03c8350f15c0d177d1ba1f1547d44cfdbb927"
             ],
             [
-              "apps/web/src/domains/creator/StudioMinimapViewportBox.tsx",
+              "apps/web/src/domains/creator/canvas/StudioMinimapViewportBox.tsx",
               "b564a7af374177505718a8853b97e67f5ac4f5ed1743f3ddc0e4f64dbc44f0b8"
             ],
             [
@@ -1421,27 +1421,27 @@
               "8a3d46a62c6d728cb0241bafd8bea2132de9d9e279d285a4bf8520f0e0ca5794"
             ],
             [
-              "apps/web/src/domains/creator/studio-bg-remove.ts",
+              "apps/web/src/domains/creator/workspace/bg-remove.ts",
               "3dc8d671d523c6fdfb363a1bfbcd1f6d934c61925af22e25b05274ef63473d9a"
             ],
             [
-              "apps/web/src/domains/creator/studio-capture-readiness.ts",
+              "apps/web/src/domains/creator/workspace/capture-readiness.ts",
               "da414baca8fd96c895ce3932cc40559613f004d3009e670bf29ffde2c5be76ad"
             ],
             [
-              "apps/web/src/domains/creator/studio-cuttoon-edit/studio-host-view-and-resize-helpers.ts",
+              "apps/web/src/domains/creator/cuttoon-edit/studio-host-view-and-resize-helpers.ts",
               "7f04651c5e5dab87008b3551b6481e33531b58bb26ad01fb23d57265e4f9ad20"
             ],
             [
-              "apps/web/src/domains/creator/studio-cuttoon-edit/studio-host-wave5-project-save-export-helpers.ts",
+              "apps/web/src/domains/creator/cuttoon-edit/studio-host-project-save-export-helpers.ts",
               "3acbb4f053c80428f30f4a0a4206d2a536d31c5a1bbda15cf30c03a275461aff"
             ],
             [
-              "apps/web/src/domains/creator/studio-cuttoon-edit/studio-host-wave6-content-insert-helpers.ts",
+              "apps/web/src/domains/creator/cuttoon-edit/studio-host-content-insert-helpers.ts",
               "ac215f2714c91b0f30ad36d56e8303ceac0f4f6089b1e00430455c8c3bf745f1"
             ],
             [
-              "apps/web/src/domains/creator/studio-cuttoon-edit/studio-host-wave6-ui-effects-and-resize-helpers.ts",
+              "apps/web/src/domains/creator/cuttoon-edit/studio-host-ui-effects-and-resize-helpers.ts",
               "4c100e72bff60bb207c84f253a5f98049f52ca6c9c921127c1891028e987fb4d"
             ],
             [
@@ -1485,15 +1485,15 @@
               "1c5d78b539a4cfe219f67e487a447ee9fe6864a69ba85765a62df57077be102b"
             ],
             [
-              "apps/web/src/domains/creator/studio-line-cleanup.ts",
+              "apps/web/src/domains/creator/workspace/line-cleanup.ts",
               "b2766c909af3c9b579bfdedb1e7c21354d6f0e2d0ccbc1c7bcfe1a26483b1ff0"
             ],
             [
-              "apps/web/src/domains/creator/studio-onnx-foreground.ts",
+              "apps/web/src/domains/creator/wasm64/onnx-foreground.ts",
               "7fb4ea40c669cce7db7063b519150422af39bc6f0fc1c7eb9e1ca5d228d51c76"
             ],
             [
-              "apps/web/src/domains/creator/studio-page-state.ts",
+              "apps/web/src/domains/creator/project/page-state.ts",
               "85dcb37ef83ce2fb86bab45ad7d0ebbc638da7970ad7bd28a303e5fbd7e2ed39"
             ],
             [
@@ -1501,19 +1501,19 @@
               "8c0fd1c6f47bd6966a94149943b08e80304f4e4308e16af57208c88b8ac0af2d"
             ],
             [
-              "apps/web/src/domains/creator/studio-page-tool-transition-boundary.test.ts",
+              "apps/web/src/domains/creator/project/page-tool-transition-boundary.test.ts",
               "b625b5db773fe5f78032e14e69829874d78b0bd840a3fa3d583cd00b2146e3ab"
             ],
             [
-              "apps/web/src/domains/creator/studio-pages.ts",
+              "apps/web/src/domains/creator/workspace/pages.ts",
               "6d89ae266588903e4765b76d35682047e894953c776133f055eb93bae6730424"
             ],
             [
-              "apps/web/src/domains/creator/studio-project-document.ts",
+              "apps/web/src/domains/creator/project/project-document.ts",
               "13f73b4d4bd477369b410bb333088d6b50461d3063c6d0a233db10f5bd00e798"
             ],
             [
-              "apps/web/src/domains/creator/studio-project-file.ts",
+              "apps/web/src/domains/creator/project/project-file.ts",
               "dbcebfe6e73c6b76b09095490ef537a9f2e5d6cb997413c7ecb30663e799fcb4"
             ],
             [
@@ -1521,7 +1521,7 @@
               "2651b7251f8e81c7688cf6607a6febbf2bd672e062d1093d40401068ab04b60d"
             ],
             [
-              "apps/web/src/domains/creator/studio-project-thumbnail.ts",
+              "apps/web/src/domains/creator/project/project-thumbnail.ts",
               "a66e3ca625daced4d592e7858f548d807bfd797d6b82e8f8184ea1a7c6c82e16"
             ],
             [
@@ -1549,15 +1549,15 @@
               "a3a5567e072d8cda33b695dfcd878f8836888175fe59a149686666893d553341"
             ],
             [
-              "apps/web/src/domains/creator/studio-tool-belt-content-boundary.test.ts",
+              "apps/web/src/domains/creator/workspace/tool-belt-content-boundary.test.ts",
               "77260c571bbd326afbd081fe45c0e5320b8ca137204cddd8c3c204a47951cb09"
             ],
             [
-              "apps/web/src/domains/creator/studio-work-asset-render-projection.ts",
+              "apps/web/src/domains/creator/project/work-asset-render-projection.ts",
               "b97b75088fd02775243ea6713201c0f73353b9feca029fad5a907e30ab5d55bc"
             ],
             [
-              "apps/web/src/domains/creator/use-studio-raster-source-presentation.ts",
+              "apps/web/src/domains/creator/render/use-studio-raster-source-presentation.ts",
               "0cf5a0c6094053c7ff11f5471e53470f7f34aa70e1610cf479daab823d58a66a"
             ],
             [
@@ -1767,7 +1767,7 @@
                 "605b901a08307f8748732a7f2ca03c8350f15c0d177d1ba1f1547d44cfdbb927"
               ],
               [
-                "apps/web/src/domains/creator/StudioMinimapViewportBox.tsx",
+                "apps/web/src/domains/creator/canvas/StudioMinimapViewportBox.tsx",
                 "b564a7af374177505718a8853b97e67f5ac4f5ed1743f3ddc0e4f64dbc44f0b8"
               ],
               [
@@ -2159,27 +2159,27 @@
                 "8a3d46a62c6d728cb0241bafd8bea2132de9d9e279d285a4bf8520f0e0ca5794"
               ],
               [
-                "apps/web/src/domains/creator/studio-bg-remove.ts",
+                "apps/web/src/domains/creator/workspace/bg-remove.ts",
                 "3dc8d671d523c6fdfb363a1bfbcd1f6d934c61925af22e25b05274ef63473d9a"
               ],
               [
-                "apps/web/src/domains/creator/studio-capture-readiness.ts",
+                "apps/web/src/domains/creator/workspace/capture-readiness.ts",
                 "da414baca8fd96c895ce3932cc40559613f004d3009e670bf29ffde2c5be76ad"
               ],
               [
-                "apps/web/src/domains/creator/studio-cuttoon-edit/studio-host-view-and-resize-helpers.ts",
+                "apps/web/src/domains/creator/cuttoon-edit/studio-host-view-and-resize-helpers.ts",
                 "7f04651c5e5dab87008b3551b6481e33531b58bb26ad01fb23d57265e4f9ad20"
               ],
               [
-                "apps/web/src/domains/creator/studio-cuttoon-edit/studio-host-wave5-project-save-export-helpers.ts",
+                "apps/web/src/domains/creator/cuttoon-edit/studio-host-project-save-export-helpers.ts",
                 "3acbb4f053c80428f30f4a0a4206d2a536d31c5a1bbda15cf30c03a275461aff"
               ],
               [
-                "apps/web/src/domains/creator/studio-cuttoon-edit/studio-host-wave6-content-insert-helpers.ts",
+                "apps/web/src/domains/creator/cuttoon-edit/studio-host-content-insert-helpers.ts",
                 "ac215f2714c91b0f30ad36d56e8303ceac0f4f6089b1e00430455c8c3bf745f1"
               ],
               [
-                "apps/web/src/domains/creator/studio-cuttoon-edit/studio-host-wave6-ui-effects-and-resize-helpers.ts",
+                "apps/web/src/domains/creator/cuttoon-edit/studio-host-ui-effects-and-resize-helpers.ts",
                 "4c100e72bff60bb207c84f253a5f98049f52ca6c9c921127c1891028e987fb4d"
               ],
               [
@@ -2223,15 +2223,15 @@
                 "1c5d78b539a4cfe219f67e487a447ee9fe6864a69ba85765a62df57077be102b"
               ],
               [
-                "apps/web/src/domains/creator/studio-line-cleanup.ts",
+                "apps/web/src/domains/creator/workspace/line-cleanup.ts",
                 "b2766c909af3c9b579bfdedb1e7c21354d6f0e2d0ccbc1c7bcfe1a26483b1ff0"
               ],
               [
-                "apps/web/src/domains/creator/studio-onnx-foreground.ts",
+                "apps/web/src/domains/creator/wasm64/onnx-foreground.ts",
                 "7fb4ea40c669cce7db7063b519150422af39bc6f0fc1c7eb9e1ca5d228d51c76"
               ],
               [
-                "apps/web/src/domains/creator/studio-page-state.ts",
+                "apps/web/src/domains/creator/project/page-state.ts",
                 "85dcb37ef83ce2fb86bab45ad7d0ebbc638da7970ad7bd28a303e5fbd7e2ed39"
               ],
               [
@@ -2239,19 +2239,19 @@
                 "8c0fd1c6f47bd6966a94149943b08e80304f4e4308e16af57208c88b8ac0af2d"
               ],
               [
-                "apps/web/src/domains/creator/studio-page-tool-transition-boundary.test.ts",
+                "apps/web/src/domains/creator/project/page-tool-transition-boundary.test.ts",
                 "b625b5db773fe5f78032e14e69829874d78b0bd840a3fa3d583cd00b2146e3ab"
               ],
               [
-                "apps/web/src/domains/creator/studio-pages.ts",
+                "apps/web/src/domains/creator/workspace/pages.ts",
                 "6d89ae266588903e4765b76d35682047e894953c776133f055eb93bae6730424"
               ],
               [
-                "apps/web/src/domains/creator/studio-project-document.ts",
+                "apps/web/src/domains/creator/project/project-document.ts",
                 "13f73b4d4bd477369b410bb333088d6b50461d3063c6d0a233db10f5bd00e798"
               ],
               [
-                "apps/web/src/domains/creator/studio-project-file.ts",
+                "apps/web/src/domains/creator/project/project-file.ts",
                 "dbcebfe6e73c6b76b09095490ef537a9f2e5d6cb997413c7ecb30663e799fcb4"
               ],
               [
@@ -2259,7 +2259,7 @@
                 "2651b7251f8e81c7688cf6607a6febbf2bd672e062d1093d40401068ab04b60d"
               ],
               [
-                "apps/web/src/domains/creator/studio-project-thumbnail.ts",
+                "apps/web/src/domains/creator/project/project-thumbnail.ts",
                 "a66e3ca625daced4d592e7858f548d807bfd797d6b82e8f8184ea1a7c6c82e16"
               ],
               [
@@ -2287,15 +2287,15 @@
                 "a3a5567e072d8cda33b695dfcd878f8836888175fe59a149686666893d553341"
               ],
               [
-                "apps/web/src/domains/creator/studio-tool-belt-content-boundary.test.ts",
+                "apps/web/src/domains/creator/workspace/tool-belt-content-boundary.test.ts",
                 "77260c571bbd326afbd081fe45c0e5320b8ca137204cddd8c3c204a47951cb09"
               ],
               [
-                "apps/web/src/domains/creator/studio-work-asset-render-projection.ts",
+                "apps/web/src/domains/creator/project/work-asset-render-projection.ts",
                 "b97b75088fd02775243ea6713201c0f73353b9feca029fad5a907e30ab5d55bc"
               ],
               [
-                "apps/web/src/domains/creator/use-studio-raster-source-presentation.ts",
+                "apps/web/src/domains/creator/render/use-studio-raster-source-presentation.ts",
                 "0cf5a0c6094053c7ff11f5471e53470f7f34aa70e1610cf479daab823d58a66a"
               ],
               [

@@ -5,7 +5,7 @@
  * ids and commit the returned page array as one undo step. Locked elements are skippable
  * (fail-closed for that id) and no-op inputs return the original pages reference.
  */
-import { isEffectivelyLocked } from "../studio-layers";
+import { isEffectivelyLocked } from "../layer/layers";
 
 import {
   isDialogueElement,

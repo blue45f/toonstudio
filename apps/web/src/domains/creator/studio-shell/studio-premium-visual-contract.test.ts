@@ -13,7 +13,7 @@ const canvasMethods = readFileSync(
   "utf8",
 );
 const canvasCss = readFileSync(
-  new URL("../studio-cuttoon-editor/studio-cinematic-canvas-v4.css", import.meta.url),
+  new URL("../studio-cuttoon-editor/studio-cinematic-canvas.css", import.meta.url),
   "utf8",
 );
 const canvasStartDockCss = readFileSync(

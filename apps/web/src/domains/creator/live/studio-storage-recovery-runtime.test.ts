@@ -12,7 +12,7 @@ import {
   reportStudioAutosaveFailure,
   reportStudioSaveAuthorityDegraded,
   resetStudioStorageRecoveryRuntime,
-} from "../studio-storage-recovery-runtime";
+} from "../storage/storage-recovery-runtime";
 
 import type { StudioOpfsRecoveryRuntime } from "../studio-opfs-recovery-runtime";
 
@@ -62,7 +62,7 @@ describe("studio storage recovery runtime — no silent save failure", () => {
 
   it("does not treat a follower-tab lease as a failed save", async () => {
     install(createFakeRuntime(async () => ({ removedPaths: [], freedBytes: 0 })));
-    const { StudioAutosaveDocumentBusyError } = await import("../studio-autosave-opfs-session");
+    const { StudioAutosaveDocumentBusyError } = await import("../storage/autosave-opfs-session");
 
     await reportStudioAutosaveFailure(new StudioAutosaveDocumentBusyError());
     reportStudioSaveAuthorityDegraded(new StudioAutosaveDocumentBusyError());
@@ -224,7 +224,7 @@ describe("studio storage recovery runtime — no silent save failure", () => {
   });
 
   it("recognizes wrapped StudioAutosaveDurabilityError and SQLite worker quota errors", async () => {
-    const { StudioAutosaveDurabilityError } = await import("../studio-autosave-opfs-error");
+    const { StudioAutosaveDurabilityError } = await import("../storage/autosave-opfs-error");
     const opfsQuota = new DOMException(
       "FileSystemWritableFileStream::write() failed",
       "QuotaExceededError",

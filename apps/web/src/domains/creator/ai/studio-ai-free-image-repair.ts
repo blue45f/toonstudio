@@ -13,7 +13,7 @@
 import {
   generateStudioServerFreeImage,
   STUDIO_SERVER_FREE_IMAGE_PROMPT_MAX_LENGTH,
-} from "../studio-server-ai-client";
+} from "../workspace/server-ai-client";
 
 import {
   studioAiComicMaskFingerprint,

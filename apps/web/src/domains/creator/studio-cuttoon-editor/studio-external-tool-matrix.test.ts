@@ -4,7 +4,7 @@ import {
   findExternalToolMatrixRow,
   listExternalToolGaps,
   STUDIO_EXTERNAL_TOOL_MATRIX,
-} from "../studio-external-tool-matrix";
+} from "../workspace/external-tool-matrix";
 
 describe("studio-external-tool-matrix", () => {
   it("매트릭스에 독점 포맷 브릿지 행이 있다", () => {

@@ -16,7 +16,7 @@ import {
   type StudioPointerHandedness,
   type StudioSurfaceRect,
 } from "../studio-oncanvas-command-surfaces";
-import { StudioInlineScrubber } from "../StudioInlineScrubber";
+import { StudioInlineScrubber } from "../workspace/StudioInlineScrubber";
 
 import { STUDIO_BRUSH_SIZE_RANGE } from "./studio-brush-size-range";
 

@@ -10,7 +10,7 @@ import {
   STUDIO_IMAGE_TRACE_PRESETS,
   type StudioImageTracePresetId,
 } from "./studio-image-trace";
-import { vectorizeStudioRasterImage } from "./studio-raster-vectorize-product";
+import { vectorizeStudioRasterImage } from "./render/raster-vectorize-product";
 import type { VectorLayer } from "./vector-layer/vector-layer-model";
 
 type StudioVectorizableImage = Extract<El, { type: "image" }>;
@@ -61,7 +61,7 @@ export function StudioRasterVectorizeButton({
     try {
       // 픽셀 연산(명도 격자·레이어 분리)은 Worker 에서 돈다. Worker 를 쓸 수 없는
       // 환경에서는 오케스트레이터가 direct 로 폴백한다.
-      const { traceStudioRasterImageViaWorker } = await import("./studio-image-trace-browser");
+      const { traceStudioRasterImageViaWorker } = await import("./workspace/image-trace-browser");
       const result = await traceStudioRasterImageViaWorker(src, image, tracePreset);
       if (!onInsert(result.elements)) throw new Error(panelStatusText("studio.panelStatus.rasterVectorize.insertTraceFailed", "트레이싱 결과를 현재 문서에 추가하지 못했어요."));
       setTracedSvg(result.svg);
@@ -81,8 +81,8 @@ export function StudioRasterVectorizeButton({
     setTracedSvg(null);
     setStatus(panelStatusText("studio.panelStatus.rasterVectorize.convertingLayer", "이미지를 벡터 레이어로 변환하는 중…"));
     try {
-      const { traceStudioRasterImageViaWorker } = await import("./studio-image-trace-browser");
-      const { traceResultToVectorLayer } = await import("./studio-image-trace-vector-layer");
+      const { traceStudioRasterImageViaWorker } = await import("./workspace/image-trace-browser");
+      const { traceResultToVectorLayer } = await import("./workspace/image-trace-vector-layer");
       const result = await traceStudioRasterImageViaWorker(src, image, tracePreset);
       const conversion = traceResultToVectorLayer(result, {
         id: `traced-vector-${image.id}-${Date.now().toString(36)}`,

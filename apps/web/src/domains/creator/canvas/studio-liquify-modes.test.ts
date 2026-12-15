@@ -11,13 +11,13 @@ import {
   type LiquifyPixelPoint,
   type StudioLiquifyMode,
 } from "../studio-liquify";
-import { bakeLiquifyStrokeToCanvas, type LiquifyCanvasFactory } from "../studio-liquify-browser";
+import { bakeLiquifyStrokeToCanvas, type LiquifyCanvasFactory } from "../filter/liquify-browser";
 import {
   runStudioLiquifyWorker,
   type StudioLiquifyWorkerLike,
-} from "../studio-liquify-worker-client";
+} from "../filter/liquify-worker-client";
 
-import type { StudioImageDataLike } from "../studio-filters";
+import type { StudioImageDataLike } from "../filter/filters";
 import type { MaskImageSource } from "../studio-selection-tools";
 
 function vectorAt(field: LiquifyDisplacementField, x: number, y: number): [number, number] {

@@ -4,7 +4,7 @@ import { Link } from "react-router-dom";
 
 import type { ProductionProjectAggregate } from "@toonstudio/core/production";
 
-import type { EpisodeCutInput, PreflightRightsBomAsset } from "../publishing-preflight-pro/platform-preflight-reflow-engine";
+import type { EpisodeCutInput, PreflightRightsBomAsset } from "../publishing/platform-preflight/platform-preflight-reflow-engine";
 import { productionPlanningIsEmpty, resolveProductionSurfaceTarget } from "./production-project-dashboard-model";
 import { productionSurfaceDefinition, productionSurfacePath, type ProductionProjectSurface } from "./production-project-surfaces";
 
@@ -75,7 +75,7 @@ function mapAggregateAssetsToRightsBom(aggregate: ProductionProjectAggregate): r
 
 const StudioPublishingPreflightPanel = lazyRetry(
   () =>
-    import("../publishing-preflight-pro/StudioPublishingPreflightPanel").then((module) => ({
+    import("../publishing/platform-preflight/StudioPublishingPreflightPanel").then((module) => ({
       default: module.StudioPublishingPreflightPanel,
     })),
   "StudioPublishingPreflightPanel",

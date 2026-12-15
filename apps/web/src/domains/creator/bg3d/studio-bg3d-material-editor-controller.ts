@@ -1,6 +1,6 @@
 /** 실제 런타임과 검증 캐시를 같은 순간에 읽고 재질 변경을 한 번의 장면 명령으로 커밋한다. */
 import type { RefObject } from "react";
-import type { BgCustomModelInstance } from "../studio-background-3d-model";
+import type { BgCustomModelInstance } from "../workspace/background-3d-model";
 import type { BgPrimitive } from "../studio-background-3d-primitives";
 import { createStudioBg3dHistorySnapshot, type StudioBg3dHistorySnapshot } from "./studio-bg3d-editor-derivations";
 import type { StudioBg3dModelRootCacheEntry } from "./studio-bg3d-model-runtime-admission";

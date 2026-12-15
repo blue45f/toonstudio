@@ -7,8 +7,8 @@ const studioPage = [
   // 호스트 쪽 토큰까지 그대로 이어진다.
   new URL("./useStudioBrushQuickSlots.ts", import.meta.url),
   new URL("../StudioCuttoonEditorHost.tsx", import.meta.url),
-  new URL("../studio-page-editor-runtime-loaders.ts", import.meta.url),
-  new URL("../studio-page-shell-runtime.ts", import.meta.url),
+  new URL("../project/page-editor-runtime-loaders.ts", import.meta.url),
+  new URL("../project/page-shell-runtime.ts", import.meta.url),
 ]
   .map((url) => readFileSync(url, "utf8"))
   .join("\n");

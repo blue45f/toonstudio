@@ -7,8 +7,8 @@ import {
   type StudioProductionBible,
   type StudioProductionBiblePersistenceResult,
   type StudioProductionBibleRepository,
-} from "./studio-production-bible";
-import { createStudioProductionBibleSqlitePersistence } from "./studio-production-bible-sqlite-persistence";
+} from "./workspace/production-bible";
+import { createStudioProductionBibleSqlitePersistence } from "./workspace/production-bible-sqlite-persistence";
 import {
   StudioProductionBiblePanel,
   type StudioProductionBibleLinkOption,

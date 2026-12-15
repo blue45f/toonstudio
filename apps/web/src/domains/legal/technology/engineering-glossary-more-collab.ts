@@ -301,8 +301,8 @@ export const GLOSSARY_MORE_COLLAB: readonly GlossaryTerm[] = [
       "Like four artists whose watches differ by a few seconds painting separate patches offline, each stamping changed squares with time, sequence and name: whatever order the patches arrive in, the final page matches.",
     ),
     inToonstudio: t(
-      "distributed-crdt-tile-sync/crdt-tile-sync-engine.ts가 HLC(tickHlcLocal, receiveHlcRemote, compareHlc)와 256×256 타일 LWW/Op-Log, 같은 타일 변경을 한 패스로 묶는 코얼레싱 모형을 제공합니다. 현재는 메모리 CRDT 시뮬레이터·비용 모형이며, 실제 운영 문서 권한과 잠금은 서버·Yjs 실험 경로가 맡습니다.",
-      "distributed-crdt-tile-sync/crdt-tile-sync-engine.ts provides HLC (tickHlcLocal, receiveHlcRemote, compareHlc), a 256x256 tile LWW/op-log and a dirty-tile coalescing model that folds same-tile edits into one pass. Today it is an in-memory reference simulator and cost model; live document authority stays on the server and experimental Yjs path.",
+      "offline/distributed-tile-sync/crdt-tile-sync-engine.ts가 HLC(tickHlcLocal, receiveHlcRemote, compareHlc)와 256×256 타일 LWW/Op-Log, 같은 타일 변경을 한 패스로 묶는 코얼레싱 모형을 제공합니다. 현재는 메모리 CRDT 시뮬레이터·비용 모형이며, 실제 운영 문서 권한과 잠금은 서버·Yjs 실험 경로가 맡습니다.",
+      "offline/distributed-tile-sync/crdt-tile-sync-engine.ts provides HLC (tickHlcLocal, receiveHlcRemote, compareHlc), a 256x256 tile LWW/op-log and a dirty-tile coalescing model that folds same-tile edits into one pass. Today it is an in-memory reference simulator and cost model; live document authority stays on the server and experimental Yjs path.",
     ),
     chapters: ["collaborative-crdt-boundary", "crdt-semantic-scope"],
     atlasIds: ["yjs-crdt-document", "tiled-document-copy-on-write"],
@@ -320,8 +320,8 @@ export const GLOSSARY_MORE_COLLAB: readonly GlossaryTerm[] = [
       "Like clear-coating only the merged patches touched by four muralists in one pass instead of repainting the entire wall four times.",
     ),
     inToonstudio: t(
-      "wasm64-infinite-collab/webgpu-collab-compositor.ts가 피어별 색상 틴트·더티 사각형 병합·WGSL 타일 합성을 구현해 테스트 실측 드로우콜 97.4% 절감을 확인했고, WebGPU 미지원 시 CPU 컴포지터로 폴백합니다.",
-      "wasm64-infinite-collab/webgpu-collab-compositor.ts merges peer dirty rectangles and runs WGSL tile compositing, measuring 97.4% fewer draw calls in tests with a CPU fallback.",
+      "wasm64/infinite-canvas-collab/webgpu-collab-compositor.ts가 피어별 색상 틴트·더티 사각형 병합·WGSL 타일 합성을 구현해 테스트 실측 드로우콜 97.4% 절감을 확인했고, WebGPU 미지원 시 CPU 컴포지터로 폴백합니다.",
+      "wasm64/infinite-canvas-collab/webgpu-collab-compositor.ts merges peer dirty rectangles and runs WGSL tile compositing, measuring 97.4% fewer draw calls in tests with a CPU fallback.",
     ),
     chapters: ["collaborative-crdt-boundary", "performance"],
     atlasIds: ["infinite-canvas-webgpu-p2p-zerogc", "webgpu-tier-budget-recovery"],
@@ -339,8 +339,8 @@ export const GLOSSARY_MORE_COLLAB: readonly GlossaryTerm[] = [
       "Like comparing photo album indexes directly with a friend and mailing only postcard-sized (16 KiB) compressed diffs of changed pages with zero cloud upload.",
     ),
     inToonstudio: t(
-      "wasm64-infinite-collab/p2p-lossless-delta-asset-sync.ts가 16 KiB 청크 분할·슬라이딩 윈도우 재전송·SHA-256 검산을 구현해 테스트에서 대역폭 99.22% 절감·서버 0 B·3피어 혼돈 0-byte-diff 수렴을 검증했습니다.",
-      "wasm64-infinite-collab/p2p-lossless-delta-asset-sync.ts verified 99.22% bandwidth savings, 0 B server relay traffic and 0-byte-diff convergence across 3 chaotic peers using 16 KiB SCTP chunks and SHA-256 checks.",
+      "wasm64/infinite-canvas-collab/p2p-lossless-delta-asset-sync.ts가 16 KiB 청크 분할·슬라이딩 윈도우 재전송·SHA-256 검산을 구현해 테스트에서 대역폭 99.22% 절감·서버 0 B·3피어 혼돈 0-byte-diff 수렴을 검증했습니다.",
+      "wasm64/infinite-canvas-collab/p2p-lossless-delta-asset-sync.ts verified 99.22% bandwidth savings, 0 B server relay traffic and 0-byte-diff convergence across 3 chaotic peers using 16 KiB SCTP chunks and SHA-256 checks.",
     ),
     chapters: ["webrtc-media-authority", "collaborative-crdt-boundary"],
     atlasIds: ["infinite-canvas-webgpu-p2p-zerogc", "webrtc-datachannel-direct-lane"],

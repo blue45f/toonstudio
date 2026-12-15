@@ -109,7 +109,7 @@ describe("execution-time budget partition", () => {
   });
 
   it("브러시와 군중 생성의 실제 소요 시간을 검사하는 파일을 등록한다", () => {
-    expect(PERF_BUDGET_TEST_FILES).toContain("apps/web/src/domains/creator/brush-physics-pro/brush-physics-pro.test.tsx");
+    expect(PERF_BUDGET_TEST_FILES).toContain("apps/web/src/domains/creator/brush/paper-wet-physics/brush-physics.test.tsx");
     expect(PERF_BUDGET_TEST_FILES).toContain("apps/web/src/domains/creator/webgpu-crowd-director/webgpu-crowd-director.test.ts");
     const fixedMetrics = [
       'import { auditBrushTextureQuality } from "./brush-texture-quality-oracle";',

@@ -3,7 +3,7 @@
 // 장면 모델 로직을 단위 테스트하기도 쉬워진다.
 import * as THREE from "three";
 
-import { PRIMITIVE_DEFS, type BgPrimitive, type BgPrimitiveKind } from "./studio-background-3d-metadata";
+import { PRIMITIVE_DEFS, type BgPrimitive, type BgPrimitiveKind } from "./workspace/background-3d-metadata";
 
 // 기존 import 경로의 공개 API를 유지하되, 새 경량 모듈을 직접 import하는 caller는 Three.js를
 // 정적 그래프에 포함하지 않는다.
@@ -18,7 +18,7 @@ export {
   type BgPrimitiveKind,
   type BgSceneState,
   type Studio3dTool,
-} from "./studio-background-3d-metadata";
+} from "./workspace/background-3d-metadata";
 
 const BG3D_EXPORT_HEIGHT = 640;
 const BG3D_FALLBACK_EXPORT_WIDTH = 640;

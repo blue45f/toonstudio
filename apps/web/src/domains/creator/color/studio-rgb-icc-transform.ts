@@ -1,5 +1,5 @@
 import { evaluateIccCurve, parseIccProfile, type StudioIccCurve, type StudioIccProfile } from "../render/studio-canvaskit-icc-profile";
-import { auditStudioIccProfilePolicy, type StudioIccProviderManifest } from "../studio-icc-profile-policy";
+import { auditStudioIccProfilePolicy, type StudioIccProviderManifest } from "../workspace/icc-profile-policy";
 import { STUDIO_COLOR_PROOF_MAX_PROFILE_BYTES, parseStudioColorProofDocument, type StudioColorProofDocument } from "./studio-color-proof-document";
 
 // IEC sRGB, Bradford-adapted D50 PCS. The display/source uses the exact piecewise sRGB transfer,

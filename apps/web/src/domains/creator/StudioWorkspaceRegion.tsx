@@ -10,17 +10,17 @@ import {
   type StudioFloatingSurfaceDock, type StudioFloatingSurfaceLayout,
   type StudioFloatingSurfaceRect, type StudioFloatingSurfaceResizeEdge,
   type StudioFloatingSurfaceSizePreset,
-} from "./studio-floating-surface";
-import { startStudioFloatingSurfacePointerSession, type StudioFloatingSurfacePointerSession } from "./studio-floating-surface-pointer";
-import { bringStudioFloatingSurfaceToFront, registerStudioFloatingSurface, studioFloatingSurfaceStackSnapshot, studioFloatingSurfaceZIndex, subscribeStudioFloatingSurfaceLayoutReset, subscribeStudioFloatingSurfaceStack } from "./studio-floating-surface-stack";
+} from "./inspector/floating-surface";
+import { startStudioFloatingSurfacePointerSession, type StudioFloatingSurfacePointerSession } from "./inspector/floating-surface-pointer";
+import { bringStudioFloatingSurfaceToFront, registerStudioFloatingSurface, studioFloatingSurfaceStackSnapshot, studioFloatingSurfaceZIndex, subscribeStudioFloatingSurfaceLayoutReset, subscribeStudioFloatingSurfaceStack } from "./inspector/floating-surface-stack";
 import { STUDIO_FOCUS_RING } from "./studio-panel-ui";
-import { readStudioWorkspaceRegionDetached, registerStudioWorkspaceRegion, studioWorkspaceArrangingSnapshot, subscribeStudioWorkspaceArranging, writeStudioWorkspaceRegionDetached } from "./studio-workspace-arrangement";
-import { useStudioFloatingSurfaceLayout } from "./use-studio-floating-surface-layout";
+import { readStudioWorkspaceRegionDetached, registerStudioWorkspaceRegion, studioWorkspaceArrangingSnapshot, subscribeStudioWorkspaceArranging, writeStudioWorkspaceRegionDetached } from "./project/workspace-arrangement";
+import { useStudioFloatingSurfaceLayout } from "./inspector/use-studio-floating-surface-layout";
 
 import { cn } from "@/shared/lib/utils";
 
-import type { StudioWorkspaceRegionChromeProps } from "./StudioWorkspaceRegionChrome";
-import type { StudioWorkspaceRegionMenuProps } from "./StudioWorkspaceRegionMenu";
+import type { StudioWorkspaceRegionChromeProps } from "./project/StudioWorkspaceRegionChrome";
+import type { StudioWorkspaceRegionMenuProps } from "./project/StudioWorkspaceRegionMenu";
 
 const DEFAULT_LAYOUT: StudioFloatingSurfaceLayout = {
   version: STUDIO_FLOATING_SURFACE_LAYOUT_VERSION, xRatio: 0.15, yRatio: 0.12,
@@ -78,7 +78,7 @@ export function StudioWorkspaceRegion({
     if (!menuOpen || Menu) return;
     let cancelled = false;
     setMenuFailed(false);
-    void import("./StudioWorkspaceRegionMenu").then(module => {
+    void import("./project/StudioWorkspaceRegionMenu").then(module => {
       if (!cancelled) setMenu(() => module.StudioWorkspaceRegionMenu);
     }).catch(() => { if (!cancelled) setMenuFailed(true); });
     return () => { cancelled = true; };
@@ -102,7 +102,7 @@ export function StudioWorkspaceRegion({
     if (!showChrome || Chrome) return;
     let cancelled = false;
     setChromeFailed(false);
-    void import("./StudioWorkspaceRegionChrome").then(module => {
+    void import("./project/StudioWorkspaceRegionChrome").then(module => {
       if (!cancelled) setChrome(() => module.StudioWorkspaceRegionChrome);
     }).catch(() => { if (!cancelled) setChromeFailed(true); });
     return () => { cancelled = true; };

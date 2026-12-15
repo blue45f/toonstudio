@@ -6,7 +6,7 @@ import { createStudioBg3dContactShadowAlphaTexture } from "./studio-bg3d-contact
 import { planStudioBg3dSharedCharacterContactShadows } from "./studio-bg3d-shared-character-contact-shadow";
 
 import type { StudioBg3dSharedCharacterGroundingResult } from "./studio-bg3d-shared-character-grounding";
-import type { StudioShared3dCharacterSource } from "../studio-shared-3d-scene-bridge";
+import type { StudioShared3dCharacterSource } from "../workspace/shared-3d-scene-bridge";
 
 const EMPTY_GROUNDING_RESULTS = Object.freeze({}) as Readonly<
   Record<string, StudioBg3dSharedCharacterGroundingResult>

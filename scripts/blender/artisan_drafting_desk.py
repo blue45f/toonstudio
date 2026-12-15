@@ -11,7 +11,7 @@ import bpy
 import numpy as np
 from mathutils import Euler, Vector
 
-from modeler_kit_v13_primitives import add_beveled_box, add_lathe_solid, add_tube_segment, create_mesh_object
+from modeler_kit_primitives import add_beveled_box, add_lathe_solid, add_tube_segment, create_mesh_object
 
 
 def _image(name, rgb):

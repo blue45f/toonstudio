@@ -26,7 +26,7 @@ describe("native document product wiring", () => {
     expect(source("../StudioInspectorDrawingSection.tsx")).toContain("onPrepare={prepareNativeBrushDocumentConversion}");
     expect(source("../StudioInspectorSelectionSection.tsx")).toContain("prepareNativeBrushDocumentConversion={prepareNativeBrushDocumentConversion}");
     expect(source("../StudioInspectorShapeSection.tsx")).toContain("onNativePrepare={prepareNativeBrushDocumentConversion}");
-    expect(source("../StudioInspectorFreehandPathControls.tsx")).toContain("onPrepare={onNativePrepare}");
+    expect(source("../inspector/StudioInspectorFreehandPathControls.tsx")).toContain("onPrepare={onNativePrepare}");
     expect(source("./StudioNativeBrushDocumentInspectorMount.tsx")).toContain('lazy(() => import("./StudioNativeBrushDocumentInspector"))');
   });
   it("keeps native rendering and final PNG encode in the selected Dedicated Worker", () => {

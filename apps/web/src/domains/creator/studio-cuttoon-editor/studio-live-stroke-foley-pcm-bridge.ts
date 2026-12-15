@@ -6,7 +6,7 @@
  *   기존 파일의 420줄 상한과 순환 참조 없는 단방향 의존성을 유지한다.
  */
 
-import type { StudioWritingSubstrateId } from "../vibrant-studio-fx/studio-live-friction-voice";
+import type { StudioWritingSubstrateId } from "../audio/foley-friction-profiles/studio-live-friction-voice";
 import {
   applyStudioPressureCurve,
   type StudioLiveStrokeSampleInput,
@@ -82,7 +82,7 @@ export function ensureStudioFoleyWasm64AcceleratorReady(): Promise<StudioFoleyFr
     return Promise.resolve(registeredWasm64FoleyAccelerator);
   }
   if (!foleyWarmupPromise) {
-    foleyWarmupPromise = import("../wasm64-runtime-bridge/wasm64-extended-kernels-loader")
+    foleyWarmupPromise = import("../wasm64/runtime-bridge/wasm64-extended-kernels-loader")
       .then((m) => m.warmExtendedKernelsRuntime())
       .then((rt) => (rt.backend === "js" ? null : rt))
       .catch(() => {

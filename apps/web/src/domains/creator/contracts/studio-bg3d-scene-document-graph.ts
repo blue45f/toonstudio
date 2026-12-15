@@ -2,11 +2,11 @@ import { normalizeStudioBg3dMaterialUvTransform } from "./studio-bg3d-material-u
 /**
  * Studio BG3D 씬 문서의 첨부 모델·노드·변형·재질·리깅·컷 목록 정규화.
  */
-import { normalizeStudioBg3dModelTexturePaint } from "../studio-bg3d-model-texture-paint";
+import { normalizeStudioBg3dModelTexturePaint } from "./bg3d-model-texture-paint";
 import {
   attachStudioGeneric3dWorkflowMetadata,
   parseStudioGeneric3dWorkflowMetadata,
-} from "../studio-generic-3d-workflow-metadata";
+} from "../workspace/generic-3d-workflow-metadata";
 import {
   normalizeStudioBg3dDocumentText as normalizedText,
   normalizeStudioBg3dHierarchyParents,

@@ -4,7 +4,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { lazy, Suspense, useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { StudioSurfaceErrorBoundary } from "../StudioSurfaceErrorBoundary";
+import { StudioSurfaceErrorBoundary } from "../workspace/StudioSurfaceErrorBoundary";
 
 function FailingSurface({ fail }: { readonly fail: boolean }) {
   if (fail) throw new Error("surface-render-failed");

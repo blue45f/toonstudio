@@ -1,10 +1,10 @@
-import { StudioAutosaveOpfsSession, type StudioAutosaveOpfsJournalPort } from "../studio-autosave-opfs-session";
+import { StudioAutosaveOpfsSession, type StudioAutosaveOpfsJournalPort } from "../storage/autosave-opfs-session";
 import type { StudioAutosavePayload } from "../studio-autosave";
 import type {
   StudioOpfsRecoveryEntry,
   StudioOpfsRecoveryScan,
   StudioOpfsRecoveryWriterLease,
-} from "../studio-opfs-recovery-journal";
+} from "../storage/opfs-recovery-journal";
 
 const DOCUMENT_ID = "autosave-test-document";
 const ENGINE_VERSION = "studio-autosave-v2";

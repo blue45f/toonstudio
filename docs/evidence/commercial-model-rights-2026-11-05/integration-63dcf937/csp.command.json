@@ -2,7 +2,7 @@
   "cwd": "/workspace/scratch/toonstudio-commercial-main-validation",
   "argv": [
     "node",
-    "scripts/verify-static-csp.mjs",
+    "scripts/verify-static-illustration.mjs",
     "dist/index.html"
   ],
   "envOverrides": {

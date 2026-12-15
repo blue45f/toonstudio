@@ -5,7 +5,7 @@ import {
   evaluateLayoutBounds,
   extractLeafPanelBounds,
   splitPanel,
-} from "../studio-panel-gutter-layout";
+} from "../canvas/panel-gutter-layout";
 
 describe("Studio Responsive Panel Gutter & Frame Layout Solver", () => {
   it("creates root panel and splits vertically with gutter spacing", () => {

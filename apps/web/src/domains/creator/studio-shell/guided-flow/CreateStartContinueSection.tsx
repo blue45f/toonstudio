@@ -6,7 +6,7 @@ import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 import Link from "@/shared/navigation/router-link";
 
-import type { StudioProjectLibraryEntry } from "../../studio-project-library-store";
+import type { StudioProjectLibraryEntry } from "../../project/project-library-store";
 import { useStudioWorkspaceResume } from "../../workspace/useStudioWorkspaceResume";
 import {
   studioProjectLibraryDateLabel,

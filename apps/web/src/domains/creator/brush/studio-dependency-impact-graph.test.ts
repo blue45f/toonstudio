@@ -8,7 +8,7 @@ import {
   StudioDependencyImpactGraphError,
   type StudioDependencyEdge,
   type StudioDependencyNode,
-} from "../studio-dependency-impact-graph";
+} from "../workspace/dependency-impact-graph";
 
 function node(
   id: string,

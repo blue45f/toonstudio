@@ -3,7 +3,7 @@ import type {
   StudioAiEpisodeProductionPlan,
   StudioAiVariantCount,
 } from "./studio-ai-episode-production-director";
-import type { ScenarioReviewedArtwork, ScenarioSceneInput } from "../studio-scenario-layout";
+import type { ScenarioReviewedArtwork, ScenarioSceneInput } from "../workspace/scenario-layout";
 import type { ScenarioBeatType } from "../studio-story-beats";
 import type {
   StudioScenarioImageQualityProfile,

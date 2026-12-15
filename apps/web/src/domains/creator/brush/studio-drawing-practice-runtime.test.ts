@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import { createStudioDrawingPracticeDocument } from "../studio-drawing-practice-document";
+import { createStudioDrawingPracticeDocument } from "../drawing/drawing-practice-document";
 import { prepareStudioRasterCapture } from "../render/studio-raster-presentation-cache";
 import {
   registerStudioDrawingPracticeCaptureExclusion,
   resolveStudioDrawingPracticeAsset,
   routeStudioDrawingPracticeStroke,
   shouldRenderStudioDrawingPracticeGuide,
-} from "../studio-drawing-practice-runtime";
+} from "../drawing/drawing-practice-runtime";
 
 const SHA_A = `sha256:${"a".repeat(64)}` as const;
 const SHA_B = `sha256:${"b".repeat(64)}` as const;

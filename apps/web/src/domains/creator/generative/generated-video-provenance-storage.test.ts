@@ -1,5 +1,5 @@
 import { expect, it, vi } from "vitest";
-import { createStudioOpfsAssetStore } from "../studio-opfs-asset-store";
+import { createStudioOpfsAssetStore } from "../storage/opfs-asset-store";
 import { createStudioOpfsMemoryFileSystem } from "../studio-opfs-filesystem";
 import { bindStudioMediaOriginal } from "../media-provenance/studio-media-provenance";
 import { createGeneratedVideoProjectRepository } from "./generated-video-project-storage";

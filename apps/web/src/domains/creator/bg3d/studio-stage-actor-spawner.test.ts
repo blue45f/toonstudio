@@ -36,10 +36,10 @@ import {
   buildStagePoseJointOverrides,
   resolveStageHumanoidJointMap,
 } from "./studio-stage-pose-presets";
-import type { BgCustomModelInstance } from "../studio-background-3d-model";
-import { studioShared3dCharacterStageTransformHash } from "../studio-shared-3d-scene-runtime";
+import type { BgCustomModelInstance } from "../workspace/background-3d-model";
+import { studioShared3dCharacterStageTransformHash } from "../workspace/shared-3d-scene-runtime";
 import { planStageFormationModels, type StageFormation } from "./studio-stage-formation";
-import { COMPOSITE_PRESETS } from "../studio-background-3d-composites";
+import { COMPOSITE_PRESETS } from "../workspace/background-3d-composites";
 import { STUDIO_STAGE_MESHY_PROP_PACK } from "./studio-stage-mcp-prop-catalog";
 import { readStudioStageSettingItems } from "./studio-bg3d-selected-model-replacement";
 

@@ -1,20 +1,20 @@
 import { describe, expect, it } from "vitest";
 
-import { studioDocumentHref } from "./studio-document-workspace";
-import { isStudioSourceHydrationPending } from "./studio-editor-scope";
+import { studioDocumentHref } from "./project/document-workspace";
+import { isStudioSourceHydrationPending } from "./workspace/editor-scope";
 import { resolveStudioLocalDocumentSource } from "./studio-local-document-source";
-import { createStudioProjectWithInitialDocument } from "./studio-project-creation";
+import { createStudioProjectWithInitialDocument } from "./project/project-creation";
 import {
   createStudioProjectDocument,
   studioProjectDocumentStorageKey,
   trashStudioProjectDocument,
-} from "./studio-project-document-store";
+} from "./project/project-document-store";
 import {
   STUDIO_PROJECT_LIBRARY_STORAGE_KEY,
   createStudioProject,
   trashStudioProject,
-} from "./studio-project-library-store";
-import { parseStudioWorkspaceRoute, type StudioWorkspaceRoute } from "./studio-workspace-route";
+} from "./project/project-library-store";
+import { parseStudioWorkspaceRoute, type StudioWorkspaceRoute } from "./project/workspace-route";
 
 class MemoryStorage {
   readonly values = new Map<string, string>();

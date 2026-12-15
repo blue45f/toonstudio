@@ -1,4 +1,4 @@
-import type { StudioAnimFrame } from "./studio-frame-animation";
+import type { StudioAnimFrame } from "./timeline/frame-animation";
 
 export const DEFAULT_FRAME_FPS = 12;
 export const MIN_FRAME_FPS = 1;

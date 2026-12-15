@@ -6,12 +6,12 @@
  */
 
 import { resolveStudioHybridPressureProfile } from "../contracts/studio-hybrid-pressure-profile";
-import { isStudioFxPressureBrushId } from "../studio-fx-brush";
+import { isStudioFxPressureBrushId } from "../workspace/fx-brush";
 import {
   STUDIO_MATERIAL_PRESSURE_MODEL_CANONICAL_V1,
   snapshotStudioMaterialMinimumDiameterRatio,
-} from "../studio-material-pressure-model";
-import { resolveStudioRetainedMediaPressureProfileId } from "../studio-retained-media-pressure";
+} from "./material-pressure-model";
+import { resolveStudioRetainedMediaPressureProfileId } from "../workspace/retained-media-pressure";
 
 import {
   normalizeStudioBrushDynamicsSettings,

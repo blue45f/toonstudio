@@ -1,6 +1,6 @@
 import type { StudioStageLike } from "../canvas/studio-stage-handle-types";
 import { sanitizeBrushSnapshot, type StudioBrushSnapshot } from "./studio-brush-library";
-import type { StudioAsyncKeyValueStore } from "../studio-local-database";
+import type { StudioAsyncKeyValueStore } from "../workspace/local-database";
 import { snapshotStudioCatalogPointer, type StudioCatalogInputGesture, type StudioCatalogPointerBatch } from "./studio-pending-catalog-input";
 
 const NAMESPACE = "studio-pending-catalog-input-v1";
@@ -108,13 +108,13 @@ export function createStudioCatalogInputRecoveryRepository(store: StudioAsyncKey
   } };
 }
 export async function acquireStudioCatalogInputRecoveryRepository() {
-  const { acquireStudioLocalDatabase } = await import("../studio-local-database-runtime");
+  const { acquireStudioLocalDatabase } = await import("../workspace/local-database-runtime");
   const database = await acquireStudioLocalDatabase();
   const repository = createStudioCatalogInputRecoveryRepository(database.asAsyncKeyValueStore(NAMESPACE));
   return { ...repository, async loadUnrestored(ownerScope: string, documentKey: string) {
     const records = await repository.load(ownerScope);
     if (!records.some((record) => record.restoredStrokeId)) return records;
-    const { createStudioAutosaveSqliteStore } = await import("../studio-autosave-sqlite-store");
+    const { createStudioAutosaveSqliteStore } = await import("../storage/autosave-sqlite-store");
     const saved = await createStudioAutosaveSqliteStore(database).read(documentKey);
     const durableIds = new Set(saved?.state === "snapshot"
       ? saved.payload.pagesList.flatMap((page) => page.elements?.map((element) => object(element) && typeof element.id === "string" ? element.id : null) ?? []) : []);

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { createForeshadowSeed } from "../../planning/studio-foreshadow-ledger";
 import type { LoreNameFinding } from "../../planning/studio-lore-name-check";
-import type { StudioPromisePayoffWarning, StudioPromisePayoffWarningCode } from "../../studio-promise-payoff-ledger";
+import type { StudioPromisePayoffWarning, StudioPromisePayoffWarningCode } from "../../workspace/promise-payoff-ledger";
 import { analyzeStoryworldContinuity } from "../studio-storyworld-continuity";
 import type { StoryworldProject } from "../studio-storyworld-causality";
 import { adaptContinuityIssues } from "./studio-story-plausibility-adapters";

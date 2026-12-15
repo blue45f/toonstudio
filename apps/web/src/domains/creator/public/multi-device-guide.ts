@@ -4,4 +4,4 @@
 export {
   StudioMultiDeviceGuidePage,
   type StudioMultiDeviceGuidePageProps,
-} from "../studio-multi-device-guide-and-peripherals/StudioMultiDeviceGuidePage";
+} from "../multi-device-peripherals/StudioMultiDeviceGuidePage";

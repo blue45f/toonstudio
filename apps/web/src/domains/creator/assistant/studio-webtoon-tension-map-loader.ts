@@ -1,4 +1,4 @@
-import { createStudioIntentLazyLoader } from "../studio-intent-lazy-loader";
+import { createStudioIntentLazyLoader } from "../workspace/intent-lazy-loader";
 
 /**
  * 텐션 맵 탭 본문의 지연 로더 — 하나의 공유·재시도 가능한 요청.

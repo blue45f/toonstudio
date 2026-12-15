@@ -11,7 +11,7 @@ function readCreatorFile(relativePath: string): string {
 
 describe("2D/3D Studio theme harmony and copy hygiene contracts", () => {
   it("keeps 2D cuttoon cinematic workspace CSS free of hardcoded dark hex/rgba overrides and glass blur", () => {
-    const css = readCreatorFile("studio-cuttoon-editor/studio-cinematic-canvas-v4.css");
+    const css = readCreatorFile("studio-cuttoon-editor/studio-cinematic-canvas.css");
     expect(css).not.toMatch(/#[0-9a-f]{3,8}\b/iu);
     expect(css).not.toContain("rgba(");
     expect(css).not.toContain("backdrop-filter");
@@ -40,7 +40,7 @@ describe("2D/3D Studio theme harmony and copy hygiene contracts", () => {
       "studio-shell/studio-project-library-empty-visual.css",
       "studio-shell/studio-interactive-motion-stage.css",
       "studio-shell/creator-workflow-surfaces.css",
-      "studio-shell/tooning-plus-allinone.css",
+      "studio-shell/quick-episode-allinone.css",
     ]) {
       const css = readCreatorFile(rel);
       expect(css, rel).not.toMatch(/#[0-9a-f]{3,8}\b/iu);
@@ -99,7 +99,7 @@ describe("2D/3D Studio theme harmony and copy hygiene contracts", () => {
     expect(stack).toContain('data-studio-3d-loading-gate="true"');
     expect(stack).toContain("bg-canvas/95");
 
-    const v2Css = readCreatorFile("studio-shell/studio-visual-identity-v2.css");
+    const v2Css = readCreatorFile("studio-shell/studio-visual-identity-shell.css");
     expect(v2Css).toContain('[data-studio-3d-loading-gate="true"]:not([hidden])');
     expect(v2Css).toContain('[data-studio-vrm-dialog="true"]:not([hidden])');
     expect(v2Css).toContain('[data-studio-page-sequence-strip="true"]');
@@ -123,7 +123,7 @@ describe("2D/3D Studio theme harmony and copy hygiene contracts", () => {
     expect(createPage).not.toContain("min-h-[calc(100vh-4rem)] bg-bg");
     expect(createPage).toContain("pb-[calc(6rem+env(safe-area-inset-bottom))]");
 
-    const characterLanding = readCreatorFile("CharacterShaperLandingPage.tsx");
+    const characterLanding = readCreatorFile("CharacterSculptLandingPage.tsx");
     expect(characterLanding).not.toContain("VibrantPageIdentityBanner");
     expect(characterLanding.indexOf("<CharacterShaperLandingHero")).toBeLessThan(
       characterLanding.indexOf("handleCopyStudioLink()"),

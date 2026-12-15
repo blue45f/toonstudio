@@ -1,10 +1,10 @@
 import { getActiveI18nLocale, translateBilingualValueForLocale } from "@/shared/lib/i18n-bilingual-copy";
 
-import { buildStudioModeLaunchHref, resolveStudioModeCreationPlan } from "../studio-mode-creation-plan";
+import { buildStudioModeLaunchHref, resolveStudioModeCreationPlan } from "../workspace/mode-creation-plan";
 import {
   createStudioProjectWithInitialDocument,
   reuseOrCreateStudioProjectWithInitialDocument,
-} from "../studio-project-creation";
+} from "../project/project-creation";
 import {
   readBrowserHistoryEntrySessionKey,
   readStudioQuickStartReceipt,

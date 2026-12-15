@@ -11,7 +11,7 @@
  *
  * 이 요약은 출시를 막지 않는다. 준비도의 막힘·확인 필요 건수에 더하지 않고 권장 안내로만 쓴다.
  */
-import type { StudioAsyncKeyValueStore } from "../../studio-local-database";
+import type { StudioAsyncKeyValueStore } from "../../workspace/local-database";
 import type { PlausibilityDispositionView } from "./studio-story-plausibility-report";
 import type { PlausibilityReport } from "./studio-story-plausibility-types";
 
@@ -143,7 +143,7 @@ let sharedStore: Promise<PlausibilitySummaryStore> | null = null;
  * 다음 호출에서 다시 시도할 수 있도록 실패를 기억하지 않는다.
  */
 export function acquireProductPlausibilitySummaryStore(): Promise<PlausibilitySummaryStore> {
-  sharedStore ??= import("../../studio-local-database-runtime")
+  sharedStore ??= import("../../workspace/local-database-runtime")
     .then(({ acquireStudioLocalDatabase }) => acquireStudioLocalDatabase())
     .then((database) => database.asAsyncKeyValueStore(STUDIO_PLAUSIBILITY_SUMMARY_NAMESPACE))
     .catch((error: unknown) => {

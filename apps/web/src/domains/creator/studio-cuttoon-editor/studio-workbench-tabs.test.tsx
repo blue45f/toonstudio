@@ -11,7 +11,7 @@ import {
   studioWorkbenchTabPanelId,
   studioWorkbenchTabPanelProps,
   type StudioWorkbenchTab,
-} from "../studio-workbench-tabs";
+} from "../workspace/workbench-tabs";
 
 const TABS: readonly StudioWorkbenchTab[] = [
   { id: "spec-slicer", label: "규격 검증", icon: Ruler },

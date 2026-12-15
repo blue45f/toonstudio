@@ -382,7 +382,7 @@ export const RESEARCH_PAPERS_ARCHITECTURE: readonly ResearchPaperArchitectureCar
       "Eliminates cusps and overshoot with α=0.5 parameterization while isolating predicted preview strokes from committed ink.",
     ),
     repoModules: [
-      "apps/web/src/domains/creator/render/gpu-next/gpu-stylus-subpixel-predictor.ts",
+      "apps/web/src/domains/creator/render/gpu-acceleration/gpu-stylus-subpixel-predictor.ts",
     ],
   },
   {
@@ -413,8 +413,8 @@ export const RESEARCH_PAPERS_ARCHITECTURE: readonly ResearchPaperArchitectureCar
       "WASM64 dual-ABI single bootstrap (110 exports) + 16B SIMD scratch arenas cut linear memory to 32.96 MiB ext / 4.46 MiB core with 1024px NoLum ColorBalance 4.36ms & Clarity 18.43ms (maxDiff=0).",
     ),
     repoModules: [
-      "apps/web/src/domains/creator/wasm64-runtime-bridge/studio-wasm64-studio-bootstrap.ts",
-      "apps/web/src/domains/creator/wasm64-runtime-bridge/studio-wasm64-drawing-tools-bridge.ts",
+      "apps/web/src/domains/creator/wasm64/runtime-bridge/studio-wasm64-studio-bootstrap.ts",
+      "apps/web/src/domains/creator/wasm64/runtime-bridge/studio-wasm64-drawing-tools-bridge.ts",
       "apps/web/src/domains/creator/studio-wasm64-memory-governor.ts",
     ],
   },

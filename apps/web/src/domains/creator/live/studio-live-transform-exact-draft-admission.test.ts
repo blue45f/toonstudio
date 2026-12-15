@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { studioCalligraphyRibbonWorkUpperBound } from "../brush/studio-calligraphy-ribbon";
 import { studioAngledNibCoverageWorkUpperBound } from "../brush/studio-stroke-local-coverage";
-import { studioCalligraphyMaximumNibRadius } from "../studio-brush";
+import { studioCalligraphyMaximumNibRadius } from "../brush/brush";
 import {
   STUDIO_LIVE_TRANSFORM_EXACT_MAX_ANGLED_RIBBON_SAMPLES,
   STUDIO_LIVE_TRANSFORM_EXACT_MAX_CALLIGRAPHY_SAMPLES,
@@ -11,11 +11,11 @@ import {
   STUDIO_LIVE_TRANSFORM_EXACT_MAX_CAUSAL_SAMPLES,
   STUDIO_LIVE_TRANSFORM_EXACT_MAX_SCENE_ELEMENTS,
   admitStudioLiveTransformExactDraft,
-} from "../studio-live-transform-exact-draft-admission";
+} from "./live-transform-exact-draft-admission";
 import {
   studioPerfectFreehandMaximumPaintRadius,
   studioPerfectFreehandWorkUpperBound,
-} from "../studio-perfect-freehand";
+} from "../workspace/perfect-freehand";
 
 const sourceBounds = { x: 0, y: 0, width: 100, height: 50 };
 const targetBounds = { x: 20, y: 30, width: 200, height: 75 };

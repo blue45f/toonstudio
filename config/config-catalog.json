@@ -395,7 +395,7 @@
       "consumers": [
         "scripts/deploy-secrets-map.mjs",
         "scripts/deploy-secrets-map.test.mjs",
-        "apps/web/src/domains/creator/studio-deploy-secret-map-board/deploy-secret-map-model.ts"
+        "apps/web/src/domains/creator/deploy-secret-board/deploy-secret-map-model.ts"
       ],
       "pathPinned": false,
       "pinReason": "하위 디렉터리 config/deployment/ 명시 등록 계약"

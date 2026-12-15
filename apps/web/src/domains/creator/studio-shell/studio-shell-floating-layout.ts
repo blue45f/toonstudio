@@ -1,7 +1,7 @@
 import {
   STUDIO_FLOATING_SURFACE_LAYOUT_VERSION,
   type StudioFloatingSurfaceLayout,
-} from "../studio-floating-surface";
+} from "../inspector/floating-surface";
 
 export const STUDIO_SHELL_FLOATING_VISIBILITY_VERSION = 1 as const;
 

@@ -51,56 +51,56 @@ NODE
 
 run_core() {
   typecheck_group foundation \
-    apps/web/src/domains/creator/studio-analytics.ts \
-    apps/web/src/domains/creator/studio-archive-manifest.ts \
-    apps/web/src/domains/creator/studio-automation-recipe.ts \
-    apps/web/src/domains/creator/studio-presentation-layout.ts \
-    apps/web/src/domains/creator/studio-production-pipeline.ts
+    apps/web/src/domains/creator/project/analytics.ts \
+    apps/web/src/domains/creator/storage/archive-manifest.ts \
+    apps/web/src/domains/creator/project/automation-recipe.ts \
+    apps/web/src/domains/creator/workspace/presentation-layout.ts \
+    apps/web/src/domains/creator/workspace/production-pipeline.ts
 
   typecheck_group assets \
-    apps/web/src/domains/creator/studio-asset-passport.ts \
-    apps/web/src/domains/creator/studio-asset-provider.ts \
-    apps/web/src/domains/creator/studio-font-audit.ts \
-    apps/web/src/domains/creator/studio-marketplace-submission.ts \
-    apps/web/src/domains/creator/studio-plugin-registry.ts \
-    apps/web/src/domains/creator/studio-rights-graph.ts
+    apps/web/src/domains/creator/assets/asset-passport.ts \
+    apps/web/src/domains/creator/assets/asset-provider.ts \
+    apps/web/src/domains/creator/lettering/font-audit.ts \
+    apps/web/src/domains/creator/assets/marketplace-submission.ts \
+    apps/web/src/domains/creator/project/plugin-registry.ts \
+    apps/web/src/domains/creator/publishing/rights-graph.ts
 
   typecheck_group localization \
-    apps/web/src/domains/creator/studio-export-preflight.ts \
-    apps/web/src/domains/creator/studio-localization-project-store.ts \
-    apps/web/src/domains/creator/studio-localization-workflow.ts \
-    apps/web/src/domains/creator/studio-publishing-connector.ts \
-    apps/web/src/domains/creator/studio-publishing-package.ts
+    apps/web/src/domains/creator/export/export-preflight.ts \
+    apps/web/src/domains/creator/localization/localization-project-store.ts \
+    apps/web/src/domains/creator/localization/localization-workflow.ts \
+    apps/web/src/domains/creator/publishing/publishing-connector.ts \
+    apps/web/src/domains/creator/publishing/publishing-package.ts
 
   typecheck_group diagnostics \
-    apps/web/src/domains/creator/studio-project-diagnostic-source-store.ts \
-    apps/web/src/domains/creator/studio-project-diagnostics.ts \
-    apps/web/src/domains/creator/studio-project-export-snapshot.ts \
-    apps/web/src/domains/creator/studio-project-feature-adapters.ts
+    apps/web/src/domains/creator/project/project-diagnostic-source-store.ts \
+    apps/web/src/domains/creator/project/project-diagnostics.ts \
+    apps/web/src/domains/creator/project/project-export-snapshot.ts \
+    apps/web/src/domains/creator/project/project-feature-adapters.ts
 
   typecheck_group project \
-    apps/web/src/domains/creator/studio-project-readiness-store.ts \
-    apps/web/src/domains/creator/studio-project-readiness.ts \
-    apps/web/src/domains/creator/studio-project-view-destinations.ts \
+    apps/web/src/domains/creator/project/project-readiness-store.ts \
+    apps/web/src/domains/creator/project/project-readiness.ts \
+    apps/web/src/domains/creator/project/project-view-destinations.ts \
     apps/web/src/domains/creator/studio-project-views.ts \
-    apps/web/src/domains/creator/studio-project-workspace-store.ts
+    apps/web/src/domains/creator/project/project-workspace-store.ts
 
   typecheck_group story \
-    apps/web/src/domains/creator/studio-review-history-store.ts \
-    apps/web/src/domains/creator/studio-review-workflow.ts \
-    apps/web/src/domains/creator/studio-series-kit-store.ts \
-    apps/web/src/domains/creator/studio-series-kit.ts \
-    apps/web/src/domains/creator/studio-story-bible.ts \
-    apps/web/src/domains/creator/studio-storyboard-planner.ts \
-    apps/web/src/domains/creator/studio-template-system.ts
+    apps/web/src/domains/creator/review/review-history-store.ts \
+    apps/web/src/domains/creator/review/review-workflow.ts \
+    apps/web/src/domains/creator/planning/series-kit-store.ts \
+    apps/web/src/domains/creator/planning/series-kit.ts \
+    apps/web/src/domains/creator/planning/story-bible.ts \
+    apps/web/src/domains/creator/planning/storyboard-planner.ts \
+    apps/web/src/domains/creator/project/template-system.ts
 
   typecheck_group media \
-    apps/web/src/domains/creator/studio-voice-motion.ts \
-    apps/web/src/domains/creator/studio-webtoon-3d-render.ts \
-    apps/web/src/domains/creator/studio-webtoon-quality.ts
+    apps/web/src/domains/creator/timeline/voice-motion.ts \
+    apps/web/src/domains/creator/scene-3d/webtoon-3d-render.ts \
+    apps/web/src/domains/creator/workspace/webtoon-quality.ts
 
   typecheck_group suite \
-    apps/web/src/domains/creator/studio-project-feature-suite-store.ts
+    apps/web/src/domains/creator/project/project-feature-suite-store.ts
 
   typecheck_group ai \
     apps/web/src/domains/creator/ai/studio-ai-project-handoff.ts
@@ -109,70 +109,70 @@ run_core() {
     --cache --cache-strategy content \
     --cache-location ".cache/ci/toonstudio/${track}/eslint/.eslintcache" \
     apps/web/src/domains/creator/ai/studio-ai-project-handoff.ts \
-    apps/web/src/domains/creator/studio-analytics.ts \
-    apps/web/src/domains/creator/studio-archive-manifest.ts \
-    apps/web/src/domains/creator/studio-asset-passport.ts \
-    apps/web/src/domains/creator/studio-asset-provider.ts \
-    apps/web/src/domains/creator/studio-automation-recipe.ts \
-    apps/web/src/domains/creator/studio-export-preflight.ts \
-    apps/web/src/domains/creator/studio-font-audit.ts \
-    apps/web/src/domains/creator/studio-localization-project-store.ts \
-    apps/web/src/domains/creator/studio-localization-workflow.ts \
-    apps/web/src/domains/creator/studio-marketplace-submission.ts \
-    apps/web/src/domains/creator/studio-plugin-registry.ts \
-    apps/web/src/domains/creator/studio-presentation-layout.ts \
-    apps/web/src/domains/creator/studio-production-pipeline.ts \
-    apps/web/src/domains/creator/studio-project-diagnostic-source-store.ts \
-    apps/web/src/domains/creator/studio-project-diagnostics.ts \
-    apps/web/src/domains/creator/studio-project-export-snapshot.ts \
-    apps/web/src/domains/creator/studio-project-feature-adapters.ts \
-    apps/web/src/domains/creator/studio-project-feature-suite-store.ts \
-    apps/web/src/domains/creator/studio-project-readiness-store.ts \
-    apps/web/src/domains/creator/studio-project-readiness.ts \
-    apps/web/src/domains/creator/studio-project-view-destinations.ts \
+    apps/web/src/domains/creator/project/analytics.ts \
+    apps/web/src/domains/creator/storage/archive-manifest.ts \
+    apps/web/src/domains/creator/assets/asset-passport.ts \
+    apps/web/src/domains/creator/assets/asset-provider.ts \
+    apps/web/src/domains/creator/project/automation-recipe.ts \
+    apps/web/src/domains/creator/export/export-preflight.ts \
+    apps/web/src/domains/creator/lettering/font-audit.ts \
+    apps/web/src/domains/creator/localization/localization-project-store.ts \
+    apps/web/src/domains/creator/localization/localization-workflow.ts \
+    apps/web/src/domains/creator/assets/marketplace-submission.ts \
+    apps/web/src/domains/creator/project/plugin-registry.ts \
+    apps/web/src/domains/creator/workspace/presentation-layout.ts \
+    apps/web/src/domains/creator/workspace/production-pipeline.ts \
+    apps/web/src/domains/creator/project/project-diagnostic-source-store.ts \
+    apps/web/src/domains/creator/project/project-diagnostics.ts \
+    apps/web/src/domains/creator/project/project-export-snapshot.ts \
+    apps/web/src/domains/creator/project/project-feature-adapters.ts \
+    apps/web/src/domains/creator/project/project-feature-suite-store.ts \
+    apps/web/src/domains/creator/project/project-readiness-store.ts \
+    apps/web/src/domains/creator/project/project-readiness.ts \
+    apps/web/src/domains/creator/project/project-view-destinations.ts \
     apps/web/src/domains/creator/studio-project-views.ts \
-    apps/web/src/domains/creator/studio-project-workspace-store.ts \
-    apps/web/src/domains/creator/studio-publishing-connector.ts \
-    apps/web/src/domains/creator/studio-publishing-package.ts \
-    apps/web/src/domains/creator/studio-review-history-store.ts \
-    apps/web/src/domains/creator/studio-review-workflow.ts \
-    apps/web/src/domains/creator/studio-rights-graph.ts \
-    apps/web/src/domains/creator/studio-series-kit-store.ts \
-    apps/web/src/domains/creator/studio-series-kit.ts \
-    apps/web/src/domains/creator/studio-story-bible.ts \
-    apps/web/src/domains/creator/studio-storyboard-planner.ts \
-    apps/web/src/domains/creator/studio-template-system.ts \
-    apps/web/src/domains/creator/studio-voice-motion.ts \
-    apps/web/src/domains/creator/studio-webtoon-3d-render.ts \
-    apps/web/src/domains/creator/studio-webtoon-quality.ts
+    apps/web/src/domains/creator/project/project-workspace-store.ts \
+    apps/web/src/domains/creator/publishing/publishing-connector.ts \
+    apps/web/src/domains/creator/publishing/publishing-package.ts \
+    apps/web/src/domains/creator/review/review-history-store.ts \
+    apps/web/src/domains/creator/review/review-workflow.ts \
+    apps/web/src/domains/creator/publishing/rights-graph.ts \
+    apps/web/src/domains/creator/planning/series-kit-store.ts \
+    apps/web/src/domains/creator/planning/series-kit.ts \
+    apps/web/src/domains/creator/planning/story-bible.ts \
+    apps/web/src/domains/creator/planning/storyboard-planner.ts \
+    apps/web/src/domains/creator/project/template-system.ts \
+    apps/web/src/domains/creator/timeline/voice-motion.ts \
+    apps/web/src/domains/creator/scene-3d/webtoon-3d-render.ts \
+    apps/web/src/domains/creator/workspace/webtoon-quality.ts
 
   pnpm exec vitest run \
     apps/web/src/domains/creator/studio-ai-job.test.ts \
-    apps/web/src/domains/creator/studio-ai-provider.test.ts \
-    apps/web/src/domains/creator/studio-archive-manifest.test.ts \
-    apps/web/src/domains/creator/studio-asset-passport.test.ts \
-    apps/web/src/domains/creator/studio-asset-provider.test.ts \
-    apps/web/src/domains/creator/studio-automation-recipe.test.ts \
-    apps/web/src/domains/creator/studio-export-preflight.test.ts \
-    apps/web/src/domains/creator/studio-font-audit.test.ts \
-    apps/web/src/domains/creator/studio-localization-project-store.test.ts \
-    apps/web/src/domains/creator/studio-localization-workflow.test.ts \
-    apps/web/src/domains/creator/studio-marketplace-submission.test.ts \
-    apps/web/src/domains/creator/studio-plugin-registry.test.ts \
-    apps/web/src/domains/creator/studio-project-diagnostics.test.ts \
-    apps/web/src/domains/creator/studio-project-export-snapshot.test.ts \
-    apps/web/src/domains/creator/studio-project-feature-suite-store.test.ts \
-    apps/web/src/domains/creator/studio-project-readiness-store.test.ts \
-    apps/web/src/domains/creator/studio-project-readiness.test.ts \
-    apps/web/src/domains/creator/studio-project-view-destinations.test.ts \
-    apps/web/src/domains/creator/studio-project-workspace-store.test.ts \
-    apps/web/src/domains/creator/studio-publishing-connector.test.ts \
-    apps/web/src/domains/creator/studio-publishing-package.test.ts \
-    apps/web/src/domains/creator/studio-review-workflow.test.ts \
-    apps/web/src/domains/creator/studio-rights-graph.test.ts \
-    apps/web/src/domains/creator/studio-series-kit.test.ts \
-    apps/web/src/domains/creator/studio-series-kit-store.test.ts \
-    apps/web/src/domains/creator/studio-template-system.test.ts \
+    apps/web/src/domains/creator/ai/ai-provider.test.ts \
+    apps/web/src/domains/creator/storage/archive-manifest.test.ts \
+    apps/web/src/domains/creator/assets/asset-passport.test.ts \
+    apps/web/src/domains/creator/assets/asset-provider.test.ts \
+    apps/web/src/domains/creator/project/automation-recipe.test.ts \
+    apps/web/src/domains/creator/export/export-preflight.test.ts \
+    apps/web/src/domains/creator/lettering/font-audit.test.ts \
+    apps/web/src/domains/creator/localization/localization-project-store.test.ts \
+    apps/web/src/domains/creator/localization/localization-workflow.test.ts \
+    apps/web/src/domains/creator/assets/marketplace-submission.test.ts \
+    apps/web/src/domains/creator/project/plugin-registry.test.ts \
+    apps/web/src/domains/creator/project/project-diagnostics.test.ts \
+    apps/web/src/domains/creator/project/project-export-snapshot.test.ts \
+    apps/web/src/domains/creator/project/project-feature-suite-store.test.ts \
+    apps/web/src/domains/creator/project/project-readiness-store.test.ts \
+    apps/web/src/domains/creator/project/project-readiness.test.ts \
+    apps/web/src/domains/creator/project/project-view-destinations.test.ts \
+    apps/web/src/domains/creator/project/project-workspace-store.test.ts \
+    apps/web/src/domains/creator/publishing/publishing-connector.test.ts \
+    apps/web/src/domains/creator/publishing/publishing-package.test.ts \
+    apps/web/src/domains/creator/review/review-workflow.test.ts \
+    apps/web/src/domains/creator/publishing/rights-graph.test.ts \
+    apps/web/src/domains/creator/planning/series-kit.test.ts \
+    apps/web/src/domains/creator/planning/series-kit-store.test.ts \
+    apps/web/src/domains/creator/project/template-system.test.ts \
     --pool=forks --maxWorkers=2
 }
 
@@ -244,21 +244,21 @@ run_editor() {
     --cache-location ".cache/ci/toonstudio/${track}/eslint/.eslintcache" \
     apps/web/src/app/routes/groups/creator-route-pages.ts \
     apps/web/src/app/routes/groups/creator.routes.tsx \
-    apps/web/src/domains/creator/brush-lab/StudioBrushIntegratedWorkbench.tsx \
-    apps/web/src/domains/creator/brush-lab/StudioBrushLabPage.tsx \
-    apps/web/src/domains/creator/brush-lab/StudioBrushProductCataloguePanel.tsx \
-    apps/web/src/domains/creator/brush-lab/brush-studio-version-integration.ts \
+    apps/web/src/domains/creator/brush/stroke-sandbox/StudioBrushIntegratedWorkbench.tsx \
+    apps/web/src/domains/creator/brush/stroke-sandbox/StudioBrushLabPage.tsx \
+    apps/web/src/domains/creator/brush/stroke-sandbox/StudioBrushProductCataloguePanel.tsx \
+    apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-version-integration.ts \
     apps/web/src/domains/creator/canvas/studio-transient-canvas.ts \
     apps/web/src/domains/creator/canvas/studio-transient-canvas.test.ts \
     apps/web/src/domains/creator/studio-cuttoon-editor/StudioCuttoonEditorHosts.tsx \
     apps/web/src/domains/creator/studio-cuttoon-editor/StudioImportHandoffHost.tsx \
-    apps/web/src/domains/creator/studio-product-ia.ts
+    apps/web/src/domains/creator/workspace/product-ia.ts
 
   pnpm exec vitest run \
     apps/web/src/app/routes/groups/creator-brush-lab-route-contract.test.ts \
-    apps/web/src/domains/creator/brush-lab/brush-studio-version-integration.test.ts \
+    apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-version-integration.test.ts \
     apps/web/src/domains/creator/canvas/studio-transient-canvas.test.ts \
-    apps/web/src/domains/creator/studio-import-handoff.test.ts \
+    apps/web/src/domains/creator/workspace/import-handoff.test.ts \
     apps/web/src/domains/creator/studio-cuttoon-editor/StudioImportHandoffHost.test.tsx \
     --pool=forks --maxWorkers=2
 }
@@ -267,21 +267,21 @@ run_editor() {
 # one-shot integration workflow is removed. Reuse its cleanup and cache policy.
 run_lifecycle_core() {
   typecheck_group lifecycle \
-    apps/web/src/domains/creator/studio-project-creation.ts \
-    apps/web/src/domains/creator/studio-project-document-store.ts \
-    apps/web/src/domains/creator/studio-project-library-store.ts
+    apps/web/src/domains/creator/project/project-creation.ts \
+    apps/web/src/domains/creator/project/project-document-store.ts \
+    apps/web/src/domains/creator/project/project-library-store.ts
 
   pnpm exec eslint --max-warnings=0 \
     --cache --cache-strategy content \
     --cache-location ".cache/ci/toonstudio/${track}/eslint/.eslintcache" \
-    apps/web/src/domains/creator/studio-project-creation.ts \
-    apps/web/src/domains/creator/studio-project-document-store.ts \
-    apps/web/src/domains/creator/studio-project-library-store.ts
+    apps/web/src/domains/creator/project/project-creation.ts \
+    apps/web/src/domains/creator/project/project-document-store.ts \
+    apps/web/src/domains/creator/project/project-library-store.ts
 
   pnpm exec vitest run \
-    apps/web/src/domains/creator/studio-project-creation.test.ts \
-    apps/web/src/domains/creator/studio-project-document-store.test.ts \
-    apps/web/src/domains/creator/studio-project-library-store.test.ts \
+    apps/web/src/domains/creator/project/project-creation.test.ts \
+    apps/web/src/domains/creator/project/project-document-store.test.ts \
+    apps/web/src/domains/creator/project/project-library-store.test.ts \
     --pool=forks --maxWorkers=2
 }
 

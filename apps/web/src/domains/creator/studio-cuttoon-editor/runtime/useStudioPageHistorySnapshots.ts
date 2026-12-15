@@ -5,9 +5,9 @@ import {
   shouldSeedStudioLiveSharedBootstrapPage,
   studioLiveSharedBootstrapPageId,
 } from "../../live/studio-live-jam-session";
-import { uid } from "../../studio-id";
+import { uid } from "../../workspace/studio-id";
 
-import type { PageState } from "../../studio-page-state";
+import type { PageState } from "../../project/page-state";
 
 interface UseStudioPageHistorySnapshotsOptions {
   readonly effectiveWorkId: string;

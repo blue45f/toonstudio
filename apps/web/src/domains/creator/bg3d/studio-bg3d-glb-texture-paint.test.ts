@@ -33,7 +33,7 @@ import {
 } from "./studio-bg3d-glb-texture-paint";
 import { StudioBg3dGlbTexturePaintSession } from "./studio-bg3d-glb-texture-paint-controller";
 import type { StudioBg3dTexturePaintStroke } from "./studio-bg3d-texture-paint";
-import type { BgCustomModelInstance } from "../studio-background-3d-model";
+import type { BgCustomModelInstance } from "../workspace/background-3d-model";
 
 const stroke: StudioBg3dTexturePaintStroke = {
   color: "#ff0000",

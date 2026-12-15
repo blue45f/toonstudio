@@ -8,7 +8,7 @@ import { describe, expect, it } from "vitest";
 import {
   resolveBodyMatrixTo21Sliders,
   toStudioVrmProportions,
-} from "../character-shaper/studio-webtoon-21-body-and-3part-hair";
+} from "../character-platform/sculpt-workspace/studio-webtoon-21-body-and-3part-hair";
 
 import {
   STUDIO_VRM_BODY_SHAPE_GAINS,

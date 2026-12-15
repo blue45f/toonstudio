@@ -19,7 +19,7 @@ import {
 } from "./studio-mannequin-model";
 import { groundStudioMannequinPoseForSupport, measureStudioMannequinBodyFloor, type StudioMannequinContactRegion } from "./studio-mannequin-pose-ground-contact";
 import { mirrorStudioMannequinPose, normalizeStudioMannequinPose, type StudioMannequinPose } from "./studio-mannequin-poses";
-import { applyStudioMannequinJointLocks, type StudioMannequinJointLockMap } from "./studio-mannequin-pro-kinematics";
+import { applyStudioMannequinJointLocks, type StudioMannequinJointLockMap } from "./studio-mannequin-kinematics";
 import { solveScreenSpaceJointDrag } from "./studio-mannequin-screen-space-pose";
 
 export type GizmoManipulationMode = "translate" | "rotate" | "screen-drag-ik";

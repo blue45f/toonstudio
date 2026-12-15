@@ -34,7 +34,7 @@ import {
   type StudioBg3dTexturePaintBrush,
 } from "./studio-bg3d-texture-paint";
 
-import type { BgCustomModelInstance } from "../studio-background-3d-model";
+import type { BgCustomModelInstance } from "../workspace/background-3d-model";
 
 export type StudioBg3dGlbPaintPointerPhase = "down" | "move" | "up";
 

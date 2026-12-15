@@ -3,7 +3,7 @@ import { useMemo, useState } from "react";
 
 import { cn } from "@/shared/lib/utils";
 
-import type { PendingMotionTimelineSeedPayload } from "../fresh-ideas/fresh-ideas-timeline-audio-bridge";
+import type { PendingMotionTimelineSeedPayload } from "../editorial-remix/storyboard/motion-timeline-bridge";
 import type { PendingStudioScriptSeedPayload } from "../lettering/studio-pending-script-seed";
 import {
   compileStoryToProductionFormats,
@@ -12,7 +12,7 @@ import {
   type BidirectionalStoryPanel,
 } from "../storyworld/studio-bidirectional-story-bridge";
 import type { StudioDefaultWorkspaceId } from "../studio-workspaces";
-import { TooningPlusAllInOneSection } from "./TooningPlusAllInOneSection";
+import { TooningPlusAllInOneSection } from "./QuickEpisodeAllInOneSection";
 
 export type StoryToWebtoonEngineModeId =
   | "llamagen-tooning-ai"

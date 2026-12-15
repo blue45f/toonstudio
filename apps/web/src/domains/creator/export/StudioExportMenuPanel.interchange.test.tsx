@@ -6,7 +6,7 @@ import { renderExpandedExportPanel } from "./StudioExportMenuPanel.test-helpers"
 
 import { StudioExportMenuPanel } from "./StudioExportMenuPanel";
 
-vi.mock("../studio-cbz-interchange", () => ({
+vi.mock("../workspace/cbz-interchange", () => ({
   buildStudioCbzBlob: vi.fn(async () => ({
     blob: new Blob(["cbz"], { type: "application/vnd.comicbook+zip" }),
     warnings: [],

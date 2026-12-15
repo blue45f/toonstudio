@@ -4,7 +4,7 @@ import {
   parseStudioDeterministicJson,
   studioDeterministicContentId,
   studioDeterministicJson,
-} from "../studio-deterministic-serialization";
+} from "../workspace/deterministic-serialization";
 
 describe("studio deterministic serialization", () => {
   it("sorts object keys recursively and normalizes negative zero", () => {

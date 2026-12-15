@@ -1,5 +1,5 @@
 import { useApp } from "@/shared/lib/store";
-import { acquireStudioLocalDatabase } from "../studio-local-database-runtime";
+import { acquireStudioLocalDatabase } from "../workspace/local-database-runtime";
 import { withPlanningDocument } from "../planning/studio-planning-document-store";
 import { hydrateStudioAiComicDirectorSession, studioAiComicDirectorStorageKey, updateStudioAiComicDirectorSession, type StudioAiComicDirectorSessionDocument } from "./studio-ai-comic-director-session";
 

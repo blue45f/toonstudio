@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import type { StudioStoryBible } from "../studio-story-bible";
-import type { StudioStoryBeat } from "../studio-storyboard-planner";
+import type { StudioStoryBible } from "./story-bible";
+import type { StudioStoryBeat } from "./storyboard-planner";
 import {
   SCENE_SETTING_REFERENCE_ENTRY_LIMIT,
   deriveSceneSettingReference,

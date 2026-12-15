@@ -176,7 +176,7 @@ FAQ의 21개 표기와 현재 API가 다르다. 2026-12-09 공개 MCP `list_comi
 | 대상 | 화면·클라이언트 근거 | 저장·서버 근거 |
 | --- | --- | --- |
 | 캐릭터 캐논 | `apps/web/src/domains/creator/ai/StudioAiComicDirectorPanel.tsx` → `canon/StudioCharacterCanonDirectorSection.tsx`, `StudioCharacterCanonManager.tsx`, `StudioCharacterCanonEditor.tsx`, `StudioCharacterCanonGallery.tsx` | `canon/useStudioCharacterCanon.ts`의 IndexedDB 로드·저장·구 localStorage 이관, `studio-character-canon.ts`의 시트 검증·컷 사용 기록. 감독 패널의 `applyCanonToSelected`가 실제 컷 프롬프트를 갱신 |
-| 3D 캐릭터 보관 | `/studio/assets/characters/new` → `CharacterShaperLandingPage.tsx`; `character-shaper/StudioCharacterShaper.tsx`가 `use-studio-character-assets.ts` 사용 | `character-shaper/studio-character-asset-library.ts`의 로컬 DB 색인·새 문서 ID 복사·이름 충돌 처리·실패 롤백, `character-document-v3-repository.ts` 저장과 `linkStudioVrmCapturedScene`의 컷 연결 |
+| 3D 캐릭터 보관 | `/studio/assets/characters/new` → `CharacterShaperLandingPage.tsx`; `character-platform/sculpt-workspace/StudioCharacterShaper.tsx`가 `use-studio-character-assets.ts` 사용 | `character-platform/sculpt-workspace/studio-character-asset-library.ts`의 로컬 DB 색인·새 문서 ID 복사·이름 충돌 처리·실패 롤백, `character-document-v3-repository.ts` 저장과 `linkStudioVrmCapturedScene`의 컷 연결 |
 | 공개 작품·회차 | `app/routes/groups/creator-showcase-routes.tsx` → `CreateWorkPage.tsx`, `CreateSeriesPage.tsx`; `apps/web/src/platform/creator-client.ts`와 `creator-self-publishing-client.ts` | `apps/api/src/modules/creator/creator.controller.ts`·`creator.service.ts`: `GET /api/creator/works`, `/works/:id`, `/series/:id`, 표지/페이지 미디어, 작품·시리즈 변경. `series.ts`는 공개 회차 집계·회차 정렬·첫화 표지 폴백, 릴리스의 `/publish`·`/unpublish`는 `creator-self-publishing.service.ts`에 위임 |
 | 커뮤니티 글·답글 | `domains/community/CommunityPostPage.tsx`, `components/fan-cafe-panel.tsx`, `fan-cafe-composer.tsx`, `fan-cafe-reply-section.tsx` | `apps/api/src/modules/community/community.controller.ts`·`community.service.ts` → `apps/api/src/server/community.ts`; `/api/community/posts`, `/:id/like`, `/:id/replies`, `/:id/reports`. 본문·첨부 검증, 로그인/카페 접근 검사, DB 저장과 부모 답글의 소속·순환·깊이 검증 |
 | 팔로우·차단·알림 | `domains/account/UserProfilePage.tsx` → `platform/creator-client.ts`의 `toggleFollow`; `/messages`의 `MessagingSettingsPanel.tsx`; `/settings/notifications`의 `NotificationSettingsPage.tsx` | `creator.controller.ts`·`creator.service.ts`의 `/api/creator/users/:id/follow`, `/api/creator/feed/following`; `modules/messaging/messaging.controller.ts`·`messaging.service.ts`·`messaging.repository.ts`의 `/api/messages/blocks/:userId`. 알림 분류는 `engagement-store.ts`에 저장하며 직군 설정은 기본 워크스페이스 문서를 참조 |
@@ -241,7 +241,7 @@ FAQ의 21개 표기와 현재 API가 다르다. 2026-12-09 공개 MCP `list_comi
 | 역할 | 기존 경로 | 상태 |
 | --- | --- | --- |
 | 장면 계획·참조 이미지 생성 | `apps/web/src/domains/creator/ai/studio-ai-client.ts` | `current/source` |
-| 무료 텍스트·이미지 요청 | `apps/web/src/domains/creator/studio-server-ai-client.ts` | `current/source` |
+| 무료 텍스트·이미지 요청 | `apps/web/src/domains/creator/workspace/server-ai-client.ts` | `current/source` |
 | 무료 이미지 생성·다중 참조 | `apps/web/src/domains/creator/ai/studio-ai-free-image.ts` | `current/source` |
 | 원고 후보 관리 | `apps/web/src/domains/creator/ai/studio-scenario-candidate-workflow.ts` | `current/source` |
 | 만화 감독 세션·API | `apps/web/src/domains/creator/ai/studio-ai-comic-director-session.ts`, `studio-ai-comic-director-api.ts` | `current/source` |
@@ -251,7 +251,7 @@ FAQ의 21개 표기와 현재 API가 다르다. 2026-12-09 공개 MCP `list_comi
 | 이미지 인코딩·다운로드 | `apps/web/src/domains/creator/export/studio-export.ts` | `current/source` |
 | PDF 바이트 생성·렌더링·다운로드 | `apps/web/src/domains/creator/export/studio-pdf-export.ts` | `current/source` |
 | 인쇄·단행본 PDF | `apps/web/src/domains/creator/export/studio-pdf-print-export.ts`, `studio-book-pdf-export.ts` | `current/source` |
-| ZIP 전달 묶음 | `apps/web/src/domains/creator/delivery-pack/delivery-pack-bundler.ts` | `current/source` |
+| ZIP 전달 묶음 | `apps/web/src/domains/creator/publishing/delivery-archive/delivery-pack-bundler.ts` | `current/source` |
 | MCP STDIO 서버 | `tools/toonstudio-mcp/server.mjs` | `current/source` |
 | MCP 원고 보조 | `tools/toonstudio-mcp/creative-assist.mjs` | `current/source` |
 | MCP 기획 조회·프롬프트 준비 | `tools/toonstudio-mcp/tools-story.mjs` | 이번 변경 `current/source`, AI 실행은 하지 않음 |

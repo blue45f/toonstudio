@@ -22,7 +22,7 @@ import {
 } from "../../../../../../apps/api/src/modules/creator/studio-codec-certification-authority.service";
 import {
   STUDIO_CODEC_PROVIDER_CONTRACT_VERSION,
-} from "../../../../../../apps/web/src/domains/creator/studio-codec-provider-contract";
+} from "../../../../../../apps/web/src/domains/creator/workspace/codec-provider-contract";
 import {
   STUDIO_PRODUCT_CODEC_CERTIFICATE_DOMAIN,
   STUDIO_PRODUCT_CODEC_CERTIFICATE_ID_DOMAIN,
@@ -32,7 +32,7 @@ import {
   serializeStudioProductCodecCertificate,
   verifyStudioProductCodecCertificate,
   type StudioProductCodecCertificate,
-} from "../../../../../../apps/web/src/domains/creator/studio-product-codec-certification";
+} from "../../../../../../apps/web/src/domains/creator/workspace/product-codec-certification";
 
 
 type JsonValue =

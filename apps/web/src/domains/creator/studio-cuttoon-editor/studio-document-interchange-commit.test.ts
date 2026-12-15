@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { prepareStudioDocumentInterchangeCommit } from "../studio-document-interchange-commit";
+import { prepareStudioDocumentInterchangeCommit } from "../project/document-interchange-commit";
 
-import type { PageState } from "../studio-page-state";
+import type { PageState } from "../project/page-state";
 
 function ids(): () => string {
   let value = 0;

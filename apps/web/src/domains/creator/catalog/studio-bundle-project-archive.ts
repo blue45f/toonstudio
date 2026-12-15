@@ -4,9 +4,9 @@ import { StudioWorkAssetManifestSchema } from "@toonstudio/contracts/studio-work
 import { sha256HexPortable } from "../studio-sha256";
 import { studioBundleCreditMatchesSource } from "./studio-bundle-source-credit";
 
-import type { StudioProjectArchiveAttachmentInput, StudioProjectArchiveLimits } from "../studio-project-archive";
+import type { StudioProjectArchiveAttachmentInput, StudioProjectArchiveLimits } from "../project/project-archive";
 
-type DownloadWorkAsset = typeof import("../studio-work-asset-client").downloadStudioWorkAsset;
+type DownloadWorkAsset = typeof import("../project/work-asset-client").downloadStudioWorkAsset;
 type BundleSource = { record: Record<string, unknown>; field: "src" | "bg"; source: string; pointer: string; credit: StudioBundleSourceCredit };
 type RasterReference = { pointer: string; usage: "raster" };
 
@@ -83,7 +83,7 @@ export async function prepareStudioBundleWorkAssetArchiveExport(
   const workId = input.workId;
   if (!workId || groups.size === 0) return [];
   if (groups.size > (input.limits?.maxAttachments ?? 512)) throw new TypeError("번들 작품 이미지의 개수 제한을 넘었어요.");
-  const download = dependencies.download ?? (await import("../studio-work-asset-client")).downloadStudioWorkAsset;
+  const download = dependencies.download ?? (await import("../project/work-asset-client")).downloadStudioWorkAsset;
   const attachments: StudioProjectArchiveAttachmentInput[] = [];
   let total = 0;
   for (const group of groups.values()) {

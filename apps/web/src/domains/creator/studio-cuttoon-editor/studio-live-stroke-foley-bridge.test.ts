@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useI18n } from "@/shared/lib/i18n";
 
-import { createStudioFoleyAudioEngine } from "../vibrant-studio-fx/studio-procedural-foley-audio";
+import { createStudioFoleyAudioEngine } from "../audio/foley-friction-profiles/studio-procedural-foley-audio";
 import {
   prepareStudioFoleyOnToolClick,
   triggerStudioUiMicroFoleyIfLoaded,

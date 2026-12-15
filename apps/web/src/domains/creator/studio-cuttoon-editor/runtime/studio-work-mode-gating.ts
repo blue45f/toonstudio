@@ -23,7 +23,7 @@ import {
   studioWorkModeExposure,
   type StudioWorkMode,
   type StudioWorkModeExposure,
-} from "../../studio-work-mode";
+} from "../../project/work-mode";
 
 export type StudioChromeGateExposure = "visible" | "folded" | "hidden";
 

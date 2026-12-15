@@ -6,7 +6,7 @@ import { studioVirtualSpaceReviewHref } from "../virtual-space/studio-virtual-sp
 import { createStudioRevisionCandidates } from "./production-studio-revision-bridge";
 import { canonicalJson, studioReviewPageMappingSchema } from "@toonstudio/studio-project-model";
 import { z } from "zod";
-import { studioReviewCaptureSourceHref } from "../review-capture/studio-review-capture-source";
+import { studioReviewCaptureSourceHref } from "../review/capture/studio-review-capture-source";
 import { parseStudioVirtualSpaceReviewSubject, sameStudioVirtualSpaceReviewSubject } from "../virtual-space/studio-virtual-space-review-subject";
 
 export interface PinnedSubmissionVisualSource {

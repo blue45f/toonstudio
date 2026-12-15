@@ -8,7 +8,7 @@ import {
   planStudioStoryboardForEpisode,
   storyboardArtStartHref,
   type StudioStoryBeat,
-} from "../studio-storyboard-planner";
+} from "../planning/storyboard-planner";
 
 const ep12Setup: StudioStoryBeat = {
   id: "beat-1",

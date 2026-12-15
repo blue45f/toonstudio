@@ -16,7 +16,7 @@ import {
   upsertFunctionCurveKeyframe,
 } from "./studio-function-curve";
 
-import type { StudioAnimEase } from "../studio-anim-tracks";
+import type { StudioAnimEase } from "../timeline/anim-tracks";
 
 describe("studio-function-curve — 다중 채널 함수 곡선 편집기", () => {
   it("constant, linear, smooth(Fritsch-Carlson 단조 3차) 보간을 정확히 평가하고 오버슈트를 방지한다", () => {

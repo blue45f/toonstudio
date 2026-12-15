@@ -1,16 +1,16 @@
 import { describe, expect, it } from "vitest";
 
-import { STUDIO_FIRST_PARTY_INK_CODEC_PROVIDERS } from "../studio-first-party-ink-codec-provider";
-import { STUDIO_FIRST_PARTY_RASTER_CODEC_PROVIDERS } from "../studio-first-party-raster-codec-provider";
-import { STUDIO_FIRST_PARTY_WILL_V1_CODEC_PROVIDER } from "../studio-first-party-will-v1-codec-provider";
-import { STUDIO_FIRST_PARTY_WILL_V1_DOCUMENT_CODEC_PROVIDER } from "../studio-first-party-will-v1-document-codec-provider";
+import { STUDIO_FIRST_PARTY_INK_CODEC_PROVIDERS } from "../workspace/first-party-ink-codec-provider";
+import { STUDIO_FIRST_PARTY_RASTER_CODEC_PROVIDERS } from "../workspace/first-party-raster-codec-provider";
+import { STUDIO_FIRST_PARTY_WILL_V1_CODEC_PROVIDER } from "../workspace/first-party-will-v1-codec-provider";
+import { STUDIO_FIRST_PARTY_WILL_V1_DOCUMENT_CODEC_PROVIDER } from "../workspace/first-party-will-v1-document-codec-provider";
 import {
   STUDIO_INTERCHANGE_CAPABILITIES,
   studioDirectlySupportedInterchangeCapabilities,
   studioInterchangeCapabilitiesForExtension,
   studioInterchangeCapability,
 } from "../studio-interchange-capabilities";
-import { STUDIO_PRODUCT_CODEC_CERTIFICATION_CLAIMS } from "../studio-product-codec-certification";
+import { STUDIO_PRODUCT_CODEC_CERTIFICATION_CLAIMS } from "../workspace/product-codec-certification";
 
 describe("Studio interchange capability registry", () => {
   it("id와 extension은 정규화되고 id가 중복되지 않는다", () => {

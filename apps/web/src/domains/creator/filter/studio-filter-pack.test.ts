@@ -8,13 +8,13 @@ import {
   type ImageFilterFields,
   type KonvaLike,
 } from "../render/studio-konva-filters";
-import { hexToRgb, type StudioImageDataLike } from "../studio-filters";
+import { hexToRgb, type StudioImageDataLike } from "./filters";
 import {
   denoiseStudioRgba,
   reduceStudioJpegArtifacts,
   removeStudioScreentoneArtifacts,
   type StudioToneArtifactAppliedResult,
-} from "../studio-tone-artifact-filter-kernels";
+} from "../workspace/tone-artifact-filter-kernels";
 
 import {
   STUDIO_FILTER_LABELS,

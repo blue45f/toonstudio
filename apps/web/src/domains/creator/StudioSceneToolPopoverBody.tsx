@@ -11,7 +11,7 @@ import {
 import { Suspense } from "react";
 
 import { studioPageCanvasWidth } from "./canvas/studio-page-canvas-size";
-import { StudioMenuPopoverHeader, StudioMenuSubtabs } from "./studio-chrome-ui";
+import { StudioMenuPopoverHeader, StudioMenuSubtabs } from "./workspace/chrome-ui";
 import {
   Studio2dSceneBrowser,
   StudioBackgroundPanel,
@@ -21,7 +21,7 @@ import {
 import { STUDIO_FOCUS_RING } from "./studio-panel-ui";
 import { StudioPanelLoading } from "./StudioLazySurfaceFallback";
 
-import type { StudioMenu } from "./studio-editor-tool-model";
+import type { StudioMenu } from "./workspace/editor-tool-model";
 import type { StudioToolBeltContentProps } from "./StudioToolBeltContent";
 
 import { cn } from "@/shared/lib/utils";

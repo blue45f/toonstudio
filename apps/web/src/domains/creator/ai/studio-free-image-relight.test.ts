@@ -6,7 +6,7 @@ import { composeStudioFreeImageRelightPrompt, DEFAULT_FREE_IMAGE_RELIGHT, isStud
 import type { StudioFreeRepairImageIo, StudioFreeRepairRaster } from "./studio-ai-free-image-repair";
 
 const server = vi.hoisted(() => ({ generate: vi.fn() }));
-vi.mock("../studio-server-ai-client", () => ({ generateStudioServerFreeImage: server.generate }));
+vi.mock("../workspace/server-ai-client", () => ({ generateStudioServerFreeImage: server.generate }));
 
 const SOURCE = "data:image/png;base64,c291cmNl";
 const RESULT = "data:image/png;base64,cmVzdWx0";

@@ -1,4 +1,7 @@
 import {
+  buildCalligraphySegments,
+} from "../apps/web/src/domains/creator/brush/brush";
+import {
   mapStudioBrushAliasPressureSamples,
   studioBrushAliasEffectiveDiameter,
 } from "../apps/web/src/domains/creator/brush/studio-brush-alias-profile";
@@ -31,9 +34,6 @@ import {
   planStudioCalligraphyRibbon,
 } from "../apps/web/src/domains/creator/brush/studio-calligraphy-ribbon";
 import {
-  buildCalligraphySegments,
-} from "../apps/web/src/domains/creator/studio-brush";
-import {
   appendStudioCausalDynamicBrushDepositsV2,
   appendStudioCausalDynamicBrushDepositsV3,
   beginStudioCausalDynamicBrushDepositV2,
@@ -43,14 +43,14 @@ import {
   STUDIO_CAUSAL_DYNAMIC_BRUSH_MAX_DABS,
   STUDIO_CAUSAL_DYNAMIC_BRUSH_MAX_TOTAL_DABS,
   type StudioCausalDynamicBrushSampleV2,
-} from "../apps/web/src/domains/creator/studio-causal-dynamic-brush-deposit-v2";
+} from "../apps/web/src/domains/creator/workspace/causal-dynamic-brush-deposit";
 import {
   captureStudioOutlineStrokeContractV1,
   planStudioPerfectFreehandRender,
-} from "../apps/web/src/domains/creator/studio-outline-stroke-contract";
+} from "../apps/web/src/domains/creator/workspace/outline-stroke-contract";
 import {
   peekStudioPerfectFreehandStroker,
-} from "../apps/web/src/domains/creator/studio-perfect-freehand";
+} from "../apps/web/src/domains/creator/workspace/perfect-freehand";
 
 export const STUDIO_COMPETITIVE_BRUSH_QUALITY_SCHEMA_VERSION = 1 as const;
 export const STUDIO_COMPETITIVE_BRUSH_INPUT_RATES_HZ = [60, 120, 240] as const;

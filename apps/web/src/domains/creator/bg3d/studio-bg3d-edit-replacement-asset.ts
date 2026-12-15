@@ -1,6 +1,6 @@
 import { FrontSide, Mesh, MeshStandardMaterial } from "three";
 
-import { checkStudioBg3dThreeBudgets, measureStudioBg3dThreeMetrics } from "../studio-background-3d-model";
+import { checkStudioBg3dThreeBudgets, measureStudioBg3dThreeMetrics } from "../workspace/background-3d-model";
 import { normalizeStudioBg3dGlbAttachment } from "./studio-bg3d-scene-document";
 import { readStudioBg3dModelCacheEntry, resolveStudioBg3dMaterialBackend, type StudioBg3dMaterialBackend } from "./studio-bg3d-model-material-variant";
 

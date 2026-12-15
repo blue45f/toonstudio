@@ -5,7 +5,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { StudioVirtualAvatarCustomizer } from "./StudioVirtualAvatarCustomizer";
-import { ILLUSTRATED_V14_WALK_SPRITES } from "./studio-virtual-office-nextgen-engine-model";
+import { ILLUSTRATED_V14_WALK_SPRITES } from "./studio-virtual-office-modern-engine-model";
 import { STUDIO_CHARACTER_PART_PRESETS } from "./studio-virtual-space-character-parts";
 import { parseStudioVirtualAvatarProfile } from "./studio-virtual-space-avatar-store";
 

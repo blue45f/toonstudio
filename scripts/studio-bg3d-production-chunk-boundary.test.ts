@@ -9,7 +9,7 @@ const MODEL_PATHS = [
   "apps/web/src/domains/creator/bg3d/studio-bg3d-production-pass-readiness.ts",
   "apps/web/src/domains/creator/bg3d/studio-bg3d-production-multipass.ts",
 ];
-const CONTEXT_PATH = "apps/web/src/domains/creator/bg3d/studio-bg3d-pro-suite-runtime-context.tsx";
+const CONTEXT_PATH = "apps/web/src/domains/creator/bg3d/studio-bg3d-suite-runtime-context.tsx";
 const GROUP_PATHS = [...MODEL_PATHS, CONTEXT_PATH];
 
 function parseFile(file: string): ts.SourceFile {
@@ -49,7 +49,7 @@ describe("BG3D production UI contract chunk boundary", () => {
       "/src/domains/creator/bg3d/studio-bg3d-production-workflow.ts",
       "/src/domains/creator/bg3d/studio-bg3d-production-pass-readiness.ts",
       "/src/domains/creator/bg3d/studio-bg3d-production-multipass.ts",
-      "/src/domains/creator/bg3d/studio-bg3d-pro-suite-runtime-context.tsx",
+      "/src/domains/creator/bg3d/studio-bg3d-suite-runtime-context.tsx",
     ].toSorted());
   });
 
@@ -99,19 +99,19 @@ describe("Studio startup capability chunk boundary", () => {
     });
     expect(matchingGroups).toBe(1);
     expect(matchedPaths.toSorted()).toEqual([
-      "/src/domains/creator/studio-id.ts",
+      "/src/domains/creator/workspace/studio-id.ts",
       "/src/domains/creator/render/studio-engine-failure-policy.ts",
       "/src/domains/creator/contracts/studio-live-lock-resource.ts",
       "/packages/contracts/src/studio-live-lock-resource.ts",
       "/src/domains/creator/live/studio-live-local-transport-support.ts",
-      "/src/domains/creator/studio-content-aware-fill-contract.ts",
-      "/src/domains/creator/studio-z-index.ts",
-      "/src/domains/creator/studio-initial-primary-tool.ts",
+      "/src/domains/creator/fill/content-aware-fill-contract.ts",
+      "/src/domains/creator/workspace/z-index.ts",
+      "/src/domains/creator/workspace/initial-primary-tool.ts",
     ].toSorted());
   });
 
   it.each([
-    "apps/web/src/domains/creator/studio-initial-primary-tool.ts",
+    "apps/web/src/domains/creator/workspace/initial-primary-tool.ts",
     "apps/web/src/domains/creator/render/studio-engine-failure-policy.ts",
     "packages/contracts/src/studio-live-lock-resource.ts",
   ])("keeps startup contract %s free from database, panel and engine runtime imports", (file) => {

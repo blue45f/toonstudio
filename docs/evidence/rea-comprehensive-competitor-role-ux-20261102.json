@@ -145,8 +145,8 @@
     "web_surfaces_upgraded": [
       "apps/web/src/domains/creator/studio-main-menu-presentation.ts",
       "apps/web/src/domains/creator/StudioMenubarContent.tsx",
-      "apps/web/src/domains/creator/StudioMainMenu.tsx",
-      "apps/web/src/domains/creator/creator-role-workspace-presets.ts",
+      "apps/web/src/domains/creator/workspace/StudioMainMenu.tsx",
+      "apps/web/src/domains/creator/workspace/creator-role-workspace-presets.ts",
       "apps/web/src/domains/creator/studio-workspaces.ts",
       "apps/web/src/shared/lib/creator-role-experience.ts",
       "apps/web/src/domains/account/CreatorRoleProfileEditor.tsx",

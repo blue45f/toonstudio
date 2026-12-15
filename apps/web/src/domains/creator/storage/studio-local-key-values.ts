@@ -1,4 +1,4 @@
-import type { StudioSqliteBindValue } from "../studio-local-database";
+import type { StudioSqliteBindValue } from "../workspace/local-database";
 import { assertAtomicKeyValueWrite, type StudioKeyValueListOptions } from "./studio-local-conditional-writes";
 
 export const KV_GET_SQL = "SELECT value FROM kv WHERE namespace = ? AND key = ?";

@@ -12,7 +12,7 @@ import {
   STUDIO_WIKI_KIND_LABELS,
   type StudioWikiSettings,
   type StudioWikiSourceEntry,
-} from "./studio-world-wiki";
+} from "./workspace/world-wiki";
 
 export interface StudioWorldWikiPanelProps {
   readonly sources: readonly StudioWikiSourceEntry[];

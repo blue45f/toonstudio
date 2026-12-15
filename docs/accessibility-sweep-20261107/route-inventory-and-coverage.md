@@ -2,18 +2,18 @@
 
 - 상태: 1~4절은 `origin/main`(`e48cdc2563227ba5dd10bd491b54977ce92b4afa`) 기준 정적 라우트 권위 원장과 확장 인벤토리를 집계한 사실(**current**)이다. 5절은 동적 파라미터 및 와일드카드 소유 경계의 보존 정책(**legacy exception**)이다.
 - 기준 일자: `2026-11-07`
-- 관련 스크립트: [route-inventory-audit.ts](../../scripts/accessibility-sweep-20261107/route-inventory-audit.ts), [route-inventory-audit.test.ts](../../scripts/accessibility-sweep-20261107/route-inventory-audit.test.ts), [browser-accessibility-sweep.mjs](../../scripts/accessibility-sweep-20261107/browser-accessibility-sweep.mjs)
+- 관련 스크립트: [route-inventory-audit.ts](../../scripts/accessibility-sweep/route-inventory-audit.ts), [route-inventory-audit.test.ts](../../scripts/accessibility-sweep/route-inventory-audit.test.ts), [browser-accessibility-sweep.mjs](../../scripts/accessibility-sweep/browser-accessibility-sweep.mjs)
 
 ---
 
 ## 1. 라우트 권위 원장 요약 (`current`)
 
-ToonStudio 웹 애플리케이션(`apps/web`)의 라우트 선언은 단일 파일이 아니라 4개의 정적 권위 원장(Route Authority)과 1개의 와일드카드 폴백 경계로 구성된다. `scripts/accessibility-sweep-20261107/route-inventory-audit.ts`는 AST 정적 분석기([sitewide-audit-route-inventory.mjs](../../scripts/lib/sitewide-audit-route-inventory.mjs))를 호출해 선언된 모든 경로와 별칭(alias), 동적 파라미터 표본, 학습 커리큘럼 ID를 빠짐없이 전수 확장한다.
+ToonStudio 웹 애플리케이션(`apps/web`)의 라우트 선언은 단일 파일이 아니라 4개의 정적 권위 원장(Route Authority)과 1개의 와일드카드 폴백 경계로 구성된다. `scripts/accessibility-sweep/route-inventory-audit.ts`는 AST 정적 분석기([sitewide-audit-route-inventory.mjs](../../scripts/lib/sitewide-audit-route-inventory.mjs))를 호출해 선언된 모든 경로와 별칭(alias), 동적 파라미터 표본, 학습 커리큘럼 ID를 빠짐없이 전수 확장한다.
 
 | 구분 | 수치 | 정본 출처 파일 | 비고 |
 | --- | ---: | --- | --- |
 | `appRoutes` 정적 선언 수 | `314` | [app-routes.tsx](../../apps/web/src/app/routes/groups/app-routes.tsx) 및 하위 라우트 그룹 12개 파일 | 공개·계정·법무·탐색·마켓·커뮤니티·프로덕션·스튜디오 진입 경로 |
-| 스튜디오 레지스트리 고유 확장 경로 | `55` | [studio-route-registry.ts](../../apps/web/src/domains/creator/studio-route-registry.ts) (`STUDIO_ROUTE_REGISTRY`) | 등록 엔트리 및 하위 별칭(alias) 포함 |
+| 스튜디오 레지스트리 고유 확장 경로 | `55` | [studio-route-registry.ts](../../apps/web/src/domains/creator/workspace/route-registry.ts) (`STUDIO_ROUTE_REGISTRY`) | 등록 엔트리 및 하위 별칭(alias) 포함 |
 | 스튜디오 매니페스트 고유 확장 경로 | `47` | [studio-route-manifest.ts](../../apps/web/src/domains/creator/studio-router/studio-route-manifest.ts) (`STUDIO_ROUTE_MANIFEST`) | `/studio/companion/:surface` 정적 표면 확장 포함 |
 | 관리자 매니페스트 및 리다이렉트 경로 | `15` | [admin-route-manifest.ts](../../apps/web/src/domains/admin/router/admin-route-manifest.ts) (`ADMIN_ROUTES`, `resolveAdminRedirectHref`) | 관리자 콘솔 탭 및 레거시 리다이렉트 별칭 |
 | 학습(`Learn`) 브랜치·수업·코스 경로 | `60` | [LearnPage.tsx](../../apps/web/src/domains/learn/LearnPage.tsx), [LearnContent.tsx](../../apps/web/src/domains/learn/LearnContent.tsx), [learning-content.ts](../../apps/web/src/domains/learn/learning-content.ts), [learning-paths.ts](../../apps/web/src/domains/learn/learning-paths.ts) | `LESSONS`(40개), `LEARNING_PATHS`(7개), `/learn/quiz` 및 분기 경로 |
@@ -39,7 +39,7 @@ ToonStudio 웹 애플리케이션(`apps/web`)의 라우트 선언은 단일 파�
 11. [production.routes.tsx](../../apps/web/src/app/routes/groups/production.routes.tsx)
 12. [admin.routes.tsx](../../apps/web/src/app/routes/groups/admin.routes.tsx)
 13. [admin-route-manifest.ts](../../apps/web/src/domains/admin/router/admin-route-manifest.ts)
-14. [studio-route-registry.ts](../../apps/web/src/domains/creator/studio-route-registry.ts)
+14. [studio-route-registry.ts](../../apps/web/src/domains/creator/workspace/route-registry.ts)
 15. [studio-route-manifest.ts](../../apps/web/src/domains/creator/studio-router/studio-route-manifest.ts)
 16. [LearnPage.tsx](../../apps/web/src/domains/learn/LearnPage.tsx) 및 [LearnContent.tsx](../../apps/web/src/domains/learn/LearnContent.tsx)
 17. [learning-content.ts](../../apps/web/src/domains/learn/learning-content.ts) 및 [learning-paths.ts](../../apps/web/src/domains/learn/learning-paths.ts)
@@ -78,7 +78,7 @@ ToonStudio 웹 애플리케이션(`apps/web`)의 라우트 선언은 단일 파�
 | --- | --- | --- | ---: |
 | `/learn/*` | `apps/web/src/app/routes/groups/learn.routes.tsx#learnRoutes` | `LearnPage.tsx` + `LearnContent.tsx` + `LESSONS` + `LEARNING_PATHS` | `60` |
 | `/studio/*` | `apps/web/src/app/routes/groups/studio.routes.tsx#studioRoutes` | `STUDIO_ROUTE_REGISTRY` + `STUDIO_ROUTE_MANIFEST` | `55` (레지스트리) / `47` (매니페스트) |
-| `/studio/*` | `apps/web/src/domains/creator/studio-route-registry.ts#STUDIO_ROUTE_REGISTRY` | `StudioRouter` 내부 폴백 및 `STUDIO_ROUTE_MANIFEST` | `55` |
+| `/studio/*` | `apps/web/src/domains/creator/workspace/route-registry.ts#STUDIO_ROUTE_REGISTRY` | `StudioRouter` 내부 폴백 및 `STUDIO_ROUTE_MANIFEST` | `55` |
 | `/admin/*` | `apps/web/src/app/routes/groups/app-routes.tsx#appRoutes` | `apps/web/src/domains/admin/router/admin-route-manifest.ts` (`ADMIN_ROUTES`) | `15` |
 | `*` | `apps/web/src/app/routes/groups/app-routes.tsx#appRoutes` | `NotFoundPage` (404 복구 안내 화면) | `1` |
 

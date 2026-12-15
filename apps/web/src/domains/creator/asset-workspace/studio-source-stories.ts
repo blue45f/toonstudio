@@ -38,7 +38,7 @@ export function projectSource(actor: string, key: string, revision: number, doc:
 /** 이 계정의 스토리즈 저장본만 확인한다. 대화·비활성 캔버스·개인 이력은 편집기에 전달하지 않는다. */
 export async function listSourceStories(actor: string, query: string, after: string | undefined, current: () => boolean) {
   const prefix = actorStoryPrefix(actor);
-  const { acquireStudioLocalDatabase } = await import("../studio-local-database-runtime");
+  const { acquireStudioLocalDatabase } = await import("../workspace/local-database-runtime");
   const db = requireStudioEnumerableKeyValueDatabase(await acquireStudioLocalDatabase());
   const items: StorySource[] = [];
   let warnings = 0;

@@ -11,13 +11,13 @@ import {
   createStudioStrokeStabilizerState,
 } from "../brush/studio-stroke-stabilizer";
 import { studioLiveRetainedMediaOverlaySupportsElement } from "../live/studio-live-retained-media-overlay";
-import { createFixedRateStrokeFilter } from "../studio-fixed-rate-stroke-filter";
+import { createFixedRateStrokeFilter } from "../workspace/fixed-rate-stroke-filter";
 import { shouldSnapStrokeToIsometricAxis } from "../studio-isometric-grid";
-import { shouldApplyStrokeObjectSnap } from "../studio-smart-guides";
+import { shouldApplyStrokeObjectSnap } from "../workspace/smart-guides";
 import {
   createStudioThinLineInkInputState,
   shouldFilterStudioThinLineInkInput,
-} from "../studio-thin-line-ink-input-v1";
+} from "../workspace/thin-line-ink-input";
 import type { DrawEl } from "../studio-element-model";
 import type { StudioCuttoonStagePointersHost } from "./studio-cuttoon-stage-pointers-types";
 import type { StudioCuttoonStagePointersApi } from "./studio-cuttoon-stage-pointers-api";

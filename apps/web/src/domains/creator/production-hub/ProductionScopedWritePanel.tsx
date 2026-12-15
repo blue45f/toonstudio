@@ -6,9 +6,9 @@ import { getAuthSessionRevision, getAuthUserId, listeners } from "@/domains/auth
 import { isAppApiError } from "@/platform/api-error";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
-import { getStudioSharedDocument } from "../studio-shared-document-client";
-import { getStudioTeam, type StudioTeamMember } from "../studio-team-client";
-import { getStudioScopedWritePolicy, manageStudioScopedWritePolicy } from "../studio-collab/studio-scoped-write-client";
+import { getStudioSharedDocument } from "../workspace/shared-document-client";
+import { getStudioTeam, type StudioTeamMember } from "../workspace/team-client";
+import { getStudioScopedWritePolicy, manageStudioScopedWritePolicy } from "../team-collab/studio-scoped-write-client";
 import { loadTaskOutputCaptureChoices, loadTaskOutputCapturePages, type TaskOutputCaptureChoice, type TaskOutputCapturePages } from "./production-task-output-source";
 import { scopedDateTimeLocal, scopedManagementRequest, scopedManagementScopes, scopedSavedPages, type ScopedSavedPage } from "./studio-scoped-write-management-model";
 import { clearScopedManagementRecovery, loadScopedManagementRecovery, saveScopedManagementRecovery } from "./studio-scoped-write-management-recovery";

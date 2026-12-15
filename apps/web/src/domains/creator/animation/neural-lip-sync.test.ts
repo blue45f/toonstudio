@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { sha256HexPortable } from "@/shared/lib/sha256-portable";
-import { createStudioOpfsAssetStore } from "../studio-opfs-asset-store";
+import { createStudioOpfsAssetStore } from "../storage/opfs-asset-store";
 import { createStudioOpfsMemoryFileSystem } from "../studio-opfs-filesystem";
 import { mixGeneratedVideoAudio } from "../generative/generated-video-audio";
 import { NEURAL_LIP_SYNC_MODEL, prepareNeuralLipSyncInput } from "./neural-lip-sync-input";

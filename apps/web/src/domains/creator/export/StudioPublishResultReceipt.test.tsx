@@ -5,7 +5,7 @@ import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { StudioPublishResultReceipt } from "../StudioPublishResultReceipt";
-import type { StudioPublishReceiptDetails } from "../studio-publish-receipt-data";
+import type { StudioPublishReceiptDetails } from "../publishing/publish-receipt-data";
 
 afterEach(cleanup);
 

@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { StudioGenerativePage } from "@/domains/creator/generative/StudioGenerativePage";
 import { resolveStudioRoute } from "@/domains/creator/studio-router/studio-route-manifest";
-import { shouldPreserveStudioRouteLifecycle, studioRouteStageKey } from "@/domains/creator/studio-workspace-route";
+import { shouldPreserveStudioRouteLifecycle, studioRouteStageKey } from "@/domains/creator/project/workspace-route";
 
 import { RouteScrollRestoration } from "../RouteScrollRestoration";
 import { RouteStage } from "./route-stage";

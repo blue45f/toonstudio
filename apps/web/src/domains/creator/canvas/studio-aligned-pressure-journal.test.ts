@@ -31,16 +31,16 @@
  */
 import { describe, expect, it } from "vitest";
 
-import { resampleStrokePressures } from "../studio-brush";
+import { resampleStrokePressures } from "../brush/brush";
 import {
   FX_OIL_DAB_CAP,
   planOilBrushDabs,
   planStudioFxBrushPressurePath,
   studioOilPaintBodyForBrush,
   studioOilTipProfileForBrush,
-} from "../studio-fx-brush";
-import { STUDIO_MATERIAL_PRESSURE_MODEL_CANONICAL_V1 } from "../studio-material-pressure-model";
-import { resolveStudioRetainedMediaPressureSeries } from "../studio-retained-media-pressure";
+} from "../workspace/fx-brush";
+import { STUDIO_MATERIAL_PRESSURE_MODEL_CANONICAL_V1 } from "../brush/material-pressure-model";
+import { resolveStudioRetainedMediaPressureSeries } from "../workspace/retained-media-pressure";
 
 /** Lengths that straddle the region where the round trip first drifted (~n/2 at these sizes). */
 const LENGTHS = [1, 2, 3, 17, 400, 800, 1600] as const;

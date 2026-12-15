@@ -10,7 +10,7 @@ import {
   type StudioFiberBristleBrushRecipe,
   type StudioFiberBristleBrushRecipeInput,
   type StudioFiberBristleSampleInput,
-} from "../studio-fiber-bristle-brush-provider";
+} from "../workspace/fiber-bristle-brush-provider";
 
 function recipeInput(
   overrides: Partial<StudioFiberBristleBrushRecipeInput> = {},

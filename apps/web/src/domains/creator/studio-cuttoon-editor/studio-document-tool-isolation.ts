@@ -1,12 +1,12 @@
 import { useEffect, useEffectEvent, useRef, type MutableRefObject } from "react";
 
-import type { DrawMode, Tool } from "../studio-editor-tool-model";
+import type { DrawMode, Tool } from "../workspace/editor-tool-model";
 import {
   readStudioExactResumeContext,
   type StudioExactResumeContextV1,
   type StudioExactResumeStorage,
-} from "../studio-exact-resume-context";
-import type { StudioRememberedPrimaryTool } from "../studio-initial-primary-tool";
+} from "../workspace/exact-resume-context";
+import type { StudioRememberedPrimaryTool } from "../workspace/initial-primary-tool";
 
 export interface StudioDocumentScopedInitialToolInput {
   readonly projectId: string | null;

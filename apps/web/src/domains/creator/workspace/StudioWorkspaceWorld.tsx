@@ -3,7 +3,7 @@ import { ArrowRight, BookOpen, Boxes, ClipboardCheck, MapPin, ScanLine, Users } 
 import { workspaceNavigationHref } from "@/shared/components/workspace/workspace-navigation-model";
 import Link from "@/shared/navigation/router-link";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
-import type { StudioProjectLibraryEntry } from "../studio-project-library-reader";
+import type { StudioProjectLibraryEntry } from "../project/project-library-reader";
 import type { workspaceProjectLinks } from "./studio-workspace-model";
 
 /** Original art is an optional preview, never a fabricated live-presence indicator. */

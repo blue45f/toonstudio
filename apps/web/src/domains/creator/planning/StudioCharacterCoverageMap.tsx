@@ -21,7 +21,7 @@
 import { useMemo, useState } from "react";
 import { r3c04StatusText } from "../studio-creator-workflow-status-i18n";
 import { CharacterCoverageBarChartSvg } from "./StudioStoryPlanningVisuals";
-import type { StudioStoryCharacter } from "../studio-story-bible";
+import type { StudioStoryCharacter } from "./story-bible";
 import {
   buildCharacterCoverage,
   coverageGapAlerts,

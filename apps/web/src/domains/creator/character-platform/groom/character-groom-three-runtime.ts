@@ -10,9 +10,9 @@ import { characterSurfaceSourceMap, characterSurfaceTopologyRevision } from "../
 import { resolveCharacterGroomSurfaceBinding } from "./character-groom-surface-binding";
 
 import type { CharacterGroomSurfaceBinding } from "./character-groom-surface-binding";
-import type { CharacterMaterialOverrideV3 } from "../document/character-document-v3";
+import type { CharacterMaterialOverrideV3 } from "../document/character-document-document";
 import type { Material, Matrix4, Object3D, Scene } from "three";
-import type { CharacterOriginalHairColors } from "../../character-shaper/character-shaper-contract";
+import type { CharacterOriginalHairColors } from "../sculpt-workspace/character-sculpt-contract";
 
 export interface CharacterGroomSurfaceContext {
   readonly scene: Scene;

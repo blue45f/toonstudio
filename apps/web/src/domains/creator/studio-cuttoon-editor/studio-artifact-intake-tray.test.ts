@@ -21,7 +21,7 @@ import {
   removeArtifactPlacement,
   selectArtifactIntakeItems,
   unusedArtifactPruneCandidates,
-} from "../studio-artifact-intake-tray";
+} from "../workspace/artifact-intake-tray";
 
 const NOW = new Date("2026-10-14T00:00:00.000Z");
 const OLD = "2026-09-01T00:00:00.000Z";

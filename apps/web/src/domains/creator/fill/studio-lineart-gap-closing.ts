@@ -10,7 +10,7 @@
 import {
   tryWasmMeijsterEdt2dSqF32,
   tryWasmSdfGapCloseFloodFillU8,
-} from "../wasm64-runtime-bridge/studio-wasm64-hotpath-accelerators";
+} from "../wasm64/runtime-bridge/studio-wasm64-hotpath-accelerators";
 
 export const DEFAULT_MICRO_DETAIL_PROTECTION_AREA_PX = 24;
 export const MAX_GAP_CLOSE_RADIUS_PX = 12;

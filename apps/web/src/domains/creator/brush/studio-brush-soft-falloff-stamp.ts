@@ -1,4 +1,4 @@
-import { tryWasmSoftFalloffStampRgba } from "../wasm64-runtime-bridge/studio-wasm64-production-drawing-bridge";
+import { tryWasmSoftFalloffStampRgba } from "../wasm64/runtime-bridge/studio-wasm64-production-drawing-bridge";
 
 /** Odd-grid analytic soft-tip mask cache (`257`px centre texel) and exact-colour tint scratch. */
 export const STUDIO_BRUSH_SOFT_FALLOFF_STAMP_RESOLUTION = 257;

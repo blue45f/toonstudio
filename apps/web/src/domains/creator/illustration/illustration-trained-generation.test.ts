@@ -9,7 +9,7 @@ import { runIllustrationTrainedGeneration } from "./illustration-trained-generat
 import { connectTrainedModelAccount, falJson, pngResponse, registerTrainedModel, trainedMemoryStorage, TRAINED_PNG_DATA_URL, TRAINED_TEST_FAL_KEY } from "./illustration-trained-models.test-fixtures";
 
 const managed = vi.hoisted(() => vi.fn());
-vi.mock("../studio-server-ai-client", () => ({ generateStudioServerFreeImage: managed, STUDIO_SERVER_FREE_IMAGE_PROMPT_MAX_LENGTH: 2000 }));
+vi.mock("../workspace/server-ai-client", () => ({ generateStudioServerFreeImage: managed, STUDIO_SERVER_FREE_IMAGE_PROMPT_MAX_LENGTH: 2000 }));
 vi.mock("../ai/studio-ai-free-image-reference", () => ({ prepareStudioFreeImageReference: vi.fn() }));
 
 const OUTPUT = { images: [{ url: "https://v3.fal.media/files/result.png", width: 1, height: 1, content_type: "image/png" }] };

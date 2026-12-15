@@ -8,7 +8,7 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { describe, expect, it, vi } from "vitest";
 
 import { analyzeCharacterEyeHighlightRig } from "../character-platform/runtime/character-eye-highlight-surfaces";
-import { listStudioObjectInsertItems } from "../studio-object-insert-catalog";
+import { listStudioObjectInsertItems } from "../workspace/object-insert-catalog";
 
 import { countDetectedVrmHairMeshes } from "./StudioVrmAvatarForge";
 import { collectStudioVrmCostumeMeshes } from "./studio-vrm-costume-runtime";

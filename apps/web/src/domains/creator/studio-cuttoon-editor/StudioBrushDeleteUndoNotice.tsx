@@ -1,6 +1,6 @@
 import { Undo2 } from "lucide-react";
 
-import { STUDIO_ICON_SIZE, STUDIO_ICON_STROKE, studioChromeIconClass } from "../studio-chrome-ui";
+import { STUDIO_ICON_SIZE, STUDIO_ICON_STROKE, studioChromeIconClass } from "../workspace/chrome-ui";
 
 import type { StudioCuttoonEditorViewSession } from "./StudioCuttoonEditorViewSession";
 

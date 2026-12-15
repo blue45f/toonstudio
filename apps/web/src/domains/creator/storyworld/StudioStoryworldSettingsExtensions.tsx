@@ -11,15 +11,15 @@ import {
   StudioSettingChangeImpactBadge,
   StudioSettingChangeImpactPanel,
 } from "../StudioSettingChangeImpactPanel";
-import type { StoryBibleDocument, StoryBibleEntity } from "../story-bible-crosslink-model";
+import type { StoryBibleDocument, StoryBibleEntity } from "../planning/story-bible-crosslink-model";
 import {
   acknowledgeAllStudioSettingChanges,
   acknowledgeStudioSettingChange,
   adaptStudioContinuityStateToImpactSceneRef,
   buildStudioSettingChangeNotices,
   type StudioSettingChangeReferenceSources,
-} from "../studio-setting-change-impact";
-import type { StudioStoryBible } from "../studio-story-bible";
+} from "../workspace/setting-change-impact";
+import type { StudioStoryBible } from "../planning/story-bible";
 import type { StoryworldProject } from "./studio-storyworld-causality";
 import {
   addStoryworldFact,

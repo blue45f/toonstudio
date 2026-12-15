@@ -24,7 +24,7 @@ import {
   type MotionExportResult,
 } from "./studio-motion-export";
 
-import type { StudioAnimFrame } from "../studio-frame-animation";
+import type { StudioAnimFrame } from "../timeline/frame-animation";
 
 export { isMotionExportCancelled, isMotionExportSupported, loadMotionCutImages, resolveStudioMotionExportErrorFromCause };
 export type {

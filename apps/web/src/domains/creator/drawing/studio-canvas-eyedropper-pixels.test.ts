@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from "vitest";
-import { DEFAULT_PAGE_GRADE } from "../studio-page-grade";
+import { DEFAULT_PAGE_GRADE } from "../project/page-grade";
 import { readStudioCanvasEyedropperPixels } from "./studio-canvas-eyedropper-pixels";
 import { eyedropperCapture } from "./studio-canvas-eyedropper-test-fixture";
 

@@ -13,7 +13,7 @@ import { renderReflowCuts, renderReflowPages } from "./panel-reflow-render";
 import { buildPanelStudioProject, type PanelStudioLabels, type PanelStudioProject } from "./panel-studio-document";
 import { createPanelStudioProjectFile } from "./panel-studio-handoff";
 
-import type { StudioCrc32ExecutionMode } from "../studio-crc32-worker-client";
+import type { StudioCrc32ExecutionMode } from "../workspace/crc32-worker-client";
 import type { PanelCanvasDeps, PanelDrawable } from "./panel-canvas-adapter";
 import type { PanelReflowPlan } from "./panel-reflow-plan";
 

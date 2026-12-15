@@ -11,8 +11,8 @@ import {
   retryStudioDrawingPracticeDocument,
   type StudioDrawingPracticeDocument,
   type StudioDrawingPracticeView,
-} from "../../src/domains/creator/studio-drawing-practice-document";
-import { shouldRenderStudioDrawingPracticeGuide } from "../../src/domains/creator/studio-drawing-practice-runtime";
+} from "../../src/domains/creator/drawing/drawing-practice-document";
+import { shouldRenderStudioDrawingPracticeGuide } from "../../src/domains/creator/drawing/drawing-practice-runtime";
 import { StudioDrawingPracticeBar } from "../../src/domains/creator/StudioDrawingPracticeBar";
 import "../../src/app/styles/globals.css";
 

@@ -3,8 +3,8 @@ import { cleanup, render, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { StudioMaterialBrushShape } from "./StudioMaterialBrushShape";
-import { createBrushStudioV6Program } from "../brush-lab/brush-studio-v6-engine";
-import { normalizeBrushStudioV6MaterialConfig } from "../brush-lab/brush-studio-v6-material-engine";
+import { createBrushStudioV6Program } from "./stroke-sandbox/brush-studio-engine";
+import { normalizeBrushStudioV6MaterialConfig } from "./stroke-sandbox/brush-studio-material-engine";
 import type { DrawEl } from "../studio-element-model";
 
 const record = vi.hoisted(() => vi.fn<(scene: (context: { _context: CanvasRenderingContext2D }) => void) => void>());

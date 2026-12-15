@@ -4,7 +4,7 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import { useEffect, useRef, useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { StudioFloatingToolPopover } from "../studio-chrome-ui";
+import { StudioFloatingToolPopover } from "../workspace/chrome-ui";
 
 import { consumeStudioAiSuperSuiteOpenRequest, requestStudioAiSuperSuiteOpen } from "./studio-ai-super-suite-intent";
 import { preloadStudioAiSuperSuiteModal } from "./studio-ai-super-suite-loader";

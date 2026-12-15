@@ -8,7 +8,7 @@ import {
   isStudioReferenceEditablePasteTarget,
   isStudioReferenceImportFile,
   planStudioReferenceImports,
-} from "../studio-reference-import";
+} from "../workspace/reference-import";
 import {
   STUDIO_UPLOAD_MAX_SOURCE_BATCH_BYTES,
   STUDIO_UPLOAD_MAX_SOURCE_FILE_BYTES,

@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 
 import { EXPRESSION_PRESETS, NATURAL_IDLE_POSES, EXTRA_POSE_PRESETS } from "../studio-pose-presets";
-import { PANEL_LAYOUTS } from "../studio-panel-layouts";
-import { diagnoseStudioSceneRecipe } from "../studio-scene-recipe";
-import { SCENE_TEMPLATES } from "../studio-scene-templates";
-import { findStudioBackgroundPreset } from "../studio-background-presets";
+import { PANEL_LAYOUTS } from "../canvas/panel-layouts";
+import { diagnoseStudioSceneRecipe } from "../workspace/scene-recipe";
+import { SCENE_TEMPLATES } from "../workspace/scene-templates";
+import { findStudioBackgroundPreset } from "../workspace/background-presets";
 
 import {
   applySimpleProductionDefaults,

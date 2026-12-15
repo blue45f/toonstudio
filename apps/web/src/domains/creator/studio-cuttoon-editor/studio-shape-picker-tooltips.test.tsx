@@ -8,7 +8,7 @@ import {
   StudioShapePickerStrip,
   STUDIO_DRAW_SHAPE_PICKER_KINDS,
 } from "../studio-creative-visuals";
-import { StudioToolHintPreferencesProvider } from "../StudioToolHint";
+import { StudioToolHintPreferencesProvider } from "../inspector/StudioToolHint";
 
 import type { ReactElement } from "react";
 

@@ -2,8 +2,8 @@ import { beforeAll, describe, expect, it } from "vitest";
 
 import { STUDIO_RASTER_ASSETS } from "../render/studio-raster-assets";
 import { BUBBLE_VARIANTS, EFFECT_EMOJIS } from "../studio-assets";
-import { listStudioElementLibrary } from "../studio-elements-catalog";
-import { listStudioObjectInsertItems } from "../studio-object-insert-catalog";
+import { listStudioElementLibrary } from "../workspace/elements-catalog";
+import { listStudioObjectInsertItems } from "../workspace/object-insert-catalog";
 import {
   STUDIO_CHARM_EMOJI_LABELS,
   buildStudioCharmCatalog,

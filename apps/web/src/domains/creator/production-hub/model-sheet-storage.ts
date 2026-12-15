@@ -24,7 +24,7 @@
  * React·네트워크·실제 스토리지 백엔드에 의존하지 않는다. 서버 영속은
  * 호스트가 이 계약의 JSON 모양을 그대로 저장/복원하면 된다.
  */
-import type { StudioStoryBible } from "../studio-story-bible";
+import type { StudioStoryBible } from "../planning/story-bible";
 
 import type {
   CharacterModelSheet,

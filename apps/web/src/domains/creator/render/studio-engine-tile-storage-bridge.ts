@@ -24,7 +24,7 @@ import {
   canonicalStudioCommandJson,
   studioCommandPayloadChecksum,
   type StudioCommandJsonValue,
-} from "../studio-command-journal";
+} from "../hardware/command-journal";
 
 import {
   STUDIO_ENGINE_TILE_AUTHORITY_VERSION,

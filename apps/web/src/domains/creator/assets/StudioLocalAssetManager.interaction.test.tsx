@@ -3,7 +3,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-libra
 import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { StudioLocalAssetManager, type StudioLocalAssetManagerProps } from "../StudioLocalAssetManager";
-import type { StudioAsset } from "../studio-asset-library";
+import type { StudioAsset } from "./asset-library";
 
 const assets: StudioAsset[] = ["a", "b"].map((id) => ({ id, name: `배경 ${id}`, dataUrl: "data:image/png;base64,AA==", width: 100, height: 100, createdAt: 1 }));
 function props(): StudioLocalAssetManagerProps {

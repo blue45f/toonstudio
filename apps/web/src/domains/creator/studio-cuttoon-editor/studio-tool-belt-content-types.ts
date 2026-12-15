@@ -1,6 +1,6 @@
 import type { StudioUiChromeRegion, StudioUiFirstScreenExposure } from "../studio-ui-density";
 import type { TOOL_BELT_HINTS } from "../StudioToolBeltHints";
-import type { StudioWorkMode } from "../studio-work-mode";
+import type { StudioWorkMode } from "../project/work-mode";
 import type {
   StudioAiAssistToolId,
   StudioAiRecentPromptsState,
@@ -21,39 +21,39 @@ import type { StudioRasterAsset } from "../render/studio-raster-assets";
 import type {
   StudioAssetFavoriteId,
   StudioAssetFavoriteState,
-} from "../studio-asset-favorites";
-import type { StudioAsset } from "../studio-asset-library";
+} from "../assets/asset-favorites";
+import type { StudioAsset } from "../assets/asset-library";
 import type { BubbleVariant, TemplateSpec } from "../studio-assets";
 import type { BgScene } from "../studio-bg-scenes";
-import type { BrandKit } from "../studio-brand-kit";
-import type { StudioClip } from "../studio-clips";
-import type { DrawMode, StudioMenu, Tool } from "../studio-editor-tool-model";
+import type { BrandKit } from "../workspace/brand-kit";
+import type { StudioClip } from "../workspace/clips";
+import type { DrawMode, StudioMenu, Tool } from "../workspace/editor-tool-model";
 import type { El, ImageEl } from "../studio-element-model";
-import type { StudioEmeresLibraryItem } from "../studio-emeres-library";
+import type { StudioEmeresLibraryItem } from "../workspace/emeres-library";
 import type { StudioInspectorRoute } from "../studio-inspector-layout";
 import type {
   MagicResizePreset,
   MagicResizeStrategy,
-} from "../studio-magic-resize";
-import type { PageState } from "../studio-page-state";
-import type { PaletteSuggestion } from "../studio-palette-suggest";
-import type { PanelLayoutPreset } from "../studio-panel-layouts";
+} from "../workspace/magic-resize";
+import type { PageState } from "../project/page-state";
+import type { PaletteSuggestion } from "../color/palette-suggest";
+import type { PanelLayoutPreset } from "../canvas/panel-layouts";
 import type { StudioPublishAiProvenance } from "../studio-publish-preflight";
-import type { SceneTemplate } from "../studio-scene-templates";
+import type { SceneTemplate } from "../workspace/scene-templates";
 import type {
   StudioServerAiProviderPreference,
   StudioServerAiStatus,
-} from "../studio-server-ai-client";
+} from "../workspace/server-ai-client";
 import type { SfxPreset } from "../studio-sfx-presets";
-import type { StudioSharedDocument } from "../studio-shared-document-client";
-import type { StudioStockPhoto } from "../studio-stock-image-client";
-import type { StudioToolbarGroupId } from "../studio-toolbar-groups";
+import type { StudioSharedDocument } from "../workspace/shared-document-client";
+import type { StudioStockPhoto } from "../workspace/stock-image-client";
+import type { StudioToolbarGroupId } from "../inspector/toolbar-groups";
 import type {
   StudioAssetShareOptions,
   StudioAssetSortOrder,
   StudioAssetTab,
-} from "../StudioAssetMenuPanel";
-import type { StudioDialogueTranslateSurface } from "../StudioDialogueTranslatePanel";
+} from "../assets/StudioAssetMenuPanel";
+import type { StudioDialogueTranslateSurface } from "../lettering/StudioDialogueTranslatePanel";
 import type { CreatorAssetReportReason } from "@/shared/lib/creator-asset-contract";
 import type {
   GeneratedAssetQuality,
@@ -248,7 +248,7 @@ export interface StudioToolBeltContentProps {
   aiDialogueSuggestCandidates: DialogueSuggestionCandidate[] | null;
   aiDialogueSuggestError: string | null;
   aiDialogueSuggestIncludeContext: boolean;
-  aiDialogueSuggestLockedTarget?: import("../studio-cuttoon-edit/studio-host-wave2-ai-assist-helpers").StudioAiDialogueLockedTarget | null;
+  aiDialogueSuggestLockedTarget?: import("../cuttoon-edit/studio-host-ai-assist-helpers").StudioAiDialogueLockedTarget | null;
   aiDialogueSuggestSituation: string;
   aiPaletteSuggestBusy: boolean;
   aiPaletteSuggestError: string | null;
@@ -283,7 +283,7 @@ export interface StudioToolBeltContentProps {
   collaborationLockMessage: () => string;
   color: string;
   commentsOpen: boolean;
-  configuredServerAiProviders: { id: import("../studio-server-ai-client").StudioServerAiProvider; label: string; configured: boolean; model: string; }[];
+  configuredServerAiProviders: { id: import("../workspace/server-ai-client").StudioServerAiProvider; label: string; configured: boolean; model: string; }[];
   continuityOpen: boolean;
   dialogueScript: string;
   drawMode: DrawMode;

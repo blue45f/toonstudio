@@ -15,7 +15,7 @@
  *      1클릭 교정 미리보기를 제공한다.
  */
 
-import type { EpisodeCutInput } from "../publishing-preflight-pro/platform-publishing-specs";
+import type { EpisodeCutInput } from "../publishing/platform-preflight/platform-publishing-specs";
 import { evaluateMobileBubbleCadence } from "../writing-polish/dialogue-voice-cadence-guard";
 import {
   applyTerminologyUnificationToText,

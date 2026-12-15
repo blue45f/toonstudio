@@ -3,7 +3,7 @@
 set -e
 cd "$(dirname "$0")/.."
 
-node --test scripts/agent-harness.test.mjs scripts/verify-ui-ux-v2-contracts.test.mjs scripts/run-changed-unit-tests.test.mjs
+node --test scripts/agent-harness.test.mjs scripts/verify-ui-ux-contracts.test.mjs scripts/run-changed-unit-tests.test.mjs
 node scripts/verify-pnpm-lockfile.mjs
 
 BASE="${PRE_PUSH_BASE:-origin/main}"

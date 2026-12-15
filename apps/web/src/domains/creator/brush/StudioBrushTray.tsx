@@ -5,7 +5,7 @@
 import { AlertCircle, History, LayoutGrid, RotateCcw, Star } from "lucide-react";
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactElement } from "react";
 
-import { planNeonBrushPasses } from "../studio-fx-brush";
+import { planNeonBrushPasses } from "../workspace/fx-brush";
 import { prepareStudioFoleyOnToolClick } from "../studio-cuttoon-editor/studio-foley-tool-gesture";
 import { STUDIO_FOCUS_RING, STUDIO_EASE } from "../studio-panel-ui";
 
@@ -20,7 +20,7 @@ import {
   studioBrushEngineLaneRowById,
 } from "./studio-brush-engine-lane-catalog";
 import { isStudioBrushPackCatalogId } from "./studio-brush-pack-id";
-import { isStudioV6BrushCatalogId } from "./studio-brush-v6-id";
+import { isStudioV6BrushCatalogId } from "./studio-brush-id";
 import {
   studioBrushChipSurface,
   studioBrushPreviewDashArray,
@@ -35,8 +35,8 @@ import { StudioBrushPresetIcon } from "./StudioBrushPresetIcon";
 import type {
   StudioBrushTrayItem,
   StudioQuickBrushSource,
-} from "../studio-creative-ux";
-import type { StudioV6BrushCatalogSelectionBlock } from "./studio-brush-v6-catalog-runtime";
+} from "../workspace/creative-ux";
+import type { StudioV6BrushCatalogSelectionBlock } from "./studio-brush-catalog-runtime";
 
 import { useT } from "@/shared/lib/i18n";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -68,7 +68,7 @@ let v6TrayRuntimePromise: Promise<StudioV6TrayRuntimeModule> | null = null;
 
 function loadStudioV6TrayRuntime(): Promise<StudioV6TrayRuntimeModule> {
   if (cachedV6TrayRuntime) return Promise.resolve(cachedV6TrayRuntime);
-  v6TrayRuntimePromise ??= import("./studio-brush-v6-catalog-runtime")
+  v6TrayRuntimePromise ??= import("./studio-brush-catalog-runtime")
     .then((mod) => {
       cachedV6TrayRuntime = mod;
       return mod;

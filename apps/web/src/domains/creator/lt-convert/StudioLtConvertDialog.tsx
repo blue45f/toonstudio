@@ -20,7 +20,7 @@ import { createPortal } from "react-dom";
 
 import { LtThreeLayerStackGlyph } from "../components/StudioVisualControlGlyphs";
 import { STUDIO_FOCUS_RING } from "../studio-panel-ui";
-import { useStudioModalSheet } from "../useStudioModalSheet";
+import { useStudioModalSheet } from "../workspace/useStudioModalSheet";
 
 import {
   LT_DEPTH_PRESET_LIST,

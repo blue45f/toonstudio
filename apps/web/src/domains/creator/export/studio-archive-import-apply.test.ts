@@ -4,7 +4,7 @@ import {
   prepareStudioCbzImportPages,
   prepareStudioOpenRasterImportPage,
 } from "../studio-archive-import-apply";
-import { hasContiguousLayerGroups } from "../studio-layers";
+import { hasContiguousLayerGroups } from "../layer/layers";
 
 function idFactory(): () => string {
   let value = 0;

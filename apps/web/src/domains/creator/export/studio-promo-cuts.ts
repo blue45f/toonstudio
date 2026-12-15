@@ -20,7 +20,7 @@ import {
   PROMO_DOCUMENT_DIALOGUE_TEXT_MAX,
   PROMO_DOCUMENT_DIALOGUES_MAX,
 } from "../promo/promo-handoff-contract";
-import { isEffectivelyHidden } from "../studio-layers";
+import { isEffectivelyHidden } from "../layer/layers";
 
 /** 문서 좌표 기준으로 이보다 작은 프레임은 컷으로 보지 않는다(장식·실수로 그린 점). */
 export const STUDIO_PROMO_CUT_MIN_SIZE = 24;

@@ -6,7 +6,7 @@ import type { CompositionGenerationRequest, CompositionGenerationSnapshot } from
 import type { StudioMannequinCaptureResult } from "../scene-3d/studio-mannequin-scene";
 import type { StudioMannequinReferenceBundle } from "../scene-3d/perspective/studio-mannequin-reference-bundle";
 import { isStudioAiConfigured, loadEffectiveStudioAiSettings } from "./studio-ai-settings";
-import { useStudioServerFreeImageStatus } from "../studio-server-ai-client";
+import { useStudioServerFreeImageStatus } from "../workspace/server-ai-client";
 import { runStudioCompositionReferenceGeneration, STUDIO_COMPOSITION_GENERATION_TIMEOUT_MS, type StudioCompositionReferenceKind } from "./studio-composition-reference-generation";
 import { generateStudioCompositionReferenceImage, measureStudioCompositionImage, studioCompositionReferenceProviderReady } from "./studio-composition-reference-runtime";
 import { STUDIO_COMPOSITION_REFERENCE_COPY } from "./studio-composition-reference-i18n";

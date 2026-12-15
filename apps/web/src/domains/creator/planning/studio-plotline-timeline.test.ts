@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { SeasonPlan } from "@toonstudio/core/production";
-import type { StudioStoryCharacter } from "../studio-story-bible";
+import type { StudioStoryCharacter } from "./story-bible";
 import type { EpisodePlanWithSynopsis } from "./studio-episode-synopsis";
 import {
   MAIN_PLOTLINE_ID,

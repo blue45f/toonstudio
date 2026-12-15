@@ -5,7 +5,7 @@ import {
   StudioApiPayloadSafetyError,
   assertStudioApiJsonPayloadSize,
   studioApiJsonByteLength,
-} from "../studio-api-payload-safety";
+} from "../workspace/api-payload-safety";
 
 describe("studio API payload safety", () => {
   it("실제 JSON UTF-8 byte를 계산하고 기본 상한 이하를 허용한다", () => {

@@ -1,7 +1,7 @@
 import {
   hashStudioWeightedDeformationFloat32,
   hashStudioWeightedDeformationRequest,
-} from "./studio-weighted-deformation-integrity";
+} from "./workspace/weighted-deformation-integrity";
 
 import type {
   StudioWeightedDeformationArtifact,
@@ -10,7 +10,7 @@ import type {
   StudioWeightedDeformationRequest,
   StudioWeightedDeformationResult,
   StudioWeightedDeformationSource,
-} from "./studio-weighted-deformation-provider";
+} from "./workspace/weighted-deformation-provider";
 
 export const STUDIO_WEIGHTED_DEFORMATION_WORKER_PROTOCOL_VERSION = 1 as const;
 

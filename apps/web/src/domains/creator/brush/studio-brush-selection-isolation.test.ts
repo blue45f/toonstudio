@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { BRUSH_PRESETS } from "../studio-brush";
+import { BRUSH_PRESETS } from "./brush";
 import { DEFAULT_STUDIO_BRUSH_SNAPSHOT } from "./studio-brush-library";
 import { resolveStudioBrushRuntimeProgramSet } from "./studio-brush-composition-runtime";
 import { normalizeStudioBrushEngineProgramSet, studioOilProgramSetForBrush } from "./studio-brush-engine-program-set";

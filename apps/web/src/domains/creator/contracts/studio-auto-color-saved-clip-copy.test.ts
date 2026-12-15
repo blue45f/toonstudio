@@ -2,12 +2,12 @@ import { describe, expect, it, vi } from "vitest";
 
 import { planStudioAutoColorResultBundle } from "../export/studio-auto-color-result-plan";
 import { autoColorPairProject, createAutoColorPairFixture } from "../fill/studio-auto-color-layer-pair-test-fixture";
-import { prepareStudioSavedClipElements } from "../studio-clips";
-import { runStudioInsertClip } from "../studio-cuttoon-edit/studio-host-wave6-content-insert-helpers";
-import { parseStudioProjectFile, serializeStudioProjectFile } from "../studio-project-file";
+import { prepareStudioSavedClipElements } from "../workspace/clips";
+import { runStudioInsertClip } from "../cuttoon-edit/studio-host-content-insert-helpers";
+import { parseStudioProjectFile, serializeStudioProjectFile } from "../project/project-file";
 
 import type { El } from "../studio-element-model";
-import type { PageState } from "../studio-page-state";
+import type { PageState } from "../project/page-state";
 
 function reinsertClip(els: readonly El[], existing: readonly El[], masterEditMode: boolean) {
   const commit = vi.fn((_next: El[], _extra?: Partial<PageState>) => true);

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { createBgCustomModelInstance } from "../studio-background-3d-model";
+import { createBgCustomModelInstance } from "../workspace/background-3d-model";
 import { createStudioBg3dHistorySnapshot } from "./studio-bg3d-editor-derivations";
 import type { StudioBg3dModelImportActionsContext } from "./studio-bg3d-editor-model-import-actions";
 import {

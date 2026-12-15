@@ -3,7 +3,7 @@
  */
 import { Suspense, lazy, useMemo, useState } from "react";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
-import type { StudioProjectDiagnosticSource } from "../studio-project-diagnostics";
+import type { StudioProjectDiagnosticSource } from "../project/project-diagnostics";
 import type { StudioProjectPlanningState } from "./studio-planning-store";
 import {
   StudioLoreNameCheckPanel,

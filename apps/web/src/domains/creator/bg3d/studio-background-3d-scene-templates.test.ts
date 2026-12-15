@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
 
-import { COMPOSITE_PRESETS } from "../studio-background-3d-composites";
+import { COMPOSITE_PRESETS } from "../workspace/background-3d-composites";
 import { makeGeometry, PRIMITIVE_DEFS, type BgPrimitive, type BgPrimitiveKind } from "../studio-background-3d-primitives";
 import {
   instantiateSceneTemplate,
@@ -9,7 +9,7 @@ import {
   BG_SCENE_TEMPLATES,
   type BgSceneTemplate,
   type BgSceneTemplateCategory,
-} from "../studio-background-3d-scene-templates";
+} from "../workspace/background-3d-scene-templates";
 
 const VALID_KINDS = new Set(Object.keys(PRIMITIVE_DEFS) as BgPrimitiveKind[]);
 const VALID_PRESET_IDS = new Set(COMPOSITE_PRESETS.map((p) => p.id));

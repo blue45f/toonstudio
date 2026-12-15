@@ -7,7 +7,7 @@ import {
 import {
   canonicalStudioCommandJson,
   serializeStudioCommandJournal,
-} from "../studio-command-journal";
+} from "../hardware/command-journal";
 import { calculateStudioCrc32 } from "../studio-crc32";
 import {
   hashStudioEditableMesh,
@@ -60,7 +60,7 @@ import {
 } from "./studio-hybrid-dcc-workspace-persistence";
 
 import type { StudioHybridDccPersistedSnapshot } from "./studio-hybrid-dcc-document";
-import type { StudioOpfsRecoveryJournalAdapter } from "../studio-opfs-recovery-journal";
+import type { StudioOpfsRecoveryJournalAdapter } from "../storage/opfs-recovery-journal";
 
 class FakeWorkspaceOpfsAdapter implements StudioOpfsRecoveryJournalAdapter {
   readonly kind = "fake-opfs" as const;

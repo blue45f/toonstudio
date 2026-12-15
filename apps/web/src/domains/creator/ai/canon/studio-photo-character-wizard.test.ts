@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { PHOTO_WEBTOON_PRESETS } from "../../studio-photo-webtoon-preset";
+import { PHOTO_WEBTOON_PRESETS } from "../../workspace/photo-webtoon-preset";
 import {
   STUDIO_AI_DEFAULT_SETTINGS,
   type StudioAiSettings,

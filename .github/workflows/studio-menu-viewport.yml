@@ -4,9 +4,9 @@ on:
   pull_request:
     branches: [main]
     paths:
-      - 'apps/web/src/domains/creator/StudioMainMenu*.tsx'
-      - 'apps/web/src/domains/creator/studio-main-menu-viewport*.ts'
-      - 'apps/web/src/domains/creator/scene3d/studio-main-menu-viewport*.ts'
+      - 'apps/web/src/domains/creator/workspace/StudioMainMenu*.tsx'
+      - 'apps/web/src/domains/creator/workspace/main-menu-viewport*.ts'
+      - 'apps/web/src/domains/creator/scene-3d/core-runtime/studio-main-menu-viewport*.ts'
       - '.github/workflows/studio-menu-viewport.yml'
   schedule:
     - cron: "37 20 * * 5"
@@ -37,6 +37,6 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile --prefer-offline
       - name: Lint the production menu and regression tests
-        run: pnpm exec eslint --max-warnings=0 apps/web/src/domains/creator/StudioMainMenu.tsx apps/web/src/domains/creator/studio-main-menu-viewport.ts apps/web/src/domains/creator/scene3d/studio-main-menu-viewport.test.ts apps/web/src/domains/creator/StudioMainMenu.viewport.test.tsx
+        run: pnpm exec eslint --max-warnings=0 apps/web/src/domains/creator/workspace/StudioMainMenu.tsx apps/web/src/domains/creator/workspace/main-menu-viewport.ts apps/web/src/domains/creator/scene-3d/core-runtime/studio-main-menu-viewport.test.ts apps/web/src/domains/creator/workspace/StudioMainMenu.viewport.test.tsx
       - name: Run the existing menu contracts and new viewport tests
-        run: pnpm exec vitest run apps/web/src/domains/creator/StudioMainMenu.test.tsx apps/web/src/domains/creator/scene3d/studio-main-menu-viewport.test.ts apps/web/src/domains/creator/StudioMainMenu.viewport.test.tsx
+        run: pnpm exec vitest run apps/web/src/domains/creator/workspace/StudioMainMenu.test.tsx apps/web/src/domains/creator/scene-3d/core-runtime/studio-main-menu-viewport.test.ts apps/web/src/domains/creator/workspace/StudioMainMenu.viewport.test.tsx

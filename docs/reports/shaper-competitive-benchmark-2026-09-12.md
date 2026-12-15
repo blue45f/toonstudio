@@ -45,33 +45,33 @@
 
 | 세부 기능 | 구현 근거 | 분석·다음 검증 |
 |---|---|---|
-| 얼굴형 | `character-shaper/character-shaper-catalog.ts`, `vrm/studio-vrm-avatar-forge.ts` | 얼굴 너비·높이·깊이·볼·턱 파라미터 조합. 서로 다른 원본에서 동일한 미적 결과를 보장하지 않음 |
-| 눈 크기·간격·눈꼬리 | `character-shaper/character-shaper-capability.ts`, `vrm/studio-vrm-semantic-face-morph.ts` | shape key 또는 적응형 얼굴 provider를 점검. 눈꺼풀/눈동자/눈썹의 겹침을 3/4·측면에서 확인할 것 |
-| 홍채 크기·색 | `character-shaper/character-shaper-iris-tint.ts` | 홍채를 식별할 수 있는 모델만 지원. 얼굴 통합 재질·비표준 이름 사례 필요 |
-| 코·입·귀 | `character-shaper/character-shaper-catalog.ts` | 프리셋 형태가 glyph에 그려져도 실제 메시 결과는 provider에 좌우됨. 최소/최대 조절과 표정 조합 필요 |
+| 얼굴형 | `character-platform/sculpt-workspace/character-shaper-catalog.ts`, `vrm/studio-vrm-avatar-forge.ts` | 얼굴 너비·높이·깊이·볼·턱 파라미터 조합. 서로 다른 원본에서 동일한 미적 결과를 보장하지 않음 |
+| 눈 크기·간격·눈꼬리 | `character-platform/sculpt-workspace/character-shaper-capability.ts`, `vrm/studio-vrm-semantic-face-morph.ts` | shape key 또는 적응형 얼굴 provider를 점검. 눈꺼풀/눈동자/눈썹의 겹침을 3/4·측면에서 확인할 것 |
+| 홍채 크기·색 | `character-platform/sculpt-workspace/character-shaper-iris-tint.ts` | 홍채를 식별할 수 있는 모델만 지원. 얼굴 통합 재질·비표준 이름 사례 필요 |
+| 코·입·귀 | `character-platform/sculpt-workspace/character-shaper-catalog.ts` | 프리셋 형태가 glyph에 그려져도 실제 메시 결과는 provider에 좌우됨. 최소/최대 조절과 표정 조합 필요 |
 | 체형·등신 | `vrm/studio-vrm-proportion-core.ts` | 골격 비율 변경 이후 손·발·의상 크기와 접지까지 함께 검증해야 함 |
 | 헤어 | `vrm/studio-vrm-avatar-forge.ts` | 원본 헤어 보존/절차형 스타일 구분. 머리 뒤와 옆에서 가닥·두피·얼굴선 품질 확인 필요 |
 | 상의·하의·신발 | `vrm/studio-vrm-wardrobe.ts` | 코드가 `standard-procedural`/`low-fidelity-procedural`을 명시. 기본/겉옷 여유와 스키닝·스커트 dynamics가 있으나 authored garment 품질과 별개 |
 | 의상 자동 맞춤 | 같은 파일의 `fitProfile`, `fitMode`, `buildGarmentParts` | 포즈·body morph를 반영한 실제 관통 비율로 평가. 단순 정상 로딩은 불충분 |
-| 액세서리 | `vrm/studio-vrm-props.ts`, `character-shaper/character-shaper-catalog.ts` | 다중 선택 지원. 부착점·회전·scale·저장 후 재부착을 확인할 것 |
-| 표정 | `studio-pose-presets.ts`, `character-shaper/character-shaper-capability.ts` | VRM expression 이름과 지원 범위를 사용. 표정 합성 시 눈·입이 겹치거나 얼굴이 찢어지지 않아야 함 |
-| 지원 가능성 안내 | `character-shaper/character-shaper-capability.ts`, `character-shaper/character-shaper-slot-support.ts` | unsupported를 조용히 대체하지 않는 설계는 유지. 기술 능력과 미적 품질 등급을 혼동하지 않을 것 |
-| 프리셋 검색·즐겨찾기·정밀 조절 | `character-shaper/CharacterShaperShelf.tsx`, `character-shaper/character-shaper-favorites.ts`, `character-shaper/character-shaper-precision.ts` | 선택→조절→실행취소→재선택 후 수치와 썸네일 일관성이 핵심 |
+| 액세서리 | `vrm/studio-vrm-props.ts`, `character-platform/sculpt-workspace/character-shaper-catalog.ts` | 다중 선택 지원. 부착점·회전·scale·저장 후 재부착을 확인할 것 |
+| 표정 | `studio-pose-presets.ts`, `character-platform/sculpt-workspace/character-shaper-capability.ts` | VRM expression 이름과 지원 범위를 사용. 표정 합성 시 눈·입이 겹치거나 얼굴이 찢어지지 않아야 함 |
+| 지원 가능성 안내 | `character-platform/sculpt-workspace/character-shaper-capability.ts`, `character-platform/sculpt-workspace/character-shaper-slot-support.ts` | unsupported를 조용히 대체하지 않는 설계는 유지. 기술 능력과 미적 품질 등급을 혼동하지 않을 것 |
+| 프리셋 검색·즐겨찾기·정밀 조절 | `character-platform/sculpt-workspace/CharacterShaperShelf.tsx`, `character-platform/sculpt-workspace/character-shaper-favorites.ts`, `character-platform/sculpt-workspace/character-shaper-precision.ts` | 선택→조절→실행취소→재선택 후 수치와 썸네일 일관성이 핵심 |
 
 ### 3.2 포즈·표면 작업·참고 이미지
 
 | 세부 기능 | 구현 근거 | 분석·다음 검증 |
 |---|---|---|
 | 전신 포즈 | `studio-pose-presets.ts`, `studio-character-ik-fk.ts` | 모든 포즈 수보다 체형별 앉기·팔 들기·손 짚기·달리기 성공률이 중요 |
-| 손 프리셋·개별 조절 | `character-shaper/character-shaper-hand-glyph.ts`, `studio-hand-pose-scanner.ts` | 좌/우·양손 대응, 엄지축, 손목 비틀림과 누락 finger bone 사례 필요 |
+| 손 프리셋·개별 조절 | `character-platform/sculpt-workspace/character-shaper-hand-glyph.ts`, `studio-hand-pose-scanner.ts` | 좌/우·양손 대응, 엄지축, 손목 비틀림과 누락 finger bone 사례 필요 |
 | 전체 몸 IK | `vrm/studio-vrm-full-body-ik.ts`, `vrm/studio-vrm-ik-constraints.ts` | target 도달 오차와 관절 제한을 동시에 확인. 수학 결과와 렌더 bone 적용을 분리 검증 |
 | 소품을 향한 IK | `vrm/studio-vrm-prop-ik.ts` | 살아 있는 모델/소켓 경로와 Pro Suite의 독립 UI를 혼동하지 않을 것 |
 | 사진 포즈 | `vrm/studio-vrm-photo-pose-inference.ts`, `vrm/studio-vrm-photo-pose-apply.ts` | 실제 사진·측면·부분 가림·여러 사람·실패 입력, preview 후 적용/취소 흐름 필요 |
 | 이미지 프리셋 추천 | `vrm/studio-vrm-avatar-reference-recommendation.ts` | MobileNet V3 Small 임베딩, 모델 hash·catalogue revision 검증, 최대 Top 5. 일반 이미지 임베딩 유사도는 작가가 원하는 얼굴/의상 유사도와 같지 않음 |
-| 이미지 색 추출 | `character-shaper/character-shaper-palette-extract.ts`, `character-shaper/CharacterShaperReferenceDrawer.tsx` | 추천과 별개 로컬 이미지 팔레트 경로. 배경색을 피부/머리색으로 잘못 취하는 사진으로 평가 |
+| 이미지 색 추출 | `character-platform/sculpt-workspace/character-shaper-palette-extract.ts`, `character-platform/sculpt-workspace/CharacterShaperReferenceDrawer.tsx` | 추천과 별개 로컬 이미지 팔레트 경로. 배경색을 피부/머리색으로 잘못 취하는 사진으로 평가 |
 | 텍스처 페인트 | `vrm/studio-vrm-surface-paint-tool.ts`, `vrm/studio-vrm-texture-paint-project-library.ts` | UV seam·해상도·alpha·필압·저장·export를 한 묶음으로 확인 |
 | Surface Ink | `character-platform/surface-ink/character-surface-ink-pointer.ts`, `character-platform/surface-ink/character-surface-ink-three-mesh.ts` | raycast hit를 삼각형/barycentric anchor로 보존. 표정·포즈 추종, topology 변경 감지와 저장 복원이 핵심 |
-| 회복 | `character-platform/surface-ink/character-surface-ink-storage.ts`, `character-shaper/useCharacterShaperHistory.ts` | 예외/재진입/모델 전환 중 데이터 누락과 잘못된 모델에 복원되는 문제를 확인 |
+| 회복 | `character-platform/surface-ink/character-surface-ink-storage.ts`, `character-platform/sculpt-workspace/useCharacterShaperHistory.ts` | 예외/재진입/모델 전환 중 데이터 누락과 잘못된 모델에 복원되는 문제를 확인 |
 
 ### 3.3 배경·렌더·원고 전달
 
@@ -82,7 +82,7 @@
 | 카메라·렌즈·샷 | `studio-3d-camera-path.ts`, `scene-3d/studio-3d-camera-perspective-lens.ts`, `bg3d/studio-bg3d-production-multipass.ts` | 계산 utility와 실제 카메라 mutation 구분. 화면비 변경 후 같은 구도 유지 필요 |
 | 조명·그림자·재질 | `scene-3d/studio-3d-material-system.ts`, `scene-3d/studio-3d-toon-pass-pipeline.ts` | 피부 중간톤, 얼굴 그림자, 발밑 접지, 검은 재질과 투명 머리카락으로 검사 |
 | 일반 선 추출 | `scene-3d/studio-3d-line-art-extractor.ts` | Sobel/Canny/DoG/normal-depth/hybrid와 벡터 결과 구조 존재. 실제 pass 제공 여부 및 화면 노이즈 검증 필요 |
-| Character PSD | `character-shaper/character-shaper-semantic-psd.ts` | beauty/flat 차분으로 shadow·highlight, Sobel+near-black으로 line 생성. 분리 가능한 mesh/material에 따라 semantic mask 범위가 달라짐 |
+| Character PSD | `character-platform/sculpt-workspace/character-shaper-semantic-psd.ts` | beauty/flat 차분으로 shadow·highlight, Sobel+near-black으로 line 생성. 분리 가능한 mesh/material에 따라 semantic mask 범위가 달라짐 |
 | PSD 재현 한계 | 같은 파일 | capture 형식이 WebGL renderer이며 최대 변 2048. 임의 GLB/PBR와 WebGPU까지 지원한다고 일반화하지 말 것. Multiply/Screen 합성은 단순 차분만으로 beauty를 정확히 복원한다는 보장이 없음 |
 | BG3D 제작 배치 | `bg3d/studio-bg3d-production-multipass.ts` | production은 beauty, LT composite, color, tone, texture-line, main-line, depth. 최대 64 shots, contact sheet 12 shots/page |
 | 아직 production이 아닌 pass | 같은 파일의 `STUDIO_BG3D_DEFERRED_ARTIFACT_PASSES` | normal/object-ID/material-ID/shadow/AO/emission/velocity는 capture 계약과 별개로 production 승격 보류를 명시. UI에서 출력 가능하다고 약속하면 안 됨 |
@@ -123,13 +123,13 @@
 
 | 판정 | 기준 SHA의 소스 위치 |
 |---|---|
-| Character Shaper 15개 슬롯 | `character-shaper/character-shaper-catalog.ts:48` |
+| Character Shaper 15개 슬롯 | `character-platform/sculpt-workspace/character-shaper-catalog.ts:48` |
 | 추천이 사용하는 이미지 임베딩 모델 | `vrm/studio-vrm-avatar-reference-recommendation.ts:10` |
 | Surface Ink가 삼각형과 topology에 붙는 구조 | `character-platform/surface-ink/character-surface-ink-pointer.ts:76` |
-| Character 출력 크기가 viewport canvas에서 유도됨 | `character-shaper/CharacterShaperOutputDock.tsx:184`, `:231` |
-| Character PSD 최대 변 2048 | `character-shaper/character-shaper-semantic-psd.ts:119` |
-| shadow/highlight 차분 생성 | `character-shaper/character-shaper-semantic-psd.ts:641` |
-| Sobel 기반 Character 주선 | `character-shaper/character-shaper-semantic-psd.ts:646` |
+| Character 출력 크기가 viewport canvas에서 유도됨 | `character-platform/sculpt-workspace/CharacterShaperOutputDock.tsx:184`, `:231` |
+| Character PSD 최대 변 2048 | `character-platform/sculpt-workspace/character-shaper-semantic-psd.ts:119` |
+| shadow/highlight 차분 생성 | `character-platform/sculpt-workspace/character-shaper-semantic-psd.ts:641` |
+| Sobel 기반 Character 주선 | `character-platform/sculpt-workspace/character-shaper-semantic-psd.ts:646` |
 | BG3D production 보류 pass 목록 | `bg3d/studio-bg3d-production-multipass.ts:65` |
 | asset runtime 예산 | `studio-3d-asset-quality.ts:77` |
 

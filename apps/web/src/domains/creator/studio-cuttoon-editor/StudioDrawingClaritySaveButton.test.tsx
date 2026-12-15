@@ -2,13 +2,13 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { createStudioSaveSyncSignalStore } from "../studio-save-sync-signals";
+import { createStudioSaveSyncSignalStore } from "../workspace/save-sync-signals";
 import { DrawingClarityContext } from "./StudioDrawingClarityContext";
 import { StudioDrawingClaritySaveButton, type StudioDrawingClaritySaveSession } from "./StudioDrawingClaritySaveButton";
 
 const scoped = vi.hoisted(() => ({ available: false, pendingConfirmation: false }));
 const copy = vi.hoisted(() => { const labels: Record<string, string> = {}; return { english: false, labels }; });
-vi.mock("../studio-collab/studio-scoped-draft-save", () => ({ useStudioScopedDraftSaveState: () => scoped }));
+vi.mock("../team-collab/studio-scoped-draft-save", () => ({ useStudioScopedDraftSaveState: () => scoped }));
 vi.mock("@/shared/lib/i18n-bilingual-copy", () => ({ useBilingual: () => (ko: string, en: string) => copy.labels[ko] ?? (copy.english ? en : ko) }));
 afterEach(() => { cleanup(); scoped.available = false; scoped.pendingConfirmation = false; copy.english = false; copy.labels = {}; });
 

@@ -11,7 +11,7 @@
  * 좌표는 전부 이미지 정규화 좌표(0..1)다. 해상도·배율이 바뀌어도 핀·오프셋이 유지된다.
  */
 
-import type { StudioCommentsDocument, StudioCommentThread } from "../studio-comments";
+import type { StudioCommentsDocument, StudioCommentThread } from "../review/comments";
 import {
   resolvePinStatusFromThread,
   stripManuscriptPinUrgentPrefix,

@@ -2,7 +2,7 @@
 import { cleanup, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { StudioAutoColorHintsPanel } from "../StudioAutoColorHintsPanel";
-import { createStudioAutoColorHintsDemoRequest } from "../studio-auto-color-hints-summary";
+import { createStudioAutoColorHintsDemoRequest } from "./auto-color-hints-summary";
 import { planStudioAutoColorHints } from "../studio-auto-color-hints";
 import { useStudioAutoColorLayerPairHost, type StudioAutoColorLayerPairHostModel } from "./useStudioAutoColorLayerPairHost";
 import type { El } from "../studio-element-model";

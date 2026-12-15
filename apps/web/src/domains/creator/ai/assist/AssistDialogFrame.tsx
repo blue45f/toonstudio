@@ -8,8 +8,8 @@ import { ASSIST_QUIET_BUTTON } from "@/shared/ai/assist/assist-ui";
 import { useT } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
 
-import { STUDIO_Z_CLASS } from "../../studio-z-index";
-import { useStudioModalSheet } from "../../useStudioModalSheet";
+import { STUDIO_Z_CLASS } from "../../workspace/z-index";
+import { useStudioModalSheet } from "../../workspace/useStudioModalSheet";
 
 import { primaryModifierLabel } from "./assist-modifier-key";
 

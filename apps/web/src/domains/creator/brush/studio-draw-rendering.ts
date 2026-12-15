@@ -3,18 +3,18 @@ import {
   resampleStrokePressures,
   resolveStudioBrushRenderFamily,
   strokeRenderDistance,
-} from "../studio-brush";
-import { planStudioCausalInk } from "../studio-causal-ink";
-import { fillStudioCausalInkDabs } from "../studio-causal-ink-canvas";
+} from "./brush";
+import { planStudioCausalInk } from "../workspace/causal-ink";
+import { fillStudioCausalInkDabs } from "../workspace/causal-ink-canvas";
 import {
   resolveStudioCausalInkNib,
   type StudioCausalInkNib,
-} from "../studio-marker-nib-profile";
+} from "../workspace/marker-nib-profile";
 import {
   fillStudioPixelPencilCells,
   isStudioPixelPencilRenderMode,
   planStudioPixelPencilCells,
-} from "../studio-pixel-pencil";
+} from "../workspace/pixel-pencil";
 
 import {
   isStudioBrushEraserAliasId,

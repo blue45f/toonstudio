@@ -97,8 +97,8 @@ export const ENGINEERING_ATLAS_DRAWING_WASM64: readonly EngineeringAtlasEntry[] 
           "Probes browser Relaxed-SIMD and SIMD128 support to pick the matching binary, falling back to the JS reference path when unavailable.",
         ),
         paths: [
-          "apps/web/src/domains/creator/wasm64-runtime-bridge/wasm64-hotpath-loader.ts",
-          "apps/web/src/domains/creator/wasm64-runtime-bridge/wasm64-extended-suite-loader.ts",
+          "apps/web/src/domains/creator/wasm64/runtime-bridge/wasm64-hotpath-loader.ts",
+          "apps/web/src/domains/creator/wasm64/runtime-bridge/wasm64-extended-suite-loader.ts",
         ],
       },
       {
@@ -108,8 +108,8 @@ export const ENGINEERING_ATLAS_DRAWING_WASM64: readonly EngineeringAtlasEntry[] 
           "Packs stamps and glyphs into a 2048x2048 atlas with a 1 px gutter and coalesces non-overlapping draw calls in a 64-byte buffer.",
         ),
         paths: [
-          "apps/web/src/domains/creator/wasm64-render-batcher/wasm64-texture-atlas-packer.ts",
-          "apps/web/src/domains/creator/wasm64-render-batcher/wasm64-draw-call-coalescer.ts",
+          "apps/web/src/domains/creator/wasm64/render-batcher/wasm64-texture-atlas-packer.ts",
+          "apps/web/src/domains/creator/wasm64/render-batcher/wasm64-draw-call-coalescer.ts",
         ],
       },
       {
@@ -171,7 +171,7 @@ export const ENGINEERING_ATLAS_DRAWING_WASM64: readonly EngineeringAtlasEntry[] 
           "실제 병합기(wasm64-draw-call-coalescer.ts)는 객체 생성 없이 사전 할당 ArrayBuffer(64B/프리미티브)와 AABB 비겹침 검사를 함께 써서 드로우 콜을 묶습니다.",
           "The production coalescer (wasm64-draw-call-coalescer.ts) writes into a preallocated 64-byte-stride ArrayBuffer and checks AABB non-overlap to merge calls without allocations.",
         ),
-        source: "apps/web/src/domains/creator/wasm64-render-batcher/wasm64-draw-call-coalescer.ts",
+        source: "apps/web/src/domains/creator/wasm64/render-batcher/wasm64-draw-call-coalescer.ts",
         verify: "types",
       },
     ],
@@ -235,7 +235,7 @@ export const ENGINEERING_ATLAS_DRAWING_WASM64: readonly EngineeringAtlasEntry[] 
       {
         value: "24.52× / 19.82×",
         label: t("M2 Max 실측 타일 중복제거 Native / WASM 가속(0-diff)", "M2 Max measured tile-dedup Native / WASM speedup (0-diff)"),
-        source: "scripts/benchmark-wasm64-wave3.mjs",
+        source: "scripts/benchmark-wasm64.mjs",
       },
       {
         value: "542.72 KiB (61 symbols)",

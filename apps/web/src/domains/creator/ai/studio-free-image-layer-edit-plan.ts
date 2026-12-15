@@ -15,13 +15,13 @@
  *   않고, 잠기거나 숨긴 그룹에는 넣지 않는다).
  * - mergeStudioFreeLayerEditProvenance: 원래 AI 생성 그림이면 "generated"를 낮추지 않는다(게시 AI 생성 고지 유지).
  */
-import { findGroup, isEffectivelyLocked, type LayerGroup } from "../studio-layers";
+import { findGroup, isEffectivelyLocked, type LayerGroup } from "../layer/layers";
 
 import { studioFreeLayerEditBackupRequired } from "./studio-free-image-layer-edit-target";
 
 import type { El } from "../studio-element-model";
 import type { StudioPublishAiProvenance } from "../studio-publish-preflight";
-import type { StudioSavedSelectionLibrary } from "../studio-saved-selections";
+import type { StudioSavedSelectionLibrary } from "../workspace/saved-selections";
 import type { PixelSelection, SelectionSubpath } from "../studio-selection-tools";
 import type { StudioFreeExtendPadding } from "./studio-ai-free-image-extend";
 import type { StudioAiGeneratedAssetProvenance } from "./studio-ai-generated-asset-model";

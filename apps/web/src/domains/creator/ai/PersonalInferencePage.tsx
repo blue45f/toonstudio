@@ -22,7 +22,7 @@ import {
   type AiWaterfallState,
   type StudioSimpleAiKeyRegistrationPayload,
 } from "../ai-simple-setup";
-import { getStudioServerAiStatus, type StudioServerAiStatus } from "../studio-server-ai-client";
+import { getStudioServerAiStatus, type StudioServerAiStatus } from "../workspace/server-ai-client";
 import { StudioStoryToolsHubLinks } from "../story-tools/StudioStoryToolsHubLinks";
 
 import { AiCreativeDirectorPanel } from "./AiCreativeDirectorPanel";

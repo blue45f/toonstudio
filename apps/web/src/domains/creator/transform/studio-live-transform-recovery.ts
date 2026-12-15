@@ -1,4 +1,4 @@
-import { studioSingleObjectDragLayerRecoveryPendingForElement } from "../studio-single-object-drag-layer";
+import { studioSingleObjectDragLayerRecoveryPendingForElement } from "../workspace/single-object-drag-layer";
 
 // 캔버스와 필요할 때 로드하는 변형 도구가 같은 복구 상태를 동기적으로 확인한다.
 const STUDIO_KONVA_TRANSFORM_RECOVERY_INITIAL_DELAY_MS = 16;

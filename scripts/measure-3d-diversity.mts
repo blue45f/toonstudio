@@ -163,7 +163,7 @@ async function measureVrm(): Promise<Metrics> {
 }
 
 async function measureShaper(): Promise<Metrics> {
-  const catalog = await load(`${CREATOR}/character-shaper/character-shaper-catalog.ts`);
+  const catalog = await load(`${CREATOR}/character-platform/sculpt-workspace/character-shaper-catalog.ts`);
   const entries = (catalog.CHARACTER_SLOT_CATALOG as { readonly entries: readonly unknown[] }).entries;
   return { entries: entries.length, ...prefixed("slot", countBy(entries, "slot")) };
 }

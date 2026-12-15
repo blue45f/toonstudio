@@ -9,7 +9,7 @@ import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import {
   getStudioTeamInvitations,
   type StudioTeamInvitationSummary,
-} from "../studio-team-client";
+} from "../workspace/team-client";
 import { workInviteArrivalModel } from "./work-invite-arrival-model";
 
 type ArrivalState =

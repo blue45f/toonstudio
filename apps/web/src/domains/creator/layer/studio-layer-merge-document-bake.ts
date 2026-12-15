@@ -25,12 +25,12 @@ import {
 
 import type { SvgExportTheme } from "../export/studio-svg-export";
 import type { El, ImageEl } from "../studio-element-model";
-import type { LayerGroup } from "../studio-layers";
+import type { LayerGroup } from "./layers";
 import type {
   StudioVectorReferenceBudgets,
   StudioVectorReferenceRenderOptions,
   StudioVectorReferenceResult,
-} from "../studio-vector-fill-reference";
+} from "../drawing/vector-fill-reference";
 
 export interface StudioDocumentMergeBakeInput {
   readonly plan: StudioLayerMergePlan;

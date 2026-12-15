@@ -57,7 +57,7 @@ import {
 } from "./studio-live-remote-cursor-store";
 import { StudioLiveRetainedMediaOverlayRenderer } from "./studio-live-retained-media-overlay";
 
-import type { StudioLocalDatabase } from "../studio-local-database";
+import type { StudioLocalDatabase } from "../workspace/local-database";
 import type { StudioLivePeer, StudioLiveRoomEvent } from "./studio-live-collaboration-room";
 import type { StudioLiveTransport } from "./studio-live-collaboration-transport";
 import type { StudioLiveGesturePreviewPayload } from "./studio-live-gesture-preview";

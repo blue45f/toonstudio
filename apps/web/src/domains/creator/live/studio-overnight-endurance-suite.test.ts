@@ -41,8 +41,8 @@ import {
   openStudioLocalDatabase,
   type StudioLocalDatabase,
   type StudioSqliteApiHandle,
-} from "../studio-local-database";
-import { createSqliteJournalStore } from "../studio-sqlite-journal-store";
+} from "../workspace/local-database";
+import { createSqliteJournalStore } from "../storage/sqlite-journal-store";
 import {
   STUDIO_CRDT_LAYER_GROUP_PAYLOAD_VERSION,
   STUDIO_CRDT_PAGE_PAYLOAD_VERSION,

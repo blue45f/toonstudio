@@ -7,7 +7,7 @@
   근거는 제3자가 공개한 명세 문서(아래 2절)를 읽은 것뿐이며 그 문서가 인용한 코드는 가져오지 않았다. 7차 개정의 대조는 원문 마크다운으로 했다(경위는 [읽기 문서](./chunked-sqlite-document-reader-secondary-spec-2026-10-29.md)의 "분석 도구"와 2절).
 - **구현 모듈**: [`packages/studio-format-gateway/src/chunked-sqlite-container.ts`](../../packages/studio-format-gateway/src/chunked-sqlite-container.ts)
 - **테스트**: [`packages/studio-format-gateway/src/__tests__/chunked-sqlite-container.test.ts`](../../packages/studio-format-gateway/src/__tests__/chunked-sqlite-container.test.ts)
-- **선행 자산**: [`csp-lippreview-tos-scan-skshaper.ts`](../../packages/studio-format-gateway/src/csp-lippreview-tos-scan-skshaper.ts), [`csp-sut.ts`](../../packages/studio-format-gateway/src/csp-sut.ts)
+- **선행 자산**: [`csp-lippreview-tos-scan-skshaper.ts`](../../packages/studio-format-gateway/src/clip-compat-lippreview-tos-scan-skshaper.ts), [`csp-sut.ts`](../../packages/studio-format-gateway/src/sut-brush.ts)
 - **후속 문서**: 항목별 교차 확인 표와 문서 가져오기(레이어 트리·픽셀·글자 묶음·벡터 목록)는
   [`chunked-sqlite-document-reader-secondary-spec-2026-10-29.md`](./chunked-sqlite-document-reader-secondary-spec-2026-10-29.md)
 

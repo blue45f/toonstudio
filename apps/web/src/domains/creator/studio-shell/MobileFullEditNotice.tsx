@@ -4,12 +4,12 @@ import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent
 import {
   dismissMobileFullEditNotice,
   isMobileFullEditNoticeDismissed,
-} from "../mobile-full-edit-notice-storage";
+} from "../hardware/mobile-full-edit-notice-storage";
 import {
   STUDIO_TOUCH_NARROW_QUERY,
   STUDIO_TOUCH_TABLET_QUERY,
   type StudioMobileTouchTier,
-} from "../studio-mobile-touch-flow";
+} from "../hardware/mobile-touch-flow";
 
 import { useBilingual, type BilingualText } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";

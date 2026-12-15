@@ -4,7 +4,7 @@
  * 화면이 아닌 곳에 둔 이유는 시계, 저장소, 원고 사본 보관소를 모두 주입받게 해서 네트워크나 브라우저
  * 없이 테스트하기 위해서다. 실행은 취소할 수 있고, 일부 출처를 읽지 못해도 나머지로 리포트를 만든다.
  */
-import type { StudioProjectDiagnosticSourceStorage } from "../../studio-project-diagnostic-source-store";
+import type { StudioProjectDiagnosticSourceStorage } from "../../project/project-diagnostic-source-store";
 import type { StoryworldAnalysisResult, StoryworldProject } from "../studio-storyworld-causality";
 import type { StoryworldContinuityIssue } from "../studio-storyworld-continuity";
 import type { ManuscriptLoadResult } from "./studio-story-manuscript-store";

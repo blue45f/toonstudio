@@ -2,7 +2,7 @@
 
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createStudioStoryDevelopmentDocument, storyDevelopmentStorageKey } from "../studio-story-adaptation";
+import { createStudioStoryDevelopmentDocument, storyDevelopmentStorageKey } from "../planning/story-adaptation";
 import { StudioStoryDevelopmentPanel } from "./StudioStoryDevelopmentPanel";
 
 vi.mock("@/shared/lib/i18n-bilingual-copy", () => ({ useBilingual: () => (ko: string) => ko }));

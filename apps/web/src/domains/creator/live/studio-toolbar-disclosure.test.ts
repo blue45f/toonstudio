@@ -5,7 +5,7 @@ import {
   studioGettingStartedTaskDisabled,
   studioToolbarDisclosureAllows,
   studioToolbarIsExpanded,
-} from "../studio-toolbar-disclosure";
+} from "../inspector/toolbar-disclosure";
 
 import type { StudioUiChromeRegion } from "../studio-ui-density";
 

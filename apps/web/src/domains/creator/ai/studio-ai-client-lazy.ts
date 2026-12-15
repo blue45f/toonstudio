@@ -2,7 +2,7 @@
  * Studio AI 비동기 생성 호출의 지연 경계.
  * 실제 생성·채색·번역·대사 추천을 요청하는 시점에만 REST/프롬프트 클라이언트를 로드한다.
  */
-import { createStudioIntentLazyLoader } from "../studio-intent-lazy-loader";
+import { createStudioIntentLazyLoader } from "../workspace/intent-lazy-loader";
 
 export {
   DEFAULT_STUDIO_AI_IMAGE_SIZE,
@@ -24,7 +24,7 @@ export type {
 
 type StudioAiClientModule = typeof import("./studio-ai-client");
 type StudioScenarioImageGenModule = typeof import("./studio-scenario-image-generation");
-type StudioServerAiClientModule = typeof import("../studio-server-ai-client");
+type StudioServerAiClientModule = typeof import("../workspace/server-ai-client");
 
 const aiClientLoader = createStudioIntentLazyLoader<StudioAiClientModule>(
   () => import("./studio-ai-client"),
@@ -33,7 +33,7 @@ const scenarioImageGenLoader = createStudioIntentLazyLoader<StudioScenarioImageG
   () => import("./studio-scenario-image-generation"),
 );
 const serverAiClientLoader = createStudioIntentLazyLoader<StudioServerAiClientModule>(
-  () => import("../studio-server-ai-client"),
+  () => import("../workspace/server-ai-client"),
 );
 
 export const getStudioServerAiStatus: StudioServerAiClientModule["getStudioServerAiStatus"] = async (...args) =>

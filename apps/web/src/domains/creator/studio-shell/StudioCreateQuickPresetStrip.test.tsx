@@ -7,8 +7,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useI18n } from "@/shared/lib/i18n";
 
 import { CreateStartPage } from "../CreateStartPage";
-import { readStudioProjectDocuments } from "../studio-project-document-reader";
-import { readStudioProjectLibrary } from "../studio-project-library-store";
+import { readStudioProjectDocuments } from "../project/project-document-reader";
+import { readStudioProjectLibrary } from "../project/project-library-store";
 import {
   clearStudioAssistantSessionState,
   readStudioAssistantSessionState,

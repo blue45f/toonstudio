@@ -1,7 +1,7 @@
 import {
   hashStudioCanonicalBrushPlan,
   parseStudioCanonicalBrushPlan,
-} from "../studio-canonical-brush-plan";
+} from "../brush/canonical-brush-plan";
 
 import {
   STUDIO_ENGINE_VNEXT_BRUSH_WORKER_BUDGETS,

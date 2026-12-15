@@ -5,7 +5,7 @@ import {
   type SVGProps,
 } from "react";
 
-import { STUDIO_PALETTES } from "../studio-color-palettes";
+import { STUDIO_PALETTES } from "../color/color-palettes";
 
 import { StudioColorVisionHintPreview } from "./StudioColorVisionHintPreview";
 import {
@@ -65,7 +65,7 @@ import {
 import type {
   StudioToolHintPreviewKind,
   StudioToolHintPreviewSpec,
-} from "../studio-tool-hint-preview-kind";
+} from "../inspector/tool-hint-preview-kind";
 
 /**
  * Small, semantic tool demonstrations used by the Studio's rich hints.
@@ -73,7 +73,7 @@ import type {
  * Keep this list deliberately finite: every supported kind has a designed
  * preview rather than falling back to an unrelated generic animation.
  */
-export type { StudioToolHintPreviewKind } from "../studio-tool-hint-preview-kind";
+export type { StudioToolHintPreviewKind } from "../inspector/tool-hint-preview-kind";
 
 export type StudioToolHintPreviewProps = Omit<
   SVGProps<SVGSVGElement>,

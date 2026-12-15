@@ -6,7 +6,7 @@ import {
   extractMakingOfKeyframes,
   filterEvents,
   recordProductionEvent,
-} from "../studio-time-travel";
+} from "../workspace/time-travel";
 
 describe("Studio Time Travel Studio & Decision Log", () => {
   it("records events and maintains sequence indexing", () => {

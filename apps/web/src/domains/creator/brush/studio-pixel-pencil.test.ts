@@ -13,7 +13,7 @@ import {
   STUDIO_PIXEL_PENCIL_MAX_ABS_CELL,
   STUDIO_PIXEL_PENCIL_MAX_STROKE_WIDTH,
   STUDIO_PIXEL_PENCIL_RENDER_MODE,
-} from "../studio-pixel-pencil";
+} from "../workspace/pixel-pencil";
 
 function expectEightConnected(cells: readonly { x: number; y: number }[]): void {
   for (let index = 1; index < cells.length; index += 1) {

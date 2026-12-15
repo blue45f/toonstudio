@@ -10,7 +10,7 @@ import {
   studioPathtraceGeometricNormal,
   studioPathtraceInterpolate3,
 } from "../studio-pathtrace-geometry";
-import { createSharedEdgeGrid } from "../studio-pathtrace-test-scenes";
+import { createSharedEdgeGrid } from "../scene-3d/pathtrace-test-scenes";
 
 describe("intersectStudioPathtraceAabb", () => {
   it("정면 히트에서 진입 t 를 정확히 돌려준다", () => {

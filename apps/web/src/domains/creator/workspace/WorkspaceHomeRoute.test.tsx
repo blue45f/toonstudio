@@ -95,7 +95,7 @@ describe("WorkspaceHomeRoute", () => {
   });
 
   it("offers to continue the latest work on this device instead of a new drawing", async () => {
-    const { createStudioProject } = await import("../studio-project-library-store");
+    const { createStudioProject } = await import("../project/project-library-store");
     createStudioProject(window.localStorage, { id: "local-work", title: "골목의 고양이", kind: "webtoon" });
     renderWithSession(visitorSession, "/home");
     const resume = await screen.findByRole("link", { name: "이어서 그리기" });

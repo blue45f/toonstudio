@@ -23,7 +23,7 @@ import {
 
 import type { StudioBg3dLineOutputSettings } from "./studio-bg3d-scene-document-types";
 import type { StudioLtVectorLineOptions } from "../lt-convert/studio-lt-convert-vector";
-import type { Studio3dVectorLineArtOptions } from "../scene3d-pro/studio-3d-vector-lineart-extractor";
+import type { Studio3dVectorLineArtOptions } from "../scene-3d/vector-lineart/studio-3d-vector-lineart-extractor";
 
 /** 선화를 뽑는 출처. bg3d LT 렌더·씬 3D 캡처·채색용 사진 선화. */
 export type StudioLineExtractSource = "bg3d-lt" | "scene-3d" | "colorize-photo";

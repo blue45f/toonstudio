@@ -1,6 +1,6 @@
 import type { StudioRasterAssetReference } from "@/shared/lib/studio-crdt-raster-ops";
 
-import { appendStudioScopedAssetContext } from "../studio-collab/studio-scoped-asset-context";
+import { appendStudioScopedAssetContext } from "../team-collab/studio-scoped-asset-context";
 import type { StudioScopedWriteContext } from "@toonstudio/contracts/studio-scoped-write";
 import {
   STUDIO_RASTER_ASSET_MAX_BYTES,
@@ -126,7 +126,7 @@ export async function downloadStudioRasterAsset(
     // Keep the experimental raster contract out of the Studio startup graph:
     // this bounded reader is already shared by ordinary work assets and can be
     // resolved on demand when raster hydration is actually requested.
-    const { readBoundedStudioAssetResponse } = await import("../studio-bounded-asset-response");
+    const { readBoundedStudioAssetResponse } = await import("../workspace/bounded-asset-response");
     const bytes = await readBoundedStudioAssetResponse(
       response,
       manifest.byteLength,

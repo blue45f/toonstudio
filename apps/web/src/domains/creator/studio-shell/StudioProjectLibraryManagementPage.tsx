@@ -6,7 +6,7 @@ import { StudioProjectLibraryManagementHeader } from "./StudioProjectLibraryMana
 import { useStudioProjectLibraryManagementController } from "./useStudioProjectLibraryManagementController";
 
 import "./studio-visual-identity.css";
-import "./studio-visual-identity-v2.css";
+import "./studio-visual-identity-shell.css";
 import "./studio-illustrated-project-surfaces.css";
 import "./studio-project-library-mobile-first.css";
 import "./studio-project-library-vivid.css";

@@ -8,7 +8,7 @@ import { useMemo, useState } from "react";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
-import { stageMotionEpisodeToFreshIdeas } from "../fresh-ideas/fresh-ideas-channel-motion-bridge";
+import { stageMotionEpisodeToFreshIdeas } from "../editorial-remix/channel-drafts/motion-bridge";
 
 import {
   auditEpisodeDialogueAudioClarity,

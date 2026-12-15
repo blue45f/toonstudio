@@ -12,7 +12,7 @@ import {
   contentAddressStudioGeometryBytes,
   materializeStudioGeometryRenderCache,
   type StudioGeometryAuthorityRecord,
-} from "../studio-geometry-authority";
+} from "../workspace/geometry-authority";
 import {
   createStudioMeshModifierStack,
   evaluateStudioMeshModifierStack,

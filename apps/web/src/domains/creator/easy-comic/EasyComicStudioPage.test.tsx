@@ -10,7 +10,7 @@ import {
   canonicalStudioRoutePath,
   resolveStudioRouteRegistration,
   studioRoutePath,
-} from "@/domains/creator/studio-route-registry";
+} from "@/domains/creator/workspace/route-registry";
 import * as studioExport from "../export/studio-export";
 import { EasyComicStudioPage } from "./EasyComicStudioPage";
 import type { EasyComicLibraryStorage } from "./easy-comic-project-library";

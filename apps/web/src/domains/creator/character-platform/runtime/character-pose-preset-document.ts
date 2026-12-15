@@ -2,11 +2,11 @@ import { createStudioVrmPoseEvaluationRig } from "../../vrm/studio-vrm-pose-eval
 import { mirrorStudioVrmPoseBones } from "../../vrm/studio-vrm-pose-editing";
 import { findPoseById } from "../../vrm/studio-vrm-poser-helpers";
 import { applyPoseToVrm } from "../../vrm/studio-vrm-poser-utils";
-import { captureCharacterPoseRuntimeV3, characterPoseFingerBones } from "../pose-v3/character-pose-runtime-adapter";
-import { validateCharacterPoseDocumentV3 } from "../pose-v3/character-pose-v3";
+import { captureCharacterPoseRuntimeV3, characterPoseFingerBones } from "../pose-document/character-pose-runtime-adapter";
+import { validateCharacterPoseDocumentV3 } from "../pose-document/character-pose";
 
 import type { VRM } from "@pixiv/three-vrm";
-import type { CharacterPoseDocumentV3 } from "../pose-v3/character-pose-v3";
+import type { CharacterPoseDocumentV3 } from "../pose-document/character-pose";
 
 export function createCharacterPoseEvaluationVrm(source: VRM | null | undefined, previous: CharacterPoseDocumentV3): VRM {
   return createStudioVrmPoseEvaluationRig(source, previous.root);

@@ -5,7 +5,7 @@ import { useState } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { setStudioCanvasStartDockExpanded } from "../canvas/studio-canvas-start-dock-state";
-import { createStudioInspectorTabA11y } from "../studio-inspector-tab-a11y";
+import { createStudioInspectorTabA11y } from "../inspector/inspector-tab-a11y";
 import { StudioInspectorEmptyCoachSection } from "../StudioInspectorEmptyCoachSection";
 import { StudioInspectorUnselectedImageTools } from "../StudioInspectorUnselectedImageTools";
 

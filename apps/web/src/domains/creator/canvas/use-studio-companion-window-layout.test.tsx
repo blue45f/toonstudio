@@ -11,13 +11,13 @@ import {
   saveStudioCompanionWindowLayout,
   studioCompanionWindowLayoutStorageKey,
   type StudioCompanionWindowLayoutSurface,
-} from "../studio-companion-window-layout";
+} from "../workspace/companion-window-layout";
 import {
   createStudioCompanionWindowPreferenceSnapshot,
   createStudioCompanionWindowPreferencesRuntime,
   type CreateStudioCompanionWindowPreferencesRuntimeOptions,
   type StudioCompanionWindowPreferencesRepository,
-} from "../studio-companion-window-preferences-sqlite";
+} from "../workspace/companion-window-preferences-sqlite";
 import {
   STUDIO_COMPANION_WINDOW_LAYOUT_POLL_MS,
   STUDIO_COMPANION_WINDOW_LAYOUT_RESIZE_DEBOUNCE_MS,

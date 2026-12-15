@@ -12,7 +12,7 @@
  * 스튜디오 진입 그래프에 넣지 않으려고 호출부가 사용 시점에 import()로 불러온다. throw하지 않는다.
  * 요청은 한 번만 보낸다(하루 무료 장수 1장, 서비스 예산 2단위). 요청 전에 걸러지는 경우(크기·비율)는 쓰지 않는다.
  */
-import { generateStudioServerFreeImage, STUDIO_SERVER_FREE_IMAGE_PROMPT_MAX_LENGTH } from "../studio-server-ai-client";
+import { generateStudioServerFreeImage, STUDIO_SERVER_FREE_IMAGE_PROMPT_MAX_LENGTH } from "../workspace/server-ai-client";
 
 import { aiErrorText } from "./studio-ai-error-i18n";
 import { freeImageEnglishPrompt } from "./studio-ai-free-image";

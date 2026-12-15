@@ -11,7 +11,7 @@ import type {
   WasmStageCullInput,
   WasmVerletSpringInput,
   WasmVerletSpringResult,
-} from "../../wasm64-runtime-bridge/wasm64-extended-suite-types";
+} from "../../wasm64/runtime-bridge/wasm64-extended-suite-types";
 import type {
   WasmCcdSpineIkInput,
   WasmCcdSpineIkResult,
@@ -19,7 +19,7 @@ import type {
   WasmNpcCrowdSteerResult,
   WasmTwoBoneIkInput,
   WasmTwoBoneIkResult,
-} from "../../wasm64-runtime-bridge/wasm64-extended-suite-virtual-space";
+} from "../../wasm64/runtime-bridge/wasm64-extended-suite-virtual-space";
 import type { StudioThreeActorNode } from "./studio-virtual-space-three-scene";
 
 export type StudioThreeAccelBackend = "wasm64" | "js-fallback";
@@ -86,7 +86,7 @@ let sharedExtendedSuitePromise: Promise<StudioWasm64ExtendedSuiteRuntime | null>
 
 async function acquireSharedWasm64ExtendedSuite(): Promise<StudioWasm64ExtendedSuiteRuntime | null> {
   if (!sharedExtendedSuitePromise) {
-    sharedExtendedSuitePromise = import("../../wasm64-runtime-bridge/wasm64-extended-suite-loader")
+    sharedExtendedSuitePromise = import("../../wasm64/runtime-bridge/wasm64-extended-suite-loader")
       .then((loader) => loader.loadStudioWasm64ExtendedSuiteRuntime({ preferMemory64: true }))
       .catch(() => null);
   }

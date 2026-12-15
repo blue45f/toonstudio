@@ -1,5 +1,5 @@
-import { acquireProductStudioAssetCasStore } from "../studio-asset-library-sqlite-opfs-repository";
-import { acquireStudioLocalDatabase } from "../studio-local-database-runtime";
+import { acquireProductStudioAssetCasStore } from "../assets/asset-library-sqlite-opfs-repository";
+import { acquireStudioLocalDatabase } from "../workspace/local-database-runtime";
 import {
   ANIMATIC_WORKSPACE_LIMITS,
   studioAnimaticWorkspaceAssetRefs,
@@ -7,9 +7,9 @@ import {
   type StudioAnimaticWorkspaceDocument,
 } from "./studio-animatic-workspace";
 
-import type { StudioLocalDatabase } from "../studio-local-database";
-import type { StudioOpfsAssetRef, StudioOpfsAssetStore } from "../studio-opfs-asset-store";
-import type { StudioCrc32ExecutionMode } from "../studio-crc32-worker-client";
+import type { StudioLocalDatabase } from "../workspace/local-database";
+import type { StudioOpfsAssetRef, StudioOpfsAssetStore } from "../storage/opfs-asset-store";
+import type { StudioCrc32ExecutionMode } from "../workspace/crc32-worker-client";
 import type { StudioPackageArchiveEntry } from "../studio-package-archive";
 
 const NAMESPACE = "studio-animatic-workspace-v12";

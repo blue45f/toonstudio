@@ -11,7 +11,7 @@ import { useT } from "@/shared/lib/i18n";
 
 import type { StudioSelectionBorderDrawOutcome } from "./studio-selection-border-draw-apply";
 import type { StudioSelectionBorderDrawHandler } from "./useStudioSelectionBorderDraw";
-import type { StudioSelectionBorderPlacement } from "../studio-selection-border";
+import type { StudioSelectionBorderPlacement } from "./selection-border";
 import type { PixelSelection } from "../studio-selection-tools";
 
 type Key = keyof typeof STUDIO_SELECTION_BORDER_DRAW_I18N_KO;

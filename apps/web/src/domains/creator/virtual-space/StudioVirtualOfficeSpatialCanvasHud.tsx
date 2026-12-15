@@ -10,7 +10,7 @@ import {
   ILLUSTRATED_V13_STUDIO_PROPS,
   type IllustratedCreatorPersonaId,
   type IllustratedV13EmoteId,
-} from "./studio-virtual-office-nextgen-engine-data";
+} from "./studio-virtual-office-modern-engine-data";
 import {
   BIOPHILIC_UX_THEME_PRESETS,
   computeVoiceConeSvgPath,
@@ -28,7 +28,7 @@ import {
   type SpatialQuickCommandItem,
 } from "./studio-virtual-office-spatial-ux-design-model";
 import { StudioVirtualSpacePomodoroRoomBar } from "./StudioVirtualSpacePomodoroRoomBar";
-import { Office2dProWorkspaceHud } from "./office2d-studio-pro";
+import { Office2dProWorkspaceHud } from "./office2d-workspace";
 import {
   computeVirtualSpaceHudSafeOffset,
   createVirtualSpaceSeatStatusMap,

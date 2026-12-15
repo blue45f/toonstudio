@@ -4,18 +4,18 @@ import {
   STUDIO_PROJECT_DIAGNOSTICS_FAILED_EVENT,
   STUDIO_PROJECT_DIAGNOSTIC_SOURCE_UPDATED_EVENT,
   parseStudioProjectDiagnosticSource,
-} from "../studio-project-diagnostic-source-store";
-import { diagnoseStudioProject } from "../studio-project-diagnostics";
+} from "../project/project-diagnostic-source-store";
+import { diagnoseStudioProject } from "../project/project-diagnostics";
 import {
   STUDIO_PROJECT_READINESS_REQUEST_EVENT,
   STUDIO_PROJECT_READINESS_UPDATED_EVENT,
   writeStudioProjectReadinessSnapshot,
   type StudioProjectReadinessSnapshot,
-} from "../studio-project-readiness-store";
+} from "../project/project-readiness-store";
 import {
   ensureStudioProjectWorkspaceState,
   writeStudioProjectWorkspaceState,
-} from "../studio-project-workspace-store";
+} from "../project/project-workspace-store";
 
 interface StudioProjectDiagnosticsFailedDetail {
   readonly projectId: string;

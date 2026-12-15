@@ -5,9 +5,9 @@ import { useLayoutEffect } from "react";
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 
-import { CHARACTER_HAIR_SHEETS } from "../../src/domains/creator/character-shaper/character-hair-sheets";
-import { listCharacterSlotEntries } from "../../src/domains/creator/character-shaper/character-shaper-catalog";
-import { resolveHairCommitPatch, sampleOriginalVrmHairColors } from "../../src/domains/creator/character-shaper/character-shaper-custom-quality";
+import { CHARACTER_HAIR_SHEETS } from "../../src/domains/creator/character-platform/sculpt-workspace/character-hair-sheets";
+import { listCharacterSlotEntries } from "../../src/domains/creator/character-platform/sculpt-workspace/character-sculpt-catalog";
+import { resolveHairCommitPatch, sampleOriginalVrmHairColors } from "../../src/domains/creator/character-platform/sculpt-workspace/character-sculpt-custom-quality";
 import { NATURAL_IDLE_POSES } from "../../src/domains/creator/studio-pose-presets";
 import {
   createAvatarForgeState, sanitizeAvatarForgeState, type AvatarForgeState,
@@ -22,7 +22,7 @@ import { applyPoseToVrm } from "../../src/domains/creator/vrm/studio-vrm-poser-u
 import { retargetStudioVrmPresetTorso } from "../../src/domains/creator/vrm/studio-vrm-preset-torso";
 import { countDetectedVrmHairMeshes, StudioVrmAvatarForge } from "../../src/domains/creator/vrm/StudioVrmAvatarForge";
 
-import type { CharacterSlotEntry } from "../../src/domains/creator/character-shaper/character-shaper-contract";
+import type { CharacterSlotEntry } from "../../src/domains/creator/character-platform/sculpt-workspace/character-sculpt-contract";
 import type { StudioVrmAvatarForgeProps } from "../../src/domains/creator/vrm/StudioVrmAvatarForge";
 
 const WIDTH = 160;

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { focalLengthMmToVerticalFovDeg } from "../character-shaper/character-camera-optics-metrics";
+import { focalLengthMmToVerticalFovDeg } from "../character-platform/sculpt-workspace/character-camera-optics-metrics";
 
 import {
   computeFocalCoupledOutlineWidthPx,

@@ -20,16 +20,16 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { StudioTextEffectPanel } from "./lettering/StudioTextEffectPanel";
 import { StudioTextPathPanel } from "./lettering/StudioTextPathPanel";
 import { CANVAS_W } from "./studio-assets";
-import { resolveStudioFigmaSelectionLayoutMetrics } from "./studio-figma-selection-ux";
+import { resolveStudioFigmaSelectionLayoutMetrics } from "./workspace/autolayout-selection-ux";
 import { STUDIO_INSPECTOR_DEFAULT_BUDGET } from "./studio-inspector-density";
 import {
   auditStudioInspectorDensity,
   countStudioInspectorControls,
-} from "./studio-inspector-dom-density";
-import { resetStudioInspectorSectionStateCache } from "./studio-inspector-section-state";
-import { createStudioInspectorTabA11y } from "./studio-inspector-tab-a11y";
-import { StudioFigmaDesignPanel } from "./StudioFigmaDesignPanel";
-import { StudioInspectorNavigator } from "./StudioInspectorNavigator";
+} from "./inspector/inspector-dom-density";
+import { resetStudioInspectorSectionStateCache } from "./inspector/inspector-section-state";
+import { createStudioInspectorTabA11y } from "./inspector/inspector-tab-a11y";
+import { StudioFigmaDesignPanel } from "./StudioAutolayoutDesignPanel";
+import { StudioInspectorNavigator } from "./inspector/StudioInspectorNavigator";
 import { StudioInspectorSection } from "./StudioInspectorSection";
 import { StudioCircularTextPanel } from "./text/StudioCircularTextPanel";
 

@@ -19,7 +19,7 @@ import {
   normalizeOutline,
   OUTLINE_WIDTH_RANGE,
   type Outline,
-} from "../studio-outline";
+} from "../workspace/outline";
 
 import {
   COMBO_LAYER_STYLE_PRESETS,

@@ -10,7 +10,7 @@
 import {
   resolveStudioBrushRenderFamily,
   type StudioBrushRenderFamily,
-} from "../studio-brush";
+} from "./brush";
 
 import { resolveStudioInkPressureSamples } from "./studio-ink-pressure-model";
 

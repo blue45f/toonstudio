@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { useI18n } from "@/shared/lib/i18n";
 
-import { studioProjectFormatFromLegacy } from "../studio-project-format-catalog";
+import { studioProjectFormatFromLegacy } from "../project/project-format-catalog";
 import { StudioProjectLibraryFastStartStrip } from "./StudioProjectLibraryFastStartStrip";
 
 beforeEach(() => useI18n.setState({ lang: "ko" }));

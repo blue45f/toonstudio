@@ -1,14 +1,14 @@
 import { spawnSync } from "node:child_process";
 
 const tests = [
-  "apps/web/src/domains/creator/studio-marketplace-cc0.test.ts",
-  "apps/web/src/domains/creator/studio-marketplace-cc0-model.test.ts",
+  "apps/web/src/domains/creator/assets/marketplace-cc0.test.ts",
+  "apps/web/src/domains/creator/assets/marketplace-cc0-model.test.ts",
   "apps/web/src/domains/market/components/MarketCc0AssetPreview.test.tsx",
-  "apps/web/src/domains/creator/studio-community-marketplace.test.ts",
+  "apps/web/src/domains/creator/workspace/community-marketplace.test.ts",
   "apps/web/src/domains/creator/studio-creator-pack-runtime.test.ts",
-  "apps/web/src/domains/creator/studio-marketplace-deep-link.test.ts",
+  "apps/web/src/domains/creator/assets/marketplace-deep-link.test.ts",
   "apps/web/src/domains/creator/StudioCommunityMarketplacePanel.test.tsx",
-  "apps/web/src/domains/creator/StudioCommunityMarketplacePanel.race.test.tsx",
+  "apps/web/src/domains/creator/workspace/StudioCommunityMarketplacePanel.race.test.tsx",
   "apps/web/src/domains/creator/studio-host-architecture-ratchet.test.ts",
   "apps/web/src/domains/market/components/MarketResourceDetailArticle.test.tsx",
   "apps/web/src/domains/market/models/market-studio-handoff.test.ts",

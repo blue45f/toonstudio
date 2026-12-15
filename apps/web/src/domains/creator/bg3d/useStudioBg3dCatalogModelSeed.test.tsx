@@ -3,7 +3,7 @@ import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import { StrictMode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { findStudioObjectInsertItem, planStudioObjectInsertPlacement } from "../studio-object-insert-catalog";
+import { findStudioObjectInsertItem, planStudioObjectInsertPlacement } from "../workspace/object-insert-catalog";
 import {
   parseStudioObjectInsertDragPayload, resolveStudioBg3dObjectSeed, resolveStudioObjectInsertOpenSeed,
   serializeStudioObjectInsertDragPayload,

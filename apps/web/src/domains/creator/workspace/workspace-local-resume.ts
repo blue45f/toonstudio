@@ -1,5 +1,5 @@
-import { readStudioProjectLibrary, type StudioProjectLibraryEntry } from "../studio-project-library-reader";
-import { resolveStudioProjectResumeTarget } from "../studio-project-resume-target";
+import { readStudioProjectLibrary, type StudioProjectLibraryEntry } from "../project/project-library-reader";
+import { resolveStudioProjectResumeTarget } from "../project/project-resume-target";
 import { studioLibraryRecentWork } from "../studio-shell/studio-library-recent-work";
 
 export interface LocalResume {

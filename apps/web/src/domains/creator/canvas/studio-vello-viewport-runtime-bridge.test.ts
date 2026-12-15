@@ -4,7 +4,7 @@ import path from "node:path";
 import { sceneIRSchema } from "@toonstudio/studio-project-model";
 import { describe, expect, it, vi } from "vitest";
 
-import { createWasm64AdaptiveLoadBalancer } from "../wasm64-runtime-bridge/wasm64-adaptive-load-balancer";
+import { createWasm64AdaptiveLoadBalancer } from "../wasm64/runtime-bridge/wasm64-adaptive-load-balancer";
 
 import {
   STUDIO_VELLO_PHASE12_FLAG_DEFAULT,
@@ -21,8 +21,8 @@ import {
 } from "./studio-vello-viewport-runtime-bridge";
 
 import type { BubbleEl } from "../studio-element-model";
-import type { StudioWasm64ExtendedSuiteRuntime } from "../wasm64-runtime-bridge/wasm64-extended-suite-types";
-import type { StudioVelloOverlayViewport } from "./studio-vello-phase1-overlay-adapter";
+import type { StudioWasm64ExtendedSuiteRuntime } from "../wasm64/runtime-bridge/wasm64-extended-suite-types";
+import type { StudioVelloOverlayViewport } from "./studio-vello-overlay-adapter";
 
 const BASE_VIEWPORT: StudioVelloOverlayViewport = {
   width: 960,

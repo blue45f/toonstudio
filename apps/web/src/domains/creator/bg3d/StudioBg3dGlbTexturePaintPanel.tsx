@@ -40,7 +40,7 @@ import {
   type FacialGuideProportionStyle,
 } from "./studio-head-guide-and-hand-sync";
 
-import type { BgCustomModelInstance } from "../studio-background-3d-model";
+import type { BgCustomModelInstance } from "../workspace/background-3d-model";
 
 const BRUSH_SWATCHES = [
   "#e11d48",

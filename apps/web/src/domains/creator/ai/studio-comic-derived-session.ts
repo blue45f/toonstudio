@@ -1,5 +1,5 @@
 import { isStudioAiComicDirectorSessionTitle } from "@toonstudio/contracts/studio-ai-comic-director-limits";
-import { layoutScenarioPanels } from "../studio-scenario-layout";
+import { layoutScenarioPanels } from "../workspace/scenario-layout";
 import {
   createStudioAiComicDirectorSession,
   type StudioAiComicDirectorSessionDocument,

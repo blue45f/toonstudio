@@ -274,7 +274,7 @@ describe("Studio BG3D asset-library ownership boundary", () => {
   });
 
   it("preserves the single analyzable lazy editor boundary", () => {
-    const loaderImports = moduleImports("../studio-background-3d-loader.ts");
+    const loaderImports = moduleImports("../workspace/background-3d-loader.ts");
 
     expect(loaderImports.valueImports).not.toContain("./bg3d/StudioBackground3D");
     expect(loaderImports.dynamicImports).toEqual(["./bg3d/StudioBackground3D"]);

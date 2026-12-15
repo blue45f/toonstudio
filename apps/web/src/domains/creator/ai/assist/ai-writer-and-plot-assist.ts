@@ -33,7 +33,7 @@ import {
   buildStudioWriterRoomAiPrompt,
   parseStudioWriterRoomAiDraft,
   type StudioWriterRoomAiDraft,
-} from "../../studio-writer-room-ai";
+} from "../../workspace/writer-room-ai";
 import type { StudioWriterRoomStage } from "../../studio-writer-room";
 import { resolveCreatorTaskModelRoute } from "./assist-creator-model-router";
 import type { RunWebtoonProductionAssistOptions } from "./assist-webtoon-production-schemas";

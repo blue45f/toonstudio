@@ -1,4 +1,4 @@
-import { smoothStrokePoints } from "../studio-brush";
+import { smoothStrokePoints } from "./brush";
 
 import {
   planStudioStrokePostprocess,
@@ -17,7 +17,7 @@ import {
   type StudioStrokePostprocessWorkerRunMessage,
 } from "./studio-stroke-postprocess-worker-protocol";
 
-import type { SmoothStrokeOptions } from "../studio-brush";
+import type { SmoothStrokeOptions } from "./brush";
 
 export const STUDIO_STROKE_POSTPROCESS_WORKER_DEFAULT_TIMEOUT_MS = 1_500;
 export const STUDIO_STROKE_POSTPROCESS_WORKER_MAX_TIMEOUT_MS = 5_000;

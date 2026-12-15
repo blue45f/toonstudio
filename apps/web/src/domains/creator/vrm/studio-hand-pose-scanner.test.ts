@@ -4,7 +4,7 @@ import {
   solveHandLandmarksToPose,
   STUDIO_HAND_PRESETS,
   type StudioHandLandmark,
-} from "../studio-hand-pose-scanner";
+} from "../workspace/hand-pose-scanner";
 
 describe("studio-hand-pose-scanner", () => {
   it("provides rich hand pose presets including fist and finger heart", () => {

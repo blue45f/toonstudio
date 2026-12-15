@@ -33,7 +33,7 @@ import {
 import { useT } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
 import type { StudioExpandedEcosystemCommand } from "../shortcuts/studio-expanded-ecosystem-commands";
-import type { PageState } from "../studio-page-state";
+import type { PageState } from "../project/page-state";
 import { StudioExpandedEngineRealToolCard } from "./StudioExpandedEngineRealToolCard";
 import { StudioExpandedToolUiStage } from "./StudioExpandedToolUiStage";
 import {

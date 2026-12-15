@@ -10,7 +10,7 @@ import {
 } from "./studio-skia-specialist-raster";
 
 import type { El } from "../studio-element-model";
-import type { StudioImageDataLike } from "../studio-filters";
+import type { StudioImageDataLike } from "../filter/filters";
 
 type TestImageEl = Extract<El, { type: "image" }>;
 

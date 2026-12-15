@@ -9,12 +9,12 @@ import {
   type StudioBg3dThreeJointDescriptor,
   type StudioBg3dThreeLoadSuccess,
   type StudioBg3dThreeMorphDescriptor,
-} from "../studio-background-3d-model";
-import { inspectStudioGeneric3dRuntimeHints } from "../studio-generic-3d-runtime-hints";
+} from "../workspace/background-3d-model";
+import { inspectStudioGeneric3dRuntimeHints } from "../workspace/generic-3d-runtime-hints";
 import {
   attachStudioGeneric3dWorkflowMetadata,
   parseStudioGeneric3dWorkflowMetadata,
-} from "../studio-generic-3d-workflow-metadata";
+} from "../workspace/generic-3d-workflow-metadata";
 
 import type { StudioBg3dResolvedDeviceQuality } from "./studio-bg3d-device-quality";
 import { isStudioBg3dEnvironmentAssetId } from "./studio-bg3d-environment-catalog";
@@ -48,7 +48,7 @@ import type {
   StudioGeneric3dClassification,
   StudioGeneric3dManifestHints,
   StudioGeneric3dSourceFormat,
-} from "../studio-generic-3d-model-mode";
+} from "../workspace/generic-3d-model-mode";
 import { resolveStudioBg3dMaterialBackend, studioBg3dModelCacheKey, studioBg3dModelRuntimeVariant, type StudioBg3dMaterialBackend } from "./studio-bg3d-model-material-variant";
 import type { StudioBg3dKtx2Renderer } from "./studio-bg3d-ktx2-renderer-runtime";
 

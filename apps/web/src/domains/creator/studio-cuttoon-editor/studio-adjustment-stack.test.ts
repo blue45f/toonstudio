@@ -22,7 +22,7 @@ import {
   studioAdjustmentStackHasLivePreview,
   studioAdjustmentStackSerializedByteLength,
   studioAdjustmentStackToFilterFields,
-} from "../studio-adjustment-stack";
+} from "../filter/adjustment-stack";
 
 describe("studio adjustment stack", () => {
   it("normalizes corrupt stacks into a safe empty or clamped list", () => {

@@ -1,6 +1,6 @@
 import { z } from "zod";
-import type { StudioAsyncKeyValueStore } from "../studio-local-database";
-import type { StudioOpfsAssetStore } from "../studio-opfs-asset-store";
+import type { StudioAsyncKeyValueStore } from "../workspace/local-database";
+import type { StudioOpfsAssetStore } from "../storage/opfs-asset-store";
 import { readGeneratedVideoAudio, type GeneratedVideoAudioTrack } from "./generated-video-audio";
 import type { GeneratedVideoSource } from "./generated-video-edit";
 import { normalizeGeneratedVideoOutput } from "./generated-video-output";
@@ -81,12 +81,12 @@ interface RepositoryOptions {
 /** 실제 SQLite 메타데이터와 OPFS CAS를 사용한다. 메모리 저장소는 테스트 주입에서만 사용한다. */
 export function createGeneratedVideoProjectRepository(options: RepositoryOptions = {}): GeneratedVideoProjectRepository {
   const metadata = options.acquireMetadata ?? (async () => {
-    const { acquireStudioLocalDatabase, resetFailedStudioLocalDatabaseOwnership } = await import("../studio-local-database-runtime");
+    const { acquireStudioLocalDatabase, resetFailedStudioLocalDatabaseOwnership } = await import("../workspace/local-database-runtime");
     await resetFailedStudioLocalDatabaseOwnership();
     return (await acquireStudioLocalDatabase()).asAsyncKeyValueStore(NAMESPACE);
   });
   const assets = options.acquireAssets ?? (async () => {
-    const { acquireProductStudioAssetCasStore } = await import("../studio-asset-library-sqlite-opfs-repository");
+    const { acquireProductStudioAssetCasStore } = await import("../assets/asset-library-sqlite-opfs-repository");
     return acquireProductStudioAssetCasStore();
   });
   const probe = options.probeVideo ?? (async (blob: Blob, signal?: AbortSignal) => (await import("./generated-video-media")).probeGeneratedVideo(blob, signal));

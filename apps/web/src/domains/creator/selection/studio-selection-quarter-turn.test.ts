@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { planStudioSelectionQuarterTurn, planStudioSelectionShear } from "../studio-figma-selection-ux";
+import { planStudioSelectionQuarterTurn, planStudioSelectionShear } from "../workspace/autolayout-selection-ux";
 import type { DrawEl, ImageEl } from "../studio-element-model";
 
 describe("planStudioSelectionQuarterTurn", () => {

@@ -6,8 +6,8 @@ import { resolve } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { defaultStudioAppSettings } from "../studio-app-settings";
-import { createStudioSaveSyncSignalStore } from "../studio-save-sync-signals";
-import { StudioToolArtwork } from "../studio-tool-art/StudioToolArtwork";
+import { createStudioSaveSyncSignalStore } from "../workspace/save-sync-signals";
+import { StudioToolArtwork } from "../tool-artwork/StudioToolArtwork";
 import { createStudioWorkspaceDefaultState } from "../studio-workspaces";
 import { StudioCanvasPreviewAndRhythmOverlay } from "./StudioCanvasPreviewAndRhythmOverlay";
 import type { StudioCuttoonEditorViewSession } from "./StudioCuttoonEditorViewSession";
@@ -17,10 +17,10 @@ import { StudioDrawingInputHudStrip } from "./StudioDrawingInputHudStrip";
 import { StudioDrawingProjectTools } from "./StudioDrawingProjectTools";
 import type { StudioCanvasPreviewOverlaySession } from "./studio-drawing-preview-context";
 
-vi.mock("../studio-collab/studio-scoped-draft-save", () => ({
+vi.mock("../team-collab/studio-scoped-draft-save", () => ({
   useStudioScopedDraftSaveState: () => ({ available: false, pendingConfirmation: false }),
 }));
-vi.mock("../studio-tool-belt-lazy-ui", () => ({
+vi.mock("../workspace/tool-belt-lazy-ui", () => ({
   preloadStudioAssetToolPopoverBody: vi.fn(),
   preloadStudioBubbleToolPopoverBody: vi.fn(),
 }));
@@ -139,11 +139,11 @@ describe("StudioCanvasPreviewAndRhythmOverlay", () => {
     expect(container.querySelector('[data-studio-tool-art="eraser"]')?.innerHTML).not.toBe(penOutline);
 
     const artCss = readFileSync(
-      resolve(process.cwd(), "apps/web/src/domains/creator/studio-tool-art/StudioToolArtwork.css"),
+      resolve(process.cwd(), "apps/web/src/domains/creator/tool-artwork/StudioToolArtwork.css"),
       "utf8",
     );
     const artTsx = readFileSync(
-      resolve(process.cwd(), "apps/web/src/domains/creator/studio-tool-art/StudioToolArtwork.tsx"),
+      resolve(process.cwd(), "apps/web/src/domains/creator/tool-artwork/StudioToolArtwork.tsx"),
       "utf8",
     );
     expect(artCss).toContain(':root[data-design-theme="contrast"]');
@@ -304,7 +304,7 @@ describe("StudioCanvasPreviewAndRhythmOverlay", () => {
       "utf8",
     );
     const artCss = readFileSync(
-      resolve(process.cwd(), "apps/web/src/domains/creator/studio-tool-art/StudioToolArtwork.css"),
+      resolve(process.cwd(), "apps/web/src/domains/creator/tool-artwork/StudioToolArtwork.css"),
       "utf8",
     );
 

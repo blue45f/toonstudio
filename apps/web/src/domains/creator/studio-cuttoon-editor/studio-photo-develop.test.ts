@@ -8,9 +8,9 @@ import {
   isIdentityStudioPhotoDevelop,
   normalizeStudioPhotoDevelopSettings,
   resolveStudioPhotoDevelopPreset,
-} from "../studio-photo-develop";
+} from "../workspace/photo-develop";
 
-import type { StudioImageDataLike } from "../studio-filters";
+import type { StudioImageDataLike } from "../filter/filters";
 
 /** [r,g,b,a] 픽셀 배열로 StudioImageDataLike 생성. */
 function makeImage(

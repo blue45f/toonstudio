@@ -13,7 +13,7 @@ const mocks = vi.hoisted(() => ({
   keyOrder: "none" as "fixed" | "first" | "after" | "none",
 }));
 
-vi.mock("../studio-server-ai-client", () => ({
+vi.mock("../workspace/server-ai-client", () => ({
   getStudioServerAiStatus: mocks.status,
   completeStudioServerText: mocks.complete,
   studioServerAiProviderLabel: (provider: string) => `label:${provider}`,

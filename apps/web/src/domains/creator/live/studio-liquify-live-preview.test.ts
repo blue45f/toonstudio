@@ -6,7 +6,7 @@ import {
   planStudioLiquifyLivePreview,
   STUDIO_LIQUIFY_LIVE_PREVIEW_MAX_ROI_PIXELS,
   studioLiquifyLivePreviewScale,
-} from "../studio-liquify-live-preview";
+} from "../filter/liquify-live-preview";
 
 describe("studio liquify live preview plan", () => {
   it("never upscales and caps the longest edge on the downscale fallback", () => {

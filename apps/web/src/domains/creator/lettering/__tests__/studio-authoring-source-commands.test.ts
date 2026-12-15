@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { studioProceduralSvgRenderUri, type StudioProceduralSvgSource } from "@toonstudio/contracts/studio-procedural-svg";
 import type { StudioEditableFrameSource } from "@toonstudio/contracts/studio-authoring-geometry";
 import type { El } from "../../studio-element-model";
-import type { StudioEditorMutationTicket } from "../../studio-editor-scope";
+import type { StudioEditorMutationTicket } from "../../workspace/editor-scope";
 import { createStudioAuthoringSourceCommands, type StudioAuthoringSourceSnapshot } from "../studio-authoring-source-commands";
 import { buildSmartEditorBubbleAsset, type StudioSmartEditorAsset } from "../studio-smart-editor-insertion";
 import { buildStudioProceduralSvgAsset } from "../studio-procedural-svg-render";

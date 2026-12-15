@@ -39,7 +39,7 @@ import { resolveStudioTranslationMemoryCreateError, resolveStudioTranslationMemo
 import {
   createStudioTranslationMemorySqlitePersistence,
   type StudioTranslationMemoryPersistence,
-} from "./studio-translation-memory-sqlite-persistence";
+} from "./workspace/translation-memory-sqlite-persistence";
 
 import { cx } from "@/shared/lib/cx";
 

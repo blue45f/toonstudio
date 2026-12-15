@@ -1,9 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { resolveStudioAdvancedFillEntry } from "../studio-advanced-fill-entry";
+import { resolveStudioAdvancedFillEntry } from "../fill/advanced-fill-entry";
 
 import type { DrawEl, El } from "../studio-element-model";
-import type { StudioAdvancedFillVectorTargetInput } from "../studio-vector-fill-reference";
+import type { StudioAdvancedFillVectorTargetInput } from "../drawing/vector-fill-reference";
 
 interface RasterCandidate {
   readonly id: string;

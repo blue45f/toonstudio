@@ -3,10 +3,10 @@ import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
 
 import { persistSession, SessionContext } from "../../src/domains/auth/public/session/auth-session-store";
-import { EMPTY_STUDIO_REVIEW_CAPTURE } from "../../src/domains/creator/review-capture/studio-review-capture-bridge";
-import { StudioReviewCaptureDialog } from "../../src/domains/creator/review-capture/StudioReviewCaptureDialog";
-import { studioReviewResolutionRequestFromLocation } from "../../src/domains/creator/review-resolution/studio-review-resolution-route";
-import { reviewResolutionFixture } from "../../src/domains/creator/review-resolution/studio-review-resolution-test-fixture";
+import { EMPTY_STUDIO_REVIEW_CAPTURE } from "../../src/domains/creator/review/capture/studio-review-capture-bridge";
+import { StudioReviewCaptureDialog } from "../../src/domains/creator/review/capture/StudioReviewCaptureDialog";
+import { studioReviewResolutionRequestFromLocation } from "../../src/domains/creator/review/resolution/studio-review-resolution-route";
+import { reviewResolutionFixture } from "../../src/domains/creator/review/resolution/studio-review-resolution-test-fixture";
 import { StudioPinnedReviewPanel } from "../../src/domains/creator/virtual-space/StudioPinnedReviewPanel";
 import "../../src/app/styles/globals.css";
 

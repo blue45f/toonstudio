@@ -1,9 +1,9 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
-import { resolveStudioWorkspaceRecommendation } from "../studio-workspace-recommendation";
+import { resolveStudioWorkspaceRecommendation } from "../project/workspace-recommendation";
 import { STUDIO_DEFAULT_WORKSPACES } from "../studio-workspaces";
-import { StudioWorkspaceRecommendation } from "../StudioWorkspaceRecommendation";
+import { StudioWorkspaceRecommendation } from "../project/StudioWorkspaceRecommendation";
 
 describe("StudioWorkspaceRecommendation", () => {
   it("renders a compact, accessible one-click transition card", () => {

@@ -16,9 +16,9 @@ const HANGUL = /[가-힣]/u;
 const read = (relative: string) => readFileSync(new URL(relative, import.meta.url), "utf8");
 const DICTIONARY = read("./studio-panel-labels-i18n.ts");
 const CONSUMERS = {
-  assetMenu: read("../StudioAssetMenuPanel.tsx"),
+  assetMenu: read("../assets/StudioAssetMenuPanel.tsx"),
   canvasControls: read("../StudioInspectorCanvasControls.tsx"),
-  paperSurface: read("../StudioPaperSurfacePicker.tsx"),
+  paperSurface: read("../workspace/StudioPaperSurfacePicker.tsx"),
   toolsCompanion: read("../StudioToolsCompanionPage.tsx"),
 } as const;
 const ALL_CONSUMERS = Object.values(CONSUMERS).join("\n");

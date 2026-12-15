@@ -1,4 +1,4 @@
-import type { ProductionWorkspace } from "../studio-production/studio-production-workspace-runtime";
+import type { ProductionWorkspace } from "../production-workflow/studio-production-workspace-runtime";
 
 /** A read-only task projection. Display-name placeholders cannot impersonate an assignee. */
 export function studioWorkspaceAssignedTasks(document: ProductionWorkspace, actorId: string) {

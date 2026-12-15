@@ -9,7 +9,7 @@ import {
   type StudioVelocityBezierFinalizerOptions,
   type StudioVelocityBezierSourceSample,
   type StudioVelocityBezierStreamState,
-} from "../studio-velocity-bezier-handwriting-finalizer";
+} from "../workspace/velocity-bezier-handwriting-finalizer";
 
 function sample(
   sequence: number,

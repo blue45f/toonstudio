@@ -4,7 +4,7 @@ import {
   describeStudioOssBrushHybridStack,
   resolveStudioOssBrushHybridFamily,
   STUDIO_OSS_BRUSH_HYBRID_ROUTES,
-} from "../studio-oss-brush-hybrid-registry";
+} from "../workspace/oss-brush-hybrid-registry";
 import {
   STUDIO_OSS_DRY_CARRIER_RECIPE,
   STUDIO_OSS_OIL_FILM_RECIPE,

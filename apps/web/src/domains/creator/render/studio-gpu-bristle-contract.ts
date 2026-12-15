@@ -94,7 +94,7 @@ export const STUDIO_GPU_BRISTLE_DLI_PAINTING = Object.freeze({
 
 /**
  * Hard caps for the lane. `bristleCount ≤ 128` because the render lane caps hairs at
- * `BRISTLE_MAX_HAIRS = 44` (`../studio-fx-brush.ts`), 128 leaves headroom, and 128 is inside the
+ * `BRISTLE_MAX_HAIRS = 44` (`../workspace/fx-brush.ts`), 128 leaves headroom, and 128 is inside the
  * universal `maxComputeInvocationsPerWorkgroup` floor of 256 — so one workgroup holds the whole
  * tuft and the twenty Gauss-Seidel iterations need no barrier.
  */

@@ -11,7 +11,7 @@ import {
 import { createStudioComicCoverSession, createStudioNextEpisodeSession } from "./studio-comic-derived-session";
 import { planStudioComicDraft } from "./studio-comic-draft-planning";
 
-import type { completeAutomaticFreeText } from "../studio-server-ai-client";
+import type { completeAutomaticFreeText } from "../workspace/server-ai-client";
 
 describe("만화 생성 대사 언어 설정", () => {
   it("기본 한국어와 공유 17개 언어를 그대로 유지하고 원문 언어 모드를 추가한다", () => {

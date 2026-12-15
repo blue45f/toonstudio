@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 
 import { STUDIO_BG3D_ARTIFACT_CAPTURE_VERSION, STUDIO_BG3D_BEAUTY_RGBA8_PROFILE,
-  STUDIO_BG3D_DEPTH_FLOAT32_PROFILE, STUDIO_BG3D_STABLE_ID_PROFILE } from "../../apps/web/src/domains/creator/bg3d/studio-bg3d-artifact-capture-v2";
+  STUDIO_BG3D_DEPTH_FLOAT32_PROFILE, STUDIO_BG3D_STABLE_ID_PROFILE } from "../../apps/web/src/domains/creator/bg3d/studio-bg3d-artifact-capture";
 import { DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT, normalizeStudioBg3dSceneDocument,
   serializeStudioBg3dSceneDocument } from "../../apps/web/src/domains/creator/bg3d/studio-bg3d-scene-document";
 

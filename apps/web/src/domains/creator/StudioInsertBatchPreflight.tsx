@@ -29,7 +29,7 @@ import {
   STUDIO_CANVAS_IMAGE_ACCEPT,
 } from "./canvas/studio-canvas-image-io";
 import { CANVAS_W } from "./studio-assets";
-import { elBounds } from "./studio-element-geometry";
+import { elBounds } from "./workspace/element-geometry";
 import {
   computeStudioInsertBatchPlacements,
   formatStudioInsertBatchBytes,
@@ -44,7 +44,7 @@ import {
   type StudioInsertBatchRect,
   type StudioInsertBatchSpacing,
   type StudioInsertBatchTargetMode,
-} from "./studio-insert-batch-model";
+} from "./workspace/insert-batch-model";
 
 import type { StudioToolBeltContentProps } from "./StudioToolBeltContent";
 import { frozenStatus4Text } from "./studio-media-poser-status-i18n";

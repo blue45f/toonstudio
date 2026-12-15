@@ -2,7 +2,7 @@ import { useSearchParams } from "react-router-dom";
 import { ArrowRight } from "lucide-react";
 import Link from "@/shared/navigation/router-link";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
-import type { StudioProjectLibraryEntry } from "../studio-project-library-reader";
+import type { StudioProjectLibraryEntry } from "../project/project-library-reader";
 import { workspaceTab, type workspaceProjectLinks } from "./studio-workspace-model";
 
 type Destination = readonly [href: string, title: string, description: string];

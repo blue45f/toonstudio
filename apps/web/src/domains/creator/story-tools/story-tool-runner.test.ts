@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import type { StudioServerAiCompletion, StudioServerAiResult } from "../studio-server-ai-client";
+import type { StudioServerAiCompletion, StudioServerAiResult } from "../workspace/server-ai-client";
 import { StoryToolHistoryError, type StoryToolResult } from "./story-tool-history";
 import { createStoryToolRunner, type StoryToolRunnerDependencies } from "./story-tool-runner";
 

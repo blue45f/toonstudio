@@ -30,7 +30,7 @@
 
 ## 원본을 보관한 제안과 실험
 
-[실험 README](../../../scripts/experiments/recovered-20260908/README.md)에 명시적 실행 방법, 원본 SHA, 측정값과 제한을 기록했습니다. 원본 patch 6개와 benchmark 결과 4개는 byte 단위로 대조했습니다. CPU 실험 27건은 실행됐지만 inkwash direct/tile 픽셀 차이가 남으므로 픽셀 동등성 성공으로 해석하면 안 됩니다. BG3D/GPU probe는 타입 검사만 수행했습니다.
+[실험 README](../../../scripts/experiments/ink-fluid-recovery/README.md)에 명시적 실행 방법, 원본 SHA, 측정값과 제한을 기록했습니다. 원본 patch 6개와 benchmark 결과 4개는 byte 단위로 대조했습니다. CPU 실험 27건은 실행됐지만 inkwash direct/tile 픽셀 차이가 남으므로 픽셀 동등성 성공으로 해석하면 안 됩니다. BG3D/GPU probe는 타입 검사만 수행했습니다.
 
 과거 self-push, 옛 PR 자동 병합, CI 취소 workflow 33개는 remote audit 안에 원문으로 보관했습니다. 현재 workflow로 설치하지 않습니다. `always() && !cancelled()` 제안은 현재 필수 gate 정책에 반하므로 활성화하지 않았습니다.
 

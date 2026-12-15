@@ -13,7 +13,7 @@ import type { StudioVrmPoserHost } from "../../vrm/StudioVrmPoserHost";
 import type { CharacterSurfaceInkDocument } from "./character-surface-ink";
 
 const db = vi.hoisted(() => ({ rows: new Map<string, string>(), writes: [] as { key: string; value: string }[] }));
-vi.mock("../../studio-local-database-runtime", () => ({
+vi.mock("../../workspace/local-database-runtime", () => ({
   acquireStudioLocalDatabase: async () => ({ asAsyncKeyValueStore: (namespace: string) => ({
     get: async (key: string) => db.rows.get(`${namespace}:${key}`) ?? null,
     set: async (key: string, value: string) => { db.rows.set(`${namespace}:${key}`, value); db.writes.push({ key, value }); },

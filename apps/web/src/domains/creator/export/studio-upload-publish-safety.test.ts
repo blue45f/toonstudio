@@ -22,7 +22,7 @@ import {
   studioUploadJsonByteLength,
   validateStudioUploadHydratedSharedDocument,
   validateStudioUploadSavedWork,
-} from "../studio-upload-publish-safety";
+} from "../workspace/upload-publish-safety";
 
 function deferred<T>() {
   let resolve!: (value: T) => void;

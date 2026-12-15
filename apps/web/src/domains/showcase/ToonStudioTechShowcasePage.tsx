@@ -33,7 +33,7 @@ import {
   probeBrowserNextGenWebApis,
   type NextGenWebApiProbeReport,
   type TechTabId,
-} from "./nextgen-tech-showcase-data";
+} from "./modern-tech-showcase-data";
 import {
   installSpeculationRulesOnce,
   readMotionAndContrastPreferences,
@@ -70,7 +70,7 @@ import {
   buildNextGenTechDocument,
 } from "@/domains/marketing/public/technical-document-downloads";
 
-import "./showcase-nextgen-motion.css";
+import "./showcase-modern-motion.css";
 
 const TECH_ARCH_CARD_DOMAINS: Readonly<Record<string, TechSpectrumDomain>> = {
   "webgpu-wasm64": "draw", "sqlite-opfs": "3d", "yjs-webrtc": "collab", "remotion-pipeline": "character",

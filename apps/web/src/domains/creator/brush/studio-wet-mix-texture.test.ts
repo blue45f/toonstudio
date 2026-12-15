@@ -13,8 +13,8 @@
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { runStudioRetouchWorker } from "../studio-retouch-worker-client";
-import { assertStudioRetouchWorkerRequest } from "../studio-retouch-worker-protocol";
+import { runStudioRetouchWorker } from "../workspace/retouch-worker-client";
+import { assertStudioRetouchWorkerRequest } from "../workspace/retouch-worker-protocol";
 import { wetMixStroke, type WetMixSettings } from "./studio-wet-mix";
 import { STUDIO_WET_MIX_PREFERENCE_STORAGE_KEY } from "./studio-wet-mix-preference-storage";
 import {

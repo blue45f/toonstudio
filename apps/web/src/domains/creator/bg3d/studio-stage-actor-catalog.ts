@@ -10,7 +10,7 @@ import { resolveBundledVrmDisplayName } from "../vrm/studio-vrm-display-name";
 import {
   STUDIO_VRM_HERO_MANUSCRIPT_SAMPLES,
   STUDIO_VRM_HERO_V1_ENTRIES,
-} from "../vrm/studio-vrm-hero-v1-catalog-entries";
+} from "../vrm/studio-vrm-hero-catalog-entries";
 import { isStudioVrmProductionCatalogEntry } from "../vrm/studio-vrm-production-catalog";
 import type { SampleVrm } from "../vrm/vrm-library";
 

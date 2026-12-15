@@ -10,7 +10,7 @@ import {
   readStudioVrmFingerSpreadDegrees,
 } from "../../vrm/studio-vrm-hand-poses";
 import { applyFingerRotations } from "../../vrm/studio-vrm-poser-utils";
-import { captureCharacterPoseRuntimeV3 } from "../pose-v3/character-pose-runtime-adapter";
+import { captureCharacterPoseRuntimeV3 } from "../pose-document/character-pose-runtime-adapter";
 import { createAuthoringPoseVrm } from "./__fixtures__/character-authoring-vrm";
 import { planCharacterPoseAuthoringInput } from "./character-pose-authoring-input";
 import { projectCharacterFingerAuthoringEdits } from "./character-finger-authoring-projection";

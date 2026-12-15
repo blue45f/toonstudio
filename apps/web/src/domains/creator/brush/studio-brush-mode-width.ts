@@ -1,8 +1,8 @@
-import type { DrawMode } from "../studio-editor-tool-model";
+import type { DrawMode } from "../workspace/editor-tool-model";
 import {
   normalizeStudioPixelPencilStrokeWidth,
   STUDIO_PIXEL_PENCIL_MIN_STROKE_WIDTH,
-} from "../studio-pixel-pencil";
+} from "../workspace/pixel-pencil";
 
 export interface StudioBrushModeWidthState {
   readonly drawMode: DrawMode;

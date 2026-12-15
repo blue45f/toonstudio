@@ -8,7 +8,7 @@ import {
   probeStudioOpfsSyncAccessCapability,
   type StudioOpfsSyncAccessHandleLike,
   type StudioOpfsSyncDirectoryHandleLike,
-} from "../studio-opfs-sync-access-store";
+} from "../storage/opfs-sync-access-store";
 
 function dedicatedWorkerScope(storage: {
   getDirectory(): Promise<StudioOpfsSyncDirectoryHandleLike>;

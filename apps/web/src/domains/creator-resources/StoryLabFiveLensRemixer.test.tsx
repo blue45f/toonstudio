@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   freshIdeasIdeaBank,
   loadFreshIdeasBridgeEnvelope,
-} from "@/domains/creator/public/fresh-ideas-bridges";
+} from "@/domains/creator/public/editorial-remix-bridges";
 
 import { StoryLabFiveLensRemixer } from "./StoryLabFiveLensRemixer";
 import { buildStoryLabFreshIdeasAngles } from "./story-lab-remix-angles";

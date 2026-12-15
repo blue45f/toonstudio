@@ -10,8 +10,8 @@ import { translateBilingualPair, useBilingual } from "@/shared/lib/i18n-bilingua
 import { cn } from "@/shared/lib/utils";
 
 import { studioPersonalImageRoutes } from "../../ai/studio-ai-personal-image-route";
-import { STUDIO_Z_CLASS } from "../../studio-z-index";
-import { useStudioModalSheet } from "../../useStudioModalSheet";
+import { STUDIO_Z_CLASS } from "../../workspace/z-index";
+import { useStudioModalSheet } from "../../workspace/useStudioModalSheet";
 import {
   characterImageEditPrompt, isCharacterImageEditCurrent, planCharacterImageEdit,
   type CharacterImageEditBasis, type CharacterImageEditHost,

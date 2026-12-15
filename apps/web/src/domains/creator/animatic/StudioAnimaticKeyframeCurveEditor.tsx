@@ -6,7 +6,7 @@ import {
   type StudioAnimaticCameraKeyframe,
   type StudioAnimaticDocument,
   type StudioAnimaticSegment,
-} from "../studio-animatic-timeline";
+} from "../timeline/animatic-timeline";
 import {
   curvePointsForCameraKeyframe,
   easingCurveSamples,

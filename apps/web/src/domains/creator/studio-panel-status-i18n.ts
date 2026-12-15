@@ -3,10 +3,10 @@
  *
  * `registerI18nLocaleEntries`로 ko/en 키를 등록한다. UI는 `t(key, fallback)`
  * 형태로 호출하므로 키가 없어도 한국어 폴백 문구가 그대로 노출된다.
- * 정본 패턴은 ai/studio-ai-status-i18n.ts·publish/publish-status-i18n.ts와 동일하다.
+ * 정본 패턴은 ai/studio-ai-status-i18n.ts·publishing/quick-publish/publish-status-i18n.ts와 동일하다.
  * 대상 표면: StudioFileControlCenter·StudioSharedWorksPanel·
  * StudioCommunityMarketplaceLifecycle·CreatorCommunityPublicationPanel·
- * publish/CreatorCommunityPublicationReleases(#3092가 릴리스 흐름과 함께 옮김)·
+ * publishing/quick-publish/CreatorCommunityPublicationReleases(#3092가 릴리스 흐름과 함께 옮김)·
  * StudioSceneSnapshotPanel·StudioSelectionWorkbenchPanel
  * (CustomFontsPanel은 기존 customFonts 사전 확장).
  * StudioWriterRoomReviewSurfaces는 경계 계약(studio-writer-room-review-boundary)이

@@ -1,7 +1,7 @@
 /**
  * 캐릭터 키트 검증기 — 키트 v2 규칙(V14 흐름 UV1·V21 형태 관통·V22 층 간격·V23 헤어 UV0·V24 UV1 밀도)이 쓰는 순수 기하 함수(2026-10-23, WP B-1).
  *
- * 모두 TypedArray만 받는 순수 함수라 합성 입력으로 시험한다(`scripts/verify-character-kit-v2.test.mjs`).
+ * 모두 TypedArray만 받는 순수 함수라 합성 입력으로 시험한다(`scripts/verify-character-kit-scripts.test.mjs`).
  *
  * - 표면 거리(`createSurface`·`closestOnSurface`): 가장 가까운 정점의 2-ring 삼각형 안에서 가장 가까운 점을 찾는다(Ericson 점-삼각형).
  *   부호는 그 점에서 보간한 정점 법선(없으면 면 법선) 방향이다: 양수 = 표면 바깥, 음수 = 안쪽(관통).

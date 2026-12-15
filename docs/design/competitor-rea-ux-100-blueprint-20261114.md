@@ -14,11 +14,11 @@
 ### 상태 구분 원칙 (`AGENTS.md` §2·§7 준수)
 
 1. **현재 상태 (`current` — 2026-11-14 실측)**:
-   - 코드상 정적 점수 원장([`studio-workspace-recommendation.ts`](../../apps/web/src/domains/creator/studio-workspace-recommendation.ts))은 고정 상수 `92 / 100`을 반환하고 있으며, 실제 브라우저 전수 감사(DOM 예산, `44×44px` 터치 타깃, 에디터 1클릭 인체공학, 오프라인 상태 문구 일관성) 기준 엄정 실측 점수는 **`86.4 / 100`**이다.
+   - 코드상 정적 점수 원장([`studio-workspace-recommendation.ts`](../../apps/web/src/domains/creator/project/workspace-recommendation.ts))은 고정 상수 `92 / 100`을 반환하고 있으며, 실제 브라우저 전수 감사(DOM 예산, `44×44px` 터치 타깃, 에디터 1클릭 인체공학, 오프라인 상태 문구 일관성) 기준 엄정 실측 점수는 **`86.4 / 100`**이다.
 2. **목표 상태 (`target` — 본 설계 구현 완료 시)**:
    - 아래 8개 워크스트림(WS1~WS8)을 구현·검증하여 전 라우트 `>= 44px` 터치 타깃, 핵심·보조 라우트 DOM 예산 준수, 경쟁사 핵심 조작 패턴 내재화, 결정론적(deterministic) 산출식 기반 **`100 / 100`** 완성도를 달성한다.
 3. **외부 검증 보류 경계 (`external-validation` — 과장 금지 경계)**:
-   - [`studio-competitor-capability-evidence.ts`](../../apps/web/src/domains/creator/studio-platform/studio-competitor-capability-evidence.ts)에 명시된 실물 태블릿 하드웨어 필압 사인오프, 비공개 상용 포맷(`.clip`/`.procreate`) 독점 코퍼스, 공개 CA 암호화 서명(C2PA) 등 외부 검증이 필요한 영역은 로컬 코드만으로 완전 대체를 주장하지 않고 정직한 경계를 유지한다.
+   - [`studio-competitor-capability-evidence.ts`](../../apps/web/src/domains/creator/platform-runtime/studio-competitor-capability-evidence.ts)에 명시된 실물 태블릿 하드웨어 필압 사인오프, 비공개 상용 포맷(`.clip`/`.procreate`) 독점 코퍼스, 공개 CA 암호화 서명(C2PA) 등 외부 검증이 필요한 영역은 로컬 코드만으로 완전 대체를 주장하지 않고 정직한 경계를 유지한다.
 
 ---
 
@@ -73,7 +73,7 @@
 
 ### 3.2 정직한 완성도 점수표 (5대 평가축 × 20점 = 100점 만점)
 
-기존 [`studio-workspace-recommendation.ts`](../../apps/web/src/domains/creator/studio-workspace-recommendation.ts)의 `TOONSTUDIO_SITEWIDE_QUALITY_SCORECARD`는 고정 상수 `92 / 100`으로 선언되어 있었으나, 2026-11-14 라이브 감사에서 확인된 실제 미진 항목을 반영한 **엄정 실측 기준선(`current`)**과 **목표치(`target`)**는 다음과 같다.
+기존 [`studio-workspace-recommendation.ts`](../../apps/web/src/domains/creator/project/workspace-recommendation.ts)의 `TOONSTUDIO_SITEWIDE_QUALITY_SCORECARD`는 고정 상수 `92 / 100`으로 선언되어 있었으나, 2026-11-14 라이브 감사에서 확인된 실제 미진 항목을 반영한 **엄정 실측 기준선(`current`)**과 **목표치(`target`)**는 다음과 같다.
 
 | 평가축 (배점) | 현재 실측 (`current`) | 목표 (`target`) | 감점 원인 (2026-11-14 실측 결함) | 100/100 달성 설계 해법 |
 | --- | --- | --- | --- | --- |
@@ -135,7 +135,7 @@
   - [`apps/web/src/domains/creator/StudioShortcutsHelp.tsx`](../../apps/web/src/domains/creator/StudioShortcutsHelp.tsx)
 - **설계 내용**:
   - `?` 단축키 도움말 상단의 이주 안내 박스를 단순 텍스트에서 **실제 동작하는 1클릭 프리셋 전환 바**로 고도화한다.
-  - [`STUDIO_COMPETITOR_WORKFLOW_QUICK_MATCHES`](../../apps/web/src/domains/creator/studio-workspace-recommendation.ts)의 대표 워크플로(`클립스튜디오`, `프로크리에이트·이비스`, `포토샵·포토피아`, `일러스트·피그마·Excalidraw`, `스케치업·블렌더 3D`, `스토리보드·콘티`, `빠른 스케치`) 칩을 클릭하면 즉시 로컬 기본 워크스페이스 설정을 저장·적용하고 맞춤형 안내 배지를 피드백한다.
+  - [`STUDIO_COMPETITOR_WORKFLOW_QUICK_MATCHES`](../../apps/web/src/domains/creator/project/workspace-recommendation.ts)의 대표 워크플로(`클립스튜디오`, `프로크리에이트·이비스`, `포토샵·포토피아`, `일러스트·피그마·Excalidraw`, `스케치업·블렌더 3D`, `스토리보드·콘티`, `빠른 스케치`) 칩을 클릭하면 즉시 로컬 기본 워크스페이스 설정을 저장·적용하고 맞춤형 안내 배지를 피드백한다.
 
 ### WS4. 오프라인·로컬 우선 저장 문구 일원화 & 1인 작업 협업 UI 정돈 (Photopea + JS Paint + Excalidraw 패턴)
 
@@ -170,7 +170,7 @@
 ### WS8. 결정론적(Deterministic) `100 / 100` 품질 스코어카드 및 2026-11-14 REA 원장 동기화
 
 - **대상 파일**:
-  - [`apps/web/src/domains/creator/studio-workspace-recommendation.ts`](../../apps/web/src/domains/creator/studio-workspace-recommendation.ts)
+  - [`apps/web/src/domains/creator/project/workspace-recommendation.ts`](../../apps/web/src/domains/creator/project/workspace-recommendation.ts)
   - [`apps/web/src/domains/creator/live/studio-workspace-recommendation.test.ts`](../../apps/web/src/domains/creator/live/studio-workspace-recommendation.test.ts)
 - **설계 내용**:
   - `STUDIO_PAGE_BY_PAGE_REA_BENCHMARKS`의 7대 도메인에 2026-11-14 신규 실측 `ev_*` 증거 ID와 최적화된 실측 `observedDomNodes`(전 도메인 `observedDomNodes <= targetDomBudgetNodes` 엄수) 및 신규 내재화 모듈을 반영한다.

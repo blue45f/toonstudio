@@ -2,9 +2,9 @@
 import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import type { StudioStageLike } from "../canvas/studio-stage-handle-types";
-import { runStudioPixelSelectionPointerSessionFinish, type StudioPixelDragSession } from "../studio-cuttoon-edit/studio-host-liquify-and-selection-pointer-helpers";
+import { runStudioPixelSelectionPointerSessionFinish, type StudioPixelDragSession } from "../cuttoon-edit/studio-host-liquify-and-selection-pointer-helpers";
 import type { El, ImageEl } from "../studio-element-model";
-import { appendStudioPagesHistorySnapshot } from "../studio-pending-stroke-durability";
+import { appendStudioPagesHistorySnapshot } from "../workspace/pending-stroke-durability";
 import { beginSelectionDrag } from "../studio-selection-tools";
 import { applyGapRepairStroke } from "./studio-gap-repair-pen";
 import { useStudioGapRepairPen } from "./use-studio-gap-repair-pen";

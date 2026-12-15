@@ -1,7 +1,7 @@
 
 import { studioPageCanvasWidth } from "../canvas/studio-page-canvas-size";
-import { uid } from "../studio-id";
-import { useStudioPageDnd } from "../studio-page-dnd";
+import { uid } from "../workspace/studio-id";
+import { useStudioPageDnd } from "../project/page-dnd";
 import {
   appendPageState,
   applyBackgroundToAllPages,
@@ -16,9 +16,9 @@ import {
   movePage as movePagePure,
   movePagesBulk as movePagesBulkPure,
   reorderPages,
-} from "../studio-pages";
+} from "../workspace/pages";
 
-import type { PageState } from "../studio-page-state";
+import type { PageState } from "../project/page-state";
 import type { RefObject } from "react";
 
 // 편집기 호스트가 페이지 관리와 함께 하단 페이지 스트립의 첫 표시 여부를 가져간다.

@@ -1,7 +1,7 @@
 /**
  * ToonOffice 2D 스프라이트 카탈로그.
  *
- * 생성 원화(scripts/build-virtual-studio-toon-office-v1.py가 크로마키·트림·정규화)를 키로 묶는다. 오브젝트 스프라이트는
+ * 생성 원화(scripts/build-virtual-studio-toon-office.py가 크로마키·트림·정규화)를 키로 묶는다. 오브젝트 스프라이트는
  * 바닥 중앙(base)이 기준점이며, 표시 높이는 이미지 비율에서 계산한다. 캐릭터 보행 시트는 4행(아래·왼쪽·오른쪽·위) × 9열(정지 + 8프레임 보행)
  * 고정 셀이고, 작업 자세 시트(characters/work/*.webp, scripts/build-virtual-studio-toon-office-cast.py)는 3행(뒤 착석 작업 · 앞 착석 · 제스처)
  * × 4열이다. 이미지가 없거나 불러오지 못하면 렌더러가 절차형 폴백(보행 시트 0열 등)으로 같은 자리를 그린다.

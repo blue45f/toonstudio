@@ -137,8 +137,8 @@
     },
     {
       "capability": "Internalized Webtoon 3D SketchUp Marketplace Search Catalog",
-      "sourcePath": "apps/web/src/domains/creator/studio-marketplace-search.ts",
-      "testPath": "apps/web/src/domains/creator/studio-marketplace-search.test.ts"
+      "sourcePath": "apps/web/src/domains/creator/assets/marketplace-search.ts",
+      "testPath": "apps/web/src/domains/creator/assets/marketplace-search.test.ts"
     }
   ]
 }

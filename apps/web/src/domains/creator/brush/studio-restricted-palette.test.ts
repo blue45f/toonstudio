@@ -6,7 +6,7 @@ import {
   quantizeHexToRestrictedPalette,
   quantizeImageDataToRestrictedPalette,
   STUDIO_LOSPEC_STYLE_PRESETS,
-} from "../studio-restricted-palette";
+} from "../workspace/restricted-palette";
 
 describe("studio-restricted-palette", () => {
   it("ships Lospec-style preset packs", () => {

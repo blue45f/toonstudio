@@ -7,7 +7,7 @@ import {
 import { studioPageToCrdtPage } from "../live/studio-crdt-page-payload";
 
 import type { StudioLayerComp } from "./studio-layer-comps";
-import type { PageState } from "../studio-page-state";
+import type { PageState } from "../project/page-state";
 
 interface StudioLayerCompHandlerOptions<Ticket> extends Pick<
   StudioLayerCompTransactionOptions,

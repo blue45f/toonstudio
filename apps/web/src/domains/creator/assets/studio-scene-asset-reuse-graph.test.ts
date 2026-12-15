@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import type { StudioCharacterContinuityState } from "../studio-story-bible";
+import type { StudioCharacterContinuityState } from "../planning/story-bible";
 import {
   buildSceneAssetReuseGraph,
   sceneAssetCatalogFromBg3dEnvironments,
@@ -14,7 +14,7 @@ import {
   type SceneAssetCatalogEntry,
   type SceneAssetEpisodeRef,
   type SceneAssetUseRecord,
-} from "../studio-scene-asset-reuse-graph";
+} from "../workspace/scene-asset-reuse-graph";
 
 const ASSETS: readonly SceneAssetCatalogEntry[] = [
   { id: "bg-school", name: "학교 교실", kind: "bg3d-environment", locationId: "loc-school" },

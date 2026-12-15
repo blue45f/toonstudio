@@ -12,7 +12,7 @@ import {
   STUDIO_PUBLICATION_ANALYTICS_LIMITS,
   STUDIO_PUBLICATION_ANALYTICS_VERSION,
   type StudioPublicationAnalyticsRecord,
-} from "../studio-publication-analytics";
+} from "../workspace/publication-analytics";
 
 function manualRecord(
   overrides: Record<string, unknown> = {}

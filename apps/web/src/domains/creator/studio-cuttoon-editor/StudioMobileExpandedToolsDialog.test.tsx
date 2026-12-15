@@ -5,7 +5,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import { StudioMobileExpandedToolsDialog } from "./StudioMobileExpandedToolsDialog";
 
 const loadDrawer = vi.hoisted(() => vi.fn());
-vi.mock("../studio-intent-lazy-loader", () => ({
+vi.mock("../workspace/intent-lazy-loader", () => ({
   createStudioIntentLazyLoader: () => ({ load: loadDrawer }),
 }));
 afterEach(() => { cleanup(); loadDrawer.mockReset(); });

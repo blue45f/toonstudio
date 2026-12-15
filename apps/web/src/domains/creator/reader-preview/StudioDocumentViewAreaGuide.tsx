@@ -2,7 +2,7 @@ import { useLayoutEffect, useMemo, useState } from "react";
 import { studioPageCanvasWidth } from "../canvas/studio-page-canvas-size";
 import { resolveStudioVisibleDocumentPlacement } from "../studio-view-controls";
 import { commitExpandedLiveWorkspace, readExpandedLiveWorkspace } from "../studio-cuttoon-editor/studio-expanded-tool-live-adapters";
-import type { StudioSceneDocumentTransform } from "../studio-scene-provider";
+import type { StudioSceneDocumentTransform } from "../workspace/scene-provider";
 import type { StudioCanvasViewportProps } from "../canvas/StudioCanvasViewportTypes";
 import { StudioWebtoonViewAreaOverlay, type WebtoonViewAreaAspectRatio } from "./StudioWebtoonViewAreaOverlay";
 

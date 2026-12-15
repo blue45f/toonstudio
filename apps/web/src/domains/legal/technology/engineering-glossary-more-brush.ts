@@ -395,8 +395,8 @@ export const GLOSSARY_MORE_BRUSH: readonly GlossaryTerm[] = [
       "Like keeping separate lists for heights and scores instead of individual folders: when you only need heights, you scan one clean sheet without opening every folder.",
     ),
     inToonstudio: t(
-      "wasm64-zero-copy-ipc/wasm64-soa-render-state-tree.ts가 12개의 64B 정렬 TypedArray 열(layerIds, boundsX/Y/W/H, opacity, dirtyGeneration 등)을 공유 아레나에 직접 배치해 JSON 직렬화 없이 워커와 렌더러가 함께 읽습니다. 단위·통합 테스트로 검증됐습니다.",
-      "wasm64-zero-copy-ipc/wasm64-soa-render-state-tree.ts lays out 12 64-byte-aligned TypedArray columns (layerIds, boundsX/Y/W/H, opacity, dirtyGeneration, etc.) inside the shared arena for zero-serialization worker/renderer reads, verified by unit tests.",
+      "wasm64/zero-copy-ipc/wasm64-soa-render-state-tree.ts가 12개의 64B 정렬 TypedArray 열(layerIds, boundsX/Y/W/H, opacity, dirtyGeneration 등)을 공유 아레나에 직접 배치해 JSON 직렬화 없이 워커와 렌더러가 함께 읽습니다. 단위·통합 테스트로 검증됐습니다.",
+      "wasm64/zero-copy-ipc/wasm64-soa-render-state-tree.ts lays out 12 64-byte-aligned TypedArray columns (layerIds, boundsX/Y/W/H, opacity, dirtyGeneration, etc.) inside the shared arena for zero-serialization worker/renderer reads, verified by unit tests.",
     ),
     chapters: ["brush-render-authority", "worker-architecture"],
     atlasIds: ["wasm64-zero-copy-ipc-arena", "renderer-role-ledger"],
@@ -414,8 +414,8 @@ export const GLOSSARY_MORE_BRUSH: readonly GlossaryTerm[] = [
       "Like jotting ‘skip 500 unchanged cells, flip cell 501’ instead of photocopying the whole sheet each edit; applying the same note again restores the original.",
     ),
     inToonstudio: t(
-      "wasm64-zero-copy-ipc/wasm64-tile-undo-compressor.ts와 Rust 커널 wasm_xor_tile_delta_bytes가 256×256 RGBA8(256KiB) 타일을 단일 패스로 압축합니다. 테스트 실측에서 RAM 98.19% 절감(55.17×·0B 오차)을 확인했고 고엔트로피 타일은 raw-xor(+16B)로 보호합니다.",
-      "wasm64-zero-copy-ipc/wasm64-tile-undo-compressor.ts and the Rust kernel wasm_xor_tile_delta_bytes compress 256x256 RGBA8 tiles in a single pass. Tests verified 98.19% RAM savings (55.17x, 0-byte diff) with a raw-xor (+16 B) cap on high-entropy tiles.",
+      "wasm64/zero-copy-ipc/wasm64-tile-undo-compressor.ts와 Rust 커널 wasm_xor_tile_delta_bytes가 256×256 RGBA8(256KiB) 타일을 단일 패스로 압축합니다. 테스트 실측에서 RAM 98.19% 절감(55.17×·0B 오차)을 확인했고 고엔트로피 타일은 raw-xor(+16B)로 보호합니다.",
+      "wasm64/zero-copy-ipc/wasm64-tile-undo-compressor.ts and the Rust kernel wasm_xor_tile_delta_bytes compress 256x256 RGBA8 tiles in a single pass. Tests verified 98.19% RAM savings (55.17x, 0-byte diff) with a raw-xor (+16 B) cap on high-entropy tiles.",
     ),
     chapters: ["performance-budget", "storage"],
     atlasIds: ["wasm64-zero-copy-ipc-arena", "undo-history-byte-budget"],
@@ -433,8 +433,8 @@ export const GLOSSARY_MORE_BRUSH: readonly GlossaryTerm[] = [
       "Feeding 100 loose stickers into a press stops 100 times, whereas arranging them tightly on one sheet (Skyline) and printing matching inks together (batching) cuts passes drastically.",
     ),
     inToonstudio: t(
-      "wasm64-render-batcher/wasm64-texture-atlas-packer.ts가 Skyline Bottom-Left(2048×2048·1px 거터·LRU 퇴거·더티 사각형 부분 업로드)를 구현하고, wasm64-draw-call-coalescer.ts가 64B 고정 버퍼로 비겹침 드로우 콜을 병합합니다. 현재 모듈·테스트 검증을 마쳤습니다.",
-      "wasm64-render-batcher/wasm64-texture-atlas-packer.ts implements Skyline Bottom-Left packing (2048x2048, 1 px gutter, LRU eviction, dirty-rect uploads) and wasm64-draw-call-coalescer.ts merges non-overlapping calls in a 64-byte buffer. Module tests are verified.",
+      "wasm64/render-batcher/wasm64-texture-atlas-packer.ts가 Skyline Bottom-Left(2048×2048·1px 거터·LRU 퇴거·더티 사각형 부분 업로드)를 구현하고, wasm64-draw-call-coalescer.ts가 64B 고정 버퍼로 비겹침 드로우 콜을 병합합니다. 현재 모듈·테스트 검증을 마쳤습니다.",
+      "wasm64/render-batcher/wasm64-texture-atlas-packer.ts implements Skyline Bottom-Left packing (2048x2048, 1 px gutter, LRU eviction, dirty-rect uploads) and wasm64-draw-call-coalescer.ts merges non-overlapping calls in a 64-byte buffer. Module tests are verified.",
     ),
     chapters: ["brush-engine", "performance-budget"],
     atlasIds: ["wasm64-drawing-core-extended-suite", "renderer-role-ledger"],
@@ -509,8 +509,8 @@ export const GLOSSARY_MORE_BRUSH: readonly GlossaryTerm[] = [
       "Like reusing the same prop warehouse across non-overlapping film shoots while loading only visible 1024 px tiles of giant scrolls.",
     ),
     inToonstudio: t(
-      "wasm64-multipass-copilot-ledger/webgpu-multipass-render-graph.ts가 Dead-Pass Culling·RAW/WAR/WAW 배리어와 구간 에일리어싱으로 표준 5단계 VRAM을 352→144 MiB(59.09%), 8K×16K 가상 타일을 97.76% 절감했습니다.",
-      "wasm64-multipass-copilot-ledger/webgpu-multipass-render-graph.ts cuts 5-stage transient VRAM from 352 to 144 MiB (59.09%) and 8K×16K vertical tiled memory by 97.76% with automatic hazard barriers.",
+      "wasm64/multipass-copilot-ledger/webgpu-multipass-render-graph.ts가 Dead-Pass Culling·RAW/WAR/WAW 배리어와 구간 에일리어싱으로 표준 5단계 VRAM을 352→144 MiB(59.09%), 8K×16K 가상 타일을 97.76% 절감했습니다.",
+      "wasm64/multipass-copilot-ledger/webgpu-multipass-render-graph.ts cuts 5-stage transient VRAM from 352 to 144 MiB (59.09%) and 8K×16K vertical tiled memory by 97.76% with automatic hazard barriers.",
     ),
     chapters: ["brush-render-authority", "performance"],
     atlasIds: ["webgpu-multipass-render-graph-vram-aliasing"],
@@ -566,7 +566,7 @@ export const GLOSSARY_MORE_BRUSH: readonly GlossaryTerm[] = [
       "Like pairing a physical pigment-reflectance palette with a topological map filler that leaves no halo gaps along crisp ink boundaries.",
     ),
     inToonstudio: t(
-      "wasm64-wave11-apex/saccade-kubelka-homography.ts(8밴드 K/S 혼색)와 wasm64-wave15-structural/planar-map-diffusion-curves.ts(DCEL 채색·확산 곡선), Wave 6 smin 말풍선 조각기를 단위 테스트로 검증했습니다.",
+      "wasm64/lufs-mastering-kubelka-homography/saccade-kubelka-homography.ts(8밴드 K/S 혼색)와 wasm64/planar-dcel-haar-hair-codec/planar-map-diffusion-curves.ts(DCEL 채색·확산 곡선), Wave 6 smin 말풍선 조각기를 단위 테스트로 검증했습니다.",
       "Unit-verified across saccade-kubelka-homography.ts (8-band K/S mix), planar-map-diffusion-curves.ts (DCEL fill & diffusion curves) and Wave 6 smin SDF balloon sculpting.",
     ),
     chapters: ["brush-engine", "brush-render-authority"],

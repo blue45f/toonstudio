@@ -11,7 +11,7 @@ import {
 import type {
   StudioCompanionReferenceControl,
   StudioCompanionReferenceProjection,
-} from "../studio-companion-reference-projection";
+} from "../workspace/companion-reference-projection";
 
 afterEach(() => {
   cleanup();

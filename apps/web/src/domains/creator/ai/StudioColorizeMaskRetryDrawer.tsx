@@ -9,7 +9,7 @@ import { cn } from "@/shared/lib/utils";
 import { STUDIO_EASE, STUDIO_FOCUS_RING } from "../studio-panel-ui";
 import {
   useStudioServerFreeImageStatus,
-} from "../studio-server-ai-client";
+} from "../workspace/server-ai-client";
 import { repairStudioAiComicImageRegion } from "./studio-ai-comic-director-media";
 import { loadEffectiveStudioAiSettings } from "./studio-ai-settings";
 import { StudioDirectorMaskEditor } from "./StudioDirectorMaskEditor";

@@ -8,6 +8,10 @@
  */
 
 import {
+  parseStudioCanonicalBrushPlan,
+  type StudioCanonicalBrushGrain,
+} from "../apps/web/src/domains/creator/brush/canonical-brush-plan";
+import {
   hydrateStudioBrushR8GrainAsset,
   resetStudioBrushR8GrainRegistry,
 } from "../apps/web/src/domains/creator/brush/studio-brush-r8-grain-runtime";
@@ -23,14 +27,10 @@ import {
   type StudioEngineWebGpuTexturedBrushReceipt,
   type StudioEngineWebGpuTexturedBrushRuntime,
 } from "../apps/web/src/domains/creator/render/studio-engine-webgpu-textured-brush-runtime";
-import {
-  parseStudioCanonicalBrushPlan,
-  type StudioCanonicalBrushGrain,
-} from "../apps/web/src/domains/creator/studio-canonical-brush-plan";
+import { sha256HexPortable } from "../apps/web/src/domains/creator/studio-sha256";
 import {
   parseStudioProfessionalBrushDynamicsPlan,
-} from "../apps/web/src/domains/creator/studio-professional-brush-dynamics";
-import { sha256HexPortable } from "../apps/web/src/domains/creator/studio-sha256";
+} from "../apps/web/src/domains/creator/workspace/professional-brush-dynamics";
 
 import type { StudioBrushR8TextureGrainSource } from "../apps/web/src/domains/creator/brush/studio-brush-r8-grain-asset-contract";
 

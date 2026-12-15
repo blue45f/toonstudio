@@ -6,7 +6,7 @@
 pnpm exec vitest run \
   src/domains/creator/studio-custom-fonts.test.ts \
   src/domains/creator/studio-custom-font-sqlite-opfs-repository.test.ts \
-  src/domains/creator/studio-custom-font-sqlite-opfs-product-boundary.test.ts \
+  src/domains/creator/workspace/custom-font-sqlite-opfs-product-boundary.test.ts \
   src/domains/creator/StudioCustomFontsPanel.test.tsx
 NODE_OPTIONS='--max-old-space-size=8192' pnpm exec tsc -p tsconfig.json --noEmit --pretty false
 pnpm exec eslint --max-warnings=0 <changed custom-font and inspector files>

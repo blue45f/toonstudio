@@ -8,7 +8,7 @@ import { flushSync } from "react-dom";
 import {
   admitStudioScopedDrawStart,
   assertStudioScopedDrawContinuation,
-} from "../studio-collab/studio-scoped-write-mutation";
+} from "../team-collab/studio-scoped-write-mutation";
 import {
   executeStudioDraftPreviewBackdropBoundary,
   planStudioDraftPreviewBackdropBoundary,
@@ -24,16 +24,16 @@ import { getStudioStylusPressureProfileSnapshot } from "../brush/studio-stylus-p
 import { requireStudioDrawingPointerTransport } from "../brush/studio-drawing-pointer-transport";
 import { studioDrawElementToCrdtStroke } from "../live/studio-crdt-draw-bridge";
 import { setStudioActiveDrawingGroupId } from "../layer/studio-active-layer-target-store";
-import { resolveActiveStudioAdvancedRuler } from "../studio-advanced-ruler-document";
+import { resolveActiveStudioAdvancedRuler } from "../workspace/advanced-ruler-document";
 import {
   setStudioStrokeFocusActivity,
   shouldActivateStudioStrokeFocusForPointer,
 } from "../studio-stroke-focus-activity";
-import { routeStudioDrawingPracticeStroke } from "../studio-drawing-practice-runtime";
+import { routeStudioDrawingPracticeStroke } from "../drawing/drawing-practice-runtime";
 import { CANVAS_W } from "../studio-assets";
-import { uid } from "../studio-id";
+import { uid } from "../workspace/studio-id";
 import { studioInkGestureTimeOrigin } from "../studio-legacy-editor-runtime-helpers";
-import { createStudioLinked3dCorrectionProvenance } from "../studio-linked-3d-render-document";
+import { createStudioLinked3dCorrectionProvenance } from "../workspace/linked-3d-render-document";
 import type { DrawEl } from "../studio-element-model";
 import type { StudioKonvaEventLike } from "../canvas/studio-stage-handle-types";
 import { planStudioStageDownStrokeInterruption } from "./studio-cuttoon-stroke-interruption-guard";

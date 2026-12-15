@@ -1,7 +1,7 @@
 # ToonStudio Blender 5.3 Wind-Coupled Drape · Half-Mirror Glass · Tankobon Overscan Kit V25 — 라이선스 및 규격 고지
 
 - 라이선스: **CC0-1.0** (Public Domain Dedication)
-- 제작: ToonStudio (`scripts/blender/generate_wind_drape_reflection_v25.py`, Blender 5.3.0)
+- 제작: ToonStudio (`scripts/blender/generate_wind_drape_reflection.py`, Blender 5.3.0)
 - 기류·반사 연동: `2.40m` 상인방 수밀 커튼·휘장(`0.19m ~ 0.78m` 펄럭임) 및 `Fresnel 12~29%` 하프 미러 유리 반사창
 - 출판·오디오 호환: `.toonaudio.json` 오디오 스템 큐시트 · 회차 연속성 해시 원장 · `B5/A5` 단행본 펼침면 `3mm` 도련 오버스캔
 - 검증: 매니폴드 결함 0건 · 보존 씬 SHA-256 무손실 격리 검증 완료

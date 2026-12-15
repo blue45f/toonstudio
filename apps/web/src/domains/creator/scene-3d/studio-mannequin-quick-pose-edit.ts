@@ -10,7 +10,7 @@ import {
   type StudioMannequinJointId, type StudioMannequinVec3,
 } from "./studio-mannequin-model";
 import { normalizeStudioMannequinPose, type StudioMannequinPose } from "./studio-mannequin-poses";
-import { applyStudioMannequinScapulohumeralRhythm, type StudioMannequinJointLockMap } from "./studio-mannequin-pro-kinematics";
+import { applyStudioMannequinScapulohumeralRhythm, type StudioMannequinJointLockMap } from "./studio-mannequin-kinematics";
 
 export const UNPINNED: AnatomicalPinState = Object.freeze({
   leftFoot: false, rightFoot: false, pelvis: false, leftHand: false, rightHand: false,

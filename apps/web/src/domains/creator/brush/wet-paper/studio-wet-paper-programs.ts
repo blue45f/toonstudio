@@ -19,7 +19,7 @@
 import { clampNumber, finiteOr } from "./studio-wet-paper-math";
 import { isStudioWetPaperBakeProgramId, normalizeStudioWetPaperBakeRequestKey } from "./studio-wet-paper-program-ids";
 
-import type { StudioPaperPresetIdV1 } from "../studio-paper-media-profile-v1";
+import type { StudioPaperPresetIdV1 } from "../studio-paper-media-profile";
 import type {
   StudioWetPaperBakeProgramId,
   StudioWetPaperBakeRequestKey,

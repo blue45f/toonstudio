@@ -2,7 +2,7 @@
 import {
   hashStudioEditableMeshAuthority as hashStudioEditableMesh,
   isIssuedStudioEditableMeshExtrudeRegionReceipt,
-} from "../studio-editable-mesh-authority-digest";
+} from "../workspace/editable-mesh-authority-digest";
 
 import { decodeStudioMeshUvLayer, hashStudioMeshUvTopology, type StudioMeshUvCorner } from "./studio-mesh-uv-authority";
 

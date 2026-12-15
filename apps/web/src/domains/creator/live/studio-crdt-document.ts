@@ -122,7 +122,7 @@ import type {
   StudioCrdtChangeSnapshotField,
 } from "./studio-crdt-document-types";
 import type { StudioBrushRenderProvenanceCrdtSidecar } from "../brush/studio-brush-render-provenance";
-import type { StudioShared3dStagePersistedState } from "../studio-shared-3d-stage-collection";
+import type { StudioShared3dStagePersistedState } from "../workspace/shared-3d-stage-collection";
 import type { StudioRasterCompactionCheckpoint } from "@/shared/lib/studio-crdt-raster-compaction";
 import type { StudioRasterOperationLog } from "@/shared/lib/studio-crdt-raster-ops";
 

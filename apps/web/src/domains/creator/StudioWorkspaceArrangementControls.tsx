@@ -18,7 +18,7 @@ import {
   studioFloatingSurfaceArrangementCount,
   studioFloatingSurfaceStackSnapshot,
   subscribeStudioFloatingSurfaceStack,
-} from "./studio-floating-surface-stack";
+} from "./inspector/floating-surface-stack";
 import { handleStudioHorizontalWheel } from "./studio-horizontal-wheel";
 import { STUDIO_FOCUS_RING } from "./studio-panel-ui";
 import {
@@ -30,7 +30,7 @@ import {
   setStudioWorkspaceArranging,
   studioWorkspaceArrangingSnapshot,
   subscribeStudioWorkspaceArranging,
-} from "./studio-workspace-arrangement";
+} from "./project/workspace-arrangement";
 
 import { cn } from "@/shared/lib/utils";
 
@@ -72,7 +72,7 @@ export function StudioWorkspaceArrangementControls({
     setBusy(true);
     try {
       const { acquireStudioWorkspaceArrangementDevice } = await import(
-        "./studio-workspace-arrangement-device"
+        "./project/workspace-arrangement-device"
       );
       const device = await acquireStudioWorkspaceArrangementDevice();
       if (action === "save") {

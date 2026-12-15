@@ -238,7 +238,7 @@ export const WEBRTC_PROTOCOL_PILLARS: readonly WebRtcProtocolPillar[] = [
     where: bi("허들 ICE 복구 제어기, STUN 전용 ICE 정책 리스, 가상 스튜디오 RTC 진단 패널과 수신자 배지에 연결했어요.", "Wired into huddle ICE recovery, STUN-only ICE policy leases, Virtual Space RTC diagnostics, and recipient scope indicators."),
     reuse: bi("가상 오피스, 공간 음향 커뮤니티, 실시간 브리핑룸에서 '화면에 보이는 거리'와 '실제 오디오 수신자' 불일치를 없애는 UI 계약으로 쓸 수 있어요.", "Reusable UX and recovery contract for virtual offices and spatial rooms where visible distance must never misstate true media recipients."),
     repoPaths: [
-      "apps/web/src/domains/creator/studio-voice-ice-policy.ts",
+      "apps/web/src/domains/creator/workspace/voice-ice-policy.ts",
       "apps/web/src/domains/creator/virtual-space/studio-virtual-space-rtc-diagnostics.ts",
     ],
   },
@@ -266,7 +266,7 @@ export const TECH_RARE_WEB_APIS_18: readonly RareWebPlatformApiEntry[] = [
     why: bi("블러 필터, 썸네일 생성, 대용량 레이어 래스터화를 메인 스레드에서 떼어내 브러시 입력 지연을 줄여요.", "Moves filter kernels, thumbnails, and raster work off the main thread so stylus input stays responsive."),
     whereUsed: bi("스튜디오 웹 저작 런타임, 고급 블러 필터 커널, 백그라운드 프리뷰 워커 101개 파일에 걸쳐 사용해요.", "Used across 101 files covering the studio authoring runtime, blur filter kernels, and preview workers."),
     reusePlaybook: bi("브라우저 이미지 편집기, 차트/지도 대량 렌더링, PDF 미리보기 워커 파이프라인에 적용할 수 있어요.", "Transferable to browser photo editors, dense chart/map renderers, and worker-driven PDF previews."),
-    repoPath: "apps/web/src/domains/creator/studio-web-runtime/studio-web-authoring-runtime.ts",
+    repoPath: "apps/web/src/domains/creator/web-runtime/studio-web-authoring-runtime.ts",
   },
   {
     id: "webcrypto-subtle",
@@ -326,7 +326,7 @@ export const TECH_RARE_WEB_APIS_18: readonly RareWebPlatformApiEntry[] = [
     why: bi("두 탭이 동시에 같은 OPFS/SQLite 프로젝트 파일을 덮어쓰다 DB가 깨지는 사고를 브라우저 내장 배타 락으로 막고, 탭이 죽으면 OS 수준에서 자동 해제해요.", "Prevents two tabs from corrupting the same OPFS/SQLite project concurrently and auto-releases locks if a tab crashes."),
     whereUsed: bi("웹 저작 프로젝트 v3 저장소, 제작 잡 레포지토리, 리소스 워크스페이스 직렬화 등 28개 파일에서 사용해요.", "Guards the v3 authoring project repository, production job store, and resource workspace across 28 files."),
     reusePlaybook: bi("로컬 SQLite/IndexedDB 앱, 오프라인 동기화 큐, 단일 리더 백그라운드 잡 스케줄러에 필수 패턴이에요.", "Essential concurrency guard for local-first IndexedDB/SQLite apps and single-leader sync queues."),
-    repoPath: "apps/web/src/domains/creator/studio-web-runtime/studio-web-authoring-project-v3-repository.ts",
+    repoPath: "apps/web/src/domains/creator/web-runtime/studio-web-authoring-project-repository.ts",
   },
   {
     id: "webrtc",
@@ -374,7 +374,7 @@ export const TECH_RARE_WEB_APIS_18: readonly RareWebPlatformApiEntry[] = [
     why: bi("브라우저 탭 바깥의 레퍼런스 이미지나 참고 창에서 원하는 픽셀 색상을 바로 채집해 캔버스 팔레트로 가져와요.", "Samples reference colors directly from any window outside the browser tab into the studio swatch."),
     whereUsed: bi("스튜디오 색상 추출·Color-to-Alpha 패널, 차세대 웹 능력 프로브, 실험 설정 13개 파일에서 연동해요.", "Integrated into Color-to-Alpha, eyedropper panels, capability probes, and lab settings across 13 files."),
     reusePlaybook: bi("디자인 시스템 토큰 빌더, 브랜드 컬러 팔레트 도구, 웹 사진 보정기에서 외부 참고색 채집에 유용해요.", "Useful in design-token editors, brand palette builders, and browser photo retouching tools."),
-    repoPath: "apps/web/src/domains/creator/StudioColorToAlphaPanel.tsx",
+    repoPath: "apps/web/src/domains/creator/color/StudioColorToAlphaPanel.tsx",
   },
   {
     id: "compute-pressure",
@@ -398,7 +398,7 @@ export const TECH_RARE_WEB_APIS_18: readonly RareWebPlatformApiEntry[] = [
     why: bi("브라우저의 WebXR 지원을 확인하고, 3D 무대와 공간 리더에 쓸 좌표를 계산해요.", "Checks browser WebXR support and computes coordinates for stage and spatial reader previews."),
     whereUsed: bi("공간 기기 허브의 지원 감지와 무대 좌표 계산에서 확인할 수 있어요. 헤드셋 세션과 렌더링은 별도 기기 검증이 필요해요.", "The spatial device hub checks support and models stage coordinates. Headset sessions and rendering need separate device verification."),
     reusePlaybook: bi("웹 건축/인테리어 투어, 3D 상품 공간 배치 미리보기, 온라인 전시관 뷰어에 적용할 수 있어요.", "Transferable to web architectural walkthroughs, 3D product previews, and virtual exhibition viewers."),
-    repoPath: "apps/web/src/domains/creator/spatial-device-hub/ar-glass-vr-webxr-stage.ts",
+    repoPath: "apps/web/src/domains/creator/spatial-device-routing/ar-glass-vr-webxr-stage.ts",
   },
   {
     id: "view-transitions",
@@ -538,7 +538,7 @@ export const WEBRTC_PRESENTATION_SLIDE: TechPresentationSlide = {
     "apps/web/src/domains/creator/live/huddle/studio-p2p-huddle-protocol.ts",
     "apps/web/src/domains/creator/live/studio-ice-configuration.ts",
     "apps/web/src/domains/creator/studio-screen-share.ts",
-    "apps/web/src/domains/creator/studio-voice-ice-policy.ts",
+    "apps/web/src/domains/creator/workspace/voice-ice-policy.ts",
     "apps/web/src/domains/creator/virtual-space/studio-virtual-space-rtc-diagnostics.ts",
   ],
 };
@@ -594,10 +594,10 @@ export const RARE_WEB_APIS_PRESENTATION_SLIDE: TechPresentationSlide = {
     "Slide 18 closes with a concrete inventory of 18 rarely used web standards and their real file counts in our repo—each paired below with why we chose it, where it lives, and how other teams can reuse it.",
   ),
   repoPaths: [
-    "apps/web/src/domains/creator/studio-web-runtime/studio-web-authoring-runtime.ts",
+    "apps/web/src/domains/creator/web-runtime/studio-web-authoring-runtime.ts",
     "apps/web/src/shared/ai/user-ai-crypto.ts",
     "apps/web/src/shared/lib/creator-role-workspace-store.ts",
-    "apps/web/src/domains/creator/studio-web-runtime/studio-web-authoring-project-v3-repository.ts",
+    "apps/web/src/domains/creator/web-runtime/studio-web-authoring-project-repository.ts",
     "apps/web/src/domains/creator/session-endurance/history-opfs-spill-store.ts",
     "apps/web/src/shared/lib/file-system-access.ts",
     "apps/web/src/shared/lib/screen-wake-lock.ts",

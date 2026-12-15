@@ -6,7 +6,7 @@ import {
   movePagesBulk,
   normalizeSelectedPageIds,
   type PageLike,
-} from "../studio-pages";
+} from "../workspace/pages";
 
 function page(id: string): PageLike {
   return { id, elements: [], bg: "#fff", bgGrad: null, canvasH: 1080 };

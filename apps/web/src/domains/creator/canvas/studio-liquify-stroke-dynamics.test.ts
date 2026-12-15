@@ -21,9 +21,9 @@ import {
   planLiquifyBrushDabs,
   type LiquifyPixelPoint,
 } from "../studio-liquify";
-import { planLiquifyStrokeRasterRegion } from "../studio-liquify-browser";
-import { LIQUIFY_MOMENTUM_MAX_RADII, liquifyMomentumReachPx } from "../studio-liquify-contract";
-import { assertStudioLiquifyRequest } from "../studio-liquify-worker-protocol";
+import { planLiquifyStrokeRasterRegion } from "../filter/liquify-browser";
+import { LIQUIFY_MOMENTUM_MAX_RADII, liquifyMomentumReachPx } from "../filter/liquify-contract";
+import { assertStudioLiquifyRequest } from "../filter/liquify-worker-protocol";
 
 const LINE: readonly LiquifyPixelPoint[] = [{ x: 20, y: 50 }, { x: 50, y: 50 }, { x: 80, y: 50 }];
 

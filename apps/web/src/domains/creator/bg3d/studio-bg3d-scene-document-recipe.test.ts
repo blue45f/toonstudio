@@ -28,7 +28,7 @@ import { getStudioBg3dWebtoonBackground, type StudioBg3dWebtoonRoomEntry } from 
 
 import type { StudioBg3dTexturePaint } from "./studio-bg3d-scene-document-types";
 import type { StudioBg3dSceneRecipeEnvelope, StudioBg3dSurfaceRef } from "./studio-bg3d-scene-surface-types";
-import type { BgCustomModelInstance } from "../studio-background-3d-model";
+import type { BgCustomModelInstance } from "../workspace/background-3d-model";
 import type { BgPrimitive } from "../studio-background-3d-primitives";
 
 // 읽기 계약(Phase R): 문서 루트 `sceneRecipe` 봉투와 프리미티브 노드 `surface` 를 받아들여 그대로 보존한다. 두 키가 없는 기존
@@ -43,7 +43,7 @@ const REPRESENTATIVE_DOCUMENT_SHA256 = "c286ab40d4c6b78ef26be344debd3535fa00fed6
 
 // 8ef318ad5의 저장 바이트를 고정한다. 신규 문서의 mobile.dprMax=2가 과거 fixture를 바꾸면 안 된다.
 const LEGACY_DEFAULT_DOCUMENT_JSON = readFileSync(
-  new URL("./fixtures/legacy-scene-document-20261023.json", import.meta.url), "utf8",
+  new URL("./fixtures/legacy-scene-document.json", import.meta.url), "utf8",
 ).trimEnd();
 
 function legacyDefaultDocument(): StudioBg3dSceneDocument {

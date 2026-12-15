@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   nudgeStudioCommentPointAnchor,
   projectStudioCommentPointerToPointAnchor,
-} from "../studio-comment-pin-reanchor";
+} from "../review/comment-pin-reanchor";
 
 const VIEWPORT = { left: 100, top: 50, width: 600, height: 300 };
 

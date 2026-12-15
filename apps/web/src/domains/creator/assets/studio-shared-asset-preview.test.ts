@@ -5,9 +5,9 @@ import {
   creatorAssetBaseImageDataUrl,
   creatorAssetDataUrlByteLength,
   fitCreatorAssetPreviewDimensions,
-} from "../studio-shared-asset-preview";
+} from "../workspace/shared-asset-preview";
 
-import type { StudioSharedAssetPreviewRuntime } from "../studio-shared-asset-preview";
+import type { StudioSharedAssetPreviewRuntime } from "../workspace/shared-asset-preview";
 
 function encodedDataUrl(byteLength: number): string {
   return `data:image/webp;base64,${Buffer.alloc(byteLength, 1).toString("base64")}`;

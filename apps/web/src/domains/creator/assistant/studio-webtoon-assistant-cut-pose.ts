@@ -20,7 +20,7 @@ import {
   type CutPoseCarrier,
 } from "../studio-cut-pose";
 
-import type { PageState } from "../studio-page-state";
+import type { PageState } from "../project/page-state";
 
 /** 어시스턴트가 호스트에서 받는 문서 접근 — 페이지 목록·현재 페이지·히스토리 커밋. */
 export interface StudioWebtoonAssistantCutPoseHost {

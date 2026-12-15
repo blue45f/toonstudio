@@ -3,7 +3,7 @@ import * as THREE from "three";
 import {
   STUDIO_HUMANOID_BONE_NAMES,
   isStudioHumanoidBoneName,
-} from "../studio-humanoid-bones";
+} from "./humanoid-bones";
 import { POSER_FINGER_BONES } from "../studio-pose-presets";
 
 import { classifyMeshName } from "./studio-vrm-costume";

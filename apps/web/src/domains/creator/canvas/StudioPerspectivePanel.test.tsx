@@ -3,7 +3,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { StudioPerspectivePanel, type StudioPerspectivePanelProps } from "../StudioPerspectivePanel";
+import { StudioPerspectivePanel, type StudioPerspectivePanelProps } from "../drawing/StudioPerspectivePanel";
 
 function baseProps(
   overrides: Partial<StudioPerspectivePanelProps> = {}

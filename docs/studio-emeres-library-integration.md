@@ -6,8 +6,8 @@
 
 - 기준 커밋: `6285df150aea7ddbb52855686c3e0f8c2f06b06c` (라인 번호는 이 커밋 기준 근사치 — 그 사이
   다른 패스가 머지되면 라인이 밀릴 수 있으니, 라인 번호보다 **식별자/함수명으로 찾아** 앵커링할 것)
-- 새로 추가된 모듈: `src/domains/creator/studio-emeres-library.ts`, `src/domains/creator/StudioEmeresLibraryPanel.tsx`
-- 기존에 이미 있는 것(재사용 대상): `src/domains/creator/studio-emeres-templates.ts`(`EmeresCategory`,
+- 새로 추가된 모듈: `src/domains/creator/workspace/emeres-library.ts`, `src/domains/creator/StudioEmeresLibraryPanel.tsx`
+- 기존에 이미 있는 것(재사용 대상): `src/domains/creator/workspace/emeres-templates.ts`(`EmeresCategory`,
   `EMERES_CATEGORIES`, `EmeresTemplate`, `emeresSections`), `StudioPage.tsx`의 `addEmeresTemplate`,
   `elBounds`, `captureAnimFrame`/`saveSelectionAsClip`(캡처 패턴), `contextMenu`/`contextMenuEl` 상태,
   `lazyRetry`(다른 무거운 패널들과 동일 로딩 관례)

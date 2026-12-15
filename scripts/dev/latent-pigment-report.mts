@@ -19,10 +19,10 @@ import {
   latentPigmentToRgb,
   mixRgbPigments,
   rgbToLatentPigment,
-} from "../../apps/web/src/domains/creator/brush-lab/pigment/latent-pigment-mixer";
+} from "../../apps/web/src/domains/creator/brush/stroke-sandbox/pigment/latent-pigment-mixer";
 import { COVERAGE_PRIMARY_COLORS, COVERAGE_TYPICAL_COLORS } from "../generate-latent-pigment-model.mts";
 
-import type { LatentPigmentRgb } from "../../apps/web/src/domains/creator/brush-lab/pigment/latent-pigment-mixer";
+import type { LatentPigmentRgb } from "../../apps/web/src/domains/creator/brush/stroke-sandbox/pigment/latent-pigment-mixer";
 
 const SCRIPT_PATH = fileURLToPath(import.meta.url);
 

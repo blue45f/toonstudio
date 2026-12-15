@@ -17,7 +17,7 @@ import {
 } from "./studio-vello-hub-canvas-target";
 
 import type { El } from "../studio-element-model";
-import type { StudioSceneDocumentTransform } from "../studio-scene-provider";
+import type { StudioSceneDocumentTransform } from "../workspace/scene-provider";
 
 export type StudioRenderSurfaceAuthorityStatus =
   | "disabled"

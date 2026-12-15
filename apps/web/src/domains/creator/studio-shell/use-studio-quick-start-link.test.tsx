@@ -3,8 +3,8 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { readStudioProjectDocuments } from "../studio-project-document-store";
-import { readStudioProjectLibrary } from "../studio-project-library-store";
+import { readStudioProjectDocuments } from "../project/project-document-store";
+import { readStudioProjectLibrary } from "../project/project-library-store";
 import { STUDIO_EDITOR_ENTRY_MODALITY_KEY } from "../studio-router/routes/studio-editor-opening-state";
 import { STUDIO_ENTRY_INK_COVER_MS } from "./studio-quick-start-entry-ink";
 import { useStudioQuickStartLink } from "./use-studio-quick-start-link";

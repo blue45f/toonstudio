@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { sha256HexPortable } from "@/shared/lib/sha256-portable";
-import { acquireStudioLocalDatabase, resetFailedStudioLocalDatabaseOwnership } from "../studio-local-database-runtime";
-import type { StudioAsyncKeyValueStore, StudioLocalDatabase } from "../studio-local-database";
+import { acquireStudioLocalDatabase, resetFailedStudioLocalDatabaseOwnership } from "../workspace/local-database-runtime";
+import type { StudioAsyncKeyValueStore, StudioLocalDatabase } from "../workspace/local-database";
 import { drawingStyleRecipeSchema, type DrawingStyleRecipe } from "./studio-drawing-style-model";
 
 export {

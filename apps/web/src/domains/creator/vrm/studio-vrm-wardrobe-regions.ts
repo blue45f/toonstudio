@@ -14,7 +14,7 @@ import {
   type GarmentColorRegionId,
   type GarmentPattern,
   type GarmentRegionStyle,
-} from "../contracts/character-document-v3/character-garment-look";
+} from "../contracts/character-document/character-garment-look";
 
 import { buildGarmentParts, FALLBACK_WARDROBE_METRICS, WARDROBE_SLOTS, wardrobeItemById } from "./studio-vrm-wardrobe";
 

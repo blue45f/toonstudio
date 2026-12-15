@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { BRUSH_PRESETS } from "../studio-brush";
+import { BRUSH_PRESETS } from "./brush";
 
 import {
   STUDIO_BRUSH_ICON_BY_ID,

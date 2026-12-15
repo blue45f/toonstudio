@@ -9,14 +9,14 @@ import {
   EXAMPLE_DOCUMENT_ID,
   EXAMPLE_EDITOR_HREF,
   EXAMPLE_PROJECT_ID,
-} from "../studio-example-project-content";
+} from "../workspace/example-project-content";
 import { ensureExampleProjectSeeded } from "../studio-example-project-seed";
-import { readStudioProjectDocuments } from "../studio-project-document-store";
+import { readStudioProjectDocuments } from "../project/project-document-store";
 import {
   createStudioProject,
   readStudioProjectLibrary,
   trashStudioProject,
-} from "../studio-project-library-store";
+} from "../project/project-library-store";
 
 class MemoryStorage {
   readonly values = new Map<string, string>();

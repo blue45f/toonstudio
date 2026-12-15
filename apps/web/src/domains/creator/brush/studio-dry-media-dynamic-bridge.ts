@@ -17,7 +17,7 @@ import {
   resolveStudioDryMediaAnisotropicPresetIdV1,
   type StudioDryMediaAnisotropicMarkShapeV1,
   type StudioDryMediaAnisotropicPresetIdV1,
-} from "./studio-dry-media-anisotropic-grain-v1";
+} from "./studio-dry-media-anisotropic-grain";
 
 import type { StudioDynamicBrushDab } from "./studio-brush-dynamics";
 

@@ -4,9 +4,9 @@ import {
   parseStudioDocumentLocation,
   studioDocumentHref,
   type StudioDocumentWorkspaceId,
-} from "../studio-document-workspace";
-import { withStudioDrawingPresentation } from "../studio-drawing-presentation";
-import { readStudioLaunchDensity } from "../studio-launch-mode";
+} from "../project/document-workspace";
+import { withStudioDrawingPresentation } from "../drawing/drawing-presentation";
+import { readStudioLaunchDensity } from "../workspace/launch-mode";
 import { StudioDocumentWindowHub } from "./StudioDocumentWindowHub";
 
 import { useI18n } from "@/shared/lib/i18n";

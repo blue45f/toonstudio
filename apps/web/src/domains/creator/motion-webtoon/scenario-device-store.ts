@@ -90,7 +90,7 @@ export async function readScenarioDeviceRecord(options: {
   const current = captureScenarioDeviceGuard(options.current);
   requireCurrent(current);
   const [{ acquireStudioLocalDatabase, resetFailedStudioLocalDatabaseOwnership }, { requireStudioAtomicKeyValueDatabase }] = await Promise.all([
-    import("../studio-local-database-runtime"), import("../storage/studio-local-conditional-writes"),
+    import("../workspace/local-database-runtime"), import("../storage/studio-local-conditional-writes"),
   ]);
   requireCurrent(current);
   await resetFailedStudioLocalDatabaseOwnership();

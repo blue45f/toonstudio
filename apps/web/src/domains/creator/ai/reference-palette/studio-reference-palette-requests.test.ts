@@ -1,14 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { generateStudioServerFreeImage } from "../../studio-server-ai-client";
+import { generateStudioServerFreeImage } from "../../workspace/server-ai-client";
 import { colorizeLineArt, STUDIO_AI_DEFAULT_SETTINGS } from "../studio-ai-client";
 import { composeColorizeContextPrompt } from "../studio-ai-context-prompt";
 import { freeImageEnglishPrompt } from "../studio-ai-free-image";
 import { colorizeLineArtWithFreeImage, composeStudioFreeColorizePrompt, type StudioFreeColorizeImageIo } from "../studio-ai-free-image-colorize";
 import { applyReferencePalettePrompt, parseReferencePalettePrompt } from "./studio-reference-palette";
 
-vi.mock("../../studio-server-ai-client", async (importOriginal) => ({
-  ...await importOriginal<typeof import("../../studio-server-ai-client")>(),
+vi.mock("../../workspace/server-ai-client", async (importOriginal) => ({
+  ...await importOriginal<typeof import("../../workspace/server-ai-client")>(),
   generateStudioServerFreeImage: vi.fn(),
 }));
 vi.mock("../studio-ai-free-image", () => ({ freeImageEnglishPrompt: vi.fn() }));

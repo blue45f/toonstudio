@@ -3,17 +3,17 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   buildStudioWillV1OpcBytes,
   STUDIO_WILL_V1_OPC_ASSURANCE,
-} from "../studio-will-v1-opc-interchange";
+} from "../workspace/will-v1-opc-interchange";
 import {
   packStudioWillV1OpcExportInput,
   unpackStudioWillV1OpcBuildResult,
   unpackStudioWillV1OpcImportResult,
-} from "../studio-will-v1-opc-packed-codec";
+} from "../workspace/will-v1-opc-packed-codec";
 import {
   STUDIO_WILL_V1_OPC_WORKER_PROTOCOL_VERSION,
   type StudioWillV1OpcWorkerRequest,
   type StudioWillV1OpcWorkerResponse,
-} from "../studio-will-v1-opc-worker-protocol";
+} from "../workspace/will-v1-opc-worker-protocol";
 
 const SAMPLE_INPUT = {
   width: 48,
@@ -60,7 +60,7 @@ async function loadWorker(
     }),
   );
   vi.stubGlobal("close", close);
-  await import("../studio-will-v1-opc.worker");
+  await import("../workspace/will-v1-opc.worker");
   const scope = globalThis as unknown as {
     onmessage: ((event: MessageEvent<unknown>) => void) | null;
   };

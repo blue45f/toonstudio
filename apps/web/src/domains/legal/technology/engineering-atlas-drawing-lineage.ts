@@ -96,8 +96,8 @@ export const ENGINEERING_ATLAS_DRAWING_LINEAGE: readonly EngineeringAtlasEntry[]
         ),
         paths: [
           "PRODUCT.md",
-          "apps/web/src/domains/creator/studio-local-database.ts",
-          "apps/web/src/domains/creator/delivery-pack/rights-bom-validator.ts",
+          "apps/web/src/domains/creator/workspace/local-database.ts",
+          "apps/web/src/domains/creator/publishing/delivery-archive/rights-bom-validator.ts",
         ],
         route: "/studio",
       },
@@ -121,8 +121,8 @@ export const ENGINEERING_ATLAS_DRAWING_LINEAGE: readonly EngineeringAtlasEntry[]
         ),
         paths: [
           "apps/web/src/domains/creator/canvas/studio-vello-viewport-runtime-bridge.ts",
-          "apps/web/src/domains/creator/canvas/studio-vello-phase1-overlay-adapter.ts",
-          "apps/web/src/domains/creator/lettering/studio-vello-phase2-balloon-text-adapter.ts",
+          "apps/web/src/domains/creator/canvas/studio-vello-overlay-adapter.ts",
+          "apps/web/src/domains/creator/lettering/studio-vello-balloon-text-adapter.ts",
         ],
       },
     ],

@@ -4,7 +4,7 @@ import {
   planStudioActiveStrokeUnmountRecovery,
   runStudioDrawingUnmountLifecycle,
   studioActiveStrokeRecoveryFingerprint,
-} from "../studio-active-stroke-lifecycle";
+} from "../workspace/active-stroke-lifecycle";
 
 import type { DrawEl } from "../studio-element-model";
 

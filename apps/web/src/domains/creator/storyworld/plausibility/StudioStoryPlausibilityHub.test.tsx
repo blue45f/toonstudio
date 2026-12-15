@@ -2,7 +2,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { writeStudioProjectDiagnosticSource } from "../../studio-project-diagnostic-source-store";
+import { writeStudioProjectDiagnosticSource } from "../../project/project-diagnostic-source-store";
 import type { StoryworldProject } from "../studio-storyworld-causality";
 import type { StoryworldIssueDispositionStatus } from "../studio-storyworld-issue-dispositions";
 import { PLAUSIBILITY_EXAMPLE_PROJECT } from "./studio-story-plausibility-example";

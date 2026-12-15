@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { upscaleImageNanopixel } from "../export/studio-nanopixel-fractal-upscaler";
-import { upscaleStudioAlphaPlane } from "../studio-onnx-realesrgan";
+import { upscaleStudioAlphaPlane } from "../wasm64/onnx-realesrgan";
 
 import {
   assertIllustrationSeparationBudget,

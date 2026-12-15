@@ -1,5 +1,5 @@
 /** Browser orchestration for the pure Quick Selection brush engine. */
-import { loadFloodFillSourceImage } from "./studio-flood-fill";
+import { loadFloodFillSourceImage } from "./workspace/flood-fill";
 import {
   flipMagicWandRegion,
   flipNormalizedPoint,

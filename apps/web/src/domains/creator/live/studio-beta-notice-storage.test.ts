@@ -5,7 +5,7 @@ import {
   hasAcknowledgedStudioBetaNotice,
   STUDIO_BETA_NOTICE_REVISION,
   STUDIO_BETA_NOTICE_STORAGE_KEY,
-} from "../studio-beta-notice-storage";
+} from "../workspace/beta-notice-storage";
 
 function memoryStorage(initial?: string) {
   const values = new Map<string, string>();

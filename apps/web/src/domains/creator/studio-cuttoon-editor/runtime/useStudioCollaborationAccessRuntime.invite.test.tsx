@@ -5,14 +5,14 @@ import { useRef, useState } from "react";
 import { act, renderHook } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
-import { StudioWorkAssetHydrator } from "../../studio-work-asset-hydrator";
+import { StudioWorkAssetHydrator } from "../../project/work-asset-hydrator";
 import { useStudioCollaborationAccessRuntime } from "./useStudioCollaborationAccessRuntime";
 
 import type { StudioCrdtDocument } from "../../live/studio-crdt-document";
 import type { StudioCrdtSceneGraphRuntime } from "../../live/StudioLiveCollaborationProvider";
 import type { StudioLiveInviteRole } from "../../live/studio-live-jam-session";
-import type { StudioSharedDocument } from "../../studio-shared-document-client";
-import type { StudioWorkAssetSceneReference } from "../../studio-work-asset-render-projection";
+import type { StudioSharedDocument } from "../../workspace/shared-document-client";
+import type { StudioWorkAssetSceneReference } from "../../project/work-asset-render-projection";
 
 interface InviteScenario {
   instantWorkId: string;

@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { useI18n } from "@/shared/lib/i18n";
 
 import { createDefaultStudioSaveProfile } from "../save-first/studio-save-profile";
-import { createStudioProject } from "../studio-project-library-store";
+import { createStudioProject } from "../project/project-library-store";
 import { StudioProjectLibraryResumeCard } from "./StudioProjectLibraryResumeCard";
 
 beforeEach(() => {

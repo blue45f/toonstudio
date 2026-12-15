@@ -112,7 +112,7 @@ export const VIRTUAL_STUDIO_3D_SECTION: ArchitectureGuideSection = {
         "포즈 저장은 표준 뼈 이름 55개 허용 목록을 쓰고, 손발 IK·웹캠 추적은 VRM 라이브러리의 같은 표준 뼈 이름을 써서 표준 뼈를 갖춘 VRM 캐릭터에 적용",
         "Pose saving uses an allowlist of 55 standard bone names, and limb IK and webcam tracking use the same standard names from the VRM library, applying to VRM characters that provide the standard bones",
       ),
-      paths: ["apps/web/src/domains/creator/studio-humanoid-bones.ts"],
+      paths: ["apps/web/src/domains/creator/vrm/humanoid-bones.ts"],
     },
     {
       what: t("3D 파일 들이기·그림에서 3D", "Importing 3D files and image-to-3D"),
@@ -169,7 +169,7 @@ export const VIRTUAL_STUDIO_3D_SECTION: ArchitectureGuideSection = {
     {
       value: "55",
       label: t("VRM 휴머노이드 표준 뼈 이름 수(허용 목록)", "Standard VRM humanoid bone names (allowlist)"),
-      source: "apps/web/src/domains/creator/studio-humanoid-bones.ts",
+      source: "apps/web/src/domains/creator/vrm/humanoid-bones.ts",
     },
     {
       value: "9",
@@ -524,8 +524,8 @@ export const RESILIENCE_SECTION: ArchitectureGuideSection = {
         "A two-slot A/B recovery journal restores the latest intact state after a crash and falls back to SQLite if it fails",
       ),
       paths: [
-        "apps/web/src/domains/creator/studio-opfs-recovery-journal.ts",
-        "apps/web/src/domains/creator/studio-autosave-opfs-session.ts",
+        "apps/web/src/domains/creator/storage/opfs-recovery-journal.ts",
+        "apps/web/src/domains/creator/storage/autosave-opfs-session.ts",
       ],
     },
     {
@@ -534,7 +534,7 @@ export const RESILIENCE_SECTION: ArchitectureGuideSection = {
         "Web Locks로 먼저 연 탭만 저장을 맡고(다른 탭은 그릴 수 있으나 저장되지 않음), 그 탭이 닫히면 기다리던 탭이 이어받음",
         "Web Locks let only the first tab save (other tabs can draw but are not saved), and a waiting tab takes over when it closes",
       ),
-      paths: ["apps/web/src/domains/creator/studio-autosave-document-leader.ts"],
+      paths: ["apps/web/src/domains/creator/storage/autosave-document-leader.ts"],
     },
     {
       what: t("서버 장애 때 같은 화면", "The same screen during outages"),
@@ -565,7 +565,7 @@ export const RESILIENCE_SECTION: ArchitectureGuideSection = {
         "Announces quota errors and reclaims space in safe mode, and applies a new version only after saving ends and the user confirms",
       ),
       paths: [
-        "apps/web/src/domains/creator/studio-storage-recovery-runtime.ts",
+        "apps/web/src/domains/creator/storage/storage-recovery-runtime.ts",
         "apps/web/src/domains/creator/studio-update-safety.ts",
       ],
     },

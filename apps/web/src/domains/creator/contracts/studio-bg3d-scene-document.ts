@@ -5,7 +5,7 @@
  * credentials are deliberately outside this schema. Model binaries are resolved by attachment id
  * at the runtime boundary; this document stores only bounded GLB metadata and scene intent.
  */
-import { normalizeStudioBg3dModelTexturePaint } from "../studio-bg3d-model-texture-paint";
+import { normalizeStudioBg3dModelTexturePaint } from "./bg3d-model-texture-paint";
 import { normalizeAnimationPlayback, normalizeConstraintLayer, normalizeMaterialOverride, normalizeMorphLayer, normalizePoseLayer } from "./studio-bg3d-scene-document-graph";
 import { decodeBoundedJson, deepFreeze } from "./studio-bg3d-scene-document-primitives";
 import { normalizeStudioBg3dTexturePaint } from "./studio-bg3d-texture-paint-contract";

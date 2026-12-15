@@ -5,7 +5,7 @@
  * 비관통 AABB 충돌 해소, 스프링 물리 및 3점 조명 스냅샷 내보내기를 제공한다.
  */
 
-import { getCachedExtendedSuiteRuntimeSlot } from "../wasm64-runtime-bridge/wasm64-cached-runtime-slots";
+import { getCachedExtendedSuiteRuntimeSlot } from "../wasm64/runtime-bridge/wasm64-cached-runtime-slots";
 import {
   MAX_HEAD_COUNT,
   MAX_STAGE_ACTORS,

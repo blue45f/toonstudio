@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { createLayerGroup, type LayerGroup } from "../studio-layers";
+import { createLayerGroup, type LayerGroup } from "./layers";
 
 import {
   DEFAULT_STUDIO_LAYER_NAVIGATOR_FILTERS,

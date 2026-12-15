@@ -18,7 +18,7 @@ import {
   studioFisheyePointToDirection,
   type StudioFisheyeGuideCurve,
   type StudioFisheyeRuler,
-} from "../studio-fisheye-ruler";
+} from "../workspace/fisheye-ruler";
 
 const ruler = (overrides: Partial<StudioFisheyeRuler> = {}): StudioFisheyeRuler => ({
   id: "fish-a",

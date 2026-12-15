@@ -8,7 +8,7 @@ import {
   type HandFingerLockMap,
   type HandTriangleEvaluation,
   type HandTrianglePadPoint,
-} from "../character-shaper/studio-webtoon-21-body-and-3part-hair";
+} from "../character-platform/sculpt-workspace/studio-webtoon-21-body-and-3part-hair";
 
 import type {
   StudioVrmHandFinger,

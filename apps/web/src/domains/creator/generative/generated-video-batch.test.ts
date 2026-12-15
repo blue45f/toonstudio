@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createPlotrDocumentFromTemplate } from "../planning/plotr/plotr-device-store";
+import { createPlotrDocumentFromTemplate } from "../planning/story-beats/story-beat-device-store";
 import { creativeVideoStorySources, generatedVideoBatchItems, generatedVideoStorySources } from "./generated-video-batch";
 import { generatedVideoRequestFingerprint } from "./generated-video-provider";
 

@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   createStudioFloatingSurfacePreferencesRepository,
   isValidStudioFloatingSurfaceId,
-} from "../studio-floating-surface-preferences-sqlite";
+} from "../inspector/floating-surface-preferences-sqlite";
 
 const FALLBACK = Object.freeze({
   version: 2 as const,

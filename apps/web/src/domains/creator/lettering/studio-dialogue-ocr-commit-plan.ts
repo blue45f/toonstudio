@@ -40,7 +40,7 @@ import type {
 } from "../onnx-comic-ocr/studio-comic-ocr-types";
 import type { El } from "../studio-element-model";
 import { isPageReviewLocked } from "../studio-page-review";
-import type { PageState } from "../studio-page-state";
+import type { PageState } from "../project/page-state";
 import { createOcrImportBubbleElement, type OcrImportBubbleSource } from "./studio-dialogue-ocr-element";
 import {
   buildOcrImportElements,

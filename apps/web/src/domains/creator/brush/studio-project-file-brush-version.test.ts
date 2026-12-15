@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { parseStudioProjectFile, serializeStudioProjectFile } from "../studio-project-file";
+import { parseStudioProjectFile, serializeStudioProjectFile } from "../project/project-file";
 import {
   assertStudioAutosaveReaderSupported,
   parseStudioAutosave,

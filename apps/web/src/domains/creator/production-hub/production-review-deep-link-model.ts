@@ -5,8 +5,8 @@ import type {
   Submission,
 } from "@toonstudio/core/production";
 
-import type { StudioReviewHistoryDocument } from "../studio-review-history-store";
-import type { StudioReviewSession } from "../studio-review-workflow";
+import type { StudioReviewHistoryDocument } from "../review/review-history-store";
+import type { StudioReviewSession } from "../review/review-workflow";
 
 export type ProductionReviewDeepLinkParamKey = "task" | "episode" | "cut" | "submission" | "revision";
 

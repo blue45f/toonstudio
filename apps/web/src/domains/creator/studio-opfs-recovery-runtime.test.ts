@@ -9,7 +9,7 @@ import {
   type StudioOpfsRecoveryMutationOptions,
   type StudioOpfsRecoveryScan,
   type StudioOpfsRecoveryWriterLease,
-} from "./studio-opfs-recovery-journal";
+} from "./storage/opfs-recovery-journal";
 import {
   createStudioOpfsRecoveryRuntime,
   StudioOpfsRecoveryRuntimeError,

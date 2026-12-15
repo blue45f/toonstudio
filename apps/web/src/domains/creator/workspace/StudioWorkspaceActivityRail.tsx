@@ -1,10 +1,10 @@
 import { ArrowRight, ClipboardCheck, FolderOpen, LockKeyhole, Plus, Upload, Workflow } from "lucide-react";
 import Link from "@/shared/navigation/router-link";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
-import type { StudioProjectLibraryEntry } from "../studio-project-library-reader";
-import type { StudioProjectResumeTarget } from "../studio-project-resume-target";
+import type { StudioProjectLibraryEntry } from "../project/project-library-reader";
+import type { StudioProjectResumeTarget } from "../project/project-resume-target";
 import type { workspaceProjectLinks } from "./studio-workspace-model";
-import { STUDIO_START_GATEWAY_HREF } from "../studio-start-entry";
+import { STUDIO_START_GATEWAY_HREF } from "./start-entry";
 
 export function StudioWorkspaceActivityRail({ project, links, resume, resumeLabel }: {
   readonly project: StudioProjectLibraryEntry | null;

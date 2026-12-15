@@ -134,7 +134,7 @@ test("환경 팩은 PR과 main에서 같은 경로와 실제 Blender 검증을 �
   assert.deepEqual(paths(push), paths(pull));
   assert.deepEqual(paths(push), [
     ".github/workflows/studio-environment-pack-validation.yml",
-    "scripts/blender/refine_studio_environments_v6.py",
+    "scripts/blender/refine_studio_environments.py",
     "scripts/verify-studio-environment-pack.mjs",
     "scripts/verify-studio-environment-pack.test.mjs",
     "tests/blender/test_studio_environment_release.py",
@@ -144,7 +144,7 @@ test("환경 팩은 PR과 main에서 같은 경로와 실제 Blender 검증을 �
   const blender = block(text, "real-blender", 2);
   assert.match(blender, /^ {4}needs: pack-contracts$/mu);
   assert.ok(blender.includes('"$BLENDER_PATH" --background --python-exit-code 1'));
-  assert.ok(blender.includes("--python scripts/blender/refine_studio_environments_v6.py --"));
+  assert.ok(blender.includes("--python scripts/blender/refine_studio_environments.py --"));
   assert.ok(blender.includes("run: node scripts/verify-studio-environment-pack.mjs"));
 });
 

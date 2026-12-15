@@ -10,7 +10,7 @@ import {
   STUDIO_LAYER_BLEND_MODE_OPTIONS,
   studioLayerBlendModeLabel,
 } from "../studio-blend-preview";
-import type { LayerGroup, LayerSelectionDropSide } from "../studio-layers";
+import type { LayerGroup, LayerSelectionDropSide } from "./layers";
 import { frozenStatus3Text } from "../studio-authoring-tools-status-i18n";
 
 import {

@@ -1,5 +1,5 @@
 import { useCallback, useLayoutEffect, useRef, type RefObject } from "react";
-import type { StudioEditorMutationTicket } from "../../studio-editor-scope";
+import type { StudioEditorMutationTicket } from "../../workspace/editor-scope";
 import type { StudioDccRouteAccess } from "../../studio-router/studio-dcc-workbench-navigation";
 
 import type { StudioLtInsertLayers } from "../../lt-convert/studio-lt-raster-output";

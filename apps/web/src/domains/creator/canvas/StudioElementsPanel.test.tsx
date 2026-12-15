@@ -9,7 +9,7 @@ import { StudioElementsPanel } from "../StudioElementsPanel";
 import type {
   StudioSvgProductDecision,
   StudioSvgProductInput,
-} from "../studio-svg-vello-product-router";
+} from "../workspace/svg-vello-product-router";
 
 afterEach(() => {
   cleanup();

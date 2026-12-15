@@ -6,8 +6,8 @@ import {
   resolveStudioFxBrushTapPressureResponse,
   resolveStudioFxPressurePassResponse,
   type StudioFxPressureBrushId,
-} from "../studio-fx-brush";
-import { STUDIO_MATERIAL_PRESSURE_MODEL_CANONICAL_V1 } from "../studio-material-pressure-model";
+} from "../workspace/fx-brush";
+import { STUDIO_MATERIAL_PRESSURE_MODEL_CANONICAL_V1 } from "../brush/material-pressure-model";
 
 const PRESSURE_BRUSHES: readonly StudioFxPressureBrushId[] = [
   "highlighter",

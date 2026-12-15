@@ -10,7 +10,7 @@
 import { describe, expect, it } from "vitest";
 
 import { buildLiquifyDisplacementField } from "../studio-liquify";
-import { assertStudioLiquifyRequest } from "../studio-liquify-worker-protocol";
+import { assertStudioLiquifyRequest } from "../filter/liquify-worker-protocol";
 import {
   planStudioLiquifySessionRun,
   refineStudioLiquifySessionField,
@@ -21,7 +21,7 @@ import {
   pushStudioLiquifySession,
 } from "./studio-liquify-session-history";
 import { STUDIO_LIQUIFY_SESSION_REFINE_MODES } from "./studio-liquify-session-state";
-import { studioLiquifySessionCanRefine } from "../studio-cuttoon-edit/studio-host-liquify-session-store";
+import { studioLiquifySessionCanRefine } from "../cuttoon-edit/studio-host-liquify-session-store";
 
 import type { LiquifyDisplacementField } from "../studio-liquify";
 import type { StudioLiquifyRefinementSession } from "./studio-liquify-session-state";

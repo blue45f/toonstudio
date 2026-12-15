@@ -8,7 +8,7 @@ import {
   buildStudioCharacterBiblePromptContext,
   type StudioCharacterBible,
 } from "../studio-character-bible";
-import { scenarioAspectToImageSize } from "../studio-page-editor-runtime-contracts";
+import { scenarioAspectToImageSize } from "../project/page-editor-runtime-contracts";
 
 import {
   generateBackgroundImage,
@@ -44,8 +44,8 @@ import {
 
 import type { StudioAiImageReferenceResolution } from "./studio-ai-image-reference-resolution";
 import type { StudioAiImageReferenceDocument } from "./studio-ai-image-reference-roles";
-import type { StudioEditorMutationTicket } from "../studio-editor-scope";
-import type { ScenarioPreviewItem } from "../studio-scenario-layout";
+import type { StudioEditorMutationTicket } from "../workspace/editor-scope";
+import type { ScenarioPreviewItem } from "../workspace/scenario-layout";
 import type { Dispatch, SetStateAction } from "react";
 
 /** 무료 이미지 클라이언트는 키 없이 그릴 때만 쓰므로 스튜디오 진입 그래프에 넣지 않고 그때 불러온다. */

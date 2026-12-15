@@ -19,7 +19,7 @@ import {
   type StudioTeamPilotState,
   type TeamPilotRun,
 } from "./team-pilot-template-model";
-import type { StudioProjectDiagnosticSourceStorage } from "../studio-project-diagnostic-source-store";
+import type { StudioProjectDiagnosticSourceStorage } from "../project/project-diagnostic-source-store";
 
 const NOW = "2026-10-14T00:00:00.000Z";
 const LATER = "2026-10-15T00:00:00.000Z";

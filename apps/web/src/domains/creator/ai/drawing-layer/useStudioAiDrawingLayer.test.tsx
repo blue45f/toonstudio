@@ -2,7 +2,7 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { normalizePageGrade } from "../../studio-page-grade";
+import { normalizePageGrade } from "../../project/page-grade";
 import { createStudioMutationAuthorityTestHarness } from "../../studio-cuttoon-editor/runtime/studio-mutation-authority.test-helper";
 import { resetStudioFreeLayerEditSessionForTest } from "../studio-free-image-layer-edit-session";
 import { useStudioAiDrawingLayer, type StudioAiDrawingLayerModel } from "./useStudioAiDrawingLayer";
@@ -16,11 +16,11 @@ vi.mock("../assist/assist-canvas-ai-capture", () => ({ getStudioAiCanvasCapture:
 const runtime = vi.hoisted(() => vi.fn<typeof import("./studio-ai-drawing-layer-runtime")["generateStudioAiDrawingLayer"]>());
 vi.mock("./studio-ai-drawing-layer-runtime", () => ({ generateStudioAiDrawingLayer: runtime }));
 const server = vi.hoisted(() => {
-  type Status = ReturnType<typeof import("../../studio-server-ai-client")["useStudioServerFreeImageStatus"]>;
-  type Quota = ReturnType<typeof import("../../studio-server-ai-client")["useStudioServerFreeImageQuota"]>;
+  type Status = ReturnType<typeof import("../../workspace/server-ai-client")["useStudioServerFreeImageStatus"]>;
+  type Quota = ReturnType<typeof import("../../workspace/server-ai-client")["useStudioServerFreeImageQuota"]>;
   return { status: null as Status, quota: null as Quota, getStatus: vi.fn(async () => undefined) };
 });
-vi.mock("../../studio-server-ai-client", () => ({
+vi.mock("../../workspace/server-ai-client", () => ({
   useStudioServerFreeImageStatus: () => server.status,
   useStudioServerFreeImageQuota: () => server.quota,
   getStudioServerAiStatus: server.getStatus,

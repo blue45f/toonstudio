@@ -6,7 +6,7 @@ import {
   type LayerItemLike,
   type LayerItemReorderDirection,
   type LayerSelectionDropSide,
-} from "../studio-layers";
+} from "./layers";
 
 export interface StudioLayerDragItemLike {
   id: string;

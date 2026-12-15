@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { openStudioLocalDatabase } from "../studio-local-database";
-import { createBrushStudioV6Program } from "../brush-lab/brush-studio-v6-engine";
-import { createBrushStudioV6ProductBrush } from "../brush-lab/brush-studio-v6-product-bridge";
+import { openStudioLocalDatabase } from "../workspace/local-database";
+import { createBrushStudioV6Program } from "./stroke-sandbox/brush-studio-engine";
+import { createBrushStudioV6ProductBrush } from "./stroke-sandbox/brush-studio-product-bridge";
 
 import { normalizeStudioBrushDynamicsSettings } from "./studio-brush-dynamics";
 import {
@@ -22,7 +22,7 @@ import {
 
 import type { StudioBrushSlotsState } from "./studio-brush-slots";
 import type { StudioBrushQuickSlotsScope } from "./studio-brush-slots-sqlite-repository";
-import type { StudioLocalDatabase } from "../studio-local-database";
+import type { StudioLocalDatabase } from "../workspace/local-database";
 
 const databases: StudioLocalDatabase[] = [];
 const scope: StudioBrushQuickSlotsScope = {

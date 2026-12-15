@@ -14,7 +14,7 @@ import { StudioStoryworldLabPage } from "./StudioStoryworldLabPage";
 import { useI18n } from "@/shared/lib/i18n";
 
 const db = vi.hoisted(() => ({ rows: new Map<string, string>(), kvGet: vi.fn(), kvSet: vi.fn() }));
-vi.mock("../studio-local-database-runtime", () => ({ acquireStudioLocalDatabase: async () => db }));
+vi.mock("../workspace/local-database-runtime", () => ({ acquireStudioLocalDatabase: async () => db }));
 const key = (id: string) => `toonspectrum:storyworld-lab:v1:work:${id}`;
 const rowKey = (id: string) => `${STORYWORLD_DRAFT_NAMESPACE}:${key(id)}`;
 const saved = (id: string) => JSON.parse(db.rows.get(rowKey(id)) ?? "null");

@@ -2,8 +2,8 @@
  * 컷 레이어 분리 세션 팩토리의 지연 진입 경계.
  * 실제 레이어 분리를 열거나 실행할 때만 `studio-layer-lift-session`을 동적 로드한다.
  */
-import { createStudioIntentLazyLoader } from "../studio-intent-lazy-loader";
-import { closedStudioLayerLiftUiState } from "../studio-page-shell-runtime";
+import { createStudioIntentLazyLoader } from "../workspace/intent-lazy-loader";
+import { closedStudioLayerLiftUiState } from "../project/page-shell-runtime";
 
 import type { StudioLayerLiftSessionContext } from "./studio-layer-lift-session";
 

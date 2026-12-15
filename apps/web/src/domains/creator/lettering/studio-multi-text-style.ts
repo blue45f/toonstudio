@@ -1,4 +1,4 @@
-import { normalizeHexColor } from "../studio-color-utils";
+import { normalizeHexColor } from "../color/color-utils";
 
 import type { BubbleEl, El, TextEl } from "../studio-element-model";
 

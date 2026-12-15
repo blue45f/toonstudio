@@ -1,6 +1,6 @@
-import { EXAMPLE_PROJECT_ID } from "../studio-example-project-content";
-import type { StudioProjectLibraryEntry } from "../studio-project-library-store";
-import { SAMPLE_PROJECT_ID } from "../studio-sample-manuscript-content";
+import { EXAMPLE_PROJECT_ID } from "../workspace/example-project-content";
+import type { StudioProjectLibraryEntry } from "../project/project-library-store";
+import { SAMPLE_PROJECT_ID } from "../workspace/sample-manuscript-content";
 
 /** 찾기·정렬·선택·보관함 같은 목록 도구는 작품이 이만큼 모여야 보인다. 그 전에는 카드의 ⋯ 메뉴로 충분하다. */
 export const STUDIO_LIBRARY_LIST_TOOLS_MIN_WORKS = 6;

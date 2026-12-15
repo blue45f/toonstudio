@@ -3,7 +3,7 @@
   "createdAt": "2026-11-18",
   "creator": "ToonStudio",
   "license": "CC0-1.0",
-  "generator": "Blender 5.3.0 (scripts/blender/generate_slit_godray_sequence_v21.py · Slit God-Ray & Shadow Drift SHA-256 verified)",
+  "generator": "Blender 5.3.0 (scripts/blender/generate_slit_godray_sequence.py · Slit God-Ray & Shadow Drift SHA-256 verified)",
   "tool": "Blender 5.3.0",
   "blenderVersion": "5.3.0",
   "units": "meter",

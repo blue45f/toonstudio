@@ -13,7 +13,7 @@ const evidence = path.join(root, "artifacts/studio-2d");
 await mkdir(evidence, { recursive: true });
 const fixture = await mkdtemp(path.join(root, ".studio-2d-smoke-"));
 const relative = path.basename(fixture);
-const manifest = JSON.parse(await readFile(path.join(root, "apps/web/src/domains/creator/studio-2d-asset-manifest.json"), "utf8"));
+const manifest = JSON.parse(await readFile(path.join(root, "apps/web/src/domains/creator/workspace/studio-2d-asset-manifest.json"), "utf8"));
 const rooftop = manifest.assets.find((asset) => asset.id === "webtoon-rooftop-sunset");
 assert.ok(rooftop);
 await writeFile(path.join(fixture, "index.html"), `<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>2D scene regression</title></head><body><div id="root"></div><script type="module" src="/${relative}/entry.tsx"></script></body></html>`);

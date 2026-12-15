@@ -17,7 +17,7 @@ import {
 import { studioBg3dRoomFurnitureParts } from "./studio-bg3d-room-furniture";
 import { STUDIO_BG3D_WEBTOON_BACKGROUNDS } from "./studio-bg3d-webtoon-background-templates";
 
-import type { BgPrimitive } from "../studio-background-3d-metadata";
+import type { BgPrimitive } from "../workspace/background-3d-metadata";
 
 afterEach(cleanup);
 

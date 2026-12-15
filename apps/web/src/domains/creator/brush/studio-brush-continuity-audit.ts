@@ -18,7 +18,7 @@ import {
   resolveStudioBrushRenderFamily,
   strokeSampleDistanceForBrushFamily,
   type StudioBrushRenderFamily,
-} from "../studio-brush";
+} from "./brush";
 
 import {
   planNormalizedStudioDynamicBrushDabs,

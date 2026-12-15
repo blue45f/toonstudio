@@ -12,7 +12,7 @@
  * 순수 TypedArray 연산(DOM·Konva 무의존)이며 동적 `import()` 로 지연 연결한다.
  */
 
-import type { StudioImageDataLike } from "../studio-filters";
+import type { StudioImageDataLike } from "./filters";
 
 export type OpticalFilterKind =
   | "relief-hq"

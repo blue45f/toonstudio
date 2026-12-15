@@ -3,7 +3,7 @@ import {
   ensureSharedStudioRecentColorsLoaded, getStudioRecentColorsServerSnapshot,
   getStudioRecentColorsSnapshot, getStudioRecentColorsStatus, getStudioRecentColorsServerStatus,
   rememberSharedStudioRecentColor, retrySharedStudioRecentColorsPersistence, subscribeStudioRecentColors,
-} from "../studio-recent-colors-bridge";
+} from "../workspace/recent-colors-bridge";
 
 /** Read adapter for the existing owner, not another persistent store. */
 export function useStudioSharedColorHistory(override?: readonly string[]) {

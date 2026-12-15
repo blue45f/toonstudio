@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { addStudioCommentThread, createEmptyStudioCommentsDocument, normalizeStudioCommentsDocument,
-  serializeStudioCommentsDocument } from "../studio-comments";
+  serializeStudioCommentsDocument } from "../review/comments";
 import { addComparePoolItem, createCompareImageAnchor, createEmptyCompareSession, parseCompareSession,
   poolItemFromExternal, serializeCompareSession } from "./compare-review-model";
 import { productionReviewLocalScope, productionReviewLocalStorageKey, readProductionReviewLocalState,

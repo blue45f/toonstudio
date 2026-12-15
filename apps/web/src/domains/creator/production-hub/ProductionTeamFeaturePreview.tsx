@@ -1,4 +1,4 @@
-import { StudioScaleAnd3dFitConsole } from "../studio-scale-and-3d-fit";
+import { StudioScaleAnd3dFitConsole } from "../character-scale-autofit";
 import { ProductionAssetLicenseDistributionSuite } from "./ProductionAssetLicenseDistributionSuite";
 import { ProductionCrewWorkloadContractMatrixSuite } from "./ProductionCrewWorkloadContractMatrixSuite";
 import { ProductionJiraConfluenceWorkflowSuite } from "./ProductionJiraConfluenceWorkflowSuite";

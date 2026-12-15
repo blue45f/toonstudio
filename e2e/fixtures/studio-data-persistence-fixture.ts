@@ -1,13 +1,13 @@
+import { createStudioProjectDefinition } from "../../apps/web/src/domains/creator/project/project-definition";
 import { studioPackageCrc32 } from "../../apps/web/src/domains/creator/save-first/studio-project-package";
 import { createDefaultStudioSaveProfile } from "../../apps/web/src/domains/creator/save-first/studio-save-profile";
-import { createStudioProjectDefinition } from "../../apps/web/src/domains/creator/studio-project-definition";
 import { sha256HexPortable } from "../../apps/web/src/domains/creator/studio-sha256";
 
+import type { StudioProjectDocumentEntry } from "../../apps/web/src/domains/creator/project/project-document-store";
+import type { StudioProjectLibraryEntry } from "../../apps/web/src/domains/creator/project/project-library-store";
 import type { StudioSaveProfile } from "../../apps/web/src/domains/creator/save-first/studio-save-profile";
 import type { StudioSubmission } from "../../apps/web/src/domains/creator/save-first/studio-submission-store";
 import type { StudioAutosavePayload } from "../../apps/web/src/domains/creator/studio-autosave";
-import type { StudioProjectDocumentEntry } from "../../apps/web/src/domains/creator/studio-project-document-store";
-import type { StudioProjectLibraryEntry } from "../../apps/web/src/domains/creator/studio-project-library-store";
 
 const TEXT_ENCODER = new TextEncoder();
 

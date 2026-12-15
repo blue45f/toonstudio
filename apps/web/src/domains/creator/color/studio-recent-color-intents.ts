@@ -1,4 +1,4 @@
-import { pushRecentColor } from "../studio-color-utils";
+import { pushRecentColor } from "./color-utils";
 
 export type StudioRecentColorChange =
   | { readonly type: "remember"; readonly color: string }

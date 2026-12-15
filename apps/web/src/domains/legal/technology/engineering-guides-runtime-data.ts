@@ -53,7 +53,7 @@ export const EXTERNAL_WEBAPP_RUNTIME_ADOPTION_GUIDES: readonly ExternalAdoptionB
     repoAnchors: [
       "docs/engines/renderer-roles.md",
       "apps/web/src/domains/creator/render/studio-webgpu-km7-spectral-core.ts",
-      "apps/web/src/domains/creator/render/gpu-next/gpu-buffer-pool-and-warmup.ts",
+      "apps/web/src/domains/creator/render/gpu-acceleration/gpu-buffer-pool-and-warmup.ts",
     ],
   },
   {

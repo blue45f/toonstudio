@@ -4,7 +4,7 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import { localizeText } from "./studio-canvas-viewport-primitives";
 
 import type { StudioDrawingShortcutNoticeStore } from "../brush/studio-drawing-shortcut-notice-store";
-import type { DrawMode, Tool } from "../studio-editor-tool-model";
+import type { DrawMode, Tool } from "../workspace/editor-tool-model";
 
 import { useT } from "@/shared/lib/i18n";
 

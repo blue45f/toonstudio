@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { StudioOfflineBranchConflictDetail } from "../offline-branch/studio-offline-branch-runtime";
+import type { StudioOfflineBranchConflictDetail } from "../offline/branch-merge/studio-offline-branch-runtime";
 import {
   offlineAuthority, lifecycle, rooms, renderProvider,
   resetStudioLiveProviderFixture, cleanupStudioLiveProviderFixture,

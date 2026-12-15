@@ -36,10 +36,10 @@ import {
 } from "./brush/studio-stroke-shapes";
 
 import type { StudioPortablePathGeometryContour } from "./render/studio-canvaskit-adapter";
-import type { StudioPathBooleanReasonCode, StudioPathBooleanReasonParams } from "./studio-path-boolean-reason";
+import type { StudioPathBooleanReasonCode, StudioPathBooleanReasonParams } from "./workspace/path-boolean-reason";
 import type { DrawEl, El } from "./studio-element-model";
 
-export type { StudioPathBooleanReasonCode, StudioPathBooleanReasonParams } from "./studio-path-boolean-reason";
+export type { StudioPathBooleanReasonCode, StudioPathBooleanReasonParams } from "./workspace/path-boolean-reason";
 
 // ---------------------------------------------------------------------------
 // 카탈로그

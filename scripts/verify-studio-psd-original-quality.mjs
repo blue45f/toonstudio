@@ -41,7 +41,7 @@ try {
   const report = JSON.parse(await page.locator("#result").innerText());
   const hashes = Object.fromEntries([
     "apps/web/src/domains/creator/studio-psd-import.ts",
-    "apps/web/src/domains/creator/studio-lossless-canvas-source.ts",
+    "apps/web/src/domains/creator/workspace/lossless-canvas-source.ts",
     "apps/web/tools/browser-harnesses/studio-psd-original-quality.ts",
   ].map((path) => [path, createHash("sha256").update(readFileSync(join(root, path))).digest("hex")]));
   writeFileSync(join(output, "report.json"), JSON.stringify({ ...report, failures, browser: browser.version(), hashes }, null, 2));

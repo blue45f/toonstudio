@@ -7,7 +7,7 @@ import { OpenSearchButton } from "@/shared/components/open-search-button";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { cn } from "@/shared/lib/utils";
 
-import { STUDIO_START_GATEWAY_HREF } from "../studio-start-entry";
+import { STUDIO_START_GATEWAY_HREF } from "../workspace/start-entry";
 import { STUDIO_LIBRARY_LIST_TOOLS_MIN_WORKS, studioLibraryRecentWork } from "./studio-library-recent-work";
 import { STUDIO_PROJECT_LIBRARY_MANAGEMENT_DESCRIPTIONS, STUDIO_PROJECT_LIBRARY_MANAGEMENT_LABELS, studioProjectLibraryManagementViewHref, type StudioProjectLibrarySortMode } from "./studio-project-library-management-model";
 import type { StudioProjectLibraryManagementController } from "./useStudioProjectLibraryManagementController";

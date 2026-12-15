@@ -7,9 +7,9 @@
  * UI 효과음 playSfx(10종) 계열과는 섞지 않는다.
  */
 
-import { findSfxStingerPreset } from "../studio-motion-fx";
-import { scheduleSfxStinger } from "../studio-bgm";
-import { mapSfxCuesToStingerCues } from "../studio-sfx-kind-mapping";
+import { findSfxStingerPreset } from "../timeline/motion-fx";
+import { scheduleSfxStinger } from "../workspace/bgm";
+import { mapSfxCuesToStingerCues } from "../lettering/sfx-kind-mapping";
 
 export interface MotionWebtoonSfxCueInput {
   readonly kind: string;

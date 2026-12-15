@@ -7,7 +7,7 @@ const compareAndSet = vi.fn(async (_ns: string, key: string, expected: string | 
   store.set(key, next);
   return true;
 });
-vi.mock("../studio-local-database-runtime", () => ({
+vi.mock("../workspace/local-database-runtime", () => ({
   resetFailedStudioLocalDatabaseOwnership: async () => false,
   acquireStudioLocalDatabase: async () => ({
     kvGet: async (_ns: string, key: string) => store.get(key) ?? null,

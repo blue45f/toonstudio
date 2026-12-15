@@ -19,13 +19,13 @@ import {
   characterInkPartKey,
   sanitizeCharacterSurfaceInkPartScope,
   type CharacterSurfaceInkPartScope,
-} from "../../contracts/character-document-v3/character-surface-ink-part-scope";
+} from "../../contracts/character-document/character-surface-ink-part-scope";
 import {
   addCharacterSurfaceInkStroke,
   type CharacterSurfaceInkDocument,
   type CharacterSurfaceInkStroke,
   type CharacterSurfaceInkStyle,
-} from "../../contracts/character-document-v3/character-surface-ink";
+} from "../../contracts/character-document/character-surface-ink";
 
 export type CharacterPresetInkChoice = "replace" | "keep" | "both";
 export const CHARACTER_PRESET_INK_CHOICES: readonly CharacterPresetInkChoice[] = Object.freeze(["replace", "keep", "both"]);

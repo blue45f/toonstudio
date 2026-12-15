@@ -2,11 +2,11 @@
 import { act, cleanup, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { persistSession } from "@/domains/auth/public/session/auth-session-state";
-import type { StudioTeamSnapshot } from "../studio-team-client";
+import type { StudioTeamSnapshot } from "../workspace/team-client";
 import { studioReviewRosterName, useStudioReviewRoster } from "./use-studio-review-roster";
 
 const f = vi.hoisted(() => ({ team: vi.fn() }));
-vi.mock("../studio-team-client", () => ({ getStudioTeam: f.team }));
+vi.mock("../workspace/team-client", () => ({ getStudioTeam: f.team }));
 function team(name = "Current editor", actor = "actor-a", workId = "work-a"): StudioTeamSnapshot {
   return { workId, viewer: { userId: actor, role: "commenter", status: "active", capabilities: {
     view: true, comment: true, edit: false, manageMembers: false, respondInvite: false,

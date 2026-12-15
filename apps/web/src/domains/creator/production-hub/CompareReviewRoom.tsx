@@ -6,7 +6,7 @@ import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useAuthActorId } from "@/domains/auth/public/session/use-auth-actor-id";
 
-import type { StudioCommentActor, StudioCommentsDocument } from "../studio-comments";
+import type { StudioCommentActor, StudioCommentsDocument } from "../review/comments";
 import { CompareReviewEnergyAndBriefCard } from "./CompareReviewEnergyAndBriefCard";
 import { CompareReviewViewer } from "./CompareReviewViewer";
 import { CompareSourcePoolStrip, type ComparePoolStatus } from "./CompareSourcePoolStrip";

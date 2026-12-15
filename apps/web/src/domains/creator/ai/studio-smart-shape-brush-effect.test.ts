@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
 
 import { exportPageToSvg } from "../export/studio-svg-export";
-import { STUDIO_PIXEL_PENCIL_RENDER_MODE } from "../studio-pixel-pencil";
+import { STUDIO_PIXEL_PENCIL_RENDER_MODE } from "../workspace/pixel-pencil";
 import {
   applyStudioSmartShapeBrushEffect,
   resolveStudioSmartShapeBrushEffectAvailability,
   studioSmartShapeBrushOutline,
-} from "../studio-smart-shape-brush-effect";
+} from "../workspace/smart-shape-brush-effect";
 
 import type { DrawEl } from "../studio-element-model";
 

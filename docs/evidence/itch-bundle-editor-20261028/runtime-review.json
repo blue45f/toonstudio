@@ -5,8 +5,8 @@
   "workingTreeCodeSha256": {
     "apps/web/src/domains/creator/catalog/studio-bundle-project-archive.ts": "e9e96518f709feff22b1ab569be2908c97f7269411e359ee317c7148627b72f6",
     "apps/web/src/domains/creator/catalog/studio-bundle-project-archive.test.ts": "52281a66f9b84097598c2ce555eec98bc0db9b1e5282666be6fa8af5c04b2dc0",
-    "apps/web/src/domains/creator/studio-project-archive.ts": "cb6224298db7fbf97c117d7f5fe8d10532e844b72db8e812c6020445d186b19c",
-    "apps/web/src/domains/creator/studio-project-archive-dependencies.ts": "f7324f9afaab9605bd3491bd3aedc8bd3b23020e8349faf854d2851bb5e45b17",
+    "apps/web/src/domains/creator/project/project-archive.ts": "cb6224298db7fbf97c117d7f5fe8d10532e844b72db8e812c6020445d186b19c",
+    "apps/web/src/domains/creator/project/project-archive-dependencies.ts": "f7324f9afaab9605bd3491bd3aedc8bd3b23020e8349faf854d2851bb5e45b17",
     "scripts/verify-creator-bundle-editor.mts": "6ba20bc6c8c58f76c2c05213630b5ac35637910b643e1a8abc655116b08122f1",
     "apps/web/src/domains/creator/studio-project-archive-orchestration-runtime.ts": "c3a872c1d5a1f8927e67f762b3cc617446ad14718b05616fd22fca0ad03d0ad1"
   },

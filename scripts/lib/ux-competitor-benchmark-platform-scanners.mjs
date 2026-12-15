@@ -126,13 +126,13 @@ export function scanAxis6BeginnerOnboardingAiSupport(root) {
 /** 축 7: 올인원 크리에이티브 깊이 */
 export function scanAxis7AllInOneCreativeDepth(root) {
   const photoshopFiles = [
-    "apps/web/src/domains/creator/photoshop-pro/photoshop-layer-fx-compositor.ts",
-    "apps/web/src/domains/creator/photoshop-pro/photoshop-smart-object-stack.ts",
-    "apps/web/src/domains/creator/photoshop-pro/photoshop-camera-raw-channels.ts",
-    "apps/web/src/domains/creator/photoshop-pro/photoshop-retouch-frequency.ts",
-    "apps/web/src/domains/creator/photoshop-pro/PhotoshopProStudioWorkbench.tsx",
+    "apps/web/src/domains/creator/filter/camera-raw-layer-fx/raster-layer-fx-compositor.ts",
+    "apps/web/src/domains/creator/filter/camera-raw-layer-fx/raster-smart-object-stack.ts",
+    "apps/web/src/domains/creator/filter/camera-raw-layer-fx/raster-camera-raw-channels.ts",
+    "apps/web/src/domains/creator/filter/camera-raw-layer-fx/raster-retouch-frequency.ts",
+    "apps/web/src/domains/creator/filter/camera-raw-layer-fx/RasterStudioWorkbench.tsx",
   ];
-  const photoshopHost = readText(root, "apps/web/src/domains/creator/StudioImageAdjustmentsPanel.tsx") ?? "";
+  const photoshopHost = readText(root, "apps/web/src/domains/creator/workspace/StudioImageAdjustmentsPanel.tsx") ?? "";
   const photoshopPresent = photoshopFiles.filter((file) => fileExists(root, file));
   const photoshopWired = photoshopHost.includes("PhotoshopProStudioWorkbench");
 
@@ -160,13 +160,13 @@ export function scanAxis7AllInOneCreativeDepth(root) {
     "apps/web/src/domains/creator/stage-3d-compositor/stage-3d-bg-character-compositor.ts",
     "apps/web/src/domains/creator/stage-3d-compositor/stage-3d-compositor-catalog.ts",
     "apps/web/src/domains/creator/stage-3d-compositor/Studio3dBgCharacterCompositorPanel.tsx",
-    "apps/web/src/domains/creator/studio-3d-pro/kwebtoon-npr-ink-contract.ts",
-    "apps/web/src/domains/creator/studio-3d-pro/cascadeur-designdoll-rig-pro.ts",
-    "apps/web/src/domains/creator/studio-3d-pro/blender-sketchup-vroid-pro-ops.ts",
+    "apps/web/src/domains/creator/scene-3d/dcc-rig-interop/kwebtoon-npr-ink-contract.ts",
+    "apps/web/src/domains/creator/scene-3d/dcc-rig-interop/cascadeur-designdoll-rig.ts",
+    "apps/web/src/domains/creator/scene-3d/dcc-rig-interop/blender-mesh-vroid-ops.ts",
   ];
   const stage3dPresent = stage3dFiles.filter((file) => fileExists(root, file));
   const stage3dWired = (
-    readText(root, "apps/web/src/domains/creator/scene3d/StudioScene3dCutPanel.tsx") ?? ""
+    readText(root, "apps/web/src/domains/creator/scene-3d/core-runtime/StudioScene3dCutPanel.tsx") ?? ""
   ).includes("Studio3dBgCharacterCompositorPanel");
 
   const autoBgCrowdFiles = [
@@ -188,7 +188,7 @@ export function scanAxis7AllInOneCreativeDepth(root) {
       maxPoints: 2.5,
       earnedPoints: round1((photoshopPresent.length / photoshopFiles.length) * 2.0 + (photoshopWired ? 0.5 : 0)),
       evidence: `files=${photoshopPresent.length}/${photoshopFiles.length}, lazyWired=${photoshopWired}`,
-      remediationKo: "apps/web/src/domains/creator/photoshop-pro 5대 모듈과 StudioImageAdjustmentsPanel 지연 연결을 복구하세요.",
+      remediationKo: "apps/web/src/domains/creator/filter/camera-raw-layer-fx 5대 모듈과 StudioImageAdjustmentsPanel 지연 연결을 복구하세요.",
       targetFiles: photoshopFiles,
     }),
     makeCheck({
@@ -230,7 +230,7 @@ export function scanAxis7AllInOneCreativeDepth(root) {
 
 /** 축 8: 스튜디오 분업 OS 완결성 */
 export function scanAxis8StudioDivisionOs(root) {
-  const base = "apps/web/src/domains/creator/production-hub/division-os";
+  const base = "apps/web/src/domains/creator/production-hub/role-division";
   const cutSlicePath = `${base}/cut-slice-partition-stitch.ts`;
   const rbacPath = `${base}/layer-authority-rbac.ts`;
   const adQaPath = `${base}/ad-regulation-qa-engine.ts`;

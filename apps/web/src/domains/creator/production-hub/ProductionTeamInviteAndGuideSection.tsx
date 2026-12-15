@@ -6,7 +6,7 @@ import type { ProductionProjectAggregate } from "@toonstudio/core/production";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
-import { inviteStudioTeamMember, type StudioTeamAssignableRole } from "../studio-team-client";
+import { inviteStudioTeamMember, type StudioTeamAssignableRole } from "../workspace/team-client";
 import type { ProductionProjectAccess } from "./production-dashboard-api";
 import { assignmentStatusLabel, roleTypeLabel } from "./production-labels";
 import { ProductionAvatar, ProductionPill } from "./production-ui";

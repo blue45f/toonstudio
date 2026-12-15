@@ -8,7 +8,7 @@ import {
   removeCanonStateTransition,
   updateCanonStateTransition,
   type CanonStateTransition,
-} from "../studio-canon-state-machine";
+} from "../planning/canon-state-machine";
 
 describe("Studio Canon State Machine", () => {
   function makeTransition(

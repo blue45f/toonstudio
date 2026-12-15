@@ -5,7 +5,7 @@ import { readStudioMToonRuntimeIdentity } from "../mesh-materials/studio-mtoon-r
 import { createStudioUnitCubeMesh, hashStudioEditableMesh } from "../studio-editable-half-edge-mesh";
 import { exportStudioHybridDccMeshGlb } from "../hybrid-dcc/studio-hybrid-dcc-glb-export";
 import { createStudioHybridDccDefaultToonMaterial, hashStudioHybridDccToonMaterial } from "../hybrid-dcc/materials/studio-hybrid-dcc-toon-material";
-import { loadVerifiedStudioBg3dGlbWithThree } from "../studio-background-3d-model";
+import { loadVerifiedStudioBg3dGlbWithThree } from "../workspace/background-3d-model";
 import { sha256HexPortable } from "../studio-sha256";
 
 import { createStudioBg3dGltfLoader } from "./studio-bg3d-gltf-loader";

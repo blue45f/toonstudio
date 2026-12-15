@@ -26,7 +26,7 @@ import {
   STUDIO_FILTER_PACK_KINDS,
   STUDIO_FILTER_PACK_LABELS,
 } from "./filter/studio-filter-pack-registry";
-import { STUDIO_ADJUSTMENT_ENGINE_IDS } from "./studio-adjustment-stack";
+import { STUDIO_ADJUSTMENT_ENGINE_IDS } from "./filter/adjustment-stack";
 import { STUDIO_COMMAND_CATALOG } from "./studio-command-catalog";
 import { buildStudioFilterMenuItems } from "./studio-main-menu-items-filter";
 

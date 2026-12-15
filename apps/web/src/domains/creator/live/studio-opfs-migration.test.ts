@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { createStudioOpfsAssetStore, type StudioOpfsAssetStore } from "../studio-opfs-asset-store";
+import { createStudioOpfsAssetStore, type StudioOpfsAssetStore } from "../storage/opfs-asset-store";
 import {
   createStudioOpfsMemoryFileSystem,
   type StudioOpfsLocalStorageLike,
@@ -17,7 +17,7 @@ import {
   parseStudioOpfsRefValue,
   STUDIO_OPFS_MIGRATION_JOURNAL_KEY,
   studioOpfsRefValue,
-} from "../studio-opfs-migration";
+} from "../storage/opfs-migration";
 
 // ── 도우미 ──────────────────────────────────────────────────────────────
 

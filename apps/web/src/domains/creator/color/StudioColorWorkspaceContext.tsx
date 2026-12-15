@@ -1,7 +1,7 @@
 /* eslint-disable react-refresh/only-export-components -- paired provider and hooks share a scoped UI contract */
-import { rememberSharedStudioRecentColor } from "../studio-recent-colors-bridge";
+import { rememberSharedStudioRecentColor } from "../workspace/recent-colors-bridge";
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { collectStudioDocumentColors } from "../studio-document-colors";
+import { collectStudioDocumentColors } from "../project/document-colors";
 import type { El } from "../studio-element-model";
 import type { StudioColorPopoverPurpose } from "../studio-color-popover-hints";
 

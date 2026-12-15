@@ -5,7 +5,7 @@ import { MemoryRouter } from "react-router-dom";
 import { Bone, BoxGeometry, Group, Mesh, PerspectiveCamera, Quaternion, Scene, Skeleton, SkinnedMesh, Vector3 } from "three";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { createStudioShared3dSceneSession } from "../studio-shared-3d-scene-bridge";
+import { createStudioShared3dSceneSession } from "../workspace/shared-3d-scene-bridge";
 import { createStudioVrmSceneDocument } from "../vrm/studio-vrm-scene-document";
 import { StageDialoguePairBoundary } from "./StageDialoguePairBoundary";
 import { StudioStageDialoguePairPicker } from "./StudioStageDialoguePairPicker";

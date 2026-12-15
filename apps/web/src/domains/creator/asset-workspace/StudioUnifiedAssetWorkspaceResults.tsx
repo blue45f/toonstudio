@@ -8,12 +8,12 @@ import {
 } from "lucide-react";
 
 import { StudioUnifiedAssetPreviewSurface } from "../StudioUnifiedAssetPreviewSurface";
-import { canDragStudioInsertHubEntry } from "../studio-insert-hub-drag";
+import { canDragStudioInsertHubEntry } from "../workspace/insert-hub-drag";
 import { assetWorkspaceText as bi } from "./studio-unified-asset-workspace-model";
 
-import type { StudioInsertHubAssetEntry } from "../studio-insert-hub-model";
-import type { StudioUnifiedAssetItem } from "../studio-unified-asset-catalog";
-import type { StudioUnifiedAssetRichPreview } from "../studio-unified-asset-preview";
+import type { StudioInsertHubAssetEntry } from "../workspace/insert-hub-model";
+import type { StudioUnifiedAssetItem } from "../workspace/unified-asset-catalog";
+import type { StudioUnifiedAssetRichPreview } from "../workspace/unified-asset-preview";
 import type { AssetWorkspaceDensity } from "./studio-unified-asset-workspace-state";
 
 export function StudioUnifiedAssetWorkspaceResults({

@@ -25,7 +25,7 @@ import {
   type StudioBg3dStreetSpec,
 } from "./studio-bg3d-street-builder";
 
-import type { BgPrimitive } from "../studio-background-3d-metadata";
+import type { BgPrimitive } from "../workspace/background-3d-metadata";
 
 const CLASSROOM_SLIDING_DOOR = { style: "sliding-door" } as const;
 const SCHOOL_WINDOW = { style: "window-sliding" } as const;

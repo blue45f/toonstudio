@@ -5,7 +5,7 @@ import { applyLiquifyDisplacement, buildLiquifyDisplacementField } from "../stud
 import type {
   StudioLiquifyWorkerResponseMessage,
   StudioLiquifyWorkerRunMessage,
-} from "../studio-liquify-worker-protocol";
+} from "../filter/liquify-worker-protocol";
 
 interface WorkerScopeHarness {
   onmessage: ((event: MessageEvent<StudioLiquifyWorkerRunMessage>) => void) | null;
@@ -21,7 +21,7 @@ async function loadWorkerHarness(): Promise<{
   vi.stubGlobal("postMessage", vi.fn((message: StudioLiquifyWorkerResponseMessage) => {
     messages.push(message);
   }));
-  await import("../studio-liquify.worker");
+  await import("../filter/liquify.worker");
   return { messages, scope: globalThis as unknown as WorkerScopeHarness };
 }
 

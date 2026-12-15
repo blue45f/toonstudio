@@ -13,7 +13,7 @@ import {
   STUDIO_UI_V2_CHROME_CONSTANTS,
   evaluateCanvasViewportRatio,
   type CanvasViewportRatioCheck,
-} from "../chrome/studio-ui-v2-chrome-contract";
+} from "../chrome/studio-ui-chrome-contract";
 
 export type StudioAdaptiveModeId = "storyboard" | "lineart" | "coloring" | "lettering" | "three-d";
 

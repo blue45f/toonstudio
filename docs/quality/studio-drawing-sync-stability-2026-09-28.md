@@ -61,7 +61,7 @@ UI 검증은 실제 프로덕션 컴포넌트에 로컬 상태 픽스처를 공�
 저장소 루트에서 실행한다. 운영 계정·DB·환경변수는 필요하지 않으며 운영 데이터를 변경하지 않는다. UI 검증은 자체 localhost 개발 서버를 열고 종료 시 정리한다.
 
 ```sh
-pnpm exec vitest run apps/web/src/domains/creator/live apps/web/src/domains/creator/canvas apps/web/src/domains/creator/studio-autosave apps/web/src/domains/creator/studio-page-autosave-runtime.test.ts apps/web/src/domains/creator/StudioDraftOperationSyncAssistant.test.tsx apps/web/src/domains/creator/studio-draft-operation-sync-assistant-model.test.ts scripts/studio-canvas-preview-budget.test.ts --maxWorkers=2
+pnpm exec vitest run apps/web/src/domains/creator/live apps/web/src/domains/creator/canvas apps/web/src/domains/creator/studio-autosave apps/web/src/domains/creator/project/page-autosave-runtime.test.ts apps/web/src/domains/creator/StudioDraftOperationSyncAssistant.test.tsx apps/web/src/domains/creator/studio-draft-operation-sync-assistant-model.test.ts scripts/studio-canvas-preview-budget.test.ts --maxWorkers=2
 pnpm run build:bundle
 TOONSPECTRUM_VERIFY_DIR=/tmp/toonstudio-drawing-browser pnpm exec tsx scripts/verify-studio-collaboration-sync.mts
 TOONSPECTRUM_VERIFY_DIR=/tmp/toonstudio-drawing-ui-browser pnpm exec tsx scripts/verify-studio-drawing-sync-ui.mts

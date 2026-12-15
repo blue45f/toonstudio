@@ -10,11 +10,11 @@ import {
   type WasmGaussianBlurOutput,
   type WasmSdfGapCloseFloodFillOutput,
   type WasmTactileBristleStampOutput,
-} from "../wasm64-runtime/studio-wasm64-drawing-worker-engine";
+} from "../wasm64/core-runtime/studio-wasm64-drawing-worker-engine";
 import {
   getSharedStudioWasm64WorkerCoordinator,
   type StudioWasm64WorkerCoordinator,
-} from "../wasm64-runtime/studio-wasm64-worker-coordinator";
+} from "../wasm64/core-runtime/studio-wasm64-worker-coordinator";
 
 export { DRAWING_TILE_BLEND_MODE };
 

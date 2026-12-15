@@ -17,14 +17,14 @@ import {
   type StudioMenuGroupSpec,
 } from "./studio-main-menu-group-spec";
 import { studioMainMenuItemsFor } from "./studio-main-menu-item-routing";
-import { localizeStudioMainMenuGroups } from "./studio-main-menu-localization";
-import { withDisabledMainMenuReasons } from "./studio-main-menu-unavailable";
+import { localizeStudioMainMenuGroups } from "./workspace/main-menu-localization";
+import { withDisabledMainMenuReasons } from "./workspace/main-menu-unavailable";
 
 import type {
   BuildStudioMainMenuGroupsInput,
   StudioMainMenuItemContext,
 } from "./studio-main-menu-contract";
-import type { StudioMainMenuGroup, StudioMainMenuItem } from "./studio-main-menu-model";
+import type { StudioMainMenuGroup, StudioMainMenuItem } from "./workspace/main-menu-model";
 
 export type {
   BuildStudioMainMenuGroupsInput,

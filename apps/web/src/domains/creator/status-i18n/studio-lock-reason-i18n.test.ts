@@ -101,7 +101,7 @@ describe("studio-lock-reason-i18n 리졸버", () => {
 
 describe("소비 파일 계약", () => {
   const rail = readSource("StudioLeftToolRail.tsx");
-  const shaper = readSource("character-shaper/useCharacterShaperBinding.ts");
+  const shaper = readSource("character-platform/sculpt-workspace/useCharacterShaperBinding.ts");
 
   it("모듈 상수 식별자가 두 소비 파일에서 전부 사라졌다", () => {
     expect(rail).not.toContain("REVIEW_LOCK_REASON");

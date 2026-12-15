@@ -3,7 +3,7 @@ import { useLocation } from "react-router-dom";
 import Link from "@/shared/navigation/router-link";
 import { useI18n } from "@/shared/lib/i18n";
 import { parseReturnContext } from "@/shared/navigation/return-context";
-import { readStudioMarketplaceReturnHref } from "../studio-marketplace-deep-link";
+import { readStudioMarketplaceReturnHref } from "../assets/marketplace-deep-link";
 
 /** A public-path-only return affordance that survives the Market → Studio document reload. */
 export function StudioMarketplaceReturnNotice() {

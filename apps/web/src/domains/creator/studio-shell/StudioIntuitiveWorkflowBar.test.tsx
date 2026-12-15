@@ -9,11 +9,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useI18n } from "@/shared/lib/i18n";
 
-import { scanFloodRegionMask } from "../studio-flood-fill";
+import { scanFloodRegionMask } from "../workspace/flood-fill";
 import {
   attachStudioWasmDrawingToolsFromBytes,
   resetStudioWasmDrawingToolsBridge,
-} from "../wasm64-runtime-bridge/studio-wasm64-drawing-tools-bridge";
+} from "../wasm64/runtime-bridge/studio-wasm64-drawing-tools-bridge";
 import { StudioIntuitiveWorkflowBar } from "./StudioIntuitiveWorkflowBar";
 import { StudioProjectLibraryPage } from "./StudioProjectLibraryPage";
 

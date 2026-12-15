@@ -1,4 +1,4 @@
-import type { WatermarkSettings } from "../studio-watermark";
+import type { WatermarkSettings } from "../publishing/watermark";
 import type { ExportFormat } from "./studio-export";
 
 export type StudioExportBackgroundSummary = "transparent" | "preserve" | "unsupported";

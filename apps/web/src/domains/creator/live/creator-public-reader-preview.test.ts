@@ -4,7 +4,7 @@ import {
   buildCreatorPublicReaderPreviewHref,
   buildCreatorReaderManagementHref,
   resolveCreatorReaderPreviewMode,
-} from "../creator-public-reader-preview";
+} from "../workspace/creator-public-reader-preview";
 
 describe("creator public reader preview", () => {
   it("only ignores authentication when both reader and public-preview modes are explicit", () => {

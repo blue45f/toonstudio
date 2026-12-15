@@ -7,7 +7,7 @@ const memory = vi.hoisted(() => ({
   blobs: new Map<string, Uint8Array>(),
   fail: false,
 }));
-vi.mock("../studio-local-database-runtime", () => ({
+vi.mock("../workspace/local-database-runtime", () => ({
   acquireStudioLocalDatabase: async () => ({
     kvGet: async (_: string, key: string) => memory.pointers.get(key) ?? null,
     kvSet: async (_: string, key: string, value: string) => {
@@ -17,7 +17,7 @@ vi.mock("../studio-local-database-runtime", () => ({
   }),
 }));
 vi.mock("../studio-opfs-filesystem", () => ({ createStudioOpfsNativeFileSystem: () => ({}) }));
-vi.mock("../studio-opfs-asset-store", () => ({
+vi.mock("../storage/opfs-asset-store", () => ({
   createStudioOpfsAssetStore: () => ({
     put: async (bytes: Uint8Array) => {
       const hash = "sha256:" + createHash("sha256").update(bytes).digest("hex");

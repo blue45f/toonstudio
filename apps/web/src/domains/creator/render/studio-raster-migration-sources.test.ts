@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { createBrushStudioV6Program } from "../brush-lab/brush-studio-v6-engine";
-import { createBrushStudioV6MaterialReceipt } from "../brush-lab/brush-studio-v6-material-receipt";
+import { createBrushStudioV6Program } from "../brush/stroke-sandbox/brush-studio-engine";
+import { createBrushStudioV6MaterialReceipt } from "../brush/stroke-sandbox/brush-studio-material-receipt";
 import { studioMaterialBrushBounds } from "../brush/studio-material-brush-runtime";
 import { exportPageToSvg } from "../export/studio-svg-export";
 import {
@@ -9,13 +9,13 @@ import {
   summarizeStudioRasterPreparationSources,
 } from "./studio-raster-edit-preparation";
 
-import type { BrushStudioV6MaterialConfig } from "../brush-lab/brush-studio-v6-material-engine";
+import type { BrushStudioV6MaterialConfig } from "../brush/stroke-sandbox/brush-studio-material-engine";
 import type { DrawEl } from "../studio-element-model";
-import type { StudioVectorReferencePreparedExport } from "../studio-vector-fill-reference";
+import type { StudioVectorReferencePreparedExport } from "../drawing/vector-fill-reference";
 
 // classifier의 판별 규칙이 아니라 집계 경계를 검사한다. 실제 판별은 기존 migration 테스트가 소유한다.
 const contract = vi.hoisted(() => ({ legacy: new WeakSet<object>(), message: "명시 전환이 필요합니다. 원본은 유지됩니다." }));
-vi.mock("../brush-lab/brush-studio-v6-legacy-pigment", () => ({
+vi.mock("../brush/stroke-sandbox/brush-studio-legacy-pigment", () => ({
   requiresLegacyMixboxStrokeMigration: (program: object) => contract.legacy.has(program),
   BrushStudioV6LegacyPigmentMigrationRequiredError: class extends Error {
     constructor() { super(contract.message); }

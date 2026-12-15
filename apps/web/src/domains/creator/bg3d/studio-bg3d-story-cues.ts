@@ -1,5 +1,5 @@
 import type { StorySceneCue } from "../scene-3d/story-scene-cues";
-import type { BgPrimitive } from "../studio-background-3d-metadata";
+import type { BgPrimitive } from "../workspace/background-3d-metadata";
 import { computeTdCameraCompositionTransform } from "../scene-3d/studio-3d-character-studio-suite";
 import {
   buildStudioCharacterComposition, createStudioCharacterCompositionDraft, resolveStudioCharacterCamera,

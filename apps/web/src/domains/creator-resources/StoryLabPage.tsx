@@ -7,7 +7,7 @@ import {
   buildStoryLabWorksheetFromIdea,
   type AiBlueprintToneId,
 } from "@/domains/creator/public/ai-quick-blueprint";
-import { stagePendingStudioScriptSeed } from "@/domains/creator/public/fresh-ideas-bridges";
+import { stagePendingStudioScriptSeed } from "@/domains/creator/public/editorial-remix-bridges";
 import { useI18n } from "@/shared/lib/i18n";
 
 import { RESOURCE_BUTTON, RESOURCE_INPUT } from "./navigation";

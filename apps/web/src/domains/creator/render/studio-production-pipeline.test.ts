@@ -4,7 +4,7 @@ import {
   analyzeStudioProductionPipeline,
   suggestNextStudioProductionTasks,
   type StudioProductionTask,
-} from "../studio-production-pipeline";
+} from "../workspace/production-pipeline";
 
 const TASKS: readonly StudioProductionTask[] = [
   {

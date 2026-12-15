@@ -12,7 +12,7 @@ import {
 import {
   STUDIO_SCENE_IDENTITY_DOCUMENT_TRANSFORM,
   type StudioSceneDocumentTransform,
-} from "../studio-scene-provider";
+} from "../workspace/scene-provider";
 
 import {
   documentIdsOwnedByVectorIslands,

@@ -7,7 +7,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { createStudioUnitCubeMesh } from "../studio-editable-half-edge-mesh";
-import { disposeStudioOcctWorker } from "../studio-occt-worker-client";
+import { disposeStudioOcctWorker } from "../workspace/occt-worker-client";
 
 import { StudioHybridDccPanel } from "./StudioHybridDccPanel";
 import * as fileIo from "./studio-hybrid-dcc-file-io";
@@ -17,7 +17,7 @@ import { unpackWorkfileWorkspace, type WorkfileRequest, type WorkfileResponse } 
 import type {
   StudioOcctWorkerRequest,
   StudioOcctWorkerResponse,
-} from "../studio-occt-worker-protocol";
+} from "../workspace/occt-worker-protocol";
 
 /**
  * Deterministic browser transport for this UI integration gate. The dedicated

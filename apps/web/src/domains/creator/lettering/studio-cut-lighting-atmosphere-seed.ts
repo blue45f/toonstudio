@@ -19,8 +19,8 @@ import {
   radialGradientGeometry,
   type GradientStop,
   type StudioGradientSpec,
-} from "../studio-gradient-engine";
-import { isEffectivelyLocked } from "../studio-layers";
+} from "../workspace/gradient-engine";
+import { isEffectivelyLocked } from "../layer/layers";
 import {
   DEFAULT_KONVA_CANVAS_WIDTH_PX,
   type ViewportSafeRect,

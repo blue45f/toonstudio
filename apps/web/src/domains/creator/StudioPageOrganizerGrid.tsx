@@ -8,10 +8,10 @@ import type {
 } from "react";
 
 import { pageDisplayName } from "./studio-page-meta";
-import { shotTagBadgeText, shotTagBadgeTitle } from "./studio-panel-shot-tags";
+import { shotTagBadgeText, shotTagBadgeTitle } from "./canvas/panel-shot-tags";
 
-import type { StudioPageOrganizerEntry } from "./studio-page-organizer";
-import type { PageState } from "./studio-page-state";
+import type { StudioPageOrganizerEntry } from "./project/page-organizer";
+import type { PageState } from "./project/page-state";
 
 import { cn } from "@/shared/lib/utils";
 

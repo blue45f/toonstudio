@@ -3,8 +3,8 @@ import { StrictMode } from "react";
 import { MemoryRouter, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createStudioProject, readStudioProjectLibrary } from "../studio-project-library-store";
-import { readStudioProjectDocuments } from "../studio-project-document-store";
+import { createStudioProject, readStudioProjectLibrary } from "../project/project-library-store";
+import { readStudioProjectDocuments } from "../project/project-document-store";
 import { StudioQuickStart } from "./StudioQuickStart";
 
 function LocationProbe() {

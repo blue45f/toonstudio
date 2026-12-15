@@ -3,10 +3,10 @@ import { cleanup, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MemoryRouter } from "react-router-dom";
 
-import { createStudioAudiencePolicy, audiencePolicyStorageKey } from "../studio-audience-policy";
-import { createStudioIpOpportunityDocument, ipOpportunityStorageKey } from "../studio-ip-opportunity";
-import { createStudioStaffingBrief, staffingBriefStorageKey } from "../studio-staffing";
-import { createStudioStoryDevelopmentDocument, storyDevelopmentStorageKey } from "../studio-story-adaptation";
+import { createStudioAudiencePolicy, audiencePolicyStorageKey } from "../workspace/audience-policy";
+import { createStudioIpOpportunityDocument, ipOpportunityStorageKey } from "../workspace/ip-opportunity";
+import { createStudioStaffingBrief, staffingBriefStorageKey } from "../workspace/staffing";
+import { createStudioStoryDevelopmentDocument, storyDevelopmentStorageKey } from "../planning/story-adaptation";
 import { StudioAudiencePolicyPanel } from "./StudioAudiencePolicyPanel";
 import { StudioIpOpportunityPanel } from "./StudioIpOpportunityPanel";
 import { StudioStaffingSourcingPanel } from "./StudioStaffingSourcingPanel";

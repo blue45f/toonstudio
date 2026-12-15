@@ -52,7 +52,7 @@ import {
   type NovelParseResult,
   type NovelScriptDraft,
   type NovelSpeakerSource,
-} from "./studio-novel-convert";
+} from "./workspace/novel-convert";
 import type { StudioWriterRoomDocument } from "./studio-writer-room";
 
 export interface StudioNovelConvertCharacterRef {

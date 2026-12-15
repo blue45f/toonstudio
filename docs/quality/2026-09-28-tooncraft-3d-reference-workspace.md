@@ -32,11 +32,11 @@
 ```sh
 pnpm harness:verify
 pnpm exec vitest run \
-  apps/web/src/domains/creator/character-shaper/StudioCharacterShaperDialog.test.tsx \
-  apps/web/src/domains/creator/character-shaper/CharacterShaperOutputDock.test.tsx \
-  apps/web/src/domains/creator/character-shaper/CharacterShaperSummaryBar.test.tsx \
-  apps/web/src/domains/creator/character-shaper/CharacterShaperShelf.test.tsx \
-  apps/web/src/domains/creator/character-shaper/character-shaper-reference-model.test.ts \
+  apps/web/src/domains/creator/character-platform/sculpt-workspace/StudioCharacterSculptDialog.test.tsx \
+  apps/web/src/domains/creator/character-platform/sculpt-workspace/CharacterSculptOutputDock.test.tsx \
+  apps/web/src/domains/creator/character-platform/sculpt-workspace/CharacterSculptSummaryBar.test.tsx \
+  apps/web/src/domains/creator/character-platform/sculpt-workspace/CharacterSculptShelf.test.tsx \
+  apps/web/src/domains/creator/character-platform/sculpt-workspace/character-sculpt-reference-model.test.ts \
   apps/web/src/domains/creator/bg3d/StudioBg3dEditorModal.compositor.test.tsx \
   apps/web/src/domains/creator/bg3d/StudioBg3dProfessionalWorkspace.test.tsx --maxWorkers=1
 pnpm exec playwright test --config playwright.studio-3d-reference.config.ts

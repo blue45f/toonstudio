@@ -18,19 +18,19 @@ import {
   STUDIO_ADVANCED_RULER_MAX_COUNT,
   type StudioAdvancedRuler,
   type StudioAdvancedRulerDocument,
-} from "./studio-advanced-ruler-document";
+} from "./workspace/advanced-ruler-document";
 import {
   STUDIO_GUIDE_RULER_MAX_SPACING,
   STUDIO_GUIDE_RULER_MIN_SPACING,
-} from "./studio-advanced-ruler-guide-snap";
+} from "./workspace/advanced-ruler-guide-snap";
 import {
   STUDIO_FISHEYE_MAX_FOV_DEG,
   STUDIO_FISHEYE_MAX_STRENGTH,
   STUDIO_FISHEYE_MIN_FOV_DEG,
   STUDIO_FISHEYE_MIN_RADIUS,
   STUDIO_FISHEYE_MIN_STRENGTH,
-} from "./studio-fisheye-ruler";
-import { NODE_EDIT_VECTOR_SURGERY_TOOLS } from "./studio-node-edit";
+} from "./workspace/fisheye-ruler";
+import { NODE_EDIT_VECTOR_SURGERY_TOOLS } from "./workspace/node-edit";
 import {
   StudioCoordinateInput,
   StudioPanelChip,
@@ -54,7 +54,7 @@ const StudioVectorSurgeryInteractiveSection = lazyRetry(
 
 const LazyMangaRulersEffectLinesPanel = lazyRetry(
   () =>
-    import("./rulers-pro/StudioMangaRulersEffectLinesPanel").then((m) => ({
+    import("./drawing/perspective-effect-rulers/StudioMangaRulersEffectLinesPanel").then((m) => ({
       default: m.StudioMangaRulersEffectLinesPanel,
     })),
   "StudioMangaRulersEffectLinesPanel",

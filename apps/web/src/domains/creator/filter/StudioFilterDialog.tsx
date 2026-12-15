@@ -24,7 +24,7 @@ import {
   normalizeStudioEffectFavoriteState,
   toggleStudioEffectFavorite,
   type StudioEffectFavoriteState,
-} from "../studio-effect-favorites";
+} from "../workspace/effect-favorites";
 import {
   STUDIO_EASE,
   STUDIO_FOCUS_RING,
@@ -34,9 +34,9 @@ import {
   acquireProductStudioUiPreferencesRepository,
   type StudioUiPreferencesRepository,
 } from "../studio-ui-preferences-sqlite";
-import { StudioCurvePanel } from "../StudioCurvePanel";
-import { useStudioHistogramSource } from "../useStudioHistogramSource";
-import { useStudioModalSheet } from "../useStudioModalSheet";
+import { StudioCurvePanel } from "../workspace/StudioCurvePanel";
+import { useStudioHistogramSource } from "../workspace/useStudioHistogramSource";
+import { useStudioModalSheet } from "../workspace/useStudioModalSheet";
 
 import {
   STUDIO_FILTER_DIALOG_CATALOG,
@@ -79,8 +79,8 @@ import { isStudioFilterUnionWaveKind } from "./studio-filter-union-wave";
 import { frozenStatus4Text } from "../studio-media-poser-status-i18n";
 
 import type { ImageFilterFields } from "../render/studio-konva-filter-fields";
-import type { CurvePoint, CurveRgbChannels } from "../studio-curves";
-import type { StudioSelectionFilterMaskScope } from "../studio-selection-filter-mask-transaction";
+import type { CurvePoint, CurveRgbChannels } from "../workspace/curves";
+import type { StudioSelectionFilterMaskScope } from "../selection/selection-filter-mask-transaction";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { cn } from "@/shared/lib/utils";

@@ -9,7 +9,7 @@
  *    24~36 파츠의 다관절 3D 캐릭터 조형 블록아웃을 바닥(y=0) 정렬로 즉시 생성한다.
  */
 
-import type { BgPrimitive, BgPrimitiveKind } from "../studio-background-3d-metadata";
+import type { BgPrimitive, BgPrimitiveKind } from "../workspace/background-3d-metadata";
 import type { FreshIdeaLensRemix } from "./studio-bg3d-five-lens-verify-ai";
 import { estimateStudioBg3dProceduralParts } from "./studio-bg3d-procedural-budgets";
 

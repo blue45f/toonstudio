@@ -7,7 +7,7 @@ import {
   resetStudioDestructiveActionLedger,
   setStudioDestructiveConfirmPresenter,
   type StudioDestructiveActionRequest,
-} from "../studio-destructive-action-preview";
+} from "../workspace/destructive-action-preview";
 
 import { STUDIO_MANNEQUIN_DEFAULT_BODY_PARAMS, buildStudioMannequinSpec } from "./studio-mannequin-model";
 import { STUDIO_MANNEQUIN_DEFAULT_LIGHTING_PLAN } from "./studio-mannequin-lighting";

@@ -9,14 +9,14 @@ import {
   isRecommendedStudio2dScene,
   studio2dDisplayName,
   studio2dResolutionLabel,
-} from "./studio-2d-asset-quality";
-import { currentStudio2dPreview, studio2dImageSource, studio2dSceneIdentity } from "./studio-2d-image-source";
-import { Studio2dContentFilters } from "./Studio2dContentFilters";
+} from "./workspace/studio-2d-asset-quality";
+import { currentStudio2dPreview, studio2dImageSource, studio2dSceneIdentity } from "./workspace/studio-2d-image-source";
+import { Studio2dContentFilters } from "./workspace/Studio2dContentFilters";
 import { Studio2dScenePreview } from "./Studio2dScenePreview";
-import { StudioSurfaceState } from "./StudioSurfaceState";
-import { useStudio2dImageReadiness } from "./useStudio2dImageReadiness";
+import { StudioSurfaceState } from "./workspace/StudioSurfaceState";
+import { useStudio2dImageReadiness } from "./workspace/useStudio2dImageReadiness";
 
-import type { Studio2dEnvironment, Studio2dOrientation, Studio2dQualityFilter, Studio2dScene, Studio2dSort, Studio2dTimeOfDay } from "./studio-2d-asset-quality";
+import type { Studio2dEnvironment, Studio2dOrientation, Studio2dQualityFilter, Studio2dScene, Studio2dSort, Studio2dTimeOfDay } from "./workspace/studio-2d-asset-quality";
 
 import { cn } from "@/shared/lib/utils";
 

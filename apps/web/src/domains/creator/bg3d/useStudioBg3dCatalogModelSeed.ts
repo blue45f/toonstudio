@@ -26,7 +26,7 @@ export function useStudioBg3dCatalogModelSeed({ sourceId, ready, sessionKey, imp
     const { signal } = controller;
     void (async () => {
       try {
-        const { findStudioBg3dModelInsertBySourceId } = await import("../studio-object-insert-catalog");
+        const { findStudioBg3dModelInsertBySourceId } = await import("../workspace/object-insert-catalog");
         if (signal.aborted) return;
         const item = findStudioBg3dModelInsertBySourceId(sourceId);
         if (!item?.assetUrl || !item.assetLicense) {

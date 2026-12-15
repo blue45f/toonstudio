@@ -1,4 +1,4 @@
-import { StudioBg3dV11UpperRoomAssemblerPanel } from "./StudioBg3dV11UpperRoomAssemblerPanel";
+import { StudioBg3dV11UpperRoomAssemblerPanel } from "./StudioBg3dUpperRoomAssemblerPanel";
 import { useT } from "@/shared/lib/i18n";
 import {
   Box,
@@ -23,7 +23,7 @@ import {
   parseSketchUpArrayInput,
   type SketchUpArrayPlacement,
   type SketchUpVec2,
-} from "./studio-bg3d-sketchup-direct-modeling";
+} from "./studio-bg3d-mesh-direct-modeling";
 import {
   clipConstructionLineToBounds,
   createSketchUpDimension3D,
@@ -32,21 +32,21 @@ import {
   intersectTrianglesWithSketchUpSectionPlane,
   parseSketchUpProtractorInput,
   type StudioSketchUpSectionPlane3D,
-} from "./studio-bg3d-sketchup-guides-sections-dimensions";
+} from "./studio-bg3d-mesh-guides-sections-dimensions";
 import {
   DEFAULT_SKETCHUP_SHADOW_INFO,
   applySketchUpShadowSettingsToLighting,
   exportSketchUpSceneToMultiCadFormat,
   type SketchUpExportFormat,
   type SketchUpShadowInfoConfig,
-} from "./studio-bg3d-sketchup-shadow-and-exporter";
+} from "./studio-bg3d-mesh-shadow-and-exporter";
 import {
   STUDIO_SKETCHUP_STYLE_PRESETS,
   filterSketchUpDrawableEdges,
   resolveSketchUpStyleToBg3dSettings,
   solveSketchUpFourPinHomography,
   type SketchUpStyleConfig,
-} from "./studio-bg3d-sketchup-styles-uv-engine";
+} from "./studio-bg3d-mesh-styles-uv-engine";
 import type { StudioBg3dWorkbenchHostPorts } from "./studio-bg3d-workbench-host-ports";
 import { StudioBg3dSceneGlbExportPanel } from "./StudioBg3dSceneGlbExportPanel";
 import { StudioBg3dPrimitiveEditLauncher } from "./StudioBg3dPrimitiveEditLauncher";

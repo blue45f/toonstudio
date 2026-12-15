@@ -3,12 +3,12 @@ import {
   resolveStudioHokusaiProductLiveAdmission,
   type StudioHokusaiProductLivePresetId,
 } from "./brush/studio-brush-backend-quality-policy";
-import { studioLivingInkAdmitsBrush } from "./studio-living-ink-brush-admission";
-import { loadStudioPixelEditBrushRuntime } from "./studio-page-editor-runtime-loaders";
+import { studioLivingInkAdmitsBrush } from "./brush/living-ink-brush-admission";
+import { loadStudioPixelEditBrushRuntime } from "./project/page-editor-runtime-loaders";
 
 import type { StudioHokusaiLiveSampleLike } from "./render/studio-hokusai-live-brush-protocol";
 import type { DrawEl, El } from "./studio-element-model";
-import type { StudioLivingInkAuthoritativeSample } from "./studio-living-ink-studio-coordinator";
+import type { StudioLivingInkAuthoritativeSample } from "./brush/living-ink-studio-coordinator";
 
 
 import { isStudioInkInputContractV2 } from "@/shared/lib/studio-ink-input-contract";
@@ -17,7 +17,7 @@ type StudioUiPreferencesSqliteModule =
   typeof import("./studio-ui-preferences-sqlite");
 
 type StudioWatermarkPreferencesSqliteModule =
-  typeof import("./studio-watermark-preferences-sqlite");
+  typeof import("./publishing/watermark-preferences-sqlite");
 
 let studioUiPreferencesSqliteModulePromise:
   | Promise<StudioUiPreferencesSqliteModule>
@@ -42,7 +42,7 @@ export async function acquireProductStudioUiPreferencesRepository() {
 
 export function loadStudioWatermarkPreferencesSqliteModule():
   Promise<StudioWatermarkPreferencesSqliteModule> {
-  studioWatermarkPreferencesSqliteModulePromise ??= import("./studio-watermark-preferences-sqlite"
+  studioWatermarkPreferencesSqliteModulePromise ??= import("./publishing/watermark-preferences-sqlite"
   );
   studioWatermarkPreferencesSqliteModulePromise.catch(() => {
     studioWatermarkPreferencesSqliteModulePromise = null;
@@ -219,7 +219,7 @@ export async function encodeStudioPixelEditResultPng(
 }
 
 export async function yieldStudioPixelEditMainThread(): Promise<void> {
-  const { yieldStudioMainThread } = await import("./studio-pixel-edit-async");
+  const { yieldStudioMainThread } = await import("./workspace/pixel-edit-async");
   return yieldStudioMainThread();
 }
 

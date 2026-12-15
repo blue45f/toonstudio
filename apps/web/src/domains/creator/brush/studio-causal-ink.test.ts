@@ -15,7 +15,7 @@ import {
   shouldAppendStudioCausalInkSample,
   startStudioResidualInk,
   STUDIO_CAUSAL_INK_DEFAULT_PRESSURE,
-} from "../studio-causal-ink";
+} from "../workspace/causal-ink";
 
 function expectDabsClose(
   actual: readonly { x: number; y: number; pressure: number; radius: number }[],

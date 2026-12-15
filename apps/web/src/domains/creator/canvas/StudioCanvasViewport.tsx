@@ -5,7 +5,7 @@ import { useStudioDocumentGuide } from "../reader-preview/StudioDocumentGuideCon
 import { studioPageCanvasWidth } from "./studio-page-canvas-size";
 import { studioUiDensityAllows } from "../studio-ui-density";
 import { useStudioDrawingClarity } from "../studio-cuttoon-editor/StudioDrawingClarityContext";
-import { StudioColorBlindFilterDefs } from "../StudioColorBlindPreview";
+import { StudioColorBlindFilterDefs } from "../color/StudioColorBlindPreview";
 
 import { StudioCanvasInputNotice } from "./StudioCanvasInputNotice";
 import { studioCanvasInputBusy } from "./studio-canvas-input-status";

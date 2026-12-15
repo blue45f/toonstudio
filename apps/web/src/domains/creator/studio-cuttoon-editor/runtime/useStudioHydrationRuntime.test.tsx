@@ -3,7 +3,7 @@ import { act, renderHook } from "@testing-library/react";
 import { StrictMode } from "react";
 import { afterEach, expect, it, vi } from "vitest";
 
-import { StudioWorkAssetHydrator } from "../../studio-work-asset-hydrator";
+import { StudioWorkAssetHydrator } from "../../project/work-asset-hydrator";
 import { useStudioHydrationRuntime } from "./useStudioHydrationRuntime";
 
 afterEach(() => { vi.restoreAllMocks(); });

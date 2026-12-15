@@ -39,7 +39,7 @@ import {
   PAID_OPERATIONS_SETTING_STORE,
   type PaidOperationsSettingStore,
 } from "../membership-wallet/paid-operations-gate";
-import { createHyper3dRodinProvider } from "./studio-hyper3d-rodin-provider";
+import { createHyper3dRodinProvider } from "./studio-rodin-3d-rodin-provider";
 import { cancelStudio3dRemoteJob } from "./studio-3d-remote-cancellation";
 import {
   STUDIO_3D_GENERATION_PROVIDER_CONTRACT_VERSION,

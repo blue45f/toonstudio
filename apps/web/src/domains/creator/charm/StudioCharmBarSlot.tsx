@@ -25,7 +25,7 @@ import { useBilingualI18nRevision } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
 import { STUDIO_CANVAS_WIDTH } from "../canvas/studio-canvas-constants";
-import { STUDIO_FLOATING_SURFACE_LAYOUT_VERSION } from "../studio-floating-surface";
+import { STUDIO_FLOATING_SURFACE_LAYOUT_VERSION } from "../inspector/floating-surface";
 import { STUDIO_FOCUS_RING } from "../studio-panel-ui";
 import { StudioWorkspaceRegion } from "../StudioWorkspaceRegion";
 import { getStudioCharmBarStore, type StudioCharmBarStore } from "./studio-charm-bar-store";

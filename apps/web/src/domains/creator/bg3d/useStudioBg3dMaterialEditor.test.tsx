@@ -5,7 +5,7 @@ import { act, cleanup, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as THREE from "three";
 import type { StudioBg3dMaterialImage } from "../contracts/studio-bg3d-material-editing";
-import { createStudioBg3dEditableThreeClone, type BgCustomModelInstance } from "../studio-background-3d-model";
+import { createStudioBg3dEditableThreeClone, type BgCustomModelInstance } from "../workspace/background-3d-model";
 import { createSceneGlbFixture, disposeSceneGlbFixtures } from "./studio-bg3d-scene-glb.test-fixture";
 import { adaptStudioBg3dRuntimeToDocument } from "./studio-bg3d-scene-runtime";
 import { normalizeStudioBg3dSceneDocument } from "./studio-bg3d-scene-document";

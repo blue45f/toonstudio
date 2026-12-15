@@ -16,7 +16,7 @@ import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
-import type { ProductionTask } from "../studio-production/studio-production-workspace";
+import type { ProductionTask } from "../production-workflow/studio-production-workspace";
 import {
   collectOpenPinTasks,
   summarizePinTasks,

@@ -156,7 +156,7 @@ describe("Studio BG3D Magic production proof boundary", () => {
       "../StudioInspectorAside.tsx",
       "../StudioLazyPanelStack.tsx",
       "../StudioThreeDPreviewPanelStack.tsx",
-      "../studio-background-3d-loader.ts",
+      "../workspace/background-3d-loader.ts",
       "../studio-page-lazy-ui.ts",
     ] as const;
 

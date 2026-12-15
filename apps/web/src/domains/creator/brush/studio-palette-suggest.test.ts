@@ -7,7 +7,7 @@ import {
   PALETTE_SUGGEST_MAX_PARSED,
   PALETTE_SUGGEST_MIN_COLORS,
   parsePaletteSuggestResponse,
-} from "../studio-palette-suggest";
+} from "../color/palette-suggest";
 
 describe("buildPaletteSuggestPrompt", () => {
   it("trims the mood text into the user message and mentions the color count range", () => {

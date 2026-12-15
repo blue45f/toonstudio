@@ -131,7 +131,7 @@ async function installBridge(
             /\/assets\/studio-autosave-sqlite-store-[A-Za-z0-9_-]+\.js(?:\?.*)?$/u.test(url)
           ) ?? null;
           if (!found && urls.some((url) => url.includes("/@vite/client"))) {
-            found = new URL("/src/domains/creator/studio-autosave-sqlite-store.ts", window.location.origin).href;
+            found = new URL("/src/domains/creator/storage/autosave-sqlite-store.ts", window.location.origin).href;
           }
           if (!found) {
             const editorUrl = urls.find((url) =>
@@ -184,7 +184,7 @@ async function installBridge(
           ) ?? null;
           if (!found && resourceUrls.some((url) => url.includes("/@vite/client"))) {
             found = new URL(
-              "/src/domains/creator/studio-autosave-opfs-session.ts",
+              "/src/domains/creator/storage/autosave-opfs-session.ts",
               window.location.origin,
             ).href;
           }

@@ -2,8 +2,8 @@ import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
-import { useStudioBottomSheetGesture } from "../useStudioBottomSheetGesture";
-import type { StudioMainMenuGroup } from "../studio-main-menu-model";
+import { useStudioBottomSheetGesture } from "../workspace/useStudioBottomSheetGesture";
+import type { StudioMainMenuGroup } from "../workspace/main-menu-model";
 import { StudioDrawingDocumentPanelBody } from "./StudioDrawingDocumentPopover";
 import { StudioDrawingDocumentIdentity } from "./StudioDrawingDocumentIdentity";
 import type { StudioDrawingDocumentPopoverSession, StudioDrawingDocumentStageAction } from "./StudioDrawingDocumentPopover";

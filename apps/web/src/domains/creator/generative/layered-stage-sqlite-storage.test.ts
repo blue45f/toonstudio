@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { useApp } from "@/shared/lib/store";
-import { StudioLocalDatabaseCommitOutcomeUnknownError } from "../studio-local-database-commit-outcome";
+import { StudioLocalDatabaseCommitOutcomeUnknownError } from "../workspace/local-database-commit-outcome";
 import { createInitialWorkbenchState, type WorkbenchDocumentState } from "./layered-stage-canvas-engine";
 import { deviceCompareAndSet, layeredTestAssets, layeredTestDatabase, layeredTestFiles } from "./__tests__/layered-stage-storage-fixture";
 import { LAYERED_WORKBENCH_NAMESPACE } from "./layered-stage-storage-authority";

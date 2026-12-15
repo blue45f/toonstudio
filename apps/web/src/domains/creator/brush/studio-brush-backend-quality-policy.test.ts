@@ -9,7 +9,7 @@ import {
 import {
   STUDIO_HOKUSAI_WORKER_ADAPTER_VERSION,
 } from "../render/studio-hokusai-natural-media-worker-protocol";
-import { BRUSH_PRESETS } from "../studio-brush";
+import { BRUSH_PRESETS } from "./brush";
 
 import {
   STUDIO_BRUSH_BACKEND_FAMILY_POLICIES,

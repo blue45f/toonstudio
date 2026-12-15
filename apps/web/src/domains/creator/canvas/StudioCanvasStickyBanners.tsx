@@ -12,7 +12,7 @@ import { StudioLiveCollaborationQuickControls } from "../live/StudioLiveCollabor
 import { StudioOfflineOwnerPreview } from "../offline/StudioOfflineOwnerPreview";
 import { creatorWorkHref } from "../publishing/showcase-links";
 import { StudioLivePresenceDockConnected } from "../studio-page-lazy-ui";
-import { adoptMissingPage } from "../studio-pages";
+import { adoptMissingPage } from "../workspace/pages";
 import { StudioChromePortal } from "../studio-shell/StudioDocumentChromeSlot";
 import {
   stepStudioViewZoom,
@@ -22,8 +22,8 @@ import {
   deriveStudioViewBaseScale,
   resolveStudioViewMagnificationBounds,
   studioUserZoomForMagnification,
-} from "../studio-view-workspace";
-import { StudioViewToolsHud } from "../studio-view-tools-hud-loader";
+} from "../workspace/view-workspace";
+import { StudioViewToolsHud } from "../workspace/view-tools-hud-loader";
 
 import { studioCanvasDropRejectHint } from "./studio-canvas-drop-feedback";
 import { localizeText } from "./studio-canvas-viewport-primitives";
@@ -31,8 +31,8 @@ import { StudioCanvasCollaborationDisclosure } from "./StudioCanvasCollaboration
 
 import "../status-i18n/studio-brush-canvas-status-i18n-core";
 
-import type { Tool } from "../studio-editor-tool-model";
-import type { PageState } from "../studio-page-state";
+import type { Tool } from "../workspace/editor-tool-model";
+import type { PageState } from "../project/page-state";
 import type { NavigateFunction } from "react-router-dom";
 
 /**

@@ -19,8 +19,8 @@ import {
   type StudioKeyValueSqlCompareAndRestoreEntry,
   type StudioLocalDatabase,
   type StudioSqlCompareAndRestoreResult,
-} from "../studio-local-database";
-import { acquireStudioLocalDatabase } from "../studio-local-database-runtime";
+} from "../workspace/local-database";
+import { acquireStudioLocalDatabase } from "../workspace/local-database-runtime";
 
 import {
   BRUSH_LIBRARY_KEY,
@@ -45,7 +45,7 @@ import {
 } from "./studio-brush-library-repository";
 import { STUDIO_BRUSH_RUNTIME_CONTRACT } from "./studio-brush-runtime-contract";
 
-import type { StudioBrushRenderFamily } from "../studio-brush";
+import type { StudioBrushRenderFamily } from "./brush";
 
 export const BRUSH_LIBRARY_LEGACY_MIGRATION_NAMESPACE =
   "studio-brush-library-migrations";

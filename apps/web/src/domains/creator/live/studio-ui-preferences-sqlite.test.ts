@@ -5,20 +5,20 @@ import {
   createStudioCharmId,
   normalizeStudioCharmBarState,
 } from "../charm/studio-charm-model";
-import { DEFAULT_STUDIO_ADVANCED_FILL_SETTINGS } from "../studio-advanced-fill-settings";
+import { DEFAULT_STUDIO_ADVANCED_FILL_SETTINGS } from "../fill/advanced-fill-settings";
 import { defaultStudioAppSettings } from "../studio-app-settings";
 import {
   createStudioAssetFavoriteId,
   normalizeStudioAssetFavoriteState,
-} from "../studio-asset-favorites";
-import { createStudioEffectId } from "../studio-effect-favorites";
+} from "../assets/asset-favorites";
+import { createStudioEffectId } from "../workspace/effect-favorites";
 import {
   STUDIO_PAGE_PREVIEW_SIZE_VALUES,
   createStudioUiPreferencesRepository,
   normalizeStudioPagePreviewSize,
 } from "../studio-ui-preferences-sqlite";
 
-import type { StudioAsyncKeyValueStore } from "../studio-local-database";
+import type { StudioAsyncKeyValueStore } from "../workspace/local-database";
 
 function memoryStore(initial: Readonly<Record<string, string>> = {}): {
   readonly values: Map<string, string>;

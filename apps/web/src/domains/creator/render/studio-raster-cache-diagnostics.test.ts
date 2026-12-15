@@ -181,8 +181,8 @@ describe("개발 환경 래스터 캐시 관측", () => {
 
 describe.each(["clip", "blend"] as const)("%s 그룹의 관측 비간섭", (kind) => {
   async function mountCacheGroup() {
-    const { ClipMaskGroup } = await import("../ClipMaskGroup");
-    const { BlendIsolationGroup } = await import("../BlendIsolationGroup");
+    const { ClipMaskGroup } = await import("../workspace/ClipMaskGroup");
+    const { BlendIsolationGroup } = await import("../workspace/BlendIsolationGroup");
     const CacheGroup = kind === "clip" ? ClipMaskGroup : BlendIsolationGroup;
     CacheGroup({ cacheKey: "비공개-cache-key", composite: "multiply", children: null });
     return components.effects.map((effect) => effect()).filter((cleanup): cleanup is () => void => typeof cleanup === "function");

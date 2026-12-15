@@ -18,7 +18,7 @@ import {
 import type {
   StudioProductionWorkspaceError,
   StudioProductionWorkspaceErrorCode,
-} from "../studio-production/studio-production-workspace-error";
+} from "../production-workflow/studio-production-workspace-error";
 
 function resolveProducerError(
   key: string,

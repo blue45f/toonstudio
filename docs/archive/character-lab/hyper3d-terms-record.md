@@ -118,7 +118,7 @@
 
 ## 7. 생성 기록
 
-**전체 기록은 `tools/blender/character_kit/hyper3d_generations.json`이다**(2026-10-11 현재 110건: 생성 67건 + BANG 분리 43건; id·프롬프트·BANG 지시문·원본 SHA-256·결과 판정). 아래 표는 그 가운데 최초 파일럿 4건의 상세이고, 이후 건은 다음이 다르다.
+**전체 기록은 `tools/blender/character_kit/rodin_3d_generations.json`이다**(2026-10-11 현재 110건: 생성 67건 + BANG 분리 43건; id·프롬프트·BANG 지시문·원본 SHA-256·결과 판정). 아래 표는 그 가운데 최초 파일럿 4건의 상세이고, 이후 건은 다음이 다르다.
 
 - 등급: `tier=Gen-2.5-High`(`quality_override` 3,000~40,000), `mesh_mode=Raw`. 전신 한 벌·흉상을 BANG(`rodin_generate_bang`)으로 분리해 파츠를 얻었다.
 - **참조 이미지(2026-10-11 이후 T-포즈 상의 4건 `g11-*-proxy`)**: Rodin은 글 프롬프트의 T-포즈를 따르지 않아, 베이스 T-포즈 몸에 프록시 상의·바지를 입힌 정면 렌더(`tools/blender/character_kit/proxy_reference.py`가 베이스 메시를 그린 자체 렌더 1장)를 `rodin_create_uploads` 사전서명 PUT으로 올려 `reference_upload_ids`로 줬다. **입력 이미지는 이 저장소 자체 산출물뿐**이며 외부 이미지·다른 모델의 출력은 쓰지 않았다(약관의 "내가 권리를 가진 입력" 요건). 항목에는 `referenceImages`에 입력 설명을 적었다.
@@ -259,7 +259,7 @@
 
 1. **메시 통계 대조**: 제외 전 `kit.json`(커밋 `0c17d71d0`)의 여성 파생 변형 스펙(LOD별 정점·삼각형 수, 파일 바이트, SHA-256)과 현행 남성 변형 스펙을 1:1로 대조했다.
 2. **대조군 보정**: 독립 생성물끼리는 스펙이 얼마나 벌어지는지 기준을 먼저 잡았다. 별도 남성 생성이 실제로 있었던 9쌍(위 §9.1의 `-male` 출처 파츠)은 정점 수가 LOD0 기준 20~914개, 파일 크기가 −15.9%~+9.9% 차이 났다(Rodin 생성은 확률적이라 독립 생성물은 통계가 일치할 수 없다). 반대로 절차 생성 원본 1개를 양 베이스에 얹는 클린 파츠(accessory/glasses·earrings·choker, irises 5종 — `proc_accessories.py` 등 원본)는 정점·삼각형이 완전 일치한다. 즉 통계 일치는 "같은 지오메트리 공유"의 서명이고, 그 지오메트리의 출처가 무엇인지가 판정을 가른다.
-3. **생성 기록 대조**: `tools/blender/character_kit/hyper3d_generations.json`(110건)에는 남성 전용 생성이 있었던 파츠마다 기록이 있다(`hoodie-m-v3`·`shirt-m-v3`·`hair-short3m` 등 — §9.1의 `-male` 출처 9종과 정확히 대응). 의심 15종에는 남성 생성 기록이 **한 건도 없고**, 파트마다 여성용으로 쓰인 생성 1건만 있다. §7대로 남성 청바지 생성 시도는 `INSUFFICIENT_BALANCE`로 실패했고 이후 "새 생성 없이 로컬 보정으로 마무리"했다.
+3. **생성 기록 대조**: `tools/blender/character_kit/rodin_3d_generations.json`(110건)에는 남성 전용 생성이 있었던 파츠마다 기록이 있다(`hoodie-m-v3`·`shirt-m-v3`·`hair-short3m` 등 — §9.1의 `-male` 출처 9종과 정확히 대응). 의심 15종에는 남성 생성 기록이 **한 건도 없고**, 파트마다 여성용으로 쓰인 생성 1건만 있다. §7대로 남성 청바지 생성 시도는 `INSUFFICIENT_BALANCE`로 실패했고 이후 "새 생성 없이 로컬 보정으로 마무리"했다.
 
 ### 판정: 15종 전부 리타깃 (파생)
 

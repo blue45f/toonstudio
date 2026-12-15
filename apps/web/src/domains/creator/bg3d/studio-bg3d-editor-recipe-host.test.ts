@@ -20,7 +20,7 @@ import { STUDIO_BG3D_ASSET_PLACEMENT_INVALID_RECIPE_MESSAGE, STUDIO_BG3D_ASSET_P
 import { STUDIO_BG3D_SCALE_GUIDE_HEIGHT_M } from "./studio-bg3d-scale-guide";
 import { CUTAWAY_ROOM_INNER_FACE, buildCutawayRoomScene, hideEveryRoomObject } from "./studio-bg3d-room-cutaway.test-fixture";
 
-import type { BgCustomModelInstance } from "../studio-background-3d-model";
+import type { BgCustomModelInstance } from "../workspace/background-3d-model";
 import type { StudioBg3dModelAttachment } from "./studio-bg3d-scene-document-types";
 import { createStudioBg3dCacheTestEntry, createStudioBg3dCacheTestRecord } from "./studio-bg3d-model-cache.test-fixture";
 import { studioBg3dModelCacheKey } from "./studio-bg3d-model-material-variant";

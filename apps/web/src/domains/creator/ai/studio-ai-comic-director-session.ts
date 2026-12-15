@@ -7,7 +7,7 @@ import { hydrateStudioComicScriptSource } from "./studio-comic-script-source";
 import type { StudioTextAiProvenance } from "./studio-ai-response-parsing";
 import { hydrateStudioComicCreationSettings, type StudioComicCreationSettings } from "./studio-comic-creation-settings";
 import { findStudioComicArtStyle } from "@toonstudio/contracts/studio-comic-art-styles";
-import type { ScenarioPreviewItem } from "../studio-scenario-layout";
+import type { ScenarioPreviewItem } from "../workspace/scenario-layout";
 
 import {
   createStudioToonAutomationDocument,

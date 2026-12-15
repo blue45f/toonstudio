@@ -1,7 +1,7 @@
 import { vi } from "vitest";
-import { createPlotrDocumentFromTemplate } from "../planning/plotr/plotr-device-store";
-import type { PlotrDocumentState } from "../planning/plotr/plotr-types";
-import type { StudioProjectLibraryEntry } from "../studio-project-library-store";
+import { createPlotrDocumentFromTemplate } from "../planning/story-beats/story-beat-device-store";
+import type { PlotrDocumentState } from "../planning/story-beats/story-beat-types";
+import type { StudioProjectLibraryEntry } from "../project/project-library-store";
 import { defaultGeneratedVideoEdit } from "../generative/generated-video-edit";
 import { emptyGeneratedVideoProject, type LoadedGeneratedVideoProject } from "../generative/generated-video-project";
 import type { GeneratedVideoAudioTrack } from "../generative/generated-video-audio";

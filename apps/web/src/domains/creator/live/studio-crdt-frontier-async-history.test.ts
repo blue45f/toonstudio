@@ -6,11 +6,11 @@ import { reconcileStudioCrdtSceneGraphHistory, type StudioCrdtSceneGraphFrontier
 import { publishStudioCrdtSceneGraphDiff } from "./studio-crdt-scene-publisher";
 import type { StudioCrdtSceneGraphRuntime } from "./StudioLiveCollaborationProvider";
 import type { El } from "../studio-element-model";
-import type { PageState } from "../studio-page-state";
+import type { PageState } from "../project/page-state";
 
 // hydration 전체를 fixture frontier·source로 대체해 완료 순서를 제어하며 문서·구독·history·재전송은 실제 구현을 쓴다.
 const { hydrate } = vi.hoisted(() => ({ hydrate: vi.fn() }));
-vi.mock("../scene3d/bg3d-six-pass/studio-bg3d-six-pass-bundle-hydration", () => ({ hydrateStudioBg3dSixPassFrontier: hydrate }));
+vi.mock("../scene-3d/core-runtime/bg3d-six-pass/studio-bg3d-six-pass-bundle-hydration", () => ({ hydrateStudioBg3dSixPassFrontier: hydrate }));
 vi.mock("../studio-legacy-editor-runtime-helpers", () => ({ readyStudioWorkAssetImageSources: () => new Map() }));
 const cleanup: (() => void)[] = [];
 afterEach(() => { cleanup.splice(0).reverse().forEach((stop) => stop()); vi.resetAllMocks(); });

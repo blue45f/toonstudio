@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { creatorSub2StatusText } from "../status-i18n/studio-sub-extended-status-i18n";
 
-import { completeAutomaticFreeText } from "../studio-server-ai-client";
+import { completeAutomaticFreeText } from "../workspace/server-ai-client";
 import { createOriginalSample, ORIGINAL_CONTENT_CREDIT, SAMPLE_WORKS, type ProcessStage } from "./ecosystem-content";
 import { BETA_PACKAGE_SCHEMA, PROCESS_PACKAGE_SCHEMA, type TranslationDraft } from "./ecosystem-record";
 import { downloadEcosystemJson, renderEcosystemPreview } from "./ecosystem-preview";

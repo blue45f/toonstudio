@@ -9,7 +9,7 @@ on:
       - 'apps/web/src/domains/creator/studio-help-menu-items*'
       - 'apps/web/src/domains/creator/live/studio-help-menu-items*.test.ts'
       - 'apps/web/src/domains/creator/studio-command-catalog*'
-      - 'apps/web/src/domains/creator/studio-main-menu-group-spec-help.ts'
+      - 'apps/web/src/domains/creator/workspace/main-menu-group-spec-help.ts'
       - 'apps/web/src/app/routes/groups/creator.routes.tsx'
       - 'apps/web/src/app/routes/groups/studio-manual.routes.test.tsx'
       - 'apps/web/src/app/routes/app-route-title-ownership.ts'
@@ -22,7 +22,7 @@ on:
       - 'apps/web/src/domains/creator/studio-help-menu-items*'
       - 'apps/web/src/domains/creator/live/studio-help-menu-items*.test.ts'
       - 'apps/web/src/domains/creator/studio-command-catalog*'
-      - 'apps/web/src/domains/creator/studio-main-menu-group-spec-help.ts'
+      - 'apps/web/src/domains/creator/workspace/main-menu-group-spec-help.ts'
       - 'apps/web/src/app/routes/groups/creator.routes.tsx'
       - 'apps/web/src/app/routes/groups/studio-manual.routes.test.tsx'
       - 'apps/web/src/app/routes/app-route-title-ownership.ts'
@@ -71,7 +71,7 @@ jobs:
           apps/web/src/domains/creator/live/studio-help-menu-items.test.ts
           apps/web/src/domains/creator/live/studio-help-menu-items-help-hub.test.ts apps/web/src/domains/creator/studio-command-catalog.ts
           apps/web/src/domains/creator/studio-command-catalog-base.ts
-          apps/web/src/domains/creator/studio-main-menu-group-spec-help.ts scripts/verify-studio-manual.mjs
+          apps/web/src/domains/creator/workspace/main-menu-group-spec-help.ts scripts/verify-studio-manual.mjs
         env:
           NODE_OPTIONS: --max-old-space-size=6144
       - run: pnpm run build:bundle

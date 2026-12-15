@@ -11,7 +11,7 @@ import {
   STUDIO_CLIP_IMPORT_CONVERSION_NOTICE,
   planStudioImport,
   type StudioImportPlanItem,
-} from "../studio-import-compatibility";
+} from "../workspace/import-compatibility";
 import { importStudioProjectPackage, StudioProjectPackageStorageError } from "../save-first/studio-project-package-import";
 import { classifyStudioProjectOpenFailure } from "../studio-cuttoon-editor/studio-project-open-failure";
 import {
@@ -19,7 +19,7 @@ import {
   STUDIO_IMPORT_HANDOFF_ACCEPT,
   studioImportHandoffHref,
   studioImportHandoffTargetForFormat,
-} from "../studio-import-handoff";
+} from "../workspace/import-handoff";
 import {
   isStudioPwaImportScopeCurrent,
   registerStudioPwaImportHandoff,

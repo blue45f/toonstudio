@@ -20,7 +20,7 @@ import {
   SYNTHETIC_STUDIO_REVIEW_CUTS,
   SYNTHETIC_STUDIO_REVIEW_PERSONAS,
   type StudioReviewSession,
-} from "../studio-review-workflow";
+} from "../review/review-workflow";
 
 function personaName(actorId: string, bt: (ko: string, en: string) => string): string {
   const found = SYNTHETIC_STUDIO_REVIEW_PERSONAS.find((item) => item.actorId === actorId);

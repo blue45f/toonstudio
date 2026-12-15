@@ -3,7 +3,7 @@
 - 상태: **현재(규약)**. 배치 예정 경로 `docs/evidence/brush-lab/README.md`(currentDocuments 등록은 통합 담당). 이 초안의 상대 링크는
   `apps/brush-lab/docs/drafts/` 위치 기준이다. 상위 디렉터리 [`docs/evidence/`](../../../../docs/evidence/)는 특정 commit·실험의 증거를 두는 곳이며
   현재 구조 문서가 아니다.
-- 관련: [승격 프로세스](./brush-lab-promotion-process.md), [Sumi 엔진 아키텍처](./brush-lab-sumi-engine-architecture-2026-10-01.md),
+- 관련: [승격 프로세스](./brush-lab-promotion-process.md), [Sumi 엔진 아키텍처](./brush-lab-sumi-engine-architecture.md),
   스키마 소스 `apps/brush-lab/src/bench/report/report-schema.ts`.
 
 ## 1. 파일명 규약

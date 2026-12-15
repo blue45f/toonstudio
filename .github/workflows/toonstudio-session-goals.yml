@@ -307,7 +307,7 @@ jobs:
             /apps/web/public/vrm/toonstudio-hero-v1/manifest.json
             !/artifacts/
             !/tests/benchmarks/results/
-            /tests/benchmarks/results/v12-runtime-fault-matrix.json
+            /tests/benchmarks/results/runtime-fault-matrix.json
             /apps/web/public/vrm/LICENSES.md
             /apps/web/public/vrm/quaternius-fantasy-v1/
             /apps/web/public/vrm/quaternius-modular-v1/
@@ -495,7 +495,7 @@ jobs:
         if: github.event_name == 'workflow_dispatch'
         run: |
           pnpm exec vitest run \
-            apps/web/src/domains/creator/studio-quick-task-workspaces.test.ts \
+            apps/web/src/domains/creator/workspace/quick-task-workspaces.test.ts \
             apps/web/src/domains/creator/studio-shell/StudioQuickStart.test.tsx \
             apps/web/src/domains/creator/studio-shell/StudioProjectLibraryPage.test.tsx \
             --pool=forks \

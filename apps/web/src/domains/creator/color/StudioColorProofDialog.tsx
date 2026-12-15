@@ -5,7 +5,7 @@ import "../studio-brush-canvas-status-i18n";
 import { createPortal } from "react-dom";
 import { downloadBlob } from "../export/studio-export";
 import { studioPageToCrdtPage } from "../live/studio-crdt-page-payload";
-import { useStudioModalSheet } from "../useStudioModalSheet";
+import { useStudioModalSheet } from "../workspace/useStudioModalSheet";
 import { importStudioColorProofProfile, loadStudioColorProofProfile, transformStudioColorProofPixels, type StudioRgbIccTransform } from "./studio-rgb-icc-transform";
 import {
   COLOR_VISION_SOFTPROOF_MODES,
@@ -14,7 +14,7 @@ import {
 } from "./oklch-colorblind-softproof";
 import { encodeStudioColorProofPng } from "./studio-color-proof-png";
 import type { StudioColorProofHost } from "./StudioColorProofContext";
-import type { PageState } from "../studio-page-state";
+import type { PageState } from "../project/page-state";
 
 const CONTROL = "min-h-11 rounded-lg border border-line bg-panel px-3 py-2 text-sm text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent";
 type Preview = Awaited<ReturnType<typeof transformStudioColorProofPixels>> & { width: number; height: number; source: PageState; original: Uint8ClampedArray; transform: StudioRgbIccTransform };

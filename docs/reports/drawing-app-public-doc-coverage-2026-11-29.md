@@ -167,8 +167,8 @@ Procreate·ibisPaint·MediBang 의 기능 범위를 이 대조로 채운다.
   기능 모음)의 머리말은 "REA 를 통해 역공학한 Procreate" 라고 적고 Procreate 웹 번들(`procreate-ipad-features.js`,
   `procreate-handbook-app.js`)의 REA 증거 id 를 근거로 든다. ADR-0026 18항(경쟁 제품의 프리셋 복제·리버스엔지니어링 금지)과의
   관계를 확인해야 한다. 이 대조와 위 구현은 그 파일을 가져다 쓰지 않았다.
-  - 2026-11-30 확인한 참조처: 브러시 커스텀 실험실 패널(`brush-custom-lab/StudioBrushCustomLabPanel.tsx`)이 브러시 감사 로더
-    (`brush-master-audit/brush-catalog-unified-loader.ts`)를 거쳐 `studio-procreate-brush-presets.ts` 를 가져온다. 형식 변환 계획 표
+  - 2026-11-30 확인한 참조처: 브러시 커스텀 실험실 패널(`brush/custom-tip-builder/StudioBrushCustomLabPanel.tsx`)이 브러시 감사 로더
+    (`brush/catalog-uniqueness-audit/brush-catalog-unified-loader.ts`)를 거쳐 `studio-procreate-brush-presets.ts` 를 가져온다. 형식 변환 계획 표
     (`studio-format-convert-plan.ts`)가 `studio-procreate-superpowers.ts` 경로를 적고, 마운트되지 않은 쇼케이스가 Brush Studio 를 쓴다.
     조정 엔진은 시험만 가져온다.
 - 2026-10-29 보고서의 Photopea 행은 REA 증거 id 를 함께 적었다. 이번 대조의 Photopea 항목은 공개 설명서만 근거로 삼았다.

@@ -11,7 +11,7 @@
 import {
   getCachedFastKernelsExtRuntimeSlot,
   requestFastKernelsPrewarmAsync,
-} from "../wasm64-runtime-bridge/wasm64-cached-runtime-slots";
+} from "../wasm64/runtime-bridge/wasm64-cached-runtime-slots";
 
 export type GoldenGateVerdict = "pass" | "warn" | "fail";
 

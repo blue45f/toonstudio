@@ -28,8 +28,8 @@ const moduleCode = `
 import React,{useState} from 'react';import {createRoot} from 'react-dom/client';
 import {useTheme} from '/src/shared/lib/theme.ts';
 import {getUnifiedAiAuxSettings,saveUnifiedAiAuxSettings} from '/src/shared/ai/unified-ai-settings.ts';
-import {StoryDurableImageControls} from '/src/domains/creator/planning/plotr/StoryDurableImageControls.tsx';
-import {createPlotrDocumentFromTemplate,loadPlotrDocument,savePlotrDocument} from '/src/domains/creator/planning/plotr/plotr-device-store.ts';
+import {StoryDurableImageControls} from '/src/domains/creator/planning/story-beats/StoryDurableImageControls.tsx';
+import {createPlotrDocumentFromTemplate,loadPlotrDocument,savePlotrDocument} from '/src/domains/creator/planning/story-beats/story-beat-device-store.ts';
 import '/src/app/styles/globals.css';import '/src/app/styles/design-themes.css';import '/src/app/styles/unified-theme-contract.css';
 saveUnifiedAiAuxSettings({...getUnifiedAiAuxSettings(),creatorRuntimeBaseUrl:${JSON.stringify(fixtureOrigin)},creatorRuntimeToken:${JSON.stringify(token)},creatorRuntimeOwner:'fixture-artist'});
 const base=createPlotrDocumentFromTemplate('durable-browser-project','rofan');

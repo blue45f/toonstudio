@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import {
   parseStudioProjectThumbnailLocator,
   readStudioProjectThumbnailBlob,
-} from "../studio-project-thumbnail";
+} from "../project/project-thumbnail";
 
 /**
  * 라이브러리 항목의 thumbnailUrl을 실제 <img src>로 쓸 수 있는 값으로 해석한다.

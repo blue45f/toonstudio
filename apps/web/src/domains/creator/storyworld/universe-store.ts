@@ -3,7 +3,7 @@
  * 작품 문서 저장소(draft-store)와 같은 네임스페이스·봉투·키별 쓰기 직렬화를 쓰되,
  * 페이로드는 호출자가 직렬화한 문자열 그대로 보관한다. 브라우저 KV 폴백은 두지 않는다.
  */
-import type { StudioLocalDatabase } from "../studio-local-database";
+import type { StudioLocalDatabase } from "../workspace/local-database";
 import { STORYWORLD_DRAFT_NAMESPACE } from "./draft-store";
 import {
   EMPTY_STORYWORLD_UNIVERSE_REGISTRY,
@@ -60,7 +60,7 @@ export function createStoryworldAuxStore(acquireDatabase: () => Promise<Database
 }
 
 async function acquireAuxDatabase(): Promise<Database> {
-  const { acquireStudioLocalDatabase } = await import("../studio-local-database-runtime");
+  const { acquireStudioLocalDatabase } = await import("../workspace/local-database-runtime");
   return acquireStudioLocalDatabase();
 }
 

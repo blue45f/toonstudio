@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createStudioProject, markStudioProjectOpened } from "../studio-project-library-store";
-import { createStudioProjectDocument, archiveStudioProjectDocument, trashStudioProjectDocument, restoreStudioProjectDocument } from "../studio-project-document-store";
-import { STUDIO_PROJECT_DOCUMENTS_UPDATED_EVENT, studioProjectDocumentStorageKey } from "../studio-project-document-reader";
-import { writeStudioExactResumeContext, studioExactResumeStorageKey, STUDIO_EXACT_RESUME_UPDATED_EVENT } from "../studio-exact-resume-context";
+import { createStudioProject, markStudioProjectOpened } from "../project/project-library-store";
+import { createStudioProjectDocument, archiveStudioProjectDocument, trashStudioProjectDocument, restoreStudioProjectDocument } from "../project/project-document-store";
+import { STUDIO_PROJECT_DOCUMENTS_UPDATED_EVENT, studioProjectDocumentStorageKey } from "../project/project-document-reader";
+import { writeStudioExactResumeContext, studioExactResumeStorageKey, STUDIO_EXACT_RESUME_UPDATED_EVENT } from "./exact-resume-context";
 import { createWorkspaceResumeStore } from "./studio-workspace-resume-store";
 import { readWorkspaceResume, EMPTY_WORKSPACE_RESUME } from "./studio-workspace-resume";
 

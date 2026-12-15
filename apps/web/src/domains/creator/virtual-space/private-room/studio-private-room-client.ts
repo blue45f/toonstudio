@@ -3,7 +3,7 @@ import { studioAcousticSessionLeaseSchema, studioAcousticWorldPinSchema, type St
 import { studioConversationSnapshotSchema, type StudioConversationChange, type StudioConversationPropose, type StudioConversationRead, type StudioConversationRenew, type StudioConversationSnapshot } from "@toonstudio/studio-project-model/world-conversation";
 import { z } from "zod";
 import { api, httpStatus } from "@/platform/api";
-import { getStudioTeam, type StudioTeamSnapshot } from "../../studio-team-client";
+import { getStudioTeam, type StudioTeamSnapshot } from "../../workspace/team-client";
 
 const id = z.string().min(1).max(160);
 export const studioPrivateDoorSchema = z.object({ world:studioAcousticWorldPinSchema, zoneId:id, doorId:id,

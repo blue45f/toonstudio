@@ -10,9 +10,9 @@ import {
   serializeStudioUnifiedAssetLibraryState,
   toggleStudioUnifiedAssetFavorite,
   toggleStudioUnifiedAssetTray,
-} from "../studio-unified-asset-intelligence";
+} from "../workspace/unified-asset-intelligence";
 
-import type { StudioUnifiedAssetItem } from "../studio-unified-asset-catalog";
+import type { StudioUnifiedAssetItem } from "../workspace/unified-asset-catalog";
 
 const school: StudioUnifiedAssetItem = {
   id: "background:school-night",

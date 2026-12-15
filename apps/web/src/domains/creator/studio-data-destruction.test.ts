@@ -113,10 +113,10 @@ describe("inventory stays in sync with the owning modules (drift contract)", () 
     readFileSync(new URL(relative, import.meta.url), "utf8");
 
   it("OPFS roots match the storage modules", () => {
-    expect(read("./studio-autosave-opfs-session.ts")).toContain(
+    expect(read("./storage/autosave-opfs-session.ts")).toContain(
       '"toonstudio-studio-autosave-v3"',
     );
-    expect(read("./render/studio-engine-tile-storage-opfs-v2-backend.ts")).toContain(
+    expect(read("./render/studio-engine-tile-storage-opfs-backend.ts")).toContain(
       '"toonstudio-studio-engine-storage-v2"',
     );
     expect(read("./hybrid-dcc/studio-hybrid-dcc-workspace-persistence.ts")).toContain(
@@ -125,10 +125,10 @@ describe("inventory stays in sync with the owning modules (drift contract)", () 
     expect(
       read("../../../../../packages/studio-project-model/src/browser/opfs-journal-store.ts"),
     ).toContain('"toonstudio-studio-projects"');
-    expect(read("./studio-local-database.ts")).toContain(
+    expect(read("./workspace/local-database.ts")).toContain(
       'STUDIO_SQLITE_OPFS_DIRECTORY = "toonstudio-studio-sqlite"',
     );
-    expect(read("./studio-local-database.ts")).toContain(
+    expect(read("./workspace/local-database.ts")).toContain(
       'STUDIO_SQLITE_OPFS_RECOVERY_DIRECTORY = "toonstudio-studio-sqlite-r1"',
     );
     expect(STUDIO_OPFS_ROOTS).toContain("toonstudio-studio-sqlite");
@@ -136,7 +136,7 @@ describe("inventory stays in sync with the owning modules (drift contract)", () 
     expect(read("./studio-opfs-filesystem.ts")).toContain(
       'rootName = "toonstudio-studio-assets"',
     );
-    expect(read("./studio-opfs-sync-access-store.ts")).toContain(
+    expect(read("./storage/opfs-sync-access-store.ts")).toContain(
       '"toonstudio-studio-large-documents"',
     );
     expect(read("./studio-cuttoon-editor/runtime/history/studio-pages-history-durable-factory.ts")).toContain(
@@ -148,7 +148,7 @@ describe("inventory stays in sync with the owning modules (drift contract)", () 
     expect(read("./bg3d/studio-bg3d-libraries-sqlite-opfs-authority.ts")).toContain(
       '"toonstudio-studio-bg3d-libraries-v12"',
     );
-    expect(read("./studio-storage-recovery-runtime.ts")).toContain(
+    expect(read("./storage/storage-recovery-runtime.ts")).toContain(
       'rootName: "studio-recovery"',
     );
     expect(STUDIO_OPFS_ROOTS).toEqual(expect.arrayContaining([
@@ -178,16 +178,16 @@ describe("inventory stays in sync with the owning modules (drift contract)", () 
     expect(read("./bg3d/bg3d-model-library.ts")).toContain(
       '"toonstudio-studio-bg3d-model-library"',
     );
-    expect(read("./studio-asset-library.ts")).toContain(
+    expect(read("./assets/asset-library.ts")).toContain(
       '"toonstudio-studio-asset-library"',
     );
-    expect(read("./studio-scene-snapshot-library.ts")).toContain(
+    expect(read("./workspace/scene-snapshot-library.ts")).toContain(
       '"toonstudio-studio-scene-snapshot-library"',
     );
     expect(read("./bg3d/bg3d-template-library.ts")).toContain(
       '"toonstudio-studio-bg3d-template-library"',
     );
-    expect(read("./studio-production-bible.ts")).toContain(
+    expect(read("./workspace/production-bible.ts")).toContain(
       '"toonstudio-studio-production-bible"',
     );
     expect(read("./bg3d/studio-bg3d-asset-metadata-store.ts")).toContain(

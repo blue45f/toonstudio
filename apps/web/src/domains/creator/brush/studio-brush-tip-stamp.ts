@@ -10,7 +10,7 @@ import type { StudioDynamicBrushDab } from "./studio-brush-dynamics";
 import {
   createStudioProceduralTipFieldV1,
   STUDIO_PROCEDURAL_TIP_FIELD_LIMITS_V1,
-} from "./studio-procedural-tip-fields-v1";
+} from "./studio-procedural-tip-fields";
 
 /**
  * Procedural renderer tips use a high-resolution R8 source so a large charcoal/crayon nib does

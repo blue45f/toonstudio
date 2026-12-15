@@ -63,7 +63,7 @@ apps/brush-lab/
 - Krita GPL 코드 이식, Mixbox 코드/셰이더 이식
 - WebGPU 셰이더로 mixbox_lerp 직접 포팅 (f32 GPU mirror는 기존 결정대로 8-bit quantization 초과분이 작아서 생략)
 - Libmypaint LGPL 코드 이식 (기존 `libmypaint-lane.ts` 외부 엔진 비교 패턴 유지)
-- `apps/web`의 pigment 브라우저 패치 (`apps/web/src/domains/creator/brush-lab/pigment/` — 독립 패치가 필요하면 Phase 6에서 별도 처리)
+- `apps/web`의 pigment 브라우저 패치 (`apps/web/src/domains/creator/brush/stroke-sandbox/pigment/` — 독립 패치가 필요하면 Phase 6에서 별도 처리)
 - Perfect Freehand WebGPU화 (추후 별도 계획)
 
 ---

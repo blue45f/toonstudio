@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { resolveStudioBrushRenderFamily } from "../studio-brush";
+import { resolveStudioBrushRenderFamily } from "./brush";
 
 import {
   resolveStudioBrushBehaviorKind,

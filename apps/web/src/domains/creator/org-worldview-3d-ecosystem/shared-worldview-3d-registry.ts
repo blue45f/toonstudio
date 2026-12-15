@@ -11,11 +11,11 @@ import {
   isValidSha256Digest,
   normalizeNonEmptyText,
   type Sha256Digest,
-} from "../org-universe-and-asset-vault/org-ledger-crypto";
+} from "../organization-asset-vault/org-ledger-crypto";
 import {
   compareCodeUnits,
   isForbiddenObjectKey,
-} from "../studio-ip-dealroom-story-and-fandom/hmac-sha256-primitives";
+} from "../ip-dealroom-watermark/hmac-sha256-primitives";
 import {
   type AssetVariantKind,
   type BaseWorldview,

@@ -49,7 +49,7 @@
  *    그대로 쓴다 — 목록을 복제하면 서로 어긋난다.
  */
 
-import { isEffectivelyHidden, type LayerGroup } from "../studio-layers";
+import { isEffectivelyHidden, type LayerGroup } from "../layer/layers";
 import {
   dialogueExcerpt,
   isDialogueElement,

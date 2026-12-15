@@ -44,7 +44,7 @@ V6 제작기의 실행 가능한 레시피를 **23개에서 35개로 확장**했
 
 ```sh
 node scripts/verify-studio-brush-artistry.mjs
-node scripts/verify-studio-brush-v6-quality.mjs
+node scripts/verify-studio-brush-quality.mjs
 pnpm run typecheck
 pnpm run validate:architecture
 ```

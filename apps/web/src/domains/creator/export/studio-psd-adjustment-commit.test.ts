@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import { prepareStudioDocumentInterchangeCommit } from "../studio-document-interchange-commit";
-import { buildPsdAdjustmentImportReport } from "../studio-psd-adjustment-report";
+import { prepareStudioDocumentInterchangeCommit } from "../project/document-interchange-commit";
+import { buildPsdAdjustmentImportReport } from "./psd-adjustment-report";
 
-import type { PageState } from "../studio-page-state";
+import type { PageState } from "../project/page-state";
 
 function ids(): () => string {
   let value = 0;

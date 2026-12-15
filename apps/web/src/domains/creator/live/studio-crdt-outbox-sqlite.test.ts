@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import {
   openStudioLocalDatabase,
   requireStudioCrdtOutboxDatabase,
-} from "../studio-local-database";
+} from "../workspace/local-database";
 
 import {
   STUDIO_CRDT_OUTBOX_MAX_ENTRIES_PER_WORK,
@@ -24,7 +24,7 @@ import type {
   StudioLocalDatabase,
   StudioSqliteApiHandle,
   StudioSqliteDatabaseHandle,
-} from "../studio-local-database";
+} from "../workspace/local-database";
 
 let sqlite3: StudioSqliteApiHandle;
 const opened: StudioLocalDatabase[] = [];

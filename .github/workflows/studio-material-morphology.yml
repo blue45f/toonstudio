@@ -5,7 +5,7 @@ on:
     branches: [main]
     paths:
       - apps/web/src/domains/creator/brush/**
-      - apps/web/src/domains/creator/brush-lab/**
+      - apps/web/src/domains/creator/brush/stroke-sandbox/**
       - apps/web/src/domains/creator/studio-dynamic-brush-*.ts
       - apps/web/src/domains/creator/live/studio-live-dynamic-brush-overlay*
       - apps/web/config/vite-manual-chunks.ts
@@ -16,42 +16,42 @@ on:
       - scripts/studio-material-atlas-boundary.test.ts
       - scripts/studio-hybrid-topology-browser.ts
       - scripts/verify-studio-hybrid-topology.mjs
-      - scripts/verify-studio-chemy-v1-original-linux-reference.mjs
+      - scripts/verify-studio-chemy-original-linux-reference.mjs
       - scripts/fixtures/studio-chemy-v1-pressure/original-source-manifest.json
-      - scripts/lib/studio-chemy-v1-pressure-baselines.ts
+      - scripts/lib/studio-chemy-pressure-baselines.ts
       - scripts/lib/studio-chemy-toolchain.mjs
       - scripts/lib/studio-chemy-toolchain.test.mjs
       - scripts/fixtures/studio-chemy-v1-pressure/linux-x64/baseline.json
       - scripts/fixtures/studio-chemy-v1-pressure/linux-x64/low.png
       - scripts/fixtures/studio-chemy-v1-pressure/linux-x64/high.png
-      - scripts/lib/studio-chemy-v1-pressure-policy.ts
+      - scripts/lib/studio-chemy-pressure-policy.ts
       - scripts/fixtures/studio-chemy-v1-pressure/baseline.json
       - scripts/fixtures/studio-chemy-v1-pressure/low.png
       - scripts/fixtures/studio-chemy-v1-pressure/high.png
-      - scripts/studio-brush-v6-pixel-quality.test.ts
+      - scripts/studio-brush-pixel-quality.test.ts
       - .github/workflows/studio-material-morphology.yml
   push:
     branches: [main]
     paths:
       - apps/web/src/domains/creator/brush/**
-      - apps/web/src/domains/creator/brush-lab/**
+      - apps/web/src/domains/creator/brush/stroke-sandbox/**
       - apps/web/config/vite-manual-chunks.ts
       - scripts/*studio-material*
       - scripts/studio-hybrid-topology-browser.ts
       - scripts/verify-studio-hybrid-topology.mjs
-      - scripts/verify-studio-chemy-v1-original-linux-reference.mjs
+      - scripts/verify-studio-chemy-original-linux-reference.mjs
       - scripts/fixtures/studio-chemy-v1-pressure/original-source-manifest.json
-      - scripts/lib/studio-chemy-v1-pressure-baselines.ts
+      - scripts/lib/studio-chemy-pressure-baselines.ts
       - scripts/lib/studio-chemy-toolchain.mjs
       - scripts/lib/studio-chemy-toolchain.test.mjs
       - scripts/fixtures/studio-chemy-v1-pressure/linux-x64/baseline.json
       - scripts/fixtures/studio-chemy-v1-pressure/linux-x64/low.png
       - scripts/fixtures/studio-chemy-v1-pressure/linux-x64/high.png
-      - scripts/lib/studio-chemy-v1-pressure-policy.ts
+      - scripts/lib/studio-chemy-pressure-policy.ts
       - scripts/fixtures/studio-chemy-v1-pressure/baseline.json
       - scripts/fixtures/studio-chemy-v1-pressure/low.png
       - scripts/fixtures/studio-chemy-v1-pressure/high.png
-      - scripts/studio-brush-v6-pixel-quality.test.ts
+      - scripts/studio-brush-pixel-quality.test.ts
       - .github/workflows/studio-material-morphology.yml
   workflow_dispatch:
 
@@ -179,7 +179,7 @@ jobs:
         timeout-minutes: 5
         run: >-
           timeout --signal=TERM --kill-after=10s 180s
-          node scripts/verify-studio-chemy-v1-original-linux-reference.mjs
+          node scripts/verify-studio-chemy-original-linux-reference.mjs
           --current "$RUNNER_TEMP/studio-material-morphology/legacy-chemy-pressure-only"
           --out "$RUNNER_TEMP/studio-material-morphology/original-linux-reference"
       - name: Upload real-renderer images, pressure, performance and test receipts

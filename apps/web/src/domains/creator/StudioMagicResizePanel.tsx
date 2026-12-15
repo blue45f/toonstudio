@@ -19,9 +19,9 @@ import {
   type MagicResizeCanvasSize,
   type MagicResizePreset,
   type MagicResizeStrategy,
-} from "./studio-magic-resize";
+} from "./workspace/magic-resize";
 import { STUDIO_EASE, STUDIO_FOCUS_RING, StudioToggleChip } from "./studio-panel-ui";
-import { StudioWebtoonCanvasPresetPicker } from "./StudioWebtoonCanvasPresetPicker";
+import { StudioWebtoonCanvasPresetPicker } from "./workspace/StudioWebtoonCanvasPresetPicker";
 
 import type { ReactElement } from "react";
 

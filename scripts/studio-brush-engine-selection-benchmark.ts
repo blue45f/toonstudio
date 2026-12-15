@@ -11,7 +11,7 @@ import {
   filterStudioStrokeOneEuroV1,
   flushStudioStrokeOneEuroV1Endpoint,
   type StudioStrokeOneEuroV1Options,
-} from "../apps/web/src/domains/creator/brush/studio-stroke-one-euro-v1";
+} from "../apps/web/src/domains/creator/brush/studio-stroke-one-euro";
 import {
   createStudioStrokeStabilizerBridge,
   createStudioStrokeStabilizerState,
@@ -33,12 +33,12 @@ import {
   appendStudioCausalDynamicBrushDepositsV3,
   planStudioCausalDynamicBrushDepositsV3,
   type StudioCausalDynamicBrushSampleV2,
-} from "../apps/web/src/domains/creator/studio-causal-dynamic-brush-deposit-v2";
+} from "../apps/web/src/domains/creator/workspace/causal-dynamic-brush-deposit";
 import {
   buildStudioPerfectFreehandOutline,
   peekStudioPerfectFreehandStroker,
   resolveStudioPerfectFreehandProfile,
-} from "../apps/web/src/domains/creator/studio-perfect-freehand";
+} from "../apps/web/src/domains/creator/workspace/perfect-freehand";
 
 import type {
   NormalizedStudioBrushDynamicsSettings,

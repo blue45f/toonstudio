@@ -1,16 +1,16 @@
-import { summarizeStudioProjectArchiveAttachments } from "./studio-project-archive-dependencies";
-import { sanitizeStudioPublishFileStem } from "./publish-package/settings";
+import { summarizeStudioProjectArchiveAttachments } from "./project/project-archive-dependencies";
+import { sanitizeStudioPublishFileStem } from "./publishing/release-package/settings";
 
 import { translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
 
 import type { StudioFilterMaskSurfaceArchiveDependencies } from "./filter/studio-filter-mask-surface-archive";
-import type { StudioEditorMutationTicket } from "./studio-editor-scope";
-import type { StudioProjectDocumentSessionProvenance } from "./studio-project-document-session";
-import type { StudioProjectFile } from "./studio-project-file";
+import type { StudioEditorMutationTicket } from "./workspace/editor-scope";
+import type { StudioProjectDocumentSessionProvenance } from "./project/project-document-session";
+import type { StudioProjectFile } from "./project/project-file";
 import type { StudioProjectSnapshot } from "./studio-project-snapshot";
-import type { StudioPublicationAnalyticsDocument } from "./studio-publication-analytics";
-import type { StudioReleaseSchedule } from "./studio-release-schedule";
-import type { StudioReleaseScheduleRuntime } from "./studio-release-schedule-loader";
+import type { StudioPublicationAnalyticsDocument } from "./workspace/publication-analytics";
+import type { StudioReleaseSchedule } from "./workspace/release-schedule";
+import type { StudioReleaseScheduleRuntime } from "./workspace/release-schedule-loader";
 import type { StudioWriterRoomDocument } from "./studio-writer-room";
 import type {
   StudioVrmProjectArchiveAttestationPlan, StudioVrmProjectArchiveUseContextInput,
@@ -225,9 +225,9 @@ export function createStudioProjectArchiveOrchestration({
         },
         { inspectStudioVrmTexturePaintJsonExport },
       ] = await Promise.all([
-        import("./studio-project-document"),
+        import("./project/project-document"),
         import("./studio-document-envelope"),
-        import("./studio-project-document-session"),
+        import("./project/project-document-session"),
         import( "./vrm/studio-vrm-texture-paint-project-library"),
       ]);
       await prepareDocumentForExport?.();
@@ -302,7 +302,7 @@ export function createStudioProjectArchiveOrchestration({
     try {
       archiveExportController = new AbortController();
       const exportGeneration = revisionProjectGenerationRef.current;
-      const { sourceProject, currentVrmProject } = await (await import("./scene3d/bg3d-six-pass/studio-bg3d-six-pass-vrm-archive")).prepareStudioSixPassVrmArchiveSnapshot(currentStudioProjectSnapshot);
+      const { sourceProject, currentVrmProject } = await (await import("./scene-3d/core-runtime/bg3d-six-pass/studio-bg3d-six-pass-vrm-archive")).prepareStudioSixPassVrmArchiveSnapshot(currentStudioProjectSnapshot);
       const [
         { buildStudioProjectArchiveWithVerifiedBg3dModels },
         { prepareStudioReferenceBoardArchiveExport },
@@ -329,14 +329,14 @@ export function createStudioProjectArchiveOrchestration({
         { downloadBlob },
       ] = await Promise.all([
         import( "./bg3d/studio-bg3d-project-library"),
-        import("./studio-reference-board-archive"),
+        import("./workspace/reference-board-archive"),
         import( "./vrm/studio-vrm-project-library"),
         import( "./vrm/studio-vrm-license-product-gate"),
         import( "./vrm/studio-vrm-texture-paint-project-library"),
         import( "./filter/studio-filter-mask-surface-archive"),
-        import("./studio-linked-3d-pass-project-archive"),
-        import("./studio-linked-3d-pass-product-authority"),
-        import("./studio-project-file"),
+        import("./workspace/linked-3d-pass-project-archive"),
+        import("./workspace/linked-3d-pass-product-authority"),
+        import("./project/project-file"),
         import("./export/studio-export"),
       ]);
       const sourceVrmFingerprint = JSON.stringify(
@@ -540,10 +540,10 @@ export function createStudioProjectArchiveOrchestration({
         { auditStudioVrmTexturePaintJsonImport },
         { hasStudioLinked3dPassProjectArchiveReferences },
       ] = await Promise.all([
-        import("./studio-project-document"),
-        import("./studio-project-document-session"),
+        import("./project/project-document"),
+        import("./project/project-document-session"),
         import( "./vrm/studio-vrm-texture-paint-project-library"),
-        import("./studio-linked-3d-pass-project-archive"),
+        import("./workspace/linked-3d-pass-project-archive"),
       ]);
       if (!canApplyStudioMutation(mutationTicket)) return "scope-changed";
       const loaded = await parseStudioProjectDocument(text, file.name);
@@ -626,14 +626,14 @@ export function createStudioProjectArchiveOrchestration({
         { normalizeStudioReleaseSchedule },
         { normalizeStudioWriterRoomDocument },
       ] = await Promise.all([
-        import("./studio-project-archive"),
+        import("./project/project-archive"),
         import( "./bg3d/studio-bg3d-project-library"),
-        import("./studio-reference-board-archive"),
+        import("./workspace/reference-board-archive"),
         import( "./vrm/studio-vrm-project-library"),
         import( "./vrm/studio-vrm-texture-paint-project-library"),
-        import("./studio-linked-3d-pass-project-archive"),
-        import("./studio-linked-3d-pass-product-authority"),
-        import("./studio-project-archive-final-install-lock"),
+        import("./workspace/linked-3d-pass-project-archive"),
+        import("./workspace/linked-3d-pass-product-authority"),
+        import("./project/project-archive-final-install-lock"),
         loadStudioReleaseScheduleRuntime(),
         import("./studio-writer-room"),
       ]);

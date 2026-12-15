@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 
 import { describe, expect, it } from "vitest";
 
-import { canonicalStudioCommandJson, serializeStudioCommandJournal } from "../studio-command-journal";
+import { canonicalStudioCommandJson, serializeStudioCommandJournal } from "../hardware/command-journal";
 
 import { createStudioHybridDccComponentSelection, mutateStudioHybridDccComponentSelection } from "./studio-hybrid-dcc-component-selection";
 import { workspaceTransformComponents } from "./studio-hybrid-dcc-component-transform";
@@ -29,7 +29,7 @@ import {
   type StudioHybridDccWorkfileErrorCode,
 } from "./studio-hybrid-dcc-workfile";
 
-import type { StudioOpfsRecoveryJournalAdapter } from "../studio-opfs-recovery-journal";
+import type { StudioOpfsRecoveryJournalAdapter } from "../storage/opfs-recovery-journal";
 
 const PORTABLE_SCOPE = { userId: "portable-toon3d", workId: "portable-workspace-v1" };
 const encoder = new TextEncoder();

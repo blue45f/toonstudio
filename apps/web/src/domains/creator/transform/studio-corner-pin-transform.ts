@@ -23,7 +23,7 @@ import {
   STUDIO_TRANSFORM_UNIFORM_FLOATS,
 } from "../render/studio-webgpu-zero-copy-pack";
 
-import type { StudioImageDataLike } from "../studio-filters";
+import type { StudioImageDataLike } from "../filter/filters";
 
 export interface CornerPinPoint {
   readonly x: number;

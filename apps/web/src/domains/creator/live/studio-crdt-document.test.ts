@@ -15,7 +15,7 @@ import {
   STUDIO_BRUSH_CATALOG_ID_MAX_LENGTH,
   STUDIO_BRUSH_CATALOG_NAME_MAX_LENGTH,
 } from "../studio-element-model";
-import { STUDIO_MATERIAL_PRESSURE_MODEL_CANONICAL_V1 } from "../studio-material-pressure-model";
+import { STUDIO_MATERIAL_PRESSURE_MODEL_CANONICAL_V1 } from "../brush/material-pressure-model";
 
 import {
   STUDIO_CRDT_APPEND_MAX_SAMPLES,

@@ -6,7 +6,7 @@ import {
   StudioGltfTransformProviderError,
   type StudioGltfTransformRuntime,
   type StudioGltfTransformStats,
-} from "../studio-gltf-transform-provider";
+} from "../workspace/gltf-transform-provider";
 
 function deferred<Value>() {
   let resolve!: (value: Value) => void;

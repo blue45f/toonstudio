@@ -13,10 +13,10 @@ import {
   toggleStudioUnifiedAssetFavorite,
   toggleStudioUnifiedAssetTray,
   STUDIO_UNIFIED_ASSET_BULK_ADJUSTMENT_PRESETS,
-} from "../studio-unified-asset-intelligence";
-import { projectStudioUnifiedAssetLibrary } from "../studio-unified-asset-library-projection";
+} from "../workspace/unified-asset-intelligence";
+import { projectStudioUnifiedAssetLibrary } from "../workspace/unified-asset-library-projection";
 
-import type { StudioUnifiedAssetItem } from "../studio-unified-asset-catalog";
+import type { StudioUnifiedAssetItem } from "../workspace/unified-asset-catalog";
 
 function backgroundItem(id: string, title: string, sortPriority: number): StudioUnifiedAssetItem {
   return {

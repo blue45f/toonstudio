@@ -17,9 +17,9 @@ import { spawnSync } from "node:child_process";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
-import { mixRgbPigments } from "../../apps/web/src/domains/creator/brush-lab/pigment/latent-pigment-mixer";
+import { mixRgbPigments } from "../../apps/web/src/domains/creator/brush/stroke-sandbox/pigment/latent-pigment-mixer";
 
-import type { LatentPigmentRgb } from "../../apps/web/src/domains/creator/brush-lab/pigment/latent-pigment-mixer";
+import type { LatentPigmentRgb } from "../../apps/web/src/domains/creator/brush/stroke-sandbox/pigment/latent-pigment-mixer";
 
 const REPO_ROOT = path.resolve(fileURLToPath(new URL(".", import.meta.url)), "..", "..");
 

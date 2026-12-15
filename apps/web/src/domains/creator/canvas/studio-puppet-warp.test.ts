@@ -20,7 +20,7 @@ import {
   type PuppetPin,
   type PuppetWarpCanvasFactory,
   type PuppetWarpCtx2DLike,
-} from "../studio-puppet-warp";
+} from "../workspace/puppet-warp";
 
 import type { MaskCanvasLike, MaskImageSource, SelPoint } from "../studio-selection-tools";
 

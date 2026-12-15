@@ -15,7 +15,7 @@ import {
   STUDIO_INK_PRESSURE_MODEL_LINEAR_RESIDUAL_V2,
   studioInkFallbackPressure,
 } from "../brush/studio-ink-pressure-model";
-import { selectStudioCausalInkSamples } from "../studio-causal-ink";
+import { selectStudioCausalInkSamples } from "../workspace/causal-ink";
 
 import {
   STUDIO_GPU_LIVE_SOURCE_JOURNAL_MAX_ADVANCE_SOURCE_POINTS,

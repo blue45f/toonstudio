@@ -1,7 +1,7 @@
 import {
   STUDIO_COLOR_VISION_COACH_GRAYSCALE_SATURATION,
   STUDIO_COLOR_VISION_COACH_MATRIX,
-} from "../studio-color-vision-coach";
+} from "../color/color-vision-coach";
 
 import type { ReactElement } from "react";
 

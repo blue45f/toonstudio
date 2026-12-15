@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { persistStudioAutosaveWithOpfsPrimary } from "../studio-autosave-opfs-session";
+import { persistStudioAutosaveWithOpfsPrimary } from "../storage/autosave-opfs-session";
 import { isStudioAutosaveSupersededFailure } from "../studio-cuttoon-editor/runtime/studio-autosave-monotonic-gate";
 import { FakeAutosaveJournal, payload, session } from "./studio-autosave-opfs-test-fixtures";
 

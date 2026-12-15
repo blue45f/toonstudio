@@ -1,7 +1,7 @@
 import { Box3, Euler, MathUtils, Matrix4, Quaternion, Vector3 } from "three";
 import { gripIntersectsBody, bookSolids, gripBodySurface, turnGripBodySurface, type GripBodySurface, type GripBodyCollisionSolid } from "./studio-vrm-grip-body-surface";
 import { mugCollisionSolid, mugFrontClearance } from "./studio-vrm-mug-collision-shape";
-import { solveTwoBoneTarget } from "../studio-rig-two-bone-ik";
+import { solveTwoBoneTarget } from "../workspace/rig-two-bone-ik";
 import { NATURAL_IDLE_POSES } from "../studio-pose-presets";
 import { applyVrmTwoBoneGrip, createVrmTwoBoneGripState, releaseVrmTwoBoneGripState } from "./studio-vrm-prop-ik";
 import { usesDefaultFittedThumbGrip } from "./studio-vrm-microphone-grip";

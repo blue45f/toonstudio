@@ -1,6 +1,6 @@
 import type { ShortsWebtoonCutInput } from "../export/shorts-webcodecs-mp4/shorts-presets-catalog";
 import type { ShortsMp4ExportPackageResult } from "../export/shorts-webcodecs-mp4/shorts-mp4-audio-muxer";
-import type { StudioAnimaticPageLike } from "../studio-animatic-timeline";
+import type { StudioAnimaticPageLike } from "../timeline/animatic-timeline";
 
 export interface AnimaticReviewPinNote {
   readonly id: string;

@@ -1,9 +1,9 @@
 import * as THREE from "three";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { serializeStudioCommandJournal } from "../studio-command-journal";
+import { serializeStudioCommandJournal } from "../hardware/command-journal";
 import { createStudioUnitCubeMesh, serializeStudioEditableMesh, studioEditableMeshToTriangleSoup } from "../studio-editable-half-edge-mesh";
-import { contentAddressStudioGeometryBytes } from "../studio-geometry-authority";
+import { contentAddressStudioGeometryBytes } from "../workspace/geometry-authority";
 import type { StudioSolidBooleanBackend } from "../studio-mesh-modifier-stack";
 
 import { hybridDccRegisterAsset } from "./studio-hybrid-dcc-document";

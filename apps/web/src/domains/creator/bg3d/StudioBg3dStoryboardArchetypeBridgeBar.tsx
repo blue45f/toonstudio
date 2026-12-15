@@ -6,8 +6,8 @@
  * 원클릭으로 추천·적용하고, 라이브 3D 뷰포트(`proSuiteRuntime`)가 연결되어 있으면
  * 첫 컷 카메라·6-Pass LT·선화 프리뷰까지 즉시 동기화하는 브리지 배너.
  */
-import type { FreshIdeasThreeCutStoryboardPacket } from "../fresh-ideas/fresh-ideas-storyboard-seed-packet";
-import { recommendBg3dArchetypeFromPacket } from "../fresh-ideas/fresh-ideas-storyboard-scroll-preflight";
+import type { FreshIdeasThreeCutStoryboardPacket } from "../editorial-remix/storyboard/cut-seed-packet";
+import { recommendBg3dArchetypeFromPacket } from "../editorial-remix/storyboard/eye-flow-preflight";
 import {
   buildBg3dFiveLensChoreography,
   resolveFullSixPassLtSettings,
@@ -15,7 +15,7 @@ import {
 import {
   useStudioBg3dProSuiteRuntime,
   type StudioBg3dProSuiteRuntimeValue,
-} from "./studio-bg3d-pro-suite-runtime-context";
+} from "./studio-bg3d-suite-runtime-context";
 import type {
   GenreLockModeId,
   WebtoonCutArchetypeId,

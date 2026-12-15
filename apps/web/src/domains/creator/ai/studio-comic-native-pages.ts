@@ -1,7 +1,7 @@
 import type { El } from "../studio-element-model";
-import type { PageState } from "../studio-page-state";
-import { insertBlankPageAt } from "../studio-pages";
-import type { ScenarioPreviewItem } from "../studio-scenario-layout";
+import type { PageState } from "../project/page-state";
+import { insertBlankPageAt } from "../workspace/pages";
+import type { ScenarioPreviewItem } from "../workspace/scenario-layout";
 import type { StudioTextAiProvenance } from "./studio-ai-response-parsing";
 import { buildStudioComicCoverTextElements } from "./studio-comic-cover-text";
 

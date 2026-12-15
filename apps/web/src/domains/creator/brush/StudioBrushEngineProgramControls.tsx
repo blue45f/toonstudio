@@ -2,8 +2,8 @@
 
 import { ChevronDown, Gauge, Layers, RotateCcw, Compass } from "lucide-react";
 
-import { resolveStudioBrushRenderFamily } from "../studio-brush";
-import type { StudioBrushRenderFamily } from "../studio-brush";
+import { resolveStudioBrushRenderFamily } from "./brush";
+import type { StudioBrushRenderFamily } from "./brush";
 import { StudioBrushCompositionComposer } from "./StudioBrushCompositionComposer";
 import { StudioMaterialBrushControls } from "./StudioMaterialBrushControls";
 import {

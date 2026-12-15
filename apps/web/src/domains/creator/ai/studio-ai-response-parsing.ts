@@ -10,7 +10,7 @@ import {
   parseStudioServerAiFailoverMetadata,
   type StudioServerAiFailoverMetadata,
   type StudioServerAiProviderPreference,
-} from "../studio-server-ai-client";
+} from "../workspace/server-ai-client";
 
 import type { StudioAiSettings } from "./studio-ai-settings";
 

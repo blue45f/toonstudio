@@ -8,7 +8,7 @@ import {
   studioShadingLineInkImage,
 } from "./studio-shading-lineart-barrier";
 
-import type { StudioImageDataLike } from "../studio-filters";
+import type { StudioImageDataLike } from "../filter/filters";
 
 function blank(width: number, height: number): StudioImageDataLike {
   return { data: new Uint8ClampedArray(width * height * 4), width, height };

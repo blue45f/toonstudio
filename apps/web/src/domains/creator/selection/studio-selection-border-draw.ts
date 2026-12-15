@@ -13,10 +13,10 @@
  */
 import { EXACT_SELECTION_MAX_AXIS, EXACT_SELECTION_MAX_PIXELS } from "./studio-selection-exact-mask";
 
-import { STUDIO_SELECTION_BORDER_MAX_WIDTH_PX, studioSelectionSquaredDistancesTo } from "../studio-selection-border";
+import { STUDIO_SELECTION_BORDER_MAX_WIDTH_PX, studioSelectionSquaredDistancesTo } from "./selection-border";
 import { buildSelectionMaskPlan, type PixelSelection, type SelectionMaskPlan } from "../studio-selection-tools";
 
-import type { StudioSelectionBorderPlacement } from "../studio-selection-border";
+import type { StudioSelectionBorderPlacement } from "./selection-border";
 
 export interface StudioSelectionBorderDrawOptions {
   readonly widthPx: number;

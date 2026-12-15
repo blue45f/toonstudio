@@ -7,7 +7,7 @@ import {
 import {
   DEFAULT_STUDIO_ADVANCED_COLOR_WORK_BUDGET,
   type StudioAdvancedColorRgbaImage,
-} from "../studio-advanced-color-filter-kernels";
+} from "../filter/advanced-color-filter-kernels";
 import { encodeStudioPixelEditResultPng } from "../studio-legacy-editor-runtime-helpers";
 
 export class StudioColorMatchImageError extends Error {

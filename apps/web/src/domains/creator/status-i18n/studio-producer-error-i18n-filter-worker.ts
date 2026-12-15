@@ -23,7 +23,7 @@ import {
   isStudioImageFilterWorkerErrorCode,
   studioImageFilterWorkerErrorParams,
   type StudioImageFilterWorkerErrorCode,
-} from "../studio-image-filter-worker-error";
+} from "../workspace/image-filter-worker-error";
 
 function resolveProducerError(
   key: string,

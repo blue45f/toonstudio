@@ -3,11 +3,11 @@ import { describe, expect, it } from "vitest";
 import {
   STUDIO_FIRST_PARTY_RASTER_CONFORMANCE_SCHEMA,
   createStudioFirstPartyRasterConformanceEvidence,
-} from "../studio-first-party-raster-codec-conformance";
+} from "../workspace/first-party-raster-codec-conformance";
 import {
   STUDIO_FIRST_PARTY_RASTER_CODEC_FORMATS,
   STUDIO_FIRST_PARTY_RASTER_CODEC_PROVIDERS,
-} from "../studio-first-party-raster-codec-provider";
+} from "../workspace/first-party-raster-codec-provider";
 
 describe("first-party raster codec conformance evidence", () => {
   it.each(STUDIO_FIRST_PARTY_RASTER_CODEC_FORMATS)(

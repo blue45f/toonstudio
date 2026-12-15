@@ -12,19 +12,19 @@ import {
   liquifyRasterRegionWorkerBytes,
   planLiquifyStrokeRasterRegion,
   type LiquifyCanvasFactory,
-} from "../studio-liquify-browser";
+} from "../filter/liquify-browser";
 import {
   disposeStudioLiquifyModuleWorker,
   type StudioLiquifyWorkerLike,
-} from "../studio-liquify-worker-client";
+} from "../filter/liquify-worker-client";
 import {
   studioLiquifySuccessTransfers,
   type StudioLiquifyWorkerResponseMessage,
   type StudioLiquifyWorkerRunMessage,
   type StudioLiquifyWorkerSuccessMessage,
-} from "../studio-liquify-worker-protocol";
+} from "../filter/liquify-worker-protocol";
 
-import type { StudioImageDataLike } from "../studio-filters";
+import type { StudioImageDataLike } from "../filter/filters";
 import type { MaskImageSource } from "../studio-selection-tools";
 
 type PixelSource = MaskImageSource & { readonly pixels: StudioImageDataLike };

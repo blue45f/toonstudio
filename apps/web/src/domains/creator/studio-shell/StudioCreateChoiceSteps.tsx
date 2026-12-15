@@ -5,8 +5,8 @@ import { FormStepSection } from "@/shared/components/layout/FormStepSection";
 import { cn } from "@/shared/lib/utils";
 import { STUDIO_AUXILIARY_WORKSPACE_OPTIONS, STUDIO_PROJECT_COLLABORATION_OPTIONS, STUDIO_PROJECT_FORMAT_PROFILES,
   STUDIO_PROJECT_PURPOSE_OPTIONS, STUDIO_PROJECT_START_POINT_OPTIONS, studioFormatPigmentDomain,
-  type StudioAuxiliaryWorkspaceOption, type StudioProjectFormatProfile } from "../studio-project-format-catalog";
-import type { StudioProjectCollaboration, StudioProjectFormat, StudioProjectPurpose, StudioProjectStartPoint } from "../studio-project-definition";
+  type StudioAuxiliaryWorkspaceOption, type StudioProjectFormatProfile } from "../project/project-format-catalog";
+import type { StudioProjectCollaboration, StudioProjectFormat, StudioProjectPurpose, StudioProjectStartPoint } from "../project/project-definition";
 import { StudioProjectFormatVisual } from "./StudioProjectFormatPreview";
 
 type PigmentDomain = "draw" | "3d" | "character" | "market" | "collab";

@@ -94,10 +94,10 @@ export const VIRTUAL_SPACE_ASSET_CARDS: readonly EngineeringAtlasEntry[] = [
           "They slice the sources deterministically and produce packs and manifests. The principle of not presenting recolored copies as new art is written in the script headers.",
         ),
         paths: [
-          "scripts/generate-virtual-studio-art-v4.py",
-          "scripts/generate-virtual-studio-independent-art-v5.py",
-          "scripts/generate-virtual-studio-living-town-v6.py",
-          "scripts/generate-virtual-studio-imagegen25-v7.py",
+          "scripts/generate-virtual-studio-sheet-slices.py",
+          "scripts/generate-virtual-studio-independent-art.py",
+          "scripts/generate-virtual-studio-living-town.py",
+          "scripts/generate-virtual-studio-imagegen25.py",
         ],
       },
       {
@@ -106,7 +106,7 @@ export const VIRTUAL_SPACE_ASSET_CARDS: readonly EngineeringAtlasEntry[] = [
           "매니페스트와 폴더를 대조하는 검증기 7종과 그 단위 테스트를 CI 빌드 작업에서 실행해, 어긋나면 빌드를 멈춥니다.",
           "Seven verifiers that compare manifests with folders, plus their unit tests, run in the CI build job, which stops on any mismatch.",
         ),
-        paths: ["scripts/verify-virtual-studio-v3-art.mjs", "scripts/verify-virtual-studio-art-manifest.mjs", ".github/workflows/ci.yml", "package.json"],
+        paths: ["scripts/verify-virtual-studio-art.mjs", "scripts/verify-virtual-studio-art-manifest.mjs", ".github/workflows/ci.yml", "package.json"],
       },
       {
         feature: t("v8 · v9 매니페스트와 생존 테스트", "v8 and v9 manifests and surviving tests"),
@@ -175,7 +175,7 @@ export async function verify(
           "양쪽을 다 봅니다. 폴더에만 있는 파일(명세 누락)과 명세에만 있는 파일(실제 누락)을 모두 잡고, 같은 파일은 크기와 SHA-256이 다르면 실패로 칩니다. 실제 검증기는 이미지 가로세로, 심볼릭 링크, 경로 탈출도 확인합니다.",
           "It looks both ways: it catches files only in the folder (missing from the manifest) and files only in the manifest (missing on disk), and fails a file whose size or SHA-256 differs. The real verifiers also check image dimensions, symlinks and path escapes.",
         ),
-        source: "scripts/verify-virtual-studio-v3-art.mjs",
+        source: "scripts/verify-virtual-studio-art.mjs",
         verify: "types",
       },
       {
@@ -245,9 +245,9 @@ pnpm run verify:studio-virtual-art  # compare manifests with real files (v3 to v
     technologies: ["GitHub Actions", "Pillow", "WebP", "SHA-256"],
     facts: [
       { value: "3,560개 · 412.6 MiB", label: t("가상 스튜디오 아트·월드 자산 파일 수와 크기", "Number and size of virtual-studio art and world asset files"), source: ASSETS },
-      { value: "1,872개", label: t("v5 독립 스타일 팩의 매니페스트 파일 수", "Manifest file count of the v5 independent style packs"), source: "scripts/verify-virtual-studio-v5-art.mjs" },
+      { value: "1,872개", label: t("v5 독립 스타일 팩의 매니페스트 파일 수", "Manifest file count of the v5 independent style packs"), source: "scripts/verify-virtual-studio-independent-art.mjs" },
       { value: "7종", label: t("CI에서 도는 아트 검증기(매니페스트, v3, v4, v5, v6, v7, world-v2)", "Art verifiers run in CI (manifest, v3, v4, v5, v6, v7, world-v2)"), source: "package.json" },
-      { value: "24종", label: t("v7 검증기가 해시를 확인하는 v8 런타임 배경 수", "v8 runtime backdrops whose hashes the v7 verifier checks"), source: "scripts/verify-virtual-studio-imagegen25-v7.test.mjs" },
+      { value: "24종", label: t("v7 검증기가 해시를 확인하는 v8 런타임 배경 수", "v8 runtime backdrops whose hashes the v7 verifier checks"), source: "scripts/verify-virtual-studio-imagegen25.test.mjs" },
     ],
     reviewedAt: VIRTUAL_SPACE_REVIEWED_AT,
   },

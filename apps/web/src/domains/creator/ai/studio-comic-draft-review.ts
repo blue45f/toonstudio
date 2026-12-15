@@ -1,4 +1,4 @@
-import type { ScenarioPreviewItem } from "../studio-scenario-layout";
+import type { ScenarioPreviewItem } from "../workspace/scenario-layout";
 import type { StudioAiComicDirectorSessionDocument } from "./studio-ai-comic-director-session";
 import type { StudioComicDraftPlan } from "./studio-comic-draft-planning";
 import type { DirectorDraftPatch } from "./studio-director-draft-sync";

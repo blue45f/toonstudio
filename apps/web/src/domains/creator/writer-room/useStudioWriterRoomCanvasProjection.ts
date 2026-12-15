@@ -4,7 +4,7 @@
  */
 import { useEffect, useState } from "react";
 
-import type { PageState } from "../studio-page-state";
+import type { PageState } from "../project/page-state";
 import type { StudioWriterRoomDocument } from "../studio-writer-room";
 import type { StudioWriterRoomCanvasProjectionResult } from "../studio-writer-room-canvas-projection";
 

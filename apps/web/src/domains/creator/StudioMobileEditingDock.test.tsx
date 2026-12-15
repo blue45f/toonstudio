@@ -4,11 +4,11 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { runMobileDockLateNotice } from "./brush/studio-mobile-brush-readiness.test.helper";
 import { StudioColorWorkspaceProvider } from "./color/StudioColorWorkspaceContext";
-import { DEFAULT_STUDIO_LIVING_INK_MATERIAL_CONTROLS } from "./studio-living-ink-gpu-protocol";
+import { DEFAULT_STUDIO_LIVING_INK_MATERIAL_CONTROLS } from "./brush/living-ink-gpu-protocol";
 import {
   STUDIO_MOBILE_DRAW_SHEET_DEFAULT_SNAP,
   STUDIO_MOBILE_PAGES_SHEET_ID,
-} from "./studio-mobile-sheet-snap";
+} from "./hardware/mobile-sheet-snap";
 import {
   StudioBrushLibraryPanel,
   StudioBrushStudio,
@@ -21,13 +21,13 @@ import {
   type StudioMobileEditingDockHandlers,
   type StudioMobileEditingDockProps,
 } from "./StudioMobileEditingDock";
-import { StudioMobileSheetHandle } from "./StudioMobileSheetHandle";
+import { StudioMobileSheetHandle } from "./hardware/StudioMobileSheetHandle";
 import { studioTouchGestureHint } from "./studio-cuttoon-editor/studio-touch-gesture-policy";
 import { DrawingClarityContext, type DrawingClarityState } from "./studio-cuttoon-editor/StudioDrawingClarityContext";
 import { StudioDrawingClarityMore } from "./studio-cuttoon-editor/StudioDrawingClarityMore";
 import type { NormalizedStudioBrushDynamicsSettings } from "./brush/studio-brush-dynamics";
 import type { StudioBrushSnapshot } from "./brush/studio-brush-library";
-import type { StudioProDrawPrefs } from "./studio-pro-draw-prefs";
+import type { StudioProDrawPrefs } from "./workspace/draw-prefs";
 import type { StudioWorkspaceState } from "./studio-workspaces";
 import { i18nDict, registerI18nLocaleEntries, useI18n } from "@/shared/lib/i18n";
 
@@ -55,9 +55,9 @@ interface MockDockButtonProps {
   readonly title?: string;
 }
 const mobileInspectorPreload = vi.hoisted(() => ({ drawingSurface: vi.fn(), assets: vi.fn() }));
-vi.mock("./studio-inspector-aside-loader", () => ({ preloadStudioInspectorDrawingSurface: mobileInspectorPreload.drawingSurface }));
-vi.mock("./studio-tool-belt-lazy-ui", () => ({ preloadStudioAssetToolPopoverBody: mobileInspectorPreload.assets }));
-vi.mock("./studio-chrome-ui", () => ({
+vi.mock("./inspector/inspector-aside-loader", () => ({ preloadStudioInspectorDrawingSurface: mobileInspectorPreload.drawingSurface }));
+vi.mock("./workspace/tool-belt-lazy-ui", () => ({ preloadStudioAssetToolPopoverBody: mobileInspectorPreload.assets }));
+vi.mock("./workspace/chrome-ui", () => ({
   StudioContextActionButton: ({ label, disabled, onClick, title }: MockDockButtonProps) => (
     <button type="button" disabled={disabled} onClick={onClick} title={title}>{label}</button>
   ),
@@ -150,13 +150,13 @@ vi.mock("./studio-page-lazy-ui", () => ({
   loadStudioBrushStudio: vi.fn(async () => undefined),
 }));
 const preloadStudioFilterDialog = vi.hoisted(() => vi.fn());
-vi.mock("./studio-filter-dialog-intent", () => ({
+vi.mock("./filter/filter-dialog-intent", () => ({
   useStudioFilterDialogIntent: () => preloadStudioFilterDialog,
 }));
-vi.mock("./StudioLineCorrectionControls", () => ({
+vi.mock("./workspace/StudioLineCorrectionControls", () => ({
   StudioLineCorrectionControls: () => null,
 }));
-vi.mock("./StudioSavedBrushShelf", () => ({
+vi.mock("./workspace/StudioSavedBrushShelf", () => ({
   StudioSavedBrushShelf: () => null,
 }));
 function createHandlers(): StudioMobileEditingDockHandlers {

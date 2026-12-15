@@ -127,7 +127,7 @@ import {
   createStudioIncrementalScreentoneDotsBuilder,
   resolveStudioBrushRenderFamily,
   resolveStudioFreehandRenderPath,
-} from "../studio-brush";
+} from "./brush";
 import {
   appendStudioCausalDynamicBrushDepositsV2,
   appendStudioCausalDynamicBrushDepositsV3,
@@ -136,12 +136,12 @@ import {
   type StudioCausalDynamicBrushDepositStateV2,
   type StudioCausalDynamicBrushDepositStateV3,
   type StudioCausalDynamicBrushSampleV2,
-} from "../studio-causal-dynamic-brush-deposit-v2";
+} from "../workspace/causal-dynamic-brush-deposit";
 import {
   planStudioCausalInkDabs,
   shouldAppendStudioCausalInkSample,
-} from "../studio-causal-ink";
-import { DEFAULT_STUDIO_CAUSAL_WATERCOLOR_MAX_DABS } from "../studio-causal-watercolor-brush";
+} from "../workspace/causal-ink";
+import { DEFAULT_STUDIO_CAUSAL_WATERCOLOR_MAX_DABS } from "../workspace/causal-watercolor-brush";
 import { planStudioDynamicBrushCoverageMarks } from "../studio-dynamic-brush-coverage-renderer";
 import { planStudioDynamicBrushRender } from "../studio-dynamic-brush-render-plan";
 import {
@@ -157,24 +157,24 @@ import {
   studioOilTipProfileForBrush,
   traceStudioFxLuminousRibbonPassRange,
   type StudioFxLuminousBrushId,
-} from "../studio-fx-brush";
+} from "../workspace/fx-brush";
 import {
   createStudioIncrementalHighlighterWashRibbonBuilder,
   resolveStudioHighlighterWashBrushId,
-} from "../studio-highlighter-wash-ribbon";
-import { STUDIO_MATERIAL_PRESSURE_MODEL_CANONICAL_V1 } from "../studio-material-pressure-model";
+} from "../workspace/highlighter-wash-ribbon";
+import { STUDIO_MATERIAL_PRESSURE_MODEL_CANONICAL_V1 } from "./material-pressure-model";
 import {
   captureStudioOutlineStrokeContractV1,
   createStudioIncrementalPerfectFreehandRenderPlanner,
   planStudioPerfectFreehandRender,
   type StudioOutlineStrokeContractV1,
-} from "../studio-outline-stroke-contract";
+} from "../workspace/outline-stroke-contract";
 import {
   loadStudioPerfectFreehandStroker,
   type StudioPerfectFreehandStroker,
-} from "../studio-perfect-freehand";
-import { createStudioIncrementalRetainedMediaCurveBuilder } from "../studio-retained-media-pressure";
-import { planStudioRetainedMediaRibbon } from "../studio-retained-media-ribbon";
+} from "../workspace/perfect-freehand";
+import { createStudioIncrementalRetainedMediaCurveBuilder } from "../workspace/retained-media-pressure";
+import { planStudioRetainedMediaRibbon } from "../workspace/retained-media-ribbon";
 
 import { mapStudioBrushAliasPressure, mapStudioBrushAliasPressureSamples, resolveStudioBrushAliasWatercolorPlanSettings } from "./studio-brush-alias-profile";
 import {

@@ -4,11 +4,11 @@ import { createStudioAiComicDirectorSession, hydrateStudioAiComicDirectorSession
 import { planStudioComicDraft } from "./studio-comic-draft-planning";
 import { createStudioComicCoverSession, createStudioNextEpisodeSession } from "./studio-comic-derived-session";
 import { createStudioToonProductionHandoff } from "./studio-toon-production-board";
-import { planStudioScenarioProductionImport } from "../studio-cuttoon-edit/studio-host-wave2-ai-assist-helpers";
+import { planStudioScenarioProductionImport } from "../cuttoon-edit/studio-host-ai-assist-helpers";
 import { scenarioImageInputFingerprint } from "./studio-scenario-candidate-workflow";
 import { DEFAULT_STUDIO_COMIC_CREATION_SETTINGS } from "./studio-comic-creation-settings";
 import { createStudioAiComicDirectorApiClient } from "./studio-ai-comic-director-api";
-import type { completeAutomaticFreeText } from "../studio-server-ai-client";
+import type { completeAutomaticFreeText } from "../workspace/server-ai-client";
 
 const settings = { ...DEFAULT_STUDIO_COMIC_CREATION_SETTINGS, artStyleId: "ink-watercolor", dialogueLanguage: "ja" as const };
 const authored = "Page 2\nPanel 1\nScene: 雨の駅。\nDialogue: 澪: 約束、忘れてない？\nPanel 2\nNarration: まだ待っている。";
@@ -29,7 +29,7 @@ it("작가가 나눈 컷은 AI 호출 없이 대사·페이지·원문을 보존
 });
 
 it("작가 원고와 잘못된 입력은 선택적 AI 코덱도 불러오지 않는다", async () => {
-  const codec = vi.fn(() => import("../studio-scenario-scenes"));
+  const codec = vi.fn(() => import("../workspace/scenario-scenes"));
   const complete = execute();
   await planStudioComicDraft(seed(), new AbortController().signal, complete, "", undefined, codec);
   await expect(planStudioComicDraft({ ...seed(), storyText: "" }, new AbortController().signal, complete, "", undefined, codec)).rejects.toThrow("입력");
@@ -38,9 +38,9 @@ it("작가 원고와 잘못된 입력은 선택적 AI 코덱도 불러오지 않
 });
 
 it("코덱 다운로드 실패를 한 번만 재시도하고 모델은 한 번 호출한다", async () => {
-  const codec = vi.fn<() => Promise<typeof import("../studio-scenario-scenes")>>()
+  const codec = vi.fn<() => Promise<typeof import("../workspace/scenario-scenes")>>()
     .mockRejectedValueOnce(new Error("chunk transport failed"))
-    .mockImplementationOnce(() => import("../studio-scenario-scenes"));
+    .mockImplementationOnce(() => import("../workspace/scenario-scenes"));
   const complete = execute();
   const plan = await planStudioComicDraft({ ...seed(), storyText: "역에서 만난 두 사람" }, new AbortController().signal, complete, "", undefined, codec);
   expect(codec).toHaveBeenCalledTimes(2);
@@ -51,7 +51,7 @@ it("코덱 다운로드 실패를 한 번만 재시도하고 모델은 한 번 �
 it("코덱을 기다리다 취소하면 즉시 끝내고 늦은 모듈 실패로 모델을 호출하지 않는다", async () => {
   const controller = new AbortController();
   const deferred: { reject?: (reason: unknown) => void } = {};
-  const codec = vi.fn(() => new Promise<typeof import("../studio-scenario-scenes")>((_resolve, reject) => { deferred.reject = reject; }));
+  const codec = vi.fn(() => new Promise<typeof import("../workspace/scenario-scenes")>((_resolve, reject) => { deferred.reject = reject; }));
   const complete = execute();
   const pending = planStudioComicDraft({ ...seed(), storyText: "역에서 만난 두 사람" }, controller.signal, complete, "", undefined, codec);
   controller.abort();

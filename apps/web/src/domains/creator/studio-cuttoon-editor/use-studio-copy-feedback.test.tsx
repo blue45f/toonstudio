@@ -3,7 +3,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { useStudioCopyFeedback } from "../use-studio-copy-feedback";
+import { useStudioCopyFeedback } from "../workspace/use-studio-copy-feedback";
 
 afterEach(() => {
   cleanup();

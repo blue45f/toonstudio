@@ -3,7 +3,7 @@
   "createdAt": "2026-11-18",
   "creator": "ToonStudio",
   "license": "CC0-1.0",
-  "generator": "Blender 5.3.0 (scripts/blender/generate_shared_datum_cross_genre_v19.py · Shared Architectural Datum & SHA-256 Scene Isolation verified)",
+  "generator": "Blender 5.3.0 (scripts/blender/generate_shared_datum_cross_genre.py · Shared Architectural Datum & SHA-256 Scene Isolation verified)",
   "tool": "Blender 5.3.0",
   "blenderVersion": "5.3.0",
   "units": "meter",

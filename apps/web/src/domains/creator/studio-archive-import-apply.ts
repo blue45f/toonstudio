@@ -1,10 +1,10 @@
 import {
   STUDIO_PROJECT_MAX_CANVAS_HEIGHT,
   STUDIO_PROJECT_MAX_PAGES,
-} from "./studio-project-file";
+} from "./project/project-file";
 
 import type { El } from "./studio-element-model";
-import type { LayerGroup } from "./studio-layers";
+import type { LayerGroup } from "./layer/layers";
 
 const DEFAULT_MAX_EMBEDDED_BYTES = 128 * 1024 * 1024;
 const MAX_IMPORT_PAGE_NAME_CHARACTERS = 120;

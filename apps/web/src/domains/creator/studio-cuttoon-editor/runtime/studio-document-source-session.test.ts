@@ -10,8 +10,8 @@ vi.mock("@/domains/auth/public/session/auth-session-store", () => ({ synchronize
 const sourceApi = vi.hoisted(() => ({ getWork: vi.fn(), getShared: vi.fn(), remember: vi.fn().mockResolvedValue(undefined) }));
 vi.mock("../../offline/studio-recent-owner-work", () => ({ rememberStudioEditableWork: sourceApi.remember }));
 vi.mock("@/platform/creator-client", () => ({ getWork: sourceApi.getWork }));
-vi.mock("../../studio-shared-document-client", async (importOriginal) => ({
-  ...await importOriginal<typeof import("../../studio-shared-document-client")>(),
+vi.mock("../../workspace/shared-document-client", async (importOriginal) => ({
+  ...await importOriginal<typeof import("../../workspace/shared-document-client")>(),
   getStudioSharedDocument: sourceApi.getShared,
 }));
 

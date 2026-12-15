@@ -5,14 +5,14 @@ import type {
 } from "@toonstudio/studio-engine-thorvg/runtime";
 import { useEffect, useMemo, useRef, useState, type ReactElement } from "react";
 
-import { svgToDataUrl } from "./studio-characters";
-import { planStudioSvgProductProvider } from "./studio-svg-product-provider-plan";
+import { svgToDataUrl } from "./contracts/character-model";
+import { planStudioSvgProductProvider } from "./workspace/svg-product-provider-plan";
 import {
   STUDIO_SVG_PRODUCT_SELECTED_PROVIDER_ID,
   studioSvgProductTournament,
   type StudioSvgProductDecision,
   type StudioSvgProductTournament,
-} from "./studio-svg-vello-product-router";
+} from "./workspace/svg-vello-product-router";
 
 export interface StudioSvgAssetPreviewProps {
   readonly assetId: string;

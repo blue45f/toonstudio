@@ -8,7 +8,7 @@ import { trimTrailingSlashes } from "@/shared/lib/trim-trailing-slashes";
 
 import { isStudioPwaImportScopeCurrent } from "./studio-pwa-import-handoff";
 import { getStudioUpdateSafetySnapshot } from "../studio-update-safety";
-import { isStudioRoutePathname, isStudioWorkspaceRoutePathname, parseStudioWorkspaceRoute } from "../studio-workspace-route";
+import { isStudioRoutePathname, isStudioWorkspaceRoutePathname, parseStudioWorkspaceRoute } from "../project/workspace-route";
 import {
   getEmptyStudioPwaInbox,
   getStudioPwaInboxFiles,

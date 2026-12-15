@@ -1,12 +1,12 @@
-import { containingPanel } from "../studio-element-geometry";
-import { uid } from "../studio-id";
-import { isEffectivelyHidden, isEffectivelyLocked } from "../studio-layers";
+import { containingPanel } from "../workspace/element-geometry";
+import { uid } from "../workspace/studio-id";
+import { isEffectivelyHidden, isEffectivelyLocked } from "../layer/layers";
 
 import { planStudioNativeBrushDocument, studioNativeBrushSourceRevision } from "./studio-native-brush-document-contract";
 import { NATIVE_BRUSH_DOCUMENT_MAX_PNG_BYTES } from "./studio-native-brush-probe-contract";
 
 import type { El } from "../studio-element-model";
-import type { LayerGroup } from "../studio-layers";
+import type { LayerGroup } from "../layer/layers";
 import type { StudioNativeBrushDocumentResult } from "./studio-native-brush-document-contract";
 
 export interface StudioNativeBrushDocumentState {

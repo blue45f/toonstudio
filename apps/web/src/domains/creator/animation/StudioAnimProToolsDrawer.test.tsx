@@ -3,7 +3,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { createEmptyAnimationTimelineDoc } from "../studio-anim-tracks";
+import { createEmptyAnimationTimelineDoc } from "../timeline/anim-tracks";
 
 import { LIGHT_TABLE_STORAGE_KEY, StudioAnimProToolsDrawer } from "./StudioAnimProToolsDrawer";
 import { parseAnimatedWebpSummary } from "./studio-webp-anim-muxer";

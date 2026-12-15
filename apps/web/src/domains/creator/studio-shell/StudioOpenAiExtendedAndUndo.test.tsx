@@ -15,13 +15,13 @@ import {
   type StudioOpenAiAssistSuccess,
   type StudioOpenAiExtendedStructuredResult,
 } from "../ai/studio-openai-creative-assist-client";
-import { createStudioProjectDefinition } from "../studio-project-definition";
+import { createStudioProjectDefinition } from "../project/project-definition";
 import {
   ensureStudioProjectFeatureSuite,
   studioProjectFeatureSuiteStorageKey,
   updateStudioProjectFeatureSuite,
-} from "../studio-project-feature-suite-store";
-import { createStudioProject } from "../studio-project-library-store";
+} from "../project/project-feature-suite-store";
+import { createStudioProject } from "../project/project-library-store";
 import {
   readStudioAssistantSessionState,
   studioAssistantSessionKey,

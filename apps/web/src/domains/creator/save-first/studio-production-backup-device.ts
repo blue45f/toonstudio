@@ -1,7 +1,7 @@
-import type { StudioProjectLibraryEntry } from "../studio-project-library-store";
-import { loadPlotrDocument, stageNewPlotrDocument, storyDocumentIsUnsaved } from "../planning/plotr/plotr-device-store";
-import { storyDocumentContentKey } from "../planning/plotr/story-document-validation";
-import { exportCompletedStoryColorArchive, stageCompletedStoryColorArchive } from "../planning/plotr/story-color-archive";
+import type { StudioProjectLibraryEntry } from "../project/project-library-store";
+import { loadPlotrDocument, stageNewPlotrDocument, storyDocumentIsUnsaved } from "../planning/story-beats/story-beat-device-store";
+import { storyDocumentContentKey } from "../planning/story-beats/story-document-validation";
+import { exportCompletedStoryColorArchive, stageCompletedStoryColorArchive } from "../planning/story-beats/story-color-archive";
 import { generatedVideoProjectRepository, type GeneratedVideoProjectRepository } from "../generative/generated-video-project-storage";
 import { generatedVideoProjectScopeSchema, type GeneratedVideoProjectScope, type LoadedGeneratedVideoProject } from "../generative/generated-video-project";
 import { buildStudioProjectPackage } from "./studio-project-package";

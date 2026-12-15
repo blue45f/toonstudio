@@ -2,7 +2,7 @@ import { unzlibSync } from "fflate";
 import { BoxGeometry, Mesh, MeshStandardMaterial, Scene, Texture } from "three";
 import { GLTFExporter } from "three/examples/jsm/exporters/GLTFExporter.js";
 import { describe, expect, it, vi } from "vitest";
-import { pngChunkCrc32 } from "../studio-apng-encoder";
+import { pngChunkCrc32 } from "../timeline/apng-encoder";
 import { readStudioVrmExportGlb, writeStudioVrmExportGlb } from "../vrm/studio-vrm-export-glb-container";
 import { createStudioBg3dSceneGlbImageReplacementRegistry, encodeStudioBg3dSceneGlbRgbaPng } from "./studio-bg3d-scene-glb-exact-images";
 

@@ -4,8 +4,8 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { createLayerGroup } from "../studio-layers";
-import { activateStudioModalSheet } from "../useStudioModalSheet";
+import { createLayerGroup } from "./layers";
+import { activateStudioModalSheet } from "../workspace/useStudioModalSheet";
 
 import {
   StudioLayerNavigator,

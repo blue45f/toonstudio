@@ -8,7 +8,7 @@ import {
   removeReferenceItem,
   updateReferenceItemTransform,
   type VisualReferenceItem,
-} from "../studio-linked-reference-board";
+} from "../workspace/linked-reference-board";
 
 describe("Studio Linked Visual Reference Board", () => {
   const item1: VisualReferenceItem = {

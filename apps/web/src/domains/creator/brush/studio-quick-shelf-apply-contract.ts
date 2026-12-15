@@ -2,27 +2,27 @@ import {
   BRUSH_STUDIO_V6_NODES,
   createBrushStudioV6Program,
   type BrushStudioV6NodeDescriptor,
-} from "../brush-lab/brush-studio-v6-engine";
+} from "./stroke-sandbox/brush-studio-engine";
 import {
   BRUSH_STUDIO_V6_DEFAULT_LICENSE_PROFILE,
   brushStudioV6LicenseProfileAllows,
   type BrushStudioV6LicenseProfile,
-} from "../brush-lab/brush-studio-v6-license-profile";
-import type { BrushStudioV6MaterialConfig } from "../brush-lab/brush-studio-v6-material-engine";
-import { createBrushStudioV6ProductBrush } from "../brush-lab/brush-studio-v6-product-bridge";
+} from "./stroke-sandbox/brush-studio-license-profile";
+import type { BrushStudioV6MaterialConfig } from "./stroke-sandbox/brush-studio-material-engine";
+import { createBrushStudioV6ProductBrush } from "./stroke-sandbox/brush-studio-product-bridge";
 import {
   planBrushStudioV6ProviderRuntime,
   type BrushStudioV6BlockedProviderNode,
-} from "../brush-lab/brush-studio-v6-provider-runtime";
-import { brushStudioV6Topology } from "../brush-lab/brush-studio-v6-topology-catalog";
-import { isBrushStudioV6TopologyNodeCompatible } from "../brush-lab/brush-studio-v6-topology-material";
+} from "./stroke-sandbox/brush-studio-provider-runtime";
+import { brushStudioV6Topology } from "./stroke-sandbox/brush-studio-topology-catalog";
+import { isBrushStudioV6TopologyNodeCompatible } from "./stroke-sandbox/brush-studio-topology-material";
 
 import {
   sanitizeBrushSnapshot,
   type StudioSavedBrush,
 } from "./studio-brush-library";
-import { studioV6BrushCatalogSelectionBlock } from "./studio-brush-v6-catalog-runtime";
-import { studioV6BrushCatalogId } from "./studio-brush-v6-id";
+import { studioV6BrushCatalogSelectionBlock } from "./studio-brush-catalog-runtime";
+import { studioV6BrushCatalogId } from "./studio-brush-id";
 import { planStudioMaterialBrush } from "./studio-material-brush-runtime";
 
 const V6_NODE_BY_ID = new Map<string, BrushStudioV6NodeDescriptor>(

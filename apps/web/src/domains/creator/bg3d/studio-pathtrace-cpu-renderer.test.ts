@@ -9,7 +9,7 @@ import {
 } from "../studio-pathtrace-cpu-renderer";
 import { createStudioPathtraceFilm, resolveStudioPathtraceFilm } from "../studio-pathtrace-film";
 import { createStudioPathtraceContext } from "../studio-pathtrace-integrator";
-import { createAreaLightScene, createFurnaceQuadScene } from "../studio-pathtrace-test-scenes";
+import { createAreaLightScene, createFurnaceQuadScene } from "../scene-3d/pathtrace-test-scenes";
 
 import type { StudioPathtraceIntegratorOptions } from "../studio-pathtrace-integrator";
 

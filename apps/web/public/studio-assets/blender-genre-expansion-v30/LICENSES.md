@@ -1,7 +1,7 @@
 # ToonStudio Blender 5.3 Expanded Genre Set (Academy · Noir · Hunter Gate) Kit V30 — 라이선스 및 규격 고지
 
 - 라이선스: **CC0-1.0** (Public Domain Dedication)
-- 제작: ToonStudio (`scripts/blender/generate_genre_expansion_v30.py`, Blender 5.3.0)
+- 제작: ToonStudio (`scripts/blender/generate_genre_expansion.py`, Blender 5.3.0)
 - 8대 장르 통합 기준선: 기존 5대 장르(로판·판타지·현대·무협·SF)에 학원물(`1.50px`)·느와르(`2.60px`)·헌터 게이트(`2.40px`)를 동일 건축 치수(`2.40m / 1.10m / 0.74m / 0.18m`)로 확장
 - 검증: 매니폴드 결함 0건 · 보존 씬 SHA-256 무손실 격리 검증 완료
 

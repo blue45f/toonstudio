@@ -2,7 +2,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { pushCharacterShaperKeyLayer } from "../character-shaper/character-shaper-ui-model";
+import { pushCharacterShaperKeyLayer } from "../character-platform/sculpt-workspace/character-sculpt-ui-model";
 import { StudioVrmPoseSave } from "./StudioVrmPoseSave";
 
 const trigger = () => screen.getByRole("button", { name: "현재 포즈 저장" });

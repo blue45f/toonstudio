@@ -33,12 +33,12 @@ import {
   studioDocumentWorkspaceById,
   type StudioDocumentRouteResolution,
   type StudioDocumentWorkspaceId,
-} from "../studio-document-workspace";
+} from "../project/document-workspace";
 import {
   openStudioDocumentWorkspace,
   type StudioDocumentWindowLaunchMode,
-} from "../studio-document-window-launcher";
-import type { StudioDocumentWindowPresence } from "../studio-document-window-coordination";
+} from "../project/document-window-launcher";
+import type { StudioDocumentWindowPresence } from "../project/document-window-coordination";
 import { useStudioDocumentWindows } from "../studio-router/useStudioDocumentWindows";
 import {
   STUDIO_DOCUMENT_WINDOW_PRESETS,

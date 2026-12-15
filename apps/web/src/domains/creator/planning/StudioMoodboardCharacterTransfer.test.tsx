@@ -2,8 +2,8 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { readStudioProjectDiagnosticSource } from "../studio-project-diagnostic-source-store";
-import { updateStudioProjectWorkspaceState } from "../studio-project-workspace-store";
+import { readStudioProjectDiagnosticSource } from "../project/project-diagnostic-source-store";
+import { updateStudioProjectWorkspaceState } from "../project/project-workspace-store";
 
 import "./__tests__/planning-device-database";
 import { StudioProjectMoodboard } from "./StudioProjectMoodboard";

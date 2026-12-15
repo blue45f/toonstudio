@@ -3,7 +3,7 @@ import type {
   StudioShared3dCharacterRuntimeStatus,
   StudioShared3dCharacterSource,
   StudioShared3dPreviewOmission,
-} from "../studio-shared-3d-scene-bridge";
+} from "../workspace/shared-3d-scene-bridge";
 
 export type StageCaptureActor = Pick<StudioShared3dCharacterSource, "elementId" | "label"> & {
   readonly runtimeKey?: string;

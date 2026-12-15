@@ -1,20 +1,6 @@
 /** Dedicated Worker client for the real Chromium VRM asset SQLite/OPFS promotion gate. */
 
 import {
-  openStudioLocalDatabase,
-  probeSqliteSupport,
-  STUDIO_SQLITE_DATABASE_FILENAME,
-  STUDIO_SQLITE_OPFS_DIRECTORY,
-  type StudioLocalDatabase,
-  type StudioSqliteApiHandle,
-  type StudioSqliteDatabaseHandle,
-  type StudioSqlitePoolUtilHandle,
-} from "../../../apps/web/src/domains/creator/studio-local-database";
-import {
-  acquireStudioLocalDatabase,
-  closeStudioLocalDatabaseRuntime,
-} from "../../../apps/web/src/domains/creator/studio-local-database-runtime";
-import {
   createStudioVrmAssetSqliteOpfsRepository,
   STUDIO_VRM_ASSET_OPFS_ROOT,
   STUDIO_VRM_ASSET_SQLITE_MANIFEST_KEY,
@@ -28,6 +14,20 @@ import {
   createStudioVrmTexturePaintArtifact,
   type StudioVrmTexturePaintArtifactMetadata,
 } from "../../../apps/web/src/domains/creator/vrm/studio-vrm-texture-paint-artifact";
+import {
+  openStudioLocalDatabase,
+  probeSqliteSupport,
+  STUDIO_SQLITE_DATABASE_FILENAME,
+  STUDIO_SQLITE_OPFS_DIRECTORY,
+  type StudioLocalDatabase,
+  type StudioSqliteApiHandle,
+  type StudioSqliteDatabaseHandle,
+  type StudioSqlitePoolUtilHandle,
+} from "../../../apps/web/src/domains/creator/workspace/local-database";
+import {
+  acquireStudioLocalDatabase,
+  closeStudioLocalDatabaseRuntime,
+} from "../../../apps/web/src/domains/creator/workspace/local-database-runtime";
 
 const REPORT_SCHEMA_VERSION = 1;
 const SMALL_MODEL_BYTES = 1 * 1024 * 1024;

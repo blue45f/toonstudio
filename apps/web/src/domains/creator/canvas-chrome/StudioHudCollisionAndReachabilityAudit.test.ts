@@ -15,9 +15,9 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { createElement } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { DEFAULT_STUDIO_PRO_DRAW_PREFS } from "../studio-pro-draw-prefs";
-import { StudioCreationModeLauncher } from "../StudioCreationModeLauncher";
-import { StudioUnifiedBrushPicker } from "../StudioUnifiedBrushPicker";
+import { DEFAULT_STUDIO_PRO_DRAW_PREFS } from "../workspace/draw-prefs";
+import { StudioCreationModeLauncher } from "../workspace/StudioCreationModeLauncher";
+import { StudioUnifiedBrushPicker } from "../workspace/StudioUnifiedBrushPicker";
 import { StudioRadialQuickWheel } from "../studio-cuttoon-editor/StudioRadialQuickWheel";
 import { StudioAdaptiveModeChromeBar } from "./StudioAdaptiveModeChromeBar";
 import { StudioVibrantToolArtwork } from "./StudioVibrantToolArtwork";
@@ -280,8 +280,8 @@ describe("Wave 7 트랙 2 · 고대비 · keep-all · 44px 터치 타깃 · 컴�
       "apps/web/src/domains/creator/canvas-chrome/StudioVibrantToolArtwork.tsx",
       "apps/web/src/domains/creator/canvas-chrome/StudioAdaptiveModeChromeBar.tsx",
       "apps/web/src/domains/creator/StudioLeftToolRail.tsx",
-      "apps/web/src/domains/creator/StudioUnifiedBrushPicker.tsx",
-      "apps/web/src/domains/creator/StudioCreationModeLauncher.tsx",
+      "apps/web/src/domains/creator/workspace/StudioUnifiedBrushPicker.tsx",
+      "apps/web/src/domains/creator/workspace/StudioCreationModeLauncher.tsx",
       "apps/web/src/domains/creator/studio-cuttoon-editor/StudioRadialQuickWheel.tsx",
     ];
     for (const file of ownedFiles) {

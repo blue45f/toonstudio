@@ -7,8 +7,8 @@ import { MemoryRouter } from "react-router-dom";
 import {
   studioExactResumeStorageKey,
   writeStudioExactResumeContext,
-} from "../studio-exact-resume-context";
-import { readStudioProjectDocuments } from "../studio-project-document-store";
+} from "../workspace/exact-resume-context";
+import { readStudioProjectDocuments } from "../project/project-document-store";
 import { StudioProjectDocumentsPanel } from "./StudioProjectDocumentsPanel";
 
 beforeEach(() => {

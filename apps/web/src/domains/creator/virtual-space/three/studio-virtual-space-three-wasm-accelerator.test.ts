@@ -4,7 +4,7 @@ import path from "node:path";
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
 
-import { loadStudioWasm64ExtendedSuiteRuntime } from "../../wasm64-runtime-bridge/wasm64-extended-suite-loader";
+import { loadStudioWasm64ExtendedSuiteRuntime } from "../../wasm64/runtime-bridge/wasm64-extended-suite-loader";
 import {
   applyStudioThreeFrameWasmAcceleration,
   createStudioThreeWasmStageAccelerator,

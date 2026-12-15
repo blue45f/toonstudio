@@ -4,7 +4,7 @@ import {
   createStudioLowLatencyPointerIngest,
   STUDIO_LOW_LATENCY_NATIVE_PREDICTION_SAMPLE_LIMIT,
   type StudioLowLatencyPointerEventLike,
-} from "../studio-lowlatency-ingest-adapter";
+} from "../workspace/lowlatency-ingest-adapter";
 
 interface FakePointerEvent extends StudioLowLatencyPointerEventLike {
   pointerId: number;

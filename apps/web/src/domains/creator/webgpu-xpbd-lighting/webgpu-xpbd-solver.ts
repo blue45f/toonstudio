@@ -482,7 +482,7 @@ export function ensureStudioXpbdWasm64AcceleratorReady(): Promise<StudioXpbdDist
     return Promise.resolve(registeredWasm64XpbdAccelerator);
   }
   if (!xpbdWarmupPromise) {
-    xpbdWarmupPromise = import("../wasm64-runtime-bridge/wasm64-extended-kernels-loader")
+    xpbdWarmupPromise = import("../wasm64/runtime-bridge/wasm64-extended-kernels-loader")
       .then((m) => m.warmExtendedKernelsRuntime())
       .then((rt) => (rt.backend === "js" ? null : rt))
       .catch(() => {

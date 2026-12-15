@@ -2,8 +2,8 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useI18n } from "@/shared/lib/i18n";
-import { StudioOfflineConflictResolution } from "../offline-branch/StudioOfflineConflictResolution";
-import type { StudioOfflineBranchConflictDetail, StudioOfflineBranchResolveInput } from "../offline-branch/studio-offline-branch-runtime";
+import { StudioOfflineConflictResolution } from "../offline/branch-merge/StudioOfflineConflictResolution";
+import type { StudioOfflineBranchConflictDetail, StudioOfflineBranchResolveInput } from "../offline/branch-merge/studio-offline-branch-runtime";
 
 const initialLang = useI18n.getState().lang;
 beforeEach(() => { useI18n.setState({ lang: "ko" }); });

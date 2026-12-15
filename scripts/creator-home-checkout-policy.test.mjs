@@ -47,7 +47,7 @@ describe("creator homepage production checkout", () => {
   });
 
   it("includes the shared deployment protocol imported by the application", () => {
-    const sourcePath = resolve(repositoryRoot, "apps/web/src/domains/creator/studio-realtime-provider-cloudflare-adapter.ts");
+    const sourcePath = resolve(repositoryRoot, "apps/web/src/domains/creator/live/realtime-provider-cloudflare-adapter.ts");
     const source = readFileSync(sourcePath, "utf8");
     const imports = [...source.matchAll(/from\s+["']([^"']*deploy\/[^"']+)["']/gu)];
     expect(imports.length).toBeGreaterThan(0);

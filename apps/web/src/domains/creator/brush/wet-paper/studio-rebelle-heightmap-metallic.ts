@@ -19,7 +19,7 @@ import {
   type FluidPaperGrainPreset,
   type FluidWatercolorDiagnostics,
   type FluidWatercolorSimParams,
-} from "../../imaging-pro";
+} from "../../raster-imaging";
 
 import {
   clamp01,

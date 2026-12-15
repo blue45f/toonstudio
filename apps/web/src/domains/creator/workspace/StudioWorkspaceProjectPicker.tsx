@@ -1,9 +1,9 @@
 import { useId, useMemo, useRef, useState, type KeyboardEvent, type RefObject } from "react";
 import Link from "@/shared/navigation/router-link";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
-import type { StudioProjectLibraryEntry } from "../studio-project-library-reader";
+import type { StudioProjectLibraryEntry } from "../project/project-library-reader";
 import { searchWorkspaceProjects, WORKSPACE_PROJECT_PAGE_SIZE, type WorkspaceProjectOrder } from "./studio-workspace-project-search";
-import { STUDIO_START_GATEWAY_HREF } from "../studio-start-entry";
+import { STUDIO_START_GATEWAY_HREF } from "./start-entry";
 
 type Props = {
   readonly projects: readonly StudioProjectLibraryEntry[];

@@ -125,7 +125,7 @@ export function StudioRecoveryNotice({ blockedReason, autoRestore, onRestore, on
     try {
       if (action === "restore") {
         // 다른 탭을 닫은 뒤 눌렀을 때 실패로 캐시된 기기 DB 연결만 다시 시도할 수 있게 한다.
-        const { resetFailedStudioLocalDatabaseOwnership } = await import("../studio-local-database-runtime");
+        const { resetFailedStudioLocalDatabaseOwnership } = await import("../workspace/local-database-runtime");
         await resetFailedStudioLocalDatabaseOwnership();
         await onRestore();
       } else if (action === "delete") await onDelete();

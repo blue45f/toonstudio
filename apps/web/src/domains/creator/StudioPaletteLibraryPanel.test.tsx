@@ -16,7 +16,7 @@ import {
   renamePaletteInMemory,
   type StudioNamedPalette,
   upsertPaletteInMemory,
-} from "./studio-palette-library";
+} from "./color/palette-library";
 import {
   StudioPaletteLibraryPanel,
   type StudioPaletteLibraryRepository,

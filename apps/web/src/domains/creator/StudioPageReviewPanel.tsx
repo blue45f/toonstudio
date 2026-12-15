@@ -30,8 +30,8 @@ import {
   type PageReviewPatch,
   type PageReviewStatus,
 } from "./studio-page-review";
-import { StudioFloatingSurface } from "./StudioFloatingSurface";
-import { useStudioFloatingSurfaceLayout } from "./use-studio-floating-surface-layout";
+import { StudioFloatingSurface } from "./inspector/StudioFloatingSurface";
+import { useStudioFloatingSurfaceLayout } from "./inspector/use-studio-floating-surface-layout";
 
 import { useIsMobile } from "@/shared/hooks/use-media-query";
 

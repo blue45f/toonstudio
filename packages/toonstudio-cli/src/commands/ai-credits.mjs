@@ -22,7 +22,7 @@ import {
   maskMergedEnvStatus,
   parseDotEnvKeyPresence,
   readLocalInfraEnvPresence,
-} from "./ai-credits-google-pro.mjs";
+} from "./ai-credits-google.mjs";
 import {
   buildAnthropicWorkspaceHeaderCheck,
   buildTripoStudioWorkflowReport,

@@ -1,8 +1,8 @@
 # Track A 상세 보고서: 합성 프로젝트 한글/Emoji·중첩 Scene/Layer·빈값·중복 ID 왕복 및 마이그레이션 경계값 감사
 
 - **연결 문서**: [감사 종합 요약 (README.md)](./README.md) | [Track B 폴트 인젝션 보고서](./track-b-fault-injection.md)
-- **실행 테스트**: [track-a-roundtrip-migration.test.ts](../../scripts/project-roundtrip-audit-20261107/track-a-roundtrip-migration/track-a-roundtrip-migration.test.ts)
-- **합성 픽스처**: [synthetic-fixtures.ts](../../scripts/project-roundtrip-audit-20261107/track-a-roundtrip-migration/synthetic-fixtures.ts)
+- **실행 테스트**: [track-a-roundtrip-migration.test.ts](../../scripts/project-roundtrip-audit/roundtrip-migration/roundtrip-migration.test.ts)
+- **합성 픽스처**: [synthetic-fixtures.ts](../../scripts/project-roundtrip-audit/roundtrip-migration/synthetic-fixtures.ts)
 
 ---
 
@@ -16,12 +16,12 @@
   - 복합 Emoji: `"👨‍👩‍👧‍👦 👩‍🎨 👍🏽 🏴‍☠️ 🇰🇷 🎨✨🦊"`
 - **결과**:
   - `.toonstudio` 패키지([studio-project-package.ts](../../apps/web/src/domains/creator/save-first/studio-project-package.ts))의 모든 로컬/중앙 디렉터리 헤더에 UTF-8 비트(`0x0800`)가 기록되고, `importStudioProjectPackage`([studio-project-package-import.ts](../../apps/web/src/domains/creator/save-first/studio-project-package-import.ts)) 후 프로젝트/문서 메타데이터, 레이어 이름, 텍스트 대사, 코멘트, 캐릭터 바이블, AI 이미지 참조, 제출 노트에서 코드포인트 손실 없이 복원된다.
-  - `.toonproject.zip` 아카이브([studio-project-archive.ts](../../apps/web/src/domains/creator/studio-project-archive.ts))에서 합성 16×16 PNG 및 22,050Hz PCM WAV 오디오 바이트가 SHA-256 해시까지 일치하며, 호출자 입력 픽스처(`deepFreeze`)는 변이되지 않는다.
+  - `.toonproject.zip` 아카이브([studio-project-archive.ts](../../apps/web/src/domains/creator/project/project-archive.ts))에서 합성 16×16 PNG 및 22,050Hz PCM WAV 오디오 바이트가 SHA-256 해시까지 일치하며, 호출자 입력 픽스처(`deepFreeze`)는 변이되지 않는다.
 
 ### 1.2 중첩 `SceneIR` 및 `StudioLayers` 그룹 트리 왕복 (`A-3`)
 - **결과**:
-  - `SceneIR`([scene.ts](../../packages/studio-project-model/src/ir/scene.ts))의 3단계 재귀 `group`(`grp-root-panel` -> `grp-character-rig` -> `grp-face-detail` -> `stroke-eye-highlight`, `text-dialogue-nested`)이 `CommandBus` 저널과 `.toonrecovery.zip`([studio-v12-recovery-package.ts](../../apps/web/src/domains/creator/studio-v12-recovery-package.ts))을 거쳐 동일한 `projectDigest`로 복원된다.
-  - `buildLayerTree`([studio-layers.ts](../../apps/web/src/domains/creator/studio-layers.ts))에서 연속 그룹 블록, 미사용 빈 그룹(`emptyGroupIds`), 클리핑 마스크 베이스(`itemBelowId`)가 정확히 계산된다.
+  - `SceneIR`([scene.ts](../../packages/studio-project-model/src/ir/scene.ts))의 3단계 재귀 `group`(`grp-root-panel` -> `grp-character-rig` -> `grp-face-detail` -> `stroke-eye-highlight`, `text-dialogue-nested`)이 `CommandBus` 저널과 `.toonrecovery.zip`([studio-v12-recovery-package.ts](../../apps/web/src/domains/creator/storage/recovery-package.ts))을 거쳐 동일한 `projectDigest`로 복원된다.
+  - `buildLayerTree`([studio-layers.ts](../../apps/web/src/domains/creator/layer/layers.ts))에서 연속 그룹 블록, 미사용 빈 그룹(`emptyGroupIds`), 클리핑 마스크 베이스(`itemBelowId`)가 정확히 계산된다.
 
 ### 1.3 빈값 및 마이그레이션 입력 경계값 (`A-4`, `A-5`)
 - **결과**:
@@ -93,8 +93,8 @@
 
 ### `GAP-A4`: `data:image/...` 프로젝트 썸네일 URL이 2,048자에서 강제 절단되어 손상됨
 - **위치**:
-  - [studio-project-library-store.ts](../../apps/web/src/domains/creator/studio-project-library-store.ts) (201행)
-  - [studio-project-library-reader.ts](../../apps/web/src/domains/creator/studio-project-library-reader.ts) (139행)
+  - [studio-project-library-store.ts](../../apps/web/src/domains/creator/project/project-library-store.ts) (201행)
+  - [studio-project-library-reader.ts](../../apps/web/src/domains/creator/project/project-library-reader.ts) (139행)
 - **재현 조건**: 캔버스 썸네일 `data:image/png;base64,...` 문자열이 2,048자를 넘으면 `.slice(0, 2_048)`로 잘려 불완전한 base64 데이터 URL이 저장된다.
 - **최소 Patch 제안**:
 ```diff
@@ -110,7 +110,7 @@
 ```
 
 ### `GAP-A5`: Archive V3 승격 시 한글 `page.id` 거부 및 밀리초 없는 ISO 타임스탬프 유실
-- **위치**: [studio-project-archive-v3.ts](../../apps/web/src/domains/creator/studio-workflow/studio-project-archive-v3.ts) (171행, 238~245행, 263행)
+- **위치**: [studio-project-archive-v3.ts](../../apps/web/src/domains/creator/workflow-automation/studio-project-archive.ts) (171행, 238~245행, 263행)
 - **재현 조건**: `pagesList`의 `page.id` 및 `currentPageId`가 `"1페이지"`(한글)일 때 `validateWorkspaceState`가 ASCII 전용 `SAFE_ID` 정규식으로 검사하여 예외를 던지며, `validTimestamp`가 `.toISOString() === value`를 요구하여 `"2026-11-06T12:00:00Z"` 같은 유효한 ISO 문자열을 버린다.
 - **최소 Patch 제안**:
 ```diff
@@ -145,7 +145,7 @@
 ```
 
 ### `GAP-A7`: 한글 제목 NFC/NFD 길이 판정 불일치 (`60`음절 NFD 거부)
-- **위치**: [studio-project-library-store.ts](../../apps/web/src/domains/creator/studio-project-library-store.ts) (38~43행)
+- **위치**: [studio-project-library-store.ts](../../apps/web/src/domains/creator/project/project-library-store.ts) (38~43행)
 - **재현 조건**: `"한".repeat(60)`은 NFC에서 60 코드유닛으로 통과하지만, macOS 등에서 전달되는 동일 문자열의 NFD(`"한".repeat(60).normalize("NFD")`)는 180 코드유닛이어서 `"Project title is too long."` 예외가 발생한다.
 - **최소 Patch 제안**:
 ```diff
@@ -182,7 +182,7 @@
 ```
 
 ### `GAP-A9`: `{ version: 1, pagesList: [...] }` 구버전 파일의 `parseStudioAutosave` vs `parseStudioProjectFile` 스키마 비대칭
-- **위치**: [studio-project-file.ts](../../apps/web/src/domains/creator/studio-project-file.ts) (104~113행, 296~308행)
+- **위치**: [studio-project-file.ts](../../apps/web/src/domains/creator/project/project-file.ts) (104~113행, 296~308행)
 - **재현 조건**: `{ version: 1, pagesList: [...] }` 구조는 `parseStudioAutosave`에서 `version: 2`로 정상 승격되나, `LegacyProjectSchema`는 `pages`만 허용하고 `pagesList`를 허용하지 않아 `parseStudioProjectFile`에서 거부된다.
 - **최소 Patch 제안**:
 ```diff

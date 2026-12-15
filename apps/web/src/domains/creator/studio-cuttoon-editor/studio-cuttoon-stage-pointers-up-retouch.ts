@@ -1,7 +1,7 @@
 /* Extracted stage pointer retouch/mask release branches from studio-cuttoon-stage-pointers-up.ts. */
 "use no memo";
 
-import { applyMaskStrokeDabs } from "../studio-quick-mask";
+import { applyMaskStrokeDabs } from "../workspace/quick-mask";
 import { thinStudioRasterRetouchPointsForApply } from "../render/studio-raster-retouch-stroke-sampling";
 import type { StudioCuttoonStagePointersHost } from "./studio-cuttoon-stage-pointers-types";
 

@@ -2,7 +2,7 @@ import { useState, type KeyboardEvent } from "react";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
-import { STUDIO_VRM_HERO_V1_ENTRIES } from "../../../vrm/studio-vrm-hero-v1-catalog-entries";
+import { STUDIO_VRM_HERO_V1_ENTRIES } from "../../../vrm/studio-vrm-hero-catalog-entries";
 import { isBundledVrmUrlRightsBlocked, SAMPLE_VRM_ENTRIES, SAMPLE_VRMS } from "../../../vrm/vrm-library";
 import { isStudioVrmTechnicallyAdmittedThumbnail } from "../../../vrm/studio-vrm-thumbnail-technical-denylist.generated";
 import { isStudioVrmProductionThumbnailUrl } from "../../../vrm/studio-vrm-thumbnail-quality";

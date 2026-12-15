@@ -2,7 +2,7 @@
 
 import * as THREE from "three";
 
-import { getSkyPreset, normalizePanoramaRotationDegrees } from "../studio-background-3d-sky";
+import { getSkyPreset, normalizePanoramaRotationDegrees } from "../workspace/background-3d-sky";
 
 import { claimStudioBg3dEnvironmentSlots } from "./studio-bg3d-environment-slot-owner";
 

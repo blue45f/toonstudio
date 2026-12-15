@@ -41,7 +41,7 @@ import {
   type StudioReviewSession,
   type StudioReviewStatus,
   type StudioReviewThreadKind,
-} from "../studio-review-workflow";
+} from "../review/review-workflow";
 import {
   archiveStudioReviewSession,
   readStudioReviewHistory,
@@ -49,7 +49,7 @@ import {
   restoreStudioReviewHistoryVersion,
   saveStudioReviewCheckpoint,
   type StudioReviewHistoryDocument,
-} from "../studio-review-history-store";
+} from "../review/review-history-store";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
 

@@ -15,18 +15,18 @@ import {
   shouldRequireStudioLiveServer,
   type StudioLiveInviteRole,
 } from "../../live/studio-live-jam-session";
-import { isStudioSourceHydrationPending } from "../../studio-editor-scope";
-import { StudioWorkAssetHydrator } from "../../studio-work-asset-hydrator";
+import { isStudioSourceHydrationPending } from "../../workspace/editor-scope";
+import { StudioWorkAssetHydrator } from "../../project/work-asset-hydrator";
 import {
   resolveStudioWorkAssetHydrationScope,
   type StudioWorkAssetSceneReference,
-} from "../../studio-work-asset-render-projection";
+} from "../../project/work-asset-render-projection";
 import { projectStudioCollaborationAccessPolicy } from "./studio-collaboration-access-policy";
 
 import type { StudioCrdtDocument } from "../../live/studio-crdt-document";
 import type { StudioCrdtSceneGraphRuntime } from "../../live/StudioLiveCollaborationProvider";
-import type { StudioDraftCollaborationReadiness } from "../../studio-draft-collaboration";
-import type { StudioSharedDocument } from "../../studio-shared-document-client";
+import type { StudioDraftCollaborationReadiness } from "../../workspace/draft-collaboration";
+import type { StudioSharedDocument } from "../../workspace/shared-document-client";
 
 interface UseStudioCollaborationAccessRuntimeOptions {
   readonly draftCollaboration: StudioDraftCollaborationReadiness | null;

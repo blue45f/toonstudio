@@ -4,19 +4,19 @@ import {
   getStudioHumanoidBoneDescriptor,
   isStudioHumanoidBoneName,
   studioHumanoidBoneAncestors,
-} from "../../studio-humanoid-bones";
+} from "../../vrm/humanoid-bones";
 import { STUDIO_VRM_BASE_ROTATION_Y_KEY } from "../../vrm/studio-vrm-asset-runtime";
 import { isStudioVrmBoneInMirrorScope, studioVrmMirroredBoneName } from "../../vrm/studio-vrm-pose-editing";
 import { findPoseById } from "../../vrm/studio-vrm-poser-helpers";
-import { slerpCharacterQuaternion, type CharacterQuaternion } from "../pose/character-pose-v2";
+import { slerpCharacterQuaternion, type CharacterQuaternion } from "../pose/character-pose";
 import { assertCharacterPoseConstraintAdmission } from "./character-pose-constraint-admission";
 import { resolveCharacterPosePresetDocument } from "./character-pose-preset-document";
 
-import type { CharacterPoseEdit } from "../../character-shaper/character-shaper-ui-contract";
+import type { CharacterPoseEdit } from "../sculpt-workspace/character-sculpt-ui-contract";
 import type { VRM } from "@pixiv/three-vrm";
 import type { CharacterAuthoringSessionEdit } from "../application/character-authoring-authority";
-import type { CharacterDocumentV3 } from "../document/character-document-v3";
-import type { CharacterPoseDocumentV3 } from "../pose-v3/character-pose-v3";
+import type { CharacterDocumentV3 } from "../document/character-document-document";
+import type { CharacterPoseDocumentV3 } from "../pose-document/character-pose";
 
 type Pose = CharacterPoseDocumentV3;
 interface Adjustment {

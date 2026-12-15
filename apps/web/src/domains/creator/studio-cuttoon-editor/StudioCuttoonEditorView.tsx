@@ -9,14 +9,14 @@ import { StudioColorWorkspaceProvider } from "../color/StudioColorWorkspaceConte
 import { Maximize2 } from "lucide-react";
 import { StudioDocumentLayoutContext } from "../studio-router/studio-document-layout-context";
 import { StudioLiveCollaborationProviderLazy as StudioLiveCollaborationProvider } from "../live/StudioLiveCollaborationProviderLazy";
-import { STUDIO_ICON_SIZE, STUDIO_ICON_STROKE, studioChromeIconClass } from "../studio-chrome-ui";
+import { STUDIO_ICON_SIZE, STUDIO_ICON_STROKE, studioChromeIconClass } from "../workspace/chrome-ui";
 import { lazy, Suspense, useContext, useEffect, useLayoutEffect, useMemo, useState } from "react";
-import { cancelPendingStudioAllTools } from "../studio-toolbar-channel";
-import { StudioHelpCenterHost } from "../StudioHelpCenterHost";
-import { useStudioDrawingPresentation } from "../studio-drawing-presentation";
+import { cancelPendingStudioAllTools } from "../inspector/toolbar-channel";
+import { StudioHelpCenterHost } from "../inspector/StudioHelpCenterHost";
+import { useStudioDrawingPresentation } from "../drawing/drawing-presentation";
 import { studioUiDensityAllows } from "../studio-ui-density";
-import { StudioToolHintPreferencesProvider } from "../StudioToolHint";
-import { StudioWorkspaceNavigator } from "../StudioWorkspaceNavigator";
+import { StudioToolHintPreferencesProvider } from "../inspector/StudioToolHint";
+import { StudioWorkspaceNavigator } from "../project/StudioWorkspaceNavigator";
 import { Container } from "@/shared/components/container";
 import { useIsTablet } from "@/shared/hooks/use-media-query";
 import { cn } from "@/shared/lib/utils";
@@ -34,14 +34,14 @@ import { StudioDrawingClarityProvider } from "./StudioDrawingClarity";
 import { useStudioDrawingClarity } from "./StudioDrawingClarityContext";
 import { flushRegisteredStudioPendingStrokeCommits } from "./studio-pending-stroke-commit-flusher";
 import { StudioScopedWriteTargetPicker } from "./StudioScopedWriteTargetPicker";
-import { StudioScopedWriteAuthorityContext } from "../studio-collab/studio-scoped-write-context";
+import { StudioScopedWriteAuthorityContext } from "../team-collab/studio-scoped-write-context";
 import { useStudioClarityTabletShell } from "./use-studio-clarity-tablet-shell";
-import { hasVisibleLegacyMixboxStrokes } from "../brush-lab/brush-studio-v6-legacy-pigment";
-import type { StudioLinkedCutRefreshRequest } from "../character-shaper/StudioCharacterCutRefreshRunner";
+import { hasVisibleLegacyMixboxStrokes } from "../brush/stroke-sandbox/brush-studio-legacy-pigment";
+import type { StudioLinkedCutRefreshRequest } from "../character-platform/sculpt-workspace/StudioCharacterCutRefreshRunner";
 import type { StudioCuttoonEditorViewSession } from "./StudioCuttoonEditorViewSession";
 
 import "../studio-shell/studio-visual-identity.css";
-import "../studio-shell/studio-visual-identity-v2.css";
+import "../studio-shell/studio-visual-identity-shell.css";
 import "./StudioDrawingClarityTablet.css";
 
 const LazyStudioCuttoonEditorDialogs = lazyRetry(
@@ -49,8 +49,8 @@ const LazyStudioCuttoonEditorDialogs = lazyRetry(
   "StudioCuttoonEditorDialogs",
 );
 const StudioCuttoonEditorContextMenu = lazy(() => import("./StudioCuttoonEditorContextMenu").then(module => ({ default: module.StudioCuttoonEditorContextMenu })));
-const StudioCharacterCutRefreshRunner = lazyRetry(() => import("../character-shaper/StudioCharacterCutRefreshRunner"), "StudioCharacterCutRefreshRunner");
-const StudioDraftSaveCenter = lazy(() => import("../StudioDraftSaveCenter").then((module) => ({ default: module.StudioDraftSaveCenter })));
+const StudioCharacterCutRefreshRunner = lazyRetry(() => import("../character-platform/sculpt-workspace/StudioCharacterCutRefreshRunner"), "StudioCharacterCutRefreshRunner");
+const StudioDraftSaveCenter = lazy(() => import("../workspace/StudioDraftSaveCenter").then((module) => ({ default: module.StudioDraftSaveCenter })));
 const StudioSaveStatusChromeMount = lazy(() => import("../StudioSaveStatusChromeMount").then((module) => ({ default: module.StudioSaveStatusChromeMount })));
 const StudioDrawingAppBar = lazyRetry(
   () => import("./StudioDrawingAppBar").then((module) => ({ default: module.StudioDrawingAppBar })),
@@ -156,7 +156,7 @@ function StudioCuttoonEditorViewContent(s: StudioCuttoonEditorViewSession) {
     }) : null;
     const boot = () => {
       if (cancelled) return;
-      void import("../wasm64-runtime-bridge/studio-wasm64-studio-bootstrap")
+      void import("../wasm64/runtime-bridge/studio-wasm64-studio-bootstrap")
         .then(({ ensureStudioWasm64SuiteBootstrapped }) => {
           if (!cancelled) void ensureStudioWasm64SuiteBootstrapped();
         })

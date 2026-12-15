@@ -1,9 +1,9 @@
 import { afterEach, describe, expect, it } from "vitest";
 
-import type { BgCustomModelInstance } from "../studio-background-3d-model";
+import type { BgCustomModelInstance } from "../workspace/background-3d-model";
 import { createPrimitive } from "../studio-background-3d-primitives";
-import { createStudioShared3dSceneSession, type StudioShared3dSceneSession } from "../studio-shared-3d-scene-bridge";
-import { studioShared3dCharacterStageTransformHash } from "../studio-shared-3d-scene-runtime";
+import { createStudioShared3dSceneSession, type StudioShared3dSceneSession } from "../workspace/shared-3d-scene-bridge";
+import { studioShared3dCharacterStageTransformHash } from "../workspace/shared-3d-scene-runtime";
 import { createStudioVrmSceneDocument } from "../vrm/studio-vrm-scene-document";
 
 import {

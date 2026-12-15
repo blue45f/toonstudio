@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useApp } from "@/shared/lib/store";
 
 import { deviceKey, records, writeDevice } from "../planning/__tests__/planning-device-database";
-import { getStudioServerAiStatus } from "../studio-server-ai-client";
+import { getStudioServerAiStatus } from "../workspace/server-ai-client";
 
 import { createStudioAiComicDirectorApiClient, type StudioAiComicDirectorApiClient } from "./studio-ai-comic-director-api";
 import { createStudioAiComicDirectorSession, studioAiComicDirectorStorageKey, type StudioAiComicDirectorJob } from "./studio-ai-comic-director-session";
@@ -18,7 +18,7 @@ import {
 
 import { STUDIO_FREE_EXTEND_INSTRUCTION } from "./studio-ai-free-image-extend-prompt";
 import { scenarioImageInputFingerprint } from "./studio-scenario-candidate-workflow";
-import type { ScenarioImageLayerManifest, ScenarioImageQualityReport, ScenarioPreviewItem } from "../studio-scenario-layout";
+import type { ScenarioImageLayerManifest, ScenarioImageQualityReport, ScenarioPreviewItem } from "../workspace/scenario-layout";
 import { buildCharacterCanonSheet, CHARACTER_CANON_STORAGE_KEY, emptyCharacterCanonDocument } from "./canon/studio-character-canon";
 
 vi.mock("./StudioDirectorMaskEditor", () => ({

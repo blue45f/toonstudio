@@ -4,19 +4,19 @@ import { useEffect, useSyncExternalStore } from "react";
 import {
   normalizeHexColor,
   normalizeRecentColors,
-} from "./studio-color-utils";
+} from "./color/color-utils";
 import {
   ensureSharedStudioRecentColorsLoaded,
   getStudioRecentColorsServerSnapshot,
   getStudioRecentColorsSnapshot,
   rememberSharedStudioRecentColor,
   subscribeStudioRecentColors,
-} from "./studio-recent-colors-bridge";
+} from "./workspace/recent-colors-bridge";
 import {
   readStudioStrokeVisibilityBackup,
   rememberStudioStrokeVisibilityBackup,
-} from "./studio-stroke-visibility-memory";
-import { StudioColorField } from "./StudioColorField";
+} from "./drawing/stroke-visibility-memory";
+import { StudioColorField } from "./color/StudioColorField";
 
 import type { DrawEl, El } from "./studio-element-model";
 

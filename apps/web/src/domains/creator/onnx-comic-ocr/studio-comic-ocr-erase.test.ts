@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { contentAwareFillHasWork, contentAwareFillPixels } from "../studio-content-aware-fill";
+import { contentAwareFillHasWork, contentAwareFillPixels } from "../fill/content-aware-fill";
 import { estimateStudioComicOcrColors } from "./studio-comic-ocr-colors";
 import {
   fillStudioComicOcrMask,

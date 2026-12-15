@@ -16,9 +16,9 @@ import {
   planStudioToolHintPosition,
   readStudioToolHintViewport,
   type StudioToolHintSide,
-} from "../studio-tool-hint-position";
-import { studioToolHintPreviewSpecFromRuntime } from "../studio-tool-hint-preview-kind";
-import { studioToolHintPreview } from "../studio-tool-hint-preview-routing";
+} from "../inspector/tool-hint-position";
+import { studioToolHintPreviewSpecFromRuntime } from "../inspector/tool-hint-preview-kind";
+import { studioToolHintPreview } from "../inspector/tool-hint-preview-routing";
 
 import { StudioColorVisionHintPreview } from "./StudioColorVisionHintPreview";
 

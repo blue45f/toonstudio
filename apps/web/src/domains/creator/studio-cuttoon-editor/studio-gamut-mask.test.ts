@@ -13,7 +13,7 @@ import {
   mixStepHexes,
   mixSteps,
   withLuminosityLock,
-} from "../studio-gamut-mask";
+} from "../color/gamut-mask";
 
 const warm = getGamutMaskPreset("warm-sunlight")!;
 const night = getGamutMaskPreset("cool-night")!;

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, expect, it, vi } from "vitest";
-import { cancelPendingStudioAllTools, requestStudioAllTools, requestStudioAllToolsFromCommand, subscribeStudioAllTools } from "../studio-toolbar-channel";
+import { cancelPendingStudioAllTools, requestStudioAllTools, requestStudioAllToolsFromCommand, subscribeStudioAllTools } from "../inspector/toolbar-channel";
 
 function editor(parent: HTMLElement = document.body) {
   const scope = parent.appendChild(document.createElement("section"));

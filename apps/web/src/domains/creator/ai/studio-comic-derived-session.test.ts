@@ -3,8 +3,8 @@ import { createStudioAiComicDirectorSession, hydrateStudioAiComicDirectorSession
 import { createStudioComicCoverSession, createStudioNextEpisodeSession } from "./studio-comic-derived-session";
 import { compileStudioPreviousEpisodeContext } from "./studio-comic-session-context";
 import { createStudioToonProductionHandoff } from "./studio-toon-production-board";
-import { planStudioScenarioProductionImport } from "../studio-cuttoon-edit/studio-host-wave2-ai-assist-helpers";
-import { computeStudioScenarioDraftRelayout } from "../studio-cuttoon-edit/studio-host-canvas-element-helpers";
+import { planStudioScenarioProductionImport } from "../cuttoon-edit/studio-host-ai-assist-helpers";
+import { computeStudioScenarioDraftRelayout } from "../cuttoon-edit/studio-host-canvas-element-helpers";
 import { buildStudioComicCoverTextElements } from "./studio-comic-cover-text";
 import { validateStudioComicProjectCover } from "./studio-comic-cover-export";
 

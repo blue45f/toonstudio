@@ -3,7 +3,7 @@ import {
   type StudioComicWorldDocument, type StudioComicWorldRule,
 } from "@toonstudio/contracts/studio-comic-world";
 
-import { acquireStudioLocalDatabase, resetFailedStudioLocalDatabaseOwnership } from "../../studio-local-database-runtime";
+import { acquireStudioLocalDatabase, resetFailedStudioLocalDatabaseOwnership } from "../../workspace/local-database-runtime";
 
 export interface StudioComicWorldLocalSnapshot {
   readonly version: 1;

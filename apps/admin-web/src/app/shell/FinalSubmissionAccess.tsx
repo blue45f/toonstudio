@@ -1,10 +1,10 @@
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 
-import { FinalSubmissionBoard } from "../../domains/final-submission/FinalSubmissionBoard";
+import { FinalSubmissionBoard } from "../../domains/submission-review/FinalSubmissionBoard";
 import { loadAdminIdentity, type AdminIdentity } from "../../platform/http/admin-identity";
 
 const SubmissionCoordinationBoard = lazy(async () => {
-  const module = await import("../../domains/final-submission/SubmissionCoordinationBoard");
+  const module = await import("../../domains/submission-review/SubmissionCoordinationBoard");
   return { default: module.SubmissionCoordinationBoard };
 });
 

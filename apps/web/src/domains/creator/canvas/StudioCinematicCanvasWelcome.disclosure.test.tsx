@@ -2,7 +2,7 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { StudioCinematicCanvasWelcome } from './StudioCinematicCanvasWelcome';
-import { STUDIO_CREATION_MODE_EVENT } from '../studio-creation-mode';
+import { STUDIO_CREATION_MODE_EVENT } from '../workspace/creation-mode';
 import { STUDIO_CANVAS_START_DOCK_STORAGE_KEY } from './studio-canvas-start-dock-preference';
 
 beforeEach(() => window.localStorage.clear());

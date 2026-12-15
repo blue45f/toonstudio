@@ -7,7 +7,7 @@ import { createStudioComicCoverSession, createStudioNextEpisodeSession, compileS
 import { prepareDirectorEditorReturn, restoreDirectorEditorReturn } from "./studio-director-editor-return";
 import { readDirectorDeviceDraft, saveReviewedDirectorSession, writeDirectorDeviceDraft } from "./studio-director-device-draft";
 import { studioComicRequestAuthorizationError } from "./studio-comic-request-authorization";
-import { layoutScenarioPanels } from "../studio-scenario-layout";
+import { layoutScenarioPanels } from "../workspace/scenario-layout";
 import type { StudioAiComicComposerHandoff } from "./studio-ai-comic-composer-handoff";
 
 beforeEach(() => { useApp.setState({ userId: null, authGeneration: 0, sessionToken: null }); history.replaceState({}, "", "/studio/canvas"); });

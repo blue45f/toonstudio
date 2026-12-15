@@ -7,7 +7,7 @@ import {
   isStudioQualityWorkerResponseMessage,
   validateStudioQualityWorkerInboundMessage,
   type StudioQualityWorkerRequestMessage,
-} from "../studio-quality-worker-protocol";
+} from "../workspace/quality-worker-protocol";
 
 function pathRequest(
   overrides: Partial<StudioQualityWorkerRequestMessage> = {},

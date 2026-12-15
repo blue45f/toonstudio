@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { renderStudioMultiLightSurfaceCpuOracle } from "../studio-multi-light-surface-provider";
+import { renderStudioMultiLightSurfaceCpuOracle } from "../workspace/multi-light-surface-provider";
 import { installStudioMultiLightSurfaceWorkerHost } from "../studio-multi-light-surface-worker-host";
 import { snapshotStudioMultiLightSurfaceWorkerOutboundMessage, snapshotStudioMultiLightSurfaceWorkerRequest } from "../studio-multi-light-surface-worker-protocol";
 import { sha256HexPortable } from "../studio-sha256";

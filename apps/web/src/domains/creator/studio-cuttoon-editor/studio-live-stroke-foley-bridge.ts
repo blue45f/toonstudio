@@ -5,14 +5,14 @@
  * - 필기음은 처음엔 꺼져 있고(무음), 사용자가 고른 프리셋만 `input-settings/studio-stroke-sound-preference`로 기억한다.
  */
 import { readStudioStrokeSoundPreset, writeStudioStrokeSoundPreset } from "../input-settings/studio-stroke-sound-preference";
-import type { StudioWritingSubstrateId } from "../vibrant-studio-fx/studio-live-friction-voice";
-import type { StudioPaperTextureId } from "../vibrant-studio-fx/studio-paper-and-pigment-physics";
+import type { StudioWritingSubstrateId } from "../audio/foley-friction-profiles/studio-live-friction-voice";
+import type { StudioPaperTextureId } from "../audio/foley-friction-profiles/studio-paper-and-pigment-physics";
 import { LIVE_FOLEY_BRIDGE_SYMBOL } from "./studio-foley-tool-gesture";
 import { dispatchLiveNibVfxSample } from "./studio-live-nib-vfx-bridge";
 import type {
   StudioFoleyAudioEngine, StudioFoleyAudioEngineOptions, StudioFoleyPresetId,
   StudioFoleySoundId, StudioFoleyTriggerResult, StudioUiMicroFoleyKind, StudioUiMicroFoleyResult,
-} from "../vibrant-studio-fx/studio-procedural-foley-audio";
+} from "../audio/foley-friction-profiles/studio-procedural-foley-audio";
 
 export type { StudioFoleyPresetId, StudioFoleySoundId, StudioPaperTextureId, StudioUiMicroFoleyKind, StudioWritingSubstrateId };
 export type StudioPressureCurvePreset = "soft" | "standard" | "firm";
@@ -212,7 +212,7 @@ export class StudioLiveStrokeFoleyController {
     this.nowMs = options.nowMs ?? (() => globalThis.performance?.now?.() ?? Date.now());
     this.audioContextFactory = options.audioContextFactory ?? defaultCreateAudioContext;
     this.engineFactory = options.engineFactory;
-    this.moduleLoader = options.moduleLoader ?? (() => import("../vibrant-studio-fx/studio-procedural-foley-audio"));
+    this.moduleLoader = options.moduleLoader ?? (() => import("../audio/foley-friction-profiles/studio-procedural-foley-audio"));
     this.hapticsEnabled = options.hapticsEnabled ?? true;
     this.explicitReducedMotion = options.prefersReducedMotion;
     this.navigatorLike = options.navigatorLike;

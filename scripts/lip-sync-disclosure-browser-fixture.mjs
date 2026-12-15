@@ -2,11 +2,11 @@
 export function lipSyncDisclosureFixtureModule({ dataUrl }) {
   return `
 import React from 'react';import {createRoot} from 'react-dom/client';
-import {StoryLipSyncControls} from '/src/domains/creator/planning/plotr/StoryLipSyncControls.tsx';
-import {createPlotrDocumentFromTemplate} from '/src/domains/creator/planning/plotr/plotr-device-store.ts';
+import {StoryLipSyncControls} from '/src/domains/creator/planning/story-beats/StoryLipSyncControls.tsx';
+import {createPlotrDocumentFromTemplate} from '/src/domains/creator/planning/story-beats/story-beat-device-store.ts';
 import {useTheme} from '/src/shared/lib/theme.ts';
 import '/src/app/styles/globals.css';import '/src/app/styles/design-themes.css';import '/src/app/styles/unified-theme-contract.css';
-import '/src/domains/creator/planning/plotr/plotr-story-atelier.css';
+import '/src/domains/creator/planning/story-beats/story-beat-story-atelier.css';
 const initial=createPlotrDocumentFromTemplate('lip-sync-disclosure-fixture','rofan');
 const original={dataUrl:${JSON.stringify(dataUrl)},width:320,height:240,model:'explicit-raster-fixture',provider:'fixture-no-paid-request',prompt:'명시적인 2D 시험 원본',inputFingerprint:'a'.repeat(64),createdAtIso:'2026-12-09T00:00:00.000Z'};
 const document={...initial,cuts:[{...initial.cuts[0],generatedImage:original}]};

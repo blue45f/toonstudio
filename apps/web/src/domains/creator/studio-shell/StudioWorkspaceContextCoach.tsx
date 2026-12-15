@@ -6,7 +6,7 @@ import { useCallback, useEffect, useState } from "react";
 
 
 
-import type { StudioWorkspaceSurface } from "../studio-workspace-route";
+import type { StudioWorkspaceSurface } from "../project/workspace-route";
 
 import "./studio-workspace-context-coach.css";
 

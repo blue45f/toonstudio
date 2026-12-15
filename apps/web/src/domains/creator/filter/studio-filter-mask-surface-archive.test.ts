@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import {
   buildStudioProjectArchive as buildStudioProjectArchiveWithBackend,
   importStudioProjectArchive,
-} from "../studio-project-archive";
+} from "../project/project-archive";
 
 import {
   hasStudioFilterMaskSurfaceArchiveReferences,

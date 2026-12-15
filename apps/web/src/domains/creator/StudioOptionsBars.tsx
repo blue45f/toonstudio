@@ -1,6 +1,6 @@
 import { memo, Suspense } from "react";
 
-import { StudioDrawingWorkbenchControls } from "./StudioDrawingWorkbenchControls";
+import { StudioDrawingWorkbenchControls } from "./drawing/StudioDrawingWorkbenchControls";
 
 import {
   StudioDrawOptionsBar,
@@ -15,13 +15,13 @@ import type {
   StudioStabilizerModeUi,
   StudioSymmetryUi,
 } from "./brush/StudioDrawOptionsBar";
-import type { StudioBrushTrayItem } from "./studio-creative-ux";
-import type { DrawShapeKind } from "./studio-editor-tool-model";
-import type { StudioLivingInkMaterialControls } from "./studio-living-ink-gpu-protocol";
+import type { StudioBrushTrayItem } from "./workspace/creative-ux";
+import type { DrawShapeKind } from "./workspace/editor-tool-model";
+import type { StudioLivingInkMaterialControls } from "./brush/living-ink-gpu-protocol";
 import type {
   StudioLivingInkStrokeMode,
   StudioLivingInkStudioState,
-} from "./studio-living-ink-studio-coordinator";
+} from "./brush/living-ink-studio-coordinator";
 
 import { useIsMobile } from "@/shared/hooks/use-media-query";
 

@@ -1,6 +1,6 @@
 import type { StudioToCanvasConfig } from "../canvas/studio-stage-handle-types";
 import type { StudioDocumentViewStage } from "../canvas/studio-stage-document-view";
-import type { PageGrade } from "../studio-page-grade";
+import type { PageGrade } from "../project/page-grade";
 
 export interface StudioEyedropperSurfaceNode {
   getAttr(name: string): unknown;

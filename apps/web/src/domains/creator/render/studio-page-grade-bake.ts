@@ -1,4 +1,4 @@
-import { drawVignette, isDefaultPageGrade, pageGradeToCssFilter, type PageGrade } from "../studio-page-grade";
+import { drawVignette, isDefaultPageGrade, pageGradeToCssFilter, type PageGrade } from "../project/page-grade";
 import type { StudioPresetRasterRegion } from "../export/studio-preset-tiled-raster";
 
 /** 선택된 페이지 그레이드 합성 표면을 만들 수 없어 원본으로 대체하지 않았음을 나타낸다. */

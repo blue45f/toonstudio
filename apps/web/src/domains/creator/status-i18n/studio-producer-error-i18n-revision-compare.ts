@@ -19,7 +19,7 @@ import {
 import type {
   StudioRevisionCompareComplexityLabelCode,
   StudioRevisionCompareErrorCode,
-} from "../studio-revision-compare-error";
+} from "../workspace/revision-compare-error";
 
 function resolveProducerError(
   key: string,

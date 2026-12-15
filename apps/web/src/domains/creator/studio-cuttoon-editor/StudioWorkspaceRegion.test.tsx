@@ -3,9 +3,9 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { useEffect, useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { resetStudioFloatingSurfaceStackForTest } from "../studio-floating-surface-stack";
-import { arrangeStudioWorkspaceRegions, setStudioWorkspaceArranging } from "../studio-workspace-arrangement";
-import { StudioDetachablePanelSlot } from "../StudioDetachablePanelSlot";
+import { resetStudioFloatingSurfaceStackForTest } from "../inspector/floating-surface-stack";
+import { arrangeStudioWorkspaceRegions, setStudioWorkspaceArranging } from "../project/workspace-arrangement";
+import { StudioDetachablePanelSlot } from "../workspace/StudioDetachablePanelSlot";
 import { StudioWorkspaceArrangementToolbar } from "../StudioWorkspaceArrangementToolbar";
 import { StudioWorkspaceRegion } from "../StudioWorkspaceRegion";
 

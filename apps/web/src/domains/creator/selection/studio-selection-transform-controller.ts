@@ -2,24 +2,24 @@ import {
   alignStudioSelection,
   type StudioAlignMode,
 } from "../studio-cuttoon-editor/studio-align-selected";
-import { planAtomicSelectionTranslation } from "../studio-group-selection";
+import { planAtomicSelectionTranslation } from "../workspace/group-selection";
 import {
   isEffectivelyHidden,
   isEffectivelyLocked,
   reorderLayerItem,
   type LayerGroup,
-} from "../studio-layers";
+} from "../layer/layers";
 import {
   planStudioSelectionFlip,
   planStudioSelectionQuarterTurn,
   planStudioSelectionShear,
   selectStudioFigmaDesignTargets,
-} from "../studio-figma-selection-ux";
-import { planStudioMultiSelectionLayoutPatch } from "../studio-selection-transform-multi";
-import { planStudioSelectionLayoutPatch } from "../studio-selection-transform-single";
+} from "../workspace/autolayout-selection-ux";
+import { planStudioMultiSelectionLayoutPatch } from "./selection-transform-multi";
+import { planStudioSelectionLayoutPatch } from "./selection-transform-single";
 
 import type { El } from "../studio-element-model";
-import type { StudioFigmaSelectionLayoutPatch } from "../studio-selection-transform-contract";
+import type { StudioFigmaSelectionLayoutPatch } from "./selection-transform-contract";
 
 export interface StudioSelectionTransformOptions {
   elements: El[];

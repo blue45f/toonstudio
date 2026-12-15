@@ -20,7 +20,7 @@ import { createRoot } from "react-dom/client";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { useTheme } from "/src/shared/lib/theme";
 import { useI18n } from "/src/shared/lib/i18n-core";
-import { StoryThreeDBlockingStrip } from "/src/domains/creator/planning/plotr/StoryThreeDBlockingStrip";
+import { StoryThreeDBlockingStrip } from "/src/domains/creator/planning/story-beats/StoryThreeDBlockingStrip";
 import { StudioBg3dStoryCamera } from "/src/domains/creator/bg3d/StudioBg3dStoryCamera";
 
 useI18n.getState().setLang("ko");
@@ -57,7 +57,7 @@ const html = `<!doctype html><html lang="ko"><head><meta charset="utf-8">
 <link rel="stylesheet" href="/src/app/styles/design-themes.css">
 <link rel="stylesheet" href="/src/app/styles/unified-theme-contract.css">
 <link rel="stylesheet" href="/src/domains/creator/bg3d/studio-bg3d-mobile-workspace.css">
-<link rel="stylesheet" href="/src/domains/creator/studio-3d-ui/studio-3d-illustrated-chrome.css">
+<link rel="stylesheet" href="/src/domains/creator/scene-3d/viewport-ui/studio-3d-illustrated-chrome.css">
 </head><body class="bg-canvas text-fg"><main id="root" class="p-3"></main>
 <script type="module" src="`+modulePath+`"></script></body></html>`;
 

@@ -1,7 +1,7 @@
 import { Boxes, Search, Compass, X } from "lucide-react";
 import { useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
 
-import type { BgPrimitive } from "../studio-background-3d-metadata";
+import type { BgPrimitive } from "../workspace/background-3d-metadata";
 import {
   STUDIO_BG3D_OBJECT_CLUSTER_ARCHETYPES,
   buildBg3dObjectClusterPrimitives,

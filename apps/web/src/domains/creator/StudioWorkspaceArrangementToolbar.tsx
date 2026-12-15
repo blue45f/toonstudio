@@ -3,7 +3,7 @@ import { LayoutGrid } from "lucide-react";
 import { useEffect, useRef, useState, type ComponentType } from "react";
 
 import { STUDIO_FOCUS_RING } from "./studio-panel-ui";
-import { captureStudioWorkspaceArrangement, setStudioWorkspaceArranging } from "./studio-workspace-arrangement";
+import { captureStudioWorkspaceArrangement, setStudioWorkspaceArranging } from "./project/workspace-arrangement";
 import type { StudioWorkspaceArrangementControlsProps } from "./StudioWorkspaceArrangementControls";
 
 /** Optional layout controls load on intent without remounting the canvas or any panel. */

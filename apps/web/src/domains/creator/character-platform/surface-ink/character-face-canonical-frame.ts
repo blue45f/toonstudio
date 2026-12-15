@@ -15,7 +15,7 @@
  * three 를 가져오지 않는 순수 계산이다. 영역 경계 값은 공개 얼굴 비례(눈 사이 = 눈 하나 폭 등)를 바탕으로 한
  * 경험값이다.
  */
-import type { CharacterInkFaceRegion, CharacterInkSide } from "../../contracts/character-document-v3/character-surface-ink-part-scope";
+import type { CharacterInkFaceRegion, CharacterInkSide } from "../../contracts/character-document/character-surface-ink-part-scope";
 
 export type CharacterFaceVec3 = readonly [number, number, number];
 

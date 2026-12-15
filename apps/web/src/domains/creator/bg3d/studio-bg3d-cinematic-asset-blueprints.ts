@@ -1,4 +1,4 @@
-import type { BgPrimitiveKind } from "../studio-background-3d-metadata";
+import type { BgPrimitiveKind } from "../workspace/background-3d-metadata";
 
 export type StudioBg3dCinematicAssetCategory = "character" | "scene" | "prop";
 

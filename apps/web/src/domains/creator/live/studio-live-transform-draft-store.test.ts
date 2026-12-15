@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { createStudioLiveTransformDraftStore } from "../studio-live-transform-draft-store";
+import { createStudioLiveTransformDraftStore } from "./live-transform-draft-store";
 
 import type { DrawEl } from "../studio-element-model";
 

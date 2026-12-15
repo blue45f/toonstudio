@@ -39,7 +39,7 @@ import {
 } from "./studio-raster-dataurl-runner";
 
 import type { ColorTransferMoodPresetId } from "../color/studio-lab-color-transfer-lut";
-import type { GradientStop } from "../studio-gradient-map";
+import type { GradientStop } from "../workspace/gradient-map";
 import type { DustRemovalMode, DustRemovalOptions } from "./studio-dust-removal";
 import type { InflateFilterOptions } from "./studio-inflate-filter";
 import type {

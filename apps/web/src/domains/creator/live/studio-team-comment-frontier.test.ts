@@ -4,7 +4,7 @@ import {
   decideStudioTeamCommentLiveResponse,
   mergeStudioTeamCommentMutationReceipt,
   mergeStudioTeamCommentReadReceipt,
-} from "../studio-team-comment-frontier";
+} from "../workspace/team-comment-frontier";
 
 describe("studio team comment sequence frontiers", () => {
   it("coalesces a newer live target without dropping it or starting an unbounded retry loop", () => {

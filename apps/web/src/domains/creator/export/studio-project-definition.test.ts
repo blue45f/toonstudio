@@ -5,7 +5,7 @@ import {
   legacyStudioProjectDefinition,
   parseStudioProjectDefinition,
   projectDefinitionForRead,
-} from "../studio-project-definition";
+} from "../project/project-definition";
 
 describe("studio project definitions", () => {
   it("normalizes primary workspaces, duplicate workspaces and delivery profiles", () => {

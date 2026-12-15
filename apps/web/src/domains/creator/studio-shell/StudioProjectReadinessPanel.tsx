@@ -6,11 +6,11 @@ import Link from "@/shared/navigation/router-link";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { cn } from "@/shared/lib/utils";
 
-import { STUDIO_PROJECT_DIAGNOSTICS_FAILED_EVENT } from "../studio-project-diagnostic-source-store";
+import { STUDIO_PROJECT_DIAGNOSTICS_FAILED_EVENT } from "../project/project-diagnostic-source-store";
 import { StudioPlausibilityReadinessNote } from "./StudioPlausibilityReadinessNote";
-import { STUDIO_PROJECT_READINESS_REQUEST_EVENT, STUDIO_PROJECT_READINESS_UPDATED_EVENT, parseStudioProjectReadinessSnapshot, readStudioProjectReadinessSnapshot, studioProjectReadinessStorageKey, type StudioProjectReadinessSnapshot } from "../studio-project-readiness-store";
+import { STUDIO_PROJECT_READINESS_REQUEST_EVENT, STUDIO_PROJECT_READINESS_UPDATED_EVENT, parseStudioProjectReadinessSnapshot, readStudioProjectReadinessSnapshot, studioProjectReadinessStorageKey, type StudioProjectReadinessSnapshot } from "../project/project-readiness-store";
 
-import type { StudioProjectReadinessSectionId, StudioProjectReadinessStatus } from "../studio-project-readiness";
+import type { StudioProjectReadinessSectionId, StudioProjectReadinessStatus } from "../project/project-readiness";
 
 const bi = <TKo, TEn>(ko: TKo, en: TEn): TKo =>
   translateBilingualValueForActiveLocale("StudioProjectReadinessPanel", ko, en);

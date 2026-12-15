@@ -13,7 +13,7 @@ const mocks = vi.hoisted(() => ({ render: vi.fn(), save: vi.fn(), get: vi.fn(), 
 vi.mock("./studio-comic-cover-export", async importOriginal => ({
   ...await importOriginal<typeof import("./studio-comic-cover-export")>(), renderStudioComicProjectCover: mocks.render,
 }));
-vi.mock("../studio-asset-library", () => ({ saveAsset: mocks.save }));
+vi.mock("../assets/asset-library", () => ({ saveAsset: mocks.save }));
 vi.mock("../production-hub/production-api", () => ({ getProductionProjectByWork: mocks.get, executeProductionCommand: mocks.execute }));
 
 const output = { dataUrl: "data:image/jpeg;base64,cHJldmlldw==", width: 800, height: 1_200 };

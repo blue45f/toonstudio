@@ -1,14 +1,14 @@
-import { loadStudioBackground3DModule } from "./studio-background-3d-loader";
-import { createStudioIntentLazyLoader } from "./studio-intent-lazy-loader";
+import { loadStudioBackground3DModule } from "./workspace/background-3d-loader";
+import { createStudioIntentLazyLoader } from "./workspace/intent-lazy-loader";
 
 import { lazyRetry } from "@/shared/lib/lazy-retry";
 
 /** 선택형 UI·사용자 실행 런타임은 명시적 import() 경계에 등록해 Host 조율과 번들 분석을 분리한다. */
 const studioCaptureReadinessRuntimeLoader = createStudioIntentLazyLoader(
-  () => import("./studio-capture-readiness")
+  () => import("./workspace/capture-readiness")
 );
 const studioSavePayloadRuntimeLoader = createStudioIntentLazyLoader(
-  () => import("./studio-save-payload")
+  () => import("./workspace/save-payload")
 );
 
 function loadStudioCaptureReadinessRuntime() {
@@ -32,7 +32,7 @@ const StudioPageThumbnail = lazyRetry(
   "StudioPageThumbnail"
 );
 const StudioWebGpuCanvas = lazyRetry(
-  () => import("./StudioWebGpuCanvas").then((mod) => ({ default: mod.StudioWebGpuCanvas })),
+  () => import("./workspace/StudioWebGpuCanvas").then((mod) => ({ default: mod.StudioWebGpuCanvas })),
   "StudioWebGpuCanvas"
 );
 const StudioCanonicalVNextDryMediaCanvas = lazyRetry(
@@ -46,11 +46,11 @@ const StudioRasterCrdtSurface = lazyRetry(
   "StudioRasterCrdtSurface"
 );
 const StudioPublishContextBanner = lazyRetry(
-  () => import("./StudioPublishContextBanner").then((mod) => ({ default: mod.StudioPublishContextBanner })),
+  () => import("./publishing/StudioPublishContextBanner").then((mod) => ({ default: mod.StudioPublishContextBanner })),
   "StudioPublishContextBanner"
 );
 const StudioContinuityMetadataEditor = lazyRetry(
-  () => import("./StudioContinuityMetadataEditor").then((mod) => ({ default: mod.StudioContinuityMetadataEditor })),
+  () => import("./planning/StudioContinuityMetadataEditor").then((mod) => ({ default: mod.StudioContinuityMetadataEditor })),
   "StudioContinuityMetadataEditor"
 );
 const StudioUploadPublish = lazyRetry(
@@ -62,7 +62,7 @@ const StudioLivePresenceDockConnected = lazyRetry(
   "StudioLivePresenceDockConnected"
 );
 const StudioRemoteCursorOverlay = lazyRetry(() => import("./live/StudioLiveCanvasOverlay").then((mod) => ({ default: mod.StudioRemoteCursorOverlay })), "StudioRemoteCursorOverlay");
-const StudioNibTactileVfxOverlay = lazyRetry(() => import("./brush-feel-vfx/StudioNibTactileVfxOverlay").then((mod) => ({ default: mod.StudioNibTactileVfxOverlay })), "StudioNibTactileVfxOverlay");
+const StudioNibTactileVfxOverlay = lazyRetry(() => import("./brush/nib-particle-vfx/StudioNibTactileVfxOverlay").then((mod) => ({ default: mod.StudioNibTactileVfxOverlay })), "StudioNibTactileVfxOverlay");
 const studioPointCommentComposerLoader = createStudioIntentLazyLoader(() =>
   import("./StudioPointCommentComposer").then((mod) => ({
     default: mod.StudioPointCommentComposer,
@@ -88,11 +88,11 @@ function preloadStudioCommentThreadPopover(): void {
   studioCommentThreadPopoverLoader.preload();
 }
 const StudioPageGradePanel = lazyRetry(
-  () => import("./StudioPageGradePanel").then((mod) => ({ default: mod.StudioPageGradePanel })),
+  () => import("./project/StudioPageGradePanel").then((mod) => ({ default: mod.StudioPageGradePanel })),
   "StudioPageGradePanel"
 );
 const StudioImageAdjustmentsPanel = lazyRetry(
-  () => import("./StudioImageAdjustmentsPanel").then((mod) => ({ default: mod.StudioImageAdjustmentsPanel })),
+  () => import("./workspace/StudioImageAdjustmentsPanel").then((mod) => ({ default: mod.StudioImageAdjustmentsPanel })),
   "StudioImageAdjustmentsPanel"
 );
 const studioFilterDialogLoader = createStudioIntentLazyLoader(() =>
@@ -125,19 +125,19 @@ const StudioAutoColorHintsPanel = lazyRetry(
   "StudioAutoColorHintsPanel"
 );
 const StudioHealCloneOverlay = lazyRetry(
-  () => import("./StudioHealCloneOverlay").then((mod) => ({ default: mod.StudioHealCloneOverlay })),
+  () => import("./workspace/StudioHealCloneOverlay").then((mod) => ({ default: mod.StudioHealCloneOverlay })),
   "StudioHealCloneOverlay"
 );
 const StudioHistoryBrushOverlay = lazyRetry(
-  () => import("./StudioHistoryBrushOverlay").then((mod) => ({ default: mod.StudioHistoryBrushOverlay })),
+  () => import("./workspace/StudioHistoryBrushOverlay").then((mod) => ({ default: mod.StudioHistoryBrushOverlay })),
   "StudioHistoryBrushOverlay"
 );
 const StudioIsometricGridOverlay = lazyRetry(
-  () => import("./StudioIsometricGridOverlay").then((mod) => ({ default: mod.StudioIsometricGridOverlay })),
+  () => import("./workspace/StudioIsometricGridOverlay").then((mod) => ({ default: mod.StudioIsometricGridOverlay })),
   "StudioIsometricGridOverlay"
 );
 const StudioAdvancedRulerOverlay = lazyRetry(
-  () => import("./StudioAdvancedRulerOverlay").then((mod) => ({ default: mod.StudioAdvancedRulerOverlay })),
+  () => import("./workspace/StudioAdvancedRulerOverlay").then((mod) => ({ default: mod.StudioAdvancedRulerOverlay })),
   "StudioAdvancedRulerOverlay"
 );
 export const StudioCanvasRulerBars = lazyRetry(
@@ -149,11 +149,11 @@ const StudioLayerMaskOverlay = lazyRetry(
   "StudioLayerMaskOverlay"
 );
 const StudioQuickMaskOverlay = lazyRetry(
-  () => import("./StudioQuickMaskOverlay").then((mod) => ({ default: mod.StudioQuickMaskOverlay })),
+  () => import("./workspace/StudioQuickMaskOverlay").then((mod) => ({ default: mod.StudioQuickMaskOverlay })),
   "StudioQuickMaskOverlay"
 );
 const studioPanelSplitToolLoader = createStudioIntentLazyLoader(
-  () => import("./StudioPanelSplitTool")
+  () => import("./canvas/StudioPanelSplitTool")
 );
 const StudioPanelSplitOverlay = lazyRetry(
   () => studioPanelSplitToolLoader.load().then((mod) => ({ default: mod.StudioPanelSplitOverlay })),
@@ -164,11 +164,11 @@ const StudioPanelSplitPanel = lazyRetry(
   "StudioPanelSplitPanel"
 );
 const StudioPerspectiveOverlay = lazyRetry(
-  () => import("./StudioPerspectiveOverlay").then((mod) => ({ default: mod.StudioPerspectiveOverlay })),
+  () => import("./drawing/StudioPerspectiveOverlay").then((mod) => ({ default: mod.StudioPerspectiveOverlay })),
   "StudioPerspectiveOverlay"
 );
 const StudioPuppetWarpOverlay = lazyRetry(
-  () => import("./StudioPuppetWarpOverlay").then((mod) => ({ default: mod.StudioPuppetWarpOverlay })),
+  () => import("./workspace/StudioPuppetWarpOverlay").then((mod) => ({ default: mod.StudioPuppetWarpOverlay })),
   "StudioPuppetWarpOverlay"
 );
 const StudioLayerNavigator = lazyRetry(
@@ -234,11 +234,11 @@ const StudioAutoActionsPanel = lazyRetry(
   "StudioAutoActionsPanel"
 );
 const StudioCharacterBiblePanel = lazyRetry(
-  () => import("./StudioCharacterBiblePanel").then((mod) => ({ default: mod.StudioCharacterBiblePanel })),
+  () => import("./character-platform/StudioCharacterBiblePanel").then((mod) => ({ default: mod.StudioCharacterBiblePanel })),
   "StudioCharacterBiblePanel"
 );
 const StudioWriterRoomPanel = lazyRetry(
-  () => import("./StudioWriterRoomPanel").then((mod) => ({ default: mod.StudioWriterRoomPanel })),
+  () => import("./workspace/StudioWriterRoomPanel").then((mod) => ({ default: mod.StudioWriterRoomPanel })),
   "StudioWriterRoomPanel"
 );
 const StudioAiProvenancePanel = lazyRetry(
@@ -261,7 +261,7 @@ const StudioFrameAnimationPanel = lazyRetry(
   "StudioFrameAnimationPanel"
 );
 const StudioAnimTimelinePanel = lazyRetry(
-  () => import("./StudioAnimTimelinePanel").then((mod) => ({ default: mod.StudioAnimTimelinePanel })),
+  () => import("./timeline/StudioAnimTimelinePanel").then((mod) => ({ default: mod.StudioAnimTimelinePanel })),
   "StudioAnimTimelinePanel"
 );
 const StudioMasterPagePanel = lazyRetry(
@@ -269,7 +269,7 @@ const StudioMasterPagePanel = lazyRetry(
   "StudioMasterPagePanel"
 );
 const StudioStoryboardGridPanel = lazyRetry(
-  () => import("./StudioStoryboardGridPanel").then((mod) => ({ default: mod.StudioStoryboardGridPanel })),
+  () => import("./planning/StudioStoryboardGridPanel").then((mod) => ({ default: mod.StudioStoryboardGridPanel })),
   "StudioStoryboardGridPanel"
 );
 const StudioShortcutsHelp = lazyRetry(
@@ -309,11 +309,11 @@ const StudioTextPathPanel = lazyRetry(
   "StudioTextPathPanel"
 );
 const StudioTonePanel = lazyRetry(
-  () => import("./StudioTonePanel").then((mod) => ({ default: mod.StudioTonePanel })),
+  () => import("./workspace/StudioTonePanel").then((mod) => ({ default: mod.StudioTonePanel })),
   "StudioTonePanel"
 );
 const StudioStrokeShapePanel = lazyRetry(
-  () => import("./StudioStrokeShapePanel").then((mod) => ({ default: mod.StudioStrokeShapePanel })),
+  () => import("./drawing/StudioStrokeShapePanel").then((mod) => ({ default: mod.StudioStrokeShapePanel })),
   "StudioStrokeShapePanel"
 );
 const StudioSelectionToolsPanel = lazyRetry(
@@ -321,11 +321,11 @@ const StudioSelectionToolsPanel = lazyRetry(
   "StudioSelectionToolsPanel"
 );
 const StudioCropPanel = lazyRetry(
-  () => import("./StudioCropPanel").then((mod) => ({ default: mod.StudioCropPanel })),
+  () => import("./selection/StudioCropPanel").then((mod) => ({ default: mod.StudioCropPanel })),
   "StudioCropPanel"
 );
 const StudioPerspectivePanel = lazyRetry(
-  () => import("./StudioPerspectivePanel").then((mod) => ({ default: mod.StudioPerspectivePanel })),
+  () => import("./drawing/StudioPerspectivePanel").then((mod) => ({ default: mod.StudioPerspectivePanel })),
   "StudioPerspectivePanel"
 );
 const StudioRulersPanel = lazyRetry(
@@ -345,11 +345,11 @@ const StudioVrmPoser = lazyRetry(
   "StudioVrmPoser"
 );
 const StudioTeamVrmCutEditorGate = lazyRetry(
-  () => import("./scene3d/StudioTeamVrmCutEditorGate"),
+  () => import("./scene-3d/core-runtime/StudioTeamVrmCutEditorGate"),
   "StudioTeamVrmCutEditorGate"
 );
 const StudioCharacterShaper = lazyRetry(
-  () => import("./character-shaper/StudioCharacterShaper").then((mod) => ({ default: mod.StudioCharacterShaper })),
+  () => import("./character-platform/sculpt-workspace/StudioCharacterSculpt").then((mod) => ({ default: mod.StudioCharacterShaper })),
   "StudioCharacterShaper"
 );
 const StudioMannequinPoserPanel = lazyRetry(
@@ -381,19 +381,19 @@ const StudioBubbleTailControls = lazyRetry(
   "StudioBubbleTailControls"
 );
 const StudioSmudgePanel = lazyRetry(
-  () => import("./StudioSmudgePanel").then((mod) => ({ default: mod.StudioSmudgePanel })),
+  () => import("./workspace/StudioSmudgePanel").then((mod) => ({ default: mod.StudioSmudgePanel })),
   "StudioSmudgePanel"
 );
 const StudioDodgeBurnPanel = lazyRetry(
-  () => import("./StudioDodgeBurnPanel").then((mod) => ({ default: mod.StudioDodgeBurnPanel })),
+  () => import("./workspace/StudioDodgeBurnPanel").then((mod) => ({ default: mod.StudioDodgeBurnPanel })),
   "StudioDodgeBurnPanel"
 );
 const StudioWetMixPanel = lazyRetry(
-  () => import("./StudioWetMixPanel").then((mod) => ({ default: mod.StudioWetMixPanel })),
+  () => import("./workspace/StudioWetMixPanel").then((mod) => ({ default: mod.StudioWetMixPanel })),
   "StudioWetMixPanel"
 );
 const StudioExtendedBlendPanel = lazyRetry(
-  () => import("./StudioExtendedBlendPanel").then((mod) => ({ default: mod.StudioExtendedBlendPanel })),
+  () => import("./workspace/StudioExtendedBlendPanel").then((mod) => ({ default: mod.StudioExtendedBlendPanel })),
   "StudioExtendedBlendPanel"
 );
 const StudioPathBooleanPanel = lazyRetry(
@@ -401,15 +401,15 @@ const StudioPathBooleanPanel = lazyRetry(
   "StudioPathBooleanPanel"
 );
 const StudioLiquifyPanel = lazyRetry(
-  () => import("./StudioLiquifyPanel").then((mod) => ({ default: mod.StudioLiquifyPanel })),
+  () => import("./filter/StudioLiquifyPanel").then((mod) => ({ default: mod.StudioLiquifyPanel })),
   "StudioLiquifyPanel"
 );
 const StudioHealClonePanel = lazyRetry(
-  () => import("./StudioHealClonePanel").then((mod) => ({ default: mod.StudioHealClonePanel })),
+  () => import("./workspace/StudioHealClonePanel").then((mod) => ({ default: mod.StudioHealClonePanel })),
   "StudioHealClonePanel"
 );
 const StudioHistoryBrushPanel = lazyRetry(
-  () => import("./StudioHistoryBrushPanel").then((mod) => ({ default: mod.StudioHistoryBrushPanel })),
+  () => import("./workspace/StudioHistoryBrushPanel").then((mod) => ({ default: mod.StudioHistoryBrushPanel })),
   "StudioHistoryBrushPanel"
 );
 const StudioLayerMaskPanel = lazyRetry(
@@ -432,7 +432,7 @@ const StudioLineCleanupPanel = lazyRetry(
   "StudioLineCleanupPanel"
 );
 const StudioQuickMaskPanel = lazyRetry(
-  () => import("./StudioQuickMaskPanel").then((mod) => ({ default: mod.StudioQuickMaskPanel })),
+  () => import("./workspace/StudioQuickMaskPanel").then((mod) => ({ default: mod.StudioQuickMaskPanel })),
   "StudioQuickMaskPanel"
 );
 const StudioPuppetWarpPanel = lazyRetry(
@@ -440,7 +440,7 @@ const StudioPuppetWarpPanel = lazyRetry(
   "StudioPuppetWarpPanel"
 );
 const StudioQuickShapePanel = lazyRetry(
-  () => import("./StudioQuickShapePanel").then((mod) => ({ default: mod.StudioQuickShapePanel })),
+  () => import("./workspace/StudioQuickShapePanel").then((mod) => ({ default: mod.StudioQuickShapePanel })),
   "StudioQuickShapePanel"
 );
 const StudioSmartShapeEditDialog = lazyRetry(
@@ -452,7 +452,7 @@ const StudioFeatureTutorialHub = lazyRetry(
   "StudioFeatureTutorialHub"
 );
 const StudioMainMenu = lazyRetry(
-  () => import("./StudioMainMenu").then((mod) => ({ default: mod.StudioMainMenu })),
+  () => import("./workspace/StudioMainMenu").then((mod) => ({ default: mod.StudioMainMenu })),
   "StudioMainMenu"
 );
 const StudioDrawOptionsBar = lazyRetry(
@@ -472,7 +472,7 @@ function preloadStudioDrawingPaletteStack(): void {
   studioDrawingPaletteStackLoader.preload();
 }
 const StudioUnifiedBrushPicker = lazyRetry(
-  () => import("./StudioUnifiedBrushPicker").then((mod) => ({ default: mod.StudioUnifiedBrushPicker })),
+  () => import("./workspace/StudioUnifiedBrushPicker").then((mod) => ({ default: mod.StudioUnifiedBrushPicker })),
   "StudioUnifiedBrushPicker"
 );
 const StudioBrushCatalogPortal = lazyRetry(
@@ -480,27 +480,27 @@ const StudioBrushCatalogPortal = lazyRetry(
   "StudioBrushCatalogPortal"
 );
 const StudioSelectionAntsOverlay = lazyRetry(
-  () => import("./StudioSelectionOverlays").then((mod) => ({ default: mod.StudioSelectionAntsOverlay })),
+  () => import("./selection/StudioSelectionOverlays").then((mod) => ({ default: mod.StudioSelectionAntsOverlay })),
   "StudioSelectionAntsOverlay"
 );
 const StudioCropOverlay = lazyRetry(
-  () => import("./StudioSelectionOverlays").then((mod) => ({ default: mod.StudioCropOverlay })),
+  () => import("./selection/StudioSelectionOverlays").then((mod) => ({ default: mod.StudioCropOverlay })),
   "StudioCropOverlay"
 );
 const StudioNodeEditOverlay = lazyRetry(
-  () => import("./StudioSelectionOverlays").then((mod) => ({ default: mod.StudioNodeEditOverlay })),
+  () => import("./selection/StudioSelectionOverlays").then((mod) => ({ default: mod.StudioNodeEditOverlay })),
   "StudioNodeEditOverlay"
 );
 const StudioDrawSelectionOverlay = lazyRetry(
-  () => import("./StudioSelectionOverlays").then((mod) => ({ default: mod.StudioDrawSelectionOverlay })),
+  () => import("./selection/StudioSelectionOverlays").then((mod) => ({ default: mod.StudioDrawSelectionOverlay })),
   "StudioDrawSelectionOverlay"
 );
 const StudioBubbleShapeOverlay = lazyRetry(
-  () => import("./StudioSelectionOverlays").then((mod) => ({ default: mod.StudioBubbleShapeOverlay })),
+  () => import("./selection/StudioSelectionOverlays").then((mod) => ({ default: mod.StudioBubbleShapeOverlay })),
   "StudioBubbleShapeOverlay"
 );
 const StudioOnionSkinImage = lazyRetry(
-  () => import("./StudioSelectionOverlays").then((mod) => ({ default: mod.StudioOnionSkinImage })),
+  () => import("./selection/StudioSelectionOverlays").then((mod) => ({ default: mod.StudioOnionSkinImage })),
   "StudioOnionSkinImage"
 );
 const StudioLiveInkOverlayHost = lazyRetry(
@@ -552,7 +552,7 @@ const StudioReferenceOverlay = lazyRetry(
 );
 const QuickStartPanel = lazyRetry(
   () =>
-    import("./StudioQuickStartPanel").then((module) => ({
+    import("./workspace/StudioQuickStartPanel").then((module) => ({
       default: module.StudioQuickStartPanel,
     })),
   "StudioQuickStartPanel"
@@ -630,20 +630,20 @@ const StudioAiLoraTrainingPanel = lazyRetry(
   "StudioAiLoraTrainingPanel"
 );
 const StudioDialogueSuggestPanel = lazyRetry(
-  () => import("./StudioDialogueSuggestPanel").then((mod) => ({ default: mod.StudioDialogueSuggestPanel })),
+  () => import("./lettering/StudioDialogueSuggestPanel").then((mod) => ({ default: mod.StudioDialogueSuggestPanel })),
   "StudioDialogueSuggestPanel"
 );
 const StudioPaletteSuggestPanel = lazyRetry(
-  () => import("./StudioPaletteSuggestPanel").then((mod) => ({ default: mod.StudioPaletteSuggestPanel })),
+  () => import("./color/StudioPaletteSuggestPanel").then((mod) => ({ default: mod.StudioPaletteSuggestPanel })),
   "StudioPaletteSuggestPanel"
 );
 const StudioDialogueTranslatePanel = lazyRetry(
-  () => import("./StudioDialogueTranslatePanel").then((mod) => ({ default: mod.StudioDialogueTranslatePanel })),
+  () => import("./lettering/StudioDialogueTranslatePanel").then((mod) => ({ default: mod.StudioDialogueTranslatePanel })),
   "StudioDialogueTranslatePanel"
 );
 const StudioScenarioAutoLayoutPanel = lazyRetry(
   () =>
-    import("./StudioScenarioAutoLayoutPanel").then((mod) => ({
+    import("./workspace/StudioScenarioAutoLayoutPanel").then((mod) => ({
       default: mod.StudioScenarioAutoLayoutPanel,
     })),
   "StudioScenarioAutoLayoutPanel"
@@ -692,9 +692,9 @@ function preloadStudioCommentsPanelSession(): void {
 // Review networking and mutation verification are not part of the first-paint drawing path.
 // Keep them in optional chunks while retaining the lightweight persisted comment model needed
 // for canvas pins and project compatibility in the static Studio graph.
-const loadStudioTeamCommentClient = () => import("./studio-team-comment-client");
+const loadStudioTeamCommentClient = () => import("./workspace/team-comment-client");
 const loadStudioTeamCommentMutationPlanner = () =>
-  import("./studio-team-comment-mutation-plan");
+  import("./workspace/team-comment-mutation-plan");
 const StudioTeamPanel = lazyRetry(
   () =>
     import("./StudioTeamPanel").then((mod) => ({
@@ -710,12 +710,12 @@ function preloadStudioReferencePanel(): void {
   void loadStudioReferencePanel();
 }
 function loadStudioColorWheelOverlay() {
-  return import("./StudioColorWheelOverlay").then((mod) => ({ default: mod.StudioColorWheelOverlay }));
+  return import("./color/StudioColorWheelOverlay").then((mod) => ({ default: mod.StudioColorWheelOverlay }));
 }
 const StudioColorWheelOverlay = lazyRetry(loadStudioColorWheelOverlay, "StudioColorWheelOverlay");
 
 const studioAssetMenuPanelLoader = createStudioIntentLazyLoader(() =>
-  import("./StudioAssetMenuPanel").then((mod) => ({ default: mod.StudioAssetMenuPanel }))
+  import("./assets/StudioAssetMenuPanel").then((mod) => ({ default: mod.StudioAssetMenuPanel }))
 );
 
 const StudioAssetMenuPanel = lazyRetry(studioAssetMenuPanelLoader.load, "StudioAssetMenuPanel");
@@ -763,11 +763,11 @@ function preloadStudioExportMenuPanel(): void {
   preloadStudioCaptureReadinessRuntime();
 }
 
-type StudioWebtoonGuidesModule = typeof import("./studio-webtoon-guides");
+type StudioWebtoonGuidesModule = typeof import("./workspace/webtoon-guides");
 let studioWebtoonGuidesPromise: Promise<StudioWebtoonGuidesModule> | null = null;
 
 function loadStudioWebtoonGuides(): Promise<StudioWebtoonGuidesModule> {
-  studioWebtoonGuidesPromise ??= import("./studio-webtoon-guides").catch((error) => {
+  studioWebtoonGuidesPromise ??= import("./workspace/webtoon-guides").catch((error) => {
     studioWebtoonGuidesPromise = null;
     throw error;
   });
@@ -780,14 +780,14 @@ const studioColorPopoverLoader = createStudioIntentLazyLoader(() =>
 
 const StudioColorPopoverContent = lazyRetry(studioColorPopoverLoader.load, "StudioColorPopover");
 
-type StudioComipoAssemblyModule = typeof import("./studio-comipo-assembly");
-type StudioComipoShippedModule = typeof import("./studio-comipo-shipped");
+type StudioComipoAssemblyModule = typeof import("./workspace/quick-comic-assembly");
+type StudioComipoShippedModule = typeof import("./workspace/quick-comic-shipped");
 
 let studioComipoAssemblyPromise: Promise<StudioComipoAssemblyModule> | null = null;
 let studioComipoShippedPromise: Promise<StudioComipoShippedModule> | null = null;
 
 function loadStudioComipoAssembly(): Promise<StudioComipoAssemblyModule> {
-  studioComipoAssemblyPromise ??= import("./studio-comipo-assembly").catch((error) => {
+  studioComipoAssemblyPromise ??= import("./workspace/quick-comic-assembly").catch((error) => {
     studioComipoAssemblyPromise = null;
     throw error;
   });
@@ -795,7 +795,7 @@ function loadStudioComipoAssembly(): Promise<StudioComipoAssemblyModule> {
 }
 
 function loadStudioComipoShipped(): Promise<StudioComipoShippedModule> {
-  studioComipoShippedPromise ??= import("./studio-comipo-shipped").catch((error) => {
+  studioComipoShippedPromise ??= import("./workspace/quick-comic-shipped").catch((error) => {
     studioComipoShippedPromise = null;
     throw error;
   });
@@ -986,7 +986,7 @@ export type {
   StudioWebtoonGuidesModule,
 };
 
-export { StudioCollagePanel, StudioDocumentViewAreaGuide, StudioStickerGrid } from "./studio-page-lazy-assets";
+export { StudioCollagePanel, StudioDocumentViewAreaGuide, StudioStickerGrid } from "./project/page-lazy-assets";
 
 // Keep optional scene loading in the shared registry, never in a popover body.
 export const Studio2dSceneBrowser = lazyRetry(

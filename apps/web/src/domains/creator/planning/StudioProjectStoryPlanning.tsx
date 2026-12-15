@@ -14,11 +14,11 @@ import { useApiResource } from "@/platform/use-api-resource";
 import { useT } from "@/shared/lib/i18n";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import type { CreatorAnalyticsResponse } from "../analytics/types";
-import { STUDIO_PROJECT_DIAGNOSTIC_SOURCE_UPDATED_EVENT, parseStudioProjectDiagnosticSource } from "../studio-project-diagnostic-source-store";
-import type { StudioProjectDiagnosticSource } from "../studio-project-diagnostics";
-import { updateStudioProjectStory } from "../studio-project-feature-adapters";
+import { STUDIO_PROJECT_DIAGNOSTIC_SOURCE_UPDATED_EVENT, parseStudioProjectDiagnosticSource } from "../project/project-diagnostic-source-store";
+import type { StudioProjectDiagnosticSource } from "../project/project-diagnostics";
+import { updateStudioProjectStory } from "../project/project-feature-adapters";
 import { studioProjectSectionHref } from "../studio-project-views";
-import { ensureStudioProjectWorkspaceState } from "../studio-project-workspace-store";
+import { ensureStudioProjectWorkspaceState } from "../project/project-workspace-store";
 import { r3c04StatusText } from "../studio-creator-workflow-status-i18n";
 import { StudioCharacterCoverageMap } from "./StudioCharacterCoverageMap";
 import { StudioCharacterSheetPanel } from "./StudioCharacterSheetPanel";
@@ -50,9 +50,9 @@ import { buildStorySeedSettingRefs, resolveStorySeedReferencedSettings } from ".
 import { createWorldLoreExamples } from "./studio-world-lore";
 import { STUDIO_WORLD_LORE_UPDATED_EVENT, ensureStudioWorldLore, readStudioWorldLore, saveStudioWorldLoreEntries, type StudioWorldLoreState } from "./studio-world-lore-store";
 import { useStudioEpisodeDocumentTargets } from "./useStudioEpisodeDocumentTargets";
-import type { SerializedArcBiblePack } from "../fresh-ideas/fresh-ideas-series-arc-and-sharpen";
-import type { FreshIdeasStorySeedPayload } from "../fresh-ideas/fresh-ideas-story-seed-bridge";
-import type { FreshIdeasThreeCutStoryboardPacket } from "../fresh-ideas/fresh-ideas-storyboard-seed-packet";
+import type { SerializedArcBiblePack } from "../editorial-remix/pacing/season-arc-bible";
+import type { FreshIdeasStorySeedPayload } from "../editorial-remix/storyboard/story-seed-bridge";
+import type { FreshIdeasThreeCutStoryboardPacket } from "../editorial-remix/storyboard/cut-seed-packet";
 import { StudioStorySeedPlanningHandoffBar } from "./StudioStorySeedPlanningHandoffBar";
 import { EpisodePacingVisualStrip } from "./StudioStoryPlanningVisuals";
 import { useStoryPlanningDocument } from "./use-story-planning-document";
@@ -73,7 +73,7 @@ const LazyLoreTimeline = lazy(() => import("./StudioLoreTimeline").then((m) => (
 const LazyLoreGraph = lazy(() => import("./StudioLoreGraph").then((m) => ({ default: m.StudioLoreGraph })));
 const LazyForeshadowLedgerPanel = lazy(() => import("./StudioForeshadowLedgerPanel").then((m) => ({ default: m.StudioForeshadowLedgerPanel })));
 const LazyFactConcordancePanel = lazy(() => import("./StudioFactConcordancePanel").then((m) => ({ default: m.StudioFactConcordancePanel })));
-const LazyStudioFreshIdeasWorkbenchCard = lazy(() => import("../public/fresh-ideas-workbench").then((m) => ({ default: m.StudioFreshIdeasV2WorkbenchCard })));
+const LazyStudioFreshIdeasWorkbenchCard = lazy(() => import("../public/editorial-remix-workbench").then((m) => ({ default: m.StudioFreshIdeasV2WorkbenchCard })));
 const LazyStudioStoryLivingSpecWorkbench = lazy(() => import("./StudioStoryLivingSpecWorkbench").then((m) => ({ default: m.StudioStoryLivingSpecWorkbench })));
 
 export interface StudioProjectStoryPlanningProps {

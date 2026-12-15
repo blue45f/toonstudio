@@ -3,12 +3,12 @@ export function storyStyleFixtureModule(pngs) {
   return `
 import React,{useEffect,useRef,useState} from 'react';
 import {createRoot} from 'react-dom/client';
-import {StoryStyleReferencePanel} from '/src/domains/creator/planning/plotr/StoryStyleReferencePanel.tsx';
-import {createPlotrDocumentFromTemplate,loadPlotrDocument,savePlotrDocument,savePlotrDocumentIfUnchanged,plotrStorageKey} from '/src/domains/creator/planning/plotr/plotr-device-store.ts';
-import {storyDocumentContentKey} from '/src/domains/creator/planning/plotr/story-document-validation.ts';
-import {createStudioProjectWithInitialDocument} from '/src/domains/creator/studio-project-creation.ts';
+import {StoryStyleReferencePanel} from '/src/domains/creator/planning/story-beats/StoryStyleReferencePanel.tsx';
+import {createPlotrDocumentFromTemplate,loadPlotrDocument,savePlotrDocument,savePlotrDocumentIfUnchanged,plotrStorageKey} from '/src/domains/creator/planning/story-beats/story-beat-device-store.ts';
+import {storyDocumentContentKey} from '/src/domains/creator/planning/story-beats/story-document-validation.ts';
+import {createStudioProjectWithInitialDocument} from '/src/domains/creator/project/project-creation.ts';
 import {getScopedDrawingStyleLibrary} from '/src/domains/creator/ai/studio-drawing-style-library.ts';
-import {acquireStudioLocalDatabase,probeStudioLocalDatabaseRuntime} from '/src/domains/creator/studio-local-database-runtime.ts';
+import {acquireStudioLocalDatabase,probeStudioLocalDatabaseRuntime} from '/src/domains/creator/workspace/local-database-runtime.ts';
 import {getAuthUserId,getAuthSessionRevision,emitSession} from '/src/domains/auth/public/session/auth-session-state.ts';
 import {setUserAiConfiguration} from '/src/shared/ai/user-ai-store.ts';
 import {EMPTY_AI_CONFIGURATION,EMPTY_AI_CONNECTION} from '/src/shared/ai/user-ai-types.ts';

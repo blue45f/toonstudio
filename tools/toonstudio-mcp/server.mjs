@@ -21,8 +21,8 @@ import {
   MCP_PROMPTS_CATALOG,
   MCP_RESOURCES_CATALOG,
   readMcpResourceByUri,
-} from "./tools-ecosystem-v2.mjs";
-import { createProMediaMcpTools } from "./tools-pro-media.mjs";
+} from "./tools-ecosystem.mjs";
+import { createProMediaMcpTools } from "./tools-media.mjs";
 import { createLocalTextHost, createLocalTextMcpTools } from "./local-text-host.mjs";
 import { createCreativePlanMcpTools } from "./tools-creative-plan.mjs";
 import { createStoryWritingMcpTools } from "./tools-story-writing.mjs";

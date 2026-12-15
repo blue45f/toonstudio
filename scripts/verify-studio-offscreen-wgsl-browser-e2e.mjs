@@ -61,7 +61,7 @@ const webRequire = createRequire(path.join(ROOT_DIR, "apps/web/package.json"));
 const tailwindCssAbs = webRequire.resolve("tailwindcss/index.css");
 const sectionTsxAbs = path.join(
   ROOT_DIR,
-  "apps/web/src/domains/creator/extreme-input-pipeline/StudioExtremeInputPipelineSection.tsx",
+  "apps/web/src/domains/creator/drawing/offscreen-input-pipeline/StudioInputPipelineSection.tsx",
 );
 fs.writeFileSync(
   path.join(TMP_BUILD_DIR, "e2e.css"),

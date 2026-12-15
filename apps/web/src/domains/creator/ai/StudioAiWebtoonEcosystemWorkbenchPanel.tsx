@@ -59,7 +59,7 @@ import {
   type AidCharacterCreationMode,
   type AidStudioStageId,
   type ColorHintPoint,
-} from "./pro-drawing-coloring-assist-suite";
+} from "./drawing-coloring-assist-suite";
 import { REA_WEBTOON_ECOSYSTEM_12_TOOLS } from "./storyboard-style-transfer-suite";
 import {
   StudioAiWebtoonCategory3Panel,

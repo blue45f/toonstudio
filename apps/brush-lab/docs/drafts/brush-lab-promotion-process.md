@@ -5,7 +5,7 @@
 - 적용 대상: `apps/brush-lab`에서 검증한 브러시 프리셋·엔진 레인을 `packages/*`와 `apps/web`에 적용하는 모든 변경.
 - 관련: [ADR-0026](../../../../docs/adr/0026-labs-experimental-apps-engine-selection-and-promotion.md)(엔진 선택·승격 결정),
   [ADR-0018](../../../../docs/adr/0018-no-automatic-engine-fallback-vello-primary.md)(자동 폴백 금지), [ADR-0008](../../../../docs/adr/0008-license-isolation-policy.md)(라이선스 격리),
-  [Sumi 엔진 아키텍처](./brush-lab-sumi-engine-architecture-2026-10-01.md), [증거 디렉터리 규약](./evidence-brush-lab-README.md).
+  [Sumi 엔진 아키텍처](./brush-lab-sumi-engine-architecture.md), [증거 디렉터리 규약](./evidence-brush-lab-README.md).
 
 ## 1. 원칙
 

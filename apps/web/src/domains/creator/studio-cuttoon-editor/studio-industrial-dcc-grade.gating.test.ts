@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import {
   occtSolidWorksGradeSuite,
   STUDIO_OCCT_WASM_FACADE_REVISION,
-} from "../studio-occt-wasm-facade";
+} from "../scene-3d/occt-wasm-facade";
 import {
   createStudioRhino3dmNurbsFixture,
   evaluateStudioNurbsCurve,

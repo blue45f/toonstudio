@@ -155,7 +155,7 @@ export const STUDIO_RENDERER_ROLE_LEDGER: readonly RendererRoleEntry[] =
       evidence: Object.freeze([
         "apps/web/src/domains/creator/render/studio-engine-webgpu-brush-runtime.ts",
         "apps/web/src/domains/creator/render/studio-engine-vnext-brush-provider-gpu-boundary.ts",
-        "apps/web/src/domains/creator/render/studio-engine-webgpu-tile-provider-v1.ts",
+        "apps/web/src/domains/creator/render/studio-engine-webgpu-tile-provider.ts",
       ]),
       moduleSpecifiers: Object.freeze([]),
       candidateId: "E28",
@@ -208,7 +208,7 @@ export const STUDIO_RENDERER_ROLE_LEDGER: readonly RendererRoleEntry[] =
       evidence: Object.freeze([
         "apps/web/src/domains/creator/render/studio-canvaskit-adapter.ts",
         "apps/web/src/domains/creator/render/studio-canvaskit-quality-engine.ts",
-        "apps/web/src/domains/creator/studio-quality-worker-entry.ts",
+        "apps/web/src/domains/creator/workspace/quality-worker-entry.ts",
       ]),
       moduleSpecifiers: Object.freeze(["canvaskit-wasm"]),
       candidateId: "E01",
@@ -228,7 +228,7 @@ export const STUDIO_RENDERER_ROLE_LEDGER: readonly RendererRoleEntry[] =
         "packages/studio-engine-vello",
         "crates/studio-engine-vello",
         "docs/engines/vello-baseline.md",
-        "apps/web/src/domains/creator/studio-svg-vello-product-router.ts",
+        "apps/web/src/domains/creator/workspace/svg-vello-product-router.ts",
       ]),
       moduleSpecifiers: Object.freeze([]),
       candidateId: "E04",
@@ -298,7 +298,7 @@ export const STUDIO_RENDERER_ROLE_LEDGER: readonly RendererRoleEntry[] =
       authorities: Object.freeze([]),
       evidence: Object.freeze([
         "packages/studio-engine-thorvg",
-        "apps/web/src/domains/creator/studio-svg-product-provider-plan.ts",
+        "apps/web/src/domains/creator/workspace/svg-product-provider-plan.ts",
         "apps/web/src/domains/creator/StudioSvgAssetPreview.tsx",
       ]),
       moduleSpecifiers: Object.freeze([
@@ -352,7 +352,7 @@ export const STUDIO_RENDERER_ROLE_LEDGER: readonly RendererRoleEntry[] =
       authorities: Object.freeze(["selection-overlay-island" as const]),
       evidence: Object.freeze([
         "apps/web/src/domains/creator/render/studio-pixi-scene-provider.ts",
-        "apps/web/src/domains/creator/StudioPixiSceneOverlayHost.tsx",
+        "apps/web/src/domains/creator/workspace/StudioPixiSceneOverlayHost.tsx",
       ]),
       moduleSpecifiers: Object.freeze(["pixi.js"]),
       adr: "docs/adr/0018-no-automatic-engine-fallback-vello-primary.md",
@@ -370,7 +370,7 @@ export const STUDIO_RENDERER_ROLE_LEDGER: readonly RendererRoleEntry[] =
       authorities: Object.freeze([]),
       evidence: Object.freeze([
         "apps/web/src/domains/creator/brush/studio-p5-brush-standalone-runtime-adapter.ts",
-        "apps/web/src/domains/creator/studio-procedural-artistic-brush-provider.ts",
+        "apps/web/src/domains/creator/workspace/procedural-artistic-brush-provider.ts",
       ]),
       moduleSpecifiers: Object.freeze(["p5.brush"]),
       note:
@@ -385,7 +385,7 @@ export const STUDIO_RENDERER_ROLE_LEDGER: readonly RendererRoleEntry[] =
       role: "primary" as const,
       authorities: Object.freeze(["stroke-geometry" as const]),
       evidence: Object.freeze([
-        "apps/web/src/domains/creator/studio-perfect-freehand.ts",
+        "apps/web/src/domains/creator/workspace/perfect-freehand.ts",
         "apps/web/src/domains/creator/hybrid-dcc/studio-hybrid-brush-filter-edit-runtime.ts",
       ]),
       moduleSpecifiers: Object.freeze(["perfect-freehand"]),
@@ -400,8 +400,8 @@ export const STUDIO_RENDERER_ROLE_LEDGER: readonly RendererRoleEntry[] =
       role: "primary" as const,
       authorities: Object.freeze(["shape-sketch" as const]),
       evidence: Object.freeze([
-        "apps/web/src/domains/creator/studio-rough-shape.ts",
-        "apps/web/src/domains/creator/studio-rough-svg-parity.ts",
+        "apps/web/src/domains/creator/workspace/rough-shape.ts",
+        "apps/web/src/domains/creator/workspace/rough-svg-parity.ts",
       ]),
       moduleSpecifiers: Object.freeze(["roughjs"]),
       note:
@@ -433,7 +433,7 @@ export const STUDIO_RENDERER_ROLE_LEDGER: readonly RendererRoleEntry[] =
       evidence: Object.freeze([
         "apps/web/src/domains/creator/vrm",
         "apps/web/src/domains/creator/bg3d",
-        "apps/web/src/domains/creator/studio-background-3d-model.ts",
+        "apps/web/src/domains/creator/workspace/background-3d-model.ts",
       ]),
       moduleSpecifiers: Object.freeze([
         "three",

@@ -14,7 +14,7 @@ import {
 import type {
   StudioWillV1ImportErrorCode,
   StudioWillV1ImportLabelCode,
-} from "../studio-will-v1-import-bridge-error";
+} from "../workspace/will-v1-import-bridge-error";
 
 const WILL_PREFIX = "studio.producerError.willImport";
 

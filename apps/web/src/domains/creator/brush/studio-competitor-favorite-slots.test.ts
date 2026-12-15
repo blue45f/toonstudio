@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { createBrushStudioV6Program } from "../brush-lab/brush-studio-v6-engine";
-import { createBrushStudioV6ProductBrush } from "../brush-lab/brush-studio-v6-product-bridge";
+import { createBrushStudioV6Program } from "./stroke-sandbox/brush-studio-engine";
+import { createBrushStudioV6ProductBrush } from "./stroke-sandbox/brush-studio-product-bridge";
 
 import {
   BRUSH_LIBRARY_KEY,
@@ -17,7 +17,7 @@ import {
 import { studioBrushProductProfile } from "./studio-brush-product-profile";
 import { materializeStudioBrushCatalogSelection } from "./studio-brush-selection";
 import { assignStudioBrushSlot, emptyStudioBrushSlots } from "./studio-brush-slots";
-import { studioV6BrushCatalogItemById } from "./studio-brush-v6-catalog";
+import { studioV6BrushCatalogItemById } from "./studio-brush-catalog-brush";
 import {
   applyStudioSavedBrushWithRecovery,
   buildStudioCompetitorFavoriteSlotBrushes,

@@ -14,7 +14,7 @@ import {
   STUDIO_EXPORT_TARGETS,
   type StudioExportTargetId,
   type StudioExportTargetProfile,
-} from "../studio-export-preflight";
+} from "./export-preflight";
 import type { StudioPublishProfile } from "../studio-publish-preflight";
 import {
   computeSafeSliceYs,

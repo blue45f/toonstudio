@@ -151,7 +151,7 @@ export function applyStudioCrdtBg3dReaderUpdate(document: StudioCrdtDocument, by
   if (!scope || (scope === "origin" && authoritative)) throw new Error("6패스 본문의 기기·작품 권위 범위를 확인하지 못했어요.");
   return (async () => {
     const [{ StudioCrdtDocument: Candidate }, { hydrateStudioBg3dSixPassFrontier }] = await Promise.all([
-      import("./studio-crdt-document"), import("../scene3d/bg3d-six-pass/studio-bg3d-six-pass-bundle-hydration"),
+      import("./studio-crdt-document"), import("../scene-3d/core-runtime/bg3d-six-pass/studio-bg3d-six-pass-bundle-hydration"),
     ]);
     if (!application.isActive()) return;
     let revision = 0;

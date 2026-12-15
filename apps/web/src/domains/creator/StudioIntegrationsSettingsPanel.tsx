@@ -12,7 +12,7 @@ import {
   loadStudioStockImageAccessKey,
   saveStudioStockImageAccessKey,
   STUDIO_STOCK_IMAGE_DEVELOPER_SIGNUP_URL,
-} from "./studio-stock-image-client";
+} from "./workspace/stock-image-client";
 
 import type { StudioAiSettings } from "./ai/studio-ai-client";
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { buildStudioProductionInsightsInput } from "../studio-production-projection";
+import { buildStudioProductionInsightsInput } from "../workspace/production-projection";
 
 describe("buildStudioProductionInsightsInput", () => {
   it("projects framed and unframed text/assets once and keeps review metadata", () => {

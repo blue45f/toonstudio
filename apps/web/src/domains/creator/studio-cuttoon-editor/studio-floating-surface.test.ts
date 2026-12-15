@@ -17,7 +17,7 @@ import {
   type StudioFloatingSurfaceConstraints,
   type StudioFloatingSurfaceLayout,
   type StudioFloatingSurfaceStorage,
-} from "../studio-floating-surface";
+} from "../inspector/floating-surface";
 
 const VIEWPORT = {
   width: 1_000,

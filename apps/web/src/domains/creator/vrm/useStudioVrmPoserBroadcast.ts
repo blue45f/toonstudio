@@ -14,7 +14,7 @@ import {
   isStudioHumanoidBoneName,
   type StudioHumanoidBoneName,
   type StudioPoseScope,
-} from "../studio-humanoid-bones";
+} from "./humanoid-bones";
 
 import {
   resolveStudioVrmFingerAuthority,
@@ -52,7 +52,7 @@ import {
 
 import type {
   StudioPoseMaterial,
-} from "../studio-pose-material";
+} from "../character-platform/pose-material";
 import type { StudioVrmPoserHost } from "./StudioVrmPoserHost";
 
 export function useStudioVrmPoserBroadcast(h: StudioVrmPoserHost): void {

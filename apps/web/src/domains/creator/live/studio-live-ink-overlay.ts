@@ -34,7 +34,7 @@ import {
   type StudioCausalInkDab,
   type StudioCausalInkSample,
   type StudioResidualInkState,
-} from "../studio-causal-ink";
+} from "../workspace/causal-ink";
 import {
   acquireStudioLowLatencyCanvas2dContext,
   decideStudioNativeLiveSurfaceResolution,
@@ -45,7 +45,7 @@ import type { StudioStrokePaintModel } from "../brush/studio-stroke-paint-model"
 import type {
   StudioPredictedInkSample,
   StudioPredictedInkSurfaceUpdate,
-} from "../studio-predicted-ink-tail";
+} from "../workspace/predicted-ink-tail";
 import {
   clearStudioLiveOverlayCanvas,
   releaseStudioLiveOverlayCanvas,

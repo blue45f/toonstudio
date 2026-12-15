@@ -3,7 +3,7 @@ import { basename, dirname } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { characterPerformanceStem, PERFORMANCE_GALLERY_MODELS } from "../character-shaper/character-performance-sheets";
+import { characterPerformanceStem, PERFORMANCE_GALLERY_MODELS } from "../character-platform/sculpt-workspace/character-performance-sheets";
 
 import { BUNDLED_VRM_RIGHTS_BLOCKS, SAMPLE_VRM_ENTRIES, SAMPLE_VRMS } from "./vrm-library";
 

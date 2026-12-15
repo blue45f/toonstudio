@@ -6,7 +6,7 @@
  */
 
 import type { BubbleVariant } from "../studio-assets";
-import type { StudioObjectInsertOpenTarget } from "../studio-object-insert-catalog";
+import type { StudioObjectInsertOpenTarget } from "../workspace/object-insert-catalog";
 import type { StudioRasterAsset } from "../render/studio-raster-assets";
 import type { SfxPreset } from "../studio-sfx-presets";
 import type { StudioCharmId, StudioCharmKind } from "./studio-charm-model";

@@ -1,7 +1,7 @@
 import { beforeEach, vi } from "vitest";
 
 import { deviceRead, deviceCompareAndSet, scenarioTestDatabase } from "../../motion-webtoon/__tests__/scenario-device-database";
-import { createStudioOpfsAssetStore } from "../../studio-opfs-asset-store";
+import { createStudioOpfsAssetStore } from "../../storage/opfs-asset-store";
 import { createStudioOpfsMemoryFileSystem } from "../../studio-opfs-filesystem";
 import { useApp } from "@/shared/lib/store";
 

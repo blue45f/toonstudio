@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { StudioCrdtDocument } from "./studio-crdt-document";
 import { bindStudioCrdtWriteBoundary, captureStudioCrdtWriteContext } from "./studio-crdt-write-context";
-import { createStudioScopedWriteFixture } from "../studio-collab/studio-scoped-write.test-fixture";
+import { createStudioScopedWriteFixture } from "../team-collab/studio-scoped-write.test-fixture";
 
 describe("전체 편집과 제한 편집의 CRDT 문맥 선택", () => {
   it("전체 편집은 opt-in 변경 문맥만 소비하고 기존 제한 편집 문맥을 차용하지 않는다", () => {

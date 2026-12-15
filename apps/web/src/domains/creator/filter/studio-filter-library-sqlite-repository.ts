@@ -13,7 +13,7 @@ import {
   isStudioCreatorInstalledFilterPreset,
   type StudioCreatorInstalledFilterPreset,
   type StudioCreatorPackStorage,
-} from "../studio-creator-filter-preset-reader";
+} from "../workspace/creator-filter-preset-reader";
 import {
   requireStudioFilterLibraryDatabase,
   SqliteUnavailableError,
@@ -21,8 +21,8 @@ import {
   type StudioFilterLibrarySqlRecord,
   type StudioLocalDatabase,
   type StudioSqlCompareAndRestoreResult,
-} from "../studio-local-database";
-import { acquireStudioLocalDatabase } from "../studio-local-database-runtime";
+} from "../workspace/local-database";
+import { acquireStudioLocalDatabase } from "../workspace/local-database-runtime";
 
 import { isStudioFilterPackKind } from "./studio-filter-pack";
 

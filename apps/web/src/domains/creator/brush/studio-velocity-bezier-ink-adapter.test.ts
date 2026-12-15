@@ -9,7 +9,7 @@ import {
   type StudioVelocityBezierInkDrawSource,
   type StudioVelocityBezierInkPlan,
   type StudioVelocityBezierInkStreamState,
-} from "../studio-velocity-bezier-ink-adapter";
+} from "../workspace/velocity-bezier-ink-adapter";
 
 function draw(
   points: readonly number[],

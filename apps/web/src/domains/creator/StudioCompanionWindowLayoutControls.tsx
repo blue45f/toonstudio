@@ -2,7 +2,7 @@ import { r3c07StatusText } from "./studio-panel-extended-status-i18n";
 import { CheckCircle2, MonitorCog, Save, Trash2, TriangleAlert } from "lucide-react";
 import { useId } from "react";
 
-import type { StudioCompanionWindowLayoutSurface } from "./studio-companion-window-layout";
+import type { StudioCompanionWindowLayoutSurface } from "./workspace/companion-window-layout";
 import {
   DEFAULT_PANEL_SNAP_OPTIONS,
   inspectRuntimeResilienceReadiness,

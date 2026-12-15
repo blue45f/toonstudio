@@ -4,14 +4,14 @@ import {
 } from "@toonstudio/contracts/creator-marketplace-procedural-recipes";
 import { describe, expect, it } from "vitest";
 
-import { projectCreatorMarketplaceRecordToStudioPack } from "../studio-community-marketplace";
+import { projectCreatorMarketplaceRecordToStudioPack } from "../workspace/community-marketplace";
 import { resolveStudioCreatorBundledCatalogTarget, validateStudioCreatorPack } from "../studio-creator-pack-runtime";
 import {
   inspectStudioMarketplaceProceduralRecord,
   validateStudioMarketplaceProceduralPack,
 } from "./studio-marketplace-procedural-reference";
 
-import type { StudioCreatorPackDefinition } from "../studio-creator-pack-catalog";
+import type { StudioCreatorPackDefinition } from "../workspace/creator-pack-catalog";
 import type { CreatorMarketplaceResourceRecord } from "@/shared/lib/creator-marketplace-resource-contract";
 
 const recipe = CREATOR_MARKETPLACE_PROCEDURAL_RECIPES[0]!;

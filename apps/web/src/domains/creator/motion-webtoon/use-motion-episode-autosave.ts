@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { installStudioUnloadGuard } from "../studio-unsaved-work-guard";
+import { installStudioUnloadGuard } from "../workspace/unsaved-work-guard";
 import type { MotionEpisode } from "./motion-webtoon-model";
 import { motionEpisodeDeviceRepository } from "./motion-webtoon-device-storage";
 import { saveMotionEpisode } from "./motion-webtoon-storage";

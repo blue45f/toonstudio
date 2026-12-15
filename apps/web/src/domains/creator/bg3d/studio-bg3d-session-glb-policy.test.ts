@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import {
   enableStudio3dHighAssetQuality,
   resetStudio3dAssetQualityMode,
-} from "../studio-3d-asset-quality-session";
+} from "../scene-3d/studio-3d-asset-quality-session";
 
 import {
   deriveStudioBg3dGlbValidationPolicy,

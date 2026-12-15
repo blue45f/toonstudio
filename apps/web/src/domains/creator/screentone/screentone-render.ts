@@ -14,7 +14,7 @@ import {
   type ComputeOutlineMode,
   type ComputeScreentoneDotShape,
   type ScreentoneAndOutlineResult,
-} from "../render/gpu-next/gpu-stylus-predict-and-screentone";
+} from "../render/gpu-acceleration/gpu-stylus-predict-and-screentone";
 
 import type { ScreentoneLayer, ScreentoneToneKind } from "./screentone-layer";
 import {

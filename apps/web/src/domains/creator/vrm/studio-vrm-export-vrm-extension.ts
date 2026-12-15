@@ -20,7 +20,7 @@
  * - `VRMHumanoidLoaderPlugin` throws unless all 15 `VRMRequiredHumanBoneName` entries are present.
  */
 
-import { STUDIO_HUMANOID_BONE_NAMES, type StudioHumanoidBoneName } from "../studio-humanoid-bones";
+import { STUDIO_HUMANOID_BONE_NAMES, type StudioHumanoidBoneName } from "./humanoid-bones";
 
 import { studioVrmExportError } from "./studio-vrm-export-error";
 import { buildStudioVrmExportLookAt, type StudioVrmExportLookAt } from "./studio-vrm-export-look-at";

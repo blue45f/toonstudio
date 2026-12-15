@@ -9,7 +9,7 @@ import {
   type StudioCommentActor,
   type StudioCommentAnchor,
   type StudioCommentsDocument,
-} from "../studio-comments";
+} from "../review/comments";
 
 import {
   planStudioCommentPinPreviewPosition,

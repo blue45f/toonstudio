@@ -6,7 +6,7 @@ import { StudioBg3dCinematicDirectorPanel } from "./StudioBg3dCinematicDirectorP
 import {
   StudioBg3dProSuiteRuntimeContext,
   type StudioBg3dProSuiteRuntimeValue,
-} from "./studio-bg3d-pro-suite-runtime-context";
+} from "./studio-bg3d-suite-runtime-context";
 
 import type { StudioBg3dShot } from "./studio-bg3d-scene-document";
 

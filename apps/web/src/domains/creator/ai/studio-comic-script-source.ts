@@ -1,4 +1,4 @@
-import type { ScenarioFrameRect } from "../studio-scenario-layout";
+import type { ScenarioFrameRect } from "../workspace/scenario-layout";
 
 export const COMIC_SCRIPT_PAGE_WIDTH = 800;
 export const COMIC_SCRIPT_PAGE_HEIGHT = 1000;

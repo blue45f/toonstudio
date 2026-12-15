@@ -7,7 +7,7 @@ import { StudioOnnxAnimeStylePanel } from "./StudioOnnxAnimeStylePanel";
 
 const { animeStyleOnDeviceMock } = vi.hoisted(() => ({ animeStyleOnDeviceMock: vi.fn() }));
 
-vi.mock("../studio-onnx-anime-style", () => ({
+vi.mock("../wasm64/onnx-anime-style", () => ({
   convertToAnimeStyleOnDevice: animeStyleOnDeviceMock,
 }));
 

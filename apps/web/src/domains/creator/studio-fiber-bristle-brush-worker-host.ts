@@ -3,7 +3,7 @@ import {
   StudioFiberBristleBrushError,
   type StudioFiberBristleRenderReceipt,
   type StudioFiberBristleRenderRequest,
-} from "./studio-fiber-bristle-brush-provider";
+} from "./workspace/fiber-bristle-brush-provider";
 import {
   snapshotStudioFiberBristleWorkerInboundMessage,
   snapshotStudioFiberBristleWorkerResult,

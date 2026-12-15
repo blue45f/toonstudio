@@ -44,7 +44,7 @@ import {
   loadAssetSnapshotFromVault,
   saveAssetSnapshotToVault,
   type StoryAssetVisualSnapshot,
-} from "../planning/plotr/story-asset-snapshot-vault";
+} from "../planning/story-beats/story-asset-snapshot-vault";
 
 export type ConsistencyAssetCategory = "character" | "background" | "prop";
 

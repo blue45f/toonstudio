@@ -9,7 +9,7 @@ import {
 import {
   normalizeStudioAdvancedFillSettings,
   type StudioAdvancedFillSettings,
-} from "./studio-advanced-fill-settings";
+} from "./fill/advanced-fill-settings";
 import {
   normalizeStudioAppSettings,
   type StudioAppSettings,
@@ -18,34 +18,34 @@ import {
   normalizeStudioAssetFavoriteState,
   studioAssetFavoriteStorageKey,
   type StudioAssetFavoriteState,
-} from "./studio-asset-favorites";
+} from "./assets/asset-favorites";
 import {
   normalizeStudioBackgroundRecentState,
   type StudioBackgroundRecentState,
-} from "./studio-background-recent";
-import { normalizeRecentColors } from "./studio-color-utils";
+} from "./workspace/background-recent";
+import { normalizeRecentColors } from "./color/color-utils";
 import {
   normalizeStudioEffectFavoriteState,
   type StudioEffectFavoriteState,
-} from "./studio-effect-favorites";
+} from "./workspace/effect-favorites";
 import {
   normalizeStudioElementsRecentState,
   type StudioElementsRecentState,
-} from "./studio-elements-recent";
+} from "./workspace/elements-recent";
 import {
   normalizeStudioRememberedPrimaryTool,
   type StudioRememberedPrimaryTool,
-} from "./studio-initial-primary-tool";
+} from "./workspace/initial-primary-tool";
 import {
   normalizeStudioViewportPanelMemoryState,
   type StudioViewportPanelMemoryState,
 } from "./studio-cuttoon-editor/runtime/studio-viewport-panel-layout";
 
-import type { StudioAsyncKeyValueStore } from "./studio-local-database";
-import type { StudioServerAiProviderPreference } from "./studio-server-ai-client";
+import type { StudioAsyncKeyValueStore } from "./workspace/local-database";
+import type { StudioServerAiProviderPreference } from "./workspace/server-ai-client";
 
 async function acquireStudioUiPreferencesDatabase() {
-  const { acquireStudioLocalDatabase } = await import("./studio-local-database-runtime");
+  const { acquireStudioLocalDatabase } = await import("./workspace/local-database-runtime");
   return acquireStudioLocalDatabase();
 }
 

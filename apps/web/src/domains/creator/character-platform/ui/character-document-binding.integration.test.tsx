@@ -2,22 +2,22 @@
 import { useEffect, useMemo, useState } from "react";
 import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
 import { Group, Mesh, MeshBasicMaterial } from "three";
-import { CharacterPrecisionRange } from "../../character-shaper/CharacterPrecisionRange";
-import { CharacterShaperInspector } from "../../character-shaper/CharacterShaperInspector";
-import { StudioVroidShaperProPanel } from "../../character-shaper/StudioVroidShaperProPanel";
-import { CharacterShaperHairInspector } from "../../character-shaper/CharacterShaperHairInspector";
-import { HairRange } from "../../character-shaper/CharacterShaperHairRange";
-import { CharacterShaperGenreStarters } from "../../character-shaper/CharacterShaperGenreStarters";
-import { CharacterShaperSessionSettingsProvider } from "../../character-shaper/CharacterShaperSessionSettingsProvider";
-import { useCharacterShaperMaterialSettings } from "../../character-shaper/character-shaper-session-settings";
-import { CHARACTER_GENRE_STARTERS } from "../../character-shaper/character-shaper-custom-quality";
+import { CharacterPrecisionRange } from "../sculpt-workspace/CharacterPrecisionRange";
+import { CharacterShaperInspector } from "../sculpt-workspace/CharacterSculptInspector";
+import { StudioVroidShaperProPanel } from "../sculpt-workspace/StudioVroidSculptPanel";
+import { CharacterShaperHairInspector } from "../sculpt-workspace/CharacterSculptHairInspector";
+import { HairRange } from "../sculpt-workspace/CharacterSculptHairRange";
+import { CharacterShaperGenreStarters } from "../sculpt-workspace/CharacterSculptGenreStarters";
+import { CharacterShaperSessionSettingsProvider } from "../sculpt-workspace/CharacterSculptSessionSettingsProvider";
+import { useCharacterShaperMaterialSettings } from "../sculpt-workspace/character-sculpt-session-settings";
+import { CHARACTER_GENRE_STARTERS } from "../sculpt-workspace/character-sculpt-custom-quality";
 import { EXPRESSION_PRESETS } from "../../studio-pose-presets";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { useCharacterShaperBinding } from "../../character-shaper/useCharacterShaperBinding";
-import { listCharacterSlotEntries } from "../../character-shaper/character-shaper-catalog";
+import { useCharacterShaperBinding } from "../sculpt-workspace/useCharacterSculptBinding";
+import { listCharacterSlotEntries } from "../sculpt-workspace/character-sculpt-catalog";
 import { createAvatarForgeState } from "../../vrm/studio-vrm-avatar-forge";
-import { serializeCharacterDocumentV3 } from "../document/character-document-v3";
+import { serializeCharacterDocumentV3 } from "../document/character-document-document";
 import { createCharacterBundlePreset } from "../presets/character-part-preset";
 import { createCharacterPartPresetStore } from "../presets/character-part-preset-store";
 import { startCharacterPrecisionGesture } from "./character-precision-gesture";
@@ -30,7 +30,7 @@ const availableExpressionActions = [
   { id: "happy", label: "기쁨", name: "happy", tone: "미소" },
   { id: "angry", label: "분노", name: "angry", tone: "화남" },
 ];
-vi.mock("../../studio-local-database-runtime", () => ({
+vi.mock("../../workspace/local-database-runtime", () => ({
   acquireStudioLocalDatabase: async () => ({ asAsyncKeyValueStore: (namespace: string) => ({
     get: async (key: string) => database.rows.get(`${namespace}/${key}`) ?? null,
     set: async (key: string, value: string) => { database.rows.set(`${namespace}/${key}`, value); },
@@ -819,7 +819,7 @@ describe("상위 V3 authority와 Shaper의 단일 편집 이력", () => {
 });
 
 it("원고 체형과 매트릭스를 저장하고 V3 실행 취소 한 번으로 직전 수동 체형을 복구한다", async () => {
-  const { applyBodyMatrixEdit, createDefaultBodyAndHairState } = await import("../../character-shaper/studio-webtoon-21-body-and-3part-hair");
+  const { applyBodyMatrixEdit, createDefaultBodyAndHairState } = await import("../sculpt-workspace/studio-webtoon-21-body-and-3part-hair");
   const hook = renderHook(() => useFixture({ modelId: "body-v3" }));
   await ready(hook);
   const state = () => hook.result.current;

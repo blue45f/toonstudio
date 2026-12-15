@@ -3,7 +3,7 @@ import { cleanup, render } from "@testing-library/react";
 import { createRef, type Ref } from "react";
 import { afterEach, expect, it, vi } from "vitest";
 
-import { createStudioLiveTransformDraftStore } from "../studio-live-transform-draft-store";
+import { createStudioLiveTransformDraftStore } from "../live/live-transform-draft-store";
 import {
   renderStudioCanvasSelectionDecorations,
   type StudioCanvasSelectionDecorationsContext,

@@ -3,13 +3,13 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { createStudioShared3dSceneSession } from "../studio-shared-3d-scene-bridge";
+import { createStudioShared3dSceneSession } from "../workspace/shared-3d-scene-bridge";
 import { createStudioVrmSceneDocument } from "../vrm/studio-vrm-scene-document";
 
 import { StudioBg3dSharedStagePanel } from "./StudioBg3dSharedStagePanel";
 
 import type { StudioBg3dSharedStagePanelProps } from "./StudioBg3dSharedStagePanel";
-import type { StudioShared3dStageResolution } from "../studio-shared-3d-stage-document";
+import type { StudioShared3dStageResolution } from "../workspace/shared-3d-stage-document";
 
 afterEach(cleanup);
 

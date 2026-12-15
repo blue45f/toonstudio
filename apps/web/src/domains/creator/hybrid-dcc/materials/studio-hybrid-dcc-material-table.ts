@@ -4,7 +4,7 @@ import { STUDIO_EDITABLE_MESH_LIMITS } from "../../studio-editable-half-edge-mes
 
 import { hashStudioHybridDccToonMaterial, normalizeStudioHybridDccToonMaterial, studioToonMaterialObject, type StudioHybridDccToonMaterial } from "./studio-hybrid-dcc-toon-material";
 
-import type { StudioGeometryAuthorityRegistry } from "../../studio-geometry-authority";
+import type { StudioGeometryAuthorityRegistry } from "../../workspace/geometry-authority";
 
 export interface StudioHybridDccMaterials {
   readonly revision: 1;

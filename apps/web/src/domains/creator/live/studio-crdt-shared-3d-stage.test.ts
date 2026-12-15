@@ -5,8 +5,8 @@ import {
   createStudioShared3dStageCollectionDocument,
   type StudioShared3dStageCollectionDocument,
   type StudioShared3dStageEntry,
-} from "../studio-shared-3d-stage-collection";
-import { createNativePluralShared3dStageFixture } from "../studio-shared-3d-stage-test-fixture";
+} from "../workspace/shared-3d-stage-collection";
+import { createNativePluralShared3dStageFixture } from "../workspace/shared-3d-stage-test-fixture";
 
 import {
   StudioCrdtDocument,

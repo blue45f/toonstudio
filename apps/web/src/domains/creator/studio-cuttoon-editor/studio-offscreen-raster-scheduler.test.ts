@@ -4,7 +4,7 @@ import {
   StudioOffscreenRasterScheduler,
   arbitrateStudioOffscreenRunId,
   type StudioOffscreenDroppedJob,
-} from "../studio-offscreen-raster-scheduler";
+} from "../workspace/offscreen-raster-scheduler";
 
 function reasons(dropped: readonly StudioOffscreenDroppedJob<string>[]): string[] {
   return dropped.map((entry) => `${entry.job.payload}:${entry.reason}`);

@@ -10,7 +10,7 @@ import {
   hashStudioCanonicalBrushPlan,
   parseStudioCanonicalBrushPlan,
   STUDIO_CANONICAL_BRUSH_PLAN_BUDGETS,
-} from "../studio-canonical-brush-plan";
+} from "../brush/canonical-brush-plan";
 
 import {
   STUDIO_ENGINE_VNEXT_BRUSH_PROVIDER_ROUTER_VERSION,
@@ -30,8 +30,8 @@ import {
   STUDIO_ENGINE_WEBGPU_BRUSH_WORKING_COLOR_SPACE,
 } from "./studio-engine-webgpu-brush-runtime";
 
-import type { StudioCanonicalBrushPlan } from "../studio-canonical-brush-plan";
-import type { StudioCanonicalBrushSpecialistLoweringRequirement } from "../studio-canonical-brush-webgpu-lowering";
+import type { StudioCanonicalBrushPlan } from "../brush/canonical-brush-plan";
+import type { StudioCanonicalBrushSpecialistLoweringRequirement } from "../brush/canonical-brush-webgpu-lowering";
 import type { StudioEngineWebGpuBrushRasterRect, StudioEngineWebGpuBrushReceipt } from "./studio-engine-webgpu-brush-runtime";
 
 export const STUDIO_ENGINE_VNEXT_BRUSH_PROVIDER_GPU_BOUNDARY_VERSION = 1 as const;

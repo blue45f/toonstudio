@@ -1,14 +1,14 @@
 import type { El, ImageEl } from "../studio-element-model";
 import { rasterizeStudioLassoFillMask, type StudioLassoFillPoint } from "../studio-lasso-fill";
 import { canvasPointToNormalized } from "../studio-selection-tools";
-import { toKonvaSkewAttrs } from "../studio-skew";
+import { toKonvaSkewAttrs } from "../workspace/skew";
 import { flipNormalizedPoint } from "../studio-magic-wand";
-import { isEffectivelyHidden, isEffectivelyLocked, type LayerGroup } from "../studio-layers";
-import { studioLinked3dPassDestructiveEditReason } from "../studio-linked-3d-raster-edit-policy";
-import { studioWorkAssetDestructiveEditReason } from "../studio-work-asset-edit-guard";
-import type { AdvancedFillImageDataLike } from "../studio-advanced-fill";
-import { encodeStudioAdvancedFillPixels } from "../studio-advanced-fill-browser";
-import { loadLassoPixels } from "../studio-lasso-fill-browser";
+import { isEffectivelyHidden, isEffectivelyLocked, type LayerGroup } from "../layer/layers";
+import { studioLinked3dPassDestructiveEditReason } from "../workspace/linked-3d-raster-edit-policy";
+import { studioWorkAssetDestructiveEditReason } from "../project/work-asset-edit-guard";
+import type { AdvancedFillImageDataLike } from "./advanced-fill";
+import { encodeStudioAdvancedFillPixels } from "./advanced-fill-browser";
+import { loadLassoPixels } from "../selection/lasso-fill-browser";
 
 type RasterLayer = Extract<El, ImageEl>;
 export type StudioLassoEraserScope = "erase-current" | "erase-visible";

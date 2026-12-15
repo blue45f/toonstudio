@@ -76,7 +76,7 @@ CSP·제3자 라이선스 생성, Studio 번들 구조·제품 투어 청크 검
 - 전환 칩: followups `.qa/space-stagechip-cf510/{results.json,README.md}`
 - 쇼츠: followups `.qa/promo-shorts-repair/after-2026-11-11T19-52-47.974Z/report.json`
 - Story: followups `.qa/story-after-fidelity/phase5-actual-attempt1/{results.json,manual-visual-review.json}`
-- 게시: followups `.qa/wave4-purpose-review/phase5-cf510d2c-publish-qa-v3/{manual-visual-review.json,publish/results.json}`
+- 게시: followups `.qa/wave4-purpose-review/phase5-cf510d2c-publish-qa-v3/{manual-visual-review.json,publishing/quick-publish/results.json}`
 - Learn·Market: followups `.qa/wave4-purpose-review/phase5-cf510d2c-purpose-qa-v1/{learn-market/results.json,learn-market-functional-interpretation.json}`
 - Showcase: followups `.qa/showcase-density-review/after-cf510d2c2bec-2026-11-11T20-04-58.294Z/results.json`
 

@@ -5,7 +5,7 @@
  * active document's layer/group visibility without polluting the undo stack.
  */
 import type { El } from "../studio-element-model";
-import type { LayerGroup } from "../studio-layers";
+import type { LayerGroup } from "./layers";
 import { applyLayerComp, type StudioLayerComp } from "./studio-layer-comps";
 
 export interface LayerCompBatchExportJob {

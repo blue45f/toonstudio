@@ -3,9 +3,9 @@ import { useCallback, useLayoutEffect, useRef } from "react";
 import {
   isStudioEditorMutationContinuationAllowed,
   type StudioEditorMutationTicket,
-} from "../../studio-editor-scope";
+} from "../../workspace/editor-scope";
 
-import type { StudioProjectDocumentSessionProvenance } from "../../studio-project-document-session";
+import type { StudioProjectDocumentSessionProvenance } from "../../project/project-document-session";
 
 interface UseStudioMutationAuthorityRuntimeOptions {
   readonly collaborationDocumentLocked: boolean;

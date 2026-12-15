@@ -1,6 +1,6 @@
 import { createStudioBg3dOutputStylePorts, type StudioBg3dOutputStyleHost, type StudioBg3dOutputStylePorts } from "./studio-bg3d-output-style-ports";
 import type { StudioBg3dOrganizationController } from "./studio-bg3d-organization-controller";
-import type { Bg3dV11RoomDimensions } from "./studio-bg3d-v11-upper-catalog";
+import type { Bg3dV11RoomDimensions } from "./studio-bg3d-upper-catalog";
 import {
   createStudioBg3dSelectionArrayFromHost,
   inspectStudioBg3dSelectionArrayHost,
@@ -17,8 +17,8 @@ import { readStudioBg3dModelCacheEntry, resolveStudioBg3dMaterialBackend } from 
 import { createStudioBg3dAtmospherePorts, type StudioBg3dAtmosphereHost, type StudioBg3dAtmospherePorts } from "./studio-bg3d-atmosphere-ports";
 
 import type { StudioBg3dSceneGlbExportPorts } from "./studio-bg3d-scene-glb-ports";
-import type { BgPrimitive } from "../studio-background-3d-metadata";
-import type { BgCustomModelInstance } from "../studio-background-3d-model";
+import type { BgPrimitive } from "../workspace/background-3d-metadata";
+import type { BgCustomModelInstance } from "../workspace/background-3d-model";
 import type { StudioBg3dMaterialOverride } from "./studio-bg3d-scene-document";
 import { buildStudioBg3dSurfaceMaterialOverride, findStudioBg3dSurfaceMaterial } from "./studio-bg3d-surface-material-catalog";
 import { STUDIO_BG3D_LT_RENDER_MAX_PIXELS } from "./studio-bg3d-lt-render";

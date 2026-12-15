@@ -28,16 +28,16 @@
  */
 import { mixSpectral38BandSrgb8 } from "@toonstudio/studio-brush-platform/spectral-km";
 
-import { mixSrgb8LatentPigmentTableInto } from "../brush-lab/pigment/latent-pigment-table";
+import { mixSrgb8LatentPigmentTableInto } from "./stroke-sandbox/pigment/latent-pigment-table";
 import { mixKm7SpectralSrgb8Into } from "../render/studio-webgpu-km7-spectral-core";
-import { dodgeBurnBrushFalloff } from "../studio-dodge-burn";
+import { dodgeBurnBrushFalloff } from "../workspace/dodge-burn";
 import {
   resolveStudioHandFeelMediaLoadV1,
   studioHandFeelTravelSpeedV1,
-} from "../studio-hand-feel-media-load-v1";
+} from "./hand-feel-media-load";
 import { STUDIO_OSS_OIL_FILM_RECIPE } from "../studio-oss-brush-kernels";
-import { resampleSmudgePath, type SmudgePixelPoint } from "../studio-smudge";
-import { mixStudioSpectralWgmSrgb8 } from "../studio-spectral-wgm-mix-v1";
+import { resampleSmudgePath, type SmudgePixelPoint } from "../workspace/smudge";
+import { mixStudioSpectralWgmSrgb8 } from "../workspace/spectral-wgm-mix";
 
 import {
   studioFluidPaintRgbToRyb,

@@ -15,7 +15,7 @@ const mocks = vi.hoisted(() => ({
   yield: vi.fn<() => Promise<void>>(),
   bytes: vi.fn<(dataUrl: string) => number>(),
 }));
-vi.mock("../studio-pixel-edit-async", () => ({ yieldStudioMainThread: mocks.yield }));
+vi.mock("../workspace/pixel-edit-async", () => ({ yieldStudioMainThread: mocks.yield }));
 vi.mock("./illustration-raster", async (loadOriginal) => ({
   ...await loadOriginal<typeof import("./illustration-raster")>(),
   decodeIllustrationImage: mocks.decode, encodeIllustrationPng: mocks.encode,

@@ -14,7 +14,7 @@ import {
   type StudioCommandEnvelope,
   type StudioCommandJournalErrorCode,
   type StudioCommandJsonValue,
-} from "../studio-command-journal";
+} from "../hardware/command-journal";
 
 function expectJournalError(
   action: () => unknown,

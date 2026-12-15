@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { StudioWorldLoadNotice } from "./StudioWorldLoadNotice";
 
 vi.mock("@/shared/lib/i18n-bilingual-copy", () => ({ useBilingual: () => (ko: string) => ko }));
-vi.mock("../studio-local-database-runtime", () => ({ resetFailedStudioLocalDatabaseOwnership: vi.fn(async () => undefined) }));
+vi.mock("../workspace/local-database-runtime", () => ({ resetFailedStudioLocalDatabaseOwnership: vi.fn(async () => undefined) }));
 afterEach(cleanup);
 
 describe("StudioWorldLoadNotice", () => {

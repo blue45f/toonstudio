@@ -28,7 +28,7 @@ import { STUDIO_BG3D_CUT_ASPECT_LINKED_HINT, STUDIO_BG3D_CUT_ASPECT_MEMO_HINT } 
 import { STUDIO_BG3D_LENS_SHIFT_SIGN_HELP, STUDIO_BG3D_LENS_SHIFT_USAGE_HELP } from "./studio-bg3d-lens-shift-help";
 import { getStudioBg3dRoomPreset, planStudioBg3dRoomBuild } from "./studio-bg3d-room-builder";
 
-import type { BgPrimitive } from "../studio-background-3d-metadata";
+import type { BgPrimitive } from "../workspace/background-3d-metadata";
 
 afterEach(cleanup);
 

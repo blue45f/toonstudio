@@ -4,7 +4,7 @@ import {
   type StudioAutoColorCanvasImageFrame,
   type StudioAutoColorCanvasSeedHit,
   type StudioAutoColorCanvasSeedSample,
-} from "../studio-auto-color-hints-canvas-seed";
+} from "./auto-color-hints-canvas-seed";
 
 export function createStudioAutoColorPreviewHit(
   sample: StudioAutoColorCanvasSeedSample,

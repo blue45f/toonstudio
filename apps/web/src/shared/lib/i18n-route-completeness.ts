@@ -70,7 +70,7 @@ export const EN_FLOW_ROUTE_GROUPS: readonly EnFlowRouteGroup[] = [
     representativePaths: ["/production", "/production/projects", "/team/people"],
     sourcePrefixes: [
       "apps/web/src/domains/creator/production-hub/",
-      "apps/web/src/domains/creator/studio-production/",
+      "apps/web/src/domains/creator/production-workflow/",
     ],
     tier: "P0",
   },

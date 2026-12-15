@@ -26,7 +26,7 @@ import {
   createStudioOnnxModelRegistry,
   type StudioOnnxModelDescriptor,
   type StudioOnnxModelRegistry,
-} from "../studio-onnx-model-registry";
+} from "../wasm64/onnx-model-registry";
 
 export const STUDIO_SLIMSAM_ENCODER_MODEL_ID = "slimsam-77-vision-encoder" as const;
 export const STUDIO_SLIMSAM_DECODER_MODEL_ID = "slimsam-77-mask-decoder" as const;

@@ -27,15 +27,15 @@ import {
   writeStudioAssetGovernancePreferences,
   type StudioAssetGovernancePreferences,
   type StudioAssetGovernanceStatus,
-} from "../studio-asset-governance";
+} from "../assets/asset-governance";
 import {
   STUDIO_ASSET_DESTINATIONS,
   type StudioAssetDestination,
-} from "../studio-asset-passport";
+} from "../assets/asset-passport";
 import {
   STUDIO_PLUGIN_PERMISSIONS,
   type StudioPluginPermission,
-} from "../studio-plugin-registry";
+} from "../project/plugin-registry";
 import Link from "@/shared/navigation/router-link";
 import { cn } from "@/shared/lib/utils";
 

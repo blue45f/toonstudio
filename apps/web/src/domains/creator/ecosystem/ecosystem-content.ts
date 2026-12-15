@@ -1,5 +1,5 @@
 import type { El, DrawEl } from "../studio-element-model";
-import type { PageState } from "../studio-page-state";
+import type { PageState } from "../project/page-state";
 
 export type SceneEnvironment = "cafe" | "classroom" | "office" | "shop" | "subway" | "alley";
 export type ActingPose = "talk" | "give" | "whisper" | "run" | "lean" | "sit";

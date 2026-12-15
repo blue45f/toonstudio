@@ -23,7 +23,7 @@ const sourcePaths = [
   "crates/studio-wasm64-fast-kernels/Cargo.toml", "crates/studio-wasm64-fast-kernels/src/lib.rs",
   "scripts/build-wasm64-drawing-core.mjs", "scripts/build-wasm64-fast-kernels.mjs", "scripts/build-wasm64-extended-suite.mjs",
   "scripts/build-wasm64-memory64.mjs", "scripts/lib/wasm64-extended-suite-smoke.mjs",
-  "scripts/lib/wasm64-memory64-abi-adapter.mjs", "scripts/lib/wasm64-wave3-smoke.mjs",
+  "scripts/lib/wasm64-memory64-abi-adapter.mjs", "scripts/lib/wasm64-smoke.mjs",
   "packages/studio-hokusai-wasm/Cargo.toml", "packages/studio-hokusai-wasm/Cargo.lock",
   "packages/studio-hokusai-wasm/src/lib.rs", "scripts/studio-hokusai-wasm-release-contract.mjs",
   "scripts/verify-studio-hokusai-wasm.mjs",

@@ -6,9 +6,9 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { useI18n } from "@/shared/lib/i18n";
 
 import { ensureStudioSaveProfile } from "../save-first/studio-save-profile";
-import { readStudioExactResumeContext, studioExactResumeStorageKey, writeStudioExactResumeContext } from "../studio-exact-resume-context";
-import { ensureInitialStudioProjectDocument, setStudioProjectDocumentWorkspace, studioProjectDocumentStorageKey, trashStudioProjectDocument } from "../studio-project-document-store";
-import { archiveStudioProject, createStudioProject, markStudioProjectOpened, readStudioProjectLibrary, trashStudioProject } from "../studio-project-library-store";
+import { readStudioExactResumeContext, studioExactResumeStorageKey, writeStudioExactResumeContext } from "../workspace/exact-resume-context";
+import { ensureInitialStudioProjectDocument, setStudioProjectDocumentWorkspace, studioProjectDocumentStorageKey, trashStudioProjectDocument } from "../project/project-document-store";
+import { archiveStudioProject, createStudioProject, markStudioProjectOpened, readStudioProjectLibrary, trashStudioProject } from "../project/project-library-store";
 import { StudioProjectLibraryPage } from "./StudioProjectLibraryPage";
 
 const DATE = "2026-11-07T00:00:00.000Z";

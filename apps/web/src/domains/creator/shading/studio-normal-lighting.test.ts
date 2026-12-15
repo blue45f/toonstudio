@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import { renderStudioMultiLightSurfaceCpuOracle } from "../studio-multi-light-surface-provider";
+import { renderStudioMultiLightSurfaceCpuOracle } from "../workspace/multi-light-surface-provider";
 import { composeStudioShadingBake } from "./studio-shading-layer-commit-plan";
 import {
   createNormalLightingLight, DEFAULT_NORMAL_LIGHTING, normalLightingNormalMap, normalLightingRecipe,
   normalLightingSource, sampleNormalLightingRaster, splitNormalLightingResult, validateNormalLightingRaster,
 } from "./studio-normal-lighting";
 
-import type { StudioImageDataLike } from "../studio-filters";
+import type { StudioImageDataLike } from "../filter/filters";
 import type { NormalLightingSettings } from "./studio-normal-lighting";
 
 function pixels(values: number[], width = values.length / 4): StudioImageDataLike {

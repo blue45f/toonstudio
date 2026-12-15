@@ -16,12 +16,12 @@ import {
   registerI18nLocaleEntries,
   resolveTranslationForDisplay,
 } from "@/shared/lib/i18n";
-import type { StudioPromisePayoffError } from "../studio-promise-payoff-ledger-error";
+import type { StudioPromisePayoffError } from "../workspace/promise-payoff-ledger-error";
 import type {
   StudioPromisePayoffRecapCandidate,
   StudioPromisePayoffWarning,
   StudioPromisePayoffWarningCode,
-} from "../studio-promise-payoff-ledger";
+} from "../workspace/promise-payoff-ledger";
 
 function resolveProducerError(
   key: string,

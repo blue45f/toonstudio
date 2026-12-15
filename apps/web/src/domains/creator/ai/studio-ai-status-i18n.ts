@@ -3,7 +3,7 @@
  *
  * `registerI18nLocaleEntries`로 ko/en 키를 등록한다. UI는 `t(key, fallback)`
  * 형태로 호출하므로 키가 없어도 한국어 폴백 문구가 그대로 노출된다.
- * 정본 패턴은 publish/publish-schedule-i18n.ts와 동일하다.
+ * 정본 패턴은 publishing/quick-publish/publish-schedule-i18n.ts와 동일하다.
  * 3라운드 c11 확장: gen3d 상태 맵·assistHub·복사 상태·episodeProduction 빈 상태·
  * referencePack 빈/한도 상태·provenance 상태 맵·strokeProposal·toonBoard·canon 키와
  * 비컴포넌트 생산자용 `aiStatusText` 헬퍼를 같은 네임스페이스에 이어 붙였다.

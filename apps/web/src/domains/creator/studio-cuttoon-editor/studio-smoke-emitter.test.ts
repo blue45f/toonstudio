@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { measureStudioSmokeMass, stepStudioSmoke } from "../studio-smoke-core";
+import { measureStudioSmokeMass, stepStudioSmoke } from "../workspace/smoke-core";
 import {
   advanceStudioSmokeFrame,
   applyStudioSmokeEmitter,
@@ -8,17 +8,17 @@ import {
   simulateStudioSmokeFrames,
   studioSmokeEmitterFalloff,
   studioSmokeEmitterJitter,
-} from "../studio-smoke-emitter";
+} from "../workspace/smoke-emitter";
 import {
   STUDIO_SMOKE_CHIMNEY_BOUNDARY,
   createStudioSmokeState,
   fillStudioSmokeSolidBox,
   studioSmokeCellIndex,
   studioSmokeVIndex,
-} from "../studio-smoke-grid";
+} from "../workspace/smoke-grid";
 
-import type { StudioSmokeStepParams } from "../studio-smoke-core";
-import type { StudioSmokeEmitter } from "../studio-smoke-emitter";
+import type { StudioSmokeStepParams } from "../workspace/smoke-core";
+import type { StudioSmokeEmitter } from "../workspace/smoke-emitter";
 
 const SPHERE: StudioSmokeEmitter = {
   shape: "sphere",

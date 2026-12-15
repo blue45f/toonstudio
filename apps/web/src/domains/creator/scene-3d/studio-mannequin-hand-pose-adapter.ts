@@ -1,5 +1,5 @@
-import type { StudioHandPoseData } from "../studio-hand-pose-scanner";
-import type { StudioHandPosePanelProps } from "../StudioHandPosePanel";
+import type { StudioHandPoseData } from "../workspace/hand-pose-scanner";
+import type { StudioHandPosePanelProps } from "../workspace/StudioHandPosePanel";
 import type { StudioMannequinFingerSplayMap, StudioMannequinHandPadOutput } from "./studio-mannequin-ecorche-anatomy";
 import type { StudioMannequinFingerName, StudioMannequinFingerPose, StudioMannequinFingerSegmentCurls } from "./studio-mannequin-model";
 

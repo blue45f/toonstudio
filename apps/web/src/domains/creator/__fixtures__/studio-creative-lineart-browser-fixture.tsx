@@ -6,12 +6,12 @@ import { exportPageToSvg } from "../export/studio-svg-export";
 import { traceCreativeLineart, type CreativeLineartTrace } from "../generative/creative-tools/creative-lineart-trace";
 import { StudioCreativeLineartHandoffHost } from "../studio-cuttoon-editor/StudioCreativeLineartHandoffHost";
 import { studioLineartPageBinding, type StudioLineartEditor } from "../studio-cuttoon-editor/studio-creative-lineart-append";
-import { studioEditorInstanceKey } from "../studio-editor-scope";
-import { parseStudioWorkspaceRoute } from "../studio-workspace-route";
-import type { StudioImageTraceWorkerResponseMessage } from "../studio-image-trace-worker-protocol";
+import { studioEditorInstanceKey } from "../workspace/editor-scope";
+import { parseStudioWorkspaceRoute } from "../project/workspace-route";
+import type { StudioImageTraceWorkerResponseMessage } from "../workspace/image-trace-worker-protocol";
 import { studioLineartHandoffs } from "../generative/creative-tools/creative-lineart-handoff";
-import { beginNodeDrag, pointAt, updateNodeDragMove, withPointMoved } from "../studio-node-edit";
-import type { PageState } from "../studio-page-state";
+import { beginNodeDrag, pointAt, updateNodeDragMove, withPointMoved } from "../workspace/node-edit";
+import type { PageState } from "../project/page-state";
 import { StudioDocumentLayoutContext, type StudioDocumentLayoutRuntime } from "../studio-router/studio-document-layout-context";
 
 const OWNER = "creative-lineart-browser-visual-owner";

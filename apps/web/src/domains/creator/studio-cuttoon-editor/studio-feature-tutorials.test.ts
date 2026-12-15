@@ -8,7 +8,7 @@ import {
   STUDIO_FEATURE_TUTORIALS,
   STUDIO_FEATURE_TUTORIAL_BY_ID,
   tutorialCompletionRatio,
-} from "../studio-feature-tutorials";
+} from "../workspace/feature-tutorials";
 
 describe("studio-feature-tutorials catalog", () => {
   it("튜토리얼 id 가 유일하다", () => {

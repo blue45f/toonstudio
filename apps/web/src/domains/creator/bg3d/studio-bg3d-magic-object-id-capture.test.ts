@@ -5,7 +5,7 @@ import {
   STUDIO_BG3D_ARTIFACT_CAPTURE_PROFILE,
   STUDIO_BG3D_ARTIFACT_CAPTURE_VERSION,
   STUDIO_BG3D_STABLE_ID_PROFILE,
-} from "./studio-bg3d-artifact-capture-v2";
+} from "./studio-bg3d-artifact-capture";
 import {
   captureStudioBg3dMagicObjectIds,
   STUDIO_BG3D_MAGIC_OBJECT_ID_RUNTIME_CAPABILITIES,

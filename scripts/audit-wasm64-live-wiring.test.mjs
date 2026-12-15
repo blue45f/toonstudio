@@ -60,7 +60,7 @@ test("auditWaveLiveWiring + main: Tier A/B/C 분류 및 --min-tier-a 종료 코�
       `export const bootStudio = () => import("./wasm64-wave10-live");\n`,
     );
     write(
-      "apps/web/src/domains/creator/studio-supergap-runtime-hub/index.ts",
+      "apps/web/src/domains/creator/runtime-loopback-extensions/index.ts",
       `export const openHub = () => import("../wasm64-wave20-hub");\n`,
     );
     write("apps/web/src/domains/creator/wasm64-wave10-live/index.ts", "export const live = true;\n");

@@ -1,7 +1,7 @@
 # ToonStudio Blender 5.3 Atmospheric Bokeh & DoF Kit V22 — 라이선스 및 심도 규격 고지
 
 - 라이선스: **CC0-1.0** (Public Domain Dedication)
-- 제작: ToonStudio (`scripts/blender/generate_atmospheric_bokeh_dof_v22.py`, Blender 5.3.0)
+- 제작: ToonStudio (`scripts/blender/generate_atmospheric_bokeh_dof.py`, Blender 5.3.0)
 - 조리개·보케 연동: `f/1.8`(슬릿 집광 먼지) · `f/2.8`(로판 금박 꽃잎) · `f/5.6`(각성 시안 마나 결정)
 - 검증: 매니폴드 결함 0건 · 보존 씬 7종 SHA-256 무손실 격리 검증 완료
 

@@ -10,7 +10,7 @@
 
 import { STUDIO_BG3D_ROOM_WALL_LABELS } from "./studio-bg3d-room-builder";
 
-import type { BgPrimitive } from "../studio-background-3d-metadata";
+import type { BgPrimitive } from "../workspace/background-3d-metadata";
 
 export const STUDIO_BG3D_AUTO_CUTAWAY_LABEL = "자동 단면 (카메라 쪽 벽 숨김)";
 export const STUDIO_BG3D_RESTORE_WALLS_LABEL = "숨긴 벽 되돌리기";

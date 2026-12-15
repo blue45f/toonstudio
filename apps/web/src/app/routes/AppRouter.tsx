@@ -17,7 +17,7 @@ import { isStudioOfflineRuntimePath } from "@/domains/creator/offline/studio-off
 import {
   isStudioWorkspaceLocation,
   isStudioWorkspaceRoutePathname,
-} from "@/domains/creator/studio-workspace-route";
+} from "@/domains/creator/project/workspace-route";
 
 const StudioOfflineRuntime = lazy(
   () => import("@/domains/creator/offline/StudioOfflineRuntime").then((module) => ({

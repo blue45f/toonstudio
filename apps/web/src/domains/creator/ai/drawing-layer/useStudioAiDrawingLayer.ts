@@ -1,9 +1,9 @@
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 
-import { isEffectivelyHidden, isEffectivelyLocked } from "../../studio-layers";
-import { uid } from "../../studio-id";
-import { studioWorkspaceDocumentIdentity } from "../../studio-workspace-route";
-import { getStudioServerAiStatus, useStudioServerFreeImageQuota, useStudioServerFreeImageStatus } from "../../studio-server-ai-client";
+import { isEffectivelyHidden, isEffectivelyLocked } from "../../layer/layers";
+import { uid } from "../../workspace/studio-id";
+import { studioWorkspaceDocumentIdentity } from "../../project/workspace-route";
+import { getStudioServerAiStatus, useStudioServerFreeImageQuota, useStudioServerFreeImageStatus } from "../../workspace/server-ai-client";
 import { getStudioAiCanvasCapture } from "../assist/assist-canvas-ai-capture";
 import { getStudioFreeLayerEditSessionSnapshot, studioFreeLayerEditAiRunning, subscribeStudioFreeLayerEditSession } from "../studio-free-image-layer-edit-session";
 import { planStudioAiDrawingLayer } from "./studio-ai-drawing-layer-plan";
@@ -12,7 +12,7 @@ import { studioAiDrawingText, type StudioAiDrawingCopyKey } from "./studio-ai-dr
 import type { StudioAiCanvasCapture } from "../assist/assist-canvas-ai-capture";
 import type { StudioAiDrawingLayerResult } from "./studio-ai-drawing-layer-runtime";
 import type { StudioAiDrawingLayerMode, StudioAiDrawingLayerScope, StudioAiLineartStyle, StudioAiShadowDirection } from "./studio-ai-drawing-layer-types";
-import type { StudioEditorMutationTicket } from "../../studio-editor-scope";
+import type { StudioEditorMutationTicket } from "../../workspace/editor-scope";
 import type { StudioInspectorAsideModel } from "../../useStudioInspectorAsideModel";
 
 import { useSession } from "@/domains/auth/public/session/auth-session-store";

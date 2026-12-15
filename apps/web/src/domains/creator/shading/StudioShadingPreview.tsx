@@ -15,7 +15,7 @@ import { sampleStudioShadingLineWalls } from "../studio-shading-assist";
 import { encodeStudioShadingDepthPreview, type StudioShadingGeometryField } from "./studio-shading-depth-geometry";
 import { composeStudioShadingBake } from "./studio-shading-layer-commit-plan";
 
-import type { StudioImageDataLike } from "../studio-filters";
+import type { StudioImageDataLike } from "../filter/filters";
 import type { ShadingAssistBlendMode, ShadingAssistDraft, StudioShadingLineWalls } from "../studio-shading-assist";
 import type { ReactElement } from "react";
 

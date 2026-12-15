@@ -220,7 +220,7 @@ describe("Studio native Canvas 2D scene overlay provider", () => {
       "utf8",
     );
     const hostSource = readFileSync(
-      path.resolve(dir, "../StudioPixiSceneOverlayHost.tsx"),
+      path.resolve(dir, "../workspace/StudioPixiSceneOverlayHost.tsx"),
       "utf8",
     );
 

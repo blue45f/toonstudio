@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   studioCompanionPopupGuidance,
   studioCompanionPopupGuidanceFor,
-} from "../studio-companion-popup-guidance";
+} from "../workspace/companion-popup-guidance";
 
 import { diagnoseStudioInAppBrowser } from "@/platform/browser/in-app-browser";
 

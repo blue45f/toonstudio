@@ -9,7 +9,7 @@ import {
   LayerClipMaskIcon,
   LayerReferenceIcon,
 } from "../components/StudioDrawingConceptIcons";
-import { StudioInlineScrubber } from "../StudioInlineScrubber";
+import { StudioInlineScrubber } from "../workspace/StudioInlineScrubber";
 import {
   evaluateLayerRowTrioToggle,
   finishLayerRowTouchEnd,
@@ -47,7 +47,7 @@ import {
   visibleStudioLayerPaletteStatuses,
 } from "./studio-layer-palette-visual";
 
-import type { LayerSelectionDropSide } from "../studio-layers";
+import type { LayerSelectionDropSide } from "./layers";
 import type { StudioLiveLayerOwnership } from "../live/studio-live-layer-ownership";
 import type { StudioLayerExpressionColorSettings } from "./studio-layer-expression-color";
 import type { StudioLayerKind, StudioLayerNavigatorItem } from "./studio-layer-navigator";

@@ -92,7 +92,7 @@ vi.mock("./production-dashboard-api", async (importOriginal) => {
   };
 });
 
-vi.mock("../studio-team-comment-client", () => ({
+vi.mock("../workspace/team-comment-client", () => ({
   listStudioTeamComments: vi.fn().mockResolvedValue({ items: [] }),
 }));
 

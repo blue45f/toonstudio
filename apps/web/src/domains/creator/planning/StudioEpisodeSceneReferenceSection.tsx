@@ -6,8 +6,8 @@
  */
 import { useMemo } from "react";
 
-import type { StudioStoryBible } from "../studio-story-bible";
-import type { StudioStoryBeat } from "../studio-storyboard-planner";
+import type { StudioStoryBible } from "./story-bible";
+import type { StudioStoryBeat } from "./storyboard-planner";
 import { StudioSceneSettingReferencePanel } from "./StudioSceneSettingReferencePanel";
 import type { EpisodePlanWithSynopsis } from "./studio-episode-synopsis";
 import {

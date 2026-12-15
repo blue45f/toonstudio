@@ -3,10 +3,10 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { STUDIO_FEATURE_TUTORIALS } from "../studio-feature-tutorials";
+import { STUDIO_FEATURE_TUTORIALS } from "../workspace/feature-tutorials";
 import { StudioFeatureTutorialHub } from "../StudioFeatureTutorialHub";
 
-import type { StudioTutorialProgressRepository } from "../studio-tutorial-progress-sqlite";
+import type { StudioTutorialProgressRepository } from "../workspace/tutorial-progress-sqlite";
 
 import { useI18n } from "@/shared/lib/i18n";
 

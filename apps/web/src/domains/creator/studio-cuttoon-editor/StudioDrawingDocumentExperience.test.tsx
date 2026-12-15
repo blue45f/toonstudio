@@ -2,7 +2,7 @@
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { createStudioSaveSyncSignalStore } from "../studio-save-sync-signals";
+import { createStudioSaveSyncSignalStore } from "../workspace/save-sync-signals";
 import { StudioDrawingDocumentPopover } from "./StudioDrawingDocumentPopover";
 import { StudioDrawingMobileDocumentSheet, type StudioDrawingMobileDocumentSheetSession } from "./StudioDrawingMobileDocumentSheet";
 

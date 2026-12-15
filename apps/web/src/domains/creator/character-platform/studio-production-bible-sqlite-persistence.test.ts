@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   openStudioLocalDatabase,
   type StudioLocalDatabase,
-} from "../studio-local-database";
+} from "../workspace/local-database";
 import {
   addStudioProductionBibleEntry,
   createEmptyStudioProductionBible,
@@ -11,12 +11,12 @@ import {
   STUDIO_PRODUCTION_BIBLE_MAX_IMPORT_BYTES,
   studioProductionBibleStorageKey,
   type StudioProductionBible,
-} from "../studio-production-bible";
+} from "../workspace/production-bible";
 import {
   createStudioProductionBibleSqlitePersistence,
   decodeCanonicalStudioProductionBible,
   STUDIO_PRODUCTION_BIBLE_SQLITE_NAMESPACE,
-} from "../studio-production-bible-sqlite-persistence";
+} from "../workspace/production-bible-sqlite-persistence";
 
 const openedDatabases: StudioLocalDatabase[] = [];
 

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createStudioProject, renameStudioProject, STUDIO_PROJECT_LIBRARY_STORAGE_KEY, STUDIO_PROJECT_LIBRARY_UPDATED_EVENT } from "../studio-project-library-store";
+import { createStudioProject, renameStudioProject, STUDIO_PROJECT_LIBRARY_STORAGE_KEY, STUDIO_PROJECT_LIBRARY_UPDATED_EVENT } from "../project/project-library-store";
 import { useStudioProjectLibrary } from "./useStudioProjectLibrary";
 
 vi.mock("@/shared/lib/i18n", () => {

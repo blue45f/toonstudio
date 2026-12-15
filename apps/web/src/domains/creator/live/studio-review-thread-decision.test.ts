@@ -6,8 +6,8 @@ import {
   groupReviewThreadsBySubject,
   reviewThreadDecision,
   reviewThreadSubject,
-} from "../studio-review-thread-decision";
-import type { StudioTeamCommentThread } from "../studio-team-comment-client";
+} from "../review/review-thread-decision";
+import type { StudioTeamCommentThread } from "../workspace/team-comment-client";
 
 function thread(overrides: Partial<StudioTeamCommentThread>): StudioTeamCommentThread {
   return {

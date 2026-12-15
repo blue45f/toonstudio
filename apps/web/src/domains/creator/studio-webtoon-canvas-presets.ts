@@ -1,4 +1,4 @@
-import type { MagicResizePreset } from "./studio-magic-resize";
+import type { MagicResizePreset } from "./workspace/magic-resize";
 
 export type StudioWebtoonCanvasPresetId =
   | "webtoon-vertical"

@@ -13,16 +13,16 @@ import {
   StudioQuickMaskOverlay,
   StudioSelectionAntsOverlay,
 } from "../studio-page-lazy-ui";
-import { movePuppetPin, removePuppetPin, type PuppetPin } from "../studio-puppet-warp";
+import { movePuppetPin, removePuppetPin, type PuppetPin } from "../workspace/puppet-warp";
 
 import type { FilterMaskPaintMode } from "../filter/studio-filter-mask";
 import type { LayerMaskPaintMode } from "../layer/studio-layer-mask";
-import type { CropRect } from "../studio-crop";
+import type { CropRect } from "../selection/crop";
 import type { DrawEl, El } from "../studio-element-model";
-import type { HealCloneMode } from "../studio-heal-clone";
-import type { NodeEditHandle, NodeEditTool } from "../studio-node-edit";
-import type { PanelSplitPreview } from "../studio-panel-split";
-import type { QuickMaskBrushMode } from "../studio-quick-mask";
+import type { HealCloneMode } from "../workspace/heal-clone";
+import type { NodeEditHandle, NodeEditTool } from "../workspace/node-edit";
+import type { PanelSplitPreview } from "./panel-split";
+import type { QuickMaskBrushMode } from "../workspace/quick-mask";
 import type {
   PixelSelection,
   PolyLassoSession,

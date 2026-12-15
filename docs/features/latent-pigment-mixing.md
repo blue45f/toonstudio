@@ -49,7 +49,7 @@ GPU의 산술·출력 오차 검증은 [검증 보고서](../reports/mixbox-inte
 
 | 영역 | 상태 | 근거 |
 | --- | --- | --- |
-| 순방향 모델(농도 4개 → sRGB, 3차 20항 다항식 계수) | current | `apps/web/src/domains/creator/brush-lab/pigment/latent-pigment-model.generated.ts` |
+| 순방향 모델(농도 4개 → sRGB, 3차 20항 다항식 계수) | current | `apps/web/src/domains/creator/brush/stroke-sandbox/pigment/latent-pigment-model.generated.ts` |
 | 모델 생성기(개발 전용, 결정적, `--check` 지원) | current | `scripts/generate-latent-pigment-model.mts` |
 | 혼합기 4개 함수와 지연 초기화 | current | `pigment/latent-pigment-mixer.ts` |
 | 공개 CPU 9개 함수의 byte·float·linear·RGBA 입력 | current, 단위·공개 동작 비교 | `pigment/latent-pigment-api.ts`. 저수준 RGB 혼합기와 달리 alpha·선형 RGB 변환을 제공한다 |
@@ -222,7 +222,7 @@ pnpm exec tsx scripts/generate-latent-pigment-model.mts --sweep    # 설계 변�
   식별자 `pigment-mixbox`만 호환용으로 보존하고 자체 제공자에 연결하며, 외부 Mixbox 실행은 제거한다.
 - `brush-studio-v6-pigment-provider.ts`에 같은 슬롯용 어댑터를 더했다. 팔레트는 양 끝 색의 잠재 색을 한 번씩만 풀고 비율마다 보간하며, 양 끝점은 입력 색과 정확히 같다.
 - 엔진 노드 목록, 토폴로지 캐리어 호환 목록, 재료 엔진 안료 목록, 비교 패널에 항목을 더했다. 비교 패널 항목은 네이티브 버튼(`잠재 안료(자체) 선택`)이고 눌림 상태를 `aria-pressed`로 알린다. 보기만 해서는 브러시를 바꾸지 않는다.
-- **번들·구조**: 혼합기·생성 상수·기저 표 3개 모듈(원본 합계 35,434바이트 ≈ 34.6KiB: 29,781 + 3,189 + 2,464)은 안료 제공자(`brush-studio-v6-pigment-provider.ts`)가 정적으로 가져오며, 그 제공자가 이미 Studio 어댑터의 진입 그래프(`studio-legacy-editor-adapter.tsx` → `StudioPage.tsx` → … → `brush-studio-v6-material-engine.ts` → 제공자)에 정적으로 들어 있으므로 이 3개 모듈도 같은 그래프에 들어온다(진입 그래프 검사기로 확인). 새 동적 import와 새 정적 데이터 파일은 없다. 생성기와 `scripts/` 파일은 이 그래프에 도달하지 않는다. 기존 파일 4개(라이선스 프로필, 재료 엔진, 안료 제공자, 토폴로지 재료)의 증가분 2,174바이트를 더하면 진입 그래프 원본은 모두 37,608바이트(≈36.7KiB, 기준 커밋 대비 약 0.19%) 늘었다. 확인한 것은 진입 그래프 래칫(통과: 정적 도달 원본 18.47 MiB, 허용 상한 18.72 MiB)과 파일 크기 래칫(통과), `validate:architecture` 전체(통과)이다. 청크 수 래칫(297/297)은 전체 빌드가 필요해 이 작업에서 실행하지 못했으므로 "청크가 늘지 않았다"는 정적 근거만 있고 측정값은 없다. 새 파일은 모두 `brush-lab/pigment/` 아래이고 파일당 800줄 이하다.
+- **번들·구조**: 혼합기·생성 상수·기저 표 3개 모듈(원본 합계 35,434바이트 ≈ 34.6KiB: 29,781 + 3,189 + 2,464)은 안료 제공자(`brush-studio-v6-pigment-provider.ts`)가 정적으로 가져오며, 그 제공자가 이미 Studio 어댑터의 진입 그래프(`studio-legacy-editor-adapter.tsx` → `StudioPage.tsx` → … → `brush-studio-v6-material-engine.ts` → 제공자)에 정적으로 들어 있으므로 이 3개 모듈도 같은 그래프에 들어온다(진입 그래프 검사기로 확인). 새 동적 import와 새 정적 데이터 파일은 없다. 생성기와 `scripts/` 파일은 이 그래프에 도달하지 않는다. 기존 파일 4개(라이선스 프로필, 재료 엔진, 안료 제공자, 토폴로지 재료)의 증가분 2,174바이트를 더하면 진입 그래프 원본은 모두 37,608바이트(≈36.7KiB, 기준 커밋 대비 약 0.19%) 늘었다. 확인한 것은 진입 그래프 래칫(통과: 정적 도달 원본 18.47 MiB, 허용 상한 18.72 MiB)과 파일 크기 래칫(통과), `validate:architecture` 전체(통과)이다. 청크 수 래칫(297/297)은 전체 빌드가 필요해 이 작업에서 실행하지 못했으므로 "청크가 늘지 않았다"는 정적 근거만 있고 측정값은 없다. 새 파일은 모두 `brush/stroke-sandbox/pigment/` 아래이고 파일당 800줄 이하다.
 
 ## 8. 시험
 
@@ -238,7 +238,7 @@ pnpm exec tsx scripts/generate-latent-pigment-model.mts --sweep    # 설계 변�
 | `scripts/generate-latent-pigment-model.test.ts` | 25 | 최소제곱·검열 적합·표본화·직렬화, 결정성, `--check` 실제 실행 |
 
 ```sh
-pnpm exec vitest run apps/web/src/domains/creator/brush-lab/pigment scripts/generate-latent-pigment-model.test.ts
+pnpm exec vitest run apps/web/src/domains/creator/brush/stroke-sandbox/pigment scripts/generate-latent-pigment-model.test.ts
 ```
 
 시험이 결함을 잡는지 최종 코드에 일부러 결함을 넣어 확인했다(혼합기 시험 43개 기준 실패 개수): 명도 가중치를 1로 바꾸면 3개, 시작점을 1개로 줄이면 4개, 두 번째 시작점을 이웃으로 두면(분리 0) 4개, 잔차 정의를 자르지 않은 다항식 값으로 바꾸면 7개, 가중치 정규화를 빼면 16개, 누설 클램프를 평평하게(0) 만들면 2개가 실패한다.

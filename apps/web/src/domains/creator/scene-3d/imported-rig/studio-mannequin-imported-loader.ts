@@ -4,7 +4,7 @@ import { resolveDeviceQuality } from "../../bg3d/studio-bg3d-editor-derivations"
 import { importVerifiedBg3dModelsAtomicallyV12, admitStoredBg3dModelForRenderingV12, createStudioBg3dModelAttachment, getStoredBg3dModelByHashV12 } from "../../bg3d/studio-bg3d-model-library-loader";
 import { DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT } from "../../bg3d/studio-bg3d-scene-document";
 import { deriveStudioBg3dSessionGlbValidationPolicy } from "../../bg3d/studio-bg3d-session-glb-policy";
-import { loadVerifiedStudioBg3dGlbWithThree } from "../../studio-background-3d-model";
+import { loadVerifiedStudioBg3dGlbWithThree } from "../../workspace/background-3d-model";
 import { createStudioMannequinImportedCandidate } from "./studio-mannequin-imported-candidate";
 import type { StudioMannequinImportedActorState } from "./studio-mannequin-imported-state";
 

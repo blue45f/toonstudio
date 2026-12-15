@@ -1,7 +1,7 @@
 import {
   resolveStudioOutlineStrokeContract,
   type StudioOutlineStrokeContractV1,
-} from "../studio-outline-stroke-contract";
+} from "../workspace/outline-stroke-contract";
 
 import type { DrawEl } from "../studio-element-model";
 

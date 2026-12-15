@@ -1,14 +1,14 @@
 import {
   resolveStudioBrushAliasProfile,
 } from "../brush/studio-brush-alias-profile";
-import { resolveStudioBrushRenderFamily } from "../studio-brush";
+import { resolveStudioBrushRenderFamily } from "../brush/brush";
 import {
   planGlowBrushPasses,
   planNeonBrushPasses,
-} from "../studio-fx-brush";
+} from "../workspace/fx-brush";
 
 import type { StudioBrushCursorStyle } from "../studio-app-settings";
-import type { DrawMode, Tool } from "../studio-editor-tool-model";
+import type { DrawMode, Tool } from "../workspace/editor-tool-model";
 
 export type StudioCanvasCursorClassName =
   | "cursor-crosshair"

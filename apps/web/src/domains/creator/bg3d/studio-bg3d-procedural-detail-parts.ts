@@ -1,4 +1,4 @@
-import type { BgPrimitive } from "../studio-background-3d-metadata";
+import type { BgPrimitive } from "../workspace/background-3d-metadata";
 import type { StudioBg3dProceduralStarterPart } from "./studio-bg3d-procedural-starter-pack";
 
 type Vec3 = readonly [number, number, number];

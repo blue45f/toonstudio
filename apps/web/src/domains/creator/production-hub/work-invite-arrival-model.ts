@@ -1,7 +1,7 @@
 import type {
   StudioTeamAssignableRole,
   StudioTeamInvitationSummary,
-} from "../studio-team-client";
+} from "../workspace/team-client";
 
 import type { BilingualLabel } from "./production-labels";
 

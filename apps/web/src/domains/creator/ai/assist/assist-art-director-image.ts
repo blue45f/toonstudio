@@ -10,7 +10,7 @@
  *
  * 브라우저 기능(디코드·캔버스)은 `ArtDirectorImageDeps` 뒤로 숨겨 둬서 순수 로직을 캔버스 없이 시험한다.
  */
-import { probeImageBlob } from "../../submission-package/submission-image-probe";
+import { probeImageBlob } from "../../publishing/submission-archive/submission-image-probe";
 
 import {
   fitWithinEdge,

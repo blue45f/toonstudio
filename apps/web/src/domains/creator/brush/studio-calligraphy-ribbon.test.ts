@@ -5,7 +5,7 @@ import {
   studioCalligraphyRibbonWorkUpperBound,
 } from "./studio-calligraphy-ribbon";
 
-import type { CalligraphySegment } from "../studio-brush";
+import type { CalligraphySegment } from "./brush";
 
 function segment(
   x0: number,

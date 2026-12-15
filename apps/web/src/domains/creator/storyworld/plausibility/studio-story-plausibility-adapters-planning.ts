@@ -9,7 +9,7 @@ import type { ContinuityTimelineCandidate } from "../../planning/studio-episode-
 import type { LoreNameFinding } from "../../planning/studio-lore-name-check";
 import { STUDIO_LORE_KIND_LABELS, type StudioLoreEntryKind, type StudioWorldLoreIssue } from "../../planning/studio-world-lore";
 import { resolveStudioPromisePayoffWarning } from "../../status-i18n/studio-producer-error-i18n-promise";
-import type { StudioPromisePayoffWarning } from "../../studio-promise-payoff-ledger";
+import type { StudioPromisePayoffWarning } from "../../workspace/promise-payoff-ledger";
 import { josa } from "./studio-story-plausibility-text";
 import {
   createPlausibilityFinding,

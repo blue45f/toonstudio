@@ -25,7 +25,7 @@
 | Browser OPFS SQLite | `brush-library-opfs-browser.json`, `filter-library-opfs-browser.json`, `animatic-sqlite-opfs-browser.json`, `translation-memory-sqlite-opfs-browser.json`, `production-bible-sqlite-opfs-browser.json` | Dedicated Worker SAH-pool의 exact `studio-local-v12.db`: 브러시·필터 각 10,000개, 최대 799,973B 애니매틱, TM 512개, strict Bible을 저장·close/reopen·무손실 검증. Bible은 강제 Worker 종료 후 재개방까지 통과; memory/localStorage fallback 0 |
 | Large scene | `large-scene.json`, `scene-sharding.json`, `large-scene-million.json` | 정확 100k 전체 Vello GPU overview와 정확 1M 생성·전체 JSON 왕복·37-view bounded interaction 통과. 1M 단일 all-visible JSON frame만 명시 격리 |
 | Sparse large document | `tiledoc-scale.json`, `tiledoc-webgpu-browser.json` | 8192²·100 layer와 2048×30,720·100 layer를 exact 200 tile/200MiB로 Chromium Metal WebGPU 제품 surface에 표시. pan p95≤18.505ms, edit/reorder p95≤35.495ms, hot readback 0, device-loss 복구·rgba16float 품질 통과 |
-| CSP blind protocol | `tests/benchmarks/harness/csp-blind-lab.ts` + 16 contract tests | deterministic A/B·sealed key·완전성·Wilson 비열위 판정 구현; 사람/동일 태블릿 결과는 `insufficient-data` |
+| CSP blind protocol | `tests/benchmarks/harness/illustration-blind-lab.ts` + 16 contract tests | deterministic A/B·sealed key·완전성·Wilson 비열위 판정 구현; 사람/동일 태블릿 결과는 `insufficient-data` |
 
 ## 1. 코퍼스 구성
 

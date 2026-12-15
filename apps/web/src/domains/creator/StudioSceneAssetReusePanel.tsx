@@ -25,7 +25,7 @@ import {
   sceneAssetUsageSummaryLine,
   type SceneAssetLocationSetSuggestion,
   type SceneAssetReuseGraph,
-} from "./studio-scene-asset-reuse-graph";
+} from "./workspace/scene-asset-reuse-graph";
 
 export interface StudioSceneAssetReusePanelProps {
   readonly graph: SceneAssetReuseGraph;

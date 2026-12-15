@@ -190,8 +190,8 @@ try {
 async function readArchiveEvidence(ownerPage: Page, path: string) {
   const base64 = (await readFile(path)).toString("base64");
   return ownerPage.evaluate(async encoded => {
-    const moduleUrl = new URL("/src/domains/creator/studio-project-archive.ts", location.origin).href;
-    const runtime = await import(moduleUrl) as Pick<typeof import("../apps/web/src/domains/creator/studio-project-archive"), "importStudioProjectArchive">;
+    const moduleUrl = new URL("/src/domains/creator/project/project-archive.ts", location.origin).href;
+    const runtime = await import(moduleUrl) as Pick<typeof import("../apps/web/src/domains/creator/project/project-archive"), "importStudioProjectArchive">;
     const bytes = Uint8Array.from(atob(encoded), character => character.charCodeAt(0));
     const archive = await runtime.importStudioProjectArchive(new Blob([bytes]));
     const creditModuleUrl = new URL("/src/domains/creator/catalog/studio-bundle-source-credit.ts", location.origin).href;

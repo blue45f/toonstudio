@@ -1,13 +1,13 @@
 import { createSkiaDocumentRenderer, type SkiaDocumentFrame } from "@toonstudio/studio-engine-skia";
 
 import { drawLiveFreehandDraftToContext } from "../../src/domains/creator/brush/studio-draw-rendering";
+import { createStudioLiveTransformDraftStore } from "../../src/domains/creator/live/live-transform-draft-store";
 import { loadStudioSkiaDocumentFontData } from "../../src/domains/creator/render/studio-skia-document-font-source";
 import { createStudioSkiaDocumentProjector } from "../../src/domains/creator/render/studio-skia-document-plan";
 import { projectStudioSkiaLiveTransformElements } from "../../src/domains/creator/render/studio-skia-live-transform-projection";
-import { createStudioLiveTransformDraftStore } from "../../src/domains/creator/studio-live-transform-draft-store";
 
+import type { StudioLiveTransformDraftClaim } from "../../src/domains/creator/live/live-transform-draft-store";
 import type { DrawEl, El } from "../../src/domains/creator/studio-element-model";
-import type { StudioLiveTransformDraftClaim } from "../../src/domains/creator/studio-live-transform-draft-store";
 import type Konva from "konva";
 
 type StudioTextElement = Extract<El, { readonly type: "text" }>;

@@ -13,7 +13,7 @@ import {
 } from "lucide-react";
 import type { ChangeEvent, ReactElement, RefObject } from "react";
 
-import type { StudioPageOrganizerFilter } from "./studio-page-organizer";
+import type { StudioPageOrganizerFilter } from "./project/page-organizer";
 
 const FILTER_OPTIONS: ReadonlyArray<{
   readonly value: StudioPageOrganizerFilter;

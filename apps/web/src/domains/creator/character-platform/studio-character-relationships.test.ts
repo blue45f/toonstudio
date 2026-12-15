@@ -14,7 +14,7 @@ import {
   parseStudioCharacterRelationships,
   removeStudioCharacterRelationship,
   upsertStudioCharacterRelationship,
-} from "../studio-character-relationships";
+} from "./character-relationships";
 
 function bibleFixture(): StudioCharacterBible {
   let bible = createEmptyStudioCharacterBible();

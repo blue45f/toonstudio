@@ -9,7 +9,7 @@ import {
   STUDIO_UPLOAD_PAGE_CONTROL_CLASS,
   STUDIO_UPLOAD_PAGE_LIST_CLASS,
   STUDIO_UPLOAD_PAGE_ROW_CLASS,
-} from "../studio-upload-layout";
+} from "../workspace/upload-layout";
 
 describe("studio upload mobile layout contract", () => {
   it("40장 목록을 viewport 기반 독립 스크롤로 제한한다", () => {

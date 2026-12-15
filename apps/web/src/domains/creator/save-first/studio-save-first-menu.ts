@@ -1,4 +1,4 @@
-import type { StudioMainMenuItem } from "../studio-main-menu-model";
+import type { StudioMainMenuItem } from "../workspace/main-menu-model";
 
 /**
  * Preserve every canonical File command while presenting the lifecycle as

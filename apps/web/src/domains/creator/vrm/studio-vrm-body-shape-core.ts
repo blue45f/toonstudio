@@ -18,7 +18,7 @@
  * - 변위장 자체(몸 근처로 묶는 감쇠 포함)는 `studio-vrm-body-shape-fields` 에 있다.
  */
 
-import type { StudioHumanoidBoneName } from "../studio-humanoid-bones";
+import type { StudioHumanoidBoneName } from "./humanoid-bones";
 
 import { evaluateStudioVrmBodyShapeField } from "./studio-vrm-body-shape-fields";
 

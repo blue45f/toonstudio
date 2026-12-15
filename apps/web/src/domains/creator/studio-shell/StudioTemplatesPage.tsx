@@ -32,8 +32,8 @@ import {
   writeStudioTemplateHandoff,
   type StudioTemplateCatalogItem,
   type StudioTemplateCategory,
-} from "../studio-template-catalog";
-import { planStudioTemplateApplication } from "../studio-template-system";
+} from "../project/template-catalog";
+import { planStudioTemplateApplication } from "../project/template-system";
 import { StudioDesignPlatformWorkbench } from "../design-platform/StudioDesignPlatformWorkbench";
 import { StudioTemplateVisualPreview } from "./StudioTemplateVisualPreview";
 import {

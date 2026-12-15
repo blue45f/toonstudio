@@ -30,10 +30,10 @@ import {
 import { createPortal } from "react-dom";
 
 import { STUDIO_EASE, STUDIO_FOCUS_RING } from "../studio-panel-ui";
-import { useStudioServerFreeImageStatus } from "../studio-server-ai-client";
+import { useStudioServerFreeImageStatus } from "../workspace/server-ai-client";
 import { SCENARIO_BEAT_LABELS, SCENARIO_BEAT_TYPES, type ScenarioBeatType } from "../studio-story-beats";
-import { StudioContinuityMetadataEditor } from "../StudioContinuityMetadataEditor";
-import { activateStudioModalSheet } from "../useStudioModalSheet";
+import { StudioContinuityMetadataEditor } from "../planning/StudioContinuityMetadataEditor";
+import { activateStudioModalSheet } from "../workspace/useStudioModalSheet";
 import { StudioAiImageReferencePackEditor, STUDIO_AI_IMAGE_REFERENCE_PROVIDER_SAFE_MAX, type StudioAiImageReferenceAssetOption } from "./StudioAiImageReferencePackEditor";
 import {
   appendScenarioImageCandidate, inspectStudioScenarioImageGeneration, reviewedScenarioGenerationRequest,
@@ -78,7 +78,7 @@ import {
 
 import type { StudioAiImageReferenceDocument } from "./studio-ai-image-reference-roles";
 import type { StudioAiSettings, StudioTextAiProvenance } from "./studio-ai-client";
-import type { ScenarioImageCandidate, ScenarioPreviewItem } from "../studio-scenario-layout";
+import type { ScenarioImageCandidate, ScenarioPreviewItem } from "../workspace/scenario-layout";
 
 import { AiRecoveryNotice } from "@/shared/ai/AiRecoveryNotice";
 import { createSecureRandomUuid } from "@/shared/lib/secure-random-id";

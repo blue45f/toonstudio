@@ -3,7 +3,7 @@ import { expect, test as base } from "@playwright/test";
 import {
   STUDIO_BETA_NOTICE_REVISION,
   STUDIO_BETA_NOTICE_STORAGE_KEY,
-} from "../../apps/web/src/domains/creator/studio-beta-notice-storage";
+} from "../../apps/web/src/domains/creator/workspace/beta-notice-storage";
 import { installBetaEventDismissal } from "../../scripts/lib/public-page-event-gate.mjs";
 
 export { installBetaEventDismissal };

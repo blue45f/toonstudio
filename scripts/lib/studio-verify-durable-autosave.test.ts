@@ -3,10 +3,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   reconcileStudioAutosaveWithOpfsPrimary,
   StudioAutosaveOpfsSession,
-} from "../../apps/web/src/domains/creator/studio-autosave-opfs-session";
-import { createStudioAutosaveSqliteStore } from "../../apps/web/src/domains/creator/studio-autosave-sqlite-store";
+} from "../../apps/web/src/domains/creator/storage/autosave-opfs-session";
+import { createStudioAutosaveSqliteStore } from "../../apps/web/src/domains/creator/storage/autosave-sqlite-store";
+import { createStudioOpfsRecoveryJournal } from "../../apps/web/src/domains/creator/storage/opfs-recovery-journal";
 import { createStudioOpfsMemoryFileSystem } from "../../apps/web/src/domains/creator/studio-opfs-filesystem";
-import { createStudioOpfsRecoveryJournal } from "../../apps/web/src/domains/creator/studio-opfs-recovery-journal";
 
 import {
   readDurableStudioAutosaveDocument,

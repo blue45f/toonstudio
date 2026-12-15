@@ -17,14 +17,14 @@ import {
   buildStudioDiagnosticsReport,
   formatStudioDiagnosticsBytes,
   formatStudioDiagnosticsText,
-} from "./studio-device-diagnostics";
+} from "./workspace/device-diagnostics";
 import {
   clearStudioErrorJournal,
   installStudioErrorJournal,
   readStudioErrorJournal,
   recordStudioError,
   STUDIO_ERROR_JOURNAL_LIMIT,
-} from "./studio-error-journal";
+} from "./workspace/error-journal";
 import {
   openStudioHelpCenter,
   requestStudioCommandSearch,
@@ -36,20 +36,20 @@ import {
   scanStudioRecoveryStorage,
   STUDIO_AUTOSAVE_KEY_PREFIX,
   studioRecoveryActions,
-} from "./studio-recovery-guide";
+} from "./storage/recovery-guide";
 import {
   filterStudioTerminologyRows,
   studioTerminologyRows,
   studioTerminologyVendorCounts,
-} from "./studio-terminology-dictionary";
+} from "./workspace/terminology-dictionary";
 import {
   loadStudioGeneratedNotice,
   parseStudioGeneratedNoticeSummary,
   studioEngineLicenseTable,
   studioGeneratedNoticeUrl,
-} from "./studio-third-party-notices";
+} from "./workspace/third-party-notices";
 
-import type { StudioDiagnosticsInput } from "./studio-device-diagnostics";
+import type { StudioDiagnosticsInput } from "./workspace/device-diagnostics";
 import type { StudioHelpCenterRequest } from "./studio-help-center-channel";
 import type { StudioReliabilityStatusSnapshot } from "./studio-reliability-status-store";
 

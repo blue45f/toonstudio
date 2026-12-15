@@ -16,7 +16,7 @@ import {
   studioChromeRailCatalogMatchesIaGroups,
   studioChromeRailGroupLabel,
   studioChromeRegionIds,
-} from "../studio-chrome-ia-map";
+} from "../workspace/chrome-ia-map";
 import {
   buildStudioMainMenuGroups,
   type StudioMainMenuBuilderState,

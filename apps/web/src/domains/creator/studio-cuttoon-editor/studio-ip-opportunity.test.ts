@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   createStudioIpOpportunityDocument,
   evaluateStudioIpReadiness,
-} from "../studio-ip-opportunity";
+} from "../workspace/ip-opportunity";
 
 describe("studio IP opportunity readiness", () => {
   it("blocks a pitch while the chain of title is unknown", () => {

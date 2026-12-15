@@ -5,14 +5,14 @@ import {
   STUDIO_PROJECT_DIAGNOSTIC_SOURCE_UPDATED_EVENT,
   parseStudioProjectDiagnosticSource,
   studioProjectDiagnosticSourceStorageKey,
-} from "../studio-project-diagnostic-source-store";
-import { matchesStudioProjectStorageEvent } from "../studio-project-storage-event";
+} from "../project/project-diagnostic-source-store";
+import { matchesStudioProjectStorageEvent } from "../project/project-storage-event";
 import {
   ensureStudioProjectWorkspaceState,
   updateStudioProjectWorkspaceState,
   type StudioProjectWorkspaceState,
   type StudioProjectWorkspaceUpdater,
-} from "../studio-project-workspace-store";
+} from "../project/project-workspace-store";
 
 const bi = <TKo, TEn>(ko: TKo, en: TEn): TKo =>
   translateBilingualValueForActiveLocale("useStudioProjectWorkspace", ko, en);

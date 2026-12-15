@@ -274,7 +274,7 @@ export function isClosedSolid(stats: MeshStats, topologyErrors: number): boolean
 };
 
 const BG3D_DIR = "apps/web/src/domains/creator/bg3d";
-const SPECIALIST_DIR = "apps/web/src/domains/creator/scene3d/specialists";
+const SPECIALIST_DIR = "apps/web/src/domains/creator/scene-3d/core-runtime/specialists";
 
 export const GLB_OPTIMIZATION_PIPELINE: EngineeringAtlasEntry = {
   id: "glb-optimization-pipeline",

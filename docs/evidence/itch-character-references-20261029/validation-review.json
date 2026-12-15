@@ -55,7 +55,7 @@
     "files": [
       "scripts/creator-bundle-serving-parity.test.mjs",
       "scripts/creator-bundle-render-rights-parity.test.mjs",
-      "apps/web/src/domains/creator/studio-bundle-asset-delivery.test.ts",
+      "apps/web/src/domains/creator/workspace/bundle-asset-delivery.test.ts",
       "apps/web/src/domains/creator/catalog/studio-bundle-source-credit.test.ts",
       "tests/integration/itch-bundle-source-credit.test.ts",
       "apps/web/src/domains/creator/catalog/studio-bundle-personal-library-save.test.ts",

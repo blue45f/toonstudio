@@ -3,7 +3,7 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { StudioNodeEditPanel, type StudioNodeEditPanelProps } from "../StudioNodeEditPanel";
+import { StudioNodeEditPanel, type StudioNodeEditPanelProps } from "../workspace/StudioNodeEditPanel";
 
 function createProps(overrides: Partial<StudioNodeEditPanelProps> = {}): StudioNodeEditPanelProps {
   return {

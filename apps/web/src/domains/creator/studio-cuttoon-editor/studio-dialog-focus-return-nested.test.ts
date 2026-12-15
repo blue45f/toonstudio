@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from "vitest";
 
-import { installStudioDialogFocusReturn } from "../studio-dialog-focus-return";
+import { installStudioDialogFocusReturn } from "../workspace/dialog-focus-return";
 
 let dispose: (() => void) | null = null;
 afterEach(() => {

@@ -11,7 +11,7 @@ import {
 } from "lucide-react";
 
 
-import { StudioToolHintTarget } from "../StudioToolHint";
+import { StudioToolHintTarget } from "../inspector/StudioToolHint";
 
 import {
   STUDIO_LAYER_NAVIGATOR_COARSE_TARGET as coarseTarget,

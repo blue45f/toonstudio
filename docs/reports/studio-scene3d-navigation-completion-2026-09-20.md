@@ -30,7 +30,7 @@ Integration base: `6c8b07a9199951c1e88c118a498e586c8a3f7dc5`.
 
 ```sh
 pnpm install --frozen-lockfile
-pnpm exec vitest run apps/web/src/domains/creator/scene3d/specialists --maxWorkers=2
+pnpm exec vitest run apps/web/src/domains/creator/scene-3d/core-runtime/specialists --maxWorkers=2
 pnpm run verify:studio-3d-professional-completion --maxWorkers=2
 pnpm run verify:studio-3d-inplace --maxWorkers=2
 pnpm run typecheck

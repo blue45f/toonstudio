@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { lintStudioContinuity, normalizeStudioContinuityValue } from "../studio-continuity";
+import { lintStudioContinuity, normalizeStudioContinuityValue } from "../project/continuity";
 
 const completeCharacter = {
   name: "민아",

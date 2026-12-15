@@ -9,7 +9,7 @@ import {
   createStudioManifoldRuntime,
   loadStudioManifoldRuntime,
   type StudioManifoldRuntime,
-} from "./studio-manifold-mesh-provider";
+} from "./workspace/manifold-mesh-provider";
 
 import type {
   StudioMeshBooleanOp,

@@ -297,23 +297,23 @@ describe("studio-package-archive ZIP32 writer", () => {
     expect(batchWorkerSource).toContain('crc32ExecutionMode: "direct-headless"');
 
     const willReferenceSource = readFileSync(
-      new URL("./studio-will-v1-opc-interchange.ts", import.meta.url),
+      new URL("./workspace/will-v1-opc-interchange.ts", import.meta.url),
       "utf8",
     );
     expect(willReferenceSource).toContain(
       'crc32ExecutionMode: options.crc32ExecutionMode ?? "direct-bounded"',
     );
     const willWorkerSource = readFileSync(
-      new URL("./studio-will-v1-opc.worker.ts", import.meta.url),
+      new URL("./workspace/will-v1-opc.worker.ts", import.meta.url),
       "utf8",
     );
     expect(willWorkerSource).toContain('crc32ExecutionMode: "direct-headless"');
 
     for (const relativePath of [
-      "./studio-cbz-interchange.ts",
+      "./workspace/cbz-interchange.ts",
       "./studio-openraster-interchange.ts",
-      "./studio-project-archive.ts",
-      "./studio-v12-recovery-package.ts",
+      "./project/project-archive.ts",
+      "./storage/recovery-package.ts",
       "./bg3d/studio-bg3d-shot-batch.ts",
     ]) {
       const source = readFileSync(new URL(relativePath, import.meta.url), "utf8");

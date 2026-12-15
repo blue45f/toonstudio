@@ -75,7 +75,7 @@ import type {
   StudioHybridDccExpertToolGroup,
   StudioHybridDccQuickTool,
 } from "./StudioHybridDccWorkbenchChrome";
-import type { StudioDccWorkbenchMode } from "../studio-workspace-route";
+import type { StudioDccWorkbenchMode } from "../project/workspace-route";
 
 type BilingualFn = (ko: string, en: string) => string;
 

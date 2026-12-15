@@ -9,21 +9,21 @@ import { Droplets } from "lucide-react";
 import { Suspense, useId, useSyncExternalStore } from "react";
 
 import { BG_PRESETS, CANVAS_W } from "./studio-assets";
-import { GRADIENT_PRESETS, gradientToBgGrad } from "./studio-gradients";
-import { normalizeSurfaceColor, surfaceGradientsMatch } from "./studio-inspector-surface-selection";
-import { MAGIC_RESIZE_DEFAULT_STRATEGY } from "./studio-magic-resize";
-import { STUDIO_TEMPLATE_GUTTER_MAX, STUDIO_TEMPLATE_GUTTER_MIN, STUDIO_TEMPLATE_GUTTER_STEP } from "./studio-template-gutter-layout";
+import { GRADIENT_PRESETS, gradientToBgGrad } from "./workspace/gradients";
+import { normalizeSurfaceColor, surfaceGradientsMatch } from "./inspector/inspector-surface-selection";
+import { MAGIC_RESIZE_DEFAULT_STRATEGY } from "./workspace/magic-resize";
+import { STUDIO_TEMPLATE_GUTTER_MAX, STUDIO_TEMPLATE_GUTTER_MIN, STUDIO_TEMPLATE_GUTTER_STEP } from "./project/template-gutter-layout";
 import { StudioInspectorSection } from "./StudioInspectorSection";
 import { StudioMagicResizePanel } from "./StudioMagicResizePanel";
-import { StudioPaperSurfacePicker } from "./StudioPaperSurfacePicker";
+import { StudioPaperSurfacePicker } from "./workspace/StudioPaperSurfacePicker";
 import { StudioPercentGuideControls } from "./StudioPercentGuideControls";
 import { readStudioGuideColor, requestStudioGuideColor, subscribeStudioGuideColor } from "./canvas/studio-guide-color";
 import { readStudioRectGridAxis, requestStudioRectGridAxis, subscribeStudioRectGridAxis, type StudioRectGridAxis } from "./canvas/studio-rect-grid-axis";
 
 import type { PaperGrainKind } from "./brush/studio-paper-texture";
 import type { BgPreset } from "./studio-assets";
-import type { MagicResizePreset, MagicResizeStrategy } from "./studio-magic-resize";
-import type { StudioTemplateGutterUnavailableReason } from "./studio-template-gutter-layout";
+import type { MagicResizePreset, MagicResizeStrategy } from "./workspace/magic-resize";
+import type { StudioTemplateGutterUnavailableReason } from "./project/template-gutter-layout";
 
 import { useT } from "@/shared/lib/i18n";
 import { lazyRetry } from "@/shared/lib/lazy-retry";
@@ -68,7 +68,7 @@ export interface StudioInspectorCanvasControlsProps {
   readonly snapEnabled: boolean;
   readonly templateGutterUnavailableReason: StudioTemplateGutterUnavailableReason | null;
   readonly userGuides: readonly StudioInspectorUserGuide[];
-  readonly webtoonGuides: typeof import("./studio-webtoon-guides") | null;
+  readonly webtoonGuides: typeof import("./workspace/webtoon-guides") | null;
   readonly webtoonTheme: "classic" | "soft" | "vivid";
   readonly onAddUserGuide: (type: "v" | "h", pos?: number) => void;
   readonly onApplyBackgroundPreset: (preset: BgPreset) => void;

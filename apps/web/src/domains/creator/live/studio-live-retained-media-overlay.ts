@@ -50,7 +50,7 @@ import {
   resolveStudioFreehandRenderPath,
   strokeRenderDistance,
   type StudioIncrementalCalligraphySegmentBuilder,
-} from "../studio-brush";
+} from "../brush/brush";
 import {
   FX_OIL_DAB_CAP,
   FxOilDabPlanner,
@@ -59,7 +59,7 @@ import {
   isStudioFxPressureBrushId,
   planOilBrushDabs,
   type StudioIncrementalFxPressurePathBuilder,
-} from "../studio-fx-brush";
+} from "../workspace/fx-brush";
 import {
   createStudioIncrementalHighlighterWashRibbonBuilder,
   planStudioHighlighterWashTap,
@@ -67,7 +67,7 @@ import {
   traceStudioHighlighterWashDetail,
   traceStudioHighlighterWashPlan,
   type StudioIncrementalHighlighterWashRibbonBuilder,
-} from "../studio-highlighter-wash-ribbon";
+} from "../workspace/highlighter-wash-ribbon";
 import {
   acquireStudioLowLatencyCanvas2dContext,
   decideStudioNativeLiveSurfaceResolution,
@@ -78,8 +78,8 @@ import {
   planStudioRetainedMediaTapDab,
   resolveStudioRetainedMediaPressureProfileId,
   type StudioIncrementalRetainedMediaCurveBuilder,
-} from "../studio-retained-media-pressure";
-import { planStudioRetainedMediaRibbon } from "../studio-retained-media-ribbon";
+} from "../workspace/retained-media-pressure";
+import { planStudioRetainedMediaRibbon } from "../workspace/retained-media-ribbon";
 
 import { paintStudioLivePencilProgram, type StudioLivePencilPaintCommand } from "./studio-live-pencil-paint-program";
 import {

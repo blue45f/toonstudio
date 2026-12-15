@@ -3,7 +3,7 @@ import { createStudioAiComicApplyDiff, type StudioAiComicDirectorSessionDocument
 import { groupStudioComicSourcePages } from "../ai/studio-comic-native-pages";
 import { COMIC_SCRIPT_PAGE_WIDTH, COMIC_SCRIPT_PAGE_HEIGHT } from "../ai/studio-comic-script-source";
 import { scenarioCandidateReviewStatus, scenarioImageReferenceSignature } from "../ai/studio-scenario-candidate-workflow";
-import { layoutScenarioPanels, type ScenarioPanelSeed } from "../studio-scenario-layout";
+import { layoutScenarioPanels, type ScenarioPanelSeed } from "../workspace/scenario-layout";
 
 export type ChapterFormat = "pdf" | "zip";
 type Page = { width: number; height: number; panels: (ScenarioPanelSeed & { image: string })[] };
@@ -64,7 +64,7 @@ async function renderPages(session: Session, format: ChapterFormat, signal: Abor
 /** 기존 작품을 덮어쓰거나 공개하지 않고 이 기기의 게시 화면에서 새 초안을 연다. */
 export async function prepareComicChapterPublication(session: Session, ownerId: string | null, signal: AbortSignal) {
   if (session.remixSourceWorkId) throw Error("리믹스는 원작 정보가 유지되는 편집기에서 게시해 주세요.");
-  const [rendered, handoff] = await Promise.all([renderPages(session, "zip", signal), import("../studio-publish-handoff")]);
+  const [rendered, handoff] = await Promise.all([renderPages(session, "zip", signal), import("../publishing/publish-handoff")]);
   const pages = await Promise.all(rendered.map(async ({ image, index, width, height }) => ({
     bytes: new Uint8Array(await image.arrayBuffer()), width, height, mime: image.type, name: (index + 1) + "페이지.png",
   })));

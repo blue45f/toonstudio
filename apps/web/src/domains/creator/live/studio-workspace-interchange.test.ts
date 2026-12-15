@@ -11,7 +11,7 @@ import {
   type StudioWorkspaceInterchangePresentation,
   type StudioWorkspaceInterchangeTargetState,
   type StudioWorkspaceInterchangeWorkspace,
-} from "../studio-workspace-interchange";
+} from "../project/workspace-interchange";
 import { DEFAULT_STUDIO_COMMAND_BAR } from "../studio-workspaces";
 
 function presentation(

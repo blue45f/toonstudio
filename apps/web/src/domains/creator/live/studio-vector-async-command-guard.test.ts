@@ -4,7 +4,7 @@ import {
   studioVectorAsyncCommandStaleReason,
   type StudioVectorAsyncCommandCurrent,
   type StudioVectorAsyncCommandSnapshot,
-} from "../studio-vector-async-command-guard";
+} from "../drawing/vector-async-command-guard";
 
 interface Element {
   readonly id: string;

@@ -5,7 +5,7 @@ import {
   normalizeStudioLazyBrushOptions,
   shouldApplyStudioLazyBrush,
   STUDIO_LAZY_BRUSH_DEFAULT_RADIUS_CSS_PX,
-} from "../studio-lazy-brush-stabilizer";
+} from "../workspace/lazy-brush-stabilizer";
 
 describe("studio lazy-brush stabilizer", () => {
   it("normalizes radius, zoom scale, friction, and the pointer policy", () => {

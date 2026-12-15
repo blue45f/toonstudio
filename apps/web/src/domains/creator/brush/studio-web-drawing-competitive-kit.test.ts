@@ -6,13 +6,13 @@ import {
 } from "./studio-brush-dynamics";
 import { studioBrushIconId } from "./studio-brush-icons";
 import { resolveStudioBrushRuntimeContract } from "./studio-brush-runtime-contract";
-import { BRUSH_PRESETS } from "../studio-brush";
+import { BRUSH_PRESETS } from "./brush";
 import {
   STUDIO_WEB_ASSIST_BRUSH_IDS,
-} from "../studio-web-drawing-assist-kit";
+} from "../workspace/web-drawing-assist-kit";
 import {
   STUDIO_WEB_COLORING_BRUSH_IDS,
-} from "../studio-web-drawing-coloring-kit";
+} from "../workspace/web-drawing-coloring-kit";
 import {
   DEFAULT_STUDIO_WEB_GRAVITY_DRIP_SPEC,
   DEFAULT_STUDIO_WEB_ROUGH_INK_SPEC,
@@ -31,7 +31,7 @@ import {
   planStudioWebSoftCloudSamples,
   STUDIO_WEB_CLOUD_PARTICLE_MAX,
   STUDIO_WEB_COMPETITIVE_BRUSH_IDS,
-} from "../studio-web-drawing-competitive-kit";
+} from "../workspace/web-drawing-competitive-kit";
 
 const PATH = Object.freeze([
   { x: 100, y: 100, pressure: 0.4, t: 0 },

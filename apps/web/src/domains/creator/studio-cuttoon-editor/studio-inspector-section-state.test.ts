@@ -14,7 +14,7 @@ import {
   STUDIO_INSPECTOR_SECTION_STATE_STORAGE_KEY,
   writeStudioInspectorSectionOpen,
   type StudioInspectorSectionStateStorage,
-} from "../studio-inspector-section-state";
+} from "../inspector/inspector-section-state";
 
 function memoryStorage(seed: Record<string, string> = {}) {
   const values = new Map(Object.entries(seed));

@@ -22,7 +22,7 @@ import type {
   StudioInsertHubActionDefinition,
   StudioInsertActionId,
   StudioInsertHubCollection,
-} from "../studio-insert-hub-model";
+} from "../workspace/insert-hub-model";
 
 import type {
   AssetWorkspaceDensity,

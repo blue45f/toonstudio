@@ -23,16 +23,16 @@
  * 존재하지 않는 id가 기본값·선택지에 섞이면 옵션 해석 단계에서 걸러지고
  * 기본값으로 폴백한다.
  */
-import { assembleComipoPage, type ComipoAssemblyInput } from "../studio-comipo-assembly";
+import { assembleComipoPage, type ComipoAssemblyInput } from "../workspace/quick-comic-assembly";
 import { CANVAS_W } from "../studio-assets";
 import {
   findStudioBackgroundPreset,
   planStudioBackgroundApply,
   type StudioBackgroundApply,
   type StudioBackgroundPreset,
-} from "../studio-background-presets";
+} from "../workspace/background-presets";
 import { parseDialogueScript } from "../studio-dialogue";
-import { PANEL_LAYOUTS, type PanelLayoutPreset } from "../studio-panel-layouts";
+import { PANEL_LAYOUTS, type PanelLayoutPreset } from "../canvas/panel-layouts";
 import {
   EXPRESSION_PRESETS,
   EXTRA_POSE_PRESETS,
@@ -43,10 +43,10 @@ import {
 import {
   STUDIO_SCENE_RECIPE_VERSION,
   type StudioSceneRecipe,
-} from "../studio-scene-recipe";
-import { SCENE_TEMPLATES, type SceneTemplate } from "../studio-scene-templates";
+} from "../workspace/scene-recipe";
+import { SCENE_TEMPLATES, type SceneTemplate } from "../workspace/scene-templates";
 
-import type { StudioCreationMode } from "../studio-creation-mode";
+import type { StudioCreationMode } from "../workspace/creation-mode";
 import type { StudioUiDensityMode } from "../studio-ui-density";
 
 // ---------------------------------------------------------------------------

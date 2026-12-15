@@ -17,7 +17,7 @@ import {
   STUDIO_PAPER_MEDIA_INTERACTION_V1,
   resolveStudioPaperDepositScaleForHeightV1,
   type StudioPaperMediumV1,
-} from "./studio-paper-media-profile-v1";
+} from "./studio-paper-media-profile";
 import {
   STUDIO_PAPER_SUBSTRATE_MODEL_CONTACT_TOOTH_V2,
   isStudioPaperSubstrateModel,

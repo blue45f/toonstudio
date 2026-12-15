@@ -4,13 +4,13 @@ import {
   augmentStudioLivingInkSettledBakeDabs,
   requestStudioLivingInkSettledBakeDabs,
   resetStudioLivingInkSettledBakeCacheForTests,
-} from "../studio-living-ink-settled-bake-v1";
+} from "../studio-living-ink-settled-bake";
 import {
   captureScheduledSlices,
   makePlan,
   PLANNER_DAB_CAP,
   SETTLED_SUMI,
-} from "../studio-living-ink-settled-bake.fixture";
+} from "./living-ink-settled-bake.fixture";
 
 import type { WatercolorBrushDab } from "./studio-watercolor-brush";
 
@@ -44,7 +44,7 @@ const CHUNK_FREEZE_BUDGET_MS = 33;
  *    before a single tick runs — measured at 13.09ms;
  *  - the LAST carries `deriveAugmentedSettledDabs` and runs no tick at all. `runSettledBakeSlice`
  *    re-checks its budget after the final tick and breaks BEFORE lowering
- *    (`studio-living-ink-settled-bake-v1.ts`), so lowering lands in its own slice — measured at
+ *    (`studio-living-ink-settled-bake.ts`), so lowering lands in its own slice — measured at
  *    15.48ms against an interior of 8.42-9.93ms.
  *
  * Either one left in the population RESCUES this gate, in the same way and for the same reason:

@@ -3,13 +3,13 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { resolveStudioChromeInspectorPropertySurface } from "../studio-chrome-ia-map";
+import { resolveStudioChromeInspectorPropertySurface } from "../workspace/chrome-ia-map";
 import {
   getStudioRecentColorsSnapshot,
   rememberSharedStudioRecentColor,
   resetStudioRecentColorsBridgeForTests,
-} from "../studio-recent-colors-bridge";
-import { resetStudioStrokeVisibilityMemoryForTests } from "../studio-stroke-visibility-memory";
+} from "../workspace/recent-colors-bridge";
+import { resetStudioStrokeVisibilityMemoryForTests } from "../drawing/stroke-visibility-memory";
 import { StudioInspectorSelectionStrokeControls } from "../StudioInspectorSelectionStrokeControls";
 
 import type { DrawEl } from "../studio-element-model";

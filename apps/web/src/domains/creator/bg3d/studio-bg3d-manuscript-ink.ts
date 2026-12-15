@@ -1,7 +1,7 @@
 import { Mesh, OrthographicCamera, PerspectiveCamera, Vector3 } from "three";
 
 import { isStudioVrmMtoonMaterial, type StudioVrmMtoonBrand } from "../vrm/studio-vrm-mtoon-brand";
-import type { StudioShared3dCharacterSource } from "../studio-shared-3d-scene-bridge";
+import type { StudioShared3dCharacterSource } from "../workspace/shared-3d-scene-bridge";
 import type { StudioBg3dCaptureRequest } from "./studio-bg3d-capture-adapter";
 import type { VRM } from "@pixiv/three-vrm";
 import type { Camera, Material, Object3D, Scene } from "three";

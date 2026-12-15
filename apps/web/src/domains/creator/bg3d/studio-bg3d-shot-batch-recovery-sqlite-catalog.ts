@@ -3,9 +3,9 @@
  * and cross-tab Web Locks helper for Studio 3D shot-batch recovery.
  */
 
-import { createStudioOpfsAssetStore } from "../studio-opfs-asset-store";
+import { createStudioOpfsAssetStore } from "../storage/opfs-asset-store";
 import { createStudioOpfsNativeFileSystem } from "../studio-opfs-filesystem";
-import { compareStudioValidationStrings } from "../studio-validation-string-order";
+import { compareStudioValidationStrings } from "../workspace/validation-string-order";
 
 import {
   STUDIO_BG3D_SHOT_BATCH_MAX_TOTAL_BYTES,
@@ -35,7 +35,7 @@ import {
   verifyArtifactRecords,
 } from "./studio-bg3d-shot-batch-recovery-validation";
 
-import type { StudioOpfsAssetStore } from "../studio-opfs-asset-store";
+import type { StudioOpfsAssetStore } from "../storage/opfs-asset-store";
 import type { StudioOpfsStorageManagerLike } from "../studio-opfs-filesystem";
 
 export const STUDIO_BG3D_SHOT_BATCH_RECOVERY_SQLITE_CATALOG_KEY = "catalog-v1";

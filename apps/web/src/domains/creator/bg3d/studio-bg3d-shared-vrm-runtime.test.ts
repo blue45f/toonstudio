@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { createStudioShared3dSceneSession } from "../studio-shared-3d-scene-bridge";
+import { createStudioShared3dSceneSession } from "../workspace/shared-3d-scene-bridge";
 import { createAvatarForgeState } from "../vrm/studio-vrm-avatar-forge";
 import { studioVrmPoseControlOrder } from "../vrm/studio-vrm-pose-bake";
 import { createPropInstance, serializeVrmProps } from "../vrm/studio-vrm-props";
@@ -11,7 +11,7 @@ import {
   type StudioVrmCanonicalData,
 } from "../vrm/studio-vrm-scene-document";
 
-import type { StudioShared3dCharacterSource } from "../studio-shared-3d-scene-bridge";
+import type { StudioShared3dCharacterSource } from "../workspace/shared-3d-scene-bridge";
 import type { PoseBoneMap } from "../vrm/studio-vrm-poser-utils";
 
 const runtimeMocks = vi.hoisted(() => ({

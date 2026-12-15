@@ -16,7 +16,7 @@ import {
   type StudioOnnxTensorData,
   type StudioOnnxTensorElementType,
   type StudioOnnxTensorSchema,
-} from "./studio-onnx-model-registry";
+} from "./wasm64/onnx-model-registry";
 import {
   buildStudioOnnxHardwareTelemetry,
   buildSyncOnnxHardwareReport,
@@ -30,7 +30,7 @@ import {
 import {
   probeStudioOnnxWebGpuAdapter,
   studioOnnxWebGpuApiAvailable,
-} from "./studio-onnx-webgpu-probe";
+} from "./wasm64/onnx-webgpu-probe";
 import { sha256HexPortable } from "./studio-sha256";
 
 import type { InferenceSession, Tensor } from "onnxruntime-web";

@@ -1,7 +1,7 @@
 import { useState } from "react";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
-import { useStudioBg3dProSuiteRuntime } from "./studio-bg3d-pro-suite-runtime-context";
+import { useStudioBg3dProSuiteRuntime } from "./studio-bg3d-suite-runtime-context";
 import { StudioBg3dProductionMultiPassExporterPanel } from "./StudioBg3dProductionMultiPassExporterPanel";
 
 const buttonClass = "min-h-11 rounded-lg border border-line bg-card px-3 py-2 text-xs font-semibold hover:bg-raised disabled:opacity-50";

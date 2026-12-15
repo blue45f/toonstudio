@@ -7,7 +7,7 @@ import type {
   StudioTeamRole,
   StudioTeamSnapshot,
   StudioTeamStatus,
-} from "../studio-team-client";
+} from "../workspace/team-client";
 
 /**
  * 구성원별 작품 접근 범위 — 팀 화면에서 "누가 어느 작품에 어떤 작품별 역할로

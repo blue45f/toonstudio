@@ -11,7 +11,7 @@ import * as viewportInput from "../canvas/studio-canvas-viewport-input";
 import { useStudioCanvasAutoScale } from "../canvas/use-studio-canvas-auto-scale";
 import { fitStudioViewToWidth } from "../studio-view-controls";
 import { defaultStudioAppSettings } from "../studio-app-settings";
-import { StudioScopedWriteAuthorityContext } from "../studio-collab/studio-scoped-write-context";
+import { StudioScopedWriteAuthorityContext } from "../team-collab/studio-scoped-write-context";
 import { EMPTY_STUDIO_LIVE_CONTEXT, StudioLiveCollaborationContext } from "./studio-live-collaboration-context";
 import { projectStudioLiveSyncSnapshot } from "./studio-live-sync-safety";
 

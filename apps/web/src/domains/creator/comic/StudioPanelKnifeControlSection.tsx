@@ -27,7 +27,7 @@ import {
 } from "./studio-panel-knife-pointer";
 
 import type { El, FrameEl } from "../studio-element-model";
-import type { LayerGroup } from "../studio-layers";
+import type { LayerGroup } from "../layer/layers";
 import type { KeyboardEvent, PointerEvent as ReactPointerEvent, ReactElement } from "react";
 
 import { cn } from "@/shared/lib/utils";

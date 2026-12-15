@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createStudioBg3dEditableThreeClone, type BgCustomModelInstance } from "../studio-background-3d-model";
+import { createStudioBg3dEditableThreeClone, type BgCustomModelInstance } from "../workspace/background-3d-model";
 import { exportStudioHybridDccMeshGlb } from "../hybrid-dcc/studio-hybrid-dcc-glb-export";
 import { hashStudioEditableMesh } from "../studio-editable-half-edge-mesh";
 import { admitStoredBg3dModelForRenderingV12, createStudioBg3dModelAttachment, revalidateStoredBg3dModelForRendering, saveVerifiedBg3dModelV12 } from "./bg3d-model-library";

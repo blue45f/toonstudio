@@ -479,7 +479,7 @@ try {
     const paths = new Map([
       ["/src/domains/creator/hybrid-dcc/studio-hybrid-dcc-boundary-chord.worker.ts", "boundary-chord"],
       ["/src/domains/creator/hybrid-dcc/studio-hybrid-dcc-coplanar-edge-dissolve.worker.ts", "coplanar-edge-dissolve"],
-      ["/src/domains/creator/studio-local-database.worker.ts", "local-database"],
+      ["/src/domains/creator/workspace/local-database.worker.ts", "local-database"],
     ]);
     const kind = address.origin === origin ? paths.get(address.pathname) ?? "unexpected" : "unexpected";
     const item = { id: workers.length + 1, kind, url, documentEpoch, createdPhase: phase, closed: false, closedPhase: null };

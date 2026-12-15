@@ -15,13 +15,13 @@ v1의 핵심 목표는 다음과 같다.
 
 ## 구현 위치
 
-- `apps/web/src/domains/creator/studio-3d-asset-quality.ts`
+- `apps/web/src/domains/creator/scene-3d/studio-3d-asset-quality.ts`
   - 8축 품질 점수, 등급, 런타임 프로필, 하드 실패, 품질 Passport
-- `apps/web/src/domains/creator/studio-3d-asset-supply.ts`
+- `apps/web/src/domains/creator/scene-3d/studio-3d-asset-supply.ts`
   - 공급 경로별 권리·격리·재배포 정책
-- `apps/web/src/domains/creator/studio-3d-asset-refinery.ts`
+- `apps/web/src/domains/creator/scene-3d/studio-3d-asset-refinery.ts`
   - Refinery 상태 전이, 불변 이력, 최종 공개 게이트
-- `apps/web/src/domains/creator/scene3d/studio-3d-asset-governance.test.ts`
+- `apps/web/src/domains/creator/scene-3d/core-runtime/studio-3d-asset-governance.test.ts`
   - 정상 공개와 실패 폐쇄 회귀 테스트
 
 ## 품질 Passport

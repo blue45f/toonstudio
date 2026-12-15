@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { createStudioOpfsAssetStore } from "../studio-opfs-asset-store";
+import { createStudioOpfsAssetStore } from "../storage/opfs-asset-store";
 import { createStudioOpfsMemoryFileSystem } from "../studio-opfs-filesystem";
-import { buildStudioProjectArchive, importStudioProjectArchive } from "../studio-project-archive";
+import { buildStudioProjectArchive, importStudioProjectArchive } from "../project/project-archive";
 import { installStudioPsdSourceArchive, prepareStudioPsdSourceArchiveExport } from "./studio-psd-source-archive";
 import { readStudioPsdSource, storeStudioPsdSource } from "./studio-psd-source";
 

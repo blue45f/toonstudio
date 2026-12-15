@@ -20,7 +20,7 @@
 ### 층위 A — reference budget (관찰, veto 아님)
 
 `budgets = { ... }`의 값들. 2026-07-27 품질 우선 정책에 따라 **바이트와 정적 요청 수는
-telemetry이지 릴리스 veto가 아니다**(`src/domains/creator/studio-build-size-advisory-policy-boundary.test.ts`가
+telemetry이지 릴리스 veto가 아니다**(`src/domains/creator/workspace/build-size-advisory-policy-boundary.test.ts`가
 이 성질을 잠그고 있다). 이 값은 "설계 목표에서 얼마나 멀어졌나"를 답한다.
 
 출력은 경고 나열이 아니라 요약 표다:

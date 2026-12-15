@@ -11,15 +11,15 @@ import { minimumStudioProjectFileVersion } from "./save-first/studio-project-rea
 import {
   serializeDocumentMaster,
   type DocumentMaster,
-} from "./studio-master-page";
+} from "./workspace/master-page";
 import {
   projectStudioPendingStrokes,
   type StudioPendingStrokeBatch,
   type StudioPendingStrokeElementLike,
   type StudioPendingStrokePageLike,
   type StudioPendingStrokeProjection,
-} from "./studio-pending-stroke-durability";
-import { studioDrawingPracticeHasContent } from "./studio-drawing-practice-document";
+} from "./workspace/pending-stroke-durability";
+import { studioDrawingPracticeHasContent } from "./drawing/drawing-practice-document";
 import {
   studioReferenceBoardHasContent,
   type StudioReferenceBoardDocument,
@@ -33,18 +33,18 @@ import type {
 
 import type { StudioAiProvenanceDocument } from "./ai/studio-ai-provenance";
 import type { StudioCharacterBible } from "./studio-character-bible";
-import type { StudioCommentsDocument } from "./studio-comments";
+import type { StudioCommentsDocument } from "./review/comments";
 import type { El } from "./studio-element-model";
-import type { PageState } from "./studio-page-state";
-import type { StudioProjectFile } from "./studio-project-file";
-import type { StudioPublicationAnalyticsDocument } from "./studio-publication-analytics";
-import type { StudioPublishComplianceChecklist } from "./studio-publish-compliance";
+import type { PageState } from "./project/page-state";
+import type { StudioProjectFile } from "./project/project-file";
+import type { StudioPublicationAnalyticsDocument } from "./workspace/publication-analytics";
+import type { StudioPublishComplianceChecklist } from "./publishing/publish-compliance";
 import type { StudioPublishPackageSettings } from "./studio-publish-package";
 import type {
   StudioPublishAiUsage,
   StudioPublishProfile,
 } from "./studio-publish-preflight";
-import type { StudioReleaseSchedule } from "./studio-release-schedule";
+import type { StudioReleaseSchedule } from "./workspace/release-schedule";
 
 export interface StudioDurableProjectPagesInput<
   Page extends StudioPendingStrokePageLike,

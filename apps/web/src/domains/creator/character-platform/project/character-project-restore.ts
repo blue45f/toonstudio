@@ -46,7 +46,7 @@ import {
 
 import type { CharacterProjectOpenPlan, CharacterProjectSurfacePaintPlan } from "./character-project-decode";
 import type { CharacterAuthoringCommand, CharacterAuthoringOperation, CharacterAuthoringReceipt } from "../application/character-authoring-authority";
-import type { CharacterDocumentV3 } from "../document/character-document-v3";
+import type { CharacterDocumentV3 } from "../document/character-document-document";
 import type { CharacterPartPreset } from "../presets/character-part-preset";
 import type { StudioVrmPoserHost } from "../../vrm/StudioVrmPoserHost";
 

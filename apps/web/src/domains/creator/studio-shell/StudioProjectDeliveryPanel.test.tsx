@@ -4,7 +4,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { MemoryRouter } from "react-router-dom";
 
-import { createStudioProjectDocument } from "../studio-project-document-store";
+import { createStudioProjectDocument } from "../project/project-document-store";
 import { StudioProjectDeliveryPanel } from "./StudioProjectDeliveryPanel";
 
 beforeEach(() => {

@@ -2,13 +2,13 @@ import { beforeEach, expect, it, vi } from "vitest";
 import type { StudioCrdtSceneGraphFrontier, StudioCrdtSceneGraphChangedIds } from "./studio-crdt-history";
 import type { StudioCrdtSceneGraphRuntime } from "./StudioLiveCollaborationProvider";
 import { StudioCrdtDocument } from "./studio-crdt-document";
-import type { PageState } from "../studio-page-state";
+import type { PageState } from "../project/page-state";
 import { bindStudioCrdtFrontierReconciliation, readStudioCrdtBoundPageSnapshot } from "./studio-crdt-frontier-reconciliation-binding";
 
 const { offline, hydrate } = vi.hoisted(() => ({ offline: { read: vi.fn(), reconcile: vi.fn(), subscribe: vi.fn() }, hydrate: vi.fn() }));
-vi.mock("../offline-branch/studio-offline-host-integration", () => ({ studioOfflineDocumentFrontier: offline.read,
+vi.mock("../offline/branch-merge/studio-offline-host-integration", () => ({ studioOfflineDocumentFrontier: offline.read,
   reconcileStudioOfflineCrdtFrontier: offline.reconcile, subscribeStudioOfflineDocumentFrontier: offline.subscribe }));
-vi.mock("../scene3d/bg3d-six-pass/studio-bg3d-six-pass-bundle-hydration", () => ({ hydrateStudioBg3dSixPassFrontier: hydrate }));
+vi.mock("../scene-3d/core-runtime/bg3d-six-pass/studio-bg3d-six-pass-bundle-hydration", () => ({ hydrateStudioBg3dSixPassFrontier: hydrate }));
 vi.mock("../studio-legacy-editor-runtime-helpers", () => ({ readyStudioWorkAssetImageSources: () => new Map() }));
 const empty: StudioCrdtSceneGraphFrontier = { pages: [], strokes: [], sceneElements: [], layerGroups: [] };
 const bundle: StudioCrdtSceneGraphFrontier = { ...empty, pages: [{ id: "page-1", deleted: false, orderIndex: 0,

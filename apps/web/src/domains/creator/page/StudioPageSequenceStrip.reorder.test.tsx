@@ -3,7 +3,7 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { StudioPageSequenceStrip, type StudioPageSequenceStripProps } from "../StudioPageSequenceStrip";
+import { StudioPageSequenceStrip, type StudioPageSequenceStripProps } from "../project/StudioPageSequenceStrip";
 
 // jsdom에는 DragEvent가 없어 testing-library가 일반 Event로 대체하면 clientX가 사라진다.
 if (typeof window.DragEvent === "undefined") {

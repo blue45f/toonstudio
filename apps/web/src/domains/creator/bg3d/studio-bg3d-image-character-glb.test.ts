@@ -4,7 +4,7 @@ import { imageCharacterFixture } from "./studio-bg3d-image-character.test-fixtur
 import { buildStudioBg3dSceneGlbGraph } from "./studio-bg3d-scene-glb-graph";
 import { readStudioBg3dImageCharacterSource, studioBg3dImageCharacterFoot } from "./studio-bg3d-image-character-source";
 import { adaptStudioBg3dRuntimeToDocument } from "./studio-bg3d-scene-runtime";
-import { createBgCustomModelInstance } from "../studio-background-3d-model";
+import { createBgCustomModelInstance } from "../workspace/background-3d-model";
 import type { StudioBg3dModelAttachment } from "./studio-bg3d-scene-document-types";
 
 async function documentFor(bytes: Uint8Array<ArrayBuffer>, mode: "camera" | undefined, scale: [number, number, number] = [1, 1, 1]) {

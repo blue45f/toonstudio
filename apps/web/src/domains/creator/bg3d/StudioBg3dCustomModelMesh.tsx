@@ -18,7 +18,7 @@ import {
   sampleStudioBg3dAnimationActionAtTime,
   type BgCustomModelInstance,
   type StudioBg3dEditableThreeClone,
-} from "../studio-background-3d-model";
+} from "../workspace/background-3d-model";
 import { resolveStudioBg3dAnimationSchedule } from "./studio-bg3d-animation-scheduler";
 import {
   isStudioBg3dAnimationOnceComplete,

@@ -3,10 +3,10 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 
-import { computeHistogram } from "../studio-histogram";
-import { StudioHistogramGraph, StudioHistogramSection } from "../StudioHistogramGraph";
+import { computeHistogram } from "../workspace/histogram";
+import { StudioHistogramGraph, StudioHistogramSection } from "../workspace/StudioHistogramGraph";
 
-import type { StudioImageDataLike } from "../studio-filters";
+import type { StudioImageDataLike } from "../filter/filters";
 
 afterEach(cleanup);
 

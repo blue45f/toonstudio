@@ -3,9 +3,9 @@ import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
 
 import { persistSession, SessionContext } from "../../src/domains/auth/public/session/auth-session-store";
-import { reviewProductionFixture } from "../../src/domains/creator/review-production/studio-review-production-test-fixture";
-import { completionFixture } from "../../src/domains/creator/review-task-completion/studio-review-task-completion-fixture";
-import { StudioReviewTaskCompletion } from "../../src/domains/creator/review-task-completion/StudioReviewTaskCompletion";
+import { reviewProductionFixture } from "../../src/domains/creator/review/production/studio-review-production-test-fixture";
+import { completionFixture } from "../../src/domains/creator/review/task-completion/studio-review-task-completion-fixture";
+import { StudioReviewTaskCompletion } from "../../src/domains/creator/review/task-completion/StudioReviewTaskCompletion";
 import "../../src/app/styles/globals.css";
 
 // Synthetic records only. Browser acceptance intercepts all server requests. This runs the

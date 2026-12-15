@@ -6,9 +6,9 @@ import { StudioReferenceLoupeControls } from "./StudioReferenceLoupeControls";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { StudioReferenceLoupe } from "./StudioReferenceLoupe";
 import { useStudioReferenceLoupe } from "./useStudioReferenceLoupe";
-import type { StudioAsset } from "../studio-asset-library";
+import type { StudioAsset } from "../assets/asset-library";
 import { DEFAULT_STUDIO_REFERENCE_BOARD_ITEM_VIEW, type StudioReferenceBoardDocument, type StudioReferenceBoardItem } from "../studio-reference-board";
-import { defaultReferencePanelSettings } from "../studio-reference-panel";
+import { defaultReferencePanelSettings } from "../workspace/reference-panel";
 
 const initialLanguage = useI18n.getState().lang;
 const SOURCE = "data:image/png;base64,AAAA";

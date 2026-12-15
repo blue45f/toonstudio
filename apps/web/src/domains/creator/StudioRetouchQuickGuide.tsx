@@ -4,7 +4,7 @@ import { BookOpen, CircleCheck, ImageDown, Loader2, MousePointer2 } from "lucide
 import {
   studioRetouchToolHelp,
   type StudioRetouchToolId,
-} from "./studio-retouch-help";
+} from "./workspace/retouch-help";
 
 import type { LucideIcon } from "lucide-react";
 import type { ReactElement } from "react";

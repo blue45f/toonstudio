@@ -1,4 +1,4 @@
-import { createStudioAutosaveSqliteStore } from "../studio-autosave-sqlite-store";
+import { createStudioAutosaveSqliteStore } from "../storage/autosave-sqlite-store";
 import type { StudioImportAutosavePorts } from "./studio-imported-document-autosaves";
 
 const stores = new WeakMap<Storage, ReturnType<typeof createStudioAutosaveSqliteStore>>();

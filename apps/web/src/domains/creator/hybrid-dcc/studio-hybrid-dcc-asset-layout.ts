@@ -7,7 +7,7 @@
  * inspection layout for callers that do not yet provide transforms. It never mutates geometry.
  */
 
-import { STUDIO_GEOMETRY_MAX_ABSOLUTE_COORDINATE } from "../studio-geometry-authority";
+import { STUDIO_GEOMETRY_MAX_ABSOLUTE_COORDINATE } from "../workspace/geometry-authority";
 
 import {
   hashStudioHybridDccObjectTransform,

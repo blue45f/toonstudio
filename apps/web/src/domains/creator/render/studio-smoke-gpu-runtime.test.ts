@@ -4,8 +4,8 @@ import {
   acquireStudioSmokeGpuRuntime,
   disposeStudioSmokeGpuRuntime,
   supportsStudioSmokeGpu,
-} from "../studio-smoke-gpu-runtime";
-import { STUDIO_SMOKE_WGSL_KERNELS } from "../studio-smoke-wgsl";
+} from "../workspace/smoke-gpu-runtime";
+import { STUDIO_SMOKE_WGSL_KERNELS } from "../workspace/smoke-wgsl";
 
 interface FakeDeviceHarness {
   readonly device: GPUDevice;

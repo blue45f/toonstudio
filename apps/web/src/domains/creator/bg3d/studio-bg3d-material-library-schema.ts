@@ -4,7 +4,7 @@ import { jsonStructuresEqual } from "../contracts/studio-bg3d-scene-document-pri
 import { normalizeStudioBg3dGlbAttachment } from "./studio-bg3d-scene-document";
 import { isSafeStudioBg3dModelSourceRestrictionRecordId, parseStudioBg3dModelSourceRestriction, type StudioBg3dModelSourceRestrictionV1 } from "./studio-bg3d-model-source-restriction";
 import type { StudioBg3dModelAttachment } from "./studio-bg3d-scene-document-types";
-import type { StudioOpfsContentHash } from "../studio-opfs-asset-store";
+import type { StudioOpfsContentHash } from "../storage/opfs-asset-store";
 
 export const STUDIO_BG3D_MATERIAL_LIBRARY_MAX_ENTRIES = 128;
 export const STUDIO_BG3D_MATERIAL_LIBRARY_MAX_BYTES = 8 * 1024 * 1024;

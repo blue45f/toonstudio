@@ -4,7 +4,7 @@ import { StrictMode } from "react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Session } from "@/domains/auth/public/session/auth-session-state";
-import { addStudioCommentThread, createEmptyStudioCommentsDocument } from "../studio-comments";
+import { addStudioCommentThread, createEmptyStudioCommentsDocument } from "../review/comments";
 import { CompareReviewRoom, type CompareReviewRoomProps } from "./CompareReviewRoom";
 import type { CompareSourcePoolStripProps } from "./CompareSourcePoolStrip";
 import { ProductionEpisodeReviewRoom } from "./ProductionEpisodeReviewRoom";

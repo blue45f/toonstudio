@@ -4,8 +4,8 @@ import {
   radialGradientGeometry,
   type GradientBBox,
   type StudioGradientSpec,
-} from "../studio-gradient-engine";
-import { getPatternDef, normalizePatternSpec, type StudioPatternSpec } from "../studio-pattern-fill";
+} from "../workspace/gradient-engine";
+import { getPatternDef, normalizePatternSpec, type StudioPatternSpec } from "../workspace/pattern-fill";
 
 import { escapeXml, fmt } from "./studio-svg-export-geometry";
 import { nextId } from "./studio-svg-export-png";

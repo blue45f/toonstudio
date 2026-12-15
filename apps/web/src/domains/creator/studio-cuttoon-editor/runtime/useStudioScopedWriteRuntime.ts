@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type RefObject } from "react";
 import { getAuthSession } from "@/domains/auth/public/session/auth-session-state";
-import { getStudioScopedWritePolicy } from "../../studio-collab/studio-scoped-write-client";
-import { bindStudioScopedWriteAuthority, StudioScopedWriteAuthority, type StudioScopedWriteFence } from "../../studio-collab/studio-scoped-write-authority";
+import { getStudioScopedWritePolicy } from "../../team-collab/studio-scoped-write-client";
+import { bindStudioScopedWriteAuthority, StudioScopedWriteAuthority, type StudioScopedWriteFence } from "../../team-collab/studio-scoped-write-authority";
 import type { StudioScopedWritePolicy } from "@toonstudio/contracts/studio-scoped-write";
 
 const noopSubscribe = () => () => {}, zero = () => 0;

@@ -1,4 +1,4 @@
-import { BRUSH_PRESETS } from "../studio-brush";
+import { BRUSH_PRESETS } from "./brush";
 import { normalizeStudioBrushDynamicsSettings, studioBrushDynamicsSettingsForBrushId } from "./studio-brush-dynamics";
 import { normalizeStudioBrushEngineProgramSet } from "./studio-brush-engine-program-set";
 import { defaultStampTuningForBrushId } from "./studio-brush-stamp-authoring-defaults";

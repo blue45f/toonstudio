@@ -5,7 +5,7 @@ import {
   validateStudioStoryBible,
   type StudioCharacterContinuityState,
   type StudioStoryBible,
-} from "../studio-story-bible";
+} from "../planning/story-bible";
 
 const BIBLE: StudioStoryBible = Object.freeze({
   projectId: "project-1",

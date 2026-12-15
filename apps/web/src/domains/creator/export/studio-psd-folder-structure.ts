@@ -1,5 +1,5 @@
 import type { Layer } from "ag-psd";
-import type { LayerGroup } from "../studio-layers";
+import type { LayerGroup } from "../layer/layers";
 
 /** 원본 폴더의 신원·계층. Studio의 평면 폴더 UI와 별도로 왕복 교환에 보존한다. */
 export interface StudioPsdFolder {

@@ -4,7 +4,7 @@ import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import Link from "@/shared/navigation/router-link";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import type { GeneratedVideoProjectScope } from "../generative/generated-video-project";
-import type { StudioProjectLibraryEntry } from "../studio-project-library-store";
+import type { StudioProjectLibraryEntry } from "../project/project-library-store";
 import { PERSONAL_CLOUD_PROVIDER_IDS, type PersonalCloudProviderId } from "./personal-cloud-client";
 import { usePersonalCloudBackup, type PersonalCloudBackupDependencies } from "./use-personal-cloud-backup";
 

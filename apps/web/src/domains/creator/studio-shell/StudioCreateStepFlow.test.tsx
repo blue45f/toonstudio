@@ -4,9 +4,9 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import * as creation from "../studio-project-creation";
-import { readStudioProjectDocuments } from "../studio-project-document-store";
-import { readStudioProjectLibrary } from "../studio-project-library-store";
+import * as creation from "../project/project-creation";
+import { readStudioProjectDocuments } from "../project/project-document-store";
+import { readStudioProjectLibrary } from "../project/project-library-store";
 import { readStudioSaveProfiles } from "../save-first/studio-save-profile";
 import { StudioNewIntegratedPage as CreateForm } from "./StudioProjectCreatePage";
 

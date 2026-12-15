@@ -14,7 +14,7 @@ import { readFileSync } from "node:fs";
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { createStudioImageFilterResidentWorkerSession } from "../../studio-image-filter-worker-client";
+import { createStudioImageFilterResidentWorkerSession } from "../../workspace/image-filter-worker-client";
 
 import { applyStudioFilterGalleryStack } from "./studio-filter-gallery-engine";
 import {

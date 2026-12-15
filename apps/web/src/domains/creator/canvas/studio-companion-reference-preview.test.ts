@@ -17,13 +17,13 @@ import {
   type StudioCompanionReferencePreviewItemView,
   type StudioCompanionReferencePreviewSource,
   type StudioCompanionReferenceRenderedPreview,
-} from "../studio-companion-reference-preview";
+} from "../workspace/companion-reference-preview";
 import {
   STUDIO_COMPANION_REFERENCE_MAX_BYTES,
   STUDIO_COMPANION_REFERENCE_MAX_EDGE,
   STUDIO_COMPANION_REFERENCE_MAX_PIXELS,
   isStudioCompanionReferencePreviewFrame,
-} from "../studio-companion-reference-projection";
+} from "../workspace/companion-reference-projection";
 
 type DrawRecord = {
   image: unknown;

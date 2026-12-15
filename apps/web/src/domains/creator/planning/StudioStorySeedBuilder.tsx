@@ -39,7 +39,7 @@ const TONE_PRESETS = ["차분하게", "숨 가쁘게", "따뜻하게", "냉혹�
 
 /** AI 씨앗 확장: 통합 AI 경로(등록한 내 키 → ToonStudio AI 순)로 보낸다. 기획 화면 첫 로드에 서버 AI 모듈을 싣지 않는다. */
 const textAiStorySeedProvider = createTextAiStorySeedProvider(async (prompt, options) => {
-  const { completeAutomaticFreeText } = await import("../studio-server-ai-client");
+  const { completeAutomaticFreeText } = await import("../workspace/server-ai-client");
   const result = await completeAutomaticFreeText(prompt.system, prompt.user, options?.signal);
   return result.ok ? { ok: true, content: result.data.content } : { ok: false, error: result.error };
 });

@@ -9,7 +9,7 @@ const ROOT = process.cwd();
 const recipePath = path.resolve(ROOT, process.argv[2] || "scripts/data/studio-2d-background-atlas-v1.json");
 const manifestPath = path.resolve(
   ROOT,
-  process.argv[3] || "apps/web/src/domains/creator/studio-2d-generated-scene-manifest.json",
+  process.argv[3] || "apps/web/src/domains/creator/workspace/studio-2d-generated-scene-manifest.json",
 );
 const reportPath = path.resolve(ROOT, process.argv[4] || ".tmp/studio-2d-background-atlas-audit.json");
 

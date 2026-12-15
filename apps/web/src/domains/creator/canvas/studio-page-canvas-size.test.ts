@@ -2,16 +2,16 @@ import { describe, expect, it, vi } from "vitest";
 import {
   applyStudioPageCanvasSize, studioPageCanvasSize, studioPageCanvasSizeError, studioPageCanvasWidth,
 } from "./studio-page-canvas-size";
-import { parseStudioProjectFile, serializeStudioProjectFile } from "../studio-project-file";
+import { parseStudioProjectFile, serializeStudioProjectFile } from "../project/project-file";
 import { assertStudioAutosaveReaderSupported, parseStudioAutosave, serializeStudioAutosave } from "../studio-autosave";
-import { appendPageState, createBlankPage, duplicatePageState, insertBlankPageAt } from "../studio-pages";
-import type { PageState } from "../studio-page-state";
-import { summarizeStudioHistorySnapshot } from "../studio-pages-history-command-journal";
-import { buildStudioProjectThumbnailSvg, studioProjectThumbnailFingerprint } from "../studio-project-thumbnail";
+import { appendPageState, createBlankPage, duplicatePageState, insertBlankPageAt } from "../workspace/pages";
+import type { PageState } from "../project/page-state";
+import { summarizeStudioHistorySnapshot } from "../workspace/pages-history-command-journal";
+import { buildStudioProjectThumbnailSvg, studioProjectThumbnailFingerprint } from "../project/project-thumbnail";
 import { resolveStudioCanvasPresetSize, studioCanvasHeightPresets } from "./studio-canvas-size";
 import {
   computeStudioMinimapClickScrollTarget, projectStudioHostClientPointToDocument, resolveStudioHostCanvasInsertionTarget,
-} from "../studio-cuttoon-edit/studio-host-view-and-resize-helpers";
+} from "../cuttoon-edit/studio-host-view-and-resize-helpers";
 
 const legacy: PageState = { id: "legacy", elements: [], canvasH: 1080, bg: "#fff", bgGrad: null };
 const wide = { ...legacy, id: "wide", canvasW: 1920 };

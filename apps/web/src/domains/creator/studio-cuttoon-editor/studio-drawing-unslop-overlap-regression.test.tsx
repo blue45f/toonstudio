@@ -7,10 +7,10 @@ import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { StudioColorPopover } from "../StudioColorPopover";
-import { StudioCreationModeLauncher } from "../StudioCreationModeLauncher";
+import { StudioCreationModeLauncher } from "../workspace/StudioCreationModeLauncher";
 import { StudioSpectralBlendPreviewChip } from "../canvas-chrome/StudioSpectralBlendPreviewChip";
 import { resolveStudioColorSurfacePosition } from "../color/studio-color-surface-position";
-import { resolveStudioRailMorePosition } from "../studio-left-tool-rail-position";
+import { resolveStudioRailMorePosition } from "../workspace/left-tool-rail-position";
 import { StudioDrawingAppBar } from "./StudioDrawingAppBar";
 import { StudioDrawingInputHudStrip } from "./StudioDrawingInputHudStrip";
 import { StudioLiveFoleyFeelControls } from "./StudioLiveFoleyFeelControls";
@@ -189,7 +189,7 @@ describe("Wave 46A · 드로잉 툴 UI/UX 겹침 해소 회귀 계약", () => {
       + "\n"
       + readRepoFile("apps/web/src/domains/creator/studio-cuttoon-editor/StudioDrawingErgonomicsOverlays.tsx");
     const shortcutHudSrc = readRepoFile("apps/web/src/domains/creator/studio-cuttoon-editor/StudioVisualShortcutHud.tsx");
-    const chromeUiSrc = readRepoFile("apps/web/src/domains/creator/studio-chrome-ui.tsx");
+    const chromeUiSrc = readRepoFile("apps/web/src/domains/creator/workspace/chrome-ui.tsx");
 
     expect(brushSheetSrc).toContain("insetTop={100}");
     expect(brushSheetSrc).toContain("insetLeft={56}");

@@ -5,9 +5,9 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { StudioStyleDnaVisualDiagram } from "../auto-style-dna-pipeline/StudioStyleDnaVisualDiagram";
 import { RebelleGravityCompassSvg, RebelleLightAnglePreviewSvg } from "../brush/StudioRebelleVisualWidgets";
-import { StudioPuppetWarpMiniDiagram } from "../csp-puppet-warp/StudioPuppetWarpMiniDiagram";
+import { StudioPuppetWarpMiniDiagram } from "../puppet-mesh-warp/StudioPuppetWarpMiniDiagram";
 import { StudioExportLayoutVisualStrip } from "../export/StudioExportLayoutVisualStrip";
-import { StudioProVisualPipelineWidget } from "../pro-keymap/StudioProVisualPipelineWidget";
+import { StudioProVisualPipelineWidget } from "../keymap-glossary/StudioProVisualPipelineWidget";
 import { ProductionPortfolioVisualBar } from "../production-hub/ProductionPortfolioVisualBar";
 
 afterEach(() => {

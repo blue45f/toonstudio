@@ -6,7 +6,7 @@ import {
 import type { StudioEditableMesh, StudioEditableMeshSnapshot } from "../studio-editable-half-edge-mesh";
 import { normalizeStudioHybridDccObjectTransform } from "../hybrid-dcc/studio-hybrid-dcc-object-transform";
 import type { StudioHybridDccObjectTransform } from "../hybrid-dcc/studio-hybrid-dcc-object-transform";
-import { canonicalStudioCommandJson } from "../studio-command-journal";
+import { canonicalStudioCommandJson } from "../hardware/command-journal";
 import { STUDIO_BG3D_PRIMITIVE_EDIT_AUTHORING_FORMAT } from "./studio-bg3d-primitive-edit-authoring-keys";
 
 export { STUDIO_BG3D_PRIMITIVE_EDIT_AUTHORING_FORMAT } from "./studio-bg3d-primitive-edit-authoring-keys";

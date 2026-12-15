@@ -13,11 +13,11 @@ import {
   serializeStudioProductionBible,
   StudioProductionBibleLocalRepository,
   type StudioProductionBible,
-} from "../studio-production-bible";
+} from "../workspace/production-bible";
 import {
   addStudioPromisePayoffEntry,
   createEmptyStudioPromisePayoffLedger,
-} from "../studio-promise-payoff-ledger";
+} from "../workspace/promise-payoff-ledger";
 import { StudioProductionBiblePanelSurface } from "../StudioProductionBiblePanel";
 
 afterEach(cleanup);

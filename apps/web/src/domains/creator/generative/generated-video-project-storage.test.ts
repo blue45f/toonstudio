@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createStudioOpfsAssetStore } from "../studio-opfs-asset-store";
+import { createStudioOpfsAssetStore } from "../storage/opfs-asset-store";
 import { createStudioOpfsMemoryFileSystem } from "../studio-opfs-filesystem";
 import type { GeneratedVideoAudioTrack } from "./generated-video-audio";
 import { defaultGeneratedVideoEdit, type EditableGeneratedClip } from "./generated-video-edit";

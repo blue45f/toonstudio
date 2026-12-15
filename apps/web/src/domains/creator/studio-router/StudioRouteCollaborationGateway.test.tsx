@@ -4,8 +4,8 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { StudioProductionHubPage } from "../studio-production/StudioProductionHubPage";
-import { createEmptyProductionWorkspace } from "../studio-production/studio-production-workspace";
+import { StudioProductionHubPage } from "../production-workflow/StudioProductionHubPage";
+import { createEmptyProductionWorkspace } from "../production-workflow/studio-production-workspace";
 
 import { resolveStudioRoute } from "./studio-route-manifest";
 import { StudioRoutePlaceholder } from "./StudioRouteFallbacks";
@@ -15,12 +15,12 @@ const database = vi.hoisted(() => ({
   kvSet: vi.fn(async () => undefined),
 }));
 
-vi.mock("../studio-local-database-runtime", () => ({
+vi.mock("../workspace/local-database-runtime", () => ({
   acquireStudioLocalDatabase: async () => database,
 }));
 
 const server = vi.hoisted(() => ({ loadWorkspace: vi.fn(), saveWorkspace: vi.fn() }));
-vi.mock("../studio-production/studio-production-server-client", () => {
+vi.mock("../production-workflow/studio-production-server-client", () => {
   class StudioProductionServerConflictError extends Error {
     constructor(readonly currentRevision: number) {
       super("conflict");

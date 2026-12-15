@@ -1,4 +1,4 @@
-import { tryWasmLassoPolygonMask } from "./wasm64-runtime-bridge/studio-wasm64-production-drawing-bridge";
+import { tryWasmLassoPolygonMask } from "./wasm64/runtime-bridge/studio-wasm64-production-drawing-bridge";
 /**
  * 둘러싸기(래소) 채우기 — 드래그로 그린 닫힌 경로 안쪽을 채우는 DOM/canvas 무관 엔진 어댑터.
  *
@@ -23,7 +23,7 @@ import {
   type AdvancedFillImageDataLike,
   type AdvancedFillResult,
   type AdvancedFillRgba,
-} from "./studio-advanced-fill";
+} from "./fill/advanced-fill";
 
 export interface StudioLassoFillPoint {
   readonly x: number;

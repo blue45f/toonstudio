@@ -9,7 +9,7 @@ import {
   normalizeStudioAutoActionSet,
   type StudioAutoActionCommand,
   type StudioAutoActionSet,
-} from "./studio-auto-actions";
+} from "./workspace/auto-actions";
 
 import {
   STUDIO_MACRO_MAX_COMMANDS,

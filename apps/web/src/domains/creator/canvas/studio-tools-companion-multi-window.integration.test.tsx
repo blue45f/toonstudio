@@ -4,7 +4,7 @@ import { cleanup, fireEvent, render, waitFor, within } from "@testing-library/re
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { createStudioCompanionReviewProjection } from "../studio-companion-review-projection";
+import { createStudioCompanionReviewProjection } from "../workspace/companion-review-projection";
 import {
   parseStudioCompanionMessage,
   startStudioCompanionPrimaryRuntime,

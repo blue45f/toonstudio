@@ -5,7 +5,7 @@ import {
   STUDIO_FIRST_PARTY_RASTER_CODEC_PROFILE,
   STUDIO_FIRST_PARTY_RASTER_CODEC_PROVIDERS,
   STUDIO_FIRST_PARTY_RASTER_CODEC_VERSION,
-} from "../studio-first-party-raster-codec-provider";
+} from "../workspace/first-party-raster-codec-provider";
 import {
   createStudioFirstPartyRasterCodecWorkerRunMessage,
   normalizeStudioFirstPartyRasterCodecWorkerRequest,
@@ -13,16 +13,16 @@ import {
   parseStudioFirstPartyRasterCodecWorkerSuccessMessage,
   studioFirstPartyRasterCodecWorkerRequestTransfers,
   StudioFirstPartyRasterCodecWorkerProtocolError,
-} from "../studio-first-party-raster-codec-worker-protocol";
+} from "../workspace/first-party-raster-codec-worker-protocol";
 import {
   executeStudioFirstPartyRasterCodecWorkerMessage,
-} from "../studio-first-party-raster-codec.worker";
+} from "../workspace/first-party-raster-codec.worker";
 import { sha256HexPortable } from "../studio-sha256";
 
 import type {
   StudioCodecDirection,
   StudioCodecExecutionRequest,
-} from "../studio-codec-provider-contract";
+} from "../workspace/codec-provider-contract";
 
 function request(
   format = "qoi",

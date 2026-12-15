@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { installStudioUnloadGuard } from "../studio-unsaved-work-guard";
+import { installStudioUnloadGuard } from "../workspace/unsaved-work-guard";
 import {
   GeneratedVideoProjectError, emptyGeneratedVideoProject, generatedVideoProjectFingerprint, isEmptyGeneratedVideoProject, snapshotGeneratedVideoProject, videoProjectText as t,
   type GeneratedVideoProject, type GeneratedVideoProjectScope,

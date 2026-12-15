@@ -1,13 +1,13 @@
 import { createSecureRandomUuid } from "@/shared/lib/secure-random-id";
 
-import { studioDraftDocumentPathname } from "../studio-document-workspace";
-import type { StudioImportFormat } from "../studio-import-compatibility";
+import { studioDraftDocumentPathname } from "../project/document-workspace";
+import type { StudioImportFormat } from "../workspace/import-compatibility";
 import {
   STUDIO_IMPORT_HANDOFF_QUERY_KEY,
   consumeStudioImportHandoff,
   registerStudioImportHandoff,
   type StudioImportHandoff,
-} from "../studio-import-handoff";
+} from "../workspace/import-handoff";
 
 export interface StudioPwaImportScope {
   readonly authUserId: string | null;

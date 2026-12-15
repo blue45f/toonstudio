@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   resolveStudioSelectMatchingOptions,
   selectStudioMatchingElementIds,
-} from "../studio-select-matching";
+} from "../workspace/select-matching";
 
 import type { DrawEl, ImageEl, TextEl } from "../studio-element-model";
 

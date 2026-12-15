@@ -6230,8 +6230,8 @@
         },
         {
           "status": "M",
-          "file": "apps/web/src/domains/creator/CharacterShaperLandingPage.test.tsx",
-          "currentPath": "apps/web/src/domains/creator/CharacterShaperLandingPage.test.tsx",
+          "file": "apps/web/src/domains/creator/CharacterSculptLandingPage.test.tsx",
+          "currentPath": "apps/web/src/domains/creator/CharacterSculptLandingPage.test.tsx",
           "mainMissing": false,
           "sameAsMain": false,
           "snapshotChangedNonblankAdds": 2,
@@ -6244,8 +6244,8 @@
         },
         {
           "status": "M",
-          "file": "apps/web/src/domains/creator/StudioAnimaticTimelineDialog.tsx",
-          "currentPath": "apps/web/src/domains/creator/StudioAnimaticTimelineDialog.tsx",
+          "file": "apps/web/src/domains/creator/timeline/StudioAnimaticTimelineDialog.tsx",
+          "currentPath": "apps/web/src/domains/creator/timeline/StudioAnimaticTimelineDialog.tsx",
           "mainMissing": false,
           "sameAsMain": false,
           "snapshotChangedNonblankAdds": 1,
@@ -6432,8 +6432,8 @@
         },
         {
           "status": "M",
-          "file": "apps/web/src/domains/creator/render/studio-engine-tile-storage-opfs-v2-browser-boundary.test.ts",
-          "currentPath": "apps/web/src/domains/creator/render/studio-engine-tile-storage-opfs-v2-browser-boundary.test.ts",
+          "file": "apps/web/src/domains/creator/render/studio-engine-tile-storage-opfs-browser-boundary.test.ts",
+          "currentPath": "apps/web/src/domains/creator/render/studio-engine-tile-storage-opfs-browser-boundary.test.ts",
           "mainMissing": false,
           "sameAsMain": false,
           "snapshotChangedNonblankAdds": 3,
@@ -6588,8 +6588,8 @@
         },
         {
           "status": "M",
-          "file": "apps/web/src/domains/creator/studio-build-size-advisory-policy-boundary.test.ts",
-          "currentPath": "apps/web/src/domains/creator/studio-build-size-advisory-policy-boundary.test.ts",
+          "file": "apps/web/src/domains/creator/workspace/build-size-advisory-policy-boundary.test.ts",
+          "currentPath": "apps/web/src/domains/creator/workspace/build-size-advisory-policy-boundary.test.ts",
           "mainMissing": false,
           "sameAsMain": false,
           "snapshotChangedNonblankAdds": 6,
@@ -6624,8 +6624,8 @@
         },
         {
           "status": "M",
-          "file": "apps/web/src/domains/creator/studio-companion-reference-runtime-boundary.test.ts",
-          "currentPath": "apps/web/src/domains/creator/studio-companion-reference-runtime-boundary.test.ts",
+          "file": "apps/web/src/domains/creator/workspace/companion-reference-runtime-boundary.test.ts",
+          "currentPath": "apps/web/src/domains/creator/workspace/companion-reference-runtime-boundary.test.ts",
           "mainMissing": false,
           "sameAsMain": false,
           "snapshotChangedNonblankAdds": 3,
@@ -6638,8 +6638,8 @@
         },
         {
           "status": "M",
-          "file": "apps/web/src/domains/creator/studio-csp-sut-sqlite-reader-browser.test.ts",
-          "currentPath": "apps/web/src/domains/creator/studio-csp-sut-sqlite-reader-browser.test.ts",
+          "file": "apps/web/src/domains/creator/workspace/illustration-sut-sqlite-reader-browser.test.ts",
+          "currentPath": "apps/web/src/domains/creator/workspace/illustration-sut-sqlite-reader-browser.test.ts",
           "mainMissing": false,
           "sameAsMain": false,
           "snapshotChangedNonblankAdds": 3,
@@ -6655,8 +6655,8 @@
         },
         {
           "status": "M",
-          "file": "apps/web/src/domains/creator/studio-dynamic-dual-tip-webgpu-browser-boundary.test.ts",
-          "currentPath": "apps/web/src/domains/creator/studio-dynamic-dual-tip-webgpu-browser-boundary.test.ts",
+          "file": "apps/web/src/domains/creator/workspace/dynamic-dual-tip-webgpu-browser-boundary.test.ts",
+          "currentPath": "apps/web/src/domains/creator/workspace/dynamic-dual-tip-webgpu-browser-boundary.test.ts",
           "mainMissing": false,
           "sameAsMain": false,
           "snapshotChangedNonblankAdds": 2,
@@ -6751,8 +6751,8 @@
         },
         {
           "status": "M",
-          "file": "apps/web/src/domains/creator/studio-manifold-mesh-provider.test.ts",
-          "currentPath": "apps/web/src/domains/creator/studio-manifold-mesh-provider.test.ts",
+          "file": "apps/web/src/domains/creator/workspace/manifold-mesh-provider.test.ts",
+          "currentPath": "apps/web/src/domains/creator/workspace/manifold-mesh-provider.test.ts",
           "mainMissing": false,
           "sameAsMain": false,
           "snapshotChangedNonblankAdds": 3,
@@ -6769,8 +6769,8 @@
         },
         {
           "status": "M",
-          "file": "apps/web/src/domains/creator/studio-production/StudioProductionHubPage.tsx",
-          "currentPath": "apps/web/src/domains/creator/studio-production/StudioProductionHubPage.tsx",
+          "file": "apps/web/src/domains/creator/production-workflow/StudioProductionHubPage.tsx",
+          "currentPath": "apps/web/src/domains/creator/production-workflow/StudioProductionHubPage.tsx",
           "mainMissing": false,
           "sameAsMain": false,
           "snapshotChangedNonblankAdds": 1,
@@ -6785,8 +6785,8 @@
         },
         {
           "status": "M",
-          "file": "apps/web/src/domains/creator/studio-professional-bristle-webgpu-browser-boundary.test.ts",
-          "currentPath": "apps/web/src/domains/creator/studio-professional-bristle-webgpu-browser-boundary.test.ts",
+          "file": "apps/web/src/domains/creator/workspace/professional-bristle-webgpu-browser-boundary.test.ts",
+          "currentPath": "apps/web/src/domains/creator/workspace/professional-bristle-webgpu-browser-boundary.test.ts",
           "mainMissing": false,
           "sameAsMain": false,
           "snapshotChangedNonblankAdds": 3,
@@ -6802,8 +6802,8 @@
         },
         {
           "status": "M",
-          "file": "apps/web/src/domains/creator/studio-renderer-role-boundary.test.ts",
-          "currentPath": "apps/web/src/domains/creator/studio-renderer-role-boundary.test.ts",
+          "file": "apps/web/src/domains/creator/render/renderer-role-boundary.test.ts",
+          "currentPath": "apps/web/src/domains/creator/render/renderer-role-boundary.test.ts",
           "mainMissing": false,
           "sameAsMain": false,
           "snapshotChangedNonblankAdds": 10,
@@ -6824,8 +6824,8 @@
         },
         {
           "status": "M",
-          "file": "apps/web/src/domains/creator/studio-revision-compare-worker-csp.test.ts",
-          "currentPath": "apps/web/src/domains/creator/studio-revision-compare-worker-csp.test.ts",
+          "file": "apps/web/src/domains/creator/workspace/revision-compare-worker-illustration.test.ts",
+          "currentPath": "apps/web/src/domains/creator/workspace/revision-compare-worker-illustration.test.ts",
           "mainMissing": false,
           "sameAsMain": false,
           "snapshotChangedNonblankAdds": 6,
@@ -6845,8 +6845,8 @@
         },
         {
           "status": "M",
-          "file": "apps/web/src/domains/creator/studio-work-asset-hydrator-lazy-boundary.test.ts",
-          "currentPath": "apps/web/src/domains/creator/studio-work-asset-hydrator-lazy-boundary.test.ts",
+          "file": "apps/web/src/domains/creator/project/work-asset-hydrator-lazy-boundary.test.ts",
+          "currentPath": "apps/web/src/domains/creator/project/work-asset-hydrator-lazy-boundary.test.ts",
           "mainMissing": false,
           "sameAsMain": false,
           "snapshotChangedNonblankAdds": 6,
@@ -7486,8 +7486,8 @@
             " * path (`apps/web/src/...`).",
             " * `dist/.vite/manifest.json` indexes modules relative to the *Vite root*",
             " * (`apps/web`), not the repository root: the autosave SQLite store is keyed",
-            " * `src/domains/creator/studio-autosave-sqlite-store.ts`, never",
-            " * `apps/web/src/domains/creator/studio-autosave-sqlite-store.ts`. Callers keep",
+            " * `src/domains/creator/storage/autosave-sqlite-store.ts`, never",
+            " * `apps/web/src/domains/creator/storage/autosave-sqlite-store.ts`. Callers keep",
             " * writing the repo-relative path they use everywhere else and this helper",
             " * rebases it, so a future move of `WEB_ROOT` cannot desynchronise the two."
           ],
@@ -7678,7 +7678,7 @@
           "missingAdditions": [
             "import { DIST_DIR, viteManifestKey } from \"./lib/repo-paths.mjs\";",
             "  const entry = manifest[",
-            "    viteManifestKey(\"apps/web/src/domains/creator/studio-autosave-sqlite-store.ts\")"
+            "    viteManifestKey(\"apps/web/src/domains/creator/storage/autosave-sqlite-store.ts\")"
           ],
           "parentSameAsMain": false,
           "sourceBlob": "6f9166737a18211f961f8ad0b20b6f380580516a",
@@ -8118,7 +8118,7 @@
       ]
     }
   ],
-  "collectFolder": "scripts/experiments/recovered-20260908",
+  "collectFolder": "scripts/experiments/ink-fluid-recovery",
   "collectionPlan": [
     {
       "sourceBranch": "salvage/codex/cpu-poc314",

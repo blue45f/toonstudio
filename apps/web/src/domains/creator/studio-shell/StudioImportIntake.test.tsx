@@ -9,15 +9,15 @@ import { useI18n } from "@/shared/lib/i18n";
 import type { LaunchParamsLike } from "@/shared/lib/pwa-file-launch-queue";
 
 import { studioAutosaveKey } from "../studio-autosave";
-import { STUDIO_IMPORT_FORMATS } from "../studio-import-compatibility";
+import { STUDIO_IMPORT_FORMATS } from "../workspace/import-compatibility";
 import { StudioImportHandoffHost } from "../studio-cuttoon-editor/StudioImportHandoffHost";
-import { studioDocumentPersistenceWorkId } from "../studio-document-persistence-scope";
-import { consumeStudioImportHandoff, STUDIO_IMPORT_HANDOFF_QUERY_KEY, studioImportHandoffTargetForFormat } from "../studio-import-handoff";
+import { studioDocumentPersistenceWorkId } from "../project/document-persistence-scope";
+import { consumeStudioImportHandoff, STUDIO_IMPORT_HANDOFF_QUERY_KEY, studioImportHandoffTargetForFormat } from "../workspace/import-handoff";
 import { resolveStudioRoute } from "../studio-router/studio-route-manifest";
 import { resolveStudioRouterCanonicalHref } from "../studio-router/studio-router-canonical-href";
-import { createStudioProject, readStudioProjectLibrary } from "../studio-project-library-store";
+import { createStudioProject, readStudioProjectLibrary } from "../project/project-library-store";
 import { registerStudioUpdateSafetySource } from "../studio-update-safety";
-import { parseStudioWorkspaceRoute } from "../studio-workspace-route";
+import { parseStudioWorkspaceRoute } from "../project/workspace-route";
 import { StudioImportIntake } from "./StudioImportIntake";
 import { StudioPwaFileOpenNotice } from "./StudioPwaFileOpenNotice";
 

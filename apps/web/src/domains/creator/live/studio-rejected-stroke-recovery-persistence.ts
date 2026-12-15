@@ -1,9 +1,9 @@
 import { isCompleteStudioDrawOp } from "../brush/studio-draw-completion";
-import { snapshotStudioRejectedStroke } from "../studio-rejected-stroke-recovery";
+import { snapshotStudioRejectedStroke } from "../workspace/rejected-stroke-recovery";
 
 import type { DrawEl } from "../studio-element-model";
-import type { StudioAsyncKeyValueStore, StudioLocalDatabase } from "../studio-local-database";
-import type { StudioRejectedStrokeRecord } from "../studio-rejected-stroke-recovery";
+import type { StudioAsyncKeyValueStore, StudioLocalDatabase } from "../workspace/local-database";
+import type { StudioRejectedStrokeRecord } from "../workspace/rejected-stroke-recovery";
 
 export const STUDIO_REJECTED_STROKE_RECOVERY_NAMESPACE = "studio-rejected-stroke-recovery-v1";
 
@@ -192,8 +192,8 @@ export async function acquireStudioRejectedStrokeRecoveryRepository(
   options: Readonly<{ acquireDatabase?: () => Promise<StudioLocalDatabase>; retryOpen?: boolean }> = {},
 ): Promise<StudioRejectedStrokeRecoveryRepository> {
   const [{ acquireStudioLocalDatabase, retryFailedStudioLocalDatabaseOpen }, { createStudioAutosaveSqliteStore }] = await Promise.all([
-    import("../studio-local-database-runtime"),
-    import("../studio-autosave-sqlite-store"),
+    import("../workspace/local-database-runtime"),
+    import("../storage/autosave-sqlite-store"),
   ]);
   if (options.retryOpen) await retryFailedStudioLocalDatabaseOpen();
   const database = await (options.acquireDatabase ?? acquireStudioLocalDatabase)();

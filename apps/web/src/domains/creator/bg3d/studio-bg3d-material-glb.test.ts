@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { GLTFExporter } from "three/examples/jsm/exporters/GLTFExporter.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createStudioBg3dEditableThreeClone, loadVerifiedStudioBg3dGlbWithThree } from "../studio-background-3d-model";
+import { createStudioBg3dEditableThreeClone, loadVerifiedStudioBg3dGlbWithThree } from "../workspace/background-3d-model";
 import { createSceneGlbFixture, disposeSceneGlbFixtures } from "./studio-bg3d-scene-glb.test-fixture";
 import { collectStudioBg3dMaterialRows, planStudioBg3dMaterialEdit } from "./studio-bg3d-material-editing-plan";
 import { applyStudioBg3dSurfaceMaterials } from "./studio-bg3d-material-application";

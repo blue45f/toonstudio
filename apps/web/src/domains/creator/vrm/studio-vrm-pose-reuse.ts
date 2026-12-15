@@ -2,7 +2,7 @@ import {
   getStudioHumanoidBoneDescriptor,
   studioHumanoidBonesForScope,
   type StudioPoseScope,
-} from "../studio-humanoid-bones";
+} from "./humanoid-bones";
 
 import { createStudioVrmPoseApplyPlan, type StudioVrmPoseApplyInput } from "./studio-vrm-pose-apply";
 import { cloneStudioVrmPoseTranslations } from "./studio-vrm-pose-translations";

@@ -1,6 +1,6 @@
 import { isAllowedImageDataUrl } from "@toonstudio/contracts/image-attach";
 import type { StudioComicWorldPlace } from "@toonstudio/contracts/studio-comic-world";
-import type { ScenarioPreviewItem } from "../../studio-scenario-layout";
+import type { ScenarioPreviewItem } from "../../workspace/scenario-layout";
 import { createStudioComicWorldPlace } from "./studio-comic-world-import";
 
 export interface StudioComicWorldDraftSource {

@@ -6,15 +6,15 @@
  * 실패하면 캐시를 비우므로 같은 호출을 다시 하면 재시도된다.
  */
 
-import { createStudioIntentLazyLoader } from "../studio-intent-lazy-loader";
+import { createStudioIntentLazyLoader } from "../workspace/intent-lazy-loader";
 
 import type { StudioCharmCatalogData } from "./studio-charm-descriptor";
 
 const loader = createStudioIntentLazyLoader(async (): Promise<StudioCharmCatalogData> => {
   const [fxAssets, creatureAssets, propAssets, sfxPresets] = await Promise.all([
-    import("../studio-fx-assets"),
-    import("../studio-creature-stickers"),
-    import("../studio-prop-stickers"),
+    import("../workspace/fx-assets"),
+    import("../workspace/creature-stickers"),
+    import("../workspace/prop-stickers"),
     import("../studio-sfx-presets"),
   ]);
   return Object.freeze({

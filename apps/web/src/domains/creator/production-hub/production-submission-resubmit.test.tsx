@@ -11,7 +11,7 @@ import {
   recordStudioReviewDecision,
   resubmitStudioRevision,
   submitStudioReview,
-} from "../studio-review-workflow";
+} from "../review/review-workflow";
 import { createProductionDemoProject } from "./production-demo";
 import { productionDemoAdapter, rebaseProductionDemoTimeline, resetProductionDemoSession } from "./production-demo-adapter";
 import { deriveEpisodeApprovalGate } from "./production-episode-room-model";

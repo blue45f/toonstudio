@@ -16,10 +16,10 @@ import {
   type StudioUnifiedAssetFlag,
   type StudioUnifiedAssetLibraryState,
   type StudioUnifiedAssetRating,
-} from "./studio-unified-asset-intelligence";
-import { SMART_LIBRARY_FOCUS } from "./studio-unified-asset-smart-library-chrome";
+} from "./workspace/unified-asset-intelligence";
+import { SMART_LIBRARY_FOCUS } from "./workspace/unified-asset-smart-library-chrome";
 
-import type { StudioUnifiedAssetItem } from "./studio-unified-asset-catalog";
+import type { StudioUnifiedAssetItem } from "./workspace/unified-asset-catalog";
 
 import { cn } from "@/shared/lib/utils";
 

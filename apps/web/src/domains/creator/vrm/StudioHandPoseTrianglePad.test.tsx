@@ -6,7 +6,7 @@ import {
   DEFAULT_HAND_FINGER_LOCKS,
   computeHandTriangleWeights,
   evaluateHandTrianglePose,
-} from "../character-shaper/studio-webtoon-21-body-and-3part-hair";
+} from "../character-platform/sculpt-workspace/studio-webtoon-21-body-and-3part-hair";
 
 import { StudioHandPoseTrianglePad } from "./StudioHandPoseTrianglePad";
 import { createStudioVrmHandPose } from "./studio-vrm-hand-poses";

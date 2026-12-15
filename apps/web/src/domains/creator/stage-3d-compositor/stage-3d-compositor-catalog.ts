@@ -15,7 +15,7 @@ import {
   type KWebtoonArchetypeBridgeId,
   type KWebtoonCelPresetId,
   type KWebtoonHeroGlbId,
-} from "../studio-3d-pro/kwebtoon-npr-ink-contract";
+} from "../scene-3d/dcc-rig-interop/kwebtoon-npr-ink-contract";
 
 export interface StageOklchColor {
   readonly l: number;

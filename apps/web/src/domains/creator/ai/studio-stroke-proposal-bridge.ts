@@ -7,7 +7,7 @@ import {
   type StudioStrokeProposalResponse,
   type StudioStrokeProposalTransaction,
 } from "./studio-stroke-proposal";
-import { studioDeterministicContentId } from "../studio-deterministic-serialization";
+import { studioDeterministicContentId } from "../workspace/deterministic-serialization";
 import { aiErrorText } from "./studio-ai-error-i18n-t4t5";
 
 /**

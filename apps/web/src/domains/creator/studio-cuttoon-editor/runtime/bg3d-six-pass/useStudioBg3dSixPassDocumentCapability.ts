@@ -8,10 +8,10 @@ export function useStudioBg3dSixPassDocumentCapability(workId: string | null, ma
     if (!enabled || master) return;
     let active = true;
     void (async () => {
-      const authority = await import("../../../scene3d/bg3d-six-pass/studio-bg3d-six-pass-bundle-product-authority");
+      const authority = await import("../../../scene-3d/core-runtime/bg3d-six-pass/studio-bg3d-six-pass-bundle-product-authority");
       await authority.acquireStudioBg3dSixPassBundleProductAuthority();
       if (workId) {
-        const api = await import("../../../scene3d/bg3d-six-pass/studio-bg3d-six-pass-bundle-api");
+        const api = await import("../../../scene-3d/core-runtime/bg3d-six-pass/studio-bg3d-six-pass-bundle-api");
         const capabilities = await api.getStudioBg3dSixPassRemoteCapabilities(workId);
         if (!capabilities.enabled) throw new Error("이 작품의 서버는 아직 6패스 원본 묶음 저장을 지원하지 않아요. 일반 LT를 사용할 수 있어요.");
       }

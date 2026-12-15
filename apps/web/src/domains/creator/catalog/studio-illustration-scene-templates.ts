@@ -1,6 +1,6 @@
 import { STUDIO_ILLUSTRATION_BACKGROUND_METADATA } from "./studio-illustration-pack";
 
-import type { SceneSeed, SceneSeedBubble, SceneSeedFrame, SceneSeedText, SceneTemplate } from "../studio-scene-templates";
+import type { SceneSeed, SceneSeedBubble, SceneSeedFrame, SceneSeedText, SceneTemplate } from "../workspace/scene-templates";
 
 const BACKGROUND_BY_TEMPLATE: Readonly<Record<string, string>> = Object.freeze({
   "illustrated-autumn-return": "illustration-autumn-alley-morning",

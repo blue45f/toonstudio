@@ -4,8 +4,8 @@ import { useState } from "react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { Studio3dRadialPieMenu } from "../studio-3d-ui/Studio3dRadialPieMenu";
-import { STUDIO_3D_ACTION_LABELS, STUDIO_3D_STAGE_LABELS } from "../studio-3d-ui/studio-3d-terminology";
+import { Studio3dRadialPieMenu } from "../scene-3d/viewport-ui/Studio3dRadialPieMenu";
+import { STUDIO_3D_ACTION_LABELS, STUDIO_3D_STAGE_LABELS } from "../scene-3d/viewport-ui/studio-3d-terminology";
 import { attachStudioMannequinCanvasInputListeners } from "../scene-3d/studio-mannequin-webgl-context";
 import { StudioMannequinFramingHud } from "../scene-3d/StudioMannequinFramingHud";
 import { StudioAsset3dInspectorWorkbench } from "../scene-3d/StudioAsset3dInspectorWorkbench";

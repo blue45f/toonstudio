@@ -1,5 +1,5 @@
-import { PRIMITIVE_DEFS, type BgPrimitive } from "../studio-background-3d-metadata";
-import type { BgCustomModelInstance } from "../studio-background-3d-model";
+import { PRIMITIVE_DEFS, type BgPrimitive } from "../workspace/background-3d-metadata";
+import type { BgCustomModelInstance } from "../workspace/background-3d-model";
 
 export const STUDIO_BG3D_INSTANCE_NAME_MAX_LENGTH = 80;
 const FALLBACK_CACHE_MAX_ENTRIES = 4_096;

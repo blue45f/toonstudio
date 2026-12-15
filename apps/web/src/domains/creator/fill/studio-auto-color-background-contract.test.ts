@@ -4,9 +4,9 @@ import {
 } from "@toonstudio/contracts/studio-auto-color-layer-pair";
 import { parseStudioWorkAssetStructuredEditValue, StudioWorkAssetElementSchema } from "@toonstudio/contracts/studio-work-asset-contract";
 import { parseStudioAutosave, serializeStudioAutosave } from "../studio-autosave";
-import { parseStudioProjectFile, serializeStudioProjectFile } from "../studio-project-file";
-import { buildStudioProjectArchive, importStudioProjectArchive } from "../studio-project-archive";
-import { duplicatePageState, duplicateMirroredPage } from "../studio-pages";
+import { parseStudioProjectFile, serializeStudioProjectFile } from "../project/project-file";
+import { buildStudioProjectArchive, importStudioProjectArchive } from "../project/project-archive";
+import { duplicatePageState, duplicateMirroredPage } from "../workspace/pages";
 import { remapStudioAutoColorLayerPairCopies } from "../contracts/studio-auto-color-layer-pair-copy";
 import { planStudioAutoColorResultBundle } from "../export/studio-auto-color-result-plan";
 import { exportStudioAutoColorResultBundle } from "../export/studio-auto-color-result-export";

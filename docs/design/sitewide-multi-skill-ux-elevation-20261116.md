@@ -48,7 +48,7 @@
 ### 3.1 준수하는 기존 계약(회귀 금지 경계)
 
 - **단일 치수 토큰 소유권**: `--layout-*` 리터럴은 `apps/web/src/app/styles/sitewide-visual-ux.css` 한 곳에서만 정의하며, `apps/web/src/app/styles/layout-token-contract.contract.test.ts`의 표준 브레이크포인트(`640`, `768`, `1024`, `1280`, `1536`) 및 잔존 목록 계약을 엄격히 유지한다.
-- **표현(Spectacle) 토큰 단일 파생**: 새 하드코딩 팔레트를 추가하지 않고 기존 `--color-*` / `--unified-*` 정본 토큰을 별칭으로만 연결한다(`apps/web/src/app/styles/spectacle-tokens.contract.test.ts`).
+- **표현(Spectacle) 토큰 단일 파생**: 새 하드코딩 팔레트를 추가하지 않고 기존 `--color-*` / `--unified-*` 정본 토큰을 별칭으로만 연결한다(`apps/web/src/app/styles/showcase-tokens.contract.test.ts`).
 - **모듈·번들 경계**: `apps/web/src/domains/creator/` 루트에 신규 파일을 추가하지 않고, 800줄 초과 대형 파일의 줄 수를 늘리지 않으며, 스튜디오 초기 번들에 무거운 3D/마켓 도메인을 정적 import하지 않는다.
 
 ### 3.2 작업 스트림별 고도화 설계 (`target`)

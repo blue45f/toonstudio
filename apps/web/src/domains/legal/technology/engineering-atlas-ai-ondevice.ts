@@ -97,7 +97,7 @@ const ONNX_RUNTIME_WEB_INFERENCE: EngineeringAtlasEntry = {
         "U-2-Netp cuts out subjects other than people. If this route fails, the person-oriented MediaPipe route takes over and the user is told so.",
       ),
       paths: [
-        "apps/web/src/domains/creator/studio-onnx-u2netp.ts",
+        "apps/web/src/domains/creator/wasm64/onnx-u2netp.ts",
         "apps/web/src/domains/creator/StudioBgRemoveButton.tsx",
       ],
       route: "/studio",
@@ -109,9 +109,9 @@ const ONNX_RUNTIME_WEB_INFERENCE: EngineeringAtlasEntry = {
         "TEED pulls only the lines from a photo, Real-ESRGAN enlarges 256 px tiles 4x with a 32 px overlap, two AnimeGANv2 weights (scenery and panels / portraits) restyle the picture, and SlimSAM-77 (a slim Segment Anything, quantized so it runs on WASM) finds the object under a click as a mask to add to or remove from the AI comic director's repair mask. For balloon text reading, a balloon and text detector (int8) finds balloons and text boxes and the Korean PP-OCRv5 recognizer reads horizontal lines (both on WASM); only human-reviewed translations are lettered back where the original text was erased. Depth Anything V2 Small (quantized, WASM, in a dedicated worker) reads what is in front in a drawing and shapes the shadow and light layers of auto shading.",
       ),
       paths: [
-        "apps/web/src/domains/creator/studio-onnx-teed.ts",
-        "apps/web/src/domains/creator/studio-onnx-realesrgan.ts",
-        "apps/web/src/domains/creator/studio-onnx-animegan.ts", "apps/web/src/domains/creator/onnx-slimsam/studio-onnx-slimsam.ts", "apps/web/src/domains/creator/ai/StudioDirectorMaskEditor.tsx", "apps/web/src/domains/creator/onnx-comic-ocr/studio-comic-ocr-models.ts", "apps/web/src/domains/creator/lettering/StudioDialogueOcrImportSection.tsx", "apps/web/src/domains/creator/onnx-depth/studio-onnx-depth-anything.ts", "apps/web/src/domains/creator/shading/StudioShadingAssistWiredPanel.tsx",
+        "apps/web/src/domains/creator/wasm64/onnx-teed.ts",
+        "apps/web/src/domains/creator/wasm64/onnx-realesrgan.ts",
+        "apps/web/src/domains/creator/wasm64/onnx-animegan.ts", "apps/web/src/domains/creator/onnx-slimsam/studio-onnx-slimsam.ts", "apps/web/src/domains/creator/ai/StudioDirectorMaskEditor.tsx", "apps/web/src/domains/creator/onnx-comic-ocr/studio-comic-ocr-models.ts", "apps/web/src/domains/creator/lettering/StudioDialogueOcrImportSection.tsx", "apps/web/src/domains/creator/onnx-depth/studio-onnx-depth-anything.ts", "apps/web/src/domains/creator/shading/StudioShadingAssistWiredPanel.tsx",
       ],
       route: "/studio",
     },
@@ -123,8 +123,8 @@ const ONNX_RUNTIME_WEB_INFERENCE: EngineeringAtlasEntry = {
       ),
       paths: [
         "apps/web/src/domains/creator/studio-onnx-inference-provider.ts",
-        "apps/web/src/domains/creator/studio-onnx-model-registry.ts",
-        "apps/web/src/domains/creator/studio-onnx-webgpu-probe.ts",
+        "apps/web/src/domains/creator/wasm64/onnx-model-registry.ts",
+        "apps/web/src/domains/creator/wasm64/onnx-webgpu-probe.ts",
         "apps/web/src/domains/creator/studio-onnx-runtime-assets.ts",
       ],
     },

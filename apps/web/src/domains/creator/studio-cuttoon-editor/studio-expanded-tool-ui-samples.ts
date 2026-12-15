@@ -6,11 +6,11 @@
 import type { StudioAnimCamera2DFolder } from "../animation/studio-anim-camera-2d";
 import type { StudioLightTableState } from "../animation/studio-light-table";
 import type { Bg3dWallCutawayConfig } from "../bg3d/studio-bg3d-wall-cutaway-runtime";
-import type { Studio3dHeadMixerState } from "../character-shaper/studio-3d-head-mixer";
+import type { Studio3dHeadMixerState } from "../character-platform/sculpt-workspace/studio-3d-head-mixer";
 import type {
   HandFingerLockMap,
   StudioWebtoonBodyAndHairState,
-} from "../character-shaper/studio-webtoon-21-body-and-3part-hair";
+} from "../character-platform/sculpt-workspace/studio-webtoon-21-body-and-3part-hair";
 import type { CharacterInlineQuickState } from "../comic/StudioCharacterInlineQuickBar";
 import type { StudioAdjustmentLayerSpec } from "../layer/studio-adjustment-layer";
 import type { StudioBlendIfConfig } from "../layer/studio-blend-if-compositor";

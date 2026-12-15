@@ -7,7 +7,7 @@
  *
  * three 를 가져오지 않는다. 시험이 모든 아이템의 모든 조각에 영역이 붙는지 확인한다.
  */
-import type { GarmentColorRegionId } from "../contracts/character-document-v3/character-garment-look";
+import type { GarmentColorRegionId } from "../contracts/character-document/character-garment-look";
 import type { GarmentPart, WardrobeBone } from "./studio-vrm-wardrobe";
 
 const ARM_BONES: ReadonlySet<WardrobeBone> = new Set(["leftUpperArm", "rightUpperArm", "leftLowerArm", "rightLowerArm"]);

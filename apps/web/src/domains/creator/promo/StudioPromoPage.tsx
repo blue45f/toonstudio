@@ -6,7 +6,7 @@ import { copyText } from "@/shared/lib/copy-text";
 import { Clapperboard, Download, Link2 } from "lucide-react";
 
 import { recordNaturalBrowserSpeechSequence } from "../../../shared/lib/natural-browser-speech";
-import { completeAutomaticFreeText } from "../studio-server-ai-client";
+import { completeAutomaticFreeText } from "../workspace/server-ai-client";
 import { usePromoCloudVoiceRecovery } from "./usePromoCloudVoiceRecovery";
 import { usePromoDraft } from "./promo-draft";
 import { importPromoAudio, importPromoPanels } from "./promo-import";

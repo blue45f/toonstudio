@@ -2,7 +2,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { STUDIO_COMMENTS_MAX_BODY_LENGTH } from "../studio-comments";
+import { STUDIO_COMMENTS_MAX_BODY_LENGTH } from "../review/comments";
 import {
   StudioPointCommentComposer,
   type StudioPointCommentComposerProps,

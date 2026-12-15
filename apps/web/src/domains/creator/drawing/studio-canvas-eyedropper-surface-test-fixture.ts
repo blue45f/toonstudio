@@ -1,4 +1,4 @@
-import { DEFAULT_PAGE_GRADE } from "../studio-page-grade";
+import { DEFAULT_PAGE_GRADE } from "../project/page-grade";
 import type { StudioCanvasEyedropperSurface } from "./studio-canvas-eyedropper-surface";
 
 export function eyedropperSurface(patch: Partial<StudioCanvasEyedropperSurface> = {}): StudioCanvasEyedropperSurface {

@@ -1,4 +1,4 @@
-import { readWorkFx } from "../studio-motion-fx";
+import { readWorkFx } from "../timeline/motion-fx";
 
 import type { LocalMusicTrack } from "./studio-music-client";
 

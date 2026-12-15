@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { openStudioLocalDatabase, type StudioLocalDatabase } from "../studio-local-database";
-import { createStudioOpfsAssetStore } from "../studio-opfs-asset-store";
+import { openStudioLocalDatabase, type StudioLocalDatabase } from "../workspace/local-database";
+import { createStudioOpfsAssetStore } from "../storage/opfs-asset-store";
 import { createStudioOpfsMemoryFileSystem } from "../studio-opfs-filesystem";
-import { createBgCustomModelInstance, StudioBg3dThreeOperationError, type BgCustomModelInstance } from "../studio-background-3d-model";
-import type { BgPrimitive } from "../studio-background-3d-metadata";
+import { createBgCustomModelInstance, StudioBg3dThreeOperationError, type BgCustomModelInstance } from "../workspace/background-3d-model";
+import type { BgPrimitive } from "../workspace/background-3d-metadata";
 import {
   createStudioBg3dModelAttachment,
   getStoredBg3dModelV12,
@@ -15,7 +15,7 @@ import {
 import {
   mergeStudioGeneric3dWorkflowMaps, normalizeStudioGeneric3dClassification,
   normalizeStudioGeneric3dSourceFormat, parseStudioGeneric3dWorkflowMetadata,
-} from "../studio-generic-3d-workflow-metadata";
+} from "../workspace/generic-3d-workflow-metadata";
 import { DEFAULT_STUDIO_BG3D_GLB_BUDGET_PROFILES } from "./studio-bg3d-glb-validation";
 import { createStudioBg3dPlacementSession, transitionStudioBg3dPlacementSession } from "./studio-bg3d-placement-session";
 import {

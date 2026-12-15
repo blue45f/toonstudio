@@ -491,7 +491,7 @@ describe("Studio browser-KV authority boundary", () => {
 
 
   it("명시적 초안 원문 백업은 정확한 owner·key·sourceAuthoring 쓰기만 소유한다", () => {
-    const file = "apps/web/src/domains/creator/brush-lab/StudioBrushV6DraftGuard.tsx";
+    const file = "apps/web/src/domains/creator/brush/stroke-sandbox/StudioBrushDraftGuard.tsx";
     const source = readFileSync(resolve(WORKSPACE_ROOT, file), "utf8");
     const exact = (text: string) => {
       const findings = analyzeBrowserKvSource(file, text);
@@ -660,12 +660,12 @@ describe("Studio browser-KV authority boundary", () => {
       "offline/studio-offline-owner-receipt.ts",
       "ai/studio-ai-generation-queue-store.ts",
       "bg3d/studio-bg3d-live-ink-bake-bridge.ts",
-      "fresh-ideas/serialization-pace-model.ts",
+      "editorial-remix/pacing/serialization-pace-model.ts",
       "studio-shell/studio-project-team-kanban-store.ts",
       "virtual-space/studio-virtual-space-work-status.ts",
-      "hyper-automation-os/hyper-automation-catalog.ts",
+      "batch-macro-automation/hyper-automation-catalog.ts",
       "support-chat-ai/support-ai-chat-client.ts",
-      "localization-sync-pro/studio-offline-sync-legacy-export.ts",
+      "localization-model-sync/studio-offline-sync-legacy-export.ts",
       "generative/layered-stage-legacy-reader.ts",
       "generative/creative-tools/creative-job-legacy-reader.ts",
       "character-platform/ui/character-preset-ink-choice-memory.ts",

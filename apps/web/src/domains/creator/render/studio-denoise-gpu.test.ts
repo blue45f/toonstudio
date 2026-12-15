@@ -4,12 +4,12 @@ import {
   denoiseStudioFrame,
   prepareStudioDenoiseFrame,
   runStudioDenoiseAtrousCpu,
-} from "../studio-denoise-atrous";
+} from "../workspace/denoise-atrous";
 import {
   STUDIO_DENOISE_DEFAULT_OPTIONS,
   resolveStudioDenoiseOptions,
   type StudioDenoiseFrame,
-} from "../studio-denoise-contract";
+} from "../workspace/denoise-contract";
 import {
   STUDIO_DENOISE_ATROUS_UNIFORM_BYTES,
   STUDIO_DENOISE_ATROUS_UNIFORM_OFFSETS,
@@ -21,8 +21,8 @@ import {
   runStudioDenoiseAtrousGpu,
   studioDenoiseWorkgroupCount,
   supportsStudioDenoiseGpu,
-} from "../studio-denoise-gpu";
-import { createStudioDenoiseMaterialSplitScene } from "../studio-denoise-scene-fixture";
+} from "../workspace/denoise-gpu";
+import { createStudioDenoiseMaterialSplitScene } from "../workspace/denoise-scene-fixture";
 
 interface RecordedDispatch {
   readonly label: string;

@@ -4,9 +4,9 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { STUDIO_CHECKPOINT_LIMIT, type StudioCheckpoint } from "../studio-checkpoints";
-import { parseStudioProjectFile, type StudioProjectFile } from "../studio-project-file";
-import { diffStudioProjectRevisions } from "../studio-revision-diff";
-import type { StudioServerRevisionComparison } from "../studio-server-revision-comparison";
+import { parseStudioProjectFile, type StudioProjectFile } from "../project/project-file";
+import { diffStudioProjectRevisions } from "../workspace/revision-diff";
+import type { StudioServerRevisionComparison } from "../workspace/server-revision-comparison";
 import {
   StudioCheckpointPanel,
   type StudioCheckpointPanelProps,

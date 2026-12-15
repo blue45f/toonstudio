@@ -1,4 +1,4 @@
-import type { StudioWorkspaceRouteErrorCode } from "../studio-workspace-route";
+import type { StudioWorkspaceRouteErrorCode } from "../project/workspace-route";
 import type { StudioPlaceholderRouteId } from "./studio-route-manifest";
 
 import { useT } from "@/shared/lib/i18n";

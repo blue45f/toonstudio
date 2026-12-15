@@ -33,10 +33,10 @@ import {
   toggleCalendarLoreRelation,
   type NotionContentCalendarRecord,
   type NotionLoreRecord,
-} from "./production-notion-knowledge-calendar-model";
+} from "./production-lorebook-knowledge-calendar-model";
 import { ProductionShotGridMediaMatrixSuite } from "./ProductionShotGridMediaMatrixSuite";
 import { ProductionJiraAgileWorkflowSuite } from "./ProductionJiraAgileWorkflowSuite";
-import { ProductionNotionKnowledgeCalendarSuite } from "./ProductionNotionKnowledgeCalendarSuite";
+import { ProductionNotionKnowledgeCalendarSuite } from "./ProductionLorebookKnowledgeCalendarSuite";
 
 describe("전문 협업 및 공정 관리(ShotGrid · Jira · Notion) 내재화 모델 및 UI 검증", () => {
   it("ShotGrid: 업스트림 PublishedFile 구버전 참조 감지, 최신 리비전 리바인딩, Burn-in Slate, 공정 자동 인계(WTG->RDY)를 계산한다", () => {

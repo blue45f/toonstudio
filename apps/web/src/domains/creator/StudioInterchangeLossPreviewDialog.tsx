@@ -32,12 +32,12 @@ import {
   type StudioInterchangeLossFinding,
   type StudioInterchangeLossPreviewInput,
   type StudioInterchangeLossSeverity,
-} from "./studio-interchange-loss-preview";
+} from "./workspace/interchange-loss-preview";
 import {
   STUDIO_EASE,
   STUDIO_FOCUS_RING,
 } from "./studio-panel-ui";
-import { useStudioModalSheet } from "./useStudioModalSheet";
+import { useStudioModalSheet } from "./workspace/useStudioModalSheet";
 
 import { cn } from "@/shared/lib/utils";
 

@@ -2,7 +2,7 @@ import { X } from "lucide-react";
 import { useId, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 
-import { useStudioModalSheet } from "../useStudioModalSheet";
+import { useStudioModalSheet } from "../workspace/useStudioModalSheet";
 
 import { STUDIO_CATALOG_CONTROL } from "./StudioCatalogControls";
 

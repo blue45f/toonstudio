@@ -2,7 +2,7 @@
 import { act, cleanup, render } from "@testing-library/react";
 import { useRef } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { useStudioMobileDockMetrics } from "../useStudioMobileDockMetrics";
+import { useStudioMobileDockMetrics } from "../hardware/useStudioMobileDockMetrics";
 
 function Harness({ enabled = true }: { enabled?: boolean }) {
   const dock = useRef<HTMLElement>(null); const sheet = useRef<HTMLDivElement>(null);

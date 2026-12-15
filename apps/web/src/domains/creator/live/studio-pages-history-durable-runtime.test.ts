@@ -1,7 +1,7 @@
 import { IDBFactory } from "fake-indexeddb";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { SqliteUnavailableError } from "../studio-local-database";
+import { SqliteUnavailableError } from "../workspace/local-database";
 import {
   StudioOpfsRecoveryJournalError,
   type StudioOpfsRecoveryAppendInput,
@@ -9,17 +9,17 @@ import {
   type StudioOpfsRecoveryEntry,
   type StudioOpfsRecoveryScan,
   type StudioOpfsRecoveryWriterLease,
-} from "../studio-opfs-recovery-journal";
+} from "../storage/opfs-recovery-journal";
 import {
   createStudioPagesHistoryCommandJournal,
   type StudioHistoryJournalNavigationTarget,
-} from "../studio-pages-history-command-journal";
+} from "../workspace/pages-history-command-journal";
 import {
   createDefaultStudioPagesHistoryDurableRuntime,
   createStudioPagesHistoryIndexedDbRecoveryVault,
   StudioPagesHistoryDurabilityUnavailableError,
   StudioPagesHistoryDurableRuntime,
-} from "../studio-pages-history-durable-runtime";
+} from "../workspace/pages-history-durable-runtime";
 
 const IDENTITY = {
   documentId: "history-test-document",

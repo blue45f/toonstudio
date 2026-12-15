@@ -5,13 +5,13 @@ import path from "node:path";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { StudioActionFxLabPanel } from "../action-fx-procedural-lab/StudioActionFxLabPanel";
+import { StudioActionFxLabPanel } from "../action-fx-procedural/StudioActionFxLabPanel";
 import {
   STUDIO_ANIMATIC_DEFAULT_FPS,
   STUDIO_ANIMATIC_KIND,
   STUDIO_ANIMATIC_VERSION,
   validateStudioAnimaticDocument,
-} from "../studio-animatic-timeline";
+} from "../timeline/animatic-timeline";
 import {
   CINEMATIC_MONTAGE_PRESETS,
   CINEMATIC_MONTAGE_PRESET_IDS,

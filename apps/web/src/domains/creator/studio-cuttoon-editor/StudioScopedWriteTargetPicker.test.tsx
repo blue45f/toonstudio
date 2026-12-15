@@ -2,7 +2,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { STUDIO_ROLE_PIPELINE_STAGES } from "@toonstudio/contracts/studio-role-pipeline";
-import { createStudioScopedWriteFixture } from "../studio-collab/studio-scoped-write.test-fixture";
+import { createStudioScopedWriteFixture } from "../team-collab/studio-scoped-write.test-fixture";
 import type { StudioScopedWritePolicy } from "@toonstudio/contracts/studio-scoped-write";
 import { StudioScopedWriteTargetPicker } from "./StudioScopedWriteTargetPicker";
 

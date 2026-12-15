@@ -28,7 +28,7 @@ import type {
   ReviewPolicy,
 } from "@toonstudio/core/production";
 
-import type { StudioCommentsDocument } from "../studio-comments";
+import type { StudioCommentsDocument } from "../review/comments";
 import {
   commentsDocumentToManuscriptPins,
   type ManuscriptPin,

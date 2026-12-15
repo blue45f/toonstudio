@@ -22,13 +22,13 @@ import {
 } from "../brush/studio-draw-rendering";
 import { LargeBrushPreview } from "../brush/StudioBrushLibrarySheet";
 import { exportPageToSvg } from "./studio-svg-export";
-import { BRUSH_PRESETS } from "../studio-brush";
+import { BRUSH_PRESETS } from "../brush/brush";
 import {
   adaptStudioDrawElementToCanonicalBrushPlan,
   type StudioCanonicalBrushDrawAdapterRequest,
-} from "../studio-canonical-brush-draw-adapter";
-import { loadStudioPerfectFreehandStroker } from "../studio-perfect-freehand";
-import { normalizeStudioProDrawPrefs } from "../studio-pro-draw-prefs";
+} from "../brush/canonical-brush-draw-adapter";
+import { loadStudioPerfectFreehandStroker } from "../workspace/perfect-freehand";
+import { normalizeStudioProDrawPrefs } from "../workspace/draw-prefs";
 
 import type { DrawEl } from "../studio-element-model";
 

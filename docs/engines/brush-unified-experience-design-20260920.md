@@ -13,13 +13,13 @@
 
 | 실제 소스 | 현재 확인 | 우선 조치 |
 | --- | --- | --- |
-| `brush-lab/brush-studio-version-integration.ts` | 그룹·이름에 따라 비슷한 레시피를 고르고 `createBrushStudioV6Program(recipeId)`로 새 프로그램을 만든다. | 정확한 원본 편집과 참고한 새 브러시 생성을 분리한다. |
-| `brush-lab/StudioBrushIntegratedWorkbench.tsx` | 위 새 프로그램을 제작 상태에 넣는다. | 이번 변경은 원본 엔진 편집이 아니라는 안내를 명확히 한다. 매핑 자체의 교체는 후속이다. |
-| `brush-lab/brush-studio-v6-preview.ts`, `brush/studio-material-brush-runtime.ts` | 같은 접촉 계산기와 Canvas/SVG 출력 함수를 사용한다. | 기존 공통 경로를 보존하고 Session의 기준 구현으로 삼는다. |
+| `brush/stroke-sandbox/brush-studio-version-integration.ts` | 그룹·이름에 따라 비슷한 레시피를 고르고 `createBrushStudioV6Program(recipeId)`로 새 프로그램을 만든다. | 정확한 원본 편집과 참고한 새 브러시 생성을 분리한다. |
+| `brush/stroke-sandbox/StudioBrushIntegratedWorkbench.tsx` | 위 새 프로그램을 제작 상태에 넣는다. | 이번 변경은 원본 엔진 편집이 아니라는 안내를 명확히 한다. 매핑 자체의 교체는 후속이다. |
+| `brush/stroke-sandbox/brush-studio-v6-preview.ts`, `brush/studio-material-brush-runtime.ts` | 같은 접촉 계산기와 Canvas/SVG 출력 함수를 사용한다. | 기존 공통 경로를 보존하고 Session의 기준 구현으로 삼는다. |
 | `brush/studio-material-brush-runtime.ts` | 크기·색·불투명도를 원고 도구 값으로 덮어쓴다. 이 경계의 입력은 시간 배열이 없고 tilt XY를 크기로 축약한다. | 유효 파라미터를 양쪽에 표시한다. 시간·방향 물리 전에 입력 계약을 확장한다. |
-| `brush-lab/brush-studio-v6-provider-runtime.ts` | material-contact 실행 가능성을 검사하며 standalone/vector/settled는 별도다. | 설치됨·등록됨을 실제 그리기 가능으로 표시하지 않는다. |
+| `brush/stroke-sandbox/brush-studio-v6-provider-runtime.ts` | material-contact 실행 가능성을 검사하며 standalone/vector/settled는 별도다. | 설치됨·등록됨을 실제 그리기 가능으로 표시하지 않는다. |
 | `brush/StudioNativeBrushDocumentInspector.tsx` | 완성된 획을 다른 엔진으로 다시 그려 PNG로 반영한다. | 변환 도구로 유지한다. 실시간 동일 엔진의 증거로 세지 않는다. |
-| `brush-lab/pigment/StudioPigmentLayerComparison.tsx` | 두께·바탕·겹칠은 로컬 실험이다. | 실제 캔버스 glazing/pickup으로 표시하지 않는다. |
+| `brush/stroke-sandbox/pigment/StudioPigmentLayerComparison.tsx` | 두께·바탕·겹칠은 로컬 실험이다. | 실제 캔버스 glazing/pickup으로 표시하지 않는다. |
 
 ## 3. 일관성 계약
 

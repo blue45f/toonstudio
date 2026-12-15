@@ -15,7 +15,7 @@ import {
   studioPbrShadowBytes,
   studioSmokeVelocityBindingBytes,
   studioSmokeWorkingSetBytes,
-} from "../studio-capability-budgets";
+} from "../workspace/capability-budgets";
 import {
   classifyStudioCapabilityTier,
   type StudioCapabilityAdapterLimits,

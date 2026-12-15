@@ -25,7 +25,7 @@ import {
   subscribeStudioSmudgeMixSettings,
 } from "./studio-smudge-mix-settings";
 
-import type { SmudgeMixModel } from "../studio-smudge";
+import type { SmudgeMixModel } from "../workspace/smudge";
 import type { PreferenceStorage, StorageResolver } from "@/shared/lib/browser-preferences";
 
 const KEY = STUDIO_SMUDGE_MIX_SETTINGS_STORAGE_KEY;

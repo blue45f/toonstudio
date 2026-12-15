@@ -9,7 +9,7 @@ import {
   type StudioOpfsRecoveryMutationOptions,
   type StudioOpfsRecoveryScan,
   type StudioOpfsRecoveryWriterLease,
-} from "./studio-opfs-recovery-journal";
+} from "./storage/opfs-recovery-journal";
 
 const DEFAULT_MAX_PENDING_OPERATIONS = 32;
 const MAX_PENDING_OPERATIONS = 256;

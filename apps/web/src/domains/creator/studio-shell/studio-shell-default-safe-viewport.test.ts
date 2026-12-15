@@ -6,7 +6,7 @@ import {
   setStudioFloatingSurfaceDock,
   setStudioFloatingSurfaceLock,
   type StudioFloatingSurfaceViewport,
-} from "../studio-floating-surface";
+} from "../inspector/floating-surface";
 import {
   observeStudioShellCanvasBounds,
   excludeDockedStudioInspector,

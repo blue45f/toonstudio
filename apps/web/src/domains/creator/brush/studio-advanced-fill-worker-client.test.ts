@@ -1,18 +1,18 @@
 import { describe, expect, it } from "vitest";
 
-import { applyAdvancedFill } from "../studio-advanced-fill";
+import { applyAdvancedFill } from "../fill/advanced-fill";
 import {
   runStudioAdvancedFillWorker,
   type StudioAdvancedFillWorkerLike,
-} from "../studio-advanced-fill-worker-client";
-import { postprocessStudioAdvancedFillWorkerResult } from "../studio-advanced-fill-worker-postprocess";
+} from "../fill/advanced-fill-worker-client";
+import { postprocessStudioAdvancedFillWorkerResult } from "../fill/advanced-fill-worker-postprocess";
 import {
   studioAdvancedFillSuccessTransfers,
   type StudioAdvancedFillWorkerResponseMessage,
   type StudioAdvancedFillWorkerRunMessage,
   type StudioAdvancedFillWorkerRunRequest,
   type StudioAdvancedFillWorkerSuccessMessage,
-} from "../studio-advanced-fill-worker-protocol";
+} from "../fill/advanced-fill-worker-protocol";
 
 function rgba(...pixels: Array<readonly [number, number, number, number]>): Uint8ClampedArray {
   return new Uint8ClampedArray(pixels.flat());

@@ -3,7 +3,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { createPalette, type StudioNamedPalette } from "../studio-palette-library";
+import { createPalette, type StudioNamedPalette } from "../color/palette-library";
 import {
   StudioPaletteLibraryPanel,
   type StudioPaletteLibraryRepository,

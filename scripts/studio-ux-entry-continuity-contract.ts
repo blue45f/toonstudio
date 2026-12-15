@@ -114,7 +114,7 @@ const STUDIO_UX_ENTRY_CONTINUITY_BASE_CONTRACTS: readonly StudioUxEntryContinuit
             ],
           },
           {
-            file: "apps/web/src/domains/creator/StudioHokusaiNaturalMediaInspectorMount.tsx",
+            file: "apps/web/src/domains/creator/workspace/StudioHokusaiNaturalMediaInspectorMount.tsx",
             allOf: [
               "if (!visible) return null",
               "selected={selected}",
@@ -225,7 +225,7 @@ const STUDIO_UX_ENTRY_CONTINUITY_PROMOTED_CONTRACTS: readonly StudioUxEntryConti
       {
         id: "prerequisite-cta-available",
         clauses: [{
-          file: "apps/web/src/domains/creator/StudioNodeEditPanel.tsx",
+          file: "apps/web/src/domains/creator/workspace/StudioNodeEditPanel.tsx",
           allOf: ["onRequestSelectStroke", "선화 선택하기"],
         }],
       },
@@ -259,7 +259,7 @@ const STUDIO_UX_ENTRY_CONTINUITY_PROMOTED_CONTRACTS: readonly StudioUxEntryConti
             ],
           },
           {
-            file: "apps/web/src/domains/creator/StudioInspectorFreehandPathControls.tsx",
+            file: "apps/web/src/domains/creator/inspector/StudioInspectorFreehandPathControls.tsx",
             allOf: [
               "<StudioNodeEditPanel",
               "onRequestSelectStroke={onRequestSelectStroke}",
@@ -312,7 +312,7 @@ const STUDIO_UX_ENTRY_CONTINUITY_PROMOTED_CONTRACTS: readonly StudioUxEntryConti
       {
         id: "cta-changed-state",
         clauses: [{
-          file: "apps/web/src/domains/creator/studio-cuttoon-edit/studio-host-wave6-surface-and-comment-helpers.ts",
+          file: "apps/web/src/domains/creator/cuttoon-edit/studio-host-surface-and-comment-helpers.ts",
           allOf: [
             "onRequestPixelSelection: () => {",
             'activatePixelSelectionToolFromInspector("rect")',
@@ -369,7 +369,7 @@ const STUDIO_UX_ENTRY_CONTINUITY_PROMOTED_CONTRACTS: readonly StudioUxEntryConti
       {
         id: "cta-changed-state",
         clauses: [{
-          file: "apps/web/src/domains/creator/studio-cuttoon-edit/studio-host-wave6-surface-and-comment-helpers.ts",
+          file: "apps/web/src/domains/creator/cuttoon-edit/studio-host-surface-and-comment-helpers.ts",
           allOf: [
             "onRequestSelectImage: () => {",
             'setTool("select")',

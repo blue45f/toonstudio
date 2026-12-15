@@ -8,7 +8,7 @@ import {
   studioAssetGovernanceStorageKey,
   writeStudioAssetGovernancePreferences,
   type StudioAssetGovernancePreferences,
-} from "../studio-asset-governance";
+} from "./asset-governance";
 
 class MemoryStorage {
   readonly values = new Map<string, string>();

@@ -6,10 +6,10 @@ import {
 import type {
   StudioProceduralArtisticBrushArtifact,
   StudioProceduralArtisticBrushParameter,
-} from "../apps/web/src/domains/creator/studio-procedural-artistic-brush-provider";
+} from "../apps/web/src/domains/creator/workspace/procedural-artistic-brush-provider";
 import type {
   StudioProceduralArtisticBrushWorkerRequest,
-} from "../apps/web/src/domains/creator/studio-procedural-artistic-brush-worker-protocol";
+} from "../apps/web/src/domains/creator/workspace/procedural-artistic-brush-worker-protocol";
 import type {
   StudioP5BrushRealRuntimeCaseEvidence,
   StudioP5BrushRealRuntimeCaseId,

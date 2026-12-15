@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import { creatorWorkSnapshotToStudioProject } from "../studio-creator-work-project";
-import { parseStudioProjectFile } from "../studio-project-file";
-import { buildStudioServerRevisionComparison } from "../studio-server-revision-comparison";
+import { parseStudioProjectFile } from "../project/project-file";
+import { buildStudioServerRevisionComparison } from "../workspace/server-revision-comparison";
 
 import {
   REVISION_COMPARISON_AI_PROMPT_DIGEST_SENTINEL,

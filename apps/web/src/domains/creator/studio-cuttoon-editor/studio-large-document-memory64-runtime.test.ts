@@ -4,7 +4,7 @@ import {
   STUDIO_LARGE_DOCUMENT_MAX_HYDRATION_CHUNK_BYTES,
   StudioLargeDocumentMemory64Runtime,
   StudioLargeDocumentMemory64RuntimeError,
-} from "../studio-large-document-memory64-runtime";
+} from "../workspace/large-document-memory64-runtime";
 import {
   checkStudioWasm64Capability,
   createStudioWasmMemoryRuntime,
@@ -13,7 +13,7 @@ import {
 
 import type {
   StudioLargeDocumentWorkingSetWindow,
-} from "../studio-large-document-address-space";
+} from "../workspace/large-document-address-space";
 
 const FOUR_GIB = BigInt(1) << BigInt(32);
 

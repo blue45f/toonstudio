@@ -4,7 +4,7 @@ import { useId, useState } from "react";
 import {
   decodeStudioBrowserWorkspace, encodeStudioBrowserWorkspace,
   STUDIO_BROWSER_WORKSPACE_MAX_BYTES, type StudioBrowserWorkspaceProfile,
-} from "./studio-companion-browser-workspace";
+} from "./workspace/companion-browser-workspace";
 
 const CONTROL = "min-h-11 rounded-lg border border-line bg-card px-3 py-2 text-xs text-fg-2 outline-none hover:bg-raised focus-visible:ring-2 focus-visible:ring-accent/50 disabled:cursor-not-allowed disabled:opacity-50";
 

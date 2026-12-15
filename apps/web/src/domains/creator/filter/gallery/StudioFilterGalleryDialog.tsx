@@ -13,7 +13,7 @@ import { ArrowDown, ArrowUp, Eye, EyeOff, LayoutGrid, Redo2, RotateCcw, Search, 
 import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState, type ReactElement, type RefObject } from "react";
 
 import { STUDIO_EASE, STUDIO_FOCUS_RING, studioSegmentChipClass } from "../../studio-panel-ui";
-import { useStudioModalSheet } from "../../useStudioModalSheet";
+import { useStudioModalSheet } from "../../workspace/useStudioModalSheet";
 import {
   commitStudioFilterEditHistory,
   createStudioFilterEditHistory,

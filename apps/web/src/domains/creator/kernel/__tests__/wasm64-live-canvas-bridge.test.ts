@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { createBrushStudioV6Program } from "../../brush-lab/brush-studio-v6-engine";
-import { createBrushStudioV6ProductBrush } from "../../brush-lab/brush-studio-v6-product-bridge";
+import { createBrushStudioV6Program } from "../../brush/stroke-sandbox/brush-studio-engine";
+import { createBrushStudioV6ProductBrush } from "../../brush/stroke-sandbox/brush-studio-product-bridge";
 import {
   planStudioMaterialBrushFrom240HzStylus,
   rasterizeStudioMaterialBrushWithWasm64,
@@ -11,8 +11,8 @@ import {
   CSP_REA_ALL_FILTER_SPECS,
   executeCspReaFilter,
   getCspReaFilterDialogAdapter,
-} from "../../filter/csp-rea/csp-rea-unified-filter-registry";
-import type { StylusPointerEventLike } from "../chrome-nextgen-adapters";
+} from "../../filter/illustration-filters/illustration-rea-unified-filter-registry";
+import type { StylusPointerEventLike } from "../chrome-modern-adapters";
 import {
   accelerateCspFilterWithWasm64,
   create240HzStylusStrokeStreamProcessor,

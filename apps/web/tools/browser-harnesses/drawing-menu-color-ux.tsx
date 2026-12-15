@@ -1,12 +1,12 @@
 import { useState } from "react";
 import { createRoot } from "react-dom/client";
 
+import { StudioPaletteWorkbench } from "../../src/domains/creator/color/StudioPaletteWorkbench";
 import { createStudioLeftToolRailClient, type StudioLeftToolRailClientInput } from "../../src/domains/creator/editor-client/studio-left-tool-rail-client";
+import { StudioAppSettingsPanel } from "../../src/domains/creator/inspector/StudioAppSettingsEditor";
 import { defaultStudioAppSettings, normalizeStudioAppSettings } from "../../src/domains/creator/studio-app-settings";
-import { StudioAppSettingsPanel } from "../../src/domains/creator/StudioAppSettingsEditor";
-import { StudioDualColorWell } from "../../src/domains/creator/StudioDualColorWell";
 import { StudioLeftToolRail } from "../../src/domains/creator/StudioLeftToolRail";
-import { StudioPaletteWorkbench } from "../../src/domains/creator/StudioPaletteWorkbench";
+import { StudioDualColorWell } from "../../src/domains/creator/workspace/StudioDualColorWell";
 import { registerI18nLocaleEntries, useI18n } from "../../src/shared/lib/i18n";
 import { STUDIO_I18N_NAMESPACES } from "../../src/shared/lib/i18n-asset-manifest";
 import "../../src/app/styles/globals.css";

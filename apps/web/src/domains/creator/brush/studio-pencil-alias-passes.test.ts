@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { BRUSH_PRESETS, resolveStudioBrushRenderFamily } from "../studio-brush";
+import { BRUSH_PRESETS, resolveStudioBrushRenderFamily } from "./brush";
 
 import { resolveStudioBrushAliasPencilPasses } from "./studio-brush-alias-profile";
 import { resolveStudioBrushDynamicsPresetId } from "./studio-brush-dynamics-types";

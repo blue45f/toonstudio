@@ -16,11 +16,11 @@
 
 import type {
   StudioCommentsDocument,
-} from "../studio-comments";
+} from "../review/comments";
 import type {
   ProductionTask,
   ProductionWorkspace,
-} from "../studio-production/studio-production-workspace";
+} from "../production-workflow/studio-production-workspace";
 import {
   commentsDocumentToManuscriptPins,
   stripManuscriptPinUrgentPrefix,

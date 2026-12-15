@@ -52,7 +52,7 @@ describe("컷별 출력 비율", () => {
     expect(parsed?.shots?.[0]?.output).not.toHaveProperty("exportAspectRatio");
     expect(applyStudioBg3dShot(parsed, "shot-0")?.output.exportAspectRatio).toBe(16 / 9);
     expect(applyStudioBg3dShot(parsed, "shot-1")?.output.exportAspectRatio).toBeUndefined();
-    const legacy = readFileSync(new URL("./fixtures/legacy-scene-document-20261023.json", import.meta.url), "utf8").trimEnd();
+    const legacy = readFileSync(new URL("./fixtures/legacy-scene-document.json", import.meta.url), "utf8").trimEnd();
     expect(serialized(parseStudioBg3dSceneDocument(legacy))).toBe(legacy);
     expect(createHash("sha256").update(legacy).digest("hex")).toBe("df55d009ebe7c37bec88083e5a48df63ad81a1d851e569cf0e422db727d0a8fb");
   });

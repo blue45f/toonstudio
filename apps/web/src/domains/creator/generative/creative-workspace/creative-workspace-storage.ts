@@ -1,6 +1,6 @@
 import { z } from "zod";
-import type { StudioAsyncKeyValueStore } from "../../studio-local-database";
-import type { StudioOpfsAssetStore } from "../../studio-opfs-asset-store";
+import type { StudioAsyncKeyValueStore } from "../../workspace/local-database";
+import type { StudioOpfsAssetStore } from "../../storage/opfs-asset-store";
 import {
   creativeAssetMetadataSchema, creativeBoardItemSchema, creativeScopeSchema, creativeScopeKey, creativeImageBytes, creativeBytesDataUrl,
   parseCreativeWorkspace, CREATIVE_LIMITS, workspaceText as t, type CreativeScope, type CreativeWorkspace,
@@ -57,11 +57,11 @@ async function record(kv: StudioAsyncKeyValueStore, key: string, revision: strin
 }
 export function createCreativeWorkspaceRepository(deps: Dependencies = {}): CreativeWorkspaceRepository {
   const metadata = deps.metadata ?? (async () => {
-    const runtime = await import("../../studio-local-database-runtime");
+    const runtime = await import("../../workspace/local-database-runtime");
     await runtime.resetFailedStudioLocalDatabaseOwnership();
     return (await runtime.acquireStudioLocalDatabase()).asAsyncKeyValueStore(NAMESPACE);
   });
-  const assets = deps.assets ?? (async () => (await import("../../studio-asset-library-sqlite-opfs-repository")).acquireProductStudioAssetCasStore());
+  const assets = deps.assets ?? (async () => (await import("../../assets/asset-library-sqlite-opfs-repository")).acquireProductStudioAssetCasStore());
   const exclusive = deps.exclusive ?? (<T>(key: string, action: () => Promise<T>): Promise<T> => {
     if (typeof navigator === "undefined" || !navigator.locks) throw new CreativeWorkspaceStorageError("unsupported", t("이 브라우저에서는 안전한 보드 저장 잠금을 사용할 수 없어요. 최신 브라우저에서 열어 주세요.", "Safe board storage locks are unavailable. Open this in a current browser."));
     return navigator.locks.request(NAMESPACE + ":" + key, action);

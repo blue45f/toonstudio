@@ -4,7 +4,7 @@ import type { WorkDetail } from "@/platform/creator-client";
 
 import { forgetOfflineOwnerReceipt, readOfflineOwnerReceipt } from "../../offline/studio-offline-owner-receipt";
 import { rememberStudioEditableWork } from "../../offline/studio-recent-owner-work";
-import type { StudioSharedDocument } from "../../studio-shared-document-client";
+import type { StudioSharedDocument } from "../../workspace/shared-document-client";
 
 interface StudioDocumentSourceSession {
   readonly workId: string | null;
@@ -48,7 +48,7 @@ export async function loadStudioDocumentSource(options: StudioDocumentSourceSess
   const { workId, authScopeKey, signal, targetId, remixId, isCurrent } = options;
   if (await verifyStudioDocumentSourceSession(options) === "identity-changed" || !isCurrent()) return null;
   if (workId && authScopeKey) {
-    const { canEditStudioSharedDocument, getStudioSharedDocument } = await import("../../studio-shared-document-client");
+    const { canEditStudioSharedDocument, getStudioSharedDocument } = await import("../../workspace/shared-document-client");
     signal.throwIfAborted();
     if (!isCurrent()) return null;
     let shared: StudioSharedDocument;

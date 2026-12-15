@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { sanitizeAvatarForgeState } from "../../vrm/studio-vrm-avatar-forge";
 import { CharacterAuthoringAuthority } from "../application/character-authoring-authority";
-import { validateCharacterDocumentV3, type CharacterDocumentV3 } from "../document/character-document-v3";
+import { validateCharacterDocumentV3, type CharacterDocumentV3 } from "../document/character-document-document";
 import { createEmptyCharacterSurfaceInkDocument } from "../surface-ink/character-surface-ink";
 
 import { sha256Hex } from "./character-project-format";

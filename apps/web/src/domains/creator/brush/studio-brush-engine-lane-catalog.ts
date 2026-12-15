@@ -3,11 +3,11 @@
  * Id: `{base}--{lane}` e.g. oil--filbert-ribbon, watercolor--granular.
  */
 import type { StudioStampPaperProgramId } from "./studio-brush-stamp-engine";
-import type { StudioCroquisCapsulePenProgramId } from "../studio-croquis-capsule-pen-v1";
-import type { StudioLivingInkSettledBakeProgramId } from "../studio-living-ink-settled-bake-v1";
-import type { StudioPaperPresetIdV1 } from "./studio-paper-media-profile-v1";
-import type { StudioSpectralWgmColorMixProgramId } from "../studio-spectral-wgm-mix-v1";
-import type { StudioWetEdgeBloomProgramId } from "./studio-wet-edge-bloom-v1";
+import type { StudioCroquisCapsulePenProgramId } from "../workspace/croquis-capsule-pen";
+import type { StudioLivingInkSettledBakeProgramId } from "../studio-living-ink-settled-bake";
+import type { StudioPaperPresetIdV1 } from "./studio-paper-media-profile";
+import type { StudioSpectralWgmColorMixProgramId } from "../workspace/spectral-wgm-mix";
+import type { StudioWetEdgeBloomProgramId } from "./studio-wet-edge-bloom";
 import type { StudioWetPaperBakeProgramId } from "./wet-paper/studio-wet-paper-program-ids";
 
 export const STUDIO_BRUSH_ENGINE_LANE_CATALOG_VERSION =

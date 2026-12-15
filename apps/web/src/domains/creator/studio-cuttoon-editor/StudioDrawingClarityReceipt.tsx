@@ -1,6 +1,6 @@
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
-import { useStudioSaveSyncSignals } from "../use-studio-save-sync-signals";
-import type { StudioSaveSyncSignalStore } from "../studio-save-sync-signals";
+import { useStudioSaveSyncSignals } from "../workspace/use-studio-save-sync-signals";
+import type { StudioSaveSyncSignalStore } from "../workspace/save-sync-signals";
 
 /** 마지막 실제 기기 receipt만 읽는다. 현재 저장 성공이나 서버 승인을 새로 추론하지 않는다. */
 export function StudioDrawingClarityReceipt({ store }: { readonly store: StudioSaveSyncSignalStore }) {

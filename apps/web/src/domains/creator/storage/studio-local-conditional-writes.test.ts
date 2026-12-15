@@ -4,7 +4,7 @@ import {
   openStudioLocalDatabase,
   type StudioSqliteApiHandle,
   type StudioSqliteDatabaseHandle,
-} from "../studio-local-database";
+} from "../workspace/local-database";
 import {
   requireStudioAtomicKeyValueDatabase,
   requireStudioEnumerableKeyValueDatabase,

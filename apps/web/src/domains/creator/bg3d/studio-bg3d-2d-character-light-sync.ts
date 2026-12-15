@@ -36,7 +36,7 @@ import {
   studioBg3dLightDirectionToAngles,
 } from "./studio-bg3d-light-direction";
 
-import type { GradientMap } from "../studio-gradient-map";
+import type { GradientMap } from "../workspace/gradient-map";
 import type {
   StudioBg3dLightingSettings,
   StudioBg3dSceneDocument,

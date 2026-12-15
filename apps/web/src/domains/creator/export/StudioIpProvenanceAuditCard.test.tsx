@@ -9,7 +9,7 @@ import {
 
 import { StudioIpProvenanceAuditCard } from "./StudioIpProvenanceAuditCard";
 
-vi.mock("../studio-workbench-clipboard", () => ({
+vi.mock("../workspace/workbench-clipboard", () => ({
   copyStudioText: vi.fn().mockResolvedValue(true),
 }));
 

@@ -27,8 +27,8 @@ import {
   STUDIO_TOUCH_TARGET,
   StudioEmptyState,
 } from "../studio-panel-ui";
-import { useStudioCopyFeedback } from "../use-studio-copy-feedback";
-import { useStudioModalSheet } from "../useStudioModalSheet";
+import { useStudioCopyFeedback } from "../workspace/use-studio-copy-feedback";
+import { useStudioModalSheet } from "../workspace/useStudioModalSheet";
 
 import { StudioDrawingStyleEditor } from "./StudioDrawingStyleEditor";
 import {

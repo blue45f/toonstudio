@@ -1,17 +1,17 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { hashStudioBg3dSixPassBundleManifest } from "@toonstudio/contracts/studio-bg3d-six-pass-bundle";
 import { createBg3dBundleProjectFixture, createBg3dBundleTestAuthority } from "./studio-bg3d-bundle-project.test-fixture";
-import { buildStudioProjectArchive, importStudioProjectArchive, STUDIO_PROJECT_ARCHIVE_LIMITS } from "../studio-project-archive";
+import { buildStudioProjectArchive, importStudioProjectArchive, STUDIO_PROJECT_ARCHIVE_LIMITS } from "../project/project-archive";
 import { resolveStudioProjectArchiveLimits } from "../project/archive/studio-project-archive-limits";
-import { prepareStudioBg3dSixPassProjectArchiveExport, restoreStudioBg3dSixPassProjectArchiveImport } from "../scene3d/bg3d-six-pass/studio-bg3d-six-pass-project-archive";
-import { collectStudioBg3dSixPassProjectBundles } from "../scene3d/bg3d-six-pass/studio-bg3d-six-pass-project-contract";
-import { prepareStudioLinked3dPassProjectArchiveExport, restoreStudioLinked3dPassProjectArchiveImport } from "../studio-linked-3d-pass-project-archive";
-import { reconcileStudioLinked3dRenderDocumentAfterElementMutation } from "../studio-linked-3d-render-document";
-import type { StudioProjectFile } from "../studio-project-file";
-import type { StudioLinked3dRenderElementLike } from "../studio-linked-3d-render-document";
-import type { StudioShared3dStagePersistedState } from "../studio-shared-3d-stage-collection";
-import { parseStudioProjectFile } from "../studio-project-file";
-import { buildStudioProjectDocumentSaveArtifact, parseStudioProjectDocument } from "../studio-project-document";
+import { prepareStudioBg3dSixPassProjectArchiveExport, restoreStudioBg3dSixPassProjectArchiveImport } from "../scene-3d/core-runtime/bg3d-six-pass/studio-bg3d-six-pass-project-archive";
+import { collectStudioBg3dSixPassProjectBundles } from "../scene-3d/core-runtime/bg3d-six-pass/studio-bg3d-six-pass-project-contract";
+import { prepareStudioLinked3dPassProjectArchiveExport, restoreStudioLinked3dPassProjectArchiveImport } from "../workspace/linked-3d-pass-project-archive";
+import { reconcileStudioLinked3dRenderDocumentAfterElementMutation } from "../workspace/linked-3d-render-document";
+import type { StudioProjectFile } from "../project/project-file";
+import type { StudioLinked3dRenderElementLike } from "../workspace/linked-3d-render-document";
+import type { StudioShared3dStagePersistedState } from "../workspace/shared-3d-stage-collection";
+import { parseStudioProjectFile } from "../project/project-file";
+import { buildStudioProjectDocumentSaveArtifact, parseStudioProjectDocument } from "../project/project-document";
 import { parseStudioAutosave, serializeStudioAutosave } from "../studio-autosave";
 
 // 합성 native-interface 회귀의 디코더 이음매다. 실제 브라우저 픽셀 검증은 별도다.

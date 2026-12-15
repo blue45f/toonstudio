@@ -2,13 +2,13 @@ import {
   STUDIO_MARKETPLACE_PACKAGE_SCHEMA,
   type StudioMarketplacePackage,
   type StudioMarketplacePlacementPreset,
-} from "../studio-marketplace-packages";
+} from "../assets/marketplace-packages";
 import {
   STUDIO_ORIGINAL_FREE_ASSET_LICENSE,
   type StudioOriginalFreeAsset,
   type StudioOriginalFreeAssetCategory,
   type StudioOriginalFreeAssetPackage,
-} from "../studio-original-free-asset-packs-base";
+} from "../workspace/original-free-asset-packs-base";
 
 const INK = "#211914";
 const PAPER = "#f8f2e8";

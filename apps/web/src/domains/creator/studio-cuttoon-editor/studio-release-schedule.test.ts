@@ -21,7 +21,7 @@ import {
   validateStudioReleaseSchedule,
   type StudioReleaseSchedule,
   type StudioReleaseScheduleItemInput,
-} from "../studio-release-schedule";
+} from "../workspace/release-schedule";
 
 const BASE_ITEM: StudioReleaseScheduleItemInput = {
   id: "episode-1",

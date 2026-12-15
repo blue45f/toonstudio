@@ -19,27 +19,27 @@
         {
           "dimension": "contract",
           "status": "verified",
-          "reference": "apps/web/src/domains/creator/studio-platform/studio-project-graph-adapter.ts"
+          "reference": "apps/web/src/domains/creator/platform-runtime/studio-project-graph-adapter.ts"
         },
         {
           "dimension": "product-wiring",
           "status": "verified",
-          "reference": "apps/web/src/domains/creator/studio-platform/studio-project-graph-adapter.ts"
+          "reference": "apps/web/src/domains/creator/platform-runtime/studio-project-graph-adapter.ts"
         },
         {
           "dimension": "automated-test",
           "status": "verified",
-          "reference": "apps/web/src/domains/creator/studio-platform/studio-project-graph-adapter.test.ts"
+          "reference": "apps/web/src/domains/creator/platform-runtime/studio-project-graph-adapter.test.ts"
         },
         {
           "dimension": "persistence",
           "status": "verified",
-          "reference": "apps/web/src/domains/creator/studio-workflow/studio-mutation-coordinator.ts"
+          "reference": "apps/web/src/domains/creator/workflow-automation/studio-mutation-coordinator.ts"
         },
         {
           "dimension": "recovery",
           "status": "verified",
-          "reference": "apps/web/src/domains/creator/studio-workflow/studio-mutation-coordinator.ts"
+          "reference": "apps/web/src/domains/creator/workflow-automation/studio-mutation-coordinator.ts"
         }
       ]
     },
@@ -53,27 +53,27 @@
         {
           "dimension": "contract",
           "status": "verified",
-          "reference": "apps/web/src/domains/creator/studio-workflow/studio-mutation-coordinator.ts"
+          "reference": "apps/web/src/domains/creator/workflow-automation/studio-mutation-coordinator.ts"
         },
         {
           "dimension": "product-wiring",
           "status": "verified",
-          "reference": "apps/web/src/domains/creator/studio-workflow/studio-mutation-coordinator.ts"
+          "reference": "apps/web/src/domains/creator/workflow-automation/studio-mutation-coordinator.ts"
         },
         {
           "dimension": "automated-test",
           "status": "verified",
-          "reference": "apps/web/src/domains/creator/studio-workflow/studio-mutation-coordinator.test.ts"
+          "reference": "apps/web/src/domains/creator/workflow-automation/studio-mutation-coordinator.test.ts"
         },
         {
           "dimension": "persistence",
           "status": "verified",
-          "reference": "apps/web/src/domains/creator/studio-workflow/studio-mutation-coordinator.ts"
+          "reference": "apps/web/src/domains/creator/workflow-automation/studio-mutation-coordinator.ts"
         },
         {
           "dimension": "recovery",
           "status": "verified",
-          "reference": "apps/web/src/domains/creator/studio-workflow/studio-mutation-coordinator.ts"
+          "reference": "apps/web/src/domains/creator/workflow-automation/studio-mutation-coordinator.ts"
         }
       ]
     },
@@ -87,27 +87,27 @@
         {
           "dimension": "contract",
           "status": "verified",
-          "reference": "apps/web/src/domains/creator/studio-foundation/studio-version-coordinates.ts"
+          "reference": "apps/web/src/domains/creator/foundation/studio-version-coordinates.ts"
         },
         {
           "dimension": "product-wiring",
           "status": "verified",
-          "reference": "apps/web/src/domains/creator/studio-foundation/studio-version-coordinates.ts"
+          "reference": "apps/web/src/domains/creator/foundation/studio-version-coordinates.ts"
         },
         {
           "dimension": "automated-test",
           "status": "verified",
-          "reference": "apps/web/src/domains/creator/studio-foundation/studio-version-coordinates.test.ts"
+          "reference": "apps/web/src/domains/creator/foundation/studio-version-coordinates.test.ts"
         },
         {
           "dimension": "persistence",
           "status": "verified",
-          "reference": "apps/web/src/domains/creator/studio-workflow/studio-mutation-coordinator.ts"
+          "reference": "apps/web/src/domains/creator/workflow-automation/studio-mutation-coordinator.ts"
         },
         {
           "dimension": "recovery",
           "status": "verified",
-          "reference": "apps/web/src/domains/creator/studio-workflow/studio-mutation-coordinator.ts"
+          "reference": "apps/web/src/domains/creator/workflow-automation/studio-mutation-coordinator.ts"
         }
       ]
     },
@@ -184,12 +184,12 @@
         {
           "dimension": "persistence",
           "status": "verified",
-          "reference": "apps/web/src/domains/creator/studio-workflow/studio-mutation-coordinator.ts"
+          "reference": "apps/web/src/domains/creator/workflow-automation/studio-mutation-coordinator.ts"
         },
         {
           "dimension": "recovery",
           "status": "verified",
-          "reference": "apps/web/src/domains/creator/studio-workflow/studio-mutation-coordinator.ts"
+          "reference": "apps/web/src/domains/creator/workflow-automation/studio-mutation-coordinator.ts"
         }
       ]
     },
@@ -218,12 +218,12 @@
         {
           "dimension": "persistence",
           "status": "verified",
-          "reference": "apps/web/src/domains/creator/studio-workflow/studio-mutation-coordinator.ts"
+          "reference": "apps/web/src/domains/creator/workflow-automation/studio-mutation-coordinator.ts"
         },
         {
           "dimension": "recovery",
           "status": "verified",
-          "reference": "apps/web/src/domains/creator/studio-workflow/studio-mutation-coordinator.ts"
+          "reference": "apps/web/src/domains/creator/workflow-automation/studio-mutation-coordinator.ts"
         }
       ]
     },
@@ -247,17 +247,17 @@
         {
           "dimension": "automated-test",
           "status": "verified",
-          "reference": "apps/web/src/domains/creator/studio-workspaces-2026.test.ts"
+          "reference": "apps/web/src/domains/creator/project/workspaces-2026.test.ts"
         },
         {
           "dimension": "persistence",
           "status": "verified",
-          "reference": "apps/web/src/domains/creator/studio-workflow/studio-mutation-coordinator.ts"
+          "reference": "apps/web/src/domains/creator/workflow-automation/studio-mutation-coordinator.ts"
         },
         {
           "dimension": "recovery",
           "status": "verified",
-          "reference": "apps/web/src/domains/creator/studio-workflow/studio-mutation-coordinator.ts"
+          "reference": "apps/web/src/domains/creator/workflow-automation/studio-mutation-coordinator.ts"
         }
       ]
     },
@@ -286,12 +286,12 @@
         {
           "dimension": "persistence",
           "status": "verified",
-          "reference": "apps/web/src/domains/creator/studio-workflow/studio-mutation-coordinator.ts"
+          "reference": "apps/web/src/domains/creator/workflow-automation/studio-mutation-coordinator.ts"
         },
         {
           "dimension": "recovery",
           "status": "verified",
-          "reference": "apps/web/src/domains/creator/studio-workflow/studio-mutation-coordinator.ts"
+          "reference": "apps/web/src/domains/creator/workflow-automation/studio-mutation-coordinator.ts"
         }
       ]
     },
@@ -305,27 +305,27 @@
         {
           "dimension": "contract",
           "status": "verified",
-          "reference": "apps/web/src/domains/creator/studio-autosave-sqlite-store.ts"
+          "reference": "apps/web/src/domains/creator/storage/autosave-sqlite-store.ts"
         },
         {
           "dimension": "product-wiring",
           "status": "verified",
-          "reference": "apps/web/src/domains/creator/studio-autosave-sqlite-store.ts"
+          "reference": "apps/web/src/domains/creator/storage/autosave-sqlite-store.ts"
         },
         {
           "dimension": "automated-test",
           "status": "verified",
-          "reference": "apps/web/src/domains/creator/studio-autosave-sqlite-store.test.ts"
+          "reference": "apps/web/src/domains/creator/storage/autosave-sqlite-store.test.ts"
         },
         {
           "dimension": "persistence",
           "status": "verified",
-          "reference": "apps/web/src/domains/creator/studio-workflow/studio-mutation-coordinator.ts"
+          "reference": "apps/web/src/domains/creator/workflow-automation/studio-mutation-coordinator.ts"
         },
         {
           "dimension": "recovery",
           "status": "verified",
-          "reference": "apps/web/src/domains/creator/studio-workflow/studio-mutation-coordinator.ts"
+          "reference": "apps/web/src/domains/creator/workflow-automation/studio-mutation-coordinator.ts"
         }
       ]
     },
@@ -339,27 +339,27 @@
         {
           "dimension": "contract",
           "status": "verified",
-          "reference": "apps/web/src/domains/creator/studio-workflow/studio-mutation-coordinator.ts"
+          "reference": "apps/web/src/domains/creator/workflow-automation/studio-mutation-coordinator.ts"
         },
         {
           "dimension": "product-wiring",
           "status": "verified",
-          "reference": "apps/web/src/domains/creator/studio-workflow/studio-mutation-coordinator.ts"
+          "reference": "apps/web/src/domains/creator/workflow-automation/studio-mutation-coordinator.ts"
         },
         {
           "dimension": "automated-test",
           "status": "verified",
-          "reference": "apps/web/src/domains/creator/studio-workflow/studio-mutation-coordinator.test.ts"
+          "reference": "apps/web/src/domains/creator/workflow-automation/studio-mutation-coordinator.test.ts"
         },
         {
           "dimension": "persistence",
           "status": "verified",
-          "reference": "apps/web/src/domains/creator/studio-workflow/studio-mutation-coordinator.ts"
+          "reference": "apps/web/src/domains/creator/workflow-automation/studio-mutation-coordinator.ts"
         },
         {
           "dimension": "recovery",
           "status": "verified",
-          "reference": "apps/web/src/domains/creator/studio-workflow/studio-mutation-coordinator.ts"
+          "reference": "apps/web/src/domains/creator/workflow-automation/studio-mutation-coordinator.ts"
         }
       ]
     },
@@ -373,32 +373,32 @@
         {
           "dimension": "contract",
           "status": "verified",
-          "reference": "apps/web/src/domains/creator/studio-production/studio-production-server-revisions.ts"
+          "reference": "apps/web/src/domains/creator/production-workflow/studio-production-server-revisions.ts"
         },
         {
           "dimension": "product-wiring",
           "status": "verified",
-          "reference": "apps/web/src/domains/creator/studio-production/studio-production-server-revisions.ts"
+          "reference": "apps/web/src/domains/creator/production-workflow/studio-production-server-revisions.ts"
         },
         {
           "dimension": "automated-test",
           "status": "verified",
-          "reference": "apps/web/src/domains/creator/studio-production/studio-production-server-revisions.test.ts"
+          "reference": "apps/web/src/domains/creator/production-workflow/studio-production-server-revisions.test.ts"
         },
         {
           "dimension": "persistence",
           "status": "verified",
-          "reference": "apps/web/src/domains/creator/studio-workflow/studio-mutation-coordinator.ts"
+          "reference": "apps/web/src/domains/creator/workflow-automation/studio-mutation-coordinator.ts"
         },
         {
           "dimension": "recovery",
           "status": "verified",
-          "reference": "apps/web/src/domains/creator/studio-workflow/studio-mutation-coordinator.ts"
+          "reference": "apps/web/src/domains/creator/workflow-automation/studio-mutation-coordinator.ts"
         },
         {
           "dimension": "collaboration",
           "status": "verified",
-          "reference": "apps/web/src/domains/creator/studio-workflow/studio-review-workflow.ts"
+          "reference": "apps/web/src/domains/creator/workflow-automation/studio-review-workflow.ts"
         }
       ]
     },
@@ -412,27 +412,27 @@
         {
           "dimension": "contract",
           "status": "verified",
-          "reference": "apps/web/src/domains/creator/studio-project-file.ts"
+          "reference": "apps/web/src/domains/creator/project/project-file.ts"
         },
         {
           "dimension": "product-wiring",
           "status": "verified",
-          "reference": "apps/web/src/domains/creator/studio-project-file.ts"
+          "reference": "apps/web/src/domains/creator/project/project-file.ts"
         },
         {
           "dimension": "automated-test",
           "status": "verified",
-          "reference": "apps/web/src/domains/creator/studio-project-file.test.ts"
+          "reference": "apps/web/src/domains/creator/project/project-file.test.ts"
         },
         {
           "dimension": "persistence",
           "status": "verified",
-          "reference": "apps/web/src/domains/creator/studio-workflow/studio-mutation-coordinator.ts"
+          "reference": "apps/web/src/domains/creator/workflow-automation/studio-mutation-coordinator.ts"
         },
         {
           "dimension": "recovery",
           "status": "verified",
-          "reference": "apps/web/src/domains/creator/studio-workflow/studio-mutation-coordinator.ts"
+          "reference": "apps/web/src/domains/creator/workflow-automation/studio-mutation-coordinator.ts"
         }
       ]
     },
@@ -461,12 +461,12 @@
         {
           "dimension": "persistence",
           "status": "verified",
-          "reference": "apps/web/src/domains/creator/studio-workflow/studio-mutation-coordinator.ts"
+          "reference": "apps/web/src/domains/creator/workflow-automation/studio-mutation-coordinator.ts"
         },
         {
           "dimension": "recovery",
           "status": "verified",
-          "reference": "apps/web/src/domains/creator/studio-workflow/studio-mutation-coordinator.ts"
+          "reference": "apps/web/src/domains/creator/workflow-automation/studio-mutation-coordinator.ts"
         }
       ]
     },
@@ -480,32 +480,32 @@
         {
           "dimension": "contract",
           "status": "verified",
-          "reference": "apps/web/src/domains/creator/studio-production/studio-review-link-url.ts"
+          "reference": "apps/web/src/domains/creator/production-workflow/studio-review-link-url.ts"
         },
         {
           "dimension": "product-wiring",
           "status": "verified",
-          "reference": "apps/web/src/domains/creator/studio-production/studio-review-link-url.ts"
+          "reference": "apps/web/src/domains/creator/production-workflow/studio-review-link-url.ts"
         },
         {
           "dimension": "automated-test",
           "status": "verified",
-          "reference": "apps/web/src/domains/creator/studio-production/studio-review-link-url.test.ts"
+          "reference": "apps/web/src/domains/creator/production-workflow/studio-review-link-url.test.ts"
         },
         {
           "dimension": "persistence",
           "status": "verified",
-          "reference": "apps/web/src/domains/creator/studio-workflow/studio-mutation-coordinator.ts"
+          "reference": "apps/web/src/domains/creator/workflow-automation/studio-mutation-coordinator.ts"
         },
         {
           "dimension": "recovery",
           "status": "verified",
-          "reference": "apps/web/src/domains/creator/studio-workflow/studio-mutation-coordinator.ts"
+          "reference": "apps/web/src/domains/creator/workflow-automation/studio-mutation-coordinator.ts"
         },
         {
           "dimension": "collaboration",
           "status": "verified",
-          "reference": "apps/web/src/domains/creator/studio-workflow/studio-review-workflow.ts"
+          "reference": "apps/web/src/domains/creator/workflow-automation/studio-review-workflow.ts"
         }
       ]
     },
@@ -534,12 +534,12 @@
         {
           "dimension": "persistence",
           "status": "verified",
-          "reference": "apps/web/src/domains/creator/studio-workflow/studio-mutation-coordinator.ts"
+          "reference": "apps/web/src/domains/creator/workflow-automation/studio-mutation-coordinator.ts"
         },
         {
           "dimension": "recovery",
           "status": "verified",
-          "reference": "apps/web/src/domains/creator/studio-workflow/studio-mutation-coordinator.ts"
+          "reference": "apps/web/src/domains/creator/workflow-automation/studio-mutation-coordinator.ts"
         }
       ]
     },
@@ -582,27 +582,27 @@
         {
           "dimension": "contract",
           "status": "verified",
-          "reference": "apps/web/src/domains/creator/brush-lab/brush-studio-v6-product-bridge.ts"
+          "reference": "apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-product-bridge.ts"
         },
         {
           "dimension": "product-wiring",
           "status": "verified",
-          "reference": "apps/web/src/domains/creator/brush-lab/brush-studio-v6-product-bridge.ts"
+          "reference": "apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-product-bridge.ts"
         },
         {
           "dimension": "automated-test",
           "status": "verified",
-          "reference": "apps/web/src/domains/creator/brush-lab/brush-studio-v6-product-bridge.test.ts"
+          "reference": "apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-product-bridge.test.ts"
         },
         {
           "dimension": "persistence",
           "status": "verified",
-          "reference": "apps/web/src/domains/creator/studio-workflow/studio-mutation-coordinator.ts"
+          "reference": "apps/web/src/domains/creator/workflow-automation/studio-mutation-coordinator.ts"
         },
         {
           "dimension": "recovery",
           "status": "verified",
-          "reference": "apps/web/src/domains/creator/studio-workflow/studio-mutation-coordinator.ts"
+          "reference": "apps/web/src/domains/creator/workflow-automation/studio-mutation-coordinator.ts"
         }
       ]
     },
@@ -616,27 +616,27 @@
         {
           "dimension": "contract",
           "status": "verified",
-          "reference": "apps/web/src/domains/creator/studio-vector-ink-geometry.ts"
+          "reference": "apps/web/src/domains/creator/drawing/vector-ink-geometry.ts"
         },
         {
           "dimension": "product-wiring",
           "status": "verified",
-          "reference": "apps/web/src/domains/creator/studio-vector-ink-geometry.ts"
+          "reference": "apps/web/src/domains/creator/drawing/vector-ink-geometry.ts"
         },
         {
           "dimension": "automated-test",
           "status": "verified",
-          "reference": "apps/web/src/domains/creator/studio-vector-ink-geometry.test.ts"
+          "reference": "apps/web/src/domains/creator/drawing/vector-ink-geometry.test.ts"
         },
         {
           "dimension": "persistence",
           "status": "verified",
-          "reference": "apps/web/src/domains/creator/studio-workflow/studio-mutation-coordinator.ts"
+          "reference": "apps/web/src/domains/creator/workflow-automation/studio-mutation-coordinator.ts"
         },
         {
           "dimension": "recovery",
           "status": "verified",
-          "reference": "apps/web/src/domains/creator/studio-workflow/studio-mutation-coordinator.ts"
+          "reference": "apps/web/src/domains/creator/workflow-automation/studio-mutation-coordinator.ts"
         }
       ]
     },
@@ -665,12 +665,12 @@
         {
           "dimension": "persistence",
           "status": "verified",
-          "reference": "apps/web/src/domains/creator/studio-workflow/studio-mutation-coordinator.ts"
+          "reference": "apps/web/src/domains/creator/workflow-automation/studio-mutation-coordinator.ts"
         },
         {
           "dimension": "recovery",
           "status": "verified",
-          "reference": "apps/web/src/domains/creator/studio-workflow/studio-mutation-coordinator.ts"
+          "reference": "apps/web/src/domains/creator/workflow-automation/studio-mutation-coordinator.ts"
         }
       ]
     },
@@ -699,12 +699,12 @@
         {
           "dimension": "persistence",
           "status": "verified",
-          "reference": "apps/web/src/domains/creator/studio-workflow/studio-mutation-coordinator.ts"
+          "reference": "apps/web/src/domains/creator/workflow-automation/studio-mutation-coordinator.ts"
         },
         {
           "dimension": "recovery",
           "status": "verified",
-          "reference": "apps/web/src/domains/creator/studio-workflow/studio-mutation-coordinator.ts"
+          "reference": "apps/web/src/domains/creator/workflow-automation/studio-mutation-coordinator.ts"
         }
       ]
     },
@@ -733,12 +733,12 @@
         {
           "dimension": "persistence",
           "status": "verified",
-          "reference": "apps/web/src/domains/creator/studio-workflow/studio-mutation-coordinator.ts"
+          "reference": "apps/web/src/domains/creator/workflow-automation/studio-mutation-coordinator.ts"
         },
         {
           "dimension": "recovery",
           "status": "verified",
-          "reference": "apps/web/src/domains/creator/studio-workflow/studio-mutation-coordinator.ts"
+          "reference": "apps/web/src/domains/creator/workflow-automation/studio-mutation-coordinator.ts"
         }
       ]
     },
@@ -767,12 +767,12 @@
         {
           "dimension": "persistence",
           "status": "verified",
-          "reference": "apps/web/src/domains/creator/studio-workflow/studio-mutation-coordinator.ts"
+          "reference": "apps/web/src/domains/creator/workflow-automation/studio-mutation-coordinator.ts"
         },
         {
           "dimension": "recovery",
           "status": "verified",
-          "reference": "apps/web/src/domains/creator/studio-workflow/studio-mutation-coordinator.ts"
+          "reference": "apps/web/src/domains/creator/workflow-automation/studio-mutation-coordinator.ts"
         }
       ]
     },
@@ -801,12 +801,12 @@
         {
           "dimension": "persistence",
           "status": "verified",
-          "reference": "apps/web/src/domains/creator/studio-workflow/studio-mutation-coordinator.ts"
+          "reference": "apps/web/src/domains/creator/workflow-automation/studio-mutation-coordinator.ts"
         },
         {
           "dimension": "recovery",
           "status": "verified",
-          "reference": "apps/web/src/domains/creator/studio-workflow/studio-mutation-coordinator.ts"
+          "reference": "apps/web/src/domains/creator/workflow-automation/studio-mutation-coordinator.ts"
         }
       ]
     },
@@ -835,12 +835,12 @@
         {
           "dimension": "persistence",
           "status": "verified",
-          "reference": "apps/web/src/domains/creator/studio-workflow/studio-mutation-coordinator.ts"
+          "reference": "apps/web/src/domains/creator/workflow-automation/studio-mutation-coordinator.ts"
         },
         {
           "dimension": "recovery",
           "status": "verified",
-          "reference": "apps/web/src/domains/creator/studio-workflow/studio-mutation-coordinator.ts"
+          "reference": "apps/web/src/domains/creator/workflow-automation/studio-mutation-coordinator.ts"
         }
       ]
     },
@@ -869,12 +869,12 @@
         {
           "dimension": "persistence",
           "status": "verified",
-          "reference": "apps/web/src/domains/creator/studio-workflow/studio-mutation-coordinator.ts"
+          "reference": "apps/web/src/domains/creator/workflow-automation/studio-mutation-coordinator.ts"
         },
         {
           "dimension": "recovery",
           "status": "verified",
-          "reference": "apps/web/src/domains/creator/studio-workflow/studio-mutation-coordinator.ts"
+          "reference": "apps/web/src/domains/creator/workflow-automation/studio-mutation-coordinator.ts"
         }
       ]
     },
@@ -927,7 +927,7 @@
         {
           "dimension": "automated-test",
           "status": "verified",
-          "reference": "apps/web/src/domains/creator/studio-import-compatibility.test.ts"
+          "reference": "apps/web/src/domains/creator/workspace/import-compatibility.test.ts"
         },
         {
           "dimension": "interchange",
@@ -1074,22 +1074,22 @@
         {
           "dimension": "contract",
           "status": "verified",
-          "reference": "apps/web/src/domains/creator/studio-import-compatibility.ts"
+          "reference": "apps/web/src/domains/creator/workspace/import-compatibility.ts"
         },
         {
           "dimension": "product-wiring",
           "status": "verified",
-          "reference": "apps/web/src/domains/creator/studio-import-compatibility.ts"
+          "reference": "apps/web/src/domains/creator/workspace/import-compatibility.ts"
         },
         {
           "dimension": "automated-test",
           "status": "verified",
-          "reference": "apps/web/src/domains/creator/studio-import-compatibility.test.ts"
+          "reference": "apps/web/src/domains/creator/workspace/import-compatibility.test.ts"
         },
         {
           "dimension": "interchange",
           "status": "verified",
-          "reference": "apps/web/src/domains/creator/studio-import-compatibility.ts"
+          "reference": "apps/web/src/domains/creator/workspace/import-compatibility.ts"
         },
         {
           "dimension": "external-validation",
@@ -1124,12 +1124,12 @@
         {
           "dimension": "persistence",
           "status": "verified",
-          "reference": "apps/web/src/domains/creator/studio-workflow/studio-mutation-coordinator.ts"
+          "reference": "apps/web/src/domains/creator/workflow-automation/studio-mutation-coordinator.ts"
         },
         {
           "dimension": "recovery",
           "status": "verified",
-          "reference": "apps/web/src/domains/creator/studio-workflow/studio-mutation-coordinator.ts"
+          "reference": "apps/web/src/domains/creator/workflow-automation/studio-mutation-coordinator.ts"
         }
       ]
     },
@@ -1158,12 +1158,12 @@
         {
           "dimension": "persistence",
           "status": "verified",
-          "reference": "apps/web/src/domains/creator/studio-workflow/studio-mutation-coordinator.ts"
+          "reference": "apps/web/src/domains/creator/workflow-automation/studio-mutation-coordinator.ts"
         },
         {
           "dimension": "recovery",
           "status": "verified",
-          "reference": "apps/web/src/domains/creator/studio-workflow/studio-mutation-coordinator.ts"
+          "reference": "apps/web/src/domains/creator/workflow-automation/studio-mutation-coordinator.ts"
         }
       ]
     },
@@ -1192,12 +1192,12 @@
         {
           "dimension": "persistence",
           "status": "verified",
-          "reference": "apps/web/src/domains/creator/studio-workflow/studio-mutation-coordinator.ts"
+          "reference": "apps/web/src/domains/creator/workflow-automation/studio-mutation-coordinator.ts"
         },
         {
           "dimension": "recovery",
           "status": "verified",
-          "reference": "apps/web/src/domains/creator/studio-workflow/studio-mutation-coordinator.ts"
+          "reference": "apps/web/src/domains/creator/workflow-automation/studio-mutation-coordinator.ts"
         }
       ]
     },
@@ -1226,12 +1226,12 @@
         {
           "dimension": "persistence",
           "status": "verified",
-          "reference": "apps/web/src/domains/creator/studio-workflow/studio-mutation-coordinator.ts"
+          "reference": "apps/web/src/domains/creator/workflow-automation/studio-mutation-coordinator.ts"
         },
         {
           "dimension": "recovery",
           "status": "verified",
-          "reference": "apps/web/src/domains/creator/studio-workflow/studio-mutation-coordinator.ts"
+          "reference": "apps/web/src/domains/creator/workflow-automation/studio-mutation-coordinator.ts"
         }
       ]
     },
@@ -1274,27 +1274,27 @@
         {
           "dimension": "contract",
           "status": "verified",
-          "reference": "apps/web/src/domains/creator/studio-linked-3d-pass-cloud-sync.ts"
+          "reference": "apps/web/src/domains/creator/workspace/linked-3d-pass-cloud-sync.ts"
         },
         {
           "dimension": "product-wiring",
           "status": "verified",
-          "reference": "apps/web/src/domains/creator/studio-linked-3d-pass-cloud-sync.ts"
+          "reference": "apps/web/src/domains/creator/workspace/linked-3d-pass-cloud-sync.ts"
         },
         {
           "dimension": "automated-test",
           "status": "verified",
-          "reference": "apps/web/src/domains/creator/studio-linked-3d-pass-cloud-sync.test.ts"
+          "reference": "apps/web/src/domains/creator/workspace/linked-3d-pass-cloud-sync.test.ts"
         },
         {
           "dimension": "persistence",
           "status": "verified",
-          "reference": "apps/web/src/domains/creator/studio-workflow/studio-mutation-coordinator.ts"
+          "reference": "apps/web/src/domains/creator/workflow-automation/studio-mutation-coordinator.ts"
         },
         {
           "dimension": "recovery",
           "status": "verified",
-          "reference": "apps/web/src/domains/creator/studio-workflow/studio-mutation-coordinator.ts"
+          "reference": "apps/web/src/domains/creator/workflow-automation/studio-mutation-coordinator.ts"
         }
       ]
     },
@@ -1308,27 +1308,27 @@
         {
           "dimension": "contract",
           "status": "verified",
-          "reference": "apps/web/src/domains/creator/studio-unified-asset-library-projection.ts"
+          "reference": "apps/web/src/domains/creator/workspace/unified-asset-library-projection.ts"
         },
         {
           "dimension": "product-wiring",
           "status": "verified",
-          "reference": "apps/web/src/domains/creator/studio-unified-asset-library-projection.ts"
+          "reference": "apps/web/src/domains/creator/workspace/unified-asset-library-projection.ts"
         },
         {
           "dimension": "automated-test",
           "status": "verified",
-          "reference": "apps/web/src/domains/creator/studio-unified-asset-library-projection.test.ts"
+          "reference": "apps/web/src/domains/creator/workspace/unified-asset-library-projection.test.ts"
         },
         {
           "dimension": "persistence",
           "status": "verified",
-          "reference": "apps/web/src/domains/creator/studio-workflow/studio-mutation-coordinator.ts"
+          "reference": "apps/web/src/domains/creator/workflow-automation/studio-mutation-coordinator.ts"
         },
         {
           "dimension": "recovery",
           "status": "verified",
-          "reference": "apps/web/src/domains/creator/studio-workflow/studio-mutation-coordinator.ts"
+          "reference": "apps/web/src/domains/creator/workflow-automation/studio-mutation-coordinator.ts"
         }
       ]
     },
@@ -1342,17 +1342,17 @@
         {
           "dimension": "contract",
           "status": "verified",
-          "reference": "apps/web/src/domains/creator/studio-marketplace-search.ts"
+          "reference": "apps/web/src/domains/creator/assets/marketplace-search.ts"
         },
         {
           "dimension": "product-wiring",
           "status": "verified",
-          "reference": "apps/web/src/domains/creator/studio-marketplace-search.ts"
+          "reference": "apps/web/src/domains/creator/assets/marketplace-search.ts"
         },
         {
           "dimension": "automated-test",
           "status": "verified",
-          "reference": "apps/web/src/domains/creator/studio-marketplace-search.test.ts"
+          "reference": "apps/web/src/domains/creator/assets/marketplace-search.test.ts"
         }
       ]
     },
@@ -1381,12 +1381,12 @@
         {
           "dimension": "persistence",
           "status": "verified",
-          "reference": "apps/web/src/domains/creator/studio-workflow/studio-mutation-coordinator.ts"
+          "reference": "apps/web/src/domains/creator/workflow-automation/studio-mutation-coordinator.ts"
         },
         {
           "dimension": "recovery",
           "status": "verified",
-          "reference": "apps/web/src/domains/creator/studio-workflow/studio-mutation-coordinator.ts"
+          "reference": "apps/web/src/domains/creator/workflow-automation/studio-mutation-coordinator.ts"
         }
       ]
     },
@@ -1415,12 +1415,12 @@
         {
           "dimension": "persistence",
           "status": "verified",
-          "reference": "apps/web/src/domains/creator/studio-workflow/studio-mutation-coordinator.ts"
+          "reference": "apps/web/src/domains/creator/workflow-automation/studio-mutation-coordinator.ts"
         },
         {
           "dimension": "recovery",
           "status": "verified",
-          "reference": "apps/web/src/domains/creator/studio-workflow/studio-mutation-coordinator.ts"
+          "reference": "apps/web/src/domains/creator/workflow-automation/studio-mutation-coordinator.ts"
         }
       ]
     },
@@ -1449,17 +1449,17 @@
         {
           "dimension": "persistence",
           "status": "verified",
-          "reference": "apps/web/src/domains/creator/studio-workflow/studio-mutation-coordinator.ts"
+          "reference": "apps/web/src/domains/creator/workflow-automation/studio-mutation-coordinator.ts"
         },
         {
           "dimension": "recovery",
           "status": "verified",
-          "reference": "apps/web/src/domains/creator/studio-workflow/studio-mutation-coordinator.ts"
+          "reference": "apps/web/src/domains/creator/workflow-automation/studio-mutation-coordinator.ts"
         },
         {
           "dimension": "collaboration",
           "status": "verified",
-          "reference": "apps/web/src/domains/creator/studio-workflow/studio-review-workflow.ts"
+          "reference": "apps/web/src/domains/creator/workflow-automation/studio-review-workflow.ts"
         }
       ]
     },
@@ -1488,17 +1488,17 @@
         {
           "dimension": "persistence",
           "status": "verified",
-          "reference": "apps/web/src/domains/creator/studio-workflow/studio-mutation-coordinator.ts"
+          "reference": "apps/web/src/domains/creator/workflow-automation/studio-mutation-coordinator.ts"
         },
         {
           "dimension": "recovery",
           "status": "verified",
-          "reference": "apps/web/src/domains/creator/studio-workflow/studio-mutation-coordinator.ts"
+          "reference": "apps/web/src/domains/creator/workflow-automation/studio-mutation-coordinator.ts"
         },
         {
           "dimension": "collaboration",
           "status": "verified",
-          "reference": "apps/web/src/domains/creator/studio-workflow/studio-review-workflow.ts"
+          "reference": "apps/web/src/domains/creator/workflow-automation/studio-review-workflow.ts"
         }
       ]
     },
@@ -1512,32 +1512,32 @@
         {
           "dimension": "contract",
           "status": "verified",
-          "reference": "apps/web/src/domains/creator/studio-workspace-three-way-merge.ts"
+          "reference": "apps/web/src/domains/creator/project/workspace-three-way-merge.ts"
         },
         {
           "dimension": "product-wiring",
           "status": "verified",
-          "reference": "apps/web/src/domains/creator/studio-workspace-three-way-merge.ts"
+          "reference": "apps/web/src/domains/creator/project/workspace-three-way-merge.ts"
         },
         {
           "dimension": "automated-test",
           "status": "verified",
-          "reference": "apps/web/src/domains/creator/studio-workspace-three-way-merge.test.ts"
+          "reference": "apps/web/src/domains/creator/project/workspace-three-way-merge.test.ts"
         },
         {
           "dimension": "persistence",
           "status": "verified",
-          "reference": "apps/web/src/domains/creator/studio-workflow/studio-mutation-coordinator.ts"
+          "reference": "apps/web/src/domains/creator/workflow-automation/studio-mutation-coordinator.ts"
         },
         {
           "dimension": "recovery",
           "status": "verified",
-          "reference": "apps/web/src/domains/creator/studio-workflow/studio-mutation-coordinator.ts"
+          "reference": "apps/web/src/domains/creator/workflow-automation/studio-mutation-coordinator.ts"
         },
         {
           "dimension": "collaboration",
           "status": "verified",
-          "reference": "apps/web/src/domains/creator/studio-workflow/studio-review-workflow.ts"
+          "reference": "apps/web/src/domains/creator/workflow-automation/studio-review-workflow.ts"
         }
       ]
     },
@@ -1551,32 +1551,32 @@
         {
           "dimension": "contract",
           "status": "verified",
-          "reference": "apps/web/src/domains/creator/studio-workflow/studio-review-workflow.ts"
+          "reference": "apps/web/src/domains/creator/workflow-automation/studio-review-workflow.ts"
         },
         {
           "dimension": "product-wiring",
           "status": "verified",
-          "reference": "apps/web/src/domains/creator/studio-workflow/studio-review-workflow.ts"
+          "reference": "apps/web/src/domains/creator/workflow-automation/studio-review-workflow.ts"
         },
         {
           "dimension": "automated-test",
           "status": "verified",
-          "reference": "apps/web/src/domains/creator/studio-workflow/studio-review-workflow.test.ts"
+          "reference": "apps/web/src/domains/creator/workflow-automation/studio-review-workflow.test.ts"
         },
         {
           "dimension": "persistence",
           "status": "verified",
-          "reference": "apps/web/src/domains/creator/studio-workflow/studio-mutation-coordinator.ts"
+          "reference": "apps/web/src/domains/creator/workflow-automation/studio-mutation-coordinator.ts"
         },
         {
           "dimension": "recovery",
           "status": "verified",
-          "reference": "apps/web/src/domains/creator/studio-workflow/studio-mutation-coordinator.ts"
+          "reference": "apps/web/src/domains/creator/workflow-automation/studio-mutation-coordinator.ts"
         },
         {
           "dimension": "collaboration",
           "status": "verified",
-          "reference": "apps/web/src/domains/creator/studio-workflow/studio-review-workflow.ts"
+          "reference": "apps/web/src/domains/creator/workflow-automation/studio-review-workflow.ts"
         }
       ]
     },
@@ -1600,22 +1600,22 @@
         {
           "dimension": "automated-test",
           "status": "verified",
-          "reference": "apps/web/src/domains/creator/studio-production/studio-production-server-revisions.test.ts"
+          "reference": "apps/web/src/domains/creator/production-workflow/studio-production-server-revisions.test.ts"
         },
         {
           "dimension": "persistence",
           "status": "verified",
-          "reference": "apps/web/src/domains/creator/studio-workflow/studio-mutation-coordinator.ts"
+          "reference": "apps/web/src/domains/creator/workflow-automation/studio-mutation-coordinator.ts"
         },
         {
           "dimension": "recovery",
           "status": "verified",
-          "reference": "apps/web/src/domains/creator/studio-workflow/studio-mutation-coordinator.ts"
+          "reference": "apps/web/src/domains/creator/workflow-automation/studio-mutation-coordinator.ts"
         },
         {
           "dimension": "collaboration",
           "status": "verified",
-          "reference": "apps/web/src/domains/creator/studio-workflow/studio-review-workflow.ts"
+          "reference": "apps/web/src/domains/creator/workflow-automation/studio-review-workflow.ts"
         }
       ]
     },
@@ -1644,12 +1644,12 @@
         {
           "dimension": "persistence",
           "status": "verified",
-          "reference": "apps/web/src/domains/creator/studio-workflow/studio-mutation-coordinator.ts"
+          "reference": "apps/web/src/domains/creator/workflow-automation/studio-mutation-coordinator.ts"
         },
         {
           "dimension": "recovery",
           "status": "verified",
-          "reference": "apps/web/src/domains/creator/studio-workflow/studio-mutation-coordinator.ts"
+          "reference": "apps/web/src/domains/creator/workflow-automation/studio-mutation-coordinator.ts"
         },
         {
           "dimension": "external-validation",
@@ -1669,27 +1669,27 @@
         {
           "dimension": "contract",
           "status": "verified",
-          "reference": "apps/web/src/domains/creator/studio-platform/studio-local-folder-binding.ts"
+          "reference": "apps/web/src/domains/creator/platform-runtime/studio-local-folder-binding.ts"
         },
         {
           "dimension": "product-wiring",
           "status": "verified",
-          "reference": "apps/web/src/domains/creator/studio-platform/studio-local-folder-binding.ts"
+          "reference": "apps/web/src/domains/creator/platform-runtime/studio-local-folder-binding.ts"
         },
         {
           "dimension": "automated-test",
           "status": "verified",
-          "reference": "apps/web/src/domains/creator/studio-platform/studio-local-folder-binding.test.ts"
+          "reference": "apps/web/src/domains/creator/platform-runtime/studio-local-folder-binding.test.ts"
         },
         {
           "dimension": "persistence",
           "status": "verified",
-          "reference": "apps/web/src/domains/creator/studio-workflow/studio-mutation-coordinator.ts"
+          "reference": "apps/web/src/domains/creator/workflow-automation/studio-mutation-coordinator.ts"
         },
         {
           "dimension": "recovery",
           "status": "verified",
-          "reference": "apps/web/src/domains/creator/studio-workflow/studio-mutation-coordinator.ts"
+          "reference": "apps/web/src/domains/creator/workflow-automation/studio-mutation-coordinator.ts"
         },
         {
           "dimension": "external-validation",
@@ -1839,12 +1839,12 @@
         {
           "dimension": "contract",
           "status": "verified",
-          "reference": "tests/fault-injection/v12-runtime-fault-harness.ts"
+          "reference": "tests/fault-injection/runtime-fault-harness.ts"
         },
         {
           "dimension": "automated-test",
           "status": "verified",
-          "reference": "tests/fault-injection/v12-runtime-fault-matrix.test.ts"
+          "reference": "tests/fault-injection/runtime-fault-matrix.test.ts"
         },
         {
           "dimension": "browser-evidence",
@@ -1869,12 +1869,12 @@
         {
           "dimension": "contract",
           "status": "verified",
-          "reference": "apps/web/src/domains/creator/studio-accessibility-audit.ts"
+          "reference": "apps/web/src/domains/creator/workspace/accessibility-audit.ts"
         },
         {
           "dimension": "automated-test",
           "status": "verified",
-          "reference": "apps/web/src/domains/creator/studio-accessibility-audit.test.ts"
+          "reference": "apps/web/src/domains/creator/workspace/accessibility-audit.test.ts"
         },
         {
           "dimension": "browser-evidence",

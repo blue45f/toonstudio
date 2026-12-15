@@ -2,9 +2,9 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { createEmptyAnimationTimelineDoc } from "../studio-anim-tracks";
+import { createEmptyAnimationTimelineDoc } from "../timeline/anim-tracks";
 import { STUDIO_SHORTCUT_ACTIONS } from "../studio-app-settings";
-import { createLayerGroup } from "../studio-layers";
+import { createLayerGroup } from "../layer/layers";
 import { createStudioLayerOperations, type StudioLayerOperationsContext } from "../layer/studio-layer-operations";
 import { getStudioActiveDrawingGroupId, setStudioActiveDrawingGroupId } from "../layer/studio-active-layer-target-store";
 import type { StudioDrawingErgonomicsSession } from "../studio-cuttoon-editor/StudioDrawingQuickErgonomicsBar";

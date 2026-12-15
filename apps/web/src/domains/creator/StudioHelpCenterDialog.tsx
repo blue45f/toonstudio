@@ -36,48 +36,48 @@ import { frozenStatus3Text } from "./studio-authoring-tools-status-i18n";
 
 import { DiagnosticsProbeGaugeCard, StudioWorkspaceMiniMapCard } from "./manual/HelpDialogVisualCards";
 import { getStudioGpuFabricCapabilities } from "./render/studio-gpu-fabric";
-import { studioBrowserStorageEstimator } from "./studio-browser-storage-estimator";
+import { studioBrowserStorageEstimator } from "./workspace/browser-storage-estimator";
 import {
   buildStudioBugReportPackage,
   formatStudioBugReportJson,
   formatStudioBugReportMarkdown,
   STUDIO_BUG_REPORT_EXCLUDED,
   STUDIO_BUG_REPORT_INCLUDED,
-} from "./studio-bug-report-package";
+} from "./workspace/bug-report-package";
 import { classifyStudioCapabilityTier } from "./studio-capability-tier";
 import { buildStudioToolHelp } from "./studio-current-tool-help";
 import {
   buildStudioDiagnosticsReport,
   formatStudioDiagnosticsText,
-} from "./studio-device-diagnostics";
-import { readStudioErrorJournal } from "./studio-error-journal";
+} from "./workspace/device-diagnostics";
+import { readStudioErrorJournal } from "./workspace/error-journal";
 import { STUDIO_HELP_CENTER_SECTIONS } from "./studio-help-center-channel";
-import { studioRecoveryActions, scanStudioRecoveryStorage } from "./studio-recovery-guide";
-import { getStudioRenderBackend } from "./studio-render-backend-beacon";
-import { reclaimStudioStorage } from "./studio-storage-recovery-runtime";
+import { studioRecoveryActions, scanStudioRecoveryStorage } from "./storage/recovery-guide";
+import { getStudioRenderBackend } from "./render/render-backend-beacon";
+import { reclaimStudioStorage } from "./storage/storage-recovery-runtime";
 import {
   filterStudioTerminologyRows,
   STUDIO_TERMINOLOGY_VENDOR_LABELS,
   studioTerminologyRows,
   studioTerminologyVendorCounts,
-} from "./studio-terminology-dictionary";
+} from "./workspace/terminology-dictionary";
 import {
   loadStudioGeneratedNotice,
   studioEngineLicenseTable,
-} from "./studio-third-party-notices";
-import { copyStudioText } from "./studio-workbench-clipboard";
-import { STUDIO_Z_CLASS } from "./studio-z-index";
-import { useStudioReliabilityStatus } from "./use-studio-reliability-status";
+} from "./workspace/third-party-notices";
+import { copyStudioText } from "./workspace/workbench-clipboard";
+import { STUDIO_Z_CLASS } from "./workspace/z-index";
+import { useStudioReliabilityStatus } from "./workspace/use-studio-reliability-status";
 
-import type { StudioBugReportPackage } from "./studio-bug-report-package";
+import type { StudioBugReportPackage } from "./workspace/bug-report-package";
 import type {
   StudioDiagnosticsAdapterInput,
   StudioDiagnosticsInput,
   StudioDiagnosticsReport,
-} from "./studio-device-diagnostics";
+} from "./workspace/device-diagnostics";
 import type { StudioHelpCenterSection } from "./studio-help-center-channel";
-import type { StudioRecoveryScan } from "./studio-recovery-guide";
-import type { StudioGeneratedNoticeResult } from "./studio-third-party-notices";
+import type { StudioRecoveryScan } from "./storage/recovery-guide";
+import type { StudioGeneratedNoticeResult } from "./workspace/third-party-notices";
 
 export interface StudioHelpCenterDialogProps {
   readonly open: boolean;
@@ -144,10 +144,10 @@ function useStudioDiagnostics(active: boolean) {
         probeStudioCapabilitySnapshot(studioCapabilityProbeInputFromGlobals()).catch(
           () => null,
         ),
-        import("./studio-local-database-runtime")
+        import("./workspace/local-database-runtime")
           .then((module) => module.probeStudioLocalDatabaseRuntime())
           .catch(() => null),
-        import("./studio-opfs-asset-store")
+        import("./storage/opfs-asset-store")
           .then((module) =>
             module.estimateStudioOpfsQuota(studioBrowserStorageEstimator()),
           )

@@ -5,8 +5,8 @@ import {
   blendStudioStandardRgb,
   compositeStudioFilterResult,
   isStudioStandardBlendMode,
-} from "../studio-standard-blend";
-import type { StudioImageDataLike } from "../studio-filters";
+} from "../workspace/standard-blend";
+import type { StudioImageDataLike } from "../filter/filters";
 
 function image(rgba: readonly number[], width = rgba.length / 4): StudioImageDataLike {
   return {

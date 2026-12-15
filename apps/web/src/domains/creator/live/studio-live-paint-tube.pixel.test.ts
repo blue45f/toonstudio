@@ -1,7 +1,7 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { studioCoreBrushCatalogSelection } from "../brush/studio-brush-selection";
-import { BRUSH_PRESETS } from "../studio-brush";
+import { BRUSH_PRESETS } from "../brush/brush";
 import { planStudioDynamicBrushCoverageAndLegacyMarks, renderStudioDynamicBrushCoverageMark } from "../studio-dynamic-brush-coverage-renderer";
 import { planStudioDynamicBrushRender } from "../studio-dynamic-brush-render-plan";
 

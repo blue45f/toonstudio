@@ -7,7 +7,7 @@ import {
   subscribeStudioDurableSaveIntent,
   type StudioDurableSaveIntent,
   type StudioSaveIntentScope,
-} from "./studio-durable-save-intent";
+} from "./workspace/durable-save-intent";
 
 interface State {
   key: string | null;

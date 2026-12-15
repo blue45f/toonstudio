@@ -9,7 +9,7 @@
 import type {
   BgPrimitive,
   BgPrimitiveKind,
-} from "../studio-background-3d-metadata";
+} from "../workspace/background-3d-metadata";
 
 import { STUDIO_BG3D_CINEMATIC_ASSET_BLUEPRINTS } from "./studio-bg3d-cinematic-asset-blueprints";
 import { estimateStudioBg3dProceduralParts } from "./studio-bg3d-procedural-budgets";

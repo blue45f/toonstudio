@@ -5,7 +5,7 @@ import {
   type StudioBottomSheetClickEvent,
   type StudioBottomSheetGestureHandle,
   type StudioBottomSheetPointerEvent,
-} from "../useStudioBottomSheetGesture";
+} from "../workspace/useStudioBottomSheetGesture";
 
 class SheetStyle {
   transform = "";

@@ -11,7 +11,7 @@ import * as THREE from "three";
 import {
   cloneBgCustomModelInstances,
   type BgCustomModelInstance,
-} from "../studio-background-3d-model";
+} from "../workspace/background-3d-model";
 import {
   clonePrimitives,
   type BgPrimitive,

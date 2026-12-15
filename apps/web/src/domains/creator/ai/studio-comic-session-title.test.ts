@@ -5,7 +5,7 @@ import { validateStudioComicCoverText } from "./studio-comic-cover-export";
 import { createStudioComicCoverSession, createStudioNextEpisodeSession } from "./studio-comic-derived-session";
 import { planStudioComicDraft } from "./studio-comic-draft-planning";
 import { hydrateStudioComicCoverText, STUDIO_COMIC_CONTEXT_LIMITS } from "./studio-comic-session-context";
-import type { completeAutomaticFreeText } from "../studio-server-ai-client";
+import type { completeAutomaticFreeText } from "../workspace/server-ai-client";
 
 const source = () => createStudioAiComicDirectorSession({
   id: "original", title: "밤의 서점", storyText: "Page 1\nPanel 1\nScene: 달빛이 드는 서점.\nDialogue: 다온: 기다렸어.",

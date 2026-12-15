@@ -1,11 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
-import { loadStudioHistogramImageData } from "../studio-histogram";
+import { loadStudioHistogramImageData } from "../workspace/histogram";
 import { rectSelectionPolygon, type PixelSelection } from "../studio-selection-tools";
 import { createStudioSelectionBrush, readStudioPatternSelection } from "./studio-selection-brush";
 import { buildStudioBrushTipAlphaMap, planStudioBrushTipStampWorldSamples } from "./studio-brush-tip-stamp";
 import { sqlRecordToStudioBrush, studioBrushToSqlRecord } from "./studio-brush-library-sqlite-repository";
 
-vi.mock("../studio-histogram", () => ({ loadStudioHistogramImageData: vi.fn() }));
+vi.mock("../workspace/histogram", () => ({ loadStudioHistogramImageData: vi.fn() }));
 
 function ink(width: number, height: number) {
   const rgba = new Uint8ClampedArray(width * height * 4);

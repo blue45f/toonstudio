@@ -2,10 +2,10 @@ import { describe, expect, it } from "vitest";
 
 import {
   readStudioProjectLibrary,
-} from "../studio-project-library-store";
-import { readStudioProjectFeatureSuite } from "../studio-project-feature-suite-store";
-import { storyDevelopmentStorageKey, type StudioStoryDevelopmentDocument } from "../studio-story-adaptation";
-import { planStudioStoryboard } from "../studio-storyboard-planner";
+} from "../project/project-library-store";
+import { readStudioProjectFeatureSuite } from "../project/project-feature-suite-store";
+import { storyDevelopmentStorageKey, type StudioStoryDevelopmentDocument } from "../planning/story-adaptation";
+import { planStudioStoryboard } from "../planning/storyboard-planner";
 
 import {
   MY_STORY_PROJECT_TEMPLATE_BY_CUT_COUNT,

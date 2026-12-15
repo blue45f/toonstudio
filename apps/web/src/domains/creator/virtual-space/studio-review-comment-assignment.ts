@@ -1,4 +1,4 @@
-import type { StudioTeamMember, StudioTeamSnapshot } from "../studio-team-client";
+import type { StudioTeamMember, StudioTeamSnapshot } from "../workspace/team-client";
 
 /** Match the repository's work-owner or active admin/editor policy using user IDs. */
 export function studioReviewAssignmentCandidates(team: StudioTeamSnapshot, workId: string, actorId: string): readonly StudioTeamMember[] {

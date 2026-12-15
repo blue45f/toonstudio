@@ -6,7 +6,7 @@ import {
   STUDIO_FOCUS_RING,
   STUDIO_TOUCH_TARGET,
 } from "../studio-panel-ui";
-import { StudioFloatingSurface } from "../StudioFloatingSurface";
+import { StudioFloatingSurface } from "../inspector/StudioFloatingSurface";
 
 import {
   DEFAULT_STUDIO_DRAWING_PALETTE_FLOATING_LAYOUTS,
@@ -14,7 +14,7 @@ import {
   saveStudioDrawingPaletteFloatingLayout,
 } from "./studio-drawing-palette-floating-layout";
 
-import type { StudioFloatingSurfaceLayout } from "../studio-floating-surface";
+import type { StudioFloatingSurfaceLayout } from "../inspector/floating-surface";
 import type { StudioDrawingPaletteId } from "./studio-drawing-palettes";
 
 import { cn } from "@/shared/lib/utils";

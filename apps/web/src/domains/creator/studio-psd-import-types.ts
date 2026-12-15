@@ -13,14 +13,14 @@ import type {
   PsdBlockingReason,
   PsdImportSkipEntry,
   PsdLossDecisionCode,
-} from "./studio-psd-import-error";
+} from "./export/psd-import-error";
 import type {
   StudioPsdAdjustmentConversion,
   StudioPsdConvertedAdjustment,
 } from "./studio-psd-adjustment-import";
-import type { PsdAdjustmentImportReport } from "./studio-psd-adjustment-report";
+import type { PsdAdjustmentImportReport } from "./export/psd-adjustment-report";
 import type { El } from "./studio-element-model";
-import type { LayerGroup } from "./studio-layers";
+import type { LayerGroup } from "./layer/layers";
 import type {
   PsdLayerMaskRasterInput,
   PsdLayerMaskRasterResult,

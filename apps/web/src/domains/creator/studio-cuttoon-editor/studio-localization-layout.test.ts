@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { evaluateStudioLocalizationLayout } from "../studio-localization-layout";
+import { evaluateStudioLocalizationLayout } from "../localization/localization-layout";
 
 const BASE = Object.freeze({
   id: "balloon-1",

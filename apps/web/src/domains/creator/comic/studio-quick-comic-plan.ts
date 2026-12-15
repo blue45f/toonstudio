@@ -2,9 +2,9 @@ import {
   assembleComipoPage,
   type ComipoAssemblyInput,
   type ComipoAssemblyResult,
-} from "../studio-comipo-assembly";
+} from "../workspace/quick-comic-assembly";
 import { parseDialogueScript } from "../studio-dialogue";
-import { PANEL_LAYOUTS, type PanelLayoutPreset } from "../studio-panel-layouts";
+import { PANEL_LAYOUTS, type PanelLayoutPreset } from "../canvas/panel-layouts";
 import {
   EXPRESSION_PRESETS,
   EXTRA_POSE_PRESETS,
@@ -17,8 +17,8 @@ import {
   type StudioSceneRecipeDiagnostic,
   type StudioSceneRecipeReferenceCatalog,
   type StudioSceneCharacterSlot,
-} from "../studio-scene-recipe";
-import { SCENE_TEMPLATES, type SceneTemplate } from "../studio-scene-templates";
+} from "../workspace/scene-recipe";
+import { SCENE_TEMPLATES, type SceneTemplate } from "../workspace/scene-templates";
 
 import {
   createQuickComicPreflightReport,

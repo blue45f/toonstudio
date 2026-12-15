@@ -9,7 +9,7 @@
  * - 관계는 fact(사실)의 characterIds 연결과 별개의 "명시 관계" 레코드다.
  *   관계도(그래프)는 1차에서 보기 전용으로, 간선 원천은 이 레코드 + fact 연결의 합집합이다.
  */
-import type { StudioStoryBible, StudioStoryCharacter } from "../studio-story-bible";
+import type { StudioStoryBible, StudioStoryCharacter } from "./story-bible";
 
 /** 작가용 캐릭터 시트 — 연속성 검사가 아니라 "어떤 인물인가"를 적는 자리. 전부 자유 서술. */
 export interface StudioStoryCharacterProfile {

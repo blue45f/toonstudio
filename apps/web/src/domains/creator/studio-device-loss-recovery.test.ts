@@ -14,7 +14,7 @@ import {
 import {
   createStudioTournamentRuntime,
   installStudioTournamentRuntime,
-} from "./studio-renderer-tournament-runtime";
+} from "./render/renderer-tournament-runtime";
 
 /**
  * V12 §17.3 Device Loss contracts: on a real `lost` resolution the machine

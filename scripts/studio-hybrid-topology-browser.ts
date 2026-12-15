@@ -1,11 +1,11 @@
 /** Browser audit of the actual product Canvas/streaming/SVG material paths. Synthetic pen input only. */
+import { createBrushStudioV6Program } from "../apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-engine";
+import { mapBrushStudioV6Pressure, normalizeBrushStudioV6MaterialConfig } from "../apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-material-engine";
+import { BRUSH_STUDIO_V6_TOPOLOGIES } from "../apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-topology-catalog";
 import { planStudioMaterialBrush, renderStudioMaterialBrush, renderStudioMaterialBrushMarks, StudioMaterialBrushPlanner, studioMaterialBrushMarksToSvg, type StudioMaterialBrushElement } from "../apps/web/src/domains/creator/brush/studio-material-brush-runtime";
-import { createBrushStudioV6Program } from "../apps/web/src/domains/creator/brush-lab/brush-studio-v6-engine";
-import { mapBrushStudioV6Pressure, normalizeBrushStudioV6MaterialConfig } from "../apps/web/src/domains/creator/brush-lab/brush-studio-v6-material-engine";
-import { BRUSH_STUDIO_V6_TOPOLOGIES } from "../apps/web/src/domains/creator/brush-lab/brush-studio-v6-topology-catalog";
 
-import { selectLegacyChemyV1PressureBaseline } from "./lib/studio-chemy-v1-pressure-baselines";
-import { checkLegacyChemyV1Pressure, chemySha256, inspectLegacyChemyPrimitives, observeChemyPixels, type ChemyPressureEnvironment, type ChemyPressureObservation } from "./lib/studio-chemy-v1-pressure-policy";
+import { selectLegacyChemyV1PressureBaseline } from "./lib/studio-chemy-pressure-baselines";
+import { checkLegacyChemyV1Pressure, chemySha256, inspectLegacyChemyPrimitives, observeChemyPixels, type ChemyPressureEnvironment, type ChemyPressureObservation } from "./lib/studio-chemy-pressure-policy";
 
 function canvas(width = 640, height = 480) { const c = document.createElement("canvas"); c.width = width; c.height = height; return c; }
 function element(id: string, pressure?: number): StudioMaterialBrushElement {

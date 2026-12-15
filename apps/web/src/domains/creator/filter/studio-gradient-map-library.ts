@@ -1,6 +1,6 @@
-import { SqliteUnavailableError, type StudioLocalDatabase } from "../studio-local-database";
-import { acquireStudioLocalDatabase } from "../studio-local-database-runtime";
-import type { GradientMap } from "../studio-gradient-map";
+import { SqliteUnavailableError, type StudioLocalDatabase } from "../workspace/local-database";
+import { acquireStudioLocalDatabase } from "../workspace/local-database-runtime";
+import type { GradientMap } from "../workspace/gradient-map";
 import { gradientMapFromFilterParams, gradientMapToFilterParams } from "./studio-gradient-map-params";
 
 const NAMESPACE = "studio-gradient-map-presets-v1";

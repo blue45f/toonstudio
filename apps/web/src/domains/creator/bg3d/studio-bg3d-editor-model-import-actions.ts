@@ -3,8 +3,8 @@ import { StudioBg3dPersonalMaterialSourceInUseError } from "./studio-bg3d-model-
 import {
   StudioBg3dThreeOperationError,
   type BgCustomModelInstance,
-} from "../studio-background-3d-model";
-import { mergeStudioGeneric3dWorkflowMaps } from "../studio-generic-3d-workflow-metadata";
+} from "../workspace/background-3d-model";
+import { mergeStudioGeneric3dWorkflowMaps } from "../workspace/generic-3d-workflow-metadata";
 import {
   bindStudioBg3dImageCharacterScale, expandStudioBg3dPlacementRecords, planStudioBg3dImportBindings,
 } from "./studio-bg3d-import-source-binding";
@@ -79,7 +79,7 @@ import type { BgPrimitive } from "../studio-background-3d-primitives";
 import type {
   StudioGeneric3dClassification,
   StudioGeneric3dSourceFormat,
-} from "../studio-generic-3d-model-mode";
+} from "../workspace/generic-3d-model-mode";
 import type { StudioBg3dDestructiveMutationGuard } from "./studio-bg3d-destructive-mutation-guard";
 import type { StudioBg3dImportAiUseNotice, StudioBg3dImportAiUseStatus } from "./studio-bg3d-import-ai-use";
 import type { StudioBg3dKtx2Renderer } from "./studio-bg3d-ktx2-renderer-runtime";

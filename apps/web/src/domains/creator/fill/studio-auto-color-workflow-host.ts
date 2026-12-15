@@ -1,11 +1,11 @@
-import { isEffectivelyHidden } from "../studio-layers";
+import { isEffectivelyHidden } from "../layer/layers";
 import { buildStudioAutoColorLayerPairCommit } from "./studio-auto-color-layer-pair-commit";
 import { studioAutoColorPairCopy } from "./studio-auto-color-layer-pair-copy";
 import {
   sameStudioAutoColorImage, snapshotStudioAutoColorImage, studioAutoColorWorkflowGroupKey,
   studioAutoColorWorkflowImageReason, studioAutoColorWorkflowInputKey,
 } from "./studio-auto-color-workflow-snapshot";
-import type { StudioEditorMutationTicket } from "../studio-editor-scope";
+import type { StudioEditorMutationTicket } from "../workspace/editor-scope";
 import type { StudioAutoColorLayerPairHostModel } from "./useStudioAutoColorLayerPairHost";
 import type {
   StudioAutoColorWorkflowImage, StudioAutoColorWorkflowBasis, StudioAutoColorWorkflowOwnedReceipt, StudioAutoColorWorkflowPort,

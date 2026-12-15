@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { groupItems, moveLayerGroup, ungroupItems } from "../studio-layers";
+import { groupItems, moveLayerGroup, ungroupItems } from "../layer/layers";
 
 import { StudioCrdtDocument } from "./studio-crdt-document";
 import { reconcileStudioCrdtSceneGraphHistory } from "./studio-crdt-history";

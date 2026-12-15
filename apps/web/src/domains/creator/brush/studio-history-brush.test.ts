@@ -17,9 +17,9 @@ import {
   type HistoryBrushCtx2DLike,
   type HistoryBrushDab,
   type HistoryBrushSnapshot,
-} from "../studio-history-brush";
+} from "../workspace/history-brush";
 
-import type { StudioImageDataLike } from "../studio-filters";
+import type { StudioImageDataLike } from "../filter/filters";
 import type { MaskCanvasLike, MaskImageSource } from "../studio-selection-tools";
 
 // ---------------------------------------------------------------------------
@@ -361,7 +361,7 @@ function fakeHistoryBrushFactory(
 }
 
 describe("bakeHistoryBrushStrokeToCanvas", () => {
-  const brush: import("../studio-history-brush").HistoryBrushSettings = { radiusPx: 3, hardness: 1, opacity: 1 };
+  const brush: import("../workspace/history-brush").HistoryBrushSettings = { radiusPx: 3, hardness: 1, opacity: 1 };
 
   it("도장이 없으면 캔버스를 아예 만들지 않고 null", () => {
     const log: string[] = [];

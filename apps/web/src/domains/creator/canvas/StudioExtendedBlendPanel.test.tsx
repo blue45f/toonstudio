@@ -7,7 +7,7 @@ import { EXTENDED_BLEND_MODES } from "../studio-extended-blend";
 import {
   StudioExtendedBlendPanel,
   type StudioExtendedBlendPanelProps,
-} from "../StudioExtendedBlendPanel";
+} from "../workspace/StudioExtendedBlendPanel";
 
 afterEach(cleanup);
 

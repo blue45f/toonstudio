@@ -3,11 +3,11 @@ import { describe, expect, it } from "vitest";
 import {
   auditStudioUnifiedAssetPreviews,
   resolveStudioUnifiedAssetRichPreview,
-} from "../studio-unified-asset-preview";
-import { buildStudioUnifiedAssetCatalog } from "../studio-unified-asset-catalog";
+} from "../workspace/unified-asset-preview";
+import { buildStudioUnifiedAssetCatalog } from "../workspace/unified-asset-catalog";
 
-import type { SceneTemplate } from "../studio-scene-templates";
-import type { StudioUnifiedAssetItem } from "../studio-unified-asset-catalog";
+import type { SceneTemplate } from "../workspace/scene-templates";
+import type { StudioUnifiedAssetItem } from "../workspace/unified-asset-catalog";
 
 const sceneTemplate: SceneTemplate = {
   id: "preview-contract",

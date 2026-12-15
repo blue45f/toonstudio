@@ -3,15 +3,15 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-libra
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { traceCreativeLineart, type CreativeLineartTrace } from "../generative/creative-tools/creative-lineart-trace";
 import { studioLineartHandoffs } from "../generative/creative-tools/creative-lineart-handoff";
-import { createStudioProjectWithInitialDocument } from "../studio-project-creation";
+import { createStudioProjectWithInitialDocument } from "../project/project-creation";
 import { resolveStudioLocalDocumentSource } from "../studio-local-document-source";
-import { studioEditorInstanceKey } from "../studio-editor-scope";
-import { parseStudioWorkspaceRoute, studioWorkspaceDocumentIdentity } from "../studio-workspace-route";
-import { STUDIO_PROJECT_LIBRARY_STORAGE_KEY } from "../studio-project-library-reader";
+import { studioEditorInstanceKey } from "../workspace/editor-scope";
+import { parseStudioWorkspaceRoute, studioWorkspaceDocumentIdentity } from "../project/workspace-route";
+import { STUDIO_PROJECT_LIBRARY_STORAGE_KEY } from "../project/project-library-reader";
 import { StudioDocumentLayoutContext, type StudioDocumentLayoutRuntime } from "../studio-router/studio-document-layout-context";
 import { StudioCreativeLineartHandoffHost } from "./StudioCreativeLineartHandoffHost";
 import type { StudioLineartEditor } from "./studio-creative-lineart-append";
-import type { PageState } from "../studio-page-state";
+import type { PageState } from "../project/page-state";
 
 vi.mock("@/shared/lib/i18n-bilingual-copy", () => ({ useBilingual: () => (ko: string) => ko }));
 vi.mock("../generative/creative-tools/creative-lineart-trace", async (original) => ({

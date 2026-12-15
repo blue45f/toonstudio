@@ -141,7 +141,7 @@ describe("studio Konva runtime ownership boundary", () => {
     const documentLayer = moduleEdges("../canvas/StudioCanvasViewportDocumentLayer.tsx");
     const toolLayers = moduleEdges("../canvas/StudioCanvasViewportToolLayers.tsx");
     const drawNode = moduleEdges("../brush/StudioDrawNode.tsx");
-    const bubbleNode = moduleEdges("../StudioKonvaBubbleNode.tsx");
+    const bubbleNode = moduleEdges("../workspace/StudioKonvaBubbleNode.tsx");
     const textNodes = moduleEdges("../StudioKonvaTextNodes.tsx");
 
     for (const shapeName of [

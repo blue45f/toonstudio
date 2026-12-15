@@ -4,7 +4,7 @@ import {
   studioTransferCanInsert,
   studioTransferHasFiles,
   type StudioAssetTransferLike,
-} from "../studio-asset-transfer";
+} from "./asset-transfer";
 
 function transfer(
   types: string[],

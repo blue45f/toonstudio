@@ -29,7 +29,7 @@ import {
   clampStudioPathfinderOffsetRadius,
   studioPathfinderOffsetUnavailableReason,
   type StudioPathfinderOffsetRequest,
-} from "./studio-pathfinder-offset-panel-model";
+} from "./drawing/pathfinder-offset-panel-model";
 import type { StudioPathfinderJoinStyle } from "./studio-pathfinder-vector-engine";
 
 import type { ReactElement } from "react";

@@ -22,7 +22,7 @@
 import type {
   StudioCharacterContinuityState,
   StudioStoryCharacter,
-} from "../studio-story-bible";
+} from "./story-bible";
 
 /** 커버리지가 열로 삼는 회차 최소 참조. core EpisodePlan 이 구조적으로 만족한다. */
 export interface CoverageEpisodeRef {

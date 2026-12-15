@@ -1,7 +1,7 @@
-import { acquireStudioLocalDatabase } from "./studio-local-database-runtime";
-import { emitStudioDurableSaveIntent, studioSaveIntentScopeKey, STUDIO_DURABLE_SAVE_INTENT_NAMESPACE, type StudioDurableSaveIntent, type StudioSaveIntentScope } from "./studio-durable-save-intent";
+import { acquireStudioLocalDatabase } from "./workspace/local-database-runtime";
+import { emitStudioDurableSaveIntent, studioSaveIntentScopeKey, STUDIO_DURABLE_SAVE_INTENT_NAMESPACE, type StudioDurableSaveIntent, type StudioSaveIntentScope } from "./workspace/durable-save-intent";
 
-import type { StudioLocalDatabase } from "./studio-local-database";
+import type { StudioLocalDatabase } from "./workspace/local-database";
 
 type Database = Pick<StudioLocalDatabase, "kvGet" | "kvSet" | "kvDelete">;
 const tails = new Map<string, Promise<unknown>>();

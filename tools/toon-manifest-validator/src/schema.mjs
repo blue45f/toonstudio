@@ -11,11 +11,11 @@
  *    - Hierarchy rule: `scene` and `panel` scopes require `episodeId`; `element` requires `panelId`.
  * 3. `packages/studio-project-model/src/assets/asset-lockfile.ts`:
  *    - `DIGEST = /^sha256:[0-9a-f]{64}$/u`
- * 4. `apps/web/src/domains/creator/studio-archive-manifest.ts` & `studio-publishing-package.ts`:
+ * 4. `apps/web/src/domains/creator/storage/archive-manifest.ts` & `studio-publishing-package.ts`:
  *    - `StudioArchiveManifest` (`schemaVersion: 1`, `applicationVersion`, `projectId`, `createdAt`, `rootDocumentPaths`, `files: StudioArchiveFile[]`, `dependencies: StudioArchiveDependency[]`)
  *    - `StudioArchiveFile` (`path`, `kind: "document"|"asset"|"version"|"rights"|"settings"|"preview"`, `sizeBytes`, `checksum: "sha256:<64hex>"`, `required`)
  *    - `safePath`: non-empty, no leading `/`, no `\`, no empty/`.`/`..` segments.
- * 5. `apps/web/src/domains/creator/studio-export-preflight.ts`:
+ * 5. `apps/web/src/domains/creator/export/export-preflight.ts`:
  *    - `STUDIO_EXPORT_TARGET_PROFILES` allowed formats (`png`, `jpg`, `jpeg`, `webp`, `svg`, `pdf`, `psd`, `ora`, `pptx`, `json`, `epub`, `mp4`, `webm`, `gif`, `tif`, `tiff`, plus audio/font/subtitle assets).
  */
 

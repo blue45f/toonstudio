@@ -46,7 +46,7 @@ import type {
 } from "../studio-realtime-provider-protocol";
 import type {
   StudioRealtimeWorkloadStatus,
-} from "../studio-realtime-workload-coordinator";
+} from "./realtime-workload-coordinator";
 
 const NOW = Date.parse("2026-07-31T05:00:00.000Z");
 const LOCAL: StudioLiveParticipant = {

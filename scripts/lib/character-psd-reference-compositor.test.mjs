@@ -1,8 +1,8 @@
 import { initializeCanvas, readPsd } from 'ag-psd';
 import { describe, expect, it } from 'vitest';
 
-import { buildCharacterSemanticPsd } from '../../apps/web/src/domains/creator/character-shaper/character-shaper-psd-assembly.ts';
-import { deriveCharacterShadingLayers } from '../../apps/web/src/domains/creator/character-shaper/character-shaper-image-math.ts';
+import { buildCharacterSemanticPsd } from '../../apps/web/src/domains/creator/character-platform/sculpt-workspace/character-sculpt-psd-assembly.ts';
+import { deriveCharacterShadingLayers } from '../../apps/web/src/domains/creator/character-platform/sculpt-workspace/character-sculpt-image-math.ts';
 
 import { compositeCharacterPsdLayers } from './character-psd-reference-compositor.mjs';
 

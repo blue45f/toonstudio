@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { createBrushStudioV6Program } from "../brush-lab/brush-studio-v6-engine";
-import { createBrushStudioV6ProductBrush } from "../brush-lab/brush-studio-v6-product-bridge";
-import { BRUSH_PRESETS } from "../studio-brush";
+import { createBrushStudioV6Program } from "./stroke-sandbox/brush-studio-engine";
+import { createBrushStudioV6ProductBrush } from "./stroke-sandbox/brush-studio-product-bridge";
+import { BRUSH_PRESETS } from "./brush";
 import { readStudioCuttoonEditorSource } from "../studio-cuttoon-editor/read-studio-cuttoon-editor-source";
-import { mergeHydratedStudioToolOperationMemory, normalizeStudioToolOperationMemory, rememberStudioToolOperationSnapshot } from "../studio-tool-operation-memory";
+import { mergeHydratedStudioToolOperationMemory, normalizeStudioToolOperationMemory, rememberStudioToolOperationSnapshot } from "../workspace/tool-operation-memory";
 import { studioCoreBrushCatalogSelection } from "./studio-brush-selection";
 import { studioBrushCatalogSelectionSnapshot, studioBrushSlotSelectionSnapshot } from "./studio-brush-selection-snapshot";
 import { assignStudioBrushSlot, emptyStudioBrushSlots, normalizeStudioBrushSlotsState, rememberStudioBrushSlot } from "./studio-brush-slots";

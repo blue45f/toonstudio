@@ -12,7 +12,7 @@ import {
   polygonAreaAbs,
   previewPanelSplit,
   type FrameLikeShape,
-} from "../studio-panel-split";
+} from "../canvas/panel-split";
 
 describe("clampPanelSplitGutter", () => {
   it("음수/NaN 은 0으로 클램프한다", () => {

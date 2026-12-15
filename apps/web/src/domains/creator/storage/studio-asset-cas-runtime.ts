@@ -1,11 +1,11 @@
-import { StudioAssetLibraryRepositoryError } from "../studio-asset-library-repository-error";
-import { createStudioOpfsAssetStore } from "../studio-opfs-asset-store";
+import { StudioAssetLibraryRepositoryError } from "../assets/asset-library-repository-error";
+import { createStudioOpfsAssetStore } from "./opfs-asset-store";
 
 import type {
   StudioOpfsAssetStore,
   StudioOpfsAssetStoreOptions,
   StudioOpfsAssetStoreRunExclusive,
-} from "../studio-opfs-asset-store";
+} from "./opfs-asset-store";
 
 /** 문서·보관함 잠금 안에서 얻는 짧은 색인 잠금이다. 상위 잠금 이름을 재사용하지 않는다. */
 export const STUDIO_ASSET_CAS_INDEX_LOCK_NAME = "toonstudio-studio-assets:cas-index";

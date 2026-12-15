@@ -24,7 +24,7 @@ import {
   type StudioBg3dStableIdPackingPlan,
 } from "./studio-bg3d-babylon-stable-id-packing";
 
-import type { StudioBg3dStableIdLegendEntry } from "./studio-bg3d-artifact-capture-v2";
+import type { StudioBg3dStableIdLegendEntry } from "./studio-bg3d-artifact-capture";
 import type { AbstractMesh } from "@babylonjs/core/Meshes/abstractMesh";
 import type { Scene } from "@babylonjs/core/scene";
 

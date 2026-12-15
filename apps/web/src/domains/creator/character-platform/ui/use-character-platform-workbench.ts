@@ -16,29 +16,29 @@ import { characterPresetInkKeysForParts } from "../presets/character-part-preset
 import { createCharacterPartPresetStore } from "../presets/character-part-preset-store";
 import { captureCharacterBundleInk, planCharacterPresetInkCommit } from "./character-preset-ink-actions";
 import { useCharacterSurfaceInkRuntime } from "../surface-ink/use-character-surface-ink-runtime";
-import { projectCharacterAccessories, validateCharacterAccessoryRestore } from "../../character-shaper/character-accessory-settings";
-import { projectCharacterShaperDocument } from "../../character-shaper/character-shaper-document-projection";
+import { projectCharacterAccessories, validateCharacterAccessoryRestore } from "../sculpt-workspace/character-accessory-settings";
+import { projectCharacterShaperDocument } from "../sculpt-workspace/character-sculpt-document-projection";
 import {
   migrateCharacterDocumentV2ToV3,
   parseCharacterDocumentV3,
   validateCharacterDocumentV3,
-} from "../document/character-document-v3";
-import { createCurrentStudioWebAuthoringRuntimePlan } from "../../studio-web-runtime/studio-web-authoring-runtime";
+} from "../document/character-document-document";
+import { createCurrentStudioWebAuthoringRuntimePlan } from "../../web-runtime/studio-web-authoring-runtime";
 import { useCharacterAuthoringAuthority } from "./use-character-authoring-authority";
 import { useCharacterCanonicalParts } from "./use-character-canonical-parts";
 import { loadCharacterSurfaceInkDocument } from "../surface-ink/character-surface-ink-storage";
 import { useCharacterGroomRuntime } from "../groom/use-character-groom-runtime";
-import { useCharacterPoseRuntime } from "../pose-v3/use-character-pose-runtime";
+import { useCharacterPoseRuntime } from "../pose-document/use-character-pose-runtime";
 import { useCharacterRenderExtras } from "../runtime/use-character-render-extras";
 import { useCharacterDocumentBinding } from "./use-character-document-binding";
-import { characterDocumentCompatibilityView } from "../application/character-shaper-document-plan";
+import { characterDocumentCompatibilityView } from "../application/character-sculpt-document-plan";
 import { projectCharacterGarmentLook } from "../application/character-garment-look-plan";
-import { characterGarmentLookKey } from "../../contracts/character-document-v3/character-garment-look";
-import { characterEyeHighlightLookKey } from "../../contracts/character-document-v3/character-eye-highlight";
+import { characterGarmentLookKey } from "../../contracts/character-document/character-garment-look";
+import { characterEyeHighlightLookKey } from "../../contracts/character-document/character-eye-highlight";
 import { useCharacterEyeHighlightRuntime } from "../runtime/use-character-eye-highlight-runtime";
 import { useCharacterDocumentHostRuntime } from "./use-character-document-host-runtime";
-import { captureCharacterPoseRuntimeV3, readCharacterPoseRuntimeSource, type CharacterPoseRuntimeSource } from "../pose-v3/character-pose-runtime-adapter";
-import { isStudioHumanoidBoneName } from "../../studio-humanoid-bones";
+import { captureCharacterPoseRuntimeV3, readCharacterPoseRuntimeSource, type CharacterPoseRuntimeSource } from "../pose-document/character-pose-runtime-adapter";
+import { isStudioHumanoidBoneName } from "../../vrm/humanoid-bones";
 import { STUDIO_VRM_BASE_ROTATION_Y_KEY } from "../../vrm/studio-vrm-asset-runtime";
 import { characterBodyLayer } from "../application/character-document-body";
 import { sanitizeAvatarForgeState, createAvatarForgeState } from "../../vrm/studio-vrm-avatar-forge";
@@ -49,12 +49,12 @@ import type { CharacterPartPreset, CharacterPresetScope } from "../presets/chara
 import type { CharacterPresetInkChoice } from "../presets/character-part-preset-ink";
 import type {
   CharacterPoseRegion,
-} from "../pose/character-pose-v2";
-import type { CharacterShaperBinding } from "../../character-shaper/character-shaper-ui-contract";
+} from "../pose/character-pose";
+import type { CharacterShaperBinding } from "../sculpt-workspace/character-sculpt-ui-contract";
 import type {
   CharacterSlotKind,
-} from "../../character-shaper/character-shaper-contract";
-import type { StudioAsyncKeyValueStore } from "../../studio-local-database";
+} from "../sculpt-workspace/character-sculpt-contract";
+import type { StudioAsyncKeyValueStore } from "../../workspace/local-database";
 import type { StudioVrmSceneDocument } from "../../vrm/studio-vrm-scene-document";
 import type { StudioVrmPoserHost } from "../../vrm/StudioVrmPoserHost";
 
@@ -122,7 +122,7 @@ export interface CharacterBundlePresetRequest {
 
 function withManifestStorage<T>(operation: (storage: StudioAsyncKeyValueStore) => Promise<T>): Promise<T> {
   const run = async () => {
-    const { acquireStudioLocalDatabase } = await import("../../studio-local-database-runtime");
+    const { acquireStudioLocalDatabase } = await import("../../workspace/local-database-runtime");
     return operation((await acquireStudioLocalDatabase()).asAsyncKeyValueStore(MANIFEST_SQLITE_NAMESPACE));
   };
   const result = manifestTail.then(run, run);

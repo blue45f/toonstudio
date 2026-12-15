@@ -5,6 +5,6 @@ export async function runStudioAutoColorWorkflowWorker(
   request: StudioAutoColorHintRequest,
   signal?: AbortSignal,
 ): Promise<StudioAutoColorHintPlan> {
-  const { runStudioAutoColorHintsWorker } = await import("../studio-auto-color-hints-worker-client");
+  const { runStudioAutoColorHintsWorker } = await import("./auto-color-hints-worker-client");
   return runStudioAutoColorHintsWorker(request, { signal });
 }

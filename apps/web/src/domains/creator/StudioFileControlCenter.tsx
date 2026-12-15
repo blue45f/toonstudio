@@ -36,11 +36,11 @@ import {
   type StudioFileCompatibilityTier,
   type StudioFileControlActionId,
   type StudioRecentLocalFile,
-} from "./studio-file-control-center-model";
+} from "./workspace/file-control-center-model";
 import {
   scanStudioRecoveryStorage,
   type StudioRecoveryScan,
-} from "./studio-recovery-guide";
+} from "./storage/recovery-guide";
 
 import { useT } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";

@@ -1,8 +1,8 @@
 import { BoxGeometry, Color, DoubleSide, Euler, FrontSide, Group, Matrix4, Mesh, MeshStandardMaterial, Quaternion, Vector3 } from "three";
 import { describe, expect, it, vi } from "vitest";
 
-import type { BgPrimitive } from "../studio-background-3d-metadata";
-import { createStudioBg3dEditableThreeClone, measureStudioBg3dThreeMetrics } from "../studio-background-3d-model";
+import type { BgPrimitive } from "../workspace/background-3d-metadata";
+import { createStudioBg3dEditableThreeClone, measureStudioBg3dThreeMetrics } from "../workspace/background-3d-model";
 import { createStudioBg3dHistorySnapshot } from "./studio-bg3d-editor-derivations";
 import { studioBg3dModelCacheKey, studioBg3dModelRuntimeVariant } from "./studio-bg3d-model-material-variant";
 import { commitStudioBg3dHistoryTransition, resetStudioBg3dCommandHistory, stepStudioBg3dCommandHistory, type StudioBg3dHistoryCommandRefs } from "./studio-bg3d-history-command-adapter";

@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   createStudioIncrementalScreentoneDotsBuilder,
   screentoneDotsForStroke,
-} from "../studio-brush";
+} from "./brush";
 
 /** 결정적 의사난수 — 테스트 재현성. */
 function mulberry32(seed: number): () => number {

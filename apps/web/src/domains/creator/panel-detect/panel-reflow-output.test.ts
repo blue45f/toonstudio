@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 
 import { STUDIO_CANVAS_WIDTH } from "../canvas/studio-canvas-constants";
-import { parseStudioProjectFile } from "../studio-project-file";
+import { parseStudioProjectFile } from "../project/project-file";
 import { readStudioZipArchive } from "../studio-zip-reader";
 
 import { FixtureImage, WHITE } from "./panel-detect-fixtures";

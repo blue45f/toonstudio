@@ -3,7 +3,7 @@ import { studioConversationInvalidationSchema, type StudioConversationChange, ty
 import { type StudioAcousticSessionLease, type StudioAcousticSessionOpen, type StudioAcousticWorldPin } from "@toonstudio/studio-project-model/world-acoustic";
 import { z } from "zod";
 import type { StudioLiveDirectPort } from "../../live/studio-live-direct-port";
-import type { StudioTeamSnapshot } from "../../studio-team-client";
+import type { StudioTeamSnapshot } from "../../workspace/team-client";
 import { privateRoomFailure, samePrivatePin, StudioPrivateRoomError, type StudioPrivateDoor, type StudioPrivateRoomApi } from "./studio-private-room-client";
 
 const packet=z.object({wire:z.literal("studio-private-room-v1"),workId:z.string().max(160),world:z.string().max(512),zoneId:z.string().max(160),

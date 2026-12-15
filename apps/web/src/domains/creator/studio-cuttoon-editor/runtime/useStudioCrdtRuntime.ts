@@ -5,7 +5,7 @@ import type {
   StudioCrdtAuthoritativeSaveBarrier,
   StudioCrdtSceneGraphRuntime,
 } from "../../live/StudioLiveCollaborationProvider";
-import type { PageState } from "../../studio-page-state";
+import type { PageState } from "../../project/page-state";
 
 /** Stable CRDT authority and scene-graph handles scoped to one editor document. */
 export function useStudioCrdtRuntime() {

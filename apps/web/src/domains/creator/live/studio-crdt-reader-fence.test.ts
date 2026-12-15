@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createBg3dBundleProjectFixture, createBg3dBundleTestAuthority } from "../bg3d/studio-bg3d-bundle-project.test-fixture";
-import * as product from "../scene3d/bg3d-six-pass/studio-bg3d-six-pass-bundle-product-authority";
-import * as line from "../studio-linked-3d-pass-product-authority";
+import * as product from "../scene-3d/core-runtime/bg3d-six-pass/studio-bg3d-six-pass-bundle-product-authority";
+import * as line from "../workspace/linked-3d-pass-product-authority";
 import { StudioCrdtDocument } from "./studio-crdt-document";
 import { StudioCrdtRoomBinding } from "./studio-crdt-room-binding";
 import { FakeRoom } from "./studio-crdt-room-binding.test-support";
@@ -13,7 +13,7 @@ import { applyStudioCrdtBg3dReaderUpdate, applyStudioCrdtBg3dSyncResponse, studi
 import { createStudioCrdtLocalWireMessage, encodeStudioCrdtUpdate, parseStudioCrdtLocalWireMessage, STUDIO_CRDT_PROTOCOL_VERSION,
   type StudioCrdtTransportMessage } from "./studio-crdt-protocol";
 import type { StudioLiveRoom } from "./studio-live-collaboration-room";
-import { createStudioScopedWriteFixture } from "../studio-collab/studio-scoped-write.test-fixture";
+import { createStudioScopedWriteFixture } from "../team-collab/studio-scoped-write.test-fixture";
 
 const CAP = "bg3d-sixpass-bundle.v1";
 const meta = { readerCapabilities: [CAP], requiredReaderCapabilities: [CAP], artifactScope: "origin" as const };

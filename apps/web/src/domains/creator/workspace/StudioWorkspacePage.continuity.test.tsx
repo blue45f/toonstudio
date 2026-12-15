@@ -3,10 +3,10 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import { MemoryRouter, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ReactNode } from "react";
-import type { StudioProjectLibraryEntry } from "../studio-project-library-reader";
-import { createStudioProject } from "../studio-project-library-store";
-import { createStudioProjectDocument, trashStudioProjectDocument } from "../studio-project-document-store";
-import { writeStudioExactResumeContext } from "../studio-exact-resume-context";
+import type { StudioProjectLibraryEntry } from "../project/project-library-reader";
+import { createStudioProject } from "../project/project-library-store";
+import { createStudioProjectDocument, trashStudioProjectDocument } from "../project/project-document-store";
+import { writeStudioExactResumeContext } from "./exact-resume-context";
 import { StudioWorkspacePage } from "./StudioWorkspacePage";
 
 const state = vi.hoisted(() => ({

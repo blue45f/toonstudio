@@ -19,18 +19,18 @@ import {
   BRUSH_STUDIO_V6_CANONICAL_RECIPES,
   BRUSH_STUDIO_V6_RECIPES,
   createBrushStudioV6Program,
-} from "../brush-lab/brush-studio-v6-engine";
-import { BRUSH_STUDIO_V6_TEXTURE_RECIPE_SPECS } from "../brush-lab/brush-studio-v6-recipe-catalog-texture";
+} from "./stroke-sandbox/brush-studio-engine";
+import { BRUSH_STUDIO_V6_TEXTURE_RECIPE_SPECS } from "./stroke-sandbox/brush-studio-recipe-catalog-texture";
 import {
   BRUSH_STUDIO_V6_COMMERCIAL_REPLACEMENT_MAP,
   BRUSH_STUDIO_V6_EXACT_SLOT_ALIAS_ENTRIES,
   auditBrushStudioV6ExactSlotDuplicates,
   isBrushStudioV6DuplicateAliasId,
   resolveCanonicalBrushStudioV6RecipeId,
-} from "../brush-lab/brush-studio-v6-recipe-dedupe";
-import { searchBrushStudioV6Recipes } from "../brush-lab/brush-studio-v6-recipe-search";
-import { StudioBrushV6RecipeShelf } from "../brush-lab/StudioBrushV6RecipeShelf";
-import { CSP_REA_ALL_FILTER_SPECS } from "../filter/csp-rea/csp-rea-unified-filter-registry";
+} from "./stroke-sandbox/brush-studio-recipe-dedupe";
+import { searchBrushStudioV6Recipes } from "./stroke-sandbox/brush-studio-recipe-search";
+import { StudioBrushV6RecipeShelf } from "./stroke-sandbox/StudioBrushRecipeShelf";
+import { CSP_REA_ALL_FILTER_SPECS } from "../filter/illustration-filters/illustration-rea-unified-filter-registry";
 import { STUDIO_FILTER_GALLERY_EFFECTS } from "../filter/gallery/studio-filter-gallery-registry";
 import {
   STUDIO_CANONICAL_FILTER_CAPABILITIES,
@@ -47,17 +47,17 @@ import {
   STUDIO_FILTER_DIALOG_CATALOG,
 } from "../filter/studio-filter-catalog";
 import { normalizeBlurFx } from "../studio-blur";
-import { normalizeClarity } from "../studio-clarity";
-import { normalizeDetail } from "../studio-detail";
-import { normalizeDistort } from "../studio-distort";
-import { normalizePhotoFilter } from "../studio-photo-filter";
-import { StudioBlurPanel } from "../StudioBlurPanel";
-import { StudioClarityPanel } from "../StudioClarityPanel";
-import { StudioDetailPanel } from "../StudioDetailPanel";
-import { StudioDistortPanel } from "../StudioDistortPanel";
-import { StudioImageAdjustmentsPanel } from "../StudioImageAdjustmentsPanel";
-import { StudioImageFilterPanel } from "../StudioImageFilterPanel";
-import { StudioPhotoFilterPanel } from "../StudioPhotoFilterPanel";
+import { normalizeClarity } from "../workspace/clarity";
+import { normalizeDetail } from "../workspace/detail";
+import { normalizeDistort } from "../workspace/distort";
+import { normalizePhotoFilter } from "../workspace/photo-filter";
+import { StudioBlurPanel } from "../workspace/StudioBlurPanel";
+import { StudioClarityPanel } from "../workspace/StudioClarityPanel";
+import { StudioDetailPanel } from "../workspace/StudioDetailPanel";
+import { StudioDistortPanel } from "../workspace/StudioDistortPanel";
+import { StudioImageAdjustmentsPanel } from "../workspace/StudioImageAdjustmentsPanel";
+import { StudioImageFilterPanel } from "../workspace/StudioImageFilterPanel";
+import { StudioPhotoFilterPanel } from "../workspace/StudioPhotoFilterPanel";
 
 import {
   STUDIO_BRUSH_AUTHORING_TIERS,
@@ -76,8 +76,8 @@ import {
   studioBrushCatalogItemById,
 } from "./studio-brush-catalog";
 import { materializeStudioBrushCatalogSelection } from "./studio-brush-selection";
-import { studioV6BrushCatalogSelectionBlock } from "./studio-brush-v6-catalog-runtime";
-import { studioV6BrushCatalogId } from "./studio-brush-v6-id";
+import { studioV6BrushCatalogSelectionBlock } from "./studio-brush-catalog-runtime";
+import { studioV6BrushCatalogId } from "./studio-brush-id";
 
 import type { ImageEl } from "../studio-element-model";
 
@@ -355,7 +355,7 @@ describe("Drawing Tool 중복 제거 회귀 계약 — Pillar 3: 커스텀 브�
     );
 
     const activeRouteFiles = [
-      "apps/web/src/domains/creator/brush-lab/StudioBrushLabPage.tsx",
+      "apps/web/src/domains/creator/brush/stroke-sandbox/StudioBrushLabPage.tsx",
       "apps/web/src/app/routes/groups/creator.routes.tsx",
       "apps/web/src/app/routes/groups/creator-route-pages.ts",
     ];
@@ -371,7 +371,7 @@ describe("Drawing Tool 중복 제거 회귀 계약 — Pillar 3: 커스텀 브�
 
   it("하드코딩된 구형 브러시 개수(48종 · 241종)와 StudioBrushStudio 4중 중복 물성 섹션을 제거했다", () => {
     const cataloguePanelSource = readWorkspaceFile(
-      "apps/web/src/domains/creator/brush-lab/StudioBrushProductCataloguePanel.tsx",
+      "apps/web/src/domains/creator/brush/stroke-sandbox/StudioBrushProductCataloguePanel.tsx",
     );
     expect(cataloguePanelSource).not.toContain("시작 브러시 48종");
     expect(cataloguePanelSource).not.toContain("48종 보기");

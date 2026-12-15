@@ -4,7 +4,7 @@ import {
   analyzeStudioWebtoonQuality,
   placeStudioBalloon,
   synchronizeStudioDialogueBalloon,
-} from "../studio-webtoon-quality";
+} from "../workspace/webtoon-quality";
 
 describe("Studio webtoon quality engine", () => {
   it("flags mobile readability and scene rhythm problems without modifying art", () => {

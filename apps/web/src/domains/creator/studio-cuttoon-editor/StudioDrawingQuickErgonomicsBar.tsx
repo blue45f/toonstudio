@@ -1,6 +1,6 @@
 import { STUDIO_ERASER_PRESETS, studioEraserDisplayName } from "../brush/studio-eraser-presets";
 import { studioBrushDisplayName } from "../brush/studio-brush-discovery";
-import { resolveStudioBrushPresetOperation } from "../studio-brush";
+import { resolveStudioBrushPresetOperation } from "../brush/brush";
 import {
   PRESSURE_CURVE_PRESETS,
   type PressureCurveControlPoints,
@@ -20,9 +20,9 @@ import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 
 import { studioUiDensityAllows, type StudioUiDensityMode } from "../studio-ui-density";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
-import { StudioToolArtwork } from "../studio-tool-art/StudioToolArtwork";
-import { normalizeHexColor } from "../studio-color-utils";
-import { cycleStudioStabilizerStrength } from "../studio-pro-draw-prefs";
+import { StudioToolArtwork } from "../tool-artwork/StudioToolArtwork";
+import { normalizeHexColor } from "../color/color-utils";
+import { cycleStudioStabilizerStrength } from "../workspace/draw-prefs";
 import { drawingCommandShortcut, type DrawingCommandSettings } from "./studio-drawing-command-shortcut";
 import { StudioRadialQuickDialTriggerAndHost } from "../shortcuts/StudioRadialQuickDialTriggerAndHost";
 import { useStudioDrawingClarity } from "./StudioDrawingClarityContext";

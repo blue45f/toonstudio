@@ -21,7 +21,7 @@ import {
   type StudioLayerLiftWorkflowSession,
 } from "./studio-layer-lift-workflow";
 
-import type { StudioEditorMutationTicket } from "../studio-editor-scope";
+import type { StudioEditorMutationTicket } from "../workspace/editor-scope";
 import type { El } from "../studio-element-model";
 import type {
   StudioLayerLiftSourceSnapshotSuccess,

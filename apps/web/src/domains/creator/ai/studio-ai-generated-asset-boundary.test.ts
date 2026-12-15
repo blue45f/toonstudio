@@ -13,7 +13,7 @@ const sourceFiles = [
   ts.createSourceFile(fileUrl.pathname, source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX),
   ...[
     new URL("./studio-scenario-image-generation.ts", import.meta.url),
-    new URL("../studio-cuttoon-edit/studio-image-ai-executors.ts", import.meta.url),
+    new URL("../cuttoon-edit/studio-image-ai-executors.ts", import.meta.url),
   ].map((url) =>
     ts.createSourceFile(url.pathname, readFileSync(url, "utf8"), ts.ScriptTarget.Latest, true, ts.ScriptKind.TS)
   ),

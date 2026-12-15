@@ -3,7 +3,7 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { StrictMode } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
-import type { StudioShared3dCharacterRuntimeStatus } from "../studio-shared-3d-scene-bridge";
+import type { StudioShared3dCharacterRuntimeStatus } from "../workspace/shared-3d-scene-bridge";
 import { StudioStageCastArrival } from "./StudioStageCastArrival";
 import { placeStageGuests } from "./studio-stage-guest-placement";
 

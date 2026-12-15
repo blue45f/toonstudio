@@ -26,15 +26,15 @@ import {
   buildCreatorReaderManagementHref,
   buildCreatorPublicReaderPreviewHref,
   resolveCreatorReaderPreviewMode,
-} from "./creator-public-reader-preview";
-import { SERIES_STATUS_LABEL } from "./creator-community-utils";
+} from "./workspace/creator-public-reader-preview";
+import { SERIES_STATUS_LABEL } from "./workspace/creator-community-utils";
 import { frozenStatus3Text } from "./studio-authoring-tools-status-i18n";
-import { resolveCreatorPublicationReaderPolicy } from "./creator-publication-reader";
-import { useCreatorPublicationPageMeta } from "./creator-publication-page-meta";
+import { resolveCreatorPublicationReaderPolicy } from "./workspace/creator-publication-reader";
+import { useCreatorPublicationPageMeta } from "./workspace/creator-publication-page-meta";
 import {
   CREATOR_COMMUNITY_KIND_LABEL,
   CREATOR_COMMUNITY_PROVENANCE_LABEL,
-} from "./creator-community-labels";
+} from "./workspace/creator-community-labels";
 import {
   CreatorCommunityPublicationPanel,
   CreatorWorkReportControl,
@@ -55,12 +55,12 @@ import {
   showcaseGalleryHref,
 } from "./publishing/showcase-links";
 import { buildStudioHref } from "./creator-studio-links";
-import { confirmStudioDestructiveAction } from "./studio-destructive-action-preview";
-import { studioDeleteWorkRequest } from "./studio-destructive-command-catalog";
-import { readWorkFx } from "./studio-motion-fx";
-import { StudioDestructiveConfirmHost } from "./StudioDestructiveConfirmHost";
+import { confirmStudioDestructiveAction } from "./workspace/destructive-action-preview";
+import { studioDeleteWorkRequest } from "./workspace/destructive-command-catalog";
+import { readWorkFx } from "./timeline/motion-fx";
+import { StudioDestructiveConfirmHost } from "./workspace/StudioDestructiveConfirmHost";
 import { WorkFxPanel } from "./WorkFxPanel";
-import { spatialShowcaseObjects } from "./spatial-showcase-placement";
+import { spatialShowcaseObjects } from "./workspace/spatial-showcase-placement";
 import { downloadCreateWorkMetadataCsv } from "./publishing/create-work-csv";
 
 import { CoverImage } from "@/shared/components/cover-image";

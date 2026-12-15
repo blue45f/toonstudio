@@ -13,7 +13,7 @@ import {
   type PendingStudioScriptSeedPayload,
   type SparkToFreshIdeasHandoffPacket,
   type StoryboardCutCountOption,
-} from "@/domains/creator/public/fresh-ideas-bridges";
+} from "@/domains/creator/public/editorial-remix-bridges";
 import type { StoryField } from "@/shared/lib/creator-resources";
 
 export type { StoryboardCutCountOption };

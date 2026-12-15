@@ -1,14 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 
-import type { FreshIdeasThreeCutStoryboardPacket } from "../fresh-ideas/fresh-ideas-storyboard-seed-packet";
+import type { FreshIdeasThreeCutStoryboardPacket } from "../editorial-remix/storyboard/cut-seed-packet";
 import {
   STUDIO_PENDING_MOTION_TIMELINE_SEED_EVENT,
   buildCelFrameBeatPlanFromMotionSeed,
   buildCelFrameSoundtrackBeatPlan,
   peekPendingMotionTimelineSeed,
   type PendingMotionTimelineSeedPayload,
-} from "../fresh-ideas/fresh-ideas-timeline-audio-bridge";
-import { playMotionSfxCues } from "../motion-webtoon/motion-webtoon-sfx-player";
+} from "../editorial-remix/storyboard/cel-soundtrack-beats";
 import {
   createFrameSoundtrack,
   frameIndexForSoundtrackTime,
@@ -16,7 +15,16 @@ import {
 } from "./studio-frame-soundtrack";
 import { sampleSoundtrackBeatDucking } from "./studio-soundtrack-ducking";
 
-import type { StudioAnimFrame } from "../studio-frame-animation";
+import type { StudioAnimFrame } from "../timeline/frame-animation";
+
+function triggerMotionSfxLazy(
+  cues: readonly { readonly kind: NonNullable<ReturnType<typeof sampleSoundtrackBeatDucking>["sfxKind"]>; readonly atSeconds: number }[],
+  gain: number,
+): void {
+  void import("../motion-webtoon/motion-webtoon-sfx-player")
+    .then((m) => m.playMotionSfxCues(cues, gain))
+    .catch(() => undefined);
+}
 
 export function StudioFrameSoundtrackBar({
   frames,
@@ -107,7 +115,7 @@ export function StudioFrameSoundtrackBar({
         !firedBeatSfxKeysRef.current.has(duckSample.triggerSfxKey)
       ) {
         firedBeatSfxKeysRef.current.add(duckSample.triggerSfxKey);
-        playMotionSfxCues([{ kind: duckSample.sfxKind, atSeconds: 0 }], 0.38);
+        triggerMotionSfxLazy([{ kind: duckSample.sfxKind, atSeconds: 0 }], 0.38);
       }
     };
     void audio.play().then(() => setPlaying(true)).catch(() => setNotice("이 브라우저에서 소리를 재생하지 못했어요."));
@@ -241,7 +249,7 @@ export function StudioFrameSoundtrackBar({
                 const sfxCues = fiveLensBeatPlan.beatMarkers
                   .filter((m) => Boolean(m.sfxKind))
                   .map((m) => ({ kind: m.sfxKind!, atSeconds: m.atMs / 1000 }));
-                if (sfxCues.length > 0) playMotionSfxCues(sfxCues, 0.35);
+                if (sfxCues.length > 0) triggerMotionSfxLazy(sfxCues, 0.35);
               }
               setNotice(
                 `5-Lens 박자 홀드 제안(${fiveLensBeatPlan.recommendedFrameDurationsMs.map((ms) => `${ms}ms`).join(", ")})을 준비했어요.`,

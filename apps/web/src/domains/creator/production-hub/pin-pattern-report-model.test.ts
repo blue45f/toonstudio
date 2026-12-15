@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import type { StudioCommentsDocument, StudioCommentThread } from "../studio-comments";
+import type { StudioCommentsDocument, StudioCommentThread } from "../review/comments";
 import {
   buildPinPatternPlaybookCard,
   buildPinPatternQcChecks,

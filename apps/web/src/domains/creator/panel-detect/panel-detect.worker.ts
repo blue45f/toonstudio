@@ -21,7 +21,7 @@ function prewarmWorkflowKernels(): Promise<void> | null {
     typeof location !== "undefined"
     && (location.protocol === "http:" || location.protocol === "https:" || location.protocol === "blob:");
   if (typeof fetch !== "function" || !hasHttpLocation) return null;
-  prewarmPromise = import("../wasm64-runtime-bridge/workflow-kernels-wasm64-loader")
+  prewarmPromise = import("../wasm64/runtime-bridge/workflow-kernels-wasm64-loader")
     .then((mod) => mod.warmWorkflowKernelsRuntime())
     .then(() => undefined)
     .catch(() => undefined);

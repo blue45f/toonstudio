@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { mergeSeededDialoguePagesIntoLiveCanvasPages } from "../studio-cuttoon-editor/studio-seeded-canvas-pages-merge";
-import type { PageState } from "../studio-page-state";
+import type { PageState } from "../project/page-state";
 import {
   autoApplyLightingAtmosphereInPages,
   computeWcagContrastRatio,

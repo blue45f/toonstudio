@@ -32,7 +32,7 @@ export const COMPETITOR_ROWS_ENGINES: readonly EngineeringMapRow[] = [
       "Conclusion: top candidate for putting splat backgrounds into the existing Three scene without a second general engine. Adopted: installed as a dependency and used only as a bounded reference viewer, never the canonical 3D renderer.",
     ),
     overlap: t("스플랫 참고 뷰어(splat-reference-runtime).", "The splat reference viewer (splat-reference-runtime)."),
-    evidence: [TOPOLOGY, `${CREATOR}/scene3d/specialists/splat-reference-runtime.ts`, "package.json"],
+    evidence: [TOPOLOGY, `${CREATOR}/scene-3d/core-runtime/specialists/splat-reference-runtime.ts`, "package.json"],
   }),
   row({
     id: "google-filament",

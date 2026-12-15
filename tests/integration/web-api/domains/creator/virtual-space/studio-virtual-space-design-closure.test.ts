@@ -29,12 +29,12 @@ describe("Virtual Studio all-pages design closure", () => {
   it("retains durable production workflows instead of treating links as completion", () => {
     for (const path of [
       "apps/web/src/domains/creator/work-session/StudioSessionWorkflowPanel.tsx",
-      "apps/web/src/domains/creator/review-task-completion/StudioReviewTaskCompletion.tsx",
+      "apps/web/src/domains/creator/review/task-completion/StudioReviewTaskCompletion.tsx",
       "apps/web/src/domains/creator/handoff-envelope/StudioHandoffEnvelope.tsx",
       "apps/web/src/domains/creator/StudioUnifiedAssetWorkspace.tsx",
       "apps/web/src/domains/creator/work-session/StudioSessionEvidencePanel.tsx",
-      "apps/web/src/domains/creator/review-share/StudioPinnedReviewShowcasePage.tsx",
-      "apps/web/src/domains/creator/spatial-showcase-placement.ts",
+      "apps/web/src/domains/creator/review/share/StudioPinnedReviewShowcasePage.tsx",
+      "apps/web/src/domains/creator/workspace/spatial-showcase-placement.ts",
     ]) required(path);
   });
 

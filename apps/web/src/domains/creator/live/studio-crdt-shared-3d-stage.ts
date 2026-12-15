@@ -7,7 +7,7 @@ import {
   type StudioShared3dStageEntry,
   type StudioShared3dStagePersistedState,
   type StudioShared3dStageVisibilityReceipt,
-} from "../studio-shared-3d-stage-collection";
+} from "../workspace/shared-3d-stage-collection";
 
 import { MAX_ID_LENGTH } from "./studio-crdt-document-constants";
 import { assertId, exactText } from "./studio-crdt-document-helpers";

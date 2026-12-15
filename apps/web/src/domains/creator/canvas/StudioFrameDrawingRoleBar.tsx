@@ -1,4 +1,4 @@
-import { readFrameDrawingRole, toggleFrameDrawingRole, type StudioAnimFrame, type StudioFrameDrawingRole } from "../studio-frame-animation";
+import { readFrameDrawingRole, toggleFrameDrawingRole, type StudioAnimFrame, type StudioFrameDrawingRole } from "../timeline/frame-animation";
 
 import { cn } from "@/shared/lib/utils";
 

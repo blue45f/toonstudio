@@ -6,7 +6,7 @@ import {
   StudioCodecLegalProfileError,
   studioWebmCodecLegalProfile,
   validateStudioCodecLegalProfile,
-} from "../studio-codec-legal-profile";
+} from "../workspace/codec-legal-profile";
 
 describe("Studio codec capability/distribution profile", () => {
   it.each([

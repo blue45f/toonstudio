@@ -15,18 +15,18 @@ import {
 import {
   getCharacterDocumentV3Repository,
   type CharacterDocumentV3Repository,
-} from "../document/character-document-v3-repository";
+} from "../document/character-document-repository";
 import {
   parseCharacterDocumentV3,
   serializeCharacterDocumentV3,
   type CharacterDocumentV3,
-} from "../document/character-document-v3";
+} from "../document/character-document-document";
 import { createCharacterPlacementSession, readCharacterPlacementContext, type CharacterPlacementScene } from "../document/character-placement-session";
 import {
   isStudioLocalDatabaseOwnershipBusyError,
   STUDIO_LOCAL_DATABASE_OWNERSHIP_BUSY_SESSION_HINT,
   studioLocalDatabaseOwnershipBusyUserMessage,
-} from "../../studio-local-database-ownership";
+} from "../../workspace/local-database-ownership";
 
 export type CharacterAuthoringPersistenceStatus =
   | "loading"

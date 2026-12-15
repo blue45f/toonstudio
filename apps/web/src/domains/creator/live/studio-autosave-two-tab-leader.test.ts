@@ -7,7 +7,7 @@ import {
   studioAutosaveDocumentLockName,
   studioAutosaveLeadershipAllowsLocalEdit,
   type StudioAutosaveDocumentLockManagerLike,
-} from "../studio-autosave-document-leader";
+} from "../storage/autosave-document-leader";
 import {
   StudioAutosaveDocumentBusyError,
   StudioAutosaveDurabilityError,
@@ -18,13 +18,13 @@ import {
   studioAutosaveDocumentBusy,
   withStudioAutosaveDocumentLeadership,
   type StudioAutosaveOpfsJournalPort,
-} from "../studio-autosave-opfs-session";
+} from "../storage/autosave-opfs-session";
 import {
   StudioOpfsRecoveryJournalError,
   type StudioOpfsRecoveryEntry,
   type StudioOpfsRecoveryScan,
   type StudioOpfsRecoveryWriterLease,
-} from "../studio-opfs-recovery-journal";
+} from "../storage/opfs-recovery-journal";
 
 import type {
   StudioAutosavePayload,
@@ -33,7 +33,7 @@ import type {
 import type {
   StudioAutosaveSqlitePort,
   StudioAutosaveSqliteReadResult,
-} from "../studio-autosave-sqlite-store";
+} from "../storage/autosave-sqlite-store";
 
 const AUTOSAVE_KEY = "toonstudio-studio-autosave:v12:guest:new";
 const DOCUMENT_ID = "autosave-two-tab-document";
@@ -688,7 +688,7 @@ describe("two-tab autosave persistence", () => {
       const recovered = await nextSession.readLatest();
       expect(strokeIdsOf(recovered?.state === "snapshot" ? recovered.payload : null))
         .toEqual(["current-leader"]);
-      const { withStudioAutosaveDocumentLeadership } = await import("../studio-autosave-opfs-session");
+      const { withStudioAutosaveDocumentLeadership } = await import("../storage/autosave-opfs-session");
       expect(withStudioAutosaveDocumentLeadership(sqlite, oldLease)).toBeNull();
       expect(oldLease.role).toBe("follower");
       expect(await oldLease.waitForLeadership({ timeoutMs: 0 })).toBe(false);

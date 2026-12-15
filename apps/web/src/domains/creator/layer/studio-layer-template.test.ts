@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { hasContiguousLayerGroups } from "../studio-layers";
+import { hasContiguousLayerGroups } from "./layers";
 
 import {
   BUILTIN_STUDIO_LAYER_TEMPLATES,

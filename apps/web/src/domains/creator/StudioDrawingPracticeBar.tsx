@@ -18,7 +18,7 @@ import { useEffect, useRef, useState } from "react";
 import type {
   StudioDrawingPracticeDocument,
   StudioDrawingPracticeView,
-} from "./studio-drawing-practice-document";
+} from "./drawing/drawing-practice-document";
 
 export type StudioDrawingPracticeSourceState = "loading" | "ready" | "missing";
 

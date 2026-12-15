@@ -8,7 +8,7 @@
 | --- | --- |
 | 기획·콘티 | 로컬 대본 분할과 말풍선 배치가 원문을 사용한다. 코믹 디렉터는 승인한 컷을 유지하고 선택한 빈 컷을 제작한다. 브라우저 검증에는 이미지 공급자 대역을 사용했다. [기능별 실행 근거](ai-assist-verification-2026-11-27.md) |
 | 캐릭터·채색 | 캐릭터 셰이퍼는 기기 안에서 사진 포즈와 팔레트를 처리하고 레이어 PSD를 내보낸다. 채색기는 작품 맥락과 색 지시를 조합한다. 채색 패널의 참고 이미지 첨부와 부분 재채색은 요청을 구성하는 단계까지 구현돼 있다. [셰이퍼](../studio/character-shaper.md) · [채색 패널](../../apps/web/src/domains/creator/ai/StudioAiColorizeExtras.tsx) · [부분 재시도](../../apps/web/src/domains/creator/ai/studio-ai-partial-retry.ts) |
-| 번역·마감·협업 | 화자가 지정된 대사는 인물 카드의 호칭과 고정어를 번역 문맥으로 삼는다. 컷 검수 건은 대상 노드와 검토한 내용의 해시를 보관한다. 에셋별 권리 목록과 음성 사용 동의 조건을 다루는 코드도 있다. [번역 문맥](../../apps/web/src/domains/creator/lettering/studio-translation-card-context.ts) · [컷 검수](../../apps/web/src/domains/creator/planning/studio-story-living-spec-review.ts) · [권리 목록](../../apps/web/src/domains/creator/studio-rights-bom-provenance.ts) · [음성 동의](../../apps/web/src/domains/creator/export/studio-voice-synthesis-consent-ledger.ts) |
+| 번역·마감·협업 | 화자가 지정된 대사는 인물 카드의 호칭과 고정어를 번역 문맥으로 삼는다. 컷 검수 건은 대상 노드와 검토한 내용의 해시를 보관한다. 에셋별 권리 목록과 음성 사용 동의 조건을 다루는 코드도 있다. [번역 문맥](../../apps/web/src/domains/creator/lettering/studio-translation-card-context.ts) · [컷 검수](../../apps/web/src/domains/creator/planning/studio-story-living-spec-review.ts) · [권리 목록](../../apps/web/src/domains/creator/publishing/rights-bom-provenance.ts) · [음성 동의](../../apps/web/src/domains/creator/export/studio-voice-synthesis-consent-ledger.ts) |
 
 ## 경쟁 제품에서 작가가 조절할 수 있는 것 · current
 

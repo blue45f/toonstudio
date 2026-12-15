@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { createInitialStudioProjectDiagnosticSource } from "../studio-project-diagnostic-source-defaults";
-import { diagnoseStudioProject, validateStudioProjectDiagnosticSource } from "../studio-project-diagnostics";
+import { createInitialStudioProjectDiagnosticSource } from "../project/project-diagnostic-source-defaults";
+import { diagnoseStudioProject, validateStudioProjectDiagnosticSource } from "../project/project-diagnostics";
 
 describe("initial Studio project diagnostics", () => {
   it("creates a valid conservative diagnostic source for a new project", () => {

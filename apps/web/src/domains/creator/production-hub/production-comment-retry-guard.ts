@@ -10,7 +10,7 @@ import {
   type StudioReviewSession,
   type StudioReviewThread,
   type StudioReviewThreadKind,
-} from "../studio-review-workflow";
+} from "../review/review-workflow";
 import { cutScope, uniqueId } from "./production-concurrent-review-guard";
 
 export interface CommentRetryAttempt {

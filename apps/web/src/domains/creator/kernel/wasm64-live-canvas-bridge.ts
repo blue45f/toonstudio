@@ -8,15 +8,15 @@
  * 3) `rasterizeMaterialBrushMarksWithWasm64`: 머티리얼 브러시 댑을 `256×256` Wasm64 더티 타일에 직결.
  */
 
-import type { CspReaFilterId, CspReaFilterParamMap } from "../filter/csp-rea/csp-rea-filter-descriptors";
-import { buildCspToneCurveLut, type CspGradientMapStop, type CspLevelChannelSpec } from "../filter/csp-rea/csp-rea-tonal-corrections";
+import type { CspReaFilterId, CspReaFilterParamMap } from "../filter/illustration-filters/illustration-rea-filter-descriptors";
+import { buildCspToneCurveLut, type CspGradientMapStop, type CspLevelChannelSpec } from "../filter/illustration-filters/illustration-rea-tonal-corrections";
 
 import {
   extractHighFreqStylusSamples,
   type HighFreqStylusBatch,
   type HighFreqStylusSample,
   type StylusPointerEventLike,
-} from "./chrome-nextgen-adapters";
+} from "./chrome-modern-adapters";
 import { clampByte } from "./wasm64-raster-fallback";
 import {
   createWasm64RasterEngine, WASM64_WEB_MAX_PAGES,

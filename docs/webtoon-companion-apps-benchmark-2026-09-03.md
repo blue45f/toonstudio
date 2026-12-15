@@ -133,8 +133,8 @@
 | `src/domains/creator/assistant/webtoon-focus-timer.ts` | 6단계 공정별 포모도로 및 마감 타이머 | `webtoon-focus-timer.test.ts` (6) |
 | `src/domains/creator/assistant/webtoon-croquis-pose-guide.ts` | 인터벌 크로키 트레이닝 및 4대 원근 앵글 가이드 | `webtoon-croquis-pose-guide.test.ts` (3) |
 | `src/domains/creator/assistant/StudioWebtoonAssistantModal.tsx` | 6개 탭을 갖춘 스튜디오 통합 모달 UI | `StudioWebtoonAssistantModal.test.tsx` (18) |
-| `src/domains/creator/StudioCompanionAssistantDisplay.tsx` | 다중 모니터 및 태블릿 컴패니언 윈도우 지원 UI | `StudioCompanionAssistantDisplay.test.tsx` (19) |
-| `src/domains/creator/studio-main-menu-items-production.ts` | 스튜디오 메인 메뉴(Production ▸ 웹툰 창작 보조 센터…) 연동 | 전용 테스트 없음. `studio-main-menu-groups.test.ts` (14)가 메뉴 인벤토리로 커버 |
+| `src/domains/creator/workspace/StudioCompanionAssistantDisplay.tsx` | 다중 모니터 및 태블릿 컴패니언 윈도우 지원 UI | `StudioCompanionAssistantDisplay.test.tsx` (19) |
+| `src/domains/creator/workspace/main-menu-items-production.ts` | 스튜디오 메인 메뉴(Production ▸ 웹툰 창작 보조 센터…) 연동 | 전용 테스트 없음. `studio-main-menu-groups.test.ts` (14)가 메뉴 인벤토리로 커버 |
 | `src/domains/creator/StudioToolsCompanionPage.tsx` | 컴패니언 윈도우 모드 탭에 `assistant` 추가 | `StudioToolsCompanionPage.test.tsx` (46) |
 | `src/domains/creator/StudioCuttoonEditorHost.tsx` | 메인 캔버스 최상위 워크벤치 모달 렌더링 결합 | 전용 테스트 없음. 다수의 `*-boundary.test.ts`가 부분적으로 커버 |
 
@@ -153,7 +153,7 @@ npx vitest run \
   src/domains/creator/assistant/webtoon-focus-timer.test.ts \
   src/domains/creator/assistant/webtoon-croquis-pose-guide.test.ts \
   src/domains/creator/assistant/StudioWebtoonAssistantModal.test.tsx \
-  src/domains/creator/StudioCompanionAssistantDisplay.test.tsx
+  src/domains/creator/workspace/StudioCompanionAssistantDisplay.test.tsx
 → Test Files  8 passed (8)   Tests  99 passed (99)
 ```
 

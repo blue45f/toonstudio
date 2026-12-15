@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { StudioCommentThreadPopover } from "./StudioCommentThreadPopover";
 
-import type { StudioCommentReply, StudioCommentThread } from "./studio-comments";
+import type { StudioCommentReply, StudioCommentThread } from "./review/comments";
 import type { ComponentProps } from "react";
 
 const CREATED_AT = "2026-07-22T04:00:00.000Z";

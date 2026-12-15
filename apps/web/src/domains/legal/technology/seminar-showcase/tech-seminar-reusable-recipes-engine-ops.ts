@@ -71,7 +71,7 @@ export const SEMINAR_RECIPES_ENGINE_AND_OPS: readonly TechSeminarReusableRecipe[
     codeExcerpt: {
       title: "SQLite-WASM 단일 opfs-sahpool 로더 + fflate 결정적 ZIP 번들러",
       language: "ts",
-      sourcePath: "apps/web/src/domains/creator/studio-local-database-worker-sqlite-loader.ts",
+      sourcePath: "apps/web/src/domains/creator/workspace/local-database-worker-sqlite-loader.ts",
       code: `export async function loadStudioLocalDatabaseWorkerSqlite(
   options: StudioLocalDatabaseWorkerSqliteLoaderOptions = {},
 ): Promise<StudioSqliteApiHandle> {
@@ -96,18 +96,18 @@ export const SEMINAR_RECIPES_ENGINE_AND_OPS: readonly TechSeminarReusableRecipe[
   }
 }
 
-// apps/web/src/domains/creator/delivery-pack/delivery-pack-bundler.ts
+// apps/web/src/domains/creator/publishing/delivery-archive/delivery-pack-bundler.ts
 const STORE_ONLY_EXTENSION = /\\.(?:jpe?g|png|webp|gif|zip)$/iu;
 const ZIP_FIXED_MTIME = new Date(Date.UTC(2026, 0, 1));
 // 이미 압축된 이미지는 level: 0(STORE)로 묶어 CPU 낭비를 없애고, 고정 mtime으로 결정적 해시를 보장한다.
 zippable[zipPath] = [data, { level: STORE_ONLY_EXTENSION.test(zipPath) ? 0 : 6, mtime: ZIP_FIXED_MTIME }];`,
     },
     repoEvidencePaths: [
-      "apps/web/src/domains/creator/studio-local-database-worker-sqlite-loader.ts",
+      "apps/web/src/domains/creator/workspace/local-database-worker-sqlite-loader.ts",
       "apps/web/src/domains/creator/bg3d/studio-bg3d-multipass-psd.ts",
       "apps/web/src/domains/creator/bg3d/studio-bg3d-physics.worker.ts",
       "apps/web/src/domains/creator/bg3d/studio-bg3d-shared-vrm-runtime.ts",
-      "apps/web/src/domains/creator/delivery-pack/delivery-pack-bundler.ts",
+      "apps/web/src/domains/creator/publishing/delivery-archive/delivery-pack-bundler.ts",
     ],
     adoptionSteps: [
       {

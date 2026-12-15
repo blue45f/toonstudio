@@ -5,7 +5,7 @@ import { planStudioCrdtBg3dBundleDiff } from "./studio-crdt-bg3d-bundle-refs";
 import {
   migrateStudioShared3dStageCollectionDocument,
   studioShared3dStageVisibilityOverlayElementIds,
-} from "../studio-shared-3d-stage-collection";
+} from "../workspace/shared-3d-stage-collection";
 
 import {
   studioLayerGroupToCrdtGroup,

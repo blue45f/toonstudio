@@ -9,7 +9,7 @@ import { useT } from "@/shared/lib/i18n";
 import { lazyRetry } from "@/shared/lib/lazy-retry";
 
 const StudioProductionHubPage = lazyRetry(
-  () => import("../../studio-production/StudioProductionHubPage").then((module) => ({
+  () => import("../../production-workflow/StudioProductionHubPage").then((module) => ({
     default: module.StudioProductionHubPage,
   })),
   "StudioProductionHubPage",

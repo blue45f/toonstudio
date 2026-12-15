@@ -1,4 +1,4 @@
-import { STABILIZER_MAX } from "../studio-brush";
+import { STABILIZER_MAX } from "./brush";
 
 import {
   STUDIO_STROKE_POSTPROCESS_MAX_COORDINATE_BYTES,

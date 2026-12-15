@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { vi } from "vitest";
-import { createStudioOpfsAssetStore } from "../../../studio-opfs-asset-store";
+import { createStudioOpfsAssetStore } from "../../../storage/opfs-asset-store";
 import { createStudioOpfsMemoryFileSystem } from "../../../studio-opfs-filesystem";
 import type { CreativeJobMetadataStore, CreativeJobStorageDependencies } from "../creative-job-storage";
 import { creativeJobHeadSchema, creativeJobRevisionSchema, creativeJobScopeKey, type CreativeJobRevision, type CreativeJobGuard } from "../creative-job-storage-model";

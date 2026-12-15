@@ -452,7 +452,7 @@
       "evidenceId": "ev_77a9ec27a1ec44e95c3d152bb78cc0846cc8efdbdf0b256a059d480e89263d6a",
       "parentEvidenceId": "ev_06bb3baf8cbc5cf50876e097085f74e69e7ae92a83c5a69777b7bfe9c3910c74",
       "artifactSha256": "fc7d5dc607919781cdd292edf4395a004b89c3f5f7ab71e18214b09cb9cf21b4",
-      "targetPath": "apps/web/src/domains/creator/character-shaper",
+      "targetPath": "apps/web/src/domains/creator/character-platform/sculpt-workspace",
       "counts": {
         "input_path": "/Users/hjunkim/WebstormProjects/toonstudio/apps/web/src/domains/creator/character-shaper",
         "format": "directory",
@@ -668,7 +668,7 @@
       "evidenceId": "ev_20a356a690f6389de08d9fb7afbf1f1f8491553a428c3b1968fe2b15ffbf47c8",
       "parentEvidenceId": "ev_ccb30299dc06f2516923438bb69ab594826473e0559929cd2e27696f8a0457f5",
       "artifactSha256": "0e9fe5067ab6f185e4d03a3358ead76045213dea736f2d39a3b224e00a4d4aac",
-      "targetPath": "apps/web/src/domains/creator/comipo",
+      "targetPath": "apps/web/src/domains/creator/quick-comic-stamps",
       "counts": {
         "input_path": "/Users/hjunkim/WebstormProjects/toonstudio/apps/web/src/domains/creator/comipo",
         "format": "directory",

@@ -3,8 +3,8 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { createStudioCompanionReviewProjection } from "../studio-companion-review-projection";
-import { StudioCompanionReviewConsole } from "../StudioCompanionReviewConsole";
+import { createStudioCompanionReviewProjection } from "../workspace/companion-review-projection";
+import { StudioCompanionReviewConsole } from "../workspace/StudioCompanionReviewConsole";
 
 import { useI18n } from "@/shared/lib/i18n";
 

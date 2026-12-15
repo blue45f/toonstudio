@@ -10,7 +10,7 @@
  * (`createStudioIntentLazyLoader` 계약). 화면은 실패를 `다시 시도` 버튼으로 이어 준다.
  */
 
-import { createStudioIntentLazyLoader } from "../studio-intent-lazy-loader";
+import { createStudioIntentLazyLoader } from "../workspace/intent-lazy-loader";
 
 import { poseCandidatesFromPresets, type CutPoseCandidate } from "./webtoon-cut-pose-suggestion";
 

@@ -5,7 +5,7 @@ import Link from "@/shared/navigation/router-link";
 import { Button } from "@/shared/components/ui/button";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { studioVirtualSpaceReviewHref } from "../virtual-space/studio-virtual-space-review-invitation";
-import { studioProjectSectionPath } from "../studio-route-registry";
+import { studioProjectSectionPath } from "../workspace/route-registry";
 import { useStudioHandoffEnvelope } from "./use-studio-handoff-envelope";
 
 type Connection = ReturnType<typeof useStudioHandoffEnvelope>;

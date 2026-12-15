@@ -8,8 +8,8 @@ import { DEFAULT_STUDIO_BG3D_SIX_PASS_LT_SETTINGS as SETTINGS, parseStudioBg3dSi
 import { planStudioBg3dLtLayers, STUDIO_BG3D_LT_LAYER_ROLES, type StudioBg3dLtImageElementLike } from "./studio-bg3d-lt-layer-plan";
 import type { StudioBg3dSceneDocument } from "./studio-bg3d-scene-document-types";
 import type { StudioBackground3DLtLayer } from "../scene-3d/studio-3d-insert-contract";
-import { projectStudioBg3dDocumentToScene3d } from "../scene3d/studio-scene3d-bg3d-projection";
-import { createStudioScene3dVersionedCut, validateStudioScene3dShotVersionCollection } from "../scene3d/studio-scene3d-shot-versions";
+import { projectStudioBg3dDocumentToScene3d } from "../scene-3d/core-runtime/studio-scene3d-bg3d-projection";
+import { createStudioScene3dVersionedCut, validateStudioScene3dShotVersionCollection } from "../scene-3d/core-runtime/studio-scene3d-shot-versions";
 
 const PNG = "data:image/png;base64,TElORQ==";
 function sixPassScene(): StudioBg3dSceneDocument {

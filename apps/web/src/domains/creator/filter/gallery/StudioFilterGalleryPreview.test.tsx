@@ -7,8 +7,8 @@ import { StudioFilterGalleryPreview } from "./StudioFilterGalleryPreview";
 import { StudioFilterGalleryWorkerRequiredError } from "./studio-filter-gallery-engine";
 
 import type { StudioFilterGalleryPreviewProps } from "./StudioFilterGalleryPreview";
-import type { StudioImageFilterWorkerClientResult } from "../../studio-image-filter-worker-client";
-import type { StudioImageFilterWorkerRunRequest } from "../../studio-image-filter-worker-protocol";
+import type { StudioImageFilterWorkerClientResult } from "../../workspace/image-filter-worker-client";
+import type { StudioImageFilterWorkerRunRequest } from "../../workspace/image-filter-worker-protocol";
 
 import { FALLBACK_CHAIN, resolveTranslationForDisplay } from "@/shared/lib/i18n";
 
@@ -17,7 +17,7 @@ const client = vi.hoisted(() => ({
   run: vi.fn<(request: StudioImageFilterWorkerRunRequest) => Promise<StudioImageFilterWorkerClientResult>>(),
   dispose: vi.fn(),
 }));
-vi.mock("../../studio-image-filter-worker-client", () => ({ createStudioImageFilterResidentWorkerSession: client.create }));
+vi.mock("../../workspace/image-filter-worker-client", () => ({ createStudioImageFilterResidentWorkerSession: client.create }));
 
 const SOURCE = new Uint8ClampedArray([10, 20, 30, 255, 40, 50, 60, 255, 70, 80, 90, 255, 100, 110, 120, 255]);
 const SOURCE_URL = "data:image/png;base64,source";
@@ -145,7 +145,7 @@ beforeEach(async () => {
     if (!context) { context = contextFor(this); contexts.set(this, context); }
     return context;
   });
-  await import("../../studio-image-filter-worker-client");
+  await import("../../workspace/image-filter-worker-client");
 });
 
 afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals(); vi.useRealTimers(); });

@@ -4,7 +4,7 @@ import { createHash } from "node:crypto";
 import { describe, expect, it, vi } from "vitest";
 
 import { exportPageToSvg } from "../export/studio-svg-export";
-import { parseStudioProjectDocument, serializeStudioProjectDocument } from "../studio-project-document";
+import { parseStudioProjectDocument, serializeStudioProjectDocument } from "../project/project-document";
 
 import { planStudioNativeBrushDocumentReplacement, prepareStudioNativeBrushDocumentCommit } from "./studio-native-brush-document-commit";
 import { planStudioNativeBrushDocument, studioNativeBrushSourceRevision } from "./studio-native-brush-document-contract";

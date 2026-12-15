@@ -6,14 +6,14 @@ import {
   STUDIO_BRUSH_QUARANTINED_PRESET_IDS,
   isStudioBrushQuarantinedPresetId,
 } from "../brush/studio-brush-quarantine";
-import { BRUSH_PRESETS } from "../studio-brush";
+import { BRUSH_PRESETS } from "../brush/brush";
 import {
   listStudioBrushTrayItems,
   listStudioQuickBrushTrayItems,
   STUDIO_BEGINNER_BRUSH_IDS,
   STUDIO_CREATIVE_STARTER_CARDS,
   studioBrushTrayItem,
-} from "../studio-creative-ux";
+} from "../workspace/creative-ux";
 
 describe("studio creative ux", () => {
   it("orders beginner brushes first for Canva/Express-style kits", () => {

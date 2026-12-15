@@ -7,7 +7,7 @@ import { assertMotionWorkflowSubmission, motionWorkflowExportSource, motionWorkf
   motionWorkflowSourceAssetId, prepareMotionWorkflowExecution, type MotionWorkflowExecutionPreparation, type MotionWorkflowExecutionState, type MotionWorkflowJobReference } from "./motion-workflow-execution";
 import { createMotionWorkflowSubmission, verifyMotionWorkflowPreparation, type MotionWorkflowSubmissionBoundary } from "./motion-workflow-submission";
 import type { MotionWorkflowDocument } from "./motion-workflow";
-import type { StudioAsyncKeyValueStore } from "../studio-local-database";
+import type { StudioAsyncKeyValueStore } from "../workspace/local-database";
 
 vi.mock("@/platform/api", () => ({ apiPath: (path: string) => "/api" + path, api: {} }));
 vi.mock("@/domains/auth/public/session/auth-session-state", () => ({ getAuthUserId: () => "owner" }));

@@ -6,13 +6,13 @@ import { createElement, createRef, type PropsWithChildren, type ReactNode } from
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { StoryThreeDBlockingStrip } from "../planning/plotr/StoryThreeDBlockingStrip";
+import { StoryThreeDBlockingStrip } from "../planning/story-beats/StoryThreeDBlockingStrip";
 import { StudioBg3dAssistantReadinessBanner } from "./StudioBg3dAssistantReadinessBanner";
 import { StudioBg3dEditorModal } from "./StudioBg3dEditorModal";
 import { deriveStudioBg3dReadinessState } from "./studio-bg3d-readiness-state";
 import { STUDIO_BG3D_WEBGL_RECOVERY_EVENT } from "./studio-bg3d-webgl-context-recovery";
 import { StudioBg3dProductionPassSelector } from "./StudioBg3dProductionPassSelector";
-import { StudioBg3dProSuiteRuntimeContext, type StudioBg3dProductionBatchRuntime, type StudioBg3dProSuiteRuntimeValue } from "./studio-bg3d-pro-suite-runtime-context";
+import { StudioBg3dProSuiteRuntimeContext, type StudioBg3dProductionBatchRuntime, type StudioBg3dProSuiteRuntimeValue } from "./studio-bg3d-suite-runtime-context";
 import { DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT } from "./studio-bg3d-scene-document";
 import type { StudioBg3dOutputPreviewPorts } from "./studio-bg3d-output-preview";
 import { STUDIO_BG3D_SHOT_BATCH_PASS_LABELS } from "./studio-bg3d-shot-batch-pass-catalog";
@@ -25,7 +25,7 @@ import type { StudioBg3dShotBatchProgress } from "./studio-bg3d-shot-batch-expor
 vi.mock("./studio-bg3d-editor-runtime-bindings", () => ({}));
 vi.mock("./StudioBg3dEditorViewport", () => ({ StudioBg3dEditorViewport: () => <canvas data-testid="shared-viewport-canvas" /> }));
 vi.mock("./StudioBg3dEditorSidebar", () => ({ StudioBg3dEditorSidebar: () => null }));
-vi.mock("../scene3d/StudioScene3dBg3dCutPanel", () => ({
+vi.mock("../scene-3d/core-runtime/StudioScene3dBg3dCutPanel", () => ({
   StudioScene3dBg3dCutPanel: ({ host }: { host: StudioBg3dEditorModalHost }) => <div data-testid="pinned-cut-host" data-open={host.open} />,
 }));
 vi.mock("./StudioBg3dSceneAssistantWorkspace", () => ({

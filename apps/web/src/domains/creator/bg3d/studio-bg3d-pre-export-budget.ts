@@ -4,7 +4,7 @@
  * 계약을 공유한다.
  */
 
-import { measureStudioBg3dThreeMetrics } from "../studio-background-3d-model";
+import { measureStudioBg3dThreeMetrics } from "../workspace/background-3d-model";
 
 import {
   assertParsedAnimationBudgets,

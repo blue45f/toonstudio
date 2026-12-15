@@ -17,7 +17,7 @@ import { describe, expect, it } from "vitest";
 import { sha256HexPortable } from "../studio-sha256";
 
 import { StudioBrushR8GrainRegistry } from "./studio-brush-r8-grain-runtime";
-import { STUDIO_PAPER_PRESET_IDS_V1 } from "./studio-paper-media-profile-v1";
+import { STUDIO_PAPER_PRESET_IDS_V1 } from "./studio-paper-media-profile";
 import {
   bakeStudioPaperMediaR8GrainTileV1,
   encodeStudioPaperMediaR8PngV1,

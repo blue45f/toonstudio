@@ -1,4 +1,4 @@
-import { generateStudioServerFreeImage } from "../../studio-server-ai-client";
+import { generateStudioServerFreeImage } from "../../workspace/server-ai-client";
 import { STUDIO_FREE_REPAIR_CANVAS_IO, type StudioFreeRepairImageIo } from "../studio-ai-free-image-repair";
 import { captureStudioAiGeneratedAssetProvenance, finalizeStudioAiGeneratedAssetProvenance } from "../studio-ai-generated-asset-model";
 import { normalizeStudioAiDrawingLayerPixels, studioAiDrawingReferencePixels, validStudioAiDrawingRaster } from "./studio-ai-drawing-layer-pixels";

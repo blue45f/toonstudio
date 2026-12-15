@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { SFX_LEXICON_DATABASE } from "../assistant/webtoon-sfx-lexicon";
-import { SFX_OUTLINE_DIRECTION_OFFSETS, studioSfxLetteringStyle } from "../studio-sfx-lettering";
+import { SFX_OUTLINE_DIRECTION_OFFSETS, studioSfxLetteringStyle } from "../lettering/sfx-lettering";
 
 describe("studioSfxLetteringStyle", () => {
   it("글리프 색과 상하좌우·대각 완전 8방향 외곽선을 한 쌍으로 돌려준다", () => {

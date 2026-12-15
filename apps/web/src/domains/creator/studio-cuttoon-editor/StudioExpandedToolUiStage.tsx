@@ -12,12 +12,12 @@ import { useT } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
 import type { StudioAnimCanvasOverlayProps } from "../animation/StudioAnimCanvasOverlay";
 import type { StudioBg3dWallCutawayToggleProps } from "../bg3d/StudioBg3dWallCutawayToggle";
-import type { Studio3dHeadMixerPanelProps } from "../character-shaper/Studio3dHeadMixerPanel";
-import type { StudioBodyRatioMatrixPadProps } from "../character-shaper/StudioBodyRatioMatrixPad";
+import type { Studio3dHeadMixerPanelProps } from "../character-platform/sculpt-workspace/Studio3dHeadMixerPanel";
+import type { StudioBodyRatioMatrixPadProps } from "../character-platform/sculpt-workspace/StudioBodyRatioMatrixPad";
 import type { StudioCharacterInlineQuickBarProps } from "../comic/StudioCharacterInlineQuickBar";
 import type { StudioPanelKnifeControlSectionProps } from "../comic/StudioPanelKnifeControlSection";
-import type { StudioFreshIdeasV2WorkbenchCardProps } from "../fresh-ideas/StudioFreshIdeasV2WorkbenchCard";
-import type { FreshIdeasThreeCutStoryboardPacket } from "../fresh-ideas/fresh-ideas-storyboard-seed-packet";
+import type { StudioFreshIdeasV2WorkbenchCardProps } from "../editorial-remix/EditorialRemixWorkbenchCard";
+import type { FreshIdeasThreeCutStoryboardPacket } from "../editorial-remix/storyboard/cut-seed-packet";
 import type { StudioAdjustmentLayerInspectorProps } from "../layer/StudioAdjustmentLayerInspector";
 import type { StudioBlendIfPanelProps } from "../layer/StudioBlendIfPanel";
 import type { StudioParametricEmotionBubblePanelProps } from "../lettering/StudioParametricEmotionBubblePanel";
@@ -30,13 +30,13 @@ import { useStudioDocumentGuide } from "../reader-preview/StudioDocumentGuideCon
 import { requestStudioShadingAssistOpen, studioShadingAssistRouteNoticeKey } from "../shading/studio-shading-assist-open-request";
 import "../shading/studio-shading-depth-i18n";
 import type { StudioShadingLightBallOverlayProps } from "../shading/StudioShadingLightBallOverlay";
-import type { Studio3dRadialPieMenuProps } from "../studio-3d-ui/Studio3dRadialPieMenu";
-import type { StudioUnified3dStageShellProps } from "../studio-3d-ui/StudioUnified3dStageShell";
+import type { Studio3dRadialPieMenuProps } from "../scene-3d/viewport-ui/Studio3dRadialPieMenu";
+import type { StudioUnified3dStageShellProps } from "../scene-3d/viewport-ui/StudioUnified3dStageShell";
 import type { StudioOnCanvasMeshWarpOverlayProps } from "../transform/StudioOnCanvasMeshWarpOverlay";
 import type { StudioHandPoseTrianglePadProps } from "../vrm/StudioHandPoseTrianglePad";
 import type { StudioSurfaceBoundStrokeControlsProps } from "../vrm/StudioSurfaceBoundStrokeControls";
 import type { El } from "../studio-element-model";
-import type { PageState } from "../studio-page-state";
+import type { PageState } from "../project/page-state";
 import type { StudioCanvasConsistencyDockProps } from "./StudioCanvasConsistencyDock";
 import {
   buildUnderpaintingCanvasImageElements,

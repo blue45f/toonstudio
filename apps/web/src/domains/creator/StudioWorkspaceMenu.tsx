@@ -49,15 +49,15 @@ import {
   STUDIO_ICON_SIZE,
   STUDIO_ICON_STROKE,
   studioChromeIconClass,
-} from "./studio-chrome-ui";
-import { STUDIO_QUICK_ACTION_PRESENTATION } from "./studio-quick-action-presentation";
+} from "./workspace/chrome-ui";
+import { STUDIO_QUICK_ACTION_PRESENTATION } from "./workspace/quick-action-presentation";
 import { QUICK_ACTION_SLOTS } from "./studio-quick-actions";
-import { studioSearchTextMatches } from "./studio-search-text";
+import { studioSearchTextMatches } from "./workspace/search-text";
 import { frozenStatus3Text } from "./studio-authoring-tools-status-i18n";
 import {
   resolveStudioWorkspaceRecommendation,
   studioWorkspaceSearchAliases,
-} from "./studio-workspace-recommendation";
+} from "./project/workspace-recommendation";
 import {
   STUDIO_DEFAULT_WORKSPACES,
   STUDIO_PRO_COMIC_PALETTE_PRIORITY,
@@ -87,7 +87,7 @@ import {
   type StudioWorkspaceSaveResult,
   type StudioWorkspaceState,
 } from "./studio-workspaces";
-import { StudioWorkspaceRecommendation } from "./StudioWorkspaceRecommendation";
+import { StudioWorkspaceRecommendation } from "./project/StudioWorkspaceRecommendation";
 import type { CreatorRoleId } from "@/shared/lib/creator-role-contract";
 import { SwitchIndicator } from "@/shared/components/ui/switch";
 import { cn } from "@/shared/lib/utils";

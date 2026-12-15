@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 
-import { STUDIO_PROJECT_DOCUMENTS_UPDATED_EVENT } from "../studio-project-document-reader";
-import { STUDIO_PROJECT_LIBRARY_UPDATED_EVENT } from "../studio-project-library-reader";
+import { STUDIO_PROJECT_DOCUMENTS_UPDATED_EVENT } from "../project/project-document-reader";
+import { STUDIO_PROJECT_LIBRARY_UPDATED_EVENT } from "../project/project-library-reader";
 import { readStudioEpisodeDocumentTargets, selectStudioEpisodeDocumentTarget } from "./studio-episode-document-handoff";
 
 type Targets = ReturnType<typeof readStudioEpisodeDocumentTargets>;

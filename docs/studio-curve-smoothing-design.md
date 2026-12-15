@@ -1,7 +1,7 @@
 # Studio Curve Smoothing("스무딩" 노드 편집 3번째 도구) — 설계 문서
 
 > 이 문서가 다루는 범위: **새 파일 2개는 이미 작성·테스트 완료됨** —
-> `src/domains/creator/studio-curve-smoothing.ts`(순수 로직, 25개 유닛 테스트 전부 통과),
+> `src/domains/creator/workspace/curve-smoothing.ts`(순수 로직, 25개 유닛 테스트 전부 통과),
 > `src/domains/creator/studio-curve-smoothing.test.ts`.
 > 이 세션에서는 **`StudioPage.tsx`·`studio-node-edit.ts`·`StudioNodeEditPanel.tsx` 를 의도적으로
 > 건드리지 않았다**(프로젝트 규칙 — 병렬 워크플로가 같은 파일명으로 서로 다른 구현을 만드는 사고를
@@ -24,7 +24,7 @@
 
 ## 1. 새로 만든 파일 2개
 
-### 1.1 `src/domains/creator/studio-curve-smoothing.ts` (순수 로직)
+### 1.1 `src/domains/creator/workspace/curve-smoothing.ts` (순수 로직)
 
 | 구분 | export |
 |---|---|

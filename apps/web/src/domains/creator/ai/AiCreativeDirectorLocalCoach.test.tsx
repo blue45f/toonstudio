@@ -4,7 +4,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { readStudioProjectLibrary } from "../studio-project-library-store";
+import { readStudioProjectLibrary } from "../project/project-library-store";
 
 import { AiCreativeDirectorPanel } from "./AiCreativeDirectorPanel";
 
@@ -13,7 +13,7 @@ const mocks = vi.hoisted(() => ({
   complete: vi.fn(),
 }));
 
-vi.mock("../studio-server-ai-client", () => ({
+vi.mock("../workspace/server-ai-client", () => ({
   getStudioServerAiStatus: mocks.status,
   completeStudioServerText: mocks.complete,
   studioServerAiProviderLabel: (provider: string) => `label:${provider}`,

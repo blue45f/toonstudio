@@ -5,10 +5,10 @@ import {
 } from "../brush/studio-brush-alias-profile";
 import { drawLiveFreehandDraftToContext } from "../brush/studio-draw-rendering";
 import { StudioBrushCursor } from "../brush/StudioBrushCursor";
-import { StudioLiveTransformLayer } from "../StudioLiveTransformLayer";
-import { StudioLiveTransformDraftNode } from "../StudioLiveTransformDraftNode";
+import { StudioLiveTransformLayer } from "../live/StudioLiveTransformLayer";
+import { StudioLiveTransformDraftNode } from "../live/StudioLiveTransformDraftNode";
 import { CANVAS_W } from "../studio-assets";
-import { StudioDraftPreviewLayers } from "../StudioDraftPreviewLayers";
+import { StudioDraftPreviewLayers } from "../workspace/StudioDraftPreviewLayers";
 
 import { isStudioBrushCursorMode } from "./studio-canvas-cursor";
 import { StudioCanvasGuideOverlayLayers } from "./StudioCanvasGuideLayers";
@@ -25,7 +25,7 @@ import type {
 } from "./StudioCanvasViewportTypes";
 import type Konva from "konva";
 import type { StudioPaperSurfaceSettings } from "../brush/studio-paper-granulation-runtime";
-import type { StudioLiveTransformDraftStore } from "../studio-live-transform-draft-store";
+import type { StudioLiveTransformDraftStore } from "../live/live-transform-draft-store";
 
 export interface StudioCanvasViewportToolLayersProps {
   activeSurfaceReviewLocked: StudioCanvasViewportProps["activeSurfaceReviewLocked"];

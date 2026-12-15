@@ -7,8 +7,8 @@
  * the planned renders and re-run validation with the resulting dimensions and byte sizes.
  */
 
-import { normalizeText } from "./publish-package/primitives";
-import type { StudioPublishPackageRights } from "./publish-package/rights";
+import { normalizeText } from "./publishing/release-package/primitives";
+import type { StudioPublishPackageRights } from "./publishing/release-package/rights";
 import {
   DEFAULT_STUDIO_PUBLISH_PACKAGE_SETTINGS,
   normalizeStudioPublishPackageSettings,
@@ -28,8 +28,8 @@ import {
   type StudioPublishPackageImageMimeType,
   type StudioPublishPackageSettings,
   type StudioPublishThumbnailSlot,
-} from "./publish-package/settings";
-import { StudioPublishPackageError, type StudioPublishPackageErrorCode } from "./studio-publish-package-error";
+} from "./publishing/release-package/settings";
+import { StudioPublishPackageError, type StudioPublishPackageErrorCode } from "./publishing/publish-package-error";
 import { formatNumber } from "@toonstudio/core/format";
 
 export {

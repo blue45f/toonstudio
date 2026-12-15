@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { studioHighBitSrgbToLinear } from "../studio-highbit-transfer";
+import { studioHighBitSrgbToLinear } from "../workspace/highbit-transfer";
 
 import {
   adaptLoweredStudioCanonicalBrushWebGpuDabs,
@@ -24,7 +24,7 @@ import type {
   LoweredStudioCanonicalBrushWebGpuDabs,
   StudioCanonicalBrushWebGpuLoweringResult,
   StudioCanonicalWebGpuAnalyticDab,
-} from "../studio-canonical-brush-webgpu-lowering";
+} from "../brush/canonical-brush-webgpu-lowering";
 import type {
   StudioGpuDab,
   StudioGpuDabRenderUpdate,

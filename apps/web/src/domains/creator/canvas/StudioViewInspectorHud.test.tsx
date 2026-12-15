@@ -25,7 +25,7 @@ const gpuNextBridgeMock = vi.hoisted(() => ({
   formatStudioGpuNextTelemetrySummary: vi.fn(() => "WebGPU · idle 16.0ms"),
 }));
 
-vi.mock("../studio-view-inspection-store", () => ({
+vi.mock("../workspace/view-inspection-store", () => ({
   getStudioViewInspectionSnapshot: () => inspectionState.snapshot,
   subscribeStudioViewInspection: (listener: () => void) => {
     inspectionState.listeners.add(listener);
@@ -38,7 +38,7 @@ vi.mock("../studio-view-inspection-store", () => ({
   toggleStudioPixelPreview: vi.fn(),
 }));
 
-vi.mock("../render/gpu-next/gpu-next-runtime-bridge", () => ({
+vi.mock("../render/gpu-acceleration/gpu-next-runtime-bridge", () => ({
   getStudioGpuNextRuntimeHub: () => ({
     recordFrameSample: gpuNextBridgeMock.recordFrameSample,
     getDiagnosticsSnapshot: gpuNextBridgeMock.getDiagnosticsSnapshot,

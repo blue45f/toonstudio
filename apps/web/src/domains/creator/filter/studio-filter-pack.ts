@@ -18,20 +18,20 @@ import {
   normalizeStudioLensBlurOptions,
   normalizeStudioSelectiveGaussianBlurOptions,
   normalizeStudioTiltShiftBlurOptions,
-} from "../studio-advanced-blur-filters";
-import { normalizeColorToAlpha } from "../studio-color-to-alpha";
-import { hash2 } from "../studio-grain";
-import { normalizeLineArtCleanup } from "../studio-line-cleanup";
+} from "./advanced-blur-filters";
+import { normalizeColorToAlpha } from "../color/color-to-alpha";
+import { hash2 } from "../workspace/grain";
+import { normalizeLineArtCleanup } from "../workspace/line-cleanup";
 import {
   normalizeStudioDifferenceOfGaussiansOptions,
   normalizeStudioDustScratchesOptions,
   normalizeStudioTileableBlurOptions,
-} from "../studio-professional-filter-kernels";
+} from "../workspace/professional-filter-kernels";
 import {
   normalizeStudioEdgeAwareDenoiseOptions,
   normalizeStudioJpegArtifactReductionOptions,
   normalizeStudioScreentoneRemovalOptions,
-} from "../studio-tone-artifact-filter-kernels";
+} from "../workspace/tone-artifact-filter-kernels";
 
 import {
   STUDIO_FILTER_PACK_KINDS,
@@ -46,7 +46,7 @@ import {
 } from "./studio-filter-union-wave";
 
 import type { ImageFilterFields } from "../render/studio-konva-filter-fields";
-import type { StudioImageDataLike } from "../studio-filters";
+import type { StudioImageDataLike } from "./filters";
 
 // ---------------------------------------------------------------------------
 // 공통 유틸

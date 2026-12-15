@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { useApp } from "@/shared/lib/store";
 import { createEmptyStudioCharacterBible } from "../studio-character-bible";
-import { runStudioExecuteGenerateScenario } from "../studio-cuttoon-edit/studio-host-wave6-async-actions";
+import { runStudioExecuteGenerateScenario } from "../cuttoon-edit/studio-host-async-actions";
 import type { StudioComicEditorContext } from "./studio-comic-session-context";
 import "../planning/__tests__/planning-device-database";
 import { createStudioAiComicDirectorSession } from "./studio-ai-comic-director-session";

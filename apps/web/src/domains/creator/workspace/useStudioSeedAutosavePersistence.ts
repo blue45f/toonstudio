@@ -15,8 +15,8 @@ import {
  */
 async function loadDurablePorts(): Promise<StudioSeedDurablePorts> {
   const [opfs, sqliteStore] = await Promise.all([
-    import("../studio-autosave-opfs-session"),
-    import("../studio-autosave-sqlite-store"),
+    import("../storage/autosave-opfs-session"),
+    import("../storage/autosave-sqlite-store"),
   ]);
   return {
     openDocumentSession: (key) => opfs.openStudioAutosaveDocumentSession(key),

@@ -10,7 +10,7 @@ import { accessStudioSpaceRecord } from "./studio-space-device-record";
 
 const db = createSpaceDeviceRecordFixture();
 const ownership = vi.hoisted(() => ({ busy: false, reset: vi.fn(async () => { ownership.busy = false; return true; }) }));
-vi.mock("../studio-local-database-runtime", () => ({
+vi.mock("../workspace/local-database-runtime", () => ({
   acquireStudioLocalDatabase: async () => {
     if (ownership.busy) throw new Error("DedicatedWorker ownership lock failed");
     return db;

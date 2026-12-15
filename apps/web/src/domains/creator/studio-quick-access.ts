@@ -10,7 +10,7 @@
 import {
   studioSearchTextMatches,
   tokenizeStudioSearchQuery,
-} from "./studio-search-text";
+} from "./workspace/search-text";
 
 export const STUDIO_QUICK_ACCESS_VERSION = 1 as const;
 export const STUDIO_QUICK_ACCESS_MAX_SETS = 12;

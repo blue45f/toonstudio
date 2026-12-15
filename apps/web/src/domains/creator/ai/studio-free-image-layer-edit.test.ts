@@ -4,7 +4,7 @@ import { resetFreeAiRuntimeBudget } from "@/shared/ai/free-ai-runtime-budget";
 import { setUserAiConfiguration } from "@/shared/ai/user-ai-store";
 import { EMPTY_AI_CONFIGURATION } from "@/shared/ai/user-ai-types";
 
-import { STUDIO_SERVER_FREE_IMAGE_PROMPT_MAX_LENGTH } from "../studio-server-ai-client";
+import { STUDIO_SERVER_FREE_IMAGE_PROMPT_MAX_LENGTH } from "../workspace/server-ai-client";
 
 import {
   composeStudioFreeLayerExpandPrompt,

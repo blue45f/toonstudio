@@ -9,21 +9,21 @@ import { useI18n } from "@/shared/lib/i18n";
 import {
   loadCrossLabsMeasuredTelemetry,
   resetCrossLabsMeasuredTelemetry,
-} from "../character-shaper/character-lab-cross-labs-telemetry";
+} from "../character-platform/sculpt-workspace/character-lab-cross-labs-telemetry";
 import {
   deconstructFreshIdeasThesis,
   ingestFreshIdeasSources,
-} from "../fresh-ideas/fresh-ideas-ingest-deconstruct";
-import { generateFiveOrthogonalLenses } from "../fresh-ideas/fresh-ideas-lenses-engine";
+} from "../editorial-remix/lenses/source-thesis-deconstruct";
+import { generateFiveOrthogonalLenses } from "../editorial-remix/lenses/orthogonal-lenses";
 import {
   buildFreshIdeasToPaceStoryboardSync,
   publishStoryboardToPaceBoard,
   resetFreshIdeasBridgeEnvelope,
-} from "../fresh-ideas/fresh-ideas-spark-pace-bridge";
+} from "../editorial-remix/pacing/spark-pace-motion-bridge";
 import {
   buildThreeCutStoryboardSeedPacket,
   type FreshIdeasThreeCutStoryboardPacket,
-} from "../fresh-ideas/fresh-ideas-storyboard-seed-packet";
+} from "../editorial-remix/storyboard/cut-seed-packet";
 import {
   loadInboundStoryboardPacketForPoser,
   mapStoryboardCutToPoserStaging,

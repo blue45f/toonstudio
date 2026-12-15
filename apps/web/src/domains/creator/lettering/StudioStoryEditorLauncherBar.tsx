@@ -8,7 +8,7 @@ import { AudioLines, BookOpenText, Globe, ScanText } from "lucide-react";
 import { useMemo, useRef, useState, type ReactElement } from "react";
 
 import type { StudioStoryBibleNarrative } from "../planning/studio-character-profile";
-import type { StudioStoryBible } from "../studio-story-bible";
+import type { StudioStoryBible } from "../planning/story-bible";
 import { StudioDialogueBubbleFitSection } from "./StudioDialogueBubbleFitSection";
 import { StudioDialogueLengthBudgetSection } from "./StudioDialogueLengthBudgetSection";
 import { StudioDialogueVoiceSection } from "./StudioDialogueVoiceSection";

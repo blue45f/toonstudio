@@ -1,6 +1,0 @@
-export {
-  AI_HARNESS_PILLARS,
-  NEXTGEN_CHROME_API_SPECS,
-  REMOTION_PIPELINE_STEPS,
-  TECH_ARCHITECTURE_CARDS,
-} from "../nextgen-tech-showcase-data";

@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   executeStudioCodecProvider,
   parseStudioCodecProviderManifest,
-} from "../studio-codec-provider-contract";
+} from "../workspace/codec-provider-contract";
 import {
   STUDIO_FIRST_PARTY_WILL_V1_CLAIM_BOUNDARY,
   STUDIO_FIRST_PARTY_WILL_V1_CODEC_PROVIDER,
@@ -13,12 +13,12 @@ import {
   StudioFirstPartyWillV1CodecError,
   decodeStudioWillV1PathTransport,
   encodeStudioWillV1PathTransport,
-} from "../studio-first-party-will-v1-codec-provider";
+} from "../workspace/first-party-will-v1-codec-provider";
 import {
   STUDIO_WILL_V1_PATH_MEDIA_TYPE,
   STUDIO_WILL_V1_PROFILE,
   decodeStudioWillV1PathList,
-} from "../studio-will-v1-interchange";
+} from "../workspace/will-v1-interchange";
 
 const PATHS = [
   {

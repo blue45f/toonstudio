@@ -59,7 +59,7 @@
  */
 
 import { calculateContrastRatio } from "../studio-color-harmony-engine";
-import { isValidHexColor, normalizeHexColor } from "../studio-color-utils";
+import { isValidHexColor, normalizeHexColor } from "../color/color-utils";
 
 /* =====================================================================
  * §1. 입력·출력 계약

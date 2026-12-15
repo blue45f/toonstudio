@@ -31,12 +31,12 @@
  * W7 lane share one deposit authority instead of contradicting each other on one canvas.
  */
 
-import { resolveStudioBrushRenderFamily } from "../studio-brush";
+import { resolveStudioBrushRenderFamily } from "./brush";
 
 import {
   resolveStudioPaperMediumForBrushFamilyV1,
   type StudioPaperMediumV1,
-} from "./studio-paper-media-profile-v1";
+} from "./studio-paper-media-profile";
 
 /**
  * Contact-plane substrate with per-medium polarity, pressure coupling, normalized contrast and a

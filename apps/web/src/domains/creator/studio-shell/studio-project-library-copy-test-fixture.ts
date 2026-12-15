@@ -6,8 +6,8 @@ import * as localProjectCopy from "../save-first/studio-project-local-copy";
 import { importedTestPorts, importedTestSqlite } from "../save-first/studio-project-package-import-test-fixture";
 import type { StudioProjectWorkspaceSnapshotReader } from "../save-first/studio-project-workspace-snapshots";
 import { studioAutosaveKey, type StudioAutosavePayload } from "../studio-autosave";
-import { createStudioProjectDocument, readStudioProjectDocuments } from "../studio-project-document-store";
-import { createStudioProject, markStudioProjectOpened, readStudioProjectLibrary } from "../studio-project-library-store";
+import { createStudioProjectDocument, readStudioProjectDocuments } from "../project/project-document-store";
+import { createStudioProject, markStudioProjectOpened, readStudioProjectLibrary } from "../project/project-library-store";
 
 const CREATED_AT = "2026-09-12T00:00:00.000Z";
 const SOURCE_PAYLOAD: StudioAutosavePayload = {

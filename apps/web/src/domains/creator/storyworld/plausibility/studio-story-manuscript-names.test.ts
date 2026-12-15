@@ -5,7 +5,7 @@ import { writeStudioWorldLore } from "../../planning/studio-world-lore-store";
 import {
   writeStudioProjectDiagnosticSource,
   type StudioProjectDiagnosticSourceStorage,
-} from "../../studio-project-diagnostic-source-store";
+} from "../../project/project-diagnostic-source-store";
 import {
   EMPTY_MANUSCRIPT_NAME_SOURCES,
   MANUSCRIPT_NAME_SOURCE_LIMITS,

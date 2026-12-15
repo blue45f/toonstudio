@@ -12,7 +12,7 @@ import {
   consumePendingMotionTimelineSeed,
   peekPendingMotionTimelineSeed,
   type PendingMotionTimelineSeedPayload,
-} from "../fresh-ideas/fresh-ideas-timeline-audio-bridge";
+} from "../editorial-remix/storyboard/motion-timeline-bridge";
 
 import { MotionVisualDirectionPicker } from "../components/MotionAndBenchmarkVisuals";
 import { MotionWebtoonAspectSafeZoneBar } from "./MotionWebtoonAspectSafeZoneBar";

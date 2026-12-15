@@ -12,7 +12,7 @@
   포지 레지스트리(`parts-registry.json`)를 그대로 줄 수 있다. 항목의 `license`가 `original`인데 Hyper3D 출처 표에도 같은 키가 있으면 멈춘다.
 - 프리셋 어휘 32개 가운데 GLB가 없는 것은 한글 `unavailable` 사유로 선언한다.
 - 슬롯 능력은 `deriveKitCapabilities`(TS)를 node+tsx로 불러 계산한다(저장소 루트에 node_modules가 있어야 한다).
-- Hyper3D 파생 파츠의 출처는 `--hyper3d-sources <json>`(기본값 `tools/blender/character_kit/hyper3d_sources.json`이 있으면 그것)으로 준다.
+- Hyper3D 파생 파츠의 출처는 `--hyper3d-sources <json>`(기본값 `tools/blender/character_kit/rodin_3d_sources.json`이 있으면 그것)으로 준다.
   키트에 **실제로 등록된** 파츠 중 표에 키(프리셋 id)가 있는 것마다 `provenance.sources`에 `license: hyper3d-rodin-output` 항목을 더하고
   `summaryKo`·`NOTICE.md`에 그 사실(법적 허용이 아님, 반입 기록·생성 id 참조, 원본 GLB는 저장소에 없음)을 적는다. 형식은 `kit_manifest` docstring.
 - **손 기록 보존(기본)**: 키트 폴더에 `kit.json`이 있으면(또는 `--preserve-from <kit.json>`) 미제공 사유·`hides`·`summaryKo`와 `NOTICE.md`의

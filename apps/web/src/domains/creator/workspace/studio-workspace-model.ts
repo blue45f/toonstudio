@@ -1,5 +1,5 @@
-import type { StudioProjectLibraryEntry } from "../studio-project-library-reader";
-import type { StudioProjectResumeTarget } from "../studio-project-resume-target";
+import type { StudioProjectLibraryEntry } from "../project/project-library-reader";
+import type { StudioProjectResumeTarget } from "../project/project-resume-target";
 import { studioProjectSectionHref } from "../studio-project-views";
 
 export type WorkspaceSurface = "home" | "team" | "hub";

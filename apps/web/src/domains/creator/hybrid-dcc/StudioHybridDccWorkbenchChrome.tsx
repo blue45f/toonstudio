@@ -7,9 +7,9 @@
  */
 import { ChevronDown, MousePointerClick } from "lucide-react";
 
-import { StudioToolArtwork } from "../studio-tool-art/StudioToolArtwork";
+import { StudioToolArtwork } from "../tool-artwork/StudioToolArtwork";
 
-import type { StudioDccWorkbenchMode } from "../studio-workspace-route";
+import type { StudioDccWorkbenchMode } from "../project/workspace-route";
 import { WORKBENCH_MODES } from "./studio-hybrid-dcc-workbench-modes";
 
 import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";

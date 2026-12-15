@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { defaultStudioAppSettings, DEFAULT_STUDIO_RAIL_TOOL_ORDER, normalizeStudioAppSettings } from "../studio-app-settings";
-import { studioDrawingVisibleTools } from "../studio-drawing-core-tools";
-import { projectStudioTaskAppSettings } from "../studio-task-tools";
-import { moveStudioToolbarTool, pinAllStudioToolbarTools, pinStudioToolbarTools, unpinStudioToolbarTools } from "../studio-toolbar-configuration";
+import { studioDrawingVisibleTools } from "../drawing/drawing-core-tools";
+import { projectStudioTaskAppSettings } from "../workspace/task-tools";
+import { moveStudioToolbarTool, pinAllStudioToolbarTools, pinStudioToolbarTools, unpinStudioToolbarTools } from "../inspector/toolbar-configuration";
 
 function userToolbar(count: number) {
   return normalizeStudioAppSettings({ toolbar: { visibleIds: [...DEFAULT_STUDIO_RAIL_TOOL_ORDER].reverse().slice(0, count), view: "double" } });

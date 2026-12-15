@@ -31,7 +31,7 @@ function styled(document = base): StudioBg3dSceneDocument {
 
 describe("거리 선·톤의 정본 저장 계약", () => {
   it("이전 문서의 고정 SHA256과 저장 왕복을 유지한다", () => {
-    const text = readFileSync(new URL("./fixtures/legacy-scene-document-20261023.json", import.meta.url), "utf8").trimEnd();
+    const text = readFileSync(new URL("./fixtures/legacy-scene-document.json", import.meta.url), "utf8").trimEnd();
     const document = parseStudioBg3dSceneDocument(text);
     if (!document) throw new Error("이전 문서 fixture를 열지 못했어요.");
     const serialized = saved(document);

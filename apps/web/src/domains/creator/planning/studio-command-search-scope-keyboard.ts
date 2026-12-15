@@ -1,7 +1,7 @@
 import {
   STUDIO_COMMAND_SEARCH_SCOPES,
   type StudioCommandSearchScope,
-} from "../studio-command-search-scope";
+} from "../hardware/command-search-scope";
 
 /** 범위 버튼에 초점이 있을 때만 방향키로 선택과 초점을 함께 옮긴다. */
 export function handleStudioCommandSearchScopeKey(

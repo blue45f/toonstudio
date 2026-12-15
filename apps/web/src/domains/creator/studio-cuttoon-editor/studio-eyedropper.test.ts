@@ -5,7 +5,7 @@ import {
   normalizeStudioEyedropperSettings,
   pickColorFromImageData,
   sampleColorFromImageData,
-} from "../studio-eyedropper";
+} from "../color/eyedropper";
 
 function makeImageData(width: number, height: number, fill: [number, number, number, number]): Uint8ClampedArray {
   const data = new Uint8ClampedArray(width * height * 4);

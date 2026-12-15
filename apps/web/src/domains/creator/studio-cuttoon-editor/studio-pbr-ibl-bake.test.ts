@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { directionalAlbedoGgx, fresnelSchlick, srgbToLinear } from "../studio-pbr-brdf";
+import { directionalAlbedoGgx, fresnelSchlick, srgbToLinear } from "../workspace/pbr-brdf";
 import {
   STUDIO_PBR_SH9_COEFFICIENTS,
   bakeStudioPbrBrdfLut,
@@ -15,7 +15,7 @@ import {
   studioPbrDirectionToEquirectUv,
   studioPbrEquirectDirection,
   type StudioPbrEquirectSource,
-} from "../studio-pbr-ibl-bake";
+} from "../workspace/pbr-ibl-bake";
 
 /** 균일 sRGB 바이트로 채운 equirect. */
 function uniformEquirect(width: number, height: number, byte: number): StudioPbrEquirectSource {

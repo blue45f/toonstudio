@@ -6,7 +6,7 @@
  * - 375px 모바일 세로 스크롤 여백(px)·긴장도 곡선·45자 말풍선 가독성 진단
  * - 컷 순서 이동·2컷 분할·삭제·행동 묘사 전환(Show, Don't Tell)·마크다운 내보내기
  */
-import type { StudioStoryBeatKind } from "../studio-storyboard-planner";
+import type { StudioStoryBeatKind } from "../planning/storyboard-planner";
 
 import type {
   AiBlueprintCut,

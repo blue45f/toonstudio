@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import { studioAutosaveKey } from "../studio-autosave";
-import { studioCheckpointKey } from "../studio-checkpoint-loader";
-import { studioDocumentPersistenceWorkId } from "../studio-document-persistence-scope";
+import { studioCheckpointKey } from "../workspace/checkpoint-loader";
+import { studioDocumentPersistenceWorkId } from "../project/document-persistence-scope";
 
 const local = { workId: null, remixId: null, projectId: "project-a", documentId: "ep01-original" };
 

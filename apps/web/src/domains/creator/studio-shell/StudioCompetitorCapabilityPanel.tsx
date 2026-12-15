@@ -3,7 +3,7 @@ import { useMemo, useState } from "react";
 
 import { cn } from "@/shared/lib/utils";
 import { WEBTOON_E2E_ROLE_PIPELINE_STAGES, type WebtoonPipelineStageId } from "../manga-toolkit/webtoon-role-pipeline-orchestrator";
-import { STUDIO_COMPETITOR_CAPABILITY_EVALUATION, STUDIO_COMPETITOR_CAPABILITY_RECORDS } from "../studio-platform/studio-competitor-capability-evidence";
+import { STUDIO_COMPETITOR_CAPABILITY_EVALUATION, STUDIO_COMPETITOR_CAPABILITY_RECORDS } from "../platform-runtime/studio-competitor-capability-evidence";
 import {
   computeToonStudioSiteWideQualityScorecard,
   matchStudioCompetitorWorkflowPreset,
@@ -12,7 +12,7 @@ import {
   STUDIO_PAGE_BY_PAGE_REA_BENCHMARKS,
   TOONSTUDIO_SITEWIDE_AUDIT_ISSUES_RESOLVED,
   type StudioPageDomainId,
-} from "../studio-workspace-recommendation";
+} from "../project/workspace-recommendation";
 import type { StudioDefaultWorkspaceId } from "../studio-workspaces";
 import type { CreatorRoleId } from "@/shared/lib/creator-role-contract";
 import { StudioStoryToWebtoonStartupWorkbench } from "./StudioStoryToWebtoonStartupWorkbench";

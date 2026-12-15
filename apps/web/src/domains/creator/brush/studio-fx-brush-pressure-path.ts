@@ -7,7 +7,7 @@ import {
   STUDIO_MATERIAL_PRESSURE_MODEL_CANONICAL_V1,
   applyStudioMaterialMinimumDiameterRatio,
   type StudioMaterialPressureModel,
-} from "../studio-material-pressure-model";
+} from "./material-pressure-model";
 
 import {
   POINT_EPS,

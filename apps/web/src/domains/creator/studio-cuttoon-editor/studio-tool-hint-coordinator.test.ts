@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { createStudioToolHintCoordinator } from "../studio-tool-hint-coordinator";
+import { createStudioToolHintCoordinator } from "../inspector/tool-hint-coordinator";
 
 describe("Studio tool hint coordinator", () => {
   it("atomically transfers the single active lease to the latest target", () => {

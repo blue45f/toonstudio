@@ -8,8 +8,8 @@ import { WorkflowIllustration } from "@/shared/components/site-experience/Workfl
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { usePointerTilt } from "@/shared/hooks/use-pointer-tilt";
 
-import type { StudioProjectLibraryEntry } from "../studio-project-library-store";
-import { STUDIO_START_GATEWAY_HREF } from "../studio-start-entry";
+import type { StudioProjectLibraryEntry } from "../project/project-library-store";
+import { STUDIO_START_GATEWAY_HREF } from "../workspace/start-entry";
 import { STUDIO_PROJECT_VIEW_LABELS, studioProjectSectionHref } from "../studio-project-views";
 import { STUDIO_LIBRARY_LIST_TOOLS_MIN_WORKS, studioLibraryRecentWork } from "./studio-library-recent-work";
 import {
@@ -18,7 +18,7 @@ import {
 import { STUDIO_QUICK_START_UNSAVED_HREF, useStudioQuickStartLink } from "./use-studio-quick-start-link";
 import { StudioProjectLibraryCardActions, StudioProjectLibraryCompactCard } from "./StudioProjectLibraryCompactCard";
 import { useStudioProjectCardRename } from "./use-studio-project-card-rename";
-import { studioCanvasHref } from "../studio-workspace-route";
+import { studioCanvasHref } from "../project/workspace-route";
 import { StudioProjectLibraryResumeCard } from "./StudioProjectLibraryResumeCard";
 import { StudioProjectLibraryWorkflowDrawer } from "./StudioProjectLibraryWorkflowDrawer";
 import { StudioProjectLibraryFastStartStrip } from "./StudioProjectLibraryFastStartStrip";
@@ -28,8 +28,8 @@ import { STUDIO_PROJECT_LIBRARY_MANAGEMENT_DESCRIPTIONS, studioProjectLibraryDat
 import { StudioDialogueSampleStart } from "../workspace/StudioDialogueSampleStart";
 import { StudioExampleProjectBanner } from "../workspace/StudioExampleProjectBanner";
 import { StudioSampleManuscriptCard } from "../workspace/StudioSampleManuscriptCard";
-import { StudioTeamTrashPanel } from "../studio-team-trash/StudioTeamTrashPanel";
-import { StudioLargeFileUploadDialog } from "../studio-chunked-upload/StudioLargeFileUploadDialog";
+import { StudioTeamTrashPanel } from "../team-trash/StudioTeamTrashPanel";
+import { StudioLargeFileUploadDialog } from "../chunked-upload/StudioLargeFileUploadDialog";
 import type { StudioProjectLibraryManagementController } from "./useStudioProjectLibraryManagementController";
 
 const bi = <TKo, TEn>(ko: TKo, en: TEn): TKo =>

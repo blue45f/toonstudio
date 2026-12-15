@@ -62,10 +62,10 @@ import {
   restoreStudioHybridDccStateFromSnapshot,
 } from "./studio-hybrid-dcc-document";
 
-import type { BgPrimitive } from "../studio-background-3d-metadata";
+import type { BgPrimitive } from "../workspace/background-3d-metadata";
 import type {
   StudioOpfsRecoveryJournalAdapter,
-} from "../studio-opfs-recovery-journal";
+} from "../storage/opfs-recovery-journal";
 
 // ── Fake OPFS adapter (same contract as studio-opfs-recovery-journal tests) ──
 

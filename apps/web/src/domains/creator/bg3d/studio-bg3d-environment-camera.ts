@@ -1,5 +1,5 @@
 import { Matrix4, Object3D, Vector3 } from "three";
-import type { BgCustomModelInstance } from "../studio-background-3d-model";
+import type { BgCustomModelInstance } from "../workspace/background-3d-model";
 import type { StudioBg3dEnvironmentAsset } from "./studio-bg3d-environment-catalog";
 import type { StudioBg3dCameraSettings } from "./studio-bg3d-scene-document";
 

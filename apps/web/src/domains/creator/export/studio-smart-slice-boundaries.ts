@@ -1,5 +1,5 @@
 import type { DialogueElementLike, DialoguePageLike } from "../lettering/studio-dialogue-batch";
-import { isEffectivelyHidden } from "../studio-layers";
+import { isEffectivelyHidden } from "../layer/layers";
 import { STUDIO_PROMO_CUT_MIN_SIZE } from "./studio-promo-cuts";
 import { MAX_CANVAS_DIM } from "./studio-export";
 import { planStripSlices, type ExportPreset, type StripSlice } from "./studio-export-presets";

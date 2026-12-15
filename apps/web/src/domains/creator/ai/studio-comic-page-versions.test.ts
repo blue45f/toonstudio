@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 
 import "../planning/__tests__/planning-device-database";
-import { layoutScenarioPanels, type ScenarioImageQualityReport } from "../studio-scenario-layout";
+import { layoutScenarioPanels, type ScenarioImageQualityReport } from "../workspace/scenario-layout";
 import { createStudioAiComicDirectorSession, hydrateStudioAiComicDirectorSession, type StudioAiComicDirectorSessionDocument } from "./studio-ai-comic-director-session";
 import { inspectStudioComicPageVersions, restoreStudioComicPageVersion } from "./studio-comic-page-versions";
 import { readDirectorDeviceDraft, saveReviewedDirectorSession, writeDirectorDeviceDraft } from "./studio-director-device-draft";

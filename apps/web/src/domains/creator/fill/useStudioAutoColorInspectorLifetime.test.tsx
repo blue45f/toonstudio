@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { useStudioAutoColorInspectorLifetime } from "./useStudioAutoColorInspectorLifetime";
 
-vi.mock("../useStudioDeferredCommandSearch", () => ({
+vi.mock("../workspace/useStudioDeferredCommandSearch", () => ({
   useStudioDeferredCommandSearch: () => ({ request: null, handled: vi.fn(), onHostReadyChange: vi.fn() }),
 }));
 afterEach(() => { cleanup(); });

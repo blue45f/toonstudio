@@ -4,8 +4,8 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { CharacterAuthoringAuthority } from "../application/character-authoring-authority";
-import { createCharacterDocumentV2 } from "../document/character-document-v2";
-import { migrateCharacterDocumentV2ToV3 } from "../document/character-document-v3";
+import { createCharacterDocumentV2 } from "../document/character-document";
+import { migrateCharacterDocumentV2ToV3 } from "../document/character-document-document";
 import { addCharacterGroomGroup } from "../groom/character-groom-edit";
 import { buildCharacterGroomRibbon } from "../groom/character-groom-document";
 import { CharacterGroomPanel } from "./CharacterGroomPanel";

@@ -10,7 +10,7 @@ import {
   planStudioPredictedInkSuffixDraft,
   replaceStudioPredictedInkTail,
   type StudioPredictedInkSample,
-} from "../studio-predicted-ink-tail";
+} from "../workspace/predicted-ink-tail";
 
 describe("studio predicted ink tail", () => {
   it("plans a bounded origin/endpoint seed instead of cloning a growing authoritative prefix", () => {

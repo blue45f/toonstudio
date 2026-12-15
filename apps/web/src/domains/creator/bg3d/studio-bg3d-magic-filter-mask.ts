@@ -10,7 +10,7 @@ import {
   STUDIO_BG3D_ARTIFACT_CAPTURE_MAX_LEGEND_TEXT_BYTES,
   STUDIO_BG3D_ARTIFACT_CAPTURE_MAX_PIXELS,
   type StudioBg3dStableIdLegendEntry,
-} from "./studio-bg3d-artifact-capture-v2";
+} from "./studio-bg3d-artifact-capture";
 
 export const STUDIO_BG3D_MAGIC_FILTER_MASK_PROFILE =
   "rgba8-white-alpha-mask-topdown-v1" as const;

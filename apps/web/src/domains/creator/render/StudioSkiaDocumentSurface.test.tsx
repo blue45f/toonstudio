@@ -2,7 +2,7 @@
 import { act, cleanup, render, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { StudioSkiaDocumentSurface } from "./StudioSkiaDocumentSurface";
-import { createStudioLiveTransformDraftStore } from "../studio-live-transform-draft-store";
+import { createStudioLiveTransformDraftStore } from "../live/live-transform-draft-store";
 import type { StudioRenderSurfaceAuthority } from "./StudioRenderSurface";
 import type { DrawEl, El } from "../studio-element-model";
 import type { SkiaDocumentFrame, SkiaDocumentReceipt, SkiaDocumentRendererOptions } from "@toonstudio/studio-engine-skia";

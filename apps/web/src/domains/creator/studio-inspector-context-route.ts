@@ -1,7 +1,7 @@
-import type { StudioInspectorContentMode } from "./studio-inspector-interaction-policy";
+import type { StudioInspectorContentMode } from "./inspector/inspector-interaction-policy";
 import type { StudioInspectorLayout } from "./studio-inspector-layout";
 
-export type { StudioInspectorContentMode } from "./studio-inspector-interaction-policy";
+export type { StudioInspectorContentMode } from "./inspector/inspector-interaction-policy";
 
 export interface StudioInspectorContextSnapshot {
   readonly contentMode: StudioInspectorContentMode;

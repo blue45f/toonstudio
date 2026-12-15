@@ -5,7 +5,7 @@ import {
   estimateStudioReadingTime,
   STUDIO_PRODUCTION_INSIGHTS_LIMITS,
   STUDIO_READING_TIME_MODEL,
-} from "../studio-production-insights";
+} from "../workspace/production-insights";
 
 describe("computeStudioProductionInsights", () => {
   it("returns transparent zero metrics for an empty local document", () => {

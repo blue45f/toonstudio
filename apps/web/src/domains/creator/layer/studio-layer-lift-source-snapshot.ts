@@ -246,7 +246,7 @@ async function defaultApplyFilters(
   source: Readonly<StudioLayerLiftImage>,
   signal: AbortSignal | undefined,
 ): Promise<StudioLayerLiftFilterResult> {
-  const { runStudioImageFilterWorker } = await import("../studio-image-filter-worker-client"
+  const { runStudioImageFilterWorker } = await import("../workspace/image-filter-worker-client"
   );
   const result = await runStudioImageFilterWorker({
     imageData: {

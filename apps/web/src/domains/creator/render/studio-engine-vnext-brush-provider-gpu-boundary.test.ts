@@ -5,7 +5,7 @@ import {
   hashStudioCanonicalBrushPlan,
   parseStudioCanonicalBrushPlan,
   type StudioCanonicalBrushPlan,
-} from "../studio-canonical-brush-plan";
+} from "../brush/canonical-brush-plan";
 
 import {
   createStudioEngineVNextBrushProviderGpuCompletion,

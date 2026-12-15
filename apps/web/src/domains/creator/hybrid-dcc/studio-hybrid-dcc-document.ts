@@ -12,7 +12,7 @@ import {
   serializeStudioCommandJournal,
   type StudioCommandJournal,
   type StudioCommandJsonValue,
-} from "../studio-command-journal";
+} from "../hardware/command-journal";
 import {
   STUDIO_EDITABLE_MESH_LIMITS,
   hashStudioEditableMesh,
@@ -29,7 +29,7 @@ import {
   registerStudioGeometryAuthority,
   setStudioGeometryAuthorityModifierStack,
   type StudioGeometryAuthorityRegistry,
-} from "../studio-geometry-authority";
+} from "../workspace/geometry-authority";
 import {
   createStudioMeshModifierStack,
   hashStudioMeshModifierStack,
@@ -43,7 +43,7 @@ import {
   type StudioOpfsRecoveryJournal,
   type StudioOpfsRecoveryJournalAdapter,
   type StudioOpfsRecoveryWriterLease,
-} from "../studio-opfs-recovery-journal";
+} from "../storage/opfs-recovery-journal";
 import { sha256HexPortable } from "../studio-sha256";
 
 import {

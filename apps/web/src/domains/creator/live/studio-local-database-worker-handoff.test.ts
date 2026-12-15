@@ -1,6 +1,6 @@
 import { expect, it, vi } from "vitest";
-import { acquireStudioDatabaseWorkerHandoff, STUDIO_DATABASE_HANDOFF_DELAYS_MS } from "../studio-local-database-worker-handoff";
-import { STUDIO_LOCAL_DATABASE_WORKER_LOCK_NAME, type StudioLocalDatabaseWorkerLockManagerLike } from "../studio-local-database-worker-lock";
+import { acquireStudioDatabaseWorkerHandoff, STUDIO_DATABASE_HANDOFF_DELAYS_MS } from "../workspace/local-database-worker-handoff";
+import { STUDIO_LOCAL_DATABASE_WORKER_LOCK_NAME, type StudioLocalDatabaseWorkerLockManagerLike } from "../workspace/local-database-worker-lock";
 
 function manager(lockedAttempts: number) {
   let calls = 0;

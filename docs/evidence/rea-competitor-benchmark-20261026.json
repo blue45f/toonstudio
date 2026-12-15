@@ -370,7 +370,7 @@
   ],
   "toonStudioImplementations": [
     {
-      "modulePath": "apps/web/src/domains/creator/character-shaper/character-shaper-native-preset-codec.ts",
+      "modulePath": "apps/web/src/domains/creator/character-platform/sculpt-workspace/character-shaper-native-preset-codec.ts",
       "competitorSource": "SHAPER v1.05",
       "evidenceIds": [
         "ev_e827f1b21d6d3ffeb98e413b528fa6f4369bc578553586a66210e5acfadbf541",
@@ -379,7 +379,7 @@
       "capability": "SHAPER 네이티브 프리셋(shape_preset, hair_preset, total_preset, pose_preset, face_preset) 직렬화·역직렬화 및 스키마 검증 코덱"
     },
     {
-      "modulePath": "apps/web/src/domains/creator/character-shaper/character-shaper-modifier-apply.ts",
+      "modulePath": "apps/web/src/domains/creator/character-platform/sculpt-workspace/character-shaper-modifier-apply.ts",
       "competitorSource": "SHAPER v1.05",
       "evidenceIds": [
         "ev_e827f1b21d6d3ffeb98e413b528fa6f4369bc578553586a66210e5acfadbf541",
@@ -465,7 +465,7 @@
       "capability": ".skp Page(씬 카메라 eye/target/up/fov/parallel/orthoHeight/hiddenLayers) · Layer(태그 색상·가시성) · Component Instancing(16원소 행렬 TRS 분해 · Dynamic Components · IFC2x3 속성) · 내장 썸네일 무손실 복원기"
     },
     {
-      "modulePath": "apps/web/src/domains/creator/bg3d/studio-bg3d-sketchup-direct-modeling.ts",
+      "modulePath": "apps/web/src/domains/creator/bg3d/studio-bg3d-mesh-direct-modeling.ts",
       "competitorSource": "SketchUp (openskp@1.3.0 · SketchUp for Web)",
       "evidenceIds": [
         "ev_a1d0b81b0db0d09672067f12696131418b183628537ddf7d542d4b8a0211be3a",
@@ -474,7 +474,7 @@
       "capability": "Push/Pull 면 돌출 및 반대면 공면 개구부 자동 관통(Coplanar Hole Cutting), 마이터 제한 다각형 Offset, Follow Me 경로 스윕, VCB *N/Nx//N 선형·원형 배열 복제, N각형/Bulge 원호 생성 커널"
     },
     {
-      "modulePath": "apps/web/src/domains/creator/bg3d/studio-bg3d-sketchup-guides-sections-dimensions.ts",
+      "modulePath": "apps/web/src/domains/creator/bg3d/studio-bg3d-mesh-guides-sections-dimensions.ts",
       "competitorSource": "SketchUp (openskp@1.3.0)",
       "evidenceIds": [
         "ev_a1d0b81b0db0d09672067f12696131418b183628537ddf7d542d4b8a0211be3a"
@@ -482,7 +482,7 @@
       "capability": "ConstructionLine(±1e30 무한 보조선 클리핑 및 유한 가이드)·ConstructionPoint·각도기(rise:run 물매)·3D Dimension(보조선 및 <> 동적 치수)·TextEntity·SectionPlane(단면 절단선 및 Poché 면적) 엔진"
     },
     {
-      "modulePath": "apps/web/src/domains/creator/bg3d/studio-bg3d-sketchup-styles-uv-engine.ts",
+      "modulePath": "apps/web/src/domains/creator/bg3d/studio-bg3d-mesh-styles-uv-engine.ts",
       "competitorSource": "SketchUp (openskp@1.3.0)",
       "evidenceIds": [
         "ev_a1d0b81b0db0d09672067f12696131418b183628537ddf7d542d4b8a0211be3a"
@@ -490,7 +490,7 @@
       "capability": ".skp D307 Edge Flags(0x01 hidden, 0x08 soft, 0x10 smooth) 디코더, SketchUp 6대 면 스타일(Wireframe/Hidden Line/Shaded/Shaded with Textures/Monochrome/X-Ray) 및 엣지 모디파이어, 4-Pin 사영 호모그래피(uvTransform 3x3) UV 엔진"
     },
     {
-      "modulePath": "apps/web/src/domains/creator/bg3d/studio-bg3d-sketchup-shadow-and-exporter.ts",
+      "modulePath": "apps/web/src/domains/creator/bg3d/studio-bg3d-mesh-shadow-and-exporter.ts",
       "competitorSource": "SketchUp (openskp@1.3.0 · 3D Warehouse)",
       "evidenceIds": [
         "ev_a1d0b81b0db0d09672067f12696131418b183628537ddf7d542d4b8a0211be3a",
@@ -509,7 +509,7 @@
       "capability": "3D 전문가 워크벤치 허브 내 SketchUp 마스터 스튜디오 통합 UI 패널"
     },
     {
-      "modulePath": "apps/brush-lab/src/engine/ink/procreate-streamline.ts",
+      "modulePath": "apps/brush-lab/src/engine/ink/stroke-streamline.ts",
       "competitorSource": "Procreate 5.3 (Valkyrie / SilicaBrush)",
       "evidenceIds": [
         "ev_64a6768d4a708ba542ac20e920973ef0542a12a5e00d6bc36894ddd738781faf",
@@ -518,7 +518,7 @@
       "capability": "Procreate 3단계 보정(StreamLine + Stabilization + 영위상 Motion Filtering), 이중 테이퍼(Pressure/Touch Taper), QuickShape + Edit Shape 정형 변환 엔진"
     },
     {
-      "modulePath": "apps/web/src/domains/creator/drawing/studio-procreate-brush-studio.ts",
+      "modulePath": "apps/web/src/domains/creator/drawing/studio-stroke-brush-studio.ts",
       "competitorSource": "Procreate 5.3 (Valkyrie / SilicaBrush)",
       "evidenceIds": [
         "ev_64a6768d4a708ba542ac20e920973ef0542a12a5e00d6bc36894ddd738781faf",
@@ -528,7 +528,7 @@
       "capability": "Procreate 12대 카테고리 SilicaBrush 엔진(Stroke Path, Stabilization, Taper, Shape, Grain, Rendering 6모드, Wet Mix, Color Dynamics, Dynamics, Apple Pencil Hover/Barrel Roll, Properties/Reset Point, 3D Materials) 및 18개 브러시 세트·25종 시그니처 프리셋"
     },
     {
-      "modulePath": "apps/web/src/domains/creator/drawing/studio-procreate-adjustments-engine.ts",
+      "modulePath": "apps/web/src/domains/creator/drawing/studio-stroke-adjustments-engine.ts",
       "competitorSource": "Procreate 5.3 (Adjustments & Pencil Filters)",
       "evidenceIds": [
         "ev_22482a99a70629842037dbdb72528f372d0c9ce1aad19bfdb38d710af886704a",
@@ -537,7 +537,7 @@
       "capability": "Procreate Pencil Filters 비파괴 브러시 마스크 세션 및 Perspective Blur, Bloom, Glitch(4모드), Chromatic Aberration(Transverse/Displace), Noise(Clouds/Ridges/Turbulence), Liquify(Crystals/Edge/Adjust), Clone 도장 엔진"
     },
     {
-      "modulePath": "apps/web/src/domains/creator/drawing/studio-procreate-superpowers.ts",
+      "modulePath": "apps/web/src/domains/creator/drawing/studio-stroke-toolkit.ts",
       "competitorSource": "Procreate 5.3 (Superpowers & Silica Codecs)",
       "evidenceIds": [
         "ev_22482a99a70629842037dbdb72528f372d0c9ce1aad19bfdb38d710af886704a",

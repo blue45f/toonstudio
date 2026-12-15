@@ -2,7 +2,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { commitStudioSmartShapeEdit } from "../studio-smart-shape-edit";
+import { commitStudioSmartShapeEdit } from "../workspace/smart-shape-edit";
 import { StudioSmartShapeEditDialog } from "../StudioSmartShapeEditDialog";
 
 import type { DrawEl } from "../studio-element-model";

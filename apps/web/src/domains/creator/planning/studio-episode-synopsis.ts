@@ -10,7 +10,7 @@
  *   DESIGN.md 는 A를 권한다 (운영 표면·기획서 내보내기가 같은 정본을 읽어야 하므로).
  */
 import type { EpisodePlan, SeasonPlan } from "@toonstudio/core/production";
-import type { StudioStoryBeat } from "../studio-storyboard-planner";
+import type { StudioStoryBeat } from "./storyboard-planner";
 
 /** EpisodePlan 에 더할 선택 확장 (core 반영 시 EpisodePlan 에 optional 로 합류). */
 export interface EpisodeSynopsisExtension {

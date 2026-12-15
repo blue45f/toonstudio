@@ -1,4 +1,4 @@
-import type { StudioOpfsAssetStore } from "../studio-opfs-asset-store";
+import type { StudioOpfsAssetStore } from "../storage/opfs-asset-store";
 import type { WorkbenchDocumentState } from "./layered-stage-canvas-engine";
 import { deserializeWorkbench, serializeWorkbench, workbenchStorageKey } from "./layered-stage-storage-and-psd";
 import {

@@ -12,14 +12,14 @@ import { describe, expect, it } from "vitest";
 import {
   LATENT_PIGMENT_TERM_COUNT,
   evaluateLatentPigmentTerms,
-} from "../apps/web/src/domains/creator/brush-lab/pigment/latent-pigment-basis";
+} from "../apps/web/src/domains/creator/brush/stroke-sandbox/pigment/latent-pigment-basis";
 import {
   LATENT_PIGMENT_COEFFICIENTS,
   LATENT_PIGMENT_FIT_ERROR,
   LATENT_PIGMENT_MODEL_PIGMENT_IDS,
   LATENT_PIGMENT_MODEL_REVISION,
   LATENT_PIGMENT_REFERENCE_VERTEX_EIGHT_BIT,
-} from "../apps/web/src/domains/creator/brush-lab/pigment/latent-pigment-model.generated";
+} from "../apps/web/src/domains/creator/brush/stroke-sandbox/pigment/latent-pigment-model.generated";
 
 import {
   DEFAULT_GENERATOR_SETTINGS,

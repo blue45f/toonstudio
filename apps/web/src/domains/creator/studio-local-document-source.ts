@@ -1,17 +1,17 @@
 import {
   studioDocumentHref,
   type StudioDocumentWorkspaceId,
-} from "./studio-document-workspace";
+} from "./project/document-workspace";
 import {
   readStudioProjectDocuments,
   type StudioProjectDocumentEntry,
-} from "./studio-project-document-reader";
+} from "./project/project-document-reader";
 import {
   readStudioProjectLibrary,
   type StudioProjectLibraryStorage,
-} from "./studio-project-library-reader";
+} from "./project/project-library-reader";
 
-import type { StudioWorkspaceRoute } from "./studio-workspace-route";
+import type { StudioWorkspaceRoute } from "./project/workspace-route";
 
 export interface StudioLocalDocumentSource {
   readonly route: StudioWorkspaceRoute;

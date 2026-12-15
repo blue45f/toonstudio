@@ -3,7 +3,7 @@ import {
   saveStudioFloatingSurfaceLayout,
   type StudioFloatingSurfaceLayout,
   type StudioFloatingSurfaceStorage,
-} from "../studio-floating-surface";
+} from "../inspector/floating-surface";
 
 import type { StudioDrawingPaletteId } from "./studio-drawing-palettes";
 

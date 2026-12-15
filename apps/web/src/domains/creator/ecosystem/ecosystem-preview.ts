@@ -1,5 +1,5 @@
 import type { El } from "../studio-element-model";
-import type { PageState } from "../studio-page-state";
+import type { PageState } from "../project/page-state";
 
 const SOURCE_WIDTH = 800;
 const MAX_PREVIEW_HEIGHT = 3_000;

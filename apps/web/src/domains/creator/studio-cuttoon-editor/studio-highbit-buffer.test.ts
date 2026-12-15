@@ -17,12 +17,12 @@ import {
   unpremultiplyStudioHighBitRgb,
   writeStudioHighBitPixel,
   type StudioHighBitStorage,
-} from "../studio-highbit-buffer";
+} from "../workspace/highbit-buffer";
 import {
   convertStudioHighBitLinearGamut,
   type StudioHighBitRgb,
-} from "../studio-highbit-colorspace";
-import { studioHighBitByteToLinear } from "../studio-highbit-transfer";
+} from "../workspace/highbit-colorspace";
+import { studioHighBitByteToLinear } from "../workspace/highbit-transfer";
 
 describe("표면 생성과 메모리 예산", () => {
   it("4000×6000 원고 1장의 포맷별 메모리를 고정한다", () => {

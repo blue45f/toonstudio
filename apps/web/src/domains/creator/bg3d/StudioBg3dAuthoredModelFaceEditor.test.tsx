@@ -8,8 +8,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { exportStudioHybridDccMeshGlb } from "../hybrid-dcc/studio-hybrid-dcc-glb-export";
 import { pushPullStudioEditableMeshFaces } from "../hybrid-dcc/studio-hybrid-dcc-face-pushpull";
-import { collectStudioBg3dThreeJoints, collectStudioBg3dThreeMorphTargets, loadVerifiedStudioBg3dGlbWithThree, measureBg3dObjectSize } from "../studio-background-3d-model";
-import { inspectStudioGeneric3dRuntimeHints } from "../studio-generic-3d-runtime-hints";
+import { collectStudioBg3dThreeJoints, collectStudioBg3dThreeMorphTargets, loadVerifiedStudioBg3dGlbWithThree, measureBg3dObjectSize } from "../workspace/background-3d-model";
+import { inspectStudioGeneric3dRuntimeHints } from "../workspace/generic-3d-runtime-hints";
 import { studioBg3dModelCacheKey, studioBg3dModelRuntimeVariant } from "./studio-bg3d-model-material-variant";
 import { hashStudioEditableMesh } from "../studio-editable-half-edge-mesh";
 import { captureStudioBg3dAuthoredModelEditSource } from "./studio-bg3d-authored-model-edit-source";
@@ -28,7 +28,7 @@ import { StudioBg3dPrimitiveFaceEditor } from "./StudioBg3dPrimitiveFaceEditor";
 
 import type { StudioHybridDccViewportProps } from "../hybrid-dcc/StudioHybridDccViewportCore";
 import type { StudioHybridDccObjectTransform } from "../hybrid-dcc/studio-hybrid-dcc-object-transform";
-import type { BgCustomModelInstance } from "../studio-background-3d-model";
+import type { BgCustomModelInstance } from "../workspace/background-3d-model";
 import type { Bg3dVerifiedStoredRecord } from "./bg3d-model-library";
 import type { StudioBg3dModelRootCacheEntry } from "./studio-bg3d-model-runtime-admission";
 import type { StudioBg3dAuthoredModelEditSourceHost } from "./studio-bg3d-authored-model-edit-source";

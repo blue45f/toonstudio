@@ -8,4 +8,4 @@ export {
   saveStudioStockImageAccessKey,
   searchStockPhotos,
   STUDIO_STOCK_IMAGE_DEVELOPER_SIGNUP_URL,
-} from "../studio-stock-image-client";
+} from "../workspace/stock-image-client";

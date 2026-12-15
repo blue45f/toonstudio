@@ -2,7 +2,7 @@ import { canonicalJson } from "@toonstudio/studio-project-model";
 import { studioWorldManifestSchema, studioWorldPublicationSchema, type StudioWorldPublication, type StudioWorldPublish } from "@toonstudio/studio-project-model/world-publication";
 import { z } from "zod";
 import { api, httpStatus } from "@/platform/api";
-import { getStudioTeam } from "../../studio-team-client";
+import { getStudioTeam } from "../../workspace/team-client";
 import { validateStudioWorldManifest } from "../studio-virtual-space-world-manifest";
 import { validateOfficeZones, type StudioOfficeZone } from "../studio-virtual-space-office-zones";
 

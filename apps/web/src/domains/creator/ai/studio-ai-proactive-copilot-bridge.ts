@@ -255,7 +255,7 @@ export async function runEpisodeConditionalMacro(options: {
   readonly includeLineTintAllCuts?: boolean;
   readonly totalCuts?: number;
 }): Promise<EpisodeMacroExecutionBridgeResult> {
-  const macroMod = await import("../hyper-automation-os/conditional-episode-batch-macro");
+  const macroMod = await import("../batch-macro-automation/conditional-episode-batch-macro");
   const macro = macroMod.buildConditionalBatchMacro({
     blurOnlyOn3dCuts: options.blurOnlyOn3dCuts,
     excludeSilentCutsForTone: options.excludeSilentCutsForTone,

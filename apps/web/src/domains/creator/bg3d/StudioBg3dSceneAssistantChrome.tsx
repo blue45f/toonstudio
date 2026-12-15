@@ -6,7 +6,7 @@ import {
   ImagePlus,
 } from "lucide-react";
 import type { Ref } from "react";
-import { resolveStudioMobileTouchPlan } from "../studio-mobile-touch-flow";
+import { resolveStudioMobileTouchPlan } from "../hardware/mobile-touch-flow";
 
 import {
   formatHeroBg3dMegabytes,

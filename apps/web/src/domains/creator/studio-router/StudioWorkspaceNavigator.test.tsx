@@ -3,7 +3,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 
-import { StudioWorkspaceNavigator } from "../StudioWorkspaceNavigator";
+import { StudioWorkspaceNavigator } from "../project/StudioWorkspaceNavigator";
 
 function WorkspaceFixture({ modal = false }: { modal?: boolean }) {
   return (

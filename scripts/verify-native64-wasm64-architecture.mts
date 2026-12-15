@@ -9,7 +9,7 @@ import {
   inspectWasmBinaryMemory64Flag,
   StudioWasm64CrdtBridge,
   StudioWasm64HybridRagBridge,
-} from "../apps/web/src/domains/creator/wasm64-runtime/studio-wasm64-kernel-bridge";
+} from "../apps/web/src/domains/creator/wasm64/core-runtime/studio-wasm64-kernel-bridge";
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const WASM64_DIR = path.join(REPO_ROOT, "crates", "target", "wasm64-unknown-unknown", "release");

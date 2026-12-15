@@ -81,7 +81,7 @@ import {
   createStudioGeometryAuthorityRegistry,
   materializeStudioGeometryRenderCache,
   registerStudioGeometryAuthority,
-} from "../studio-geometry-authority";
+} from "../workspace/geometry-authority";
 import { importStudioGlbDocument } from "../studio-glb-scene-ir";
 import {
   buildStudioImportCompatibilityReport,
@@ -110,8 +110,8 @@ import {
   hybridDccWriteOpfsCheckpoint,
 } from "./studio-hybrid-dcc-document";
 
-import type { BgPrimitive } from "../studio-background-3d-metadata";
-import type { StudioOpfsRecoveryJournalAdapter } from "../studio-opfs-recovery-journal";
+import type { BgPrimitive } from "../workspace/background-3d-metadata";
+import type { StudioOpfsRecoveryJournalAdapter } from "../storage/opfs-recovery-journal";
 
 // ---------------------------------------------------------------------------
 // Catalog map — every gating ID must be exercised by at least one test name.

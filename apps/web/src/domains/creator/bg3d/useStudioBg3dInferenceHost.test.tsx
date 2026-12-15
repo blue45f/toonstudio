@@ -9,11 +9,11 @@ import {
   createStudioBg3dMeasurementDocument,
 } from "./studio-bg3d-measurement";
 import { useStudioBg3dInferenceHost } from "./useStudioBg3dInferenceHost";
-import { createBgCustomModelInstance } from "../studio-background-3d-model";
+import { createBgCustomModelInstance } from "../workspace/background-3d-model";
 import { createStudioBg3dCacheTestEntry, createStudioBg3dCacheTestRecord } from "./studio-bg3d-model-cache.test-fixture";
 import { studioBg3dModelCacheKey } from "./studio-bg3d-model-material-variant";
 
-import type { BgPrimitive } from "../studio-background-3d-metadata";
+import type { BgPrimitive } from "../workspace/background-3d-metadata";
 import type { StudioBg3dInferenceHostInput } from "./useStudioBg3dInferenceHost";
 
 afterEach(() => {

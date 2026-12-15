@@ -15,11 +15,11 @@ import { createPortal } from "react-dom";
 
 import { cn } from "../../../shared/lib/utils";
 import { frozenStatus5Text } from "../status-i18n/studio-viewport-chrome-status-i18n";
-import { PANEL_LAYOUTS, type PanelLayoutPreset } from "../studio-panel-layouts";
+import { PANEL_LAYOUTS, type PanelLayoutPreset } from "../canvas/panel-layouts";
 import {
   SCENE_TEMPLATE_CATEGORIES,
   SCENE_TEMPLATES,
-} from "../studio-scene-templates";
+} from "../workspace/scene-templates";
 
 import {
   normalizeQuickComicDialogueScript,
@@ -36,7 +36,7 @@ import {
   type QuickComicDraft,
 } from "./studio-quick-comic-plan";
 
-import type { ComipoAssemblyInput } from "../studio-comipo-assembly";
+import type { ComipoAssemblyInput } from "../workspace/quick-comic-assembly";
 
 export interface StudioQuickComicWizardProps {
   onApply: (input: ComipoAssemblyInput) => void;

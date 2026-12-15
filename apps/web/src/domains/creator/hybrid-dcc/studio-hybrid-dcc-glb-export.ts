@@ -33,7 +33,7 @@ import { validateStudioMeshUvLayer } from "../mesh-uv/studio-mesh-uv-authority";
 import type { StudioEditableMesh } from "../studio-editable-half-edge-mesh";
 import { validateStudioMeshSurface, buildStudioMeshSurface, type StudioMeshSurfaceValidated, type StudioMeshSurfaceGeometry as BuiltGeometry } from "../mesh-surface/studio-mesh-surface-plan";
 import { STUDIO_MESH_SURFACE_MAX_FACE_CORNERS } from "../mesh-surface/studio-mesh-surface-contracts";
-import type { StudioGeometryAuthorityRecord } from "../studio-geometry-authority";
+import type { StudioGeometryAuthorityRecord } from "../workspace/geometry-authority";
 
 export const STUDIO_HYBRID_DCC_GLB_EXPORT_REVISION = 1 as const;
 export const STUDIO_HYBRID_DCC_GLB_EXPORT_FORMAT =

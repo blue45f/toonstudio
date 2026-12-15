@@ -11,7 +11,7 @@ import type {
   CutEmotionState,
   EndingHookKind,
   ThumbnailTonePreset,
-} from "../episode-pacing-thumbnail-lab/episode-pacing-thumbnail-engine";
+} from "../episode-pacing-thumbnail/episode-pacing-thumbnail-engine";
 import type { CameraMove, CutTransition } from "../motion-webtoon/motion-webtoon-model";
 
 const STACK_INK_UI = "oklch(0.67 0.14 72)";

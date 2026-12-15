@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { deviceKey, records } from "../planning/__tests__/planning-device-database";
-import type { StudioServerAiCompletion, StudioServerAiResult } from "../studio-server-ai-client";
+import type { StudioServerAiCompletion, StudioServerAiResult } from "../workspace/server-ai-client";
 import { storyToolHistoryKey } from "./story-tool-history";
 import { createStoryToolRuntime } from "./story-tool-runtime";
 
@@ -9,7 +9,7 @@ const live = vi.hoisted(() => ({
   complete: vi.fn(),
 }));
 vi.mock("@/shared/lib/store", () => ({ useApp: { getState: () => live.scope } }));
-vi.mock("../studio-server-ai-client", () => ({ completeAutomaticFreeText: live.complete }));
+vi.mock("../workspace/server-ai-client", () => ({ completeAutomaticFreeText: live.complete }));
 vi.mock("../ai/studio-director-device-draft", () => ({ writeDirectorDeviceDraft: vi.fn() }));
 
 const response: StudioServerAiResult<StudioServerAiCompletion> = { ok: true, data: { content: "계정 A의 생성 원문", provider: "user", model: "fixture-provider" } };

@@ -5,9 +5,9 @@ import { PerspectiveCamera, Scene } from "three";
 import { StrictMode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { useCharacterShaperBinding } from "../../character-shaper/useCharacterShaperBinding";
-import { CharacterShaperSessionSettingsProvider } from "../../character-shaper/CharacterShaperSessionSettingsProvider";
-import { StudioCharacterShaperDialog } from "../../character-shaper/StudioCharacterShaperDialog";
+import { useCharacterShaperBinding } from "../sculpt-workspace/useCharacterSculptBinding";
+import { CharacterShaperSessionSettingsProvider } from "../sculpt-workspace/CharacterSculptSessionSettingsProvider";
+import { StudioCharacterShaperDialog } from "../sculpt-workspace/StudioCharacterSculptDialog";
 import { useStudioVrmPoserBroadcast } from "../../vrm/useStudioVrmPoserBroadcast";
 import { addCharacterSurfaceInkStroke, createEmptyCharacterSurfaceInkDocument } from "../surface-ink/character-surface-ink";
 
@@ -15,7 +15,7 @@ import { CharacterPlatformWorkbench } from "./CharacterPlatformWorkbench";
 
 import type { StudioVrmPoserHost } from "../../vrm/StudioVrmPoserHost";
 
-vi.mock("../../studio-local-database-runtime", () => ({
+vi.mock("../../workspace/local-database-runtime", () => ({
   acquireStudioLocalDatabase: async () => ({
     asAsyncKeyValueStore: () => ({ get: async () => null, set: async () => {}, delete: async () => {} }),
   }),

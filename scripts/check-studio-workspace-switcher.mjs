@@ -15,13 +15,13 @@ const trigger = () => page.getByRole("button", { name: "작품 찾아 전환", e
 const search = () => page.getByRole("searchbox", { name: "작품 제목 검색" });
 const focused = (target) => target.evaluate((element) => element === document.activeElement);
 const librarySnapshot = () => page.evaluate(async () => {
-  const library = await import('/src/domains/creator/studio-project-library-store.ts');
+  const library = await import('/src/domains/creator/project/project-library-store.ts');
   return localStorage.getItem(library.STUDIO_PROJECT_LIBRARY_STORAGE_KEY);
 });
 try {
   await page.goto(`${base}/home?scope=personal`, { timeout: 90000 }); await ready();
   await page.evaluate(async () => {
-    const library = await import('/src/domains/creator/studio-project-library-store.ts');
+    const library = await import('/src/domains/creator/project/project-library-store.ts');
     for (let i = 0; i < 65; i++) library.createStudioProject(localStorage, {
       id: `picker-${String(i).padStart(2, '0')}`, title: i < 2 ? '새벽 작업실' : i === 64 ? '긴제목'.repeat(30) : `샘플 작품 ${i}`,
       kind: 'webtoon', createdAt: '2026-09-20T00:00:00.000Z',
@@ -65,7 +65,7 @@ try {
   checks.push('switching keeps the team activity and changes only the selected work');
   await trigger().click();
   await page.evaluate(async () => {
-    const library = await import('/src/domains/creator/studio-project-library-store.ts');
+    const library = await import('/src/domains/creator/project/project-library-store.ts');
     library.trashStudioProject(localStorage, 'picker-01', { target: window });
   });
   await page.locator('button[data-workspace-project="picker-01"]').waitFor({ state: 'detached' });

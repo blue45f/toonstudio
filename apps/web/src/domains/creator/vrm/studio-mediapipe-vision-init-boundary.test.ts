@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import mannequinHandTrackingSource from "../scene-3d/studio-mannequin-hand-tracking.ts?raw";
 import mannequinTrackingSource from "../scene-3d/studio-mannequin-webcam-tracking.ts?raw";
-import backgroundRemovalSource from "../studio-bg-remove.ts?raw";
+import backgroundRemovalSource from "../workspace/bg-remove.ts?raw";
 import vrmTrackingSource from "./studio-vrm-webcam-tracking.ts?raw";
 
 const sources = [

@@ -6,7 +6,7 @@ import {
   studioWorkspaceLandmarkLabel,
   studioWorkspaceSkipLabel,
   type StudioWorkspaceLandmarkId,
-} from "../studio-workspace-landmarks";
+} from "../project/workspace-landmarks";
 
 const ids: StudioWorkspaceLandmarkId[] = [
   "studio-menubar",

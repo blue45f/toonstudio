@@ -4,7 +4,7 @@ import * as THREE from "three";
 
 import { registerStudioBg3dManuscriptActor } from "./studio-bg3d-manuscript-ink";
 import { registerStudioSixPassActor } from "./studio-bg3d-six-pass-cast";
-import { studioShared3dCharacterWorldTransform } from "../studio-shared-3d-scene-bridge";
+import { studioShared3dCharacterWorldTransform } from "../workspace/shared-3d-scene-bridge";
 import { disposeStudioVrmAsset } from "../vrm/studio-vrm-asset-runtime";
 import {
   collectStudioVrmCostumeMeshes,
@@ -30,7 +30,7 @@ import { useStudioBg3dLinkedVrmSurfacePaint } from "./useStudioBg3dLinkedVrmSurf
 import type {
   StudioShared3dCharacterRuntimeStatus,
   StudioShared3dCharacterSource,
-} from "../studio-shared-3d-scene-bridge";
+} from "../workspace/shared-3d-scene-bridge";
 import type { VRM } from "@pixiv/three-vrm";
 
 export interface StudioBg3dSharedVrmCharacterProps {

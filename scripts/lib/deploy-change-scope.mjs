@@ -27,7 +27,7 @@ const WEB_BUILD_AND_DEPLOY_SCRIPTS = new Set([
   "scripts/news-gen.ts",
   "scripts/generate-i18n-builtins.mjs",
   "scripts/generate-third-party-notices.mjs",
-  "scripts/verify-static-csp.mjs",
+  "scripts/verify-static-illustration.mjs",
   "scripts/cloudflare-static-rules.mjs",
   "scripts/prepare-cloudflare-static-assets.mts",
   "scripts/sync-cloudflare-r2-assets.mts",

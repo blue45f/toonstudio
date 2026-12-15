@@ -1,6 +1,6 @@
 import { z } from "zod";
-import type { StudioAsyncKeyValueStore } from "../studio-local-database";
-import type { StudioOpfsAssetStore } from "../studio-opfs-asset-store";
+import type { StudioAsyncKeyValueStore } from "../workspace/local-database";
+import type { StudioOpfsAssetStore } from "../storage/opfs-asset-store";
 import type { MotionEpisode } from "./motion-webtoon-model";
 import { decodeMotionRasterDataUrl, encodeMotionRasterDataUrl, MOTION_IMAGE_MAX_BYTES, motionEpisodeSchema, parseMotionEpisode, validateMotionRasterBytes } from "./motion-episode-validation";
 
@@ -31,12 +31,12 @@ export function createMotionEpisodeDeviceRepository(options: {
   readonly fetchBlob?: (url: string) => Promise<Blob>;
 } = {}) {
   const metadata = options.acquireMetadata ?? (async () => {
-    const { acquireStudioLocalDatabase, resetFailedStudioLocalDatabaseOwnership } = await import("../studio-local-database-runtime");
+    const { acquireStudioLocalDatabase, resetFailedStudioLocalDatabaseOwnership } = await import("../workspace/local-database-runtime");
     await resetFailedStudioLocalDatabaseOwnership();
     return (await acquireStudioLocalDatabase()).asAsyncKeyValueStore(NAMESPACE);
   });
   const assets = options.acquireAssets ?? (async () => {
-    const { acquireProductStudioAssetCasStore } = await import("../studio-asset-library-sqlite-opfs-repository");
+    const { acquireProductStudioAssetCasStore } = await import("../assets/asset-library-sqlite-opfs-repository");
     return acquireProductStudioAssetCasStore();
   });
   const fetchBlob = options.fetchBlob ?? (async (url: string) => {

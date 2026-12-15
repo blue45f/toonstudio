@@ -6,14 +6,14 @@ import { MemoryRouter, useLocation, useNavigate } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { studioAutosaveKey } from "../../studio-autosave";
-import { studioDocumentPersistenceWorkId } from "../../studio-document-persistence-scope";
-import { studioDocumentHref } from "../../studio-document-workspace";
-import { isStudioSourceHydrationPending } from "../../studio-editor-scope";
-import { createStudioProjectWithInitialDocument } from "../../studio-project-creation";
-import { readStudioProjectLibrary } from "../../studio-project-library-store";
+import { studioDocumentPersistenceWorkId } from "../../project/document-persistence-scope";
+import { studioDocumentHref } from "../../project/document-workspace";
+import { isStudioSourceHydrationPending } from "../../workspace/editor-scope";
+import { createStudioProjectWithInitialDocument } from "../../project/project-creation";
+import { readStudioProjectLibrary } from "../../project/project-library-store";
 import { createInitialStudioProjectPlanning, writeStudioProjectPlanning } from "../../planning/studio-planning-store";
 import { studioEpisodeDocumentHref } from "../../planning/studio-episode-document-handoff";
-import { createPlotrDocumentFromTemplate } from "../../planning/plotr/plotr-device-store";
+import { createPlotrDocumentFromTemplate } from "../../planning/story-beats/story-beat-device-store";
 import { useStudioDocumentLayout } from "../studio-document-layout-context";
 import { resolveStudioRoute } from "../studio-route-manifest";
 
@@ -25,7 +25,7 @@ const observed = vi.hoisted(() => ({ sources: [] as (string | null)[], nativeRea
 vi.mock("@/domains/auth/public/session/auth-session-store", () => ({
   useSession: () => ({ data: { user: { id: "owner" } }, ready: true }),
 }));
-vi.mock("../../planning/plotr/story-native-editor-handoff", () => ({
+vi.mock("../../planning/story-beats/story-native-editor-handoff", () => ({
   readStoryNativeHandoff: observed.nativeReads,
   verifyStoryHandoffImages: async () => undefined,
   storyHandoffOwner: () => "owner",

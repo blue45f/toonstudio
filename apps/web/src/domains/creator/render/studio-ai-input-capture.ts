@@ -1,13 +1,13 @@
 import { CANVAS_W } from "../studio-assets";
-import { hasVisibleLegacyMixboxStrokes } from "../brush-lab/brush-studio-v6-legacy-pigment";
-import { isEffectivelyHidden } from "../studio-layers";
-import { normalizePageGrade } from "../studio-page-grade";
+import { hasVisibleLegacyMixboxStrokes } from "../brush/stroke-sandbox/brush-studio-legacy-pigment";
+import { isEffectivelyHidden } from "../layer/layers";
+import { normalizePageGrade } from "../project/page-grade";
 import { studioImageLayerExportPage } from "../export/studio-image-layer-raster";
 import { bakeStudioPageGradeIntoCanvas } from "./studio-page-grade-bake";
 
 import type { StudioAiCanvasCapture, StudioAiCanvasCaptureRequest } from "../ai/assist/assist-canvas-ai-capture";
 import type { El } from "../studio-element-model";
-import type { PageState } from "../studio-page-state";
+import type { PageState } from "../project/page-state";
 import type { StudioRasterExportOrchestrationInput } from "./studio-raster-export-orchestration-runtime";
 import type { captureStudioSkiaDocumentForExport } from "./studio-skia-document-export";
 

@@ -26,5 +26,5 @@ No document history authority, renderer, persistence backend, API, DB schema, de
 
 `pnpm run typecheck`; `pnpm run build:bundle`; `pnpm run check:studio-bundle`.
 
-With an isolated local Vite server: `node scripts/verify-studio-drawing-ux-v2.mjs http://127.0.0.1:5258 chromium,firefox`.
+With an isolated local Vite server: `node scripts/verify-studio-drawing-ux.mjs http://127.0.0.1:5258 chromium,firefox`.
 Screenshots and execution logs remain generated artifacts, not committed source.

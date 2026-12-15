@@ -10,7 +10,7 @@ const t = (ko: string, en: string): LocalizedText => ({ ko, en });
 
 const CREATOR_DIR = "apps/web/src/domains/creator";
 const DCC_DIR = `${CREATOR_DIR}/hybrid-dcc`;
-const SPECIALIST_DIR = `${CREATOR_DIR}/scene3d/specialists`;
+const SPECIALIST_DIR = `${CREATOR_DIR}/scene-3d/core-runtime/specialists`;
 
 export const OPENCASCADE_MANIFOLD_PRECISION: EngineeringAtlasEntry = {
   id: "opencascade-manifold-precision",
@@ -452,7 +452,7 @@ export const COORDINATE_UNIT_ROUNDTRIP: EngineeringAtlasEntry = {
       ),
       paths: [
         "packages/contracts/src/studio-scene3d-document.ts#assertStudioScene3dDocument",
-        `${CREATOR_DIR}/scene3d/studio-scene3d-bg3d-projection.ts#projectStudioBg3dDocumentToScene3d`,
+        `${CREATOR_DIR}/scene-3d/core-runtime/studio-scene3d-bg3d-projection.ts#projectStudioBg3dDocumentToScene3d`,
         `${CREATOR_DIR}/bg3d/studio-bg3d-lens.ts`,
       ],
     },

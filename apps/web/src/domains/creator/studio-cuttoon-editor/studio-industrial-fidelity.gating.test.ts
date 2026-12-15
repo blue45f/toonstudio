@@ -18,11 +18,11 @@ import {
   autoRetopoStudioMeshBasic,
   dynatopoStudioMeshBrushLocal,
 } from "../studio-mesh-ops-advanced";
-import { occtMakeBoxSolid } from "../studio-occt-wasm-facade";
+import { occtMakeBoxSolid } from "../scene-3d/occt-wasm-facade";
 import {
   createStudioRhino3dmBinaryFixture,
   parseStudioRhino3dmLite,
-} from "../studio-rhino3dm-lite";
+} from "../workspace/rhino3dm-lite";
 
 describe("industrial format body geometry", () => {
   it("3DM fixture yields body mesh buffers with non-zero verts/faces", () => {

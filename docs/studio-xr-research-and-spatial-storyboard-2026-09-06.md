@@ -14,7 +14,7 @@
 - `src/domains/creator/bg3d/StudioBg3dWebXrSessionBridge.tsx`
 - `src/domains/creator/bg3d/StudioBg3dImmersivePanel.tsx`
 - `src/domains/creator/bg3d/StudioBg3dViewPanel.tsx`
-- `src/domains/creator/bg3d/studio-bg3d-pro-suite-runtime-context.tsx`
+- `src/domains/creator/bg3d/studio-bg3d-suite-runtime-context.tsx`
 - `src/domains/creator/bg3d/studio-bg3d-scene-document.ts`
 
 ## 비교: 무엇을 가져오고 무엇을 피할 것인가

@@ -3,23 +3,23 @@ import { describe, expect, it } from "vitest";
 import { createEmptyStudioAiImageReferenceDocument } from "./studio-ai-image-reference-roles";
 import { createEmptyStudioAiProvenanceDocument } from "./studio-ai-provenance";
 import { createEmptyStudioCharacterBible } from "../studio-character-bible";
-import { createEmptyStudioCommentsDocument } from "../studio-comments";
+import { createEmptyStudioCommentsDocument } from "../review/comments";
 import { creatorWorkSnapshotToStudioProject } from "../studio-creator-work-project";
-import { createStudioLinked3dRenderPageFixture } from "../studio-linked-3d-render-test-fixture";
-import { createEmptyStudioPublicationAnalyticsDocument } from "../studio-publication-analytics";
-import { DEFAULT_STUDIO_PUBLISH_COMPLIANCE } from "../studio-publish-compliance";
+import { createStudioLinked3dRenderPageFixture } from "../workspace/linked-3d-render-test-fixture";
+import { createEmptyStudioPublicationAnalyticsDocument } from "../workspace/publication-analytics";
+import { DEFAULT_STUDIO_PUBLISH_COMPLIANCE } from "../publishing/publish-compliance";
 import { DEFAULT_STUDIO_PUBLISH_PACKAGE_SETTINGS } from "../studio-publish-package";
 import { createDefaultStudioReferenceBoardDocument } from "../studio-reference-board";
-import { createEmptyStudioReleaseSchedule } from "../studio-release-schedule";
+import { createEmptyStudioReleaseSchedule } from "../workspace/release-schedule";
 import {
   buildStudioDirectWorkSavePlan,
   buildStudioSavePayload,
   buildStudioSharedSavePatch,
   normalizeStudioSaveTags,
   type BuildStudioSavePayloadInput,
-} from "../studio-save-payload";
-import { migrateStudioShared3dStageCollectionDocument } from "../studio-shared-3d-stage-collection";
-import { createNativePluralShared3dStageFixture } from "../studio-shared-3d-stage-test-fixture";
+} from "../workspace/save-payload";
+import { migrateStudioShared3dStageCollectionDocument } from "../workspace/shared-3d-stage-collection";
+import { createNativePluralShared3dStageFixture } from "../workspace/shared-3d-stage-test-fixture";
 import { createEmptyStudioWriterRoomDocument } from "../studio-writer-room";
 
 function saveInput(

@@ -8,16 +8,16 @@
 import {
   mixPigmentsKubelkaMunkFast, RealMediaTipAtlasCache, selectTipMipLevel,
   type RealMediaTipId, type TipMipSize,
-} from "../brush-baked-cache/real-media-tip-atlas";
+} from "./baked-tile-cache/real-media-tip-atlas";
 import {
   applyCrossMediaInteraction, applyImpastoReliefLighting, depositImpastoBristleRidge,
   simulateCapillarySoakAndWetEdge, type CrossMediaInteractionMode,
-} from "../brush-physics-pro/wet-soak-impasto-wax-resist";
+} from "./paper-wet-physics/wet-soak-impasto-wax-resist";
 import {
   blueNoiseOffset2D, evaluateDualBrushTripleMultiply, evaluatePressureCurve,
   evaluateTiltGrazingShading, getWorldPaperHeightfieldTile, samplePaperHeightFast,
   type DualBrushTextureMode, type PaperPresetId, type PressureCurvePresetId,
-} from "../brush-physics-pro/world-paper-heightfield";
+} from "./paper-wet-physics/world-paper-heightfield";
 import { STUDIO_PHYSICAL_MEDIA_RUNTIME_KEY } from "./studio-watercolor-and-bristle-enhancements";
 
 export const STUDIO_PHYSICAL_MEDIA_BRIDGE_PROGRAM_VERSION = "physical-media-texture-bridge-v1" as const;

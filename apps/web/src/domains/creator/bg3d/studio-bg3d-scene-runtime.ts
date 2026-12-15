@@ -42,7 +42,7 @@ import {
 
 import { readStudioBg3dRuntimeNodeExtras, studioBg3dNodeRuntimeExtras } from "./studio-bg3d-runtime-organization";
 import { studioBg3dMaterialDocumentForNodes } from "../contracts/studio-bg3d-material-dependencies";
-import type { BgCustomModelInstance } from "../studio-background-3d-model";
+import type { BgCustomModelInstance } from "../workspace/background-3d-model";
 import type {
   BgPrimitive,
   BgPrimitiveKind,

@@ -8,8 +8,8 @@ import {
   readStudioResumeCheckpoint,
   writeStudioResumeCheckpoint,
   type StudioResumeCheckpointStorage,
-} from "../studio-resume-checkpoint";
-import { useStudioResumeCheckpoint } from "../useStudioResumeCheckpoint";
+} from "../workspace/resume-checkpoint";
+import { useStudioResumeCheckpoint } from "../workspace/useStudioResumeCheckpoint";
 
 class MemoryStorage implements StudioResumeCheckpointStorage {
   private value: string | null = null;

@@ -103,7 +103,7 @@ export const TECH_SYSTEMS_DEEP_DIVE_SLIDES: readonly TechDeepDiveSlide[] = [
     ],
     takeaway: "저장 상태를 낙관적으로 꾸미지 않고, 위험한 상태일수록 먼저 알립니다.",
     route: "/studio",
-    source: "apps/web/src/domains/creator/studio-workspace-three-way-merge.ts · studio-save-recovery-ux.ts · PRODUCT.md",
+    source: "apps/web/src/domains/creator/project/workspace-three-way-merge.ts · studio-save-recovery-ux.ts · PRODUCT.md",
   },
   {
     id: "collab-sync",

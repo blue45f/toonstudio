@@ -4,15 +4,15 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { BG_PRESETS } from "./studio-assets";
-import { GRADIENT_PRESETS, gradientToBgGrad } from "./studio-gradients";
+import { GRADIENT_PRESETS, gradientToBgGrad } from "./workspace/gradients";
 import { resetStudioGuideColorForTests } from "./canvas/studio-guide-color";
-import { resetStudioInspectorSectionStateCache } from "./studio-inspector-section-state";
+import { resetStudioInspectorSectionStateCache } from "./inspector/inspector-section-state";
 import {
   StudioInspectorCanvasControls,
   type StudioInspectorCanvasControlsProps,
 } from "./StudioInspectorCanvasControls";
 
-import type { MagicResizePreset, MagicResizeStrategy } from "./studio-magic-resize";
+import type { MagicResizePreset, MagicResizeStrategy } from "./workspace/magic-resize";
 
 import { useI18n } from "@/shared/lib/i18n";
 

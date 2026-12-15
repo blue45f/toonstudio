@@ -12,9 +12,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   type StudioFloatingSurfaceLayout,
-} from "../studio-floating-surface";
-import { resetStudioFloatingSurfaceStackForTest } from "../studio-floating-surface-stack";
-import { StudioFloatingSurface } from "../StudioFloatingSurface";
+} from "../inspector/floating-surface";
+import { resetStudioFloatingSurfaceStackForTest } from "../inspector/floating-surface-stack";
+import { StudioFloatingSurface } from "../inspector/StudioFloatingSurface";
 
 class StudioFloatingSurfaceTestPointerEvent extends MouseEvent {
   readonly pointerId: number;

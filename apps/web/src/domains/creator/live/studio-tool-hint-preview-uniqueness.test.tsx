@@ -7,7 +7,7 @@ import {
   STUDIO_TOOL_HINT_PREVIEW_KINDS,
   STUDIO_TOOL_HINT_PREVIEW_VARIANTS,
   studioToolHintPreviewSpecFromRuntime,
-} from "../studio-tool-hint-preview-kind";
+} from "../inspector/tool-hint-preview-kind";
 
 function normalizeVisualMarkup(markup: string): string {
   return markup

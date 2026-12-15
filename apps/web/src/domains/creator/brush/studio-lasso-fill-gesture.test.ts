@@ -6,7 +6,7 @@ import {
   isStudioLassoFillPathEnclosing,
   moveStudioLassoFillDrag,
   STUDIO_LASSO_FILL_MIN_POINT_DISTANCE_PX,
-} from "../studio-lasso-fill-gesture";
+} from "../selection/lasso-fill-gesture";
 
 describe("studio-lasso-fill-gesture", () => {
   it("기본 포인터로 시작하면 첫 점이 기록되고 차단되지 않는다", () => {

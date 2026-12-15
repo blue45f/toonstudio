@@ -9,7 +9,7 @@
  *   1:1 일치하는 무손실 필드 출력 및 반복 삽입 비중첩·고유 ID 생성을 보장한다.
  */
 
-import type { BgPrimitive, BgPrimitiveKind } from "../studio-background-3d-metadata";
+import type { BgPrimitive, BgPrimitiveKind } from "../workspace/background-3d-metadata";
 
 export type Bg3dObjectClusterArchetypeId =
   | "alley-wall-utility-clutter"

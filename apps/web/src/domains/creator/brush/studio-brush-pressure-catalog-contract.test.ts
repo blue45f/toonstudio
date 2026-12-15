@@ -4,31 +4,31 @@ import {
   buildCalligraphySegments,
   BRUSH_PRESETS,
   screentoneDotsForStroke,
-} from "../studio-brush";
-import { planStudioCausalInk } from "../studio-causal-ink";
+} from "./brush";
+import { planStudioCausalInk } from "../workspace/causal-ink";
 import {
   applyStudioCroquisPulledStringPrefilter,
   buildStudioCroquisCapsuleStrokeLoops,
   resolveStudioCroquisCapsulePenProgram,
   studioCroquisCapsuleRadiiFromPressures,
-} from "../studio-croquis-capsule-pen-v1";
+} from "../workspace/croquis-capsule-pen";
 import {
   isStudioFxPressureBrushId,
   planGlitterBrushParticles,
   planOilBrushDabs,
   planStudioFxBrushPressurePath,
-} from "../studio-fx-brush";
-import { STUDIO_MATERIAL_PRESSURE_MODEL_CANONICAL_V1 } from "../studio-material-pressure-model";
+} from "../workspace/fx-brush";
+import { STUDIO_MATERIAL_PRESSURE_MODEL_CANONICAL_V1 } from "./material-pressure-model";
 import {
   buildStudioPerfectFreehandOutline,
   loadStudioPerfectFreehandStroker,
   resolveStudioPerfectFreehandProfile,
   type StudioPerfectFreehandStroker,
-} from "../studio-perfect-freehand";
+} from "../workspace/perfect-freehand";
 import {
   planStudioRetainedMediaPressureCurve,
   resolveStudioRetainedMediaPressureProfileId,
-} from "../studio-retained-media-pressure";
+} from "../workspace/retained-media-pressure";
 
 import {
   mapStudioBrushAliasPressureSamples,

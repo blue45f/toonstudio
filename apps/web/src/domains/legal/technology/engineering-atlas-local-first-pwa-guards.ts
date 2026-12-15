@@ -23,7 +23,7 @@ export const ENGINEERING_ATLAS_LOCAL_FIRST_PWA_GUARDS: readonly EngineeringAtlas
         "Pinning WASM64 binaries, offline AI starter manifests and 256D semantic indices in CacheStorage speeds up repeat and offline sessions, but naive caching causes severe failures: HTML error pages cached as .wasm, mid-edit reloads wiping drafts, or mobile quota exhaustion.",
       ),
       t(
-        "apps/web/src/domains/creator/wasm64-offline-pwa/pwa-base-asset-pinner.ts와 pwa-base-asset-pinner-guards.ts는 이를 막는 5대 프로덕션 안전장치를 하나의 컨트롤러로 묶었습니다. ① 저장소 쿼터 가드: navigator.storage.estimate()로 가용 쿼터의 20%와 48 MiB 상한을 동시에 지키고, QuotaExceededError 발생 시 크래시 없이 스테이징을 롤백합니다. ② 원자적 세대 스왑: toonstudio-base-staging-<buildHash> 에 먼저 받아 HTTP 200, MIME, .wasm 매직 바이트(\\0asm v1)·SHA-256 SRI를 100% 통과한 뒤에만 활성 세대를 교체합니다.",
+        "apps/web/src/domains/creator/wasm64/offline-pwa/pwa-base-asset-pinner.ts와 pwa-base-asset-pinner-guards.ts는 이를 막는 5대 프로덕션 안전장치를 하나의 컨트롤러로 묶었습니다. ① 저장소 쿼터 가드: navigator.storage.estimate()로 가용 쿼터의 20%와 48 MiB 상한을 동시에 지키고, QuotaExceededError 발생 시 크래시 없이 스테이징을 롤백합니다. ② 원자적 세대 스왑: toonstudio-base-staging-<buildHash> 에 먼저 받아 HTTP 200, MIME, .wasm 매직 바이트(\\0asm v1)·SHA-256 SRI를 100% 통과한 뒤에만 활성 세대를 교체합니다.",
         "pwa-base-asset-pinner.ts and pwa-base-asset-pinner-guards.ts bundle five production guards: (1) quota cap enforcing both 20% of available quota and 48 MiB with crash-free QuotaExceededError rollback, and (2) staging into toonstudio-base-staging-<buildHash> with HTTP 200, MIME, .wasm magic bytes and SHA-256 SRI verification before atomic generation swap.",
       ),
       t(
@@ -101,7 +101,7 @@ export const ENGINEERING_ATLAS_LOCAL_FIRST_PWA_GUARDS: readonly EngineeringAtlas
           "스테이징 캐시 기록, 미저장 캔버스 보류, Safari ITP 자가 치유, 비상 퍼지를 단일 상태 머신으로 실행합니다.",
           "Runs staging writes, unsaved-canvas deferral, Safari ITP self-healing and emergency purges in one state machine.",
         ),
-        paths: ["apps/web/src/domains/creator/wasm64-offline-pwa/pwa-base-asset-pinner.ts"],
+        paths: ["apps/web/src/domains/creator/wasm64/offline-pwa/pwa-base-asset-pinner.ts"],
         route: "/studio",
       },
       {
@@ -111,8 +111,8 @@ export const ENGINEERING_ATLAS_LOCAL_FIRST_PWA_GUARDS: readonly EngineeringAtlas
           "Defines the 48 MiB/20% limits, \\0asm magic and SHA-256 SRI validators, URL/header kill-switch parsers and failure tests.",
         ),
         paths: [
-          "apps/web/src/domains/creator/wasm64-offline-pwa/pwa-base-asset-pinner-guards.ts",
-          "apps/web/src/domains/creator/wasm64-offline-pwa/wasm64-offline-pwa.test.ts",
+          "apps/web/src/domains/creator/wasm64/offline-pwa/pwa-base-asset-pinner-guards.ts",
+          "apps/web/src/domains/creator/wasm64/offline-pwa/wasm64-offline-pwa.test.ts",
         ],
       },
     ],
@@ -138,7 +138,7 @@ export const ENGINEERING_ATLAS_LOCAL_FIRST_PWA_GUARDS: readonly EngineeringAtlas
           "실제 pwa-base-asset-pinner-guards.ts는 WASM 버전 1 바이트(0x01 0x00 0x00 0x00), MIME 검사, WebCrypto SHA-256 SRI 대조, JSON 구문 검사까지 모두 통과해야 스테이징을 허용합니다.",
           "The real pwa-base-asset-pinner-guards.ts also verifies WASM v1 bytes, MIME headers, WebCrypto SHA-256 SRI digests and JSON syntax before accepting a staged asset.",
         ),
-        source: "apps/web/src/domains/creator/wasm64-offline-pwa/pwa-base-asset-pinner-guards.ts",
+        source: "apps/web/src/domains/creator/wasm64/offline-pwa/pwa-base-asset-pinner-guards.ts",
         verify: "types",
       },
     ],
@@ -192,17 +192,17 @@ export const ENGINEERING_ATLAS_LOCAL_FIRST_PWA_GUARDS: readonly EngineeringAtlas
       {
         value: "20% / 48 MiB",
         label: t("가용 쿼터 비율 · 절대 바이트 이중 상한 가드", "Dual quota guard: 20% available quota & 48 MiB ceiling"),
-        source: "apps/web/src/domains/creator/wasm64-offline-pwa/pwa-base-asset-pinner-guards.ts",
+        source: "apps/web/src/domains/creator/wasm64/offline-pwa/pwa-base-asset-pinner-guards.ts",
       },
       {
         value: "\\0asm + SHA-256",
         label: t("스테이징 무결성 100% 통과 후 원자적 세대 스왑", "Atomic generation swap after \\0asm magic & SHA-256 SRI checks"),
-        source: "apps/web/src/domains/creator/wasm64-offline-pwa/pwa-base-asset-pinner.ts",
+        source: "apps/web/src/domains/creator/wasm64/offline-pwa/pwa-base-asset-pinner.ts",
       },
       {
         value: "5 Safety Guards",
         label: t("쿼터·SRI 스왑·미저장 보호·ITP 자가치유·?reset-pwa-cache=1", "Quota, SRI swap, unsaved gate, ITP self-heal & kill-switch"),
-        source: "apps/web/src/domains/creator/wasm64-offline-pwa/wasm64-offline-pwa.test.ts",
+        source: "apps/web/src/domains/creator/wasm64/offline-pwa/wasm64-offline-pwa.test.ts",
       },
     ],
     reviewedAt: "2026-11-26",

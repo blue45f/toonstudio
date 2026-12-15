@@ -10,7 +10,7 @@ import {
   type StudioCommittedInkStrokeReparentEvidence,
   type StudioCommittedInkSurfaceCounts,
   type StudioCommittedInkSurfaceHandoff,
-} from "../studio-committed-ink-handoff-coordinator";
+} from "../workspace/committed-ink-handoff-coordinator";
 
 const PAGE_A = "page-a";
 const PAGE_B = "page-b";

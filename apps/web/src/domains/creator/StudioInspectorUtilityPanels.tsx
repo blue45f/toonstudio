@@ -22,13 +22,13 @@ import {
   STUDIO_WORK_TAG_MAX_LENGTH,
   STUDIO_WORK_TITLE_MAX_LENGTH,
   parseStudioWorkTagTokens,
-} from "./studio-work-metadata";
+} from "./project/work-metadata";
 import { StudioActiveBrushSummary } from "./StudioActiveBrushSummary";
 import { StudioPanelLoading } from "./StudioLazySurfaceFallback";
 
 import type { StudioStabilizerMode } from "./brush/studio-stroke-stabilizer";
-import type { StudioInspectorInteractionGate } from "./studio-inspector-interaction-policy";
-import type { PageGrade } from "./studio-page-grade";
+import type { StudioInspectorInteractionGate } from "./inspector/inspector-interaction-policy";
+import type { PageGrade } from "./project/page-grade";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { usePaletteImeGuard } from "@/shared/lib/palette-ime-guard";

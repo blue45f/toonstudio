@@ -1,7 +1,7 @@
 import { BookOpenText, Check, Clapperboard, Copy, Download, Film, Layers } from "lucide-react";
 import { useMemo, useState } from "react";
 
-import type { PendingMotionTimelineSeedPayload } from "../fresh-ideas/fresh-ideas-timeline-audio-bridge";
+import type { PendingMotionTimelineSeedPayload } from "../editorial-remix/storyboard/motion-timeline-bridge";
 import type { PendingStudioScriptSeedPayload } from "../lettering/studio-pending-script-seed";
 import {
   compileStoryToProductionFormats,

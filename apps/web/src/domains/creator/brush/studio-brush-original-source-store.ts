@@ -4,13 +4,13 @@ import {
   requireStudioBrushOriginalSource, StudioBrushOriginalSourceError,
   type StudioBrushOriginalSource,
 } from "./studio-brush-original-source";
-import type { StudioOpfsAssetStore } from "../studio-opfs-asset-store";
+import type { StudioOpfsAssetStore } from "../storage/opfs-asset-store";
 
 export type BrushOriginalStore = Pick<StudioOpfsAssetStore, "put" | "get" | "setOwnerRefs">;
 async function withStore<T>(run: (store: BrushOriginalStore) => Promise<T>, injected?: BrushOriginalStore): Promise<T> {
   if (injected) return run(injected);
   const { acquireProductStudioAssetCasStore, STUDIO_ASSET_LIBRARY_LOCK_NAME } =
-    await import("../studio-asset-library-sqlite-opfs-repository");
+    await import("../assets/asset-library-sqlite-opfs-repository");
   if (typeof navigator === "undefined" || !navigator.locks) {
     throw new Error("원본 보존에 필요한 OPFS 저장 잠금을 사용할 수 없어요. 원본 없이 저장하지 않았어요.");
   }

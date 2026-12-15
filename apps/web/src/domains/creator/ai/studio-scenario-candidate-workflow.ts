@@ -3,7 +3,7 @@ import type {
   ScenarioImageQualityProfile,
   ScenarioImageVariationStrategy,
   ScenarioPreviewItem,
-} from "../studio-scenario-layout";
+} from "../workspace/scenario-layout";
 import type { StudioPublishAiProvenance } from "../studio-publish-preflight";
 
 export type StudioScenarioImageVariantCount = 1 | 2 | 4;

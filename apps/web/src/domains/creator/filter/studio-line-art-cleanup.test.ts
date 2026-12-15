@@ -7,7 +7,7 @@ import {
   isTopologicalCorePixel,
 } from "./studio-line-art-cleanup";
 
-import type { StudioImageDataLike } from "../studio-filters";
+import type { StudioImageDataLike } from "./filters";
 
 function createCanvas(width: number, height: number): StudioImageDataLike {
   return { width, height, data: new Uint8ClampedArray(width * height * 4) };

@@ -2,9 +2,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { applyCharacterDocumentToHost, characterHostDocumentKey } from "../runtime/character-document-host-runtime";
 
-import type { CharacterDocumentV2 } from "../document/character-document-v2";
+import type { CharacterDocumentV2 } from "../document/character-document";
 import type { CharacterAuthoringAuthorityHookResult } from "./use-character-authoring-authority";
-import type { CharacterShaperBinding } from "../../character-shaper/character-shaper-ui-contract";
+import type { CharacterShaperBinding } from "../sculpt-workspace/character-sculpt-ui-contract";
 import type { StudioVrmPoserHost } from "../../vrm/StudioVrmPoserHost";
 
 type HostReceipt = {

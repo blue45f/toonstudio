@@ -4,8 +4,8 @@ import {
   planStudioZoomToSelection,
   selectStudioFigmaDesignTargets,
   unionStudioSelectionBounds,
-} from "../studio-figma-selection-ux";
-import { uid } from "../studio-id";
+} from "../workspace/autolayout-selection-ux";
+import { uid } from "../workspace/studio-id";
 import { addVanishingPoint, defaultVanishingPointPosition } from "../studio-perspective-guide";
 import {
   captureStudioView,
@@ -20,10 +20,10 @@ import {
 } from "../studio-view-controls";
 
 import type { StudioDrawingAssistDocument } from "../brush/studio-drawing-assist-document";
-import type { Tool } from "../studio-editor-tool-model";
+import type { Tool } from "../workspace/editor-tool-model";
 import type { El } from "../studio-element-model";
-import type { PageState } from "../studio-page-state";
-import type { CvdMode } from "../StudioColorBlindPreview";
+import type { PageState } from "../project/page-state";
+import type { CvdMode } from "../color/StudioColorBlindPreview";
 import type { StudioZoomGestureState } from "./studio-zoom-gesture-engine";
 import type { Dispatch, MutableRefObject, RefObject, SetStateAction } from "react";
 

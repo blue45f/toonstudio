@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { captureStudioCompanionWindowLayout } from "../studio-companion-window-layout";
+import { captureStudioCompanionWindowLayout } from "../workspace/companion-window-layout";
 import {
   STUDIO_COMPANION_WINDOW_PREFERENCES_CHANNEL,
   createStudioCompanionWindowPreferenceSnapshot,
@@ -8,9 +8,9 @@ import {
   createStudioCompanionWindowPreferencesRuntime,
   type StudioCompanionWindowPreferencesChannel,
   type StudioCompanionWindowPreferencesRepository,
-} from "../studio-companion-window-preferences-sqlite";
+} from "../workspace/companion-window-preferences-sqlite";
 
-import type { StudioAsyncKeyValueStore } from "../studio-local-database";
+import type { StudioAsyncKeyValueStore } from "../workspace/local-database";
 
 const WRITER_A = "companion-writer-a-0001";
 const WRITER_B = "companion-writer-b-0001";

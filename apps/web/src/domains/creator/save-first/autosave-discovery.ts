@@ -6,14 +6,14 @@ import type {
   StudioAutosaveOpfsSession,
   StudioAutosaveReconciliation,
   StudioAutosaveRecoveryCandidate,
-} from "../studio-autosave-opfs-session";
-import { settleStudioPromiseWithDeadline } from "../studio-autosave-opfs-bounded-race";
-import type { StudioAutosaveSqlitePort } from "../studio-autosave-sqlite-store";
+} from "../storage/autosave-opfs-session";
+import { settleStudioPromiseWithDeadline } from "../storage/autosave-opfs-bounded-race";
+import type { StudioAutosaveSqlitePort } from "../storage/autosave-sqlite-store";
 import {
   isStudioEditorMutationContinuationAllowed,
   type StudioEditorMutationState,
   type StudioEditorMutationTicket,
-} from "../studio-editor-scope";
+} from "../workspace/editor-scope";
 import type { createStudioInitialRecoveryAdmission } from "./initial-recovery";
 
 export type StudioAutosaveDiscoveryPhase = "authority" | "reconciliation";
@@ -94,7 +94,7 @@ export async function discoverStudioAutosaveRecoveryBounded(
   options: Pick<StudioAutosaveDiscoveryOptions, "key" | "storage" | "session" | "sqlite">,
 ): Promise<StudioAutosaveReconciliation> {
   const [{ reconcileStudioAutosaveWithOpfsPrimary: reconcile }, session, sqlite] = await Promise.all([
-    import("../studio-autosave-opfs-session"),
+    import("../storage/autosave-opfs-session"),
     settleStudioPromiseWithDeadline(options.session, null),
     settleStudioPromiseWithDeadline(options.sqlite, null),
   ]);
@@ -167,7 +167,7 @@ export async function discoverStudioAutosaveRecovery(
   const [authorities, reconcile] = await observePhase(
     Promise.all([
       Promise.allSettled([options.session, options.sqlite] as const),
-      options.loadReconcile?.() ?? import("../studio-autosave-opfs-session").then(
+      options.loadReconcile?.() ?? import("../storage/autosave-opfs-session").then(
         (runtime) => runtime.reconcileStudioAutosaveWithOpfsPrimary,
       ),
     ]),

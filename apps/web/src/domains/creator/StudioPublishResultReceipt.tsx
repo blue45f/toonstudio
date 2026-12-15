@@ -17,17 +17,17 @@ import {
   createStudioPublishReceipt,
   studioPublishReceiptFileName,
   type StudioPublishReceiptDetails,
-} from "./studio-publish-receipt-data";
+} from "./publishing/publish-receipt-data";
 import {
   studioPublishEnvironmentLabel,
   type StudioPublishEnvironment,
-} from "./studio-publish-review-safety";
+} from "./publishing/publish-review-safety";
 import {
   studioPublishResultCopy,
   type StudioPublishResultKind,
-} from "./studio-publish-result";
-import { StudioPublishVerdictCard } from "./StudioPublishVerdictCard";
-import type { PublishVerdictInput } from "./studio-publish-verdict";
+} from "./publishing/publish-result";
+import { StudioPublishVerdictCard } from "./publishing/StudioPublishVerdictCard";
+import type { PublishVerdictInput } from "./publishing/publish-verdict";
 
 import { PublishShareActions } from "./publishing/PublishShareActions";
 import { creatorWorkHref } from "./publishing/showcase-links";

@@ -34,9 +34,9 @@ try {
   assert.equal(await page.locator('.workspace-list-view').count(), 1);
   checks.push('view preference survives reload');
   const seeded = await page.evaluate(async () => {
-    const library = await import('/src/domains/creator/studio-project-library-store.ts');
-    const documents = await import('/src/domains/creator/studio-project-document-store.ts');
-    const resume = await import('/src/domains/creator/studio-project-resume-target.ts');
+    const library = await import('/src/domains/creator/project/project-library-store.ts');
+    const documents = await import('/src/domains/creator/project/project-document-store.ts');
+    const resume = await import('/src/domains/creator/project/project-resume-target.ts');
     const project = library.createStudioProject(localStorage, { id: 'workspace-qa', title: 'QA · 새벽의 작업실', kind: 'webtoon' }, { target: window });
     const document = documents.ensureInitialStudioProjectDocument(localStorage, { projectId: project.id, projectTitle: project.title, projectKind: project.kind, target: window });
     const opened = library.markStudioProjectOpened(localStorage, project.id, document.id, { target: window });
@@ -46,7 +46,7 @@ try {
   await page.waitForFunction((href) => document.querySelector('.workspace-statusbar .workspace-primary')?.getAttribute('href') === href, seeded.href);
   await capture(page, 'desktop-list-with-work'); checks.push('real library/document resume adapter is connected');
   await page.evaluate(async () => {
-    const library = await import('/src/domains/creator/studio-project-library-store.ts');
+    const library = await import('/src/domains/creator/project/project-library-store.ts');
     library.createStudioProject(localStorage, {
       id: `workspace-newer-${Date.now()}`, title: 'A newer work must not replace my selection', kind: 'webtoon',
       createdAt: new Date(Date.now() + 60000).toISOString(),

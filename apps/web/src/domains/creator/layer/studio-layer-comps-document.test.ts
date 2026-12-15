@@ -5,10 +5,10 @@ import { studioPageToCrdtPage } from "../live/studio-crdt-page-bridge";
 import { STUDIO_CRDT_PAGE_MAX_BYTES } from "../live/studio-crdt-scene-schema";
 import type { StudioLiveRoom } from "../live/studio-live-collaboration-room";
 import { createDefaultStudioDrawingAssistDocument } from "../brush/studio-drawing-assist-document";
-import { isEffectivelyHidden } from "../studio-layers";
-import type { PageState } from "../studio-page-state";
-import { duplicateMirroredPage, duplicatePageState } from "../studio-pages";
-import { parseStudioProjectFile, serializeStudioProjectFile } from "../studio-project-file";
+import { isEffectivelyHidden } from "./layers";
+import type { PageState } from "../project/page-state";
+import { duplicateMirroredPage, duplicatePageState } from "../workspace/pages";
+import { parseStudioProjectFile, serializeStudioProjectFile } from "../project/project-file";
 import { captureLayerComp, STUDIO_LAYER_COMPS_MAX_COUNT } from "./studio-layer-comps";
 import {
   applyStudioElementLayerComp,

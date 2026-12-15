@@ -5,11 +5,11 @@ import {
   importStudioProjectArchive,
   type ImportStudioProjectArchiveResult,
   type StudioProjectArchiveAttachmentInput,
-} from "../studio-project-archive";
+} from "../project/project-archive";
 
 import { createDefaultStudioBg3dSceneDocument } from "../bg3d/studio-bg3d-scene-document";
-import { projectStudioBg3dDocumentToScene3d } from "../scene3d/studio-scene3d-bg3d-projection";
-import { createStudioScene3dVersionedCut } from "../scene3d/studio-scene3d-shot-versions";
+import { projectStudioBg3dDocumentToScene3d } from "../scene-3d/core-runtime/studio-scene3d-bg3d-projection";
+import { createStudioScene3dVersionedCut } from "../scene-3d/core-runtime/studio-scene3d-shot-versions";
 import { createStudioVrmTexturePaintArtifact } from "./studio-vrm-texture-paint-artifact";
 import { collectStudioVrmTexturePaintProjectPlan, exportStudioVrmTexturePaintProjectLibrary } from "./studio-vrm-texture-paint-project-library";
 import { STUDIO_VRM_1_PUBLIC_LICENSE_URL } from "./studio-vrm-license-metadata";
@@ -274,8 +274,8 @@ describe("studio VRM project library bridge", () => {
 
   it("활성 레이어가 없는 6패스 이력의 업로드 VRM과 마지막 페인트를 권리 확인 후 ZIP에서 새 기기로 가져온다", async () => {
     const { createBg3dBundleProjectFixture } = await import("../bg3d/studio-bg3d-bundle-project.test-fixture");
-    const { projectWithStudioSixPassVrmArchiveHistory } = await import("../scene3d/bg3d-six-pass/studio-bg3d-six-pass-vrm-archive");
-    const { prepareStudioBg3dSixPassProjectArchiveExport } = await import("../scene3d/bg3d-six-pass/studio-bg3d-six-pass-project-archive");
+    const { projectWithStudioSixPassVrmArchiveHistory } = await import("../scene-3d/core-runtime/bg3d-six-pass/studio-bg3d-six-pass-vrm-archive");
+    const { prepareStudioBg3dSixPassProjectArchiveExport } = await import("../scene-3d/core-runtime/bg3d-six-pass/studio-bg3d-six-pass-project-archive");
     const blob = blobFrom(vrmBytes(41)), hash = await hashOf(blob), stored = storedRecord("original", blob, hash);
     const rawPng = Uint8Array.from(atob("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNYxeDyHwAENAHuKmjE9gAAAABJRU5ErkJggg=="), char => char.charCodeAt(0));
     const paint = await createStudioVrmTexturePaintArtifact({ bindingKey: "face", source: rawPng });

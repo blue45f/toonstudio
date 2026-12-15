@@ -1,5 +1,5 @@
-import type { CharacterDocumentV2 } from "../document/character-document-v2";
-import type { CharacterDocumentV3 } from "../document/character-document-v3";
+import type { CharacterDocumentV2 } from "../document/character-document";
+import type { CharacterDocumentV3 } from "../document/character-document-document";
 import type {
   CharacterGroomGuideCurve,
   CharacterGroomProfile,

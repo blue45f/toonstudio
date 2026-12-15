@@ -7,7 +7,7 @@
   "exact_execution_timestamp": null,
   "repository": "blue45f/toonstudio",
   "baseline_commit": "df86327b748b8797be312182002543384c7bda5f",
-  "canonical_story_source_directory": "apps/web/src/domains/creator/planning/plotr/",
+  "canonical_story_source_directory": "apps/web/src/domains/creator/planning/story-beats/",
   "record_provenance": "실제 REA 실행 당시 기록한 수치·해시·식별자를 인수 기록에서 재구성했다. 원시 MCP 파일과 bundle은 이전 executor에 저장했으나 환경 reset 후 새 executor에서 /tmp/storyboard-rea-observation 경로 소실이 확인되었다. 원본은 원격 보존되지 않았으며 현재 복구·재열람·재해시할 수 없다. 이 기록은 보존된 요약과 해시 기록이다.",
   "method": {
     "package": "rea-agents",
@@ -205,7 +205,7 @@
         "verification": "GitHub fetch_file; full-file Git blob SHA, optionally partial content read"
       },
       {
-        "path": "apps/web/src/domains/creator/planning/plotr/story-image-generation.ts",
+        "path": "apps/web/src/domains/creator/planning/story-beats/story-image-generation.ts",
         "git_blob_sha": "f61e0f60f70ffb2b717e63bcf4281b8124bf7f2b",
         "source_url": "https://github.com/blue45f/toonstudio/blob/df86327b748b8797be312182002543384c7bda5f/apps/web/src/domains/creator/planning/plotr/story-image-generation.ts",
         "ref": "df86327b748b8797be312182002543384c7bda5f",
@@ -246,7 +246,7 @@
         "verification": "GitHub fetch_file; full-file Git blob SHA, optionally partial content read"
       },
       {
-        "path": "apps/web/src/domains/creator/planning/plotr/story-durable-image-storage.ts",
+        "path": "apps/web/src/domains/creator/planning/story-beats/story-durable-image-storage.ts",
         "git_blob_sha": "ba42e290a37ae0ff6a6c5f264794f084c28ead4c",
         "source_url": "https://github.com/blue45f/toonstudio/blob/df86327b748b8797be312182002543384c7bda5f/apps/web/src/domains/creator/planning/plotr/story-durable-image-storage.ts",
         "ref": "df86327b748b8797be312182002543384c7bda5f",
@@ -279,7 +279,7 @@
         "verification": "GitHub fetch_file; full-file Git blob SHA, optionally partial content read"
       },
       {
-        "path": "apps/web/src/domains/creator/planning/plotr/StoryDurableImageControls.tsx",
+        "path": "apps/web/src/domains/creator/planning/story-beats/StoryDurableImageControls.tsx",
         "git_blob_sha": "d296855cf3ec4de8d2a718abc84a936c2fec1c7f",
         "source_url": "https://github.com/blue45f/toonstudio/blob/df86327b748b8797be312182002543384c7bda5f/apps/web/src/domains/creator/planning/plotr/StoryDurableImageControls.tsx",
         "ref": "df86327b748b8797be312182002543384c7bda5f",
@@ -290,7 +290,7 @@
         "verification": "GitHub fetch_file; full-file Git blob SHA, optionally partial content read"
       },
       {
-        "path": "apps/web/src/domains/creator/planning/plotr/PlotrStoryAtelierWorkbench.tsx",
+        "path": "apps/web/src/domains/creator/planning/story-beats/StoryBeatStoryAtelierWorkbench.tsx",
         "git_blob_sha": "22840d35fc6f4c4bab9b32ab2682ddb335d4d328",
         "source_url": "https://github.com/blue45f/toonstudio/blob/df86327b748b8797be312182002543384c7bda5f/apps/web/src/domains/creator/planning/plotr/PlotrStoryAtelierWorkbench.tsx",
         "ref": "df86327b748b8797be312182002543384c7bda5f",
@@ -323,7 +323,7 @@
         "verification": "GitHub fetch_file; full-file Git blob SHA, optionally partial content read"
       },
       {
-        "path": "apps/web/src/domains/creator/planning/plotr/story-durable-image-manager.ts",
+        "path": "apps/web/src/domains/creator/planning/story-beats/story-durable-image-manager.ts",
         "git_blob_sha": "1b3760791327ac3c92332cc4307260c347d88b99",
         "source_url": "https://github.com/blue45f/toonstudio/blob/df86327b748b8797be312182002543384c7bda5f/apps/web/src/domains/creator/planning/plotr/story-durable-image-manager.ts",
         "ref": "df86327b748b8797be312182002543384c7bda5f",
@@ -334,7 +334,7 @@
         "verification": "GitHub fetch_file; full-file Git blob SHA, optionally partial content read"
       },
       {
-        "path": "apps/web/src/domains/creator/planning/plotr/PlotrCutStripAndAssetsPane.tsx",
+        "path": "apps/web/src/domains/creator/planning/story-beats/StoryBeatCutStripAndAssetsPane.tsx",
         "git_blob_sha": "5710f4883c9647d1996653b0cdae30d68052286e",
         "source_url": "https://github.com/blue45f/toonstudio/blob/df86327b748b8797be312182002543384c7bda5f/apps/web/src/domains/creator/planning/plotr/PlotrCutStripAndAssetsPane.tsx",
         "ref": "df86327b748b8797be312182002543384c7bda5f",
@@ -382,7 +382,7 @@
         "toonstudio_status": "미확인",
         "toonstudio_assessment": "기존 배치·preset 소스 후보는 있으나 자동 제안→검증→문서 적용의 계약 대조를 완료하지 못했다.",
         "toonstudio_source_paths": [
-          "apps/web/src/domains/creator/planning/plotr/story-atelier-presets-and-blocking.ts"
+          "apps/web/src/domains/creator/planning/story-beats/story-atelier-presets-and-blocking.ts"
         ],
         "runtime_verified": false
       },
@@ -396,8 +396,8 @@
         "toonstudio_status": "부분 대응",
         "toonstudio_assessment": "generate/edit/restyle 및 참조 컷 합성은 존재한다. 대상 원본이 없는 새 컷을 이전 이미지에서 이어 만드는 별도 모드는 확인되지 않는다.",
         "toonstudio_source_paths": [
-          "apps/web/src/domains/creator/planning/plotr/story-image-generation.ts",
-          "apps/web/src/domains/creator/planning/plotr/PlotrCutStripAndAssetsPane.tsx"
+          "apps/web/src/domains/creator/planning/story-beats/story-image-generation.ts",
+          "apps/web/src/domains/creator/planning/story-beats/StoryBeatCutStripAndAssetsPane.tsx"
         ],
         "runtime_verified": false
       },
@@ -411,9 +411,9 @@
         "toonstudio_status": "소스 연결 확인",
         "toonstudio_assessment": "실제 cut UI의 restyle 호출과 요청 생성·원본/참조 검증이 있다. provider의 실제 생성 품질과 실패 복구를 이 감사에서 실행하지 않았다.",
         "toonstudio_source_paths": [
-          "apps/web/src/domains/creator/planning/plotr/story-image-generation.ts",
-          "apps/web/src/domains/creator/planning/plotr/PlotrCutStripAndAssetsPane.tsx",
-          "apps/web/src/domains/creator/planning/plotr/story-image-provider.ts"
+          "apps/web/src/domains/creator/planning/story-beats/story-image-generation.ts",
+          "apps/web/src/domains/creator/planning/story-beats/StoryBeatCutStripAndAssetsPane.tsx",
+          "apps/web/src/domains/creator/planning/story-beats/story-image-provider.ts"
         ],
         "runtime_verified": false
       },
@@ -427,7 +427,7 @@
         "toonstudio_status": "미확인",
         "toonstudio_assessment": "대본 보조 기능과의 세부 입출력 및 UI 적용 동등성 대조를 완료하지 못했다.",
         "toonstudio_source_paths": [
-          "apps/web/src/domains/creator/planning/plotr/story-script-assistance.ts"
+          "apps/web/src/domains/creator/planning/story-beats/story-script-assistance.ts"
         ],
         "runtime_verified": false
       },
@@ -573,10 +573,10 @@
         "toonstudio_status": "부분 대응",
         "toonstudio_assessment": "atelier에는 영속 이미지 작업 영수증·idempotency·서버 조회·재시도·결과 적용이 실제 연결되어 있다. 릴 인코딩 전체 checkpoint나 동일한 7일 만료 정책의 증거는 아니다.",
         "toonstudio_source_paths": [
-          "apps/web/src/domains/creator/planning/plotr/story-durable-image-manager.ts",
-          "apps/web/src/domains/creator/planning/plotr/story-durable-image-storage.ts",
-          "apps/web/src/domains/creator/planning/plotr/StoryDurableImageControls.tsx",
-          "apps/web/src/domains/creator/planning/plotr/PlotrStoryAtelierWorkbench.tsx"
+          "apps/web/src/domains/creator/planning/story-beats/story-durable-image-manager.ts",
+          "apps/web/src/domains/creator/planning/story-beats/story-durable-image-storage.ts",
+          "apps/web/src/domains/creator/planning/story-beats/StoryDurableImageControls.tsx",
+          "apps/web/src/domains/creator/planning/story-beats/StoryBeatStoryAtelierWorkbench.tsx"
         ],
         "runtime_verified": false
       },
@@ -590,7 +590,7 @@
         "toonstudio_status": "미확인",
         "toonstudio_assessment": "별도 geometry 작업의 변경 결과를 이 기준 commit 감사의 완료 근거로 포함하지 않았다.",
         "toonstudio_source_paths": [
-          "apps/web/src/domains/creator/planning/plotr/story-atelier-presets-and-blocking.ts"
+          "apps/web/src/domains/creator/planning/story-beats/story-atelier-presets-and-blocking.ts"
         ],
         "runtime_verified": false
       },
@@ -618,7 +618,7 @@
         "toonstudio_assessment": "관련 모션·3D 기능이 있으나 계약별 실제 연결과 런타임 동등성 대조는 미완료다.",
         "toonstudio_source_paths": [
           "apps/web/src/domains/creator/motion-webtoon/",
-          "apps/web/src/domains/creator/planning/plotr/StoryThreeDBlockingStrip.tsx"
+          "apps/web/src/domains/creator/planning/story-beats/StoryThreeDBlockingStrip.tsx"
         ],
         "runtime_verified": false
       }

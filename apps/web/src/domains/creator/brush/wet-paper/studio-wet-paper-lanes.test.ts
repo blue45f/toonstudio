@@ -6,7 +6,7 @@ import { inflateSync } from "node:zlib";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { exportPageToSvg } from "../../export/studio-svg-export";
-import { BRUSH_PRESETS, resolveStudioBrushRenderFamily } from "../../studio-brush";
+import { BRUSH_PRESETS, resolveStudioBrushRenderFamily } from "../brush";
 import { applyStudioBrushAliasWatercolorMaterial } from "../studio-brush-alias-profile";
 import {
   compileStudioBrushCompositionProgramSet,

@@ -894,7 +894,7 @@ def main(argv: list[str] | None = None) -> int:
                         "stage": "bases",
                         **run_blender_script(
                             args.blender,
-                            "tools/blender/character_kit/build_base_v2.py",
+                            "tools/blender/character_kit/build_archetype_base_mesh.py",
                             ["--archetype", "all", "--out-dir", str(KIT_V2_DIR / "bases")],
                             dry_run=args.dry_run,
                         ),
@@ -919,7 +919,7 @@ def main(argv: list[str] | None = None) -> int:
                         "stage": "hair",
                         **run_blender_script(
                             args.blender,
-                            "tools/blender/character_kit/forge_hair_v2.py",
+                            "tools/blender/character_kit/forge_modular_curve_hair.py",
                             ["--out-dir", str(KIT_V2_DIR / "parts")],
                             dry_run=args.dry_run,
                         ),
@@ -933,7 +933,7 @@ def main(argv: list[str] | None = None) -> int:
                         "stage": "garments",
                         **run_blender_script(
                             args.blender,
-                            "tools/blender/character_kit/forge_garments_v2.py",
+                            "tools/blender/character_kit/forge_tailored_garments.py",
                             ["--out-dir", str(KIT_V2_DIR / "parts")],
                             dry_run=args.dry_run,
                         ),
@@ -947,7 +947,7 @@ def main(argv: list[str] | None = None) -> int:
                         "stage": "hand-poses",
                         **run_blender_script(
                             args.blender,
-                            "tools/blender/character_kit/build_hand_poses_v2.py",
+                            "tools/blender/character_kit/build_hand_poses.py",
                             [
                                 "--out-json",
                                 str(KIT_V2_DIR / "hand-poses.json"),

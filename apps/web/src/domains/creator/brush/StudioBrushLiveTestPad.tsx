@@ -14,7 +14,7 @@ import {
 } from "@toonstudio/studio-brush-platform/natural-media";
 
 import { STUDIO_FOCUS_RING, StudioContextPill } from "../studio-panel-ui";
-import { mixStudioSpectralWgm } from "../studio-spectral-wgm-mix-v1";
+import { mixStudioSpectralWgm } from "../workspace/spectral-wgm-mix";
 
 import {
   planStudioDynamicBrush,

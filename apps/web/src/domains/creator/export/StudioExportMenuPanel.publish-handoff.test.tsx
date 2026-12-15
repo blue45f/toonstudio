@@ -11,7 +11,7 @@ const handoffMocks = vi.hoisted(() => ({
   href: vi.fn(),
 }));
 
-vi.mock("../studio-publish-handoff", () => ({
+vi.mock("../publishing/publish-handoff", () => ({
   prepareStudioPublishHandoffFromCanvases: handoffMocks.prepare,
   studioPublishHandoffHref: handoffMocks.href,
 }));

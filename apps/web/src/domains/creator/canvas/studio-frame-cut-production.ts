@@ -8,7 +8,7 @@
  * - Liang-Barsky segment clipping of freehand polylines to a rectangular cut frame
  */
 
-import { containingPanel } from "../studio-element-geometry";
+import { containingPanel } from "../workspace/element-geometry";
 import type { El, FrameEl } from "../studio-element-model";
 
 export const STUDIO_CUT_GUTTER_PRESETS_PX = Object.freeze([0, 12, 24, 40, 60] as const);

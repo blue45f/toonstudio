@@ -5,7 +5,7 @@ import { useApp } from "@/shared/lib/store";
 import { StudioComicDraftWorkbench } from "./StudioComicDraftWorkbench";
 import { createStudioAiComicDirectorSession, updateStudioAiComicDirectorSession } from "./studio-ai-comic-director-session";
 import { DEFAULT_STUDIO_COMIC_CREATION_SETTINGS } from "./studio-comic-creation-settings";
-import { layoutScenarioPanels } from "../studio-scenario-layout";
+import { layoutScenarioPanels } from "../workspace/scenario-layout";
 import type { StudioComicDraftPlan, planStudioComicDraft } from "./studio-comic-draft-planning";
 
 const seed = () => createStudioAiComicDirectorSession({ id: "draft", title: "역의 편지", storyText: "Page 1\nPanel 1\nDialogue: 주인공: 기다렸어." });

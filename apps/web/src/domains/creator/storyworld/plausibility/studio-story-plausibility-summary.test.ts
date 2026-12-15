@@ -20,7 +20,7 @@ import { memorySummaryStore } from "./studio-story-plausibility-hub.test-support
 import { applyPlausibilityDispositions, buildPlausibilityReport } from "./studio-story-plausibility-report";
 
 const runtime = vi.hoisted(() => ({ acquire: vi.fn() }));
-vi.mock("../../studio-local-database-runtime", () => ({ acquireStudioLocalDatabase: runtime.acquire }));
+vi.mock("../../workspace/local-database-runtime", () => ({ acquireStudioLocalDatabase: runtime.acquire }));
 
 const SNAPSHOT: PlausibilitySummarySnapshot = {
   version: 1,

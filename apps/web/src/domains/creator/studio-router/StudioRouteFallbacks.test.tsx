@@ -7,7 +7,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { StudioRouteFailure, StudioRoutePlaceholder } from "./StudioRouteFallbacks";
 
 import type { StudioPlaceholderRouteId } from "./studio-route-manifest";
-import type { StudioWorkspaceRouteErrorCode } from "../studio-workspace-route";
+import type { StudioWorkspaceRouteErrorCode } from "../project/workspace-route";
 
 /**
  * 인앱 브라우저에는 주소창도 뒤로 가기 크롬도 없다. 이 두 화면은 문서 런타임을 끝내고

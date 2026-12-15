@@ -5,7 +5,7 @@ import { resolveShadingLayerOutput } from "./studio-shading-assist-presets";
 import { composeStudioShadingBake } from "./studio-shading-layer-commit-plan";
 import { buildStudioShadingRegionMask, DEFAULT_STUDIO_SHADING_REGION } from "./studio-shading-region-mask";
 
-import type { StudioImageDataLike } from "../studio-filters";
+import type { StudioImageDataLike } from "../filter/filters";
 import type { ShadingAssistDraft, ShadingAssistOptions } from "../studio-shading-assist";
 import type { StudioShadingRegionSettings } from "./studio-shading-region-mask";
 

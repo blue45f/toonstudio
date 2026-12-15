@@ -4,17 +4,17 @@
 - **브랜치**: `refactor/drawing-tool-dedupe-consolidation`
 - **문서 상태**: `current` (코드 실측 감사·통합 구현·자동화 회귀 계약 테스트 및 게이트 검증 완료)
 - **관련 소스**:
-  - [brush-studio-v6-recipe-dedupe.ts](../../apps/web/src/domains/creator/brush-lab/brush-studio-v6-recipe-dedupe.ts)
+  - [brush-studio-v6-recipe-dedupe.ts](../../apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-recipe-dedupe.ts)
   - [studio-brush-canonical-dedupe.ts](../../apps/web/src/domains/creator/brush/studio-brush-canonical-dedupe.ts)
   - [studio-brush-authoring-hierarchy.ts](../../apps/web/src/domains/creator/brush/studio-brush-authoring-hierarchy.ts)
   - [studio-canonical-filter-registry.ts](../../apps/web/src/domains/creator/filter/studio-canonical-filter-registry.ts)
   - [StudioLegacyFilterCompatibilityDrawer.tsx](../../apps/web/src/domains/creator/filter/StudioLegacyFilterCompatibilityDrawer.tsx)
   - [StudioCanonicalFilterNotice.tsx](../../apps/web/src/domains/creator/filter/StudioCanonicalFilterNotice.tsx)
-  - [StudioImageAdjustmentsPanel.tsx](../../apps/web/src/domains/creator/StudioImageAdjustmentsPanel.tsx)
+  - [StudioImageAdjustmentsPanel.tsx](../../apps/web/src/domains/creator/workspace/StudioImageAdjustmentsPanel.tsx)
   - [StudioBrushStudio.tsx](../../apps/web/src/domains/creator/brush/StudioBrushStudio.tsx)
   - [StudioBrushEngineMixer.tsx](../../apps/web/src/domains/creator/brush/StudioBrushEngineMixer.tsx)
-  - [StudioBrushV6Workbench.tsx](../../apps/web/src/domains/creator/brush-lab/StudioBrushV6Workbench.tsx)
-  - [StudioBrushProductCataloguePanel.tsx](../../apps/web/src/domains/creator/brush-lab/StudioBrushProductCataloguePanel.tsx)
+  - [StudioBrushV6Workbench.tsx](../../apps/web/src/domains/creator/brush/stroke-sandbox/StudioBrushWorkbench.tsx)
+  - [StudioBrushProductCataloguePanel.tsx](../../apps/web/src/domains/creator/brush/stroke-sandbox/StudioBrushProductCataloguePanel.tsx)
   - [drawing-tool-dedupe-contract.test.ts](../../apps/web/src/domains/creator/brush/drawing-tool-dedupe-contract.test.ts)
 
 ---
@@ -60,9 +60,9 @@
      - `BRUSH_STUDIO_V6_COMMERCIAL_REPLACEMENT_MAP`에 7밴드 분광(`km7-*`)·코어·토폴로지 상용 안전 정본 매핑을 단일 표로 등록(`mixbox-oil-bristle` → `km7-oil-impasto-bristle`, `mixbox-watercolor-bloom` → `km7-watercolor-wet-edge-bloom` 등 12건).
   4. **단축 라벨(`shortName`) 절단 충돌 8그룹 · 27종 (공백 정규화 기준)**:
      - 기존 `name.slice(0, 4)` 절단 때문에 `"수묵 ·"`(7종), `"수채 ·"`(4종), `"유화 ·"`(4종), `"붓 ·"`(3종), `"파스텔"`(3종), `"MyPa"`(2종), `"G펜"`(2종), `"크레용"`(2종)이 동일 단축명으로 표기되었다.
-     - `studioBrushDistinctShortName`을 [studio-brush-catalog-core.ts](../../apps/web/src/domains/creator/brush/studio-brush-catalog-core.ts)와 [studio-brush-v6-catalog.ts](../../apps/web/src/domains/creator/brush/studio-brush-v6-catalog.ts)에 적용해 충돌을 0건으로 해소했다.
+     - `studioBrushDistinctShortName`을 [studio-brush-catalog-core.ts](../../apps/web/src/domains/creator/brush/studio-brush-catalog-core.ts)와 [studio-brush-v6-catalog.ts](../../apps/web/src/domains/creator/brush/studio-brush-catalog-brush.ts)에 적용해 충돌을 0건으로 해소했다.
 - **통합 구조 및 하위 호환**:
-  - [brush-studio-v6-recipe-dedupe.ts](../../apps/web/src/domains/creator/brush-lab/brush-studio-v6-recipe-dedupe.ts): `BRUSH_STUDIO_V6_CANONICAL_RECIPES`(156종) 생성, `createBrushStudioV6Program` 및 `StudioBrushV6RecipeShelf` 정본 중복 제거·별칭 검색 연동.
+  - [brush-studio-v6-recipe-dedupe.ts](../../apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-recipe-dedupe.ts): `BRUSH_STUDIO_V6_CANONICAL_RECIPES`(156종) 생성, `createBrushStudioV6Program` 및 `StudioBrushV6RecipeShelf` 정본 중복 제거·별칭 검색 연동.
   - [studio-brush-canonical-dedupe.ts](../../apps/web/src/domains/creator/brush/studio-brush-canonical-dedupe.ts): `STUDIO_CANONICAL_LIBRARY_BRUSH_CATALOG_ITEMS`(398종) 생성, `filterStudioBrushCatalogItems`의 기본 라이브러리 노출 중복 차단, `studioBrushCatalogItemById`·`materializeStudioBrushCatalogSelection` 별칭 fallback 연결.
 
 ### 2.2 필터 중복 감사 및 정본 필터 레지스트리 통합

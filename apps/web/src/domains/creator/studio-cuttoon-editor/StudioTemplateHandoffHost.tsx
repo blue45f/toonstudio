@@ -6,8 +6,8 @@ import {
   defaultStudioTemplateValues,
   readStudioTemplateHandoff,
   studioTemplateById,
-} from "../studio-template-catalog";
-import { updateStudioProjectFeatureSuite } from "../studio-project-feature-suite-store";
+} from "../project/template-catalog";
+import { updateStudioProjectFeatureSuite } from "../project/project-feature-suite-store";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 
 const STUDIO_TEMPLATE_APPLIED_EVENT = "toonspectrum:studio-template-applied";

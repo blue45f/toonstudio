@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 
 import type { StudioOnnxInferenceProvider, StudioOnnxInferenceResult, StudioOnnxTensorValue } from "../studio-onnx-inference-provider";
-import { findStudioOnnxModelDescriptor } from "../studio-onnx-model-registry";
+import { findStudioOnnxModelDescriptor } from "../wasm64/onnx-model-registry";
 import {
   applyStudioSlimSamMaskToPixels,
   createStudioSlimSamModelRegistry,

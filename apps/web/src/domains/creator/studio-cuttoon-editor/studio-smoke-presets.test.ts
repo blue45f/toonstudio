@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import { stepStudioSmoke } from "../studio-smoke-core";
-import { advanceStudioSmokeFrame } from "../studio-smoke-emitter";
-import { STUDIO_SMOKE_CHIMNEY_BOUNDARY, createStudioSmokeState } from "../studio-smoke-grid";
+import { stepStudioSmoke } from "../workspace/smoke-core";
+import { advanceStudioSmokeFrame } from "../workspace/smoke-emitter";
+import { STUDIO_SMOKE_CHIMNEY_BOUNDARY, createStudioSmokeState } from "../workspace/smoke-grid";
 import {
   DEFAULT_STUDIO_SMOKE_EMITTER,
   DEFAULT_STUDIO_SMOKE_PARAMS,
@@ -18,7 +18,7 @@ import {
   findStudioSmokePreset,
   normalizeStudioSmokeEmitter,
   normalizeStudioSmokeParams,
-} from "../studio-smoke-presets";
+} from "../workspace/smoke-presets";
 
 describe("studio-smoke-presets: 파라미터 정규화", () => {
   it("빈 입력/null 은 기본값 그대로", () => {

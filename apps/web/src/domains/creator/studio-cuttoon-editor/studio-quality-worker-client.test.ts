@@ -4,17 +4,17 @@ import {
   StudioQualityWorkerClient,
   StudioQualityWorkerClientError,
   type StudioQualityWorkerLike,
-} from "../studio-quality-worker-client";
+} from "../workspace/quality-worker-client";
 import {
   STUDIO_QUALITY_WORKER_BUDGETS,
   STUDIO_QUALITY_WORKER_PROTOCOL_REVISION,
   STUDIO_QUALITY_WORKER_PROVIDER_PROFILE,
   type StudioQualityWorkerInboundMessage,
   type StudioQualityWorkerResponseMessage,
-} from "../studio-quality-worker-protocol";
+} from "../workspace/quality-worker-protocol";
 import {
   createStudioQualityWorkerRuntime,
-} from "../studio-quality-worker-runtime";
+} from "../workspace/quality-worker-runtime";
 
 import type { StudioQualityEngine } from "../render/studio-canvaskit-adapter";
 

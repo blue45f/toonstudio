@@ -5,7 +5,7 @@
  * 5. 개별 필압 커브 (light/standard/heavy/custom)
  * 6. 정속+고속 이중 손떨림 보정 & 왼손/오른손 기울기 곡선
  */
-import type { PressureCurvePresetId } from "../brush-physics-pro/world-paper-heightfield";
+import type { PressureCurvePresetId } from "./paper-wet-physics/world-paper-heightfield";
 
 const LOCAL_PRESSURE_PRESETS: Readonly<Record<PressureCurvePresetId, { readonly gamma: number; readonly lift: number }>> = {
   light: { gamma: 0.65, lift: 0.08 },

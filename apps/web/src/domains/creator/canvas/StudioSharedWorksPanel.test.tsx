@@ -8,7 +8,7 @@ import {
   type StudioSharedWorksPanelViewProps,
 } from "../StudioSharedWorksPanel";
 
-import type { StudioSharedWork } from "../studio-shared-works-client";
+import type { StudioSharedWork } from "../workspace/shared-works-client";
 
 const noop = () => {
   // SSR 회귀 테스트에서는 이벤트를 실행하지 않는다.

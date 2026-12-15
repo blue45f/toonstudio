@@ -3,7 +3,7 @@ import {
   type StudioDrawingInputSnapshot,
 } from "./studio-drawing-input-deck-model";
 
-import type { StudioAsyncKeyValueStore } from "../studio-local-database";
+import type { StudioAsyncKeyValueStore } from "../workspace/local-database";
 
 export const STUDIO_DRAWING_INPUT_PROFILE_LIBRARY_NAMESPACE =
   "studio-drawing-input-profile-library-v1";
@@ -245,7 +245,7 @@ let sharedRepository: Promise<StudioDrawingInputProfileLibraryRepository> | null
 export async function acquireProductStudioDrawingInputProfileLibrary(): Promise<
   StudioDrawingInputProfileLibraryRepository
 > {
-  sharedRepository ??= import("../studio-local-database-runtime")
+  sharedRepository ??= import("../workspace/local-database-runtime")
     .then(({ acquireStudioLocalDatabase }) => acquireStudioLocalDatabase())
     .then((database) => createStudioDrawingInputProfileLibraryRepository(
       database.asAsyncKeyValueStore(STUDIO_DRAWING_INPUT_PROFILE_LIBRARY_NAMESPACE),

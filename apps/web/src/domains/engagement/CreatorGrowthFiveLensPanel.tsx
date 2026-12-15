@@ -8,7 +8,7 @@
 import { ArrowUpRight, CheckCircle2, Compass, FlaskConical, Send } from "lucide-react";
 import { useMemo, useState } from "react";
 
-import { publishPaceHandoffToFreshIdeas } from "@/domains/creator/public/fresh-ideas-bridges";
+import { publishPaceHandoffToFreshIdeas } from "@/domains/creator/public/editorial-remix-bridges";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useI18n } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";

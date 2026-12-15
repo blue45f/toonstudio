@@ -1,10 +1,10 @@
 import {
   CHARACTER_SLOT_CATALOG_REVISION_FALLBACK,
   CHARACTER_SLOT_ENTRY_VERSION_FALLBACK,
-} from "../document/character-document-v2";
+} from "../document/character-document";
 import { CHARACTER_PART_PRESET_VERSION } from "./character-part-preset";
 
-import type { CharacterSlotCatalog } from "../../character-shaper/character-shaper-contract";
+import type { CharacterSlotCatalog } from "../sculpt-workspace/character-sculpt-contract";
 import type { CharacterPartPresetPayload, CharacterPartPreset } from "./character-part-preset";
 
 export const LEGACY_LOOK_FORMAT = "toonstudio.character-lab.look/1";

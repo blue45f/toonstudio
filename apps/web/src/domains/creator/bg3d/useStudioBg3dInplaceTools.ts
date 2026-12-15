@@ -1,8 +1,8 @@
 import { useRef } from "react";
-import { createScene3dInplaceController } from "../scene3d/integration/scene3d-inplace-controller";
-import { Scene3dInplaceError } from "../scene3d/integration/scene3d-inplace-contract";
-import type { Scene3dInplaceSelection } from "../scene3d/integration/scene3d-inplace-controller";
-import type { Scene3dInplaceToolsBridge, Scene3dSelectedAssetInput } from "../scene3d/integration/scene3d-inplace-contract";
+import { createScene3dInplaceController } from "../scene-3d/core-runtime/integration/scene3d-inplace-controller";
+import { Scene3dInplaceError } from "../scene-3d/core-runtime/integration/scene3d-inplace-contract";
+import type { Scene3dInplaceSelection } from "../scene-3d/core-runtime/integration/scene3d-inplace-controller";
+import type { Scene3dInplaceToolsBridge, Scene3dSelectedAssetInput } from "../scene-3d/core-runtime/integration/scene3d-inplace-contract";
 import type { StudioBg3dInplaceToolsContext } from "./studio-bg3d-inplace-tools-context";
 import type { StudioBg3dModelExportProvenanceReceipt } from "./studio-bg3d-model-export-provenance";
 import { getStoredBg3dModelV12 } from "./studio-bg3d-model-library-loader";

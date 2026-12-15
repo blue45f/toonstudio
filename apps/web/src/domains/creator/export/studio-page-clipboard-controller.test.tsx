@@ -3,14 +3,14 @@
 import { act, cleanup, renderHook } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { createEmptyAnimationTimelineDoc } from "../studio-anim-tracks";
+import { createEmptyAnimationTimelineDoc } from "../timeline/anim-tracks";
 import {
   studioClipboardImageFiles,
   useStudioPageClipboard,
-} from "../studio-page-clipboard-controller";
+} from "../project/page-clipboard-controller";
 
 import type { El } from "../studio-element-model";
-import type { PageState } from "../studio-page-state";
+import type { PageState } from "../project/page-state";
 
 const source = {
   id: "text-source",

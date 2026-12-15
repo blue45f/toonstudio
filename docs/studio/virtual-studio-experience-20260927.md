@@ -93,7 +93,7 @@
 - 이전 상태 점검의 JSON 처리가 늦게 끝나면 새로운 상태나 실제 API 성공·실패를 덮어쓸 수 있었다. JSON 처리 후에도 현재 요청인지 확인하고, 실제 API 결과가 들어오면 대기 중인 상태 점검을 취소한다. 중단·시간 초과 이후의 늦은 응답도 상태를 되돌리지 못한다.
 - 연결 후 네트워크가 끊어진 상황에서 재접속이 권한 거부 또는 복구 불가능한 이력 상태로 끝나도 재시도 타이머가 이어질 수 있었다. 종료 상태인 `revoked`에서는 예약과 실행을 모두 차단한다. 일시적 오류의 기존 재연결 동작은 유지한다.
 
-회귀 테스트로 느린 본문 응답과 실제 요청 결과의 순서 역전, 중단·시간 초과, 재연결 뒤 권한 거부·이력 복구 불가 상태를 검증했다. 핵심 소스는 [연결 상태 판단](../../apps/web/src/domains/creator/offline/studio-connectivity.ts), [순서 역전 회귀](../../apps/web/src/domains/creator/offline/studio-connectivity.runtime.test.ts), [실시간 재연결](../../apps/web/src/domains/creator/studio-realtime-provider-runtime.ts)이다. 이 변경은 클라이언트 오류 수정이며 운영 서버 설정·환경변수·DB·배포를 변경하지 않았다.
+회귀 테스트로 느린 본문 응답과 실제 요청 결과의 순서 역전, 중단·시간 초과, 재연결 뒤 권한 거부·이력 복구 불가 상태를 검증했다. 핵심 소스는 [연결 상태 판단](../../apps/web/src/domains/creator/offline/studio-connectivity.ts), [순서 역전 회귀](../../apps/web/src/domains/creator/offline/studio-connectivity.runtime.test.ts), [실시간 재연결](../../apps/web/src/domains/creator/live/realtime-provider-runtime.ts)이다. 이 변경은 클라이언트 오류 수정이며 운영 서버 설정·환경변수·DB·배포를 변경하지 않았다.
 
 ## 공식 서비스 벤치마크와 적용
 

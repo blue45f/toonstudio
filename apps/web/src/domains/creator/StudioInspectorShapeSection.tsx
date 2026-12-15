@@ -3,7 +3,7 @@ import { Suspense } from "react";
 
 import { normalizeShapeParams, normalizeStrokeStyle } from "./brush/studio-stroke-shapes";
 import { CANVAS_W } from "./studio-assets";
-import { legacyTextGradientToSpec } from "./studio-gradient-engine";
+import { legacyTextGradientToSpec } from "./workspace/gradient-engine";
 import {
   StudioGradientEnginePanel,
   StudioPatternFillPanel,
@@ -12,17 +12,17 @@ import {
 import {
   DEFAULT_STUDIO_SKETCH_STYLE,
   studioSketchStyleOfElement,
-} from "./studio-rough-shape";
-import { StudioColorField } from "./StudioColorField";
-import { StudioInspectorFreehandPathControls } from "./StudioInspectorFreehandPathControls";
+} from "./workspace/rough-shape";
+import { StudioColorField } from "./color/StudioColorField";
+import { StudioInspectorFreehandPathControls } from "./inspector/StudioInspectorFreehandPathControls";
 import { StudioInspectorSection } from "./StudioInspectorSection";
 import { StudioInspectorSelectionStrokeControls } from "./StudioInspectorSelectionStrokeControls";
 import { StudioPanelLoading } from "./StudioLazySurfaceFallback";
 
-import type { Tool } from "./studio-editor-tool-model";
+import type { Tool } from "./workspace/editor-tool-model";
 import type { DrawEl, El, TextEl } from "./studio-element-model";
-import type { NodeEditHandle, NodeEditTool } from "./studio-node-edit";
-import type { StudioHokusaiNaturalMediaReplaceHandler } from "./StudioHokusaiNaturalMediaInspectorMount";
+import type { NodeEditHandle, NodeEditTool } from "./workspace/node-edit";
+import type { StudioHokusaiNaturalMediaReplaceHandler } from "./workspace/StudioHokusaiNaturalMediaInspectorMount";
 
 
 

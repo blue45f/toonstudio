@@ -3,9 +3,9 @@ import { readFileSync, readdirSync } from "node:fs";
 
 import { describe, expect, it } from "vitest";
 
-import { filterStudio2dScenes, getStudio2dAssetMetadata, isRecommendedStudio2dScene } from "../studio-2d-asset-quality";
+import { filterStudio2dScenes, getStudio2dAssetMetadata, isRecommendedStudio2dScene } from "../workspace/studio-2d-asset-quality";
 import { BG_SCENES } from "../studio-bg-scenes";
-import { createStudio2dCanvasImage, studioBundleFrameBackgroundPatch } from "../studio-2d-source-size";
+import { createStudio2dCanvasImage, studioBundleFrameBackgroundPatch } from "../workspace/studio-2d-source-size";
 import type { StudioBgScene } from "../StudioToolBeltContent";
 import { STUDIO_BUNDLE_BACKGROUND_METADATA, STUDIO_BUNDLE_BG_SCENES } from "./studio-bundle-backgrounds";
 

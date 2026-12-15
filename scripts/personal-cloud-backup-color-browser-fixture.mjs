@@ -1,12 +1,12 @@
 /** 로컬 채색 Worker·AI 응답 fixture의 실제 합성·SQLite/CAS 보관을 백업 시험에 덧붙인다. */
 export const cloudBackupColorBrowserModule = `
-import {STORY_COLOR_LABELS,DEFAULT_STORY_COLOR_SETTINGS} from '/src/domains/creator/planning/plotr/story-color-model.ts';
+import {STORY_COLOR_LABELS,DEFAULT_STORY_COLOR_SETTINGS} from '/src/domains/creator/planning/story-beats/story-color-model.ts';
 import {DEFAULT_CHARACTER_PALETTES} from '/src/domains/creator/fill/studio-underpainting-three-layer-engine.ts';
-import {runStoryColorTask} from '/src/domains/creator/planning/plotr/story-color-worker-client.ts';
-import {readStoryColorSource} from '/src/domains/creator/planning/plotr/story-color-source.ts';
-import {storyColorAiArtifact} from '/src/domains/creator/planning/plotr/story-color-ai.ts';
-import {storyColorStorage,createStoryColorStorage,storyColorScopeKey} from '/src/domains/creator/planning/plotr/story-color-storage.ts';
-import {exportCompletedStoryColorArchive,createStoryColorArchiveService} from '/src/domains/creator/planning/plotr/story-color-archive.ts';
+import {runStoryColorTask} from '/src/domains/creator/planning/story-beats/story-color-worker-client.ts';
+import {readStoryColorSource} from '/src/domains/creator/planning/story-beats/story-color-source.ts';
+import {storyColorAiArtifact} from '/src/domains/creator/planning/story-beats/story-color-ai.ts';
+import {storyColorStorage,createStoryColorStorage,storyColorScopeKey} from '/src/domains/creator/planning/story-beats/story-color-storage.ts';
+import {exportCompletedStoryColorArchive,createStoryColorArchiveService} from '/src/domains/creator/planning/story-beats/story-color-archive.ts';
 const colorDate='2026-12-09T00:00:00.000Z';
 const colorScope=projectId=>({ownerId:null,projectId});
 async function prepareCompletedColorFixture(projectId,png){

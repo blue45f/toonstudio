@@ -10,7 +10,7 @@ const appRouterSource = read("../../app/routes/AppRouter.tsx");
 const contractCss = read("../../app/styles/unified-theme-contract.css");
 const sitewideCss = read("../../app/styles/sitewide-visual-ux.css");
 const themeSource = read("../../shared/lib/theme-presets.ts");
-const editorCss = read("../../domains/creator/studio-shell/studio-visual-identity-v2.css");
+const editorCss = read("../../domains/creator/studio-shell/studio-visual-identity-shell.css");
 const containerSource = read("./container.tsx");
 const sectionSource = read("./section.tsx");
 

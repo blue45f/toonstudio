@@ -24,7 +24,7 @@ import {
   GEN3D_MCP_GENERATED_MODELS,
   type Gen3dMcpGeneratedModelEntry,
 } from "../scene-3d/studio-gen3d-customizer-engine";
-import type { BgPrimitive } from "../studio-background-3d-metadata";
+import type { BgPrimitive } from "../workspace/background-3d-metadata";
 import {
   STUDIO_BG3D_REA_COMPETITOR_PROFILES,
   makeReaBg3dPrim,

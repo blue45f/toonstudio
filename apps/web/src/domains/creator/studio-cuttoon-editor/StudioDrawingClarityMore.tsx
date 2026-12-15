@@ -7,7 +7,7 @@ import { createPortal } from "react-dom";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { useStudioChromePortalTarget } from "../studio-shell/use-studio-chrome-portal-target";
 import { StudioDrawingClarityTaskDialog } from "./StudioDrawingClarityTaskDialog";
-import type { StudioMainMenuItem } from "../studio-main-menu-model";
+import type { StudioMainMenuItem } from "../workspace/main-menu-model";
 import { StudioDrawingClarityTaskActions } from "./StudioDrawingClarityTaskActions";
 
 export interface StudioDrawingClarityAction {

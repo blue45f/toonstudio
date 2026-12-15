@@ -3,7 +3,7 @@ import { useEffect, useEffectEvent, useId, useRef, useState, type KeyboardEvent 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { studioBg3dClassNames as cx } from "./studio-bg3d-editor-ui";
 import { paintStudioBg3dLtPreview } from "./studio-bg3d-lt-style-preview-canvas";
-import { useStudioBg3dProSuiteRuntime, type StudioBg3dProductionBatchRuntime } from "./studio-bg3d-pro-suite-runtime-context";
+import { useStudioBg3dProSuiteRuntime, type StudioBg3dProductionBatchRuntime } from "./studio-bg3d-suite-runtime-context";
 import type { StudioBg3dOutputPreviewPass, StudioBg3dOutputPreviewUnavailable } from "./studio-bg3d-output-preview";
 import type { StudioBg3dShotBatchPass } from "./studio-bg3d-shot-batch-pass-catalog";
 

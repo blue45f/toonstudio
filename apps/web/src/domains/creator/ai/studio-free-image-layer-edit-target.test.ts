@@ -18,8 +18,8 @@ import {
 } from "./studio-free-image-layer-edit-target";
 
 import type { El } from "../studio-element-model";
-import type { LayerGroup } from "../studio-layers";
-import type { StudioLivingInkDocumentReceipt } from "../studio-living-ink-document";
+import type { LayerGroup } from "../layer/layers";
+import type { StudioLivingInkDocumentReceipt } from "../brush/living-ink-document";
 
 type ImageLayer = Extract<El, { type: "image" }>;
 

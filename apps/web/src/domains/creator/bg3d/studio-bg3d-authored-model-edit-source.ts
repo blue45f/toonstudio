@@ -2,7 +2,7 @@ import { FrontSide, Mesh, MeshStandardMaterial } from "three";
 
 import { normalizeStudioHybridDccObjectTransform } from "../hybrid-dcc/studio-hybrid-dcc-object-transform";
 import type { StudioHybridDccObjectTransform } from "../hybrid-dcc/studio-hybrid-dcc-object-transform";
-import type { BgCustomModelInstance } from "../studio-background-3d-model";
+import type { BgCustomModelInstance } from "../workspace/background-3d-model";
 import { collectStudioBg3dEffectivelyVisibleEntityIds, readStudioBg3dHiddenTagSet } from "./studio-bg3d-hierarchy";
 import { getStoredBg3dModelV12, type Bg3dVerifiedStoredRecord } from "./studio-bg3d-model-library-loader";
 import type { StudioBg3dModelRootCacheEntry } from "./studio-bg3d-model-runtime-admission";

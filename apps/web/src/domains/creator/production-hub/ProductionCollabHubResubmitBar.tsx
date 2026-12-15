@@ -22,7 +22,7 @@ import { cn } from "@/shared/lib/utils";
 import {
   SYNTHETIC_STUDIO_REVIEW_CUTS,
   type StudioReviewSession,
-} from "../studio-review-workflow";
+} from "../review/review-workflow";
 import { ProductionRoleTransitionBanner } from "./ProductionReviewDeepLinkBanners";
 import type { PreservedDraftEntry, RoleTransitionSummary } from "./production-role-transition-model";
 import { buildResubmissionAutoNote } from "./production-submission-resubmit-model";

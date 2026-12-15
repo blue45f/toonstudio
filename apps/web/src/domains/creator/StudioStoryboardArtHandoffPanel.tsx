@@ -15,7 +15,7 @@ import {
   planStudioStoryboard,
   type StudioShotSize,
   type StudioStoryBeat,
-} from "./studio-storyboard-planner";
+} from "./planning/storyboard-planner";
 import { ShotTypeFrameSvg } from "./components/StudioShotAngleVisualGuide";
 
 import { r4CreatorStatusText } from "./r4-cat1-status-i18n";

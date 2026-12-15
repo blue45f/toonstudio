@@ -8,9 +8,9 @@ import { Check, Lock, RotateCcw, RotateCw, Compass, Trash2, Unlock, Waypoints, X
 import { useId, useState } from "react";
 
 import { StudioToggleChip } from "./studio-panel-ui";
-import { MAX_PUPPET_PINS, type PuppetPin } from "./studio-puppet-warp";
-import { StudioPuppetWarpMiniDiagram } from "./csp-puppet-warp/StudioPuppetWarpMiniDiagram";
-import { PUPPET_WARP_PRESETS, type PuppetWarpPresetId } from "./csp-puppet-warp/puppet-warp-mls-engine";
+import { MAX_PUPPET_PINS, type PuppetPin } from "./workspace/puppet-warp";
+import { StudioPuppetWarpMiniDiagram } from "./puppet-mesh-warp/StudioPuppetWarpMiniDiagram";
+import { PUPPET_WARP_PRESETS, type PuppetWarpPresetId } from "./puppet-mesh-warp/puppet-warp-mls-engine";
 
 import type { ReactElement } from "react";
 
@@ -174,7 +174,7 @@ export function StudioPuppetWarpPanel({
                     disabled={busy}
                     title={preset.descriptionKo}
                     onClick={() => {
-                      void import("./csp-puppet-warp/studio-multi-layer-puppet-warp").then(({ createPresetPuppetPins }) =>
+                      void import("./puppet-mesh-warp/studio-multi-layer-puppet-warp").then(({ createPresetPuppetPins }) =>
                         onApplyPreset(preset.id, createPresetPuppetPins(preset.id)),
                       );
                     }}

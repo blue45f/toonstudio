@@ -4,11 +4,11 @@ import { describe, expect, it } from "vitest";
 
 const workspaceCss = readFileSync(new URL("./workspace-appearance.css", import.meta.url), "utf8");
 const editorCss = readFileSync(
-  new URL("../../../domains/creator/studio-shell/studio-visual-identity-v2.css", import.meta.url),
+  new URL("../../../domains/creator/studio-shell/studio-visual-identity-shell.css", import.meta.url),
   "utf8",
 );
 const adminCss = readFileSync(
-  new URL("../../../domains/admin/shell/admin-visual-v2.css", import.meta.url),
+  new URL("../../../domains/admin/shell/admin-visual.css", import.meta.url),
   "utf8",
 );
 const campusModel = readFileSync(

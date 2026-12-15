@@ -2,7 +2,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { parseSkp } from "openskp";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { BgPrimitive } from "../studio-background-3d-metadata";
+import type { BgPrimitive } from "../workspace/background-3d-metadata";
 import type { StudioBg3dInsertScenePrimitives } from "./studio-bg3d-workbench-insertion";
 import type { StudioBg3dExecuteSelectionArray, StudioBg3dSelectionArraySummary } from "./studio-bg3d-selection-array";
 import type { StudioBg3dReadSkpSceneSource, StudioBg3dSkpSourceReadResult, StudioBg3dSkpSourceSelection } from "./studio-bg3d-skp-source-read-command";

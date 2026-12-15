@@ -21,7 +21,7 @@
  * 캔버스의 SecurityError는 unreadable), 팀 에셋·연결된 3D 원본 src는 그림 로더에 넘기지 않고 teamAsset·linked3d,
  * 그 밖의 실행 실패는 inference. 취소는 표준 AbortError(신호의 취소 사유)로 끝난다.
  */
-import { contentAwareFillPixelsAsync } from "../studio-content-aware-fill";
+import { contentAwareFillPixelsAsync } from "../fill/content-aware-fill";
 import {
   createStudioOnnxInferenceProvider,
   StudioOnnxInferenceError,

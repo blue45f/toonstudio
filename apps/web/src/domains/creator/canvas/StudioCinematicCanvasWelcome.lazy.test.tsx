@@ -2,7 +2,7 @@
 import { act, cleanup, fireEvent, render, renderHook, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { STUDIO_CREATION_MODE_EVENT } from "../studio-creation-mode";
+import { STUDIO_CREATION_MODE_EVENT } from "../workspace/creation-mode";
 import { StudioCinematicCanvasWelcome } from "./StudioCinematicCanvasWelcome";
 import { STUDIO_CANVAS_START_DOCK_STORAGE_KEY } from "./studio-canvas-start-dock-preference";
 import { useStudioCanvasStartDockExpanded } from "./studio-canvas-start-dock-state";

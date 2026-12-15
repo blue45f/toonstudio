@@ -5,7 +5,7 @@ import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createProductionProjectAggregate } from "@toonstudio/core/production";
 import type { WorkListParams, WorkSummary } from "@/platform/creator-client";
-import type { StudioTeamSnapshot } from "../studio-team-client";
+import type { StudioTeamSnapshot } from "../workspace/team-client";
 import type { ProductionMutationResponse, ProductionProjectRecord } from "./production-api";
 import type { ProductionCreateInput, ProductionCreatePending, ProductionCreateScope } from "./production-create-pending";
 import { ProductionCreateProjectDialog } from "./ProductionCreateProjectDialog";
@@ -19,7 +19,7 @@ const io = vi.hoisted(() => ({
   close: vi.fn(), storageFailure: false,
 }));
 vi.mock("@/platform/creator-client", () => ({ listWorks: io.list }));
-vi.mock("../studio-team-client", () => ({ getStudioTeam: io.team }));
+vi.mock("../workspace/team-client", () => ({ getStudioTeam: io.team }));
 vi.mock("./production-api", () => ({ createProductionProject: io.post, getProductionProjectByWork: io.byWork }));
 vi.mock("@/platform/api", () => ({
   getApiErrorMessage: async (cause: unknown, fallback: string) => cause instanceof Error ? cause.message : fallback,

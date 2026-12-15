@@ -7,20 +7,20 @@
  * 클로저를 만든다. 늦게 선언되는 바인딩(`commit`)은 TDZ 를 피하려고 thunk 로 받는다.
  */
 
-import { uid } from "../studio-id";
-import { closedStudioLayerLiftUiState } from "../studio-page-shell-runtime";
-import { resolveStudioWorkAssetReadableImageSource } from "../studio-work-asset-render-projection";
+import { uid } from "../workspace/studio-id";
+import { closedStudioLayerLiftUiState } from "../project/page-shell-runtime";
+import { resolveStudioWorkAssetReadableImageSource } from "../project/work-asset-render-projection";
 
 import type {
   StudioEditorMutationState,
   StudioEditorMutationTicket,
-} from "../studio-editor-scope";
+} from "../workspace/editor-scope";
 import type { El } from "../studio-element-model";
-import type { GroupSelectionState } from "../studio-group-selection";
-import type { LayerGroup } from "../studio-layers";
-import type { StudioLayerLiftUiState } from "../studio-page-shell-runtime";
-import type { PageState } from "../studio-page-state";
-import type { StudioWorkAssetHydrator } from "../studio-work-asset-hydrator";
+import type { GroupSelectionState } from "../workspace/group-selection";
+import type { LayerGroup } from "./layers";
+import type { StudioLayerLiftUiState } from "../project/page-shell-runtime";
+import type { PageState } from "../project/page-state";
+import type { StudioWorkAssetHydrator } from "../project/work-asset-hydrator";
 import type { StudioLayerLiftAvailabilityInput } from "./studio-layer-lift-availability";
 import type { StudioLayerLiftComposeWorkerClient } from "./studio-layer-lift-compose-worker-client";
 import type { StudioLayerLiftCorrectionStroke } from "./studio-layer-lift-correction";

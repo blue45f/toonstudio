@@ -6,7 +6,7 @@ import { StudioMarketplaceModelImportMount } from "./StudioMarketplaceModelImpor
 
 const state = vi.hoisted(() => ({ failed: true, module: null, retry: vi.fn() }));
 const requested = vi.hoisted(() => vi.fn());
-vi.mock("../useStudioOnDemandModule", () => ({
+vi.mock("../workspace/useStudioOnDemandModule", () => ({
   useStudioOnDemandModule: (_load: unknown, open: boolean) => { requested(open); return state; },
 }));
 afterEach(cleanup);

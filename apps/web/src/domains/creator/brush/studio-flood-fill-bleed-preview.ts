@@ -8,7 +8,7 @@
  */
 
 import { toleranceToPercent } from "../studio-colordrop-gesture";
-import type { StudioAdvancedFillSettings } from "../studio-advanced-fill-settings";
+import type { StudioAdvancedFillSettings } from "../fill/advanced-fill-settings";
 
 export type FloodFillBleedRiskLevel = "safe" | "moderate" | "wide";
 

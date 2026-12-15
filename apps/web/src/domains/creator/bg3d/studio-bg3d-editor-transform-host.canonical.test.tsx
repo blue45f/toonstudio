@@ -5,7 +5,7 @@ import { useRef, useState } from "react";
 import type { Group } from "three";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import type { BgCustomModelInstance } from "../studio-background-3d-model";
+import type { BgCustomModelInstance } from "../workspace/background-3d-model";
 import { createStudioBg3dHistorySnapshot } from "./studio-bg3d-editor-derivations";
 import { attachStudioBg3dEditorTransformHost } from "./studio-bg3d-editor-transform-host";
 import {

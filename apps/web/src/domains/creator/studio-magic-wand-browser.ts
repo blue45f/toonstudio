@@ -1,5 +1,5 @@
 /** Browser orchestration for the pure Magic Wand engine. */
-import { loadFloodFillSourceImage } from "./studio-flood-fill";
+import { loadFloodFillSourceImage } from "./workspace/flood-fill";
 import {
   MAGIC_WAND_TOLERANCE_DEFAULT,
   MAGIC_WAND_TRACE_MAX_DIM,
@@ -7,7 +7,7 @@ import {
   flipNormalizedPoint,
   type MagicWandRegion,
 } from "./studio-magic-wand";
-import { runStudioMagicWandWorker } from "./studio-magic-wand-worker-client";
+import { runStudioMagicWandWorker } from "./selection/magic-wand-worker-client";
 import {
   MAGNETIC_LASSO_FIELD_MAX_DIM,
   luminanceFieldFromRgba,

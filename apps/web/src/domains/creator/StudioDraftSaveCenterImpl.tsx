@@ -1,4 +1,4 @@
-import { useStudioScopedDraftSaveState } from "./studio-collab/studio-scoped-draft-save";
+import { useStudioScopedDraftSaveState } from "./team-collab/studio-scoped-draft-save";
 import { Cloud, Database, Download, History, Loader2, RefreshCw, Save, X } from "lucide-react";
 import {
   lazy,
@@ -28,7 +28,7 @@ import {
   resolveStudioDraftServerRevision,
   resolveStudioDraftServerSavedAt,
   type StudioDraftSaveCenterInput,
-} from "./studio-draft-save-center-model";
+} from "./workspace/draft-save-center-model";
 import {
   clearStudioDraftSaveOutbox,
   createStudioDraftSaveOutboxEntry,
@@ -36,12 +36,12 @@ import {
   readStudioDraftSaveOutbox,
   writeStudioDraftSaveOutbox,
   type StudioDraftSaveOutboxStorage,
-} from "./studio-draft-save-outbox";
-import { studioSaveIntentScopeKey, type StudioSaveIntentScope } from "./studio-durable-save-intent";
+} from "./workspace/draft-save-outbox";
+import { studioSaveIntentScopeKey, type StudioSaveIntentScope } from "./workspace/durable-save-intent";
 import { useStudioDurableSaveIntent } from "./use-studio-durable-save-intent";
 import { frozenStatus4Text } from "./studio-media-poser-status-i18n";
-import { STUDIO_SERVER_AUTOSAVE_IDLE_MS } from "./studio-page-editor-runtime-contracts";
-import { useStudioReliabilityStatus } from "./use-studio-reliability-status";
+import { STUDIO_SERVER_AUTOSAVE_IDLE_MS } from "./project/page-editor-runtime-contracts";
+import { useStudioReliabilityStatus } from "./workspace/use-studio-reliability-status";
 import {
   reportStudioServerRequestFailure,
   reportStudioServerRequestSuccess,
@@ -54,7 +54,7 @@ import {
 
 import { cn } from "@/shared/lib/utils";
 
-const StudioDurableSaveIntentPanel = lazy(() => import("./StudioDurableSaveIntentPanel")
+const StudioDurableSaveIntentPanel = lazy(() => import("./workspace/StudioDurableSaveIntentPanel")
   .then((module) => ({ default: module.StudioDurableSaveIntentPanel })));
 
 interface StudioDraftSaveWorkView {

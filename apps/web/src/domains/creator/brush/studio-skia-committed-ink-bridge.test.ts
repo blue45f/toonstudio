@@ -8,12 +8,12 @@ import {
   projectStudioSkiaCommittedInkAuthority,
   projectStudioSkiaCommittedInkVisibleReceipt,
   readStudioSkiaCommittedInkSceneRevision,
-} from "../studio-skia-committed-ink-bridge";
+} from "../render/skia-committed-ink-bridge";
 
 import type {
   StudioCommittedInkSurfaceHandoff,
   StudioCommittedInkVisibleDrawRequest,
-} from "../studio-committed-ink-handoff-coordinator";
+} from "../workspace/committed-ink-handoff-coordinator";
 import type { StudioRenderSurfaceAuthority } from "../render/StudioRenderSurface";
 
 const revision = (projectGeneration = 8) => ({

@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef } from "react";
 
-import { planStudioAnimaticPreview, sampleStudioAnimaticPreview, type StudioAnimaticPreviewSample } from "../studio-animatic-timeline";
+import { planStudioAnimaticPreview, sampleStudioAnimaticPreview, type StudioAnimaticPreviewSample } from "../timeline/animatic-timeline";
 import { drawStudioAnimaticFrame, type StudioAnimaticImages } from "./studio-animatic-renderer";
 
 import type { StudioAnimaticWorkspaceSnapshot } from "./studio-animatic-workspace";

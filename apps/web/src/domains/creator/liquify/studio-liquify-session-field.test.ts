@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { applyLiquifyDisplacement, buildLiquifyDisplacementField } from "../studio-liquify";
-import { assertStudioLiquifyRequest, studioLiquifyRequestExpectsField } from "../studio-liquify-worker-protocol";
+import { assertStudioLiquifyRequest, studioLiquifyRequestExpectsField } from "../filter/liquify-worker-protocol";
 import {
   STUDIO_LIQUIFY_REFINE_I18N_EN,
   STUDIO_LIQUIFY_REFINE_I18N_KO,
@@ -20,11 +20,11 @@ import {
 import {
   findStudioLiquifySession,
   studioLiquifySessionCanRefine,
-} from "../studio-cuttoon-edit/studio-host-liquify-session-store";
+} from "../cuttoon-edit/studio-host-liquify-session-store";
 
 import type { LiquifyDisplacementField } from "../studio-liquify";
 import type { StudioLiquifyRefinementSession } from "./studio-liquify-session-state";
-import type { StudioImageDataLike } from "../studio-filters";
+import type { StudioImageDataLike } from "../filter/filters";
 
 const SIZE = 320;
 /** 기본 패널 반경 80px 의 밀기 획(캔버스 = 자연 px). */

@@ -1,15 +1,15 @@
 import { describe, expect, it } from "vitest";
 
-import { createLayerGroup } from "../studio-layers";
-import { createStudioShared3dSceneSessionFromElements } from "../studio-shared-3d-scene-bridge";
+import { createLayerGroup } from "../layer/layers";
+import { createStudioShared3dSceneSessionFromElements } from "../workspace/shared-3d-scene-bridge";
 import {
   planStudioShared3dStageCollectionRemoval,
   planStudioShared3dStageCollectionUpsert,
-} from "../studio-shared-3d-stage-collection";
+} from "../workspace/shared-3d-stage-collection";
 import {
   createStudioShared3dStageDocument,
   type StudioShared3dStageElementSource,
-} from "../studio-shared-3d-stage-document";
+} from "../workspace/shared-3d-stage-document";
 import { createStudioVrmSceneDocument } from "../vrm/studio-vrm-scene-document";
 
 import { planStudioBg3dEditableCompositeDetach } from "./studio-bg3d-editable-composite-detach-plan";

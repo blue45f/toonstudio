@@ -39,8 +39,8 @@ vi.mock("../support-chat-ai/support-ai-chat-client", async (importOriginal) => {
   };
 });
 
-vi.mock("../studio-server-ai-client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("../studio-server-ai-client")>();
+vi.mock("../workspace/server-ai-client", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../workspace/server-ai-client")>();
   return {
     ...actual,
     completeAutomaticFreeText: completeAutomaticFreeTextMock,

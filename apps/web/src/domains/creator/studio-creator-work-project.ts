@@ -1,6 +1,6 @@
 import { readWorkFx } from "./runtime-leaves/studio-work-fx-normalize";
 import { normalizePageReviewState } from "./studio-page-review";
-import { parseStudioProjectFile, type StudioProjectFile } from "./studio-project-file";
+import { parseStudioProjectFile, type StudioProjectFile } from "./project/project-file";
 import {
   collectStudioRevisionDocumentExtensions,
   STUDIO_REVISION_DOCUMENT_EXTENSIONS_FIELD,
@@ -160,7 +160,7 @@ export async function prepareStudioCreatorWorkSnapshot(value: unknown, workId: s
     isRecord(page) && isRecord(page.bg3dLtBundles) && Array.isArray(page.bg3dLtBundles.bundles) && page.bg3dLtBundles.bundles.some(bundle =>
       isRecord(bundle) && Array.isArray(bundle.revisions) && bundle.revisions.some(revision => isRecord(revision) && revision.version === 2)))) return value;
   signal?.throwIfAborted();
-  const { restoreStudioFrozenSixPassSnapshot } = await import("./scene3d/bg3d-six-pass/studio-bg3d-six-pass-work-snapshot");
+  const { restoreStudioFrozenSixPassSnapshot } = await import("./scene-3d/core-runtime/bg3d-six-pass/studio-bg3d-six-pass-work-snapshot");
   return await restoreStudioFrozenSixPassSnapshot(value, workId, signal) ?? value;
 }
 

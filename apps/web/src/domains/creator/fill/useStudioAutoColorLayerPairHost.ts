@@ -2,10 +2,10 @@ import { createStudioAutoColorWorkflowHost } from "./studio-auto-color-workflow-
 import { studioAutoColorWorkflowSourceOptions } from "./studio-auto-color-workflow-snapshot";
 import type { StudioAutoColorWorkflowPort } from "./studio-auto-color-workflow-contract";
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
-import { uid } from "../studio-id";
+import { uid } from "../workspace/studio-id";
 import { studioAutoColorPairCopy } from "./studio-auto-color-layer-pair-copy";
-import { isEffectivelyHidden, isEffectivelyLocked } from "../studio-layers";
-import { studioWorkspaceDocumentIdentity } from "../studio-workspace-route";
+import { isEffectivelyHidden, isEffectivelyLocked } from "../layer/layers";
+import { studioWorkspaceDocumentIdentity } from "../project/workspace-route";
 import { buildStudioAutoColorLayerPairCommit, studioAutoColorLayerPairUnsupportedReason } from "./studio-auto-color-layer-pair-commit";
 import type { StudioAutoColorLayerPairOutput } from "./studio-auto-color-layer-pair";
 import type { StudioInspectorAsideModel } from "../useStudioInspectorAsideModel";

@@ -2,9 +2,9 @@ import { describe, expect, it, vi } from "vitest";
 import * as Y from "yjs";
 
 import { DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT } from "../bg3d/studio-bg3d-scene-document";
-import { createStudioShared3dStageDocument } from "../studio-shared-3d-stage-document";
-import { createNativePluralShared3dStageFixture } from "../studio-shared-3d-stage-test-fixture";
-import { createStudioStickyNoteElement } from "../studio-sticky-note";
+import { createStudioShared3dStageDocument } from "../workspace/shared-3d-stage-document";
+import { createNativePluralShared3dStageFixture } from "../workspace/shared-3d-stage-test-fixture";
+import { createStudioStickyNoteElement } from "../workspace/sticky-note";
 import { createStudioVrmSceneDocument } from "../vrm/studio-vrm-scene-document";
 
 import {
@@ -29,7 +29,7 @@ import {
 } from "./studio-crdt-scene-publisher";
 
 import type { StudioPaperSurfaceSettings } from "../brush/studio-paper-granulation-runtime";
-import type { StudioShared3dStagePersistedState } from "../studio-shared-3d-stage-collection";
+import type { StudioShared3dStagePersistedState } from "../workspace/shared-3d-stage-collection";
 
 interface TestElement {
   id: string;

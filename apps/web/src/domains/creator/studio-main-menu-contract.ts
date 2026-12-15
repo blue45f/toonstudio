@@ -10,11 +10,11 @@
 
 import type { StudioFilterDraft, StudioFilterKind } from "./filter/studio-filter-menu";
 import type { CvdMode } from "./studio-color-vision-model";
-import type { DrawMode, StudioMenu } from "./studio-editor-tool-model";
+import type { DrawMode, StudioMenu } from "./workspace/editor-tool-model";
 import type {
   StudioMainMenuSurfaceActions,
   StudioMainMenuSurfaceState,
-} from "./studio-main-menu-surface-contract";
+} from "./workspace/main-menu-surface-contract";
 import type { StudioUiDensityMode } from "./studio-ui-density";
 import type { StudioViewRotation } from "./studio-view-controls";
 

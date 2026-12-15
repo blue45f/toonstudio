@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import type { StudioAsyncKeyValueStore } from "../studio-local-database";
+import type { StudioAsyncKeyValueStore } from "../workspace/local-database";
 import { accessWorkstationNotebook, type WorkstationMark } from "./studio-workstation-notebook";
 
 function storage() {

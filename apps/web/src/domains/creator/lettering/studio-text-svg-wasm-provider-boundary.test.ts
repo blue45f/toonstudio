@@ -88,8 +88,8 @@ function moduleEdges(relativePath: string): ModuleEdges {
   };
 }
 
-const harfbuzz = moduleEdges("../studio-harfbuzz-shaping-provider.ts");
-const resvg = moduleEdges("../studio-resvg-svg-provider.ts");
+const harfbuzz = moduleEdges("../workspace/harfbuzz-shaping-provider.ts");
+const resvg = moduleEdges("../workspace/resvg-svg-provider.ts");
 const registry = moduleEdges("../render/studio-wasm-provider-registry.ts");
 const productionModules = [harfbuzz, resvg, registry];
 

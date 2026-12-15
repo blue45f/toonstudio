@@ -2,7 +2,7 @@ import { z } from "zod";
 
 import manifest from "./studio-illustration-pack-manifest.json";
 
-import type { Studio2dAssetMetadata } from "../studio-2d-asset-quality";
+import type { Studio2dAssetMetadata } from "../workspace/studio-2d-asset-quality";
 
 const illustrationAssetSchema = z.object({
   id: z.string().min(1),

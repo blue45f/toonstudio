@@ -5,7 +5,7 @@ import {
   STUDIO_LAYER_NAVIGATOR_FOCUS_RING as focusRing,
 } from "./studio-layer-navigator-row-ui";
 
-import type { LayerGroup } from "../studio-layers";
+import type { LayerGroup } from "./layers";
 import type { StudioLayerDropIntent } from "./studio-layer-drag";
 import type { StudioLayerNavigatorNode, StudioLayerNavigatorResult } from "./studio-layer-navigator";
 import type { FocusTarget, StudioLayerNavigatorAction } from "./StudioLayerNavigator";

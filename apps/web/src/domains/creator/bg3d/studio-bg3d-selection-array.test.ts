@@ -1,8 +1,8 @@
 import { Euler, Matrix4, Quaternion, Vector3 } from "three";
 import { describe, expect, it, vi } from "vitest";
 
-import type { BgPrimitive } from "../studio-background-3d-metadata";
-import type { BgCustomModelInstance } from "../studio-background-3d-model";
+import type { BgPrimitive } from "../workspace/background-3d-metadata";
+import type { BgCustomModelInstance } from "../workspace/background-3d-model";
 import { createDefaultStudioBg3dSceneDocument } from "./studio-bg3d-scene-document";
 import { adaptStudioBg3dRuntimeToDocument } from "./studio-bg3d-scene-runtime";
 import type { StudioBg3dTexturePaint, StudioBg3dTexturePaintPoint } from "./studio-bg3d-scene-document-types";

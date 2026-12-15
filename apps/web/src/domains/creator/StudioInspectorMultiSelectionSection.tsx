@@ -1,8 +1,8 @@
 import { r3c07StatusText } from "./studio-panel-extended-status-i18n";
 import { useId, useMemo, useState } from "react";
 
-import { collectStudioDocumentColors } from "./studio-document-colors";
-import { isEffectivelyLocked } from "./studio-layers";
+import { collectStudioDocumentColors } from "./project/document-colors";
+import { isEffectivelyLocked } from "./layer/layers";
 import {
   applyStudioMultiSelectionStrokeColor,
   applyStudioMultiSelectionStrokeWidth,
@@ -10,9 +10,9 @@ import {
   resolveStudioMultiSelectionStrokeWidth,
   STUDIO_MULTI_SELECTION_STROKE_WIDTH_MIN,
   STUDIO_MULTI_SELECTION_STROKE_WIDTH_STEP,
-} from "./studio-multi-selection-color";
+} from "./workspace/multi-selection-color";
 import { StudioMultiTextStyleControls } from "./lettering/StudioMultiTextStyleControls";
-import { StudioColorField } from "./StudioColorField";
+import { StudioColorField } from "./color/StudioColorField";
 import { StudioInspectorBatchRenameSection } from "./StudioInspectorBatchRenameSection";
 import { StudioInspectorSelectionActions } from "./StudioInspectorOrderAlignSection";
 import { StudioInspectorMutationLockNotice } from "./StudioInspectorUtilityPanels";

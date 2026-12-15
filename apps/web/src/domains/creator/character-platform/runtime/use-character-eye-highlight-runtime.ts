@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Object3D } from "three";
 
-import { characterEyeHighlightLookKey, type CharacterEyeHighlightLookV3 } from "../../contracts/character-document-v3/character-eye-highlight";
+import { characterEyeHighlightLookKey, type CharacterEyeHighlightLookV3 } from "../../contracts/character-document/character-eye-highlight";
 
 import { CharacterEyeHighlightRuntime, type CharacterEyeHighlightRuntimeStatus } from "./character-eye-highlight-runtime";
 

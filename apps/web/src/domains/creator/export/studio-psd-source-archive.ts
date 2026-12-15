@@ -1,6 +1,6 @@
 import { acquireStudioPsdSourceStore, parseStudioPsdSource, readStudioPsdSource, STUDIO_PSD_SOURCE_MIME, validateStudioPsdSourceBytes, type StudioPsdSource } from "./studio-psd-source";
-import type { StudioOpfsAssetStore } from "../studio-opfs-asset-store";
-import type { ImportStudioProjectArchiveResult, StudioProjectArchiveAttachmentInput } from "../studio-project-archive";
+import type { StudioOpfsAssetStore } from "../storage/opfs-asset-store";
+import type { ImportStudioProjectArchiveResult, StudioProjectArchiveAttachmentInput } from "../project/project-archive";
 
 interface PsdSourceReference {
   source: StudioPsdSource;

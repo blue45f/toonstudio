@@ -12,7 +12,7 @@ import {
   planStudioAutoActionExecution,
   type StudioAutoActionCommand,
   type StudioAutoActionPage,
-} from "../studio-auto-actions";
+} from "../workspace/auto-actions";
 
 function actionSet(commands: unknown[], extra: Record<string, unknown> = {}) {
   return {

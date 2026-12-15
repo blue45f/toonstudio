@@ -16,10 +16,10 @@
  */
 
 import { BUBBLE_VARIANTS } from "../studio-assets";
-import { isEffectivelyHidden, isEffectivelyLocked, type LayerGroup } from "../studio-layers";
+import { isEffectivelyHidden, isEffectivelyLocked, type LayerGroup } from "../layer/layers";
 import type { BubbleTailSpec } from "./studio-bubble-path";
 
-import type { StudioGradientSpec } from "../studio-gradient-engine";
+import type { StudioGradientSpec } from "../workspace/gradient-engine";
 import type { SfxCategory } from "../studio-sfx-presets";
 
 import type { TextPathConfig } from "./studio-text-path";

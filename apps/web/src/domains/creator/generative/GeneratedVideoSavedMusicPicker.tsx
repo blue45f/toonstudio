@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react"
 import type { MusicTrackMetadata } from "@toonstudio/core/studio-music";
 import { getAuthSessionRevision, getAuthUserId, listeners } from "@/domains/auth/public/session/auth-session-state";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
-import { studioRoutePath } from "../studio-route-registry";
+import { studioRoutePath } from "../workspace/route-registry";
 import type { GeneratedVideoLibraryRequest, GeneratedVideoLibraryScope } from "./generated-video-audio-library";
 
 const identitySnapshot = () => JSON.stringify([getAuthUserId() ?? "local", getAuthSessionRevision()]);

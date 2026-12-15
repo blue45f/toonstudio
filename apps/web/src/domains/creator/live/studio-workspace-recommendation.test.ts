@@ -9,7 +9,7 @@ import {
   matchStudioCompetitorWorkflowPreset,
   resolveStudioWorkspaceRecommendation,
   studioWorkspaceSearchAliases,
-} from "../studio-workspace-recommendation";
+} from "../project/workspace-recommendation";
 import { STUDIO_DEFAULT_WORKSPACES } from "../studio-workspaces";
 
 describe("Studio workspace recommendation model", () => {

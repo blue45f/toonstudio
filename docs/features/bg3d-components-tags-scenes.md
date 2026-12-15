@@ -1,7 +1,7 @@
 # 3D 장면의 컴포넌트·태그·장면 정보와 SKP 이름 연결
 
 - 상태: **current** — 소스와 테스트로 확인되는 현재 동작이다. 사람이 실제 브라우저에서 조작해 본 결과는 아니다(→ "검증 범위").
-- 확인일: 2026-10-22 (`apps/web/src/domains/creator/bg3d/`, `apps/web/src/domains/creator/scene3d/`)
+- 확인일: 2026-10-22 (`apps/web/src/domains/creator/bg3d/`, `apps/web/src/domains/creator/scene-3d/core-runtime/`)
 - 범위: 배경 3D 장면 문서(`toonstudio.bg3d-scene`)에 더한 노드 태그·컴포넌트 참조·장면 이름과 메모·숨긴 태그 목록, 3D 장면 아웃라이너의 태그 칩·태그별 숨기기·컴포넌트 묶음 보기, SketchUp(.skp) 가져오기의 이름 연결(SKP 사이드카), 3D 모델 라이브러리의 원본 이름 검색, 컷(샷)·고정 컷과의 연동.
 - 범위 밖(하지 않았다): SketchUp의 컴포넌트 계층·태그(레이어) 표시 상태·장면(카메라) 복원, 물리 충돌 세계와 Scene3D 문서 투영의 태그 숨김 반영, 오브젝트 이름 바꾸기 입력창 교체(→ "알려진 한계").
 - 문서 버전: 장면 문서 `version`은 **3 그대로**다. 새 필드는 모두 선택 필드이다. 처음 계획(버전을 올리고 이전 버전에서 옮기기)과 다른 선택이라 **소유자 판정을 기다린다**(2026-10-22 기준 미결). 이유·대가·판정 선택지는 "버전을 올리지 않은 이유와 대가"에 적었다.
@@ -152,7 +152,7 @@ SketchUp 사용자가 익숙한 컴포넌트·태그·장면을 3D 장면 문서
 
 ## 테스트와 검증
 
-`apps/web/src/domains/creator/bg3d/`와 `apps/web/src/domains/creator/scene3d/`에 있다.
+`apps/web/src/domains/creator/bg3d/`와 `apps/web/src/domains/creator/scene-3d/core-runtime/`에 있다.
 
 - 스키마: `studio-bg3d-scene-document-organization.test.ts`(정규화·왕복 바이트·이전 문서·엄격 경계·한도·컷), `studio-bg3d-runtime-organization.test.ts`.
 - 계획·읽기 모델: `studio-bg3d-organization-mutation.test.ts`, `studio-bg3d-scene-organization.test.ts`, `studio-bg3d-organization-controller.test.ts`.
@@ -164,7 +164,7 @@ SketchUp 사용자가 익숙한 컴포넌트·태그·장면을 3D 장면 문서
 pnpm exec vitest run apps/web/src/domains/creator/bg3d/studio-bg3d-scene-document-organization.test.ts \
   apps/web/src/domains/creator/bg3d/studio-bg3d-organization-mutation.test.ts \
   apps/web/src/domains/creator/bg3d/StudioBg3dSceneOutliner.organization.test.tsx \
-  apps/web/src/domains/creator/scene3d/studio-scene3d-cut-organization.test.ts --maxWorkers=2
+  apps/web/src/domains/creator/scene-3d/core-runtime/studio-scene3d-cut-organization.test.ts --maxWorkers=2
 ```
 
 ### 검증 범위

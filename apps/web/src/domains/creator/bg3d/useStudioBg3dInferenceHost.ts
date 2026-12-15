@@ -28,8 +28,8 @@ import { useStudioBg3dInferenceKeyboard } from "./useStudioBg3dInference";
 
 import type { Camera, Object3D } from "three";
 
-import type { BgPrimitive } from "../studio-background-3d-metadata";
-import type { BgCustomModelInstance } from "../studio-background-3d-model";
+import type { BgPrimitive } from "../workspace/background-3d-metadata";
+import type { BgCustomModelInstance } from "../workspace/background-3d-model";
 import type { StudioBg3dInferenceDragSession } from "./studio-bg3d-inference-drag";
 import type { StudioBg3dInferenceVec3 } from "./studio-bg3d-inference-math";
 import type { StudioBg3dInferencePlacementTargetLike } from "./studio-bg3d-inference-placement";

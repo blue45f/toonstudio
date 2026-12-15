@@ -4,7 +4,7 @@ import { act, cleanup, renderHook } from "@testing-library/react";
 import { useEffect, useRef, useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import type { StudioEditorMutationTicket } from "../../studio-editor-scope";
+import type { StudioEditorMutationTicket } from "../../workspace/editor-scope";
 import { useStudioBg3dRoutedEntry } from "./useStudioBg3dRoutedEntry";
 import { useStudioMutationAuthorityRuntime } from "./useStudioMutationAuthorityRuntime";
 

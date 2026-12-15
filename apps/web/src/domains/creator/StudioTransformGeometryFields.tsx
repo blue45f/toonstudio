@@ -17,7 +17,7 @@ import type {
   StudioFigmaSelectionLayoutPatch,
   StudioSelectionResizeAnchor,
   StudioSelectionStrokeWidthPolicy,
-} from "./studio-selection-transform-advanced";
+} from "./selection/selection-transform-advanced";
 
 export interface StudioTransformGeometryFieldsProps {
   readonly metrics: StudioFigmaSelectionLayoutMetrics;

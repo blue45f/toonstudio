@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { createStudioProject, readStudioProjectLibrary, STUDIO_PROJECT_LIBRARY_STORAGE_KEY } from "../studio-project-library-store";
+import { createStudioProject, readStudioProjectLibrary, STUDIO_PROJECT_LIBRARY_STORAGE_KEY } from "../project/project-library-store";
 import { prepareStudioProductionBackup, restoreStudioProductionBackup, type ProductionBackupDevicePorts } from "./studio-production-backup-device";
 import { importStudioProjectPackage } from "./studio-project-package-import";
 import { importedTestPorts } from "./studio-project-package-import-test-fixture";

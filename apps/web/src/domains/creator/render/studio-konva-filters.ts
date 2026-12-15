@@ -25,7 +25,7 @@ import {
   listEnabledStudioAdjustmentOperations,
   normalizeStudioAdjustmentFilterOperations,
   studioAdjustmentOperationToFilterFields,
-} from "../studio-adjustment-stack";
+} from "../filter/adjustment-stack";
 import {
   fieldIrisBlurKonvaFilter,
   lensBlurKonvaFilter,
@@ -36,7 +36,7 @@ import {
   selectiveGaussianBlurKonvaFilter,
   tiltShiftBlurKonvaFilter,
   type StudioAdvancedBlurExecution,
-} from "../studio-advanced-blur-filters";
+} from "../filter/advanced-blur-filters";
 import {
   cloudsKonvaFilter,
   convolutionKonvaFilter,
@@ -57,48 +57,48 @@ import {
   pixelOffsetKonvaFilter,
   unsharpMaskKonvaFilter,
 } from "../studio-advanced-pixel-filters";
-import { autoAdjustKonvaFilter, normalizeAutoAdjust, isIdentityAutoAdjust } from "../studio-auto-adjust";
+import { autoAdjustKonvaFilter, normalizeAutoAdjust, isIdentityAutoAdjust } from "../filter/auto-adjust";
 import { BLURFX_CENTER_RANGE, blurFxKonvaFilter, normalizeBlurFx, isIdentityBlurFx } from "../studio-blur";
-import { channelMixerKonvaFilter, normalizeChannelMixer, isIdentityChannelMixer, channelMixerToFlat } from "../studio-channel-mixer";
-import { clarityKonvaFilter, normalizeClarity, isIdentityClarity } from "../studio-clarity";
+import { channelMixerKonvaFilter, normalizeChannelMixer, isIdentityChannelMixer, channelMixerToFlat } from "../workspace/channel-mixer";
+import { clarityKonvaFilter, normalizeClarity, isIdentityClarity } from "../workspace/clarity";
 import { colorBalanceKonvaFilter, normalizeColorBalance, isIdentityColorBalance } from "../studio-color-balance";
-import { normalizeColorToAlpha, isIdentityColorToAlpha } from "../studio-color-to-alpha";
-import { curveKonvaFilter, normalizeCurve, normalizeCurveChannels, isIdentityCurve, isIdentityCurveChannels, curveToFlat } from "../studio-curves";
-import { detailKonvaFilter, normalizeDetail, isIdentityDetail } from "../studio-detail";
-import { distortKonvaFilter, normalizeDistort, isIdentityDistort } from "../studio-distort";
-import { STUDIO_PIXEL_FILTERS, STUDIO_POSTERIZE_MAX_LEVELS, type StudioImageDataLike } from "../studio-filters";
-import { glowKonvaFilter, normalizeGlow, isIdentityGlow } from "../studio-glow";
-import { gradientMapKonvaFilter, normalizeGradientMap, gradientMapToFlat } from "../studio-gradient-map";
-import { grainKonvaFilter, normalizeGrain, isIdentityGrain } from "../studio-grain";
+import { normalizeColorToAlpha, isIdentityColorToAlpha } from "../color/color-to-alpha";
+import { curveKonvaFilter, normalizeCurve, normalizeCurveChannels, isIdentityCurve, isIdentityCurveChannels, curveToFlat } from "../workspace/curves";
+import { detailKonvaFilter, normalizeDetail, isIdentityDetail } from "../workspace/detail";
+import { distortKonvaFilter, normalizeDistort, isIdentityDistort } from "../workspace/distort";
+import { STUDIO_PIXEL_FILTERS, STUDIO_POSTERIZE_MAX_LEVELS, type StudioImageDataLike } from "../filter/filters";
+import { glowKonvaFilter, normalizeGlow, isIdentityGlow } from "../workspace/glow";
+import { gradientMapKonvaFilter, normalizeGradientMap, gradientMapToFlat } from "../workspace/gradient-map";
+import { grainKonvaFilter, normalizeGrain, isIdentityGrain } from "../workspace/grain";
 import { halftoneKonvaFilter, normalizeHalftone, isIdentityHalftone } from "../studio-halftone";
-import { levelsKonvaFilter, normalizeLevels, normalizeLevelsChannels, isIdentityLevels, isIdentityLevelsChannels, levelsToFlat } from "../studio-levels";
-import { lightKonvaFilter, normalizeLight, isIdentityLight } from "../studio-light";
+import { levelsKonvaFilter, normalizeLevels, normalizeLevelsChannels, isIdentityLevels, isIdentityLevelsChannels, levelsToFlat } from "../workspace/levels";
+import { lightKonvaFilter, normalizeLight, isIdentityLight } from "../workspace/light";
 import {
   lineArtCleanupKonvaFilter,
   normalizeLineArtCleanup,
-} from "../studio-line-cleanup";
-import { outlineKonvaFilter, normalizeOutline, isIdentityOutline, outlineCachePad } from "../studio-outline";
-import { photoFilterKonvaFilter, normalizePhotoFilter, isIdentityPhotoFilter } from "../studio-photo-filter";
+} from "../workspace/line-cleanup";
+import { outlineKonvaFilter, normalizeOutline, isIdentityOutline, outlineCachePad } from "../workspace/outline";
+import { photoFilterKonvaFilter, normalizePhotoFilter, isIdentityPhotoFilter } from "../workspace/photo-filter";
 import {
   normalizeStudioDifferenceOfGaussiansOptions,
   normalizeStudioDustScratchesOptions,
   normalizeStudioTileableBlurOptions,
-} from "../studio-professional-filter-kernels";
+} from "../workspace/professional-filter-kernels";
 import {
   differenceOfGaussiansKonvaFilter,
   dustScratchesKonvaFilter,
   professionalColorToAlphaKonvaFilter,
   tileableBlurKonvaFilter,
-} from "../studio-professional-filters";
-import { selectiveHslKonvaFilter, normalizeSelectiveHsl, isIdentitySelectiveHsl, selectiveHslToFlat } from "../studio-selective-hsl";
-import { shadowHighlightKonvaFilter, normalizeShadowHighlight, isIdentityShadowHighlight } from "../studio-shadow-highlight";
-import { sketchKonvaFilter, normalizeSketch, isIdentitySketch } from "../studio-sketch";
-import { stylizeKonvaFilter, normalizeStylize, isIdentityStylize } from "../studio-stylize";
+} from "../workspace/professional-filters";
+import { selectiveHslKonvaFilter, normalizeSelectiveHsl, isIdentitySelectiveHsl, selectiveHslToFlat } from "../workspace/selective-hsl";
+import { shadowHighlightKonvaFilter, normalizeShadowHighlight, isIdentityShadowHighlight } from "../workspace/shadow-highlight";
+import { sketchKonvaFilter, normalizeSketch, isIdentitySketch } from "../workspace/sketch";
+import { stylizeKonvaFilter, normalizeStylize, isIdentityStylize } from "../workspace/stylize";
 import {
   normalizeStudioEdgeAwareDenoiseOptions,
   normalizeStudioJpegArtifactReductionOptions,
   normalizeStudioScreentoneRemovalOptions,
-} from "../studio-tone-artifact-filter-kernels";
+} from "../workspace/tone-artifact-filter-kernels";
 import {
   edgeAwareDenoiseKonvaFilter,
   isIdentityStudioEdgeAwareDenoise,
@@ -106,8 +106,8 @@ import {
   isIdentityStudioScreentoneRemoval,
   jpegArtifactReductionKonvaFilter,
   screentoneRemovalKonvaFilter,
-} from "../studio-tone-artifact-filters";
-import { vibranceKonvaFilter, normalizeVibrance, isIdentityVibrance } from "../studio-vibrance";
+} from "../workspace/tone-artifact-filters";
+import { vibranceKonvaFilter, normalizeVibrance, isIdentityVibrance } from "../workspace/vibrance";
 
 import {
   nativeBlur,

@@ -2,9 +2,9 @@ import { z } from "zod";
 
 import { projectStudioCheckpointJson } from "./checkpoint/studio-checkpoint-json";
 import { normalizeStudioAiProvenanceDocument } from "./ai/studio-ai-provenance";
-import { acquireStudioLocalDatabase } from "./studio-local-database-runtime";
+import { acquireStudioLocalDatabase } from "./workspace/local-database-runtime";
 
-import type { StudioLocalDatabase } from "./studio-local-database";
+import type { StudioLocalDatabase } from "./workspace/local-database";
 
 export const STUDIO_CHECKPOINT_LIMIT = 10;
 const STUDIO_CHECKPOINT_PREFIX = "toonstudio-studio-checkpoints:v12";

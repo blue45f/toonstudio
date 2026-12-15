@@ -2,7 +2,7 @@
 import { act, cleanup, renderHook } from "@testing-library/react";
 import { BoxGeometry, Group, Matrix4, Mesh, MeshBasicMaterial, Object3D } from "three";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { BgPrimitive } from "../studio-background-3d-metadata";
+import type { BgPrimitive } from "../workspace/background-3d-metadata";
 import { applyStudioBg3dSmartPlacementSelection, prepareStudioBg3dSmartPlacementSelection } from "./studio-bg3d-smart-placement-selection";
 import { createStudioBg3dSmartPlacementGeometry, resolveStudioBg3dSmartPlacementTransform } from "./studio-bg3d-smart-placement-geometry";
 import { createStudioBg3dPlacementSession, type StudioBg3dPlacementSessionState } from "./studio-bg3d-placement-session";

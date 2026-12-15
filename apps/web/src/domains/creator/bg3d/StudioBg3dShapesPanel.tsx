@@ -15,8 +15,8 @@ import { StudioBg3dTextExtruderPanel } from "./StudioBg3dTextExtruderPanel";
 import { standUpZUpRotation, type StudioBg3dGlbUnitAxisReport } from "./studio-bg3d-glb-unit-axis-diagnostics";
 import { constrainPositionToAxisLock } from "./studio-bg3d-object-ops";
 
-import type { BgCompositeCategory } from "../studio-background-3d-composites";
-import type { BgCustomModelInstance, StudioBg3dThreeJointDescriptor, StudioBg3dThreeMorphDescriptor } from "../studio-background-3d-model";
+import type { BgCompositeCategory } from "../workspace/background-3d-composites";
+import type { BgCustomModelInstance, StudioBg3dThreeJointDescriptor, StudioBg3dThreeMorphDescriptor } from "../workspace/background-3d-model";
 import type { BgPrimitive, BgPrimitiveKind } from "../studio-background-3d-primitives";
 import type { StudioBg3dLayerListItem, StudioBg3dSnapSettings } from "./studio-bg3d-object-ops";
 import type { StudioBg3dProceduralInsertionPlan } from "./studio-bg3d-procedural-starter-pack";
@@ -38,12 +38,12 @@ interface StudioBg3dShapesPanelContext {
   readonly Boxes: typeof import("lucide-react").Boxes;
   readonly ADD_BUTTONS: { kind: BgPrimitiveKind; label: string; icon: typeof import("lucide-react").Boxes; }[];
   readonly addPrimitive: (kind: BgPrimitiveKind) => void;
-  readonly PRIMITIVE_DEFS: Record<BgPrimitiveKind, import("../studio-background-3d-metadata").BgPrimitiveDef>;
+  readonly PRIMITIVE_DEFS: Record<BgPrimitiveKind, import("../workspace/background-3d-metadata").BgPrimitiveDef>;
   readonly compositeCategory: BgCompositeCategory | null;
   readonly setCompositeCategory: import("react").Dispatch<import("react").SetStateAction<BgCompositeCategory | null>>;
   readonly COMPOSITE_CATEGORIES: BgCompositeCategory[];
   readonly COMPOSITE_CATEGORY_LABELS: Record<BgCompositeCategory, string>;
-  readonly COMPOSITE_PRESETS: import("../studio-background-3d-composites").BgCompositePreset[];
+  readonly COMPOSITE_PRESETS: import("../workspace/background-3d-composites").BgCompositePreset[];
   readonly addComposite: (presetId: string) => void;
   readonly addProceduralStarterAsset: (
     assetId: string,

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { openStudioLocalDatabase, SqliteUnavailableError, type StudioSqliteApiHandle } from "../studio-local-database";
-import { DEFAULT_GRADIENT_MAP, GRADIENT_MAP_PRESETS } from "../studio-gradient-map";
+import { openStudioLocalDatabase, SqliteUnavailableError, type StudioSqliteApiHandle } from "../workspace/local-database";
+import { DEFAULT_GRADIENT_MAP, GRADIENT_MAP_PRESETS } from "../workspace/gradient-map";
 import { createGradientPresetLibrary } from "./studio-gradient-map-library";
 
 describe("그라데이션 프리셋 SQLite 권위", () => {

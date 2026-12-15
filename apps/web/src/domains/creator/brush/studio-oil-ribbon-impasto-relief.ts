@@ -1,5 +1,5 @@
 import { stampStudioImpastoRidgeSegment } from "./studio-oil-impasto-ridge-segment";
-import { computeStudioImpastoReliefShading } from "../studio-impasto-relief-shading-v1";
+import { computeStudioImpastoReliefShading } from "./impasto-relief-shading";
 import {
   DEFAULT_REBELLE_LIGHT_AZIMUTH_DEG,
   DEFAULT_REBELLE_LIGHT_ELEVATION_DEG,
@@ -12,7 +12,7 @@ import {
   weldOrderedReliefRuns,
 } from "./studio-oil-ribbon-impasto-grid-helpers";
 
-import type { FxOilBristle } from "../studio-fx-brush";
+import type { FxOilBristle } from "../workspace/fx-brush";
 import type {
   OilCarrierStation,
   StudioOilRibbonImpastoReliefKind,

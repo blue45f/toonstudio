@@ -8,7 +8,7 @@
  */
 import { useEffect, useRef, useState } from "react";
 
-import { StudioSurfaceState } from "./StudioSurfaceState";
+import { StudioSurfaceState } from "./workspace/StudioSurfaceState";
 
 import type { KeyboardEvent, ReactElement, ReactNode } from "react";
 

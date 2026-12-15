@@ -15,7 +15,7 @@
  */
 import {
   createStudioIncrementalCausalWatercolorPlanner,
-} from "../studio-causal-watercolor-brush";
+} from "../workspace/causal-watercolor-brush";
 
 import {
   resolveStudioBrushAliasWatercolorMaterialStage,
@@ -26,7 +26,7 @@ import { createStudioIncrementalWetRibbonCarrier } from "./studio-wet-ribbon-car
 import type {
   StudioCausalWatercolorPlanInput,
   StudioIncrementalCausalWatercolorPlanner,
-} from "../studio-causal-watercolor-brush";
+} from "../workspace/causal-watercolor-brush";
 import type {
   StudioBrushAliasWatercolorDab,
   StudioBrushAliasWatercolorMaterial,

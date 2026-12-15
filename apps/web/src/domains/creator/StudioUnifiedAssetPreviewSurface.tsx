@@ -3,12 +3,12 @@ import { Box, LoaderCircle, Rotate3d, TriangleAlert } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
 
 import { StudioSceneTemplateMap } from "./catalog/StudioSceneTemplateMap";
-import { svgToDataUrl } from "./studio-characters";
+import { svgToDataUrl } from "./contracts/character-model";
 
 import type {
   StudioUnifiedAssetRichPreview,
   StudioUnifiedThreePreviewSource,
-} from "./studio-unified-asset-preview";
+} from "./workspace/unified-asset-preview";
 import type {
   Material,
   Object3D,
@@ -129,7 +129,7 @@ async function createThreePreviewObject(
   if (source.kind === "primitive") {
     const [{ makeGeometry }, { PRIMITIVE_DEFS }] = await Promise.all([
       import("./studio-background-3d-primitives"),
-      import("./studio-background-3d-metadata"),
+      import("./workspace/background-3d-metadata"),
     ]);
     const definition = PRIMITIVE_DEFS[source.primitiveKind];
     const mesh = new THREE.Mesh(
@@ -151,7 +151,7 @@ async function createThreePreviewObject(
 
   const [{ BG_SCENE_TEMPLATES, instantiateSceneTemplate }, { makeGeometry }] =
     await Promise.all([
-      import("./studio-background-3d-scene-templates"),
+      import("./workspace/background-3d-scene-templates"),
       import("./studio-background-3d-primitives"),
     ]);
   const template = BG_SCENE_TEMPLATES.find((candidate) => candidate.id === source.templateId);

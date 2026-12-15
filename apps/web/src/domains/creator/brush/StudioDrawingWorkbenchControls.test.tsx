@@ -2,7 +2,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 
-import { StudioDrawingWorkbenchControls } from "../StudioDrawingWorkbenchControls";
+import { StudioDrawingWorkbenchControls } from "../drawing/StudioDrawingWorkbenchControls";
 
 afterEach(cleanup);
 

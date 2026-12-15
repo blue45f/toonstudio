@@ -8,7 +8,7 @@ import { StudioReferencePalettePanel } from "./reference-palette/StudioReference
 import { applyReferencePalettePrompt, parseReferencePalettePrompt } from "./reference-palette/studio-reference-palette";
 import { useReferencePaletteText } from "./reference-palette/studio-reference-palette-i18n";
 
-import { useStudioServerFreeImageStatus } from "../studio-server-ai-client";
+import { useStudioServerFreeImageStatus } from "../workspace/server-ai-client";
 import { STUDIO_EASE, STUDIO_FOCUS_RING } from "../studio-panel-ui";
 
 import { STUDIO_AI_COLORIZE_PRESETS } from "./studio-ai-assist-ux";

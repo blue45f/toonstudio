@@ -44,11 +44,11 @@ import {
   type StudioSqliteApiHandle,
   type StudioSqliteDatabaseHandle,
   type StudioSqlitePoolUtilHandle,
-} from "../../../apps/web/src/domains/creator/studio-local-database";
+} from "../../../apps/web/src/domains/creator/workspace/local-database";
 import {
   acquireStudioLocalDatabase,
   closeStudioLocalDatabaseRuntime,
-} from "../../../apps/web/src/domains/creator/studio-local-database-runtime";
+} from "../../../apps/web/src/domains/creator/workspace/local-database-runtime";
 
 const REPORT_SCHEMA_VERSION = 1;
 const SAVE_SAMPLE_COUNT = 100;

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { planStudioPointCommentComposerPosition } from "../studio-point-comment-composer-model";
+import { planStudioPointCommentComposerPosition } from "../workspace/point-comment-composer-model";
 
 describe("planStudioPointCommentComposerPosition", () => {
   it("anchors a desktop popover beside the point and flips at the far edge", () => {

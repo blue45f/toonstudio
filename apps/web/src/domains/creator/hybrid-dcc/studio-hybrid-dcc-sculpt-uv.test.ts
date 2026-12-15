@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { createStudioEditableMeshFromPolygons, createStudioUnitCubeMesh, hashStudioEditableMesh, serializeStudioEditableMesh, type StudioEditableMesh } from "../studio-editable-half-edge-mesh";
 import { decodeStudioMeshUvLayer, deriveStudioMeshUvIslands, hashStudioMeshUvTopology } from "../mesh-uv/studio-mesh-uv-authority";
-import { serializeStudioCommandJournal } from "../studio-command-journal";
+import { serializeStudioCommandJournal } from "../hardware/command-journal";
 import { planStudioMeshSurface } from "../mesh-surface/studio-mesh-surface-plan";
 import { projectStudioMeshSurfaceForRender } from "../mesh-surface/studio-mesh-surface-render";
 import { surfaceRegressionInputs, surfaceTestQuad } from "../mesh-surface/studio-mesh-surface-test-fixtures";

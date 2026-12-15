@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
-import { StudioPressureCurveGraph } from "../StudioPressureCurveGraph";
+import { StudioPressureCurveGraph } from "../workspace/StudioPressureCurveGraph";
 
 describe("StudioPressureCurveGraph", () => {
   it("renders the direct editor, presets, and isolated pressure test pad", () => {

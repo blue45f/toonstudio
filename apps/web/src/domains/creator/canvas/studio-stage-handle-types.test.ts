@@ -10,7 +10,7 @@ import {
   registerStudioRasterPresentationCache,
   prepareStudioRasterCapture,
 } from "../render/studio-raster-presentation-cache";
-import { registerStudioDrawingPracticeCaptureExclusion } from "../studio-drawing-practice-runtime";
+import { registerStudioDrawingPracticeCaptureExclusion } from "../drawing/drawing-practice-runtime";
 import { studioElementIdOf } from "./studio-canvas-shared-runtime";
 import { liveNodeDisplayBounds } from "./studio-canvas-viewport-primitives";
 import { snapshotStudioStagePointerBatchMapper } from "./studio-stage-pointer-coordinate";

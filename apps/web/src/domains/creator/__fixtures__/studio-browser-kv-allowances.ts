@@ -68,23 +68,23 @@ export const ALLOWANCES: readonly BrowserKvAllowance[] = Object.freeze([
   allow("apps/web/src/domains/creator/offline/studio-offline-owner-receipt.ts", "local-storage-write", "key", 1, "offlineWorkCacheKey(workId)의 작품별 캐시 selector UUID 한 개다. 원고 본문이나 소유권 영수증을 저장하지 않으며 거부된 작품의 selector는 별도 삭제한다.", "studio-offline-owner-receipt.test.ts가 work:v1 키와 UUID payload·정확한 호출 수를 고정한다. StudioOfflineOwnerPreview.test.tsx는 서버 영수증과 맞는 OPFS/SQLite 원고·버전만 읽기 전용으로 연다."),
   allow("apps/web/src/domains/creator/offline/studio-offline-owner-receipt.ts", "local-storage-write", '"toonstudio:offline-preview:reader:v1"', 1, "초기 로더에 전달하는 정적 공개 reader capability 헤더만 기록한다. 세션 쿠키·사용자·원고·권한 영수증을 담지 않으며 이 문자열 자체는 접근 권한을 부여하지 않는다.", "studio-offline-owner-receipt.test.ts가 공개 헤더와 동일한 payload만 쓰고 위조 값으로 권한을 얻지 못함을 검증한다. API controller 검사는 cookie-only·owner·세션/권한 만료 조건을 유지한다."),
   // 2026-11-22: UI 프리셋·명시 주입 호환 저장소·SHA-256 내용 주소 지정 L2 캐시만 정확한 호출 수로 등록한다.
-  allow("apps/web/src/domains/creator/camera-angles-pro/webtoon-camera-angles.ts", "local-storage-write", '"toonstudio.camera-angles-pro.bookmarks.v1"', 1, "3D 카메라 앵글 북마크(최대 64건) UI 프리셋 목록만 저장하는 기기 로컬 편의 상태이며 원고·장면·SQLite 정본을 소유하지 않는다.", "camera-angles-pro.test.tsx가 64건 한도·필드 검증(isValidBookmarkRecord) 기반 북마크 저장·복원과 저장 불가 시 빈 배열 기본값 복귀를 검증한다."),
+  allow("apps/web/src/domains/creator/camera-angle-bookmarks/webtoon-camera-angles.ts", "local-storage-write", '"toonstudio.camera-angles-pro.bookmarks.v1"', 1, "3D 카메라 앵글 북마크(최대 64건) UI 프리셋 목록만 저장하는 기기 로컬 편의 상태이며 원고·장면·SQLite 정본을 소유하지 않는다.", "camera-angles-pro.test.tsx가 64건 한도·필드 검증(isValidBookmarkRecord) 기반 북마크 저장·복원과 저장 불가 시 빈 배열 기본값 복귀를 검증한다."),
   allow("apps/web/src/domains/creator/continuity-bible/continuity-bible-model.ts", "durable-storage-write", '`${STORAGE_PREFIX}${state.projectId}`', 1, "명시 주입된 Storage 포트로 작품별 작화 일관성 체크시트(상처·소품·복장 메모) 로컬 작업 사본만 저장하며 원고 캔버스·서버 정본을 대체하지 않는다.", "continuity-bible.test.tsx가 주입 storage 기반 projectId별 체크시트 저장·복원 및 마크다운 내보내기를 검증하고 storage 미주입 시 메모리 상태로 동작한다."),
   allow("apps/web/src/domains/creator/deadline-meter/deadline-meter-engine.ts", "local-storage-write", '"toonstudio.solo-deadline-meter.v1"', 1, "1인 작가 마감일·목표 컷 수·공정 타이머 세션(최대 240건)을 담는 개인 생산성 보조 도구 상태이며 작품 원고·서버 일정을 소유하지 않는다.", "deadline-meter.test.tsx가 로컬 타이머·세션·마감 설정 저장·복원을 검증하며, 읽기 실패·손상 시 결정적 기본 상태로 안전하게 복귀한다."),
-  allow("apps/web/src/domains/creator/genre-skeleton-pro/genre-skeleton-engine.ts", "durable-storage-write", '`${STORAGE_PREFIX}${projectId}`', 1, "명시 주입된 Storage 포트로 작품별 장르 뼈대 선택·목표 컷 수·폭·클리프행어 4개 UI 설정값만 저장하며 원고·회차 정본을 소유하지 않는다.", "genre-skeleton-pro.test.tsx가 닫힌 장르 열거형·수치 클램프 기반 설정 왕복을 검증하며, 실제 회차 반영은 onSavePlan 콜백 경로와 분리되어 있다."),
+  allow("apps/web/src/domains/creator/planning/genre-beat-templates/genre-skeleton-engine.ts", "durable-storage-write", '`${STORAGE_PREFIX}${projectId}`', 1, "명시 주입된 Storage 포트로 작품별 장르 뼈대 선택·목표 컷 수·폭·클리프행어 4개 UI 설정값만 저장하며 원고·회차 정본을 소유하지 않는다.", "genre-skeleton-pro.test.tsx가 닫힌 장르 열거형·수치 클램프 기반 설정 왕복을 검증하며, 실제 회차 반영은 onSavePlan 콜백 경로와 분리되어 있다."),
   allow("apps/web/src/domains/creator/local-render-cache/hybrid-tier-cache-adapters.ts", "indexeddb-open", "dbName", 1, "OPFS 미지원 환경용 SHA-256 내용 주소 지정 L2 불변 에셋 캐시(LRU 축출·재수신 가능)이며 원고·프로젝트 정본 저장소가 아니다.", "local-render-cache.test.ts가 L3→L2→L1 승격·SHA-256 무결성 거절·LRU 축출을 검증하며, 캐시 삭제 시 R2 L3에서 무손실 복구된다."),
   allow("apps/web/src/domains/creator/local-render-cache/hybrid-tier-cache-adapters.ts", "indexeddb-write", "put", 2, "L2 SHA-256 불변 에셋 캐시 항목 저장 및 LRU 접근 시각(lastAccessedAtMs) 갱신 전용 쓰기이며 원고·프로젝트 정본을 기록하지 않는다.", "createIndexedDbCacheAdapter의 put 호출 2곳(put·touch)만 고정하며, 모든 바이트는 SHA-256 검증된 재생성 가능 캐시 사본으로 제한된다."),
   allow("apps/web/src/domains/creator/local-render-cache/hybrid-tier-cache-adapters.ts", "indexeddb-cleanup", "delete", 1, CLEANUP_ONLY, "IndexedDB L2 캐시 어댑터의 쓰기 트랜잭션에서 sha256 키 한 건을 삭제하는 호출만 허용한다."),
-  allow("apps/web/src/domains/creator/sfx-typo-pro/sfx-typo-engine.ts", "local-storage-write", '`${SFX_LIBRARY_STORAGE_PREFIX}${projectId}`', 1, "작품별 자주 쓰는 SFX 타이포 벡터 스탬프 UI 프리셋(최대 48건)만 로컬 저장하며 캔버스 배치·원고 문서·SQLite 정본을 소유하지 않는다.", "sfx-typo-pro.test.tsx가 최대 48건 스탬프 저장·복원과 XML 이스케이프를 검증하며, 저장 불가 시 메모리 프리셋과 SVG 생성이 독립 동작한다."),
-  allow("apps/web/src/domains/creator/hyper-automation-os/hyper-automation-catalog.ts", "local-storage-write", '"toonstudio.hyper-auto.artist-autonomy-presets.v1"', 1, "아홉 공정의 0~99 자율도와 설정 이름·id만 담는 기기 UI 프리셋이다. 파이프라인 산출물·원고·레이어·실행 이력과 SQLite 저장 성공을 소유하지 않는다.", "hyper-automation-os.test.tsx가 실제 저장·재읽기, 닫힌 공정 필드, 추가 원고 필드 제외, 손상 원본·quota·무시된 쓰기 보존과 현재 화면 설정의 저장 실패 안내를 검증한다."),
+  allow("apps/web/src/domains/creator/lettering/sfx-typography-stamps/sfx-typo-engine.ts", "local-storage-write", '`${SFX_LIBRARY_STORAGE_PREFIX}${projectId}`', 1, "작품별 자주 쓰는 SFX 타이포 벡터 스탬프 UI 프리셋(최대 48건)만 로컬 저장하며 캔버스 배치·원고 문서·SQLite 정본을 소유하지 않는다.", "sfx-typo-pro.test.tsx가 최대 48건 스탬프 저장·복원과 XML 이스케이프를 검증하며, 저장 불가 시 메모리 프리셋과 SVG 생성이 독립 동작한다."),
+  allow("apps/web/src/domains/creator/batch-macro-automation/hyper-automation-catalog.ts", "local-storage-write", '"toonstudio.hyper-auto.artist-autonomy-presets.v1"', 1, "아홉 공정의 0~99 자율도와 설정 이름·id만 담는 기기 UI 프리셋이다. 파이프라인 산출물·원고·레이어·실행 이력과 SQLite 저장 성공을 소유하지 않는다.", "hyper-automation-os.test.tsx가 실제 저장·재읽기, 닫힌 공정 필드, 추가 원고 필드 제외, 손상 원본·quota·무시된 쓰기 보존과 현재 화면 설정의 저장 실패 안내를 검증한다."),
   allow("apps/web/src/domains/creator/support-chat-ai/support-ai-chat-client.ts", "local-storage-write", '"toonstudio:ai-support-handoff:v1"', 1, "사용자가 명시 준비한 최근 문의 한 건의 최대64KiB 인계 사본이다. 실제 지원 브리프는 현재 값 콜백으로 전달하고 이 키는 원고·상담 전체·티켓 접수 정본이 아니다.", "support-chat-ai.test.tsx가 닫힌 인계 필드와 재읽기, 원고·대화 필드 제외, 크기·형식·기존 손상 사본 보존 및 quota·무시된 쓰기 실패를 검증한다. 화면 전달 경로는 저장 실패와 분리돼 있다."),
-  allow("apps/web/src/domains/creator/localization-sync-pro/studio-offline-sync-legacy-export.ts", "indexeddb-open", '"toonstudio_offline_sync_v1"', 1, "사용자가 출처를 선택해 명시 실행하는 이전 사본 원문 내보내기만 소유한다. 기존 DB 존재 확인·readonly 읽기 전용이며 자동 복원·DB 생성·쓰기·삭제·원고 적용은 하지 않는다.", "offline-sync-storage-boundary.test.tsx가 제품 부트·샘플 편집의 browser KV 접근 없음, DB 생성 중단, 출처 분리, 작품·형식·8MiB 검증, 실제 버튼 다운로드 원문 일치와 원본 보존을 검증한다."),
+  allow("apps/web/src/domains/creator/localization-model-sync/studio-offline-sync-legacy-export.ts", "indexeddb-open", '"toonstudio_offline_sync_v1"', 1, "사용자가 출처를 선택해 명시 실행하는 이전 사본 원문 내보내기만 소유한다. 기존 DB 존재 확인·readonly 읽기 전용이며 자동 복원·DB 생성·쓰기·삭제·원고 적용은 하지 않는다.", "offline-sync-storage-boundary.test.tsx가 제품 부트·샘플 편집의 browser KV 접근 없음, DB 생성 중단, 출처 분리, 작품·형식·8MiB 검증, 실제 버튼 다운로드 원문 일치와 원본 보존을 검증한다."),
   allow("apps/web/src/domains/creator/generative/layered-stage-legacy-reader.ts", "indexeddb-open", '"toonstudio-layered-stage-db"', 1, "사용자가 명시적으로 가져오는 이전 기기 원고 한 건의 readonly 읽기만 담당한다. 제품 부팅·자동 저장은 SQLite/OPFS만 사용하고 이전 DB 생성·갱신·삭제는 하지 않는다.", "layered-stage-legacy-reader.test.ts와 저장 경계 검사가 계정·문서 키, DB 부재·upgrade 중단, readonly, 원본 보존, 실패 전파와 자동 복원 없음을 검증한다."),
   allow("apps/web/src/domains/creator/generative/creative-tools/creative-job-legacy-reader.ts", "indexeddb-open", '"toonstudio-creative-media-jobs"', 1, "명시적으로 가져오기를 누른 사용자의 계정·프로젝트·연결 범위만 읽는 이전 작업 보관함이다. DB 존재를 확인하고 versionless·readonly로 열며 생성·갱신·삭제하지 않는다.", "creative-job-legacy-reader.test.ts와 creative-job-migration.test.ts가 정확한 scope, upgrade 중단, 5초 제한과 늦은 연결 종료, 원본 보존, 변경된 이전 기록·중복 가져오기 거절을 검증한다."),
   // 2026-11-21: 기기 설정·명시 주입 레지스트리·범위가 확인된 작업 사본만 정확한 호출 수로 등록한다.
   allow("apps/web/src/domains/creator/StudioPressureCalibrationPanel.tsx", "local-storage-write", '"toonstudio:colordrop-settings:v1"', 1, UI_ONLY, "StudioPressureCalibrationPanel.storage.test.tsx가 임계값·대기 시간 두 수치만 저장하는 왕복, 잘못된 값 복원, 저장 거부 시 메모리 설정과 원고 원본 보존을 검증한다."),
   allow("apps/web/src/domains/creator/brush/studio-custom-pattern-tip-registrar.ts", "durable-storage-write", '"toonstudio:custom-pattern-tips:v1"', 1, "기본 레지스트리는 메모리 전용이며 storage를 명시 주입한 호출만 호환용 팁 사본을 저장한다. 제품 부팅에 ambient localStorage 권위를 추가하지 않는다.", "studio-custom-pattern-tip-registrar.test.ts가 기본 인스턴스 간 비영속성, 콘텐츠 해시 중복 제거, 주입 저장소 왕복, 저장 실패의 전파와 기존 원본 보존을 검증한다."),
-  allow("apps/web/src/domains/creator/planning/story-seed-planning-apply-bridge.ts", "durable-storage-write", "storyLivingSpecStorageKey(projectId)", 1, PLANNING_LOCAL_WORKING_COPY, "fresh-ideas-planning-apply.test.tsx가 projectId 일치 검증 뒤 AI 제안 큐 등록 및 1클릭 Undo 원상 복원을 검증한다."),
+  allow("apps/web/src/domains/creator/planning/story-seed-planning-apply-bridge.ts", "durable-storage-write", "storyLivingSpecStorageKey(projectId)", 1, PLANNING_LOCAL_WORKING_COPY, "story-planning-seed-apply.test.tsx가 projectId 일치 검증 뒤 AI 제안 큐 등록 및 1클릭 Undo 원상 복원을 검증한다."),
   allow("apps/web/src/domains/creator/planning/StudioStoryLivingSpecWorkbench.tsx", "local-storage-write", "storyLivingSpecStorageKey(projectId)", 2, PLANNING_LOCAL_WORKING_COPY, "StudioStoryLivingSpecWorkbench.test.tsx가 봉투·state의 projectId 일치, 다른 작품·손상 원본의 시드 및 편집 덮어쓰기 거부, 저장 실패 시 메모리 초안 보존을 검증한다. 컷 승인 표시는 이 로컬 기획 사본의 상태이며 서버 권한을 부여하지 않는다."),
   allow("apps/web/src/domains/creator/studio-cuttoon-editor/studio-expanded-tool-live-adapters.ts", "durable-storage-write", "studioExpandedWorkspaceStorageKey(state.projectId)", 1, OPTIONAL_LOCAL_TOOL_STATE, "studio-expanded-tool-live-adapters.test.ts가 작품별 도구 설정·엔진 결과 왕복, 다른 작품·손상된 원본의 덮어쓰기 거부, 저장 거부 때 원본 보존을 검증한다. 원고 문서와 별개인 도구 작업 사본만 이 키를 사용한다."),
   allow("apps/web/src/domains/creator/studio-cuttoon-editor/studio-expanded-tool-live-adapters.ts", "durable-storage-write", "studioStoryLivingSpecStorageKey(projectId)", 1, PLANNING_LOCAL_WORKING_COPY, "studio-expanded-tool-live-adapters.test.ts가 Workbench와 같은 키·봉투의 projectId 및 state.projectId 검증, 위조된 다른 작품 쓰기 거절, 손상 원본 및 저장 실패의 보존을 검증한다."),
@@ -93,7 +93,7 @@ export const ALLOWANCES: readonly BrowserKvAllowance[] = Object.freeze([
   // 2026-11-21 main 동기화: 새 로컬 작업 사본과 닫힌 배지를 실제 저장·복원·실패 보존 검증 뒤 등록한다.
   allow("apps/web/src/domains/creator/ai/studio-ai-generation-queue-store.ts", "durable-storage-write", '`${STORAGE_KEY_PREFIX}${documentId}`', 1, "문서별 최대24개 생성 초안과 미리보기의 브라우저 작업 사본이다. 실제 원고 적용은 별도 승인·삽입 실행기가 담당하며 서버 작업·과금·원고 저장의 정본이 아니다.", "studio-ai-generation-queue-store.test.ts가 documentId 봉투 격리, 기존 v1 복원, 복원 전 초안 병합, 손상·다른 문서 원본 보존, quota 실패의 메모리 초안과24개 한도를 검증한다."),
   allow("apps/web/src/domains/creator/bg3d/studio-bg3d-live-ink-bake-bridge.ts", "durable-storage-write", "storageKeyForDocument(docId)", 1, "명시적 굽기로 만든 문서별 최대24개 캡처·출처·재촬영 인계 사본이다. 2D 삽입과 원고 정본 저장은 별도 경로이며 이 키는 브라우저 로컬 인계 기록만 소유한다.", "studio-bg3d-live-ink-bake-bridge.test.ts가 메모리 캐시 제거 후 재읽기, 문서 범위 거절, 손상 원본 보존, 저장 실패 때 기존 사본을4개로 줄여 덮지 않음, 무시된 저장 검출과24개 한도를 검증한다."),
-  allow("apps/web/src/domains/creator/fresh-ideas/serialization-pace-model.ts", "local-storage-write", '"toonstudio.serialization-pace-board.v1"', 1, "이 기기의 개인 연재 계획·공정 진행 작업 사본이다. 계정·작품 서버 정본이나 원고 내용은 저장하지 않으며 닫힌 프리셋과 유한 수치·회차 라벨만 직렬화한다.", "serialization-pace-model.storage.test.ts와 CreatorSerializationPaceBoard.test.tsx가 계획 왕복·재마운트, 수치 한도, 원고 필드 제외, 손상 원본과 비유한 입력 및 quota 실패 보존을 검증한다."),
+  allow("apps/web/src/domains/creator/editorial-remix/pacing/serialization-pace-model.ts", "local-storage-write", '"toonstudio.serialization-pace-board.v1"', 1, "이 기기의 개인 연재 계획·공정 진행 작업 사본이다. 계정·작품 서버 정본이나 원고 내용은 저장하지 않으며 닫힌 프리셋과 유한 수치·회차 라벨만 직렬화한다.", "serialization-pace-model.storage.test.ts와 CreatorSerializationPaceBoard.test.tsx가 계획 왕복·재마운트, 수치 한도, 원고 필드 제외, 손상 원본과 비유한 입력 및 quota 실패 보존을 검증한다."),
   allow("apps/web/src/domains/creator/studio-shell/studio-project-team-kanban-store.ts", "durable-storage-write", "kanbanStorageKey(state.projectId)", 1, PLANNING_LOCAL_WORKING_COPY, "studio-project-team-kanban-store.test.ts가 version·projectId 봉투, 닫힌 공정 상태, 담당자·인계 메모 왕복과30개 이력, 다른 작품·손상·미지원 원본 거절, 저장 거부·무시 보존을 검증한다. 이 로컬 보드는 팀 권한이나 서버 승인 기록을 부여하지 않는다."),
   allow("apps/web/src/domains/creator/virtual-space/studio-virtual-space-work-status.ts", "local-storage-write", '"toonstudio:virtual-space:work-status:v1"', 1, UI_ONLY, "studio-virtual-space-work-status.storage.test.ts가 다섯 업무 배지의 왕복, 알 수 없는 입력 거절, 원고 키 보존, 저장 거부 때 기존값 유지와 성공 이벤트 미발행을 검증한다."),
   allow("apps/web/src/domains/creator/virtual-space/studio-virtual-space-work-status.ts", "local-storage-cleanup", '"toonstudio:virtual-space:work-status:v1"', 1, CLEANUP_ONLY, "studio-virtual-space-work-status.storage.test.ts가 명시적 배지 해제 시 해당 키만 제거하고 삭제 실패 시 기존 배지·다른 키를 유지함을 검증한다."),
@@ -117,46 +117,46 @@ export const ALLOWANCES: readonly BrowserKvAllowance[] = Object.freeze([
   // Intentional change (2026-08, B-17): the recovery-banner "clear" browser-mirror cleanup moved
   // with clearAutosaveRecord into studio-page-autosave-runtime.ts. Same three deletions, same
   // durable-tombstone-first ordering — only the file changed.
-  allow("apps/web/src/domains/creator/studio-page-autosave-runtime.ts", "local-storage-cleanup", "autosaveKey", 1, CLEANUP_ONLY, CLEANUP_PROOF),
-  allow("apps/web/src/domains/creator/studio-page-autosave-runtime.ts", "local-storage-cleanup", "studioLifecycleAutosaveSidecarKey(autosaveKey)", 1, CLEANUP_ONLY, CLEANUP_PROOF),
-  allow("apps/web/src/domains/creator/studio-page-autosave-runtime.ts", "local-storage-cleanup", "LEGACY_STUDIO_AUTOSAVE_KEY", 1, CLEANUP_ONLY, CLEANUP_PROOF),
+  allow("apps/web/src/domains/creator/project/page-autosave-runtime.ts", "local-storage-cleanup", "autosaveKey", 1, CLEANUP_ONLY, CLEANUP_PROOF),
+  allow("apps/web/src/domains/creator/project/page-autosave-runtime.ts", "local-storage-cleanup", "studioLifecycleAutosaveSidecarKey(autosaveKey)", 1, CLEANUP_ONLY, CLEANUP_PROOF),
+  allow("apps/web/src/domains/creator/project/page-autosave-runtime.ts", "local-storage-cleanup", "LEGACY_STUDIO_AUTOSAVE_KEY", 1, CLEANUP_ONLY, CLEANUP_PROOF),
   // Intentional change (2026-08, B-09): the post-save tombstone cleanup moved with
   // the extracted handleSave orchestration into studio-page-save-pipeline.ts.
   allow("apps/web/src/domains/creator/studio-page-save-pipeline.ts", "local-storage-cleanup", "autosaveKey", 1, CLEANUP_ONLY, CLEANUP_PROOF),
   allow("apps/web/src/domains/creator/studio-page-save-pipeline.ts", "local-storage-cleanup", "studioLifecycleAutosaveSidecarKey(autosaveKey)", 1, CLEANUP_ONLY, CLEANUP_PROOF),
   allow("apps/web/src/domains/creator/studio-page-save-pipeline.ts", "local-storage-cleanup", "LEGACY_STUDIO_AUTOSAVE_KEY", 1, CLEANUP_ONLY, CLEANUP_PROOF),
   // 제한 저장도 서버 ACK·현재 계정/세대·동일 원고/intent·후속 intent 부재를 확인한 뒤의 두 미러만 정리한다.
-  allow("apps/web/src/domains/creator/studio-collab/studio-scoped-page-save-pipeline.ts", "local-storage-cleanup", "deps.autosaveKey", 1, CLEANUP_ONLY, "studio-scoped-page-save-pipeline.test.ts가 정확한 서버 ACK 뒤 primary·sidecar 정리와 권한/세대 변경·저장 거절·다른 원고·후속 intent의 보존을 검사한다. 다른 계정/작품과 legacy 키는 모든 case에서 보존하며 이 호출은 쓰기 권위를 만들지 않는다."),
-  allow("apps/web/src/domains/creator/studio-collab/studio-scoped-page-save-pipeline.ts", "local-storage-cleanup", "studioLifecycleAutosaveSidecarKey(deps.autosaveKey)", 1, CLEANUP_ONLY, "studio-scoped-page-save-pipeline.test.ts가 durable intent ACK 실패와 ACK 중 계정/문서/프로젝트 세대 변경 때 primary·sidecar를 보존하고 정상 저장 때만 함께 정리하는지 검사한다. 허용한 key·removeItem 종류·1회 범위 밖은 계속 거절한다."),
+  allow("apps/web/src/domains/creator/team-collab/studio-scoped-page-save-pipeline.ts", "local-storage-cleanup", "deps.autosaveKey", 1, CLEANUP_ONLY, "studio-scoped-page-save-pipeline.test.ts가 정확한 서버 ACK 뒤 primary·sidecar 정리와 권한/세대 변경·저장 거절·다른 원고·후속 intent의 보존을 검사한다. 다른 계정/작품과 legacy 키는 모든 case에서 보존하며 이 호출은 쓰기 권위를 만들지 않는다."),
+  allow("apps/web/src/domains/creator/team-collab/studio-scoped-page-save-pipeline.ts", "local-storage-cleanup", "studioLifecycleAutosaveSidecarKey(deps.autosaveKey)", 1, CLEANUP_ONLY, "studio-scoped-page-save-pipeline.test.ts가 durable intent ACK 실패와 ACK 중 계정/문서/프로젝트 세대 변경 때 primary·sidecar를 보존하고 정상 저장 때만 함께 정리하는지 검사한다. 허용한 key·removeItem 종류·1회 범위 밖은 계속 거절한다."),
   allow("apps/web/src/domains/creator/StudioCuttoonEditorHost.tsx", "local-storage-cleanup", "STUDIO_AI_RECENT_PROMPTS_KEY", 1, CLEANUP_ONLY, CLEANUP_PROOF),
   // Intentional change (2026-08): clipboard remnant cleanup moved with poser state
   // into useStudioVrmPoserState.ts. Same two deletions — only the file changed.
   allow("apps/web/src/domains/creator/vrm/useStudioVrmPoserState.ts", "local-storage-cleanup", '"studio_pose_clipboard"', 1, CLEANUP_ONLY, CLEANUP_PROOF),
   allow("apps/web/src/domains/creator/vrm/useStudioVrmPoserState.ts", "local-storage-cleanup", '"studio_vrm_full_clip"', 1, CLEANUP_ONLY, CLEANUP_PROOF),
   allow("apps/web/src/domains/creator/studio-data-destruction.ts", "local-storage-cleanup", "key", 2, CLEANUP_ONLY, CLEANUP_PROOF),
-  allow("apps/web/src/domains/creator/studio-server-revision-restore-controller.ts", "local-storage-cleanup", "autosaveKey", 1, CLEANUP_ONLY, CLEANUP_PROOF),
+  allow("apps/web/src/domains/creator/workspace/server-revision-restore-controller.ts", "local-storage-cleanup", "autosaveKey", 1, CLEANUP_ONLY, CLEANUP_PROOF),
 
   // Legacy injected UI helpers. Product UI settings use SQLite/OPFS, while sensitive clipboard
   // state uses sessionStorage and
   // therefore does not need (and must not gain) a durable-browser-storage allowance.
-  allow("apps/web/src/domains/creator/studio-feature-tutorials.ts", "local-storage-write", '"toonstudio.studio.tutorialProgress.v1"', 1, INJECTED_COMPATIBILITY, INJECTED_PROOF),
-  allow("apps/web/src/domains/creator/studio-asset-favorites.ts", "durable-storage-write", "studioAssetFavoriteStorageKey(userId)", 1, UI_ONLY, UI_PROOF),
+  allow("apps/web/src/domains/creator/workspace/feature-tutorials.ts", "local-storage-write", '"toonstudio.studio.tutorialProgress.v1"', 1, INJECTED_COMPATIBILITY, INJECTED_PROOF),
+  allow("apps/web/src/domains/creator/assets/asset-favorites.ts", "durable-storage-write", "studioAssetFavoriteStorageKey(userId)", 1, UI_ONLY, UI_PROOF),
   allow("apps/web/src/domains/creator/brush/studio-brush-slots.ts", "durable-storage-write", '"toonstudio-studio-brush-slots:v2"', 1, UI_ONLY, UI_PROOF),
-  allow("apps/web/src/domains/creator/studio-effect-favorites.ts", "durable-storage-write", '"toonstudio-studio-effect-favorites:v1"', 1, UI_ONLY, UI_PROOF),
+  allow("apps/web/src/domains/creator/workspace/effect-favorites.ts", "durable-storage-write", '"toonstudio-studio-effect-favorites:v1"', 1, UI_ONLY, UI_PROOF),
   allow("apps/web/src/domains/creator/vrm/studio-vrm-poser-ux.ts", "durable-storage-write", "key", 1, UI_ONLY, UI_PROOF),
   // Realtime collaboration v19 view preferences: remote-cursor visibility mode and trail on/off.
   // Presentation state for one viewer's own overlay — no room, document, or peer data is stored.
   allow("apps/web/src/domains/creator/live/studio-live-viewport-preferences.ts", "local-storage-write", "\"toonspectrum:studio-live:viewport-preferences:v1\"", 1, UI_ONLY, UI_PROOF),
   // Exact-resume checkpoint: bounded page/selection ids plus normalized zoom/scroll ratios only.
   // Project content, history, comments, collaboration and source files remain outside this store.
-  allow("apps/web/src/domains/creator/studio-resume-checkpoint.ts", "durable-storage-write", "\"toonstudio:studio-resume-checkpoints:v1\"", 1, UI_ONLY, UI_PROOF),
+  allow("apps/web/src/domains/creator/workspace/resume-checkpoint.ts", "durable-storage-write", "\"toonstudio:studio-resume-checkpoints:v1\"", 1, UI_ONLY, UI_PROOF),
   allow("apps/web/src/domains/creator/studio-workspaces.ts", "durable-storage-write", "studioWorkspaceStorageKey(userId)", 1, INJECTED_COMPATIBILITY, INJECTED_PROOF),
-  allow("apps/web/src/domains/creator/studio-exact-resume-context.ts", "durable-storage-write", "studioExactResumeStorageKey(context.projectId,context.documentId)", 1, UI_ONLY, UI_PROOF),
+  allow("apps/web/src/domains/creator/workspace/exact-resume-context.ts", "durable-storage-write", "studioExactResumeStorageKey(context.projectId,context.documentId)", 1, UI_ONLY, UI_PROOF),
   // Reviewed 2026-10 (main 병합분): 안내를 봤는지·패널 배치·오버레이 위치 같은 화면 상태만 저장한다.
-  allow("apps/web/src/domains/creator/character-shaper/useCharacterShaperGestureGuide.ts", "local-storage-write", '"toonstudio.character-shaper.gesture-guide.v1"', 1, UI_ONLY, UI_PROOF),
+  allow("apps/web/src/domains/creator/character-platform/sculpt-workspace/useCharacterSculptGestureGuide.ts", "local-storage-write", '"toonstudio.character-shaper.gesture-guide.v1"', 1, UI_ONLY, UI_PROOF),
   allow("apps/web/src/domains/creator/scene-3d/StudioReferenceOverlay.tsx", "local-storage-write", '"toonstudio.reference-overlay.pose.v1"', 1, UI_ONLY, UI_PROOF),
   allow("apps/web/src/domains/creator/scene-3d/StudioReferenceOverlay.tsx", "local-storage-write", '"toonstudio.reference-overlay.layout.v1"', 1, UI_ONLY, UI_PROOF),
-  allow("apps/web/src/domains/creator/scene-3d/StudioShaperPanel.tsx", "local-storage-write", '"toonstudio.shaper.guide.v1"', 1, UI_ONLY, UI_PROOF),
+  allow("apps/web/src/domains/creator/scene-3d/StudioSculptPanel.tsx", "local-storage-write", '"toonstudio.shaper.guide.v1"', 1, UI_ONLY, UI_PROOF),
   allow("apps/web/src/domains/creator/scene-3d/studio-pose-guide-storage.ts", "local-storage-write", "guideStorageKey(scope)", 1, UI_ONLY, UI_PROOF),
   allow("apps/web/src/domains/creator/scene-3d/studio-pose-guide-storage.ts", "local-storage-cleanup", "guideStorageKey(scope)", 1, CLEANUP_ONLY, CLEANUP_PROOF),
   allow("apps/web/src/domains/creator/workspace/studio-workspace-tour-state.ts", "durable-storage-write", '"toonstudio:workspace-tour:v1:home"', 1, UI_ONLY, UI_PROOF),
@@ -168,7 +168,7 @@ export const ALLOWANCES: readonly BrowserKvAllowance[] = Object.freeze([
   // 가상 스튜디오: 효과음 켬/음량, 공간 테마(닫힌 열거형 키 하나), 마지막 위치(장소·좌표·시각)만 저장한다.
   // 마지막 위치는 세션 복원과 별개의 재방문 복원 기록이며 월드 상태 자체는 담지 않는다.
   allow("apps/web/src/domains/creator/virtual-space/studio-virtual-space-sound-preference.ts", "local-storage-write", '"toonspectrum:virtual-space-sound:v1"', 1, UI_ONLY, UI_PROOF),
-  allow("apps/web/src/domains/creator/studio-project-library-sync.ts", "durable-storage-write", '"toonspectrum:studio-project-library-deleted:v1"', 2, "Pending permanent-delete id list for the signed-in library account sync only; the server merge is the authority and the list carries ids that the user already deleted, never project content.", "Both writes persist or trim a string-id array that is validated on read and cleared once the server acknowledges it; corrupt or blocked storage only delays propagation and cannot create or restore a project."),
+  allow("apps/web/src/domains/creator/project/project-library-sync.ts", "durable-storage-write", '"toonspectrum:studio-project-library-deleted:v1"', 2, "Pending permanent-delete id list for the signed-in library account sync only; the server merge is the authority and the list carries ids that the user already deleted, never project content.", "Both writes persist or trim a string-id array that is validated on read and cleared once the server acknowledges it; corrupt or blocked storage only delays propagation and cannot create or restore a project."),
   // 가상 스튜디오 클래식 공간의 검토 항목 13건 복원(2026-10-15). 73d962da 가 클래식 공간 모듈을 지우면서
   // 이 항목들을 stale 로 함께 지웠고, 4d2c3200 이 모듈을 되살릴 때 검토 항목은 되살리지 않아 가드가 붉어졌다.
   // 파일·종류·키·횟수와 근거 문장은 73d962da 직전 버전 그대로이며, 현재 코드의 호출 표현식도 그대로다.
@@ -194,32 +194,32 @@ export const ALLOWANCES: readonly BrowserKvAllowance[] = Object.freeze([
   // 검사하고(readTable·readPersistedState), ProjectGraph의 불변 revision 이력이나 원고 본문을 대신하지 않는다.
   allow("apps/web/src/domains/creator/production-hub/production-manuscript-snapshots.ts", "local-storage-write", '"toonstudio.manuscript-snapshots.v1"', 1, REVIEWED_LOCAL_WORKING_COPY, REVIEWED_LOCAL_WORKING_COPY_PROOF),
   allow("apps/web/src/domains/creator/production-hub/one-click-version-share-model.ts", "local-storage-write", '"toonstudio.version-share-links.v1"', 1, REVIEWED_LOCAL_WORKING_COPY, REVIEWED_LOCAL_WORKING_COPY_PROOF),
-  allow("apps/web/src/domains/creator/publish/publish-schedule-store.ts", "local-storage-write", '"toonstudio.publish-schedule.v1"', 1, REVIEWED_LOCAL_WORKING_COPY, REVIEWED_LOCAL_WORKING_COPY_PROOF),
+  allow("apps/web/src/domains/creator/publishing/quick-publish/publish-schedule-store.ts", "local-storage-write", '"toonstudio.publish-schedule.v1"', 1, REVIEWED_LOCAL_WORKING_COPY, REVIEWED_LOCAL_WORKING_COPY_PROOF),
   // 서버 정본 동기화(CT-1)의 이관 완료 표식: 아티팩트별 이관 시각만 기록하고, 동기화 분기는 이 표식을
   // 읽지 않는다. 스냅샷·공유 링크 본체는 위의 검토된 로컬 스토어 두 곳이 소유한다.
   allow("apps/web/src/domains/creator/production-hub/production-manuscript-version-share-sync.ts", "local-storage-write", '"toonstudio.manuscript-version-share.migrated.v1"', 1, "Migration-completion marker for the server-canonical manuscript snapshot/share sync; it stores only per-artifact timestamps and confers no local authority.", "markMigrated is the only writer of this key and no sync branch reads it; runSync always merges from the server lists, so the marker cannot establish or refresh local authority."),
 
   // Injected localStorage-compatible codecs retained outside product authority selection.
-  allow("apps/web/src/domains/creator/studio-animatic-timeline.ts", "durable-storage-write", "studioAnimaticStorageKey(document.workScope)", 1, INJECTED_COMPATIBILITY, INJECTED_PROOF),
+  allow("apps/web/src/domains/creator/timeline/animatic-timeline.ts", "durable-storage-write", "studioAnimaticStorageKey(document.workScope)", 1, INJECTED_COMPATIBILITY, INJECTED_PROOF),
   allow("apps/web/src/domains/creator/studio-autosave.ts", "durable-storage-write", "preservePrimary?studioLifecycleAutosaveSidecarKey(primaryKey):primaryKey", 2, INJECTED_COMPATIBILITY, INJECTED_PROOF),
   allow("apps/web/src/domains/creator/bg3d/studio-bg3d-lt-preset-storage.ts", "durable-storage-write", '"toonstudio.studio.bg3d.lt-presets.v1"', 2, INJECTED_COMPATIBILITY, INJECTED_PROOF),
   allow("apps/web/src/domains/creator/bg3d/studio-bg3d-lt-preset-storage.ts", "durable-storage-write", '"toonstudio.studio.bg3d.lt-presets.corrupt.v1"', 1, INJECTED_COMPATIBILITY, INJECTED_PROOF),
-  allow("apps/web/src/domains/creator/studio-brand-kit.ts", "durable-storage-write", '"toonstudio-studio-brand-kits"', 1, INJECTED_COMPATIBILITY, INJECTED_PROOF),
+  allow("apps/web/src/domains/creator/workspace/brand-kit.ts", "durable-storage-write", '"toonstudio-studio-brand-kits"', 1, INJECTED_COMPATIBILITY, INJECTED_PROOF),
   allow("apps/web/src/domains/creator/brush/studio-brush-library-repository.ts", "durable-storage-write", "key", 1, INJECTED_COMPATIBILITY, INJECTED_PROOF),
   allow("apps/web/src/domains/creator/brush/studio-brush-library-sqlite-repository.ts", "durable-storage-write", '"toonstudio-studio-v12-brush-library-fallback"', 1, INJECTED_COMPATIBILITY, INJECTED_PROOF),
   allow("apps/web/src/domains/creator/brush/studio-brush-library.ts", "durable-storage-write", '"toonstudio-studio-brush-library"', 1, INJECTED_COMPATIBILITY, INJECTED_PROOF),
   allow("apps/web/src/domains/creator/studio-character-bible.ts", "durable-storage-write", "key", 1, INJECTED_COMPATIBILITY, INJECTED_PROOF),
   allow("apps/web/src/domains/creator/studio-checkpoints.ts", "durable-storage-write", "key", 1, INJECTED_COMPATIBILITY, INJECTED_PROOF),
   allow("apps/web/src/domains/creator/studio-checkpoints.ts", "durable-storage-write", "durableFallbackKey(key)", 1, INJECTED_COMPATIBILITY, INJECTED_PROOF),
-  allow("apps/web/src/domains/creator/studio-clips.ts", "durable-storage-write", '"toonstudio-studio-clips"', 1, INJECTED_COMPATIBILITY, INJECTED_PROOF),
+  allow("apps/web/src/domains/creator/workspace/clips.ts", "durable-storage-write", '"toonstudio-studio-clips"', 1, INJECTED_COMPATIBILITY, INJECTED_PROOF),
   allow("apps/web/src/domains/creator/studio-creator-pack-runtime.ts", "durable-storage-write", '"toonstudio.studio-creator-filter-presets.v1"', 1, INJECTED_COMPATIBILITY, INJECTED_PROOF),
   allow("apps/web/src/domains/creator/studio-creator-pack-runtime.ts", "durable-storage-write", "key", 1, INJECTED_COMPATIBILITY, INJECTED_PROOF),
   allow("apps/web/src/domains/creator/studio-custom-fonts.ts", "durable-storage-write", '"toonstudio-studio-custom-fonts"', 1, INJECTED_COMPATIBILITY, INJECTED_PROOF),
-  allow("apps/web/src/domains/creator/studio-emeres-library.ts", "durable-storage-write", '"toonstudio-studio-emeres-library"', 1, INJECTED_COMPATIBILITY, INJECTED_PROOF),
+  allow("apps/web/src/domains/creator/workspace/emeres-library.ts", "durable-storage-write", '"toonstudio-studio-emeres-library"', 1, INJECTED_COMPATIBILITY, INJECTED_PROOF),
   allow("apps/web/src/domains/creator/filter/studio-filter-library-sqlite-repository.ts", "durable-storage-write", "storageKey", 1, INJECTED_COMPATIBILITY, INJECTED_PROOF),
-  allow("apps/web/src/domains/creator/studio-marketplace-packages.ts", "durable-storage-write", '"toonstudio.studio-marketplace-library.v1"', 1, INJECTED_COMPATIBILITY, INJECTED_PROOF),
-  allow("apps/web/src/domains/creator/studio-palette-library.ts", "durable-storage-write", '"toonstudio-studio-palette-library"', 1, INJECTED_COMPATIBILITY, INJECTED_PROOF),
-  allow("apps/web/src/domains/creator/studio-pose-material-library.ts", "durable-storage-write", '"toonstudio-studio-pose-material-library-v1"', 1, INJECTED_COMPATIBILITY, INJECTED_PROOF),
+  allow("apps/web/src/domains/creator/assets/marketplace-packages.ts", "durable-storage-write", '"toonstudio.studio-marketplace-library.v1"', 1, INJECTED_COMPATIBILITY, INJECTED_PROOF),
+  allow("apps/web/src/domains/creator/color/palette-library.ts", "durable-storage-write", '"toonstudio-studio-palette-library"', 1, INJECTED_COMPATIBILITY, INJECTED_PROOF),
+  allow("apps/web/src/domains/creator/character-platform/pose-material-library.ts", "durable-storage-write", '"toonstudio-studio-pose-material-library-v1"', 1, INJECTED_COMPATIBILITY, INJECTED_PROOF),
   allow("apps/web/src/domains/creator/studio-translation-memory.ts", "durable-storage-write", "key", 1, INJECTED_COMPATIBILITY, INJECTED_PROOF),
 
   // Reviewed browser-KV UI-only additions (file/key/kind/count exact; non-creative preferences only).
@@ -227,10 +227,10 @@ export const ALLOWANCES: readonly BrowserKvAllowance[] = Object.freeze([
   allow("apps/web/src/domains/creator/character-platform/ui/character-preset-ink-choice-memory.ts", "local-storage-write", '"toonstudio.character.preset-ink-choice"', 1, UI_ONLY, "character-preset-ink-choice-memory.ts가 닫힌 CharacterPresetInkChoice 열거형 UI 선택값만 기억하고 손상·저장 거부 시 기본값(replace)으로 안전 복귀하며 작품·프리셋 본문을 담지 않는다."),
   allow("apps/web/src/domains/creator/StudioFileControlCenter.tsx", "local-storage-write", '"toonstudio-studio-file-control-center:recent-files:v1"', 1, UI_ONLY, UI_PROOF),
   allow("apps/web/src/domains/creator/StudioFileControlCenter.tsx", "local-storage-cleanup", '"toonstudio-studio-file-control-center:recent-files:v1"', 1, CLEANUP_ONLY, CLEANUP_PROOF),
-  allow("apps/web/src/domains/creator/StudioHelpHubDialog.tsx", "local-storage-write", "key", 1, UI_ONLY, UI_PROOF),
+  allow("apps/web/src/domains/creator/inspector/StudioHelpHubDialog.tsx", "local-storage-write", "key", 1, UI_ONLY, UI_PROOF),
   allow("apps/web/src/domains/creator/StudioShortcutsHelp.tsx", "durable-storage-write", '"toonstudio-studio-shortcut-preset:v1"', 1, UI_ONLY, UI_PROOF),
-  allow("apps/web/src/domains/creator/StudioProjectCenterSearch.tsx", "local-storage-write", "key", 1, UI_ONLY, UI_PROOF),
-  allow("apps/web/src/domains/creator/StudioUnifiedAssetSmartLibrary.tsx", "local-storage-write", "STUDIO_UNIFIED_ASSET_LIBRARY_STORAGE_KEY", 1, UI_ONLY, UI_PROOF),
+  allow("apps/web/src/domains/creator/project/StudioProjectCenterSearch.tsx", "local-storage-write", "key", 1, UI_ONLY, UI_PROOF),
+  allow("apps/web/src/domains/creator/workspace/StudioUnifiedAssetSmartLibrary.tsx", "local-storage-write", "STUDIO_UNIFIED_ASSET_LIBRARY_STORAGE_KEY", 1, UI_ONLY, UI_PROOF),
   allow("apps/web/src/domains/creator/bg3d/studio-bg3d-professional-workspace-layout.ts", "durable-storage-write", "studioBg3dProfessionalWorkspaceStorageKey(scopeKey)", 1, UI_ONLY, UI_PROOF),
   allow("apps/web/src/domains/creator/brush/studio-pen-button-policy-store.ts", "durable-storage-write", '"toonstudio:pen-button-policy:v1"', 1, UI_ONLY, UI_PROOF),
   allow("apps/web/src/domains/creator/brush/studio-stylus-pressure-profile-store.ts", "durable-storage-write", '"toonstudio:stylus-pressure-profile:v1"', 1, UI_ONLY, UI_PROOF),
@@ -240,38 +240,38 @@ export const ALLOWANCES: readonly BrowserKvAllowance[] = Object.freeze([
   // 제작 보드의 카드 직접 정렬은 이 기기에만 남는 보기 설정이다(작업 상태·승인과 무관, 저장이 막히면 탭 안에서만 유지).
   allow("apps/web/src/domains/creator/production-hub/board/board-order.ts", "durable-storage-write", '`${STORAGE_PREFIX}${projectId}`', 1, UI_ONLY, UI_PROOF),
   allow("apps/web/src/domains/creator/spatial-reader/StudioSpatialReaderPage.tsx", "local-storage-write", '`toonstudio-spatial-progress:${book.id}`', 1, UI_ONLY, UI_PROOF),
-  allow("apps/web/src/domains/creator/studio-template-catalog.ts", "durable-storage-write", '"toonspectrum:studio-template-favorites:v1"', 1, UI_ONLY, UI_PROOF),
-  allow("apps/web/src/domains/creator/studio-workspace-arrangement.ts", "durable-storage-write", '`${STUDIO_WORKSPACE_ARRANGEMENT_KEY}:${id}`', 1, UI_ONLY, UI_PROOF),
-  allow("apps/web/src/domains/creator/studio-workspace-arrangement.ts", "durable-storage-write", '"toonspectrum:studio:arrangement:v1"', 1, UI_ONLY, UI_PROOF),
+  allow("apps/web/src/domains/creator/project/template-catalog.ts", "durable-storage-write", '"toonspectrum:studio-template-favorites:v1"', 1, UI_ONLY, UI_PROOF),
+  allow("apps/web/src/domains/creator/project/workspace-arrangement.ts", "durable-storage-write", '`${STUDIO_WORKSPACE_ARRANGEMENT_KEY}:${id}`', 1, UI_ONLY, UI_PROOF),
+  allow("apps/web/src/domains/creator/project/workspace-arrangement.ts", "durable-storage-write", '"toonspectrum:studio:arrangement:v1"', 1, UI_ONLY, UI_PROOF),
 
-  allow("apps/web/src/domains/creator/brush-lab/StudioBrushV6DraftGuard.tsx", "local-storage-write", '`${key}:source-mixbox`', 1, "사용자가 명시적으로 이전 Mixbox 초안을 전환하기 전에 exact 원문을 충돌 없는 별도 키에 보관하는 필수 원문 백업이다. 기존 초안의 호환 이주만 소유하며 원고·자동 저장·복구의 새 browser-KV 권위나 선택적 UI 상태가 아니다.", "StudioBrushV6DraftGuard.test.tsx가 사용자 선택 전 쓰기 없음, namespace·collision 사본 보존, exact 원문 재해석, readback·source mismatch·quota 실패 시 편집기 미개방, 100 suffix 상한에서 기존 사본의 무삭제·무덮어쓰기를 검증한다. 아래 AST finding 계약은 정확한 sourceAuthoring 쓰기 1회만 소유한다."),
-  allow("apps/web/src/domains/creator/brush-lab/StudioBrushIntegratedWorkbench.tsx", "local-storage-write", "brushStudioV6StorageKey(scope)", 1, OPTIONAL_LOCAL_TOOL_STATE, OPTIONAL_LOCAL_TOOL_STATE_PROOF),
-  allow("apps/web/src/domains/creator/brush-lab/StudioBrushV5Composer.tsx", "local-storage-write", '"toonstudio.brush-studio-v5.library"', 1, OPTIONAL_LOCAL_TOOL_STATE, OPTIONAL_LOCAL_TOOL_STATE_PROOF),
-  allow("apps/web/src/domains/creator/brush-lab/StudioBrushV5Composer.tsx", "local-storage-write", '`${DRAFT_KEY_PREFIX}${encodeURIComponent(scope)}`', 1, OPTIONAL_LOCAL_TOOL_STATE, OPTIONAL_LOCAL_TOOL_STATE_PROOF),
-  allow("apps/web/src/domains/creator/brush-lab/StudioBrushV5QualityWorkbench.tsx", "local-storage-write", '`toonstudio.brush-quality-v1:${encodeURIComponent(scope)}`', 1, OPTIONAL_LOCAL_TOOL_STATE, OPTIONAL_LOCAL_TOOL_STATE_PROOF),
-  allow("apps/web/src/domains/creator/brush-lab/StudioBrushV5RuntimeWorkbench.tsx", "local-storage-write", '`toonstudio.brush-runtime-benchmark-v1:${encodeURIComponent(scope)}`', 1, OPTIONAL_LOCAL_TOOL_STATE, OPTIONAL_LOCAL_TOOL_STATE_PROOF),
-  allow("apps/web/src/domains/creator/brush-lab/StudioBrushV6Workbench.tsx", "local-storage-write", '"toonstudio.brush-studio.experience"', 1, UI_ONLY, UI_PROOF),
-  allow("apps/web/src/domains/creator/brush-lab/StudioBrushV6Workbench.tsx", "local-storage-write", '`toonstudio.brush-program-v6:${encodeURIComponent(scope)}`', 1, OPTIONAL_LOCAL_TOOL_STATE, OPTIONAL_LOCAL_TOOL_STATE_PROOF),
+  allow("apps/web/src/domains/creator/brush/stroke-sandbox/StudioBrushDraftGuard.tsx", "local-storage-write", '`${key}:source-mixbox`', 1, "사용자가 명시적으로 이전 Mixbox 초안을 전환하기 전에 exact 원문을 충돌 없는 별도 키에 보관하는 필수 원문 백업이다. 기존 초안의 호환 이주만 소유하며 원고·자동 저장·복구의 새 browser-KV 권위나 선택적 UI 상태가 아니다.", "StudioBrushV6DraftGuard.test.tsx가 사용자 선택 전 쓰기 없음, namespace·collision 사본 보존, exact 원문 재해석, readback·source mismatch·quota 실패 시 편집기 미개방, 100 suffix 상한에서 기존 사본의 무삭제·무덮어쓰기를 검증한다. 아래 AST finding 계약은 정확한 sourceAuthoring 쓰기 1회만 소유한다."),
+  allow("apps/web/src/domains/creator/brush/stroke-sandbox/StudioBrushIntegratedWorkbench.tsx", "local-storage-write", "brushStudioV6StorageKey(scope)", 1, OPTIONAL_LOCAL_TOOL_STATE, OPTIONAL_LOCAL_TOOL_STATE_PROOF),
+  allow("apps/web/src/domains/creator/brush/stroke-sandbox/StudioBrushComposer.tsx", "local-storage-write", '"toonstudio.brush-studio-v5.library"', 1, OPTIONAL_LOCAL_TOOL_STATE, OPTIONAL_LOCAL_TOOL_STATE_PROOF),
+  allow("apps/web/src/domains/creator/brush/stroke-sandbox/StudioBrushComposer.tsx", "local-storage-write", '`${DRAFT_KEY_PREFIX}${encodeURIComponent(scope)}`', 1, OPTIONAL_LOCAL_TOOL_STATE, OPTIONAL_LOCAL_TOOL_STATE_PROOF),
+  allow("apps/web/src/domains/creator/brush/stroke-sandbox/StudioBrushQualityWorkbench.tsx", "local-storage-write", '`toonstudio.brush-quality-v1:${encodeURIComponent(scope)}`', 1, OPTIONAL_LOCAL_TOOL_STATE, OPTIONAL_LOCAL_TOOL_STATE_PROOF),
+  allow("apps/web/src/domains/creator/brush/stroke-sandbox/StudioBrushRuntimeWorkbench.tsx", "local-storage-write", '`toonstudio.brush-runtime-benchmark-v1:${encodeURIComponent(scope)}`', 1, OPTIONAL_LOCAL_TOOL_STATE, OPTIONAL_LOCAL_TOOL_STATE_PROOF),
+  allow("apps/web/src/domains/creator/brush/stroke-sandbox/StudioBrushWorkbench.tsx", "local-storage-write", '"toonstudio.brush-studio.experience"', 1, UI_ONLY, UI_PROOF),
+  allow("apps/web/src/domains/creator/brush/stroke-sandbox/StudioBrushWorkbench.tsx", "local-storage-write", '`toonstudio.brush-program-v6:${encodeURIComponent(scope)}`', 1, OPTIONAL_LOCAL_TOOL_STATE, OPTIONAL_LOCAL_TOOL_STATE_PROOF),
   allow("apps/web/src/domains/creator/brush/StudioMaterialBrushControls.tsx", "local-storage-write", '`toonstudio.brush-program-v6:${encodeURIComponent(`brush:${editorId}`)}`', 1, OPTIONAL_LOCAL_TOOL_STATE, OPTIONAL_LOCAL_TOOL_STATE_PROOF),
   allow("apps/web/src/domains/creator/layer/StudioLayerFilterPresetShelf.tsx", "local-storage-write", "STUDIO_LAYER_FILTER_PRESET_STORAGE_KEY", 1, OPTIONAL_LOCAL_TOOL_STATE, OPTIONAL_LOCAL_TOOL_STATE_PROOF),
 
   allow("apps/web/src/domains/creator/ai/studio-ai-project-handoff.ts", "durable-storage-write", '"toonstudio:ai-project-handoff:v1"', 1, BOUNDED_LOCAL_CACHE, BOUNDED_LOCAL_CACHE_PROOF),
   allow("apps/web/src/domains/creator/project-graph/studio-project-graph-cache.ts", "durable-storage-write", "key", 1, BOUNDED_LOCAL_CACHE, BOUNDED_LOCAL_CACHE_PROOF),
   allow("apps/web/src/domains/creator/project-graph/studio-project-graph-device.ts", "durable-storage-write", '"toonstudio:project-graph-device:v1"', 1, BOUNDED_LOCAL_CACHE, BOUNDED_LOCAL_CACHE_PROOF),
-  allow("apps/web/src/domains/creator/studio-document-window-coordination.ts", "durable-storage-write", "this.storageKey", 1, BOUNDED_LOCAL_CACHE, BOUNDED_LOCAL_CACHE_PROOF),
-  allow("apps/web/src/domains/creator/studio-draft-save-outbox.ts", "durable-storage-write", "key", 2, BOUNDED_LOCAL_CACHE, BOUNDED_LOCAL_CACHE_PROOF),
-  allow("apps/web/src/domains/creator/studio-template-catalog.ts", "durable-storage-write", '"toonspectrum:studio-template-handoff:v1"', 1, BOUNDED_LOCAL_CACHE, BOUNDED_LOCAL_CACHE_PROOF),
+  allow("apps/web/src/domains/creator/project/document-window-coordination.ts", "durable-storage-write", "this.storageKey", 1, BOUNDED_LOCAL_CACHE, BOUNDED_LOCAL_CACHE_PROOF),
+  allow("apps/web/src/domains/creator/workspace/draft-save-outbox.ts", "durable-storage-write", "key", 2, BOUNDED_LOCAL_CACHE, BOUNDED_LOCAL_CACHE_PROOF),
+  allow("apps/web/src/domains/creator/project/template-catalog.ts", "durable-storage-write", '"toonspectrum:studio-template-handoff:v1"', 1, BOUNDED_LOCAL_CACHE, BOUNDED_LOCAL_CACHE_PROOF),
 
-  allow("apps/web/src/domains/creator/studio-asset-governance.ts", "durable-storage-write", "studioAssetGovernanceStorageKey(projectId)", 1, REVIEWED_LOCAL_WORKING_COPY, REVIEWED_LOCAL_WORKING_COPY_PROOF),
-  allow("apps/web/src/domains/creator/studio-localization-project-store.ts", "durable-storage-write", "storageKey(parsed.projectId)", 1, REVIEWED_LOCAL_WORKING_COPY, REVIEWED_LOCAL_WORKING_COPY_PROOF),
-  allow("apps/web/src/domains/creator/studio-marketplace-submission-store.ts", "durable-storage-write", "studioMarketplaceSubmissionStorageKey(sellerId)", 1, REVIEWED_LOCAL_WORKING_COPY, REVIEWED_LOCAL_WORKING_COPY_PROOF),
-  allow("apps/web/src/domains/creator/studio-project-diagnostic-source-store.ts", "durable-storage-write", "storageKey(source.projectId)", 1, REVIEWED_LOCAL_WORKING_COPY, REVIEWED_LOCAL_WORKING_COPY_PROOF),
-  allow("apps/web/src/domains/creator/studio-project-document-store.ts", "durable-storage-write", "studioProjectDocumentStorageKey(state.projectId)", 1, REVIEWED_LOCAL_WORKING_COPY, REVIEWED_LOCAL_WORKING_COPY_PROOF),
-  allow("apps/web/src/domains/creator/studio-project-feature-suite-store.ts", "durable-storage-write", "studioProjectFeatureSuiteStorageKey(id)", 1, REVIEWED_LOCAL_WORKING_COPY, REVIEWED_LOCAL_WORKING_COPY_PROOF),
-  allow("apps/web/src/domains/creator/studio-project-library-store.ts", "durable-storage-write", "STUDIO_PROJECT_LIBRARY_STORAGE_KEY", 1, REVIEWED_LOCAL_WORKING_COPY, REVIEWED_LOCAL_WORKING_COPY_PROOF),
-  allow("apps/web/src/domains/creator/studio-project-readiness-store.ts", "durable-storage-write", "storageKey(snapshot.projectId)", 1, REVIEWED_LOCAL_WORKING_COPY, REVIEWED_LOCAL_WORKING_COPY_PROOF),
-  allow("apps/web/src/domains/creator/studio-review-history-store.ts", "durable-storage-write", "keyFor(projectId)", 1, REVIEWED_LOCAL_WORKING_COPY, REVIEWED_LOCAL_WORKING_COPY_PROOF),
-  allow("apps/web/src/domains/creator/studio-series-kit-store.ts", "durable-storage-write", "studioSeriesKitStorageKey(kit.projectId)", 1, REVIEWED_LOCAL_WORKING_COPY, REVIEWED_LOCAL_WORKING_COPY_PROOF),
+  allow("apps/web/src/domains/creator/assets/asset-governance.ts", "durable-storage-write", "studioAssetGovernanceStorageKey(projectId)", 1, REVIEWED_LOCAL_WORKING_COPY, REVIEWED_LOCAL_WORKING_COPY_PROOF),
+  allow("apps/web/src/domains/creator/localization/localization-project-store.ts", "durable-storage-write", "storageKey(parsed.projectId)", 1, REVIEWED_LOCAL_WORKING_COPY, REVIEWED_LOCAL_WORKING_COPY_PROOF),
+  allow("apps/web/src/domains/creator/assets/marketplace-submission-store.ts", "durable-storage-write", "studioMarketplaceSubmissionStorageKey(sellerId)", 1, REVIEWED_LOCAL_WORKING_COPY, REVIEWED_LOCAL_WORKING_COPY_PROOF),
+  allow("apps/web/src/domains/creator/project/project-diagnostic-source-store.ts", "durable-storage-write", "storageKey(source.projectId)", 1, REVIEWED_LOCAL_WORKING_COPY, REVIEWED_LOCAL_WORKING_COPY_PROOF),
+  allow("apps/web/src/domains/creator/project/project-document-store.ts", "durable-storage-write", "studioProjectDocumentStorageKey(state.projectId)", 1, REVIEWED_LOCAL_WORKING_COPY, REVIEWED_LOCAL_WORKING_COPY_PROOF),
+  allow("apps/web/src/domains/creator/project/project-feature-suite-store.ts", "durable-storage-write", "studioProjectFeatureSuiteStorageKey(id)", 1, REVIEWED_LOCAL_WORKING_COPY, REVIEWED_LOCAL_WORKING_COPY_PROOF),
+  allow("apps/web/src/domains/creator/project/project-library-store.ts", "durable-storage-write", "STUDIO_PROJECT_LIBRARY_STORAGE_KEY", 1, REVIEWED_LOCAL_WORKING_COPY, REVIEWED_LOCAL_WORKING_COPY_PROOF),
+  allow("apps/web/src/domains/creator/project/project-readiness-store.ts", "durable-storage-write", "storageKey(snapshot.projectId)", 1, REVIEWED_LOCAL_WORKING_COPY, REVIEWED_LOCAL_WORKING_COPY_PROOF),
+  allow("apps/web/src/domains/creator/review/review-history-store.ts", "durable-storage-write", "keyFor(projectId)", 1, REVIEWED_LOCAL_WORKING_COPY, REVIEWED_LOCAL_WORKING_COPY_PROOF),
+  allow("apps/web/src/domains/creator/planning/series-kit-store.ts", "durable-storage-write", "studioSeriesKitStorageKey(kit.projectId)", 1, REVIEWED_LOCAL_WORKING_COPY, REVIEWED_LOCAL_WORKING_COPY_PROOF),
 
   allow("apps/web/src/domains/creator/studio-cuttoon-editor/StudioTemplateHandoffHost.tsx", "local-storage-cleanup", "STUDIO_TEMPLATE_HANDOFF_KEY", 2, CLEANUP_ONLY, CLEANUP_PROOF),
   allow("apps/web/src/domains/creator/studio-shell/useStudioProjectLibraryManagementController.ts", "local-storage-cleanup", "studioProjectDocumentStorageKey(projectId)", 1, CLEANUP_ONLY, CLEANUP_PROOF),
@@ -287,7 +287,7 @@ export const ALLOWANCES: readonly BrowserKvAllowance[] = Object.freeze([
   allow("apps/web/src/domains/creator/studio-shell/StudioStoryDevelopmentPanel.tsx", "local-storage-write", "storyDevelopmentStorageKey(projectId)", 1, REVIEWED_LOCAL_WORKING_COPY, "StudioProjectDraftIsolation.test.tsx exercises actual render, project switching, exact per-project writes, reload, and blocked browser storage."),
 
   allow("apps/web/src/domains/creator/creator-intelligence/studio-creator-intelligence-store.ts", "durable-storage-write", "storageKey(next.projectId)", 1, REVIEWED_LOCAL_WORKING_COPY, "studio-creator-intelligence-store.test.ts verifies isolated, bounded, provenance-preserving research metadata, not imported canvas assets."),
-  allow("apps/web/src/domains/creator/studio-mode-handoff.ts", "durable-storage-write", "handoffStorageKey(record.projectId)", 1, REVIEWED_LOCAL_WORKING_COPY, "studio-mode-handoff.test.ts verifies the project-scoped, bounded source-to-derived-document provenance record and rejects invalid project identities."),
+  allow("apps/web/src/domains/creator/workspace/mode-handoff.ts", "durable-storage-write", "handoffStorageKey(record.projectId)", 1, REVIEWED_LOCAL_WORKING_COPY, "studio-mode-handoff.test.ts verifies the project-scoped, bounded source-to-derived-document provenance record and rejects invalid project identities."),
   allow("apps/web/src/domains/creator/studio-shell/StudioCreatorSupportPage.tsx", "local-storage-write", "\"toonstudio:creator-support-request:v1\"", 1, OPTIONAL_LOCAL_TOOL_STATE, "The explicitly local support-request form exports JSON on user action; no server ticket or canonical project save is claimed."),
   allow("apps/web/src/domains/creator/studio-shell/StudioCreatorSupportPage.tsx", "local-storage-cleanup", "\"toonstudio:creator-support-request:v1\"", 1, CLEANUP_ONLY, "StudioCreatorSupportPage.templates.test.tsx가 명시적 양식 초기화 때 해당 로컬 요청 초안 키 한 건만 제거함을 검증한다."),
   allow("apps/web/src/domains/creator/studio-shell/StudioWebtoonProductionCompanion.tsx", "local-storage-write", "progressKey(projectId,stageId)", 1, UI_ONLY, "StudioWebtoonProductionCompanion.test.tsx proves presentation-only helper checkmarks reload without modifying project production tasks."),
@@ -310,9 +310,9 @@ export const ALLOWANCES: readonly BrowserKvAllowance[] = Object.freeze([
   allow("apps/web/src/domains/creator/bg3d/bg3d-template-library.ts", "indexeddb-open", '"toonstudio-studio-bg3d-template-library"', 1, LEGACY_IDB, LEGACY_IDB_PROOF),
   allow("apps/web/src/domains/creator/bg3d/bg3d-template-library.ts", "indexeddb-write", "put", 1, LEGACY_IDB, LEGACY_IDB_PROOF),
   allow("apps/web/src/domains/creator/bg3d/bg3d-template-library.ts", "indexeddb-cleanup", "delete", 1, CLEANUP_ONLY, CLEANUP_PROOF),
-  allow("apps/web/src/domains/creator/studio-asset-library.ts", "indexeddb-open", '"toonstudio-studio-asset-library"', 1, LEGACY_IDB, LEGACY_IDB_PROOF),
-  allow("apps/web/src/domains/creator/studio-asset-library.ts", "indexeddb-write", "put", 3, LEGACY_IDB, LEGACY_IDB_PROOF),
-  allow("apps/web/src/domains/creator/studio-asset-library.ts", "indexeddb-cleanup", "delete", 2, CLEANUP_ONLY, CLEANUP_PROOF),
+  allow("apps/web/src/domains/creator/assets/asset-library.ts", "indexeddb-open", '"toonstudio-studio-asset-library"', 1, LEGACY_IDB, LEGACY_IDB_PROOF),
+  allow("apps/web/src/domains/creator/assets/asset-library.ts", "indexeddb-write", "put", 3, LEGACY_IDB, LEGACY_IDB_PROOF),
+  allow("apps/web/src/domains/creator/assets/asset-library.ts", "indexeddb-cleanup", "delete", 2, CLEANUP_ONLY, CLEANUP_PROOF),
   allow("apps/web/src/domains/creator/bg3d/studio-bg3d-asset-metadata-store.ts", "indexeddb-open", '"toonstudio-studio-bg3d-asset-metadata"', 1, LEGACY_IDB, LEGACY_IDB_PROOF),
   allow("apps/web/src/domains/creator/bg3d/studio-bg3d-asset-metadata-store.ts", "indexeddb-write", "put", 2, LEGACY_IDB, LEGACY_IDB_PROOF),
   allow("apps/web/src/domains/creator/bg3d/studio-bg3d-asset-metadata-store.ts", "indexeddb-cleanup", "delete", 1, CLEANUP_ONLY, CLEANUP_PROOF),
@@ -324,14 +324,14 @@ export const ALLOWANCES: readonly BrowserKvAllowance[] = Object.freeze([
   allow("apps/web/src/domains/creator/live/studio-crdt-outbox.ts", "indexeddb-open", '"toonstudio-studio-crdt-outbox"', 1, LEGACY_IDB, LEGACY_IDB_PROOF),
   allow("apps/web/src/domains/creator/live/studio-crdt-outbox.ts", "indexeddb-write", "put", 1, LEGACY_IDB, LEGACY_IDB_PROOF),
   allow("apps/web/src/domains/creator/live/studio-crdt-outbox.ts", "indexeddb-cleanup", "delete", 1, CLEANUP_ONLY, CLEANUP_PROOF),
-  allow("apps/web/src/domains/creator/studio-pages-history-durable-runtime.ts", "indexeddb-open", '"toonstudio-studio-crdt-recovery-vault"', 1, HISTORY_LEGACY_IDB, HISTORY_LEGACY_IDB_PROOF),
-  allow("apps/web/src/domains/creator/studio-pages-history-durable-runtime.ts", "indexeddb-write", "put", 4, HISTORY_LEGACY_IDB, HISTORY_LEGACY_IDB_PROOF),
-  allow("apps/web/src/domains/creator/studio-production-bible.ts", "indexeddb-open", '"toonstudio-studio-production-bible"', 1, LEGACY_IDB, LEGACY_IDB_PROOF),
-  allow("apps/web/src/domains/creator/studio-production-bible.ts", "indexeddb-write", "put", 1, LEGACY_IDB, LEGACY_IDB_PROOF),
-  allow("apps/web/src/domains/creator/studio-production-bible.ts", "local-storage-write", "normalizeStudioProductionBibleStorageKey(key)", 2, LEGACY_IDB, LEGACY_IDB_PROOF),
-  allow("apps/web/src/domains/creator/studio-scene-snapshot-library.ts", "indexeddb-open", '"toonstudio-studio-scene-snapshot-library"', 1, LEGACY_IDB, LEGACY_IDB_PROOF),
-  allow("apps/web/src/domains/creator/studio-scene-snapshot-library.ts", "indexeddb-write", "put", 2, LEGACY_IDB, LEGACY_IDB_PROOF),
-  allow("apps/web/src/domains/creator/studio-scene-snapshot-library.ts", "indexeddb-cleanup", "delete", 1, CLEANUP_ONLY, CLEANUP_PROOF),
+  allow("apps/web/src/domains/creator/workspace/pages-history-durable-runtime.ts", "indexeddb-open", '"toonstudio-studio-crdt-recovery-vault"', 1, HISTORY_LEGACY_IDB, HISTORY_LEGACY_IDB_PROOF),
+  allow("apps/web/src/domains/creator/workspace/pages-history-durable-runtime.ts", "indexeddb-write", "put", 4, HISTORY_LEGACY_IDB, HISTORY_LEGACY_IDB_PROOF),
+  allow("apps/web/src/domains/creator/workspace/production-bible.ts", "indexeddb-open", '"toonstudio-studio-production-bible"', 1, LEGACY_IDB, LEGACY_IDB_PROOF),
+  allow("apps/web/src/domains/creator/workspace/production-bible.ts", "indexeddb-write", "put", 1, LEGACY_IDB, LEGACY_IDB_PROOF),
+  allow("apps/web/src/domains/creator/workspace/production-bible.ts", "local-storage-write", "normalizeStudioProductionBibleStorageKey(key)", 2, LEGACY_IDB, LEGACY_IDB_PROOF),
+  allow("apps/web/src/domains/creator/workspace/scene-snapshot-library.ts", "indexeddb-open", '"toonstudio-studio-scene-snapshot-library"', 1, LEGACY_IDB, LEGACY_IDB_PROOF),
+  allow("apps/web/src/domains/creator/workspace/scene-snapshot-library.ts", "indexeddb-write", "put", 2, LEGACY_IDB, LEGACY_IDB_PROOF),
+  allow("apps/web/src/domains/creator/workspace/scene-snapshot-library.ts", "indexeddb-cleanup", "delete", 1, CLEANUP_ONLY, CLEANUP_PROOF),
   allow("apps/web/src/domains/creator/vrm/studio-vrm-texture-paint-library.ts", "indexeddb-open", '"toonstudio-studio-vrm-texture-paint-library"', 1, LEGACY_IDB, LEGACY_IDB_PROOF),
   allow("apps/web/src/domains/creator/vrm/studio-vrm-texture-paint-library.ts", "indexeddb-write", "put", 1, LEGACY_IDB, LEGACY_IDB_PROOF),
   allow("apps/web/src/domains/creator/vrm/studio-vrm-texture-paint-library.ts", "indexeddb-cleanup", "delete", 2, CLEANUP_ONLY, CLEANUP_PROOF),
@@ -341,9 +341,9 @@ export const ALLOWANCES: readonly BrowserKvAllowance[] = Object.freeze([
 
   // 프로젝트 썸네일: 저장 정본은 OPFS 파일 쌍이고, 이 IndexedDB는 이관 소스이자 OPFS를 못 쓰거나
   // OPFS 쓰기가 실패할 때만 쓰는 설계된 폴백 티어다 (이전 누락 잔재 아님 — 폴백 전용 테스트가 있다).
-  allow("apps/web/src/domains/creator/studio-project-thumbnail.ts", "indexeddb-open", '"toonstudio-project-thumbnails"', 1, THUMBNAIL_IDB_FALLBACK, THUMBNAIL_IDB_FALLBACK_PROOF),
-  allow("apps/web/src/domains/creator/studio-project-thumbnail.ts", "indexeddb-write", "put", 1, THUMBNAIL_IDB_FALLBACK, THUMBNAIL_IDB_FALLBACK_PROOF),
-  allow("apps/web/src/domains/creator/studio-project-thumbnail.ts", "indexeddb-cleanup", "delete", 1, CLEANUP_ONLY, CLEANUP_PROOF),
+  allow("apps/web/src/domains/creator/project/project-thumbnail.ts", "indexeddb-open", '"toonstudio-project-thumbnails"', 1, THUMBNAIL_IDB_FALLBACK, THUMBNAIL_IDB_FALLBACK_PROOF),
+  allow("apps/web/src/domains/creator/project/project-thumbnail.ts", "indexeddb-write", "put", 1, THUMBNAIL_IDB_FALLBACK, THUMBNAIL_IDB_FALLBACK_PROOF),
+  allow("apps/web/src/domains/creator/project/project-thumbnail.ts", "indexeddb-cleanup", "delete", 1, CLEANUP_ONLY, CLEANUP_PROOF),
 
   // 2026-10-15 CI 복구 검토: 고도화 마라톤(c5913641)·후속 정리(6faf6cd5)·내 이야기 핸드오프(c62f9ea0)가 더한
   // 브라우저 로컬 저장 25건. 파일·종류·키 표현식·횟수를 하나씩 고정하며 디렉터리·접두사 단위 면제는 없다.
@@ -354,7 +354,7 @@ export const ALLOWANCES: readonly BrowserKvAllowance[] = Object.freeze([
   // 기획·세계관 작업 사본: 주입된 저장소 포트로만 쓰고, 읽을 때 엄격 파서를 거쳐 다른 프로젝트·깨진 값은 걸러낸다.
   allow("apps/web/src/domains/creator/planning/studio-planning-store.ts", "durable-storage-write", "storageKey(state.projectId)", 1, PLANNING_LOCAL_WORKING_COPY, "studio-planning-connection.test.ts covers first-open creation, save with a bumped revision, re-read, and rejection of another project's or malformed snapshots; writeStudioProjectPlanning stores only parseStudioProjectPlanning output under the projectId-scoped key."),
   allow("apps/web/src/domains/creator/planning/studio-world-lore-store.ts", "durable-storage-write", "storageKey(lore.projectId)", 1, PLANNING_LOCAL_WORKING_COPY, "studio-world-lore.test.ts covers the empty ensure, the round trip, and rejection of another project's snapshot; writeStudioWorldLore stores only parseStudioWorldLore output under the projectId-scoped key."),
-  allow("apps/web/src/domains/creator/studio-world-wiki-store.ts", "durable-storage-write", "storageKey(settings.projectId)", 1, PLANNING_LOCAL_WORKING_COPY, "studio-world-wiki.test.ts covers the store round trip, rejection of another project, and a broken value reading as null; writeStudioWorldWikiSettings stores only parseStudioWorldWikiSettings output, and the public view is generated locally from it until a server publication contract exists."),
+  allow("apps/web/src/domains/creator/workspace/world-wiki-store.ts", "durable-storage-write", "storageKey(settings.projectId)", 1, PLANNING_LOCAL_WORKING_COPY, "studio-world-wiki.test.ts covers the store round trip, rejection of another project, and a broken value reading as null; writeStudioWorldWikiSettings stores only parseStudioWorldWikiSettings output, and the public view is generated locally from it until a server publication contract exists."),
   allow("apps/web/src/domains/creator/planning/studio-foreshadow-ledger.ts", "durable-storage-write", "storageKey(state.projectId)", 1, PLANNING_LOCAL_WORKING_COPY, "studio-foreshadow-ledger.test.ts covers the store round trip and rejection of malformed snapshots and of seeds from another project; writeStudioForeshadowLedger stores only parseStudioForeshadowLedger output, which also requires every seed to carry the ledger's projectId."),
   allow("apps/web/src/domains/creator/planning/studio-moodboard.ts", "durable-storage-write", "storageKey(normalizedProjectId)", 1, PLANNING_LOCAL_WORKING_COPY, "studio-moodboard.test.ts covers per-project isolation, reopening with the same layout, and rejection of broken boards; saveStudioProjectMoodboard re-deserializes the board and throws on an invalid card, column, or reference before the single setItem."),
   allow("apps/web/src/domains/creator/production-hub/team-playbook-model.ts", "durable-storage-write", "storageKey(state.projectId)", 1, PLANNING_LOCAL_WORKING_COPY, "team-playbook-model.test.ts covers ensure, write, and re-read and rejection of broken or other-project snapshots; writeStudioPlaybook stores only parseStudioPlaybook output, which requires every card to carry the playbook's projectId."),
@@ -377,12 +377,12 @@ export const ALLOWANCES: readonly BrowserKvAllowance[] = Object.freeze([
   allow("apps/web/src/domains/creator/production-hub/collab-notification-landing-source.ts", "durable-storage-write", '"toonstudio.collab-inbox.read-ids.v1"', 1, UI_ONLY, "collab-notification-landing-source.test.ts pins the save/load round trip through an injected storage and a broken value degrading to an empty set; at most 500 read ids are kept, non-string entries are dropped on read, and a storage failure only keeps the read marks in the session."),
   allow("apps/web/src/domains/creator/production-hub/CutSignalLightsPanel.tsx", "local-storage-write", "CUT_SIGNAL_SETTINGS_STORAGE_KEY", 1, UI_ONLY, "cut-signal-lights.test.ts pins the serialize/parse round trip with broken values and unknown rules dropped; the value is the set of enabled signal rules, and the panel writes only when it owns the settings."),
   allow("apps/web/src/domains/creator/production-hub/use-preferred-process-lens.ts", "local-storage-write", "processLensStorageKey(projectId)", 1, UI_ONLY, "use-preferred-process-lens.test.ts pins parseProcessLens, which accepts only the closed lens values; an unreadable or invalid value falls back to the all-process lens and a write failure keeps the selection in session state."),
-  allow("apps/web/src/domains/creator/studio-example-project-content.ts", "durable-storage-write", '"toonspectrum:studio-example-journey:v1"', 1, UI_ONLY, "studio-example-project-content.test.ts exercises the journey steps through an injected storage including corrupt storage; readExampleJourney keeps only known step ids and a boolean dismissed flag, and a broken value reads as an empty journey."),
+  allow("apps/web/src/domains/creator/workspace/example-project-content.ts", "durable-storage-write", '"toonspectrum:studio-example-journey:v1"', 1, UI_ONLY, "studio-example-project-content.test.ts exercises the journey steps through an injected storage including corrupt storage; readExampleJourney keeps only known step ids and a boolean dismissed flag, and a broken value reads as an empty journey."),
 
   // 장비·도구 단위 선택 저장: 잃어도 기본값으로 돌아갈 뿐이고, 읽을 때 다시 검증한다.
   allow("apps/web/src/domains/creator/studio-cuttoon-editor/StudioDrawingTabletPenPrompt.tsx", "local-storage-write", '"toonstudio-studio-tablet-pen-finger-asked"', 1, UI_ONLY, "StudioDrawingTabletPenPrompt.test.tsx pinpoints the one-time guidance after a pen gesture and suppresses it after reopening. The device-local key stores only the literal 1 for presentation. Enabling finger pan requires the separate explicit action."),
-  allow("apps/web/src/domains/creator/scene-3d/studio-shaper-style-pack.ts", "durable-storage-write", '"toonstudio.shaper.style-packs.v1"', 1, OPTIONAL_LOCAL_TOOL_STATE, "studio-shaper-style-pack.test.ts pins the save and reload round trip, per-pack fail-closed parseCharacterStylePack (broken entries are skipped and counted), rejection with pack-limit when the user pack limit would be exceeded, and an honest storage-unavailable failure."),
-  allow("apps/web/src/domains/creator/submission-package/submission-package-draft-store.ts", "durable-storage-write", "submissionDraftStorageKey(projectId)", 1, OPTIONAL_LOCAL_TOOL_STATE, "submission-package-draft-store.test.ts covers the text-only round trip, per-project keys, rejection of malformed or other-version values, length and episode-count caps, storage-error swallowing with an observable result, and that picked image files are never stored; only the submission form text is written, so losing it cannot corrupt a project."),
+  allow("apps/web/src/domains/creator/scene-3d/studio-sculpt-style-pack.ts", "durable-storage-write", '"toonstudio.shaper.style-packs.v1"', 1, OPTIONAL_LOCAL_TOOL_STATE, "studio-shaper-style-pack.test.ts pins the save and reload round trip, per-pack fail-closed parseCharacterStylePack (broken entries are skipped and counted), rejection with pack-limit when the user pack limit would be exceeded, and an honest storage-unavailable failure."),
+  allow("apps/web/src/domains/creator/publishing/submission-archive/submission-package-draft-store.ts", "durable-storage-write", "submissionDraftStorageKey(projectId)", 1, OPTIONAL_LOCAL_TOOL_STATE, "submission-package-draft-store.test.ts covers the text-only round trip, per-project keys, rejection of malformed or other-version values, length and episode-count caps, storage-error swallowing with an observable result, and that picked image files are never stored; only the submission form text is written, so losing it cannot corrupt a project."),
 
   // 예제·샘플 원고 시딩: 라이브러리 진입 시 레거시 형식 자동저장 기록을 빈 슬롯에만 심고, 연습 사본은 버튼을 눌렀을 때
   // 새 사본의 문서 id 슬롯에 한 번 쓴다. 제품 자동저장 정본은 OPFS/SQLite 이고 브라우저 단독 기록은 복구가 막힌다.

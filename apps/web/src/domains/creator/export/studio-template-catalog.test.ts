@@ -12,8 +12,8 @@ import {
   studioTemplateStartHref,
   writeStudioTemplateFavorites,
   writeStudioTemplateHandoff,
-} from "../studio-template-catalog";
-import { planStudioTemplateApplication } from "../studio-template-system";
+} from "../project/template-catalog";
+import { planStudioTemplateApplication } from "../project/template-system";
 
 class MemoryStorage {
   readonly values = new Map<string, string>();

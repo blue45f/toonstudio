@@ -6,10 +6,10 @@
 // (탭 전환 등 커밋된 상태 변경이 화면에 반영되지 않음).
 import { isStudioVrmCharacterDocumentId } from "@toonstudio/contracts/studio-vrm-scene-fields";
 import { StudioCanvasContextMenu } from "../canvas/StudioCanvasContextMenu";
-import { preloadStudioBackground3D } from "../studio-background-3d-loader";
-import { parseStudio3dTool } from "../studio-background-3d-metadata";
+import { preloadStudioBackground3D } from "../workspace/background-3d-loader";
+import { parseStudio3dTool } from "../workspace/background-3d-metadata";
 import { reopenStudioVrmCut } from "./studio-reopen-vrm-cut";
-import { isEffectivelyLocked } from "../studio-layers";
+import { isEffectivelyLocked } from "../layer/layers";
 import type { StudioCuttoonEditorViewSession } from "./StudioCuttoonEditorViewSession";
 
 export function StudioCuttoonEditorContextMenu(s: StudioCuttoonEditorViewSession & {

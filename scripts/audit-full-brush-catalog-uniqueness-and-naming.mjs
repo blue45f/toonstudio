@@ -43,7 +43,7 @@ let cachedAuditModules = null;
 export async function loadAuditModules() {
   if (cachedAuditModules) return cachedAuditModules;
   ensureTsImportHooks();
-  const baseDir = path.join(REPO_ROOT, "apps/web/src/domains/creator/brush-master-audit");
+  const baseDir = path.join(REPO_ROOT, "apps/web/src/domains/creator/brush/catalog-uniqueness-audit");
   const [strategies, audit] = await Promise.all([
     import(pathToFileURL(path.join(baseDir, "brush-category-physical-strategies.ts")).href),
     import(pathToFileURL(path.join(baseDir, "brush-catalog-visual-dedupe-audit.ts")).href),

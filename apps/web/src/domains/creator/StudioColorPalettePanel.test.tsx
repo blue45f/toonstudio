@@ -9,7 +9,7 @@ const mocks = vi.hoisted(() => ({
   savePalette: vi.fn(),
 }));
 
-vi.mock("./studio-color-palette", () => ({
+vi.mock("./color/color-palette", () => ({
   extractPalette: vi.fn(async (src: string, count: number) => {
     if (src === "empty") return [];
     if (src === "error") throw new Error("Image corrupt");
@@ -17,7 +17,7 @@ vi.mock("./studio-color-palette", () => ({
   }),
 }));
 
-vi.mock("./studio-palette-sqlite-repository", () => ({
+vi.mock("./color/palette-sqlite-repository", () => ({
   getProductStudioPaletteSqliteRepository: () => ({
     save: mocks.savePalette,
   }),

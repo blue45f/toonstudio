@@ -2,7 +2,7 @@ import { Box3, Euler, Group, Matrix4, Quaternion, SkinnedMesh, Vector3, type Obj
 import { clone } from "three/examples/jsm/utils/SkeletonUtils.js";
 import { describe, expect, it, vi } from "vitest";
 
-import { computeAutoFitScale, createBgCustomModelInstance, type BgCustomModelInstance } from "../studio-background-3d-model";
+import { computeAutoFitScale, createBgCustomModelInstance, type BgCustomModelInstance } from "../workspace/background-3d-model";
 import { createStudioBg3dThreePoseController } from "./studio-background-3d-rig";
 import { planBgCustomModelPoseUpdate } from "./studio-bg3d-custom-model-updaters";
 import { createStudioBg3dHistorySnapshot } from "./studio-bg3d-editor-derivations";

@@ -4,14 +4,14 @@ import {
   readStudioReviewHistory,
   type StudioReviewHistoryDocument,
   type StudioReviewHistoryStorage,
-} from "../studio-review-history-store";
+} from "../review/review-history-store";
 import {
   addStudioReviewThread,
   createStudioReviewSession,
   submitStudioReview,
   type StudioReviewCollaboratorRole,
   type StudioReviewSession,
-} from "../studio-review-workflow";
+} from "../review/review-workflow";
 
 export type WebtoonJobPresetId = "lead-author" | "line-color-assist" | "editor-pd" | "external-viewer";
 

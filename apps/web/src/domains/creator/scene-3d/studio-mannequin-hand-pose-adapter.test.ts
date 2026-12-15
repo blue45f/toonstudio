@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { STUDIO_HAND_PRESETS } from "../studio-hand-pose-scanner";
+import { STUDIO_HAND_PRESETS } from "../workspace/hand-pose-scanner";
 import {
   createStudioMannequinHandPoseChangeHandler,
   studioMannequinFingerPoseToHandPose,

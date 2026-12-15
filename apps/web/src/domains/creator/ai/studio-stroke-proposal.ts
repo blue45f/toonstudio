@@ -2,7 +2,7 @@ import {
   parseStudioDeterministicJson,
   studioDeterministicContentId,
   studioDeterministicJson,
-} from "../studio-deterministic-serialization";
+} from "../workspace/deterministic-serialization";
 
 export const STUDIO_STROKE_PROPOSAL_SCHEMA_VERSION = 1 as const;
 

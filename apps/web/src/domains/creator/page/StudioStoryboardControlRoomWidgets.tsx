@@ -7,7 +7,7 @@ import {
   STORYBOARD_READINESS_ISSUE_LABELS,
   type StoryboardControlRoomRow,
   type StoryboardPriority,
-} from "../studio-storyboard-control-room";
+} from "../planning/storyboard-control-room";
 import type { StoryboardGridPage } from "./studio-storyboard-control-room-constants";
 
 import { cn } from "@/shared/lib/utils";

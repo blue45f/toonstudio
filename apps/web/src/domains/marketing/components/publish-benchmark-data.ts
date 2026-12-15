@@ -179,8 +179,8 @@ export const PUBLISH_BENCHMARK_DATASET: DomainBenchmarkDataset = {
         en: "Computes safe horizontal cut lines avoiding dialogue balloons rather than slicing at rigid pixel intervals.",
       },
       evidencePaths: [
-        "apps/web/src/domains/creator/delivery-pack/safe-slice-planner.ts",
-        "apps/web/src/domains/creator/publish/auto-slicer.ts",
+        "apps/web/src/domains/creator/publishing/delivery-archive/safe-slice-planner.ts",
+        "apps/web/src/domains/creator/publishing/quick-publish/auto-slicer.ts",
       ],
     },
     {
@@ -192,10 +192,10 @@ export const PUBLISH_BENCHMARK_DATASET: DomainBenchmarkDataset = {
         en: "Validates dimensions, file weight and channel rules inside the editor before packaging deliverables.",
       },
       evidencePaths: [
-        "apps/web/src/domains/creator/delivery-pack/platform-delivery-specs.ts",
-        "apps/web/src/domains/creator/publish/spec-validator.ts",
-        "apps/web/src/domains/creator/delivery-pack/delivery-pack-bundler.ts",
-        "apps/web/src/domains/creator/publish/PublishScheduleCalendar.tsx",
+        "apps/web/src/domains/creator/publishing/delivery-archive/platform-delivery-specs.ts",
+        "apps/web/src/domains/creator/publishing/quick-publish/spec-validator.ts",
+        "apps/web/src/domains/creator/publishing/delivery-archive/delivery-pack-bundler.ts",
+        "apps/web/src/domains/creator/publishing/quick-publish/PublishScheduleCalendar.tsx",
       ],
     },
     {
@@ -207,8 +207,8 @@ export const PUBLISH_BENCHMARK_DATASET: DomainBenchmarkDataset = {
         en: "Replaces manual spreadsheets by automatically auditing asset licenses and AI metadata prior to export.",
       },
       evidencePaths: [
-        "apps/web/src/domains/creator/delivery-pack/rights-bom-validator.ts",
-        "apps/web/src/domains/creator/publish/studio-publish-package-ai-usage-meta.ts",
+        "apps/web/src/domains/creator/publishing/delivery-archive/rights-bom-validator.ts",
+        "apps/web/src/domains/creator/publishing/quick-publish/studio-publish-package-ai-usage-meta.ts",
       ],
     },
   ],

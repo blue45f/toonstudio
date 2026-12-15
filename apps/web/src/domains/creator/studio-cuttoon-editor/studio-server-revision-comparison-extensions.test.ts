@@ -2,13 +2,13 @@ import { describe, expect, it } from "vitest";
 
 
 import { creatorWorkSnapshotToStudioProject } from "../studio-creator-work-project";
-import { parseStudioProjectFile } from "../studio-project-file";
-import { STUDIO_REVISION_DESCRIPTOR_STRING_LIMIT } from "../studio-revision-diff";
+import { parseStudioProjectFile } from "../project/project-file";
+import { STUDIO_REVISION_DESCRIPTOR_STRING_LIMIT } from "../workspace/revision-diff";
 import {
   STUDIO_REVISION_DOCUMENT_EXTENSIONS_FIELD,
   type StudioRevisionDocumentExtensionEntry,
 } from "../studio-revision-document-extensions";
-import { buildStudioServerRevisionComparison } from "../studio-server-revision-comparison";
+import { buildStudioServerRevisionComparison } from "../workspace/server-revision-comparison";
 
 import { projectRevisionComparisonValue } from "@/shared/lib/revision-comparison-projection";
 

@@ -5,7 +5,7 @@ import {
   resolveStudioStartHref,
   STUDIO_START_FORM_BACK_HREF,
   STUDIO_START_GATEWAY_HREF,
-} from "../studio-start-entry";
+} from "../workspace/start-entry";
 
 describe("studio-start-entry (A5 시작 입구 정본)", () => {
   it("맥락 없는 bare 양식 링크는 정문(/create)으로 정규화한다", () => {

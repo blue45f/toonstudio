@@ -9,7 +9,7 @@ import {
   STUDIO_PRESET_FONTS_LINK_ID,
   ensureStudioDocumentFontStylesheet,
   type StudioFontBearingElementLike,
-} from "../../studio-preset-font-loading";
+} from "../../workspace/preset-font-loading";
 import { useStudioDocumentFontLoading } from "./useStudioDocumentFontLoading";
 
 function deferred() {

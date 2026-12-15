@@ -4,8 +4,8 @@ import {
   DEFAULT_STUDIO_PUBLISH_PACKAGE_SETTINGS,
   planStudioPublishPackage,
 } from "../studio-publish-package";
-import { renderStudioPublishPackageImages } from "../studio-publish-package-renderer";
-import { DEFAULT_WATERMARK } from "../studio-watermark";
+import { renderStudioPublishPackageImages } from "../publishing/publish-package-renderer";
+import { DEFAULT_WATERMARK } from "../publishing/watermark";
 
 interface DrawCall {
   args: unknown[];

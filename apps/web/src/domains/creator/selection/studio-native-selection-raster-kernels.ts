@@ -1,4 +1,4 @@
-import { tryWasmGrabCutSegment } from "../wasm64-runtime-bridge/studio-wasm64-production-drawing-bridge";
+import { tryWasmGrabCutSegment } from "../wasm64/runtime-bridge/studio-wasm64-production-drawing-bridge";
 /**
  * 제로 의존성 네이티브 선택 래스터 커널 (GrabCut · FloodFill · Morphology · GaussianBlur).
  */

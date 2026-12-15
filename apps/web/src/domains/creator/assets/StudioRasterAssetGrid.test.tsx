@@ -7,7 +7,7 @@ import {
   createStudioAssetFavoriteId,
   type StudioAssetFavoriteId,
   type StudioAssetFavoriteState,
-} from "../studio-asset-favorites";
+} from "./asset-favorites";
 import { StudioRasterAssetGrid, type StudioRasterAssetGridProps } from "../StudioRasterAssetGrid";
 
 const [CAFE_ASSET, SCHOOL_ASSET, FANTASY_ASSET] = STUDIO_RASTER_ASSETS;

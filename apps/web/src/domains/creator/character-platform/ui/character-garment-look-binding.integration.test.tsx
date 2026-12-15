@@ -4,7 +4,7 @@ import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import { Group } from "three";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { useCharacterShaperBinding } from "../../character-shaper/useCharacterShaperBinding";
+import { useCharacterShaperBinding } from "../sculpt-workspace/useCharacterSculptBinding";
 import { createAvatarForgeState } from "../../vrm/studio-vrm-avatar-forge";
 import { applyWardrobeItemSelection } from "../../vrm/studio-vrm-wardrobe";
 import { applyWardrobeRegionStyle } from "../../vrm/studio-vrm-wardrobe-regions";
@@ -15,7 +15,7 @@ import type { CostumeState } from "../../vrm/studio-vrm-costume";
 import type { WardrobeEquip, WardrobeSlot, WardrobeState } from "../../vrm/studio-vrm-wardrobe";
 
 const database = vi.hoisted(() => ({ rows: new Map<string, string>() }));
-vi.mock("../../studio-local-database-runtime", () => ({
+vi.mock("../../workspace/local-database-runtime", () => ({
   acquireStudioLocalDatabase: async () => ({ asAsyncKeyValueStore: (namespace: string) => ({
     get: async (key: string) => database.rows.get(`${namespace}/${key}`) ?? null,
     set: async (key: string, value: string) => { database.rows.set(`${namespace}/${key}`, value); },

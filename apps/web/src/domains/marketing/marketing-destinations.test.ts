@@ -13,8 +13,8 @@ import { ABOUT_JOURNEY, SERVICE_FLOW } from "./reference-home-content";
  * 앱 라우트 모듈을 직접 가져오면 도메인 경계를 넘으므로, 라우트 정의 원문을 읽어 경로 목록을 만든다.
  */
 const ROUTE_GROUP_DIR = "apps/web/src/app/routes/groups";
-const STUDIO_REGISTRY = "apps/web/src/domains/creator/studio-route-registry.ts";
-const STUDIO_WORKSPACE_ROUTE = "apps/web/src/domains/creator/studio-workspace-route.ts";
+const STUDIO_REGISTRY = "apps/web/src/domains/creator/workspace/route-registry.ts";
+const STUDIO_WORKSPACE_ROUTE = "apps/web/src/domains/creator/project/workspace-route.ts";
 const STUDIO_ROUTE_MANIFEST = "apps/web/src/domains/creator/studio-router/studio-route-manifest.ts";
 const MARKETING_DIR = "apps/web/src/domains/marketing";
 // /about/studio의 서사는 CreatorStudioIntroduction에 있고, CreatorHomeExperience는 경로별 지연 로딩을 담당한다.

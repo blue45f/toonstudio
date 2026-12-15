@@ -17,7 +17,7 @@ import {
   createStudioOnnxModelRegistry,
   type StudioOnnxModelDescriptor,
   type StudioOnnxModelRegistry,
-} from "../studio-onnx-model-registry";
+} from "../wasm64/onnx-model-registry";
 
 export const STUDIO_DEPTH_ANYTHING_MODEL_ID = "depth-anything-v2-small-q4f16" as const;
 /** 메모리가 적은 기기용 서술자(같은 파일, 392² 입력). */

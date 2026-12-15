@@ -1,7 +1,7 @@
 import { createPixelEditCanvas, loadPixelEditImage } from "../canvas/studio-canvas-image-io";
-import { encodeStudioPixelEditCanvasPng } from "../studio-pixel-edit-async";
-import type { StudioOpenCvConnectedComponentsArtifact } from "../studio-opencv-image-provider";
-import { createStudioOpenCvImageWorkerClient } from "../studio-opencv-image-worker-client";
+import { encodeStudioPixelEditCanvasPng } from "../workspace/pixel-edit-async";
+import type { StudioOpenCvConnectedComponentsArtifact } from "../workspace/opencv-image-provider";
+import { createStudioOpenCvImageWorkerClient } from "../workspace/opencv-image-worker-client";
 import { buildSelectionMaskPlan, rasterizeSelectionMask, type PixelSelection } from "../studio-selection-tools";
 
 const MAX_GAP_AREA = 64;

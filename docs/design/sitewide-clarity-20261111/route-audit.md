@@ -15,7 +15,7 @@
 
 **441은 독립 화면 수나 검증 완료 화면 수가 아니다.** `visual-audit` 동적 파라미터는 실제 프로젝트·계정·문서의 성공 표본이 아니다. 인증·실데이터·저장·GPU 편집·게시 기능은 별도 사용자 여정 검증이 필요하다.
 
-기존 `scripts/accessibility-sweep-20261107/route-domain-classifier.ts`의 기본 분류는 이 분석에서 134개 경로를 `redirect-legacy`로 묶었다. `/home`, `/create`, `/ranking`, `/explore`, `/research/*`처럼 실제 콘텐츠 경로도 포함되므로 이 값을 레거시 또는 리다이렉트 수로 해석하지 않는다. 이번 원장은 소스 provenance 기준으로 그룹을 유지한다.
+기존 `scripts/accessibility-sweep/route-domain-classifier.ts`의 기본 분류는 이 분석에서 134개 경로를 `redirect-legacy`로 묶었다. `/home`, `/create`, `/ranking`, `/explore`, `/research/*`처럼 실제 콘텐츠 경로도 포함되므로 이 값을 레거시 또는 리다이렉트 수로 해석하지 않는다. 이번 원장은 소스 provenance 기준으로 그룹을 유지한다.
 
 ## 2. 앱 라우트 선언의 영역별 목록
 

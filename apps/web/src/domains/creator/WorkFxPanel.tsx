@@ -8,7 +8,7 @@ import { r3c07StatusText } from "./studio-panel-extended-status-i18n";
 import { Music4, Settings2, Target } from "lucide-react";
 import { useState, type MouseEvent } from "react";
 
-import { BGM_MOODS } from "./studio-bgm";
+import { BGM_MOODS } from "./workspace/bgm";
 import {
   AMBIENT_PRESETS,
   CUT_BGM_SILENCE,
@@ -26,7 +26,7 @@ import {
   type WorkCutFx,
   type WorkCutSeqMark,
   type WorkFxSettings,
-} from "./studio-motion-fx";
+} from "./timeline/motion-fx";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { updateWork, type WorkDetail } from "@/platform/creator-client";

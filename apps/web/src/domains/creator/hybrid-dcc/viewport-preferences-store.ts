@@ -10,7 +10,7 @@ import {
 // The app owns the database. This adapter opens no extra file and never reads or writes
 // a legacy browser-KV backend. A rejected acquire is not cached and remains retryable.
 async function acquireStore() {
-  const { acquireStudioLocalDatabase } = await import("../studio-local-database-runtime");
+  const { acquireStudioLocalDatabase } = await import("../workspace/local-database-runtime");
   const database = await acquireStudioLocalDatabase();
   return database.asAsyncKeyValueStore(STUDIO_UI_PREFERENCES_SQLITE_NAMESPACE);
 }

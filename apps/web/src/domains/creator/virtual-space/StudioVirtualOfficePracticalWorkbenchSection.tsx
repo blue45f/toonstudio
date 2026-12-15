@@ -17,8 +17,8 @@ import { getDynamicCreatorPersonaSpec } from "./studio-virtual-space-dynamic-spr
 import {
   PIPELINE_STAGE_LABELS_KO,
   type NextGenVirtualStudioEngineState,
-} from "./studio-virtual-office-nextgen-engine-data";
-import { resolveAvatarDirectionalWalkSprite } from "./studio-virtual-office-nextgen-engine-model";
+} from "./studio-virtual-office-modern-engine-data";
+import { resolveAvatarDirectionalWalkSprite } from "./studio-virtual-office-modern-engine-model";
 import {
   STUDIO_PRACTICAL_WORK_MODES,
   addDeskRetakeNote,

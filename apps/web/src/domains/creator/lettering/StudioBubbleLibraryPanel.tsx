@@ -8,7 +8,7 @@ import {
   type KeyboardEvent,
 } from "react";
 
-import { writeStudioInsertDragPayload } from "../studio-insert-drag-writer";
+import { writeStudioInsertDragPayload } from "../workspace/insert-drag-writer";
 
 import { StudioBubbleVariantGlyph } from "./StudioBubbleVariantGlyph";
 import {

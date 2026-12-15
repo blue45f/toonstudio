@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 
-import { CLIPS_KEY, MAX_CLIPS, listClips, removeClip, saveClip, type StudioClip } from "../studio-clips";
+import { CLIPS_KEY, MAX_CLIPS, listClips, removeClip, saveClip, type StudioClip } from "../workspace/clips";
 
 // 인메모리 가짜 저장소
 function fakeStorage(initial: Record<string, string> = {}) {

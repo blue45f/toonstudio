@@ -106,51 +106,51 @@
           "sha256": "eb1fa38a275d01d3c6f173d8ca5e6697c4664a8a8103d899e2a2e8983bf63a54"
         },
         {
-          "path": "apps/web/src/domains/creator/character-shaper/CharacterGraphicsGate.test.tsx",
+          "path": "apps/web/src/domains/creator/character-platform/sculpt-workspace/CharacterGraphicsGate.test.tsx",
           "sha256": "a5ef4a0954a2718b35e7c1b0fed00232db21b32bbc9d0677d349a542aa367601"
         },
         {
-          "path": "apps/web/src/domains/creator/character-shaper/CharacterGraphicsGate.tsx",
+          "path": "apps/web/src/domains/creator/character-platform/sculpt-workspace/CharacterGraphicsGate.tsx",
           "sha256": "ab931134c3ba206116787986c7ff6dd75d8c6909d8441be569e4d22a89283151"
         },
         {
-          "path": "apps/web/src/domains/creator/character-shaper/CharacterWebGlNotice.tsx",
+          "path": "apps/web/src/domains/creator/character-platform/sculpt-workspace/CharacterWebGlNotice.tsx",
           "sha256": "4c53bda564c8f4b9026274fbf8d5694fc9ccfaee187d6921b47f46c01368a905"
         },
         {
-          "path": "apps/web/src/domains/creator/character-shaper/StudioCharacterSculpt.project-file.test.tsx",
+          "path": "apps/web/src/domains/creator/character-platform/sculpt-workspace/StudioCharacterSculpt.project-file.test.tsx",
           "sha256": "3ba410e4e958a532cb167b91194be0fc0e03e07b3227db27529c9faa1e5c2d3c"
         },
         {
-          "path": "apps/web/src/domains/creator/character-shaper/StudioCharacterShaper.authority.test.tsx",
+          "path": "apps/web/src/domains/creator/character-platform/sculpt-workspace/StudioCharacterSculpt.authority.test.tsx",
           "sha256": "42ee51e26c3860c662d89e95695ec64f7539efe858c90daa4847dd43afc71a65"
         },
         {
-          "path": "apps/web/src/domains/creator/character-shaper/StudioCharacterShaper.capture.test.tsx",
+          "path": "apps/web/src/domains/creator/character-platform/sculpt-workspace/StudioCharacterSculpt.capture.test.tsx",
           "sha256": "0aaab009d557aa21bd09f2f485bea8caa80566f841752294580a66b443cc9588"
         },
         {
-          "path": "apps/web/src/domains/creator/character-shaper/StudioCharacterShaper.recovery.test.tsx",
+          "path": "apps/web/src/domains/creator/character-platform/sculpt-workspace/StudioCharacterSculpt.recovery.test.tsx",
           "sha256": "d0419b1274d99fe5809e5fec6748fea2732c130a01f170913f2aa4243e077505"
         },
         {
-          "path": "apps/web/src/domains/creator/character-shaper/StudioCharacterShaper.test.tsx",
+          "path": "apps/web/src/domains/creator/character-platform/sculpt-workspace/StudioCharacterSculpt.test.tsx",
           "sha256": "e69f187795240a86ad5e625c7d26d6302fad1e2d5100a1e8221117b40bdfa7c7"
         },
         {
-          "path": "apps/web/src/domains/creator/character-shaper/StudioCharacterShaper.tsx",
+          "path": "apps/web/src/domains/creator/character-platform/sculpt-workspace/StudioCharacterSculpt.tsx",
           "sha256": "cd9ce3118a8613410a1064090e6a26d02314982d421a35139efbdc2925761727"
         },
         {
-          "path": "apps/web/src/domains/creator/character-shaper/character-shaper-entry.test.ts",
+          "path": "apps/web/src/domains/creator/character-platform/sculpt-workspace/character-sculpt-entry.test.ts",
           "sha256": "7eba62546a24007f8c6f45833ad368346fbf74c72f4c1de160f5df94fa74baf7"
         },
         {
-          "path": "apps/web/src/domains/creator/character-shaper/character-shaper-entry.ts",
+          "path": "apps/web/src/domains/creator/character-platform/sculpt-workspace/character-sculpt-entry.ts",
           "sha256": "badb73e3592304e2c5b8eb831cde602bb2dad164f30da2b2f1cafd056abfff1c"
         },
         {
-          "path": "apps/web/src/domains/creator/character-shaper/landing/CharacterShaperLandingHero.tsx",
+          "path": "apps/web/src/domains/creator/character-platform/sculpt-workspace/landing/CharacterSculptLandingHero.tsx",
           "sha256": "d72844f1b2849eb85d409e8862a128e362604b81a3dbe266f659381079713be9"
         },
         {
@@ -382,7 +382,7 @@
           "sha256": "b0db9d9441806e293d883449b0b00864e598957fae2a9f5edc5ce47759223a76"
         },
         {
-          "path": "apps/web/src/domains/creator/studio-workspace-route.ts",
+          "path": "apps/web/src/domains/creator/project/workspace-route.ts",
           "sha256": "8118f02ef056504c28443834f2d04f0aa28c73b252a5cd69bf7c586907342de8"
         },
         {
@@ -604,51 +604,51 @@
           "sha256": "eb1fa38a275d01d3c6f173d8ca5e6697c4664a8a8103d899e2a2e8983bf63a54"
         },
         {
-          "path": "apps/web/src/domains/creator/character-shaper/CharacterGraphicsGate.test.tsx",
+          "path": "apps/web/src/domains/creator/character-platform/sculpt-workspace/CharacterGraphicsGate.test.tsx",
           "sha256": "a5ef4a0954a2718b35e7c1b0fed00232db21b32bbc9d0677d349a542aa367601"
         },
         {
-          "path": "apps/web/src/domains/creator/character-shaper/CharacterGraphicsGate.tsx",
+          "path": "apps/web/src/domains/creator/character-platform/sculpt-workspace/CharacterGraphicsGate.tsx",
           "sha256": "ab931134c3ba206116787986c7ff6dd75d8c6909d8441be569e4d22a89283151"
         },
         {
-          "path": "apps/web/src/domains/creator/character-shaper/CharacterWebGlNotice.tsx",
+          "path": "apps/web/src/domains/creator/character-platform/sculpt-workspace/CharacterWebGlNotice.tsx",
           "sha256": "4c53bda564c8f4b9026274fbf8d5694fc9ccfaee187d6921b47f46c01368a905"
         },
         {
-          "path": "apps/web/src/domains/creator/character-shaper/StudioCharacterSculpt.project-file.test.tsx",
+          "path": "apps/web/src/domains/creator/character-platform/sculpt-workspace/StudioCharacterSculpt.project-file.test.tsx",
           "sha256": "3ba410e4e958a532cb167b91194be0fc0e03e07b3227db27529c9faa1e5c2d3c"
         },
         {
-          "path": "apps/web/src/domains/creator/character-shaper/StudioCharacterShaper.authority.test.tsx",
+          "path": "apps/web/src/domains/creator/character-platform/sculpt-workspace/StudioCharacterSculpt.authority.test.tsx",
           "sha256": "42ee51e26c3860c662d89e95695ec64f7539efe858c90daa4847dd43afc71a65"
         },
         {
-          "path": "apps/web/src/domains/creator/character-shaper/StudioCharacterShaper.capture.test.tsx",
+          "path": "apps/web/src/domains/creator/character-platform/sculpt-workspace/StudioCharacterSculpt.capture.test.tsx",
           "sha256": "0aaab009d557aa21bd09f2f485bea8caa80566f841752294580a66b443cc9588"
         },
         {
-          "path": "apps/web/src/domains/creator/character-shaper/StudioCharacterShaper.recovery.test.tsx",
+          "path": "apps/web/src/domains/creator/character-platform/sculpt-workspace/StudioCharacterSculpt.recovery.test.tsx",
           "sha256": "d0419b1274d99fe5809e5fec6748fea2732c130a01f170913f2aa4243e077505"
         },
         {
-          "path": "apps/web/src/domains/creator/character-shaper/StudioCharacterShaper.test.tsx",
+          "path": "apps/web/src/domains/creator/character-platform/sculpt-workspace/StudioCharacterSculpt.test.tsx",
           "sha256": "e69f187795240a86ad5e625c7d26d6302fad1e2d5100a1e8221117b40bdfa7c7"
         },
         {
-          "path": "apps/web/src/domains/creator/character-shaper/StudioCharacterShaper.tsx",
+          "path": "apps/web/src/domains/creator/character-platform/sculpt-workspace/StudioCharacterSculpt.tsx",
           "sha256": "cd9ce3118a8613410a1064090e6a26d02314982d421a35139efbdc2925761727"
         },
         {
-          "path": "apps/web/src/domains/creator/character-shaper/character-shaper-entry.test.ts",
+          "path": "apps/web/src/domains/creator/character-platform/sculpt-workspace/character-sculpt-entry.test.ts",
           "sha256": "7eba62546a24007f8c6f45833ad368346fbf74c72f4c1de160f5df94fa74baf7"
         },
         {
-          "path": "apps/web/src/domains/creator/character-shaper/character-shaper-entry.ts",
+          "path": "apps/web/src/domains/creator/character-platform/sculpt-workspace/character-sculpt-entry.ts",
           "sha256": "badb73e3592304e2c5b8eb831cde602bb2dad164f30da2b2f1cafd056abfff1c"
         },
         {
-          "path": "apps/web/src/domains/creator/character-shaper/landing/CharacterShaperLandingHero.tsx",
+          "path": "apps/web/src/domains/creator/character-platform/sculpt-workspace/landing/CharacterSculptLandingHero.tsx",
           "sha256": "d72844f1b2849eb85d409e8862a128e362604b81a3dbe266f659381079713be9"
         },
         {
@@ -884,7 +884,7 @@
           "sha256": "b0db9d9441806e293d883449b0b00864e598957fae2a9f5edc5ce47759223a76"
         },
         {
-          "path": "apps/web/src/domains/creator/studio-workspace-route.ts",
+          "path": "apps/web/src/domains/creator/project/workspace-route.ts",
           "sha256": "8118f02ef056504c28443834f2d04f0aa28c73b252a5cd69bf7c586907342de8"
         },
         {
@@ -1094,7 +1094,7 @@
           "sha256": "ae22e6bcc2632d02f6d6fac3189ff5851240e285c5df1ffea46e3a90ebb07c23"
         },
         {
-          "path": "apps/web/src/domains/creator/atelier-interactive-manual/atelier-manual-engine.ts",
+          "path": "apps/web/src/domains/creator/interactive-guide/atelier-manual-engine.ts",
           "sha256": "1ece64f2cf3ebccfc3cf4ca4b320a42c1656240c6b8643362428ae8f6c267686"
         },
         {
@@ -1110,51 +1110,51 @@
           "sha256": "eb1fa38a275d01d3c6f173d8ca5e6697c4664a8a8103d899e2a2e8983bf63a54"
         },
         {
-          "path": "apps/web/src/domains/creator/character-shaper/CharacterGraphicsGate.test.tsx",
+          "path": "apps/web/src/domains/creator/character-platform/sculpt-workspace/CharacterGraphicsGate.test.tsx",
           "sha256": "a5ef4a0954a2718b35e7c1b0fed00232db21b32bbc9d0677d349a542aa367601"
         },
         {
-          "path": "apps/web/src/domains/creator/character-shaper/CharacterGraphicsGate.tsx",
+          "path": "apps/web/src/domains/creator/character-platform/sculpt-workspace/CharacterGraphicsGate.tsx",
           "sha256": "ab931134c3ba206116787986c7ff6dd75d8c6909d8441be569e4d22a89283151"
         },
         {
-          "path": "apps/web/src/domains/creator/character-shaper/CharacterWebGlNotice.tsx",
+          "path": "apps/web/src/domains/creator/character-platform/sculpt-workspace/CharacterWebGlNotice.tsx",
           "sha256": "4c53bda564c8f4b9026274fbf8d5694fc9ccfaee187d6921b47f46c01368a905"
         },
         {
-          "path": "apps/web/src/domains/creator/character-shaper/StudioCharacterSculpt.project-file.test.tsx",
+          "path": "apps/web/src/domains/creator/character-platform/sculpt-workspace/StudioCharacterSculpt.project-file.test.tsx",
           "sha256": "3ba410e4e958a532cb167b91194be0fc0e03e07b3227db27529c9faa1e5c2d3c"
         },
         {
-          "path": "apps/web/src/domains/creator/character-shaper/StudioCharacterShaper.authority.test.tsx",
+          "path": "apps/web/src/domains/creator/character-platform/sculpt-workspace/StudioCharacterSculpt.authority.test.tsx",
           "sha256": "42ee51e26c3860c662d89e95695ec64f7539efe858c90daa4847dd43afc71a65"
         },
         {
-          "path": "apps/web/src/domains/creator/character-shaper/StudioCharacterShaper.capture.test.tsx",
+          "path": "apps/web/src/domains/creator/character-platform/sculpt-workspace/StudioCharacterSculpt.capture.test.tsx",
           "sha256": "0aaab009d557aa21bd09f2f485bea8caa80566f841752294580a66b443cc9588"
         },
         {
-          "path": "apps/web/src/domains/creator/character-shaper/StudioCharacterShaper.recovery.test.tsx",
+          "path": "apps/web/src/domains/creator/character-platform/sculpt-workspace/StudioCharacterSculpt.recovery.test.tsx",
           "sha256": "d0419b1274d99fe5809e5fec6748fea2732c130a01f170913f2aa4243e077505"
         },
         {
-          "path": "apps/web/src/domains/creator/character-shaper/StudioCharacterShaper.test.tsx",
+          "path": "apps/web/src/domains/creator/character-platform/sculpt-workspace/StudioCharacterSculpt.test.tsx",
           "sha256": "e69f187795240a86ad5e625c7d26d6302fad1e2d5100a1e8221117b40bdfa7c7"
         },
         {
-          "path": "apps/web/src/domains/creator/character-shaper/StudioCharacterShaper.tsx",
+          "path": "apps/web/src/domains/creator/character-platform/sculpt-workspace/StudioCharacterSculpt.tsx",
           "sha256": "cd9ce3118a8613410a1064090e6a26d02314982d421a35139efbdc2925761727"
         },
         {
-          "path": "apps/web/src/domains/creator/character-shaper/character-shaper-entry.test.ts",
+          "path": "apps/web/src/domains/creator/character-platform/sculpt-workspace/character-sculpt-entry.test.ts",
           "sha256": "7eba62546a24007f8c6f45833ad368346fbf74c72f4c1de160f5df94fa74baf7"
         },
         {
-          "path": "apps/web/src/domains/creator/character-shaper/character-shaper-entry.ts",
+          "path": "apps/web/src/domains/creator/character-platform/sculpt-workspace/character-sculpt-entry.ts",
           "sha256": "badb73e3592304e2c5b8eb831cde602bb2dad164f30da2b2f1cafd056abfff1c"
         },
         {
-          "path": "apps/web/src/domains/creator/character-shaper/landing/CharacterShaperLandingHero.tsx",
+          "path": "apps/web/src/domains/creator/character-platform/sculpt-workspace/landing/CharacterSculptLandingHero.tsx",
           "sha256": "d72844f1b2849eb85d409e8862a128e362604b81a3dbe266f659381079713be9"
         },
         {
@@ -1390,7 +1390,7 @@
           "sha256": "b0db9d9441806e293d883449b0b00864e598957fae2a9f5edc5ce47759223a76"
         },
         {
-          "path": "apps/web/src/domains/creator/studio-workspace-route.ts",
+          "path": "apps/web/src/domains/creator/project/workspace-route.ts",
           "sha256": "8118f02ef056504c28443834f2d04f0aa28c73b252a5cd69bf7c586907342de8"
         },
         {
@@ -31574,19 +31574,19 @@
               "reason": "net::ERR_ABORTED"
             },
             {
-              "path": "/src/domains/creator/studio-example-project-content.ts",
+              "path": "/src/domains/creator/workspace/example-project-content.ts",
               "reason": "net::ERR_ABORTED"
             },
             {
-              "path": "/src/domains/creator/studio-sample-manuscript-content.ts",
+              "path": "/src/domains/creator/workspace/sample-manuscript-content.ts",
               "reason": "net::ERR_ABORTED"
             },
             {
-              "path": "/src/domains/creator/studio-project-document-store.ts",
+              "path": "/src/domains/creator/project/project-document-store.ts",
               "reason": "net::ERR_ABORTED"
             },
             {
-              "path": "/src/domains/creator/studio-exact-resume-context.ts",
+              "path": "/src/domains/creator/workspace/exact-resume-context.ts",
               "reason": "net::ERR_ABORTED"
             },
             {

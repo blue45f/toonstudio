@@ -75,7 +75,7 @@ describe("브라우저 안의 작업실 (browser-studio)", () => {
   });
 
   it("기기 안 SQLite 스키마는 v6 까지이고 자동 저장은 편집이 1.5초 멈춘 뒤에 일어난다", () => {
-    const versions = [...read("apps/web/src/domains/creator/studio-local-database.ts").matchAll(/toVersion:\s*(\d+),/gu)].map((match) => Number(match[1]));
+    const versions = [...read("apps/web/src/domains/creator/workspace/local-database.ts").matchAll(/toVersion:\s*(\d+),/gu)].map((match) => Number(match[1]));
     expect(Math.max(...versions)).toBe(6);
     expect(read("apps/web/src/domains/creator/StudioCuttoonEditorHost.tsx")).toMatch(/\},\s*(?:isImmediateRetry\s*\?\s*0\s*:\s*)?1500\);/u);
   });
@@ -116,7 +116,7 @@ describe("내 작품은 어디에 저장될까 (data-authority)", () => {
 
 describe("가상 스튜디오와 3D (virtual-studio-3d)", () => {
   it("VRM 표준 뼈 이름 55개, 가져오기 기본 형식 9개, 월드 에셋 한도 32·128 MiB", () => {
-    const bones = /STUDIO_HUMANOID_BONE_NAMES = Object\.freeze\(\[([\s\S]*?)\] as const\)/u.exec(read("apps/web/src/domains/creator/studio-humanoid-bones.ts"))?.[1] ?? "";
+    const bones = /STUDIO_HUMANOID_BONE_NAMES = Object\.freeze\(\[([\s\S]*?)\] as const\)/u.exec(read("apps/web/src/domains/creator/vrm/humanoid-bones.ts"))?.[1] ?? "";
     expect(bones.match(/"[a-zA-Z]+"/gu)).toHaveLength(55);
     const importSource = read("apps/web/src/domains/creator/bg3d/studio-bg3d-model-import.ts");
     const formats = /export const STUDIO_BG3D_IMPORT_PRIMARY_FORMATS = \[([\s\S]*?)\] as const;/u.exec(importSource)?.[1] ?? "";

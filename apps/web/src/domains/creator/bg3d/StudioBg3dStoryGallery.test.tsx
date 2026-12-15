@@ -4,12 +4,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { sha256HexPortable } from "@/shared/lib/sha256-portable";
 import { useApp } from "@/shared/lib/store";
 import { createStudioOpfsMemoryFileSystem } from "../studio-opfs-filesystem";
-import { createStudioOpfsAssetStore } from "../studio-opfs-asset-store";
+import { createStudioOpfsAssetStore } from "../storage/opfs-asset-store";
 import {
   changeStoryGalleryImage, listStoryGallery, readStoryGalleryImage, saveStoryGalleryImage,
 } from "../scene-3d/story-image-gallery";
-import * as server from "../studio-server-ai-client";
-import * as raster from "../planning/plotr/story-image-raster";
+import * as server from "../workspace/server-ai-client";
+import * as raster from "../planning/story-beats/story-image-raster";
 import { StudioBg3dStoryImagePrompts } from "./StudioBg3dStoryImagePrompts";
 import { StudioBg3dStoryGallery } from "./StudioBg3dStoryGallery";
 
@@ -38,8 +38,8 @@ function createBytes() {
   });
 }
 let store = createBytes();
-vi.mock("../studio-local-database-runtime", () => ({ acquireStudioLocalDatabase: async () => database }));
-vi.mock("../studio-asset-library-sqlite-opfs-repository", () => ({ acquireProductStudioAssetCasStore: async () => store }));
+vi.mock("../workspace/local-database-runtime", () => ({ acquireStudioLocalDatabase: async () => database }));
+vi.mock("../assets/asset-library-sqlite-opfs-repository", () => ({ acquireProductStudioAssetCasStore: async () => store }));
 
 const image = {
   cut: 2, style: "푸른 수채화", prompt: "A rainy day.",

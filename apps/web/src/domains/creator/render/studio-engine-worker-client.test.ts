@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { STUDIO_POINTER_SAMPLE_ROLE_AUTHORITATIVE } from "../studio-shared-pointer-ring-buffer";
+import { STUDIO_POINTER_SAMPLE_ROLE_AUTHORITATIVE } from "../workspace/shared-pointer-ring-buffer";
 
 import {
   createStudioEngineWorkerSession,

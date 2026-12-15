@@ -28,7 +28,7 @@ import {
 } from "./character-face-canonical-frame";
 import { characterSurfaceObjectPath, characterSurfaceSourceMap } from "./character-surface-ink-three-mesh";
 
-import type { CharacterInkGarmentSlot, CharacterInkSide, CharacterSurfaceInkPartScope } from "../../contracts/character-document-v3/character-surface-ink-part-scope";
+import type { CharacterInkGarmentSlot, CharacterInkSide, CharacterSurfaceInkPartScope } from "../../contracts/character-document/character-surface-ink-part-scope";
 import type { CharacterSurfaceInkAnchor } from "./character-surface-ink";
 import type { StudioVrmHeadMeasureTarget } from "../../vrm/studio-vrm-head-measure";
 import type { Material, Object3D, Scene } from "three";

@@ -13,7 +13,7 @@ import {
   type StudioDualTipResult,
   type StudioDualTipStrokeSample,
   type StudioDualTipTransform,
-} from "../studio-dual-brush-tip-engine";
+} from "../workspace/dual-brush-tip-engine";
 
 import {
   applyStudioBrushContinuousCarrierQualityPolicy,
@@ -53,7 +53,7 @@ import {
 import type { StudioBrushCatalogSelection } from "./studio-brush-selection";
 import type { StudioBrushTipLayerSettings } from "./studio-brush-tip-composition";
 import type { StudioBrushPreviewStyle } from "./studio-brush-visual";
-import type { StudioBrushMediaGroup } from "../studio-creative-ux";
+import type { StudioBrushMediaGroup } from "../workspace/creative-ux";
 
 export const STUDIO_BRUSH_PACK_CUSTOM_TIP_MOTIFS = [
   "square",

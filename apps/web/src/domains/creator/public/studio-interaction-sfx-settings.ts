@@ -4,4 +4,4 @@ export {
   serializeInteractionSfxSettings,
   STUDIO_INTERACTION_SFX_CATEGORY_KEY,
   type StudioInteractionSfxCategorySettings,
-} from "../studio-interaction-sfx-settings";
+} from "../workspace/interaction-sfx-settings";

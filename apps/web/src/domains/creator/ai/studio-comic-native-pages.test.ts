@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
-import type { PageState } from "../studio-page-state";
-import { layoutScenarioPanels } from "../studio-scenario-layout";
+import type { PageState } from "../project/page-state";
+import { layoutScenarioPanels } from "../workspace/scenario-layout";
 import { createStudioAiComicDirectorSession } from "./studio-ai-comic-director-session";
 import { planStudioComicDraft } from "./studio-comic-draft-planning";
 import { buildStudioComicNativeElements, groupStudioComicSourcePages, planStudioComicNativePageInsertion } from "./studio-comic-native-pages";

@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   useStudioRasterSourcePresentation,
   type StudioRasterSourceLeaseAcquirer,
-} from "../use-studio-raster-source-presentation";
+} from "../render/use-studio-raster-source-presentation";
 
 afterEach(cleanup);
 

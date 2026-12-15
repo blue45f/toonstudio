@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { normalizeStudioPersistedPointerChannels } from "../studio-persisted-pointer-channels";
+import { normalizeStudioPersistedPointerChannels } from "../workspace/persisted-pointer-channels";
 
 describe("normalizeStudioPersistedPointerChannels", () => {
   it("keeps bounded pen orientation, contact geometry and gesture-relative time", () => {

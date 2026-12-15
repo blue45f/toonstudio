@@ -1,15 +1,15 @@
 import { Package, Palette } from "lucide-react";
 import { Suspense, useEffect } from "react";
 
-import { StudioMenuPopoverHeader, StudioMenuSubtabs } from "./studio-chrome-ui";
+import { StudioMenuPopoverHeader, StudioMenuSubtabs } from "./workspace/chrome-ui";
 import {
   StudioBrandKitPanel,
   StudioPaletteLibraryPanel,
 } from "./studio-page-lazy-ui";
 import { StudioPanelLoading } from "./StudioLazySurfaceFallback";
-import { StudioPaletteWorkbench } from "./StudioPaletteWorkbench";
+import { StudioPaletteWorkbench } from "./color/StudioPaletteWorkbench";
 
-import type { StudioMenu } from "./studio-editor-tool-model";
+import type { StudioMenu } from "./workspace/editor-tool-model";
 import type { StudioToolBeltContentProps } from "./StudioToolBeltContent";
 import { useT } from "@/shared/lib/i18n";
 

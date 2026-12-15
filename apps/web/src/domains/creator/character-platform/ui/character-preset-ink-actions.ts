@@ -10,7 +10,7 @@ import { characterPartPresetHasInk, type CharacterPartPreset } from "../presets/
 import { mergeCharacterPresetInk, type CharacterPartPresetInk, type CharacterPresetInkChoice } from "../presets/character-part-preset-ink";
 import { captureCharacterPresetInk, reprojectCharacterPresetInk } from "../surface-ink/character-surface-ink-transfer";
 
-import type { CharacterPresetCommitInk } from "../../character-shaper/character-shaper-ui-contract";
+import type { CharacterPresetCommitInk } from "../sculpt-workspace/character-sculpt-ui-contract";
 import type { CharacterSurfaceInkDocument } from "../surface-ink/character-surface-ink";
 import type { StudioVrmHeadMeasureTarget } from "../../vrm/studio-vrm-head-measure";
 

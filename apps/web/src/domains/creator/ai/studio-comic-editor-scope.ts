@@ -1,5 +1,5 @@
 import { useApp } from "@/shared/lib/store";
-import { parseStudioWorkspaceRoute } from "../studio-workspace-route";
+import { parseStudioWorkspaceRoute } from "../project/workspace-route";
 import type { StudioComicEditorContext } from "./studio-comic-session-context";
 
 /** 늦게 남은 미리보기가 다른 계정·작품의 새 요청에 쓰이지 않도록 실행 직전에 확인한다. */

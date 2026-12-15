@@ -14,7 +14,7 @@ import type { StudioAiImageSize, StudioTextAiTransport } from "./studio-ai-respo
 import type {
   StudioServerAiProviderPreference,
   StudioServerAiStatus,
-} from "../studio-server-ai-client";
+} from "../workspace/server-ai-client";
 
 export { isStudioAiConfigured, saveStudioAiSettings, type StudioAiSettings };
 export { hasStudioPersonalImageRoute, studioPersonalImageRoutes } from "./studio-ai-personal-image-route";

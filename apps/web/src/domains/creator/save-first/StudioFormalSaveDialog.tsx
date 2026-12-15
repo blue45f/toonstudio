@@ -3,7 +3,7 @@ import { ChevronRight, Cloud, FileArchive, Info, LoaderCircle, X } from "lucide-
 import { useId, useRef } from "react";
 import { createPortal } from "react-dom";
 
-import { useStudioModalSheet } from "../useStudioModalSheet";
+import { useStudioModalSheet } from "../workspace/useStudioModalSheet";
 
 const bi = <TKo, TEn>(ko: TKo, en: TEn): TKo =>
   translateBilingualValueForActiveLocale("StudioFormalSaveDialog", ko, en);

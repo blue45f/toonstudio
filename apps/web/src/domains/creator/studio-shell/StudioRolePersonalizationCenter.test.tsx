@@ -38,16 +38,16 @@ vi.mock("@/platform/creator-role-workspace-client", () => ({
 vi.mock("@/shared/lib/use-creator-role-workspace", () => ({
   useCreatorRoleWorkspace: mocks.useCreatorRoleWorkspace,
 }));
-vi.mock("../studio-production/studio-production-workspace", () => ({
+vi.mock("../production-workflow/studio-production-workspace", () => ({
   loadStudioProductionWorkspace: vi.fn().mockResolvedValue(null),
 }));
-vi.mock("../studio-production/studio-production-server-client", () => ({
+vi.mock("../production-workflow/studio-production-server-client", () => ({
   loadStudioServerProductionWorkspace: vi.fn(),
 }));
 vi.mock("../production-hub/production-api", () => ({
   getProductionProjectByWork: vi.fn(),
 }));
-vi.mock("../studio-team-client", () => ({ getStudioTeam: vi.fn() }));
+vi.mock("../workspace/team-client", () => ({ getStudioTeam: vi.fn() }));
 
 const me: MeProfile = {
   id: "viewer",

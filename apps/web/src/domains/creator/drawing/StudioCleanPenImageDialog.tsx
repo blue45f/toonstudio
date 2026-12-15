@@ -1,9 +1,9 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { buttonClass } from "@/shared/components/ui/button-utils";
-import { STUDIO_Z_CLASS } from "../studio-z-index";
-import { useStudioModalSheet } from "../useStudioModalSheet";
-import { normalizeHexColor } from "../studio-color-utils";
+import { STUDIO_Z_CLASS } from "../workspace/z-index";
+import { useStudioModalSheet } from "../workspace/useStudioModalSheet";
+import { normalizeHexColor } from "../color/color-utils";
 import type { StudioCleanPenImageCopy } from "./studio-clean-pen-image-copy";
 import type { StudioCleanPenImageEditState } from "./studio-clean-pen-image-session";
 import type { StudioCleanPenImageStroke } from "./studio-clean-pen-image-strokes";

@@ -11,7 +11,7 @@ import { Suspense, useMemo, useState } from "react";
 import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { cn } from "@/shared/lib/utils";
 
-import { useStudioServerFreeImageStatus } from "../studio-server-ai-client";
+import { useStudioServerFreeImageStatus } from "../workspace/server-ai-client";
 import { STUDIO_EASE, STUDIO_FOCUS_RING } from "../studio-panel-ui";
 import { composeColorizeContextPrompt } from "./studio-ai-context-prompt";
 import { contextNoteToPromptContext } from "./studio-ai-context-note";

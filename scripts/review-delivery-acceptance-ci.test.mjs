@@ -48,8 +48,8 @@ test("the workflow is retriggered by every authority boundary it validates", () 
   for (const expectedPath of [
     "apps/api/src/modules/studio-project-graph/review-delivery/**",
     "apps/web/src/domains/creator/production-hub/*Manuscript*",
-    "apps/web/src/domains/creator/review-export/**",
-    "apps/web/src/domains/creator/review-share/StudioPinnedReviewShareManager*",
+    "apps/web/src/domains/creator/review/export/**",
+    "apps/web/src/domains/creator/review/share/StudioPinnedReviewShareManager*",
     "apps/web/src/domains/creator/virtual-space/StudioPinnedReviewPanel*",
     "apps/web/tools/browser-harnesses/virtual-studio-review-export*",
     "apps/web/tools/browser-harnesses/production-manuscript-workspace*",

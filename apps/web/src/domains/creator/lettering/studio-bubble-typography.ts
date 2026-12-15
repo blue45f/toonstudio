@@ -18,12 +18,12 @@ import {
   typesetKnuthPlassEllipticalBalloon,
   type KnuthPlassBalloonOptions,
   type KnuthPlassBalloonTypesetResult,
-} from "../typesetting-pro/studio-knuth-plass-balloon-typeset";
+} from "./optical-tategaki-typeset/studio-knuth-plass-balloon-typeset";
 import {
   layoutTategakiWithRuby,
   type TategakiRubyLayoutInput,
   type TategakiRubyLayoutResult,
-} from "../typesetting-pro/studio-tategaki-ruby-layout";
+} from "./optical-tategaki-typeset/studio-tategaki-ruby-layout";
 
 import { clamp01 } from "./studio-bubble-math";
 

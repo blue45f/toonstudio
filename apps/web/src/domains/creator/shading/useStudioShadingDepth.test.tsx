@@ -8,7 +8,7 @@ import { StudioDepthError } from "../onnx-depth/studio-depth-worker-protocol";
 import { STUDIO_SHADING_SHAPE_DEFAULTS } from "./studio-shading-depth-geometry";
 import { resetStudioShadingDepthCacheForTest, useStudioShadingDepth, type UseStudioShadingDepthInput } from "./useStudioShadingDepth";
 
-import type { StudioImageDataLike } from "../studio-filters";
+import type { StudioImageDataLike } from "../filter/filters";
 
 vi.mock("../onnx-depth/studio-depth-worker-client", () => ({
   estimateStudioDepth: vi.fn(),

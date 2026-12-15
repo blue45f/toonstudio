@@ -18,7 +18,7 @@ import type {
   StudioComicOcrErrorCode,
   StudioComicOcrProgress,
 } from "../onnx-comic-ocr/studio-comic-ocr-types";
-import type { PageState } from "../studio-page-state";
+import type { PageState } from "../project/page-state";
 
 import {
   studioDialogueOcrImageOf,

@@ -16,10 +16,10 @@ const HANGUL = /[가-힣]/u;
 const read = (relative: string) => readFileSync(new URL(relative, import.meta.url), "utf8");
 const DICTIONARY = read("./character-platform-i18n.ts");
 const CONSUMERS = {
-  pose: read("./pose-v3/CharacterPoseV3Panel.tsx"),
+  pose: read("./pose-document/CharacterPosePanel.tsx"),
   groom: read("./ui/CharacterGroomPanel.tsx"),
 } as const;
-const POSE_ADAPTER = read("./pose-v3/character-pose-runtime-adapter.ts");
+const POSE_ADAPTER = read("./pose-document/character-pose-runtime-adapter.ts");
 const ALL_CONSUMERS = Object.values(CONSUMERS).join("\n");
 const OWNED = String.raw`studio\.character\.(?:poseV3\.(?:leftHand|rightHand|leftFoot|rightFoot|offset[0-2]|mirrorPose|shaperFixVector|cycleFixVector)|groom\.shaper[A-Za-z]+)`;
 const OWNED_KEY = new RegExp(`^${OWNED}$`, "u");

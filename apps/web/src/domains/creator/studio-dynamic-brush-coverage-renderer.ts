@@ -106,28 +106,28 @@ import {
   studioCompetitorSpecialtyRibbonCarrierOwnsMaterial,
   studioCompetitorSpecialtyRibbonCarrierWorkMultiplier,
   type StudioCompetitorSpecialtyRibbonPolygon,
-} from "./studio-competitor-specialty-ribbon-carrier";
+} from "./workspace/competitor-specialty-ribbon-carrier";
 import {
   planStudioFlatNibRibbonCarrier,
   type StudioFlatNibRibbonPolygon,
-} from "./studio-flat-nib-ribbon-carrier";
+} from "./workspace/flat-nib-ribbon-carrier";
 import {
   planStudioPaintRollerRibbonCarrier,
   studioPaintRollerRibbonCarrierOwnsMaterial,
   type StudioPaintRollerRibbonPolygon,
-} from "./studio-paint-roller-ribbon-carrier";
+} from "./workspace/paint-roller-ribbon-carrier";
 import {
   planStudioProfessionalShelfRibbonCarrier,
   studioProfessionalShelfRibbonCarrierOwnsMaterial,
   studioProfessionalShelfRibbonCarrierWorkMultiplier,
   type StudioProfessionalShelfRibbonPolygon,
-} from "./studio-professional-shelf-ribbon-carrier";
+} from "./workspace/professional-shelf-ribbon-carrier";
 import {
   planStudioSplatterOriginAnchorDab,
   studioSplatterOriginAnchorMarkCount,
-} from "./studio-splatter-origin-anchor";
+} from "./workspace/splatter-origin-anchor";
 
-import type { StudioPaperMediumV1 } from "./brush/studio-paper-media-profile-v1";
+import type { StudioPaperMediumV1 } from "./brush/studio-paper-media-profile";
 import type { StudioPhysicalMediaProgramPin } from "./brush/studio-physical-media-texture-bridge";
 import { applyStudioTactileReliefToTileContext } from "./brush/studio-tactile-physical-relief-runtime";
 import {

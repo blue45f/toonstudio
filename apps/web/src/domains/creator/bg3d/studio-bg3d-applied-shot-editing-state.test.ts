@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from "vitest";
 import type { BgPrimitive } from "../studio-background-3d-primitives";
-import type { BgCustomModelInstance } from "../studio-background-3d-model";
+import type { BgCustomModelInstance } from "../workspace/background-3d-model";
 import { appendStageDialogueSequence, type StageDialogueSequence } from "./studio-stage-dialogue-sequence";
 import { attachStudioBg3dEditorShotHost } from "./studio-bg3d-editor-shot-host";
 import type { StudioBg3dShotBatchExportRunContext } from "./studio-bg3d-shot-batch-export-run";

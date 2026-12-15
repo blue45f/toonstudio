@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { createStudioShared3dSceneSession } from "../studio-shared-3d-scene-bridge";
+import { createStudioShared3dSceneSession } from "../workspace/shared-3d-scene-bridge";
 import {
   createStudioVrmSceneDocument,
   normalizeStudioVrmSceneDocument,
@@ -16,7 +16,7 @@ import {
 } from "./studio-bg3d-shared-stage-editor-session";
 
 import type { StudioBg3dSharedCharacterGroundingResult } from "./studio-bg3d-shared-character-grounding";
-import type { StudioShared3dStageResolution } from "../studio-shared-3d-stage-document";
+import type { StudioShared3dStageResolution } from "../workspace/shared-3d-stage-document";
 
 const GROUNDING_FAILURE = Object.freeze({
   ok: false as const,

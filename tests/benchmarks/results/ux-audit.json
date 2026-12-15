@@ -159,7 +159,7 @@
       "sourceFile": "src/domains/creator/studio-workspaces.ts",
       "definitionLine": 337,
       "itemLines": { "storyboard": 339, "lineart": 349, "coloring": 359, "lettering": 369, "review": 379, "publish": 389, "pro-comic": 399 },
-      "companionPresets": { "count": 4, "list": ["draw", "navigate", "review", "reference"], "file": "src/domains/creator/StudioCompanionWorkspacePresets.tsx", "lines": [26, 34, 42, 50], "note": "멀티 디스플레이 보조창 전용이며 §15.2 프로파일이 아님" },
+      "companionPresets": { "count": 4, "list": ["draw", "navigate", "review", "reference"], "file": "src/domains/creator/workspace/StudioCompanionWorkspacePresets.tsx", "lines": [26, 34, 42, 50], "note": "멀티 디스플레이 보조창 전용이며 §15.2 프로파일이 아님" },
       "mapping": [
         { "spec": "Quick Sketch", "current": null, "status": "미구현" },
         { "spec": "CSP Migration", "current": null, "status": "미구현" },
@@ -192,7 +192,7 @@
       "specInterfaceCoverage": "9개 필드 중 3개 근사, 6개 부재",
       "disjointIdNamespaces": 7,
       "disjointIdNamespaceList": [
-        { "name": "메뉴 item id", "file": "src/domains/creator/studio-main-menu-model.ts:11-28", "note": "id는 표시/테스트용, 디스패치는 onSelect 클로저" },
+        { "name": "메뉴 item id", "file": "src/domains/creator/workspace/main-menu-model.ts:11-28", "note": "id는 표시/테스트용, 디스패치는 onSelect 클로저" },
         { "name": "STUDIO_EDIT_MENU_COMMANDS", "file": "src/domains/creator/studio-edit-controls.ts:6-111", "count": 15, "note": "label+shortcut 문자열만, run 없음" },
         { "name": "STUDIO_SHORTCUT_ACTIONS", "file": "src/domains/creator/studio-app-settings.ts:83-118", "count": 34 },
         { "name": "QUICK_ACTION_IDS", "file": "src/domains/creator/studio-quick-actions.ts:19-35", "count": 16 },
@@ -246,11 +246,11 @@
         { "panel": "StudioInspectorAside — 속성 탭(이미지 선택 시)", "file": "src/domains/creator/StudioInspectorAside.tsx:1719-3285", "defaultVisibleControls": 33, "advancedSection": false, "note": "탭 게이팅만 존재, 고급/기본 구분 없음. 하단 액션바에만 버튼 15개(:3194-3283)", "withinBudget": false },
         { "panel": "도구 속성 팔레트(그리기 모드)", "file": "src/domains/creator/StudioInspectorAside.tsx:3484-3811", "defaultVisibleGroups": 13, "defaultVisibleLeafControls": 35, "advancedSection": false, "note": "studio-drawing-palettes.ts:56-62에서 두 팔레트 모두 collapsed:false 기본값", "withinBudget": false },
         { "panel": "StudioBrushStudio", "file": "src/domains/creator/StudioBrushStudio.tsx", "defaultVisibleControls": 0, "advancedSection": true, "note": "모달+탭. 21 RangeRow + 6 ToggleRow가 카테고리로 분할됨. 기준 충족", "withinBudget": true },
-        { "panel": "StudioImageAdjustmentsPanel", "file": "src/domains/creator/StudioImageAdjustmentsPanel.tsx", "defaultOpenSections": 6, "totalSections": 28, "advancedSection": true, "advancedEvidence": ":575-621 AdjustmentSection", "withinBudget": "섹션 단위 충족, 리프 컨트롤 단위 초과" }
+        { "panel": "StudioImageAdjustmentsPanel", "file": "src/domains/creator/workspace/StudioImageAdjustmentsPanel.tsx", "defaultOpenSections": 6, "totalSections": 28, "advancedSection": true, "advancedEvidence": ":575-621 AdjustmentSection", "withinBudget": "섹션 단위 충족, 리프 컨트롤 단위 초과" }
       ],
       "panelsWithinBudget": 1,
       "panelsMeasured": 5,
-      "namingSingleSourceOfTruth": { "exists": true, "scope": "4개 리터치 도구만", "file": "src/domains/creator/studio-retouch-help.ts:1-14" },
+      "namingSingleSourceOfTruth": { "exists": true, "scope": "4개 리터치 도구만", "file": "src/domains/creator/workspace/retouch-help.ts:1-14" },
       "budgetEnforcementTest": false
     },
 
@@ -286,7 +286,7 @@
       "helpNodeId": false,
       "shortVideoHelp": false,
       "toolTooltips": { "exists": true, "entries": 16, "file": "src/domains/creator/studio-tool-hints.ts" },
-      "tutorials": { "exists": true, "count": 32, "file": "src/domains/creator/studio-feature-tutorials.ts" },
+      "tutorials": { "exists": true, "count": 32, "file": "src/domains/creator/workspace/feature-tutorials.ts" },
       "unifiedCommandSearch": false,
       "searchSurfaces": [
         { "name": "단축키 도움말 검색", "file": "src/domains/creator/StudioShortcutsHelp.tsx:280-296", "corpus": 35 },

@@ -92,7 +92,7 @@ The cinematic director UI now supports a local rehearsal deck and a production m
 
 New runtime boundary:
 
-- `src/domains/creator/bg3d/studio-bg3d-pro-suite-runtime-context.tsx`
+- `src/domains/creator/bg3d/studio-bg3d-suite-runtime-context.tsx`
 - `src/domains/creator/bg3d/StudioBg3dViewPanel.tsx` — thin production shell
 - `src/domains/creator/bg3d/StudioBg3dViewPanelContent.tsx` — preserved dense presentation
 - `src/domains/creator/bg3d/StudioBg3dCinematicDirectorPanel.tsx` — context adapter

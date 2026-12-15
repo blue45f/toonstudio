@@ -13,7 +13,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   StudioProjectCenterSearch,
   StudioProjectCenterSection,
-} from "../StudioProjectCenterSearch";
+} from "../project/StudioProjectCenterSearch";
 
 function Fixture({
   backupDisabled,

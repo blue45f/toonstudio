@@ -13,7 +13,7 @@
  */
 import { describe, expect, it } from "vitest";
 
-import { planOilBrushDabs, type FxOilDab, type FxOilPlanInput } from "../studio-fx-brush";
+import { planOilBrushDabs, type FxOilDab, type FxOilPlanInput } from "../workspace/fx-brush";
 
 import {
   planStudioOilRibbonCarrier,

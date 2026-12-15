@@ -5,7 +5,7 @@ import {
 } from "./studio-bg3d-three-hierarchy";
 import { studioBg3dMaterialDocumentForNodes } from "../contracts/studio-bg3d-material-dependencies";
 
-import type { BgCustomModelInstance } from "../studio-background-3d-model";
+import type { BgCustomModelInstance } from "../workspace/background-3d-model";
 import type { BgPrimitive } from "../studio-background-3d-primitives";
 import type {
   StudioBg3dHandGrip,

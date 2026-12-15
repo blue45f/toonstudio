@@ -3,9 +3,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { MyStoryTextCompleter } from "../my-story/my-story-ai";
-import { readStudioProjectLibrary } from "../studio-project-library-store";
-import { readStudioProjectFeatureSuite } from "../studio-project-feature-suite-store";
-import { storyDevelopmentStorageKey } from "../studio-story-adaptation";
+import { readStudioProjectLibrary } from "../project/project-library-store";
+import { readStudioProjectFeatureSuite } from "../project/project-feature-suite-store";
+import { storyDevelopmentStorageKey } from "../planning/story-adaptation";
 import type { AiBlueprintHandoffStorage } from "./ai-quick-blueprint-handoff";
 
 import {

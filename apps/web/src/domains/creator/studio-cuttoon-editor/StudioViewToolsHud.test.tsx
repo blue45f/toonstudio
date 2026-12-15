@@ -14,7 +14,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   StudioViewToolsHud,
   type StudioViewToolsHudProps,
-} from "../StudioViewToolsHud";
+} from "../workspace/StudioViewToolsHud";
 
 function props(
   overrides: Partial<StudioViewToolsHudProps> = {}

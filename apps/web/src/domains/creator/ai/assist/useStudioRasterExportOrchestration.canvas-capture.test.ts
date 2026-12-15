@@ -3,7 +3,7 @@ import { cleanup, renderHook } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { getStudioCanvasCapture, resetStudioCanvasCaptureForTests } from "./assist-canvas-capture-registry";
-import { useStudioRasterExportOrchestration } from "../../useStudioRasterExportOrchestration";
+import { useStudioRasterExportOrchestration } from "../../render/useStudioRasterExportOrchestration";
 
 describe("내보내기 훅 → AI 보조 캔버스 캡처 등록", () => {
   afterEach(() => {

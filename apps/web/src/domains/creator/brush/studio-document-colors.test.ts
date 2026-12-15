@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { collectStudioDocumentColors } from "../studio-document-colors";
+import { collectStudioDocumentColors } from "../project/document-colors";
 
 import type { El } from "../studio-element-model";
 

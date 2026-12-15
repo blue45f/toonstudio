@@ -6,8 +6,8 @@
  * 대표 색상 CIELAB 팔레트 추출은 `studio-asset-color-smart-folder-index`를 그대로 재사용한다.
  */
 
-import type { StudioAsset } from "../studio-asset-library";
-import type { StudioInsertPlacementMode } from "../studio-insert-hub-model";
+import type { StudioAsset } from "../assets/asset-library";
+import type { StudioInsertPlacementMode } from "../workspace/insert-hub-model";
 import {
   extractDominantLabPaletteFromRgba,
   type AssetDominantColorSwatch,

@@ -5,7 +5,7 @@ import {
   EMERES_DEFAULT_OPACITY,
   EMERES_TEMPLATES,
   emeresSections,
-} from "../studio-emeres-templates";
+} from "../workspace/emeres-templates";
 
 describe("이메레스 스케치 템플릿 스키마", () => {
   it("provides at least 20 templates with unique ids", () => {

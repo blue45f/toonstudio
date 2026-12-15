@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { COMIC_VECTOR_STICKERS, FX_OVERLAYS } from "../studio-fx-assets";
+import { COMIC_VECTOR_STICKERS, FX_OVERLAYS } from "../workspace/fx-assets";
 
 describe("studio FX vector assets", () => {
   it("ships 33 unique overlays and preserves the comic sticker catalog", () => {

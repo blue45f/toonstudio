@@ -24,7 +24,7 @@ import { createEmptyStudioWriterRoomDocument } from "../studio-writer-room";
 import {
   buildStudioWriterRoomAiPrompt,
   parseStudioWriterRoomAiDraft,
-} from "../studio-writer-room-ai";
+} from "../workspace/writer-room-ai";
 
 import { parseBgmPlacement } from "./studio-ai-bgm-plan";
 import { parseDialogueSuggestions } from "./studio-ai-dialogue-suggest";

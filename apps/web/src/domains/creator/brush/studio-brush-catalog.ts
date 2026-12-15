@@ -11,7 +11,7 @@ import {
   type StudioBrushTrayCategory,
   type StudioBrushTrayItem,
   type StudioQuickBrushTrayItem,
-} from "../studio-creative-ux";
+} from "../workspace/creative-ux";
 
 import {
   STUDIO_BRUSH_CATALOG_COUNTS,
@@ -36,10 +36,10 @@ import {
   STUDIO_V6_BRUSH_CATALOG_COUNT,
   STUDIO_V6_BRUSH_CATALOG_ITEMS,
   studioV6BrushCatalogItemById,
-} from "./studio-brush-v6-catalog";
+} from "./studio-brush-catalog-brush";
 import { filterStudioBrushLibraryItems } from "./studio-draw-ux";
 
-import type { StudioToolOperation } from "../studio-brush";
+import type { StudioToolOperation } from "./brush";
 
 export {
   STUDIO_BRUSH_CATALOG_COUNTS,

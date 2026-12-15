@@ -15,7 +15,7 @@ import {
   saveStudioCompanionWindowLayout,
   studioCompanionWindowLayoutStorageKey,
   type StudioCompanionWindowLayoutStorage,
-} from "../studio-companion-window-layout";
+} from "../workspace/companion-window-layout";
 
 const NOW = 2_000_000_000_000;
 

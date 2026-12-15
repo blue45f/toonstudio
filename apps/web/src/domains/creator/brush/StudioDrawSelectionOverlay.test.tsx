@@ -14,7 +14,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   drawSelectionIndicatorBox,
   StudioDrawSelectionOverlay,
-} from "../StudioSelectionOverlays";
+} from "../selection/StudioSelectionOverlays";
 
 import { studioLiveBrushEffectiveDiameter } from "./studio-draw-rendering";
 

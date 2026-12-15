@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { buildStudioAssetRightsManifest } from "../studio-asset-rights-manifest";
-import { projectStudioAssetRightsUsages } from "../studio-asset-rights-projection";
+import { buildStudioAssetRightsManifest } from "../assets/asset-rights-manifest";
+import { projectStudioAssetRightsUsages } from "../assets/asset-rights-projection";
 import {
   PANEL_IMPORT_NOTE_MAX_LENGTH,
   PANEL_IMPORT_RIGHTS_STATEMENT_KO,

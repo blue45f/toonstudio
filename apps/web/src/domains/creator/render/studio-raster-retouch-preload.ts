@@ -2,7 +2,7 @@ import { loadStudioSvgExportWorkerClientModule } from "../export/studio-document
 
 interface StudioRasterRetouchPreloadedModules {
   readonly svgWorkerClient: typeof import("../export/studio-svg-export-worker-client");
-  readonly vectorReference: typeof import("../studio-vector-fill-reference");
+  readonly vectorReference: typeof import("../drawing/vector-fill-reference");
 }
 
 let commonRasterRetouchPreload: Promise<StudioRasterRetouchPreloadedModules> | null = null;
@@ -38,9 +38,9 @@ export function preloadStudioRasterRetouchRuntime(options: {
     async () => {
       const [svgWorkerClient, vectorReference] = await Promise.all([
         loadStudioSvgExportWorkerClientModule(),
-        import("../studio-vector-fill-reference"),
+        import("../drawing/vector-fill-reference"),
         import("./studio-raster-edit-preparation"),
-        import("../studio-pixel-edit-brush-runtime"),
+        import("../workspace/pixel-edit-brush-runtime"),
       ]);
       return { svgWorkerClient, vectorReference };
     },
@@ -56,7 +56,7 @@ export function preloadStudioRasterRetouchRuntime(options: {
     liquifyRasterRetouchPreload,
     (promise) => { liquifyRasterRetouchPreload = promise; },
     async () => {
-      await import("../studio-liquify-browser");
+      await import("../filter/liquify-browser");
     },
   );
   return Promise.all([common, liquify]).then(() => undefined);

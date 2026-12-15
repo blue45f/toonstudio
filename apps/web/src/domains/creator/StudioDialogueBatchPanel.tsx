@@ -50,7 +50,7 @@ import {
 } from "./lettering/studio-dialogue-ruby";
 import { StudioCharacterSheetCitation } from "./planning/StudioCharacterSheetCitation";
 import type { StudioStoryBibleNarrative } from "./planning/studio-character-profile";
-import type { StudioStoryBible } from "./studio-story-bible";
+import type { StudioStoryBible } from "./planning/story-bible";
 
 import { cx } from "@/shared/lib/cx";
 import { frozenStatus2Text } from "./status-i18n/studio-collaboration-publish-status-i18n";

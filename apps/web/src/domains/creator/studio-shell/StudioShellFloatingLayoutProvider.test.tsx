@@ -11,7 +11,7 @@ import {
 } from "./studio-shell-drawing-auto-hide";
 import { useStudioShellFloatingLayout } from "./studio-shell-floating-layout-context";
 import { resetStudioStrokeFocusActivityForTests, setStudioStrokeFocusActivity, STUDIO_STROKE_FOCUS_SETTLE_MS } from "../studio-stroke-focus-activity";
-import { setStudioWorkspaceArranging } from "../studio-workspace-arrangement";
+import { setStudioWorkspaceArranging } from "../project/workspace-arrangement";
 
 vi.mock("./studio-shell-floating-visibility-sqlite", () => ({
   acquireProductStudioShellFloatingVisibilityRepository: async () => ({

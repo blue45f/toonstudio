@@ -8,8 +8,8 @@ import {
   defaultStudioBrowserWorkspace, loadStudioBrowserWorkspace, saveStudioBrowserWorkspace, STUDIO_BROWSER_SURFACES,
   type StudioBrowserOpenSurfaces, type StudioBrowserSurface,
   type StudioBrowserWorkspaceProfile, type StudioCompanionOpenMode,
-} from "./studio-companion-browser-workspace";
-import { studioCompanionPopupGuidance } from "./studio-companion-popup-guidance";
+} from "./workspace/companion-browser-workspace";
+import { studioCompanionPopupGuidance } from "./workspace/companion-popup-guidance";
 import { cn } from "@/shared/lib/utils";
 
 export type DedicatedCompanionSurface = StudioBrowserSurface;

@@ -3,7 +3,7 @@ import {
   MAX_COLORS_PER_PALETTE,
   parseGplPalette,
   writeGplPalette,
-} from "./studio-palette-library";
+} from "./color/palette-library";
 
 /** Palette files stay deliberately small enough to parse synchronously without blocking Studio. */
 export const STUDIO_PALETTE_INTERCHANGE_LIMITS = Object.freeze({

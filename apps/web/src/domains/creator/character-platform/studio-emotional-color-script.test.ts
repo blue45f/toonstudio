@@ -6,7 +6,7 @@ import {
   updateEmotionalNode,
   validateEmotionalColorScript,
   type SceneEmotionalColorNode,
-} from "../studio-emotional-color-script";
+} from "../workspace/emotional-color-script";
 
 describe("Studio Emotional & Color Script Engine", () => {
   function makeNode(

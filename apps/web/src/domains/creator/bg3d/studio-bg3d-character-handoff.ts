@@ -1,4 +1,4 @@
-import { CHARACTER_SHAPER_HANDOFF_SCHEMA } from "../character-shaper-unified/character-shaper-unified-presets";
+import { CHARACTER_SHAPER_HANDOFF_SCHEMA } from "../character-platform/silhouette-audit/character-sculpt-unified-presets";
 
 /**
  * 빠른 설정표에는 비율만 들어 있고 원고에 배치할 VRM 장면은 없다.

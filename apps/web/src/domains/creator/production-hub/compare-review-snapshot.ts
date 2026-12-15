@@ -13,8 +13,8 @@
  * 좌표·오프셋은 전부 정규화 좌표라 해상도와 무관하게 재현된다(비교 모델과 같은 규칙).
  */
 
-import type { StudioCommentActor, StudioCommentAnchor, StudioCommentsDocument, StudioCommentThread } from "../studio-comments";
-import { createEmptyStudioCommentsDocument } from "../studio-comments";
+import type { StudioCommentActor, StudioCommentAnchor, StudioCommentsDocument, StudioCommentThread } from "../review/comments";
+import { createEmptyStudioCommentsDocument } from "../review/comments";
 import {
   createCompareImageAnchor,
   parseCompareSession,

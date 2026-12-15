@@ -1,7 +1,7 @@
 import { creatorStorageText } from "../storage-feedback/studio-device-storage-copy";
-import { StudioToolArtwork } from "../studio-tool-art/StudioToolArtwork";
+import { StudioToolArtwork } from "../tool-artwork/StudioToolArtwork";
 import { StudioDeviceStorageMessage } from "../storage-feedback/StudioDeviceStorageMessage";
-import "../studio-3d-ui/studio-3d-reference-workspace.css";
+import "../scene-3d/viewport-ui/studio-3d-reference-workspace.css";
 /**
  * Studio VRM poser view slice extracted from `StudioVrmPoser.tsx` (behavior unchanged).
  * The caller passes one host object; this component destructures the original local names.

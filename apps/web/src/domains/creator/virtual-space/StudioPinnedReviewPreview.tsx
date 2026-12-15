@@ -9,7 +9,7 @@ import { StudioReviewSpatialAnnotation, type StudioReviewAnnotationControl, type
 
 const LazyStudioPinReviewViewerPanel = lazyRetry(
   () =>
-    import("../pin-review-viewer/StudioPinReviewViewerPanel").then((module) => ({
+    import("../review/pin-viewer/StudioPinReviewViewerPanel").then((module) => ({
       default: module.StudioPinReviewViewerPanel,
     })),
   "StudioPinReviewViewerPanel",

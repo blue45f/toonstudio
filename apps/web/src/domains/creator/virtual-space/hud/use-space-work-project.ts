@@ -2,7 +2,7 @@ import { useCallback, useMemo } from "react";
 
 import { useI18n } from "@/shared/lib/i18n";
 
-import { readStudioProjectLibrary, type StudioProjectLibraryEntry } from "../../studio-project-library-reader";
+import { readStudioProjectLibrary, type StudioProjectLibraryEntry } from "../../project/project-library-reader";
 import { useStudioProjectLibrary } from "../../studio-shell/useStudioProjectLibrary";
 import { readWorkspaceResume } from "../../workspace/studio-workspace-resume";
 import { useStudioWorkspaceResume } from "../../workspace/useStudioWorkspaceResume";

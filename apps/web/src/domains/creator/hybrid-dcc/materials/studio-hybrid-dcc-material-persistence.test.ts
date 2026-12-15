@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { canonicalStudioCommandJson } from "../../studio-command-journal";
+import { canonicalStudioCommandJson } from "../../hardware/command-journal";
 import { calculateStudioCrc32 } from "../../studio-crc32";
 import { sha256HexPortable } from "../../studio-sha256";
 import { createStudioHybridDccOpfsPorts, hybridDccRecoverFromJournal, hybridDccSetAssetToonMaterial } from "../studio-hybrid-dcc-document";
@@ -9,7 +9,7 @@ import { createStudioHybridDccWorkspace, synchronizeWorkspaceGeometryAuthority, 
 
 import { createStudioHybridDccDefaultToonMaterial, hashStudioHybridDccToonMaterial, studioToonMaterialObject } from "./studio-hybrid-dcc-toon-material";
 
-import type { StudioOpfsRecoveryJournalAdapter } from "../../studio-opfs-recovery-journal";
+import type { StudioOpfsRecoveryJournalAdapter } from "../../storage/opfs-recovery-journal";
 import type { StudioHybridDccWorkspace } from "../studio-hybrid-dcc-workspace";
 
 const ENCODER = new TextEncoder();

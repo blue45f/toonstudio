@@ -6,13 +6,13 @@ import { afterEach, describe, expect, it } from "vitest";
 import {
   confirmStudioDestructiveAction,
   resetStudioDestructiveActionLedger,
-} from "../studio-destructive-action-preview";
+} from "../workspace/destructive-action-preview";
 import {
   studioDeletePageRequest,
   studioDeleteProductionBibleEntryRequest,
   studioExportSplitChoiceRequest,
-} from "../studio-destructive-command-catalog";
-import { StudioDestructiveConfirmHost } from "../StudioDestructiveConfirmHost";
+} from "../workspace/destructive-command-catalog";
+import { StudioDestructiveConfirmHost } from "../workspace/StudioDestructiveConfirmHost";
 
 afterEach(() => {
   cleanup();

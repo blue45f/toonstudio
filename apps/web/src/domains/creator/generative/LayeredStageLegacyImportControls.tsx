@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { captureStudioComicAuthScope, studioComicAuthScopeIsCurrent } from "../ai/studio-comic-auth-scope";
-import { isStudioLocalDatabaseCommitOutcomeUnknownError } from "../studio-local-database-commit-outcome";
+import { isStudioLocalDatabaseCommitOutcomeUnknownError } from "../workspace/local-database-commit-outcome";
 import type { WorkbenchDocumentState } from "./layered-stage-canvas-engine";
 import { mergeDocumentLayerRecipes, readLegacyDocumentLayerRecipes, type LayerComfyRecipeMap } from "./layered-stage-comfy-recipe-store";
 

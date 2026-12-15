@@ -3,8 +3,8 @@ export function mediaDisclosureFixtureModule({ dataUrl, videoBase64, waveBase64 
   return `
 import React, {useEffect,useState} from 'react';
 import {createRoot} from 'react-dom/client';
-import {StoryImageExportControls} from '/src/domains/creator/planning/plotr/StoryImageExportControls.tsx';
-import {createPlotrDocumentFromTemplate} from '/src/domains/creator/planning/plotr/plotr-device-store.ts';
+import {StoryImageExportControls} from '/src/domains/creator/planning/story-beats/StoryImageExportControls.tsx';
+import {createPlotrDocumentFromTemplate} from '/src/domains/creator/planning/story-beats/story-beat-device-store.ts';
 import {GeneratedVideoTimelinePreview} from '/src/domains/creator/generative/GeneratedVideoTimelinePreview.tsx';
 import {GeneratedVideoOutputPreview} from '/src/domains/creator/generative/GeneratedVideoOutputPreview.tsx';
 import {probeGeneratedVideo} from '/src/domains/creator/generative/generated-video-media.ts';

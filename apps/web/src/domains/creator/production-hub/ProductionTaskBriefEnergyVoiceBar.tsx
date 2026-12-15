@@ -10,8 +10,8 @@ import type {
   AdvisorySpecialistSwapId,
   EnergyBandwidthState,
   VoicePresetId,
-} from "../fresh-ideas/fresh-ideas-skill-chaining-engine";
-import { evaluateTaskBriefEnergyAndVoice } from "../fresh-ideas/studio-triage-taskbrief-energy-voice";
+} from "../editorial-remix/advisory/advisory-voice-chain";
+import { evaluateTaskBriefEnergyAndVoice } from "../editorial-remix/advisory/task-triage-brief";
 
 export interface ProductionTaskBriefEnergyVoiceBarProps {
   readonly blocks: readonly ProductionTaskBriefBlock[];

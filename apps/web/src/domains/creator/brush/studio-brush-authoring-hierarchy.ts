@@ -68,7 +68,7 @@ export const STUDIO_BRUSH_AUTHORING_TIERS: readonly StudioBrushAuthoringTierSpec
 export const STUDIO_RETIRED_BRUSH_AUTHORING_SURFACES: readonly StudioRetiredBrushAuthoringSurface[] =
   Object.freeze([
     Object.freeze({
-      modulePath: "apps/web/src/domains/creator/brush-lab/StudioBrushV5Composer.tsx",
+      modulePath: "apps/web/src/domains/creator/brush/stroke-sandbox/StudioBrushComposer.tsx",
       symbolName: "StudioBrushV5Composer",
       active: false,
       mountedInRoutes: false,
@@ -76,7 +76,7 @@ export const STUDIO_RETIRED_BRUSH_AUTHORING_SURFACES: readonly StudioRetiredBrus
       retirementNoteKo: "V6 통합 워크벤치(StudioBrushV6Workbench)로 대체 완료. 라우트 및 진입 버튼에서 제거됨.",
     }),
     Object.freeze({
-      modulePath: "apps/web/src/domains/creator/brush-lab/StudioBrushV5QualityWorkbench.tsx",
+      modulePath: "apps/web/src/domains/creator/brush/stroke-sandbox/StudioBrushQualityWorkbench.tsx",
       symbolName: "StudioBrushV5QualityWorkbench",
       active: false,
       mountedInRoutes: false,
@@ -84,7 +84,7 @@ export const STUDIO_RETIRED_BRUSH_AUTHORING_SURFACES: readonly StudioRetiredBrus
       retirementNoteKo: "구형 V5 품질 워크벤치 — StudioBrushLabPage에서 완전 분리됨.",
     }),
     Object.freeze({
-      modulePath: "apps/web/src/domains/creator/brush-lab/StudioBrushV5RuntimeWorkbench.tsx",
+      modulePath: "apps/web/src/domains/creator/brush/stroke-sandbox/StudioBrushRuntimeWorkbench.tsx",
       symbolName: "StudioBrushV5RuntimeWorkbench",
       active: false,
       mountedInRoutes: false,

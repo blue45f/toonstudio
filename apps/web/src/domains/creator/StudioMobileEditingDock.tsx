@@ -1,4 +1,4 @@
-import { useStudioMobileDockMetrics } from "./useStudioMobileDockMetrics";
+import { useStudioMobileDockMetrics } from "./hardware/useStudioMobileDockMetrics";
 import { useStudioDockPressFeedback } from "./studio-cuttoon-editor/use-studio-dock-press-feedback";
 import { useIsTablet } from "@/shared/hooks/use-media-query";
 import { useStudioDrawingClarity } from "./studio-cuttoon-editor/StudioDrawingClarityContext";
@@ -42,28 +42,28 @@ import {
   type CSSProperties,
   type ReactNode,
 } from "react";
-import { StudioDualColorWell } from "./StudioDualColorWell";
+import { StudioDualColorWell } from "./workspace/StudioDualColorWell";
 import { useStudioColorWorkspace } from "./color/StudioColorWorkspaceContext";
-import { requestStudioAllTools } from "./studio-toolbar-channel";
-import { preloadStudioAssetToolPopoverBody } from "./studio-tool-belt-lazy-ui";
+import { requestStudioAllTools } from "./inspector/toolbar-channel";
+import { preloadStudioAssetToolPopoverBody } from "./workspace/tool-belt-lazy-ui";
 import { studioTouchGestureHint } from "./studio-cuttoon-editor/studio-touch-gesture-policy";
 import type { StudioAppSettings } from "./studio-app-settings";
-import { StudioToolArtwork } from "./studio-tool-art/StudioToolArtwork";
+import { StudioToolArtwork } from "./tool-artwork/StudioToolArtwork";
 import { STUDIO_DRAW_SHAPE_PICKER_KINDS } from "./brush/studio-draw-hud";
 import {
   STUDIO_BRUSH_OPACITY_RANGE,
   STUDIO_BRUSH_SIZE_RANGE,
 } from "./brush/studio-draw-ux";
-import { resolveStudioBrushPresetOperation } from "./studio-brush";
+import { resolveStudioBrushPresetOperation } from "./brush/brush";
 import {
   StudioContextActionButton,
   StudioDockButton,
   StudioDockNavButton,
-} from "./studio-chrome-ui";
-import { elementLabel } from "./studio-element-label";
+} from "./workspace/chrome-ui";
+import { elementLabel } from "./workspace/element-label";
 import { requestStudioCommandSearch } from "./studio-help-center-channel";
-import { preloadStudioInspectorDrawingSurface } from "./studio-inspector-aside-loader";
-import { localizeStudioText } from "./studio-localize-text";
+import { preloadStudioInspectorDrawingSurface } from "./inspector/inspector-aside-loader";
+import { localizeStudioText } from "./workspace/localize-text";
 import { frozenStatus4Text } from "./studio-media-poser-status-i18n";
 import {
   STUDIO_MOBILE_DRAW_SHEET_COMPACT_MIN_HEIGHT,
@@ -72,7 +72,7 @@ import {
   STUDIO_MOBILE_SHEET_DEFAULT_SNAP,
   studioMobileSheetSizeStyle,
   type StudioMobileSheetSnap,
-} from "./studio-mobile-sheet-snap";
+} from "./hardware/mobile-sheet-snap";
 import { STUDIO_EASE } from "./studio-panel-ui";
 import { StudioMobileFilterSelect } from "./filter/StudioMobileFilterSelect";
 import { StudioMobileDrawModeSelector } from "./studio-cuttoon-editor/StudioMobileDrawModeSelector";
@@ -80,16 +80,16 @@ import { StudioMobileBrushQuickBridge } from "./studio-shell/StudioMobileBrushQu
 import {
   STUDIO_ERASE_TO_INTERSECTION_LABEL,
   STUDIO_ERASE_TO_INTERSECTION_TIP,
-} from "./studio-vector-erase-to-intersection-apply";
+} from "./drawing/vector-erase-to-intersection-apply";
 import { StudioColorBlindPreviewToggle } from "./StudioColorBlindPreviewToggle";
-import { StudioEraserQuickPicker } from "./StudioEraserQuickPicker";
+import { StudioEraserQuickPicker } from "./workspace/StudioEraserQuickPicker";
 import { studioEraserDisplayName, studioQuickEraserId } from "./brush/studio-eraser-presets";
-import { StudioLineCorrectionControls } from "./StudioLineCorrectionControls";
+import { StudioLineCorrectionControls } from "./workspace/StudioLineCorrectionControls";
 import {
   StudioLivingInkControls,
   type StudioLivingInkControlsProps,
 } from "./StudioLivingInkControls";
-import { StudioSavedBrushShelf } from "./StudioSavedBrushShelf";
+import { StudioSavedBrushShelf } from "./workspace/StudioSavedBrushShelf";
 import type {
   StudioBrushDefaultRestoreDirection,
   StudioBrushDefaultRestoreTransaction,
@@ -113,19 +113,19 @@ import type {
 import type { StudioStabilizerMode } from "./brush/studio-stroke-stabilizer";
 import type { StudioBrushDefaultRestoreViewState } from "./brush/useStudioBrushBaselineController";
 import type { StudioFilterKind } from "./filter/studio-filter-menu";
-import type { BrushPreset } from "./studio-brush";
+import type { BrushPreset } from "./brush/brush";
 import type { CvdMode } from "./studio-color-vision-model";
-import type { StudioBrushTrayItem } from "./studio-creative-ux";
+import type { StudioBrushTrayItem } from "./workspace/creative-ux";
 import type {
   DrawMode,
   DrawShapeKind,
   StudioMenu,
   Tool,
-} from "./studio-editor-tool-model";
+} from "./workspace/editor-tool-model";
 import type { El } from "./studio-element-model";
 import type { StudioInspectorRoute } from "./studio-inspector-layout";
 import { StudioMobileQuickModeSlot } from "./studio-cuttoon-editor/StudioMobileQuickModeSlot";
-import type { StudioProDrawPrefs } from "./studio-pro-draw-prefs";
+import type { StudioProDrawPrefs } from "./workspace/draw-prefs";
 import type { StudioWorkspaceState } from "./studio-workspaces";
 import { useT } from "@/shared/lib/i18n";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -225,7 +225,7 @@ export interface StudioMobileEditingDockHandlers {
 export interface StudioMobileEditingDockUi {
   StudioBrushLibraryPanel: typeof import("./studio-page-lazy-ui").StudioBrushLibraryPanel;
   StudioBrushStudio: typeof import("./studio-page-lazy-ui").StudioBrushStudio;
-  StudioMobileSheetHandle: typeof import("./StudioMobileSheetHandle").StudioMobileSheetHandle;
+  StudioMobileSheetHandle: typeof import("./hardware/StudioMobileSheetHandle").StudioMobileSheetHandle;
   StudioShapePickerGrid: typeof import("./studio-page-lazy-ui").StudioShapePickerGrid;
   StudioUnifiedBrushPicker: typeof import("./studio-page-lazy-ui").StudioUnifiedBrushPicker;
   loadStudioBrushStudio: typeof import("./studio-page-lazy-ui").loadStudioBrushStudio;

@@ -1,7 +1,7 @@
 import { VRM, VRMHumanoid } from "@pixiv/three-vrm";
 import { Group, Object3D } from "three";
 
-import { STUDIO_HUMANOID_BONE_NAMES } from "../studio-humanoid-bones";
+import { STUDIO_HUMANOID_BONE_NAMES } from "./humanoid-bones";
 
 import type { VRMHumanBones, VRMRequiredHumanBoneName } from "@pixiv/three-vrm";
 

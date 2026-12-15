@@ -3,8 +3,8 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it } from "vitest";
 
-import { createStudioProjectWithInitialDocument } from "../studio-project-creation";
-import { archiveStudioProjectDocument, createStudioProjectDocument } from "../studio-project-document-store";
+import { createStudioProjectWithInitialDocument } from "../project/project-creation";
+import { archiveStudioProjectDocument, createStudioProjectDocument } from "../project/project-document-store";
 import { StudioWorkspaceHero } from "./StudioWorkspaceHero";
 import { manuscriptCompletion } from "./studio-workspace-hero-model";
 

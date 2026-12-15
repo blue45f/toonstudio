@@ -1,4 +1,4 @@
-import { acquireStudioLocalDatabase, resetFailedStudioLocalDatabaseOwnership } from "../studio-local-database-runtime";
+import { acquireStudioLocalDatabase, resetFailedStudioLocalDatabaseOwnership } from "../workspace/local-database-runtime";
 import { LEGACY_STORY_TOOL_TITLES } from "./legacy-story-tool-titles";
 import { normalizeStoryToolInput, type NormalizedStoryToolInput } from "./story-tool-prompts";
 

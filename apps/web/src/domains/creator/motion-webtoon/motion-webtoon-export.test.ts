@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { muxMp4 } from "../studio-webcodecs-mp4";
+import { muxMp4 } from "../timeline/webcodecs-mp4";
 import { muxWebm } from "../studio-webcodecs-webm";
 import { synthesizeMotionEpisodeAudio } from "./motion-webtoon-audio-bounce";
 import {

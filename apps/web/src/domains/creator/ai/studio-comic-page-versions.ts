@@ -8,7 +8,7 @@ import {
   STUDIO_SCENARIO_IMAGE_MAX_RETAINED_CANDIDATES,
 } from "./studio-scenario-candidate-workflow";
 
-import type { ScenarioImageCandidate, ScenarioPreviewItem } from "../studio-scenario-layout";
+import type { ScenarioImageCandidate, ScenarioPreviewItem } from "../workspace/scenario-layout";
 import type { StudioAiComicDirectorSessionDocument } from "./studio-ai-comic-director-session";
 
 type Session = StudioAiComicDirectorSessionDocument;

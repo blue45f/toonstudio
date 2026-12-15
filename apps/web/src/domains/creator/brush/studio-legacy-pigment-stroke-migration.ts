@@ -1,12 +1,12 @@
-import { migrateBrushStudioV6LegacyMixboxMaterial } from "../brush-lab/brush-studio-v6-authoring-document";
-import { normalizeBrushStudioV6MaterialConfig, type BrushStudioV6MaterialConfig } from "../brush-lab/brush-studio-v6-material-engine";
-import { requiresLegacyMixboxStrokeMigration } from "../brush-lab/brush-studio-v6-legacy-pigment";
-import { sameBrushStudioData } from "../brush-lab/brush-studio-data-equality";
-import { isEffectivelyHidden, isEffectivelyLocked } from "../studio-layers";
+import { migrateBrushStudioV6LegacyMixboxMaterial } from "./stroke-sandbox/brush-studio-authoring-document";
+import { normalizeBrushStudioV6MaterialConfig, type BrushStudioV6MaterialConfig } from "./stroke-sandbox/brush-studio-material-engine";
+import { requiresLegacyMixboxStrokeMigration } from "./stroke-sandbox/brush-studio-legacy-pigment";
+import { sameBrushStudioData } from "./stroke-sandbox/brush-studio-data-equality";
+import { isEffectivelyHidden, isEffectivelyLocked } from "../layer/layers";
 import { parseStudioLegacyPigmentArchive } from "@toonstudio/contracts/studio-legacy-pigment-archive";
 import { MAX_ID_LENGTH } from "../live/studio-crdt-document-constants";
 import type { El, DrawEl } from "../studio-element-model";
-import type { LayerGroup } from "../studio-layers";
+import type { LayerGroup } from "../layer/layers";
 
 function migrateMaterial(source: BrushStudioV6MaterialConfig): BrushStudioV6MaterialConfig {
   if (source.version === 2) {

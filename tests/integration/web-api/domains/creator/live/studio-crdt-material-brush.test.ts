@@ -2,10 +2,10 @@ import { describe, expect, it } from "vitest";
 import * as Y from "yjs";
 
 import { hasValidStudioCrdtRootSchema, hasValidStudioCrdtStrokePaintContract } from "../../../../../../apps/api/src/modules/creator/studio-crdt-root-schema";
+import { BRUSH_STUDIO_V6_FULL_CAPABILITIES, BRUSH_STUDIO_V6_RECIPES, analyzeBrushStudioV6Program, createBrushStudioV6Program, type BrushStudioV6Program } from "../../../../../../apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-engine";
+import { createBrushStudioV6ProductBrush } from "../../../../../../apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-product-bridge";
 import { studioBrushEngineProgramSetFromOil } from "../../../../../../apps/web/src/domains/creator/brush/studio-brush-engine-program-set";
 import { planStudioMaterialBrush, type StudioMaterialBrushElement } from "../../../../../../apps/web/src/domains/creator/brush/studio-material-brush-runtime";
-import { BRUSH_STUDIO_V6_FULL_CAPABILITIES, BRUSH_STUDIO_V6_RECIPES, analyzeBrushStudioV6Program, createBrushStudioV6Program, type BrushStudioV6Program } from "../../../../../../apps/web/src/domains/creator/brush-lab/brush-studio-v6-engine";
-import { createBrushStudioV6ProductBrush } from "../../../../../../apps/web/src/domains/creator/brush-lab/brush-studio-v6-product-bridge";
 import { StudioCrdtDocument, type StudioCrdtDrawStrokePayload } from "../../../../../../apps/web/src/domains/creator/live/studio-crdt-document";
 import { studioCrdtStrokeToDrawElement, studioDrawElementToCrdtStroke, type StudioCrdtCompatibleDrawElement } from "../../../../../../apps/web/src/domains/creator/live/studio-crdt-page-bridge";
 import { STUDIO_CRDT_ENGINE_PROGRAM_STROKE_PAYLOAD_VERSION } from "../../../../../../apps/web/src/domains/creator/live/studio-crdt-protocol";

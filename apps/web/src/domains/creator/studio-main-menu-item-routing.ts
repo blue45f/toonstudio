@@ -16,20 +16,20 @@
  * Pure composition only — no React, no browser, no page state.
  */
 
-import { buildStudioAnimationMenuItems } from "./studio-main-menu-items-animation";
+import { buildStudioAnimationMenuItems } from "./workspace/main-menu-items-animation";
 import {
   buildStudioLayerMenuItems,
   buildStudioSelectMenuItems,
   buildStudioTransformMenuItems,
-} from "./studio-main-menu-items-artwork";
+} from "./workspace/main-menu-items-artwork";
 import {
   buildStudioCanvasSurfaceMenuItems,
   buildStudioDialogueMenuItems,
   buildStudioVectorEraserMenuItems,
   buildStudioViewSurfaceMenuItems,
-} from "./studio-main-menu-items-authoring";
+} from "./workspace/main-menu-items-authoring";
 import { buildStudioBrushMenuItems } from "./studio-main-menu-items-brush";
-import { buildStudioCollaborationMenuItems } from "./studio-main-menu-items-collaboration";
+import { buildStudioCollaborationMenuItems } from "./workspace/main-menu-items-collaboration";
 import {
   buildStudioCanvasMenuItems,
   buildStudioEditMenuItems,
@@ -37,11 +37,11 @@ import {
   buildStudioViewMenuItems,
 } from "./studio-main-menu-items-document";
 import { buildStudioFilterMenuItems } from "./studio-main-menu-items-filter";
-import { buildStudioProductionMenuItems } from "./studio-main-menu-items-production";
+import { buildStudioProductionMenuItems } from "./workspace/main-menu-items-production";
 import {
   buildStudioAutomationMenuItems,
   buildStudioProjectMenuItems,
-} from "./studio-main-menu-items-project";
+} from "./workspace/main-menu-items-project";
 import { buildStudioSelectToolMenuItems } from "./studio-main-menu-items-selection";
 import {
   buildStudio3dMenuItems,
@@ -49,12 +49,12 @@ import {
   buildStudioComicMenuItems,
   buildStudioTextMenuItems,
   buildStudioVectorMenuItems,
-} from "./studio-main-menu-items-story";
-import { buildStudioWindowMenuItems } from "./studio-main-menu-items-workspace";
+} from "./workspace/main-menu-items-story";
+import { buildStudioWindowMenuItems } from "./workspace/main-menu-items-workspace";
 import { applyStudioSaveFirstFileMenu } from "./save-first/studio-save-first-menu";
 
 import type { StudioMainMenuItemContext } from "./studio-main-menu-contract";
-import type { StudioMainMenuItem } from "./studio-main-menu-model";
+import type { StudioMainMenuItem } from "./workspace/main-menu-model";
 
 export type StudioMainMenuItemBuilder = (
   context: StudioMainMenuItemContext,

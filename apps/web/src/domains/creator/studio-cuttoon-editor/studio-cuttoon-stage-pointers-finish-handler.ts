@@ -12,11 +12,11 @@ import { CANVAS_W } from "../studio-assets";
 import {
   hasStudioCanonicalVNextQualityShadowRuntime,
   submitStudioCanonicalVNextQualityShadowFinalParity,
-} from "../studio-canonical-vnext-quality-shadow";
-import { planStudioDeferredStrokePostprocess } from "../studio-deferred-stroke-postprocess";
-import { containingPanel, elBounds } from "../studio-element-geometry";
+} from "../brush/canonical-quality-shadow";
+import { planStudioDeferredStrokePostprocess } from "../workspace/deferred-stroke-postprocess";
+import { containingPanel, elBounds } from "../workspace/element-geometry";
 import { STUDIO_AUTOMATIC_RASTER_PUBLICATION_ENABLED } from "../render/studio-raster-publication-feature";
-import { QUICKSHAPE_KIND_LABELS } from "../studio-quickshape-labels";
+import { QUICKSHAPE_KIND_LABELS } from "../workspace/quickshape-labels";
 import {
   EMPTY_FREEHAND_OBJECT_SNAP_LATCH,
   EMPTY_SMART_GUIDE_OVERLAY,
@@ -31,15 +31,15 @@ import {
   shouldMutateStrokeWithObjectSnap,
   snapPointToObjectGuides,
   type GuideBox,
-} from "../studio-smart-guides";
+} from "../workspace/smart-guides";
 import {
   shouldSynchronizeStudioStagePointerPosition,
   snapshotStudioStagePointerBatchMapper,
   type StudioStagePointerBatchMapper,
 } from "../canvas/studio-stage-pointer-coordinate";
-import { mergeStudioPendingStrokeElements } from "../studio-pending-stroke-durability";
+import { mergeStudioPendingStrokeElements } from "../workspace/pending-stroke-durability";
 import type { DrawEl, El, FrameEl, ImageEl } from "../studio-element-model";
-import type { PageState } from "../studio-page-state";
+import type { PageState } from "../project/page-state";
 import type { StudioCuttoonStagePointersHost } from "./studio-cuttoon-stage-pointers-types";
 import type { StudioCuttoonStagePointersApi } from "./studio-cuttoon-stage-pointers-api";
 import type { StudioLiveStrokeFoleyBridgeRuntime } from "./studio-live-stroke-foley-bridge";

@@ -421,7 +421,7 @@
     - 금지 모듈은 원장의 살아 있는 모듈 11개다. 그중 6개(`character-shaper-ui-model.ts`, 포즈 v3 계약, `character-shaper-custom-quality.ts`,
       `character-canonical-part-plan.ts`, `character-export-preflight.ts`, `outline-policy.ts`)는 같은 파일에 자체 코드(포즈 문서 계약, G01 의
       머리카락 그룹 계획, 외곽선 허용 규칙 등)가 있어서, 파일 머리말 · 구역 배너 · JSDoc 이 SHAPER 분석을 근거로 든 export 만 막는다.
-      나머지 5개는 모듈 전체를 막는다. `export *` · `export { }` 로 다시 내보내는 경유 모듈(예: `character-platform/pose-v3/character-pose-v3.ts`)을
+      나머지 5개는 모듈 전체를 막는다. `export *` · `export { }` 로 다시 내보내는 경유 모듈(예: `character-platform/pose-document/character-pose-v3.ts`)을
       따라가 실제로 금지 이름을 가져오는 파일만 센다. 원장이 적은 `character-shaper-psd-assembly.ts`(2026-11-30 정리)와
       `character-shaper-reference-recommend.ts`(G05 에서 격자 블록 삭제)는 유래 표기가 남아 있지 않아 넣지 않았다.
     - 기준선(2026-12-03): 금지 export 가져오기 29 · 바이너리 토큰 58 · 분석 표기 41 · 상표 문구 24. 기준선에 없는 가져오기나 기준선보다
@@ -626,7 +626,7 @@
     읽는다). 컷이 화면보다 가로로 넓을 때 「연결된 컷 크기」로 저장한 그림은 화면 안 출력 프레임을 잘라 내므로, 같은 세로 화각으로 가로를
     넓혀 찍는 컷 갱신(`cameraForLinkedCut`)과 구도가 다르다. Pro 패널의 만화 원근 프리셋 목록(`shaper-pro-ik-pose-presets.ts`, 금지 목록 밖)은
     그대로이고 화각만 바꾼다. 정확한 픽셀은 세션 설정이라 프로젝트 파일 · 장면 문서에 저장하지 않는다. 실브라우저 검사
-    (`scripts/verify-studio-character-shaper.mts` 의 카메라 막대 경계 검사는 렌즈 버튼에 맞게 고쳤다, `scripts/verify-character-production-framing.mts`)는
+    (`scripts/verify-studio-character-sculpt.mts` 의 카메라 막대 경계 검사는 렌즈 버튼에 맞게 고쳤다, `scripts/verify-character-production-framing.mts`)는
     이 변경에서 돌리지 않았다.
 - 나머지는 가치와 규모 순으로 이어 간다. G03 은 기대는 바이너리 유래 모듈(펜선)을 G07 설계 4로 다시 세운 뒤에 이어 간다. G08 은 렌즈
   모듈을 다시 세우는 대신 바이너리 유래 초점거리 모듈에 기대지 않는 자체 구현으로, G10 은 안구 하이라이트 구역에 기대지 않는 자체 구현으로

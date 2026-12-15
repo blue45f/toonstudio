@@ -44,19 +44,19 @@ import {
   type StudioPublishPackageSettings,
   type StudioPublishThumbnailSlot,
 } from "./studio-publish-package";
-import { StudioPublishPackageAiSection } from "./publish/StudioPublishPackageAiSection";
-import { StudioPublishPackageReadinessSummary } from "./publish/StudioPublishPackageReadinessSummary";
-import { resolveStudioPublishPackageReadiness } from "./publish/studio-publish-package-readiness";
+import { StudioPublishPackageAiSection } from "./publishing/quick-publish/StudioPublishPackageAiSection";
+import { StudioPublishPackageReadinessSummary } from "./publishing/quick-publish/StudioPublishPackageReadinessSummary";
+import { resolveStudioPublishPackageReadiness } from "./publishing/quick-publish/studio-publish-package-readiness";
 import type { StudioPublishPreflightResult } from "./studio-publish-preflight";
-import type { StudioPublishComplianceResult } from "./studio-publish-compliance";
+import type { StudioPublishComplianceResult } from "./publishing/publish-compliance";
 import { frozenStatus2Text } from "./status-i18n/studio-collaboration-publish-status-i18n";
 import { resolveStudioPublishPackageIssue } from "./status-i18n/studio-producer-error-i18n-publish";
-import { AI_USAGE_META } from "./publish/studio-publish-package-ai-usage-meta";
+import { AI_USAGE_META } from "./publishing/quick-publish/studio-publish-package-ai-usage-meta";
 import {
   STUDIO_REVIEW_PDF_PROFILE_IDS,
   STUDIO_REVIEW_PDF_PROFILES,
   type StudioReviewPdfProfileId,
-} from "./studio-review-pdf-profile";
+} from "./review/review-pdf-profile";
 
 export interface StudioPublishPackagePanelProps {
   open: boolean;

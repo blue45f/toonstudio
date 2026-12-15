@@ -12,7 +12,7 @@ import {
 } from "./studio-vrm-garment-pattern";
 import { FALLBACK_WARDROBE_METRICS, buildGarmentParts } from "./studio-vrm-wardrobe";
 
-import type { GarmentPattern, GarmentPatternKind } from "../contracts/character-document-v3/character-garment-look";
+import type { GarmentPattern, GarmentPatternKind } from "../contracts/character-document/character-garment-look";
 
 const BASE = "#2b3a5e";
 const pattern = (kind: GarmentPatternKind, colors: string[] = ["#f8fafc", "#b91c1c"]): GarmentPattern => ({

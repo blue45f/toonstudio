@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createStudioProject } from "../studio-project-library-store";
+import { createStudioProject } from "../project/project-library-store";
 import { selectWorkspaceProject, workspacePanel, workspaceProjectLinks, workspaceTab } from "./studio-workspace-model";
 
 function project(id: string, createdAt = "2026-09-20T01:00:00.000Z") {

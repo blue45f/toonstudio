@@ -1,6 +1,6 @@
 import { Color, Mesh } from "three";
 
-import type { CharacterMaterialOverrideV3 } from "../document/character-document-v3";
+import type { CharacterMaterialOverrideV3 } from "../document/character-document-document";
 import type { Material, Object3D } from "three";
 
 type Value = Color | number | boolean;

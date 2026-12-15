@@ -7,11 +7,11 @@
 ### 독점 소유 및 READ-ONLY 경계
 
 - **독점 작성 허용 경로**:
-  - [run-audit.mjs](../../scripts/project-roundtrip-audit-20261107/run-audit.mjs)
-  - [synthetic-fixtures.ts](../../scripts/project-roundtrip-audit-20261107/track-a-roundtrip-migration/synthetic-fixtures.ts)
-  - [track-a-roundtrip-migration.test.ts](../../scripts/project-roundtrip-audit-20261107/track-a-roundtrip-migration/track-a-roundtrip-migration.test.ts)
-  - [fault-harness.ts](../../scripts/project-roundtrip-audit-20261107/track-b-fault-injection/fault-harness.ts)
-  - [track-b-fault-injection.test.ts](../../scripts/project-roundtrip-audit-20261107/track-b-fault-injection/track-b-fault-injection.test.ts)
+  - [run-audit.mjs](../../scripts/project-roundtrip-audit/run-audit.mjs)
+  - [synthetic-fixtures.ts](../../scripts/project-roundtrip-audit/roundtrip-migration/synthetic-fixtures.ts)
+  - [track-a-roundtrip-migration.test.ts](../../scripts/project-roundtrip-audit/roundtrip-migration/roundtrip-migration.test.ts)
+  - [fault-harness.ts](../../scripts/project-roundtrip-audit/fault-injection/fault-harness.ts)
+  - [track-b-fault-injection.test.ts](../../scripts/project-roundtrip-audit/fault-injection/fault-injection.test.ts)
   - [README.md](./README.md)
   - [track-a-roundtrip-migration.md](./track-a-roundtrip-migration.md)
   - [track-b-fault-injection.md](./track-b-fault-injection.md)
@@ -26,26 +26,26 @@
 
 | 트랙 | 범위 요약 | 테스트 및 픽스처 | 상세 보고서 |
 | --- | --- | --- | --- |
-| **Track A** (`track-a-roundtrip-migration`) | 합성 프로젝트 한글(NFC/NFD/자모)·복합 Emoji(ZWJ/피부톤/서로게이트)·중첩 `SceneIR`/`StudioLayers`·빈값·중복 ID 왕복 무손실 및 마이그레이션 입력 경계값 검증 | [synthetic-fixtures.ts](../../scripts/project-roundtrip-audit-20261107/track-a-roundtrip-migration/synthetic-fixtures.ts), [track-a-roundtrip-migration.test.ts](../../scripts/project-roundtrip-audit-20261107/track-a-roundtrip-migration/track-a-roundtrip-migration.test.ts) (`6`개 통합 스위트) | [track-a-roundtrip-migration.md](./track-a-roundtrip-migration.md) |
-| **Track B** (`track-b-fault-injection`) | Export/Import 중 `AbortSignal` 취소·`QuotaExceededError`·손상 아카이브(15종)·부분 저널/사이드카 실패 주입 시 호출자 원본 및 기존 사용자 스토리지 불변성 검증 | [fault-harness.ts](../../scripts/project-roundtrip-audit-20261107/track-b-fault-injection/fault-harness.ts), [track-b-fault-injection.test.ts](../../scripts/project-roundtrip-audit-20261107/track-b-fault-injection/track-b-fault-injection.test.ts) (`5`개 통합 스위트) | [track-b-fault-injection.md](./track-b-fault-injection.md) |
+| **Track A** (`track-a-roundtrip-migration`) | 합성 프로젝트 한글(NFC/NFD/자모)·복합 Emoji(ZWJ/피부톤/서로게이트)·중첩 `SceneIR`/`StudioLayers`·빈값·중복 ID 왕복 무손실 및 마이그레이션 입력 경계값 검증 | [synthetic-fixtures.ts](../../scripts/project-roundtrip-audit/roundtrip-migration/synthetic-fixtures.ts), [track-a-roundtrip-migration.test.ts](../../scripts/project-roundtrip-audit/roundtrip-migration/roundtrip-migration.test.ts) (`6`개 통합 스위트) | [track-a-roundtrip-migration.md](./track-a-roundtrip-migration.md) |
+| **Track B** (`track-b-fault-injection`) | Export/Import 중 `AbortSignal` 취소·`QuotaExceededError`·손상 아카이브(15종)·부분 저널/사이드카 실패 주입 시 호출자 원본 및 기존 사용자 스토리지 불변성 검증 | [fault-harness.ts](../../scripts/project-roundtrip-audit/fault-injection/fault-harness.ts), [track-b-fault-injection.test.ts](../../scripts/project-roundtrip-audit/fault-injection/fault-injection.test.ts) (`5`개 통합 스위트) | [track-b-fault-injection.md](./track-b-fault-injection.md) |
 
 ### 실행 명령
 
 ```bash
 # 1. READ-ONLY 경계 확인 및 실행 계획 점검 (dry-run)
-node scripts/project-roundtrip-audit-20261107/run-audit.mjs --dry-run
+node scripts/project-roundtrip-audit/run-audit.mjs --dry-run
 
 # 2. 2트랙 병렬 회귀 감사 전체 실행 (Track A + Track B 동시 실행)
-node scripts/project-roundtrip-audit-20261107/run-audit.mjs
+node scripts/project-roundtrip-audit/run-audit.mjs
 
 # 3. 개별 트랙 단독 실행
-node scripts/project-roundtrip-audit-20261107/run-audit.mjs --track=a
-node scripts/project-roundtrip-audit-20261107/run-audit.mjs --track=b
+node scripts/project-roundtrip-audit/run-audit.mjs --track=a
+node scripts/project-roundtrip-audit/run-audit.mjs --track=b
 
 # 4. Vitest 직접 실행
 pnpm exec vitest run --maxWorkers=2 \
-  scripts/project-roundtrip-audit-20261107/track-a-roundtrip-migration/track-a-roundtrip-migration.test.ts \
-  scripts/project-roundtrip-audit-20261107/track-b-fault-injection/track-b-fault-injection.test.ts
+  scripts/project-roundtrip-audit/roundtrip-migration/roundtrip-migration.test.ts \
+  scripts/project-roundtrip-audit/fault-injection/fault-injection.test.ts
 ```
 
 ---
@@ -72,17 +72,17 @@ pnpm exec vitest run --maxWorkers=2 \
 | `GAP-A1` | Track A | `apps/web/src/domains/creator/save-first/studio-project-package-import.ts:383-398` | 휴지통(`status: "trashed"`) 프로젝트가 `.toonstudio` import 후 `"active"`로 풀리고 `statusBeforeTrash`가 유실됨 | [track-a-roundtrip-migration.md](./track-a-roundtrip-migration.md) |
 | `GAP-A2` | Track A | `apps/web/src/domains/creator/save-first/studio-project-workspace-snapshots.ts:209,253`, `studio-project-package-import.ts:64,185` | 휴지통 문서의 캔버스 스냅샷이 패키지 수집에서 제외되며, 10,000번째 문서(`index=9999`) 경로 `document-10000.autosave.json`(5자리)이 4자리 정규식에 거부됨 | [track-a-roundtrip-migration.md](./track-a-roundtrip-migration.md) |
 | `GAP-A3` | Track A | `apps/web/src/domains/creator/studio-autosave.ts:521-565,670` | `elements: []`이고 상단 제목/설명이 빈 다중 페이지 원고(페이지별 이름·배경색 보유)가 `studioAutosaveHasContent === false`로 판정되어 `readStudioAutosave` 시 `null` 반환 | [track-a-roundtrip-migration.md](./track-a-roundtrip-migration.md) |
-| `GAP-A4` | Track A | `apps/web/src/domains/creator/studio-project-library-store.ts:201`, `studio-project-library-reader.ts:139` | `thumbnailUrl`이 `.slice(0, 2_048)`로 절단되어 2,048자를 넘는 `data:image/png;base64,...` 썸네일이 깨진 데이터 URL로 저장됨 | [track-a-roundtrip-migration.md](./track-a-roundtrip-migration.md) |
-| `GAP-A5` | Track A | `apps/web/src/domains/creator/studio-workflow/studio-project-archive-v3.ts:171,238-245,263,415` | 한글 `page.id`(`"1페이지"`)가 `workspace.currentPageId`의 ASCII `SAFE_ID` 검사에서 거부되고, 밀리초 없는 ISO 시각(`"2026-11-06T12:00:00Z"`)이 소실됨 | [track-a-roundtrip-migration.md](./track-a-roundtrip-migration.md) |
+| `GAP-A4` | Track A | `apps/web/src/domains/creator/project/project-library-store.ts:201`, `studio-project-library-reader.ts:139` | `thumbnailUrl`이 `.slice(0, 2_048)`로 절단되어 2,048자를 넘는 `data:image/png;base64,...` 썸네일이 깨진 데이터 URL로 저장됨 | [track-a-roundtrip-migration.md](./track-a-roundtrip-migration.md) |
+| `GAP-A5` | Track A | `apps/web/src/domains/creator/workflow-automation/studio-project-archive.ts:171,238-245,263,415` | 한글 `page.id`(`"1페이지"`)가 `workspace.currentPageId`의 ASCII `SAFE_ID` 검사에서 거부되고, 밀리초 없는 ISO 시각(`"2026-11-06T12:00:00Z"`)이 소실됨 | [track-a-roundtrip-migration.md](./track-a-roundtrip-migration.md) |
 | `GAP-A6` | Track A | `apps/web/src/domains/creator/studio-autosave.ts:302-308` | `parseStudioAutosave`가 음수·0·소수·문자열 버전(`-1`, `0`, `1.5`, `"99"`)을 `version: 2`로 수용하고 비정상 `savedAt` 문자열을 통과시킴 | [track-a-roundtrip-migration.md](./track-a-roundtrip-migration.md) |
-| `GAP-A7` | Track A | `apps/web/src/domains/creator/studio-project-library-store.ts:38-43`, `studio-v12-recovery-package.ts:495-531` | NFC 정규화 전에 `.length > 120`을 검사하여 한글 60음절 제목이 NFC(60자)는 통과하나 NFD(180자)는 거부됨; V12 `tags`가 사전순 재정렬됨 | [track-a-roundtrip-migration.md](./track-a-roundtrip-migration.md) |
+| `GAP-A7` | Track A | `apps/web/src/domains/creator/project/project-library-store.ts:38-43`, `studio-v12-recovery-package.ts:495-531` | NFC 정규화 전에 `.length > 120`을 검사하여 한글 60음절 제목이 NFC(60자)는 통과하나 NFD(180자)는 거부됨; V12 `tags`가 사전순 재정렬됨 | [track-a-roundtrip-migration.md](./track-a-roundtrip-migration.md) |
 | `GAP-A8` | Track A | `packages/studio-project-model/src/command/reducer.ts:151-161`, `ir/comic.ts:127-185`, `studio-submission-store.ts:215-226` | `scene/add-node`가 중복 노드 ID를 허용하고, `validateComicGraph`가 `balloon`/`tone`/`effectLine` 중복 ID를 미검사하며, 중복 제출 ID가 드롭됨 | [track-a-roundtrip-migration.md](./track-a-roundtrip-migration.md) |
 | `GAP-A9` | Track A | `apps/web/src/domains/creator/studio-autosave.ts:302` vs `studio-project-file.ts:296-305` | `{ version: 1, pagesList: [...] }` 입력이 `parseStudioAutosave`에서는 v2로 승격되나 `parseStudioProjectFile`에서는 거부됨 | [track-a-roundtrip-migration.md](./track-a-roundtrip-migration.md) |
-| `GAP-B1` | Track B | `apps/web/src/domains/creator/studio-autosave-opfs-session.ts:744-786` | `persistStudioAutosaveWithOpfsPrimary`가 OPFS `session.write`의 `AbortError`를 일반 내구성 실패로 처리해 취소된 페이로드를 SQLite에 기록하고 로컬 호환 슬롯을 삭제함 | [track-b-fault-injection.md](./track-b-fault-injection.md) |
-| `GAP-B2` | Track B | `apps/web/src/domains/creator/studio-autosave-opfs-session.ts:840-859` | `reconcileStudioAutosaveWithOpfsPrimary`가 OPFS `readLatest` 중 발생한 `AbortError`를 삼키고 하위 호환 후보로 진행함 | [track-b-fault-injection.md](./track-b-fault-injection.md) |
+| `GAP-B1` | Track B | `apps/web/src/domains/creator/storage/autosave-opfs-session.ts:744-786` | `persistStudioAutosaveWithOpfsPrimary`가 OPFS `session.write`의 `AbortError`를 일반 내구성 실패로 처리해 취소된 페이로드를 SQLite에 기록하고 로컬 호환 슬롯을 삭제함 | [track-b-fault-injection.md](./track-b-fault-injection.md) |
+| `GAP-B2` | Track B | `apps/web/src/domains/creator/storage/autosave-opfs-session.ts:840-859` | `reconcileStudioAutosaveWithOpfsPrimary`가 OPFS `readLatest` 중 발생한 `AbortError`를 삼키고 하위 호환 후보로 진행함 | [track-b-fault-injection.md](./track-b-fault-injection.md) |
 | `GAP-B3` | Track B | `apps/web/src/domains/creator/save-first/studio-project-package-import.ts:383-582` | 롤백 시 `STUDIO_SAVE_PROFILE_UPDATED_EVENT`·`STUDIO_SUBMISSION_UPDATED_EVENT`가 재발행되지 않으며, 영구 쿼터 포화 시 `restoreRaw`의 `setItem` 실패로 반쪽 프로젝트가 남음 | [track-b-fault-injection.md](./track-b-fault-injection.md) |
 | `GAP-B4` | Track B | `apps/web/src/domains/creator/save-first/studio-project-package-import.ts:217,344`, `studio-project-archive.ts:302,2379` | `importStudioProjectPackage` 및 `importStudioProjectArchive`에 `signal?: AbortSignal` 옵션이 없어 `Blob.slice` 중 취소를 중단할 수 없음 | [track-b-fault-injection.md](./track-b-fault-injection.md) |
-| `GAP-B5` | Track B | `apps/web/src/domains/creator/studio-v12-recovery-package.ts:1468-1495`, `studio-page-autosave-runtime.ts:342-375` | V12 `restoreStudioV12RecoveryPackage` 저널 append 실패 시 이미 기록된 스냅샷 때문에 재시도가 `DESTINATION_NOT_EMPTY`로 막히며, `restoreStudioAutosaveRecovery` 사이드카 예외 시 `pagesHistoryRef`가 부분 변이됨 | [track-b-fault-injection.md](./track-b-fault-injection.md) |
+| `GAP-B5` | Track B | `apps/web/src/domains/creator/storage/recovery-package.ts:1468-1495`, `studio-page-autosave-runtime.ts:342-375` | V12 `restoreStudioV12RecoveryPackage` 저널 append 실패 시 이미 기록된 스냅샷 때문에 재시도가 `DESTINATION_NOT_EMPTY`로 막히며, `restoreStudioAutosaveRecovery` 사이드카 예외 시 `pagesHistoryRef`가 부분 변이됨 | [track-b-fault-injection.md](./track-b-fault-injection.md) |
 | `GAP-B6` | Track B | `apps/web/src/domains/creator/save-first/studio-project-package.ts:293,304-312` | 쓰기 완료 전에 파일 핸들이 IndexedDB에 캐시되며, `createWritable()` 실패 시 손상된 캐시 핸들을 무효화하지 않음 | [track-b-fault-injection.md](./track-b-fault-injection.md) |
 
 ---

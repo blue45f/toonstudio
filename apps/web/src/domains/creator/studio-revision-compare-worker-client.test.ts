@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 
 import { describe, expect, it, vi } from "vitest";
 
-import { parseStudioProjectFile } from "./studio-project-file";
+import { parseStudioProjectFile } from "./project/project-file";
 import {
   runStudioRevisionComparison,
   STUDIO_REVISION_COMPARE_DIRECT_MAX_ELEMENTS,
@@ -18,7 +18,7 @@ import {
 import {
   buildStudioServerRevisionComparison,
   type StudioServerRevisionComparisonInput,
-} from "./studio-server-revision-comparison";
+} from "./workspace/server-revision-comparison";
 
 function page(text: string) {
   return {

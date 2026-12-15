@@ -19,7 +19,7 @@ import process from "node:process";
 const ROOT = process.cwd();
 const DEFAULT_CATALOG = "scripts/data/studio-2d-background-atlas-v1.json";
 const DEFAULT_MANIFEST =
-  "apps/web/src/domains/creator/studio-2d-generated-scene-manifest.json";
+  "apps/web/src/domains/creator/workspace/studio-2d-generated-scene-manifest.json";
 const DEFAULT_BASE_URL = "https://api.openai.com/v1";
 const DEFAULT_PATH = "/images/generations";
 const DEFAULT_MODEL = "gpt-image-2.5-sunburst";

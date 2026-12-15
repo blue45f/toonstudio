@@ -22,7 +22,7 @@ import {
   STUDIO_SQLITE_OPFS_DIRECTORY,
   type StudioSqliteApiHandle,
   type StudioLocalDatabase,
-} from "../../../apps/web/src/domains/creator/studio-local-database";
+} from "../../../apps/web/src/domains/creator/workspace/local-database";
 
 const REPORT_SCHEMA_VERSION = 1;
 const BRUSH_COUNT = 10_000;

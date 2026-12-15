@@ -7,7 +7,7 @@ import {
   isStudioOpfsCodec,
   type StudioOpfsCodec,
   type StudioOpfsCompressionScope,
-} from "../studio-opfs-compression";
+} from "../storage/opfs-compression";
 import { StudioOpfsError, type StudioOpfsFileSystem } from "../studio-opfs-filesystem";
 
 export const HISTORY_SPILL_SCHEMA_VERSION = 1 as const;

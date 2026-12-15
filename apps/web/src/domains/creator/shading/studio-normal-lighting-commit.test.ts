@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 
 import { parseStudioAutosave, serializeStudioAutosave } from "../studio-autosave";
-import { buildStudioProjectArchive, importStudioProjectArchive } from "../studio-project-archive";
-import { parseStudioProjectFile, serializeStudioProjectFile } from "../studio-project-file";
+import { buildStudioProjectArchive, importStudioProjectArchive } from "../project/project-archive";
+import { parseStudioProjectFile, serializeStudioProjectFile } from "../project/project-file";
 import { DEFAULT_NORMAL_LIGHTING } from "./studio-normal-lighting";
 import { applyStudioShadingCommit, planStudioShadingCommit } from "./studio-shading-layer-commit-plan";
 

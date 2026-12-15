@@ -4,7 +4,7 @@ import { planStudioFreeLayerEditCommit, planStudioFreeLayerEditNewLayer } from "
 import { planStudioAutoColorResultBundle } from "../export/studio-auto-color-result-plan";
 import { DEFAULT_NORMAL_LIGHTING } from "../shading/studio-normal-lighting";
 import { planStudioShadingCommit } from "../shading/studio-shading-layer-commit-plan";
-import { parseStudioProjectFile, serializeStudioProjectFile } from "../studio-project-file";
+import { parseStudioProjectFile, serializeStudioProjectFile } from "../project/project-file";
 import { AUTO_COLOR_TEST_PNG, autoColorPairProject, createAutoColorPairFixture } from "./studio-auto-color-layer-pair-test-fixture";
 
 import type { El } from "../studio-element-model";

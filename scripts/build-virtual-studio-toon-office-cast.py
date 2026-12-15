@@ -2,7 +2,7 @@
 """
 ToonOffice 2D(toon-office-v1) 캐스트 확장 빌드: 신규 직군 보행 시트 + 전 직군 작업 자세 시트.
 
-기존 파이프라인(scripts/build-virtual-studio-toon-office-v1.py)의 크로마키·성분 분리·보행 합성 함수를 그대로 불러 쓴다.
+기존 파이프라인(scripts/build-virtual-studio-toon-office.py)의 크로마키·성분 분리·보행 합성 함수를 그대로 불러 쓴다.
 기존 자산(오브젝트·기존 5종 보행 시트·프리뷰)은 다시 쓰지 않고, 아래 결과만 추가·갱신한다.
 
 1. 신규 보행 시트(9열 × 4행, 셀 128×192): letterer(식자), modeler(3D 배경), editor(편집·검수).
@@ -32,7 +32,7 @@ import numpy as np
 from PIL import Image
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-_V1_PATH = REPO_ROOT / "scripts/build-virtual-studio-toon-office-v1.py"
+_V1_PATH = REPO_ROOT / "scripts/build-virtual-studio-toon-office.py"
 _spec = importlib.util.spec_from_file_location("toon_office_v1", _V1_PATH)
 if _spec is None or _spec.loader is None:
     raise SystemExit(f"cannot load base pipeline: {_V1_PATH}")

@@ -1,7 +1,7 @@
 import { Module } from "@nestjs/common";
 
-import { HandoffProofAndGuestController } from "./handoff-proof-and-guest.controller";
-import { HandoffProofAndGuestService } from "./handoff-proof-and-guest.service";
+import { HandoffProofAndGuestController } from "./handoff-guest-proof.controller";
+import { HandoffProofAndGuestService } from "./handoff-guest-proof.service";
 import { PlazaHandoffOpsController } from "./plaza-handoff-ops.controller";
 import { PlazaHandoffOpsService } from "./plaza-handoff-ops.service";
 import { StudioEcosystemController } from "./studio-ecosystem.controller";

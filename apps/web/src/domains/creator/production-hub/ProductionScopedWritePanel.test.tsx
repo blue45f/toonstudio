@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { getStudioScopedWritePolicy, manageStudioScopedWritePolicy } from "../studio-collab/studio-scoped-write-client";
-import { getStudioSharedDocument } from "../studio-shared-document-client";
-import { getStudioTeam } from "../studio-team-client";
+import { getStudioScopedWritePolicy, manageStudioScopedWritePolicy } from "../team-collab/studio-scoped-write-client";
+import { getStudioSharedDocument } from "../workspace/shared-document-client";
+import { getStudioTeam } from "../workspace/team-client";
 import { loadTaskOutputCaptureChoices, loadTaskOutputCapturePages } from "./production-task-output-source";
 import { ProductionScopedWritePanel } from "./ProductionScopedWritePanel";
 import { scopedManagementUiFixture } from "./studio-scoped-write-management.test-fixture";
@@ -15,9 +15,9 @@ vi.mock("@/domains/auth/public/session/auth-session-state", async (importOrigina
   ...await importOriginal<typeof import("@/domains/auth/public/session/auth-session-state")>(),
   getAuthUserId: () => auth.actorId, getAuthSessionRevision: () => auth.revision,
 }));
-vi.mock("../studio-collab/studio-scoped-write-client", () => ({ getStudioScopedWritePolicy: vi.fn(), manageStudioScopedWritePolicy: vi.fn() }));
-vi.mock("../studio-shared-document-client", () => ({ getStudioSharedDocument: vi.fn() }));
-vi.mock("../studio-team-client", () => ({ getStudioTeam: vi.fn() }));
+vi.mock("../team-collab/studio-scoped-write-client", () => ({ getStudioScopedWritePolicy: vi.fn(), manageStudioScopedWritePolicy: vi.fn() }));
+vi.mock("../workspace/shared-document-client", () => ({ getStudioSharedDocument: vi.fn() }));
+vi.mock("../workspace/team-client", () => ({ getStudioTeam: vi.fn() }));
 vi.mock("./production-task-output-source", () => ({ loadTaskOutputCaptureChoices: vi.fn(), loadTaskOutputCapturePages: vi.fn() }));
 
 beforeEach(() => { vi.clearAllMocks(); window.sessionStorage.clear(); auth.actorId = "owner"; auth.revision = 1; });

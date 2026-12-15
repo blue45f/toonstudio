@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { compareStudioValidationStrings } from "../studio-validation-string-order";
+import { compareStudioValidationStrings } from "../workspace/validation-string-order";
 
 describe("Studio validation string order", () => {
   it("preserves JavaScript's default UTF-16 code-unit order", () => {

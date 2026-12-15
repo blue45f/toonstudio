@@ -16,7 +16,7 @@ import {
   STUDIO_HUMANOID_BONE_NAMES,
   getStudioHumanoidBoneDescriptor,
   type StudioHumanoidBoneName,
-} from "../studio-humanoid-bones";
+} from "./humanoid-bones";
 
 import { allFinite, classifyProportionFrame, containsNonUniformScale, isFiniteInvertibleMatrix, isUniformPositiveScale, TRANSFORM_EPSILON } from "./studio-vrm-proportion-rig-transforms";
 import { resolveActualProportionMetrics } from "./studio-vrm-proportion-rig-metrics";

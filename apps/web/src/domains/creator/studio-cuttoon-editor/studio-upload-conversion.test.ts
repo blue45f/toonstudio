@@ -4,7 +4,7 @@ import {
   formatStudioUploadBytes,
   studioDataUrlByteLength,
   summarizeStudioUploadConversion,
-} from "../studio-upload-conversion";
+} from "../workspace/upload-conversion";
 
 describe("studio upload conversion", () => {
   it("computes base64 and percent-encoded payload sizes without decoding a second copy", () => {

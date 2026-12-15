@@ -1,5 +1,5 @@
-import { createStudioIntentLazyLoader } from "../../studio-intent-lazy-loader";
-import type { StudioEditorMutationTicket } from "../../studio-editor-scope";
+import { createStudioIntentLazyLoader } from "../../workspace/intent-lazy-loader";
+import type { StudioEditorMutationTicket } from "../../workspace/editor-scope";
 import type { StudioBackground3DInsertResult } from "../../scene-3d/studio-3d-insert-contract";
 
 type InsertRuntime = Pick<typeof import("../studio-cuttoon-bg3d-insert"), "bindStudioBg3dRenderedImage">;

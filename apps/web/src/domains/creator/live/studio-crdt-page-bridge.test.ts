@@ -11,12 +11,12 @@ import {
   DEFAULT_STUDIO_LENS_BLUR_OPTIONS,
   DEFAULT_STUDIO_SELECTIVE_GAUSSIAN_BLUR_OPTIONS,
   DEFAULT_STUDIO_TILT_SHIFT_BLUR_OPTIONS,
-} from "../studio-advanced-blur-filter-kernels";
-import { parseStudioAdvancedRulerDocument } from "../studio-advanced-ruler-document";
-import { STUDIO_MATERIAL_PRESSURE_MODEL_CANONICAL_V1 } from "../studio-material-pressure-model";
-import { captureStudioOutlineStrokeContractV1 } from "../studio-outline-stroke-contract";
-import { parseStudioProjectFile, serializeStudioProjectFile } from "../studio-project-file";
-import { createStudioWorkAssetInitialImageDescriptor } from "../studio-work-asset-admission";
+} from "../filter/advanced-blur-filter-kernels";
+import { parseStudioAdvancedRulerDocument } from "../workspace/advanced-ruler-document";
+import { STUDIO_MATERIAL_PRESSURE_MODEL_CANONICAL_V1 } from "../brush/material-pressure-model";
+import { captureStudioOutlineStrokeContractV1 } from "../workspace/outline-stroke-contract";
+import { parseStudioProjectFile, serializeStudioProjectFile } from "../project/project-file";
+import { createStudioWorkAssetInitialImageDescriptor } from "../project/work-asset-admission";
 
 import {
   StudioCrdtDocument,

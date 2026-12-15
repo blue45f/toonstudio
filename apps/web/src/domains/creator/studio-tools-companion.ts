@@ -76,17 +76,17 @@ export {
   createStudioCompanionReviewProjectionFromSource,
   encodeStudioCompanionNavigatorWebp,
   planStudioCompanionExternalScreenPlacement,
-} from "./studio-companion-review-projection";
+} from "./workspace/companion-review-projection";
 export {
   isStudioCompanionReferenceControl,
   isStudioCompanionReferencePreviewFrame,
   isStudioCompanionReferenceProjection,
-} from "./studio-companion-reference-projection";
+} from "./workspace/companion-reference-projection";
 export type {
   StudioCompanionReferenceControl,
   StudioCompanionReferencePreviewFrame,
   StudioCompanionReferenceProjection,
-} from "./studio-companion-reference-projection";
+} from "./workspace/companion-reference-projection";
 
 export {
   STUDIO_COMPANION_DENSITIES,

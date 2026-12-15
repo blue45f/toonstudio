@@ -8,7 +8,7 @@ import {
   type StudioWorkflowPack,
 } from "../assistant/studio-workflow-pack";
 
-import { StudioWave100MasterCockpitCard } from "./StudioWave100MasterCockpitCard";
+import { StudioWave100MasterCockpitCard } from "./StudioMasterCockpitCard";
 import { runLiveEpisodePreflightBridge } from "./studio-live-episode-preflight-bridge";
 
 afterEach(cleanup);

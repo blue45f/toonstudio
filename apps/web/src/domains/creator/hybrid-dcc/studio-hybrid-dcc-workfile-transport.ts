@@ -1,4 +1,4 @@
-import { restoreStudioCommandJournal, serializeStudioCommandJournal } from "../studio-command-journal";
+import { restoreStudioCommandJournal, serializeStudioCommandJournal } from "../hardware/command-journal";
 import type { StudioHybridDccWorkspace } from "./studio-hybrid-dcc-workspace";
 
 type TransferWorkspace = Omit<StudioHybridDccWorkspace, "session"> & {

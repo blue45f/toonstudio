@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { studioBrushAliasEffectiveDiameter } from "../brush/studio-brush-alias-profile";
-import * as fxBrush from "../studio-fx-brush";
+import * as fxBrush from "../workspace/fx-brush";
 
 import { StudioLiveRetainedMediaOverlayRenderer } from "./studio-live-retained-media-overlay";
 

@@ -4,9 +4,9 @@ import {
   computeHistogram,
   STUDIO_HISTOGRAM_MAX_SAMPLES,
   studioHistogramStride,
-} from "../studio-histogram";
+} from "../workspace/histogram";
 
-import type { StudioImageDataLike } from "../studio-filters";
+import type { StudioImageDataLike } from "../filter/filters";
 
 /** [r,g,b,a] 픽셀 목록으로 작은 테스트 이미지를 만든다(행 우선). */
 function imageOf(width: number, height: number, pixels: [number, number, number, number][]): StudioImageDataLike {

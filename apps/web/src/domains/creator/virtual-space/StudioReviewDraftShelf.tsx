@@ -9,7 +9,7 @@ import { publishReviewDrafts } from "./studio-review-draft-publish";
 
 const LazyStudioGrowthVisionOsPanel = lazyRetry(
   () =>
-    import("../growth-vision-os/StudioGrowthVisionOsPanel").then((module) => ({
+    import("../creator-growth-roadmap/StudioGrowthVisionPanel").then((module) => ({
       default: module.StudioGrowthVisionOsPanel,
     })),
   "StudioGrowthVisionOsPanel",

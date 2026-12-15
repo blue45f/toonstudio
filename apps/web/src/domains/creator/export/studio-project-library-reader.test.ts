@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { readStudioProjectLibrary } from "../studio-project-library-reader";
+import { readStudioProjectLibrary } from "../project/project-library-reader";
 
 const timestamp = "2026-09-13T00:00:00Z";
 const project = {

@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import {
   peekPendingMotionTimelineSeed,
   STUDIO_PENDING_MOTION_TIMELINE_SEED_KEY,
-} from "../fresh-ideas/fresh-ideas-timeline-audio-bridge";
+} from "../editorial-remix/storyboard/motion-timeline-bridge";
 import { STUDIO_PENDING_SCRIPT_SEED_KEY } from "../lettering/studio-pending-script-seed";
 import {
   compileStoryToProductionFormats,

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import type { BgPrimitive } from "../studio-background-3d-metadata";
+import type { BgPrimitive } from "../workspace/background-3d-metadata";
 import { parseStudioBg3dOutputObjectScope } from "../contracts/studio-bg3d-output-object-scope";
 import { applyStudioBg3dShot, captureStudioBg3dShot, createDefaultStudioBg3dSceneDocument,
   parseStudioBg3dSceneDocument, serializeStudioBg3dSceneDocument } from "./studio-bg3d-scene-document";

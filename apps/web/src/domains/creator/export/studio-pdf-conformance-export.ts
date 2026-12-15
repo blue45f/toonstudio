@@ -9,7 +9,7 @@
 
 import { buildVectorPdf } from "../render/studio-canvaskit-pdf-vector";
 import { resolveStudioPdfVectorErrorFromCause } from "../status-i18n/studio-producer-error-i18n-exports-raster";
-import { auditStudioIccProfilePolicy } from "../studio-icc-profile-policy";
+import { auditStudioIccProfilePolicy } from "../workspace/icc-profile-policy";
 import {
   preflightStudioPdfConformance,
   scanStudioPdfConformanceEvidence,
@@ -20,7 +20,7 @@ import type { StudioPdfDocument } from "../render/studio-canvaskit-pdf-vector";
 import type {
   StudioIccProfilePolicyReceipt,
   StudioIccProviderManifest,
-} from "../studio-icc-profile-policy";
+} from "../workspace/icc-profile-policy";
 import type {
   StudioPdfConformanceProfileId,
   StudioPdfConformanceReceipt,

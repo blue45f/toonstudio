@@ -4,7 +4,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { afterEach, describe, expect, it } from "vitest";
 
-import { STUDIO_DOCUMENT_WORKSPACES } from "../studio-document-workspace";
+import { STUDIO_DOCUMENT_WORKSPACES } from "../project/document-workspace";
 import { StudioDocumentWorkspaceSwitcher } from "./StudioDocumentWorkspaceSwitcher";
 
 function LocationProbe() {

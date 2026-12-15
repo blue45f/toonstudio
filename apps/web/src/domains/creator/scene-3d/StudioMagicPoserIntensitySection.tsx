@@ -14,7 +14,7 @@
 import { useState, type ReactElement } from "react";
 
 import { StudioSectionHeader, StudioSliderRow } from "../studio-panel-ui";
-import { MagicPoserIntensityMeter } from "../scene3d/StudioSceneVisualWidgets";
+import { MagicPoserIntensityMeter } from "./core-runtime/StudioSceneVisualWidgets";
 import type { StudioMannequinPose } from "./studio-mannequin-poses";
 import {
   applyStudioPoseIntensity,

@@ -4,7 +4,7 @@ import {
   deriveStoryBeatsFromEpisodePlan,
   planStudioStoryboard,
   type EpisodePlanBeatSeedSource,
-} from "../studio-storyboard-planner";
+} from "../planning/storyboard-planner";
 
 /**
  * core EpisodePlan 의 시딩 관련 필드를 그대로 옮긴 픽스처.

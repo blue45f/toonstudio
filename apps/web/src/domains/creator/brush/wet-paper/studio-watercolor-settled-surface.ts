@@ -13,7 +13,7 @@
 import {
   requestStudioLivingInkSettledBakeDabs,
   resolveStudioLivingInkSettledBakeProgram,
-} from "../../studio-living-ink-settled-bake-v1";
+} from "../../studio-living-ink-settled-bake";
 import {
   applyStudioBrushAliasWatercolorMaterial,
   resolveStudioBrushAliasWatercolorMaterialStage,

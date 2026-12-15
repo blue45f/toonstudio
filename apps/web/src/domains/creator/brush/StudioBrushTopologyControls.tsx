@@ -1,7 +1,7 @@
 import { useId } from "react";
-import { normalizeBrushStudioV6Program, replaceBrushStudioV6Slot } from "../brush-lab/brush-studio-v6-engine";
-import { normalizeBrushStudioV6MaterialConfig, type BrushStudioV6MaterialConfig } from "../brush-lab/brush-studio-v6-material-engine";
-import { BRUSH_STUDIO_V6_TOPOLOGIES, brushStudioV6Topology } from "../brush-lab/brush-studio-v6-topology-catalog";
+import { normalizeBrushStudioV6Program, replaceBrushStudioV6Slot } from "./stroke-sandbox/brush-studio-engine";
+import { normalizeBrushStudioV6MaterialConfig, type BrushStudioV6MaterialConfig } from "./stroke-sandbox/brush-studio-material-engine";
+import { BRUSH_STUDIO_V6_TOPOLOGIES, brushStudioV6Topology } from "./stroke-sandbox/brush-studio-topology-catalog";
 
 const SELECT = "mt-1 min-h-11 w-full rounded-xl border border-line bg-card px-3 text-sm text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent";
 const DEPOSITION = [["deposit-ink", "잉크"], ["deposit-marker", "마커"], ["deposit-dry", "건식 안료"], ["deposit-wet", "번짐 도포"], ["deposit-oil", "두꺼운 물감"]] as const;

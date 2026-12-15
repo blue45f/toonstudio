@@ -1,7 +1,7 @@
 import { requireStudioBundleSourceCredit, type StudioBundleSourceCredit } from "@toonstudio/contracts/studio-bundle-source-credit";
 
-import type { StudioAsset, StudioAssetRightsMetadata } from "../studio-asset-library";
-import type { StudioBundleAsset } from "../studio-bundle-asset-delivery";
+import type { StudioAsset, StudioAssetRightsMetadata } from "../assets/asset-library";
+import type { StudioBundleAsset } from "../workspace/bundle-asset-delivery";
 import type { El, FrameEl, ImageEl } from "../studio-element-model";
 
 export { parseStudioBundleSourceCredit, requireStudioBundleSourceCredit, studioBundleCreditMatchesSource, type StudioBundleSourceCredit } from "@toonstudio/contracts/studio-bundle-source-credit";

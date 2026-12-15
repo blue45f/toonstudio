@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 
 import { useApp } from "@/shared/lib/store";
-import { parseStudioWorkspaceRoute } from "../studio-workspace-route";
+import { parseStudioWorkspaceRoute } from "../project/workspace-route";
 import { readDirectorDeviceDraft, saveReviewedDirectorSession } from "./studio-director-device-draft";
 import { createStudioAiComicDirectorSession } from "./studio-ai-comic-director-session";
 import type { StudioAiComicDirectorJob, StudioAiComicDirectorStage, StudioAiComicDirectorSessionDocument } from "./studio-ai-comic-director-session";
 import type { StudioAiImageReferenceDocument } from "./studio-ai-image-reference-roles";
 import type { StudioComicEditorContext } from "./studio-comic-session-context";
-import type { ScenarioPreviewItem } from "../studio-scenario-layout";
+import type { ScenarioPreviewItem } from "../workspace/scenario-layout";
 import { captureStudioComicAuthScope, studioComicAuthScopeIsCurrent } from "./studio-comic-auth-scope";
 
 interface Input {

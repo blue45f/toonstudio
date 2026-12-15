@@ -11,7 +11,7 @@
  * - 이웃 템플릿 카탈로그(studio-template-catalog.ts)의 관례대로 사용자 문구는 `…Ko`/`…En` 쌍이다.
  */
 
-import type { StudioStoryBeatKind } from "../studio-storyboard-planner";
+import type { StudioStoryBeatKind } from "../planning/storyboard-planner";
 
 export type MyStoryLocale = "ko" | "en";
 

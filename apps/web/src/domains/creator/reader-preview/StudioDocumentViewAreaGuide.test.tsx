@@ -3,8 +3,8 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, expect, it, vi } from "vitest";
 import { StudioExpandedToolUiStage } from "../studio-cuttoon-editor/StudioExpandedToolUiStage";
 import { readExpandedLiveWorkspace } from "../studio-cuttoon-editor/studio-expanded-tool-live-adapters";
-import type { PageState } from "../studio-page-state";
-import { createStudioScrollViewportStore } from "../studio-scroll-viewport-store";
+import type { PageState } from "../project/page-state";
+import { createStudioScrollViewportStore } from "../workspace/scroll-viewport-store";
 import { StudioDocumentGuideContext, useStudioDocumentGuide, useStudioDocumentGuideControl } from "./StudioDocumentGuideContext";
 import StudioDocumentViewAreaGuide from "./StudioDocumentViewAreaGuide";
 

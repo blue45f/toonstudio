@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { planOilBrushDabs } from "../studio-fx-brush";
+import { planOilBrushDabs } from "../workspace/fx-brush";
 
 import { studioOilProgramSetForBrush } from "./studio-brush-engine-program-set";
 import { STUDIO_FLUID_PAINT_STATION_SPACING_RATIO } from "./studio-fluid-paint-reference";

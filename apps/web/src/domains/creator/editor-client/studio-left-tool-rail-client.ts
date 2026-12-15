@@ -7,7 +7,7 @@ import {
 import type { StudioToolbarPinChange } from "../studio-cuttoon-editor/runtime/studio-toolbar-pin-persistence";
 import type { StudioAppSettings, StudioAppSettingsTab, StudioRailToolId } from "../studio-app-settings";
 import type { BubbleVariant } from "../studio-assets";
-import type { DrawMode, DrawShapeKind, StudioMenu, Tool } from "../studio-editor-tool-model";
+import type { DrawMode, DrawShapeKind, StudioMenu, Tool } from "../workspace/editor-tool-model";
 import type { El } from "../studio-element-model";
 import type { PixelSelection, SelectionToolKind } from "../studio-selection-tools";
 import type {

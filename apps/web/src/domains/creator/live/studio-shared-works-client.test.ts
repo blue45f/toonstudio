@@ -11,7 +11,7 @@ import {
   normalizeStudioSharedWorksPage,
   sharedWorkAccess,
   type StudioSharedWork,
-} from "../studio-shared-works-client";
+} from "../workspace/shared-works-client";
 
 import { api } from "@/platform/api";
 

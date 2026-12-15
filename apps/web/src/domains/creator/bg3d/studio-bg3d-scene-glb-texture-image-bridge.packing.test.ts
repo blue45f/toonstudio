@@ -4,7 +4,7 @@ import { BoxGeometry, CanvasTexture, ClampToEdgeWrapping, DataTexture, LinearFil
   MeshStandardMaterial, NearestFilter, NoColorSpace, Scene, SRGBColorSpace, Texture } from "three";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { unzlibSync } from "fflate";
-import { parsePngChunks } from "../studio-apng-encoder";
+import { parsePngChunks } from "../timeline/apng-encoder";
 import { createStudioBg3dSceneGlbImageReplacementRegistry, encodeStudioBg3dSceneGlbRgbaPng } from "./studio-bg3d-scene-glb-exact-images";
 import { prepareStudioBg3dSceneGlbTextureImages } from "./studio-bg3d-scene-glb-texture-image-bridge";
 import type { MeshStandardMaterialParameters } from "three";

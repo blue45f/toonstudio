@@ -11,7 +11,7 @@ import { createStudioBg3dGltfLoader } from "./studio-bg3d-gltf-loader";
 import { parseStudioBg3dSkpImportReport } from "./studio-bg3d-skp-import-report";
 import { parseStudioBg3dSkpSceneSource, STUDIO_BG3D_SKP_INSTANCED_GEOMETRY_AUTHORITY } from "./studio-bg3d-skp-scene-source";
 import { createBoxPrimitive, createSyntheticGlb } from "./studio-bg3d-skp.test-fixture";
-import { createStudioBg3dEditableThreeClone, measureBg3dObjectSize } from "../studio-background-3d-model";
+import { createStudioBg3dEditableThreeClone, measureBg3dObjectSize } from "../workspace/background-3d-model";
 
 async function convert(bytes: Uint8Array, groundToFloorY0 = false) {
   return convertStudioBg3dSkpBytes(bytes, { execution: "worker", maxBytes: 32 * 1024 * 1024, groundToFloorY0,

@@ -14,28 +14,28 @@ const productionRouteSource = readFileSync(
 const hubEntrySource = readFileSync(
   resolve(
     process.cwd(),
-    "apps/web/src/domains/creator/studio-production/StudioProductionHubPage.tsx",
+    "apps/web/src/domains/creator/production-workflow/StudioProductionHubPage.tsx",
   ),
   "utf8",
 );
 const hubSource = readFileSync(
   resolve(
     process.cwd(),
-    "apps/web/src/domains/creator/studio-production/StudioProductionHubPageV2.tsx",
+    "apps/web/src/domains/creator/production-workflow/StudioProductionHubPageProduction.tsx",
   ),
   "utf8",
 );
 const workspaceEntrySource = readFileSync(
   resolve(
     process.cwd(),
-    "apps/web/src/domains/creator/studio-production/studio-production-workspace.ts",
+    "apps/web/src/domains/creator/production-workflow/studio-production-workspace.ts",
   ),
   "utf8",
 );
 const workspaceSource = readFileSync(
   resolve(
     process.cwd(),
-    "apps/web/src/domains/creator/studio-production/studio-production-workspace-runtime.ts",
+    "apps/web/src/domains/creator/production-workflow/studio-production-workspace-runtime.ts",
   ),
   "utf8",
 );

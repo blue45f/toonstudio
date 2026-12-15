@@ -4,7 +4,7 @@ import {
   DEFAULT_STUDIO_WORK_MODE_STATE,
   resolveStudioWorkMode,
   suggestStudioWorkModeForStage,
-} from "../../studio-work-mode";
+} from "../../project/work-mode";
 import {
   currentStudioEpisodeStageId,
   loadStudioEpisodeStageId,

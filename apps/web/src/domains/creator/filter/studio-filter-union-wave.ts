@@ -19,11 +19,11 @@ import {
   computeCspInverseWarpCoordinates,
   luminanceAt,
   sobel,
-} from "./studio-filter-csp-plugins";
+} from "./studio-filter-illustration-plugins";
 import { STUDIO_FILTER_UNION_WAVE_KINDS } from "./studio-filter-pack-registry";
 
 import type { StudioFilterUnionWaveKind } from "./studio-filter-pack-registry";
-import type { StudioImageDataLike } from "../studio-filters";
+import type { StudioImageDataLike } from "./filters";
 
 export { STUDIO_FILTER_UNION_WAVE_KINDS };
 export type { StudioFilterUnionWaveKind };

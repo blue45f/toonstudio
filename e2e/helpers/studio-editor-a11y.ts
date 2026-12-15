@@ -4,7 +4,7 @@ import { expect, type Browser, type CDPSession, type Locator, type Page } from "
 import {
   STUDIO_BETA_NOTICE_REVISION,
   STUDIO_BETA_NOTICE_STORAGE_KEY,
-} from "../../apps/web/src/domains/creator/studio-beta-notice-storage";
+} from "../../apps/web/src/domains/creator/workspace/beta-notice-storage";
 import {
   analyzeTabTraversal,
   auditAccessibilityTree,

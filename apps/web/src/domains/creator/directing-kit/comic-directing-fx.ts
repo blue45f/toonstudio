@@ -10,7 +10,7 @@
 import {
   convertLayerToHalftoneScreentone,
   type CspScreentoneDotShape,
-} from "../manga-toolkit/blankcomic-canva-medibang-suite";
+} from "../manga-toolkit/blankcomic-template-cloud-canvas-suite";
 
 export interface RectBounds {
   readonly x: number;

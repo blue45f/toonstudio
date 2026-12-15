@@ -12,7 +12,7 @@ import {
   LIQUIFY_DISTORTION_RANGE,
   LIQUIFY_MOMENTUM_DEFAULT,
   LIQUIFY_MOMENTUM_RANGE,
-} from "../studio-liquify-contract";
+} from "../filter/liquify-contract";
 
 export interface StudioLiquifyStrokeDynamicsSettings {
   /** 흐트러짐 %(LIQUIFY_DISTORTION_RANGE). */

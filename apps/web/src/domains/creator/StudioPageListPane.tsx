@@ -9,15 +9,15 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 
-import { StudioPageOrganizerDialog } from "./StudioPageOrganizerDialog";
+import { StudioPageOrganizerDialog } from "./project/StudioPageOrganizerDialog";
 import {
   StudioPageListPane as StudioPageListPaneBase,
   type StudioPageListPaneHandlers as BaseStudioPageListPaneHandlers,
   type StudioPageListPaneProps as BaseStudioPageListPaneProps,
-} from "./StudioPageListPaneBase";
+} from "./project/StudioPageListPaneBase";
 import { StudioPageThumbnail } from "./studio-page-lazy-ui";
 
-import type { PageState } from "./studio-page-state";
+import type { PageState } from "./project/page-state";
 
 /**
  * Compatibility notes for source-level architecture guards. The preserved base module continues

@@ -5,8 +5,8 @@ import {
   parseStudioLivingInkExecutionConfig,
   parseStudioLivingInkExecutionOperation,
   parseStudioLivingInkExecutionSelection,
-} from "../studio-living-ink-execution-validation";
-import { DEFAULT_STUDIO_LIVING_INK_MATERIAL_CONTROLS } from "../studio-living-ink-gpu-protocol";
+} from "./living-ink-execution-validation";
+import { DEFAULT_STUDIO_LIVING_INK_MATERIAL_CONTROLS } from "./living-ink-gpu-protocol";
 
 const config = {
   displayWidth: 256,

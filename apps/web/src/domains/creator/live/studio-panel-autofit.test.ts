@@ -8,7 +8,7 @@ import {
   computePanelAutoFitPatch,
   PANEL_AUTOFIT_OVERLAP_THRESHOLD,
   type FitBox,
-} from "../studio-panel-autofit";
+} from "../canvas/panel-autofit";
 
 const frame: FitBox = { x: 100, y: 200, width: 400, height: 300 };
 

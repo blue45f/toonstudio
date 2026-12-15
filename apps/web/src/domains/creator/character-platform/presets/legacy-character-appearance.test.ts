@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { CHARACTER_SLOT_CATALOG } from "../../character-shaper/character-shaper-catalog";
+import { CHARACTER_SLOT_CATALOG } from "../sculpt-workspace/character-sculpt-catalog";
 import { isCharacterPartPresetV1 } from "./character-part-preset";
 import { LEGACY_LOOK_FORMAT, legacyAppearancePresets, readLegacyAppearance, readLegacyLookLibrary } from "./legacy-character-appearance";
 

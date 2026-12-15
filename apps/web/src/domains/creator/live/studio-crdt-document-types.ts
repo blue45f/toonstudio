@@ -9,7 +9,7 @@ import type {
 } from "./studio-crdt-scene-schema";
 import type { StudioRasterCompactionCheckpoint } from "@/shared/lib/studio-crdt-raster-compaction";
 import type { StudioRasterOperationLog } from "@/shared/lib/studio-crdt-raster-ops";
-import type { StudioShared3dStageCollectionDocument } from "../studio-shared-3d-stage-collection";
+import type { StudioShared3dStageCollectionDocument } from "../workspace/shared-3d-stage-collection";
 
 export const SAMPLE_ARRAY_KEYS = [
   "points", "pressures", "tiltXs", "tiltYs", "twists", "speeds",
@@ -128,7 +128,7 @@ export interface StudioCrdtPageInput {
 export interface StudioCrdtPageRecord extends StudioCrdtPageInput {
   bg3dLtBundleReferences?: StudioCrdtBg3dBundlePageReferences;
   bg3dLtBundles?: StudioBg3dSixPassBundleState;
-  linked3dRender?: import("../studio-linked-3d-render-document").StudioLinked3dRenderDocument;
+  linked3dRender?: import("../workspace/linked-3d-render-document").StudioLinked3dRenderDocument;
   deleted: boolean;
   orderIndex: number;
   /** True when the per-entry Shared 3D Stage sidecar owns this page, including tombstone-only pages. */

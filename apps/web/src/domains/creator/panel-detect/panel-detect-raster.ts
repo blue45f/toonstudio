@@ -12,7 +12,7 @@
 
 import { PANEL_DETECT_LIMITS, PanelDetectError } from "./panel-detect-types";
 
-import type { WorkflowKernelsRuntime } from "../wasm64-runtime-bridge/workflow-kernels-wasm64-loader";
+import type { WorkflowKernelsRuntime } from "../wasm64/runtime-bridge/workflow-kernels-wasm64-loader";
 import type { PanelDetectBudget } from "./panel-detect-runtime";
 import type { GutterColor, GutterInfo, GutterKind, PanelDetectRaster } from "./panel-detect-types";
 

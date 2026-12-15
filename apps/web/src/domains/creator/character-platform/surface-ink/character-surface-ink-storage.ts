@@ -18,7 +18,7 @@ function enqueue<T>(modelKey: string, operation: () => Promise<T>): Promise<T> {
 }
 
 async function acquireInkStorage() {
-  const { acquireStudioLocalDatabase } = await import("../../studio-local-database-runtime");
+  const { acquireStudioLocalDatabase } = await import("../../workspace/local-database-runtime");
   return (await acquireStudioLocalDatabase()).asAsyncKeyValueStore(CHARACTER_SURFACE_INK_SQLITE_NAMESPACE);
 }
 

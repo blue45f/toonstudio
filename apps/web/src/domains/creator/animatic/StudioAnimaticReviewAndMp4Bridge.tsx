@@ -1,7 +1,7 @@
 import { CheckCircle2, Film, MapPin, Subtitles, Trash2, Volume2 } from "lucide-react";
 import { useState, type MouseEvent, type ReactElement } from "react";
 import { downloadBlob } from "../export/studio-export";
-import type { StudioAnimaticPageLike } from "../studio-animatic-timeline";
+import type { StudioAnimaticPageLike } from "../timeline/animatic-timeline";
 import {
   addAnimaticReviewPin,
   exportAnimaticWebCodecsBundle,

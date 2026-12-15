@@ -8,7 +8,7 @@ import {
   createEmptyStudioCommentsDocument,
   resolveStudioCommentThread,
   type StudioCommentsDocument,
-} from "../studio-comments";
+} from "../review/comments";
 import {
   MANUSCRIPT_PIN_URGENT_PREFIX,
 } from "./manuscript-pin-feedback-model";

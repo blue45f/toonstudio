@@ -35,7 +35,7 @@ import {
   type SubdivisionScheme,
   type Vec2Tuple,
   type Vec3Tuple,
-} from "./studio-bg3d-sketchup-mesh-ops";
+} from "./studio-bg3d-mesh-ops";
 
 // ── 5. Blender 모서리 미세 베벨 ──────────────────────────────────────────────
 

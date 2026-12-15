@@ -12,7 +12,7 @@ import {
   hashStudioEditableMeshAuthority,
   isIssuedStudioEditableMeshExtrudeRegionReceipt,
   issueStudioEditableMeshExtrudeRegionReceipt,
-} from "./studio-editable-mesh-authority-digest";
+} from "./workspace/editable-mesh-authority-digest";
 import { decodeStudioMeshUvLayer, snapshotStudioMeshUvLayer, validateStudioMeshUvLayer, type StudioMeshUvLayer } from "./mesh-uv/studio-mesh-uv-authority";
 import { preserveStudioMeshUvForUnchangedTopology, remapStudioMeshUvExtrudeRegion } from "./mesh-uv/studio-mesh-uv-topology-remap";
 import { bevelEditableMeshEdges } from "./hybrid-dcc/studio-editable-mesh-bevel";
@@ -2034,4 +2034,4 @@ export function hashStudioEditableMesh(mesh: StudioEditableMesh): string {
 }
 
 /** 이전 스냅샷의 fingerprint 이관 경계는 digest helper에서 관리한다. */
-export { matchesStudioEditableMeshPersistedHash } from "./studio-editable-mesh-authority-digest";
+export { matchesStudioEditableMeshPersistedHash } from "./workspace/editable-mesh-authority-digest";

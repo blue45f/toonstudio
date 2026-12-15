@@ -3,7 +3,7 @@ import {
   StudioMultiLightSurfaceError,
   type StudioMultiLightSurfaceReceipt,
   type StudioMultiLightSurfaceRequest,
-} from "./studio-multi-light-surface-provider";
+} from "./workspace/multi-light-surface-provider";
 import {
   snapshotStudioMultiLightSurfaceWorkerInboundMessage,
   snapshotStudioMultiLightSurfaceWorkerResult,

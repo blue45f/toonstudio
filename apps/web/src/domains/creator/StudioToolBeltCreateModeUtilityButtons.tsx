@@ -11,9 +11,9 @@ import {
 } from "lucide-react";
 import { memo, type ComponentProps } from "react";
 
-import { studioChromeIconClass, STUDIO_ICON_SIZE, STUDIO_ICON_STROKE } from "./studio-chrome-ui";
+import { studioChromeIconClass, STUDIO_ICON_SIZE, STUDIO_ICON_STROKE } from "./workspace/chrome-ui";
 import { studioToolButtonClass } from "./studio-panel-ui";
-import { StudioToolHintTarget } from "./StudioToolHint";
+import { StudioToolHintTarget } from "./inspector/StudioToolHint";
 import { ReaderViewToggle } from "./reader-preview/ReaderViewToggle";
 
 import type { StudioToolBeltContentProps, StudioToolBeltHintMap } from "./StudioToolBeltContent";

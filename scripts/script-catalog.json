@@ -73,7 +73,7 @@
         "scripts/lint-changed.mjs",
         "scripts/check-studio-bundle.mjs",
         "scripts/check-product-tour-remotion-chunks.mjs",
-        "scripts/verify-static-csp.mjs",
+        "scripts/verify-static-illustration.mjs",
         "scripts/generate-third-party-notices.mjs",
         "scripts/verify-pnpm-lockfile.mjs",
         "scripts/verify-workspace-package-links.mjs"
@@ -212,13 +212,13 @@
       "purpose": "장시간 소크·크로스 브라우저 QA 설정 및 러너"
     },
     {
-      "path": "scripts/accessibility-sweep-20261107/",
+      "path": "scripts/accessibility-sweep/",
       "category": "test-qa",
       "status": "active",
       "purpose": "라우트 접근성 인벤토리·계약 회귀 스위트(CI 필수 Vitest 대상)"
     },
     {
-      "path": "scripts/project-roundtrip-audit-20261107/",
+      "path": "scripts/project-roundtrip-audit/",
       "category": "test-qa",
       "status": "active",
       "purpose": "프로젝트 왕복 마이그레이션·장애 주입 회귀 테스트"
@@ -236,7 +236,7 @@
       "purpose": "가상 스튜디오 LPC 캐릭터 빌드·테스트 및 스타일팩 재생성 맵"
     },
     {
-      "path": "scripts/studio-quality-assets-20260913/",
+      "path": "scripts/studio-quality-assets/",
       "category": "studio-3d-blender",
       "status": "historical",
       "purpose": "2026-09-13 2D/3D 자산 출처 원장 및 재현성 검증 도우미"

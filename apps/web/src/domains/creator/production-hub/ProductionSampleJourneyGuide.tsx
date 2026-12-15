@@ -12,7 +12,7 @@ import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { cn } from "@/shared/lib/utils";
 
 const LazyStudioGlobalBizOsPanel = lazyRetry(
-  () => import("../global-biz-os/StudioGlobalBizOsPanel"),
+  () => import("../ip-revenue-planning/StudioGlobalBizPanel"),
   "StudioGlobalBizOsPanel",
 );
 

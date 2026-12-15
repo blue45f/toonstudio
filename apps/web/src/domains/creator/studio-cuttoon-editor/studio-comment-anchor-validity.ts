@@ -1,5 +1,5 @@
-import type { StudioCommentAnchor } from "../studio-comments";
-import type { PageState } from "../studio-page-state";
+import type { StudioCommentAnchor } from "../review/comments";
+import type { PageState } from "../project/page-state";
 
 /**
  * 스튜디오 문서 기준 댓글 앵커 유효성 판정 — 앵커가 가리키는 페이지·컷·요소가 현재 페이지 목록에

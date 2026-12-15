@@ -1,6 +1,6 @@
-import type { BgCustomModelInstance } from "../studio-background-3d-model";
-import type { StudioShared3dCharacterSource, StudioShared3dCharacterStageTransform } from "../studio-shared-3d-scene-bridge";
-import { parseStudioShared3dCharacterStageTransform, studioShared3dCharacterStageTransformHash } from "../studio-shared-3d-scene-runtime";
+import type { BgCustomModelInstance } from "../workspace/background-3d-model";
+import type { StudioShared3dCharacterSource, StudioShared3dCharacterStageTransform } from "../workspace/shared-3d-scene-bridge";
+import { parseStudioShared3dCharacterStageTransform, studioShared3dCharacterStageTransformHash } from "../workspace/shared-3d-scene-runtime";
 import type { StudioStageSpawnerHostLike } from "./studio-stage-actor-spawner";
 
 type Placement = StudioShared3dCharacterStageTransform;

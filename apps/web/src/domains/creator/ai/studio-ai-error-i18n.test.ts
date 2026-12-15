@@ -58,7 +58,7 @@ const PRODUCER_FILES = [
   "./studio-ai-client.ts",
   "./studio-ai-reference-images.ts",
   "./canon/studio-photo-character-wizard.ts",
-  "../studio-server-ai-client.ts",
+  "../workspace/server-ai-client.ts",
   "./studio-lora-fal.ts",
   "./studio-lora-training.ts",
   "./personal-inference-client.ts",

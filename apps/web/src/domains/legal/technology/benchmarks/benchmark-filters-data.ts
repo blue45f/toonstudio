@@ -170,9 +170,9 @@ export const BENCHMARK_FILTERS_DATASET: BenchmarkDataset = {
         "Separable Gaussian kernels and the blur panel execute background softening and glow passes locally.",
       ),
       evidencePaths: [
-        "apps/web/src/domains/creator/studio-advanced-blur-filters.ts",
-        "apps/web/src/domains/creator/studio-advanced-blur-filter-kernels.ts",
-        "apps/web/src/domains/creator/StudioBlurPanel.tsx",
+        "apps/web/src/domains/creator/filter/advanced-blur-filters.ts",
+        "apps/web/src/domains/creator/filter/advanced-blur-filter-kernels.ts",
+        "apps/web/src/domains/creator/workspace/StudioBlurPanel.tsx",
       ],
       honestLimit: t(
         "초고해상도(8K 이상) 32-bit HDR 캔버스 실시간 반경 슬라이드 속도는 네이티브 C++/Metal 앱이 빠릅니다.",
@@ -202,8 +202,8 @@ export const BENCHMARK_FILTERS_DATASET: BenchmarkDataset = {
         "Directional motion and radial zoom/spin blur are available across both the blur kernel and filter gallery.",
       ),
       evidencePaths: [
-        "apps/web/src/domains/creator/studio-advanced-blur-filter-kernels.ts",
-        "apps/web/src/domains/creator/filter/studio-photoshop-web-filter-catalog-a.ts",
+        "apps/web/src/domains/creator/filter/advanced-blur-filter-kernels.ts",
+        "apps/web/src/domains/creator/filter/studio-raster-web-filter-catalog-a.ts",
       ],
       honestLimit: t(
         "Photoshop의 경로 블러(Path Blur — 곡선 경로 추종 흐림) 수준의 자유 곡선 모션 블러는 아직 미지원입니다.",
@@ -233,7 +233,7 @@ export const BENCHMARK_FILTERS_DATASET: BenchmarkDataset = {
         "Provides both 2D lens bokeh kernels and 3D stage atmospheric bokeh depth-of-field controls.",
       ),
       evidencePaths: [
-        "apps/web/src/domains/creator/studio-advanced-blur-filters.ts",
+        "apps/web/src/domains/creator/filter/advanced-blur-filters.ts",
         "apps/web/src/domains/creator/bg3d/StudioBg3dAtmosphericBokehDofCard.tsx",
       ],
       honestLimit: t(
@@ -265,7 +265,7 @@ export const BENCHMARK_FILTERS_DATASET: BenchmarkDataset = {
       ),
       evidencePaths: [
         "apps/web/src/domains/creator/filter/gallery/studio-filter-gallery-engine.ts",
-        "apps/web/src/domains/creator/filter/studio-photoshop-web-filter-catalog-a.ts",
+        "apps/web/src/domains/creator/filter/studio-raster-web-filter-catalog-a.ts",
       ],
       honestLimit: t(
         "Photoshop 스마트 샤픈(Smart Sharpen)의 모션 블러 역컨볼루션 복원 알고리즘은 미포함입니다.",
@@ -295,8 +295,8 @@ export const BENCHMARK_FILTERS_DATASET: BenchmarkDataset = {
         "Separates low-frequency color/tone and high-frequency detail in Float32 with zero-loss exact recombination.",
       ),
       evidencePaths: [
-        "apps/web/src/domains/creator/imaging-pro/studio-separable-frequency-separation.ts",
-        "apps/web/src/domains/creator/imaging-pro/studio-patchmatch-inpaint-and-freqsep.ts",
+        "apps/web/src/domains/creator/raster-imaging/studio-separable-frequency-separation.ts",
+        "apps/web/src/domains/creator/raster-imaging/studio-patchmatch-inpaint-and-freqsep.ts",
       ],
       honestLimit: t(
         "초대형 다중 레이어 스튜디오 사진 리터칭 액션 자동화는 Photoshop 액션 생태계가 더 익숙한 사용자가 많습니다.",
@@ -326,8 +326,8 @@ export const BENCHMARK_FILTERS_DATASET: BenchmarkDataset = {
         "Restores unwanted elements using 5×5 nearest-neighbor field search and pyramid voting with zero cloud fees.",
       ),
       evidencePaths: [
-        "apps/web/src/domains/creator/imaging-pro/studio-patchmatch-inpaint-and-freqsep.ts",
-        "apps/web/src/domains/creator/imaging-pro/studio-patchmatch-pyramid-ops.ts",
+        "apps/web/src/domains/creator/raster-imaging/studio-patchmatch-inpaint-and-freqsep.ts",
+        "apps/web/src/domains/creator/raster-imaging/studio-patchmatch-pyramid-ops.ts",
       ],
       honestLimit: t(
         "없는 사물을 새로 그려 넣는 생성형 채우기(Generative Fill)와 달리 주변 텍스처 복원 전용이며, 의미 생성은 Photoshop Firefly가 우위입니다.",
@@ -357,9 +357,9 @@ export const BENCHMARK_FILTERS_DATASET: BenchmarkDataset = {
         "Displacement-field push/bloat/pinch/twirl kernels and dedicated Liquify panel refine character proportions fast.",
       ),
       evidencePaths: [
-        "apps/web/src/domains/creator/studio-mesh-warp-liquify.ts",
-        "apps/web/src/domains/creator/filter/studio-photoshop-liquify-harmonize.ts",
-        "apps/web/src/domains/creator/StudioLiquifyPanel.tsx",
+        "apps/web/src/domains/creator/workspace/mesh-warp-liquify.ts",
+        "apps/web/src/domains/creator/filter/studio-raster-liquify-harmonize.ts",
+        "apps/web/src/domains/creator/filter/StudioLiquifyPanel.tsx",
       ],
       honestLimit: t(
         "Photoshop의 얼굴 부위 자동 인식(Face-Aware Liquify 슬라이더)은 아직 미제공이며 직접 브러시로 조작합니다.",
@@ -390,7 +390,7 @@ export const BENCHMARK_FILTERS_DATASET: BenchmarkDataset = {
       ),
       evidencePaths: [
         "apps/web/src/domains/creator/render/studio-webgpu-transform-warp-math.ts",
-        "apps/web/src/domains/creator/StudioPuppetWarpOverlay.tsx",
+        "apps/web/src/domains/creator/workspace/StudioPuppetWarpOverlay.tsx",
       ],
       honestLimit: t(
         "복잡한 인체 실루엣 자동 삼각화 메시는 Photoshop 퍼펫 워프의 핀 회전/깊이 정렬이 더 성숙합니다.",
@@ -451,7 +451,7 @@ export const BENCHMARK_FILTERS_DATASET: BenchmarkDataset = {
         "Dedicated grain engine and noise/chromatic gallery modules add analog finishing texture immediately.",
       ),
       evidencePaths: [
-        "apps/web/src/domains/creator/studio-grain.ts",
+        "apps/web/src/domains/creator/workspace/grain.ts",
         "apps/web/src/domains/creator/filter/gallery/studio-filter-gallery-noise.ts",
       ],
       honestLimit: t(
@@ -482,7 +482,7 @@ export const BENCHMARK_FILTERS_DATASET: BenchmarkDataset = {
         "Threshold-based additive bloom and light decor modules pair cleanly with non-destructive workflows.",
       ),
       evidencePaths: [
-        "apps/web/src/domains/creator/studio-glow.ts",
+        "apps/web/src/domains/creator/workspace/glow.ts",
         "apps/web/src/domains/creator/filter/gallery/studio-filter-gallery-light-decor.ts",
       ],
       honestLimit: t(
@@ -514,8 +514,8 @@ export const BENCHMARK_FILTERS_DATASET: BenchmarkDataset = {
       ),
       evidencePaths: [
         "apps/web/src/domains/creator/drawing/studio-gradient-map.ts",
-        "apps/web/src/domains/creator/StudioCurvePanel.tsx",
-        "apps/web/src/domains/creator/StudioColorBalancePanel.tsx",
+        "apps/web/src/domains/creator/workspace/StudioCurvePanel.tsx",
+        "apps/web/src/domains/creator/color/StudioColorBalancePanel.tsx",
       ],
       honestLimit: t(
         "CSP Assets에서 원클릭으로 내려받는 수천 종 웹툰 작가 공유 그라디언트 세트 생태계는 CSP가 훨씬 큽니다.",
@@ -546,7 +546,7 @@ export const BENCHMARK_FILTERS_DATASET: BenchmarkDataset = {
       ),
       evidencePaths: [
         "apps/web/src/domains/creator/contracts/studio-smart-filter-stack-contract.ts",
-        "apps/web/src/domains/creator/studio-smart-filter-mutation.ts",
+        "apps/web/src/domains/creator/workspace/smart-filter-mutation.ts",
         "apps/web/src/domains/creator/filter/studio-filter-mask.ts",
       ],
       honestLimit: t(
@@ -577,7 +577,7 @@ export const BENCHMARK_FILTERS_DATASET: BenchmarkDataset = {
         "Combines GPU screentone generation, live masks and a tone-scrape brush for manga/comic shading.",
       ),
       evidencePaths: [
-        "apps/web/src/domains/creator/render/gpu-next/gpu-stylus-predict-and-screentone.ts",
+        "apps/web/src/domains/creator/render/gpu-acceleration/gpu-stylus-predict-and-screentone.ts",
         "apps/web/src/domains/creator/screentone/studio-screentone-live-mask.ts",
         "apps/web/src/domains/creator/screentone/studio-screentone-scrape-brush.ts",
       ],

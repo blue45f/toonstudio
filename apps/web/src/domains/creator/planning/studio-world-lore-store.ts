@@ -9,7 +9,7 @@
  * 빈 프로젝트는 예시를 자동으로 심지 않는다 — 예시는 사용자가 "예시로 시작하기"를
  * 눌렀을 때만 들어간다. ensure 는 빈 상태를 돌려줄 뿐이다.
  */
-import type { StudioProjectDiagnosticSourceStorage } from "../studio-project-diagnostic-source-store";
+import type { StudioProjectDiagnosticSourceStorage } from "../project/project-diagnostic-source-store";
 import {
   STUDIO_LORE_ENTRY_KINDS,
   STUDIO_LORE_ENTRY_STATUSES,

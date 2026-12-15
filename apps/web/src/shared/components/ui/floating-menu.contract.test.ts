@@ -7,7 +7,7 @@ const sitewideCss = readFileSync(new URL("../../../app/styles/sitewide-visual-ux
 const backToTop = readFileSync(new URL("../back-to-top.tsx", import.meta.url), "utf8");
 const floatingControls = readFileSync(new URL("../FloatingControls.tsx", import.meta.url), "utf8");
 const modeSwitch = readFileSync(
-  new URL("../../../domains/creator/StudioModeSwitchFloatingButton.tsx", import.meta.url),
+  new URL("../../../domains/creator/workspace/StudioModeSwitchFloatingButton.tsx", import.meta.url),
   "utf8",
 );
 

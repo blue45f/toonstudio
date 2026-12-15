@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   STUDIO_ADJUSTMENT_ENGINE_IDS,
   studioAdjustmentDefaultParams,
-} from "../studio-adjustment-stack";
+} from "../filter/adjustment-stack";
 import {
   STUDIO_EFFECT_RECIPES,
   applyStudioEffectRecipe,
@@ -11,7 +11,7 @@ import {
   duplicateStudioEffectEntry,
   resetStudioEffectEntry,
   searchStudioEffectRecipes,
-} from "../studio-effects-workspace";
+} from "../workspace/effects-workspace";
 
 describe("studio-effects-workspace", () => {
   it("keeps every curated recipe renderer-backed, uniquely named and non-empty", () => {

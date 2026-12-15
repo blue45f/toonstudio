@@ -9,12 +9,12 @@ import {
 import { tryAdaptStudioBg3dRuntimeToDocument } from "./studio-bg3d-scene-runtime";
 import { studioBg3dSharedStageEditorSessionIdentity } from "./studio-bg3d-shared-stage-editor-session";
 
-import type { BgCustomModelInstance } from "../studio-background-3d-model";
+import type { BgCustomModelInstance } from "../workspace/background-3d-model";
 import type { BgPrimitive } from "../studio-background-3d-primitives";
 import type {
   STUDIO_SHARED_3D_MAX_CHARACTERS, StudioShared3dCharacterSource, StudioShared3dCharacterStageTransform, StudioShared3dSceneSession,
-} from "../studio-shared-3d-scene-bridge";
-import { parseStudioShared3dCharacterStageTransform, studioShared3dCharacterStageTransformHash } from "../studio-shared-3d-scene-runtime";
+} from "../workspace/shared-3d-scene-bridge";
+import { parseStudioShared3dCharacterStageTransform, studioShared3dCharacterStageTransformHash } from "../workspace/shared-3d-scene-runtime";
 
 import { hasTemporaryStudioModels } from "./studio-bg3d-session-model-storage";
 

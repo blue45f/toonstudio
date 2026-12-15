@@ -10,7 +10,7 @@ import {
   studioAdjustmentDefaultParams,
   studioAdjustmentOperationToFilterFields,
   type StudioAdjustmentEngineId,
-} from "../studio-adjustment-stack";
+} from "./adjustment-stack";
 
 const COMPOSITE_ENGINES = [
   "surface-blur",

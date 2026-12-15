@@ -5,7 +5,7 @@ import {
   dropIndicatorFor,
   dropSlotToReorderTarget,
   isNoopDropSlot,
-} from "../studio-page-dnd";
+} from "../project/page-dnd";
 
 /**
  * 하단 페이지 스트립(가로 필름스트립)의 끌어서 순서 바꾸기.

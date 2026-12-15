@@ -45,7 +45,7 @@
 
 이번 변경이 실행하는 workflow들의 실제 run 입력을 추가 조사해 5개 workflow에서
 12개 이동 전 경로를 확인했다. CC0 장면 선택, 문서 저장 범위·프로젝트 읽기,
-이어서 작업하기와 마감 품질 시험을 각각 현재 scene3d/live/export/lettering/
+이어서 작업하기와 마감 품질 시험을 각각 현재 scene-3d/core-runtime/live/export/lettering/
 studio-cuttoon-editor 경로로 연결한다. Vitest가 여러 입력 중 없는 파일만 조용히
 건너뛰는 경우에도 원래 시험이 실제로 수집되게 한다. 마감 품질의 이동한 glob도
 현재 경로에 연결하며 root에 남은 통합 시험 범위는 유지한다.

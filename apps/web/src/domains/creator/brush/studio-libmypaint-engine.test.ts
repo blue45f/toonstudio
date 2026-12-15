@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   DEFAULT_MYPAINT_BRUSH_SETTINGS,
   StudioLibmypaintEngine,
-} from "../studio-libmypaint-engine";
+} from "../workspace/libmypaint-engine";
 
 describe("StudioLibmypaintEngine", () => {
   it("initializes with default MyPaint brush settings", () => {

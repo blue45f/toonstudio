@@ -45,7 +45,7 @@ export interface UseStudioCharmLibraryResult {
 const EMPTY_LIBRARY: readonly StudioCharmLibraryAsset[] = Object.freeze([]);
 
 async function readLibraryReadOnly(): Promise<readonly StudioCharmLibraryAsset[]> {
-  const library = await import("../studio-asset-library");
+  const library = await import("../assets/asset-library");
   return library.listAssetsReadOnly();
 }
 

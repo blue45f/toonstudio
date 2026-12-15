@@ -7,7 +7,7 @@ import {
   REMOTION_CODE_RECIPES,
   TECH_ARCHITECTURE_CARDS,
   probeBrowserNextGenWebApis,
-} from "./nextgen-tech-showcase-data";
+} from "./modern-tech-showcase-data";
 import {
   buildTechShowcaseCsv,
   parseTechShowcaseRecipeParam,

@@ -4,7 +4,7 @@ import {
   StudioCrdtRecoverySqlCapacityError,
   openStudioLocalDatabase,
   requireStudioCrdtRecoveryDatabase,
-} from "../studio-local-database";
+} from "../workspace/local-database";
 
 import {
   STUDIO_CRDT_PROTOCOL_VERSION,
@@ -22,7 +22,7 @@ import type {
   StudioLocalDatabase,
   StudioSqliteApiHandle,
   StudioSqliteDatabaseHandle,
-} from "../studio-local-database";
+} from "../workspace/local-database";
 
 let sqlite3: StudioSqliteApiHandle;
 const opened: StudioLocalDatabase[] = [];

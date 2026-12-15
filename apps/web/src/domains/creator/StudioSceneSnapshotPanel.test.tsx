@@ -13,12 +13,12 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   createStudioSceneSnapshot,
   StudioSceneSnapshotLibraryError,
-} from "./studio-scene-snapshot-library";
+} from "./workspace/scene-snapshot-library";
 import { StudioSceneSnapshotPanel } from "./StudioSceneSnapshotPanel";
 
 import type { El } from "./studio-element-model";
-import type { PageState } from "./studio-page-state";
-import type { StudioSceneSnapshot } from "./studio-scene-snapshot-library";
+import type { PageState } from "./project/page-state";
+import type { StudioSceneSnapshot } from "./workspace/scene-snapshot-library";
 import type { StudioSceneSnapshotRepository } from "./StudioSceneSnapshotPanel";
 
 function pageFixture(): PageState {

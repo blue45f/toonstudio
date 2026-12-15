@@ -2,9 +2,9 @@ import { describe, expect, it } from "vitest";
 
 import { inspectStudioFinishQuality } from "../studio-finish-quality";
 
-import type { StudioCommentsDocument } from "../studio-comments";
+import type { StudioCommentsDocument } from "../review/comments";
 import type { El } from "../studio-element-model";
-import type { PageState } from "../studio-page-state";
+import type { PageState } from "../project/page-state";
 
 function page(
   id: string,

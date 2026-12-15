@@ -2,12 +2,12 @@
 import { act, cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { StudioWorkspaceInbox } from "./StudioWorkspaceInbox";
-import { createEmptyProductionWorkspace } from "../studio-production/studio-production-workspace-runtime";
+import { createEmptyProductionWorkspace } from "../production-workflow/studio-production-workspace-runtime";
 
 const f = vi.hoisted(() => ({ actor: "host", revision: 1, listeners: new Set<() => void>(), load: vi.fn(), reviews: vi.fn() }));
 vi.mock("@/domains/auth/public/session/auth-session-store", () => ({ useSession: () => ({ data: { user: { id: f.actor } }, ready: true }) }));
 vi.mock("@/domains/auth/public/session/auth-session-state", () => ({ getAuthSessionRevision: () => f.revision, getAuthUserId: () => f.actor, listeners: f.listeners }));
-vi.mock("../studio-production/studio-production-server-client", () => ({ loadStudioServerProductionWorkspace: f.load }));
+vi.mock("../production-workflow/studio-production-server-client", () => ({ loadStudioServerProductionWorkspace: f.load }));
 vi.mock("../virtual-space/studio-virtual-space-review-invitation", () => ({ listStudioVirtualSpaceReviewSubjects: f.reviews, studioVirtualSpaceReviewHref: () => "/review-fixture" }));
 vi.mock("../handoff-envelope/StudioHandoffEnvelope", () => ({ StudioHandoffEnvelopeInbox: () => <div>Separate handoff boundary</div> }));
 vi.mock("@/shared/navigation/router-link", () => ({ default: ({ href, children }: { href: string; children: React.ReactNode }) => <a href={href}>{children}</a> }));

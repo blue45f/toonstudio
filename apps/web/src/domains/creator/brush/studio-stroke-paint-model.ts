@@ -1,4 +1,4 @@
-import { resolveStudioBrushRenderFamily } from "../studio-brush";
+import { resolveStudioBrushRenderFamily } from "./brush";
 
 import { isStudioBrushEraserAliasId } from "./studio-brush-alias-profile";
 import { resolveStudioCapturedBrushDynamicsPresetId } from "./studio-brush-dynamics";

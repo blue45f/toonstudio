@@ -31,7 +31,7 @@ import {
   studioOilPaintBodyForBrush,
   studioOilTipProfileForBrush,
   type FxOilDab,
-} from "../studio-fx-brush";
+} from "../workspace/fx-brush";
 
 import {
   StudioOilRibbonCarrierPlanner,

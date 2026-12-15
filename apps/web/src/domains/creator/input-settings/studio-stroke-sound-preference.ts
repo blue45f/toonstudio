@@ -2,7 +2,7 @@
  * 필기음(획 마찰음) 선택을 기기에 기억한다. 처음 쓰는 사람은 꺼진 상태(무음)로 시작한다.
  * 소리 엔진(`studio-live-stroke-foley-bridge`)은 저장소를 직접 만지지 않고 이 모듈만 거친다.
  */
-import type { StudioFoleyPresetId } from "../vibrant-studio-fx/studio-procedural-foley-audio";
+import type { StudioFoleyPresetId } from "../audio/foley-friction-profiles/studio-procedural-foley-audio";
 
 export const STUDIO_STROKE_SOUND_STORAGE_KEY = "toonstudio-studio-stroke-sound";
 export const DEFAULT_STUDIO_STROKE_SOUND_PRESET: StudioFoleyPresetId = "silent-focus";

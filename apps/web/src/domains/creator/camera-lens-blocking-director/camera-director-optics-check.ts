@@ -2,11 +2,11 @@
  * 카메라 연출 광학·관절·조명·역경직 점검 지연 번들 헬퍼.
  * - 단일 동적 청크로 연출 광학 점검 모듈 5종을 묶어 로드한다.
  */
-import * as jointGuard from "../wasm64-wave7-sovereign";
-import * as shakeQa from "../wasm64-wave28-panel-composition-motion-qa";
-import * as propLock from "../wasm64-wave48-perspective-proportion-lock";
-import * as lightDir from "../wasm64-wave57-kinematic-tension-lighting-director";
-import * as camDir from "../wasm64-wave58-virtual-narrative-camera-director";
+import * as jointGuard from "../wasm64/joint-perspective-stylus-bvh";
+import * as shakeQa from "../wasm64/panel-symmetry-camera-shake-dedup";
+import * as propLock from "../wasm64/perspective-proportion-lock";
+import * as lightDir from "../wasm64/kinematic-tension-lighting-director";
+import * as camDir from "../wasm64/virtual-narrative-camera-director";
 
 export interface DirectorOpticsCheckInput {
   readonly dutchTensionScore: number;

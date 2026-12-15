@@ -1,25 +1,25 @@
 import "../../src/app/styles/globals.css";
 import { createRoot } from "react-dom/client";
 
-import { runScene3dSpecialistInWorker } from "../../src/domains/creator/scene3d/specialists/specialist-client";
-import { createSpecialistFixture } from "../../src/domains/creator/scene3d/specialists/specialist-fixtures";
+import { runScene3dSpecialistInWorker } from "../../src/domains/creator/scene-3d/core-runtime/specialists/specialist-client";
+import { createSpecialistFixture } from "../../src/domains/creator/scene-3d/core-runtime/specialists/specialist-fixtures";
 import {
   SpecialistJobQueue,
   scene3dSpecialistJobQueue,
-} from "../../src/domains/creator/scene3d/specialists/specialist-job-queue";
+} from "../../src/domains/creator/scene-3d/core-runtime/specialists/specialist-job-queue";
 import {
   clearProductSpecialistRecipeReuseCache,
   getProductSpecialistRecipeReuseCache,
   SpecialistRecipeReuseCache,
-} from "../../src/domains/creator/scene3d/specialists/specialist-recipe-reuse";
-import { createTexturedSpecialistFixture } from "../../src/domains/creator/scene3d/specialists/specialist-texture-fixtures";
-import { StudioScene3dAssetToolsPanel } from "../../src/domains/creator/scene3d/specialists/StudioScene3dAssetToolsPanel";
+} from "../../src/domains/creator/scene-3d/core-runtime/specialists/specialist-recipe-reuse";
+import { createTexturedSpecialistFixture } from "../../src/domains/creator/scene-3d/core-runtime/specialists/specialist-texture-fixtures";
+import { StudioScene3dAssetToolsPanel } from "../../src/domains/creator/scene-3d/core-runtime/specialists/StudioScene3dAssetToolsPanel";
 
 import type {
   SpecialistOptions,
   SpecialistResult,
-} from "../../src/domains/creator/scene3d/specialists/specialist-contract";
-import type { SpecialistJobProgress } from "../../src/domains/creator/scene3d/specialists/specialist-job-progress";
+} from "../../src/domains/creator/scene-3d/core-runtime/specialists/specialist-contract";
+import type { SpecialistJobProgress } from "../../src/domains/creator/scene-3d/core-runtime/specialists/specialist-job-progress";
 
 declare global {
   interface Window {

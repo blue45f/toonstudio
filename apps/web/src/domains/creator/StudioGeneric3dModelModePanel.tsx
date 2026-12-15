@@ -15,7 +15,7 @@ import {
   getStudioGeneric3dCapability,
   type StudioGeneric3dClassification,
   type StudioGeneric3dModelManifest,
-} from "./studio-generic-3d-model-mode";
+} from "./workspace/generic-3d-model-mode";
 import {
   resolveStudioGeneric3dAdmissionMessage,
   resolveStudioGeneric3dCapabilityDetail,
@@ -25,7 +25,7 @@ import {
   resolveStudioGeneric3dRigLabel,
 } from "./status-i18n/studio-producer-error-i18n-generic3d";
 
-import type { StudioGeneric3dPoseProxy } from "./studio-generic-3d-pose-proxy";
+import type { StudioGeneric3dPoseProxy } from "./workspace/generic-3d-pose-proxy";
 
 export type StudioGeneric3dControlMode = "root" | "parts" | "pose";
 

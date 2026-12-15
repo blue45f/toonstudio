@@ -1,4 +1,4 @@
-import { parseStudioWorkspaceRoute, type StudioWorkspaceLocationInput } from "../studio-workspace-route";
+import { parseStudioWorkspaceRoute, type StudioWorkspaceLocationInput } from "../project/workspace-route";
 import type { StudioWorkspaceLoadSource, StudioWorkspaceState } from "../studio-workspaces";
 
 export interface StudioDrawingClarityBaseline {

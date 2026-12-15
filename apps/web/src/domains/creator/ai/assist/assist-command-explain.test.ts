@@ -11,7 +11,7 @@ import {
 
 import type { AiCommandCandidate } from "./assist-command-plan";
 import type { StudioCommandCatalogEntry } from "../../studio-command-catalog";
-import type { StudioCommandExecutionBinding } from "../../studio-command-execution-registry";
+import type { StudioCommandExecutionBinding } from "../../hardware/command-execution-registry";
 
 const KNOWLEDGE: AiCommandCandidate[] = [
   { commandId: "view.zoom-fit", label: "화면에 맞추기", description: "캔버스를 창에 맞춰요", aliases: ["Fit on Screen"], shortcut: "⌘0", executable: true, disabled: false },

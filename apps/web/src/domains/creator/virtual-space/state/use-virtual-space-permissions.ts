@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 
-import type { StudioTeamRole } from "../../studio-team-client";
+import type { StudioTeamRole } from "../../workspace/team-client";
 import type { StudioLiveDirectPort } from "../../live/studio-live-direct-port";
 
 export const VIRTUAL_SPACE_ROLES = [

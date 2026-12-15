@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import type { StudioWorkSession, StudioWorkSessionResult } from "@toonstudio/studio-project-model/work-session";
 import { getAuthSessionRevision, listeners } from "@/domains/auth/public/session/auth-session-state";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
-import { loadStudioServerProductionWorkspace } from "../studio-production/studio-production-server-client";
+import { loadStudioServerProductionWorkspace } from "../production-workflow/studio-production-server-client";
 import { studioHandoffClient } from "../handoff-envelope/studio-handoff-envelope-client";
 import { listStudioVirtualSpaceReviewHistory } from "../virtual-space/studio-virtual-space-review-invitation";
 import type { StudioWorkSessionController } from "./studio-work-session-controller";

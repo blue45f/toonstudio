@@ -6,7 +6,7 @@ import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-co
 import Link from "@/shared/navigation/router-link";
 
 import type { StudioSaveProfile } from "../save-first/studio-save-profile";
-import type { StudioProjectLibraryEntry } from "../studio-project-library-store";
+import type { StudioProjectLibraryEntry } from "../project/project-library-store";
 import { StudioProjectCardThumbnail } from "./StudioProjectCardThumbnail";
 import { studioProjectLibraryDateLabel, studioProjectLibraryTypeLabel } from "./studio-project-library-management-model";
 

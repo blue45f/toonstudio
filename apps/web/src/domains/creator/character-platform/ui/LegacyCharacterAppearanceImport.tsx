@@ -8,7 +8,7 @@ import { LegacyCharacterPaintRecovery } from "./LegacyCharacterPaintRecovery";
 
 import type { LegacyOriginal } from "../presets/legacy-character-originals";
 
-import type { CharacterSlotCatalog } from "../../character-shaper/character-shaper-contract";
+import type { CharacterSlotCatalog } from "../sculpt-workspace/character-sculpt-contract";
 import type { LegacyAppearance } from "../presets/legacy-character-appearance";
 
 interface Props {

@@ -17,7 +17,7 @@ import {
   STUDIO_FLAT_NIB_RIBBON_MAX_STATIONS,
   STUDIO_FLAT_NIB_RIBBON_CARRIER_VERSION,
   type StudioFlatNibRibbonSourceMark,
-} from "../studio-flat-nib-ribbon-carrier";
+} from "../workspace/flat-nib-ribbon-carrier";
 
 const ELIGIBLE = [
   "line-block",

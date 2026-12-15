@@ -36,8 +36,8 @@ import {
   screentoneDotsForStroke,
   type CalligraphyStylusInput,
   type StudioBrushRenderFamily,
-} from "../studio-brush";
-import { planStudioCausalInk } from "../studio-causal-ink";
+} from "../brush/brush";
+import { planStudioCausalInk } from "../workspace/causal-ink";
 import {
   FX_OIL_DAB_CAP,
   FX_PASTEL_DAB_CAP,
@@ -56,25 +56,25 @@ import {
   resolveStudioFxBrushTapPressureResponse,
   resolveStudioFxPressurePassResponse,
   studioLuminousCoreColor,
-} from "../studio-fx-brush";
+} from "../workspace/fx-brush";
 import {
   planStudioHighlighterWashRibbon,
   resolveStudioHighlighterWashBrushId,
   studioHighlighterWashDetailPathData,
   studioHighlighterWashPlanPathData,
-} from "../studio-highlighter-wash-ribbon";
-import { STUDIO_MATERIAL_PRESSURE_MODEL_CANONICAL_V1 } from "../studio-material-pressure-model";
+} from "../workspace/highlighter-wash-ribbon";
+import { STUDIO_MATERIAL_PRESSURE_MODEL_CANONICAL_V1 } from "../brush/material-pressure-model";
 import {
   buildStudioPerfectFreehandPathData,
   loadStudioPerfectFreehandStroker,
   peekStudioPerfectFreehandStroker,
   resolveStudioPerfectFreehandProfile,
-} from "../studio-perfect-freehand";
+} from "../workspace/perfect-freehand";
 import {
   planStudioRetainedMediaPressureCurve,
   resolveStudioRetainedMediaPressureProfileId,
-} from "../studio-retained-media-pressure";
-import { planStudioRetainedMediaRibbon } from "../studio-retained-media-ribbon";
+} from "../workspace/retained-media-pressure";
+import { planStudioRetainedMediaRibbon } from "../workspace/retained-media-ribbon";
 
 import {
   circularDabsToCompoundPathD,

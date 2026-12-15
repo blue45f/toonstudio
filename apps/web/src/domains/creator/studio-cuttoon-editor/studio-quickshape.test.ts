@@ -9,7 +9,7 @@ import {
   QUICKSHAPE_LOCK_HOLD_MS,
   regularizeQuickShapePoints,
   trimQuickShapeDwellTail,
-} from "../studio-quickshape";
+} from "../workspace/quickshape";
 
 // ---------------------------------------------------------------------------
 // 결정적 손그림 픽스처 생성기 — studio-node-edit.test.ts 의 straightLinePoints 관례를 따른다.

@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   createStudioShared3dSceneSession,
-} from "../studio-shared-3d-scene-bridge";
+} from "../workspace/shared-3d-scene-bridge";
 import {
   DEFAULT_VRM_PROP_RIG_METRICS,
   type VrmPropMetricBone,

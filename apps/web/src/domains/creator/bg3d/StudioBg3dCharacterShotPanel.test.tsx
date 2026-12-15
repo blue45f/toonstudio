@@ -3,8 +3,8 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { StudioBg3dCharacterShotPanel } from "./StudioBg3dCharacterShotPanel";
-import { StudioBg3dShaperCharacterStudioPanel } from "./StudioBg3dShaperCharacterStudioPanel";
-import { StudioBg3dProSuiteRuntimeContext, type StudioBg3dProductionBatchRuntime, type StudioBg3dProSuiteRuntimeValue } from "./studio-bg3d-pro-suite-runtime-context";
+import { StudioBg3dShaperCharacterStudioPanel } from "./StudioBg3dSculptCharacterStudioPanel";
+import { StudioBg3dProSuiteRuntimeContext, type StudioBg3dProductionBatchRuntime, type StudioBg3dProSuiteRuntimeValue } from "./studio-bg3d-suite-runtime-context";
 
 function createBatch(overrides: Partial<StudioBg3dProductionBatchRuntime> = {}): StudioBg3dProductionBatchRuntime {
   return {

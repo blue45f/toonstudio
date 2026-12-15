@@ -20,7 +20,7 @@ import {
   planCropApply,
   updateCropDrag,
   type CropRect,
-} from "../studio-crop";
+} from "../selection/crop";
 
 /** 표시 비율(w/h) — rect 가 frameAspect 요소 위에서 화면에 보이는 비율. */
 function displayRatio(rect: CropRect, frameAspect: number): number {

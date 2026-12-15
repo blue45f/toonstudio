@@ -1,7 +1,7 @@
-import { studioLiveTransformDraftReceipt } from "../studio-live-transform-draft-store";
+import { studioLiveTransformDraftReceipt } from "../live/live-transform-draft-store";
 
 import type { DrawEl, El } from "../studio-element-model";
-import type { StudioLiveTransformDraftSnapshot } from "../studio-live-transform-draft-store";
+import type { StudioLiveTransformDraftSnapshot } from "../live/live-transform-draft-store";
 
 export interface StudioSkiaLiveTransformProjection {
   readonly elements: readonly El[];

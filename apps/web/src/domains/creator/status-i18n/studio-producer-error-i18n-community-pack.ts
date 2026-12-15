@@ -20,7 +20,7 @@ import type {
   StudioCommunityPackMigrationReason,
   StudioCommunityPackReasonCode,
   StudioCommunityPackThrowCode,
-} from "../studio-community-pack-legacy-migration-error";
+} from "../workspace/community-pack-legacy-migration-error";
 
 function resolveProducerError(
   key: string,

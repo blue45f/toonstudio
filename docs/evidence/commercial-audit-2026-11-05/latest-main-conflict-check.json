@@ -23,7 +23,7 @@
     "apps/web/src/domains/creator/studio-shell/studio-shell-default-safe-viewport.test.ts",
     "apps/web/src/domains/creator/studio-shell/studio-shell-default-safe-viewport.ts",
     "apps/web/src/domains/creator/studio-shell/use-studio-floating-surface-layout.test.tsx",
-    "apps/web/src/domains/creator/use-studio-floating-surface-layout.ts",
+    "apps/web/src/domains/creator/inspector/use-studio-floating-surface-layout.ts",
     "apps/web/src/domains/legal/technology/engineering-atlas-open-data-oss.ts",
     "apps/web/src/domains/legal/technology/engineering-atlas-platform-ops-safety.ts",
     "apps/web/src/domains/legal/technology/engineering-library-guide-areas-b-build.ts",

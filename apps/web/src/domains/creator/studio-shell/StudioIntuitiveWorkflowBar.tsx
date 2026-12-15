@@ -26,7 +26,7 @@ import {
   getStudioWasmDrawingToolsTelemetry,
   subscribeStudioWasmDrawingToolsTelemetry,
   type StudioWasmDrawingToolsTelemetry,
-} from "../wasm64-runtime-bridge/studio-wasm64-drawing-tools-bridge";
+} from "../wasm64/runtime-bridge/studio-wasm64-drawing-tools-bridge";
 
 import {
   STUDIO_QUICK_INTENT_CHIPS,

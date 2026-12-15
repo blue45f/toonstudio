@@ -11,7 +11,7 @@
  *    동일한 선분 계획을 반환해 720px 콘티 SVG 프리뷰·Konva 2D 캔버스·WebGPU/SVG 내보내기 간 기하 정합을 보장한다.
  * 4) 스토리 에디터에서 1클릭으로 컷 프레임별 비충돌 집중선·스피드선을 프레임 직후(말풍선 아래 z-order)에 배치한다.
  */
-import { isEffectivelyLocked } from "../studio-layers";
+import { isEffectivelyLocked } from "../layer/layers";
 import {
   planStudioFocusLineSegments,
   planStudioSpeedLineSegments,

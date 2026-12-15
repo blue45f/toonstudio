@@ -19,7 +19,7 @@ import {
   type StudioScenePoint,
   type StudioSceneSelectableOverlay,
   type StudioSceneViewportMetrics,
-} from "../studio-scene-provider";
+} from "../workspace/scene-provider";
 
 export const STUDIO_NATIVE_SCENE_OVERLAY_CANVAS_MARKER =
   "dedicated-native-canvas2d-overlay" as const;

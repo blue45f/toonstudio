@@ -7,7 +7,7 @@ const gate = readFileSync(
   "utf8",
 );
 const storage = readFileSync(
-  new URL("../domains/creator/studio-beta-notice-storage.ts", import.meta.url),
+  new URL("../domains/creator/workspace/beta-notice-storage.ts", import.meta.url),
   "utf8",
 );
 const bubble = readFileSync(

@@ -21,11 +21,11 @@ import {
   type StudioSceneStructureProvider,
 } from "./studio-scene-provider";
 
-import type { Studio2dAssetMetadata } from "../studio-2d-asset-quality";
-import type { CharacterAsset } from "../studio-characters";
+import type { Studio2dAssetMetadata } from "../workspace/studio-2d-asset-quality";
+import type { CharacterAsset } from "../contracts/character-model";
 import type { StudioRasterAsset } from "../render/studio-raster-assets";
-import type { StudioAsset } from "../studio-asset-library";
-import type { StudioUnifiedAssetItem } from "../studio-unified-asset-catalog";
+import type { StudioAsset } from "../assets/asset-library";
+import type { StudioUnifiedAssetItem } from "../workspace/unified-asset-catalog";
 
 // ---------------------------------------------------------------------------
 // 슬롯 계약 정규화

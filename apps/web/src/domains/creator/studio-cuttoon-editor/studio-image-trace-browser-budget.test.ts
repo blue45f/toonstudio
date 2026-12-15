@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { PathVerbIR } from "@toonstudio/studio-project-model";
 import type { ImageEl } from "../studio-element-model";
 import * as traceCore from "../studio-image-trace";
-import { traceStudioRasterImageViaWorker } from "../studio-image-trace-browser";
+import { traceStudioRasterImageViaWorker } from "../workspace/image-trace-browser";
 
 const cv = vi.hoisted(() => ({ path: vi.fn<() => Promise<{ path: { verbs: PathVerbIR[] }; contourCount: number; holeCount: number }>>() }));
 vi.mock("../studio-opencv-selection", () => ({ maskToPathIR: cv.path }));

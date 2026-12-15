@@ -15,7 +15,7 @@ import {
   saveStudioReviewCheckpoint,
   subscribeStudioReviewHistorySync,
   type StudioReviewHistoryDocument,
-} from "../studio-review-history-store";
+} from "../review/review-history-store";
 import {
   formatCutPinTargetId,
   permissionsForStudioReviewRole,
@@ -28,7 +28,7 @@ import {
   SYNTHETIC_STUDIO_REVIEW_CUTS,
   type StudioReviewPinCoordinate,
   type StudioReviewSession,
-} from "../studio-review-workflow";
+} from "../review/review-workflow";
 import {
   planIdempotentStudioThreadSubmission,
   type CommentRetryAttempt,

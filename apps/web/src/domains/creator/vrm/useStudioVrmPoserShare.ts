@@ -5,12 +5,12 @@
 import { waitForStudioVrmGripSettlement } from "./studio-vrm-grip-settlement";
 import {
   confirmStudioDestructiveAction,
-} from "../studio-destructive-action-preview";
+} from "../workspace/destructive-action-preview";
 import {
   studioSharePoseConsentRequest,
   studioVrmPoseShareUseContextConsentRequest,
   type StudioVrmPoseShareUseContextDisclosure,
-} from "../studio-destructive-command-catalog";
+} from "../workspace/destructive-command-catalog";
 
 import {
   readStudioVrmAssetLicenseAuthority,

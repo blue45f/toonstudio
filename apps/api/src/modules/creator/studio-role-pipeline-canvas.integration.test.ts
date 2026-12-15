@@ -300,7 +300,7 @@ describe.skipIf(!url || !browserOrigin)("실제 Canvas와 제한 PostgreSQL runt
       await page.goto(browserOrigin + "/studio/work/" + f.workId + "/canvas", { waitUntil: "domcontentloaded", timeout: 120_000 });
       await expect.poll(() => proof.synced, { timeout: 120_000 }).toBe(true);
       await page.getByText("변경 동기화 완료", { exact: true }).first().waitFor({ timeout: 120_000 });
-      const sqlite = await page.evaluate(`(async () => { const runtime = await import("/src/domains/creator/studio-local-database-runtime.ts"); return await runtime.probeStudioLocalDatabaseRuntime(); })()`);
+      const sqlite = await page.evaluate(`(async () => { const runtime = await import("/src/domains/creator/workspace/local-database-runtime.ts"); return await runtime.probeStudioLocalDatabaseRuntime(); })()`);
       await writeFile(artifactDir + `/sqlite-runtime-${pages.length}.json`, JSON.stringify(sqlite));
       expect(sqlite).toEqual({ wasm: true, opfs: true });
       return page;

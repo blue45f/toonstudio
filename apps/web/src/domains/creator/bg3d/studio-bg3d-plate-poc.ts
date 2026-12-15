@@ -14,7 +14,7 @@
  * 현재값(baseline)은 main 실측이다:
  * - 에셋 카탈로그 `studio-bg3d-environment-catalog.ts`의
  *   `ts-bg3d-korean_convenience_store_night-v1` 항목 (byteSize·sha256·bounds·camera).
- * - 생성 스크립트 `scripts/blender/generate_environment_pack_v5.py`:
+ * - 생성 스크립트 `scripts/blender/generate_pbr_textured_environments.py`:
  *   임베드 텍스처 상한 128px(`TEXTURE_DIMENSION = 128`), 썸네일은 EEVEE 640×400,
  *   월드 배경 단색, Cycles 패스(beauty/depth/normal/AO) 자체가 파이프라인에 없음.
  */

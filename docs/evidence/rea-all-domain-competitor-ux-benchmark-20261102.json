@@ -48,8 +48,8 @@
           "workspace_preset": "photo-edit",
           "command_bar_role_recommendation": "color",
           "modules": [
-            "apps/web/src/domains/creator/creator-role-workspace-presets.ts",
-            "apps/web/src/domains/creator/studio-workspace-recommendation.ts",
+            "apps/web/src/domains/creator/workspace/creator-role-workspace-presets.ts",
+            "apps/web/src/domains/creator/project/workspace-recommendation.ts",
             "apps/web/src/domains/creator/studio-shell/StudioCompetitorCapabilityPanel.tsx"
           ]
         }
@@ -72,8 +72,8 @@
           "workspace_preset": "mobile-draw",
           "command_bar_role_recommendation": "line-art",
           "modules": [
-            "apps/web/src/domains/creator/creator-role-workspace-presets.ts",
-            "apps/web/src/domains/creator/studio-workspace-recommendation.ts"
+            "apps/web/src/domains/creator/workspace/creator-role-workspace-presets.ts",
+            "apps/web/src/domains/creator/project/workspace-recommendation.ts"
           ]
         }
       },
@@ -95,7 +95,7 @@
           "workspace_preset": "vector-design",
           "command_bar_role_recommendation": "storyboard",
           "modules": [
-            "apps/web/src/domains/creator/creator-role-workspace-presets.ts",
+            "apps/web/src/domains/creator/workspace/creator-role-workspace-presets.ts",
             "apps/web/src/domains/creator/studio-shell/StudioCompetitorCapabilityPanel.tsx"
           ]
         }
@@ -121,7 +121,7 @@
           "workspace_preset": "quick-sketch",
           "command_bar_role_recommendation": "planner",
           "modules": [
-            "apps/web/src/domains/creator/studio-workspace-recommendation.ts",
+            "apps/web/src/domains/creator/project/workspace-recommendation.ts",
             "apps/web/src/domains/creator/studio-shell/CreatorRoleOnboarding.tsx"
           ]
         }
@@ -144,7 +144,7 @@
           "workspace_preset": "pose-3d",
           "command_bar_role_recommendation": "three-d",
           "modules": [
-            "apps/web/src/domains/creator/creator-role-workspace-presets.ts",
+            "apps/web/src/domains/creator/workspace/creator-role-workspace-presets.ts",
             "apps/web/src/domains/creator/studio-shell/StudioCompetitorCapabilityPanel.tsx"
           ]
         }
@@ -167,8 +167,8 @@
           "workspace_preset": "pose-3d",
           "command_bar_role_recommendation": "background-assistant",
           "modules": [
-            "apps/web/src/domains/creator/creator-role-workspace-presets.ts",
-            "apps/web/src/domains/creator/studio-workspace-recommendation.ts"
+            "apps/web/src/domains/creator/workspace/creator-role-workspace-presets.ts",
+            "apps/web/src/domains/creator/project/workspace-recommendation.ts"
           ]
         }
       },
@@ -193,7 +193,7 @@
           "workspace_preset": "pose-3d",
           "command_bar_role_recommendation": "background",
           "modules": [
-            "apps/web/src/domains/creator/creator-role-workspace-presets.ts",
+            "apps/web/src/domains/creator/workspace/creator-role-workspace-presets.ts",
             "apps/web/src/domains/creator/studio-shell/StudioCompetitorCapabilityPanel.tsx"
           ]
         }
@@ -216,7 +216,7 @@
           "workspace_preset": "review",
           "command_bar_role_recommendation": "producer",
           "modules": [
-            "apps/web/src/domains/creator/creator-role-workspace-presets.ts",
+            "apps/web/src/domains/creator/workspace/creator-role-workspace-presets.ts",
             "apps/web/src/domains/creator/studio-shell/CreatorRoleOnboarding.tsx"
           ]
         }
@@ -239,7 +239,7 @@
           "workspace_preset": "animation",
           "command_bar_role_recommendation": "effect-assistant",
           "modules": [
-            "apps/web/src/domains/creator/creator-role-workspace-presets.ts",
+            "apps/web/src/domains/creator/workspace/creator-role-workspace-presets.ts",
             "apps/web/src/domains/creator/studio-shell/StudioCompetitorCapabilityPanel.tsx"
           ]
         }
@@ -262,8 +262,8 @@
           "workspace_preset": "storyboard",
           "command_bar_role_recommendation": "story",
           "modules": [
-            "apps/web/src/domains/creator/creator-role-workspace-presets.ts",
-            "apps/web/src/domains/creator/studio-workspace-recommendation.ts"
+            "apps/web/src/domains/creator/workspace/creator-role-workspace-presets.ts",
+            "apps/web/src/domains/creator/project/workspace-recommendation.ts"
           ]
         }
       }

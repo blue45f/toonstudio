@@ -28,7 +28,7 @@ import {
   type StudioFontFaceLike,
   type StudioFontSetLike,
 } from "../studio-custom-fonts";
-import { studioGoogleFontCssValue } from "../studio-google-fonts";
+import { studioGoogleFontCssValue } from "../workspace/google-fonts";
 
 // ── 픽스처 ──────────────────────────────────────────────────────────────
 

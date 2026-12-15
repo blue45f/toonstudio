@@ -8,7 +8,7 @@
  * characterIds 가 비어 있거나 전부 모르는 캐릭터면 아무것도 그리지 않는다.
  * 시트가 비어 있는 캐릭터만 있으면 "시트 쓰기" 유도 문구만 보여준다.
  */
-import type { StudioStoryBible } from "../studio-story-bible";
+import type { StudioStoryBible } from "./story-bible";
 import { r3c04StatusText } from "../studio-creator-workflow-status-i18n";
 import {
   characterSheetCitations,

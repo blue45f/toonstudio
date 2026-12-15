@@ -8,7 +8,7 @@ on:
       - apps/web/src/domains/community/**
       - apps/web/src/domains/creator/studio-cuttoon-editor/character-image-edits/**
       - apps/web/src/domains/creator/comic/StudioCharacterInlineQuickBar*
-      - apps/web/src/domains/creator/studio-project-file*
+      - apps/web/src/domains/creator/project/project-file*
       - apps/web/src/domains/creator/generative/creative-image-engine*
       - apps/web/src/domains/auth/public/session/**
       - apps/web/src/shared/ai/**
@@ -32,7 +32,7 @@ on:
       - apps/web/src/domains/creator/bg3d/StudioBg3dStoryCamera*
       - apps/web/src/domains/creator/bg3d/StudioBg3dEditorModal*
       - apps/web/src/domains/creator/bg3d/studio-bg3d-story-camera.ts
-      - apps/web/src/domains/creator/planning/plotr/StoryThreeDBlockingStrip.tsx
+      - apps/web/src/domains/creator/planning/story-beats/StoryThreeDBlockingStrip.tsx
       - apps/web/src/platform/education-client.ts
       - scripts/story-image-export-contrast.mjs
       - pnpm-lock.yaml

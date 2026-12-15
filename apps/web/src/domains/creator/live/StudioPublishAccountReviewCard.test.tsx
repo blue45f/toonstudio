@@ -3,8 +3,8 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { StudioPublishAccountReviewCard } from "../StudioPublishAccountReviewCard";
-import { resolveStudioPublisherIdentity } from "../studio-publish-review-safety";
+import { StudioPublishAccountReviewCard } from "../publishing/StudioPublishAccountReviewCard";
+import { resolveStudioPublisherIdentity } from "../publishing/publish-review-safety";
 
 afterEach(cleanup);
 

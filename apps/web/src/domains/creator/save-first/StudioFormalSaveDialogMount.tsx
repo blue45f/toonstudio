@@ -1,4 +1,4 @@
-import { useStudioOnDemandModule } from "../useStudioOnDemandModule";
+import { useStudioOnDemandModule } from "../workspace/useStudioOnDemandModule";
 import { StudioOnDemandModuleStatus } from "../StudioOnDemandModuleStatus";
 import type { StudioFormalSaveDialogProps } from "./StudioFormalSaveDialog";
 

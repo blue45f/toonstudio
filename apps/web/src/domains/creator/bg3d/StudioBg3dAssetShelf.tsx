@@ -1,7 +1,7 @@
 import { Box, Camera, Check, ChevronDown, Layers, PenTool, UserRound } from "lucide-react";
 import { useState } from "react";
 
-import { STUDIO_3D_ACTION_LABELS, STUDIO_3D_STAGE_LABELS } from "../studio-3d-ui/studio-3d-terminology";
+import { STUDIO_3D_ACTION_LABELS, STUDIO_3D_STAGE_LABELS } from "../scene-3d/viewport-ui/studio-3d-terminology";
 import Link from "@/shared/navigation/router-link";
 import {
   translateBilingualValueForActiveLocale,

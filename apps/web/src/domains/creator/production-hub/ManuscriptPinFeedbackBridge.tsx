@@ -10,7 +10,7 @@ import {
   resolveStudioCommentThread,
   type StudioCommentActor,
   type StudioCommentsDocument,
-} from "../studio-comments";
+} from "../review/comments";
 
 import { ManuscriptPinFeedback } from "./ManuscriptPinFeedback";
 import {

@@ -17,17 +17,17 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   applyStudioReferenceImageColorMatch,
   type StudioAdvancedColorRgbaImage,
-} from "./studio-advanced-color-filter-kernels";
+} from "./filter/advanced-color-filter-kernels";
 import {
   COLOR_MATCH_PRESETS,
   createSyntheticReferenceRgba,
-} from "./studio-color-match-presets";
+} from "./color/color-match-presets";
 import {
   applyStudioReferenceToneToEpisodePages,
   createReferenceToneMatchOptions,
   type StudioEpisodeToneMatchSummary,
   type StudioEpisodeTonePageInput,
-} from "./studio-color-match-episode";
+} from "./color/color-match-episode";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { cn } from "@/shared/lib/utils";

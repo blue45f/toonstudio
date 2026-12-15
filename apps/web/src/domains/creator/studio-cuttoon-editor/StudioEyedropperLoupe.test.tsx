@@ -3,9 +3,9 @@
 import { act, cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { placeStudioEyedropperLoupe, studioEyedropperLoupeCrosshair } from "../studio-eyedropper-loupe";
-import { createStudioEyedropperPreviewStore } from "../studio-eyedropper-preview-store";
-import { StudioEyedropperLoupe, StudioEyedropperLoupeHost } from "../StudioEyedropperLoupe";
+import { placeStudioEyedropperLoupe, studioEyedropperLoupeCrosshair } from "../color/eyedropper-loupe";
+import { createStudioEyedropperPreviewStore } from "../color/eyedropper-preview-store";
+import { StudioEyedropperLoupe, StudioEyedropperLoupeHost } from "../color/StudioEyedropperLoupe";
 
 const capture = {
   imageData: {

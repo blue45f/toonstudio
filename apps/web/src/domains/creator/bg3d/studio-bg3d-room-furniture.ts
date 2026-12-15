@@ -5,7 +5,7 @@
 // 좌표 계약: 각 가구는 자기 중심(바닥 위)을 원점으로, 앞면이 +z, 위가 +y 다. 파츠는 모두 yaw(월드 Y)
 // 회전만 쓰므로 배치할 때 오프셋을 yaw 만큼 돌리고 rotation[1] 에 yaw 를 더하면 정확하다.
 
-import type { BgPrimitiveKind } from "../studio-background-3d-metadata";
+import type { BgPrimitiveKind } from "../workspace/background-3d-metadata";
 
 export const STUDIO_BG3D_ROOM_FURNITURE_KINDS = [
   "table",

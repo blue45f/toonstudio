@@ -9,7 +9,7 @@ import type {
 import {
   computeCadenceOccurrences,
   normalizePublishScheduleCadence,
-} from "../publish/studio-publish-schedule-model";
+} from "../publishing/quick-publish/studio-publish-schedule-model";
 import {
   calendarDaysUntil,
   planReleaseDeadlines,

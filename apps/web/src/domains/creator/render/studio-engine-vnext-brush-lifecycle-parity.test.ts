@@ -4,7 +4,7 @@ import { studioCoreBrushCatalogSelection } from "../brush/studio-brush-selection
 import { planStudioDrawPointerStart } from "../brush/studio-draw-pointer-start-plan";
 import { exportPageToSvg } from "../export/studio-svg-export";
 import { studioCrdtStrokeToDrawElement, studioDrawElementToCrdtStroke } from "../live/studio-crdt-page-bridge";
-import { BRUSH_PRESETS } from "../studio-brush";
+import { BRUSH_PRESETS } from "../brush/brush";
 
 import { verifyStudioEngineVNextBrushLifecycleParity } from "./studio-engine-vnext-brush-lifecycle-parity";
 

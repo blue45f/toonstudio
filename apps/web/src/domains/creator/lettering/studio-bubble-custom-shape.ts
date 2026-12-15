@@ -31,7 +31,7 @@ import {
   withPointMoved,
   type NodeDragSession,
   type NodeEditHandle,
-} from "../studio-node-edit";
+} from "../workspace/node-edit";
 import { canvasPointToNormalized, normalizedPointToCanvas, type SelPoint } from "../studio-selection-tools";
 
 import { bubblePathData, bubblePathDataMulti, type BubbleTailSpec, type BubbleTailDirection } from "./studio-bubble-path";

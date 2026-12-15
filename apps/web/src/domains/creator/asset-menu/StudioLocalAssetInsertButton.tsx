@@ -1,7 +1,7 @@
 import { BadgeCheck, Loader2, Plus, Compass } from "lucide-react";
 import { useState } from "react";
 
-import type { StudioAsset } from "../studio-asset-library";
+import type { StudioAsset } from "../assets/asset-library";
 
 import { useT } from "@/shared/lib/i18n";
 

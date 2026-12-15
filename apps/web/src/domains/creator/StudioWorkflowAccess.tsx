@@ -7,7 +7,7 @@ import {
   STUDIO_GETTING_STARTED_TASKS,
   studioGettingStartedTaskDisabled,
   type StudioGettingStartedAction,
-} from "./studio-toolbar-disclosure";
+} from "./inspector/toolbar-disclosure";
 
 export interface StudioWorkflowAccessProps {
   expanded: boolean;

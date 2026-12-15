@@ -5,7 +5,7 @@ import { exportMenuText } from "./studio-export-menu-i18n";
 import { listDeliveryPanels, panelScriptText, renderPanelDelivery, type PanelDeliveryFormat, type PanelPage } from "./studio-panel-delivery";
 import { StudioExportSection } from "./StudioExportSection";
 import type { StudioExportMenuPackageContext } from "./StudioExportMenuPanel";
-import type { WatermarkSettings } from "../studio-watermark";
+import type { WatermarkSettings } from "../publishing/watermark";
 
 interface Props {
   context: StudioExportMenuPackageContext;

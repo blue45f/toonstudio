@@ -27,7 +27,7 @@
  * 혼용 판정에만 쓰고, 흔들림 판정은 단일 토큰 표면형으로만 한다. 토큰 경계를
  * 넘는 흔들림(띄어쓰기 차이)은 이 검사가 아니라 맞춤법 검사의 영역이다.
  */
-import type { StudioStoryBible } from "../studio-story-bible";
+import type { StudioStoryBible } from "./story-bible";
 import type { StudioLoreEntryKind, StudioWorldLore } from "./studio-world-lore";
 
 export type LoreNameSourceKind = "character" | "location" | "lore";

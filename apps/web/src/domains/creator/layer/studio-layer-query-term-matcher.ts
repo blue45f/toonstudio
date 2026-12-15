@@ -1,4 +1,4 @@
-import type { LayerGroup } from "../studio-layers";
+import type { LayerGroup } from "./layers";
 import type { StudioLayerKind, StudioLayerNavigatorItem } from "./studio-layer-navigator";
 import { searchStudioLayerHaystack } from "./studio-layer-search-index";
 import { matchesStudioLayerQueryState } from "./studio-layer-query-state-matcher";

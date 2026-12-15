@@ -16,7 +16,7 @@ if (files.some((file) => !file.endsWith(".ts") && !file.endsWith(".tsx"))) {
   throw new Error("The material regression script must be a plain list of Vitest test files.");
 }
 const result = spawnSync(process.execPath, [resolve(root, "node_modules/vitest/vitest.mjs"), "run",
-  ...new Set([...files, "apps/web/src/domains/creator/brush-lab"]), "--maxWorkers=2", ...process.argv.slice(2),
+  ...new Set([...files, "apps/web/src/domains/creator/brush/stroke-sandbox"]), "--maxWorkers=2", ...process.argv.slice(2),
 ], { cwd: root, stdio: "inherit" });
 if (result.error) throw result.error;
 process.exitCode = result.status ?? 1;

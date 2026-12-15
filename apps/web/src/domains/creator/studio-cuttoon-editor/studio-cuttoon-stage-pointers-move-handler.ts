@@ -10,25 +10,25 @@ import {
   ownsStudioNodeEditPointer,
   studioNodeEditSourceMatches,
 } from "../vector/studio-node-edit-pointer-session";
-import { moveStudioSmartShapePoint } from "../studio-smart-shape-geometry";
+import { moveStudioSmartShapePoint } from "../workspace/smart-shape-geometry";
 import { requireStudioDrawingPointerTransport } from "../brush/studio-drawing-pointer-transport";
 import { bubbleShapeCanvasPointToLocal, hasCustomBubbleShape } from "../lettering/studio-bubble-custom-shape";
 import { moveStudioAdvancedFillTap } from "../studio-advanced-fill-tap";
 import { colorDropGestureView, moveColorDropSession } from "../studio-colordrop-gesture";
-import { moveStudioLassoFillDrag } from "../studio-lasso-fill-gesture";
+import { moveStudioLassoFillDrag } from "../selection/lasso-fill-gesture";
 import { CANVAS_W } from "../studio-assets";
 import {
   shouldKeepStudioAutoColorStrokeSample,
   STUDIO_AUTO_COLOR_STROKE_MIN_DISTANCE_DOC_DEFAULT,
-} from "../studio-auto-color-hints-canvas-seed";
-import { shouldCancelLongPress } from "../studio-color-wheel";
-import { cropAspectRatio, updateCropDrag } from "../studio-crop";
+} from "../fill/auto-color-hints-canvas-seed";
+import { shouldCancelLongPress } from "../color/color-wheel";
+import { cropAspectRatio, updateCropDrag } from "../selection/crop";
 import {
   NODE_SMOOTH_DRAG_RANGE_PX,
   smoothPointsAroundIndex,
   updateSmoothStrengthDrag,
-} from "../studio-curve-smoothing";
-import { isEffectivelyLocked } from "../studio-layers";
+} from "../workspace/curve-smoothing";
+import { isEffectivelyLocked } from "../layer/layers";
 import { resolveStudioLivePublishedCursorTool } from "../live/studio-live-canvas-overlay-model";
 import {
   NODE_EDIT_WIDTH_DRAG_RANGE_PX,
@@ -36,13 +36,13 @@ import {
   updateNodeDragWidth,
   withPointMoved,
   withPressureEdited,
-} from "../studio-node-edit";
-import { previewPanelSplit, type PanelSplitLine } from "../studio-panel-split";
+} from "../workspace/node-edit";
+import { previewPanelSplit, type PanelSplitLine } from "../canvas/panel-split";
 import {
   isStudioStrokePointerEvent,
   shouldEndStudioStrokeForReleasedContact,
 } from "../canvas/studio-pointer-input";
-import { appendStudioPendingRasterRetouchGesturePoint } from "../studio-retouch-raster-gesture";
+import { appendStudioPendingRasterRetouchGesturePoint } from "../workspace/retouch-raster-gesture";
 import { canvasPointToNormalized } from "../studio-selection-tools";
 import type { StudioKonvaEventLike } from "../canvas/studio-stage-handle-types";
 import type { El } from "../studio-element-model";

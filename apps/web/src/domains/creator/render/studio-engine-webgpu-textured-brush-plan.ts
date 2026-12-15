@@ -6,11 +6,11 @@ import {
 import {
   STUDIO_CANONICAL_BRUSH_PLAN_BUDGETS,
   STUDIO_CANONICAL_BRUSH_PLAN_VERSION,
-} from "../studio-canonical-brush-plan";
+} from "../brush/canonical-brush-plan";
 import {
   parseStudioProfessionalBrushDynamicsPlan,
   resolveStudioProfessionalBrushDynamics,
-} from "../studio-professional-brush-dynamics";
+} from "../workspace/professional-brush-dynamics";
 import { sha256HexPortable } from "../studio-sha256";
 // GPU 로 보내는 dab 채널은 f32 로 반올림하고 -0·비정규 값을 0 으로 접는다(비정규 수를 0 으로 다루는 장치와 같게).
 import { toStudioWebGpuF32 as gpuNumber } from "./studio-webgpu-f32";
@@ -19,11 +19,11 @@ import type {
   StudioCanonicalBrushGrain,
   StudioCanonicalBrushPlan,
   StudioCanonicalBrushTextureTip,
-} from "../studio-canonical-brush-plan";
+} from "../brush/canonical-brush-plan";
 import type {
   StudioProfessionalBrushDynamicsPlan,
   StudioProfessionalBrushResolveProgress,
-} from "../studio-professional-brush-dynamics";
+} from "../workspace/professional-brush-dynamics";
 import type { StudioWebGpuPressureToothResponse } from "./studio-webgpu-pressure-tooth-contract";
 
 /**

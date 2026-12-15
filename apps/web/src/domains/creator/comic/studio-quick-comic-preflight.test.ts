@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { parseDialogueScript } from "../studio-dialogue";
-import { PANEL_LAYOUTS } from "../studio-panel-layouts";
+import { PANEL_LAYOUTS } from "../canvas/panel-layouts";
 
 import {
   createQuickComicPreflightReport,

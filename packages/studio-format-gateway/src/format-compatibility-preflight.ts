@@ -23,7 +23,7 @@ import {
   type PreflightDocumentInput,
   type PreflightLayerDescriptor,
   type PreflightLayerKind,
-} from "./format-preflight-font-and-export";
+} from "./format-font-export-preflight";
 import {
   decodeLegacyLayerNameBytes,
   recoverGarbledLayerName,
@@ -49,7 +49,7 @@ export {
   type PreflightLayerDescriptor,
   type PreflightLayerEffect,
   type PreflightLayerKind,
-} from "./format-preflight-font-and-export";
+} from "./format-font-export-preflight";
 export {
   decodeLegacyLayerNameBytes,
   decodePsdPascalLayerName,

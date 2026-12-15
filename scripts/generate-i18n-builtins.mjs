@@ -131,18 +131,18 @@ export const LAZY_APP_BUILTIN_GROUPS = [
     target: "apps/web/src/shared/ai/assist/i18n/generated/i18n-ai-assist-builtins.json",
   },
   // 이야기 컷 제작·긴 원고 분할 화면만 쓰는 네임스페이스. 셸 내장 사전에 넣지 않고 소비 모듈이 등록한다 —
-  // apps/web/src/domains/creator/planning/plotr/story-production-i18n.ts.
+  // apps/web/src/domains/creator/planning/story-beats/story-production-i18n.ts.
   {
     id: "story-production",
     namespaces: ["storyProduction"],
-    target: "apps/web/src/domains/creator/planning/plotr/i18n/generated/i18n-story-production-builtins.json",
+    target: "apps/web/src/domains/creator/planning/story-beats/i18n/generated/i18n-story-production-builtins.json",
   },
   // 이야기 네이티브 무대 편집만 쓰는 네임스페이스. 셸 내장 사전에 넣지 않고 소비 모듈이 등록한다 —
-  // apps/web/src/domains/creator/planning/plotr/story-native-stage-i18n.ts.
+  // apps/web/src/domains/creator/planning/story-beats/story-native-stage-i18n.ts.
   {
     id: "story-native-stage",
     namespaces: ["storyNativeStage"],
-    target: "apps/web/src/domains/creator/planning/plotr/i18n/generated/i18n-story-native-stage-builtins.json",
+    target: "apps/web/src/domains/creator/planning/story-beats/i18n/generated/i18n-story-native-stage-builtins.json",
   },
   // 창작 미디어·이미지 분석 화면만 쓰는 네임스페이스. 셸 내장 사전에 넣지 않고 소비 모듈이 등록한다 —
   // apps/web/src/domains/creator/localization/creator-media-i18n.ts.

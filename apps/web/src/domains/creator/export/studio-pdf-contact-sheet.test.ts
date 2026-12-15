@@ -11,7 +11,7 @@ import {
   type ContactSheetCellPlan,
   type ContactSheetExportResult,
   type ContactSheetPageInput,
-} from "../studio-pdf-contact-sheet";
+} from "./pdf-contact-sheet";
 
 // 이 파일은 "buildPdfFromJpegPages 에 올바른 개수/크기의 JPEG 항목이 전달됐는지"까지만
 // 검증한다. PDF 바이트/xref 구조 자체는 studio-pdf-export.test.ts 가 이미 다룬다.

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { buildStudioWindowMenuItems } from "../studio-main-menu-items-workspace";
+import { buildStudioWindowMenuItems } from "../workspace/main-menu-items-workspace";
 
 import type {
   StudioMainMenuBuilderState,
@@ -9,7 +9,7 @@ import type {
   StudioMainMenuItemContext,
   StudioMainMenuUiActions,
 } from "../studio-main-menu-contract";
-import type { StudioMainMenuItem } from "../studio-main-menu-model";
+import type { StudioMainMenuItem } from "../workspace/main-menu-model";
 
 const AVAILABLE_EDIT: StudioMainMenuEditAvailability = {
   undoDisabled: false,

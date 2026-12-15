@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import type { StudioStoryLocation } from "../studio-story-bible";
+import type { StudioStoryLocation } from "./story-bible";
 import {
   buildEpisodeContinuityTimeline,
   continuityTimelineSummaryLine,

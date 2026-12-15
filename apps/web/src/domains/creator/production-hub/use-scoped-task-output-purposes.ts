@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import type { ProductionProjectAggregate, ProductionTask } from "@toonstudio/core/production";
 import { getAuthSession, getAuthSessionRevision } from "@/domains/auth/public/session/auth-session-state";
-import { getStudioScopedWritePolicy } from "../studio-collab/studio-scoped-write-client";
+import { getStudioScopedWritePolicy } from "../team-collab/studio-scoped-write-client";
 import { scopedTaskOutputPurposes, type TaskOutputScopedPurpose } from "./production-task-output-scoped-purpose";
 import type { StudioScopedWritePolicy } from "@toonstudio/contracts/studio-scoped-write";
 import { useProductionReviewClock } from "./use-production-review-clock";

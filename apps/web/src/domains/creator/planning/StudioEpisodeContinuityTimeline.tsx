@@ -11,7 +11,7 @@
  */
 import { useMemo } from "react";
 import { r3c04StatusText } from "../studio-creator-workflow-status-i18n";
-import type { StudioStoryLocation } from "../studio-story-bible";
+import type { StudioStoryLocation } from "./story-bible";
 import {
   buildEpisodeContinuityTimeline,
   continuityTimelineSummaryLine,

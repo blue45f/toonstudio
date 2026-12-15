@@ -11,12 +11,12 @@ import { r3c07StatusText } from "./studio-panel-extended-status-i18n";
 import { LayoutGrid, Loader2 } from "lucide-react";
 import { useState, type ReactElement } from "react";
 
-import { CONTACT_SHEET_COLUMN_CHOICES, CONTACT_SHEET_PAGE_PRESETS, CONTACT_SHEET_ROW_CHOICES } from "./studio-pdf-contact-sheet";
+import { CONTACT_SHEET_COLUMN_CHOICES, CONTACT_SHEET_PAGE_PRESETS, CONTACT_SHEET_ROW_CHOICES } from "./export/pdf-contact-sheet";
 
 import { cx } from "@/shared/lib/cx";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
-type StoryPrintProModule = typeof import("./story-print-pro");
+type StoryPrintProModule = typeof import("./print-bleed-mood-lighting");
 
 export interface StudioContactSheetPanelProps {
   columns: number;
@@ -59,7 +59,7 @@ export function StudioContactSheetPanel({
 
   const loadPrintSpec = () => {
     if (storyPrintMod) return;
-    void import("./story-print-pro").then((mod) => {
+    void import("./print-bleed-mood-lighting").then((mod) => {
       setStoryPrintMod(mod);
     });
   };

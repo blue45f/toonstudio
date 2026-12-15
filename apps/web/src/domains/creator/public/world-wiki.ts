@@ -4,4 +4,4 @@
 export type {
   StudioPublicWiki,
   StudioPublicWikiEntry,
-} from "../studio-world-wiki";
+} from "../workspace/world-wiki";

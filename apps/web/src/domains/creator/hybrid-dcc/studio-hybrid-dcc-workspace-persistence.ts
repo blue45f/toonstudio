@@ -23,7 +23,7 @@ import {
   restoreStudioCommandJournal,
   serializeStudioCommandJournal,
   StudioCommandJournalError,
-} from "../studio-command-journal";
+} from "../hardware/command-journal";
 import { calculateStudioCrc32 } from "../studio-crc32";
 import {
   deserializeStudioEditableMesh,
@@ -40,7 +40,7 @@ import {
   type StudioOpfsRecoveryLockManagerLike,
   type StudioOpfsRecoveryQuotaEstimatorLike,
   type StudioOpfsRecoveryWriterLease,
-} from "../studio-opfs-recovery-journal";
+} from "../storage/opfs-recovery-journal";
 import { sha256HexPortable } from "../studio-sha256";
 
 import {

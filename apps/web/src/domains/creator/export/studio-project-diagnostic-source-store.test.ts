@@ -7,9 +7,9 @@ import {
   studioProjectDiagnosticSourceStorageKey,
   writeStudioProjectDiagnosticSource,
   type StudioProjectDiagnosticSourceStorage,
-} from "../studio-project-diagnostic-source-store";
+} from "../project/project-diagnostic-source-store";
 
-import type { StudioProjectDiagnosticSource } from "../studio-project-diagnostics";
+import type { StudioProjectDiagnosticSource } from "../project/project-diagnostics";
 
 function source(): StudioProjectDiagnosticSource {
   return {

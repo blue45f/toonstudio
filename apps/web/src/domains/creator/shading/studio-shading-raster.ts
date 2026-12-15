@@ -4,7 +4,7 @@
  */
 import { resampleStudioShadingImage } from "./studio-shading-depth-geometry";
 
-import type { StudioImageDataLike } from "../studio-filters";
+import type { StudioImageDataLike } from "../filter/filters";
 
 function drawScaled(image: StudioImageDataLike, width: number, height: number): StudioImageDataLike | null {
   if (typeof document === "undefined" || typeof ImageData === "undefined") return null;

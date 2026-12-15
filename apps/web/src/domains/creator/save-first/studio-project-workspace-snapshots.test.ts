@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 import { serializeStudioAutosave, type StudioAutosavePayload } from "../studio-autosave";
-import type { StudioProjectDocumentEntry } from "../studio-project-document-store";
+import type { StudioProjectDocumentEntry } from "../project/project-document-store";
 import {
   buildStudioProjectWorkspacePackageEntries,
   collectStudioProjectWorkspaceSnapshots,

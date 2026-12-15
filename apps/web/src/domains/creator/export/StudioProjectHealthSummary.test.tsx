@@ -3,7 +3,7 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
-import { computeStudioProductionInsights } from "../studio-production-insights";
+import { computeStudioProductionInsights } from "../workspace/production-insights";
 import { StudioProjectHealthSummary } from "../StudioProjectHealthSummary";
 
 describe("StudioProjectHealthSummary", () => {

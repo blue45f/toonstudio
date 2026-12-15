@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from "vitest";
-import { STUDIO_KONVA_DOCUMENT_SHADOW_NAME } from "../studio-single-object-drag-layer";
+import { STUDIO_KONVA_DOCUMENT_SHADOW_NAME } from "../workspace/single-object-drag-layer";
 import { captureStudioCanvasEyedropperCompatibility } from "./studio-canvas-eyedropper-compatibility";
 import { eyedropperCapture } from "./studio-canvas-eyedropper-test-fixture";
 import { eyedropperSurface } from "./studio-canvas-eyedropper-surface-test-fixture";

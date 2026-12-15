@@ -9,7 +9,7 @@ import {
   isSafeNonNegativeInt,
   isSafePositiveInt,
   normalizeNonEmptyText,
-} from "../org-universe-and-asset-vault/org-ledger-crypto";
+} from "../organization-asset-vault/org-ledger-crypto";
 import {
   AGE_RATING_ORDER,
   ENTERPRISE_RBAC_ACTIONS,

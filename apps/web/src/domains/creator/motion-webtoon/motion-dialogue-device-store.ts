@@ -1,6 +1,6 @@
 import { z } from "zod";
-import type { StudioAsyncKeyValueStore } from "../studio-local-database";
-import type { StudioOpfsAssetStore } from "../studio-opfs-asset-store";
+import type { StudioAsyncKeyValueStore } from "../workspace/local-database";
+import type { StudioOpfsAssetStore } from "../storage/opfs-asset-store";
 import { isMotionCloudVoice, type MotionCloudVoice, type MotionCloudVoiceSettings } from "./motion-dialogue-cloud-model";
 import { decodeMotionDialogueWave, MAX_MOTION_DIALOGUE_WAVE_BYTES, type MotionDialoguePcm } from "./motion-dialogue-wave";
 
@@ -50,12 +50,12 @@ export function createMotionDialogueDeviceRepository(options: {
   readonly acquireAssets?: () => Promise<StudioOpfsAssetStore>;
 } = {}) {
   const metadata = options.acquireMetadata ?? (async () => {
-    const { acquireStudioLocalDatabase, resetFailedStudioLocalDatabaseOwnership } = await import("../studio-local-database-runtime");
+    const { acquireStudioLocalDatabase, resetFailedStudioLocalDatabaseOwnership } = await import("../workspace/local-database-runtime");
     await resetFailedStudioLocalDatabaseOwnership();
     return (await acquireStudioLocalDatabase()).asAsyncKeyValueStore(NAMESPACE);
   });
   const assets = options.acquireAssets ?? (async () => {
-    const { acquireProductStudioAssetCasStore } = await import("../studio-asset-library-sqlite-opfs-repository");
+    const { acquireProductStudioAssetCasStore } = await import("../assets/asset-library-sqlite-opfs-repository");
     return acquireProductStudioAssetCasStore();
   });
   return {

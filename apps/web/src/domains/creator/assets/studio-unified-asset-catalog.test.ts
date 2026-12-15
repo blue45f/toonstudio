@@ -6,12 +6,12 @@ import {
   curateStudioUnifiedAssetHighlights,
   searchStudioUnifiedAssets,
   type StudioUnifiedBackgroundSource,
-} from "../studio-unified-asset-catalog";
+} from "../workspace/unified-asset-catalog";
 
-import type { StudioElementItem } from "../studio-elements-catalog";
-import type { StudioObjectInsertItem } from "../studio-object-insert-catalog";
-import type { StudioAsset } from "../studio-asset-library";
-import type { SceneTemplate } from "../studio-scene-templates";
+import type { StudioElementItem } from "../workspace/elements-catalog";
+import type { StudioObjectInsertItem } from "../workspace/object-insert-catalog";
+import type { StudioAsset } from "./asset-library";
+import type { SceneTemplate } from "../workspace/scene-templates";
 
 const backgrounds: readonly StudioUnifiedBackgroundSource[] = [
   {

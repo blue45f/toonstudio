@@ -1,7 +1,7 @@
 import { generatePath, useParams } from "react-router-dom";
 import { useStudioLiveCollaboration } from "../live/studio-live-collaboration-context";
 import { activeProjectIdFromLocation } from "../studio-shell/active-project-context";
-import { studioRoutePath } from "../studio-route-registry";
+import { studioRoutePath } from "../workspace/route-registry";
 
 export function useStudioCollaborationSpaceTarget() {
   const { projectId: routeProjectId } = useParams<{ projectId: string }>();

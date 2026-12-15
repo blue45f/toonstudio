@@ -6,7 +6,7 @@ import {
   studioLiquifyTrailCanvasPoints,
   thinStudioLiquifyPointsForApply,
   thinStudioLiquifyPointsForPreview,
-} from "../studio-liquify-stroke-sampling";
+} from "../filter/liquify-stroke-sampling";
 
 function line(count: number) {
   return Array.from({ length: count }, (_, index) => ({

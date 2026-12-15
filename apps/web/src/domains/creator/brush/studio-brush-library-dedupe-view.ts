@@ -6,20 +6,20 @@
 import {
   BRUSH_CATEGORY_PHYSICAL_STRATEGIES,
   type BrushMediaCategoryId,
-} from "../brush-master-audit/brush-category-physical-strategies";
+} from "./catalog-uniqueness-audit/brush-category-physical-strategies";
 import {
   PRECOMPUTED_VISUAL_DEDUPE_CLUSTER_RECORDS,
   synthesizeBrushFingerprint64x32,
   type BrushFingerprintMetrics,
   type VisualDedupeAuditClusterRecord,
-} from "../brush-master-audit/brush-fingerprint-synthesizer";
+} from "./catalog-uniqueness-audit/brush-fingerprint-synthesizer";
 
 import {
   STUDIO_BRUSH_CATALOG_ALIAS_ENTRIES,
   resolveStudioBrushWithAuditFallbackId,
 } from "./studio-brush-canonical-dedupe";
 
-import type { StudioBrushTrayItem } from "../studio-creative-ux";
+import type { StudioBrushTrayItem } from "../workspace/creative-ux";
 
 export interface StudioBrushDedupeVariantBadge {
   readonly id: string;

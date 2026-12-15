@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState, type PointerEvent } from "react";
-import type { StudioAsset } from "../studio-asset-library";
-import { createStudioEyedropperPreviewStore } from "../studio-eyedropper-preview-store";
+import type { StudioAsset } from "../assets/asset-library";
+import { createStudioEyedropperPreviewStore } from "../color/eyedropper-preview-store";
 import type { StudioReferenceBoardDocument, StudioReferenceBoardItem, StudioReferenceBoardItemView } from "../studio-reference-board";
 import { createStudioReferenceLoupeFrame, studioReferenceColorSampleGeometry, type StudioReferenceColorRasterCache } from "./studio-reference-loupe";
-import type { ReferencePanelSettings } from "../studio-reference-panel";
+import type { ReferencePanelSettings } from "../workspace/reference-panel";
 
 interface ReferenceLoupeOptions {
   readonly enabled: boolean;

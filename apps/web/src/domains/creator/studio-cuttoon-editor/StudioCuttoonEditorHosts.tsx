@@ -8,14 +8,14 @@ import { AiAssistDialogHostEntry } from "../ai/assist/AiAssistDialogHostEntry";
 import { StudioAiProjectHandoffHost } from "../ai/StudioAiProjectHandoffHost";
 import { STUDIO_BRUSH_PACK_ACCEPT } from "../brush/studio-brush-pack-format";
 import { STUDIO_CANVAS_IMAGE_ACCEPT } from "../studio-legacy-editor-runtime-helpers";
-import { StudioDestructiveConfirmHost } from "../StudioDestructiveConfirmHost";
-import { StudioSupergapRuntimeHubLazyHost } from "../runtime-leaves/studio-supergap-runtime-hub-lazy";
+import { StudioDestructiveConfirmHost } from "../workspace/StudioDestructiveConfirmHost";
+import { StudioSupergapRuntimeHubLazyHost } from "../runtime-leaves/studio-capability-runtime-hub-lazy";
 import { StudioVrmProjectArchiveAttestationHost } from "../runtime-leaves/studio-vrm-archive-attestation-lazy";
 import { Suspense } from "react";
 import { useLocation } from "react-router-dom";
 
 import { lazyRetry } from "@/shared/lib/lazy-retry";
-import { POSER_CUT_QUERY } from "../studio-workspace-route";
+import { POSER_CUT_QUERY } from "../project/workspace-route";
 import { StudioImportHandoffEntry } from "./StudioImportHandoffEntry";
 import { StudioMobileBackStackHost } from "./StudioMobileBackStackHost";
 import { editorShellStatusText } from "../status-i18n/studio-editor-shell-status-i18n";

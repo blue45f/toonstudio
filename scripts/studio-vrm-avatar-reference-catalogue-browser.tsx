@@ -11,14 +11,6 @@ import { createRoot, type Root } from "react-dom/client";
 import * as THREE from "three";
 
 import {
-  resolveStudioMediaPipeVisionWasmFileset,
-} from "../apps/web/src/domains/creator/studio-mediapipe-vision-assets";
-import {
-  loadStudioMediaPipeVisionModule,
-  runStudioMediaPipeVisionTaskCreation,
-  type StudioMediaPipeVisionImageEmbedder,
-} from "../apps/web/src/domains/creator/studio-mediapipe-vision-init-arbiter";
-import {
   disposeStudioVrmAsset,
   loadStudioVrmAsset,
 } from "../apps/web/src/domains/creator/vrm/studio-vrm-asset-runtime.ts";
@@ -38,6 +30,14 @@ import {
 import {
   StudioVrmAvatarForge,
 } from "../apps/web/src/domains/creator/vrm/StudioVrmAvatarForge.tsx";
+import {
+  resolveStudioMediaPipeVisionWasmFileset,
+} from "../apps/web/src/domains/creator/workspace/mediapipe-vision-assets";
+import {
+  loadStudioMediaPipeVisionModule,
+  runStudioMediaPipeVisionTaskCreation,
+  type StudioMediaPipeVisionImageEmbedder,
+} from "../apps/web/src/domains/creator/workspace/mediapipe-vision-init-arbiter";
 
 import type { VRM } from "@pixiv/three-vrm";
 

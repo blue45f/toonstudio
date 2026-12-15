@@ -80,15 +80,15 @@ import { cn } from "@/shared/lib/utils";
 import {
   loadStudioProductionWorkspace,
   type ProductionWorkspace,
-} from "../studio-production/studio-production-workspace";
-import { loadStudioServerProductionWorkspace } from "../studio-production/studio-production-server-client";
+} from "../production-workflow/studio-production-workspace";
+import { loadStudioServerProductionWorkspace } from "../production-workflow/studio-production-server-client";
 import {
   creatorProductionAssignmentIdsForUser,
   creatorRequiredProductionRoles,
   rankCreatorProductionWork,
 } from "../production-hub/creator-role-production-work";
 import { getProductionProjectByWork } from "../production-hub/production-api";
-import { getStudioTeam, type StudioTeamSnapshot } from "../studio-team-client";
+import { getStudioTeam, type StudioTeamSnapshot } from "../workspace/team-client";
 import { RolePersonalizationVisualHeader } from "./RolePersonalizationVisualHeader";
 
 const bi = <TKo, TEn>(ko: TKo, en: TEn): TKo =>

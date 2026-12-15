@@ -2,10 +2,10 @@ import type { Layer } from "konva/lib/Layer";
 import type { StudioLiveInkSurface } from "../live/studio-live-ink-overlay";
 import type { StudioLiveOilUnderlay } from "../live/studio-live-oil-underlay-paint";
 import { SceneCanvas } from "konva/lib/Canvas";
-import { STUDIO_KONVA_DOCUMENT_SHADOW_NAME } from "../studio-single-object-drag-layer";
+import { STUDIO_KONVA_DOCUMENT_SHADOW_NAME } from "../workspace/single-object-drag-layer";
 import { useLayoutEffect } from "react";
 import type { StudioCanvasViewportProps } from "./StudioCanvasViewportTypes";
-import type { StudioLiveTransformDraftStore } from "../studio-live-transform-draft-store";
+import type { StudioLiveTransformDraftStore } from "../live/live-transform-draft-store";
 
 /** 문서와 라이브 표면의 바닥·인계 바인딩을 같은 layout 단계에서 갱신한다. */
 export function useStudioLiveOilUnderlay(input: {

@@ -14,11 +14,11 @@ import { isStudioInspectorFocusTarget } from "./studio-inspector-focus";
 import {
   scrollStudioInspectorTargetIntoView,
   useStudioInspectorFocusRequest,
-} from "./studio-inspector-focus-effect";
+} from "./inspector/inspector-focus-effect";
 import {
   readStudioInspectorSectionOpen,
   writeStudioInspectorSectionOpen,
-} from "./studio-inspector-section-state";
+} from "./inspector/inspector-section-state";
 
 import type { StudioInspectorFocusTarget } from "./studio-inspector-focus";
 import type { ReactNode } from "react";

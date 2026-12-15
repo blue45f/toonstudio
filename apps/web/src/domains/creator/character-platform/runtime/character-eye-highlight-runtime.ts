@@ -24,12 +24,12 @@ import {
   type CharacterEyeHighlightLookV3,
   type CharacterEyeHighlightShape,
   type CharacterEyeSide,
-} from "../../contracts/character-document-v3/character-eye-highlight";
+} from "../../contracts/character-document/character-eye-highlight";
 import {
   characterEyeHighlightShapeSpec,
   CHARACTER_EYE_HIGHLIGHT_MASK_SIZE,
   rasterizeCharacterEyeHighlightShape,
-} from "../../character-shaper/character-eye-highlight-shapes";
+} from "../sculpt-workspace/character-eye-highlight-shapes";
 
 import { placeCharacterEyeHighlight, type CharacterEyeHighlightView } from "./character-eye-highlight-placement";
 import {

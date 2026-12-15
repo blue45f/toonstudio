@@ -4,7 +4,7 @@ import { NORMAL_LIGHTING_MAX_FILE_BYTES, encodeNormalLightingImage } from "./stu
 import { encodeStudioShadingNormalPreview } from "./studio-shading-depth-geometry";
 import { refineStudioDepthNormalField, type StudioDepthNormalRefinementOptions } from "./studio-depth-normal-refinement";
 
-import type { StudioImageDataLike } from "../studio-filters";
+import type { StudioImageDataLike } from "../filter/filters";
 import type { StudioShadingNormalField } from "../studio-shading-assist";
 import type { StudioNormalMapTransferImage } from "./studio-normal-map-transfer-context";
 

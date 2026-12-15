@@ -13,7 +13,7 @@
 
 import { STUDIO_AI_PROMPT_LIBRARY_CAP, type StudioAiPromptLibraryEntry } from "./studio-ai-prompt-library";
 
-import type { StudioAsyncKeyValueStore } from "../studio-local-database";
+import type { StudioAsyncKeyValueStore } from "../workspace/local-database";
 
 export const STUDIO_AI_PROMPT_LIBRARY_SQLITE_NAMESPACE = "studio-ai-prompt-library-v1";
 export const STUDIO_AI_PROMPT_LIBRARY_SQLITE_KEY = "entries";
@@ -159,7 +159,7 @@ let product: Promise<StudioAiPromptLibraryRepository> | null = null;
 /** 앱이 소유한 Studio 로컬 DB 위의 라이브러리를 연다. 실패는 캐시하지 않아 다음에 다시 시도한다. */
 export function acquireStudioAiPromptLibraryRepository(): Promise<StudioAiPromptLibraryRepository> {
   if (!product) {
-    product = import("../studio-local-database-runtime")
+    product = import("../workspace/local-database-runtime")
       .then(async ({ acquireStudioLocalDatabase }) => {
         const database = await acquireStudioLocalDatabase();
         return createStudioAiPromptLibraryRepository(

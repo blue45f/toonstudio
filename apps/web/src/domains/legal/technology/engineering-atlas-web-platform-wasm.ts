@@ -369,8 +369,8 @@ export const ENGINEERING_ATLAS_WEB_PLATFORM_WASM: readonly EngineeringAtlasEntry
         ),
         paths: [
           "apps/web/src/domains/creator/studio-package-archive.ts",
-          "apps/web/src/domains/creator/studio-crc32-worker-client.ts",
-          "apps/web/src/domains/creator/studio-crc32.worker.ts",
+          "apps/web/src/domains/creator/workspace/crc32-worker-client.ts",
+          "apps/web/src/domains/creator/workspace/crc32.worker.ts",
           "apps/web/src/domains/creator/render/studio-wasm-crc32-kernel.ts",
         ],
         route: "/studio",
@@ -524,7 +524,7 @@ export const ENGINEERING_ATLAS_WEB_PLATFORM_WASM: readonly EngineeringAtlasEntry
       {
         value: "256,000,000 B",
         label: t("CRC32 워커 입력 상한(4GiB보다 훨씬 작습니다)", "CRC32 Worker input cap (far below 4 GiB)"),
-        source: "apps/web/src/domains/creator/studio-crc32-worker-protocol.ts",
+        source: "apps/web/src/domains/creator/workspace/crc32-worker-protocol.ts",
       },
       {
         value: "16 GiB",

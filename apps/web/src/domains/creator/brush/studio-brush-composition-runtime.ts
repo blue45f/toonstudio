@@ -7,7 +7,7 @@
  * connected pixel backend or collapse into an unrelated legacy effect.
  */
 
-import { resolveStudioBrushRenderFamily } from "../studio-brush";
+import { resolveStudioBrushRenderFamily } from "./brush";
 import {
   STUDIO_BRUSH_COMPOSITION_SLOT_IDS,
   STUDIO_BRUSH_OIL_PROGRAM_KEYS,

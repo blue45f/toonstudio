@@ -18,7 +18,7 @@ import {
 } from "./studio-spatial-story-board-canvas";
 
 const LazyPlotrSpatialBoardView = lazy(() =>
-  import("./plotr/PlotrSpatialBoardView").then((m) => ({
+  import("./story-beats/StoryBeatSpatialBoardView").then((m) => ({
     default: m.PlotrSpatialBoardView,
   })),
 );

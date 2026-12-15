@@ -3,8 +3,8 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { StudioProductionCalendar } from "../studio-production/StudioProductionCalendar";
-import type { ProductionTask } from "../studio-production/studio-production-workspace-runtime";
+import { StudioProductionCalendar } from "../production-workflow/StudioProductionCalendar";
+import type { ProductionTask } from "../production-workflow/studio-production-workspace-runtime";
 import {
   PRODUCTION_METER_STAGES,
   completeActiveStageSession,

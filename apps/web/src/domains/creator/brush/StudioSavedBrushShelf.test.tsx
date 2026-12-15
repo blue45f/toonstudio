@@ -5,9 +5,9 @@ import { useState } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { BRUSH_PRESETS } from "../studio-brush";
+import { BRUSH_PRESETS } from "./brush";
 import { StudioActiveBrushSummary } from "../StudioActiveBrushSummary";
-import { StudioSavedBrushShelf } from "../StudioSavedBrushShelf";
+import { StudioSavedBrushShelf } from "../workspace/StudioSavedBrushShelf";
 
 import { studioBrushDynamicsPresetSettings } from "./studio-brush-dynamics";
 import { buildStudioCompetitorFavoriteSlotBrushes } from "./studio-competitor-favorite-slots";

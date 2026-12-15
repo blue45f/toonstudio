@@ -10,16 +10,16 @@ import {
   type StudioReferenceBoardDocument,
   type StudioReferenceBoardItem,
 } from "./studio-reference-board";
-import { REFERENCE_PANEL_STORAGE_KEY, serializeReferencePanelSettings } from "./studio-reference-panel";
+import { REFERENCE_PANEL_STORAGE_KEY, serializeReferencePanelSettings } from "./workspace/reference-panel";
 import {
   STUDIO_REFERENCE_PANEL_SETTINGS_KEY,
   createStudioReferencePanelPreferencesRepository,
-} from "./studio-reference-panel-preferences-sqlite";
+} from "./workspace/reference-panel-preferences-sqlite";
 import { StudioReferencePanel } from "./StudioReferencePanel";
 
-import type { StudioAsset } from "./studio-asset-library";
-import type { StudioAsyncKeyValueStore } from "./studio-local-database";
-import type { StudioReferenceImageRaster } from "./studio-reference-color-sampler";
+import type { StudioAsset } from "./assets/asset-library";
+import type { StudioAsyncKeyValueStore } from "./workspace/local-database";
+import type { StudioReferenceImageRaster } from "./workspace/reference-color-sampler";
 
 const assetLibraryMock = vi.hoisted(() => ({
   listAssets: vi.fn(),
@@ -39,8 +39,8 @@ const referencePreferencesMock = vi.hoisted(() => ({
   acquireProduct: vi.fn(),
 }));
 
-vi.mock("./studio-asset-library", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("./studio-asset-library")>();
+vi.mock("./assets/asset-library", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("./assets/asset-library")>();
   return {
     ...actual,
     listAssets: assetLibraryMock.listAssets,
@@ -53,20 +53,20 @@ vi.mock("./canvas/studio-canvas-image-io", () => ({
   loadImageFileForCanvas: canvasImageIoMock.loadImageFileForCanvas,
 }));
 
-vi.mock("./studio-reference-color-sampler", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("./studio-reference-color-sampler")>();
+vi.mock("./workspace/reference-color-sampler", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("./workspace/reference-color-sampler")>();
   return {
     ...actual,
     loadStudioReferenceImageRaster: colorSamplerMock.loadStudioReferenceImageRaster,
   };
 });
 
-vi.mock("./studio-remote-reference-image-client", () => ({
+vi.mock("./workspace/remote-reference-image-client", () => ({
   importStudioRemoteReferenceImage: remoteReferenceMock.importStudioRemoteReferenceImage,
 }));
 
-vi.mock("./studio-reference-panel-preferences-sqlite", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("./studio-reference-panel-preferences-sqlite")>();
+vi.mock("./workspace/reference-panel-preferences-sqlite", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("./workspace/reference-panel-preferences-sqlite")>();
   return {
     ...actual,
     acquireProductStudioReferencePanelPreferencesRepository: referencePreferencesMock.acquireProduct,

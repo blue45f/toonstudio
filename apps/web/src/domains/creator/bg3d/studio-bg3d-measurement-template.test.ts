@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { BgPrimitive } from "../studio-background-3d-metadata";
-import type { BgCustomModelInstance } from "../studio-background-3d-model";
+import type { BgPrimitive } from "../workspace/background-3d-metadata";
+import type { BgCustomModelInstance } from "../workspace/background-3d-model";
 import { instantiateBg3dTemplateDocument } from "./bg3d-template-library";
 import {
   createStudioBg3dMeasurementDocument,

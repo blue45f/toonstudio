@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import { STUDIO_PROJECT_FORMAT_PROFILES } from "../studio-project-format-catalog";
+import { STUDIO_PROJECT_FORMAT_PROFILES } from "../project/project-format-catalog";
 import { StudioProjectFormatPreview } from "./StudioProjectFormatPreview";
 
 afterEach(cleanup);

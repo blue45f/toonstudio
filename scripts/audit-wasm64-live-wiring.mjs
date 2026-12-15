@@ -24,7 +24,7 @@ import ts from "typescript";
 
 const DEFAULT_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const DEFAULT_ENTRY = "apps/web/src/app/main.tsx";
-const DEFAULT_HUB_DIR = "apps/web/src/domains/creator/studio-supergap-runtime-hub";
+const DEFAULT_HUB_DIR = "apps/web/src/domains/creator/runtime-loopback-extensions";
 const DEFAULT_WAVES_DIR = "apps/web/src/domains/creator";
 
 const CODE_EXTENSIONS = [".ts", ".tsx", ".mts", ".cts", ".js", ".jsx", ".mjs", ".cjs"];

@@ -93,7 +93,7 @@ export async function runDryMediaParityProbe(): Promise<ProbeResult> {
       { STUDIO_DYNAMIC_BRUSH_CAUSAL_CONTINUATION_MARK_BUDGET },
     ] = await Promise.all([
       import("/src/domains/creator/brush/studio-brush-selection.ts"),
-      import("/src/domains/creator/studio-causal-dynamic-brush-deposit-v2.ts"),
+      import("/src/domains/creator/workspace/causal-dynamic-brush-deposit.ts"),
       import("/src/domains/creator/brush/studio-dry-media-dynamic-bridge.ts"),
       import("/src/domains/creator/studio-dynamic-brush-coverage-renderer.ts"),
       import("/src/domains/creator/brush/studio-brush-render-budget.ts"),

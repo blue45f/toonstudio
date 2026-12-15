@@ -8,7 +8,7 @@
  *
  * DOM/Konva 런타임 무의존 순수 코어.
  */
-import { isEffectivelyLocked } from "../studio-layers";
+import { isEffectivelyLocked } from "../layer/layers";
 import {
   BUBBLE_SAFE_PADDING_RATIO,
   LOCALE_TYPOGRAPHY_PROFILES,

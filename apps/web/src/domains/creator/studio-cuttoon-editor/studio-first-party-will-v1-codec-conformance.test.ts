@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   STUDIO_FIRST_PARTY_WILL_V1_CONFORMANCE_SCHEMA,
   createStudioFirstPartyWillV1ConformanceEvidence,
-} from "../studio-first-party-will-v1-codec-conformance";
+} from "../workspace/first-party-will-v1-codec-conformance";
 
 describe("first-party WILL v1 Annex A conformance", () => {
   it("creates deterministic exact round-trip evidence with an explicit Annex B exclusion", async () => {

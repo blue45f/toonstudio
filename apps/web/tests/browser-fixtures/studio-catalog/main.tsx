@@ -3,8 +3,8 @@ import { useState } from "react";
 import { createRoot } from "react-dom/client";
 
 import { StudioSceneTemplateBrowser } from "../../../src/domains/creator/catalog/StudioSceneTemplateBrowser";
-import { SCENE_TEMPLATES, SCENE_TEMPLATE_CATEGORIES } from "../../../src/domains/creator/studio-scene-templates";
 import { StudioElementsPanel } from "../../../src/domains/creator/StudioElementsPanel";
+import { SCENE_TEMPLATES, SCENE_TEMPLATE_CATEGORIES } from "../../../src/domains/creator/workspace/scene-templates";
 import "../../../src/app/styles/globals.css";
 
 function Fixture() {

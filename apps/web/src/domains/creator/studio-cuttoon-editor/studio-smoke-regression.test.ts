@@ -24,7 +24,7 @@ import {
   measureStudioSmokeMass,
   projectStudioSmoke,
   stepStudioSmoke,
-} from "../studio-smoke-core";
+} from "../workspace/smoke-core";
 import {
   STUDIO_SMOKE_CHIMNEY_BOUNDARY,
   STUDIO_SMOKE_CLOSED_BOUNDARY,
@@ -33,10 +33,10 @@ import {
   studioSmokeUIndex,
   studioSmokeVIndex,
   studioSmokeWIndex,
-} from "../studio-smoke-grid";
+} from "../workspace/smoke-grid";
 
-import type { StudioSmokeStepParams } from "../studio-smoke-core";
-import type { StudioSmokeState } from "../studio-smoke-grid";
+import type { StudioSmokeStepParams } from "../workspace/smoke-core";
+import type { StudioSmokeState } from "../workspace/smoke-grid";
 
 const INERT: StudioSmokeStepParams = {
   dt: 1 / 30,

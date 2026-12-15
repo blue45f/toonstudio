@@ -21,12 +21,12 @@ import {
   validateStudioLinked3dReservedPageState,
   type StudioLinked3dRenderDocument,
   type StudioLinked3dRenderElementLike,
-} from "../studio-linked-3d-render-document";
-import { createStudioLinked3dPassRevisionFixture } from "../studio-linked-3d-render-test-fixture";
-import { createStudioShared3dStageDocument } from "../studio-shared-3d-stage-document";
+} from "../workspace/linked-3d-render-document";
+import { createStudioLinked3dPassRevisionFixture } from "../workspace/linked-3d-render-test-fixture";
+import { createStudioShared3dStageDocument } from "../workspace/shared-3d-stage-document";
 
 import type { StudioBg3dLtLayerRole } from "./studio-bg3d-lt-layer-plan";
-import type { StudioLinked3dPassRevisionDescriptor } from "../studio-linked-3d-pass-transaction";
+import type { StudioLinked3dPassRevisionDescriptor } from "../workspace/linked-3d-pass-transaction";
 
 const ROLES = ["tone", "texture-line", "main-line"] as const satisfies readonly StudioBg3dLtLayerRole[];
 

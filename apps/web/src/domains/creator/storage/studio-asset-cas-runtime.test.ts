@@ -6,7 +6,7 @@ import {
   type StudioAssetCasLockManager,
 } from "./studio-asset-cas-runtime";
 import { createStudioOpfsMemoryFileSystem } from "../studio-opfs-filesystem";
-import { createStudioOpfsAssetStore } from "../studio-opfs-asset-store";
+import { createStudioOpfsAssetStore } from "./opfs-asset-store";
 
 import type { StudioOpfsFileSystem } from "../studio-opfs-filesystem";
 

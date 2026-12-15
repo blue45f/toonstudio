@@ -8,7 +8,7 @@ import {
   type StudioLowLatencyDelivery,
   type StudioLowLatencyMergedSample,
   type StudioLowLatencySampleLike,
-} from "../studio-lowlatency-sample-merge";
+} from "../workspace/lowlatency-sample-merge";
 
 interface TestSample extends StudioLowLatencySampleLike {
   readonly pointerId: number;

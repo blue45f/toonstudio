@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   summarizeStudioInterchangeLoss,
   type StudioInterchangeLossPreviewInput,
-} from "../studio-interchange-loss-preview";
+} from "../workspace/interchange-loss-preview";
 
 function completeRasterPreview(
   overrides: Partial<StudioInterchangeLossPreviewInput> = {},

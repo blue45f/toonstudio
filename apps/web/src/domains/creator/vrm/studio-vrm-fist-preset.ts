@@ -1,6 +1,6 @@
 import { SkinnedMesh } from "three";
 
-import { isStudioHumanoidBoneName } from "../studio-humanoid-bones";
+import { isStudioHumanoidBoneName } from "./humanoid-bones";
 import { resolveStudioVrmAdaptiveFaceSourceGeometry } from "./studio-vrm-adaptive-face-deformer";
 import { studioVrmFistRig } from "./studio-vrm-fist-rig";
 import { refineStudioVrmHandPose15Dof } from "./studio-vrm-hair-hand-equip-refiner";

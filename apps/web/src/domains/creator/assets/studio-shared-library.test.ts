@@ -2,18 +2,18 @@ import { describe, expect, it } from "vitest";
 
 import type { SharedLibraryPlacement } from "@toonstudio/contracts/production-shared-library";
 
-import type { StudioAsset } from "../studio-asset-library";
+import type { StudioAsset } from "./asset-library";
 import {
   applyStudioSharedLibraryPlacements,
   buildStudioSharedLibraryViewerContext,
   filterStudioSharedLibraryEntries,
   studioUnifiedScopeForPlacement,
-} from "../studio-shared-library";
+} from "../workspace/shared-library";
 import {
   buildStudioUnifiedAssetCatalog,
   searchStudioUnifiedAssets,
   type StudioUnifiedAssetItem,
-} from "../studio-unified-asset-catalog";
+} from "../workspace/unified-asset-catalog";
 
 const teamPlacement: SharedLibraryPlacement = {
   scope: "team",

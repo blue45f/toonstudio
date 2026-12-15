@@ -200,7 +200,7 @@ export const BENCHMARK_3D_STUDIO_DATASET: BenchmarkDataset = {
       toonstudioMaturity: "current",
       benchmarkOrigin: t("CSP EX LT 변환과 Blender Freestyle의 강점을 결합해 3D 메시에서 편집 가능한 SVG 가변 선화를 브라우저 로컬로 추출", "Combines CSP EX LT and Blender Freestyle concepts into a local browser HLR ray-triangle vector SVG extractor"),
       evidenceSummary: t("2D 화면 그리드 가속 레이-삼각형 은선 제거(HLR)와 6단계 이진 분할로 가려진 경계를 서브픽셀 정밀도로 절단해 벡터 선화를 생성합니다.", "Uses screen-grid ray-triangle HLR and 6-step binary occlusion splitting to emit crisp editable vector SVG lineart."),
-      evidencePaths: ["apps/web/src/domains/creator/scene3d-pro/studio-3d-vector-lineart-hlr.ts"],
+      evidencePaths: ["apps/web/src/domains/creator/scene-3d/vector-lineart/studio-3d-vector-lineart-hlr.ts"],
       honestLimit: t("수백만 폴리곤 초대형 도시 씬의 고속 GPU 라인아트 렌더는 Blender EEVEE LineArt가 더 빠릅니다.", "Blender LineArt processes multi-million-poly architectural cities faster on desktop CPUs/GPUs."),
       cells: {
         toonstudio: c("full", "₩0 로컬 HLR 은선 제거 + 강약 SVG 벡터", "KRW 0 local HLR + variable-width SVG vector"),
@@ -250,8 +250,8 @@ export const BENCHMARK_3D_STUDIO_DATASET: BenchmarkDataset = {
       benchmarkOrigin: t("로판·액션 웹툰의 치마·망토 주름 참고를 위해 Marvelous/Blender 천 물리를 경량 XPBD 솔버로 브라우저에 내재화", "Brought lightweight XPBD cloth drape into the browser so webtoon artists can pose skirts and capes natively"),
       evidenceSummary: t("거리·전단 XPBD 제약, 4정점 이면각 굽힘, 난류 바람, 캐릭터 캡슐 충돌 투영을 WGSL과 CPU 1:1로 실행합니다.", "Runs structural/shear XPBD constraints, dihedral bending, wind turbulence and capsule collisions across WGSL and CPU."),
       evidencePaths: [
-        "apps/web/src/domains/creator/scene3d-pro/studio-pbd-cloth-drape-solver.ts",
-        "apps/web/src/domains/creator/scene3d-pro/studio-pbd-cloth-drape-wgsl.ts",
+        "apps/web/src/domains/creator/scene-3d/vector-lineart/studio-pbd-cloth-drape-solver.ts",
+        "apps/web/src/domains/creator/scene-3d/vector-lineart/studio-pbd-cloth-drape-wgsl.ts",
         "apps/web/src/domains/creator/vrm/studio-vrm-xpbd-skirt.ts",
       ],
       honestLimit: t("패션 재단 패턴 봉제(Marvelous Designer)나 수십만 정점 다층 드레스 자기충돌 시뮬은 Blender/전문 의상 툴이 앞섭니다.", "High-density multi-layer dress self-collision and sewing patterns remain stronger in Blender and Marvelous Designer."),
@@ -276,7 +276,7 @@ export const BENCHMARK_3D_STUDIO_DATASET: BenchmarkDataset = {
       toonstudioMaturity: "current",
       benchmarkOrigin: t("웹툰 연출 빈출 12구도(하이/로우 앵글, OTS, 더치틸트, 버즈아이, 역광 실루엣 등)를 원클릭 프리셋과 북마크로 표준화", "Standardized 12 staple webtoon framing presets (low/high angle, OTS, Dutch tilt, bird's-eye) plus cut bookmarks"),
       evidenceSummary: t("12종 시그니처 웹툰 카메라 프리셋이 FOV, 피치, 요, 롤(더치틸트)을 즉시 계산하고 현재 뷰를 컷 북마크로 저장합니다.", "12 signature presets compute exact FOV/pitch/yaw/Dutch-roll transforms and save custom per-cut bookmarks locally."),
-      evidencePaths: ["apps/web/src/domains/creator/camera-angles-pro/webtoon-camera-angles.ts"],
+      evidencePaths: ["apps/web/src/domains/creator/camera-angle-bookmarks/webtoon-camera-angles.ts"],
       honestLimit: t("물리 카메라 렌즈 왜곡·아나모픽 플레어 시뮬레이션 깊이는 Blender 물리 카메라 애드온이 더 세밀합니다.", "Deep optical lens distortion and cinema camera rigs remain richer in Blender camera add-ons."),
       cells: {
         toonstudio: c("full", "웹툰 12종 시그니처 앵글 + 컷 북마크", "12 webtoon signature angles + cut bookmarks"),
@@ -404,7 +404,7 @@ export const BENCHMARK_3D_STUDIO_DATASET: BenchmarkDataset = {
       benchmarkOrigin: t("웹툰 작화에서 가장 시간이 오래 걸리는 캐릭터 비례 통일과 손 작화를 턴어라운드 설계기 + 24종 손 밑그림 스탬프로 단축", "Speeds up character consistency and difficult hand angles with a turnaround builder and 24 articulated hand stamps"),
       evidenceSummary: t("정면, 반측, 측면, 후면 턴어라운드 계획기와 소품 보조선(펜, 검, 컵, 스마트폰 등) 포함 24종 손 포즈 SVG 카탈로그를 내장했습니다.", "Ships a turnaround sheet planner plus 24 articulated wireframe hand pose SVG stamps with prop guides."),
       evidencePaths: [
-        "apps/web/src/domains/creator/character-shaper/character-shaper-turnaround-plan.ts",
+        "apps/web/src/domains/creator/character-platform/sculpt-workspace/character-sculpt-turnaround-plan.ts",
         "apps/web/src/domains/creator/reference-stamps/hand-pose-stamps-catalog.ts",
       ],
       honestLimit: t("웹캠 실시간 손가락 추적 포즈 복사(CSP Hand Scanner)는 현재 정적 24종+VRM 핑거 컬 중심이며 추후 확장 대상입니다.", "Real-time webcam hand-pose tracking like CSP's Hand Scanner is not yet parity; focuses on 24 stamps + VRM curl."),
@@ -482,7 +482,7 @@ export const BENCHMARK_3D_STUDIO_DATASET: BenchmarkDataset = {
       benchmarkOrigin: t("연재 후 배경 3D·폰트 라이선스 분쟁을 원천 차단하기 위해 3D 임포트 시점부터 출하 전까지 권리 영수증을 자동 추적", "Tracks commercial rights receipts from 3D asset import through final episode export to prevent licensing disputes"),
       evidenceSummary: t("비상업(`non-commercial`), 제한(`restricted`), 미확인(`unknown`), 출처 누락, 만료 에셋이 1건이라도 있으면 상업 납품을 Fail-Closed 차단합니다.", "Fail-closed validator blocks commercial delivery if any font, brush, 3D background or audio asset lacks clearance."),
       evidencePaths: [
-        "apps/web/src/domains/creator/delivery-pack/rights-bom-validator.ts",
+        "apps/web/src/domains/creator/publishing/delivery-archive/rights-bom-validator.ts",
         "apps/web/src/domains/creator/bg3d/studio-bg3d-import-rights-receipt.ts",
       ],
       honestLimit: t("외부에서 수동 임포트한 `.glb`/`.skp` 파일의 실제 계약서 진위 자체를 법률 판단하지는 않으며, 작가 입력 증빙과 메타데이터를 정직하게 감사합니다.", "Audits declared metadata and attached receipts rather than performing legal verification of offline contracts."),

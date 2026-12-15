@@ -5,7 +5,7 @@ import {
   regenerateStudioTemplateFrames,
   resolveStudioTemplateGutterCapability,
   type StudioTemplateGutterTopology,
-} from "../studio-template-gutter-layout";
+} from "../project/template-gutter-layout";
 
 const EXPECTED_TOPOLOGIES: Readonly<Record<string, StudioTemplateGutterTopology>> = {
   webtoon2: { kind: "stack", count: 2 },

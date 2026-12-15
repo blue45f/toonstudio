@@ -36,7 +36,7 @@ This change keeps every existing button as the single execution authority and ad
 
 - NFKC normalization makes full-width file-format input and mixed punctuation predictable.
 - Multi-token AND matching searches labels, descriptions, section names, accessibility names, titles, authored search terms, and element identifiers.
-- Intent synonyms bridge Korean and common production English, including backup/archive, publish/release, review/QA, version/checkpoint, import/open, export/download, and collaboration/share.
+- Intent synonyms bridge Korean and common production English, including backup/archive, publishing/quick-publish/release, review/QA, version/checkpoint, import/open, export/download, and collaboration/share.
 - Exact label matches outrank label prefixes, description matches, section matches, and keyword matches.
 - Results are capped to 18 for scan speed while reporting the full match count.
 

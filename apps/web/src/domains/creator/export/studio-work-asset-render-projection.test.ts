@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { collectStudioCaptureAssetSources, waitForStudioCaptureReady } from "../studio-capture-readiness";
+import { collectStudioCaptureAssetSources, waitForStudioCaptureReady } from "../workspace/capture-readiness";
 
 import {
   areStudioWorkAssetSceneReferencesEqual,
@@ -10,9 +10,9 @@ import {
   resolveStudioWorkAssetReadableImageSource,
   resolveStudioWorkAssetHydrationScope,
   STUDIO_WORK_ASSET_PLACEHOLDER_NODE,
-} from "../studio-work-asset-render-projection";
+} from "../project/work-asset-render-projection";
 
-import type { StudioWorkAssetHydrationState } from "../studio-work-asset-hydrator";
+import type { StudioWorkAssetHydrationState } from "../project/work-asset-hydrator";
 import { studioBg3dSixPassArtifactSourceUri } from "@toonstudio/contracts/studio-bg3d-six-pass-reference";
 
 const record = (overrides: Record<string, unknown> = {}) => ({

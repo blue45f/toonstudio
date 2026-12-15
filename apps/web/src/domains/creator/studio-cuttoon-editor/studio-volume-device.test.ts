@@ -26,7 +26,7 @@ import {
   STUDIO_VOLUME_UNIFORM_BYTES,
   STUDIO_VOLUME_UNIFORM_OFFSETS,
   STUDIO_VOLUME_WGSL,
-} from "../studio-volume-wgsl";
+} from "../workspace/volume-wgsl";
 
 import type { StudioVolumeCamera } from "../studio-volume-render";
 

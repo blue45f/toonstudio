@@ -2,7 +2,7 @@
 
 - 상태: `current` — 구현 브랜치에 연결됨. 운영 GPU 배포·생성 품질 승인은 별도다.
 - 기준일: 2026-12-09
-- 구현: `services/creator-inference`, `apps/web/src/domains/creator/planning/plotr/StoryDurableImageControls.tsx`
+- 구현: `services/creator-inference`, `apps/web/src/domains/creator/planning/story-beats/StoryDurableImageControls.tsx`
 
 ## 사용자 흐름
 

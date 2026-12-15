@@ -127,7 +127,7 @@ export const ENGINEERING_ATLAS_WEB_PLATFORM_DELIVERY: readonly EngineeringAtlasE
         ),
         paths: [
           "scripts/cloudflare-static-rules.mjs",
-          "scripts/verify-static-csp.mjs",
+          "scripts/verify-static-illustration.mjs",
           "scripts/verify-studio-service-worker.mts",
         ],
       },
@@ -391,7 +391,7 @@ export const ENGINEERING_ATLAS_WEB_PLATFORM_DELIVERY: readonly EngineeringAtlasE
           "EyeDropper 생성자가 있을 때만 화면 색 추출 버튼을 그립니다. 레지스트리와 별개로 감지하며 설정 토글은 없습니다.",
           "Draws the screen-color picker button only when the EyeDropper constructor exists. It detects on its own, apart from the registry, and has no settings toggle.",
         ),
-        paths: ["apps/web/src/domains/creator/StudioColorToAlphaPanel.tsx"],
+        paths: ["apps/web/src/domains/creator/color/StudioColorToAlphaPanel.tsx"],
         route: "/studio",
       },
       {

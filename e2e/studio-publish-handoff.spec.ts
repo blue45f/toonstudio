@@ -1,7 +1,7 @@
 import {
   STUDIO_BETA_NOTICE_REVISION,
   STUDIO_BETA_NOTICE_STORAGE_KEY,
-} from "../apps/web/src/domains/creator/studio-beta-notice-storage";
+} from "../apps/web/src/domains/creator/workspace/beta-notice-storage";
 
 import { expect, test } from "./fixtures/non-studio-test";
 
@@ -53,7 +53,7 @@ test("editor pages survive an OPFS handoff and hydrate the publish command cente
 
   const seeded = await page.evaluate(async () => {
     const handoff = await import(
-      "/src/domains/creator/studio-publish-handoff.ts"
+      "/src/domains/creator/publishing/publish-handoff.ts"
     );
     const canvases = [
       document.createElement("canvas"),
@@ -112,7 +112,7 @@ test("editor pages survive an OPFS handoff and hydrate the publish command cente
   } finally {
     await page.evaluate(async (handoffId) => {
       const handoff = await import(
-        "/src/domains/creator/studio-publish-handoff.ts"
+        "/src/domains/creator/publishing/publish-handoff.ts"
       );
       await handoff.acquireStudioPublishHandoffRepository().remove(handoffId);
     }, seeded.id);

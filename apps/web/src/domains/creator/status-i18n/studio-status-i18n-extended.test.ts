@@ -402,7 +402,7 @@ const CONSUMERS = [
   "StudioCompanionWindowLayoutControls.tsx",
   "StudioDraftOperationSyncAssistant.tsx",
   "StudioDrawingPracticeBar.tsx",
-  "StudioFigmaDesignPanel.tsx",
+  "StudioAutolayoutDesignPanel.tsx",
   "StudioGeneric3dModelModePanel.tsx",
   "StudioLooksPanel.tsx",
   "StudioPageReviewPanel.tsx",

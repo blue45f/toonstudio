@@ -160,7 +160,7 @@ ToonStudio는 실제 웹툰 1화 제작 순서에 맞춘 **단일 5단계 제작
 
 ## 정본 근거 문서
 
-- 제품, 아키텍처, 라우트 정본: [README.md](./README.md), [ARCHITECTURE.md](./ARCHITECTURE.md), `apps/web/src/app/routes/AppRouter.tsx`, `apps/web/src/shared/lib/site-route-authority.ts`, `apps/web/src/domains/creator/studio-router/studio-route-manifest.ts`, `apps/web/src/domains/creator/studio-product-ia.ts`
+- 제품, 아키텍처, 라우트 정본: [README.md](./README.md), [ARCHITECTURE.md](./ARCHITECTURE.md), `apps/web/src/app/routes/AppRouter.tsx`, `apps/web/src/shared/lib/site-route-authority.ts`, `apps/web/src/domains/creator/studio-router/studio-route-manifest.ts`, `apps/web/src/domains/creator/workspace/product-ia.ts`
 - 전수 UI/UX 개편 설계 정본: [docs/architecture/ui-ux-v2-overhaul-blueprint-2026-11-11.md](./docs/architecture/ui-ux-v2-overhaul-blueprint-2026-11-11.md)
 - Studio 사용, 저장, 3D, 렌더러 경계: [STUDIO_MANUAL.md](./STUDIO_MANUAL.md), [STUDIO_3D_DCC_MANUAL.md](./STUDIO_3D_DCC_MANUAL.md), [docs/architecture/studio-current-boundaries.md](./docs/architecture/studio-current-boundaries.md), [docs/engines/renderer-roles.md](./docs/engines/renderer-roles.md)
 - 법무, 컴플라이언스, 운영 배포: [docs/COMPLIANCE.md](./docs/COMPLIANCE.md), [DEPLOY.md](./DEPLOY.md)

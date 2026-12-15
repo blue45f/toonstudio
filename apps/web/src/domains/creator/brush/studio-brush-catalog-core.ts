@@ -12,7 +12,7 @@ import {
   type StudioBrushMediaGroup,
   type StudioBrushTrayItem,
   type StudioQuickBrushTrayItem,
-} from "../studio-creative-ux";
+} from "../workspace/creative-ux";
 
 import { STUDIO_BRUSH_MATERIAL_GROUP_LABELS } from "./studio-brush-material-group";
 import { studioBrushDistinctShortName } from "./studio-brush-canonical-dedupe";
@@ -22,7 +22,7 @@ import {
   STUDIO_BRUSH_QUARANTINED_PRESET_IDS,
 } from "./studio-brush-quarantine";
 
-import type { StudioToolOperation } from "../studio-brush";
+import type { StudioToolOperation } from "./brush";
 
 export interface StudioBrushCatalogItem extends StudioBrushTrayItem {
   source: "core" | "pro";

@@ -11,7 +11,7 @@
  */
 
 import { createCanvasImageElement } from "../studio-image-placement";
-import { clampCanvasPlacementCenter } from "../studio-selection";
+import { clampCanvasPlacementCenter } from "../selection/selection";
 
 import type { StudioCharmHostSession } from "./studio-charm-host-bridge";
 import type { StudioCharmHostCommands } from "./studio-charm-insert";

@@ -11,15 +11,15 @@ import { useEffect, useMemo, useRef, useState } from "react";
 
 import { readStudioProjectPlanning } from "../planning/studio-planning-store";
 import { readStudioWorldLore } from "../planning/studio-world-lore-store";
-import { ensureStudioProjectWorkspaceState } from "../studio-project-workspace-store";
+import { ensureStudioProjectWorkspaceState } from "../project/project-workspace-store";
 import type {
   WasmHybridDocumentInput,
   WasmStoryGraphEdgeInput,
-} from "../wasm64-runtime/studio-wasm64-kernel-bridge";
+} from "../wasm64/core-runtime/studio-wasm64-kernel-bridge";
 import {
   getSharedStudioWasm64WorkerCoordinator,
   type StudioWasm64WorkerCoordinator,
-} from "../wasm64-runtime/studio-wasm64-worker-coordinator";
+} from "../wasm64/core-runtime/studio-wasm64-worker-coordinator";
 import {
   resolveProjectStoryBibleContext,
   type ProjectStoryBibleContextSnapshot,

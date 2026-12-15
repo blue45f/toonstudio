@@ -13,7 +13,7 @@ import { extractStudioBg3dSkpSceneManifest } from "./studio-bg3d-skp-scene-manif
 import { studioBg3dSkpGeometryTransform } from "./studio-bg3d-skp-scene-source";
 import { createStudioBg3dSkpSceneSourceVffBytes } from "./studio-bg3d-skp-scene-source.test-fixture";
 import { createStudioBg3dWorkbenchHostPorts } from "./studio-bg3d-workbench-host-ports";
-import type { BgCustomModelInstance } from "../studio-background-3d-model";
+import type { BgCustomModelInstance } from "../workspace/background-3d-model";
 import type { StudioBg3dSkpShotImportRequest } from "./studio-bg3d-skp-camera-restore-types";
 
 function fixture(count = 1) {

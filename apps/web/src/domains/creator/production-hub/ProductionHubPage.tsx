@@ -51,7 +51,7 @@ const ProductionRightsSurface = lazyRetry(() => import("./ProductionCommercialSu
 const ProductionTeamSurface = lazyRetry(() => import("./ProductionTeamSurface").then((module) => ({ default: module.ProductionTeamSurface })), "ProductionTeamSurface");
 const ProductionOverviewCoverStage = lazyRetry(() => import("./ProductionOverviewCoverStage").then((module) => ({ default: module.ProductionOverviewCoverStage })), "ProductionOverviewCoverStage");
 const EpisodeRoomPage = lazyRetry(() => import("./ProductionEpisodeRoomPage").then((module) => ({ default: module.ProductionEpisodeRoomPage })), "ProductionEpisodeRoomPage");
-const StudioDivisionOsHub = lazyRetry(() => import("./division-os/StudioDivisionOsHub").then((module) => ({ default: module.StudioDivisionOsHub })), "StudioDivisionOsHub");
+const StudioDivisionOsHub = lazyRetry(() => import("./role-division/StudioDivisionOsHub").then((module) => ({ default: module.StudioDivisionOsHub })), "StudioDivisionOsHub");
 const StudioGlobalMmorpgPlazaPanel = lazyRetry(() => import("../global-plaza-physics/StudioGlobalMmorpgPlazaPanel").then((module) => ({ default: module.StudioGlobalMmorpgPlazaPanel })), "StudioGlobalMmorpgPlazaPanel");
 
 export function ProductionEpisodeRoomPage() {

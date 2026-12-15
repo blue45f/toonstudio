@@ -26,8 +26,8 @@ import {
 } from "../studio-quick-access-integration";
 import {
   STUDIO_QUICK_ACCESS_FLOATING_LAYOUT_SESSION_KEY,
-} from "../studio-quick-access-surface-layout";
-import { StudioQuickAccessSurface } from "../StudioQuickAccessSurface";
+} from "../workspace/quick-access-surface-layout";
+import { StudioQuickAccessSurface } from "../workspace/StudioQuickAccessSurface";
 
 const CATALOG = buildStudioQuickAccessCommandCatalog({
   undo: true,

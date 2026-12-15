@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
-import { createStudioIntentLazyLoader } from "../../studio-intent-lazy-loader";
+import { createStudioIntentLazyLoader } from "../../workspace/intent-lazy-loader";
 import { createStudioBg3dRenderedImageBinder } from "./loadStudioBg3dInsertRuntime";
-import type { StudioEditorMutationTicket } from "../../studio-editor-scope";
+import type { StudioEditorMutationTicket } from "../../workspace/editor-scope";
 import type { StudioBackground3DInsertResult } from "../../scene-3d/studio-3d-insert-contract";
 
 // 이 경계는 렌더 결과의 내부 스키마를 읽지 않고 동일 객체를 기존 어댑터에 전달한다.

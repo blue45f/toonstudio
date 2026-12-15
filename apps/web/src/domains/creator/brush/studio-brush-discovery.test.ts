@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { BRUSH_PRESETS } from "../studio-brush";
+import { BRUSH_PRESETS } from "./brush";
 
 import { filterStudioBrushCatalogItems, studioBrushCatalogItemById, STUDIO_LIBRARY_PAINT_BRUSH_CATALOG_ITEMS } from "./studio-brush-catalog";
 import { STUDIO_BRUSH_DISCOVERY, studioBrushDisplayName } from "./studio-brush-discovery";

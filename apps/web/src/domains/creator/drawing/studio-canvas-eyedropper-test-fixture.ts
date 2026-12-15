@@ -1,6 +1,6 @@
 import type { El } from "../studio-element-model";
-import { planStudioEyedropperCapture, type StudioEyedropperCapture, type StudioEyedropperCapturePlan } from "../studio-eyedropper-capture";
-import type { PageState } from "../studio-page-state";
+import { planStudioEyedropperCapture, type StudioEyedropperCapture, type StudioEyedropperCapturePlan } from "../color/eyedropper-capture";
+import type { PageState } from "../project/page-state";
 import type { StudioCanvasEyedropperResult } from "./studio-canvas-eyedropper";
 import type { StudioCanvasEyedropperScope } from "./studio-canvas-eyedropper-scope";
 

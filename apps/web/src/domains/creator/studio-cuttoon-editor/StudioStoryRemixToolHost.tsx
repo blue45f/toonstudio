@@ -9,7 +9,7 @@
 import { Compass, Layers, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState, type ReactElement } from "react";
 
-import type { PageState } from "../studio-page-state";
+import type { PageState } from "../project/page-state";
 import { StudioExpandedToolUiStage } from "./StudioExpandedToolUiStage";
 import {
   getEcosystemLazyEntry,

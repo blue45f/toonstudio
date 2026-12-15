@@ -9,7 +9,7 @@ import {
   type PageMetaCarrier,
   type PageMetaPatch,
 } from "../studio-page-meta";
-import type { StudioAnimaticSegment } from "../studio-animatic-timeline";
+import type { StudioAnimaticSegment } from "../timeline/animatic-timeline";
 import type { CinematicMontagePlan, MontageShotSize } from "./cinematic-montage-presets";
 
 const CANVAS_WIDTH_PX = 720;

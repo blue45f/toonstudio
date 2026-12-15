@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { DEFAULT_STUDIO_LIVING_INK_MATERIAL_CONTROLS } from "../studio-living-ink-gpu-protocol";
+import { DEFAULT_STUDIO_LIVING_INK_MATERIAL_CONTROLS } from "./living-ink-gpu-protocol";
 import {
   planStudioLivingInkProductExecutionConfig,
   studioLivingInkConfigMeetsProductQualityFloor,
-} from "../studio-living-ink-product-policy";
+} from "./living-ink-product-policy";
 
 describe("Living Ink product resolution policy", () => {
   it("admits an ordinary webtoon page above both display and physical-field floors", () => {

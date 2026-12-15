@@ -1,7 +1,7 @@
 # ToonStudio Blender 5.3 Post-Impact Dust Plume & Thermal Heat-Haze Kit V27 — 라이선스 및 규격 고지
 
 - 라이선스: **CC0-1.0** (Public Domain Dedication)
-- 제작: ToonStudio (`scripts/blender/generate_dust_heathaze_v27.py`, Blender 5.3.0)
+- 제작: ToonStudio (`scripts/blender/generate_dust_heathaze.py`, Blender 5.3.0)
 - 잔류 연무·아지랑이: `Calm Wisp (3로브)` → `Fissure Dust (6로브)` → `Tempest Shockwave Plume (12로브 · 굴절 34%)`
 - 연동 규격: 모바일·태블릿 `60fps` 프록시 LOD(`32%`) 버짓 가드 · 절단신공 스크롤 텐션 스코어러 · `.toonpack.json` 통합 번들
 - 검증: 매니폴드 결함 0건 · 보존 씬 SHA-256 무손실 격리 검증 완료

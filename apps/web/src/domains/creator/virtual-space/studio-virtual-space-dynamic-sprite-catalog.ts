@@ -2,7 +2,7 @@
  * 다채로운 소두(5.5~6등신) 다중 프레임 캐릭터 스프라이트 · 10종 표정 · 20종 확장 동작(체조 3종·댄스 3종 포함) ·
  * 8종 기본 VFX + 20종 드라마틱 VFX · 20인 한국 웹툰 대표 아키타입 마스터 캐스트 정적 카탈로그·타입 정의.
  */
-import type { IllustratedCreatorPersonaId } from "./studio-virtual-office-nextgen-engine-data";
+import type { IllustratedCreatorPersonaId } from "./studio-virtual-office-modern-engine-data";
 import type { StudioDramaticVfxId, StudioWellnessOrDanceActionId } from "./studio-virtual-space-dramatic-vfx-catalog";
 
 export type DynamicSpriteExpressionId =

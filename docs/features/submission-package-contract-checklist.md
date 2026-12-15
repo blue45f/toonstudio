@@ -31,7 +31,7 @@
 
 ### 2.1 위치와 흐름
 
-위치: `StudioProjectIntegratedPage`의 `section === "export" && view === "packages"`(만든 파일). 패널은 `lazy()`로 불러오므로 다른 보기에는 ZIP·PDF 작성 코드가 들어가지 않고, 프로젝트가 바뀌면 `key={projectId}`로 새로 만들어 작품 소개·회차 칸·고른 이미지가 다른 프로젝트로 섞이지 않게 한다. 진입 파일: `apps/web/src/domains/creator/submission-package/StudioSubmissionPackagePanel.tsx`.
+위치: `StudioProjectIntegratedPage`의 `section === "export" && view === "packages"`(만든 파일). 패널은 `lazy()`로 불러오므로 다른 보기에는 ZIP·PDF 작성 코드가 들어가지 않고, 프로젝트가 바뀌면 `key={projectId}`로 새로 만들어 작품 소개·회차 칸·고른 이미지가 다른 프로젝트로 섞이지 않게 한다. 진입 파일: `apps/web/src/domains/creator/publishing/submission-archive/StudioSubmissionPackagePanel.tsx`.
 
 1. 작품 소개를 적는다 — 제목(필수), 작가명(선택), 로그라인, 시놉시스. 시놉시스가 비어 있고 프로젝트에 설명이 있으면 "프로젝트 설명 넣기"로 한 번에 채운다(덮어쓰지 않는다).
 2. 회차마다 번호·제목·메모를 적고 이미지를 고른다. 이름의 숫자 순서로 자동 정렬하고, 위/아래 버튼으로 순서를 바꾸거나 목록에서 뺀다. 처음 여는 칸은 프로젝트의 활성 웹툰 문서에서 채운다 — 순서와 번호는 문서 목록(최근에 연 순)이 아니라 `submission-package-document-order.ts`가 정한다. 모든 문서 제목이 서로 다른 회차 숫자(`1화`·`제3화`·`12회`·`EP02`)로 시작하면 그 숫자가 번호이고 숫자 순으로 놓는다. 하나라도 아니면(일부만 숫자가 있거나 숫자가 겹침) 문서를 만든 순서(오래된 것이 앞)로 1화부터 붙이고, 만든 시각이 같으면(가져온 프로젝트) 제목의 숫자 크기 순(`2` < `10`)으로 놓는다. 문서가 3개보다 적어 빈 칸을 이을 때는 가장 큰 번호 다음부터 붙인다. 칸 위의 안내 한 줄이 이 방식을 알린다.
@@ -213,7 +213,7 @@ ZIP은 기존 작성기의 "store"(압축 없음) 방식이다. 이미지는 이
 실행 위치는 저장소 루트이고 부작용은 없다(네트워크·DB를 쓰지 않는다).
 
 ```bash
-pnpm exec vitest run apps/web/src/domains/creator/submission-package
+pnpm exec vitest run apps/web/src/domains/creator/publishing/submission-archive
 pnpm exec vitest run apps/web/src/shared/components/contract-review apps/web/src/domains/learn/LearningContractChecklistPage.test.tsx apps/web/src/domains/creator/production-hub/ProductionContractReview.test.tsx
 ```
 

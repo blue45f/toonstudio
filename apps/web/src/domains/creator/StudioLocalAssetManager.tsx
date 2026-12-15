@@ -6,9 +6,9 @@ import {
   studioLocalAssetKindLabel,
   summarizeStudioAssetDeletion,
   type StudioAssetLibrarySort,
-} from "./studio-asset-library-management";
+} from "./assets/asset-library-management";
 
-import type { StudioAsset } from "./studio-asset-library";
+import type { StudioAsset } from "./assets/asset-library";
 
 const CONTROL = "min-h-11 rounded-lg border border-line bg-card px-3 text-xs font-semibold text-fg-2 hover:bg-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:cursor-not-allowed disabled:opacity-50";
 

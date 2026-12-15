@@ -106,7 +106,7 @@
 | Assets & Elements / Generative sessions | 계정·프로젝트·키 지문별 기기 내 원본·작업 이력, 결과 다운로드·참조 재사용·편집기 전달 | 대상 서비스의 클라우드 자산, 공유 라이브러리, 협업 세션, 기기 간 동기화는 새로 구현하지 않음 |
 | MCP & CLI | 기존 안내 페이지와 `studio.creative.plan` 제작 도구 조회 및 입력 계획 | 프로젝트 카탈로그를 읽어 브라우저 경로와 다음 입력을 제시한다. 첫·끝 프레임 모드는 해당 화면을 직접 연다. 원격 생성 제출·과금·파일 업로드는 수행하지 않는다 |
 
-기존 경로의 소스 근거는 [creator 라우트](../../apps/web/src/app/routes/groups/creator.routes.tsx), [Studio 라우트 명세](../../apps/web/src/domains/creator/studio-router/studio-route-manifest.ts), [경로 레지스트리](../../apps/web/src/domains/creator/studio-route-registry.ts)다. 결과 전달은 [결과 갤러리](../../apps/web/src/domains/creator/generative/creative-tools/CreativeArtifactGallery.tsx)와 생성형 제작 페이지에서 확인한다.
+기존 경로의 소스 근거는 [creator 라우트](../../apps/web/src/app/routes/groups/creator.routes.tsx), [Studio 라우트 명세](../../apps/web/src/domains/creator/studio-router/studio-route-manifest.ts), [경로 레지스트리](../../apps/web/src/domains/creator/workspace/route-registry.ts)다. 결과 전달은 [결과 갤러리](../../apps/web/src/domains/creator/generative/creative-tools/CreativeArtifactGallery.tsx)와 생성형 제작 페이지에서 확인한다.
 
 ## 5. 원본 보관과 유료 작업의 실패 경계
 

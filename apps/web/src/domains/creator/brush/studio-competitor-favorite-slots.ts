@@ -1,6 +1,6 @@
-import { createBrushStudioV6Program } from "../brush-lab/brush-studio-v6-engine";
-import { createBrushStudioV6ProductBrush } from "../brush-lab/brush-studio-v6-product-bridge";
-import { loadStudioBrushLibrarySqliteRepository } from "../studio-page-editor-runtime-loaders";
+import { createBrushStudioV6Program } from "./stroke-sandbox/brush-studio-engine";
+import { createBrushStudioV6ProductBrush } from "./stroke-sandbox/brush-studio-product-bridge";
+import { loadStudioBrushLibrarySqliteRepository } from "../project/page-editor-runtime-loaders";
 
 import {
   browserBrushLibraryStorage,
@@ -22,7 +22,7 @@ import {
   STUDIO_BRUSH_SLOT_COUNT,
   type StudioBrushSlotsState,
 } from "./studio-brush-slots";
-import { studioV6BrushCatalogId, studioV6RecipeIdFromCatalogId } from "./studio-brush-v6-id";
+import { studioV6BrushCatalogId, studioV6RecipeIdFromCatalogId } from "./studio-brush-id";
 import {
   executeStudioSavedBrushQuickShelfApply,
   hasValidStudioSavedBrushMaterialReceipt,

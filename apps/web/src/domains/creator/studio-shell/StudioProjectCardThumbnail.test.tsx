@@ -4,14 +4,14 @@ import { act, cleanup, render, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { serializeStudioAutosave, studioAutosaveKey, type StudioAutosavePayload } from "../studio-autosave";
-import { buildExampleProjectPage } from "../studio-example-project-content";
-import { ensureInitialStudioProjectDocument } from "../studio-project-document-store";
-import { createStudioProject, markStudioProjectOpened } from "../studio-project-library-store";
+import { buildExampleProjectPage } from "../workspace/example-project-content";
+import { ensureInitialStudioProjectDocument } from "../project/project-document-store";
+import { createStudioProject, markStudioProjectOpened } from "../project/project-library-store";
 import { StudioProjectCardThumbnail } from "./StudioProjectCardThumbnail";
 
 const ports = vi.hoisted(() => ({ opfs: vi.fn(), sqlite: vi.fn() }));
-vi.mock("../studio-autosave-opfs-session", () => ({ createStudioAutosaveOpfsSession: ports.opfs }));
-vi.mock("../studio-autosave-sqlite-store", () => ({ acquireStudioAutosaveSqliteStore: ports.sqlite }));
+vi.mock("../storage/autosave-opfs-session", () => ({ createStudioAutosaveOpfsSession: ports.opfs }));
+vi.mock("../storage/autosave-sqlite-store", () => ({ acquireStudioAutosaveSqliteStore: ports.sqlite }));
 
 type Snapshot = { readonly state: "snapshot"; readonly savedAt: string; readonly payload: StudioAutosavePayload };
 type Row = Snapshot | { readonly state: "cleared"; readonly savedAt: string } | null;

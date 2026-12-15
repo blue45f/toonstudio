@@ -33,7 +33,7 @@ import { deriveProductionOperationsOverview } from "./production-episode-operati
 import { deriveAssignmentWorkload } from "./production-management-overview";
 import { deriveProductionRiskIntelligence, type ProductionRiskSignal } from "./production-risk-intelligence";
 import { ProductionBatchScheduleSuite } from "./ProductionBatchScheduleSuite";
-import { ProductionNotionKnowledgeCalendarSuite } from "./ProductionNotionKnowledgeCalendarSuite";
+import { ProductionNotionKnowledgeCalendarSuite } from "./ProductionLorebookKnowledgeCalendarSuite";
 import { ProductionPmsBlueprintSuite } from "./ProductionPmsBlueprintSuite";
 import { ScheduleCapacityTimelineSvg } from "./ProductionVisualCharts";
 import {

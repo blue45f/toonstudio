@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { STUDIO_ROUTE_REGISTRY } from "@/domains/creator/studio-route-registry";
+import { STUDIO_ROUTE_REGISTRY } from "@/domains/creator/workspace/route-registry";
 import { resolveStudioRoute } from "@/domains/creator/studio-router/studio-route-manifest";
 import { appRoutes } from "./groups/app-routes";
 import { resolveRouteStageDesign, SITE_DESIGN_DOMAINS } from "./route-stage-design";

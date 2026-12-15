@@ -1,10 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
 
 import { studioAutosaveKey, type StudioAutosavePayload } from "../studio-autosave";
-import type { PageState } from "../studio-page-state";
-import { createStudioProjectDefinition } from "../studio-project-definition";
-import { createStudioProjectDocument, readStudioProjectDocuments } from "../studio-project-document-store";
-import { createStudioProject, markStudioProjectOpened, readStudioProjectLibrary, STUDIO_PROJECT_LIBRARY_STORAGE_KEY } from "../studio-project-library-store";
+import type { PageState } from "../project/page-state";
+import { createStudioProjectDefinition } from "../project/project-definition";
+import { createStudioProjectDocument, readStudioProjectDocuments } from "../project/project-document-store";
+import { createStudioProject, markStudioProjectOpened, readStudioProjectLibrary, STUDIO_PROJECT_LIBRARY_STORAGE_KEY } from "../project/project-library-store";
 
 import { importedTestPorts, readImportedTestSnapshot } from "./studio-project-package-import-test-fixture";
 import { copyStudioProjectWithLocalWorkspace } from "./studio-project-local-copy";

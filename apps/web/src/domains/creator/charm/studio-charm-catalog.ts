@@ -10,11 +10,11 @@ import { resolveAssetUrl } from "@/shared/catalog/catalog-static";
 
 import { STUDIO_RASTER_ASSETS, type StudioRasterAsset } from "../render/studio-raster-assets";
 import { BUBBLE_VARIANTS, EFFECT_EMOJIS } from "../studio-assets";
-import { listStudioElementLibrary, type StudioElementItem } from "../studio-elements-catalog";
+import { listStudioElementLibrary, type StudioElementItem } from "../workspace/elements-catalog";
 import {
   listStudioObjectInsertItems,
   type StudioObjectInsertItem,
-} from "../studio-object-insert-catalog";
+} from "../workspace/object-insert-catalog";
 import {
   STUDIO_CHARM_SECTIONS,
   type StudioCharmCatalogData,

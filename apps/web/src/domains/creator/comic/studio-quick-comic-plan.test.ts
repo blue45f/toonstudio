@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import { PANEL_LAYOUTS } from "../studio-panel-layouts";
+import { PANEL_LAYOUTS } from "../canvas/panel-layouts";
 import { NATURAL_IDLE_POSES } from "../studio-pose-presets";
-import { SCENE_TEMPLATES } from "../studio-scene-templates";
+import { SCENE_TEMPLATES } from "../workspace/scene-templates";
 
 import {
   clampQuickComicStep,

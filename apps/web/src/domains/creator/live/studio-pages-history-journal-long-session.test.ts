@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   createStudioCommandJournal,
   type StudioCommandJsonValue,
-} from "../studio-command-journal";
+} from "../hardware/command-journal";
 import {
   STUDIO_COMMAND_IDENTITY_POLICY_KEY,
   STUDIO_COMMAND_SEQUENCE_IDENTITY_POLICY,
@@ -13,7 +13,7 @@ import {
   restoreStudioPagesHistoryCommandJournal,
   summarizeStudioHistorySnapshot,
   type StudioPagesHistoryCommandJournal,
-} from "../studio-pages-history-command-journal";
+} from "../workspace/pages-history-command-journal";
 
 const blank = [{ id: "page-1", elements: [], canvasH: 2000 }];
 const ink = [{ id: "page-1", elements: [{ id: "stroke-1", type: "draw", points: [0, 1, 2, 3] }], canvasH: 2000 }];

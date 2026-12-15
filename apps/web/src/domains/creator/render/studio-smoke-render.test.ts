@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { STUDIO_SMOKE_CLOSED_BOUNDARY, createStudioSmokeState, studioSmokeCellIndex } from "../studio-smoke-grid";
+import { STUDIO_SMOKE_CLOSED_BOUNDARY, createStudioSmokeState, studioSmokeCellIndex } from "../workspace/smoke-grid";
 import {
   DEFAULT_STUDIO_SMOKE_RENDER,
   STUDIO_SMOKE_ABSORPTION_RANGE,
@@ -8,9 +8,9 @@ import {
   computeStudioSmokeShadowField,
   normalizeStudioSmokeRenderOptions,
   renderStudioSmokeVolume,
-} from "../studio-smoke-render";
+} from "../workspace/smoke-render";
 
-import type { StudioSmokeState } from "../studio-smoke-grid";
+import type { StudioSmokeState } from "../workspace/smoke-grid";
 
 // normalizeStudioSmokeRenderOptions 의 samplesPerCell 하한(테스트 가독용 별칭).
 const STUDIO_SMOKE_SAMPLES_MIN = 1;

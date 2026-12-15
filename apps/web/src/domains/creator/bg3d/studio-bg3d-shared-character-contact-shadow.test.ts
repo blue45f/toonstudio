@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   createStudioShared3dSceneSession,
   type StudioShared3dCharacterSource,
-} from "../studio-shared-3d-scene-bridge";
+} from "../workspace/shared-3d-scene-bridge";
 import {
   createStudioVrmSceneDocument,
   normalizeStudioVrmSceneDocument,

@@ -8,7 +8,7 @@ import { lazy, Suspense, useEffect, useLayoutEffect, useReducer, useRef, useStat
 
 import type { ReactNode } from "react";
 
-import { StudioScene3dBg3dCutPanel } from "../scene3d/StudioScene3dBg3dCutPanel";
+import { StudioScene3dBg3dCutPanel } from "../scene-3d/core-runtime/StudioScene3dBg3dCutPanel";
 import { StudioBg3dAssistantFinishStep } from "./StudioBg3dAssistantFinishStep";
 import { readAssistantHostSnapshot, type StudioBg3dDetailTab, type StudioBg3dSceneAssistantHost } from "./studio-bg3d-assistant-host";
 import { startsWithLinkedCast } from "./studio-stage-linked-cast";
@@ -24,7 +24,7 @@ import { StudioBg3dAssistantHostReadinessBanner } from "./StudioBg3dAssistantRea
 import { StudioBg3dAssistantScenePicker } from "./StudioBg3dAssistantScenePicker";
 import { StudioStageCharacterCapture } from "./StudioStageCharacterCapture";
 import { Bg3dCharacterHandoffNotice } from "./Bg3dCharacterHandoffNotice";
-import { StudioSafeRouterLink } from "../studio-3d-ui/StudioSafeRouterLink";
+import { StudioSafeRouterLink } from "../scene-3d/viewport-ui/StudioSafeRouterLink";
 import { getStudioBg3dEnvironmentAsset, getStudioBg3dBundledAssetKind } from "./studio-bg3d-environment-catalog";
 import { studioBg3dAssistantLocationId, type StudioBg3dSceneChoice } from "./studio-bg3d-assistant-location";
 import { fetchHeroGlbAsVerifiedFile } from "./studio-bg3d-webtoon-asset-normalizer";
@@ -53,13 +53,13 @@ import { frozenStatus5Text } from "../status-i18n/studio-viewport-chrome-status-
 import type { StudioBg3dAssistantGoal, StudioBg3dAssistantOutputStyle, StudioBg3dAssistantSheetState, StudioBg3dAssistantStep } from "./studio-bg3d-scene-assistant";
 
 import "./studio-bg3d-scene-assistant.css";
-import "../studio-3d-ui/studio-3d-illustrated-chrome.css";
+import "../scene-3d/viewport-ui/studio-3d-illustrated-chrome.css";
 import { useStudioStageFraming } from "./useStudioStageFraming";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 export type { StudioBg3dDetailTab, StudioBg3dSceneAssistantHost } from "./studio-bg3d-assistant-host";
 
-const LazyStudio3dWebtoonProPanel = lazy(() => import("../studio-3d-pro/Studio3dWebtoonProPanel"));
+const LazyStudio3dWebtoonProPanel = lazy(() => import("../scene-3d/dcc-rig-interop/Studio3dWebtoonPanel"));
 
 interface StudioBg3dSceneAssistantWorkspaceProps {
   readonly h: StudioBg3dSceneAssistantHost;

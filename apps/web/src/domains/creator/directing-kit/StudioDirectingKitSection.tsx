@@ -5,8 +5,8 @@
 import { ChevronDown, Clapperboard } from "lucide-react";
 import { useId, useMemo, useState, type ReactElement } from "react";
 
-import type { ActionFxPresetId } from "../action-fx-procedural-lab/action-fx-vector-engine";
-import type { StudioAnimaticSegment } from "../studio-animatic-timeline";
+import type { ActionFxPresetId } from "../action-fx-procedural/action-fx-vector-engine";
+import type { StudioAnimaticSegment } from "../timeline/animatic-timeline";
 import {
   DIRECTING_CHIP_ACTIVE,
   DIRECTING_CHIP_BTN,

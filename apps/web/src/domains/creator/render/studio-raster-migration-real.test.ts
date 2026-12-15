@@ -1,18 +1,18 @@
 import { describe, expect, it } from "vitest";
-import { createBrushStudioV6Program } from "../brush-lab/brush-studio-v6-engine";
+import { createBrushStudioV6Program } from "../brush/stroke-sandbox/brush-studio-engine";
 import {
   BrushStudioV6LegacyPigmentMigrationRequiredError,
   hasVisibleLegacyMixboxStrokes,
   requiresLegacyMixboxStrokeMigration,
-} from "../brush-lab/brush-studio-v6-legacy-pigment";
-import { createBrushStudioV6MaterialStroke } from "../brush-lab/brush-studio-v6-material-engine";
-import { createBrushStudioV6MaterialReceipt } from "../brush-lab/brush-studio-v6-material-receipt";
+} from "../brush/stroke-sandbox/brush-studio-legacy-pigment";
+import { createBrushStudioV6MaterialStroke } from "../brush/stroke-sandbox/brush-studio-material-engine";
+import { createBrushStudioV6MaterialReceipt } from "../brush/stroke-sandbox/brush-studio-material-receipt";
 import { planStudioMaterialBrush, studioMaterialBrushBounds, studioMaterialBrushToSvg } from "../brush/studio-material-brush-runtime";
 import { exportPageToSvg } from "../export/studio-svg-export";
 import { planStudioEditableRasterCopy, summarizeStudioRasterPreparationSources } from "./studio-raster-edit-preparation";
 import { partitionStudioRasterMigrationSources } from "./studio-raster-migration-sources";
 
-import type { BrushStudioV6MaterialConfig } from "../brush-lab/brush-studio-v6-material-engine";
+import type { BrushStudioV6MaterialConfig } from "../brush/stroke-sandbox/brush-studio-material-engine";
 import type { DrawEl } from "../studio-element-model";
 
 // 실제 canonical E2E와 같은 합성 receipt다. classifier·engine·bounds·export를 mock하지 않는다.

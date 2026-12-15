@@ -3,12 +3,12 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { COMPOSITE_PRESETS } from "../studio-background-3d-composites";
+import { COMPOSITE_PRESETS } from "../workspace/background-3d-composites";
 import {
   BG_SCENE_TEMPLATE_CATEGORIES,
   BG_SCENE_TEMPLATE_CATEGORY_LABELS,
   BG_SCENE_TEMPLATES,
-} from "../studio-background-3d-scene-templates";
+} from "../workspace/background-3d-scene-templates";
 
 import { StudioBg3dSceneTemplatePanel } from "./StudioBg3dSceneTemplatePanel";
 

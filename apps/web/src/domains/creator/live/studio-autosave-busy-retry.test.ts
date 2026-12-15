@@ -5,7 +5,7 @@ import {
   resetStudioAutosaveBusyRetryBackoff,
   STUDIO_AUTOSAVE_BUSY_RETRY_MAX_MS,
   studioAutosaveBusyRetryDelay,
-} from "../studio-autosave-busy-retry";
+} from "../storage/autosave-busy-retry";
 import {
   getStudioReliabilityStatusSnapshot,
   reportStudioReliabilitySignal,

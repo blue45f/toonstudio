@@ -1,9 +1,9 @@
 import { useMemo, useState } from "react";
-import { studioDocumentHref } from "../studio-document-workspace";
-import { readStudioProjectDocuments } from "../studio-project-document-reader";
-import { readStudioProjectLibrary } from "../studio-project-library-reader";
+import { studioDocumentHref } from "../project/document-workspace";
+import { readStudioProjectDocuments } from "../project/project-document-reader";
+import { readStudioProjectLibrary } from "../project/project-library-reader";
 import { readActiveProjectContext } from "../studio-shell/active-project-context";
-import { isValidStudioWorkspaceWorkId, studioCanvasPathname } from "../studio-workspace-route";
+import { isValidStudioWorkspaceWorkId, studioCanvasPathname } from "../project/workspace-route";
 
 /** 이 탭의 활성 작품을 먼저 선택한다. 원고 목록은 선택한 작품 한 개에서만 읽는다. */
 export function useStudioPoserCutDestination(query: URLSearchParams, ko: boolean) {

@@ -18,7 +18,7 @@ import {
   type StudioProjectLibraryEntry,
   type StudioProjectLibraryState,
   type StudioProjectStatus,
-} from "../studio-project-library-store";
+} from "../project/project-library-store";
 
 
 const STORAGE_ERROR = "이 기기에서 프로젝트 목록을 저장하지 못했어요. 브라우저 저장 공간과 개인정보 보호 설정을 확인해 주세요.";
@@ -66,7 +66,7 @@ export function useStudioProjectLibrary(
   // 게스트는 동기화를 걸지 않는다 — 기기 로컬이 정본인 채로 남는다.
   useEffect(() => {
     if (!userId) return;
-    void import("../studio-project-library-sync").then(({ startStudioProjectLibrarySync }) => {
+    void import("../project/project-library-sync").then(({ startStudioProjectLibrarySync }) => {
       startStudioProjectLibrarySync(userId);
     });
   }, [userId]);
@@ -151,11 +151,11 @@ export function useStudioProjectLibrary(
   const removePermanently = useCallback((projectId: string) => run(() => {
     permanentlyDeleteStudioProject(window.localStorage, projectId, { target: window });
     // 영구 삭제는 동기화에도 전파돼야 한다 — 삭제 명단에 올려 두면 다음 동기화가 서버에 알린다.
-    void import("../studio-project-library-sync")
+    void import("../project/project-library-sync")
       .then(({ recordPendingDeletedId }) => recordPendingDeletedId(window.localStorage, projectId))
       .catch(() => undefined);
     // 작품을 지우면 로컬 저장 썸네일 바이트도 함께 정리한다(실패해도 삭제는 완료로 본다).
-    void import("../studio-project-thumbnail")
+    void import("../project/project-thumbnail")
       .then(({ deleteStudioProjectThumbnail }) => deleteStudioProjectThumbnail(projectId))
       .catch(() => undefined);
     return true;

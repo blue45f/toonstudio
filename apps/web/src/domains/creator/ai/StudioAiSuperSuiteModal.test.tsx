@@ -6,7 +6,7 @@ import { resolve } from "node:path";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { STUDIO_WORKBENCH_PREFS_STORAGE_KEY } from "../studio-workbench-prefs";
+import { STUDIO_WORKBENCH_PREFS_STORAGE_KEY } from "../workspace/workbench-prefs";
 
 import {
   browserStudioLoraJobStorage,

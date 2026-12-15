@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { StudioInterchangeLossPreviewDialog } from "./StudioInterchangeLossPreviewDialog";
 
-import type { StudioInterchangeLossPreviewInput } from "./studio-interchange-loss-preview";
+import type { StudioInterchangeLossPreviewInput } from "./workspace/interchange-loss-preview";
 
 const READY_PREVIEW: StudioInterchangeLossPreviewInput = {
   format: "ora",

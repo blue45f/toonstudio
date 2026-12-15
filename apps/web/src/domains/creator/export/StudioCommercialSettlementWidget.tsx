@@ -2,7 +2,7 @@ import { CheckCircle2, Copy, ShieldAlert, ShieldCheck, Wallet } from "lucide-rea
 import { useMemo, useState } from "react";
 
 import { STUDIO_EASE, STUDIO_FOCUS_RING, STUDIO_TOUCH_TARGET } from "../studio-panel-ui";
-import { copyStudioText } from "../studio-workbench-clipboard";
+import { copyStudioText } from "../workspace/workbench-clipboard";
 
 import { formatCreatorAdvanceUnderwritingMarkdown } from "./studio-creator-advance-underwriting";
 import { formatEscrowSettlementCsv } from "./studio-episode-escrow-settlement";

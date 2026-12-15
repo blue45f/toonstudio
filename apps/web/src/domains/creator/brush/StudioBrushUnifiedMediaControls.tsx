@@ -15,7 +15,7 @@ import {
 } from "@toonstudio/studio-brush-platform/natural-media";
 
 import { STUDIO_FOCUS_RING } from "../studio-panel-ui";
-import { STUDIO_SPECTRAL_WGM_COLOR_MIX_PROGRAM_ID } from "../studio-spectral-wgm-mix-v1";
+import { STUDIO_SPECTRAL_WGM_COLOR_MIX_PROGRAM_ID } from "../workspace/spectral-wgm-mix";
 
 import type { NormalizedStudioBrushDynamicsSettings } from "./studio-brush-dynamics";
 import { updateStudioBrushDynamicsColorDynamics } from "./studio-brush-dynamics-editor";

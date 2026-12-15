@@ -14,7 +14,7 @@ import { exportPageToSvg } from "./studio-svg-export";
 import {
   planStudioCausalDynamicBrushDepositsV2,
   planStudioCausalDynamicBrushDepositsV3,
-} from "../studio-causal-dynamic-brush-deposit-v2";
+} from "../workspace/causal-dynamic-brush-deposit";
 import {
   planStudioDynamicBrushCoverageMarks,
   renderStudioDynamicBrushCoverageMark,
@@ -25,7 +25,7 @@ import {
   STUDIO_PAINT_ROLLER_RIBBON_CARRIER_VERSION,
   STUDIO_PAINT_ROLLER_RIBBON_MAX_STATIONS,
   type StudioPaintRollerRibbonSourceMark,
-} from "../studio-paint-roller-ribbon-carrier";
+} from "../workspace/paint-roller-ribbon-carrier";
 
 function settings() {
   const result = materializeStudioBrushPackDynamics("paint-roller");

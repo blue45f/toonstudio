@@ -1,12 +1,12 @@
-import type { StudioAsset } from "../studio-asset-library";
-import { planStudioEyedropperCapture } from "../studio-eyedropper-capture";
-import type { StudioEyedropperPointerAnchor } from "../studio-eyedropper-loupe";
-import type { StudioEyedropperPreviewFrame } from "../studio-eyedropper-preview-store";
+import type { StudioAsset } from "../assets/asset-library";
+import { planStudioEyedropperCapture } from "../color/eyedropper-capture";
+import type { StudioEyedropperPointerAnchor } from "../color/eyedropper-loupe";
+import type { StudioEyedropperPreviewFrame } from "../color/eyedropper-preview-store";
 import type { StudioReferenceBoardItem, StudioReferenceBoardItemView } from "../studio-reference-board";
 import {
   mapStudioReferenceBoardPointToSourcePixel, sampleStudioReferenceRasterPixel, studioReferenceItemFramePercent,
   type StudioReferenceColorSampleGeometry, type StudioReferenceImageRaster, type StudioReferencePoint,
-} from "../studio-reference-color-sampler";
+} from "../workspace/reference-color-sampler";
 
 export interface StudioReferenceColorRasterCache {
   readonly itemId: string;

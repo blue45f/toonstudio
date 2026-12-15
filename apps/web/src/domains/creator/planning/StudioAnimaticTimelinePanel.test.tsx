@@ -8,7 +8,7 @@ import {
   type StudioAnimaticDocument,
   type StudioAnimaticPageLike,
   type StudioAnimaticStorage,
-} from "../studio-animatic-timeline";
+} from "../timeline/animatic-timeline";
 import { StudioAnimaticTimelinePanel } from "../StudioAnimaticTimelinePanel";
 
 const PAGES: StudioAnimaticPageLike[] = [

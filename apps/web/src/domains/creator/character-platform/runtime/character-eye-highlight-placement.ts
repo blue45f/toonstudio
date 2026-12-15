@@ -17,7 +17,7 @@
  */
 import { Vector3 } from "three";
 
-import type { CharacterEyeHighlightMode, CharacterEyeHighlightSpotV3 } from "../../contracts/character-document-v3/character-eye-highlight";
+import type { CharacterEyeHighlightMode, CharacterEyeHighlightSpotV3 } from "../../contracts/character-document/character-eye-highlight";
 
 /** 각막 구 반지름 ÷ 눈동자 반지름. 1.6 이면 위치 ±1(45°)이 눈동자 반지름만큼 옮긴다. */
 export const CORNEA_RADIUS_FACTOR = 1.6;

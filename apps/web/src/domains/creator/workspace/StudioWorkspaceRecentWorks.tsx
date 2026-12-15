@@ -3,10 +3,10 @@ import { ArrowRight, Check, FileText } from "lucide-react";
 import Link from "@/shared/navigation/router-link";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { TypographicCover } from "@/shared/components/typographic-cover";
-import { STUDIO_START_GATEWAY_HREF } from "../studio-start-entry";
+import { STUDIO_START_GATEWAY_HREF } from "./start-entry";
 import { useResolvedStudioProjectThumbnailUrl } from "../studio-shell/useStudioProjectThumbnailUrl";
 import { useStudioWorkspaceResume } from "./useStudioWorkspaceResume";
-import type { StudioProjectKind, StudioProjectLibraryEntry } from "../studio-project-library-reader";
+import type { StudioProjectKind, StudioProjectLibraryEntry } from "../project/project-library-reader";
 
 const KIND_LABELS: Record<StudioProjectKind, readonly [ko: string, en: string]> = {
   webtoon: ["웹툰", "Webtoon"],

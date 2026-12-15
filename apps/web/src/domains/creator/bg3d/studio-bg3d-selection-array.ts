@@ -1,12 +1,12 @@
 import { Euler, Matrix4, Quaternion, Vector3 } from "three";
 
-import type { BgPrimitive } from "../studio-background-3d-metadata";
-import type { BgCustomModelInstance } from "../studio-background-3d-model";
+import type { BgPrimitive } from "../workspace/background-3d-metadata";
+import type { BgCustomModelInstance } from "../workspace/background-3d-model";
 import { collectStudioBg3dEffectivelyVisibleEntityIds, readStudioBg3dHiddenTagSet } from "./studio-bg3d-hierarchy";
 import { STUDIO_BG3D_SCENE_DOCUMENT_MAX_BYTES, STUDIO_BG3D_SCENE_DOCUMENT_MAX_NODES } from "./studio-bg3d-scene-document-types";
 import type { StudioBg3dModelAttachment, StudioBg3dSceneDocument, StudioBg3dVec3 } from "./studio-bg3d-scene-document-types";
 import { tryAdaptStudioBg3dRuntimeToDocument } from "./studio-bg3d-scene-runtime";
-import { generateSketchUpLinearArray, parseSketchUpArrayInput } from "./studio-bg3d-sketchup-direct-modeling";
+import { generateSketchUpLinearArray, parseSketchUpArrayInput } from "./studio-bg3d-mesh-direct-modeling";
 import { calculateStudioBg3dThreeWorldMatrix, decomposeStudioBg3dThreeLocalMatrix } from "./studio-bg3d-three-hierarchy";
 import {
   createStudioBg3dWorkbenchInsertionFromHost,

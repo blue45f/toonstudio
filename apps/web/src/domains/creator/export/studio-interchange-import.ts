@@ -1,7 +1,7 @@
 import { studioPageCanvasWidth } from "../canvas/studio-page-canvas-size";
-import { uid } from "../studio-id";
-import { createBlankPage } from "../studio-pages";
-import { STUDIO_PROJECT_MAX_PAGES } from "../studio-project-file";
+import { uid } from "../workspace/studio-id";
+import { createBlankPage } from "../workspace/pages";
+import { STUDIO_PROJECT_MAX_PAGES } from "../project/project-file";
 
 import { loadStudioPsdImportModule } from "./studio-document-export-loaders";
 import { studioDocumentImportProgressMessage } from "./studio-document-import-progress-copy";
@@ -13,8 +13,8 @@ import {
   type StudioInterchangeImportOrchestrationInput,
   type StudioInterchangeImportStatus,
 } from "../runtime-leaves/studio-interchange-import-cancel";
-import type { StudioInterchangeImportChoice } from "../studio-document-interchange-commit";
-import type { PageState } from "../studio-page-state";
+import type { StudioInterchangeImportChoice } from "../project/document-interchange-commit";
+import type { PageState } from "../project/page-state";
 import type { ChangeEvent } from "react";
 
 export type {
@@ -106,7 +106,7 @@ export function createStudioInterchangeImportOrchestration(
     });
     try {
       if (extension === ".will") {
-        const { inspectStudioWillV1Import } = await import("../studio-will-v1-import-bridge"
+        const { inspectStudioWillV1Import } = await import("../workspace/will-v1-import-bridge"
         );
         const inspected = await inspectStudioWillV1Import(file, file.name, {
           canvasWidth: studioPageCanvasWidth(activePage),
@@ -136,8 +136,8 @@ export function createStudioInterchangeImportOrchestration(
         { studioDocumentImportDeviceProfile },
         { inspectStudioDocumentInterchangeArchive },
       ] = await Promise.all([
-        import("../studio-document-import-device-profile"),
-        import("../studio-document-interchange-commit"),
+        import("../project/document-import-device-profile"),
+        import("../project/document-interchange-commit"),
       ]);
       const deviceProfile = studioDocumentImportDeviceProfile(isMobile, pages.length);
       const inspected = await inspectStudioDocumentInterchangeArchive(file, {
@@ -207,8 +207,8 @@ export function createStudioInterchangeImportOrchestration(
         { studioDocumentImportDeviceProfile },
       ] = await Promise.all([
         loadStudioPsdImportModule(),
-        import("../studio-document-interchange-preview"),
-        import("../studio-document-import-device-profile"),
+        import("../project/document-interchange-preview"),
+        import("../project/document-import-device-profile"),
       ]);
       const deviceProfile = studioDocumentImportDeviceProfile(isMobile, pages.length);
       if (controller.signal.aborted || documentImportEpochRef.current !== importEpoch) return;
@@ -358,7 +358,7 @@ export function createStudioInterchangeImportOrchestration(
     };
     try {
       if (pending.kind === "will-v1") {
-        const { prepareStudioWillV1ImportCommit } = await import("../studio-will-v1-import-bridge"
+        const { prepareStudioWillV1ImportCommit } = await import("../workspace/will-v1-import-bridge"
         );
         const draft = prepareStudioWillV1ImportCommit(pending, {
           destination: applyChoice,
@@ -405,8 +405,8 @@ export function createStudioInterchangeImportOrchestration(
         { prepareStudioDocumentInterchangeCommit },
         { studioDocumentImportDeviceProfile },
       ] = await Promise.all([
-        import("../studio-document-interchange-commit"),
-        import("../studio-document-import-device-profile"),
+        import("../project/document-interchange-commit"),
+        import("../project/document-import-device-profile"),
       ]);
       const deviceProfile = studioDocumentImportDeviceProfile(isMobile, pages.length);
       const draft = await prepareStudioDocumentInterchangeCommit(pending, {

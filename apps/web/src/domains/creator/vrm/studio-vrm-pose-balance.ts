@@ -3,9 +3,9 @@ import {
   characterCenterOfMass,
   characterSupportMargin,
   type CharacterPoint2,
-} from "../character-platform/pose-v3/character-support-polygon";
-import type { CharacterPoseContactV3 } from "../character-platform/pose-v3/character-pose-v3";
-import type { CharacterVector3 } from "../character-platform/pose/character-pose-v2";
+} from "../character-platform/pose-document/character-support-polygon";
+import type { CharacterPoseContactV3 } from "../character-platform/pose-document/character-pose";
+import type { CharacterVector3 } from "../character-platform/pose/character-pose";
 
 /**
  * 수동 포징 루프용 균형·접지 실시간 판정 — 셰이퍼 구조 개선 3단계(mannequin §5.4-3·P3).

@@ -4,7 +4,7 @@ import { studioHokusaiSourceRevision } from "./studio-hokusai-natural-media-cont
 import { planStudioHokusaiNaturalMediaReplacement } from "./studio-hokusai-natural-media-replacement";
 
 import type { DrawEl, El, ImageEl } from "../studio-element-model";
-import type { LayerGroup } from "../studio-layers";
+import type { LayerGroup } from "../layer/layers";
 import type { StudioHokusaiNaturalMediaProductResult } from "./studio-hokusai-natural-media-product";
 
 function drawEl(overrides: Partial<DrawEl> = {}): DrawEl {

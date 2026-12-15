@@ -127,7 +127,7 @@ describe("release static chunk isolation", () => {
   it("loads the project archive builder after the user-activation file picker, not at editor boot", () => {
     const host = readFileSync("apps/web/src/domains/creator/StudioCuttoonEditorHost.tsx", "utf8");
     const saveHelper = readFileSync(
-      "apps/web/src/domains/creator/studio-cuttoon-edit/studio-host-wave5-project-save-export-helpers.ts",
+      "apps/web/src/domains/creator/cuttoon-edit/studio-host-project-save-export-helpers.ts",
       "utf8",
     );
     expect(host).not.toContain("buildStudioProjectPackageWithWorkspace");

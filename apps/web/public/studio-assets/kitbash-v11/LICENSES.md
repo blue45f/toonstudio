@@ -6,7 +6,7 @@
 - 라이선스: **CC0 1.0** — 기존 ToonStudio 오리지널 절차형 GLB 팩과 같은 조건
 - 라이선스 원문: <https://creativecommons.org/publicdomain/zero/1.0/>
 
-아래 6개 GLB는 `scripts/blender/generate_kitbash_v11_upper_sets.py`와 Blender 5.2.0 LTS의
+아래 6개 GLB는 `scripts/blender/generate_kitbash_upper_sets.py`와 Blender 5.2.0 LTS의
 기본 도형·자체 Principled BSDF 재질로 제작했다. 외부 모델·텍스처·브랜드 로고·실물 제품 도면을
 가져오지 않았다. 제3자 구매 에셋의 재배포 권한을 이 라이선스로 대체하지 않는다.
 
@@ -28,6 +28,6 @@
 
 ```sh
 /Applications/Blender.app/Contents/MacOS/Blender --background --factory-startup \
-  --python scripts/blender/generate_kitbash_v11_upper_sets.py -- \
+  --python scripts/blender/generate_kitbash_upper_sets.py -- \
   --asset window-venetian-blind-pelmet --asset classroom-ceiling-speaker-projector --render-thumbnails
 ```

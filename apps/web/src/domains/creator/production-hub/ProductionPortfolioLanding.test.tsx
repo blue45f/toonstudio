@@ -25,8 +25,8 @@ vi.mock("./production-dashboard-api", async (importOriginal) => {
   };
 });
 
-vi.mock("../studio-team-comment-client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("../studio-team-comment-client")>();
+vi.mock("../workspace/team-comment-client", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../workspace/team-comment-client")>();
   return {
     ...actual,
     listStudioTeamComments: (...args: unknown[]) => api.listStudioTeamComments(...args),

@@ -13,7 +13,7 @@ import {
 
 import { cn } from "@/shared/lib/utils";
 
-import { studioModeLabel, type StudioModeProfile, type StudioModeShell } from "../studio-mode-profile";
+import { studioModeLabel, type StudioModeProfile, type StudioModeShell } from "../workspace/mode-profile";
 
 const SHELL_ICON: Readonly<Record<StudioModeShell, LucideIcon>> = {
   comic: PanelsTopLeft,

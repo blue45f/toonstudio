@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState } from "react";
-import type { StudioOfflineBranchResolveInput, StudioOfflineBranchRuntime } from "../offline-branch/studio-offline-branch-runtime";
+import type { StudioOfflineBranchResolveInput, StudioOfflineBranchRuntime } from "../offline/branch-merge/studio-offline-branch-runtime";
 import type { StudioCrdtDocument } from "./studio-crdt-document";
 import type { StudioCrdtRoomBinding } from "./studio-crdt-room-binding";
 import type { StudioLiveRoom } from "./studio-live-collaboration-room";
@@ -58,8 +58,8 @@ export function useStudioOfflineConflictSession(guard: ConflictGuard) {
     };
     if (!belongsToCurrentRoom()) return null;
     const [module, { offlineConflictText }] = await Promise.all([
-      import("../offline-branch/studio-offline-branch-runtime"),
-      import("../offline-branch/studio-offline-conflict-i18n"),
+      import("../offline/branch-merge/studio-offline-branch-runtime"),
+      import("../offline/branch-merge/studio-offline-conflict-i18n"),
     ]);
     if (!belongsToCurrentRoom()) return null;
     const runtime = await module.StudioOfflineBranchRuntime.create({
@@ -126,7 +126,7 @@ export function useStudioOfflineConflictSession(guard: ConflictGuard) {
           pendingOperations: status.pendingOperations, conflicts: runtime.conflictDetails(),
         } });
       });
-      const peerModule = await import("../offline-branch/studio-offline-branch-p2p");
+      const peerModule = await import("../offline/branch-merge/studio-offline-branch-p2p");
       if (!belongsToCurrentRoom()) { await session.close(); return null; }
       peerSync = peerModule.connectStudioOfflineBranchPeerSync({
         runtime, room: options.room, workId: options.room.workId,
@@ -144,7 +144,7 @@ export function useStudioOfflineConflictSession(guard: ConflictGuard) {
     && guard.canEdit && guard.terminal === null && !guard.blocked() ? view : null;
   const resolveOfflineConflict = useCallback(async (input: StudioOfflineBranchResolveInput) => {
     if (!visible || currentRef.current !== visible.session) {
-      const { offlineConflictText } = await import("../offline-branch/studio-offline-conflict-i18n");
+      const { offlineConflictText } = await import("../offline/branch-merge/studio-offline-conflict-i18n");
       throw new Error(offlineConflictText("unavailable"));
     }
     await visible.session.resolve(input);

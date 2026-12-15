@@ -30,12 +30,12 @@ import { deflateSync } from "node:zlib";
 import pg from "pg";
 import { chromium, type Browser, type Locator, type Page } from "playwright";
 
+import { parseStudioWorkspaceRoute } from "../apps/web/src/domains/creator/project/workspace-route";
 import { studioAutosaveKey } from "../apps/web/src/domains/creator/studio-autosave";
 import {
   STUDIO_BETA_NOTICE_REVISION,
   STUDIO_BETA_NOTICE_STORAGE_KEY,
-} from "../apps/web/src/domains/creator/studio-beta-notice-storage";
-import { parseStudioWorkspaceRoute } from "../apps/web/src/domains/creator/studio-workspace-route";
+} from "../apps/web/src/domains/creator/workspace/beta-notice-storage";
 
 import { canonicalImageElementIds } from "./lib/studio-canonical-image-identity";
 import {

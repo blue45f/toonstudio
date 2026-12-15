@@ -4,14 +4,14 @@ import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useI18n } from "@/shared/lib/i18n";
-import { extractPalette } from "../../studio-color-palette";
+import { extractPalette } from "../../color/color-palette";
 import { StudioAiColorizePanel } from "../StudioAiColorizePanel";
 import { runReferencePaletteAi } from "./studio-reference-palette-ai-client";
 
-vi.mock("../../studio-color-palette", () => ({ extractPalette: vi.fn() }));
+vi.mock("../../color/color-palette", () => ({ extractPalette: vi.fn() }));
 vi.mock("./studio-reference-palette-ai-client", () => ({ runReferencePaletteAi: vi.fn() }));
-vi.mock("../../studio-server-ai-client", async (importOriginal) => ({
-  ...await importOriginal<typeof import("../../studio-server-ai-client")>(),
+vi.mock("../../workspace/server-ai-client", async (importOriginal) => ({
+  ...await importOriginal<typeof import("../../workspace/server-ai-client")>(),
   useStudioServerFreeImageStatus: () => null,
 }));
 

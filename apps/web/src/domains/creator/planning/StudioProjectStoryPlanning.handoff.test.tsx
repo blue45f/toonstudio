@@ -6,20 +6,20 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as authSession from "@/domains/auth/public/session/auth-session-state";
 
 import { studioAutosaveKey } from "../studio-autosave";
-import { createStudioProjectWithInitialDocument } from "../studio-project-creation";
-import { archiveStudioProjectDocument, createStudioProjectDocument, readStudioProjectDocuments } from "../studio-project-document-store";
-import { readStudioProjectLibrary } from "../studio-project-library-store";
+import { createStudioProjectWithInitialDocument } from "../project/project-creation";
+import { archiveStudioProjectDocument, createStudioProjectDocument, readStudioProjectDocuments } from "../project/project-document-store";
+import { readStudioProjectLibrary } from "../project/project-library-store";
 import { StudioProjectStoryPlanning } from "./StudioProjectStoryPlanning";
 import { ensureStudioProjectPlanning, readStudioProjectPlanning, saveStudioEpisodePlan, studioPlanningStorageKey } from "./studio-planning-store";
 import { StudioStorySeedPlanningHandoffBar, type StudioStorySeedPlanningHandoffBarProps } from "./StudioStorySeedPlanningHandoffBar";
-import * as plotrDeviceStore from "./plotr/plotr-device-store";
-import type { PlotrDocumentState } from "./plotr/plotr-types";
-import { storyImageTrashRepository } from "./plotr/story-image-trash-storage";
-import type { StoryImageTrashListing } from "./plotr/story-image-trash";
-import { deconstructFreshIdeasThesis, ingestFreshIdeasSources } from "../fresh-ideas/fresh-ideas-ingest-deconstruct";
-import { generateFiveOrthogonalLenses } from "../fresh-ideas/fresh-ideas-lenses-engine";
-import { buildThreeCutStoryboardSeedPacket } from "../fresh-ideas/fresh-ideas-storyboard-seed-packet";
-import { buildFreshIdeasStorySeedPayload } from "../fresh-ideas/fresh-ideas-story-seed-bridge";
+import * as plotrDeviceStore from "./story-beats/story-beat-device-store";
+import type { PlotrDocumentState } from "./story-beats/story-beat-types";
+import { storyImageTrashRepository } from "./story-beats/story-image-trash-storage";
+import type { StoryImageTrashListing } from "./story-beats/story-image-trash";
+import { deconstructFreshIdeasThesis, ingestFreshIdeasSources } from "../editorial-remix/lenses/source-thesis-deconstruct";
+import { generateFiveOrthogonalLenses } from "../editorial-remix/lenses/orthogonal-lenses";
+import { buildThreeCutStoryboardSeedPacket } from "../editorial-remix/storyboard/cut-seed-packet";
+import { buildFreshIdeasStorySeedPayload } from "../editorial-remix/storyboard/story-seed-bridge";
 
 vi.mock("@/platform/use-api-resource", () => ({ useApiResource: () => ({ data: null, loading: false, error: null }) }));
 

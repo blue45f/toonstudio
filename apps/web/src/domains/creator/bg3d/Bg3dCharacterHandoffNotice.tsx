@@ -3,7 +3,7 @@ import { useState, type ReactNode } from "react";
 import { Link, useInRouterContext, useLocation } from "react-router-dom";
 
 import { STUDIO_FOCUS_RING } from "../studio-panel-ui";
-import { parseStudioWorkspaceRoute, studioDocumentToolNavigation } from "../studio-workspace-route";
+import { parseStudioWorkspaceRoute, studioDocumentToolNavigation } from "../project/workspace-route";
 import { readPendingCharacterShaperHandoff } from "./studio-bg3d-character-handoff";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";

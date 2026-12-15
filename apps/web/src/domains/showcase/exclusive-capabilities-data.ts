@@ -141,7 +141,7 @@ export const EXCLUSIVE_CAPABILITY_ITEMS: readonly ExclusiveCapabilityItem[] = [
     ),
     evidencePaths: [
       "apps/web/src/domains/creator/bg3d/studio-bg3d-skp-converter.ts",
-      "apps/web/src/domains/creator/scene3d-pro/studio-3d-vector-lineart-hlr.ts",
+      "apps/web/src/domains/creator/scene-3d/vector-lineart/studio-3d-vector-lineart-hlr.ts",
       "apps/web/src/domains/creator/hybrid-dcc/studio-hybrid-cad-direct-gestures.ts",
     ],
     relatedRoute: "/about/technology/benchmarks",
@@ -170,8 +170,8 @@ export const EXCLUSIVE_CAPABILITY_ITEMS: readonly ExclusiveCapabilityItem[] = [
       "Flattened external PNGs without metadata require creator attestation, and final CMYK print proofing still pairs well with Photoshop.",
     ),
     evidencePaths: [
-      "apps/web/src/domains/creator/delivery-pack/rights-bom-validator.ts",
-      "apps/web/src/domains/creator/publishing-preflight-pro/rights-bom-cc0-preflight.ts",
+      "apps/web/src/domains/creator/publishing/delivery-archive/rights-bom-validator.ts",
+      "apps/web/src/domains/creator/publishing/platform-preflight/rights-bom-cc0-preflight.ts",
       "apps/web/src/domains/creator/auto-qa-layout-spec/i18n-lettering-and-platform-gate.ts",
     ],
     relatedRoute: "/about/technology/guides",
@@ -200,10 +200,10 @@ export const EXCLUSIVE_CAPABILITY_ITEMS: readonly ExclusiveCapabilityItem[] = [
       "Intentionally does not replace prompt-based generative image synthesis; external cloud AI remains strictly optional BYOK.",
     ),
     evidencePaths: [
-      "apps/web/src/domains/creator/imaging-pro/studio-watershed-lineart-colorizer.ts",
-      "apps/web/src/domains/creator/imaging-pro/studio-patchmatch-inpaint-and-freqsep.ts",
+      "apps/web/src/domains/creator/raster-imaging/studio-watershed-lineart-colorizer.ts",
+      "apps/web/src/domains/creator/raster-imaging/studio-patchmatch-inpaint-and-freqsep.ts",
       "apps/web/src/domains/creator/free-ai-edge-optimizer/ondevice-zero-token-router.ts",
-      "apps/web/src/domains/creator/academy-and-roles/korean-10stage-cut-handoff.ts",
+      "apps/web/src/domains/creator/pipeline-governance/korean-10stage-cut-handoff.ts",
     ],
     relatedRoute: "/about/technology/guides",
     relatedRouteLabel: bi("엔지니어링 가이드", "Engineering Guides"),
@@ -231,7 +231,7 @@ export const EXCLUSIVE_CAPABILITY_ITEMS: readonly ExclusiveCapabilityItem[] = [
       "WebHID and WebMIDI target Chromium browsers first; Safari and iPadOS guide creators through pointer input and QR phone remotes.",
     ),
     evidencePaths: [
-      "apps/web/src/domains/creator/studio-multi-device-guide-and-peripherals/StudioMultiDeviceGuidePage.tsx",
+      "apps/web/src/domains/creator/multi-device-peripherals/StudioMultiDeviceGuidePage.tsx",
       "apps/web/src/domains/creator/drawing/studio-webhid-left-hand-device.ts",
     ],
     relatedRoute: "/devices",
@@ -292,7 +292,7 @@ export const EXCLUSIVE_CAPABILITY_ITEMS: readonly ExclusiveCapabilityItem[] = [
     ),
     evidencePaths: [
       "apps/web/src/domains/creator/studio-opfs-filesystem.ts",
-      "apps/web/src/domains/creator/studio-multi-device-guide-and-peripherals/StudioMultiDeviceGuidePage.tsx",
+      "apps/web/src/domains/creator/multi-device-peripherals/StudioMultiDeviceGuidePage.tsx",
     ],
     relatedRoute: "/about/technology/infrastructure",
     relatedRouteLabel: bi("인프라·비용 설계 보기", "View Infrastructure Design"),

@@ -10,8 +10,8 @@ on:
       - config/playwright/playwright.assets-layout.config.ts
       - apps/web/src/domains/creator/StudioElementsPanel*
       - apps/web/src/domains/creator/StudioAssetToolPopoverBody.tsx
-      - apps/web/src/domains/creator/studio-tool-belt-lazy-ui*
-      - apps/web/src/domains/creator/studio-scene-templates*
+      - apps/web/src/domains/creator/workspace/tool-belt-lazy-ui*
+      - apps/web/src/domains/creator/workspace/scene-templates*
       - scripts/verify-studio-catalog-browser.mjs
       - scripts/pack_studio_curated_gltf.py
       - scripts/tests/test_studio_*.py
@@ -51,7 +51,7 @@ jobs:
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: |
           set -o pipefail
-          pnpm exec vitest run apps/web/src/domains/creator/catalog/ apps/web/src/domains/creator/studio-tool-belt-lazy-ui-boundary.test.ts apps/web/src/domains/creator/StudioElementsPanel.test.tsx apps/web/src/domains/creator/studio-elements-catalog.test.ts apps/web/src/domains/creator/studio-scene-templates.test.ts apps/web/src/domains/creator/studio-comipo-assembly.test.ts apps/web/src/domains/creator/studio-comipo-insert.test.ts 2>&1 | tee artifacts/studio-catalog-browser/tests.log
+          pnpm exec vitest run apps/web/src/domains/creator/catalog/ apps/web/src/domains/creator/workspace/tool-belt-lazy-ui-boundary.test.ts apps/web/src/domains/creator/StudioElementsPanel.test.tsx apps/web/src/domains/creator/studio-elements-catalog.test.ts apps/web/src/domains/creator/workspace/scene-templates.test.ts apps/web/src/domains/creator/workspace/quick-comic-assembly.test.ts apps/web/src/domains/creator/studio-comipo-insert.test.ts 2>&1 | tee artifacts/studio-catalog-browser/tests.log
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         with:
@@ -69,7 +69,7 @@ jobs:
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: |
           set -o pipefail
-          pnpm exec eslint --max-warnings=0 apps/web/src/domains/creator/catalog/ apps/web/src/domains/creator/StudioElementsPanel.tsx apps/web/src/domains/creator/StudioAssetToolPopoverBody.tsx apps/web/src/domains/creator/studio-scene-templates.ts apps/web/src/domains/creator/studio-scene-templates.test.ts 2>&1 | tee artifacts/studio-catalog-browser/lint.log
+          pnpm exec eslint --max-warnings=0 apps/web/src/domains/creator/catalog/ apps/web/src/domains/creator/StudioElementsPanel.tsx apps/web/src/domains/creator/StudioAssetToolPopoverBody.tsx apps/web/src/domains/creator/workspace/scene-templates.ts apps/web/src/domains/creator/workspace/scene-templates.test.ts 2>&1 | tee artifacts/studio-catalog-browser/lint.log
       - name: Repository architecture validation
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: |

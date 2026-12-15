@@ -3,11 +3,11 @@
  */
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
-import type { FreshIdeasReviewFeedbackSignal } from "../fresh-ideas/fresh-ideas-lenses-engine";
-import type { SerializedArcBiblePack } from "../fresh-ideas/fresh-ideas-series-arc-and-sharpen";
-import type { FreshIdeasStorySeedPayload } from "../fresh-ideas/fresh-ideas-story-seed-bridge";
-import type { FreshIdeasThreeCutStoryboardPacket } from "../fresh-ideas/fresh-ideas-storyboard-seed-packet";
-import { isFreshIdeasAccountCurrent, useFreshIdeasAccountScope, useFreshIdeasActionAuthority, type FreshIdeasAuthoritySource } from "../fresh-ideas/use-fresh-ideas-action-authority";
+import type { FreshIdeasReviewFeedbackSignal } from "../editorial-remix/lenses/orthogonal-lenses";
+import type { SerializedArcBiblePack } from "../editorial-remix/pacing/season-arc-bible";
+import type { FreshIdeasStorySeedPayload } from "../editorial-remix/storyboard/story-seed-bridge";
+import type { FreshIdeasThreeCutStoryboardPacket } from "../editorial-remix/storyboard/cut-seed-packet";
+import { isFreshIdeasAccountCurrent, useFreshIdeasAccountScope, useFreshIdeasActionAuthority, type FreshIdeasAuthoritySource } from "../editorial-remix/use-action-authority";
 import {
   applyFreshIdeasSeedToProjectPlanning,
   applySerializedArcBibleToProjectPlanning,
@@ -19,11 +19,11 @@ import {
 } from "./story-seed-planning-apply-bridge";
 import type { EpisodePlanWithSynopsis } from "./studio-episode-synopsis";
 import { readStudioProjectPlanning, type StudioProjectPlanningState } from "./studio-planning-store";
-import type { PlotrDocumentState } from "./plotr/plotr-types";
-import { loadPlotrDocument, savePlotrDocumentIfUnchanged } from "./plotr/plotr-device-store";
-import { storyDocumentContentKey } from "./plotr/story-document-validation";
-import { storyImageChangesBeforeDiscard } from "./plotr/story-image-trash";
-import { storyImageTrashRepository } from "./plotr/story-image-trash-storage";
+import type { PlotrDocumentState } from "./story-beats/story-beat-types";
+import { loadPlotrDocument, savePlotrDocumentIfUnchanged } from "./story-beats/story-beat-device-store";
+import { storyDocumentContentKey } from "./story-beats/story-document-validation";
+import { storyImageChangesBeforeDiscard } from "./story-beats/story-image-trash";
+import { storyImageTrashRepository } from "./story-beats/story-image-trash-storage";
 import {
   buildLivingSpecProposalsFromStorySeed,
   buildLivingSpecProposalsFromStoryboardPacket,

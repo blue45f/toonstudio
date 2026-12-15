@@ -15,23 +15,23 @@ import {
   type StudioPublishingConfirmedSaveReceipt,
   type StudioPublishingFailedSaveAttempt,
 } from "./publishing/studio-publishing-persistence-status";
-import { confirmStudioDestructiveAction } from "./studio-destructive-action-preview";
-import { studioDiscardLocalChangesRequest } from "./studio-destructive-command-catalog";
-import { downscaleDataUrl, downscaleImageFile } from "./studio-image-utils";
+import { confirmStudioDestructiveAction } from "./workspace/destructive-action-preview";
+import { studioDiscardLocalChangesRequest } from "./workspace/destructive-command-catalog";
+import { downscaleDataUrl, downscaleImageFile } from "./workspace/image-utils";
 import {
   getStudioSharedDocument, getStudioSharedDocumentMeta, isStudioSharedDocumentAccessError,
   isStudioSharedDocumentRevisionConflictError, updateStudioSharedDocument, type StudioSharedDocumentMeta,
-} from "./studio-shared-document-client";
+} from "./workspace/shared-document-client";
 import {
   assertStudioUploadSourceBatch, inspectStudioUploadSourceImage, selectStudioUploadDecodedPixelLimit,
 } from "./studio-upload-image-safety";
 import {
   STUDIO_UPLOAD_ACTION_DOCK_CLASS, STUDIO_UPLOAD_CONTAINER_CLASS, STUDIO_UPLOAD_PAGE_CONTROLS_CLASS,
   STUDIO_UPLOAD_PAGE_CONTROL_CLASS, STUDIO_UPLOAD_PAGE_LIST_CLASS, STUDIO_UPLOAD_PAGE_ROW_CLASS,
-} from "./studio-upload-layout";
-import { MAX_PAGES, uid, type UploadPage } from "./publish/studio-upload-page-model";
-import { applyPublishAutoFitToPages } from "./publish/publish-auto-fit";
-import { findPublishSpecPreset } from "./publish/spec-validator";
+} from "./workspace/upload-layout";
+import { MAX_PAGES, uid, type UploadPage } from "./publishing/quick-publish/studio-upload-page-model";
+import { applyPublishAutoFitToPages } from "./publishing/quick-publish/publish-auto-fit";
+import { findPublishSpecPreset } from "./publishing/quick-publish/spec-validator";
 import {
   advanceStudioUploadSharedMetaAfterSave, assertStudioUploadJsonPayloadSize,
   assertStudioUploadPublishScope, assertStudioUploadSharedMetaUnchanged,
@@ -44,9 +44,9 @@ import {
   shouldResetStudioUploadDraft, validateStudioUploadHydratedSharedDocument,
   validateStudioUploadSavedWork, type StudioUploadCurrentScope,
   type StudioUploadHydrationStatus, type StudioUploadPublishScope,
-} from "./studio-upload-publish-safety";
-import { resolveStudioUploadWorkId } from "./studio-upload-route";
-import { StudioPublishContextBanner, type PublishContext } from "./StudioPublishContextBanner";
+} from "./workspace/upload-publish-safety";
+import { resolveStudioUploadWorkId } from "./workspace/upload-route";
+import { StudioPublishContextBanner, type PublishContext } from "./publishing/StudioPublishContextBanner";
 
 import { Container } from "@/shared/components/section";
 import { buttonClass } from "@/shared/components/ui/button-utils";

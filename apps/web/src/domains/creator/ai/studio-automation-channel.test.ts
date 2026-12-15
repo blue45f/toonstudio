@@ -7,7 +7,7 @@ import {
   isStudioAutomationExternalCommandAllowed,
   studioAutomationChannelVerdict,
   type StudioAutomationReadinessSignals,
-} from "../studio-automation-channel";
+} from "../project/automation-channel";
 import type { StudioMacroCommand } from "../studio-macro-recorder";
 
 describe("automation channel decision table", () => {

@@ -5,7 +5,7 @@ import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
-import { studioFormatPigmentDomain } from "../studio-project-format-catalog";
+import { studioFormatPigmentDomain } from "../project/project-format-catalog";
 import {
   STUDIO_GUIDED_GENRE_STARTERS,
   type GuidedGenreStarterSpec,

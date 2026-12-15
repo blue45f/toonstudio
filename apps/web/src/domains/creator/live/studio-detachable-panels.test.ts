@@ -7,7 +7,7 @@ import {
   loadStudioDetachablePanelState,
   saveStudioDetachablePanelState,
   studioDetachablePanelSessionKey,
-} from "../studio-detachable-panels";
+} from "../workspace/detachable-panels";
 
 function memoryStorage() {
   const values = new Map<string, string>();

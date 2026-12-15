@@ -3,6 +3,7 @@ import { join } from "node:path";
 
 import { afterAll, describe, expect, it } from "vitest";
 
+import { DEFAULT_STUDIO_LIVING_INK_MATERIAL_CONTROLS } from "../../apps/web/src/domains/creator/brush/living-ink-gpu-protocol";
 import {
   createStudioInkwashFluidSession,
   depositStudioInkwashFluidStamp,
@@ -16,7 +17,6 @@ import {
   studioLivingInkCoarseVelocityGrid,
   studioLivingInkFluidPlan,
 } from "../../apps/web/src/domains/creator/studio-living-ink-execution-protocol";
-import { DEFAULT_STUDIO_LIVING_INK_MATERIAL_CONTROLS } from "../../apps/web/src/domains/creator/studio-living-ink-gpu-protocol";
 import {
   createStudioLivingInkFluidReference,
   depositStudioLivingInkReference,

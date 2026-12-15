@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import { wetMixStroke } from "../brush/studio-wet-mix";
-import { dodgeBurnStroke } from "../studio-dodge-burn";
-import { smudgeStroke } from "../studio-smudge";
+import { dodgeBurnStroke } from "../workspace/dodge-burn";
+import { smudgeStroke } from "../workspace/smudge";
 
 import {
   planStudioRasterRetouchRegion,

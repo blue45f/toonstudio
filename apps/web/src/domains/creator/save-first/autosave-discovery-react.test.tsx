@@ -15,12 +15,12 @@ import {
 import { createStudioInitialRecoveryAdmission, guardStudioInitialRecoveryPointer } from "./initial-recovery";
 import { studioCanvasInputStatus } from "../canvas/studio-canvas-input-status";
 import { FakeAutosaveJournal, payload, session } from "../live/studio-autosave-opfs-test-fixtures";
-import { reconcileStudioAutosaveWithOpfsPrimary } from "../studio-autosave-opfs-session";
-import { parseStudioWorkspaceRoute } from "../studio-workspace-route";
+import { reconcileStudioAutosaveWithOpfsPrimary } from "../storage/autosave-opfs-session";
+import { parseStudioWorkspaceRoute } from "../project/workspace-route";
 
-import type { StudioAutosaveOpfsSession, StudioAutosaveReconciliation } from "../studio-autosave-opfs-session";
-import type { StudioAutosaveSqlitePort } from "../studio-autosave-sqlite-store";
-import type { StudioEditorMutationState } from "../studio-editor-scope";
+import type { StudioAutosaveOpfsSession, StudioAutosaveReconciliation } from "../storage/autosave-opfs-session";
+import type { StudioAutosaveSqlitePort } from "../storage/autosave-sqlite-store";
+import type { StudioEditorMutationState } from "../workspace/editor-scope";
 
 const KEY = "toonstudio-studio-autosave:v12:guest:work:session-recovery";
 const OTHER_KEY = "toonstudio-studio-autosave:v12:guest:work:another-document";

@@ -2,13 +2,13 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { StudioLegacyPigmentStrokeMigration, type StudioLegacyPigmentStrokeMigrationProps } from "./StudioLegacyPigmentStrokeMigration";
-import { createBrushStudioV6Program } from "../brush-lab/brush-studio-v6-engine";
-import { createBrushStudioV6MaterialReceipt } from "../brush-lab/brush-studio-v6-material-receipt";
-import { requiresLegacyMixboxStrokeMigration } from "../brush-lab/brush-studio-v6-legacy-pigment";
+import { createBrushStudioV6Program } from "./stroke-sandbox/brush-studio-engine";
+import { createBrushStudioV6MaterialReceipt } from "./stroke-sandbox/brush-studio-material-receipt";
+import { requiresLegacyMixboxStrokeMigration } from "./stroke-sandbox/brush-studio-legacy-pigment";
 import { downloadBlob } from "../export/studio-export";
 import type { DrawEl, El } from "../studio-element-model";
-import type { StudioEditorMutationTicket } from "../studio-editor-scope";
-import type { PageState } from "../studio-page-state";
+import type { StudioEditorMutationTicket } from "../workspace/editor-scope";
+import type { PageState } from "../project/page-state";
 import { restoreLegacyPigmentArchivedStroke } from "./studio-legacy-pigment-stroke-migration";
 
 vi.mock("../export/studio-export", () => ({ downloadBlob: vi.fn() }));

@@ -13,7 +13,7 @@ import { ExternalLink, Wand2 } from "lucide-react";
 import type { ReactElement } from "react";
 
 import { requestStudioFreeLayerEdit, studioFreeLayerEditRouteNoticeKey } from "../ai/studio-free-image-layer-edit-request";
-import { studioRoutePath } from "../studio-route-registry";
+import { studioRoutePath } from "../workspace/route-registry";
 import type { StudioEcosystemLoaderId } from "./studio-ecosystem-lazy-registry";
 import { useStudioExpandedToolLiveNotice } from "./use-studio-expanded-tool-live-notice";
 

@@ -11,7 +11,7 @@ import {
 } from "openskp";
 import { describe, expect, it } from "vitest";
 
-import { pngChunkCrc32 } from "../studio-apng-encoder";
+import { pngChunkCrc32 } from "../timeline/apng-encoder";
 import { encodeStudioBg3dSceneGlbRgbaPng } from "./studio-bg3d-scene-glb-exact-images";
 import { readGlbJson } from "./studio-bg3d-skp.test-fixture";
 

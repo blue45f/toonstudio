@@ -2,7 +2,7 @@
 import { createRequire } from "node:module";
 import type { CV } from "@techstark/opencv-js";
 import { describe, expect, it } from "vitest";
-import { createStudioOpenCvImageProvider } from "../studio-opencv-image-provider";
+import { createStudioOpenCvImageProvider } from "../workspace/opencv-image-provider";
 import { gapCandidates, repairGapPixels } from "./studio-gap-repair-pen";
 
 const palette = {

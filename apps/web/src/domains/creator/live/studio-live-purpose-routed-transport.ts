@@ -1,15 +1,15 @@
-import { createStudioRealtimeAdapterFactories } from "../studio-realtime-webtransport-adapter";
+import { createStudioRealtimeAdapterFactories } from "./realtime-webtransport-adapter";
 import {
   STUDIO_REALTIME_CAPABILITIES,
   type StudioRealtimeInboundEvent,
   type StudioRealtimeOutboundEvent,
   type StudioRealtimeWorkload,
 } from "../studio-realtime-provider-protocol";
-import { createStudioRealtimeHttpTicketIssuer } from "../studio-realtime-ticket-client";
+import { createStudioRealtimeHttpTicketIssuer } from "./realtime-ticket-client";
 import {
   StudioRealtimeWorkloadCoordinator,
   type StudioRealtimeWorkloadStatus,
-} from "../studio-realtime-workload-coordinator";
+} from "./realtime-workload-coordinator";
 import { STUDIO_SCREEN_SHARE_DISCOVERY_ID } from "../studio-screen-share";
 
 import {

@@ -10,7 +10,7 @@ import { CharacterPresetListSection, CharacterPresetSaveSection } from "./Charac
 
 import type { CharacterPartPreset } from "../presets/character-part-preset";
 import type { CharacterSurfaceInkPartScope, CharacterSurfaceInkStroke } from "../surface-ink/character-surface-ink";
-import type { CharacterShaperBinding } from "../../character-shaper/character-shaper-ui-contract";
+import type { CharacterShaperBinding } from "../sculpt-workspace/character-sculpt-ui-contract";
 import type { useCharacterPlatformWorkbench } from "./use-character-platform-workbench";
 
 type Workbench = ReturnType<typeof useCharacterPlatformWorkbench>;

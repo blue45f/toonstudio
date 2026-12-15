@@ -2,8 +2,8 @@ import {
   collectDialogueItems, collectSpatialFrames, inferredFrameRank,
   type DialogueElementLike, type DialoguePageLike, type SpatialFrame,
 } from "../lettering/studio-dialogue-batch";
-import { isEffectivelyHidden } from "../studio-layers";
-import type { WatermarkSettings } from "../studio-watermark";
+import { isEffectivelyHidden } from "../layer/layers";
+import type { WatermarkSettings } from "../publishing/watermark";
 import { canvasToBlob } from "./studio-export";
 import { exportMenuText } from "./studio-export-menu-i18n";
 import { drawWatermarkOnSlice } from "./studio-export-presets";

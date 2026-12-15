@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { STUDIO_EXACT_RESUME_UPDATED_EVENT, readStudioExactResumeContext, studioExactResumeStorageKey, writeStudioExactResumeContext } from "../studio-exact-resume-context";
-import { ensureInitialStudioProjectDocument } from "../studio-project-document-store";
-import { STUDIO_PROJECT_DOCUMENTS_UPDATED_EVENT } from "../studio-project-document-reader";
-import { createStudioProject } from "../studio-project-library-store";
+import { STUDIO_EXACT_RESUME_UPDATED_EVENT, readStudioExactResumeContext, studioExactResumeStorageKey, writeStudioExactResumeContext } from "../workspace/exact-resume-context";
+import { ensureInitialStudioProjectDocument } from "../project/project-document-store";
+import { STUDIO_PROJECT_DOCUMENTS_UPDATED_EVENT } from "../project/project-document-reader";
+import { createStudioProject } from "../project/project-library-store";
 import { createStudioProjectLibraryResumeCache } from "./studio-project-library-resume-cache";
 
 const DATE = "2026-11-07T00:00:00.000Z";

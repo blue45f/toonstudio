@@ -16,8 +16,8 @@ import type {
   STUDIO_BG3D_SIX_PASS_SCENE_DOCUMENT_VERSION,
   STUDIO_BG3D_SKY_PRESET_IDS,
 } from "../contracts/studio-bg3d-scene-document-constants";
-import type { StudioGeneric3dWorkflowMetadataRecord } from "../studio-generic-3d-workflow-metadata";
-import type { StudioScene3dVersionedCut } from "../scene3d/studio-scene3d-shot-versions";
+import type { StudioGeneric3dWorkflowMetadataRecord } from "../workspace/generic-3d-workflow-metadata";
+import type { StudioScene3dVersionedCut } from "../scene-3d/core-runtime/studio-scene3d-shot-versions";
 import type { StudioSpatialMeasurementDocument as StudioBg3dMeasurementDocument } from "@toonstudio/studio-project-model/spatial-measurement";
 import type { StudioBg3dEnvironmentSettings } from "../contracts/studio-bg3d-environment-settings";
 import type { StudioBg3dSceneRecipeEnvelope, StudioBg3dSurfaceRef } from "./studio-bg3d-scene-surface-types";

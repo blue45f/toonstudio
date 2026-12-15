@@ -1,4 +1,4 @@
-import type { StudioProjectLibraryEntry } from "../studio-project-library-reader";
+import type { StudioProjectLibraryEntry } from "../project/project-library-reader";
 
 export const WORKSPACE_PROJECT_PAGE_SIZE = 30;
 export type WorkspaceProjectOrder = "recent" | "title";

@@ -48,7 +48,7 @@ import {
 import {
   applyStudioMannequinJointLocks,
   type StudioMannequinJointLockMap,
-} from "./studio-mannequin-pro-kinematics";
+} from "./studio-mannequin-kinematics";
 import {
   redoStudioPoseHistory,
   undoStudioPoseHistory,

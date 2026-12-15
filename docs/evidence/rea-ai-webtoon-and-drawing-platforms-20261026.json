@@ -227,9 +227,9 @@
     },
     {
       "capability": "Pro Drawing & Layout Suite (BlankComic · Clip Studio Paint v5.1.5 · MediBang/Paletta · Canva Comic Maker)",
-      "sourcePath": "apps/web/src/domains/creator/manga-toolkit/blankcomic-canva-medibang-suite.ts",
+      "sourcePath": "apps/web/src/domains/creator/manga-toolkit/blankcomic-template-cloud-canvas-suite.ts",
       "uiPath": "apps/web/src/domains/creator/manga-toolkit/StudioBlankComicProDrawingSubPanel.tsx",
-      "testPath": "apps/web/src/domains/creator/manga-toolkit/blankcomic-canva-medibang-suite.test.tsx"
+      "testPath": "apps/web/src/domains/creator/manga-toolkit/blankcomic-template-cloud-canvas-suite.test.tsx"
     },
     {
       "capability": "DontDraw · ACON3D · Tumblbug 3D Background Store Taxonomy, Multi-Format Validator & 360° Panorama Dome Matcher",

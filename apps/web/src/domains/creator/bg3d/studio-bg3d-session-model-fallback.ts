@@ -1,7 +1,7 @@
 import { readStudioBg3dImageCharacterSource } from "./studio-bg3d-image-character-source";
-import { StudioBg3dThreeOperationError, type BgCustomModelInstance } from "../studio-background-3d-model";
-import { isStudioLocalDatabaseSoftDegradeError } from "../studio-local-database-ownership";
-import { mergeStudioGeneric3dWorkflowMaps } from "../studio-generic-3d-workflow-metadata";
+import { StudioBg3dThreeOperationError, type BgCustomModelInstance } from "../workspace/background-3d-model";
+import { isStudioLocalDatabaseSoftDegradeError } from "../workspace/local-database-ownership";
+import { mergeStudioGeneric3dWorkflowMaps } from "../workspace/generic-3d-workflow-metadata";
 import { bindStudioBg3dImageCharacterScale, planStudioBg3dImportBindings } from "./studio-bg3d-import-source-binding";
 
 import { stageImportScene, type StudioStageReplacement } from "./studio-bg3d-selected-model-replacement";
@@ -39,7 +39,7 @@ import {
   STUDIO_BG3D_SCENE_DOCUMENT_MAX_ATTACHMENTS,
   STUDIO_BG3D_SCENE_DOCUMENT_MAX_NODES,
 } from "./studio-bg3d-scene-document";
-import type { StudioGeneric3dSourceFormat } from "../studio-generic-3d-model-mode";
+import type { StudioGeneric3dSourceFormat } from "../workspace/generic-3d-model-mode";
 
 export interface SessionFallbackPlacementParams {
   readonly ctx: Pick<

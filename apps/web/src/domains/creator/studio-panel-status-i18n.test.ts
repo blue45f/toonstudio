@@ -160,7 +160,7 @@ const PANEL_STATUS_CONSUMERS = [
   "StudioCommunityMarketplaceLifecycle.tsx",
   "CreatorCommunityPublicationPanel.tsx",
   // #3092가 연재 회차 목록·발행 흐름을 publish/로 옮기며 communityPublication 상태 문구도 함께 옮겼다.
-  "publish/CreatorCommunityPublicationReleases.tsx",
+  "publishing/quick-publish/CreatorCommunityPublicationReleases.tsx",
   "StudioSceneSnapshotPanel.tsx",
   "StudioSelectionWorkbenchPanel.tsx",
 ] as const;

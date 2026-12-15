@@ -1,21 +1,21 @@
-import { svgToDataUrl } from "../studio-characters";
-import { confirmStudioDestructiveAction } from "../studio-destructive-action-preview";
+import { svgToDataUrl } from "../contracts/character-model";
+import { confirmStudioDestructiveAction } from "../workspace/destructive-action-preview";
 import {
   studioApplyCollageRequest,
   studioApplyPanelLayoutRequest,
   studioApplyTemplateRequest,
   settleStudioDestructiveCommit,
-} from "../studio-destructive-command-catalog";
-import { comipoSeedsToEls } from "../studio-page-comipo-seeds";
+} from "../workspace/destructive-command-catalog";
+import { comipoSeedsToEls } from "../project/page-quick-comic-seeds";
 import { loadStudioComipoAssembly } from "../studio-page-lazy-ui";
-import { regenerateStudioTemplateFrames } from "../studio-template-gutter-layout";
+import { regenerateStudioTemplateFrames } from "../project/template-gutter-layout";
 
 import type { BgPreset, FrameSpec, TemplateSpec } from "../studio-assets";
-import type { StudioEditorMutationTicket } from "../studio-editor-scope";
-import type { StudioMenu } from "../studio-editor-tool-model";
+import type { StudioEditorMutationTicket } from "../workspace/editor-scope";
+import type { StudioMenu } from "../workspace/editor-tool-model";
 import type { El } from "../studio-element-model";
-import type { PageState } from "../studio-page-state";
-import type { PanelLayoutPreset } from "../studio-panel-layouts";
+import type { PageState } from "../project/page-state";
+import type { PanelLayoutPreset } from "../canvas/panel-layouts";
 
 export interface StudioCollagePayload {
   canvasH: number;
@@ -301,7 +301,7 @@ export function useStudioTemplateLayout(options: StudioTemplateBackgroundControl
       buildStudioBackgroundGradientSvg,
       isStudioBackgroundFillLayerName,
       STUDIO_BG_FILL_LAYER_PREFIX,
-    } = await import("../studio-background-presets");
+    } = await import("../workspace/background-presets");
     const stripFillLayers = (list: El[]) =>
       list.filter((el) => !isStudioBackgroundFillLayerName(el.name));
 

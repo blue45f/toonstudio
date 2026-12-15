@@ -18,7 +18,7 @@ import {
   resolveOnionSkinLayerColorRgb,
   type OnionSkinSettings,
   type StudioAnimFrame,
-} from "../studio-frame-animation";
+} from "../timeline/frame-animation";
 
 export type LightTableSourceKind = "layer" | "frame";
 export type LightTableTintMode = "none" | "colorize" | "half-color";

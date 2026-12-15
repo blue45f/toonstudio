@@ -5,7 +5,7 @@ import { useState } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { buildAuthoredSutFixture } from "../../../../../../tests/corpus/formats/csp-sut-fixtures";
+import { buildAuthoredSutFixture } from "../../../../../../tests/corpus/formats/illustration-sut-fixtures";
 import { buildKritaBundleFixture } from "../../../../../../tests/corpus/formats/krita-bundle-fixtures";
 
 import { brushLifecycleStageOf } from "./studio-brush-catalog-lifecycle";

@@ -11,19 +11,19 @@ import { applyDialogueRubySpan, clearDialogueRubyRange } from "../lettering/stud
 import { mergeDialogueWithNext, splitDialogueElement, transferDialogueElement } from "../lettering/studio-dialogue-structure";
 import {
   resolveStudioBrushPresetOperation,
-} from "../studio-brush";
-import { elBounds } from "../studio-element-geometry";
-import { unionStudioSelectionBounds } from "../studio-figma-selection-ux";
-import { planGroupClickSelectionRelease } from "../studio-group-selection";
+} from "../brush/brush";
+import { elBounds } from "../workspace/element-geometry";
+import { unionStudioSelectionBounds } from "../workspace/autolayout-selection-ux";
+import { planGroupClickSelectionRelease } from "../workspace/group-selection";
 import { studioGroupUniformResizeMemberCanRotate } from "../studio-group-uniform-resize";
-import { uid } from "../studio-id";
-import { isEffectivelyHidden, isEffectivelyLocked } from "../studio-layers";
-import { unionBounds } from "../studio-selection";
+import { uid } from "../workspace/studio-id";
+import { isEffectivelyHidden, isEffectivelyLocked } from "../layer/layers";
+import { unionBounds } from "../selection/selection";
 import {
   beginStudioSingleObjectDragLayer,
   restoreStudioSingleObjectDragLayer,
   type StudioSingleObjectDragLayerSession,
-} from "../studio-single-object-drag-layer";
+} from "../workspace/single-object-drag-layer";
 import { stepStudioViewZoom, toggleStudioCanvasWheelMode } from "../studio-view-controls";
 
 import { studioCanvasCursorClassName, studioCanvasViewportCursorClassName } from "./studio-canvas-cursor";
@@ -45,7 +45,7 @@ import type {
   StudioCanvasViewportProps,
 } from "./StudioCanvasViewportTypes";
 import type { El } from "../studio-element-model";
-import type { PageState } from "../studio-page-state";
+import type { PageState } from "../project/page-state";
 
 import { useMediaQuery } from "@/shared/hooks/use-media-query";
 import { useT } from "@/shared/lib/i18n";

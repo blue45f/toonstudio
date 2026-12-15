@@ -1,11 +1,11 @@
 import { lazy, Suspense, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
-import { StudioScopedWriteAuthorityContext, canParticipantEdit } from "../studio-collab/studio-scoped-write-context";
+import { StudioScopedWriteAuthorityContext, canParticipantEdit } from "../team-collab/studio-scoped-write-context";
 import { useStudioOfflineConflictSession, type StudioLiveOfflineSession } from "./use-studio-offline-conflict-session";
 import { useStudioLiveAutoReconnect } from "./use-studio-live-auto-reconnect";
 import { requestStudioLiveTransportAuthRecovery } from "./use-studio-live-transport-auth";
 import { resolveStudioLiveProducerErrorFromCause } from "../status-i18n/studio-producer-error-i18n-live-room";
 import { frozenStatus3Text } from "../studio-authoring-tools-status-i18n";
-import { studioAutomergeOfflineBranchEnabled } from "../offline-branch/studio-offline-branch-feature";
+import { studioAutomergeOfflineBranchEnabled } from "../offline/branch-merge/studio-offline-branch-feature";
 import { resolveStudioLiveCanonicalAuthority } from "./studio-live-canonical-authority";
 import { mergeBindingTelemetry } from "./studio-live-binding-telemetry";
 import { readOrCreateStudioLiveClientInstanceId } from "./studio-live-client-identity";
@@ -29,7 +29,7 @@ import {
   type StudioCrdtSyncTelemetry,
 } from "./studio-live-sync-safety";
 import type { StudioCrdtDocument } from "./studio-crdt-document";
-import type { StudioOfflineBranchRuntime } from "../offline-branch/studio-offline-branch-runtime";
+import type { StudioOfflineBranchRuntime } from "../offline/branch-merge/studio-offline-branch-runtime";
 import type {
   StudioCrdtAuthoritativeAckBarrierResult,
   StudioCrdtDraftProtectionBarrierResult,

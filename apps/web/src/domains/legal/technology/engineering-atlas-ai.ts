@@ -4,7 +4,7 @@ import { ENGINEERING_ATLAS_AI_GENERATIVE } from "./engineering-atlas-ai-generati
 import { ENGINEERING_ATLAS_AI_ONDEVICE } from "./engineering-atlas-ai-ondevice";
 import { ENGINEERING_ATLAS_AI_ROUTING } from "./engineering-atlas-ai-routing";
 import { ENGINEERING_ATLAS_AI_SILICON } from "./engineering-atlas-ai-silicon";
-import { ENGINEERING_ATLAS_AI_WAVE4_VRAM_PAGER } from "./engineering-atlas-ai-wave4-vram-pager";
+import { ENGINEERING_ATLAS_AI_WAVE4_VRAM_PAGER } from "./engineering-atlas-ai-vram-pager";
 import { ENGINEERING_ATLAS_AI_WAVES8TO23_LORE_JAMO_SEARCH } from "./engineering-atlas-ai-waves8to23-lore-jamo-search";
 
 import type { EngineeringAtlasEntry } from "./engineering-atlas-types";

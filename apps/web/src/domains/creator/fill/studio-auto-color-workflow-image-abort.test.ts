@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { loadStudioAutoColorHintImageFromSrc } from "../studio-auto-color-hints-image-source";
+import { loadStudioAutoColorHintImageFromSrc } from "./auto-color-hints-image-source";
 
 class PendingImage {
   static instances: PendingImage[] = [];

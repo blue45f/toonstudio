@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { STUDIO_EXPANDED_ECOSYSTEM_COMMANDS } from "../shortcuts/studio-expanded-ecosystem-commands";
 import { StudioCommandSearchHost } from "../StudioCommandSearchHost";
-import { STUDIO_FORBIDDEN_DEFAULT_UI_TERMS } from "../studio-product-ia";
+import { STUDIO_FORBIDDEN_DEFAULT_UI_TERMS } from "../workspace/product-ia";
 import { StudioExpandedToolsDrawer } from "./StudioExpandedToolsDrawer";
 import {
   clearEcosystemLazyLoaderOverrides,

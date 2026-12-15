@@ -4,9 +4,9 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { createInitialStudioProjectDiagnosticSource } from "../studio-project-diagnostic-source-defaults";
-import { SYNTHETIC_STUDIO_REVIEW_PERSONAS } from "../studio-review-workflow";
-import type { StudioProjectWorkspaceState } from "../studio-project-workspace-store";
+import { createInitialStudioProjectDiagnosticSource } from "../project/project-diagnostic-source-defaults";
+import { SYNTHETIC_STUDIO_REVIEW_PERSONAS } from "../review/review-workflow";
+import type { StudioProjectWorkspaceState } from "../project/project-workspace-store";
 import { StudioReviewPanel } from "./StudioReviewPanel";
 import { useStudioProjectWorkspace } from "./useStudioProjectWorkspace";
 

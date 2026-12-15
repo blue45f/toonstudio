@@ -12,7 +12,7 @@ import { useMemo, useState } from "react";
 
 import { AiRecoveryNotice } from "@/shared/ai/AiRecoveryNotice";
 import { StudioAiConnectionBadge } from "./StudioAiConnectionBadge";
-import { useStudioServerFreeImageStatus } from "../studio-server-ai-client";
+import { useStudioServerFreeImageStatus } from "../workspace/server-ai-client";
 import { aiStatusText, freeImageDataTermsSuffix } from "./studio-ai-status-i18n";
 
 export type WebtoonConsistencyLockId =

@@ -3,8 +3,8 @@ import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { defaultStudioAppSettings, type StudioAppSettings } from "../../studio-app-settings";
-import { normalizeStudioEffectFavoriteState } from "../../studio-effect-favorites";
-import { readStudioLaunchPrimaryTool } from "../../studio-launch-mode";
+import { normalizeStudioEffectFavoriteState } from "../../workspace/effect-favorites";
+import { readStudioLaunchPrimaryTool } from "../../workspace/launch-mode";
 import { useStudioDocumentScopedInitialToolSync } from "../studio-document-tool-isolation";
 import { useStudioPreferencesRuntime } from "./useStudioPreferencesRuntime";
 

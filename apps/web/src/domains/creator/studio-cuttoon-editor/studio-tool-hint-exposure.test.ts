@@ -8,7 +8,7 @@ import {
   STUDIO_TOOL_HINT_GLOBAL_REVEAL_WINDOW_MS,
   STUDIO_TOOL_HINT_HOVER_COOLDOWN_MS,
   createStudioToolHintExposureManager,
-} from "../studio-tool-hint-exposure";
+} from "../inspector/tool-hint-exposure";
 
 describe("studio tool hint exposure policy", () => {
   it("cools down repeated passive hover for the same semantic tool", () => {

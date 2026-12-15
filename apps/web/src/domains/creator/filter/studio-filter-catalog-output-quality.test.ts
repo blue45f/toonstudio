@@ -12,24 +12,24 @@ import {
   studioAdjustmentDefaultParams,
   studioAdjustmentOperationToFilterFields,
   type StudioAdjustmentEngineId,
-} from "../studio-adjustment-stack";
+} from "./adjustment-stack";
 import {
   runStudioImageFilterWorker,
   type StudioImageFilterWorkerLike,
-} from "../studio-image-filter-worker-client";
+} from "../workspace/image-filter-worker-client";
 import {
   studioImageFilterSuccessTransfers,
   type StudioImageFilterWorkerResponseMessage,
   type StudioImageFilterWorkerRunMessage,
   type StudioImageFilterWorkerSuccessMessage,
-} from "../studio-image-filter-worker-protocol";
+} from "../workspace/image-filter-worker-protocol";
 
 import { STUDIO_FILTER_CATALOG } from "./studio-filter-catalog";
 import { STUDIO_FILTER_PACK_DEFS } from "./studio-filter-pack";
 import { STUDIO_FILTER_UNION_WAVE_KINDS } from "./studio-filter-union-wave";
 
 import type { ImageFilterFields } from "../render/studio-konva-filter-fields";
-import type { StudioImageDataLike } from "../studio-filters";
+import type { StudioImageDataLike } from "./filters";
 
 type CatalogEngineId = StudioAdjustmentEngineId;
 type FixtureKind = "line-art" | "photo";

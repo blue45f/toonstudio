@@ -9,8 +9,8 @@ import { StudioBgRemoveButton } from "./StudioBgRemoveButton";
 const removeBackground = vi.hoisted(() => vi.fn());
 const removeBackgroundWithGeneralSubject = vi.hoisted(() => vi.fn());
 
-vi.mock("./studio-bg-remove", () => ({ removeBackground }));
-vi.mock("./studio-onnx-foreground", () => ({
+vi.mock("./workspace/bg-remove", () => ({ removeBackground }));
+vi.mock("./wasm64/onnx-foreground", () => ({
   removeBackgroundWithGeneralSubject,
 }));
 

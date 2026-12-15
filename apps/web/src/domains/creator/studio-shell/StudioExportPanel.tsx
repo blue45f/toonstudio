@@ -32,7 +32,7 @@ import {
 import {
   STUDIO_EXPORT_TARGET_PROFILES,
   STUDIO_EXPORT_TARGETS,
-} from "../studio-export-preflight";
+} from "../export/export-preflight";
 import type { StudioPublishProfile } from "../studio-publish-preflight";
 import { studioProjectSectionHref } from "../studio-project-views";
 import { PublishReadinessThreePillarSvg } from "../components/StudioWorkflowVisualDiagrams";
@@ -48,7 +48,7 @@ const StudioBrowserCreationToolsHub = lazy(
 );
 
 const StudioPublishMarketingPackPanel = lazy(() =>
-  import("../publish-marketing-pack/StudioPublishMarketingPackPanel").then((module) => ({
+  import("../publishing/marketing-assets/StudioPublishMarketingPackPanel").then((module) => ({
     default: module.StudioPublishMarketingPackPanel,
   })),
 );

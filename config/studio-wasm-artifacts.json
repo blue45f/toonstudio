@@ -120,7 +120,7 @@
         "sha256": "c386af030a3761b54dd9060362248d11e8acd889cbcad792a495424821d42009"
       },
       {
-        "path": "scripts/lib/wasm64-wave3-smoke.mjs",
+        "path": "scripts/lib/wasm64-smoke.mjs",
         "files": 1,
         "sha256": "c158d0edd269cdc886a1412172eb045f066531c43277ba7cdb1263e5f6928764"
       },

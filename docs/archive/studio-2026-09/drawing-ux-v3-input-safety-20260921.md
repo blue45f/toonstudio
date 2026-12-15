@@ -18,7 +18,7 @@ Status: implemented; exact-head checks and merge status are recorded in the pull
 The existing drawing browser command covers actual SQLite/OPFS reload, 27/35 ordered pins, profile rename, confirmed deletion, keyboard color choice, invalid-copy protection and 390/360/320px mobile docks. The viewport is shrunk to 420px to check input clearance and unchanged selection; this is viewport emulation, not physical keyboard certification.
 
 ```sh
-node scripts/verify-studio-drawing-ux-v2.mjs http://127.0.0.1:5258 chromium,firefox
+node scripts/verify-studio-drawing-ux.mjs http://127.0.0.1:5258 chromium,firefox
 pnpm exec tsx scripts/verify-studio-menus.mts
 pnpm run typecheck
 pnpm run build:bundle && pnpm run check:studio-bundle

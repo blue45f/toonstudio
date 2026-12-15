@@ -3,10 +3,10 @@ import {
 } from "../runtime-leaves/studio-shared-3d-character-identity";
 import {
   parseStudioShared3dCharacterStageTransform,
-} from "../studio-shared-3d-scene-runtime";
+} from "../workspace/shared-3d-scene-runtime";
 import type {
   StudioShared3dCharacterStageTransform,
-} from "../studio-shared-3d-scene-bridge";
+} from "../workspace/shared-3d-scene-bridge";
 import {
   STUDIO_SHARED_3D_STAGE_DOCUMENT_KIND,
   STUDIO_SHARED_3D_STAGE_DOCUMENT_VERSION,
@@ -16,7 +16,7 @@ import {
   type StudioShared3dStageDccSource,
   type StudioShared3dStageDocument,
   type StudioShared3dStageElementSource,
-} from "../studio-shared-3d-stage-document";
+} from "../workspace/shared-3d-stage-document";
 
 export const STUDIO_SHARED_3D_STAGE_COLLECTION_KIND =
   "toonstudio.studio-shared-3d-stage-collection" as const;

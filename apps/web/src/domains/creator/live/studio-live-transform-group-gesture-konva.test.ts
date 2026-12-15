@@ -4,13 +4,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { studioKonvaRuntime } from "../render/studio-konva-runtime";
 import { planStudioGroupUniformResizeSelection } from "../studio-group-uniform-resize";
-import { createStudioLiveTransformDraftStore } from "../studio-live-transform-draft-store";
-import { beginStudioKonvaGroupDrawTransformGesture } from "../studio-live-transform-group-gesture-konva";
-import { STUDIO_LIVE_TRANSFORM_WIREFRAME_FALLBACK_NAME } from "../studio-live-transform-wireframe-fallback-konva";
+import { createStudioLiveTransformDraftStore } from "./live-transform-draft-store";
+import { beginStudioKonvaGroupDrawTransformGesture } from "./live-transform-group-gesture-konva";
+import { STUDIO_LIVE_TRANSFORM_WIREFRAME_FALLBACK_NAME } from "./live-transform-wireframe-fallback-konva";
 import { STUDIO_LIVE_TRANSFORM_PREVIEW_ACTIVE_ATTR } from "../studio-selection-chrome-mirror";
 
 import type { DrawEl, El } from "../studio-element-model";
-import type { StudioLiveTransformPreviewScheduler } from "../studio-live-transform-preview-session";
+import type { StudioLiveTransformPreviewScheduler } from "./live-transform-preview-session";
 import type Konva from "konva";
 
 function installCanvasContextStub(): () => void {

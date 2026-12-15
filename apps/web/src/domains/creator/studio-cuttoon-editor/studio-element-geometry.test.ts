@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { containingPanel, createStudioPanelResolver, elBounds } from "../studio-element-geometry";
+import { containingPanel, createStudioPanelResolver, elBounds } from "../workspace/element-geometry";
 
 import type { El } from "../studio-element-model";
 

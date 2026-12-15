@@ -9,7 +9,7 @@ import {
   type StudioInsertBatchFileLike,
   type StudioInsertBatchLayout,
   type StudioInsertBatchPlacement,
-} from "../studio-insert-batch-model";
+} from "../workspace/insert-batch-model";
 
 function file(
   name: string,

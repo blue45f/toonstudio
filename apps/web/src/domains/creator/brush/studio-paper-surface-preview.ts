@@ -6,7 +6,7 @@
  * regenerating megapixel textures every frame.
  */
 
-import { computeStudioImpastoReliefShading } from "../studio-impasto-relief-shading-v1";
+import { computeStudioImpastoReliefShading } from "./impasto-relief-shading";
 
 import {
   DEFAULT_STUDIO_PAPER_SURFACE,

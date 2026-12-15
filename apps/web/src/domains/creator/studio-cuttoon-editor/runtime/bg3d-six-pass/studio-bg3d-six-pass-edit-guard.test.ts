@@ -4,7 +4,7 @@ import { studioBg3dSixPassEditReason } from "./studio-bg3d-six-pass-edit-guard";
 import { studioBg3dSixPassManifestHash } from "./studio-bg3d-six-pass-manifest-hash";
 import { hashStudioBg3dSixPassBundleManifest, studioBg3dSixPassArtifactSourceUri } from "@toonstudio/contracts/studio-bg3d-six-pass-bundle";
 import type { El } from "../../../studio-element-model";
-import type { PageState } from "../../../studio-page-state";
+import type { PageState } from "../../../project/page-state";
 
 it.each(["detach-group", "move-group", "replace-pixels", "drop-marker", "change-role", "change-id", "change-hash", "remove-group"])("native %s는 원본 입장 없이 허용하지 않는다", async (operation) => {
   const fixture = await createBg3dBundleProjectFixture();

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { CanonWritingGuide } from "@toonstudio/contracts/studio-character-canon";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
-import { activateStudioModalSheet } from "../../useStudioModalSheet";
+import { activateStudioModalSheet } from "../../workspace/useStudioModalSheet";
 
 type Picker = typeof import("./StudioCharacterArchetypePicker")["StudioCharacterArchetypePicker"];
 

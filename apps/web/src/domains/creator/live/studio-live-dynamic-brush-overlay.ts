@@ -72,10 +72,10 @@ import {
   studioCausalDynamicBrushBeginDabs,
   type StudioCausalDynamicBrushDepositStateV2,
   type StudioCausalDynamicBrushDepositStateV3,
-} from "../studio-causal-dynamic-brush-deposit-v2";
+} from "../workspace/causal-dynamic-brush-deposit";
 import {
   studioCompetitorSpecialtyRibbonCarrierOwnsMaterial,
-} from "../studio-competitor-specialty-ribbon-carrier";
+} from "../workspace/competitor-specialty-ribbon-carrier";
 import {
   STUDIO_DYNAMIC_COVERAGE_R8_ALPHA_MAP_BYTE_BUDGET,
   planStudioDynamicBrushCoverageMarks,
@@ -91,18 +91,18 @@ import {
 } from "../studio-low-latency-canvas";
 import {
   studioProfessionalShelfRibbonCarrierOwnsMaterial,
-} from "../studio-professional-shelf-ribbon-carrier";
+} from "../workspace/professional-shelf-ribbon-carrier";
 import {
   studioSplatterOriginAnchorMarkCount,
-} from "../studio-splatter-origin-anchor";
+} from "../workspace/splatter-origin-anchor";
 import {
   studioWebDrawingKitOwnsStrokeGeometry,
   planStudioWebDrawingKitOwnedDabs,
   recommendStudioWebDrawingLiveMaxDabs,
   sliceStudioDynamicDabsForLiveFrame,
-} from "../studio-web-drawing-stroke-bridge";
+} from "../workspace/web-drawing-stroke-bridge";
 
-import type { StudioPaperMediumV1 } from "../brush/studio-paper-media-profile-v1";
+import type { StudioPaperMediumV1 } from "../brush/studio-paper-media-profile";
 import type { DrawEl } from "../studio-element-model";
 import type { StudioLiveInkSurface } from "./studio-live-ink-overlay";
 import type { StudioPaperSubstrateModel } from "../brush/studio-paper-substrate-model";

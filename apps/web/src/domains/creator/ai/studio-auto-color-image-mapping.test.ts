@@ -9,7 +9,7 @@ import {
   mapStudioAutoColorCanvasPointToSource,
   type StudioAutoColorImageMappingInput,
   type StudioAutoColorImageTransform,
-} from "../studio-auto-color-image-mapping";
+} from "../fill/auto-color-image-mapping";
 
 const IMAGE = Object.freeze({
   x: 100,

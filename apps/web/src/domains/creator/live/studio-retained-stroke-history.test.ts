@@ -15,10 +15,10 @@ import {
   type StudioRetainedStrokeQueuedBatch,
   type StudioRetainedStrokeRealtimeHistoryRange,
   type StudioRetainedStrokeUndoneBatch,
-} from "../studio-retained-stroke-history";
+} from "../workspace/retained-stroke-history";
 
 import type { DrawEl } from "../studio-element-model";
-import type { PageState } from "../studio-page-state";
+import type { PageState } from "../project/page-state";
 
 const eraser: DrawEl = {
   id: "eraser", type: "draw", mode: "eraser", kind: "freehand", brush: "standard-eraser",

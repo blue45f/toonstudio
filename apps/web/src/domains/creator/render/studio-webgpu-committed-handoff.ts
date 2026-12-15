@@ -11,8 +11,8 @@ import {
   processFreehandPoints,
   resampleStrokePressures,
   strokeRenderDistance,
-} from "../studio-brush";
-import { selectStudioCausalInkSamples } from "../studio-causal-ink";
+} from "../brush/brush";
+import { selectStudioCausalInkSamples } from "../workspace/causal-ink";
 
 import {
   planStudioWebGpuCommittedSuffix,

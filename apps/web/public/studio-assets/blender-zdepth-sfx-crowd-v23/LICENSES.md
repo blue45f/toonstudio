@@ -1,7 +1,7 @@
 # ToonStudio Blender 5.3 Z-Depth SFX · Datum Crowd · Multi Time-of-Day Kit V23 — 라이선스 및 규격 고지
 
 - 라이선스: **CC0-1.0** (Public Domain Dedication)
-- 제작: ToonStudio (`scripts/blender/generate_zdepth_sfx_crowd_tod_v23.py`, Blender 5.3.0)
+- 제작: ToonStudio (`scripts/blender/generate_zdepth_sfx_crowd_tod.py`, Blender 5.3.0)
 - Z-심도 레이어 샌드위치: 전경 보케(`y=-0.74m`) · 3D 효과음(`y=-0.34m`) · 캐릭터 IK(`y=0.00m`) · 기준선 군중(`0.18m/0.74m/1.10m`)
 - 멀티 시간대: `5600K`(정오) · `3200K`(노을) · `8500K`(심야 월광)
 - 검증: 매니폴드 결함 0건 · 보존 씬 8종 SHA-256 무손실 격리 검증 완료

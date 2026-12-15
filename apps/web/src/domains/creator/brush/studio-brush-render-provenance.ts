@@ -9,7 +9,7 @@
 import {
   parseStudioProfessionalBrushDynamicsPlan,
   type StudioProfessionalBrushDynamicsPlan,
-} from "../studio-professional-brush-dynamics";
+} from "../workspace/professional-brush-dynamics";
 import { sha256HexPortable } from "../studio-sha256";
 
 import {

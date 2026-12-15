@@ -1,5 +1,5 @@
 import type { El } from "../studio-element-model";
-import type { LayerGroup } from "../studio-layers";
+import type { LayerGroup } from "../layer/layers";
 import type { StudioNativeBrushDocumentPrepare } from "./studio-native-brush-document-commit";
 
 type Ref<T> = { readonly current: T };

@@ -25,7 +25,7 @@ import { BookOpen, MapPin, ShieldAlert, Users } from "lucide-react";
 import { r3c04StatusText } from "../studio-creator-workflow-status-i18n";
 import { WorldLoreVisualHeaderAndGraph } from "./StudioStoryPlanningVisuals";
 
-import type { StudioStoryCharacter } from "../studio-story-bible";
+import type { StudioStoryCharacter } from "./story-bible";
 import {
   STUDIO_LORE_ENTRY_KINDS,
   STUDIO_LORE_ENTRY_STATUSES,

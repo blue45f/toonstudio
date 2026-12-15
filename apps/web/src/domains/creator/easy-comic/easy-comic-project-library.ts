@@ -1,6 +1,6 @@
 import {
   acquireStudioLocalDatabase, resetFailedStudioLocalDatabaseOwnership, retryFailedStudioLocalDatabaseOpen,
-} from "../studio-local-database-runtime";
+} from "../workspace/local-database-runtime";
 import type { EasyComicProject } from "./easy-comic-catalog";
 import { EasyComicLibraryError, easyComicRecord, easyComicText, validateEasyComicProject } from "./easy-comic-project-schema";
 

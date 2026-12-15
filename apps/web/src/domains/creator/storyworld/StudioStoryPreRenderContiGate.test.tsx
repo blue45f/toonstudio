@@ -21,7 +21,7 @@ const db = vi.hoisted(() => ({
   kvGet: vi.fn(),
   kvSet: vi.fn(),
 }));
-vi.mock("../studio-local-database-runtime", () => ({
+vi.mock("../workspace/local-database-runtime", () => ({
   acquireStudioLocalDatabase: async () => db,
 }));
 

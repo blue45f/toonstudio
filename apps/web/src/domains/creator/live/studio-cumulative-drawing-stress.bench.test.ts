@@ -5,15 +5,15 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { applyStabilizer } from "@toonstudio/studio-brush-platform";
 
-import type { LiveTilePatch, PixelBounds } from "../brush-baked-cache/layer-stroke-bitmap-baker";
+import type { LiveTilePatch, PixelBounds } from "../brush/baked-tile-cache/layer-stroke-bitmap-baker";
 import { StudioCumulativeLayerBakeBridge } from "../render/studio-cumulative-layer-bake-bridge";
 import {
   attachStudioWasmDrawingToolsFromBytes,
   getLoadedStudioWasmSuiteRuntime,
   getStudioWasmDrawingToolsTelemetry,
   resetStudioWasmDrawingToolsBridge,
-} from "../wasm64-runtime-bridge/studio-wasm64-drawing-tools-bridge";
-import { tryWasmTonalColorOpInPlace } from "../wasm64-runtime-bridge/studio-wasm64-production-drawing-bridge";
+} from "../wasm64/runtime-bridge/studio-wasm64-drawing-tools-bridge";
+import { tryWasmTonalColorOpInPlace } from "../wasm64/runtime-bridge/studio-wasm64-production-drawing-bridge";
 import type { DrawEl } from "../studio-element-model";
 import { StudioLiveDynamicBrushOverlayRenderer } from "./studio-live-dynamic-brush-overlay";
 import { StudioLiveRetainedMediaOverlayRenderer } from "./studio-live-retained-media-overlay";

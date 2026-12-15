@@ -1,15 +1,15 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
-import { parseStudioProjectFile } from "./studio-project-file";
-import { studioRevisionCurrentLocation } from "./studio-revision-compare-location";
-import { diffStudioProjectRevisions } from "./studio-revision-diff";
+import { parseStudioProjectFile } from "./project/project-file";
+import { studioRevisionCurrentLocation } from "./workspace/revision-compare-location";
+import { diffStudioProjectRevisions } from "./workspace/revision-diff";
 import {
   StudioRevisionCompareView,
   type StudioRevisionCompareViewProps,
 } from "./StudioRevisionCompareView";
 
-import type { StudioServerRevisionComparison } from "./studio-server-revision-comparison";
+import type { StudioServerRevisionComparison } from "./workspace/server-revision-comparison";
 
 const noop = () => {
   // Static rendering does not invoke event handlers.

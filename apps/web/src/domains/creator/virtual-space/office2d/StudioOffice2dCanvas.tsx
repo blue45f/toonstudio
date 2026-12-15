@@ -61,7 +61,7 @@ import {
   office2dObjectUrl,
 } from "./office2d-sprite-catalog";
 import { StudioOffice2dPipelineRail } from "./StudioOffice2dPipelineRail";
-import { Office2dProWorkspaceHud } from "../office2d-studio-pro";
+import { Office2dProWorkspaceHud } from "../office2d-workspace";
 import "./studio-office2d.css";
 
 const ASSET_TIMEOUT_MS = 6_000;

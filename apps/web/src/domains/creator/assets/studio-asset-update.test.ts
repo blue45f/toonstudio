@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   planStudioAssetUpdate,
   type StudioInstalledAssetVersion,
-} from "../studio-asset-update";
+} from "./asset-update";
 
 const HASH_A = `sha256:${"a".repeat(64)}`;
 const HASH_B = `sha256:${"b".repeat(64)}`;

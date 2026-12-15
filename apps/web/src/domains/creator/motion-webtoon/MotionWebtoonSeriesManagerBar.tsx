@@ -17,7 +17,7 @@ import {
   consumePendingMotionSeasonArcSeed,
   peekPendingMotionSeasonArcSeed,
   type PendingMotionSeasonArcSeedPayload,
-} from "../fresh-ideas/fresh-ideas-motion-season-bridge";
+} from "../editorial-remix/pacing/motion-season-arc-bridge";
 
 import {
   auditSeasonProvenanceConsistency,

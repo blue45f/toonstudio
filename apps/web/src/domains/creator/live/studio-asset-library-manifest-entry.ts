@@ -1,4 +1,4 @@
-import type { StudioAsset, StudioAssetContentHash, StudioAssetRightsMetadata } from "../studio-asset-library";
+import type { StudioAsset, StudioAssetContentHash, StudioAssetRightsMetadata } from "../assets/asset-library";
 
 export interface StudioAssetManifestEntry {
   readonly bundleSourceCredit?: StudioAsset["bundleSourceCredit"];

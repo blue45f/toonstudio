@@ -3,7 +3,7 @@ import { z } from "zod";
 import { StudioScopedWriteContextSchema } from "@toonstudio/contracts/studio-scoped-write";
 import { api, apiPath, httpStatus } from "@/platform/api";
 import { parseStudioVirtualSpaceReviewSubject, type StudioVirtualSpaceReviewSubject } from "./studio-virtual-space-review-subject";
-import { studioReviewCaptureSourceRevisionSchema } from "../review-capture/studio-review-capture-source";
+import { studioReviewCaptureSourceRevisionSchema } from "../review/capture/studio-review-capture-source";
 
 const BASE = "/studio-project-graph/review-captures";
 const MAX_PAGE_BYTES = 8 * 1024 * 1024;

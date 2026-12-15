@@ -3,11 +3,11 @@ import { useId, useMemo, useState } from "react";
 import { useT } from "@/shared/lib/i18n";
 
 import { StudioPrecision3dCraftPanel } from "../precision-3d-craft";
-import type { BgPrimitive } from "../studio-background-3d-metadata";
+import type { BgPrimitive } from "../workspace/background-3d-metadata";
 import {
   buildSketchUpArchitecturalComponentPrimitives,
   type SketchUpArchitecturalComponentKind,
-} from "./studio-bg3d-sketchup-full-engine";
+} from "./studio-bg3d-mesh-full-engine";
 import type { StudioBg3dInsertScenePrimitives } from "./studio-bg3d-workbench-insertion";
 
 import "./studio-bg3d-panels-i18n";

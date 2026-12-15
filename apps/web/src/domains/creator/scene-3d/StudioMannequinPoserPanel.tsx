@@ -9,17 +9,17 @@ import { applyStudioMannequinLoadedState } from "./imported-rig/studio-mannequin
 import { canApplyStudioMannequinImportedPose } from "./imported-rig/studio-mannequin-imported-persistence";
 /** 데생 인형의 체형·포즈·카메라를 편집하고 SQLite/OPFS에 저장한다. */
 import { StudioMannequinRotationControls, type StudioMannequinRotationCommand } from "./StudioMannequinRotationControls";
-import { StudioToolArtwork } from "../studio-tool-art/StudioToolArtwork";
+import { StudioToolArtwork } from "../tool-artwork/StudioToolArtwork";
 import { Redo2, Undo2 } from "lucide-react";
 import { useCallback, useEffect, useId, useImperativeHandle, useMemo, useRef, useState, type ReactElement } from "react";
 import { createPortal } from "react-dom";
 
-import { useStudioModalSheet } from "../useStudioModalSheet";
-import { confirmStudioDestructiveAction } from "../studio-destructive-action-preview";
-import { studioDiscardUnpersistedMannequinStateRequest } from "../studio-destructive-command-catalog";
+import { useStudioModalSheet } from "../workspace/useStudioModalSheet";
+import { confirmStudioDestructiveAction } from "../workspace/destructive-action-preview";
+import { studioDiscardUnpersistedMannequinStateRequest } from "../workspace/destructive-command-catalog";
 import { frozenStatus2Text } from "../status-i18n/studio-collaboration-publish-status-i18n";
 import { STUDIO_FOCUS_RING, studioSegmentChipClass } from "../studio-panel-ui";
-import { copyStudioText } from "../studio-workbench-clipboard";
+import { copyStudioText } from "../workspace/workbench-clipboard";
 import { StudioVrmPhotoPoseScanner, type StudioVrmPhotoPoseApplyPayload } from "../vrm/StudioVrmPhotoPoseScanner";
 
 import { getWebtoonPosePresetById } from "./studio-3d-advanced-poses-library";
@@ -67,7 +67,7 @@ import {
   applyStudioMannequinScapulohumeralRhythm, exportMannequinParamsToCsp3dp, exportMannequinPoseToCspPep,
   importCsp3dpToMannequinParams, importCspPepPoseToMannequin, stabilizeStudioMannequinCenterOfMass,
   toggleStudioMannequinJointLock, type StudioMannequinGuideVisibility, type StudioMannequinJointLockMap,
-} from "./studio-mannequin-pro-kinematics";
+} from "./studio-mannequin-kinematics";
 import { StudioMannequinBodySection, StudioMannequinJointSection } from "./StudioMannequinProSections";
 import { StudioMagicPoserPanel, type StudioMagicPoserScene } from "./StudioMagicPoserPanel";
 import { createStudioPoseHistory, describeStudioPoseHistory, nextLinkedPoseEdit, recordStudioPoseHistory, type StudioMannequinPoseSemanticMeta, type StudioPoseHistory } from "./studio-pose-history";
@@ -94,18 +94,18 @@ import {
   buildShaperLayeredPsd,
   SHAPER_MANNEQUIN_SUPPORTED_CATEGORIES,
   type ShaperPresetSelection,
-} from "./studio-shaper-model";
+} from "./studio-sculpt-model";
 import { createWebcamPreflightError, downloadTextBlob, getErrorText } from "./studio-mannequin-poser-io";
 import type { StudioAsset3dMannequinPosePresetId } from "./studio-asset3d-character-lab-diorama-catalog";
 import { resolveStudioMannequinWorkbenchPose } from "./studio-mannequin-workbench-pose";
 import { StudioMannequinPoseSection } from "./StudioMannequinPoserPoseSection";
-import { StudioShaperPanel } from "./StudioShaperPanel";
+import { StudioShaperPanel } from "./StudioSculptPanel";
 import { StudioCompositionImageAssistPanel } from "../ai/StudioCompositionImageAssistPanel";
 import { captureStudioCompositionReference, captureStudioCompositionReferenceBundle } from "../ai/studio-composition-reference-generation";
 import { StudioMannequinOpenPoseExport } from "./openpose/StudioMannequinOpenPoseExport";
 import { TABS, STUDIO_MANNEQUIN_PHOTO_MIN_APPLIED_JOINTS, STUDIO_MANNEQUIN_HAND_MAX_FRAME_FAILURES, type MannequinTabId, type StudioMannequinPersistenceStatus, type StudioMannequinPhotoPoseApplyStatus, type StudioMannequinPoserPanelProps } from "./poser/studio-mannequin-poser-contracts";
-import "../studio-3d-ui/studio-3d-illustrated-chrome.css";
-import "../studio-3d-ui/studio-3d-reference-workspace.css";
+import "./viewport-ui/studio-3d-illustrated-chrome.css";
+import "./viewport-ui/studio-3d-reference-workspace.css";
 
 import { ModalStatusSlot } from "@/shared/components/modal-status-slot";
 import { cn } from "@/shared/lib/utils";

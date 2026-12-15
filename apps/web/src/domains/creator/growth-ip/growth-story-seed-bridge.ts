@@ -7,9 +7,9 @@
  * 원본 덮어쓰기 없이 사본으로 반영하고 1클릭 원자 복원(Undo)을 지원한다.
  */
 
-import type { SerializedArcBiblePack } from "../fresh-ideas/fresh-ideas-series-arc-and-sharpen";
-import type { FreshIdeasStorySeedPayload } from "../fresh-ideas/fresh-ideas-story-seed-bridge";
-import type { FreshIdeasThreeCutStoryboardPacket } from "../fresh-ideas/fresh-ideas-storyboard-seed-packet";
+import type { SerializedArcBiblePack } from "../editorial-remix/pacing/season-arc-bible";
+import type { FreshIdeasStorySeedPayload } from "../editorial-remix/storyboard/story-seed-bridge";
+import type { FreshIdeasThreeCutStoryboardPacket } from "../editorial-remix/storyboard/cut-seed-packet";
 import {
   createWebtoonAdaptationPlan,
   type CreatorGrowthIpState,

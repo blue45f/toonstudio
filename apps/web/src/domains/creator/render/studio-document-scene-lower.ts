@@ -16,16 +16,16 @@ import {
   starPathPoints,
   type StrokeLineCap,
 } from "../brush/studio-stroke-shapes";
-import { createStudioPanelResolver } from "../studio-element-geometry";
+import { createStudioPanelResolver } from "../workspace/element-geometry";
 import {
   planStudioPerfectFreehandRender,
   resolveStudioOutlineStrokeContract,
   STUDIO_OUTLINE_STROKE_ENGINE,
-} from "../studio-outline-stroke-contract";
+} from "../workspace/outline-stroke-contract";
 import {
   peekStudioPerfectFreehandStroker,
   studioPerfectFreehandOutlineToPathIR,
-} from "../studio-perfect-freehand";
+} from "../workspace/perfect-freehand";
 
 import {
   placeStudioLineSegment,

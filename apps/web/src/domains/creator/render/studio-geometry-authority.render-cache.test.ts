@@ -13,7 +13,7 @@ import {
   registerStudioGeometryAuthority,
   setStudioGeometryAuthorityModifierStack,
   type StudioGeometryAuthorityRegistry,
-} from "../studio-geometry-authority";
+} from "../workspace/geometry-authority";
 import {
   createStudioMeshModifierStack,
   evaluateStudioMeshModifierStack,

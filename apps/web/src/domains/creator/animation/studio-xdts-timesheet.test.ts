@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { createEmptyAnimationTimelineDoc } from "../studio-anim-tracks";
+import { createEmptyAnimationTimelineDoc } from "../timeline/anim-tracks";
 
 import {
   XDTS_FIELD_IDS,
@@ -15,7 +15,7 @@ import {
   xdtsFieldKindToId,
 } from "./studio-xdts-timesheet";
 
-import type { StudioAnimFrame } from "../studio-frame-animation";
+import type { StudioAnimFrame } from "../timeline/frame-animation";
 
 function makeCel(id: string): StudioAnimFrame {
   return { id, src: `data:image/png;base64,${id}` };

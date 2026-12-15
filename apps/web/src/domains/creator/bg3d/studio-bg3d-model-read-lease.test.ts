@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { exportStudioHybridDccMeshGlb } from "../hybrid-dcc/studio-hybrid-dcc-glb-export";
-import { openStudioLocalDatabase, type StudioLocalDatabase } from "../studio-local-database";
-import { createStudioOpfsAssetStore } from "../studio-opfs-asset-store";
+import { openStudioLocalDatabase, type StudioLocalDatabase } from "../workspace/local-database";
+import { createStudioOpfsAssetStore } from "../storage/opfs-asset-store";
 import { createStudioOpfsMemoryFileSystem } from "../studio-opfs-filesystem";
 import { hashStudioEditableMesh } from "../studio-editable-half-edge-mesh";
 import { deleteStoredBg3dModelV12, getStoredBg3dModelV12, importVerifiedBg3dModelsAtomicallyWithDispositionV12,

@@ -3,10 +3,10 @@ import { Check, Copy, Loader2, Palette, TriangleAlert } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 import { getFriendlyColorName } from "./studio-color-harmony-engine";
-import { extractPalette } from "./studio-color-palette";
-import { createPalette, type StudioNamedPalette } from "./studio-palette-library";
-import { getProductStudioPaletteSqliteRepository } from "./studio-palette-sqlite-repository";
-import { useStudioCopyFeedback } from "./use-studio-copy-feedback";
+import { extractPalette } from "./color/color-palette";
+import { createPalette, type StudioNamedPalette } from "./color/palette-library";
+import { getProductStudioPaletteSqliteRepository } from "./color/palette-sqlite-repository";
+import { useStudioCopyFeedback } from "./workspace/use-studio-copy-feedback";
 
 // 주요 색상 팔레트 패널 — 선택된 이미지에서 주요 색을 스마트하게 추출하고
 // 색 선택, 클립보드 복사, 원클릭 내 팔레트 라이브러리 저장을 지원한다.

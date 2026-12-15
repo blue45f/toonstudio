@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import type { StudioAsyncKeyValueStore } from "../studio-local-database";
+import type { StudioAsyncKeyValueStore } from "../workspace/local-database";
 
 export const WORKSTATION_STAMPS = ["✅ 승인 PASS", "🔧 구도 리테이크", "💬 대사·식자 수정", "✨ 역광 이펙트 강화"] as const;
 export const WORKSTATION_STAGES = ["storyboard", "line", "color", "bg3d", "done"] as const;
@@ -20,7 +20,7 @@ const NS = "studio-private-workstation-notebooks-v1";
 const queues = new Map<string, Promise<unknown>>();
 
 async function openStore(retry: boolean) {
-  const { acquireStudioLocalDatabase, resetFailedStudioLocalDatabaseOwnership } = await import("../studio-local-database-runtime");
+  const { acquireStudioLocalDatabase, resetFailedStudioLocalDatabaseOwnership } = await import("../workspace/local-database-runtime");
   if (retry) await resetFailedStudioLocalDatabaseOwnership();
   return (await acquireStudioLocalDatabase()).asAsyncKeyValueStore(NS);
 }

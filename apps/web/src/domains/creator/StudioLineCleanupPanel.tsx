@@ -5,7 +5,7 @@ import { Loader2, PenTool } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 import { useStudioImageFillToolFocus } from "./ai/useStudioImageFillToolFocus";
-import { cleanupLineArt, DEFAULT_LINE_ART_CLEANUP, LINE_ART_CLEANUP_RANGES } from "./studio-line-cleanup";
+import { cleanupLineArt, DEFAULT_LINE_ART_CLEANUP, LINE_ART_CLEANUP_RANGES } from "./workspace/line-cleanup";
 
 // StudioImageFilterPanel과 동일한 라벨+슬라이더 한 줄 컨벤션(우측 readout 폭 고정).
 const LABEL_ROW = "flex items-center justify-between gap-2 text-xs text-fg-2";

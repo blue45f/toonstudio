@@ -4,9 +4,9 @@ import { useState } from "react";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { afterEach, describe, expect, it } from "vitest";
 
-import { writeStudioExactResumeContext } from "../../studio-exact-resume-context";
-import { createStudioProjectDocument, trashStudioProjectDocument } from "../../studio-project-document-store";
-import { archiveStudioProject, createStudioProject, markStudioProjectOpened } from "../../studio-project-library-store";
+import { writeStudioExactResumeContext } from "../../workspace/exact-resume-context";
+import { createStudioProjectDocument, trashStudioProjectDocument } from "../../project/project-document-store";
+import { archiveStudioProject, createStudioProject, markStudioProjectOpened } from "../../project/project-library-store";
 import { SpaceWorkLauncher } from "./SpaceWorkLauncher";
 import { useSpaceWorkProject } from "./use-space-work-project";
 

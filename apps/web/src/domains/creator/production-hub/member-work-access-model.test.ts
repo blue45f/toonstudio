@@ -3,7 +3,7 @@ import type {
   TeamWorkspaceMember,
   TeamWorkspaceProject,
 } from "@toonstudio/contracts/production-workspace";
-import type { StudioTeamMember, StudioTeamSnapshot } from "../studio-team-client";
+import type { StudioTeamMember, StudioTeamSnapshot } from "../workspace/team-client";
 import {
   buildMemberWorkAccessOverview,
   PROJECT_ROLE_LABELS,

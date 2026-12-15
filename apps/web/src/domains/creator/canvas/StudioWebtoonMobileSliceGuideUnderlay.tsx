@@ -4,7 +4,7 @@ import type {
   WebtoonGuideObstacleBox,
   WebtoonMobileViewportFrame,
   WebtoonSmartSliceGuideLine,
-} from "../studio-webtoon-guides";
+} from "../workspace/webtoon-guides";
 
 type MobileSliceRuntime = {
   readonly webtoonMobileViewportFrames?: (

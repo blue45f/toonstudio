@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { NODE_SMOOTH_DEFAULT_STRENGTH } from "../studio-curve-smoothing";
+import { NODE_SMOOTH_DEFAULT_STRENGTH } from "../workspace/curve-smoothing";
 import { cancelStudioNodeEditPointer, ownsStudioNodeEditPointer, type StudioNodeEditPointerSession } from "./studio-node-edit-pointer-session";
 
 import type {
   NodeDragSession,
   NodeEditTool,
-} from "../studio-node-edit";
+} from "../workspace/node-edit";
 import type { SetStateAction } from "react";
 
 export type BubbleShapePointerCaptureTarget = {

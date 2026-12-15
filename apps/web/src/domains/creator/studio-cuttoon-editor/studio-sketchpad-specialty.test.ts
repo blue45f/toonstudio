@@ -15,7 +15,7 @@ import { studioBrushIconId } from "../brush/studio-brush-icons";
 import {
   resolveStudioBrushRuntimeContract,
 } from "../brush/studio-brush-runtime-contract";
-import { BRUSH_PRESETS } from "../studio-brush";
+import { BRUSH_PRESETS } from "../brush/brush";
 import {
   expandStudioSketchpadMirrorPath,
   isStudioSketchpadSpecialtyBrushId,
@@ -23,7 +23,7 @@ import {
   resolveStudioSketchpadBrushSymmetryHint,
   studioSketchpadSoftMarkerPressureScale,
   STUDIO_SKETCHPAD_SPECIALTY_BRUSH_IDS,
-} from "../studio-sketchpad-specialty";
+} from "../workspace/sketchpad-specialty";
 
 describe("sketchpad specialty planners", () => {
   it("registers three Sketchpad-class core brushes with dynamics and runtime contracts", () => {

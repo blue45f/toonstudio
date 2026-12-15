@@ -5,7 +5,7 @@ import { Bone, BoxGeometry, Group, Mesh, PerspectiveCamera, Scene, Vector3 } fro
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { useI18n } from "@/shared/lib/i18n-core";
 
-import { createStudioShared3dSceneSession } from "../studio-shared-3d-scene-bridge";
+import { createStudioShared3dSceneSession } from "../workspace/shared-3d-scene-bridge";
 import { createStudioVrmSceneDocument } from "../vrm/studio-vrm-scene-document";
 import { StudioStageDialogueShots } from "./StudioStageDialogueShots";
 import { StudioUnifiedStageFramingPanel } from "./StudioUnifiedStageCameraMatrixPanel";

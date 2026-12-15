@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createPlotrDocumentFromTemplate } from "../planning/plotr/plotr-device-store";
+import { createPlotrDocumentFromTemplate } from "../planning/story-beats/story-beat-device-store";
 import { GeneratedVideoProviderPanel } from "./GeneratedVideoProviderPanel";
 import { creativeVideoStorySources } from "./generated-video-batch";
 import { GeneratedVideoStorySources } from "./GeneratedVideoStorySources";
@@ -10,8 +10,8 @@ const mocks = vi.hoisted(() => ({ load: vi.fn(), projects: vi.fn(), startBatch: 
 vi.mock("@/shared/lib/i18n-bilingual-copy", () => ({ useBilingual: () => (ko: string) => ko, translateBilingualPair: (_scope: string, ko: string) => ko }));
 vi.mock("../ai/studio-lora-fal", () => ({ loadStudioFalApiKey: () => "fixture-not-a-real-key" }));
 vi.mock("../ai/studio-lora-job-scope", () => ({ studioLoraAccountScope: () => "unit-scope", subscribeStudioLoraConnection: () => () => undefined }));
-vi.mock("../planning/plotr/plotr-device-store", async (importOriginal) => ({ ...await importOriginal<typeof import("../planning/plotr/plotr-device-store")>(), loadPlotrDocument: mocks.load }));
-vi.mock("../studio-project-library-reader", () => ({ readStudioProjectLibrary: mocks.projects }));
+vi.mock("../planning/story-beats/story-beat-device-store", async (importOriginal) => ({ ...await importOriginal<typeof import("../planning/story-beats/story-beat-device-store")>(), loadPlotrDocument: mocks.load }));
+vi.mock("../project/project-library-reader", () => ({ readStudioProjectLibrary: mocks.projects }));
 vi.mock("./generated-video-provider-manager", () => {
   const snapshot = { jobs: [], busy: false, ready: true, error: "", activeBatchId: null };
   return { createGeneratedVideoProviderManager: () => ({ subscribe: () => () => undefined, getSnapshot: () => snapshot,

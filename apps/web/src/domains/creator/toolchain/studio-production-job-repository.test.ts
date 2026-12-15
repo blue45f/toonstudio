@@ -8,7 +8,7 @@ import {
   studioProductionJobScopeKey,
 } from "./studio-production-job-repository";
 
-import type { StudioLocalDatabase } from "../studio-local-database";
+import type { StudioLocalDatabase } from "../workspace/local-database";
 
 interface StorageWrite {
   readonly namespace: string;

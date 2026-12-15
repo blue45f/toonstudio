@@ -23,7 +23,7 @@ import {
   type StudioHistoryJournalSidecarEntry,
 } from "./studio-history-journal";
 import { STUDIO_PAGES_HISTORY_MAX_ENTRIES } from "./studio-history-retention-budget";
-import { appendStudioPagesHistorySnapshot } from "./studio-pending-stroke-durability";
+import { appendStudioPagesHistorySnapshot } from "./workspace/pending-stroke-durability";
 import {
   createEmptyStudioWriterRoomDocument,
   type StudioWriterRoomDocument,

@@ -23,7 +23,7 @@ import {
   type StudioCommentActor,
   type StudioCommentsDocument,
   type StudioCommentThread,
-} from "../studio-comments";
+} from "../review/comments";
 import {
   commentsDocumentToManuscriptPins,
   countUnreadManuscriptPins,

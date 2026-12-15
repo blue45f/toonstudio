@@ -3,8 +3,8 @@ import { ArrowRight, SlidersHorizontal } from "lucide-react";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 import Link from "@/shared/navigation/router-link";
-import type { StudioExportTargetProfile } from "../studio-export-preflight";
-import type { StudioExportDraftInput } from "../studio-project-export-snapshot";
+import type { StudioExportTargetProfile } from "../export/export-preflight";
+import type { StudioExportDraftInput } from "../project/project-export-snapshot";
 import { numberValue } from "./studio-export-panel-helpers";
 
 const INPUT_CLASS =

@@ -35,8 +35,8 @@ vi.mock("./studio-free-image-layer-edit", () => ({
 vi.mock("./studio-free-image-relight", () => ({ relightStudioFreeLayerWithFreeImage: runtime.relight }));
 
 const server = vi.hoisted(() => ({ status: null as unknown, quota: null as unknown }));
-vi.mock("../studio-server-ai-client", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../studio-server-ai-client")>()),
+vi.mock("../workspace/server-ai-client", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../workspace/server-ai-client")>()),
   useStudioServerFreeImageStatus: () => server.status,
   useStudioServerFreeImageQuota: () => server.quota,
   getStudioServerAiStatus: async () => undefined,

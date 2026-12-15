@@ -14,7 +14,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   installStudioCommandExecutionBindings,
   resetStudioCommandExecutionBindingsForTests,
-} from "../studio-command-execution-registry";
+} from "../hardware/command-execution-registry";
 import {
   STUDIO_SEARCH_DEFAULT_SECTION_LIMIT,
   STUDIO_SEARCH_DEFAULT_TOTAL_LIMIT,

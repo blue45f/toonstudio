@@ -1,7 +1,7 @@
 /**
  * 대사 OCR 초안의 번역 요청 — 읽은 **글자만** 기존 대사 번역 실행부로 보낸다(순수, 네트워크 없음).
  *
- * 대사 번역 실행부(studio-cuttoon-edit/studio-host-wave6-async-actions.ts의
+ * 대사 번역 실행부(cuttoon-edit/studio-host-wave6-async-actions.ts의
  * runStudioExecuteGenerateTranslations)는 평소에 캔버스 대사(collectDialogueItems)를 청크로 나눠 AI 설정의
  * 텍스트 경로로 번역하고, AI 출처 기록(작업 시작·정산)을 남긴다. OCR 초안을 번역할 때는 같은 실행부에
  * 이 요청을 넘겨 캔버스 대사 대신 초안 목록을 보내고, 모은 결과를 초안에 돌려받는다(문서는 건드리지 않는다).

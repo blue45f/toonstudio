@@ -4,8 +4,8 @@ import {
   createStudioDocumentWindowCoordinator,
   type StudioDocumentWindowCoordinator,
   type StudioDocumentWindowSnapshot,
-} from "../studio-document-window-coordination";
-import type { StudioDocumentWorkspaceId } from "../studio-document-workspace";
+} from "../project/document-window-coordination";
+import type { StudioDocumentWorkspaceId } from "../project/document-workspace";
 
 interface CoordinatorRef {
   readonly documentKey: string;

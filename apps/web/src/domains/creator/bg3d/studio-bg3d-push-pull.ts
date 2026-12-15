@@ -6,7 +6,7 @@ import {
 import type {
   BgPrimitive,
   BgPrimitiveKind,
-} from "../studio-background-3d-metadata";
+} from "../workspace/background-3d-metadata";
 
 export type StudioBg3dPushPullAxis = "x" | "y" | "z";
 export type StudioBg3dPushPullFace = "negative" | "positive";

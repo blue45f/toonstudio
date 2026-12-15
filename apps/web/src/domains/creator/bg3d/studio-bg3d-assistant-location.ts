@@ -1,4 +1,4 @@
-import { BG_SCENE_TEMPLATES } from "../studio-background-3d-scene-templates";
+import { BG_SCENE_TEMPLATES } from "../workspace/background-3d-scene-templates";
 import { parseStudioBg3dTemplateInstanceNodeId, resolveStudioBg3dTemplateSourceByKey } from "./studio-bg3d-template-instance";
 
 export interface StudioBg3dSceneChoice {

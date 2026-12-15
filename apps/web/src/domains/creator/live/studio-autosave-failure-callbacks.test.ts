@@ -3,7 +3,7 @@ import { runInNewContext } from "node:vm";
 import ts from "typescript";
 import { describe, expect, it, vi } from "vitest";
 
-import { studioAutosaveDocumentBusy, StudioAutosaveDocumentBusyError } from "../studio-autosave-opfs-error";
+import { studioAutosaveDocumentBusy, StudioAutosaveDocumentBusyError } from "../storage/autosave-opfs-error";
 import {
   createStudioAutosaveMonotonicGate,
   createStudioAutosaveSupersededError,

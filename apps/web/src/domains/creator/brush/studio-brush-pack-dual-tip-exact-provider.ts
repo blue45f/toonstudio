@@ -11,7 +11,7 @@ import {
   STUDIO_DUAL_TIP_CONTRACT_ID,
   STUDIO_DUAL_TIP_PACKED_LAYOUT,
   STUDIO_DUAL_TIP_PACKED_STRIDE,
-} from "../studio-dual-brush-tip-engine";
+} from "../workspace/dual-brush-tip-engine";
 
 import {
   materializeStudioBrushPackDualTipR8,
@@ -30,14 +30,14 @@ import type {
   StudioDualTipExactPorterDuff,
   StudioDualTipPackedCommands,
   StudioDualTipReceipt,
-} from "../studio-dual-brush-tip-engine";
+} from "../workspace/dual-brush-tip-engine";
 import type {
   StudioDynamicDualTipExactPlanV2,
   StudioDynamicDualTipExactR8AssetInputV2,
   StudioDynamicDualTipExactWebGpuExecutionResultV2,
   StudioDynamicDualTipExactWebGpuReceiptV2,
   StudioDynamicDualTipExactWebGpuRuntimeV2,
-} from "../studio-dynamic-dual-tip-webgpu-runtime-v2";
+} from "../workspace/dynamic-dual-tip-webgpu-runtime-creator";
 
 export const STUDIO_BRUSH_PACK_DUAL_TIP_EXACT_PROVIDER_VERSION = 2 as const;
 export const STUDIO_BRUSH_PACK_DUAL_TIP_EXACT_REPLAY_VERSION = 2 as const;
@@ -48,7 +48,7 @@ const MAX_REPLAY_BASE64_CODE_UNITS = 32 * 1024 * 1024;
 const MAX_REPLAY_DEPOSITIONS = 65_536;
 const MAX_IDENTIFIER_CHARACTERS = 256;
 
-type ExactRuntimeModule = typeof import("../studio-dynamic-dual-tip-webgpu-runtime-v2");
+type ExactRuntimeModule = typeof import("../workspace/dynamic-dual-tip-webgpu-runtime-creator");
 
 export interface StudioBrushPackDualTipExactProviderOptions {
   readonly device: GPUDevice | null;
@@ -769,7 +769,7 @@ export async function createStudioBrushPackDualTipExactProvider(
   let module: ExactRuntimeModule;
   try {
     module = await (options.moduleLoader
-      ?? (() => import("../studio-dynamic-dual-tip-webgpu-runtime-v2")))();
+      ?? (() => import("../workspace/dynamic-dual-tip-webgpu-runtime-creator")))();
   } catch {
     return Object.freeze({ status: "unavailable", reason: "module-load-failed" });
   }

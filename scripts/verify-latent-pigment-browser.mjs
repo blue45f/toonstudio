@@ -124,7 +124,7 @@ async function preservePreviousEvidence(runId) {
 }
 
 async function buildFixture() {
-  const sourceRoot = path.join(ROOT, "apps/web/src/domains/creator/brush-lab");
+  const sourceRoot = path.join(ROOT, "apps/web/src/domains/creator/brush/stroke-sandbox");
   const fixture = FIXTURE_EXPORTS.map(([file, names]) =>
     `export ${names === "*" ? "*" : `{ ${names} }`} from ${JSON.stringify(path.join(sourceRoot, file))};`,
   ).join("\n");

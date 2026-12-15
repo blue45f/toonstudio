@@ -3,7 +3,7 @@ import { lstatSync, readFileSync, realpathSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-export const STUDIO_2D_CC0_MANIFEST_PATH = "apps/web/src/domains/creator/studio-2d-cc0-scene-manifest.json";
+export const STUDIO_2D_CC0_MANIFEST_PATH = "apps/web/src/domains/creator/workspace/studio-2d-cc0-scene-manifest.json";
 const ROOT = fileURLToPath(new URL("../", import.meta.url));
 const SOURCE_PREFIX = "/assets/studio/cc0-20260906/assets/";
 const WEB_PUBLIC = path.join(ROOT, "apps", "web", "public");

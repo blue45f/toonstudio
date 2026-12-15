@@ -12,7 +12,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { chooseExportSaveTarget, writeExportBlobToTarget } from "../export/studio-export";
 import { STUDIO_EASE, STUDIO_FOCUS_RING } from "../studio-panel-ui";
-import type { StudioOnnxColorizeLayeredResult } from "../studio-onnx-colorize";
+import type { StudioOnnxColorizeLayeredResult } from "../wasm64/onnx-colorize";
 import type { StudioTag2pixTagName } from "../studio-onnx-tag2pix";
 
 import { cn } from "@/shared/lib/utils";
@@ -201,7 +201,7 @@ export function StudioOnnxColorizePanel({
     const controller = new AbortController();
     abortRef.current = controller;
     try {
-      const service = await import("../studio-onnx-colorize");
+      const service = await import("../wasm64/onnx-colorize");
       const result = await service.colorizeLineArtOnDeviceWithLayers(src, {
         tags: selectedTags,
         signal: controller.signal,

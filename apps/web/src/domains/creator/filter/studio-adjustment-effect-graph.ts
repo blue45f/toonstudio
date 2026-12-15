@@ -1,7 +1,7 @@
 import {
   studioDeterministicContentId,
   studioDeterministicJson,
-} from "../studio-deterministic-serialization";
+} from "../workspace/deterministic-serialization";
 
 export const STUDIO_EFFECT_GRAPH_VERSION = 1 as const;
 

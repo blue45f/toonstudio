@@ -3,7 +3,7 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { StudioGuidedHelpDialog } from "../StudioGuidedHelpDialog";
+import { StudioGuidedHelpDialog } from "../drawing/StudioGuidedHelpDialog";
 
 const BASE_PROPS = {
   open: true,

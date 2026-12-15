@@ -1,13 +1,13 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { createBrushStudioV6Program } from "../brush-lab/brush-studio-v6-engine";
-import { createBrushStudioV6MaterialStroke, mapBrushStudioV6Pressure } from "../brush-lab/brush-studio-v6-material-engine";
-import { createBrushStudioV6ProductBrush } from "../brush-lab/brush-studio-v6-product-bridge";
+import { createBrushStudioV6Program } from "../brush/stroke-sandbox/brush-studio-engine";
+import { createBrushStudioV6MaterialStroke, mapBrushStudioV6Pressure } from "../brush/stroke-sandbox/brush-studio-material-engine";
+import { createBrushStudioV6ProductBrush } from "../brush/stroke-sandbox/brush-studio-product-bridge";
 import { initializeStudioBrushVelocityPressure } from "../brush/studio-brush-velocity-pressure";
 import { planStudioDrawPointerStart, type StudioDrawPointerStartInput } from "../brush/studio-draw-pointer-start-plan";
 import { planStudioMaterialBrush, studioMaterialBrushConfig } from "../brush/studio-material-brush-runtime";
 import { planStudioPointerReleaseEndpoint } from "../canvas/studio-pointer-release-endpoint-plan";
-import { quantizeFixedRateStrokeSample } from "../studio-fixed-rate-stroke-filter";
+import { quantizeFixedRateStrokeSample } from "../workspace/fixed-rate-stroke-filter";
 
 import { bindStudioCuttoonStagePointersFreehand } from "./studio-cuttoon-stage-pointers-freehand";
 import type { StudioCuttoonStagePointersApi } from "./studio-cuttoon-stage-pointers-api";

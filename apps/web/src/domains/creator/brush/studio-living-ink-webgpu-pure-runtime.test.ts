@@ -10,7 +10,7 @@ import { canonicalStudioLivingInkDisplayRgba8 } from "../studio-living-ink-execu
 import {
   StudioLivingInkWebGpuPureRuntime,
   studioLivingInkPresentedPixelsAreBlank,
-} from "../studio-living-ink-webgpu-pure-runtime";
+} from "./living-ink-webgpu-pure-runtime";
 import { listStudioLivingInkWgslPassSources } from "../studio-living-ink-wgsl-shaders";
 import { sha256HexPortable } from "../studio-sha256";
 

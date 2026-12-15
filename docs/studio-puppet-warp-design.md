@@ -1,8 +1,8 @@
 # Studio Puppet Warp — 설계 문서 (StudioPage.tsx 통합 지침)
 
 > 이 문서가 다루는 범위: **새 파일 3개는 이미 작성·테스트 완료됨** —
-> `src/domains/creator/studio-puppet-warp.ts`(순수 로직 + 38개 유닛 테스트),
-> `src/domains/creator/StudioPuppetWarpOverlay.tsx`(Konva 오버레이),
+> `src/domains/creator/workspace/puppet-warp.ts`(순수 로직 + 38개 유닛 테스트),
+> `src/domains/creator/workspace/StudioPuppetWarpOverlay.tsx`(Konva 오버레이),
 > `src/domains/creator/StudioPuppetWarpPanel.tsx`(인스펙터 패널).
 > 이 세션에서는 **`StudioPage.tsx`를 의도적으로 건드리지 않았다** — 아래 내용은 후속 통합 패스가
 > 정확히 어디에 무엇을 추가해야 하는지에 대한 지시서다. 라인 번호는 이 문서 작성 시점
@@ -21,7 +21,7 @@ Photoshop Puppet Warp 대응 — 사용자가 이미지 위에 핀을 찍고 드
 
 ## 1. 새로 만든 파일 3개
 
-### 1.1 `src/domains/creator/studio-puppet-warp.ts` (순수 로직)
+### 1.1 `src/domains/creator/workspace/puppet-warp.ts` (순수 로직)
 
 | 구분 | export |
 |---|---|
@@ -57,7 +57,7 @@ Photoshop Puppet Warp 대응 — 사용자가 이미지 위에 핀을 찍고 드
 전부 가지고 있어 `PuppetWarpCtx2DLike`를 구조적으로 만족한다(heal-clone의 `HealCloneCtx2DLike`와
 동일한 관례, 메서드 바이베리언스로 컴파일 검증됨).
 
-### 1.2 `src/domains/creator/StudioPuppetWarpOverlay.tsx` (Konva 오버레이)
+### 1.2 `src/domains/creator/workspace/StudioPuppetWarpOverlay.tsx` (Konva 오버레이)
 
 `StudioHealCloneOverlay`처럼 항상 `listening=false`인 다른 5개 픽셀 도구 오버레이와 **다르게,
 이 오버레이는 핀 마커에 `listening`을 켜 두고 Konva 네이티브 `draggable`+`onDragMove`를 쓴다** —

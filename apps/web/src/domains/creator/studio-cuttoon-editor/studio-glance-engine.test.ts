@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { StudioGlanceEngine } from "../studio-glance-engine";
+import { StudioGlanceEngine } from "../workspace/glance-engine";
 
 describe("StudioGlanceEngine", () => {
   it("applies preview filters to RGBA tiles", () => {

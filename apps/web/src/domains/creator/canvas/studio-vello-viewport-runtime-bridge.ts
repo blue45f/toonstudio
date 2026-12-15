@@ -22,7 +22,7 @@ import {
   type StudioVelloBalloonTail,
   type StudioVelloPhase2BalloonOutput,
   type StudioVelloTextShaperBridge,
-} from "../lettering/studio-vello-phase2-balloon-text-adapter";
+} from "../lettering/studio-vello-balloon-text-adapter";
 import {
   FRAME_BUDGET_60HZ_MS,
   Wasm64AdaptiveLoadBalancer,
@@ -33,7 +33,7 @@ import {
   type AdaptiveRouteOptions,
   type AdaptiveTaskKind,
   type SystemPressureUpdate,
-} from "../wasm64-runtime-bridge/wasm64-adaptive-load-balancer";
+} from "../wasm64/runtime-bridge/wasm64-adaptive-load-balancer";
 
 import {
   buildVelloPhase1OverlayScene,
@@ -50,17 +50,17 @@ import {
   type StudioVelloRulerOverlayConfig,
   type StudioVelloSnapLine,
   type StudioVelloTransformBox,
-} from "./studio-vello-phase1-overlay-adapter";
+} from "./studio-vello-overlay-adapter";
 
 import type { BubbleTextMeasurer } from "../lettering/studio-bubble-text-fit";
 import type { BubbleVariant } from "../studio-assets";
 import type { BubbleEl } from "../studio-element-model";
 import type { VanishingPoint } from "../studio-perspective-guide";
-import type { SmartGuideOverlay } from "../studio-smart-guides";
+import type { SmartGuideOverlay } from "../workspace/smart-guides";
 import type {
   StudioWasm64ExtendedSuiteRuntime,
   WasmMarchingAntsResult,
-} from "../wasm64-runtime-bridge/wasm64-extended-suite-types";
+} from "../wasm64/runtime-bridge/wasm64-extended-suite-types";
 import type { StudioPoint2D } from "./studio-stage-handle-types";
 
 export const STUDIO_VELLO_PHASE12_FLAG_DEFAULT = false as const;
@@ -684,7 +684,7 @@ export class StudioVelloViewportRuntimeBridge {
       this.extendedWasmRuntime = await this.loadExtendedWasmSuite();
       return this.extendedWasmRuntime;
     }
-    const loader = await import("../wasm64-runtime-bridge/wasm64-extended-suite-loader");
+    const loader = await import("../wasm64/runtime-bridge/wasm64-extended-suite-loader");
     this.extendedWasmRuntime = await loader.loadStudioWasm64ExtendedSuiteRuntime();
     return this.extendedWasmRuntime;
   }

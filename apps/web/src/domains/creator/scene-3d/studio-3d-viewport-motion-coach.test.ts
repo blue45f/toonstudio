@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
 
-import { STUDIO_3D_ACTION_LABELS } from "../studio-3d-ui/studio-3d-terminology";
+import { STUDIO_3D_ACTION_LABELS } from "./viewport-ui/studio-3d-terminology";
 import { readStudioBg3dEditorSource } from "../bg3d/read-studio-bg3d-editor-source";
 import { readStudioVrmPoserImplementationSource } from "../vrm/studio-vrm-poser-implementation-source";
 

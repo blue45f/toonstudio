@@ -1,7 +1,7 @@
 import { writePsd } from "ag-psd";
 
-import { encodeStudioLosslessCanvasSource } from "../../src/domains/creator/studio-lossless-canvas-source";
 import { importPsdFile } from "../../src/domains/creator/studio-psd-import";
+import { encodeStudioLosslessCanvasSource } from "../../src/domains/creator/workspace/lossless-canvas-source";
 
 function requireValue<T>(value: T | null | undefined, message: string): T {
   if (value == null) throw new Error(message);

@@ -6,9 +6,9 @@ import {
   studioLivingInkReceiptReplayToken,
   verifyStudioLivingInkCanonicalImageAuthority,
   type StudioLivingInkCanonicalResult,
-} from "../studio-living-ink-document";
+} from "./living-ink-document";
 import { STUDIO_LIVING_INK_EXECUTION_ENGINE_VERSION } from "../studio-living-ink-execution-protocol";
-import { DEFAULT_STUDIO_LIVING_INK_MATERIAL_CONTROLS } from "../studio-living-ink-gpu-protocol";
+import { DEFAULT_STUDIO_LIVING_INK_MATERIAL_CONTROLS } from "./living-ink-gpu-protocol";
 import { sha256HexPortable } from "../studio-sha256";
 
 import type { DrawEl, El, ImageEl } from "../studio-element-model";

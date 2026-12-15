@@ -6,7 +6,7 @@ import { SpatialWebtoonReaderLauncher } from "../spatial/SpatialWebtoonReaderLau
  */
 import { useEffect, useId, useRef, useState } from "react";
 
-import { useStudioBg3dProSuiteRuntime } from "./studio-bg3d-pro-suite-runtime-context";
+import { useStudioBg3dProSuiteRuntime } from "./studio-bg3d-suite-runtime-context";
 
 import { useT } from "@/shared/lib/i18n";
 import "../studio-bg3d-panel-status-i18n";

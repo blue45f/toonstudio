@@ -4,11 +4,11 @@ import {
   resolveStudioBg3dLightingStudioPreset,
   STUDIO_BG3D_LIGHTING_STUDIO_PRESETS,
 } from "../bg3d/studio-bg3d-lighting-studio";
-import { COMPOSITE_PRESETS } from "../studio-background-3d-composites";
+import { COMPOSITE_PRESETS } from "../workspace/background-3d-composites";
 import {
   BG_SCENE_TEMPLATES,
   instantiateSceneTemplate,
-} from "../studio-background-3d-scene-templates";
+} from "../workspace/background-3d-scene-templates";
 import {
   EXTRA_POSE_PRESETS,
   POSER_KNOWN_BONES,

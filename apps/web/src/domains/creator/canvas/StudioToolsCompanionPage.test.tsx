@@ -5,7 +5,7 @@ import { StrictMode } from "react";
 import { MemoryRouter, useNavigate } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { createStudioCompanionReviewProjection } from "../studio-companion-review-projection";
+import { createStudioCompanionReviewProjection } from "../workspace/companion-review-projection";
 import {
   buildStudioCompanionNavigatorFrame,
   buildStudioCompanionPing,

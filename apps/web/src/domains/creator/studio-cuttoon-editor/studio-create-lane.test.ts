@@ -6,7 +6,7 @@ import {
   studioCreateLanding,
   studioCreateLaneForStartPoint,
   studioCreateLaneSpec,
-} from "../studio-create-lane";
+} from "../workspace/create-lane";
 
 function params(query: string): URLSearchParams {
   return new URLSearchParams(query);

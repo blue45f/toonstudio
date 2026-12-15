@@ -7,6 +7,24 @@ import {
 import {
   createStudioDrawingPointerTransportController,
 } from "../../apps/web/src/domains/creator/brush/studio-drawing-pointer-transport";
+import { createEmptyStudioVersionCoordinates } from "../../apps/web/src/domains/creator/foundation/studio-version-coordinates";
+import {
+  restoreStudioAutosaveRecovery,
+  type StudioAutosaveRestoreContext,
+} from "../../apps/web/src/domains/creator/project/page-autosave-runtime";
+import {
+  buildStudioProjectArchive,
+  importStudioProjectArchive,
+  resolveStudioProjectArchiveAttachment,
+} from "../../apps/web/src/domains/creator/project/project-archive";
+import {
+  readStudioProjectDocuments,
+  studioProjectDocumentStorageKey,
+} from "../../apps/web/src/domains/creator/project/project-document-store";
+import {
+  readStudioProjectLibrary,
+  writeStudioProjectLibrary,
+} from "../../apps/web/src/domains/creator/project/project-library-store";
 import {
   buildStudioProjectPackage,
   chooseStudioProjectPackageSaveTarget,
@@ -29,13 +47,6 @@ import {
   studioSubmissionsForProject,
 } from "../../apps/web/src/domains/creator/save-first/studio-submission-store";
 import {
-  readStudioAutosave,
-  serializeStudioAutosave,
-  studioAutosaveKey,
-  StudioAutosaveUnsupportedVersionError,
-  type StudioAutosavePayload,
-} from "../../apps/web/src/domains/creator/studio-autosave";
-import {
   createStudioAutosaveOpfsSession,
   openStudioAutosaveDocumentSession,
   persistStudioAutosaveWithOpfsPrimary,
@@ -46,38 +57,15 @@ import {
   withStudioAutosaveDocumentLeadership,
   type StudioAutosaveDocumentSession,
   type StudioAutosaveOpfsSession,
-} from "../../apps/web/src/domains/creator/studio-autosave-opfs-session";
+} from "../../apps/web/src/domains/creator/storage/autosave-opfs-session";
 import {
   createStudioAutosaveSqliteStore,
   type StudioAutosaveSqlitePort,
-} from "../../apps/web/src/domains/creator/studio-autosave-sqlite-store";
-import { createEmptyStudioVersionCoordinates } from "../../apps/web/src/domains/creator/studio-foundation/studio-version-coordinates";
+} from "../../apps/web/src/domains/creator/storage/autosave-sqlite-store";
 import {
   browserStudioOpfsDigest,
   createStudioOpfsAssetStore,
-} from "../../apps/web/src/domains/creator/studio-opfs-asset-store";
-import {
-  createStudioOpfsNativeFileSystem,
-  type StudioOpfsStorageManagerLike,
-} from "../../apps/web/src/domains/creator/studio-opfs-filesystem";
-import {
-  restoreStudioAutosaveRecovery,
-  type StudioAutosaveRestoreContext,
-} from "../../apps/web/src/domains/creator/studio-page-autosave-runtime";
-import {
-  buildStudioProjectArchive,
-  importStudioProjectArchive,
-  resolveStudioProjectArchiveAttachment,
-} from "../../apps/web/src/domains/creator/studio-project-archive";
-import {
-  readStudioProjectDocuments,
-  studioProjectDocumentStorageKey,
-} from "../../apps/web/src/domains/creator/studio-project-document-store";
-import {
-  readStudioProjectLibrary,
-  writeStudioProjectLibrary,
-} from "../../apps/web/src/domains/creator/studio-project-library-store";
-import { sha256HexPortable } from "../../apps/web/src/domains/creator/studio-sha256";
+} from "../../apps/web/src/domains/creator/storage/opfs-asset-store";
 import {
   buildStudioV12RecoveryPackage,
   createStudioV12RecoveryOpfsAttachmentTarget,
@@ -85,13 +73,25 @@ import {
   openStudioV12RecoveryPackage,
   restoreStudioV12RecoveryPackage,
   saveStudioV12RecoveryPackage,
-} from "../../apps/web/src/domains/creator/studio-v12-recovery-package";
+} from "../../apps/web/src/domains/creator/storage/recovery-package";
+import {
+  readStudioAutosave,
+  serializeStudioAutosave,
+  studioAutosaveKey,
+  StudioAutosaveUnsupportedVersionError,
+  type StudioAutosavePayload,
+} from "../../apps/web/src/domains/creator/studio-autosave";
+import {
+  createStudioOpfsNativeFileSystem,
+  type StudioOpfsStorageManagerLike,
+} from "../../apps/web/src/domains/creator/studio-opfs-filesystem";
+import { sha256HexPortable } from "../../apps/web/src/domains/creator/studio-sha256";
 import {
   migrateStudioProjectSnapshotV2ToArchiveV3,
   projectStudioArchiveV3ToV2Snapshot,
   serializeStudioProjectArchiveV3,
   validateStudioProjectArchiveV3,
-} from "../../apps/web/src/domains/creator/studio-workflow/studio-project-archive-v3";
+} from "../../apps/web/src/domains/creator/workflow-automation/studio-project-archive";
 import {
   forgetStoredFileHandle,
   loadStoredFileHandle,

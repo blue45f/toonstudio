@@ -22,8 +22,8 @@ import { tryAdaptStudioBg3dRuntimeToDocument } from "./studio-bg3d-scene-runtime
 import { inheritStudioBg3dModelSourceRestriction } from "./studio-bg3d-model-source-restriction";
 import type { StudioBg3dModelSourceRestrictionV1 } from "./studio-bg3d-model-source-restriction";
 
-import type { BgCustomModelInstance } from "../studio-background-3d-model";
-import type { BgPrimitive } from "../studio-background-3d-metadata";
+import type { BgCustomModelInstance } from "../workspace/background-3d-model";
+import type { BgPrimitive } from "../workspace/background-3d-metadata";
 import type { StudioHybridDccObjectTransform } from "../hybrid-dcc/studio-hybrid-dcc-object-transform";
 import type { Bg3dVerifiedStoredRecord } from "./bg3d-model-library";
 import type { StudioBg3dAuthoredModelEditReplacementHost } from "./studio-bg3d-authored-model-edit-replacement";

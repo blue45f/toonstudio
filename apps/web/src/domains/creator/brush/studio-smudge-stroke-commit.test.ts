@@ -8,8 +8,8 @@
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { runStudioSmudgeStroke } from "../studio-cuttoon-edit/studio-host-wave5-pixel-stroke-helpers";
-import { loadStudioPixelEditBrushRuntime } from "../studio-page-editor-runtime-loaders";
+import { runStudioSmudgeStroke } from "../cuttoon-edit/studio-host-pixel-stroke-helpers";
+import { loadStudioPixelEditBrushRuntime } from "../project/page-editor-runtime-loaders";
 import {
   DEFAULT_STUDIO_SMUDGE_MIX_SETTINGS,
   getStudioSmudgeStrokeMixOptions,
@@ -18,12 +18,12 @@ import {
 
 import type { El } from "../studio-element-model";
 
-type SmudgeStrokeImage = typeof import("../studio-smudge-browser").smudgeStrokeImage;
+type SmudgeStrokeImage = typeof import("../workspace/smudge-browser").smudgeStrokeImage;
 
 const mocks = vi.hoisted(() => ({ smudgeStrokeImage: vi.fn<SmudgeStrokeImage>() }));
 
-vi.mock("../studio-smudge-browser", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../studio-smudge-browser")>()),
+vi.mock("../workspace/smudge-browser", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../workspace/smudge-browser")>()),
   smudgeStrokeImage: mocks.smudgeStrokeImage,
 }));
 

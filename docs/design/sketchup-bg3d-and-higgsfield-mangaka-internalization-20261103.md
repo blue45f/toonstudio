@@ -52,8 +52,8 @@
 7. **1-Click 웹툰 6패스 LT 레이어 스택 레시피(`buildSketchUpWebtoonSixPassLtRecipe`: `color` + `tone` + `shadow` + `depth` + `texture-line` + `main-line` 동시 공존)**.
 
 ### 3.2 내재화 모듈
-- `apps/web/src/domains/creator/bg3d/studio-bg3d-sketchup-webtoon-staging-bridge.ts`
-- `apps/web/src/domains/creator/bg3d/StudioBg3dSketchUpWebtoonStagingSection.tsx`
+- `apps/web/src/domains/creator/bg3d/studio-bg3d-mesh-webtoon-staging-bridge.ts`
+- `apps/web/src/domains/creator/bg3d/StudioBg3dDirectMeshWebtoonStagingSection.tsx`
 - `apps/web/src/domains/creator/bg3d/StudioBg3dSpatialModelerSections.tsx`
 
 ---

@@ -33,7 +33,7 @@
 
 import { planMangaBookletImposition, planRunningMarginStamps } from "./studio-imposition-creep";
 import { rasterizePageForMonochromePrint } from "./studio-print-monochrome";
-import { tryWasmRgbaToCmykGcrU8 } from "../wasm64-runtime-bridge/studio-wasm64-hotpath-accelerators";
+import { tryWasmRgbaToCmykGcrU8 } from "../wasm64/runtime-bridge/studio-wasm64-hotpath-accelerators";
 
 import type { MangaBindingDirection, RunningMarginStampDescriptor } from "./studio-imposition-creep";
 import type { PrintHalftoneSpotShape, PrintMonochromeRasterOptions } from "./studio-print-monochrome";

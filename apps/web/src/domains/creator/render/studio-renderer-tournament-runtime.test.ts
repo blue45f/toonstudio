@@ -11,7 +11,7 @@ import {
   selectFilterLane,
   type PersistedTournamentStateV1,
   type TournamentPersistencePort,
-} from "../studio-renderer-tournament-runtime";
+} from "./renderer-tournament-runtime";
 
 import type { ShadowComparisonReport } from "@toonstudio/studio-engine-registry";
 

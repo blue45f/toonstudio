@@ -6,7 +6,7 @@ import {
   loadStudioPerfectFreehandStroker,
   STUDIO_PERFECT_FREEHAND_PROFILES,
   type StudioPerfectFreehandStroker,
-} from "../studio-perfect-freehand";
+} from "../workspace/perfect-freehand";
 
 import {
   planNormalizedStudioDynamicBrushDabs,

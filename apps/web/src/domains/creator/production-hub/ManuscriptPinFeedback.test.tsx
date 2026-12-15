@@ -11,7 +11,7 @@ import {
 import {
   createEmptyStudioCommentsDocument,
   type StudioCommentsDocument,
-} from "../studio-comments";
+} from "../review/comments";
 import {
   MANUSCRIPT_PIN_URGENT_PREFIX,
   formatManuscriptPinSummaryMarkdown,

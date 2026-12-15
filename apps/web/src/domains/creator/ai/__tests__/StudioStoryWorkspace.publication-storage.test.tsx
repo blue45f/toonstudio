@@ -21,7 +21,7 @@ vi.mock("../story-workspace-storage", async (importOriginal) => {
   const original = await importOriginal<typeof import("../story-workspace-storage")>();
   return { ...original, storyWorkspaceStorage: original.createStoryWorkspaceStorage({ openDatabase: () => acquireDatabase() }) };
 });
-vi.mock("../../studio-local-database-runtime", () => ({
+vi.mock("../../workspace/local-database-runtime", () => ({
   acquireStudioLocalDatabase: acquireDatabase, retryFailedStudioLocalDatabaseOpen: retryDatabase,
 }));
 

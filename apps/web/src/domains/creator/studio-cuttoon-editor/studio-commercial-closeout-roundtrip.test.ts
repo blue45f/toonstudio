@@ -9,7 +9,7 @@ import {
   normalizeStudioAdjustmentStack,
   studioAdjustmentStackEqual,
   studioAdjustmentStackToFilterFields,
-} from "../studio-adjustment-stack";
+} from "../filter/adjustment-stack";
 import {
   createStudioEffectId,
   loadStudioEffectFavoriteState,
@@ -17,7 +17,7 @@ import {
   rememberStudioEffectRecent,
   saveStudioEffectFavoriteState,
   toggleStudioEffectFavorite,
-} from "../studio-effect-favorites";
+} from "../workspace/effect-favorites";
 import {
   createStudioMacroSession,
   recordStudioMacroCommand,

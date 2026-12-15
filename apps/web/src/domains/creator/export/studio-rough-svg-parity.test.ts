@@ -7,11 +7,11 @@ import {
   studioRoughSeedFromElementId,
   type StudioRoughGeneratorHandle,
   type StudioRoughShapeInput,
-} from "../studio-rough-shape";
+} from "../workspace/rough-shape";
 import {
   buildStudioRoughSvgParityPlan,
   studioRoughCanvasSvgVariationSeed,
-} from "../studio-rough-svg-parity";
+} from "../workspace/rough-svg-parity";
 
 describe("Studio Rough Canvas/SVG parity bridge", () => {
   let canvasGenerator: StudioRoughGeneratorHandle;

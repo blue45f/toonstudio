@@ -1,6 +1,6 @@
-import { STUDIO_PROJECT_DOCUMENTS_UPDATED_EVENT, studioProjectDocumentStorageKey } from "../studio-project-document-reader";
-import { STUDIO_EXACT_RESUME_UPDATED_EVENT, studioExactResumeStorageKey, type StudioExactResumeStorage } from "../studio-exact-resume-context";
-import type { StudioProjectLibraryEntry } from "../studio-project-library-reader";
+import { STUDIO_PROJECT_DOCUMENTS_UPDATED_EVENT, studioProjectDocumentStorageKey } from "../project/project-document-reader";
+import { STUDIO_EXACT_RESUME_UPDATED_EVENT, studioExactResumeStorageKey, type StudioExactResumeStorage } from "./exact-resume-context";
+import type { StudioProjectLibraryEntry } from "../project/project-library-reader";
 import { EMPTY_WORKSPACE_RESUME, readWorkspaceResume, sameWorkspaceResume } from "./studio-workspace-resume";
 
 /** Per-mounted-work read model, not a new persistence authority or a polling loop. */

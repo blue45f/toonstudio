@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { studioAutosaveKey } from "../../studio-autosave";
-import { studioCheckpointKey } from "../../studio-checkpoint-loader";
+import { studioCheckpointKey } from "../../workspace/checkpoint-loader";
 import { StudioDocumentLayoutContext, type StudioDocumentLayoutRuntime } from "../../studio-router/studio-document-layout-context";
 import { useStudioDocumentAccessRuntime } from "./useStudioDocumentAccessRuntime";
 

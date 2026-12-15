@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { Matrix4, OrthographicCamera, Vector2, Vector3 } from "three";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { i18nDict, useI18n } from "@/shared/lib/i18n";
-import { serializeStudioCommandJournal } from "../studio-command-journal";
+import { serializeStudioCommandJournal } from "../hardware/command-journal";
 import { hashStudioEditableMesh, serializeStudioEditableMesh } from "../studio-editable-half-edge-mesh";
 import { inspectStudioMeshSurfaceForInteractiveProjection } from "../mesh-surface/studio-mesh-surface-interactive";
 import {

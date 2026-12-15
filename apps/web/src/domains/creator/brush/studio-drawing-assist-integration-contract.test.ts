@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 import { readStudioCanvasViewportStack } from "../canvas/read-studio-canvas-viewport-stack";
-import { readStudioInspectorAsideSurface } from "../read-studio-inspector-aside-source";
+import { readStudioInspectorAsideSurface } from "../workspace/read-studio-inspector-aside-source";
 import { readStudioCuttoonEditorSource } from "../studio-cuttoon-editor/read-studio-cuttoon-editor-source";
 
 const source = readStudioCuttoonEditorSource();

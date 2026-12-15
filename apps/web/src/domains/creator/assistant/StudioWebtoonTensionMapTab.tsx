@@ -57,7 +57,7 @@ import {
 
 import type { ReactNode } from "react";
 
-import type { PageState } from "../studio-page-state";
+import type { PageState } from "../project/page-state";
 import type { StudioWebtoonAssistantPanel } from "./studio-webtoon-assistant-document";
 import type { CutPoseCandidate } from "./webtoon-cut-pose-suggestion";
 

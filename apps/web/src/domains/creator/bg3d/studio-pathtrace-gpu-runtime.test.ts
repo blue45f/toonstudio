@@ -5,7 +5,7 @@ import {
   disposeStudioPathtraceGpuRuntime,
   studioPathtraceAccumByteLength,
   supportsStudioPathtraceGpu,
-} from "../studio-pathtrace-gpu-runtime";
+} from "../scene-3d/pathtrace-gpu-runtime";
 import { STUDIO_PATHTRACE_MAX_PIXELS } from "../studio-pathtrace-scene";
 import { STUDIO_PATHTRACE_SHADER } from "../studio-pathtrace-wgsl";
 

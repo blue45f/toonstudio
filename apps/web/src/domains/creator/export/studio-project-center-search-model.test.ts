@@ -7,7 +7,7 @@ import {
   prependStudioProjectCenterKey,
   rankStudioProjectCenterActions,
   type StudioProjectCenterSearchRecord,
-} from "../studio-project-center-search-model";
+} from "../project/project-center-search-model";
 
 const records = Object.freeze([
   {

@@ -10,14 +10,14 @@ import {
   STUDIO_GEOMETRY_NODES_DOC_MAX_LINKS,
   STUDIO_GEOMETRY_NODES_DOC_MAX_NODES,
   STUDIO_GEOMETRY_NODES_DOC_VERSION,
-} from "../studio-geometry-nodes-serialization";
+} from "../workspace/geometry-nodes-serialization";
 
-import type { StudioGeometryGraph } from "../studio-geometry-nodes-graph";
+import type { StudioGeometryGraph } from "../workspace/geometry-nodes-graph";
 import type {
   StudioGeometryNodeDefinition,
   StudioGeometryNodeRegistry,
 } from "../studio-geometry-nodes-registry";
-import type { StudioGeometryNodesParseResult } from "../studio-geometry-nodes-serialization";
+import type { StudioGeometryNodesParseResult } from "../workspace/geometry-nodes-serialization";
 
 function unwrap(result: StudioGeometryNodesParseResult): StudioGeometryGraph {
   if (!result.ok) throw new Error(`${result.code}: ${result.detail}`);

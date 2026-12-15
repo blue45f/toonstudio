@@ -11,7 +11,7 @@
 import {
   studioWebmCodecLegalProfile,
   type StudioWebmCodecId,
-} from "./studio-codec-legal-profile";
+} from "./workspace/codec-legal-profile";
 
 // ── EBML 요소 ID(마커 비트 포함 정식 바이트열) ────────────────────────────
 

@@ -367,9 +367,9 @@ export const THREE_D_INTERNALIZATION_TAKEAWAYS: readonly ThreeDInternalizationTa
       en: "Target: Pressure-tapered vector LT refinement, direct 3D proxy paint-over guides and inter-object contact shadow passes.",
     },
     evidencePaths: [
-      "apps/web/src/domains/creator/scene3d-pro/studio-3d-vector-lineart-hlr.ts",
+      "apps/web/src/domains/creator/scene-3d/vector-lineart/studio-3d-vector-lineart-hlr.ts",
       "apps/web/src/domains/creator/reference-stamps/hand-pose-stamps-catalog.ts",
-      "apps/web/src/domains/creator/studio-shared-3d-stage-document.ts",
+      "apps/web/src/domains/creator/workspace/shared-3d-stage-document.ts",
     ],
   },
   {
@@ -395,7 +395,7 @@ export const THREE_D_INTERNALIZATION_TAKEAWAYS: readonly ThreeDInternalizationTa
     evidencePaths: [
       "apps/web/src/domains/creator/vrm/studio-vrm-full-body-ik.ts",
       "apps/web/src/domains/creator/vrm/StudioVrmAvatarForgePanel.tsx",
-      "apps/web/src/domains/creator/shapr3d-parametric-cad/parametric-cad-glb.ts",
+      "apps/web/src/domains/creator/parametric-cad-glb/parametric-cad-glb.ts",
     ],
   },
   {
@@ -419,7 +419,7 @@ export const THREE_D_INTERNALIZATION_TAKEAWAYS: readonly ThreeDInternalizationTa
       en: "Target: Per-limb foreshortening distortion sliders and live bidirectional 5-point fisheye ruler sync.",
     },
     evidencePaths: [
-      "apps/web/src/domains/creator/camera-angles-pro/webtoon-camera-angles.ts",
+      "apps/web/src/domains/creator/camera-angle-bookmarks/webtoon-camera-angles.ts",
       "apps/web/src/domains/creator/bg3d/StudioBg3dPerspectiveSyncControl.tsx",
     ],
   },
@@ -447,7 +447,7 @@ export const THREE_D_INTERNALIZATION_TAKEAWAYS: readonly ThreeDInternalizationTa
       "apps/web/src/domains/creator/vrm/studio-vrm-full-body-ik.ts",
       "apps/web/src/domains/creator/vrm/StudioVrmMotionClipSection.tsx",
       "apps/web/src/domains/creator/scene-3d/StudioMannequinDuoPartnerCard.tsx",
-      "apps/web/src/domains/creator/studio-shared-3d-stage-document.ts",
+      "apps/web/src/domains/creator/workspace/shared-3d-stage-document.ts",
     ],
   },
   {

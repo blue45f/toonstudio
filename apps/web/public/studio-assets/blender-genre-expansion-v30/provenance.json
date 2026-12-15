@@ -3,7 +3,7 @@
   "createdAt": "2026-11-18",
   "creator": "ToonStudio",
   "license": "CC0-1.0",
-  "generator": "Blender 5.3.0 (scripts/blender/generate_genre_expansion_v30.py · Academy, Noir & Hunter Gate Shared-Datum SHA-256 verified)",
+  "generator": "Blender 5.3.0 (scripts/blender/generate_genre_expansion.py · Academy, Noir & Hunter Gate Shared-Datum SHA-256 verified)",
   "tool": "Blender 5.3.0",
   "blenderVersion": "5.3.0",
   "units": "meter",

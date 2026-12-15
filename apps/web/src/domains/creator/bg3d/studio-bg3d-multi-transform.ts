@@ -1,7 +1,7 @@
 import * as THREE from "three";
 
-import type { BgPrimitive } from "../studio-background-3d-metadata";
-import type { BgCustomModelInstance } from "../studio-background-3d-model";
+import type { BgPrimitive } from "../workspace/background-3d-metadata";
+import type { BgCustomModelInstance } from "../workspace/background-3d-model";
 import {
   groundModelTransform,
   groundPrimitiveTransform,

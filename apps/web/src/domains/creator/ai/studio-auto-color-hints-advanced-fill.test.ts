@@ -14,7 +14,7 @@ import {
   planStudioAutoColorHintsAdvancedFillJobs,
   STUDIO_AUTO_COLOR_SCRIBBLE_SEED_MAX,
   studioAutoColorScribbleSeedFromRecommendation,
-} from "../studio-auto-color-hints-advanced-fill";
+} from "../fill/auto-color-hints-advanced-fill";
 
 const WHITE: StudioAutoColorHintRgba = [255, 255, 255, 255];
 const BLACK: StudioAutoColorHintRgba = [0, 0, 0, 255];

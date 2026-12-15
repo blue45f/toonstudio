@@ -24,20 +24,20 @@ import { createStudioPixiSceneProvider } from "../render/studio-pixi-scene-provi
 import {
   createStudioLazyBrushStabilizer,
   type StudioLazyBrushStabilizerResult,
-} from "../studio-lazy-brush-stabilizer";
+} from "../workspace/lazy-brush-stabilizer";
 import {
   createStudioOpenCvImageProvider,
   type StudioOpenCvImageProvider,
   type StudioOpenCvImageResult,
   type StudioOpenCvMorphologyMode,
-} from "../studio-opencv-image-provider";
+} from "../workspace/opencv-image-provider";
 import {
   buildStudioPerfectFreehandOutline,
   resolveStudioPerfectFreehandProfile,
   type StudioPerfectFreehandStroker,
-} from "../studio-perfect-freehand";
+} from "../workspace/perfect-freehand";
 
-import type { StudioSceneProvider } from "../studio-scene-provider";
+import type { StudioSceneProvider } from "../workspace/scene-provider";
 
 export const STUDIO_HYBRID_BRUSH_FILTER_EDIT_RUNTIME_VERSION = 1 as const;
 
@@ -310,13 +310,13 @@ export const STUDIO_HYBRID_BRUSH_FILTER_EDIT_ROUTES = Object.freeze([
     role: "brush" as const,
     library: "perfect-freehand",
     entry: "runHybridBrushOutlineStroke",
-    shippedModule: "../studio-perfect-freehand.ts",
+    shippedModule: "../workspace/perfect-freehand.ts",
   }),
   Object.freeze({
     role: "brush" as const,
     library: "lazy-brush",
     entry: "runHybridPrecisionStabilizeSample",
-    shippedModule: "../studio-lazy-brush-stabilizer.ts",
+    shippedModule: "../workspace/lazy-brush-stabilizer.ts",
   }),
   Object.freeze({
     role: "edit" as const,
@@ -328,7 +328,7 @@ export const STUDIO_HYBRID_BRUSH_FILTER_EDIT_ROUTES = Object.freeze([
     role: "filter" as const,
     library: "@techstark/opencv-js",
     entry: "runHybridSelectionMaskMorphology",
-    shippedModule: "../studio-opencv-image-provider.ts",
+    shippedModule: "../workspace/opencv-image-provider.ts",
   }),
   Object.freeze({
     role: "filter" as const,

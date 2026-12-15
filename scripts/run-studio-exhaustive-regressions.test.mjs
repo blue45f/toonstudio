@@ -104,7 +104,7 @@ test("helper·CSS의 실제 다섯 파일/표시 selector/실패 계약을 유�
   assert.doesNotMatch(`${brush}\n${shell}\n${layout}`, /test\.(?:skip|fixme|only)|force:\s*true/u);
   for (const path of ["e2e/studio-drawing-chrome-layout.spec.mts", "apps/web/src/domains/creator/studio-cuttoon-editor/StudioDrawingClarity.css",
     "apps/web/src/domains/creator/studio-shell/studio-document-chrome.css", "apps/web/src/app/styles/sitewide-visual-ux.css", "apps/web/src/app/styles/mobile-first-shell.css",
-    "apps/web/src/shared/styles/studio-route.css", "apps/web/src/domains/creator/studio-shell/studio-visual-identity-v2.css"]) {
+    "apps/web/src/shared/styles/studio-route.css", "apps/web/src/domains/creator/studio-shell/studio-visual-identity-shell.css"]) {
     assert.ok(covers(path), `${path}: CSS 회귀 변경 감지 누락`);
   }
 });

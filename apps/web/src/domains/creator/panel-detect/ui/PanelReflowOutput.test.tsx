@@ -8,8 +8,8 @@ import {
   STUDIO_IMPORT_HANDOFF_QUERY_KEY,
   clearStudioImportHandoffsForTests,
   consumeStudioImportHandoff,
-} from "../../studio-import-handoff";
-import { parseStudioProjectFile } from "../../studio-project-file";
+} from "../../workspace/import-handoff";
+import { parseStudioProjectFile } from "../../project/project-file";
 import { readStudioZipArchive } from "../../studio-zip-reader";
 import { FixtureImage } from "../panel-detect-fixtures";
 import { fakeCanvasWorld } from "../panel-detect-test-doubles";

@@ -2,9 +2,9 @@
 import { act, cleanup, renderHook } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import type { BgCustomModelInstance } from "../studio-background-3d-model";
-import { createStudioShared3dSceneSession, type StudioShared3dCharacterStageTransform } from "../studio-shared-3d-scene-bridge";
-import { useStudioBg3dSharedCharacterStatus } from "../useStudioBg3dSharedCharacterStatus";
+import type { BgCustomModelInstance } from "../workspace/background-3d-model";
+import { createStudioShared3dSceneSession, type StudioShared3dCharacterStageTransform } from "../workspace/shared-3d-scene-bridge";
+import { useStudioBg3dSharedCharacterStatus } from "../scene-3d/useStudioBg3dSharedCharacterStatus";
 import { createStudioVrmSceneDocument } from "../vrm/studio-vrm-scene-document";
 import { createStudioBg3dHistorySnapshot, type StudioBg3dHistorySnapshot } from "./studio-bg3d-editor-derivations";
 import { attachStudioBg3dEditorSceneOpsHost } from "./studio-bg3d-editor-scene-ops-host";

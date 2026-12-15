@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import type { StudioCommentReference } from "../studio-comments";
+import type { StudioCommentReference } from "../review/comments";
 import {
   buildFeedbackReferenceFromBoardItem,
   buildFeedbackReferenceFromComparePoolItem,

@@ -1,7 +1,7 @@
 import { Group, SkinnedMesh, Vector3, Vector4, type Object3D, type Skeleton } from "three";
 import { clone } from "three/examples/jsm/utils/SkeletonUtils.js";
 
-import type { BgCustomModelInstance } from "../studio-background-3d-model";
+import type { BgCustomModelInstance } from "../workspace/background-3d-model";
 import { collectStudioBg3dThreeJoints, createStudioBg3dThreePoseController } from "./studio-background-3d-rig";
 import { findStageWebtoonSkin, measureStageWebtoonSoleY } from "./studio-stage-seat-support";
 

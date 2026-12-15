@@ -42,7 +42,7 @@ import {
 
 import { cx } from "@/shared/lib/cx";
 
-import type { BgPrimitive } from "../studio-background-3d-metadata";
+import type { BgPrimitive } from "../workspace/background-3d-metadata";
 
 export interface StudioBg3dRoomBuilderPanelProps {
   readonly spec: StudioBg3dRoomSpec;

@@ -8,7 +8,7 @@ import {
 import type {
   StudioInsertHubCollection,
   StudioInsertHubPreferences,
-} from "../studio-insert-hub-model";
+} from "../workspace/insert-hub-model";
 
 export type AssetWorkspaceFacet =
   | "all"

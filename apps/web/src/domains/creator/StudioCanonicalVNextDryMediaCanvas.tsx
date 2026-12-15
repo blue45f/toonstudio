@@ -16,12 +16,12 @@ import {
   measureStudioDryMediaDocumentParity,
   type StudioDryMediaDocumentParityReceipt,
   type StudioDryMediaDocumentParityResult,
-} from "./studio-canonical-dry-media-document-parity";
+} from "./planning/canonical-dry-media-document-parity";
 import {
   StudioCanonicalVNextDryMediaPresentationController,
   type StudioCanonicalVNextDryMediaFinalParityResult,
-} from "./studio-canonical-vnext-dry-media-presentation-controller";
-import { compileStudioCanonicalVNextDryMediaProductFrame } from "./studio-canonical-vnext-dry-media-product-adapter";
+} from "./planning/canonical-vnext-dry-media-presentation-controller";
+import { compileStudioCanonicalVNextDryMediaProductFrame } from "./planning/canonical-vnext-dry-media-product-adapter";
 import { resolveStudioLiveSurfaceDevicePixelRatio } from "./studio-low-latency-canvas";
 
 import type { StudioWebGpuSurfaceBounds } from "./render/studio-webgpu-viewport";

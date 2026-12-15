@@ -27,8 +27,8 @@ import {
   type StudioInsertHubAssetEntry,
   type StudioInsertHubPreferences,
   type StudioInsertPlacementMode,
-} from "./studio-insert-hub-model";
-import { resolveStudioUnifiedAssetRichPreview } from "./studio-unified-asset-preview";
+} from "./workspace/insert-hub-model";
+import { resolveStudioUnifiedAssetRichPreview } from "./workspace/unified-asset-preview";
 import {
   ASSET_WORKSPACE_FACETS,
   assetWorkspaceText as bi,
@@ -41,7 +41,7 @@ import {
   type AssetWorkspaceView,
 } from "./asset-workspace/studio-unified-asset-workspace-state";
 
-import type { StudioUnifiedAssetItem } from "./studio-unified-asset-catalog";
+import type { StudioUnifiedAssetItem } from "./workspace/unified-asset-catalog";
 
 import { useT } from "@/shared/lib/i18n";
 import { useBilingualI18nRevision } from "@/shared/lib/i18n-bilingual-copy";

@@ -685,7 +685,7 @@ export const TOON_SHADING_OUTLINE: EngineeringAtlasEntry = {
       paths: [
         "apps/web/src/domains/creator/lt-convert/studio-lt-convert.ts",
         "apps/web/src/domains/creator/lt-convert/StudioLtConvertDialog.tsx",
-        "apps/web/src/domains/creator/character-shaper/CharacterShaperViewportHud.tsx",
+        "apps/web/src/domains/creator/character-platform/sculpt-workspace/CharacterSculptViewportHud.tsx",
       ],
       route: "/studio/character",
     },

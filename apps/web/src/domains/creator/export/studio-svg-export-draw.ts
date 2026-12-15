@@ -50,16 +50,16 @@ import {
   planStudioCausalDynamicBrushDepositsV2,
   planStudioCausalDynamicBrushDepositSegmentsV3,
   STUDIO_CAUSAL_DYNAMIC_BRUSH_MAX_DABS,
-} from "../studio-causal-dynamic-brush-deposit-v2";
+} from "../workspace/causal-dynamic-brush-deposit";
 import {
   planStudioDynamicBrushCoverageAndLegacyMarks,
   resolveStudioDynamicBrushCoverageBudgetContract,
   type StudioDynamicBrushCoverageMark,
   type StudioDynamicBrushSegmentedDabVariation,
 } from "../studio-dynamic-brush-coverage-renderer";
-import { studioSketchStyleOfElement } from "../studio-rough-shape";
-import { buildStudioRoughSvgParityPlan } from "../studio-rough-svg-parity";
-import { planStudioWebDrawingKitOwnedDabs } from "../studio-web-drawing-stroke-bridge";
+import { studioSketchStyleOfElement } from "../workspace/rough-shape";
+import { buildStudioRoughSvgParityPlan } from "../workspace/rough-svg-parity";
+import { planStudioWebDrawingKitOwnedDabs } from "../workspace/web-drawing-stroke-bridge";
 
 import { serializeStudioR8DynamicCoverageMarks } from "./studio-svg-export-coverage";
 import { addSkip, resolveDrawFill } from "./studio-svg-export-defs";

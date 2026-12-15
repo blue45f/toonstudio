@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { STUDIO_CANONICAL_BRUSH_PLAN_VERSION } from "../studio-canonical-brush-plan";
+import { STUDIO_CANONICAL_BRUSH_PLAN_VERSION } from "../brush/canonical-brush-plan";
 
 import {
   StudioEngineTileAuthority,

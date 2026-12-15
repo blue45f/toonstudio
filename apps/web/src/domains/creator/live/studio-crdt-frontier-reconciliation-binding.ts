@@ -7,9 +7,9 @@ import {
   type StudioCrdtSceneGraphChangedIds,
 } from "./studio-crdt-history";
 import { STUDIO_CRDT_ORIGIN_LOCAL } from "./studio-crdt-protocol";
-import * as offline from "../offline-branch/studio-offline-host-integration";
+import * as offline from "../offline/branch-merge/studio-offline-host-integration";
 import { readyStudioWorkAssetImageSources } from "../studio-legacy-editor-runtime-helpers";
-import type { PageState } from "../studio-page-state";
+import type { PageState } from "../project/page-state";
 import type { El } from "../studio-element-model";
 import { rebaseStudioCrdtPendingScenePropertyHistory } from "./studio-crdt-pending-frontier-history";
 
@@ -101,7 +101,7 @@ export function bindStudioCrdtFrontierReconciliation<Access extends { documentGe
     if (!frontier.pages.some((page) => page.bg3dLtBundleReferences)) {
       applyPending(frontier); return;
     }
-    void import("../scene3d/bg3d-six-pass/studio-bg3d-six-pass-bundle-hydration").then(({ hydrateStudioBg3dSixPassFrontier }) =>
+    void import("../scene-3d/core-runtime/bg3d-six-pass/studio-bg3d-six-pass-bundle-hydration").then(({ hydrateStudioBg3dSixPassFrontier }) =>
       hydrateStudioBg3dSixPassFrontier(frontier, input.workId, input.pagesHistoryRef.current[input.pagesHiRef.current] ?? [])).then((hydrated) => {
       if (!active || generation !== hydrationGeneration) return;
       if (revision !== localRevision) {

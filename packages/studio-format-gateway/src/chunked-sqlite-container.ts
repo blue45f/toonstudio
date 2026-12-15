@@ -37,7 +37,7 @@
  * 합성 테스트 픽스처용이며 CSP 호환 쓰기를 보장하지 않는다), 그리고 우리 쪽 실제 파일 검증이다.
  */
 
-import { inspectCspToolFile, type CspSqliteHeaderInspection } from "./csp-sut";
+import { inspectCspToolFile, type CspSqliteHeaderInspection } from "./sut-brush";
 
 import type { FormatIssue } from "./format-common";
 

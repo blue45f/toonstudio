@@ -3,7 +3,7 @@ import { createSqliteBrushLibraryRepository, studioBrushToSqlRecord } from "../.
 import { decodeStudioBrushOriginalSource, type StudioBrushOriginalSource } from "../../src/domains/creator/brush/studio-brush-original-source";
 import { prepareStudioBrushSourceExport } from "../../src/domains/creator/brush/studio-brush-original-source-store";
 import { commitStudioBrushPackImport, importStudioMybBytes, importStudioKppBytes } from "../../src/domains/creator/brush/studio-brush-pack-import";
-import { openStudioLocalDatabase, type StudioSqliteApiHandle } from "../../src/domains/creator/studio-local-database";
+import { openStudioLocalDatabase, type StudioSqliteApiHandle } from "../../src/domains/creator/workspace/local-database";
 
 type Receipt = { id: string; sha256: string; bytes: number; format: string; source: StudioBrushOriginalSource };
 async function run(message: { phase: "write" | "reopen"; receipts?: Receipt[] }) {

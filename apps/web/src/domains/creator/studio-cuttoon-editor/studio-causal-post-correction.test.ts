@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { smoothStrokePoints } from "../studio-brush";
+import { smoothStrokePoints } from "../brush/brush";
 import {
   STUDIO_POST_CORRECTION_MAX_TAIL_SAMPLES,
   STUDIO_POST_CORRECTION_MIN_TAIL_SAMPLES,
@@ -12,7 +12,7 @@ import {
   studioPostCorrectionDependencySamples,
   studioPostCorrectionRunsDuringPointerContact,
   type StudioCausalPostCorrectionState,
-} from "../studio-causal-post-correction";
+} from "../workspace/causal-post-correction";
 
 function jitteryStroke(sampleCount = 96): number[] {
   return Array.from({ length: sampleCount }, (_, index) => [

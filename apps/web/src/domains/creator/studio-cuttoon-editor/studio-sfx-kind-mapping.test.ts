@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   mapSfxCuesToStingerCues,
   mapSfxKindToStingerPreset,
-} from "../studio-sfx-kind-mapping";
+} from "../lettering/sfx-kind-mapping";
 
 describe("studio-sfx-kind-mapping", () => {
   it("종류 5종을 스팅어 프리셋으로 매핑한다", () => {

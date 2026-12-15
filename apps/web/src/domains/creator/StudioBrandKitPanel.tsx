@@ -21,11 +21,11 @@ import {
   upsertBrandKitInMemory,
   type BrandKit,
   type BrandKitLogo,
-} from "./studio-brand-kit";
+} from "./workspace/brand-kit";
 import {
   getProductStudioBrandKitSqliteRepository,
   StudioBrandKitSqliteRepositoryError,
-} from "./studio-brand-kit-sqlite-repository";
+} from "./workspace/brand-kit-sqlite-repository";
 import {
   buildGoogleFontCss2Url,
   filterStudioGoogleFonts,
@@ -35,12 +35,12 @@ import {
   studioGoogleFontCssValue,
   type StudioGoogleFont,
   type StudioGoogleFontCategory,
-} from "./studio-google-fonts";
-import { downscaleImageFile } from "./studio-image-utils";
-import { getProductStudioPaletteSqliteRepository } from "./studio-palette-sqlite-repository";
-import { ensureStudioPresetFontsLoaded } from "./studio-preset-font-loading";
+} from "./workspace/google-fonts";
+import { downscaleImageFile } from "./workspace/image-utils";
+import { getProductStudioPaletteSqliteRepository } from "./color/palette-sqlite-repository";
+import { ensureStudioPresetFontsLoaded } from "./workspace/preset-font-loading";
 
-import type { StudioNamedPalette } from "./studio-palette-library";
+import type { StudioNamedPalette } from "./color/palette-library";
 
 import { cx } from "@/shared/lib/cx";
 

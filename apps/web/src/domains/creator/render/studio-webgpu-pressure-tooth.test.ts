@@ -11,12 +11,12 @@ import {
   resolveStudioPaperDepositScaleForHeightV1,
   STUDIO_PAPER_MEDIA_INTERACTION_V1,
   type StudioPaperMediumV1,
-} from "../brush/studio-paper-media-profile-v1";
+} from "../brush/studio-paper-media-profile";
 import {
   studioStylusPressurePreset,
   studioStylusPressureProfileMap,
 } from "../brush/studio-stylus-pressure-profile";
-import { studioPressureCurveMap } from "../studio-pressure-curve-graph";
+import { studioPressureCurveMap } from "../workspace/pressure-curve-graph";
 
 import { STUDIO_ENGINE_WEBGPU_TEXTURED_BRUSH_SHADER } from "./studio-engine-webgpu-textured-brush-shader";
 import {

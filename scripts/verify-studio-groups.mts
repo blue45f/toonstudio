@@ -28,8 +28,8 @@ import {
 } from "playwright";
 
 import { planStudioDrawObjectTransform } from "../apps/web/src/domains/creator/brush/studio-draw-object-transform";
+import { STUDIO_DRAFT_CANVAS_PATHNAME } from "../apps/web/src/domains/creator/project/workspace-route";
 import { studioAutosaveKey } from "../apps/web/src/domains/creator/studio-autosave";
-import { STUDIO_DRAFT_CANVAS_PATHNAME } from "../apps/web/src/domains/creator/studio-workspace-route";
 
 import { waitForStudioDrawingReady } from "./lib/studio-drawing-readiness";
 import { setStudioPrimaryColorThroughUi } from "./lib/studio-primary-color-interactions";

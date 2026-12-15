@@ -12,14 +12,14 @@
  * 제자리 가속 실행하고, 미준비 시 아래 결정론적 TS 참조 수식으로 즉시 폴백(Fail-Closed)한다.
  */
 import { applyStudioExposureAdjustment } from "../studio-advanced-pixel-filters";
-import type { StudioImageDataLike } from "../studio-filters";
-import { applyPhotoFilter } from "../studio-photo-filter";
-import { applyVibrance, normalizeVibrance } from "../studio-vibrance";
+import type { StudioImageDataLike } from "./filters";
+import { applyPhotoFilter } from "../workspace/photo-filter";
+import { applyVibrance, normalizeVibrance } from "../workspace/vibrance";
 import {
   tryWasmCubeLut3dInPlace,
   tryWasmRasterAdjustmentInPlace,
-} from "../wasm64-runtime-bridge/studio-wasm64-drawing-tools-bridge";
-import type { WasmRasterAdjustmentKind } from "../wasm64-runtime-bridge/wasm64-extended-suite-types";
+} from "../wasm64/runtime-bridge/studio-wasm64-drawing-tools-bridge";
+import type { WasmRasterAdjustmentKind } from "../wasm64/runtime-bridge/wasm64-extended-suite-types";
 
 import type { StudioAdjustmentKind } from "./studio-adjustment-effect-graph";
 

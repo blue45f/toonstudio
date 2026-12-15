@@ -122,7 +122,7 @@ export async function loadStudioRhino3dm(): Promise<RhinoModule> {
       const nodeLoaderModuleId = "./studio-rhino3dm-node-loader";
       const { loadStudioRhino3dmFromNode } = await import(
         /* @vite-ignore */ nodeLoaderModuleId
-      ) as typeof import("./studio-rhino3dm-node-loader");
+      ) as typeof import("./workspace/rhino3dm-node-loader");
       const rhino = await loadStudioRhino3dmFromNode();
       cachedRhino = rhino;
       return rhino;

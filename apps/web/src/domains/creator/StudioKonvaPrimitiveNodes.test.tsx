@@ -13,7 +13,7 @@ import {
 } from "./StudioKonvaPrimitiveNodes";
 
 import type { El, FocusLinesEl, FrameEl, SpeedLinesEl } from "./studio-element-model";
-import type { StudioWorkAssetRenderPlaceholder } from "./studio-work-asset-render-projection";
+import type { StudioWorkAssetRenderPlaceholder } from "./project/work-asset-render-projection";
 import type { ReactNode } from "react";
 
 const konvaCapture = vi.hoisted(() => ({

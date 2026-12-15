@@ -1,7 +1,7 @@
 import { webcrypto } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { readCreatorPublicationAudit, readCreatorPublicationSource } from "@toonstudio/contracts/creator-publication-integrity";
-import { writeStudioPublicationIntegrity, type WriteStudioPublicationIntegrityInput } from "../studio-publication-integrity";
+import { writeStudioPublicationIntegrity, type WriteStudioPublicationIntegrityInput } from "../workspace/publication-integrity";
 import { prepareStudioSavePublicationBase } from "./studio-save-publication-boundary";
 
 beforeEach(() => { vi.stubGlobal("crypto", webcrypto); });

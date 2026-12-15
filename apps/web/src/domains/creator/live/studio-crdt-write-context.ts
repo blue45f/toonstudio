@@ -1,5 +1,5 @@
 import type { StudioScopedEntityKind } from "@toonstudio/contracts/studio-scoped-write";
-import type { StudioScopedCrdtPublisher } from "../studio-collab/studio-scoped-write-authority";
+import type { StudioScopedCrdtPublisher } from "../team-collab/studio-scoped-write-authority";
 import type { StudioCrdtDocument } from "./studio-crdt-document";
 
 /** 현재 room의 살아있는 로컬 CRDT와 flush 경계를 연결하고 문서 교체 시 모두 해제한다. */

@@ -1,7 +1,7 @@
 import { Vector3 } from "three";
 import { describe, expect, it } from "vitest";
 
-import { listCharacterSlotEntries } from "../character-shaper/character-shaper-catalog";
+import { listCharacterSlotEntries } from "../character-platform/sculpt-workspace/character-sculpt-catalog";
 import { mergeStudioVrmAuthoredHairGeometry, resolveStudioVrmAuthoredHairClumpCenter } from "./studio-vrm-authored-hair-geometry";
 import { buildAvatarForgeHairParts, createAvatarForgeState, type AvatarForgeHairStyle } from "./studio-vrm-avatar-forge";
 import { expandAvatarForgeHairPartsForRender, fitAvatarForgeHairParts } from "./studio-vrm-avatar-forge-hair-object";

@@ -8,7 +8,7 @@ import {
   STUDIO_INSERT_DRAG_MIME,
   writeStudioAssetDragPayload,
   writeStudioInsertDragPayload,
-} from "../studio-insert-drag";
+} from "../workspace/insert-drag";
 
 describe("Studio insertion drag contract", () => {
   it("writes native insertions through one MIME contract", () => {

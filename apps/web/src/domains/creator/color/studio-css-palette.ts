@@ -1,4 +1,4 @@
-import { MAX_COLORS_PER_PALETTE } from "../studio-palette-library";
+import { MAX_COLORS_PER_PALETTE } from "./palette-library";
 
 /**
  * CSS 팔레트 읽기·단일 클래스 직렬화.

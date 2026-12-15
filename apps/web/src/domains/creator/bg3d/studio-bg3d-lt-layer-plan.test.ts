@@ -1,6 +1,6 @@
 import { describe, expect, expectTypeOf, it } from "vitest";
 
-import { createLayerGroup, type LayerGroup } from "../studio-layers";
+import { createLayerGroup, type LayerGroup } from "../layer/layers";
 
 import {
   canonicalizeLegacyStudioBg3dPngDataUrl,

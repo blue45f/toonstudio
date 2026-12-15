@@ -17,13 +17,13 @@ import {
   smudgeStroke,
   type SmudgePixelPoint,
   type SmudgeStrokeOptions,
-} from "../studio-smudge";
+} from "../workspace/smudge";
 
 const bridge = vi.hoisted(() => ({
   tryWasmSmudgeStrokeInPlace: vi.fn<(...args: unknown[]) => boolean>(() => false),
 }));
 
-vi.mock("../wasm64-runtime-bridge/studio-wasm64-drawing-tools-bridge", () => ({
+vi.mock("../wasm64/runtime-bridge/studio-wasm64-drawing-tools-bridge", () => ({
   tryWasmSmudgeStrokeInPlace: bridge.tryWasmSmudgeStrokeInPlace,
 }));
 

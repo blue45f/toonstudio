@@ -4,7 +4,7 @@ import { createEmptyStudioWriterRoomDocument } from "../studio-writer-room";
 import {
   buildStudioWriterRoomAiPrompt,
   parseStudioWriterRoomAiDraft,
-} from "../studio-writer-room-ai";
+} from "../workspace/writer-room-ai";
 
 describe("studio-writer-room-ai", () => {
   it("현재 단계와 필요한 이전 단계만 포함하고 비밀정보를 요구하지 않는다", () => {

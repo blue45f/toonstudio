@@ -320,7 +320,7 @@
 범주별 가중 거리(가중치 × 측정 신뢰도)가 작은 순서로 3개를 고릅니다. 카탈로그 안에서 거의 변하지 않는 기술자는 그
 범주의 순위에 쓰지 않습니다.
 
-프리셋 쪽 값은 `apps/web/src/domains/creator/character-shaper/character-face-match-index.json` (약 9 KB, 40개 항목)에
+프리셋 쪽 값은 `apps/web/src/domains/creator/character-platform/sculpt-workspace/character-face-match-index.json` (약 9 KB, 40개 항목)에
 있습니다. 외부 에셋 없이 ToonStudio 자체 생성기의 중립 두상(`buildStudioVrmHumanoidMesh(createAvatarForgeState())`)에
 프리셋을 런타임과 같은 경로로 적용해 정면 직교로 투영하고, 사진과 **같은 추출기** 로 잽니다.
 
@@ -330,7 +330,7 @@
 - 색인에는 스키마 · 버전 · 추출기 버전과 카탈로그 서명(항목 id · 적용값 · 추출기 · 두상 생성기 버전)의 SHA-256 이
   들어 있습니다. 시험(`character-face-match-index.test.ts`)이 색인을 다시 만들어 커밋본과 비교하므로, 프리셋을 바꾸고
   색인을 다시 만들지 않으면 실패합니다. 다시 만들 때는
-  `UPDATE_FACE_MATCH_INDEX=1 node_modules/.bin/vitest run apps/web/src/domains/creator/character-shaper/character-face-match-index.test.ts`
+  `UPDATE_FACE_MATCH_INDEX=1 node_modules/.bin/vitest run apps/web/src/domains/creator/character-platform/sculpt-workspace/character-face-match-index.test.ts`
   를 실행합니다. 같은 시험이 프리셋마다 자기 렌더를 넣으면 자기 자신이 1위(또는 정면에서 구분되지 않는 쌍과 동점)인지
   확인합니다.
 

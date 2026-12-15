@@ -8,28 +8,28 @@
 export { inspectStudioMarketplaceProceduralRecord } from "../bg3d/studio-marketplace-procedural-reference";
 export {
   studioMarketplaceCc0EntrySourceMatches,
-} from "../studio-marketplace-cc0-provenance";
+} from "../assets/marketplace-cc0-provenance";
 export {
   findStudioMarketplaceCc0Asset,
   studioMarketplaceCc0Reference,
 } from "../studio-marketplace-cc0-catalog";
 export {
   findGeneratedStudio2dAsset,
-} from "../studio-2d-generated-backgrounds";
+} from "../workspace/studio-2d-generated-backgrounds";
 export {
   studioCc0AssetUrl,
   type StudioCc0Asset,
-} from "../studio-cc0-asset-delivery";
+} from "../assets/cc0-asset-delivery";
 export {
   findStudioOriginalFreeAsset,
-} from "../studio-original-free-asset-packs";
+} from "../workspace/original-free-asset-packs";
 export {
   resolveStudioMarketplaceCc0Entry,
-} from "../studio-marketplace-cc0-assets";
+} from "../assets/marketplace-cc0-assets";
 export {
   resolveStudioMarketplaceAssetPreview,
   type StudioMarketplaceAssetPreview,
-} from "../studio-marketplace-preview";
+} from "../assets/marketplace-preview";
 export {
   STUDIO_MARKETPLACE_CC0_ASSETS,
-} from "../studio-marketplace-cc0-catalog.generated";
+} from "../assets/marketplace-cc0-catalog.generated";

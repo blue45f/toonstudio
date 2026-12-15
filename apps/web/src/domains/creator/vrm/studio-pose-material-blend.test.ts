@@ -9,12 +9,12 @@ import {
   type StudioPoseMaterial,
   type StudioPoseMaterialMergePlan,
   type StudioPoseQuaternion,
-} from "../studio-pose-material";
+} from "../character-platform/pose-material";
 import {
   blendStudioPoseMaterialMergePlan,
   clampStudioPoseMaterialStrength,
   createStudioPoseMaterialStrengthMergePlan,
-} from "../studio-pose-material-blend";
+} from "../character-platform/pose-material-blend";
 
 function material(
   overrides: Partial<StudioPoseMaterial> = {}

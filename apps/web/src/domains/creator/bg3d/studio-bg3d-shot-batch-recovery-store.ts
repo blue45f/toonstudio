@@ -86,8 +86,8 @@ import {
   verifyArtifactRecords,
 } from "./studio-bg3d-shot-batch-recovery-validation";
 
-import type { StudioLocalDatabase } from "../studio-local-database";
-import type { StudioOpfsAssetStore } from "../studio-opfs-asset-store";
+import type { StudioLocalDatabase } from "../workspace/local-database";
+import type { StudioOpfsAssetStore } from "../storage/opfs-asset-store";
 
 export const STUDIO_BG3D_SHOT_BATCH_RECOVERY_DATABASE_NAME =
   "toonstudio-studio-bg3d-shot-batch-recovery";

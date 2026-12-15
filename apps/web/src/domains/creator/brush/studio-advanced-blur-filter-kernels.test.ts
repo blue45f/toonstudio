@@ -9,7 +9,7 @@ import {
   type StudioAdvancedBlurApplied,
   type StudioAdvancedBlurRgbaImage,
   type StudioAdvancedBlurWorkBudget,
-} from "../studio-advanced-blur-filter-kernels";
+} from "../filter/advanced-blur-filter-kernels";
 
 function image(
   width: number,

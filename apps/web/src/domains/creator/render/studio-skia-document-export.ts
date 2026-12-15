@@ -3,12 +3,12 @@ import type {
   SkiaDocumentRenderer,
 } from "@toonstudio/studio-engine-skia";
 
-import { resolveStudioPaperGrainVisibleV1 } from "../brush/studio-paper-grain-visibility-v1";
+import { resolveStudioPaperGrainVisibleV1 } from "../brush/studio-paper-grain-visibility";
 import { studioPageCanvasWidth } from "../canvas/studio-page-canvas-size";
 import type { El } from "../studio-element-model";
-import { isEffectivelyHidden } from "../studio-layers";
-import { composeMasterRenderElements } from "../studio-master-page";
-import type { PageState } from "../studio-page-state";
+import { isEffectivelyHidden } from "../layer/layers";
+import { composeMasterRenderElements } from "../workspace/master-page";
+import type { PageState } from "../project/page-state";
 import { parseSupportedCssColorToIR } from "./studio-document-scene-lower";
 import { createStudioSkiaDocumentProjector } from "./studio-skia-document-plan";
 import {

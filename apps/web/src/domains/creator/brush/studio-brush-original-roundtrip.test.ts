@@ -1,11 +1,11 @@
-import { createStudioOpfsAssetStore } from "../studio-opfs-asset-store";
+import { createStudioOpfsAssetStore } from "../storage/opfs-asset-store";
 import { createStudioOpfsMemoryFileSystem } from "../studio-opfs-filesystem";
 import { hydrateStudioBrushOriginal, prepareStudioBrushSourceExport } from "./studio-brush-original-source-store";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { createHash } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { openStudioLocalDatabase, type StudioLocalDatabase, type StudioSqliteApiHandle } from "../studio-local-database";
+import { openStudioLocalDatabase, type StudioLocalDatabase, type StudioSqliteApiHandle } from "../workspace/local-database";
 import { createSqliteBrushLibraryRepository, createMemorySessionBrushLibraryRepository,
   studioBrushToSqlRecord, sqlRecordToStudioBrush } from "./studio-brush-library-sqlite-repository";
 import { createBrush, DEFAULT_STUDIO_BRUSH_SNAPSHOT, importBrushFromJson, writeBrushJson,

@@ -21,16 +21,16 @@ import {
   studioFormatPigmentDomain, studioProjectDefinitionFromSelection, studioProjectFormatDocumentTitle, studioProjectFormatProfile,
   studioProjectFormatTemplate, studioProjectFormatTemplateId,
   type StudioAuxiliaryWorkspaceOption, type StudioProjectFormatProfile,
-} from "../studio-project-format-catalog";
+} from "../project/project-format-catalog";
 import type {
   StudioProjectCollaboration, StudioProjectFormat, StudioProjectKind, StudioProjectPurpose, StudioProjectStartPoint,
-} from "../studio-project-definition";
+} from "../project/project-definition";
 import {
   resolveStudioCreateLane, studioCreateExplicitLane, studioCreateLanding,
   studioCreateLaneForStartPoint, studioCreateLaneSpec, type StudioCreateLane,
-} from "../studio-create-lane";
-import { buildStudioModeLaunchHref, resolveStudioModeCreationPlan } from "../studio-mode-creation-plan";
-import { createStudioProjectWithInitialDocument, reuseOrCreateStudioProjectWithInitialDocument } from "../studio-project-creation";
+} from "../workspace/create-lane";
+import { buildStudioModeLaunchHref, resolveStudioModeCreationPlan } from "../workspace/mode-creation-plan";
+import { createStudioProjectWithInitialDocument, reuseOrCreateStudioProjectWithInitialDocument } from "../project/project-creation";
 import { STUDIO_PROJECT_CREATE_TEMPLATES } from "../save-first/studio-project-create-options";
 import { ensureStudioSaveProfile } from "../save-first/studio-save-profile";
 import {

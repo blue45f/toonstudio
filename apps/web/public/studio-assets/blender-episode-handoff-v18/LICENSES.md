@@ -1,7 +1,7 @@
 # ToonStudio Blender 5.3 Episode Handoff Kit V18 — 라이선스 및 씬 격리 고지
 
 - 라이선스: **CC0-1.0** (Public Domain Dedication)
-- 제작: ToonStudio (`scripts/blender/generate_episode_handoff_v18.py`, Blender 5.3.0)
+- 제작: ToonStudio (`scripts/blender/generate_episode_handoff.py`, Blender 5.3.0)
 - 검증: 매니폴드 결함 0건 · 2.4m 개구부 비례 동기화 · 멀티 프로젝트 라이브 씬 SHA-256 무손실 격리 검증 완료
 
 ## 포함 파일 목록 (총 2종)

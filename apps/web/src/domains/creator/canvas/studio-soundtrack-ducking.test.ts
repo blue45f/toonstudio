@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import type { CelFrameSoundtrackBeatPlan } from "../fresh-ideas/fresh-ideas-timeline-audio-bridge";
+import type { CelFrameSoundtrackBeatPlan } from "../editorial-remix/storyboard/motion-timeline-bridge";
 import { sampleSoundtrackBeatDucking } from "./studio-soundtrack-ducking";
 
 const SAMPLE_PLAN: CelFrameSoundtrackBeatPlan = {

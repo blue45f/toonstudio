@@ -18,19 +18,19 @@ import {
   offloadCanvasTactileBristleStamp,
   offloadCanvasTileDirtyRectComposite,
 } from "../apps/web/src/domains/creator/drawing/studio-wasm64-canvas-drawing-offload";
-import { inspectWasmBinaryMemory64Flag } from "../apps/web/src/domains/creator/wasm64-runtime/studio-wasm64-kernel-bridge";
+import { inspectWasmBinaryMemory64Flag } from "../apps/web/src/domains/creator/wasm64/core-runtime/studio-wasm64-kernel-bridge";
 import {
   projectDeterministicStoryEmbedding,
   STORY_RAG_EMBEDDING_DIM,
   StudioWasm64WorkerCoordinator,
   type StudioWasm64WorkerLike,
-} from "../apps/web/src/domains/creator/wasm64-runtime/studio-wasm64-worker-coordinator";
+} from "../apps/web/src/domains/creator/wasm64/core-runtime/studio-wasm64-worker-coordinator";
 
 import type {
   StudioWasm64WorkerLane,
   StudioWasm64WorkerRequestMessage,
   StudioWasm64WorkerResponseMessage,
-} from "../apps/web/src/domains/creator/wasm64-runtime/studio-wasm64-offload.worker";
+} from "../apps/web/src/domains/creator/wasm64/core-runtime/studio-wasm64-offload.worker";
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const WASM64_DIR = path.join(REPO_ROOT, "crates", "target", "wasm64-unknown-unknown", "release");

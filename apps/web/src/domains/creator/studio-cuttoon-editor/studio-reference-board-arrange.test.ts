@@ -5,13 +5,13 @@ import {
   createStudioReferenceBoardItem,
   type StudioReferenceBoardItem,
 } from "../studio-reference-board";
-import { studioReferenceItemFramePercent } from "../studio-reference-color-sampler";
+import { studioReferenceItemFramePercent } from "../workspace/reference-color-sampler";
 import {
   arrangeStudioReferenceBoardByCriteria,
   referenceHueFromHex,
   sortStudioReferenceBoardItems,
   STUDIO_REFERENCE_BOARD_ARRANGE_OPTIONS,
-} from "../studio-reference-board-arrange";
+} from "../workspace/reference-board-arrange";
 
 function item(
   id: string,

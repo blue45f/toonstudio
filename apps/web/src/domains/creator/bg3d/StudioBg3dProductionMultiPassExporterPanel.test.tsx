@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { StudioBg3dProductionMultiPassExporterPanel } from "./StudioBg3dProductionMultiPassExporterPanel";
 
-import type { StudioBg3dProductionBatchRuntime } from "./studio-bg3d-pro-suite-runtime-context";
+import type { StudioBg3dProductionBatchRuntime } from "./studio-bg3d-suite-runtime-context";
 import type { StudioBg3dShot } from "./studio-bg3d-scene-document";
 
 const SHOTS: readonly StudioBg3dShot[] = [

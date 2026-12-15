@@ -5,7 +5,7 @@ import { useState } from "react";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { afterEach, describe, expect, it } from "vitest";
 
-import { useStudioCommunityMarketplaceInitialView } from "../use-studio-community-marketplace-initial-view";
+import { useStudioCommunityMarketplaceInitialView } from "../workspace/use-studio-community-marketplace-initial-view";
 
 function InitialViewProbe() {
   const initialView = useStudioCommunityMarketplaceInitialView();

@@ -1,5 +1,5 @@
 import { StudioBrushTopologyControls } from "./StudioBrushTopologyControls";
-import { brushStudioV6Topology } from "../brush-lab/brush-studio-v6-topology-catalog";
+import { brushStudioV6Topology } from "./stroke-sandbox/brush-studio-topology-catalog";
 import { useId, useState } from "react";
 import { useT } from "@/shared/lib/i18n";
 
@@ -7,12 +7,12 @@ import "../studio-brush-canvas-status-i18n";
 import { useNavigate } from "react-router-dom";
 
 import { STUDIO_FOCUS_RING } from "../studio-panel-ui";
-import { createBrushStudioV6ExactEditorProgram, serializeBrushStudioV6Authoring } from "../brush-lab/brush-studio-v6-authoring-document";
+import { createBrushStudioV6ExactEditorProgram, serializeBrushStudioV6Authoring } from "./stroke-sandbox/brush-studio-authoring-document";
 import {
   brushStudioV6MaterialActiveTuningKeys,
   normalizeBrushStudioV6MaterialConfig,
   type BrushStudioV6MaterialConfig,
-} from "../brush-lab/brush-studio-v6-material-engine";
+} from "./stroke-sandbox/brush-studio-material-engine";
 import type { StudioBrushEngineProgramSet } from "./studio-brush-engine-program-set";
 import type { StudioBrushSnapshot } from "./studio-brush-library";
 

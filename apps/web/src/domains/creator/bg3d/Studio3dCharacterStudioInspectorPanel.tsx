@@ -9,7 +9,7 @@ import {
   type TdCameraAnglePreset, type TdCameraLensPreset, type TdCameraPositionPreset,
   type TdFacialExpressionState, type TdShotSizePreset,
 } from "../scene-3d/studio-3d-character-studio-suite";
-import { PRIMITIVE_DEFS, type BgPrimitive, type BgPrimitiveKind } from "../studio-background-3d-metadata";
+import { PRIMITIVE_DEFS, type BgPrimitive, type BgPrimitiveKind } from "../workspace/background-3d-metadata";
 import {
   buildStudioCharacterComposition, createStudioCharacterCompositionDraft,
   createStudioCharacterPrimitive, parseStudioCharacterCompositionDraft,

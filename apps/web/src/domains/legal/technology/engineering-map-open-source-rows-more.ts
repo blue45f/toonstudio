@@ -78,8 +78,8 @@ const AI_VISION_ROWS: readonly EngineeringMapRow[] = [
       ),
     },
     evidence: [
-      "apps/web/src/domains/creator/studio-mediapipe-vision-assets.ts",
-      "apps/web/src/domains/creator/studio-bg-remove.ts",
+      "apps/web/src/domains/creator/workspace/mediapipe-vision-assets.ts",
+      "apps/web/src/domains/creator/workspace/bg-remove.ts",
       "apps/web/src/domains/creator/vrm/studio-vrm-webcam-tracking.ts",
     ],
   },
@@ -204,8 +204,8 @@ const OUTPUT_ROWS: readonly EngineeringMapRow[] = [
       ),
     },
     evidence: [
-      "apps/web/src/domains/creator/studio-resvg-svg-provider.ts",
-      "apps/web/src/domains/creator/studio-harfbuzz-shaping-provider.ts",
+      "apps/web/src/domains/creator/workspace/resvg-svg-provider.ts",
+      "apps/web/src/domains/creator/workspace/harfbuzz-shaping-provider.ts",
       "apps/web/src/domains/creator/studio-interchange-capabilities.ts",
       "apps/web/src/domains/creator/render/studio-canvaskit-quality-engine.ts",
     ],
@@ -360,7 +360,7 @@ const PATCH_FORK_OWN_ROWS: readonly EngineeringMapRow[] = [
     evidence: [
       "scripts/generate-third-party-notices.mjs",
       "THIRD_PARTY_NOTICES.md",
-      "apps/web/src/domains/creator/studio-third-party-notices.ts",
+      "apps/web/src/domains/creator/workspace/third-party-notices.ts",
       "apps/web/src/domains/creator/StudioHelpCenterDialog.tsx",
     ],
   },

@@ -15,7 +15,7 @@ import {
   updateNovelCutText,
   NOVEL_SOURCE_MAX_CHARS,
   type NovelScriptDraft,
-} from "../studio-novel-convert";
+} from "../workspace/novel-convert";
 import {
   admitStudioWriterRoomDocument,
   createEmptyStudioWriterRoomDocument,

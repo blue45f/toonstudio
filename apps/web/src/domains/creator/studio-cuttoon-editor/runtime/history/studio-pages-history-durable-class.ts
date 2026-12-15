@@ -1,6 +1,6 @@
-import { studioAutosaveDocumentBusy } from "../../../studio-autosave-opfs-session";
-import type { StudioAutosaveDocumentLockManagerLike } from "../../../studio-autosave-document-leader";
-import type { StudioLocalDatabase } from "../../../studio-local-database";
+import { studioAutosaveDocumentBusy } from "../../../storage/autosave-opfs-session";
+import type { StudioAutosaveDocumentLockManagerLike } from "../../../storage/autosave-document-leader";
+import type { StudioLocalDatabase } from "../../../workspace/local-database";
 import type { StudioOpfsStorageManagerLike } from "../../../studio-opfs-filesystem";
 import type {
   StudioOpfsRecoveryAppendInput,
@@ -9,13 +9,13 @@ import type {
   StudioOpfsRecoveryMutationOptions,
   StudioOpfsRecoveryScan,
   StudioOpfsRecoveryWriterLease,
-} from "../../../studio-opfs-recovery-journal";
+} from "../../../storage/opfs-recovery-journal";
 import type { StudioCompatibleRecoveryVaultCallbacks } from "../../../studio-opfs-recovery-runtime";
 import type {
   StudioHistoryJournalNavigationResult,
   StudioHistoryJournalNavigationTarget,
   StudioHistoryJournalTransitionInput,
-} from "../../../studio-pages-history-command-journal";
+} from "../../../workspace/pages-history-command-journal";
 import { withStudioHistoryCleanup } from "./studio-pages-history-cleanup";
 
 const HISTORY_RECOVERY_CHECKPOINT_INTERVAL = 48;

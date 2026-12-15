@@ -7,7 +7,7 @@ import {
   STUDIO_SHARED_POINTER_RING_HEADER_BYTES,
   STUDIO_SHARED_POINTER_RING_SAMPLE_BYTES,
   STUDIO_SHARED_POINTER_RING_SAMPLE_FLOAT64S,
-} from "../studio-shared-pointer-ring-buffer";
+} from "../workspace/shared-pointer-ring-buffer";
 
 import {
   describeStudioEngineCommandTransport,

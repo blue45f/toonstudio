@@ -17,7 +17,7 @@ import {
 
 import type { DialogueReviewPageLike } from "../lettering/studio-dialogue-review";
 import type { PromoDocumentCut } from "../promo/promo-document-cuts";
-import type { WatermarkSettings } from "../studio-watermark";
+import type { WatermarkSettings } from "../publishing/watermark";
 import type { StudioExportMenuPackageContext } from "./StudioExportMenuPanel";
 
 type Action = "cuts" | "translations";

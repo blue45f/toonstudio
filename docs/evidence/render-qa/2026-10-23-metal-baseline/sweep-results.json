@@ -176,7 +176,7 @@
     {
       "id": "character-shaper",
       "script": "verify:studio-character-shaper",
-      "command": "pnpm exec tsx scripts/verify-studio-character-shaper.mts",
+      "command": "pnpm exec tsx scripts/verify-studio-character-sculpt.mts",
       "declaredLane": "TOONSPECTRUM_CHARACTER_GPU_LANE 기본 native(darwin) — 플래그 --no-sandbox 뿐, executablePath=/opt/pw-browsers/chromium 없으면 Playwright 번들",
       "outcome": "fail",
       "exitCode": 1,
@@ -200,7 +200,7 @@
       "logTail": [
         "  - waiting for locator('[data-character-shaper=\"true\"] [data-character-shaper-rail] button').filter({ hasText: '헤어' }).first()",
         "",
-        "    at main (<sweep-tree>/scripts/verify-studio-character-shaper.mts:377:20) {",
+        "    at main (<sweep-tree>/scripts/verify-studio-character-sculpt.mts:377:20) {",
         "  log: [",
         "    `  - waiting for locator('[data-character-shaper=\"true\"] [data-character-shaper-rail] button').filter({ hasText: '헤어' }).first()`",
         "  ],",
@@ -405,7 +405,7 @@
         "[WebServer] 10:26:09 AM [vite] http proxy error: /api/studio-ai/status",
         "[WebServer] 10:26:14 AM [vite] http proxy error: /api/studio-ai/status",
         "[WebServer] 10:26:14 AM [vite] http proxy error: /api/health/capabilities",
-        "  ✓  1 [chromium] › e2e/studio-3d-web-authoring-v3.spec.ts:12:5 › Character Platform V3 executes its authoring core inside the browser (57.9s)",
+        "  ✓  1 [chromium] › e2e/studio-3d-web-authoring.spec.ts:12:5 › Character Platform V3 executes its authoring core inside the browser (57.9s)",
         "",
         "  1 passed (59.8s)"
       ],

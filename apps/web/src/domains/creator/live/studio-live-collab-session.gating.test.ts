@@ -7,9 +7,9 @@ import { buildStudioLiveShareHref } from "../creator-studio-links";
 import {
   presentStudioAutosaveDocumentLeadership,
   studioAutosaveLeadershipAllowsLocalEdit,
-} from "../studio-autosave-document-leader";
+} from "../storage/autosave-document-leader";
 import { readStudioPageCompositionSource } from "../studio-cuttoon-editor/read-studio-cuttoon-editor-source";
-import { createNativePluralShared3dStageFixture } from "../studio-shared-3d-stage-test-fixture";
+import { createNativePluralShared3dStageFixture } from "../workspace/shared-3d-stage-test-fixture";
 
 import {
   StudioCrdtDocument,
@@ -25,7 +25,7 @@ import {
   createStudioMemoryLiveTransportFactory,
 } from "./studio-live-collaboration-transport";
 
-import type { StudioShared3dStagePersistedState } from "../studio-shared-3d-stage-collection";
+import type { StudioShared3dStagePersistedState } from "../workspace/shared-3d-stage-collection";
 import type {
   StudioLiveParticipant,
 } from "./studio-live-collaboration-protocol";

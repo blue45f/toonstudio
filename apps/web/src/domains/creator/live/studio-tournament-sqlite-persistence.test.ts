@@ -3,18 +3,18 @@ import { describe, expect, it, vi } from "vitest";
 import {
   SqliteUnavailableError,
   openStudioLocalDatabase,
-} from "../studio-local-database";
+} from "../workspace/local-database";
 import {
   STUDIO_TOURNAMENT_WINNER_SCHEMA_VERSION,
   STUDIO_TOURNAMENT_WINNER_STORAGE_KEY,
   createStudioTournamentRuntime,
   type PersistedTournamentStateV1,
-} from "../studio-renderer-tournament-runtime";
+} from "../render/renderer-tournament-runtime";
 import {
   createCostSampleSink,
   createSqliteTournamentPersistence,
   StudioTournamentPersistenceUnavailableError,
-} from "../studio-tournament-sqlite-persistence";
+} from "../workspace/tournament-sqlite-persistence";
 
 const STATE: PersistedTournamentStateV1 = {
   version: STUDIO_TOURNAMENT_WINNER_SCHEMA_VERSION,

@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { scenarioImageInputFingerprint } from "../ai/studio-scenario-candidate-workflow";
 import { StudioScenarioCandidateDesk } from "../StudioScenarioCandidateDesk";
 
-import type { ScenarioPreviewItem } from "../studio-scenario-layout";
+import type { ScenarioPreviewItem } from "../workspace/scenario-layout";
 
 afterEach(cleanup);
 

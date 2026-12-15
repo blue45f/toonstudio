@@ -26,7 +26,7 @@ import {
   STUDIO_VOLUME_WGSL,
   STUDIO_VOLUME_WORKGROUP_X,
   STUDIO_VOLUME_WORKGROUP_Y,
-} from "./studio-volume-wgsl";
+} from "./workspace/volume-wgsl";
 
 import type { StudioVolumePrepared } from "./studio-volume-grid";
 import type { StudioVolumeOccupancy } from "./studio-volume-occupancy";

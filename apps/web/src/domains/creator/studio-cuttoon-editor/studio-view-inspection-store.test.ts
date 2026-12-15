@@ -8,7 +8,7 @@ import {
   subscribeStudioViewInspection,
   toggleStudioPerformanceHud,
   toggleStudioPixelPreview,
-} from "../studio-view-inspection-store";
+} from "../workspace/view-inspection-store";
 
 describe("studio view inspection store", () => {
   beforeEach(() => {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { elementLabel } from "../studio-element-label";
+import { elementLabel } from "../workspace/element-label";
 
 import type { El } from "../studio-element-model";
 

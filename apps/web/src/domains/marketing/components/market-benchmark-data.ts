@@ -384,7 +384,7 @@ export const MARKET_BENCHMARK_DATASET: DomainBenchmarkDataset = {
       },
       evidencePaths: [
         "apps/web/src/domains/market/models/market-studio-license-pool.ts",
-        "apps/web/src/domains/creator/studio-asset-rights-manifest.ts",
+        "apps/web/src/domains/creator/assets/asset-rights-manifest.ts",
       ],
     },
     {
@@ -396,8 +396,8 @@ export const MARKET_BENCHMARK_DATASET: DomainBenchmarkDataset = {
         en: "Removes manual ZIP juggling by loading community assets, CC0 items and VRM rigs straight into the workspace.",
       },
       evidencePaths: [
-        "apps/web/src/domains/creator/studio-community-marketplace.ts",
-        "apps/web/src/domains/creator/studio-marketplace-cc0-model.ts",
+        "apps/web/src/domains/creator/workspace/community-marketplace.ts",
+        "apps/web/src/domains/creator/assets/marketplace-cc0-model.ts",
         "apps/web/src/domains/creator/vrm/vrm-library.ts",
       ],
     },

@@ -4,8 +4,8 @@ import {
   createStudioFreehandInputMemoryBinaryCasState,
   createStudioFreehandInputMemoryBinaryCasStore,
   createStudioFreehandInputOpfsBinaryCasStore,
-} from "../studio-freehand-input-binary-spool-opfs-store";
-import { StudioOpfsSyncAccessError } from "../studio-opfs-sync-access-store";
+} from "../drawing/freehand-input-binary-spool-opfs-store";
+import { StudioOpfsSyncAccessError } from "../storage/opfs-sync-access-store";
 import { sha256HexPortable } from "../studio-sha256";
 
 class MemoryFile {

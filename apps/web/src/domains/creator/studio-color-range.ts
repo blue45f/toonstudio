@@ -1,4 +1,4 @@
-import { tryWasmColorRangeMaskRedmean } from "./wasm64-runtime-bridge/studio-wasm64-production-drawing-bridge";
+import { tryWasmColorRangeMaskRedmean } from "./wasm64/runtime-bridge/studio-wasm64-production-drawing-bridge";
 /**
  * Studio Color Range — 포토샵 "선택 > 색상 범위(Select > Color Range)" 순수 코어.
  *

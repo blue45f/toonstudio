@@ -5,7 +5,7 @@ import {
   studioLivingInkEffectiveScope,
   studioLivingInkFailureDisposition,
   studioLivingInkProductAdmissionBlocked,
-} from "../studio-living-ink-product-admission";
+} from "./living-ink-product-admission";
 
 describe("Living Ink product admission", () => {
   it("rejects a pointer-down while a Clear PNG is decoding and reopens only after handoff", () => {

@@ -21,8 +21,8 @@ import {
   listEnabledStudioAdjustmentOperations,
   normalizeStudioAdjustmentFilterOperations,
   studioAdjustmentOperationToFilterFields,
-} from "../studio-adjustment-stack";
-import { normalizeOutline, outlineCachePad } from "../studio-outline";
+} from "../filter/adjustment-stack";
+import { normalizeOutline, outlineCachePad } from "../workspace/outline";
 import {
   hasActiveImageFilters,
   imageFilterCacheKey,
@@ -34,7 +34,7 @@ import {
   type StudioRasterSourceLease,
 } from "./studio-raster-source-lease";
 
-import type { StudioImageDataLike } from "../studio-filters";
+import type { StudioImageDataLike } from "../filter/filters";
 import { studioSkiaBrowserImageSourcePool } from "./studio-skia-browser-image-source-pool";
 import { applyStudioSkiaRoundedCornerAlphaToPixels } from "./studio-skia-rounded-corner-raster";
 import type { StudioSkiaSpecialistRasterElement } from "./studio-skia-specialist-raster-contract";
@@ -719,7 +719,7 @@ export const studioSkiaSpecialistRasterBrowserDependencies: StudioSkiaSpecialist
     };
   },
   async runFilters(input) {
-    const module = await import("../studio-image-filter-worker-client");
+    const module = await import("../workspace/image-filter-worker-client");
     const result = await module.runStudioImageFilterWorker({
       imageData: input.imageData,
       el: input.element,

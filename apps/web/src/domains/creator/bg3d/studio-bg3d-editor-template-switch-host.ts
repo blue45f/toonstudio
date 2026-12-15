@@ -1,9 +1,9 @@
 
 "use no memo";
 
-import type { BgCustomModelInstance } from "../studio-background-3d-model";
+import type { BgCustomModelInstance } from "../workspace/background-3d-model";
 import type { BgPrimitive } from "../studio-background-3d-primitives";
-import { BG_SCENE_TEMPLATES, instantiateSceneTemplate } from "../studio-background-3d-scene-templates";
+import { BG_SCENE_TEMPLATES, instantiateSceneTemplate } from "../workspace/background-3d-scene-templates";
 import { createStudioBg3dHistorySnapshot, type StudioBg3dHistorySnapshot } from "./studio-bg3d-editor-derivations";
 import { isStudioBg3dPhysicsTransientPhase, type StudioBg3dPhysicsPhase } from "./studio-bg3d-physics-ui";
 import { STUDIO_BG3D_SCENE_DOCUMENT_MAX_NODES, type StudioBg3dSceneDocument } from "./studio-bg3d-scene-document";

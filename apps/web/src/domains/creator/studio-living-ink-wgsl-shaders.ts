@@ -37,7 +37,7 @@ import {
 } from "./studio-living-ink-field";
 import { studioLivingInkVelocityDampingForStep } from "./studio-living-ink-fluid-reference";
 
-import type { StudioLivingInkDisplayMode } from "./studio-living-ink-gpu-protocol";
+import type { StudioLivingInkDisplayMode } from "./brush/living-ink-gpu-protocol";
 
 export const STUDIO_LIVING_INK_WGSL_SHADER_REVISION = "wgsl-field-v5-bounded-optical-density" as const;
 

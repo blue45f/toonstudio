@@ -29,7 +29,7 @@ const CREATOR = "apps/web/src/domains/creator";
 /** @type {readonly DerivedModulePolicy[]} */
 export const DERIVED_MODULES = Object.freeze([
   {
-    path: `${CREATOR}/character-shaper/character-shaper-ui-model.ts`,
+    path: `${CREATOR}/character-platform/sculpt-workspace/character-sculpt-ui-model.ts`,
     state: "live",
     // "SHAPER reverse-engineered UI/UX tokens, 3-style camera, Hangul IME, status" 구역.
     exports: Object.freeze([
@@ -39,7 +39,7 @@ export const DERIVED_MODULES = Object.freeze([
     ]),
   },
   {
-    path: `${CREATOR}/contracts/character-document-v3/character-pose-v3.ts`,
+    path: `${CREATOR}/contracts/character-document/character-pose.ts`,
     state: "live",
     // 포즈 문서 계약(CharacterPoseDocumentV3 등) 뒤에 붙은 BoneAI·OrientationConstraint·BoneManager 구역.
     exports: Object.freeze([
@@ -50,7 +50,7 @@ export const DERIVED_MODULES = Object.freeze([
     ]),
   },
   {
-    path: `${CREATOR}/character-shaper/character-shaper-custom-quality.ts`,
+    path: `${CREATOR}/character-platform/sculpt-workspace/character-sculpt-custom-quality.ts`,
     state: "live",
     // 1절(초점거리 프리셋) · 2절(정면광 고정) · 5절(신장·등신비 · 안구 하이라이트). 3·4·6절은 자체 코드다.
     exports: Object.freeze([

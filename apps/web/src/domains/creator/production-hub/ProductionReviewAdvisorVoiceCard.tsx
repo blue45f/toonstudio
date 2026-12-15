@@ -8,8 +8,8 @@ import { useI18n } from "@/shared/lib/i18n-core";
 import type {
   AdvisorySpecialistSwapId,
   VoicePresetId,
-} from "../fresh-ideas/fresh-ideas-skill-chaining-engine";
-import { evaluateReviewHandoffAdvisoryAndVoice } from "../fresh-ideas/studio-pace-review-perspectives-voice";
+} from "../editorial-remix/advisory/advisory-voice-chain";
+import { evaluateReviewHandoffAdvisoryAndVoice } from "../editorial-remix/advisory/pace-review-advisor";
 
 export interface ProductionReviewAdvisorVoiceCardProps {
   readonly mode: "internal-request" | "external-share";

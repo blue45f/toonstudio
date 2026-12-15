@@ -20,7 +20,7 @@ import {
   type StudioPaletteInterchangeColor,
   type StudioPaletteInterchangeDocument,
 } from "../studio-palette-interchange";
-import type { StudioNamedPalette } from "../studio-palette-library";
+import type { StudioNamedPalette } from "../color/palette-library";
 import {
   MOOD_LIGHTING_PALETTES,
   type MoodLightingId,
@@ -362,7 +362,7 @@ export function LayeredStageCollabAndGuideControls(
   }, true);
 
   const loadPalettes = () => runBundleAction(async (assertCurrent) => {
-    const { getProductStudioPaletteSqliteRepository } = await import("../studio-palette-sqlite-repository");
+    const { getProductStudioPaletteSqliteRepository } = await import("../color/palette-sqlite-repository");
     const items = await getProductStudioPaletteSqliteRepository().list();
     assertCurrent();
     setSavedPalettes(items);
@@ -372,8 +372,8 @@ export function LayeredStageCollabAndGuideControls(
 
   const saveReviewedPalette = (reviewed: ImportedStudioCollabBundleResult) => runBundleAction(async (assertCurrent) => {
     const [{ createPalette }, { getProductStudioPaletteSqliteRepository }] = await Promise.all([
-      import("../studio-palette-library"),
-      import("../studio-palette-sqlite-repository"),
+      import("../color/palette-library"),
+      import("../color/palette-sqlite-repository"),
     ]);
     assertCurrent();
     const palette = createPalette(reviewed.palette.name, reviewed.palette.colors.map((color) => color.hex));

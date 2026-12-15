@@ -44,7 +44,7 @@ export async function acquireStudioImageLayerSource(
   if (!sourceWorkId || reference.elementType !== "image" || reference.assetId !== layer.id) {
     throw new StudioImageLayerExportError("작품 자산과 이미지 레이어가 일치하지 않아요.");
   }
-  const { downloadStudioWorkAsset } = await import("../studio-work-asset-client");
+  const { downloadStudioWorkAsset } = await import("../project/work-asset-client");
   const { blob } = await downloadStudioWorkAsset(sourceWorkId, reference, signal);
   throwIfStudioImageExportAborted(signal);
   const src = URL.createObjectURL(blob);

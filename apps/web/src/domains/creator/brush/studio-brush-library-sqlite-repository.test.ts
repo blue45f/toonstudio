@@ -6,7 +6,7 @@ import {
   requireStudioBrushLibraryDatabase,
   type StudioLocalDatabase,
   type StudioSqliteApiHandle,
-} from "../studio-local-database";
+} from "../workspace/local-database";
 
 import {
   BRUSH_LIBRARY_KEY,
@@ -33,7 +33,7 @@ const localDatabaseRuntime = vi.hoisted(() => ({
   acquire: vi.fn<() => Promise<StudioLocalDatabase>>(),
 }));
 
-vi.mock("../studio-local-database-runtime", () => ({
+vi.mock("../workspace/local-database-runtime", () => ({
   acquireStudioLocalDatabase: localDatabaseRuntime.acquire,
 }));
 

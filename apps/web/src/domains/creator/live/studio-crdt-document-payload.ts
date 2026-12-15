@@ -22,8 +22,8 @@ import {
 import {
   isStudioMaterialMinimumDiameterRatio,
   isStudioMaterialPressureModel,
-} from "../studio-material-pressure-model";
-import { normalizeStudioOutlineStrokeContract } from "../studio-outline-stroke-contract";
+} from "../brush/material-pressure-model";
+import { normalizeStudioOutlineStrokeContract } from "../workspace/outline-stroke-contract";
 
 import {
   BASE_SAMPLE_ARRAY_KEYS,

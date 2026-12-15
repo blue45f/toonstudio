@@ -6,7 +6,7 @@ import { expect, it, vi } from "vitest";
 import { useApp } from "@/shared/lib/store";
 import { createStudioAiComicDirectorSession } from "../../ai/studio-ai-comic-director-session";
 import { readDirectorDeviceDraft, writeDirectorDeviceDraft } from "../../ai/studio-director-device-draft";
-import { layoutScenarioPanels } from "../../studio-scenario-layout";
+import { layoutScenarioPanels } from "../../workspace/scenario-layout";
 import { resolveStudioRoute } from "../studio-route-manifest";
 import { StudioAiComicDirectorRoute } from "./StudioAiComicDirectorRoute";
 

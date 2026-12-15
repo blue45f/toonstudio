@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { generateStudioServerFreeImage } from "../../studio-server-ai-client";
+import { generateStudioServerFreeImage } from "../../workspace/server-ai-client";
 import type { StudioFreeRepairImageIo, StudioFreeRepairRaster } from "../studio-ai-free-image-repair";
 import { generateStudioAiDrawingLayer, studioAiDrawingLayerPrompt } from "./studio-ai-drawing-layer-runtime";
 
-vi.mock("../../studio-server-ai-client", () => ({ generateStudioServerFreeImage: vi.fn() }));
+vi.mock("../../workspace/server-ai-client", () => ({ generateStudioServerFreeImage: vi.fn() }));
 const generate = vi.mocked(generateStudioServerFreeImage);
 const dataUrl = "data:image/png;base64,AQID";
 const input = {

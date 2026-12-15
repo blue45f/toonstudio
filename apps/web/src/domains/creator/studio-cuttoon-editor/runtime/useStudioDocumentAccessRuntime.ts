@@ -5,10 +5,10 @@ import {
   type StudioAiImageReferenceDocument,
 } from "../../ai/studio-ai-image-reference-roles";
 import { studioAutosaveKey } from "../../studio-autosave";
-import { studioCheckpointKey } from "../../studio-checkpoint-loader";
-import { studioDocumentPersistenceWorkId } from "../../studio-document-persistence-scope";
+import { studioCheckpointKey } from "../../workspace/checkpoint-loader";
+import { studioDocumentPersistenceWorkId } from "../../project/document-persistence-scope";
 import { StudioDocumentLayoutContext } from "../../studio-router/studio-document-layout-context";
-import { StudioWorkAssetHydrator } from "../../studio-work-asset-hydrator";
+import { StudioWorkAssetHydrator } from "../../project/work-asset-hydrator";
 
 import { useStudioCollaborationAccessRuntime } from "./useStudioCollaborationAccessRuntime";
 import { useStudioDraftCollaborationRuntime } from "./useStudioDraftCollaborationRuntime";
@@ -20,7 +20,7 @@ import { useStudioScopedWriteRuntime } from "./useStudioScopedWriteRuntime";
 import type { StudioCrdtDocument } from "../../live/studio-crdt-document";
 import type { StudioCrdtSceneGraphRuntime } from "../../live/StudioLiveCollaborationProvider";
 import type { StudioLiveInviteRole } from "../../live/studio-live-jam-session";
-import type { StudioWorkAssetSceneReference } from "../../studio-work-asset-render-projection";
+import type { StudioWorkAssetSceneReference } from "../../project/work-asset-render-projection";
 
 interface UseStudioDocumentAccessRuntimeOptions {
   readonly announce: (message: string) => void;

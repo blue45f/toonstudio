@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 
 import { describe, expect, it } from "vitest";
 
-import type { LiveTilePatch, PixelBounds } from "../brush-baked-cache/layer-stroke-bitmap-baker";
+import type { LiveTilePatch, PixelBounds } from "../brush/baked-tile-cache/layer-stroke-bitmap-baker";
 import {
   compositeTilePremulFast,
   DEFAULT_CUMULATIVE_HOT_STROKE_LIMIT,

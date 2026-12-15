@@ -5,7 +5,7 @@ import {
   studioPlatformPolicyToExportProfile,
   validateStudioPlatformPolicies,
   type StudioPlatformPolicy,
-} from "../studio-platform-policy";
+} from "../workspace/platform-policy";
 
 const POLICIES: readonly StudioPlatformPolicy[] = [
   {

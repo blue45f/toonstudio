@@ -15,107 +15,107 @@ import type { El, ImageEl } from "../studio-element-model";
 import { lazyRetry } from "@/shared/lib/lazy-retry";
 
 const StudioImageFilterPanel = lazyRetry(
-  () => import("../StudioImageFilterPanel").then((mod) => ({ default: mod.StudioImageFilterPanel })),
+  () => import("../workspace/StudioImageFilterPanel").then((mod) => ({ default: mod.StudioImageFilterPanel })),
   "StudioImageFilterPanel",
 );
 
 const StudioColorBalanceSection = lazyRetry(
-  () => import("../StudioColorBalancePanel").then((mod) => ({ default: mod.StudioColorBalanceSection })),
+  () => import("../color/StudioColorBalancePanel").then((mod) => ({ default: mod.StudioColorBalanceSection })),
   "StudioColorBalanceSection",
 );
 
 const StudioChannelMixerSection = lazyRetry(
-  () => import("../StudioChannelMixerPanel").then((mod) => ({ default: mod.StudioChannelMixerSection })),
+  () => import("../workspace/StudioChannelMixerPanel").then((mod) => ({ default: mod.StudioChannelMixerSection })),
   "StudioChannelMixerSection",
 );
 
 const StudioSelectiveHslSection = lazyRetry(
-  () => import("../StudioSelectiveHslPanel").then((mod) => ({ default: mod.StudioSelectiveHslSection })),
+  () => import("../workspace/StudioSelectiveHslPanel").then((mod) => ({ default: mod.StudioSelectiveHslSection })),
   "StudioSelectiveHslSection",
 );
 
 const StudioVibranceSection = lazyRetry(
-  () => import("../StudioVibrancePanel").then((mod) => ({ default: mod.StudioVibranceSection })),
+  () => import("../workspace/StudioVibrancePanel").then((mod) => ({ default: mod.StudioVibranceSection })),
   "StudioVibranceSection",
 );
 
 const StudioPhotoFilterSection = lazyRetry(
-  () => import("../StudioPhotoFilterPanel").then((mod) => ({ default: mod.StudioPhotoFilterSection })),
+  () => import("../workspace/StudioPhotoFilterPanel").then((mod) => ({ default: mod.StudioPhotoFilterSection })),
   "StudioPhotoFilterSection",
 );
 
 const StudioColorToAlphaSection = lazyRetry(
-  () => import("../StudioColorToAlphaPanel").then((mod) => ({ default: mod.StudioColorToAlphaSection })),
+  () => import("../color/StudioColorToAlphaPanel").then((mod) => ({ default: mod.StudioColorToAlphaSection })),
   "StudioColorToAlphaSection",
 );
 
 const StudioGradientMapSection = lazyRetry(
-  () => import("../StudioGradientMapPanel").then((mod) => ({ default: mod.StudioGradientMapSection })),
+  () => import("../workspace/StudioGradientMapPanel").then((mod) => ({ default: mod.StudioGradientMapSection })),
   "StudioGradientMapSection",
 );
 
 const StudioClaritySection = lazyRetry(
-  () => import("../StudioClarityPanel").then((mod) => ({ default: mod.StudioClaritySection })),
+  () => import("../workspace/StudioClarityPanel").then((mod) => ({ default: mod.StudioClaritySection })),
   "StudioClaritySection",
 );
 
 const StudioShadowHighlightSection = lazyRetry(
-  () => import("../StudioShadowHighlightPanel").then((mod) => ({ default: mod.StudioShadowHighlightSection })),
+  () => import("../workspace/StudioShadowHighlightPanel").then((mod) => ({ default: mod.StudioShadowHighlightSection })),
   "StudioShadowHighlightSection",
 );
 
 const StudioGlowSection = lazyRetry(
-  () => import("../StudioGlowPanel").then((mod) => ({ default: mod.StudioGlowSection })),
+  () => import("../workspace/StudioGlowPanel").then((mod) => ({ default: mod.StudioGlowSection })),
   "StudioGlowSection",
 );
 
 const StudioOutlineSection = lazyRetry(
-  () => import("../StudioOutlinePanel").then((mod) => ({ default: mod.StudioOutlineSection })),
+  () => import("../workspace/StudioOutlinePanel").then((mod) => ({ default: mod.StudioOutlineSection })),
   "StudioOutlineSection",
 );
 
 const StudioHalftoneSection = lazyRetry(
-  () => import("../StudioHalftonePanel").then((mod) => ({ default: mod.StudioHalftoneSection })),
+  () => import("./StudioHalftonePanel").then((mod) => ({ default: mod.StudioHalftoneSection })),
   "StudioHalftoneSection",
 );
 
 const StudioGrainSection = lazyRetry(
-  () => import("../StudioGrainPanel").then((mod) => ({ default: mod.StudioGrainSection })),
+  () => import("../workspace/StudioGrainPanel").then((mod) => ({ default: mod.StudioGrainSection })),
   "StudioGrainSection",
 );
 
 const StudioInkWashSection = lazyRetry(
-  () => import("../StudioInkWashPanel").then((mod) => ({ default: mod.StudioInkWashSection })),
+  () => import("../brush/StudioInkWashPanel").then((mod) => ({ default: mod.StudioInkWashSection })),
   "StudioInkWashSection",
 );
 
 const StudioBlurSection = lazyRetry(
-  () => import("../StudioBlurPanel").then((mod) => ({ default: mod.StudioBlurSection })),
+  () => import("../workspace/StudioBlurPanel").then((mod) => ({ default: mod.StudioBlurSection })),
   "StudioBlurSection",
 );
 
 const StudioDistortSection = lazyRetry(
-  () => import("../StudioDistortPanel").then((mod) => ({ default: mod.StudioDistortSection })),
+  () => import("../workspace/StudioDistortPanel").then((mod) => ({ default: mod.StudioDistortSection })),
   "StudioDistortSection",
 );
 
 const StudioStylizeSection = lazyRetry(
-  () => import("../StudioStylizePanel").then((mod) => ({ default: mod.StudioStylizeSection })),
+  () => import("../workspace/StudioStylizePanel").then((mod) => ({ default: mod.StudioStylizeSection })),
   "StudioStylizeSection",
 );
 
 const StudioLightSection = lazyRetry(
-  () => import("../StudioLightPanel").then((mod) => ({ default: mod.StudioLightSection })),
+  () => import("../workspace/StudioLightPanel").then((mod) => ({ default: mod.StudioLightSection })),
   "StudioLightSection",
 );
 
 const StudioDetailSection = lazyRetry(
-  () => import("../StudioDetailPanel").then((mod) => ({ default: mod.StudioDetailSection })),
+  () => import("../workspace/StudioDetailPanel").then((mod) => ({ default: mod.StudioDetailSection })),
   "StudioDetailSection",
 );
 
 const StudioSketchSection = lazyRetry(
-  () => import("../StudioSketchPanel").then((mod) => ({ default: mod.StudioSketchSection })),
+  () => import("../workspace/StudioSketchPanel").then((mod) => ({ default: mod.StudioSketchSection })),
   "StudioSketchSection",
 );
 

@@ -6,9 +6,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   StudioSceneSnapshotDialog,
   type StudioSceneSnapshotDialogProps,
-} from "../StudioSceneSnapshotDialog";
+} from "../workspace/StudioSceneSnapshotDialog";
 
-import type { PageState } from "../studio-page-state";
+import type { PageState } from "../project/page-state";
 
 const PAGE: PageState = {
   id: "page-1",

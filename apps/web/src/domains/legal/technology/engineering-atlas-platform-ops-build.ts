@@ -429,7 +429,7 @@ const SHARED_CONTRACT_PATTERNS: EngineeringAtlasEntry = {
         "The web adapter imports the Worker's protocol.ts directly so two bundles use one file, and a wrangler contract test reads the config files and env examples to compare the issuer and audience names.",
       ),
       paths: [
-        "apps/web/src/domains/creator/studio-realtime-provider-cloudflare-adapter.ts",
+        "apps/web/src/domains/creator/live/realtime-provider-cloudflare-adapter.ts",
         "deploy/cloudflare-realtime/src/protocol.ts",
         "deploy/cloudflare-realtime/src/wrangler-contract.test.ts",
       ],

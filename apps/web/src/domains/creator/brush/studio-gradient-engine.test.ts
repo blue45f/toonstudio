@@ -29,8 +29,8 @@ import {
   wrapAngleDeg,
   type GradientBBox,
   type StudioGradientSpec,
-} from "../studio-gradient-engine";
-import { isHexColor } from "../studio-gradients";
+} from "../workspace/gradient-engine";
+import { isHexColor } from "../workspace/gradients";
 
 // 좌상단 원점 노드(Rect/Text) 규약의 100×50 로컬 bbox.
 const BOX: GradientBBox = { x: 0, y: 0, width: 100, height: 50 };

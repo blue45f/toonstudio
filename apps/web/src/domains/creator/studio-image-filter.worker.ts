@@ -2,7 +2,7 @@ import { applyImageFilters, buildImageFilters, registerStudioKonvaFilters, type 
 import {
   isStudioImageFilterWorkerErrorCode,
   studioImageFilterWorkerErrorParams,
-} from "./studio-image-filter-worker-error";
+} from "./workspace/image-filter-worker-error";
 import {
   STUDIO_IMAGE_FILTER_WORKER_PROTOCOL_VERSION,
   assertStudioImageFilterImageData,
@@ -14,7 +14,7 @@ import {
   type StudioImageFilterWorkerSourceFailureMessage,
   type StudioImageFilterWorkerSourceSuccessMessage,
   type StudioImageFilterWorkerSuccessMessage,
-} from "./studio-image-filter-worker-protocol";
+} from "./workspace/image-filter-worker-protocol";
 
 interface StudioImageFilterWorkerScope {
   onmessage: ((event: MessageEvent<StudioImageFilterWorkerRequestMessage>) => void) | null;

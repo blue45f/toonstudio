@@ -4,7 +4,7 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, expect, it } from "vitest";
 
-import { createStudioProject, readStudioProjectLibrary, STUDIO_PROJECT_LIBRARY_STORAGE_KEY, trashStudioProject } from "../studio-project-library-store";
+import { createStudioProject, readStudioProjectLibrary, STUDIO_PROJECT_LIBRARY_STORAGE_KEY, trashStudioProject } from "../project/project-library-store";
 import { StudioProjectArchiveSettingsPanel } from "./StudioProjectArchiveSettingsPanel";
 
 const projectId = "archive-settings-project";

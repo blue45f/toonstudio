@@ -9,17 +9,17 @@ import {
   isSafePositiveTimestampMs,
   normalizeNonEmptyText,
   type Sha256Digest,
-} from "../org-universe-and-asset-vault/org-ledger-crypto";
+} from "../organization-asset-vault/org-ledger-crypto";
 import {
   compareCodeUnits,
   isForbiddenObjectKey,
-} from "../studio-ip-dealroom-story-and-fandom/hmac-sha256-primitives";
+} from "../ip-dealroom-watermark/hmac-sha256-primitives";
 import {
   allocateKrwLargestRemainder,
   TOTAL_SHARE_BPS,
   type KrwSplitAllocation,
   type RoyaltyStakeholderShare,
-} from "../studio-ip-dealroom-story-and-fandom/krw-largest-remainder-math";
+} from "../ip-dealroom-watermark/krw-largest-remainder-math";
 import {
   DUO_WRITE_SCOPES,
   type DuoWriteScope,

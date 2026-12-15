@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   buildCharacterShaperHandoffPayload,
   createCharacterShaperUnifiedState,
-} from "../character-shaper-unified/character-shaper-unified-engine";
+} from "../character-platform/silhouette-audit/character-sculpt-unified-engine";
 import { readPendingCharacterShaperHandoff } from "./studio-bg3d-character-handoff";
 
 const draft = buildCharacterShaperHandoffPayload(

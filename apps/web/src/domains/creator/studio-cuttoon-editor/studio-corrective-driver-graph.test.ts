@@ -9,7 +9,7 @@ import {
   type StudioCorrectiveCorrection,
   type StudioCorrectiveDriver,
   type StudioCorrectiveDriverGraph,
-} from "../studio-corrective-driver-graph";
+} from "../workspace/corrective-driver-graph";
 
 type MutableGraph = Omit<
   StudioCorrectiveDriverGraph,

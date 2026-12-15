@@ -16,7 +16,7 @@ import type {
   CharacterCanonicalPartSlot,
 } from "../assets/character-canonical-manifest";
 import type { CharacterProductionLibraryReadiness } from "../assets/character-production-library-readiness";
-import type { StudioAsyncKeyValueStore } from "../../studio-local-database";
+import type { StudioAsyncKeyValueStore } from "../../workspace/local-database";
 import type { StudioVrmPoserHost } from "../../vrm/StudioVrmPoserHost";
 
 const STORE_NAMESPACE = "studio-character-canonical-parts-v12";
@@ -57,7 +57,7 @@ export interface CharacterCanonicalPartsWorkbench {
 
 function withStorage<T>(operation: (storage: StudioAsyncKeyValueStore) => Promise<T>): Promise<T> {
   const run = async () => {
-    const { acquireStudioLocalDatabase } = await import("../../studio-local-database-runtime");
+    const { acquireStudioLocalDatabase } = await import("../../workspace/local-database-runtime");
     const database = await acquireStudioLocalDatabase();
     return operation(database.asAsyncKeyValueStore(STORE_NAMESPACE));
   };

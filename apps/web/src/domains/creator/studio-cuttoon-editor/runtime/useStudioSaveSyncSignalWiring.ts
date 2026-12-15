@@ -3,7 +3,7 @@ import { useEffect } from "react";
 import type {
   StudioSaveSyncLeadership,
   StudioSaveSyncSignalStore,
-} from "../../studio-save-sync-signals";
+} from "../../workspace/save-sync-signals";
 
 /**
  * 저장 상태 신호 배선 — 호스트가 이미 소유한 문서 스코프 신호 중 effect 로

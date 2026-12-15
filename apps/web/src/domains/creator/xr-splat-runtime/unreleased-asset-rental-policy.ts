@@ -14,7 +14,7 @@ import {
   type RightsBomItem,
   type RightsComplianceDiagnostic,
   type StudioRightsBomRegistry,
-} from "../studio-rights-bom-provenance";
+} from "../publishing/rights-bom-provenance";
 
 export const UNRELEASED_ASSET_RENTAL_POLICY_VERSION = 1 as const;
 export const MAX_UNRELEASED_RENTAL_DURATION_MS = 90 * 86_400_000;

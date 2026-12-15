@@ -6,7 +6,7 @@ import { applyExactSelectionMask } from "../selection/studio-selection-exact-mas
  * 알파 문턱(기본 128)과 스칼라 페더는 기존 PixelSelection 계약을 유지한다.
  */
 import { flipMagicWandRegion, MAGIC_WAND_MAX_LOOPS, MAGIC_WAND_TRACE_MAX_DIM } from "../studio-magic-wand";
-import { traceMaskRegions } from "../studio-quick-mask";
+import { traceMaskRegions } from "../workspace/quick-mask";
 import {
   addSelectionSubpath,
   isSelectionUsable,

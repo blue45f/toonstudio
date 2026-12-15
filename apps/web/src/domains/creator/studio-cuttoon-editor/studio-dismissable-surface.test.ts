@@ -2,7 +2,7 @@
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { attachStudioDismissableSurface } from "../studio-dismissable-surface";
+import { attachStudioDismissableSurface } from "../workspace/dismissable-surface";
 
 function mount(): { launcher: HTMLButtonElement; outside: HTMLDivElement; surface: HTMLDivElement } {
   document.body.innerHTML = "";

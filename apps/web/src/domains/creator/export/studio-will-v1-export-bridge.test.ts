@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   STUDIO_WILL_V1_OPC_ASSURANCE,
-} from "../studio-will-v1-opc-interchange";
+} from "../workspace/will-v1-opc-interchange";
 
 import {
   exportStudioPageToWillV1,
@@ -17,9 +17,9 @@ const { buildStudioWillV1OpcBytesInWorker } = vi.hoisted(() => ({
   buildStudioWillV1OpcBytesInWorker: vi.fn(),
 }));
 
-vi.mock("../studio-will-v1-opc-worker-client", async (importOriginal) => {
+vi.mock("../workspace/will-v1-opc-worker-client", async (importOriginal) => {
   const actual = await importOriginal<
-    typeof import("../studio-will-v1-opc-worker-client")
+    typeof import("../workspace/will-v1-opc-worker-client")
   >();
   return {
     ...actual,

@@ -20,12 +20,12 @@ import {
   STUDIO_CREATOR_PACK_CATALOG,
   type StudioCreatorPackDefinition,
   type StudioCreatorPackKind,
-} from "./studio-creator-pack-catalog";
+} from "./workspace/creator-pack-catalog";
 import {
   inspectStudioCreatorPackInstallStateProduct,
   installStudioCreatorPackProduct,
   uninstallStudioCreatorPackProduct,
-} from "./studio-creator-pack-product-runtime";
+} from "./workspace/creator-pack-product-runtime";
 import {
   browserStudioCreatorPackStorage,
   inspectStudioCreatorPackInstallState,
@@ -34,7 +34,7 @@ import {
   type StudioCreatorPackInstallState,
 } from "./studio-creator-pack-runtime";
 import { inspectLocalRenderCacheReadiness } from "./local-render-cache";
-import { filterStudioMarketplacePackages } from "./studio-marketplace-packages";
+import { filterStudioMarketplacePackages } from "./assets/marketplace-packages";
 
 import { cx } from "@/shared/lib/cx";
 

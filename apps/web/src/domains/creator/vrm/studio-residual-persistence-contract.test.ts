@@ -20,29 +20,29 @@ import {
   createStudioIsometricPrimitiveElements,
   planStudioIsometricPrimitive,
   type StudioIsometricPrimitiveInput,
-} from "../studio-isometric-solid";
+} from "../workspace/isometric-solid";
 import {
   buildStudioProjectArchive as buildStudioProjectArchiveWithBackend,
   importStudioProjectArchive,
-} from "../studio-project-archive";
+} from "../project/project-archive";
 import {
   parseStudioProjectFile,
   serializeStudioProjectFile,
-} from "../studio-project-file";
+} from "../project/project-file";
 import {
   DEFAULT_STUDIO_REFERENCE_BOARD_ITEM_VIEW,
   type StudioReferenceBoardDocument,
 } from "../studio-reference-board";
 import {
   prepareStudioReferenceBoardArchiveExport,
-} from "../studio-reference-board-archive";
+} from "../workspace/reference-board-archive";
 import {
   buildStudioSharedSavePatch,
   type StudioSavePayload,
-} from "../studio-save-payload";
+} from "../workspace/save-payload";
 import {
   normalizeStudioSharedDocumentPatch,
-} from "../studio-shared-document-client";
+} from "../workspace/shared-document-client";
 import {
   createStudioVrmSceneDocument,
   normalizeStudioVrmSceneDocument,
@@ -52,7 +52,7 @@ import type {
   StudioCrdtSceneElementRecord,
   StudioCrdtStrokeRecord,
 } from "../live/studio-crdt-document";
-import type { StudioAsset } from "../studio-asset-library";
+import type { StudioAsset } from "../assets/asset-library";
 import type { DrawEl, El, ImageEl } from "../studio-element-model";
 
 function buildStudioProjectArchive(

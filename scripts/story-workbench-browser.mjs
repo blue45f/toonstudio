@@ -29,13 +29,13 @@ const moduleCode = `
 import React,{useCallback,useRef,useState} from 'react';
 import {createRoot} from 'react-dom/client';
 import {MemoryRouter,useLocation} from 'react-router-dom';
-import {PlotrStoryAtelierWorkbench} from '/src/domains/creator/planning/plotr/PlotrStoryAtelierWorkbench.tsx';
-import {StoryNativeEditorHandoff} from '/src/domains/creator/planning/plotr/StoryNativeEditorHandoff.tsx';
-import {readStoryNativeHandoff} from '/src/domains/creator/planning/plotr/story-native-editor-handoff.ts';
-import {appendStoryNativePages} from '/src/domains/creator/planning/plotr/story-native-editor-pages.ts';
-import {createStudioProjectWithInitialDocument} from '/src/domains/creator/studio-project-creation.ts';
-import {createPlotrDocumentFromTemplate,savePlotrDocument,plotrStorageKey} from '/src/domains/creator/planning/plotr/plotr-device-store.ts';
-import {acquireStudioLocalDatabase,probeStudioLocalDatabaseRuntime} from '/src/domains/creator/studio-local-database-runtime.ts';
+import {PlotrStoryAtelierWorkbench} from '/src/domains/creator/planning/story-beats/StoryBeatStoryAtelierWorkbench.tsx';
+import {StoryNativeEditorHandoff} from '/src/domains/creator/planning/story-beats/StoryNativeEditorHandoff.tsx';
+import {readStoryNativeHandoff} from '/src/domains/creator/planning/story-beats/story-native-editor-handoff.ts';
+import {appendStoryNativePages} from '/src/domains/creator/planning/story-beats/story-native-editor-pages.ts';
+import {createStudioProjectWithInitialDocument} from '/src/domains/creator/project/project-creation.ts';
+import {createPlotrDocumentFromTemplate,savePlotrDocument,plotrStorageKey} from '/src/domains/creator/planning/story-beats/story-beat-device-store.ts';
+import {acquireStudioLocalDatabase,probeStudioLocalDatabaseRuntime} from '/src/domains/creator/workspace/local-database-runtime.ts';
 import {useTheme} from '/src/shared/lib/theme.ts';
 import '/src/app/styles/globals.css';
 import '/src/app/styles/design-themes.css';
@@ -73,8 +73,8 @@ if(trashOnly){
   fixture.trashScope={ownerId:'local',projectId:creation.project.id};
   // 아래 함수는 실제 저장 결과만 읽는다. 보관·복원 쓰기는 모두 제품 UI에서 실행한다.
   fixture.readTrash=async()=>{
-    const {storyImageTrashRepository}=await import('/src/domains/creator/planning/plotr/story-image-trash-storage.ts');
-    const {acquireProductStudioAssetCasStore}=await import('/src/domains/creator/studio-asset-library-sqlite-opfs-repository.ts');
+    const {storyImageTrashRepository}=await import('/src/domains/creator/planning/story-beats/story-image-trash-storage.ts');
+    const {acquireProductStudioAssetCasStore}=await import('/src/domains/creator/assets/asset-library-sqlite-opfs-repository.ts');
     const scope=fixture.trashScope; const key=JSON.stringify([scope.ownerId,scope.projectId]);
     const listing=await storyImageTrashRepository.list(scope);
     const database=await acquireStudioLocalDatabase(); const kv=database.asAsyncKeyValueStore('studio-story-image-trash');
@@ -133,10 +133,10 @@ createRoot(document.getElementById('root')).render(React.createElement(MemoryRou
 
 const svgModuleCode = `
 import React from 'react';import {createRoot} from 'react-dom/client';import {MemoryRouter} from 'react-router-dom';
-import {StoryThreeDBlockingStrip} from '/src/domains/creator/planning/plotr/StoryThreeDBlockingStrip.tsx';
-import {createPlotrDocumentFromTemplate} from '/src/domains/creator/planning/plotr/plotr-device-store.ts';
+import {StoryThreeDBlockingStrip} from '/src/domains/creator/planning/story-beats/StoryThreeDBlockingStrip.tsx';
+import {createPlotrDocumentFromTemplate} from '/src/domains/creator/planning/story-beats/story-beat-device-store.ts';
 import {useTheme} from '/src/shared/lib/theme.ts';
-import '/src/app/styles/globals.css';import '/src/app/styles/design-themes.css';import '/src/app/styles/unified-theme-contract.css';import '/src/domains/creator/planning/plotr/plotr-story-atelier.css';
+import '/src/app/styles/globals.css';import '/src/app/styles/design-themes.css';import '/src/app/styles/unified-theme-contract.css';import '/src/domains/creator/planning/story-beats/story-beat-story-atelier.css';
 const source=createPlotrDocumentFromTemplate('story-blocking-contrast-fixture','rofan');const actors=source.assets.filter(asset=>asset.category==='character');
 window.storyWorkbenchFixture={useTheme};useTheme.getState().setPreference('dark');
 createRoot(document.getElementById('root')).render(React.createElement(MemoryRouter,null,React.createElement('main',{className:'mx-auto max-w-[1440px] p-4'},React.createElement('section',{className:'plotr-atelier-root p-4'},React.createElement(StoryThreeDBlockingStrip,{activeCut:source.cuts[0],previousBlocking:null,actorALabel:actors[0]?.name??'주인공 A',actorBLabel:actors[1]?.name??'상대역 B',onApplyBlocking:()=>undefined})))));
@@ -330,7 +330,7 @@ async function runTrashWorkflow(page) {
   report.trashWorkflowCompleted = true;
 }
 
-const trashSourcePaths = ['apps/web/src/domains/creator/planning/plotr/PlotrStoryAtelierWorkbench.tsx', 'apps/web/src/domains/creator/planning/plotr/StoryImageTrashControls.tsx', 'apps/web/src/domains/creator/planning/plotr/use-story-image-trash.ts', 'apps/web/src/domains/creator/planning/plotr/story-image-trash.ts', 'apps/web/src/domains/creator/planning/plotr/story-image-trash-storage.ts', 'apps/web/src/domains/creator/planning/plotr/use-story-document.ts', 'apps/web/src/domains/creator/planning/plotr/use-story-document-replacement.ts', 'apps/web/src/domains/creator/planning/plotr/plotr-device-store.ts', 'apps/web/src/domains/creator/planning/plotr/story-document-validation.ts', 'apps/web/src/domains/creator/planning/plotr/plotr-types.ts', 'apps/web/src/domains/creator/planning/plotr/plotr-story-atelier.css', 'apps/web/src/domains/creator/studio-opfs-asset-store.ts', 'apps/web/src/domains/creator/studio-asset-library-sqlite-opfs-repository.ts', 'scripts/story-workbench-browser.mjs', 'scripts/story-image-export-contrast.mjs'];
+const trashSourcePaths = ['apps/web/src/domains/creator/planning/story-beats/StoryBeatStoryAtelierWorkbench.tsx', 'apps/web/src/domains/creator/planning/story-beats/StoryImageTrashControls.tsx', 'apps/web/src/domains/creator/planning/story-beats/use-story-image-trash.ts', 'apps/web/src/domains/creator/planning/story-beats/story-image-trash.ts', 'apps/web/src/domains/creator/planning/story-beats/story-image-trash-storage.ts', 'apps/web/src/domains/creator/planning/story-beats/use-story-document.ts', 'apps/web/src/domains/creator/planning/story-beats/use-story-document-replacement.ts', 'apps/web/src/domains/creator/planning/story-beats/story-beat-device-store.ts', 'apps/web/src/domains/creator/planning/story-beats/story-document-validation.ts', 'apps/web/src/domains/creator/planning/story-beats/story-beat-types.ts', 'apps/web/src/domains/creator/planning/story-beats/story-beat-story-atelier.css', 'apps/web/src/domains/creator/storage/opfs-asset-store.ts', 'apps/web/src/domains/creator/assets/asset-library-sqlite-opfs-repository.ts', 'scripts/story-workbench-browser.mjs', 'scripts/story-image-export-contrast.mjs'];
 const trashSourceHashes = async () => Object.fromEntries(await Promise.all(trashSourcePaths.map(async (name) => [name, createHash("sha256").update(await fs.readFile(path.join(root, name))).digest("hex")])));
 
 let server, browser;

@@ -10,7 +10,7 @@ import {
   MAGIC_RESIZE_PRESETS,
   presetCanvasSize,
   type MagicResizePreset,
-} from "../studio-magic-resize";
+} from "../workspace/magic-resize";
 
 export const STUDIO_CANVAS_H_RANGE = { min: 360, max: 6000 } as const;
 export const STUDIO_CANVAS_H_STEP = 40;

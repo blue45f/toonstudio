@@ -21,10 +21,10 @@ import {
   studioGeometryVertexCount,
   studioGeometryWithVertexNormals,
   toStudioBg3dCanonicalGeometryPayload,
-} from "../studio-geometry-nodes-mesh";
-import { studioGeometryCube, studioGeometryGrid } from "../studio-geometry-nodes-primitives";
+} from "../workspace/geometry-nodes-mesh";
+import { studioGeometryCube, studioGeometryGrid } from "../workspace/geometry-nodes-primitives";
 
-import type { StudioGeometryMesh, StudioGeometryResult } from "../studio-geometry-nodes-mesh";
+import type { StudioGeometryMesh, StudioGeometryResult } from "../workspace/geometry-nodes-mesh";
 
 function unwrap<T>(result: StudioGeometryResult<T>): T {
   if (!result.ok) throw new Error(`${result.code}: ${result.detail}`);

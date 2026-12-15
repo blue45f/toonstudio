@@ -1,7 +1,7 @@
 import { createStudioVrmPhotoPoseApplyPlan } from "./studio-vrm-photo-pose-apply";
 import { serializeFullVrmState, type FullVrmState } from "./studio-vrm-poser-utils";
 
-import type { StudioHumanoidBoneName } from "../studio-humanoid-bones";
+import type { StudioHumanoidBoneName } from "./humanoid-bones";
 import type { VrmTrackingData } from "./studio-vrm-webcam-tracking";
 
 /** 얼굴이 사라지면 중립화 중인 머리·표정을 원고에 굳히지 않고, 검출된 손만 기록한다. */

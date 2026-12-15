@@ -31,7 +31,7 @@ import {
   type StudioPackedTransformUniformInput,
 } from "./studio-webgpu-zero-copy-pack";
 
-import type { StudioImageDataLike } from "../studio-filters";
+import type { StudioImageDataLike } from "../filter/filters";
 
 export {
   buildInverseAffineMatrix3x3,

@@ -43,7 +43,7 @@ from generate_webtoon_head_and_stage_props import (  # noqa: E402
     _export_glb,
 )
 from generate_webtoon_idol_sports_props import _add_uv_sphere  # noqa: E402
-from shaper_webtoon_head_and_textures import _hex_to_rgb01, make_textured_pbr_material  # noqa: E402
+from sculpt_webtoon_head_and_textures import _hex_to_rgb01, make_textured_pbr_material  # noqa: E402
 
 REPO_ROOT = SCRIPT_DIR.parent.parent
 HAND_PROP_ROOT = REPO_ROOT / "data/character-studio-assets/props/webtoon-hand-props-v1"

@@ -7,16 +7,16 @@ import {
   matchPaperKindFromLivingInkMaterial,
   STUDIO_PAPER_SURFACE_CATALOG,
 } from "./brush/studio-paper-surface-catalog";
-import { DEFAULT_STUDIO_LIVING_INK_MATERIAL_CONTROLS } from "./studio-living-ink-gpu-protocol";
+import { DEFAULT_STUDIO_LIVING_INK_MATERIAL_CONTROLS } from "./brush/living-ink-gpu-protocol";
 import { STUDIO_FOCUS_RING } from "./studio-panel-ui";
 import { studioToolHintFromLabel } from "./studio-tool-hints";
-import { StudioToolHintTarget } from "./StudioToolHint";
+import { StudioToolHintTarget } from "./inspector/StudioToolHint";
 
-import type { StudioLivingInkMaterialControls } from "./studio-living-ink-gpu-protocol";
+import type { StudioLivingInkMaterialControls } from "./brush/living-ink-gpu-protocol";
 import type {
   StudioLivingInkStrokeMode,
   StudioLivingInkStudioState,
-} from "./studio-living-ink-studio-coordinator";
+} from "./brush/living-ink-studio-coordinator";
 
 import { cn } from "@/shared/lib/utils";
 

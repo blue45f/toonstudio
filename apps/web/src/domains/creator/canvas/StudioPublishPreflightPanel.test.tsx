@@ -3,7 +3,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { normalizeStudioPublishCompliance, validateStudioPublishCompliance } from "../studio-publish-compliance";
+import { normalizeStudioPublishCompliance, validateStudioPublishCompliance } from "../publishing/publish-compliance";
 import { validateStudioPublishPreflight } from "../studio-publish-preflight";
 import { StudioPublishPreflightPanel, type StudioPublishPreflightPanelProps } from "../StudioPublishPreflightPanel";
 

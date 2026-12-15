@@ -231,7 +231,7 @@ class PreviewPackageTests(unittest.TestCase):
             "studio-background-3d-loader.ts": 'import("./bg3d/StudioBackground3D")',
             "bg3d/StudioBg3dSpatialStoryboardLauncher.tsx": 'lazy(() => import("./StudioBg3dAdvancedWorkbenchHub"))',
             "ai/studio-ai-super-suite-loader.ts": 'import("./StudioAiSuperSuiteModal")',
-            "scene3d/specialists/splat-reference-runtime.ts": 'import("@sparkjsdev/spark")',
+            "scene-3d/core-runtime/specialists/splat-reference-runtime.ts": 'import("@sparkjsdev/spark")',
             "bg3d/StudioBg3dProSuitePanelContent.tsx": 'lazy(() => import("../scene3d/specialists/StudioScene3dSplatReferencePanel")',
             "export/studio-svg-export-worker-client.ts": 'new Worker(new URL("./studio-svg-export.worker.ts", import.meta.url)',
             "studio-inspector-aside-loader.ts": 'import("./StudioInspectorAside")',

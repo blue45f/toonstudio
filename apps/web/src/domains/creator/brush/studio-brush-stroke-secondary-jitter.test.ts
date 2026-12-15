@@ -7,7 +7,7 @@
  */
 import { describe, expect, it } from "vitest";
 
-import { planStudioCausalDynamicBrushDepositsV2 } from "../studio-causal-dynamic-brush-deposit-v2";
+import { planStudioCausalDynamicBrushDepositsV2 } from "../workspace/causal-dynamic-brush-deposit";
 import {
   normalizeStudioBrushDynamicsSettings,
   planStudioDynamicBrush,

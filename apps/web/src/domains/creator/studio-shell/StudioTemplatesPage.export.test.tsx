@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { STUDIO_TEMPLATE_CATALOG } from "../studio-template-catalog";
+import { STUDIO_TEMPLATE_CATALOG } from "../project/template-catalog";
 import {
   buildStudioTemplatesCsv,
   escapeStudioTemplatesCsvCell,

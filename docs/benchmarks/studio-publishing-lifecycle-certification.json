@@ -36,7 +36,7 @@
       "title": "Generic, WEBTOON and Tapas delivery packages",
       "outcome": "Destination packages are deterministic, privacy-safe, policy-versioned, finalized with hashes, and checked against committed goldens.",
       "evidence": [
-        "apps/web/src/domains/creator/scene3d/studio-publication-preflight.test.ts",
+        "apps/web/src/domains/creator/scene-3d/core-runtime/studio-publication-preflight.test.ts",
         "apps/web/src/domains/creator/export/studio-publish-package.test.ts",
         "apps/web/src/domains/creator/export/studio-publish-package-renderer.test.ts",
         "scripts/verify-studio-publish-package-goldens.test.ts"
@@ -48,7 +48,7 @@
       "outcome": "Creators can pause and resume a series without losing episodes or allowing invalid lifecycle states.",
       "evidence": [
         "apps/api/src/server/creator/community-contract.test.ts",
-        "apps/web/src/domains/creator/creator-community-ui.series-lifecycle.test.tsx"
+        "apps/web/src/domains/creator/workspace/creator-community-ui.series-lifecycle.test.tsx"
       ]
     },
     {
@@ -57,7 +57,7 @@
       "outcome": "User-supplied CSV and manual observations are bounded, normalized and compared locally without claiming remote platform telemetry.",
       "evidence": [
         "apps/web/src/domains/creator/studio-cuttoon-editor/studio-publication-analytics.test.ts",
-        "apps/web/src/domains/creator/studio-publication-analytics-loader.test.ts"
+        "apps/web/src/domains/creator/workspace/publication-analytics-loader.test.ts"
       ]
     }
   ]

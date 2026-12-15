@@ -4,7 +4,7 @@ import {
   createStudioTemplateHandoff,
   studioTemplateById,
   writeStudioTemplateHandoff,
-} from "../studio-template-catalog";
+} from "../project/template-catalog";
 
 function draftId(templateId: string): string {
   const random = globalThis.crypto?.randomUUID?.().replaceAll("-", "").slice(0, 12)

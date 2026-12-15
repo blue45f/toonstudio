@@ -51,7 +51,7 @@ try {
     try {
       await page.goto(new URL("/studio/canvas", base).href, { waitUntil: "domcontentloaded", timeout: 60000 });
       await page.waitForFunction(async () => {
-        const { getStudioCommandExecutionBindings } = await import("/src/domains/creator/studio-command-execution-registry.ts");
+        const { getStudioCommandExecutionBindings } = await import("/src/domains/creator/hardware/command-execution-registry.ts");
         const { hasStudioCommandSearchHost } = await import("/src/domains/creator/studio-help-center-channel.ts");
         return hasStudioCommandSearchHost() && getStudioCommandExecutionBindings().size > 0 && Boolean(document.querySelector("#studio-menubar button, #studio-menubar summary"));
       }, undefined, { timeout: 45000 });

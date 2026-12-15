@@ -4,7 +4,7 @@ import Link from "@/shared/navigation/router-link";
 import { OpenSearchButton } from "@/shared/components/open-search-button";
 import { WorkspaceAccountAction, WorkspaceBrand, WorkspaceSidebar } from "@/shared/components/workspace/WorkspaceChrome";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
-import { STUDIO_DISCOVERY_ROUTE_IDS, studioRouteRegistration } from "../studio-route-registry";
+import { STUDIO_DISCOVERY_ROUTE_IDS, studioRouteRegistration } from "./route-registry";
 import "@/shared/components/workspace/workspace.css";
 import "@/shared/components/workspace/workspace-redesign.css";
 import "@/shared/components/workspace/workspace-appearance.css";

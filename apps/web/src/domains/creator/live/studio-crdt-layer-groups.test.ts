@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { isEffectivelyHidden, isEffectivelyLocked } from "../studio-layers";
+import { isEffectivelyHidden, isEffectivelyLocked } from "../layer/layers";
 
 import {
   STUDIO_CRDT_LAYER_GROUP_PAYLOAD_VERSION,

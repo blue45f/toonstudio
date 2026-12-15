@@ -6,12 +6,12 @@ import {
   parseStudioRejectedStrokeRecovery,
   studioRejectedStrokeRecoveryScopeKey,
 } from "./studio-rejected-stroke-recovery-persistence";
-import { createStudioAutosaveSqliteStore } from "../studio-autosave-sqlite-store";
-import { openStudioLocalDatabase } from "../studio-local-database";
-import { acquireStudioLocalDatabase, closeStudioLocalDatabaseRuntime } from "../studio-local-database-runtime";
+import { createStudioAutosaveSqliteStore } from "../storage/autosave-sqlite-store";
+import { openStudioLocalDatabase } from "../workspace/local-database";
+import { acquireStudioLocalDatabase, closeStudioLocalDatabaseRuntime } from "../workspace/local-database-runtime";
 
-import type { StudioAsyncKeyValueStore } from "../studio-local-database";
-import type { StudioRejectedStrokeRecord } from "../studio-rejected-stroke-recovery";
+import type { StudioAsyncKeyValueStore } from "../workspace/local-database";
+import type { StudioRejectedStrokeRecord } from "../workspace/rejected-stroke-recovery";
 
 const scopeKey = studioRejectedStrokeRecoveryScopeKey({ ownerId: "artist", documentKey: "draft", projectId: "project", documentId: "document" });
 

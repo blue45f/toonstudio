@@ -9,7 +9,7 @@ import {
 } from "./studio-hokusai-natural-media-presets";
 import {
   applyStudioHokusaiNaturalMediaTextureV2,
-} from "./studio-hokusai-natural-media-texture-v2";
+} from "./studio-hokusai-natural-media-texture";
 import {
   STUDIO_HOKUSAI_WORKER_ADAPTER_VERSION,
   STUDIO_HOKUSAI_WORKER_PROTOCOL_VERSION,

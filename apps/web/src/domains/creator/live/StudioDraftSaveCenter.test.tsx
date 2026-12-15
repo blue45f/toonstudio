@@ -8,7 +8,7 @@ import {
   reportStudioReliabilitySignal,
   resetStudioReliabilityStatus,
 } from "../studio-reliability-status-store";
-import { StudioDraftSaveCenter } from "../StudioDraftSaveCenter";
+import { StudioDraftSaveCenter } from "../workspace/StudioDraftSaveCenter";
 
 function setOnline(value: boolean): void {
   Object.defineProperty(window.navigator, "onLine", {

@@ -1,16 +1,16 @@
 /**
  * Parameterized Scene3D versioned-cut validator leaf.
- * Extracted from `scene3d/studio-scene3d-shot-versions.ts` so `bg3d/studio-bg3d-scene-document.ts`
+ * Extracted from `scene-3d/core-runtime/studio-scene3d-shot-versions.ts` so `bg3d/studio-bg3d-scene-document.ts`
  * and `bg3d/studio-bg3d-hierarchy.ts` can validate `pinnedVersionedCut` without a circular import
- * back through `scene3d/studio-scene3d-shot-versions.ts`.
+ * back through `scene-3d/core-runtime/studio-scene3d-shot-versions.ts`.
  */
 
 import { hashStudioScene3dCutValue as hash } from "@toonstudio/contracts/studio-scene3d-cut-canonical";
 
-import { parseCharacterDocumentV3, type CharacterDocumentV3 } from "./character-document-v3/character-document-v3";
+import { parseCharacterDocumentV3, type CharacterDocumentV3 } from "./character-document/character-document";
 import { assertStudioScene3dDocument, type StudioScene3dCamera, type StudioScene3dDocumentV1 } from "@toonstudio/contracts/studio-scene3d-document";
-import type { StudioShared3dCharacterSource } from "../studio-shared-3d-scene-bridge";
-import { parseStudioShared3dCharacterStageTransform } from "../studio-shared-3d-scene-runtime";
+import type { StudioShared3dCharacterSource } from "../workspace/shared-3d-scene-bridge";
+import { parseStudioShared3dCharacterStageTransform } from "../workspace/shared-3d-scene-runtime";
 import { parseStudioVrmSceneDocument, serializeStudioVrmSceneDocument, type StudioVrmSceneDocument } from "./studio-vrm-scene-document";
 
 import type { StudioBg3dSceneDocument } from "../bg3d/studio-bg3d-scene-document-types";

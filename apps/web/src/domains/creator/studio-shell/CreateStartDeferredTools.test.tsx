@@ -17,7 +17,7 @@ vi.mock("./beginner-quickstart/BeginnerInstantComicWizard", () => ({
 vi.mock("./StudioInteractiveMotionStage", () => ({
   StudioInteractiveMotionStage: ({ active }: { readonly active: boolean }) => <input aria-label="모션 예시 메모" data-active={active} defaultValue="" />,
 }));
-vi.mock("../pro-drawing-ppt-suite/StudioPptProDrawingPanel", () => ({
+vi.mock("../presentation-ooxml/StudioPptProDrawingPanel", () => ({
   StudioPptProDrawingPanel: () => <input aria-label="고급 도구 입력" defaultValue="" />,
 }));
 

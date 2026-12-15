@@ -4,7 +4,7 @@ import { useRef } from "react";
 import * as THREE from "three";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { useCharacterHairThumbnail } from "../character-shaper/character-hair-thumbnail-source";
+import { useCharacterHairThumbnail } from "../character-platform/sculpt-workspace/character-hair-thumbnail-source";
 import { StudioVrmAvatarForge } from "./StudioVrmAvatarForge";
 import { createAvatarForgeState } from "./studio-vrm-avatar-forge";
 import { createStudioVrmAvatarForgeFaceController } from "./studio-vrm-avatar-forge-face-controller";
@@ -15,7 +15,7 @@ import { readStudioVrmHairPreviewSource } from "./studio-vrm-hair-preview-source
 import type { VRM } from "@pixiv/three-vrm";
 
 const drawCard = vi.hoisted(() => vi.fn(async () => "blob:thumbnail"));
-vi.mock("../character-shaper/character-shaper-hair-thumbnail", () => ({ renderCharacterHairThumbnail: drawCard }));
+vi.mock("../character-platform/sculpt-workspace/character-sculpt-hair-thumbnail", () => ({ renderCharacterHairThumbnail: drawCard }));
 vi.mock("@react-three/fiber", () => ({ createPortal: () => null }));
 vi.mock("./studio-vrm-avatar-forge-hair-object", async (original) => {
   const actual = await original<typeof import("./studio-vrm-avatar-forge-hair-object")>();

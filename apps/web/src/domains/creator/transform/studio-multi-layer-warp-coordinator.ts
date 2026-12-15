@@ -33,7 +33,7 @@ import {
   type RasterMeshLattice,
 } from "./studio-raster-mesh-transform";
 
-import type { StudioImageDataLike } from "../studio-filters";
+import type { StudioImageDataLike } from "../filter/filters";
 
 export type MultiLayerWarpOperationKind = "liquify" | "puppet" | "mesh" | "corner-pin";
 

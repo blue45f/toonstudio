@@ -74,7 +74,7 @@ export const OPEN_DATA_OSS_CARDS: readonly EngineeringAtlasEntry[] = [
       {
         feature: t("CSP 호환 검증", "CSP compatibility checks"),
         role: t("문자열 코드 생성을 금지한 Node와 실제 운영 CSP로 돌린 빌드 Worker로 패치가 유효한지 확인합니다.", "Confirms the patches with a Node that forbids string code generation and with built Workers run under the real production CSP."),
-        paths: ["apps/web/src/domains/creator/scene3d/specialists/specialist-csp-compat.test.ts", "scripts/verify-studio-scene3d-specialists.mjs", "pnpm-workspace.yaml"],
+        paths: ["apps/web/src/domains/creator/scene-3d/core-runtime/specialists/specialist-illustration-compat.test.ts", "scripts/verify-studio-scene3d-specialists.mjs", "pnpm-workspace.yaml"],
       },
       {
         feature: t("붓·3D 화면·PSD 가져오기의 보정", "Fixes for brushes, the 3D view and PSD import"),
@@ -136,7 +136,7 @@ if (output.trim() !== "8") throw new Error("patch is broken: " + output); //~ �
           "specialist-csp-compat.test.ts의 방식을 줄인 것입니다. 패치가 깨졌거나 업그레이드로 new Function이 되살아나면 이 실행이 오류로 끝나 알려 줍니다. Node 전용이라 구문만 검증합니다.",
           "A reduction of the approach in specialist-csp-compat.test.ts. If a patch breaks or an upgrade brings new Function back, this run ends in an error and tells us. It is Node-only, so only the syntax is verified.",
         ),
-        source: "apps/web/src/domains/creator/scene3d/specialists/specialist-csp-compat.test.ts",
+        source: "apps/web/src/domains/creator/scene-3d/core-runtime/specialists/specialist-illustration-compat.test.ts",
         verify: "syntax",
       },
     ],
@@ -433,13 +433,13 @@ pub fn from_webgpu_handle(device: webgpu::GpuDevice) -> (Self, Queue) {
       {
         feature: t("스튜디오 · Help ▸ License", "Studio · Help > License"),
         role: t("생성 고지를 그대로 불러와 보여 주고, 없으면 없다고 말합니다. 엔진 라이선스 게이트 판정도 같은 화면에서 계산합니다.", "Loads and shows the generated notice as is, and says so when it is absent. Engine license-gate verdicts are computed on the same screen."),
-        paths: ["apps/web/src/domains/creator/studio-third-party-notices.ts", "apps/web/src/domains/creator/StudioHelpCenterDialog.tsx"],
+        paths: ["apps/web/src/domains/creator/workspace/third-party-notices.ts", "apps/web/src/domains/creator/StudioHelpCenterDialog.tsx"],
         route: "/studio",
       },
       {
         feature: t("제한 라이선스 처리와 외부 의존성 제거", "Restricted-license handling and dependency removal"),
         role: t("외부 mixbox는 제거하고 자체 안료로 연결하며, Remotion은 패키지명, 버전, 라이선스 텍스트 해시를 고정합니다.", "External mixbox is removed in favor of the project mixer; Remotion is pinned by package name, version and license-text hash."),
-        paths: ["apps/web/src/domains/creator/brush-lab/brush-studio-v6-license-profile.ts", "apps/web/src/domains/creator/brush-lab/brush-studio-v6-pigment-provider.ts", "scripts/generate-third-party-notices.mjs#REVIEWED_RESTRICTED_PRODUCTION_DEPENDENCIES"],
+        paths: ["apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-license-profile.ts", "apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-pigment-provider.ts", "scripts/generate-third-party-notices.mjs#REVIEWED_RESTRICTED_PRODUCTION_DEPENDENCIES"],
       },
       {
         feature: t("기술 자료 · 라이선스 인벤토리", "Technology pages · license inventory"),
@@ -601,7 +601,7 @@ try {
       {
         feature: t("웹캠 추적·AI 배경 제거 (MediaPipe)", "Webcam tracking and AI background removal (MediaPipe)"),
         role: t("WASM은 same-origin 이지만 모델은 외부 스토리지에서 내려받는 예외입니다. 배경 제거 모델은 latest 리비전입니다.", "The WASM is same-origin, but the models are downloaded from external storage, an exception. The background-removal model uses the latest revision."),
-        paths: ["apps/web/src/domains/creator/studio-mediapipe-vision-assets.ts", "apps/web/src/domains/creator/studio-bg-remove.ts"],
+        paths: ["apps/web/src/domains/creator/workspace/mediapipe-vision-assets.ts", "apps/web/src/domains/creator/workspace/bg-remove.ts"],
         route: "/studio",
       },
       {

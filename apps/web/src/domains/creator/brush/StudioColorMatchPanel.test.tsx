@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   COLOR_MATCH_PRESETS,
   createSyntheticReferenceRgba,
-} from "../studio-color-match-presets";
+} from "../color/color-match-presets";
 import { StudioColorMatchPanel } from "../StudioColorMatchPanel";
 
 describe("StudioColorMatchPanel", () => {

@@ -10,7 +10,7 @@ import { loadHybridDccViewportPreferences } from "./viewport-preferences-store";
 import type { ReactNode } from "react";
 
 const db = vi.hoisted(() => ({ rows: new Map<string, string>(), get: vi.fn(), set: vi.fn(), acquire: vi.fn(), asAsyncKeyValueStore: vi.fn() }));
-vi.mock("../studio-local-database-runtime", () => ({ acquireStudioLocalDatabase: db.acquire }));
+vi.mock("../workspace/local-database-runtime", () => ({ acquireStudioLocalDatabase: db.acquire }));
 vi.mock("@react-three/fiber", () => ({
   Canvas: (_props: { children?: ReactNode }) => <div role="application" aria-label="test-3d-canvas"><button type="button" aria-label="canvas keyboard target" /></div>,
   useThree: vi.fn(),

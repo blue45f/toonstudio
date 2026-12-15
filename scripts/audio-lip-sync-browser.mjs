@@ -30,8 +30,8 @@ for (let i = 0; i < sampleCount; i++) { const tail = i >= sampleRate * 1.95; con
 const moduleCode = `
 import React,{useState} from 'react'; import {createRoot} from 'react-dom/client';
 import {useTheme} from '/src/shared/lib/theme.ts';
-import {StoryLipSyncControls} from '/src/domains/creator/planning/plotr/StoryLipSyncControls.tsx';
-import {createPlotrDocumentFromTemplate} from '/src/domains/creator/planning/plotr/plotr-device-store.ts';
+import {StoryLipSyncControls} from '/src/domains/creator/planning/story-beats/StoryLipSyncControls.tsx';
+import {createPlotrDocumentFromTemplate} from '/src/domains/creator/planning/story-beats/story-beat-device-store.ts';
 import '/src/app/styles/globals.css'; import '/src/app/styles/design-themes.css'; import '/src/app/styles/unified-theme-contract.css';
 const initial=createPlotrDocumentFromTemplate('lip-sync-browser','rofan');
 const image={dataUrl:${JSON.stringify(`data:image/png;base64,${base.toString("base64")}`)},width:320,height:240,model:'actual-fixture-raster',prompt:'test',inputFingerprint:'test',createdAtIso:'2026-12-09T00:00:00.000Z'};

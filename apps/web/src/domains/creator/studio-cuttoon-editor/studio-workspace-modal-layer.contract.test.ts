@@ -11,10 +11,10 @@ import { readFileSync } from "node:fs";
 
 import { describe, expect, it } from "vitest";
 
-import { STUDIO_Z } from "../studio-z-index";
+import { STUDIO_Z } from "../workspace/z-index";
 
-const v4Css = readFileSync(new URL("./studio-cinematic-canvas-v4.css", import.meta.url), "utf8");
-const identityCss = readFileSync(new URL("../studio-shell/studio-visual-identity-v2.css", import.meta.url), "utf8");
+const v4Css = readFileSync(new URL("./studio-cinematic-canvas.css", import.meta.url), "utf8");
+const identityCss = readFileSync(new URL("../studio-shell/studio-visual-identity-shell.css", import.meta.url), "utf8");
 const routeCss = readFileSync(new URL("../../../shared/styles/studio-route.css", import.meta.url), "utf8");
 
 const WORKSPACE = '[data-studio-cinematic-workspace="v4"]';

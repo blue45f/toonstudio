@@ -9,7 +9,7 @@ import {
   redoPixelSelectionHistory,
   resolvePixelSelectionHistoryShortcut,
   undoPixelSelectionHistory,
-} from "../studio-pixel-selection-session-history";
+} from "../workspace/pixel-selection-session-history";
 import { addSelectionSubpath, rectSelectionPolygon, setSelectionFeather } from "../studio-selection-tools";
 
 import type { PixelSelection } from "../studio-selection-tools";

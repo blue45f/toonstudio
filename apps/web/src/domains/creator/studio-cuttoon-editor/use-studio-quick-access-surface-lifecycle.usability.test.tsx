@@ -3,11 +3,11 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { createRef, useState, type ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { useStudioQuickAccessSurfaceLifecycle } from "../use-studio-quick-access-surface-lifecycle";
-import { StudioQuickAccessMobileSurface } from "../StudioQuickAccessMobileSurface";
+import { useStudioQuickAccessSurfaceLifecycle } from "../workspace/use-studio-quick-access-surface-lifecycle";
+import { StudioQuickAccessMobileSurface } from "../workspace/StudioQuickAccessMobileSurface";
 import { DEFAULT_STUDIO_QUICK_ACCESS_STATE } from "../studio-quick-access";
 
-vi.mock("../StudioQuickAccessPalette", () => ({ StudioQuickAccessPalette: () => <div>도구 목록</div> }));
+vi.mock("../workspace/StudioQuickAccessPalette", () => ({ StudioQuickAccessPalette: () => <div>도구 목록</div> }));
 vi.mock("@/shared/lib/i18n-bilingual-copy", () => ({ useBilingual: () => (ko: string) => ko }));
 
 function Surface({ children, onClose = () => undefined }: {

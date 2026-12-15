@@ -61,7 +61,7 @@ React UI
 
 ### StudioWebAuthoringProject V3
 
-`studio-web-runtime/studio-web-authoring-project-v3.ts`
+`web-runtime/studio-web-authoring-project-v3.ts`
 
 - Scene3D와 CharacterDocument V3를 ID/revision으로 연결
 - content-addressed binary resource descriptor

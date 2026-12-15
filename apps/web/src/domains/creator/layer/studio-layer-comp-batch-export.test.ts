@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { planLayerCompsBatchExport, type StudioLayerComp } from "./studio-layer-comps";
 import { executeLayerCompsBatchExport } from "./studio-layer-comp-batch-export";
 import type { El } from "../studio-element-model";
-import type { LayerGroup } from "../studio-layers";
+import type { LayerGroup } from "./layers";
 
 describe("executeLayerCompsBatchExport", () => {
   it("exports each saved layer comp and restores original visibility without polluting state", async () => {

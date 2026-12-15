@@ -5,7 +5,7 @@ import {
   planStudioSpeedLineSegments,
 } from "../render/studio-radial-line-geometry";
 import { mergeSeededDialoguePagesIntoLiveCanvasPages } from "../studio-cuttoon-editor/studio-seeded-canvas-pages-merge";
-import type { PageState } from "../studio-page-state";
+import type { PageState } from "../project/page-state";
 import {
   autoInjectKineticLinesInPages,
   buildKineticElementSvgSegments,

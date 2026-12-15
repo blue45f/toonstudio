@@ -25,7 +25,7 @@ import {
   studioPressureCalibrationStats,
   studioPressureCurveMap,
   studioPressurePreviewDiameter,
-} from "./studio-pressure-curve-graph";
+} from "./workspace/pressure-curve-graph";
 
 import { cn } from "@/shared/lib/utils";
 

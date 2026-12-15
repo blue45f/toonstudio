@@ -1,7 +1,7 @@
 import type { RefObject } from "react";
 import type * as THREE from "three";
 import type { BgPrimitive } from "../studio-background-3d-primitives";
-import type { BgCustomModelInstance } from "../studio-background-3d-model";
+import type { BgCustomModelInstance } from "../workspace/background-3d-model";
 import type { StudioBg3dSceneDocument, StudioBg3dModelAttachment } from "./studio-bg3d-scene-document";
 import type { StudioBg3dCanonicalDocumentSnapshot, StudioBg3dCanonicalDocumentMutation } from "./useStudioBg3dCanonicalDocumentState";
 import type { StudioBg3dHistorySnapshot } from "./studio-bg3d-editor-derivations";

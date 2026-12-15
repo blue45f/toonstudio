@@ -14,7 +14,7 @@ import { registerStudioImageToolRequest, STUDIO_INSPECTOR_IMAGE_TOOL_OPENING_COP
  * 그림이 없으면 탭만 "채우기·선화"로 돌려 두고 대기 요청을 남긴다(1분 안에 그림 레이어를 고르면 그 탭이 보이고 패널이
  * 요청을 꺼낸다). 막히는 그림이면 "unsupported"로 답하고 대기 요청을 지운다.
  */
-import { isEffectivelyHidden, type LayerGroup } from "../studio-layers";
+import { isEffectivelyHidden, type LayerGroup } from "../layer/layers";
 
 import type { El } from "../studio-element-model";
 import type { StudioInspectorLayout } from "../studio-inspector-layout";

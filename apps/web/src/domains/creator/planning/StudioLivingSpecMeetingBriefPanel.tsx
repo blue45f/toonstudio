@@ -2,8 +2,8 @@ import { useMemo, useState } from "react";
 import { ArrowUpRight, CalendarClock, Check, Clock, Copy, Send, Shield, Compass } from "lucide-react";
 
 import { cn } from "@/shared/lib/utils";
-import { buildLivingSpecThirtySecBrief } from "../fresh-ideas/studio-surface-meeting-brief-bridge";
-import { publishPaceHandoffToFreshIdeas } from "../fresh-ideas/fresh-ideas-spark-pace-bridge";
+import { buildLivingSpecThirtySecBrief } from "../editorial-remix/advisory/surface-meeting-brief-bridge";
+import { publishPaceHandoffToFreshIdeas } from "../editorial-remix/pacing/spark-pace-motion-bridge";
 import type { MeetingDecisionItem, StoryLivingSpecState } from "./studio-story-living-spec-types";
 
 const FOCUS_RING = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent";

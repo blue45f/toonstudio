@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   buildStoryboardControlRoom,
   serializeStoryboardControlRoomCsv,
-} from "../studio-storyboard-control-room";
+} from "../planning/storyboard-control-room";
 
 const pages = [
   {

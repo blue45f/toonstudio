@@ -3,7 +3,7 @@ import * as THREE from "three";
 import { create as createSkpBuilder } from "openskp";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 
-import { createBgCustomModelInstance, type BgCustomModelInstance } from "../studio-background-3d-model";
+import { createBgCustomModelInstance, type BgCustomModelInstance } from "../workspace/background-3d-model";
 import { attachStudioBg3dEditorPlacementHost } from "./studio-bg3d-editor-placement-host";
 import { loadStudioBg3dMetricAttachment, resolveStudioBg3dMetricPlacementScale } from "./studio-bg3d-model-metric-placement";
 import { StudioBg3dModelMetricPolicyError } from "./studio-bg3d-model-metric-policy";

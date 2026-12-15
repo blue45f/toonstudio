@@ -217,7 +217,7 @@
       "expandedUniqueRouteCount": 22
     },
     {
-      "source": "apps/web/src/domains/creator/studio-route-registry.ts",
+      "source": "apps/web/src/domains/creator/workspace/route-registry.ts",
       "declarationCount": 55,
       "kinds": [
         "studio-registration",
@@ -1423,7 +1423,7 @@
           "pattern": "/brush-lab"
         },
         {
-          "source": "apps/web/src/domains/creator/studio-route-registry.ts",
+          "source": "apps/web/src/domains/creator/workspace/route-registry.ts",
           "line": 121,
           "symbol": "STUDIO_ROUTE_REGISTRY",
           "kind": "studio-alias",
@@ -1949,7 +1949,7 @@
           "pattern": "/creator-hub"
         },
         {
-          "source": "apps/web/src/domains/creator/studio-route-registry.ts",
+          "source": "apps/web/src/domains/creator/workspace/route-registry.ts",
           "line": 91,
           "symbol": "STUDIO_ROUTE_REGISTRY",
           "kind": "studio-alias",
@@ -5433,7 +5433,7 @@
           "pattern": "/motion-webtoon"
         },
         {
-          "source": "apps/web/src/domains/creator/studio-route-registry.ts",
+          "source": "apps/web/src/domains/creator/workspace/route-registry.ts",
           "line": 114,
           "symbol": "STUDIO_ROUTE_REGISTRY",
           "kind": "studio-alias",
@@ -5455,7 +5455,7 @@
           "pattern": "/music"
         },
         {
-          "source": "apps/web/src/domains/creator/studio-route-registry.ts",
+          "source": "apps/web/src/domains/creator/workspace/route-registry.ts",
           "line": 124,
           "symbol": "STUDIO_ROUTE_REGISTRY",
           "kind": "studio-alias",
@@ -6079,7 +6079,7 @@
           "pattern": "/publishing"
         },
         {
-          "source": "apps/web/src/domains/creator/studio-route-registry.ts",
+          "source": "apps/web/src/domains/creator/workspace/route-registry.ts",
           "line": 132,
           "symbol": "STUDIO_ROUTE_REGISTRY",
           "kind": "studio-alias",
@@ -6773,7 +6773,7 @@
           "pattern": "/shaper"
         },
         {
-          "source": "apps/web/src/domains/creator/studio-route-registry.ts",
+          "source": "apps/web/src/domains/creator/workspace/route-registry.ts",
           "line": 123,
           "symbol": "STUDIO_ROUTE_REGISTRY",
           "kind": "studio-alias",
@@ -6949,7 +6949,7 @@
           "pattern": "/story-lab"
         },
         {
-          "source": "apps/web/src/domains/creator/studio-route-registry.ts",
+          "source": "apps/web/src/domains/creator/workspace/route-registry.ts",
           "line": 128,
           "symbol": "STUDIO_ROUTE_REGISTRY",
           "kind": "studio-alias",
@@ -6971,7 +6971,7 @@
           "pattern": "/studio"
         },
         {
-          "source": "apps/web/src/domains/creator/studio-route-registry.ts",
+          "source": "apps/web/src/domains/creator/workspace/route-registry.ts",
           "line": 91,
           "symbol": "STUDIO_ROUTE_REGISTRY",
           "kind": "studio-registration",
@@ -7001,7 +7001,7 @@
           "pattern": "/studio/ai-lab"
         },
         {
-          "source": "apps/web/src/domains/creator/studio-route-registry.ts",
+          "source": "apps/web/src/domains/creator/workspace/route-registry.ts",
           "line": 103,
           "symbol": "STUDIO_ROUTE_REGISTRY",
           "kind": "studio-registration",
@@ -7023,7 +7023,7 @@
           "pattern": "/studio/ai-runtime"
         },
         {
-          "source": "apps/web/src/domains/creator/studio-route-registry.ts",
+          "source": "apps/web/src/domains/creator/workspace/route-registry.ts",
           "line": 104,
           "symbol": "STUDIO_ROUTE_REGISTRY",
           "kind": "studio-registration",
@@ -7045,7 +7045,7 @@
           "pattern": "/studio/ai-settings"
         },
         {
-          "source": "apps/web/src/domains/creator/studio-route-registry.ts",
+          "source": "apps/web/src/domains/creator/workspace/route-registry.ts",
           "line": 102,
           "symbol": "STUDIO_ROUTE_REGISTRY",
           "kind": "studio-registration",
@@ -7081,7 +7081,7 @@
           "pattern": "/studio/anchor-lab"
         },
         {
-          "source": "apps/web/src/domains/creator/studio-route-registry.ts",
+          "source": "apps/web/src/domains/creator/workspace/route-registry.ts",
           "line": 117,
           "symbol": "STUDIO_ROUTE_REGISTRY",
           "kind": "studio-registration",
@@ -7117,7 +7117,7 @@
           "pattern": "/studio/assets"
         },
         {
-          "source": "apps/web/src/domains/creator/studio-route-registry.ts",
+          "source": "apps/web/src/domains/creator/workspace/route-registry.ts",
           "line": 100,
           "symbol": "STUDIO_ROUTE_REGISTRY",
           "kind": "studio-registration",
@@ -7147,7 +7147,7 @@
           "pattern": "/studio/assets/3d"
         },
         {
-          "source": "apps/web/src/domains/creator/studio-route-registry.ts",
+          "source": "apps/web/src/domains/creator/workspace/route-registry.ts",
           "line": 125,
           "symbol": "STUDIO_ROUTE_REGISTRY",
           "kind": "studio-registration",
@@ -7169,7 +7169,7 @@
           "pattern": "/studio/assets/audio"
         },
         {
-          "source": "apps/web/src/domains/creator/studio-route-registry.ts",
+          "source": "apps/web/src/domains/creator/workspace/route-registry.ts",
           "line": 124,
           "symbol": "STUDIO_ROUTE_REGISTRY",
           "kind": "studio-registration",
@@ -7191,7 +7191,7 @@
           "pattern": "/studio/assets/brushes"
         },
         {
-          "source": "apps/web/src/domains/creator/studio-route-registry.ts",
+          "source": "apps/web/src/domains/creator/workspace/route-registry.ts",
           "line": 120,
           "symbol": "STUDIO_ROUTE_REGISTRY",
           "kind": "studio-registration",
@@ -7213,7 +7213,7 @@
           "pattern": "/studio/assets/brushes/new"
         },
         {
-          "source": "apps/web/src/domains/creator/studio-route-registry.ts",
+          "source": "apps/web/src/domains/creator/workspace/route-registry.ts",
           "line": 121,
           "symbol": "STUDIO_ROUTE_REGISTRY",
           "kind": "studio-registration",
@@ -7235,7 +7235,7 @@
           "pattern": "/studio/assets/brushes/:brushId/edit"
         },
         {
-          "source": "apps/web/src/domains/creator/studio-route-registry.ts",
+          "source": "apps/web/src/domains/creator/workspace/route-registry.ts",
           "line": 122,
           "symbol": "STUDIO_ROUTE_REGISTRY",
           "kind": "studio-registration",
@@ -7257,7 +7257,7 @@
           "pattern": "/studio/assets/characters/new"
         },
         {
-          "source": "apps/web/src/domains/creator/studio-route-registry.ts",
+          "source": "apps/web/src/domains/creator/workspace/route-registry.ts",
           "line": 123,
           "symbol": "STUDIO_ROUTE_REGISTRY",
           "kind": "studio-registration",
@@ -7307,7 +7307,7 @@
           "pattern": "/studio/brush-lab"
         },
         {
-          "source": "apps/web/src/domains/creator/studio-route-registry.ts",
+          "source": "apps/web/src/domains/creator/workspace/route-registry.ts",
           "line": 121,
           "symbol": "STUDIO_ROUTE_REGISTRY",
           "kind": "studio-alias",
@@ -7321,7 +7321,7 @@
       "usesPlaceholder": false,
       "sources": [
         {
-          "source": "apps/web/src/domains/creator/studio-route-registry.ts",
+          "source": "apps/web/src/domains/creator/workspace/route-registry.ts",
           "line": 120,
           "symbol": "STUDIO_ROUTE_REGISTRY",
           "kind": "studio-alias",
@@ -7379,7 +7379,7 @@
           "pattern": "/studio/character-convert"
         },
         {
-          "source": "apps/web/src/domains/creator/studio-route-registry.ts",
+          "source": "apps/web/src/domains/creator/workspace/route-registry.ts",
           "line": 105,
           "symbol": "STUDIO_ROUTE_REGISTRY",
           "kind": "studio-registration",
@@ -7485,7 +7485,7 @@
           "pattern": "/studio/draft/:draftId"
         },
         {
-          "source": "apps/web/src/domains/creator/studio-route-registry.ts",
+          "source": "apps/web/src/domains/creator/workspace/route-registry.ts",
           "line": 136,
           "symbol": "STUDIO_ROUTE_REGISTRY",
           "kind": "studio-registration",
@@ -7507,7 +7507,7 @@
           "pattern": "/studio/ecosystem"
         },
         {
-          "source": "apps/web/src/domains/creator/studio-route-registry.ts",
+          "source": "apps/web/src/domains/creator/workspace/route-registry.ts",
           "line": 106,
           "symbol": "STUDIO_ROUTE_REGISTRY",
           "kind": "studio-registration",
@@ -7529,7 +7529,7 @@
           "pattern": "/studio/ecosystem/viewer"
         },
         {
-          "source": "apps/web/src/domains/creator/studio-route-registry.ts",
+          "source": "apps/web/src/domains/creator/workspace/route-registry.ts",
           "line": 109,
           "symbol": "STUDIO_ROUTE_REGISTRY",
           "kind": "studio-registration",
@@ -7551,7 +7551,7 @@
           "pattern": "/studio/engines"
         },
         {
-          "source": "apps/web/src/domains/creator/studio-route-registry.ts",
+          "source": "apps/web/src/domains/creator/workspace/route-registry.ts",
           "line": 111,
           "symbol": "STUDIO_ROUTE_REGISTRY",
           "kind": "studio-registration",
@@ -7573,7 +7573,7 @@
           "pattern": "/studio/environment"
         },
         {
-          "source": "apps/web/src/domains/creator/studio-route-registry.ts",
+          "source": "apps/web/src/domains/creator/workspace/route-registry.ts",
           "line": 108,
           "symbol": "STUDIO_ROUTE_REGISTRY",
           "kind": "studio-registration",
@@ -7595,7 +7595,7 @@
           "pattern": "/studio/generate"
         },
         {
-          "source": "apps/web/src/domains/creator/studio-route-registry.ts",
+          "source": "apps/web/src/domains/creator/workspace/route-registry.ts",
           "line": 101,
           "symbol": "STUDIO_ROUTE_REGISTRY",
           "kind": "studio-registration",
@@ -7631,7 +7631,7 @@
           "pattern": "/studio/growth-ip"
         },
         {
-          "source": "apps/web/src/domains/creator/studio-route-registry.ts",
+          "source": "apps/web/src/domains/creator/workspace/route-registry.ts",
           "line": 107,
           "symbol": "STUDIO_ROUTE_REGISTRY",
           "kind": "studio-registration",
@@ -7653,7 +7653,7 @@
           "pattern": "/studio/immersive"
         },
         {
-          "source": "apps/web/src/domains/creator/studio-route-registry.ts",
+          "source": "apps/web/src/domains/creator/workspace/route-registry.ts",
           "line": 113,
           "symbol": "STUDIO_ROUTE_REGISTRY",
           "kind": "studio-registration",
@@ -7675,7 +7675,7 @@
           "pattern": "/studio/import"
         },
         {
-          "source": "apps/web/src/domains/creator/studio-route-registry.ts",
+          "source": "apps/web/src/domains/creator/workspace/route-registry.ts",
           "line": 97,
           "symbol": "STUDIO_ROUTE_REGISTRY",
           "kind": "studio-registration",
@@ -7697,7 +7697,7 @@
           "pattern": "/studio/jobs"
         },
         {
-          "source": "apps/web/src/domains/creator/studio-route-registry.ts",
+          "source": "apps/web/src/domains/creator/workspace/route-registry.ts",
           "line": 112,
           "symbol": "STUDIO_ROUTE_REGISTRY",
           "kind": "studio-registration",
@@ -7747,7 +7747,7 @@
           "pattern": "/studio/manual"
         },
         {
-          "source": "apps/web/src/domains/creator/studio-route-registry.ts",
+          "source": "apps/web/src/domains/creator/workspace/route-registry.ts",
           "line": 137,
           "symbol": "STUDIO_ROUTE_REGISTRY",
           "kind": "studio-registration",
@@ -7769,7 +7769,7 @@
           "pattern": "/studio/manual/:articleId"
         },
         {
-          "source": "apps/web/src/domains/creator/studio-route-registry.ts",
+          "source": "apps/web/src/domains/creator/workspace/route-registry.ts",
           "line": 138,
           "symbol": "STUDIO_ROUTE_REGISTRY",
           "kind": "studio-registration",
@@ -7791,7 +7791,7 @@
           "pattern": "/studio/motion-webtoon"
         },
         {
-          "source": "apps/web/src/domains/creator/studio-route-registry.ts",
+          "source": "apps/web/src/domains/creator/workspace/route-registry.ts",
           "line": 114,
           "symbol": "STUDIO_ROUTE_REGISTRY",
           "kind": "studio-registration",
@@ -7813,7 +7813,7 @@
           "pattern": "/studio/new"
         },
         {
-          "source": "apps/web/src/domains/creator/studio-route-registry.ts",
+          "source": "apps/web/src/domains/creator/workspace/route-registry.ts",
           "line": 96,
           "symbol": "STUDIO_ROUTE_REGISTRY",
           "kind": "studio-registration",
@@ -7835,7 +7835,7 @@
           "pattern": "/studio/p/:projectId"
         },
         {
-          "source": "apps/web/src/domains/creator/studio-route-registry.ts",
+          "source": "apps/web/src/domains/creator/workspace/route-registry.ts",
           "line": 126,
           "symbol": "STUDIO_ROUTE_REGISTRY",
           "kind": "studio-registration",
@@ -7857,7 +7857,7 @@
           "pattern": "/studio/p/:projectId/assets"
         },
         {
-          "source": "apps/web/src/domains/creator/studio-route-registry.ts",
+          "source": "apps/web/src/domains/creator/workspace/route-registry.ts",
           "line": 130,
           "symbol": "STUDIO_ROUTE_REGISTRY",
           "kind": "studio-registration",
@@ -7879,7 +7879,7 @@
           "pattern": "/studio/p/:projectId/d/:documentId"
         },
         {
-          "source": "apps/web/src/domains/creator/studio-route-registry.ts",
+          "source": "apps/web/src/domains/creator/workspace/route-registry.ts",
           "line": 135,
           "symbol": "STUDIO_ROUTE_REGISTRY",
           "kind": "studio-registration",
@@ -7901,7 +7901,7 @@
           "pattern": "/studio/p/:projectId/export"
         },
         {
-          "source": "apps/web/src/domains/creator/studio-route-registry.ts",
+          "source": "apps/web/src/domains/creator/workspace/route-registry.ts",
           "line": 132,
           "symbol": "STUDIO_ROUTE_REGISTRY",
           "kind": "studio-registration",
@@ -7923,7 +7923,7 @@
           "pattern": "/studio/p/:projectId/overview"
         },
         {
-          "source": "apps/web/src/domains/creator/studio-route-registry.ts",
+          "source": "apps/web/src/domains/creator/workspace/route-registry.ts",
           "line": 127,
           "symbol": "STUDIO_ROUTE_REGISTRY",
           "kind": "studio-registration",
@@ -7945,7 +7945,7 @@
           "pattern": "/studio/p/:projectId/production"
         },
         {
-          "source": "apps/web/src/domains/creator/studio-route-registry.ts",
+          "source": "apps/web/src/domains/creator/workspace/route-registry.ts",
           "line": 129,
           "symbol": "STUDIO_ROUTE_REGISTRY",
           "kind": "studio-registration",
@@ -7967,7 +7967,7 @@
           "pattern": "/studio/p/:projectId/review"
         },
         {
-          "source": "apps/web/src/domains/creator/studio-route-registry.ts",
+          "source": "apps/web/src/domains/creator/workspace/route-registry.ts",
           "line": 131,
           "symbol": "STUDIO_ROUTE_REGISTRY",
           "kind": "studio-registration",
@@ -7989,7 +7989,7 @@
           "pattern": "/studio/p/:projectId/settings"
         },
         {
-          "source": "apps/web/src/domains/creator/studio-route-registry.ts",
+          "source": "apps/web/src/domains/creator/workspace/route-registry.ts",
           "line": 133,
           "symbol": "STUDIO_ROUTE_REGISTRY",
           "kind": "studio-registration",
@@ -8011,7 +8011,7 @@
           "pattern": "/studio/p/:projectId/space"
         },
         {
-          "source": "apps/web/src/domains/creator/studio-route-registry.ts",
+          "source": "apps/web/src/domains/creator/workspace/route-registry.ts",
           "line": 134,
           "symbol": "STUDIO_ROUTE_REGISTRY",
           "kind": "studio-registration",
@@ -8033,7 +8033,7 @@
           "pattern": "/studio/p/:projectId/story"
         },
         {
-          "source": "apps/web/src/domains/creator/studio-route-registry.ts",
+          "source": "apps/web/src/domains/creator/workspace/route-registry.ts",
           "line": 128,
           "symbol": "STUDIO_ROUTE_REGISTRY",
           "kind": "studio-registration",
@@ -8055,7 +8055,7 @@
           "pattern": "/studio/pdf-workbench"
         },
         {
-          "source": "apps/web/src/domains/creator/studio-route-registry.ts",
+          "source": "apps/web/src/domains/creator/workspace/route-registry.ts",
           "line": 116,
           "symbol": "STUDIO_ROUTE_REGISTRY",
           "kind": "studio-registration",
@@ -8077,7 +8077,7 @@
           "pattern": "/studio/poser"
         },
         {
-          "source": "apps/web/src/domains/creator/studio-route-registry.ts",
+          "source": "apps/web/src/domains/creator/workspace/route-registry.ts",
           "line": 115,
           "symbol": "STUDIO_ROUTE_REGISTRY",
           "kind": "studio-registration",
@@ -8149,7 +8149,7 @@
           "pattern": "/studio/recovery"
         },
         {
-          "source": "apps/web/src/domains/creator/studio-route-registry.ts",
+          "source": "apps/web/src/domains/creator/workspace/route-registry.ts",
           "line": 118,
           "symbol": "STUDIO_ROUTE_REGISTRY",
           "kind": "studio-registration",
@@ -8409,7 +8409,7 @@
           "pattern": "/studio/space"
         },
         {
-          "source": "apps/web/src/domains/creator/studio-route-registry.ts",
+          "source": "apps/web/src/domains/creator/workspace/route-registry.ts",
           "line": 92,
           "symbol": "STUDIO_ROUTE_REGISTRY",
           "kind": "studio-registration",
@@ -8423,7 +8423,7 @@
       "usesPlaceholder": false,
       "sources": [
         {
-          "source": "apps/web/src/domains/creator/studio-route-registry.ts",
+          "source": "apps/web/src/domains/creator/workspace/route-registry.ts",
           "line": 128,
           "symbol": "STUDIO_ROUTE_REGISTRY",
           "kind": "studio-alias",
@@ -8453,7 +8453,7 @@
           "pattern": "/studio/support"
         },
         {
-          "source": "apps/web/src/domains/creator/studio-route-registry.ts",
+          "source": "apps/web/src/domains/creator/workspace/route-registry.ts",
           "line": 93,
           "symbol": "STUDIO_ROUTE_REGISTRY",
           "kind": "studio-registration",
@@ -8475,7 +8475,7 @@
           "pattern": "/studio/templates"
         },
         {
-          "source": "apps/web/src/domains/creator/studio-route-registry.ts",
+          "source": "apps/web/src/domains/creator/workspace/route-registry.ts",
           "line": 98,
           "symbol": "STUDIO_ROUTE_REGISTRY",
           "kind": "studio-registration",
@@ -8497,7 +8497,7 @@
           "pattern": "/studio/toolchain"
         },
         {
-          "source": "apps/web/src/domains/creator/studio-route-registry.ts",
+          "source": "apps/web/src/domains/creator/workspace/route-registry.ts",
           "line": 110,
           "symbol": "STUDIO_ROUTE_REGISTRY",
           "kind": "studio-registration",
@@ -8519,7 +8519,7 @@
           "pattern": "/studio/trash"
         },
         {
-          "source": "apps/web/src/domains/creator/studio-route-registry.ts",
+          "source": "apps/web/src/domains/creator/workspace/route-registry.ts",
           "line": 119,
           "symbol": "STUDIO_ROUTE_REGISTRY",
           "kind": "studio-registration",

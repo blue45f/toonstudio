@@ -40,7 +40,7 @@
 import { characterSheetView } from "../planning/studio-character-profile";
 
 import type { StudioStoryBibleNarrative } from "../planning/studio-character-profile";
-import type { StudioStoryBible } from "../studio-story-bible";
+import type { StudioStoryBible } from "../planning/story-bible";
 
 // ── §1. 상한과 타입 ──────────────────────────────────────────────────────────
 

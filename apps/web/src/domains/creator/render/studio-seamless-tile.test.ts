@@ -11,7 +11,7 @@ import {
   makeTileSeamless,
   seamVisibilityScore,
   type SeamlessTileImage,
-} from "../studio-seamless-tile";
+} from "../workspace/seamless-tile";
 
 // 합성 타일 팩토리 — 픽셀 함수로 RGBA 버퍼를 결정적으로 채운다.
 function makeTile(

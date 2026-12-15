@@ -9,7 +9,7 @@ import {
   sampleKineticParticlesAtTime,
   validateKineticEffectInstance,
   type KineticEffectInstance,
-} from "../studio-kinetic-effect-graph";
+} from "../workspace/kinetic-effect-graph";
 
 describe("Studio Kinetic Effect Graph", () => {
   const rainEffect: KineticEffectInstance = {

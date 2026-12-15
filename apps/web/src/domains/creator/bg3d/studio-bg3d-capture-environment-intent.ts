@@ -1,5 +1,5 @@
 import { parseStudioBg3dSectionPlanes, type StudioBg3dSectionPlane } from "../contracts/studio-bg3d-section-planes";
-import { getSkyPreset, normalizePanoramaRotationDegrees } from "../studio-background-3d-sky";
+import { getSkyPreset, normalizePanoramaRotationDegrees } from "../workspace/background-3d-sky";
 import { normalizeStudioBg3dEnvironmentSettings } from "./studio-bg3d-hdri-environment";
 import { getStudioBg3dHdriEnvironmentAsset, isStudioBg3dHdriEnvironmentAssetId, resolveStudioBg3dHdriEnvironmentLocalUrl } from "./studio-bg3d-hdri-environment-assets";
 import type { StudioBg3dEnvironmentSettings } from "./studio-bg3d-hdri-environment";

@@ -3,7 +3,7 @@ import { studioFilterLaneProviderId } from "./filter/studio-filter-island-plan";
 import {
   getStudioTournamentRuntime,
   type StudioRendererTournamentRuntime,
-} from "./studio-renderer-tournament-runtime";
+} from "./render/renderer-tournament-runtime";
 
 import type { WinnerCacheEntry } from "@toonstudio/studio-engine-registry";
 

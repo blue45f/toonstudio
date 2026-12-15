@@ -29,7 +29,7 @@ import {
 } from "react";
 
 import type { AdminRouteIconId } from "../router/admin-route-manifest";
-import "../shell/admin-visual-v2.css";
+import "../shell/admin-visual.css";
 
 import { useT } from "@/shared/lib/i18n";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";

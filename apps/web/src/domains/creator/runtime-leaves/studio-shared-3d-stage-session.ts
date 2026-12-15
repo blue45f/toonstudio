@@ -8,10 +8,10 @@ import {
   type StudioShared3dCharacterInput,
   type StudioShared3dCharacterSource,
   type StudioShared3dSceneSession,
-} from "../studio-shared-3d-scene-bridge";
-import { findStudioShared3dStageEntryByBundleId } from "../studio-shared-3d-stage-collection";
+} from "../workspace/shared-3d-scene-bridge";
+import { findStudioShared3dStageEntryByBundleId } from "../workspace/shared-3d-stage-collection";
 
-import type { StudioShared3dStageElementSource } from "../studio-shared-3d-stage-document";
+import type { StudioShared3dStageElementSource } from "../workspace/shared-3d-stage-document";
 
 /** 기존 구도는 고정하고 새 인물만 옆으로 옮긴다. 단위는 미터다. */
 function availablePlacement(added: StudioShared3dCharacterSource, cast: readonly StudioShared3dCharacterSource[]) {

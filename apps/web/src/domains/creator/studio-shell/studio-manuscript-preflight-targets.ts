@@ -1,10 +1,10 @@
 import { SERIAL_STUDIO_BUBBLE_FONTS } from "../lettering/bubble-preset-editor-engine";
-import type { StudioExportFindingLocation } from "../studio-export-preflight";
+import type { StudioExportFindingLocation } from "../export/export-preflight";
 import type {
   StudioExportCutBounds,
   StudioExportPageElementIssueFact,
   StudioManuscriptExportFacts,
-} from "../studio-project-export-snapshot";
+} from "../project/project-export-snapshot";
 
 const STANDARD_AVAILABLE_FONT_FAMILIES: readonly string[] = [
   "pretendard",

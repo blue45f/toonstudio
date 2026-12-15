@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { matchesStudioRailToolQuery } from "../studio-rail-tool-search";
+import { matchesStudioRailToolQuery } from "../inspector/rail-tool-search";
 
 describe("tool search aliases", () => {
   it.each([["eyedropper", "스포이드"], ["eyedropper", "Color Picker"], ["hand", "팬"],

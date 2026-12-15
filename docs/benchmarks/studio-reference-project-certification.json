@@ -18,15 +18,15 @@
           "id": "project-start",
           "label": "Project and first document creation",
           "evidence": [
-            "apps/web/src/domains/creator/studio-project-creation.test.ts"
+            "apps/web/src/domains/creator/project/project-creation.test.ts"
           ]
         },
         {
           "id": "durable-resume",
           "label": "Autosave, close and durable project archive recovery",
           "evidence": [
-            "apps/web/src/domains/creator/studio-page-autosave-runtime.test.ts",
-            "apps/web/src/domains/creator/studio-workflow/studio-project-archive-v3.test.ts"
+            "apps/web/src/domains/creator/project/page-autosave-runtime.test.ts",
+            "apps/web/src/domains/creator/workflow-automation/studio-project-archive.test.ts"
           ]
         },
         {
@@ -69,7 +69,7 @@
           "id": "review-resolution",
           "label": "Review requests resolve against a fixed revision",
           "evidence": [
-            "apps/web/src/domains/creator/studio-workflow/studio-review-workflow.test.ts"
+            "apps/web/src/domains/creator/workflow-automation/studio-review-workflow.test.ts"
           ]
         },
         {
@@ -111,7 +111,7 @@
           "id": "clip-selection-roundtrip",
           "label": "CLIP selection and edit round-trip",
           "evidence": [
-            "apps/web/src/domains/creator/studio-clip-selection-roundtrip.test.ts"
+            "apps/web/src/domains/creator/workspace/clip-selection-roundtrip.test.ts"
           ]
         },
         {
@@ -139,7 +139,7 @@
           "id": "project-archive",
           "label": "Linked 3D pass survives project archive and restore",
           "evidence": [
-            "apps/web/src/domains/creator/scene3d/studio-linked-3d-pass-project-archive.test.ts"
+            "apps/web/src/domains/creator/scene-3d/core-runtime/studio-linked-3d-pass-project-archive.test.ts"
           ]
         },
         {

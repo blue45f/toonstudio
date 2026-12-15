@@ -64,7 +64,7 @@ import {
   type StudioMannequinBalanceReport,
   type StudioMannequinGuideVisibility,
   type StudioMannequinJointLockMap,
-} from "./studio-mannequin-pro-kinematics";
+} from "./studio-mannequin-kinematics";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { cn } from "@/shared/lib/utils";

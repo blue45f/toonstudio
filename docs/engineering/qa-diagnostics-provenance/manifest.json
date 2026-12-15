@@ -2,7 +2,7 @@
   "schema": 1,
   "files": [
     {
-      "canonical": "scripts/verify-studio-character-shaper.mts",
+      "canonical": "scripts/verify-studio-character-sculpt.mts",
       "original": "scripts/verify-studio-character-shaper-investigate.mts",
       "baseSha": "d823079b2f3d9daa0fc5c241e09d64f533ee8ea0",
       "baseSha256": "194f70bc4b9ac90a842c693f9155e36384b5aa80828daa6fcc538336834faecd",

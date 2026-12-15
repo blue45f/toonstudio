@@ -2,7 +2,7 @@ import { ArrowLeft } from "lucide-react";
 import { lazy, Suspense, useEffectEvent, useLayoutEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 
-import { activateStudioModalSheet } from "../useStudioModalSheet";
+import { activateStudioModalSheet } from "../workspace/useStudioModalSheet";
 
 import { StudioHybridDccHeading } from "./StudioHybridDccHeading";
 

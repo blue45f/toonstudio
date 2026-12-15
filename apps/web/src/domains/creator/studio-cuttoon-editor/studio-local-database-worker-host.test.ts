@@ -3,14 +3,14 @@ import { describe, expect, it, vi } from "vitest";
 import {
   attachStudioLocalDatabaseWorkerHost,
   type StudioLocalDatabaseWorkerScopeLike,
-} from "../studio-local-database-worker-host";
+} from "../workspace/local-database-worker-host";
 import {
   STUDIO_LOCAL_DATABASE_WORKER_PROTOCOL_VERSION,
   type StudioLocalDatabaseWorkerRequest,
   type StudioLocalDatabaseWorkerResponse,
-} from "../studio-local-database-worker-protocol";
+} from "../workspace/local-database-worker-protocol";
 
-import type { StudioLocalDatabaseWorkerDatabase } from "../studio-local-database-worker-database";
+import type { StudioLocalDatabaseWorkerDatabase } from "../workspace/local-database-worker-database";
 
 class FakeScope implements StudioLocalDatabaseWorkerScopeLike {
   readonly responses: StudioLocalDatabaseWorkerResponse[] = [];
@@ -134,7 +134,7 @@ describe("Studio local database Worker host", () => {
       }))
       .mockResolvedValueOnce(structuralDatabase({ kvGet: recoveredGet, close }));
     const lockedWipe = vi.spyOn(
-      await import("../studio-local-database"),
+      await import("../workspace/local-database"),
       "wipeStudioSqliteOpfsDirectory",
     ).mockRejectedValue(
       new DOMException(

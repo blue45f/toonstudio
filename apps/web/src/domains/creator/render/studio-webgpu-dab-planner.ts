@@ -1,5 +1,5 @@
 import { isStudioInkPressureModel, resolveStudioInkPressure, studioInkUsesResidualDabSpacing } from "../brush/studio-ink-pressure-model";
-import { advanceStudioResidualInk, planStudioCausalInkDabs, startStudioResidualInk } from "../studio-causal-ink";
+import { advanceStudioResidualInk, planStudioCausalInkDabs, startStudioResidualInk } from "../workspace/causal-ink";
 
 import { parseStudioGpuColor } from "./studio-webgpu-color";
 import {

@@ -368,7 +368,7 @@ describe("V12 vertical text quality evidence contract", () => {
       readFile(join(ROOT, "tests/benchmarks/harness/text-vertical-quality.ts"), "utf8"),
       readFile(join(ROOT, "tests/benchmarks/harness/text-vertical-quality-browser.ts"), "utf8"),
       readFile(join(ROOT, "apps/web/src/domains/creator/StudioKonvaTextNodes.tsx"), "utf8"),
-      readFile(join(ROOT, "apps/web/src/domains/creator/StudioKonvaBubbleNode.tsx"), "utf8"),
+      readFile(join(ROOT, "apps/web/src/domains/creator/workspace/StudioKonvaBubbleNode.tsx"), "utf8"),
       readFile(join(ROOT, "apps/web/src/domains/creator/export/studio-svg-export.ts"), "utf8"),
       readFile(join(ROOT, "apps/web/src/domains/creator/export/studio-svg-text-block.ts"), "utf8"),
       readFile(join(ROOT, "apps/web/src/domains/creator/studio-vertical-text.ts"), "utf8"),

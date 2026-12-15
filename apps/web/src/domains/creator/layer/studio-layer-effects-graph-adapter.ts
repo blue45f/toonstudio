@@ -8,7 +8,7 @@ import {
   type StudioEffectGraphRenderPlan,
   type StudioLiveEffectKind,
 } from "../filter/studio-adjustment-effect-graph";
-import { studioDeterministicContentId } from "../studio-deterministic-serialization";
+import { studioDeterministicContentId } from "../workspace/deterministic-serialization";
 import type {
   StudioLayerEffect,
   StudioLayerEffectsStack,

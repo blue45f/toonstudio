@@ -7,7 +7,7 @@ import { renderExpandedExportPanel } from "./StudioExportMenuPanel.test-helpers"
 import { PROMO_DOCUMENT_CUTS_MAX } from "../promo/promo-handoff-contract";
 import { parsePromoDocumentCutBundle } from "../promo/promo-document-cuts";
 import { parsePromoTranslationBundle } from "../promo/promo-translation-drafts";
-import { DEFAULT_WATERMARK } from "../studio-watermark";
+import { DEFAULT_WATERMARK } from "../publishing/watermark";
 import { resetStudioExportGeometryDraft } from "./studio-export-geometry-draft";
 import { StudioEnhancedExportMenuPanel } from "./StudioEnhancedExportMenuPanel";
 import { StudioPromoHandoffSection, type StudioPromoHandoffSectionProps } from "./StudioPromoHandoffSection";

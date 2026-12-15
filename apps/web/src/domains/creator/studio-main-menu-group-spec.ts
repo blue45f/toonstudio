@@ -15,17 +15,17 @@
  * Audit that ordered the regroup: `docs/rewrite/ux-audit-v5.md` §2.7, §4 Wave C.
  */
 import { STUDIO_MENU_FILTER_GROUP_SPEC } from "./filter/studio-main-menu-group-spec-filter";
-import { STUDIO_MENU_HELP_GROUP_SPEC } from "./studio-main-menu-group-spec-help";
-import { gap, has, ours, part } from "./studio-main-menu-group-spec-model";
+import { STUDIO_MENU_HELP_GROUP_SPEC } from "./workspace/main-menu-group-spec-help";
+import { gap, has, ours, part } from "./workspace/main-menu-group-spec-model";
 
-import type { StudioMenuGroupSpec } from "./studio-main-menu-group-spec-model";
+import type { StudioMenuGroupSpec } from "./workspace/main-menu-group-spec-model";
 
 export type {
   StudioMenuGroupSpec,
   StudioMenuSpecCoverage,
   StudioMenuSpecExtra,
   StudioMenuSpecRow,
-} from "./studio-main-menu-group-spec-model";
+} from "./workspace/main-menu-group-spec-model";
 
 export const STUDIO_MENU_GROUP_SPEC: readonly StudioMenuGroupSpec[] = Object.freeze([
   {

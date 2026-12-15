@@ -42,7 +42,7 @@ export function StudioBgRemoveButton({
           // General-subject segmentation (U-2-Netp over ONNX Runtime Web) is a
           // separate lazy graph from the MediaPipe person route: the runtime,
           // its WASM assets, and the model load only on this explicit action.
-          const { removeBackgroundWithGeneralSubject } = await import("./studio-onnx-foreground");
+          const { removeBackgroundWithGeneralSubject } = await import("./wasm64/onnx-foreground");
           const result = await removeBackgroundWithGeneralSubject(src);
           onResult(result);
           return;
@@ -55,7 +55,7 @@ export function StudioBgRemoveButton({
       }
       // Foreground segmentation is an explicit secondary action. Keep its validation,
       // MediaPipe arbiter, WASM asset resolver, and pixel compositor out of Studio startup.
-      const { removeBackground } = await import("./studio-bg-remove");
+      const { removeBackground } = await import("./workspace/bg-remove");
       const result = await removeBackground(src);
       onResult(result);
     } catch (e) {

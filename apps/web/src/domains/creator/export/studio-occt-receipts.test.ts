@@ -9,7 +9,7 @@ import {
   studioOcctTopologyReceiptMatchesMesh,
   validateStudioOcctBodyReceipt,
   type StudioOcctMassProperties,
-} from "../studio-occt-wasm-facade";
+} from "../scene-3d/occt-wasm-facade";
 
 function massProperties(
   volume: number,

@@ -20,7 +20,7 @@ import {
 } from "../render/studio-webgpu-zero-copy-pack";
 import { sampleInverseBilinearRgba } from "./studio-corner-pin-transform";
 
-import type { StudioImageDataLike } from "../studio-filters";
+import type { StudioImageDataLike } from "../filter/filters";
 
 export const RASTER_MESH_GRID_MIN = 2;
 /**

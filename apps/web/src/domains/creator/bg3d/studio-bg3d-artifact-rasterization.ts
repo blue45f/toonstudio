@@ -4,7 +4,7 @@ import {
   type StudioBg3dArtifactKind,
   type StudioBg3dCaptureArtifactV2,
   type StudioBg3dStableIdLegendEntry,
-} from "./studio-bg3d-artifact-capture-v2";
+} from "./studio-bg3d-artifact-capture";
 
 export type StudioBg3dArtifactRasterEncoding =
   | "beauty-rgba8-srgb"

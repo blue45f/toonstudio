@@ -4,9 +4,9 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { DrawEl } from "../studio-element-model";
-import { resetStudioRejectedStrokeRecovery } from "../studio-rejected-stroke-recovery";
+import { resetStudioRejectedStrokeRecovery } from "../workspace/rejected-stroke-recovery";
 import { resetStudioReliabilityStatus } from "../studio-reliability-status-store";
-import { disposeStudioSafeModeRuntime } from "../studio-safe-mode-runtime";
+import { disposeStudioSafeModeRuntime } from "../workspace/safe-mode-runtime";
 import { resetStudioStrokeFocusActivityForTests } from "../studio-stroke-focus-activity";
 import { StudioReliabilityStatusRail } from "../StudioReliabilityStatusRail";
 import { resetStudioDrawingStabilityTelemetryForTests } from "./studio-cuttoon-drawing-stability-telemetry";

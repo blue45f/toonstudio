@@ -6,7 +6,7 @@ import { useSearchParams } from "react-router-dom";
 import { buildChallengesScheduleCsv } from "./challenges/challenge-schedule-csv";
 import { WorkGridSkeleton } from "./creator-community-ui";
 import { buildStudioHref } from "./creator-studio-links";
-import { ChallengeSparkRemixBar } from "./fresh-ideas/ChallengeSparkRemixBar";
+import { ChallengeSparkRemixBar } from "./editorial-remix/pacing/ChallengeSparkRemixBar";
 import { StudioPageIntro } from "./page-intro/StudioPageIntro";
 import {
   buildThreeCutStoryboardSeedPacket,
@@ -16,7 +16,7 @@ import {
   stagePendingStudioScriptSeed,
   type SparkToFreshIdeasHandoffPacket,
   type StoryboardCutCountOption,
-} from "./public/fresh-ideas-bridges";
+} from "./public/editorial-remix-bridges";
 import { SHOWCASE_HOME_PATH, showcaseChallengeHref } from "./publishing/showcase-links";
 import { ShowcaseRail } from "./publishing/ShowcaseRail";
 import {

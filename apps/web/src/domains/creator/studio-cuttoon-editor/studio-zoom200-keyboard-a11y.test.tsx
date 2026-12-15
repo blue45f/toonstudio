@@ -6,9 +6,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useI18n } from "@/shared/lib/i18n";
 
-import { createStudioSaveSyncSignalStore } from "../studio-save-sync-signals";
-import { planStudioToolHintPosition } from "../studio-tool-hint-position";
-import { StudioWorkspaceNavigator } from "../StudioWorkspaceNavigator";
+import { createStudioSaveSyncSignalStore } from "../workspace/save-sync-signals";
+import { planStudioToolHintPosition } from "../inspector/tool-hint-position";
+import { StudioWorkspaceNavigator } from "../project/StudioWorkspaceNavigator";
 
 import {
   StudioDrawingClarityCoreTools,

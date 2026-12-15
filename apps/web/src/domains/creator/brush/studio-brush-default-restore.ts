@@ -1,4 +1,4 @@
-import { BRUSH_PRESETS } from "../studio-brush";
+import { BRUSH_PRESETS } from "./brush";
 
 import {
   normalizeStudioBrushDynamicsSettings,

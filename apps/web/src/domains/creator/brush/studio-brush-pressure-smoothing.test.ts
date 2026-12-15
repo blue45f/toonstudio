@@ -11,7 +11,7 @@ import {
   appendStudioCausalDynamicBrushDepositsV2,
   beginStudioCausalDynamicBrushDepositV2,
   planStudioCausalDynamicBrushDepositsV2,
-} from "../studio-causal-dynamic-brush-deposit-v2";
+} from "../workspace/causal-dynamic-brush-deposit";
 import {
   normalizeStudioBrushDynamicsSettings,
   planStudioDynamicBrush,

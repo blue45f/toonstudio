@@ -4,10 +4,10 @@ import { Boxes, Camera, CircleDashed, Cone, Cylinder, Globe, Hexagon, LayoutTemp
 
 import type { StudioBg3dAiMethodReferenceCapture } from "../scene-3d/studio-3d-ai-reference-handoff";
 import type { StudioBackground3DInsertResult } from "../scene-3d/studio-3d-insert-contract";
-import type { StudioBg3dThreeJointDescriptor, StudioBg3dThreeMorphDescriptor } from "../studio-background-3d-model";
+import type { StudioBg3dThreeJointDescriptor, StudioBg3dThreeMorphDescriptor } from "../workspace/background-3d-model";
 import type { BgPrimitiveKind } from "../studio-background-3d-primitives";
-import type { StudioShared3dSceneSession } from "../studio-shared-3d-scene-bridge";
-import type { StudioShared3dStageResolution } from "../studio-shared-3d-stage-document";
+import type { StudioShared3dSceneSession } from "../workspace/shared-3d-scene-bridge";
+import type { StudioShared3dStageResolution } from "../workspace/shared-3d-stage-document";
 import type { StudioToolHintSpec } from "../studio-tool-hints";
 import type { StudioBg3dCaptureAdapter } from "./studio-bg3d-capture-adapter";
 import type { StudioBg3dPhysicsWorld, StudioBg3dPhysicsTransformSample } from "./studio-bg3d-physics";
@@ -45,7 +45,7 @@ export interface StudioBackground3DProps {
   sharedSceneSession?: StudioShared3dSceneSession;
   cutTeamDocument?: boolean;
   cutWorkId?: string;
-  cutWorkResources?: import("../scene3d/studio-team-vrm-cut-assets").StudioTeamVrmCutResources;
+  cutWorkResources?: import("../scene-3d/core-runtime/studio-team-vrm-cut-assets").StudioTeamVrmCutResources;
   cutDocumentKey?: string;
   /** Page-persistent association state for the exact LT bundle being edited. */
   sharedStageResolution?: StudioShared3dStageResolution;

@@ -1,10 +1,10 @@
 import { STUDIO_LEGACY_PIGMENT_ARCHIVE_ELEMENT_EXTENSION_KEYS } from "@toonstudio/contracts/studio-legacy-pigment-archive";
 import { describe, expect, it } from "vitest";
-import { createBrushStudioV6Program } from "../brush-lab/brush-studio-v6-engine";
-import { createBrushStudioV6MaterialReceipt } from "../brush-lab/brush-studio-v6-material-receipt";
-import { parseStudioProjectFile, serializeStudioProjectFile } from "../studio-project-file";
-import { buildStudioProjectDocumentSaveArtifact, parseStudioProjectDocument } from "../studio-project-document";
-import { buildStudioProjectArchive, importStudioProjectArchive } from "../studio-project-archive";
+import { createBrushStudioV6Program } from "../brush/stroke-sandbox/brush-studio-engine";
+import { createBrushStudioV6MaterialReceipt } from "../brush/stroke-sandbox/brush-studio-material-receipt";
+import { parseStudioProjectFile, serializeStudioProjectFile } from "../project/project-file";
+import { buildStudioProjectDocumentSaveArtifact, parseStudioProjectDocument } from "../project/project-document";
+import { buildStudioProjectArchive, importStudioProjectArchive } from "../project/project-archive";
 import { assertStudioAutosaveReaderSupported, parseStudioAutosave, serializeStudioAutosave, serializeStudioAutosaveBackup, type StudioAutosavePayload } from "../studio-autosave";
 import { hasStudioSixPassBundleProjectContent } from "../studio-project-version";
 import { minimumStudioProjectFileVersion } from "../save-first/studio-project-reader-version";

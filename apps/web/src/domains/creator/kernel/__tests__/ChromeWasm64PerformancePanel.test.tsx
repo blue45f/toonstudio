@@ -6,7 +6,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { afterEach, describe, expect, it } from "vitest";
 
 import { ChromeWasm64PerformancePanel } from "../ChromeWasm64PerformancePanel";
-import type { ChromeNextGenProbeEnv } from "../chrome-nextgen-platform-accelerator";
+import type { ChromeNextGenProbeEnv } from "../chrome-modern-platform-accelerator";
 import { WASM_MEMORY64_LIMITS_FLAG } from "../wasm64-raster-binary-builder";
 
 afterEach(cleanup);
@@ -133,7 +133,7 @@ describe("ChromeWasm64PerformancePanel", () => {
     const css = readFileSync(
       resolve(
         process.cwd(),
-        "apps/web/src/domains/creator/kernel/chrome-nextgen-wasm64-panel.css",
+        "apps/web/src/domains/creator/kernel/chrome-modern-wasm64-panel.css",
       ),
       "utf8",
     );

@@ -187,7 +187,7 @@ export const BENCHMARK_BRUSHES_DATASET: BenchmarkDataset = {
       ),
       evidencePaths: [
         "apps/web/src/domains/creator/brush/studio-pencil-alias-passes.ts",
-        "apps/web/src/domains/creator/brush/studio-dry-media-anisotropic-grain-v1.ts",
+        "apps/web/src/domains/creator/brush/studio-dry-media-anisotropic-grain.ts",
       ],
       honestLimit: t(
         "iPad Apple Pencil 호버·기울기 응답 속도는 네이티브 Metal 기반 Procreate가 여전히 가장 매끄럽습니다.",
@@ -220,7 +220,7 @@ export const BENCHMARK_BRUSHES_DATASET: BenchmarkDataset = {
       evidencePaths: [
         "apps/web/src/domains/creator/brush/studio-brush-inout-taper.ts",
         "apps/web/src/domains/creator/brush/studio-ink-pressure-model.ts",
-        "apps/web/src/domains/creator/brush/studio-stroke-curve-resampler-v2.ts",
+        "apps/web/src/domains/creator/brush/studio-stroke-curve-resampler.ts",
       ],
       honestLimit: t(
         "600dpi 대형 인쇄 원고에서 초고속 120Hz 필기 지연은 네이티브 데스크톱 CSP가 유리합니다.",
@@ -283,9 +283,9 @@ export const BENCHMARK_BRUSHES_DATASET: BenchmarkDataset = {
         "Runs identical math across WGSL Compute and CPU fallback for pigment advection, capillary spread and wet-edge bloom.",
       ),
       evidencePaths: [
-        "apps/web/src/domains/creator/imaging-pro/studio-fluid-watercolor-sim.ts",
-        "apps/web/src/domains/creator/imaging-pro/studio-fluid-watercolor-wgsl.ts",
-        "apps/web/src/domains/creator/brush/studio-wet-edge-bloom-v1.ts",
+        "apps/web/src/domains/creator/raster-imaging/studio-fluid-watercolor-sim.ts",
+        "apps/web/src/domains/creator/raster-imaging/studio-fluid-watercolor-wgsl.ts",
+        "apps/web/src/domains/creator/brush/studio-wet-edge-bloom.ts",
       ],
       honestLimit: t(
         "실시간 캔버스 기울이기 중력 흐름(Tilt-to-drip)과 초고해상도 대형 수채지 장시간 건조 시뮬은 Rebelle 7이 앞섭니다.",
@@ -317,7 +317,7 @@ export const BENCHMARK_BRUSHES_DATASET: BenchmarkDataset = {
       ),
       evidencePaths: [
         "apps/web/src/domains/creator/render/studio-webgpu-km7-spectral-core.ts",
-        "apps/web/src/domains/creator/brush-lab/brush-studio-v6-recipe-catalog-km7-spectral.ts",
+        "apps/web/src/domains/creator/brush/stroke-sandbox/brush-studio-recipe-catalog-km7-spectral.ts",
         "apps/web/src/domains/creator/brush/wet-paper/studio-wet-paper-lbm-wgsl.ts",
       ],
       honestLimit: t(
@@ -351,7 +351,7 @@ export const BENCHMARK_BRUSHES_DATASET: BenchmarkDataset = {
       evidencePaths: [
         "apps/web/src/domains/creator/brush/studio-oil-impasto-ridge-segment.ts",
         "apps/web/src/domains/creator/brush/studio-oil-ribbon-impasto-relief.ts",
-        "apps/web/src/domains/creator/studio-impasto-relief-shading-v1.ts",
+        "apps/web/src/domains/creator/brush/impasto-relief-shading.ts",
       ],
       honestLimit: t(
         "4K 이상 캔버스에서 전체 레이어 전역 조명 방향 실시간 회전과 나이프 혼합 질감은 Rebelle 7 네이티브가 앞섭니다.",
@@ -382,8 +382,8 @@ export const BENCHMARK_BRUSHES_DATASET: BenchmarkDataset = {
         "Pairs paper substrate recipes with texture combine modes for light ridge catch and heavy opaque buildup.",
       ),
       evidencePaths: [
-        "apps/web/src/domains/creator/brush/studio-paper-substrate-recipe-v1.ts",
-        "apps/web/src/domains/creator/brush/studio-brush-texture-combine-v1.ts",
+        "apps/web/src/domains/creator/brush/studio-paper-substrate-recipe.ts",
+        "apps/web/src/domains/creator/brush/studio-brush-texture-combine.ts",
       ],
       honestLimit: t(
         "파스텔 가루가 종이 결 사이로 물리적으로 번지는 초고밀도 입자 시뮬레이션은 Rebelle 7이 더 사실적입니다.",
@@ -446,7 +446,7 @@ export const BENCHMARK_BRUSHES_DATASET: BenchmarkDataset = {
         "Dedicated marker nib profile controls chisel angle, aspect ratio and overlapping ink density.",
       ),
       evidencePaths: [
-        "apps/web/src/domains/creator/studio-marker-nib-profile.ts",
+        "apps/web/src/domains/creator/workspace/marker-nib-profile.ts",
         "apps/web/src/domains/creator/brush/studio-brush-material-dynamics.ts",
       ],
       honestLimit: t(
@@ -543,7 +543,7 @@ export const BENCHMARK_BRUSHES_DATASET: BenchmarkDataset = {
         "Bristle physics and material brush runtime generate realistic velocity/pressure-driven dry-brush splits.",
       ),
       evidencePaths: [
-        "apps/web/src/domains/creator/brush/studio-bristle-physics-oil-v1.ts",
+        "apps/web/src/domains/creator/brush/studio-bristle-physics-oil.ts",
         "apps/web/src/domains/creator/brush/studio-material-brush-runtime.ts",
       ],
       honestLimit: t(
@@ -607,8 +607,8 @@ export const BENCHMARK_BRUSHES_DATASET: BenchmarkDataset = {
         "Offers parameter tuning, controller node graph, live stroke pad and local SQLite persistence in one view.",
       ),
       evidencePaths: [
-        "apps/web/src/domains/creator/brush-lab/StudioBrushLabPage.tsx",
-        "apps/web/src/domains/creator/brush-lab/studio-brush-controller-node-graph.ts",
+        "apps/web/src/domains/creator/brush/stroke-sandbox/StudioBrushLabPage.tsx",
+        "apps/web/src/domains/creator/brush/stroke-sandbox/studio-brush-controller-node-graph.ts",
         "apps/web/src/domains/creator/brush/StudioBrushLiveTestPad.tsx",
       ],
       honestLimit: t(

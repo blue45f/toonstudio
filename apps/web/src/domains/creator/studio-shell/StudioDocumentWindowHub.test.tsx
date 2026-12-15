@@ -9,8 +9,8 @@ import { useI18n } from "@/shared/lib/i18n";
 import type {
   OpenStudioDocumentWorkspaceInput,
   StudioDocumentWindowOpenStatus,
-} from "../studio-document-window-launcher";
-import { parseStudioDocumentLocation } from "../studio-document-workspace";
+} from "../project/document-window-launcher";
+import { parseStudioDocumentLocation } from "../project/document-workspace";
 import { StudioDocumentWindowHub } from "./StudioDocumentWindowHub";
 
 const runtime = vi.hoisted(() => ({
@@ -37,7 +37,7 @@ const runtime = vi.hoisted(() => ({
   },
 }));
 
-vi.mock("../studio-document-window-launcher", () => ({
+vi.mock("../project/document-window-launcher", () => ({
   openStudioDocumentWorkspace: runtime.open,
 }));
 vi.mock("../studio-router/useStudioDocumentWindows", () => ({

@@ -208,7 +208,7 @@
       "trackedAtReviewHead": true
     },
     "refinery-explicit-repair": {
-      "path": "apps/web/src/domains/creator/studio-3d-asset-refinery.ts",
+      "path": "apps/web/src/domains/creator/scene-3d/studio-3d-asset-refinery.ts",
       "anchors": [
         {
           "text": "resolvedDiagnosticCodes",
@@ -348,12 +348,12 @@
     },
     "architecture-alternative-diagnostic-and-path-policy": {
       "status": "archived-original-patch",
-      "path": "scripts/experiments/recovered-20260908/source-patches/architecture.patch",
+      "path": "scripts/experiments/ink-fluid-recovery/source-patches/architecture.patch",
       "proposal": "Old broad docker ignores, noise suppression, alternative path anchors and local config are retained as history, not installed."
     },
     "local-verify-deps-opt-out": {
       "status": "inactive-local-config-preserved",
-      "path": "scripts/experiments/recovered-20260908/local-config/verify-deps-before-run.yaml"
+      "path": "scripts/experiments/ink-fluid-recovery/local-config/verify-deps-before-run.yaml"
     },
     "cancelled-verify-gate-policy-proposal": {
       "status": "intentionally-unapplied-contract-conflict",
@@ -433,7 +433,7 @@
         "apps/web/src/domains/creator/StudioInspectorAsideTypes.ts",
         "apps/web/src/domains/creator/StudioInspectorDrawingSection.tsx",
         "apps/web/src/domains/creator/StudioMenubarContent.tsx",
-        "apps/web/src/domains/creator/StudioQuickShapePanel.tsx",
+        "apps/web/src/domains/creator/workspace/StudioQuickShapePanel.tsx",
         "apps/web/src/domains/creator/StudioSmartShapeEditDialog.test.tsx"
       ],
       "missingGroupsAtBaseline": [
@@ -513,7 +513,7 @@
         "apps/web/src/domains/creator/StudioInspectorAsideTypes.ts",
         "apps/web/src/domains/creator/StudioInspectorDrawingSection.tsx",
         "apps/web/src/domains/creator/StudioMenubarContent.tsx",
-        "apps/web/src/domains/creator/StudioQuickShapePanel.tsx",
+        "apps/web/src/domains/creator/workspace/StudioQuickShapePanel.tsx",
         "apps/web/src/domains/creator/StudioSmartShapeEditDialog.test.tsx"
       ],
       "missingGroupsAtBaseline": [
@@ -696,10 +696,10 @@
         }
       ],
       "paths": [
-        "scripts/experiments/recovered-20260908/source-patches/cpu-poc314.patch",
-        "scripts/experiments/recovered-20260908/evidence/cpu-poc314/ink-mesh-attempt.json",
-        "scripts/experiments/recovered-20260908/evidence/cpu-poc314/ink-modeler-poc.json",
-        "scripts/experiments/recovered-20260908/inkwash-parity.experiment.ts"
+        "scripts/experiments/ink-fluid-recovery/source-patches/cpu-poc314.patch",
+        "scripts/experiments/ink-fluid-recovery/evidence/cpu-poc314/ink-mesh-attempt.json",
+        "scripts/experiments/ink-fluid-recovery/evidence/cpu-poc314/ink-modeler-poc.json",
+        "scripts/experiments/ink-fluid-recovery/inkwash-parity.experiment.ts"
       ],
       "missingGroupsAtBaseline": [],
       "unappliedGroups": [],
@@ -707,7 +707,7 @@
         "Original snapshot patch and original SHA preserved with verified SHA-256; adapted CPU/GPU experiments are explicitly opt-in and historical evidence is not a current benchmark."
       ],
       "archiveProof": {
-        "path": "scripts/experiments/recovered-20260908/source-patches/cpu-poc314.patch",
+        "path": "scripts/experiments/ink-fluid-recovery/source-patches/cpu-poc314.patch",
         "expectedSha256": "21ced34c4dec49466672ec142ab61a20c5288a1105b8fbda5f79a31e241ba425",
         "actualSha256": "21ced34c4dec49466672ec142ab61a20c5288a1105b8fbda5f79a31e241ba425",
         "matchesDeclaredHash": true,
@@ -738,8 +738,8 @@
         }
       ],
       "paths": [
-        "scripts/experiments/recovered-20260908/source-patches/bg3d-origin.patch",
-        "scripts/experiments/recovered-20260908/bg3d-origin-probe.tsx"
+        "scripts/experiments/ink-fluid-recovery/source-patches/bg3d-origin.patch",
+        "scripts/experiments/ink-fluid-recovery/bg3d-origin-probe.tsx"
       ],
       "missingGroupsAtBaseline": [],
       "unappliedGroups": [],
@@ -747,7 +747,7 @@
         "Original snapshot patch and original SHA preserved with verified SHA-256; adapted CPU/GPU experiments are explicitly opt-in and historical evidence is not a current benchmark."
       ],
       "archiveProof": {
-        "path": "scripts/experiments/recovered-20260908/source-patches/bg3d-origin.patch",
+        "path": "scripts/experiments/ink-fluid-recovery/source-patches/bg3d-origin.patch",
         "expectedSha256": "85e46ac1b29fdcbc6f23597261e09e732a1273aeced2749e377b9ca47d9646d6",
         "actualSha256": "85e46ac1b29fdcbc6f23597261e09e732a1273aeced2749e377b9ca47d9646d6",
         "matchesDeclaredHash": true,
@@ -778,8 +778,8 @@
         }
       ],
       "paths": [
-        "scripts/experiments/recovered-20260908/source-patches/smart-shape.patch",
-        "scripts/experiments/recovered-20260908/ink-field.experiment.ts"
+        "scripts/experiments/ink-fluid-recovery/source-patches/smart-shape.patch",
+        "scripts/experiments/ink-fluid-recovery/ink-field.experiment.ts"
       ],
       "missingGroupsAtBaseline": [],
       "unappliedGroups": [],
@@ -787,7 +787,7 @@
         "Original snapshot patch and original SHA preserved with verified SHA-256; adapted CPU/GPU experiments are explicitly opt-in and historical evidence is not a current benchmark."
       ],
       "archiveProof": {
-        "path": "scripts/experiments/recovered-20260908/source-patches/smart-shape.patch",
+        "path": "scripts/experiments/ink-fluid-recovery/source-patches/smart-shape.patch",
         "expectedSha256": "2e5d7931eaa48d1e15e373c4b6fd8a1c459407233a57224f0f3400273b737478",
         "actualSha256": "2e5d7931eaa48d1e15e373c4b6fd8a1c459407233a57224f0f3400273b737478",
         "matchesDeclaredHash": true,
@@ -818,10 +818,10 @@
         }
       ],
       "paths": [
-        "scripts/experiments/recovered-20260908/source-patches/painttube-ab315.patch",
-        "scripts/experiments/recovered-20260908/fixtures/coverage-before315.ts",
-        "scripts/experiments/recovered-20260908/fixtures/coverage-after315.ts",
-        "scripts/experiments/recovered-20260908/painttube-ab.experiment.ts"
+        "scripts/experiments/ink-fluid-recovery/source-patches/painttube-ab315.patch",
+        "scripts/experiments/ink-fluid-recovery/fixtures/coverage-before315.ts",
+        "scripts/experiments/ink-fluid-recovery/fixtures/coverage-after315.ts",
+        "scripts/experiments/ink-fluid-recovery/painttube-ab.experiment.ts"
       ],
       "missingGroupsAtBaseline": [],
       "unappliedGroups": [],
@@ -829,7 +829,7 @@
         "Original snapshot patch and original SHA preserved with verified SHA-256; adapted CPU/GPU experiments are explicitly opt-in and historical evidence is not a current benchmark."
       ],
       "archiveProof": {
-        "path": "scripts/experiments/recovered-20260908/source-patches/painttube-ab315.patch",
+        "path": "scripts/experiments/ink-fluid-recovery/source-patches/painttube-ab315.patch",
         "expectedSha256": "0b7ea97818623fb84869d34a872bd3aa24d8417e94801544c740de4ab939e95f",
         "actualSha256": "0b7ea97818623fb84869d34a872bd3aa24d8417e94801544c740de4ab939e95f",
         "matchesDeclaredHash": true,
@@ -860,9 +860,9 @@
         }
       ],
       "paths": [
-        "scripts/experiments/recovered-20260908/source-patches/architecture.patch",
-        "scripts/experiments/recovered-20260908/evidence/architecture/bristle-model.json",
-        "scripts/experiments/recovered-20260908/evidence/architecture/living-ink-fluid.json"
+        "scripts/experiments/ink-fluid-recovery/source-patches/architecture.patch",
+        "scripts/experiments/ink-fluid-recovery/evidence/architecture/bristle-model.json",
+        "scripts/experiments/ink-fluid-recovery/evidence/architecture/living-ink-fluid.json"
       ],
       "missingGroupsAtBaseline": [
         "architecture-navigation-telemetry"
@@ -877,7 +877,7 @@
         "Product source mostly superseded by main. Navigation timing telemetry recovered; old config/ignore/triage alternatives remain explicitly in exact source patch, not silently described as live code."
       ],
       "archiveProof": {
-        "path": "scripts/experiments/recovered-20260908/source-patches/architecture.patch",
+        "path": "scripts/experiments/ink-fluid-recovery/source-patches/architecture.patch",
         "expectedSha256": "a20c18dc7ffbb5e9e4ac6ee072f0cdb6f77a12fec6949a68b7827cf10ce5b035",
         "actualSha256": "a20c18dc7ffbb5e9e4ac6ee072f0cdb6f77a12fec6949a68b7827cf10ce5b035",
         "matchesDeclaredHash": true,
@@ -908,8 +908,8 @@
         }
       ],
       "paths": [
-        "scripts/experiments/recovered-20260908/source-patches/main-diag.patch",
-        "scripts/experiments/recovered-20260908/local-config/verify-deps-before-run.yaml"
+        "scripts/experiments/ink-fluid-recovery/source-patches/main-diag.patch",
+        "scripts/experiments/ink-fluid-recovery/local-config/verify-deps-before-run.yaml"
       ],
       "missingGroupsAtBaseline": [],
       "unappliedGroups": [
@@ -920,7 +920,7 @@
         "Durable brush case resolution already main in scripts/studio-ink-fidelity-cases.ts; verifyDepsBeforeRun:false preserved as inactive local configuration."
       ],
       "archiveProof": {
-        "path": "scripts/experiments/recovered-20260908/source-patches/main-diag.patch",
+        "path": "scripts/experiments/ink-fluid-recovery/source-patches/main-diag.patch",
         "expectedSha256": "c3fd8621fe83ca188f58ce13e03c113abba65def56966af99f1171a08799f154",
         "actualSha256": "c3fd8621fe83ca188f58ce13e03c113abba65def56966af99f1171a08799f154",
         "matchesDeclaredHash": true,
@@ -1926,10 +1926,10 @@
         }
       ],
       "paths": [
-        "scripts/experiments/recovered-20260908/source-patches/cpu-poc314.patch",
-        "scripts/experiments/recovered-20260908/evidence/cpu-poc314/ink-mesh-attempt.json",
-        "scripts/experiments/recovered-20260908/evidence/cpu-poc314/ink-modeler-poc.json",
-        "scripts/experiments/recovered-20260908/inkwash-parity.experiment.ts"
+        "scripts/experiments/ink-fluid-recovery/source-patches/cpu-poc314.patch",
+        "scripts/experiments/ink-fluid-recovery/evidence/cpu-poc314/ink-mesh-attempt.json",
+        "scripts/experiments/ink-fluid-recovery/evidence/cpu-poc314/ink-modeler-poc.json",
+        "scripts/experiments/ink-fluid-recovery/inkwash-parity.experiment.ts"
       ],
       "missingGroupsAtBaseline": [],
       "unappliedGroups": [],
@@ -1937,7 +1937,7 @@
         "Original snapshot patch and original SHA preserved with verified SHA-256; adapted CPU/GPU experiments are explicitly opt-in and historical evidence is not a current benchmark."
       ],
       "archiveProof": {
-        "path": "scripts/experiments/recovered-20260908/source-patches/cpu-poc314.patch",
+        "path": "scripts/experiments/ink-fluid-recovery/source-patches/cpu-poc314.patch",
         "expectedSha256": "21ced34c4dec49466672ec142ab61a20c5288a1105b8fbda5f79a31e241ba425",
         "actualSha256": "21ced34c4dec49466672ec142ab61a20c5288a1105b8fbda5f79a31e241ba425",
         "matchesDeclaredHash": true,
@@ -1968,8 +1968,8 @@
         }
       ],
       "paths": [
-        "scripts/experiments/recovered-20260908/source-patches/bg3d-origin.patch",
-        "scripts/experiments/recovered-20260908/bg3d-origin-probe.tsx"
+        "scripts/experiments/ink-fluid-recovery/source-patches/bg3d-origin.patch",
+        "scripts/experiments/ink-fluid-recovery/bg3d-origin-probe.tsx"
       ],
       "missingGroupsAtBaseline": [],
       "unappliedGroups": [],
@@ -1977,7 +1977,7 @@
         "Original snapshot patch and original SHA preserved with verified SHA-256; adapted CPU/GPU experiments are explicitly opt-in and historical evidence is not a current benchmark."
       ],
       "archiveProof": {
-        "path": "scripts/experiments/recovered-20260908/source-patches/bg3d-origin.patch",
+        "path": "scripts/experiments/ink-fluid-recovery/source-patches/bg3d-origin.patch",
         "expectedSha256": "85e46ac1b29fdcbc6f23597261e09e732a1273aeced2749e377b9ca47d9646d6",
         "actualSha256": "85e46ac1b29fdcbc6f23597261e09e732a1273aeced2749e377b9ca47d9646d6",
         "matchesDeclaredHash": true,
@@ -2008,8 +2008,8 @@
         }
       ],
       "paths": [
-        "scripts/experiments/recovered-20260908/source-patches/smart-shape.patch",
-        "scripts/experiments/recovered-20260908/ink-field.experiment.ts"
+        "scripts/experiments/ink-fluid-recovery/source-patches/smart-shape.patch",
+        "scripts/experiments/ink-fluid-recovery/ink-field.experiment.ts"
       ],
       "missingGroupsAtBaseline": [],
       "unappliedGroups": [],
@@ -2017,7 +2017,7 @@
         "Original snapshot patch and original SHA preserved with verified SHA-256; adapted CPU/GPU experiments are explicitly opt-in and historical evidence is not a current benchmark."
       ],
       "archiveProof": {
-        "path": "scripts/experiments/recovered-20260908/source-patches/smart-shape.patch",
+        "path": "scripts/experiments/ink-fluid-recovery/source-patches/smart-shape.patch",
         "expectedSha256": "2e5d7931eaa48d1e15e373c4b6fd8a1c459407233a57224f0f3400273b737478",
         "actualSha256": "2e5d7931eaa48d1e15e373c4b6fd8a1c459407233a57224f0f3400273b737478",
         "matchesDeclaredHash": true,
@@ -2048,10 +2048,10 @@
         }
       ],
       "paths": [
-        "scripts/experiments/recovered-20260908/source-patches/painttube-ab315.patch",
-        "scripts/experiments/recovered-20260908/fixtures/coverage-before315.ts",
-        "scripts/experiments/recovered-20260908/fixtures/coverage-after315.ts",
-        "scripts/experiments/recovered-20260908/painttube-ab.experiment.ts"
+        "scripts/experiments/ink-fluid-recovery/source-patches/painttube-ab315.patch",
+        "scripts/experiments/ink-fluid-recovery/fixtures/coverage-before315.ts",
+        "scripts/experiments/ink-fluid-recovery/fixtures/coverage-after315.ts",
+        "scripts/experiments/ink-fluid-recovery/painttube-ab.experiment.ts"
       ],
       "missingGroupsAtBaseline": [],
       "unappliedGroups": [],
@@ -2059,7 +2059,7 @@
         "Original snapshot patch and original SHA preserved with verified SHA-256; adapted CPU/GPU experiments are explicitly opt-in and historical evidence is not a current benchmark."
       ],
       "archiveProof": {
-        "path": "scripts/experiments/recovered-20260908/source-patches/painttube-ab315.patch",
+        "path": "scripts/experiments/ink-fluid-recovery/source-patches/painttube-ab315.patch",
         "expectedSha256": "0b7ea97818623fb84869d34a872bd3aa24d8417e94801544c740de4ab939e95f",
         "actualSha256": "0b7ea97818623fb84869d34a872bd3aa24d8417e94801544c740de4ab939e95f",
         "matchesDeclaredHash": true,
@@ -2090,9 +2090,9 @@
         }
       ],
       "paths": [
-        "scripts/experiments/recovered-20260908/source-patches/architecture.patch",
-        "scripts/experiments/recovered-20260908/evidence/architecture/bristle-model.json",
-        "scripts/experiments/recovered-20260908/evidence/architecture/living-ink-fluid.json"
+        "scripts/experiments/ink-fluid-recovery/source-patches/architecture.patch",
+        "scripts/experiments/ink-fluid-recovery/evidence/architecture/bristle-model.json",
+        "scripts/experiments/ink-fluid-recovery/evidence/architecture/living-ink-fluid.json"
       ],
       "missingGroupsAtBaseline": [
         "architecture-navigation-telemetry"
@@ -2107,7 +2107,7 @@
         "Product source mostly superseded by main. Navigation timing telemetry recovered; old config/ignore/triage alternatives remain explicitly in exact source patch, not silently described as live code."
       ],
       "archiveProof": {
-        "path": "scripts/experiments/recovered-20260908/source-patches/architecture.patch",
+        "path": "scripts/experiments/ink-fluid-recovery/source-patches/architecture.patch",
         "expectedSha256": "a20c18dc7ffbb5e9e4ac6ee072f0cdb6f77a12fec6949a68b7827cf10ce5b035",
         "actualSha256": "a20c18dc7ffbb5e9e4ac6ee072f0cdb6f77a12fec6949a68b7827cf10ce5b035",
         "matchesDeclaredHash": true,
@@ -2138,8 +2138,8 @@
         }
       ],
       "paths": [
-        "scripts/experiments/recovered-20260908/source-patches/main-diag.patch",
-        "scripts/experiments/recovered-20260908/local-config/verify-deps-before-run.yaml"
+        "scripts/experiments/ink-fluid-recovery/source-patches/main-diag.patch",
+        "scripts/experiments/ink-fluid-recovery/local-config/verify-deps-before-run.yaml"
       ],
       "missingGroupsAtBaseline": [],
       "unappliedGroups": [
@@ -2150,7 +2150,7 @@
         "Durable brush case resolution already main in scripts/studio-ink-fidelity-cases.ts; verifyDepsBeforeRun:false preserved as inactive local configuration."
       ],
       "archiveProof": {
-        "path": "scripts/experiments/recovered-20260908/source-patches/main-diag.patch",
+        "path": "scripts/experiments/ink-fluid-recovery/source-patches/main-diag.patch",
         "expectedSha256": "c3fd8621fe83ca188f58ce13e03c113abba65def56966af99f1171a08799f154",
         "actualSha256": "c3fd8621fe83ca188f58ce13e03c113abba65def56966af99f1171a08799f154",
         "matchesDeclaredHash": true,

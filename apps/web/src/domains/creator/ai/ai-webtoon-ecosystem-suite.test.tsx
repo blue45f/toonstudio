@@ -14,7 +14,7 @@ import {
   runAidStudioPipeline,
   runClipStudioPaintAiAssist,
   runNaverWebtoonAiHintPainter,
-} from "./pro-drawing-coloring-assist-suite";
+} from "./drawing-coloring-assist-suite";
 import {
   buildMidjourneyStableDiffusionConceptPlan,
   buildPhotoshopFireflyGenerativePlan,

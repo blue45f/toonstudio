@@ -5,7 +5,7 @@
 import { Euler, Matrix4, Quaternion, Vector3 } from "three";
 import { describe, expect, it } from "vitest";
 
-import { DEFAULT_CHARACTER_EYE_HIGHLIGHT_SPOT, type CharacterEyeHighlightMode } from "../../contracts/character-document-v3/character-eye-highlight";
+import { DEFAULT_CHARACTER_EYE_HIGHLIGHT_SPOT, type CharacterEyeHighlightMode } from "../../contracts/character-document/character-eye-highlight";
 
 import {
   CORNEA_RADIUS_FACTOR,

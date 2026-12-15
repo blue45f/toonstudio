@@ -7,7 +7,7 @@ import { useBilingualLocalizer, useBilingualI18nRevision } from "@/shared/lib/i1
 import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { cn } from "@/shared/lib/utils";
 
-import type { StudioDocumentWorkspaceId } from "../studio-document-workspace";
+import type { StudioDocumentWorkspaceId } from "../project/document-workspace";
 import type { StudioProjectSection } from "../studio-project-views";
 
 import { StudioLocalizationPanel, StudioReviewPanel } from "./studio-project-collaboration-panels";

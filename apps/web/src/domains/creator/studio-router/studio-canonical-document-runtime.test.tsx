@@ -5,8 +5,8 @@ import { useState } from "react";
 import { MemoryRouter, useLocation, useNavigate } from "react-router-dom";
 import { afterEach, describe, expect, it } from "vitest";
 
-import { studioEditorInstanceKey } from "../studio-editor-scope";
-import { studioWorkspaceDocumentIdentity } from "../studio-workspace-route";
+import { studioEditorInstanceKey } from "../workspace/editor-scope";
+import { studioWorkspaceDocumentIdentity } from "../project/workspace-route";
 
 import { useStudioDocumentLayout } from "./studio-document-layout-context";
 import { resolveStudioRoute } from "./studio-route-manifest";

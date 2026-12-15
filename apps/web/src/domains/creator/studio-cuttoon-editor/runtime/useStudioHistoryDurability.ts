@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { createStudioPageHistoryCommandJournalClient } from "../../studio-page-shell-runtime";
+import { createStudioPageHistoryCommandJournalClient } from "../../project/page-shell-runtime";
 import {
   STUDIO_PAGES_HISTORY_INITIAL_DURABILITY_STATUS,
   type StudioHistoryJournalTransitionInput,
   type StudioPagesHistoryCommandJournalDurabilityStatus,
-} from "../../studio-pages-history-command-journal-client";
+} from "../../workspace/pages-history-command-journal-client";
 
-import type { PageState } from "../../studio-page-state";
+import type { PageState } from "../../project/page-state";
 
 /** Durable command-journal observer and best-effort recovery facade. */
 export function useStudioHistoryDurability() {

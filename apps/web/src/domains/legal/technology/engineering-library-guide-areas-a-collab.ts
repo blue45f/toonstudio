@@ -9,7 +9,7 @@ import type { LibraryGuideArea } from "./engineering-library-guide-types";
  */
 
 const LIVE = "apps/web/src/domains/creator/live";
-const OFFLINE = "apps/web/src/domains/creator/offline-branch";
+const OFFLINE = "apps/web/src/domains/creator/offline/branch-merge";
 const REALTIME = "deploy/cloudflare-realtime";
 
 export const LIBRARY_AREA_COLLAB_REALTIME: LibraryGuideArea = {

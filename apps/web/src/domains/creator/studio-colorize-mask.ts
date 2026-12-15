@@ -31,9 +31,9 @@
  * - Limit to layer bounds: 힌트+선화 결합 경계로 계산 범위 제한 (만화 페이지에서 속도)
  */
 
-import type { AdvancedFillImageDataLike, AdvancedFillRgba } from "./studio-advanced-fill";
+import type { AdvancedFillImageDataLike, AdvancedFillRgba } from "./fill/advanced-fill";
 import { planStudioAutoColorHints } from "./studio-auto-color-hints";
-import { createStudioAutoColorBlankPaintTarget } from "./studio-auto-color-hints-advanced-fill";
+import { createStudioAutoColorBlankPaintTarget } from "./fill/auto-color-hints-advanced-fill";
 
 // ---------------------------------------------------------------------------
 // (A) 힌트·파라미터 모델 (drafts/colorize-mask-model.ts 승격)

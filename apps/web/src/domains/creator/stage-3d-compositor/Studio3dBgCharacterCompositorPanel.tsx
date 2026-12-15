@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from "react";
 import { Layers, Compass, Sun, UserPlus, UserX, Wand2 } from "lucide-react";
 
-import { KWEBTOON_ARCHETYPE_STAGE_BRIDGE, type KWebtoonArchetypeBridgeId } from "../studio-3d-pro/kwebtoon-npr-ink-contract";
+import { KWEBTOON_ARCHETYPE_STAGE_BRIDGE, type KWebtoonArchetypeBridgeId } from "../scene-3d/dcc-rig-interop/kwebtoon-npr-ink-contract";
 import {
   MAX_STAGE_CHARACTERS,
   MIN_STAGE_CHARACTERS,

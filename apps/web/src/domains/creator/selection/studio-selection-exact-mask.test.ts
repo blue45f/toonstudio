@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { applyExactSelectionMask, exactSelectionFromMask } from "./studio-selection-exact-mask";
 import { layerAlphaToPixelSelection } from "../layer/studio-layer-alpha-selection";
 import { commitPixelSelectionHistory, createPixelSelectionHistory, redoPixelSelectionHistory, undoPixelSelectionHistory } from "../studio-pixel-selection-history";
-import { buildStudioSelectionBorderMask, studioSelectionBorderFromMask } from "../studio-selection-border";
+import { buildStudioSelectionBorderMask, studioSelectionBorderFromMask } from "./selection-border";
 import { pointInSelection } from "../studio-selection-tools";
 
 const contains = (selection: ReturnType<typeof exactSelectionFromMask>, x: number, y: number, width: number, height: number) =>

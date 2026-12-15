@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { QUICKSHAPE_KIND_LABELS } from "../studio-quickshape-labels";
+import { QUICKSHAPE_KIND_LABELS } from "../workspace/quickshape-labels";
 
 describe("QUICKSHAPE_KIND_LABELS", () => {
   it("preserves the exact promotion labels and intentional fallback boundary", () => {

@@ -1,6 +1,6 @@
 import { parseCreatorStoryDocument, type CreatorStoryDocument } from "@toonstudio/contracts/creator-story-document";
 
-import { resolveCreatorPublicationReaderPolicy } from "../creator-publication-reader";
+import { resolveCreatorPublicationReaderPolicy } from "../workspace/creator-publication-reader";
 import { creatorWorkHref } from "../publishing/showcase-links";
 import { isStoredStoryCover } from "./story-workspace-cover";
 import { assertStoryWorkspaceBudget, createStoryWorkspaceDocument, type StoryCloudBinding, type StoryWorkspaceDocument } from "./story-workspace-document";

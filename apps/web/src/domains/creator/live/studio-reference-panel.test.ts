@@ -17,9 +17,9 @@ import {
   resolvePinnedAsset,
   serializeReferencePanelSettings,
   type ReferencePanelSettings,
-} from "../studio-reference-panel";
+} from "../workspace/reference-panel";
 
-import type { StudioAsset } from "../studio-asset-library";
+import type { StudioAsset } from "../assets/asset-library";
 
 function makeAsset(overrides: Partial<StudioAsset> = {}): StudioAsset {
   return {

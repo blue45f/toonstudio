@@ -5,7 +5,7 @@ on:
     branches: [main]
     paths:
       - ".github/workflows/studio-environment-pack-validation.yml"
-      - "scripts/blender/refine_studio_environments_v6.py"
+      - "scripts/blender/refine_studio_environments.py"
       - "scripts/verify-studio-environment-pack.mjs"
       - "scripts/verify-studio-environment-pack.test.mjs"
       - "tests/blender/test_studio_environment_release.py"
@@ -13,7 +13,7 @@ on:
   pull_request:
     paths:
       - ".github/workflows/studio-environment-pack-validation.yml"
-      - "scripts/blender/refine_studio_environments_v6.py"
+      - "scripts/blender/refine_studio_environments.py"
       - "scripts/verify-studio-environment-pack.mjs"
       - "scripts/verify-studio-environment-pack.test.mjs"
       - "tests/blender/test_studio_environment_release.py"
@@ -43,7 +43,7 @@ jobs:
           node-version: 24.16.0
 
       - name: Compile the environment release script
-        run: python3 -m py_compile scripts/blender/refine_studio_environments_v6.py
+        run: python3 -m py_compile scripts/blender/refine_studio_environments.py
 
       - name: Test the environment release script contracts
         run: python3 -m unittest discover -s tests/blender -p 'test_studio_environment_release.py' -v
@@ -116,7 +116,7 @@ jobs:
       - name: Rebuild one environment with its Cycles pass set
         run: >-
           "$BLENDER_PATH" --background --python-exit-code 1
-          --python scripts/blender/refine_studio_environments_v6.py --
+          --python scripts/blender/refine_studio_environments.py --
           --scenes korean_convenience_store_night
           --samples 4 --resolution 320
 

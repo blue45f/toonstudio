@@ -9,7 +9,7 @@ import { createStoryWorkspaceController, useStoryWorkspace, type StoryWorkspaceS
 import { awaitClosingStoryWrite } from "../story-workspace-close";
 
 const sqlite = vi.hoisted(() => ({ rows: new Map<string, string>(), read: vi.fn(), cas: vi.fn(), list: vi.fn(), open: vi.fn(), retry: vi.fn() }));
-vi.mock("../../studio-local-database-runtime", () => ({ acquireStudioLocalDatabase: sqlite.open, retryFailedStudioLocalDatabaseOpen: sqlite.retry }));
+vi.mock("../../workspace/local-database-runtime", () => ({ acquireStudioLocalDatabase: sqlite.open, retryFailedStudioLocalDatabaseOpen: sqlite.retry }));
 const address = (namespace: string, key: string) => namespace + "\u0000" + key;
 function compareAndSet(namespace: string, key: string, expected: string | null, next: string | null): boolean {
   const name = address(namespace, key);

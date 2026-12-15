@@ -15,10 +15,10 @@ import {
   studioGeometryCylinder,
   studioGeometryGrid,
   studioGeometrySphere,
-} from "./studio-geometry-nodes-primitives";
-import { createStudioGeometryNodesStarterGraph } from "./studio-geometry-nodes-serialization";
+} from "./workspace/geometry-nodes-primitives";
+import { createStudioGeometryNodesStarterGraph } from "./workspace/geometry-nodes-serialization";
 
-import type { StudioGeometryMesh } from "./studio-geometry-nodes-mesh";
+import type { StudioGeometryMesh } from "./workspace/geometry-nodes-mesh";
 
 export const STUDIO_GEOMETRY_NODES_WORKSPACE_BRIDGE_REVISION = 2 as const;
 

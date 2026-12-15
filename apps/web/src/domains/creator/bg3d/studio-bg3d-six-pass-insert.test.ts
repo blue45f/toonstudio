@@ -1,30 +1,30 @@
-import { createStudioScene3dDocument } from "../scene3d/studio-scene3d-document";
-import { createStudioScene3dVersionedCut } from "../scene3d/studio-scene3d-shot-versions";
+import { createStudioScene3dDocument } from "../scene-3d/core-runtime/studio-scene3d-document";
+import { createStudioScene3dVersionedCut } from "../scene-3d/core-runtime/studio-scene3d-shot-versions";
 import { createStudioVrmSceneDocument } from "../vrm/studio-vrm-scene-document";
-import { createStudioShared3dSceneSession } from "../studio-shared-3d-scene-bridge";
-import { studioCutVrmDocumentScope } from "../studio-shared-3d-scene-runtime";
+import { createStudioShared3dSceneSession } from "../workspace/shared-3d-scene-bridge";
+import { studioCutVrmDocumentScope } from "../workspace/shared-3d-scene-runtime";
 import { collectStudioVrmProjectArchiveReferences } from "../vrm/studio-vrm-project-library";
-import { projectWithStudioSixPassVrmArchiveHistory } from "../scene3d/bg3d-six-pass/studio-bg3d-six-pass-vrm-archive";
-import { verifyStudioBg3dSixPassProjectArchiveBodies } from "../scene3d/bg3d-six-pass/studio-bg3d-six-pass-project-archive";
+import { projectWithStudioSixPassVrmArchiveHistory } from "../scene-3d/core-runtime/bg3d-six-pass/studio-bg3d-six-pass-vrm-archive";
+import { verifyStudioBg3dSixPassProjectArchiveBodies } from "../scene-3d/core-runtime/bg3d-six-pass/studio-bg3d-six-pass-project-archive";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { createStudioBg3dSixPassBundleReceipt, hashStudioBg3dSixPassBundleManifest, parseStudioBg3dSixPassBundleManifest,
   STUDIO_BG3D_SIX_PASS_ROLES, type StudioBg3dSixPassBundleManifest } from "@toonstudio/contracts/studio-bg3d-six-pass-bundle";
 import { StudioCrdtDocument } from "../live/studio-crdt-document";
 import { publishStudioCrdtSceneGraphDiff } from "../live/studio-crdt-scene-publisher";
-import { upsertStudioLinked3dRenderLink } from "../studio-linked-3d-render-document";
+import { upsertStudioLinked3dRenderLink } from "../workspace/linked-3d-render-document";
 import { bindStudioBg3dRenderedImage } from "../studio-cuttoon-editor/studio-cuttoon-bg3d-insert";
 import { createBg3dBundleProjectFixture, createBg3dBundleTestAuthority } from "./studio-bg3d-bundle-project.test-fixture";
 import { createDefaultStudioBg3dSceneDocument, normalizeStudioBg3dSceneDocument } from "./studio-bg3d-scene-document";
-import type { StudioOpfsAssetStore } from "../studio-opfs-asset-store";
-import type { PageState } from "../studio-page-state";
+import type { StudioOpfsAssetStore } from "../storage/opfs-asset-store";
+import type { PageState } from "../project/page-state";
 import type { El } from "../studio-element-model";
 import type { StudioBackground3DInsertResult } from "../scene-3d/studio-3d-insert-contract";
 
 const { remoteGet, remotePut } = vi.hoisted(() => ({ remoteGet: vi.fn(), remotePut: vi.fn() }));
 vi.mock("@/platform/api", () => ({ api: { raw: { get: remoteGet, put: remotePut } }, apiPath: (value: string) => `/api${value}` }));
 let lineAuthority: StudioOpfsAssetStore, bundleAuthority: StudioOpfsAssetStore;
-vi.mock("../studio-linked-3d-pass-product-authority", () => ({ acquireStudioLinked3dPassProductAuthority: async () => lineAuthority }));
-vi.mock("../scene3d/bg3d-six-pass/studio-bg3d-six-pass-bundle-product-authority", () => ({ acquireStudioBg3dSixPassBundleProductAuthority: async () => bundleAuthority,
+vi.mock("../workspace/linked-3d-pass-product-authority", () => ({ acquireStudioLinked3dPassProductAuthority: async () => lineAuthority }));
+vi.mock("../scene-3d/core-runtime/bg3d-six-pass/studio-bg3d-six-pass-bundle-product-authority", () => ({ acquireStudioBg3dSixPassBundleProductAuthority: async () => bundleAuthority,
   runStudioBg3dSixPassBundleMutationExclusive: async (_scope: string, task: () => Promise<unknown>) => task() }));
 beforeEach(() => { remoteGet.mockReset(); remotePut.mockReset(); vi.stubGlobal("createImageBitmap", vi.fn(async () => ({ width: 1, height: 1, close: vi.fn() }))); });
 afterEach(() => vi.unstubAllGlobals());

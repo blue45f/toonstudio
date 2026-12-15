@@ -14,7 +14,7 @@ import {
   STUDIO_ADVANCED_FILL_SETTING_LABELS,
   STUDIO_ADVANCED_FILL_SETTINGS_STORAGE_KEY,
   type StudioAdvancedFillSettingsStorage,
-} from "../studio-advanced-fill-settings";
+} from "../fill/advanced-fill-settings";
 
 function memoryStorage(initial: Record<string, string> = {}): StudioAdvancedFillSettingsStorage & {
   values: Map<string, string>;

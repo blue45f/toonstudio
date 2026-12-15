@@ -7,7 +7,7 @@ import { createMemoryRouter, matchRoutes, RouterProvider } from "react-router-do
 import { afterEach, describe, expect, it } from "vitest";
 
 import { canonicalSitePath } from "@/shared/lib/site-route-metadata";
-import { STUDIO_ROUTE_REGISTRY } from "../../../domains/creator/studio-route-registry";
+import { STUDIO_ROUTE_REGISTRY } from "../../../domains/creator/workspace/route-registry";
 import { appRoutes } from "./app-routes";
 import { creatorRoutes } from "./creator.routes";
 

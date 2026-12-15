@@ -8,11 +8,11 @@
 
 경로는 `apps/web/src/domains/creator/` 아래다.
 - `brush/studio-brush-selection-snapshot.ts`: enginePrograms가 없는 선택은 withoutMaterial(current.enginePrograms)를 사용하며 기존 oil/watercolor/composition이 남을 수 있다. legacy 호환 동작을 삭제하기보다 exact 경로를 독립 구성해야 한다. 전체 제품에서 버그를 재현했다는 뜻은 아니다.
-- `brush-lab/brush-studio-v6-product-bridge.ts`: 저장 후 재조회로 material version/fallbackPolicy를 검사한다. 새 계약은 전체 semanticHash·원본 hash까지 검증한다.
+- `brush/stroke-sandbox/brush-studio-v6-product-bridge.ts`: 저장 후 재조회로 material version/fallbackPolicy를 검사한다. 새 계약은 전체 semanticHash·원본 hash까지 검증한다.
 - `brush/studio-brush-library-sqlite-repository.ts`: payload/색인 일치 검사·quota 오류·SQLite/memory-session 구분·비교 후 복구가 이미 존재한다. 새 저장 시스템을 만들지 않고 재사용한다.
 - `brush/studio-brush-engine-program-set.ts`: material/oil/watercolor/composition과 unknown well-formed ID를 다루므로 decode와 실행 가능성을 분리해야 한다.
 - `brush/studio-stroke-surface-route.ts`: pointerdown route 고정·소유자 검증은 보존한다. batch 순서·finalSeq·frame 인계·commit은 별도 계약으로 보강한다.
-- `brush-lab/brush-studio-v6-material-palette-cache.ts`: 현재 색 쌍/provider별 32-entry LRU다. 순수 팔레트에 미래의 바탕 의존 cache key를 무조건 추가하지 않는다.
+- `brush/stroke-sandbox/brush-studio-v6-material-palette-cache.ts`: 현재 색 쌍/provider별 32-entry LRU다. 순수 팔레트에 미래의 바탕 의존 cache key를 무조건 추가하지 않는다.
 
 ## 결정 목록
 

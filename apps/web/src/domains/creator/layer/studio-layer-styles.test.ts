@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { isIdentityOutline, normalizeOutline } from "../studio-outline";
+import { isIdentityOutline, normalizeOutline } from "../workspace/outline";
 
 import {
   COMBO_LAYER_STYLE_PRESETS,

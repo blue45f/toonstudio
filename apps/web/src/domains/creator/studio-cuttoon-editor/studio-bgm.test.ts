@@ -10,8 +10,8 @@ import {
   scheduleSfxStinger,
   type StingerSynthContext,
   type StingerSynthNode,
-} from "../studio-bgm";
-import { SFX_STINGER_PRESETS, findSfxStingerPreset } from "../studio-motion-fx";
+} from "../workspace/bgm";
+import { SFX_STINGER_PRESETS, findSfxStingerPreset } from "../timeline/motion-fx";
 
 describe("BGM_MOODS 데이터", () => {
   it("무드 id는 유일하고 음계·템포가 유효하다", () => {

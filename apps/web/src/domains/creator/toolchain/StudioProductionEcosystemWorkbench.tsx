@@ -16,7 +16,7 @@ export type { StudioEcosystemWorkbenchTabId } from "./studio-ecosystem-workbench
 
 const LazyStudioDagTimelineAndCutPatchPanel = lazyRetry(
   () =>
-    import("../studio-dag-timeline-and-cut-patch/StudioDagTimelineAndCutPatchPanel").then((m) => ({
+    import("../dag-timeline-cut-patch/StudioDagTimelineAndCutPatchPanel").then((m) => ({
       default: m.StudioDagTimelineAndCutPatchPanel,
     })),
   "StudioDagTimelineAndCutPatchPanel",
@@ -24,7 +24,7 @@ const LazyStudioDagTimelineAndCutPatchPanel = lazyRetry(
 
 const LazyStudioIpDealroomStoryFandomPanel = lazyRetry(
   () =>
-    import("../studio-ip-dealroom-story-and-fandom/StudioIpDealroomStoryFandomPanel").then((m) => ({
+    import("../ip-dealroom-watermark/StudioIpDealroomStoryFandomPanel").then((m) => ({
       default: m.StudioIpDealroomStoryFandomPanel,
     })),
   "StudioIpDealroomStoryFandomPanel",
@@ -32,7 +32,7 @@ const LazyStudioIpDealroomStoryFandomPanel = lazyRetry(
 
 const LazyStudioProductionSafetyAndMerchPanel = lazyRetry(
   () =>
-    import("../studio-production-safety-and-merch-pipeline/StudioProductionSafetyAndMerchPanel").then((m) => ({
+    import("../asset-lock-rating-forensics/StudioProductionSafetyAndMerchPanel").then((m) => ({
       default: m.StudioProductionSafetyAndMerchPanel,
     })),
   "StudioProductionSafetyAndMerchPanel",

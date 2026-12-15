@@ -1,5 +1,5 @@
-import type { CharacterCapabilityProfile } from "../../character-shaper/character-shaper-contract";
-import type { CharacterCompatibilityGrade, CharacterCompatibilitySnapshotV2 } from "../document/character-document-v2";
+import type { CharacterCapabilityProfile } from "../sculpt-workspace/character-sculpt-contract";
+import type { CharacterCompatibilityGrade, CharacterCompatibilitySnapshotV2 } from "../document/character-document";
 
 export type CharacterCompatibilityFeatureId =
   | "identity"

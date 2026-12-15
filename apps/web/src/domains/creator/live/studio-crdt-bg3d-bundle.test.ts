@@ -1,4 +1,4 @@
-import type { PageState } from "../studio-page-state";
+import type { PageState } from "../project/page-state";
 import { expect, it } from "vitest";
 import * as Y from "yjs";
 import { createBg3dBundleProjectFixture } from "../bg3d/studio-bg3d-bundle-project.test-fixture";

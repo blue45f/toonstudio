@@ -18,7 +18,7 @@ vi.mock("@/domains/creator/scene-3d/StudioPoserPage", () => ({
 vi.mock("@/domains/creator/studio-router/routes/StudioEditorRoute", async () => {
   const { useEffect, useState } = await import("react");
   const { useLocation: useEditorLocation, useNavigate } = await import("react-router-dom");
-  const { studio2dSurfaceNavigationHref } = await import("@/domains/creator/studio-workspace-route");
+  const { studio2dSurfaceNavigationHref } = await import("@/domains/creator/project/workspace-route");
   function EditorProbe({ resolution }: { readonly resolution: StudioEditorRouteResolution }) {
     const [strokes, setStrokes] = useState(0);
     const location = useEditorLocation();

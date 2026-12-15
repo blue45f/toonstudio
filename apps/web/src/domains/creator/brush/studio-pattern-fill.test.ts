@@ -25,7 +25,7 @@ import {
   setPatternScale,
   type PatternImageLike,
   type StudioPatternSpec,
-} from "../studio-pattern-fill";
+} from "../workspace/pattern-fill";
 
 const spec = (over: Partial<StudioPatternSpec> = {}): StudioPatternSpec => ({
   patternId: "dots",

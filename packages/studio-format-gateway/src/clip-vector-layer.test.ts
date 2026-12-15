@@ -10,7 +10,7 @@ import {
 } from "./clip-vector-layer";
 
 import type { ClipSqliteDatabase, ClipSqliteSelect, ClipSqliteValue } from "./chunked-sqlite-document-types";
-import type { CspSqliteSnapshot } from "./csp-sut";
+import type { CspSqliteSnapshot } from "./sut-brush";
 
 function makeSyntheticPng(width: number, height: number, payloadByte = 0x42): Uint8Array {
   const sig = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];

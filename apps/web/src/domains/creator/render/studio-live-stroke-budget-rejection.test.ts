@@ -3,11 +3,11 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { getI18nRuntimeTranslationSources, useI18n } from "@/shared/lib/i18n";
 
 import { StudioLiveStrokeRenderBackendCoordinator } from "../live/studio-live-stroke-render-backend";
-import { studioRejectedLiveSurfaceMessage } from "../studio-rejected-stroke-recovery-host";
+import { studioRejectedLiveSurfaceMessage } from "../workspace/rejected-stroke-recovery-host";
 
 import { createStudioLiveStrokeGpuAudit, studioLiveSourceJournalFailureReason } from "./studio-live-stroke-gpu-audit";
 
-import type { StudioLiveStrokeBackendAuditSession } from "../studio-page-editor-types";
+import type { StudioLiveStrokeBackendAuditSession } from "../project/page-editor-types";
 
 const initialLanguage = useI18n.getState().lang;
 afterEach(() => useI18n.setState({ lang: initialLanguage }));

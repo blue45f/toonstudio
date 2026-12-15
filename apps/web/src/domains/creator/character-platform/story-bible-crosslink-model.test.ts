@@ -6,7 +6,7 @@ import {
   splitDocumentByMentions,
   type StoryBibleDocument,
   type StoryBibleEntity,
-} from "../story-bible-crosslink-model";
+} from "../planning/story-bible-crosslink-model";
 
 const ENTITIES: readonly StoryBibleEntity[] = [
   { id: "char-haneul", kind: "character", name: "김하늘", aliases: ["하늘"] },

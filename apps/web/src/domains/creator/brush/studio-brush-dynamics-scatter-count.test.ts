@@ -11,7 +11,7 @@ import {
   STUDIO_CAUSAL_DYNAMIC_BRUSH_MAX_DABS,
   studioCausalDynamicBrushBeginDabs,
   type StudioCausalDynamicBrushSampleV2,
-} from "../studio-causal-dynamic-brush-deposit-v2";
+} from "../workspace/causal-dynamic-brush-deposit";
 import { planStudioDynamicBrushRender } from "../studio-dynamic-brush-render-plan";
 import {
   isStudioDynamicBrushCausalDepositPipeline,

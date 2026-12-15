@@ -4,7 +4,7 @@ import {
   planStudioCommittedInkRetainedRetry,
   STUDIO_COMMITTED_INK_RETAINED_MAX_RAF_RETRIES,
   type StudioCommittedInkRetainedRetryState,
-} from "../studio-committed-ink-release-retry";
+} from "../workspace/committed-ink-release-retry";
 
 function advance(
   state: StudioCommittedInkRetainedRetryState | null,

@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import { characterGarmentLookKey } from "../../contracts/character-document-v3/character-garment-look";
+import { characterGarmentLookKey } from "../../contracts/character-document/character-garment-look";
 import { applyWardrobeRegionStyle } from "../../vrm/studio-vrm-wardrobe-regions";
 import { createWardrobeEquip, type WardrobeState } from "../../vrm/studio-vrm-wardrobe";
-import { parseCharacterDocumentV3, serializeCharacterDocumentV3, validateCharacterDocumentV3 } from "../document/character-document-v3";
+import { parseCharacterDocumentV3, serializeCharacterDocumentV3, validateCharacterDocumentV3 } from "../document/character-document-document";
 import { readCharacterProjectArchive } from "../project/character-project-archive-read";
 import { writeCharacterProjectArchive } from "../project/character-project-archive-write";
 import { decodeCharacterProjectEntries } from "../project/character-project-decode";

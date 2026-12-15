@@ -4,11 +4,11 @@ import { planLegacyPigmentStrokeCopies } from "./studio-legacy-pigment-stroke-mi
 import { STUDIO_FOCUS_RING } from "../studio-panel-ui";
 import { downloadBlob } from "../export/studio-export";
 import type { El } from "../studio-element-model";
-import type { LayerGroup } from "../studio-layers";
-import type { StudioEditorMutationTicket } from "../studio-editor-scope";
-import type { PageState } from "../studio-page-state";
+import type { LayerGroup } from "../layer/layers";
+import type { StudioEditorMutationTicket } from "../workspace/editor-scope";
+import type { PageState } from "../project/page-state";
 import { ensureLegacyPigmentStrokeStatusI18n } from "./studio-legacy-pigment-stroke-status-i18n";
-import { hasVisibleLegacyMixboxStrokes } from "../brush-lab/brush-studio-v6-legacy-pigment";
+import { hasVisibleLegacyMixboxStrokes } from "./stroke-sandbox/brush-studio-legacy-pigment";
 import type { StudioCuttoonEditorViewSession } from "../studio-cuttoon-editor/StudioCuttoonEditorViewSession";
 
 ensureLegacyPigmentStrokeStatusI18n();

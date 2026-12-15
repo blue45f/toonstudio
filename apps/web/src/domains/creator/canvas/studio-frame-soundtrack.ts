@@ -1,6 +1,6 @@
 import { frameDurationsMs, frameIndexAtElapsed } from "../studio-frame-animation-timing";
 
-import type { StudioAnimFrame } from "../studio-frame-animation";
+import type { StudioAnimFrame } from "../timeline/frame-animation";
 
 /** 문서에 인라인으로 넣는 소리의 상한. PNG 셀과 같이 커지면 저장이 무거워진다. */
 export const FRAME_SOUNDTRACK_MAX_BYTES = 1_500_000;

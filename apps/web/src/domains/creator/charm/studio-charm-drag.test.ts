@@ -4,13 +4,13 @@ import { STUDIO_RASTER_ASSETS } from "../render/studio-raster-assets";
 import {
   STUDIO_ASSET_DRAG_MIME,
   STUDIO_INSERT_DRAG_MIME,
-} from "../studio-insert-drag-core";
-import { parseStudioInsertDragPayload } from "../studio-insert-drag";
+} from "../workspace/insert-drag-core";
+import { parseStudioInsertDragPayload } from "../workspace/insert-drag";
 import {
   STUDIO_OBJECT_INSERT_DRAG_MIME,
   parseStudioObjectInsertDragPayload,
 } from "../studio-object-insert-drag";
-import { parseStudioAssetDragPayload } from "../studio-shared-asset-drag";
+import { parseStudioAssetDragPayload } from "../workspace/shared-asset-drag";
 import { buildStudioCharmCatalog, type StudioCharmCatalog } from "./studio-charm-catalog";
 import { loadStudioCharmCatalogData } from "./studio-charm-catalog-data";
 import { isStudioCharmDraggable, writeStudioCharmDragPayload } from "./studio-charm-drag";

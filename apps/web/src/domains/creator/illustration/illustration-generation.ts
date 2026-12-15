@@ -3,7 +3,7 @@ import {
   generateStudioServerFreeImage,
   STUDIO_SERVER_FREE_IMAGE_PROMPT_MAX_LENGTH,
   type StudioServerFreeImageReference,
-} from "../studio-server-ai-client";
+} from "../workspace/server-ai-client";
 
 import { ILLUSTRATION_NUMERIC_CONTROLS } from "./illustration-option-controls";
 import {

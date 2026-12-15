@@ -29,40 +29,40 @@ import type { StudioRenderSurfaceAuthority } from "../render/StudioRenderSurface
 import type { StudioGpuBackend, StudioGpuFrameReceipt } from "../render/studio-webgpu-frame-contract";
 import type { StudioGpuStroke } from "../render/studio-webgpu-stroke";
 import type { StudioWebGpuViewportSurfacePlan } from "../render/studio-webgpu-viewport";
-import type { StudioAdvancedFillPreview } from "../studio-advanced-fill-preview";
-import type { StudioAdvancedRuler, StudioAdvancedRulerDocument } from "../studio-advanced-ruler-document";
-import type { AnimationTimelineDoc } from "../studio-anim-tracks";
+import type { StudioAdvancedFillPreview } from "../fill/advanced-fill-preview";
+import type { StudioAdvancedRuler, StudioAdvancedRulerDocument } from "../workspace/advanced-ruler-document";
+import type { AnimationTimelineDoc } from "../timeline/anim-tracks";
 import type { StudioAppSettings, StudioAppSettingsTab } from "../studio-app-settings";
-import type { BrushPreset } from "../studio-brush";
-import type { CropRect } from "../studio-crop";
-import type { StudioDraftPreviewStore } from "../studio-draft-preview-store";
+import type { BrushPreset } from "../brush/brush";
+import type { CropRect } from "../selection/crop";
+import type { StudioDraftPreviewStore } from "../workspace/draft-preview-store";
 import type {
   StudioDrawingPracticeDocument,
   StudioDrawingPracticeView,
-} from "../studio-drawing-practice-document";
-import type { DrawMode, DrawShapeKind, StudioMenu, Tool } from "../studio-editor-tool-model";
+} from "../drawing/drawing-practice-document";
+import type { DrawMode, DrawShapeKind, StudioMenu, Tool } from "../workspace/editor-tool-model";
 import type { DrawEl, El, ImageEl } from "../studio-element-model";
 import type { StudioPaperSurfaceSettings } from "../brush/studio-paper-granulation-runtime";
 import type { StudioLiveGesturePreviewRenderPlan } from "../live/studio-live-gesture-preview-projection";
-import type { StudioTutorialTryAction } from "../studio-feature-tutorials";
-import type { OnionSkinSettings } from "../studio-frame-animation";
+import type { StudioTutorialTryAction } from "../workspace/feature-tutorials";
+import type { OnionSkinSettings } from "../timeline/frame-animation";
 import type { SharedGutterSegment } from "../studio-frame-folder";
 import type { StudioGroupUniformResizeBounds } from "../studio-group-uniform-resize";
-import type { HealCloneMode } from "../studio-heal-clone";
-import type { LayerGroup } from "../studio-layers";
-import type { StudioLivingInkOverlayProjection } from "../studio-living-ink-overlay";
-import type { DocumentMaster } from "../studio-master-page";
-import type { NodeEditHandle, NodeEditTool } from "../studio-node-edit";
-import type { PageGrade } from "../studio-page-grade";
-import type { PageState } from "../studio-page-state";
-import type { StudioDuplicateSelectionOptions } from "../studio-page-clipboard-controller";
-import type { PanelSplitPreview } from "../studio-panel-split";
+import type { HealCloneMode } from "../workspace/heal-clone";
+import type { LayerGroup } from "../layer/layers";
+import type { StudioLivingInkOverlayProjection } from "../brush/living-ink-overlay";
+import type { DocumentMaster } from "../workspace/master-page";
+import type { NodeEditHandle, NodeEditTool } from "../workspace/node-edit";
+import type { PageGrade } from "../project/page-grade";
+import type { PageState } from "../project/page-state";
+import type { StudioDuplicateSelectionOptions } from "../project/page-clipboard-controller";
+import type { PanelSplitPreview } from "./panel-split";
 import type { VanishingPoint } from "../studio-perspective-guide";
 import type { GuideLine, GuidePoint } from "../drawing/studio-perspective-guide";
-import type { PuppetPin } from "../studio-puppet-warp";
-import type { QuickMaskBrushMode } from "../studio-quick-mask";
-import type { StudioScrollViewport, StudioScrollViewportStore } from "../studio-scroll-viewport-store";
-import type { StudioSkiaDocumentPresentationCandidate } from "../studio-skia-committed-ink-bridge";
+import type { PuppetPin } from "../workspace/puppet-warp";
+import type { QuickMaskBrushMode } from "../workspace/quick-mask";
+import type { StudioScrollViewport, StudioScrollViewportStore } from "../workspace/scroll-viewport-store";
+import type { StudioSkiaDocumentPresentationCandidate } from "../render/skia-committed-ink-bridge";
 import type {
   PixelSelection,
   PolyLassoSession,
@@ -70,18 +70,18 @@ import type {
   SelectionFrame,
   SelPoint,
 } from "../studio-selection-tools";
-import type { SmartGuideOverlay } from "../studio-smart-guides";
+import type { SmartGuideOverlay } from "../workspace/smart-guides";
 import type { StudioUiDensityMode } from "../studio-ui-density";
 import type { StudioViewRotation } from "../studio-view-controls";
-import type { StudioWorkAssetRenderPlaceholder, StudioWorkAssetRenderProjection } from "../studio-work-asset-render-projection";
-import type { CvdMode } from "../StudioColorBlindPreview";
+import type { StudioWorkAssetRenderPlaceholder, StudioWorkAssetRenderProjection } from "../project/work-asset-render-projection";
+import type { CvdMode } from "../color/StudioColorBlindPreview";
 import type { DialogueTranslationCardContextMap } from "../lettering/studio-dialogue-translate";
 import type { StudioDialogueOcrTranslateRequest } from "../lettering/studio-dialogue-ocr-translate";
-import type { StudioDialogueTranslateSurface } from "../StudioDialogueTranslatePanel";
+import type { StudioDialogueTranslateSurface } from "../lettering/StudioDialogueTranslatePanel";
 import type {
   StudioWebGpuCanvasHandle,
   StudioWebGpuSurfaceFrameRequest,
-} from "../StudioWebGpuCanvas";
+} from "../workspace/StudioWebGpuCanvas";
 import type {
   StudioCircleNodeLike,
   StudioExportStageLike,
@@ -605,7 +605,7 @@ export interface StudioCanvasViewportProps {
   webGpuPreviewStrokes: readonly StudioGpuStroke[];
   webGpuViewportSurface: StudioWebGpuViewportSurfacePlan | null;
   transientPenInkSurfaceEnabled: boolean;
-  webtoonGuides: typeof import("../studio-webtoon-guides") | null;
+  webtoonGuides: typeof import("../workspace/webtoon-guides") | null;
   webtoonTheme: "classic" | "soft" | "vivid";
   workHydrationFailed: boolean;
   workHydrationError?: string | null;

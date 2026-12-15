@@ -1,6 +1,6 @@
-import { StudioSurfaceErrorBoundary } from "../StudioSurfaceErrorBoundary";
+import { StudioSurfaceErrorBoundary } from "../workspace/StudioSurfaceErrorBoundary";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
-import { CharacterGraphicsGate } from "../character-shaper/CharacterGraphicsGate";
+import { CharacterGraphicsGate } from "../character-platform/sculpt-workspace/CharacterGraphicsGate";
 
 import { StudioVrmPoserDialog } from "./StudioVrmPoserDialog";
 import { useStudioVrmPoserController } from "./useStudioVrmPoserController";

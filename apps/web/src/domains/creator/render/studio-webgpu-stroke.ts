@@ -5,7 +5,7 @@ import {
   type StudioInkPressureModel,
 } from "../brush/studio-ink-pressure-model";
 
-import type { StudioResidualInkState } from "../studio-causal-ink";
+import type { StudioResidualInkState } from "../workspace/causal-ink";
 
 export type StudioGpuComposite = "normal" | "erase";
 

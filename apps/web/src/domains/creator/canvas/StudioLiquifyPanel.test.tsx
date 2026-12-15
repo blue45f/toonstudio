@@ -2,7 +2,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { StudioLiquifyPanel, type StudioLiquifyPanelProps } from "../StudioLiquifyPanel";
+import { StudioLiquifyPanel, type StudioLiquifyPanelProps } from "../filter/StudioLiquifyPanel";
 
 function props(overrides: Partial<StudioLiquifyPanelProps> = {}): StudioLiquifyPanelProps {
   return {

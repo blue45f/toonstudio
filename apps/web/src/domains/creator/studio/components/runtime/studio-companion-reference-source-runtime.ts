@@ -8,18 +8,18 @@
  * editable reference record, or source pixel buffer to the companion window.
  */
 
-import type { StudioAsset } from "@/domains/creator/studio-asset-library";
+import type { StudioAsset } from "@/domains/creator/assets/asset-library";
 import type {
   StudioCompanionReferencePreviewInput,
   StudioCompanionReferencePreviewItem,
   StudioCompanionReferencePreviewSource,
-} from "@/domains/creator/studio-companion-reference-preview";
+} from "@/domains/creator/workspace/companion-reference-preview";
 import type {
   StudioReferenceBoardDocument,
   StudioReferenceBoardItem,
   StudioReferenceBoardSha256,
 } from "@/domains/creator/studio-reference-board";
-import type { StudioReferenceImageRaster } from "@/domains/creator/studio-reference-color-sampler";
+import type { StudioReferenceImageRaster } from "@/domains/creator/workspace/reference-color-sampler";
 
 export const STUDIO_COMPANION_REFERENCE_SOURCE_WIDTH = 1_280;
 export const STUDIO_COMPANION_REFERENCE_SOURCE_HEIGHT = 720;
@@ -450,9 +450,9 @@ function materializeStudioCompanionReferenceRaster(
 
 async function loadDefaultDependencies(): Promise<StudioCompanionReferenceSourceDependencies> {
   const [assetLibrary, referenceBoard, colorSampler, rasterWorker] = await Promise.all([
-    import("@/domains/creator/studio-asset-library"),
+    import("@/domains/creator/assets/asset-library"),
     import("@/domains/creator/studio-reference-board"),
-    import("@/domains/creator/studio-reference-color-sampler"),
+    import("@/domains/creator/workspace/reference-color-sampler"),
     import("./studio-companion-reference-raster-worker-client"),
   ]);
   const processor = rasterWorker.createStudioCompanionReferenceRasterWorkerProcessor({

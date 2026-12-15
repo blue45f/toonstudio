@@ -1,10 +1,10 @@
 import { expect, it } from "vitest";
 import { DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT } from "../bg3d/studio-bg3d-scene-document";
-import { createStudioShared3dStageDocument } from "../studio-shared-3d-stage-document";
-import { studioShared3dStageVisibilityOverlayElementIds } from "../studio-shared-3d-stage-collection";
+import { createStudioShared3dStageDocument } from "../workspace/shared-3d-stage-document";
+import { studioShared3dStageVisibilityOverlayElementIds } from "../workspace/shared-3d-stage-collection";
 import { createStudioVrmSceneDocument } from "../vrm/studio-vrm-scene-document";
 import type { El } from "../studio-element-model";
-import type { PageState } from "../studio-page-state";
+import type { PageState } from "../project/page-state";
 import type { StudioCrdtSceneElementRecord } from "./studio-crdt-document";
 import type { StudioCrdtSceneGraphFrontier } from "./studio-crdt-history";
 import { rebaseStudioCrdtPendingScenePropertyHistory } from "./studio-crdt-pending-frontier-history";

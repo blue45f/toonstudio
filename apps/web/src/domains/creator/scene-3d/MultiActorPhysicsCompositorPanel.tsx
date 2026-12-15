@@ -131,7 +131,7 @@ export function MultiActorPhysicsCompositorPanel({
   }>({ x: 0, y: 0, z: 0, yawDeg: 0, scale: 1 });
 
   useEffect(() => {
-    void import("../wasm64-runtime-bridge/wasm64-extended-suite-loader")
+    void import("../wasm64/runtime-bridge/wasm64-extended-suite-loader")
       .then((m) => m.warmStudioWasm64ExtendedSuiteRuntime())
       .catch(() => undefined);
   }, []);

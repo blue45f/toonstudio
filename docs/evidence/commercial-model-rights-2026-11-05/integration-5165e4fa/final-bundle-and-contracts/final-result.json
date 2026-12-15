@@ -124,7 +124,7 @@
       "label": "csp",
       "argv": [
         "node",
-        "scripts/verify-static-csp.mjs",
+        "scripts/verify-static-illustration.mjs",
         "dist/index.html"
       ],
       "exit": 0,

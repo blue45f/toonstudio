@@ -2,7 +2,7 @@
  * 컷 레이어 분리 원본 이미지 지문(fingerprint) 계산 리프.
  * 가용성 판정기가 전체 레이어 분리 문서 플래너를 정적으로 끌어오지 않도록 분리한다.
  */
-import { hasContiguousLayerGroups, type LayerGroup } from "../studio-layers";
+import { hasContiguousLayerGroups, type LayerGroup } from "./layers";
 
 import type { El, ImageEl } from "../studio-element-model";
 

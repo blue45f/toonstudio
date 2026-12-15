@@ -8,7 +8,7 @@ import {
   queryPinnedReviewsByPanel,
   queryPinnedReviewsByStatus,
   resolvePinnedReviewThread,
-} from "../studio-pinned-review";
+} from "../workspace/pinned-review";
 
 describe("Studio Pinned Review Thread System", () => {
   it("creates review threads pinned to panel and 3D coordinates", () => {

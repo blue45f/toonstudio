@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import type { StudioStoryBible } from "../studio-story-bible";
-import type { StudioPromisePayoffLedger } from "../studio-promise-payoff-ledger";
+import type { StudioStoryBible } from "../planning/story-bible";
+import type { StudioPromisePayoffLedger } from "../workspace/promise-payoff-ledger";
 import {
   acknowledgeAllStudioSettingChanges,
   acknowledgeStudioSettingChange,
@@ -10,7 +10,7 @@ import {
   diffStudioStoryBible,
   summarizeStudioSettingChangeImpacts,
   type StudioSettingChangeReferenceSources,
-} from "../studio-setting-change-impact";
+} from "../workspace/setting-change-impact";
 
 const PREVIOUS: StudioStoryBible = {
   projectId: "project-1",

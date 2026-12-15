@@ -64,7 +64,7 @@ vi.mock("../StudioToolsCompanionPage", () => ({
   StudioToolsCompanionPage: () => <div data-testid="companion-surface" />,
 }));
 
-vi.mock("../studio-production/StudioProductionHubPage", () => ({
+vi.mock("../production-workflow/StudioProductionHubPage", () => ({
   StudioProductionHubPage: ({ surface }: { readonly surface: string }) => (
     <div data-testid="production-surface" data-surface={surface} />
   ),

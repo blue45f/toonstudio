@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 
 import { createStudioUnitCubeMesh, hashStudioEditableMesh, serializeStudioEditableMesh } from "../studio-editable-half-edge-mesh";
-import { assertRenderCacheIsNotAuthority } from "../studio-geometry-authority";
+import { assertRenderCacheIsNotAuthority } from "../workspace/geometry-authority";
 import { validateStudioMeshRenderCacheSurface } from "../mesh-surface/studio-mesh-render-cache-surface";
 
 import { hybridDccRegisterAsset } from "./studio-hybrid-dcc-document";

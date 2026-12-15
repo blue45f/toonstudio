@@ -41,7 +41,7 @@ import { haveSameStudioMannequinBodyParams, normalizeStudioMannequinPose, type S
 import {
   buildStudioMannequinLoftGeometry,
   buildStudioMannequinSkinnedTorsoGeometry,
-} from "./studio-mannequin-pro-overlays";
+} from "./studio-mannequin-overlays";
 
 import type { StudioMannequinMaterialPalette } from "./studio-mannequin-scene-materials";
 

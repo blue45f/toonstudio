@@ -362,7 +362,7 @@ export default defineConfig(
       'apps/web/src/domains/creator/character-platform/assets/character-canonical-manifest.ts',
       'apps/web/src/domains/creator/export/studio-download-file-name.ts',
       'apps/web/src/domains/creator/export/studio-download-package.ts',
-      'apps/web/src/domains/creator/studio-insert-hub-model.ts',
+      'apps/web/src/domains/creator/workspace/insert-hub-model.ts',
       'apps/web/src/shared/lib/creator-publication-contract.ts',
       'apps/web/src/shared/lib/reference-assets.ts',
     ],
@@ -387,13 +387,13 @@ export default defineConfig(
   },
   {
     files: [
-      'apps/web/src/domains/creator/StudioContextHelpDialog.tsx',
+      'apps/web/src/domains/creator/workspace/StudioContextHelpDialog.tsx',
       'apps/web/src/domains/creator/lettering/StudioBubbleToolPopoverBody.tsx',
     ],
     rules: { 'jsx-a11y/no-static-element-interactions': 'off' },
   },
   {
-    files: ['apps/web/src/domains/creator/StudioPageOrganizerDialog.tsx'],
+    files: ['apps/web/src/domains/creator/project/StudioPageOrganizerDialog.tsx'],
     rules: { 'jsx-a11y/no-noninteractive-element-interactions': 'off' },
   },
   {
@@ -406,8 +406,8 @@ export default defineConfig(
     files: [
       'apps/web/src/domains/creator/StudioPublicationControls.tsx',
       'apps/web/src/domains/creator/ai/StudioAiComicDirectorPanel.tsx',
-      'apps/web/src/domains/creator/brush-lab/StudioBrushV5QualityWorkbench.tsx',
-      'apps/web/src/domains/creator/brush-lab/StudioBrushV6Workbench.tsx',
+      'apps/web/src/domains/creator/brush/stroke-sandbox/StudioBrushQualityWorkbench.tsx',
+      'apps/web/src/domains/creator/brush/stroke-sandbox/StudioBrushWorkbench.tsx',
       'apps/web/src/domains/creator/studio-shell/StudioRolePersonalizationCenter.tsx',
     ],
     rules: { 'jsx-a11y/label-has-associated-control': 'off' },

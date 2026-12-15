@@ -164,7 +164,7 @@ implements CreatorMarketplaceCloudLibraryRepository {
       throw new CreatorMarketplaceLibraryAcquisitionRejectedError("not-found");
     }
 
-    // This is a read-only preflight. A publish/delist/moderation race may invalidate it immediately;
+    // This is a read-only preflight. A publishing/quick-publish/delist/moderation race may invalidate it immediately;
     // acquire() remains the package-locked authority and the client must re-resolve after failure.
     const [head] = await db
       .select({

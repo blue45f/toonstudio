@@ -70,7 +70,7 @@ import {
 } from "@toonstudio/core/studio-music";
 import { useSession } from "@/domains/auth/public/session/auth-session-store";
 import { getApiErrorMessage } from "@/platform/api";
-import { completeAutomaticFreeText } from "@/domains/creator/studio-server-ai-client";
+import { completeAutomaticFreeText } from "@/domains/creator/workspace/server-ai-client";
 import { cn } from "@/shared/lib/utils";
 
 const inputClass = "w-full rounded-xl border border-line bg-canvas px-3 py-2.5 text-sm text-fg outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-50";

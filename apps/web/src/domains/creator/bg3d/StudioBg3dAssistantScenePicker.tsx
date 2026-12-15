@@ -3,7 +3,7 @@ import {
   BG_SCENE_TEMPLATE_CATEGORIES,
   BG_SCENE_TEMPLATE_CATEGORY_LABELS,
   BG_SCENE_TEMPLATES,
-} from "../studio-background-3d-scene-templates";
+} from "../workspace/background-3d-scene-templates";
 import type { StudioBg3dSceneChoice } from "./studio-bg3d-assistant-location";
 import { ScenePresetCard } from "./StudioBg3dSceneAssistantChrome";
 import { STUDIO_BG3D_ASSISTANT_SCENES } from "./studio-bg3d-scene-assistant";

@@ -18,7 +18,7 @@ import {
 } from "../../src/domains/creator/bg3d/studio-bg3d-bundle-theme-packs";
 import { DEFAULT_STUDIO_BG3D_GLB_BUDGET_PROFILES } from "../../src/domains/creator/bg3d/studio-bg3d-glb-validation";
 import { resolveStudioBg3dModelNormalizationScale } from "../../src/domains/creator/bg3d/studio-bg3d-model-runtime-admission";
-import { loadVerifiedStudioBg3dGlbWithThree } from "../../src/domains/creator/studio-background-3d-model";
+import { loadVerifiedStudioBg3dGlbWithThree } from "../../src/domains/creator/workspace/background-3d-model";
 
 import type { StudioBg3dAttachmentRights } from "../../src/domains/creator/bg3d/studio-bg3d-scene-document";
 

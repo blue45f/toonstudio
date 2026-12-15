@@ -16,7 +16,7 @@ import {
   saveStudioMarketplaceLibrary,
   type StudioMarketplaceLibraryState,
   type StudioMarketplacePackage,
-} from "../studio-marketplace-packages";
+} from "../assets/marketplace-packages";
 
 function marketplacePackage(
   overrides: Partial<StudioMarketplacePackage> = {}

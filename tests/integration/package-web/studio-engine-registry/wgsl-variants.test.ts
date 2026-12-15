@@ -10,8 +10,8 @@ import {
 } from "../../../../apps/web/src/domains/creator/render/studio-gpu-filter-kernels";
 import { nativeHSL } from "../../../../apps/web/src/domains/creator/render/studio-konva-native-filters";
 import { applyColorBalance } from "../../../../apps/web/src/domains/creator/studio-color-balance";
-import { buildCurveChannelLuts, normalizeCurve } from "../../../../apps/web/src/domains/creator/studio-curves";
-import { buildChannelLevelsLuts } from "../../../../apps/web/src/domains/creator/studio-levels";
+import { buildCurveChannelLuts, normalizeCurve } from "../../../../apps/web/src/domains/creator/workspace/curves";
+import { buildChannelLevelsLuts } from "../../../../apps/web/src/domains/creator/workspace/levels";
 import { EffectCompileError } from "../../../../packages/studio-engine-registry/src/effect-compiler";
 import {
   registerFilterProviderTestFixtures,

@@ -12,12 +12,12 @@ import {
   HEAL_CLONE_OPACITY_DEFAULT,
   HEAL_CLONE_RADIUS_DEFAULT,
   type HealCloneMode,
-} from "../studio-heal-clone";
+} from "../workspace/heal-clone";
 import {
   HISTORY_BRUSH_HARDNESS_DEFAULT,
   HISTORY_BRUSH_OPACITY_DEFAULT,
   HISTORY_BRUSH_RADIUS_DEFAULT,
-} from "../studio-history-brush";
+} from "../workspace/history-brush";
 import {
   QUICK_MASK_BRUSH_HARDNESS_DEFAULT,
   QUICK_MASK_BRUSH_OPACITY_DEFAULT,
@@ -25,8 +25,8 @@ import {
   QUICK_MASK_TINT_COLOR_DEFAULT,
   QUICK_MASK_TINT_OPACITY_DEFAULT,
   type QuickMaskBrushMode,
-} from "../studio-quick-mask";
-import { useStudioRafPreview } from "../studio-raf-preview";
+} from "../workspace/quick-mask";
+import { useStudioRafPreview } from "../workspace/raf-preview";
 
 import {
   FILTER_MASK_BRUSH_HARDNESS_DEFAULT,

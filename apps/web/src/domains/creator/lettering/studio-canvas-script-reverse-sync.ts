@@ -2,7 +2,7 @@
  * 스토리 에디터 양방향 역동기화(Live 2D Canvas -> 대본 · 페이스 보드 · Living Spec Diff 게이트)
  * 및 예약 콘티 시드 다국어 리플로우·사선 프레임·전환 브리지 보존 헬퍼.
  */
-import { publishStoryboardToPaceBoard } from "../fresh-ideas/fresh-ideas-spark-pace-bridge";
+import { publishStoryboardToPaceBoard } from "../editorial-remix/pacing/spark-pace-motion-bridge";
 import { enqueuePendingAiProposal } from "../planning/studio-story-living-spec-store";
 import { isScopedStudioProjectRecord } from "../planning/studio-local-project-record-guard";
 import {

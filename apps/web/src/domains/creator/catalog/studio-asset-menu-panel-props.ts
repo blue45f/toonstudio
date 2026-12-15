@@ -1,8 +1,8 @@
 import type { ChangeEvent, Dispatch, SetStateAction } from "react";
-import type { StudioAsset } from "../studio-asset-library";
-import type { StudioAssetFavoriteId, StudioAssetFavoriteState } from "../studio-asset-favorites";
-import type { StudioCommunityMarketplaceView } from "../studio-community-marketplace-view";
-import type { StudioAssetTab, StudioAssetSortOrder, StudioAssetShareOptions } from "../StudioAssetMenuPanel";
+import type { StudioAsset } from "../assets/asset-library";
+import type { StudioAssetFavoriteId, StudioAssetFavoriteState } from "../assets/asset-favorites";
+import type { StudioCommunityMarketplaceView } from "../workspace/community-marketplace-view";
+import type { StudioAssetTab, StudioAssetSortOrder, StudioAssetShareOptions } from "../assets/StudioAssetMenuPanel";
 import type { GeneratedAssetQuality, GeneratedAssetSize, SharedAssetCatalogItem } from "@/platform/creator-client";
 import type { CreatorAssetReportReason } from "@/shared/lib/creator-asset-contract";
 

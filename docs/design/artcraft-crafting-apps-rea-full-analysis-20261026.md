@@ -5,14 +5,14 @@
 - **증거 원장**: [`docs/evidence/rea-artcraft-crafting-apps-suite-20261026.json`](../evidence/rea-artcraft-crafting-apps-suite-20261026.json)
 - **적용 대상**:
   - `packages/studio-format-gateway/src/artcraft-suite-formats.ts`
-  - `apps/web/src/domains/creator/artcraft-suite/artcraft-launcher-security-catalog.ts`
-  - `apps/web/src/domains/creator/artcraft-suite/artcraft-creative-media-engines.ts`
-  - `apps/web/src/domains/creator/artcraft-suite/artcraft-publishing-office-cad-engines.ts`
-  - `apps/web/src/domains/creator/artcraft-suite/artcraft-multimodal-world-studio-engine.ts`
-  - `apps/web/src/domains/creator/artcraft-suite/artcraft-desktop-native-deep-engines.ts`
-  - `apps/web/src/domains/creator/artcraft-suite/StudioArtCraftSuiteInspectorPanels.tsx`
-  - `apps/web/src/domains/creator/artcraft-suite/StudioArtCraftMultimodalAndDesktopPanel.tsx`
-  - `apps/web/src/domains/creator/artcraft-suite/StudioArtCraftSuiteWorkbench.tsx`
+  - `apps/web/src/domains/creator/artcraft-tools/artcraft-launcher-security-catalog.ts`
+  - `apps/web/src/domains/creator/artcraft-tools/artcraft-creative-media-engines.ts`
+  - `apps/web/src/domains/creator/artcraft-tools/artcraft-publishing-office-cad-engines.ts`
+  - `apps/web/src/domains/creator/artcraft-tools/artcraft-multimodal-world-studio-engine.ts`
+  - `apps/web/src/domains/creator/artcraft-tools/artcraft-desktop-native-deep-engines.ts`
+  - `apps/web/src/domains/creator/artcraft-tools/StudioArtCraftSuiteInspectorPanels.tsx`
+  - `apps/web/src/domains/creator/artcraft-tools/StudioArtCraftMultimodalAndDesktopPanel.tsx`
+  - `apps/web/src/domains/creator/artcraft-tools/StudioArtCraftSuiteWorkbench.tsx`
   - `apps/web/src/domains/creator/studio-shell/StudioProjectIntegratedPage.tsx`
   - `apps/web/src/domains/creator/promo/StudioPromoPage.tsx`
 - **구현 원칙**: 외부 바이너리나 소스 코드를 복제하지 않고, REA 역공학으로 검증한 **포맷 불변조건(Format Invariants), 수치 알고리즘(Numerical Algorithms), 보안 방어선(CWE Hardening), 편집 대수(Timeline/Audio/CAD/Spreadsheet Algebra)**를 추출하여 웹툰·만화·웹소설·단행본·애니메이션 스튜디오 워크플로에 맞춘 클린룸(Clean-Room) 순수 TypeScript 엔진 및 React 워크벤치로 내재화한다.
@@ -186,7 +186,7 @@ flowchart TD
     FG[".pcraft / .vectorcraft / .fcproj / .lightcraft\n.designcraft / IDML / .figcraft / .deckcraft / .anicraft\n포맷 검증 · 유한 부동소수점 감사 · ZIP 폭탄 방어 · FNV-1a 해시"]
   end
 
-  subgraph CreatorDomain["apps/web/src/domains/creator/artcraft-suite/"]
+  subgraph CreatorDomain["apps/web/src/domains/creator/artcraft-tools/"]
     M1["artcraft-launcher-security-catalog.ts\n[3] 15종 앱 카탈로그 · CWE-78/180/789 보안 가드 · 버전 파서 · AI 라우터"]
     M2["artcraft-creative-media-engines.ts\n[3.1] PhotoCraft · [3.2] VectorCraft · [3.3] FilmCraft\n[3.4] LightCraft · [3.6] EffectCraft · [4.1] AniCraft"]
     M3["artcraft-publishing-office-cad-engines.ts\n[3.5] PdfCraft · [3.7] DesignCraft · [3.8] FigCraft · [3.9] WordCraft\n[3.10] SoundCraft · [3.11] DeckCraft · [3.12] CADCraft · [3.13] GridCraft"]

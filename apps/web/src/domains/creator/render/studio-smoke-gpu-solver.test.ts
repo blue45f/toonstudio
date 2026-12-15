@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { STUDIO_SMOKE_KERNEL_IDS } from "../studio-smoke-core";
+import { STUDIO_SMOKE_KERNEL_IDS } from "../workspace/smoke-core";
 import {
   STUDIO_SMOKE_FIELD_BUFFER_IDS,
   encodeStudioSmokeGpuStep,
@@ -8,7 +8,7 @@ import {
   studioSmokeBufferByteLength,
   studioSmokeDispatchCounts,
   studioSmokeKernelBindingNames,
-} from "../studio-smoke-gpu-solver";
+} from "../workspace/smoke-gpu-solver";
 import {
   STUDIO_SMOKE_CHIMNEY_BOUNDARY,
   STUDIO_SMOKE_CLOSED_BOUNDARY,
@@ -17,21 +17,21 @@ import {
   studioSmokeUCount,
   studioSmokeVCount,
   studioSmokeWCount,
-} from "../studio-smoke-grid";
+} from "../workspace/smoke-grid";
 import {
   STUDIO_SMOKE_DISPATCH_ROW_THREADS,
   STUDIO_SMOKE_KERNEL_BINDINGS,
   STUDIO_SMOKE_WORKGROUP_SIZE,
-} from "../studio-smoke-wgsl";
+} from "../workspace/smoke-wgsl";
 
-import type { StudioSmokeStepParams } from "../studio-smoke-core";
-import type { StudioSmokeGpuRuntime } from "../studio-smoke-gpu-runtime";
+import type { StudioSmokeStepParams } from "../workspace/smoke-core";
+import type { StudioSmokeGpuRuntime } from "../workspace/smoke-gpu-runtime";
 import type {
   StudioSmokeFieldBufferId,
   StudioSmokeGpuDispatchOp,
   StudioSmokeGpuResources,
   StudioSmokeGpuStepPlan,
-} from "../studio-smoke-gpu-solver";
+} from "../workspace/smoke-gpu-solver";
 
 const SPEC = createStudioSmokeGridSpec({ nx: 16, ny: 24, nz: 12, h: 1, boundary: STUDIO_SMOKE_CHIMNEY_BOUNDARY });
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { resolveStudioRailMorePosition } from "../studio-left-tool-rail-position";
+import { resolveStudioRailMorePosition } from "../workspace/left-tool-rail-position";
 
 describe("resolveStudioRailMorePosition", () => {
   it("keeps a tall hidden-tools list visible when one rail tool leaves the trigger near the top", () => {

@@ -6,7 +6,7 @@ import {
   shouldKeepStudioAutoColorStrokeSample,
   STUDIO_AUTO_COLOR_STROKE_SEED_MAX,
   studioAutoColorCanvasSeedId,
-} from "../studio-auto-color-hints-canvas-seed";
+} from "../fill/auto-color-hints-canvas-seed";
 
 const FRAME = { x: 100, y: 50, width: 200, height: 100 } as const;
 

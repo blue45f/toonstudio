@@ -8,7 +8,7 @@
  */
 
 import { hexToRgb, rgbToHex, type RgbColor } from "../studio-color-harmony-engine";
-import { normalizeHexColor } from "../studio-color-utils";
+import { normalizeHexColor } from "./color-utils";
 
 import type { El } from "../studio-element-model";
 

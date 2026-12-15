@@ -1,7 +1,7 @@
 /** 실제 endpoint·커널·문서 권위의 연결 회귀 초안이다. QA 사본이며 아직 실행하지 않았다. */
 import { Matrix4, OrthographicCamera, Vector2, Vector3 } from "three";
 import { describe, expect, it, vi } from "vitest";
-import { serializeStudioCommandJournal } from "../studio-command-journal";
+import { serializeStudioCommandJournal } from "../hardware/command-journal";
 import { hashStudioEditableMesh, serializeStudioEditableMesh } from "../studio-editable-half-edge-mesh";
 import { inspectStudioMeshSurfaceForInteractiveProjection } from "../mesh-surface/studio-mesh-surface-interactive";
 import { decodeStudioMeshUvLayer, hashStudioMeshUvTopology } from "../mesh-uv/studio-mesh-uv-authority";

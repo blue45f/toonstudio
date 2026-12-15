@@ -63,7 +63,7 @@ import { useStudioMobileKeyboardOffset } from "./use-studio-mobile-keyboard-offs
 import type {
   StudioScreenIcePolicyMode,
   StudioScreenIcePolicySession,
-} from "../studio-screen-ice-policy";
+} from "../workspace/screen-ice-policy";
 import {
   chatTimeLabel,
   EMPTY_SCREEN_STATE,
@@ -998,7 +998,7 @@ export function StudioLiveCollaborationPanel({
     if (live.mode !== "server") return true;
     let entry = screenIceSessionRef.current;
     if (!entry || entry.controller !== controller) {
-      const { StudioScreenIcePolicySession } = await import("../studio-screen-ice-policy");
+      const { StudioScreenIcePolicySession } = await import("../workspace/screen-ice-policy");
       if (screenControllerRef.current !== controller || !live.room) return false;
       entry = screenIceSessionRef.current;
       if (!entry || entry.controller !== controller) {

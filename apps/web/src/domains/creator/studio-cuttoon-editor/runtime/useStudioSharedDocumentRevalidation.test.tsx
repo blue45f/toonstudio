@@ -2,11 +2,11 @@
 import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { offlineWorkCacheKey } from "../../offline/studio-offline-owner-receipt";
-import type { StudioSharedDocument } from "../../studio-shared-document-client";
+import type { StudioSharedDocument } from "../../workspace/shared-document-client";
 import { useStudioSharedDocumentRevalidation } from "./useStudioSharedDocumentRevalidation";
 
 const meta = vi.hoisted(() => vi.fn());
-vi.mock("../../studio-shared-document-client", () => ({ getStudioSharedDocumentMeta: meta }));
+vi.mock("../../workspace/shared-document-client", () => ({ getStudioSharedDocumentMeta: meta }));
 
 const doc: StudioSharedDocument = {
   workId: "work-a", role: "owner", status: "active", capabilities: { view: true, edit: true },
