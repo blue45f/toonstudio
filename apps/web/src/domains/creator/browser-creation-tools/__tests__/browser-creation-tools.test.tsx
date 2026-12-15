@@ -376,7 +376,7 @@ describe("browser-creation-capabilities (브라우저 기능 탐지와 대체 �
     expect(fallbackRes.fallbackBackend).toBe("wasm-simd");
   });
 
-  it("buildStudioSpeculationRulesSpec과 injectSpeculationRules는 안전 경로만 허용하고 스크립트를 주입한다", () => {
+  it("buildStudioSpeculationRulesSpec과 injectSpeculationRules는 안전 경로만 허용하고 비정본 규칙은 link prefetch로 폴백한다", () => {
     const spec = buildStudioSpeculationRulesSpec({
       prerenderPaths: ["/studio", "https://evil.example/steal", "/admin/delete"],
       prefetchPaths: ["/market/browse", "//protocol-relative.example"],
@@ -386,9 +386,13 @@ describe("browser-creation-capabilities (브라우저 기능 탐지와 대체 �
 
     const env = createBrowserCapabilityEnvironment();
     const applied = injectSpeculationRules(spec, env);
-    expect(applied.applied).toBe(true);
-    const script = env.doc?.head.querySelector("script[type='speculationrules']");
-    expect(script?.textContent).toContain("/studio");
+    expect(applied.applied).toBe(false);
+    expect(applied.fallback).toBe("link-prefetch");
+    expect(env.doc?.head.querySelector("script[type='speculationrules']")).toBeNull();
+    const prefetchHrefs = Array.from(
+      env.doc?.head.querySelectorAll("link[rel='prefetch']") ?? [],
+    ).map((el) => el.getAttribute("href"));
+    expect(prefetchHrefs).toEqual(["/studio", "/market/browse"]);
 
     const unsupported = injectSpeculationRules(spec, {
       doc: env.doc,

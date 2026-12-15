@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
-import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 import {
   denoiseStudioRgbaAtrous,
@@ -666,5 +666,27 @@ describe("Track-2 Real Rust WASM64 Fast-Kernels 확장 3종 (À-Trous · 600DPI 
       "utf8",
     ).split("\n").length;
     expect(testLines).toBeLessThanOrEqual(720);
+  });
+
+  it("27. [Streaming Instantiate] URL 로드 시 Content-Length 없이도 instantiateStreaming을 우선 사용하고 실패 시 arrayBuffer 폴백한다", async () => {
+    const streamSpy = vi.spyOn(WebAssembly, "instantiateStreaming");
+    try {
+      const rtStream = await loadFastKernelsExtRuntime({
+        fetchFn: async () => new Response(wasm64Bytes.slice().buffer, { status: 200, headers: { "content-type": "application/wasm" } }),
+      });
+      expect(streamSpy).toHaveBeenCalledTimes(1);
+      expect(rtStream.backend).toBe("wasm64");
+      rtStream.dispose();
+
+      streamSpy.mockRejectedValueOnce(new TypeError("stream fail"));
+      const rtFallback = await loadFastKernelsExtRuntime({
+        fetchFn: async () => new Response(wasm64Bytes.slice().buffer, { status: 200, headers: { "content-type": "application/wasm" } }),
+      });
+      expect(rtFallback.backend).toBe("wasm64");
+      expect(rtFallback.getMetadata().wasmByteLength).toBe(wasm64Bytes.byteLength);
+      rtFallback.dispose();
+    } finally {
+      streamSpy.mockRestore();
+    }
   });
 });

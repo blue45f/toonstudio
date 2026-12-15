@@ -111,6 +111,8 @@ export interface CloudflareLargeAssetDescriptor {
   readonly sameOriginResource?: boolean;
   /** R2에만 두고 Static Assets나 HTTP 원본으로 폴백하지 않는 콘텐츠 주소 지정 바이너리. */
   readonly r2Only?: boolean;
+  /** R2에 사전 압축된 `.br` 사이드카가 있으면 이중 압축 없이 `encodeBody: "manual"`로 서빙한다. */
+  readonly supportsPrecompressedBrotli?: boolean;
 }
 
 /**
@@ -209,6 +211,7 @@ export function cloudflareLargeAssetDescriptor(
       cacheControl: CLOUDFLARE_WASM_CAS_CACHE_CONTROL,
       getHeadOnly: true,
       r2Only: true,
+      supportsPrecompressedBrotli: true,
     };
   }
   return cloudflareR2MediaDescriptor(pathname);

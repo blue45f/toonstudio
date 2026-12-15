@@ -1,10 +1,14 @@
 import type { AssetsBinding } from "./large-static-assets";
 
-const FILE_NAMESPACE = /^\/(?:assets|brand|data|fonts|icons|vrm|wasm)(?:\/|$)/iu;
+const FILE_NAMESPACE = /^\/(?:assets|brand|data|fonts|icons|speculation-rules\.json|vrm|wasm)(?:\/|$)/iu;
 const FILE_SUFFIX = /\.[^/]+\/?$/u;
 const EXPLICIT_HTML_ACCEPT = /(?:^|,)\s*(?:text\/html|application\/xhtml\+xml)(?=\s*(?:[;,]|$))/iu;
 const WILDCARD_OR_HTML_ACCEPT = /(?:^|,)\s*(?:text\/html|application\/xhtml\+xml|\*\/\*)(?=\s*(?:[;,]|$))/iu;
 const DOCUMENT_COMPATIBLE_DESTINATIONS = new Set(["document", "iframe", "empty"]);
+
+const ROOT_FONT_PRELOAD_LINK =
+  '</fonts/space-grotesk/v22/V8mDoQDjQSkFtoMM3T6r8E7mPbF4C_k3HqU.woff2>; rel=preload; as=font; type="font/woff2"; crossorigin';
+const ROOT_SPECULATION_RULES_HEADER = '"/speculation-rules.json"';
 
 const COOP_COEP_PREFIXES = ["/studio", "/draw-app"] as const;
 const NOINDEX_NOFOLLOW_PREFIXES = [
@@ -35,14 +39,24 @@ function matchesRoutePrefix(pathname: string, prefix: string): boolean {
   return pathname === prefix || pathname.startsWith(`${prefix}/`);
 }
 
+function applyRootHintHeaders(headers: Headers): void {
+  if (!headers.has("link")) {
+    headers.set("link", ROOT_FONT_PRELOAD_LINK);
+  }
+  if (!headers.has("speculation-rules")) {
+    headers.set("speculation-rules", ROOT_SPECULATION_RULES_HEADER);
+  }
+}
+
 /**
  * 루트(`/`) 셸을 폴백으로 재사용할 때도 `config/http-response-headers.json`의
- * 경로별 격리 헤더(COOP/COEP)와 검색엔진 색인 제어(X-Robots-Tag)를 동일하게 보존한다.
+ * 경로별 격리 헤더(COOP/COEP)와 검색엔진 색인 제어(X-Robots-Tag), 초기 힌트를 동일하게 보존한다.
  */
 export function applyDocumentRouteHeaders(pathname: string, headers: Headers): void {
   const normalizedPath = pathname.length > 1 && pathname.endsWith("/")
     ? pathname.slice(0, -1)
     : pathname;
+  applyRootHintHeaders(headers);
   if (COOP_COEP_PREFIXES.some((prefix) => matchesRoutePrefix(normalizedPath, prefix))) {
     headers.set("cross-origin-opener-policy", "same-origin");
     headers.set("cross-origin-embedder-policy", "credentialless");
@@ -93,8 +107,21 @@ export async function serveStaticNavigation(
   assets: AssetsBinding,
 ): Promise<Response> {
   const response = await assets.fetch(request);
-  if (response.status !== 404) return response;
   const decodedPath = decodeNavigationPath(url);
+  if (response.status !== 404) {
+    const isHtml = /^text\/html(?:\s*;|$)/iu.test(response.headers.get("content-type") ?? "");
+    const isDocumentPath = decodedPath !== null && !FILE_NAMESPACE.test(decodedPath) && !FILE_SUFFIX.test(decodedPath);
+    if (response.ok && isHtml && isDocumentPath && (request.method === "GET" || request.method === "HEAD")) {
+      const headers = new Headers(response.headers);
+      applyRootHintHeaders(headers);
+      return new Response(response.body, {
+        status: response.status,
+        statusText: response.statusText,
+        headers,
+      });
+    }
+    return response;
+  }
   if (url.pathname !== "/" && decodedPath !== null && isDocumentNavigation(request, decodedPath)) {
     const shell = await assets.fetch(new Request(new URL("/", url), { method: request.method }));
     if (shell.ok && /^text\/html(?:\s*;|$)/iu.test(shell.headers.get("content-type") ?? "")) {

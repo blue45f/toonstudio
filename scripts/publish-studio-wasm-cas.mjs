@@ -7,6 +7,7 @@ import { createHash } from "node:crypto";
 import { existsSync, lstatSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { brotliCompressSync, constants as zlibConstants } from "node:zlib";
 
 import {
   isCloudflareAccountId,
@@ -95,7 +96,25 @@ export function collectLocalStudioWasmCasObjects(root = ROOT) {
       body: bytes,
       contentType: "application/wasm",
       cacheControl: STUDIO_WASM_CAS_CACHE_CONTROL,
+      contentDisposition: "inline",
     });
+    const compressed = brotliCompressSync(bytes, {
+      params: { [zlibConstants.BROTLI_PARAM_QUALITY]: 11 },
+    });
+    if (compressed.byteLength < bytes.byteLength) {
+      candidates.push({
+        path: `${artifact.path}.br`,
+        key: `${key}.br`,
+        sha256: artifact.sha256,
+        md5: digestHex("md5", compressed),
+        bytes: compressed.byteLength,
+        body: compressed,
+        contentType: "application/wasm",
+        contentEncoding: "br",
+        cacheControl: STUDIO_WASM_CAS_CACHE_CONTROL,
+        contentDisposition: "inline",
+      });
+    }
   }
   return candidates.sort((left, right) => left.key.localeCompare(right.key));
 }
@@ -211,7 +230,8 @@ export async function publishStudioWasmCas({
         authorization: `Bearer ${token}`,
         "content-type": asset.contentType,
         "cache-control": asset.cacheControl,
-        "content-disposition": "inline",
+        "content-disposition": asset.contentDisposition ?? "inline",
+        ...(asset.contentEncoding ? { "content-encoding": asset.contentEncoding } : {}),
       },
       body: asset.body,
     }, retryBaseMs);

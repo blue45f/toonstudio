@@ -22,6 +22,7 @@ import {
   subinkAntibleedDilateU8Js,
   validateFastKernelExtDims,
 } from "./wasm64-fast-kernels-ext-js-fallback";
+import { fetchAndInstantiateWasmUrl } from "./wasm64-cpu-tier";
 import {
   createDualAddressWidthWasmAdapter,
   detectWasmMemory64Support,
@@ -511,38 +512,34 @@ function buildWasmExtRuntime(
   return runtime;
 }
 
-/** 이미 확보된 `studio-wasm64-fast-kernels` `.wasm` 바이트를 인스턴스화해 확장 3종 런타임을 생성한다. */
-export async function createFastKernelsExtFromBytes(
-  wasmBytes: Uint8Array | ArrayBuffer,
-  options: {
-    readonly expectMemory64?: boolean;
-    readonly resolvedUrl?: string | null;
-    readonly registerDenoiseAccelerator?: boolean;
-    readonly registerCache?: boolean;
-  } = {},
-): Promise<FastKernelsExtRuntime> {
-  const view =
-    wasmBytes instanceof Uint8Array
-      ? new Uint8Array(wasmBytes.byteLength)
-      : new Uint8Array(wasmBytes.slice(0));
-  if (wasmBytes instanceof Uint8Array) {
-    view.set(wasmBytes);
-  }
+interface ExtInstantiateOptions {
+  readonly expectMemory64?: boolean;
+  readonly resolvedUrl?: string | null;
+  readonly registerDenoiseAccelerator?: boolean;
+  readonly registerCache?: boolean;
+}
+
+function assertValidExtBinarySection(view: Uint8Array, expectMemory64?: boolean) {
   const section = inspectWasmBinaryMemorySection(view);
-  if (!section.validWasmHeader || !section.hasMemorySection) {
-    throw new Error("유효한 WebAssembly 바이너리 또는 Section 5(Memory)가 아니에요.");
-  }
-  if (options.expectMemory64 === true && !section.isMemory64) {
-    throw new Error(`memory64 플래그(0x${WASM_MEMORY64_FLAG.toString(16)})가 누락됐어요: flags=${String(section.flags)}`);
-  }
-  if (options.expectMemory64 === false && section.isMemory64) {
-    throw new Error(`wasm32 바이너리에 memory64 플래그가 설정돼 있어요: flags=${String(section.flags)}`);
-  }
-  const { instance } = await WebAssembly.instantiate(view.buffer, {});
+  if (!section.validWasmHeader || !section.hasMemorySection) throw new Error("유효한 WebAssembly 바이너리 또는 Section 5(Memory)가 아니에요.");
+  if (expectMemory64 === true && !section.isMemory64) throw new Error(`memory64 플래그(0x${WASM_MEMORY64_FLAG.toString(16)})가 누락됐어요: flags=${String(section.flags)}`);
+  if (expectMemory64 === false && section.isMemory64) throw new Error(`wasm32 바이너리에 memory64 플래그가 설정돼 있어요: flags=${String(section.flags)}`);
+  return section;
+}
+
+function finalizeFastKernelsExtInstance(
+  instance: WebAssembly.Instance,
+  binaryBytes: Uint8Array | null,
+  byteLength: number,
+  memoryFlags: number | null,
+  options: ExtInstantiateOptions,
+): FastKernelsExtRuntime {
   for (const exportName of REQUIRED_EXT_EXPORTS) {
     if (!(exportName in instance.exports)) throw new Error(`studio-wasm64-fast-kernels 필수 확장 export 누락: ${exportName}`);
   }
-  const dual = createDualAddressWidthWasmAdapter<AdaptedFastKernelsExtExports>(instance.exports, { binaryBytes: view });
+  const dual = createDualAddressWidthWasmAdapter<AdaptedFastKernelsExtExports>(instance.exports, binaryBytes ? { binaryBytes } : {});
+  if (options.expectMemory64 === true && !dual.memory64Active) throw new Error(`memory64 플래그(0x${WASM_MEMORY64_FLAG.toString(16)})가 누락됐어요`);
+  if (options.expectMemory64 === false && dual.memory64Active) throw new Error("wasm32 바이너리에 memory64 플래그가 설정돼 있어요");
   const e = dual.adaptedExports;
   const abiVersion = e.wasm_fast_kernels_abi_version() >>> 0;
   const capabilitiesMask = e.wasm_fast_kernels_capabilities() >>> 0;
@@ -559,11 +556,11 @@ export async function createFastKernelsExtFromBytes(
       backend: dual.memory64Active ? "wasm64" : "wasm32",
       addressBits: dual.addressBits,
       memory64Active: dual.memory64Active,
-      memoryFlags: section.flags,
+      memoryFlags: memoryFlags ?? (dual.memory64Active ? WASM_MEMORY64_FLAG : 0),
       abiVersion,
       capabilitiesMask,
       extCapabilitiesMask,
-      wasmByteLength: view.byteLength,
+      wasmByteLength: byteLength,
       resolvedUrl: options.resolvedUrl ?? null,
       fallbackReason: null,
     }),
@@ -577,12 +574,30 @@ export async function createFastKernelsExtFromBytes(
   return runtime;
 }
 
-async function resolveBinaryBytes(directBytes: Uint8Array | undefined, url: string, fetchFn: typeof fetch | null): Promise<Uint8Array> {
-  if (directBytes) return directBytes;
+/** 이미 확보된 `studio-wasm64-fast-kernels` `.wasm` 바이트를 인스턴스화해 확장 3종 런타임을 생성한다. */
+export async function createFastKernelsExtFromBytes(
+  wasmBytes: Uint8Array | ArrayBuffer,
+  options: ExtInstantiateOptions = {},
+): Promise<FastKernelsExtRuntime> {
+  const view = wasmBytes instanceof Uint8Array ? new Uint8Array(wasmBytes.byteLength) : new Uint8Array(wasmBytes.slice(0));
+  if (wasmBytes instanceof Uint8Array) view.set(wasmBytes);
+  const section = assertValidExtBinarySection(view, options.expectMemory64);
+  const { instance } = await WebAssembly.instantiate(view.buffer, {});
+  return finalizeFastKernelsExtInstance(instance, view, view.byteLength, section.flags, options);
+}
+
+async function loadFastKernelsExtTarget(
+  directBytes: Uint8Array | undefined,
+  url: string,
+  expectMemory64: boolean,
+  fetchFn: typeof fetch | null,
+  fwd: Pick<ExtInstantiateOptions, "registerDenoiseAccelerator" | "registerCache">,
+): Promise<FastKernelsExtRuntime> {
+  if (directBytes) return createFastKernelsExtFromBytes(directBytes, { expectMemory64, resolvedUrl: url, ...fwd });
   if (!fetchFn) throw new Error(`fetch API가 없어 WASM 바이너리를 로드할 수 없어요: ${url}`);
-  const response = await fetchFn(url);
-  if (!response.ok) throw new Error(`WASM 바이너리 로드 실패(${String(response.status)}): ${url}`);
-  return new Uint8Array(await response.arrayBuffer());
+  const fetched = await fetchAndInstantiateWasmUrl(url, fetchFn);
+  const section = fetched.binaryBytes ? assertValidExtBinarySection(fetched.binaryBytes, expectMemory64) : null;
+  return finalizeFastKernelsExtInstance(fetched.instance, fetched.binaryBytes, fetched.byteLength, section?.flags ?? null, { expectMemory64, resolvedUrl: url, ...fwd });
 }
 
 /**
@@ -605,13 +620,13 @@ export async function loadFastKernelsExtRuntime(options: LoadFastKernelsExtOptio
   const wasm32Url = options.wasm32Url ?? STUDIO_WASM64_FAST_KERNELS_URL;
   const mode = options.forceBackend ?? "auto";
   const fwd = { registerDenoiseAccelerator: options.registerDenoiseAccelerator, registerCache: options.registerCache };
-  if (mode === "wasm64") return createFastKernelsExtFromBytes(await resolveBinaryBytes(options.wasm64Bytes, wasm64Url, fetchFn), { expectMemory64: true, resolvedUrl: wasm64Url, ...fwd });
-  if (mode === "wasm32") return createFastKernelsExtFromBytes(await resolveBinaryBytes(options.wasm32Bytes, wasm32Url, fetchFn), { expectMemory64: false, resolvedUrl: wasm32Url, ...fwd });
+  if (mode === "wasm64") return loadFastKernelsExtTarget(options.wasm64Bytes, wasm64Url, true, fetchFn, fwd);
+  if (mode === "wasm32") return loadFastKernelsExtTarget(options.wasm32Bytes, wasm32Url, false, fetchFn, fwd);
   if (detectWasmMemory64Support(options.validateFn)) {
-    try { return await createFastKernelsExtFromBytes(await resolveBinaryBytes(options.wasm64Bytes, wasm64Url, fetchFn), { expectMemory64: true, resolvedUrl: wasm64Url, ...fwd }); } catch {}
+    try { return await loadFastKernelsExtTarget(options.wasm64Bytes, wasm64Url, true, fetchFn, fwd); } catch {}
   }
   try {
-    return await createFastKernelsExtFromBytes(await resolveBinaryBytes(options.wasm32Bytes, wasm32Url, fetchFn), { expectMemory64: false, resolvedUrl: wasm32Url, ...fwd });
+    return await loadFastKernelsExtTarget(options.wasm32Bytes, wasm32Url, false, fetchFn, fwd);
   } catch (error) {
     return attach(createFastKernelsExtJsFallbackRuntime(`wasm-load-fallback:${error instanceof Error ? error.message : String(error)}`));
   }

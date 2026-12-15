@@ -21,6 +21,14 @@ import {
   type WasmHybridRagQueryResult,
   type WasmStoryGraphEdgeInput,
 } from "./studio-wasm64-kernel-bridge";
+import {
+  readSabRegionU8,
+  settleSabMessageFence,
+  writeSabRegionF32,
+  writeSabRegionU8,
+  type SabPixelFenceRef,
+  type SabPixelRegion,
+} from "./studio-wasm64-sab-pixel-slab";
 
 export const STUDIO_WASM64_WORKER_PROTOCOL_VERSION = 1 as const;
 export type StudioWasm64WorkerLane = "canvas-drawing" | "story-rag";
@@ -119,6 +127,71 @@ export type StudioWasm64WorkerRequestMessage =
       readonly requestId: number;
       readonly query: Omit<WasmHybridRagQueryInput, "query_embedding">;
       readonly queryEmbeddingBuffer: ArrayBuffer;
+    }
+  | {
+      readonly type: "studio-wasm64/drawing-gaussian-blur-sab";
+      readonly version: typeof STUDIO_WASM64_WORKER_PROTOCOL_VERSION;
+      readonly requestId: number;
+      readonly sab: SharedArrayBuffer;
+      readonly fence?: SabPixelFenceRef;
+      readonly rgbaRegion: SabPixelRegion;
+      readonly maskRegion?: SabPixelRegion;
+      readonly width: number;
+      readonly height: number;
+      readonly sigma: number;
+    }
+  | {
+      readonly type: "studio-wasm64/drawing-composite-tile-sab";
+      readonly version: typeof STUDIO_WASM64_WORKER_PROTOCOL_VERSION;
+      readonly requestId: number;
+      readonly sab: SharedArrayBuffer;
+      readonly fence?: SabPixelFenceRef;
+      readonly dstRegion: SabPixelRegion;
+      readonly srcRegion: SabPixelRegion;
+      readonly tileWidth: number;
+      readonly tileHeight: number;
+      readonly dirtyX: number;
+      readonly dirtyY: number;
+      readonly dirtyWidth: number;
+      readonly dirtyHeight: number;
+      readonly blendMode: number;
+      readonly opacityU8: number;
+    }
+  | {
+      readonly type: "studio-wasm64/drawing-sdf-flood-fill-sab";
+      readonly version: typeof STUDIO_WASM64_WORKER_PROTOCOL_VERSION;
+      readonly requestId: number;
+      readonly sab: SharedArrayBuffer;
+      readonly fence?: SabPixelFenceRef;
+      readonly lineartRegion: SabPixelRegion;
+      readonly outFillRegion: SabPixelRegion;
+      readonly width: number;
+      readonly height: number;
+      readonly seedX: number;
+      readonly seedY: number;
+      readonly gapCloseRadiusPx: number;
+    }
+  | {
+      readonly type: "studio-wasm64/drawing-tactile-bristle-sab";
+      readonly version: typeof STUDIO_WASM64_WORKER_PROTOCOL_VERSION;
+      readonly requestId: number;
+      readonly sab: SharedArrayBuffer;
+      readonly fence?: SabPixelFenceRef;
+      readonly dstTileRegion: SabPixelRegion;
+      readonly outHeightRegion: SabPixelRegion;
+      readonly tileWidth: number;
+      readonly tileHeight: number;
+      readonly centerX: number;
+      readonly centerY: number;
+      readonly radiusPx: number;
+      readonly bristleCount: number;
+      readonly pressure: number;
+      readonly tiltX: number;
+      readonly tiltY: number;
+      readonly directionRad: number;
+      readonly colorRgba: readonly [number, number, number, number];
+      readonly paperKind?: number;
+      readonly grainSeed: number;
     };
 
 export type StudioWasm64WorkerResponsePayload =
@@ -166,6 +239,31 @@ export type StudioWasm64WorkerResponsePayload =
   | {
       readonly kind: "rag-query";
       readonly result: WasmHybridRagQueryResult;
+    }
+  | {
+      readonly kind: "sab-gaussian-blur";
+      readonly width: number;
+      readonly height: number;
+      readonly processedPixels: number;
+    }
+  | {
+      readonly kind: "sab-composite-tile";
+      readonly tileWidth: number;
+      readonly tileHeight: number;
+      readonly processedPixels: number;
+    }
+  | {
+      readonly kind: "sab-sdf-flood-fill";
+      readonly width: number;
+      readonly height: number;
+      readonly filledPixels: number;
+    }
+  | {
+      readonly kind: "sab-tactile-bristle";
+      readonly tileWidth: number;
+      readonly tileHeight: number;
+      readonly dirtyRect: WasmDirtyRect;
+      readonly touchedPixels: number;
     };
 
 export type StudioWasm64WorkerResponseMessage =
@@ -233,20 +331,21 @@ export function attachStudioWasm64OffloadWorkerHost(
   };
 
   const handleSingle = async (msg: StudioWasm64WorkerRequestMessage): Promise<void> => {
-    if (cancelledIds.delete(msg.requestId)) {
-      scope.postMessage(
-        {
-          type: "studio-wasm64/cancelled",
-          version: STUDIO_WASM64_WORKER_PROTOCOL_VERSION,
-          requestId: msg.requestId,
-        },
-        [],
-      );
-      return;
-    }
-
-    const startedAt = nowMs();
     try {
+      if (cancelledIds.delete(msg.requestId)) {
+        scope.postMessage(
+          {
+            type: "studio-wasm64/cancelled",
+            version: STUDIO_WASM64_WORKER_PROTOCOL_VERSION,
+            requestId: msg.requestId,
+          },
+          [],
+        );
+        return;
+      }
+
+      const startedAt = nowMs();
+      try {
       switch (msg.type) {
         case "studio-wasm64/init-drawing": {
           drawingEngine?.dispose();
@@ -451,22 +550,118 @@ export function attachStudioWasm64OffloadWorkerHost(
           );
           return;
         }
+        case "studio-wasm64/drawing-gaussian-blur-sab": {
+          if (!drawingEngine) throw new Error("드로잉 WASM64 워커가 초기화되지 않았습니다.");
+          const out = drawingEngine.gaussianBlurRgba({
+            rgba: readSabRegionU8(msg.sab, msg.rgbaRegion),
+            ...(msg.maskRegion ? { mask: readSabRegionU8(msg.sab, msg.maskRegion) } : {}),
+            width: msg.width,
+            height: msg.height,
+            sigma: msg.sigma,
+          });
+          writeSabRegionU8(msg.sab, msg.rgbaRegion, out.rgba);
+          settleSabMessageFence(msg);
+          postOk(msg.requestId, drawingEngine.pointerBits, out.execMs, {
+            kind: "sab-gaussian-blur",
+            width: out.width,
+            height: out.height,
+            processedPixels: out.processedPixels,
+          }, []);
+          return;
+        }
+        case "studio-wasm64/drawing-composite-tile-sab": {
+          if (!drawingEngine) throw new Error("드로잉 WASM64 워커가 초기화되지 않았습니다.");
+          const out = drawingEngine.compositeTileDirtyRect({
+            dstRgba: readSabRegionU8(msg.sab, msg.dstRegion),
+            srcRgba: readSabRegionU8(msg.sab, msg.srcRegion),
+            tileWidth: msg.tileWidth,
+            tileHeight: msg.tileHeight,
+            dirtyX: msg.dirtyX,
+            dirtyY: msg.dirtyY,
+            dirtyWidth: msg.dirtyWidth,
+            dirtyHeight: msg.dirtyHeight,
+            blendMode: msg.blendMode,
+            opacityU8: msg.opacityU8,
+          });
+          writeSabRegionU8(msg.sab, msg.dstRegion, out.rgba);
+          settleSabMessageFence(msg);
+          postOk(msg.requestId, drawingEngine.pointerBits, out.execMs, {
+            kind: "sab-composite-tile",
+            tileWidth: out.tileWidth,
+            tileHeight: out.tileHeight,
+            processedPixels: out.processedPixels,
+          }, []);
+          return;
+        }
+        case "studio-wasm64/drawing-sdf-flood-fill-sab": {
+          if (!drawingEngine) throw new Error("드로잉 WASM64 워커가 초기화되지 않았습니다.");
+          const out = drawingEngine.sdfGapCloseFloodFill({
+            lineartMask: readSabRegionU8(msg.sab, msg.lineartRegion),
+            width: msg.width,
+            height: msg.height,
+            seedX: msg.seedX,
+            seedY: msg.seedY,
+            gapCloseRadiusPx: msg.gapCloseRadiusPx,
+          });
+          writeSabRegionU8(msg.sab, msg.outFillRegion, out.fillMask);
+          settleSabMessageFence(msg);
+          postOk(msg.requestId, drawingEngine.fastKernelsPointerBits, out.execMs, {
+            kind: "sab-sdf-flood-fill",
+            width: out.width,
+            height: out.height,
+            filledPixels: out.filledPixels,
+          }, []);
+          return;
+        }
+        case "studio-wasm64/drawing-tactile-bristle-sab": {
+          if (!drawingEngine) throw new Error("드로잉 WASM64 워커가 초기화되지 않았습니다.");
+          const out = drawingEngine.stampTactileBristle({
+            dstTileRgba: readSabRegionU8(msg.sab, msg.dstTileRegion),
+            tileWidth: msg.tileWidth,
+            tileHeight: msg.tileHeight,
+            centerX: msg.centerX,
+            centerY: msg.centerY,
+            radiusPx: msg.radiusPx,
+            bristleCount: msg.bristleCount,
+            pressure: msg.pressure,
+            tiltX: msg.tiltX,
+            tiltY: msg.tiltY,
+            directionRad: msg.directionRad,
+            colorRgba: msg.colorRgba,
+            ...(msg.paperKind !== undefined ? { paperKind: msg.paperKind } : {}),
+            grainSeed: msg.grainSeed,
+          });
+          writeSabRegionU8(msg.sab, msg.dstTileRegion, out.rgba);
+          writeSabRegionF32(msg.sab, msg.outHeightRegion, out.heightMap);
+          settleSabMessageFence(msg);
+          postOk(msg.requestId, drawingEngine.pointerBits, out.execMs, {
+            kind: "sab-tactile-bristle",
+            tileWidth: out.tileWidth,
+            tileHeight: out.tileHeight,
+            dirtyRect: out.dirtyRect,
+            touchedPixels: out.touchedPixels,
+          }, []);
+          return;
+        }
         case "studio-wasm64/cancel":
           return;
       }
-    } catch (error) {
-      scope.postMessage(
-        {
-          type: "studio-wasm64/error",
-          version: STUDIO_WASM64_WORKER_PROTOCOL_VERSION,
-          requestId: msg.requestId,
-          error: {
-            name: error instanceof Error ? error.name : "Error",
-            message: error instanceof Error ? error.message : "WASM64 워커 실행 오류",
+      } catch (error) {
+        scope.postMessage(
+          {
+            type: "studio-wasm64/error",
+            version: STUDIO_WASM64_WORKER_PROTOCOL_VERSION,
+            requestId: msg.requestId,
+            error: {
+              name: error instanceof Error ? error.name : "Error",
+              message: error instanceof Error ? error.message : "WASM64 워커 실행 오류",
+            },
           },
-        },
-        [],
-      );
+          [],
+        );
+      }
+    } finally {
+      settleSabMessageFence(msg);
     }
   };
 
