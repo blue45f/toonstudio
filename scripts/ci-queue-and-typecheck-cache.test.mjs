@@ -16,13 +16,17 @@ const DECOUPLED_PUSH_WORKFLOWS = Object.freeze([
   ["acon-asset-intake.yml", true],
   ["brand-icon-quality.yml", true],
   ["bundle-visualizer.yml", true],
+  ["creator-handoff.yml", true],
   ["creator-home-quality.yml", true],
   ["dontdraw-intake.yml", true],
   ["legal-policy-recovery.yml", true],
   ["lighthouse-ci.yml", true],
+  ["market-cart-browser.yml", true],
   ["market-cc0-delivery.yml", true],
+  ["market-cc0-handoff.yml", true],
   ["multi-cloud-local-dynamic-deploy.yml", false],
   ["reference-rebuild.yml", true],
+  ["story-authoring.yml", true],
   ["studio-asset-browser.yml", true],
   ["studio-asset-library-regression.yml", true],
   ["studio-asset-upload-integrity.yml", true],
@@ -96,7 +100,7 @@ function assertDecoupledPushTriggers(workflowMap) {
   }
 }
 
-test("분리된 25개 비필수 워크플로는 push:main 없이 분산 schedule·workflow_dispatch·기존 PR 게이트를 유지한다", () => {
+test("분리된 29개 비필수 워크플로는 push:main 없이 분산 schedule·workflow_dispatch·기존 PR 게이트를 유지한다", () => {
   assertDecoupledPushTriggers(workflows);
 });
 

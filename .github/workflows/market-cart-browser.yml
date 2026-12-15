@@ -1,35 +1,6 @@
 name: Market cart browser
 
 on:
-  # PR 이후 main에서도 같은 화면 기준을 확인한다. 배포 동작은 포함하지 않는다.
-  push:
-    branches: [main]
-    paths:
-      - .github/workflows/market-cart-browser.yml
-      - config/playwright/playwright.market-cart.config.ts
-      - scripts/market-cart-*.mjs
-      - e2e/market-cart*.spec.ts
-      - e2e/fixtures/market-cart*.ts
-      - apps/web/src/domains/market/**
-      - apps/web/src/domains/auth/**
-      - apps/web/src/app/routes/groups/market.routes.tsx
-      - apps/web/src/**/*.css
-      - apps/web/src/shared/lib/creator-marketplace*
-      - apps/web/src/shared/lib/theme*
-      - apps/web/src/shared/lib/spatial-campus/**
-      - apps/web/src/app/spatial-campus/**
-      - apps/web/src/shared/components/ActionableEmptyState*
-      - apps/web/src/platform/api*.ts
-      - apps/web/src/platform/runtime-api-base.ts
-      - apps/web/src/platform/use-api-resource*
-      - apps/web/vite.config.ts
-      - apps/web/config/**
-      - apps/api/src/modules/creator-marketplace/**
-      - apps/api/src/modules/commerce/**
-      - packages/contracts/src/creator-marketplace*
-      - packages/core/src/commerce*
-      - pnpm-lock.yaml
-      - pnpm-workspace.yaml
   pull_request:
     paths:
       - .github/workflows/market-cart-browser.yml
@@ -57,6 +28,8 @@ on:
       - packages/core/src/commerce*
       - pnpm-lock.yaml
       - pnpm-workspace.yaml
+  schedule:
+    - cron: "19 11 * * 2"
   workflow_dispatch:
 
 permissions:

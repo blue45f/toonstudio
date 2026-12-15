@@ -4,13 +4,13 @@ import { readFileSync } from "node:fs";
 const CALLEE_PATH = ".github/workflows/studio-assisted-production.yml";
 const normalEvents = "github.event_name != 'workflow_dispatch' || inputs.pigment_diagnostics != true || github.ref == 'refs/heads/main'";
 
-/** 기존 lane의 독립 실행 검사는 유지하고 새 browser lane만 정본 타입 완료 뒤의 재사용 job으로 해석한다. */
+/** 기존 lane과 새 browser lane 모두 독립 병렬로 시작하고, core가 전체 타입·UI 성공을 함께 요구한다. */
 export function resolveRequiredCoreLane(name, block, readWorkflow = () => readFileSync(new URL("../" + CALLEE_PATH, import.meta.url), "utf8")) {
   if (name !== "assisted-ui") {
     assert.doesNotMatch(block, /^ {4}needs:/m, `${name} must start independently`);
     return block;
   }
-  assert.match(block, /^ {4}needs: typecheck$/mu, "새 UI lane은 기존 전체 타입 소유자의 성공을 기다려야 합니다.");
+  assert.doesNotMatch(block, /^ {4}needs:/mu, "새 UI lane은 typecheck를 직렬 대기하지 않고 병렬로 시작해야 합니다.");
   assert.match(block, /^ {4}uses: \.\/\.github\/workflows\/studio-assisted-production\.yml$/mu);
   assert.ok(block.includes("    if: " + normalEvents + "\n"), "일반 PR·main·merge_group의 필수 UI를 생략할 수 없습니다.");
   assert.doesNotMatch(block, /continue-on-error|secrets:|^ {4}(?:steps|strategy):/mu);
@@ -32,7 +32,7 @@ export function resolveRequiredCoreLane(name, block, readWorkflow = () => readFi
   assert.match(jobs, /pnpm install --frozen-lockfile --prefer-offline/u);
   assert.match(jobs, /pnpm exec playwright install --with-deps chromium/u);
   assert.match(jobs, /pnpm exec playwright test --config=playwright\.config\.ts --project=chromium/u);
-  assert.match(jobs, /--workers=1 --retries=0/u);
+  assert.match(jobs, /--workers=3 --retries=0/u);
   assert.match(jobs, /assert\.equal\(report\.stats\?\.expected, 46\)/u);
   assert.match(jobs, /assert\.equal\(ids\.size, 46\)/u);
   assert.match(jobs, /assert\.equal\(stable, true,/u);

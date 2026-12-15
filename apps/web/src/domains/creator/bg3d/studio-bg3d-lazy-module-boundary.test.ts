@@ -139,6 +139,15 @@ describe("지연 모듈의 값 import 허용 목록", () => {
     expect(leaked, "활성화 그래프의 모듈을 값으로 가져오면 활성화 청크가 갈라진다. 접합부 주입이나 사본 + 표 시험으로 푼다").toEqual([]);
   });
 
+  it("검수 안내 번역은 공용 i18n만 가져오고 편집기 모듈로 연결되지 않는다", () => {
+    expect(moduleImports("../studio-bg3d-panel-status-i18n.ts")).toEqual({
+      valueImports: ["@/shared/lib/i18n"],
+      typeImports: [],
+      dynamicImports: [],
+      reExports: [],
+    });
+  });
+
   it("검사 대상이 실제로 활성화 그래프 모듈을 타입으로는 가져오고 있다(빈 검사가 아니다)", () => {
     const typed = LAZY_MODULES.flatMap(({ file }) => moduleImports(file).typeImports)
       .filter((source) => (ACTIVATION_GRAPH_MODULES as readonly string[]).includes(source));
