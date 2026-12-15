@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { BoxGeometry, Group, Mesh, MeshBasicMaterial } from "three";
 import { describe, expect, it } from "vitest";
 import { imageCharacterFixture } from "./studio-bg3d-image-character.test-fixture";
 import {
@@ -19,6 +20,32 @@ function source(name: string, content: string) {
 }
 
 describe("원본 모델과 배치 정보의 연결", () => {
+  it("여러 스킨에 별칭만 있어도 관절을 한 번만 적용하고 정본이 있으면 순서와 관계없이 우선한다", () => {
+    const root = new Group();
+    const box = new Mesh(new BoxGeometry(0.5, 1.8, 0.5), new MeshBasicMaterial());
+    root.add(box);
+    const alias = {
+      name: "J_Bip_L_UpperArm", key: "skin1", canonicalKey: "arm", skinIndex: 1,
+      jointIndex: 0, parentKey: null, restPosition: [0, 0, 0],
+    } as const;
+    const second = { ...alias, key: "skin2", skinIndex: 2 };
+    const other = { ...alias, name: "J_Bip_R_UpperArm" };
+    const main = { ...alias, key: "arm", skinIndex: 0 };
+    try {
+      const pose = (joints: Parameters<typeof createStudioBg3dImportedInstances>[3]["joints"]) =>
+        createStudioBg3dImportedInstances("actor", 0, [1, 1, 1], { root, joints, normalizationScale: 1 }, undefined,
+          { classification: "character", relaxedPose: true })[0]?.pose?.joints;
+      const expected = pose([main]);
+      expect(expected).toMatchObject([{ jointKey: "arm" }]);
+      expect(pose([alias, second])).toEqual(expected);
+      expect(pose([other, main])).toEqual(expected);
+      expect(pose([main, other])).toEqual(expected);
+    } finally {
+      box.geometry.dispose();
+      box.material.dispose();
+    }
+  });
+
   it("보관함에서 첫 두 파일을 합쳐도 그 뒤의 VRM과 가구가 올바른 원본에 대응한다", async () => {
     const desk = source("책상.glb", "desk"), duplicate = source("복사본.glb", "desk");
     const actor = source("인물.glb", "actor"), chair = source("의자.glb", "chair");
