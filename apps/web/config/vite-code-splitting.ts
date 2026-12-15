@@ -19,7 +19,8 @@ export function createWebCodeSplittingGroups({
     {
       // Public Zod v4 ESM dependencies must be assigned before Studio's recursive groups.
       // Keep separate pnpm versions in separate groups; v3, mini and CJS are not entry matches.
-      name: (id: string) => {
+      name: (moduleId: string) => {
+        const id = moduleId.replaceAll("\\", "/");
         if (!/\/node_modules\/zod\/(?:index\.js|v4\/(?:classic|core)\/.*\.js)$/u.test(id)) return;
         const version = id.match(/\/\.pnpm\/zod@([^/]+)\/node_modules\/zod\//u)?.[1];
         if (version && !version.startsWith("4.")) return;

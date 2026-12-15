@@ -52,23 +52,32 @@ function staticChunkClosure(
 describe("공개 화면과 Studio의 검증 런타임 경계", () => {
   it("Zod v4만 독립 소유하며 pnpm 경로와 경로 구분자를 구별한다", () => {
     const groups = webCodeSplittingGroups();
-    const validationGroup = groups.find((group) => group.name === "zod-runtime");
+    const validationGroup = groups.find(({ name }) =>
+      typeof name === "function" && name("/repo/node_modules/zod/index.js") === "public-zod-v4"
+    );
     expect(validationGroup).toMatchObject({ priority: 75, minSize: 0 });
-    const match = validationGroup?.test;
-    if (!(match instanceof RegExp)) throw new Error("Zod 런타임 분류 규칙이 없습니다.");
+    const match = validationGroup?.name;
+    if (typeof match !== "function") throw new Error("Zod 런타임 분류 규칙이 없습니다.");
+    expect(match("/repo/node_modules/zod/v4/classic/external.js")).toBe("public-zod-v4");
+    expect(match("/repo/node_modules/.pnpm/zod@4.6.6/node_modules/zod/index.js")).toBe("public-zod-v4-4.6.6");
     for (const moduleId of [
-      "/repo/node_modules/zod/v4/classic/external.js",
       "/repo/node_modules/.pnpm/zod@4.6.7/node_modules/zod/v4/core/schemas.js",
       String.raw`C:\repo\node_modules\.pnpm\zod@4.6.7\node_modules\zod\v4\core\schemas.js`,
-    ]) expect(match.test(moduleId)).toBe(true);
+    ]) expect(match(moduleId)).toBe("public-zod-v4-4.6.7");
+    const studioModule = creatorModule("studio-page-orchestration-runtime.ts");
     for (const moduleId of [
       "/repo/node_modules/zod/v3/types.js",
-      "/repo/node_modules/zod/index.js",
+      "/repo/node_modules/.pnpm/zod@3.25.76/node_modules/zod/index.js",
+      "/repo/node_modules/zod/v4/mini/index.js",
+      "/repo/node_modules/zod/v4/core/schemas.cjs",
       "/repo/node_modules/zod-validation-error/v4/index.js",
-      creatorModule("studio-page-orchestration-runtime.ts"),
-    ]) expect(match.test(moduleId)).toBe(false);
+      studioModule,
+    ]) expect(match(moduleId)).toBeUndefined();
     expect(groups.find((group) => group.name === "react-runtime")?.priority).toBe(100);
-    expect(groups.find((group) => typeof group.name === "function")?.priority).toBe(50);
+    const studioGroup = groups.find(({ name }) =>
+      typeof name === "function" && name(studioModule) === "studio-page-orchestration-runtime"
+    );
+    expect(studioGroup?.priority).toBe(50);
   });
 
   it("실제 번들에서 공개 Zod 소비자가 Studio 코드를 끌어오지 않고 두 진입점이 실행된다", async () => {
