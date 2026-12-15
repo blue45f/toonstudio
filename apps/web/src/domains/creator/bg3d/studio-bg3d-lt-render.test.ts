@@ -214,6 +214,48 @@ describe("renderStudioBg3dLtLayers", () => {
     expect(layerData(result, "color")).not.toBe(input.rgba);
   });
 
+  it("기본 컬러 출력이 모든 알파값과 서로 다른 원본 버퍼에서 일반 합성과 일치한다", () => {
+    const width = 256, height = 3;
+    const options = settings({ enabled: false }, { mode: "flat", type: "color" });
+    const general = settings({ enabled: true, strength: 0 }, options.tone);
+    for (const ArrayType of [Uint8Array, Uint8ClampedArray]) {
+      const storage = new ArrayType(width * height * 4 + 19).fill(199);
+      const rgba = storage.subarray(7, storage.length - 12);
+      for (let i = 0; i < width * height; i++) {
+        rgba.set([(i * 37 + 253) % 256, (i >> 1) % 256, 255 - (i % 256), i % 256], i * 4);
+      }
+      const original = storage.slice();
+      const result = renderStudioBg3dLtLayers({ width, height, rgba }, options);
+      expect(result).toEqual(renderStudioBg3dLtLayers({ width, height, rgba }, general));
+      const color = layerData(result, "color");
+      expect(color).toBeInstanceOf(Uint8ClampedArray);
+      expect(color.buffer).not.toBe(storage.buffer);
+      expect(Array.from(color.slice(0, 4))).toEqual([0, 0, 0, 0]);
+      color.fill(0);
+      expect(storage).toEqual(original);
+    }
+  });
+
+  it("보이지 않는 기본 컬러 출력은 생략하고 낮은 불투명도와 선화는 별도 처리한다", () => {
+    const flat = { mode: "flat", type: "color" } as const;
+    const transparent = image(3, 1, () => [255, 201, 129, 0]);
+    expect(renderStudioBg3dLtLayers(transparent, settings({ enabled: false }, flat)).layers).toEqual([]);
+    const input = image(3, 1, x => [13, 99, 247, [1, 3, 255][x]]);
+    const partial = renderStudioBg3dLtLayers(input, settings({ enabled: false }, { ...flat, opacity: 0.25 }));
+    expect(Array.from(layerData(partial, "color"))).toEqual([0, 0, 0, 0, 13, 99, 247, 1, 13, 99, 247, 64]);
+    const ink = renderStudioBg3dLtLayers(splitImage(), settings({ enabled: true, strength: 1, smoothing: 0 }, flat));
+    expect(ink.layers.map(layer => layer.role)).toEqual(["color", "main-line"]);
+  });
+
+  it("기본 컬러만 출력할 때도 입력과 전체 선·톤 설정을 검증한다", () => {
+    const options = settings({ enabled: false }, { mode: "flat", type: "color" });
+    const input = image(1, 1, () => [0, 0, 0, 0]);
+    expect(() => renderStudioBg3dLtLayers({ ...input, rgba: new Uint8Array(3) }, options)).toThrow(/rgba length/u);
+    expect(() => renderStudioBg3dLtLayers({ ...input, depth: new Float32Array([NaN]) }, options)).toThrow(/depth/u);
+    expect(() => renderStudioBg3dLtLayers(input, settings({ enabled: false, widthPx: 0 }, options.tone))).toThrow(/widthPx/u);
+    expect(() => renderStudioBg3dLtLayers(input, settings(options.line, { ...options.tone, levels: 0 }))).toThrow(/levels/u);
+  });
+
   it("keeps color hue and source alpha while applying cel lightness and opacity", () => {
     const input = image(2, 1, (x) =>
       x === 0 ? [180, 60, 30, 200] : [30, 90, 180, 100]

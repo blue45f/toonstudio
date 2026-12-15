@@ -312,6 +312,22 @@ export function decodeStudioBg3dThreeRgbaDepth(
   return depth;
 }
 
+/** 기본 컬러 컷은 휘도나 톤 양자화 없이 원래 색을 보존한다. 완전히 투명한 픽셀의 RGB는 일반 합성과 같이 비운다. */
+function renderFlatColor({ width, height, rgba }: ValidatedInput): StudioBg3dLtRenderResult {
+  const data = new Uint8ClampedArray(rgba);
+  let visible = false;
+  for (let alpha = 3; alpha < data.length; alpha += 4) {
+    if (data[alpha] === 0) {
+      data[alpha - 3] = 0;
+      data[alpha - 2] = 0;
+      data[alpha - 1] = 0;
+    } else {
+      visible = true;
+    }
+  }
+  return { width, height, layers: visible ? [{ role: "color", width, height, data }] : [] };
+}
+
 function buildLuminance(input: ValidatedInput): Float32Array {
   const luminance = new Float32Array(input.pixelCount);
   for (let index = 0; index < input.pixelCount; index += 1) {
@@ -486,6 +502,11 @@ export function renderStudioBg3dLtLayers(
   if (settings.sixPassLt !== undefined) assertStudioBg3dSixPassLtInput(rasterInput, settings.sixPassLt);
   if ((settings.line.enabled && settings.line.distanceWidth) || studioBg3dToneNeedsDepth(settings.tone)) {
     assertStudioBg3dDistanceRaster(rawInput, rawInput.pixelCount);
+  }
+  if (!settings.line.enabled && settings.tone.mode === "flat" && settings.tone.type === "color"
+    && settings.tone.opacity === 1 && settings.sixPassLt === undefined && !settings.cleanPlateSmoothing
+    && !settings.useWasmAcceleratedPasses) {
+    return renderFlatColor(rawInput);
   }
   let input = rawInput;
   if (settings.cleanPlateSmoothing) {
