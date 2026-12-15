@@ -625,7 +625,7 @@ export function StudioBg3dSceneAssistantWorkspace({
         )}
         {!preview && (h.doUndo || h.doRedo) && (hasScene || h.canUndo || h.canRedo) && !h.isCapturing && !h.immersiveSceneActive && (
           <div role="group" aria-label={bt("장면 편집 기록", "Scene history")}
-            className="scene-assistant__history absolute left-1/2 top-6 z-40 flex -translate-x-1/2 gap-0.5 rounded-xl border border-line bg-panel p-0.5 shadow-sm">
+            className="scene-assistant__history z-40 flex gap-0.5 rounded-xl border border-line bg-panel p-0.5 shadow-sm">
             <button type="button" aria-label={bt("장면 실행 취소", "Undo scene edit")}
               disabled={historyLocked || !h.canUndo || !h.doUndo} onClick={() => h.doUndo?.()}
               className="grid size-11 place-items-center rounded-lg text-fg hover:bg-raised focus-visible:ring-2 focus-visible:ring-accent disabled:text-fg-3">
