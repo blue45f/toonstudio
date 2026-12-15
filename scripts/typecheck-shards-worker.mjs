@@ -111,6 +111,7 @@ export function loadFullProgram(project, cwd) {
   const options = { ...parsed.options };
   delete options.configFile;
   const inputs = [...reads].sort(([left], [right]) => left.localeCompare(right, "en"));
+  reads.clear();
   const identity = {
     version: ts.version,
     jsDocParsingMode: host.jsDocParsingMode,
@@ -416,7 +417,10 @@ export function createPersistentWorkerSession({
         };
       }
 
-      const mustReload = job.forceReload === true || (job.phase === "inventory" && Boolean(job.fingerprint));
+      const needsIdentity = job.phase === "inventory" || job.phase === "inventory-preflight";
+      const mustReload = job.forceReload === true
+        || (job.phase === "inventory" && Boolean(job.fingerprint))
+        || (needsIdentity && cached?.identity === null);
       if (mustReload) cached = null;
 
       let reusedProgram = false;
@@ -435,6 +439,10 @@ export function createPersistentWorkerSession({
       }
 
       const result = executePhaseOnLoaded(cached, job);
+      // semantic 전용으로 처음 로드한 워커는 3만+ 파일·해시 identity 배열을 힙에 남겨 두지 않고 Program만 유지한다.
+      if (job.phase === "semantic" && !reusedProgram && cached && cached.identity !== null) {
+        cached.identity = null;
+      }
       const memoryUsage = memSnapshot();
       return {
         ...result,

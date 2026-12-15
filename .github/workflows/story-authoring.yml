@@ -1,44 +1,6 @@
 name: Story authoring
 
 on:
-  # main 화면 검증은 PR 실행 취소와 별개로 끝까지 유지한다.
-  push:
-    branches: [main]
-    paths:
-      - .github/workflows/story-authoring.yml
-      - apps/web/src/domains/learn/**
-      - apps/web/src/domains/community/**
-      - apps/web/src/domains/creator/studio-cuttoon-editor/character-image-edits/**
-      - apps/web/src/domains/creator/comic/StudioCharacterInlineQuickBar*
-      - apps/web/src/domains/creator/studio-project-file*
-      - apps/web/src/domains/creator/generative/creative-image-engine*
-      - apps/web/src/domains/auth/public/session/**
-      - apps/web/src/shared/ai/**
-      - apps/web/src/shared/components/**
-      - apps/web/src/shared/lib/**
-      - apps/web/src/platform/api*
-      - apps/web/src/platform/api/**
-      - apps/web/src/app/styles/**
-      - apps/web/public/fonts/**
-      - apps/web/vite*.ts
-      - apps/web/config/**
-      - packages/contracts/**
-      - packages/core/src/fx/**
-      - packages/core/src/types.ts
-      - config/react-compiler-runtime-interop.mjs
-      - scripts/classroom-conversation-browser.mjs
-      - scripts/character-image-edit-browser.mjs
-      - scripts/community-attachments-browser.mjs
-      - scripts/lib/community-board-browser.mjs
-      - scripts/story-camera-browser.mjs
-      - apps/web/src/domains/creator/bg3d/StudioBg3dStoryCamera*
-      - apps/web/src/domains/creator/bg3d/StudioBg3dEditorModal*
-      - apps/web/src/domains/creator/bg3d/studio-bg3d-story-camera.ts
-      - apps/web/src/domains/creator/planning/plotr/StoryThreeDBlockingStrip.tsx
-      - apps/web/src/platform/education-client.ts
-      - scripts/story-image-export-contrast.mjs
-      - pnpm-lock.yaml
-      - pnpm-workspace.yaml
   pull_request:
     paths:
       - .github/workflows/story-authoring.yml
@@ -75,6 +37,8 @@ on:
       - scripts/story-image-export-contrast.mjs
       - pnpm-lock.yaml
       - pnpm-workspace.yaml
+  schedule:
+    - cron: "37 11 * * 2"
   workflow_dispatch:
 
 permissions:
