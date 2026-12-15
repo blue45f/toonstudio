@@ -50,6 +50,7 @@ import {
   cloudflareLargeAssetDescriptor,
   isCloudflareBundleV2ReleaseIndexNamespacePath,
   isCloudflareOversizedAssetPath,
+  isCloudflareWasmCasNamespacePath,
   staticMediaFallback,
   type AssetsBinding,
   type CloudflareLargeAssetDescriptor,
@@ -550,6 +551,11 @@ export function createCloudflareStaticGateway(
       const rejection = jsonError(404, "BUNDLE_RELEASE_INDEX_NOT_FOUND");
       return request.method === "HEAD" ? new Response(null, rejection) : rejection;
     }
+    if (isCloudflareWasmCasNamespacePath(requestUrl.pathname)
+      && !cloudflareLargeAssetDescriptor(requestUrl.pathname)) {
+      const rejection = jsonError(404, "WASM_CAS_NOT_FOUND");
+      return request.method === "HEAD" ? new Response(null, rejection) : rejection;
+    }
     if (!isDynamicPath(requestUrl.pathname)) {
       if (isNegotiableImageRequest(request, requestUrl)) {
         return withSecurityHeaders(await serveNegotiatedStaticImage(
@@ -599,6 +605,10 @@ export function createCloudflareStaticGateway(
       if (largeAsset?.sameOriginOnly) {
         const unavailable = jsonError(503, "LARGE_ASSET_UNAVAILABLE", { vary: "Sec-Fetch-Site" });
         return request.method === "HEAD" ? new Response(null, unavailable) : unavailable;
+      }
+      if (largeAsset?.r2Only) {
+        const missing = jsonError(404, "WASM_CAS_NOT_FOUND");
+        return request.method === "HEAD" ? new Response(null, missing) : missing;
       }
     }
 

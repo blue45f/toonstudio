@@ -31,6 +31,8 @@ const WEB_BUILD_AND_DEPLOY_SCRIPTS = new Set([
   "scripts/cloudflare-static-rules.mjs",
   "scripts/prepare-cloudflare-static-assets.mts",
   "scripts/sync-cloudflare-r2-assets.mts",
+  "scripts/materialize-studio-wasm.mjs",
+  "scripts/publish-studio-wasm-cas.mjs",
   "scripts/plan-creator-bundle-deploy.mjs",
   "scripts/cloud-deploy-cloudflare.mjs",
   "scripts/verify-static-service-worker.mjs",
@@ -52,6 +54,7 @@ const WEB_CONFIG_FILES = new Set([
   "config/http-response-headers.json",
   "config/site-original-ost.production.json",
   "config/studio-plasticine-materials-source.json",
+  "config/studio-wasm-artifacts.json",
 ]);
 
 function normalizeRepoPath(rawPath) {

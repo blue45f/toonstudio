@@ -168,6 +168,7 @@ describe("Cloudflare static gateway", () => {
       "/assets/tag2pix-*.onnx",
       "/assets/studio/cc0-20260906/assets/polyhaven-modular-street-seating/modular_street_seating.glb",
       "/assets/studio/bundle-v2/*",
+      "/assets/studio/wasm-cas/*",
       "/brand/toonstudio-product-tour.mp4",
       ...CLOUDFLARE_R2_MEDIA_WORKER_FIRST_PATTERNS,
     ]);
@@ -676,6 +677,73 @@ describe("Cloudflare static gateway", () => {
       // 응답이 Sec-Fetch-Site에 따라 달라지므로(교차 출처는 403) 이 응답도 같은 Vary를 가진다.
       expect(response.headers.get("vary")).toBe("Sec-Fetch-Site");
     }
+    expect(upstream).not.toHaveBeenCalled();
+  });
+
+  it("serves immutable studio WASM binaries from R2 under /assets/studio/wasm-cas/<sha256>.wasm", async () => {
+    const wasmSha = "1".repeat(64);
+    const bytes = new Uint8Array([0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00]);
+    const get = vi.fn(async (_key: string) => ({
+      size: bytes.byteLength,
+      httpEtag: `"${wasmSha}"`,
+      body: new Response(bytes).body!,
+      writeHttpMetadata() {},
+    }));
+    const head = vi.fn(async () => ({ size: bytes.byteLength, httpEtag: `"${wasmSha}"`, writeHttpMetadata() {} }));
+    const upstream = vi.fn<typeof fetch>();
+    const gateway = createCloudflareStaticGateway({ fetch: upstream });
+    const env = environment({ LARGE_ASSETS: { get, head } });
+
+    const response = await gateway(
+      new Request(`https://www.toonstudio.cloud/assets/studio/wasm-cas/${wasmSha}.wasm`),
+      env,
+    );
+    expect(response.status).toBe(200);
+    expect(response.headers.get("content-type")).toBe("application/wasm");
+    expect(response.headers.get("cache-control")).toBe("public, max-age=31536000, immutable");
+    expect(response.headers.get("access-control-allow-origin")).toBe("*");
+    expect(response.headers.get("x-toonstudio-large-asset-source")).toBe("r2");
+    expect(get).toHaveBeenCalledWith(`assets/studio/wasm-cas/${wasmSha}.wasm`, undefined);
+    expect(new Uint8Array(await response.arrayBuffer())).toEqual(bytes);
+    expect(upstream).not.toHaveBeenCalled();
+  });
+
+  it("rejects missing, invalid, or non-GET/HEAD studio WASM CAS requests cleanly without SPA fallback", async () => {
+    const get = vi.fn(async () => null);
+    const head = vi.fn(async () => null);
+    const upstream = vi.fn<typeof fetch>();
+    const assetsFetch = vi.fn<typeof fetch>();
+    const gateway = createCloudflareStaticGateway({ fetch: upstream });
+    const env = environment({ LARGE_ASSETS: { get, head }, ASSETS: { fetch: assetsFetch } });
+
+    const missing = await gateway(
+      new Request(`https://www.toonstudio.cloud/assets/studio/wasm-cas/${"a".repeat(64)}.wasm`),
+      env,
+    );
+    expect(missing.status).toBe(404);
+    await expect(missing.json()).resolves.toEqual({ error: "WASM_CAS_NOT_FOUND" });
+
+    for (const badPath of [
+      "latest.wasm",
+      `${"A".repeat(64)}.wasm`,
+      `%77asm-cas/${"a".repeat(64)}.wasm`,
+      `${"a".repeat(64)}.js`,
+    ]) {
+      const url = badPath.startsWith("%")
+        ? `https://www.toonstudio.cloud/assets/studio/${badPath}`
+        : `https://www.toonstudio.cloud/assets/studio/wasm-cas/${badPath}`;
+      const invalid = await gateway(new Request(url), env);
+      expect(invalid.status).toBe(404);
+      await expect(invalid.json()).resolves.toEqual({ error: "WASM_CAS_NOT_FOUND" });
+    }
+
+    const post = await gateway(
+      new Request(`https://www.toonstudio.cloud/assets/studio/wasm-cas/${"b".repeat(64)}.wasm`, { method: "POST" }),
+      env,
+    );
+    expect(post.status).toBe(405);
+    expect(post.headers.get("allow")).toBe("GET, HEAD");
+    expect(assetsFetch).not.toHaveBeenCalled();
     expect(upstream).not.toHaveBeenCalled();
   });
 

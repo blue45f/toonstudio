@@ -109,6 +109,8 @@ export interface CloudflareLargeAssetDescriptor {
    * R2로 옮겨도 핫링크 억제 수준이 그대로 유지된다.
    */
   readonly sameOriginResource?: boolean;
+  /** R2에만 두고 Static Assets나 HTTP 원본으로 폴백하지 않는 콘텐츠 주소 지정 바이너리. */
+  readonly r2Only?: boolean;
 }
 
 /**
@@ -132,6 +134,18 @@ const BUNDLE_V2_GLB_PATH_PATTERN =
   /^\/assets\/studio\/bundle-v2\/[a-f0-9]{64}\.glb$/u;
 const BUNDLE_V2_RELEASE_INDEX_PATH_PATTERN =
   /^\/assets\/studio\/bundle-v2\/release-index\/[a-f0-9]{64}\.json$/u;
+
+export const CLOUDFLARE_WASM_CAS_PATH_PREFIX = "/assets/studio/wasm-cas/";
+export const CLOUDFLARE_WASM_CAS_CACHE_CONTROL = "public, max-age=31536000, immutable";
+const WASM_CAS_PATH_PATTERN = /^\/assets\/studio\/wasm-cas\/[a-f0-9]{64}\.wasm$/u;
+
+/** 인코딩·대소문자 변형도 WASM CAS 네임스페이스로 묶어 SPA 폴백을 막는다. */
+export function isCloudflareWasmCasNamespacePath(pathname: string): boolean {
+  const decoded = pathname.replace(/%([a-f0-9]{2})/giu,
+    (_match: string, hex: string) => String.fromCharCode(Number.parseInt(hex, 16)));
+  return pathname.toLowerCase().startsWith(CLOUDFLARE_WASM_CAS_PATH_PREFIX)
+    || decoded.toLowerCase().startsWith(CLOUDFLARE_WASM_CAS_PATH_PREFIX);
+}
 
 /** 인코딩·대소문자 변형도 완료 표식 영역으로 묶어 Static Assets 폴백을 막는다. */
 export function isCloudflareBundleV2ReleaseIndexNamespacePath(pathname: string): boolean {
@@ -189,6 +203,14 @@ export function cloudflareLargeAssetDescriptor(
   if (BUNDLE_V2_GLB_PATH_PATTERN.test(pathname)) {
     return { contentType: "model/gltf-binary", sameOriginOnly: true };
   }
+  if (WASM_CAS_PATH_PATTERN.test(pathname)) {
+    return {
+      contentType: "application/wasm",
+      cacheControl: CLOUDFLARE_WASM_CAS_CACHE_CONTROL,
+      getHeadOnly: true,
+      r2Only: true,
+    };
+  }
   return cloudflareR2MediaDescriptor(pathname);
 }
 
@@ -221,6 +243,7 @@ export function supportsCloudflareStaticSidecar(pathname: string): boolean {
   // bundle-v2도 R2가 유일한 원본이다. dist에 우연히 섞여도 sidecar를 만들지
   // 않는다 (배포는 plan-creator-bundle-deploy.mjs 경로로만 한다).
   if (pathname.startsWith(CLOUDFLARE_BUNDLE_V2_PATH_PREFIX)) return false;
+  if (pathname.startsWith(CLOUDFLARE_WASM_CAS_PATH_PREFIX)) return false;
   // R2 미디어 이관 대상은 Static Assets에 올라가지 않으니 압축 사본도 만들지 않는다.
   // 단 25 MiB를 넘어 이관 전부터 명시 등록된 경로(모듈러 벤치)는 기존 계약대로 사본을 둔다.
   if (pathname !== MODULAR_STREET_SEATING_PATH && cloudflareR2MediaDescriptor(pathname)) return false;

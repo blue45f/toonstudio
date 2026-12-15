@@ -288,7 +288,11 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          pnpm exec playwright install --with-deps webkit chromium
+          if [[ "${{ steps.playwright-cache.outputs.cache-hit }}" == "true" ]]; then
+            pnpm exec playwright install-deps webkit chromium
+          else
+            pnpm exec playwright install --with-deps webkit chromium
+          fi
 
       - name: Save Playwright WebKit and Chromium cache on main
         if: github.ref == 'refs/heads/main' && needs.verify-release-gate.outputs.effective_deploy_web == 'true' && steps.playwright-cache.outputs.cache-hit != 'true'
@@ -302,8 +306,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          node scripts/verify-studio-service-worker-update-flow.mjs --browser webkit --report artifacts/cloud-deploy/sw-update-webkit.json
-          node scripts/verify-studio-service-worker-update-flow.mjs --browser chromium --report artifacts/cloud-deploy/sw-update-chromium.json
+          node scripts/verify-studio-service-worker-update-flow.mjs --browser webkit --report artifacts/cloud-deploy/sw-update-webkit.json &
+          webkit_pid=$!
+          node scripts/verify-studio-service-worker-update-flow.mjs --browser chromium --report artifacts/cloud-deploy/sw-update-chromium.json &
+          chromium_pid=$!
+          wait "$webkit_pid"
+          wait "$chromium_pid"
 
       - name: Execute Cloudflare static web & R2 dry-run
         if: ${{ needs.verify-release-gate.outputs.effective_deploy_web != 'true' }}
