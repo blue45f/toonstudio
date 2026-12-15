@@ -121,11 +121,12 @@ function targetArm(changes: PoseChange[], arm: Arm, kind: Kind) {
   const { shoulder, elbow, wrist, sign } = arm;
   const phone = kind === "phone";
   const axes = phone
-    ? handAxes(new Vector3(-sign * 0.81, 0, 0.59), new Vector3(sign * 0.28, 0.88, 0.39), sign)
+    ? handAxes(new Vector3(-sign * 0.71, 0, 0.7), new Vector3(sign * 0.34, 0.88, 0.35), sign)
     : handAxes(new Vector3(-sign * 0.13, 0, 1), up, sign);
   const upper = elbow.position.clone().sub(shoulder.position), lower = wrist.position.clone().sub(elbow.position);
-  const upperGoal = new Vector3(sign * 0.18, -0.95, phone ? 0.32 : 0.23);
-  const lowerGoal = phone ? new Vector3(-sign * 0.48, 0.57, 0.67) : new Vector3(-sign * 0.18, 0.3, 0.94);
+  // 팔꿈치를 몸통 옆에 두고 전완은 앞쪽으로 뻗어 양손 소품이 가슴 중앙에서 포개지지 않게 한다.
+  const upperGoal = new Vector3(sign * 0.34, -0.95, phone ? 0.32 : 0.23);
+  const lowerGoal = phone ? new Vector3(-sign * 0.085, 0.54, 0.8) : new Vector3(sign * 0.07, 0.3, 0.94);
   const shoulderTurn = basis(upperGoal, lowerGoal).multiply(basis(upper, front).invert());
   const hand = basis(axes.forward, axes.normal).multiply(basis(arm.axes.forward, arm.axes.normal).invert());
   const forearm = aim(shoulderTurn, lower, lowerGoal).slerp(aim(hand, lower, lowerGoal), 0.7);
