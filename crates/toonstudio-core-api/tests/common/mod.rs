@@ -3,6 +3,8 @@
 
 #![forbid(unsafe_code)]
 
+use bytes::Bytes;
+use serde::Deserialize;
 use serde_json::{json, Value};
 use std::collections::BTreeSet;
 use std::io::{BufRead, BufReader, Read, Write};
@@ -16,11 +18,12 @@ use toonstudio_core_api::CoreApiApp;
 
 pub const TEST_SESSION_SECRET: &str = "toonstudio-integration-session-secret-0123456789abcdef";
 pub const TEST_EDGE_SECRET: &str = "toonstudio-edge-origin-secret-0123456789abcdef-valid";
+const MAX_TEST_RESPONSE_BYTES: usize = 4 * 1024 * 1024;
 
 pub struct RawHttpResponse {
     pub status: u16,
     pub headers: Vec<(String, String)>,
-    pub body: Vec<u8>,
+    pub body: Bytes,
 }
 
 impl RawHttpResponse {
@@ -33,12 +36,25 @@ impl RawHttpResponse {
     }
 
     pub fn json(&self) -> Value {
-        serde_json::from_slice(&self.body).unwrap_or_else(|e| {
+        assert!(
+            self.body.len() <= MAX_TEST_RESPONSE_BYTES,
+            "response body exceeded test JSON limit: {} bytes",
+            self.body.len()
+        );
+        let mut deserializer = serde_json::Deserializer::from_slice(&self.body);
+        let value = Value::deserialize(&mut deserializer).unwrap_or_else(|e| {
             panic!(
                 "JSON parse failed ({e}): {}",
                 String::from_utf8_lossy(&self.body)
             )
-        })
+        });
+        deserializer.end().unwrap_or_else(|e| {
+            panic!(
+                "JSON trailing bytes ({e}): {}",
+                String::from_utf8_lossy(&self.body)
+            )
+        });
+        value
     }
 
     pub fn text(&self) -> String {
@@ -67,6 +83,10 @@ pub struct KeepAliveClient {
 
 impl KeepAliveClient {
     pub fn connect(addr: SocketAddr) -> Self {
+        assert!(
+            addr.ip().is_loopback(),
+            "ephemeral test client must connect to loopback only: {addr}"
+        );
         let writer = TcpStream::connect(addr).expect("connect to ephemeral server");
         let _ = writer.set_read_timeout(Some(Duration::from_secs(10)));
         let _ = writer.set_write_timeout(Some(Duration::from_secs(10)));
@@ -145,17 +165,26 @@ pub fn read_http_response(reader: &mut BufReader<TcpStream>, is_head: bool) -> R
         }
     }
     let body = if is_head || status == 204 {
-        Vec::new()
+        Bytes::new()
     } else if chunked {
-        read_chunked_response_body(reader)
+        Bytes::from(read_chunked_response_body(reader))
     } else if let Some(len) = content_length {
+        assert!(
+            len <= MAX_TEST_RESPONSE_BYTES,
+            "response Content-Length exceeded limit: {len}"
+        );
         let mut buf = vec![0u8; len];
         reader.read_exact(&mut buf).expect("read exact body");
-        buf
+        Bytes::from(buf)
     } else {
         let mut buf = Vec::new();
-        let _ = reader.read_to_end(&mut buf);
-        buf
+        let mut limited = reader.by_ref().take((MAX_TEST_RESPONSE_BYTES + 1) as u64);
+        let _ = limited.read_to_end(&mut buf);
+        assert!(
+            buf.len() <= MAX_TEST_RESPONSE_BYTES,
+            "unbounded response body exceeded limit"
+        );
+        Bytes::from(buf)
     };
     RawHttpResponse {
         status,
@@ -178,7 +207,12 @@ fn read_chunked_response_body(reader: &mut BufReader<TcpStream>) -> Vec<u8> {
             break;
         }
         let start = out.len();
-        out.resize(start + size, 0);
+        let next_len = start.saturating_add(size);
+        assert!(
+            next_len <= MAX_TEST_RESPONSE_BYTES,
+            "chunked response exceeded limit: {next_len}"
+        );
+        out.resize(next_len, 0);
         reader
             .read_exact(&mut out[start..])
             .expect("read chunk payload");

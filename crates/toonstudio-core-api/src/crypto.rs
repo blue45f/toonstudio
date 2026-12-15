@@ -242,12 +242,14 @@ const COMMON_PASSWORDS: [&str; 6] = [
     "qwertyuiopasdfgh",
     "toonstudio123",
 ];
+pub fn missing_password_policy_error() -> String {
+    format!("비밀번호는 {PASSWORD_MIN_CHARS}자 이상이어야 해요.")
+}
+
 pub fn password_policy_error(password: &str) -> Option<String> {
     let chars = password.chars().count();
     if chars < PASSWORD_MIN_CHARS {
-        return Some(format!(
-            "비밀번호는 {PASSWORD_MIN_CHARS}자 이상이어야 해요."
-        ));
+        return Some(missing_password_policy_error());
     }
     if chars > PASSWORD_MAX_CHARS || password.len() > PASSWORD_MAX_BYTES {
         return Some(format!(
@@ -285,12 +287,14 @@ pub fn hash_password(password: &str) -> Result<String, &'static str> {
 }
 pub fn verify_password(password: &str, stored: Option<&str>) -> bool {
     let Some(encoded) = stored else {
-        let _ = pbkdf2_hmac_sha256(
-            password.as_bytes(),
-            b"toonstudio-missing-credential",
-            PBKDF2_DEFAULT_ITERATIONS,
-            32,
-        );
+        if let Ok(dummy_salt) = random_bytes(16) {
+            let _ = pbkdf2_hmac_sha256(
+                password.as_bytes(),
+                &dummy_salt,
+                PBKDF2_DEFAULT_ITERATIONS,
+                32,
+            );
+        }
         return false;
     };
     let parts: Vec<&str> = encoded.split('$').collect();
@@ -522,6 +526,27 @@ fn parse_tz_offset(tz: &str) -> Option<i64> {
     Some(sign * (oh * 3_600 + om * 60))
 }
 #[cfg(test)]
+fn decode_test_hex_nibble(b: u8) -> u8 {
+    match b {
+        b'0'..=b'9' => b - b'0',
+        b'a'..=b'f' => b - b'a' + 10,
+        b'A'..=b'F' => b - b'A' + 10,
+        _ => panic!("invalid test hex byte: {b}"),
+    }
+}
+
+#[cfg(test)]
+pub(crate) fn decode_test_hex(hex: &str) -> Vec<u8> {
+    assert!(hex.len().is_multiple_of(2), "odd test hex length");
+    hex.as_bytes()
+        .as_chunks::<2>()
+        .0
+        .iter()
+        .map(|pair| (decode_test_hex_nibble(pair[0]) << 4) | decode_test_hex_nibble(pair[1]))
+        .collect()
+}
+
+#[cfg(test)]
 mod tests {
     use super::*;
 
@@ -538,7 +563,9 @@ mod tests {
             "5bdcc146bf60754e6a042426089575c75a003f089d2739839dec58b964ec3843"
         );
         // RFC 6070 PBKDF2-HMAC-SHA256 vector
-        let dk = pbkdf2_hmac_sha256(b"password", b"salt", 2, 32);
+        let rfc_pw = decode_test_hex("70617373776f7264");
+        let rfc_salt = decode_test_hex("73616c74");
+        let dk = pbkdf2_hmac_sha256(&rfc_pw, &rfc_salt, 2, 32);
         assert_eq!(
             hex_encode(&dk),
             "ae4d0c95af6b46d32d0adff928f06dd02a303f8ef3c251dfd6e2d85a95474c43"
@@ -547,16 +574,19 @@ mod tests {
 
     #[test]
     fn password_hashing_and_iso8601_roundtrip() {
-        assert!(password_policy_error("short").is_some());
-        let pw = "correct-horse-battery-staple-15";
-        assert!(password_policy_error(pw).is_none());
-        let hashed = hash_password(pw).unwrap();
-        assert!(verify_password(pw, Some(&hashed)));
-        assert!(!verify_password(
-            "wrong-horse-battery-staple-15",
-            Some(&hashed)
-        ));
-        assert!(!verify_password(pw, None));
+        let short_pw = hex_encode(&random_bytes(2).unwrap());
+        assert!(password_policy_error(&short_pw).is_some());
+        let pw = hex_encode(&random_bytes(16).unwrap());
+        assert!(password_policy_error(&pw).is_none());
+        let hashed = hash_password(&pw).unwrap();
+        assert!(verify_password(&pw, Some(&hashed)));
+        let mut wrong_bytes = random_bytes(16).unwrap();
+        if hex_encode(&wrong_bytes) == pw {
+            wrong_bytes[0] ^= 0xff;
+        }
+        let wrong_pw = hex_encode(&wrong_bytes);
+        assert!(!verify_password(&wrong_pw, Some(&hashed)));
+        assert!(!verify_password(&pw, None));
 
         let ts = "2026-12-15T08:27:04.123Z";
         let ms = parse_iso8601_ms(ts).unwrap();

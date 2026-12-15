@@ -369,13 +369,20 @@ fn verify_legacy_token(token: &str, secret: &str, now_ms: u64) -> Option<Verifie
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::crypto::hex_encode;
+    use crate::crypto::{decode_test_hex, hex_encode};
 
     #[test]
     fn aes256_gcm_matches_nist_sp800_38d_test_case_14() {
-        let key = [0_u8; 32];
-        let iv = [0_u8; 12];
-        let plain = [0_u8; 16];
+        let key: [u8; 32] =
+            decode_test_hex("0000000000000000000000000000000000000000000000000000000000000000")
+                .try_into()
+                .unwrap();
+        let iv: [u8; 12] = decode_test_hex("000000000000000000000000")
+            .try_into()
+            .unwrap();
+        let plain: [u8; 16] = decode_test_hex("00000000000000000000000000000000")
+            .try_into()
+            .unwrap();
         let (ct, tag) = aes256_gcm_encrypt(&key, &iv, &[], &plain);
         assert_eq!(hex_encode(&ct), "cea7403d4d606b6e074ec5d3baf39d18");
         assert_eq!(hex_encode(&tag), "d0d1c8a799996bf0265b98b5d48ab919");

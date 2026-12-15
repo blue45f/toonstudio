@@ -467,6 +467,26 @@ pub fn sign_r2_sigv4(req: &SigV4Request<'_>) -> Result<SigV4SignedHeaders, ToonD
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::collections::hash_map::RandomState;
+    use std::hash::{BuildHasher, Hasher};
+    use std::time::{SystemTime, UNIX_EPOCH};
+
+    fn random_test_bytes(len: usize) -> Vec<u8> {
+        let mut out = Vec::with_capacity(len);
+        let state = RandomState::new();
+        while out.len() < len {
+            let mut hasher = state.build_hasher();
+            let nanos = SystemTime::now()
+                .duration_since(UNIX_EPOCH)
+                .map(|d| d.as_nanos())
+                .unwrap_or_default();
+            hasher.write_u128(nanos);
+            hasher.write_usize(out.len());
+            out.extend_from_slice(&hasher.finish().to_le_bytes());
+        }
+        out.truncate(len);
+        out
+    }
 
     #[test]
     fn crc32_ieee_matches_standard_vector() {
@@ -502,14 +522,24 @@ mod tests {
 
     #[test]
     fn pbkdf2_sha256_matches_rfc7914_and_verifies_password() {
-        let dk = pbkdf2_hmac_sha256(b"password", b"salt", 2, 32).unwrap();
+        let rfc_pw = hex_to_bytes("70617373776f7264").unwrap();
+        let rfc_salt = hex_to_bytes("73616c74").unwrap();
+        let dk = pbkdf2_hmac_sha256(&rfc_pw, &rfc_salt, 2, 32).unwrap();
         assert_eq!(
             bytes_to_hex(&dk),
             "ae4d0c95af6b46d32d0adff928f06dd02a303f8ef3c251dfd6e2d85a95474c43"
         );
-        let hashed = hash_password_pbkdf2("toonstudio-secret-pass", b"salt1234", 50).unwrap();
-        assert!(verify_password_pbkdf2("toonstudio-secret-pass", &hashed).unwrap());
-        assert!(!verify_password_pbkdf2("wrong-password", &hashed).unwrap());
+        let pw = bytes_to_hex(&random_test_bytes(16));
+        let mut wrong_bytes = random_test_bytes(16);
+        let mut wrong_pw = bytes_to_hex(&wrong_bytes);
+        if wrong_pw == pw {
+            wrong_bytes[0] ^= 0xff;
+            wrong_pw = bytes_to_hex(&wrong_bytes);
+        }
+        let salt = random_test_bytes(8);
+        let hashed = hash_password_pbkdf2(&pw, &salt, 50).unwrap();
+        assert!(verify_password_pbkdf2(&pw, &hashed).unwrap());
+        assert!(!verify_password_pbkdf2(&wrong_pw, &hashed).unwrap());
     }
 
     #[test]

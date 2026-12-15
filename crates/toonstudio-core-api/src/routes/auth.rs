@@ -6,8 +6,9 @@ use std::collections::BTreeSet;
 use crate::aes_gcm::{encrypt_session_cookie_token, sign_session_jwt, SESSION_TOKEN_TTL_MS};
 use crate::config::ServerConfig;
 use crate::crypto::{
-    format_iso8601_utc, hash_password, is_password_verification_bounded, password_policy_error,
-    random_uuid_v4, sha256_hex, unix_timestamp_ms, verify_password,
+    format_iso8601_utc, hash_password, is_password_verification_bounded,
+    missing_password_policy_error, password_policy_error, random_uuid_v4, sha256_hex,
+    unix_timestamp_ms, verify_password,
 };
 use crate::http_types::{HttpMethod, HttpRequest, HttpResponse};
 use crate::security_middleware::{session_cookie_name, ApiError, RequestContext};
@@ -154,14 +155,18 @@ fn signup(
         .unwrap_or("")
         .trim()
         .to_ascii_lowercase();
-    let password = body.get("password").and_then(Value::as_str).unwrap_or("");
-
     if !is_valid_signup_email(&email) {
         return Err(ApiError::new(
             400,
             json!({ "error": "이메일 형식이 올바르지 않아요." }),
         ));
     }
+    let Some(password) = body.get("password").and_then(Value::as_str) else {
+        return Err(ApiError::new(
+            400,
+            json!({ "error": missing_password_policy_error() }),
+        ));
+    };
     if let Some(err_msg) = password_policy_error(password) {
         return Err(ApiError::new(400, json!({ "error": err_msg })));
     }
@@ -290,13 +295,22 @@ fn login(
         .unwrap_or("")
         .trim()
         .to_ascii_lowercase();
-    let password = body.get("password").and_then(Value::as_str).unwrap_or("");
-    if email.is_empty() || !is_password_verification_bounded(password) {
+    if email.is_empty() {
         return Err(ApiError::new(
             400,
             json!({ "error": "이메일 또는 비밀번호를 확인해 주세요." }),
         ));
     }
+    let Some(password) = body
+        .get("password")
+        .and_then(Value::as_str)
+        .filter(|candidate| is_password_verification_bounded(candidate))
+    else {
+        return Err(ApiError::new(
+            400,
+            json!({ "error": "이메일 또는 비밀번호를 확인해 주세요." }),
+        ));
+    };
 
     let user_opt = storage.find_user_by_email(&email);
     let stored_hash = user_opt.as_ref().and_then(|u| u.password_hash.as_deref());

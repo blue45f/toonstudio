@@ -142,6 +142,34 @@ fn auth_csrf_signup_login_session_cookie_accounts_logout() {
     assert_eq!(providers.status, 200);
     assert_eq!(providers.json()["email"]["available"], json!(true));
 
+    let auth_hdrs = [
+        ("Origin", "http://localhost:5173"),
+        ("x-toonstudio-csrf", "1"),
+    ];
+    let missing_signup_pw = client.send(
+        "POST",
+        "/api/auth/signup",
+        &auth_hdrs,
+        br#"{"email":"missing-pw@toonstudio.test"}"#,
+    );
+    assert_eq!(missing_signup_pw.status, 400);
+    assert_eq!(
+        missing_signup_pw.json()["error"],
+        json!("비밀번호는 15자 이상이어야 해요.")
+    );
+
+    let missing_login_pw = client.send(
+        "POST",
+        "/api/auth/login",
+        &auth_hdrs,
+        br#"{"email":"creator@toonstudio.test"}"#,
+    );
+    assert_eq!(missing_login_pw.status, 400);
+    assert_eq!(
+        missing_login_pw.json()["error"],
+        json!("이메일 또는 비밀번호를 확인해 주세요.")
+    );
+
     let (cookie, user_id) = signup_and_login(&mut client, "creator@toonstudio.test");
     assert!(cookie.contains("=enc1."));
 
