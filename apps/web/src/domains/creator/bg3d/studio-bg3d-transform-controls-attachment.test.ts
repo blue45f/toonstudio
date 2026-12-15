@@ -162,6 +162,69 @@ describe("BG3D gizmo의 실제 Three 객체 연결 수명", () => {
     expect(camera.position.distanceTo(initialCamera)).toBeGreaterThan(0.1);
   });
 
+  it("손잡이에 두 번째 손가락이 닿으면 취소하고 양손을 모두 떼기 전에는 재진입하지 않는다", () => {
+    const scene = new Scene();
+    const target = new Group();
+    scene.add(target);
+    const canvas = document.createElement("canvas");
+    const camera = new PerspectiveCamera(50, 1, 0.1, 100);
+    camera.position.set(0, 0, 6);
+    const controls = new TransformControls(camera, canvas);
+    controls.attach(target);
+    scene.add(controls);
+    scene.updateMatrixWorld(true);
+    vi.spyOn(canvas, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 500, 500));
+    const internal = controls as unknown as StudioBg3dInterruptibleTransformControls;
+    const cancel = vi.fn();
+    const onCommit = vi.fn();
+    controls.addEventListener("mouseUp", onCommit);
+    const stop = watchStudioBg3dTransformControlsInterruption(internal, { onDragCancel: cancel });
+    disposals.push(stop, () => controls.dispose());
+    const touch = (type: string, id: number, x = 250) => new PointerEvent(type, {
+      pointerId: id, pointerType: "touch", button: type === "pointermove" ? -1 : 0,
+      buttons: type === "pointerup" ? 0 : 1, clientX: x, clientY: 250, bubbles: true,
+    });
+    canvas.dispatchEvent(touch("pointerdown", 1));
+    expect(internal.dragging).toBe(true);
+    document.dispatchEvent(touch("pointermove", 1, 262));
+    const moved = target.position.clone();
+    expect(moved.length()).toBeGreaterThan(0.01);
+    document.dispatchEvent(touch("pointermove", 2, 270));
+    expect(target.position.equals(moved)).toBe(true);
+    canvas.dispatchEvent(touch("pointerdown", 2));
+    expect(cancel).toHaveBeenCalledOnce();
+    expect(internal.dragging).toBe(false);
+    expect(internal.axis).toBeNull();
+    expect(target.position.length()).toBe(0);
+    document.dispatchEvent(touch("pointerup", 1));
+    canvas.dispatchEvent(touch("pointerdown", 3));
+    expect(internal.dragging).toBe(false);
+    document.dispatchEvent(touch("pointerup", 3));
+    document.dispatchEvent(touch("pointerup", 2));
+    expect(onCommit).not.toHaveBeenCalled();
+    canvas.dispatchEvent(touch("pointerdown", 4));
+    expect(internal.dragging).toBe(true);
+    document.dispatchEvent(touch("pointermove", 4, 270));
+    document.dispatchEvent(touch("pointerup", 4, 270));
+    expect(onCommit).toHaveBeenCalledOnce();
+    expect(target.position.length()).toBeGreaterThan(0.01);
+  });
+
+  it("카메라로 시작한 두 손가락은 두 번째가 이동축에 닿아도 변환으로 빼앗지 않는다", () => {
+    const canvas = document.createElement("canvas");
+    const orbit = vi.fn();
+    const pick = vi.fn();
+    canvas.addEventListener("pointerdown", orbit);
+    disposals.push(watchStudioBg3dTransformControlsInterruption({
+      axis: null, dragging: false, domElement: canvas, reset: vi.fn(), onPointerDown: pick,
+    }));
+    for (const pointerId of [1, 2]) {
+      canvas.dispatchEvent(new PointerEvent("pointerdown", { pointerId, pointerType: "touch", button: 0, buttons: 1 }));
+    }
+    expect(orbit).toHaveBeenCalledTimes(2);
+    expect(pick).toHaveBeenCalledOnce();
+  });
+
   it("gizmo 드래그 중 pointercancel·탭 비활성화·버튼 해제 이동이 오면 시작 위치로 reset하고 고착을 해제한다", () => {
     const scene = new Scene();
     const target = new Group();

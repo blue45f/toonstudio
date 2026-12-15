@@ -109,34 +109,58 @@ export function watchStudioBg3dTransformControlsInterruption(
     return true;
   };
 
+  // TransformControls는 자신이 잡은 포인터와 다른 손가락을 구분하지 않는다.
+  // 캡처에서 한 번만 축을 검사하고, 카메라로 시작한 두 손 조작은 그대로 통과시킨다.
+  const contacts = new Set<number>();
+  let releasedGizmo = false;
   const onPointerDown = (event: PointerEvent) => {
-    if (event.button !== 0 || controls.dragging || isStudioBg3dViewportControlTarget(event.target)) return;
+    if (event.button !== 0 || isStudioBg3dViewportControlTarget(event.target)) return;
+    contacts.add(event.pointerId);
+    if (controls.dragging && event.pointerId !== activePointerId) {
+      releasedGizmo = cancelActiveDrag();
+    }
+    if (releasedGizmo) {
+      // 첫 접촉을 받지 않은 OrbitControls가 두 번째 손가락만으로 회전하지 않게 한다.
+      event.stopImmediatePropagation();
+      return;
+    }
+    if (contacts.size > 1 || controls.dragging) return;
     activePointerId = event.pointerId;
     requireButtons = event.buttons > 0;
-    // 같은 DOM에 먼저 붙은 OrbitControls가 손잡이를 잡은 포인터까지 등록하면,
-    // 취소 직후 새 누름 없이 카메라가 움직인다. 캡처 단계에서 실제 Three 픽을 먼저 실행한다.
-    // 손잡이가 맞으면 Drei가 즉시 Orbit을 끈다. 빈 공간에서는 원래 카메라 드래그가 시작된다.
     controls.onPointerDown?.(event);
+    if (controls.onPointerMove) ownerDocument?.removeEventListener("pointermove", controls.onPointerMove);
+  };
+  const releaseContact = (event: PointerEvent) => {
+    contacts.delete(event.pointerId);
+    if (contacts.size === 0) releasedGizmo = false;
   };
   const onPointerUp = (event: PointerEvent) => {
-    if (activePointerId === null || event.pointerId === activePointerId) {
+    releaseContact(event);
+    // 캔버스 밖에서 누른 손가락을 먼저 떼도 라이브러리의 문서 단위 pointerup이
+    // 진행 중인 변환을 잘못 확정해선 안 된다.
+    if (controls.dragging && activePointerId !== null && event.pointerId !== activePointerId) {
+      cancelActiveDrag();
+    }
+    if (event.pointerId === activePointerId) {
       activePointerId = null;
       requireButtons = false;
     }
   };
   const onPointerCancel = (event: PointerEvent) => {
-    if (activePointerId === null || event.pointerId === activePointerId) {
-      cancelActiveDrag();
-    }
+    releaseContact(event);
+    if (activePointerId === null || event.pointerId === activePointerId) cancelActiveDrag();
   };
   const onPointerMoveGuard = (event: PointerEvent) => {
-    if (!controls.dragging) return;
-    if (activePointerId !== null && event.pointerId !== activePointerId) return;
+    if (!controls.dragging || event.pointerId !== activePointerId) return;
     if (requireButtons && event.buttons === 0) {
       cancelActiveDrag();
+      return;
     }
+    controls.onPointerMove?.(event);
   };
   const onWindowBlur = () => {
+    contacts.clear();
+    releasedGizmo = false;
     cancelActiveDrag();
   };
   const onKeyDown = (event: KeyboardEvent) => {
@@ -145,13 +169,16 @@ export function watchStudioBg3dTransformControlsInterruption(
   };
   const onVisibilityChange = () => {
     if (ownerDocument?.visibilityState === "hidden") {
-      cancelActiveDrag();
+      onWindowBlur();
     }
   };
 
+  // 라이브러리가 등록한 중복 누름은 같은 대상에서 이 감시기가 살아 있는 동안만 대체한다.
+  const originalDown = controls.onPointerDown;
+  if (originalDown) domElement?.removeEventListener("pointerdown", originalDown);
   domElement?.addEventListener("pointerdown", onPointerDown, true);
   domElement?.addEventListener("lostpointercapture", onPointerCancel);
-  ownerDocument?.addEventListener("pointerup", onPointerUp);
+  ownerDocument?.addEventListener("pointerup", onPointerUp, true);
   ownerDocument?.addEventListener("pointercancel", onPointerCancel);
   ownerDocument?.addEventListener("pointermove", onPointerMoveGuard, true);
   ownerDocument?.addEventListener("visibilitychange", onVisibilityChange);
@@ -159,9 +186,10 @@ export function watchStudioBg3dTransformControlsInterruption(
   ownerWindow?.addEventListener("keydown", onKeyDown, true);
 
   return () => {
+    if (originalDown) domElement?.addEventListener("pointerdown", originalDown);
     domElement?.removeEventListener("pointerdown", onPointerDown, true);
     domElement?.removeEventListener("lostpointercapture", onPointerCancel);
-    ownerDocument?.removeEventListener("pointerup", onPointerUp);
+    ownerDocument?.removeEventListener("pointerup", onPointerUp, true);
     ownerDocument?.removeEventListener("pointercancel", onPointerCancel);
     ownerDocument?.removeEventListener("pointermove", onPointerMoveGuard, true);
     ownerDocument?.removeEventListener("visibilitychange", onVisibilityChange);
