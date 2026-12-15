@@ -21,7 +21,7 @@ jobs:
     env:
       CI: "1"
       ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
-      NODE_OPTIONS: --max-old-space-size=6144
+      NODE_OPTIONS: --max-old-space-size=12288
     steps:
       - name: 검사 증거 임시 경로 준비
         shell: bash
@@ -155,7 +155,7 @@ jobs:
             e2e/studio-clean-pen-image.spec.ts \
             e2e/studio-mapped-humanoid-import.spec.ts \
             e2e/studio-normal-cel-shading.spec.ts \
-            --workers=3 --retries=0 --reporter=list,json --trace=retain-on-failure \
+            --workers=1 --retries=0 --reporter=list,json --trace=retain-on-failure \
             --output="$ASSISTED_EVIDENCE_DIR/test-results" \
             2>&1 | tee "$ASSISTED_EVIDENCE_DIR/playwright.log"
       - name: 정확한 46사례·재시도·누락·실패 검사

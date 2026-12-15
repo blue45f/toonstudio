@@ -128,7 +128,7 @@ test("새 reusable 경계의 직렬 의존 금지·callee·실제 설치·보고
   for (const wrong of [
     called.replace("  workflow_call:\n", ""),
     called.replace("contents: read", "contents: write"),
-    called.replace("      NODE_OPTIONS: --max-old-space-size=6144", "      NODE_OPTIONS: --max-old-space-size=6144\n      ASSISTED_EVIDENCE_DIR: ${{ runner.temp }}/studio-assisted-production"),
+    called.replace("      NODE_OPTIONS: --max-old-space-size=12288", "      NODE_OPTIONS: --max-old-space-size=12288\n      ASSISTED_EVIDENCE_DIR: ${{ runner.temp }}/studio-assisted-production"),
     called.replace("ref: ${{ github.sha }}", "ref: ${{ github.event.pull_request.head.sha }}"),
     called.replace("pnpm install --frozen-lockfile --prefer-offline", "echo no-install"),
     called.replace("pnpm exec playwright install --with-deps chromium", "echo no-browser"),
@@ -138,14 +138,14 @@ test("새 reusable 경계의 직렬 의존 금지·callee·실제 설치·보고
   ]) assert.throws(() => resolveRequiredCoreLane("assisted-ui", source, () => wrong));
 });
 
-test("16개 실제 spec을 root GPU 설정·3개 격리 worker·무재시도로 명시 실행한다", () => {
+test("16개 실제 spec을 root GPU 설정·단일 worker·무재시도로 명시 실행한다", () => {
   assert.equal(expected.size, 16);
   assert.equal([...expected.values()].reduce((sum, value) => sum + value, 0), 46);
   const actual = [...browserStep.matchAll(/^ {12}e2e\/([^\s]+\.spec\.ts) \\$/gmu)].map(match => match[1]);
   assert.deepEqual(actual, [...expected.keys()]);
   for (const name of expected.keys()) assert.ok(read("e2e/" + name).length > 0, "실제 spec이 없습니다: " + name);
   assert.match(browserStep, /--config=playwright\.config\.ts --project=chromium/u);
-  assert.match(browserStep, /--workers=3 --retries=0 --reporter=list,json --trace=retain-on-failure/u);
+  assert.match(browserStep, /--workers=1 --retries=0 --reporter=list,json --trace=retain-on-failure/u);
   assert.match(browserStep, /^ {8}timeout-minutes: 150$/mu);
   assert.match(browserStep, /^ {10}PLAYWRIGHT_CHANNEL: ""$/mu);
   assert.doesNotMatch(browserStep, /--grep|--shard|--max-failures|pass-with-no-tests|continue-on-error/u);
