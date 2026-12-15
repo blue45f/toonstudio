@@ -1,0 +1,135 @@
+// @vitest-environment jsdom
+
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { BoxGeometry, Mesh, type Object3D } from "three";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { createBgCustomModelInstance } from "../studio-background-3d-model";
+import { DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT } from "./studio-bg3d-scene-document";
+import { stageImportScene } from "./studio-bg3d-selected-model-replacement";
+import { STUDIO_STAGE_MESHY_PROP_PACK } from "./studio-stage-mcp-prop-catalog";
+import type { AddStageFurniture } from "./StudioStageSeatTools";
+import { StudioStageTabletopTools } from "./StudioStageTabletopTools";
+import { StudioUnifiedStageInspector } from "./StudioUnifiedStageInspector";
+
+vi.mock("./StudioBg3dEditorSidebar", () => ({ StudioBg3dEditorSidebar: () => null }));
+afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
+
+const cupButton = "studio-tabletop-meshy-prop-iced-coffee-cup";
+
+function makeScene() {
+  const table = new Mesh(new BoxGeometry(0.76, 0.847, 0.76));
+  const entry = STUDIO_STAGE_MESHY_PROP_PACK.find(item => item.id === "meshy-prop-cafe-bistro-table");
+  if (!entry) throw new Error("카페 테이블이 없습니다.");
+  const model = createBgCustomModelInstance("storage-table", 0);
+  const scene = { primitives: [], customModels: [model], document: DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT };
+  const h = {
+    open: true, customModels: scene.customModels, selectedIds: new Set([model.id]),
+    selectedIdsRef: { current: new Set([model.id]) },
+    genericModelClassifications: new Map([[model.modelId, "prop" as const]]),
+    modelLibrary: [{ id: model.modelId, contentHash: entry.sha256 }],
+    physicsRuntimeSourceRef: { current: scene },
+    primitiveObjectsRef: { current: new Map<string, Object3D>([[model.id, table]]) },
+    importMarketplaceModelFiles: vi.fn(async () => true),
+  };
+  const ctx = {
+    ...h, attachmentByStorageModelIdRef: { current: new Map() }, storageModelIdByAttachmentIdRef: { current: new Map() },
+  };
+  return { h, ctx, table, model, scene };
+}
+
+describe("선택한 가구의 소품 도구", () => {
+  it("실제 화면에서 썸네일로 선택하고, 바쁜 동안에는 중복 요청을 막되 첫 요청을 유지한다", () => {
+    const { h, ctx, scene } = makeScene();
+    const onAdd = vi.fn<AddStageFurniture>();
+    const { rerender, unmount } = render(<StudioStageTabletopTools h={h} busy={false} onAdd={onAdd} />);
+    const buttons = within(screen.getByRole("region", { name: "상판에 소품 놓기" })).getAllByRole("button");
+    expect(buttons).toHaveLength(2);
+    expect(screen.getByTestId(cupButton).querySelector("img")?.getAttribute("src")).toContain("/catalog/meshy-prop-iced-coffee-cup.webp");
+    fireEvent.click(screen.getByTestId(cupButton));
+    const [, models, guard] = onAdd.mock.calls[0];
+    expect(models).toHaveLength(1);
+    expect(models[0].entry.id).toBe("meshy-prop-iced-coffee-cup");
+    rerender(<StudioStageTabletopTools h={{ ...h }} busy onAdd={onAdd} />);
+    fireEvent.click(screen.getByTestId(cupButton));
+    expect(onAdd).toHaveBeenCalledOnce();
+    expect(stageImportScene(ctx, undefined, [], guard)).toBe(scene);
+    unmount();
+    expect(guard()).toBe(false);
+  });
+
+  it.each(["도형 이동", "원고 좌표 변경", "가구 삭제", "선택 해제", "빈칸 점유", "편집 닫기"])("불러오던 중 %s 시 이전 자리에 넣지 않는다", change => {
+    const { h, ctx, scene, table, model } = makeScene();
+    const onAdd = vi.fn<AddStageFurniture>();
+    render(<StudioStageTabletopTools h={h} busy={false} onAdd={onAdd} />);
+    fireEvent.click(screen.getByTestId(cupButton));
+    const [, specs, guard] = onAdd.mock.calls[0];
+    expect(guard()).toBe(true);
+    if (change === "도형 이동") table.position.x += 1;
+    if (change === "원고 좌표 변경") scene.customModels = [{ ...model, position: [1, 0, 1] }];
+    if (change === "가구 삭제") scene.customModels = [];
+    if (change === "선택 해제") h.selectedIdsRef.current.clear();
+    if (change === "편집 닫기") h.open = false;
+    if (change === "빈칸 점유") {
+      const other = createBgCustomModelInstance("other", 1);
+      const object = new Mesh(new BoxGeometry(0.1, 0.25, 0.1));
+      object.position.set(...(specs[0].positionOffset ?? [0, 0, 0]));
+      scene.customModels.push(other);
+      h.primitiveObjectsRef.current.set(other.id, object);
+    }
+    expect(guard()).toBe(false);
+    expect(() => stageImportScene(ctx, undefined, [], guard)).toThrow(/가구/);
+    expect(h.importMarketplaceModelFiles).not.toHaveBeenCalled();
+  });
+
+  it("선택 해제 뒤 재선택해도 이전 요청은 폐기하고 가득 찼을 때는 이유를 알린다", () => {
+    const { h, model, table, scene } = makeScene();
+    const onAdd = vi.fn<AddStageFurniture>();
+    const ui = () => <StudioStageTabletopTools h={h} busy={false} onAdd={onAdd} />;
+    const { rerender } = render(ui());
+    fireEvent.click(screen.getByTestId(cupButton));
+    const [, , previous] = onAdd.mock.calls[0];
+    h.selectedIdsRef.current.clear();
+    rerender(ui());
+    expect(screen.queryByTestId(cupButton)).toBeNull();
+    h.selectedIdsRef.current.add(model.id);
+    rerender(ui());
+    expect(previous()).toBe(false);
+    const other = createBgCustomModelInstance("full", 1);
+    scene.customModels.push(other);
+    h.primitiveObjectsRef.current.set(other.id, new Mesh(new BoxGeometry(1, 1, 1)));
+    fireEvent.click(screen.getByTestId(cupButton));
+    expect(screen.getByRole("status").textContent).toContain("자리가 없어요");
+    h.primitiveObjectsRef.current.delete(other.id);
+    fireEvent.click(screen.getByTestId(cupButton));
+    expect(screen.getByRole("status").textContent).toContain("모델을 모두");
+    table.rotation.z = 0.2;
+    fireEvent.click(screen.getByTestId(cupButton));
+    expect(screen.getByRole("status").textContent).toContain("수평");
+    expect(onAdd).toHaveBeenCalledOnce();
+  });
+
+  it("인스펙터에서 모델 요청에 실패해도 기존 가구를 보존하고 다시 고를 수 있다", async () => {
+    const { h, model } = makeScene();
+    vi.stubGlobal("fetch", async () => new Response("", { status: 503 }));
+    render(<StudioUnifiedStageInspector h={h} activeStage="build" onSelectStage={vi.fn()} />);
+    fireEvent.click(screen.getByTestId(cupButton));
+    expect(await screen.findByText(/장면을 불러오지 못했어요/)).toBeTruthy();
+    expect(h.importMarketplaceModelFiles).not.toHaveBeenCalled();
+    expect(h.customModels).toEqual([model]);
+    expect(screen.getByTestId(cupButton).hasAttribute("disabled")).toBe(false);
+  });
+
+  it("인물에 맞추는 목록에는 노트북과 책상 대신 실제로 착용할 수 있는 소품만 보인다", () => {
+    const actor = createBgCustomModelInstance("actor", 0);
+    const h = {
+      selectedIds: new Set([actor.id]), selectedCustomModel: actor, selectedModelJoints: [{ key: "hip", name: "J_Bip_C_Hips" }],
+      genericModelClassifications: new Map([[actor.modelId, "character"]]),
+      customModels: [actor, ...["open-laptop", "korean-school-desk", "school-backpack"].map((id, i) =>
+        ({ ...createBgCustomModelInstance("meshy-prop-" + id, i + 1), name: id }))],
+      updateCustomModelPose: vi.fn(), updateCustomModelTransform: vi.fn(),
+    };
+    render(<StudioUnifiedStageInspector h={h} activeStage="pose" onSelectStage={vi.fn()} />);
+    expect(screen.getByTestId("unified-bind-meshy-socket-btn").textContent).toContain("school-backpack");
+  });
+});

@@ -7,6 +7,7 @@ import type { StageDialoguePair } from "./useStageDialoguePair";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { StudioStageDialogueLayout } from "./StudioStageDialogueLayout";
 import { StudioStageLinkedPlacement } from "./StudioStageLinkedPlacement";
+import { StudioStageTabletopTools } from "./StudioStageTabletopTools";
 import { StudioStageSeatTools, type AddStageFurniture } from "./StudioStageSeatTools";
 import { StudioStageNudgeControls } from "./StudioStageNudgeControls";
 import { stageSelectionIssue, stageSelectionNotice } from "./studio-stage-selection";
@@ -186,6 +187,9 @@ export function SceneAssistantArrangeStep({
       {!placementActive && dialoguePair && onAddFurniture && (
         <StudioStageSeatTools key={JSON.stringify(dialoguePair.keys ?? dialoguePair.cast.actors.map(actor => actor.key))}
           h={h} pair={dialoguePair} busy={movementLocked} onAdd={onAddFurniture} />
+      )}
+      {!placementActive && onAddFurniture && (
+        <StudioStageTabletopTools h={h} busy={movementLocked} onAdd={onAddFurniture} />
       )}
       <section aria-labelledby="scene-assistant-add-title">
         <div className="scene-assistant__section-title compact">
