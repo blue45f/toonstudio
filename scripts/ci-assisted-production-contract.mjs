@@ -32,7 +32,7 @@ export function resolveRequiredCoreLane(name, block, readWorkflow = () => readFi
   assert.match(jobs, /pnpm install --frozen-lockfile --prefer-offline/u);
   assert.match(jobs, /pnpm exec playwright install --with-deps chromium/u);
   assert.match(jobs, /pnpm exec playwright test --config=playwright\.config\.ts --project=chromium/u);
-  assert.match(jobs, /--workers=3 --retries=0/u);
+  assert.match(jobs, /--workers=1 --retries=0/u);
   assert.match(jobs, /assert\.equal\(report\.stats\?\.expected, 46\)/u);
   assert.match(jobs, /assert\.equal\(ids\.size, 46\)/u);
   assert.match(jobs, /assert\.equal\(stable, true,/u);

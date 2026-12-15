@@ -129,6 +129,7 @@ jobs:
         with:
           path: ~/.cache/ms-playwright
           key: ${{ runner.os }}-${{ runner.arch }}-playwright-${{ hashFiles('pnpm-lock.yaml') }}
+      # SwiftShader가 CPU를 사용하므로 같은 러너의 브라우저 검사는 한 워커에서 순차 실행한다.
       - name: 실제 데스크톱·터치 제작 UI 46사례
         id: browser
         timeout-minutes: 150
@@ -155,7 +156,7 @@ jobs:
             e2e/studio-clean-pen-image.spec.ts \
             e2e/studio-mapped-humanoid-import.spec.ts \
             e2e/studio-normal-cel-shading.spec.ts \
-            --workers=3 --retries=0 --reporter=list,json --trace=retain-on-failure \
+            --workers=1 --retries=0 --reporter=list,json --trace=retain-on-failure \
             --output="$ASSISTED_EVIDENCE_DIR/test-results" \
             2>&1 | tee "$ASSISTED_EVIDENCE_DIR/playwright.log"
       - name: 정확한 46사례·재시도·누락·실패 검사
