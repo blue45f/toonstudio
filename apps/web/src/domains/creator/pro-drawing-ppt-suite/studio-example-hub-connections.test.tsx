@@ -144,6 +144,8 @@ describe("새 예제의 단일 진입점과 화면 언어", () => {
       const trigger = pinnedTabs[0] ?? drawerButtons[0];
       if (!trigger) throw new Error("예제 진입 탭이 없습니다.");
       await act(async () => { fireEvent.click(trigger); });
+      // 개별 예제와 별도로 허브가 클릭 뒤 불러오는 패널 묶음까지 기다린다.
+      await act(() => vi.dynamicImportSettled());
       const panel = await screen.findByTestId(entry.panel, undefined, { timeout: 5_000 });
       const activeTab = screen.getByRole("tab", { name: entry[locale] });
       expect(activeTab.getAttribute("aria-selected")).toBe("true");
