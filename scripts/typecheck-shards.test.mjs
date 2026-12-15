@@ -17,12 +17,14 @@ import {
   extractReusableCheckpoint,
   isTypecheckShardsCacheInputPath,
   mergeDiagnostics,
+  mergeRunnerShardReports,
   parseArguments,
   parseDarwinVmStatAvailableBytes,
   partitionFiles,
   resolveAdaptiveTypecheckLimits,
   resolveRuntimeExecutionBudget,
   verifyInShards,
+  verifyInShardsAsync,
 } from "./typecheck-shards.mjs";
 import {
   loadFullProgram,
@@ -218,19 +220,19 @@ test("호스트 메모리 적응형 튜닝은 CI 7~16GB 러너를 8192MB로 보�
     heapMb: 8192, maxBytes: 4 * 1024 * 1024, tier: "ci-safe", totalMemoryGiB: 32,
   });
   assert.deepEqual(resolveAdaptiveTypecheckLimits({ totalMemoryBytes: 24 * GiB, isCi: false }), {
-    heapMb: 12288, maxBytes: 16 * 1024 * 1024, tier: "local-24g", totalMemoryGiB: 24,
+    heapMb: 6144, maxBytes: 4 * 1024 * 1024, tier: "local-24g", totalMemoryGiB: 24,
   });
   assert.deepEqual(resolveAdaptiveTypecheckLimits({ totalMemoryBytes: 32 * GiB, isCi: false }), {
-    heapMb: 16384, maxBytes: 32 * 1024 * 1024, tier: "local-32g", totalMemoryGiB: 32,
+    heapMb: 8192, maxBytes: 8 * 1024 * 1024, tier: "local-32g", totalMemoryGiB: 32,
   });
   assert.deepEqual(resolveAdaptiveTypecheckLimits({ totalMemoryBytes: 64 * GiB, isCi: false }), {
-    heapMb: 24576, maxBytes: 64 * 1024 * 1024, tier: "local-48g+", totalMemoryGiB: 64,
+    heapMb: 12288, maxBytes: 16 * 1024 * 1024, tier: "local-48g+", totalMemoryGiB: 64,
   });
 
-  // 명시 --heap-mb 미지정 시 로컬 32GB는 자동 확장, CI는 안전 8192MB 유지
+  // 명시 --heap-mb 미지정 시 로컬 32GB는 안전 8192MB·8MiB, CI는 안전 8192MB·4MiB 유지
   const localDefault = parseArguments([], { totalMemoryBytes: 32 * GiB, isCi: false, env: {} });
-  assert.equal(localDefault.heapMb, 16384);
-  assert.equal(localDefault.maxBytes, 32 * 1024 * 1024);
+  assert.equal(localDefault.heapMb, 8192);
+  assert.equal(localDefault.maxBytes, 8 * 1024 * 1024);
   assert.equal(localDefault.tuningTier, "local-32g");
 
   const ciDefault = parseArguments([], { totalMemoryBytes: 16 * GiB, isCi: true, env: { CI: "1" } });
@@ -242,11 +244,17 @@ test("호스트 메모리 적응형 튜닝은 CI 7~16GB 러너를 8192MB로 보�
   assert.equal(explicit.heapMb, 1024);
   assert.equal(explicit.tuningTier, "explicit");
 
-  const localAuto = parseArguments(["--heap-mb", "8192", "--max-source-bytes", "12582912", "--auto-tune"], {
+  const localAuto32g = parseArguments(["--heap-mb", "4096", "--max-source-bytes", "4194304", "--auto-tune"], {
     totalMemoryBytes: 32 * GiB, isCi: false, env: {},
   });
-  assert.equal(localAuto.heapMb, 16384);
-  assert.equal(localAuto.maxBytes, 32 * 1024 * 1024);
+  assert.equal(localAuto32g.heapMb, 8192);
+  assert.equal(localAuto32g.maxBytes, 8 * 1024 * 1024);
+
+  const localAuto64g = parseArguments(["--heap-mb", "8192", "--max-source-bytes", "12582912", "--auto-tune"], {
+    totalMemoryBytes: 64 * GiB, isCi: false, env: {},
+  });
+  assert.equal(localAuto64g.heapMb, 12288);
+  assert.equal(localAuto64g.maxBytes, 16 * 1024 * 1024);
 
   const ciAuto = parseArguments(["--heap-mb", "16384", "--auto-tune"], {
     totalMemoryBytes: 32 * GiB, isCi: true, env: { CI: "1" },
@@ -445,10 +453,10 @@ test("명시 CLI 바이트 상한은 CI·로컬의 runtime 힙 증가 뒤에도 
 test("CLI auto-tune의 기존 parse 확대는 보존하되 결정된 상한을 runtime에서 다시 올리지 않는다", () => {
   const runtime = { env: { NODE_OPTIONS: "--max-old-space-size=16384" }, totalMemoryBytes: 24 * GIB,
     freeMemoryBytes: 20 * GIB, isCi: false };
-  const args = ["--heap-mb", "8192", "--max-source-bytes", String(3 * MIB), "--auto-tune"];
+  const args = ["--heap-mb", "4096", "--max-source-bytes", String(3 * MIB), "--auto-tune"];
   const parsed = parseArguments(args, runtime);
-  assert.equal(parsed.heapMb, 12288);
-  assert.equal(parsed.maxBytes, 16 * MIB);
+  assert.equal(parsed.heapMb, 6144);
+  assert.equal(parsed.maxBytes, 4 * MIB);
   const resolved = resolveRuntimeExecutionBudget(parsed, runtime);
   assert.equal(resolved.heapMb, 16384);
   assert.equal(resolved.maxBytes, parsed.maxBytes);
@@ -675,13 +683,17 @@ test("typecheck-shards 캐시 키는 비웹·문서 변경에 불변이고 웹·
     "pnpm-lock.yaml",
     "tsconfig.json",
     "package.json",
+    "eslint.config.mjs",
+    "postcss.config.mjs",
     "apps/web/src/app/main.tsx",
     "apps/web/public/assets/3d/environments/refined-v6/manifest.json",
     "packages/core/src/index.ts",
     "crates/studio-engine-vello/pkg/studio_engine_vello.d.ts",
     "config/studio-production-toolchain.json",
     "scripts/verify-studio-menus.mts",
-    "scripts/typecheck-shards.mjs",
+    "scripts/foo.mts",
+    "scripts/studio-gpu-committed-parity-browser.ts",
+    "scripts/studio-bg3d-webgpu-engine-browser.ts",
     "docs/example.mts",
   ]) {
     assert.equal(isTypecheckShardsCacheInputPath(included), true, included);
@@ -695,6 +707,12 @@ test("typecheck-shards 캐시 키는 비웹·문서 변경에 불변이고 웹·
     "apps/brush-lab/src/main.ts",
     "apps/web/public/assets/3d/model.glb",
     "apps/web/src/styles/app.css",
+    "e2e/smoke.spec.ts",
+    "e2e/helper.mts",
+    "scripts/ci-core-gate.mjs",
+    "scripts/typecheck-shards.mjs",
+    "scripts/typecheck-shards.test.mjs",
+    "scripts/helper.ts",
   ]) {
     assert.equal(isTypecheckShardsCacheInputPath(excluded), false, excluded);
   }
@@ -750,7 +768,7 @@ test("가용 메모리(freemem)가 부족한 로컬 환경에서는 --heap-mb �
   });
   assert.equal(clamped.memoryClamped, true);
   assert.equal(clamped.freeMemoryGiB, 3.5);
-  assert.equal(clamped.unclampedHeapMb, 16384);
+  assert.equal(clamped.unclampedHeapMb, 8192);
   assert.ok(clamped.heapMb >= 1024 && clamped.heapMb <= 3072, `예상 클램프 힙 범위 초과: ${clamped.heapMb}`);
   assert.equal(clamped.maxBytes, 2 * 1024 * 1024);
   assert.equal(clamped.tier, "local-32g+free-clamped");
@@ -766,7 +784,7 @@ test("가용 메모리(freemem)가 부족한 로컬 환경에서는 --heap-mb �
   assert.equal(parsed.memoryGuard?.clamped, true);
   assert.ok(parsed.heapMb <= 2560, `3GiB 가용 메모리에서 힙이 안전 상한 이하여야 함: ${parsed.heapMb}`);
 
-  // --auto-tune도 여유 메모리가 부족할 때는 16GiB로 무리하게 올리지 않고 클램프한다
+  // --auto-tune도 여유 메모리가 부족할 때는 8GiB/12GiB로 무리하게 올리지 않고 클램프한다
   const autoTight = parseArguments(["--heap-mb", "8192", "--auto-tune"], {
     totalMemoryBytes: 32 * GiB,
     freeMemoryBytes: 3.5 * GiB,
@@ -776,15 +794,15 @@ test("가용 메모리(freemem)가 부족한 로컬 환경에서는 --heap-mb �
   assert.equal(autoTight.memoryGuard?.clamped, true);
   assert.ok(autoTight.heapMb < 4096);
 
-  // 가용 메모리가 15GiB이면 --heap-mb 8192 --auto-tune은 8192에 묶이지 않고 안전 상한(~12GiB)까지 확장한다
+  // 가용 메모리가 12GiB인 64GiB 머신에서 --heap-mb 8192 --auto-tune은 8192에 묶이지 않고 안전 상한(~9.5GiB)까지 확장한다
   const autoModerate = parseArguments(["--heap-mb", "8192", "--auto-tune"], {
-    totalMemoryBytes: 32 * GiB,
-    freeMemoryBytes: 15 * GiB,
+    totalMemoryBytes: 64 * GiB,
+    freeMemoryBytes: 12 * GiB,
     isCi: false,
     env: {},
   });
   assert.equal(autoModerate.memoryGuard?.clamped, true);
-  assert.ok(autoModerate.heapMb >= 12000 && autoModerate.heapMb < 16384, `예상 범위(12000~16383): ${autoModerate.heapMb}`);
+  assert.ok(autoModerate.heapMb > 8192 && autoModerate.heapMb < 12288, `예상 범위(8193~12287): ${autoModerate.heapMb}`);
 
   // NODE_OPTIONS 상향도 가용 메모리 상한을 넘지 못한다
   const runtimeCapped = resolveRuntimeExecutionBudget(parsed, {
@@ -947,5 +965,459 @@ test("로컬 --changed-only는 변경 파일과 전이 의존성만 스코프 �
     assert.ok(scopedJson.files.some((item) => item.endsWith("good.ts")));
   } finally {
     context.dispose();
+  }
+});
+
+test("--runner-shard, --merge-runner-shards, --shard-count 인자 파싱과 상호 배타를 엄격 검증한다", () => {
+  const spaceParsed = parseArguments(["--runner-shard", "1/4"]);
+  assert.deepEqual(spaceParsed.runnerShard, { index: 1, count: 4 });
+  const eqParsed = parseArguments(["--runner-shard=3/4"]);
+  assert.deepEqual(eqParsed.runnerShard, { index: 3, count: 4 });
+
+  for (const bad of ["0/4", "5/4", "1/1", "-1/4", "1.5/4", "abc/4", "1/2/3", "1/"]) {
+    assert.throws(() => parseArguments(["--runner-shard", bad]), /--runner-shard/u, bad);
+    assert.throws(() => parseArguments([`--runner-shard=${bad}`]), /--runner-shard/u, bad);
+  }
+  assert.throws(() => parseArguments(["--runner-shard"]), /지정/u);
+  assert.throws(() => parseArguments(["--runner-shard="]), /지정/u);
+  assert.throws(() => parseArguments(["--runner-shard", "1/4", "--changed-only"], { isCi: false, env: {} }), /--changed-only/u);
+  assert.throws(() => parseArguments(["--runner-shard", "1/4", "--changed-only"], { isCi: true, env: { CI: "1" } }), /--changed-only/u);
+
+  const mergeSpace = parseArguments(["--merge-runner-shards", "artifacts/shards", "--shard-count", "4"]);
+  assert.ok(mergeSpace.mergeRunnerShards.endsWith("/artifacts/shards"));
+  assert.equal(mergeSpace.shardCount, 4);
+  const mergeEq = parseArguments(["--merge-runner-shards=artifacts/shards", "--shard-count=4"]);
+  assert.equal(mergeEq.mergeRunnerShards, mergeSpace.mergeRunnerShards);
+  assert.equal(mergeEq.shardCount, 4);
+
+  for (const badCount of ["0", "1", "-2", "2.5", "NaN"]) {
+    assert.throws(() => parseArguments(["--merge-runner-shards", "dir", "--shard-count", badCount]), /--shard-count/u, badCount);
+    assert.throws(() => parseArguments(["--merge-runner-shards", "dir", `--shard-count=${badCount}`]), /--shard-count/u, badCount);
+  }
+  assert.throws(() => parseArguments(["--merge-runner-shards", "dir"]), /--shard-count/u);
+  assert.throws(() => parseArguments(["--merge-runner-shards"]), /지정/u);
+  assert.throws(() => parseArguments(["--merge-runner-shards="]), /지정/u);
+  assert.throws(() => parseArguments(["--shard-count"]), /지정/u);
+  assert.throws(() => parseArguments(["--shard-count="]), /지정/u);
+  assert.throws(
+    () => parseArguments(["--merge-runner-shards", "dir", "--shard-count", "4", "--runner-shard", "1/4"]),
+    /--runner-shard/u,
+  );
+  assert.throws(
+    () => parseArguments(["--merge-runner-shards", "dir", "--shard-count", "4", "--changed-only"], { isCi: false, env: {} }),
+    /--changed-only/u,
+  );
+  assert.throws(
+    () => parseArguments(["--merge-runner-shards", "dir", "--shard-count", "4", "--changed-only"], { isCi: true, env: { CI: "1" } }),
+    /--changed-only/u,
+  );
+});
+
+test("runnerShard 라운드로빈 슬라이싱과 빈 할당(0그룹) 엣지 케이스 및 complete 캐시 재사용을 처리한다", async () => {
+  const identity = {
+    version: "5.8.0",
+    jsDocParsingMode: 2,
+    options: { skipLibCheck: true },
+    files: ["a.ts", "b.ts", "c.ts", "d.ts"].map((path) => ({ path, bytes: 10 })),
+  };
+  const makeRunner = (calls) => (job) => {
+    calls.push(job);
+    if (job.phase === "inventory-preflight") {
+      return { identity, fingerprint: "fp-rr", semanticAllowed: true, diagnostics: [], elapsedMs: 1, peakRssBytes: 1 };
+    }
+    if (job.phase === "verify-snapshot") {
+      return { matched: true, identity, fingerprint: "fp-rr", elapsedMs: 1, peakRssBytes: 1 };
+    }
+    return { checked: job.files, fingerprint: "fp-rr", diagnostics: [], elapsedMs: 1, peakRssBytes: 1 };
+  };
+
+  // 4개 그룹을 3개 샤드로 라운드로빈 분할: 1번=[a,d], 2번=[b], 3번=[c]
+  const shardCalls = [[], [], []];
+  const reports = await Promise.all([1, 2, 3].map((index) => verifyInShardsAsync(
+    {
+      project: "/repo/tsconfig.json",
+      heapMb: 2048,
+      maxBytes: 10,
+      fastPhases: true,
+      runnerShard: { index, count: 3 },
+    },
+    makeRunner(shardCalls[index - 1]),
+  )));
+  assert.deepEqual(reports[0].workers.map((w) => w.files), [["a.ts"], ["d.ts"]]);
+  assert.deepEqual(reports[1].workers.map((w) => w.files), [["b.ts"]]);
+  assert.deepEqual(reports[2].workers.map((w) => w.files), [["c.ts"]]);
+  for (let idx = 0; idx < 3; idx += 1) {
+    const report = reports[idx];
+    assert.equal(report.scope, "runner-shard");
+    assert.equal(report.complete, false);
+    assert.equal(report.runnerShard.index, idx + 1);
+    assert.equal(report.runnerShard.count, 3);
+    assert.equal(report.runnerShard.totalGroups, 4);
+    assert.equal(report.phases.semantic.checkedFiles, report.runnerShard.assignedFileCount);
+    assert.equal(report.phases.semantic.expectedFiles, report.runnerShard.assignedFileCount);
+    assert.equal(report.phases.finalSnapshot.fastVerified, true);
+  }
+
+  // 할당 그룹이 0개인 극단 케이스(전체 1그룹, 3/3 샤드)도 verify-snapshot 후 안전 완료
+  const emptyCalls = [];
+  const emptyReport = verifyInShards(
+    {
+      project: "/repo/tsconfig.json",
+      heapMb: 2048,
+      maxBytes: 1000,
+      fastPhases: true,
+      runnerShard: { index: 3, count: 3 },
+    },
+    makeRunner(emptyCalls),
+  );
+  assert.deepEqual(emptyCalls.map((c) => c.phase), ["inventory-preflight", "verify-snapshot"]);
+  assert.equal(emptyReport.scope, "runner-shard");
+  assert.equal(emptyReport.complete, false);
+  assert.deepEqual(emptyReport.runnerShard, { index: 3, count: 3, totalGroups: 1, assignedFileCount: 0 });
+  assert.deepEqual(emptyReport.phases.semantic, { checkedFiles: 0, expectedFiles: 0 });
+  assert.deepEqual(emptyReport.workers, []);
+});
+
+test("분산 러너 CLI 실행·하위 디렉터리 병합·extractReusableCheckpoint 재사용·진단 실패 및 reusedComplete를 검증한다", () => {
+  const context = fixture({
+    "entry.ts": 'import { a } from "./a"; import { b } from "./b"; import { c } from "./c"; export const total = a + b + c;',
+    "a.ts": "export const a = 1;",
+    "b.ts": "export const b = 2;",
+    "c.ts": "export const c = 3;",
+  }, { skipLibCheck: true });
+  try {
+    const scriptPath = fileURLToPath(new URL("./typecheck-shards.mjs", import.meta.url));
+    const shardsDir = join(context.root, "downloaded-shards");
+    const runShardCli = (index, count, extra = []) => {
+      const outPath = join(shardsDir, `artifact-${index}`, `typecheck-shard-${index}.json`);
+      return {
+        outPath,
+        res: spawnSync(
+          process.execPath,
+          [
+            scriptPath,
+            "--project", context.project,
+            "--report", outPath,
+            "--heap-mb", "1024",
+            "--max-source-bytes", "30",
+            "--runner-shard", `${index}/${count}`,
+            ...extra,
+          ],
+          { encoding: "utf8", env: { ...process.env, CI: "", GITHUB_ACTIONS: "" } },
+        ),
+      };
+    };
+
+    // 1) 3개 러너 샤드 실행 및 하위 디렉터리에서 병합
+    for (const index of [1, 2, 3]) {
+      const { outPath, res } = runShardCli(index, 3);
+      assert.equal(res.status, 0, `${res.stdout}\n${res.stderr}`);
+      const shardReport = JSON.parse(readFileSync(outPath, "utf8"));
+      assert.equal(shardReport.scope, "runner-shard");
+      assert.equal(shardReport.complete, false);
+      assert.equal(shardReport.runnerShard.index, index);
+      assert.equal(shardReport.runnerShard.count, 3);
+    }
+
+    const mergedPath = join(context.root, "merged-report.json");
+    const mergeCli = spawnSync(
+      process.execPath,
+      [
+        scriptPath,
+        "--project", context.project,
+        "--merge-runner-shards", shardsDir,
+        "--shard-count", "3",
+        "--report", mergedPath,
+      ],
+      { encoding: "utf8" },
+    );
+    assert.equal(mergeCli.status, 0, `${mergeCli.stdout}\n${mergeCli.stderr}`);
+    const mergedReport = JSON.parse(readFileSync(mergedPath, "utf8"));
+    assert.equal(mergedReport.scope, "full");
+    assert.equal(mergedReport.complete, true);
+    assert.deepEqual(mergedReport.diagnostics, []);
+    assert.equal(mergedReport.phases.semantic.checkedFiles, mergedReport.identity.files.length);
+    assert.equal(mergedReport.phases.semantic.expectedFiles, mergedReport.identity.files.length);
+    assert.equal(
+      extractReusableCheckpoint(mergedReport, {
+        project: context.project,
+        identity: mergedReport.identity,
+        fingerprint: mergedReport.fingerprint,
+      }).mode,
+      "complete",
+    );
+
+    // 2) complete 캐시 HIT 상태에서 runnerShard 실행 시 reusedComplete: true 기록 및 즉시 종료
+    const cachedDir = join(context.root, "cached-shards");
+    for (const index of [1, 2]) {
+      const shardDir = join(cachedDir, `artifact-${index}`);
+      mkdirSync(shardDir, { recursive: true });
+      writeFileSync(join(shardDir, "report.json"), readFileSync(mergedPath, "utf8"));
+      const shardOut = join(shardDir, `typecheck-shard-${index}.json`);
+      const hitRun = spawnSync(
+        process.execPath,
+        [
+          scriptPath,
+          "--project", context.project,
+          "--report", shardOut,
+          "--heap-mb", "1024",
+          "--runner-shard", `${index}/2`,
+        ],
+        { encoding: "utf8", env: { ...process.env, CI: "", GITHUB_ACTIONS: "" } },
+      );
+      assert.equal(hitRun.status, 0, `${hitRun.stdout}\n${hitRun.stderr}`);
+      assert.match(hitRun.stdout, /완료 체크포인트 재사용/u);
+      const hitReport = JSON.parse(readFileSync(shardOut, "utf8"));
+      assert.equal(hitReport.reusedComplete, true);
+      assert.equal(hitReport.complete, true);
+    }
+
+    const reusedMergedPath = join(context.root, "reused-merged.json");
+    const reusedMergeCli = spawnSync(
+      process.execPath,
+      [
+        scriptPath,
+        "--project", context.project,
+        "--merge-runner-shards", cachedDir,
+        "--shard-count", "2",
+        "--report", reusedMergedPath,
+      ],
+      { encoding: "utf8" },
+    );
+    assert.equal(reusedMergeCli.status, 0, `${reusedMergeCli.stdout}\n${reusedMergeCli.stderr}`);
+    const reusedMerged = JSON.parse(readFileSync(reusedMergedPath, "utf8"));
+    assert.equal(reusedMerged.reusedComplete, undefined);
+    assert.equal(reusedMerged.scope, "full");
+    assert.equal(reusedMerged.complete, true);
+    assert.equal(
+      extractReusableCheckpoint(reusedMerged, {
+        project: context.project,
+        identity: reusedMerged.identity,
+        fingerprint: reusedMerged.fingerprint,
+      }).mode,
+      "complete",
+    );
+
+    // 3) 진단 오류가 포함된 샤드는 exit 1, 병합 후에도 exit 1 및 complete: false 기록
+    writeFileSync(join(context.root, "b.ts"), 'export const b: number = "broken";');
+    const errShardsDir = join(context.root, "err-shards");
+    const statuses = [];
+    for (const index of [1, 2]) {
+      const shardOut = join(errShardsDir, `typecheck-shard-${index}.json`);
+      const res = spawnSync(
+        process.execPath,
+        [
+          scriptPath,
+          "--project", context.project,
+          "--report", shardOut,
+          "--heap-mb", "1024",
+          "--max-source-bytes", "30",
+          "--runner-shard", `${index}/2`,
+        ],
+        { encoding: "utf8", env: { ...process.env, CI: "", GITHUB_ACTIONS: "" } },
+      );
+      statuses.push(res.status);
+    }
+    assert.ok(statuses.includes(1), `진단 오류 샤드가 exit 1을 반환해야 합니다: ${JSON.stringify(statuses)}`);
+    const errMergedPath = join(context.root, "err-merged.json");
+    const errMergeCli = spawnSync(
+      process.execPath,
+      [
+        scriptPath,
+        "--project", context.project,
+        "--merge-runner-shards", errShardsDir,
+        "--shard-count", "2",
+        "--report", errMergedPath,
+      ],
+      { encoding: "utf8" },
+    );
+    assert.equal(errMergeCli.status, 1, `${errMergeCli.stdout}\n${errMergeCli.stderr}`);
+    const errMerged = JSON.parse(readFileSync(errMergedPath, "utf8"));
+    assert.equal(errMerged.scope, "full");
+    assert.equal(errMerged.complete, false);
+    assert.ok(errMerged.diagnostics.some((item) => item.code === 2322));
+  } finally {
+    context.dispose();
+  }
+});
+
+test("mergeRunnerShardReports는 누락·중복·불일치·변조·preflight 실패를 fail-closed로 거부한다", () => {
+  const root = mkdtempSync(join(tmpdir(), "toonstudio-merge-fail-closed-"));
+  const baseIdentity = {
+    version: "5.8.0",
+    jsDocParsingMode: 2,
+    options: { skipLibCheck: true },
+    files: [
+      { path: "/repo/a.ts", bytes: 10 },
+      { path: "/repo/b.ts", bytes: 10 },
+    ],
+  };
+  const makeShard = (index, files, diagnostics = []) => ({
+    schemaVersion: 1,
+    scope: "runner-shard",
+    complete: false,
+    project: "/repo/tsconfig.json",
+    typescriptVersion: "5.8.0",
+    fingerprint: "fp-1",
+    identity: structuredClone(baseIdentity),
+    runnerShard: { index, count: 2, totalGroups: 2, assignedFileCount: files.length },
+    phases: {
+      preflight: { fingerprint: "fp-1", semanticAllowed: true, diagnostics: [] },
+      semantic: { checkedFiles: files.length, expectedFiles: files.length },
+      finalSnapshot: { fingerprint: "fp-1", fastVerified: true },
+    },
+    workers: [
+      { files, checked: files.length, fingerprint: "fp-1", diagnostics, elapsedMs: 1, peakRssBytes: 1 },
+    ],
+    diagnostics,
+  });
+
+  const writeScenario = (name, filesMap) => {
+    const dir = join(root, name);
+    mkdirSync(dir, { recursive: true });
+    for (const [relPath, content] of Object.entries(filesMap)) {
+      const fullPath = join(dir, relPath);
+      mkdirSync(dirname(fullPath), { recursive: true });
+      writeFileSync(fullPath, typeof content === "string" ? content : JSON.stringify(content, null, 2));
+    }
+    return dir;
+  };
+
+  try {
+    // 0) 정상 기준선 확인
+    const okDir = writeScenario("ok", {
+      "s1/typecheck-shard-1.json": makeShard(1, ["/repo/a.ts"]),
+      "s2/typecheck-shard-2.json": makeShard(2, ["/repo/b.ts"]),
+    });
+    const okMerged = mergeRunnerShardReports({
+      dir: okDir,
+      shardCount: 2,
+      reportPath: join(root, "ok-out.json"),
+      project: "/repo/tsconfig.json",
+    });
+    assert.equal(okMerged.complete, true);
+    assert.equal(
+      extractReusableCheckpoint(okMerged, {
+        project: "/repo/tsconfig.json",
+        identity: baseIdentity,
+        fingerprint: "fp-1",
+      }).mode,
+      "complete",
+    );
+
+    // 1) 누락 샤드 거부
+    const missingDir = writeScenario("missing", {
+      "typecheck-shard-1.json": makeShard(1, ["/repo/a.ts"]),
+    });
+    assert.throws(() => mergeRunnerShardReports({ dir: missingDir, shardCount: 2 }), /불완전|누락/u);
+
+    // 2) 중복 샤드 인덱스 거부
+    const dupIdxDir = writeScenario("dup-idx", {
+      "a/typecheck-shard-1.json": makeShard(1, ["/repo/a.ts"]),
+      "b/typecheck-shard-1.json": makeShard(1, ["/repo/a.ts"]),
+    });
+    assert.throws(() => mergeRunnerShardReports({ dir: dupIdxDir, shardCount: 2 }), /중복/u);
+
+    // 3) 범위 밖 샤드 인덱스 거부
+    const extraDir = writeScenario("extra", {
+      "typecheck-shard-1.json": makeShard(1, ["/repo/a.ts"]),
+      "typecheck-shard-2.json": makeShard(2, ["/repo/b.ts"]),
+      "typecheck-shard-3.json": makeShard(3, []),
+    });
+    assert.throws(() => mergeRunnerShardReports({ dir: extraDir, shardCount: 2 }), /범위/u);
+
+    // 4) 파일 coverage 중복 거부
+    const dupFileDir = writeScenario("dup-file", {
+      "typecheck-shard-1.json": makeShard(1, ["/repo/a.ts"]),
+      "typecheck-shard-2.json": makeShard(2, ["/repo/a.ts"]),
+    });
+    assert.throws(() => mergeRunnerShardReports({ dir: dupFileDir, shardCount: 2 }), /중복|알 수 없는/u);
+
+    // 5) 파일 coverage 누락 거부
+    const missingFileShard2 = makeShard(2, []);
+    const missingFileDir = writeScenario("missing-file", {
+      "typecheck-shard-1.json": makeShard(1, ["/repo/a.ts"]),
+      "typecheck-shard-2.json": { ...missingFileShard2, workers: [] },
+    });
+    assert.throws(() => mergeRunnerShardReports({ dir: missingFileDir, shardCount: 2 }), /끝나지/u);
+
+    // 6) fingerprint 불일치 거부
+    const fpMismatch2 = makeShard(2, ["/repo/b.ts"]);
+    fpMismatch2.fingerprint = "fp-other";
+    const fpMismatchDir = writeScenario("fp-mismatch", {
+      "typecheck-shard-1.json": makeShard(1, ["/repo/a.ts"]),
+      "typecheck-shard-2.json": fpMismatch2,
+    });
+    assert.throws(() => mergeRunnerShardReports({ dir: fpMismatchDir, shardCount: 2 }), /fingerprint/u);
+
+    // 7) identity.files / typescriptVersion / jsdocMode 불일치 거부
+    const badIdFiles = makeShard(2, ["/repo/b.ts"]);
+    badIdFiles.identity.files = [{ path: "/repo/a.ts", bytes: 10 }, { path: "/repo/c.ts", bytes: 10 }];
+    assert.throws(() => mergeRunnerShardReports({
+      dir: writeScenario("bad-files", { "typecheck-shard-1.json": makeShard(1, ["/repo/a.ts"]), "typecheck-shard-2.json": badIdFiles }),
+      shardCount: 2,
+    }), /identity\.files/u);
+
+    const badTsVer = makeShard(2, ["/repo/b.ts"]);
+    badTsVer.typescriptVersion = "5.7.0";
+    badTsVer.identity.version = "5.7.0";
+    assert.throws(() => mergeRunnerShardReports({
+      dir: writeScenario("bad-ts", { "typecheck-shard-1.json": makeShard(1, ["/repo/a.ts"]), "typecheck-shard-2.json": badTsVer }),
+      shardCount: 2,
+    }), /TypeScript 버전/u);
+
+    const badJsdoc = makeShard(2, ["/repo/b.ts"]);
+    badJsdoc.identity.jsDocParsingMode = 0;
+    assert.throws(() => mergeRunnerShardReports({
+      dir: writeScenario("bad-jsdoc", { "typecheck-shard-1.json": makeShard(1, ["/repo/a.ts"]), "typecheck-shard-2.json": badJsdoc }),
+      shardCount: 2,
+    }), /JSDoc/u);
+
+    // 8) preflight 불허·진단 오류 거부
+    const blockedPreflight = makeShard(2, ["/repo/b.ts"]);
+    blockedPreflight.phases.preflight.semanticAllowed = false;
+    assert.throws(() => mergeRunnerShardReports({
+      dir: writeScenario("blocked-preflight", { "typecheck-shard-1.json": makeShard(1, ["/repo/a.ts"]), "typecheck-shard-2.json": blockedPreflight }),
+      shardCount: 2,
+    }), /preflight/u);
+
+    const preflightDiag = makeShard(2, ["/repo/b.ts"]);
+    preflightDiag.phases.preflight.diagnostics = [{ code: 1005, category: 1, message: "syntax" }];
+    assert.throws(() => mergeRunnerShardReports({
+      dir: writeScenario("preflight-diag", { "typecheck-shard-1.json": makeShard(1, ["/repo/a.ts"]), "typecheck-shard-2.json": preflightDiag }),
+      shardCount: 2,
+    }), /preflight/u);
+
+    // 9) finalSnapshot fingerprint / fastVerified 불일치 거부
+    const badSnapshot = makeShard(2, ["/repo/b.ts"]);
+    badSnapshot.phases.finalSnapshot.fastVerified = undefined;
+    assert.throws(() => mergeRunnerShardReports({
+      dir: writeScenario("bad-snapshot", { "typecheck-shard-1.json": makeShard(1, ["/repo/a.ts"]), "typecheck-shard-2.json": badSnapshot }),
+      shardCount: 2,
+    }), /finalSnapshot/u);
+
+    // 10) 진단 변조 거부
+    const tamperedDiag = makeShard(2, ["/repo/b.ts"], [{ code: 2322, category: 1, message: "err", file: "/repo/b.ts" }]);
+    tamperedDiag.diagnostics = [];
+    assert.throws(() => mergeRunnerShardReports({
+      dir: writeScenario("tampered-diag", { "typecheck-shard-1.json": makeShard(1, ["/repo/a.ts"]), "typecheck-shard-2.json": tamperedDiag }),
+      shardCount: 2,
+    }), /diagnostics/u);
+
+    // 11) scope / complete / failure / mixed reusedComplete 거부
+    const wrongComplete = makeShard(2, ["/repo/b.ts"]);
+    wrongComplete.complete = true;
+    assert.throws(() => mergeRunnerShardReports({
+      dir: writeScenario("wrong-complete", { "typecheck-shard-1.json": makeShard(1, ["/repo/a.ts"]), "typecheck-shard-2.json": wrongComplete }),
+      shardCount: 2,
+    }), /runner-shard/u);
+
+    const mixedShard1 = { ...okMerged, reusedComplete: true };
+    assert.throws(() => mergeRunnerShardReports({
+      dir: writeScenario("mixed-reused", { "typecheck-shard-1.json": mixedShard1, "typecheck-shard-2.json": makeShard(2, ["/repo/b.ts"]) }),
+      shardCount: 2,
+    }), /reusedComplete/u);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
   }
 });

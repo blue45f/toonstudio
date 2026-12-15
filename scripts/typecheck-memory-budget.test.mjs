@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { evaluateWorkerMemoryHeadroom, resolveRuntimeExecutionBudget } from "./lib/typecheck-memory-budget.mjs";
+import {
+  evaluateWorkerMemoryHeadroom,
+  resolveAdaptiveTypecheckLimits,
+  resolveRuntimeExecutionBudget,
+} from "./lib/typecheck-memory-budget.mjs";
 import { createPersistentWorkerPool, createPersistentWorkerSession, readMemoryResources } from "./typecheck-shards-worker.mjs";
 
 const { test } = process.env.VITEST ? await import("vitest") : await import("node:test");
@@ -345,4 +349,33 @@ test("회수 가능한 host 가용량이 커도 기존 V8·RSS·프로세스 상
   assert.equal(measuredHeadroom(result, { workerConcurrency: 2 }).reason, "단일 워커 아님");
   assert.equal(measuredHeadroom(result, { collection: { ...result.memoryCollection,
     after: { ...result.memoryUsage, heapUsed: result.memoryUsage.heapUsed - 1 } } }).reason, "동기 GC 후 측정 확인 불가");
+});
+
+test("로컬 호스트 메모리 계층(local-24g/local-32g/local-48g+)은 과메모리 방지 상한을 사용하고 CI는 8192MiB 기본 계약을 유지한다", () => {
+  assert.deepEqual(resolveAdaptiveTypecheckLimits({ totalMemoryBytes: 24 * GiB, isCi: false }), {
+    heapMb: 6144,
+    maxBytes: 4 * MiB,
+    tier: "local-24g",
+    totalMemoryGiB: 24,
+  });
+  assert.deepEqual(resolveAdaptiveTypecheckLimits({ totalMemoryBytes: 32 * GiB, isCi: false }), {
+    heapMb: 8192,
+    maxBytes: 8 * MiB,
+    tier: "local-32g",
+    totalMemoryGiB: 32,
+  });
+  assert.deepEqual(resolveAdaptiveTypecheckLimits({ totalMemoryBytes: 64 * GiB, isCi: false }), {
+    heapMb: 12288,
+    maxBytes: 16 * MiB,
+    tier: "local-48g+",
+    totalMemoryGiB: 64,
+  });
+  for (const totalGiB of [7, 16, 32, 64]) {
+    assert.deepEqual(resolveAdaptiveTypecheckLimits({ totalMemoryBytes: totalGiB * GiB, isCi: true }), {
+      heapMb: 8192,
+      maxBytes: 4 * MiB,
+      tier: "ci-safe",
+      totalMemoryGiB: totalGiB,
+    });
+  }
 });

@@ -1,7 +1,17 @@
 #!/usr/bin/env node
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, mkdtempSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdtempSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir, totalmem } from "node:os";
 import { dirname, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -70,6 +80,19 @@ function numericOption(value, name, minimum) {
   return number;
 }
 
+function parseRunnerShard(value) {
+  const match = /^(\d+)\/(\d+)$/u.exec(value);
+  if (!match) {
+    throw new Error(`--runner-shard는 <k/N> 형식의 정수여야 합니다: ${value}`);
+  }
+  const index = Number(match[1]);
+  const count = Number(match[2]);
+  if (!Number.isSafeInteger(index) || !Number.isSafeInteger(count) || count < 2 || index < 1 || index > count) {
+    throw new Error(`--runner-shard는 1 <= k <= N, N >= 2를 만족해야 합니다: ${value}`);
+  }
+  return { index, count };
+}
+
 export function parseArguments(args, runtimeOrEnv) {
   const hasExplicitSecondArg = runtimeOrEnv !== undefined;
   const isRuntimeConfig = Boolean(
@@ -113,6 +136,9 @@ export function parseArguments(args, runtimeOrEnv) {
     staged: false,
     base: env.HARNESS_BASE || "origin/main",
     changedFiles: null,
+    runnerShard: null,
+    mergeRunnerShards: null,
+    shardCount: null,
     explicitHeap: false,
     explicitMaxBytes: false,
     workerConcurrency: 1,
@@ -136,7 +162,30 @@ export function parseArguments(args, runtimeOrEnv) {
       options.changedFiles = value.split(",").map((item) => item.trim()).filter(Boolean);
     } else if (arg.startsWith("--worker-concurrency=")) {
       explicitWorkerConcurrency = numericOption(arg.slice("--worker-concurrency=".length), "--worker-concurrency", 1);
-    } else if (["--project", "--report", "--heap-mb", "--max-source-bytes", "--base", "--changed-files", "--worker-concurrency"].includes(arg)) {
+    } else if (arg.startsWith("--runner-shard=")) {
+      const value = arg.slice("--runner-shard=".length);
+      if (!value) throw new Error("--runner-shard 값을 지정하세요.");
+      options.runnerShard = parseRunnerShard(value);
+    } else if (arg.startsWith("--merge-runner-shards=")) {
+      const value = arg.slice("--merge-runner-shards=".length);
+      if (!value) throw new Error("--merge-runner-shards 값을 지정하세요.");
+      options.mergeRunnerShards = resolve(REPOSITORY_ROOT, value);
+    } else if (arg.startsWith("--shard-count=")) {
+      const value = arg.slice("--shard-count=".length);
+      if (!value) throw new Error("--shard-count 값을 지정하세요.");
+      options.shardCount = numericOption(value, "--shard-count", 2);
+    } else if ([
+      "--project",
+      "--report",
+      "--heap-mb",
+      "--max-source-bytes",
+      "--base",
+      "--changed-files",
+      "--worker-concurrency",
+      "--runner-shard",
+      "--merge-runner-shards",
+      "--shard-count",
+    ].includes(arg)) {
       const value = args[++index];
       if (!value || value.startsWith("--")) throw new Error(`${arg} 값을 지정하세요.`);
       if (arg === "--project") options.project = resolve(REPOSITORY_ROOT, value);
@@ -146,9 +195,25 @@ export function parseArguments(args, runtimeOrEnv) {
       } else if (arg === "--heap-mb") explicitHeapMb = numericOption(value, arg, MIN_SAFE_HEAP_MB);
       else if (arg === "--max-source-bytes") explicitMaxBytes = numericOption(value, arg, 1);
       else if (arg === "--worker-concurrency") explicitWorkerConcurrency = numericOption(value, arg, 1);
+      else if (arg === "--runner-shard") options.runnerShard = parseRunnerShard(value);
+      else if (arg === "--merge-runner-shards") options.mergeRunnerShards = resolve(REPOSITORY_ROOT, value);
+      else if (arg === "--shard-count") options.shardCount = numericOption(value, arg, 2);
       else if (arg === "--base") options.base = value;
       else options.changedFiles = value.split(",").map((item) => item.trim()).filter(Boolean);
     } else throw new Error(`알 수 없는 인자: ${arg}`);
+  }
+
+  if (options.runnerShard && options.changedOnly) {
+    throw new Error("--runner-shard는 --changed-only와 함께 사용할 수 없습니다.");
+  }
+  if (options.mergeRunnerShards && options.runnerShard) {
+    throw new Error("--merge-runner-shards는 --runner-shard와 함께 사용할 수 없습니다.");
+  }
+  if (options.mergeRunnerShards && options.changedOnly) {
+    throw new Error("--merge-runner-shards는 --changed-only와 함께 사용할 수 없습니다.");
+  }
+  if (options.mergeRunnerShards && options.shardCount === null) {
+    throw new Error("--merge-runner-shards 사용 시 --shard-count <N>을 함께 지정해야 합니다.");
   }
 
   options.explicitHeap = explicitHeapMb !== undefined;
@@ -227,8 +292,12 @@ const CACHE_KEY_ROOT_FILES = new Set([
   "eslint.config.mjs",
   "postcss.config.mjs",
 ]);
-const CACHE_KEY_EXCLUDED_TREES = /^(?:\.github|apps\/api|artifacts|dist|worktrees|\.worktrees|\.claude\/worktrees)\//u;
+const CACHE_KEY_EXCLUDED_TREES = /^(?:\.github|apps\/api|artifacts|dist|e2e|worktrees|\.worktrees|\.claude\/worktrees)\//u;
 const CACHE_KEY_NON_WEB_TREES = /^(?:docs|apps\/admin-web|apps\/mobile|apps\/desktop-sync|apps\/brush-lab)\//u;
+const CACHE_KEY_INCLUDED_SCRIPT_FILES = new Set([
+  "scripts/studio-gpu-committed-parity-browser.ts",
+  "scripts/studio-bg3d-webgpu-engine-browser.ts",
+]);
 const CACHE_KEY_SOURCE_EXTENSION = /\.(?:[cm]?[jt]sx?|jsonc?)$/u;
 
 /** 루트 tsconfig.json 프로그램 입력에 영향을 줄 수 있는 Git 추적 경로를 판별한다. */
@@ -237,6 +306,9 @@ export function isTypecheckShardsCacheInputPath(relativePath) {
   if (CACHE_KEY_ROOT_FILES.has(relativePath)) return true;
   if (CACHE_KEY_EXCLUDED_TREES.test(relativePath)) return false;
   if (relativePath.endsWith(".mts")) return true;
+  if (relativePath.startsWith("scripts/")) {
+    return CACHE_KEY_INCLUDED_SCRIPT_FILES.has(relativePath);
+  }
   if (CACHE_KEY_NON_WEB_TREES.test(relativePath)) return false;
   return CACHE_KEY_SOURCE_EXTENSION.test(relativePath);
 }
@@ -367,9 +439,23 @@ function perWorkerFreeForAdaptive(freeMemoryBytes, workerConcurrency) {
     : freeMemoryBytes;
 }
 
+function validateRunnerShard(runnerShard) {
+  if (!runnerShard) return null;
+  const { index, count } = runnerShard;
+  if (!Number.isSafeInteger(index) || !Number.isSafeInteger(count) || count < 2 || index < 1 || index > count) {
+    throw new Error(`유효하지 않은 runnerShard 설정입니다: ${JSON.stringify(runnerShard)}`);
+  }
+  return { index, count };
+}
+
+function sliceRunnerShardGroups(groups, runnerShard) {
+  return groups.filter((_, idx) => (idx % runnerShard.count) === (runnerShard.index - 1));
+}
+
 function buildReusedCompleteReport(reuse, options, identity, fingerprint, onProgress, onCheckpoint) {
   const reusedReport = {
     ...reuse.report,
+    ...(options.runnerShard ? { reusedComplete: true, scope: reuse.report.scope ?? "full" } : {}),
     limits: {
       workerConcurrency: options.workerConcurrency ?? 1,
       heapMb: options.heapMb,
@@ -390,9 +476,20 @@ function buildReusedCompleteReport(reuse, options, identity, fingerprint, onProg
   return reusedReport;
 }
 
-function createSemanticSessionState({ options, identity, fingerprint, reuse, preflight, combinedPreflight, onProgress, onCheckpoint }) {
+function createSemanticSessionState({
+  options,
+  identity,
+  fingerprint,
+  reuse,
+  preflight,
+  combinedPreflight,
+  runnerShard,
+  onProgress,
+  onCheckpoint,
+}) {
   const report = {
     schemaVersion: 1,
+    ...(runnerShard ? { scope: "runner-shard" } : {}),
     project: options.project,
     typescriptVersion: identity.version,
     limits: {
@@ -411,6 +508,7 @@ function createSemanticSessionState({ options, identity, fingerprint, reuse, pre
   const checked = [];
   const diagnostics = [];
   let pending;
+  let expectedFiles = identity.files.map((file) => file.path);
 
   if (reuse.mode === "partial") {
     report.phases.preflight = reuse.preflight;
@@ -418,7 +516,7 @@ function createSemanticSessionState({ options, identity, fingerprint, reuse, pre
     diagnostics.push(reuse.preflight.diagnostics, ...reuse.shardDiagnostics);
     report.workers.push(...reuse.reusedWorkers);
     report.diagnostics = mergeDiagnostics(diagnostics);
-    report.phases.semantic = { checkedFiles: checked.flat().length, expectedFiles: identity.files.length };
+    report.phases.semantic = { checkedFiles: checked.flat().length, expectedFiles: expectedFiles.length };
     report.cacheReuse = { mode: "partial", reusedFiles: reuse.checkedSet.size, reusedShards: reuse.reusedWorkers.length };
     onCheckpoint(report);
     onProgress(
@@ -435,10 +533,33 @@ function createSemanticSessionState({ options, identity, fingerprint, reuse, pre
     const effectivePreflight = combinedPreflight ?? preflight;
     report.phases.preflight = effectivePreflight;
     report.diagnostics = effectivePreflight.diagnostics;
-    onCheckpoint(report);
-    if (!effectivePreflight.semanticAllowed) return { blocked: true, report };
+    if (!effectivePreflight.semanticAllowed) {
+      if (runnerShard) {
+        report.runnerShard = {
+          index: runnerShard.index,
+          count: runnerShard.count,
+          totalGroups: 0,
+          assignedFileCount: 0,
+        };
+        report.phases.semantic = { checkedFiles: 0, expectedFiles: 0 };
+      }
+      onCheckpoint(report);
+      return { blocked: true, report };
+    }
     diagnostics.push(effectivePreflight.diagnostics);
-    pending = partitionFiles(identity, options.maxBytes);
+    const allGroups = partitionFiles(identity, options.maxBytes);
+    pending = runnerShard ? sliceRunnerShardGroups(allGroups, runnerShard) : allGroups;
+    if (runnerShard) {
+      expectedFiles = pending.flat();
+      report.runnerShard = {
+        index: runnerShard.index,
+        count: runnerShard.count,
+        totalGroups: allGroups.length,
+        assignedFileCount: expectedFiles.length,
+      };
+      report.phases.semantic = { checkedFiles: 0, expectedFiles: expectedFiles.length };
+    }
+    onCheckpoint(report);
   }
   return {
     blocked: false,
@@ -449,6 +570,9 @@ function createSemanticSessionState({ options, identity, fingerprint, reuse, pre
     checkedCount: checked.flat().length,
     diagnostics,
     pending,
+    expectedFiles,
+    expectedFileCount: expectedFiles.length,
+    runnerShard,
     maxBytes: options.maxBytes,
   };
 }
@@ -466,7 +590,7 @@ function applySemanticResult(state, files, result, onProgress, onCheckpoint) {
     }
     state.report.failure = { files, ...result };
     state.report.diagnostics = mergeDiagnostics(state.diagnostics);
-    state.report.phases.semantic = { checkedFiles: state.checkedCount, expectedFiles: state.identity.files.length };
+    state.report.phases.semantic = { checkedFiles: state.checkedCount, expectedFiles: state.expectedFileCount };
     return "abort";
   }
   if (result.fingerprint !== state.fingerprint) throw new Error("Worker 입력 fingerprint가 일치하지 않습니다.");
@@ -482,7 +606,7 @@ function applySemanticResult(state, files, result, onProgress, onCheckpoint) {
     elapsedMs: result.elapsedMs,
     peakRssBytes: result.peakRssBytes,
   });
-  state.report.phases.semantic = { checkedFiles: state.checkedCount, expectedFiles: state.identity.files.length };
+  state.report.phases.semantic = { checkedFiles: state.checkedCount, expectedFiles: state.expectedFileCount };
   state.report.diagnostics = mergeDiagnostics(state.diagnostics);
   onCheckpoint(state.report);
   onProgress(`샤드 완료: ${result.checked.length}개, ${(result.elapsedMs / 1000).toFixed(1)}초, peak RSS ${(result.peakRssBytes / 1024 ** 3).toFixed(2)}GiB, 진단 ${result.diagnostics.length}개`);
@@ -495,17 +619,18 @@ function finalizeVerificationReport(state, finalResult, fastPhases) {
     const reasonDetail = finalResult.reason ? ` (${finalResult.reason})` : "";
     throw new Error(`최종 입력 확인 실패${reasonDetail}: 검사 중 파일이 바뀌었거나 전체 프로그램을 다시 읽지 못했습니다.`);
   }
-  state.report.phases.semantic = { checkedFiles: state.checkedCount, expectedFiles: state.identity.files.length };
+  state.report.phases.semantic = { checkedFiles: state.checkedCount, expectedFiles: state.expectedFileCount };
   state.report.phases.finalSnapshot = fastPhases
     ? { fingerprint: finalResult.fingerprint, fastVerified: true }
     : { fingerprint: finalResult.fingerprint };
   state.report.diagnostics = mergeDiagnostics(state.diagnostics);
-  state.report.complete = true;
+  state.report.complete = !state.runnerShard;
   return state.report;
 }
 
 function* verifyInShardsPlan(options, onProgress = () => {}, onCheckpoint = () => {}) {
   const fastPhases = options.fastPhases === true;
+  const runnerShard = validateRunnerShard(options.runnerShard);
   let identity;
   let fingerprint;
   let combinedPreflight = null;
@@ -554,7 +679,17 @@ function* verifyInShardsPlan(options, onProgress = () => {}, onCheckpoint = () =
   }
 
   if (reuse.mode === "complete") {
-    return buildReusedCompleteReport(reuse, options, identity, fingerprint, onProgress, onCheckpoint);
+    return buildReusedCompleteReport(
+      reuse,
+      { ...options, runnerShard },
+      identity,
+      fingerprint,
+      onProgress,
+      onCheckpoint,
+    );
+  }
+  if (runnerShard && reuse.mode === "partial") {
+    reuse = { mode: "none" };
   }
 
   let preflight = combinedPreflight;
@@ -562,7 +697,7 @@ function* verifyInShardsPlan(options, onProgress = () => {}, onCheckpoint = () =
     preflight = yield { phase: "preflight", fingerprint };
   }
   const state = createSemanticSessionState({
-    options, identity, fingerprint, reuse, preflight, combinedPreflight, onProgress, onCheckpoint,
+    options, identity, fingerprint, reuse, preflight, combinedPreflight, runnerShard, onProgress, onCheckpoint,
   });
   if (state.blocked) return state.report;
   return { state, fastPhases };
@@ -577,11 +712,11 @@ export function verifyInShards(options, runWorker, onProgress = () => {}, onChec
   const { state, fastPhases } = step.value;
   while (state.pending.length > 0) {
     const files = state.pending.shift();
-    onProgress(`의미 검사: ${state.checkedCount}/${state.identity.files.length}개 완료, 다음 ${files.length}개`);
+    onProgress(`의미 검사: ${state.checkedCount}/${state.expectedFileCount}개 완료, 다음 ${files.length}개`);
     const result = runWorker({ phase: "semantic", fingerprint: state.fingerprint, files });
     if (applySemanticResult(state, files, result, onProgress, onCheckpoint) === "abort") return state.report;
   }
-  assertCompleteCoverage(state.identity.files.map((file) => file.path), state.checked);
+  assertCompleteCoverage(state.expectedFiles, state.checked);
   const finalResult = runWorker(
     fastPhases
       ? { phase: "verify-snapshot", identity: state.identity, fingerprint: state.fingerprint }
@@ -601,7 +736,7 @@ export async function verifyInShardsAsync(options, runWorker, onProgress = () =>
   if (concurrency === 1 || state.pending.length <= 1) {
     while (state.pending.length > 0) {
       const files = state.pending.shift();
-      onProgress(`의미 검사: ${state.checkedCount}/${state.identity.files.length}개 완료, 다음 ${files.length}개`);
+      onProgress(`의미 검사: ${state.checkedCount}/${state.expectedFileCount}개 완료, 다음 ${files.length}개`);
       const result = await runWorker({ phase: "semantic", fingerprint: state.fingerprint, files });
       if (applySemanticResult(state, files, result, onProgress, onCheckpoint) === "abort") return state.report;
     }
@@ -621,7 +756,7 @@ export async function verifyInShardsAsync(options, runWorker, onProgress = () =>
         }
         inFlight += 1;
         try {
-          onProgress(`의미 검사: ${state.checkedCount}/${state.identity.files.length}개 완료, 다음 ${files.length}개`);
+          onProgress(`의미 검사: ${state.checkedCount}/${state.expectedFileCount}개 완료, 다음 ${files.length}개`);
           const result = await runWorker({ phase: "semantic", fingerprint: state.fingerprint, files });
           if (aborted || thrown) continue;
           if (applySemanticResult(state, files, result, onProgress, onCheckpoint) === "abort") aborted = true;
@@ -637,7 +772,7 @@ export async function verifyInShardsAsync(options, runWorker, onProgress = () =>
     if (thrown) throw thrown;
     if (aborted) return state.report;
   }
-  assertCompleteCoverage(state.identity.files.map((file) => file.path), state.checked);
+  assertCompleteCoverage(state.expectedFiles, state.checked);
   const finalResult = await runWorker(
     fastPhases
       ? { phase: "verify-snapshot", identity: state.identity, fingerprint: state.fingerprint }
@@ -657,11 +792,395 @@ function writeCheckpointFile(path, payload) {
   }
 }
 
+function writeJsonAtomic(path, value) {
+  mkdirSync(dirname(path), { recursive: true });
+  writeCheckpointFile(path, `${JSON.stringify(value, null, 2)}\n`);
+}
+
+function collectRunnerShardFiles(dir, shardCount) {
+  if (!Number.isSafeInteger(shardCount) || shardCount < 2) {
+    throw new Error(`--shard-count는 2 이상의 정수여야 합니다: ${shardCount}`);
+  }
+  if (typeof dir !== "string" || dir.length === 0) {
+    throw new Error("샤드 리포트 디렉터리를 지정하세요.");
+  }
+  const resolvedDir = resolve(REPOSITORY_ROOT, dir);
+  if (!existsSync(resolvedDir) || !statSync(resolvedDir).isDirectory()) {
+    throw new Error(`샤드 리포트 디렉터리를 찾을 수 없습니다: ${resolvedDir}`);
+  }
+  const byIndex = new Map();
+  const walk = (currentDir) => {
+    const entries = readdirSync(currentDir, { withFileTypes: true })
+      .sort((left, right) => left.name.localeCompare(right.name, "en"));
+    for (const entry of entries) {
+      const entryPath = resolve(currentDir, entry.name);
+      if (entry.isDirectory()) {
+        walk(entryPath);
+        continue;
+      }
+      if (!entry.isFile()) continue;
+      const match = /^typecheck-shard-(.+)\.json$/u.exec(entry.name);
+      if (!match) continue;
+      if (!/^\d+$/u.test(match[1])) {
+        throw new Error(`잘못된 샤드 리포트 파일명입니다: ${entryPath}`);
+      }
+      const index = Number(match[1]);
+      if (!Number.isSafeInteger(index) || index < 1 || index > shardCount) {
+        throw new Error(`샤드 리포트 인덱스(${index})가 1..${shardCount} 범위를 벗어났습니다: ${entryPath}`);
+      }
+      if (byIndex.has(index)) {
+        throw new Error(`중복된 샤드 리포트 인덱스(${index}): ${byIndex.get(index).filePath}, ${entryPath}`);
+      }
+      let report;
+      try {
+        report = JSON.parse(readFileSync(entryPath, "utf8"));
+      } catch (error) {
+        throw new Error(`샤드 리포트 JSON 파싱 실패(${entryPath}): ${error instanceof Error ? error.message : String(error)}`, { cause: error });
+      }
+      byIndex.set(index, { filePath: entryPath, report });
+    }
+  };
+  walk(resolvedDir);
+  const missing = [];
+  for (let index = 1; index <= shardCount; index += 1) {
+    if (!byIndex.has(index)) missing.push(index);
+  }
+  if (missing.length > 0 || byIndex.size !== shardCount) {
+    throw new Error(`샤드 리포트가 불완전합니다(기대 ${shardCount}개, 발견 ${byIndex.size}개, 누락: ${missing.join(", ") || "없음"}).`);
+  }
+  return Array.from({ length: shardCount }, (_, idx) => byIndex.get(idx + 1));
+}
+
+function mergeReusedCompleteReports(entries, shardCount, expectedProject, reportPath) {
+  const first = entries[0].report;
+  for (let idx = 0; idx < entries.length; idx += 1) {
+    const shardIndex = idx + 1;
+    const shard = entries[idx].report;
+    if (
+      !shard
+      || typeof shard !== "object"
+      || shard.schemaVersion !== 1
+      || shard.reusedComplete !== true
+      || shard.complete !== true
+      || shard.failure
+      || !Array.isArray(shard.diagnostics)
+      || shard.diagnostics.length > 0
+    ) {
+      throw new Error(`샤드 ${shardIndex}의 재사용 완료 리포트 형식이 올바르지 않습니다.`);
+    }
+    if (typeof shard.project !== "string" || shard.project.length === 0) {
+      throw new Error(`샤드 ${shardIndex}의 project가 비어 있습니다.`);
+    }
+    if (expectedProject && shard.project !== expectedProject) {
+      throw new Error(`샤드 ${shardIndex}의 project(${shard.project})가 기대(${expectedProject})와 다릅니다.`);
+    }
+    if (shard.project !== first.project || typeof shard.fingerprint !== "string" || shard.fingerprint !== first.fingerprint) {
+      throw new Error(`샤드 ${shardIndex}의 project 또는 fingerprint가 일치하지 않습니다.`);
+    }
+    if (shard.runnerShard && (shard.runnerShard.index !== shardIndex || shard.runnerShard.count !== shardCount)) {
+      throw new Error(`샤드 ${shardIndex}의 runnerShard 메타데이터가 일치하지 않습니다.`);
+    }
+    const check = extractReusableCheckpoint(shard, {
+      project: shard.project,
+      identity: shard.identity,
+      fingerprint: shard.fingerprint,
+    });
+    if (check.mode !== "complete") {
+      throw new Error(`샤드 ${shardIndex}의 재사용 완료 리포트가 완전성 검증을 통과하지 못했습니다.`);
+    }
+  }
+  const canonical = structuredClone(first);
+  delete canonical.reusedComplete;
+  delete canonical.runnerShard;
+  canonical.scope = "full";
+  canonical.complete = true;
+  if (reportPath) writeJsonAtomic(resolve(REPOSITORY_ROOT, reportPath), canonical);
+  return canonical;
+}
+
+function identityTsVersion(report) {
+  return report?.identity?.version ?? report?.identity?.typescriptVersion ?? report?.typescriptVersion;
+}
+
+function identityJsdocMode(report) {
+  return report?.identity?.jsDocParsingMode ?? report?.identity?.jsdocMode;
+}
+
+function buildMergeReference(first, shardCount, expectedProject) {
+  if (!first || typeof first !== "object" || first.schemaVersion !== 1 || first.scope !== "runner-shard" || first.complete !== false || first.failure) {
+    throw new Error("샤드 1 리포트가 유효한 미완료 runner-shard 리포트가 아닙니다.");
+  }
+  if (typeof first.project !== "string" || first.project.length === 0) {
+    throw new Error("샤드 1의 project가 누락되었습니다.");
+  }
+  if (expectedProject && first.project !== expectedProject) {
+    throw new Error(`샤드 1의 project(${first.project})가 기대(${expectedProject})와 다릅니다.`);
+  }
+  if (typeof first.fingerprint !== "string" || first.fingerprint.length === 0) {
+    throw new Error("샤드 1의 fingerprint가 누락되었습니다.");
+  }
+  if (!first.identity || typeof first.identity !== "object" || !Array.isArray(first.identity.files)) {
+    throw new Error("샤드 1의 identity.files가 누락되었습니다.");
+  }
+  const tsVersion = identityTsVersion(first);
+  if (typeof tsVersion !== "string" || tsVersion.length === 0) {
+    throw new Error("샤드 1의 TypeScript 버전이 누락되었습니다.");
+  }
+  const expectedPaths = first.identity.files.map((file) => {
+    if (!file || typeof file.path !== "string" || file.path.length === 0) {
+      throw new Error("샤드 1의 identity.files 항목에 유효한 path가 없습니다.");
+    }
+    return file.path;
+  });
+  const expectedSet = new Set(expectedPaths);
+  if (expectedSet.size !== expectedPaths.length) {
+    throw new Error("샤드 1의 identity.files에 중복 경로가 있습니다.");
+  }
+  const preflight = first.phases?.preflight;
+  const finalSnapshot = first.phases?.finalSnapshot;
+  if (!preflight || preflight.fingerprint !== first.fingerprint || preflight.semanticAllowed !== true
+    || !Array.isArray(preflight.diagnostics) || preflight.diagnostics.length > 0) {
+    throw new Error("샤드 1의 preflight가 통과하지 않아 병합할 수 없습니다.");
+  }
+  if (!finalSnapshot || finalSnapshot.fingerprint !== first.fingerprint || finalSnapshot.fastVerified === false) {
+    throw new Error("샤드 1의 finalSnapshot 검증이 누락되었거나 일치하지 않습니다.");
+  }
+  if (!first.runnerShard || first.runnerShard.count !== shardCount || first.runnerShard.index !== 1) {
+    throw new Error("샤드 1의 runnerShard 메타데이터가 일치하지 않습니다.");
+  }
+  return {
+    expectedProject,
+    project: first.project,
+    fingerprint: first.fingerprint,
+    tsVersion,
+    jsdocMode: identityJsdocMode(first),
+    rawJsDocParsingMode: first.identity.jsDocParsingMode,
+    rawJsdocMode: first.identity.jsdocMode,
+    expectedPaths,
+    expectedSet,
+    fastVerified: Boolean(finalSnapshot.fastVerified),
+    totalGroups: first.runnerShard.totalGroups,
+    preflight,
+  };
+}
+
+function validateShardReportForMerge(shard, shardIndex, shardCount, reference) {
+  if (!shard || typeof shard !== "object" || shard.schemaVersion !== 1 || shard.scope !== "runner-shard" || shard.complete !== false || shard.failure) {
+    throw new Error(`샤드 ${shardIndex}가 유효한 runner-shard 리포트가 아닙니다.`);
+  }
+  if (shard.project !== reference.project || (reference.expectedProject && shard.project !== reference.expectedProject)) {
+    throw new Error(`샤드 ${shardIndex}의 project가 일치하지 않습니다.`);
+  }
+  if (shard.fingerprint !== reference.fingerprint) {
+    throw new Error(`샤드 ${shardIndex}의 fingerprint가 일치하지 않습니다.`);
+  }
+  const shardTsVersion = identityTsVersion(shard);
+  if (typeof shardTsVersion !== "string" || shardTsVersion !== reference.tsVersion
+    || (shard.typescriptVersion !== undefined && shard.typescriptVersion !== shardTsVersion)
+    || (shard.identity?.typescriptVersion !== undefined && shard.identity.typescriptVersion !== shardTsVersion)) {
+    throw new Error(`샤드 ${shardIndex}의 TypeScript 버전이 일치하지 않습니다.`);
+  }
+  if (identityJsdocMode(shard) !== reference.jsdocMode
+    || shard.identity?.jsDocParsingMode !== reference.rawJsDocParsingMode
+    || shard.identity?.jsdocMode !== reference.rawJsdocMode) {
+    throw new Error(`샤드 ${shardIndex}의 JSDoc 파싱 모드가 일치하지 않습니다.`);
+  }
+  if (!Array.isArray(shard.identity?.files) || shard.identity.files.length !== reference.expectedPaths.length) {
+    throw new Error(`샤드 ${shardIndex}의 identity.files 길이가 일치하지 않습니다.`);
+  }
+  const shardPaths = new Set();
+  for (const file of shard.identity.files) {
+    if (!file || typeof file.path !== "string" || !reference.expectedSet.has(file.path) || shardPaths.has(file.path)) {
+      throw new Error(`샤드 ${shardIndex}의 identity.files 경로 집합이 일치하지 않습니다.`);
+    }
+    shardPaths.add(file.path);
+  }
+  const preflight = shard.phases?.preflight;
+  if (!preflight || preflight.fingerprint !== reference.fingerprint || preflight.semanticAllowed !== true
+    || !Array.isArray(preflight.diagnostics) || preflight.diagnostics.length > 0) {
+    throw new Error(`샤드 ${shardIndex}의 preflight가 허용 상태가 아닙니다.`);
+  }
+  const finalSnapshot = shard.phases?.finalSnapshot;
+  if (!finalSnapshot || finalSnapshot.fingerprint !== reference.fingerprint || finalSnapshot.fastVerified === false
+    || Boolean(finalSnapshot.fastVerified) !== reference.fastVerified) {
+    throw new Error(`샤드 ${shardIndex}의 finalSnapshot 일관성 검증에 실패했습니다.`);
+  }
+  if (!shard.runnerShard || shard.runnerShard.count !== shardCount || shard.runnerShard.index !== shardIndex
+    || shard.runnerShard.totalGroups !== reference.totalGroups) {
+    throw new Error(`샤드 ${shardIndex}의 runnerShard 메타데이터가 일치하지 않습니다.`);
+  }
+  const semantic = shard.phases?.semantic;
+  if (!semantic || semantic.checkedFiles !== semantic.expectedFiles
+    || (shard.runnerShard.assignedFileCount !== undefined && semantic.expectedFiles !== shard.runnerShard.assignedFileCount)) {
+    throw new Error(`샤드 ${shardIndex}의 semantic 검사 완료 수가 할당 수와 일치하지 않습니다.`);
+  }
+  if (!Array.isArray(shard.workers)) {
+    throw new Error(`샤드 ${shardIndex}의 workers 배열이 누락되었습니다.`);
+  }
+  if (shard.workers.some((worker) => worker && worker.failed && !worker.retry)) {
+    throw new Error(`샤드 ${shardIndex}에 실패한 워커가 남아 있습니다.`);
+  }
+  const completed = [];
+  let checkedCount = 0;
+  for (const worker of shard.workers) {
+    if (!worker || worker.failed || worker.retry) continue;
+    if (
+      worker.fingerprint !== reference.fingerprint
+      || !Array.isArray(worker.files)
+      || worker.files.length === 0
+      || worker.checked !== worker.files.length
+      || !Array.isArray(worker.diagnostics)
+    ) {
+      throw new Error(`샤드 ${shardIndex}의 완료 워커 메타데이터가 유효하지 않습니다.`);
+    }
+    completed.push(worker);
+    checkedCount += worker.files.length;
+  }
+  if (checkedCount !== semantic.checkedFiles) {
+    throw new Error(`샤드 ${shardIndex}의 워커 검사 파일 수(${checkedCount})가 semantic.checkedFiles(${semantic.checkedFiles})와 다릅니다.`);
+  }
+  if (!Array.isArray(shard.diagnostics)) {
+    throw new Error(`샤드 ${shardIndex}의 diagnostics가 누락되었습니다.`);
+  }
+  const shardExpectedDiag = mergeDiagnostics([preflight.diagnostics, ...completed.map((worker) => worker.diagnostics)]);
+  if (JSON.stringify(mergeDiagnostics([shard.diagnostics])) !== JSON.stringify(shardExpectedDiag)) {
+    throw new Error(`샤드 ${shardIndex}의 diagnostics가 워커 진단 합계와 일치하지 않습니다.`);
+  }
+  return completed;
+}
+
+/** 분산 러너 샤드 리포트(1..N)를 fail-closed 검증 후 단일 정본 리포트로 병합한다. */
+export function mergeRunnerShardReports({ dir, shardCount, reportPath, project } = {}) {
+  const entries = collectRunnerShardFiles(dir, shardCount);
+  const expectedProject = project ? resolve(REPOSITORY_ROOT, project) : null;
+  const anyReusedComplete = entries.some((entry) => entry.report?.reusedComplete === true);
+  if (anyReusedComplete) {
+    const allReusedComplete = entries.every(
+      (entry) => entry.report?.reusedComplete === true
+        && entry.report?.complete === true
+        && Array.isArray(entry.report?.diagnostics)
+        && entry.report.diagnostics.length === 0,
+    );
+    if (!allReusedComplete) {
+      throw new Error("일부 샤드만 reusedComplete 상태여서 분산 병합할 수 없습니다.");
+    }
+    return mergeReusedCompleteReports(entries, shardCount, expectedProject, reportPath);
+  }
+  const first = entries[0].report;
+  const reference = buildMergeReference(first, shardCount, expectedProject);
+  const mergedWorkers = [];
+  const mergedCheckedGroups = [];
+  for (let idx = 0; idx < entries.length; idx += 1) {
+    const completed = validateShardReportForMerge(entries[idx].report, idx + 1, shardCount, reference);
+    for (const worker of completed) {
+      mergedWorkers.push(worker);
+      mergedCheckedGroups.push(worker.files);
+    }
+  }
+  assertCompleteCoverage(reference.expectedPaths, mergedCheckedGroups);
+  const mergedDiagnostics = mergeDiagnostics([
+    reference.preflight.diagnostics,
+    ...mergedWorkers.map((worker) => worker.diagnostics),
+  ]);
+  const finalSnapshot = reference.fastVerified
+    ? { fingerprint: reference.fingerprint, fastVerified: true }
+    : { fingerprint: reference.fingerprint };
+  const mergedReport = {
+    schemaVersion: 1,
+    scope: "full",
+    complete: mergedDiagnostics.length === 0,
+    project: reference.project,
+    typescriptVersion: reference.tsVersion,
+    ...(first.limits ? { limits: first.limits } : {}),
+    fingerprint: reference.fingerprint,
+    identity: first.identity,
+    phases: {
+      preflight: reference.preflight,
+      semantic: {
+        checkedFiles: reference.expectedPaths.length,
+        expectedFiles: reference.expectedPaths.length,
+      },
+      finalSnapshot,
+    },
+    workers: mergedWorkers,
+    diagnostics: mergedDiagnostics,
+  };
+  if (reportPath) writeJsonAtomic(resolve(REPOSITORY_ROOT, reportPath), mergedReport);
+  return mergedReport;
+}
+
+function resolveCheckpointForRun(runOptions) {
+  if (runOptions.noCache) return null;
+  const direct = readExistingCheckpoint(runOptions.report);
+  if (direct && (!runOptions.runnerShard || direct.complete === true)) return direct;
+  if (!runOptions.runnerShard) return null;
+  const candidates = [resolve(dirname(runOptions.report), "report.json")];
+  if (runOptions.project === resolve(REPOSITORY_ROOT, "tsconfig.json")) {
+    candidates.push(resolve(REPOSITORY_ROOT, "node_modules/.cache/typecheck-shards/report.json"));
+  }
+  for (const candidatePath of candidates) {
+    if (candidatePath === runOptions.report) continue;
+    const candidate = readExistingCheckpoint(candidatePath);
+    if (candidate?.complete === true && !candidate.failure && candidate.project === runOptions.project) {
+      return candidate;
+    }
+  }
+  return null;
+}
+
+function isRunPassed(report, options) {
+  if (report.failure || report.diagnostics.length > 0) return false;
+  if (options.runnerShard && !report.reusedComplete) {
+    return report.phases?.preflight?.semanticAllowed === true
+      && report.phases?.finalSnapshot?.fingerprint === report.fingerprint
+      && report.phases?.semantic?.checkedFiles === report.runnerShard?.assignedFileCount;
+  }
+  return report.complete === true;
+}
+
+function printVerificationSummary(report, reportPath, passed, label) {
+  for (const diagnostic of report.diagnostics) {
+    const location = diagnostic.file
+      ? `${relative(REPOSITORY_ROOT, diagnostic.file)}(${diagnostic.line ?? 1},${diagnostic.column ?? 1})`
+      : "전역";
+    process.stderr.write(`${location} TS${diagnostic.code}: ${diagnostic.message}\n`);
+  }
+  const denom = report.scope === "runner-shard"
+    ? (report.runnerShard?.assignedFileCount ?? 0)
+    : (report.identity?.files?.length ?? 0);
+  process.stdout.write(
+    `${label} ${passed ? "통과" : "실패"}: ${report.phases?.semantic?.checkedFiles ?? 0}/${denom}개, `
+      + `진단 ${report.diagnostics.length}개. ${reportPath}\n`,
+  );
+  if (report.failure) process.stderr.write(`${describeWorkerFailure(report.failure)}\n`);
+}
+
 export async function main(args = process.argv.slice(2)) {
   const parsedOptions = parseArguments(args);
   if (parsedOptions.printCacheKey) {
     process.stdout.write(`${computeTypecheckShardsCacheKey()}\n`);
     return 0;
+  }
+  if (parsedOptions.mergeRunnerShards) {
+    try {
+      const mergedReport = mergeRunnerShardReports({
+        dir: parsedOptions.mergeRunnerShards,
+        shardCount: parsedOptions.shardCount,
+        reportPath: parsedOptions.report,
+        project: parsedOptions.project,
+      });
+      const passed = mergedReport.complete && mergedReport.diagnostics.length === 0;
+      printVerificationSummary(mergedReport, parsedOptions.report, passed, "분산 샤드 병합");
+      return passed ? 0 : 1;
+    } catch (error) {
+      writeJsonAtomic(parsedOptions.report, {
+        schemaVersion: 1,
+        project: parsedOptions.project,
+        complete: false,
+        failure: error instanceof Error ? error.message : String(error),
+      });
+      throw error;
+    }
   }
   const options = parsedOptions.list ? parsedOptions : resolveRuntimeExecutionBudget(parsedOptions);
   if (options.coreMemory) {
@@ -686,7 +1205,7 @@ export async function main(args = process.argv.slice(2)) {
   let pool = null;
   try {
     let effectiveProject = options.project;
-    let scope = "full";
+    let scope = options.runnerShard ? "runner-shard" : "full";
     let changedTargetPlan = null;
     if (options.changedOnly) {
       changedTargetPlan = collectChangedTypecheckTargets({
@@ -728,7 +1247,11 @@ export async function main(args = process.argv.slice(2)) {
     if (runOptions.list) {
       const inventory = createWorkerRunner(runOptions, scratch)({ phase: "inventory" });
       if (inventory.failed) throw new Error(`전체 프로그램 목록 생성 실패: ${describeWorkerFailure(inventory)}`);
-      partitionFiles(inventory.identity, runOptions.maxBytes).forEach((files, index) => process.stdout.write(`${index + 1}: ${files.length}개 파일\n`));
+      const allGroups = partitionFiles(inventory.identity, runOptions.maxBytes);
+      const groups = runOptions.runnerShard
+        ? sliceRunnerShardGroups(allGroups, runOptions.runnerShard)
+        : allGroups;
+      groups.forEach((files, index) => process.stdout.write(`${index + 1}: ${files.length}개 파일\n`));
       return 0;
     }
     const freeGuard = process.env.CI || process.env.GITHUB_ACTIONS
@@ -740,14 +1263,15 @@ export async function main(args = process.argv.slice(2)) {
     const recycleThresholds = resolveWorkerRecycleThresholds({ heapMb: runOptions.heapMb, safeFreeCapMb: effectiveFreeCapMb });
     const onProgress = (message) => process.stdout.write(`${message}\n`);
     pool = createPersistentWorkerPool(runOptions, scratch, { onProgress, recycleThresholds });
-    const existingCheckpoint = runOptions.noCache ? null : readExistingCheckpoint(runOptions.report);
+    const existingCheckpoint = resolveCheckpointForRun(runOptions);
     mkdirSync(dirname(runOptions.report), { recursive: true });
     if (!existingCheckpoint) writeCheckpointFile(runOptions.report, `${JSON.stringify({ schemaVersion: 1, scope, project: runOptions.project, complete: false, status: "running" })}\n`);
     let cachedIdentityRef = null;
     let cachedIdentityJson = "";
     const serializeCheckpoint = (checkpoint) => {
       if (checkpoint.identity !== cachedIdentityRef) { cachedIdentityRef = checkpoint.identity; cachedIdentityJson = JSON.stringify(checkpoint.identity); }
-      const rest = { ...checkpoint, scope };
+      const effectiveScope = checkpoint.reusedComplete ? (checkpoint.scope ?? "full") : scope;
+      const rest = { ...checkpoint, scope: effectiveScope };
       delete rest.identity;
       const restJson = JSON.stringify(rest);
       return `${restJson.slice(0, -1)},"identity":${cachedIdentityJson}}\n`;
@@ -758,22 +1282,25 @@ export async function main(args = process.argv.slice(2)) {
       onProgress,
       (checkpoint) => writeCheckpointFile(runOptions.report, serializeCheckpoint(checkpoint)),
     );
-    const finalizedReport = { ...report, scope };
-    mkdirSync(dirname(runOptions.report), { recursive: true });
-    writeCheckpointFile(runOptions.report, `${JSON.stringify(finalizedReport, null, 2)}\n`);
-    for (const diagnostic of finalizedReport.diagnostics) {
-      const location = diagnostic.file ? `${relative(REPOSITORY_ROOT, diagnostic.file)}(${diagnostic.line ?? 1},${diagnostic.column ?? 1})` : "전역";
-      process.stderr.write(`${location} TS${diagnostic.code}: ${diagnostic.message}\n`);
-    }
-    const passed = finalizedReport.complete && finalizedReport.diagnostics.length === 0;
-    const scopeLabel = scope === "changed-only" ? "변경 범위 타입 검사" : "전체 타입 검사";
-    process.stdout.write(`${scopeLabel} ${passed ? "통과" : "실패"}: ${finalizedReport.phases.semantic?.checkedFiles ?? 0}/${finalizedReport.identity.files.length}개, 진단 ${finalizedReport.diagnostics.length}개. ${runOptions.report}\n`);
-    if (finalizedReport.failure) process.stderr.write(`${describeWorkerFailure(finalizedReport.failure)}\n`);
+    const effectiveScope = report.reusedComplete ? (report.scope ?? "full") : scope;
+    const finalizedReport = { ...report, scope: effectiveScope };
+    writeJsonAtomic(runOptions.report, finalizedReport);
+    const passed = isRunPassed(finalizedReport, runOptions);
+    const scopeLabel = finalizedReport.scope === "changed-only"
+      ? "변경 범위 타입 검사"
+      : finalizedReport.scope === "runner-shard"
+        ? `분산 샤드(${runOptions.runnerShard.index}/${runOptions.runnerShard.count}) 타입 검사`
+        : "전체 타입 검사";
+    printVerificationSummary(finalizedReport, runOptions.report, passed, scopeLabel);
     return passed ? 0 : 1;
   } catch (error) {
     if (!options.list) {
-      mkdirSync(dirname(options.report), { recursive: true });
-      writeFileSync(options.report, `${JSON.stringify({ schemaVersion: 1, project: options.project, complete: false, failure: error instanceof Error ? error.message : String(error) }, null, 2)}\n`);
+      writeJsonAtomic(options.report, {
+        schemaVersion: 1,
+        project: options.project,
+        complete: false,
+        failure: error instanceof Error ? error.message : String(error),
+      });
     }
     throw error;
   } finally {

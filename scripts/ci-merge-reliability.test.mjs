@@ -82,17 +82,27 @@ test("필수 CI와 재사용 UI 검증은 push SHA별로 분리하고 PR만 취�
 });
 
 test("lint, typecheck and semantic regression shards are independent installed lanes", () => {
-  const expectations = [
+  const independentExpectations = [
     ["lint", "pnpm run lint:strict"],
-    ["typecheck", "pnpm run typecheck"],
+    ["typecheck-web-shard", "node scripts/typecheck-shards.mjs"],
+    ["typecheck-coverage", "pnpm run typecheck:admin"],
     ["static", "node scripts/ci-core-regression-shards.mjs"],
   ];
-  for (const [name, command] of expectations) {
+  for (const [name, command] of independentExpectations) {
     const block = job(name);
     assert.ok(block.indexOf("pnpm install --frozen-lockfile") >= 0, `${name} must install`);
     assert.ok(block.indexOf(command) > block.indexOf("pnpm install --frozen-lockfile"));
     assert.doesNotMatch(block, /^ {4}needs:/m, `${name} must start independently`);
   }
+  assert.match(job("typecheck-web-shard"), /--runner-shard/);
+  const typecheckBlock = job("typecheck");
+  assert.ok(typecheckBlock.indexOf("pnpm install --frozen-lockfile") >= 0, "typecheck must install");
+  assert.ok(typecheckBlock.indexOf("pnpm run typecheck") > typecheckBlock.indexOf("pnpm install --frozen-lockfile"));
+  assert.match(
+    typecheckBlock,
+    /^ {4}needs: \[typecheck-web-shard, typecheck-coverage\]$/m,
+    "typecheck aggregator must depend only on parallel typecheck shards",
+  );
   assert.match(job("static"), /fail-fast: false/);
   for (const shard of SHARD_NAMES) assert.match(job("static"), new RegExp(`- ${shard}\\n`));
   assert.doesNotMatch(job("static"), /pnpm run lint:strict|pnpm run typecheck(?:\s|$)/);

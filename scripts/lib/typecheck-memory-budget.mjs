@@ -218,22 +218,22 @@ export function resolveAdaptiveTypecheckLimits({
     };
   } else if (totalGiB < 30) {
     base = {
-      heapMb: 12288,
-      maxBytes: 16 * MIB,
+      heapMb: 6144,
+      maxBytes: 4 * MIB,
       tier: "local-24g",
       totalMemoryGiB,
     };
   } else if (totalGiB < 48) {
     base = {
-      heapMb: 16384,
-      maxBytes: 32 * MIB,
+      heapMb: 8192,
+      maxBytes: 8 * MIB,
       tier: "local-32g",
       totalMemoryGiB,
     };
   } else {
     base = {
-      heapMb: 24576,
-      maxBytes: 64 * MIB,
+      heapMb: 12288,
+      maxBytes: 16 * MIB,
       tier: "local-48g+",
       totalMemoryGiB,
     };

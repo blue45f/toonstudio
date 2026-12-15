@@ -140,7 +140,7 @@ test("core retains every mandatory quality lane without a bypass", () => {
   assert.match(source, /permissions:\n {2}contents: read\n {2}pull-requests: read/);
 
   for (const name of REQUIRED_CORE_GATES) {
-    const block = resolveRequiredCoreLane(name, job(name));
+    const block = name === "typecheck" ? job(name) : resolveRequiredCoreLane(name, job(name));
     if (name === "vello") {
       assert.match(block, /cargo \+1\.97\.0 test --locked/);
       assert.match(block, /node scripts\/build-vello-artifacts\.mjs --check/);
@@ -149,6 +149,15 @@ test("core retains every mandatory quality lane without a bypass", () => {
       assert.match(block, /pnpm install --frozen-lockfile/);
     }
   }
+  for (const upstream of ["typecheck-web-shard", "typecheck-coverage"]) {
+    const block = resolveRequiredCoreLane(upstream, job(upstream));
+    assert.match(block, /pnpm install --frozen-lockfile/);
+  }
+  assert.match(job("typecheck"), /^ {4}needs: \[typecheck-web-shard, typecheck-coverage\]$/mu);
+  assert.match(job("typecheck-web-shard"), /--runner-shard "\$\{\{ matrix\.shard \}\}\/6"/u);
+  assert.match(job("typecheck-coverage"), /pnpm run typecheck:admin/u);
+  assert.match(job("typecheck-coverage"), /pnpm run check:type-coverage/u);
+  assert.match(job("typecheck"), /--merge-runner-shards "\$RUNNER_TEMP\/typecheck-shards" --shard-count 6/u);
   const lint = job("lint");
   assert.match(lint, /node scripts\/lint-changed\.mjs --files-from=/);
   assert.match(lint, /--full-on-config/);
@@ -495,9 +504,10 @@ test("관리자 전방 migration과 SQL 전용 이력 보호를 리뷰 DB 준비
 
 test("mandatory lanes start independently and dependency-free contracts run first", () => {
   assert.doesNotMatch(source, /^ {2}preflight:\n/m);
-  for (const name of ["lint", "typecheck", "static", "serial", "build"]) {
+  for (const name of ["lint", "typecheck-web-shard", "typecheck-coverage", "static", "serial", "build"]) {
     assert.doesNotMatch(job(name), /^ {4}needs:/m, `${name} should start independently`);
   }
+  assert.match(job("typecheck"), /^ {4}needs: \[typecheck-web-shard, typecheck-coverage\]$/m);
   const typecheck = job("typecheck");
   const contractTest = typecheck.indexOf("node --test scripts/ci-core-gate.test.mjs");
   const fanoutPolicy = typecheck.indexOf("python3 scripts/verify-pr-workflow-fanout.py");
@@ -1166,9 +1176,47 @@ test("full-suite health probes cannot race the target database's NOLOGIN bootstr
 });
 
 test("제작 보드의 실제 브라우저 검증과 증거가 필수 접근성 lane에 연결된다", () => {
-  const source = job("a11y");
-  assert.match(source, /run: pnpm exec playwright test --config config\/playwright\/playwright\.production-workflows\.config\.ts/u);
-  assert.match(source, /path: \.qa\/production-workflows/u);
-  assert.ok(source.indexOf("pnpm run test:a11y") < source.indexOf("config/playwright/playwright.production-workflows.config.ts"));
-  assert.doesNotMatch(source, /continue-on-error|\|\| true/u);
+  const a11y = job("a11y");
+  assert.match(a11y, /^ {4}name: Core accessibility smoke \(\$\{\{ matrix\.lane \}\}\)$/mu);
+  assert.match(a11y, /^ {6}fail-fast: false$/mu);
+  assert.match(a11y, /^ {8}lane: \[a11y-core, product-ui\]$/mu);
+  assert.match(a11y, /^ {6}NODE_OPTIONS: --max-old-space-size=4096$/mu);
+  assert.match(a11y, /run: pnpm exec playwright test --config config\/playwright\/playwright\.production-workflows\.config\.ts/u);
+  assert.match(a11y, /path: \.qa\/production-workflows/u);
+  assert.ok(a11y.indexOf("pnpm run test:a11y") < a11y.indexOf("config/playwright/playwright.production-workflows.config.ts"));
+  assert.doesNotMatch(a11y, /continue-on-error|\|\| true/u);
+
+  const steps = a11y.split(/(?=^ {6}- )/mu);
+  const a11yCoreCommands = [
+    "scripts/verify-cloudflare-connect-src.mjs",
+    "pnpm run verify:studio-thorvg-browser",
+    "pnpm run verify:studio-mediapipe-browser",
+    "node scripts/verify-latent-pigment-browser.mjs",
+    "pnpm run test:a11y",
+  ];
+  for (const cmd of a11yCoreCommands) {
+    const step = steps.find((entry) => entry.includes(cmd));
+    assert.ok(step && /matrix\.lane == 'a11y-core'/u.test(step), `a11y-core 레인 제한 누락: ${cmd}`);
+  }
+  const productUiCommands = [
+    "playwright.production-workflows.config.ts",
+    "pnpm run test:admin:e2e",
+    "playwright.pigment-product.config.ts",
+  ];
+  for (const cmd of productUiCommands) {
+    const step = steps.find((entry) => entry.includes(cmd));
+    assert.ok(step && /matrix\.lane == 'product-ui'/u.test(step), `product-ui 레인 제한 누락: ${cmd}`);
+  }
+  const uploads = steps.filter((entry) => entry.includes("uses: actions/upload-artifact@"));
+  assert.equal(uploads.length, 5);
+  const uploadedNames = new Set();
+  for (const upload of uploads) {
+    const laneMatch = upload.match(/matrix\.lane == '(a11y-core|product-ui)'/u);
+    assert.ok(laneMatch, `아티팩트 업로드는 단일 matrix.lane으로 격리되어야 합니다:\n${upload}`);
+    const nameMatch = upload.match(/name: ([^\n]+)/u);
+    assert.ok(nameMatch && !uploadedNames.has(nameMatch[1]), `아티팩트 이름 중복: ${nameMatch?.[1]}`);
+    uploadedNames.add(nameMatch[1]);
+  }
+  assert.ok(uploadedNames.has("core-admin-quality-browser-attempt-${{ github.run_attempt }}"));
+  assert.ok(uploadedNames.has("core-mediapipe-browser-attempt-${{ github.run_attempt }}"));
 });

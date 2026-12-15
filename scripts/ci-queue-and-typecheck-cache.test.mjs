@@ -134,10 +134,14 @@ test("CI typecheck 잡은 fail-closed typecheck-shards 체크포인트 캐시를
 
   const keyIndex = typecheck.indexOf("node scripts/typecheck-shards.mjs --print-cache-key");
   const restoreIndex = typecheck.indexOf("id: typecheck-shards-cache\n        uses: actions/cache/restore@");
+  const downloadIndex = typecheck.indexOf("id: download-typecheck-shards\n        if: steps.typecheck-shards-cache.outputs.cache-hit != 'true'");
+  const mergeIndex = typecheck.indexOf("node scripts/typecheck-shards.mjs --merge-runner-shards");
   const runIndex = typecheck.indexOf("pnpm run typecheck\n");
   const saveIndex = typecheck.indexOf("name: Save typecheck-shards checkpoint cache on main");
   assert.ok(keyIndex > installIndex, "캐시 키 계산은 의존성 설치 뒤에 위치해야 합니다");
   assert.ok(restoreIndex > keyIndex && restoreIndex < runIndex, "체크포인트 복원은 타입 검사 실행 전에 수행해야 합니다");
+  assert.ok(downloadIndex > restoreIndex && mergeIndex > downloadIndex && mergeIndex < runIndex,
+    "캐시 미적중 시 샤드 보고서 다운로드·병합은 체크포인트 복원 뒤 타입 검사 전에 수행해야 합니다");
   assert.ok(saveIndex > runIndex, "체크포인트 저장은 타입 검사 성공 뒤에 수행해야 합니다");
   assert.match(typecheck, /path: node_modules\/\.cache\/typecheck-shards\/report\.json/u);
   assert.match(
@@ -174,6 +178,13 @@ test("CI build·수동 하네스·보조 빌드 워크플로는 동일 키로 ty
   assert.ok(buildKeyIndex >= 0 && buildRestoreIndex > buildKeyIndex && buildRestoreIndex < buildRunIndex);
   assert.doesNotMatch(build, /uses: actions\/cache\/save@|uses: actions\/cache@/u);
 
+  const webShard = jobBlock(ci, "typecheck-web-shard");
+  const webShardKeyIndex = webShard.indexOf("node scripts/typecheck-shards.mjs --print-cache-key");
+  const webShardRestoreIndex = webShard.indexOf("id: typecheck-shards-cache\n        uses: actions/cache/restore@");
+  const webShardRunIndex = webShard.indexOf("name: Run web typecheck shard");
+  assert.ok(webShardKeyIndex >= 0 && webShardRestoreIndex > webShardKeyIndex && webShardRestoreIndex < webShardRunIndex);
+  assert.doesNotMatch(webShard, /uses: actions\/cache\/save@|uses: actions\/cache@/u);
+
   const staticJob = jobBlock(ci, "static");
   const harnessKeyIndex = staticJob.indexOf("node scripts/typecheck-shards.mjs --print-cache-key");
   const harnessRestoreIndex = staticJob.indexOf("id: typecheck-shards-cache\n        uses: actions/cache/restore@");
@@ -189,7 +200,7 @@ test("CI build·수동 하네스·보조 빌드 워크플로는 동일 키로 ty
   }
 });
 
-test("CI a11y 잡은 공유 Playwright Chromium 캐시를 복원하고 main push에서만 저장하며 기존 설치 명령을 유지한다", () => {
+test("CI a11y 잡은 공유 Playwright Chromium 캐시를 복원하고 main push 단일 레인에서만 저장하며 기존 설치 명령을 유지한다", () => {
   const ci = workflows["ci.yml"];
   const a11y = jobBlock(ci, "a11y");
   const restoreIndex = a11y.indexOf("id: playwright-cache\n        uses: actions/cache/restore@");
@@ -197,11 +208,12 @@ test("CI a11y 잡은 공유 Playwright Chromium 캐시를 복원하고 main push
   const saveIndex = a11y.indexOf("name: Save Playwright Chromium cache on main");
   assert.ok(restoreIndex >= 0 && restoreIndex < installIndex, "Playwright 캐시 복원은 Chromium 설치 전에 실행해야 합니다");
   assert.ok(saveIndex > installIndex, "Playwright 캐시 저장은 Chromium 설치 뒤에 실행해야 합니다");
+  assert.match(a11y, /lane: \[a11y-core, product-ui\]/u);
   assert.match(a11y, /path: ~\/\.cache\/ms-playwright/u);
   assert.match(a11y, /key: \$\{\{ runner\.os \}\}-\$\{\{ runner\.arch \}\}-playwright-\$\{\{ hashFiles\('pnpm-lock\.yaml'\) \}\}/u);
   assert.match(
     a11y,
-    /if: github\.event_name == 'push' && github\.ref == 'refs\/heads\/main' && steps\.playwright-cache\.outputs\.cache-hit != 'true'\n {8}uses: actions\/cache\/save@[0-9a-f]{40}(?: # v6)?/u,
+    /if: github\.event_name == 'push' && github\.ref == 'refs\/heads\/main' && matrix\.lane == 'a11y-core' && steps\.playwright-cache\.outputs\.cache-hit != 'true'\n {8}uses: actions\/cache\/save@[0-9a-f]{40}(?: # v6)?/u,
   );
   assert.doesNotMatch(a11y, /uses: actions\/cache@/u);
 });

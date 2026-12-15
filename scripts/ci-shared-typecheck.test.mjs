@@ -14,17 +14,25 @@ const { test } = process.env.VITEST ? await import("vitest") : await import("nod
 test("CI는 실제 Core 성공 뒤 영수증을 만들고 두 도메인은 전체 검사 fallback과 엄격한 집계를 유지한다", () => {
   const workflow = (name) => readFileSync(new URL("../.github/workflows/" + name + ".yml", import.meta.url), "utf8");
   const ci = workflow("ci");
+  const coverageStart = ci.indexOf("\n  typecheck-coverage:");
   const start = ci.indexOf("\n  typecheck:"), end = ci.indexOf("\n  static:", start);
+  const webShard = ci.slice(ci.indexOf("\n  typecheck-web-shard:"), coverageStart);
+  const coverage = ci.slice(coverageStart, start);
   const core = ci.slice(start, end);
+  assert.match(core, /^ {4}needs: \[typecheck-web-shard, typecheck-coverage\]$/mu);
   const publisher = core.indexOf("node scripts/ci-shared-typecheck.mjs publish");
   for (const command of CANONICAL_COMMANDS) {
-    assert(core.indexOf(command) >= 0 && core.indexOf(command) < publisher, command);
+    const inCoreBeforePublish = core.indexOf(command) >= 0 && core.indexOf(command) < publisher;
+    const inCoverageUpstream = command === "pnpm run check:type-coverage" && coverage.includes(command);
+    assert(inCoreBeforePublish || inCoverageUpstream, command);
   }
   assert(core.includes("name: core-typecheck-" + "${{ github.run_id }}-${{ github.run_attempt }}"));
   assert(core.includes("path: ${{ runner.temp }}/core-typecheck/receipt.json"));
   assert(core.includes("if-no-files-found: error"));
   assert(core.includes("retention-days: 1"));
-  assert.doesNotMatch(core, /continue-on-error/);
+  for (const block of [webShard, coverage, core]) {
+    assert.doesNotMatch(block, /continue-on-error/);
+  }
   for (const name of ["studio-finishing-quality", "feedback-community-validation"]) {
     const source = workflow(name);
     assert(source.includes("actions: read"));
@@ -97,9 +105,11 @@ test("공유 영수증이 없으면 세 작업 모두 Core와 같은 실측 힙�
   const steps = (name) => readFileSync(new URL("../.github/workflows/" + name + ".yml", import.meta.url), "utf8")
     .split(/(?=^ {6}- )/mu);
   const core = steps("ci").find((step) => step.includes("id: application-typecheck\n"));
-  assert.ok(core);
+  const webShardStep = steps("ci").find((step) => step.includes("name: Run web typecheck shard\n"));
+  assert.ok(core && webShardStep);
   const receiptEnv = { CI: CANONICAL_SETTINGS.ci, NODE_OPTIONS: CANONICAL_SETTINGS.nodeOptions };
   const coreSettings = settings(core);
+  assert.deepEqual(settings(webShardStep), coreSettings, "병렬 web 샤드도 Core와 동일한 메모리·샤드 예산을 전달해야 합니다.");
   assert.deepEqual(coreSettings, {
     TOONSTUDIO_TYPECHECK_HIGH_MEMORY_HEAP_MB: "12800",
     TOONSTUDIO_TYPECHECK_HIGH_MEMORY_MAX_SOURCE_BYTES: String(12 * MIB),
