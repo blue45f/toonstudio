@@ -1,0 +1,350 @@
+import { Matrix4, Quaternion, SkinnedMesh, Vector3, type Object3D } from "three";
+import { clone } from "three/examples/jsm/utils/SkeletonUtils.js";
+
+import type { BgCustomModelInstance } from "../studio-background-3d-model";
+import { solveTwoBoneTarget } from "../studio-rig-two-bone-ik";
+import { createStudioBg3dThreePoseController } from "./studio-background-3d-rig";
+import type { StudioBg3dPoseLayer } from "./studio-bg3d-scene-document";
+
+export type StagePalmSide = "left" | "right";
+export interface StagePalmActor {
+  readonly model: BgCustomModelInstance;
+  readonly root: Object3D;
+  readonly hand: StagePalmSide;
+}
+
+type Joint = { readonly key: string; readonly point: Vector3; readonly world: Quaternion };
+type Changes = StudioBg3dPoseLayer["joints"][number][];
+const lateral = new Vector3(1, 0, 0);
+const up = new Vector3(0, 1, 0);
+const forward = new Vector3(0, 0, 1);
+const identity = new Quaternion();
+const digits = ["Thumb", "Index", "Middle", "Ring", "Pinky"] as const;
+
+function basis(axis: Vector3, normal: Vector3) {
+  const x = axis.clone().normalize();
+  const z = new Vector3().crossVectors(x, normal).normalize();
+  if (z.lengthSq() < 0.99) throw new Error("팔의 방향을 확인할 수 없어요.");
+  return new Quaternion().setFromRotationMatrix(new Matrix4().makeBasis(x, z.clone().cross(x), z));
+}
+
+function aim(parent: Quaternion, from: Vector3, to: Vector3) {
+  return new Quaternion().setFromUnitVectors(from.clone().applyQuaternion(parent).normalize(), to.clone().normalize())
+    .multiply(parent);
+}
+
+/** 세계 좌표에서 구한 회전을 부모의 움직임을 제외한 관절별 로컬 가산 회전으로 돌린다. */
+function write(joints: Changes, joint: Joint, parent: Quaternion, delta: Quaternion) {
+  const offset = joint.world.clone().invert().multiply(parent.clone().invert()).multiply(delta).multiply(joint.world).normalize();
+  joints.push({ jointKey: joint.key, rotationOffset: [offset.x, offset.y, offset.z, offset.w] });
+}
+
+function collectVertices(body: SkinnedMesh) {
+  const count = body.geometry.getAttribute("position")?.count;
+  const indices = body.geometry.getAttribute("skinIndex"), weights = body.geometry.getAttribute("skinWeight");
+  if (!count || indices?.count !== count || weights?.count !== count || indices.itemSize !== 4 || weights.itemSize !== 4) return null;
+  const regions = body.skeleton.bones.map(({ name }) =>
+    name.includes("LeftHand") ? "left" : name.includes("RightHand") ? "right"
+      : /(?:Left|Right)(?:Foot|ToeBase|Toe_End)$/u.test(name) ? "feet" : name.endsWith("Head") ? "head" : null);
+  const vertices: Record<StagePalmSide | "feet" | "head", number[]> = { left: [], right: [], feet: [], head: [] };
+  for (let i = 0; i < count; i++) {
+    let left = 0, right = 0, feet = 0, head = 0;
+    for (let j = 0; j < 4; j++) {
+      const weight = weights.getComponent(i, j);
+      if (weight === 0) continue;
+      const region = regions[indices.getComponent(i, j)];
+      if (region === undefined || !(weight > 0 && weight <= 1)) return null;
+      if (region === "left") left += weight;
+      if (region === "right") right += weight;
+      if (region === "feet") feet += weight;
+      if (region === "head") head += weight;
+    }
+    if (left > 0.55) vertices.left.push(i);
+    if (right > 0.55) vertices.right.push(i);
+    if (feet > 0.5) vertices.feet.push(i);
+    if (head > 0.5 && i % 8 === 0) vertices.head.push(i);
+  }
+  if (!vertices.left.length || !vertices.right.length || !vertices.feet.length) return null;
+  const local = new Int32Array(count);
+  vertices.left.forEach((index, i) => { local[index] = i + 1; });
+  vertices.right.forEach((index, i) => { local[index] = -i - 1; });
+  const faces: Record<StagePalmSide, number[]> = { left: [], right: [] };
+  const index = body.geometry.index;
+  for (let i = 0; i < (index?.count ?? count); i += 3) {
+    const a = local[index?.getX(i) ?? i];
+    if (!a) continue;
+    const b = local[index?.getX(i + 1) ?? i + 1], c = local[index?.getX(i + 2) ?? i + 2];
+    if (a > 0 && b > 0 && c > 0) faces.left.push(a - 1, b - 1, c - 1);
+    if (a < 0 && b < 0 && c < 0) faces.right.push(-a - 1, -b - 1, -c - 1);
+  }
+  return { ...vertices, faces };
+}
+
+/** 인스턴스가 같은 원본을 공유해도 편집 중인 스킨이나 원본 관절에 회전을 쓰지 않는다. */
+function readRig(root: Object3D) {
+  const copy = clone(root);
+  const skins: SkinnedMesh[] = [];
+  copy.traverseVisible(node => { if (node instanceof SkinnedMesh) skins.push(node); });
+  const [skin] = skins;
+  if (skins.length !== 1 || !skin?.skeleton?.bones.length) return null;
+  const vertices = collectVertices(skin);
+  if (!vertices) return null;
+  const controller = createStudioBg3dThreePoseController(copy);
+  const bones = skin.skeleton.bones;
+  const index = new Map(bones.map((bone, i) => [bone.name.replace(/^mixamorig:?/u, ""), i]));
+  if (index.size !== bones.length || !index.has("Hips") || !index.has("LeftFoot") || !index.has("RightFoot")) return null;
+  const bone = (name: string) => {
+    const i = index.get(name);
+    if (i === undefined || !bones[i]) throw new Error("손가락과 팔의 관절을 확인해 주세요.");
+    return bones[i];
+  };
+  const axis = bone("LeftArm").getWorldPosition(new Vector3()).sub(bone("RightArm").getWorldPosition(new Vector3()));
+  if (Math.hypot(axis.x, axis.z) < 1e-5) return null;
+  const yaw = Math.atan2(axis.z, axis.x);
+  const faceFront = new Quaternion().setFromAxisAngle(up, yaw);
+  const joint = (name: string): Joint => {
+    const node = bone(name);
+    const descriptor = controller.joints[bones.indexOf(node)];
+    if (descriptor?.name !== node.name) throw new Error("관절을 식별할 수 없어요.");
+    return {
+      key: descriptor.canonicalKey,
+      point: node.getWorldPosition(new Vector3()).applyQuaternion(faceFront),
+      world: faceFront.clone().multiply(node.getWorldQuaternion(new Quaternion())),
+    };
+  };
+  function arm(prefix: "Left" | "Right") {
+    const clavicle = joint(prefix + "Shoulder"), shoulder = joint(prefix + "Arm"), elbow = joint(prefix + "ForeArm"), wrist = joint(prefix + "Hand");
+    if (bone(prefix + "Hand").parent !== bone(prefix + "ForeArm") || bone(prefix + "ForeArm").parent !== bone(prefix + "Arm")
+      || bone(prefix + "Arm").parent !== bone(prefix + "Shoulder")) {
+      throw new Error("팔 관절의 연결을 확인해 주세요.");
+    }
+    const side = prefix === "Left" ? 1 : -1;
+    const upper = elbow.point.clone().sub(shoulder.point), lower = wrist.point.clone().sub(elbow.point);
+    const fingers = digits.map(name => {
+      const digit = prefix + "Hand" + name;
+      return [1, 2, 3, 4].map(i => {
+        const parent = i === 1 ? prefix + "Hand" : digit + (i - 1);
+        if (bone(digit + i).parent !== bone(parent)) throw new Error("손가락 관절의 연결을 확인해 주세요.");
+        return joint(digit + i);
+      });
+    });
+    const middle = joint(prefix + "HandMiddle1").point.clone().sub(wrist.point);
+    const across = joint(prefix + "HandIndex1").point.clone().sub(joint(prefix + "HandPinky1").point);
+    const normal = middle.clone().cross(across).multiplyScalar(side);
+    const palm = basis(middle, normal).invert();
+    return { clavicle, shoulder, elbow, wrist, upper, lower, side, fingers, palm, middle, reach: upper.length() + lower.length() };
+  }
+  function apply(pose: StudioBg3dPoseLayer | undefined) {
+    controller.applyFromRestPose(pose);
+    copy.updateMatrixWorld(true);
+  }
+  const sole = (pose?: StudioBg3dPoseLayer) => {
+    apply(pose);
+    let min = Infinity;
+    const point = new Vector3();
+    for (const i of vertices.feet) min = Math.min(min, skin.getVertexPosition(i, point).applyMatrix4(skin.matrixWorld).y);
+    return min;
+  };
+  const restY = sole();
+  const head = joint("Head");
+  // 큰 머리와 앞머리까지 고려해 손목을 내밀 최소 거리를 정한다.
+  const sample = new Vector3();
+  let headFront = head.point.z;
+  for (const i of vertices.head) {
+    skin.getVertexPosition(i, sample).applyMatrix4(skin.matrixWorld).applyQuaternion(faceFront);
+    headFront = Math.max(headFront, sample.z);
+  }
+  return { left: arm("Left"), right: arm("Right"), head, headFront, yaw, faceFront, restY, sole, apply, vertices, skin };
+}
+
+type Rig = NonNullable<ReturnType<typeof readRig>>;
+const rigs = new WeakMap<Object3D, Rig | null>();
+
+function measure({ root, model, hand }: StagePalmActor) {
+  if (!rigs.has(root)) rigs.set(root, readRig(root));
+  const rig = rigs.get(root);
+  if (!rig) return null;
+  const arm = rig[hand];
+  const scale = model.scale[0];
+  if (!(scale > 0) || !Number.isFinite(scale) || model.scale.some(v => v !== scale)) return null;
+  const floor = model.position[1] + (model.pose?.enabled ? rig.sole(model.pose) : rig.restY) * scale;
+  const y = floor - rig.restY * scale;
+  const height = y + arm.shoulder.point.y * scale;
+  const length = arm.reach * scale;
+  const lift = arm.middle.length() * 0.68 * scale;
+  return { rig, model, hand, arm, scale, y, height, length, lift, eyes: y + rig.head.point.y * scale };
+}
+type Actor = NonNullable<ReturnType<typeof measure>>;
+
+/** 중수골에서 시작해 손끝으로 갈수록 살짝 말고, 엄지는 접촉면 밖으로 연다. */
+function spread(joints: Changes, arm: Rig["left"], palm: Quaternion, tilt: Quaternion) {
+  const fan = [-1.05, -0.15, -0.015, 0.12, 0.27];
+  arm.fingers.forEach((chain, i) => {
+    let parent = palm;
+    chain.forEach((joint, k) => {
+      const next = chain[k + 1];
+      if (!next) return;
+      const target = new Vector3(arm.side * (fan[i] ?? 0), 1, i === 0 ? -0.14 : -0.06 + 0.075 * k)
+        .applyQuaternion(tilt);
+      const delta = aim(parent, next.point.clone().sub(joint.point), target);
+      write(joints, joint, parent, delta);
+      parent = delta;
+    });
+  });
+}
+
+function setArm(joints: Changes, arm: Rig["left"], upper: Vector3, lower: Vector3, palm: Quaternion, clavicle = identity) {
+  const shoulder = basis(upper, lower).multiply(basis(arm.upper, forward).invert());
+  // 회내·회외 움직임을 아래팔과 손목에 나눠 손목 한 곳에 비틀림이 몰리지 않게 한다.
+  const elbow = aim(shoulder, arm.lower, lower).slerp(aim(palm, arm.lower, lower), 0.67);
+  write(joints, arm.shoulder, clavicle, shoulder);
+  write(joints, arm.elbow, shoulder, elbow);
+  write(joints, arm.wrist, elbow, palm);
+}
+
+const gridSize = 144;
+
+/** 두 손을 공유 평면에 투영한다. 같은 위치의 피부끼리만 비교해서 엄지와 손끝 사이에 틈이 뜨지 않게 한다. */
+function palmSurface(actor: Actor, wrist: Vector3, lift: number, cell: number, sign: number) {
+  const { rig, hand, scale } = actor;
+  const size = gridSize;
+  const grid = new Float32Array(size * size).fill(-Infinity);
+  const vertices = rig.vertices[hand], faces = rig.vertices.faces[hand];
+  const points = new Float32Array(vertices.length * 3);
+  const a = new Vector3(), b = new Vector3(), c = new Vector3();
+  for (let i = 0; i < vertices.length; i++) {
+    rig.skin.getVertexPosition(vertices[i], a).applyMatrix4(rig.skin.matrixWorld)
+      .applyQuaternion(rig.faceFront).sub(wrist).multiplyScalar(scale);
+    points[i * 3] = size / 2 + sign * a.x / cell;
+    points[i * 3 + 1] = size / 2 + (a.y - lift) / cell;
+    points[i * 3 + 2] = a.z;
+  }
+  // 손목 뼈의 가중치에는 두꺼운 소맷단도 섞여 있다. 손바닥 아래쪽부터 접촉을 판정한다.
+  const minY = Math.max(0, Math.ceil(size / 2 - 0.72 * lift / cell));
+  for (let i = 0; i < faces.length; i += 3) {
+    a.fromArray(points, faces[i] * 3);
+    b.fromArray(points, faces[i + 1] * 3);
+    c.fromArray(points, faces[i + 2] * 3);
+    const bx = b.x - a.x, by = b.y - a.y, cx = c.x - a.x, cy = c.y - a.y;
+    const area = bx * cy - by * cx;
+    if (Math.abs(area) < 1e-8) continue;
+    const x0 = Math.max(0, Math.ceil(Math.min(a.x, b.x, c.x))), x1 = Math.min(size - 1, Math.max(a.x, b.x, c.x));
+    const y0 = Math.max(minY, Math.ceil(Math.min(a.y, b.y, c.y))), y1 = Math.min(size - 1, Math.max(a.y, b.y, c.y));
+    for (let y = y0; y <= y1; y++) {
+      for (let x = x0; x <= x1; x++) {
+        const u = ((x - a.x) * cy - (y - a.y) * cx) / area;
+        const v = ((y - a.y) * bx - (x - a.x) * by) / area;
+        if (u < 0 || v < 0 || u + v > 1) continue;
+        const k = x + y * size;
+        grid[k] = Math.max(grid[k], a.z + u * (b.z - a.z) + v * (c.z - a.z));
+      }
+    }
+  }
+  return grid;
+}
+
+function poseActor(actor: Actor, other: Actor, contactY: number, yaw: number, cell: number, sign: number, closing = 0) {
+  const { rig, arm, scale, hand, height, lift, length, y } = actor;
+  // 키가 작은 쪽은 쇄골도 들어 올리고, 큰 쪽은 손목을 살짝 앞으로 숙인다.
+  const difference = (height - other.height) / (length + other.length);
+  const tilt = closing + Math.max(-0.17, Math.min(0.17, difference * 0.36));
+  const rise = Math.max(-0.12, Math.min(0.32, 0.07 - difference * 0.65));
+  const clavicle = new Quaternion().setFromAxisAngle(up, -arm.side * 0.28)
+    .multiply(new Quaternion().setFromAxisAngle(forward, rise * arm.side));
+  const shift = arm.shoulder.point.clone().sub(arm.clavicle.point).applyQuaternion(clavicle)
+    .add(arm.clavicle.point).sub(arm.shoulder.point);
+  const liftY = lift * Math.cos(tilt);
+  const dy = contactY - height - liftY - shift.y * scale;
+  const radius = length * Math.min(0.8, 0.79 + 0.32 * dy / length);
+  const clearance = (rig.headFront - arm.shoulder.point.z) * scale + 0.12 * length;
+  const outside = Math.max(0, clearance - 0.6 * length);
+  const reach = (0.975 * length) ** 2 - dy ** 2 - (outside / 2) ** 2;
+  if (!(reach > 0)) return null;
+  const depth = Math.sqrt(Math.min(reach, Math.max((0.61 * length) ** 2, clearance ** 2, radius ** 2 - dy ** 2)));
+  const wrist = arm.shoulder.point.clone().add(new Vector3(0.5 * outside * arm.side / scale, dy / scale, depth / scale));
+  const pole = arm.shoulder.point.clone().add(new Vector3((0.22 + 2 * outside / length) * arm.side, -1, 0));
+  const solution = solveTwoBoneTarget(arm.shoulder.point, arm.elbow.point, arm.wrist.point, wrist, pole);
+  if (!solution?.reachable) return null;
+  const joints: Changes = [];
+  // 양쪽 엄지가 같은 방향이면 손바닥을 조금 열어 엄지끼리만 닿는 것을 피한다.
+  const turn = new Quaternion().setFromAxisAngle(lateral, tilt);
+  if (hand !== other.hand) turn.multiply(new Quaternion().setFromAxisAngle(up, -arm.side * 0.065));
+  const palm = turn.clone().multiply(basis(up, forward)).multiply(arm.palm);
+  write(joints, arm.clavicle, identity, clavicle);
+  spread(joints, arm, palm, turn);
+  setArm(joints, arm, solution.elbow.clone().sub(arm.shoulder.point), wrist.clone().sub(solution.elbow), palm, clavicle);
+  const rest = rig[hand === "left" ? "right" : "left"];
+  const down = new Vector3(0.09 * rest.side, -1, 0.2);
+  setArm(joints, rest, new Vector3(0.24 * rest.side, -1, -0.05), down,
+    basis(down, new Vector3(-rest.side, 0, 0)).multiply(rest.palm));
+  const pitch = Math.atan2(actor.eyes - other.eyes, length + other.length) * 0.7;
+  write(joints, rig.head, identity, new Quaternion().setFromAxisAngle(lateral, pitch));
+  const pose = { enabled: true, weight: 1, joints };
+  rig.apply(pose);
+  wrist.add(shift);
+  const grid = palmSurface(actor, wrist, liftY, cell, sign);
+  const anchor = wrist.multiplyScalar(scale).applyAxisAngle(up, yaw);
+  const rawYaw = yaw + rig.yaw;
+  const rotation: BgCustomModelInstance["rotation"] = [0, Math.atan2(Math.sin(rawYaw), Math.cos(rawYaw)), 0];
+  return { grid, anchor, pose, rotation, y };
+}
+
+/** 손바닥 아래가 두꺼운 모델도 손끝이 벌어지지 않도록 두 피부가 가장 가까운 줄을 기준으로 기울인다. */
+function closingAngle(a: Float32Array, b: Float32Array, cell: number) {
+  const rows = new Float32Array(gridSize).fill(-Infinity);
+  for (let i = 0; i < a.length; i++) {
+    const row = Math.floor(i / gridSize);
+    rows[row] = Math.max(rows[row], a[i] + b[i]);
+  }
+  let low = 0, high = 0.21;
+  for (let i = 0; i < 7; i++) {
+    const slope = 2 * Math.tan((low + high) / 2);
+    let best = -Infinity, contact = 0;
+    rows.forEach((value, y) => {
+      const height = value + slope * y * cell;
+      if (height > best) { best = height; contact = y; }
+    });
+    if (contact < gridSize / 2 + 4) low = (low + high) / 2;
+    else high = (low + high) / 2;
+  }
+  // 손끝만 먼저 부딪히지 않게 기울기를 조금 줄인다.
+  return low * 0.93;
+}
+
+/** 같은 높이의 손바닥을 마주 보게 한 뒤 두 배역의 중심만 원래 장면 중심에 맞춘다. */
+export function planStagePairedPalms(
+  actors: readonly [StagePalmActor, StagePalmActor],
+  center: readonly [number, number],
+  yaw: number,
+): readonly [BgCustomModelInstance, BgCustomModelInstance] | null {
+  try {
+    const a = measure(actors[0]), b = measure(actors[1]);
+    if (!a || !b) return null;
+    const desired = (a.height + b.height) / 2 + 0.39 * (a.length + b.length) / 2;
+    const contactY = Math.min(desired, a.height + a.lift + a.length * 0.72, b.height + b.lift + b.length * 0.72);
+    if (contactY < Math.max(a.height + a.lift - 0.42 * a.length, b.height + b.lift - 0.42 * b.length)) return null;
+    const cell = Math.max(a.lift, b.lift) / 24;
+    let left = poseActor(a, b, contactY, yaw, cell, 1), right = poseActor(b, a, contactY, yaw + Math.PI, cell, -1);
+    if (!left || !right) return null;
+    const closing = closingAngle(left.grid, right.grid, cell);
+    if (closing > 0.005) {
+      left = poseActor(a, b, contactY, yaw, cell, 1, closing);
+      right = poseActor(b, a, contactY, yaw + Math.PI, cell, -1, closing);
+      if (!left || !right) return null;
+    }
+    let spacing = -Infinity;
+    for (let i = 0; i < left.grid.length; i++) spacing = Math.max(spacing, left.grid[i] + right.grid[i]);
+    if (!Number.isFinite(spacing)) return null;
+    const offset = right.anchor.clone().sub(left.anchor)
+      .addScaledVector(forward.clone().applyAxisAngle(up, yaw), -spacing).multiplyScalar(0.5);
+    const result = [
+      { ...a.model, rotation: left.rotation, pose: left.pose, position: [center[0] + offset.x, left.y, center[1] + offset.z] },
+      { ...b.model, rotation: right.rotation, pose: right.pose, position: [center[0] - offset.x, right.y, center[1] - offset.z] },
+    ] satisfies [BgCustomModelInstance, BgCustomModelInstance];
+    return result.every(model => model.position.every(Number.isFinite) && model.rotation.every(Number.isFinite)
+      && model.pose.joints.every(joint => joint.rotationOffset.every(Number.isFinite))) ? result : null;
+  } catch {
+    // 가져온 스킨의 뼈 또는 바인드 행렬이 불완전하면 둘 다 그대로 둔다.
+    return null;
+  }
+}

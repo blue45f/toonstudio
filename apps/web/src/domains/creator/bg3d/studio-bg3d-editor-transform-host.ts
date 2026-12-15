@@ -4,6 +4,7 @@
 // 컴파일러가 h 참조 동일성만 보고 JSX/계산을 캐시하면 첫 렌더에서 UI 가 영구 동결된다
 // (탭 전환 등 커밋된 상태 변경이 화면에 반영되지 않음).
 import { updateStudioBg3dModelMaterial, type StudioBg3dModelMaterialUpdate } from "./studio-bg3d-model-material-edit";
+import { commitStageHighFive, type StageHighFiveRequest } from "./studio-stage-high-five";
 import { readStudioBg3dEditorBindings } from "./studio-bg3d-editor-bindings";
 import * as R from "./studio-bg3d-editor-runtime-bindings";
 import { useStudioBg3dOutputObjectRegistry } from "./useStudioBg3dOutputObjectRegistry";
@@ -182,6 +183,16 @@ export function attachStudioBg3dEditorTransformHost(h: Record<string, any>) {
   }
   h.updateCustomModelAnimation = updateCustomModelAnimation;
   const canEditRig = () => isStudioBg3dSceneEditReady(h as Parameters<typeof isStudioBg3dSceneEditReady>[0]) && !captureInFlightRef?.current && !h.cameraLensInteractionLocked?.();
+  const handEditContext = () => ({
+    physicsRuntimeSourceRef, modelRootCacheRef, backend: h.engineRuntime?.plan?.backend,
+    commitImmediateHistoryTransition, replaceCanonicalDocumentState,
+    readyCloneIds: h.readyCloneIds, failedCloneIds: h.failedCloneIds,
+    effectivelyVisibleLayerIds: h.effectivelyVisibleLayerIds,
+    blocked: Boolean(h.frozenCut || h.placementActive || h.placementSession?.phase === "preview"
+      || h.physicsInteractionLocked || h.isTransforming || h.isUploadingModel || h.applyingTemplateId
+      || h.deletingModelId || h.immersiveSceneActive),
+  });
+  h.commitStageHighFive = (request: StageHighFiveRequest) => canEditRig() && commitStageHighFive(handEditContext(), request);
   h.updateCustomModelPose = (id: string, update: CustomModelPoseUpdateInput) => {
     if (!canEditRig()) return false;
     const live = physicsRuntimeSourceRef.current;
