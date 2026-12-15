@@ -6,6 +6,7 @@ import {
 } from "./studio-vrm-hair-hand-equip-refiner";
 import { measuredHeadSocketFields, measureStudioVrmHeadSurface, studioVrmHeadwearSurfaceSocket } from "./studio-vrm-head-surface";
 import { clampStudioVrmJointRotation } from "./studio-vrm-joint-limits";
+import { measurePalmDepth, phoneGripPose } from "./studio-vrm-phone-grip";
 import { measuredPropGripSocket } from "./studio-vrm-everyday-grip";
 import { hairClipSide, primaryPropAnchor } from "./studio-vrm-prop-anchors";
 import {
@@ -264,6 +265,7 @@ function sanitizeHandSocket(value: unknown, fallback: VrmPropHandSocket): VrmPro
     rotationQuaternion,
     rotationDeg: quaternionDegrees(rotationQuaternion),
     source: metricSource(raw.source, fallback.source),
+    ...(typeof raw.palmDepth === "number" && raw.palmDepth > 0 && raw.palmDepth <= 0.48 ? { palmDepth: raw.palmDepth } : {}),
   };
 }
 
@@ -390,6 +392,7 @@ function stableBasis(
 }
 
 function measureHandSocket(
+  vrm: VRM,
   side: "left" | "right",
   nodes: Partial<Record<VrmPropMetricBone, THREE.Object3D>>,
   positions: Partial<Record<VrmPropMetricBone, Vec3>>
@@ -445,7 +448,9 @@ function measureHandSocket(
   }
   const socketLocalQuaternion = handWorldQuaternion.clone().invert().multiply(socketWorldQuaternion).normalize();
   const rotationQuaternion = quaternionToTuple(socketLocalQuaternion);
+  const palmDepth = middlePosition && source === "measured" ? measurePalmDepth(vrm, handName, handPosition, middlePosition, socketWorldQuaternion) : undefined;
   return {
+    ...(palmDepth ? { palmDepth } : {}),
     position,
     rotationQuaternion,
     rotationDeg: quaternionDegrees(rotationQuaternion),
@@ -577,8 +582,8 @@ export function measureVrmPropRigMetrics(vrm: VRM): VrmPropRigMetrics {
   const eyeDistance = sanitizedMetric(surface?.eyeDistance ?? head * 0.355, FALLBACK_METRICS.eyeDistance, METRIC_RANGES.eyeDistance);
   const eyeSource: PropMetricSource = surface?.eyeDistanceSource ?? (headSource === "fallback" ? "fallback" : "derived");
   const handSockets: Record<PropHandBone, VrmPropHandSocket> = {
-    leftHand: measureHandSocket("left", boneNodes, boneWorldPositions),
-    rightHand: measureHandSocket("right", boneNodes, boneWorldPositions),
+    leftHand: measureHandSocket(vrm, "left", boneNodes, boneWorldPositions),
+    rightHand: measureHandSocket(vrm, "right", boneNodes, boneWorldPositions),
   };
   const faceSocket = surface?.faceSocket ?? measureFaceSocket(boneNodes, boneWorldPositions, head, vrm.meta?.metaVersion);
 
@@ -1119,10 +1124,6 @@ function hasCompleteAutoGripRig(
     && AUTO_GRIP_REQUIRED_BONES[hand].every((bone) => isFiniteVec3(metrics.boneWorldPositions[bone]!));
 }
 
-function clampedFingerRotation(boneName: string, value: Vec3): Vec3 {
-  return clampStudioVrmJointRotation(boneName, value);
-}
-
 interface AutoGripHandAnatomy {
   readonly fingerCurlFactors: Record<AutoGripFinger, number>;
   readonly thumbOppositionFactor: number;
@@ -1225,7 +1226,7 @@ function fingerPoseForGrip(
     );
     for (const segment of FINGER_SEGMENTS) {
       const boneName = `${prefix}${finger}${segment}`;
-      result[boneName] = clampedFingerRotation(
+      result[boneName] = clampStudioVrmJointRotation(
         boneName,
         [0, 0, sign * curl * AUTO_GRIP_SEGMENT_WEIGHTS[grip.kind][segment]]
       );
@@ -1244,7 +1245,7 @@ function fingerPoseForGrip(
   ] as const;
   for (const [segment, [xWeight, yWeight, zWeight]] of thumbRotations) {
     const boneName = `${prefix}Thumb${segment}`;
-    result[boneName] = clampedFingerRotation(
+    result[boneName] = clampStudioVrmJointRotation(
       boneName,
       [thumb * xWeight, sign * thumb * yWeight, sign * thumb * zWeight]
     );
@@ -1332,12 +1333,9 @@ function autoGripPoseForContact(
     VRM_PROP_GRIP_FIT_MIN,
     VRM_PROP_GRIP_FIT_MAX,
   );
-  return fingerPoseForGrip(
-    hand,
-    definition.grip,
-    anatomy,
-    strength * gripFit * clamp(safeInfluence, 0, 1),
-  );
+  const amount = gripFit * clamp(safeInfluence, 0, 1);
+  if (definition.id === "smartphone" && item.rig?.mode === "auto") return phoneGripPose(hand, amount);
+  return fingerPoseForGrip(hand, definition.grip, anatomy, strength * amount);
 }
 
 export type AutoGripReadiness =

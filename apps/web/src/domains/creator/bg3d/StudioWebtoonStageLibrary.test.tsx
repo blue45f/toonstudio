@@ -21,7 +21,7 @@ function expandCards(total: number) {
   const summary = screen.getByTestId("webtoon-stage-library").querySelector("details:not([open]) summary");
   if (summary) fireEvent.click(summary);
   for (let page = 12; page < total; page += 12) {
-    fireEvent.click(screen.getByTestId("webtoon-stage-show-more"), { detail: 0 });
+    fireEvent.click(screen.getByTestId("webtoon-stage-show-more"), { detail: 1 });
   }
 }
 
@@ -459,6 +459,26 @@ describe("웹툰 배경과 인물 찾기", () => {
     expect(add).not.toHaveBeenCalled();
   });
 
+  it("키보드로 목록을 펼치면 방금 열린 첫 장면과 미리보기로 초점을 옮긴다", () => {
+    const target = document.createElement("div");
+    const add = vi.fn<AddWebtoonModels>();
+    render(<StudioWebtoonStageLibrary h={host} goal="background" busy={false} onAdd={add}
+      preview={{ target, onClose: vi.fn() }} />);
+    const summary = screen.getByTestId("webtoon-stage-library").querySelector("details summary");
+    if (!summary) throw new Error("장면 더 보기가 없습니다.");
+    fireEvent.click(summary);
+    for (const next of [12, 24]) {
+      const more = screen.getByTestId("webtoon-stage-show-more");
+      more.focus();
+      fireEvent.click(more, { detail: 0 });
+      const scene = selectableScenes[next];
+      expect(document.activeElement).toBe(screen.getByTestId("webtoon-stage-add-" + scene.id));
+      expect(within(target).getByRole("img").getAttribute("alt")).toBe(scene.labelKo);
+    }
+    expect(add).not.toHaveBeenCalled();
+    expect(screen.queryByTestId("webtoon-stage-show-more")).toBeNull();
+  });
+
   it("소품은 열두 개씩 준비하고 뒤쪽 항목도 이름·설명으로 바로 찾아 추가한다", () => {
     const add = vi.fn<AddWebtoonModels>(), importer = vi.fn();
     const { rerender } = render(<StudioWebtoonStageLibrary h={{ ...host, importMarketplaceModelFiles: importer }}
@@ -476,6 +496,7 @@ describe("웹툰 배경과 인물 찾기", () => {
     expect(query.value).toBe("STRAWBERRY 케이크");
     fireEvent.keyDown(query, { key: "Escape" });
     expect(query.value).toBe("");
+    expect(document.activeElement).toBe(query);
     expandCards(selectableProps.length);
     expect(screen.getAllByTestId(/^webtoon-stage-add-/u)).toHaveLength(selectableProps.length);
     expect(screen.queryByTestId("webtoon-stage-show-more")).toBeNull();

@@ -23,6 +23,15 @@ describe("Studio BG3D render policy", () => {
     expect(resolveStudioBg3dFrameLoop({ ...STATIC_ACTIVITY, transforming: true })).toBe("demand");
   });
 
+  it("정지한 원고를 별도 타깃에 출력할 때만 미리보기의 연속 그리기를 멈춘다", () => {
+    const insertion = { ...STATIC_ACTIVITY, capturing: true, insertingSingleView: true };
+    expect(resolveStudioBg3dFrameLoop(insertion)).toBe("demand");
+    for (const flag of ["modelAnimationPlaying", "physicsPlaying", "batchRendering"] as const) {
+      expect(resolveStudioBg3dFrameLoop({ ...insertion, [flag]: true })).toBe("always");
+    }
+    expect(resolveStudioBg3dFrameLoop({ ...insertion, insertingSingleView: false })).toBe("always");
+  });
+
   it.each(TIME_VARYING_FLAGS)("keeps continuous frames for %s during and outside a gesture", (flag) => {
     expect(resolveStudioBg3dFrameLoop({ ...STATIC_ACTIVITY, [flag]: true })).toBe("always");
     expect(resolveStudioBg3dFrameLoop({

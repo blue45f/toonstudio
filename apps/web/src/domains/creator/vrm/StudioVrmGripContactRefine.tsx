@@ -57,8 +57,8 @@ export function createStudioVrmGripContactPasses(
   const passes: StudioVrmGripContactPass[] = [];
   for (const item of resolveStudioVrmHeldPropContacts(items, metrics)) {
     const def = propDefById(item.propId);
-    const book = item.propId === "book" && usesDefaultFittedThumbGrip(item, metrics);
-    if (!item.rig?.autoFingerPose || !def?.grip || (!book && !["cylinder", "handle"].includes(def.grip.kind))) continue;
+    const flat = (item.propId === "book" || item.propId === "smartphone") && usesDefaultFittedThumbGrip(item, metrics);
+    if (!item.rig?.autoFingerPose || !def?.grip || (!flat && !["cylinder", "handle"].includes(def.grip.kind))) continue;
     let resolved: ResolvedPropAttachment;
     try { resolved = resolvePropAttachment(def, item, metrics); } catch { continue; }
     if (!resolved.usesSmartRig) continue;
@@ -80,9 +80,9 @@ export function createStudioVrmGripContactPasses(
       const handSize = side === "left" ? metrics.leftHand : metrics.rightHand;
       if (![radius, handSize].every((value) => Number.isFinite(value) && value > 0)) continue;
 
-      if (book) {
+      if (flat) {
         for (const digit of DIGITS) {
-          const pass = createFittedDigitContactPass(vrm, side, resolved, handSize, locked, digit.name);
+          const pass = createFittedDigitContactPass(vrm, side, resolved, handSize, locked, digit.name, item.propId);
           if (pass) passes.push(pass);
         }
         continue;

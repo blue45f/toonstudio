@@ -7,8 +7,9 @@ export function createStudioStagePaving(kind: StudioStageLandscape) {
   const size = 256;
   const pixels = new Uint8Array(size * size * 4);
   const wood = kind === "room";
-  const width = wood ? 128 : kind === "park" ? 32 : 64;
-  const height = wood ? 16 : kind === "skyline" ? 64 : 32;
+  const flagstone = kind === "mountains";
+  const width = wood || flagstone ? 128 : kind === "park" ? 32 : 64;
+  const height = wood ? 16 : flagstone || kind === "skyline" ? 64 : 32;
   for (let y = 0; y < size; y++) {
     const row = Math.floor(y / height);
     const v = y % height;
@@ -19,7 +20,12 @@ export function createStudioStagePaving(kind: StudioStageLandscape) {
       const tile = (row * 11 + column * 19 + row * column * 7) % 17;
       const grain = wood ? Math.round(2.7 * Math.sin((y + tile) * 1.93 + Math.sin(x * Math.PI / 64))) : 0;
       let light = 253 - tile * (wood ? 0.93 : 0.53) + grain;
-      if (!u || !v) light = wood ? 212 : 222;
+      if (flagstone) {
+        // 보폭보다 넓은 마당의 판석에는 얕은 얼룩만 남겨 발밑 격자가 도드라지지 않게 한다.
+        const period = x * Math.PI / 128;
+        light += 1.28 * Math.sin(period * 6 + Math.cos(y * Math.PI / 32));
+      }
+      if (!u || !v) light = wood ? 212 : flagstone ? 236 : 222;
       else if (u === 1 || v === 1) light = 255;
       const i = (y * size + x) * 4;
       pixels[i] = Math.min(255, light);

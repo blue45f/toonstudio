@@ -2,18 +2,27 @@
   "schema": "toonstudio.webtoon-scenes/1",
   "status": "current",
   "createdAt": "2026-12-12",
-  "description": "한 장면에 함께 배치하는 인물과 배경 소품. 장면 미리보기에는 별도 보유 중인 Tripo 교실과 분수대도 사용한다.",
+  "description": "같은 카메라와 바닥을 쓰는 웹툰 인물 22명과 배경·가구 28종. 교실과 분수대는 별도 보유 중인 배경 팩에서 불러온다.",
   "units": "metres",
   "upAxis": "+Y",
   "forwardAxis": "+Z",
   "generator": {
-    "service": "Meshy AI",
-    "api": "Text to Image, Image to 3D",
-    "plan": "paid"
+    "services": [
+      {
+        "service": "Meshy AI",
+        "api": "Text to Image, Image to 3D",
+        "plan": "paid"
+      },
+      {
+        "service": "Tripo Studio",
+        "api": "Studio MCP",
+        "plan": "paid"
+      }
+    ]
   },
   "rights": {
     "owner": "ToonStudio 저장소 권리자(저장소 LICENSE 참고)",
-    "basis": "생성 계정의 Meshy 유료 플랜 약관을 적용한다.",
+    "basis": "제작 당시 사용한 계정의 Meshy 및 Tripo Studio 유료 플랜 약관을 생성물별로 적용한다. 한강 산책로·조명·다리와 손가락 형상은 자체 제작했다.",
     "license": "LicenseRef-ToonStudio-Proprietary",
     "aiGenerated": true,
     "commercialUse": true,
@@ -24,14 +33,16 @@
   },
   "processing": {
     "geometry": "메시를 재정렬하고 정수 법선의 양자화 확장을 선언했다. 인물의 스킨 메시는 관절 그룹과 같은 레벨에 배치했다. 모바일 인물은 얼굴·손·신발·이음새와 관절 계층을 보호하며 삼각형 수를 줄였다. 찻상의 받침에서 튀어나온 두 지점을 이웃한 표면에 맞추고 접지면을 원점으로 옮겼다.",
-    "textures": "WebP, 긴 변 최대 1920px(데스크톱) 또는 1024px(모바일)",
+    "textures": "WebP, 긴 변은 데스크톱 최대 2176px, 모바일 최대 1152px.",
     "tools": [
       "glTF-Transform",
       "meshoptimizer",
       "sharp",
-      "glbforge 0.4.0"
+      "glbforge 0.4.0",
+      "Blender"
     ],
-    "fingers": "손목 축과 손바닥을 기준으로 손가락 다섯 개와 각 마디를 모델링했다. 65개 관절의 계층과 기준 자세를 두 기기에서 공유한다."
+    "fingers": "손목 축과 손바닥을 기준으로 손가락 다섯 개와 각 마디를 모델링했다. 65개 관절의 계층과 기준 자세를 두 기기에서 공유한다.",
+    "poses": "인물마다 골격과 손바닥에 맞춰 회전을 계산한다. 무릎 위에 손을 올리는 인물은 기기별 옷의 두께를 반영한다."
   },
   "assets": [
     {
@@ -596,6 +607,955 @@
         "profile": "mobile-hero",
         "score": 100
       }
+    },
+    {
+      "id": "webtoon-seoha",
+      "label": "서하",
+      "kind": "rigged-character",
+      "heightMeters": 1.62,
+      "thumbnail": "seoha.webp",
+      "aiModel": "Tripo Studio",
+      "textureModel": "Tripo Studio",
+      "joints": 65,
+      "supportsFingerPose": true,
+      "supportsFacialMorphs": false,
+      "desktop": {
+        "file": "seoha-desktop.glb",
+        "byteLength": 1131404,
+        "sha256": "2594274e214b0dc7fdc4bf8e1ea0449b3de1405f8cd5d94c03ac5ee28f18d8cc",
+        "triangles": 92900,
+        "drawCalls": 1,
+        "maxTextureSize": 2176,
+        "profile": "desktop-hero",
+        "score": 100
+      },
+      "mobile": {
+        "file": "seoha-mobile.glb",
+        "byteLength": 642060,
+        "sha256": "bdc8f0d7a4641877d39c9fc22f7b7bfcddbf8439f66f7eef752a90f00e6c9900",
+        "triangles": 50500,
+        "drawCalls": 1,
+        "maxTextureSize": 1152,
+        "profile": "mobile-hero",
+        "score": 100
+      }
+    },
+    {
+      "id": "webtoon-yugyeom",
+      "label": "유겸",
+      "kind": "rigged-character",
+      "heightMeters": 1.78,
+      "thumbnail": "yugyeom.webp",
+      "aiModel": "Tripo Studio",
+      "textureModel": "Tripo Studio",
+      "joints": 65,
+      "supportsFingerPose": true,
+      "supportsFacialMorphs": false,
+      "desktop": {
+        "file": "yugyeom-desktop.glb",
+        "byteLength": 1229764,
+        "sha256": "80677c28807a410029ccbabbda3615fed3127443e0fdaf1280ac66d97eb6143f",
+        "triangles": 92688,
+        "drawCalls": 1,
+        "maxTextureSize": 2176,
+        "profile": "desktop-hero",
+        "score": 100
+      },
+      "mobile": {
+        "file": "yugyeom-mobile.glb",
+        "byteLength": 696372,
+        "sha256": "d0db0877a52d7553e850e5bea0439ef35869c4e41ecd2ec7673f79ae7f27130f",
+        "triangles": 50288,
+        "drawCalls": 1,
+        "maxTextureSize": 1152,
+        "profile": "mobile-hero",
+        "score": 100
+      }
+    },
+    {
+      "id": "webtoon-haeri",
+      "label": "해리",
+      "kind": "rigged-character",
+      "heightMeters": 1.58,
+      "thumbnail": "haeri.webp",
+      "aiModel": "Tripo Studio",
+      "textureModel": "Tripo Studio",
+      "joints": 65,
+      "supportsFingerPose": true,
+      "supportsFacialMorphs": false,
+      "desktop": {
+        "file": "haeri-desktop.glb",
+        "byteLength": 1230952,
+        "sha256": "b3ff1ff7028385a3ad0e8ff35f56d5ee90252db4c4b282bf5281607216dc02d8",
+        "triangles": 91502,
+        "drawCalls": 1,
+        "maxTextureSize": 2176,
+        "profile": "desktop-hero",
+        "score": 100
+      },
+      "mobile": {
+        "file": "haeri-mobile.glb",
+        "byteLength": 682420,
+        "sha256": "e888de232ef85e6f9e04806225bef67d08fbb37826cc861ab4b37c1cbaf18f36",
+        "triangles": 49048,
+        "drawCalls": 1,
+        "maxTextureSize": 1152,
+        "profile": "mobile-hero",
+        "score": 100
+      }
+    },
+    {
+      "id": "webtoon-dohun",
+      "label": "도훈",
+      "kind": "rigged-character",
+      "heightMeters": 1.72,
+      "thumbnail": "dohun.webp",
+      "aiModel": "Tripo Studio",
+      "textureModel": "Tripo Studio",
+      "joints": 65,
+      "supportsFingerPose": true,
+      "supportsFacialMorphs": false,
+      "desktop": {
+        "file": "dohun-desktop.glb",
+        "byteLength": 1212488,
+        "sha256": "33a98b4dfbeae47609dfd3b2b1e2b8bd97ba3b536d1d002e6b751661db37cc1b",
+        "triangles": 91200,
+        "drawCalls": 1,
+        "maxTextureSize": 2176,
+        "profile": "desktop-hero",
+        "score": 100
+      },
+      "mobile": {
+        "file": "dohun-mobile.glb",
+        "byteLength": 637216,
+        "sha256": "6c70f6a42f274b9a8e916a0badb4c0d391114223684845a1e19b59994d1f7510",
+        "triangles": 48800,
+        "drawCalls": 1,
+        "maxTextureSize": 1152,
+        "profile": "mobile-hero",
+        "score": 100
+      }
+    },
+    {
+      "id": "webtoon-hyeonju",
+      "label": "현주",
+      "kind": "rigged-character",
+      "heightMeters": 1.68,
+      "thumbnail": "hyeonju.webp",
+      "aiModel": "Tripo Studio",
+      "textureModel": "Tripo Studio",
+      "joints": 65,
+      "supportsFingerPose": true,
+      "supportsFacialMorphs": false,
+      "desktop": {
+        "file": "hyeonju-desktop.glb",
+        "byteLength": 1065748,
+        "sha256": "7c4037eeb96cf948e9e5de2d4b5736bf19026764aad1d015aa77ed7a5313e1d8",
+        "triangles": 89090,
+        "drawCalls": 1,
+        "maxTextureSize": 2176,
+        "profile": "desktop-hero",
+        "score": 100
+      },
+      "mobile": {
+        "file": "hyeonju-mobile.glb",
+        "byteLength": 596172,
+        "sha256": "7733fa49b90a249fc78b34e45e99f86b370df47c65cc24c6ff92b4a73293a63a",
+        "triangles": 46690,
+        "drawCalls": 1,
+        "maxTextureSize": 1152,
+        "profile": "mobile-hero",
+        "score": 100
+      }
+    },
+    {
+      "id": "webtoon-harim",
+      "label": "하림",
+      "kind": "rigged-character",
+      "heightMeters": 1.76,
+      "thumbnail": "harim.webp",
+      "aiModel": "Tripo Studio",
+      "textureModel": "Tripo Studio",
+      "joints": 65,
+      "supportsFingerPose": true,
+      "supportsFacialMorphs": false,
+      "desktop": {
+        "file": "harim-desktop.glb",
+        "byteLength": 1139196,
+        "sha256": "f451d9ee1bd0531bed4d79fa38dad9e5d120262437f3243aa80567029fb52b92",
+        "triangles": 91200,
+        "drawCalls": 1,
+        "maxTextureSize": 2176,
+        "profile": "desktop-hero",
+        "score": 100
+      },
+      "mobile": {
+        "file": "harim-mobile.glb",
+        "byteLength": 622192,
+        "sha256": "7a7ca3b53652847d19ad5190b0526ce16013a60162ff75539cc7965bd8a4360e",
+        "triangles": 48800,
+        "drawCalls": 1,
+        "maxTextureSize": 1152,
+        "profile": "mobile-hero",
+        "score": 100
+      }
+    },
+    {
+      "id": "webtoon-chaeon-ink",
+      "label": "채온",
+      "kind": "rigged-character",
+      "heightMeters": 1.64,
+      "thumbnail": "chaeon-ink.webp",
+      "aiModel": "Tripo Studio",
+      "textureModel": "Tripo Studio",
+      "joints": 65,
+      "supportsFingerPose": true,
+      "supportsFacialMorphs": false,
+      "desktop": {
+        "file": "chaeon-ink-desktop.glb",
+        "byteLength": 1135760,
+        "sha256": "9a4d3d23f2dcbf040536967385c1382399c26cb9f9fda9c609f3c0fc5430b012",
+        "triangles": 91200,
+        "drawCalls": 1,
+        "maxTextureSize": 2176,
+        "profile": "desktop-hero",
+        "score": 100
+      },
+      "mobile": {
+        "file": "chaeon-ink-mobile.glb",
+        "byteLength": 608376,
+        "sha256": "3b4a3ff2455187ed13719eb299bc3ec7fe83048e4136e238737d3f225a7b9c44",
+        "triangles": 48800,
+        "drawCalls": 1,
+        "maxTextureSize": 1152,
+        "profile": "mobile-hero",
+        "score": 100
+      }
+    },
+    {
+      "id": "webtoon-kyohan-ink",
+      "label": "교한",
+      "kind": "rigged-character",
+      "heightMeters": 1.81,
+      "thumbnail": "kyohan-ink.webp",
+      "aiModel": "Tripo Studio",
+      "textureModel": "Tripo Studio",
+      "joints": 65,
+      "supportsFingerPose": true,
+      "supportsFacialMorphs": false,
+      "desktop": {
+        "file": "kyohan-ink-desktop.glb",
+        "byteLength": 1159264,
+        "sha256": "3da0555a77496b97d97a98eb576bb4e92f133b5f66e556458d550e25de9eb521",
+        "triangles": 91200,
+        "drawCalls": 1,
+        "maxTextureSize": 2176,
+        "profile": "desktop-hero",
+        "score": 100
+      },
+      "mobile": {
+        "file": "kyohan-ink-mobile.glb",
+        "byteLength": 638012,
+        "sha256": "a417eb89e6a47e7c3562d31d829e7566dfe7c971fca21aef9960d1c7192c59ba",
+        "triangles": 48800,
+        "drawCalls": 1,
+        "maxTextureSize": 1152,
+        "profile": "mobile-hero",
+        "score": 100
+      }
+    },
+    {
+      "id": "webtoon-hyeon",
+      "label": "현",
+      "kind": "rigged-character",
+      "heightMeters": 1.86,
+      "thumbnail": "hyeon.webp",
+      "aiModel": "Tripo Studio",
+      "textureModel": "Tripo Studio",
+      "joints": 65,
+      "supportsFingerPose": true,
+      "supportsFacialMorphs": false,
+      "desktop": {
+        "file": "hyeon-desktop.glb",
+        "byteLength": 1131928,
+        "sha256": "f21a9e76dc4ce7eecd3a59f469ef5121b9595416c21a63295c5dfe43ae6278b2",
+        "triangles": 91198,
+        "drawCalls": 1,
+        "maxTextureSize": 2176,
+        "profile": "desktop-hero",
+        "score": 100
+      },
+      "mobile": {
+        "file": "hyeon-mobile.glb",
+        "byteLength": 615868,
+        "sha256": "997c1419943b2d934364906aac94c323b7d2e3d5319d9e443ee11978b1e10ab0",
+        "triangles": 48800,
+        "drawCalls": 1,
+        "maxTextureSize": 1152,
+        "profile": "mobile-hero",
+        "score": 100
+      }
+    },
+    {
+      "id": "webtoon-sian",
+      "label": "시안",
+      "kind": "rigged-character",
+      "heightMeters": 1.66,
+      "thumbnail": "sian.webp",
+      "aiModel": "Tripo Studio",
+      "textureModel": "Tripo Studio",
+      "joints": 65,
+      "supportsFingerPose": true,
+      "supportsFacialMorphs": false,
+      "desktop": {
+        "file": "sian-desktop.glb",
+        "byteLength": 1151944,
+        "sha256": "83dd0ef0b40fd550bb5ba202e825a7884ab9fd062f412659351a0ce70e435361",
+        "triangles": 91200,
+        "drawCalls": 1,
+        "maxTextureSize": 2176,
+        "profile": "desktop-hero",
+        "score": 100
+      },
+      "mobile": {
+        "file": "sian-mobile.glb",
+        "byteLength": 636300,
+        "sha256": "731b358705be640a28c8949ba67828008be33f576a5aa37d785cb799a90147ca",
+        "triangles": 48800,
+        "drawCalls": 1,
+        "maxTextureSize": 1152,
+        "profile": "mobile-hero",
+        "score": 100
+      }
+    },
+    {
+      "id": "webtoon-dahye",
+      "label": "다혜",
+      "kind": "rigged-character",
+      "heightMeters": 1.67,
+      "thumbnail": "dahye.webp",
+      "aiModel": "Tripo Studio",
+      "textureModel": "Tripo Studio",
+      "joints": 65,
+      "supportsFingerPose": true,
+      "supportsFacialMorphs": false,
+      "desktop": {
+        "file": "dahye-desktop.glb",
+        "byteLength": 1176996,
+        "sha256": "4f77ba5130c35ec245e10f3a65eff9849742add2b4f788f26e65af36bee6b7e6",
+        "triangles": 91198,
+        "drawCalls": 1,
+        "maxTextureSize": 2176,
+        "profile": "desktop-hero",
+        "score": 100
+      },
+      "mobile": {
+        "file": "dahye-mobile.glb",
+        "byteLength": 651020,
+        "sha256": "ccf5315d16bc22cefab3212be00de839821aadd94286a3e3b7636be3f417b821",
+        "triangles": 48798,
+        "drawCalls": 1,
+        "maxTextureSize": 1152,
+        "profile": "mobile-hero",
+        "score": 100
+      }
+    },
+    {
+      "id": "webtoon-taekyung",
+      "label": "태경",
+      "kind": "rigged-character",
+      "heightMeters": 1.85,
+      "thumbnail": "taekyung.webp",
+      "aiModel": "Tripo Studio",
+      "textureModel": "Tripo Studio",
+      "joints": 65,
+      "supportsFingerPose": true,
+      "supportsFacialMorphs": false,
+      "desktop": {
+        "file": "taekyung-desktop.glb",
+        "byteLength": 1368356,
+        "sha256": "eb5cb01c00a41a69d7e15d9b70384ddf9d5201be95fca53bfc36b02c88d81c67",
+        "triangles": 95974,
+        "drawCalls": 1,
+        "maxTextureSize": 2176,
+        "profile": "desktop-hero",
+        "score": 100
+      },
+      "mobile": {
+        "file": "taekyung-mobile.glb",
+        "byteLength": 774552,
+        "sha256": "ed85d49e20c72e216b0640e4d03ffa203d8eac0691d73aa48552365d41de8514",
+        "triangles": 53574,
+        "drawCalls": 1,
+        "maxTextureSize": 1152,
+        "profile": "mobile-hero",
+        "score": 100
+      }
+    },
+    {
+      "id": "webtoon-hwayun",
+      "label": "화윤",
+      "kind": "rigged-character",
+      "heightMeters": 1.705,
+      "thumbnail": "hwayun.webp",
+      "aiModel": "Tripo Studio",
+      "textureModel": "Tripo Studio",
+      "joints": 65,
+      "supportsFingerPose": true,
+      "supportsFacialMorphs": false,
+      "desktop": {
+        "file": "hwayun-desktop.glb",
+        "byteLength": 1251972,
+        "sha256": "a8b9544fa17c225890df2bba317fbd91f2043edd6f7a4cff2c2069a9a53f358a",
+        "triangles": 89610,
+        "drawCalls": 1,
+        "maxTextureSize": 2048,
+        "profile": "desktop-hero",
+        "score": 100
+      },
+      "mobile": {
+        "file": "hwayun-mobile.glb",
+        "byteLength": 667856,
+        "sha256": "9354c7c03f565cf9b77cdb38531576b67ef8016fd521987e226d3b35a627c908",
+        "triangles": 47094,
+        "drawCalls": 1,
+        "maxTextureSize": 1152,
+        "profile": "mobile-hero",
+        "score": 100
+      }
+    },
+    {
+      "id": "webtoon-minjun",
+      "label": "민준",
+      "kind": "rigged-character",
+      "heightMeters": 1.83,
+      "thumbnail": "minjun.webp",
+      "aiModel": "Tripo Studio",
+      "textureModel": "Tripo Studio",
+      "joints": 65,
+      "supportsFingerPose": true,
+      "supportsFacialMorphs": false,
+      "desktop": {
+        "file": "minjun-desktop.glb",
+        "byteLength": 1137724,
+        "sha256": "3ac5a9e2720dfcf250321523858388b38f027cb58a2c41fd5a8c3d4e9f6226a4",
+        "triangles": 91198,
+        "drawCalls": 1,
+        "maxTextureSize": 2176,
+        "profile": "desktop-hero",
+        "score": 100
+      },
+      "mobile": {
+        "file": "minjun-mobile.glb",
+        "byteLength": 621304,
+        "sha256": "750ec030eb16e6cb93fccb0e490e8345e1c02cc4be7c6b6baec5a163040f6dd8",
+        "triangles": 48800,
+        "drawCalls": 1,
+        "maxTextureSize": 1152,
+        "profile": "mobile-hero",
+        "score": 100
+      }
+    },
+    {
+      "id": "webtoon-yeonhwa",
+      "label": "연화",
+      "kind": "rigged-character",
+      "heightMeters": 1.615,
+      "thumbnail": "yeonhwa.webp",
+      "aiModel": "Tripo Studio",
+      "textureModel": "Tripo Studio",
+      "joints": 65,
+      "supportsFingerPose": true,
+      "supportsFacialMorphs": false,
+      "desktop": {
+        "file": "yeonhwa-desktop.glb",
+        "byteLength": 1236784,
+        "sha256": "750a803d0a11d40050816356d3193cb7b4861a0fcc1548ca10a7657152a2a200",
+        "triangles": 88902,
+        "drawCalls": 1,
+        "maxTextureSize": 2176,
+        "profile": "desktop-hero",
+        "score": 100
+      },
+      "mobile": {
+        "file": "yeonhwa-mobile.glb",
+        "byteLength": 655188,
+        "sha256": "b7f1a5f0f839ec4f3b895d2629ed0e3482c5ba22e5f8ba585e3fba9a65ca4c78",
+        "triangles": 46502,
+        "drawCalls": 1,
+        "maxTextureSize": 1152,
+        "profile": "mobile-hero",
+        "score": 100
+      }
+    },
+    {
+      "id": "webtoon-wonjae",
+      "label": "원재",
+      "kind": "rigged-character",
+      "heightMeters": 1.765,
+      "thumbnail": "wonjae.webp",
+      "aiModel": "Tripo Studio",
+      "textureModel": "Tripo Studio",
+      "joints": 65,
+      "supportsFingerPose": true,
+      "supportsFacialMorphs": false,
+      "desktop": {
+        "file": "wonjae-desktop.glb",
+        "byteLength": 1327588,
+        "sha256": "8fd0bd28255bfb47cfe47ce37631b6000193dfda9f6b4874ff857493d4271be8",
+        "triangles": 86886,
+        "drawCalls": 1,
+        "maxTextureSize": 2176,
+        "profile": "desktop-hero",
+        "score": 100
+      },
+      "mobile": {
+        "file": "wonjae-mobile.glb",
+        "byteLength": 653180,
+        "sha256": "be79b410ef6850823c9745467045e81ffdd822f4265c89496c01e628f81a42f5",
+        "triangles": 44486,
+        "drawCalls": 1,
+        "maxTextureSize": 1152,
+        "profile": "mobile-hero",
+        "score": 100
+      }
+    },
+    {
+      "id": "webtoon-comic-loft",
+      "label": "새벽 작업실",
+      "kind": "stage-prop",
+      "heightMeters": 2.85,
+      "thumbnail": "comic-loft.webp",
+      "aiModel": "Tripo Studio",
+      "textureModel": "Tripo Studio",
+      "desktop": {
+        "file": "comic-loft-desktop.glb",
+        "byteLength": 893124,
+        "sha256": "b13cd396ce6ba2c1d15848bc9c19daecd8c502ff386d2f38a20ad81e5d49a8af",
+        "triangles": 46798,
+        "drawCalls": 1,
+        "maxTextureSize": 1792,
+        "profile": "desktop-hero",
+        "score": 100
+      },
+      "mobile": {
+        "file": "comic-loft-mobile.glb",
+        "byteLength": 501284,
+        "sha256": "24aaa12e7e2bfba78e2f9afe0c6f5153ec2a00ced044c8ee1e96c7b83795d2ab",
+        "triangles": 29200,
+        "drawCalls": 1,
+        "maxTextureSize": 1024,
+        "profile": "mobile-hero",
+        "score": 100
+      }
+    },
+    {
+      "id": "webtoon-persimmon-yard",
+      "label": "감나무 한옥",
+      "kind": "stage-prop",
+      "heightMeters": 3.6,
+      "thumbnail": "persimmon-yard.webp",
+      "aiModel": "Tripo Studio",
+      "textureModel": "Tripo Studio",
+      "desktop": {
+        "file": "persimmon-yard-desktop.glb",
+        "byteLength": 1039852,
+        "sha256": "f56cf563caacb5c3058c61ab134e0ec20d45e711a7759a50e899265cd87cc833",
+        "triangles": 50524,
+        "drawCalls": 1,
+        "maxTextureSize": 1792,
+        "profile": "desktop-hero",
+        "score": 100
+      },
+      "mobile": {
+        "file": "persimmon-yard-mobile.glb",
+        "byteLength": 531772,
+        "sha256": "1b61679324d20a1ea799a9f20b9ff1a96ccadd43cbc5f2a92793fba646688c49",
+        "triangles": 29200,
+        "drawCalls": 1,
+        "maxTextureSize": 1024,
+        "profile": "mobile-hero",
+        "score": 100
+      }
+    },
+    {
+      "id": "webtoon-record-arcade",
+      "label": "레코드 가게",
+      "kind": "stage-prop",
+      "heightMeters": 3.14,
+      "thumbnail": "record-arcade.webp",
+      "aiModel": "Tripo Studio",
+      "textureModel": "Tripo Studio",
+      "desktop": {
+        "file": "record-arcade-desktop.glb",
+        "byteLength": 802584,
+        "sha256": "7469f813b6e3b324090d434dba8d450acbbeb51a3a14516cae9ef225f9a38b7f",
+        "triangles": 46260,
+        "drawCalls": 1,
+        "maxTextureSize": 1792,
+        "profile": "desktop-hero",
+        "score": 100
+      },
+      "mobile": {
+        "file": "record-arcade-mobile.glb",
+        "byteLength": 449132,
+        "sha256": "c1fd9c998f249aab7b94d307f06b2d8c68703a8baab3c4d791e0b8c58d035ffa",
+        "triangles": 29200,
+        "drawCalls": 1,
+        "maxTextureSize": 1024,
+        "profile": "mobile-hero",
+        "score": 100
+      }
+    },
+    {
+      "id": "webtoon-riverside-promenade",
+      "label": "벚꽃 핀 한강",
+      "kind": "stage-prop",
+      "heightMeters": 5.14,
+      "thumbnail": "riverside-promenade.webp",
+      "aiModel": "Tripo Studio",
+      "textureModel": "Tripo Studio",
+      "description": "산책로와 강·다리·건물은 자체 제작, 벚나무는 Tripo Studio에서 생성 후 재배치.",
+      "desktop": {
+        "file": "riverside-promenade-desktop.glb",
+        "byteLength": 2451496,
+        "sha256": "3c53f53c2a58f8b1bf587e3a06c4d0bdb411080336b16b66b16d3ee995479a43",
+        "triangles": 99321,
+        "drawCalls": 2,
+        "maxTextureSize": 2048,
+        "profile": "desktop-hero",
+        "score": 100
+      },
+      "mobile": {
+        "file": "riverside-promenade-mobile.glb",
+        "byteLength": 1495200,
+        "sha256": "f788293627e964e27cff242f3bfb0481c5a7c6e487b2d4cd9319389bd1b0cb3d",
+        "triangles": 59398,
+        "drawCalls": 2,
+        "maxTextureSize": 1024,
+        "profile": "mobile-hero",
+        "score": 100
+      }
+    },
+    {
+      "id": "webtoon-starlit-pass",
+      "label": "달빛 별궁",
+      "kind": "stage-prop",
+      "heightMeters": 4.65,
+      "thumbnail": "starlit-pass.webp",
+      "aiModel": "Tripo Studio",
+      "textureModel": "Tripo Studio",
+      "desktop": {
+        "file": "starlit-pass-desktop.glb",
+        "byteLength": 1411604,
+        "sha256": "34ac087e7d37bf8204f3392afd6c264ab964e3b09945fa19ff4b75cf4d28ab43",
+        "triangles": 61000,
+        "drawCalls": 1,
+        "maxTextureSize": 1792,
+        "profile": "desktop-hero",
+        "score": 100
+      },
+      "mobile": {
+        "file": "starlit-pass-mobile.glb",
+        "byteLength": 686048,
+        "sha256": "4240c65915ab37e4888953473b1c2dbcad765ba8543fa84d79be7ec9e703e058",
+        "triangles": 29200,
+        "drawCalls": 1,
+        "maxTextureSize": 1024,
+        "profile": "mobile-hero",
+        "score": 100
+      }
+    },
+    {
+      "id": "webtoon-tavern-wall",
+      "label": "벽난로가 있는 여관",
+      "kind": "stage-prop",
+      "heightMeters": 3.12,
+      "thumbnail": "tavern-wall.webp",
+      "aiModel": "Tripo Studio",
+      "textureModel": "Tripo Studio",
+      "desktop": {
+        "file": "tavern-wall-desktop.glb",
+        "byteLength": 841612,
+        "sha256": "a6cd339a79867e05cca951b6d34f6c27c3af69d6e93f89f90ef84935ae133691",
+        "triangles": 60998,
+        "drawCalls": 1,
+        "maxTextureSize": 1792,
+        "profile": "desktop-hero",
+        "score": 100
+      },
+      "mobile": {
+        "file": "tavern-wall-mobile.glb",
+        "byteLength": 405772,
+        "sha256": "b47591e277b0c76c584e3a81cc7abd188ab0c80c7463a7d3aa87c4e3987d8c29",
+        "triangles": 29192,
+        "drawCalls": 1,
+        "maxTextureSize": 1024,
+        "profile": "mobile-hero",
+        "score": 100
+      }
+    },
+    {
+      "id": "webtoon-gilded-balcony",
+      "label": "등꽃 테라스",
+      "kind": "stage-prop",
+      "heightMeters": 4.1,
+      "thumbnail": "gilded-balcony.webp",
+      "aiModel": "Tripo Studio",
+      "textureModel": "Tripo Studio",
+      "desktop": {
+        "file": "gilded-balcony-desktop.glb",
+        "byteLength": 1265804,
+        "sha256": "492b8a47f70373374f9deca3f097f3f90e4b26ecc37ff7ea4c3fab9d81355bcb",
+        "triangles": 60998,
+        "drawCalls": 1,
+        "maxTextureSize": 1792,
+        "profile": "desktop-hero",
+        "score": 100
+      },
+      "mobile": {
+        "file": "gilded-balcony-mobile.glb",
+        "byteLength": 632512,
+        "sha256": "a37bd17c61bd083068be999344910b5f2ca416ece60ab74f73d31a7eb899b73b",
+        "triangles": 33468,
+        "drawCalls": 1,
+        "maxTextureSize": 1024,
+        "profile": "mobile-hero",
+        "score": 100
+      }
+    },
+    {
+      "id": "webtoon-station-rain",
+      "label": "시골 간이역",
+      "kind": "stage-prop",
+      "heightMeters": 5.86,
+      "thumbnail": "station-rain.webp",
+      "aiModel": "Tripo Studio",
+      "textureModel": "Tripo Studio",
+      "desktop": {
+        "file": "station-rain-desktop.glb",
+        "byteLength": 1034396,
+        "sha256": "e8fc5b0f5cdbca9e8b26cdad09392138530c70f8fedc49b48ff08df34ebfa591",
+        "triangles": 61000,
+        "drawCalls": 1,
+        "maxTextureSize": 1792,
+        "profile": "desktop-hero",
+        "score": 100
+      },
+      "mobile": {
+        "file": "station-rain-mobile.glb",
+        "byteLength": 509536,
+        "sha256": "a5ec833689e3a326c2a65cdc30dc7f902f1ef86351e64866eab9ad9616957b79",
+        "triangles": 29200,
+        "drawCalls": 1,
+        "maxTextureSize": 1024,
+        "profile": "mobile-hero",
+        "score": 100
+      }
+    },
+    {
+      "id": "webtoon-spring-metro",
+      "label": "퇴근길 지하철",
+      "kind": "stage-prop",
+      "heightMeters": 2.56,
+      "thumbnail": "spring-metro.webp",
+      "aiModel": "Tripo Studio",
+      "textureModel": "Tripo Studio",
+      "desktop": {
+        "file": "spring-metro-desktop.glb",
+        "byteLength": 970552,
+        "sha256": "7488bf922e76b9c69e95d7b584f4f26a7394072163345801296ab54a2afdda0d",
+        "triangles": 60992,
+        "drawCalls": 1,
+        "maxTextureSize": 1792,
+        "profile": "desktop-hero",
+        "score": 100
+      },
+      "mobile": {
+        "file": "spring-metro-mobile.glb",
+        "byteLength": 486068,
+        "sha256": "c87aa5f2b0d0cda96c40c2710f220c5a3db5ebd89ccdc2afc147d86550aac252",
+        "triangles": 29192,
+        "drawCalls": 1,
+        "maxTextureSize": 1024,
+        "profile": "mobile-hero",
+        "score": 100
+      }
+    },
+    {
+      "id": "webtoon-roof-tower",
+      "label": "파란 지붕 옥탑방",
+      "kind": "stage-prop",
+      "heightMeters": 3.04,
+      "thumbnail": "roof-tower.webp",
+      "aiModel": "Tripo Studio",
+      "textureModel": "Tripo Studio",
+      "desktop": {
+        "file": "roof-tower-desktop.glb",
+        "byteLength": 972608,
+        "sha256": "47d55e3f96d498058db3553d7c6dc1a0a2802a16bf2cad508d282f09a3162afc",
+        "triangles": 60990,
+        "drawCalls": 1,
+        "maxTextureSize": 1792,
+        "profile": "desktop-hero",
+        "score": 100
+      },
+      "mobile": {
+        "file": "roof-tower-mobile.glb",
+        "byteLength": 468576,
+        "sha256": "9773e8af9d5b02d26589ec1ee381dd4a5a73dc7a19e87071db56fd5393c28ca3",
+        "triangles": 29196,
+        "drawCalls": 1,
+        "maxTextureSize": 1024,
+        "profile": "mobile-hero",
+        "score": 100
+      }
+    },
+    {
+      "id": "webtoon-cloud-balcony",
+      "label": "아침 창가",
+      "kind": "stage-prop",
+      "heightMeters": 2.68,
+      "thumbnail": "cloud-balcony.webp",
+      "aiModel": "Tripo Studio",
+      "textureModel": "Tripo Studio",
+      "desktop": {
+        "file": "cloud-balcony-desktop.glb",
+        "byteLength": 1143024,
+        "sha256": "0415013d37c4565c7828d00e04554baff710d2212e3b0dc4c8299d1ee9a0e7d6",
+        "triangles": 60998,
+        "drawCalls": 1,
+        "maxTextureSize": 1792,
+        "profile": "desktop-hero",
+        "score": 100
+      },
+      "mobile": {
+        "file": "cloud-balcony-mobile.glb",
+        "byteLength": 686864,
+        "sha256": "5d4fcd6e50f14601c555a9a0cd1bdd6fbcc09d62569d208e8ab006fefd8bb2e4",
+        "triangles": 41160,
+        "drawCalls": 1,
+        "maxTextureSize": 1024,
+        "profile": "mobile-hero",
+        "score": 100
+      }
+    },
+    {
+      "id": "webtoon-medical-corridor",
+      "label": "병원 복도",
+      "kind": "stage-prop",
+      "heightMeters": 2.92,
+      "thumbnail": "medical-corridor.webp",
+      "aiModel": "Tripo Studio",
+      "textureModel": "Tripo Studio",
+      "desktop": {
+        "file": "medical-corridor-desktop.glb",
+        "byteLength": 858508,
+        "sha256": "3d13bd12d71a47c5f93f0d5704152e2a1bda84f8fdd9d01d44e3a702ac98e187",
+        "triangles": 61000,
+        "drawCalls": 1,
+        "maxTextureSize": 1792,
+        "profile": "desktop-hero",
+        "score": 100
+      },
+      "mobile": {
+        "file": "medical-corridor-mobile.glb",
+        "byteLength": 443164,
+        "sha256": "57de835f4aaf4e094449828ab16215687c51f9c5d2fc39d05d3333de195391fd",
+        "triangles": 29200,
+        "drawCalls": 1,
+        "maxTextureSize": 1024,
+        "profile": "mobile-hero",
+        "score": 100
+      }
+    },
+    {
+      "id": "webtoon-evening-school",
+      "label": "하굣길 교문",
+      "kind": "stage-prop",
+      "heightMeters": 3.25,
+      "thumbnail": "evening-school.webp",
+      "aiModel": "Tripo Studio",
+      "textureModel": "Tripo Studio",
+      "desktop": {
+        "file": "evening-school-desktop.glb",
+        "byteLength": 1308832,
+        "sha256": "c61396ca7c1a35cdad7f93fcca3caeda83571a61fafa03c4f3879f1d7fab95c0",
+        "triangles": 61000,
+        "drawCalls": 1,
+        "maxTextureSize": 1792,
+        "profile": "desktop-hero",
+        "score": 100
+      },
+      "mobile": {
+        "file": "evening-school-mobile.glb",
+        "byteLength": 767012,
+        "sha256": "9b9599e5206a46885a6a45251f7f13b5348137300fb58c2a4cb5a544dba24244",
+        "triangles": 43082,
+        "drawCalls": 1,
+        "maxTextureSize": 1024,
+        "profile": "mobile-hero",
+        "score": 100
+      }
+    },
+    {
+      "id": "webtoon-night-walk",
+      "label": "달밤 골목집",
+      "kind": "stage-prop",
+      "heightMeters": 6.28,
+      "thumbnail": "night-walk.webp",
+      "aiModel": "Tripo Studio",
+      "textureModel": "Tripo Studio",
+      "desktop": {
+        "file": "night-walk-desktop.glb",
+        "byteLength": 946104,
+        "sha256": "8c8e5b8c01692046e818e54ff8f5866e01cb9d6b4cb8d8a8876d87be011611bb",
+        "triangles": 60994,
+        "drawCalls": 1,
+        "maxTextureSize": 1792,
+        "profile": "desktop-hero",
+        "score": 100
+      },
+      "mobile": {
+        "file": "night-walk-mobile.glb",
+        "byteLength": 459732,
+        "sha256": "cc15d6160e4a866091c98cc23969e8f324b2b0f76c72ba3381d5013ba7cb90c6",
+        "triangles": 29200,
+        "drawCalls": 1,
+        "maxTextureSize": 1024,
+        "profile": "mobile-hero",
+        "score": 100
+      }
+    },
+    {
+      "id": "webtoon-sunset-books",
+      "label": "노을빛 책방",
+      "kind": "stage-prop",
+      "heightMeters": 3.1,
+      "thumbnail": "sunset-books.webp",
+      "aiModel": "Tripo Studio",
+      "textureModel": "Tripo Studio",
+      "desktop": {
+        "file": "sunset-books-desktop.glb",
+        "byteLength": 947212,
+        "sha256": "50bfaf2e40738f09462472559baf867ef02bc4d1ad512a8623e073bd5a93b461",
+        "triangles": 61000,
+        "drawCalls": 1,
+        "maxTextureSize": 1792,
+        "profile": "desktop-hero",
+        "score": 100
+      },
+      "mobile": {
+        "file": "sunset-books-mobile.glb",
+        "byteLength": 460616,
+        "sha256": "93353c646ba86d157cb30a60e9d6c188de1ae82d097c1ac068ce81cef2f6e632",
+        "triangles": 29200,
+        "drawCalls": 1,
+        "maxTextureSize": 1024,
+        "profile": "mobile-hero",
+        "score": 100
+      }
     }
-  ]
+  ],
+  "updatedAt": "2026-12-15"
 }

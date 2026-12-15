@@ -300,6 +300,7 @@ export function bindStudioBg3dEditorLayoutViewModel(h: Record<string, any>) {
         physicsPlaying: physicsPhase === "running",
         transforming: isTransforming,
         capturing: isCapturing,
+        insertingSingleView: !isQuadView && Boolean(h.ltInsertAbortRef?.current),
         batchRendering: isBatchRenderingShots,
       });
   const isMainOrtho = sceneBaseDocument.camera.projection === "orthographic";

@@ -1,5 +1,6 @@
 import { Euler, MathUtils, Matrix4, Mesh, Quaternion, Vector3 } from "three";
 
+import { phoneSurfaceDistance } from "./studio-vrm-phone-grip";
 import { bookCoverDistance } from "./studio-vrm-book-cover-grip";
 import {
   planStudioVrmContactReplay,
@@ -45,11 +46,11 @@ const drawnDigitIndices = new WeakMap<SkinnedMesh, WeakMap<Object3D, {
   skinIndex: object; skinWeight: object; order: object | null;
 }>>();
 
-function* digitSkin(vrm: VRM, names: VRMHumanBoneName[], frames: Object3D[], firstFrame: number): Generator<void, SkinPoint[]> {
+function* digitSkin(vrm: VRM, names: VRMHumanBoneName[], frames: Object3D[], firstFrame: number, budget = MAX_POINTS): Generator<void, SkinPoint[]> {
   const raw = names.map(name => vrm.humanoid.getRawBoneNode(name));
   if (raw.some(bone => !bone)) return [];
   const side = names[0]?.startsWith("right") ? "right" : "left";
-  // 책의 다섯 손가락을 한 번의 메시 순회로 색인한다.
+  // 평평한 소품의 다섯 손가락을 한 번의 메시 순회로 색인한다.
   const families = firstFrame === 1 ? (["Thumb", "Index", "Middle", "Ring", "Little"] as const).map(digit =>
     (digit === "Thumb" ? THUMB_JOINTS : FINGER_JOINTS).map(joint =>
       vrm.humanoid.getRawBoneNode(`${side}${digit}${joint}` as VRMHumanBoneName),
@@ -122,7 +123,7 @@ function* digitSkin(vrm: VRM, names: VRMHumanBoneName[], frames: Object3D[], fir
   }
 
   const cloud: SkinPoint[] = [];
-  const count = Math.min(selected.length, MAX_POINTS);
+  const count = Math.min(selected.length, budget);
   const base = new Vector3();
   for (let n = 0; n < count; n++) {
     if (n % 48 === 0) yield;
@@ -173,13 +174,15 @@ export function createFittedDigitContactPass(
   handSize: number,
   locked: readonly string[],
   digit: Digit = "Thumb",
+  propId?: string,
 ): ContactPass | null {
   const handName = `${side}Hand` as const;
   const jointsForDigit = digit === "Thumb" ? THUMB_JOINTS : FINGER_JOINTS;
   const names = jointsForDigit.map(joint => `${side}${digit}${joint}` as VRMHumanBoneName);
   const mug = resolved.anchor.id === "handle-grip";
   const book = resolved.anchor.id === "cover-grip";
-  if (resolved.bone !== handName || (!book && (digit !== "Thumb" || (!mug && resolved.anchor.id !== "palm-grip"))) || !resolved.usesSmartRig
+  const phone = propId === "smartphone" && resolved.anchor.id === "primary";
+  if (resolved.bone !== handName || (!book && !phone && (digit !== "Thumb" || (!mug && resolved.anchor.id !== "palm-grip"))) || !resolved.usesSmartRig
     || !Number.isFinite(handSize) || handSize <= 0 || !Number.isFinite(resolved.scale) || resolved.scale <= 0
     || locked.includes(handName) || names.some(name => locked.includes(name))) return null;
   const hand = vrm.humanoid?.getNormalizedBoneNode(handName);
@@ -194,7 +197,7 @@ export function createFittedDigitContactPass(
   // 손잡이의 고리 중심·중심선 반경·도자기 두께는 everyday_mug 메시의 로컬 미터 값이다.
   const scale = resolved.scale;
   const ringCenterOffset = (resolved.anchor.position[0] - 0.045) * scale;
-  const surfaceDistance = mug
+  const surfaceDistance = phone ? (p: Vector3) => phoneSurfaceDistance(p, resolved.anchor, scale, digit === "Thumb") : mug
     ? (p: Vector3) => Math.hypot(Math.hypot(p.x + ringCenterOffset, p.y) - 0.026 * scale, p.z) - 0.0065 * scale
     : book ? (p: Vector3) => bookCoverDistance(p, resolved.anchor.position[0], resolved.anchor.position[1], scale)
       : (p: Vector3) => shaftDistance(p, scale, resolved.anchor.position[1]);
@@ -238,7 +241,8 @@ export function createFittedDigitContactPass(
       nearest = Math.min(nearest, Math.abs(distance));
       if (skin.pad) {
         // 엄지 끝은 앞표지, 받치는 손가락은 뒤표지에 닿게 한다.
-        const faceGap = book ? Math.max(0, 0.019 * scale - (digit === "Thumb" ? point.z : -point.z))
+        const faceGap = phone ? Math.max(0, digit === "Thumb" ? Math.max(0.0107 * scale - point.z, Math.abs(point.x) - 0.025 * scale) : point.z - 0.0013 * scale)
+          : book ? Math.max(0, 0.019 * scale - (digit === "Thumb" ? point.z : -point.z))
           : mug ? Math.max(0, 0.012 * scale - point.y) : 0;
         terminal = Math.min(terminal, Math.hypot(distance, faceGap));
       }
@@ -247,14 +251,14 @@ export function createFittedDigitContactPass(
     const angularCost = trial.reduce((sum, value, i) => sum + (value - input[i]!) ** 2, 0);
     const pad = Number.isFinite(terminal) ? terminal : nearest;
     return 25 * penetration ** 2 + Math.max(0, nearest - 0.0005) ** 2
-      + 0.6 * Math.max(0, pad - 0.001) ** 2 + angularCost * (handSize * 0.009) ** 2;
+      + 0.6 * Math.max(0, pad - 0.001) ** 2 + angularCost * (handSize * (phone ? 0.036 : 0.009)) ** 2;
   }
 
   function* fit(input: number[], structure: number[], context: number[]) {
     apply(input);
     try {
       if (!cloud) {
-        cloud = typeof vrm.humanoid.getRawBoneNode === "function" ? yield* digitSkin(vrm, names, frames, book ? 1 : 2) : [];
+        cloud = typeof vrm.humanoid.getRawBoneNode === "function" ? yield* digitSkin(vrm, names, frames, book || phone ? 1 : 2, phone && digit === "Thumb" ? 384 : MAX_POINTS) : [];
         if (!cloud.length) cloud = phalanxCapsules(frames, handSize);
       }
       if (!cloud.length) return;
@@ -263,7 +267,7 @@ export function createFittedDigitContactPass(
       // Search opposition at CMC/MCP as well as flexion. Fixed budget, no per-frame skin scan.
       const keys = digit === "Thumb" ? [1, 2, 0, 4, 5, 8] : [2, 5, 8, 1, 0];
       const maxDelta = MathUtils.degToRad(48);
-      for (const stepDeg of [24, 12, 6, 3, 1.5]) {
+      for (const stepDeg of phone && digit !== "Thumb" ? [9, 4.5, 2.25, 1] : [24, 12, 6, 3, 1.5]) {
         if (bestScore < 1e-8) break;
         const step = MathUtils.degToRad(stepDeg);
         for (const key of keys) {

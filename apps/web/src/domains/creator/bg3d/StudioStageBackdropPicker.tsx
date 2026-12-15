@@ -1,4 +1,4 @@
-import { Building2, Check, GalleryHorizontal, Minus, Store, Trees } from "lucide-react";
+import { Building2, Check, GalleryHorizontal, Minus, Mountain, Store, Trees } from "lucide-react";
 import { useId } from "react";
 
 import type { StudioStageScenery } from "../contracts/studio-bg3d-scene-document-constants";
@@ -23,6 +23,7 @@ const SURROUNDINGS = [
   { id: "park", icon: Trees, ko: "공원", en: "Park", light: "sage" },
   { id: "room", icon: GalleryHorizontal, ko: "창가", en: "Room", light: "linen" },
   { id: "skyline", icon: Building2, ko: "도심", en: "City", light: "mist" },
+  { id: "mountains", icon: Mountain, ko: "산수", en: "Hills", light: "mist" },
 ] as const satisfies readonly {
   id: StudioStageScenery; icon: typeof Check; ko: string; en: string; light: StudioStageSkyId;
 }[];
@@ -51,7 +52,7 @@ export function StudioStageBackdropPicker({ scene, transparent, lineArt, busy, o
       ? bt("투명 배경을 끄면 하늘과 바닥이 보여요.", "Turn off transparency to show the sky and floor.")
       : lineArt ? bt("선화 미리보기를 끄면 바닥색이 보여요.", "Turn off the line preview to see the floor color.") : null;
   return (
-    <section aria-labelledby={title} data-testid="studio-stage-backdrop" className="grid min-w-0 gap-2">
+    <section aria-labelledby={title} data-testid="studio-stage-backdrop" className="@container grid min-w-0 gap-2">
       <div className="flex flex-wrap items-center justify-between gap-1">
         <h4 id={title} className="text-sm font-semibold text-fg">{bt("하늘과 바닥", "Sky and floor")}</h4>
         {!message && <button type="button" disabled={busy || active === "blank"} onClick={() => onApply({
@@ -84,7 +85,7 @@ export function StudioStageBackdropPicker({ scene, transparent, lineArt, busy, o
         </div>
       )}
       {!message && (
-        <div role="group" aria-label={bt("주변 풍경", "Surroundings")} className="grid grid-cols-5 gap-1">
+        <div role="group" aria-label={bt("주변 풍경", "Surroundings")} className="grid grid-cols-3 gap-1 @[304px]:grid-cols-6">
           {SURROUNDINGS.map(({ id, icon: Icon, ko, en, light }) => (
             <button key={id} type="button" aria-pressed={scenery === id} data-scenery={id} disabled={busy}
               onClick={() => {

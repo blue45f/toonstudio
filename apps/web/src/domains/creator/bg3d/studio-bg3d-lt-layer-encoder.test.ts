@@ -31,7 +31,7 @@ class FakeCanvas {
   width = 0;
   height = 0;
   readonly context = new FakeCanvasContext();
-  private encodingCount = 0;
+  readonly encodedSizes: number[][] = [];
 
   constructor(private readonly kind: "layer" | "composite") {}
 
@@ -41,9 +41,9 @@ class FakeCanvas {
 
   toDataURL(type: string) {
     expect(type).toBe("image/png");
-    this.encodingCount += 1;
+    this.encodedSizes.push([this.width, this.height]);
     const payload = this.kind === "layer"
-      ? `bGF5ZXIt${this.encodingCount}`
+      ? `bGF5ZXIt${this.encodedSizes.length}`
       : "Y29tcG9zaXRl";
     return `data:image/png;base64,${payload}#transient-fragment`;
   }
@@ -66,6 +66,65 @@ afterEach(() => {
 });
 
 describe("encodeStudioBg3dLtLayers", () => {
+  it.each([{}, { blendMode: "normal" as const, opacity: 1, visible: true }])(
+    "보이는 컬러 한 장은 알파를 그대로 두고 한 번만 인코딩한다 %o",
+    metadata => {
+      const canvas = new FakeCanvas("layer");
+      const createElement = vi.fn(() => canvas);
+      vi.stubGlobal("document", { createElement });
+      const color = { ...layer("color", [32, 0, 230, 1, 250, 120, 15, 145]), ...metadata };
+      const result = encodeStudioBg3dLtLayers([color]);
+      expect(createElement).toHaveBeenCalledTimes(1);
+      expect(canvas.encodedSizes).toEqual([[2, 1]]);
+      expect(canvas.context.putImages).toEqual([color.data]);
+      expect(canvas.context.drawnCanvases).toEqual([]);
+      expect(result.compositePngDataUrl).toBe("data:image/png;base64,bGF5ZXIt1");
+      expect(result.layers).toEqual([{ role: "color", width: 2, height: 1, pngDataUrl: result.compositePngDataUrl, ...metadata }]);
+      expect(Object.isFrozen(result)).toBe(true);
+      expect(Object.isFrozen(result.layers)).toBe(true);
+      expect(Object.isFrozen(result.layers[0])).toBe(true);
+      expect([canvas.width, canvas.height]).toEqual([1, 1]);
+    },
+  );
+
+  it.each([
+    { role: "main-line" }, { role: "tone" }, { opacity: 0.5 }, { opacity: 0 },
+    { visible: false }, { blendMode: "multiply" }, { blendMode: "screen" }, { blendMode: "soft-light" },
+  ] as const)("한 장이라도 합성 결과가 달라질 수 있으면 따로 그린다 %o", metadata => {
+    const source = new FakeCanvas("layer");
+    const composite = new FakeCanvas("composite");
+    const canvases = [source, composite];
+    vi.stubGlobal("document", { createElement: () => canvases.shift() });
+    const item = { ...layer("color", [11, 25, 50, 0, 180, 220, 23, 128]), ...metadata };
+    const result = encodeStudioBg3dLtLayers([item]);
+    expect(result.compositePngDataUrl).toBe("data:image/png;base64,Y29tcG9zaXRl");
+    expect(composite.encodedSizes).toEqual([[2, 1]]);
+    expect(composite.context.drawStates).toEqual(item.visible === false ? []
+      : [{ alpha: item.opacity ?? 1, blend: item.blendMode ?? "source-over" }]);
+    expect([source.width, source.height, composite.width, composite.height]).toEqual([1, 1, 1, 1]);
+  });
+
+  it("컬러 PNG 실패를 전달하고 캔버스를 반환한다", () => {
+    const canvas = new FakeCanvas("layer");
+    vi.spyOn(canvas, "toDataURL").mockReturnValue("data:,");
+    vi.stubGlobal("document", { createElement: () => canvas });
+    const color = layer("color", [10, 20, 30, 255, 40, 50, 60, 128]);
+    expect(() => encodeStudioBg3dLtLayers([color])).toThrow("LT layer PNG encoding failed.");
+    expect([canvas.width, canvas.height]).toEqual([1, 1]);
+  });
+
+  it("합성을 취소하면 오류를 유지하고 두 캔버스를 반환한다", () => {
+    const source = new FakeCanvas("layer");
+    const composite = new FakeCanvas("composite");
+    const abort = new DOMException("합성 취소", "AbortError");
+    vi.spyOn(composite.context, "drawImage").mockImplementation(() => { throw abort; });
+    const canvases = [source, composite];
+    vi.stubGlobal("document", { createElement: () => canvases.shift() });
+    const color = layer("color", [10, 20, 30, 255, 40, 50, 60, 128]);
+    expect(() => encodeStudioBg3dLtLayers([color, color])).toThrow(abort);
+    expect([source.width, source.height, composite.width, composite.height]).toEqual([1, 1, 1, 1]);
+  });
+
   it("6패스의 합성 모드·불투명도·가시성을 PNG 계약과 합성 미리보기에 적용한다", () => {
     const layerCanvas = new FakeCanvas("layer");
     const compositeCanvas = new FakeCanvas("composite");
@@ -94,10 +153,9 @@ describe("encodeStudioBg3dLtLayers", () => {
 
     const encoded = encodeStudioBg3dLtLayers([color, line]);
 
-    expect(layerCanvas.width).toBe(2);
-    expect(layerCanvas.height).toBe(1);
-    expect(compositeCanvas.width).toBe(2);
-    expect(compositeCanvas.height).toBe(1);
+    expect(layerCanvas.encodedSizes).toEqual([[2, 1], [2, 1]]);
+    expect(compositeCanvas.encodedSizes).toEqual([[2, 1]]);
+    expect([layerCanvas.width, layerCanvas.height, compositeCanvas.width, compositeCanvas.height]).toEqual([1, 1, 1, 1]);
     expect(layerCanvas.context.putImages).toEqual([color.data, line.data]);
     expect(compositeCanvas.context.drawnCanvases).toEqual([layerCanvas, layerCanvas]);
     expect(encoded).toEqual({

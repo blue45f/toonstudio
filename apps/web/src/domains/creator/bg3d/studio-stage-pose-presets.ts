@@ -6,6 +6,8 @@
  * 복잡한 본 트리를 뒤지지 않고 원클릭 포즈와 부위별 슬라이더로 즉시 연기 연출이 가능하게 한다.
  */
 
+import { portraitPose } from "./studio-stage-portrait-pose";
+
 export type StageHumanoidBoneSlot =
   | "hips"
   | "spine"
@@ -32,6 +34,8 @@ export interface StageJointDescriptorLike {
   readonly restPosition?: readonly [number, number, number];
   /** 기준 자세에서 모델 루트를 기준으로 본 축을 나타내는 단위 회전이다. */
   readonly restWorldRotation?: readonly [number, number, number, number];
+  /** 앉을 때 허벅지 위 손목의 높이 비율, 손등의 기울기와 옆 기울기(도). */
+  readonly lapContact?: readonly [number, number, number];
 }
 
 export interface StagePoseEulerDegrees {
@@ -712,6 +716,8 @@ export function buildStagePoseJointOverrides(
   restSize?: readonly [number, number, number],
 ): readonly { readonly jointKey: string; readonly rotation: readonly [number, number, number, number] }[] {
   const { slots, calibrated, extended, webtoon } = resolveStageHumanoidRig(joints);
+  const portrait = portraitPose(joints, slots, preset);
+  if (portrait) return portrait;
   const extension = extended ? preset.extendedArmRigDeg : undefined;
   const standing = webtoon ? preset.webtoonStandingDeg : undefined;
   const seated = webtoon ? preset.webtoonSeatedDeg : undefined;

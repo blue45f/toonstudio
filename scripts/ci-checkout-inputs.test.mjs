@@ -276,6 +276,8 @@ test("3D 인물 매니페스트는 공통 입력이고 실제 장면 모델과 �
   `], { cwd: root, encoding: "utf8", env: fixtureGitEnvironment(root) }));
   assert(urls.includes("/vrm/toonstudio-hero-v1/academy-female-blazer.vrm"));
   assert(urls.includes("/assets/3d/webtoon-scenes/mint-mobile.glb"));
+  assert(urls.includes("/assets/3d/webtoon-scenes/riverside-promenade-desktop.glb"));
+  assert(urls.includes("/assets/3d/webtoon-scenes/dahye-mobile.glb"));
   const files = urls.map((url) => `apps/web/public${url}`);
   assertTrackedDocumentInputs([manifest, ...files].map((file) => `/${file}`), { cwd: root });
   const unrelated = [

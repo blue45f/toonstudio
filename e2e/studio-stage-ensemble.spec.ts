@@ -6,7 +6,7 @@ import { unzipSync } from "fflate";
 
 import { GREETING_POSE, readLinkedScene } from "./helpers/studio-linked-stage";
 import { verifyStageArtwork, withRestoredStageArchive } from "./helpers/studio-stage-artwork";
-import { checkStageAssistantLayout, createStudioStageJourney, PREPARE, waitForStageAssistant } from "./helpers/studio-stage-journey";
+import { checkStageAssistantLayout, createStudioStageJourney, PREPARE, waitForStageAssistant, waitForStageInsertion } from "./helpers/studio-stage-journey";
 
 async function names(picker: Locator) {
   await expect(picker).toBeEnabled({ timeout: PREPARE });
@@ -377,7 +377,7 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
         await expect(assistant).toHaveAttribute("data-step", "finish");
         await expect(ratio).toHaveValue("9-16");
         await activate(primary);
-        await expect(dialog).toBeHidden({ timeout: PREPARE });
+        await waitForStageInsertion(dialog, assistant, info);
         const saved = await readLinkedScene(page, info, "ensemble");
         checkDialoguePositions(saved, guest.key, third.key);
         const nodes = saved.snapshot.background.nodes;

@@ -3,126 +3,10 @@ import type { StudioBg3dDeviceProfile } from "./studio-bg3d-device-quality";
 import type { StudioStageSkyId } from "./studio-stage-sky";
 import type { StudioStageInitialCamera } from "./studio-bg3d-stage-import";
 import type { StudioStageActorCatalogEntry } from "./studio-stage-actor-catalog";
+import { illustrated } from "./studio-stage-illustrated-models";
 import { STUDIO_STAGE_TRIPO_SET_PACK } from "./studio-stage-mcp-asset-packs";
 
 export const WEBTOON_STAGE_FOLDER = "/assets/3d/webtoon-scenes";
-
-const illustrated = {
-  seoyun: {
-    kind: "rigged-character", height: 1.65, labelKo: "서윤", labelEn: "Seoyun",
-    summaryKo: "산호색 카디건", summaryEn: "Coral cardigan",
-    desktop: { byteLength: 1833808, triangles: 79800, sha256: "e92799a1fe2a29c7e07924a1b5d5250d3023e44a415a250aa5232cd59444a3e7" },
-    mobile: { byteLength: 1127400, triangles: 51600, sha256: "aa8571c1f42227361af8c9db0d412aaee5be6f70e1b6ffc75bac79d21e56c71f" },
-  },
-  dojin: {
-    kind: "rigged-character", height: 1.75, labelKo: "도진", labelEn: "Dojin",
-    summaryKo: "딥 그린 재킷", summaryEn: "Forest jacket",
-    desktop: { byteLength: 1887800, triangles: 79800, sha256: "5c1a316303855988682f3f5ae3038e04da1177db235dd742af6ce4c4ee05648e" },
-    mobile: { byteLength: 1109232, triangles: 51600, sha256: "0eca7a12c9a90ff216a8720f83d57cd437b70f0ee1745b1c82183b67b8cb82af" },
-  },
-  station: {
-    kind: "stage-prop", height: 2.7, labelKo: "노을 정류장", labelEn: "Sunset bus stop",
-    summaryKo: "벤치와 지붕", summaryEn: "Sheltered bench",
-    desktop: { byteLength: 1130368, triangles: 27400, sha256: "900377ada26d24c1d713034817d28afb7be8cefc8816470f74c4db85f32a46ef" },
-    mobile: { byteLength: 741492, triangles: 27400, sha256: "98e7882341c8df4a74b94eb3223e723f7d0cd80b0641026194f442bb2ec2fb9e" },
-  },
-  mint: {
-    kind: "stage-prop", height: 1.8, labelKo: "달빛 자판기", labelEn: "Moonlit vending machine",
-    summaryKo: "민트색 음료 자판기", summaryEn: "Mint drinks machine",
-    desktop: { byteLength: 535372, triangles: 8215, sha256: "d6eb2bbc2326cf0ef2a1b0cc326b16c47a75c182757d2a0474528098262fc08a" },
-    mobile: { byteLength: 261100, triangles: 8215, sha256: "b7144e5f71ee63163364800b655eac84bb939b35348e29a4d02f93479cad0896" },
-  },
-  garden: {
-    kind: "stage-prop", height: 2.2, labelKo: "장미 가판대", labelEn: "Rose stall",
-    summaryKo: "줄무늬 차양과 장미", summaryEn: "Striped awning and roses",
-    desktop: { byteLength: 1506060, triangles: 25035, sha256: "0bbe81922b8f9a603fbddc04b6cdf6307d5832a394d7e8353a42fdb685efdf2c" },
-    mobile: { byteLength: 819104, triangles: 25035, sha256: "0d1c6eb8d5d77b482289b12531e6f2661eaaf5ed262234c971616d86042d8d4b" },
-  },
-  miryeo: {
-    kind: "rigged-character", height: 1.69, labelKo: "미려", labelEn: "Miryeo",
-    summaryKo: "비취색 승마복과 금빛 자수", summaryEn: "Jade riding outfit",
-    desktop: { byteLength: 1734604, triangles: 79800, sha256: "88f583f0e4b081a1cf49e5b4305aeb3835ea70f51496c0bf4640b384dd5c5bd2" },
-    mobile: { byteLength: 1033292, triangles: 51600, sha256: "794577d2bce9547c618217035d5cd162ecee8688305ffbd91123313db24d8ede" },
-  },
-  hajun: {
-    kind: "rigged-character", height: 1.84, labelKo: "하준", labelEn: "Hajun",
-    summaryKo: "은발과 남색 제복", summaryEn: "Navy court uniform",
-    desktop: { byteLength: 1985744, triangles: 79800, sha256: "409a0472b9536f0187019506d5d3a23cf594ec783666021cadd509371158e53f" },
-    mobile: { byteLength: 1163140, triangles: 51600, sha256: "ba217ef5201bf65a2e5d80c8cf430df5e702f0bea8ca81052f5ace2c07400fa6" },
-  },
-  patisserie: {
-    kind: "stage-prop", height: 3.2, labelKo: "달빛 제과점", labelEn: "Moonlight bakery",
-    summaryKo: "유리 진열창과 작은 테라스", summaryEn: "Pastry shop and terrace",
-    desktop: { byteLength: 937092, triangles: 22178, sha256: "fd09d46f849ddcc88121cfa262686f5976b53078ead40f00a8f0adfaf4eb0f5a" },
-    mobile: { byteLength: 539084, triangles: 22178, sha256: "b86a80a0dcf51d05ac5d0ff186f4f29bc629d876a0cce0619ec8d4773a25946f" },
-  },
-  camellia: {
-    kind: "stage-prop", height: 3.45, labelKo: "동백 한옥 대문", labelEn: "Camellia gate",
-    summaryKo: "기와지붕과 돌담", summaryEn: "Tiled roof and stone walls",
-    desktop: { byteLength: 1473456, triangles: 26991, sha256: "f047755d588f1f2218b92c2cd3009dc22537752875422aa149ae33b2b10f0bf5" },
-    mobile: { byteLength: 785456, triangles: 26991, sha256: "ac1f8cf56e882b5f6658f4308e3cfe94c4d820d55448db1ad31643754ed4aafa" },
-  },
-  orangerie: {
-    kind: "stage-prop", height: 4.1, labelKo: "장미 온실 회랑", labelEn: "Rose gallery",
-    summaryKo: "아치형 유리창과 장미 덩굴", summaryEn: "Glass arches and roses",
-    desktop: { byteLength: 1741756, triangles: 26838, sha256: "b02b11fc7070ef7aff63984f1d04e594b8b5d942b31c7d194f6c01b0f2cd66e0" },
-    mobile: { byteLength: 840564, triangles: 26838, sha256: "37c7a68cf98afae0c99375b65091067cc63920a6e729d74b378ac8c982777630" },
-  },
-  eunha: {
-    kind: "rigged-character", height: 1.72, labelKo: "은하", labelEn: "Eunha",
-    summaryKo: "구름 웨이브와 아이보리 재킷", summaryEn: "Curly bob and ivory blazer",
-    desktop: { byteLength: 1862308, triangles: 79800, sha256: "b1a3cf34105b6814a2d35244718e51fa57e153826fe7b3f84be0ddb3864b7a8c" },
-    mobile: { byteLength: 1120420, triangles: 51600, sha256: "119d2f6ebf3777de66388c6d3cb85c43b9baeae1d72c72e2243c8dcbe249affa" },
-  },
-  coffeehouse: {
-    kind: "stage-prop", height: 2.81, labelKo: "창가의 카페", labelEn: "Window café",
-    summaryKo: "세이지색 카운터와 나무 선반", summaryEn: "Sage counter and oak shelves",
-    desktop: { byteLength: 1378316, triangles: 24685, sha256: "aeaacb369055c51404c7ab5dd0b5553dbd85f0f182e73a74983e5e33fee00eb0" },
-    mobile: { byteLength: 718480, triangles: 24685, sha256: "d9754a318c5cae6d72fb803221da8d20fbefc118b5a83bb2d95237aa4577a1e9" },
-  },
-  nightmart: {
-    kind: "stage-prop", height: 2.35, labelKo: "심야 마트", labelEn: "Late-night market",
-    summaryKo: "음료·간식 냉장 진열대", summaryEn: "Drinks and snacks",
-    desktop: { byteLength: 1174708, triangles: 27715, sha256: "eb0d17effdbfa0b6f012ee40a4b1fb40d0e625ffd69b4584d2cd0b7e6a29fea2" },
-    mobile: { byteLength: 702872, triangles: 27715, sha256: "24166af95a92ceb6f0d1980f8fdde093416bd63a6e0d58cd02c76a1f4bb39a73" },
-  },
-  archive: {
-    kind: "stage-prop", height: 3.65, labelKo: "달빛 서가", labelEn: "Moonlight library",
-    summaryKo: "아치형 창가와 월넛 서가", summaryEn: "Arched window and walnut shelves",
-    desktop: { byteLength: 1188500, triangles: 28666, sha256: "87d7cae7fa62f4d3a81e1bd3647d6174e6c1f2ed859de014c47b4c8d271249f9" },
-    mobile: { byteLength: 696664, triangles: 28666, sha256: "dad26b825f1dd61d4da321271d29de09134d6ce31e640367b2488850a052c802" },
-  },
-  atelier: {
-    kind: "stage-prop", height: 2.52, labelKo: "작가의 작업실", labelEn: "Artist’s studio",
-    summaryKo: "그림 도구와 넓은 작업 책상", summaryEn: "Drawing tools and desk",
-    desktop: { byteLength: 1061888, triangles: 25154, sha256: "edc2c3f35af63c8647a4b1a9fe3cac41a89ad26bff4c3d5a3c751005fa391bc9" },
-    mobile: { byteLength: 667172, triangles: 25154, sha256: "bdf2801a499a8f5e96a4830d721c398a56c4522e9b33db712d836e72ec2644e4" },
-  },
-  rooftop: {
-    kind: "stage-prop", height: 3.18, labelKo: "바람 부는 옥상", labelEn: "Breezy rooftop",
-    summaryKo: "계단실과 민트색 난간", summaryEn: "Stairwell and railings",
-    desktop: { byteLength: 1095388, triangles: 15455, sha256: "56bfb6b8998a87d67298d3b66e729f91b1863fce376996179490f3979160066e" },
-    mobile: { byteLength: 478208, triangles: 15455, sha256: "b64590cb8499361056e2d9981fd20e83db05e43f6a0af0a8477ac7bed1cf682c" },
-  },
-  "linden-stool": {
-    kind: "stage-prop", height: 0.46, labelKo: "청자빛 스툴", labelEn: "Sage stool",
-    summaryKo: "금빛 테두리와 둥근 방석", summaryEn: "Round velvet seat with gold piping",
-    desktop: { byteLength: 328856, triangles: 5416, sha256: "e6b9a2da098d0294c9371c3136a3d033d2fa5195de1ba40a17dae66f8bdbe954" },
-    mobile: { byteLength: 126252, triangles: 5416, sha256: "3d90eabdb26e12970fd6e77422abeb5f5035e09d1a981549b91db64a8d5aba80" },
-  },
-  "linden-tea": {
-    kind: "stage-prop", height: 0.79, labelKo: "딸기 케이크 찻상", labelEn: "Tea for two",
-    summaryKo: "마주 놓인 찻잔과 딸기 케이크", summaryEn: "Tea and strawberry cake",
-    desktop: { byteLength: 596672, triangles: 13775, sha256: "ee419e6b5151756ee0135af2378ce6495549d9eebf7c4bc8c14f4dbb1dcdba80" },
-    mobile: { byteLength: 316744, triangles: 13775, sha256: "4ea0b9bd759cb607c7b3642d53c9e8d6d5b98bca572d1f99aeaefc52df04ec38" },
-  },
-  taeoh: {
-    kind: "rigged-character", height: 1.83, labelKo: "태오", labelEn: "Taeoh",
-    summaryKo: "밤색 정장과 하늘색 셔츠", summaryEn: "Coffee suit and blue shirt",
-    desktop: { byteLength: 2535584, triangles: 77800, sha256: "95f100cdd669285bf5e97fb73cce06511c50a189c0da941b1d2024bfc68de33f" },
-    mobile: { byteLength: 1746424, triangles: 51600, sha256: "22d036a62403c43eb5c7897a3f1dc662f5fa23b145d2fd840341e0afd8081915" },
-  },
-} as const;
 
 const locations = {
   classroom: "tripo-stage-classroom-kit",
@@ -130,7 +14,13 @@ const locations = {
 } as const;
 
 export type WebtoonStageModel = keyof typeof illustrated | keyof typeof locations;
-const recommendedPairs = [["seoyun", "dojin"], ["miryeo", "hajun"], ["eunha", "taeoh"]] as const;
+const recommendedPairs = [
+  ["seoyun", "dojin"], ["miryeo", "hajun"], ["eunha", "taeoh"],
+  ["seoha", "yugyeom"], ["haeri", "dohun"],
+  ["hyeonju", "harim"], ["chaeon-ink", "kyohan-ink"],
+  ["hyeon", "sian"], ["dahye", "taekyung"],
+  ["hwayun", "minjun"], ["yeonhwa", "wonjae"],
+] as const;
 export type WebtoonStageActor = (typeof recommendedPairs)[number][number];
 export type WebtoonStageCast = readonly [left: WebtoonStageActor, right: WebtoonStageActor];
 export const WEBTOON_STAGE_CAST: readonly WebtoonStageActor[] = recommendedPairs.flat();
@@ -152,10 +42,45 @@ export function chooseWebtoonStageActor(cast: WebtoonStageCast | null, seat: 0 |
 export const WEBTOON_STAGE_PROPS = [
   "station", "garden", "mint", "patisserie", "camellia", "orangerie",
   "coffeehouse", "nightmart", "archive", "atelier", "rooftop", "linden-stool", "linden-tea",
+  "comic-loft", "persimmon-yard", "record-arcade", "riverside-promenade",
+  "starlit-pass", "tavern-wall", "gilded-balcony", "station-rain",
+  "spring-metro", "roof-tower", "cloud-balcony", "medical-corridor",
+  "evening-school", "night-walk", "sunset-books",
 ] as const;
 
 /** 지면에 투영한 회전 전의 가로와 깊이. 기존 원고에 추가할 때만 충돌 검사에 쓴다. */
 const footprints: Record<WebtoonStageModel, readonly [number, number]> = {
+  seoha: [0.7, 0.55],
+  yugyeom: [0.7, 0.55],
+  haeri: [0.7, 0.55],
+  dohun: [0.7, 0.55],
+  hyeonju: [0.7, 0.55],
+  harim: [0.7, 0.55],
+  "chaeon-ink": [0.7, 0.55],
+  "kyohan-ink": [0.7, 0.55],
+  hyeon: [0.7, 0.55],
+  sian: [0.7, 0.55],
+  dahye: [1.01, 0.88],
+  taekyung: [0.7, 0.55],
+  hwayun: [0.7, 0.55],
+  minjun: [0.7, 0.55],
+  yeonhwa: [0.7, 0.55],
+  wonjae: [0.7, 0.55],
+  "comic-loft": [4.07, 2.7],
+  "persimmon-yard": [8.541, 3.602],
+  "record-arcade": [7.37, 4.894],
+  "riverside-promenade": [14.4, 12.801],
+  "starlit-pass": [6.717, 0.685],
+  "tavern-wall": [5.387, 3.878],
+  "gilded-balcony": [7.199, 1.859],
+  "station-rain": [8.602, 6.703],
+  "spring-metro": [5.427, 0.846],
+  "roof-tower": [4.17, 4.116],
+  "cloud-balcony": [2.885, 0.592],
+  "medical-corridor": [6.215, 1.53],
+  "evening-school": [11.813, 1.272],
+  "night-walk": [6.386, 3.16],
+  "sunset-books": [6.288, 2.438],
   eunha: [0.7, 0.5],
   coffeehouse: [4.709, 2.023],
   nightmart: [5.506, 1.399],
@@ -347,6 +272,170 @@ export const WEBTOON_STAGE_SCENES: readonly StudioWebtoonScene[] = [
       { model: "courtyard", positionOffset: [0.1, 0, -2.31], rotationYRadians: -0.17 },
       { model: "dojin", positionOffset: [-0.78, 0, 0.44], rotationYRadians: 0.38, poseId: "walk-forward" },
       { model: "seoyun", positionOffset: [0.64, 0, 0.58], rotationYRadians: -0.42, poseId: "relaxed-stand" },
+    ],
+  },
+  {
+    id: "cherry-river", labelKo: "한강에서 다시", labelEn: "Back by the river",
+    atmosphere: "mist", scenery: "park",
+    withCast: { position: [-0.05, 1.55, 6.6], target: [-0.035, 1.28, 0.1], fovDegrees: 30.5 },
+    setOnly: { position: [0.55, 2.08, 7.37], target: [-0.03, 1.57, -0.98], fovDegrees: 29.5 },
+    members: [
+      { model: "riverside-promenade", positionOffset: [0, 0, -3.2], rotationYRadians: 0 },
+      { model: "sian", positionOffset: [-0.67, 0.04, 0.38], rotationYRadians: 0.92, poseId: "dialogue-explain" },
+      { model: "hyeon", positionOffset: [0.67, 0.04, 0.38], rotationYRadians: -0.98, poseId: "relaxed-stand" },
+    ],
+  },
+  {
+    id: "before-sunrise", labelKo: "첫차가 오기 전", labelEn: "Before the first train",
+    atmosphere: "linen", scenery: "room",
+    withCast: { position: [0.41, 1.38, 4.77], target: [-0.09, 1.115, 0.23], fovDegrees: 31.4 },
+    setOnly: { position: [0.85, 1.47, 5.6], target: [0, 1.38, -0.57], fovDegrees: 31 },
+    members: [
+      { model: "comic-loft", positionOffset: [-0.08, 0, -0.42], rotationYRadians: -0.038 },
+      { model: "seoha", positionOffset: [-0.59, 0.163, 0.24], rotationYRadians: 0.62, poseId: "relaxed-stand" },
+      { model: "yugyeom", positionOffset: [0.61, 0.164, 0.36], rotationYRadians: -0.8, poseId: "dialogue-explain" },
+    ],
+  },
+  {
+    id: "palace-letter", labelKo: "달빛 아래 서약", labelEn: "A moonlit vow",
+    atmosphere: "lilac", scenery: "mountains",
+    withCast: { position: [0.18, 0.77, 5.53], target: [0, 1.31, 0.12], fovDegrees: 34 },
+    setOnly: { position: [0.53, 1.87, 7.56], target: [0.04, 2.22, -0.97], fovDegrees: 33 },
+    members: [
+      { model: "starlit-pass", positionOffset: [0, 0, -1.16], rotationYRadians: 0 },
+      { model: "chaeon-ink", positionOffset: [-0.69, 0, 0.64], rotationYRadians: 0.89, poseId: "dialogue-explain" },
+      { model: "kyohan-ink", positionOffset: [0.66, 0, 0.17], rotationYRadians: -0.54, poseId: "confident-crossed" },
+    ],
+  },
+  {
+    id: "train-door", labelKo: "다음 역에서", labelEn: "The next stop",
+    atmosphere: "mist", scenery: "room",
+    withCast: { position: [-1.13, 1.5, 5.04], target: [0, 1.11, 0.08], fovDegrees: 31 },
+    setOnly: { position: [0.85, 1.39, 5.68], target: [-0.08, 1.29, -0.6], fovDegrees: 31.5 },
+    members: [
+      { model: "spring-metro", positionOffset: [-0.08, 0, -0.76], rotationYRadians: -0.065 },
+      { model: "haeri", positionOffset: [-0.77, 0, 0.14], rotationYRadians: 0.31, poseId: "contrapposto-idle" },
+      { model: "dohun", positionOffset: [0.68, 0, 0.02], rotationYRadians: -0.71, poseId: "dialogue-explain" },
+    ],
+  },
+  {
+    id: "autumn-meeting", labelKo: "감이 익을 무렵", labelEn: "When persimmons ripen",
+    atmosphere: "apricot", scenery: "mountains",
+    withCast: { position: [0.76, 1.19, 5.2], target: [0.09, 1.145, 0.05], fovDegrees: 31.6 },
+    setOnly: { position: [1.58, 1.4, 7.7], target: [-0.37, 1.71, -1.68], fovDegrees: 33 },
+    members: [
+      { model: "persimmon-yard", positionOffset: [-0.83, 0, -2.14], rotationYRadians: 0.07 },
+      { model: "dahye", positionOffset: [-0.52, 0, 0.47], rotationYRadians: 0.55, poseId: "relaxed-stand" },
+      { model: "taekyung", positionOffset: [0.73, 0, 0.22], rotationYRadians: -0.92, poseId: "dialogue-explain" },
+    ],
+  },
+  {
+    id: "song-request", labelKo: "처음 들은 노래", labelEn: "A song for two",
+    atmosphere: "sage", scenery: "street",
+    withCast: { position: [1.42, 1.6, 5.24], target: [0.16, 1.09, 0], fovDegrees: 29.5 },
+    setOnly: { position: [1.69, 1.91, 6.23], target: [0.13, 1.41, -2.1], fovDegrees: 29 },
+    members: [
+      { model: "record-arcade", positionOffset: [0.38, 0, -2.94], rotationYRadians: -0.06 },
+      { model: "minjun", positionOffset: [-0.65, 0, 0.52], rotationYRadians: 0.64, poseId: "dialogue-explain" },
+      { model: "hwayun", positionOffset: [0.76, 0, 0.29], rotationYRadians: -0.33, poseId: "contrapposto-idle" },
+    ],
+  },
+  {
+    id: "winter-inn", labelKo: "여관의 불빛", labelEn: "Light at the inn",
+    atmosphere: "apricot", scenery: "mountains",
+    withCast: { position: [-0.82, 1.51, 4.74], target: [-0.22, 1.05, 0.08], fovDegrees: 32.3 },
+    setOnly: { position: [1.11, 1.53, 4.64], target: [-0.31, 1.45, -1.42], fovDegrees: 31 },
+    members: [
+      { model: "tavern-wall", positionOffset: [-0.32, 0, -2.34], rotationYRadians: 0.038 },
+      { model: "kyohan-ink", positionOffset: [-0.86, 0, 0.09], rotationYRadians: 0.77, poseId: "confident-crossed" },
+      { model: "chaeon-ink", positionOffset: [0.44, 0, 0.26], rotationYRadians: -0.87, poseId: "dialogue-explain" },
+    ],
+  },
+  {
+    id: "terrace-secret", labelKo: "등꽃 아래 약속", labelEn: "Under the wisteria",
+    atmosphere: "lilac", scenery: "mountains",
+    withCast: { position: [-0.76, 0.99, 5.81], target: [-0.03, 1.247, 0.1], fovDegrees: 31 },
+    setOnly: { position: [0.51, 1.56, 7.62], target: [0.15, 1.92, -1.28], fovDegrees: 30 },
+    members: [
+      { model: "gilded-balcony", positionOffset: [0.13, 0, -1.42], rotationYRadians: -0.037 },
+      { model: "taekyung", positionOffset: [-0.74, 0, 0.37], rotationYRadians: 0.59, poseId: "relaxed-stand" },
+      { model: "dahye", positionOffset: [0.64, 0, 0.3], rotationYRadians: -0.53, poseId: "relaxed-stand" },
+    ],
+  },
+  {
+    id: "platform-farewell", labelKo: "마지막 배웅", labelEn: "One last goodbye",
+    atmosphere: "apricot", scenery: "street",
+    withCast: { position: [0.16, 1.18, 5.62], target: [0.08, 1.265, 0.06], fovDegrees: 32 },
+    setOnly: { position: [2.07, 2.33, 8.17], target: [0.29, 2.26, -3.38], fovDegrees: 32 },
+    members: [
+      { model: "station-rain", positionOffset: [0.42, 0, -4.18], rotationYRadians: -0.093 },
+      { model: "yeonhwa", positionOffset: [-0.72, 0, 0.41], rotationYRadians: 0.78, poseId: "dialogue-explain" },
+      { model: "wonjae", positionOffset: [0.79, 0, 0.22], rotationYRadians: -0.82, poseId: "relaxed-stand" },
+    ],
+  },
+  {
+    id: "rooftop-talk", labelKo: "옥상에서 잠깐", labelEn: "A moment on the roof",
+    atmosphere: "mist", scenery: "skyline",
+    withCast: { position: [-0.43, 1.4, 4.91], target: [0.02, 1.025, 0.16], fovDegrees: 31 },
+    setOnly: { position: [1.46, 1.56, 5.54], target: [-0.51, 1.38, -1.7], fovDegrees: 31 },
+    members: [
+      { model: "roof-tower", positionOffset: [-0.82, 0, -2.63], rotationYRadians: 0.085 },
+      { model: "harim", positionOffset: [-0.72, 0, 0.4], rotationYRadians: 0.67, poseId: "dialogue-explain" },
+      { model: "hyeonju", positionOffset: [0.69, 0, 0.22], rotationYRadians: -0.66, poseId: "confident-crossed" },
+    ],
+  },
+  {
+    id: "window-call", labelKo: "아침 창가에서", labelEn: "By the morning window",
+    atmosphere: "linen", scenery: "room",
+    withCast: { position: [0.38, 1.48, 4.53], target: [-0.09, 1.024, 0.24], fovDegrees: 31 },
+    setOnly: { position: [-0.72, 1.59, 4.26], target: [0, 1.33, -0.57], fovDegrees: 30 },
+    members: [
+      { model: "cloud-balcony", positionOffset: [-0.04, 0, -0.75], rotationYRadians: -0.08 },
+      { model: "sian", positionOffset: [-0.21, 0, 0.25], rotationYRadians: 0.46, poseId: "contrapposto-idle" },
+    ],
+  },
+  {
+    id: "night-duty", labelKo: "회진이 끝나고", labelEn: "After rounds",
+    atmosphere: "mist", scenery: "room",
+    withCast: { position: [1.19, 1.46, 4.87], target: [0.03, 1.048, 0.05], fovDegrees: 31.9 },
+    setOnly: { position: [-1.64, 1.5, 5.69], target: [0.07, 1.35, -1], fovDegrees: 31 },
+    members: [
+      { model: "medical-corridor", positionOffset: [0, 0, -1.16], rotationYRadians: -0.13 },
+      { model: "hyeonju", positionOffset: [-0.66, 0, 0.21], rotationYRadians: 0.38, poseId: "walk-forward" },
+      { model: "minjun", positionOffset: [0.63, 0, 0.37], rotationYRadians: -0.62, poseId: "dialogue-explain" },
+    ],
+  },
+  {
+    id: "school-gate", labelKo: "종이 울린 뒤", labelEn: "After the bell",
+    atmosphere: "apricot", scenery: "street",
+    withCast: { position: [0.25, 1.27, 5.97], target: [0.03, 1.26, 0.2], fovDegrees: 30.5 },
+    setOnly: { position: [-1.2, 1.51, 8.2], target: [0, 1.53, -1.55], fovDegrees: 28 },
+    members: [
+      { model: "evening-school", positionOffset: [-0.01, 0, -1.83], rotationYRadians: 0.022 },
+      { model: "haeri", positionOffset: [-0.74, 0, 0.52], rotationYRadians: 0.27, poseId: "walk-forward" },
+      { model: "harim", positionOffset: [0.68, 0, 0.24], rotationYRadians: -0.57, poseId: "relaxed-stand" },
+    ],
+  },
+  {
+    id: "alley-return", labelKo: "집으로 가는 길", labelEn: "The way home",
+    atmosphere: "lilac", scenery: "street",
+    withCast: { position: [-0.97, 0.92, 5.4], target: [0.14, 1.25, 0.02], fovDegrees: 31.5 },
+    setOnly: { position: [1.75, 1.52, 7.83], target: [0.19, 2.41, -2.11], fovDegrees: 32 },
+    members: [
+      { model: "night-walk", positionOffset: [0.37, 0, -2.27], rotationYRadians: -0.11 },
+      { model: "hyeon", positionOffset: [-0.68, 0, 0.26], rotationYRadians: 0.22, poseId: "walk-forward" },
+      { model: "sian", positionOffset: [0.62, 0, 0.51], rotationYRadians: -0.67, poseId: "relaxed-stand" },
+    ],
+  },
+  {
+    id: "used-books", labelKo: "서점 앞의 우연", labelEn: "A chance encounter",
+    atmosphere: "apricot", scenery: "street",
+    withCast: { position: [0.57, 1.5, 4.9], target: [0, 1.054, 0.3], fovDegrees: 31.4 },
+    setOnly: { position: [-1.23, 1.7, 5.93], target: [-0.08, 1.46, -1.43], fovDegrees: 31.4 },
+    members: [
+      { model: "sunset-books", positionOffset: [-0.18, 0, -1.99], rotationYRadians: 0.088 },
+      { model: "yugyeom", positionOffset: [-0.76, 0, 0.38], rotationYRadians: 0.79, poseId: "dialogue-explain" },
+      { model: "seoha", positionOffset: [0.56, 0, 0.24], rotationYRadians: -0.72, poseId: "relaxed-stand" },
     ],
   },
 ];

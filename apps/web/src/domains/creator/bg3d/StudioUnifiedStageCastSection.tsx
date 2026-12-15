@@ -18,7 +18,8 @@ import {
 } from "./studio-stage-character-controls";
 import { STUDIO_STAGE_PROP_GRIP_PRESETS, buildStagePropGripJointOverrides } from "./studio-stage-continuity";
 import { StudioStageHandControls } from "./StudioStageHandControls";
-import type { UnifiedSceneGraphNode } from "./studio-unified-scene-graph-controller";
+import { isStageHandProp, type UnifiedSceneGraphNode } from "./studio-unified-scene-graph-controller";
+import { StudioStageHandProp } from "./StudioStageHandProp";
 import { StudioSafeRouterLink } from "../studio-3d-ui/StudioSafeRouterLink";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
@@ -482,11 +483,19 @@ export function StudioUnifiedStageCastSection({
                     <div className="space-y-2 border-t border-line pt-2">
                       <p className="text-xs leading-relaxed text-fg-2 [word-break:keep-all]">
                         {socketProps.length
-                          ? bt("이 인물에 맞춰 놓을 소품을 고르세요. 위치는 저장되고 연결은 지금 편집하는 동안 유지돼요.",
-                            "Choose a prop to place by this character. Its position is saved. The link lasts for this editing session.")
+                          ? socketProps.some(prop => isStageHandProp(prop.meshyAssetId))
+                            ? bt("휴대폰과 컵은 손을 고르면 팔과 소품이 함께 움직여요. 포즈를 바꾼 뒤에는 다시 맞춰 주세요.",
+                              "Choose a hand to pose the arm and place the phone or cup. Reapply after changing poses.")
+                            : bt("소품의 위치는 저장되고 연결은 지금 편집하는 동안 유지돼요.",
+                              "The position is saved. The link lasts for this editing session.")
                           : bt("배경에서 휴대폰이나 가방을 추가하면 여기에 표시돼요.", "Add a phone or bag in the scene to see it here.")}
                       </p>
                       {socketProps.map(prop => {
+                        if (prop.meshyAssetId && isStageHandProp(prop.meshyAssetId)) return (
+                          <StudioStageHandProp key={selectedCustomModel.id + ":" + prop.id} h={h}
+                            actorId={selectedCustomModel.id} propId={prop.id} assetId={prop.meshyAssetId}
+                            label={prop.label} busy={busy} />
+                        );
                         const linked = prop.socketBinding?.actorId === selectedCustomModel.id;
                         return (
                           <button

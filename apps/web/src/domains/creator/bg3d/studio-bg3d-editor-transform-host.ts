@@ -5,6 +5,7 @@
 // (탭 전환 등 커밋된 상태 변경이 화면에 반영되지 않음).
 import { updateStudioBg3dModelMaterial, type StudioBg3dModelMaterialUpdate } from "./studio-bg3d-model-material-edit";
 import { commitStageHighFive, type StageHighFiveRequest } from "./studio-stage-high-five";
+import { commitStageHandProp, type StageHandPropRequest } from "./studio-stage-hand-prop";
 import { readStudioBg3dEditorBindings } from "./studio-bg3d-editor-bindings";
 import * as R from "./studio-bg3d-editor-runtime-bindings";
 import { useStudioBg3dOutputObjectRegistry } from "./useStudioBg3dOutputObjectRegistry";
@@ -193,6 +194,7 @@ export function attachStudioBg3dEditorTransformHost(h: Record<string, any>) {
       || h.deletingModelId || h.immersiveSceneActive),
   });
   h.commitStageHighFive = (request: StageHighFiveRequest) => canEditRig() && commitStageHighFive(handEditContext(), request);
+  h.commitStageHandProp = (request: StageHandPropRequest) => canEditRig() && commitStageHandProp(handEditContext(), request);
   h.updateCustomModelPose = (id: string, update: CustomModelPoseUpdateInput) => {
     if (!canEditRig()) return false;
     const live = physicsRuntimeSourceRef.current;

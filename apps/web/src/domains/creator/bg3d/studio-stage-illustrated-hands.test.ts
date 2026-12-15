@@ -8,6 +8,8 @@ import { placeStudioBg3dImportedModel } from "./studio-bg3d-import-placement";
 import { loadStageActor, reopenStageActors } from "./studio-stage-actor.test-fixture";
 import { readStageHand, stageHandRig } from "./studio-stage-hand-values";
 import { buildStageHandFingerJointOverrides, STUDIO_STAGE_HAND_POSE_PRESETS } from "./studio-stage-proportion-ik-rig";
+import { buildStagePoseJointOverrides, resolveStageHumanoidJointMap, STUDIO_STAGE_ACTING_POSE_PRESETS } from "./studio-stage-pose-presets";
+import { portraitPose } from "./studio-stage-portrait-pose";
 import { WEBTOON_STAGE_CAST } from "./studio-stage-webtoon-scenes";
 
 describe.each(["desktop", "mobile"] as const)("일러스트 인물의 양손 · %s", profile => {
@@ -15,6 +17,19 @@ describe.each(["desktop", "mobile"] as const)("일러스트 인물의 양손 · 
     const { root } = await loadStageActor(name, profile);
     const initial = collectStudioBg3dThreeJoints(root);
     expect(initial).toHaveLength(65);
+    if (initial.some(joint => joint.name === "TS_PortraitCrown")) {
+      const slots = resolveStageHumanoidJointMap(initial);
+      const contacts = initial.filter(joint => joint.lapContact);
+      expect(contacts.map(joint => joint.key).sort()).toEqual([slots.get("leftHand")?.key, slots.get("rightHand")?.key].sort());
+      for (const preset of STUDIO_STAGE_ACTING_POSE_PRESETS) {
+        const turns = portraitPose(initial, slots, preset);
+        if (!turns) throw new Error(name + "의 연기 자세를 만들 수 없습니다. " + preset.id);
+        expect(turns).toHaveLength(17);
+        expect(new Set(turns.map(joint => joint.jointKey)).size).toBe(turns.length);
+        expect(turns.every(turn => Math.abs(Math.hypot(...turn.rotation) - 1) < 1e-8)).toBe(true);
+        expect(buildStagePoseJointOverrides(initial, preset)).toEqual(turns);
+      }
+    }
     const figure = new Group();
     figure.position.set(-3, 0.4, -0.2);
     figure.rotation.set(-0.2, 0.41, 0);
@@ -90,4 +105,25 @@ it.each(WEBTOON_STAGE_CAST)("%s의 앉은 자세와 손가락 조절을 원고�
   expect(restored.pose?.joints.every(turn => turn.rotationOffset[3] >= 0)).toBe(true);
   reopenStageActors([restored], [entry]);
   expect(applyBgCustomModelPoseUpdate(seated, { joints: [...flipped, flipped[0]] })).toBe(seated);
+});
+
+it("앉을 때의 손 보정은 내장 골격의 손목에서만 범위와 형태를 확인해 읽는다", async () => {
+  const { root } = await loadStageActor("dahye", "mobile");
+  const wrist = root.getObjectByName("mixamorigLeftHand") ?? root.getObjectByName("mixamorig:LeftHand");
+  const crown = root.getObjectByName("TS_PortraitCrown");
+  if (!wrist || !crown) throw new Error("손목과 머리 기준점이 필요합니다.");
+  const contact = () => collectStudioBg3dThreeJoints(root).find(joint => joint.name === wrist.name)?.lapContact;
+  const fixture = [0.32, 2, 1];
+  wrist.userData.toonstudioLapContact = fixture;
+  const saved = contact();
+  fixture[0] = 0.45;
+  expect(saved).toEqual([0.32, 2, 1]);
+  for (const invalid of [null, "0.4", [0.2, 3], [0.3, 1, 2, 3], [0.71, 0, 0], [0, 0, 0],
+    [0.3, 0, -41], [0.33, 41, 0], [0.3, NaN, 0], [0.4, 0, "5"]]) {
+    wrist.userData.toonstudioLapContact = invalid;
+    expect(contact()).toBeUndefined();
+  }
+  wrist.userData.toonstudioLapContact = fixture;
+  crown.name = "외부 기준점";
+  expect(contact()).toBeUndefined();
 });

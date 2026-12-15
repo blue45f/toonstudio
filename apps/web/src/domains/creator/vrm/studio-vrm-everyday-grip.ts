@@ -1,6 +1,7 @@
 import { Matrix4, Quaternion, Vector3 } from "three";
 
 import { fitBookCoverToHand } from "./studio-vrm-book-cover-grip";
+import { fitPhoneToHand } from "./studio-vrm-phone-grip";
 import { microphoneGripSocket } from "./studio-vrm-microphone-grip";
 
 import type { VrmPropHandSocket, VrmPropRigMetrics } from "./studio-vrm-prop-rig";
@@ -62,7 +63,8 @@ export function measuredPropGripSocket(
   if (propId === "mic") return microphoneGripSocket(propId, anchor, hand, metrics, scale);
   const mug = propId === "mug" && anchor.id === "handle-grip";
   const book = propId === "book" && anchor.id === "cover-grip";
-  if (!hand || (!mug && !book)) return null;
+  const phone = propId === "smartphone" && anchor.id === "primary" && autoFit;
+  if (!hand || (!mug && !book && !phone)) return null;
   const socket = metrics.handSockets[hand];
   if (socket.source !== "measured") return null;
 
@@ -77,7 +79,9 @@ export function measuredPropGripSocket(
   const z = new Vector3();
   const offset = new Vector3();
 
-  if (mug) {
+  if (phone) {
+    if (!fitPhoneToHand(hand, metrics, anchor, scale, palmLength, offset, x, y, z)) return null;
+  } else if (mug) {
     // 컵 입구는 손목 쪽, 컵 몸통은 검지 쪽에 두고 손잡이만 중지 안쪽으로 끼운다.
     const opening = autoFit ? mugHandleOpening(hand, metrics, palmLength) : null;
     if (opening) {

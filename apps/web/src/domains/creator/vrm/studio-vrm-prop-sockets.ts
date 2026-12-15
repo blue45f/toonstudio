@@ -8,6 +8,8 @@ export interface VrmPropHandSocket {
   rotationQuaternion: Quat4;
   rotationDeg: Vec3;
   source: PropMetricSource;
+  /** 손목에서 중지 첫 관절까지의 길이에 대한 손바닥 안쪽 피부 깊이. */
+  palmDepth?: number;
 }
 
 /** head bone 로컬 공간의 얼굴/눈 착용 소켓(선글라스·마스크 등). */
