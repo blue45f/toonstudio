@@ -374,9 +374,15 @@ fn b64val(b: u8) -> Option<u8> {
     }
 }
 pub fn random_bytes(len: usize) -> std::io::Result<Vec<u8>> {
-    let mut buf = vec![0_u8; len];
-    let mut file = File::open("/dev/urandom")?;
-    file.read_exact(&mut buf)?;
+    let mut buf = Vec::with_capacity(len);
+    let file = File::open("/dev/urandom")?;
+    file.take(len as u64).read_to_end(&mut buf)?;
+    if buf.len() != len {
+        return Err(std::io::Error::new(
+            std::io::ErrorKind::UnexpectedEof,
+            "short read from /dev/urandom",
+        ));
+    }
     Ok(buf)
 }
 
