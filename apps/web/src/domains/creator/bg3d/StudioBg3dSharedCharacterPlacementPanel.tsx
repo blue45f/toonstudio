@@ -124,11 +124,54 @@ export function StudioBg3dSharedCharacterPlacementPanel({
 }: StudioBg3dSharedCharacterPlacementPanelProps) {
   const t = useT();
   const [notice, setNotice] = useState<PlacementNotice | null>(null);
-  const selected = characters.find(({ elementId }) => elementId === selectedElementId)
-    ?? characters[0]
-    ?? null;
+  if (!characters.length) return null;
+  const selected = characters.find(({ elementId }) => elementId === selectedElementId);
+  const characterList = (
+    <div className="flex snap-x gap-2 overflow-x-auto pb-2" role="list" aria-label="공유 캐릭터 목록">
+      {characters.map((character) => {
+        const active = character.elementId === selectedElementId;
+        const status = statuses[character.runtimeKey];
+        const characterTransform = studioShared3dCharacterWorldTransform(
+          character.scene,
+          character.stageTransform,
+        );
+        return (
+          <div key={character.elementId} role="listitem" className="min-w-[9.5rem] snap-start">
+            <button
+              type="button"
+              aria-label={`${character.label} · ${statusCopy(status)}`}
+              aria-pressed={active}
+              disabled={disabled}
+              className={cn(
+                "min-h-11 w-full rounded-lg border px-2.5 py-2 text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45",
+                active
+                  ? "border-accent/60 bg-accent-soft text-accent"
+                  : "border-line bg-card text-fg-2 hover:bg-raised",
+              )}
+              onClick={() => {
+                setNotice(null);
+                onSelect(character.elementId);
+              }}
+            >
+              <span className="block truncate text-xs font-bold">{character.label}</span>
+              <span className="mt-0.5 block text-xs text-fg-3">
+                {statusCopy(status)} · X {formatNumber(characterTransform.position[0])} · Z {formatNumber(characterTransform.position[2])}
+              </span>
+            </button>
+          </div>
+        );
+      })}
+    </div>
+  );
 
-  if (!selected) return null;
+  if (!selected) {
+    return (
+      <section aria-label="배경과 캐릭터 함께 배치" data-testid="studio-bg3d-shared-character-placement" className="border-b border-line pb-4">
+        <h3 className="mb-2 text-sm font-bold text-fg">배경과 캐릭터 함께 배치</h3>
+        {characterList}
+      </section>
+    );
+  }
   const world = studioShared3dCharacterWorldTransform(
     selected.scene,
     selected.stageTransform,
@@ -213,41 +256,7 @@ export function StudioBg3dSharedCharacterPlacementPanel({
         </span>
       </div>
 
-      <div className="flex snap-x gap-2 overflow-x-auto pb-2" role="list" aria-label="공유 캐릭터 목록">
-        {characters.map((character) => {
-          const active = character.elementId === selected.elementId;
-          const status = statuses[character.runtimeKey];
-          const characterTransform = studioShared3dCharacterWorldTransform(
-            character.scene,
-            character.stageTransform,
-          );
-          return (
-            <div key={character.elementId} role="listitem" className="min-w-[9.5rem] snap-start">
-              <button
-                type="button"
-                aria-label={`${character.label} · ${statusCopy(status)}`}
-                aria-pressed={active}
-                disabled={disabled}
-                className={cn(
-                  "min-h-11 w-full rounded-lg border px-2.5 py-2 text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45",
-                  active
-                    ? "border-accent/60 bg-accent-soft text-accent"
-                    : "border-line bg-card text-fg-2 hover:bg-raised",
-                )}
-                onClick={() => {
-                  setNotice(null);
-                  onSelect(character.elementId);
-                }}
-              >
-                <span className="block truncate text-xs font-bold">{character.label}</span>
-                <span className="mt-0.5 block text-xs text-fg-3">
-                  {statusCopy(status)} · X {formatNumber(characterTransform.position[0])} · Z {formatNumber(characterTransform.position[2])}
-                </span>
-              </button>
-            </div>
-          );
-        })}
-      </div>
+      {characterList}
 
       <div className="mt-2 rounded-lg border border-line bg-raised/55 p-3">
         <div className="mb-3 flex items-center justify-between gap-3">

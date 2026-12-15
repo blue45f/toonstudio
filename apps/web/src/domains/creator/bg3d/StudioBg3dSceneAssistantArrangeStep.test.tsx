@@ -138,6 +138,37 @@ describe("장면 도우미에서 캐릭터 배치", () => {
     expect(screen.queryByTestId("stage-grip-tools")).toBeNull();
   });
 
+  it.each([1, 2])("원고 인물 %i명만 있는 목록에서도 선택을 해제하고 원하는 인물을 다시 고른다", (count) => {
+    const { characters } = createStudioShared3dSceneSession([
+      { elementId: "lead", label: "루미", scene: createStudioVrmSceneDocument() },
+      { elementId: "partner", label: "지후", scene: createStudioVrmSceneDocument() },
+    ].slice(0, count));
+    const chosen = characters[count - 1];
+    if (!chosen) throw new Error("목록에 표시할 원고 인물이 필요합니다.");
+    const choose = vi.fn(), clear = vi.fn();
+    const view = (active: boolean, busy = false) => <SceneAssistantArrangeStep h={arrangeHost({
+      sharedCharacters: characters, selectedIds: new Set<string>(), setSelectedIds: clear,
+      setSelectedSharedCharacterElementId: choose, effectiveSelectedSharedCharacter: active ? chosen : null,
+      effectiveSelectedSharedCharacterElementId: active ? chosen.elementId : null,
+    })} selectedCount={0} objectCount={count} placementActive={false} busy={busy} onReturnToChoose={vi.fn()} />;
+    const { rerender } = render(view(true, true));
+    const clearButton = () => screen.getByRole("button", { name: "선택 해제" });
+    fireEvent.click(clearButton());
+    expect(choose).not.toHaveBeenCalled();
+    expect(clear).not.toHaveBeenCalled();
+    rerender(view(true));
+    const picker = screen.getByRole("combobox", { name: "장면에서 편집할 물체" });
+    expect(picker).toHaveProperty("value", "linked:" + chosen.elementId);
+    fireEvent.click(clearButton());
+    expect(choose).toHaveBeenCalledWith(null);
+    expect(clear).toHaveBeenCalledWith(new Set());
+    rerender(view(false));
+    expect(picker).toHaveProperty("value", "");
+    expect(screen.queryByRole("button", { name: "선택 해제" })).toBeNull();
+    fireEvent.change(picker, { target: { value: "linked:" + chosen.elementId } });
+    expect(choose).toHaveBeenLastCalledWith(chosen.elementId);
+  });
+
   it("원고 인물을 물체 목록에서 고르고 연결 상태를 확인한 뒤 한 축만 움직인다", () => {
     const { characters } = createStudioShared3dSceneSession([
       { elementId: "lead", label: "루미", scene: createStudioVrmSceneDocument() },

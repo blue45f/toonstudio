@@ -57,6 +57,7 @@ export function useStudioBg3dEditorState(props: Record<string, any>) {
     initialDocument: canonicalSceneDocument(initialScene) ?? DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT,
   });
   const { sharedSceneSession, frozenCut } = useStudioBg3dCutVrmSession(sceneBaseDocument, liveSharedSceneSession, cutDocumentKey, cutTeamDocument, cutWorkId, cutWorkResources);
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const {
     commitSharedCharacterTransform,
     commitStageFormation,
@@ -93,6 +94,7 @@ export function useStudioBg3dEditorState(props: Record<string, any>) {
     operation,
     sceneSession: sharedSceneSession, frozenCut,
     stageResolution: sharedStageResolution,
+    selectedObjectIds: selectedIds,
   }, change => h.recordSharedPlacementHistory?.(change) === true);
   const sharedCharacterCaptureAuthorityDraft = studioBg3dCaptureCharacterAuthorityDraft(
     includeSharedCharactersInCapture, sharedCharacters, sharedCharacterCaptureReadiness, sharedCharacterStatuses,
@@ -106,7 +108,6 @@ export function useStudioBg3dEditorState(props: Record<string, any>) {
   const sharedCharacterCaptureAuthorityRevisionRef = useRef(0);
   const sharedCharacterCaptureStatusFenceRef = useRef(sharedCharacterStatuses);
 
-  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [transformMode, setTransformMode] = useState<TransformModeId>("translate");
   /** Null keeps mode defaults; an explicit transform space is view-only and tool-stable. */
   const [transformSpaceOverride, setTransformSpaceOverride] =
