@@ -220,4 +220,38 @@ describe("Cloudflare static large asset preparation", () => {
       originalBytes,
     );
   });
+
+  it("uses TOONSTUDIO_SIDECAR_CACHE_DIR when configured and reuses cached sidecars", async () => {
+    const distA = temporaryDist();
+    const distB = temporaryDist();
+    const envCacheDir = temporaryDist();
+    const relativePath = "assets/opencascade.wasm-envcache.wasm";
+    const originalBytes = CLOUDFLARE_STATIC_MAX_FILE_BYTES + 1;
+    sparseFile(join(distA, relativePath), originalBytes);
+    sparseFile(join(distB, relativePath), originalBytes);
+
+    const previous = process.env.TOONSTUDIO_SIDECAR_CACHE_DIR;
+    process.env.TOONSTUDIO_SIDECAR_CACHE_DIR = envCacheDir;
+    try {
+      await prepareCloudflareStaticAssets(distA, { concurrency: 2 });
+      const cachedFiles = readdirSync(envCacheDir).sort();
+      expect(cachedFiles).toHaveLength(2);
+      expect(cachedFiles.some((name) => name.endsWith(".br.q9"))).toBe(true);
+      expect(cachedFiles.some((name) => name.endsWith(".gzip.q9"))).toBe(true);
+
+      await prepareCloudflareStaticAssets(distB, { concurrency: 2 });
+      expect(readFileSync(join(distB, `${relativePath}.br`))).toEqual(
+        readFileSync(join(distA, `${relativePath}.br`)),
+      );
+      expect(readFileSync(join(distB, `${relativePath}.gz`))).toEqual(
+        readFileSync(join(distA, `${relativePath}.gz`)),
+      );
+    } finally {
+      if (previous === undefined) {
+        delete process.env.TOONSTUDIO_SIDECAR_CACHE_DIR;
+      } else {
+        process.env.TOONSTUDIO_SIDECAR_CACHE_DIR = previous;
+      }
+    }
+  });
 });

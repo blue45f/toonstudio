@@ -15,7 +15,7 @@ import {
   statSync,
   writeFileSync,
 } from "node:fs";
-import { availableParallelism } from "node:os";
+import { availableParallelism, homedir } from "node:os";
 import { relative, resolve, sep } from "node:path";
 import { pipeline } from "node:stream/promises";
 import { fileURLToPath } from "node:url";
@@ -68,6 +68,16 @@ async function fileSha256(path: string): Promise<string> {
 function resolveDefaultSidecarCacheDir(distDirectory: string): string | null {
   if (process.env.TOONSTUDIO_SIDECAR_CACHE === "0" || process.argv.includes("--no-cache")) {
     return null;
+  }
+  const configuredDir = process.env.TOONSTUDIO_SIDECAR_CACHE_DIR?.trim();
+  if (configuredDir) {
+    if (configuredDir === "~") {
+      return homedir();
+    }
+    if (configuredDir.startsWith("~/")) {
+      return resolve(homedir(), configuredDir.slice(2));
+    }
+    return resolve(configuredDir);
   }
   const rel = relative(process.cwd(), resolve(distDirectory));
   if (rel.startsWith("..")) return null;
