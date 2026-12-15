@@ -1,6 +1,6 @@
 name: Studio assisted production
 
-# 필수 CI의 typecheck와 병렬 실행되며 core가 두 성공을 함께 요구한다. 이 재사용 lane은 같은 github.sha의 실제 UI만 검증한다.
+# 필수 CI의 typecheck와 병렬 실행되며 core가 두 성공을 함께 요구한다. 이 재사용 lane은 같은 github.sha의 실제 UI 46사례를 4개 러너에 분산 검증한다.
 # 수동 실행도 브라우저 증거만 남긴다. 전체 타입 성공·배포·PR 상태 변경을 주장하지 않는다.
 on:
   workflow_call:
@@ -14,14 +14,18 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  verify:
-    name: 46 assisted-production browser cases
+  shard:
+    name: 46 assisted-production browser cases (shard ${{ matrix.shard }}/4)
     runs-on: ubuntu-24.04
-    timeout-minutes: 170
+    timeout-minutes: 70
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
     env:
       CI: "1"
       ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
-      NODE_OPTIONS: --max-old-space-size=6144
+      NODE_OPTIONS: --max-old-space-size=4096
     steps:
       - name: 검사 증거 임시 경로 준비
         shell: bash
@@ -50,6 +54,7 @@ jobs:
           ASSISTED_EXPECTED_HEAD: ${{ github.sha }}
           ASSISTED_PR_HEAD: ${{ github.event.pull_request.head.sha }}
           ASSISTED_PR_BASE: ${{ github.event.pull_request.base.sha }}
+          ASSISTED_SHARD: ${{ matrix.shard }}
         run: |
           set -euo pipefail
           mkdir -p "$ASSISTED_EVIDENCE_DIR"
@@ -61,7 +66,9 @@ jobs:
           import { join } from 'node:path';
           const git = (...args) => execFileSync('git', args, { encoding: 'utf8' }).trim();
           const expected = process.env.ASSISTED_EXPECTED_HEAD;
+          const shard = Number(process.env.ASSISTED_SHARD);
           assert.match(expected ?? '', /^[0-9a-f]{40}$/u);
+          assert.ok(Number.isInteger(shard) && shard >= 1 && shard <= 4, '유효하지 않은 샤드 번호입니다.');
           const head = git('rev-parse', 'HEAD');
           assert.equal(head, expected, '요청한 HEAD와 체크아웃이 다릅니다.');
           assert.equal(git('status', '--porcelain', '--untracked-files=no'), '', '추적 소스가 변경됐습니다.');
@@ -86,13 +93,13 @@ jobs:
             'package.json', 'pnpm-lock.yaml',
           ];
           const sha256 = Object.fromEntries(files.map(file => [file, createHash('sha256').update(readFileSync(file)).digest('hex')]));
-          const evidence = { head, expectedHead: expected, event: process.env.GITHUB_EVENT_NAME,
+          const evidence = { head, expectedHead: expected, shard, event: process.env.GITHUB_EVENT_NAME,
             pullRequestHead: process.env.ASSISTED_PR_HEAD || null, pullRequestBase: process.env.ASSISTED_PR_BASE || null,
             runId: process.env.GITHUB_RUN_ID, runAttempt: process.env.GITHUB_RUN_ATTEMPT,
             scope: 'browser-only', fullTypeProof: false, node: process.version, sha256 };
           writeFileSync(join(process.env.ASSISTED_EVIDENCE_DIR, 'checkout.json'), JSON.stringify(evidence, null, 2) + '\n');
           appendFileSync(process.env.GITHUB_ENV, `ASSISTED_CHECKOUT_HEAD=${head}\nASSISTED_EVIDENCE_DIR=${process.env.ASSISTED_EVIDENCE_DIR}\n`);
-          console.log(JSON.stringify({ head, expectedHead: expected, scope: 'browser-only' }));
+          console.log(JSON.stringify({ head, expectedHead: expected, shard, scope: 'browser-only' }));
           NODE
       - name: 잠금 파일대로 의존성 준비
         shell: bash
@@ -124,14 +131,14 @@ jobs:
           set -euo pipefail
           pnpm exec playwright install --with-deps chromium 2>&1 | tee "$ASSISTED_EVIDENCE_DIR/browser-install.log"
       - name: Save Playwright Chromium cache on main
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.playwright-cache.outputs.cache-hit != 'true'
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && matrix.shard == 1 && steps.playwright-cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: ~/.cache/ms-playwright
           key: ${{ runner.os }}-${{ runner.arch }}-playwright-${{ hashFiles('pnpm-lock.yaml') }}
       - name: 실제 데스크톱·터치 제작 UI 46사례
         id: browser
-        timeout-minutes: 150
+        timeout-minutes: 55
         shell: bash
         env:
           PLAYWRIGHT_CHANNEL: ""
@@ -155,19 +162,92 @@ jobs:
             e2e/studio-clean-pen-image.spec.ts \
             e2e/studio-mapped-humanoid-import.spec.ts \
             e2e/studio-normal-cel-shading.spec.ts \
-            --workers=3 --retries=0 --reporter=list,json --trace=retain-on-failure \
+            --shard=${{ matrix.shard }}/4 --workers=1 --retries=0 --reporter=list,json --trace=retain-on-failure \
             --output="$ASSISTED_EVIDENCE_DIR/test-results" \
             2>&1 | tee "$ASSISTED_EVIDENCE_DIR/playwright.log"
-      - name: 정확한 46사례·재시도·누락·실패 검사
-        if: ${{ always() && steps.browser.outcome != 'skipped' }}
+      - name: 성공·실패 보고서와 최종 소스 상태 보존
+        if: ${{ always() }}
         shell: bash
+        env:
+          ASSISTED_EVIDENCE_DIR: ${{ runner.temp }}/studio-assisted-production
+          ASSISTED_BROWSER_OUTCOME: ${{ steps.browser.outcome }}
+          ASSISTED_SHARD: ${{ matrix.shard }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$ASSISTED_EVIDENCE_DIR"
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';
+          import { execFileSync } from 'node:child_process';
+          import { writeFileSync } from 'node:fs';
+          import { join } from 'node:path';
+          const dir = process.env.ASSISTED_EVIDENCE_DIR;
+          const git = (...args) => execFileSync('git', args, { encoding: 'utf8' }).trim();
+          const head = git('rev-parse', 'HEAD');
+          const status = git('status', '--porcelain', '--untracked-files=no');
+          const stable = head === process.env.ASSISTED_CHECKOUT_HEAD && status === '';
+          writeFileSync(join(dir, 'final-state.json'), JSON.stringify({
+            head, expectedHead: process.env.ASSISTED_CHECKOUT_HEAD ?? null,
+            shard: Number(process.env.ASSISTED_SHARD),
+            scope: 'browser-only', fullTypeProof: false, sourceStable: stable, trackedChanges: status,
+            browser: process.env.ASSISTED_BROWSER_OUTCOME,
+          }, null, 2) + '\n');
+          assert.equal(stable, true, '검사 중 체크아웃 또는 추적 소스가 바뀌었습니다.');
+          NODE
+      - name: 샤드 검사 증거 업로드
+        if: ${{ always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: studio-assisted-production-shard-${{ matrix.shard }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/studio-assisted-production/
+          if-no-files-found: warn
+          retention-days: 7
+
+  verify:
+    name: Verify all 46 assisted-production cases
+    needs: [shard]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      CI: "1"
+    steps:
+      - name: 검사 증거 임시 경로 준비
+        shell: bash
+        run: |
+          set -euo pipefail
+          evidence_dir="${RUNNER_TEMP:?실행기 임시 경로가 없습니다.}/studio-assisted-production"
+          : "${GITHUB_ENV:?GitHub 환경변수 파일이 없습니다.}"
+          mkdir -p "$evidence_dir/shards"
+          printf 'ASSISTED_EVIDENCE_DIR=%s\n' "$evidence_dir" >> "$GITHUB_ENV"
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 24
+      - name: 샤드 검사 증거 내려받기
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          pattern: studio-assisted-production-shard-*-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/studio-assisted-production/shards
+          merge-multiple: false
+      - name: 정확한 46사례·재시도·누락·실패 검사
+        shell: bash
+        env:
+          ASSISTED_EVIDENCE_DIR: ${{ runner.temp }}/studio-assisted-production
+          ASSISTED_CHECKOUT_HEAD: ${{ github.sha }}
+          ASSISTED_RUN_ID: ${{ github.run_id }}
+          ASSISTED_RUN_ATTEMPT: ${{ github.run_attempt }}
+          ASSISTED_SHARD_RESULT: ${{ needs.shard.result }}
         run: |
           set -euo pipefail
           node --input-type=module <<'NODE'
           import assert from 'node:assert/strict';
           import { readFileSync, writeFileSync } from 'node:fs';
           import { basename, join } from 'node:path';
-          const report = JSON.parse(readFileSync(join(process.env.ASSISTED_EVIDENCE_DIR, 'playwright.json'), 'utf8'));
+          const evidenceDir = process.env.ASSISTED_EVIDENCE_DIR;
+          const shardsDir = join(evidenceDir, 'shards');
+          const expectedHead = process.env.ASSISTED_CHECKOUT_HEAD;
+          const runId = process.env.ASSISTED_RUN_ID;
+          const runAttempt = process.env.ASSISTED_RUN_ATTEMPT;
+          assert.match(expectedHead ?? '', /^[0-9a-f]{40}$/u);
           const expected = new Map([
             ['studio-ai-drawing-layer.spec.ts', 8],
             ['studio-auto-color-workflow.spec.ts', 2],
@@ -186,10 +266,9 @@ jobs:
             ['studio-mapped-humanoid-import.spec.ts', 2],
             ['studio-normal-cel-shading.spec.ts', 2],
           ]);
-          assert.deepEqual(report.errors, []);
-          assert.equal(report.stats?.expected, 46);
-          for (const field of ['unexpected', 'skipped', 'flaky']) assert.equal(report.stats?.[field], 0, field);
           const actual = new Map(), viewports = new Map(), ids = new Set(), totalsByViewport = { '1440': 0, '375': 0 };
+          let expectedTotal = 0;
+          let referenceSha256 = null;
           function visit(suite, parents = []) {
             const titles = [...parents, suite.title ?? ''];
             for (const spec of suite.specs ?? []) {
@@ -221,7 +300,37 @@ jobs:
             }
             for (const nested of suite.suites ?? []) visit(nested, titles);
           }
-          for (const suite of report.suites ?? []) visit(suite);
+          for (const shard of [1, 2, 3, 4]) {
+            const shardDir = join(shardsDir, `studio-assisted-production-shard-${shard}-${runId}-${runAttempt}`);
+            const checkout = JSON.parse(readFileSync(join(shardDir, 'checkout.json'), 'utf8'));
+            assert.equal(checkout.expectedHead, expectedHead);
+            assert.equal(checkout.head, expectedHead);
+            assert.equal(checkout.shard, shard);
+            assert.equal(checkout.scope, 'browser-only');
+            assert.equal(checkout.fullTypeProof, false);
+            assert.equal(checkout.runId, runId);
+            assert.equal(checkout.runAttempt, runAttempt);
+            const shaDigest = JSON.stringify(checkout.sha256);
+            if (referenceSha256 === null) referenceSha256 = shaDigest;
+            else assert.equal(shaDigest, referenceSha256, '샤드 간 검사 입력 파일이 다릅니다.');
+            const finalState = JSON.parse(readFileSync(join(shardDir, 'final-state.json'), 'utf8'));
+            assert.equal(finalState.expectedHead, expectedHead);
+            assert.equal(finalState.head, expectedHead);
+            assert.equal(finalState.shard, shard);
+            assert.equal(finalState.scope, 'browser-only');
+            assert.equal(finalState.fullTypeProof, false);
+            assert.equal(finalState.sourceStable, true);
+            assert.equal(finalState.trackedChanges, '');
+            assert.equal(finalState.browser, 'success');
+            const report = JSON.parse(readFileSync(join(shardDir, 'playwright.json'), 'utf8'));
+            assert.deepEqual(report.errors, []);
+            assert.ok(Number.isInteger(report.stats?.expected) && report.stats.expected >= 0, '샤드 통계 누락');
+            for (const field of ['unexpected', 'skipped', 'flaky']) assert.equal(report.stats?.[field], 0, field);
+            expectedTotal += report.stats.expected;
+            for (const suite of report.suites ?? []) visit(suite);
+          }
+          assert.equal(process.env.ASSISTED_SHARD_RESULT, 'success', '일부 샤드 브라우저 검증이 실패했습니다.');
+          assert.equal(expectedTotal, 46);
           assert.equal(ids.size, 46);
           assert.deepEqual(totalsByViewport, { '1440': 23, '375': 23 });
           assert.equal(actual.size, expected.size);
@@ -229,43 +338,17 @@ jobs:
             assert.equal(actual.get(file), count, file);
             for (const width of ['1440', '375']) assert.equal(viewports.get(`${file}:${width}`), count / 2);
           }
-          writeFileSync(join(process.env.ASSISTED_EVIDENCE_DIR, 'ui-verdict.json'), JSON.stringify({
-            complete: true, scope: 'browser-only', fullTypeProof: false,
-            testedHead: process.env.ASSISTED_CHECKOUT_HEAD, expected: 46, passed: 46, unexpected: 0, skipped: 0, flaky: 0,
+          writeFileSync(join(evidenceDir, 'ui-verdict.json'), JSON.stringify({
+            complete: true, scope: 'browser-only', fullTypeProof: false, shards: 4,
+            testedHead: expectedHead, expected: 46, passed: 46, unexpected: 0, skipped: 0, flaky: 0,
             retries: 0, files: Object.fromEntries(actual), viewports: Object.fromEntries(viewports), totalsByViewport,
           }, null, 2) + '\n');
-          NODE
-      - name: 성공·실패 보고서와 최종 소스 상태 보존
-        if: ${{ always() }}
-        shell: bash
-        env:
-          ASSISTED_EVIDENCE_DIR: ${{ runner.temp }}/studio-assisted-production
-          ASSISTED_BROWSER_OUTCOME: ${{ steps.browser.outcome }}
-        run: |
-          set -euo pipefail
-          mkdir -p "$ASSISTED_EVIDENCE_DIR"
-          node --input-type=module <<'NODE'
-          import assert from 'node:assert/strict';
-          import { execFileSync } from 'node:child_process';
-          import { writeFileSync } from 'node:fs';
-          import { join } from 'node:path';
-          const dir = process.env.ASSISTED_EVIDENCE_DIR;
-          const git = (...args) => execFileSync('git', args, { encoding: 'utf8' }).trim();
-          const head = git('rev-parse', 'HEAD');
-          const status = git('status', '--porcelain', '--untracked-files=no');
-          const stable = head === process.env.ASSISTED_CHECKOUT_HEAD && status === '';
-          writeFileSync(join(dir, 'final-state.json'), JSON.stringify({
-            head, expectedHead: process.env.ASSISTED_CHECKOUT_HEAD ?? null,
-            scope: 'browser-only', fullTypeProof: false, sourceStable: stable, trackedChanges: status,
-            browser: process.env.ASSISTED_BROWSER_OUTCOME,
-          }, null, 2) + '\n');
-          assert.equal(stable, true, '검사 중 체크아웃 또는 추적 소스가 바뀌었습니다.');
           NODE
       - name: 검사 증거 업로드
         if: ${{ always() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: studio-assisted-production-${{ github.run_id }}-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/studio-assisted-production/
+          path: ${{ runner.temp }}/studio-assisted-production/ui-verdict.json
           if-no-files-found: warn
           retention-days: 7
