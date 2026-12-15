@@ -114,6 +114,32 @@ describe("lens shift pipeline — saved document", () => {
     const restored = applyStudioBg3dShot(edited, "cut-lens");
     expect(restored?.camera.lensShift).toEqual([0.25, -0.35]);
   });
+
+  it("원고를 다시 연 뒤 부분 컷은 이동량을 유지하고 중앙에서 저장한 전체 컷은 실제 투영까지 되돌린다", () => {
+    const centered = captureStudioBg3dShot({
+      ...DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT,
+      camera: cameraWithShift(undefined),
+      shots: [{ id: "angle", name: "화각만", camera: { fovDegrees: 30 } }],
+    }, { id: "center", name: "정면" });
+    expect(centered?.shots?.[1].camera?.lensShift).toEqual([0, 0]);
+    expect(applyStudioBg3dShot(centered, "center")?.camera).not.toHaveProperty("lensShift");
+
+    const shifted = cameraWithShift([0.2, -0.15]);
+    const serialized = serializeStudioBg3dSceneDocument({ ...centered, camera: shifted });
+    if (!serialized) throw new Error("원고를 저장하지 못했습니다.");
+    const partial = applyStudioBg3dShot(parseStudioBg3dSceneDocument(serialized), "angle");
+    expect(partial?.camera).toMatchObject({ fovDegrees: 30, lensShift: shifted.lensShift });
+    const restored = applyStudioBg3dShot(partial, "center");
+    if (!restored) throw new Error("중앙 컷을 적용하지 못했습니다.");
+    expect(restored.camera.lensShift).toEqual([0, 0]);
+    const camera = threeCamera(shifted);
+    expect(camera.view?.enabled).toBe(true);
+    expect(applyStudioBg3dViewToThreeCamera(camera, null, restored.camera)).toBe(true);
+    expect(camera.view?.enabled).toBe(false);
+    const target = ndc(camera, restored.camera.target);
+    expect(target.x).toBeCloseTo(0, 9);
+    expect(target.y).toBeCloseTo(0, 9);
+  });
 });
 
 describe("lens shift pipeline — Three viewport", () => {
