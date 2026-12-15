@@ -471,7 +471,7 @@ describe("StudioBg3dSceneAssistantWorkspace", () => {
     const aspect = screen.getByRole("combobox", { name: "삽입 비율" });
     expect(aspect).toHaveProperty("value", "viewport");
     expect(within(aspect).getAllByRole("option").map((option) => option.textContent))
-      .toEqual(["화면 맞춤", "16:9", "4:3", "1:1", "9:16"]);
+      .toEqual(["화면 맞춤", "16:9", "4:3", "1:1", "4:5", "9:16"]);
     expect(screen.getByText(/화면 크기에 따라 삽입 비율이 달라져요/)).toBeTruthy();
     expect(screen.queryByText("현재 컷 비율에 맞춰 출력")).toBeNull();
 
