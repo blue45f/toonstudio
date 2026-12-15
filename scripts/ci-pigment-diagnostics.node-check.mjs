@@ -45,12 +45,13 @@ function timeoutMinutes(name, event, ref, shard) {
   return clauses.every((clause) => values.get(clause)) ? Number(enabled) : Number(fallback);
 }
 
-test("타입 작업 예산 8조합은 전체 타입 검사의 110분 상한을 유지한다", () => {
+test("타입 작업 예산 8조합은 병합기 30분·병렬 샤드 35분·coverage 25분 상한을 유지한다", () => {
   let count = 0;
   for (const event of ["workflow_dispatch", "pull_request", "push", "merge_group"]) {
     for (const ref of ["refs/heads/main", "refs/heads/codex/test"]) {
-      const expected = 110;
-      assert.equal(timeoutMinutes("typecheck", event, ref), expected, `${event}/${ref}`);
+      assert.equal(timeoutMinutes("typecheck", event, ref), 30, `${event}/${ref}/typecheck`);
+      assert.equal(timeoutMinutes("typecheck-web-shard", event, ref), 35, `${event}/${ref}/typecheck-web-shard`);
+      assert.equal(timeoutMinutes("typecheck-coverage", event, ref), 25, `${event}/${ref}/typecheck-coverage`);
       count += 1;
     }
   }
