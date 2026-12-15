@@ -138,15 +138,16 @@ export function StudioBg3dEditorViewport({ h, simplified = false }: { h: Record<
                 data-studio-bg3d-viewport-selected-ids={[...selectedIds].join(",")}
                 data-studio-bg3d-viewport-highlighted-ids={[...selectedIds].filter((id: string) => primitiveById.has(id) || customModelById.has(id)).join(",")}
                 inert={immersiveSceneActive || undefined}
-                style={{ ...(viewportTransparent ? STUDIO_BG3D_TRANSPARENT_CHECKERBOARD_STYLE : undefined), touchAction: "none" }}
-                className={cx("relative aspect-video h-full max-h-full min-h-0 w-auto max-w-full overflow-hidden rounded-xl border border-line/80 shadow-[inset_0_0_0_1px_oklch(1_0_0/0.04)] lg:min-h-[360px]", !viewportTransparent && "bg-card")}
+                style={viewportTransparent ? STUDIO_BG3D_TRANSPARENT_CHECKERBOARD_STYLE : undefined}
+                // Three 조작기가 포인터를 놓을 때마다 인라인 touch-action을 지우므로 이벤트를 받는 영역에 고정한다.
+                className={cx(engineRuntime.plan.status === "available" && "touch-none!", "relative aspect-video h-full max-h-full min-h-0 w-auto max-w-full overflow-hidden rounded-xl border border-line/80 shadow-[inset_0_0_0_1px_oklch(1_0_0/0.04)] lg:min-h-[360px]", !viewportTransparent && "bg-card")}
               >
                 {effectiveIsQuadView && (
                   <div className="absolute inset-0 grid grid-cols-2 grid-rows-2 divide-x divide-y divide-line/80">
-                    <div ref={viewTopRef} style={{ touchAction: "none" }} className="relative h-full w-full" />
-                    <div ref={viewPerspRef} style={{ touchAction: "none" }} className="relative h-full w-full" />
-                    <div ref={viewFrontRef} style={{ touchAction: "none" }} className="relative h-full w-full" />
-                    <div ref={viewRightRef} style={{ touchAction: "none" }} className="relative h-full w-full" />
+                    <div ref={viewTopRef} className="relative h-full w-full touch-none!" />
+                    <div ref={viewPerspRef} className="relative h-full w-full touch-none!" />
+                    <div ref={viewFrontRef} className="relative h-full w-full touch-none!" />
+                    <div ref={viewRightRef} className="relative h-full w-full touch-none!" />
                   </div>
                 )}
                 {engineRuntime.phase === "probing" || isStudioBg3dCanvasFactoryPending(engineRuntime) ? (
@@ -288,7 +289,7 @@ export function StudioBg3dEditorViewport({ h, simplified = false }: { h: Record<
                     {!immersiveSceneActive ? (
                       <Fragment>
                         <CaptureBridge onCaptureUpdate={onCaptureUpdate} />
-                        <BgViewportController onReady={h.dollyZoom?.onViewportReady ?? handleViewportReady} viewportElementRef={mainViewTrackRef} />{h.cameraNavigation ? <StudioBg3dCameraNavigationBridge navigation={h.cameraNavigation} frameLocked={cameraFrameLocked} /> : null}
+                        <BgViewportController onReady={h.dollyZoom?.onViewportReady ?? handleViewportReady} viewportElementRef={mainViewTrackRef} />{h.cameraNavigation ? <StudioBg3dCameraNavigationBridge navigation={h.cameraNavigation} frameLocked={cameraFrameLocked} simplified={simplified} /> : null}
                       </Fragment>
                     ) : null}
                     {mainScenePresentationNode}

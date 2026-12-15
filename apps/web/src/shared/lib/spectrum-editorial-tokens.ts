@@ -165,8 +165,9 @@ export const SPECTRUM_EDITORIAL_PALETTES: Readonly<Record<SpectrumPaletteId, Spe
   },
 };
 
+// 배포용 CSS는 0.135 같은 소수의 앞자리 0을 생략할 수 있다.
 const OKLCH_SINGLE_RE =
-  /^oklch\(\s*(-?\d+(?:\.\d+)?)(%)?\s+(-?\d+(?:\.\d+)?)(%)?\s+(-?\d+(?:\.\d+)?)(?:deg)?(?:\s*\/\s*(\d+(?:\.\d+)?)(%)?)?\s*\)$/iu;
+  /^oklch\(\s*(-?(?:\d*\.)?\d+)(%)?\s+(-?(?:\d*\.)?\d+)(%)?\s+(-?(?:\d*\.)?\d+)(?:deg)?(?:\s*\/\s*((?:\d*\.)?\d+)(%)?)?\s*\)$/iu;
 const OKLCH_INLINE_RE = /oklch\([^)]*\)/giu;
 const RAW_COLOR_LITERAL_RE = /#[0-9a-fA-F]{3,8}\b|\b(?:rgba?|hsla?)\s*\([^)]*\)/giu;
 const CSS_DECLARATION_RE = /(--[\w-]+)\s*:\s*([^;{}]+);/gu;

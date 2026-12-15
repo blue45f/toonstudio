@@ -32,7 +32,7 @@ function actor(id: string, name: string, x: number) {
   joint("leftHand", -0.68, 2);
   const tip = joint("leftIndexDistal", -0.83, 2.13);
   rememberStagePortraitRig(root, { getRawBoneNode: key => bones.get(key) ?? null });
-  return { root, head, tip, model: { id, modelId: "actor", name, position: [x, 0, 0] as const } };
+  return { root, head, tip, bones, model: { id, modelId: "actor", name, position: [x, 0, 0] as const } };
 }
 
 const step = (name: string) => fireEvent.click(within(screen.getByRole("navigation", { name: "장면 제작 단계" }))
@@ -103,6 +103,25 @@ function setup(pair = false) {
 }
 
 describe("인물 구도와 작화의 공용 삽입 비율", () => {
+  it.each(["4-5", "1-1", "9-16"])("%s에서 선택과 무관하게 모두 담되 요청 전에는 카메라를 유지한다", ratio => {
+    const { commit, lead, partner, ready, refresh, visible } = setup(true);
+    expect(screen.queryByRole("button", { name: "인물 전신 맞추기" })).toBeNull();
+    crop(ratio);
+    expect(commit).not.toHaveBeenCalled();
+    const button = () => screen.getByRole("button", { name: "인물 전신 맞추기" });
+    ready.delete(partner.model.id);
+    refresh();
+    expect(button()).toHaveProperty("disabled", true);
+    ready.add(partner.model.id);
+    refresh();
+    fireEvent.click(button());
+    expect(commit).toHaveBeenCalledOnce();
+    for (const actor of [lead, partner]) {
+      for (const joint of actor.bones.values()) expect(visible(joint)).toBe(true);
+    }
+    expect(screen.getByText("지금 보이는 인물을 전신으로 담았어요.")).toBeTruthy();
+  });
+
   it("대화축을 지키면서 세로 구도 세 컷을 한 번에 저장하고 현재 시점은 옮기지 않는다", () => {
     const { save, host, commit } = setup(true);
     crop("9-16");

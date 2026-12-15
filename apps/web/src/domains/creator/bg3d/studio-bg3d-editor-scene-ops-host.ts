@@ -13,6 +13,8 @@ import { captureStudio3dPlatesFromAdapter } from "./studio-bg3d-grade-plates-pro
 import { assignUniqueNamesToDuplicatedBatch, nameNewStudioBg3dPrimitive } from "./studio-bg3d-instance-naming";
 import { planStudioBg3dSelectionNudge, type StageNudgeAxis } from "./studio-bg3d-selection-nudge";
 import { stageLiveSelectionIssue, stageSelectionNotice } from "./studio-stage-selection";
+import { releaseStageArm } from "./studio-stage-hand-prop-pose";
+import { translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
 import { isStudioBg3dSceneEditReady } from "./studio-bg3d-scene-edit-readiness";
 import { resolveLinkedCloneRootId } from "./studio-bg3d-linked-clones";
 import { hasStageFormationChange, planStageFormationModels } from "./studio-stage-formation";
@@ -23,6 +25,7 @@ import {
   collectStudioBg3dTemplateInstances,
   orderStudioBg3dHierarchySelectionRootsFirst,
   resolveStudioBg3dDuplicateHierarchyPatch,
+  resolveStudioBg3dDuplicateModelSource,
   resolveStudioBg3dTemplateSourceByKey,
 } from "./studio-bg3d-template-instance";
 import { readStudioBg3dTemplateStaticModelWorldBounds } from "./studio-bg3d-template-organizer-bounds";
@@ -43,7 +46,7 @@ export function attachStudioBg3dEditorSceneOpsHost(h: Record<string, any>) {
     studioBg3dModalOperationCoordinator, isStudioBg3dPhysicsTransientPhase,
     calculateStudioBg3dProceduralSceneUsage, getStudioBg3dProceduralStarterAsset,
     planStudioBg3dProceduralStarterInsertion, clampStudioBg3dRoomSpec, getStudioBg3dRoomPreset,
-    STUDIO_BG3D_SCENE_DOCUMENT_MAX_NODES, planStudioBg3dSceneEntityRemoval, deleteBg3dTemplate,
+    STUDIO_BG3D_SCENE_DOCUMENT_MAX_NODES, deleteBg3dTemplate,
     saveBg3dTemplate, primitives, selectedIds, setSelectedIds, isTransforming, setIsTransforming, isCapturing,
     error, setError, canUndo, setCanUndo, canRedo, setCanRedo, isBatchRenderingShots, roomBuilderSpec,
     setRoomBuilderSpec, customModels, modelLibrary, isUploadingModel, isRestoringScene, templateLibrary,
@@ -445,39 +448,38 @@ export function attachStudioBg3dEditorSceneOpsHost(h: Record<string, any>) {
     options: { readonly resetHistory?: boolean } = {},
   ): void => {
     const next = plan.snapshot;
-    // This ref is the scene-mutation authority between an event and React's next render. Advance it
-    // first so a queued add/template can never observe and resurrect the just-removed instances.
-    replaceCanonicalDocumentState({
-      primitives: next.primitives,
-      customModels: next.customModels,
-      document: next.document,
-    });
+    // 다음 렌더 전 대기 중인 작업도 삭제 결과와 복원된 자세를 읽도록 정본을 먼저 바꾼다.
+    replaceCanonicalDocumentState({ primitives: next.primitives, customModels: next.customModels, document: next.document });
     if (options.resetHistory) {
-      // Deleting the backing IndexedDB bytes is intentionally irreversible. Retaining older
-      // snapshots would let Undo resurrect an instance whose attachment and cache no longer exist.
-      resetStudioBg3dCommandHistory(
-        commandHistoryRefs,
-        createStudioBg3dHistorySnapshot(next),
-      );
+      // IndexedDB 원본까지 삭제한 경우 사라진 첨부를 실행 취소로 되살리지 않는다.
+      resetStudioBg3dCommandHistory(commandHistoryRefs, createStudioBg3dHistorySnapshot(next));
       setCanUndo(false);
       setCanRedo(false);
     }
   };
   h.commitSceneEntityRemoval = commitSceneEntityRemoval;
+  const planStudioBg3dSceneEntityRemoval: typeof R.planStudioBg3dSceneEntityRemoval = input => R.planStudioBg3dSceneEntityRemoval({
+    ...input,
+    releaseHeldArm: (actor, grip) => {
+      const root = modelRootCacheRef?.current && R.readStudioBg3dModelCacheEntry(
+        modelRootCacheRef.current, actor.modelId, h.engineRuntime?.plan?.backend,
+      )?.root;
+      return root ? releaseStageArm(root, actor, grip) : null;
+    },
+  });
   const removeSceneEntities = (ids: ReadonlySet<string>): boolean => {
     if (!isStudioBg3dSceneEditReady(h as Parameters<typeof isStudioBg3dSceneEditReady>[0])) return false;
     if (ids.size === 0) return false;
     const live = physicsRuntimeSourceRef.current;
-    const plan = planStudioBg3dSceneEntityRemoval({
-      snapshot: live,
-      entityIds: ids,
-    });
+    const plan = planStudioBg3dSceneEntityRemoval({ snapshot: live, entityIds: ids });
     if (!plan.ok) {
-      setError(frozenStatus6Text("studio.frozenStatus6.sceneOps.childTransformUnpreservable", "부모를 삭제해도 자식의 월드 변환을 보존할 수 없어 삭제를 취소했어요."));
+      setError(plan.reason === "hand-grip-unavailable" ? translateBilingualPair("StudioStageHandProp",
+        "팔을 원래 자세로 되돌릴 수 없어 소품을 남겼어요. 인물의 잠금과 모델 상태를 확인하세요.",
+        "Couldn’t restore the arm. Check the character’s lock and model before deleting the prop.")
+        : frozenStatus6Text("studio.frozenStatus6.sceneOps.childTransformUnpreservable", "부모를 삭제해도 자식의 월드 변환을 보존할 수 없어 삭제를 취소했어요."));
       return false;
     }
-    // Dual-write: offered remove-prop grade past/future + production adapter undo spine
-    // (template organizer already committed history here; deleteSelected previously did not).
+    // 소품 삭제와 팔 복원은 같은 실행 취소 항목에 남긴다.
     const grade = ensureStudio3dGradeHistory(gradeHistoryRef.current, live.document ?? sceneBaseDocument);
     let graded = grade;
     for (const propId of ids) {
@@ -613,8 +615,10 @@ export function attachStudioBg3dEditorSceneOpsHost(h: Record<string, any>) {
       } else {
         const m = live.customModels.find((x: BgCustomModelInstance) => x.id === id);
         if (m) {
-          const clone = duplicateBgCustomModelInstance(m);
-          modelPairs.push({ source: m, clone: {
+          const source = resolveStudioBg3dDuplicateModelSource(m, selectedIds, live, R.calculateStudioBg3dThreeReparentTransform);
+          if (!source) { setError(stageSelectionNotice("transform")); return; }
+          const clone = duplicateBgCustomModelInstance(source);
+          modelPairs.push({ source, clone: {
             ...clone,
             id: taggedCloneIdBySourceId.get(m.id) ?? clone.id,
             linkedSourceId: linked ? (resolveLinkedCloneRootId(m) ?? undefined) : undefined,

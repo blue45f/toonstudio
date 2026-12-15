@@ -6,7 +6,7 @@ import { useId, useState, type RefObject } from "react";
 import { STUDIO_FOCUS_RING } from "../studio-panel-ui";
 import type { StageActorFraming } from "./StudioStageDialogueShots";
 import type { StudioBg3dSceneAssistantHost } from "./studio-bg3d-assistant-host";
-import { resolveStageCameraShot } from "./studio-bg3d-camera-composition";
+import { fitStageCast, resolveStageCameraShot } from "./studio-bg3d-camera-composition";
 import { resolveStageCast, type StageDialogueSelection } from "./studio-stage-dialogue-pair";
 import {
   matchStudioBg3dCaptureAspectPreset,
@@ -17,7 +17,7 @@ import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
 const SIMPLE_CAPTURE_ASPECT_PRESETS = STUDIO_BG3D_CAPTURE_ASPECT_PRESETS.filter(
-  (preset) => preset.ratio === null || ["16-9", "4-3", "1-1", "9-16"].includes(preset.id),
+  (preset) => preset.ratio === null || ["16-9", "4-3", "1-1", "4-5", "9-16"].includes(preset.id),
 );
 
 function CropIcon({ ratio }: { readonly ratio: number | null }) {
@@ -41,7 +41,7 @@ interface Props {
   readonly framing: StageActorFraming | undefined;
   readonly selectRef: RefObject<HTMLSelectElement | null>;
   readonly onChange: (ratio: number | null) => void;
-  readonly onApplied: (framing: StageActorFraming) => void;
+  readonly onApplied: (framing?: StageActorFraming) => void;
 }
 
 /** 삽입 비율을 바꿔도 수동으로 조절한 구도는 건드리지 않는다. 요청할 때만 현재 자세를 다시 측정한다. */
@@ -50,7 +50,7 @@ export function StudioBg3dAssistantCrop({
 }: Props) {
   const bt = useBilingual("StudioBg3dAssistantFinishStep");
   const aspectRatio = h.ltExportAspectRatio ?? null;
-  const [notice, setNotice] = useState<{ framing: StageActorFraming; text: string } | null>(null);
+  const [notice, setNotice] = useState<{ framing?: StageActorFraming; text: string } | null>(null);
   const aspectId = useId();
   const aspectHintId = `${aspectId}-hint`;
   const aspectPresetId = matchStudioBg3dCaptureAspectPreset(aspectRatio);
@@ -81,6 +81,24 @@ export function StudioBg3dAssistantCrop({
   };
   const changed = bt("인물이 바뀌었어요. 구도에서 다시 골라 주세요.", "The cast changed. Choose a shot in Framing.");
   const unavailable = bt("인물이 보이면 구도를 다시 맞출 수 있어요.", "Wait until the actors are visible to refit.");
+  const visibleCast = () => resolveStageCast(h).actors.filter(actor =>
+    !actor.model || h.effectivelyVisibleLayerIds?.has(actor.model.id) !== false);
+  const cast = aspectRatio !== null && !pending ? visibleCast() : [];
+  const fitActors = () => {
+    if (disabled || busy || h.isTransforming || !h.updateCameraLens) return;
+    const actors = visibleCast();
+    if (actors.length !== cast.length || actors.some((actor, i) => actor.key !== cast[i].key)) {
+      setNotice({ framing, text: changed });
+      return;
+    }
+    const camera = fitStageCast(h, actors);
+    if (!camera || h.updateCameraLens(current => ({ ...current, ...camera })) === false) {
+      setNotice({ framing, text: unavailable });
+      return;
+    }
+    onApplied();
+    setNotice({ text: bt("지금 보이는 인물을 전신으로 담았어요.", "Framed the full cast in view.") });
+  };
   const refit = () => {
     if (!pending || disabled || busy || h.isTransforming || !h.updateCameraLens) return;
     const live = readSubjects(pending);
@@ -142,6 +160,14 @@ export function StudioBg3dAssistantCrop({
           ? bt("3D 화면 전체를 사용해 화면 크기에 따라 삽입 비율이 달라져요.", "Uses the full 3D view, so the insert ratio follows the view size.")
           : bt("3D 화면의 점선 테두리 안쪽을 삽입해요.", "Inserts the area inside the dashed frame in the 3D view.")}
       </p>
+      {cast.length > 0 && h.updateCameraLens && (
+        <button type="button" onClick={fitActors}
+          disabled={disabled || busy || h.isTransforming || cast.some(actor => actor.status !== "ready")}
+          className={cn("mt-1 flex min-h-11 w-full items-center justify-center gap-1.5 rounded-lg border border-line bg-card px-2 text-xs font-semibold text-fg [word-break:keep-all] hover:bg-raised disabled:opacity-60", STUDIO_FOCUS_RING)}>
+          <Scan size={16} aria-hidden />
+          {bt("인물 전신 맞추기", "Fit full cast")}
+        </button>
+      )}
       {pending && subjects && (
         <>
           <p id={`${aspectId}-subject`} className="mt-1 text-xs font-semibold text-fg [overflow-wrap:anywhere] [word-break:keep-all]">

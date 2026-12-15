@@ -1,5 +1,6 @@
 import type { StudioShared3dCharacterRuntimeStatus, StudioShared3dCharacterSource } from "../studio-shared-3d-scene-bridge";
 import { createStageModelResolver } from "./studio-stage-model-identity";
+import type { StudioBg3dHandGrip } from "./studio-bg3d-scene-document-types";
 
 type Vec3 = readonly [number, number, number];
 type LinkedActor = Pick<StudioShared3dCharacterSource,
@@ -14,6 +15,7 @@ export interface StudioStageModel {
   readonly locked?: boolean;
   readonly parentId?: string | null;
   readonly linkedSourceId?: string;
+  readonly handGrip?: Pick<StudioBg3dHandGrip, "side"> & Partial<Pick<StudioBg3dHandGrip, "before">>;
   readonly position?: Vec3;
   readonly rotation?: Vec3;
   readonly scale?: Vec3;

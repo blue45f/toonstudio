@@ -6,11 +6,11 @@
  * 새지 않게 하는 계약은 그대로 유지한다.
  */
 
-import { useFrame, type ThreeEvent } from "@react-three/fiber";
+import { useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
 import { useStudioBg3dSkpInteractionRuntime } from "./useStudioBg3dSkpInteractionRuntime";
 import { forgetStageModelFootprint, rememberStageModelFootprint } from "./studio-stage-model-contact";
 import { measureStudioBg3dModelBounds } from "./studio-bg3d-model-bounds";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import * as THREE from "three";
 
 import {
@@ -24,7 +24,7 @@ import {
   isStudioBg3dAnimationOnceComplete,
   resolveStudioBg3dAnimationTime,
 } from "./studio-bg3d-animation-time";
-import { registerStudioBg3dCaptureExcludedObject } from "./studio-bg3d-capture-exclusion";
+import { createStudioBg3dModelSelection, invalidateStudioBg3dSkinnedBounds } from "./studio-bg3d-model-selection";
 import { projectStudioBg3dLodDiameterCssPx } from "./studio-bg3d-lod-selection";
 import { resolveStudioBg3dUvPaintPoint } from "./studio-bg3d-material-uv-runtime";
 import { useStudioBg3dModelSurfaceMaterials } from "./useStudioBg3dModelSurfaceMaterials";
@@ -84,40 +84,13 @@ function studioBg3dMatricesDiffer(
   );
 }
 
-function createLocalSelectionBoxEdges(root: THREE.Object3D): {
-  readonly geometry: THREE.EdgesGeometry;
-  readonly center: readonly [number, number, number];
-} | null {
-  root.updateWorldMatrix(true, true);
-  const inverseRoot = root.matrixWorld.clone().invert();
-  const localBox = new THREE.Box3();
-  const meshBox = new THREE.Box3();
-  const matrixToRoot = new THREE.Matrix4();
-  root.traverseVisible((node) => {
-    if (!(node instanceof THREE.Mesh) || !(node.geometry instanceof THREE.BufferGeometry)) return;
-    if (!node.geometry.boundingBox) node.geometry.computeBoundingBox();
-    if (!node.geometry.boundingBox || node.geometry.boundingBox.isEmpty()) return;
-    matrixToRoot.multiplyMatrices(inverseRoot, node.matrixWorld);
-    meshBox.copy(node.geometry.boundingBox).applyMatrix4(matrixToRoot);
-    localBox.union(meshBox);
-  });
-  if (localBox.isEmpty()) return null;
-  const size = localBox.getSize(new THREE.Vector3());
-  const center = localBox.getCenter(new THREE.Vector3());
-  const boxGeo = new THREE.BoxGeometry(
-    Math.max(0.04, size.x),
-    Math.max(0.04, size.y),
-    Math.max(0.04, size.z),
-  );
-  const edges = new THREE.EdgesGeometry(boxGeo);
-  boxGeo.dispose();
-  return { geometry: edges, center: [center.x, center.y, center.z] };
-}
-
 export function BgCustomModelMesh({ instance, cachedRoot, animations, selected, capturing, lineArt, targetFps, lodBias, onSelect, onSurfacePick, onComponentInteract, onSurfacePreview, onPaintPointer, registerRef, registerAnimationTime, registerRigBake, onAnimationComplete, onCloneStatus, missingTextureState, materialRendering, children }: BgCustomModelMeshProps) {
   // Geometry/textures stay cache-owned, while each render instance owns cloned materials so its
   // adjustments cannot leak into sibling placements or the verified source cache.
   const [editableClone, setEditableClone] = useState<StudioBg3dEditableThreeClone | null>(null);
+  const scene = useThree(state => state.scene);
+  const invalidate = useThree(state => state.invalidate);
+  const selectionRef = useRef<ReturnType<typeof createStudioBg3dModelSelection> | null>(null);
   const groupRef = useRef<THREE.Group>(null);
   const lastConstraintWorldMatrixRef = useRef<THREE.Matrix4 | null>(null);
   useLayoutEffect(() => {
@@ -184,6 +157,19 @@ export function BgCustomModelMesh({ instance, cachedRoot, animations, selected, 
     Boolean(instance.animation || instance.pose || instance.constraints?.enabled));
   const cloneStatus = materialStatus === "failed" || interaction.status === "failed" ? "failed"
     : materialStatus === "pending" || interaction.status === "pending" ? "pending" : "ready";
+  const visible = isBgObjectVisible(instance);
+  const showSelection = visible && selected && !capturing && !lineArt;
+  useLayoutEffect(() => {
+    if (!editableClone || !showSelection) return;
+    const selection = createStudioBg3dModelSelection(scene, editableClone.root, instance.id);
+    selectionRef.current = selection;
+    invalidate();
+    return () => {
+      selectionRef.current = null;
+      selection.dispose();
+      invalidate();
+    };
+  }, [editableClone, instance.id, invalidate, scene, showSelection]);
   useEffect(() => () => editableClone?.dispose(), [editableClone]);
   useEffect(() => {
     lastConstraintWorldMatrixRef.current = null;
@@ -295,17 +281,24 @@ export function BgCustomModelMesh({ instance, cachedRoot, animations, selected, 
       editableClone.poseController.applyConstraints(instance.constraints);
       editableClone.morphController.applyFromRestWeights(instance.morph);
     }
+    if (editableClone.poseController.joints.length) invalidateStudioBg3dSkinnedBounds(editableClone.root);
     const group = groupRef.current;
     if (group) {
       group.updateWorldMatrix(true, false);
       lastConstraintWorldMatrixRef.current = group.matrixWorld.clone();
     }
   }, [editableClone, instance.animation, instance.constraints, instance.morph, instance.pose]);
+  useEffect(() => {
+    if (!selectionRef.current) return;
+    selectionRef.current.invalidate();
+    invalidate();
+  }, [editableClone, instance.animation, instance.constraints, instance.morph, instance.pose, interaction.boundsRevision, invalidate]);
   // 모든 모델의 상대적인 순서는 유지하고, 같은 프레임의 발 그림자를 쓰기 전에 포즈를 갱신한다.
   useFrame(({ clock, camera, size }, deltaSeconds) => {
     const run = animationRunRef.current;
     if (!editableClone) return;
     editableClone.updateMaterials(deltaSeconds);
+    selectionRef.current?.sync(Boolean(run?.playback.playing));
     // 정적 배치도 재질 애니메이션은 진행하되 포즈 계산용 월드 행렬은 읽지 않는다.
     if (!run?.playback.playing && !constraintsRef.current?.enabled) return;
     const group = groupRef.current;
@@ -414,17 +407,6 @@ export function BgCustomModelMesh({ instance, cachedRoot, animations, selected, 
     return () => registerRef(instance.id, null);
   }, [instance.id, registerRef]);
 
-  const selectionOutline = useMemo(
-    () => {
-      // Three의 내부 행렬은 React 객체 교체 없이 바뀌므로 완료 revision으로 경계를 다시 읽는다.
-      void interaction.boundsRevision;
-      return editableClone ? createLocalSelectionBoxEdges(editableClone.root) : null;
-    },
-    [editableClone, interaction.boundsRevision],
-  );
-  useEffect(() => () => selectionOutline?.geometry.dispose(), [selectionOutline]);
-
-  const visible = isBgObjectVisible(instance);
   const handlePaintPointer = onPaintPointer
     ? (phase: StudioBg3dPaintPointerPhase) => (event: ThreeEvent<PointerEvent>) => {
         event.stopPropagation();
@@ -462,19 +444,7 @@ export function BgCustomModelMesh({ instance, cachedRoot, animations, selected, 
       } : {})}
     >
       <StudioBg3dModelFacing mode={instance.billboard} root={editableClone?.root ?? null}>
-      {editableClone ? <primitive object={editableClone.root} /> : null}
-      {selected && !capturing && !lineArt && selectionOutline ? (
-        <lineSegments
-          ref={registerStudioBg3dCaptureExcludedObject}
-          raycast={() => null}
-          position={selectionOutline.center}
-          geometry={selectionOutline.geometry}
-          renderOrder={18}
-          userData={{ studioBg3dSelectionHighlightFor: instance.id }}
-        >
-          <lineBasicMaterial color={0x38bdf8} depthTest={false} transparent opacity={0.92} />
-        </lineSegments>
-      ) : null}
+        {editableClone ? <primitive object={editableClone.root} /> : null}
       </StudioBg3dModelFacing>
       {children}
     </group>

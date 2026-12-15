@@ -161,4 +161,45 @@ describe("studio-bg3d-multi-transform", () => {
       ),
     ).toBe(true);
   });
+
+  it("회전한 모델의 실제 최저점이 바닥에 닿도록 부모 배율을 반영한 로컬 좌표를 돌려준다", () => {
+    const parent = new THREE.Group(), placement = new THREE.Group();
+    parent.add(placement);
+    parent.position.y = 0.8;
+    parent.scale.set(1.25, 1.7, 1.25);
+    placement.position.set(2, 3, -1);
+    placement.rotation.z = Math.PI / 4;
+    // 회전 후 외접 상자의 아래 모서리에는 실제 정점이 없다.
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute("position", new THREE.Float32BufferAttribute([-1, 0, 0, 1, 0, 0, 0, -1, 0], 3));
+    const mesh = new THREE.Mesh(geometry, new THREE.MeshBasicMaterial());
+    placement.add(mesh);
+    const plan = planStudioBg3dGroundSelection({
+      selectedIds: new Set(["prop"]),
+      primitives: [],
+      customModels: [{
+        id: "prop", modelId: "triangle", position: [2, 3, -1], rotation: [0, 0, Math.PI / 4], scale: [1, 1, 1],
+      }],
+      readSceneObject: () => placement,
+      readModelSize: () => [2, 1, 0],
+    });
+    expect(plan.changed).toBe(true);
+    const result = plan.customModels[0];
+    if (!result) throw new Error("접지 위치가 없습니다.");
+    expect(result.position[0]).toBeCloseTo(2);
+    expect(result.position[2]).toBeCloseTo(-1);
+    expect(result.rotation).toEqual([0, 0, Math.PI / 4]);
+    expect(placement.position.y).toBe(3);
+    placement.position.fromArray(result.position);
+    parent.updateMatrixWorld(true);
+    expect(new THREE.Box3().setFromObject(placement, true).min.y).toBeCloseTo(0, 7);
+    expect(new THREE.Box3().setFromObject(placement).min.y).toBeLessThan(-1);
+    placement.position.y += 1e-10;
+    expect(planStudioBg3dGroundSelection({
+      selectedIds: new Set(["prop"]), primitives: [], customModels: plan.customModels,
+      readSceneObject: () => placement, readModelSize: () => [2, 1, 0],
+    }).changed).toBe(false);
+    geometry.dispose();
+    mesh.material.dispose();
+  });
 });

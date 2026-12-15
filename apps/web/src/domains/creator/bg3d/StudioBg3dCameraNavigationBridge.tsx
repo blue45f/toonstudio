@@ -3,6 +3,7 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { Camera, Vector3 } from "three";
 import { collectStudioBg3dMinimapSnapshot } from "./studio-bg3d-minimap-geometry";
 import { withoutStudioBg3dOrbitMomentum } from "./studio-bg3d-camera-application";
+import { bindStudioStageCameraGesture } from "./studio-stage-camera-gesture";
 import type { StudioBg3dCameraNavigation } from "./useStudioBg3dCameraNavigation";
 
 interface OrbitNavigationSignals {
@@ -24,15 +25,20 @@ function isOrbitNavigationSignals(value: unknown): value is OrbitNavigationSigna
 }
 
 /** 주 뷰의 실제 카메라에서 Drei OrbitControls의 우선순위 -1 갱신 뒤 실행한다. */
-export function StudioBg3dCameraNavigationBridge({ navigation, frameLocked = false }: {
+export function StudioBg3dCameraNavigationBridge({ navigation, frameLocked = false, simplified = false }: {
   readonly navigation: StudioBg3dCameraNavigation;
   readonly frameLocked?: boolean;
+  readonly simplified?: boolean;
 }) {
   const camera = useThree(state => state.camera), controls = useThree(state => state.controls);
   const scene = useThree(state => state.scene), invalidate = useThree(state => state.invalidate);
   const owner = useMemo(() => ({ camera, controls }), [camera, controls]);
   const mapTime = useRef(0), connected = useRef(false), waitingSince = useRef<number | null>(null);
   const { controller, readViewFor, blocked } = navigation;
+  useLayoutEffect(() => {
+    if (!simplified || frameLocked || !isOrbitNavigationSignals(controls) || controls.object !== camera) return;
+    return bindStudioStageCameraGesture(controls);
+  }, [camera, controls, frameLocked, simplified]);
   useLayoutEffect(() => {
     if (!frameLocked || blocked() || !isOrbitNavigationSignals(controls) || controls.object !== camera) return;
     // 마지막 터치의 관성을 비우되 그 과정에서 밀려난 위치·시선은 고정 직전의 구도로 되돌린다.

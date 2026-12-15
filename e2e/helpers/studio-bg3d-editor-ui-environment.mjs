@@ -10,7 +10,10 @@ if (!["guest", "fixture"].includes(BG3D_UI_AUTH_MODE)) throw new Error("화면 �
 export async function prepareBg3dEditorUiEnvironment(page, origin, diagnostics, { localDraftOnly = false } = {}) {
   const actor = BG3D_UI_AUTH_MODE === "fixture" ? ACTOR : null;
   const capabilitiesReport = {
-    status: localDraftOnly ? "degraded" : "available", incidentId: null, retryAfterSeconds: null, checkedAt: new Date().toISOString(),
+    // 로컬 원고 전용 서버는 검사 중 클라우드 저장이 열리지 않는다. 재조회 시점을 명시해
+    // 고해상도 캡처 중 같은 고정 응답을 받으려고 30초마다 타임아웃을 시작하지 않는다.
+    status: localDraftOnly ? "degraded" : "available", incidentId: null,
+    retryAfterSeconds: localDraftOnly ? 900 : null, checkedAt: new Date().toISOString(),
     capabilities: { publicCatalog: "available", authSession: "available", communityRead: "available",
       communityWrite: "available", marketplaceRead: "available", studioLocalEditing: "available",
       studioProjectRead: "available", studioCloudSave: localDraftOnly ? "unavailable" : "available",

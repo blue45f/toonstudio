@@ -40,6 +40,14 @@ function extractScopeBlock(css: string, selector: string): string {
 }
 
 describe("스펙트럼 에디토리얼 85/10/5 색채 규율 및 갤러리 표면", () => {
+  it("압축한 CSS의 소수 앞 0이 생략돼도 3D 단면 표시색을 같은 값으로 읽는다", () => {
+    expect(parseOklchColor("oklch(74% .135 245)")).toEqual({ l: 0.74, c: 0.135, h: 245, alpha: 1 });
+    expect(parseOklchColor("oklch(.5 .2 -.5deg / .4)")).toEqual(parseOklchColor("oklch(0.5 0.2 -0.5deg / 0.4)"));
+    for (const color of ["oklch(. .2 245)", "oklch(.74 .1.2 245)", "oklch(74% .135 245 / .)"]) {
+      expect(parseOklchColor(color)).toBeNull();
+    }
+  });
+
   it("85 / 10 / 5 색채 비율 합계가 정확히 1.0이다", () => {
     const total =
       SPECTRUM_CHROMATIC_DISCIPLINE.neutralSurfaceRatio

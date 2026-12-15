@@ -3,7 +3,8 @@
  * 바닥 착지(Y=0) · 나란히 정렬 · 마주 보기 · 겹침 분리 · 카메라 프레이밍 · 소켓 부착을 수행한다.
  */
 import { commitStageFormationOnHost } from "./studio-stage-formation";
-import { createStageModelResolver } from "./studio-stage-model-identity";
+import { calculateStudioBg3dThreeReparentTransform } from "./studio-bg3d-three-hierarchy";
+import { createStageModelResolver, supportsStageHandGrip } from "./studio-stage-model-identity";
 import { isStudioBg3dSceneEditReady } from "./studio-bg3d-scene-edit-readiness";
 import {
   addActorToEnsembleStage,
@@ -28,6 +29,7 @@ export interface UnifiedSceneGraphNode {
   readonly sourceType: "virtual" | "primitive" | "customModel" | "sharedCharacter";
   readonly position: Vec3; readonly rotationY: number; readonly scale: Vec3; readonly halfExtents: Vec3;
   readonly locked?: boolean; readonly visible?: boolean;
+  readonly gripSide?: "left" | "right";
   readonly meshyAssetId?: string; readonly socketBinding?: UnifiedSceneSocketBinding; readonly childIds: readonly string[];
 }
 export interface UnifiedSceneGraphTree {
@@ -94,10 +96,10 @@ function countOverlaps(nodes: Readonly<Record<string, UnifiedSceneGraphNode>>, i
   let count = 0;
   for (let i = 0; i < ids.length; i += 1) {
     const a = nodes[ids[i]!];
-    if (!a || a.socketBinding || a.visible === false) continue;
+    if (!a || a.socketBinding || a.gripSide || a.visible === false) continue;
     for (let j = i + 1; j < ids.length; j += 1) {
       const b = nodes[ids[j]!];
-      if (b && b.visible !== false && !b.socketBinding && aabbOverlap(a, b)) count += 1;
+      if (b && b.visible !== false && !b.socketBinding && !b.gripSide && aabbOverlap(a, b)) count += 1;
     }
   }
   return count;
@@ -159,11 +161,31 @@ export function buildUnifiedSceneGraphTree(
       ...sc.stageTransform, scale: [1, 1, 1], halfExtents: [0.24, 0.85, 0.18], locked, childIds: [],
     };
   }
+  // 손 소품의 원고 좌표는 부모 인물 기준이다. 화면 구도는 월드 좌표를 사용하고 정렬은 부모만 옮긴다.
+  const sources = new Map(models.map(model => [model.id, model]));
+  for (const model of models) {
+    if (!model.handGrip || !model.parentId) continue;
+    const prop = nodes[model.id], actor = nodes[model.parentId];
+    const parent = sources.get(model.parentId);
+    if (!prop || prop.kind !== "prop" || !actor || actor.kind !== "character" || !parent || !isStageHandProp(prop.meshyAssetId)) continue;
+    const world = calculateStudioBg3dThreeReparentTransform([
+      { ...actor, parentId: null, rotation: parent.rotation ?? [0, 0, 0] },
+      { ...prop, parentId: actor.id, rotation: model.rotation ?? [0, 0, 0] },
+    ], model.id, null);
+    if (!world) {
+      nodes[prop.id] = { ...prop, locked: true };
+      continue;
+    }
+    nodes[prop.id] = { ...prop, parentId: actor.id, gripSide: model.handGrip.side, position: world.position,
+      rotationY: world.rotation[1], scale: world.scale, visible: prop.visible !== false && actor.visible !== false,
+      locked: prop.locked || actor.locked };
+    nodes[actor.id] = { ...actor, childIds: [...actor.childIds, prop.id] };
+  }
   // 다시 연 장면의 누락된 인물·교체된 소품에 이전 연결이 남지 않도록 양 끝을 확인한다.
   for (const id of propIds) {
     const prop = nodes[id];
     const binding = socketBindings[id];
-    if (!prop?.meshyAssetId || !binding || binding.meshyPropId !== prop.meshyAssetId) continue;
+    if (!prop?.meshyAssetId || prop.gripSide || !binding || binding.meshyPropId !== prop.meshyAssetId) continue;
     const actor = nodes[binding.actorId];
     const socket = propCatalog.get(prop.meshyAssetId)?.socketBinding;
     if (actor?.kind !== "character" || !socket || !compatibleSlot(socket.slot, binding.socketSlot)
@@ -175,7 +197,7 @@ export function buildUnifiedSceneGraphTree(
   const makeGroup = (id: string, label: string, childIds: readonly string[]): UnifiedSceneGraphNode => ({ id, parentId: "stage-root", kind: "group", label, sourceType: "virtual", position: [0, 0, 0], rotationY: 0, scale: [1, 1, 1], halfExtents: [0, 0, 0], childIds });
   nodes["group:environments"] = makeGroup("group:environments", "3D 배경", environmentIds);
   nodes["group:characters"] = makeGroup("group:characters", "캐릭터", characterIds);
-  nodes["group:props"] = makeGroup("group:props", "소품", propIds.filter((id) => !nodes[id]?.socketBinding));
+  nodes["group:props"] = makeGroup("group:props", "소품", propIds.filter((id) => !nodes[id]?.socketBinding && !nodes[id]?.gripSide));
   nodes["stage-root"] = { id: "stage-root", parentId: null, kind: "root", label: "통합 3D 스테이지", sourceType: "virtual", position: [0, 0, 0], rotationY: 0, scale: [1, 1, 1], halfExtents: [0, 0, 0], childIds: ["group:environments", "group:characters", "group:props"] };
   return { rootId: "stage-root", nodes, environmentIds, characterIds, propIds, meshyPropCatalogCount: STUDIO_STAGE_MESHY_PROP_PACK.length, overlapCount: countOverlaps(nodes, [...characterIds, ...propIds]) };
 }
@@ -250,7 +272,7 @@ function noLayout(tree: UnifiedSceneGraphTree, action: UnifiedSceneLayoutAction,
 
 function planBoundingSeparation(tree: UnifiedSceneGraphTree, visibleIds: readonly string[]): UnifiedSceneLayoutResult {
   const work = { ...tree.nodes };
-  const freeIds = visibleIds.filter((id) => !work[id]?.socketBinding);
+  const freeIds = visibleIds.filter((id) => !work[id]?.socketBinding && !work[id]?.gripSide);
   function shift(node: UnifiedSceneGraphNode, axis: 0 | 2, offset: number) {
     if (node.locked) return;
     const position: [number, number, number] = [...node.position];
@@ -302,7 +324,7 @@ export function planUnifiedSceneLayoutAction(tree: UnifiedSceneGraphTree, action
   const visibleIds = [...tree.characterIds, ...tree.propIds].filter(id => tree.nodes[id]?.visible !== false);
   const movable = (id: string) => !tree.nodes[id]?.locked && tree.nodes[id]?.visible !== false;
   const actorIds = tree.characterIds.filter(movable);
-  const freeProps = tree.propIds.filter((id) => movable(id) && !tree.nodes[id]?.socketBinding);
+  const freeProps = tree.propIds.filter((id) => movable(id) && !tree.nodes[id]?.socketBinding && !tree.nodes[id]?.gripSide);
   if (action !== "camera-fit" && !actorIds.length && !freeProps.length) {
     return noLayout(tree, action, "편집할 수 있는 인물이나 소품을 먼저 배치하거나 잠금을 풀어 주세요.",
       "Place or unlock a visible character or prop first.");
@@ -433,7 +455,7 @@ export function isStageHandProp(assetId?: string) {
 
 /** 손에 쥔 소품은 현재 컷의 포즈와 함께 저장한다. 키로 위치를 추정하는 임시 소켓을 만들지 않는다. */
 export function gripStageHandProp(
-  host: StudioUnifiedStageHostLike, actorId: string, propId: string, assetId: string, hand: "left" | "right",
+  host: StudioUnifiedStageHostLike, actorId: string, propId: string, assetId: string, hand: "left" | "right", release = false,
 ) {
   if (!host.commitStageHandProp || !isStageHandProp(assetId) || editingBlocked(host) || host.frozenCut) return false;
   const models = currentModels(host);
@@ -449,7 +471,7 @@ export function gripStageHandProp(
     || host.selectedIdsRef?.current.has(actorId) === false || host.selectedCustomModel?.modelId !== selected.modelId
     || !item?.modelId || shown?.modelId !== item.modelId) return false;
   return host.commitStageHandProp({
-    actorId, actorModelId: person.modelId, propId, propModelId: item.modelId, assetId, hand,
+    actorId, actorModelId: person.modelId, propId, propModelId: item.modelId, assetId, hand, ...(release ? { release } : {}),
   });
 }
 
@@ -462,7 +484,10 @@ export function bindMeshyPropToCharacterSocket(
   host: StudioUnifiedStageHostLike, meshyPropId: string, actorId: string,
   overrideSlot?: StudioStagePropSocketSlot, propModelId?: string,
 ) {
-  if (isStageHandProp(meshyPropId)) return bindFailure("소품을 들 손을 선택해 주세요.", "Choose which hand will hold the prop.");
+  const subject = isStageHandProp(meshyPropId) && currentModels(host).find(model => model.id === actorId);
+  if (subject && supportsStageHandGrip(createStageModelResolver(host)(subject).contentHash)) {
+    return bindFailure("소품을 들 손을 선택해 주세요.", "Choose which hand will hold the prop.");
+  }
   const entry = propCatalog.get(meshyPropId);
   const socketSlot = overrideSlot ?? entry?.socketBinding?.slot;
   if (!entry?.socketBinding || !socketSlot || !compatibleSlot(entry.socketBinding.slot, socketSlot)) {
@@ -476,7 +501,7 @@ export function bindMeshyPropToCharacterSocket(
   if (actorNode?.kind !== "character" || actorNode.locked) {
     return bindFailure("장면에서 잠금이 풀린 인물을 선택해 주세요.", "Select an unlocked character in this scene.");
   }
-  const matching = tree.propIds.filter((id) => tree.nodes[id]?.meshyAssetId === entry.id
+  const matching = tree.propIds.filter((id) => !tree.nodes[id]?.gripSide && tree.nodes[id]?.meshyAssetId === entry.id
     && (propModelId === undefined || id === propModelId));
   if (matching.length > 1) return bindFailure("같은 소품이 여러 개예요. 연결할 소품 하나를 선택해 주세요.", "Select one of the matching prop instances.");
   const prop = matching.length === 1 ? tree.nodes[matching[0]!] : undefined;

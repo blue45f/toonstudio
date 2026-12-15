@@ -1,5 +1,7 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
+import { duplicateBgCustomModelInstance, type BgCustomModelInstance } from "../studio-background-3d-model";
+import { calculateStudioBg3dThreeReparentTransform, calculateStudioBg3dThreeWorldMatrix } from "./studio-bg3d-three-hierarchy";
 import {
   allocateStudioBg3dTemplateInstanceNodeIds,
   collectStudioBg3dTemplateInstances,
@@ -9,6 +11,7 @@ import {
   parseStudioBg3dTemplateInstanceNodeId,
   resolveStudioBg3dTemplateSourceByKey,
   resolveStudioBg3dDuplicateHierarchyPatch,
+  resolveStudioBg3dDuplicateModelSource,
 } from "./studio-bg3d-template-instance";
 import {
   planStudioBg3dTemplateInstanceArrangement,
@@ -35,6 +38,44 @@ function allocation(
 }
 
 describe("studio-bg3d-template-instance", () => {
+  it("양손 소품과 인물을 함께 복제하면 복제 인물에게만 연결하고 팔 복원 기록을 독립적으로 보관한다", () => {
+    const actor: BgCustomModelInstance = {
+      id: "actor", modelId: "actor-model", position: [2, 0, -1], rotation: [0, Math.PI / 3, 0], scale: [1.25, 1.25, 1.25],
+    };
+    const prop = (side: "left" | "right"): BgCustomModelInstance => ({
+      id: side, modelId: "item-" + side, parentId: actor.id, position: [side === "left" ? 0.22 : -0.22, 0.9, 0.24],
+      rotation: [0.5, 0.27, 0.12], scale: [0.08, 0.08, 0.08],
+      handGrip: { side, before: [{ jointKey: side === "left" ? "skin-0:joint-10" : "skin-0:joint-34", rotationOffset: [0, 0, 0, 1] }] },
+    });
+    const scene = { primitives: [], customModels: [prop("left"), actor, prop("right")] };
+    const ids = new Set(scene.customModels.map(item => item.id));
+    const reparent = vi.fn(calculateStudioBg3dThreeReparentTransform);
+    const pairs = scene.customModels.map(item => {
+      const source = resolveStudioBg3dDuplicateModelSource(item, ids, scene, reparent);
+      if (!source) throw new Error("모델을 복제할 수 없어요.");
+      return { source, clone: duplicateBgCustomModelInstance(source) };
+    });
+    const cloneIdBySourceId = new Map(pairs.map(({ source, clone }) => [source.id, clone.id]));
+    const clones = pairs.map(({ source, clone }) => ({
+      ...clone, ...resolveStudioBg3dDuplicateHierarchyPatch({ source, clone, cloneIdBySourceId }),
+    }));
+    expect(reparent).not.toHaveBeenCalled();
+    for (const i of [0, 2]) {
+      const source = scene.customModels[i], clone = clones[i];
+      expect(clone.parentId).toBe(clones[1].id);
+      expect(clone.parentId).not.toBe(actor.id);
+      expect(clone.handGrip).toEqual(source.handGrip);
+      expect(clone.handGrip?.before).not.toBe(source.handGrip?.before);
+      expect(clone.position).toEqual(source.position);
+      const before = calculateStudioBg3dThreeWorldMatrix(scene.customModels, source.id);
+      const after = calculateStudioBg3dThreeWorldMatrix(clones, clone.id);
+      if (!before || !after) throw new Error("손 소품의 위치가 없어요.");
+      before.elements.forEach((value, index) => {
+        expect(after.elements[index]).toBeCloseTo(value + (index === 12 || index === 14 ? 0.4 : 0), 8);
+      });
+    }
+  });
+
   it("orders hierarchy roots first and keeps descendants from receiving duplicate deltas", () => {
     const entities = [
       { id: "primitive-child", parentId: "model-root", position: [0, 1, 0] as const },

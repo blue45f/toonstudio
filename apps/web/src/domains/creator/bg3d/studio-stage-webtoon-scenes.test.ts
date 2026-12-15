@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { validateBytes } from "gltf-validator";
+import { PerspectiveCamera, Vector3 } from "three";
 import { describe, expect, it, vi } from "vitest";
 
 import {
@@ -9,8 +10,11 @@ import {
   STUDIO_BG3D_GLB_MAX_BYTES,
   validateStudioBg3dGlb,
 } from "./studio-bg3d-glb-validation";
+import { fitStudioStageInitialCamera } from "./studio-bg3d-stage-import";
 import { STUDIO_BG3D_CANONICAL_REQUIRED_GLTF_EXTENSIONS } from "./studio-bg3d-meshopt";
 import { STUDIO_STAGE_MESHY_PROP_PACK, STUDIO_STAGE_TRIPO_SET_PACK } from "./studio-stage-mcp-asset-packs";
+import { stageWebtoonActorForHash } from "./studio-stage-model-identity";
+import { STUDIO_STAGE_VISUAL_REVIEW_HOLDS } from "./studio-stage-catalog-review";
 import { importStageActors, type StudioStageSpawnerHostLike } from "./studio-stage-actor-spawner";
 import {
   chooseWebtoonStageActor,
@@ -37,6 +41,56 @@ describe("웹툰 장면의 배경·인물·소품", () => {
     readonly assets: readonly { readonly id: string }[];
   };
 
+  it("세로와 정사각형에서는 배역을 가까이 담고 가로 카드와 배경 전용 카메라는 보존한다", () => {
+    const card = 960 / 612;
+    for (const scene of WEBTOON_STAGE_SCENES) {
+      const { withCast, setOnly, id } = scene;
+      expect(withCast.castGuide?.every(Number.isFinite), id).toBe(true);
+      expect(setOnly.castGuide).toBeUndefined();
+      const { castGuide: _guide, ...original } = withCast;
+      expect(fitStudioStageInitialCamera(withCast, card)).toMatchObject(original);
+      const angle = new Vector3(...original.position).sub(new Vector3(...original.target));
+      for (const [aspect, output] of [[16 / 9, 9 / 16], [1, 4 / 5], [375 / 812, 9 / 16], [1, 1], [375 / 812, null]] as const) {
+        const view = fitStudioStageInitialCamera(withCast, aspect, output);
+        if (!view) throw new Error(id);
+        const camera = new PerspectiveCamera(view.fovDegrees, aspect, 0.01, 100);
+        camera.zoom = view.zoom ?? 1;
+        camera.position.fromArray(view.position);
+        camera.lookAt(...view.target);
+        camera.updateProjectionMatrix();
+        camera.updateMatrixWorld(true);
+        const axis = camera.position.clone().sub(new Vector3(...view.target));
+        expect(axis.angleTo(angle), id).toBeLessThan(1e-6);
+        expect(axis.length(), id).toBeLessThan(angle.length() * card / (output ?? aspect));
+        for (const member of scene.members) {
+          if (!member.poseId) continue;
+          for (const height of [0, 1.52]) {
+            const point = new Vector3(...member.positionOffset);
+            point.y += height;
+            point.project(camera);
+            const ratio = output ?? aspect;
+            expect(Math.abs(point.x) * Math.max(1, aspect / ratio), id).toBeLessThan(0.95);
+            expect(Math.abs(point.y) * Math.max(1, ratio / aspect), id).toBeLessThan(0.95);
+          }
+        }
+      }
+    }
+  });
+
+  it.each(["before-sunrise", "train-door", "window-call"])("%s 배경 단독도 세로로 촬영할 때 바닥 끝을 넘지 않는다", id => {
+    const set = WEBTOON_STAGE_SCENES.find(scene => scene.id === id)?.setOnly;
+    if (!set) throw new Error(id);
+    const eye = new Vector3(...set.position), center = new Vector3(...set.target);
+    for (const output of [null, 9 / 16, 4 / 5, 1]) {
+      const view = fitStudioStageInitialCamera(set, 375 / 812, output);
+      if (!view) throw new Error(id);
+      expect(view.target).toEqual(set.target);
+      expect(new Vector3(...view.position).distanceTo(center) / eye.distanceTo(center)).toBeCloseTo(1.3);
+      expect(view.zoom).toBeCloseTo(output ? 375 / 812 / output : 1);
+    }
+    expect(fitStudioStageInitialCamera(set, 960 / 612)?.position).toEqual(set.position);
+  });
+
   it("선택 카드에 실제 모델로 만든 미리보기와 출처가 모두 있다", () => {
     expect(WEBTOON_STAGE_SCENES).toHaveLength(27);
     expect(WEBTOON_STAGE_CAST).toHaveLength(22);
@@ -53,6 +107,22 @@ describe("웹툰 장면의 배경·인물·소품", () => {
       const image = read(WEBTOON_STAGE_FOLDER + "/" + id + ".webp");
       expect(image.toString("ascii", 8, 12)).toBe("WEBP");
       expect(image.byteLength).toBeGreaterThan(1024);
+    }
+  });
+
+  it("배역별 빠른 포즈는 두 프로필을 같은 인물로 연결하고 투명한 8칸 그림 하나만 쓴다", () => {
+    for (const actor of WEBTOON_STAGE_CAST) {
+      for (const profile of ["desktop", "mobile"] as const) {
+        const hash = "sha256:" + webtoonStageModel(actor, profile).sha256;
+        expect(stageWebtoonActorForHash(hash)).toBe(actor);
+      }
+      const bytes = read(`${WEBTOON_STAGE_FOLDER}/poses/${actor}.webp`);
+      expect(bytes.toString("ascii", 8, 16)).toBe("WEBPVP8X");
+      expect(bytes.readUInt32LE(4) + 8).toBe(bytes.length);
+      expect(bytes[20] & 0x10).toBe(0x10);
+      expect(bytes.readUIntLE(24, 3) + 1).toBe(120 * 8);
+      expect(bytes.readUIntLE(27, 3) + 1).toBe(162);
+      expect(bytes.length).toBeLessThanOrEqual(56 * 1024);
     }
   });
 
@@ -187,11 +257,13 @@ describe("웹툰 장면의 배경·인물·소품", () => {
         const fetchAsset = vi.fn<typeof fetch>();
         for (const members of [plan, planWebtoonStageScene(scene, profile, false)]) {
           expect(members.some(({ entry }) => entry.id === "webtoon-orangerie")).toBe(true);
-          expect(await importStageActors({ importMarketplaceModelFiles: add }, members, fetchAsset)).toBe(false);
+          const held = STUDIO_STAGE_VISUAL_REVIEW_HOLDS[profile === "desktop" ? 0 : 1];
+          const blocked = members.map(item => item.entry.id === held.id
+            ? { ...item, entry: { ...item.entry, sha256: held.sha256 } } : item);
+          expect(await importStageActors({ importMarketplaceModelFiles: add }, blocked, fetchAsset)).toBe(false);
         }
         expect(fetchAsset).not.toHaveBeenCalled();
         expect(add).not.toHaveBeenCalled();
-        return;
       }
       expect(await importStageActors({ importMarketplaceModelFiles: add }, plan, fetchModel)).toBe(true);
       expect(add).toHaveBeenCalledTimes(1);

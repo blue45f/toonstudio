@@ -84,7 +84,8 @@ export function createStudioBg3dObjectClipboardDocument(input: {
     for (const row of rows) if (row.nodeId === node.id && definitions.has(row.definition.id)) {
       bindings.set(row.surfaceId, { surfaceId: row.surfaceId, materialId: row.definition.id });
     }
-    return { ...rest, transform: { ...transform, rotation: normalizedRotation(transform.rotation) }, parentId: externalParent ? null : node.parentId ?? null,
+    return { ...rest, ...(externalParent && node.kind === "model" && node.handGrip ? { handGrip: undefined } : {}),
+      transform: { ...transform, rotation: normalizedRotation(transform.rotation) }, parentId: externalParent ? null : node.parentId ?? null,
       visible: visible.has(node.id),
       ...(linkedSourceId && selected.has(linkedSourceId) ? { linkedSourceId } : {}),
       ...(bindings.size ? { materialSlots: [...bindings.values()] } : {}) };

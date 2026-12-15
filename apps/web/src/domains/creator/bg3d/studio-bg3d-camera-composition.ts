@@ -4,6 +4,7 @@ import {
   readStudioBg3dObjectWorldBounds,
   type StudioBg3dWorldBounds,
 } from "./studio-bg3d-camera-application";
+import { readStudioBg3dSelectionBounds } from "./studio-bg3d-camera-selection";
 import { fitStudioBg3dCameraToBounds } from "./studio-bg3d-camera-framing";
 import { createDialogueVisibilityCheck } from "./studio-bg3d-dialogue-visibility";
 import {
@@ -258,10 +259,20 @@ export function resolveStageCameraShot(h: Host, subjects: Subjects, composition:
   return shot(fitAboveFloor(fit, view, subject, subject.bounds, padding));
 }
 
+/** 배경 상자나 대화 상대 선택에 관계없이 화면에 표시한 출연진만 담는다. */
+export function fitStageCast(h: Host, actors: readonly Subject[]) {
+  const setup = readComposition(h);
+  if (!setup?.framing || !actors.length || actors.some(actor => actor.status !== "ready")) return null;
+  const bounds = readStudioBg3dSelectionBounds(actors, actor => measureSubject(h, actor)?.bounds ?? null);
+  if (!bounds) return null;
+  const subject = { base: bounds.min, height: bounds.max[1] - bounds.min[1] };
+  return fitAboveFloor(setup.fit, setup.framing.view, subject, bounds, 1.125);
+}
+
 function fitAboveFloor(
   fit: (view: StudioBg3dCameraSettings, bounds: StudioBg3dWorldBounds, padding: number) => StudioBg3dCameraSettings | null,
   view: StudioBg3dCameraSettings,
-  subject: Measurement,
+  subject: Pick<Measurement, "base" | "height">,
   bounds: StudioBg3dWorldBounds,
   padding: number,
 ) {

@@ -88,10 +88,12 @@ describe("Studio BG3D imported-model thumbnail integration boundary", () => {
     expect(loader).toContain("Promise.all([");
     expect(loader).toContain("studioBg3dModelThumbnailRuntimePromise = null");
     expectInOrder(capture, [
+      "const pending = records.filter(record => !stageCatalogPreview(record))",
+      "if (pending.length === 0 || !isModalAssetSessionCurrent(session)) return",
       "await loadStudioBg3dModelThumbnailRuntime()",
       "if (!isCurrent()) return",
       "getModelThumbnailCaptureController(",
-      "for (const record of records)",
+      "for (const record of pending)",
     ]);
   });
 
@@ -151,7 +153,10 @@ describe("Studio BG3D imported-model thumbnail integration boundary", () => {
       "startModelThumbnailCaptureBatch(thumbnailCandidates, session)",
     ]);
     expectInOrder(functionSource("commitStudioBg3dModelImport"), [
-      "const customModels = [...current.customModels, ...placements]",
+      "const selected = grip?.[0] ?? placements[placements.length - 1]",
+      "const customModels = grip",
+      "[...current.customModels.map(item => item.id === selected.id ? selected : item), grip[1]]",
+      "[...current.customModels, ...placements]",
       "ctx.commitImmediateHistoryTransition(current.primitives, customModels, document, before,",
       "ctx.replaceCanonicalDocumentState({ customModels,",
       "ctx.setSelectedIds(new Set([selected.id]))",
@@ -195,7 +200,7 @@ describe("Studio BG3D imported-model thumbnail integration boundary", () => {
     const capture = functionSource("startModelThumbnailCaptureBatch");
 
     expectInOrder(capture, [
-      "for (const record of records)",
+      "for (const record of pending)",
       "if (captureInFlightRef.current) continue",
       "captureHandle = await thumbnailRuntime.createThreeCapture({",
       "const lease = acquireModelThumbnailGpuLease()",

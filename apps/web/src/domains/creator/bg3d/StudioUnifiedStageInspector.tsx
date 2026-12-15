@@ -139,6 +139,7 @@ export function StudioUnifiedStageInspector({
 
   const busy = Boolean(
     h.isCapturing
+    || h.renderingThumbnail
     || h.isRestoringScene
     || h.isUploadingModel
     || h.isBatchRenderingShots

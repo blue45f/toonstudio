@@ -66,7 +66,8 @@ export function commitStageHighFive(h: HighFiveHost, { actors, center, yaw }: St
     || !h.modelRootCacheRef?.current || !h.commitImmediateHistoryTransition || !h.replaceCanonicalDocumentState) return false;
   const live = h.physicsRuntimeSourceRef.current;
   const ids = new Set(actors.map(actor => actor.id));
-  if (ids.size !== 2 || stageLiveSelectionIssue(live, ids)) return false;
+  if (ids.size !== 2 || stageLiveSelectionIssue(live, ids)
+    || live.customModels.some(model => model.handGrip && model.parentId && ids.has(model.parentId))) return false;
   const first = readActor(h, live.customModels, actors[0]), second = readActor(h, live.customModels, actors[1]);
   if (!first || !second) return false;
   const pair = planStagePairedPalms([first, second], center, yaw);

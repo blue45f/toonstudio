@@ -13,6 +13,7 @@ import type { StudioBg3dKtx2Renderer } from "./studio-bg3d-ktx2-renderer-runtime
 import type { StudioBg3dSmartPlacementPort, StudioBg3dSmartPlacementBounds, StudioBg3dPlacementMatrix } from "./studio-bg3d-smart-placement-types";
 
 export interface StudioBg3dObjectClipboardHost {
+  readonly planRemoval?: typeof import("./studio-bg3d-scene-removal").planStudioBg3dSceneEntityRemoval;
   readonly open: boolean;
   readonly session: RefObject<StudioBg3dModalSession | null>;
   readonly live: RefObject<StudioBg3dCanonicalDocumentSnapshot>;

@@ -3,6 +3,8 @@
 // React Compiler 옵트아웃: 가변 호스트 백(h) 을 렌더마다 재대입해 공유하는 추출 패턴이라,
 // 컴파일러가 h 참조 동일성만 보고 JSX/계산을 캐시하면 첫 렌더에서 UI 가 영구 동결된다
 // (탭 전환 등 커밋된 상태 변경이 화면에 반영되지 않음).
+import { useMemo } from "react";
+import { withStageCatalogPreview } from "./studio-stage-catalog-preview";
 import { useStudioBg3dCanonicalDocumentState } from "./useStudioBg3dCanonicalDocumentState";
 import { readStorySceneCues } from "../scene-3d/story-scene-cues";
 import { studioBg3dCaptureCharacterAuthorityDraft, useStudioBg3dCutVrmSession } from "./useStudioBg3dCutVrmSession";
@@ -57,6 +59,7 @@ export function useStudioBg3dEditorState(props: Record<string, any>) {
     initialDocument: canonicalSceneDocument(initialScene) ?? DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT,
   });
   const { sharedSceneSession, frozenCut } = useStudioBg3dCutVrmSession(sceneBaseDocument, liveSharedSceneSession, cutDocumentKey, cutTeamDocument, cutWorkId, cutWorkResources);
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const {
     commitSharedCharacterTransform,
     commitStageFormation,
@@ -93,6 +96,7 @@ export function useStudioBg3dEditorState(props: Record<string, any>) {
     operation,
     sceneSession: sharedSceneSession, frozenCut,
     stageResolution: sharedStageResolution,
+    selectedObjectIds: selectedIds,
   }, change => h.recordSharedPlacementHistory?.(change) === true);
   const sharedCharacterCaptureAuthorityDraft = studioBg3dCaptureCharacterAuthorityDraft(
     includeSharedCharactersInCapture, sharedCharacters, sharedCharacterCaptureReadiness, sharedCharacterStatuses,
@@ -106,7 +110,6 @@ export function useStudioBg3dEditorState(props: Record<string, any>) {
   const sharedCharacterCaptureAuthorityRevisionRef = useRef(0);
   const sharedCharacterCaptureStatusFenceRef = useRef(sharedCharacterStatuses);
 
-  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [transformMode, setTransformMode] = useState<TransformModeId>("translate");
   /** Null keeps mode defaults; an explicit transform space is view-only and tool-stable. */
   const [transformSpaceOverride, setTransformSpaceOverride] =
@@ -141,6 +144,7 @@ export function useStudioBg3dEditorState(props: Record<string, any>) {
   const viewRightRef = useRef<HTMLDivElement>(null);
   const viewPerspRef = useRef<HTMLDivElement>(null);
   const [isCapturing, setIsCapturing] = useState(false);
+  const [renderingThumbnail, setRenderingThumbnail] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // 소재 라이브러리 저장 성공 안내. blocking alert() 대신 논블로킹 인라인 배너로 노출한다.
   const [librarySaveNotice, setLibrarySaveNotice] = useState<string | null>(null);
@@ -258,9 +262,10 @@ export function useStudioBg3dEditorState(props: Record<string, any>) {
   const [layerQuery, setLayerQuery] = useState("");
 
   // 업로드된 커스텀 3D 모델(§bg3d-model-library.ts)의 씬 배치 인스턴스 + 라이브러리 목록/상태.
-  const [modelLibrary, setModelLibrary] = useState<Bg3dModelLibraryEntry[]>(
+  const [storedModelLibrary, setModelLibrary] = useState<Bg3dModelLibraryEntry[]>(
     copyStudioBg3dBundledEnvironmentLibraryEntries,
   );
+  const modelLibrary = useMemo(() => storedModelLibrary.map(withStageCatalogPreview), [storedModelLibrary]);
   const [modelLibraryStatus, setModelLibraryStatus] =
     useState<"idle" | "loading" | "ready" | "degraded" | "error">("idle");
   const [genericModelSourceFormats, setGenericModelSourceFormats] =
@@ -502,6 +507,8 @@ export function useStudioBg3dEditorState(props: Record<string, any>) {
     viewPerspRef,
     isCapturing,
     setIsCapturing,
+    renderingThumbnail,
+    setRenderingThumbnail,
     error,
     setError,
     librarySaveNotice,

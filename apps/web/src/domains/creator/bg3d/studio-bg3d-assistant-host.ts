@@ -39,6 +39,7 @@ export interface StudioBg3dSceneAssistantHost extends StudioBg3dAssistantReadine
   readonly changeSelectedGenericModelClassification?: StudioStageSpawnerHostLike["changeSelectedGenericModelClassification"];
   readonly addComposite?: StudioStageSpawnerHostLike["addComposite"];
   readonly commitStageFormation?: StudioStageSpawnerHostLike["commitStageFormation"];
+  readonly commitStageHandProp?: (request: import("./studio-stage-hand-prop").StageHandPropRequest) => boolean;
   readonly commitStageHighFive?: (request: import("./studio-stage-high-five").StageHighFiveRequest) => boolean;
   readonly getCustomModels?: StudioStageSpawnerHostLike["getCustomModels"];
   readonly physicsRuntimeSourceRef?: StudioStageSpawnerHostLike["physicsRuntimeSourceRef"];
@@ -83,6 +84,7 @@ export interface StudioBg3dSceneAssistantHost extends StudioBg3dAssistantReadine
   readonly placementActive?: boolean;
   readonly placementSession?: { readonly phase?: string };
   readonly isCapturing?: boolean;
+  readonly renderingThumbnail?: boolean;
   readonly isRestoringScene?: boolean;
   readonly isUploadingModel?: boolean;
   readonly isBatchRenderingShots?: boolean;
@@ -127,9 +129,13 @@ export interface StudioBg3dSceneAssistantHost extends StudioBg3dAssistantReadine
 export type StudioBg3dDetailTab = "templates" | "models" | "view" | "lt";
 
 export function readAssistantHostSnapshot(h: StudioBg3dSceneAssistantHost): string {
+  const selectedId = h.selectedCustomModel?.modelId;
   return [
+    selectedId ? h.modelLibrary?.find(row => row.id === selectedId)?.contentHash : "",
+    selectedId ? h.attachmentByStorageModelIdRef?.current.get(selectedId)?.hash : "",
     h.open ? 1 : 0,
     h.isCapturing ? 1 : 0,
+    h.renderingThumbnail ? 1 : 0,
     h.isRestoringScene ? 1 : 0,
     h.isUploadingModel ? 1 : 0,
     h.isBatchRenderingShots ? 1 : 0,
@@ -151,7 +157,7 @@ export function readAssistantHostSnapshot(h: StudioBg3dSceneAssistantHost): stri
       h.selectedIds?.has(node.id) ? node.rotation : null].join(":")).join(","),
     h.customModels?.length ?? 0,
     (h.customModels ?? []).map(node => [node.id, node.modelId, node.name, node.visible, node.locked,
-      node.parentId, h.effectivelyVisibleLayerIds?.has(node.id), node.position, h.selectedIds?.has(node.id) ? node.rotation : null,
+      node.parentId, node.handGrip?.side, h.effectivelyVisibleLayerIds?.has(node.id), node.position, h.selectedIds?.has(node.id) ? node.rotation : null,
       node.modelId && h.genericModelClassifications?.get(node.modelId),
       h.readyCloneIds?.has(node.id), h.failedCloneIds?.has(node.id)].join(":")).join(","),
     h.sharedCharacterCaptureElementIds?.join(",") ?? "",

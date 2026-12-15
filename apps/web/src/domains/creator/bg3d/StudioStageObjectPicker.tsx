@@ -57,15 +57,15 @@ export function StudioStageObjectPicker({ h, busy }: Props) {
     return issue === "hidden" || issue === "stale" ? [] : [{ ...item, locked: issue === "locked" }];
   });
   const cast = chooseCharacter && clearObjects ? h.sharedCharacters ?? [] : [];
-  const count = h.selectedIds?.size ?? 0;
+  const objectCount = h.selectedIds?.size ?? 0;
   const nodes = [
     ...(choose ? visible.map(node => ({ id: node.id, name: node.name, locked: node.locked,
-      active: count === 1 && h.selectedIds?.has(node.id), choose: () => choose(node.id, false) })) : []),
+      active: objectCount === 1 && h.selectedIds?.has(node.id), choose: () => choose(node.id, false) })) : []),
     ...distinguishNames(cast.map(actor => {
       let id = "linked:" + actor.elementId;
       while (objects.some(node => node.id === id)) id = ":" + id;
       return { id, name: actor.label + bt(" · 원고 인물", " · Linked character"), locked: actor.locked,
-        active: !count && h.effectiveSelectedSharedCharacterElementId === actor.elementId,
+        active: !objectCount && h.effectiveSelectedSharedCharacterElementId === actor.elementId,
         choose: () => {
           clearObjects?.(new Set());
           chooseCharacter?.(actor.elementId);
@@ -73,6 +73,7 @@ export function StudioStageObjectPicker({ h, busy }: Props) {
     })),
   ];
   const active = nodes.findIndex(node => node.active);
+  const count = objectCount || (active >= 0 ? 1 : 0);
   const pick = (id: string) => {
     if (!busy) nodes.find(node => node.id === id)?.choose();
   };
@@ -114,7 +115,10 @@ export function StudioStageObjectPicker({ h, busy }: Props) {
         <span className="sr-only" aria-live="polite" aria-atomic="true">{selected}</span>
         {count > 0 && clearObjects && <button type="button" disabled={busy}
           className={"ml-auto inline-flex min-h-11 min-w-11 items-center gap-1 rounded-lg px-1.5 text-fg-2 hover:bg-raised " + STUDIO_FOCUS_RING}
-          onClick={() => clearObjects(new Set())}><X size={14} aria-hidden />{bt("선택 해제", "Clear selection")}</button>}
+          onClick={() => {
+            clearObjects(new Set());
+            chooseCharacter?.(null);
+          }}><X size={14} aria-hidden />{bt("선택 해제", "Clear selection")}</button>}
       </div>}
       {multiple && <div id={listId} hidden={!expanded} role="group" aria-label={bt("함께 편집할 물체", "Objects to edit together")}
         className="max-h-48 overflow-y-auto overscroll-contain rounded-lg bg-panel p-1">

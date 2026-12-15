@@ -3,6 +3,7 @@
 // React Compiler 옵트아웃: 가변 호스트 백(h) 을 렌더마다 재대입해 공유하는 추출 패턴이라,
 // 컴파일러가 h 참조 동일성만 보고 JSX/계산을 캐시하면 첫 렌더에서 UI 가 영구 동결된다
 // (탭 전환 등 커밋된 상태 변경이 화면에 반영되지 않음).
+import { stageCatalogPreview } from "./studio-stage-catalog-preview";
 import { readStudioBg3dEditorBindings } from "./studio-bg3d-editor-bindings";
 import * as R from "./studio-bg3d-editor-runtime-bindings";
 import type {
@@ -106,12 +107,14 @@ export function attachStudioBg3dEditorSessionHost(h: Record<string, any>) {
         if (modelThumbnailGpuLeaseRef.current === lease) {
           modelThumbnailGpuLeaseRef.current = null;
           captureInFlightRef.current = false;
+          h.setRenderingThumbnail?.(false);
         }
         resolveReleased();
       },
     };
     modelThumbnailGpuLeaseRef.current = lease;
     captureInFlightRef.current = true;
+    h.setRenderingThumbnail?.(true);
     return lease;
   }
   h.acquireModelThumbnailGpuLease = acquireModelThumbnailGpuLease;
@@ -120,7 +123,9 @@ export function attachStudioBg3dEditorSessionHost(h: Record<string, any>) {
     session: StudioBg3dModalSession,
   ): void {
     invalidateModelThumbnailCaptures();
-    if (records.length === 0 || !isModalAssetSessionCurrent(session)) return;
+    // 이미 검수한 사진은 즉시 표시한다. 같은 모델을 다시 찍느라 포즈 변경과 GPU를 놓고 경쟁하지 않는다.
+    const pending = records.filter(record => !stageCatalogPreview(record));
+    if (pending.length === 0 || !isModalAssetSessionCurrent(session)) return;
     const renderer = modelRendererRef.current;
     if (!renderer) return;
     const materialBackend = h.materialBackend;
@@ -154,7 +159,7 @@ export function attachStudioBg3dEditorSessionHost(h: Record<string, any>) {
         thumbnailRuntime.CaptureController,
       );
       let capturedAnyThumbnail = false;
-      for (const record of records) {
+      for (const record of pending) {
         if (!isCurrent()) break;
         // Import and scene placement remain successful when another shot/LT/insert capture owns
         // the renderer. The library card simply retains its existing placeholder in that case.

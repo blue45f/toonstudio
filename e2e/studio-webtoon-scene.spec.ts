@@ -1,56 +1,21 @@
 import { createHash, randomUUID } from "node:crypto";
-import { buffer } from "node:stream/consumers";
 
 import { expect, test, type Locator, type Page, type TestInfo } from "@playwright/test";
 
 import { selectStudioLayerThroughNavigator } from "../scripts/lib/studio-shell-interactions";
 
 import { waitForStudioPageRestored } from "./helpers/studio-editor-restore-readiness";
-import { downloadStudioProjectBackup } from "./helpers/studio-project-backup";
 import { verifyStageArtwork, withRestoredStageArchive } from "./helpers/studio-stage-artwork";
-import { changedArea, checkStageAssistantLayout, createStudioStageJourney, frameSample, PREPARE, waitForStageAssistant } from "./helpers/studio-stage-journey";
-
-type WebtoonScene = {
-  background: { skyPresetId: string; fogEnabled: boolean };
-  shots?: { camera: { fovDegrees: number; target: number[] } }[];
-  lighting: { ambientIntensity: number; key: { intensity: number } };
-  camera: { target: number[]; fovDegrees: number };
-  nodes: {
-    id: string;
-    name: string;
-    kind: string;
-    attachmentId: string;
-    transform: { position: number[] };
-    pose?: { enabled: boolean; joints: unknown[] };
-  }[];
-  attachments: { id: string; hash: string; rights: Record<string, unknown> }[];
-};
-
-type Sheet = Record<string, unknown> & { elements: { id: string; src?: string; bg3dScene?: WebtoonScene }[] };
-
-async function readStage(page: Page, info: TestInfo, label: string) {
-  const download = await downloadStudioProjectBackup(page, info, label);
-  const stream = await download.createReadStream();
-  if (!stream) throw new Error("저장한 원고를 읽을 수 없습니다.");
-  const backup: { payload: { data: { pagesList: Sheet[] } } } = JSON.parse((await buffer(stream)).toString("utf8"));
-  const layers = backup.payload.data.pagesList.flatMap(sheet =>
-    sheet.elements.filter(layer => layer.bg3dScene).map(layer => ({ sheet, layer })),
-  );
-  expect(layers).toHaveLength(1);
-  const [{ sheet, layer }] = layers;
-  expect(layer.src).toBeTruthy();
-  const scene = layer.bg3dScene;
-  if (!scene) throw new Error("다시 편집할 장면이 없습니다.");
-  await info.attach(label, { body: JSON.stringify(scene, null, 2), contentType: "application/json" });
-  return { sheet, layerId: layer.id, scene };
-}
+import { changedArea, checkStageAssistantLayout, createStudioStageJourney, frameSample, PREPARE, waitForStageAssistant, waitForStageInsertion } from "./helpers/studio-stage-journey";
+import { readStage, type WebtoonScene } from "./helpers/studio-webtoon-scene";
 
 async function dialogueShots(
   assistant: Locator, info: TestInfo, activate: (target: Locator) => Promise<void>,
 ) {
   const page = assistant.page();
   const group = assistant.getByTestId("stage-dialogue-shots");
-  const buttons = group.getByRole("button");
+  const buttons = group.getByRole("button", { name: /담기$/u });
+  await expect(group.getByRole("button", { name: "대화 3컷 저장" })).toBeEnabled();
   await expect(buttons).toHaveCount(5);
   await expect(group.getByRole("button", { name: /얼굴과 손 담기$/u })).toHaveCount(2);
   await group.scrollIntoViewIfNeeded();
@@ -379,7 +344,7 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
             await checkStageAssistantLayout(page, info, step);
           }
           await activate(primary);
-          await expect(assistant).toBeHidden({ timeout: PREPARE });
+          await waitForStageInsertion(page.getByTestId("studio-bg3d-dialog"), assistant, info);
           const saved = await readStage(page, info, "captured");
           const { nodes, camera, attachments } = saved.scene;
           expect(attachments.map(item => item.hash).sort()).toEqual([...hashes].sort());

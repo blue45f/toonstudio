@@ -47,6 +47,9 @@ function canonicalDocumentForShotHelper(raw: unknown): StudioBg3dSceneDocument |
   return normalizeDecodedCurrentDocument(decodeBoundedJson(raw), "strict");
 }
 
+// 부분 컷은 생략한 설정을 현재 카메라에서 물려받으므로, 촬영한 컷에는 중앙 구도와 잠금 해제도 기록한다.
+const SHOT_CAMERA_DEFAULTS = { lensShift: [0, 0], twoPointLocked: false } as const;
+
 /**
  * Captures the current camera, presentation, LT output, and every node's visibility as a new shot.
  * The source document is never mutated. A duplicate id, the 64-shot cap, or the document byte
@@ -71,7 +74,7 @@ export function captureStudioBg3dShot(
 
   const shotOutput = document.output;
   // 구도만 저장하면 배경을 교체해도 예전 물체 ID나 조명이 컷에 남지 않는다.
-  const camera = { ...document.camera, twoPointLocked: document.camera.twoPointLocked ?? false };
+  const camera = { ...SHOT_CAMERA_DEFAULTS, ...document.camera };
   const shot: StudioBg3dShot = scope === "camera" ? { ...normalizedRequest, camera } : {
     ...normalizedRequest,
     camera,
@@ -245,7 +248,7 @@ export function applyStudioBg3dShot(
   return canonicalDocumentForShotHelper({
     ...document,
     camera: shot.camera
-      ? preserveOmittedShotDefaults(document.camera, normalizeCamera({ ...document.camera, ...shot.camera }), { twoPointLocked: false })
+      ? preserveOmittedShotDefaults(document.camera, normalizeCamera({ ...document.camera, ...shot.camera }), SHOT_CAMERA_DEFAULTS)
       : document.camera,
     render: shot.render
       ? preserveOmittedShotDefaults(document.render, normalizeRender({ ...document.render, ...shot.render }), { effects: null, sectionPlanes: [] })

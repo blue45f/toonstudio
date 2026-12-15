@@ -1,9 +1,10 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import type { BgCustomModelInstance } from "../studio-background-3d-model";
 import type { BgPrimitive } from "../studio-background-3d-primitives";
 
 import { DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT } from "./studio-bg3d-scene-document";
+import { calculateStudioBg3dThreeReparentTransform, calculateStudioBg3dThreeWorldMatrix } from "./studio-bg3d-three-hierarchy";
 import {
   applyStudioBg3dOutlinerSelectionEffect,
   planStudioBg3dOutlinerMutation,
@@ -36,6 +37,7 @@ function scene(): StudioBg3dOutlinerSceneSnapshot {
 }
 
 const dependencies: StudioBg3dOutlinerMutationDependencies = {
+  reparent: calculateStudioBg3dThreeReparentTransform,
   duplicatePrimitive: (source) => ({
     ...source,
     id: "primitive-copy",
@@ -56,6 +58,39 @@ const dependencies: StudioBg3dOutlinerMutationDependencies = {
   }),
 };
 describe("planStudioBg3dOutlinerMutation", () => {
+  it("손 소품 하나를 복제할 때 변환을 한 번만 계산하고 기존 손 연결을 보존한다", () => {
+    const actor: BgCustomModelInstance = { ...MODEL, scale: [1.3, 1.3, 1.3], rotation: [0, Math.PI / 2, 0] };
+    const prop: BgCustomModelInstance = {
+      id: "phone", modelId: "phone-storage", parentId: actor.id, handGrip: { side: "right", before: [] },
+      position: [0.3, 1, 0.2], rotation: [0.1, 0.3, 0], scale: [0.16, 0.16, 0.16],
+    };
+    const snapshot = { ...scene(), customModels: [actor, prop] };
+    const item = { id: prop.id, kind: "model", label: "폰", visible: true, locked: false, parentId: actor.id } as const;
+    const reparent = vi.fn(calculateStudioBg3dThreeReparentTransform);
+    const duplicateModel = vi.fn(dependencies.duplicateModel);
+    const result = planStudioBg3dOutlinerMutation({
+      snapshot, action: { type: "duplicate", item }, dependencies: { ...dependencies, reparent, duplicateModel },
+    });
+    if (!result.ok) throw new Error(result.reason);
+    expect(reparent).toHaveBeenCalledOnce();
+    expect(duplicateModel).toHaveBeenCalledOnce();
+    const clone = result.snapshot.customModels[2];
+    expect(clone.handGrip).toBeUndefined();
+    expect(clone.parentId).toBeNull();
+    expect(result.snapshot.customModels[1]).toBe(prop);
+    expect(prop.handGrip?.side).toBe("right");
+    const from = calculateStudioBg3dThreeWorldMatrix(snapshot.customModels, prop.id);
+    const to = calculateStudioBg3dThreeWorldMatrix(result.snapshot.customModels, clone.id);
+    if (!from || !to) throw new Error("복제 전후의 월드 좌표가 없어요.");
+    from.elements.forEach((value, i) => expect(to.elements[i]).toBeCloseTo(value + (i === 12 || i === 14 ? 0.4 : 0), 8));
+
+    reparent.mockReturnValue(null);
+    expect(planStudioBg3dOutlinerMutation({
+      snapshot, action: { type: "duplicate", item }, dependencies: { ...dependencies, reparent, duplicateModel },
+    })).toEqual({ ok: false, reason: "invalid-input" });
+    expect(duplicateModel).toHaveBeenCalledOnce();
+  });
+
   it("plans a renderer-neutral rename without mutating the source scene", () => {
     const source = scene();
     const result = planStudioBg3dOutlinerMutation({

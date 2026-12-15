@@ -79,6 +79,27 @@ describe("창 간 배경 오브젝트 클립보드", () => {
     expect(pasted.combined.camera).toEqual(destination.camera); expect(pasted.combined.meta).toEqual(destination.meta);
   });
 
+  it("쥔 물건만 복사하면 독립시키고 인물까지 복사하면 새 부모에 연결한다", () => {
+    const f = materialFixture(); dispose.push(f.dispose);
+    const handGrip = { side: "left", before: [] } as const;
+    const document = normalizeStudioBg3dSceneDocument({
+      ...f.document,
+      nodes: f.document.nodes.map(node => node.id === "second" ? { ...node, parentId: "first", handGrip } : node),
+    });
+    const copy = (...selected: string[]) => createStudioBg3dObjectClipboardDocument({
+      document, selectedIds: new Set(selected), sources: f.sources,
+    }).document;
+    const single = copy("second");
+    expect(single.nodes).toHaveLength(1);
+    expect(single.nodes[0].parentId).toBeNull();
+    expect(single.nodes[0]).not.toHaveProperty("handGrip");
+    const source = parseStudioBg3dObjectClipboard(serializeStudioBg3dObjectClipboard(copy("first", "second")));
+    if (!source) throw new Error("인물과 소품을 읽지 못했습니다.");
+    const pasted = prepareStudioBg3dObjectClipboardInsertion({ destination: f.document, source, createId: ids() });
+    const [actorId, propId] = pasted.nodeIds;
+    expect(pasted.combined.nodes.find(node => node.id === propId)).toMatchObject({ parentId: actorId, handGrip });
+  });
+
   it("같은 모델의 서로 다른 공유 재질을 섞지 않고 실제 표면 모양을 보존한다", () => {
     const f = materialFixture(); dispose.push(f.dispose);
     const edited = planStudioBg3dMaterialEdit(f.document, f.sources, { type: "edit", target: f.target,
