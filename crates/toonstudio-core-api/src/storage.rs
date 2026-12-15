@@ -2,15 +2,19 @@
 //! `crates/toonstudio-rust-db`가 준비되면 동일 트레이트 어댑터로 무중단 연결할 수 있다.
 
 use serde_json::Value;
-use std::collections::{BTreeSet, HashMap};
 use std::sync::RwLock;
 
-use crate::crypto::parse_iso8601_ms;
+use crate::storage_domain_types::{
+    CanonSnapshotRecord, CollectionMutationCommand, ComicWorldSnapshotRecord, FeedbackListFilter,
+    MeMergeInput, NewBusinessInquiryInput, NewFeedbackPostInput, NewFeedbackReplyInput,
+    FeedbackProgressUpdateInput, OperationPolicyApplyInput, ParticipationRecord, UserProfilePatch,
+};
+pub(crate) use crate::storage_inner::{
+    summarize_upload_chunks, MutationReceiptRecord, OneTimeTokenEntry, StoreInner,
+};
 use crate::storage_types::{
-    AppConfigRecord, MonthlyCreditsSnapshot, StorageError, StudioArtifactRecord, StudioBlobRecord,
-    StudioOperationRecord, StudioProjectGraphRecord, StudioProjectLibraryEntry,
-    StudioReviewCommentRecord, StudioReviewRecord, StudioRevisionRecord, TrafficEventRecord,
-    UploadChunkRecord, UploadSessionRecord, UserRecord,
+    AppConfigRecord, MonthlyCreditsSnapshot, StorageError, StudioProjectLibraryEntry,
+    StudioRevisionRecord, TrafficEventRecord, UploadSessionRecord, UserRecord,
 };
 
 pub trait CoreStorage: Send + Sync {
@@ -178,49 +182,46 @@ pub trait CoreStorage: Send + Sync {
         utc_day: &str,
     ) -> MonthlyCreditsSnapshot;
     fn corrupt_upload_chunk_bytes(&self, session_id: &str, chunk_index: u32) -> bool;
-}
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
-pub(crate) struct OneTimeTokenEntry {
-    pub user_id: String,
-    pub expires_at_ms: u64,
-    pub consumed: bool,
-}
+    fn traffic_events_snapshot(&self) -> Vec<TrafficEventRecord>;
+    fn check_rate_limit(&self, key: &str, limit: usize, window_ms: u64, now_ms: u64) -> bool;
 
-#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
-pub(crate) struct MutationReceiptRecord {
-    pub request_hash: String,
-    pub response: Value,
-}
+    fn get_me_snapshot(&self, uid: &str) -> Result<Value, StorageError>;
+    fn update_user_profile(&self, uid: &str, patch: UserProfilePatch) -> Result<UserRecord, StorageError>;
+    fn soft_delete_user(&self, uid: &str, now_iso: &str) -> Result<String, StorageError>;
+    fn upsert_me_review(&self, uid: &str, input: crate::storage_domain_types::MeReviewInput) -> Result<(), StorageError>;
+    fn delete_me_review(&self, uid: &str, title_id: &str) -> Result<(), StorageError>;
+    fn toggle_me_review_like(&self, uid: &str, review_id: &str) -> Result<bool, StorageError>;
+    fn upsert_me_rating(&self, uid: &str, title_id: &str, value_x10: Option<i32>, now_iso: &str) -> Result<(), StorageError>;
+    fn upsert_me_read(&self, uid: &str, title_id: &str, state: Option<String>) -> Result<(), StorageError>;
+    fn toggle_me_subscription(&self, uid: &str, title_id: &str) -> Result<bool, StorageError>;
+    fn mutate_me_collection(&self, uid: &str, cmd: CollectionMutationCommand, now_iso: &str) -> Result<Value, StorageError>;
+    fn merge_me_data(&self, uid: &str, input: MeMergeInput, now_iso: &str) -> Result<Value, StorageError>;
+    fn get_canon_characters(&self, owner_id: &str) -> Result<CanonSnapshotRecord, StorageError>;
+    fn save_canon_characters(&self, owner_id: &str, base_rev: i64, doc: Value, now_iso: &str) -> Result<CanonSnapshotRecord, StorageError>;
+    fn get_comic_world(&self, owner_id: &str) -> Result<ComicWorldSnapshotRecord, StorageError>;
+    fn save_comic_world(&self, owner_id: &str, base_rev: i64, doc: Value, now_iso: &str) -> Result<ComicWorldSnapshotRecord, StorageError>;
 
-#[derive(Debug, Default)]
-pub(crate) struct StoreInner {
-    pub app_config: AppConfigRecord,
-    pub users_by_id: HashMap<String, UserRecord>,
-    pub user_id_by_email: HashMap<String, String>,
-    pub one_time_tokens: HashMap<(String, String), OneTimeTokenEntry>,
-    pub project_libraries: HashMap<String, HashMap<String, StudioProjectLibraryEntry>>,
+    fn list_feedback_posts(&self, filter: FeedbackListFilter) -> Result<Value, StorageError>;
+    fn get_feedback_post(&self, post_id: &str, viewer_id: Option<&str>) -> Result<Value, StorageError>;
+    fn create_feedback_post(&self, uid: &str, input: NewFeedbackPostInput, now_iso: &str) -> Result<Value, StorageError>;
+    fn list_feedback_replies(&self, post_id: &str) -> Result<Vec<Value>, StorageError>;
+    fn create_feedback_reply(&self, input: NewFeedbackReplyInput, now_iso: &str) -> Result<Value, StorageError>;
+    fn set_feedback_vote(&self, post_id: &str, uid: &str, voted: bool) -> Result<(bool, usize), StorageError>;
+    fn update_feedback_progress(&self, input: FeedbackProgressUpdateInput, now_iso: &str) -> Result<Value, StorageError>;
 
-    pub projects: HashMap<String, StudioProjectGraphRecord>,
-    pub project_by_work: HashMap<String, String>,
-    pub artifacts: HashMap<String, StudioArtifactRecord>,
-    pub artifacts_by_project: HashMap<String, Vec<String>>,
-    pub revisions: HashMap<String, StudioRevisionRecord>,
-    pub revisions_by_artifact: HashMap<String, Vec<String>>,
-    pub operations_by_artifact: HashMap<String, Vec<StudioOperationRecord>>,
-    pub blobs: HashMap<String, StudioBlobRecord>,
-    pub reviews: HashMap<String, StudioReviewRecord>,
-    pub reviews_by_artifact: HashMap<String, Vec<String>>,
-    pub review_comments: HashMap<String, StudioReviewCommentRecord>,
-    pub comments_by_review: HashMap<String, Vec<String>>,
-    pub mutation_receipts: HashMap<(String, String, String), MutationReceiptRecord>,
+    fn accept_participation(&self, rec: ParticipationRecord) -> Result<bool, StorageError>;
+    fn withdraw_participation(&self, submission_id: &str, withdrawal_hash: &str, now_ms: u64) -> Result<bool, StorageError>;
+    fn summarize_participation(&self, now_ms: u64) -> Result<Value, StorageError>;
+    fn list_participation_admin(&self, actor_id: &str, limit: usize, before: Option<&str>, now_ms: u64) -> Result<Vec<Value>, StorageError>;
 
-    pub upload_sessions: HashMap<String, UploadSessionRecord>,
-    pub upload_chunks: HashMap<(String, u32), UploadChunkRecord>,
-    pub source_objects: HashMap<String, Value>,
-    pub traffic_events: Vec<TrafficEventRecord>,
-    pub user_credits_used: HashMap<(String, String), u64>,
-    pub user_gpu_used: HashMap<(String, String), u64>,
-    pub pool_gpu_used: HashMap<String, u64>,
+    fn get_operation_policy_public(&self, actor_id: &str, fingerprint: Option<&str>, now_ms: u64) -> Result<Value, StorageError>;
+    fn get_operation_policy_admin(&self, actor_id: &str, fingerprint: Option<&str>, now_ms: u64) -> Result<Value, StorageError>;
+    fn preview_operation_policy(&self, actor_id: &str, expected_rev: i64, draft: Value, fingerprint: Option<&str>, now_ms: u64) -> Result<Value, StorageError>;
+    fn apply_operation_policy(&self, input: OperationPolicyApplyInput, fingerprint: Option<&str>, now_ms: u64) -> Result<Value, StorageError>;
+
+    fn create_business_inquiry(&self, input: NewBusinessInquiryInput, now_ms: u64, now_iso: &str) -> Result<(), StorageError>;
+    fn list_business_inquiries_admin(&self, actor_id: &str, status: Option<&str>, limit: usize) -> Result<Value, StorageError>;
+    fn set_business_inquiry_status(&self, actor_id: &str, inquiry_id: &str, status: &str, now_iso: &str) -> Result<Value, StorageError>;
 }
 #[derive(Debug, Default)]
 pub struct InMemoryStorage {
@@ -233,228 +234,51 @@ impl InMemoryStorage {
     }
 }
 
-pub(crate) fn sort_library_entries(entries: &mut [StudioProjectLibraryEntry]) {
-    entries.sort_by(|a, b| {
-        let ta = parse_iso8601_ms(&a.last_opened_at).unwrap_or(0);
-        let tb = parse_iso8601_ms(&b.last_opened_at).unwrap_or(0);
-        tb.cmp(&ta).then_with(|| a.id.cmp(&b.id))
-    });
-}
-
-pub(crate) fn summarize_upload_chunks(
-    inner: &StoreInner,
-    session: &UploadSessionRecord,
-) -> (Vec<u32>, u64) {
-    let mut indexes = Vec::new();
-    let mut bytes = 0_u64;
-    for idx in 0..session.total_chunks {
-        if let Some(chunk) = inner.upload_chunks.get(&(session.id.clone(), idx)) {
-            indexes.push(idx);
-            bytes += chunk.byte_length as u64;
-        }
-    }
-    (indexes, bytes)
-}
 impl CoreStorage for InMemoryStorage {
     fn is_ready(&self) -> bool {
         self.inner.read().is_ok()
     }
-
     fn get_app_config(&self) -> AppConfigRecord {
-        self.inner
-            .read()
-            .map(|g| g.app_config.clone())
-            .unwrap_or_default()
+        self.inner.read().map(|g| g.app_config.clone()).unwrap_or_default()
     }
-
     fn set_app_config(&self, config: AppConfigRecord) -> Result<(), StorageError> {
-        let mut g = self
-            .inner
-            .write()
-            .map_err(|_| StorageError::Unavailable("lock".into()))?;
+        let mut g = self.inner.write().map_err(|_| StorageError::Unavailable("lock".into()))?;
         g.app_config = config;
         Ok(())
     }
-
     fn is_session_allowed(&self, user_id: &str, session_version: u64) -> bool {
-        if user_id.starts_with("demo-") && session_version == 1 {
-            return true;
-        }
-        let Ok(g) = self.inner.read() else {
-            return false;
-        };
-        let Some(user) = g.users_by_id.get(user_id) else {
-            return false;
-        };
-        user.status == "active" && user.session_version.max(1) == session_version.max(1)
+        crate::storage_inner::is_session_allowed(&self.inner, user_id, session_version)
     }
-
     fn find_user_by_id(&self, user_id: &str) -> Option<UserRecord> {
         self.inner.read().ok()?.users_by_id.get(user_id).cloned()
     }
-
     fn find_user_by_email(&self, email: &str) -> Option<UserRecord> {
         let g = self.inner.read().ok()?;
-        let id = g.user_id_by_email.get(email)?;
-        g.users_by_id.get(id).cloned()
+        g.users_by_id.get(g.user_id_by_email.get(email)?).cloned()
     }
     fn create_user(&self, user: UserRecord) -> Result<bool, StorageError> {
-        let mut g = self
-            .inner
-            .write()
-            .map_err(|_| StorageError::Unavailable("lock".into()))?;
-        if g.user_id_by_email.contains_key(&user.email) {
-            return Ok(false);
-        }
-        g.user_id_by_email
-            .insert(user.email.clone(), user.id.clone());
-        g.users_by_id.insert(user.id.clone(), user);
-        Ok(true)
+        crate::storage_inner::create_user(&self.inner, user)
     }
-
     fn verify_user_email(&self, user_id: &str, verified_at: &str) -> Result<bool, StorageError> {
-        let mut g = self
-            .inner
-            .write()
-            .map_err(|_| StorageError::Unavailable("lock".into()))?;
-        let Some(u) = g.users_by_id.get_mut(user_id) else {
-            return Ok(false);
-        };
-        if u.status != "active" {
-            return Ok(false);
-        }
-        u.email_verified_at = Some(verified_at.to_string());
-        Ok(true)
+        crate::storage_inner::verify_user_email(&self.inner, user_id, verified_at)
     }
-
     fn revoke_user_sessions(&self, user_id: &str) -> Result<u64, StorageError> {
-        if user_id.starts_with("demo-") {
-            return Ok(1);
-        }
-        let mut g = self
-            .inner
-            .write()
-            .map_err(|_| StorageError::Unavailable("lock".into()))?;
-        let Some(u) = g.users_by_id.get_mut(user_id) else {
-            return Err(StorageError::NotFound("user_not_found".into()));
-        };
-        u.session_version += 1;
-        Ok(u.session_version)
+        crate::storage_inner::revoke_user_sessions(&self.inner, user_id)
     }
     fn unlink_provider(&self, user_id: &str, provider: &str) -> Result<(bool, u64), StorageError> {
-        let mut g = self
-            .inner
-            .write()
-            .map_err(|_| StorageError::Unavailable("lock".into()))?;
-        let Some(u) = g.users_by_id.get_mut(user_id) else {
-            return Err(StorageError::Forbidden("다시 로그인해 주세요.".into()));
-        };
-        if !u.linked_providers.contains(provider) {
-            return Ok((false, u.session_version));
-        }
-        let method_count = u.linked_providers.len() + usize::from(u.password_hash.is_some());
-        if method_count <= 1 {
-            return Err(StorageError::Conflict {
-                code: "LAST_LOGIN_METHOD".into(),
-                message:
-                    "마지막 로그인 수단은 해제할 수 없어요. 다른 로그인 수단을 먼저 연결해 주세요."
-                        .into(),
-                details: None,
-            });
-        }
-        u.linked_providers.remove(provider);
-        u.session_version += 1;
-        Ok((true, u.session_version))
+        crate::storage_inner::unlink_provider(&self.inner, user_id, provider)
     }
-
-    fn issue_one_time_token(
-        &self,
-        purpose: &str,
-        user_id: &str,
-        token_hash: &str,
-        expires_at_ms: u64,
-    ) -> Result<(), StorageError> {
-        let mut g = self
-            .inner
-            .write()
-            .map_err(|_| StorageError::Unavailable("lock".into()))?;
-        g.one_time_tokens.insert(
-            (purpose.to_string(), token_hash.to_string()),
-            OneTimeTokenEntry {
-                user_id: user_id.to_string(),
-                expires_at_ms,
-                consumed: false,
-            },
-        );
-        Ok(())
+    fn issue_one_time_token(&self, purpose: &str, user_id: &str, token_hash: &str, expires_at_ms: u64) -> Result<(), StorageError> {
+        crate::storage_inner::issue_one_time_token(&self.inner, purpose, user_id, token_hash, expires_at_ms)
     }
-
-    fn consume_one_time_token(
-        &self,
-        purpose: &str,
-        token_hash: &str,
-        now_ms: u64,
-    ) -> Result<Option<String>, StorageError> {
-        let mut g = self
-            .inner
-            .write()
-            .map_err(|_| StorageError::Unavailable("lock".into()))?;
-        let Some(entry) = g
-            .one_time_tokens
-            .get_mut(&(purpose.to_string(), token_hash.to_string()))
-        else {
-            return Ok(None);
-        };
-        if entry.consumed || entry.expires_at_ms <= now_ms {
-            return Ok(None);
-        }
-        entry.consumed = true;
-        Ok(Some(entry.user_id.clone()))
+    fn consume_one_time_token(&self, purpose: &str, token_hash: &str, now_ms: u64) -> Result<Option<String>, StorageError> {
+        crate::storage_inner::consume_one_time_token(&self.inner, purpose, token_hash, now_ms)
     }
     fn get_project_library(&self, user_id: &str) -> Vec<StudioProjectLibraryEntry> {
-        let Ok(g) = self.inner.read() else {
-            return Vec::new();
-        };
-        let mut list: Vec<StudioProjectLibraryEntry> = g
-            .project_libraries
-            .get(user_id)
-            .map(|m| m.values().cloned().collect())
-            .unwrap_or_default();
-        sort_library_entries(&mut list);
-        list
+        crate::storage_inner::get_project_library(&self.inner, user_id)
     }
-
-    fn sync_project_library(
-        &self,
-        user_id: &str,
-        incoming: Vec<StudioProjectLibraryEntry>,
-        deleted_ids: Vec<String>,
-    ) -> Result<Vec<StudioProjectLibraryEntry>, StorageError> {
-        let mut g = self
-            .inner
-            .write()
-            .map_err(|_| StorageError::Unavailable("lock".into()))?;
-        let deleted: BTreeSet<String> = deleted_ids.into_iter().collect();
-        let map = g.project_libraries.entry(user_id.to_string()).or_default();
-        for del_id in &deleted {
-            map.remove(del_id);
-        }
-        for entry in incoming {
-            if deleted.contains(&entry.id) {
-                continue;
-            }
-            let incoming_ms = parse_iso8601_ms(&entry.updated_at).unwrap_or(0);
-            let should_take = match map.get(&entry.id) {
-                None => true,
-                Some(cur) => incoming_ms >= parse_iso8601_ms(&cur.updated_at).unwrap_or(0),
-            };
-            if should_take {
-                map.insert(entry.id.clone(), entry);
-            }
-        }
-        let mut merged: Vec<StudioProjectLibraryEntry> = map.values().cloned().collect();
-        sort_library_entries(&mut merged);
-        Ok(merged)
+    fn sync_project_library(&self, user_id: &str, incoming: Vec<StudioProjectLibraryEntry>, deleted_ids: Vec<String>) -> Result<Vec<StudioProjectLibraryEntry>, StorageError> {
+        crate::storage_inner::sync_project_library(&self.inner, user_id, incoming, deleted_ids)
     }
     fn create_project_graph(
         &self,
@@ -749,5 +573,111 @@ impl CoreStorage for InMemoryStorage {
             return true;
         }
         false
+    }
+
+    fn traffic_events_snapshot(&self) -> Vec<TrafficEventRecord> {
+        self.inner.read().map(|g| g.traffic_events.clone()).unwrap_or_default()
+    }
+    fn check_rate_limit(&self, key: &str, limit: usize, window_ms: u64, now_ms: u64) -> bool {
+        crate::storage_community_ops::check_rate_limit(&self.inner, key, limit, window_ms, now_ms)
+    }
+    fn get_me_snapshot(&self, uid: &str) -> Result<Value, StorageError> {
+        crate::storage_me::get_me_snapshot(&self.inner, uid)
+    }
+    fn update_user_profile(&self, uid: &str, patch: UserProfilePatch) -> Result<UserRecord, StorageError> {
+        crate::storage_me::update_user_profile(&self.inner, uid, patch)
+    }
+    fn soft_delete_user(&self, uid: &str, now_iso: &str) -> Result<String, StorageError> {
+        crate::storage_me::soft_delete_user_inner(&self.inner, uid, now_iso).map(|(_, u)| u.deleted_at.unwrap_or_else(|| now_iso.to_string()))
+    }
+    fn upsert_me_review(&self, uid: &str, input: crate::storage_domain_types::MeReviewInput) -> Result<(), StorageError> {
+        crate::storage_me::upsert_me_review(&self.inner, uid, input).map(|_| ())
+    }
+    fn delete_me_review(&self, uid: &str, title_id: &str) -> Result<(), StorageError> {
+        crate::storage_me::delete_me_review(&self.inner, uid, title_id)
+    }
+    fn toggle_me_review_like(&self, uid: &str, review_id: &str) -> Result<bool, StorageError> {
+        crate::storage_me::toggle_me_review_like(&self.inner, uid, review_id)
+    }
+    fn upsert_me_rating(&self, uid: &str, title_id: &str, value_x10: Option<i32>, now_iso: &str) -> Result<(), StorageError> {
+        crate::storage_me::upsert_me_rating(&self.inner, uid, title_id, value_x10, now_iso).map(|_| ())
+    }
+    fn upsert_me_read(&self, uid: &str, title_id: &str, state: Option<String>) -> Result<(), StorageError> {
+        crate::storage_me::upsert_me_read(&self.inner, uid, title_id, state).map(|_| ())
+    }
+    fn toggle_me_subscription(&self, uid: &str, title_id: &str) -> Result<bool, StorageError> {
+        crate::storage_me::toggle_me_subscription(&self.inner, uid, title_id)
+    }
+    fn mutate_me_collection(&self, uid: &str, cmd: CollectionMutationCommand, now_iso: &str) -> Result<Value, StorageError> {
+        crate::storage_me::mutate_me_collection(&self.inner, uid, cmd, now_iso).map(|(v, _, _)| v)
+    }
+    fn merge_me_data(&self, uid: &str, input: MeMergeInput, now_iso: &str) -> Result<Value, StorageError> {
+        crate::storage_me::merge_me_data(&self.inner, uid, input, now_iso).map(|(v, _)| v)
+    }
+    fn get_canon_characters(&self, owner_id: &str) -> Result<CanonSnapshotRecord, StorageError> {
+        crate::storage_me::get_canon_characters(&self.inner, owner_id)
+    }
+    fn save_canon_characters(&self, owner_id: &str, base_rev: i64, doc: Value, now_iso: &str) -> Result<CanonSnapshotRecord, StorageError> {
+        crate::storage_me::save_canon_characters(&self.inner, owner_id, base_rev, doc, now_iso)
+    }
+    fn get_comic_world(&self, owner_id: &str) -> Result<ComicWorldSnapshotRecord, StorageError> {
+        crate::storage_me::get_comic_world(&self.inner, owner_id)
+    }
+    fn save_comic_world(&self, owner_id: &str, base_rev: i64, doc: Value, now_iso: &str) -> Result<ComicWorldSnapshotRecord, StorageError> {
+        crate::storage_me::save_comic_world(&self.inner, owner_id, base_rev, doc, now_iso)
+    }
+    fn list_feedback_posts(&self, filter: FeedbackListFilter) -> Result<Value, StorageError> {
+        crate::storage_community_ops::list_feedback_posts(&self.inner, &filter)
+    }
+    fn get_feedback_post(&self, post_id: &str, viewer_id: Option<&str>) -> Result<Value, StorageError> {
+        crate::storage_community_ops::get_feedback_post(&self.inner, post_id, viewer_id)
+    }
+    fn create_feedback_post(&self, uid: &str, input: NewFeedbackPostInput, now_iso: &str) -> Result<Value, StorageError> {
+        crate::storage_community_ops::create_feedback_post(&self.inner, uid, input, now_iso).map(|(_, v)| v)
+    }
+    fn list_feedback_replies(&self, post_id: &str) -> Result<Vec<Value>, StorageError> {
+        crate::storage_community_ops::list_feedback_replies(&self.inner, post_id)
+    }
+    fn create_feedback_reply(&self, input: NewFeedbackReplyInput, now_iso: &str) -> Result<Value, StorageError> {
+        crate::storage_community_ops::create_feedback_reply(&self.inner, input, now_iso).map(|(_, _, v)| v)
+    }
+    fn set_feedback_vote(&self, post_id: &str, uid: &str, voted: bool) -> Result<(bool, usize), StorageError> {
+        crate::storage_community_ops::set_feedback_vote(&self.inner, post_id, uid, voted)
+    }
+    fn update_feedback_progress(&self, input: FeedbackProgressUpdateInput, now_iso: &str) -> Result<Value, StorageError> {
+        crate::storage_community_ops::update_feedback_progress(&self.inner, input, now_iso).map(|(_, _, v)| v)
+    }
+    fn accept_participation(&self, rec: ParticipationRecord) -> Result<bool, StorageError> {
+        crate::storage_community_ops::accept_participation(&self.inner, rec).map(|(accepted, _)| accepted)
+    }
+    fn withdraw_participation(&self, submission_id: &str, withdrawal_hash: &str, now_ms: u64) -> Result<bool, StorageError> {
+        crate::storage_community_ops::withdraw_participation(&self.inner, submission_id, withdrawal_hash, now_ms)
+    }
+    fn summarize_participation(&self, now_ms: u64) -> Result<Value, StorageError> {
+        crate::storage_community_ops::summarize_participation(&self.inner, now_ms)
+    }
+    fn list_participation_admin(&self, actor_id: &str, limit: usize, before: Option<&str>, now_ms: u64) -> Result<Vec<Value>, StorageError> {
+        crate::storage_community_ops::list_participation_admin(&self.inner, actor_id, limit, before, now_ms)
+    }
+    fn get_operation_policy_public(&self, actor_id: &str, fingerprint: Option<&str>, now_ms: u64) -> Result<Value, StorageError> {
+        crate::storage_community_ops::get_operation_policy_public(&self.inner, actor_id, fingerprint, now_ms)
+    }
+    fn get_operation_policy_admin(&self, actor_id: &str, fingerprint: Option<&str>, now_ms: u64) -> Result<Value, StorageError> {
+        crate::storage_community_ops::get_operation_policy_admin(&self.inner, actor_id, fingerprint, now_ms)
+    }
+    fn preview_operation_policy(&self, actor_id: &str, expected_rev: i64, draft: Value, fingerprint: Option<&str>, now_ms: u64) -> Result<Value, StorageError> {
+        crate::storage_community_ops::preview_operation_policy(&self.inner, actor_id, expected_rev, draft, fingerprint, now_ms)
+    }
+    fn apply_operation_policy(&self, input: OperationPolicyApplyInput, fingerprint: Option<&str>, now_ms: u64) -> Result<Value, StorageError> {
+        crate::storage_community_ops::apply_operation_policy(&self.inner, input, fingerprint, now_ms).map(|(v, _)| v)
+    }
+    fn create_business_inquiry(&self, input: NewBusinessInquiryInput, now_ms: u64, now_iso: &str) -> Result<(), StorageError> {
+        crate::storage_community_ops::create_business_inquiry(&self.inner, input, now_ms, now_iso).map(|_| ())
+    }
+    fn list_business_inquiries_admin(&self, actor_id: &str, status: Option<&str>, limit: usize) -> Result<Value, StorageError> {
+        crate::storage_community_ops::list_business_inquiries_admin(&self.inner, actor_id, status, limit)
+    }
+    fn set_business_inquiry_status(&self, actor_id: &str, inquiry_id: &str, status: &str, now_iso: &str) -> Result<Value, StorageError> {
+        crate::storage_community_ops::set_business_inquiry_status(&self.inner, actor_id, inquiry_id, status, now_iso).map(|(_, v)| v)
     }
 }

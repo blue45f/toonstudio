@@ -8,7 +8,7 @@ use crate::http_types::{HttpRequest, HttpResponse};
 use crate::security_middleware::ApiError;
 use crate::storage::CoreStorage;
 
-pub const MIGRATED_RUST_MODULES: [(&str, &str); 9] = [
+pub const MIGRATED_RUST_MODULES: [(&str, &str); 16] = [
     ("health", "/api/health/*"),
     ("auth", "/api/auth/*"),
     ("catalog", "/api/{config,titles,search,home,explore,tags,authors,random,calendar,insights,ranking,recommend,go,cover}"),
@@ -18,9 +18,16 @@ pub const MIGRATED_RUST_MODULES: [(&str, &str); 9] = [
     ("studio-ai", "/api/studio-ai/*, /api/studio/ai/*"),
     ("traffic-analytics", "/api/analytics/traffic/*"),
     ("og", "/api/og"),
+    ("legal", "/api/legal/policies/*"),
+    ("me", "/api/me/*"),
+    ("feedback", "/api/feedback/posts/*"),
+    ("community-participation", "/api/community/participation/*, /api/admin/community-participation"),
+    ("creator-analytics", "/api/creator/analytics"),
+    ("operation-policy", "/api/production/operation-policy, /api/admin/production/operation-policy/*"),
+    ("business-inquiry", "/api/business/inquiries, /api/admin/business-inquiries/*"),
 ];
 
-pub const REMAINING_NEST_MODULES: [(&str, &str); 52] = [
+pub const REMAINING_NEST_MODULES: [(&str, &str); 45] = [
     ("admin", "/api/admin/*"),
     ("admin-nestjs-quality", "/api/admin/nestjs-quality/*"),
     (
@@ -28,16 +35,13 @@ pub const REMAINING_NEST_MODULES: [(&str, &str); 52] = [
         "/api/admin/production-changes/*",
     ),
     ("admin-workspace", "/api/admin/workspace/*"),
-    ("business-inquiry", "/api/business-inquiry/*"),
     ("business-plan", "/api/business-plan/*"),
     ("collaboration", "/api/collaboration/*"),
     ("commerce", "/api/commerce/*"),
     ("community", "/api/community/*"),
-    ("community-participation", "/api/community/participation/*"),
     ("corporate-billing", "/api/corporate-billing/*"),
     ("corporate-quotation", "/api/corporate-quotation/*"),
     ("creator", "/api/creator/*"),
-    ("creator-analytics", "/api/creator-analytics/*"),
     ("creator-ecosystem", "/api/creator-ecosystem/*"),
     ("creator-intelligence", "/api/creator-intelligence/*"),
     ("creator-marketplace", "/api/creator-marketplace/*"),
@@ -46,21 +50,17 @@ pub const REMAINING_NEST_MODULES: [(&str, &str); 52] = [
     ("customer-support", "/api/customer-support/*"),
     ("education", "/api/education/*"),
     ("education-lti", "/api/education-lti/*"),
-    ("feedback", "/api/feedback/*"),
     ("final-submission", "/api/final-submission/*"),
     ("fortune", "/api/fortune/*"),
     ("incident-alerts", "/api/incident-alerts/*"),
     ("integration-platform", "/api/integration-platform/*"),
     ("ip-governance", "/api/ip-governance/*"),
     ("learning", "/api/learning/*"),
-    ("legal", "/api/legal/*"),
     ("marketplace-settlement", "/api/marketplace-settlement/*"),
-    ("me", "/api/me/*"),
     ("meeting", "/api/meeting/*"),
     ("membership-operations", "/api/membership-operations/*"),
     ("membership-wallet", "/api/membership-wallet/*"),
     ("messaging", "/api/messaging/*"),
-    ("operation-policy", "/api/operation-policy/*"),
     ("organization-sso", "/api/auth/sso/*"),
     ("personal-cloud", "/api/personal-cloud/*"),
     (

@@ -8,6 +8,12 @@ use toonstudio_rust_db::{
 };
 
 use crate::storage::{InMemoryStorage, MutationReceiptRecord, OneTimeTokenEntry};
+use crate::storage_domain_types::{
+    BusinessInquiryRecord, CanonSnapshotRecord, ComicWorldSnapshotRecord, FeedbackPostRecord,
+    FeedbackReplyRecord, MeCollectionRecord, MeRatingRecord, MeReadRecord, MeReviewRecord,
+    OperationPolicyAuditRecord, OperationPolicyReceiptRecord, OperationPolicyStateRecord,
+    ParticipationRecord,
+};
 use crate::storage_types::{
     AppConfigRecord, StorageError, StudioArtifactRecord, StudioBlobRecord, StudioOperationRecord,
     StudioProjectGraphRecord, StudioProjectLibraryEntry, StudioReviewCommentRecord,
@@ -29,6 +35,134 @@ CREATE TABLE IF NOT EXISTS core_state_chunks (
     sha256 TEXT NOT NULL,
     payload BLOB NOT NULL,
     PRIMARY KEY (session_id, chunk_index)
+);
+CREATE TABLE IF NOT EXISTS me_rating (
+    userId TEXT NOT NULL,
+    titleId TEXT NOT NULL,
+    valueX10 INTEGER NOT NULL,
+    updatedAt TEXT NOT NULL,
+    PRIMARY KEY (userId, titleId)
+);
+CREATE TABLE IF NOT EXISTS me_read (
+    userId TEXT NOT NULL,
+    titleId TEXT NOT NULL,
+    state TEXT NOT NULL,
+    PRIMARY KEY (userId, titleId)
+);
+CREATE TABLE IF NOT EXISTS me_subscription (
+    userId TEXT NOT NULL,
+    titleId TEXT NOT NULL,
+    PRIMARY KEY (userId, titleId)
+);
+CREATE TABLE IF NOT EXISTS me_review (
+    id TEXT PRIMARY KEY,
+    userId TEXT NOT NULL,
+    titleId TEXT NOT NULL,
+    ratingX10 INTEGER NOT NULL,
+    text TEXT NOT NULL,
+    tagsJson TEXT NOT NULL,
+    spoiler INTEGER NOT NULL,
+    hidden INTEGER NOT NULL,
+    createdAt TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS me_review_like (
+    userId TEXT NOT NULL,
+    reviewId TEXT NOT NULL,
+    PRIMARY KEY (userId, reviewId)
+);
+CREATE TABLE IF NOT EXISTS me_collection (
+    id TEXT PRIMARY KEY,
+    userId TEXT NOT NULL,
+    name TEXT NOT NULL,
+    emoji TEXT NOT NULL,
+    titleIdsJson TEXT NOT NULL,
+    createdAt TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS studio_character_canon (
+    ownerId TEXT PRIMARY KEY,
+    revision INTEGER NOT NULL,
+    documentJson TEXT NOT NULL,
+    updatedAt TEXT
+);
+CREATE TABLE IF NOT EXISTS studio_comic_world (
+    ownerId TEXT PRIMARY KEY,
+    revision INTEGER NOT NULL,
+    documentJson TEXT NOT NULL,
+    updatedAt TEXT
+);
+CREATE TABLE IF NOT EXISTS feedback_post (
+    id TEXT PRIMARY KEY,
+    userId TEXT NOT NULL,
+    category TEXT NOT NULL,
+    title TEXT NOT NULL,
+    text TEXT NOT NULL,
+    tagsJson TEXT NOT NULL,
+    hidden INTEGER NOT NULL,
+    progress TEXT NOT NULL,
+    metadataJson TEXT NOT NULL,
+    status TEXT NOT NULL,
+    answeredAt TEXT,
+    createdAt TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS feedback_reply (
+    id TEXT PRIMARY KEY,
+    postId TEXT NOT NULL,
+    parentId TEXT,
+    userId TEXT NOT NULL,
+    text TEXT NOT NULL,
+    isOfficial INTEGER NOT NULL,
+    createdAt TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS feedback_vote (
+    postId TEXT NOT NULL,
+    userId TEXT NOT NULL,
+    PRIMARY KEY (postId, userId)
+);
+CREATE TABLE IF NOT EXISTS community_participation_receipt (
+    receiptId TEXT PRIMARY KEY,
+    role TEXT NOT NULL,
+    ageGroup TEXT NOT NULL,
+    requestHash TEXT NOT NULL,
+    withdrawalHash TEXT NOT NULL,
+    payloadJson TEXT NOT NULL,
+    createdAt TEXT NOT NULL,
+    expiresAt TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS production_operation_policy (
+    id INTEGER PRIMARY KEY,
+    revision INTEGER NOT NULL,
+    payloadJson TEXT NOT NULL,
+    updatedAt TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS production_operation_policy_audit (
+    revision INTEGER PRIMARY KEY,
+    actorUserId TEXT NOT NULL,
+    reason TEXT NOT NULL,
+    beforeDigest TEXT NOT NULL,
+    afterDigest TEXT NOT NULL,
+    occurredAt TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS production_operation_policy_receipt (
+    actorUserId TEXT NOT NULL,
+    mutationId TEXT NOT NULL,
+    requestDigest TEXT NOT NULL,
+    acceptedRevision INTEGER NOT NULL,
+    PRIMARY KEY (actorUserId, mutationId)
+);
+CREATE TABLE IF NOT EXISTS business_inquiry (
+    id TEXT PRIMARY KEY,
+    inquiryType TEXT NOT NULL,
+    organization TEXT NOT NULL,
+    contactName TEXT NOT NULL,
+    email TEXT NOT NULL,
+    website TEXT NOT NULL,
+    message TEXT NOT NULL,
+    sourcePath TEXT NOT NULL,
+    consentVersion TEXT NOT NULL,
+    fingerprint TEXT NOT NULL,
+    status TEXT NOT NULL,
+    createdAt TEXT NOT NULL,
+    updatedAt TEXT NOT NULL
 );
 "#;
 
@@ -314,6 +448,95 @@ fn hydrate_kv_row(g: &mut crate::storage::StoreInner, ns: &str, k: &str, json_st
         "traffic_event" => {
             if let Ok(ev) = serde_json::from_str::<TrafficEventRecord>(json_str) {
                 g.traffic_events.push(ev);
+            }
+        }
+        "me_rating" => {
+            if let Ok(r) = serde_json::from_str::<MeRatingRecord>(json_str) {
+                g.me_ratings.insert((r.user_id.clone(), r.title_id.clone()), r);
+            }
+        }
+        "me_read" => {
+            if let Ok(r) = serde_json::from_str::<MeReadRecord>(json_str) {
+                g.me_reads.insert((r.user_id.clone(), r.title_id.clone()), r);
+            }
+        }
+        "me_sub" => {
+            if let Ok(v) = serde_json::from_str::<Value>(json_str) {
+                if let (Some(u), Some(t)) = (v.get("userId").and_then(Value::as_str), v.get("titleId").and_then(Value::as_str)) {
+                    g.me_subscriptions.insert((u.to_string(), t.to_string()), "subscribed".into());
+                }
+            }
+        }
+        "me_review" => {
+            if let Ok(rv) = serde_json::from_str::<MeReviewRecord>(json_str) {
+                let key = (rv.user_id.clone(), rv.title_id.clone());
+                g.me_review_id_index.insert(rv.id.clone(), key.clone());
+                g.me_reviews.insert(key, rv);
+            }
+        }
+        "me_review_like" => {
+            if let Ok(v) = serde_json::from_str::<Value>(json_str) {
+                if let (Some(u), Some(rid)) = (v.get("userId").and_then(Value::as_str), v.get("reviewId").and_then(Value::as_str)) {
+                    g.me_review_likes.insert((u.to_string(), rid.to_string()), "liked".into());
+                }
+            }
+        }
+        "me_collection" => {
+            if let Ok(c) = serde_json::from_str::<MeCollectionRecord>(json_str) {
+                g.me_collections.insert(c.id.clone(), c);
+            }
+        }
+        "canon_characters" => {
+            if let Ok(c) = serde_json::from_str::<CanonSnapshotRecord>(json_str) {
+                g.canon_characters.insert(c.owner_id.clone(), c);
+            }
+        }
+        "comic_world" => {
+            if let Ok(c) = serde_json::from_str::<ComicWorldSnapshotRecord>(json_str) {
+                g.comic_worlds.insert(c.owner_id.clone(), c);
+            }
+        }
+        "feedback_post" => {
+            if let Ok(p) = serde_json::from_str::<FeedbackPostRecord>(json_str) {
+                g.feedback_posts.insert(p.id.clone(), p);
+            }
+        }
+        "feedback_reply" => {
+            if let Ok(r) = serde_json::from_str::<FeedbackReplyRecord>(json_str) {
+                g.feedback_replies.insert(r.id.clone(), r);
+            }
+        }
+        "feedback_vote" => {
+            if let Ok(v) = serde_json::from_str::<Value>(json_str) {
+                if let (Some(pid), Some(uid)) = (v.get("postId").and_then(Value::as_str), v.get("userId").and_then(Value::as_str)) {
+                    g.feedback_votes.insert((pid.to_string(), uid.to_string()), "1".into());
+                }
+            }
+        }
+        "participation" => {
+            if let Ok(p) = serde_json::from_str::<ParticipationRecord>(json_str) {
+                g.participation_records.insert(p.receipt_id.clone(), p);
+            }
+        }
+        "op_policy_state" => {
+            if let Ok(s) = serde_json::from_str::<OperationPolicyStateRecord>(json_str) {
+                g.operation_policy = Some(s);
+            }
+        }
+        "op_policy_audit" => {
+            if let Ok(a) = serde_json::from_str::<OperationPolicyAuditRecord>(json_str) {
+                g.operation_policy_audits.push(a);
+            }
+        }
+        "op_policy_receipt" => {
+            if let Ok(r) = serde_json::from_str::<OperationPolicyReceiptRecord>(json_str) {
+                g.operation_policy_receipts
+                    .insert((r.actor_user_id.clone(), r.mutation_id.clone()), r);
+            }
+        }
+        "business_inquiry" => {
+            if let Ok(b) = serde_json::from_str::<BusinessInquiryRecord>(json_str) {
+                g.business_inquiries.insert(b.id.clone(), b);
             }
         }
         _ => {}
