@@ -182,7 +182,10 @@ export async function detectPanelsInBackground(
     throw new PanelDetectError("invalid-options", "컷 감지 실행 위치 값이 올바르지 않아요.");
   }
   if (backend === "direct") {
-    return detectPanelsAsync(raster, { ...options, isCancelled: () => signal?.aborted === true });
+    const result = await detectPanelsAsync(raster, { ...options, isCancelled: () => signal?.aborted === true });
+    // 작은 이미지는 드라이버가 한 번도 양보하지 않고 분석을 끝낼 수 있다.
+    if (signal?.aborted) throw new PanelDetectError("cancelled");
+    return result;
   }
   return detectInWorker(raster, options);
 }
