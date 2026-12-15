@@ -12,6 +12,24 @@ vi.mock("@react-three/fiber", () => ({ useThree: (select: (state: Portal) => unk
 afterEach(cleanup);
 
 describe("OrbitControls와 카메라 이력의 실제 이벤트 연결", () => {
+  it("간편 편집에만 회전 제한을 적용하고 정밀 편집으로 전환하면 즉시 해제한다", () => {
+    const f = createCameraNavigationFixture(), scene = new Scene(), invalidate = vi.fn();
+    portal.read = () => ({ camera: f.camera, controls: f.controls, scene, invalidate });
+    const mounted = render(<StudioBg3dCameraNavigationBridge navigation={f.navigation} simplified />);
+    try {
+      act(() => { f.controls.dispatchEvent({ type: "start" }); });
+      expect(f.controls.enableDamping).toBe(false);
+      expect(f.controls.maxPolarAngle).toBeLessThan(Math.PI);
+      mounted.rerender(<StudioBg3dCameraNavigationBridge navigation={f.navigation} />);
+      expect(f.controls.enableDamping).toBe(true);
+      expect(f.controls.maxPolarAngle).toBe(Math.PI);
+      act(() => { f.controls.dispatchEvent({ type: "start" }); });
+      expect(f.controls.rotateSpeed).toBe(1);
+    } finally {
+      mounted.unmount(); f.controls.dispose();
+    }
+  });
+
   it("회전 도중 구도를 고정하면 남은 관성만 비우고 직접 고른 카메라와 촬영 준비 상태를 유지한다", () => {
     const f = createCameraNavigationFixture(), scene = new Scene(), invalidate = vi.fn();
     portal.read = () => ({ camera: f.camera, controls: f.controls, scene, invalidate });
