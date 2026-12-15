@@ -70,7 +70,7 @@ describe("장면 도우미의 직접 카메라 조작", () => {
   it("이동으로 시점이 지면 아래에 닿아도 배율과 시선 방향은 보존한다", () => {
     const { camera, controls, dispose } = fixture();
     try {
-      controls.dispatchEvent({ type: "start" });
+      controls.dispatchEvent({ type: "start", target: controls });
       const delta = camera.position.clone().sub(controls.target);
       camera.position.y -= 2;
       controls.target.y -= 2;
@@ -85,7 +85,7 @@ describe("장면 도우미의 직접 카메라 조작", () => {
     try {
       controls.rotateSpeed = 0.72;
       controls.maxPolarAngle = 2.9;
-      controls.dispatchEvent({ type: "start" });
+      controls.dispatchEvent({ type: "start", target: controls });
       expect(controls.enableDamping).toBe(false);
       viewport.dispatchEvent(new Event("pointercancel"));
       expect(controls.enableDamping).toBe(true);
@@ -93,13 +93,13 @@ describe("장면 도우미의 직접 카메라 조작", () => {
       camera.position.y = -1;
       controls.update();
       expect(camera.position.y).toBeCloseTo(-1, 7);
-      controls.dispatchEvent({ type: "start" });
+      controls.dispatchEvent({ type: "start", target: controls });
       camera.position.y = -1.5;
       controls.update();
       expect(camera.position.y).toBeCloseTo(-1.5, 7);
       detach?.();
       expect(controls.maxPolarAngle).toBe(2.9);
-      controls.dispatchEvent({ type: "start" });
+      controls.dispatchEvent({ type: "start", target: controls });
       expect(controls.enableDamping).toBe(true);
       expect(controls.rotateSpeed).toBe(0.72);
     } finally { dispose(); }
