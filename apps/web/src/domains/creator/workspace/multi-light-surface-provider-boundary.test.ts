@@ -89,7 +89,11 @@ const artisticAnalysis = moduleAnalysis(ts.createSourceFile("shading/studio-mult
 
 describe("Studio multi-light surface clean-room AST boundary", () => {
   it("depends only on portable hashing and the extracted light response", () => {
-    expect(analysis.staticImports).toEqual(["./shading/studio-multi-light-surface-artistic", "./shading/studio-multi-light-surface-light-response", "./studio-sha256"]);
+    expect(analysis.staticImports).toEqual([
+      "../shading/studio-multi-light-surface-artistic",
+      "../shading/studio-multi-light-surface-light-response",
+      "../studio-sha256",
+    ]);
     expect(analysis.dynamicImports).toEqual([]);
     expect(responseAnalysis.dynamicImports).toEqual([]);
     expect(artisticAnalysis.staticImports).toEqual([]);

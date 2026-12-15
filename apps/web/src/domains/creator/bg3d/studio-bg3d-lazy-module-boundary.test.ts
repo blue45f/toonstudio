@@ -73,7 +73,7 @@ const LAZY_MODULES: readonly LazyModuleContract[] = [
     file: "studio-bg3d-editor-recipe-run.ts",
     valueImports: [
       "../studio-bg3d-panel-status-i18n",
-      "../studio-background-3d-model",
+      "../workspace/background-3d-model",
       "./studio-bg3d-asset-placement-catalog",
       "./studio-bg3d-asset-placement-recipes",
       "./studio-bg3d-camera-application",

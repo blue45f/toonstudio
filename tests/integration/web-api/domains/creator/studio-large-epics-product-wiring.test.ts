@@ -79,7 +79,7 @@ describe("large Studio epic product wiring", () => {
       "apps/web/src/domains/creator/workspace/lab-color.ts",
     );
 
-    expect(sliders).toContain('from "./studio-lab-color"');
+    expect(sliders).toContain('from "../workspace/lab-color"');
     expect(sliders).toContain("hexToLab");
     expect(sliders).toContain("labToHex");
     expect(labCore).toContain("export function hexToLab");

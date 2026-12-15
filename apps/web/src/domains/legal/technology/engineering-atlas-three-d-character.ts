@@ -99,8 +99,8 @@ export const VRM_HUMANOID_RIG: EngineeringAtlasEntry = {
         "Saves and loads poses made with hand and foot handles as normalized bone rotations, with scopes for full body, upper, lower, each hand and gaze.",
       ),
       paths: [
-        `${CREATOR_DIR}/studio-humanoid-bones.ts#STUDIO_HUMANOID_BONE_NAMES`,
-        `${CREATOR_DIR}/studio-pose-material.ts`,
+        `${VRM_DIR}/humanoid-bones.ts#STUDIO_HUMANOID_BONE_NAMES`,
+        `${CREATOR_DIR}/character-platform/pose-material.ts`,
         `${VRM_DIR}/studio-vrm-pose-material-adapter.ts`,
       ],
       route: "/studio/poser",
@@ -259,7 +259,7 @@ export function assertCompleteHumanoid(humanBones: Readonly<Record<string, numbe
   },
   technologies: ["VRM", "@pixiv/three-vrm", "Three.js", "GLB / glTF"],
   facts: [
-    { value: "55", label: t("허용 목록의 휴머노이드 뼈 이름 수", "Humanoid bone names in the allowlist"), source: `${CREATOR_DIR}/studio-humanoid-bones.ts` },
+    { value: "55", label: t("허용 목록의 휴머노이드 뼈 이름 수", "Humanoid bone names in the allowlist"), source: `${VRM_DIR}/humanoid-bones.ts` },
     { value: "15", label: t("VRM 필수 뼈 수", "Required VRM bones"), source: `${VRM_DIR}/studio-vrm-export-vrm-extension.ts` },
     { value: "45", label: t("생성형 리그의 뼈 수(필수 15 + 손가락 30)", "Bones in the generated rig (15 required + 30 finger)"), source: `${VRM_DIR}/studio-vrm-humanoid-rig.ts` },
     { value: "113", label: t("앱에 번들된(apps/web/public/vrm) VRM 파일 수", "VRM files bundled with the app (apps/web/public/vrm)"), source: "apps/web/public/vrm" },
@@ -383,8 +383,8 @@ export const MEDIAPIPE_WEBCAM_POSE: EngineeringAtlasEntry = {
         "Because production security policy blocks external scripts and WASM, it serves WASM from the same origin, picks SIMD once, and queues initialization one at a time.",
       ),
       paths: [
-        `${CREATOR_DIR}/studio-mediapipe-vision-assets.ts`,
-        `${CREATOR_DIR}/studio-mediapipe-vision-init-arbiter.ts`,
+        `${CREATOR_DIR}/workspace/mediapipe-vision-assets.ts`,
+        `${CREATOR_DIR}/workspace/mediapipe-vision-init-arbiter.ts`,
         "apps/web/public/_headers",
       ],
     },

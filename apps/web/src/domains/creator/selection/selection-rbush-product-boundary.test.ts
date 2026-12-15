@@ -53,10 +53,10 @@ describe("selection hit helpers used by product marquee / pick paths", () => {
       "utf8",
     );
     expect(selectionFacade).toContain(
-      'export * from "./selection/studio-object-selection-marquee"',
+      'export * from "./studio-object-selection-marquee"',
     );
     expect(selectionFacade).toContain(
-      'export * from "./selection/studio-object-selection-pick"',
+      'export * from "./studio-object-selection-pick"',
     );
 
     const marqueeModule = readFileSync(

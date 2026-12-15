@@ -406,7 +406,7 @@ const LESSON_FACTS: readonly LessonFact[] = [
     check: () => {
       // three-bvh-csg 는 three-mesh-bvh 를 짝 의존성으로 요구하고, CSG 전문 처리 모듈이 three-bvh-csg 를 가져다 쓴다.
       expect(readText("package.json")).toMatch(/"three-bvh-csg": "[^"]+"[\s\S]*"three-mesh-bvh": "[^"]+"/u);
-      expect(readText("apps", "web", "src", "domains", "creator", "scene3d", "specialists", "specialist-csg.ts")).toContain("three-bvh-csg");
+      expect(readText("apps", "web", "src", "domains", "creator", "scene-3d", "core-runtime", "specialists", "specialist-csg.ts")).toContain("three-bvh-csg");
       const csgManifest = readIfPresent("node_modules", "three-bvh-csg", "package.json");
       if (csgManifest !== null) expect((JSON.parse(csgManifest) as { readonly peerDependencies?: Record<string, string> }).peerDependencies).toHaveProperty("three-mesh-bvh");
       expect(repoExists("apps", "web", "src", "domains", "creator", "studio-three-mesh-bvh-provider.ts")).toBe(true);

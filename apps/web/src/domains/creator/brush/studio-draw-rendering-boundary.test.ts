@@ -174,35 +174,35 @@ describe("studio draw rendering ownership boundary", () => {
     );
     expect(drawNode.allImports).not.toContain("../StudioPage");
     expect(drawNode.dynamicImports).toEqual([]);
-    expect(drawNode.valueImports).toContain("../StudioStampDrawShape");
+    expect(drawNode.valueImports).toContain("../workspace/StudioStampDrawShape");
     expect(drawNode.typeImports).toContain("../studio-element-model");
     expect(drawNode.valueImports).not.toContain("../studio-element-model");
     expect(drawNode.valueImports).toContain("./studio-draw-rendering");
     expect(drawNode.valueImports).toContain("react-konva/lib/ReactKonvaCore");
 
-    expect(page.valueImports.filter((specifier) => specifier === "./studio-draft-preview-store"))
-      .toEqual(["./studio-draft-preview-store"]);
-    expect(toolLayers.valueImports.filter((specifier) => specifier === "../StudioDraftPreviewLayers"))
-      .toEqual(["../StudioDraftPreviewLayers"]);
+    expect(page.valueImports.filter((specifier) => specifier === "./workspace/draft-preview-store"))
+      .toEqual(["./workspace/draft-preview-store"]);
+    expect(toolLayers.valueImports.filter((specifier) => specifier === "../workspace/StudioDraftPreviewLayers"))
+      .toEqual(["../workspace/StudioDraftPreviewLayers"]);
     expect(page.source).not.toMatch(/\b(?:const|function|class)\s+StudioDraftPreviewStore\b/);
     expect(page.source).not.toMatch(/\b(?:const|function|class)\s+StudioDraftPreviewLayers\b/);
     expect(viewport.source).not.toMatch(/\b(?:const|function|class)\s+StudioDraftPreviewStore\b/);
     expect(viewport.source).not.toMatch(/\b(?:const|function|class)\s+StudioDraftPreviewLayers\b/);
-    expect(viewportTypes.typeImports).toContain("../studio-draft-preview-store");
-    expect(viewportTypes.valueImports).not.toContain("../studio-draft-preview-store");
+    expect(viewportTypes.typeImports).toContain("../workspace/draft-preview-store");
+    expect(viewportTypes.valueImports).not.toContain("../workspace/draft-preview-store");
 
     expect(previewStore.source).toContain("export class StudioDraftPreviewStore");
-    expect(previewStore.typeImports).toContain("./studio-element-model");
-    expect(previewStore.valueImports).not.toContain("./studio-element-model");
+    expect(previewStore.typeImports).toContain("../studio-element-model");
+    expect(previewStore.valueImports).not.toContain("../studio-element-model");
     expect(previewStore.allImports).not.toContain("../StudioPage");
     expect(previewStore.allImports.some((specifier) => specifier.startsWith("react"))).toBe(false);
 
     expect(previewLayers.source).toContain(
       "export const StudioDraftPreviewLayers = memo(function StudioDraftPreviewLayers(",
     );
-    expect(previewLayers.typeImports).toContain("./studio-draft-preview-store");
-    expect(previewLayers.valueImports).not.toContain("./studio-draft-preview-store");
-    expect(previewLayers.valueImports).toContain("./brush/StudioDrawNode");
+    expect(previewLayers.typeImports).toContain("./draft-preview-store");
+    expect(previewLayers.valueImports).not.toContain("./draft-preview-store");
+    expect(previewLayers.valueImports).toContain("../brush/StudioDrawNode");
     expect(previewLayers.valueImports).toContain("react-konva/lib/ReactKonvaCore");
     expect(previewLayers.allImports).not.toContain("../StudioPage");
     expect(previewLayers.source).toContain('canvas.style.mixBlendMode = mode === "backdrop-multiply"');
@@ -335,7 +335,7 @@ describe("studio draw rendering ownership boundary", () => {
     );
     expect(drawNode.source).toContain("const symmetricVariations = materialOwnsSymmetry || stampBrushKind || dynamicBrushId");
     expect(drawNode.source).toContain("<StudioStampDrawShape");
-    expect(drawNode.valueImports).toContain("../StudioStampDrawShape");
+    expect(drawNode.valueImports).toContain("../workspace/StudioStampDrawShape");
     expect(stampShape.source).toContain('el.stampPipeline === "causal-walker-v2"');
     expect(stampShape.source).toContain("resolveStudioFreehandRenderPath(el.points");
     expect(stampShape.source).toContain("const sourceAligned = causalStamp || stampPoints === el.points");

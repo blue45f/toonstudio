@@ -56,7 +56,7 @@ describe("Studio OPFS + SQLite autosave product boundary", () => {
       "  return {",
     );
 
-    expect(setup).toContain('import("./studio-autosave-opfs-session")');
+    expect(setup).toContain('import("./autosave-opfs-session")');
     // 문서 열기 시점에 leader/follower 를 정하고, 그 결정에 맞는 쓰기 능력의 세션을 받는다.
     expect(setup).toContain("openStudioAutosaveDocumentSession(autosaveKey)");
     expect(setup).toContain("autosaveOpfsSessionRef.current = sessionPromise");
@@ -66,11 +66,11 @@ describe("Studio OPFS + SQLite autosave product boundary", () => {
     expect(setup.indexOf("opened?.session?.dispose()")).toBeLessThan(
       setup.indexOf("opened?.lease.release()"),
     );
-    expect(setup).toContain('import("./studio-autosave-sqlite-store")');
+    expect(setup).toContain('import("./autosave-sqlite-store")');
     expect(setup).toContain("acquireStudioAutosaveSqliteStore()");
     expect(setup).toContain("autosaveSqliteStoreRef.current = storePromise");
     expect(studioPage).not.toContain(
-      'import { StudioAutosaveOpfsSession } from "./studio-autosave-opfs-session";',
+      'import { StudioAutosaveOpfsSession } from "./storage/autosave-opfs-session";',
     );
   });
 

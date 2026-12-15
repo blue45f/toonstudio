@@ -26,7 +26,7 @@ describe("studio batch insertion reachability", () => {
 
     expect(occurrenceCount(assetWorkspaceSource, preflightElement)).toBe(1);
     expect(assetWorkspaceSource).toContain("LazyStudioInsertBatchPreflight,");
-    expect(lazyAssetSource).toContain('import("./StudioInsertBatchPreflight")');
+    expect(lazyAssetSource).toContain('import("../StudioInsertBatchPreflight")');
     expect(lazyAssetSource).toContain("default: module.StudioInsertBatchPreflight");
     expect(preflightIndex).toBeGreaterThanOrEqual(0);
     expect(unifiedWorkspaceIndex).toBeGreaterThan(preflightIndex);

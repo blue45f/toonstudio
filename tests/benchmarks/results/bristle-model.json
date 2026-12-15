@@ -1,7 +1,7 @@
 {
   "harness": "tests/visual/bristle-quality.test.ts",
   "model": "packages/studio-brush-platform/src/bristle-model.ts",
-  "generatedAt": "2026-12-07T15:19:42.437Z",
+  "generatedAt": "2026-12-15T17:46:14.005Z",
   "host": {
     "platform": "darwin",
     "arch": "arm64",
@@ -274,43 +274,43 @@
       "rows": [
         {
           "bristleCount": 8,
-          "simOnlyP50Ms": 0.03421,
-          "withFootprintsP50Ms": 0.05646,
-          "simOnlyPerSampleUs": 0.1425,
-          "frameBudgetPct": 0.205,
-          "samplesPerFrameBudget": 116928
+          "simOnlyP50Ms": 0.03758,
+          "withFootprintsP50Ms": 0.06462,
+          "simOnlyPerSampleUs": 0.1566,
+          "frameBudgetPct": 0.226,
+          "samplesPerFrameBudget": 106428
         },
         {
           "bristleCount": 16,
-          "simOnlyP50Ms": 0.05354,
-          "withFootprintsP50Ms": 0.08729,
-          "simOnlyPerSampleUs": 0.2231,
-          "frameBudgetPct": 0.321,
-          "samplesPerFrameBudget": 74707
+          "simOnlyP50Ms": 0.06504,
+          "withFootprintsP50Ms": 0.09796,
+          "simOnlyPerSampleUs": 0.271,
+          "frameBudgetPct": 0.39,
+          "samplesPerFrameBudget": 61498
         },
         {
           "bristleCount": 32,
-          "simOnlyP50Ms": 0.09404,
-          "withFootprintsP50Ms": 0.17071,
-          "simOnlyPerSampleUs": 0.3918,
-          "frameBudgetPct": 0.564,
-          "samplesPerFrameBudget": 42534
+          "simOnlyP50Ms": 0.12279,
+          "withFootprintsP50Ms": 0.22671,
+          "simOnlyPerSampleUs": 0.5116,
+          "frameBudgetPct": 0.737,
+          "samplesPerFrameBudget": 32575
         },
         {
           "bristleCount": 64,
-          "simOnlyP50Ms": 0.18346,
-          "withFootprintsP50Ms": 0.31821,
-          "simOnlyPerSampleUs": 0.7644,
-          "frameBudgetPct": 1.101,
-          "samplesPerFrameBudget": 21803
+          "simOnlyP50Ms": 0.26238,
+          "withFootprintsP50Ms": 0.55688,
+          "simOnlyPerSampleUs": 1.0932,
+          "frameBudgetPct": 1.574,
+          "samplesPerFrameBudget": 15245
         },
         {
           "bristleCount": 128,
-          "simOnlyP50Ms": 0.36846,
-          "withFootprintsP50Ms": 0.67958,
-          "simOnlyPerSampleUs": 1.5352,
-          "frameBudgetPct": 2.211,
-          "samplesPerFrameBudget": 10856
+          "simOnlyP50Ms": 0.53546,
+          "withFootprintsP50Ms": 1.10629,
+          "simOnlyPerSampleUs": 2.2311,
+          "frameBudgetPct": 3.213,
+          "samplesPerFrameBudget": 7470
         }
       ]
     },

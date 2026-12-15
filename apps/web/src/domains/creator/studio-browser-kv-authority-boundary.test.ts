@@ -183,6 +183,13 @@ function isDirectBrowserStorageReceiver(
   return isDirectBrowserStorageReference(receiver, storageName) || aliases.has(receiver);
 }
 
+function durableAuthorityPatternSubject(file: string): string {
+  return file.replace(
+    /^apps\/web\/src\/domains\/creator\/(?:workspace|project|character-platform\/sculpt-workspace)\//u,
+    "apps/web/src/domains/creator/",
+  );
+}
+
 function isIndexedDbFactoryReceiver(receiver: string, source: string): boolean {
   if (/^(?:(?:globalThis|window)\.)?indexedDB$/u.test(receiver)) return true;
   if (!/\b(?:IDBFactory|IDBDatabase|indexedDB)\b/u.test(source)) return false;
@@ -229,7 +236,7 @@ function analyzeBrowserKvSource(file: string, source: string): readonly BrowserK
             sessionStorageAliases,
           )
           && (REVIEW_LOCAL_STORAGE_PORT_FILES.has(file)
-            || DURABLE_AUTHORITY_PATTERN.test(`${file}:${key}:${call.receiver}`))
+            || DURABLE_AUTHORITY_PATTERN.test(`${durableAuthorityPatternSubject(file)}:${key}:${call.receiver}`))
         ) {
           // Unknown/injected Storage-like receivers remain reviewable. Explicit sessionStorage is
           // tab-scoped and cannot become durable authority, even when its key describes a pose.

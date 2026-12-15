@@ -9,7 +9,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, "../..");
 
 const OWNED_PREFIXES = [
-  "scripts/accessibility-sweep-20261107/",
+  "scripts/accessibility-sweep/",
   "docs/accessibility-sweep-20261107/",
 ];
 

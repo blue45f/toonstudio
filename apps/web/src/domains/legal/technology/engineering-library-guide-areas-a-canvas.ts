@@ -143,7 +143,7 @@ export const LIBRARY_AREA_CANVAS_2D: LibraryGuideArea = {
       ),
       paths: [
         `${CREATOR}/render/studio-pixi-scene-provider.ts`,
-        `${CREATOR}/StudioPixiSceneOverlayHost.tsx`,
+        `${CREATOR}/workspace/StudioPixiSceneOverlayHost.tsx`,
         "docs/adr/0003-one-primary-surface-owner.md",
       ],
       license: "MIT",
@@ -200,7 +200,7 @@ export const LIBRARY_AREA_CANVAS_2D: LibraryGuideArea = {
       paths: [
         `${CREATOR}/render/studio-engine-vector-geometry-provider.ts`,
         `${CREATOR}/studio-path-boolean.ts`,
-        `${CREATOR}/studio-rough-shape.ts`,
+        `${CREATOR}/workspace/rough-shape.ts`,
       ],
       license: "MIT",
       status: "live",

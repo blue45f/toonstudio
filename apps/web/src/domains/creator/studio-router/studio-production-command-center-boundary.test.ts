@@ -43,17 +43,17 @@ const workspaceSource = readFileSync(
 describe("Studio production command center boundary", () => {
   it("mounts the production hub through an independent lazy route and stable seam", () => {
     expect(routerSource).toContain('from "./routes/StudioProductionRoute"');
-    expect(productionRouteSource).toMatch(/import\("\.\.\/\.\.\/studio-production\/StudioProductionHubPage"\)/u);
+    expect(productionRouteSource).toMatch(/import\("\.\.\/\.\.\/production-workflow\/StudioProductionHubPage"\)/u);
     expect(productionRouteSource).toContain("lazyRetry(");
     expect(productionRouteSource).toContain("<Suspense");
     expect(productionRouteSource).toContain("<StudioProductionHubPage");
-    expect(productionRouteSource).not.toMatch(/from "\.\.\/\.\.\/studio-production\/StudioProductionHubPage"/u);
+    expect(productionRouteSource).not.toMatch(/from "\.\.\/\.\.\/production-workflow\/StudioProductionHubPage"/u);
     expect(routerSource).toContain('case "production"');
     expect(routerSource).toContain("<StudioProductionRoute");
     expect(routerSource).not.toMatch(
-      /from "\.\.\/studio-production\/StudioProductionHubPage"/u,
+      /from "\.\.\/production-workflow\/StudioProductionHubPage"/u,
     );
-    expect(hubEntrySource).toContain('from "./StudioProductionHubPageV2"');
+    expect(hubEntrySource).toContain('from "./StudioProductionHubPageProduction"');
     expect(hubEntrySource).not.toContain("useState(");
     expect(workspaceEntrySource).toContain(
       'export * from "./studio-production-workspace-runtime"',
@@ -61,7 +61,7 @@ describe("Studio production command center boundary", () => {
   });
 
   it("uses the shared SQLite/OPFS authority and keeps browser KV fallbacks out", () => {
-    expect(workspaceSource).toContain('import("../studio-local-database-runtime")');
+    expect(workspaceSource).toContain('import("../workspace/local-database-runtime")');
     expect(workspaceSource).toContain("acquireStudioLocalDatabase");
     expect(workspaceSource).toContain("database.kvGet");
     expect(workspaceSource).toContain("database.kvSet");

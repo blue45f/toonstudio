@@ -4,14 +4,14 @@ import ts from "typescript";
 import { describe, expect, it } from "vitest";
 
 const files = {
-  client: "studio-weighted-deformation-worker-client.ts",
-  host: "studio-weighted-deformation-worker-host.ts",
-  protocol: "studio-weighted-deformation-worker-protocol.ts",
-  worker: "studio-weighted-deformation-provider.worker.ts",
+  client: "../studio-weighted-deformation-worker-client.ts",
+  host: "../studio-weighted-deformation-worker-host.ts",
+  protocol: "../studio-weighted-deformation-worker-protocol.ts",
+  worker: "../studio-weighted-deformation-provider.worker.ts",
 } as const;
 
 function source(name: keyof typeof files): string {
-  return readFileSync(new URL(`./${files[name]}`, import.meta.url), "utf8");
+  return readFileSync(new URL(files[name], import.meta.url), "utf8");
 }
 
 function imports(name: keyof typeof files): readonly string[] {
@@ -53,7 +53,7 @@ describe("Studio weighted deformation Worker source boundary", () => {
 
   it("allows the CPU oracle only in the dedicated Worker host", () => {
     expect(imports("host")).toContain(
-      "./studio-weighted-deformation-provider",
+      "./workspace/weighted-deformation-provider",
     );
     expect(source("host")).toContain("applyStudioWeightedDeformation");
     expect(imports("worker")).toEqual([

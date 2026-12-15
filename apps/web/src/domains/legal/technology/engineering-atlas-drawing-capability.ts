@@ -207,8 +207,8 @@ export const ENGINEERING_ATLAS_DRAWING_SUPERGAP_V2: readonly EngineeringAtlasEnt
         "Repetitive bottlenecks in webtoon drawing—watercolor bleeding, curved sound-effect outlines, closing tiny lineart gaps for flatting, hand-tremor smoothing and upscaling crisp ink—often depend on paid plugins or cloud AI tokens that fail offline or add ringing halos.",
       ),
       t(
-        "wasm64-supergap-drawing-3d의 Pillar A(#1~#4)는 이를 전부 0-토큰 로컬 물리·신호처리 커널로 풀었습니다. ① Wet Paper LBM v2(wet-paper-lbm-v2.ts)는 한지(방향성 섬유)·황목·중목 3종 높이맵 위에서 격자 볼츠만 모세관 확산·안료 입상화·건조 타이머를 WGSL과 CPU 파리티로 계산합니다. ② curved-msdf-sfx.ts는 가변 폰트 축 보간과 3중 외곽선을 한글 3차 베지어·영문 방사 곡선에 배치합니다.",
-        "Pillar A (#1–#4) in wasm64-supergap-drawing-3d solves these locally at 0 tokens: Wet Paper LBM v2 models capillary wicking, granulation and drying across hanji, rough and cold-press fiber fields in WGSL/CPU parity, while curved-msdf-sfx.ts places variable-axis triple-outline MSDF glyphs along cubic Bezier and radial paths.",
+        "wasm64/camera-pnp-relight-sfx의 Pillar A(#1~#4)는 이를 전부 0-토큰 로컬 물리·신호처리 커널로 풀었습니다. ① Wet Paper LBM v2(wet-paper-lbm.ts)는 한지(방향성 섬유)·황목·중목 3종 높이맵 위에서 격자 볼츠만 모세관 확산·안료 입상화·건조 타이머를 WGSL과 CPU 파리티로 계산합니다. ② curved-msdf-sfx.ts는 가변 폰트 축 보간과 3중 외곽선을 한글 3차 베지어·영문 방사 곡선에 배치합니다.",
+        "Pillar A (#1–#4) in wasm64/camera-pnp-relight-sfx solves these locally at 0 tokens: Wet Paper LBM v2 models capillary wicking, granulation and drying across hanji, rough and cold-press fiber fields in WGSL/CPU parity, while curved-msdf-sfx.ts places variable-axis triple-outline MSDF glyphs along cubic Bezier and radial paths.",
       ),
       t(
         "③ wet-paper-msdf-sfx-autoflat.ts는 열린 끝점과 T-접합 틈만 maxGapPx 안에서 브리지해 0-토큰 오토 플랫팅 영역 ID를 분리합니다. ④ tremor-fft-calibrator.ts는 초기 20스트로크를 Hann+Radix-2 FFT로 분석해 8Hz 손떨림 대역을 자동 검출하고, One-Euro/칼만 파라미터를 맞춰 90° 직각 모서리를 살리면서 지터 RMS를 45% 이상 줄입니다.",

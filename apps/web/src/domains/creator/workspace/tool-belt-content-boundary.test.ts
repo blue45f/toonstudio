@@ -169,14 +169,15 @@ function findToolBeltJsxAttributes(shape: ModuleShape): string[] {
 
 const REPRESENTATIVE_OPTIONAL_SURFACES = [
   "./ai/StudioAiAssistHub",
-  "./StudioAssetMenuPanel",
+  "./assets/StudioAssetMenuPanel",
   "./StudioBackgroundPanel",
   "./StudioPaletteLibraryPanel",
   "./StudioStockImagePanel",
-  "./StudioTonePanel",
+  "./workspace/StudioTonePanel",
 ] as const;
 
-const TOOL_BELT_TYPES_MODULE = "./studio-cuttoon-editor/studio-tool-belt-content-types";
+const TOOL_BELT_TYPES_SPECIFIER = "./studio-cuttoon-editor/studio-tool-belt-content-types";
+const TOOL_BELT_TYPES_FILE = "../studio-cuttoon-editor/studio-tool-belt-content-types.ts";
 
 describe("Studio ToolBelt content module boundary", () => {
   it("keeps StudioPage as the one-way static owner", () => {
@@ -189,14 +190,17 @@ describe("Studio ToolBelt content module boundary", () => {
     ).toEqual(["../StudioToolBeltContent"]);
     expect(editorView.source.match(/<StudioToolBeltContent\b/gu)).toHaveLength(1);
     expect(toolBelt.allImports).not.toContain("./StudioPage");
+    expect(toolBelt.allImports).not.toContain("./StudioCuttoonEditorHost");
     expect(toolBelt.dynamicImports).not.toContain("./StudioPage");
+    expect(toolBelt.dynamicImports).not.toContain("./StudioCuttoonEditorHost");
     expect(toolBelt.source).not.toContain('from "./StudioPage"');
+    expect(toolBelt.source).not.toContain('from "./StudioCuttoonEditorHost"');
   });
 
   it("moves the memo component and public contracts out of StudioPage", () => {
     const page = moduleShape("../StudioCuttoonEditorHost.tsx");
     const toolBelt = moduleShape("../StudioToolBeltContent.tsx");
-    const contracts = moduleShape(`${TOOL_BELT_TYPES_MODULE}.ts`);
+    const contracts = moduleShape(TOOL_BELT_TYPES_FILE);
     const publicContracts = [
       "StudioToolBeltHintMap",
       "StudioBgScene",
@@ -213,7 +217,7 @@ describe("Studio ToolBelt content module boundary", () => {
       ts.isExportDeclaration(statement)
       && statement.moduleSpecifier
       && ts.isStringLiteral(statement.moduleSpecifier)
-      && statement.moduleSpecifier.text === TOOL_BELT_TYPES_MODULE
+      && statement.moduleSpecifier.text === TOOL_BELT_TYPES_SPECIFIER
         ? [statement] : []
     );
     expect(reexports).toHaveLength(1);
@@ -232,7 +236,7 @@ describe("Studio ToolBelt content module boundary", () => {
       expect(contracts.exportedDeclarations.has(declaration)).toBe(true);
       expect(page.topLevelDeclarations.has(declaration)).toBe(false);
     }
-    expect(toolBelt.valueImports).not.toContain(TOOL_BELT_TYPES_MODULE);
+    expect(toolBelt.valueImports).not.toContain(TOOL_BELT_TYPES_SPECIFIER);
     expect(contracts.valueImports).toEqual([]);
     expect(contracts.dynamicImports).toEqual([]);
     expect(contracts.file.statements.every((statement) =>
@@ -248,7 +252,7 @@ describe("Studio ToolBelt content module boundary", () => {
 
   it("preserves all 85 stable handlers including manuscript source insertion", () => {
     const page = moduleShape("../StudioCuttoonEditorHost.tsx");
-    const toolBelt = moduleShape(`${TOOL_BELT_TYPES_MODULE}.ts`);
+    const toolBelt = moduleShape(TOOL_BELT_TYPES_FILE);
     const handlerNames = propertyNames(
       findInterface(toolBelt, "StudioToolBeltContentHandlers").members
     ).toSorted();
@@ -292,7 +296,7 @@ describe("Studio ToolBelt content module boundary", () => {
   // 진행 중인 획 취소가 이 경로에서만 빠진다. 레일·키보드·컴패니언과 같은 정본 전이를 쓴다.
   it("routes mobile select, pen, and eraser through the stroke-safe primary transition", () => {
     const page = moduleShape("../StudioCuttoonEditorHost.tsx").source;
-    const toolBelt = moduleShape(`${TOOL_BELT_TYPES_MODULE}.ts`).source;
+    const toolBelt = moduleShape(TOOL_BELT_TYPES_FILE).source;
     const createModeGroups = moduleShape("../StudioToolBeltCreateModeGroups.tsx").source;
 
     expect(page).toContain("activatePrimaryCanvasTool,");
@@ -308,7 +312,7 @@ describe("Studio ToolBelt content module boundary", () => {
 
   it("preserves all 213 props at the single Page call site", () => {
     const editorView = moduleShape("../studio-cuttoon-editor/StudioCuttoonEditorChrome.tsx");
-    const toolBelt = moduleShape(`${TOOL_BELT_TYPES_MODULE}.ts`);
+    const toolBelt = moduleShape(TOOL_BELT_TYPES_FILE);
     const propNames = propertyNames(
       findInterface(toolBelt, "StudioToolBeltContentProps").members
     ).toSorted();
@@ -336,7 +340,7 @@ describe("Studio ToolBelt content module boundary", () => {
   // 호출 지점은 그 prop을 넘기지 않아 LoRA 생성 이미지 캔버스 삽입이 런타임에 실패했다.
   // 호스트 동작은 안정 핸들러 묶음 한 곳으로만 흐른다.
   it("keeps stable handlers out of the per-render props contract", () => {
-    const toolBelt = moduleShape(`${TOOL_BELT_TYPES_MODULE}.ts`);
+    const toolBelt = moduleShape(TOOL_BELT_TYPES_FILE);
     const handlerNames = new Set(
       propertyNames(findInterface(toolBelt, "StudioToolBeltContentHandlers").members)
     );

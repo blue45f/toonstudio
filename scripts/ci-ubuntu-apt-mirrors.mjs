@@ -9,6 +9,10 @@ import { fileURLToPath } from 'node:url';
 import { resolve } from 'node:path';
 
 export const MIRROR_PATH = '/etc/apt/apt-mirrors.txt';
+export const MICROSOFT_APT_SOURCE_PATHS = Object.freeze([
+  '/etc/apt/sources.list.d/microsoft-prod.list',
+  '/etc/apt/sources.list.d/microsoft-prod.sources',
+]);
 const MIRROR_KINDS = new Map([
   ['http://us-east-1.ec2.archive.ubuntu.com/ubuntu/', 'aws'],
   ['http://us-east-2.ec2.archive.ubuntu.com/ubuntu/', 'aws'],
@@ -45,38 +49,93 @@ export function prioritizeUbuntuAptMirrors(content) {
   };
 }
 
+function isHostedUbuntu24Base({ env, platform, euid, osRelease }) {
+  return env.GITHUB_ACTIONS === 'true' && env.RUNNER_ENVIRONMENT === 'github-hosted'
+    && env.RUNNER_OS === 'Linux' && env.ImageOS === 'ubuntu24'
+    && platform === 'linux' && euid === 0
+    && /^ID=(?:ubuntu|"ubuntu")$/mu.test(osRelease)
+    && /^VERSION_ID=(?:24\.04|"24\.04")$/mu.test(osRelease);
+}
+
 export function validateHostedUbuntu24({ env, platform, arch, euid, osRelease }) {
-  if (env.GITHUB_ACTIONS !== 'true' || env.RUNNER_ENVIRONMENT !== 'github-hosted'
-      || env.RUNNER_OS !== 'Linux' || env.RUNNER_ARCH !== 'X64' || env.ImageOS !== 'ubuntu24'
-      || platform !== 'linux' || arch !== 'x64' || euid !== 0
-      || !/^ID=(?:ubuntu|"ubuntu")$/mu.test(osRelease)
-      || !/^VERSION_ID=(?:24\.04|"24\.04")$/mu.test(osRelease)) {
+  if (!isHostedUbuntu24Base({ env, platform, euid, osRelease }) || env.RUNNER_ARCH !== 'X64' || arch !== 'x64') {
     throw new Error('APT_MIRROR_RUNNER_UNSUPPORTED');
   }
 }
 
-function verifyFile(stat) {
+function validateHostedUbuntu24AnyArch({ env, platform, arch, euid, osRelease }) {
+  const archPair = (env.RUNNER_ARCH === 'X64' && arch === 'x64') || (env.RUNNER_ARCH === 'ARM64' && arch === 'arm64');
+  if (!isHostedUbuntu24Base({ env, platform, euid, osRelease }) || !archPair) {
+    throw new Error('APT_MIRROR_RUNNER_UNSUPPORTED');
+  }
+}
+
+function verifyFile(stat, { minSize = 1, maxSize = 4096 } = {}) {
   if (!stat.isFile() || stat.isSymbolicLink?.() || stat.uid !== 0 || stat.nlink !== 1 || (stat.mode & 0o022) !== 0
-      || stat.size < 1 || stat.size > 4096) throw new Error('APT_MIRROR_FILE_UNSAFE');
+      || stat.size < minSize || stat.size > maxSize) throw new Error('APT_MIRROR_FILE_UNSAFE');
+}
+
+function verifyParentDirs(fs, dirs) {
+  for (const dirPath of dirs) {
+    const stat = fs.lstatSync(dirPath);
+    if (!stat.isDirectory() || stat.isSymbolicLink()) throw new Error('APT_MIRROR_PARENT_UNSAFE');
+  }
+}
+
+function disableOptionalAptSourceFile(fs, sourcePath) {
+  let lstat;
+  try {
+    lstat = fs.lstatSync(sourcePath);
+  } catch (error) {
+    if (error && error.code === 'ENOENT') return false;
+    throw error;
+  }
+  verifyFile(lstat, { minSize: 0, maxSize: 65536 });
+  const fd = fs.openSync(sourcePath, nodeFs.constants.O_RDWR | nodeFs.constants.O_NOFOLLOW | nodeFs.constants.O_NONBLOCK);
+  try {
+    const fstat = fs.fstatSync(fd);
+    verifyFile(fstat, { minSize: 0, maxSize: 65536 });
+    if (fstat.size === 0) return false;
+    fs.ftruncateSync(fd, 0);
+    fs.fsyncSync(fd);
+    return true;
+  } finally {
+    fs.closeSync(fd);
+  }
+}
+
+function disableMicrosoftAptSourcesInternal(fs) {
+  verifyParentDirs(fs, ['/etc', '/etc/apt', '/etc/apt/sources.list.d']);
+  let disabled = false;
+  for (const sourcePath of MICROSOFT_APT_SOURCE_PATHS) {
+    if (disableOptionalAptSourceFile(fs, sourcePath)) disabled = true;
+  }
+  return disabled;
+}
+
+export function disableHostedMicrosoftAptSources({
+  env = process.env, platform = process.platform, arch = process.arch, euid = process.geteuid?.(), fs = nodeFs,
+} = {}) {
+  validateHostedUbuntu24AnyArch({ env, platform, arch, euid, osRelease: fs.readFileSync('/etc/os-release', 'utf8') });
+  const changed = disableMicrosoftAptSourcesInternal(fs);
+  return { changed, reason: changed ? 'microsoft-sources-disabled' : 'microsoft-sources-already-clean' };
 }
 
 export function runUbuntuAptMirrorSetup({
   env = process.env, platform = process.platform, arch = process.arch, euid = process.geteuid?.(), fs = nodeFs,
 } = {}) {
   validateHostedUbuntu24({ env, platform, arch, euid, osRelease: fs.readFileSync('/etc/os-release', 'utf8') });
-  for (const path of ['/etc', '/etc/apt']) {
-    const stat = fs.lstatSync(path);
-    if (!stat.isDirectory() || stat.isSymbolicLink()) throw new Error('APT_MIRROR_PARENT_UNSAFE');
-  }
+  verifyParentDirs(fs, ['/etc', '/etc/apt', '/etc/apt/sources.list.d']);
   const sources = fs.readFileSync('/etc/apt/sources.list.d/ubuntu.sources', 'utf8');
   if (!/^URIs:[ \t]+mirror\+file:\/etc\/apt\/apt-mirrors\.txt\r?$/mu.test(sources)) {
     throw new Error('APT_MIRROR_SOURCE_UNEXPECTED');
   }
   verifyFile(fs.lstatSync(MIRROR_PATH));
   const fd = fs.openSync(MIRROR_PATH, nodeFs.constants.O_RDWR | nodeFs.constants.O_NOFOLLOW | nodeFs.constants.O_NONBLOCK);
+  let result;
   try {
     verifyFile(fs.fstatSync(fd));
-    const result = prioritizeUbuntuAptMirrors(fs.readFileSync(fd, 'utf8'));
+    result = prioritizeUbuntuAptMirrors(fs.readFileSync(fd, 'utf8'));
     if (result.changed) {
       const output = Buffer.from(result.content);
       let offset = 0;
@@ -88,16 +147,25 @@ export function runUbuntuAptMirrorSetup({
       fs.ftruncateSync(fd, output.length);
       fs.fsyncSync(fd);
     }
-    return { changed: result.changed, reason: result.reason };
   } finally {
     fs.closeSync(fd);
   }
+  const microsoftDisabled = disableMicrosoftAptSourcesInternal(fs);
+  return {
+    changed: result.changed || microsoftDisabled,
+    reason: result.changed ? result.reason : microsoftDisabled ? 'microsoft-sources-disabled' : result.reason,
+  };
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   try {
-    if (process.argv.length !== 2) throw new Error('APT_MIRROR_ARGUMENTS_UNSUPPORTED');
-    console.log(JSON.stringify(runUbuntuAptMirrorSetup()));
+    if (process.argv.length === 2) {
+      console.log(JSON.stringify(runUbuntuAptMirrorSetup()));
+    } else if (process.argv.length === 3 && process.argv[2] === '--microsoft-sources-only') {
+      console.log(JSON.stringify(disableHostedMicrosoftAptSources()));
+    } else {
+      throw new Error('APT_MIRROR_ARGUMENTS_UNSUPPORTED');
+    }
   } catch (error) {
     console.error(`Ubuntu APT 미러 준비 실패: ${error instanceof Error ? error.message : 'UNKNOWN'}`);
     process.exitCode = 1;

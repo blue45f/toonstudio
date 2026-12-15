@@ -118,10 +118,10 @@ describe("Studio publication analytics lazy boundary", () => {
     const loaderImports = moduleImports("./publication-analytics-loader.ts");
     const studioImports = moduleImports("../StudioCuttoonEditorHost.tsx");
 
-    expect(loaderImports.valueImports).not.toContain("./studio-publication-analytics");
-    expect(loaderImports.dynamicImports).toEqual(["./studio-publication-analytics"]);
-    expect(studioImports.valueImports).not.toContain("./studio-publication-analytics");
-    expect(studioImports.valueImports).toContain("./studio-publication-analytics-loader");
+    expect(loaderImports.valueImports).not.toContain("./publication-analytics");
+    expect(loaderImports.dynamicImports).toEqual(["./publication-analytics"]);
+    expect(studioImports.valueImports).not.toContain("./workspace/publication-analytics");
+    expect(studioImports.valueImports).toContain("./workspace/publication-analytics-loader");
   });
 
   it("normalizes both deferred document domains before crossing one mutation barrier", () => {

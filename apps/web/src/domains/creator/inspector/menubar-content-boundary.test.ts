@@ -72,11 +72,11 @@ describe("Studio menubar ownership boundary", () => {
       page.dynamicImports.filter((specifier) => specifier === "./StudioMenubarContent")
     ).toEqual([]);
     expect(
-      editorView.valueImports.filter((specifier) => specifier === "../studio-page-modal-lazy-boundaries")
-    ).toEqual(["../studio-page-modal-lazy-boundaries"]);
+      editorView.valueImports.filter((specifier) => specifier === "../project/page-modal-lazy-boundaries")
+    ).toEqual(["../project/page-modal-lazy-boundaries"]);
     expect(
-      modalLazyBoundary.dynamicImports.filter((specifier) => specifier === "./StudioMenubarContent")
-    ).toEqual(["./StudioMenubarContent"]);
+      modalLazyBoundary.dynamicImports.filter((specifier) => specifier === "../StudioMenubarContent")
+    ).toEqual(["../StudioMenubarContent"]);
     expect(editorView.source.match(/<LazyStudioMenubarContent\b/g)).toHaveLength(1);
     expect(editorView.source).toContain('data-studio-menubar-loading="true"');
     expect(page.source).not.toContain("interface StudioMenubarContentProps");
@@ -99,7 +99,7 @@ describe("Studio menubar ownership boundary", () => {
     const menubar = moduleEdges("../StudioMenubarContent.tsx");
     const registry = moduleEdges("../studio-page-lazy-ui.ts");
 
-    for (const optionalModule of ["./StudioMainMenu", "./export/StudioEnhancedExportMenuPanel"] as const) {
+    for (const optionalModule of ["./workspace/StudioMainMenu", "./export/StudioEnhancedExportMenuPanel"] as const) {
       expect(page.valueImports).not.toContain(optionalModule);
       expect(page.dynamicImports).not.toContain(optionalModule);
       expect(menubar.valueImports).not.toContain(optionalModule);

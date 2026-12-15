@@ -501,8 +501,8 @@ const TWO_D_ROWS: readonly EngineeringMapRow[] = [
       license: same("MIT"),
       mode: t("런타임 · 지연 로드", "Runtime · lazy"),
       note: t(
-        "Paper.js는 PaperScope 하나에 가두고 작업마다 Project를 만들어 끝나면 지워, 라이브러리 객체가 경계 밖으로 나가지 않습니다. Rough.js는 도형의 '스케치 표현'을 단독으로 맡습니다(원장). 곡선 맞춤 3종은 studio-vector-ink-geometry.ts에 있고 값으로 import하는 곳은 테스트뿐입니다.",
-        "Paper.js is confined to one PaperScope, and each job creates and then removes a Project, so library objects never cross the boundary. Rough.js solely owns the sketch presentation of shapes (ledger). The three curve-fitting packages sit in studio-vector-ink-geometry.ts, and only tests import it as values.",
+        "Paper.js는 PaperScope 하나에 가두고 작업마다 Project를 만들어 끝나면 지워, 라이브러리 객체가 경계 밖으로 나가지 않습니다. Rough.js는 도형의 '스케치 표현'을 단독으로 맡습니다(원장). 곡선 맞춤 3종은 drawing/vector-ink-geometry.ts에 있고 값으로 import하는 곳은 테스트뿐입니다.",
+        "Paper.js is confined to one PaperScope, and each job creates and then removes a Project, so library objects never cross the boundary. Rough.js solely owns the sketch presentation of shapes (ledger). The three curve-fitting packages sit in drawing/vector-ink-geometry.ts, and only tests import it as values.",
       ),
     },
     evidence: [

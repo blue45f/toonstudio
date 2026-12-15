@@ -4,13 +4,13 @@ import ts from "typescript";
 import { describe, expect, it } from "vitest";
 
 const files = {
-  client: "studio-multi-light-surface-worker-client.ts",
-  host: "studio-multi-light-surface-worker-host.ts",
-  protocol: "studio-multi-light-surface-worker-protocol.ts",
-  light: "shading/studio-multi-light-surface-worker-light.ts",
-  artistic: "shading/studio-multi-light-surface-artistic.ts",
-  values: "shading/studio-multi-light-surface-worker-values.ts",
-  worker: "studio-multi-light-surface-provider.worker.ts",
+  client: "../studio-multi-light-surface-worker-client.ts",
+  host: "../studio-multi-light-surface-worker-host.ts",
+  protocol: "../studio-multi-light-surface-worker-protocol.ts",
+  light: "../shading/studio-multi-light-surface-worker-light.ts",
+  artistic: "../shading/studio-multi-light-surface-artistic.ts",
+  values: "../shading/studio-multi-light-surface-worker-values.ts",
+  worker: "../studio-multi-light-surface-provider.worker.ts",
 } as const;
 
 function source(name: keyof typeof files): string {
@@ -57,7 +57,7 @@ describe("Studio multi-light surface Worker source boundary", () => {
 
   it("allows provider execution only in the dedicated Worker host", () => {
     expect(imports("host")).toContain(
-      "./studio-multi-light-surface-provider",
+      "./workspace/multi-light-surface-provider",
     );
     expect(source("host")).toContain(
       "createStudioMultiLightSurfaceProvider",

@@ -87,7 +87,7 @@ const KONVA_TRANSFORM_SNAP: EngineeringAtlasEntry = {
       paths: [
         `${STAGE_DRAG}#onStageDragMove`,
         `${CREATOR}/studio-object-drag-snap.ts#snapStudioObjectDragPosition`,
-        `${CREATOR}/studio-smart-guides.ts`,
+        `${CREATOR}/workspace/smart-guides.ts`,
         `${CREATOR}/canvas/StudioCanvasViewportStageHost.tsx`,
       ],
       route: "/studio",
@@ -100,7 +100,7 @@ const KONVA_TRANSFORM_SNAP: EngineeringAtlasEntry = {
       ),
       paths: [
         `${STAGE_DRAG}#onStageDragEnd`,
-        `${CREATOR}/studio-group-drag-cancel-runtime-boundary.test.ts`,
+        `${CREATOR}/workspace/group-drag-cancel-runtime-boundary.test.ts`,
       ],
     },
     {
@@ -110,9 +110,9 @@ const KONVA_TRANSFORM_SNAP: EngineeringAtlasEntry = {
         "The Konva Transformer is wired so Shift snaps rotation to 15 degrees and Alt scales around the centre; at the minimum size (about 1 screen px) the box stops at the limit along the pointer path instead of jumping back. The group proportional-resize handles get larger anchors for coarse pointers such as touch (44 px hit area).",
       ),
       paths: [
-        `${CREATOR}/StudioNaturalTransformer.tsx`,
-        `${CREATOR}/studio-transform-interaction.ts#constrainStudioTransformBox`,
-        `${CREATOR}/StudioGroupUniformResizeProxy.tsx`,
+        `${CREATOR}/workspace/StudioNaturalTransformer.tsx`,
+        `${CREATOR}/selection/transform-interaction.ts#constrainStudioTransformBox`,
+        `${CREATOR}/workspace/StudioGroupUniformResizeProxy.tsx`,
       ],
     },
     {
@@ -122,8 +122,8 @@ const KONVA_TRANSFORM_SNAP: EngineeringAtlasEntry = {
         "While one object is dragged its node is lifted onto a separate drag layer to reduce main-layer redraws and put back afterwards (a failed restore retries from 16 ms up to 1 s). During collaboration, an object someone else is using is blocked with stopDrag in onDragStart.",
       ),
       paths: [
-        `${CREATOR}/studio-single-object-drag-layer.ts`,
-        `${CREATOR}/studio-node-props.ts#withStudioNodeInteractionGuards`,
+        `${CREATOR}/workspace/single-object-drag-layer.ts`,
+        `${CREATOR}/workspace/node-props.ts#withStudioNodeInteractionGuards`,
       ],
     },
   ],
@@ -208,7 +208,7 @@ export function constrainBox(oldBox: Box, newBox: Box, minimum: number): Box {
         "constrainStudioTransformBox의 핵심만 줄인 것입니다(유한값 검사와 이미 아주 작은 옛 문서 처리는 생략). 이전 상자를 그대로 돌려주면 핸들이 한계에서 끈적하게 달라붙는 느낌이 나므로, 이전·새 상자 사이를 보간해 한계 지점에서 멈춥니다.",
         "A trimmed version of the core of constrainStudioTransformBox (finite-value checks and handling of already tiny legacy objects are omitted). Returning the old box would make the handle feel sticky at the limit, so it interpolates between the old and new boxes and stops at the limit.",
       ),
-      source: `${CREATOR}/studio-transform-interaction.ts`,
+      source: `${CREATOR}/selection/transform-interaction.ts`,
       verify: "types",
     },
   ],
@@ -290,12 +290,12 @@ export function constrainBox(oldBox: Box, newBox: Box, minimum: number): Box {
     {
       value: "15°",
       label: t("Shift를 누를 때의 회전 스냅 단위", "Rotation snap step while Shift is held"),
-      source: `${CREATOR}/studio-transform-interaction.ts`,
+      source: `${CREATOR}/selection/transform-interaction.ts`,
     },
     {
       value: "22 px / 44 px",
       label: t("그룹 리사이즈 앵커의 클릭 영역(데스크톱 / 거친 포인터)", "Group resize anchor hit area (desktop / coarse pointer)"),
-      source: `${CREATOR}/StudioGroupUniformResizeProxy.tsx`,
+      source: `${CREATOR}/workspace/StudioGroupUniformResizeProxy.tsx`,
     },
     {
       value: "0 px",

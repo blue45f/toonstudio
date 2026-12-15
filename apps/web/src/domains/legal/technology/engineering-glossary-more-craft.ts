@@ -109,8 +109,8 @@ export const GLOSSARY_MORE_CRAFT: readonly GlossaryTerm[] = [
       "Like trying a new dish on a few tables before adding it to the whole menu: if the reaction is bad, only those tables are affected.",
     ),
     inToonstudio: t(
-      "studio-feature-rollout.ts의 버킷 수는 10,000(STUDIO_FEATURE_ROLLOUT_BUCKET_COUNT)이고, 라이브 잉크는 이 버킷을 브라우저에 저장해(studio-live-ink-rollout.ts) 배포 비율에 들어가는지 판정합니다. 이 버킷은 사용자나 기기의 식별자가 아니고 서버로 보내지 않습니다. 비율이 없으면 가능한 브라우저 모두에게 열리고, 잘못된 비율은 다른 렌더러로 바꾸지 않고 그 레인만 끕니다(라이브 잉크 롤아웃 정책).",
-      "studio-feature-rollout.ts defines 10,000 buckets (STUDIO_FEATURE_ROLLOUT_BUCKET_COUNT), and live ink stores one in the browser (studio-live-ink-rollout.ts) to decide whether it falls inside the release share. The bucket is not a user or device identifier and is never sent to the server. A missing percentage admits every capable browser, and a malformed one turns that lane off instead of swapping renderers (live-ink rollout policy).",
+      "workspace/feature-rollout.ts의 버킷 수는 10,000(STUDIO_FEATURE_ROLLOUT_BUCKET_COUNT)이고, 라이브 잉크는 이 버킷을 브라우저에 저장해(studio-live-ink-rollout.ts) 배포 비율에 들어가는지 판정합니다. 이 버킷은 사용자나 기기의 식별자가 아니고 서버로 보내지 않습니다. 비율이 없으면 가능한 브라우저 모두에게 열리고, 잘못된 비율은 다른 렌더러로 바꾸지 않고 그 레인만 끕니다(라이브 잉크 롤아웃 정책).",
+      "workspace/feature-rollout.ts defines 10,000 buckets (STUDIO_FEATURE_ROLLOUT_BUCKET_COUNT), and live ink stores one in the browser (studio-live-ink-rollout.ts) to decide whether it falls inside the release share. The bucket is not a user or device identifier and is never sent to the server. A missing percentage admits every capable browser, and a malformed one turns that lane off instead of swapping renderers (live-ink rollout policy).",
     ),
     chapters: ["delivery", "cost-engineering"],
   },
@@ -183,7 +183,7 @@ export const GLOSSARY_MORE_CRAFT: readonly GlossaryTerm[] = [
       "Like a reversible translation mirror for global editions paired with a gamebook validator proving no reader hits a dead end.",
     ),
     inToonstudio: t(
-      "wasm64-supergap-global-ip-branch/ 의 auditAndFlipGlobalLocalization(전치사 'in' 오탐 방지·CNY 식별)과 InteractiveBranchingWebtoonExporter(소프트락·무가드 루프 차단·CSP 안전 HTML)를 검증했습니다.",
+      "wasm64/interactive-branching-ip/ 의 auditAndFlipGlobalLocalization(전치사 'in' 오탐 방지·CNY 식별)과 InteractiveBranchingWebtoonExporter(소프트락·무가드 루프 차단·CSP 안전 HTML)를 검증했습니다.",
       "auditAndFlipGlobalLocalization (preposition 'in' guard, CNY detection) and InteractiveBranchingWebtoonExporter (soft-lock & loop checks, CSP-safe HTML) pass unit tests.",
     ),
     chapters: ["on-device-translation", "share-distribution-boundary"],

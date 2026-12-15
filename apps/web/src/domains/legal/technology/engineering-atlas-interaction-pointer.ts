@@ -382,9 +382,9 @@ const FLOATING_PANEL_POINTER_DRAG: EngineeringAtlasEntry = {
         "Dragging the move handle of a panel such as a palette, menu, Project Center or page list by more than 8 px moves it, and touch needs a 250 ms hold. Only the transform is updated while dragging and it is committed once on release.",
       ),
       paths: [
-        `${CREATOR}/studio-floating-surface-pointer.ts#startStudioFloatingSurfacePointerSession`,
-        `${CREATOR}/studio-floating-surface-pointer-state.ts`,
-        `${CREATOR}/StudioFloatingSurface.tsx`,
+        `${CREATOR}/inspector/floating-surface-pointer.ts#startStudioFloatingSurfacePointerSession`,
+        `${CREATOR}/inspector/floating-surface-pointer-state.ts`,
+        `${CREATOR}/inspector/StudioFloatingSurface.tsx`,
       ],
       route: "/studio",
     },
@@ -395,8 +395,8 @@ const FLOATING_PANEL_POINTER_DRAG: EngineeringAtlasEntry = {
         "Eight handles resize the panel, and it docks when released within 12 px of an edge while moving in that direction. The position is stored as a ratio of the distance the panel can travel in the viewport.",
       ),
       paths: [
-        `${CREATOR}/studio-floating-surface.ts#createStudioFloatingSurfaceLayout`,
-        `${CREATOR}/StudioFloatingSurface.tsx`,
+        `${CREATOR}/inspector/floating-surface.ts#createStudioFloatingSurfaceLayout`,
+        `${CREATOR}/inspector/StudioFloatingSurface.tsx`,
       ],
     },
     {
@@ -406,7 +406,7 @@ const FLOATING_PANEL_POINTER_DRAG: EngineeringAtlasEntry = {
         "The layout is saved as a device preference in SQLite/OPFS and success is reported only after reading the written value back. A failure degrades to memory-only, and the document's undo history is unchanged (checked by an E2E test).",
       ),
       paths: [
-        `${CREATOR}/studio-floating-surface-preferences-sqlite.ts`,
+        `${CREATOR}/inspector/floating-surface-preferences-sqlite.ts`,
         "e2e/studio-workspace-arrangement.spec.ts",
       ],
     },
@@ -416,7 +416,7 @@ const FLOATING_PANEL_POINTER_DRAG: EngineeringAtlasEntry = {
         "이동 핸들에서 Alt+방향키로 10px(Shift는 40px), Alt+Home으로 기본 배치로 돌아가고, 크기 핸들도 Alt+방향키를 받습니다. 더블클릭과 창 배치 메뉴로도 같은 일을 합니다.",
         "On the move handle, Alt+arrow keys move 10 px (40 px with Shift) and Alt+Home restores the default layout; resize handles also accept Alt+arrow keys. Double-click and the window layout menu do the same jobs.",
       ),
-      paths: [`${CREATOR}/StudioFloatingSurface.tsx#handleMoveKeyDown`],
+      paths: [`${CREATOR}/inspector/StudioFloatingSurface.tsx#handleMoveKeyDown`],
     },
   ],
   samples: [
@@ -530,7 +530,7 @@ export function fromRatio(r: { xRatio: number; yRatio: number }, size: Size, vp:
         "실제 createStudioFloatingSurfaceLayout과 계산 방식이 같은 핵심입니다(뷰포트 인셋과 도킹 처리는 생략). 픽셀이 아니라 비율을 저장하므로 큰 모니터에서 저장한 위치도 작은 화면에서 안쪽으로 복원됩니다.",
         "This is the core of the same calculation as the real createStudioFloatingSurfaceLayout (viewport insets and docking are omitted). Because a ratio is stored instead of pixels, a position saved on a large monitor is restored inside a smaller screen.",
       ),
-      source: `${CREATOR}/studio-floating-surface.ts`,
+      source: `${CREATOR}/inspector/floating-surface.ts`,
       verify: "types",
     },
   ],
@@ -600,22 +600,22 @@ export function fromRatio(r: { xRatio: number; yRatio: number }, size: Size, vp:
     {
       value: "8 px",
       label: t("마우스·펜이 이동을 시작하는 거리", "Distance at which mouse and pen start moving"),
-      source: `${CREATOR}/studio-floating-surface-pointer-state.ts`,
+      source: `${CREATOR}/inspector/floating-surface-pointer-state.ts`,
     },
     {
       value: "250 ms / 8 px",
       label: t("터치 길게 누름 시간 / 그 사이 허용 이동", "Touch hold time / movement allowed during it"),
-      source: `${CREATOR}/studio-floating-surface-pointer-state.ts`,
+      source: `${CREATOR}/inspector/floating-surface-pointer-state.ts`,
     },
     {
       value: "10 px / 40 px",
       label: t("Alt+방향키 이동 / Shift를 더한 이동", "Alt+arrow move / with Shift"),
-      source: `${CREATOR}/StudioFloatingSurface.tsx`,
+      source: `${CREATOR}/inspector/StudioFloatingSurface.tsx`,
     },
     {
       value: "z-index 50 - 69",
       label: t("떠 있는 창이 쌓이는 범위(최대 20개)", "Stacking range for floating windows (up to 20)"),
-      source: `${CREATOR}/studio-floating-surface-stack.ts`,
+      source: `${CREATOR}/inspector/floating-surface-stack.ts`,
     },
   ],
   reviewedAt: INTERACTION_REVIEWED_AT,

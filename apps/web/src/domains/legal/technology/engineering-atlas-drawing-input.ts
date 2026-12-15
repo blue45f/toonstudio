@@ -30,8 +30,8 @@ export const ENGINEERING_ATLAS_DRAWING_INPUT: readonly EngineeringAtlasEntry[] =
         "Alternatives and choices: pointerrawupdate (events before batching) arrives earlier, but its cadence differs from the processed stream and two paths could end up owning the same pixels, so it is not used for permanent ink; while the pen is in contact it only drives screen-only visuals such as the cursor, the guide and a temporary ink preview. Prediction is enabled only for pens, only when the browser supports getPredictedEvents and the reduced-motion preference is off (mouse and touch are excluded until palm and scroll behavior is verified). If a guess is wrong, the permanent surface only ever grows, so no confirmed pixel is erased.",
       ),
       t(
-        "저지연 한 단락: 임시 잉크를 그리는 캔버스는 desynchronized 힌트(브라우저의 일반 합성 절차를 건너뛰고 화면에 더 빨리 올리는 모드)를 요청하고, 요청이 예외를 일으키는 구형 WebView에서는 일반 2D 컨텍스트로 돌아갑니다. 확정된 문서 레이어는 요청하지 않으며, 그 이유(화면 찢김과 읽기 비용)는 아직 제품에 연결되지 않은 정책 모듈(studio-lowlatency-surface-policy.ts)의 주석에 정리돼 있습니다. 요청이 실제로 받아들여졌는지는 브라우저와 기기마다 달라서, 이 카드는 지연 수치를 약속하지 않습니다.",
-        "A word on low latency: canvases that draw temporary ink request the desynchronized hint, a mode that skips the browser's usual compositing step to put pixels on screen sooner, and fall back to a plain 2D context in older WebViews where the request throws. Committed document layers do not request it; the reasons (page tearing and readback cost) are written in the comments of a policy module (studio-lowlatency-surface-policy.ts) that is not yet wired into the product. Whether the request is honored differs per browser and device, so this card promises no latency figure.",
+        "저지연 한 단락: 임시 잉크를 그리는 캔버스는 desynchronized 힌트(브라우저의 일반 합성 절차를 건너뛰고 화면에 더 빨리 올리는 모드)를 요청하고, 요청이 예외를 일으키는 구형 WebView에서는 일반 2D 컨텍스트로 돌아갑니다. 확정된 문서 레이어는 요청하지 않으며, 그 이유(화면 찢김과 읽기 비용)는 아직 제품에 연결되지 않은 정책 모듈(workspace/lowlatency-surface-policy.ts)의 주석에 정리돼 있습니다. 요청이 실제로 받아들여졌는지는 브라우저와 기기마다 달라서, 이 카드는 지연 수치를 약속하지 않습니다.",
+        "A word on low latency: canvases that draw temporary ink request the desynchronized hint, a mode that skips the browser's usual compositing step to put pixels on screen sooner, and fall back to a plain 2D context in older WebViews where the request throws. Committed document layers do not request it; the reasons (page tearing and readback cost) are written in the comments of a policy module (workspace/lowlatency-surface-policy.ts) that is not yet wired into the product. Whether the request is honored differs per browser and device, so this card promises no latency figure.",
       ),
     ],
     keyPoints: [
@@ -94,8 +94,8 @@ export const ENGINEERING_ATLAS_DRAWING_INPUT: readonly EngineeringAtlasEntry[] =
       {
         feature: t("캔버스 편집기 · 저지연 잉크 표면", "Canvas editor · low-latency ink surface"),
         role: t(
-          "임시 라이브 오버레이(잉크·스탬프 등) 캔버스에만 desynchronized 힌트를 요청해 화면 반영을 앞당기고, 실패하면 일반 2D 컨텍스트를 씁니다. 역할별 정책 표(studio-lowlatency-surface-policy.ts)는 시험에서만 쓰이는 미연결 모듈입니다.",
-          "Requests the desynchronized hint only for temporary live overlay canvases (ink, stamp and similar) to put pixels on screen sooner, and uses a plain 2D context if that fails. The per-role policy table (studio-lowlatency-surface-policy.ts) is an unwired module used only in tests.",
+          "임시 라이브 오버레이(잉크·스탬프 등) 캔버스에만 desynchronized 힌트를 요청해 화면 반영을 앞당기고, 실패하면 일반 2D 컨텍스트를 씁니다. 역할별 정책 표(workspace/lowlatency-surface-policy.ts)는 시험에서만 쓰이는 미연결 모듈입니다.",
+          "Requests the desynchronized hint only for temporary live overlay canvases (ink, stamp and similar) to put pixels on screen sooner, and uses a plain 2D context if that fails. The per-role policy table (workspace/lowlatency-surface-policy.ts) is an unwired module used only in tests.",
         ),
         paths: [
           "apps/web/src/domains/creator/studio-low-latency-canvas.ts#acquireStudioLowLatencyCanvas2dContext",

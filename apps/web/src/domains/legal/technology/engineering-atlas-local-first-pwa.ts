@@ -320,7 +320,7 @@ export const USER_APPROVED_UPDATE_KILL_SWITCH: EngineeringAtlasEntry = {
         "편집기는 미저장 작업, 저장 영수증 대기, 공동 편집 동기화 대기, 다른 창 작업공간 변경 확인 중인 상태를 안전 소스로 등록합니다.",
         "The editor registers unsaved work, a save receipt in flight, pending co-editing sync and a pending workspace change from another window as safety sources.",
       ),
-      paths: [`${CREATOR}/studio-update-safety.ts`, `${CREATOR}/use-studio-editor-update-safety.ts`, `${CREATOR}/StudioCuttoonEditorHost.tsx`],
+      paths: [`${CREATOR}/studio-update-safety.ts`, `${CREATOR}/workspace/use-studio-editor-update-safety.ts`, `${CREATOR}/StudioCuttoonEditorHost.tsx`],
       route: "/studio",
     },
     {

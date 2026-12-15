@@ -9,45 +9,45 @@ const BODY_SPECS = [
     module: "StudioAssetToolPopoverWorkspace",
     lazyComponent: "LazyStudioAssetToolPopoverBody",
     preload: "preloadStudioAssetToolPopoverBody",
-    importPath: "./StudioAssetToolPopoverWorkspace",
+    importPath: "../StudioAssetToolPopoverWorkspace",
   },
   {
     id: "bg-group",
     module: "StudioSceneToolPopoverBody",
     lazyComponent: "LazyStudioSceneToolPopoverBody",
     preload: "preloadStudioSceneToolPopoverBody",
-    importPath: "./StudioSceneToolPopoverBody",
+    importPath: "../StudioSceneToolPopoverBody",
   },
   {
     id: "style-group",
     module: "StudioStyleToolPopoverBody",
     lazyComponent: "LazyStudioStyleToolPopoverBody",
     preload: "preloadStudioStyleToolPopoverBody",
-    importPath: "./StudioStyleToolPopoverBody",
+    importPath: "../StudioStyleToolPopoverBody",
   },
   {
     id: "ai-group",
     module: "ai/StudioAiToolPopoverBody",
     lazyComponent: "LazyStudioAiToolPopoverBody",
     preload: "preloadStudioAiToolPopoverBody",
-    importPath: "./ai/StudioAiToolPopoverBody",
+    importPath: "../ai/StudioAiToolPopoverBody",
   },
   {
     id: "bubble-menu",
     module: "lettering/StudioBubbleToolPopoverBody",
     lazyComponent: "LazyStudioBubbleToolPopoverBody",
     preload: "preloadStudioBubbleToolPopoverBody",
-    importPath: "./lettering/StudioBubbleToolPopoverBody",
+    importPath: "../lettering/StudioBubbleToolPopoverBody",
   },
 ] as const;
 
 const DEFAULT_LEAF_MODULES = [
-  "./ai/StudioAiAssistHub",
-  "./ai/StudioAiBackgroundPanel",
-  "./StudioBackgroundPanel",
-  "./canvas/StudioCanvasResizer",
-  "./StudioUnifiedAssetToolPopoverContent",
-  "./StudioUnifiedAssetToolPopoverContentDirectDrag",
+  "../ai/StudioAiAssistHub",
+  "../ai/StudioAiBackgroundPanel",
+  "../StudioBackgroundPanel",
+  "../canvas/StudioCanvasResizer",
+  "../StudioUnifiedAssetToolPopoverContent",
+  "../StudioUnifiedAssetToolPopoverContentDirectDrag",
 ] as const;
 
 function read(relativePath: string): string {
@@ -122,7 +122,7 @@ describe("Studio ToolBelt intent-lazy popover boundary", () => {
 
     const source = registry.getFullText();
     for (const { importPath, lazyComponent, preload } of BODY_SPECS) {
-      expect(source.match(new RegExp(`import\\("${importPath.replace(".", "\\.")}"\\)`, "gu"))).toHaveLength(1);
+      expect(source.match(new RegExp(`import\\("${importPath.replaceAll(".", "\\.")}"\\)`, "gu"))).toHaveLength(1);
       expect(source).toContain(`export const ${lazyComponent} = lazyRetry(`);
       expect(source).toContain(`export function ${preload}(): void`);
     }
@@ -168,7 +168,7 @@ describe("Studio ToolBelt intent-lazy popover boundary", () => {
 
   it("keeps body modules one-way, root-free, and independent from StudioPage", () => {
     for (const { id, module } of BODY_SPECS) {
-      const relativePath = `./${module}.tsx`;
+      const relativePath = `../${module}.tsx`;
       const file = sourceFile(relativePath);
       const source = file.getFullText();
 
@@ -176,6 +176,7 @@ describe("Studio ToolBelt intent-lazy popover boundary", () => {
       expect(source).not.toContain("StudioFloatingToolPopover");
       expect(source).not.toContain(`id="${id}"`);
       expect(source).not.toContain("./StudioPage");
+      expect(source).not.toContain("./StudioCuttoonEditorHost");
       expect(dynamicImports(file)).toEqual([]);
     }
   });
@@ -183,7 +184,7 @@ describe("Studio ToolBelt intent-lazy popover boundary", () => {
   it("does not introduce a second menu-state owner in the lazy registry or bodies", () => {
     const sources = [
       read("./tool-belt-lazy-ui.ts"),
-      ...BODY_SPECS.map(({ module }) => read(`./${module}.tsx`)),
+      ...BODY_SPECS.map(({ module }) => read(`../${module}.tsx`)),
     ];
 
     for (const source of sources) {

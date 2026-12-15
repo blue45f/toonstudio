@@ -263,8 +263,8 @@ export const GLOSSARY_MORE_COLLAB: readonly GlossaryTerm[] = [
       "Like swapping a single-lane road (WebSocket) for a multi-lane highway: a jam in one lane leaves the others moving. But the toll gate (the server) must accept the new road.",
     ),
     inToonstudio: t(
-      "클라이언트 어댑터(studio-realtime-webtransport-adapter.ts)가 있지만 기본은 꺼져 있습니다. WebTransport 엔드포인트를 설정할 때만 체인 앞에 놓이고, 지금 서버(Cloudflare Workers/Durable Objects)가 이를 종단하지 못해 운영 기본값은 WebSocket 하나입니다. 실패하면 같은 시도에서 WebSocket으로 넘어갑니다. ‘설정 한 줄로 켠다’는 말은 사실이 아닙니다.",
-      "A client adapter exists (studio-realtime-webtransport-adapter.ts) but is off by default. It joins the chain only when a WebTransport endpoint is configured, and because the current server (Cloudflare Workers/Durable Objects) cannot terminate it, production defaults to WebSocket alone. On failure it falls through to WebSocket in the same attempt. ‘Switch on with one line of config’ would not be true.",
+      "클라이언트 어댑터(live/realtime-webtransport-adapter.ts)가 있지만 기본은 꺼져 있습니다. WebTransport 엔드포인트를 설정할 때만 체인 앞에 놓이고, 지금 서버(Cloudflare Workers/Durable Objects)가 이를 종단하지 못해 운영 기본값은 WebSocket 하나입니다. 실패하면 같은 시도에서 WebSocket으로 넘어갑니다. ‘설정 한 줄로 켠다’는 말은 사실이 아닙니다.",
+      "A client adapter exists (live/realtime-webtransport-adapter.ts) but is off by default. It joins the chain only when a WebTransport endpoint is configured, and because the current server (Cloudflare Workers/Durable Objects) cannot terminate it, production defaults to WebSocket alone. On failure it falls through to WebSocket in the same attempt. ‘Switch on with one line of config’ would not be true.",
     ),
     chapters: ["webtransport-transport", "collaborative-crdt-boundary"],
     atlasIds: ["webtransport-experiment"],

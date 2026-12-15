@@ -51,7 +51,7 @@ afterEach(() => {
 describe("전페이지 접근성 독립 회귀 테스트 — 라우트 인벤토리·경계·계약 검증", () => {
   it("독점 소유 경로 판별기가 지정된 두 디렉터리만 허용하고 앱 구현 경로를 거부한다", () => {
     expect(OWNED_PATH_PREFIXES).toEqual([
-      "scripts/accessibility-sweep-20261107/",
+      "scripts/accessibility-sweep/",
       "docs/accessibility-sweep-20261107/",
     ]);
     expect(
@@ -76,7 +76,7 @@ describe("전페이지 접근성 독립 회귀 테스트 — 라우트 인벤토
       const root = createFixtureRoot();
       const ownedPaths = [
         "docs/accessibility-sweep-20261107/fixture.md",
-        "scripts/accessibility-sweep-20261107/fixture.ts",
+        "scripts/accessibility-sweep/fixture.ts",
       ];
       const appPath = "apps/web/src/app/Fixture.tsx";
       git(root, "init", "--quiet", "--initial-branch=main");
@@ -227,14 +227,14 @@ describe("전페이지 접근성 독립 회귀 테스트 — 라우트 인벤토
       "direction-scroll", "direction-shots", "direction-space", "direction-story",
       "direction-time", "direction-transitions",
     ];
-    const lessons = inventory.entries.filter((entry) => entry.sources.some((item) => item.source === source));
+    const lessons = inventory.entries.filter((entry) => entry.sources.some((item: { readonly source: string }) => item.source === source));
     expect(lessons.map((entry) => entry.path)).toEqual(lessonIds.map((id) => `/learn/lessons/${id}`));
     for (const [index, lesson] of lessons.entries()) {
       expect(lesson.usesPlaceholder).toBe(false);
       expect(lesson.sources).toEqual(expect.arrayContaining([expect.objectContaining({
         source, symbol: "DIRECTION_LESSONS", kind: "learning-content-id", id: lessonIds[index],
       })]));
-      expect(lesson.sources.filter((item) => item.kind === "learning-route")).toHaveLength(1);
+      expect(lesson.sources.filter((item: { readonly kind: string }) => item.kind === "learning-route")).toHaveLength(1);
     }
   });
 

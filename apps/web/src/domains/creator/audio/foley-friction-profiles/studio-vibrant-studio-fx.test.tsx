@@ -58,7 +58,7 @@ import {
   type StudioTactileParticleKind,
 } from "./index";
 
-const REPO_ROOT = resolve(__dirname, "../../../../../..");
+const REPO_ROOT = resolve(__dirname, "../../../../../../..");
 const SPRITE_PUBLIC_DIR = resolve(REPO_ROOT, "apps/web/public/assets/studio/vibrant-sprites");
 const CSS_FILE_PATH = resolve(__dirname, "studio-vibrant-atelier.css");
 const ICON_TSX_PATH = resolve(__dirname, "StudioVibrantSpriteIcon.tsx");

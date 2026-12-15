@@ -376,7 +376,7 @@ export async function loadStudioOcctRuntime(): Promise<StudioOcctRuntime> {
       }
 
       // Node/Vitest only — dynamic import keeps node:* out of the browser graph.
-      const nodeLoaderModuleId = "./studio-occt-wasm-node-loader";
+      const nodeLoaderModuleId = "./occt-wasm-node-loader";
       const { loadStudioOcctModuleFromNode } = await import(
         /* @vite-ignore */ nodeLoaderModuleId
       ) as typeof import("./occt-wasm-node-loader");

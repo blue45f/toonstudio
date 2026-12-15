@@ -577,7 +577,7 @@ if (!fs.existsSync(manifestPath)) {
 
     const eagerOptionalStudioWorkflows = matchingEntries(
       studioKeys,
-      /(?:StudioUploadPublish|studio-(?:comipo-assembly|comipo-shipped|comipo-insert|panel-layouts|scene-templates))/,
+      /(?:StudioUploadPublish|(?:studio-)?(?:comipo-assembly|comipo-shipped|comipo-insert|panel-layouts|scene-templates))/,
     );
     if (eagerOptionalStudioWorkflows.length > 0) {
       fail(
@@ -587,13 +587,13 @@ if (!fs.existsSync(manifestPath)) {
 
     checkDynamicBoundary(
       "optional publish manifest verification runtime",
-      /src\/domains\/creator\/studio-publish-package-manifest-runtime\.ts/,
+      /src\/domains\/creator\/(?:publishing\/)?(?:studio-)?publish-package-manifest-runtime\.ts/,
       studioKeys,
     );
 
     const eagerReleasePlanner = matchingEntries(
       studioKeys,
-      /studio-release-schedule(?!-loader)/,
+      /(?:studio-)?release-schedule(?!-loader)/,
     );
     if (eagerReleasePlanner.length > 0) {
       fail(`release planning engine returned to the Studio static graph: ${eagerReleasePlanner.join(", ")}`);
@@ -601,7 +601,7 @@ if (!fs.existsSync(manifestPath)) {
 
     const eagerPublicationAnalytics = matchingEntries(
       studioKeys,
-      /studio-publication-analytics(?!-loader)/,
+      /(?:studio-)?publication-analytics(?!-loader)/,
     );
     if (eagerPublicationAnalytics.length > 0) {
       fail(
@@ -631,7 +631,7 @@ if (!fs.existsSync(manifestPath)) {
 
     const eagerColorVisionCoach = matchingEntries(
       studioKeys,
-      /(?:studio-color-vision-coach|StudioColorBlindPreviewToggle)/,
+      /(?:(?:studio-)?color-vision-coach|StudioColorBlindPreviewToggle)/,
     );
     if (eagerColorVisionCoach.length > 0) {
       fail(
@@ -654,22 +654,22 @@ if (!fs.existsSync(manifestPath)) {
       ["optional comments session", /src\/domains\/creator\/StudioCommentsPanelSession\.tsx/],
       ["optional Studio menubar commands", /src\/domains\/creator\/StudioMenubarContent\.tsx/],
       ["optional mobile editing dock", /src\/domains\/creator\/StudioMobileEditingDock\.tsx/],
-      ["optional view tools HUD", /src\/domains\/creator\/StudioViewToolsHud\.tsx/],
+      ["optional view tools HUD", /src\/domains\/creator\/(?:workspace\/)?StudioViewToolsHud\.tsx/],
       ["optional tools companion protocol", /src\/domains\/creator\/studio-tools-companion\.ts/],
       ["optional workspace manager", /src\/domains\/creator\/StudioWorkspaceMenu\.tsx/],
       ["optional color palette", /src\/domains\/creator\/StudioColorPalettePanel\.tsx/],
       ["optional flood fill panel", /src\/domains\/creator\/StudioFloodFillPanel\.tsx/],
       ["optional palette library", /src\/domains\/creator\/StudioPaletteLibraryPanel\.tsx/],
-      ["optional panel split tool", /src\/domains\/creator\/StudioPanelSplitTool\.tsx/],
-      ["optional pixel-edit brush runtime", /src\/domains\/creator\/studio-pixel-edit-brush-runtime\.ts/],
-      ["optional AI scenario codec", /src\/domains\/creator\/studio-scenario-scenes\.ts/],
-      ["optional AI palette codec", /src\/domains\/creator\/studio-palette-suggest\.ts/],
-      ["optional heal/clone overlay", /src\/domains\/creator\/StudioHealCloneOverlay\.tsx/],
-      ["optional history brush overlay", /src\/domains\/creator\/StudioHistoryBrushOverlay\.tsx/],
-      ["optional isometric overlay", /src\/domains\/creator\/StudioIsometricGridOverlay\.tsx/],
+      ["optional panel split tool", /src\/domains\/creator\/(?:canvas\/)?StudioPanelSplitTool\.tsx/],
+      ["optional pixel-edit brush runtime", /src\/domains\/creator\/(?:workspace\/)?(?:studio-)?pixel-edit-brush-runtime\.ts/],
+      ["optional AI scenario codec", /src\/domains\/creator\/(?:workspace\/)?(?:studio-)?scenario-scenes\.ts/],
+      ["optional AI palette codec", /src\/domains\/creator\/(?:color\/)?(?:studio-)?palette-suggest\.ts/],
+      ["optional heal/clone overlay", /src\/domains\/creator\/(?:workspace\/)?StudioHealCloneOverlay\.tsx/],
+      ["optional history brush overlay", /src\/domains\/creator\/(?:workspace\/)?StudioHistoryBrushOverlay\.tsx/],
+      ["optional isometric overlay", /src\/domains\/creator\/(?:workspace\/)?StudioIsometricGridOverlay\.tsx/],
       ["optional layer mask overlay", /src\/domains\/creator\/(?:layer\/)?StudioLayerMaskOverlay\.tsx/],
-      ["optional perspective overlay", /src\/domains\/creator\/StudioPerspectiveOverlay\.tsx/],
-      ["optional puppet warp overlay", /src\/domains\/creator\/StudioPuppetWarpOverlay\.tsx/],
+      ["optional perspective overlay", /src\/domains\/creator\/(?:drawing\/)?StudioPerspectiveOverlay\.tsx/],
+      ["optional puppet warp overlay", /src\/domains\/creator\/(?:workspace\/)?StudioPuppetWarpOverlay\.tsx/],
     ];
     for (const [label, pattern] of optionalUiBoundaries) {
       checkDynamicBoundary(label, pattern, studioKeys);
@@ -697,7 +697,7 @@ if (!fs.existsSync(manifestPath)) {
 
     const eagerBackgroundCatalog = matchingEntries(
       studioKeys,
-      /studio-background-presets/,
+      /(?:studio-)?background-presets/,
     );
     if (eagerBackgroundCatalog.length > 0) {
       fail(

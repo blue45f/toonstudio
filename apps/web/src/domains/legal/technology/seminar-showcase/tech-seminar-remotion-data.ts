@@ -349,7 +349,7 @@ export const TECH_SEMINAR_MOTION_CHAPTERS: readonly TechSeminarMotionChapter[] =
         label: "2. R2 대형 3D·텍스처 오프로드",
         role: "25 MiB 초과 분리",
         metric: "7,258개 · $0.00",
-        codeRef: "bundle-v2-deploy-manifest.json",
+        codeRef: "bundle-deploy-manifest.json",
         arrowLabel: "Static 20,000파일 한도 회피",
         speakerCue: "25MiB가 넘는 3D·캐릭터 자산 7,258개는 R2에 두어 Static 파일 수 한도와 송신 요금을 피했습니다.",
       },

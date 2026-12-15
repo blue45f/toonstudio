@@ -270,20 +270,20 @@ describe("PlotrStoryAtelierWorkbench — 실마운트 · 초보자 플로우 · 
 
   it("신규 Plotr 모듈 전부 800줄 이하 · OKLCH · 무스피너 · 무금지패턴 · 모션 폴백 가드레일을 준수한다", () => {
     const tsFiles = [
-      "plotr-types.ts",
-      "plotr-genre-template-presets.ts",
-      "plotr-genre-template-presets-extra.ts",
-      "plotr-genre-templates.ts",
-      "plotr-script-cut-engine.ts",
-      "plotr-consistency-and-batch.ts",
-      "plotr-device-store.ts",
-      "PlotrConsistencyAssetStrip.tsx",
-      "PlotrTensionAndStylePanel.tsx",
-      "PlotrDualSubwayTimelineView.tsx",
-      "PlotrSpatialBoardView.tsx",
-      "PlotrScriveningsCodexView.tsx",
-      "PlotrCutStripAndAssetsPane.tsx",
-      "PlotrStoryAtelierWorkbench.tsx",
+      "story-beat-types.ts",
+      "story-beat-genre-template-presets.ts",
+      "story-beat-genre-template-presets-extra.ts",
+      "story-beat-genre-templates.ts",
+      "story-beat-script-cut-engine.ts",
+      "story-beat-consistency-and-batch.ts",
+      "story-beat-device-store.ts",
+      "StoryBeatConsistencyAssetStrip.tsx",
+      "StoryBeatTensionAndStylePanel.tsx",
+      "StoryBeatDualSubwayTimelineView.tsx",
+      "StoryBeatSpatialBoardView.tsx",
+      "StoryBeatScriveningsCodexView.tsx",
+      "StoryBeatCutStripAndAssetsPane.tsx",
+      "StoryBeatStoryAtelierWorkbench.tsx",
     ];
     for (const name of tsFiles) {
       const src = readFileSync(resolve(__dirname, name), "utf8");
@@ -298,7 +298,7 @@ describe("PlotrStoryAtelierWorkbench — 실마운트 · 초보자 플로우 · 
       expect(src, name).not.toMatch(/#[0-9a-fA-F]{3,8}\b/u);
       expect(src, name).not.toMatch(/\brgb\s*\(/u);
     }
-    const css = readFileSync(resolve(__dirname, "plotr-story-atelier.css"), "utf8");
+    const css = readFileSync(resolve(__dirname, "story-beat-story-atelier.css"), "utf8");
     expect(css).toContain("color-mix(in oklch");
     expect(css).toContain("prefers-reduced-motion: reduce");
     expect(css).toContain("prefers-contrast: more");

@@ -22,7 +22,7 @@ const LEGACY_PLATFORM_TO_DOMAIN_AUTH_ALLOWLIST = new Set([
 ]);
 
 const LEGACY_PLATFORM_TO_DOMAIN_EDGE_ALLOWLIST = new Set([
-  "platform/creator-client.ts->domains/creator/studio-shared-asset-preview.ts",
+  "platform/creator-client.ts->domains/creator/workspace/shared-asset-preview.ts",
 ]);
 
 const LEGACY_AI_CYCLE_EDGE_ALLOWLIST = new Set([

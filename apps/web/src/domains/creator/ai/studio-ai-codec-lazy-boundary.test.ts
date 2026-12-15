@@ -19,8 +19,8 @@ function functionSource(startToken: string, endToken: string): string {
 describe("Studio AI on-demand codec boundary", () => {
   it("compose 원고 계획도 장면 코덱의 동적 경계를 유지한다", () => {
     const planning = readFileSync(new URL("./studio-comic-draft-planning.ts", import.meta.url), "utf8");
-    expect(planning).not.toMatch(/import\s*\{[^}]*\}\s*from\s*["']\.\.\/studio-scenario-scenes["']/u);
-    expect(planning).toContain('import("../studio-scenario-scenes")');
+    expect(planning).not.toMatch(/import\s*\{[^}]*\}\s*from\s*["']\.\.\/workspace\/scenario-scenes["']/u);
+    expect(planning).toContain('import("../workspace/scenario-scenes")');
     expect(planning.indexOf('if (script.kind === "structured")')).toBeLessThan(planning.indexOf("await loadOptionalStudioAiCodec"));
   });
   it("keeps scenario planning validation ahead of its optional prompt codec", () => {
@@ -30,13 +30,13 @@ describe("Studio AI on-demand codec boundary", () => {
     );
 
     expect(source).toContain(
-      'import type { ScenarioScenesPlan } from "../studio-scenario-scenes";',
+      'import type { ScenarioScenesPlan } from "../workspace/scenario-scenes";',
     );
     expect(source).not.toMatch(
-      /import\s*{[\s\S]*?buildScenarioScenesPrompt[\s\S]*?}\s*from\s*"\.\/studio-scenario-scenes"/,
+      /import\s*{[\s\S]*?buildScenarioScenesPrompt[\s\S]*?}\s*from\s*"\.\.\/workspace\/scenario-scenes"/,
     );
     expect(generateScenario).toContain(
-      'import("../studio-scenario-scenes")',
+      'import("../workspace/scenario-scenes")',
     );
     expect(generateScenario.indexOf("if (!trimmed)")).toBeLessThan(
       generateScenario.indexOf("loadOptionalStudioAiCodec(importScenarioCodec"),
@@ -63,13 +63,13 @@ describe("Studio AI on-demand codec boundary", () => {
     );
 
     expect(source).toContain(
-      'import type { PaletteSuggestion } from "../studio-palette-suggest";',
+      'import type { PaletteSuggestion } from "../color/palette-suggest";',
     );
     expect(source).not.toMatch(
-      /import\s*{[\s\S]*?buildPaletteSuggestPrompt[\s\S]*?}\s*from\s*"\.\/studio-palette-suggest"/,
+      /import\s*{[\s\S]*?buildPaletteSuggestPrompt[\s\S]*?}\s*from\s*"\.\.\/color\/palette-suggest"/,
     );
     expect(suggestPalette).toContain(
-      'import("../studio-palette-suggest")',
+      'import("../color/palette-suggest")',
     );
     expect(suggestPalette.indexOf("if (!trimmed)")).toBeLessThan(
       suggestPalette.indexOf("loadOptionalStudioAiCodec(importPaletteCodec"),
@@ -90,9 +90,9 @@ describe("Studio AI on-demand codec boundary", () => {
   });
   it("loads Writer Room prompts only after transport admission through the bounded codec loader", () => {
     const writer = functionSource("export async function generateStudioWriterRoomDraft", "export async function translateDialogueBatch");
-    expect(source).toContain('import type { StudioWriterRoomAiDraft } from "../studio-writer-room-ai";');
-    expect(source).not.toMatch(/import\s*\{[^}]*buildStudioWriterRoomAiPrompt[^}]*\}\s*from\s*"\.\.\/studio-writer-room-ai"/u);
-    expect(writer).toContain('import("../studio-writer-room-ai")');
+    expect(source).toContain('import type { StudioWriterRoomAiDraft } from "../workspace/writer-room-ai";');
+    expect(source).not.toMatch(/import\s*\{[^}]*buildStudioWriterRoomAiPrompt[^}]*\}\s*from\s*"\.\.\/workspace\/writer-room-ai"/u);
+    expect(writer).toContain('import("../workspace/writer-room-ai")');
     expect(writer.indexOf("if (!isStudioTextAiConfigured(settings, transport))")).toBeLessThan(writer.indexOf("loadOptionalStudioAiCodec(importWriterRoomCodec, signal)"));
     expect(writer).toContain('return { ok: false, code: "network_error", error: networkErrorMessage(error) };');
   });

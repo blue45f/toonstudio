@@ -25,7 +25,7 @@ export const ENGINEERING_ATLAS_LOCAL_FIRST_PUBLISH_RESILIENCE: readonly Engineer
         "Exporting webtoons to serial platforms, print houses and e-book stores often trips over paid conversion servers or spec rejections—wrong widths, sub-300 DPI art, missing 3 mm bleed or >300% CMYK ink coverage.",
       ),
       t(
-        "wasm64-publish-continuity-resilience의 publish-spec-and-cmyk-softproof.ts와 cmyk-pdfx4-epub3-print-packager.ts는 모든 프리플라이트와 패키징을 브라우저 로컬 ₩0로 실행합니다. 네이버(690/800px)·카카오(720px)·라인(800×1280px)·타파스(940px) 4대 플랫폼의 규격 위반을 사전 차단하고 정상 원고를 플랫폼 슬라이스 매니페스트로 묶습니다.",
+        "wasm64/publish-continuity-resilience의 publish-spec-and-cmyk-softproof.ts와 cmyk-pdfx4-epub3-print-packager.ts는 모든 프리플라이트와 패키징을 브라우저 로컬 ₩0로 실행합니다. 네이버(690/800px)·카카오(720px)·라인(800×1280px)·타파스(940px) 4대 플랫폼의 규격 위반을 사전 차단하고 정상 원고를 플랫폼 슬라이스 매니페스트로 묶습니다.",
         "publish-spec-and-cmyk-softproof.ts and cmyk-pdfx4-epub3-print-packager.ts run preflight and packaging locally at ₩0, validating Naver (690/800), Kakao (720), LINE (800×1280) and Tapas (940) specs before bundling slices.",
       ),
       t(
@@ -200,15 +200,15 @@ export const ENGINEERING_ATLAS_LOCAL_FIRST_PUBLISH_RESILIENCE: readonly Engineer
         "Long tablet/laptop sessions face thermal throttling, mid-write journal corruption, key theft, authorship disputes, offline/cloud merge conflicts, deadline surprises and airplane-mode cold-boot failures.",
       ),
       t(
-        "wasm64-publish-continuity-resilience는 5대 복원·보안 코어를 제공합니다. ① ThermalBatteryAdaptivePacer는 프레임 드리프트, 발열, 저전력 신호에 따라 VRS, SVT, XPBD 품질을 4단계로 자동 하향하고 냉각 뒤 복구합니다. ② DualJournalSessionRestorer는 Journal B가 비트 반전·절단으로 손상돼도 FNV-1a32로 탐지해 유효한 Journal A로 0.116ms 만에 자동 복구합니다.",
-        "wasm64-publish-continuity-resilience adds five resilience cores: ThermalBatteryAdaptivePacer steps VRS/SVT/XPBD across 4 thermal/battery tiers, and DualJournalSessionRestorer detects corrupted Journal B via FNV-1a32 to restore intact Journal A in 0.116 ms.",
+        "wasm64/publish-continuity-resilience는 5대 복원·보안 코어를 제공합니다. ① ThermalBatteryAdaptivePacer는 프레임 드리프트, 발열, 저전력 신호에 따라 VRS, SVT, XPBD 품질을 4단계로 자동 하향하고 냉각 뒤 복구합니다. ② DualJournalSessionRestorer는 Journal B가 비트 반전·절단으로 손상돼도 FNV-1a32로 탐지해 유효한 Journal A로 0.116ms 만에 자동 복구합니다.",
+        "wasm64/publish-continuity-resilience adds five resilience cores: ThermalBatteryAdaptivePacer steps VRS/SVT/XPBD across 4 thermal/battery tiers, and DualJournalSessionRestorer detects corrupted Journal B via FNV-1a32 to restore intact Journal A in 0.116 ms.",
       ),
       t(
         "③ ZeroTrustKeyVault(zero-trust-key-vault.ts)는 WebCrypto extractable: false AES-GCM/ECDSA 키를 격리해 스크립트의 원시 키 추출 자체를 차단합니다. ④ StylusBiometricInkProfiler는 필압, 속도, 기울기, 리듬 12차원 스타일러스 운동 특징으로 본인(authentic)과 사칭(imposter-suspected)을 로컬 판별하고, resolveStudioDocumentConflict는 비겹침 편집을 자동 병합하되 실제 충돌만 3-Way 명시 선택지로 띄웁니다.",
         "ZeroTrustKeyVault enforces WebCrypto extractable: false AES-GCM/ECDSA keys blocking raw export. StylusBiometricInkProfiler classifies authentic vs imposter-suspected strokes across 12 kinematic dimensions, while resolveStudioDocumentConflict auto-merges disjoint edits and flags true 3-way conflicts explicitly.",
       ),
       t(
-        "wasm64-supergap-security-ops-hw의 Pillars G·H는 여기에 ① MAD 이상치 억제 스트로크 이력 마감 ETA/병목 예측, ② 2D 호모그래피 원근 변환·로컬 오버라이드 보존 다중 에피소드 글로벌 스마트 심볼, ③ 무손실 XOR+RLE Undo 타임랩스 릴스(97.01% 압축 · 15s/30s 60fps 스케줄), ④ 제로-네트워크 콜드부트 준비 감사기(coldboot-readiness-auditor.ts)를 더했습니다. 현재 구현·실측 완료(Current): 전 모듈 단위 테스트 통과. 로드맵(Target): 앱 셸 복구 화면·오프라인 대시보드 통합은 단계별로 연결합니다.",
+        "wasm64/security-coldboot-redline의 Pillars G·H는 여기에 ① MAD 이상치 억제 스트로크 이력 마감 ETA/병목 예측, ② 2D 호모그래피 원근 변환·로컬 오버라이드 보존 다중 에피소드 글로벌 스마트 심볼, ③ 무손실 XOR+RLE Undo 타임랩스 릴스(97.01% 압축 · 15s/30s 60fps 스케줄), ④ 제로-네트워크 콜드부트 준비 감사기(coldboot-readiness-auditor.ts)를 더했습니다. 현재 구현·실측 완료(Current): 전 모듈 단위 테스트 통과. 로드맵(Target): 앱 셸 복구 화면·오프라인 대시보드 통합은 단계별로 연결합니다.",
         "Pillars G & H add MAD-robust deadline ETA prediction, 2D homography global smart symbols, lossless XOR+RLE undo-log timelapse reels (97.01% compression, 15s/30s 60fps schedules) and a zero-network cold-boot readiness auditor. Current vs Roadmap: all modules pass unit tests; app-shell dashboard wiring is staged.",
       ),
     ],

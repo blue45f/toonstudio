@@ -114,7 +114,7 @@ describe("character-shaper-art-style-bridge", () => {
 
   it("imports zero files from apps/character-lab directly", () => {
     const dir = import.meta.dirname;
-    for (const file of ["character-shaper-art-style-bridge.ts", "CharacterShaperArtStyleSection.tsx"]) {
+    for (const file of ["character-sculpt-art-style-bridge.ts", "CharacterSculptArtStyleSection.tsx"]) {
       const source = readFileSync(path.join(dir, file), "utf8");
       expect(source).not.toMatch(/from\s+["'][^"']*character-lab/u);
       expect(source).not.toMatch(/import\(\s*["'][^"']*character-lab/u);

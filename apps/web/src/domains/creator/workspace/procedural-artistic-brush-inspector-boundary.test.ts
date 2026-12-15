@@ -73,19 +73,19 @@ describe("procedural artistic brush inspector boundary", () => {
     ).toEqual(["./StudioProceduralArtisticBrushController"]);
 
     expect(section.valueImports).not.toContain(
-      "./studio-procedural-artistic-brush-product",
+      "./workspace/procedural-artistic-brush-product",
     );
     expect(
       section.dynamicImports.filter(
         (specifier) => specifier
-          === "./studio-procedural-artistic-brush-product",
+          === "./workspace/procedural-artistic-brush-product",
       ),
     ).toHaveLength(2);
     for (const heavyModule of [
-      "./studio-procedural-artistic-brush-provider",
-      "./studio-procedural-artistic-brush-worker-client",
-      "./studio-procedural-artistic-brush-browser",
-      "./studio-p5-brush-real-runtime-client",
+      "./workspace/procedural-artistic-brush-provider",
+      "./workspace/procedural-artistic-brush-worker-client",
+      "./workspace/procedural-artistic-brush-browser",
+      "./brush/studio-p5-brush-standalone-runtime-adapter",
     ]) {
       expect(inspector.valueImports).not.toContain(heavyModule);
       expect(inspector.dynamicImports).not.toContain(heavyModule);

@@ -86,7 +86,7 @@ const DND_IMPLEMENTATION_CHOICE: EngineeringAtlasEntry = {
         "Insert card to canvas, OS file to canvas, and layer, page and board-column reordering are built with draggable and dragstart, dragover and drop.",
       ),
       paths: [
-        `${CREATOR}/StudioInsertHubDirectDragBoundary.tsx`,
+        `${CREATOR}/workspace/StudioInsertHubDirectDragBoundary.tsx`,
         `${CREATOR}/layer/StudioLayerNavigator.tsx#beginItemLayerDrag`,
         `${CREATOR}/page/studio-page-strip-dnd.ts`,
         `${HUB}/ProductionWorkflowDesigner.tsx`,
@@ -102,9 +102,9 @@ const DND_IMPLEMENTATION_CHOICE: EngineeringAtlasEntry = {
       ),
       paths: [
         `${HUB}/board/use-board-dnd.ts`,
-        `${CREATOR}/studio-floating-surface-pointer.ts`,
+        `${CREATOR}/inspector/floating-surface-pointer.ts`,
         "apps/web/src/shared/hooks/use-resizable.ts",
-        `${CREATOR}/useStudioBottomSheetGesture.ts`,
+        `${CREATOR}/workspace/useStudioBottomSheetGesture.ts`,
       ],
     },
     {
@@ -324,7 +324,7 @@ const KEYBOARD_ALTERNATIVES_FOR_DRAG: EngineeringAtlasEntry = {
         "핸들에 role=separator와 aria-valuenow, min, max, 화살표 16px, Home, End, Enter를 주고, 터치 더블탭(350ms)으로 기본 너비를 복원합니다.",
         "The handle carries role=separator with aria-valuenow, min and max, 16 px arrow steps, Home, End and Enter, and a touch double-tap (350 ms) restores the default width.",
       ),
-      paths: ["apps/web/src/shared/hooks/use-resizable.ts", `${CREATOR}/StudioPanelResizeHandle.tsx`],
+      paths: ["apps/web/src/shared/hooks/use-resizable.ts", `${CREATOR}/canvas/StudioPanelResizeHandle.tsx`],
     },
     {
       feature: t("3D 관절 · 보드 열 · 가상 스튜디오 배치의 대체 경로", "Alternatives for 3D joints, board columns and virtual studio layout"),
@@ -344,7 +344,7 @@ const KEYBOARD_ALTERNATIVES_FOR_DRAG: EngineeringAtlasEntry = {
         "키프레임 점은 끌어서만 옮길 수 있고, 키보드로는 선택과 삭제(Delete)만 됩니다. 버튼 라벨도 '이동하려면 드래그'라고 안내합니다.",
         "Keyframe dots can be moved only by dragging; the keyboard can select and delete (Delete) but not move. The button label itself says to drag to move.",
       ),
-      paths: [`${CREATOR}/StudioAnimTimelinePanel.tsx`],
+      paths: [`${CREATOR}/timeline/StudioAnimTimelinePanel.tsx`],
     },
   ],
   samples: [

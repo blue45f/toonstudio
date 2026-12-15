@@ -35,8 +35,8 @@ export const OPFS_CONTENT_ADDRESSED_STORE: EngineeringAtlasEntry = {
       "Cleanup is mark-and-sweep, not reference counting (+1/−1). One missed decrement leaks forever, while one missed increment deletes a live asset irrecoverably. Sweep removes only files that no owner references and that are older than five minutes. The five-minute grace closes the race between saving a file and committing a reference to it, and because sweeping is idempotent, interrupted writes or another tab’s drift are corrected by the next sweep.",
     ),
     t(
-      "한계: OPFS는 사용자가 파일 탐색기로 볼 수 없는 브라우저 안 공간이고, 사이트 데이터를 지우면 함께 사라집니다. OPFS를 열 수 없는 환경(시크릿 모드 등)에서는 ‘이 탭 메모리에만 유지’라고 알리고 localStorage로 몰래 대체하지 않습니다. 옛 localStorage 데이터를 옮기는 도구(studio-opfs-migration.ts)는 코드에 있지만 V12 정책 이후 제품에서 호출하는 곳이 없습니다.",
-      "Limits: OPFS is space inside the browser that users cannot browse with a file explorer, and it disappears with site data. Where OPFS cannot be opened (private mode and the like), the app says assets live in this tab’s memory only and does not quietly swap in localStorage. A tool for moving old localStorage data (studio-opfs-migration.ts) exists in code but nothing in the product calls it since the V12 policy.",
+      "한계: OPFS는 사용자가 파일 탐색기로 볼 수 없는 브라우저 안 공간이고, 사이트 데이터를 지우면 함께 사라집니다. OPFS를 열 수 없는 환경(시크릿 모드 등)에서는 ‘이 탭 메모리에만 유지’라고 알리고 localStorage로 몰래 대체하지 않습니다. 옛 localStorage 데이터를 옮기는 도구(storage/opfs-migration.ts)는 코드에 있지만 V12 정책 이후 제품에서 호출하는 곳이 없습니다.",
+      "Limits: OPFS is space inside the browser that users cannot browse with a file explorer, and it disappears with site data. Where OPFS cannot be opened (private mode and the like), the app says assets live in this tab’s memory only and does not quietly swap in localStorage. A tool for moving old localStorage data (storage/opfs-migration.ts) exists in code but nothing in the product calls it since the V12 policy.",
     ),
   ],
   keyPoints: [
@@ -89,7 +89,7 @@ export const OPFS_CONTENT_ADDRESSED_STORE: EngineeringAtlasEntry = {
         "글꼴 파일(수십 MB)의 바이트는 이 저장소에, 목록(매니페스트)은 SQLite에 두고 소유자 id로 참조를 선언합니다.",
         "Font bytes (tens of MB) go into this store, the manifest into SQLite, and the library declares its references under an owner id.",
       ),
-      paths: [`${CREATOR}/studio-custom-font-sqlite-opfs-repository.ts`],
+      paths: [`${CREATOR}/workspace/custom-font-sqlite-opfs-repository.ts`],
       route: "/studio",
     },
     {
@@ -98,7 +98,7 @@ export const OPFS_CONTENT_ADDRESSED_STORE: EngineeringAtlasEntry = {
         "일반 에셋을 해시 이름으로 보관하고, 목록을 읽을 때 Web Lock 안에서 소유자 참조를 다시 맞춘 뒤 sweep으로 고아 blob을 치웁니다.",
         "Stores general assets under hash names and, when listing, re-aligns owner references inside a Web Lock and sweeps orphaned blobs.",
       ),
-      paths: [`${CREATOR}/studio-asset-library-sqlite-opfs-repository.ts#STUDIO_ASSET_LIBRARY_LOCK_NAME`],
+      paths: [`${CREATOR}/assets/asset-library-sqlite-opfs-repository.ts#STUDIO_ASSET_LIBRARY_LOCK_NAME`],
       route: "/studio",
     },
     {
@@ -115,7 +115,7 @@ export const OPFS_CONTENT_ADDRESSED_STORE: EngineeringAtlasEntry = {
         "경로 검증, 원자적 쓰기, 시크릿 모드 감지, 측정에 근거한 압축 여부 결정을 한곳에 둡니다.",
         "Keeps path validation, atomic writes, private-mode detection and the measurement-based compression decision in one place.",
       ),
-      paths: [`${CREATOR}/studio-opfs-filesystem.ts`, `${CREATOR}/studio-opfs-asset-store.ts`, `${CREATOR}/studio-opfs-compression.ts`],
+      paths: [`${CREATOR}/studio-opfs-filesystem.ts`, `${CREATOR}/storage/opfs-asset-store.ts`, `${CREATOR}/storage/opfs-compression.ts`],
     },
   ],
   samples: [
@@ -145,7 +145,7 @@ export const OPFS_CONTENT_ADDRESSED_STORE: EngineeringAtlasEntry = {
       kind: "simplified",
       title: t("sweep 계획: 미참조 + 유예 경과만 삭제", "A sweep plan: only unreferenced and past the grace"),
       language: "ts",
-      source: `${CREATOR}/studio-opfs-asset-store.ts`,
+      source: `${CREATOR}/storage/opfs-asset-store.ts`,
       ...sampleLines([
         "interface Entry { hash: string; createdAt: number }",
         "",
@@ -210,15 +210,15 @@ export const OPFS_CONTENT_ADDRESSED_STORE: EngineeringAtlasEntry = {
       },
     ],
     pitfall: t(
-      "localStorage를 OPFS의 제품 폴백이라고 말하면 안 됩니다. 폴백은 메모리뿐입니다. studio-opfs-migration.ts는 이전 도구로 코드에 있지만 제품에서 호출하는 곳이 없으니 ‘자동 마이그레이션이 돈다’고 말하면 안 됩니다. 벤치마크 수치는 개발 기기 1대(Chromium·macOS)의 값입니다.",
-      "Do not call localStorage a product fallback for OPFS; the fallback is memory only. studio-opfs-migration.ts is a migration tool that exists in code but nothing in the product calls it, so do not say an automatic migration is running. Benchmark figures come from one development machine (Chromium on macOS).",
+      "localStorage를 OPFS의 제품 폴백이라고 말하면 안 됩니다. 폴백은 메모리뿐입니다. storage/opfs-migration.ts는 이전 도구로 코드에 있지만 제품에서 호출하는 곳이 없으니 ‘자동 마이그레이션이 돈다’고 말하면 안 됩니다. 벤치마크 수치는 개발 기기 1대(Chromium·macOS)의 값입니다.",
+      "Do not call localStorage a product fallback for OPFS; the fallback is memory only. storage/opfs-migration.ts is a migration tool that exists in code but nothing in the product calls it, so do not say an automatic migration is running. Benchmark figures come from one development machine (Chromium on macOS).",
     ),
   },
   technologies: ["OPFS", "SubtleCrypto", "Compression Streams", "SQLite WASM"],
   facts: [
-    { value: "5분 (300,000 ms)", label: t("sweep이 방금 만든 파일을 지키는 유예 시간", "Grace during which sweep spares a freshly made file"), source: `${CREATOR}/studio-opfs-asset-store.ts` },
+    { value: "5분 (300,000 ms)", label: t("sweep이 방금 만든 파일을 지키는 유예 시간", "Grace during which sweep spares a freshly made file"), source: `${CREATOR}/storage/opfs-asset-store.ts` },
     { value: "4단계 · 200자", label: t("OPFS 경로 규칙: 최대 세그먼트 수 · 길이", "OPFS path rule: maximum segments and length"), source: `${CREATOR}/studio-opfs-filesystem.ts` },
-    { value: "10 MB · 80% · 95%", label: t("에셋 저장소 쿼터: 남겨 둘 여유 · 경고 · 위험 비율", "Asset-store quota: reserve, warning and critical ratios"), source: `${CREATOR}/studio-opfs-asset-store.ts` },
+    { value: "10 MB · 80% · 95%", label: t("에셋 저장소 쿼터: 남겨 둘 여유 · 경고 · 위험 비율", "Asset-store quota: reserve, warning and critical ratios"), source: `${CREATOR}/storage/opfs-asset-store.ts` },
   ],
   reviewedAt: "2026-10-07",
 };
@@ -326,7 +326,7 @@ export const STORAGE_PERSISTENCE_QUOTA_SAFE_MODE: EngineeringAtlasEntry = {
         "쿼터 오류를 분류해 상태 레일에 알리고, Safe Mode에 들어가 복구 기록을 정리한 뒤 회수한 크기를 다시 알립니다.",
         "Classifies quota errors, announces them on the status rail, enters Safe Mode, cleans recovery records and announces the reclaimed size.",
       ),
-      paths: [`${CREATOR}/studio-storage-recovery-runtime.ts#reportStudioAutosaveFailure`, `${CREATOR}/studio-reliability-status-store.ts`],
+      paths: [`${CREATOR}/storage/storage-recovery-runtime.ts#reportStudioAutosaveFailure`, `${CREATOR}/studio-reliability-status-store.ts`],
       route: "/studio",
     },
     {
@@ -459,8 +459,8 @@ export const STORAGE_PERSISTENCE_QUOTA_SAFE_MODE: EngineeringAtlasEntry = {
   },
   technologies: ["OPFS", "Service Worker", "IndexedDB", "Google Drive", "Dropbox", "OneDrive"],
   facts: [
-    { value: "10,000,000 B", label: t("에셋 저장소가 항상 남겨 두는 여유(이 밑이면 새 자산 거절)", "Reserve the asset store always keeps (new assets are refused below it)"), source: `${CREATOR}/studio-opfs-asset-store.ts` },
-    { value: "64 MiB", label: t("복구 저널의 쿼터 예약 크기", "Quota reserve of the recovery journal"), source: `${CREATOR}/studio-opfs-recovery-journal.ts` },
+    { value: "10,000,000 B", label: t("에셋 저장소가 항상 남겨 두는 여유(이 밑이면 새 자산 거절)", "Reserve the asset store always keeps (new assets are refused below it)"), source: `${CREATOR}/storage/opfs-asset-store.ts` },
+    { value: "64 MiB", label: t("복구 저널의 쿼터 예약 크기", "Quota reserve of the recovery journal"), source: `${CREATOR}/storage/opfs-recovery-journal.ts` },
     { value: "90%", label: t("사용률이 이 값 이상이면 오프라인 자동 준비를 건너뜀", "Offline auto-preparation is skipped at or above this use"), source: `${CREATOR}/offline/studio-offline-automation.ts` },
   ],
   reviewedAt: "2026-10-07",

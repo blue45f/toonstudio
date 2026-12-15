@@ -74,13 +74,13 @@ describe("Studio WILL v1 page export bridge", () => {
     );
 
     expect(bridgeSource).not.toMatch(
-      /import\s+\{[^}]*\}\s+from\s+["']\.\.\/studio-will-v1-opc-(?:interchange|worker-client)["']/u,
+      /import\s+\{[^}]*\}\s+from\s+["']\.\.\/workspace\/will-v1-opc-(?:interchange|worker-client)["']/u,
     );
     expect(bridgeSource).toContain(
-      'import("../studio-will-v1-opc-worker-client")',
+      'import("../workspace/will-v1-opc-worker-client")',
     );
     expect(bridgeSource).toContain(
-      'import("../studio-will-v1-opc-interchange")',
+      'import("../workspace/will-v1-opc-interchange")',
     );
   });
 

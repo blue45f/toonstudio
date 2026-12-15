@@ -137,7 +137,7 @@ describe("웹툰 배경·방 만들기 지연 로드 경계", () => {
       expect(edges.dynamicEdges, file).toEqual([]);
       for (const edge of edges.staticEdges) {
         expect(edge, `${file} -> ${edge}`).toMatch(
-          /^(\.\/studio-bg3d-room-furniture|\.\/studio-bg3d-room-openings|\.\/studio-bg3d-room-trims|\.\/studio-bg3d-cc0-surface-material-catalog|\.\.\/studio-id)$/u,
+          /^(\.\/studio-bg3d-room-furniture|\.\/studio-bg3d-room-openings|\.\/studio-bg3d-room-trims|\.\/studio-bg3d-cc0-surface-material-catalog|\.\.\/workspace\/studio-id)$/u,
         );
       }
     }

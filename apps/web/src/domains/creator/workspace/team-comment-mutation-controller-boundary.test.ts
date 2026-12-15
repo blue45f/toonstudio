@@ -93,14 +93,14 @@ describe("Studio team-comment mutation controller boundary", () => {
 
     expect(
       page.valueImports.filter(
-        (specifier) => specifier === "./studio-team-comment-mutation-controller",
+        (specifier) => specifier === "./workspace/team-comment-mutation-controller",
       ),
     ).toEqual([]);
     expect(
       page.dynamicImports.filter(
-        (specifier) => specifier === "./studio-team-comment-mutation-controller",
+        (specifier) => specifier === "./workspace/team-comment-mutation-controller",
       ),
-    ).toEqual(["./studio-team-comment-mutation-controller"]);
+    ).toEqual(["./workspace/team-comment-mutation-controller"]);
     expect(wrapper).toContain("await loadChunkWithReloadRecovery(");
     expect(wrapper).toContain("return executeStudioTeamCommentMutation({");
     expect(wrapper).toContain("readScope: currentStudioTeamCommentOperationContext");
@@ -125,9 +125,10 @@ describe("Studio team-comment mutation controller boundary", () => {
       "executeStudioTeamCommentMutation",
     );
 
-    expect(controller.allImports).not.toContain("./StudioPage");
-    expect(controller.valueImports).toEqual(["./studio-comments", "./status-i18n/studio-producer-error-i18n-comments"]);
-    expect(controller.valueImports).not.toContain("./studio-team-comment-client");
+    expect(controller.allImports).not.toContain("../StudioPage");
+    expect(controller.allImports).not.toContain("../StudioCuttoonEditorHost");
+    expect(controller.valueImports).toEqual(["../review/comments", "../status-i18n/studio-producer-error-i18n-comments"]);
+    expect(controller.valueImports).not.toContain("./team-comment-client");
     expect(controller.allImports).not.toContain("react");
     expect(execute).toContain("readCapabilities()");
     expect(execute).toContain("legacyThreadIds.has(plan.threadId)");

@@ -3,7 +3,7 @@ import { resolve } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-const root = resolve(import.meta.dirname, "../../../../..");
+const root = resolve(import.meta.dirname, "../../../../../..");
 const browserEntry = readFileSync(
   resolve(root, "scripts/studio-dynamic-dual-tip-webgpu-browser.ts"),
   "utf8",

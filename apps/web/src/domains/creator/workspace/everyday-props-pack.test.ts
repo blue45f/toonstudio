@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { VRMLoaderPlugin, VRMUtils, type VRM } from "@pixiv/three-vrm";
@@ -101,7 +101,10 @@ const EVERYDAY_PROPS: readonly EverydayPropGate[] = [
 
 const GLB_MAGIC = 0x4654_6c67;
 const GLB_JSON_CHUNK = 0x4e4f_534a;
-const GENERATOR = "scripts/blender/generate_everyday_props_pack.py";
+// 불변 GLB와 LICENSES.md에는 생성 당시 스크립트 경로가 기록돼 있고, 현재 저장소 스크립트는
+// 기능 중심 명명 정리에 따라 아래 경로로 이관됐다.
+const EMBEDDED_GENERATOR = "scripts/blender/generate_everyday_props_pack_v4.py";
+const GENERATOR_SCRIPT = "scripts/blender/generate_everyday_props_pack.py";
 const CC0_LICENSE_URL = "https://creativecommons.org/publicdomain/zero/1.0/";
 
 function bundledBytes(filename: string): Uint8Array {
@@ -209,7 +212,7 @@ describe("ToonStudio everyday prop pack v4", () => {
       asset_id: gate.assetId,
       // 불변 GLB의 생성 당시 출처는 서비스 표시명 변경과 별개다.
       asset_author: "ToonSpectrum",
-      asset_generator: GENERATOR,
+      asset_generator: EMBEDDED_GENERATOR,
       asset_license: "CC0-1.0",
       asset_license_url: CC0_LICENSE_URL,
       units: "metres",
@@ -429,7 +432,10 @@ describe("ToonStudio everyday prop pack v4", () => {
 
   it("documents the reproducible generator and all six CC0 outputs", () => {
     const license = readFileSync(join(process.cwd(), "apps/web/public", "assets", "3d", "LICENSES.md"), "utf8");
-    expect(license).toContain(GENERATOR);
+    const generatorPath = join(process.cwd(), GENERATOR_SCRIPT);
+    expect(existsSync(generatorPath)).toBe(true);
+    expect(readFileSync(generatorPath, "utf8")).toContain(`GENERATOR = "${GENERATOR_SCRIPT}"`);
+    expect(license).toContain(EMBEDDED_GENERATOR);
     expect(license).toContain("CC0 1.0");
     for (const gate of EVERYDAY_PROPS) expect(license).toContain(`\`${gate.filename}\``);
   });

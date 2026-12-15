@@ -122,8 +122,8 @@ describe("Studio background 3D bundle boundary", () => {
   it("keeps the room-builder metadata path independent of Three.js geometry", () => {
     const imports = moduleImports("../bg3d/studio-bg3d-room-builder.ts");
 
-    expect(imports.valueImports).toContain("../studio-id");
-    expect(imports.valueImports).not.toContain("./studio-background-3d-primitives");
+    expect(imports.valueImports).toContain("../workspace/studio-id");
+    expect(imports.valueImports).not.toContain("../studio-background-3d-primitives");
     expect(imports.valueImports).not.toContain("three");
   });
 
@@ -132,7 +132,7 @@ describe("Studio background 3D bundle boundary", () => {
     const resume = moduleImports("../studio-cuttoon-editor/runtime/studio-bg3d-layer-resume.ts");
 
     expect(host.valueImports).toContain("./studio-cuttoon-editor/runtime/studio-bg3d-layer-resume");
-    expect(resume.valueImports).toContain("../../studio-background-3d-metadata");
+    expect(resume.valueImports).toContain("../../workspace/background-3d-metadata");
     expect(host.valueImports).not.toContain("./studio-background-3d-primitives");
     expect(host.valueImports).not.toContain("./bg3d/StudioBackground3D");
     expect(resume.valueImports).not.toContain("../../studio-background-3d-primitives");
@@ -146,7 +146,7 @@ describe("Studio background 3D bundle boundary", () => {
     const menu = moduleImports("../studio-cuttoon-editor/StudioCuttoonEditorContextMenu.tsx");
     expect(view.dynamicImports).toContain("./StudioCuttoonEditorContextMenu");
     expect(view.valueImports).not.toContain("./StudioCuttoonEditorContextMenu");
-    expect(menu.valueImports).toContain("../studio-background-3d-metadata");
+    expect(menu.valueImports).toContain("../workspace/background-3d-metadata");
     for (const imports of [host, view, menu]) {
       expect(imports.valueImports).not.toContainEqual(expect.stringMatching(
         /(?:^three(?:\/|$)|studio-background-3d-primitives$|bg3d\/StudioBackground3D$)/u,
@@ -157,8 +157,8 @@ describe("Studio background 3D bundle boundary", () => {
   it("loads the 3D editor from one analyzable dynamic-import boundary", () => {
     const imports = moduleImports("./background-3d-loader.ts");
 
-    expect(imports.valueImports).not.toContain("./bg3d/StudioBackground3D");
-    expect(imports.dynamicImports).toEqual(["./bg3d/StudioBackground3D"]);
+    expect(imports.valueImports).not.toContain("../bg3d/StudioBackground3D");
+    expect(imports.dynamicImports).toEqual(["../bg3d/StudioBackground3D"]);
   });
 
   it("loads durable shot production only after the user starts a batch", () => {

@@ -1287,7 +1287,7 @@ describe("팔레트 라이브러리 가져오기 왕복", () => {
 
 describe("가져오기 UI accept ↔ 디코더 경계", () => {
   it("캔버스 이미지 accept 사본 3곳이 canonical 상수와 동일하다", () => {
-    for (const fileName of ["studio-legacy-editor-runtime-helpers.ts", "StudioLeftToolRail.tsx", "StudioToolBeltContent.tsx"]) {
+    for (const fileName of ["../studio-legacy-editor-runtime-helpers.ts", "../StudioLeftToolRail.tsx", "../StudioToolBeltContent.tsx"]) {
       expect(componentSource(fileName), `${fileName}의 accept 사본이 canonical과 어긋났다`)
         .toContain(`"${STUDIO_CANVAS_IMAGE_ACCEPT}"`);
     }
@@ -1351,7 +1351,7 @@ describe("가져오기 UI accept ↔ 디코더 경계", () => {
   });
 
   it("팔레트 패널 accept 확장자가 인터체인지 포맷 집합에 포함된다", () => {
-    const source = componentSource("StudioPaletteLibraryPanel.tsx");
+    const source = componentSource("../StudioPaletteLibraryPanel.tsx");
     const match = /const PALETTE_IMPORT_ACCEPT =\s*"([^"]+)"/u.exec(source);
     expect(match).not.toBeNull();
     const extensions = match![1]!

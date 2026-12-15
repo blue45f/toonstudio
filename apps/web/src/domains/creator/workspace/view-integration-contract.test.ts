@@ -18,7 +18,7 @@ const viewControllerSource = readFileSync(
   new URL("../canvas/studio-page-view-controller.ts", import.meta.url),
   "utf8",
 );
-const viewportSource = readStudioCanvasViewportStack(import.meta.url, "./canvas/");
+const viewportSource = readStudioCanvasViewportStack(import.meta.url, "../canvas/");
 const autoScaleSource = readFileSync(
   new URL("../canvas/use-studio-canvas-auto-scale.ts", import.meta.url),
   "utf8",
@@ -28,7 +28,7 @@ const canvasColumnSource = readFileSync(
   "utf8",
 );
 const canvasControlsSource = ["StudioCanvasControls.tsx", "StudioCanvasStageHud.tsx"]
-  .map((name) => readFileSync(new URL(`./canvas/${name}`, import.meta.url), "utf8"))
+  .map((name) => readFileSync(new URL(`../canvas/${name}`, import.meta.url), "utf8"))
   .join("\n");
 // 의도된 변경(2026-08-21): 캔버스 스크롤 뷰포트 위에 떠 있던 sticky 배너들(에셋 드롭 힌트·프레즌스
 // 독·보기 도구 HUD 호스트·댓글 핀 배너·하이드레이션 플레이스홀더)이 StudioCanvasViewport.tsx 에서
@@ -128,13 +128,13 @@ describe("StudioPage view integration contract", () => {
 
   it("loads the optional view HUD only after a zoom or rotate intent", () => {
     expect(stickyBannersSource).toMatch(
-      /import \{ StudioViewToolsHud \} from "\.\.\/studio-view-tools-hud-loader";/u,
+      /import \{ StudioViewToolsHud \} from "\.\.\/workspace\/view-tools-hud-loader";/u,
     );
     expect(stickyBannersSource).not.toMatch(
-      /import \{ StudioViewToolsHud \} from "\.\.\/StudioViewToolsHud";/u,
+      /import \{ StudioViewToolsHud \} from "\.\.\/(?:workspace\/)?StudioViewToolsHud";/u,
     );
     expect(viewportSource).not.toMatch(
-      /import \{ StudioViewToolsHud \} from "\.\.\/StudioViewToolsHud";/u,
+      /import \{ StudioViewToolsHud \} from "\.\.\/(?:workspace\/)?StudioViewToolsHud";/u,
     );
     expect(viewHudLoaderSource).toContain('import("./StudioViewToolsHud")');
     expect(stickyBannersSource).toMatch(

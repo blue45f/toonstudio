@@ -199,8 +199,8 @@ export const THREE_D_NEXTGEN_CARDS: readonly EngineeringAtlasEntry[] = [
     ),
     background: [
       t(
-        "웹툰 작가가 외부 3D 캐릭터(Mixamo·VRM)와 고폴리곤 소품을 스튜디오에 바로 불러와 포즈를 잡고 의상 주름·조명까지 맞추려면 네 가지 병목을 풀어야 합니다. ① QEM(Quadric Error Metrics) 메시 경량화와 Mixamo/VRM → ToonStudio 55본 휴머노이드 리타게팅(humanoid_body_ik_kernel.rs, specialist-ik.ts, studio-humanoid-bones.ts)이 본 이름·축 불일치와 폴리곤 과부하를 해소합니다.",
-        "Importing external Mixamo/VRM characters and dense props for webtoon posing hits four bottlenecks: (1) QEM mesh decimation and Mixamo/VRM-to-ToonStudio 55-bone humanoid retargeting (humanoid_body_ik_kernel.rs, specialist-ik.ts, studio-humanoid-bones.ts) normalize bone naming, axes and triangle budgets.",
+        "웹툰 작가가 외부 3D 캐릭터(Mixamo·VRM)와 고폴리곤 소품을 스튜디오에 바로 불러와 포즈를 잡고 의상 주름·조명까지 맞추려면 네 가지 병목을 풀어야 합니다. ① QEM(Quadric Error Metrics) 메시 경량화와 Mixamo/VRM → ToonStudio 55본 휴머노이드 리타게팅(humanoid_body_ik_kernel.rs, specialist-ik.ts, vrm/humanoid-bones.ts)이 본 이름·축 불일치와 폴리곤 과부하를 해소합니다.",
+        "Importing external Mixamo/VRM characters and dense props for webtoon posing hits four bottlenecks: (1) QEM mesh decimation and Mixamo/VRM-to-ToonStudio 55-bone humanoid retargeting (humanoid_body_ik_kernel.rs, specialist-ik.ts, vrm/humanoid-bones.ts) normalize bone naming, axes and triangle budgets.",
       ),
       t(
         "② 120Hz XPBD(Extended Position Based Dynamics) 의상·헤어 물리 시뮬레이션은 짧은 서브스텝으로 옷자락·머리카락 뚫림을 줄이고, 기기가 지원할 때만 선택적 WebNN 잔차 보정 훅(ondevice-webnn-assist-runtime.ts)을 덧붙여 서버 비용 없이 주름 디테일을 보강합니다. WebNN이 없으면 순수 XPBD 솔버가 그대로 동작합니다.",

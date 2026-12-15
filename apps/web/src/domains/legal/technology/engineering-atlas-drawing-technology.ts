@@ -31,8 +31,8 @@ export const ENGINEERING_ATLAS_DRAWING_WAVE3: readonly EngineeringAtlasEntry[] =
         "Verified build and benchmark results (2026-11-26): the extended WASM is 301.37 KiB (308,600 B, 62 exports, 4,145 SIMD ops) and the Apple Silicon ARM64 native .dylib is 542.72 KiB (61 symbols, 6,332 NEON ops). On Apple M2 Max with 0-diff parity: tile dedup 24.52x Native / 19.82x WASM, vector calligraphy 15.32x Native / 6.96x WASM, 256x256 blur 7.98x Native / 4.07x WASM, and Audio DSP 2.41x Native.",
       ),
       t(
-        "현재 구현(Current)과 확장 로드맵(Target): 7대 커널·62 C-ABI 확장 WASM·Apple Silicon .dylib·데스크톱 브리지(native-rust-wave3-bridge.ts)·브라우저 지연 로더(wasm64/native-slicer-audio/index.ts, 초기 번들 0B)·JS 0-diff 폴백은 모두 구현 및 테스트 검증을 마쳤습니다. 스튜디오 전체 내보내기·오디오툰 UI의 기본 실행 전환은 단계별 통합 대상입니다.",
-        "Current vs Roadmap: all seven kernels, the 62-export WASM, Apple Silicon .dylib, desktop bridge (native-rust-wave3-bridge.ts), lazy browser loader (wasm64/native-slicer-audio/index.ts, 0 B eager impact) and 0-diff JS fallback pass tests. Switching every studio export and AudioToon panel to run on them by default is phased.",
+        "현재 구현(Current)과 확장 로드맵(Target): 7대 커널·62 C-ABI 확장 WASM·Apple Silicon .dylib·데스크톱 브리지(native-rust-bridge.ts)·브라우저 지연 로더(wasm64/native-slicer-audio/index.ts, 초기 번들 0B)·JS 0-diff 폴백은 모두 구현 및 테스트 검증을 마쳤습니다. 스튜디오 전체 내보내기·오디오툰 UI의 기본 실행 전환은 단계별 통합 대상입니다.",
+        "Current vs Roadmap: all seven kernels, the 62-export WASM, Apple Silicon .dylib, desktop bridge (native-rust-bridge.ts), lazy browser loader (wasm64/native-slicer-audio/index.ts, 0 B eager impact) and 0-diff JS fallback pass tests. Switching every studio export and AudioToon panel to run on them by default is phased.",
       ),
     ],
     keyPoints: [

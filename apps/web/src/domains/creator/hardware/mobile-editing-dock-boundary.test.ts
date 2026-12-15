@@ -106,10 +106,10 @@ describe("Studio mobile editing dock module boundary", () => {
     ).toEqual([]);
     expect(page.dynamicImports).not.toContain("./StudioMobileEditingDock");
     expect(editorView.namedValueImports.get("StudioMobileEditingDock")).toBe(
-      "../studio-mobile-editing-dock-loader",
+      "../hardware/mobile-editing-dock-loader",
     );
-    expect(loader.dynamicImports).toEqual(["./StudioMobileEditingDock"]);
-    expect(loader.valueImports).not.toContain("./studio-page-lazy-ui");
+    expect(loader.dynamicImports).toEqual(["../StudioMobileEditingDock"]);
+    expect(loader.valueImports).not.toContain("../studio-page-lazy-ui");
     expect(dock.allImports).not.toContain("./StudioPage");
     expect(dock.dynamicImports).not.toContain("./StudioPage");
     expect(page.source).toContain("useStudioStableHandlers<StudioMobileEditingDockHandlers>({");
@@ -149,17 +149,17 @@ describe("Studio mobile editing dock module boundary", () => {
       "loadStudioBrushStudio",
     ]) {
       expect(page.namedValueImports.has(name)).toBe(false);
-      expect(dockUi.namedValueImports.get(name)).toBe("./studio-page-lazy-ui");
+      expect(dockUi.namedValueImports.get(name)).toBe("../studio-page-lazy-ui");
       expect(dock.namedValueImports.has(name)).toBe(false);
     }
     expect(page.namedValueImports.has("StudioMobileSheetHandle")).toBe(false);
-    expect(page.dynamicImports).not.toContain("./StudioMobileSheetHandle");
-    expect(dockPresets.dynamicImports).toContain("./StudioMobileSheetHandle");
+    expect(page.dynamicImports).not.toContain("./hardware/StudioMobileSheetHandle");
+    expect(dockPresets.dynamicImports).toContain("./hardware/StudioMobileSheetHandle");
     expect(dockPresets.source).toContain("function StudioMobileSheetHandleBoundary(");
     expect(dockUi.source).toContain("StudioMobileSheetHandle: StudioMobileSheetHandleBoundary");
     for (const directModule of [
       "./studio-page-lazy-ui",
-      "./StudioMobileSheetHandle",
+      "./hardware/StudioMobileSheetHandle",
       "./brush/StudioBrushLibraryPanel",
       "./brush/StudioBrushStudio",
       "./StudioShapePickerGrid",
@@ -180,7 +180,7 @@ describe("Studio mobile editing dock module boundary", () => {
 
     expect(
       dock.namedValueImports.get("preloadStudioInspectorDrawingSurface"),
-    ).toBe("./studio-inspector-aside-loader");
+    ).toBe("./inspector/inspector-aside-loader");
     expect(
       dock.source.match(
         /onPointerEnter=\{preloadStudioInspectorDrawingSurface\}/gu,
@@ -263,7 +263,7 @@ describe("Studio mobile editing dock module boundary", () => {
     expect(page.source).not.toContain("dismissBrushManager={dismissBrushManagerToDraw}");
     expect(page.source).toContain("mobileInspectorSelectionReturnFocusRef");
     expect(page.namedValueImports.get("runStudioMobileInspectorReturnFocusEffect")).toBe(
-      "./studio-cuttoon-edit/studio-host-wave6-tool-memory-and-brush-helpers",
+      "./cuttoon-edit/studio-host-tool-memory-and-brush-helpers",
     );
     expect(page.source).toMatch(
       /useLayoutEffect\(\(\) => \{\s*runStudioMobileInspectorReturnFocusEffect\(\{\s*previousModalMobileSheetForReturnFocusRef, modalMobileSheet,\s*mobileInspectorSelectionReturnFocusRef, isMobile, mobileSheet, studioRootRef,/u,

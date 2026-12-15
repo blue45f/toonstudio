@@ -11,7 +11,7 @@ import {
   STUDIO_PREMIUM_WORLD_SOURCE_URL,
 } from "../assets/cc0-source-policy";
 
-const publicRoot = fileURLToPath(new URL("../../../public/", import.meta.url));
+const publicRoot = fileURLToPath(new URL("../../../../public/", import.meta.url));
 const manifestRelativePath = "assets/studio/cc0-20260906/manifest.json";
 const read = (relative: string) => readFileSync(path.join(publicRoot, relative));
 const manifest = JSON.parse(read(manifestRelativePath).toString("utf8")) as {

@@ -90,8 +90,8 @@ describe("Studio left tool rail module boundary", () => {
     const rail = moduleShape("../StudioLeftToolRail.tsx");
 
     expect(page.valueImports).not.toContain("./StudioLeftToolRail");
-    expect(lazyUi.dynamicImports.filter((specifier) => specifier === "./StudioLeftToolRail")).toEqual([
-      "./StudioLeftToolRail",
+    expect(lazyUi.dynamicImports.filter((specifier) => specifier === "../StudioLeftToolRail")).toEqual([
+      "../StudioLeftToolRail",
     ]);
     expect(rail.allImports).not.toContain("./StudioPage");
     expect(rail.source).not.toMatch(/import\s*\([^)]*StudioPage/u);
@@ -149,7 +149,7 @@ describe("Studio left tool rail module boundary", () => {
     expect(rail.source).toContain("aria-labelledby={railMoreTitleId}");
     expect(rail.source).toContain("createPortal(");
     expect(rail.source).toContain('className="fixed z-[90]');
-    expect(rail.valueImports).toContain("./studio-left-tool-rail-position");
+    expect(rail.valueImports).toContain("./workspace/left-tool-rail-position");
     expect(rail.source).toContain("resolveStudioRailMorePosition({");
     expect(rail.source).toContain(
       "availableOnRight < measuredWidth && availableOnLeft >= measuredWidth"

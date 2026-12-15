@@ -28,7 +28,7 @@ export const COMPETITOR_ROWS_ANIMATION: readonly EngineeringMapRow[] = [
       "Learned: keep a texture seed apart from the editable centerline so texture is regenerated after transforms, and blend deformation by distance weights. None of its code or materials is imported (clean-room).",
     ),
     overlap: t("가중 변형 제공자(Worker), 퍼핏 워프, 프레임 애니메이션 타임라인.", "The weighted-deformation provider (Worker), puppet warp and the frame-animation timeline."),
-    evidence: [RADAR, INTAKE, COMPETITOR_REGISTRY, `${CREATOR}/studio-weighted-deformation-provider.ts`, `${CREATOR}/studio-puppet-warp.ts`, `${CREATOR}/studio-frame-animation.ts`],
+    evidence: [RADAR, INTAKE, COMPETITOR_REGISTRY, `${CREATOR}/workspace/weighted-deformation-provider.ts`, `${CREATOR}/workspace/puppet-warp.ts`, `${CREATOR}/timeline/frame-animation.ts`],
   }),
   row({
     id: "moho",
@@ -44,7 +44,7 @@ export const COMPETITOR_ROWS_ANIMATION: readonly EngineeringMapRow[] = [
       "Learned: link bone and expression values to reusable corrective shapes, state the rule for conflicting drivers, and bake the result deterministically.",
     ),
     overlap: t("보정 구동 그래프(corrective-driver graph) 코어와 결정적 bake.", "The corrective-driver graph core and its deterministic bake."),
-    evidence: [RADAR, INTAKE, COMPETITOR_REGISTRY, `${CREATOR}/studio-corrective-driver-graph.ts`],
+    evidence: [RADAR, INTAKE, COMPETITOR_REGISTRY, `${CREATOR}/workspace/corrective-driver-graph.ts`],
   }),
   row({
     id: "live2d-cubism",
@@ -60,7 +60,7 @@ export const COMPETITOR_ROWS_ANIMATION: readonly EngineeringMapRow[] = [
       "Learned: a graph of mesh, warp and rotation deformers with parameter keyforms, deterministic interpolation, and physics as an optional provider. It is at the design stage with the puppet and warp core, not counted as finished.",
     ),
     overlap: t("퍼핏 워프와 가중 변형 제공자(통합 설계 대상).", "Puppet warp and the weighted-deformation provider (integration is at the design stage)."),
-    evidence: [RADAR, INTAKE, COMPETITOR_REGISTRY, `${CREATOR}/studio-puppet-warp.ts`],
+    evidence: [RADAR, INTAKE, COMPETITOR_REGISTRY, `${CREATOR}/workspace/puppet-warp.ts`],
   }),
   row({
     id: "spine",
@@ -108,7 +108,7 @@ export const COMPETITOR_ROWS_ANIMATION: readonly EngineeringMapRow[] = [
       "Learned (group-level record): frame exposure and onion skin, keyframes and motion paths, audio waveform and markers on one timeline. No product-specific place of adoption is recorded (unconfirmed).",
     ),
     overlap: t("애니메이션 타임라인 패널과 애니매틱 작업 공간.", "The animation timeline panel and the animatic workspace."),
-    evidence: [INTAKE, COMPETITOR_REGISTRY, `${CREATOR}/StudioAnimTimelinePanel.tsx`, `${CREATOR}/animatic/StudioAnimaticWorkspacePanel.tsx`],
+    evidence: [INTAKE, COMPETITOR_REGISTRY, `${CREATOR}/timeline/StudioAnimTimelinePanel.tsx`, `${CREATOR}/animatic/StudioAnimaticWorkspacePanel.tsx`],
   }),
   row({
     id: "opentoonz",

@@ -50,7 +50,7 @@ function compileLazyProvider() {
   const exports = executeModule(lazySource, {
     react: React,
     "@/shared/lib/lazy-retry": { lazyRetry: () => React.lazy(loader) },
-    "../studio-collab/studio-scoped-write-context": { StudioScopedWriteAuthorityContext },
+    "../team-collab/studio-scoped-write-context": { StudioScopedWriteAuthorityContext },
     "./studio-live-collaboration-context": { EMPTY_STUDIO_LIVE_CONTEXT, StudioLiveCollaborationContext },
     "./studio-live-sync-safety": { projectStudioLiveSyncSnapshot },
   });

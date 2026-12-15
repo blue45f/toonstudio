@@ -175,8 +175,8 @@ export const CORE_SLIDES = [
     ],
     atlas: { id: "autosave-crash-recovery-journal", view: "code", sample: 0 },
     notes: t(
-      "정전 때 집 전체는 못 밝혀도 랜턴 하나는 켜야 합니다. 서버가 잠들어도 준비된 범위의 그리기는 계속됩니다.\n비결이 이 코드입니다. 새 내용을 쉬는 칸에 먼저 쓰고 마지막에 ‘여기가 최신’ 표지만 바꾸니, 어느 순간 끊겨도 직전 상태가 온전합니다. 편집이 멈춘 1.5초 뒤 저장하며 근거는 studio-opfs-recovery-journal.ts입니다.\n이 저널은 백업이 아닙니다. 다음은 끌어 놓기입니다. 질문이 나오면 ‘SQLite WASM’ 카드를 엽니다.",
-      "In a blackout you cannot light the whole house, but you should be able to light one lantern: when the server sleeps, drawing within the prepared scope continues.\nThe secret is this code. New content goes to the idle slot first and only the ‘latest’ marker flips at the end, so a cut at any moment leaves the previous state intact. It saves 1.5 seconds after editing stops; the basis is studio-opfs-recovery-journal.ts.\nThis journal is not a backup. Next, drag and drop. If asked, open the ‘SQLite WASM’ card.",
+      "정전 때 집 전체는 못 밝혀도 랜턴 하나는 켜야 합니다. 서버가 잠들어도 준비된 범위의 그리기는 계속됩니다.\n비결이 이 코드입니다. 새 내용을 쉬는 칸에 먼저 쓰고 마지막에 ‘여기가 최신’ 표지만 바꾸니, 어느 순간 끊겨도 직전 상태가 온전합니다. 편집이 멈춘 1.5초 뒤 저장하며 근거는 storage/opfs-recovery-journal.ts입니다.\n이 저널은 백업이 아닙니다. 다음은 끌어 놓기입니다. 질문이 나오면 ‘SQLite WASM’ 카드를 엽니다.",
+      "In a blackout you cannot light the whole house, but you should be able to light one lantern: when the server sleeps, drawing within the prepared scope continues.\nThe secret is this code. New content goes to the idle slot first and only the ‘latest’ marker flips at the end, so a cut at any moment leaves the previous state intact. It saves 1.5 seconds after editing stops; the basis is storage/opfs-recovery-journal.ts.\nThis journal is not a backup. Next, drag and drop. If asked, open the ‘SQLite WASM’ card.",
     ),
     chapterId: "browser-local-compute",
     evidence: [

@@ -9,7 +9,7 @@ import { describe, expect, it } from "vitest";
  * (레포 선례: studio-3d-insert-controller-boundary.test.ts 등)
  */
 
-const HERE = fileURLToPath(new URL("./", import.meta.url));
+const HERE = fileURLToPath(new URL("../", import.meta.url));
 
 function sculptCoreFiles(): string[] {
   return readdirSync(HERE)

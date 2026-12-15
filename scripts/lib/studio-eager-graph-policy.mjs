@@ -21,13 +21,13 @@ const DOMAINS = "apps/web/src/domains";
  */
 export const FORBIDDEN_DOMAINS = Object.freeze([
   ...[
-    "vrm", "bg3d", "scene3d", "scene-3d", "lift3d", "character-platform", "character-shaper", "hybrid-dcc", "xr-webtoon",
+    "vrm", "bg3d", "scene-3d", "lift3d", "character-platform", "hybrid-dcc", "xr-webtoon",
   ].map((name) => ({ prefix: `${CREATOR}/${name}`, reason: "runtime-3d" })),
   ...[
     "virtual-space", "storyworld", "planning", "production-hub", "spatial-reader", "spatial", "series-launch",
     "growth-ip", "promo", "animatic", "motion-webtoon", "music", "pdf-workbench",
   ].map((name) => ({ prefix: `${CREATOR}/${name}`, reason: "own-surface" })),
-  ...["publish", "review-export", "review-share", "review-production", "timelapse-share"]
+  ...["publishing/quick-publish", "review/export", "review/share", "review/production", "timelapse-share"]
     .map((name) => ({ prefix: `${CREATOR}/${name}`, reason: "export-publish" })),
   ...[
     "market", "community", "admin", "fortune", "play", "promotion", "monetization", "messages", "engagement",

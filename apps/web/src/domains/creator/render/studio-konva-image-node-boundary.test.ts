@@ -233,14 +233,14 @@ describe("Studio Konva image node boundary", () => {
     expect(imageNode.dynamicImports).toEqual([
       "./render/studio-konva-filters",
       "./render/studio-raster-source-lease",
-      "./studio-image-filter-worker-client",
+      "./workspace/image-filter-worker-client",
       // M1 GPU 필터 경로 — Worker 디스패치 앞에서 시도하는 지연 청크(폴백은 기존 Worker).
       "./render/studio-gpu-filter-apply",
     ]);
     expect(
       page.dynamicImports.filter((specifier) =>
         specifier === "./render/studio-konva-filters"
-        || specifier === "./studio-image-filter-worker-client"
+        || specifier === "./workspace/image-filter-worker-client"
       )
     ).toEqual([]);
     expect(imageNode.valueImports).toContain("./render/studio-konva-runtime");

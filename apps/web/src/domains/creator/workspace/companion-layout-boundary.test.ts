@@ -41,11 +41,11 @@ function readModuleImports(fileName: string): ModuleImports {
 }
 
 const LAYOUT_MODULES = [
-  "./studio-companion-window-layout",
-  "./studio-companion-window-preferences-sqlite",
+  "./workspace/companion-window-layout",
+  "./workspace/companion-window-preferences-sqlite",
   "./use-studio-companion-window-layout",
   "./StudioCompanionWindowLayoutControls",
-  "./StudioCompanionWorkspacePresets",
+  "./workspace/StudioCompanionWorkspacePresets",
 ] as const;
 
 describe("Studio companion layout bundle boundary", () => {
@@ -53,8 +53,8 @@ describe("Studio companion layout bundle boundary", () => {
     const runtime = readModuleImports("./tools-companion-runtime.ts");
 
     expect(
-      runtime.dynamic.filter((specifier) => specifier === "./studio-tools-companion")
-    ).toEqual(["./studio-tools-companion"]);
+      runtime.dynamic.filter((specifier) => specifier === "../studio-tools-companion")
+    ).toEqual(["../studio-tools-companion"]);
   });
 
   it("keeps companion-only layout modules out of the main Studio canvas graph", () => {
@@ -76,29 +76,29 @@ describe("Studio companion layout bundle boundary", () => {
     for (const specifier of [
       "./use-studio-companion-window-layout",
       "./StudioCompanionWindowLayoutControls",
-      "./StudioCompanionWorkspacePresets",
+      "./workspace/StudioCompanionWorkspacePresets",
     ]) {
       expect(companionPage.static.filter((candidate) => candidate === specifier)).toEqual([
         specifier,
       ]);
       expect(companionPage.dynamic).not.toContain(specifier);
     }
-    expect(companionPage.static).not.toContain("./studio-companion-window-layout");
-    expect(companionPage.dynamic).not.toContain("./studio-companion-window-layout");
+    expect(companionPage.static).not.toContain("./workspace/companion-window-layout");
+    expect(companionPage.dynamic).not.toContain("./workspace/companion-window-layout");
   });
 
   it("keeps low-level persistence and placement ownership inside the companion hook", () => {
     const hook = readModuleImports("../use-studio-companion-window-layout.ts");
 
     expect(
-      hook.static.filter((specifier) => specifier === "./studio-companion-window-layout")
-    ).toEqual(["./studio-companion-window-layout"]);
+      hook.static.filter((specifier) => specifier === "./workspace/companion-window-layout")
+    ).toEqual(["./workspace/companion-window-layout"]);
     expect(
       hook.static.filter(
-        (specifier) => specifier === "./studio-companion-window-preferences-sqlite",
+        (specifier) => specifier === "./workspace/companion-window-preferences-sqlite",
       ),
-    ).toEqual(["./studio-companion-window-preferences-sqlite"]);
-    expect(hook.dynamic).not.toContain("./studio-companion-window-layout");
-    expect(hook.dynamic).not.toContain("./studio-companion-window-preferences-sqlite");
+    ).toEqual(["./workspace/companion-window-preferences-sqlite"]);
+    expect(hook.dynamic).not.toContain("./workspace/companion-window-layout");
+    expect(hook.dynamic).not.toContain("./workspace/companion-window-preferences-sqlite");
   });
 });

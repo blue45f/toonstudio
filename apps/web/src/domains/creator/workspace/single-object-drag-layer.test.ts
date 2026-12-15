@@ -23,7 +23,7 @@ import {
 import type Konva from "konva";
 
 
-const studioCanvasViewportSource = readStudioCanvasViewportStack(import.meta.url, "./canvas/");
+const studioCanvasViewportSource = readStudioCanvasViewportStack(import.meta.url, "../canvas/");
 
 function installCanvasContextStub(): () => void {
   const prototype = globalThis.HTMLCanvasElement.prototype as unknown as {

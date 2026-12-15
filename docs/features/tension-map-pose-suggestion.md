@@ -332,7 +332,7 @@ suggestCutPoses(
 - 곡선(SVG)과 점 열의 가로 정렬: 한 칸의 폭은 래퍼의 CSS 변수 `--tension-col` 하나가 정한다(기본 2.25rem, 터치 `pointer: coarse` 에서 2.75rem). 래퍼 최소 폭이 `칸 수 × 변수`이고 점 버튼은 `flex-1`·`min-w-0` 으로 그 폭을 똑같이 나눠 가지므로, SVG 의 `(i + 0.5) / 칸 수` 위치와 점 중심이 터치·글자 크기 확대에서도 같다. 컷이 많아 래퍼가 컨테이너보다 넓으면 곡선 전체가 가로로 스크롤된다. 버튼에 자기 최소 폭(px·rem·터치 변형)을 따로 두면 열이 래퍼보다 넓어져 곡선과 점이 어긋나므로 두지 않는다(시험이 구조를 고정한다).
 - 색에만 기대지 않는다. 후보 종류는 띠 색과 함께 글리프(`▲` `!` `…`), 접근성 이름, 범례, 목록, 표 열로 알린다. 기준선은 점선과 범례 문구로 알린다.
 - 곡선의 텍스트 대안이 둘이다. 곡선 그룹의 `aria-describedby` 가 가리키는 한 줄 요약, 그리고 `caption`·열/행 머리글(`scope`)을 가진 실제 표(`표로 보기`).
-- 접이식(`표로 보기`, `계산 방법과 한계`)은 네이티브 `<details>` 다. summary 는 터치 44px 이상이고 기본 마커 대신 장식 화살표(`aria-hidden`)를 둔다. 보조 센터 모달 안에서도 Tab 으로 닿는다: 공용 포커스 트랩(`useStudioModalSheet.ts`)이 summary 를 순환 후보에 넣고, 닫힌 `<details>` 의 본문은 후보에서 뺀다. 닫힌 본문은 브라우저가 가릴 뿐 크기 질의에는 값을 돌려주기 때문에(Chromium·Firefox·WebKit 에서 확인) 빼지 않으면 숨은 요소가 "마지막 요소"가 되어 마지막 summary 의 Tab 이 모달 밖으로 샌다.
+- 접이식(`표로 보기`, `계산 방법과 한계`)은 네이티브 `<details>` 다. summary 는 터치 44px 이상이고 기본 마커 대신 장식 화살표(`aria-hidden`)를 둔다. 보조 센터 모달 안에서도 Tab 으로 닿는다: 공용 포커스 트랩(`workspace/useStudioModalSheet.ts`)이 summary 를 순환 후보에 넣고, 닫힌 `<details>` 의 본문은 후보에서 뺀다. 닫힌 본문은 브라우저가 가릴 뿐 크기 질의에는 값을 돌려주기 때문에(Chromium·Firefox·WebKit 에서 확인) 빼지 않으면 숨은 요소가 "마지막 요소"가 되어 마지막 summary 의 Tab 이 모달 밖으로 샌다.
 - 두 표는 좁은 화면에서 가로로 스크롤되므로 래퍼가 키보드로 닿는 이름 있는 영역(`role="region"`, `tabIndex=0`, 이름은 눈에 보이는 표 캡션 `aria-labelledby`)이다. 방향키로 스크롤하는 사용자를 위해 포커스 링을 둔다(axe `scrollable-region-focusable`).
 - 입력(textarea, 선택 상자)은 모두 `<label>` 에 묶이고 안내 문구는 `aria-describedby` 로 이어진다. 안내·오류·적용 결과는 `role="status"`/`role="alert"` 영역으로 알린다. 되돌리기 뒤 포커스는 안내 문장으로 간다.
 - 터치 영역은 44px 이상(`min-h-11`), 포커스 링은 공용 `STUDIO_FOCUS_RING`, 전환은 색 변화뿐이라 움직임이 없다. 색은 의미 토큰(`accent`/`warn`/`good`/`bad`/`cool`/`line`)만 쓰고 원색 팔레트와 `dark:` 변형을 쓰지 않는다(시험이 확인한다).
@@ -363,7 +363,7 @@ suggestCutPoses(
 | `assistant/StudioWebtoonAssistantContent.tsx` | 탭 등록, 문서 접근 props, 지연 로드 문 장착 |
 | `assistant/studio-contextual-learning.ts` | 보조 센터의 "작업 맥락 학습"이 이 탭을 콘티·이야기 구성 자료로 잇는다 |
 | `StudioCuttoonEditorHost.tsx` | `pages`, `currentPageId`, `commitPages` 를 보조 센터에 넘긴다 |
-| `useStudioModalSheet.ts`, `studio-shell/useStudioModalSheet.details.test.ts` | 기존 공용 모달 포커스 트랩. 접이식의 summary 를 순환에 넣고 닫힌 `<details>` 본문을 뺀다(진짜 DOM 시험이 따로 있다). 이 훅을 쓰는 다른 모달에도 같이 적용된다 |
+| `workspace/useStudioModalSheet.ts`, `studio-shell/useStudioModalSheet.details.test.ts` | 기존 공용 모달 포커스 트랩. 접이식의 summary 를 순환에 넣고 닫힌 `<details>` 본문을 뺀다(진짜 DOM 시험이 따로 있다). 이 훅을 쓰는 다른 모달에도 같이 적용된다 |
 
 번들 경계(`apps/web/AGENTS.md`):
 

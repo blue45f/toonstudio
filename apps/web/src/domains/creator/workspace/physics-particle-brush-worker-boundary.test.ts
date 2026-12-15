@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 
 import { describe, expect, it } from "vitest";
 
-const BASE = new URL(".", import.meta.url);
+const BASE = new URL("..", import.meta.url);
 
 async function source(name: string): Promise<string> {
   return readFile(new URL(name, BASE), "utf8");

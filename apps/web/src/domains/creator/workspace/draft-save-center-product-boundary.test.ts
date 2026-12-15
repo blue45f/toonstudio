@@ -32,7 +32,7 @@ function namedValueImports(source: string, moduleSpecifier: string) {
 
 describe("draft save center product boundary", () => {
   it("mounts one real save center in the editor render tree", () => {
-    expect(view).toMatch(/lazy\(\(\) => import\("\.\.\/StudioDraftSaveCenter"\)/u);
+    expect(view).toMatch(/lazy\(\(\) => import\("\.\.\/workspace\/StudioDraftSaveCenter"\)/u);
     expect(view).toContain("default: module.StudioDraftSaveCenter");
     expect(read("../../../app/service-worker/studio-service-worker-drawing-plan.ts")).toContain('"StudioDraftSaveCenter"');
     expect(view.match(/<StudioDraftSaveCenter\b/gu)).toHaveLength(1);

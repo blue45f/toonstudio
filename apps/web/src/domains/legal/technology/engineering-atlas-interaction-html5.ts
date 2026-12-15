@@ -79,9 +79,9 @@ const HTML5_DND_INSERT_HUB_CANVAS: EngineeringAtlasEntry = {
         "Only the card's dedicated handle button is draggable; at dragstart the content is resolved, validated and written to DataTransfer. A failure cancels the drag itself, and during a review lock the draggable attribute is removed.",
       ),
       paths: [
-        `${CREATOR}/StudioInsertHubDirectDragBoundary.tsx`,
-        `${CREATOR}/studio-insert-hub-drag.ts#writeStudioInsertHubDragPayload`,
-        `${CREATOR}/studio-insert-drag-core.ts`,
+        `${CREATOR}/workspace/StudioInsertHubDirectDragBoundary.tsx`,
+        `${CREATOR}/workspace/insert-hub-drag.ts#writeStudioInsertHubDragPayload`,
+        `${CREATOR}/workspace/insert-drag-core.ts`,
         `${CREATOR}/studio-object-insert-drag.ts`,
       ],
       route: "/studio",
@@ -93,7 +93,7 @@ const HTML5_DND_INSERT_HUB_CANVAS: EngineeringAtlasEntry = {
         "During dragover the content cannot be read, so the copy cursor is decided from type names and Files only, and the drop marker follows through a data attribute and CSS variables without React re-renders.",
       ),
       paths: [
-        `${CREATOR}/studio-asset-transfer.ts#studioTransferCanInsert`,
+        `${CREATOR}/assets/asset-transfer.ts#studioTransferCanInsert`,
         `${CREATOR}/canvas/studio-canvas-drop-import.ts#handleStudioCanvasDragOver`,
         `${CREATOR}/canvas/StudioCanvasStickyBanners.tsx`,
       ],
@@ -107,8 +107,8 @@ const HTML5_DND_INSERT_HUB_CANVAS: EngineeringAtlasEntry = {
       ),
       paths: [
         `${CREATOR}/StudioCuttoonEditorHost.tsx#onWrapDrop`,
-        `${CREATOR}/studio-shared-asset-drag.ts#parseStudioAssetDragPayload`,
-        `${CREATOR}/studio-insert-drag-core.ts#consumeStudioInsertDropTransfer`,
+        `${CREATOR}/workspace/shared-asset-drag.ts#parseStudioAssetDragPayload`,
+        `${CREATOR}/workspace/insert-drag-core.ts#consumeStudioInsertDropTransfer`,
       ],
       route: "/studio",
     },
@@ -121,8 +121,8 @@ const HTML5_DND_INSERT_HUB_CANVAS: EngineeringAtlasEntry = {
       paths: [
         `${CREATOR}/StudioElementsPanel.tsx`,
         `${CREATOR}/lettering/StudioBubbleLibraryPanel.tsx`,
-        `${CREATOR}/studio-insert-drag-writer.ts`,
-        `${CREATOR}/studio-unified-asset-lazy-ui.ts`,
+        `${CREATOR}/workspace/insert-drag-writer.ts`,
+        `${CREATOR}/workspace/unified-asset-lazy-ui.ts`,
       ],
     },
   ],
@@ -299,12 +299,12 @@ export async function onDrop(
     {
       value: "16,384 px",
       label: t("끌어 놓는 이미지의 한 변 상한", "Maximum side length of a dropped image"),
-      source: `${CREATOR}/studio-shared-asset-drag.ts`,
+      source: `${CREATOR}/workspace/shared-asset-drag.ts`,
     },
     {
       value: "2 MiB",
       label: t("끌어 놓는 SVG의 디코드 크기 상한", "Maximum decoded size of a dropped SVG"),
-      source: `${CREATOR}/studio-shared-asset-drag.ts`,
+      source: `${CREATOR}/workspace/shared-asset-drag.ts`,
     },
     {
       value: "4,096",

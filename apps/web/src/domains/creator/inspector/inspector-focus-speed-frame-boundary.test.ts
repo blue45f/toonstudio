@@ -113,11 +113,11 @@ describe("Studio inspector focus, speed, and frame boundary", () => {
 
   it("만화 효과 V2는 선택한 요소의 지연 표시와 상위 변경 콜백만 사용한다", () => {
     const leaf = moduleEdges("../StudioInspectorFocusSpeedFrameControls.tsx");
-    const drawerPath = "./comic/StudioComicEffectV2Drawer";
+    const drawerPath = "./comic/StudioComicEffectDrawer";
 
     expect(leaf.dynamicImports).toEqual([drawerPath]);
     expect(leaf.valueImports).not.toContain(drawerPath);
-    expect(leaf.source).toMatch(/const StudioComicEffectV2Drawer = lazy\(\(\) =>\s*import\("\.\/comic\/StudioComicEffectV2Drawer"\)/u);
+    expect(leaf.source).toMatch(/const StudioComicEffectV2Drawer = lazy\(\(\) =>\s*import\("\.\/comic\/StudioComicEffectDrawer"\)/u);
 
     const mounts = descendants(leaf.file, ts.isBinaryExpression).flatMap((node) => {
       if (node.operatorToken.kind !== ts.SyntaxKind.AmpersandAmpersandToken
@@ -161,16 +161,16 @@ describe("Studio inspector focus, speed, and frame boundary", () => {
     const registry = moduleEdges("../studio-page-lazy-ui.ts");
 
     expect(leaf.valueImports).toContain("./studio-page-lazy-ui");
-    expect(leaf.valueImports).not.toContain("./StudioContinuityMetadataEditor");
-    expect(leaf.valueImports).not.toContain("./StudioPanelSplitTool");
+    expect(leaf.valueImports).not.toContain("./planning/StudioContinuityMetadataEditor");
+    expect(leaf.valueImports).not.toContain("./canvas/StudioPanelSplitTool");
     expect(
       registry.dynamicImports.filter(
-        (specifier) => specifier === "./StudioContinuityMetadataEditor"
+        (specifier) => specifier === "./planning/StudioContinuityMetadataEditor"
       )
-    ).toEqual(["./StudioContinuityMetadataEditor"]);
+    ).toEqual(["./planning/StudioContinuityMetadataEditor"]);
     expect(
-      registry.dynamicImports.filter((specifier) => specifier === "./StudioPanelSplitTool")
-    ).toEqual(["./StudioPanelSplitTool"]);
+      registry.dynamicImports.filter((specifier) => specifier === "./canvas/StudioPanelSplitTool")
+    ).toEqual(["./canvas/StudioPanelSplitTool"]);
   });
 
   it("keeps leaf render paths compatible with the React Compiler", () => {

@@ -626,7 +626,7 @@ console.log(directive(csp, "connect-src").includes("https://ipfs.io")); //~ fals
 `),
         explain: t(
           "scripts/verify-static-illustration.mjs의 connect-src 검사 아이디어를 줄인 예제입니다. 실제 스크립트는 통째로 여는 https:·wss: 를 거절하고, 'self'·blob: 각 1개, 실시간 서버와 분석 비콘의 정확한 오리진, Supabase 단일 오리진까지 확인합니다.",
-          "A reduction of the connect-src checks in scripts/verify-static-csp.mjs. The real script rejects the wide-open https: and wss: schemes and also verifies 'self' and exactly one blob:, the exact realtime and analytics beacon origins, and a single Supabase origin.",
+          "A reduction of the connect-src checks in scripts/verify-static-illustration.mjs. The real script rejects the wide-open https: and wss: schemes and also verifies 'self' and exactly one blob:, the exact realtime and analytics beacon origins, and a single Supabase origin.",
         ),
         source: "scripts/verify-static-illustration.mjs",
         verify: "types",

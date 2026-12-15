@@ -49,7 +49,7 @@ describe("Studio linked-3D cloud-save entry boundary", () => {
   it("stages a never-saved document through hidden work rather than direct create", () => {
     const save = nestedFunction("handleSave");
 
-    expect(save).toContain('"./studio-linked-3d-new-work-cloud-save"');
+    expect(save).toContain('"./workspace/linked-3d-new-work-cloud-save"');
     expect(save).toContain("saveStudioLinked3dNewWorkThroughCloudRoom({");
     expect(save).toContain('intent: "cloud-save"');
     expect(save).toContain("ensureStudioLinked3dPassCloudProject({");

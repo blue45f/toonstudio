@@ -849,7 +849,7 @@ export function statusText(asset: EnvironmentAsset): string {
   },
   technologies: ["GLB / glTF", "Three.js", "OPFS", "SQLite WASM", "SHA-256", "Blender bpy"],
   facts: [
-    { value: "31", label: t("번들 환경 세트 수(테스트가 단언)", "Bundled environment sets (asserted by a test)"), source: `${BG3D_DIR}/studio-bg3d-environment-mcp-free-v1.test.ts` },
+    { value: "31", label: t("번들 환경 세트 수(테스트가 단언)", "Bundled environment sets (asserted by a test)"), source: `${BG3D_DIR}/studio-bg3d-environment-mcp-free.test.ts` },
     { value: "21 / 10", label: t("Blender 스크립트로 만든 CC0 세트(18개는 Poly Haven CC0 소스 합성) / Tripo AI 생성 세트 수", "CC0 sets built with Blender scripts (18 composed from Poly Haven CC0 sources) / Tripo AI-generated sets"), source: `${BG3D_DIR}/studio-bg3d-environment-catalog.ts` },
     { value: "500,000 / 2,000,000", label: t("삼각형 예산: 모바일 / 데스크톱", "Triangle budget: mobile / desktop"), source: `${BG3D_DIR}/studio-bg3d-glb-validation.ts` },
   ],

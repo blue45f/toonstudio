@@ -36,8 +36,8 @@ export const GLOSSARY_MORE_INPUT: readonly GlossaryTerm[] = [
       "Like the contents sticker on a moving box: the receiver reads it to decide whether to unpack, but a sticker can lie, so the box must still be checked.",
     ),
     inToonstudio: t(
-      "삽입 허브가 카드를 끌 때 payload를 쓰고(studio-insert-hub-drag.ts), 놓을 때 읽는 쪽이 검증합니다. 삽입 payload는 4,096자·정확한 키 구성·제어문자 없음만 통과하고(parseStudioInsertDragPayload), 에셋 끌기는 data URL 약 32MiB·한 변 16,384px·SVG 2MiB가 상한입니다(studio-shared-asset-drag.ts). 거대한 payload로 앱이 멈추는 일을 막습니다.",
-      "The insert hub writes a payload when a card is dragged (studio-insert-hub-drag.ts) and the receiver validates it on drop. An insert payload passes only at 4,096 characters or fewer, with the exact key set and no control characters (parseStudioInsertDragPayload); asset drags are capped at about 32 MiB of data URL, 16,384 px per side and 2 MiB of SVG (studio-shared-asset-drag.ts). A huge payload cannot freeze the app.",
+      "삽입 허브가 카드를 끌 때 payload를 쓰고(workspace/insert-hub-drag.ts), 놓을 때 읽는 쪽이 검증합니다. 삽입 payload는 4,096자·정확한 키 구성·제어문자 없음만 통과하고(parseStudioInsertDragPayload), 에셋 끌기는 data URL 약 32MiB·한 변 16,384px·SVG 2MiB가 상한입니다(workspace/shared-asset-drag.ts). 거대한 payload로 앱이 멈추는 일을 막습니다.",
+      "The insert hub writes a payload when a card is dragged (workspace/insert-hub-drag.ts) and the receiver validates it on drop. An insert payload passes only at 4,096 characters or fewer, with the exact key set and no control characters (parseStudioInsertDragPayload); asset drags are capped at about 32 MiB of data URL, 16,384 px per side and 2 MiB of SVG (workspace/shared-asset-drag.ts). A huge payload cannot freeze the app.",
     ),
     chapters: ["quality", "troubleshooting-evidence"],
     atlasIds: ["html5-dnd-insert-hub-canvas"],
@@ -74,8 +74,8 @@ export const GLOSSARY_MORE_INPUT: readonly GlossaryTerm[] = [
       "Like never letting go of the rope in a tug of war: even if your hand crosses the line, the rope (the events) stays with you.",
     ),
     inToonstudio: t(
-      "크기 조절 핸들(shared/hooks/use-resizable.ts)이 setPointerCapture로 포인터를 잡고, pointercancel, lostpointercapture, 창 blur가 오면 끌기를 마무리합니다. 플로팅 패널은 마우스·펜이 8px 넘게 움직여야 시작하고 터치는 250ms 길게 눌러야 시작합니다(studio-floating-surface-pointer-state.ts). 손을 떼는 순간 위치를 한 번만 저장합니다.",
-      "The resize handle (shared/hooks/use-resizable.ts) grabs the pointer with setPointerCapture and finishes the drag on pointercancel, lostpointercapture or window blur. Floating panels start after a mouse or pen moves 8 px, or a touch holds for 250 ms (studio-floating-surface-pointer-state.ts), and the position is saved just once, on release.",
+      "크기 조절 핸들(shared/hooks/use-resizable.ts)이 setPointerCapture로 포인터를 잡고, pointercancel, lostpointercapture, 창 blur가 오면 끌기를 마무리합니다. 플로팅 패널은 마우스·펜이 8px 넘게 움직여야 시작하고 터치는 250ms 길게 눌러야 시작합니다(inspector/floating-surface-pointer-state.ts). 손을 떼는 순간 위치를 한 번만 저장합니다.",
+      "The resize handle (shared/hooks/use-resizable.ts) grabs the pointer with setPointerCapture and finishes the drag on pointercancel, lostpointercapture or window blur. Floating panels start after a mouse or pen moves 8 px, or a touch holds for 250 ms (inspector/floating-surface-pointer-state.ts), and the position is saved just once, on release.",
     ),
     chapters: ["performance", "quality"],
     atlasIds: ["floating-panel-pointer-drag"],
@@ -112,8 +112,8 @@ export const GLOSSARY_MORE_INPUT: readonly GlossaryTerm[] = [
       "Like a fridge magnet that snaps onto the door when it gets close: a rough hand still lands in the exact spot.",
     ),
     inToonstudio: t(
-      "캔버스 객체 끌기는 화면 기준 6px 안에서 격자에 붙고(studio-object-drag-snap.ts, STUDIO_OBJECT_DRAG_SNAP_TOLERANCE_PX = 6), 줌 배율로 환산하되 격자 칸의 1/3을 넘지 않습니다. 회전은 Shift를 누르면 15° 단위로 맞춰지며(studio-transform-interaction.ts) 가장 가까운 눈금이 늘 7.5° 이내라 Shift를 누르면 항상 눈금에 앉습니다. 문서에는 놓을 때 한 번만 기록합니다.",
-      "Dragging a canvas object snaps to the grid within 6 screen pixels (studio-object-drag-snap.ts, STUDIO_OBJECT_DRAG_SNAP_TOLERANCE_PX = 6), converted by zoom level and never more than a third of a grid cell. Holding Shift quantizes rotation to 15 degrees (studio-transform-interaction.ts); the nearest stop is always within 7.5 degrees, so Shift always lands on one. The document records only once, on release.",
+      "캔버스 객체 끌기는 화면 기준 6px 안에서 격자에 붙고(studio-object-drag-snap.ts, STUDIO_OBJECT_DRAG_SNAP_TOLERANCE_PX = 6), 줌 배율로 환산하되 격자 칸의 1/3을 넘지 않습니다. 회전은 Shift를 누르면 15° 단위로 맞춰지며(selection/transform-interaction.ts) 가장 가까운 눈금이 늘 7.5° 이내라 Shift를 누르면 항상 눈금에 앉습니다. 문서에는 놓을 때 한 번만 기록합니다.",
+      "Dragging a canvas object snaps to the grid within 6 screen pixels (studio-object-drag-snap.ts, STUDIO_OBJECT_DRAG_SNAP_TOLERANCE_PX = 6), converted by zoom level and never more than a third of a grid cell. Holding Shift quantizes rotation to 15 degrees (selection/transform-interaction.ts); the nearest stop is always within 7.5 degrees, so Shift always lands on one. The document records only once, on release.",
     ),
     chapters: ["performance", "web-3d-engine"],
     atlasIds: ["konva-transform-snap"],
@@ -188,8 +188,8 @@ export const GLOSSARY_MORE_INPUT: readonly GlossaryTerm[] = [
       "Like laying see-through graph paper over a photo with each square labelled by its owner: read the pressed square's label and you know who it is.",
     ),
     inToonstudio: t(
-      "Konva가 입력(pointer-input)과 히트 테스트를 맡고(docs/engines/renderer-roles.md), 눈에 보이지 않는 별도 ‘hit-test 캔버스’를 따로 둡니다. 이 캔버스는 픽셀을 자주 되읽으므로 willReadFrequently: true, 라이브 잉크 캔버스는 반대 힌트 desynchronized 라서 둘을 한 캔버스에 섞지 않는 것이 원칙입니다. 역할별 규칙은 정책 모듈(studio-lowlatency-surface-policy.ts)에 있으나 아직 제품에 연결되지 않았습니다.",
-      "Konva owns pointer input and hit testing (docs/engines/renderer-roles.md) and keeps a separate invisible ‘hit-test’ canvas. That canvas reads pixels back often, so it is willReadFrequently: true, while live-ink canvases use the opposite hint, desynchronized, so the two are not meant to be mixed on one canvas. The per-role rules live in a policy module (studio-lowlatency-surface-policy.ts) that is not yet wired into the product.",
+      "Konva가 입력(pointer-input)과 히트 테스트를 맡고(docs/engines/renderer-roles.md), 눈에 보이지 않는 별도 ‘hit-test 캔버스’를 따로 둡니다. 이 캔버스는 픽셀을 자주 되읽으므로 willReadFrequently: true, 라이브 잉크 캔버스는 반대 힌트 desynchronized 라서 둘을 한 캔버스에 섞지 않는 것이 원칙입니다. 역할별 규칙은 정책 모듈(workspace/lowlatency-surface-policy.ts)에 있으나 아직 제품에 연결되지 않았습니다.",
+      "Konva owns pointer input and hit testing (docs/engines/renderer-roles.md) and keeps a separate invisible ‘hit-test’ canvas. That canvas reads pixels back often, so it is willReadFrequently: true, while live-ink canvases use the opposite hint, desynchronized, so the two are not meant to be mixed on one canvas. The per-role rules live in a policy module (workspace/lowlatency-surface-policy.ts) that is not yet wired into the product.",
     ),
     chapters: ["brush-render-authority", "performance"],
     atlasIds: ["konva-transform-snap"],

@@ -67,14 +67,14 @@ describe("Studio Writer Room review surface boundary", () => {
 
     expect(
       panel.valueImports.filter(
-        (specifier) => specifier === "./StudioWriterRoomReviewSurfaces"
+        (specifier) => specifier === "../StudioWriterRoomReviewSurfaces"
       )
-    ).toEqual(["./StudioWriterRoomReviewSurfaces"]);
-    expect(panel.valueImports).toContain("./studio-writer-room-ui");
+    ).toEqual(["../StudioWriterRoomReviewSurfaces"]);
+    expect(panel.valueImports).toContain("./writer-room-ui");
     expect(panel.dynamicImports).toEqual([]);
     expect(review.dynamicImports).toEqual([]);
     expect(ui.dynamicImports).toEqual([]);
-    expect(review.allImports).not.toContain("./StudioWriterRoomPanel");
+    expect(review.allImports).not.toContain("./workspace/StudioWriterRoomPanel");
     expect(ui.allImports).not.toContain("./StudioWriterRoomPanel");
     expect(panel.source).toContain("<StudioWriterRoomAiReviewPanel");
     expect(panel.source).toContain("<StudioWriterRoomCanvasPlanHandoff");
@@ -87,7 +87,7 @@ describe("Studio Writer Room review surface boundary", () => {
     const reviewErrorI18n = moduleEdges("../status-i18n/studio-producer-error-i18n-comments.ts");
     const ui = moduleEdges("./writer-room-ui.ts");
     const forbiddenDependency =
-      /(?:StudioPage|StudioLazyPanelStack|studio-page-lazy-ui|collaborat|(?:^|[-/])crdt(?:[-/]|$)|ai-client|stores?\/)/iu;
+      /(?:StudioPage|StudioCuttoonEditorHost|StudioLazyPanelStack|studio-page-lazy-ui|collaborat|(?:^|[-/])crdt(?:[-/]|$)|ai-client|stores?\/)/iu;
 
     for (const specifier of [
       ...review.allImports,
@@ -109,7 +109,7 @@ describe("Studio Writer Room review surface boundary", () => {
       "lucide-react",
       "react",
       "./studio-writer-room",
-      "./studio-writer-room-ui",
+      "./workspace/writer-room-ui",
       "./studio-writer-room-review-status-i18n",
       "./status-i18n/studio-producer-error-i18n-comments",
     ]);
@@ -126,10 +126,10 @@ describe("Studio Writer Room review surface boundary", () => {
     const registry = moduleEdges("../studio-page-lazy-ui.ts");
 
     expect(
-      registry.dynamicImports.filter((specifier) => specifier === "./StudioWriterRoomPanel")
-    ).toEqual(["./StudioWriterRoomPanel"]);
+      registry.dynamicImports.filter((specifier) => specifier === "./workspace/StudioWriterRoomPanel")
+    ).toEqual(["./workspace/StudioWriterRoomPanel"]);
     expect(registry.dynamicImports).not.toContain("./StudioWriterRoomReviewSurfaces");
-    expect(registry.valueImports).not.toContain("./StudioWriterRoomPanel");
+    expect(registry.valueImports).not.toContain("./workspace/StudioWriterRoomPanel");
     expect(registry.valueImports).not.toContain("./StudioWriterRoomReviewSurfaces");
   });
 });

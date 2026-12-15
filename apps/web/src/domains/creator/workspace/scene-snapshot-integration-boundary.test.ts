@@ -12,7 +12,7 @@ const modalBoundariesSource = readFileSync(
 
 describe("scene snapshot Studio integration boundary", () => {
   it("keeps the library lazy and applies the full page through document history", () => {
-    expect(modalBoundariesSource).toContain('import("./StudioSceneSnapshotDialog")');
+    expect(modalBoundariesSource).toContain('import("../workspace/StudioSceneSnapshotDialog")');
     expect(pageSource).toContain("const [sceneSnapshotOpen, setSceneSnapshotOpen]");
     expect(pageSource).toMatch(
       /const restoredPage: PageState = \{\s+\.\.\.snapshot\.page,\s+id: activePage\.id,/u

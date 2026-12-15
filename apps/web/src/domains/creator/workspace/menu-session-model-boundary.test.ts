@@ -5,9 +5,9 @@ import { fileURLToPath } from "node:url";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
 
-const HERE = dirname(fileURLToPath(import.meta.url));
-const MODEL_PATH = resolve(HERE, "studio-menu-session-model.ts");
-const PAGE_PATH = resolve(HERE, "StudioCuttoonEditorHost.tsx");
+const CREATOR_DIR = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const MODEL_PATH = resolve(CREATOR_DIR, "studio-menu-session-model.ts");
+const PAGE_PATH = resolve(CREATOR_DIR, "StudioCuttoonEditorHost.tsx");
 
 function modelSource() {
   const source = readFileSync(MODEL_PATH, "utf8");
@@ -29,8 +29,8 @@ describe("studio menu session model boundary", () => {
     const imports = file.statements.filter(ts.isImportDeclaration);
 
     expect(imports.map((statement) => statement.moduleSpecifier.getText(file))).toEqual([
-      '"./studio-editor-tool-model"',
-      '"./studio-toolbar-groups"',
+      '"./workspace/editor-tool-model"',
+      '"./inspector/toolbar-groups"',
       '"./studio-tools-companion"',
     ]);
     expect(imports.every((statement) => statement.importClause?.isTypeOnly === true)).toBe(true);
@@ -83,7 +83,7 @@ describe("studio menu session model boundary", () => {
     const page = readFileSync(PAGE_PATH, "utf8");
     // 컴패니언 도구 매핑은 추출된 컴패니언 런타임 훅이 소유한다 (2026-08-20 B-04 추출).
     const companionRuntime = readFileSync(
-      resolve(HERE, "studio-page-companion-runtime.ts"),
+      resolve(CREATOR_DIR, "studio-page-companion-runtime.ts"),
       "utf8",
     );
 

@@ -140,6 +140,18 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/toonstudio-verification/studio-collaboration-sync/production"
           mkdir -p "$RUNNER_TEMP/toonstudio-verification/studio-collaboration-sync/branch"
+      - name: Playwright 시스템 의존성 설치 전 Microsoft APT 저장소 비활성화
+        if: ${{ runner.os == 'Linux' && runner.arch == 'ARM64' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo env \
+            GITHUB_ACTIONS="${GITHUB_ACTIONS:?}" \
+            RUNNER_ENVIRONMENT="${RUNNER_ENVIRONMENT:?}" \
+            RUNNER_OS="${RUNNER_OS:?}" \
+            RUNNER_ARCH="${RUNNER_ARCH:?}" \
+            ImageOS="${ImageOS:?}" \
+            "$(command -v node)" scripts/ci-ubuntu-apt-mirrors.mjs --microsoft-sources-only
       - name: Cache Playwright Chromium
         id: playwright-cache
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6

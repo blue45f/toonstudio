@@ -167,23 +167,23 @@ describe("Studio tournament persistence bootstrap", () => {
     );
 
     expect(page).not.toMatch(
-      /^import .*studio-tournament-sqlite-persistence/mu,
+      /^import .*(?:studio-)?tournament-sqlite-persistence/mu,
     );
     // The boot call moved into its runtime hook when the routes were layered, so the specifier is
-    // now "../../" rather than "./". The boundary is which module the surface imports, not how
+    // now "../../workspace/" rather than "./". The boundary is which module the surface imports, not how
     // deep the importer sits.
-    expect(page).toMatch(/import\(["'][^"']*studio-tournament-persistence-bootstrap["']\)/u);
+    expect(page).toMatch(/import\(["'][^"']*tournament-persistence-bootstrap["']\)/u);
     expect(bootstrap).toContain(
-      'import("./studio-tournament-sqlite-persistence")',
+      'import("./tournament-sqlite-persistence")',
     );
     expect(bootstrap).not.toMatch(
-      /^import .*studio-tournament-sqlite-persistence/mu,
+      /^import .*(?:studio-)?tournament-sqlite-persistence/mu,
     );
     expect(page).not.toMatch(
-      /from\s+["']\.\/(?:brush\/)?studio-brush-library-sqlite-repository["']/u,
+      /from\s+["'](?:\.\.?\/)?(?:brush\/)?studio-brush-library-sqlite-repository["']/u,
     );
     expect(page).toMatch(
-      /import\(\s*["']\.\/(?:brush\/)?studio-brush-library-sqlite-repository["']\s*\)/u,
+      /import\(\s*["'](?:\.\.?\/)?(?:brush\/)?studio-brush-library-sqlite-repository["']\s*\)/u,
     );
   });
 

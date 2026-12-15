@@ -25,7 +25,7 @@ export const ENGINEERING_ATLAS_WEB_PLATFORM_MOTION_AUDIO_TELEMETRY: readonly Eng
         "Turning static vertical webtoons into MotionToon, 2.5D parallax and spatial AudioToon usually demands external VFX suites or paid video generators, while 120 Hz playback quickly breaks if audio underruns or per-cut heap leaks appear.",
       ),
       t(
-        "wasm64-supergap-motion-audio의 Pillar F(#12·#21~#24)는 브라우저 안에서 0-토큰으로 모션, 입자, 공간음향을 생성합니다. ① rigCutToMotionToonMesh는 1컷 실루엣을 삼각화하고 정규화 본 가중치(합=1.0)를 얹어 60fps 호흡, 머리카락, 눈깜빡임을 18ms/60프레임에 평가합니다. ② interpolateInbetweenFrames는 키프레임 A→B 광학 흐름+벡터 중간 동화를 9ms 만에 합성합니다. ③ ProceduralVfxParticleSimulator는 5종 프리셋 파티클이 3D 뎁스맵과 충돌, 바운스, 스플래시, 안착하는 WGSL 시뮬레이션을 18ms에 실행합니다.",
+        "wasm64/dialogue-reflow-retention의 Pillar F(#12·#21~#24)는 브라우저 안에서 0-토큰으로 모션, 입자, 공간음향을 생성합니다. ① rigCutToMotionToonMesh는 1컷 실루엣을 삼각화하고 정규화 본 가중치(합=1.0)를 얹어 60fps 호흡, 머리카락, 눈깜빡임을 18ms/60프레임에 평가합니다. ② interpolateInbetweenFrames는 키프레임 A→B 광학 흐름+벡터 중간 동화를 9ms 만에 합성합니다. ③ ProceduralVfxParticleSimulator는 5종 프리셋 파티클이 3D 뎁스맵과 충돌, 바운스, 스플래시, 안착하는 WGSL 시뮬레이션을 18ms에 실행합니다.",
         "Pillar F (#12, #21–#24) builds motion, particles and spatial sound locally at 0 tokens: rigCutToMotionToonMesh rigs a single silhouette for 60 fps MotionToon in 18 ms/60f, interpolateInbetweenFrames synthesizes optical-flow + vector in-betweens in 9 ms, and ProceduralVfxParticleSimulator steps 5 depth-colliding WGSL particle presets in 18 ms.",
       ),
       t(

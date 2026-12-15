@@ -54,8 +54,8 @@ export const GLOSSARY_MORE_OSS: readonly GlossaryTerm[] = [
       "Like borrowing a tool: improvements to the tool are shared back, while the furniture you built with it stays yours.",
     ),
     inToonstudio: t(
-      "opencascade.js 1.1.1(OCCT, LGPL-2.1)은 주 번들에 정적으로 묶지 않고 별도 WASM 모듈로 동적 로드한다고 코드 주석에 적혀 있습니다(studio-occt-wasm-facade.ts). 이 설계가 의무를 충족하는지는 법률 판단이라 여기서 단정하지 않습니다.",
-      "A code comment says opencascade.js 1.1.1 (OCCT, LGPL-2.1) is not statically bundled into the main chunk but loaded dynamically as a separate WASM module (studio-occt-wasm-facade.ts). Whether this design satisfies the obligations is a legal question this page does not settle.",
+      "opencascade.js 1.1.1(OCCT, LGPL-2.1)은 주 번들에 정적으로 묶지 않고 별도 WASM 모듈로 동적 로드한다고 코드 주석에 적혀 있습니다(scene-3d/occt-wasm-facade.ts). 이 설계가 의무를 충족하는지는 법률 판단이라 여기서 단정하지 않습니다.",
+      "A code comment says opencascade.js 1.1.1 (OCCT, LGPL-2.1) is not statically bundled into the main chunk but loaded dynamically as a separate WASM module (scene-3d/occt-wasm-facade.ts). Whether this design satisfies the obligations is a legal question this page does not settle.",
     ),
     chapters: ["licenses", "open-source"],
   },

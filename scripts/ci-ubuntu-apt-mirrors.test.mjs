@@ -1,6 +1,12 @@
 import assert from 'node:assert/strict';
 import { constants } from 'node:fs';
-import { MIRROR_PATH, prioritizeUbuntuAptMirrors, runUbuntuAptMirrorSetup } from './ci-ubuntu-apt-mirrors.mjs';
+import {
+  MICROSOFT_APT_SOURCE_PATHS,
+  MIRROR_PATH,
+  disableHostedMicrosoftAptSources,
+  prioritizeUbuntuAptMirrors,
+  runUbuntuAptMirrorSetup,
+} from './ci-ubuntu-apt-mirrors.mjs';
 
 const { test } = process.env.VITEST ? await import('vitest') : await import('node:test');
 
@@ -10,18 +16,58 @@ const original = aws + canonical;
 const desired = original.replace('priority:1', 'priority:3').replace('archive.ubuntu.com/ubuntu/\tpriority:2', 'archive.ubuntu.com/ubuntu/\tpriority:1').replace('security.ubuntu.com/ubuntu/\tpriority:3', 'security.ubuntu.com/ubuntu/\tpriority:2');
 const env = { GITHUB_ACTIONS: 'true', RUNNER_ENVIRONMENT: 'github-hosted', RUNNER_OS: 'Linux', RUNNER_ARCH: 'X64', ImageOS: 'ubuntu24' };
 
-function fakeFs(content = original, overrides = {}) {
+function fakeFs(content = original, overrides = {}, microsoftFiles = {}) {
   const writes = [];
+  const truncated = [];
   const stat = { uid: 0, nlink: 1, mode: 0o100644, size: Buffer.byteLength(content), isFile: () => true, isSymbolicLink: () => false };
+  const msFdBase = 100;
+  const fdPath = new Map([[42, MIRROR_PATH]]);
+  const msEntries = new Map();
+  MICROSOFT_APT_SOURCE_PATHS.forEach((p, idx) => {
+    if (p in microsoftFiles) {
+      const value = microsoftFiles[p];
+      const text = typeof value === 'string' ? value : value.content ?? '';
+      const entryStat = typeof value === 'string'
+        ? { uid: 0, nlink: 1, mode: 0o100644, size: Buffer.byteLength(text), isFile: () => true, isSymbolicLink: () => false }
+        : value.stat;
+      msEntries.set(p, { fd: msFdBase + idx, stat: entryStat, text });
+      fdPath.set(msFdBase + idx, p);
+    }
+  });
   const fs = {
-    readFileSync: (path) => path === '/etc/os-release' ? 'ID=ubuntu\nVERSION_ID="24.04"\n' : path === '/etc/apt/sources.list.d/ubuntu.sources' ? 'URIs: mirror+file:/etc/apt/apt-mirrors.txt\nSuites: noble noble-updates noble-security\nSigned-By: /usr/share/keyrings/ubuntu-archive-keyring.gpg\n' : content,
-    lstatSync: (path) => path === MIRROR_PATH ? stat : { isDirectory: () => true, isSymbolicLink: () => false },
-    openSync: (path, flags) => { assert.equal(path, MIRROR_PATH); assert.ok(flags & constants.O_NOFOLLOW); assert.ok(flags & constants.O_NONBLOCK); return 42; },
-    fstatSync: () => stat,
+    readFileSync: (path) => {
+      if (path === '/etc/os-release') return 'ID=ubuntu\nVERSION_ID="24.04"\n';
+      if (path === '/etc/apt/sources.list.d/ubuntu.sources') return 'URIs: mirror+file:/etc/apt/apt-mirrors.txt\nSuites: noble noble-updates noble-security\nSigned-By: /usr/share/keyrings/ubuntu-archive-keyring.gpg\n';
+      if (path === 42) return content;
+      return content;
+    },
+    lstatSync: (path) => {
+      if (path === MIRROR_PATH) return stat;
+      if (msEntries.has(path)) return msEntries.get(path).stat;
+      if (MICROSOFT_APT_SOURCE_PATHS.includes(path)) throw Object.assign(new Error('ENOENT'), { code: 'ENOENT' });
+      return { isDirectory: () => true, isSymbolicLink: () => false };
+    },
+    openSync: (path, flags) => {
+      assert.ok(flags & constants.O_NOFOLLOW);
+      assert.ok(flags & constants.O_NONBLOCK);
+      if (path === MIRROR_PATH) return 42;
+      if (msEntries.has(path)) return msEntries.get(path).fd;
+      throw Object.assign(new Error('ENOENT'), { code: 'ENOENT' });
+    },
+    fstatSync: (fd) => (fd === 42 ? stat : msEntries.get(fdPath.get(fd)).stat),
     writeSync: (fd, buffer, offset, length, position) => { assert.equal(fd, 42); assert.equal(position, offset); writes.push(buffer.subarray(offset, offset + length).toString()); return length; },
-    ftruncateSync: () => {}, fsyncSync: () => {}, closeSync: () => {}, ...overrides,
+    ftruncateSync: (fd, length) => {
+      if (fd !== 42) {
+        const path = fdPath.get(fd);
+        truncated.push({ path, length });
+        msEntries.get(path).stat.size = length;
+      }
+    },
+    fsyncSync: () => {},
+    closeSync: () => {},
+    ...overrides,
   };
-  return { fs, writes };
+  return { fs, writes, truncated };
 }
 const run = (fs, extra = {}) => runUbuntuAptMirrorSetup({ fs, env, platform: 'linux', arch: 'x64', euid: 0, ...extra });
 
@@ -105,4 +151,56 @@ test('다른 source 참조와 최종 O_NOFOLLOW 거부를 실패로 전파한다
   const race = fakeFs(original, { openSync: () => { throw Object.assign(new Error('ELOOP'), { code: 'ELOOP' }); } });
   assert.throws(() => run(race.fs), /ELOOP/u);
   assert.deepEqual(race.writes, []);
+});
+test('Microsoft APT source 파일(.list, .sources)이 있으면 O_NOFOLLOW로 안전하게 비워 403 오류를 방지하고 멱등이다', () => {
+  const msFiles = {
+    '/etc/apt/sources.list.d/microsoft-prod.list': 'deb [arch=amd64] https://packages.microsoft.com/ubuntu/24.04/prod noble main\n',
+    '/etc/apt/sources.list.d/microsoft-prod.sources': 'Types: deb\nURIs: https://packages.microsoft.com/ubuntu/24.04/prod\nSuites: noble\n',
+  };
+  const { fs, writes, truncated } = fakeFs(desired, {}, msFiles);
+  assert.deepEqual(run(fs), { changed: true, reason: 'microsoft-sources-disabled' });
+  assert.deepEqual(writes, []);
+  assert.deepEqual(truncated, [
+    { path: '/etc/apt/sources.list.d/microsoft-prod.list', length: 0 },
+    { path: '/etc/apt/sources.list.d/microsoft-prod.sources', length: 0 },
+  ]);
+  assert.deepEqual(run(fs), { changed: false, reason: 'aws-already-prioritized' });
+});
+test('symlink·비안전 권한·부모 symlink 상태의 Microsoft APT source 파일은 거부하고 비우지 않는다', () => {
+  const { fs: parentSymFs, truncated: parentTruncated } = fakeFs(desired, {
+    lstatSync: (p) => (p === '/etc/apt/sources.list.d' ? { isDirectory: () => false, isSymbolicLink: () => true } : { isDirectory: () => true, isSymbolicLink: () => false }),
+  });
+  assert.throws(() => run(parentSymFs), /APT_MIRROR_PARENT_UNSAFE/u);
+  assert.deepEqual(parentTruncated, []);
+
+  const unsafeStats = [
+    { isFile: () => false, isSymbolicLink: () => true },
+    { uid: 1000, nlink: 1, mode: 0o100644, size: 80, isFile: () => true },
+    { uid: 0, nlink: 2, mode: 0o100644, size: 80, isFile: () => true },
+    { uid: 0, nlink: 1, mode: 0o100666, size: 80, isFile: () => true },
+  ];
+  for (const stat of unsafeStats) {
+    const { fs, truncated } = fakeFs(desired, {}, { '/etc/apt/sources.list.d/microsoft-prod.sources': { stat } });
+    assert.throws(() => run(fs), /APT_MIRROR_FILE_UNSAFE/u);
+    assert.deepEqual(truncated, []);
+  }
+});
+test('ARM64·X64 호스팅 Ubuntu 24 러너에서 disableHostedMicrosoftAptSources가 Microsoft source만 안전하게 비활성화한다', () => {
+  const msFiles = {
+    '/etc/apt/sources.list.d/microsoft-prod.sources': 'Types: deb\nURIs: https://packages.microsoft.com/ubuntu/24.04/prod\nSuites: noble\n',
+  };
+  const { fs, truncated } = fakeFs(desired, {}, msFiles);
+  assert.deepEqual(
+    disableHostedMicrosoftAptSources({ fs, env: { ...env, RUNNER_ARCH: 'ARM64' }, platform: 'linux', arch: 'arm64', euid: 0 }),
+    { changed: true, reason: 'microsoft-sources-disabled' },
+  );
+  assert.deepEqual(truncated, [{ path: '/etc/apt/sources.list.d/microsoft-prod.sources', length: 0 }]);
+  assert.deepEqual(
+    disableHostedMicrosoftAptSources({ fs, env: { ...env, RUNNER_ARCH: 'ARM64' }, platform: 'linux', arch: 'arm64', euid: 0 }),
+    { changed: false, reason: 'microsoft-sources-already-clean' },
+  );
+  assert.throws(
+    () => disableHostedMicrosoftAptSources({ fs, env: { ...env, RUNNER_ENVIRONMENT: 'self-hosted' }, platform: 'linux', arch: 'x64', euid: 0 }),
+    /APT_MIRROR_RUNNER_UNSUPPORTED/u,
+  );
 });
