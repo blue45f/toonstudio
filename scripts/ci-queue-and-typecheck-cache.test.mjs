@@ -16,8 +16,11 @@ const DECOUPLED_PUSH_WORKFLOWS = Object.freeze([
   ["acon-asset-intake.yml", true],
   ["brand-icon-quality.yml", true],
   ["bundle-visualizer.yml", true],
+  ["cleanup-merged-branches.yml", false],
+  ["codeql.yml", true],
   ["creator-handoff.yml", true],
   ["creator-home-quality.yml", true],
+  ["creator-runtime-quality.yml", true],
   ["dontdraw-intake.yml", true],
   ["legal-policy-recovery.yml", true],
   ["lighthouse-ci.yml", true],
@@ -30,9 +33,12 @@ const DECOUPLED_PUSH_WORKFLOWS = Object.freeze([
   ["studio-asset-browser.yml", true],
   ["studio-asset-library-regression.yml", true],
   ["studio-asset-upload-integrity.yml", true],
+  ["studio-brush-filter-stability.yml", true],
   ["studio-brush-quality-portfolio.yml", true],
   ["studio-brush-semantic-quality.yml", true],
+  ["studio-discovery-ux.yml", true],
   ["studio-editor-client-runtime.yml", true],
+  ["studio-environment-pack-validation.yml", true],
   ["studio-interaction-integrity.yml", true],
   ["studio-local-document-regressions.yml", true],
   ["studio-menu-viewport.yml", true],
@@ -88,10 +94,12 @@ function assertDecoupledPushTriggers(workflowMap) {
     assert.equal(parts.length, 5, `${filename}: 5필드 cron 식이어야 합니다 (${cron})`);
     const [minute, hour] = parts;
     assert.notEqual(minute, "0", `${filename}: 정시(:00) 집중 실행을 피해야 합니다 (${cron})`);
-    if (filename !== "webtoon-ci-failure-summary.yml") {
+    if (filename === "cleanup-merged-branches.yml") {
+      assert.equal(cron, "7 * * * *", `${filename}: 시간별 분기 정리 주기를 유지해야 합니다 (${cron})`);
+    } else if (filename !== "webtoon-ci-failure-summary.yml") {
       const hourNum = Number(hour);
       assert.ok(
-        hourNum < 17 || hourNum >= 20,
+        Number.isFinite(hourNum) && (hourNum < 17 || hourNum >= 20),
         `${filename}: 일간 야간 QA/소크 구간(17~19 UTC)과 겹치지 않게 분산해야 합니다 (${cron})`,
       );
     }
@@ -100,7 +108,8 @@ function assertDecoupledPushTriggers(workflowMap) {
   }
 }
 
-test("분리된 29개 비필수 워크플로는 push:main 없이 분산 schedule·workflow_dispatch·기존 PR 게이트를 유지한다", () => {
+test("분리된 비필수 워크플로는 push:main 없이 분산 schedule·workflow_dispatch·기존 PR 게이트를 유지한다", () => {
+  assert.equal(DECOUPLED_PUSH_WORKFLOWS.length, 35);
   assertDecoupledPushTriggers(workflows);
 });
 
@@ -149,7 +158,10 @@ test("CI typecheck 잡은 fail-closed typecheck-shards 체크포인트 캐시를
     /if: github\.event_name == 'push' && github\.ref == 'refs\/heads\/main' && steps\.typecheck-shards-cache\.outputs\.cache-hit != 'true'\n {8}uses: actions\/cache\/save@[0-9a-f]{40}(?: # v6)?/u,
   );
   assert.doesNotMatch(typecheck, /uses: actions\/cache@/u);
+  assert.match(typecheck, /pattern: "core-typecheck-shard-\*-\$\{\{ github\.run_id \}\}-\*"/u);
+  assert.match(typecheck, /merge-multiple: false/u);
   assert.match(typecheck, /^ {10}TOONSTUDIO_TYPECHECK_MAX_SOURCE_BYTES: '3145728'$/mu);
+  assert.match(typecheck, /^ {10}TOONSTUDIO_TYPECHECK_MAX_ACTIVE_FILES: '180'$/mu);
 });
 
 test("main과 같은 저장소 PR의 타입 검사 시간 초과는 검증된 일부 샤드만 남기고 필수 검사를 실패시킨다", () => {
@@ -204,9 +216,12 @@ test("CI a11y 잡은 공유 Playwright Chromium 캐시를 복원하고 main push
   const ci = workflows["ci.yml"];
   const a11y = jobBlock(ci, "a11y");
   const restoreIndex = a11y.indexOf("id: playwright-cache\n        uses: actions/cache/restore@");
-  const installIndex = a11y.indexOf("run: pnpm exec playwright install --with-deps chromium");
+  const installDepsIndex = a11y.indexOf("pnpm exec playwright install-deps chromium");
+  const installIndex = a11y.indexOf("pnpm exec playwright install --with-deps chromium");
   const saveIndex = a11y.indexOf("name: Save Playwright Chromium cache on main");
-  assert.ok(restoreIndex >= 0 && restoreIndex < installIndex, "Playwright 캐시 복원은 Chromium 설치 전에 실행해야 합니다");
+  assert.ok(restoreIndex >= 0 && installDepsIndex > restoreIndex && installIndex > installDepsIndex,
+    "Playwright 캐시 복원 뒤 캐시 적중 시 install-deps, 미적중 시 전체 Chromium 설치를 실행해야 합니다");
+  assert.match(a11y, /steps\.playwright-cache\.outputs\.cache-hit/u);
   assert.ok(saveIndex > installIndex, "Playwright 캐시 저장은 Chromium 설치 뒤에 실행해야 합니다");
   assert.match(a11y, /lane: \[a11y-core, product-ui\]/u);
   assert.match(a11y, /path: ~\/\.cache\/ms-playwright/u);

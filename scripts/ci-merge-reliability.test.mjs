@@ -58,6 +58,19 @@ test("fanout guard rejects representative unsafe trigger changes", () => {
       rmSync(fixture, { recursive: true, force: true });
     }
   }
+
+  const fixture = mkdtempSync(join(tmpdir(), "toon-ci-decoupled-"));
+  try {
+    cpSync(join(root, ".github"), join(fixture, ".github"), { recursive: true });
+    const target = join(fixture, ".github/workflows/studio-brush-filter-stability.yml");
+    const original = readFileSync(target, "utf8");
+    writeFileSync(target, original.replace("  workflow_dispatch:\n", "  push:\n    branches: [main]\n  workflow_dispatch:\n"));
+    const result = runFanoutGuard(fixture);
+    assert.equal(result.status, 1, `${result.stdout}${result.stderr}`);
+    assert.match(result.stderr, /studio-brush-filter-stability\.yml/);
+  } finally {
+    rmSync(fixture, { recursive: true, force: true });
+  }
 });
 
 test("필수 CI와 재사용 UI 검증은 push SHA별로 분리하고 PR만 취소한다", () => {

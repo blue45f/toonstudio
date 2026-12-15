@@ -126,6 +126,7 @@ test("Core 타입·coverage는 표준 runner에서 실패를 숨기지 않고 �
   assert.match(webShard, /^ {6}fail-fast: false$/mu);
   assert.match(webShard, /^ {8}shard: \[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12\]$/mu);
   assert.match(webShard, /^ {10}TOONSTUDIO_TYPECHECK_MAX_SOURCE_BYTES: '3145728'$/mu);
+  assert.match(webShard, /^ {10}TOONSTUDIO_TYPECHECK_MAX_ACTIVE_FILES: '180'$/mu);
   assert.match(webShard, /^ {10}TOONSTUDIO_TYPECHECK_HIGH_MEMORY_HEAP_MB: '12800'$/mu);
   assert.match(webShard, /^ {10}TOONSTUDIO_TYPECHECK_HIGH_MEMORY_MAX_SOURCE_BYTES: '12582912'$/mu);
   assert.match(webShard, /--runner-shard "\$\{\{ matrix\.shard \}\}\/12" --report "\$RUNNER_TEMP\/typecheck-shard-\$\{\{ matrix\.shard \}\}\.json"/u);
@@ -149,6 +150,8 @@ test("Core 타입·coverage는 표준 runner에서 실패를 숨기지 않고 �
     "|| (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) }}",
   ].join(" "));
   assert.match(typecheck, /id: download-typecheck-shards\n {8}if: steps\.typecheck-shards-cache\.outputs\.cache-hit != 'true'/u);
+  assert.match(typecheck, /pattern: "core-typecheck-shard-\*-\$\{\{ github\.run_id \}\}-\*"/u);
+  assert.match(typecheck, /merge-multiple: false/u);
   assert.match(typecheck, /node scripts\/typecheck-shards\.mjs --merge-runner-shards "\$RUNNER_TEMP\/typecheck-shards" --shard-count 12 --report node_modules\/\.cache\/typecheck-shards\/report\.json/u);
   assert(typecheck.indexOf("--merge-runner-shards") < typecheck.indexOf("pnpm run typecheck\n"));
   assert.match(typecheck, /if \[\[ "\$RESUME_TYPECHECK" == true \]\]; then/u);
@@ -159,6 +162,7 @@ test("Core 타입·coverage는 표준 runner에서 실패를 숨기지 않고 �
   assert.equal(packageJson.scripts["typecheck:web"], "node scripts/typecheck-shards.mjs --heap-mb 8192 --max-source-bytes 12582912");
   assert.doesNotMatch(typecheck, /continue-on-error|\|\|\s*true|set\s+\+e|--passWithNoTests/u);
   assert.match(typecheck, /^ {10}TOONSTUDIO_TYPECHECK_MAX_SOURCE_BYTES: '3145728'$/mu);
+  assert.match(typecheck, /^ {10}TOONSTUDIO_TYPECHECK_MAX_ACTIVE_FILES: '180'$/mu);
   assert.match(typecheck, /^ {10}TOONSTUDIO_TYPECHECK_HIGH_MEMORY_HEAP_MB: '12800'$/mu);
   assert.match(typecheck, /^ {10}TOONSTUDIO_TYPECHECK_HIGH_MEMORY_MAX_SOURCE_BYTES: '12582912'$/mu);
   const i18nStep = typecheck.match(/^ {6}- name: i18n generated assets match the namespace sources \(no build, dependency-free\)\n((?: {8}[^\n]*\n| {10}[^\n]*\n)+)/mu);

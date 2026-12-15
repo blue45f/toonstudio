@@ -100,7 +100,12 @@ test("CI는 Core 힙 예산으로 입력을 확인하고 타입 성공 뒤 동�
     ["feedback-community-validation.yml", "feedback-community", "node scripts/ci-shared-typecheck.mjs reuse-or-run", "pnpm run build:bundle 2>&1 | tee artifacts/feedback/production-build.log"],
   ]) {
     const workflow = parseYaml(read(".github/workflows/" + filename));
-    for (const event of ["pull_request", "push"]) {
+    const eventsToCheck = filename === "creator-runtime-quality.yml" ? ["pull_request"] : ["pull_request", "push"];
+    if (filename === "creator-runtime-quality.yml") {
+      assert.equal(Object.hasOwn(workflow.on, "push"), false);
+      assert.ok(Object.hasOwn(workflow.on, "schedule"));
+    }
+    for (const event of eventsToCheck) {
       for (const helper of ["scripts/verify-typechecked-build-inputs.mjs", "scripts/verify-typechecked-build-inputs.test.mjs"]) {
         assert.equal(workflow.on[event].paths.filter((path) => path === helper).length, 1,
           `${filename}/${event}는 입력 guard 변경을 정확한 경로로 추적해야 한다`);

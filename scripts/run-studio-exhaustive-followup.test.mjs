@@ -129,6 +129,11 @@ test("산출물 입력의 SHA·ID와 fork·실패run·잘못된workflow·만료�
   assert.throws(() => parseInputs({ ...env, STUDIO_FOLLOWUP_SOURCE_SHA: "main" }));
   const good = metadata();
   assert.equal(validateMetadata(input, good.run, good.artifact).digest, good.artifact.digest);
+  for (const event of ["schedule", "workflow_dispatch"]) {
+    const allowed = metadata();
+    allowed.run.event = event;
+    assert.equal(validateMetadata(input, allowed.run, allowed.artifact).digest, allowed.artifact.digest);
+  }
   for (const change of [
     value => { value.run.conclusion = "failure"; }, value => { value.run.status = "in_progress"; },
     value => { value.run.path = ".github/workflows/ci.yml"; }, value => { value.run.event = "pull_request"; },

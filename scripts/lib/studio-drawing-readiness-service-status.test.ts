@@ -160,12 +160,12 @@ describe("브러시 검증의 실제 연결 안내 진입", () => {
     expect(end).toBeLessThan(source.indexOf("const liveBaseline = await screenshotClipped(page, clip)"));
   });
 
-  it("새 helper와 test는 기존 PR/main 경로 범위에 들어가며 원래 브러시 gate가 호출한다", () => {
+  it("새 helper와 test는 기존 PR 경로 범위에 들어가며 원래 브러시 gate가 호출한다", () => {
     const workflow: unknown = parse(readFileSync(resolve(__dirname, "../../.github/workflows/studio-brush-filter-stability.yml"), "utf8"));
     expect(workflow).toMatchObject({ on: {
       pull_request: { paths: expect.arrayContaining(["scripts/lib/studio-drawing-readiness*"]) },
-      push: { paths: expect.arrayContaining(["scripts/lib/studio-drawing-readiness*"]) },
     } });
+    expect((workflow as { on: Record<string, unknown> }).on.push).toBeUndefined();
     const source = readFileSync(resolve(__dirname, "../verify-studio-brushes.mts"), "utf8");
     expect(source).toContain("await verifyStudioServiceStatusAccess(page)");
     expect(source).not.toContain('page.locator("[data-service-degraded-banner]").first().waitFor');

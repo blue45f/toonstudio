@@ -30,35 +30,8 @@ on:
       - 'scripts/verify-studio-discovery-ux.mts'
       - '.github/workflows/studio-discovery-ux.yml'
 
-  push:
-    branches: ["main"]
-    paths:
-      - 'apps/web/src/domains/creator/brush/**'
-      - 'apps/web/src/domains/creator/filter/**'
-      - 'apps/web/src/domains/creator/studio-tool-search*'
-      - 'apps/web/src/domains/creator/planning/studio-tool-search.test.ts'
-      - 'apps/web/src/domains/creator/studio-brush.ts'
-      - 'apps/web/src/domains/creator/studio-creative-ux.ts'
-      - 'apps/web/src/domains/creator/export/studio-basic-brush-expansion.test.ts'
-      - 'apps/web/src/domains/creator/StudioUnifiedBrushPicker.test.tsx'
-      - 'apps/web/src/domains/creator/studio-main-menu-items-filter*'
-      - 'apps/web/src/domains/creator/color/**'
-      - 'apps/web/src/domains/creator/StudioColor*'
-      - 'apps/web/src/domains/creator/StudioDualColorWell*'
-      - 'apps/web/src/domains/creator/StudioLeftToolRail*'
-      - 'apps/web/src/domains/creator/StudioToolbarConfigurator*'
-      - 'apps/web/src/domains/creator/studio-toolbar*'
-      - 'apps/web/tools/browser-harnesses/drawing-ux-v2*'
-      - 'scripts/verify-studio-drawing-ux-v2.mjs'
-      - 'scripts/lib/studio-drawing-*'
-      - 'scripts/lib/studio-restricted-drawing-context.mjs'
-      - 'apps/web/src/domains/creator/useStudioRecentColors*'
-      - 'apps/web/src/domains/creator/studio-local-database-worker-handoff*'
-      - 'apps/web/src/domains/creator/live/studio-local-database-worker-handoff.test.ts'
-      - 'apps/web/src/domains/creator/studio-local-database.worker.ts'
-      - 'scripts/verify-studio-discovery-ux.mts'
-      - '.github/workflows/studio-discovery-ux.yml'
-
+  schedule:
+    - cron: "23 13 * * 1"
   workflow_dispatch:
   workflow_call:
     inputs:

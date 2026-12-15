@@ -95,12 +95,13 @@ test("크기·흰 baseline·최종 불투명 화면 계약이 다르면 거절�
   assert.throws(() => compareGraphiteScreenshots(screenshot(), screenshot({ pixels: 1, alpha: 254 })), /불투명/);
 });
 
-test("Graphite 실제 화면 회귀는 PR·main desktop에서 실패를 전파하고 기존 UI 검사를 유지한다", () => {
+test("Graphite 실제 화면 회귀는 PR·스케줄·수동 desktop에서 실패를 전파하고 기존 UI 검사를 유지한다", () => {
   const workflow = parse(readFileSync(new URL("../.github/workflows/studio-brush-filter-stability.yml", import.meta.url), "utf8"));
-  for (const event of ["pull_request", "push"]) {
-    for (const path of ["scripts/verify-studio-graphite-coverage.mjs", "scripts/studio-graphite-coverage-browser.mts", "scripts/verify-studio-graphite-coverage.test.mjs"]) {
-      assert.ok(workflow.on[event].paths.includes(path));
-    }
+  assert.equal(Object.hasOwn(workflow.on, "push"), false);
+  assert.ok(Object.hasOwn(workflow.on, "schedule"));
+  assert.ok(Object.hasOwn(workflow.on, "workflow_dispatch"));
+  for (const path of ["scripts/verify-studio-graphite-coverage.mjs", "scripts/studio-graphite-coverage-browser.mts", "scripts/verify-studio-graphite-coverage.test.mjs"]) {
+    assert.ok(workflow.on.pull_request.paths.includes(path));
   }
   const browser = workflow.jobs.browser;
   assert.equal(browser["timeout-minutes"], 100);

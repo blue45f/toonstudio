@@ -102,10 +102,10 @@ test("야간 회귀 누락·실패 후 생략·오류 무시를 거부한다", (
   ]) assert.throws(() => validateNightlyRegressions(changed));
 });
 
-test("정기 정리는 시간마다 수행하고 main 병합·수동 정리 경로를 유지한다", () => {
+test("정기 정리는 시간마다 수행하고 main push 중복 없이 수동 정리 경로를 유지한다", () => {
   const events = block(workflows["cleanup-merged-branches.yml"], "on", 0);
   assert.equal(block(events, "schedule", 2).trim(), 'schedule:\n    - cron: "7 * * * *"');
-  assert.match(block(events, "push", 2), /branches:\n {6}- main$/mu);
+  assert.doesNotMatch(events, /^ {2}push:/mu);
   assert.ok(block(events, "workflow_dispatch", 2));
   const closed = workflows["cleanup-merged-pr-branches.yml"];
   assert.match(closed, /types: \[closed\]/u);
@@ -124,15 +124,13 @@ test("Scene3D·Health는 같은 PR만 취소하고 main·수동 요청은 별도
   assert.match(block(health, "production-inspect", 2), /^ {4}if: false$/mu);
 });
 
-test("환경 팩은 PR과 main에서 같은 경로와 실제 Blender 검증을 유지한다", () => {
+test("환경 팩은 PR과 스케줄·수동 실행에서 같은 경로와 실제 Blender 검증을 유지한다", () => {
   const text = workflows["studio-environment-pack-validation.yml"];
   const events = block(text, "on", 0);
-  const push = block(events, "push", 2);
+  assert.doesNotMatch(events, /^ {2}push:/mu);
   const pull = block(events, "pull_request", 2);
-  assert.match(push, /^ {4}branches: \[main\]$/mu);
   const paths = (event) => [...event.matchAll(/^ {6}- "(.+)"$/gmu)].map((match) => match[1]);
-  assert.deepEqual(paths(push), paths(pull));
-  assert.deepEqual(paths(push), [
+  assert.deepEqual(paths(pull), [
     ".github/workflows/studio-environment-pack-validation.yml",
     "scripts/blender/refine_studio_environments_v6.py",
     "scripts/verify-studio-environment-pack.mjs",
@@ -140,6 +138,7 @@ test("환경 팩은 PR과 main에서 같은 경로와 실제 Blender 검증을 �
     "tests/blender/test_studio_environment_release.py",
     "apps/web/public/assets/3d/environments/refined-v6/**",
   ]);
+  assert.ok(block(events, "schedule", 2));
   assert.ok(block(events, "workflow_dispatch", 2));
   const blender = block(text, "real-blender", 2);
   assert.match(blender, /^ {4}needs: pack-contracts$/mu);

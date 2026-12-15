@@ -103,7 +103,9 @@ export function parseInputs(env) {
 
 export function validateMetadata(input, run, artifact, now = Date.now()) {
   requireValue(run.id === input.runId && run.status === "completed" && run.conclusion === "success", "산출물 생산 실행이 완료·성공 상태가 아닙니다.");
-  requireValue(run.path === ".github/workflows/studio-brush-filter-stability.yml" && run.event === "push" && run.head_branch === "main",
+  requireValue(run.path === ".github/workflows/studio-brush-filter-stability.yml"
+    && ["push", "schedule", "workflow_dispatch"].includes(run.event)
+    && run.head_branch === "main",
     "산출물은 main의 studio-brush-filter-stability.yml 성공 실행에서 받아야 합니다.");
   requireValue(run.repository?.id === input.repositoryId && run.head_repository?.id === input.repositoryId
     && run.repository?.full_name === input.repository && run.head_sha === input.sourceSha, "생산 실행의 저장소 또는 source SHA가 다릅니다.");

@@ -24,7 +24,8 @@ test("Swift 빌드는 공유 scheme으로 SPM 패키지 그래프 전체를 한 
 
 test("CodeQL은 더미 커밋 없이 main 기준 분석을 다시 실행할 수 있다", () => {
   assert.ok(Object.hasOwn(workflow.on, "workflow_dispatch"));
-  assert.deepEqual(workflow.on.push.branches, ["main"]);
+  assert.equal(Object.hasOwn(workflow.on, "push"), false);
+  assert.deepEqual(workflow.on.schedule, [{ cron: "17 3 * * *" }]);
   assert.deepEqual(workflow.on.pull_request.branches, ["main"]);
   assert.equal(workflow.jobs.analyze.if, "github.event_name != 'workflow_dispatch' || github.ref == 'refs/heads/main'");
   assert.equal(
