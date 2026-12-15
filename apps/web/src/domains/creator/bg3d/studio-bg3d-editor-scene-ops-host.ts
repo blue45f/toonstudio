@@ -634,6 +634,8 @@ export function attachStudioBg3dEditorSceneOpsHost(h: Record<string, any>) {
     ]);
     const preserveSelectedHierarchy = <T extends BgPrimitive | BgCustomModelInstance>({ source, clone }: { source: T; clone: T }): T => ({
       ...clone, ...resolveStudioBg3dDuplicateHierarchyPatch({ source, clone, cloneIdBySourceId }),
+      ...("handGrip" in clone && (linked || !source.parentId || !cloneIdBySourceId.has(source.parentId))
+        ? { handGrip: undefined } : {}),
     });
     const newPrimitives: BgPrimitive[] = namedPairs.primitivePairs.map(preserveSelectedHierarchy);
     const newModels: BgCustomModelInstance[] = namedPairs.modelPairs.map(preserveSelectedHierarchy);

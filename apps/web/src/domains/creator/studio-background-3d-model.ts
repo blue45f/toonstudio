@@ -21,7 +21,7 @@ import type {
   StudioBg3dAnimationPlayback,
   StudioBg3dConstraintLayer,
   StudioBg3dMaterialOverride,
-  StudioBg3dModelTexturePaint, StudioBg3dNodeOrganization,
+  StudioBg3dHandGrip, StudioBg3dModelTexturePaint, StudioBg3dNodeOrganization,
   StudioBg3dParsedGlbMetrics,
   StudioBg3dPoseLayer,
   StudioBg3dMorphLayer,
@@ -55,6 +55,7 @@ export interface BgCustomModelInstance extends StudioBg3dNodeOrganization {
   id: string;
   /** BG3D 로컬 SQLite/OPFS private id — 모델 바이너리 자체는 절대 씬 상태/직렬화에 포함되지 않는다. */
   modelId: string;
+  handGrip?: StudioBg3dHandGrip;
   skpInteractions?: StudioBg3dSkpInteractionState;
   position: [number, number, number];
   rotation: [number, number, number]; // Euler XYZ, 라디안 — BgPrimitive와 동일 계약
@@ -113,10 +114,9 @@ function cloneBgCustomModelInstanceEntry(inst: BgCustomModelInstance): BgCustomM
     scale: [...inst.scale] as [number, number, number],
     ...(inst.tags ? { tags: [...inst.tags] } : {}),
     ...(inst.componentRef ? { componentRef: { ...inst.componentRef } } : {}),
-    name: inst.name,
-    visible: inst.visible,
-    locked: inst.locked,
-    parentId: inst.parentId,
+    ...(inst.handGrip ? { handGrip: { side: inst.handGrip.side,
+      before: inst.handGrip.before.map(j => ({ jointKey: j.jointKey, rotationOffset: [...j.rotationOffset] })),
+    } } : {}),
     materialOverride: inst.materialOverride ? { ...inst.materialOverride } : undefined,
     ...(inst.materialSlots ? { materialSlots: inst.materialSlots.map((binding) => ({ ...binding })) } : {}),
     modelTexturePaint: inst.modelTexturePaint ? {

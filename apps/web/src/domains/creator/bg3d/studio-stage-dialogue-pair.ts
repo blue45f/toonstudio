@@ -14,6 +14,7 @@ export interface StudioStageModel {
   readonly locked?: boolean;
   readonly parentId?: string | null;
   readonly linkedSourceId?: string;
+  readonly handGrip?: { readonly side: "left" | "right" };
   readonly position?: Vec3;
   readonly rotation?: Vec3;
   readonly scale?: Vec3;

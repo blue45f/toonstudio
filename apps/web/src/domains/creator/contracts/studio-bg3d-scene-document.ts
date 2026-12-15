@@ -46,7 +46,7 @@ export type {
   StudioBg3dLineOutputSettings, StudioBg3dMaterialColorMode, StudioBg3dMaterialOverride, StudioBg3dMaterialUvTransform, StudioBg3dModelAttachment,
   StudioBg3dModelNode, StudioBg3dMorphLayer, StudioBg3dNodeOrganization, StudioBg3dComponentRef, StudioBg3dSceneMeta,
   StudioBg3dMorphWeightOverride, StudioBg3dOutputSettings, StudioBg3dSixPassLtSettings, StudioBg3dParsedGlbMetrics,
-  StudioBg3dPoseLayer, StudioBg3dPostParseBudgetRequest, StudioBg3dPrimitiveKind, StudioBg3dPrimitiveNode,
+  StudioBg3dHandGrip, StudioBg3dPoseLayer, StudioBg3dPostParseBudgetRequest, StudioBg3dPrimitiveKind, StudioBg3dPrimitiveNode,
   StudioBg3dQualityProfile, StudioBg3dQualityProfiles, StudioBg3dQuaternion, StudioBg3dRenderSettings,
   StudioBg3dRightsStatus, StudioBg3dSceneBudgets, StudioBg3dSceneDocument, StudioBg3dSceneDocumentBudgetErrorCode,
   StudioBg3dSceneNode, StudioBg3dShot, StudioBg3dShotBackgroundOverride, StudioBg3dShotCameraOverride,

@@ -260,6 +260,7 @@ export function attachStudioBg3dEditorTransformHost(h: Record<string, any>) {
       if (candidate.id !== id) return candidate;
       return {
         ...candidate,
+        ...("handGrip" in candidate && candidate.parentId !== nextParentId ? { handGrip: undefined } : {}),
         parentId: nextParentId,
         ...preserved,
       };

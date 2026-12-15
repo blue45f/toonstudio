@@ -14,7 +14,8 @@ import {
   DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT, normalizeStudioBg3dGlbAttachment, parseStudioBg3dSceneDocument, STUDIO_BG3D_GLB_MIME,
 } from "./studio-bg3d-scene-document";
 import { adaptStudioBg3dRuntimeToDocument, hydrateStudioBg3dDocumentToRuntime } from "./studio-bg3d-scene-runtime";
-import { commitStageHandProp, type StageHandPropRequest } from "./studio-stage-hand-prop";
+import { calculateStudioBg3dThreeReparentTransform } from "./studio-bg3d-three-hierarchy";
+import { commitStageHandProp, planStageHandProp, type StageHandPropRequest } from "./studio-stage-hand-prop";
 import { STUDIO_STAGE_MESHY_PROP_PACK } from "./studio-stage-mcp-prop-catalog";
 import { loadStageMesh } from "./studio-stage-actor.test-fixture";
 import { webtoonStageModel } from "./studio-stage-webtoon-scenes";
@@ -73,7 +74,11 @@ async function setup(assetId: string, profile: "desktop" | "mobile") {
   return { actor, prop, original, refs, host, request };
 }
 
-function inspect(root: Object3D, actor: BgCustomModelInstance, prop: BgCustomModelInstance, hand: string, isPhone: boolean) {
+function inspect(root: Object3D, actor: BgCustomModelInstance, attached: BgCustomModelInstance, hand: string, isPhone: boolean) {
+  expect(attached.parentId).toBe(actor.id);
+  expect(attached.handGrip?.side).toBe(hand);
+  const prop = calculateStudioBg3dThreeReparentTransform([actor, attached], attached.id, null);
+  if (!prop) throw new Error("손 소품의 공간 좌표가 없어요.");
   const copy = clone(root), group = new Group();
   group.rotation.set(...actor.rotation);
   group.position.fromArray(actor.position);
@@ -138,7 +143,7 @@ describe("한 손으로 소품 들기", () => {
         expect(models[0].pose?.joints).toHaveLength(19);
         expect(models[0].position).toEqual(actor.model.position);
         expect(models[0].rotation).toEqual(actor.model.rotation);
-        expect(models[1].scale[0] * prop.normalizationScale).toBeCloseTo(1);
+        expect(models[1].scale[0] * models[0].scale[0] * prop.normalizationScale).toBeCloseTo(1);
         expect(commitStageHandProp(host, command)).toBe(true);
         expect(host.commitImmediateHistoryTransition).toHaveBeenCalledOnce();
         expect(host.replaceCanonicalDocumentState).toHaveBeenCalledOnce();
@@ -159,6 +164,51 @@ describe("한 손으로 소품 들기", () => {
         inspect(actor.root, reopened.customModels[0], reopened.customModels[1], hand, assetId === phone);
       }
     }
+  });
+
+  it("소품을 들고 나란히 서서 손을 바꾼 뒤 분리하면 빈 팔의 원래 자세와 소품의 월드 위치를 보존한다", async () => {
+    const { actor, host, request } = await setup(phone, "mobile");
+    const key = createStudioBg3dThreePoseController(actor.root).joints.find(j => j.name.endsWith("LeftHandRing2"))?.key;
+    if (!key) throw new Error("왼손 약지를 찾을 수 없어요.");
+    const before = { jointKey: key, rotationOffset: [0, 0, Math.sin(0.16), Math.cos(0.16)] as const };
+    actor.model.pose = { enabled: true, weight: 1, joints: [before] };
+    expect(commitStageHandProp(host, request)).toBe(true);
+    const [posed, held] = host.physicsRuntimeSourceRef.current.customModels;
+    expect(held.handGrip).toEqual({ side: "left", before: [before] });
+    const moved = { ...posed, position: [0.5, 0, 0], rotation: [0, 0, 0] } satisfies BgCustomModelInstance;
+    host.physicsRuntimeSourceRef.current.customModels = [moved, held];
+    inspect(actor.root, moved, held, "left", true);
+    const right = { ...request, hand: "right" } as const;
+    expect(commitStageHandProp(host, right)).toBe(true);
+    const [switched, phoneRight] = host.physicsRuntimeSourceRef.current.customModels;
+    expect(switched.pose?.joints).toContainEqual(before);
+    inspect(actor.root, switched, phoneRight, "right", true);
+    const world = calculateStudioBg3dThreeReparentTransform([switched, phoneRight], phoneRight.id, null);
+    expect(commitStageHandProp(host, { ...request, release: true })).toBe(false);
+    expect(commitStageHandProp(host, { ...right, release: true })).toBe(true);
+    const [empty, free] = host.physicsRuntimeSourceRef.current.customModels;
+    expect(empty.pose).toEqual(actor.model.pose);
+    expect(free).toMatchObject({ ...world, parentId: null });
+    expect(free.handGrip).toBeUndefined();
+    expect(host.commitImmediateHistoryTransition).toHaveBeenCalledTimes(3);
+  });
+
+  it("한 손에 겹쳐 쥐지 않으며 두 손에는 서로 다른 소품을 들 수 있다", async () => {
+    const { actor, host, request } = await setup(phone, "desktop");
+    expect(commitStageHandProp(host, request)).toBe(true);
+    const item = STUDIO_STAGE_MESHY_PROP_PACK.find(entry => entry.id === cup);
+    if (!item) throw new Error("커피를 찾을 수 없어요.");
+    const coffee = await asset(item, "coffee");
+    host.modelRootCacheRef.current.set(studioBg3dModelCacheKey(coffee.model.modelId, "webgl"), coffee);
+    const next = { ...request, propId: coffee.model.id, propModelId: coffee.model.modelId, assetId: cup };
+    expect(planStageHandProp(host, next, coffee.model)).toBeNull();
+    const plan = planStageHandProp(host, { ...next, hand: "right" }, coffee.model);
+    if (!plan) throw new Error("오른손의 커피가 빠졌어요.");
+    const left = host.physicsRuntimeSourceRef.current.customModels[1];
+    inspect(actor.root, plan[0], left, "left", true);
+    inspect(actor.root, plan[0], plan[1], "right", false);
+    expect(host.commitImmediateHistoryTransition).toHaveBeenCalledOnce();
+    expect(host.physicsRuntimeSourceRef.current.customModels).toHaveLength(2);
   });
 
   it("대상이 바뀌거나 잠기거나 손가락을 쓸 수 없으면 원고와 이력을 그대로 둔다", async () => {

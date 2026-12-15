@@ -208,6 +208,22 @@ function measureContact(rig: Rig, arm: Arm, axes: Axes, center: Vector3, scale: 
   return limits;
 }
 
+/** 다른 손으로 옮길 때 빈 팔만 되돌린다. 외부 원고도 이 손의 관절 밖을 수정할 수 없다. */
+export function releaseStageArm(root: Object3D, actor: BgCustomModelInstance, grip: NonNullable<BgCustomModelInstance["handGrip"]>) {
+  try {
+    if (!rigs.has(root)) rigs.set(root, readCharacter(root));
+    const keys = rigs.get(root)?.[grip.side]?.keys;
+    if (!keys || !grip.before.every(j => keys.has(j.jointKey))) return null;
+    const kept = actor.pose?.joints.filter(j => !keys.has(j.jointKey)) ?? [];
+    const joints = [...kept, ...grip.before];
+    if (!joints.length) return { ...actor, pose: undefined };
+    const pose = normalizeStudioBg3dPoseLayer({ enabled: true, weight: 1, joints });
+    return pose?.joints.length === joints.length ? { ...actor, pose } : null;
+  } catch {
+    return null;
+  }
+}
+
 /** 피벗이 바닥인 카탈로그 소품을 선택한 손에 맞춘다. 캐시와 원고의 원본은 변경하지 않는다. */
 export function planStageHandPropPose(
   root: Object3D, actor: BgCustomModelInstance, prop: BgCustomModelInstance, kind: Kind, side: Side, propNormalization = 1,
@@ -255,7 +271,10 @@ export function planStageHandPropPose(
     const angles = new Euler().setFromQuaternion(tilt);
     const position = wrist.add(expand(center, axes)).multiplyScalar(actorScale).applyQuaternion(yaw)
       .add(new Vector3(...actor.position)).addScaledVector(up.clone().applyQuaternion(tilt), -propScale * (phone ? 0.058 : 0.078));
-    const next = { ...prop, position: position.toArray(), rotation: [angles.x, angles.y, angles.z] } satisfies BgCustomModelInstance;
+    const before = actor.pose?.joints.filter(j => arm.keys.has(j.jointKey)) ?? [];
+    const next = {
+      ...prop, position: position.toArray(), rotation: [angles.x, angles.y, angles.z], handGrip: { side, before },
+    } satisfies BgCustomModelInstance;
     // 같은 회전이라도 쿼터니언 부호가 다르면 저장 시 손실로 판정되어 인물이 빠질 수 있다.
     const canonical = normalizeStudioBg3dPoseLayer(pose);
     if (!canonical || canonical.joints.length !== pose.joints.length

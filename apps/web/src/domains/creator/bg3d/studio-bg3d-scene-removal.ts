@@ -132,6 +132,7 @@ function patchRuntimeEntity<T extends BgPrimitive | BgCustomModelInstance>(
   if (!transform) return entity;
   return {
     ...entity,
+    ...("handGrip" in entity ? { handGrip: undefined } : {}),
     parentId: null,
     position: [...transform.position],
     rotation: [...transform.rotation],
@@ -147,6 +148,7 @@ function patchDocumentNode(
   if (!transform) return node;
   return {
     ...node,
+    ...(node.kind === "model" && node.handGrip ? { handGrip: undefined } : {}),
     parentId: null,
     transform: {
       position: [...transform.position],

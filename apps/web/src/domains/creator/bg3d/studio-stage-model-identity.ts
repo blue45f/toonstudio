@@ -13,6 +13,13 @@ interface CatalogIdentity {
   readonly meshyAssetId?: string;
 }
 
+const characters = new Set(WEBTOON_STAGE_CAST.flatMap(name =>
+  (["desktop", "mobile"] as const).map(profile => "sha256:" + webtoonStageModel(name, profile).sha256)));
+
+export function supportsStageHandGrip(hash: string | null | undefined) {
+  return !!hash && characters.has(hash);
+}
+
 const byName = new Map<string, CatalogIdentity | null>();
 const byHash = new Map<string, CatalogIdentity | null>();
 const environmentName = /tripo-stage-|room|교실|카페|안뜰|편의점|지하철|사무실|배경|바닥|벽|정류장|가판대|자판기|bus[ -]stop|rose stall|vending machine/iu;
@@ -56,7 +63,8 @@ export function createStageModelResolver(host: Pick<StudioUnifiedStageHostLike,
   return (model: StageModel) => {
     const key = model.modelId?.trim() ?? "";
     const row = library.get(key);
-    const hash = row?.contentHash?.trim().toLowerCase().replace(/^sha256:/u, "");
+    const attachment = host.attachmentByStorageModelIdRef?.current.get(key);
+    const hash = (row?.contentHash ?? attachment?.hash)?.trim().toLowerCase().replace(/^sha256:/u, "");
     const verified = hash ? byHash.get(hash) : undefined;
     const names = [key, row?.name, model.name];
     const matches = names.map((name) => byName.get(canonicalName(name)));
@@ -78,7 +86,6 @@ export function createStageModelResolver(host: Pick<StudioUnifiedStageHostLike,
     // 보관함이 열리기 전이나 임시 저장 중에도 장면에는 검증된 첨부가 있다.
     // 미확인(undefined)은 현재 저장소에서만 쓰고, 충돌(null)은 저장소 ID로도 연결하지 않는다.
     const stored = hash && /^[a-f0-9]{64}$/u.test(hash) ? `sha256:${hash}` : undefined;
-    const attachment = host.attachmentByStorageModelIdRef?.current.get(key);
     const sourceConflict = row === null || (row?.contentHash != null && !stored)
       || (attachment && (!/^sha256:[a-f0-9]{64}$/u.test(attachment.hash) || (stored && stored !== attachment.hash)));
     const contentHash = sourceConflict ? null : attachment?.hash ?? stored;

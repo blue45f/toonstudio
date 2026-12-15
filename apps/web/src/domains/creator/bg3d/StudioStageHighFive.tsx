@@ -35,8 +35,12 @@ export function StudioStageHighFive({ h, pair, disabled }: Props) {
   const [a, b] = pair?.cast.pair ?? [];
   if (!h.commitStageHighFive || !pair?.keys || !a?.model?.modelId || !b?.model?.modelId) return null;
   const pending = [a, b].find(actor => !ready(actor));
-  const blocked = disabled || Boolean(pending);
-  const reason = !pending ? null : pending.status === "loading"
+  const holding = (h.getCustomModels?.() ?? h.physicsRuntimeSourceRef?.current?.customModels ?? h.customModels ?? [])
+    .some(model => model.handGrip && model.parentId && (model.parentId === a.model?.id || model.parentId === b.model?.id));
+  const blocked = disabled || Boolean(pending) || holding;
+  const reason = holding
+    ? bt("두 팔의 자세가 바뀌어요. 먼저 손에서 소품을 분리해 주세요.", "Both arms will move. Detach held items first.")
+    : !pending ? null : pending.status === "loading"
     ? bt("인물을 불러오는 중이에요.", "Loading characters…")
     : pending.locked && pending.status === "ready"
       ? bt("먼저 두 인물의 잠금을 풀어 주세요.", "Unlock both characters first.")

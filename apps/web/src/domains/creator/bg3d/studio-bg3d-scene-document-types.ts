@@ -583,9 +583,16 @@ export interface StudioBg3dPrimitiveNode extends StudioBg3dSceneNodeBase {
   readonly texturePaint?: StudioBg3dTexturePaint;
 }
 
+/** 부모 인물의 어느 손에 들었는지와 놓을 때 복원할 팔·손 관절만 기록한다. */
+export interface StudioBg3dHandGrip {
+  readonly side: "left" | "right";
+  readonly before: readonly StudioBg3dJointPoseOverride[];
+}
+
 export interface StudioBg3dModelNode extends StudioBg3dSceneNodeBase {
   readonly kind: "model";
   readonly attachmentId: string;
+  readonly handGrip?: StudioBg3dHandGrip;
   readonly skpInteractions?: StudioBg3dSkpInteractionState;
   readonly materialOverride?: StudioBg3dMaterialOverride;
   /**
