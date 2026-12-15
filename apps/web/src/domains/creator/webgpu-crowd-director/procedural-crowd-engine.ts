@@ -15,7 +15,6 @@ import {
   CROWD_MIN_COUNT,
   clampNumber,
   getCrowdPresetById,
-  mixOklch,
   type CrowdAgentInstance,
   type CrowdDrawCallMetrics,
   type CrowdFacingDirection,
@@ -84,6 +83,39 @@ const DEFAULT_MAX_ATMOSPHERIC_FADE = 0.78;
 const FOCAL_LENGTH_WIDTH_RATIO = 0.82;
 const SUBMESHES_PER_NAIVE_CHARACTER = 3;
 const ESTIMATED_MINUTES_PER_EXTRA_INK = 1.15;
+
+let scratchCellHead = new Int32Array(0);
+let scratchNextNode = new Int32Array(0);
+let scratchPlacedX = new Float32Array(0);
+let scratchPlacedZ = new Float32Array(0);
+let scratchOrder = new Int32Array(0);
+
+function ensureScratchBuffers(gridCount: number, count: number): {
+  cellHead: Int32Array;
+  nextNode: Int32Array;
+  placedX: Float32Array;
+  placedZ: Float32Array;
+  order: Int32Array;
+} {
+  if (scratchCellHead.length < gridCount) {
+    scratchCellHead = new Int32Array(gridCount);
+  }
+  if (scratchNextNode.length < count) {
+    scratchNextNode = new Int32Array(count);
+    scratchPlacedX = new Float32Array(count);
+    scratchPlacedZ = new Float32Array(count);
+    scratchOrder = new Int32Array(count);
+  }
+  scratchCellHead.fill(-1, 0, gridCount);
+  scratchNextNode.fill(-1, 0, count);
+  return {
+    cellHead: scratchCellHead,
+    nextNode: scratchNextNode,
+    placedX: scratchPlacedX,
+    placedZ: scratchPlacedZ,
+    order: scratchOrder,
+  };
+}
 
 function nowMs(): number {
   return typeof performance !== "undefined" ? performance.now() : Date.now();
@@ -219,21 +251,16 @@ function samplePerspectivePoissonPositions(
 
   // 빈 테두리 한 칸을 두어 가장자리에서도 같은 3×3 이웃을 검사한다.
   const gridStride = gridCols + 2;
-  const cellHead = new Int32Array(gridStride * (gridRows + 2));
-  cellHead.fill(-1);
-  const nextNode = new Int32Array(count);
-  nextNode.fill(-1);
-  const placedX = new Float32Array(count);
-  const placedZ = new Float32Array(count);
+  const gridCells = gridStride * (gridRows + 2);
+  const scratch = ensureScratchBuffers(gridCells, count);
+  const { cellHead, nextNode, placedX, placedZ } = scratch;
   let placed = 0;
 
   const invCellSize = 1 / cellSize;
   const rowsFormation = Math.max(5, Math.round(Math.sqrt(count * 1.35)));
   const colsFormation = Math.max(4, Math.ceil(count / rowsFormation));
   const stadiumTiers = Math.max(6, Math.min(Math.floor(depthSpan / (minSpacingM * 1.15)), Math.round(Math.sqrt(count * 0.85))));
-
-  let candX = 0;
-  let candZ = 0;
+  const layout = preset.layout;
 
   const tryPlacePoint = (wx: number, wz: number): boolean => {
     const gx = Math.floor((wx - minWorldX) * invCellSize);
@@ -241,7 +268,8 @@ function samplePerspectivePoissonPositions(
     if (gx < 0 || gx >= gridCols || gz < 0 || gz >= gridRows) return false;
 
     const cellIdx = (gz + 1) * gridStride + gx + 1;
-    for (let row = cellIdx - gridStride; row <= cellIdx + gridStride; row += gridStride) {
+    const rowEnd = cellIdx + gridStride;
+    for (let row = cellIdx - gridStride; row <= rowEnd; row += gridStride) {
       for (let cell = row - 1; cell <= row + 1; cell += 1) {
         let idx = cellHead[cell] ?? -1;
         while (idx !== -1) {
@@ -264,65 +292,65 @@ function samplePerspectivePoissonPositions(
     return true;
   };
 
-  const pickCandidate = (indexHint: number): void => {
-    if (preset.layout === "formation-ranks") {
-      const row = Math.floor(indexHint / colsFormation) % rowsFormation;
-      const col = indexHint % colsFormation;
-      const rawT = (row + 0.35 + (rng() - 0.5) * 0.24) / rowsFormation;
-      const depthT = clampNumber(Math.sqrt(clampNumber(rawT, 0.001, 1)), 0.02, 0.99);
-      candZ = nearM + depthT * depthSpan;
-      const minX = -leftSlope * candZ;
-      const maxX = rightSlope * candZ;
-      const colFrac = (col + 0.5 + (rng() - 0.5) * 0.22) / colsFormation;
-      candX = minX + colFrac * (maxX - minX);
-      return;
-    }
-
-    if (preset.layout === "tiered-stadium") {
-      const tier = Math.min(stadiumTiers - 1, Math.floor(Math.sqrt(rng()) * stadiumTiers));
-      const depthT = clampNumber((tier + 0.2 + rng() * 0.55) / stadiumTiers, 0.02, 0.992);
-      candZ = nearM + depthT * depthSpan;
-      const minX = -leftSlope * candZ;
-      const maxX = rightSlope * candZ;
-      candX = minX + rng() * (maxX - minX);
-      return;
-    }
-
-    const depthT = clampNumber(Math.sqrt(rng()) * 0.96 + 0.02, 0.015, 0.995);
-    candZ = nearM + depthT * depthSpan;
-    const minX = -leftSlope * candZ;
-    const maxX = rightSlope * candZ;
-    let u = rng();
-
-    if (preset.layout === "narrow-alley") {
-      u = 0.12 + 0.76 * (0.5 * (u + rng()));
-    } else if (preset.layout === "terrace-tables") {
-      u = u < 0.58 ? 0.08 + rng() * 0.44 : 0.58 + rng() * 0.36;
-    } else if (preset.layout === "crosswalk-lanes") {
-      const band = Math.floor(rng() * 5);
-      u = clampNumber((band + 0.1 + rng() * 0.8) / 5, 0.02, 0.98);
-    } else if (preset.layout === "corridor-clusters") {
-      const groupCenter = 0.12 + 0.76 * ((indexHint * 0.381966) % 1);
-      u = clampNumber(groupCenter + (rng() - 0.5) * 0.28, 0.03, 0.97);
-    }
-
-    candX = minX + u * (maxX - minX);
-  };
-
-  // 1차 고속 다트 스로잉(제로 튜플 할당)
+  // 1차 고속 다트 스로잉(제로 튜플 할당 · 컨텍스트 박스 제거)
   const maxAttemptsPerAgent = 12;
   for (let i = 0; i < count; i += 1) {
     let accepted = false;
     for (let attempt = 0; attempt < maxAttemptsPerAgent; attempt += 1) {
-      pickCandidate(i + attempt * 7);
-      if (tryPlacePoint(candX, candZ)) {
+      const indexHint = i + attempt * 7;
+      let wx: number;
+      let wz: number;
+      if (layout === "formation-ranks") {
+        const row = Math.floor(indexHint / colsFormation) % rowsFormation;
+        const col = indexHint % colsFormation;
+        const rawT = (row + 0.35 + (rng() - 0.5) * 0.24) / rowsFormation;
+        const clampedRawT = rawT < 0.001 ? 0.001 : rawT > 1 ? 1 : rawT;
+        const rawDepthT = Math.sqrt(clampedRawT);
+        const depthT = rawDepthT < 0.02 ? 0.02 : rawDepthT > 0.99 ? 0.99 : rawDepthT;
+        wz = nearM + depthT * depthSpan;
+        const minX = -leftSlope * wz;
+        const maxX = rightSlope * wz;
+        const colFrac = (col + 0.5 + (rng() - 0.5) * 0.22) / colsFormation;
+        wx = minX + colFrac * (maxX - minX);
+      } else if (layout === "tiered-stadium") {
+        const tier = Math.min(stadiumTiers - 1, Math.floor(Math.sqrt(rng()) * stadiumTiers));
+        const rawDepthT = (tier + 0.2 + rng() * 0.55) / stadiumTiers;
+        const depthT = rawDepthT < 0.02 ? 0.02 : rawDepthT > 0.992 ? 0.992 : rawDepthT;
+        wz = nearM + depthT * depthSpan;
+        const minX = -leftSlope * wz;
+        const maxX = rightSlope * wz;
+        wx = minX + rng() * (maxX - minX);
+      } else {
+        const rawDepthT = Math.sqrt(rng()) * 0.96 + 0.02;
+        const depthT = rawDepthT < 0.015 ? 0.015 : rawDepthT > 0.995 ? 0.995 : rawDepthT;
+        wz = nearM + depthT * depthSpan;
+        const minX = -leftSlope * wz;
+        const maxX = rightSlope * wz;
+        let u = rng();
+        if (layout === "narrow-alley") {
+          u = 0.12 + 0.76 * (0.5 * (u + rng()));
+        } else if (layout === "terrace-tables") {
+          u = u < 0.58 ? 0.08 + rng() * 0.44 : 0.58 + rng() * 0.36;
+        } else if (layout === "crosswalk-lanes") {
+          const band = Math.floor(rng() * 5);
+          const rawU = (band + 0.1 + rng() * 0.8) / 5;
+          u = rawU < 0.02 ? 0.02 : rawU > 0.98 ? 0.98 : rawU;
+        } else if (layout === "corridor-clusters") {
+          const groupCenter = 0.12 + 0.76 * ((indexHint * 0.381966) % 1);
+          const rawU = groupCenter + (rng() - 0.5) * 0.28;
+          u = rawU < 0.03 ? 0.03 : rawU > 0.97 ? 0.97 : rawU;
+        }
+        wx = minX + u * (maxX - minX);
+      }
+      if (tryPlacePoint(wx, wz)) {
         accepted = true;
         break;
       }
     }
     if (!accepted) {
       for (let retry = 0; retry < 10; retry += 1) {
-        const depthT = clampNumber(Math.sqrt(rng()), 0.02, 0.995);
+        const rawDepthT = Math.sqrt(rng());
+        const depthT = rawDepthT < 0.02 ? 0.02 : rawDepthT > 0.995 ? 0.995 : rawDepthT;
         const wz = nearM + depthT * depthSpan;
         const minX = -leftSlope * wz;
         const maxX = rightSlope * wz;
@@ -387,15 +415,15 @@ function samplePerspectivePoissonPositions(
 
 function sortIndicesByDepthDesc(
   order: Int32Array,
+  count: number,
   worldZ: Float32Array,
   worldX: Float32Array,
 ): void {
-  const n = order.length;
-  if (n <= 1) return;
+  if (count <= 1) return;
   const stack = new Int32Array(64);
   let sp = 0;
   stack[sp++] = 0;
-  stack[sp++] = n - 1;
+  stack[sp++] = count - 1;
 
   while (sp > 0) {
     const hi = stack[--sp] ?? 0;
@@ -512,15 +540,26 @@ export function generateProceduralCrowd(options: CrowdGenerationOptions = {}): C
     c: preset.inkNearOklch.c * 0.85,
     h: preset.inkNearOklch.h,
   };
+  const fillFrom = preset.inkNearOklch;
+  const hazeTo = preset.hazeFarOklch;
+  const fillNeutral = fillFrom.c < 0.005;
+  const fillDh = fillNeutral ? 0 : ((hazeTo.h - fillFrom.h + 540) % 360) - 180;
+  const fillDl = hazeTo.l - fillFrom.l;
+  const fillDc = hazeTo.c - fillFrom.c;
+  const strokeNeutral = strokeInkBase.c < 0.005;
+  const strokeDh = strokeNeutral ? 0 : ((hazeTo.h - strokeInkBase.h + 540) % 360) - 180;
+  const strokeDl = hazeTo.l - strokeInkBase.l;
+  const strokeDc = hazeTo.c - strokeInkBase.c;
 
-  // 원경 → 근경(worldZ 내림차순) 정렬용 인덱스 배열
-  const order = new Int32Array(ground.placedCount);
-  for (let i = 0; i < ground.placedCount; i += 1) {
+  // 원경 → 근경(worldZ 내림차순) 정렬용 풀링 인덱스 배열
+  const placedCount = ground.placedCount;
+  const order = scratchOrder;
+  for (let i = 0; i < placedCount; i += 1) {
     order[i] = i;
   }
-  sortIndicesByDepthDesc(order, ground.worldZ, ground.worldX);
+  sortIndicesByDepthDesc(order, placedCount, ground.worldZ, ground.worldX);
 
-  const agents: CrowdAgentInstance[] = new Array(ground.placedCount);
+  const agents: CrowdAgentInstance[] = new Array(placedCount);
   let lodNear = 0;
   let lodMid = 0;
   let lodFar = 0;
@@ -601,8 +640,23 @@ export function generateProceduralCrowd(options: CrowdGenerationOptions = {}): C
 
     const propVariant = (srcIdx % 3) as 0 | 1 | 2;
     const stridePhase = rng();
-    const fillOklch = mixOklch(preset.inkNearOklch, preset.hazeFarOklch, atmosphericFade);
-    const strokeOklch = mixOklch(strokeInkBase, preset.hazeFarOklch, atmosphericFade * 0.82);
+    const fillK = atmosphericFade < 0 ? 0 : atmosphericFade > 1 ? 1 : atmosphericFade;
+    const rawFillL = fillFrom.l + fillDl * fillK;
+    const rawFillC = fillFrom.c + fillDc * fillK;
+    const fillOklch = {
+      l: rawFillL < 0 ? 0 : rawFillL > 1 ? 1 : rawFillL,
+      c: rawFillC < 0 ? 0 : rawFillC > 0.4 ? 0.4 : rawFillC,
+      h: fillNeutral ? hazeTo.h : (((fillFrom.h + fillDh * fillK) % 360) + 360) % 360,
+    };
+    const strokeT = atmosphericFade * 0.82;
+    const strokeK = strokeT < 0 ? 0 : strokeT > 1 ? 1 : strokeT;
+    const rawStrokeL = strokeInkBase.l + strokeDl * strokeK;
+    const rawStrokeC = strokeInkBase.c + strokeDc * strokeK;
+    const strokeOklch = {
+      l: rawStrokeL < 0 ? 0 : rawStrokeL > 1 ? 1 : rawStrokeL,
+      c: rawStrokeC < 0 ? 0 : rawStrokeC > 0.4 ? 0.4 : rawStrokeC,
+      h: strokeNeutral ? hazeTo.h : (((strokeInkBase.h + strokeDh * strokeK) % 360) + 360) % 360,
+    };
 
     agents[outIdx] = {
       id: outIdx,

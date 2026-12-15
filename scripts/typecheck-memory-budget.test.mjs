@@ -379,3 +379,18 @@ test("로컬 호스트 메모리 계층(local-24g/local-32g/local-48g+)은 과�
     });
   }
 });
+
+test("분산 --runner-shard 모드는 러너별 여유 메모리 편차와 무관하게 동일한 maxBytes 분할 예산을 유지한다", () => {
+  const runnerInputs = [
+    { totalMemoryBytes: 15701 * MiB, freeMemoryBytes: 13855 * MiB, processAvailableBytes: 13855 * MiB },
+    { totalMemoryBytes: 15983 * MiB, freeMemoryBytes: 14276 * MiB, processAvailableBytes: 14276 * MiB },
+    { totalMemoryBytes: 15983 * MiB, freeMemoryBytes: 15100 * MiB, processAvailableBytes: 15100 * MiB },
+  ];
+  for (let idx = 0; idx < runnerInputs.length; idx += 1) {
+    const result = resolveRuntimeExecutionBudget(
+      { ...smallShards, runnerShard: { index: idx + 1, count: 12 } },
+      { env: coreEnv, isCi: true, processLimitBytes: Number((1n << 64n) - 1n), ...runnerInputs[idx] },
+    );
+    assert.equal(result.maxBytes, 3 * MiB, `러너 ${idx + 1}의 분할 크기가 달라지면 병합 메타데이터가 어긋납니다.`);
+  }
+});

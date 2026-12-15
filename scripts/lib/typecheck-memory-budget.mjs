@@ -290,12 +290,20 @@ function resolveCoreMemoryBudget(options, env, memory) {
   };
   // 실제 용량의 80%까지 쓰되 V8 외 메모리와 OS에 2GiB를 남긴다.
   // 12GiB는 기본 타입 검사에서도 12MiB 이상의 샤드를 허용하는 힙 하한이다.
+  const runnerShardMode = Boolean(options.runnerShard);
   const measuredLimitMb = measured
     ? Math.min(maxHeapMb, capacity * FREE_MEMORY_HEADROOM_RATIO / MIB, (freeBytes - 2 * GIB) / MIB)
     : 0;
   const measuredHeapMb = Math.floor(measuredLimitMb / 64) * 64;
   if (measuredHeapMb >= 12288) {
-    return { ...options, heapMb: measuredHeapMb, maxBytes, coreMemory, tuningTier: "core-high-memory" };
+    // 분산 러너 샤드(1/N..N/N)는 호스트별 여유 메모리 차이로 maxBytes가 달라지면 totalGroups가 어긋난다.
+    return {
+      ...options,
+      heapMb: measuredHeapMb,
+      maxBytes: runnerShardMode ? options.maxBytes : maxBytes,
+      coreMemory,
+      tuningTier: "core-high-memory",
+    };
   }
 
   // 기존 CI의 NODE_OPTIONS 확장(호스트의 72%)은 실제 cgroup과 가용량 안에서만 유지한다.
@@ -306,8 +314,8 @@ function resolveCoreMemoryBudget(options, env, memory) {
   // Keep the narrow shards below 12 GiB without discarding measured, reserved heap headroom.
   const heapMb = Math.max(Math.min(standardHeapMb, safeHeapMb), measuredHeapMb);
   // 12GiB 바로 아래 한 64MiB 구간만 기본 12MiB 샤드의 절반인 6MiB까지 승격한다.
-  // 힙·OS 여유와 더 낮은 메모리 구간은 유지하고, 기존 명시 예산은 줄이지 않는다.
-  const boundaryMaxBytes = measuredHeapMb === 12288 - 64
+  // 단, 분산 러너 샤드 모드에서는 모든 샤드가 동일한 분할 크기(options.maxBytes)를 유지해야 병합이 깨지지 않는다.
+  const boundaryMaxBytes = !runnerShardMode && measuredHeapMb === 12288 - 64
     ? Math.min(maxBytes, 6 * MIB)
     : options.maxBytes;
   return { ...options, heapMb, maxBytes: Math.max(options.maxBytes, boundaryMaxBytes), coreMemory, tuningTier: "core-standard" };
@@ -371,7 +379,7 @@ export function resolveRuntimeExecutionBudget(options, runtime) {
       effective = {
         ...effective,
         heapMb: freeGuard.heapMb,
-        maxBytes: freeGuard.maxBytes,
+        maxBytes: effective.runnerShard ? effective.maxBytes : freeGuard.maxBytes,
         tuningTier: `${options.tuningTier ?? "adaptive"}+free-clamped`,
         memoryGuard: {
           clamped: true,
@@ -410,8 +418,8 @@ export function resolveRuntimeExecutionBudget(options, runtime) {
     Math.min(nodeOptionsHeapMb, safeHostHeapMb, freeCeilingMb),
   );
   if (heapMb <= effective.heapMb) return effective;
-  // CLI·환경 설정과 auto-tune으로 확정한 명시 예산은 힙을 키워도 다시 올리지 않는다.
-  const maxBytes = effective.explicitMaxBytes
+  // CLI·환경 설정과 auto-tune·분산 러너 샤드에서 확정한 명시 분할 예산은 힙을 키워도 다시 올리지 않는다.
+  const maxBytes = effective.explicitMaxBytes || effective.runnerShard
     ? effective.maxBytes
     : heapMb >= 16384
       ? Math.max(effective.maxBytes, 32 * MIB)
