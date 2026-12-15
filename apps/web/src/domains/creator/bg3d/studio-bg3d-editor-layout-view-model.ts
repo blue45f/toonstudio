@@ -7,6 +7,7 @@ import { readStudioBg3dEditorBindings } from "./studio-bg3d-editor-bindings";
 import * as R from "./studio-bg3d-editor-runtime-bindings";
 import type { BgCustomModelInstance, BgPrimitive, StudioBg3dLayerListItem, StudioToolHintSpec } from "./studio-bg3d-editor-runtime-bindings";
 import { shouldRenderStudioBg3dPrimitiveEditLineArtIndividually } from "./studio-bg3d-primitive-edit-material-runtime";
+import { stageSelectionIssue } from "./studio-stage-selection";
 import { resolveStudioBg3dFocusSelection } from "./studio-bg3d-camera-selection";
 import { isStudioBg3dTagHidden, projectStudioBg3dTagVisibility, readStudioBg3dHiddenTagSet } from "./studio-bg3d-hierarchy";
 import { resolveStudioBg3dStableEntityLabels } from "./studio-bg3d-instance-naming";
@@ -498,7 +499,8 @@ export function bindStudioBg3dEditorLayoutViewModel(h: Record<string, any>) {
     selectedGenericModelManifest,
     selectedGenericModelProxies,
     effectiveGenericModelProxyId,
-    selectedIsLocked,
+    selectedIsLocked: selectedIsLocked || (selectedIds.size > 1
+      && stageSelectionIssue(layerListItems, selectedIds, effectivelyVisibleLayerIds) !== null),
     selectedEntities,
     canGroundSelection,
     selectedPlaceableModels,

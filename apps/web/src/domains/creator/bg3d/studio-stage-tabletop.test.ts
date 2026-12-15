@@ -1,0 +1,228 @@
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { Box3, BoxGeometry, Group, Mesh, Raycaster, Vector3, type Object3D } from "three";
+import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
+import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { describe, expect, it, vi } from "vitest";
+
+import { createBgCustomModelInstance } from "../studio-background-3d-model";
+import { createStudioBg3dHistorySnapshot } from "./studio-bg3d-editor-derivations";
+import {
+  commitStudioBg3dHistoryTransition, resetStudioBg3dCommandHistory, stepStudioBg3dCommandHistory,
+  type StudioBg3dHistoryCommandRefs,
+} from "./studio-bg3d-history-command-adapter";
+import { placeStudioBg3dImportedModel } from "./studio-bg3d-import-placement";
+import { STUDIO_BG3D_REVIEWED_PROPS, STUDIO_BG3D_REVIEWED_PROPS_MOBILE } from "./studio-bg3d-reviewed-prop-catalog";
+import { DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT } from "./studio-bg3d-scene-document";
+import { commitStudioBg3dModelImport } from "./studio-bg3d-stage-import";
+import { importStageActors } from "./studio-stage-actor-spawner";
+import { STUDIO_STAGE_MESHY_PROP_PACK } from "./studio-stage-mcp-prop-catalog";
+import { isStageWearableProp, stageTabletop, tabletopChoices } from "./studio-stage-tabletop";
+import { planStageTabletop, selectedTabletop, type StageTabletopHost } from "./studio-stage-tabletop-scene";
+import { webtoonStageModel } from "./studio-stage-webtoon-scenes";
+
+const publicDir = join(dirname(fileURLToPath(import.meta.url)), "../../../../public");
+const cup = "meshy-prop-iced-coffee-cup";
+const fetchAsset: typeof fetch = async url => new Response(Uint8Array.from(readFileSync(join(publicDir, String(url)))));
+
+function prop(id: string) {
+  const entry = STUDIO_STAGE_MESHY_PROP_PACK.find(item => item.id === "meshy-prop-" + id);
+  if (!entry) throw new Error("소품을 확인하세요. " + id);
+  return entry;
+}
+
+function hostFor(hash: string, table: Object3D) {
+  const desk = createBgCustomModelInstance("storage-desk", 0);
+  return {
+    importMarketplaceModelFiles: vi.fn<NonNullable<StageTabletopHost["importMarketplaceModelFiles"]>>(),
+    customModels: [desk],
+    selectedIds: new Set([desk.id]),
+    attachmentByStorageModelIdRef: { current: new Map([[desk.modelId, { hash }]]) },
+    primitiveObjectsRef: { current: new Map([[desk.id, table]]) },
+  };
+}
+
+function plan(h: StageTabletopHost, id = cup) {
+  const result = planStageTabletop(h, id);
+  if (typeof result === "string" || !result.spec.positionOffset) throw new Error("배치할 수 없어요. " + String(result));
+  return { ...result, position: new Vector3(...result.spec.positionOffset) };
+}
+
+// 실제 정점·면과 변환을 읽고 이미지 참조만 테스트 메모리에서 지운다.
+async function readModel(url: string) {
+  const bytes = readFileSync(join(publicDir, url));
+  const length = bytes.readUInt32LE(12);
+  const data = JSON.parse(bytes.toString("utf8", 20, 20 + length)) as { materials?: unknown[] };
+  data.materials = data.materials?.map(() => ({}));
+  const encoded = JSON.stringify(data);
+  expect(Buffer.byteLength(encoded)).toBeLessThanOrEqual(length);
+  bytes.fill(32, 20, 20 + length);
+  bytes.write(encoded, 20);
+  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+  return (await loader.parseAsync(Uint8Array.from(bytes).buffer, "")).scene;
+}
+
+const tables = [
+  ...[webtoonStageModel("linden-tea", "desktop"), webtoonStageModel("linden-tea", "mobile"),
+    prop("korean-school-desk"), prop("cafe-bistro-table"), prop("korean-pocha-table"), prop("convenience-counter")]
+    .map(entry => ({ hash: "sha256:" + entry.sha256, url: entry.assetUrl })),
+  ...[...STUDIO_BG3D_REVIEWED_PROPS, ...STUDIO_BG3D_REVIEWED_PROPS_MOBILE]
+    .filter(entry => entry.fileName.startsWith("study-desk-")).map(entry => ({ hash: entry.sha256, url: entry.url })),
+];
+
+describe("상판에 소품 놓기", () => {
+  it.each(tables)("실제 상판과 소품의 바닥 중심과 네 귀가 2mm 안에 맞는다 · $url", async ({ hash, url }) => {
+    const surface = stageTabletop(hash);
+    if (!surface) throw new Error("상판 실측값이 없습니다.");
+    const table = await readModel(url);
+    const height = new Box3().setFromObject(table, true).getSize(new Vector3()).y;
+    const parent = new Group();
+    parent.position.set(1.56, 0.19, -2.8);
+    parent.rotation.y = 0.71;
+    parent.scale.setScalar(1.25);
+    parent.add(table);
+    table.scale.setScalar(surface.size[1] / height);
+    const host = hostFor(hash, table);
+    const choices = tabletopChoices(surface);
+    expect(choices.length).toBeGreaterThan(1);
+    for (const { entry, size } of choices) {
+      const { position, spec } = plan(host, entry.id);
+      expect(spec.rotationYRadians).toBeCloseTo(parent.rotation.y);
+      expect(spec.entry.furnitureHeightMeters).toBeCloseTo(size[1] * 1.25);
+      const axis = new Vector3(0, 1, 0);
+      for (const [u, v] of [[0, 0], [-1, -1], [-1, 1], [1, -1], [1, 1]]) {
+        const probe = new Vector3(u * size[0] / 2, 0, v * size[2] / 2)
+          .multiplyScalar(1.25).applyAxisAngle(axis, parent.rotation.y).add(position);
+        const ray = new Raycaster(probe.clone().add(axis), new Vector3(0, -1, 0));
+        const [hit] = ray.intersectObject(table);
+        expect(hit, entry.id).toBeDefined();
+        expect(Math.abs(hit.point.y - probe.y), entry.id).toBeLessThan(0.002);
+      }
+    }
+  });
+
+  it("방 전체가 한 메시여도 실제 벽이 상판에 닿을 때만 막는다", () => {
+    const table = new Mesh(new BoxGeometry(1.107, 0.72, 0.972));
+    const h = hostFor("sha256:" + prop("korean-pocha-table").sha256, table);
+    const initial = plan(h);
+    expect(selectedTabletop({ ...h, effectivelyVisibleLayerIds: new Set() })).toBeNull();
+    expect(planStageTabletop({ ...h, frozenCut: true }, cup)).toBe("unavailable");
+    expect(planStageTabletop({ ...h, placementSession: { phase: "preview" } }, cup)).toBe("unavailable");
+    const room = new Mesh(new BoxGeometry(5, 4, 5));
+    const roomModel = createBgCustomModelInstance("room", 1);
+    h.primitiveObjectsRef.current.set(roomModel.id, room);
+    h.customModels.push(roomModel);
+    expect(plan(h).key).toBe(initial.key);
+    // 벽이 상판의 반만 가리면 컵 전체가 그 앞에 남는 빈자리를 골라야 한다.
+    room.position.z = 2.5;
+    expect(plan(h).position.z).toBeLessThan(-0.05);
+    // 같은 메시의 천장이 상판 바로 위를 모두 덮으면 빈자리가 없다.
+    room.position.set(0, -1.55, 0);
+    expect(planStageTabletop(h, cup)).toBe("full");
+  });
+
+  it("다른 소품과 겹치지 않는 자리를 다시 찾고, 여유가 없을 때와 기울어진 상판은 막는다", () => {
+    const table = new Mesh(new BoxGeometry(1.107, 0.72, 0.972));
+    table.rotation.y = Math.PI / 4;
+    table.scale.set(1.2, 1.3, 1.1);
+    const h = hostFor("sha256:" + prop("korean-pocha-table").sha256, table);
+    const first = plan(h);
+    const neighbor = new Mesh(new BoxGeometry(0.1, 0.2, 0.1));
+    neighbor.position.copy(first.position);
+    neighbor.rotation.y = table.rotation.y;
+    h.primitiveObjectsRef.current.set("neighbor", neighbor);
+    const next = plan({ ...h, primitives: [{ id: "neighbor" }] });
+    expect(first.position.distanceTo(next.position)).toBeGreaterThan(0.105);
+    expect(first.position.y).toBeCloseTo(0.36 * 1.3);
+    expect(next.spec.entry.furnitureHeightMeters).toBeCloseTo(0.22);
+    neighbor.scale.setScalar(20);
+    expect(planStageTabletop({ ...h, primitives: [{ id: "neighbor" }] }, cup)).toBe("full");
+    neighbor.visible = false;
+    expect(plan({ ...h, primitives: [{ id: "neighbor" }] }).key).toBe(first.key);
+    table.rotation.x = 0.35;
+    expect(planStageTabletop(h, cup)).toBe("tilted");
+  });
+
+  it("바닥과 상판 소품은 인물 착용 목록에서 빼고, 이름·해시 충돌과 숨김·잠금은 거부한다", () => {
+    expect(tables).toHaveLength(8);
+    expect(isStageWearableProp(cup)).toBe(true);
+    for (const entry of STUDIO_STAGE_MESHY_PROP_PACK) {
+      if (["floorSnap", "deskSurface"].includes(entry.socketBinding?.slot ?? "")) expect(isStageWearableProp(entry.id)).toBe(false);
+    }
+    const h = hostFor("sha256:" + prop("korean-school-desk").sha256, new Group());
+    const [model] = h.customModels;
+    expect(selectedTabletop(h)).toBeTruthy();
+    for (const flags of [{ visible: false }, { locked: true }, { linkedSourceId: "mirror" }]) {
+      expect(selectedTabletop({ ...h, customModels: [{ ...model, ...flags }] })).toBeNull();
+    }
+    expect(selectedTabletop({ ...h, modelLibrary: [{ id: model.modelId, contentHash: prop("cafe-bistro-table").sha256 }] })).toBeNull();
+    expect(selectedTabletop({ ...h, selectedIds: new Set([model.id, "another"]) })).toBeNull();
+    h.attachmentByStorageModelIdRef.current.clear();
+    expect(selectedTabletop({ ...h, customModels: [{ ...model, name: prop("korean-school-desk").labelKo }] })).toBeNull();
+  });
+});
+
+describe("상판 소품을 장면에 반영할 때", () => {
+  it("원점이 중앙인 실제 노트북의 바닥을 맞추고 추가·취소·다시 실행을 한 번에 처리한다", async () => {
+    const table = new Mesh(new BoxGeometry(1.107, 0.72, 0.972));
+    table.position.set(3, 0.36, -2);
+    table.rotation.y = 0.49;
+    const h = hostFor("sha256:" + prop("korean-pocha-table").sha256, table);
+    const { key, spec } = plan(h, "meshy-prop-open-laptop");
+    const original = { primitives: [], customModels: h.customModels, document: DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT };
+    const refs: StudioBg3dHistoryCommandRefs = {
+      historyRef: { current: [] }, historyIndexRef: { current: -1 }, historyCommandTimelineRef: { current: null },
+    };
+    resetStudioBg3dCommandHistory(refs, createStudioBg3dHistorySnapshot(original));
+    const setSelectedIds = vi.fn();
+    const commit = vi.fn<Parameters<typeof commitStudioBg3dModelImport>[0]["commitImmediateHistoryTransition"]>(
+      (primitives, customModels, document, before, options) => {
+        if (!before) throw new Error("기존 장면이 필요해요.");
+        commitStudioBg3dHistoryTransition(refs, {
+          before, after: createStudioBg3dHistorySnapshot({ primitives, customModels, document }), commandId: options?.commandId,
+        });
+      });
+    h.importMarketplaceModelFiles.mockImplementation(async (files, rights, _signal, mount, placements, camera, replacement, current) => {
+      expect(files).toHaveLength(1);
+      expect(placements).toHaveLength(1);
+      expect(rights?.status).toBe("licensed");
+      expect(camera).toBeUndefined();
+      expect(replacement).toBeUndefined();
+      if (!current?.()) return false;
+      const root = await readModel(spec.entry.assetUrl);
+      const placed = placeStudioBg3dImportedModel(createBgCustomModelInstance("laptop", 1), { root, joints: [] }, mount, placements?.[0]);
+      root.position.set(...placed.position);
+      root.rotation.set(...placed.rotation);
+      root.scale.set(...placed.scale);
+      const bounds = new Box3().setFromObject(root, true);
+      expect(bounds.min.y).toBeCloseTo(0.72);
+      expect(bounds.max.y).toBeCloseTo(0.94);
+      expect(placed.rotation[1]).toBeCloseTo(table.rotation.y);
+      commitStudioBg3dModelImport({
+        commitImmediateHistoryTransition: commit, replaceCanonicalDocumentState: vi.fn(), setRefTick: vi.fn(), setSelectedIds,
+      }, original, [placed]);
+      expect(setSelectedIds).toHaveBeenCalledExactlyOnceWith(new Set([placed.id]));
+      return true;
+    });
+    const current = () => plan(h, spec.entry.id).key === key;
+    await expect(importStageActors(h, [spec], fetchAsset, current)).resolves.toBe(true);
+    expect(commit).toHaveBeenCalledOnce();
+    expect(refs.historyRef.current).toHaveLength(2);
+    expect(stepStudioBg3dCommandHistory(refs, "undo")?.state).toMatchObject(original);
+    expect(stepStudioBg3dCommandHistory(refs, "redo")?.state.customModels.map(model => model.modelId)).toEqual(["storage-desk", "laptop"]);
+  });
+
+  it("파일 오류나 취소된 장면의 요청은 저장에 진입하지 않는다", async () => {
+    const h = hostFor("sha256:" + prop("korean-pocha-table").sha256, new Mesh(new BoxGeometry(1.107, 0.72, 0.972)));
+    const { spec } = plan(h);
+    const abort = new AbortController();
+    const beginStageImport = () => ({ signal: abort.signal, isCurrent: () => !abort.signal.aborted, allowInitialCamera: false });
+    await expect(importStageActors(h, [spec], async () => new Response("", { status: 500 }))).resolves.toBe(false);
+    await expect(importStageActors({ ...h, beginStageImport }, [spec], async url => {
+      abort.abort();
+      return fetchAsset(url);
+    })).resolves.toBe(false);
+    expect(h.importMarketplaceModelFiles).not.toHaveBeenCalled();
+  });
+});

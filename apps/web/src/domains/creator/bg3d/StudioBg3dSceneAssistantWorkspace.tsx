@@ -54,6 +54,7 @@ import type { StudioBg3dAssistantGoal, StudioBg3dAssistantOutputStyle, StudioBg3
 
 import "./studio-bg3d-scene-assistant.css";
 import "../studio-3d-ui/studio-3d-illustrated-chrome.css";
+import { useStudioStageFraming } from "./useStudioStageFraming";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 export type { StudioBg3dDetailTab, StudioBg3dSceneAssistantHost } from "./studio-bg3d-assistant-host";
@@ -290,9 +291,7 @@ export function StudioBg3dSceneAssistantWorkspace({
   const [outputStyle, setOutputStyle] = useState<StudioBg3dAssistantOutputStyle>("color");
   const [proLabOpen, setProLabOpen] = useState(false);
   const [placementError, setPlacementError] = useState<string | null>(null);
-  const [sceneFramingRequest, frameWholeScene] = useReducer((revision: number) => revision + 1, 0);
   const hydratedRef = useRef(false);
-  const completedSceneFramingRequestRef = useRef(0);
   const sheetHandleRef = useRef<HTMLButtonElement>(null), panelScrollRef = useRef<HTMLDivElement>(null);
   const aspectSelectRef = useRef<HTMLSelectElement>(null);
   const cropPreviewReturnRef = useRef<{ sheet: "half" | "full"; scrollTop: number } | null>(null);
@@ -355,39 +354,7 @@ export function StudioBg3dSceneAssistantWorkspace({
     || Boolean(h.insertBlocked)
     || Boolean(h.immersiveSceneActive)
     || Boolean(h.sharedStageUpdateBlockedReason) || Boolean(h.sixPassLtInsertUnavailableReason);
-  const selectableSceneIds = [
-    ...(h.primitives ?? []).map((node) => node.id),
-    ...(h.customModels ?? []).map((node) => node.id),
-  ];
-  const selectableSceneIdSignature = [...selectableSceneIds].sort().join("|");
-  const selectedSceneIdSignature = [...(h.selectedIds ?? [])].sort().join("|");
-
-  useEffect(() => {
-    if (
-      sceneFramingRequest === 0
-      || completedSceneFramingRequestRef.current === sceneFramingRequest
-      || busy
-      || h.focusSelectionDisabledReason
-      || selectableSceneIdSignature.length === 0
-    ) return undefined;
-    if (h.setSelectedIds && selectedSceneIdSignature !== selectableSceneIdSignature) {
-      h.setSelectedIds(new Set(selectableSceneIdSignature.split("|").filter(Boolean)));
-      return undefined;
-    }
-
-    const frame = window.requestAnimationFrame(() => {
-      completedSceneFramingRequestRef.current = sceneFramingRequest;
-      h.focusSelectedEntity();
-    });
-    return () => window.cancelAnimationFrame(frame);
-  }, [
-    busy,
-    h,
-    h.focusSelectionDisabledReason,
-    sceneFramingRequest,
-    selectableSceneIdSignature,
-    selectedSceneIdSignature,
-  ]);
+  const framing = useStudioStageFraming(h, cameraControls.busy, setCameraChoice);
 
   useEffect(() => {
     if (!modalOpen) {
@@ -437,9 +404,7 @@ export function StudioBg3dSceneAssistantWorkspace({
     }
     const created = h.addSceneTemplate(preset.templateId);
     if (!created) return;
-    if (preset.cameraPreset) h.applyCameraPreset(preset.cameraPreset);
-    setCameraChoice(preset.cameraPreset ?? "");
-    frameWholeScene();
+    framing.frameScene(preset.cameraPreset);
     setStep("arrange");
     setSheetState("half");
   };
@@ -455,12 +420,6 @@ export function StudioBg3dSceneAssistantWorkspace({
     } finally {
       setPreparingModel(null);
     }
-  };
-
-  const selectCameraPreset = (presetId: string) => {
-    h.applyCameraPreset(presetId);
-    frameWholeScene();
-    setCameraChoice(presetId);
   };
 
   const selectOutputStyle = (style: StudioBg3dAssistantOutputStyle) => {
@@ -526,7 +485,7 @@ export function StudioBg3dSceneAssistantWorkspace({
       }
       setStep("arrange");
       setSheetState("half");
-      if (autoFrame && !hasScene && !h.sharedCharacters?.length) frameWholeScene();
+      if (autoFrame && !hasScene && !h.sharedCharacters?.length) framing.frameScene();
     } catch {
       setPlacementError(bt("모델을 불러오지 못했어요. 연결 상태를 확인하고 다시 시도해 주세요.", "Couldn’t load the model. Check your connection and try again."));
     } finally {
@@ -598,7 +557,7 @@ export function StudioBg3dSceneAssistantWorkspace({
         activeAtmosphereId={h.activeWebtoonAtmosphereId ?? null}
         lineArtPreview={Boolean(h.lineArtPreview)}
         busy={busy}
-        onCameraPreset={selectCameraPreset}
+        onCameraPreset={framing.chooseAngle}
         onZoomCameraBy={h.zoomCameraBy}
         onToggleLineArtPreview={() => h.setLineArtPreview((current: boolean) => !current)}
         onApplyAtmosphere={h.applyWebtoonAtmospherePreset
@@ -666,7 +625,7 @@ export function StudioBg3dSceneAssistantWorkspace({
         )}
         {!preview && (h.doUndo || h.doRedo) && (hasScene || h.canUndo || h.canRedo) && !h.isCapturing && !h.immersiveSceneActive && (
           <div role="group" aria-label={bt("장면 편집 기록", "Scene history")}
-            className="scene-assistant__history absolute left-1/2 top-6 z-40 flex -translate-x-1/2 gap-0.5 rounded-xl border border-line bg-panel p-0.5 shadow-sm">
+            className="scene-assistant__history z-40 flex gap-0.5 rounded-xl border border-line bg-panel p-0.5 shadow-sm">
             <button type="button" aria-label={bt("장면 실행 취소", "Undo scene edit")}
               disabled={historyLocked || !h.canUndo || !h.doUndo} onClick={() => h.doUndo?.()}
               className="grid size-11 place-items-center rounded-lg text-fg hover:bg-raised focus-visible:ring-2 focus-visible:ring-accent disabled:text-fg-3">
@@ -722,6 +681,12 @@ export function StudioBg3dSceneAssistantWorkspace({
         <div className="scene-assistant__panel-scroll" ref={panelScrollRef}>
           <StudioBg3dAssistantHostReadinessBanner host={h} hasDraftScene={hasScene} />
           <Bg3dCharacterHandoffNotice busy={busy} />
+          {framing.status === "waiting" && <p className="scene-assistant__notice" role="status">
+            {bt("인물과 배경을 불러온 뒤 화면에 맞출게요.", "Framing once the cast and scenery are ready.")}
+          </p>}
+          {framing.status === "unavailable" && !h.error && <p className="scene-assistant__notice" role="alert">
+            {bt("화면에 보이는 물체를 확인한 뒤 구도를 다시 골라 주세요.", "Check which objects are visible and choose an angle again.")}
+          </p>}
           <StudioStageCharacterCapture h={h} busy={busy}
             sceneActors={dialoguePair.cast.actors.filter(actor => actor.model)} />
           {(step === "choose" || step === "arrange") && placementError && !h.error ? <p role="alert" className="scene-assistant__notice">{placementError}</p> : null}

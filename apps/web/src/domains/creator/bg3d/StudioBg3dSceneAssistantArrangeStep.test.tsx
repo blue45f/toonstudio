@@ -124,6 +124,84 @@ describe("장면 도우미에서 캐릭터 배치", () => {
     expect(h.focusSelectedEntity).not.toHaveBeenCalled();
   });
 
+  it("같은 이름의 도형과 모델을 구분하고 목록에서 터치로 선택을 더하거나 뺀다", () => {
+    const choose = vi.fn();
+    const clear = vi.fn();
+    const h = arrangeHost({
+      selectSceneEntity: choose, setSelectedIds: clear, selectedIds: new Set(["left"]),
+      primitives: [{ id: "right", name: "의자" }, { id: "locked", name: "문", locked: true }],
+      customModels: [{ id: "left", name: "의자" }, { id: "occupied", name: "1. 의자" }, { id: "hidden", name: "물통" }],
+      effectivelyVisibleLayerIds: new Set(["left", "right", "locked", "occupied"]),
+    });
+    const view = render(arrangeStep(h));
+    const select = within(screen.getByRole("combobox", { name: "장면에서 편집할 물체" }));
+    expect(select.getByRole("option", { name: "2. 의자" })).toHaveProperty("value", "left");
+    expect(select.getByRole("option", { name: "3. 의자" })).toHaveProperty("value", "right");
+    expect(select.queryByRole("option", { name: "물통" })).toBeNull();
+    const toggle = screen.getByRole("button", { name: "여러 개 선택" });
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    const left = screen.getByRole("checkbox", { name: "2. 의자" });
+    const right = screen.getByRole("checkbox", { name: "3. 의자" });
+    expect(left.getAttribute("aria-checked")).toBe("true");
+    expect(right.getAttribute("aria-checked")).toBe("false");
+    expect(screen.getByRole("checkbox", { name: "문 · 잠김" })).toHaveProperty("disabled", true);
+    fireEvent.click(right);
+    const both = { ...h, selectedIds: new Set(["left", "right"]) };
+    view.rerender(<SceneAssistantArrangeStep h={both} selectedCount={2} objectCount={5}
+      placementActive={false} busy={false} onReturnToChoose={vi.fn()} />);
+    expect(right.getAttribute("aria-checked")).toBe("true");
+    expect(select.getByRole("option", { name: "2개 선택" })).toHaveProperty("selected", true);
+    fireEvent.click(left);
+    expect(choose.mock.calls).toEqual([["right", true], ["left", true]]);
+    fireEvent.click(screen.getByRole("button", { name: "선택 해제" }));
+    expect(clear).toHaveBeenCalledWith(new Set());
+    expect(h.deleteSelected).not.toHaveBeenCalled();
+  });
+
+  it("물체가 숨겨지거나 부모가 잠기면 현재 선택을 일부만 삭제하거나 복제하지 않는다", () => {
+    const h = arrangeHost({
+      selectSceneEntity: vi.fn(), setSelectedIds: vi.fn(), selectedIds: new Set(["child", "actor"]),
+      primitives: [{ id: "parent" }], customModels: [{ id: "child", parentId: "parent" }, actor],
+      nudgeSceneSelection: vi.fn(),
+    });
+    const view = render(<DialogueTools h={h} />);
+    const before = readAssistantHostSnapshot(h);
+    for (const blocked of [
+      { effectivelyVisibleLayerIds: new Set(["actor"]) },
+      { primitives: [{ id: "parent", locked: true }] },
+      { primitives: [{ id: "parent", visible: false }] },
+      { primitives: [] },
+    ]) {
+      expect(readAssistantHostSnapshot({ ...h, ...blocked })).not.toBe(before);
+      view.rerender(<DialogueTools h={{ ...h, ...blocked }} />);
+      expect(screen.queryByText(/조금씩 이동/u)).toBeNull();
+      for (const name of ["복제", "삭제", "바닥에 놓기"]) {
+        const button = screen.getByRole("button", { name });
+        expect(button).toHaveProperty("disabled", true);
+        fireEvent.click(button);
+      }
+    }
+    expect(h.duplicateSelected).not.toHaveBeenCalled();
+    expect(h.deleteSelected).not.toHaveBeenCalled();
+    expect(h.groundSelectedEntity).not.toHaveBeenCalled();
+  });
+
+  it("장면 물체는 원고 인물과 같은 간격으로 이동하고 선택 중 드래그가 시작되면 중단한다", () => {
+    const move = vi.fn();
+    const node = { id: "shape", position: [0.3, 0, -1] as const, rotation: [0, 0, 0] as const };
+    const h = arrangeHost({ nudgeSceneSelection: move, selectedIds: new Set([node.id]), primitives: [node] });
+    const view = render(arrangeStep(h));
+    fireEvent.click(screen.getByText(/조금씩 이동/u));
+    expect(screen.getByText("30 cm")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "가로 +10 cm" }));
+    fireEvent.click(screen.getByRole("button", { name: "회전 -15°" }));
+    expect(move.mock.calls).toEqual([["x", 1], ["turn", -1]]);
+    view.rerender(arrangeStep({ ...h, isTransforming: true }));
+    expect(screen.getByRole("button", { name: "깊이 +10 cm" })).toHaveProperty("disabled", true);
+    expect(h.updateCustomModelTransform).not.toHaveBeenCalled();
+  });
+
   it("가구를 선택했거나 인물이 한 명이면 인물용 동작을 제안하지 않는다", () => {
     const h = arrangeHost({ selectedCustomModel: desk, customModels: [desk, actor, { id: "empty" }] });
     render(arrangeStep(h));

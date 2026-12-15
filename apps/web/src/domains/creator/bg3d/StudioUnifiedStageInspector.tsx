@@ -34,7 +34,9 @@ import { StudioBg3dActionFooter } from "./StudioBg3dActionFooter";
 import { useStudioBg3dWebglContextState } from "./useStudioBg3dWebglContextState";
 import { StudioBg3dEditorSidebar } from "./StudioBg3dEditorSidebar";
 import { readStorySceneCues } from "../scene-3d/story-scene-cues";
-import { StudioWebtoonStageLibrary, type AddWebtoonModels } from "./StudioWebtoonStageLibrary";
+import { StudioWebtoonStageLibrary } from "./StudioWebtoonStageLibrary";
+import { StudioStageTabletopTools } from "./StudioStageTabletopTools";
+import { isStageWearableProp } from "./studio-stage-tabletop";
 import { StudioUnifiedStageBuildSection } from "./StudioUnifiedStageBuildSection";
 import { StudioUnifiedStageInkSection, StudioUnifiedStageShotSection } from "./StudioUnifiedStageCameraAndInkSections";
 import { useStageDialoguePair } from "./useStageDialoguePair";
@@ -52,6 +54,7 @@ import {
   spawnDialogueDuoOnHost,
   importStageActors,
   spawnStageActorOnHost,
+  type StageSpawnSpec,
 } from "./studio-stage-actor-spawner";
 import { applyStagePose, editableStageCharacter, stageBodyPosePatch } from "./studio-stage-character-controls";
 import { quaternionToEulerDegrees } from "./studio-bg3d-editor-derivations";
@@ -106,7 +109,7 @@ export function StudioUnifiedStageInspector({
   const sceneGraphTree = buildUnifiedSceneGraphTree(h, socketBindings);
   const socketProps = sceneGraphTree.propIds.flatMap(id => {
     const prop = sceneGraphTree.nodes[id];
-    return prop?.meshyAssetId && !prop.locked && prop.visible !== false ? [prop] : [];
+    return prop?.meshyAssetId && isStageWearableProp(prop.meshyAssetId) && !prop.locked && prop.visible !== false ? [prop] : [];
   });
   // 소품이 숨겨지거나 잠겨도 배역과의 연결은 유지된다.
   const attachedActorIds = sceneGraphTree.propIds.flatMap(id => {
@@ -203,12 +206,17 @@ export function StudioUnifiedStageInspector({
     }
   };
 
-  const handleAddModels: AddWebtoonModels = async (label, models) => {
+  const handleAddModels = async (label: string, models: readonly StageSpawnSpec[], isCurrent?: () => boolean) => {
     if (busy) return;
     setSpawningActorId(label);
     setStageNotice(null);
     try {
-      if (!await importStageActors(h, models)) {
+      const added = await (isCurrent ? importStageActors(h, models, undefined, isCurrent) : importStageActors(h, models));
+      if (!added && isCurrent && !isCurrent()) {
+        setStageNotice(bt("배치할 자리가 달라졌어요. 가구를 다시 선택해 주세요.", "The placement changed. Select the furniture again."));
+        return;
+      }
+      if (!added) {
         setStageNotice(bt("장면을 불러오지 못했어요. 연결 상태와 저장 공간을 확인해 주세요.", "Check your connection and storage, then try again."));
         return;
       }
@@ -572,6 +580,7 @@ export function StudioUnifiedStageInspector({
           <>
             {h.importMarketplaceModelFiles && (
               <div className="grid gap-4 border-b border-line px-3.5 py-3">
+                <StudioStageTabletopTools h={h} busy={busy} onAdd={handleAddModels} />
                 <StudioWebtoonStageLibrary h={h} busy={busy} goal="background" onAdd={handleAddModels} />
                 <StudioWebtoonStageLibrary h={h} busy={busy} goal="props" onAdd={handleAddModels} />
               </div>

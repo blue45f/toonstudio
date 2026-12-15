@@ -2,6 +2,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { BoxGeometry, Mesh } from "three";
 import { DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT } from "./studio-bg3d-scene-document";
 import { useI18n } from "@/shared/lib/i18n-core";
 import { readAssistantHostSnapshot } from "./studio-bg3d-assistant-host";
@@ -10,7 +11,8 @@ import { allocateStudioBg3dTemplateInstanceNodeIds } from "./studio-bg3d-templat
 import { studioBg3dAssistantLocationId } from "./studio-bg3d-assistant-location";
 import { copyStudioBg3dBundledEnvironmentLibraryEntries } from "./studio-bg3d-bundled-environment-library";
 import { BG_SCENE_TEMPLATES } from "../studio-background-3d-scene-templates";
-import { StudioBg3dSceneAssistantWorkspace, type StudioBg3dSceneAssistantHost } from "./StudioBg3dSceneAssistantWorkspace";
+import { createHost, geometryPort } from "./studio-bg3d-assistant-test-host";
+import { StudioBg3dSceneAssistantWorkspace } from "./StudioBg3dSceneAssistantWorkspace";
 
 vi.mock("./StudioBg3dEditorViewport", () => ({
   StudioBg3dEditorViewport: () => <div data-testid="mock-scene-viewport" />,
@@ -18,57 +20,6 @@ vi.mock("./StudioBg3dEditorViewport", () => ({
 
 afterEach(() => cleanup());
 
-function createHost(
-  overrides: Partial<StudioBg3dSceneAssistantHost> = {},
-): StudioBg3dSceneAssistantHost {
-  return {
-    open: true,
-    operation: "insert",
-    primitives: [],
-    customModels: [],
-    sharedCharacterCaptureElementIds: [],
-    selectedIds: new Set<string>(),
-    setSelectedIds: vi.fn(),
-    modelLibrary: [],
-    genericModelClassifications: new Map(),
-    transformMode: "translate",
-    lineArtPreview: false,
-    placementActive: false,
-    placementSession: { phase: "idle" },
-    isCapturing: false,
-    isRestoringScene: false,
-    isUploadingModel: false,
-    isBatchRenderingShots: false,
-    applyingTemplateId: null,
-    deletingModelId: null,
-    insertBlocked: false,
-    immersiveSceneActive: false,
-    sharedStageUpdateBlockedReason: null,
-    groundSelectionDisabledReason: null,
-    focusSelectionDisabledReason: null,
-    error: null,
-    addSceneTemplate: vi.fn(() => true),
-    addCustomModelToScene: vi.fn().mockResolvedValue(true),
-    addPrimitive: vi.fn(),
-    applyCameraPreset: vi.fn(),
-    zoomCameraBy: vi.fn(),
-    setTransformMode: vi.fn(),
-    setLineArtPreview: vi.fn(),
-    updateLtToneSettings: vi.fn(),
-    updateLtExportAspectRatio: vi.fn(),
-    groundSelectedEntity: vi.fn(),
-    focusSelectedEntity: vi.fn(),
-    duplicateSelected: vi.fn(),
-    deleteSelected: vi.fn(),
-    handleSaveToLibrary: vi.fn(),
-    handleInsert: vi.fn(),
-    setActivePanelTab: vi.fn(),
-    setModelsPanelActivated: vi.fn(),
-    setViewEditorSection: vi.fn(),
-    setLtEditorSection: vi.fn(),
-    ...overrides,
-  };
-}
 const mockNarrowScreen = () => vi.stubGlobal("matchMedia", (query: string) => ({
   matches: query === "(max-width: 1023px)", addEventListener: vi.fn(), removeEventListener: vi.fn(),
 }));
@@ -317,14 +268,18 @@ describe("StudioBg3dSceneAssistantWorkspace", () => {
     expect(host.addSceneTemplate).not.toHaveBeenCalled();
   });
 
-  it("turns a curated scene choice into a usable scene and camera in one action", () => {
-    const host = createHost();
+  it("교실을 고르면 장면을 넣고 최종 카메라만 한 번 기록한다", async () => {
+    const host = createHost({ ...geometryPort("classroom"), addSceneTemplate: vi.fn(() => {
+      Object.assign(host, { primitives: [{ id: "classroom" }] });
+      return true;
+    }) });
     render(<StudioBg3dSceneAssistantWorkspace h={host} onOpenProfessional={vi.fn()} />);
 
     fireEvent.click(screen.getByRole("button", { name: /교실/ }));
 
     expect(host.addSceneTemplate).toHaveBeenCalledWith("classroom");
-    expect(host.applyCameraPreset).toHaveBeenCalledWith("threeQuarter");
+    await waitFor(() => expect(host.updateCameraLens).toHaveBeenCalledOnce());
+    expect(host.applyCameraPreset).not.toHaveBeenCalled();
     expect(screen.getByText(/개 항목으로 장면 구성됨/)).toBeDefined();
   });
 
@@ -351,8 +306,9 @@ describe("StudioBg3dSceneAssistantWorkspace", () => {
     }
   });
 
-  it("frames a newly inserted scene after its selectable objects are mounted", async () => {
-    const host = createHost();
+  it("교실 벽이 나타나기 전에는 바닥만으로 구도를 확정하지 않는다", async () => {
+    const port = geometryPort("classroom-floor");
+    const host = createHost(port);
     const mutableHost = host as unknown as {
       addSceneTemplate: (templateId: string) => boolean;
     };
@@ -371,14 +327,17 @@ describe("StudioBg3dSceneAssistantWorkspace", () => {
 
     fireEvent.click(screen.getByRole("button", { name: /교실/ }));
 
-    await waitFor(() => expect(host.focusSelectedEntity).toHaveBeenCalledOnce());
+    await screen.findByText(/인물과 배경을 불러온 뒤/);
+    expect(host.updateCameraLens).not.toHaveBeenCalled();
+    port.primitiveObjectsRef.current.set("classroom-wall", new Mesh(new BoxGeometry(2, 3, 1)));
+    await waitFor(() => expect(host.updateCameraLens).toHaveBeenCalledOnce());
   });
 
-  it("waits for selectable geometry before framing a camera preset", async () => {
+  it("한 물체를 선택한 채 하이앵글을 눌러도 나머지 물체가 다 보일 때 한 번만 맞춘다", async () => {
+    const port = geometryPort("scene-a");
     const host = createHost({
-      primitives: [{ id: "scene-a" }, { id: "scene-b" }],
-      selectedIds: new Set(["scene-a", "scene-b"]),
-      focusSelectionDisabledReason: "선택한 객체의 지오메트리를 준비하는 중이에요.",
+      ...port, primitives: [{ id: "scene-a" }, { id: "scene-b" }],
+      selectedIds: new Set(["scene-a"]),
     });
     render(<StudioBg3dSceneAssistantWorkspace h={host} onOpenProfessional={vi.fn()} />);
 
@@ -387,8 +346,12 @@ describe("StudioBg3dSceneAssistantWorkspace", () => {
     fireEvent.click(screen.getByRole("button", { name: /하이앵글/ }));
     expect(host.focusSelectedEntity).not.toHaveBeenCalled();
 
-    (host as { focusSelectionDisabledReason: string | null }).focusSelectionDisabledReason = null;
-    await waitFor(() => expect(host.focusSelectedEntity).toHaveBeenCalledOnce(), { timeout: 1_000 });
+    await screen.findByText(/인물과 배경을 불러온 뒤/);
+    port.primitiveObjectsRef.current.set("scene-b", new Mesh(new BoxGeometry(2, 3, 1)));
+    await waitFor(() => expect(host.updateCameraLens).toHaveBeenCalledOnce());
+    expect(host.setSelectedIds).not.toHaveBeenCalled();
+    expect(host.focusSelectedEntity).not.toHaveBeenCalled();
+    expect(host.applyCameraPreset).not.toHaveBeenCalled();
   });
 
   it("stays on scene selection when the runtime rejects a template", () => {
@@ -777,9 +740,9 @@ describe("StudioBg3dSceneAssistantWorkspace", () => {
       expect(apartmentButton.getAttribute("data-bg3d-delivery-url")).toBe(
         "/assets/3d/environments/hero-v1/kr_modern_apartment_living-mobile.glb",
       );
-      expect(
-        screen.getByTestId("bg3d-asset-mobile-savings-ts-bg3d-hero-v1-kr_modern_apartment_living-desktop").textContent,
-      ).toContain("모바일 경량 -43.4% (2.0 MB 절감)");
+      // 재질을 복원한 데스크톱 원본 5,759,080바이트에서 모바일 2,730,404바이트로 줄어든다.
+      expect(apartmentButton.getAttribute("data-bg3d-saved-bytes")).toBe("3028676");
+      expect(within(apartmentButton).getByText("모바일 경량 -52.6% (2.9 MB 절감)")).toBeDefined();
 
       fireEvent.click(apartmentButton);
       expect(host.addCustomModelToScene).toHaveBeenCalledWith(

@@ -1,3 +1,4 @@
+import type { StageNudgeAxis } from "./studio-bg3d-selection-nudge";
 import type { StageDialogueSequence } from "./studio-stage-dialogue-sequence";
 import type { StageFramingExportPort } from "./studio-stage-framing-export";
 import type { StudioBg3dAssistantStep } from "./studio-bg3d-scene-assistant";
@@ -15,6 +16,9 @@ type AssistantSceneNode = {
   readonly id: string;
   readonly name?: string;
   readonly modelId?: string;
+  readonly parentId?: string | null;
+  readonly position?: readonly [number, number, number];
+  readonly rotation?: readonly [number, number, number];
   readonly visible?: boolean;
   readonly locked?: boolean;
 };
@@ -38,6 +42,9 @@ export interface StudioBg3dSceneAssistantHost extends StudioBg3dAssistantReadine
   readonly commitSharedCharacterTransform?: StudioStageSpawnerHostLike["commitSharedCharacterTransform"];
   readonly sharedCharacterCaptureElementIds?: readonly string[];
   readonly selectedIds?: ReadonlySet<string>;
+  readonly effectivelyVisibleLayerIds?: ReadonlySet<string>;
+  readonly layerListItems?: readonly { readonly id: string; readonly label: string }[];
+  readonly nudgeSceneSelection?: (axis: StageNudgeAxis, direction: -1 | 1) => void;
   readonly selectSceneEntity?: (id: string, multi: boolean) => void;
   readonly setSelectedIds?: (ids: Set<string>) => void;
   readonly setSelectedSharedCharacterElementId?: (id: string | null) => void;
@@ -136,10 +143,13 @@ export function readAssistantHostSnapshot(h: StudioBg3dSceneAssistantHost): stri
     h.immersiveSceneActive ? 1 : 0,
     h.sharedStageUpdateBlockedReason ?? "",
     h.primitives?.length ?? 0,
-    (h.primitives ?? []).map((node) => node.id).join(","),
+    (h.primitives ?? []).map(node => [node.id, node.name, node.parentId, node.visible, node.locked,
+      h.effectivelyVisibleLayerIds?.has(node.id), h.selectedIds?.has(node.id) ? node.position : null,
+      h.selectedIds?.has(node.id) ? node.rotation : null].join(":")).join(","),
     h.customModels?.length ?? 0,
     (h.customModels ?? []).map(node => [node.id, node.modelId, node.name, node.visible, node.locked,
-      node.position, node.modelId && h.genericModelClassifications?.get(node.modelId),
+      node.parentId, h.effectivelyVisibleLayerIds?.has(node.id), node.position, h.selectedIds?.has(node.id) ? node.rotation : null,
+      node.modelId && h.genericModelClassifications?.get(node.modelId),
       h.readyCloneIds?.has(node.id), h.failedCloneIds?.has(node.id)].join(":")).join(","),
     h.sharedCharacterCaptureElementIds?.join(",") ?? "",
     h.effectiveSelectedSharedCharacterElementId ?? "",

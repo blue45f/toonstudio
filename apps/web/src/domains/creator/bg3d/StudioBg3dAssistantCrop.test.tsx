@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { Bone, BoxGeometry, Group, Mesh, PerspectiveCamera, Vector3 } from "three";
 import { describe, expect, it, vi } from "vitest";
 
@@ -254,7 +254,7 @@ describe("인물 구도와 작화의 공용 삽입 비율", () => {
     expect(screen.getByText(/인물이 바뀌었어요/)).toBeTruthy();
   });
 
-  it("비율 변경을 취소해도 촬영 이력이 늘지 않고 추천 구도를 고르면 이전 인물 구도를 다시 쓰지 않는다", () => {
+  it("비율 변경을 취소해도 촬영 이력이 늘지 않고 추천 구도를 고르면 이전 인물 구도를 다시 쓰지 않는다", async () => {
     const { commit, shoot } = setup();
     shoot();
     crop("9-16");
@@ -263,6 +263,9 @@ describe("인물 구도와 작화의 공용 삽입 비율", () => {
     expect(commit).toHaveBeenCalledTimes(1);
     const presets = within(screen.getByRole("region", { name: "추천 구도" })).getAllByRole("button");
     fireEvent.click(presets[0]);
+    // 뷰포트가 구도를 확정한 뒤 비율을 바꾼다. 그 전의 새 조작은 촬영 요청을 취소한다.
+    await waitFor(() => expect(commit).toHaveBeenCalledTimes(2));
+    expect(presets[0].getAttribute("aria-pressed")).toBe("true");
     crop("9-16");
     expect(refit()).toBeNull();
   });

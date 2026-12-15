@@ -25,8 +25,6 @@ import {
   type BgViewportApi,
 } from "./studio-bg3d-camera-application";
 import {
-  STUDIO_BG3D_CAMERA_DEFAULT_NEAR_CLIP,
-  createStudioBg3dCameraUpForDutchRoll,
   resolveStudioBg3dCameraNearClip,
   resolveStudioBg3dCameraUpVector,
 } from "./studio-bg3d-camera-orientation";
@@ -35,7 +33,8 @@ import { readStudioBg3dCameraOrthographicHeight } from "./studio-bg3d-orthograph
 import { readStudioBg3dPerspectiveLock, releaseStudioBg3dPerspectiveOrbit, synchronizeStudioBg3dPerspectiveOrbit, type StudioBg3dPerspectiveOrbit } from "./studio-bg3d-perspective-lock";
 import { resolveStudioBg3dPrimitiveCc0PbrSpread } from "./studio-bg3d-cc0-pbr-texture-loader";
 import { updateStudioBg3dStandardMaterialShaderTopology } from "./studio-bg3d-material-shader-topology";
-import { CAMERA_PRESETS, DEFAULT_CAMERA_TARGET } from "./studio-bg3d-editor-derivations";
+import { studioBg3dCameraFromPreset } from "./studio-bg3d-preset-camera";
+import { DEFAULT_CAMERA_TARGET } from "./studio-bg3d-editor-derivations";
 import {
   advanceStudioBg3dFrameQuality,
   createStudioBg3dFrameQualityState,
@@ -188,25 +187,8 @@ export function BgViewportController({ onReady, viewportElementRef }: { onReady:
         DEFAULT_CAMERA_TARGET,
       ),
       applyPreset: (presetId) => {
-        const preset = CAMERA_PRESETS[presetId];
-        if (!preset) return false;
-        const currentView = readView();
-        const up = createStudioBg3dCameraUpForDutchRoll({
-          position: preset.position,
-          target: preset.target,
-        }, preset.dutchRollDegrees ?? 0);
-        if (!up) return false;
-        return applyStudioBg3dViewToThreeCamera(camera, controls, {
-          ...currentView,
-          twoPointLocked: false,
-          position: preset.position,
-          target: preset.target,
-          up,
-          ...(preset.fovDegrees !== undefined ? { fovDegrees: preset.fovDegrees } : {}),
-          ...(presetId === "default"
-            ? { nearClip: STUDIO_BG3D_CAMERA_DEFAULT_NEAR_CLIP }
-            : {}),
-        }, readViewportSize());
+        const view = studioBg3dCameraFromPreset(readView(), presetId);
+        return view !== null && applyStudioBg3dViewToThreeCamera(camera, controls, view, readViewportSize());
       },
       applyView: (view) => applyStudioBg3dViewToThreeCamera(camera, controls, view, readViewportSize()),
       readView,
