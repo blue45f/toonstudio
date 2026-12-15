@@ -176,8 +176,8 @@ describe("BG3D gizmo의 실제 Three 객체 연결 수명", () => {
     vi.spyOn(canvas, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 500, 500));
     const internal = controls as unknown as StudioBg3dInterruptibleTransformControls;
     const cancel = vi.fn();
-    const onCommit = vi.fn();
-    controls.addEventListener("mouseUp", onCommit);
+    const events = vi.spyOn(controls, "dispatchEvent");
+    const commits = () => events.mock.calls.filter(([event]) => Object.is(event.type, "mouseUp"));
     const stop = watchStudioBg3dTransformControlsInterruption(internal, { onDragCancel: cancel });
     disposals.push(stop, () => controls.dispose());
     const touch = (type: string, id: number, x = 250) => new PointerEvent(type, {
@@ -201,12 +201,12 @@ describe("BG3D gizmo의 실제 Three 객체 연결 수명", () => {
     expect(internal.dragging).toBe(false);
     document.dispatchEvent(touch("pointerup", 3));
     document.dispatchEvent(touch("pointerup", 2));
-    expect(onCommit).not.toHaveBeenCalled();
+    expect(commits()).toHaveLength(0);
     canvas.dispatchEvent(touch("pointerdown", 4));
     expect(internal.dragging).toBe(true);
     document.dispatchEvent(touch("pointermove", 4, 270));
     document.dispatchEvent(touch("pointerup", 4, 270));
-    expect(onCommit).toHaveBeenCalledOnce();
+    expect(commits()).toHaveLength(1);
     expect(target.position.length()).toBeGreaterThan(0.01);
   });
 
