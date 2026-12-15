@@ -7,6 +7,19 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, extname, isAbsolute, relative, resolve, sep } from "node:path";
 
 const GLOBAL_CONFIG_PATTERN = /(?:^|\/)(?:package\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml|tsconfig[^/]*\.json)$/u;
+const PACKAGE_JSON_PATTERN = /(?:^|\/)package\.json$/u;
+const NON_TYPE_PACKAGE_JSON_KEYS = Object.freeze(new Set([
+  "scripts",
+  "description",
+  "keywords",
+  "homepage",
+  "repository",
+  "bugs",
+  "author",
+  "contributors",
+  "license",
+  "funding",
+]));
 const EXCLUDED_SCOPED_PREFIXES = Object.freeze([
   ".github/",
   "apps/api/",
@@ -40,6 +53,56 @@ function readGitNullLines(args, cwd, run) {
     return out.split("\0").filter(Boolean);
   } catch {
     return [];
+  }
+}
+
+function canonicalizeJsonValue(value) {
+  if (Array.isArray(value)) return value.map(canonicalizeJsonValue);
+  if (value && typeof value === "object") {
+    return Object.fromEntries(
+      Object.keys(value)
+        .sort((left, right) => left.localeCompare(right, "en"))
+        .map((key) => [key, canonicalizeJsonValue(value[key])]),
+    );
+  }
+  return value;
+}
+
+function stripNonTypePackageFields(rawText) {
+  const parsed = JSON.parse(rawText);
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return null;
+  const filtered = {};
+  for (const key of Object.keys(parsed)) {
+    if (!NON_TYPE_PACKAGE_JSON_KEYS.has(key)) {
+      filtered[key] = parsed[key];
+    }
+  }
+  return JSON.stringify(canonicalizeJsonValue(filtered));
+}
+
+function isNonTypePackageJsonOnlyChange(file, { cwd, base, staged, run }) {
+  if (!PACKAGE_JSON_PATTERN.test(file)) return false;
+  try {
+    const baseSpec = `${staged ? "HEAD" : base}:${file}`;
+    const baseText = String(run("git", ["show", baseSpec], {
+      cwd,
+      encoding: "utf8",
+      maxBuffer: 8 * 1024 * 1024,
+      stdio: ["ignore", "pipe", "ignore"],
+    }));
+    const currentText = staged
+      ? String(run("git", ["show", `:${file}`], {
+          cwd,
+          encoding: "utf8",
+          maxBuffer: 8 * 1024 * 1024,
+          stdio: ["ignore", "pipe", "ignore"],
+        }))
+      : readFileSync(resolve(cwd, file), "utf8");
+    const baseCanonical = stripNonTypePackageFields(baseText);
+    const currentCanonical = stripNonTypePackageFields(currentText);
+    return baseCanonical !== null && baseCanonical === currentCanonical;
+  } catch {
+    return false;
   }
 }
 
@@ -84,6 +147,9 @@ export function collectChangedTypecheckTargets({
   const normalized = [...new Set(candidates.map((file) => normalizeRepoPath(file, cwd)))].sort((a, b) => a.localeCompare(b, "en"));
   for (const file of normalized) {
     if (GLOBAL_CONFIG_PATTERN.test(file)) {
+      if (isNonTypePackageJsonOnlyChange(file, { cwd, base, staged, run })) {
+        continue;
+      }
       return {
         mode: "fallback-full",
         reason: `전역 설정 파일(${file}) 변경으로 전체 샤드 타입 검사를 실행합니다.`,
