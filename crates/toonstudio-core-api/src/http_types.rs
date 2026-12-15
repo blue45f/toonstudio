@@ -1,0 +1,357 @@
+//! HTTP/1.1 요청·응답 타입, URL/쿼리 디코딩, 쿠키 및 multipart 청크 파서.
+
+use bytes::Bytes;
+use memchr::memmem;
+use serde_json::Value;
+use std::collections::HashMap;
+use std::sync::mpsc::Receiver;
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum HttpMethod {
+    Get,
+    Head,
+    Post,
+    Put,
+    Patch,
+    Delete,
+    Options,
+    Other(String),
+}
+
+impl HttpMethod {
+    pub fn parse(raw: &str) -> Self {
+        match raw.to_ascii_uppercase().as_str() {
+            "GET" => Self::Get,
+            "HEAD" => Self::Head,
+            "POST" => Self::Post,
+            "PUT" => Self::Put,
+            "PATCH" => Self::Patch,
+            "DELETE" => Self::Delete,
+            "OPTIONS" => Self::Options,
+            other => Self::Other(other.to_string()),
+        }
+    }
+
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::Get => "GET",
+            Self::Head => "HEAD",
+            Self::Post => "POST",
+            Self::Put => "PUT",
+            Self::Patch => "PATCH",
+            Self::Delete => "DELETE",
+            Self::Options => "OPTIONS",
+            Self::Other(s) => s.as_str(),
+        }
+    }
+
+    pub fn is_csrf_protected(&self) -> bool {
+        matches!(self, Self::Post | Self::Put | Self::Patch | Self::Delete)
+    }
+
+    pub fn is_read_only(&self) -> bool {
+        matches!(self, Self::Get | Self::Head)
+    }
+}
+#[derive(Debug, Clone)]
+pub struct HttpRequest {
+    pub method: HttpMethod,
+    pub raw_target: String,
+    pub path: String,
+    pub normalized_lower_path: String,
+    pub raw_query: String,
+    pub query: HashMap<String, Vec<String>>,
+    pub headers: Vec<(String, String)>,
+    pub body: Bytes,
+}
+
+impl HttpRequest {
+    pub fn single_header(&self, name: &str) -> Option<&str> {
+        let target = name.to_ascii_lowercase();
+        let mut found: Option<&str> = None;
+        for (k, v) in &self.headers {
+            if k == &target {
+                if found.is_some() {
+                    return None;
+                }
+                found = Some(v.as_str());
+            }
+        }
+        found.filter(|s| !s.is_empty())
+    }
+
+    pub fn merged_cookie_header(&self) -> Option<String> {
+        let vals: Vec<&str> = self
+            .headers
+            .iter()
+            .filter(|(k, _)| k == "cookie")
+            .map(|(_, v)| v.as_str())
+            .collect();
+        if vals.is_empty() {
+            None
+        } else {
+            Some(vals.join("; "))
+        }
+    }
+
+    pub fn cookie_value(&self, cookie_name: &str) -> Option<String> {
+        let merged = self.merged_cookie_header()?;
+        for chunk in merged.split(';') {
+            let trimmed = chunk.trim();
+            if let Some((name, value)) = trimmed.split_once('=') {
+                if name.trim() == cookie_name {
+                    return Some(
+                        percent_decode_str(value.trim())
+                            .unwrap_or_else(|| value.trim().to_string()),
+                    );
+                }
+            }
+        }
+        None
+    }
+
+    pub fn query_first(&self, key: &str) -> Option<&str> {
+        self.query
+            .get(key)
+            .and_then(|vals| vals.first())
+            .map(String::as_str)
+    }
+}
+pub enum ResponseBody {
+    Bytes(Vec<u8>),
+    SseFrames(Vec<String>),
+    SseChannel(Receiver<String>),
+}
+
+pub struct HttpResponse {
+    pub status: u16,
+    pub headers: Vec<(String, String)>,
+    pub body: ResponseBody,
+}
+
+impl HttpResponse {
+    pub fn json(status: u16, value: &Value) -> Self {
+        let payload = serde_json::to_vec(value).unwrap_or_else(|_| b"{}".to_vec());
+        Self {
+            status,
+            headers: vec![(
+                "Content-Type".to_string(),
+                "application/json; charset=utf-8".to_string(),
+            )],
+            body: ResponseBody::Bytes(payload),
+        }
+    }
+
+    pub fn text(status: u16, content_type: &str, body: impl Into<Vec<u8>>) -> Self {
+        Self {
+            status,
+            headers: vec![("Content-Type".to_string(), content_type.to_string())],
+            body: ResponseBody::Bytes(body.into()),
+        }
+    }
+
+    pub fn empty(status: u16) -> Self {
+        Self {
+            status,
+            headers: Vec::new(),
+            body: ResponseBody::Bytes(Vec::new()),
+        }
+    }
+    pub fn set_header(&mut self, name: &str, value: &str) {
+        if let Some((_, v)) = self
+            .headers
+            .iter_mut()
+            .find(|(k, _)| k.eq_ignore_ascii_case(name))
+        {
+            *v = value.to_string();
+        } else {
+            self.headers.push((name.to_string(), value.to_string()));
+        }
+    }
+
+    pub fn add_header(&mut self, name: &str, value: &str) {
+        self.headers.push((name.to_string(), value.to_string()));
+    }
+
+    pub fn set_cookie(&mut self, name: &str, value: &str, max_age_secs: u64, secure: bool) {
+        let sec = if secure { "; Secure" } else { "" };
+        self.add_header(
+            "Set-Cookie",
+            &format!("{name}={value}; Path=/; HttpOnly; SameSite=Lax; Max-Age={max_age_secs}{sec}"),
+        );
+    }
+
+    pub fn clear_cookie(&mut self, name: &str, secure: bool) {
+        let sec = if secure { "; Secure" } else { "" };
+        self.add_header(
+            "Set-Cookie",
+            &format!("{name}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0{sec}"),
+        );
+    }
+}
+pub fn parse_request_target(
+    raw_target: &str,
+) -> (String, String, String, HashMap<String, Vec<String>>) {
+    let target_path_and_query =
+        if raw_target.starts_with("http://") || raw_target.starts_with("https://") {
+            let after_scheme = raw_target
+                .split_once("://")
+                .map(|(_, r)| r)
+                .unwrap_or(raw_target);
+            if let Some(idx) = after_scheme.find('/') {
+                &after_scheme[idx..]
+            } else {
+                "/"
+            }
+        } else {
+            raw_target
+        };
+    let (raw_path, raw_query) = target_path_and_query
+        .split_once('?')
+        .map(|(p, q)| (p, q.split('#').next().unwrap_or(q)))
+        .unwrap_or((
+            target_path_and_query
+                .split('#')
+                .next()
+                .unwrap_or(target_path_and_query),
+            "",
+        ));
+    let decoded_path = percent_decode_str(raw_path).unwrap_or_else(|| raw_path.to_string());
+    let rooted = if decoded_path.starts_with('/') {
+        decoded_path
+    } else {
+        format!("/{decoded_path}")
+    };
+    let path = trim_trailing_slashes(&rooted);
+    let normalized_lower_path = path.to_ascii_lowercase();
+    let query = parse_query_map(raw_query);
+    (path, normalized_lower_path, raw_query.to_string(), query)
+}
+
+pub fn trim_trailing_slashes(path: &str) -> String {
+    let bytes = path.as_bytes();
+    let mut end = bytes.len();
+    while end > 1 && bytes[end - 1] == b'/' {
+        end -= 1;
+    }
+    path[..end].to_string()
+}
+pub fn parse_query_map(raw_query: &str) -> HashMap<String, Vec<String>> {
+    let mut map: HashMap<String, Vec<String>> = HashMap::new();
+    if raw_query.is_empty() {
+        return map;
+    }
+    for pair in raw_query.split('&') {
+        if pair.is_empty() {
+            continue;
+        }
+        let (k_raw, v_raw) = pair.split_once('=').unwrap_or((pair, ""));
+        let key = percent_decode_str_plus(k_raw).unwrap_or_else(|| k_raw.to_string());
+        let val = percent_decode_str_plus(v_raw).unwrap_or_else(|| v_raw.to_string());
+        map.entry(key).or_default().push(val);
+    }
+    map
+}
+
+pub fn percent_decode_str(raw: &str) -> Option<String> {
+    percent_decode_bytes(raw.as_bytes(), false)
+}
+
+pub fn percent_decode_str_plus(raw: &str) -> Option<String> {
+    percent_decode_bytes(raw.as_bytes(), true)
+}
+
+fn percent_decode_bytes(bytes: &[u8], plus_as_space: bool) -> Option<String> {
+    let mut out = Vec::with_capacity(bytes.len());
+    let mut i = 0;
+    while i < bytes.len() {
+        if bytes[i] == b'%' && i + 2 < bytes.len() {
+            let hi = (bytes[i + 1] as char).to_digit(16)?;
+            let lo = (bytes[i + 2] as char).to_digit(16)?;
+            out.push(((hi << 4) | lo) as u8);
+            i += 3;
+        } else if plus_as_space && bytes[i] == b'+' {
+            out.push(b' ');
+            i += 1;
+        } else {
+            out.push(bytes[i]);
+            i += 1;
+        }
+    }
+    String::from_utf8(out).ok()
+}
+pub fn extract_multipart_chunk(content_type: &str, body: &[u8]) -> Option<Vec<u8>> {
+    let boundary = content_type.split(';').find_map(|part| {
+        let trimmed = part.trim();
+        trimmed
+            .strip_prefix("boundary=")
+            .map(|b| b.trim_matches('"'))
+    })?;
+    if boundary.is_empty() {
+        return None;
+    }
+    let delim = format!("--{boundary}");
+    let delim_bytes = delim.as_bytes();
+    let finder = memmem::Finder::new(delim_bytes);
+    let header_end_finder = memmem::Finder::new(b"\r\n\r\n");
+
+    let mut cursor = 0_usize;
+    while let Some(pos) = finder.find(&body[cursor..]) {
+        let part_start = cursor + pos + delim_bytes.len();
+        if body.get(part_start..part_start + 2) == Some(b"--") {
+            break;
+        }
+        let body_after_crlf = if body.get(part_start..part_start + 2) == Some(b"\r\n") {
+            part_start + 2
+        } else {
+            part_start
+        };
+        let hdr_rel_end = header_end_finder.find(&body[body_after_crlf..])?;
+        let hdr_bytes = &body[body_after_crlf..body_after_crlf + hdr_rel_end];
+        let hdr_str = std::str::from_utf8(hdr_bytes).unwrap_or("");
+        let data_start = body_after_crlf + hdr_rel_end + 4;
+        let next_pos = finder.find(&body[data_start..])?;
+        let mut data_end = data_start + next_pos;
+        if data_end >= data_start + 2 && &body[data_end - 2..data_end] == b"\r\n" {
+            data_end -= 2;
+        }
+        if hdr_str.contains("name=\"chunk\"") {
+            return Some(body[data_start..data_end].to_vec());
+        }
+        cursor = data_start + next_pos;
+    }
+    None
+}
+
+pub fn percent_encode_component(raw: &str) -> String {
+    const HEX: &[u8; 16] = b"0123456789ABCDEF";
+    let mut out = String::with_capacity(raw.len());
+    for &b in raw.as_bytes() {
+        if b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_' | b'.' | b'~') {
+            out.push(b as char);
+        } else {
+            out.push('%');
+            out.push(HEX[(b >> 4) as usize] as char);
+            out.push(HEX[(b & 0x0f) as usize] as char);
+        }
+    }
+    out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn extract_multipart_chunk_handles_empty_part_without_panic() {
+        let ct = "multipart/form-data; boundary=----ToonBoundary";
+        let empty = b"------ToonBoundary\r\nContent-Disposition: form-data; name=\"chunk\"\r\n\r\n------ToonBoundary--\r\n";
+        assert_eq!(extract_multipart_chunk(ct, empty), Some(Vec::new()));
+
+        let non_empty = b"------ToonBoundary\r\nContent-Disposition: form-data; name=\"chunk\"\r\n\r\nABC\r\n------ToonBoundary--\r\n";
+        assert_eq!(
+            extract_multipart_chunk(ct, non_empty),
+            Some(b"ABC".to_vec())
+        );
+    }
+}

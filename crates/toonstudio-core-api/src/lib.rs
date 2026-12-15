@@ -1,0 +1,69 @@
+//! ToonStudio 순수 Rust 네이티브 Core HTTP/1.1 API 서버 크레이트 (`toonstudio_core_api`).
+
+#![forbid(unsafe_code)]
+
+pub mod aes_gcm;
+pub mod catalog_store;
+pub mod config;
+pub mod crypto;
+pub mod gzip_inflate;
+pub mod http_server;
+pub mod http_types;
+pub mod routes;
+pub mod rust_db_adapter;
+pub mod rust_db_graph_sync;
+pub mod rust_db_hydration;
+pub mod rust_db_uploads;
+pub mod security_middleware;
+pub mod storage;
+pub mod storage_graph;
+pub mod storage_graph_recovery;
+pub mod storage_reviews;
+pub mod storage_types;
+pub mod storage_uploads;
+
+use std::net::TcpListener;
+use std::sync::Arc;
+
+use config::ServerConfig;
+use http_server::{serve_blocking, start_server, ServerHandle};
+use routes::CoreState;
+use storage::CoreStorage;
+
+pub struct CoreApiApp {
+    state: Arc<CoreState>,
+}
+
+impl CoreApiApp {
+    pub fn new(config: ServerConfig) -> Self {
+        Self {
+            state: Arc::new(CoreState::new(config)),
+        }
+    }
+
+    pub fn with_storage(
+        config: ServerConfig,
+        storage: Arc<dyn CoreStorage>,
+        rust_db_backend: impl Into<String>,
+    ) -> Self {
+        Self {
+            state: Arc::new(CoreState::with_storage(config, storage, rust_db_backend)),
+        }
+    }
+
+    pub fn state(&self) -> &Arc<CoreState> {
+        &self.state
+    }
+
+    pub fn spawn_ephemeral(&self) -> std::io::Result<ServerHandle> {
+        start_server("127.0.0.1:0", Arc::clone(&self.state))
+    }
+
+    pub fn spawn_on(&self, bind_addr: &str) -> std::io::Result<ServerHandle> {
+        start_server(bind_addr, Arc::clone(&self.state))
+    }
+
+    pub fn serve_listener(&self, listener: TcpListener) -> std::io::Result<()> {
+        serve_blocking(listener, Arc::clone(&self.state))
+    }
+}

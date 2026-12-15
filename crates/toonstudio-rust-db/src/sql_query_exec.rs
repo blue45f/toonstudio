@@ -1,0 +1,599 @@
+#![forbid(unsafe_code)]
+//! SQL `SELECT`(JOIN · WHERE · GROUP BY · 집계 · ORDER BY · LIMIT), `UPDATE`, `DELETE` 실행기.
+
+use crate::catalog_codec::TableSchema;
+use crate::record_codec::{compare_values, encode_composite_key, DbValue};
+use crate::sql_ast::{DeleteStmt, JoinKind, SelectItem, SelectStmt, SqlExpr, UpdateStmt};
+use crate::sql_eval::{coerce_value_for_column, eval_expr, is_db_truthy, EvalScope};
+use crate::sql_executor::{
+    check_unique_excluding, emit_rag_hook_for_row, validate_row_constraints, SqlExecutor,
+};
+use crate::storage_traits::{
+    ExecuteOutput, HybridIndexSink, PageDevice, SqlDialectEngine, ToonDbError, TxnId,
+    WalJournalStore,
+};
+use std::cmp::Ordering;
+use std::collections::BTreeMap;
+
+type ScopedRow = Vec<(Option<String>, String, DbValue)>;
+type OrderKeyEntry = (Vec<(DbValue, bool)>, ScopedRow);
+
+impl<D: PageDevice, W: WalJournalStore> SqlDialectEngine for SqlExecutor<D, W> {
+    fn execute_sql(&mut self, sql: &str, params: &[DbValue]) -> Result<ExecuteOutput, ToonDbError> {
+        self.execute_with_sink(sql, params, None)
+    }
+
+    fn execute_batch(&mut self, sql_script: &str) -> Result<Vec<ExecuteOutput>, ToonDbError> {
+        self.execute_batch_with_sink(sql_script, None)
+    }
+}
+impl<D: PageDevice, W: WalJournalStore> SqlExecutor<D, W> {
+    pub(crate) fn exec_select(
+        &mut self,
+        txn_id: Option<TxnId>,
+        sel: SelectStmt,
+        params: &[DbValue],
+    ) -> Result<ExecuteOutput, ToonDbError> {
+        let base_schema = self
+            .storage
+            .get_table(txn_id, &sel.from.name)
+            .cloned()
+            .ok_or_else(|| ToonDbError::UnknownTable(sel.from.name.clone()))?;
+        let base_alias = sel
+            .from
+            .alias
+            .clone()
+            .unwrap_or_else(|| base_schema.name.clone());
+        let base_rows = self.storage.scan_table_rows(txn_id, &base_schema.name)?;
+
+        let mut joined_rows: Vec<Vec<(Option<String>, String, DbValue)>> = base_rows
+            .into_iter()
+            .map(|(_, row)| {
+                base_schema
+                    .columns
+                    .iter()
+                    .zip(row)
+                    .map(|(c, v)| (Some(base_alias.clone()), c.name.clone(), v))
+                    .collect()
+            })
+            .collect();
+
+        for join in &sel.joins {
+            let r_schema = self
+                .storage
+                .get_table(txn_id, &join.table.name)
+                .cloned()
+                .ok_or_else(|| ToonDbError::UnknownTable(join.table.name.clone()))?;
+            let r_alias = join
+                .table
+                .alias
+                .clone()
+                .unwrap_or_else(|| r_schema.name.clone());
+            let r_rows = self.storage.scan_table_rows(txn_id, &r_schema.name)?;
+            let mut next_rows = Vec::new();
+            for l_row in &joined_rows {
+                let mut matched_any = false;
+                for (_, r_vals) in &r_rows {
+                    let mut combined = l_row.clone();
+                    for (col, val) in r_schema.columns.iter().zip(r_vals.iter()) {
+                        combined.push((Some(r_alias.clone()), col.name.clone(), val.clone()));
+                    }
+                    let scope = EvalScope {
+                        columns: &combined,
+                        excluded: None,
+                    };
+                    if is_db_truthy(&eval_expr(&join.on_expr, &scope, params)?) {
+                        matched_any = true;
+                        next_rows.push(combined);
+                    }
+                }
+                if !matched_any && join.kind == JoinKind::Left {
+                    let mut combined = l_row.clone();
+                    for col in &r_schema.columns {
+                        combined.push((Some(r_alias.clone()), col.name.clone(), DbValue::Null));
+                    }
+                    next_rows.push(combined);
+                }
+            }
+            joined_rows = next_rows;
+        }
+
+        if let Some(where_expr) = &sel.where_clause {
+            let mut filtered = Vec::new();
+            for row in joined_rows {
+                let scope = EvalScope {
+                    columns: &row,
+                    excluded: None,
+                };
+                if is_db_truthy(&eval_expr(where_expr, &scope, params)?) {
+                    filtered.push(row);
+                }
+            }
+            joined_rows = filtered;
+        }
+
+        let has_agg = sel.items.iter().any(item_has_aggregate) || !sel.group_by.is_empty();
+        if has_agg {
+            return eval_grouped_select(&sel, &joined_rows, params);
+        }
+
+        if !sel.order_by.is_empty() {
+            let mut keyed: Vec<OrderKeyEntry> = Vec::with_capacity(joined_rows.len());
+            for row in joined_rows {
+                let scope = EvalScope {
+                    columns: &row,
+                    excluded: None,
+                };
+                let mut sort_vals = Vec::with_capacity(sel.order_by.len());
+                for ord in &sel.order_by {
+                    sort_vals.push((eval_expr(&ord.expr, &scope, params)?, ord.descending));
+                }
+                keyed.push((sort_vals, row));
+            }
+            keyed.sort_by(|(ka, _), (kb, _)| compare_order_keys(ka, kb));
+            joined_rows = keyed.into_iter().map(|(_, r)| r).collect();
+        }
+
+        let offset = match &sel.offset {
+            Some(e) => eval_expr(
+                e,
+                &EvalScope {
+                    columns: &[],
+                    excluded: None,
+                },
+                params,
+            )?
+            .as_i64()
+            .unwrap_or(0)
+            .max(0) as usize,
+            None => 0,
+        };
+        let limit = match &sel.limit {
+            Some(e) => Some(
+                eval_expr(
+                    e,
+                    &EvalScope {
+                        columns: &[],
+                        excluded: None,
+                    },
+                    params,
+                )?
+                .as_i64()
+                .unwrap_or(0)
+                .max(0) as usize,
+            ),
+            None => None,
+        };
+
+        let iter_rows = joined_rows.into_iter().skip(offset);
+        let limited: Vec<_> = match limit {
+            Some(l) => iter_rows.take(l).collect(),
+            None => iter_rows.collect(),
+        };
+
+        project_select_rows(&sel.items, &limited, &base_schema, sel.distinct, params)
+    }
+}
+impl<D: PageDevice, W: WalJournalStore> SqlExecutor<D, W> {
+    pub(crate) fn exec_update(
+        &mut self,
+        txn_id: TxnId,
+        upd: UpdateStmt,
+        params: &[DbValue],
+        sink: &mut Option<&mut dyn HybridIndexSink>,
+    ) -> Result<ExecuteOutput, ToonDbError> {
+        let schema = self
+            .storage
+            .get_table(Some(txn_id), &upd.table)
+            .cloned()
+            .ok_or_else(|| ToonDbError::UnknownTable(upd.table.clone()))?;
+        let mut existing = self.storage.scan_table_rows(Some(txn_id), &schema.name)?;
+        let mut affected = 0u64;
+        let mut returning_rows = Vec::new();
+
+        for idx in 0..existing.len() {
+            let (pk_bytes, row) = existing[idx].clone();
+            let named: Vec<(Option<String>, String, DbValue)> = schema
+                .columns
+                .iter()
+                .zip(row.iter())
+                .map(|(c, v)| (Some(schema.name.clone()), c.name.clone(), v.clone()))
+                .collect();
+            let scope = EvalScope {
+                columns: &named,
+                excluded: None,
+            };
+            if let Some(where_expr) = &upd.where_clause {
+                if !is_db_truthy(&eval_expr(where_expr, &scope, params)?) {
+                    continue;
+                }
+            }
+            let mut next_row = row.clone();
+            for (col_name, expr) in &upd.assignments {
+                let cidx = schema.col_index(col_name).ok_or_else(|| {
+                    ToonDbError::UnknownColumn(format!("{}.{}", schema.name, col_name))
+                })?;
+                let val = eval_expr(expr, &scope, params)?;
+                next_row[cidx] = coerce_value_for_column(val, &schema.columns[cidx].col_type)?;
+            }
+            validate_row_constraints(&schema, &next_row, params)?;
+            check_unique_excluding(&schema, &existing, idx, &next_row)?;
+            self.storage
+                .stage_row_write(txn_id, &schema.name, pk_bytes, next_row.clone())?;
+            emit_rag_hook_for_row(txn_id, &schema, &next_row, false, sink)?;
+            existing[idx].1 = next_row.clone();
+            affected += 1;
+            if !upd.returning.is_empty() {
+                returning_rows.push(project_returning_row(
+                    &schema,
+                    &next_row,
+                    &upd.returning,
+                    params,
+                )?);
+            }
+        }
+        if upd.returning.is_empty() {
+            Ok(ExecuteOutput::mutation(affected, self.last_insert_rowid))
+        } else {
+            Ok(ExecuteOutput {
+                columns: returning_column_names(&schema, &upd.returning),
+                rows: returning_rows,
+                rows_affected: affected,
+                last_insert_rowid: self.last_insert_rowid,
+            })
+        }
+    }
+
+    pub(crate) fn exec_delete(
+        &mut self,
+        txn_id: TxnId,
+        del: DeleteStmt,
+        params: &[DbValue],
+        sink: &mut Option<&mut dyn HybridIndexSink>,
+    ) -> Result<ExecuteOutput, ToonDbError> {
+        let schema = self
+            .storage
+            .get_table(Some(txn_id), &del.table)
+            .cloned()
+            .ok_or_else(|| ToonDbError::UnknownTable(del.table.clone()))?;
+        let existing = self.storage.scan_table_rows(Some(txn_id), &schema.name)?;
+        let mut affected = 0u64;
+        let mut returning_rows = Vec::new();
+
+        for (pk_bytes, row) in existing {
+            let named: Vec<(Option<String>, String, DbValue)> = schema
+                .columns
+                .iter()
+                .zip(row.iter())
+                .map(|(c, v)| (Some(schema.name.clone()), c.name.clone(), v.clone()))
+                .collect();
+            let scope = EvalScope {
+                columns: &named,
+                excluded: None,
+            };
+            if let Some(where_expr) = &del.where_clause {
+                if !is_db_truthy(&eval_expr(where_expr, &scope, params)?) {
+                    continue;
+                }
+            }
+            self.storage
+                .stage_row_delete(txn_id, &schema.name, pk_bytes)?;
+            emit_rag_hook_for_row(txn_id, &schema, &row, true, sink)?;
+            affected += 1;
+            if !del.returning.is_empty() {
+                returning_rows.push(project_returning_row(
+                    &schema,
+                    &row,
+                    &del.returning,
+                    params,
+                )?);
+            }
+        }
+        if del.returning.is_empty() {
+            Ok(ExecuteOutput::mutation(affected, self.last_insert_rowid))
+        } else {
+            Ok(ExecuteOutput {
+                columns: returning_column_names(&schema, &del.returning),
+                rows: returning_rows,
+                rows_affected: affected,
+                last_insert_rowid: self.last_insert_rowid,
+            })
+        }
+    }
+}
+fn item_has_aggregate(item: &SelectItem) -> bool {
+    match item {
+        SelectItem::Expr { expr, .. } => expr_has_aggregate(expr),
+        _ => false,
+    }
+}
+
+fn expr_has_aggregate(expr: &SqlExpr) -> bool {
+    match expr {
+        SqlExpr::Function { name, args, .. } => {
+            matches!(
+                name.to_ascii_uppercase().as_str(),
+                "COUNT" | "SUM" | "AVG" | "MIN" | "MAX"
+            ) || args.iter().any(expr_has_aggregate)
+        }
+        SqlExpr::Unary { expr, .. } | SqlExpr::IsNull { expr, .. } => expr_has_aggregate(expr),
+        SqlExpr::Binary { left, right, .. } => {
+            expr_has_aggregate(left) || expr_has_aggregate(right)
+        }
+        _ => false,
+    }
+}
+
+fn eval_grouped_select(
+    sel: &SelectStmt,
+    rows: &[ScopedRow],
+    params: &[DbValue],
+) -> Result<ExecuteOutput, ToonDbError> {
+    let mut groups: BTreeMap<Vec<u8>, Vec<&ScopedRow>> = BTreeMap::new();
+    if sel.group_by.is_empty() {
+        groups.insert(Vec::new(), rows.iter().collect());
+    } else {
+        for row in rows {
+            let scope = EvalScope {
+                columns: row,
+                excluded: None,
+            };
+            let mut key_vals = Vec::with_capacity(sel.group_by.len());
+            for g in &sel.group_by {
+                key_vals.push(eval_expr(g, &scope, params)?);
+            }
+            let key_bytes = encode_composite_key(&key_vals)?;
+            groups.entry(key_bytes).or_default().push(row);
+        }
+    }
+    let mut columns = Vec::new();
+    for (idx, item) in sel.items.iter().enumerate() {
+        match item {
+            SelectItem::Expr { expr, alias } => {
+                columns.push(
+                    alias
+                        .clone()
+                        .unwrap_or_else(|| expr_default_name(expr, idx)),
+                );
+            }
+            SelectItem::Wildcard | SelectItem::QualifiedWildcard(_) => {
+                columns.push(format!("col_{idx}"));
+            }
+        }
+    }
+    let mut out_rows = Vec::with_capacity(groups.len());
+    for (_, grp_rows) in groups {
+        let mut out_row = Vec::with_capacity(sel.items.len());
+        for item in &sel.items {
+            match item {
+                SelectItem::Expr { expr, .. } => {
+                    out_row.push(eval_aggregate_expr(expr, &grp_rows, params)?);
+                }
+                SelectItem::Wildcard | SelectItem::QualifiedWildcard(_) => {
+                    out_row.push(DbValue::Null);
+                }
+            }
+        }
+        out_rows.push(out_row);
+    }
+    Ok(ExecuteOutput::rows(columns, out_rows))
+}
+
+fn eval_aggregate_expr(
+    expr: &SqlExpr,
+    grp_rows: &[&Vec<(Option<String>, String, DbValue)>],
+    params: &[DbValue],
+) -> Result<DbValue, ToonDbError> {
+    if let SqlExpr::Function { name, args, star } = expr {
+        let upper = name.to_ascii_uppercase();
+        if matches!(upper.as_str(), "COUNT" | "SUM" | "AVG" | "MIN" | "MAX") {
+            return eval_single_aggregate(&upper, args, *star, grp_rows, params);
+        }
+    }
+    if let Some(first_row) = grp_rows.first() {
+        let scope = EvalScope {
+            columns: first_row,
+            excluded: None,
+        };
+        eval_expr(expr, &scope, params)
+    } else {
+        Ok(DbValue::Null)
+    }
+}
+
+fn eval_single_aggregate(
+    func: &str,
+    args: &[SqlExpr],
+    star: bool,
+    grp_rows: &[&Vec<(Option<String>, String, DbValue)>],
+    params: &[DbValue],
+) -> Result<DbValue, ToonDbError> {
+    if func == "COUNT" && star {
+        return Ok(DbValue::Int64(grp_rows.len() as i64));
+    }
+    let arg = args
+        .first()
+        .ok_or_else(|| ToonDbError::SqlSyntax(format!("{func} 함수에는 인자가 필요합니다")))?;
+    let mut vals = Vec::new();
+    for row in grp_rows {
+        let scope = EvalScope {
+            columns: row,
+            excluded: None,
+        };
+        let v = eval_expr(arg, &scope, params)?;
+        if !v.is_null() {
+            vals.push(v);
+        }
+    }
+    match func {
+        "COUNT" => Ok(DbValue::Int64(vals.len() as i64)),
+        "SUM" => {
+            if vals.is_empty() {
+                return Ok(DbValue::Null);
+            }
+            let all_int = vals.iter().all(|v| matches!(v, DbValue::Int64(_)));
+            if all_int {
+                let sum = vals
+                    .iter()
+                    .filter_map(DbValue::as_i64)
+                    .try_fold(0i64, |acc, v| {
+                        acc.checked_add(v).ok_or_else(|| {
+                            ToonDbError::ConstraintViolation("SUM 정수 합산 오버플로".into())
+                        })
+                    })?;
+                Ok(DbValue::Int64(sum))
+            } else {
+                let sum: f64 = vals.iter().filter_map(DbValue::as_f64).sum();
+                Ok(DbValue::Float64(sum))
+            }
+        }
+        "AVG" => {
+            if vals.is_empty() {
+                return Ok(DbValue::Null);
+            }
+            let sum: f64 = vals.iter().filter_map(DbValue::as_f64).sum();
+            Ok(DbValue::Float64(sum / (vals.len() as f64)))
+        }
+        "MIN" => Ok(vals
+            .into_iter()
+            .min_by(compare_values)
+            .unwrap_or(DbValue::Null)),
+        "MAX" => Ok(vals
+            .into_iter()
+            .max_by(compare_values)
+            .unwrap_or(DbValue::Null)),
+        _ => Ok(DbValue::Null),
+    }
+}
+fn project_select_rows(
+    items: &[SelectItem],
+    rows: &[Vec<(Option<String>, String, DbValue)>],
+    base_schema: &TableSchema,
+    distinct: bool,
+    params: &[DbValue],
+) -> Result<ExecuteOutput, ToonDbError> {
+    let mut columns = Vec::new();
+    let sample = rows.first();
+    for (idx, item) in items.iter().enumerate() {
+        match item {
+            SelectItem::Wildcard => {
+                if let Some(first) = sample {
+                    columns.extend(first.iter().map(|(_, c, _)| c.clone()));
+                } else {
+                    columns.extend(base_schema.columns.iter().map(|c| c.name.clone()));
+                }
+            }
+            SelectItem::QualifiedWildcard(tbl) => {
+                if let Some(first) = sample {
+                    for (t, c, _) in first {
+                        if t.as_deref().is_some_and(|x| x.eq_ignore_ascii_case(tbl)) {
+                            columns.push(c.clone());
+                        }
+                    }
+                }
+            }
+            SelectItem::Expr { expr, alias } => {
+                columns.push(
+                    alias
+                        .clone()
+                        .unwrap_or_else(|| expr_default_name(expr, idx)),
+                );
+            }
+        }
+    }
+    let mut projected = Vec::with_capacity(rows.len());
+    for row in rows {
+        let scope = EvalScope {
+            columns: row,
+            excluded: None,
+        };
+        let mut out_row = Vec::with_capacity(columns.len());
+        for item in items {
+            match item {
+                SelectItem::Wildcard => out_row.extend(row.iter().map(|(_, _, v)| v.clone())),
+                SelectItem::QualifiedWildcard(tbl) => {
+                    for (t, _, v) in row {
+                        if t.as_deref().is_some_and(|x| x.eq_ignore_ascii_case(tbl)) {
+                            out_row.push(v.clone());
+                        }
+                    }
+                }
+                SelectItem::Expr { expr, .. } => {
+                    out_row.push(eval_expr(expr, &scope, params)?);
+                }
+            }
+        }
+        if !distinct || !projected.contains(&out_row) {
+            projected.push(out_row);
+        }
+    }
+    Ok(ExecuteOutput::rows(columns, projected))
+}
+
+fn compare_order_keys(a: &[(DbValue, bool)], b: &[(DbValue, bool)]) -> Ordering {
+    for ((va, desc), (vb, _)) in a.iter().zip(b.iter()) {
+        let ord = compare_values(va, vb);
+        if ord != Ordering::Equal {
+            return if *desc { ord.reverse() } else { ord };
+        }
+    }
+    Ordering::Equal
+}
+
+fn expr_default_name(expr: &SqlExpr, idx: usize) -> String {
+    match expr {
+        SqlExpr::Column { name, .. } => name.clone(),
+        SqlExpr::Function { name, .. } => name.to_ascii_lowercase(),
+        _ => format!("col_{idx}"),
+    }
+}
+
+pub(crate) fn returning_column_names(schema: &TableSchema, items: &[SelectItem]) -> Vec<String> {
+    let mut cols = Vec::new();
+    for item in items {
+        match item {
+            SelectItem::Wildcard | SelectItem::QualifiedWildcard(_) => {
+                cols.extend(schema.columns.iter().map(|c| c.name.clone()));
+            }
+            SelectItem::Expr { expr, alias } => {
+                if let Some(a) = alias {
+                    cols.push(a.clone());
+                } else if let SqlExpr::Column { name, .. } = expr {
+                    cols.push(name.clone());
+                } else {
+                    cols.push("expr".into());
+                }
+            }
+        }
+    }
+    cols
+}
+pub(crate) fn project_returning_row(
+    schema: &TableSchema,
+    row: &[DbValue],
+    items: &[SelectItem],
+    params: &[DbValue],
+) -> Result<Vec<DbValue>, ToonDbError> {
+    let named: Vec<(Option<String>, String, DbValue)> = schema
+        .columns
+        .iter()
+        .zip(row.iter())
+        .map(|(c, v)| (Some(schema.name.clone()), c.name.clone(), v.clone()))
+        .collect();
+    let scope = EvalScope {
+        columns: &named,
+        excluded: None,
+    };
+    let mut out = Vec::new();
+    for item in items {
+        match item {
+            SelectItem::Wildcard | SelectItem::QualifiedWildcard(_) => {
+                out.extend(row.iter().cloned());
+            }
+            SelectItem::Expr { expr, .. } => {
+                out.push(eval_expr(expr, &scope, params)?);
+            }
+        }
+    }
+    Ok(out)
+}

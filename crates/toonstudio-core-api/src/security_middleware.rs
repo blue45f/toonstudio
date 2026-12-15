@@ -1,0 +1,507 @@
+//! `apps/api/src/main.ts`의 보안·미들웨어·예외 경계 100% 계약 일치 구현.
+
+use serde_json::{json, Map, Value};
+
+use crate::aes_gcm::{decrypt_session_cookie_token, verify_session_token, VerifiedSession};
+use crate::config::{is_canonical_browser_origin, ApiRuntimeRole, ServerConfig};
+use crate::crypto::{constant_time_eq, format_iso8601_utc, random_uuid_v4, unix_timestamp_ms};
+use crate::http_types::{HttpMethod, HttpRequest, HttpResponse};
+use crate::storage::CoreStorage;
+
+pub const EDGE_ORIGIN_AUTH_HEADER: &str = "x-toonstudio-origin-secret";
+pub const CSRF_HEADER: &str = "x-toonstudio-csrf";
+pub const CSRF_HEADER_VALUE: &str = "1";
+pub const SESSION_COOKIE_DEV: &str = "toonstudio-auth-session";
+pub const SESSION_COOKIE_PROD: &str = "__Host-toonstudio-auth-session";
+
+pub const BODY_LIMIT_ADMIN_AI_OPS: usize = 2 * 1024 * 1024;
+pub const BODY_LIMIT_COMMUNITY_PARTICIPATION: usize = 16 * 1024;
+pub const BODY_LIMIT_CHUNK_UPLOAD: usize = 8 * 1024 * 1024 + 65_536;
+pub const BODY_LIMIT_DEFAULT: usize = 16 * 1024 * 1024;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum AuthSource {
+    Header,
+    Cookie,
+}
+
+#[derive(Debug, Clone)]
+pub struct RequestContext {
+    pub request_id: String,
+    pub auth_user: Option<VerifiedSession>,
+    pub auth_source: Option<AuthSource>,
+}
+#[derive(Debug, Clone)]
+pub struct ApiError {
+    pub status: u16,
+    pub body: Value,
+    pub headers: Vec<(String, String)>,
+}
+
+impl ApiError {
+    pub fn new(status: u16, body: Value) -> Self {
+        Self {
+            status,
+            body,
+            headers: Vec::new(),
+        }
+    }
+
+    pub fn bad_request(message: &str) -> Self {
+        Self::new(
+            400,
+            json!({ "statusCode": 400, "error": "Bad Request", "message": message }),
+        )
+    }
+
+    pub fn unauthorized(code: Option<&str>, message: &str) -> Self {
+        let mut map = Map::new();
+        map.insert("statusCode".into(), json!(401));
+        map.insert("error".into(), json!("Unauthorized"));
+        if let Some(c) = code {
+            map.insert("code".into(), json!(c));
+        }
+        map.insert("message".into(), json!(message));
+        Self::new(401, Value::Object(map))
+    }
+
+    pub fn forbidden(message: &str) -> Self {
+        Self::new(
+            403,
+            json!({ "statusCode": 403, "error": "Forbidden", "message": message }),
+        )
+    }
+
+    pub fn not_found(message: &str) -> Self {
+        Self::new(
+            404,
+            json!({ "statusCode": 404, "error": "Not Found", "message": message }),
+        )
+    }
+
+    pub fn conflict(code: &str, message: &str, details: Option<Value>) -> Self {
+        let mut map = Map::new();
+        map.insert("statusCode".into(), json!(409));
+        map.insert("error".into(), json!("Conflict"));
+        map.insert("code".into(), json!(code));
+        map.insert("message".into(), json!(message));
+        if let Some(Value::Object(extra)) = details {
+            for (k, v) in extra {
+                map.insert(k, v);
+            }
+        }
+        Self::new(409, Value::Object(map))
+    }
+}
+pub fn session_cookie_name(config: &ServerConfig) -> &'static str {
+    if config.is_production() {
+        SESSION_COOKIE_PROD
+    } else {
+        SESSION_COOKIE_DEV
+    }
+}
+
+pub fn body_limit_for_path(normalized_lower_path: &str) -> usize {
+    if normalized_lower_path == "/api/admin/ai-operations"
+        || normalized_lower_path.starts_with("/api/admin/ai-operations/")
+    {
+        return BODY_LIMIT_ADMIN_AI_OPS;
+    }
+    if normalized_lower_path == "/api/community/participation"
+        || normalized_lower_path.starts_with("/api/community/participation/")
+    {
+        return BODY_LIMIT_COMMUNITY_PARTICIPATION;
+    }
+    if normalized_lower_path.starts_with("/api/creator/uploads/")
+        && normalized_lower_path.contains("/chunks/")
+    {
+        return BODY_LIMIT_CHUNK_UPLOAD;
+    }
+    BODY_LIMIT_DEFAULT
+}
+
+pub fn is_safe_machine_token(val: &str) -> bool {
+    let bytes = val.as_bytes();
+    if bytes.len() < 2 || bytes.len() > 96 || !bytes[0].is_ascii_alphabetic() {
+        return false;
+    }
+    bytes[1..]
+        .iter()
+        .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'_' | b'-'))
+}
+
+pub fn resolve_request_id(req: &HttpRequest) -> String {
+    if let Some(inbound) = req.single_header("x-request-id") {
+        let trimmed = inbound.trim();
+        if is_safe_machine_token(trimmed) {
+            return trimmed.to_string();
+        }
+    }
+    format!("req_{}", random_uuid_v4())
+}
+pub fn apply_security_headers(res: &mut HttpResponse, config: &ServerConfig, request_id: &str) {
+    res.set_header(
+        "Content-Security-Policy",
+        "default-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; object-src 'none'",
+    );
+    res.set_header("Cross-Origin-Opener-Policy", "same-origin");
+    res.set_header(
+        "Permissions-Policy",
+        "camera=(), geolocation=(), microphone=(), payment=(), usb=()",
+    );
+    res.set_header("Referrer-Policy", "no-referrer");
+    res.set_header("X-Content-Type-Options", "nosniff");
+    res.set_header("X-DNS-Prefetch-Control", "off");
+    res.set_header("X-Frame-Options", "DENY");
+    if config.is_production() {
+        res.set_header(
+            "Strict-Transport-Security",
+            "max-age=63072000; includeSubDomains",
+        );
+    }
+    res.set_header("X-Request-Id", request_id);
+}
+
+pub fn format_exception_response(
+    err: ApiError,
+    req_path: &str,
+    ctx: &RequestContext,
+    config: &ServerConfig,
+) -> HttpResponse {
+    let status = err.status;
+    let mut out_map = Map::new();
+    out_map.insert("statusCode".into(), json!(status));
+    if status >= 500 {
+        out_map.insert("message".into(), json!("Request could not be completed"));
+        if let Value::Object(src) = err.body {
+            for key in [
+                "code",
+                "capability",
+                "incidentId",
+                "error",
+                "status",
+                "retryable",
+                "retryAfterSeconds",
+            ] {
+                if let Some(val) = src.get(key) {
+                    out_map.insert(key.to_string(), val.clone());
+                }
+            }
+        }
+    } else if let Value::Object(src) = err.body {
+        for (k, v) in src {
+            out_map.insert(k, v);
+        }
+    }
+    out_map.insert("path".into(), json!(req_path));
+    out_map.insert(
+        "timestamp".into(),
+        json!(format_iso8601_utc(unix_timestamp_ms())),
+    );
+    out_map.insert("requestId".into(), json!(ctx.request_id));
+
+    let mut res = HttpResponse::json(status, &Value::Object(out_map));
+    for (k, v) in err.headers {
+        res.set_header(&k, &v);
+    }
+    if status >= 500 {
+        res.set_header("Cache-Control", "no-store");
+    }
+    apply_security_headers(&mut res, config, &ctx.request_id);
+    res
+}
+pub fn is_edge_health_probe(req: &HttpRequest) -> bool {
+    req.method.is_read_only()
+        && matches!(
+            req.path.as_str(),
+            "/api/health" | "/api/health/live" | "/api/health/ready"
+        )
+}
+
+pub fn check_edge_origin_auth(
+    req: &HttpRequest,
+    config: &ServerConfig,
+    request_id: &str,
+) -> Option<HttpResponse> {
+    let expected = config.edge_origin_secret.as_deref()?;
+    if is_edge_health_probe(req) {
+        return None;
+    }
+    let matched = req
+        .single_header(EDGE_ORIGIN_AUTH_HEADER)
+        .is_some_and(|supplied| constant_time_eq(supplied.as_bytes(), expected));
+    if matched {
+        return None;
+    }
+    let mut res = HttpResponse::json(
+        403,
+        &json!({
+            "statusCode": 403,
+            "error": "forbidden",
+            "message": "Trusted edge origin is required",
+        }),
+    );
+    apply_security_headers(&mut res, config, request_id);
+    Some(res)
+}
+
+pub fn apply_cors_headers(req: &HttpRequest, res: &mut HttpResponse, config: &ServerConfig) {
+    if config.runtime_role == ApiRuntimeRole::CapabilityWorker {
+        return;
+    }
+    res.set_header(
+        "Access-Control-Expose-Headers",
+        "x-studio-required-reader-capabilities, x-content-sha256",
+    );
+    if let Some(origin) = req.single_header("origin") {
+        if config.cors_allowed_origins.contains(origin) {
+            res.set_header("Access-Control-Allow-Origin", origin);
+            append_vary_header(res, "Origin");
+            res.set_header("Access-Control-Allow-Credentials", "true");
+        }
+    } else {
+        append_vary_header(res, "Origin");
+    }
+}
+
+fn append_vary_header(res: &mut HttpResponse, token: &str) {
+    if let Some((_, existing)) = res
+        .headers
+        .iter_mut()
+        .find(|(k, _)| k.eq_ignore_ascii_case("vary"))
+    {
+        let already = existing
+            .split(',')
+            .any(|p| p.trim().eq_ignore_ascii_case(token));
+        if !already {
+            if existing.trim().is_empty() {
+                *existing = token.to_string();
+            } else {
+                existing.push_str(", ");
+                existing.push_str(token);
+            }
+        }
+    } else {
+        res.set_header("Vary", token);
+    }
+}
+
+pub fn handle_cors_preflight(
+    req: &HttpRequest,
+    config: &ServerConfig,
+    request_id: &str,
+) -> Option<HttpResponse> {
+    if config.runtime_role == ApiRuntimeRole::CapabilityWorker || req.method != HttpMethod::Options
+    {
+        return None;
+    }
+    let mut res = HttpResponse::empty(204);
+    apply_security_headers(&mut res, config, request_id);
+    apply_cors_headers(req, &mut res, config);
+    res.set_header(
+        "Access-Control-Allow-Methods",
+        "GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS",
+    );
+    res.set_header(
+        "Access-Control-Allow-Headers",
+        "Content-Type, x-user-id, x-motion-api-key, Idempotency-Key, x-studio-reader-capabilities, x-toonstudio-csrf",
+    );
+    res.set_header("Access-Control-Max-Age", "86400");
+    Some(res)
+}
+pub fn check_runtime_role_guard(
+    req: &HttpRequest,
+    config: &ServerConfig,
+    request_id: &str,
+) -> Option<HttpResponse> {
+    let allowed = match config.runtime_role {
+        ApiRuntimeRole::Full => true,
+        ApiRuntimeRole::CapabilityWorker => {
+            (req.path == "/api/health/live" && req.method.is_read_only())
+                || (req.path == "/.well-known/toonstudio/backend-capabilities/v1/execute"
+                    && req.method == HttpMethod::Post)
+                || (req.path == "/.well-known/toonstudio/backend-capabilities/v1/health"
+                    && req.method.is_read_only())
+        }
+        ApiRuntimeRole::StudioLive => {
+            if matches!(req.path.as_str(), "/api/health/live" | "/api/health/ready") {
+                req.method.is_read_only()
+            } else {
+                (req.path == "/socket.io" || req.path.starts_with("/socket.io/"))
+                    && matches!(
+                        req.method,
+                        HttpMethod::Get | HttpMethod::Post | HttpMethod::Options
+                    )
+            }
+        }
+    };
+    if allowed {
+        return None;
+    }
+    let mut res = HttpResponse::json(
+        404,
+        &json!({
+            "statusCode": 404,
+            "error": "Not Found",
+            "message": "Route is not available on this runtime role",
+        }),
+    );
+    res.set_header("Cache-Control", "private, no-store, max-age=0");
+    apply_security_headers(&mut res, config, request_id);
+    Some(res)
+}
+
+pub fn authenticate_session(
+    req: &HttpRequest,
+    config: &ServerConfig,
+    storage: &dyn CoreStorage,
+    now_ms: u64,
+) -> (Option<VerifiedSession>, Option<AuthSource>) {
+    if config.runtime_role == ApiRuntimeRole::CapabilityWorker {
+        return (None, None);
+    }
+    if let Some(raw_header) = req.single_header("x-user-id") {
+        if let Some(session) = verify_session_token(raw_header, &config.auth_session_secret, now_ms)
+        {
+            if storage.is_session_allowed(&session.user_id, session.session_version) {
+                return (Some(session), Some(AuthSource::Header));
+            }
+        }
+        return (None, None);
+    }
+    // 복수 x-user-id 헤더는 위조 방지를 위해 익명 처리한다.
+    let header_count = req.headers.iter().filter(|(k, _)| k == "x-user-id").count();
+    if header_count > 1 {
+        return (None, None);
+    }
+
+    let cookie_name = session_cookie_name(config);
+    let Some(raw_cookie) = req.cookie_value(cookie_name) else {
+        return (None, None);
+    };
+    let Some(token) = decrypt_session_cookie_token(&raw_cookie, &config.auth_session_secret) else {
+        return (None, None);
+    };
+    if let Some(session) = verify_session_token(&token, &config.auth_session_secret, now_ms) {
+        if storage.is_session_allowed(&session.user_id, session.session_version) {
+            return (Some(session), Some(AuthSource::Cookie));
+        }
+    }
+    (None, None)
+}
+pub fn is_allowed_csrf_origin(origin: &str, config: &ServerConfig) -> bool {
+    is_canonical_browser_origin(origin, config.is_production())
+        && config.cors_allowed_origins.contains(origin)
+}
+
+pub fn is_same_request_origin(origin: &str, req: &HttpRequest, config: &ServerConfig) -> bool {
+    if !is_canonical_browser_origin(origin, config.is_production()) {
+        return false;
+    }
+    let Some(origin_host) = origin.split("://").nth(1) else {
+        return false;
+    };
+    let Some(req_host) = req.single_header("host") else {
+        return false;
+    };
+    origin_host.eq_ignore_ascii_case(req_host)
+}
+
+pub fn is_auth_mutation_path(lower_path: &str) -> bool {
+    lower_path == "/auth"
+        || lower_path == "/api/auth"
+        || lower_path.starts_with("/auth/")
+        || lower_path.starts_with("/api/auth/")
+}
+
+pub fn is_realtime_ticket_mutation_path(lower_path: &str) -> bool {
+    lower_path == "/studio-realtime/tickets" || lower_path == "/api/studio-realtime/tickets"
+}
+
+pub fn is_community_participation_mutation_path(lower_path: &str) -> bool {
+    matches!(
+        lower_path,
+        "/community/participation"
+            | "/api/community/participation"
+            | "/community/participation/withdraw"
+            | "/api/community/participation/withdraw"
+    )
+}
+
+fn is_cross_site_form_post_callback(req: &HttpRequest) -> bool {
+    if req.method != HttpMethod::Post {
+        return false;
+    }
+    let ct = req
+        .single_header("content-type")
+        .and_then(|s| s.split(';').next())
+        .map(|s| s.trim().to_ascii_lowercase());
+    if ct.as_deref() != Some("application/x-www-form-urlencoded") {
+        return false;
+    }
+    let p = req.normalized_lower_path.as_str();
+    if p == "/auth/oauth/apple/callback" || p == "/api/auth/oauth/apple/callback" {
+        return true;
+    }
+    if let Some(rest) = p.strip_prefix("/api/auth/sso/") {
+        if let Some(provider) = rest.strip_suffix("/callback") {
+            return !provider.is_empty() && !provider.contains('/');
+        }
+    }
+    false
+}
+pub fn check_csrf_protection(
+    req: &HttpRequest,
+    auth_source: Option<AuthSource>,
+    config: &ServerConfig,
+    request_id: &str,
+) -> Option<HttpResponse> {
+    if config.runtime_role == ApiRuntimeRole::CapabilityWorker || !req.method.is_csrf_protected() {
+        return None;
+    }
+    if is_cross_site_form_post_callback(req) || auth_source == Some(AuthSource::Header) {
+        return None;
+    }
+    let p = req.normalized_lower_path.as_str();
+    let auth_mut = is_auth_mutation_path(p);
+    let ticket_mut = is_realtime_ticket_mutation_path(p);
+    let part_mut = is_community_participation_mutation_path(p);
+    if auth_source != Some(AuthSource::Cookie) && !auth_mut && !ticket_mut && !part_mut {
+        return None;
+    }
+    if req.single_header(CSRF_HEADER) != Some(CSRF_HEADER_VALUE) {
+        return Some(csrf_reject_response(config, request_id, req));
+    }
+    if let Some(origin) = req.single_header("origin") {
+        if !is_same_request_origin(origin, req, config) && !is_allowed_csrf_origin(origin, config) {
+            return Some(csrf_reject_response(config, request_id, req));
+        }
+        return None;
+    }
+    let site = req.single_header("sec-fetch-site");
+    let mode = req.single_header("sec-fetch-mode");
+    let fetch_ok = site == Some("same-origin") && matches!(mode, Some("cors" | "same-origin"));
+    if auth_mut || ticket_mut || part_mut || !fetch_ok {
+        return Some(csrf_reject_response(config, request_id, req));
+    }
+    None
+}
+
+fn csrf_reject_response(
+    config: &ServerConfig,
+    request_id: &str,
+    req: &HttpRequest,
+) -> HttpResponse {
+    let mut res = HttpResponse::json(
+        403,
+        &json!({
+            "statusCode": 403,
+            "error": "Forbidden",
+            "message": "요청 출처를 확인할 수 없어요.",
+        }),
+    );
+    res.set_header("Cache-Control", "no-store");
+    apply_security_headers(&mut res, config, request_id);
+    apply_cors_headers(req, &mut res, config);
+    res
+}

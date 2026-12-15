@@ -1,0 +1,411 @@
+//! 순수 안전 Rust AES-256-GCM 및 세션 토큰(HS256 JWT / v2 레거시 / enc1 쿠키) 모듈.
+
+use serde::{Deserialize, Serialize};
+
+use crate::crypto::{
+    base64url_decode, base64url_encode, constant_time_eq, hmac_sha256, random_bytes,
+};
+
+pub const SESSION_TOKEN_TTL_MS: u64 = 30 * 24 * 60 * 60 * 1_000;
+const COOKIE_VERSION: &str = "enc1";
+const COOKIE_TAG_BYTES: usize = 16;
+const JWT_ISSUER: &str = "toonstudio";
+const JWT_AUDIENCE: &str = "toonstudio-web";
+
+#[rustfmt::skip]
+const SBOX: [u8; 256] = [
+    0x63,0x7c,0x77,0x7b,0xf2,0x6b,0x6f,0xc5,0x30,0x01,0x67,0x2b,0xfe,0xd7,0xab,0x76,
+    0xca,0x82,0xc9,0x7d,0xfa,0x59,0x47,0xf0,0xad,0xd4,0xa2,0xaf,0x9c,0xa4,0x72,0xc0,
+    0xb7,0xfd,0x93,0x26,0x36,0x3f,0xf7,0xcc,0x34,0xa5,0xe5,0xf1,0x71,0xd8,0x31,0x15,
+    0x04,0xc7,0x23,0xc3,0x18,0x96,0x05,0x9a,0x07,0x12,0x80,0xe2,0xeb,0x27,0xb2,0x75,
+    0x09,0x83,0x2c,0x1a,0x1b,0x6e,0x5a,0xa0,0x52,0x3b,0xd6,0xb3,0x29,0xe3,0x2f,0x84,
+    0x53,0xd1,0x00,0xed,0x20,0xfc,0xb1,0x5b,0x6a,0xcb,0xbe,0x39,0x4a,0x4c,0x58,0xcf,
+    0xd0,0xef,0xaa,0xfb,0x43,0x4d,0x33,0x85,0x45,0xf9,0x02,0x7f,0x50,0x3c,0x9f,0xa8,
+    0x51,0xa3,0x40,0x8f,0x92,0x9d,0x38,0xf5,0xbc,0xb6,0xda,0x21,0x10,0xff,0xf3,0xd2,
+    0xcd,0x0c,0x13,0xec,0x5f,0x97,0x44,0x17,0xc4,0xa7,0x7e,0x3d,0x64,0x5d,0x19,0x73,
+    0x60,0x81,0x4f,0xdc,0x22,0x2a,0x90,0x88,0x46,0xee,0xb8,0x14,0xde,0x5e,0x0b,0xdb,
+    0xe0,0x32,0x3a,0x0a,0x49,0x06,0x24,0x5c,0xc2,0xd3,0xac,0x62,0x91,0x95,0xe4,0x79,
+    0xe7,0xc8,0x37,0x6d,0x8d,0xd5,0x4e,0xa9,0x6c,0x56,0xf4,0xea,0x65,0x7a,0xae,0x08,
+    0xba,0x78,0x25,0x2e,0x1c,0xa6,0xb4,0xc6,0xe8,0xdd,0x74,0x1f,0x4b,0xbd,0x8b,0x8a,
+    0x70,0x3e,0xb5,0x66,0x48,0x03,0xf6,0x0e,0x61,0x35,0x57,0xb9,0x86,0xc1,0x1d,0x9e,
+    0xe1,0xf8,0x98,0x11,0x69,0xd9,0x8e,0x94,0x9b,0x1e,0x87,0xe9,0xce,0x55,0x28,0xdf,
+    0x8c,0xa1,0x89,0x0d,0xbf,0xe6,0x42,0x68,0x41,0x99,0x2d,0x0f,0xb0,0x54,0xbb,0x16,
+];
+const RCON: [u32; 8] = [
+    0x01000000, 0x02000000, 0x04000000, 0x08000000, 0x10000000, 0x20000000, 0x40000000, 0x80000000,
+];
+
+fn sub_word(w: u32) -> u32 {
+    let b = w.to_be_bytes();
+    u32::from_be_bytes([
+        SBOX[b[0] as usize],
+        SBOX[b[1] as usize],
+        SBOX[b[2] as usize],
+        SBOX[b[3] as usize],
+    ])
+}
+
+fn expand_key_256(key: &[u8; 32]) -> [u32; 60] {
+    let mut w = [0_u32; 60];
+    for i in 0..8 {
+        w[i] = u32::from_be_bytes([key[4 * i], key[4 * i + 1], key[4 * i + 2], key[4 * i + 3]]);
+    }
+    for i in 8..60 {
+        let mut temp = w[i - 1];
+        if i % 8 == 0 {
+            temp = sub_word(temp.rotate_left(8)) ^ RCON[(i / 8) - 1];
+        } else if i % 8 == 4 {
+            temp = sub_word(temp);
+        }
+        w[i] = w[i - 8] ^ temp;
+    }
+    w
+}
+#[inline]
+fn xtime(x: u8) -> u8 {
+    ((x as u16) << 1) as u8 ^ (((x >> 7) & 1) * 0x1b)
+}
+
+fn aes256_encrypt_block(round_keys: &[u32; 60], input: &[u8; 16]) -> [u8; 16] {
+    let mut s = *input;
+    add_round_key(&mut s, &round_keys[0..4]);
+    for round in 1..14 {
+        for byte in &mut s {
+            *byte = SBOX[*byte as usize];
+        }
+        shift_rows(&mut s);
+        mix_columns(&mut s);
+        add_round_key(&mut s, &round_keys[round * 4..(round + 1) * 4]);
+    }
+    for byte in &mut s {
+        *byte = SBOX[*byte as usize];
+    }
+    shift_rows(&mut s);
+    add_round_key(&mut s, &round_keys[56..60]);
+    s
+}
+
+fn add_round_key(s: &mut [u8; 16], rk: &[u32]) {
+    for (col, &word) in rk.iter().enumerate() {
+        let kb = word.to_be_bytes();
+        for row in 0..4 {
+            s[col * 4 + row] ^= kb[row];
+        }
+    }
+}
+
+fn shift_rows(s: &mut [u8; 16]) {
+    let t1 = s[1];
+    s[1] = s[5];
+    s[5] = s[9];
+    s[9] = s[13];
+    s[13] = t1;
+    s.swap(2, 10);
+    s.swap(6, 14);
+    let t15 = s[15];
+    s[15] = s[11];
+    s[11] = s[7];
+    s[7] = s[3];
+    s[3] = t15;
+}
+
+fn mix_columns(s: &mut [u8; 16]) {
+    for c in 0..4 {
+        let i = c * 4;
+        let (a0, a1, a2, a3) = (s[i], s[i + 1], s[i + 2], s[i + 3]);
+        let t = a0 ^ a1 ^ a2 ^ a3;
+        s[i] ^= t ^ xtime(a0 ^ a1);
+        s[i + 1] ^= t ^ xtime(a1 ^ a2);
+        s[i + 2] ^= t ^ xtime(a2 ^ a3);
+        s[i + 3] ^= t ^ xtime(a3 ^ a0);
+    }
+}
+fn gf_mul(x: u128, y: u128) -> u128 {
+    let mut z = 0_u128;
+    let mut v = y;
+    const R: u128 = 0xe100_0000_0000_0000_0000_0000_0000_0000;
+    for i in 0..128 {
+        if ((x >> (127 - i)) & 1) == 1 {
+            z ^= v;
+        }
+        let lsb = v & 1;
+        v >>= 1;
+        if lsb == 1 {
+            v ^= R;
+        }
+    }
+    z
+}
+
+fn ghash(h: u128, aad: &[u8], cipher: &[u8]) -> [u8; 16] {
+    let mut y = 0_u128;
+    for chunk in aad.chunks(16) {
+        let mut block = [0_u8; 16];
+        block[..chunk.len()].copy_from_slice(chunk);
+        y = gf_mul(y ^ u128::from_be_bytes(block), h);
+    }
+    for chunk in cipher.chunks(16) {
+        let mut block = [0_u8; 16];
+        block[..chunk.len()].copy_from_slice(chunk);
+        y = gf_mul(y ^ u128::from_be_bytes(block), h);
+    }
+    let mut len_block = [0_u8; 16];
+    len_block[..8].copy_from_slice(&((aad.len() as u64) * 8).to_be_bytes());
+    len_block[8..].copy_from_slice(&((cipher.len() as u64) * 8).to_be_bytes());
+    y = gf_mul(y ^ u128::from_be_bytes(len_block), h);
+    y.to_be_bytes()
+}
+fn gctr(round_keys: &[u32; 60], icb: [u8; 16], data: &[u8]) -> Vec<u8> {
+    let mut out = Vec::with_capacity(data.len());
+    let mut counter = icb;
+    for chunk in data.chunks(16) {
+        let mask = aes256_encrypt_block(round_keys, &counter);
+        for (&d, &m) in chunk.iter().zip(mask.iter()) {
+            out.push(d ^ m);
+        }
+        let c = u32::from_be_bytes([counter[12], counter[13], counter[14], counter[15]])
+            .wrapping_add(1);
+        counter[12..16].copy_from_slice(&c.to_be_bytes());
+    }
+    out
+}
+
+pub fn aes256_gcm_encrypt(
+    key: &[u8; 32],
+    iv: &[u8; 12],
+    aad: &[u8],
+    plaintext: &[u8],
+) -> (Vec<u8>, [u8; 16]) {
+    let rk = expand_key_256(key);
+    let h = u128::from_be_bytes(aes256_encrypt_block(&rk, &[0_u8; 16]));
+    let mut j0 = [0_u8; 16];
+    j0[..12].copy_from_slice(iv);
+    j0[15] = 1;
+    let mut icb = j0;
+    icb[15] = 2;
+    let ciphertext = gctr(&rk, icb, plaintext);
+    let s = ghash(h, aad, &ciphertext);
+    let tag_mask = aes256_encrypt_block(&rk, &j0);
+    let mut tag = [0_u8; 16];
+    for i in 0..16 {
+        tag[i] = s[i] ^ tag_mask[i];
+    }
+    (ciphertext, tag)
+}
+pub fn aes256_gcm_decrypt(
+    key: &[u8; 32],
+    iv: &[u8; 12],
+    aad: &[u8],
+    ciphertext: &[u8],
+    tag: &[u8; 16],
+) -> Option<Vec<u8>> {
+    let rk = expand_key_256(key);
+    let h = u128::from_be_bytes(aes256_encrypt_block(&rk, &[0_u8; 16]));
+    let mut j0 = [0_u8; 16];
+    j0[..12].copy_from_slice(iv);
+    j0[15] = 1;
+    let s = ghash(h, aad, ciphertext);
+    let tag_mask = aes256_encrypt_block(&rk, &j0);
+    let mut expected_tag = [0_u8; 16];
+    for i in 0..16 {
+        expected_tag[i] = s[i] ^ tag_mask[i];
+    }
+    if !constant_time_eq(&expected_tag, tag) {
+        return None;
+    }
+    let mut icb = j0;
+    icb[15] = 2;
+    Some(gctr(&rk, icb, ciphertext))
+}
+fn session_cookie_key(secret: &str) -> [u8; 32] {
+    hmac_sha256(secret.as_bytes(), b"toonstudio:session-cookie:enc1:auth")
+}
+
+pub fn encrypt_session_cookie_token(token: &str, secret: &str) -> Option<String> {
+    let rnd = random_bytes(12).ok()?;
+    let iv: [u8; 12] = rnd.try_into().ok()?;
+    let key = session_cookie_key(secret);
+    let (cipher, tag) = aes256_gcm_encrypt(&key, &iv, &[], token.as_bytes());
+    Some(format!(
+        "{COOKIE_VERSION}.{}.{}.{}",
+        base64url_encode(&iv),
+        base64url_encode(&tag),
+        base64url_encode(&cipher),
+    ))
+}
+
+pub fn decrypt_session_cookie_token(raw: &str, secret: &str) -> Option<String> {
+    if raw.len() > 4_096 {
+        return None;
+    }
+    if !raw.starts_with("enc1.") {
+        return Some(raw.to_string());
+    }
+    let parts: Vec<&str> = raw.split('.').collect();
+    if parts.len() != 4 {
+        return None;
+    }
+    let iv: [u8; 12] = base64url_decode(parts[1])?.try_into().ok()?;
+    let tag: [u8; 16] = base64url_decode(parts[2])?.try_into().ok()?;
+    let cipher = base64url_decode(parts[3])?;
+    if iv.len() != 12 || tag.len() != COOKIE_TAG_BYTES || cipher.is_empty() {
+        return None;
+    }
+    let plain = aes256_gcm_decrypt(&session_cookie_key(secret), &iv, &[], &cipher, &tag)?;
+    String::from_utf8(plain).ok()
+}
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct VerifiedSession {
+    pub user_id: String,
+    pub session_version: u64,
+    pub expires_at_ms: u64,
+}
+
+#[derive(Serialize, Deserialize)]
+struct JwtHeader {
+    alg: String,
+    typ: String,
+}
+
+#[derive(Serialize, Deserialize)]
+struct JwtClaims {
+    sub: String,
+    sv: u64,
+    iss: String,
+    aud: String,
+    iat: u64,
+    exp: u64,
+}
+
+pub fn sign_session_jwt(user_id: &str, session_version: u64, secret: &str, now_ms: u64) -> String {
+    let sv = session_version.max(1);
+    let iat = now_ms / 1_000;
+    let exp = (now_ms + SESSION_TOKEN_TTL_MS) / 1_000;
+    let header = base64url_encode(br#"{"alg":"HS256","typ":"JWT"}"#);
+    let claims = JwtClaims {
+        sub: user_id.to_string(),
+        sv,
+        iss: JWT_ISSUER.to_string(),
+        aud: JWT_AUDIENCE.to_string(),
+        iat,
+        exp,
+    };
+    let payload_json = serde_json::to_vec(&claims).unwrap_or_default();
+    let body = base64url_encode(&payload_json);
+    let signing_input = format!("{header}.{body}");
+    let sig = base64url_encode(&hmac_sha256(secret.as_bytes(), signing_input.as_bytes()));
+    format!("{signing_input}.{sig}")
+}
+pub fn verify_session_token(token: &str, secret: &str, now_ms: u64) -> Option<VerifiedSession> {
+    if token.is_empty() || token.len() > 4_096 {
+        return None;
+    }
+    if token.starts_with("v2.") {
+        return verify_legacy_token(token, secret, now_ms);
+    }
+    verify_jwt(token, secret, now_ms)
+}
+
+fn verify_jwt(token: &str, secret: &str, now_ms: u64) -> Option<VerifiedSession> {
+    let parts: Vec<&str> = token.split('.').collect();
+    if parts.len() != 3 || parts[0].is_empty() || parts[1].is_empty() || parts[2].is_empty() {
+        return None;
+    }
+    let signing_input = format!("{}.{}", parts[0], parts[1]);
+    let expected = base64url_encode(&hmac_sha256(secret.as_bytes(), signing_input.as_bytes()));
+    if !constant_time_eq(parts[2].as_bytes(), expected.as_bytes()) {
+        return None;
+    }
+    let hdr_bytes = base64url_decode(parts[0])?;
+    let hdr: JwtHeader = serde_json::from_slice(&hdr_bytes).ok()?;
+    if hdr.alg != "HS256" || hdr.typ != "JWT" {
+        return None;
+    }
+    let body_bytes = base64url_decode(parts[1])?;
+    let claims: JwtClaims = serde_json::from_slice(&body_bytes).ok()?;
+    if claims.iss != JWT_ISSUER
+        || claims.aud != JWT_AUDIENCE
+        || claims.sub.is_empty()
+        || claims.sv < 1
+    {
+        return None;
+    }
+    let expires_at_ms = claims.exp.checked_mul(1_000)?;
+    if expires_at_ms <= now_ms {
+        return None;
+    }
+    Some(VerifiedSession {
+        user_id: claims.sub,
+        session_version: claims.sv,
+        expires_at_ms,
+    })
+}
+fn verify_legacy_token(token: &str, secret: &str, now_ms: u64) -> Option<VerifiedSession> {
+    let parts: Vec<&str> = token.split('.').collect();
+    if parts.len() != 5 || parts[0] != "v2" {
+        return None;
+    }
+    let (user_id, raw_sv, raw_exp, provided) = (parts[1], parts[2], parts[3], parts[4]);
+    if user_id.is_empty() || provided.is_empty() {
+        return None;
+    }
+    let session_version: u64 = raw_sv.parse().ok()?;
+    let expires_at_ms: u64 = raw_exp.parse().ok()?;
+    if session_version < 1 || expires_at_ms <= now_ms {
+        return None;
+    }
+    let payload = format!("v2.{user_id}.{session_version}.{expires_at_ms}");
+    let expected = base64url_encode(&hmac_sha256(secret.as_bytes(), payload.as_bytes()));
+    if !constant_time_eq(provided.as_bytes(), expected.as_bytes()) {
+        return None;
+    }
+    Some(VerifiedSession {
+        user_id: user_id.to_string(),
+        session_version,
+        expires_at_ms,
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::crypto::hex_encode;
+
+    #[test]
+    fn aes256_gcm_matches_nist_sp800_38d_test_case_14() {
+        let key = [0_u8; 32];
+        let iv = [0_u8; 12];
+        let plain = [0_u8; 16];
+        let (ct, tag) = aes256_gcm_encrypt(&key, &iv, &[], &plain);
+        assert_eq!(hex_encode(&ct), "cea7403d4d606b6e074ec5d3baf39d18");
+        assert_eq!(hex_encode(&tag), "d0d1c8a799996bf0265b98b5d48ab919");
+        let dec = aes256_gcm_decrypt(&key, &iv, &[], &ct, &tag).unwrap();
+        assert_eq!(dec, plain);
+        let mut bad_tag = tag;
+        bad_tag[0] ^= 1;
+        assert!(aes256_gcm_decrypt(&key, &iv, &[], &ct, &bad_tag).is_none());
+    }
+
+    #[test]
+    fn jwt_and_enc1_cookie_and_legacy_v2_roundtrip() {
+        let secret = "test-secret-with-at-least-32-utf8-bytes";
+        let now = 1_700_000_000_000;
+        let jwt = sign_session_jwt("user-42", 3, secret, now);
+        let cookie = encrypt_session_cookie_token(&jwt, secret).unwrap();
+        assert!(cookie.starts_with("enc1."));
+        let unwrapped = decrypt_session_cookie_token(&cookie, secret).unwrap();
+        assert_eq!(unwrapped, jwt);
+        let verified = verify_session_token(&unwrapped, secret, now + 1000).unwrap();
+        assert_eq!(verified.user_id, "user-42");
+        assert_eq!(verified.session_version, 3);
+
+        // Legacy v2 format compatibility
+        let exp = now + 60_000;
+        let payload = format!("v2.user-99.2.{exp}");
+        let sig = base64url_encode(&hmac_sha256(secret.as_bytes(), payload.as_bytes()));
+        let v2_tok = format!("{payload}.{sig}");
+        let v2_res = verify_session_token(&v2_tok, secret, now).unwrap();
+        assert_eq!(v2_res.user_id, "user-99");
+        assert_eq!(v2_res.session_version, 2);
+    }
+}

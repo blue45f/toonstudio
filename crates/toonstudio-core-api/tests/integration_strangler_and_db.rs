@@ -1,0 +1,505 @@
+//! 트래픽 수집 · OG 크롤러 · Strangler Fig 프록시 · `toonstudio-rust-db` 파일 WAL 복구 통합 테스트.
+
+#![forbid(unsafe_code)]
+
+mod common;
+
+use common::{base_config, signup_and_login, spawn_server, KeepAliveClient};
+use serde_json::json;
+use std::fs;
+use std::io::{Read, Write};
+use std::net::TcpListener;
+use std::sync::Arc;
+use std::thread;
+use std::time::{SystemTime, UNIX_EPOCH};
+use toonstudio_core_api::catalog_store::CatalogTitle;
+use toonstudio_core_api::rust_db_adapter::RustDbStorage;
+use toonstudio_core_api::CoreApiApp;
+
+#[test]
+fn traffic_analytics_og_and_strangler_proxy() {
+    let (app, handle) = spawn_server(base_config());
+    let sample_title: CatalogTitle = serde_json::from_value(json!({
+        "id": "og-work-1",
+        "slug": "ink-studio",
+        "type": "webtoon",
+        "title": "잉크 스튜디오",
+        "author": "서연",
+        "synopsis": "크롤러 OG 테스트 작품",
+        "genres": ["드라마"],
+        "tags": ["스튜디오"],
+        "releaseYear": 2026
+    }))
+    .expect("og title");
+    app.state().catalog.seed_for_test(vec![sample_title]);
+
+    let mut client = KeepAliveClient::connect(handle.addr());
+    let no_proof = client.send(
+        "POST",
+        "/api/analytics/traffic/page-view",
+        &[],
+        br#"{"path":"/explore","visitorId":"visitor_0123456789ab","sessionId":"session_0123456789ab"}"#,
+    );
+    assert_eq!(no_proof.status, 403);
+
+    let dnt_res = client.send(
+        "POST",
+        "/api/analytics/traffic/page-view",
+        &[("Origin", "http://localhost:5173"), ("x-toonstudio-csrf", "1"), ("DNT", "1")],
+        br#"{"path":"/explore","visitorId":"visitor_0123456789ab","sessionId":"session_0123456789ab"}"#,
+    );
+    assert_eq!(dnt_res.status, 202);
+    assert_eq!(
+        dnt_res.json(),
+        json!({ "accepted": false, "excluded": true })
+    );
+
+    let ok_pv = client.send(
+        "POST",
+        "/api/analytics/traffic/page-view",
+        &[
+            ("Origin", "http://localhost:5173"),
+            ("x-toonstudio-csrf", "1"),
+            ("User-Agent", "Mozilla/5.0 Chrome/130.0"),
+        ],
+        br#"{"path":"/explore","visitorId":"visitor_0123456789ab","sessionId":"session_0123456789ab"}"#,
+    );
+    assert_eq!(ok_pv.status, 202);
+    assert_eq!(ok_pv.json()["accepted"], json!(true));
+
+    let crawler_og = client.send(
+        "GET",
+        "/api/og?slug=ink-studio",
+        &[("User-Agent", "Twitterbot/1.0")],
+        &[],
+    );
+    assert_eq!(crawler_og.status, 200);
+    assert_eq!(
+        crawler_og.header("x-toonstudio-og-source"),
+        Some("render-core:title")
+    );
+    assert!(crawler_og
+        .header("vary")
+        .is_some_and(|v| v.contains("User-Agent")));
+    assert!(crawler_og.text().contains("잉크 스튜디오"));
+
+    let browser_og = client.send(
+        "GET",
+        "/api/og?slug=ink-studio",
+        &[("User-Agent", "Mozilla/5.0 Chrome/130.0")],
+        &[],
+    );
+    assert_eq!(browser_og.status, 200);
+    assert_eq!(browser_og.header("cache-control"), Some("no-store"));
+    assert_eq!(
+        browser_og.header("x-toonstudio-og-source"),
+        Some("render-core:site")
+    );
+
+    let not_migrated = client.send("GET", "/api/creator/dashboard", &[], &[]);
+    assert_eq!(not_migrated.status, 501);
+    assert_eq!(not_migrated.json()["code"], json!("NOT_MIGRATED_YET"));
+    drop(client);
+    handle.shutdown();
+
+    let upstream_listener = TcpListener::bind("127.0.0.1:0").expect("bind mock upstream");
+    let upstream_addr = upstream_listener.local_addr().unwrap();
+    let up_thread = thread::spawn(move || {
+        if let Ok((mut s, _)) = upstream_listener.accept() {
+            let mut buf = [0u8; 2048];
+            let _ = s.read(&mut buf);
+            let body = br#"{"upstream":"nestjs-legacy","ok":true}"#;
+            let resp = format!(
+                "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+                body.len()
+            );
+            let _ = s.write_all(resp.as_bytes());
+            let _ = s.write_all(body);
+        }
+    });
+
+    let mut proxy_cfg = base_config();
+    proxy_cfg.legacy_api_upstream_url = Some(format!("http://{upstream_addr}"));
+    let (_p_app, p_handle) = spawn_server(proxy_cfg);
+    let mut p_client = KeepAliveClient::connect(p_handle.addr());
+    let proxied = p_client.send("GET", "/api/creator/dashboard", &[], &[]);
+    assert_eq!(proxied.status, 200);
+    assert_eq!(
+        proxied.header("x-toonstudio-proxy"),
+        Some("strangler-legacy")
+    );
+    assert_eq!(
+        proxied.json(),
+        json!({ "upstream": "nestjs-legacy", "ok": true })
+    );
+    drop(p_client);
+    p_handle.shutdown();
+    let _ = up_thread.join();
+}
+
+#[test]
+fn rust_db_wal_persistence_across_server_restart() {
+    let nanos = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_nanos())
+        .unwrap_or(0);
+    let dir = std::env::temp_dir().join(format!(
+        "toonstudio_core_api_wal_{}_{nanos}",
+        std::process::id()
+    ));
+    let _ = fs::remove_dir_all(&dir);
+    fs::create_dir_all(&dir).expect("create temp dir");
+    let db_path = dir.join("core_api.db");
+
+    {
+        let db = Arc::new(RustDbStorage::open_file(&db_path).expect("open rust db file"));
+        let app = Arc::new(CoreApiApp::with_storage(
+            base_config(),
+            Arc::clone(&db) as _,
+            db.backend_label(),
+        ));
+        let handle = app.spawn_ephemeral().expect("spawn server 1");
+        let mut client = KeepAliveClient::connect(handle.addr());
+
+        let (cookie, _uid) = signup_and_login(&mut client, "wal@toonstudio.test");
+        let auth_hdrs = [
+            ("Cookie", cookie.as_str()),
+            ("Origin", "http://localhost:5173"),
+            ("x-toonstudio-csrf", "1"),
+            ("Idempotency-Key", "idem-wal-proj-001"),
+        ];
+        let proj = json!({
+            "projectId": "wal_proj_1",
+            "workId": "wal_work_1",
+            "workspaceId": "wal_ws_1",
+            "artifact": { "id": "wal_art_1", "kind": "storyboard", "title": "WAL 복구 콘티" },
+            "initialRevision": { "id": "wal_rev_1", "rootGraphHash": "0000000000000000000000000000000000000000000000000000000000000001", "deviceId": "mac", "createdAt": "2026-12-15T00:00:00Z" }
+        })
+        .to_string();
+        assert_eq!(
+            client
+                .send(
+                    "POST",
+                    "/api/studio-project-graph/projects",
+                    &auth_hdrs,
+                    proj.as_bytes()
+                )
+                .status,
+            201
+        );
+
+        let lib = json!({
+            "projects": [{
+                "id": "wal-lib-1",
+                "kind": "webtoon",
+                "title": "WAL 영속 원고",
+                "description": "설명",
+                "status": "active",
+                "primaryLocale": "ko",
+                "createdAt": "2026-12-15T00:00:00Z",
+                "updatedAt": "2026-12-15T00:00:00Z",
+                "lastOpenedAt": "2026-12-15T00:00:00Z"
+            }],
+            "deletedIds": []
+        })
+        .to_string();
+        assert_eq!(
+            client
+                .send(
+                    "PUT",
+                    "/api/studio-project-library",
+                    &auth_hdrs[..3],
+                    lib.as_bytes()
+                )
+                .status,
+            200
+        );
+
+        let u_cnt = db
+            .execute_sql("SELECT COUNT(*) FROM \"user\"", &[])
+            .expect("count user");
+        assert_eq!(u_cnt.rows[0][0].as_i64(), Some(1));
+        let _ = db.checkpoint();
+        drop(client);
+        handle.shutdown();
+    }
+
+    let db2 = Arc::new(RustDbStorage::open_file(&db_path).expect("reopen rust db file"));
+    let app2 = Arc::new(CoreApiApp::with_storage(
+        base_config(),
+        Arc::clone(&db2) as _,
+        db2.backend_label(),
+    ));
+    let handle2 = app2.spawn_ephemeral().expect("spawn server 2");
+    let mut client2 = KeepAliveClient::connect(handle2.addr());
+
+    let hdrs = [
+        ("Origin", "http://localhost:5173"),
+        ("x-toonstudio-csrf", "1"),
+    ];
+    let login_res = client2.send(
+        "POST",
+        "/api/auth/login",
+        &hdrs,
+        br#"{"email":"wal@toonstudio.test","password":"toonstudio-passphrase-12345"}"#,
+    );
+    assert_eq!(
+        login_res.status,
+        200,
+        "reopened login failed: {}",
+        login_res.text()
+    );
+    let cookie2 = login_res
+        .session_cookie_pair()
+        .expect("cookie after restart");
+
+    let lib_after = client2.send(
+        "GET",
+        "/api/studio-project-library",
+        &[("Cookie", &cookie2)],
+        &[],
+    );
+    assert_eq!(lib_after.status, 200);
+    assert_eq!(lib_after.json()["projects"][0]["id"], json!("wal-lib-1"));
+
+    let proj_after = client2.send(
+        "GET",
+        "/api/studio-project-graph/projects/wal_proj_1",
+        &[("Cookie", &cookie2)],
+        &[],
+    );
+    assert_eq!(proj_after.status, 200);
+
+    let ledger = client2.send("GET", "/api/health/migration-ledger", &[], &[]);
+    assert_eq!(
+        ledger.json()["rustDbAdapter"],
+        json!("toonstudio-rust-db (file-wal)")
+    );
+
+    drop(client2);
+    handle2.shutdown();
+    let _ = fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn block_4_strangler_blocks_open_proxy_and_smuggled_targets() {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    let hits = Arc::new(AtomicUsize::new(0));
+    let hits_srv = Arc::clone(&hits);
+    let upstream_listener = TcpListener::bind("127.0.0.1:0").expect("bind upstream");
+    let upstream_addr = upstream_listener.local_addr().unwrap();
+    let captured_req = Arc::new(std::sync::Mutex::new(String::new()));
+    let cap_srv = Arc::clone(&captured_req);
+
+    let up_thread = thread::spawn(move || {
+        if let Ok((mut s, _)) = upstream_listener.accept() {
+            hits_srv.fetch_add(1, Ordering::SeqCst);
+            let mut buf = [0u8; 2048];
+            let n = s.read(&mut buf).unwrap_or(0);
+            *cap_srv.lock().unwrap() = String::from_utf8_lossy(&buf[..n]).into_owned();
+            let body = br#"{"sanitized":true}"#;
+            let resp = format!(
+                "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+                body.len()
+            );
+            let _ = s.write_all(resp.as_bytes());
+            let _ = s.write_all(body);
+        }
+    });
+
+    let mut proxy_cfg = base_config();
+    proxy_cfg.legacy_api_upstream_url = Some(format!("http://{upstream_addr}"));
+    let (_app, handle) = spawn_server(proxy_cfg);
+    let mut client = KeepAliveClient::connect(handle.addr());
+
+    // 1. Unknown route must NEVER proxy to upstream (returns 404 locally).
+    assert_eq!(
+        client
+            .send("GET", "/api/not-a-wave-bc-module", &[], &[])
+            .status,
+        404
+    );
+    assert_eq!(hits.load(Ordering::SeqCst), 0);
+
+    // 2. Absolute-URI smuggling & traversal target rejected as 400 locally.
+    assert_eq!(
+        client
+            .send("GET", "http://evil.example/api/creator/dashboard", &[], &[])
+            .status,
+        400
+    );
+    assert_eq!(
+        client
+            .send("GET", "/api/creator/%2e%2e/secret", &[], &[])
+            .status,
+        400
+    );
+    assert_eq!(hits.load(Ordering::SeqCst), 0);
+
+    // 3. Legitimate Wave B/C path forwards clean origin-form target only.
+    let ok = client.send("GET", "/api/creator/dashboard?tab=1", &[], &[]);
+    assert_eq!(ok.status, 200);
+    assert_eq!(hits.load(Ordering::SeqCst), 1);
+    let forwarded = captured_req.lock().unwrap().clone();
+    assert!(forwarded.starts_with("GET /api/creator/dashboard?tab=1 HTTP/1.1\r\n"));
+
+    drop(client);
+    handle.shutdown();
+    let _ = up_thread.join();
+}
+
+#[test]
+fn block_6_rust_db_isolates_write_errors_and_deletes_corrupt_chunks_across_restart() {
+    let nanos = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_nanos())
+        .unwrap_or(0);
+    let dir = std::env::temp_dir().join(format!(
+        "toonstudio_core_api_b6_{}_{nanos}",
+        std::process::id()
+    ));
+    let _ = fs::remove_dir_all(&dir);
+    fs::create_dir_all(&dir).expect("temp dir");
+    let db_path = dir.join("b6.db");
+    let session_id: String;
+
+    {
+        let db = Arc::new(RustDbStorage::open_file(&db_path).expect("open db"));
+        let app = Arc::new(CoreApiApp::with_storage(
+            base_config(),
+            Arc::clone(&db) as _,
+            db.backend_label(),
+        ));
+        let handle = app.spawn_ephemeral().expect("spawn server");
+        let mut client = KeepAliveClient::connect(handle.addr());
+        let (cookie, _uid) = signup_and_login(&mut client, "b6@toonstudio.test");
+        let auth_hdrs = [
+            ("Cookie", cookie.as_str()),
+            ("Origin", "http://localhost:5173"),
+            ("x-toonstudio-csrf", "1"),
+            ("Idempotency-Key", "idem-b6-proj-1"),
+        ];
+
+        // Inject DB failure -> graph mutation must return masked 503 AND keep cache unpolluted!
+        db.set_fail_next_writes(1);
+        let proj_body = json!({
+            "projectId": "b6_fail_proj",
+            "workId": "b6_fail_work",
+            "workspaceId": "ws_b6",
+            "artifact": { "id": "b6_fail_art", "kind": "storyboard", "title": "실패 격리" },
+            "initialRevision": { "id": "b6_rev_1", "rootGraphHash": "0000000000000000000000000000000000000000000000000000000000000002", "deviceId": "mac", "createdAt": "2026-12-15T00:00:00Z" }
+        })
+        .to_string();
+        let failed = client.send(
+            "POST",
+            "/api/studio-project-graph/projects",
+            &auth_hdrs,
+            proj_body.as_bytes(),
+        );
+        assert_eq!(failed.status, 503);
+        assert_eq!(
+            failed.json()["message"],
+            json!("Request could not be completed")
+        );
+        assert_eq!(
+            client
+                .send(
+                    "GET",
+                    "/api/studio-project-graph/projects/b6_fail_proj",
+                    &[("Cookie", &cookie)],
+                    &[]
+                )
+                .status,
+            404
+        );
+
+        // Corrupt chunk during upload -> DB row must also be deleted so restart does not resurrect it!
+        let payload = b"CORRUPT_PERSIST_CHECK_0123456789".to_vec();
+        let sess = client.send(
+            "POST",
+            "/api/creator/uploads",
+            &auth_hdrs[..3],
+            json!({ "fileName": "c.bin", "contentType": "application/octet-stream", "totalBytes": payload.len() }).to_string().as_bytes(),
+        );
+        assert_eq!(sess.status, 201);
+        session_id = sess.json()["sessionId"].as_str().unwrap().to_string();
+        assert_eq!(
+            client
+                .send(
+                    "PUT",
+                    &format!("/api/creator/uploads/{session_id}/chunks/0"),
+                    &[
+                        ("Cookie", cookie.as_str()),
+                        ("Origin", "http://localhost:5173"),
+                        ("x-toonstudio-csrf", "1"),
+                        ("Content-Type", "application/octet-stream")
+                    ],
+                    &payload
+                )
+                .status,
+            200
+        );
+        assert!(app
+            .state()
+            .storage
+            .corrupt_upload_chunk_bytes(&session_id, 0));
+        let corrupt = client.send(
+            "POST",
+            &format!("/api/creator/uploads/{session_id}/complete"),
+            &auth_hdrs[..3],
+            b"{}",
+        );
+        assert_eq!(corrupt.status, 409);
+        assert_eq!(corrupt.json()["code"], json!("chunk_corrupt"));
+
+        drop(client);
+        handle.shutdown();
+    }
+
+    // Restart from WAL DB -> corrupted chunk must stay deleted (chunks_missing, receivedChunkIndexes == []).
+    let db2 = Arc::new(RustDbStorage::open_file(&db_path).expect("reopen db"));
+    let app2 = Arc::new(CoreApiApp::with_storage(
+        base_config(),
+        Arc::clone(&db2) as _,
+        db2.backend_label(),
+    ));
+    let handle2 = app2.spawn_ephemeral().expect("spawn server 2");
+    let mut client2 = KeepAliveClient::connect(handle2.addr());
+    let l_res = client2.send(
+        "POST",
+        "/api/auth/login",
+        &[
+            ("Origin", "http://localhost:5173"),
+            ("x-toonstudio-csrf", "1"),
+        ],
+        br#"{"email":"b6@toonstudio.test","password":"toonstudio-passphrase-12345"}"#,
+    );
+    assert_eq!(l_res.status, 200);
+    let cookie2 = l_res.session_cookie_pair().unwrap();
+
+    let sess_after = client2.send(
+        "GET",
+        &format!("/api/creator/uploads/{session_id}"),
+        &[("Cookie", &cookie2)],
+        &[],
+    );
+    assert_eq!(sess_after.status, 200);
+    assert_eq!(sess_after.json()["receivedChunkIndexes"], json!([]));
+
+    let missing_after = client2.send(
+        "POST",
+        &format!("/api/creator/uploads/{session_id}/complete"),
+        &[
+            ("Cookie", cookie2.as_str()),
+            ("Origin", "http://localhost:5173"),
+            ("x-toonstudio-csrf", "1"),
+        ],
+        b"{}",
+    );
+    assert_eq!(missing_after.status, 409);
+    assert_eq!(missing_after.json()["code"], json!("chunks_missing"));
+
+    drop(client2);
+    handle2.shutdown();
+    let _ = fs::remove_dir_all(&dir);
+}
