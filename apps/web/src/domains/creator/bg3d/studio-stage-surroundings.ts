@@ -63,6 +63,23 @@ class Scenery {
     return this.positions.length / 3 - 1;
   }
 
+  // 각 세로 단면을 다음 단면과 연결한다. 마지막 단면에서 첫 정점을 재사용해 회전 이음매를 닫는다.
+  contour(radius: number, count: number, section: (angle: number) => readonly [number, Tint][]) {
+    const start = this.positions.length / 3;
+    for (let i = 0; i < count; i++) {
+      const angle = TAU * i / count;
+      const profile = section(angle);
+      const x = radius * Math.sin(angle);
+      const z = -radius * Math.cos(angle);
+      for (const [j, [height, tint]] of profile.entries()) {
+        const a = this.point([x, height, z], this.ink(tint));
+        if (j + 1 === profile.length) continue;
+        const b = i + 1 === count ? start + j : a + profile.length;
+        this.indices.push(a, b, b + 1, b + 1, a + 1, a);
+      }
+    }
+  }
+
   quad(a: Point, b: Point, c: Point, d: Point, base: Tint, top = base) {
     const low = this.ink(base);
     const high = this.ink(top);
@@ -83,17 +100,18 @@ class Scenery {
       [b[0] - u, b[1] + v, b[2]], [a[0] - u, a[1] + v, a[2]], color);
   }
 
-  oval(x: number, y: number, z: number, rx: number, ry: number, tint: Tint, roughness = 0, sides = 12) {
+  oval(x: number, y: number, z: number, rx: number, ry: number, tint: Tint, roughness = 0, sides = 12, rim = tint) {
     const color = this.ink(tint);
     const vertex = (angle: number): Point => {
       const r = 1 - this.random() * roughness;
       return [x + rx * r * Math.cos(angle), y + ry * r * Math.sin(angle), z];
     };
     const center = this.point([x, y, z], color);
-    const first = this.point(vertex(0), color);
+    const edge = this.ink(rim);
+    const first = this.point(vertex(0), edge);
     let previous = first;
     for (let i = 1; i <= sides; i++) {
-      const next = i === sides ? first : this.point(vertex(i * TAU / sides), color);
+      const next = i === sides ? first : this.point(vertex(i * TAU / sides), edge);
       this.indices.push(center, previous, next);
       previous = next;
     }
@@ -286,11 +304,155 @@ function room(p: Scenery) {
   }
 }
 
+// 한 바퀴가 정수 개의 파장으로 이어져 시점이나 원경 회전에 따라 능선이 끊기지 않는다.
+function ridgeline(angle: number, layer: number) {
+  const a = angle + layer * 1.38;
+  const swell = 0.43 * Math.sin(3 * a - 1.7) + 0.33 * Math.sin(5 * a)
+    + 0.26 * Math.cos(9 * a + 1.4) + 0.17 * Math.cos(17 * a - 1.8);
+  const rock = 0.16 * (0.55 - Math.abs(Math.sin(14 * a + 0.2)))
+    + 0.068 * Math.sin(39 * a) + 0.031 * Math.cos(73 * a) + 0.018 * Math.sin(141 * a);
+  return swell + rock;
+}
+
+function mountainSky(p: Scenery, sky: StudioStageSkyId) {
+  const radius = 10.84;
+  const zenith = new Color(`rgb(${STAGE_SKY_BY_ID[sky].zenith.join(",")})`);
+  const high = p.twilight ? new Color("#00064a") : zenith;
+  const glow = p.twilight ? new Color("#223578") : p.haze;
+  p.contour(radius, 80, () => [[0, p.haze], [1.68, glow], [4.56, high], [12, high], [28, zenith]]);
+  // 별 주위의 번짐도 꼭짓점 색으로 그린다. 낮에는 같은 높이의 하늘색에 맞춘다.
+  const count = 660;
+  for (let i = 0; i < count; i++) {
+    p.turn((i + p.random()) * TAU / count);
+    const y = 2.45 + 8.1 * p.random() ** 1.37;
+    const intensity = p.random();
+    const r = 0.016 + intensity ** 3 * 0.042;
+    const base = glow.clone().lerp(high, Math.min(1, (y - 1.68) / (4.56 - 1.68)));
+    const light = i % 3 ? new Color("#c6edff") : p.light;
+    const glint = p.twilight ? base.clone().lerp(light, 0.53 + intensity * 0.47) : base;
+    p.oval(0, y, -radius + 0.035, r, r, glint, 0, 6, base);
+    if (i % 12 === 1) {
+      p.oval(0, y, -radius + 0.037, r * 1.94, r * 0.28, glint, 0, 4, base);
+      p.oval(0, y, -radius + 0.038, r * 0.29, r * 2.46, glint, 0, 4, base);
+    }
+  }
+}
+
+const RIDGES = [
+  { radius: 10.21, height: 3.26, relief: 1.28, stone: "#7385b6", dusk: "#ad737f", night: "#293975" },
+  { radius: 9.42, height: 2.32, relief: 0.91, stone: "#4a7a8d", dusk: "#7f5d73", night: "#172551" },
+  { radius: 8.39, height: 1.49, relief: 0.68, stone: "#346059", dusk: "#675461", night: "#0b1542" },
+  { radius: 7.21, height: 0.72, relief: 0.31, stone: "#425f4d", dusk: "#72533b", night: "#090e36" },
+] as const;
+
+function mountainRange(p: Scenery) {
+  for (const [layer, ridge] of RIDGES.entries()) {
+    const ink = new Color(p.twilight ? ridge.night : p.dusk ? ridge.dusk : ridge.stone);
+    const forest = layer >= 2;
+    p.turn(0);
+    p.contour(ridge.radius, forest ? 689 : 380, angle => {
+      // 공중에 남은 옅은 안개는 낮은 곳에 가로로 모이고, 먹이 번지는 가장자리는 봉우리를 따라간다.
+      const shade = Math.sin(13 * angle + layer) * 0.028 + Math.cos(39 * angle) * 0.012;
+      const canopy = forest ? (0.069 + 0.038 * Math.cos(23 * angle)) * p.random() : 0.026 * p.random();
+      const height = ridge.height + ridge.relief * ridgeline(angle, layer);
+      const slope = Math.sin(9 * angle + layer) + Math.cos(5 * angle);
+      const skyLight = p.twilight ? 0.57 : 1;
+      const peak = p.tint(ink, skyLight * (0.21 - 0.044 * layer + shade));
+      const lip = p.tint(ink, skyLight * (0.32 - 0.047 * layer - shade * 0.52));
+      const band = p.tint(ink, skyLight * (0.88 - 0.14 * layer + slope * 0.056));
+      const low = p.tint(ink, skyLight * (0.99 - 0.28 * layer));
+      return [
+        [-0.08, low],
+        [Math.min(height * 0.69, ridge.height * (0.48 + 0.14 * slope)), band],
+        [height * (0.84 + 0.083 * Math.cos(angle * 15)), lip],
+        [height + canopy, peak],
+      ];
+    });
+  }
+}
+
+function pine(p: Scenery, z: number, scale: number, lean: number) {
+  const autumn = p.dusk && !p.twilight;
+  const bark = p.tint("#463541", 0.063);
+  const core = p.tint("#163739", 0.057);
+  const leaf = p.tint(autumn ? "#4e614a" : "#395f4b", 0.058);
+  const tip = p.tint(autumn ? "#ae9a6a" : "#93ac73", 0.046);
+  const bend = 0.048 + 0.064 * p.random();
+  const mirror = lean > 0 ? -1 : 1;
+  const trunk = (t: number): Point => [
+    (t * lean + Math.sin(8 * t) * bend * mirror) * scale, t * scale, z,
+  ];
+  for (let i = 0; i < 7; i++) {
+    const start = trunk(i / 7);
+    const end = trunk((i + 1) / 7);
+    const width = (0.054 - 0.0064 * i) * scale;
+    p.stroke(start, end, width, bark);
+    p.oval(end[0], end[1], z + 0.004, 0.56 * width, 0.59 * width, bark, 0.1, 7);
+    if (i < 2) continue;
+    const side = (i % 2 ? 1 : -1) * mirror;
+    const length = (0.51 + p.random() * 0.22 - 0.071 * i) * scale;
+    const elbow: Point = [start[0] + side * length * 0.44, end[1] - 0.08 * scale, z];
+    const bough: Point = [i === 6 ? end[0] : start[0] + side * length, end[1] + 0.024 * scale, z];
+    p.stroke(start, elbow, 0.022 * scale, bark);
+    const limb: Point = [bough[0], bough[1] + 0.055 * scale, z];
+    p.stroke(elbow, limb, 0.014 * scale, bark);
+    p.stroke(elbow, [limb[0] - side * 0.12 * scale, limb[1], z], 0.009 * scale, bark);
+    // 옆으로 퍼지는 소나무 가지 끝에 짙은 솔잎과 볕을 받는 잎을 따로 얹는다.
+    for (let tuft = 0; tuft < 4; tuft++) {
+      const size = (0.093 + p.random() * 0.078) * scale;
+      const x = bough[0] + (tuft - 1.5) * scale * 0.096;
+      const y = bough[1] + size * (0.24 + 0.34 * p.random() - 0.24 * Math.abs(tuft - 1.5));
+      const depth = z + 0.008 + (4 * i + tuft) * 0.002;
+      p.oval(x, y, depth, size * 1.32, size * 0.73, core, 0.37, 11, leaf);
+      p.oval(x - size * 0.072, y + size * 0.26, depth + 0.0007, size * 1.19, size * 0.61, leaf, 0.48, 11, core);
+      for (const offset of [-0.64, 0, 0.66]) {
+        p.oval(x + size * offset, y + size * (0.71 - 0.28 * Math.abs(offset)), depth + 0.0014,
+          size * 0.62, size * 0.36, tip, 0.56, 7, leaf);
+      }
+    }
+  }
+}
+
+function foothills(p: Scenery) {
+  const autumn = p.dusk && !p.twilight;
+  const dark = p.tint("#354d44", 0.046);
+  const leaf = p.tint(autumn ? "#8f6144" : "#557455", 0.048);
+  const tip = p.tint(autumn ? "#e8a25b" : "#a6b96f", 0.054);
+  p.turn(0);
+  for (let layer = 0; layer < 3; layer++) {
+    p.contour(6.59 - layer * 0.21, 340, angle => {
+      const a = angle + layer * 0.86;
+      const size = 0.41 - 0.13 * layer + 0.095 * Math.sin(12 * a) + 0.058 * Math.cos(22 * a);
+      const leafage = p.random();
+      return [
+        [-0.095, dark],
+        [size * 0.71 + 0.066 * leafage, leaf],
+        [size + 0.087 * leafage, leaf.clone().lerp(tip, leafage * 0.91)],
+      ];
+    });
+  }
+}
+
+function mountains(p: Scenery, sky: StudioStageSkyId) {
+  mountainSky(p, sky);
+  mountainRange(p);
+  // 정면에는 골짜기를 두고 가까운 소나무는 비대칭으로 배치한다.
+  for (const angle of [0.61, 1.25, 1.62, 2.97, 3.89, 4.79, 5.76]) {
+    p.turn(angle);
+    pine(p, -6.97 + 0.16 * p.random(), 1.64 + 1.28 * p.random(), (p.random() - 0.5) * 0.74);
+  }
+  foothills(p);
+}
+
 export function createStudioStageScenery(kind: StudioStageLandscape, sky: StudioStageSkyId) {
   const p = new Scenery(sky);
-  skyline(p, kind);
-  if (kind === "room") room(p);
-  else if (kind !== "skyline") avenue(p, kind === "park");
+  if (kind === "mountains") {
+    mountains(p, sky);
+  } else {
+    skyline(p, kind);
+    if (kind === "room") room(p);
+    else if (kind !== "skyline") avenue(p, kind === "park");
+  }
   return {
     positions: new Float32Array(p.positions),
     colors: new Float32Array(p.colors),

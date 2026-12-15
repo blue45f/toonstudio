@@ -13,10 +13,23 @@ describe("장면 하늘과 주변 풍경", () => {
     const onApply = vi.fn();
     render(<StudioStageBackdropPicker scene={draft} onApply={onApply} transparent={false} lineArt={false} busy={false} />);
     const group = within(screen.getByRole("group", { name: "주변 풍경" }));
-    expect(group.getAllByRole("button")).toHaveLength(5);
+    expect(group.getAllByRole("button")).toHaveLength(6);
     expect(group.getByRole("button", { name: "기본" }).getAttribute("aria-pressed")).toBe("true");
     fireEvent.click(group.getByRole("button", { name: "거리" }));
     expect(onApply).toHaveBeenCalledExactlyOnceWith({ ...studioStageBackdrop("apricot"), stageScenery: "street" });
+  });
+
+  it("산수를 처음 고르면 안개 낀 하늘을 쓰고, 이미 고른 하늘은 바꾸지 않는다", () => {
+    const onApply = vi.fn();
+    const props = { onApply, transparent: false, lineArt: false, busy: false };
+    const { rerender } = render(<StudioStageBackdropPicker scene={draft} {...props} />);
+    fireEvent.click(screen.getByRole("button", { name: "산수" }));
+    expect(onApply).toHaveBeenCalledExactlyOnceWith({ ...studioStageBackdrop("mist"), stageScenery: "mountains" });
+
+    const background = { ...draft.background, ...studioStageBackdrop("lilac") };
+    rerender(<StudioStageBackdropPicker scene={{ ...draft, background }} {...props} />);
+    fireEvent.click(screen.getByRole("button", { name: "산수" }));
+    expect(onApply).toHaveBeenLastCalledWith({ stageScenery: "mountains" });
   });
 
   it("다른 풍경을 고를 때 기존 하늘을 유지하고, 현재 풍경을 누르면 히스토리를 추가하지 않는다", () => {
