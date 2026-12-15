@@ -262,7 +262,13 @@ export function placeStudioBg3dImportedModel(
     if (placement.poseId) throw new Error("import-pose-unavailable");
     return placed;
   }
-  const descriptors = cached.joints.filter(joint => joint.canonicalKey === joint.key);
+  const byCanonicalKey = new Map<string, PlacementCache["joints"][number]>();
+  for (const joint of cached.joints) {
+    if (!byCanonicalKey.has(joint.canonicalKey) || joint.key === joint.canonicalKey) {
+      byCanonicalKey.set(joint.canonicalKey, joint.key === joint.canonicalKey ? joint : { ...joint, key: joint.canonicalKey });
+    }
+  }
+  const descriptors = [...byCanonicalKey.values()];
   const joints = buildStagePoseJointOverrides(descriptors, preset, size);
   if (!joints.length && placement.poseId) throw new Error("import-pose-unavailable");
   if (!joints.length) return placed;
