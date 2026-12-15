@@ -44,9 +44,9 @@ export function resolveStudioBg3dFocusSelection(input: StudioBg3dFocusSelectionI
 }
 
 /** Fail atomically if any chosen object cannot be measured, instead of silently fitting a subset. */
-export function readStudioBg3dSelectionBounds(
-  ids: readonly string[],
-  readBounds: (id: string) => StudioBg3dCameraFramingBounds | null,
+export function readStudioBg3dSelectionBounds<T>(
+  ids: readonly T[],
+  readBounds: (id: T) => StudioBg3dCameraFramingBounds | null,
 ): StudioBg3dCameraFramingBounds | null {
   if (ids.length === 0) return null;
   const min: [number, number, number] = [Infinity, Infinity, Infinity];

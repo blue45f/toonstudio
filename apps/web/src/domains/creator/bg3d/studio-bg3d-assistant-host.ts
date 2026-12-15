@@ -25,6 +25,7 @@ export interface StudioBg3dSceneAssistantHost extends StudioBg3dAssistantReadine
   readonly open: boolean;
   readonly operation?: "insert" | "update";
   readonly liveSharedSceneSession?: { readonly enteringElementId?: string };
+  readonly effectivelyVisibleLayerIds?: ReadonlySet<string>;
   readonly primitives?: readonly AssistantSceneNode[];
   readonly customModels?: StudioStageSpawnerHostLike["customModels"];
   readonly genericModelClassifications?: StudioStageSpawnerHostLike["genericModelClassifications"];
