@@ -8,6 +8,8 @@ import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { StudioStageDialogueLayout } from "./StudioStageDialogueLayout";
 import { StudioStageLinkedPlacement } from "./StudioStageLinkedPlacement";
 import { StudioStageSeatTools, type AddStageFurniture } from "./StudioStageSeatTools";
+import { StudioStageNudgeControls } from "./StudioStageNudgeControls";
+import { stageSelectionIssue, stageSelectionNotice } from "./studio-stage-selection";
 import { StudioStageObjectPicker } from "./StudioStageObjectPicker";
 import { editableStageCharacter, stageBodyPosePatch } from "./studio-stage-character-controls";
 import { canArrangeStudioStageCharacters } from "./studio-stage-actor-spawner";
@@ -52,6 +54,12 @@ export function SceneAssistantArrangeStep({
     && (h.customModels?.length || h.primitives?.length)));
   const actor = !placementActive && !selectedCount ? h.effectiveSelectedSharedCharacter : null;
   const movementLocked = busy || Boolean(h.physicsInteractionLocked || h.immersiveSceneActive || h.isTransforming);
+  const nodes = [...(h.customModels ?? []), ...(h.primitives ?? [])];
+  const issue = stageSelectionIssue(nodes, h.selectedIds, h.effectivelyVisibleLayerIds);
+  const editBlocked = movementLocked || placementActive || Boolean(issue || h.frozenCut);
+  const subject = selectedCount === 1 ? nodes.find(node => h.selectedIds?.has(node.id)) : null;
+  const placement = subject?.position && subject.rotation && !subject.parentId
+    ? { position: subject.position, rotationY: subject.rotation[1] } : undefined;
   const alignable = canArrangeStudioStageCharacters(h, dialoguePair?.cast);
   const model = selectedCount === 1 ? editableStageCharacter({
     selectedCustomModel: h.selectedCustomModel, selectedIds: h.selectedIds,
@@ -78,6 +86,9 @@ export function SceneAssistantArrangeStep({
                 : "화면의 물체를 눌러 바로 조정하세요."}
           </strong>
           {showObjectPicker && <StudioStageObjectPicker h={h} busy={movementLocked} />}
+          {!placementActive && issue && <p role="status" className="leading-relaxed [word-break:keep-all]">
+            {stageSelectionNotice(issue)}
+          </p>}
         </div>
       </section>
 
@@ -97,7 +108,7 @@ export function SceneAssistantArrangeStep({
                   key={action.id}
                   type="button"
                   aria-pressed={h.transformMode === action.id}
-                  disabled={busy}
+                  disabled={editBlocked}
                   onClick={() => h.setTransformMode(action.id)}
                 >
                   <Icon size={18} aria-hidden /><span>{action.label}</span>
@@ -105,24 +116,32 @@ export function SceneAssistantArrangeStep({
               );
             })}
           </div>
+          {h.nudgeSceneSelection && !placementActive && !issue && (
+            <details className="mt-2 rounded-xl border border-line bg-card px-2">
+              <summary className="min-h-11 cursor-pointer py-3 text-xs font-semibold text-fg focus-visible:outline-accent [word-break:keep-all]">
+                {bt("조금씩 이동 · 10 cm / 15°", "Fine placement · 10 cm / 15°")}
+              </summary>
+              <StudioStageNudgeControls placement={placement} disabled={editBlocked} onNudge={h.nudgeSceneSelection} />
+            </details>
+          )}
         </section>
       ) : null}
       {selectedCount > 0 ? (
         <div className="scene-assistant__quick-actions">
           {!h.groundSelectionDisabledReason ? (
-            <button type="button" disabled={busy} onClick={h.groundSelectedEntity}>
+            <button type="button" disabled={editBlocked} onClick={h.groundSelectedEntity}>
               <Maximize2 size={15} aria-hidden /> 바닥에 놓기
             </button>
           ) : null}
           {!h.focusSelectionDisabledReason ? (
-            <button type="button" disabled={busy} onClick={h.focusSelectedEntity}>
+            <button type="button" disabled={movementLocked || placementActive} onClick={h.focusSelectedEntity}>
               <Focus size={15} aria-hidden /> 선택 항목 보기
             </button>
           ) : null}
-          <button type="button" disabled={busy} onClick={h.duplicateSelected}>
+          <button type="button" disabled={editBlocked} onClick={h.duplicateSelected}>
             <Copy size={15} aria-hidden /> 복제
           </button>
-          <button className="danger" type="button" disabled={busy} onClick={h.deleteSelected}>
+          <button className="danger" type="button" disabled={editBlocked} onClick={h.deleteSelected}>
             <Trash2 size={15} aria-hidden /> 삭제
           </button>
         </div>
@@ -139,9 +158,9 @@ export function SceneAssistantArrangeStep({
               <button
                 key={preset.id}
                 type="button"
-                disabled={busy}
+                disabled={editBlocked}
                 onClick={() => {
-                  if (busy || !h.updateCustomModelPose) return;
+                  if (editBlocked || !h.updateCustomModelPose) return;
                   const changed: unknown = h.updateCustomModelPose(model.id, stageBodyPosePatch(joints, overrides));
                   setUnchanged(changed === false ? model.id : null);
                 }}

@@ -11,6 +11,8 @@ import { commitGradeRoutedHistoryTransition, ensureStudio3dGradeHistory, stepUni
 import { applyStudio3dCommand } from "./studio-bg3d-grade-plates";
 import { captureStudio3dPlatesFromAdapter } from "./studio-bg3d-grade-plates-production";
 import { assignUniqueNamesToDuplicatedBatch, nameNewStudioBg3dPrimitive } from "./studio-bg3d-instance-naming";
+import { planStudioBg3dSelectionNudge, type StageNudgeAxis } from "./studio-bg3d-selection-nudge";
+import { stageLiveSelectionIssue, stageSelectionNotice } from "./studio-stage-selection";
 import { isStudioBg3dSceneEditReady } from "./studio-bg3d-scene-edit-readiness";
 import { resolveLinkedCloneRootId } from "./studio-bg3d-linked-clones";
 import { hasStageFormationChange, planStageFormationModels } from "./studio-stage-formation";
@@ -505,9 +507,29 @@ export function attachStudioBg3dEditorSceneOpsHost(h: Record<string, any>) {
     return true;
   };
   h.removeSceneEntities = removeSceneEntities;
+  const canEditSelection = () => {
+    if (!selectedIds.size || !historyReady() || placementHistoryBlocked() || isTransforming || h.frozenCut
+      || isUploadingModel || applyingTemplateId || h.deletingModelId || selectedIds !== h.selectedIds) return false;
+    const issue = stageLiveSelectionIssue(physicsRuntimeSourceRef.current, selectedIds);
+    if (issue) setError(stageSelectionNotice(issue));
+    return !issue;
+  };
+  h.nudgeSceneSelection = (axis: StageNudgeAxis, direction: -1 | 1) => {
+    if (!canEditSelection()) return;
+    const live = physicsRuntimeSourceRef.current;
+    const next = planStudioBg3dSelectionNudge(live, selectedIds, axis, direction);
+    if (!next) {
+      setError(stageSelectionNotice("transform"));
+      return;
+    }
+    commitImmediateHistoryTransition(next.primitives, next.customModels, live.document, createStudioBg3dHistorySnapshot(live), {
+      commandId: "studio.bg3d.selection.nudge", label: axis === "turn" ? "방향 조정" : "위치 조정", source: "inspector",
+    });
+    replaceCanonicalDocumentState(next);
+    setError(null);
+  };
   const deleteSelected = () => {
-    if (selectedIds.size === 0) return;
-    if (!removeSceneEntities(selectedIds)) return;
+    if (!canEditSelection() || !removeSceneEntities(selectedIds)) return;
     setSelectedIds(new Set());
     setIsTransforming(false);
   };
@@ -532,7 +554,7 @@ export function attachStudioBg3dEditorSceneOpsHost(h: Record<string, any>) {
     templateSourceNodeCount(instance, source) === instance.nodes.length &&
     instance.nodes.every((node: any, ordinal: number) => node.ordinal === ordinal);
   const duplicateSelectedImpl = (linked: boolean) => {
-    if (selectedIds.size === 0) return;
+    if (!canEditSelection()) return;
     const live = physicsRuntimeSourceRef.current;
     const occupiedNodeIds = new Set<string>([
       ...live.primitives.map((primitive: BgPrimitive) => primitive.id),
