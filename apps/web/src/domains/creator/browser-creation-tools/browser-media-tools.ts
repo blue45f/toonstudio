@@ -4,6 +4,8 @@
  * Speculation Rules, AudioWorklet 저지연 SFX/BGM 프로세서.
  */
 
+import { buildSpeculationRulesJson, STUDIO_PRERENDER_URLS } from "@/shared/lib/speculation-rules";
+
 import type { BrowserCreationRuntimeEnvironment } from "./browser-creation-capabilities";
 
 function resolveEnv(env?: BrowserCreationRuntimeEnvironment): BrowserCreationRuntimeEnvironment {
@@ -359,23 +361,55 @@ export function buildStudioSpeculationRulesSpec(options?: {
   };
 }
 
+function collectSafeSpeculationUrls(spec: SpeculationRulesDocument): string[] {
+  const urls = new Set<string>();
+  for (const rule of [...spec.prerender, ...spec.prefetch]) {
+    for (const candidate of rule.urls) {
+      if (SAFE_STUDIO_PATH_PATTERN.test(candidate)) {
+        urls.add(candidate);
+      }
+    }
+  }
+  return [...urls];
+}
+
+function appendLinkPrefetchHints(
+  doc: NonNullable<BrowserCreationRuntimeEnvironment["doc"]>,
+  urls: readonly string[],
+): void {
+  if (!doc.head || typeof doc.createElement !== "function") return;
+  for (const href of urls) {
+    if (doc.head.querySelector(`link[rel="prefetch"][href="${href}"]`)) continue;
+    const link = doc.createElement("link");
+    link.setAttribute("rel", "prefetch");
+    link.setAttribute("href", href);
+    link.setAttribute("data-toonstudio-speculation", "true");
+    doc.head.appendChild(link);
+  }
+}
+
 export function injectSpeculationRules(
   spec: SpeculationRulesDocument,
   env?: BrowserCreationRuntimeEnvironment,
 ): { readonly applied: boolean; readonly fallback: "none" | "link-prefetch" } {
   const resolved = resolveEnv(env);
-  if (!resolved.scriptSupports?.("speculationrules") || !resolved.doc?.head) {
+  if (!resolved.doc?.head) {
     return { applied: false, fallback: "link-prefetch" };
   }
-  const existing = resolved.doc.head.querySelector("script[data-toonstudio-speculation='true']");
-  const script = existing ?? resolved.doc.createElement("script");
-  script.setAttribute("type", "speculationrules");
-  script.setAttribute("data-toonstudio-speculation", "true");
-  script.textContent = JSON.stringify(spec);
-  if (!existing) {
-    resolved.doc.head.appendChild(script);
+  const canonicalJson = buildSpeculationRulesJson(STUDIO_PRERENDER_URLS);
+  if (resolved.scriptSupports?.("speculationrules") && JSON.stringify(spec) === canonicalJson) {
+    const existing = resolved.doc.head.querySelector("script[data-toonstudio-speculation='true']");
+    const script = existing ?? resolved.doc.createElement("script");
+    script.setAttribute("type", "speculationrules");
+    script.setAttribute("data-toonstudio-speculation", "true");
+    script.textContent = canonicalJson;
+    if (!existing) {
+      resolved.doc.head.appendChild(script);
+    }
+    return { applied: true, fallback: "none" };
   }
-  return { applied: true, fallback: "none" };
+  appendLinkPrefetchHints(resolved.doc, collectSafeSpeculationUrls(spec));
+  return { applied: false, fallback: "link-prefetch" };
 }
 
 export interface StudioAudioMixConfig {

@@ -151,6 +151,20 @@
 /audio/original/*
   Cache-Control: public, max-age=86400, stale-while-revalidate=604800
 
+/
+  Link: </fonts/space-grotesk/v22/V8mDoQDjQSkFtoMM3T6r8E7mPbF4C_k3HqU.woff2>; rel=preload; as=font; type="font/woff2"; crossorigin
+  Speculation-Rules: "/speculation-rules.json"
+
+/speculation-rules.json
+  Content-Type: application/speculationrules+json
+  Cache-Control: public, max-age=3600
+  Cross-Origin-Resource-Policy: same-origin
+
+/wasm/*
+  Cache-Control: public, max-age=3600, stale-while-revalidate=86400
+  Cross-Origin-Embedder-Policy: credentialless
+  Cross-Origin-Resource-Policy: same-origin
+
 /audio/playlist.json
   Cache-Control: no-store
   CDN-Cache-Control: no-store

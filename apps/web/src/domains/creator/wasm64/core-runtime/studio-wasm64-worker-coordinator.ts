@@ -44,8 +44,6 @@ import {
   type TargetRefreshHz,
   type WorkerRafSchedulerLike,
 } from "../../drawing/offscreen-input-pipeline/studio-offscreen-wgsl-cow-render-loop";
-import type { StudioSpscWorkerInputOrchestrator } from "../../drawing/offscreen-input-pipeline/studio-spsc-worker-input-orchestrator";
-import type { StudioWebGpuSpectralTileDispatcher } from "../../drawing/offscreen-input-pipeline/studio-webgpu-spectral-tile-dispatcher";
 import {
   STUDIO_WASM64_WORKER_PROTOCOL_VERSION,
   type StudioWasm64WorkerLane,
@@ -53,6 +51,7 @@ import {
   type StudioWasm64WorkerResponseMessage,
   type StudioWasm64WorkerResponsePayload,
 } from "./studio-wasm64-offload.worker";
+import { markSabMessageFenceInUse, settleSabMessageFence } from "./studio-wasm64-sab-pixel-slab";
 
 export interface StudioWasm64WorkerLike {
   onmessage: ((event: { readonly data: StudioWasm64WorkerResponseMessage }) => void) | null;
@@ -84,6 +83,7 @@ export interface StudioWasm64CoordinatorOptions {
 
 interface PendingTask {
   readonly lane: StudioWasm64WorkerLane;
+  readonly message?: StudioWasm64WorkerRequestMessage;
   readonly resolve: (value: {
     readonly payload: StudioWasm64WorkerResponsePayload;
     readonly pointerBits: WasmPointerBits;
@@ -183,6 +183,7 @@ class IsolatedWorkerLaneChannel {
         }
         for (const [, task] of this.pending) {
           task.cleanupAbort();
+          settleSabMessageFence(task.message);
           task.reject(fatal);
         }
         this.pending.clear();
@@ -229,16 +230,13 @@ class IsolatedWorkerLaneChannel {
       };
       signal?.addEventListener("abort", onAbort, { once: true });
 
-      this.pending.set(requestId, {
-        lane: this.lane,
-        resolve,
-        reject,
-        cleanupAbort,
-      });
+      this.pending.set(requestId, { lane: this.lane, message, resolve, reject, cleanupAbort });
 
+      markSabMessageFenceInUse(message);
       try {
         worker.postMessage(message, transfers);
       } catch (error) {
+        settleSabMessageFence(message);
         this.pending.delete(requestId);
         cleanupAbort();
         reject(error instanceof Error ? error : new Error(String(error)));
@@ -274,10 +272,7 @@ class IsolatedWorkerLaneChannel {
   }
 
   async dispose(): Promise<void> {
-    for (const [, task] of this.pending) {
-      task.cleanupAbort();
-      task.reject(createAbortError("WASM64 워커 코디네이터가 종료되었습니다."));
-    }
+    const remaining = [...this.pending.values()];
     this.pending.clear();
     const current = this.worker;
     this.worker = null;
@@ -287,6 +282,11 @@ class IsolatedWorkerLaneChannel {
       current.onmessage = null;
       current.onerror = null;
       await current.terminate();
+    }
+    for (const task of remaining) {
+      task.cleanupAbort();
+      settleSabMessageFence(task.message);
+      task.reject(createAbortError("WASM64 워커 코디네이터가 종료되었습니다."));
     }
   }
 }
@@ -647,6 +647,19 @@ export class StudioWasm64WorkerCoordinator {
     return res.payload.result;
   }
 
+  async dispatchSabDrawingMessage<T extends StudioWasm64WorkerResponsePayload["kind"]>(
+    build: (requestId: number) => StudioWasm64WorkerRequestMessage,
+    expectedKind: T,
+    signal?: AbortSignal,
+  ): Promise<{ readonly payload: Extract<StudioWasm64WorkerResponsePayload, { readonly kind: T }>; readonly workerExecMs: number }> {
+    const requestId = this.allocateRequestId();
+    const res = await this.drawingLane.dispatch(requestId, build(requestId), [], signal);
+    if (res.payload.kind !== expectedKind) throw new Error("예상치 못한 워커 응답 타입입니다.");
+    this.completedDrawingOps += 1;
+    this.lastDrawingWorkerExecMs = res.workerExecMs;
+    return { payload: res.payload as Extract<StudioWasm64WorkerResponsePayload, { readonly kind: T }>, workerExecMs: res.workerExecMs };
+  }
+
   async dispose(): Promise<void> {
     await Promise.all([this.drawingLane.dispose(), this.storyRagLane.dispose()]);
   }
@@ -757,30 +770,13 @@ export async function disposeSharedStudioNpuAccelerator(): Promise<void> {
 }
 
 export function createStudioOffscreenWgslCowRenderLoop(
-  orchestrator: StudioSpscWorkerInputOrchestrator,
-  dispatcher: StudioWebGpuSpectralTileDispatcher,
-  canvasWidthPx?: number,
-  canvasHeightPx?: number,
-  initialViewport?: RenderViewportRectPx,
-  targetHz?: TargetRefreshHz,
+  ...args: ConstructorParameters<typeof StudioOffscreenWgslCowRenderLoop>
 ): StudioOffscreenWgslCowRenderLoop {
-  return new StudioOffscreenWgslCowRenderLoop(
-    orchestrator,
-    dispatcher,
-    canvasWidthPx,
-    canvasHeightPx,
-    initialViewport,
-    targetHz,
-  );
+  return new StudioOffscreenWgslCowRenderLoop(...args);
 }
 
 export { StudioOffscreenWgslCowRenderLoop };
 export type {
-  OffscreenRenderFrameReport,
-  OffscreenRenderTelemetrySnapshot,
-  RenderViewportRectPx,
-  StudioNpuBackendTier,
-  StudioTransportMode,
-  TargetRefreshHz,
-  WorkerRafSchedulerLike,
+  OffscreenRenderFrameReport, OffscreenRenderTelemetrySnapshot, RenderViewportRectPx,
+  StudioNpuBackendTier, StudioTransportMode, TargetRefreshHz, WorkerRafSchedulerLike,
 };

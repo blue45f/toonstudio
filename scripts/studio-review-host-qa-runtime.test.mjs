@@ -123,18 +123,19 @@ test("CI 셸은 Vite·license·CSP·manifest를 같은 절대 QA 빌드 경로�
   } finally { rmSync(directory, { recursive: true, force: true }); }
 });
 
-test("실제 API·하네스·정본 연결 변경도 PR와 main 필터 검증을 재실행한다", () => {
+test("실제 API·하네스·정본 연결 변경도 PR과 스케줄·수동 필터 검증을 실행한다", () => {
   const workflow = parse(readFileSync(new URL("../.github/workflows/studio-brush-filter-stability.yml", import.meta.url), "utf8"));
-  for (const event of ["pull_request", "push"]) {
-    for (const file of ["scripts/studio-review-host-qa-runtime.mjs", "scripts/studio-review-host-qa-runtime.test.mjs",
-      "scripts/studio-review-host-steps.ts", "scripts/isolated-market-api.mjs", "scripts/isolated-market-api.test.ts",
-      "scripts/prepare-studio-review-test-db.mjs", "apps/api/src/main.ts", "apps/api/src/config/cors.ts",
-      "scripts/lib/studio-filter-verification-mode.ts", "scripts/lib/studio-filter-verification-mode.test.ts",
-      "scripts/lib/studio-filter-comparison-clip.ts", "scripts/lib/studio-filter-responsive-layout.ts",
-      "scripts/lib/studio-filter-connection-fault.ts", "scripts/lib/studio-filter-canonical-evidence.ts",
-      "apps/web/src/domains/creator/live/studio-live-socket-endpoint.ts", "apps/web/vite.config.ts"]) {
-      assert(workflow.on[event].paths.some((pattern) => matchesGlob(file, pattern)), `${event}: ${file}`);
-    }
+  assert.equal(Object.hasOwn(workflow.on, "push"), false);
+  assert.ok(Object.hasOwn(workflow.on, "schedule"));
+  assert.ok(Object.hasOwn(workflow.on, "workflow_dispatch"));
+  for (const file of ["scripts/studio-review-host-qa-runtime.mjs", "scripts/studio-review-host-qa-runtime.test.mjs",
+    "scripts/studio-review-host-steps.ts", "scripts/isolated-market-api.mjs", "scripts/isolated-market-api.test.ts",
+    "scripts/prepare-studio-review-test-db.mjs", "apps/api/src/main.ts", "apps/api/src/config/cors.ts",
+    "scripts/lib/studio-filter-verification-mode.ts", "scripts/lib/studio-filter-verification-mode.test.ts",
+    "scripts/lib/studio-filter-comparison-clip.ts", "scripts/lib/studio-filter-responsive-layout.ts",
+    "scripts/lib/studio-filter-connection-fault.ts", "scripts/lib/studio-filter-canonical-evidence.ts",
+    "apps/web/src/domains/creator/live/studio-live-socket-endpoint.ts", "apps/web/vite.config.ts"]) {
+    assert(workflow.on.pull_request.paths.some((pattern) => matchesGlob(file, pattern)), `pull_request: ${file}`);
   }
 });
 

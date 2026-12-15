@@ -6,6 +6,7 @@ import sys
 
 TARGETS = ['marketplace-integrity.yml', 'marketplace-authoring.yml', 'studio-mesh-sync-repair.yml', 'character-merge-validation.yml', 'studio-cc0-library.yml', 'feedback-community-validation.yml', 'studio-manual.yml', 'studio-2d-asset-quality.yml', 'character-shaper-discovery-quality.yml', 'studio-production-integrity.yml', 'studio-manuscript-delivery-acceptance.yml', 'studio-ai-comic-director-complete.yml', 'studio-finishing-quality.yml', 'learning-quality.yml', 'studio-collaboration-sync.yml', 'studio-promo-video.yml', 'character-contact-naturalness.yml', 'studio-brush-filter-stability.yml', 'studio-discovery-ux.yml', 'creator-resources.yml', 'studio-vrm-asset-quality.yml', 'kmas-reference-library.yml']
 FOCUSED_ONLY = {'studio-cc0-library.yml', 'studio-manuscript-delivery-acceptance.yml', 'studio-vrm-asset-quality.yml'}
+DECOUPLED_PUSH_WORKFLOWS = {'studio-brush-filter-stability.yml', 'studio-discovery-ux.yml'}
 ROOT_GATE_PATTERNS = (
     (re.compile(r"^\s*(?:(?:-\s*)?run:\s*)?pnpm exec tsc -p tsconfig\.json(?:\s+[^#\n]+)?\s*$", re.MULTILINE), 'repository-wide TypeScript'),
     (re.compile(r"^\s*(?:(?:-\s*)?run:\s*)?pnpm (?:run )?typecheck(?:\s+[^#\n]+)?\s*$", re.MULTILINE), 'repository-wide typecheck'),
@@ -71,15 +72,25 @@ def validate_repository(root):
         try:
             text = (root / ".github/workflows" / filename).read_text(encoding="utf-8")
             pr = section(text, "pull_request")
-            push = section(text, "push")
             assert list_field(pr, "types") == ["opened", "reopened", "synchronize", "ready_for_review"], "PR must validate every new head (synchronize)"
             expected = list_field(pr, "branches") or ["main"]
-            assert list_field(push, "branches") == expected, "push must target only PR base branches, never every feature branch"
             assert all(name in ["main", "release/salvage-integration-20260908"] for name in expected), "unreviewed target branch"
-            assert not re.search(r"^    branches-ignore:", push, re.MULTILINE), "negative push filters are forbidden"
             paths = list_field(pr, "paths")
-            assert paths and paths == list_field(push, "paths"), "PR/push changed-area filters must match"
+            assert paths, "PR changed-area filters required"
             assert f".github/workflows/{filename}" in paths, "workflow must validate its own changes"
+            if filename in DECOUPLED_PUSH_WORKFLOWS:
+                has_push = True
+                try:
+                    section(text, "push")
+                except AssertionError:
+                    has_push = False
+                assert not has_push, "decoupled workflow must not trigger on every push"
+                section(text, "schedule")
+            else:
+                push = section(text, "push")
+                assert list_field(push, "branches") == expected, "push must target only PR base branches, never every feature branch"
+                assert not re.search(r"^    branches-ignore:", push, re.MULTILINE), "negative push filters are forbidden"
+                assert paths == list_field(push, "paths"), "PR/push changed-area filters must match"
             section(text, "workflow_dispatch")
             concurrency = re.search(r"^concurrency:\n((?:[ \t].*\n|\n|#.*\n)*)", text, re.MULTILINE)
             assert concurrency, "missing workflow concurrency"

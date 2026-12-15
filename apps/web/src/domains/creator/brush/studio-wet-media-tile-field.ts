@@ -1052,7 +1052,7 @@ export function applyStudioWetMediaTileFieldDepositions(
   const densityDelta: [number, number, number] = [0, 0, 0];
 
   for (let operationIndex = 0; operationIndex < depositions.value.length; operationIndex += 1) {
-    const operation = depositions.value[operationIndex]!;
+    const operation: StudioWetMediaTileFieldDeposition = depositions.value[operationIndex]!;
     const index = operation.cellIndex;
     if (mutable.activeMask[index] !== 1) {
       return failure("invalid-field", `$.depositions[${operationIndex}].cellIndex`);

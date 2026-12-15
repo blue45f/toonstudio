@@ -129,7 +129,11 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          pnpm exec playwright install --with-deps chromium 2>&1 | tee "$ASSISTED_EVIDENCE_DIR/browser-install.log"
+          if [[ "${{ steps.playwright-cache.outputs.cache-hit }}" == "true" ]]; then
+            pnpm exec playwright install-deps chromium 2>&1 | tee "$ASSISTED_EVIDENCE_DIR/browser-install.log"
+          else
+            pnpm exec playwright install --with-deps chromium 2>&1 | tee "$ASSISTED_EVIDENCE_DIR/browser-install.log"
+          fi
       - name: Save Playwright Chromium cache on main
         if: github.event_name == 'push' && github.ref == 'refs/heads/main' && matrix.shard == 1 && steps.playwright-cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
@@ -145,24 +149,63 @@ jobs:
           PLAYWRIGHT_JSON_OUTPUT_NAME: ${{ runner.temp }}/studio-assisted-production/playwright.json
         run: |
           set -euo pipefail
+          case "${{ matrix.shard }}" in
+            1)
+              SHARD_SPECS=(
+                e2e/studio-ai-drawing-layer.spec.ts
+              )
+              ;;
+            2)
+              SHARD_SPECS=(
+                e2e/studio-production-workflow.spec.ts
+              )
+              ;;
+            3)
+              SHARD_SPECS=(
+                e2e/studio-perspective-hand-reference.spec.ts
+                e2e/studio-auto-color-workflow.spec.ts
+              )
+              ;;
+            4)
+              SHARD_SPECS=(
+                e2e/studio-ai-relighting.spec.ts
+                e2e/studio-shading-region.spec.ts
+              )
+              ;;
+            5)
+              SHARD_SPECS=(
+                e2e/studio-depth-normal-refinement.spec.ts
+                e2e/studio-reference-loupe.spec.ts
+                e2e/studio-color-layer-pair-output.spec.ts
+              )
+              ;;
+            6)
+              SHARD_SPECS=(
+                e2e/studio-image-layer-output.spec.ts
+                e2e/studio-eyedropper-sampling.spec.ts
+                e2e/production-cover-planning.spec.ts
+              )
+              ;;
+            7)
+              SHARD_SPECS=(
+                e2e/studio-openpose-reference.spec.ts
+                e2e/studio-clean-pen-image.spec.ts
+              )
+              ;;
+            8)
+              SHARD_SPECS=(
+                e2e/studio-mapped-humanoid-import.spec.ts
+                e2e/studio-normal-cel-shading.spec.ts
+              )
+              ;;
+            *)
+              echo "Unexpected shard: ${{ matrix.shard }}" >&2
+              exit 1
+              ;;
+          esac
           pnpm exec playwright test --config=playwright.config.ts --project=chromium \
-            e2e/studio-ai-drawing-layer.spec.ts \
-            e2e/studio-auto-color-workflow.spec.ts \
-            e2e/studio-shading-region.spec.ts \
-            e2e/studio-perspective-hand-reference.spec.ts \
-            e2e/studio-depth-normal-refinement.spec.ts \
-            e2e/studio-ai-relighting.spec.ts \
-            e2e/studio-production-workflow.spec.ts \
-            e2e/studio-reference-loupe.spec.ts \
-            e2e/studio-color-layer-pair-output.spec.ts \
-            e2e/studio-image-layer-output.spec.ts \
-            e2e/studio-eyedropper-sampling.spec.ts \
-            e2e/production-cover-planning.spec.ts \
-            e2e/studio-openpose-reference.spec.ts \
-            e2e/studio-clean-pen-image.spec.ts \
-            e2e/studio-mapped-humanoid-import.spec.ts \
-            e2e/studio-normal-cel-shading.spec.ts \
-            --shard=${{ matrix.shard }}/8 --workers=1 --retries=0 --reporter=list,json --trace=retain-on-failure \
+            "${SHARD_SPECS[@]}" \
+            --workers=1 --retries=0 --reporter=list,json --trace=retain-on-failure \
             --output="$ASSISTED_EVIDENCE_DIR/test-results" \
             2>&1 | tee "$ASSISTED_EVIDENCE_DIR/playwright.log"
       - name: 성공·실패 보고서와 최종 소스 상태 보존

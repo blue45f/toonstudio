@@ -1,4 +1,4 @@
-//! Wave B/C 52개 미이관 경로용 Strangler Fig 프록시 및 명시적 `501 NOT_MIGRATED_YET` 응답기.
+//! Wave B/C 45개 미이관 경로용 Strangler Fig 프록시 및 명시적 `501 NOT_MIGRATED_YET` 응답기.
 
 use memchr::memmem;
 use serde_json::json;
@@ -12,20 +12,17 @@ use crate::config::ServerConfig;
 use crate::http_types::{HttpRequest, HttpResponse, ResponseBody};
 use crate::security_middleware::{ApiError, RequestContext};
 
-const STRANGLER_PREFIXES: [(&str, &str); 52] = [
+const STRANGLER_PREFIXES: [(&str, &str); 45] = [
     ("/api/admin/nestjs-quality", "admin-nestjs-quality"),
     ("/api/admin/production-changes", "admin-production-changes"),
     ("/api/admin/workspace", "admin-workspace"),
     ("/api/admin", "admin"),
-    ("/api/business-inquiry", "business-inquiry"),
     ("/api/business-plan", "business-plan"),
     ("/api/collaboration", "collaboration"),
     ("/api/commerce", "commerce"),
-    ("/api/community/participation", "community-participation"),
     ("/api/community", "community"),
     ("/api/corporate-billing", "corporate-billing"),
     ("/api/corporate-quotation", "corporate-quotation"),
-    ("/api/creator-analytics", "creator-analytics"),
     ("/api/creator-ecosystem", "creator-ecosystem"),
     ("/api/creator-intelligence", "creator-intelligence"),
     ("/api/creator-marketplace", "creator-marketplace"),
@@ -35,21 +32,17 @@ const STRANGLER_PREFIXES: [(&str, &str); 52] = [
     ("/api/customer-support", "customer-support"),
     ("/api/education-lti", "education-lti"),
     ("/api/education", "education"),
-    ("/api/feedback", "feedback"),
     ("/api/final-submission", "final-submission"),
     ("/api/fortune", "fortune"),
     ("/api/incident-alerts", "incident-alerts"),
     ("/api/integration-platform", "integration-platform"),
     ("/api/ip-governance", "ip-governance"),
     ("/api/learning", "learning"),
-    ("/api/legal", "legal"),
     ("/api/marketplace-settlement", "marketplace-settlement"),
-    ("/api/me", "me"),
     ("/api/meeting", "meeting"),
     ("/api/membership-operations", "membership-operations"),
     ("/api/membership-wallet", "membership-wallet"),
     ("/api/messaging", "messaging"),
-    ("/api/operation-policy", "operation-policy"),
     ("/api/auth/sso", "organization-sso"),
     ("/api/personal-cloud", "personal-cloud"),
     ("/api/production-collaboration", "production-collaboration"),

@@ -335,20 +335,21 @@ export async function fetchAndInstantiateWasmUrl(
   }
 
   const contentType = response.headers?.get("content-type") ?? "";
-  const contentLength = Number(response.headers?.get("content-length") ?? 0);
+  const rawContentLength = Number(response.headers?.get("content-length") ?? 0);
+  const declaredByteLength =
+    Number.isFinite(rawContentLength) && rawContentLength > 0 ? Math.trunc(rawContentLength) : 0;
   const canStream =
     typeof WebAssembly.instantiateStreaming === "function" &&
-    contentType.toLowerCase().includes("application/wasm") &&
-    Number.isFinite(contentLength) &&
-    contentLength > 0;
+    contentType.toLowerCase().includes("application/wasm");
 
   if (canStream) {
     const cloneForFallback = typeof response.clone === "function" ? response.clone() : null;
     try {
       const streamed = await WebAssembly.instantiateStreaming(Promise.resolve(response), {});
+      void cloneForFallback?.body?.cancel?.().catch(() => undefined);
       return {
         instance: streamed.instance,
-        byteLength: contentLength,
+        byteLength: declaredByteLength,
         loadSource: "instantiate-streaming",
         binaryBytes: null,
       };

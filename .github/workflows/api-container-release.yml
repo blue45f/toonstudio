@@ -89,6 +89,13 @@ jobs:
           node-version: 24.16.0
           cache: pnpm
 
+      - name: Restore or cache deployed API production dependencies
+        id: api-package-cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: .release/api-package
+          key: api-package-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pnpm-lock.yaml', 'apps/api/package.json', 'packages/*/package.json') }}
+
       - name: Install and build verified API runtime
         run: |
           set -euo pipefail
@@ -101,12 +108,15 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          rm -rf .release
-          pnpm --filter @webtoon-nest/api deploy --legacy --prod .release/api-package
+          rm -rf .release/image
+          if [[ "${{ steps.api-package-cache.outputs.cache-hit }}" != "true" ]] || [[ ! -d .release/api-package/node_modules ]] || [[ ! -f .release/api-package/package.json ]]; then
+            rm -rf .release/api-package
+            pnpm --filter @webtoon-nest/api deploy --legacy --prod .release/api-package
+          fi
           mkdir -p .release/image/apps/api
           cp .release/api-package/package.json .release/image/apps/api/package.json
-          # 같은 파일시스템에서 옮겨 배포 의존성의 중복 저장을 막는다.
-          mv .release/api-package/node_modules .release/image/apps/api/node_modules
+          cp -a .release/api-package/node_modules .release/image/apps/api/node_modules
+          find .release/image/apps/api/node_modules -exec touch -h -d '@0' {} +
           cp -a apps/api/dist .release/image/apps/api/dist
           cp -a apps/api/data .release/image/apps/api/data
           mkdir -p .release/image/deploy/trust
@@ -118,7 +128,12 @@ jobs:
           ENV MALLOC_ARENA_MAX=2
           ENV NODE_EXTRA_CA_CERTS=/app/deploy/trust/supabase-prod-ca-2021.crt
           WORKDIR /app
-          COPY --chown=node:node . /app
+          COPY --chown=node:node deploy/trust /app/deploy/trust
+          COPY --chown=node:node apps/api/package.json /app/apps/api/package.json
+          COPY --chown=node:node apps/api/node_modules /app/apps/api/node_modules
+          COPY --chown=node:node apps/api/data /app/apps/api/data
+          COPY --chown=node:node apps/api/dist /app/apps/api/dist
+          COPY --chown=node:node RELEASE_SHA /app/RELEASE_SHA
           USER node
           EXPOSE 3000
           CMD ["node", "apps/api/dist/apps/api/src/main.js"]

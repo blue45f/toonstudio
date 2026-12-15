@@ -156,6 +156,7 @@ function createSemanticSessionState({
     pending = partitionFiles(
       { ...identity, files: identity.files.filter((file) => !reuse.checkedSet.has(file.path)) },
       options.maxBytes,
+      options.maxActiveFiles,
     );
   } else {
     if (preflight.failed) throw new Error(`전역·구문 검사 실패: ${describeWorkerFailure(preflight)}`);
@@ -177,7 +178,7 @@ function createSemanticSessionState({
       return { blocked: true, report };
     }
     diagnostics.push(effectivePreflight.diagnostics);
-    const allGroups = partitionFiles(identity, options.maxBytes);
+    const allGroups = partitionFiles(identity, options.maxBytes, options.maxActiveFiles);
     pending = runnerShard ? sliceRunnerShardGroups(allGroups, runnerShard) : allGroups;
     if (runnerShard) {
       expectedFiles = pending.flat();
@@ -551,7 +552,7 @@ export async function main(args = process.argv.slice(2)) {
     if (runOptions.list) {
       const inventory = createWorkerRunner(runOptions, scratch)({ phase: "inventory" });
       if (inventory.failed) throw new Error(`전체 프로그램 목록 생성 실패: ${describeWorkerFailure(inventory)}`);
-      const allGroups = partitionFiles(inventory.identity, runOptions.maxBytes);
+      const allGroups = partitionFiles(inventory.identity, runOptions.maxBytes, runOptions.maxActiveFiles);
       const groups = runOptions.runnerShard
         ? sliceRunnerShardGroups(allGroups, runOptions.runnerShard)
         : allGroups;

@@ -91,8 +91,6 @@ describe("database integration runner CI policy", () => {
     "studio-collaboration-sync.yml",
     "studio-promo-video.yml",
     "character-contact-naturalness.yml",
-    "studio-brush-filter-stability.yml",
-    "studio-discovery-ux.yml",
     "creator-resources.yml",
     "studio-vrm-asset-quality.yml",
     "kmas-reference-library.yml",
@@ -101,6 +99,22 @@ describe("database integration runner CI policy", () => {
     expect(workflow.on.pull_request.types).toEqual(["opened", "reopened", "synchronize", "ready_for_review"]);
     expect(workflow.on.pull_request.paths).toEqual(workflow.on.push.paths);
     expect(workflow.on.push.branches).toEqual(workflow.on.pull_request.branches ?? ["main"]);
+    expect(workflow.on).toHaveProperty("workflow_dispatch");
+    expect(workflow.concurrency).toEqual({
+      group: "${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}",
+      "cancel-in-progress": true,
+    });
+  });
+
+  it.each([
+    "studio-brush-filter-stability.yml",
+    "studio-discovery-ux.yml",
+  ])("runs decoupled %s on PR updates, schedule and manual dispatch without main push fanout", (filename) => {
+    const workflow = readYaml(`.github/workflows/${filename}`);
+    expect(workflow.on.pull_request.types).toEqual(["opened", "reopened", "synchronize", "ready_for_review"]);
+    expect(workflow.on.pull_request.paths).toContain(`.github/workflows/${filename}`);
+    expect(workflow.on).not.toHaveProperty("push");
+    expect(workflow.on).toHaveProperty("schedule");
     expect(workflow.on).toHaveProperty("workflow_dispatch");
     expect(workflow.concurrency).toEqual({
       group: "${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}",
@@ -381,7 +395,8 @@ describe("database integration runner CI policy", () => {
     expect(runCommands(jobs.typecheck).join("\n")).toContain("pnpm run typecheck\n");
     expect(runCommands(jobs.typecheck).join("\n")).toContain("pnpm run typecheck:cloudflare-realtime");
     expect(runCommands(jobs.typecheck)).toContain("python3 scripts/verify-pr-workflow-fanout.py");
-    expect(runCommands(jobs.a11y)).toContain(PLAYWRIGHT_INSTALL);
+    expect(runCommands(jobs.a11y).join("\n")).toContain(PLAYWRIGHT_INSTALL);
+    expect(runCommands(jobs.a11y).join("\n")).toContain("pnpm exec playwright install-deps chromium");
     expect(runCommands(jobs.a11y)).toContain("pnpm run test:a11y");
     const build = runCommands(jobs.build).join("\n");
     expect(build).toContain("pnpm --filter @webtoon-nest/api build");

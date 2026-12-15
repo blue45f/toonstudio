@@ -4,20 +4,23 @@ export function typecheckFileCost(options, file) {
     || (options.skipDefaultLibCheck && file.defaultLibrary) ? 0 : file.bytes;
 }
 
-/** 전체 Program 파일을 기존 순서와 바이트 예산대로 묶으며 비용 0인 파일도 반환한다. */
-export function partitionFiles(identity, maxBytes) {
+/** 전체 Program 파일을 기존 순서와 바이트·활성 파일 상한 예산대로 묶으며 비용 0인 파일도 반환한다. */
+export function partitionFiles(identity, maxBytes, maxActiveFiles = Infinity) {
   const groups = [];
   let group = [];
   let bytes = 0;
+  let activeFiles = 0;
   for (const file of identity.files) {
     const cost = typecheckFileCost(identity.options, file);
-    if (group.length > 0 && bytes + cost > maxBytes) {
+    if (group.length > 0 && (bytes + cost > maxBytes || (cost > 0 && activeFiles >= maxActiveFiles))) {
       groups.push(group);
       group = [];
       bytes = 0;
+      activeFiles = 0;
     }
     group.push(file.path);
     bytes += cost;
+    if (cost > 0) activeFiles += 1;
   }
   if (group.length > 0) groups.push(group);
   return groups;

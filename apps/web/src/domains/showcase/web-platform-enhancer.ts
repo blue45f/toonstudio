@@ -229,22 +229,45 @@ export function installSpeculationRulesOnce(
     return { installed: true, status: "already-installed", urls: readExistingSpeculationUrls(existing) };
   }
 
+  const canonicalJson = buildSpeculationRulesJson(STUDIO_PRERENDER_URLS);
+  const customJson = options?.urls
+    ? JSON.stringify({ prefetch: [{ source: "list", urls: [...urls], eagerness }] })
+    : canonicalJson;
+  const matchesCanonical =
+    !options?.urls
+    || customJson === canonicalJson
+    || (eagerness === "moderate" && buildSpeculationRulesJson(urls) === canonicalJson);
+
+  if (!matchesCanonical) {
+    const existingLinks = Array.from(
+      targetDoc.head.querySelectorAll(`link[rel="prefetch"][${SPECULATION_MARKER_ATTR}="${SPECULATION_MARKER_VALUE}"]`),
+    );
+    if (existingLinks.length > 0) {
+      return {
+        installed: true,
+        status: "already-installed",
+        urls: existingLinks.map((el) => el.getAttribute("href") ?? "").filter(Boolean),
+      };
+    }
+    const safeUrls = urls.filter((candidate) => candidate.startsWith("/") && !candidate.startsWith("//"));
+    if (safeUrls.length === 0) {
+      return { installed: false, status: "disabled", urls: [] };
+    }
+    for (const href of safeUrls) {
+      const link = targetDoc.createElement("link");
+      link.rel = "prefetch";
+      link.href = href;
+      link.setAttribute(SPECULATION_MARKER_ATTR, SPECULATION_MARKER_VALUE);
+      targetDoc.head.appendChild(link);
+    }
+    return { installed: true, status: "installed", urls: safeUrls };
+  }
+
   const script = targetDoc.createElement("script");
   script.type = "speculationrules";
   script.setAttribute(SPECULATION_MARKER_ATTR, SPECULATION_MARKER_VALUE);
-  // 운영 정적 CSP의 script-src 해시(STUDIO_PRERENDER_URLS)와 일치하는 정본 JSON을 사용해
-  // 라이브 환경에서 인라인 Speculation Rules CSP 위반 콘솔 오류를 방지한다.
-  script.textContent = options?.urls
-    ? JSON.stringify({
-        prefetch: [
-          {
-            source: "list",
-            urls: [...urls],
-            eagerness,
-          },
-        ],
-      })
-    : buildSpeculationRulesJson(STUDIO_PRERENDER_URLS);
+  // 운영 정적 CSP의 script-src 해시(STUDIO_PRERENDER_URLS)와 일치하는 정본 JSON만 인라인 스크립트로 주입한다.
+  script.textContent = canonicalJson;
   targetDoc.head.appendChild(script);
 
   return { installed: true, status: "installed", urls };

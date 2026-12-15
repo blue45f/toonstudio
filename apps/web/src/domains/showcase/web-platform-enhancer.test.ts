@@ -85,15 +85,17 @@ describe("쇼케이스의 정본 prerender 설정·DOM 주입 계약", () => {
     expect(doc.head.querySelector('script[type="speculationrules"]')).toBe(canonical);
   });
 
-  it("명시적 custom URL은 기존 prefetch 계약과 실제 요청 URL을 유지한다", () => {
+  it("명시적 custom URL은 미해시 인라인 스크립트 대신 link prefetch 폴백으로 요청 URL을 유지한다", () => {
     const doc = isolatedDocument();
     expect(installSpeculationRulesOnce({
       doc, urls: ["/compare"], eagerness: "conservative", scriptSupports: () => true,
     })).toEqual({ installed: true, status: "installed", urls: ["/compare"] });
-    const text = doc.head.querySelector('script[type="speculationrules"]')?.textContent ?? "";
-    expect(JSON.parse(text)).toEqual({
-      prefetch: [{ source: "list", urls: ["/compare"], eagerness: "conservative" }],
-    });
+    expect(doc.head.querySelector('script[type="speculationrules"]')).toBeNull();
+    const links = Array.from(doc.head.querySelectorAll('link[rel="prefetch"]'));
+    expect(links.map((el) => el.getAttribute("href"))).toEqual(["/compare"]);
+    expect(installSpeculationRulesOnce({
+      doc, urls: ["/compare"], eagerness: "conservative", scriptSupports: () => true,
+    })).toEqual({ installed: true, status: "already-installed", urls: ["/compare"] });
   });
 
   it("해석할 수 없는 기존 규칙은 URL 성공 목록을 꾸며내지 않는다", () => {

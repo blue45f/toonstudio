@@ -53,6 +53,14 @@ pub struct UserRecord {
     pub session_version: u64,
     pub linked_providers: BTreeSet<String>,
     pub created_at: String,
+    #[serde(default)]
+    pub bio: Option<String>,
+    #[serde(default)]
+    pub creator_role_profile: Option<Value>,
+    #[serde(default)]
+    pub region_settings: Option<Value>,
+    #[serde(default)]
+    pub deleted_at: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

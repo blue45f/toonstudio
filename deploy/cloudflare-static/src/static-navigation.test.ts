@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 
 import { describe, expect, it, vi } from "vitest";
 
-import { applyDocumentRouteHeaders } from "./static-navigation";
+import { applyDocumentRouteHeaders, serveStaticNavigation } from "./static-navigation";
 
 import { createCloudflareStaticGateway } from "./index";
 
@@ -30,7 +30,7 @@ function setup() {
 }
 
 describe("운영 정적 파일과 앱 문서의 폴백 분리", () => {
-  it.each(["/assets/editor-old.js", "/assets/editor-old.css", "/sw.js", "/data/missing", "/assets/editor%2ejs"])("%s 누락은 내비게이션에도 404/no-store", async (path) => {
+  it.each(["/assets/editor-old.js", "/assets/editor-old.css", "/sw.js", "/data/missing", "/assets/editor%2ejs", "/wasm/missing.wasm", "/speculation-rules.json"])("%s 누락은 내비게이션에도 404/no-store", async (path) => {
     const { request, fetchAsset, upstream } = setup();
     const response = await request(path, { headers: { "sec-fetch-mode": "navigate", accept: "text/html" } });
     expect(response.status).toBe(404);
@@ -123,7 +123,7 @@ describe("운영 정적 파일과 앱 문서의 폴백 분리", () => {
         headers?: Array<{ key?: string; value?: string }>;
       }>;
     };
-    const filePrefixPattern = /^\/(?:offline-draw|sw\.js|i18n|data|assets|vrm|audio)(?:\/|$)/u;
+    const filePrefixPattern = /^\/(?:offline-draw|sw\.js|i18n|data|assets|vrm|audio|wasm|speculation-rules\.json)(?:\/|$)/u;
     const documentRules = (policy.headers ?? []).filter(
       (rule): rule is { source: string; headers: Array<{ key: string; value: string }> } =>
         typeof rule.source === "string"
@@ -140,5 +140,31 @@ describe("운영 정적 파일과 앱 문서의 폴백 분리", () => {
         expect(headers.get(expected.key), `${rule.source} -> ${expected.key}`).toBe(expected.value);
       }
     }
+  });
+
+  it("HTML 문서 응답에 Early Hints Link preload와 Speculation-Rules 헤더를 포함한다", async () => {
+    const { request } = setup();
+    const rootRes = await request("/");
+    expect(rootRes.status).toBe(200);
+    expect(rootRes.headers.get("link")).toContain("rel=preload; as=font");
+    expect(rootRes.headers.get("speculation-rules")).toBe('"/speculation-rules.json"');
+
+    const studioRes = await request("/studio", { headers: { "sec-fetch-mode": "navigate", accept: "text/html" } });
+    expect(studioRes.headers.get("link")).toContain("rel=preload; as=font");
+    expect(studioRes.headers.get("speculation-rules")).toBe('"/speculation-rules.json"');
+
+    const errorHtmlRes = await serveStaticNavigation(
+      new Request("https://www.toonstudio.cloud/oops", { headers: { accept: "text/html" } }),
+      new URL("https://www.toonstudio.cloud/oops"),
+      {
+        fetch: vi.fn(async () => new Response("<h1>Server Error</h1>", {
+          status: 500,
+          headers: { "content-type": "text/html; charset=utf-8" },
+        })),
+      },
+    );
+    expect(errorHtmlRes.status).toBe(500);
+    expect(errorHtmlRes.headers.get("link")).toBeNull();
+    expect(errorHtmlRes.headers.get("speculation-rules")).toBeNull();
   });
 });

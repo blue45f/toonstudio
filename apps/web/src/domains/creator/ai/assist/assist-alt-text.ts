@@ -348,7 +348,7 @@ async function executeWave30LocalizeTask<TSchema extends z.ZodTypeAny, TOut>(par
     if (options.fallbackOnError !== false) {
       return Object.freeze({
         taskId,
-        source: "deterministic-fallback",
+        source: "deterministic-fallback" as const,
         model: "deterministic-fallback",
         badgeKo: ASSIST_DETERMINISTIC_FALLBACK_BADGE_KO,
         data: fallback(),
@@ -380,7 +380,7 @@ async function executeWave30LocalizeTask<TSchema extends z.ZodTypeAny, TOut>(par
     const usage = toAssistTokenUsage(message.usage);
     return Object.freeze({
       taskId,
-      source: "claude-live",
+      source: "claude-live" as const,
       model: resolvedModel,
       badgeKo: `${resolvedModel} 실시간 추론 완료`,
       data: normalize(parsed),
@@ -391,7 +391,7 @@ async function executeWave30LocalizeTask<TSchema extends z.ZodTypeAny, TOut>(par
     if (options.fallbackOnError !== false && !options.signal?.aborted) {
       return Object.freeze({
         taskId,
-        source: "deterministic-fallback",
+        source: "deterministic-fallback" as const,
         model: "deterministic-fallback",
         badgeKo: ASSIST_DETERMINISTIC_FALLBACK_BADGE_KO,
         data: fallback(),

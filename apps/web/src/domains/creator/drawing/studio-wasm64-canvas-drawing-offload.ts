@@ -11,6 +11,14 @@ import {
   type WasmSdfGapCloseFloodFillOutput,
   type WasmTactileBristleStampOutput,
 } from "../wasm64/core-runtime/studio-wasm64-drawing-worker-engine";
+import { STUDIO_WASM64_WORKER_PROTOCOL_VERSION } from "../wasm64/core-runtime/studio-wasm64-offload.worker";
+import {
+  getSharedStudioWasm64SabPixelSlab,
+  isSabPixelSlabSupported,
+  type SabPixelFenceRef,
+  type SabPixelSlabLease,
+  type StudioWasm64SabPixelSlab,
+} from "../wasm64/core-runtime/studio-wasm64-sab-pixel-slab";
 import {
   getSharedStudioWasm64WorkerCoordinator,
   type StudioWasm64WorkerCoordinator,
@@ -28,6 +36,52 @@ export interface CanvasWorkerOffloadOptions {
   readonly coordinator?: StudioWasm64WorkerCoordinator;
   readonly engineSources?: StudioWasm64DrawingEngineSources;
   readonly signal?: AbortSignal;
+  readonly sabSlab?: StudioWasm64SabPixelSlab | null;
+}
+
+type SabBatchSpec =
+  | { readonly kind: "stage"; readonly data: Uint8ClampedArray | Uint8Array }
+  | { readonly kind: "output"; readonly byteLength: number };
+
+function resolveSabSlab(
+  coordinator: StudioWasm64WorkerCoordinator,
+  options: CanvasWorkerOffloadOptions,
+): StudioWasm64SabPixelSlab | null {
+  if (typeof coordinator.dispatchSabDrawingMessage !== "function") return null;
+  if (options.sabSlab === null) return null;
+  if (options.sabSlab) return options.sabSlab;
+  return isSabPixelSlabSupported() ? getSharedStudioWasm64SabPixelSlab() : null;
+}
+
+async function withSabPixelBatch<TResult>(
+  slab: StudioWasm64SabPixelSlab,
+  specs: readonly SabBatchSpec[],
+  signal: AbortSignal | undefined,
+  run: (sab: SharedArrayBuffer, leases: readonly SabPixelSlabLease[], fence: SabPixelFenceRef) => Promise<TResult>,
+): Promise<TResult> {
+  if (signal?.aborted) {
+    throw typeof DOMException === "function"
+      ? new DOMException("WASM64 워커 요청이 취소되었습니다.", "AbortError")
+      : Object.assign(new Error("WASM64 워커 요청이 취소되었습니다."), { name: "AbortError" });
+  }
+  const batch = slab.allocateBatch(
+    specs.map((spec) => ({
+      byteLength: spec.kind === "stage" ? spec.data.byteLength : spec.byteLength,
+    })),
+  );
+  let dispatchedToWorker = false;
+  try {
+    const stagedLeases = batch.leases.map((lease, idx) => {
+      const spec = specs[idx]!;
+      return spec.kind === "stage" ? slab.stageIntoLease(lease, spec.data) : lease;
+    });
+    dispatchedToWorker = true;
+    return await run(batch.sab, stagedLeases, batch.fence);
+  } finally {
+    for (const lease of batch.leases) {
+      slab.release(lease, { deferredUntilSettled: dispatchedToWorker, fence: batch.fence });
+    }
+  }
 }
 
 function cloneToDetachableUint8Array(data: Uint8ClampedArray | Uint8Array): Uint8Array {
@@ -63,6 +117,46 @@ export async function offloadCanvasTileDirtyRectComposite(
   options: CanvasWorkerOffloadOptions = {},
 ): Promise<WasmCompositeTileDirtyRectOutput> {
   const coordinator = await resolveDrawingCoordinator(options);
+  const blendMode = input.blendMode ?? DRAWING_TILE_BLEND_MODE.normal;
+  const opacityU8 = input.opacityU8 ?? 255;
+  const sabSlab = resolveSabSlab(coordinator, options);
+  if (sabSlab) {
+    return withSabPixelBatch(
+      sabSlab,
+      [{ kind: "stage", data: input.dstTile.data }, { kind: "stage", data: input.srcTile.data }],
+      options.signal,
+      async (sab, [dstLease, srcLease], fence) => {
+        const res = await coordinator.dispatchSabDrawingMessage(
+          (requestId) => ({
+            type: "studio-wasm64/drawing-composite-tile-sab",
+            version: STUDIO_WASM64_WORKER_PROTOCOL_VERSION,
+            requestId,
+            sab,
+            fence,
+            dstRegion: dstLease!.region,
+            srcRegion: srcLease!.region,
+            tileWidth: input.dstTile.width,
+            tileHeight: input.dstTile.height,
+            dirtyX: input.dirtyX,
+            dirtyY: input.dirtyY,
+            dirtyWidth: input.dirtyWidth,
+            dirtyHeight: input.dirtyHeight,
+            blendMode,
+            opacityU8,
+          }),
+          "sab-composite-tile",
+          options.signal,
+        );
+        return {
+          rgba: sabSlab.readOutputU8(dstLease!),
+          tileWidth: res.payload.tileWidth,
+          tileHeight: res.payload.tileHeight,
+          processedPixels: res.payload.processedPixels,
+          execMs: res.workerExecMs,
+        };
+      },
+    );
+  }
   return coordinator.compositeTileDirtyRect(
     {
       dstRgba: cloneToDetachableUint8Array(input.dstTile.data),
@@ -73,8 +167,8 @@ export async function offloadCanvasTileDirtyRectComposite(
       dirtyY: input.dirtyY,
       dirtyWidth: input.dirtyWidth,
       dirtyHeight: input.dirtyHeight,
-      blendMode: input.blendMode ?? DRAWING_TILE_BLEND_MODE.normal,
-      opacityU8: input.opacityU8 ?? 255,
+      blendMode,
+      opacityU8,
     },
     options.signal,
   );
@@ -92,6 +186,36 @@ export async function offloadCanvasGaussianBlurFilter(
   options: CanvasWorkerOffloadOptions = {},
 ): Promise<WasmGaussianBlurOutput> {
   const coordinator = await resolveDrawingCoordinator(options);
+  const sabSlab = resolveSabSlab(coordinator, options);
+  if (sabSlab) {
+    const specs: SabBatchSpec[] = [{ kind: "stage", data: input.frame.data }];
+    if (input.selectionMask) specs.push({ kind: "stage", data: input.selectionMask });
+    return withSabPixelBatch(sabSlab, specs, options.signal, async (sab, [rgbaLease, maskLease], fence) => {
+      const res = await coordinator.dispatchSabDrawingMessage(
+        (requestId) => ({
+          type: "studio-wasm64/drawing-gaussian-blur-sab",
+          version: STUDIO_WASM64_WORKER_PROTOCOL_VERSION,
+          requestId,
+          sab,
+          fence,
+          rgbaRegion: rgbaLease!.region,
+          ...(maskLease ? { maskRegion: maskLease.region } : {}),
+          width: input.frame.width,
+          height: input.frame.height,
+          sigma: input.sigma,
+        }),
+        "sab-gaussian-blur",
+        options.signal,
+      );
+      return {
+        rgba: sabSlab.readOutputU8(rgbaLease!),
+        width: res.payload.width,
+        height: res.payload.height,
+        processedPixels: res.payload.processedPixels,
+        execMs: res.workerExecMs,
+      };
+    });
+  }
   return coordinator.gaussianBlurRgba(
     {
       rgba: cloneToDetachableUint8Array(input.frame.data),
@@ -121,6 +245,41 @@ export async function offloadCanvasSdfGapCloseFill(
   options: CanvasWorkerOffloadOptions = {},
 ): Promise<WasmSdfGapCloseFloodFillOutput> {
   const coordinator = await resolveDrawingCoordinator(options);
+  const sabSlab = resolveSabSlab(coordinator, options);
+  if (sabSlab) {
+    return withSabPixelBatch(
+      sabSlab,
+      [{ kind: "stage", data: input.lineartMask }, { kind: "output", byteLength: input.width * input.height }],
+      options.signal,
+      async (sab, [lineartLease, outFillLease], fence) => {
+        const res = await coordinator.dispatchSabDrawingMessage(
+          (requestId) => ({
+            type: "studio-wasm64/drawing-sdf-flood-fill-sab",
+            version: STUDIO_WASM64_WORKER_PROTOCOL_VERSION,
+            requestId,
+            sab,
+            fence,
+            lineartRegion: lineartLease!.region,
+            outFillRegion: outFillLease!.region,
+            width: input.width,
+            height: input.height,
+            seedX: input.seedX,
+            seedY: input.seedY,
+            gapCloseRadiusPx: input.gapCloseRadiusPx,
+          }),
+          "sab-sdf-flood-fill",
+          options.signal,
+        );
+        return {
+          fillMask: sabSlab.readOutputU8(outFillLease!),
+          width: res.payload.width,
+          height: res.payload.height,
+          filledPixels: res.payload.filledPixels,
+          execMs: res.workerExecMs,
+        };
+      },
+    );
+  }
   return coordinator.sdfGapCloseFloodFill(
     {
       lineartMask: cloneToDetachableUint8Array(input.lineartMask),
@@ -154,6 +313,57 @@ export async function offloadCanvasTactileBristleStamp(
   options: CanvasWorkerOffloadOptions = {},
 ): Promise<WasmTactileBristleStampOutput> {
   const coordinator = await resolveDrawingCoordinator(options);
+  const bristleCount = input.bristleCount ?? 12;
+  const pressure = input.pressure ?? 0.8;
+  const tiltX = input.tiltX ?? 0;
+  const tiltY = input.tiltY ?? 0;
+  const directionRad = input.directionRad ?? 0;
+  const grainSeed = input.grainSeed ?? 1;
+  const sabSlab = resolveSabSlab(coordinator, options);
+  if (sabSlab) {
+    const heightBytes = input.dstTile.width * input.dstTile.height * Float32Array.BYTES_PER_ELEMENT;
+    return withSabPixelBatch(
+      sabSlab,
+      [{ kind: "stage", data: input.dstTile.data }, { kind: "output", byteLength: heightBytes }],
+      options.signal,
+      async (sab, [tileLease, heightLease], fence) => {
+        const res = await coordinator.dispatchSabDrawingMessage(
+          (requestId) => ({
+            type: "studio-wasm64/drawing-tactile-bristle-sab",
+            version: STUDIO_WASM64_WORKER_PROTOCOL_VERSION,
+            requestId,
+            sab,
+            fence,
+            dstTileRegion: tileLease!.region,
+            outHeightRegion: heightLease!.region,
+            tileWidth: input.dstTile.width,
+            tileHeight: input.dstTile.height,
+            centerX: input.centerX,
+            centerY: input.centerY,
+            radiusPx: input.radiusPx,
+            bristleCount,
+            pressure,
+            tiltX,
+            tiltY,
+            directionRad,
+            colorRgba: input.colorRgba,
+            grainSeed,
+          }),
+          "sab-tactile-bristle",
+          options.signal,
+        );
+        return {
+          rgba: sabSlab.readOutputU8(tileLease!),
+          heightMap: sabSlab.readOutputF32(heightLease!),
+          tileWidth: res.payload.tileWidth,
+          tileHeight: res.payload.tileHeight,
+          dirtyRect: res.payload.dirtyRect,
+          touchedPixels: res.payload.touchedPixels,
+          execMs: res.workerExecMs,
+        };
+      },
+    );
+  }
   return coordinator.stampTactileBristle(
     {
       dstTileRgba: cloneToDetachableUint8Array(input.dstTile.data),
@@ -162,13 +372,13 @@ export async function offloadCanvasTactileBristleStamp(
       centerX: input.centerX,
       centerY: input.centerY,
       radiusPx: input.radiusPx,
-      bristleCount: input.bristleCount ?? 12,
-      pressure: input.pressure ?? 0.8,
-      tiltX: input.tiltX ?? 0,
-      tiltY: input.tiltY ?? 0,
-      directionRad: input.directionRad ?? 0,
+      bristleCount,
+      pressure,
+      tiltX,
+      tiltY,
+      directionRad,
       colorRgba: input.colorRgba,
-      grainSeed: input.grainSeed ?? 1,
+      grainSeed,
     },
     options.signal,
   );

@@ -369,7 +369,7 @@ async function executeWave24ProductionTask<TSchema extends z.ZodTypeAny, TOut>(p
     if (options.fallbackOnError !== false) {
       return Object.freeze({
         taskId,
-        source: "deterministic-fallback",
+        source: "deterministic-fallback" as const,
         model: taskRoute.model,
         data: fallback(),
         usage: null,
@@ -409,7 +409,7 @@ async function executeWave24ProductionTask<TSchema extends z.ZodTypeAny, TOut>(p
     const usage = toAssistTokenUsage(message.usage);
     return Object.freeze({
       taskId,
-      source: "claude-live",
+      source: "claude-live" as const,
       model: assistModelInfo(actualModel)?.id ?? actualModel,
       data: normalize(parsed),
       usage,
@@ -419,7 +419,7 @@ async function executeWave24ProductionTask<TSchema extends z.ZodTypeAny, TOut>(p
     if (options.fallbackOnError !== false && !options.signal?.aborted) {
       return Object.freeze({
         taskId,
-        source: "deterministic-fallback",
+        source: "deterministic-fallback" as const,
         model: requestedModel,
         data: fallback(),
         usage: null,

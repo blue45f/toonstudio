@@ -1,21 +1,5 @@
 name: Creator runtime quality
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'apps/web/public/offline-draw/**'
-      - 'apps/web/public/offline-drawing/**'
-      - 'apps/web/public/offline-drawing.html'
-      - 'apps/web/public/spatial-reader/**'
-      - 'apps/web/src/app/service-worker/**'
-      - 'apps/web/src/shared/lib/studio-offline-protocol.ts'
-      - 'apps/web/src/domains/creator/ai/CreatorInference*'
-      - 'apps/api/src/modules/studio-ai/**'
-      - 'services/creator-inference/**'
-      - 'tools/creator-runtime/**'
-      - 'scripts/verify-typechecked-build-inputs.mjs'
-      - 'scripts/verify-typechecked-build-inputs.test.mjs'
-      - '.github/workflows/creator-runtime-quality.yml'
   pull_request:
     branches: [main]
     paths:
@@ -32,6 +16,8 @@ on:
       - 'scripts/verify-typechecked-build-inputs.mjs'
       - 'scripts/verify-typechecked-build-inputs.test.mjs'
       - '.github/workflows/creator-runtime-quality.yml'
+  schedule:
+    - cron: "43 14 * * 5"
   workflow_dispatch:
 permissions:
   contents: read

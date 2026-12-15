@@ -1,0 +1,230 @@
+import { describe, expect, it, vi } from "vitest";
+
+import { createMemoryEdgeCache } from "../edge-cache-coalescer.mjs";
+
+import { acceptsBrotli } from "./r2-edge-cache";
+
+import { createCloudflareStaticGateway, type CloudflareStaticEnv, type R2ObjectBodyBinding } from "./index";
+
+const ORIGIN = "https://www.toonstudio.cloud";
+const WASM_SHA = "c".repeat(64);
+const WASM_PATH = `/assets/studio/wasm-cas/${WASM_SHA}.wasm`;
+const WASM_KEY = `assets/studio/wasm-cas/${WASM_SHA}.wasm`;
+const RAW_BYTES = new Uint8Array([0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00, 0x41, 0x42]);
+const BR_BYTES = new Uint8Array([0x1b, 0x09, 0x00, 0x00, 0x61, 0x73]);
+
+function makeR2Object(
+  bytes: Uint8Array,
+  etag: string,
+  range?: { readonly offset: number; readonly length: number },
+): R2ObjectBodyBinding {
+  const slice = range ? bytes.subarray(range.offset, range.offset + range.length) : bytes;
+  return {
+    size: bytes.byteLength,
+    httpEtag: etag,
+    range,
+    body: new Response(new Uint8Array(slice).buffer).body!,
+    writeHttpMetadata(headers) {
+      headers.set("content-disposition", "inline");
+    },
+  };
+}
+function setupGateway(options: { readonly includeBrotli?: boolean; readonly withEdgeCache?: boolean } = {}) {
+  const edgeCache = options.withEdgeCache ? createMemoryEdgeCache() : undefined;
+  const get = vi.fn(async (key: string, opts?: { readonly range?: Headers }) => {
+    if (key === `${WASM_KEY}.br`) {
+      return options.includeBrotli !== false ? makeR2Object(BR_BYTES, `"${WASM_SHA}"`) : null;
+    }
+    if (key === WASM_KEY) {
+      if (opts?.range?.get("range") === "bytes=0-3") {
+        return makeR2Object(RAW_BYTES, `"${WASM_SHA}"`, { offset: 0, length: 4 });
+      }
+      return makeR2Object(RAW_BYTES, `"${WASM_SHA}"`);
+    }
+    return null;
+  });
+  const head = vi.fn(async (key: string) => {
+    if (key === `${WASM_KEY}.br`) {
+      return options.includeBrotli !== false ? { size: BR_BYTES.byteLength, httpEtag: `"${WASM_SHA}"`, writeHttpMetadata() {} } : null;
+    }
+    if (key === WASM_KEY) {
+      return { size: RAW_BYTES.byteLength, httpEtag: `"${WASM_SHA}"`, writeHttpMetadata() {} };
+    }
+    return null;
+  });
+  const env: CloudflareStaticEnv = {
+    ASSETS: { fetch: vi.fn(async () => new Response("unexpected", { status: 500 })) },
+    LARGE_ASSETS: { get, head },
+  };
+  const gateway = createCloudflareStaticGateway({ fetch: vi.fn<typeof fetch>(), cache: edgeCache });
+  return { gateway, env, get, head, edgeCache };
+}
+
+describe("acceptsBrotli", () => {
+  it("accept-encoding 토큰과 q=0 거부를 정확히 판정한다", () => {
+    expect(acceptsBrotli("gzip, deflate, br, zstd")).toBe(true);
+    expect(acceptsBrotli("br;q=0.8")).toBe(true);
+    expect(acceptsBrotli("BR; q=1.0")).toBe(true);
+    expect(acceptsBrotli("br;q=0")).toBe(false);
+    expect(acceptsBrotli("br ; q=0.000, gzip;q=1")).toBe(false);
+    expect(acceptsBrotli("gzip, deflate")).toBe(false);
+    expect(acceptsBrotli("identity")).toBe(false);
+    expect(acceptsBrotli("")).toBe(false);
+    expect(acceptsBrotli(null)).toBe(false);
+  });
+});
+describe("WASM CAS R2 .wasm.br 사전 압축 전달", () => {
+  it("Accept-Encoding: br 요청 시 .br 사이드카를 encodeBody: manual과 -br ETag로 서빙하고 전용 엣지 캐시·304를 지원한다", async () => {
+    const { gateway, env, get, edgeCache } = setupGateway({ withEdgeCache: true });
+    const observedEncodeBody: Array<unknown> = [];
+    const OriginalResponse = globalThis.Response;
+    globalThis.Response = class extends OriginalResponse {
+      constructor(body?: BodyInit | null, init?: ResponseInit & { readonly encodeBody?: string }) {
+        super(body, init);
+        if (init?.headers && new Headers(init.headers).get("x-toonstudio-wasm-cas-encoding") === "br" && this.status === 200) {
+          observedEncodeBody.push(init.encodeBody);
+        }
+      }
+    } as typeof Response;
+    try {
+      const first = await gateway(new Request(`${ORIGIN}${WASM_PATH}`, {
+        headers: { "accept-encoding": "gzip, deflate, br" },
+      }), env);
+      expect(first.status).toBe(200);
+      expect(first.headers.get("content-encoding")).toBe("br");
+      expect(first.headers.get("vary")).toBe("Accept-Encoding");
+      expect(first.headers.get("etag")).toBe(`"${WASM_SHA}-br"`);
+      expect(first.headers.get("x-toonstudio-wasm-cas-encoding")).toBe("br");
+      expect(first.headers.get("x-toonstudio-large-asset-source")).toBe("r2");
+      expect(new Uint8Array(await first.arrayBuffer())).toEqual(BR_BYTES);
+      expect(get).toHaveBeenCalledTimes(1);
+      expect(get).toHaveBeenCalledWith(`${WASM_KEY}.br`);
+      expect(observedEncodeBody.at(-1)).toBe("manual");
+
+      const cachedBr = await edgeCache!.match(new Request(`${ORIGIN}/__r2-edge-cache/${WASM_KEY}.br`));
+      expect(cachedBr).toBeDefined();
+      expect(await edgeCache!.match(new Request(`${ORIGIN}/__r2-edge-cache/${WASM_KEY}`))).toBeUndefined();
+
+      const second = await gateway(new Request(`${ORIGIN}${WASM_PATH}`, {
+        headers: { "accept-encoding": "br" },
+      }), env);
+      expect(second.status).toBe(200);
+      expect(second.headers.get("x-toonstudio-large-asset-source")).toBe("edge-cache");
+      expect(second.headers.get("x-toonstudio-edge-cache")).toBe("HIT");
+      expect(second.headers.get("content-encoding")).toBe("br");
+      expect(second.headers.get("vary")).toBe("Accept-Encoding");
+      expect(second.headers.get("etag")).toBe(`"${WASM_SHA}-br"`);
+      expect(get).toHaveBeenCalledTimes(1);
+      expect(observedEncodeBody.at(-1)).toBe("manual");
+
+      const notModified = await gateway(new Request(`${ORIGIN}${WASM_PATH}`, {
+        headers: { "accept-encoding": "br", "if-none-match": `"${WASM_SHA}-br"` },
+      }), env);
+      expect(notModified.status).toBe(304);
+      expect(await notModified.text()).toBe("");
+      expect(notModified.headers.get("etag")).toBe(`"${WASM_SHA}-br"`);
+
+      const { gateway: r2OnlyGateway, env: r2OnlyEnv, get: r2OnlyGet, head: r2OnlyHead } = setupGateway({ withEdgeCache: false });
+      const r2NotModified = await r2OnlyGateway(new Request(`${ORIGIN}${WASM_PATH}`, {
+        headers: { "accept-encoding": "br", "if-none-match": `"${WASM_SHA}-br"` },
+      }), r2OnlyEnv);
+      expect(r2NotModified.status).toBe(304);
+      expect(await r2NotModified.text()).toBe("");
+      expect(r2OnlyHead).toHaveBeenCalledWith(`${WASM_KEY}.br`);
+      expect(r2OnlyGet).not.toHaveBeenCalled();
+
+      const mismatchEtag = await gateway(new Request(`${ORIGIN}${WASM_PATH}`, {
+        headers: { "accept-encoding": "br", "if-none-match": `"${WASM_SHA}"` },
+      }), env);
+      expect(mismatchEtag.status).toBe(200);
+    } finally {
+      globalThis.Response = OriginalResponse;
+    }
+  });
+
+  it(".br 사이드카가 R2에 없으면 원본 .wasm으로 무중단 폴백하고 Vary: Accept-Encoding을 유지한다", async () => {
+    const { gateway, env, get } = setupGateway({ includeBrotli: false, withEdgeCache: true });
+    const response = await gateway(new Request(`${ORIGIN}${WASM_PATH}`, {
+      headers: { "accept-encoding": "gzip, br" },
+    }), env);
+    expect(response.status).toBe(200);
+    expect(response.headers.get("content-encoding")).toBeNull();
+    expect(response.headers.get("x-toonstudio-wasm-cas-encoding")).toBeNull();
+    expect(response.headers.get("vary")).toBe("Accept-Encoding");
+    expect(response.headers.get("etag")).toBe(`"${WASM_SHA}"`);
+    expect(new Uint8Array(await response.arrayBuffer())).toEqual(RAW_BYTES);
+    expect(get).toHaveBeenNthCalledWith(1, `${WASM_KEY}.br`);
+    expect(get).toHaveBeenNthCalledWith(2, WASM_KEY, undefined);
+  });
+
+  it("Accept-Encoding: identity 요청은 .br 프로브 없이 원본 .wasm을 반환한다", async () => {
+    const { gateway, env, get } = setupGateway({ includeBrotli: true, withEdgeCache: true });
+    const response = await gateway(new Request(`${ORIGIN}${WASM_PATH}`, {
+      headers: { "accept-encoding": "identity" },
+    }), env);
+    expect(response.status).toBe(200);
+    expect(response.headers.get("content-encoding")).toBeNull();
+    expect(response.headers.get("vary")).toBe("Accept-Encoding");
+    expect(new Uint8Array(await response.arrayBuffer())).toEqual(RAW_BYTES);
+    expect(get).toHaveBeenCalledTimes(1);
+    expect(get).toHaveBeenCalledWith(WASM_KEY, undefined);
+  });
+
+  it("Range 요청은 Accept-Encoding: br이 있어도 원본 .wasm 206을 반환한다", async () => {
+    const { gateway, env, get } = setupGateway({ includeBrotli: true });
+    const response = await gateway(new Request(`${ORIGIN}${WASM_PATH}`, {
+      headers: { "accept-encoding": "br", range: "bytes=0-3" },
+    }), env);
+    expect(response.status).toBe(206);
+    expect(response.headers.get("content-encoding")).toBeNull();
+    expect(response.headers.get("vary")).toBe("Accept-Encoding");
+    expect(response.headers.get("content-range")).toBe(`bytes 0-3/${RAW_BYTES.byteLength}`);
+    expect(new Uint8Array(await response.arrayBuffer())).toEqual(RAW_BYTES.subarray(0, 4));
+    expect(get).toHaveBeenCalledTimes(1);
+    expect(get.mock.calls[0]?.[0]).toBe(WASM_KEY);
+  });
+
+  it("304 응답 시 열린 R2·엣지캐시 스트림을 누수 없이 취소한다", async () => {
+    const cancelSpy = vi.fn(async () => undefined);
+    const makeSpyStream = () => ({ cancel: cancelSpy }) as unknown as ReadableStream<Uint8Array>;
+    const edgeCache = createMemoryEdgeCache();
+    const cacheKey = new Request(`${ORIGIN}/__r2-edge-cache/${WASM_KEY}.br`);
+    await edgeCache.put(cacheKey, new Response(BR_BYTES, {
+      status: 200,
+      headers: { "content-type": "application/wasm", etag: `"${WASM_SHA}-br"` },
+    }));
+    const matchSpy = vi.spyOn(edgeCache, "match").mockResolvedValueOnce({
+      status: 200,
+      statusText: "OK",
+      headers: new Headers({ "content-type": "application/wasm", etag: `"${WASM_SHA}-br"` }),
+      body: makeSpyStream(),
+    } as Response);
+
+    const gateway = createCloudflareStaticGateway({ fetch: vi.fn<typeof fetch>(), cache: edgeCache });
+    const cache304 = await gateway(new Request(`${ORIGIN}${WASM_PATH}`, {
+      headers: { "accept-encoding": "br", "if-none-match": `"${WASM_SHA}-br"` },
+    }), {
+      ASSETS: { fetch: vi.fn<typeof fetch>() },
+      LARGE_ASSETS: { get: vi.fn(async () => null), head: vi.fn(async () => null) },
+    });
+    expect(cache304.status).toBe(304);
+    expect(matchSpy).toHaveBeenCalledOnce();
+    expect(cancelSpy).toHaveBeenCalledTimes(1);
+
+    const getSpy = vi.fn(async () => ({
+      size: RAW_BYTES.byteLength,
+      httpEtag: `"${WASM_SHA}"`,
+      body: makeSpyStream(),
+      writeHttpMetadata() {},
+    }));
+    const r2FallbackGateway = createCloudflareStaticGateway({ fetch: vi.fn<typeof fetch>() });
+    const r2304 = await r2FallbackGateway(new Request(`${ORIGIN}${WASM_PATH}`, {
+      headers: { "accept-encoding": "identity", "if-none-match": `"${WASM_SHA}"` },
+    }), {
+      ASSETS: { fetch: vi.fn<typeof fetch>() },
+      LARGE_ASSETS: { get: getSpy } as unknown as CloudflareStaticEnv["LARGE_ASSETS"],
+    });
+    expect(r2304.status).toBe(304);
+    expect(cancelSpy).toHaveBeenCalledTimes(2);
+  });
+});

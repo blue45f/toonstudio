@@ -140,11 +140,14 @@ test("새 reusable 경계의 직렬 의존 금지·8-샤드 분산·집계 계�
     called.replace("shard: [1, 2, 3, 4, 5, 6, 7, 8]", "shard: [1, 2, 3, 4, 5, 6]"),
     called.replace("shard: [1, 2, 3, 4, 5, 6, 7, 8]", "shard: [1, 2, 3]"),
     called.replace("shard <= 8", "shard <= 4"),
-    called.replace("--shard=${{ matrix.shard }}/8 --workers=1", "--shard=${{ matrix.shard }}/8 --workers=3"),
-    called.replace("--shard=${{ matrix.shard }}/8 --workers=1", "--shard=${{ matrix.shard }}/6 --workers=1"),
+    called.replace('"\$\{SHARD_SPECS\[@\]\}" \\\n            --workers=1 --retries=0', '"\$\{SHARD_SPECS\[@\]\}" \\\n            --workers=3 --retries=0'),
+    called.replace('"\$\{SHARD_SPECS\[@\]\}" \\\n            --workers=1 --retries=0', '"\$\{SHARD_SPECS\[@\]\}" \\\n            --workers=1 --retries=1'),
+    called.replace("e2e/studio-clean-pen-image.spec.ts\n", ""),
+    called.replace("e2e/studio-clean-pen-image.spec.ts\n", "e2e/studio-ai-drawing-layer.spec.ts\n"),
     called.replace("ref: ${{ github.sha }}", "ref: ${{ github.event.pull_request.head.sha }}"),
     called.replace("pnpm install --frozen-lockfile --prefer-offline", "echo no-install"),
     called.replace("pnpm exec playwright install --with-deps chromium", "echo no-browser"),
+    called.replace("pnpm exec playwright install-deps chromium", "echo no-deps"),
     called.replace("needs: [shard]", ""),
     called.replace("for (const shard of [1, 2, 3, 4, 5, 6, 7, 8])", "for (const shard of [1, 2, 3, 4])"),
     called.replace("assert.equal(ids.size, 46);", "assert.equal(ids.size, 16);"),
@@ -156,17 +159,31 @@ test("새 reusable 경계의 직렬 의존 금지·8-샤드 분산·집계 계�
   ]) assert.throws(() => resolveRequiredCoreLane("assisted-ui", source, () => wrong));
 });
 
-test("16개 실제 spec을 8-샤드 분산·러너당 단일 worker·4GB 힙·무재시도로 실행한다", () => {
+test("16개 실제 spec을 8-샤드 LPT 분산·러너당 단일 worker·4GB 힙·무재시도로 실행한다", () => {
   assert.equal(expected.size, 16);
   assert.equal([...expected.values()].reduce((sum, value) => sum + value, 0), 46);
-  const actual = [...browserStep.matchAll(/^ {12}e2e\/([^\s]+\.spec\.ts) \\$/gmu)].map(match => match[1]);
-  assert.deepEqual(actual, [...expected.keys()]);
+  const caseMatch = browserStep.match(/case "\$\{\{ matrix\.shard \}\}" in\n([\s\S]*?)\n {10}esac/u);
+  assert.ok(caseMatch, "LPT 8-샤드 분기가 있어야 합니다.");
+  const actual = [];
+  for (const shard of [1, 2, 3, 4, 5, 6, 7, 8]) {
+    const branch = caseMatch[1].match(new RegExp(`^ {12}${shard}\\)\\n([\\s\\S]*?)^ {14};;`, "mu"));
+    assert.ok(branch, `샤드 ${shard} 분기가 누락되었습니다.`);
+    const specs = [...branch[1].matchAll(/^\s+e2e\/([^\s]+\.spec\.ts)$/gmu)].map(match => match[1]);
+    assert.ok(specs.length >= 1, `샤드 ${shard}에는 최소 1개 spec이 있어야 합니다.`);
+    const shardCases = specs.reduce((sum, name) => sum + (expected.get(name) ?? 0), 0);
+    assert.ok(shardCases > 0 && shardCases <= 8, `샤드 ${shard} 사례 수(${shardCases})는 1..8 균형 범위여야 합니다.`);
+    actual.push(...specs);
+  }
+  assert.equal(new Set(actual).size, actual.length, "LPT 샤드 간 중복 spec이 없어야 합니다.");
+  assert.deepEqual([...actual].sort(), [...expected.keys()].sort());
   for (const name of expected.keys()) assert.ok(read("e2e/" + name).length > 0, "실제 spec이 없습니다: " + name);
   assert.match(browserStep, /--config=playwright\.config\.ts --project=chromium/u);
-  assert.match(browserStep, /--shard=\$\{\{ matrix\.shard \}\}\/8 --workers=1 --retries=0 --reporter=list,json --trace=retain-on-failure/u);
+  assert.match(browserStep, /"\$\{SHARD_SPECS\[@\]\}" \\\n {12}--workers=1 --retries=0 --reporter=list,json --trace=retain-on-failure/u);
+  assert.doesNotMatch(browserStep, /--shard=/u);
   assert.match(browserStep, /^ {8}timeout-minutes: 35$/mu);
   assert.match(browserStep, /^ {10}PLAYWRIGHT_CHANNEL: ""$/mu);
   assert.doesNotMatch(browserStep, /--grep|--max-failures|pass-with-no-tests|continue-on-error/u);
+  assert.ok(called.indexOf("pnpm exec playwright install-deps chromium") < called.indexOf("pnpm exec playwright test"));
   assert.ok(called.indexOf("pnpm exec playwright install --with-deps chromium") < called.indexOf("pnpm exec playwright test"));
   assert.match(verdictStep, /ASSISTED_SHARD_RESULT: \$\{\{ needs\.shard\.result \}\}/u);
 });

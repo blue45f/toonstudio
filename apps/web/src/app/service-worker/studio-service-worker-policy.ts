@@ -191,6 +191,10 @@ export function classifyStudioServiceWorkerRequest(
   if (pathname.startsWith("/assets/")) {
     return isHeavyAssetPath(pathname) ? "heavy-asset" : "immutable-asset";
   }
+  if (pathname.startsWith("/wasm/") && pathname.endsWith(".wasm")) {
+    // Unhashed `/wasm/*.wasm` is revalidated via SWR while `/assets/studio/wasm-cas/<sha256>.wasm` stays cache-first.
+    return "catalog-data";
+  }
   if (pathname === "/api/cover") return "cover-image";
   if (pathname.startsWith("/api/")) return "api";
   if (STATIC_MEDIA_PREFIXES.some((prefix) => pathname.startsWith(prefix))) {

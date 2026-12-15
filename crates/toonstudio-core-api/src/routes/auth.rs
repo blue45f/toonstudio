@@ -219,6 +219,10 @@ fn signup(
         session_version: 1,
         linked_providers: BTreeSet::new(),
         created_at: now_iso,
+        bio: None,
+        creator_role_profile: None,
+        region_settings: None,
+        deleted_at: None,
     };
 
     let created = storage

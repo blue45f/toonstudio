@@ -64,6 +64,7 @@ export function parseArguments(args, runtimeOrEnv) {
       : undefined;
   let explicitHeapMb;
   let explicitMaxBytes;
+  let explicitMaxActiveFiles;
   let explicitWorkerConcurrency;
   let explicitReport = false;
   const options = {
@@ -71,6 +72,7 @@ export function parseArguments(args, runtimeOrEnv) {
     report: resolve(REPOSITORY_ROOT, "node_modules/.cache/typecheck-shards/report.json"),
     heapMb: DEFAULT_HEAP_MB,
     maxBytes: DEFAULT_MAX_SOURCE_BYTES,
+    maxActiveFiles: Infinity,
     list: false,
     printCacheKey: false,
     autoTune: env.TOONSTUDIO_TYPECHECK_AUTO_TUNE === "1",
@@ -103,6 +105,10 @@ export function parseArguments(args, runtimeOrEnv) {
     } else if (arg.startsWith("--changed-files=")) {
       const value = arg.slice("--changed-files=".length);
       options.changedFiles = value.split(",").map((item) => item.trim()).filter(Boolean);
+    } else if (arg.startsWith("--max-active-files=")) {
+      const value = arg.slice("--max-active-files=".length);
+      if (!value) throw new Error("--max-active-files 값을 지정하세요.");
+      explicitMaxActiveFiles = numericOption(value, "--max-active-files", 1);
     } else if (arg.startsWith("--worker-concurrency=")) {
       explicitWorkerConcurrency = numericOption(arg.slice("--worker-concurrency=".length), "--worker-concurrency", 1);
     } else if (arg.startsWith("--runner-shard=")) {
@@ -122,6 +128,7 @@ export function parseArguments(args, runtimeOrEnv) {
       "--report",
       "--heap-mb",
       "--max-source-bytes",
+      "--max-active-files",
       "--base",
       "--changed-files",
       "--worker-concurrency",
@@ -137,6 +144,7 @@ export function parseArguments(args, runtimeOrEnv) {
         explicitReport = true;
       } else if (arg === "--heap-mb") explicitHeapMb = numericOption(value, arg, MIN_SAFE_HEAP_MB);
       else if (arg === "--max-source-bytes") explicitMaxBytes = numericOption(value, arg, 1);
+      else if (arg === "--max-active-files") explicitMaxActiveFiles = numericOption(value, arg, 1);
       else if (arg === "--worker-concurrency") explicitWorkerConcurrency = numericOption(value, arg, 1);
       else if (arg === "--runner-shard") options.runnerShard = parseRunnerShard(value);
       else if (arg === "--merge-runner-shards") options.mergeRunnerShards = resolve(REPOSITORY_ROOT, value);
@@ -224,6 +232,13 @@ export function parseArguments(args, runtimeOrEnv) {
   if (maxSourceBytes !== undefined) {
     options.maxBytes = numericOption(maxSourceBytes, "TOONSTUDIO_TYPECHECK_MAX_SOURCE_BYTES", 1);
     options.explicitMaxBytes = true;
+  }
+  if (explicitMaxActiveFiles !== undefined) {
+    options.maxActiveFiles = explicitMaxActiveFiles;
+  }
+  const maxActiveFiles = env.TOONSTUDIO_TYPECHECK_MAX_ACTIVE_FILES;
+  if (maxActiveFiles !== undefined) {
+    options.maxActiveFiles = numericOption(maxActiveFiles, "TOONSTUDIO_TYPECHECK_MAX_ACTIVE_FILES", 1);
   }
   return options;
 }

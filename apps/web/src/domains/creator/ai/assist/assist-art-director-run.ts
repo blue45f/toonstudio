@@ -78,7 +78,7 @@ async function executeWave51ArtDirector<TSchema extends z.ZodTypeAny, TOut>(para
   const taskRoute = resolveCreatorTaskModelRoute(taskId, { model: options.model as never });
   if (!activeRoute) {
     if (options.fallbackOnError !== false) {
-      return Object.freeze({ taskId, source: "deterministic-fallback", model: taskRoute.model, data: fallback(), usage: null, estimatedUsd: null });
+      return Object.freeze({ taskId, source: "deterministic-fallback" as const, model: taskRoute.model, data: fallback(), usage: null, estimatedUsd: null });
     }
     throw new Error("사용 가능한 Claude 연결이 없어요.");
   }
@@ -103,7 +103,7 @@ async function executeWave51ArtDirector<TSchema extends z.ZodTypeAny, TOut>(para
     const usage = toAssistTokenUsage(message.usage);
     return Object.freeze({
       taskId,
-      source: "claude-live",
+      source: "claude-live" as const,
       model: actualModel,
       data: normalize(parsed),
       usage,
@@ -111,7 +111,7 @@ async function executeWave51ArtDirector<TSchema extends z.ZodTypeAny, TOut>(para
     });
   } catch (error) {
     if (options.fallbackOnError !== false) {
-      return Object.freeze({ taskId, source: "deterministic-fallback", model: requestedModel, data: fallback(), usage: null, estimatedUsd: null });
+      return Object.freeze({ taskId, source: "deterministic-fallback" as const, model: requestedModel, data: fallback(), usage: null, estimatedUsd: null });
     }
     throw error;
   }

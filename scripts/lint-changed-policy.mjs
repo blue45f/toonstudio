@@ -4,6 +4,7 @@ export const LINTABLE_EXTENSION = /\.(?:[cm]?js|jsx|[cm]?ts|tsx)$/u;
 
 const FULL_LINT_EXACT_PATHS = new Set([
   ".eslintignore",
+  ".oxlintrc.json",
   "eslint.config.mjs",
   "pnpm-lock.yaml",
   "pnpm-workspace.yaml",
@@ -48,6 +49,7 @@ export function buildEslintArgs(
   return [
     "exec",
     "eslint",
+    "--concurrency=auto",
     "--max-warnings=0",
     "--no-warn-ignored",
     "--cache",

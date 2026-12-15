@@ -347,6 +347,7 @@ jobs:
           TOONSTUDIO_TYPECHECK_HIGH_MEMORY_HEAP_MB: '12800'
           TOONSTUDIO_TYPECHECK_HIGH_MEMORY_MAX_SOURCE_BYTES: '12582912'
           TOONSTUDIO_TYPECHECK_MAX_SOURCE_BYTES: '3145728'
+          TOONSTUDIO_TYPECHECK_MAX_ACTIVE_FILES: '180'
         run: node scripts/typecheck-shards.mjs --heap-mb 8192 --max-source-bytes 12582912 --runner-shard "${{ matrix.shard }}/12" --report "$RUNNER_TEMP/typecheck-shard-${{ matrix.shard }}.json"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
@@ -517,9 +518,9 @@ jobs:
         if: steps.typecheck-shards-cache.outputs.cache-hit != 'true'
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
-          pattern: "core-typecheck-shard-*-${{ github.run_id }}-${{ github.run_attempt }}"
+          pattern: "core-typecheck-shard-*-${{ github.run_id }}-*"
           path: "${{ runner.temp }}/typecheck-shards"
-          merge-multiple: true
+          merge-multiple: false
       - name: Merge verified typecheck shard reports
         if: steps.typecheck-shards-cache.outputs.cache-hit != 'true'
         run: node scripts/typecheck-shards.mjs --merge-runner-shards "$RUNNER_TEMP/typecheck-shards" --shard-count 12 --report node_modules/.cache/typecheck-shards/report.json
@@ -532,6 +533,7 @@ jobs:
           # 3MiB 약 70묶음 추산과 worker 48~75초·후속 검증 비용을 반영하고 전체 문맥은 유지한다.
           # 16GiB 러너에서는 resolveRuntimeExecutionBudget이 안전 상한 내에서 워커 힙·샤드 예산을 자동 확장한다.
           TOONSTUDIO_TYPECHECK_MAX_SOURCE_BYTES: '3145728'
+          TOONSTUDIO_TYPECHECK_MAX_ACTIVE_FILES: '180'
           RESUME_TYPECHECK: >-
             ${{ (github.event_name == 'push' && github.ref == 'refs/heads/main')
             || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) }}
@@ -1092,65 +1094,41 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-      - name: 체크아웃 후 디스크·inode 사용량 확인
-        if: always()
-        run: |
-          df -P -B1 "$GITHUB_WORKSPACE"
-          df -Pi "$GITHUB_WORKSPACE"
-          for target in "$GITHUB_WORKSPACE" "$GITHUB_WORKSPACE/.git" "$GITHUB_WORKSPACE/apps/web/public" "$GITHUB_WORKSPACE/node_modules"; do
-            if test -e "$target"; then
-              du -s -B1 -- "$target"
-            else
-              printf '경로 없음: %s\n' "$target"
-            fi
-          done
-          if command -v pnpm >/dev/null 2>&1; then
-            if store=$(COREPACK_ENABLE_NETWORK=0 pnpm store path --silent); then
-              printf 'pnpm 저장소: %s\n' "$store"
-              if test -d "$store"; then du -s -B1 -- "$store"; fi
-            fi
-          fi
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/apps/web/public/assets/
+            /apps/web/public/assets/virtual-studio/world/
+            /apps/web/public/assets/3d/environments/refined-v6/manifest.json
+            /apps/web/public/assets/3d/environments/refined-v6/render-passes-report.json
+            /apps/web/public/assets/3d/environments/expansion-v1/manifest.json
+            /apps/web/public/assets/3d/environments/expansion-v2/manifest.json
+            /apps/web/public/assets/3d/environments/riverside-v2/manifest.json
+            /apps/web/public/assets/3d/environments/webtoon-v7/manifest.json
+            /apps/web/public/assets/3d/environments/mcp-free-v1/manifest.json
+            /apps/web/public/assets/3d/environments/authored-v1/manifest.json
+            /apps/web/public/assets/3d/environments/hero-v1/material-restored/manifest.json
+            /apps/web/public/assets/3d/toonstudio-props/reviewed-v1/manifest.json
+            /apps/web/public/assets/3d/environments/boatyard-v1/manifest.json
+            /apps/web/public/assets/3d/environments/coast-v1/manifest.json
+            /apps/web/public/assets/3d/environments/specimen-v1/manifest.json
+            /apps/web/public/assets/3d/environments/glasshouse-v1/manifest.json
+            /apps/web/public/assets/studio/bundle-renders-v1/manifest.json
+            /apps/web/public/assets/studio/bundle-scenes-v1/manifest.json
+            /apps/web/public/assets/virtual-studio/bundle-decor-v1/manifest.json
+            !/apps/web/public/vrm/
+            /apps/web/public/vrm/toonstudio-hero-v1/manifest.json
+            !/artifacts/
+            !/docs/
+            /docs/AGENTS.md
+            /docs/operations/agent-harness.md
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: 24
           cache: pnpm
-      - name: 의존성 설치 전 디스크·inode 사용량 확인
-        run: |
-          df -P -B1 "$GITHUB_WORKSPACE"
-          df -Pi "$GITHUB_WORKSPACE"
-          for target in "$GITHUB_WORKSPACE" "$GITHUB_WORKSPACE/.git" "$GITHUB_WORKSPACE/apps/web/public" "$GITHUB_WORKSPACE/node_modules"; do
-            if test -e "$target"; then
-              du -s -B1 -- "$target"
-            else
-              printf '경로 없음: %s\n' "$target"
-            fi
-          done
-          if command -v pnpm >/dev/null 2>&1; then
-            if store=$(COREPACK_ENABLE_NETWORK=0 pnpm store path --silent); then
-              printf 'pnpm 저장소: %s\n' "$store"
-              if test -d "$store"; then du -s -B1 -- "$store"; fi
-            fi
-          fi
       - run: pnpm install --frozen-lockfile --prefer-offline
-      - name: 의존성 설치 후 디스크·inode 사용량 확인
-        if: always()
-        run: |
-          df -P -B1 "$GITHUB_WORKSPACE"
-          df -Pi "$GITHUB_WORKSPACE"
-          for target in "$GITHUB_WORKSPACE" "$GITHUB_WORKSPACE/.git" "$GITHUB_WORKSPACE/apps/web/public" "$GITHUB_WORKSPACE/node_modules"; do
-            if test -e "$target"; then
-              du -s -B1 -- "$target"
-            else
-              printf '경로 없음: %s\n' "$target"
-            fi
-          done
-          if command -v pnpm >/dev/null 2>&1; then
-            if store=$(COREPACK_ENABLE_NETWORK=0 pnpm store path --silent); then
-              printf 'pnpm 저장소: %s\n' "$store"
-              if test -d "$store"; then du -s -B1 -- "$store"; fi
-            fi
-          fi
       - name: Run serial performance checks
         run: |
           set -euo pipefail
@@ -1270,65 +1248,12 @@ jobs:
             /apps/web/public/assets/studio/generated-backgrounds/gpt25-v1/daily/gpt25-bg-daily-bedroom-night-vertical-depth/background.png
             /apps/web/public/assets/studio/generated-backgrounds/gpt25-v1/drama/gpt25-bg-drama-boardroom-vertical-depth/background.png
             /apps/web/public/assets/studio/generated-backgrounds/gpt25-v1/sf/gpt25-bg-sf-research-lab-vertical-depth/background.png
-      - name: 체크아웃 후 디스크·inode 사용량 확인
-        if: always()
-        run: |
-          df -P -B1 "$GITHUB_WORKSPACE"
-          df -Pi "$GITHUB_WORKSPACE"
-          for target in "$GITHUB_WORKSPACE" "$GITHUB_WORKSPACE/.git" "$GITHUB_WORKSPACE/apps/web/public" "$GITHUB_WORKSPACE/node_modules"; do
-            if test -e "$target"; then
-              du -s -B1 -- "$target"
-            else
-              printf '경로 없음: %s\n' "$target"
-            fi
-          done
-          if command -v pnpm >/dev/null 2>&1; then
-            if store=$(COREPACK_ENABLE_NETWORK=0 pnpm store path --silent); then
-              printf 'pnpm 저장소: %s\n' "$store"
-              if test -d "$store"; then du -s -B1 -- "$store"; fi
-            fi
-          fi
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: 24
           cache: pnpm
-      - name: 의존성 설치 전 디스크·inode 사용량 확인
-        run: |
-          df -P -B1 "$GITHUB_WORKSPACE"
-          df -Pi "$GITHUB_WORKSPACE"
-          for target in "$GITHUB_WORKSPACE" "$GITHUB_WORKSPACE/.git" "$GITHUB_WORKSPACE/apps/web/public" "$GITHUB_WORKSPACE/node_modules"; do
-            if test -e "$target"; then
-              du -s -B1 -- "$target"
-            else
-              printf '경로 없음: %s\n' "$target"
-            fi
-          done
-          if command -v pnpm >/dev/null 2>&1; then
-            if store=$(COREPACK_ENABLE_NETWORK=0 pnpm store path --silent); then
-              printf 'pnpm 저장소: %s\n' "$store"
-              if test -d "$store"; then du -s -B1 -- "$store"; fi
-            fi
-          fi
       - run: pnpm install --frozen-lockfile --prefer-offline
-      - name: 의존성 설치 후 디스크·inode 사용량 확인
-        if: always()
-        run: |
-          df -P -B1 "$GITHUB_WORKSPACE"
-          df -Pi "$GITHUB_WORKSPACE"
-          for target in "$GITHUB_WORKSPACE" "$GITHUB_WORKSPACE/.git" "$GITHUB_WORKSPACE/apps/web/public" "$GITHUB_WORKSPACE/node_modules"; do
-            if test -e "$target"; then
-              du -s -B1 -- "$target"
-            else
-              printf '경로 없음: %s\n' "$target"
-            fi
-          done
-          if command -v pnpm >/dev/null 2>&1; then
-            if store=$(COREPACK_ENABLE_NETWORK=0 pnpm store path --silent); then
-              printf 'pnpm 저장소: %s\n' "$store"
-              if test -d "$store"; then du -s -B1 -- "$store"; fi
-            fi
-          fi
       - name: 접근성 체크아웃 입력 계약 검증
         run: node --test scripts/ci-checkout-inputs.test.mjs scripts/ci-pigment-diagnostics.node-check.mjs scripts/ci-ubuntu-apt-mirrors.test.mjs
       - name: AWS Ubuntu 패키지 다운로드에 공식 HTTPS 미러 우선 사용
@@ -1350,7 +1275,13 @@ jobs:
           key: ${{ runner.os }}-${{ runner.arch }}-playwright-${{ hashFiles('pnpm-lock.yaml') }}
       - name: Install Chromium
         id: chromium
-        run: pnpm exec playwright install --with-deps chromium
+        shell: bash
+        run: |
+          if [[ "${{ steps.playwright-cache.outputs.cache-hit }}" == "true" ]]; then
+            pnpm exec playwright install-deps chromium
+          else
+            pnpm exec playwright install --with-deps chromium
+          fi
       - name: Save Playwright Chromium cache on main
         if: github.event_name == 'push' && github.ref == 'refs/heads/main' && matrix.lane == 'a11y-core' && steps.playwright-cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
@@ -1502,65 +1433,12 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-      - name: 체크아웃 후 디스크·inode 사용량 확인
-        if: always()
-        run: |
-          df -P -B1 "$GITHUB_WORKSPACE"
-          df -Pi "$GITHUB_WORKSPACE"
-          for target in "$GITHUB_WORKSPACE" "$GITHUB_WORKSPACE/.git" "$GITHUB_WORKSPACE/apps/web/public" "$GITHUB_WORKSPACE/node_modules"; do
-            if test -e "$target"; then
-              du -s -B1 -- "$target"
-            else
-              printf '경로 없음: %s\n' "$target"
-            fi
-          done
-          if command -v pnpm >/dev/null 2>&1; then
-            if store=$(COREPACK_ENABLE_NETWORK=0 pnpm store path --silent); then
-              printf 'pnpm 저장소: %s\n' "$store"
-              if test -d "$store"; then du -s -B1 -- "$store"; fi
-            fi
-          fi
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: 24
           cache: pnpm
-      - name: 의존성 설치 전 디스크·inode 사용량 확인
-        run: |
-          df -P -B1 "$GITHUB_WORKSPACE"
-          df -Pi "$GITHUB_WORKSPACE"
-          for target in "$GITHUB_WORKSPACE" "$GITHUB_WORKSPACE/.git" "$GITHUB_WORKSPACE/apps/web/public" "$GITHUB_WORKSPACE/node_modules"; do
-            if test -e "$target"; then
-              du -s -B1 -- "$target"
-            else
-              printf '경로 없음: %s\n' "$target"
-            fi
-          done
-          if command -v pnpm >/dev/null 2>&1; then
-            if store=$(COREPACK_ENABLE_NETWORK=0 pnpm store path --silent); then
-              printf 'pnpm 저장소: %s\n' "$store"
-              if test -d "$store"; then du -s -B1 -- "$store"; fi
-            fi
-          fi
       - run: pnpm install --frozen-lockfile --prefer-offline
-      - name: 의존성 설치 후 디스크·inode 사용량 확인
-        if: always()
-        run: |
-          df -P -B1 "$GITHUB_WORKSPACE"
-          df -Pi "$GITHUB_WORKSPACE"
-          for target in "$GITHUB_WORKSPACE" "$GITHUB_WORKSPACE/.git" "$GITHUB_WORKSPACE/apps/web/public" "$GITHUB_WORKSPACE/node_modules"; do
-            if test -e "$target"; then
-              du -s -B1 -- "$target"
-            else
-              printf '경로 없음: %s\n' "$target"
-            fi
-          done
-          if command -v pnpm >/dev/null 2>&1; then
-            if store=$(COREPACK_ENABLE_NETWORK=0 pnpm store path --silent); then
-              printf 'pnpm 저장소: %s\n' "$store"
-              if test -d "$store"; then du -s -B1 -- "$store"; fi
-            fi
-          fi
       - name: Compute typecheck-shards cache key
         id: typecheck-shards-key
         shell: bash
@@ -1695,65 +1573,42 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-      - name: 체크아웃 후 디스크·inode 사용량 확인
-        if: always()
-        run: |
-          df -P -B1 "$GITHUB_WORKSPACE"
-          df -Pi "$GITHUB_WORKSPACE"
-          for target in "$GITHUB_WORKSPACE" "$GITHUB_WORKSPACE/.git" "$GITHUB_WORKSPACE/apps/web/public" "$GITHUB_WORKSPACE/node_modules"; do
-            if test -e "$target"; then
-              du -s -B1 -- "$target"
-            else
-              printf '경로 없음: %s\n' "$target"
-            fi
-          done
-          if command -v pnpm >/dev/null 2>&1; then
-            if store=$(COREPACK_ENABLE_NETWORK=0 pnpm store path --silent); then
-              printf 'pnpm 저장소: %s\n' "$store"
-              if test -d "$store"; then du -s -B1 -- "$store"; fi
-            fi
-          fi
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/apps/web/public/assets/
+            /apps/web/public/assets/virtual-studio/world/
+            /apps/web/public/assets/3d/environments/refined-v6/manifest.json
+            /apps/web/public/assets/3d/environments/refined-v6/render-passes-report.json
+            /apps/web/public/assets/3d/environments/expansion-v1/manifest.json
+            /apps/web/public/assets/3d/environments/expansion-v2/manifest.json
+            /apps/web/public/assets/3d/environments/riverside-v2/manifest.json
+            /apps/web/public/assets/3d/environments/webtoon-v7/manifest.json
+            /apps/web/public/assets/3d/environments/mcp-free-v1/manifest.json
+            /apps/web/public/assets/3d/environments/authored-v1/manifest.json
+            /apps/web/public/assets/3d/environments/hero-v1/material-restored/manifest.json
+            /apps/web/public/assets/3d/toonstudio-props/reviewed-v1/manifest.json
+            /apps/web/public/assets/3d/environments/boatyard-v1/manifest.json
+            /apps/web/public/assets/3d/environments/coast-v1/manifest.json
+            /apps/web/public/assets/3d/environments/specimen-v1/manifest.json
+            /apps/web/public/assets/3d/environments/glasshouse-v1/manifest.json
+            /apps/web/public/assets/studio/bundle-renders-v1/manifest.json
+            /apps/web/public/assets/studio/bundle-scenes-v1/manifest.json
+            /apps/web/public/assets/virtual-studio/bundle-decor-v1/manifest.json
+            !/apps/web/public/vrm/
+            /apps/web/public/vrm/toonstudio-hero-v1/manifest.json
+            !/artifacts/
+            !/docs/
+            /docs/AGENTS.md
+            /docs/operations/agent-harness.md
+            !/tests/benchmarks/results/
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: 24
           cache: pnpm
-      - name: 의존성 설치 전 디스크·inode 사용량 확인
-        run: |
-          df -P -B1 "$GITHUB_WORKSPACE"
-          df -Pi "$GITHUB_WORKSPACE"
-          for target in "$GITHUB_WORKSPACE" "$GITHUB_WORKSPACE/.git" "$GITHUB_WORKSPACE/apps/web/public" "$GITHUB_WORKSPACE/node_modules"; do
-            if test -e "$target"; then
-              du -s -B1 -- "$target"
-            else
-              printf '경로 없음: %s\n' "$target"
-            fi
-          done
-          if command -v pnpm >/dev/null 2>&1; then
-            if store=$(COREPACK_ENABLE_NETWORK=0 pnpm store path --silent); then
-              printf 'pnpm 저장소: %s\n' "$store"
-              if test -d "$store"; then du -s -B1 -- "$store"; fi
-            fi
-          fi
       - run: pnpm install --frozen-lockfile --prefer-offline
-      - name: 의존성 설치 후 디스크·inode 사용량 확인
-        if: always()
-        run: |
-          df -P -B1 "$GITHUB_WORKSPACE"
-          df -Pi "$GITHUB_WORKSPACE"
-          for target in "$GITHUB_WORKSPACE" "$GITHUB_WORKSPACE/.git" "$GITHUB_WORKSPACE/apps/web/public" "$GITHUB_WORKSPACE/node_modules"; do
-            if test -e "$target"; then
-              du -s -B1 -- "$target"
-            else
-              printf '경로 없음: %s\n' "$target"
-            fi
-          done
-          if command -v pnpm >/dev/null 2>&1; then
-            if store=$(COREPACK_ENABLE_NETWORK=0 pnpm store path --silent); then
-              printf 'pnpm 저장소: %s\n' "$store"
-              if test -d "$store"; then du -s -B1 -- "$store"; fi
-            fi
-          fi
       - name: Prepare an empty disposable database with real graph constraints
         run: node scripts/prepare-studio-review-test-db.mjs
       - name: PostgreSQL 백업·복원 클라이언트 설치

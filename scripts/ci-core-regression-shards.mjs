@@ -12,7 +12,10 @@ import {
   targetsByShard,
   targetIsCovered,
 } from "./ci-core-regression-shards-impl.mjs";
-import { buildStudioFoundationCommands } from "./lib/studio-foundation-runner.mjs";
+import {
+  buildShardVitestCommands,
+  buildStudioFoundationCommands,
+} from "./lib/studio-foundation-runner.mjs";
 
 export * from "./ci-core-regression-shards-impl.mjs";
 
@@ -88,6 +91,17 @@ function runCommand({ label, argv }) {
   }
 }
 
+export function buildShardCommands(
+  name,
+  targets = expandGlobTargets(executionTargetsByShard()[name]),
+  options = {},
+) {
+  return buildShardVitestCommands(name, targets, {
+    excludeTargets: CORE_DATABASE_VITEST_TARGETS,
+    ...options,
+  });
+}
+
 export function runShard(name) {
   if (!SHARD_NAMES.includes(name)) {
     throw new Error(`Unknown CI regression shard: ${name || "<empty>"}`);
@@ -97,18 +111,12 @@ export function runShard(name) {
   for (const command of SHARD_COMMANDS[name]) runCommand(command);
 
   const targets = expandGlobTargets(executionTargetsByShard()[name]);
-  if (name === "studio-foundation") {
-    for (const command of buildStudioFoundationCommands(targets, {
-      excludeTargets: CORE_DATABASE_VITEST_TARGETS,
-    })) {
-      runCommand(command);
-    }
-    return;
+  const commands = name === "studio-foundation"
+    ? buildStudioFoundationCommands(targets, { excludeTargets: CORE_DATABASE_VITEST_TARGETS })
+    : buildShardCommands(name, targets);
+  for (const command of commands) {
+    runCommand(command);
   }
-  runCommand({
-    label: `Vitest shard ${name} (${targets.length} expanded execution targets)`,
-    argv: buildShardVitestArgs(targets),
-  });
 }
 
 function listManifest() {

@@ -3,13 +3,11 @@ name: CodeQL
 on:
   pull_request:
     branches: [main]
-  push:
-    branches: [main]
   # 취소된 기준 분석은 진단용 더미 커밋 없이 main에서 다시 시작한다.
   workflow_dispatch:
+  # 매일 03:17 UTC(비정시·비피크)로 main 기준 분석을 실행해 PR별 push 러너 경합을 줄인다.
   schedule:
-    # 목요일 03:17 UTC. 매주 고정 오프셋으로 실행해 스케줄 트래픽이 한 시각에 몰리지 않게 한다.
-    - cron: "17 3 * * 4"
+    - cron: "17 3 * * *"
 
 permissions:
   contents: read

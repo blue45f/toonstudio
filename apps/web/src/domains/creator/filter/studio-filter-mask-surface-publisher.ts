@@ -670,7 +670,7 @@ export async function publishStudioFilterMaskSurface(
     }
 
     return Object.freeze({
-      status: "attached",
+      status: "attached" as const,
       surface,
       surfaceId: scope.surfaceId,
       operation: rasterResult.operation,

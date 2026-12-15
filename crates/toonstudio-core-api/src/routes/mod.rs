@@ -1,9 +1,18 @@
 //! Core HTTP/1.1 라우터, 보안 미들웨어 파이프라인, Strangler Fig 통합 디스패처.
 
 pub mod auth;
+pub mod business_inquiry;
 pub mod catalog;
 pub mod catalog_discovery;
+pub mod community_participation;
+pub mod creator_analytics;
+pub mod feedback;
 pub mod health;
+pub mod legal;
+pub mod me;
+pub mod me_canon_world;
+pub mod me_validation;
+pub mod operation_policy;
 pub mod strangler_proxy;
 pub mod studio_ai;
 pub mod studio_projects;
@@ -131,6 +140,27 @@ fn route_request(
         return Ok(res);
     }
     if let Some(res) = traffic_og::handle(req, &state.config, db, &state.catalog)? {
+        return Ok(res);
+    }
+    if let Some(res) = legal::handle(req)? {
+        return Ok(res);
+    }
+    if let Some(res) = me::handle(req, ctx, &state.config, db)? {
+        return Ok(res);
+    }
+    if let Some(res) = feedback::handle(req, ctx, db)? {
+        return Ok(res);
+    }
+    if let Some(res) = community_participation::handle(req, ctx, db)? {
+        return Ok(res);
+    }
+    if let Some(res) = creator_analytics::handle(req, ctx, db, &state.catalog)? {
+        return Ok(res);
+    }
+    if let Some(res) = operation_policy::handle(req, ctx, db)? {
+        return Ok(res);
+    }
+    if let Some(res) = business_inquiry::handle(req, ctx, db)? {
         return Ok(res);
     }
     strangler_proxy::handle(req, ctx, &state.config)

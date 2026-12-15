@@ -110,7 +110,7 @@ async function executeWave33CostCapTask<T>(params: {
   const requestedModel = resolveAssistRequestModel(routed.model, ASSIST_DEFAULT_MODEL_ID);
   const activeRoute = options.route !== undefined ? options.route : resolveAssistRoute();
   if (!activeRoute) {
-    return Object.freeze({ taskId, source: "deterministic-fallback", model: requestedModel, data: fallback(), usage: null, estimatedUsd: null });
+    return Object.freeze({ taskId, source: "deterministic-fallback" as const, model: requestedModel, data: fallback(), usage: null, estimatedUsd: null });
   }
   const request: Anthropic.MessageCreateParamsNonStreaming = {
     model: requestedModel,
@@ -132,7 +132,7 @@ async function executeWave33CostCapTask<T>(params: {
     const usage = toAssistTokenUsage(message.usage);
     return Object.freeze({
       taskId,
-      source: "claude-live",
+      source: "claude-live" as const,
       model: assistModelInfo(actualModel)?.id ?? actualModel,
       data: normalize(parsed),
       usage,
@@ -140,7 +140,7 @@ async function executeWave33CostCapTask<T>(params: {
     });
   } catch (error) {
     if (options.fallbackOnError !== false && !options.signal?.aborted) {
-      return Object.freeze({ taskId, source: "deterministic-fallback", model: requestedModel, data: fallback(), usage: null, estimatedUsd: null });
+      return Object.freeze({ taskId, source: "deterministic-fallback" as const, model: requestedModel, data: fallback(), usage: null, estimatedUsd: null });
     }
     throw error;
   }

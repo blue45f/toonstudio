@@ -79,21 +79,22 @@ function buildVitestBatchCommand(label, files, pool, maxWorkers) {
   };
 }
 
-function collectBatchCommands({ nodeThreadsFiles, nodeForksFiles, jsdomBatches, maxWorkers }) {
+function collectBatchCommands({ shardName, nodeThreadsFiles, nodeForksFiles, jsdomBatches, maxWorkers }) {
   const commands = [];
   if (nodeThreadsFiles.length > 0) {
-    commands.push(buildVitestBatchCommand("Vitest shard studio-foundation [node threads]", nodeThreadsFiles, "threads", maxWorkers));
+    commands.push(buildVitestBatchCommand(`Vitest shard ${shardName} [node threads]`, nodeThreadsFiles, "threads", maxWorkers));
   }
   if (nodeForksFiles.length > 0) {
-    commands.push(buildVitestBatchCommand("Vitest shard studio-foundation [node forks]", nodeForksFiles, "forks", maxWorkers));
+    commands.push(buildVitestBatchCommand(`Vitest shard ${shardName} [node forks]`, nodeForksFiles, "forks", maxWorkers));
   }
   jsdomBatches.forEach((batch, index) => {
-    commands.push(buildVitestBatchCommand(`Vitest shard studio-foundation [jsdom batch ${index + 1}/${jsdomBatches.length}]`, batch, "forks", maxWorkers));
+    commands.push(buildVitestBatchCommand(`Vitest shard ${shardName} [jsdom batch ${index + 1}/${jsdomBatches.length}]`, batch, "forks", maxWorkers));
   });
   return commands;
 }
-/** Build split Vitest invocations preserving exact target coverage across Node and jsdom lanes. */
-export function buildStudioFoundationCommands(targets, options = {}) {
+
+/** Build split Vitest invocations for a named CI shard across Node and jsdom lanes. */
+export function buildShardVitestCommands(shardName, targets, options = {}) {
   const {
     cwd = DEFAULT_ROOT,
     exists = existsSync,
@@ -102,7 +103,7 @@ export function buildStudioFoundationCommands(targets, options = {}) {
     readFile = readFileSync,
     excludeTargets = [],
     workerIncompatibleFiles = DEFAULT_FORKS_ONLY_NODE_FILES,
-    jsdomBatchCount = DEFAULT_JSDOM_BATCH_COUNT,
+    jsdomBatchCount,
     maxWorkers = DEFAULT_SHARD_MAX_WORKERS,
   } = options;
   const excluded = new Set(excludeTargets);
@@ -112,7 +113,16 @@ export function buildStudioFoundationCommands(targets, options = {}) {
     readFile,
     workerIncompatibleFiles,
   });
-  const jsdomBatches = splitIntoBalancedBatches(jsdomFiles, jsdomBatchCount);
+  const effectiveJsdomBatchCount = jsdomBatchCount
+    ?? (shardName === "studio-foundation"
+      ? DEFAULT_JSDOM_BATCH_COUNT
+      : Math.max(1, Math.ceil(jsdomFiles.length / 200)));
+  const jsdomBatches = splitIntoBalancedBatches(jsdomFiles, effectiveJsdomBatchCount);
   assertExactBatchCoverage(runnableFiles, [nodeThreadsFiles, nodeForksFiles, ...jsdomBatches]);
-  return collectBatchCommands({ nodeThreadsFiles, nodeForksFiles, jsdomBatches, maxWorkers });
+  return collectBatchCommands({ shardName, nodeThreadsFiles, nodeForksFiles, jsdomBatches, maxWorkers });
+}
+
+/** Build split Vitest invocations preserving exact target coverage across Node and jsdom lanes. */
+export function buildStudioFoundationCommands(targets, options = {}) {
+  return buildShardVitestCommands(options.shardName ?? "studio-foundation", targets, options);
 }

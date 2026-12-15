@@ -191,3 +191,27 @@ test("실제 TypeScript 진단·global 문맥·fingerprint가 OOM 재분할 전�
     } finally { session.dispose(); rmSync(root, { recursive: true, force: true }); }
   }
 });
+
+test("maxActiveFiles 상한은 cost>0 밀집 파일만 분할하고 cost=0 .d.ts 1,000개 불변식과 coverage를 보존한다", () => {
+  const dense = [
+    file("a.ts", 10),
+    file("b.ts", 10),
+    ...Array.from({ length: 1_000 }, (_, i) => file(`decl-${i}.d.ts`, 50, true)),
+    file("c.ts", 10),
+    file("d.ts", 10),
+    file("e.ts", 10),
+  ];
+  const skipped = { options: { skipLibCheck: true }, files: dense };
+  const capped = partitionFiles(skipped, 10_000, 2);
+  assert.equal(capped.length, 3);
+  assert.equal(capped[0].length, 1_002); // a.ts, b.ts, and all 1,000 cost=0 .d.ts files
+  assert.deepEqual(capped[1], ["c.ts", "d.ts"]);
+  assert.deepEqual(capped[2], ["e.ts"]);
+  assertCompleteCoverage(dense.map((entry) => entry.path), capped);
+
+  const worker = recordingWorker(skipped, (paths) => paths.filter((p) => !p.endsWith(".d.ts")).length > 2);
+  const report = verifyInShards({ maxBytes: 10_000, maxActiveFiles: 2 }, worker.run);
+  assert.equal(report.complete, true);
+  assert.equal(report.workers.filter((entry) => entry.retry === "bisect").length, 0);
+  assert.equal(report.phases.semantic.checkedFiles, 1_005);
+});

@@ -22,6 +22,7 @@ test("changed-file input accepts newline and NUL-delimited GitHub lists", () => 
 
 test("lint policy escalates repository-wide configuration changes", () => {
   const triggers = [
+    ".oxlintrc.json",
     "eslint.config.mjs",
     "package.json",
     "apps/api/package.json",
@@ -69,6 +70,7 @@ test("ESLint arguments keep strict cache and optional fix semantics", () => {
     [
       "exec",
       "eslint",
+      "--concurrency=auto",
       "--max-warnings=0",
       "--no-warn-ignored",
       "--cache",

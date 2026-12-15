@@ -14,6 +14,12 @@ use crate::rust_db_graph_sync::{
 };
 use crate::rust_db_hydration::{init_and_hydrate, DbHandle, StoredToken};
 use crate::storage::{CoreStorage, InMemoryStorage, OneTimeTokenEntry};
+use crate::storage_domain_types::{
+    CanonSnapshotRecord, CollectionMutationCommand, ComicWorldSnapshotRecord, FeedbackListFilter,
+    FeedbackProgressUpdateInput, MeMergeInput, MeReviewInput, NewBusinessInquiryInput,
+    NewFeedbackPostInput, NewFeedbackReplyInput, OperationPolicyApplyInput, ParticipationRecord,
+    UserProfilePatch,
+};
 use crate::storage_types::{
     AppConfigRecord, MonthlyCreditsSnapshot, StorageError, StudioProjectLibraryEntry,
     StudioRevisionRecord, TrafficEventRecord, UploadSessionRecord, UserRecord,
@@ -107,13 +113,17 @@ pub(crate) fn upsert_kv_txn<T: Serialize>(
     Ok(())
 }
 
-fn persist_user_txn(db: &mut DbHandle, txn: TxnId, u: &UserRecord) -> Result<(), ToonDbError> {
+pub(crate) fn persist_user_txn(db: &mut DbHandle, txn: TxnId, u: &UserRecord) -> Result<(), ToonDbError> {
     upsert_kv_txn(db, txn, "user", &u.id, u)?;
     let verified_ts = u.email_verified_at.as_deref().and_then(parse_iso8601_ms);
     let created_ts = parse_iso8601_ms(&u.created_at).unwrap_or(0);
+    let role_json = serde_json::to_string(
+        u.creator_role_profile.as_ref().unwrap_or(&Value::Object(Default::default())),
+    )
+    .unwrap_or_else(|_| "{}".into());
     db.execute_in_txn(
         txn,
-        "INSERT OR REPLACE INTO \"user\" (id, name, email, emailVerified, image, role, status, sessionVersion, passwordHash, createdAt) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)",
+        "INSERT OR REPLACE INTO \"user\" (id, name, email, emailVerified, image, role, status, sessionVersion, passwordHash, creatorRoleProfile, createdAt) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)",
         &[
             DbValue::Text(u.id.clone()),
             u.name.clone().map(DbValue::Text).unwrap_or(DbValue::Null),
@@ -124,6 +134,7 @@ fn persist_user_txn(db: &mut DbHandle, txn: TxnId, u: &UserRecord) -> Result<(),
             DbValue::Text(u.status.clone()),
             DbValue::Int64(u.session_version as i64),
             u.password_hash.clone().map(DbValue::Text).unwrap_or(DbValue::Null),
+            DbValue::Text(role_json),
             DbValue::Int64(created_ts),
         ],
     )?;
@@ -669,16 +680,110 @@ impl CoreStorage for RustDbStorage {
             return db
                 .with_txn(&self.fail_next_writes, |h, txn| {
                     crate::rust_db_uploads::persist_upload_chunk_txn(
-                        h,
-                        txn,
-                        session_id,
-                        chunk_index,
-                        &chunk.sha256,
-                        &chunk.bytes,
+                        h, txn, session_id, chunk_index, &chunk.sha256, &chunk.bytes,
                     )
                 })
                 .is_ok();
         }
         false
+    }
+
+    fn traffic_events_snapshot(&self) -> Vec<TrafficEventRecord> { self.cache.traffic_events_snapshot() }
+    fn check_rate_limit(&self, key: &str, limit: usize, window_ms: u64, now_ms: u64) -> bool { self.cache.check_rate_limit(key, limit, window_ms, now_ms) }
+    fn get_me_snapshot(&self, uid: &str) -> Result<Value, StorageError> { self.cache.get_me_snapshot(uid) }
+    fn update_user_profile(&self, uid: &str, patch: UserProfilePatch) -> Result<UserRecord, StorageError> {
+        let mut db = self.lock_db()?;
+        crate::rust_db_domains::update_user_profile_db(&mut db, &self.fail_next_writes, &self.cache, uid, patch)
+    }
+    fn soft_delete_user(&self, uid: &str, now_iso: &str) -> Result<String, StorageError> {
+        let mut db = self.lock_db()?;
+        crate::rust_db_domains::soft_delete_user_db(&mut db, &self.fail_next_writes, &self.cache, uid, now_iso)
+    }
+    fn upsert_me_review(&self, uid: &str, input: MeReviewInput) -> Result<(), StorageError> {
+        let mut db = self.lock_db()?;
+        crate::rust_db_domains::upsert_me_review_db(&mut db, &self.fail_next_writes, &self.cache, uid, input)
+    }
+    fn delete_me_review(&self, uid: &str, title_id: &str) -> Result<(), StorageError> {
+        let mut db = self.lock_db()?;
+        crate::rust_db_domains::delete_me_review_db(&mut db, &self.fail_next_writes, &self.cache, uid, title_id)
+    }
+    fn toggle_me_review_like(&self, uid: &str, review_id: &str) -> Result<bool, StorageError> {
+        let mut db = self.lock_db()?;
+        crate::rust_db_domains::toggle_me_review_like_db(&mut db, &self.fail_next_writes, &self.cache, uid, review_id)
+    }
+    fn upsert_me_rating(&self, uid: &str, title_id: &str, value_x10: Option<i32>, now_iso: &str) -> Result<(), StorageError> {
+        let mut db = self.lock_db()?;
+        crate::rust_db_domains::upsert_me_rating_db(&mut db, &self.fail_next_writes, &self.cache, uid, title_id, value_x10, now_iso)
+    }
+    fn upsert_me_read(&self, uid: &str, title_id: &str, state: Option<String>) -> Result<(), StorageError> {
+        let mut db = self.lock_db()?;
+        crate::rust_db_domains::upsert_me_read_db(&mut db, &self.fail_next_writes, &self.cache, uid, title_id, state)
+    }
+    fn toggle_me_subscription(&self, uid: &str, title_id: &str) -> Result<bool, StorageError> {
+        let mut db = self.lock_db()?;
+        crate::rust_db_domains::toggle_me_subscription_db(&mut db, &self.fail_next_writes, &self.cache, uid, title_id)
+    }
+    fn mutate_me_collection(&self, uid: &str, cmd: CollectionMutationCommand, now_iso: &str) -> Result<Value, StorageError> {
+        let mut db = self.lock_db()?;
+        crate::rust_db_domains::mutate_me_collection_db(&mut db, &self.fail_next_writes, &self.cache, uid, cmd, now_iso)
+    }
+    fn merge_me_data(&self, uid: &str, input: MeMergeInput, now_iso: &str) -> Result<Value, StorageError> {
+        let mut db = self.lock_db()?;
+        crate::rust_db_domains::merge_me_data_db(&mut db, &self.fail_next_writes, &self.cache, uid, input, now_iso)
+    }
+    fn get_canon_characters(&self, owner_id: &str) -> Result<CanonSnapshotRecord, StorageError> { self.cache.get_canon_characters(owner_id) }
+    fn save_canon_characters(&self, owner_id: &str, base_rev: i64, doc: Value, now_iso: &str) -> Result<CanonSnapshotRecord, StorageError> {
+        let mut db = self.lock_db()?;
+        crate::rust_db_domains::save_canon_characters_db(&mut db, &self.fail_next_writes, &self.cache, owner_id, base_rev, doc, now_iso)
+    }
+    fn get_comic_world(&self, owner_id: &str) -> Result<ComicWorldSnapshotRecord, StorageError> { self.cache.get_comic_world(owner_id) }
+    fn save_comic_world(&self, owner_id: &str, base_rev: i64, doc: Value, now_iso: &str) -> Result<ComicWorldSnapshotRecord, StorageError> {
+        let mut db = self.lock_db()?;
+        crate::rust_db_domains::save_comic_world_db(&mut db, &self.fail_next_writes, &self.cache, owner_id, base_rev, doc, now_iso)
+    }
+    fn list_feedback_posts(&self, filter: FeedbackListFilter) -> Result<Value, StorageError> { self.cache.list_feedback_posts(filter) }
+    fn get_feedback_post(&self, post_id: &str, viewer_id: Option<&str>) -> Result<Value, StorageError> { self.cache.get_feedback_post(post_id, viewer_id) }
+    fn create_feedback_post(&self, uid: &str, input: NewFeedbackPostInput, now_iso: &str) -> Result<Value, StorageError> {
+        let mut db = self.lock_db()?;
+        crate::rust_db_community_ops::create_feedback_post_db(&mut db, &self.fail_next_writes, &self.cache, uid, input, now_iso)
+    }
+    fn list_feedback_replies(&self, post_id: &str) -> Result<Vec<Value>, StorageError> { self.cache.list_feedback_replies(post_id) }
+    fn create_feedback_reply(&self, input: NewFeedbackReplyInput, now_iso: &str) -> Result<Value, StorageError> {
+        let mut db = self.lock_db()?;
+        crate::rust_db_community_ops::create_feedback_reply_db(&mut db, &self.fail_next_writes, &self.cache, input, now_iso)
+    }
+    fn set_feedback_vote(&self, post_id: &str, uid: &str, voted: bool) -> Result<(bool, usize), StorageError> {
+        let mut db = self.lock_db()?;
+        crate::rust_db_community_ops::set_feedback_vote_db(&mut db, &self.fail_next_writes, &self.cache, post_id, uid, voted)
+    }
+    fn update_feedback_progress(&self, input: FeedbackProgressUpdateInput, now_iso: &str) -> Result<Value, StorageError> {
+        let mut db = self.lock_db()?;
+        crate::rust_db_community_ops::update_feedback_progress_db(&mut db, &self.fail_next_writes, &self.cache, input, now_iso)
+    }
+    fn accept_participation(&self, rec: ParticipationRecord) -> Result<bool, StorageError> {
+        let mut db = self.lock_db()?;
+        crate::rust_db_community_ops::accept_participation_db(&mut db, &self.fail_next_writes, &self.cache, rec)
+    }
+    fn withdraw_participation(&self, submission_id: &str, withdrawal_hash: &str, now_ms: u64) -> Result<bool, StorageError> {
+        let mut db = self.lock_db()?;
+        crate::rust_db_community_ops::withdraw_participation_db(&mut db, &self.fail_next_writes, &self.cache, submission_id, withdrawal_hash, now_ms)
+    }
+    fn summarize_participation(&self, now_ms: u64) -> Result<Value, StorageError> { self.cache.summarize_participation(now_ms) }
+    fn list_participation_admin(&self, actor_id: &str, limit: usize, before: Option<&str>, now_ms: u64) -> Result<Vec<Value>, StorageError> { self.cache.list_participation_admin(actor_id, limit, before, now_ms) }
+    fn get_operation_policy_public(&self, actor_id: &str, fingerprint: Option<&str>, now_ms: u64) -> Result<Value, StorageError> { self.cache.get_operation_policy_public(actor_id, fingerprint, now_ms) }
+    fn get_operation_policy_admin(&self, actor_id: &str, fingerprint: Option<&str>, now_ms: u64) -> Result<Value, StorageError> { self.cache.get_operation_policy_admin(actor_id, fingerprint, now_ms) }
+    fn preview_operation_policy(&self, actor_id: &str, expected_rev: i64, draft: Value, fingerprint: Option<&str>, now_ms: u64) -> Result<Value, StorageError> { self.cache.preview_operation_policy(actor_id, expected_rev, draft, fingerprint, now_ms) }
+    fn apply_operation_policy(&self, input: OperationPolicyApplyInput, fingerprint: Option<&str>, now_ms: u64) -> Result<Value, StorageError> {
+        let mut db = self.lock_db()?;
+        crate::rust_db_community_ops::apply_operation_policy_db(&mut db, &self.fail_next_writes, &self.cache, input, fingerprint, now_ms)
+    }
+    fn create_business_inquiry(&self, input: NewBusinessInquiryInput, now_ms: u64, now_iso: &str) -> Result<(), StorageError> {
+        let mut db = self.lock_db()?;
+        crate::rust_db_community_ops::create_business_inquiry_db(&mut db, &self.fail_next_writes, &self.cache, input, now_ms, now_iso)
+    }
+    fn list_business_inquiries_admin(&self, actor_id: &str, status: Option<&str>, limit: usize) -> Result<Value, StorageError> { self.cache.list_business_inquiries_admin(actor_id, status, limit) }
+    fn set_business_inquiry_status(&self, actor_id: &str, inquiry_id: &str, status: &str, now_iso: &str) -> Result<Value, StorageError> {
+        let mut db = self.lock_db()?;
+        crate::rust_db_community_ops::set_business_inquiry_status_db(&mut db, &self.fail_next_writes, &self.cache, actor_id, inquiry_id, status, now_iso)
     }
 }

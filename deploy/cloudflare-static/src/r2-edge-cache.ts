@@ -29,6 +29,79 @@ export interface R2ResponseDecorators {
   readonly jsonError: (status: number, code: string, extraHeaders?: Record<string, string>) => Response;
 }
 
+export function acceptsBrotli(header: string | null): boolean {
+  if (!header) return false;
+  let accepted = false;
+  for (const rawPart of header.split(",")) {
+    const [rawCoding, ...rawParams] = rawPart.split(";");
+    if (rawCoding?.trim().toLowerCase() !== "br") continue;
+    let q = 1;
+    for (const rawParam of rawParams) {
+      const eqIdx = rawParam.indexOf("=");
+      if (eqIdx <= 0 || rawParam.slice(0, eqIdx).trim().toLowerCase() !== "q") continue;
+      const parsed = Number(rawParam.slice(eqIdx + 1).trim());
+      q = Number.isFinite(parsed) ? parsed : 0;
+      break;
+    }
+    if (q <= 0) return false;
+    accepted = true;
+  }
+  return accepted;
+}
+
+function appendVaryToken(headers: Headers, token: string): void {
+  const existing = headers.get("vary");
+  if (!existing) {
+    headers.set("vary", token);
+    return;
+  }
+  const parts = existing.split(",").map((part) => part.trim()).filter(Boolean);
+  if (parts.some((part) => part === "*" || part.toLowerCase() === token.toLowerCase())) return;
+  headers.set("vary", [...parts, token].join(", "));
+}
+
+function formatBrotliEtag(httpEtag: string): string {
+  const normalized = httpEtag.trim().replace(/^W\//u, "").replace(/^"+|"+$/gu, "");
+  return `"${normalized}-br"`;
+}
+
+function withManualBodyEncoding(response: Response): Response {
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers: response.headers,
+    encodeBody: "manual",
+  } as ResponseInit);
+}
+
+async function cancelStreamQuietly(body: ReadableStream | null | undefined): Promise<void> {
+  if (!body) return;
+  try {
+    await body.cancel();
+  } catch {
+    return;
+  }
+}
+
+function notModifiedR2Response(headers: Headers, decorators: R2ResponseDecorators): Response {
+  headers.delete("content-length");
+  headers.delete("content-range");
+  return decorators.withSecurityHeaders(new Response(null, { status: 304, headers }));
+}
+
+function buildBrotliHeaders(
+  brObject: R2ObjectBinding,
+  descriptor: CloudflareLargeAssetDescriptor,
+): { readonly headers: Headers; readonly brotliEtag: string } {
+  const headers = r2AssetResponseHeaders(brObject, descriptor, false);
+  const brotliEtag = formatBrotliEtag(brObject.httpEtag);
+  headers.set("etag", brotliEtag);
+  headers.set("content-encoding", "br");
+  headers.set("x-toonstudio-wasm-cas-encoding", "br");
+  appendVaryToken(headers, "Accept-Encoding");
+  return { headers, brotliEtag };
+}
+
 export function buildR2EdgeCacheKey(request: Request, key: string): Request {
   const url = new URL(request.url);
   url.search = "";
@@ -46,6 +119,79 @@ export async function scheduleEdgeCacheWrite(
     return;
   }
   await safeWrite;
+}
+
+async function matchR2EdgeCache(
+  request: Request,
+  cacheKeyRequest: Request,
+  descriptor: CloudflareLargeAssetDescriptor,
+  decorators: R2ResponseDecorators,
+  edgeCache: EdgeCacheStore,
+  isBrotliVariant: boolean,
+): Promise<Response | null> {
+  try {
+    const cached = await edgeCache.match(cacheKeyRequest);
+    if (!cached) return null;
+    const headers = new Headers(cached.headers);
+    if (descriptor.supportsPrecompressedBrotli) appendVaryToken(headers, "Accept-Encoding");
+    headers.set("x-toonstudio-large-asset-source", "edge-cache");
+    headers.set(EDGE_CACHE_HEADER, "HIT");
+    const cachedEtag = headers.get("etag");
+    if (cachedEtag && matchesIfNoneMatch(request, cachedEtag)) {
+      await cancelStreamQuietly(cached.body);
+      return notModifiedR2Response(headers, decorators);
+    }
+    const init: ResponseInit = isBrotliVariant
+      ? ({ status: cached.status, statusText: cached.statusText, headers, encodeBody: "manual" } as ResponseInit)
+      : { status: cached.status, statusText: cached.statusText, headers };
+    const secured = decorators.withSecurityHeaders(new Response(cached.body, init));
+    return isBrotliVariant ? withManualBodyEncoding(secured) : secured;
+  } catch {
+    return null;
+  }
+}
+
+async function readPrecompressedBrotliObject(
+  request: Request,
+  key: string,
+  descriptor: CloudflareLargeAssetDescriptor,
+  env: R2EdgeEnv,
+  decorators: R2ResponseDecorators,
+  edgeCache: EdgeCacheStore | null,
+  brotliCacheKey: Request | null,
+  ctx?: EdgeExecutionContext,
+): Promise<Response | null> {
+  if (!env.LARGE_ASSETS) return null;
+  const method = request.method.toUpperCase();
+  const hasIfNoneMatch = request.headers.has("if-none-match");
+  const brKey = `${key}.br`;
+  if (method === "HEAD" || (method === "GET" && hasIfNoneMatch && typeof env.LARGE_ASSETS.head === "function")) {
+    const brMeta = await env.LARGE_ASSETS.head(brKey);
+    if (!brMeta) return null;
+    const { headers, brotliEtag } = buildBrotliHeaders(brMeta, descriptor);
+    if (matchesIfNoneMatch(request, brotliEtag)) {
+      return notModifiedR2Response(headers, decorators);
+    }
+    if (method === "HEAD") {
+      const headRaw = new Response(null, { status: 200, headers, encodeBody: "manual" } as ResponseInit);
+      return withManualBodyEncoding(decorators.withSecurityHeaders(headRaw));
+    }
+  }
+  const brObject = await env.LARGE_ASSETS.get(brKey);
+  if (!brObject) return null;
+
+  const { headers, brotliEtag } = buildBrotliHeaders(brObject, descriptor);
+  if (matchesIfNoneMatch(request, brotliEtag)) {
+    await cancelStreamQuietly(brObject.body);
+    return notModifiedR2Response(headers, decorators);
+  }
+
+  const raw = new Response(brObject.body, { status: 200, headers, encodeBody: "manual" } as ResponseInit);
+  const response = withManualBodyEncoding(decorators.withSecurityHeaders(raw));
+  if (edgeCache && brotliCacheKey) {
+    await scheduleEdgeCacheWrite(ctx, edgeCache.put(brotliCacheKey, response.clone()));
+  }
+  return response;
 }
 
 export async function readR2ObjectResponse(
@@ -68,41 +214,48 @@ export async function readR2ObjectResponse(
     && !hasRange
     && effectiveCacheControl.includes("immutable")
   );
-  const cacheKeyRequest = canUseEdgeCache ? buildR2EdgeCacheKey(request, key) : null;
-  if (edgeCache && cacheKeyRequest) {
-    try {
-      const cached = await edgeCache.match(cacheKeyRequest);
-      if (cached) {
-        const cachedEtag = cached.headers.get("etag");
-        if (cachedEtag && matchesIfNoneMatch(request, cachedEtag)) {
-          const headers = new Headers(cached.headers);
-          headers.delete("content-length");
-          headers.delete("content-range");
-          headers.set("x-toonstudio-large-asset-source", "edge-cache");
-          headers.set(EDGE_CACHE_HEADER, "HIT");
-          return decorators.withSecurityHeaders(new Response(null, { status: 304, headers }));
-        }
-        const headers = new Headers(cached.headers);
-        headers.set("x-toonstudio-large-asset-source", "edge-cache");
-        headers.set(EDGE_CACHE_HEADER, "HIT");
-        return decorators.withSecurityHeaders(new Response(cached.body, {
-          status: cached.status,
-          statusText: cached.statusText,
-          headers,
-        }));
-      }
-    } catch {
-      // Fall through cleanly to direct R2 read when edge cache is unavailable.
-    }
+  const wantsBrotli = Boolean(
+    descriptor.supportsPrecompressedBrotli
+    && !hasRange
+    && acceptsBrotli(request.headers.get("accept-encoding"))
+  );
+  const brotliCacheKey = canUseEdgeCache && wantsBrotli ? buildR2EdgeCacheKey(request, `${key}.br`) : null;
+  const identityCacheKey = canUseEdgeCache ? buildR2EdgeCacheKey(request, key) : null;
+
+  if (edgeCache && brotliCacheKey) {
+    const brotliHit = await matchR2EdgeCache(request, brotliCacheKey, descriptor, decorators, edgeCache, true);
+    if (brotliHit) return brotliHit;
   }
+
   let operation: "r2_get" | "r2_head" | "r2_response" = method === "HEAD" ? "r2_head" : "r2_get";
   try {
+    if (wantsBrotli) {
+      const brotliResponse = await readPrecompressedBrotliObject(
+        request, key, descriptor, env, decorators, edgeCache, brotliCacheKey, ctx,
+      );
+      if (brotliResponse) return brotliResponse;
+    }
+
+    if (edgeCache && identityCacheKey) {
+      const identityHit = await matchR2EdgeCache(request, identityCacheKey, descriptor, decorators, edgeCache, false);
+      if (identityHit) return identityHit;
+    }
+
     let partial = false;
     let object: R2ObjectBinding | R2ObjectBodyBinding | null;
     if (method === "HEAD") {
       object = await env.LARGE_ASSETS.head(key);
     } else {
       const requestedRange = r2RangeHeaders(request);
+      if (!requestedRange && request.headers.has("if-none-match") && typeof env.LARGE_ASSETS.head === "function") {
+        operation = "r2_head";
+        const meta = await env.LARGE_ASSETS.head(key);
+        if (meta && matchesIfNoneMatch(request, meta.httpEtag)) {
+          const headHeaders = r2AssetResponseHeaders(meta, descriptor, false);
+          if (descriptor.supportsPrecompressedBrotli) appendVaryToken(headHeaders, "Accept-Encoding");
+          return notModifiedR2Response(headHeaders, decorators);
+        }
+      }
       let acceptedRange = requestedRange;
       if (requestedRange && request.headers.has("if-range")) {
         operation = "r2_head";
@@ -118,15 +271,19 @@ export async function readR2ObjectResponse(
 
     operation = "r2_response";
     const headers = r2AssetResponseHeaders(object, descriptor, partial);
+    if (descriptor.supportsPrecompressedBrotli) {
+      appendVaryToken(headers, "Accept-Encoding");
+    }
     if (matchesIfNoneMatch(request, object.httpEtag)) {
-      headers.delete("content-length");
-      headers.delete("content-range");
-      return decorators.withSecurityHeaders(new Response(null, { status: 304, headers }));
+      if (method !== "HEAD") {
+        await cancelStreamQuietly((object as R2ObjectBodyBinding).body);
+      }
+      return notModifiedR2Response(headers, decorators);
     }
     const body = method === "HEAD" ? null : (object as R2ObjectBodyBinding).body;
     const response = decorators.withSecurityHeaders(new Response(body, { status: partial ? 206 : 200, headers }));
-    if (edgeCache && cacheKeyRequest && !partial && response.status === 200) {
-      await scheduleEdgeCacheWrite(ctx, edgeCache.put(cacheKeyRequest, response.clone()));
+    if (edgeCache && identityCacheKey && !partial && response.status === 200) {
+      await scheduleEdgeCacheWrite(ctx, edgeCache.put(identityCacheKey, response.clone()));
     }
     return response;
   } catch (cause) {
