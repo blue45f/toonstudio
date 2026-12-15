@@ -14,6 +14,7 @@ import {
   DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT, normalizeStudioBg3dGlbAttachment, parseStudioBg3dSceneDocument, STUDIO_BG3D_GLB_MIME,
 } from "./studio-bg3d-scene-document";
 import { adaptStudioBg3dRuntimeToDocument, hydrateStudioBg3dDocumentToRuntime } from "./studio-bg3d-scene-runtime";
+import { commitStudioBg3dModelImport, planImportedStageGrip } from "./studio-bg3d-stage-import";
 import { calculateStudioBg3dThreeReparentTransform } from "./studio-bg3d-three-hierarchy";
 import { commitStageHandProp, planStageHandProp, type StageHandPropRequest } from "./studio-stage-hand-prop";
 import { STUDIO_STAGE_MESHY_PROP_PACK } from "./studio-stage-mcp-prop-catalog";
@@ -164,6 +165,35 @@ describe("한 손으로 소품 들기", () => {
         inspect(actor.root, reopened.customModels[0], reopened.customModels[1], hand, assetId === phone);
       }
     }
+  });
+
+  it.each([phone, cup])("처음 추가하는 %s, 팔과 손가락을 한꺼번에 취소하며 인물 선택을 유지한다", async assetId => {
+    const { actor, prop, original, refs, host, request } = await setup(assetId, "desktop");
+    const scene = { ...original, customModels: [actor.model] };
+    host.physicsRuntimeSourceRef.current = scene;
+    resetStudioBg3dCommandHistory(refs, createStudioBg3dHistorySnapshot(scene));
+    const placements = [prop.model];
+    const target = { actorId: request.actorId, actorModelId: request.actorModelId, hand: request.hand, assetId };
+    const requested = [{ gripTarget: target }];
+    expect(() => planImportedStageGrip(host, requested, placements, false)).toThrow();
+    expect(() => planImportedStageGrip(host, requested, [...placements, ...placements], true)).toThrow();
+    expect(() => planImportedStageGrip(host, [{ gripTarget: { ...target, actorModelId: "different" } }], placements, true)).toThrow();
+    expect(host.commitImmediateHistoryTransition).not.toHaveBeenCalled();
+    const pair = planImportedStageGrip(host, requested, placements, true);
+    const setSelectedIds = vi.fn();
+    const replaceCanonicalDocumentState = vi.fn();
+    commitStudioBg3dModelImport({
+      commitImmediateHistoryTransition: host.commitImmediateHistoryTransition,
+      replaceCanonicalDocumentState, setSelectedIds, setRefTick: vi.fn(),
+    }, scene, placements, undefined, undefined, pair);
+    expect(host.commitImmediateHistoryTransition).toHaveBeenCalledOnce();
+    expect(setSelectedIds).toHaveBeenCalledWith(new Set([actor.model.id]));
+    expect(replaceCanonicalDocumentState).toHaveBeenCalledWith({ customModels: pair });
+    const undo = stepStudioBg3dCommandHistory(refs, "undo");
+    expect(undo?.state.customModels).toEqual(scene.customModels);
+    expect(stepStudioBg3dCommandHistory(refs, "redo")?.state.customModels).toEqual(pair);
+    if (!pair) throw new Error("소품을 든 팔이 없어요.");
+    inspect(actor.root, pair[0], pair[1], "left", assetId === phone);
   });
 
   it("소품을 들고 나란히 서서 손을 바꾼 뒤 분리하면 빈 팔의 원래 자세와 소품의 월드 위치를 보존한다", async () => {

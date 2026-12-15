@@ -47,6 +47,8 @@ export interface StudioBg3dImportPlacement {
   readonly label?: string;
   /** 같은 GLB 소품의 추가 위치. 첨부나 복원용 문서에는 기록하지 않는다. */
   readonly additionalPlacements?: readonly AdditionalPropPlacement[];
+  /** 불러오는 동안에만 쓰는 요청이다. 원고에는 계산한 팔 자세와 손 소품 연결만 남긴다. */
+  readonly gripTarget?: import("./studio-stage-hand-prop").StageGripTarget;
 }
 
 export type StudioBg3dImportPlacements = readonly (StudioBg3dImportPlacement | undefined)[];
@@ -86,13 +88,26 @@ function copyPropPlacements(placement: StudioBg3dImportPlacement | undefined, fo
 export function snapshotStudioBg3dImportPlacements(
   placements: StudioBg3dImportPlacements, formats: readonly string[],
 ): StudioBg3dImportPlacements {
-  return placements.map((placement, index) => copyPropPlacements(placement, formats[index]));
+  return placements.map((placement, index) => {
+    const target = placement?.gripTarget;
+    if (target === undefined) return copyPropPlacements(placement, formats[index]);
+    if (placements.length !== 1 || formats[index] !== "glb" || placement?.classification !== "prop"
+      || placement.additionalPlacements || placement.relaxedPose || placement.relaxedHands || placement.poseId
+      || placement.position || placement.heightMeters !== undefined || placement.rotationYRadians !== undefined
+      || !target || (target.hand !== "left" && target.hand !== "right")
+      || typeof target.actorId !== "string" || !target.actorId.trim()
+      || typeof target.actorModelId !== "string" || !target.actorModelId.trim()
+      || (target.assetId !== "meshy-prop-handheld-smartphone" && target.assetId !== "meshy-prop-iced-coffee-cup")) {
+      throw new StudioBg3dModelMetricPolicyError();
+    }
+    return { ...placement, gripTarget: { ...target } };
+  });
 }
 
 /** 노드는 자리마다 계산하고 가져오기·해시·첨부 예산은 원본 단위를 유지한다. */
 export function studioBg3dExtraPropCount(placements: StudioBg3dImportPlacements, replacing: boolean) {
   const count = placements.reduce((total, item) => total + (item?.additionalPlacements?.length ?? 0), 0);
-  if (replacing && count) throw new StudioBg3dModelMetricPolicyError();
+  if (replacing && (count || placements.some(item => item?.gripTarget))) throw new StudioBg3dModelMetricPolicyError();
   return count;
 }
 
@@ -149,6 +164,7 @@ export function planStudioBg3dImportPlacements(
       throw new StudioBg3dModelMetricPolicyError();
     }
     byFile.set(file, {
+      ...(options?.gripTarget !== undefined && { gripTarget: options.gripTarget }),
       ...(options?.additionalPlacements !== undefined && { additionalPlacements: options.additionalPlacements }),
       classification: vrm ? "character" : classification,
       heightMeters,

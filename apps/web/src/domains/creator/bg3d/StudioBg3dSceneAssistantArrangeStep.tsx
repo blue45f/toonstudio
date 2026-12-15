@@ -8,6 +8,7 @@ import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { StudioStageDialogueLayout } from "./StudioStageDialogueLayout";
 import { StudioStageLinkedPlacement } from "./StudioStageLinkedPlacement";
 import { StudioStageTabletopTools } from "./StudioStageTabletopTools";
+import { StudioStageGripTools } from "./StudioStageGripTools";
 import { StudioStageSeatTools, type AddStageFurniture } from "./StudioStageSeatTools";
 import { StudioStageNudgeControls } from "./StudioStageNudgeControls";
 import { stageSelectionIssue, stageSelectionNotice } from "./studio-stage-selection";
@@ -176,6 +177,9 @@ export function SceneAssistantArrangeStep({
           </p> : null}
         </section>
       ) : null}
+      {!placementActive && model && onAddFurniture && h.commitStageHandProp && (
+        <StudioStageGripTools key={model.id} actorId={model.id} h={h} busy={editBlocked} onAdd={onAddFurniture} />
+      )}
       {!placementActive && (alignable || (dialoguePair?.cast.actors.length ?? 0) > 1) && (
         <section aria-label={bt("대화 배치", "Dialogue placement")}>
           {dialoguePair && <StudioStageDialoguePairPicker dialoguePair={dialoguePair} busy={movementLocked} arrange />}

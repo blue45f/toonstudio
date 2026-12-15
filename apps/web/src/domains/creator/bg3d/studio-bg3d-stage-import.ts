@@ -1,3 +1,6 @@
+import type { StudioBg3dImportPlacements } from "./studio-bg3d-import-placement";
+import { StudioBg3dModelPlacementAdmissionError } from "./studio-bg3d-model-placement-admission";
+import { planStageHandProp } from "./studio-stage-hand-prop";
 import type { StudioStageScenery } from "../contracts/studio-bg3d-scene-document-constants";
 import { jsonStructuresEqual } from "../contracts/studio-bg3d-scene-document-primitives";
 import { normalizeLighting } from "../contracts/studio-bg3d-scene-document-sections";
@@ -150,6 +153,26 @@ function initialStageLight(document: ImportScene["document"], camera: StudioStag
   };
 }
 
+/** 첨부 목록을 교체하기 전 인물까지 검증해 실패할 때 소품만 남지 않도록 한다. */
+export function planImportedStageGrip(
+  ctx: Pick<Parameters<typeof planStageHandProp>[0], "modelRootCacheRef" | "physicsRuntimeSourceRef">
+    & Pick<StudioBg3dModelImportActionsContext, "materialBackend">,
+  requested: StudioBg3dImportPlacements,
+  placements: readonly BgCustomModelInstance[],
+  guarded: boolean,
+) {
+  const target = requested[0]?.gripTarget;
+  if (!target) return;
+  const prop = placements[0];
+  const pair = guarded && requested.length === 1 && placements.length === 1 && prop && planStageHandProp({
+    physicsRuntimeSourceRef: ctx.physicsRuntimeSourceRef, modelRootCacheRef: ctx.modelRootCacheRef,
+    backend: ctx.materialBackend, blocked: false,
+  }, { ...target, propId: prop.id, propModelId: prop.modelId }, prop);
+  if (!pair) throw new StudioBg3dModelPlacementAdmissionError("cached-record-mismatch",
+    "선택한 인물과 손이 바뀌었거나 소품을 들 수 없어요. 인물을 확인하고 다시 시도해 주세요.");
+  return pair;
+}
+
 /** 영구 보관함과 세션 임시 배치가 모델 묶음과 구도를 한 번에 적용하고 되돌린다. */
 export function commitStudioBg3dModelImport(
   ctx: ImportCommitContext,
@@ -157,10 +180,13 @@ export function commitStudioBg3dModelImport(
   placements: readonly BgCustomModelInstance[],
   initialCamera?: StudioStageInitialCamera,
   beforeReplacement?: ImportScene,
+  grip?: ReturnType<typeof planImportedStageGrip>,
 ): void {
-  const selected = placements[placements.length - 1];
+  const selected = grip?.[0] ?? placements[placements.length - 1];
   if (!selected) return;
-  const customModels = [...current.customModels, ...placements];
+  const customModels = grip
+    ? [...current.customModels.map(item => item.id === selected.id ? selected : item), grip[1]]
+    : [...current.customModels, ...placements];
   const view = !beforeReplacement && initialCamera && !initialCamera.backdropOnly && ctx.stageCamera
     ? applyInitialView(ctx.stageCamera, current, initialCamera) : null;
   const backdropOnly = !beforeReplacement && initialCamera?.backdropOnly && ctx.stageCamera?.canDressIncomingCast?.(current);
@@ -173,8 +199,8 @@ export function commitStudioBg3dModelImport(
     document: view ? { ...current.document, camera: view.before } : current.document,
   };
   ctx.commitImmediateHistoryTransition(current.primitives, customModels, document, before, {
-    commandId: beforeReplacement ? "studio.bg3d.model.replace-background" : "studio.bg3d.model.import",
-    label: beforeReplacement ? "선택한 배경 교체" : "3D 모델 가져오기", source: "menu",
+    commandId: grip ? "studio.bg3d.hand.prop" : beforeReplacement ? "studio.bg3d.model.replace-background" : "studio.bg3d.model.import",
+    label: grip ? "손에 소품 들기" : beforeReplacement ? "선택한 배경 교체" : "3D 모델 가져오기", source: "menu",
     ...(view ? { preserveBeforeCamera: true } : {}),
   });
   ctx.replaceCanonicalDocumentState({ customModels, ...(view || light || beforeReplacement ? { document } : {}) });

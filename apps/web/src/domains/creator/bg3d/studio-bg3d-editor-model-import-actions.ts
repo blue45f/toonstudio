@@ -58,7 +58,7 @@ import {
 import {
   deriveStudioBg3dSessionGlbValidationPolicy as deriveStudioBg3dGlbValidationPolicy,
 } from "./studio-bg3d-session-glb-policy";
-import { commitStudioBg3dModelImport, type StudioStageImportCameraContext, type StudioStageInitialCamera } from "./studio-bg3d-stage-import";
+import { commitStudioBg3dModelImport, planImportedStageGrip, type StudioStageImportCameraContext, type StudioStageInitialCamera } from "./studio-bg3d-stage-import";
 import { forgetStudioModelStorage, sessionUsesStudioModelStorage } from "./studio-bg3d-session-model-storage";
 import type { StudioBg3dHistoryCommandRefs } from "./studio-bg3d-history-command-adapter";
 import { stageImportScene, type StudioStageReplacement } from "./studio-bg3d-selected-model-replacement";
@@ -538,6 +538,7 @@ export function createStudioBg3dModelImportActions(
             maximumAttachments: STUDIO_BG3D_SCENE_DOCUMENT_MAX_ATTACHMENTS,
             maximumCumulativeBytes: current.document.budgets.complexity.maxModelBytes,
           });
+          const grip = planImportedStageGrip(ctx, plannedPlacements, placements, Boolean(placementIsCurrent && !replacement && !initialCamera));
           attachmentByStorageModelIdRef.current.clear();
           storageModelIdByAttachmentIdRef.current.clear();
           for (const [id, attachment] of nextAttachmentByStorageId) {
@@ -554,7 +555,7 @@ export function createStudioBg3dModelImportActions(
           if (importedClassifications.size) {
             setGenericModelClassifications(previous => mergeStudioGeneric3dWorkflowMaps(previous, importedClassifications));
           }
-          commitStudioBg3dModelImport(ctx, current, placements, initialCamera, replacement ? physicsRuntimeSourceRef.current : undefined);
+          commitStudioBg3dModelImport(ctx, current, placements, initialCamera, replacement ? physicsRuntimeSourceRef.current : undefined, grip);
           uploadCommitted = true;
         },
       );

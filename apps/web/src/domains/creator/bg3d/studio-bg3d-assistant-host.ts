@@ -39,6 +39,7 @@ export interface StudioBg3dSceneAssistantHost extends StudioBg3dAssistantReadine
   readonly changeSelectedGenericModelClassification?: StudioStageSpawnerHostLike["changeSelectedGenericModelClassification"];
   readonly addComposite?: StudioStageSpawnerHostLike["addComposite"];
   readonly commitStageFormation?: StudioStageSpawnerHostLike["commitStageFormation"];
+  readonly commitStageHandProp?: (request: import("./studio-stage-hand-prop").StageHandPropRequest) => boolean;
   readonly commitStageHighFive?: (request: import("./studio-stage-high-five").StageHighFiveRequest) => boolean;
   readonly getCustomModels?: StudioStageSpawnerHostLike["getCustomModels"];
   readonly physicsRuntimeSourceRef?: StudioStageSpawnerHostLike["physicsRuntimeSourceRef"];
@@ -151,7 +152,7 @@ export function readAssistantHostSnapshot(h: StudioBg3dSceneAssistantHost): stri
       h.selectedIds?.has(node.id) ? node.rotation : null].join(":")).join(","),
     h.customModels?.length ?? 0,
     (h.customModels ?? []).map(node => [node.id, node.modelId, node.name, node.visible, node.locked,
-      node.parentId, h.effectivelyVisibleLayerIds?.has(node.id), node.position, h.selectedIds?.has(node.id) ? node.rotation : null,
+      node.parentId, node.handGrip?.side, h.effectivelyVisibleLayerIds?.has(node.id), node.position, h.selectedIds?.has(node.id) ? node.rotation : null,
       node.modelId && h.genericModelClassifications?.get(node.modelId),
       h.readyCloneIds?.has(node.id), h.failedCloneIds?.has(node.id)].join(":")).join(","),
     h.sharedCharacterCaptureElementIds?.join(",") ?? "",

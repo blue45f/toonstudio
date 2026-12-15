@@ -46,6 +46,24 @@ describe("원본 모델과 배치 정보의 연결", () => {
     }
   });
 
+  it("손을 고른 순간의 대상만 보관하고 다른 형식이나 묶음에는 잘못된 쥐기를 허용하지 않는다", () => {
+    const input = new File(["phone"], "phone.glb", { type: "model/gltf-binary" });
+    const gripTarget = { actorId: "person", actorModelId: "lead", hand: "right" as const, assetId: "meshy-prop-handheld-smartphone" };
+    const placement = { classification: "prop", gripTarget } as const;
+    const file = { primary: input, primaryPath: input.name, format: "glb" } as const;
+    const [planned] = planStudioBg3dImportPlacements([input], new Set(), [file], [placement]);
+    gripTarget.actorId = "another";
+    expect(planned?.gripTarget?.actorId).toBe("person");
+    expect(() => studioBg3dExtraPropCount([planned], true)).toThrow(StudioBg3dModelMetricPolicyError);
+    for (const patch of [{ position: [0, 0, 0] as const }, { classification: "character" as const },
+      { gripTarget: { ...gripTarget, assetId: "desk" } }]) {
+      expect(() => planStudioBg3dImportPlacements([input], new Set(), [file], [{ ...placement, ...patch }]))
+        .toThrow(StudioBg3dModelMetricPolicyError);
+    }
+    expect(() => planStudioBg3dImportPlacements([input], new Set(), [{ ...file, format: "obj" }], [placement]))
+      .toThrow(StudioBg3dModelMetricPolicyError);
+  });
+
   it("보관함에서 첫 두 파일을 합쳐도 그 뒤의 VRM과 가구가 올바른 원본에 대응한다", async () => {
     const desk = source("책상.glb", "desk"), duplicate = source("복사본.glb", "desk");
     const actor = source("인물.glb", "actor"), chair = source("의자.glb", "chair");
