@@ -15,7 +15,7 @@ const host = readFileSync(resolve(process.cwd(), "apps/web/src/domains/creator/S
 const autosaveStart = host.indexOf("// 오토세이브 임시저장 리스너");
 const autosaveEnd = host.indexOf("// 서버 자동저장", autosaveStart);
 const autosave = host.slice(autosaveStart, autosaveEnd);
-const dependencyMatch = autosave.match(/ {2}\}, \[\n([\s\S]*?)\n {2}\]\);/u);
+const dependencyMatch = autosave.match(/\},\s*\[([^\]]*)\]\);\s*$/u);
 const dependencies = new Set((dependencyMatch?.[1] ?? "").split(",").map((entry) => entry.trim()));
 const hostSubscribesHistory = dependencies.has("pagesHistory");
 

@@ -89,6 +89,7 @@ const HOST_STATUS_KEYS = [
   "studio.hostStatus.dialogueEngineLoadFailed",
   "studio.hostStatus.dialoguePlaceFailed",
   "studio.hostStatus.dodgeBurnApplyFailed",
+  "studio.hostStatus.dropImportUnavailable",
   "studio.hostStatus.editRasterPrepareFailed",
   "studio.hostStatus.emeresFramesLoadFailed",
   "studio.hostStatus.emeresGroupBlocked",

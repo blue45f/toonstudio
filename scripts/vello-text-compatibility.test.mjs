@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import test from 'node:test';
 
 import { compareTextReports } from './compare-vello-text-output.mjs';
 import { verifyFont } from './prepare-vello-text-font.mjs';
+
+const { test } = process.env.VITEST ? await import('vitest') : await import('node:test');
 
 const evidence = () => ({
   schemaVersion: 1,

@@ -3,13 +3,14 @@ import { execFileSync } from "node:child_process";
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import test from "node:test";
 
 import {
   assessMarketBrowserReport, MARKET_BROWSER_BOUNDARY_SCENARIOS, MARKET_BROWSER_CART_STATES,
   MARKET_BROWSER_FUNCTIONAL_SCENARIOS, MARKET_BROWSER_PROJECTS, MARKET_BROWSER_STATE_SCENARIO,
   MARKET_BROWSER_VISUAL_SCENARIO, MARKET_BROWSER_VISUAL_STATES, runMarketBrowser,
 } from "./market-cart-browser.mjs";
+
+const { test } = process.env.VITEST ? await import("vitest") : await import("node:test");
 
 function visualAttachments(projectName, states) {
   const [device, theme] = projectName.split("-");

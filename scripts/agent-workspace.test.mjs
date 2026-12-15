@@ -3,8 +3,9 @@ import { spawn, spawnSync } from "node:child_process";
 import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import test from "node:test";
 import { normalizeScope, routeRecommendation, runWorkspace, scopesOverlap } from "./agent-workspace.mjs";
+
+const { test } = process.env.VITEST ? await import("vitest") : await import("node:test");
 
 const MODULE_URL = new URL("./agent-workspace.mjs", import.meta.url).href;
 const TEST_ENV = { ...process.env, GIT_CONFIG_GLOBAL: "/dev/null", GIT_CONFIG_NOSYSTEM: "1", GIT_TERMINAL_PROMPT: "0" };
@@ -27,7 +28,7 @@ function fixture(t) {
   git(repo, ["add", "."]); git(repo, ["commit", "-m", "test(workspace): 초기 fixture"]);
   git(home, ["init", "--bare", remote]); git(repo, ["remote", "add", "origin", remote]);
   const base = git(repo, ["rev-parse", "HEAD"]), stateDir = join(repo, ".git", "agent-workspaces");
-  t.after(() => rmSync(home, { recursive: true, force: true }));
+  (t.onTestFinished ?? t.after.bind(t))(() => rmSync(home, { recursive: true, force: true }));
   const run = (args) => runWorkspace(args, { repository: repo });
   const create = (name, scopes = ["src/a.txt"], extra = []) => run(["create", "--task", name, ...scopes.flatMap((scope) => ["--scope", scope]), "--base", base, "--root", worktrees, ...extra]);
   return { home, repo, worktrees, remote, base, stateDir, run, create };

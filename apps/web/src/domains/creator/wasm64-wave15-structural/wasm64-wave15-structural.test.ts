@@ -359,7 +359,7 @@ describe("wasm64-wave15-structural", () => {
       } as const;
 
       // 두 음영 분기를 함께 예열해 분기 전환에 따른 deopt가 5회 측정 구간에 섞이지 않게 한다.
-      for (let i = 0; i < 24; i += 1) {
+      for (let i = 0; i < 96; i += 1) {
         generateKajiyaMarschnerHairHighlight({ ...baseInput, shadingStyle: "cel" });
         generateKajiyaMarschnerHairHighlight({ ...baseInput, shadingStyle: "soft" });
       }
