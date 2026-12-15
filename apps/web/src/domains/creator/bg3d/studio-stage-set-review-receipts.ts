@@ -50,11 +50,11 @@ export const STUDIO_STAGE_SET_REVIEW_RECEIPTS = Object.freeze(
     receiptId: `stage-${item.model}-${item.profile}-${item.sha256.slice(0, 12)}`,
     assetId: `webtoon-${item.model}`,
     sha256: `sha256:${item.sha256}` as const,
-    checkedAt: "2026-12-15T05:57:21Z",
+    checkedAt: "2026-12-15T06:08:32Z",
     checker: "glbforge · glTF Validator · Studio 가져오기 · Three.js r187 WebGL · 인물 시야 검사",
     executed: true,
     reportRef: "docs/engineering/studio-3d-set-inspection.md",
-    reportSha256: "sha256:53a6b712d622de4017b7ee9e9a799a6574a0dc365715b8e0940e9454b3d1d96e",
+    reportSha256: "sha256:c327a9fadcc960c564f87a0d1ca8a733596c38be18a8af4a8b8c920199fd3d64",
     checks: Object.freeze({
       integrity: "passed", structure: "passed", runtime: "passed", render: "passed", visual: "passed",
     }),

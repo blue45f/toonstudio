@@ -172,7 +172,7 @@ export const WEBTOON_STAGE_SCENES: readonly StudioWebtoonScene[] = [
   {
     id: "coffee-break", labelKo: "오후의 커피", labelEn: "An afternoon coffee",
     atmosphere: "sage", scenery: "room",
-    withCast: { position: [1.24, 1.6, 5.62], target: [0.07, 1.18, 0], fovDegrees: 31, castGuide: [-1.3401, 0.8512, 0.7667, -1.0713, -0.0232, -0.6222] },
+    withCast: { position: [1.24054879, 1.56319837, 5.62263605], target: [0.07054879, 1.14319837, 0.00263605], fovDegrees: 31, castGuide: [-1.3401, 0.8512, 0.7667, -1.0713, 0.0137, -0.5853] },
     setOnly: { position: [1.66, 1.62, 5.5], target: [0, 1.32, -1.37], fovDegrees: 31 },
     members: [
       { model: "coffeehouse", positionOffset: [0, 0, -1.47], rotationYRadians: -0.045 },
@@ -194,7 +194,7 @@ export const WEBTOON_STAGE_SCENES: readonly StudioWebtoonScene[] = [
   {
     id: "flower-shop", labelKo: "꽃집 앞의 약속", labelEn: "Meet at the florist",
     atmosphere: "sage", scenery: "park",
-    withCast: { position: [1.3, 1.48, 4.28], target: [0.05, 1.02, -0.4], fovDegrees: 34, castGuide: [0.034, 0.7876, 1.7656, -0.8655, -0.0759, -0.3118] },
+    withCast: { position: [1.302137, 1.39279232, 4.28800092], target: [0.052137, 0.93279232, -0.39199908], fovDegrees: 34, castGuide: [0.034, 0.7876, 1.7656, -0.8655, 0.0117, -0.2242] },
     setOnly: { position: [0.85, 1.46, 3.63], target: [-0.35, 1.1, -0.84], fovDegrees: 34 },
     members: [
       { model: "garden", positionOffset: [-0.35, 0, -0.86], rotationYRadians: 0.12 },
@@ -215,7 +215,7 @@ export const WEBTOON_STAGE_SCENES: readonly StudioWebtoonScene[] = [
   {
     id: "deadline", labelKo: "마감 직전", labelEn: "Before the deadline",
     atmosphere: "linen", scenery: "room",
-    withCast: { position: [1.08, 1.58, 5.35], target: [0.05, 1.13, 0], fovDegrees: 31, castGuide: [0.1874, 1.0608, 2.0349, -0.8039, -0.017, -0.5103] },
+    withCast: { position: [1.08046841, 1.55000215, 5.352433], target: [0.05046841, 1.10000215, 0.002433], fovDegrees: 31, castGuide: [0.1874, 1.0608, 2.0349, -0.8039, 0.0131, -0.4802] },
     setOnly: { position: [1.19, 1.71, 4.88], target: [0, 1.18, -0.93], fovDegrees: 30 },
     members: [
       { model: "atelier", positionOffset: [-0.21, 0, -1.06], rotationYRadians: -0.07 },
@@ -267,7 +267,7 @@ export const WEBTOON_STAGE_SCENES: readonly StudioWebtoonScene[] = [
   {
     id: "fountain", labelKo: "분수대 산책", labelEn: "By the fountain",
     atmosphere: "mist", scenery: "park",
-    withCast: { position: [0.54, 1.4, 5.65], target: [0.01, 1.28, -0.34], fovDegrees: 33, castGuide: [-1.2797, 0.9282, 0.9401, -1.0779, -0.0351, -0.7541] },
+    withCast: { position: [0.54008669, 1.35070981, 5.65097978], target: [0.01008669, 1.23070981, -0.33902022], fovDegrees: 33, castGuide: [-1.2797, 0.9282, 0.9401, -1.0779, 0.0142, -0.7048] },
     setOnly: { position: [0.78, 2.36, 7.5], target: [0.1, 1.36, -1.82], fovDegrees: 33 },
     members: [
       { model: "courtyard", positionOffset: [0.1, 0, -2.31], rotationYRadians: -0.17 },
@@ -333,7 +333,7 @@ export const WEBTOON_STAGE_SCENES: readonly StudioWebtoonScene[] = [
   {
     id: "song-request", labelKo: "처음 들은 노래", labelEn: "A song for two",
     atmosphere: "sage", scenery: "street",
-    withCast: { position: [1.42, 1.6, 5.24], target: [0.16, 1.09, 0], fovDegrees: 29.5, castGuide: [-1.3014, 0.8689, 0.5462, -0.9373, -0.0146, -0.4241] },
+    withCast: { position: [1.4206013, 1.57282142, 5.24250066], target: [0.1606013, 1.06282142, 0.00250066], fovDegrees: 29.5, castGuide: [-1.3014, 0.8689, 0.5462, -0.9373, 0.0127, -0.3968] },
     setOnly: { position: [1.69, 1.91, 6.23], target: [0.13, 1.41, -2.1], fovDegrees: 29 },
     members: [
       { model: "record-arcade", positionOffset: [0.38, 0, -2.94], rotationYRadians: -0.06 },
@@ -388,7 +388,7 @@ export const WEBTOON_STAGE_SCENES: readonly StudioWebtoonScene[] = [
   {
     id: "window-call", labelKo: "아침 창가에서", labelEn: "By the morning window",
     atmosphere: "linen", scenery: "room",
-    withCast: { position: [0.38, 1.48, 4.53], target: [-0.09, 1.024, 0.24], fovDegrees: 31, castGuide: [-0.6351, 0.2299, 1.0151, -1.4874, -0.0268, -0.217] },
+    withCast: { position: [0.38043828, 1.44191202, 4.5340005], target: [-0.08956172, 0.98591202, 0.2440005], fovDegrees: 31, castGuide: [-0.6351, 0.2299, 1.0151, -1.4874, 0.0115, -0.1787] },
     setOnly: { position: [-0.72, 1.59, 4.26], target: [0, 1.33, -0.57], fovDegrees: 30, frameInsideSet: true },
     members: [
       { model: "cloud-balcony", positionOffset: [-0.04, 0, -0.75], rotationYRadians: -0.08 },
