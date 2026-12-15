@@ -184,8 +184,10 @@ describe("데생 인형 손가락 고정과 쥐기", () => {
     if (!input) throw new Error("인형 파일 가져오기를 찾지 못했어요.");
     fireEvent.change(input, { target: { files: [file] } });
     await screen.findByRole("button", { name: "서로 바라보기" });
-    expect(poses()).toEqual(changed);
-    expect([leadHands(), partnerHands()]).toEqual(hands);
+    await waitFor(() => {
+      expect(poses()).toEqual(changed);
+      expect([leadHands(), partnerHands()]).toEqual(hands);
+    });
   });
 
   it("서로 등진 구도는 시선을 강제로 돌리거나 취소 이력을 만들지 않는다", async () => {
