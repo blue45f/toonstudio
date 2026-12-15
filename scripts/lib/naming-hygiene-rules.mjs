@@ -119,6 +119,11 @@ const NON_DISPLAY_LABEL_NOISE = /\b(?:unsupported|migrate|migration|format|schem
 const SLUG_ID_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)+$/u;
 const ANDROID_RESOURCE_PARENT_PATTERN = /(?:^|\/)android\/(?:[^/]+\/)*src\/[^/]+\/res$/u;
 const ANDROID_RESOURCE_QUALIFIER_PATTERN = /^(?:anim|animator|color|drawable|font|interpolator|layout|menu|mipmap|raw|transition|values|xml)(?:-[a-z0-9]+)*-v[1-9]\d*$/u;
+const INTRODUCED_VAGUE_IDEA_TOKENS = Object.freeze(new Set(["idea", "ideas", "ideator", "ideation"]));
+const INTRODUCED_MARKETING_HYPE_TOKENS = Object.freeze(new Set([
+  "supergap", "ultragap", "hypercore", "moonshot", "masterpiece",
+  "miracle", "spectacle", "superpowers", "ultramax",
+]));
 
 export class UsageError extends Error {}
 export class BaselineError extends Error {}
@@ -449,6 +454,22 @@ export function checkIntroducedPathHygiene(filePath) {
         file: normalized, scope, segmentPath, category: "history-version", rule: "copy-artifact",
         reason: "편집기 사본·백업 파일명 대신 역할이 분명한 정본 이름을 사용하세요.",
         example: "StrokePanel copy.tsx → StrokePanel.tsx (이전 내용은 Git 이력으로 보존)",
+      });
+    }
+    if (segment !== ".idea" && segTokens.some((tok) => INTRODUCED_VAGUE_IDEA_TOKENS.has(tok))) {
+      hits.push({
+        file: normalized, scope, segmentPath, category: "history-version", rule: "vague-idea",
+        reason: "모호한 명칭(idea/ideas/ideator) 대신 구체적 도메인·역할 이름을 사용하세요.",
+        example: "fresh-ideas-panel.tsx → editorial-remix-panel.tsx",
+      });
+    }
+    const hypeToken = segTokens.find((tok) => INTRODUCED_MARKETING_HYPE_TOKENS.has(tok))
+      ?? (hasPair(segTokens, "grand", "finale") ? "grand-finale" : null);
+    if (hypeToken) {
+      hits.push({
+        file: normalized, scope, segmentPath, category: "history-version", rule: "marketing-hype",
+        reason: `과장·마케팅 수식어(${hypeToken}) 대신 실제 기술·기능 이름을 사용하세요.`,
+        example: "wasm64-supergap-hub → wasm64-runtime-scheduler",
       });
     }
   }

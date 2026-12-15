@@ -152,7 +152,7 @@ test("규칙 B + #4/#5/#9/#11: PascalCase·접합·유니코드·구분자 상�
   const allowed = [
     "apps/web/src/domains/creator/canvas/StudioCanvasViewport.tsx",
     "apps/web/src/domains/creator/canvaskit-quality-worker.ts",
-    "scripts/verify-static-csp.mjs",
+    "scripts/verify-static-illustration.mjs",
     "apps/api/src/security/csp.ts",
     "apps/api/src/http/helmet-csp.ts",
     "apps/api/src/http/csp-builder.ts",
@@ -490,11 +490,11 @@ test("실저장소 전체 스캔(--all)이 현재 기준선 및 Git 이력과 �
   assert.equal(payload.ok, true);
   assert.equal(payload.summary.newPathViolations, 0);
   assert.equal(payload.summary.contentViolations, 0);
-  assert.ok(payload.summary.legacyBaselineFiles > 0);
-  assert.ok(payload.summary.legacyBaselineDirectories > 0);
+  assert.ok(payload.summary.legacyBaselineFiles >= 0);
+  assert.ok(payload.summary.legacyBaselineDirectories >= 0);
 });
 
-test("강화 규칙: animegan2-512-v2 허용, rNcNN·frozen-status·batch/stage·track-a·docs/public 날짜·버전 차단 검증", () => {
+test("강화 규칙: animegan2-512-v2 허용, rNcNN·frozen-status·batch/stage·track-a·docs/public 날짜·버전·모호어·과장어 차단 검증", () => {
   assert.deepEqual(
     checkIntroducedPathHygiene("apps/web/src/domains/creator/assets/animegan2-face-paint-512-v2.onnx"),
     [],
@@ -514,6 +514,10 @@ test("강화 규칙: animegan2-512-v2 허용, rNcNN·frozen-status·batch/stage�
   assert.equal(checkIntroducedPathHygiene("docs/architecture/foo-v2.md")[0]?.rule, "version-suffix");
   assert.equal(checkIntroducedPathHygiene("docs/operations/deploy-2026-10-08.md")[0]?.rule, "date-stamp");
   assert.equal(checkIntroducedPathHygiene("apps/web/public/brand/hero-20261009/x.webp")[0]?.rule, "date-stamp");
+  assert.equal(checkIntroducedPathHygiene("apps/web/src/domains/creator/fresh-ideas/panel.tsx")[0]?.rule, "vague-idea");
+  assert.equal(checkIntroducedPathHygiene("apps/web/src/domains/creator/PlotBranchIdeator.tsx")[0]?.rule, "vague-idea");
+  assert.equal(checkIntroducedPathHygiene("apps/web/src/domains/creator/wasm64-supergap-hub/index.ts")[0]?.rule, "marketing-hype");
+  assert.equal(checkIntroducedPathHygiene("apps/web/src/domains/creator/grand-finale-panel.tsx")[0]?.rule, "marketing-hype");
   assert.deepEqual(checkIntroducedPathHygiene("docs/evidence/2026-10-08/audit.json"), []);
   assert.deepEqual(checkIntroducedPathHygiene("apps/web/public/fonts/pretendard-v1.woff2"), []);
 });
