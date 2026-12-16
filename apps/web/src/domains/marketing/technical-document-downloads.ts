@@ -39,6 +39,10 @@ import {
 } from "../showcase/public/modern-tech-showcase-data";
 import { STUDIO_DEPTH_LINKS, STUDIO_REGIONS, STUDIO_SUPPORT_TILES } from "./studio-tour-content";
 import { WORKFLOW_STAGES } from "./public/workflow-stages";
+import {
+  BG3D_ASSET_INVENTORY,
+  BG3D_ASSET_INVENTORY_EN,
+} from "../../shared/lib/bg3d-asset-inventory-figures";
 
 export type TechnicalDocumentLocale = "ko" | "en";
 
@@ -57,7 +61,7 @@ const BUSINESS_PLAN_FACTS = {
     pricing:
       "요금제(부가세 제외, 과금은 2027년 6월부터): 개인 9,900원/월(20GB), 팀 5석 29,000원/월(80GB), 팀 15석 79,000원/월(250GB), 제작사 990,000원/월(2년차).",
     product:
-      "제품 규모(2026-12-10 현 HEAD 실측, theme-packs.json totals 기준): 테마팩 49종, 배치 가능 배경 에셋 1,929개.",
+      `제품 규모(${BG3D_ASSET_INVENTORY.measuredDate} 현 HEAD 실측, theme-packs.json totals 기준): 테마팩 ${BG3D_ASSET_INVENTORY.themePackCount}종, 배치 가능 배경 에셋 ${BG3D_ASSET_INVENTORY.placeableAssetCount.toLocaleString("ko-KR")}개.`,
     validation:
       "검증 목표(결과가 아님): 작가 5,000명, MAU 20,000명, 작품 1,000편, 구독자 1,000명. 매출 목표: 2년차 3.35억 원, 3년차 12.70억 원, 4년차 28.90억 원.",
     solo: "운영 주체: 1인 예비창업자 김희준 (팀 없음, 사업자 등록 없음).",
@@ -67,7 +71,7 @@ const BUSINESS_PLAN_FACTS = {
     pricing:
       "Pricing (VAT excluded, billing from June 2027): Personal KRW 9,900/month (20GB), Team 5 seats KRW 29,000/month (80GB), Team 15 seats KRW 79,000/month (250GB), Studio KRW 990,000/month (year 2).",
     product:
-      "Product scale (measured on current HEAD 2026-12-10, theme-packs.json totals): 49 theme packs, 1,929 placeable background assets.",
+      `Product scale (measured on current HEAD ${BG3D_ASSET_INVENTORY.measuredDate}, theme-packs.json totals): ${BG3D_ASSET_INVENTORY_EN}.`,
     validation:
       "Validation goals (not results): 5,000 writers, 20,000 MAU, 1,000 works, 1,000 subscribers. Revenue goals: year 2 KRW 335M, year 3 KRW 1.27B, year 4 KRW 2.89B.",
     solo: "Operator: solo pre-founder Kim Heejun (no team, no business registration).",

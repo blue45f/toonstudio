@@ -6,6 +6,11 @@
  * can share one interaction contract without importing React or canvas runtimes.
  */
 
+import {
+  PAGE_REVIEW_STATUS_LABELS,
+  type PageReviewStatus,
+} from "../studio-page-review";
+
 export const STUDIO_PAGE_SEARCH_ELEMENT_LIMIT = 500;
 export const STUDIO_PAGE_SEARCH_CHAR_LIMIT = 24_000;
 export const STUDIO_PAGE_KEYBOARD_PAGE_STEP = 6;
@@ -69,12 +74,20 @@ export interface StudioPageOrganizerEntry<P extends StudioPageOrganizerPageLike>
   readonly reviewStatus: string;
 }
 
-const REVIEW_STATUS_SEARCH_LABELS: Readonly<Record<string, string>> = {
-  draft: "작업 중 draft",
-  "needs-review": "검토 요청 needs review",
-  "changes-requested": "수정 요청 changes requested",
-  approved: "승인 approved",
+/** 검색용 상태 표기: 정본 라벨 + 영어 별칭. 표시 라벨은 studio-page-review가 정본이다. */
+const REVIEW_STATUS_SEARCH_ALIASES: Record<PageReviewStatus, string> = {
+  draft: "draft",
+  "needs-review": "needs review",
+  "changes-requested": "changes requested",
+  approved: "approved",
 };
+
+const REVIEW_STATUS_SEARCH_LABELS: Readonly<Record<string, string>> = Object.fromEntries(
+  Object.entries(PAGE_REVIEW_STATUS_LABELS).map(([status, label]) => [
+    status,
+    `${label} ${REVIEW_STATUS_SEARCH_ALIASES[status as PageReviewStatus]}`,
+  ]),
+);
 
 function normalizedSearchText(value: unknown): string {
   if (typeof value !== "string") return "";

@@ -1,7 +1,11 @@
 import { Lock } from "lucide-react";
 import type { ReactElement } from "react";
 
-import { PAGE_REVIEW_STATUS_LABELS, type PageReviewStatus } from "../studio-page-review";
+import {
+  PAGE_REVIEW_STATUS_LABELS,
+  PAGE_REVIEW_STATUS_TONES,
+  type PageReviewStatus,
+} from "../studio-page-review";
 import {
   STORYBOARD_PRIORITY_LABELS,
   STORYBOARD_READINESS_ISSUE_LABELS,
@@ -11,13 +15,6 @@ import {
 import type { StoryboardGridPage } from "./studio-storyboard-control-room-constants";
 
 import { cn } from "@/shared/lib/utils";
-
-const REVIEW_TONE: Record<PageReviewStatus, string> = {
-  draft: "border-line bg-panel/90 text-fg",
-  "needs-review": "border-cool/40 bg-cool/15 text-cool",
-  "changes-requested": "border-bad/40 bg-bad/15 text-bad",
-  approved: "border-good/40 bg-good/15 text-good",
-};
 
 const PRIORITY_TONE: Record<StoryboardPriority, string> = {
   blocker: "border-bad/40 bg-bad/15 text-bad",
@@ -57,7 +54,7 @@ export function MetricButton({
 
 export function ReviewBadge({ status, locked }: { status: PageReviewStatus; locked: boolean }): ReactElement {
   return (
-    <span className={cn("inline-flex max-w-full items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-semibold", REVIEW_TONE[status])}>
+    <span className={cn("inline-flex max-w-full items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-semibold", PAGE_REVIEW_STATUS_TONES[status])}>
       {locked ? <Lock size={10} aria-hidden /> : null}
       <span className="truncate">{PAGE_REVIEW_STATUS_LABELS[status]}</span>
     </span>

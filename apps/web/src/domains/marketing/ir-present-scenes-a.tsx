@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 
 import { PipelineWidget } from "./ir-present-pipeline-widget";
+import { BG3D_ASSET_INVENTORY } from "../../shared/lib/bg3d-asset-inventory-figures";
 
 export const SCENE_NODES_A: ReactNode[] = [
   /* 01 표지 */
@@ -164,17 +165,17 @@ export const SCENE_NODES_A: ReactNode[] = [
       <div className="stats rv">
         <div className="stat">
           <div className="num">테마</div>
-          <div className="label">bg3d 테마 팩 49개</div>
+          <div className="label">bg3d 테마 팩 {BG3D_ASSET_INVENTORY.themePackCount}개</div>
           <div className="desc">장르·시대·공간에 맞는 3D 배경을 구성하는 도구예요.</div>
         </div>
         <div className="stat">
           <div className="num">3D</div>
-          <div className="label">3D 배경 에셋 1,929개</div>
+          <div className="label">3D 배경 에셋 {BG3D_ASSET_INVENTORY.placeableAssetCount.toLocaleString("ko-KR")}개</div>
           <div className="desc">배경 씬에 소재를 놓고 구도와 원근을 조절해요. 소재마다 이용 조건을 확인합니다.</div>
         </div>
         <div className="stat">
           <div className="num">장면</div>
-          <div className="label">배경 프리셋 0개</div>
+          <div className="label">배경 프리셋 {BG3D_ASSET_INVENTORY.presetCount}개</div>
           <div className="desc">자주 쓰는 배경 구성을 한 번에 불러오는 프리빌트 프리셋이에요. 현재 등록된 프리셋은 없어요.</div>
         </div>
         <div className="stat">
@@ -183,7 +184,7 @@ export const SCENE_NODES_A: ReactNode[] = [
           <div className="desc">선화·채색에 맞는 브러시를 고르고 작업해요. 실험 기능과 기본 작화 도구는 구분합니다.</div>
         </div>
       </div>
-      <p className="stats-note rv">수량은 theme-packs.json 실측 기준(테마 팩 49개 · 배치 가능 3D 배경 에셋 1,929개 · 프리셋 0개, 2026-12-10)입니다. 전체 기능의 안정성과 실제 원고 제작 효과는 별도 검증이 필요해요.</p>
+      <p className="stats-note rv">수량은 theme-packs.json 실측 기준(테마 팩 {BG3D_ASSET_INVENTORY.themePackCount}개 · 배치 가능 3D 배경 에셋 {BG3D_ASSET_INVENTORY.placeableAssetCount.toLocaleString("ko-KR")}개 · 프리셋 {BG3D_ASSET_INVENTORY.presetCount}개, {BG3D_ASSET_INVENTORY.measuredDate})입니다. 전체 기능의 안정성과 실제 원고 제작 효과는 별도 검증이 필요해요.</p>
     </div>
   ),
   /* 06 역할별 UX */

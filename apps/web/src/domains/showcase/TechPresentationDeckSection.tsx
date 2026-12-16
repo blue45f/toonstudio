@@ -1,3 +1,7 @@
+/**
+ * [자료 안내] 탐색용 기술 도감(16슬라이드)이다. 발표본은 엔지니어링 세미나 덱 28장(/about/technology/deck, 30분)과 기술 PPT 덱 10장(/about/technology/deck/ppt, 요약)이다. 이 섹션은 질의응답·탐색용 부록으로 유지한다.
+ */
+
 import {
   ArrowUpRight,
   BookOpen,

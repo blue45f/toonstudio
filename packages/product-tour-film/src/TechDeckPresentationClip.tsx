@@ -1,3 +1,7 @@
+/**
+ * [자료 안내] 기술 PPT 덱 10장의 영상판이다. 슬라이드 제목·순서의 단일 출처는 legal/technology/tech-presentation-deck-data.ts이며, 이 파일에 제목을 복제하지 않는다. 발표 대표본은 /about/technology/deck/ppt.
+ */
+
 import {
   AbsoluteFill,
   interpolate,
