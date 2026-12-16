@@ -63,9 +63,9 @@ describe("장식 배경 클립과 움직임 최소화", () => {
     }
     const links = within(band).getAllByRole("link");
     expect(links.map((link) => link.getAttribute("href"))).toEqual([
+      "/production",
       "/create",
       "/create?intent=my-story",
-      "/production",
       // 시작 카드 아래 고정되는 샘플 회차 3단계 체험 동선.
       "/production/projects/sample-project/overview",
       "/production/projects/sample-project/episodes/episode-12",
