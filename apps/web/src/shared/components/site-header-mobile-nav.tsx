@@ -27,6 +27,9 @@ import {
 } from "./site-header-mobile-tabs";
 import { requestSiteBetaNotice } from "./site-header-beta-notice-store";
 import { resolvePageRoleJourney } from "./workspace/page-role-journey-map";
+import { GestureHint } from "./mobile-panel/GestureHint";
+import { markMobilePanelHintSeen } from "./mobile-panel/mobile-panel-model";
+import { useMobilePanelSwipe } from "./mobile-panel/use-mobile-panel-swipe";
 
 import Link from "@/shared/navigation/router-link";
 import { cx } from "@/shared/lib/cx";
@@ -164,6 +167,15 @@ export function MobileHeaderNavigation({
   const [SiteMenuDestinations, setMenuDestinations] = useState<MenuDestinationsComponent | null>(null);
   const [menuLoadFailed, setMenuLoadFailed] = useState(false);
   const [menuLoadAttempt, setMenuLoadAttempt] = useState(0);
+  /** 아래 탭에서 연 경우만 하단 시트다. 이때만 아래로 밀어 닫는 표준 제스처를 켠다. */
+  const [menuFromBottom, setMenuFromBottom] = useState(false);
+  const menuSwipe = useMobilePanelSwipe({
+    snap: "full",
+    dismissOnly: true,
+    disabled: !menuOpen || !menuFromBottom,
+    onDismiss: closeMenu,
+    onGestureUsed: () => markMobilePanelHintSeen("site-menu"),
+  });
   const pendingMenuSearch = useRef(false);
   useSiteTabInputModality();
   const navigationContext = siteNavigationContextForPath(pathname);
@@ -248,6 +260,7 @@ export function MobileHeaderNavigation({
       setClosing(false);
       openerRef.current = lastPressRef.current.opener;
       overlay.dataset.menuOrigin = lastPressRef.current.fromBottom ? "bottom" : "top";
+      setMenuFromBottom(lastPressRef.current.fromBottom);
       overlay.dataset.menuMotion = siteTabInputIsKeyboard() || prefersReducedMotion() ? "instant" : "animated";
       return undefined;
     }
@@ -376,9 +389,13 @@ export function MobileHeaderNavigation({
             data-journey-stage={currentRole.stageNumber}
             data-accent-tone={currentRole.accentTone}
             className="absolute inset-x-0 z-[110] max-h-[100dvh] overflow-y-auto overscroll-contain"
+            style={menuSwipe.dragging && menuSwipe.dragOffset > 0
+              ? { transform: `translateY(${menuSwipe.dragOffset}px)` }
+              : undefined}
           >
-            <span className="site-menu-sheet-grip" aria-hidden="true" />
-            <div className="site-menu-masthead">
+            <div {...menuSwipe.handlers} className="touch-none">
+              <span className="site-menu-sheet-grip" aria-hidden="true" />
+              <div className="site-menu-masthead">
               <strong>{t("nav.allMenu")}</strong>
               <button
                 type="button"
@@ -388,7 +405,16 @@ export function MobileHeaderNavigation({
               >
                 <X size={22} aria-hidden="true" />
               </button>
+              </div>
             </div>
+            {menuFromBottom ? (
+              <div className="flex justify-center px-4 pb-2">
+                <GestureHint
+                  panelId="site-menu"
+                  label={bi("아래로 밀면 메뉴가 닫혀요", "Swipe down to close the menu")}
+                />
+              </div>
+            ) : null}
 
             <nav aria-label={bi("전체 서비스 메뉴", "All service navigation")} className="site-menu-navigation">
               {SiteMenuDestinations ? <SiteMenuDestinations locale={locale} currentGroupId={currentGroupId}

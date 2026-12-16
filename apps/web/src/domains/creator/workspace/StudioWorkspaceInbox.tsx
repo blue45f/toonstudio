@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { ClipboardCheck, ClipboardList } from "lucide-react";
 import Link from "@/shared/navigation/router-link";
 import { ActionableEmptyState } from "@/shared/components/ActionableEmptyState";
+import { ModuleOnboardingFor } from "@/shared/components/onboarding/ModuleOnboarding";
 import { useSession } from "@/domains/auth/public/session/auth-session-store";
 import { getAuthSessionRevision, getAuthUserId, listeners } from "@/domains/auth/public/session/auth-session-state";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -53,6 +54,7 @@ function InboxForActor({ actor, workId }: { readonly actor: string; readonly wor
   const tasks = snapshot ? studioWorkspaceAssignedTasks(snapshot.document, actor).filter((task) => matches(task.title)) : [];
   const choices = reviews?.ok ? reviews.choices.filter((choice) => matches(`${choice.title} ${choice.artifactTitle}`)) : [];
   return <div className="space-y-5" data-workspace-inbox="true">
+    <ModuleOnboardingFor moduleId="review" />
     <p className="text-sm text-fg-2">{bt("이 작품의 검수와 담당 작업, 인수인계를 함께 확인해요. 열람, 인수, 작업 완료, 승인은 각각 따로 처리해요.", "Review requests, assigned work and handoffs for this work. Viewing, acceptance, completion and approval remain separate.")}</p>
     {expired ? <p role="status" className="text-sm">{bt("권한 확인 시간이 지났어요. 최신 상태를 다시 불러와 주세요.", "The access-check lease has expired. Read the latest state again.")}</p> : null}
     <label className="block text-sm">{bt("검수·담당 작업 찾기", "Find reviews or assigned tasks")}<input type="search" className={`${control} mt-1 w-full`} maxLength={120} value={query} onChange={(event) => setQuery(event.target.value)} /></label>

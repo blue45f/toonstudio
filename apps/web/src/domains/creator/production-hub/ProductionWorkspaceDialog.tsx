@@ -2,6 +2,9 @@ import { productionText, useProductionCopy } from "./production-workboard-copy";
 import * as Dialog from "@radix-ui/react-dialog";
 import { X } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
+import { GestureHint } from "@/shared/components/mobile-panel/GestureHint";
+import { markMobilePanelHintSeen } from "@/shared/components/mobile-panel/mobile-panel-model";
+import { useMobilePanelSwipe } from "@/shared/components/mobile-panel/use-mobile-panel-swipe";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { cn } from "@/shared/lib/utils";
 
@@ -47,6 +50,14 @@ export function ProductionWorkspaceDialog({
     if (dirty) setDiscard(true);
     else onClose();
   };
+  // 작은 화면 서랍은 하단 시트 표준을 따른다: 손잡이를 아래로 밀면 닫기 요청으로 이어진다.
+  const drawerSwipe = useMobilePanelSwipe({
+    snap: "full",
+    dismissOnly: true,
+    disabled: variant !== "drawer" || busy,
+    onDismiss: requestClose,
+    onGestureUsed: () => markMobilePanelHintSeen("production-drawer"),
+  });
   return (
     <Dialog.Root
       open
@@ -74,7 +85,23 @@ export function ProductionWorkspaceDialog({
           onEscapeKeyDown={(event) => {
             if (busy) event.preventDefault();
           }}
+          style={drawerSwipe.dragging && drawerSwipe.dragOffset > 0
+            ? { transform: `translateY(${drawerSwipe.dragOffset}px)` }
+            : undefined}
         >
+          {variant === "drawer" ? (
+            <div className="mb-2 flex flex-col items-center gap-1 lg:hidden">
+              <button
+                type="button"
+                {...drawerSwipe.handlers}
+                aria-label={productionText("아래로 밀어 닫기")}
+                className="flex min-h-11 w-full cursor-grab touch-none select-none items-start justify-center pt-1 active:cursor-grabbing focus-visible:outline-2 focus-visible:outline-accent"
+              >
+                <span aria-hidden="true" className="h-1 w-10 rounded-full bg-line-strong" />
+              </button>
+              <GestureHint panelId="production-drawer" label={productionText("아래로 밀면 닫혀요")} />
+            </div>
+          ) : null}
           <div className="mb-6 flex items-start justify-between gap-4">
             <div className="min-w-0">
               <Dialog.Title className="text-xl font-bold tracking-tight sm:text-2xl">{title}</Dialog.Title>
