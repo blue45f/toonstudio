@@ -221,7 +221,10 @@ export function prepareWorkerBinary(source: WorkerBinarySource, ring: SabByteRin
   const shared = ring?.publish(source);
   if (shared) return shared;
   if (source instanceof Uint8Array) {
-    return { binaryBytes: source.buffer instanceof ArrayBuffer ? source : new Uint8Array(source) };
+    const ownsFullBuffer = source.buffer instanceof ArrayBuffer
+      && source.byteOffset === 0
+      && source.byteLength === source.buffer.byteLength;
+    return { binaryBytes: ownsFullBuffer ? source : new Uint8Array(source) };
   }
   const binaryBytes = new Uint8Array(source.byteLength);
   source.writeInto(binaryBytes);

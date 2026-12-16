@@ -339,4 +339,18 @@ describe("워커 바이너리 대여 계약", () => {
     expect(await next).toBe(4);
     pool.dispose();
   });
+
+  it("부분 ArrayBuffer 뷰를 Transferable 경로로 넘겨도 원본 전체 버퍼는 분리하지 않는다", async () => {
+    const { pool, receive, ack } = setup(false);
+    const backing = new Uint8Array(64).fill(9);
+    const subview = backing.subarray(16, 48).fill(77);
+    const pending = pool.submit({ payload: 1, binaryBytes: subview, fallbackExecute: () => 0 });
+    expect(backing.buffer.byteLength).toBe(64);
+    expect(backing[0]).toBe(9);
+    expect(receive(0).byteLength).toBe(32);
+    expect(receive(0)[0]).toBe(77);
+    ack(0);
+    expect(await pending).toBe(77);
+    pool.dispose();
+  });
 });

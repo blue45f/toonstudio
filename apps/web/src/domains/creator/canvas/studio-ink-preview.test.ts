@@ -10,7 +10,7 @@ function setup() {
   const clearRect = vi.fn();
   const ctx = { setTransform: vi.fn(), clearRect, lineTo, moveTo: vi.fn(), stroke: vi.fn(), beginPath: vi.fn() };
   vi.spyOn(area, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 400, 200));
-  vi.spyOn(canvas, "getContext").mockReturnValue(ctx as unknown as CanvasRenderingContext2D);
+  vi.spyOn(canvas, "getContext").mockImplementation(((id: string) => (id === "2d" ? ctx : null)) as unknown as typeof canvas.getContext);
   const preview = mountInkPreview(area, canvas);
   const getPredictedEvents = vi.fn(() => [
     { pointerId: 2, timeStamp: 101, clientX: 99, clientY: 100 },
