@@ -573,22 +573,20 @@ export function IrPitchPage() {
           </div>
         </div>
         <p className="mt-4 max-w-3xl break-keep text-sm leading-7 text-fg-2">{bi(MARKET_LEAD.ko, MARKET_LEAD.en)}</p>
-        <div className="mt-4 overflow-x-auto rounded-2xl border border-line/70 bg-card/65">
-          <table className="w-full min-w-[28rem] border-collapse text-left text-sm text-fg">
-            <caption className="border-b border-line/70 px-4 py-3 text-left font-bold text-fg">{bi("이름난 전문 드로잉 툴의 원산지", "Origins of the best-known professional drawing tools")}</caption>
-            <thead><tr><th scope="col" className="border-b border-line/70 px-4 py-2.5 font-semibold text-fg">{bi("도구", "Tool")}</th><th scope="col" className="border-b border-line/70 px-4 py-2.5 font-semibold text-fg">{bi("원산지", "Origin")}</th></tr></thead>
-            <tbody>
-              {MARKET_DRAWING_TOOLS.map((tool) => {
-                const copy = bi(tool.ko, tool.en);
-                return (
-                  <tr key={copy.tool} className="border-b border-line/70 last:border-b-0">
-                    <td className="break-keep px-4 py-2.5 font-semibold text-fg">{copy.tool}</td>
-                    <td className="break-keep px-4 py-2.5 text-fg-2">{copy.origin}</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+        <div className="mt-4 rounded-2xl border border-line/70 bg-card/65 p-4">
+          <p className="font-bold text-fg">{bi("이름난 전문 드로잉 툴의 원산지", "Origins of the best-known professional drawing tools")}</p>
+          <ul className="mt-3 flex flex-wrap gap-2">
+            {MARKET_DRAWING_TOOLS.map((tool) => {
+              const copy = bi(tool.ko, tool.en);
+              return (
+                <li key={copy.tool} className="inline-flex items-center gap-2 rounded-full border border-line/70 px-3 py-1.5 text-sm">
+                  <span className="break-keep font-semibold text-fg">{copy.tool}</span>
+                  <span aria-hidden="true" className="size-1.5 rounded-full bg-accent" />
+                  <span className="break-keep text-fg-2">{copy.origin}</span>
+                </li>
+              );
+            })}
+          </ul>
         </div>
         <p className="mt-4 max-w-3xl break-keep text-sm leading-7 text-fg-2">{bi(MARKET_GAP.ko, MARKET_GAP.en)}</p>
         <h3 className="mt-5 font-display text-base font-bold text-fg">{bi("왜 웹툰인가", "Why webtoons")}</h3>
