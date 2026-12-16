@@ -21,7 +21,10 @@ import { fileURLToPath } from "node:url";
 import {
   CLOUDFLARE_LARGE_ASSET_CACHE_CONTROL,
   CLOUDFLARE_R2_LARGE_ASSET_BUCKET,
+  CLOUDFLARE_SEARCH_RANGE_INDEX_PATH_PREFIX,
+  CLOUDFLARE_SEARCH_RANGE_MANIFEST_PATH,
   CLOUDFLARE_STATIC_MAX_FILE_BYTES,
+  CLOUDFLARE_WASM_CAS_PATH_PREFIX,
   cloudflareLargeAssetDescriptor,
   cloudflareR2MediaDescriptor,
 } from "../deploy/cloudflare-static/src/large-static-assets";
@@ -204,7 +207,7 @@ function normalizedRelativePath(root: string, path: string): string {
 
 /**
  * R2가 원본인 파일을 찾는다: 25 MiB를 넘어 명시 등록된 대형 에셋과, R2 미디어 이관 경로의
- * 바이너리 미디어(크기 무관). 등록되지 않은 25 MiB 초과 파일은 배포를 멈춘다.
+ * 바이너리 미디어·검색 색인(크기 무관). 등록되지 않은 25 MiB 초과 파일은 배포를 멈춘다.
  */
 export function discoverR2LargeAssets(
   distDirectory = resolve(process.cwd(), "dist"),
@@ -218,9 +221,9 @@ export function discoverR2LargeAssets(
     const key = normalizedRelativePath(distDirectory, absolutePath);
     const bytes = statSync(absolutePath).size;
     const pathname = `/${key}`;
-    const media = cloudflareR2MediaDescriptor(pathname);
-    if (bytes <= CLOUDFLARE_STATIC_MAX_FILE_BYTES && !media) continue;
+    if (pathname.startsWith(CLOUDFLARE_WASM_CAS_PATH_PREFIX)) continue; // 별도 CAS 동기화 담당
     const descriptor = cloudflareLargeAssetDescriptor(pathname);
+    if (bytes <= CLOUDFLARE_STATIC_MAX_FILE_BYTES && !descriptor?.r2Only && !cloudflareR2MediaDescriptor(pathname)) continue;
     if (!descriptor) {
       throw new Error(`Unreviewed file exceeds the Static Assets limit: ${key}`);
     }
@@ -506,7 +509,14 @@ export async function syncCloudflareR2Assets(
   const assets = discoverR2LargeAssets(distDirectory);
   const totalBytes = assets.reduce((sum, asset) => sum + asset.bytes, 0);
   console.log(`R2 ${mode}: ${assets.length} R2-authority files (${totalBytes} bytes)`);
-  if (mode === "dry-run") return assets;
+  if (mode === "dry-run") {
+    for (const { key, bytes } of assets) {
+      if (`/${key}`.startsWith(CLOUDFLARE_SEARCH_RANGE_INDEX_PATH_PREFIX)) {
+        console.log(`  ${CLOUDFLARE_R2_LARGE_ASSET_BUCKET}/${key} (${bytes} bytes)`);
+      }
+    }
+    return assets;
+  }
 
   if (useLocalOAuth && !isCloudflareAccountId(process.env.CLOUDFLARE_ACCOUNT_ID)) {
     throw new Error("--wrangler-oauth로 동기화할 계정의 CLOUDFLARE_ACCOUNT_ID를 확인해 주세요.");
@@ -551,13 +561,17 @@ export async function syncCloudflareR2Assets(
   );
 
   let done = 0;
-  await runPool(plan.uploads, async (asset) => {
+  const upload = async (asset: R2LargeAssetUpload) => {
     await uploadObject(asset, accountId, token, networkRetryBaseMs);
     done += 1;
     if (done % 250 === 0 || done === plan.uploads.length) {
       console.log(`R2 production: uploaded ${done}/${plan.uploads.length}`);
     }
-  }, uploadConcurrency);
+  };
+  // 병렬 업로드가 모두 성공한 뒤에만 새 바이너리를 가리키는 매니페스트를 공개한다.
+  const manifest = plan.uploads.find((asset) => `/${asset.key}` === CLOUDFLARE_SEARCH_RANGE_MANIFEST_PATH);
+  await runPool(plan.uploads.filter((asset) => asset !== manifest), upload, uploadConcurrency);
+  if (manifest) await upload(manifest);
   console.log(`R2 production: finished in ${((Date.now() - startedAt) / 1_000).toFixed(1)}s`);
   return plan.uploads;
 }

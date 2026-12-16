@@ -362,7 +362,7 @@ jobs:
 
   it("ignores workflow descriptions and preserves current audit/artifact-only jobs", () => {
     const files = { "package.json": readFileSync(new URL("../package.json", import.meta.url), "utf8") };
-    for (const file of ["production-readiness.yml", "api-runtime-release.yml"]) {
+    for (const file of ["operations.yml", "api-container-release.yml"]) {
       files[`.github/workflows/${file}`] = readFileSync(new URL(`../.github/workflows/${file}`, import.meta.url), "utf8");
     }
     files[".github/workflows/prose.yml"] = stringify({

@@ -1,11 +1,15 @@
 import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { gzipSync } from "node:zlib";
 
-import { describe, expect, it } from "vitest";
+import { assert, describe, expect, it } from "vitest";
+
+import { createCatalogRangeSearchClient } from "../apps/web/src/platform/catalog-range-search/catalog-range-index-client";
+import { parseCatalogRangeIndexManifest } from "../apps/web/src/platform/catalog-range-search/catalog-range-index-format";
 
 import { computeCatalogInputsHash, runStaticCatalogBuild } from "./build-static-catalog";
 
@@ -22,9 +26,9 @@ function makeSampleTitle(overrides: Partial<Title> = {}): Title {
     ageRating: "all",
     genres: ["판타지"],
     tags: ["액션"],
-    authors: [{ name: "홍길동", role: "both" }],
+    author: "홍길동",
     synopsis: "테스트용 작품 시놉시스입니다.",
-    cover: "https://example.invalid/cover.webp",
+    cover: ["#112233", "#445566"],
     releaseYear: 2026,
     updateDays: ["월"],
     featured: true,
@@ -33,20 +37,22 @@ function makeSampleTitle(overrides: Partial<Title> = {}): Title {
         platformId: "naver-webtoon",
         url: "https://example.invalid/title-1",
         pricing: "free",
-        freeEpisodes: 5,
       },
     ],
     stats: {
       views: 120_000,
       likes: 4_500,
-      rating: 9.7,
+      ratingAvg: 4.8,
       ratingCount: 320,
       ratingDist: [5, 10, 20, 85, 200],
       bookmarks: 2_100,
-      episodes: 42,
+      rankDelta: 0,
+      trendingScore: 70,
+      completionRate: 80,
+      bingeIndex: 75,
     },
     ...overrides,
-  } as Title;
+  };
 }
 
 function writeCatalogGz(filePath: string, titles: Title[]): void {
@@ -100,6 +106,21 @@ describe("build-static-catalog 입력 해시 스킵 캐시", () => {
       expect(existsSync(path.join(outDir, "catalog/manifest.json"))).toBe(true);
       expect(existsSync(path.join(publicDir, "sitemap.xml"))).toBe(true);
 
+      const rangeFile = path.join(publicDir, "assets/search/catalog-range-manifest.json");
+      const range = parseCatalogRangeIndexManifest(JSON.parse(readFileSync(rangeFile, "utf8")));
+      assert.isNotNull(range);
+      const objectFile = path.join(publicDir, range.objectPath);
+      const bytes = readFileSync(objectFile);
+      const digest = createHash("sha256").update(bytes).digest("hex");
+      expect(range).toMatchObject({
+        docCount: 2, objectBytes: bytes.length, objectPath: `/assets/search/catalog-range-${digest}.bin`,
+      });
+      const client = createCatalogRangeSearchClient({
+        fetchImpl: async (url) => new Response(readFileSync(path.join(publicDir, String(url)))),
+      });
+      const page = await client.search("알파", { page: 1, pageSize: 10 });
+      expect(page?.items.map((row) => row.slug)).toEqual(["alpha"]);
+
       // 2) 동일 입력·동일 날짜 재실행: 캐시 적중으로 즉시 스킵
       const second = await run();
       expect(second.skipped).toBe(true);
@@ -146,6 +167,17 @@ describe("build-static-catalog 입력 해시 스킵 캐시", () => {
       expect(afterInputChange.skipped).toBe(false);
       expect(afterInputChange.titleCount).toBe(3);
       expect(newsCalls).toBe(6);
+      expect(existsSync(objectFile)).toBe(false);
+
+      // 8) 검색 매니페스트 또는 해당 바이너리 누락 시 같은 입력으로도 재생성한다.
+      const updated = parseCatalogRangeIndexManifest(JSON.parse(readFileSync(rangeFile, "utf8")));
+      assert.isNotNull(updated);
+      expect(updated.docCount).toBe(3);
+      for (const file of [rangeFile, path.join(publicDir, updated.objectPath)]) {
+        rmSync(file);
+        expect((await run({ kstDate: "2026-11-23" })).skipped).toBe(false);
+        expect(existsSync(file)).toBe(true);
+      }
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
