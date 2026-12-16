@@ -193,7 +193,7 @@ function isHttpSecurityCsp(segTokens, prevSegTokens) {
 }
 
 const HISTORY_RULES = Object.freeze([
-  { id: "wave", ex: "wave140-tile-budget.ts → tile-streaming-budget.ts", reason: "작업 웨이브(waveN · wavesNtoM · 웨이브N) 식별자는 파일·폴더명에 넣을 수 없습니다.", match: (t) => t.some((x) => /^(?:waves?\d+(?:[a-z]+|\d+)*|웨이브\d*[a-z가-힣0-9]*)$/u.test(x)) || hasPairMatch(t, "wave", /^\d+[a-z]?$/u) || hasPairMatch(t, "waves", /^\d+[a-z]?$/u) || ((t.includes("wave") || t.includes("waves")) && hasCtx(t, WORK_WAVE_CTX)) },
+  { id: "wave", ex: "wave140-tile-budget.ts → tile-streaming-budget.ts", reason: "작업 웨이브(waveN · wavesNtoM · 웨이브N) 식별자는 파일·폴더명에 넣을 수 없습니다.", match: (t) => t.some((x) => /^(?:waves?\d[a-z0-9]*|웨이브[a-z가-힣0-9]*)$/u.test(x)) || hasPairMatch(t, "wave", /^\d+[a-z]?$/u) || hasPairMatch(t, "waves", /^\d+[a-z]?$/u) || ((t.includes("wave") || t.includes("waves")) && hasCtx(t, WORK_WAVE_CTX)) },
   { id: "milestone", ex: "milestone3-report.ts → release-readiness-report.ts", reason: "마일스톤 번호(milestoneN) 이력 명칭은 파일·폴더명에 넣을 수 없습니다.", match: (t) => t.some((x) => /^milestone\d+[a-z]*$/u.test(x)) || hasPairMatch(t, "milestone", /^\d+[a-z]?$/u) },
   { id: "iteration", ex: "iteration4-solver.ts → spline-constraint-solver.ts", reason: "반복 작업 번호(iterationN) 이력 명칭은 파일·폴더명에 넣을 수 없습니다.", match: (t) => t.some((x) => /^iteration\d+[a-z]*$/u.test(x)) || hasPairMatch(t, "iteration", /^\d+[a-z]?$/u) },
   { id: "round", ex: "round2-qa-check.ts → layout-regression-check.ts", reason: "작업 라운드 번호(roundN) 이력 명칭은 파일·폴더명에 넣을 수 없습니다.", match: (t) => t.some((x) => /^round\d+[a-z]*$/u.test(x)) || hasPairMatch(t, "round", /^\d+[a-z]?$/u) },

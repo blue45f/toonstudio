@@ -538,3 +538,15 @@ test("강화 규칙: animegan2-512-v2 허용, rNcNN·frozen-status·batch/stage�
   assert.deepEqual(checkLineHygiene("package.json", 15, '    "verify:studio-brush-quality": "node scripts/verify-studio-brush-quality.mjs",'), []);
   assert.deepEqual(checkLineHygiene("package.json", 16, '    "webgl2-polyfill": "^2.1.0",'), []);
 });
+
+test("wave 규칙 정규식은 긴 반복 입력에서도 역추적 지연 없이 선형 시간에 동작한다", () => {
+  assert.equal(checkPathHygiene("apps/web/src/wave140-tile.ts")[0]?.rule, "wave");
+  assert.equal(checkPathHygiene("apps/web/src/waves1to3-panel.ts")[0]?.rule, "wave");
+  assert.equal(checkPathHygiene("apps/web/src/웨이브3-타일.ts")[0]?.rule, "wave");
+  assert.equal(checkPathHygiene("apps/web/src/웨이브테스트.ts")[0]?.rule, "wave");
+
+  const start = performance.now();
+  assert.deepEqual(checkPathHygiene(`apps/web/src/wave0${"a".repeat(20000)}가.ts`), []);
+  assert.deepEqual(checkPathHygiene(`apps/web/src/wave0${"0".repeat(20000)}가.ts`), []);
+  assert.ok(performance.now() - start < 500, "wave 정규식이 긴 입력에서 500ms 미만으로 끝나야 한다");
+});
