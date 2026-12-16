@@ -5,7 +5,8 @@
  * 기존 검증기를 재사용한다.
  * - 규격: `export-preflight`의 출고 대상 프로필 + 플랫폼 규격 검증기 감사
  * - 스마트폰: 상용 게이트의 안전 분할 좌표와 375px 글자 기준
- * - 출처 표시: PNG 파일 안 표시와 별도 기록 파일 중 어느 경로로 남는지
+ * - 출처 표시: 형식별 파일 안 임베딩 가능 여부와 별도 기록 파일 경로
+ * - 미리보기: 스마트폰·플랫폼 규격·인쇄 페이지 3종 모델
  */
 
 import {
@@ -23,6 +24,20 @@ import {
   computeSafeSliceYs,
   type PreflightBubbleBox,
 } from "./studio-commercial-preflight-gate";
+import {
+  buildExportPlatformPreview,
+  buildExportPrintPreview,
+  type ExportPlatformPreview,
+  type ExportPrintPreview,
+  type ExportPrintPreviewInput,
+} from "./studio-export-preview-model";
+import { PROVENANCE_EMBED_CAPABILITIES } from "./studio-export-provenance-capabilities";
+
+export type {
+  ExportPlatformPreview,
+  ExportPrintPreview,
+  ExportPrintPreviewInput,
+} from "./studio-export-preview-model";
 
 export type ExportPreflightGrade = "pass" | "warn" | "blocked";
 export type ExportPreflightArea = "spec" | "phone" | "provenance";
@@ -52,32 +67,32 @@ export interface ExportPreflightPhoneInput {
   readonly sliceBoundaryYsPx?: readonly number[];
 }
 
-export type ExportProvenanceMethod = "embedded-toggle" | "sidecar-manual" | "missing";
+export type ExportProvenanceMethod = "embedded" | "sidecar-manual" | "missing";
 
 export interface ExportProvenanceRoute {
   readonly format: string;
   readonly method: ExportProvenanceMethod;
   readonly labelKo: string;
+  /** 파일 안에 심을 수 없을 때의 이유. */
+  readonly reasonKo?: string;
 }
 
 /**
- * 형식별 출처 표시 경로. 현재 코드 기준이다.
- * PNG만 파일 안에 표시를 넣는 경로가 있고(내보내기 패널 토글, 기본 켜짐),
- * 나머지는 별도 기록 파일을 직접 받아야 남는다.
+ * 형식별 출처 표시 경로. 임베딩 가능 여부는 임베더의 능력 표가 근거다.
+ * 심을 수 있는 형식은 내보내기 토글이 켜져 있을 때 파일 안에 표시가 들어간다.
  */
-export const EXPORT_PROVENANCE_ROUTES: readonly ExportProvenanceRoute[] = Object.freeze([
-  { format: "png", method: "embedded-toggle", labelKo: "PNG 파일 안 표시" },
-  { format: "jpg", method: "sidecar-manual", labelKo: "JPG는 별도 기록 파일" },
-  { format: "jpeg", method: "sidecar-manual", labelKo: "JPG는 별도 기록 파일" },
-  { format: "webp", method: "sidecar-manual", labelKo: "WebP는 별도 기록 파일" },
-  { format: "gif", method: "sidecar-manual", labelKo: "GIF는 별도 기록 파일" },
-  { format: "pdf", method: "sidecar-manual", labelKo: "PDF는 별도 기록 파일" },
-  { format: "psd", method: "sidecar-manual", labelKo: "PSD는 별도 기록 파일" },
-  { format: "epub", method: "sidecar-manual", labelKo: "EPUB는 별도 기록 파일" },
-  { format: "zip", method: "sidecar-manual", labelKo: "압축 파일은 별도 기록 파일" },
-  { format: "mp4", method: "sidecar-manual", labelKo: "영상은 별도 기록 파일" },
-  { format: "svg", method: "sidecar-manual", labelKo: "SVG는 별도 기록 파일" },
-]);
+export const EXPORT_PROVENANCE_ROUTES: readonly ExportProvenanceRoute[] = Object.freeze(
+  Object.entries(PROVENANCE_EMBED_CAPABILITIES).map(([format, capability]) =>
+    Object.freeze({
+      format,
+      method: capability.supported
+        ? "embedded" as const
+        : "sidecar-manual" as const,
+      labelKo: `${format.toUpperCase()} ${capability.methodKo}`,
+      ...(capability.reasonKo ? { reasonKo: capability.reasonKo } : {}),
+    }),
+  ),
+);
 
 export interface ExportPreflightReportInput {
   readonly target: StudioExportTargetId;
@@ -92,6 +107,8 @@ export interface ExportPreflightReportInput {
   /** 플랫폼 규격 프리셋을 고른 경우에만. */
   readonly platformId?: WebtoonPlatformId;
   readonly phone?: ExportPreflightPhoneInput;
+  /** 인쇄 미리보기 판형. 비우면 첫 판형 프리셋·300dpi로 본다. */
+  readonly print?: ExportPrintPreviewInput;
   readonly provenance: {
     readonly aiGeneratedCount: number;
     readonly disclosurePrepared: boolean;
@@ -126,6 +143,8 @@ export interface ExportPreflightReport {
   readonly totalBytes: number | null;
   readonly bytesEstimated: boolean;
   readonly phonePreview: ExportPreflightPhonePreview;
+  readonly platformPreview: ExportPlatformPreview;
+  readonly printPreview: ExportPrintPreview;
   readonly provenanceMissingFormats: readonly string[];
 }
 
@@ -566,15 +585,15 @@ function provenanceItems(input: ExportPreflightReportInput): {
   for (const format of formats) {
     const route = EXPORT_PROVENANCE_ROUTES.find((entry) => entry.format === format);
     const method = route?.method ?? "missing";
-    if (method === "embedded-toggle" && disclosurePrepared) {
+    if (method === "embedded" && disclosurePrepared) {
       items.push(item(
         `provenance:${format}`,
         "provenance",
         "pass",
         "AI 출처 표시",
-        `${format.toUpperCase()} 파일 안에 표시가 들어가요.`,
+        `${format.toUpperCase()} 파일 안에 표시가 들어가요 (${route?.labelKo ?? "파일 안 표시"}).`,
       ));
-    } else if (method === "embedded-toggle") {
+    } else if (method === "embedded") {
       missingFormats.push(format);
       items.push(item(
         `provenance:${format}`,
@@ -590,7 +609,8 @@ function provenanceItems(input: ExportPreflightReportInput): {
         "provenance",
         "warn",
         "AI 출처 표시",
-        `${format.toUpperCase()} 파일 안에는 표시가 없고 별도 기록 파일로만 남아요.`,
+        `${format.toUpperCase()} 파일 안에는 표시가 없고 별도 기록 파일로만 남아요.`
+          + (route?.reasonKo ? ` ${route.reasonKo}` : ""),
         "기록 파일을 결과물과 함께 보관하세요.",
       ));
     } else {
@@ -600,8 +620,9 @@ function provenanceItems(input: ExportPreflightReportInput): {
         "provenance",
         profile.requireAiDisclosure && !disclosurePrepared ? "blocked" : "warn",
         "AI 출처 표시",
-        `${format.toUpperCase()} 경로에서는 표시가 누락돼요.`,
-        "출처 기록 파일을 함께 받거나 PNG로 내보내세요.",
+        `${format.toUpperCase()} 경로에서는 표시가 누락돼요.`
+          + (route?.reasonKo ? ` ${route.reasonKo}` : ""),
+        "출처 기록 파일을 함께 받으세요.",
       ));
     }
   }
@@ -654,6 +675,20 @@ export function buildExportPreflightReport(
       : null,
     bytesEstimated: estimated,
     phonePreview: phone.preview,
+    platformPreview: buildExportPlatformPreview({
+      target: input.target,
+      format: input.format,
+      widthPx: input.widthPx,
+      segmentHeightsPx: input.segmentHeightsPx,
+      segmentBytes,
+      ...(input.platformId ? { platformId: input.platformId } : {}),
+    }),
+    printPreview: buildExportPrintPreview({
+      widthPx: input.widthPx,
+      heightPx: input.heightPx,
+      cuts: input.phone?.cuts ?? [],
+      ...(input.print ? { print: input.print } : {}),
+    }),
     provenanceMissingFormats: provenance.missingFormats,
   });
 }

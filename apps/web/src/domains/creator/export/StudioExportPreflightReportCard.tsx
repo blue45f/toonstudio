@@ -1,3 +1,6 @@
+import { useState } from "react";
+
+import type { ExportPreviewKind } from "./studio-export-preview-model";
 import type {
   ExportPreflightGrade,
   ExportPreflightItem,
@@ -28,6 +31,167 @@ const AREA_LABEL = {
   provenance: "출처 표시",
 } as const;
 
+
+const PREVIEW_TABS: readonly { kind: ExportPreviewKind; labelKo: string }[] = [
+  { kind: "phone", labelKo: "스마트폰" },
+  { kind: "platform", labelKo: "플랫폼 규격" },
+  { kind: "print", labelKo: "인쇄 페이지" },
+];
+
+function formatBytes(bytes: number | null): string {
+  if (bytes === null) return "용량 모름";
+  if (bytes >= 1024 * 1024) return `${(bytes / 1024 / 1024).toFixed(1)}MB`;
+  if (bytes >= 1024) return `${Math.round(bytes / 1024)}KB`;
+  return `${bytes}B`;
+}
+
+/** 미리보기 3종 — 세로 스크롤 화면, 규격 슬라이스, 인쇄 쪽을 그림으로 보여 준다. */
+function ExportPreviewTabs({ report }: { readonly report: ExportPreflightReport }) {
+  const [kind, setKind] = useState<ExportPreviewKind>("phone");
+  const phone = report.phonePreview;
+  const platform = report.platformPreview;
+  const print = report.printPreview;
+  return (
+    <div className="mt-3 min-w-0">
+      <div role="tablist" aria-label="출고 미리보기" className="flex gap-1">
+        {PREVIEW_TABS.map((tab) => (
+          <button
+            key={tab.kind}
+            type="button"
+            role="tab"
+            aria-selected={kind === tab.kind}
+            data-testid={`studio-export-preview-tab-${tab.kind}`}
+            onClick={() => setKind(tab.kind)}
+            className={`min-h-11 flex-1 rounded-lg border px-2 text-xs font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none ${
+              kind === tab.kind
+                ? "border-accent/60 bg-accent-soft/60 text-accent"
+                : "border-line bg-panel text-fg-2 hover:bg-raised"
+            }`}
+          >
+            {tab.labelKo}
+          </button>
+        ))}
+      </div>
+
+      {kind === "phone" ? (
+        <div data-testid="studio-export-preview-phone" className="mt-2 min-w-0">
+          <p className="text-xs font-semibold text-fg-2">
+            {phone.viewportWidthPx}×{phone.viewportHeightPx} · {phone.screenCount}화면
+            {phone.smallestTextPx !== null ? ` · 가장 작은 글자 ${phone.smallestTextPx}px` : ""}
+          </p>
+          <div aria-hidden="true" className="mt-2 flex gap-1 overflow-hidden">
+            {phone.screens.slice(0, 12).map((screen) => (
+              <span
+                key={screen.index}
+                className="flex h-16 min-w-0 flex-1 flex-col items-center justify-between rounded-md border border-line bg-panel py-1 text-[10px] font-bold text-fg-3"
+              >
+                <span>{screen.index + 1}</span>
+                <span>{screen.cutIds.length > 0 ? `컷 ${screen.cutIds.length}` : ""}</span>
+              </span>
+            ))}
+            {phone.screenCount > 12 ? (
+              <span className="flex h-16 items-center px-1 text-xs font-bold text-fg-3">
+                +{phone.screenCount - 12}
+              </span>
+            ) : null}
+          </div>
+        </div>
+      ) : null}
+
+      {kind === "platform" ? (
+        <div data-testid="studio-export-preview-platform" className="mt-2 min-w-0">
+          <p className="flex flex-wrap items-center gap-x-2 text-xs font-semibold text-fg-2">
+            <span
+              aria-hidden="true"
+              className={`size-2.5 rounded-full ${platform.formatOk && platform.widthOk && platform.overCount === 0 ? "bg-good" : "bg-bad"}`}
+            />
+            규격 폭 {platform.specWidthPx}px
+            {platform.maxSliceHeightPx !== null
+              ? ` · 파일당 최대 ${platform.maxSliceHeightPx.toLocaleString("ko-KR")}px`
+              : ""}
+            {platform.maxFileSizeBytes !== null
+              ? ` · 장당 ${formatBytes(platform.maxFileSizeBytes)}`
+              : ""}
+            {` · ${platform.allowedFormats.join(", ").toUpperCase()}`}
+          </p>
+          <div aria-hidden="true" className="mt-2 flex items-end gap-1 overflow-hidden">
+            {platform.frames.slice(0, 12).map((frame) => (
+              <span
+                key={frame.index}
+                title={`${frame.heightPx}px · ${formatBytes(frame.bytes)}`}
+                className={`flex min-w-0 flex-1 items-end justify-center rounded-t-md border pb-1 text-[10px] font-bold ${
+                  frame.grade === "pass"
+                    ? "border-line bg-panel text-fg-3"
+                    : "border-bad/50 bg-bad/10 text-bad"
+                }`}
+                style={{
+                  height: `${Math.max(
+                    24,
+                    Math.min(72, (frame.heightPx / Math.max(1, platform.maxSliceHeightPx ?? frame.heightPx)) * 72),
+                  )}px`,
+                }}
+              >
+                {frame.index + 1}
+              </span>
+            ))}
+            {platform.frames.length > 12 || platform.framesTruncated ? (
+              <span className="px-1 text-xs font-bold text-fg-3">
+                +{platform.frames.length - Math.min(12, platform.frames.length)}
+                {platform.framesTruncated ? "…" : ""}
+              </span>
+            ) : null}
+          </div>
+        </div>
+      ) : null}
+
+      {kind === "print" ? (
+        <div data-testid="studio-export-preview-print" className="mt-2 min-w-0">
+          <p className="flex flex-wrap items-center gap-x-2 text-xs font-semibold text-fg-2">
+            <span aria-hidden="true" className={`size-2.5 rounded-full ${GRADE_DOT[print.grade]}`} />
+            {print.presetLabel} · 도련 {print.bleedMm}mm · 실효 {print.effectiveDpi}dpi
+            {` · ${print.pageCount}쪽`}
+          </p>
+          <div aria-hidden="true" className="mt-2 flex gap-1 overflow-hidden">
+            {print.pages.slice(0, 8).map((page) => (
+              <span
+                key={page.index}
+                className={`relative h-20 min-w-0 flex-1 rounded-sm border bg-panel ${
+                  page.cutNearEdge ? "border-warn/70" : "border-line"
+                }`}
+              >
+                <span
+                  className="absolute border border-dashed border-bad/50"
+                  style={{
+                    inset: `${print.bleedRatioY * 100}% ${print.bleedRatioX * 100}%`,
+                  }}
+                />
+                <span
+                  className="absolute border border-dotted border-accent/60"
+                  style={{
+                    inset: `${print.safeRatioY * 100}% ${print.safeRatioX * 100}%`,
+                  }}
+                />
+                <span className="absolute inset-x-0 bottom-0.5 text-center text-[10px] font-bold text-fg-3">
+                  {page.index + 1}
+                  {page.cutIds.length > 0 ? ` · 컷 ${page.cutIds.length}` : ""}
+                </span>
+              </span>
+            ))}
+            {print.pageCount > 8 ? (
+              <span className="flex h-20 items-center px-1 text-xs font-bold text-fg-3">
+                +{print.pageCount - 8}
+              </span>
+            ) : null}
+          </div>
+          <p className="mt-1 text-[11px] font-semibold text-fg-3">
+            점선: 재단선 · 안쪽 점선: 안전 여백 {print.safeMarginMm}mm
+          </p>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
 interface StudioExportPreflightReportCardProps {
   readonly report: ExportPreflightReport;
   /** 고칠 행동을 눌렀을 때. 없으면 행동 문장만 보여 준다. */
@@ -43,7 +207,6 @@ export function StudioExportPreflightReportCard({
   onFix,
 }: StudioExportPreflightReportCardProps) {
   const attentionItems = report.items.filter((entry) => entry.grade !== "pass");
-  const shownScreens = report.phonePreview.screens.slice(0, 12);
 
   return (
     <section
@@ -93,27 +256,7 @@ export function StudioExportPreflightReportCard({
         </dl>
       </div>
 
-      {shownScreens.length > 1 ? (
-        <div
-          aria-hidden="true"
-          className="mt-3 flex gap-1"
-          data-testid="studio-export-preflight-screens"
-        >
-          {shownScreens.map((screen) => (
-            <span
-              key={screen.index}
-              className="flex h-10 min-w-0 flex-1 items-end justify-center rounded-md border border-line bg-panel pb-1 text-[10px] font-bold text-fg-3"
-            >
-              {screen.cutIds.length > 0 ? `컷 ${screen.cutIds.length}` : ""}
-            </span>
-          ))}
-          {report.phonePreview.screenCount > shownScreens.length ? (
-            <span className="flex h-10 items-center px-1 text-xs font-bold text-fg-3">
-              +{report.phonePreview.screenCount - shownScreens.length}
-            </span>
-          ) : null}
-        </div>
-      ) : null}
+      <ExportPreviewTabs report={report} />
 
       {attentionItems.length > 0 ? (
         <ul className="mt-3 space-y-2">

@@ -263,6 +263,42 @@ export function getStudioExportC2paRuntimeConfig(): StudioExportC2paRuntimeConfi
   return c2paRuntimeConfig;
 }
 
+
+/**
+ * 출처 표시 토글이 켜져 있으면 형식에 맞는 표준 자리로 표시를 심는다.
+ * 심을 수 없는 형식·실패는 원본을 그대로 돌려준다(내보내기를 깨뜨리지 않는다).
+ */
+export async function embedProvenanceIntoExportBytes(
+  bytes: Uint8Array,
+  format: string,
+): Promise<{ readonly bytes: Uint8Array; readonly embedded: boolean }> {
+  if (!c2paRuntimeConfig.enabled) return { bytes, embedded: false };
+  try {
+    const { embedProvenanceMetadata } = await import(
+      "./studio-export-provenance-embed"
+    );
+    const result = embedProvenanceMetadata(bytes, format, {
+      episodeTitle: c2paRuntimeConfig.episodeTitle,
+      aiContributionSource: c2paRuntimeConfig.aiContributionSource,
+      tdmOptOut: c2paRuntimeConfig.tdmOptOut,
+    });
+    return { bytes: result.bytes, embedded: result.verified };
+  } catch {
+    return { bytes, embedded: false };
+  }
+}
+
+/** Blob에 출처 표시를 심어 돌려준다. 토글이 꺼져 있거나 실패하면 원본 그대로다. */
+export async function blobWithProvenance(blob: Blob, format: string): Promise<Blob> {
+  if (!c2paRuntimeConfig.enabled) return blob;
+  const bytes = new Uint8Array(await blob.arrayBuffer());
+  const embedded = await embedProvenanceIntoExportBytes(bytes, format);
+  if (!embedded.embedded) return blob;
+  const owned = new Uint8Array(embedded.bytes.byteLength);
+  owned.set(embedded.bytes);
+  return new Blob([owned.buffer], { type: blob.type });
+}
+
 export async function canvasToBlob(
   canvas: HTMLCanvasElement,
   type = "image/png",
@@ -335,6 +371,16 @@ export async function canvasToBlob(
       }
     } catch {
       // PNG 권한/C2PA 청크 부착은 보조 메타데이터이므로 원본 PNG 출력을 깨뜨리지 않는다.
+    }
+  }
+  if (c2paRuntimeConfig.enabled && requestedMime !== "image/png") {
+    const format = requestedMime === "image/jpeg" ? "jpg" : "webp";
+    const bytes = new Uint8Array(await taggedBlob.arrayBuffer());
+    const embedded = await embedProvenanceIntoExportBytes(bytes, format);
+    if (embedded.embedded) {
+      const owned = new Uint8Array(embedded.bytes.byteLength);
+      owned.set(embedded.bytes);
+      return new Blob([owned.buffer], { type: requestedMime });
     }
   }
   return taggedBlob;
