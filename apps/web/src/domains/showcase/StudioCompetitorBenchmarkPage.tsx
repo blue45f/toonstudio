@@ -1,3 +1,7 @@
+/**
+ * [자료 안내] 경쟁사 비교 페이지 중 제품 청중 대표본(/compare/studio)이다. 투자 청중 대표는 /about/compare, 기술 청중 대표는 /about/technology/drawing-compare이며, 나머지 비교 표면은 허브에서만 링크한다. 비교 수치는 단일 출처 데이터를 따른다.
+ */
+
 import {
   ArrowRight, CheckCircle2, Contrast, Cpu, Download, ExternalLink, Link2, RefreshCw, ShieldCheck,
 } from "lucide-react";

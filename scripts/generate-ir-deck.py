@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""웹 발표 정본에서 편집 가능한 24장 PPTX와 PDF를 생성한다.
+"""[자료 안내] IR 프레젠테이션 24씬(/ir/present)의 파일 배포판(pptx/pdf) 생성 스크립트다.
+발표 대표본이 바뀌면 이 스크립트로 재생성한다. 옛 수치 토큰 금지 검사를 유지한다.
+
+웹 발표 정본에서 편집 가능한 24장 PPTX와 PDF를 생성한다.
 
 필요 도구: Node/tsx(저장소 의존성), python-pptx, lxml, PyMuPDF, LibreOffice,
 Noto Sans CJK KR 글꼴. --check는 산출물을 바꾸지 않고 정본·산출물 해시를 확인한다.

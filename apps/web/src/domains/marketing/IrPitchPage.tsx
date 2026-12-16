@@ -1,3 +1,4 @@
+/* [자료 안내] IR 덱의 웹 문서판이다. 발표 대표본은 IR 프레젠테이션 24씬(/ir/present)이며, 이 페이지는 발표 후 읽는 문서로 유지한다. 시장·BM·요금제 수치를 바꿀 때는 대표본과 함께 갱신한다. */
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useLocation } from "react-router-dom";
