@@ -5,10 +5,10 @@ import { vi } from "vitest";
 
 import {
   readStudioPageCompositionSource,
-} from "./studio-cuttoon-editor/read-studio-cuttoon-editor-source";
-import { type StudioCommentsPanelProps } from "./StudioCommentsPanel";
+} from "../studio-cuttoon-editor/read-studio-cuttoon-editor-source";
+import { type StudioCommentsPanelProps } from "../StudioCommentsPanel";
 
-import type { StudioCommentActor, StudioCommentThread, StudioCommentsDocument } from "./review/comments";
+import type { StudioCommentActor, StudioCommentThread, StudioCommentsDocument } from "../review/comments";
 
 export const source = readFileSync(resolve("apps/web/src/domains/creator/StudioCommentsPanel.tsx"), "utf8");
 export const studioPageSource = readStudioPageCompositionSource();

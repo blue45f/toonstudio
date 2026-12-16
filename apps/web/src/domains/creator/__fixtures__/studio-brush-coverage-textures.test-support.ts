@@ -4,29 +4,29 @@ import { expect, it } from "vitest";
 import {
   normalizeStudioBrushDynamicsSettings,
   STUDIO_DYNAMIC_BRUSH_DEPOSIT_PIPELINE_CAUSAL_V2,
-} from "./brush/studio-brush-dynamics";
+} from "../brush/studio-brush-dynamics";
 import {
   resolveNormalizedStudioBrushFootprintGrainAlphaMultiplierAt,
-} from "./brush/studio-brush-material-dynamics";
-import { STUDIO_BRUSH_PACK_CATALOG_IDS } from "./brush/studio-brush-pack-id";
-import { materializeStudioBrushPackDynamics } from "./brush/studio-brush-pack-runtime";
+} from "../brush/studio-brush-material-dynamics";
+import { STUDIO_BRUSH_PACK_CATALOG_IDS } from "../brush/studio-brush-pack-id";
+import { materializeStudioBrushPackDynamics } from "../brush/studio-brush-pack-runtime";
 import {
   hydrateStudioBrushR8GrainAsset,
   resetStudioBrushR8GrainRegistry,
   studioBrushR8GrainRegistryStats,
-} from "./brush/studio-brush-r8-grain-runtime";
-import { studioBrushSoftFalloffStampCacheStats } from "./brush/studio-brush-soft-falloff-stamp";
-import { clearStudioBrushTextureStampCache } from "./brush/studio-brush-textured-stamp";
-import { encodeStudioBrushTipAlphaMapBase64 } from "./brush/studio-brush-tip-stamp";
+} from "../brush/studio-brush-r8-grain-runtime";
+import { studioBrushSoftFalloffStampCacheStats } from "../brush/studio-brush-soft-falloff-stamp";
+import { clearStudioBrushTextureStampCache } from "../brush/studio-brush-textured-stamp";
+import { encodeStudioBrushTipAlphaMapBase64 } from "../brush/studio-brush-tip-stamp";
 import {
   planStudioDynamicBrushCoverageMarks,
   renderStudioDynamicBrushCoverage,
   renderStudioDynamicBrushCoverageMark,
   renderStudioDynamicBrushLegacyMarks,
   STUDIO_DYNAMIC_COVERAGE_R8_ALPHA_MAP_BYTE_BUDGET,
-} from "./studio-dynamic-brush-coverage-renderer";
+} from "../studio-dynamic-brush-coverage-renderer";
 
-import type { StudioDynamicBrushDab } from "./brush/studio-brush-dynamics";
+import type { StudioDynamicBrushDab } from "../brush/studio-brush-dynamics";
 
 import {
   RecordingSurface,

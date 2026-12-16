@@ -44,10 +44,10 @@ import {
   surfaceFactory,
   mark,
   dab,
-} from "./studio-brush-coverage.test-fixture";
+} from "./__fixtures__/studio-brush-coverage.test-fixture";
 
-import { registerCoverageTextureTests } from "./studio-brush-coverage-textures.test-support";
-import { registerCoverageStreamingTests } from "./studio-brush-coverage-streaming.test-support";
+import { registerCoverageTextureTests } from "./__fixtures__/studio-brush-coverage-textures.test-support";
+import { registerCoverageStreamingTests } from "./__fixtures__/studio-brush-coverage-streaming.test-support";
 
 describe("studio dynamic brush bounded coverage renderer", () => {
   registerCoverageTextureTests();

@@ -5,8 +5,8 @@ import {
   normalizeStudioBrushDynamicsSettings,
   studioBrushDynamicsSettingsForBrushId,
   STUDIO_DYNAMIC_BRUSH_DEPOSIT_PIPELINE_CAUSAL_V2,
-} from "./brush/studio-brush-dynamics";
-import { resolveStudioDynamicBrushMaterialIdentity } from "./brush/studio-dry-media-dynamic-bridge";
+} from "../brush/studio-brush-dynamics";
+import { resolveStudioDynamicBrushMaterialIdentity } from "../brush/studio-dry-media-dynamic-bridge";
 import {
   clearStudioDynamicCoverageCommittedCache,
   planStudioDynamicBrushCoverageAndLegacyMarks,
@@ -17,7 +17,7 @@ import {
   STUDIO_DYNAMIC_COVERAGE_ACTIVE_BYTE_BUDGET,
   type StudioCoverageSurface,
   type StudioDynamicBrushCoverageMark,
-} from "./studio-dynamic-brush-coverage-renderer";
+} from "../studio-dynamic-brush-coverage-renderer";
 
 import {
   CountingCoverageSurface,

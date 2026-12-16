@@ -4,10 +4,10 @@ import {
   type StudioCoverageSurface,
   type StudioCoverageSurfaceContext,
   type StudioDynamicBrushCoverageMark,
-} from "./studio-dynamic-brush-coverage-renderer";
-import { sha256HexPortable } from "./studio-sha256";
+} from "../studio-dynamic-brush-coverage-renderer";
+import { sha256HexPortable } from "../studio-sha256";
 
-import type { StudioDynamicBrushDab } from "./brush/studio-brush-dynamics";
+import type { StudioDynamicBrushDab } from "../brush/studio-brush-dynamics";
 
 interface RecordedGradient {
   readonly args: readonly number[];

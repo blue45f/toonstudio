@@ -31,7 +31,7 @@ import {
   renderedThread,
   makeDocument,
   makePanelProps,
-} from "./studio-comment-review.test-fixture";
+} from "./__fixtures__/studio-comment-review.test-fixture";
 
 afterEach(cleanup);
 
