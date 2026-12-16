@@ -23,6 +23,99 @@ export interface StudioGenerationCandidateOption {
   readonly id: string;
   readonly label: string;
   readonly detail?: string;
+  /** 해석을 마친 미리보기 이미지 URL. 없으면 카드가 대체 표시를 그린다. */
+  readonly previewUrl?: string | null;
+}
+
+/**
+ * 후보 참조를 미리보기 이미지 URL로 해석한다.
+ *
+ * 우선순위는 호출부가 따로 준 미리보기 URL, 그다음 참조 자체가 이미지
+ * URL인 경우다. `asset-out-1`·`draft-…` 같은 불투명 참조는 URL이 아니므로
+ * null을 돌려주고, 카드는 이미지를 지어내지 않고 대체 표시를 그린다.
+ * 현재 생산자(텍스트 초안 작업, 큐 산출물)는 후보별 미리보기 URL을 주지
+ * 않으므로, 실제 화면에서는 이 해석이 닿는 후보만 이미지가 보인다.
+ *
+ * 허용 범위: 래스터 data URL, blob URL, https URL, 같은 출처 경로.
+ * SVG data URL(활성 문서), http 외부 주소, 그 밖의 스킴은 막는다.
+ */
+const SAFE_PREVIEW_DATA_MIME_TYPES = new Set([
+  "image/png",
+  "image/jpeg",
+  "image/webp",
+  "image/gif",
+  "image/avif",
+]);
+
+export function resolveStudioCandidatePreviewUrl(
+  ref: string,
+  previewUrl?: string | null,
+  currentOrigin: string | null =
+    typeof window === "undefined" ? null : window.location.origin,
+): string | null {
+  for (const value of [previewUrl, ref]) {
+    const resolved = admitStudioCandidatePreviewUrl(value, currentOrigin);
+    if (resolved) return resolved;
+  }
+  return null;
+}
+
+function admitStudioCandidatePreviewUrl(
+  value: string | null | undefined,
+  currentOrigin: string | null,
+): string | null {
+  if (typeof value !== "string") return null;
+  const trimmed = value.trim();
+  if (!trimmed || trimmed !== value) return null;
+  if (trimmed.startsWith("data:")) {
+    const commaIndex = trimmed.indexOf(",");
+    if (commaIndex <= "data:".length || commaIndex > 256) return null;
+    const headerParts = trimmed
+      .slice("data:".length, commaIndex)
+      .split(";")
+      .map((part) => part.trim().toLowerCase());
+    return SAFE_PREVIEW_DATA_MIME_TYPES.has(headerParts[0] ?? "")
+      && headerParts.slice(1).includes("base64")
+      && commaIndex < trimmed.length - 1
+      ? trimmed
+      : null;
+  }
+  if (trimmed.startsWith("/") && !trimmed.startsWith("//")) return trimmed;
+  try {
+    const url = new URL(trimmed);
+    if (url.protocol === "https:") return url.href;
+    if (
+      (url.protocol === "blob:" || url.protocol === "http:")
+      && currentOrigin !== null
+      && url.origin === currentOrigin
+    ) {
+      return url.href;
+    }
+  } catch {
+    // URL이 아닌 불투명 참조는 미리보기 없음으로 둔다.
+  }
+  return null;
+}
+
+/**
+ * 작업 미리보기의 결과 참조 목록을 후보 카드 입력으로 바꾼다.
+ * `previewUrlByRef`는 자산 보관함처럼 참조를 따로 해석하는 호출부용이다.
+ */
+export function studioCandidateOptionsFromOutputRefs(
+  outputRefs: readonly string[],
+  options: {
+    readonly outputPreviewUrls?: readonly (string | null | undefined)[];
+    readonly previewUrlByRef?: Readonly<Record<string, string | null | undefined>>;
+  } = {},
+): readonly StudioGenerationCandidateOption[] {
+  return outputRefs.map((ref, index) => ({
+    id: ref,
+    label: `후보 ${index + 1}`,
+    previewUrl: resolveStudioCandidatePreviewUrl(
+      ref,
+      options.previewUrlByRef?.[ref] ?? options.outputPreviewUrls?.[index],
+    ),
+  }));
 }
 
 export interface StudioCandidateComparisonRow {
@@ -116,13 +209,34 @@ export type StudioGenerationPhase =
   | "failed"
   | "cancelled";
 
-export interface StudioGenerationStatusInput {
+/**
+ * 정산 데이터. 서버 정산·환불 결과에서 온 값만 넣는다.
+ * 현재 웹 클라이언트(서버 텍스트 완료, 3D 작업 조회)는 차감·환불액을
+ * 내려주지 않으므로 실제 화면에서는 비어 있는 경우가 대부분이다.
+ * 값이 없으면 금액 숫자를 표시하지 않는다. 예상 크레딧으로 대신하지 않는다.
+ */
+export interface StudioGenerationSettlement {
+  /** 실제로 차감된 크레딧. 모르면 비워 둔다. */
+  readonly chargedCredits?: number | null;
+  /** 실제로 돌려준 크레딧. 환불이 끝나기 전에는 비워 둔다. */
+  readonly refundedCredits?: number | null;
+}
+
+export interface StudioGenerationStatusInput extends StudioGenerationSettlement {
   readonly status: StudioAiJobStatus;
   readonly progress: number;
   readonly error?: { readonly code: string; readonly message: string } | null;
   readonly estimatedCredits?: number;
-  /** 실제로 차감된 크레딧. 모르면 비워 둔다. 예상값으로 환불액을 단정하지 않는다. */
-  readonly chargedCredits?: number | null;
+}
+
+/** 숫자로 보일 수 있는 환불 금액. 정산 데이터가 없으면 만들지 않는다. */
+export interface StudioGenerationRefundAmount {
+  readonly credits: number;
+  readonly krw: number;
+  /** refunded는 돌려준 금액, pending은 차감액 기준 환불 예정 금액이다. */
+  readonly state: "refunded" | "pending";
+  readonly labelKo: string;
+  readonly amountKo: string;
 }
 
 export interface StudioGenerationStatusView {
@@ -132,8 +246,10 @@ export interface StudioGenerationStatusView {
   /** 진행률을 숫자로 보일 수 있을 때만 채운다. 대기 중에는 null이다. */
   readonly progressPercent: number | null;
   readonly failureReasonKo: string | null;
-  /** 실패 시 자동 환불 안내. 실패가 아니면 null이다. */
+  /** 실패·취소 시 자동 환불 안내. 해당 없으면 null이다. */
   readonly refundNoticeKo: string | null;
+  /** 정산 데이터가 있을 때만 채우는 환불 금액 숫자. 없으면 null이다. */
+  readonly refund: StudioGenerationRefundAmount | null;
   readonly canRetry: boolean;
   readonly canCancel: boolean;
   readonly hintKo: string;
@@ -144,12 +260,43 @@ function clampPercent(progress: number): number {
   return Math.round(Math.max(0, Math.min(1, progress)) * 100);
 }
 
-function refundNotice(input: StudioGenerationStatusInput): string {
-  const charged = input.chargedCredits;
-  if (typeof charged === "number" && charged > 0) {
-    return `차감된 ${formatStudioCredits(charged)}은 자동 환불돼요.`;
+function positiveCredits(value: number | null | undefined): number | null {
+  return typeof value === "number" && Number.isFinite(value) && value > 0 ? value : null;
+}
+
+function refundAmount(input: StudioGenerationStatusInput): StudioGenerationRefundAmount | null {
+  const refunded = positiveCredits(input.refundedCredits);
+  if (refunded !== null) {
+    return {
+      credits: refunded,
+      krw: Math.round(refunded * STUDIO_CREDIT_KRW),
+      state: "refunded",
+      labelKo: "환불",
+      amountKo: formatStudioCredits(refunded),
+    };
   }
-  if (charged === 0) return "차감된 크레딧이 없어요.";
+  const charged = positiveCredits(input.chargedCredits);
+  if (charged !== null) {
+    return {
+      credits: charged,
+      krw: Math.round(charged * STUDIO_CREDIT_KRW),
+      state: "pending",
+      labelKo: "환불 예정",
+      amountKo: formatStudioCredits(charged),
+    };
+  }
+  return null;
+}
+
+function refundNotice(input: StudioGenerationStatusInput): string {
+  const refund = refundAmount(input);
+  if (refund?.state === "refunded") return `${refund.amountKo}을 돌려줬어요.`;
+  if (refund?.state === "pending") {
+    return `차감된 ${refund.amountKo}은 자동 환불돼요.`;
+  }
+  if (input.chargedCredits === 0 || input.refundedCredits === 0) {
+    return "차감된 크레딧이 없어요.";
+  }
   if ((input.estimatedCredits ?? 0) > 0) {
     return "차감된 크레딧이 있으면 자동 환불돼요.";
   }
@@ -162,6 +309,7 @@ export function buildStudioGenerationStatusView(
   const base = {
     failureReasonKo: null,
     refundNoticeKo: null,
+    refund: null,
     canRetry: false,
     canCancel: false,
   } as const;
@@ -188,12 +336,25 @@ export function buildStudioGenerationStatusView(
         progressPercent: null,
         failureReasonKo: input.error ? `${input.error.message} (${input.error.code})` : "이유를 확인하지 못했어요.",
         refundNoticeKo: refundNotice(input),
+        refund: refundAmount(input),
         canRetry: true,
         canCancel: true,
         hintKo: "결과는 원고에 적용되지 않았어요. 다시 생성하면 새 작업으로 시작해요.",
       };
-    case "cancelled":
-      return { ...base, phase: "cancelled", labelKo: "취소됨", tone: "muted", progressPercent: null, hintKo: "취소한 작업은 원고에 적용되지 않았어요." };
+    case "cancelled": {
+      // 취소는 환불 대상이 아닐 수 있다. 실제로 돌려준 금액이 있을 때만 보인다.
+      const refunded = positiveCredits(input.refundedCredits);
+      return {
+        ...base,
+        phase: "cancelled",
+        labelKo: "취소됨",
+        tone: "muted",
+        progressPercent: null,
+        refundNoticeKo: refunded === null ? null : refundNotice(input),
+        refund: refunded === null ? null : refundAmount(input),
+        hintKo: "취소한 작업은 원고에 적용되지 않았어요.",
+      };
+    }
   }
 }
 

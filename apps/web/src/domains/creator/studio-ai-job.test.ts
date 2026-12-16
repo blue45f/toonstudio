@@ -225,6 +225,70 @@ describe("Studio non-destructive AI job lifecycle", () => {
     });
   });
 
+  it("후보 미리보기 URL과 정산 결과를 작업에 남긴다", () => {
+    let job = transitionStudioAiJob(createJob(), {
+      type: "request-confirmation",
+      at: "2026-09-11T00:00:01.000Z",
+    });
+    job = transitionStudioAiJob(job, {
+      type: "confirm",
+      accepted: true,
+      at: "2026-09-11T00:00:02.000Z",
+    });
+    job = transitionStudioAiJob(job, { type: "start", at: "2026-09-11T00:00:03.000Z" });
+    const preview = transitionStudioAiJob(job, {
+      type: "preview",
+      at: "2026-09-11T00:00:04.000Z",
+      preview: {
+        previewId: "preview-1",
+        outputRefs: ["result:image-1", "result:image-2"],
+        outputPreviewUrls: ["https://cdn.example/image-1.png", null],
+        estimatedCreditsUsed: 3,
+        warnings: [],
+      },
+    });
+    expect(preview.preview?.outputPreviewUrls).toEqual([
+      "https://cdn.example/image-1.png",
+      null,
+    ]);
+    expect(() =>
+      transitionStudioAiJob(job, {
+        type: "preview",
+        at: "2026-09-11T00:00:04.000Z",
+        preview: {
+          previewId: "preview-2",
+          outputRefs: ["result:image-1"],
+          outputPreviewUrls: ["https://cdn.example/a.png", "https://cdn.example/b.png"],
+          estimatedCreditsUsed: 3,
+          warnings: [],
+        },
+      }),
+    ).toThrow(/align/u);
+
+    const failed = transitionStudioAiJob(job, {
+      type: "fail",
+      code: "provider-timeout",
+      message: "공급자 응답 시간이 초과되었습니다.",
+      at: "2026-09-11T00:00:05.000Z",
+      settlement: { chargedCredits: 12, refundedCredits: 12 },
+    });
+    expect(failed.settlement).toEqual({ chargedCredits: 12, refundedCredits: 12 });
+    const retried = transitionStudioAiJob(failed, {
+      type: "retry",
+      at: "2026-09-11T00:00:06.000Z",
+    });
+    expect(retried.settlement).toBeUndefined();
+    expect(() =>
+      transitionStudioAiJob(job, {
+        type: "fail",
+        code: "provider-timeout",
+        message: "공급자 응답 시간이 초과되었습니다.",
+        at: "2026-09-11T00:00:05.000Z",
+        settlement: { refundedCredits: -1 },
+      }),
+    ).toThrow(/non-negative/u);
+  });
+
   it("distinguishes local and external processing", () => {
     const local = createStudioAiJob({
       id: "local-job",

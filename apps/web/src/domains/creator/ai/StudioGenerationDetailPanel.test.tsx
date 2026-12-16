@@ -69,6 +69,34 @@ describe("StudioGenerationDetailPanel", () => {
     expect(onRegenerate).toHaveBeenCalledTimes(1);
   });
 
+  it("후보 실제 이미지를 보이고 로딩·실패·없음을 구분한다", () => {
+    render(
+      <StudioGenerationDetailPanel
+        candidates={[
+          { id: "out-1", label: "후보 1", previewUrl: "https://cdn.example/out-1.png" },
+          { id: "out-2", label: "후보 2", previewUrl: "https://cdn.example/out-2.png" },
+          { id: "asset-out-3", label: "후보 3" },
+        ]}
+        decisions={{}}
+        onDecision={vi.fn()}
+        trustItems={buildStudioGenerationTrustSurface({ privacy: "local" })}
+      />,
+    );
+
+    const first = screen.getByRole("img", { name: "후보 1 미리보기" });
+    expect(first.getAttribute("src")).toBe("https://cdn.example/out-1.png");
+    expect(screen.getByTestId("studio-generation-candidate-preview-loading-out-1")).toBeTruthy();
+    fireEvent.load(first);
+    expect(screen.queryByTestId("studio-generation-candidate-preview-loading-out-1")).toBeNull();
+
+    fireEvent.error(screen.getByRole("img", { name: "후보 2 미리보기" }));
+    expect(screen.getByTestId("studio-generation-candidate-preview-error-out-2")).toBeTruthy();
+    expect(screen.getByText("미리보기를 불러오지 못했어요")).toBeTruthy();
+
+    expect(screen.getByTestId("studio-generation-candidate-preview-empty-asset-out-3")).toBeTruthy();
+    expect(screen.getByText("미리보기 없음")).toBeTruthy();
+  });
+
   it("안전·신뢰 안내 세 가지를 함께 보인다", () => {
     render(<Harness onApproveAdopted={vi.fn()} onRegenerate={vi.fn()} />);
     const strip = screen.getByTestId("studio-generation-trust-strip");

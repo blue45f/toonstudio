@@ -9,6 +9,7 @@ import {
   Layers,
   Play,
   RefreshCw,
+  RotateCcw,
   ShieldCheck,
   Compass,
   X,
@@ -28,7 +29,9 @@ import {
   buildStudioGenerationStatusView,
   buildStudioGenerationTrustSurface,
   formatStudioCredits,
+  studioCandidateOptionsFromOutputRefs,
   type StudioCandidateDecisionMap,
+  type StudioGenerationSettlement,
 } from "./generation-detail-model";
 import {
   appendAdoptionApprovalRecord,
@@ -50,6 +53,16 @@ import { cn } from "@/shared/lib/utils";
 
 export interface StudioAiJobQueuePanelProps {
   readonly jobs: readonly StudioAiJob[];
+  /**
+   * 불투명 결과 참조를 미리보기 이미지 URL로 해석한 값. 작업 미리보기의
+   * outputPreviewUrls보다 먼저 쓴다. 없으면 참조 자체가 URL일 때만 보인다.
+   */
+  readonly previewUrlByOutputRef?: Readonly<Record<string, string | null | undefined>>;
+  /**
+   * 작업별 정산 데이터. 작업에 든 settlement보다 먼저 쓴다.
+   * 정산 데이터가 없으면 환불 금액 숫자를 표시하지 않는다.
+   */
+  readonly settlementByJobId?: Readonly<Record<string, StudioGenerationSettlement | undefined>>;
   readonly loading?: boolean;
   readonly errorMessage?: string | null;
   readonly onRetryLoad?: () => void;
@@ -150,6 +163,8 @@ function StatusIcon({ status }: { readonly status: StudioAiJobStatus }) {
  */
 export function StudioAiJobQueuePanel({
   jobs,
+  previewUrlByOutputRef,
+  settlementByJobId,
   loading = false,
   errorMessage = null,
   onRetryLoad,
@@ -286,21 +301,26 @@ export function StudioAiJobQueuePanel({
         <ul className="mt-2 divide-y divide-line/60" aria-live="polite">
           {jobs.map((job) => {
             const stateInfo = studioAiJobUserState(job);
+            const settlement = settlementByJobId?.[job.id] ?? job.settlement;
             const statusView = buildStudioGenerationStatusView({
               status: job.status,
               progress: job.progress,
               error: job.error ?? null,
               estimatedCredits: job.estimatedCredits,
+              chargedCredits: settlement?.chargedCredits,
+              refundedCredits: settlement?.refundedCredits,
             });
             const percent = statusView.progressPercent ?? 0;
             const canApply = canApplyStudioAiJob(job);
             const canCancel = statusView.canCancel;
             const canRetry = statusView.canRetry;
-            const candidates = (job.preview?.outputRefs ?? []).map((ref, idx) => ({
-              id: ref,
-              label: `후보 ${idx + 1}`,
-              detail: ref,
-            }));
+            const candidates = studioCandidateOptionsFromOutputRefs(
+              job.preview?.outputRefs ?? [],
+              {
+                outputPreviewUrls: job.preview?.outputPreviewUrls,
+                previewUrlByRef: previewUrlByOutputRef,
+              },
+            );
             const comparison = buildStudioCandidateComparison(
               candidates,
               decisionsByJob[job.id] ?? {},
@@ -481,8 +501,24 @@ export function StudioAiJobQueuePanel({
 
                 {job.status === "failed" && (
                   <p className="text-xs leading-relaxed text-fg-2 [word-break:keep-all]">
-                    실패한 작업의 결과는 원고에 적용되지 않았어요. 다시 생성하면 새 작업으로 시작해요.{" "}
-                    {statusView.refundNoticeKo}
+                    실패한 작업의 결과는 원고에 적용되지 않았어요.
+                    {!statusView.refund && statusView.refundNoticeKo
+                      ? ` ${statusView.refundNoticeKo}`
+                      : null}
+                  </p>
+                )}
+
+                {statusView.refund && (
+                  <p
+                    data-testid={`studio-ai-job-refund-${job.id}`}
+                    data-refund-state={statusView.refund.state}
+                    className="inline-flex min-h-11 w-fit items-center gap-2 rounded-lg bg-raised px-3 text-xs font-semibold text-fg"
+                  >
+                    <RotateCcw size={14} className="shrink-0 text-accent" aria-hidden="true" />
+                    {statusView.refund.labelKo}
+                    <span className="font-display text-base font-semibold tnum">
+                      {statusView.refund.amountKo}
+                    </span>
                   </p>
                 )}
 
