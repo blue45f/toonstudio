@@ -9,6 +9,14 @@ import { storyImageText as t } from "./story-image-copy";
 
 export { runStoryImagePool } from "./story-image-pool";
 
+export const STORY_IMAGE_BATCH_LIMIT = 24;
+
+export function storyEmptyCutsForBatch(cuts: PlotrDocumentState["cuts"], ids?: readonly string[]) {
+  const selected = ids === undefined ? null : new Set(ids);
+  return cuts.filter((cut) => !cut.generatedImage && (selected === null || selected.has(cut.id)))
+    .slice(0, STORY_IMAGE_BATCH_LIMIT);
+}
+
 export type StoryImageJobState = "queued" | "running" | "completed" | "failed" | "cancelled";
 export interface StoryImageJobStatus {
   readonly id: string;
@@ -17,6 +25,7 @@ export interface StoryImageJobStatus {
   readonly state: StoryImageJobState;
   readonly error?: string;
   readonly options?: StoryCutImageOptions;
+  readonly emptyOnly?: true;
 }
 export interface StoryImageGenerationStatus {
   readonly phase: "idle" | "assets" | "cuts" | "done" | "cancelled";
@@ -68,7 +77,7 @@ export function useStoryImageGeneration({ document, onChange, readOnly = false, 
   useEffect(() => { if (active.current && active.current.projectId !== document.projectId) cancel(); }, [document.projectId, cancel]);
   useEffect(() => { if (readOnly) cancel(); }, [readOnly, cancel]);
 
-  const run = useCallback(async (targets: readonly { id: string; kind: "asset" | "cut"; options?: StoryCutImageOptions }[], batch: boolean) => {
+  const run = useCallback(async (targets: readonly Pick<StoryImageJobStatus, "id" | "kind" | "options" | "emptyOnly">[]) => {
     if (active.current || latest.current.readOnly || !mounted.current) return;
     const initial = readDocument(); const engine = latest.current.generator;
     const configurationKey = engine.configurationKey();
@@ -84,7 +93,11 @@ export function useStoryImageGeneration({ document, onChange, readOnly = false, 
         throw new Error(t("화풍·출력 형식이 바뀌어 이전 입력의 결과를 적용하지 않았어요. 변경한 입력으로 다시 실행해 주세요.", "Style or output format changed. The old result was not applied. Run again with the updated inputs."));
       }
     };
-    const cutTargets = targets.filter((target) => target.kind === "cut").filter((target) => !batch || !initial.cuts.find((cut) => cut.id === target.id)?.generatedImage);
+    const cutTargets = targets.filter((target) => {
+      if (target.kind !== "cut") return false;
+      const cut = initial.cuts.find((entry) => entry.id === target.id);
+      return !target.emptyOnly || (cut !== undefined && !cut.generatedImage);
+    });
     const explicitAssetIds = new Set(targets.filter((target) => target.kind === "asset").map((target) => target.id));
     const assetIds = new Set(explicitAssetIds);
     for (const target of cutTargets) for (const id of initial.cuts.find((cut) => cut.id === target.id)?.referencedAssetIds ?? []) {
@@ -151,9 +164,12 @@ export function useStoryImageGeneration({ document, onChange, readOnly = false, 
       active.current = null; if (mounted.current) setBusy(false);
     } }
   }, [publish, readDocument]);
-  const generateAll = useCallback(() => run(readDocument().cuts.filter((cut) => !cut.generatedImage).slice(0, 24).map((cut) => ({ kind: "cut", id: cut.id })), true), [run, readDocument]);
-  const generateCut = useCallback((id: string, options: StoryCutImageOptions = {}) => run([{ kind: "cut", id, options }], false), [run]);
-  const generateAsset = useCallback((id: string) => run([{ kind: "asset", id }], false), [run]);
-  const retryFailed = useCallback(() => run(statusRef.current.jobs.filter((job) => job.state === "failed").map(({ id, kind, options }) => ({ id, kind, ...(options ? { options } : {}) })), false), [run]);
-  return { status, busy, generateAll, generateCut, generateAsset, retryFailed, cancel };
+  const generateEmptyCuts = useCallback((ids?: readonly string[]) => run(
+    storyEmptyCutsForBatch(readDocument().cuts, ids).map((cut) => ({ kind: "cut", id: cut.id, emptyOnly: true })),
+  ), [run, readDocument]);
+  const generateAll = useCallback(() => generateEmptyCuts(), [generateEmptyCuts]);
+  const generateCut = useCallback((id: string, options: StoryCutImageOptions = {}) => run([{ kind: "cut", id, options }]), [run]);
+  const generateAsset = useCallback((id: string) => run([{ kind: "asset", id }]), [run]);
+  const retryFailed = useCallback(() => run(statusRef.current.jobs.filter((job) => job.state === "failed").map(({ id, kind, options, emptyOnly }) => ({ id, kind, ...(options ? { options } : {}), ...(emptyOnly ? { emptyOnly } : {}) }))), [run]);
+  return { status, busy, generateAll, generateEmptyCuts, generateCut, generateAsset, retryFailed, cancel };
 }

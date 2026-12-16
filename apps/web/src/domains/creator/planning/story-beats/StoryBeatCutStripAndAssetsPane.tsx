@@ -44,7 +44,7 @@ import { PlotrConsistencyAssetStrip } from "./StoryBeatConsistencyAssetStrip";
 import { PlotrTensionAndStylePanel } from "./StoryBeatTensionAndStylePanel";
 import { PlotrVisualCutPreviewCard } from "./StoryBeatVisualCutPreviewCard";
 import { StoryThreeDBlockingStrip } from "./StoryThreeDBlockingStrip";
-import { useStoryImageGeneration } from "./use-story-image-generation";
+import { storyEmptyCutsForBatch, useStoryImageGeneration } from "./use-story-image-generation";
 import { StoryImageGenerationStatus } from "./StoryImageGenerationStatus";
 import { StoryStyleReferencePanel } from "./StoryStyleReferencePanel";
 import { StoryColorControls } from "./StoryColorControls";
@@ -214,7 +214,8 @@ function ProjectCutStripAndAssetsPane({
   const handleStyleOnlyRestyle = () => {
     if (primaryCut?.generatedImage && !images.busy) void images.generateCut(primaryCut.id, { mode: "restyle" });
   };
-  const emptyCutCount = document.cuts.filter((cut) => !cut.generatedImage).length;
+  const emptyCutCount = storyEmptyCutsForBatch(document.cuts).length;
+  const selectedEmptyCutCount = storyEmptyCutsForBatch(document.cuts, validSelectedIds).length;
   const activeRefCount = selectedAssetIds.length;
 
   return (
@@ -238,18 +239,35 @@ function ProjectCutStripAndAssetsPane({
         aria-label="컷 일괄 작업 도구"
         className="flex flex-wrap items-center gap-2 rounded-xl border border-line bg-panel p-3"
       >
+        {document.cuts.length > 0 ? (
+          <div className="flex w-full min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-fg-2">
+            <span className="font-semibold text-fg">생성에 쓸 화풍</span>
+            <span className="min-w-0 break-words">{document.artStyle.labelKo}</span>
+            <span>· 화풍 참조 {document.artStyle.referenceImages?.length ?? 0}장</span>
+          </div>
+        ) : null}
         <button
           type="button"
           data-testid="plotr-batch-assemble-btn"
           onClick={() => { void images.generateAll(); }}
-          disabled={document.cuts.length === 0 || images.busy || emptyCutCount === 0}
+          disabled={readOnly || images.busy || emptyCutCount === 0}
           title={document.cuts.length === 0 ? "먼저 대본을 컷으로 나눠 주세요" : undefined}
           className={`${BTN} border-accent bg-accent text-on-accent disabled:opacity-40`}
         >
           <Play className="size-3.5" aria-hidden="true" />
           <span className="tabular-nums">빈 컷 이미지 생성 ({emptyCutCount}컷)</span>
         </button>
-
+        {validSelectedIds.length > 0 ? (
+          <button
+            type="button"
+            onClick={() => { void images.generateEmptyCuts(validSelectedIds); }}
+            disabled={readOnly || images.busy || selectedEmptyCutCount === 0}
+            className={`${BTN} border-line bg-card text-fg hover:bg-raised disabled:opacity-40`}
+          >
+            <Play className="size-3.5" aria-hidden="true" />
+            선택한 빈 컷만 생성 ({selectedEmptyCutCount}컷)
+          </button>
+        ) : null}
 
         <button
           type="button"

@@ -188,6 +188,22 @@ describe("PlotrStoryAtelierWorkbench — 실마운트 · 초보자 플로우 · 
     expect(savedPlan?.turningPoints.length).toBeGreaterThanOrEqual(4);
   });
 
+  it("간편 화면에서 장면 지도를 바로 열고 선택한 탭에 초점을 둔다", async () => {
+    render(
+      <MemoryRouter>
+        <PlotrStoryAtelierWorkbench projectId="scene-map-direct-entry" />
+      </MemoryRouter>,
+    );
+    await waitFor(() => expect(screen.getByTestId("story-save-state").getAttribute("data-state")).toBe("saved"));
+    expect(screen.queryByRole("tab", { name: "장면 지도 · 마인드맵" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "장면 지도 열기" }));
+    const tab = screen.getByRole("tab", { name: "장면 지도 · 마인드맵" });
+    expect(tab.getAttribute("aria-selected")).toBe("true");
+    expect(document.activeElement).toBe(tab);
+    await act(async () => { await vi.dynamicImportSettled(); });
+    expect(await screen.findByTestId("mindmap-pan-stage")).toBeTruthy();
+  });
+
   it("재마운트 시 작업본이 복원되고, 전문가 모드에서 연속 대본·스냅샷 Diff·폐기 설정 경고가 실시간 동작한다", async () => {
     const projectId = "proj-plotr-persist";
     const { unmount } = render(

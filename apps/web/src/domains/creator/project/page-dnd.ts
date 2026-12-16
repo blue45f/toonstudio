@@ -55,6 +55,8 @@ export interface StudioPageDnd {
   itemProps: (index: number, axis?: StudioPageDndAxis) => StudioPageDndItemProps;
   /** index 카드에 그릴 삽입선. */
   indicatorFor: (index: number) => "before" | "after" | null;
+  /** 드래그 없이 같은 페이지 순서 변경 명령을 실행한다. */
+  moveAdjacent?: (index: number, offset: -1 | 1) => boolean;
 }
 
 const PAGE_DND_MIME = "application/x-toonstudio-studio-page";
@@ -118,5 +120,12 @@ export function useStudioPageDnd(
     dropSlot,
     itemProps,
     indicatorFor: (index: number) => dropIndicatorFor(index, count, dragIndex, dropSlot),
+    moveAdjacent: (index, offset) => {
+      const destination = index + offset;
+      if (dragIndex !== null || !Number.isInteger(index) || index < 0 || index >= count
+        || destination < 0 || destination >= count) return false;
+      onReorder(index, destination);
+      return true;
+    },
   };
 }

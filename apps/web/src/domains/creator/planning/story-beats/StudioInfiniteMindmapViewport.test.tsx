@@ -93,11 +93,14 @@ describe("무한 팬/줌 마인드맵 공간 스토리보드", () => {
     fireEvent.click(screen.getByText(firstNode.titleKo));
     fireEvent.click(screen.getByRole("button", { name: `“${firstNode.titleKo}”에서 콘티 만들기` }));
 
+    expect(onCompile).not.toHaveBeenCalled();
+    expect(screen.getByTestId("mindmap-compiled-preview").textContent).toContain(firstNode.titleKo);
+    fireEvent.click(screen.getByRole("button", { name: "이 초안을 대본·콘티에 적용" }));
     expect(onCompile).toHaveBeenCalledTimes(1);
     const compiled = onCompile.mock.calls[0]![0];
     expect(compiled.cutCount).toBeGreaterThanOrEqual(1);
     expect(compiled.compiledScript).toContain(firstNode.titleKo);
-    expect(screen.getByTestId("mindmap-compiled-preview").textContent).toContain(`대본 미리보기 · ${compiled.cutCount}컷`);
+    expect(screen.queryByTestId("mindmap-compiled-preview")).toBeNull();
     expect(screen.getByText(`장면 카드 ${compiled.cutCount}개로 대본과 콘티 초안을 만들었어요.`)).toBeTruthy();
 
     const pureCompiled = compileSpatialMindmapBranchToConti({
@@ -106,5 +109,20 @@ describe("무한 팬/줌 마인드맵 공간 스토리보드", () => {
       selectedNodeId: firstNode.id,
     });
     expect(pureCompiled.includedNodeIds).toContain(firstNode.id);
+  });
+  it("미리보기 이후 선택이 달라지면 이전 초안을 적용할 수 없다", () => {
+    const doc = createSeededSpatialDoc();
+    const onCompile = vi.fn();
+    render(<PlotrSpatialBoardView document={doc} onChange={vi.fn()} onCompileBranchToConti={onCompile} />);
+    const [firstNode, secondNode] = doc.nodes.filter((node) => node.boardId === doc.rootBoardId);
+    if (!firstNode || !secondNode) throw new Error("장면 카드가 두 개 필요합니다");
+
+    fireEvent.click(screen.getByText(firstNode.titleKo));
+    fireEvent.click(screen.getByRole("button", { name: `“${firstNode.titleKo}”에서 콘티 만들기` }));
+    fireEvent.click(screen.getByText(secondNode.titleKo));
+
+    expect(screen.queryByRole("button", { name: "이 초안을 대본·콘티에 적용" })).toBeNull();
+    expect(screen.getByText(/보드나 선택한 카드가 바뀌었어요/)).toBeTruthy();
+    expect(onCompile).not.toHaveBeenCalled();
   });
 });

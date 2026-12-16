@@ -3,7 +3,7 @@ import { act, cleanup, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as Y from "yjs";
 
-import { createVirtualSpaceYjsDoc, encodeYjsUpdateBase64, useVirtualSpaceYjsDoc } from "./studio-virtual-space-yjs-doc";
+import { createVirtualSpaceYjsDoc, decodeYjsUpdateBase64, encodeYjsUpdateBase64, useVirtualSpaceYjsDoc } from "./studio-virtual-space-yjs-doc";
 
 const scopeId = "project-a:room-a";
 const soloKey = `toonstudio:virtual-space-yjs-solo:v1:${scopeId}`;
@@ -402,4 +402,11 @@ describe("가상 공간 멀티피어(DirectPort) 및 멀티탭(BroadcastChannel)
     act(() => { result.current.removeBulletin(bulId!); });
     expect(result.current.state.bulletins).toEqual([]);
   });
+});
+
+it("브라우저 Base64로 바이너리를 왕복하고 손상된 입력을 거부한다", () => {
+  const bytes = new Uint8Array([0, 127, 128, 254, 255]);
+  expect(encodeYjsUpdateBase64(bytes)).toBe("AH+A/v8=");
+  expect(decodeYjsUpdateBase64("AH+A/v8=")).toEqual(bytes);
+  expect(decodeYjsUpdateBase64("!not base64!")).toBeNull();
 });

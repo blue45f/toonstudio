@@ -6,7 +6,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { STUDIO_CREATION_MODE_EVENT } from "../workspace/creation-mode";
 import { withCutPose } from "../studio-cut-pose";
-import type { StudioPageDnd } from "../project/page-dnd";
+import { reorderPages } from "../workspace/pages";
+import { useStudioPageDnd, type StudioPageDnd } from "../project/page-dnd";
 import { StudioStoryboardGridPanel, type StoryboardGridPage } from "../planning/StudioStoryboardGridPanel";
 import { storyboardTeamReviewInUse } from "./studio-storyboard-team-review";
 
@@ -57,6 +58,38 @@ function cardTexts(text: string): HTMLElement[] {
 }
 
 describe("StudioStoryboardGridPanel sequence grid", () => {
+  it("moves the whole page via native buttons, retains focus, and blocks filtered moves", () => {
+    const first = page("page-1", "도입");
+    const second = page("page-2", "전개");
+    const onReorder = vi.fn();
+    function Harness() {
+      const [pages, setPages] = useState([first, second]);
+      const dnd = useStudioPageDnd(pages.length, (from, to) => {
+        onReorder(from, to);
+        setPages((current) => reorderPages(current, from, to));
+      });
+      return (
+        <StudioStoryboardGridPanel
+          open pages={pages} currentPageId={first.id} dnd={dnd}
+          onClose={vi.fn()} onSelectPage={vi.fn()} onAddPage={vi.fn()}
+          onDuplicatePage={vi.fn()} onDeletePage={vi.fn()} canDelete
+        />
+      );
+    }
+    render(<Harness />);
+    const move = screen.getByRole("button", { name: /전개 앞으로 이동/ });
+    move.focus();
+    fireEvent.click(move);
+    expect(onReorder).toHaveBeenCalledWith(1, 0);
+    expect(document.activeElement).toBe(move);
+    expect(move.getAttribute("aria-disabled")).toBe("true");
+    expect(screen.getByText(/전개: 1번째로 이동/)).toBeTruthy();
+    fireEvent.click(move);
+    expect(onReorder).toHaveBeenCalledTimes(1);
+    fireEvent.change(screen.getByRole("textbox", { name: "스토리보드 검색" }), { target: { value: "전개" } });
+    expect(screen.queryByRole("button", { name: /앞으로 이동|뒤로 이동/ })).toBeNull();
+  });
+
   it("offers the next page right after the last card", () => {
     const onAddPage = renderPanel();
     const addTile = screen.getByRole("button", { name: "새 페이지 추가" });
