@@ -9,6 +9,24 @@
  */
 
 import { acquireStudioGpuDevice } from "./studio-gpu-fabric";
+import {
+  STUDIO_TILEDOC_COMPOSITE_SHADER,
+  STUDIO_TILEDOC_PRESENTATION_SHADER,
+} from "./studio-tiledoc-webgpu-composite-shaders";
+import {
+  createConfiguredSurfaceState,
+  createScratchBufferSlot,
+  ensureCanvasContextConfigured,
+  recordConfiguredSurfaceState,
+  releaseScratchBufferSlot,
+  resetConfiguredSurfaceState,
+  StudioWebGpuPresentationBundleCache,
+  writeGrowableGpuScratchBuffer,
+  type StudioWebGpuBufferUploadResult,
+  type StudioWebGpuConfiguredSurfaceState,
+  type StudioWebGpuPresentationBundleDraw,
+  type StudioWebGpuScratchBufferSlot,
+} from "./studio-webgpu-presentation-cache";
 
 import type { StudioGpuDeviceLease } from "./studio-gpu-fabric";
 import type {
@@ -77,181 +95,6 @@ const BLEND_MODE_CODES = new Map<StudioTileDocWebGpuBlendMode, number>([
   ["exclusion", 9],
   ["hard-light", 10],
 ]);
-
-const COMPOSITE_SHADER = /* wgsl */ `
-struct VertexOutput {
-  @builtin(position) position: vec4f,
-  @location(0) uv: vec2f,
-};
-
-struct CompositeParameters {
-  opacity: f32,
-  blend_mode: u32,
-  _padding: vec2u,
-};
-
-@group(0) @binding(0) var previous_texture: texture_2d<f32>;
-@group(0) @binding(1) var source_texture: texture_2d<f32>;
-@group(0) @binding(2) var<uniform> parameters: CompositeParameters;
-
-@vertex
-fn vs_main(@builtin(vertex_index) vertex_index: u32) -> VertexOutput {
-  let positions = array<vec2f, 3>(
-    vec2f(-1.0, -1.0),
-    vec2f(3.0, -1.0),
-    vec2f(-1.0, 3.0),
-  );
-  let position = positions[vertex_index];
-  var output: VertexOutput;
-  output.position = vec4f(position, 0.0, 1.0);
-  output.uv = vec2f((position.x + 1.0) * 0.5, (1.0 - position.y) * 0.5);
-  return output;
-}
-
-fn load_clamped(texture: texture_2d<f32>, uv: vec2f) -> vec4f {
-  let dimensions = textureDimensions(texture);
-  let maximum = vec2i(dimensions) - vec2i(1);
-  let coordinate = clamp(vec2i(uv * vec2f(dimensions)), vec2i(0), maximum);
-  return textureLoad(texture, coordinate, 0);
-}
-
-fn blend_color(backdrop: vec3f, source: vec3f, mode: u32) -> vec3f {
-  switch mode {
-    case 1u: {
-      return backdrop * source;
-    }
-    case 2u: {
-      return 1.0 - (1.0 - backdrop) * (1.0 - source);
-    }
-    case 3u: {
-      let low = 2.0 * backdrop * source;
-      let high = 1.0 - 2.0 * (1.0 - backdrop) * (1.0 - source);
-      return select(low, high, backdrop >= vec3f(0.5));
-    }
-    case 4u: {
-      return min(backdrop, source);
-    }
-    case 5u: {
-      return max(backdrop, source);
-    }
-    case 6u: {
-      return min(backdrop + source, vec3f(1.0));
-    }
-    case 7u: {
-      return max(backdrop - source, vec3f(0.0));
-    }
-    case 8u: {
-      return abs(backdrop - source);
-    }
-    case 9u: {
-      return backdrop + source - 2.0 * backdrop * source;
-    }
-    case 10u: {
-      let low = 2.0 * backdrop * source;
-      let high = 1.0 - 2.0 * (1.0 - backdrop) * (1.0 - source);
-      return select(low, high, source >= vec3f(0.5));
-    }
-    default: {
-      return source;
-    }
-  }
-}
-
-@fragment
-fn fs_main(input: VertexOutput) -> @location(0) vec4f {
-  let previous = load_clamped(previous_texture, input.uv);
-  let sampled_source = load_clamped(source_texture, input.uv);
-  let backdrop_alpha = clamp(previous.a, 0.0, 1.0);
-  let source_alpha = clamp(sampled_source.a * parameters.opacity, 0.0, 1.0);
-  let backdrop_straight = select(
-    vec3f(0.0),
-    previous.rgb / max(backdrop_alpha, 0.000001),
-    backdrop_alpha > 0.0,
-  );
-  let source_straight = sampled_source.rgb;
-  let blended = blend_color(backdrop_straight, source_straight, parameters.blend_mode);
-  let output_alpha = source_alpha + backdrop_alpha * (1.0 - source_alpha);
-  let output_rgb =
-    previous.rgb * (1.0 - source_alpha)
-    + source_alpha * (
-      source_straight * (1.0 - backdrop_alpha)
-      + blended * backdrop_alpha
-    );
-  return vec4f(output_rgb, output_alpha);
-}
-`;
-
-const PRESENTATION_SHADER = /* wgsl */ `
-struct VertexOutput {
-  @builtin(position) position: vec4f,
-  @location(0) uv: vec2f,
-};
-
-@group(0) @binding(0) var tile_texture: texture_2d<f32>;
-
-@vertex
-fn vs_main(
-  @location(0) position: vec2f,
-  @location(1) uv: vec2f,
-) -> VertexOutput {
-  var output: VertexOutput;
-  output.position = vec4f(position, 0.0, 1.0);
-  output.uv = uv;
-  return output;
-}
-
-fn load_clamped(texture: texture_2d<f32>, coordinate: vec2i) -> vec4f {
-  let dimensions = textureDimensions(texture);
-  let maximum = vec2i(dimensions) - vec2i(1);
-  return textureLoad(texture, clamp(coordinate, vec2i(0), maximum), 0);
-}
-
-fn sample_bilinear(texture: texture_2d<f32>, uv: vec2f) -> vec4f {
-  let dimensions = vec2f(textureDimensions(texture));
-  let coordinate = uv * dimensions - vec2f(0.5);
-  let base = vec2i(floor(coordinate));
-  let fraction = fract(coordinate);
-  let top_left = load_clamped(texture, base);
-  let top_right = load_clamped(texture, base + vec2i(1, 0));
-  let bottom_left = load_clamped(texture, base + vec2i(0, 1));
-  let bottom_right = load_clamped(texture, base + vec2i(1, 1));
-  return mix(
-    mix(top_left, top_right, fraction.x),
-    mix(bottom_left, bottom_right, fraction.x),
-    fraction.y,
-  );
-}
-
-fn linear_to_srgb_channel(value: f32) -> f32 {
-  let safe = max(value, 0.0);
-  return select(
-    1.055 * pow(safe, 1.0 / 2.4) - 0.055,
-    12.92 * safe,
-    safe <= 0.0031308,
-  );
-}
-
-fn linear_to_srgb(value: vec3f) -> vec3f {
-  return vec3f(
-    linear_to_srgb_channel(value.r),
-    linear_to_srgb_channel(value.g),
-    linear_to_srgb_channel(value.b),
-  );
-}
-
-@fragment
-fn fs_main(input: VertexOutput) -> @location(0) vec4f {
-  let linear_premultiplied = sample_bilinear(tile_texture, input.uv);
-  let alpha = clamp(linear_premultiplied.a, 0.0, 1.0);
-  let straight_linear = select(
-    vec3f(0.0),
-    linear_premultiplied.rgb / max(alpha, 0.000001),
-    alpha > 0.0,
-  );
-  let encoded = linear_to_srgb(straight_linear);
-  return vec4f(encoded * alpha, alpha);
-}
-`;
 
 export interface StudioTileDocWebGpuCompositeConsumerOptions {
   readonly canvas: HTMLCanvasElement;
@@ -367,6 +210,14 @@ interface RetainedTile {
   finalTextureIndex: 0 | 1;
   contentKey: string | null;
   lastUsed: number;
+  readonly cachedViews: [
+    { texture: GPUTexture; view: GPUTextureView } | null,
+    { texture: GPUTexture; view: GPUTextureView } | null,
+  ];
+  readonly cachedPresentationBindGroups: [
+    { texture: GPUTexture; bindGroup: GPUBindGroup } | null,
+    { texture: GPUTexture; bindGroup: GPUBindGroup } | null,
+  ];
 }
 
 interface UploadPoolTexture {
@@ -849,11 +700,16 @@ export class StudioTileDocWebGpuCompositeConsumer implements StudioTileDocWebGpu
   private readonly retainedTiles = new Map<string, RetainedTile>();
   private readonly uploadPool: UploadPoolTexture[] = [];
   private readonly sourceCache = new Map<string, SourceCacheTexture>();
+  private readonly configuredSurface: StudioWebGpuConfiguredSurfaceState = createConfiguredSurfaceState();
+  private readonly uniformBufferSlot: StudioWebGpuScratchBufferSlot = createScratchBufferSlot();
+  private readonly vertexBufferSlot: StudioWebGpuScratchBufferSlot = createScratchBufferSlot();
+  private readonly presentationBundleCache = new StudioWebGpuPresentationBundleCache();
 
   private state: GpuState | null = null;
   private initialization: Promise<GpuState | null> | null = null;
   private contract: DocumentContract | null = null;
   private uploadScratch: Uint8Array | null = null;
+  private uniformScratchBytes: Uint8Array | null = null;
   private retainedBytes = 0;
   private uploadPoolBytes = 0;
   private activeUploadBytes = 0;
@@ -1014,6 +870,7 @@ export class StudioTileDocWebGpuCompositeConsumer implements StudioTileDocWebGpu
   public invalidate(): void {
     this.releaseRetainedTiles();
     this.releaseSourceCache();
+    this.presentationBundleCache.clear();
     this.contract = null;
   }
 
@@ -1023,6 +880,7 @@ export class StudioTileDocWebGpuCompositeConsumer implements StudioTileDocWebGpu
     this.releaseRetainedTiles();
     this.releaseUploadPool();
     this.releaseSourceCache();
+    this.resetGpuCaches();
     this.uploadScratch = null;
     const state = this.state;
     this.state = null;
@@ -1183,11 +1041,11 @@ export class StudioTileDocWebGpuCompositeConsumer implements StudioTileDocWebGpu
       });
       const compositeModule = device.createShaderModule({
         label: "Studio tiledoc linear composite shader",
-        code: COMPOSITE_SHADER,
+        code: STUDIO_TILEDOC_COMPOSITE_SHADER,
       });
       const presentationModule = device.createShaderModule({
         label: "Studio tiledoc presentation shader",
-        code: PRESENTATION_SHADER,
+        code: STUDIO_TILEDOC_PRESENTATION_SHADER,
       });
       const compositePipeline = device.createRenderPipeline({
         label: "Studio tiledoc rgba16float composite pipeline",
@@ -1234,6 +1092,14 @@ export class StudioTileDocWebGpuCompositeConsumer implements StudioTileDocWebGpu
         alphaMode: "premultiplied",
         colorSpace: "srgb",
       });
+      recordConfiguredSurfaceState(
+        this.configuredSurface,
+        context,
+        device,
+        canvasFormat,
+        this.canvas.width,
+        this.canvas.height
+      );
       const state: GpuState = {
         generation,
         device,
@@ -1274,10 +1140,19 @@ export class StudioTileDocWebGpuCompositeConsumer implements StudioTileDocWebGpu
     this.releaseRetainedTiles();
     this.releaseUploadPool();
     this.releaseSourceCache();
+    this.resetGpuCaches();
     this.uploadScratch = null;
     safeUnconfigure(state.context);
     state.lease?.release();
     this.onDeviceLost?.(info);
+  }
+
+  private resetGpuCaches(): void {
+    resetConfiguredSurfaceState(this.configuredSurface);
+    releaseScratchBufferSlot(this.uniformBufferSlot);
+    releaseScratchBufferSlot(this.vertexBufferSlot);
+    this.presentationBundleCache.clear();
+    this.uniformScratchBytes = null;
   }
 
   private async executePlan(
@@ -1348,37 +1223,43 @@ export class StudioTileDocWebGpuCompositeConsumer implements StudioTileDocWebGpu
       MIN_DYNAMIC_UNIFORM_ALIGNMENT,
       Number(state.device.limits.minUniformBufferOffsetAlignment ?? 0)
     );
-    let uniformBuffer: GPUBuffer | null = null;
-    let vertexBuffer: GPUBuffer | null = null;
+    let uniformUpload: StudioWebGpuBufferUploadResult | null = null;
+    let vertexUpload: StudioWebGpuBufferUploadResult | null = null;
     try {
-      uniformBuffer = this.createCompositeParameterBuffer(
+      uniformUpload = this.createCompositeParameterBuffer(
         executionPlan,
         state.device,
         uniformAlignment
       );
-      vertexBuffer = this.createPresentationVertexBuffer(plan, state.device);
+      vertexUpload = this.createPresentationVertexBuffer(plan, state.device);
     } catch {
-      safeDestroyBuffer(uniformBuffer);
-      safeDestroyBuffer(vertexBuffer);
+      if (uniformUpload && !uniformUpload.pooled) safeDestroyBuffer(uniformUpload.buffer);
+      if (vertexUpload && !vertexUpload.pooled) safeDestroyBuffer(vertexUpload.buffer);
       this.releaseActiveUploads(uploads, state);
       return { status: "rejected", reason: "buffer-allocation-failed" };
     }
-    if ((executionPlan.stackEntryCount > 0 && !uniformBuffer) || (
-      plan.presentationVertices.byteLength > 0 && !vertexBuffer
+    if ((executionPlan.stackEntryCount > 0 && !uniformUpload) || (
+      plan.presentationVertices.byteLength > 0 && !vertexUpload
     )) {
-      safeDestroyBuffer(uniformBuffer);
-      safeDestroyBuffer(vertexBuffer);
+      if (uniformUpload && !uniformUpload.pooled) safeDestroyBuffer(uniformUpload.buffer);
+      if (vertexUpload && !vertexUpload.pooled) safeDestroyBuffer(vertexUpload.buffer);
       this.releaseActiveUploads(uploads, state);
       return { status: "rejected", reason: "buffer-allocation-failed" };
     }
 
     try {
-      state.context.configure({
-        device: state.device,
-        format: state.canvasFormat,
-        alphaMode: "premultiplied",
-        colorSpace: "srgb",
-      });
+      ensureCanvasContextConfigured(
+        this.configuredSurface,
+        state.context,
+        {
+          device: state.device,
+          format: state.canvasFormat,
+          alphaMode: "premultiplied",
+          colorSpace: "srgb",
+        },
+        this.canvas.width,
+        this.canvas.height
+      );
       const encoder = state.device.createCommandEncoder({
         label: `Studio tiledoc frame ${frame.requestSequence}`,
       });
@@ -1386,11 +1267,11 @@ export class StudioTileDocWebGpuCompositeConsumer implements StudioTileDocWebGpu
         executionPlan,
         state,
         uploads,
-        uniformBuffer,
+        uniformUpload?.buffer ?? null,
         uniformAlignment,
         encoder
       );
-      this.encodePresentation(plan, state, vertexBuffer, encoder);
+      this.encodePresentation(plan, state, vertexUpload?.buffer ?? null, encoder);
       if (signal.aborted) return { status: "rejected", reason: "aborted" };
       if (typeof state.device.queue.onSubmittedWorkDone !== "function") {
         return { status: "rejected", reason: "queue-fence-unavailable" };
@@ -1417,8 +1298,8 @@ export class StudioTileDocWebGpuCompositeConsumer implements StudioTileDocWebGpu
     } catch {
       return abortReason(signal);
     } finally {
-      safeDestroyBuffer(uniformBuffer);
-      safeDestroyBuffer(vertexBuffer);
+      if (uniformUpload && !uniformUpload.pooled) safeDestroyBuffer(uniformUpload.buffer);
+      if (vertexUpload && !vertexUpload.pooled) safeDestroyBuffer(vertexUpload.buffer);
       this.releaseActiveUploads(uploads, state);
     }
   }
@@ -1480,6 +1361,8 @@ export class StudioTileDocWebGpuCompositeConsumer implements StudioTileDocWebGpu
         finalTextureIndex: 0,
         contentKey: null,
         lastUsed: ++this.sequence,
+        cachedViews: [null, null],
+        cachedPresentationBindGroups: [null, null],
       };
       this.retainedTiles.set(tileId, created);
       this.retainedBytes += textureBytes;
@@ -1719,44 +1602,72 @@ export class StudioTileDocWebGpuCompositeConsumer implements StudioTileDocWebGpu
     plan: StudioTileDocWebGpuCompositePlan,
     device: GPUDevice,
     alignment: number
-  ): GPUBuffer | null {
+  ): StudioWebGpuBufferUploadResult | null {
     if (plan.stackEntryCount === 0) return null;
     const size = plan.stackEntryCount * alignment;
     if (!Number.isSafeInteger(size) || size <= 0) return null;
-    const buffer = device.createBuffer({
-      label: `Studio tiledoc composite parameters ${plan.frame.requestSequence}`,
-      size,
-      usage: GPU_BUFFER_UNIFORM,
-      mappedAtCreation: true,
-    });
-    const values = new DataView(buffer.getMappedRange());
+    if (!this.uniformScratchBytes || this.uniformScratchBytes.byteLength < size) {
+      this.uniformScratchBytes = new Uint8Array(size);
+    }
+    const scratch = this.uniformScratchBytes.subarray(0, size);
+    const values = new DataView(scratch.buffer, scratch.byteOffset, size);
     let index = 0;
     for (const tile of plan.frame.dirtyTiles) {
       for (const source of tile.stack) {
         const offset = index * alignment;
         values.setFloat32(offset, source.opacity, true);
         values.setUint32(offset + 4, blendModeCode(source.blendMode)!, true);
+        values.setUint32(offset + 8, 0, true);
+        values.setUint32(offset + 12, 0, true);
         index += 1;
       }
     }
-    buffer.unmap();
-    return buffer;
+    return writeGrowableGpuScratchBuffer(this.uniformBufferSlot, device, {
+      label: "Studio tiledoc composite parameters",
+      baseUsage: GPU_BUFFER_UNIFORM,
+      minBytes: alignment,
+      data: scratch,
+      byteLength: size,
+    });
   }
 
   private createPresentationVertexBuffer(
     plan: StudioTileDocWebGpuCompositePlan,
     device: GPUDevice
-  ): GPUBuffer | null {
+  ): StudioWebGpuBufferUploadResult | null {
     if (plan.presentationVertices.byteLength === 0) return null;
-    const buffer = device.createBuffer({
-      label: `Studio tiledoc presentation vertices ${plan.frame.requestSequence}`,
-      size: plan.presentationVertices.byteLength,
-      usage: GPU_BUFFER_VERTEX,
-      mappedAtCreation: true,
+    return writeGrowableGpuScratchBuffer(this.vertexBufferSlot, device, {
+      label: "Studio tiledoc presentation vertices",
+      baseUsage: GPU_BUFFER_VERTEX,
+      minBytes: 256 * PRESENTATION_VERTEX_FLOATS * Float32Array.BYTES_PER_ELEMENT,
+      data: plan.presentationVertices,
     });
-    new Float32Array(buffer.getMappedRange()).set(plan.presentationVertices);
-    buffer.unmap();
-    return buffer;
+  }
+
+  private retainedTileView(retained: RetainedTile, index: 0 | 1): GPUTextureView {
+    const texture = retained.textures[index];
+    const cached = retained.cachedViews[index];
+    if (cached && cached.texture === texture) return cached.view;
+    const view = texture.createView();
+    retained.cachedViews[index] = { texture, view };
+    return view;
+  }
+
+  private retainedPresentationBindGroup(
+    state: GpuState,
+    retained: RetainedTile
+  ): GPUBindGroup {
+    const index = retained.finalTextureIndex;
+    const texture = retained.textures[index];
+    const cached = retained.cachedPresentationBindGroups[index];
+    if (cached && cached.texture === texture) return cached.bindGroup;
+    const bindGroup = state.device.createBindGroup({
+      label: `Studio tiledoc presentation ${retained.id}`,
+      layout: state.presentationBindGroupLayout,
+      entries: [{ binding: 0, resource: this.retainedTileView(retained, index) }],
+    });
+    retained.cachedPresentationBindGroups[index] = { texture, bindGroup };
+    return bindGroup;
   }
 
   private encodeDirtyComposites(
@@ -1774,7 +1685,7 @@ export class StudioTileDocWebGpuCompositeConsumer implements StudioTileDocWebGpu
       const clearPass = encoder.beginRenderPass({
         label: `Studio tiledoc clear ${tile.id}`,
         colorAttachments: [{
-          view: retained.textures[0].createView(),
+          view: this.retainedTileView(retained, 0),
           clearValue: { r: 0, g: 0, b: 0, a: 0 },
           loadOp: "clear",
           storeOp: "store",
@@ -1790,7 +1701,7 @@ export class StudioTileDocWebGpuCompositeConsumer implements StudioTileDocWebGpu
           label: `Studio tiledoc composite ${tile.id}/${source.layerId}`,
           layout: state.compositeBindGroupLayout,
           entries: [
-            { binding: 0, resource: retained.textures[previousIndex].createView() },
+            { binding: 0, resource: this.retainedTileView(retained, previousIndex) },
             { binding: 1, resource: upload.pooled.texture.createView() },
             {
               binding: 2,
@@ -1805,7 +1716,7 @@ export class StudioTileDocWebGpuCompositeConsumer implements StudioTileDocWebGpu
         const pass = encoder.beginRenderPass({
           label: `Studio tiledoc blend ${tile.id}/${source.layerId}`,
           colorAttachments: [{
-            view: retained.textures[targetIndex].createView(),
+            view: this.retainedTileView(retained, targetIndex),
             clearValue: { r: 0, g: 0, b: 0, a: 0 },
             loadOp: "clear",
             storeOp: "store",
@@ -1838,22 +1749,27 @@ export class StudioTileDocWebGpuCompositeConsumer implements StudioTileDocWebGpu
         storeOp: "store",
       }],
     });
-    pass.setPipeline(state.presentationPipeline);
-    if (vertexBuffer) pass.setVertexBuffer(0, vertexBuffer);
+    const draws: StudioWebGpuPresentationBundleDraw[] = [];
     for (const draw of plan.presentationDraws) {
       const retained = this.retainedTiles.get(draw.tileId)!;
       retained.lastUsed = ++this.sequence;
-      const bindGroup = state.device.createBindGroup({
-        label: `Studio tiledoc presentation ${draw.tileId}`,
-        layout: state.presentationBindGroupLayout,
-        entries: [{
-          binding: 0,
-          resource: retained.textures[retained.finalTextureIndex].createView(),
-        }],
+      draws.push({
+        bindGroup: this.retainedPresentationBindGroup(state, retained),
+        texture: retained.textures[retained.finalTextureIndex],
+        firstVertex: draw.firstVertex,
+        vertexCount: draw.vertexCount,
+        textureIndex: retained.finalTextureIndex,
       });
-      pass.setBindGroup(0, bindGroup);
-      pass.draw(draw.vertexCount, 1, draw.firstVertex, 0);
     }
+    this.presentationBundleCache.encodePass({
+      pass,
+      device: state.device,
+      pipeline: state.presentationPipeline,
+      format: state.canvasFormat,
+      vertexBuffer,
+      draws,
+      bundleLabel: "Studio tiledoc presentation bundle",
+    });
     pass.end();
   }
 

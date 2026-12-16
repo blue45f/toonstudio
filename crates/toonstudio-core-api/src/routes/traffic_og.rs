@@ -17,18 +17,19 @@ pub fn handle(
     config: &ServerConfig,
     storage: &dyn CoreStorage,
     catalog: &CatalogStore,
+    rust_db_authoritative: bool,
 ) -> Result<Option<HttpResponse>, ApiError> {
     match (&req.method, req.path.as_str()) {
-        (HttpMethod::Post, "/api/analytics/traffic/page-view") => {
+        (HttpMethod::Post, "/api/analytics/traffic/page-view") if rust_db_authoritative => {
             record_traffic("page-view", req, config, storage).map(Some)
         }
-        (HttpMethod::Post, "/api/analytics/traffic/heartbeat") => {
+        (HttpMethod::Post, "/api/analytics/traffic/heartbeat") if rust_db_authoritative => {
             record_traffic("heartbeat", req, config, storage).map(Some)
         }
-        (HttpMethod::Post, "/api/analytics/traffic/web-vitals") => {
+        (HttpMethod::Post, "/api/analytics/traffic/web-vitals") if rust_db_authoritative => {
             record_traffic("web-vitals", req, config, storage).map(Some)
         }
-        (HttpMethod::Post, "/api/analytics/traffic/share-event") => {
+        (HttpMethod::Post, "/api/analytics/traffic/share-event") if rust_db_authoritative => {
             record_traffic("share-event", req, config, storage).map(Some)
         }
         (HttpMethod::Get, "/api/og") => Ok(Some(render_og(req, config, catalog))),

@@ -4,6 +4,7 @@
 
 use std::f64::consts::PI;
 
+use crate::scratch_arena::{ensure_aligned_slice, with_kernel_scratch_result};
 use crate::{checked_pixel_count, checked_rgba_len, DrawingCoreError};
 
 #[inline]
@@ -502,144 +503,146 @@ pub fn apply_cross_media_rgba(
 
     let radius = ((f64::from(params_9[8]) + 0.5).floor() as isize).clamp(1, 6);
     let r2_limit = (radius * radius) as f64 + 0.5;
-    let mut before_luma = vec![0.0_f32; pixel_count];
-    let mut before_mean = 0.0_f64;
-    let mut mask_cnt = 0u32;
+    with_kernel_scratch_result(|pool| {
+        let before_luma = ensure_aligned_slice(&mut pool.f32_a, pixel_count, true);
+        let after_luma = ensure_aligned_slice(&mut pool.f32_b, pixel_count, true);
+        let mut before_mean = 0.0_f64;
+        let mut mask_cnt = 0u32;
 
-    for idx in 0..pixel_count {
-        let off = idx * 4;
-        let l = pixel_luminance_255(base_rgba[off], base_rgba[off + 1], base_rgba[off + 2]);
-        before_luma[idx] = l as f32;
-        let m = aux_mask.map_or(1.0, |tm| f64::from(tm[idx]));
-        if m > 0.1 {
-            before_mean += f64::from(before_luma[idx]);
-            mask_cnt += 1;
-        }
-    }
-    if mask_cnt > 0 {
-        before_mean /= f64::from(mask_cnt);
-    }
-    let mut var_before = 0.0_f64;
-    for idx in 0..pixel_count {
-        let m = aux_mask.map_or(1.0, |tm| f64::from(tm[idx]));
-        if m > 0.1 {
-            let d = f64::from(before_luma[idx]) - before_mean;
-            var_before += d * d;
-        }
-    }
-
-    let mut after_luma = vec![0.0_f32; pixel_count];
-    let mut affected_px = 0u32;
-    let mut val_darken_sum = 0.0_f64;
-    let mut val_cnt = 0u32;
-    let mut after_mean = 0.0_f64;
-    let w_i = w as isize;
-    let h_i = h as isize;
-
-    for y in 0..h_i {
-        let row = (y as usize) * w;
-        for x in 0..w_i {
-            let idx = row + (x as usize);
-            let m = aux_mask.map_or(1.0, |tm| clamp01(f64::from(tm[idx])));
-            if m <= 0.01 {
-                after_luma[idx] = before_luma[idx];
-                continue;
+        for idx in 0..pixel_count {
+            let off = idx * 4;
+            let l = pixel_luminance_255(base_rgba[off], base_rgba[off + 1], base_rgba[off + 2]);
+            before_luma[idx] = l as f32;
+            let m = aux_mask.map_or(1.0, |tm| f64::from(tm[idx]));
+            if m > 0.1 {
+                before_mean += f64::from(before_luma[idx]);
+                mask_cnt += 1;
             }
-            let p_h = f64::from(paper_heights[idx]);
-            let val_aff = 1.0 - p_h;
-            let (mut sum_r, mut sum_g, mut sum_b, mut w_total) = (0.0, 0.0, 0.0, 0.0);
+        }
+        if mask_cnt > 0 {
+            before_mean /= f64::from(mask_cnt);
+        }
+        let mut var_before = 0.0_f64;
+        for idx in 0..pixel_count {
+            let m = aux_mask.map_or(1.0, |tm| f64::from(tm[idx]));
+            if m > 0.1 {
+                let d = f64::from(before_luma[idx]) - before_mean;
+                var_before += d * d;
+            }
+        }
 
-            for ky in -radius..=radius {
-                let s_row = ((y + ky).clamp(0, h_i - 1) as usize) * w;
-                for kx in -radius..=radius {
-                    let dist2 = (kx * kx + ky * ky) as f64;
-                    if dist2 > r2_limit {
-                        continue;
+        let mut affected_px = 0u32;
+        let mut val_darken_sum = 0.0_f64;
+        let mut val_cnt = 0u32;
+        let mut after_mean = 0.0_f64;
+        let w_i = w as isize;
+        let h_i = h as isize;
+
+        for y in 0..h_i {
+            let row = (y as usize) * w;
+            for x in 0..w_i {
+                let idx = row + (x as usize);
+                let m = aux_mask.map_or(1.0, |tm| clamp01(f64::from(tm[idx])));
+                if m <= 0.01 {
+                    after_luma[idx] = before_luma[idx];
+                    continue;
+                }
+                let p_h = f64::from(paper_heights[idx]);
+                let val_aff = 1.0 - p_h;
+                let (mut sum_r, mut sum_g, mut sum_b, mut w_total) = (0.0, 0.0, 0.0, 0.0);
+
+                for ky in -radius..=radius {
+                    let s_row = ((y + ky).clamp(0, h_i - 1) as usize) * w;
+                    for kx in -radius..=radius {
+                        let dist2 = (kx * kx + ky * ky) as f64;
+                        if dist2 > r2_limit {
+                            continue;
+                        }
+                        let n_idx = s_row + ((x + kx).clamp(0, w_i - 1) as usize);
+                        let n_off = n_idx * 4;
+                        let weight = (1.0 / (1.0 + dist2 * 0.45))
+                            * (1.0
+                                + clamp01(1.0 - f64::from(before_luma[n_idx]) / 255.0)
+                                    * val_aff
+                                    * 6.5);
+                        sum_r += f64::from(base_rgba[n_off]) * weight;
+                        sum_g += f64::from(base_rgba[n_off + 1]) * weight;
+                        sum_b += f64::from(base_rgba[n_off + 2]) * weight;
+                        w_total += weight;
                     }
-                    let n_idx = s_row + ((x + kx).clamp(0, w_i - 1) as usize);
-                    let n_off = n_idx * 4;
-                    let weight = (1.0 / (1.0 + dist2 * 0.45))
-                        * (1.0
-                            + clamp01(1.0 - f64::from(before_luma[n_idx]) / 255.0)
-                                * val_aff
-                                * 6.5);
-                    sum_r += f64::from(base_rgba[n_off]) * weight;
-                    sum_g += f64::from(base_rgba[n_off + 1]) * weight;
-                    sum_b += f64::from(base_rgba[n_off + 2]) * weight;
-                    w_total += weight;
+                }
+
+                let off = idx * 4;
+                let (sr, sg, sb) = (
+                    f64::from(base_rgba[off]),
+                    f64::from(base_rgba[off + 1]),
+                    f64::from(base_rgba[off + 2]),
+                );
+                let blend = clamp01(m * strength * (0.55 + 0.45 * val_aff));
+                let or = js_clamp_byte(
+                    sr * (1.0 - blend) + (if w_total > 0.0 { sum_r / w_total } else { sr }) * blend,
+                );
+                let og = js_clamp_byte(
+                    sg * (1.0 - blend) + (if w_total > 0.0 { sum_g / w_total } else { sg }) * blend,
+                );
+                let ob = js_clamp_byte(
+                    sb * (1.0 - blend) + (if w_total > 0.0 { sum_b / w_total } else { sb }) * blend,
+                );
+                out_rgba[off] = or;
+                out_rgba[off + 1] = og;
+                out_rgba[off + 2] = ob;
+
+                let l_after = pixel_luminance_255(or, og, ob);
+                after_luma[idx] = l_after as f32;
+                if m > 0.1 {
+                    after_mean += l_after;
+                }
+                let diff = f64::from(before_luma[idx]) - l_after;
+                if diff.abs() > 0.4 {
+                    affected_px += 1;
+                }
+                if p_h <= 0.35 {
+                    val_darken_sum += diff;
+                    val_cnt += 1;
                 }
             }
+        }
 
-            let off = idx * 4;
-            let (sr, sg, sb) = (
-                f64::from(base_rgba[off]),
-                f64::from(base_rgba[off + 1]),
-                f64::from(base_rgba[off + 2]),
-            );
-            let blend = clamp01(m * strength * (0.55 + 0.45 * val_aff));
-            let or = js_clamp_byte(
-                sr * (1.0 - blend) + (if w_total > 0.0 { sum_r / w_total } else { sr }) * blend,
-            );
-            let og = js_clamp_byte(
-                sg * (1.0 - blend) + (if w_total > 0.0 { sum_g / w_total } else { sg }) * blend,
-            );
-            let ob = js_clamp_byte(
-                sb * (1.0 - blend) + (if w_total > 0.0 { sum_b / w_total } else { sb }) * blend,
-            );
-            out_rgba[off] = or;
-            out_rgba[off + 1] = og;
-            out_rgba[off + 2] = ob;
-
-            let l_after = pixel_luminance_255(or, og, ob);
-            after_luma[idx] = l_after as f32;
+        if mask_cnt > 0 {
+            after_mean /= f64::from(mask_cnt);
+        }
+        let mut var_after = 0.0_f64;
+        for idx in 0..pixel_count {
+            let m = aux_mask.map_or(1.0, |tm| f64::from(tm[idx]));
             if m > 0.1 {
-                after_mean += l_after;
-            }
-            let diff = f64::from(before_luma[idx]) - l_after;
-            if diff.abs() > 0.4 {
-                affected_px += 1;
-            }
-            if p_h <= 0.35 {
-                val_darken_sum += diff;
-                val_cnt += 1;
+                let d = f64::from(after_luma[idx]) - after_mean;
+                var_after += d * d;
             }
         }
-    }
 
-    if mask_cnt > 0 {
-        after_mean /= f64::from(mask_cnt);
-    }
-    let mut var_after = 0.0_f64;
-    for idx in 0..pixel_count {
-        let m = aux_mask.map_or(1.0, |tm| f64::from(tm[idx]));
-        if m > 0.1 {
-            let d = f64::from(after_luma[idx]) - after_mean;
-            var_after += d * d;
-        }
-    }
-
-    Ok([
-        affected_px as f32,
-        0.0,
-        0.0,
-        0.0,
-        0.0,
-        0.0,
-        if val_cnt > 0 {
-            (val_darken_sum / f64::from(val_cnt)) as f32
-        } else {
-            0.0
-        },
-        if mask_cnt > 0 {
-            (var_before / f64::from(mask_cnt)) as f32
-        } else {
-            0.0
-        },
-        if mask_cnt > 0 {
-            (var_after / f64::from(mask_cnt)) as f32
-        } else {
-            0.0
-        },
-    ])
+        Ok([
+            affected_px as f32,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            if val_cnt > 0 {
+                (val_darken_sum / f64::from(val_cnt)) as f32
+            } else {
+                0.0
+            },
+            if mask_cnt > 0 {
+                (var_before / f64::from(mask_cnt)) as f32
+            } else {
+                0.0
+            },
+            if mask_cnt > 0 {
+                (var_after / f64::from(mask_cnt)) as f32
+            } else {
+                0.0
+            },
+        ])
+    })
 }
 

@@ -17,9 +17,7 @@ pub fn handle(
     storage: &dyn CoreStorage,
 ) -> Result<Option<HttpResponse>, ApiError> {
     match (&req.method, req.normalized_lower_path.as_str()) {
-        (HttpMethod::Post, "/api/business/inquiries") => {
-            create_inquiry(req, storage).map(Some)
-        }
+        (HttpMethod::Post, "/api/business/inquiries") => create_inquiry(req, storage).map(Some),
         (HttpMethod::Get | HttpMethod::Head, "/api/admin/business-inquiries") => {
             list_inquiries(req, ctx, storage).map(Some)
         }
@@ -77,7 +75,10 @@ fn create_inquiry(req: &HttpRequest, storage: &dyn CoreStorage) -> Result<HttpRe
         }
     }
     let Some(inq_type) = obj.get("type").and_then(Value::as_str).filter(|t| {
-        matches!(*t, "investment" | "partnership" | "content_ip" | "sponsorship" | "ir_material" | "meeting")
+        matches!(
+            *t,
+            "investment" | "partnership" | "content_ip" | "sponsorship" | "ir_material" | "meeting"
+        )
     }) else {
         return Err(ApiError::bad_request("문의 유형을 선택해 주세요."));
     };
@@ -88,23 +89,35 @@ fn create_inquiry(req: &HttpRequest, storage: &dyn CoreStorage) -> Result<HttpRe
     let message = clean_message(obj.get("message"));
     let source_path = safe_business_source_path(obj.get("sourcePath"));
     if contact_name.chars().count() < 2 {
-        return Err(ApiError::bad_request("담당자 이름을 2자 이상 입력해 주세요."));
+        return Err(ApiError::bad_request(
+            "담당자 이름을 2자 이상 입력해 주세요.",
+        ));
     }
     if !is_valid_email(&email) {
-        return Err(ApiError::bad_request("회신받을 이메일 주소를 확인해 주세요."));
+        return Err(ApiError::bad_request(
+            "회신받을 이메일 주소를 확인해 주세요.",
+        ));
     }
     if !website.is_empty() && !is_valid_http_url(&website) {
-        return Err(ApiError::bad_request("웹사이트 주소는 http 또는 https 주소로 입력해 주세요."));
+        return Err(ApiError::bad_request(
+            "웹사이트 주소는 http 또는 https 주소로 입력해 주세요.",
+        ));
     }
     let msg_len = message.chars().count();
     if msg_len < 10 {
-        return Err(ApiError::bad_request("문의 내용을 10자 이상 입력해 주세요."));
+        return Err(ApiError::bad_request(
+            "문의 내용을 10자 이상 입력해 주세요.",
+        ));
     }
     if msg_len > 5000 {
-        return Err(ApiError::bad_request("문의 내용은 5000자 이하로 입력해 주세요."));
+        return Err(ApiError::bad_request(
+            "문의 내용은 5000자 이하로 입력해 주세요.",
+        ));
     }
     if obj.get("consentAccepted") != Some(&Value::Bool(true)) {
-        return Err(ApiError::bad_request("문의 처리를 위한 개인정보 수집·이용에 동의해 주세요."));
+        return Err(ApiError::bad_request(
+            "문의 처리를 위한 개인정보 수집·이용에 동의해 주세요.",
+        ));
     }
     let norm_msg = message.split_whitespace().collect::<Vec<_>>().join(" ");
     let fp = sha256_hex(format!("{inq_type}\n{email}\n{norm_msg}").as_bytes());
@@ -130,7 +143,8 @@ fn create_inquiry(req: &HttpRequest, storage: &dyn CoreStorage) -> Result<HttpRe
             other => ApiError::new(500, json!({ "error": other.to_string() })),
         })?;
     Ok(no_store(201, &json!({ "received": true })))
-}fn list_inquiries(
+}
+fn list_inquiries(
     req: &HttpRequest,
     ctx: &RequestContext,
     storage: &dyn CoreStorage,
@@ -142,7 +156,10 @@ fn create_inquiry(req: &HttpRequest, storage: &dyn CoreStorage) -> Result<HttpRe
         .ok_or_else(|| ApiError::forbidden("운영자 권한이 필요해요."))?;
     let status = req.query_first("status").filter(|s| !s.is_empty());
     if let Some(st) = status {
-        if !matches!(st, "new" | "reviewing" | "meeting_scheduled" | "negotiating" | "completed" | "on_hold") {
+        if !matches!(
+            st,
+            "new" | "reviewing" | "meeting_scheduled" | "negotiating" | "completed" | "on_hold"
+        ) {
             return Err(ApiError::bad_request("문의 상태 필터를 확인해 주세요."));
         }
     }
@@ -166,7 +183,10 @@ fn set_inquiry_status(
         .ok_or_else(|| ApiError::forbidden("운영자 권한이 필요해요."))?;
     let body: Value = serde_json::from_slice(&req.body).unwrap_or(Value::Null);
     let status = body.get("status").and_then(Value::as_str).unwrap_or("");
-    if !matches!(status, "new" | "reviewing" | "meeting_scheduled" | "negotiating" | "completed" | "on_hold") {
+    if !matches!(
+        status,
+        "new" | "reviewing" | "meeting_scheduled" | "negotiating" | "completed" | "on_hold"
+    ) {
         return Err(ApiError::bad_request("변경할 문의 상태를 확인해 주세요."));
     }
     let trimmed_id = inquiry_id.trim();
@@ -193,7 +213,12 @@ fn clean_line(val: Option<&Value>, max_chars: usize) -> String {
     let Some(s) = val.and_then(Value::as_str) else {
         return String::new();
     };
-    s.split_whitespace().collect::<Vec<_>>().join(" ").chars().take(max_chars).collect()
+    s.split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ")
+        .chars()
+        .take(max_chars)
+        .collect()
 }
 
 fn clean_message(val: Option<&Value>) -> String {
@@ -240,12 +265,19 @@ fn is_valid_email(email: &str) -> bool {
     let Some((local, dom)) = email.split_once('@') else {
         return false;
     };
-    !local.is_empty() && !dom.contains('@') && dom.contains('.') && !dom.starts_with('.') && !dom.ends_with('.')
+    !local.is_empty()
+        && !dom.contains('@')
+        && dom.contains('.')
+        && !dom.starts_with('.')
+        && !dom.ends_with('.')
 }
 
 fn is_valid_http_url(raw: &str) -> bool {
     let lower = raw.to_ascii_lowercase();
-    if let Some(rest) = lower.strip_prefix("https://").or_else(|| lower.strip_prefix("http://")) {
+    if let Some(rest) = lower
+        .strip_prefix("https://")
+        .or_else(|| lower.strip_prefix("http://"))
+    {
         !rest.is_empty() && !rest.chars().any(char::is_whitespace)
     } else {
         false
@@ -256,5 +288,7 @@ fn parse_list_limit(raw: Option<&str>) -> usize {
     let Some(s) = raw else {
         return 50;
     };
-    s.parse::<i64>().map(|n| n.clamp(1, 100) as usize).unwrap_or(50)
+    s.parse::<i64>()
+        .map(|n| n.clamp(1, 100) as usize)
+        .unwrap_or(50)
 }

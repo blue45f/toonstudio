@@ -29,7 +29,11 @@ fn delete_kv_txn(db: &mut DbHandle, txn: TxnId, ns: &str, key: &str) -> Result<(
     Ok(())
 }
 
-fn persist_feedback_post_txn(db: &mut DbHandle, txn: TxnId, p: &FeedbackPostRecord) -> Result<(), ToonDbError> {
+fn persist_feedback_post_txn(
+    db: &mut DbHandle,
+    txn: TxnId,
+    p: &FeedbackPostRecord,
+) -> Result<(), ToonDbError> {
     upsert_kv_txn(db, txn, "feedback_post", &p.id, p)?;
     let tags_json = serde_json::to_string(&p.tags).unwrap_or_else(|_| "[]".into());
     let meta_json = serde_json::to_string(&p.metadata).unwrap_or_else(|_| "{}".into());
@@ -54,7 +58,11 @@ fn persist_feedback_post_txn(db: &mut DbHandle, txn: TxnId, p: &FeedbackPostReco
     Ok(())
 }
 
-fn persist_feedback_reply_txn(db: &mut DbHandle, txn: TxnId, r: &FeedbackReplyRecord) -> Result<(), ToonDbError> {
+fn persist_feedback_reply_txn(
+    db: &mut DbHandle,
+    txn: TxnId,
+    r: &FeedbackReplyRecord,
+) -> Result<(), ToonDbError> {
     upsert_kv_txn(db, txn, "feedback_reply", &r.id, r)?;
     db.execute_in_txn(
         txn,
@@ -80,7 +88,8 @@ pub(crate) fn create_feedback_post_db(
     input: NewFeedbackPostInput,
     now_iso: &str,
 ) -> Result<Value, StorageError> {
-    let (rec, view) = crate::storage_community_ops::create_feedback_post(&cache.inner, uid, input, now_iso)?;
+    let (rec, view) =
+        crate::storage_community_ops::create_feedback_post(&cache.inner, uid, input, now_iso)?;
     if let Err(err) = db.with_txn(fail, |h, txn| persist_feedback_post_txn(h, txn, &rec)) {
         if let Ok(mut g) = cache.inner.write() {
             g.feedback_posts.remove(&rec.id);
@@ -97,8 +106,13 @@ pub(crate) fn create_feedback_reply_db(
     input: NewFeedbackReplyInput,
     now_iso: &str,
 ) -> Result<Value, StorageError> {
-    let prev_post = cache.inner.read().ok().and_then(|g| g.feedback_posts.get(&input.post_id).cloned());
-    let (reply, updated_post, view) = crate::storage_community_ops::create_feedback_reply(&cache.inner, input, now_iso)?;
+    let prev_post = cache
+        .inner
+        .read()
+        .ok()
+        .and_then(|g| g.feedback_posts.get(&input.post_id).cloned());
+    let (reply, updated_post, view) =
+        crate::storage_community_ops::create_feedback_reply(&cache.inner, input, now_iso)?;
     if let Err(err) = db.with_txn(fail, |h, txn| {
         persist_feedback_reply_txn(h, txn, &reply)?;
         if let Some(p) = &updated_post {
@@ -126,7 +140,11 @@ pub(crate) fn set_feedback_vote_db(
     voted: bool,
 ) -> Result<(bool, usize), StorageError> {
     let key = (post_id.to_string(), uid.to_string());
-    let prev = cache.inner.read().ok().is_some_and(|g| g.feedback_votes.contains_key(&key));
+    let prev = cache
+        .inner
+        .read()
+        .ok()
+        .is_some_and(|g| g.feedback_votes.contains_key(&key));
     let out = crate::storage_community_ops::set_feedback_vote(&cache.inner, post_id, uid, voted)?;
     if let Err(err) = db.with_txn(fail, |h, txn| {
         if voted {
@@ -166,7 +184,11 @@ pub(crate) fn update_feedback_progress_db(
     input: FeedbackProgressUpdateInput,
     now_iso: &str,
 ) -> Result<Value, StorageError> {
-    let prev_post = cache.inner.read().ok().and_then(|g| g.feedback_posts.get(&input.post_id).cloned());
+    let prev_post = cache
+        .inner
+        .read()
+        .ok()
+        .and_then(|g| g.feedback_posts.get(&input.post_id).cloned());
     let (up_post, up_reply, view) =
         crate::storage_community_ops::update_feedback_progress(&cache.inner, input, now_iso)?;
     if up_post.is_none() && up_reply.is_none() {
@@ -200,7 +222,8 @@ pub(crate) fn accept_participation_db(
     cache: &InMemoryStorage,
     rec: ParticipationRecord,
 ) -> Result<bool, StorageError> {
-    let (accepted, wrote) = crate::storage_community_ops::accept_participation(&cache.inner, rec.clone())?;
+    let (accepted, wrote) =
+        crate::storage_community_ops::accept_participation(&cache.inner, rec.clone())?;
     if !accepted || !wrote {
         return Ok(accepted);
     }
@@ -239,9 +262,16 @@ pub(crate) fn withdraw_participation_db(
     withdrawal_hash: &str,
     now_ms: u64,
 ) -> Result<bool, StorageError> {
-    let prev = cache.inner.read().ok().and_then(|g| g.participation_records.get(submission_id).cloned());
+    let prev = cache
+        .inner
+        .read()
+        .ok()
+        .and_then(|g| g.participation_records.get(submission_id).cloned());
     let withdrawn = crate::storage_community_ops::withdraw_participation(
-        &cache.inner, submission_id, withdrawal_hash, now_ms,
+        &cache.inner,
+        submission_id,
+        withdrawal_hash,
+        now_ms,
     )?;
     if !withdrawn {
         return Ok(false);
@@ -273,8 +303,20 @@ fn persist_op_policy_txn(
     receipt: &OperationPolicyReceiptRecord,
 ) -> Result<(), ToonDbError> {
     upsert_kv_txn(db, txn, "op_policy_state", "singleton", st)?;
-    upsert_kv_txn(db, txn, "op_policy_audit", &format!("{:010}", audit.revision), audit)?;
-    upsert_kv_txn(db, txn, "op_policy_receipt", &pair_key(&receipt.actor_user_id, &receipt.mutation_id), receipt)?;
+    upsert_kv_txn(
+        db,
+        txn,
+        "op_policy_audit",
+        &format!("{:010}", audit.revision),
+        audit,
+    )?;
+    upsert_kv_txn(
+        db,
+        txn,
+        "op_policy_receipt",
+        &pair_key(&receipt.actor_user_id, &receipt.mutation_id),
+        receipt,
+    )?;
     let pjson = serde_json::to_string(&st.draft).unwrap_or_else(|_| "{}".into());
     db.execute_in_txn(
         txn,
@@ -322,11 +364,18 @@ pub(crate) fn apply_operation_policy_db(
         .unwrap_or((None, 0));
     let actor = input.actor_user_id.clone();
     let mid = input.mutation_id.clone();
-    let (out, persisted) = crate::storage_community_ops::apply_operation_policy(&cache.inner, input, fingerprint, now_ms)?;
+    let (out, persisted) = crate::storage_community_ops::apply_operation_policy(
+        &cache.inner,
+        input,
+        fingerprint,
+        now_ms,
+    )?;
     let Some((st, audit, receipt)) = persisted else {
         return Ok(out);
     };
-    if let Err(err) = db.with_txn(fail, |h, txn| persist_op_policy_txn(h, txn, &st, &audit, &receipt)) {
+    if let Err(err) = db.with_txn(fail, |h, txn| {
+        persist_op_policy_txn(h, txn, &st, &audit, &receipt)
+    }) {
         if let Ok(mut g) = cache.inner.write() {
             g.operation_policy = prev_pol;
             g.operation_policy_audits.truncate(prev_audits_len);
@@ -337,7 +386,11 @@ pub(crate) fn apply_operation_policy_db(
     Ok(out)
 }
 
-fn persist_business_inquiry_txn(db: &mut DbHandle, txn: TxnId, b: &BusinessInquiryRecord) -> Result<(), ToonDbError> {
+fn persist_business_inquiry_txn(
+    db: &mut DbHandle,
+    txn: TxnId,
+    b: &BusinessInquiryRecord,
+) -> Result<(), ToonDbError> {
     upsert_kv_txn(db, txn, "business_inquiry", &b.id, b)?;
     db.execute_in_txn(
         txn,
@@ -369,8 +422,15 @@ pub(crate) fn create_business_inquiry_db(
     now_ms: u64,
     now_iso: &str,
 ) -> Result<(), StorageError> {
-    let created = crate::storage_community_ops::create_business_inquiry(&cache.inner, input, now_ms, now_iso)?;
-    let Some(rec) = created else { return Ok(()); };
+    let created = crate::storage_community_ops::create_business_inquiry(
+        &cache.inner,
+        input,
+        now_ms,
+        now_iso,
+    )?;
+    let Some(rec) = created else {
+        return Ok(());
+    };
     if let Err(err) = db.with_txn(fail, |h, txn| persist_business_inquiry_txn(h, txn, &rec)) {
         if let Ok(mut g) = cache.inner.write() {
             g.business_inquiries.remove(&rec.id);
@@ -389,10 +449,21 @@ pub(crate) fn set_business_inquiry_status_db(
     status: &str,
     now_iso: &str,
 ) -> Result<Value, StorageError> {
-    let prev = cache.inner.read().ok().and_then(|g| g.business_inquiries.get(inquiry_id).cloned());
-    let (updated, view) =
-        crate::storage_community_ops::set_business_inquiry_status(&cache.inner, actor_id, inquiry_id, status, now_iso)?;
-    if let Err(err) = db.with_txn(fail, |h, txn| persist_business_inquiry_txn(h, txn, &updated)) {
+    let prev = cache
+        .inner
+        .read()
+        .ok()
+        .and_then(|g| g.business_inquiries.get(inquiry_id).cloned());
+    let (updated, view) = crate::storage_community_ops::set_business_inquiry_status(
+        &cache.inner,
+        actor_id,
+        inquiry_id,
+        status,
+        now_iso,
+    )?;
+    if let Err(err) = db.with_txn(fail, |h, txn| {
+        persist_business_inquiry_txn(h, txn, &updated)
+    }) {
         if let Ok(mut g) = cache.inner.write() {
             if let Some(p) = prev {
                 g.business_inquiries.insert(p.id.clone(), p);

@@ -6,7 +6,7 @@
     "pathPrefix": "/assets/studio/wasm-cas"
   },
   "source": {
-    "sha256": "84fa697bc4f378e638b7fcd72493246c340833505d3ba3496276673ba2f72fb8",
+    "sha256": "ea5eae97da0a20c3092981a7d4c2d93d5f155301afedae858b83afe29452cc30",
     "roots": [
       {
         "path": "crates/Cargo.lock",
@@ -41,7 +41,7 @@
       {
         "path": "crates/studio-wasm64-drawing-core/src",
         "files": 66,
-        "sha256": "82e0392da775ae9f5ad4dffc8b237dee0512171a6a37d9af3a40505bd11b17eb"
+        "sha256": "7f9a0903b886127244e1e5ca6e4c4b470cec2e9e1ff92865da0f5a09a90fb099"
       },
       {
         "path": "crates/studio-wasm64-fast-kernels/Cargo.toml",
@@ -50,8 +50,8 @@
       },
       {
         "path": "crates/studio-wasm64-fast-kernels/src",
-        "files": 12,
-        "sha256": "31ba36a90f6f734b675869e6e723d01738148988471f012ce373bfed532aa49f"
+        "files": 13,
+        "sha256": "49bf06aaa11b7d7173ba6e5072fbc0121ae4386be8154aca87e355ec978bca3d"
       },
       {
         "path": "crates/vendor/velato",
@@ -149,43 +149,43 @@
     {
       "path": "apps/web/public/wasm/studio-wasm64-extended-suite.wasm",
       "assetName": "studio-wasm64-extended-suite.wasm",
-      "sha256": "ed558ddaa6ca4f5c7e51bb9ef3f2961bacb291a296dce85b834d29de96e51ee7",
-      "byteLength": 479867
+      "sha256": "3ee988a3e938f44d917f4b0b280b800b65a44c9e9fc87d2303c583aa91ef7e22",
+      "byteLength": 484386
     },
     {
       "path": "apps/web/public/wasm/studio-wasm64-extended-suite-memory64.wasm",
       "assetName": "studio-wasm64-extended-suite-memory64.wasm",
-      "sha256": "d8880c76e97e9c2e66a573b15b304bdc8e866832ecd37044838179969d4c7048",
-      "byteLength": 388615
+      "sha256": "7c18d3a03592aec83c03104472a89ac18ef44e967ce3d127e93e6518e5edb43c",
+      "byteLength": 391173
     },
     {
       "path": "apps/web/public/wasm/studio-wasm64-fast-kernels.wasm",
       "assetName": "studio-wasm64-fast-kernels.wasm",
-      "sha256": "cda742600b4058fc08dfc42e52c401c8e8f14dad17a1463849fc0fe8ce2aa2cf",
-      "byteLength": 112247
+      "sha256": "2e6664bca2b8ac586f784b443dd0f07e090de853d703d0b13d2d62497fa2da4f",
+      "byteLength": 118544
     },
     {
       "path": "apps/web/public/wasm/studio-wasm64-fast-kernels-memory64.wasm",
       "assetName": "studio-wasm64-fast-kernels-memory64.wasm",
-      "sha256": "be72ed8ec32e2970f34aee98cc8569bb0ce0ec515899d41a1282cee0840e0002",
-      "byteLength": 117084
+      "sha256": "8e366491fe64a3e4b5c9a984f5fb7c760744282bb87a341319e9af040f928826",
+      "byteLength": 122944
     },
     {
       "path": "apps/web/public/wasm/studio-wasm64-drawing-core.wasm",
       "assetName": "studio-wasm64-drawing-core.wasm",
-      "sha256": "77c52926d083dca7d7ec49b2fc2dcddef02f080c9aae9b11ec93e641538add47",
+      "sha256": "de72fcef73c4c46da3d0782b40331c92fe002be4142cac6bac785ef3ff7a6339",
       "byteLength": 49079
     },
     {
       "path": "apps/web/public/wasm/studio-wasm64-drawing-core-simd.wasm",
       "assetName": "studio-wasm64-drawing-core-simd.wasm",
-      "sha256": "88799a94f58acdbf56245fff2f228dbf3c5c0f68bf66b2ac32c71c23e91a9f8a",
+      "sha256": "fa5e155f22f1081424b143c35bef476ac9ca58ccc4e961119efa8b17a2afaf30",
       "byteLength": 55863
     },
     {
       "path": "apps/web/public/wasm/studio-wasm64-drawing-core-relaxed-simd.wasm",
       "assetName": "studio-wasm64-drawing-core-relaxed-simd.wasm",
-      "sha256": "706c22e3cad98cbf82621c0e092adc0ee023209bec8c764293af7de68169c89c",
+      "sha256": "faa1ae31f0f9428e551257ad3756b44d708fc6e514a5a6d85e4f6f0c4c677f04",
       "byteLength": 55863
     },
     {

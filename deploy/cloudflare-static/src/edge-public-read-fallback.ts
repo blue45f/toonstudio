@@ -32,6 +32,11 @@ const PUBLIC_READ_EXACT_PATHS = new Set([
   "/api/search",
   "/api/titles",
   "/api/kmas/book-webtoons",
+  "/api/kmas/references",
+  "/api/creator/users",
+  "/api/creator/challenges",
+  "/api/integrations/developer-manifest",
+  "/api/creator-resources/providers",
   "/api/cover",
 ]);
 
@@ -51,6 +56,28 @@ function pathWithin(pathname: string, prefix: string): boolean {
   return pathname === prefix || pathname.startsWith(`${prefix}/`);
 }
 
+function isSingleSegmentSubpath(pathname: string, prefix: string): boolean {
+  if (pathname === prefix) return true;
+  if (!pathname.startsWith(`${prefix}/`)) return false;
+  const rest = pathname.slice(prefix.length + 1);
+  return rest.length > 0 && rest !== "." && rest !== ".." && !rest.includes("/");
+}
+
+export function isIpGovernanceTrustSealPath(pathname: string): boolean {
+  const parts = pathname.split("/");
+  return (
+    parts.length === 6
+    && parts[0] === ""
+    && parts[1] === "api"
+    && parts[2] === "ip-governance"
+    && parts[3] === "titles"
+    && parts[4].length > 0
+    && parts[4] !== "."
+    && parts[4] !== ".."
+    && parts[5] === "trust-seal"
+  );
+}
+
 function stripTrailingSlashes(pathname: string): string {
   let end = pathname.length;
   while (end > 1 && pathname.charCodeAt(end - 1) === 47) end -= 1;
@@ -65,8 +92,9 @@ export function isPublicReadPath(pathname: string): boolean {
   return PUBLIC_READ_EXACT_PATHS.has(normalized)
     || pathWithin(normalized, "/api/public")
     || pathWithin(normalized, "/api/catalog")
-    || pathWithin(normalized, "/api/titles")
-    || pathWithin(normalized, "/api/authors")
+    || isSingleSegmentSubpath(normalized, "/api/titles")
+    || isSingleSegmentSubpath(normalized, "/api/authors")
+    || isIpGovernanceTrustSealPath(normalized)
     || pathWithin(normalized, "/api/ranking")
     || pathWithin(normalized, "/api/rankings");
 }

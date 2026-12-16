@@ -10,6 +10,7 @@ pub mod gzip_inflate;
 pub mod http_server;
 pub mod http_types;
 pub mod operation_policy_logic;
+pub mod outbound_http;
 pub mod routes;
 pub mod rust_db_adapter;
 pub mod rust_db_community_ops;
@@ -34,6 +35,7 @@ use std::sync::Arc;
 
 use config::ServerConfig;
 use http_server::{serve_blocking, start_server, ServerHandle};
+use outbound_http::OutboundHttpClient;
 use routes::CoreState;
 use storage::CoreStorage;
 
@@ -55,6 +57,12 @@ impl CoreApiApp {
     ) -> Self {
         Self {
             state: Arc::new(CoreState::with_storage(config, storage, rust_db_backend)),
+        }
+    }
+
+    pub fn with_outbound(config: ServerConfig, outbound: Arc<dyn OutboundHttpClient>) -> Self {
+        Self {
+            state: Arc::new(CoreState::new(config).with_outbound(outbound)),
         }
     }
 

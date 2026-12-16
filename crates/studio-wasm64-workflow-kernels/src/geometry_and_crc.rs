@@ -1,9 +1,9 @@
 #![forbid(unsafe_code)]
 //! AABB 겹침 스윕, Barry-Goldman Centripetal Catmull-Rom 배치 보간, Slice-by-8 IEEE CRC-32 커널.
 
-use alloc::vec::Vec;
-
 use crate::auto_color_regions::WorkflowKernelError;
+use crate::scratch_pool::with_workflow_scratch_result;
+use crate::simd_ops::eval_catmull_rom_sample_dispatch;
 
 const CRC32_IEEE_POLY: u32 = 0xEDB8_8320;
 const SWEEP_PRUNE_THRESHOLD: usize = 32;
@@ -166,101 +166,107 @@ pub fn aabb_overlap_sweep(
         return Ok(0);
     }
 
-    let sorted_protected = if protected_count > SWEEP_PRUNE_THRESHOLD {
-        let mut indices: Vec<(f32, usize)> = Vec::new();
-        indices
-            .try_reserve(protected_count)
-            .map_err(|_| WorkflowKernelError::AllocationFailed)?;
-        for idx in 0..protected_count {
-            indices.push((protected[idx * 4], idx));
-        }
-        indices.sort_unstable_by(|a, b| a.0.total_cmp(&b.0));
-        Some(indices)
-    } else {
-        None
-    };
-
     let pad = f64::from(padding);
     let include_self = flags == 1;
-    let mut total_overlaps = 0usize;
 
-    for i in 0..rect_count {
-        let r_off = i * 4;
-        let ax = rects[r_off];
-        let ay = rects[r_off + 1];
-        let aw = rects[r_off + 2];
-        let ah = rects[r_off + 3];
-        let mut count = 0u32;
-        let mut area_sum = 0.0f64;
+    let mut run_sweep = |sorted: Option<&[(f32, usize)]>| -> usize {
+        let mut total_overlaps = 0usize;
+        for i in 0..rect_count {
+            let r_off = i * 4;
+            let ax = rects[r_off];
+            let ay = rects[r_off + 1];
+            let aw = rects[r_off + 2];
+            let ah = rects[r_off + 3];
+            let mut count = 0u32;
+            let mut area_sum = 0.0f64;
 
-        if aw > 0.0 && ah > 0.0 {
-            let box_a = ExpandedAabb {
-                x0: f64::from(ax) - pad,
-                y0: f64::from(ay) - pad,
-                x1: f64::from(ax) + f64::from(aw) + pad,
-                y1: f64::from(ay) + f64::from(ah) + pad,
-            };
+            if aw > 0.0 && ah > 0.0 {
+                let box_a = ExpandedAabb {
+                    x0: f64::from(ax) - pad,
+                    y0: f64::from(ay) - pad,
+                    x1: f64::from(ax) + f64::from(aw) + pad,
+                    y1: f64::from(ay) + f64::from(ah) + pad,
+                };
 
-            if let Some(ref sorted) = sorted_protected {
-                for &(bx, p_idx) in sorted {
-                    if f64::from(bx) >= box_a.x1 {
-                        break;
+                if let Some(sorted) = sorted {
+                    for &(bx, p_idx) in sorted {
+                        if f64::from(bx) >= box_a.x1 {
+                            break;
+                        }
+                        let p_off = p_idx * 4;
+                        if let Some(area) = box_a.overlap_area(
+                            bx,
+                            protected[p_off + 1],
+                            protected[p_off + 2],
+                            protected[p_off + 3],
+                        ) {
+                            count = count.saturating_add(1);
+                            area_sum += area;
+                        }
                     }
-                    let p_off = p_idx * 4;
-                    if let Some(area) = box_a.overlap_area(
-                        bx,
-                        protected[p_off + 1],
-                        protected[p_off + 2],
-                        protected[p_off + 3],
-                    ) {
-                        count = count.saturating_add(1);
-                        area_sum += area;
+                } else {
+                    for p_idx in 0..protected_count {
+                        let p_off = p_idx * 4;
+                        if let Some(area) = box_a.overlap_area(
+                            protected[p_off],
+                            protected[p_off + 1],
+                            protected[p_off + 2],
+                            protected[p_off + 3],
+                        ) {
+                            count = count.saturating_add(1);
+                            area_sum += area;
+                        }
                     }
                 }
-            } else {
-                for p_idx in 0..protected_count {
-                    let p_off = p_idx * 4;
-                    if let Some(area) = box_a.overlap_area(
-                        protected[p_off],
-                        protected[p_off + 1],
-                        protected[p_off + 2],
-                        protected[p_off + 3],
-                    ) {
-                        count = count.saturating_add(1);
-                        area_sum += area;
+
+                if include_self {
+                    for j in 0..rect_count {
+                        if j == i {
+                            continue;
+                        }
+                        let q_off = j * 4;
+                        if let Some(area) = box_a.overlap_area(
+                            rects[q_off],
+                            rects[q_off + 1],
+                            rects[q_off + 2],
+                            rects[q_off + 3],
+                        ) {
+                            count = count.saturating_add(1);
+                            area_sum += area;
+                        }
                     }
                 }
             }
 
-            if include_self {
-                for j in 0..rect_count {
-                    if j == i {
-                        continue;
-                    }
-                    let q_off = j * 4;
-                    if let Some(area) = box_a.overlap_area(
-                        rects[q_off],
-                        rects[q_off + 1],
-                        rects[q_off + 2],
-                        rects[q_off + 3],
-                    ) {
-                        count = count.saturating_add(1);
-                        area_sum += area;
-                    }
-                }
+            if let Some(counts) = out_counts.as_deref_mut() {
+                counts[i] = count;
             }
+            if let Some(areas) = out_areas.as_deref_mut() {
+                areas[i] = area_sum as f32;
+            }
+            total_overlaps = total_overlaps.saturating_add(count as usize);
         }
+        total_overlaps
+    };
 
-        if let Some(counts) = out_counts.as_deref_mut() {
-            counts[i] = count;
-        }
-        if let Some(areas) = out_areas.as_deref_mut() {
-            areas[i] = area_sum as f32;
-        }
-        total_overlaps = total_overlaps.saturating_add(count as usize);
+    if protected_count > SWEEP_PRUNE_THRESHOLD {
+        with_workflow_scratch_result(|pool| {
+            let indices = &mut pool.rect_sort;
+            indices.clear();
+            if indices.capacity() < protected_count {
+                indices
+                    .try_reserve(protected_count - indices.capacity())
+                    .map_err(|_| WorkflowKernelError::AllocationFailed)?;
+            }
+            for idx in 0..protected_count {
+                indices.push((protected[idx * 4], idx));
+            }
+            indices.sort_unstable_by(|a, b| a.0.total_cmp(&b.0));
+            Ok(run_sweep(Some(indices.as_slice())))
+        })
+    } else {
+        Ok(run_sweep(None))
     }
-
-    Ok(total_overlaps)
 }
 
 #[inline(always)]
@@ -269,13 +275,6 @@ fn centripetal_knot_step(ax: f64, ay: f64, bx: f64, by: f64) -> f64 {
     let dy = by - ay;
     let dist = sqrt_f64_no_std(dx * dx + dy * dy);
     sqrt_f64_no_std(dist).max(1e-3)
-}
-
-#[inline(always)]
-fn lerp_xy(ax: f64, ay: f64, bx: f64, by: f64, ta: f64, tb: f64, t: f64) -> (f64, f64) {
-    let denom = (tb - ta).max(1e-5);
-    let w = (t - ta) / denom;
-    (ax + (bx - ax) * w, ay + (by - ay) * w)
 }
 
 /// 4-포인트 세그먼트(`segment_count × 8 f32`: `[p0x,p0y, p1x,p1y, p2x,p2y, p3x,p3y]`)에 대해
@@ -334,14 +333,19 @@ pub fn eval_catmull_rom_batch(
 
         for i in 0..pts_per_seg {
             let t = t1 + ((i as f64) * inv_steps) * span;
-            let (a1x, a1y) = lerp_xy(p0x, p0y, p1x, p1y, t0, t1, t);
-            let (a2x, a2y) = lerp_xy(p1x, p1y, p2x, p2y, t1, t2, t);
-            let (a3x, a3y) = lerp_xy(p2x, p2y, p3x, p3y, t2, t3, t);
-            let (b1x, b1y) = lerp_xy(a1x, a1y, a2x, a2y, t0, t2, t);
-            let (b2x, b2y) = lerp_xy(a2x, a2y, a3x, a3y, t1, t3, t);
-            let (cx, cy) = lerp_xy(b1x, b1y, b2x, b2y, t1, t2, t);
-            out_xy[write_idx] = cx as f32;
-            out_xy[write_idx + 1] = cy as f32;
+            let [cx, cy] = eval_catmull_rom_sample_dispatch(
+                [p0x, p0y],
+                [p1x, p1y],
+                [p2x, p2y],
+                [p3x, p3y],
+                t0,
+                t1,
+                t2,
+                t3,
+                t,
+            );
+            out_xy[write_idx] = cx;
+            out_xy[write_idx + 1] = cy;
             write_idx += 2;
         }
     }

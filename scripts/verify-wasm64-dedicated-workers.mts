@@ -44,7 +44,8 @@ function createRealNodeWorkerAdapter(lane: StudioWasm64WorkerLane): StudioWasm64
       "src",
       "domains",
       "creator",
-      "wasm64-runtime",
+      "wasm64",
+      "core-runtime",
       "studio-wasm64-offload.worker.ts",
     ),
   ).href;

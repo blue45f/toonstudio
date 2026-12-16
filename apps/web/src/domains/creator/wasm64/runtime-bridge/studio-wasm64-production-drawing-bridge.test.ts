@@ -1,3 +1,4 @@
+/// <reference types="node" />
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
@@ -35,7 +36,7 @@ import type { StudioWasm64ExtendedSuiteRuntime } from "./wasm64-extended-suite-t
 
 const MEMORY64_WASM_PATH = resolve(
   __dirname,
-  "../../../../public/wasm/studio-wasm64-extended-suite-memory64.wasm",
+  "../../../../../public/wasm/studio-wasm64-extended-suite-memory64.wasm",
 );
 
 describe("Studio Wave-5 Native wasm64 (memory64) Production Drawing Tools Bridge", () => {

@@ -1,18 +1,28 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { DEFAULT_STUDIO_BRUSH_SNAPSHOT } from "../brush/studio-brush-library";
 import { openProductBrushLibraryRepository } from "../brush/studio-brush-library-sqlite-repository";
 import {
   SqliteUnavailableError,
+  openStudioLocalDatabase,
   type StudioLocalDatabase,
 } from "./local-database";
 import {
   acquireStudioLocalDatabase,
   closeStudioLocalDatabaseRuntime,
+  inspectStudioLocalDatabaseHealth,
   probeStudioLocalDatabaseRuntime,
   resetFailedStudioLocalDatabaseOwnership,
   retryFailedStudioLocalDatabaseOpen,
 } from "./local-database-runtime";
+import { requireStudioLocalDatabaseMaintenanceDatabase } from "./local-database-maintenance";
+import { attachStudioLocalDatabaseWorkerHost, type StudioLocalDatabaseWorkerScopeLike } from "./local-database-worker-host";
+import type { StudioLocalDatabaseWorkerDatabase } from "./local-database-worker-database";
+import type { StudioLocalDatabaseWorkerLike } from "./local-database-worker-client";
+import type { StudioLocalDatabaseWorkerRequest, StudioLocalDatabaseWorkerResponse } from "./local-database-worker-protocol";
 
 const productWorker = vi.hoisted(() => ({
   acquire: vi.fn<() => Promise<StudioLocalDatabase>>(),
@@ -309,5 +319,80 @@ describe("studio local database runtime", () => {
     await expect(reopened.repository.getById("pending-session-brush")).resolves
       .toMatchObject({ name: "경합 중 보존 브러시" });
     expect(productWorker.acquire).toHaveBeenCalledOnce();
+  });
+
+  it("wires inspectStudioLocalDatabaseHealth() and scrubber maintenance through real Worker RPC without in-memory port fallback", async () => {
+    const runtimeSource = readFileSync(
+      resolve(__dirname, "./local-database-runtime.ts"),
+      "utf8",
+    );
+    expect(runtimeSource).not.toContain("createInMemorySqliteOpfsPort");
+
+    const actualClient = await vi.importActual<typeof import("./local-database-worker-client")>(
+      "./local-database-worker-client",
+    );
+    let listener: ((event: { readonly data: unknown }) => void) | null = null;
+    let workerInstance: {
+      onmessage: StudioLocalDatabaseWorkerLike["onmessage"];
+      onerror: StudioLocalDatabaseWorkerLike["onerror"];
+      onmessageerror: StudioLocalDatabaseWorkerLike["onmessageerror"];
+      postMessage: (message: StudioLocalDatabaseWorkerRequest) => void;
+      terminate: ReturnType<typeof vi.fn<() => void>>;
+    } | null = null;
+    const scope: StudioLocalDatabaseWorkerScopeLike = {
+      postMessage: (message: StudioLocalDatabaseWorkerResponse) => {
+        workerInstance?.onmessage?.({ data: structuredClone(message) });
+      },
+      addEventListener: (_type, next) => {
+        listener = next;
+      },
+      removeEventListener: (_type, target) => {
+        if (listener === target) listener = null;
+      },
+    };
+    attachStudioLocalDatabaseWorkerHost(scope, {
+      openDatabase: async () =>
+        (await openStudioLocalDatabase({ vfs: "memory" })) as unknown as StudioLocalDatabaseWorkerDatabase,
+    });
+    const proxy = actualClient.createStudioLocalDatabaseWorkerProxy({
+      workerFactory: () => {
+        workerInstance = {
+          onmessage: null,
+          onerror: null,
+          onmessageerror: null,
+          postMessage: (message) => {
+            queueMicrotask(() => listener?.({ data: structuredClone(message) }));
+          },
+          terminate: vi.fn(),
+        };
+        return workerInstance;
+      },
+    });
+    productWorker.acquire.mockResolvedValue(proxy);
+    productWorker.close.mockImplementation(async () => {
+      await proxy.close();
+    });
+
+    await proxy.kvSet("autosave", "manuscript-page-1", JSON.stringify({ strokeCount: 4 }));
+    const health = await inspectStudioLocalDatabaseHealth();
+
+    expect(health.maintenance.quickCheckPassed).toBe(true);
+    expect(health.maintenance.quickCheckMessage).toBe("ok");
+    expect(health.maintenance.synchronousMode).toBe(2);
+    expect(health.maintenance.pageCount).toBeGreaterThan(0);
+    expect(health.maintenance.pageSize).toBeGreaterThan(0);
+    expect(health.maintenance.kvEntryCount).toBeGreaterThanOrEqual(1);
+    expect(health.walStatus.uncleanShutdownDetected).toBe(false);
+    expect(health.tickResult.scrubReport?.status).toBe("healthy");
+    expect(health.tickResult.decision.reason).toBe("read-only-health-inspection");
+    expect(await proxy.kvList("__wal_scrubber_checkpoints__", { limit: 10 })).toHaveLength(0);
+
+    const maintenance = requireStudioLocalDatabaseMaintenanceDatabase(proxy);
+    const checkpoint = await maintenance.executeWalCheckpoint("TRUNCATE");
+    expect(checkpoint.mode).toBe("TRUNCATE");
+    expect(checkpoint.checkpointGeneration).toBe(1);
+    const refreshed = await maintenance.inspectMaintenanceHealth();
+    expect(refreshed.checkpointGeneration).toBe(1);
+    expect(refreshed.synchronousMode).toBe(2);
   });
 });

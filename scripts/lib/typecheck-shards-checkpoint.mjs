@@ -13,7 +13,7 @@ const CACHE_KEY_ROOT_FILES = new Set([
   "postcss.config.mjs",
 ]);
 const CACHE_KEY_EXCLUDED_TREES = /^(?:\.github|apps\/api|artifacts|dist|e2e|worktrees|\.worktrees|\.claude\/worktrees)\//u;
-const CACHE_KEY_NON_WEB_TREES = /^(?:docs|apps\/admin-web|apps\/mobile|apps\/desktop-sync|apps\/brush-lab)\//u;
+const CACHE_KEY_NON_WEB_TREES = /^(?:docs|apps\/admin-web|apps\/mobile|apps\/desktop-sync|apps\/brush-lab|deploy\/core-api|openwiki|coverage|third_party|test-results|onnx-poc|bundle)\//u;
 const CACHE_KEY_INCLUDED_SCRIPT_FILES = new Set([
   "scripts/studio-gpu-committed-parity-browser.ts",
   "scripts/studio-bg3d-webgpu-engine-browser.ts",
@@ -46,6 +46,7 @@ export function isTypecheckShardsCacheInputPath(relativePath) {
   if (CACHE_KEY_ROOT_FILES.has(relativePath)) return true;
   if (CACHE_KEY_EXCLUDED_TREES.test(relativePath)) return false;
   if (relativePath.endsWith(".mts")) return true;
+  if (relativePath.startsWith("crates/") && !/\.d\.[cm]?ts$/u.test(relativePath)) return false;
   if (relativePath.startsWith("scripts/")) {
     return CACHE_KEY_INCLUDED_SCRIPT_FILES.has(relativePath);
   }

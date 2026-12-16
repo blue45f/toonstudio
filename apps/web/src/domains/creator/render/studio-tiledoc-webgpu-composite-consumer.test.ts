@@ -26,6 +26,11 @@ interface FakeTexture {
   readonly destroyMock: ReturnType<typeof vi.fn>;
 }
 
+interface FakeGpuHarnessOptions {
+  readonly enableWriteBuffer?: boolean;
+  readonly enableRenderBundles?: boolean;
+}
+
 interface FakeGpuHarness {
   readonly gpu: GPU;
   readonly canvas: HTMLCanvasElement;
@@ -38,8 +43,11 @@ interface FakeGpuHarness {
   readonly uploadFirstBytes: number[];
   readonly queueEvents: string[];
   readonly writeTexture: ReturnType<typeof vi.fn>;
+  readonly writeBuffer: ReturnType<typeof vi.fn>;
   readonly submit: ReturnType<typeof vi.fn>;
   readonly onSubmittedWorkDone: ReturnType<typeof vi.fn>;
+  readonly createRenderBundleEncoder: ReturnType<typeof vi.fn>;
+  readonly executeBundles: ReturnType<typeof vi.fn>;
 }
 
 function deferred<Value>(): Deferred<Value> {
@@ -50,7 +58,10 @@ function deferred<Value>(): Deferred<Value> {
   return { promise, resolve };
 }
 
-function fakeGpuHarness(lost = new Promise<GPUDeviceLostInfo>(() => undefined)): FakeGpuHarness {
+function fakeGpuHarness(
+  lost = new Promise<GPUDeviceLostInfo>(() => undefined),
+  options: FakeGpuHarnessOptions = {}
+): FakeGpuHarness {
   const textureDescriptors: GPUTextureDescriptor[] = [];
   const textures: FakeTexture[] = [];
   const renderPassLabels: string[] = [];
@@ -66,10 +77,20 @@ function fakeGpuHarness(lost = new Promise<GPUDeviceLostInfo>(() => undefined)):
       : new Uint8Array(data);
     uploadFirstBytes.push(view[0] ?? -1);
   });
+  const writeBuffer = vi.fn();
   const submit = vi.fn(() => queueEvents.push("submit"));
   const onSubmittedWorkDone = vi.fn(async () => {
     queueEvents.push("fence");
   });
+  const executeBundles = vi.fn();
+  let bundleSequence = 0;
+  const createRenderBundleEncoder = vi.fn((descriptor: GPURenderBundleEncoderDescriptor) => ({
+    setPipeline: vi.fn(),
+    setVertexBuffer: vi.fn(),
+    setBindGroup: vi.fn(),
+    draw: vi.fn(),
+    finish: vi.fn(() => ({ bundleId: ++bundleSequence, label: descriptor.label })),
+  }));
   const context = {
     configure: vi.fn(),
     unconfigure: vi.fn(),
@@ -83,17 +104,19 @@ function fakeGpuHarness(lost = new Promise<GPUDeviceLostInfo>(() => undefined)):
     style: {},
     getContext: vi.fn((kind: string) => kind === "webgpu" ? context : null),
   } as unknown as HTMLCanvasElement;
-  const device = {
+  const queue: Record<string, unknown> = {
+    writeTexture,
+    submit,
+    onSubmittedWorkDone,
+  };
+  if (options.enableWriteBuffer) queue.writeBuffer = writeBuffer;
+  const deviceObj: Record<string, unknown> = {
     lost,
     limits: {
       maxTextureDimension2D: 8_192,
       minUniformBufferOffsetAlignment: 256,
     },
-    queue: {
-      writeTexture,
-      submit,
-      onSubmittedWorkDone,
-    },
+    queue,
     createBindGroupLayout: vi.fn((descriptor: GPUBindGroupLayoutDescriptor) => ({
       descriptor,
     })),
@@ -133,18 +156,22 @@ function fakeGpuHarness(lost = new Promise<GPUDeviceLostInfo>(() => undefined)):
     createCommandEncoder: vi.fn(() => ({
       beginRenderPass: vi.fn((descriptor: GPURenderPassDescriptor) => {
         renderPassLabels.push(String(descriptor.label ?? ""));
-        return {
+        const pass: Record<string, unknown> = {
           setPipeline: vi.fn(),
           setVertexBuffer: vi.fn(),
           setBindGroup: vi.fn(),
           draw: vi.fn(),
           end: vi.fn(),
         };
+        if (options.enableRenderBundles) pass.executeBundles = executeBundles;
+        return pass;
       }),
       finish: vi.fn(() => ({ encoded: true })),
     })),
     destroy: vi.fn(),
-  } as unknown as GPUDevice;
+  };
+  if (options.enableRenderBundles) deviceObj.createRenderBundleEncoder = createRenderBundleEncoder;
+  const device = deviceObj as unknown as GPUDevice;
   const adapterRequest = vi.fn(async () => ({
     requestDevice: vi.fn(async () => device),
   }));
@@ -164,8 +191,11 @@ function fakeGpuHarness(lost = new Promise<GPUDeviceLostInfo>(() => undefined)):
     uploadFirstBytes,
     queueEvents,
     writeTexture,
+    writeBuffer,
     submit,
     onSubmittedWorkDone,
+    createRenderBundleEncoder,
+    executeBundles,
   };
 }
 
@@ -720,5 +750,72 @@ describe("StudioTileDocWebGpuCompositeConsumer", () => {
     expect(consumer.supportedBlendModes).toContain("multiply");
     expect(consumer.supportedBlendModes).toContain("hard-light");
     expect(consumer.supportedBlendModes).not.toContain("future-blend");
+  });
+
+  it("skips redundant configure() and reuses pooled buffers, views, bind groups, and GPURenderBundles across clean pans", async () => {
+    const harness = fakeGpuHarness(undefined, {
+      enableWriteBuffer: true,
+      enableRenderBundles: true,
+    });
+    const store = new StudioTiledDocumentStore({
+      documentWidth: 64,
+      documentHeight: 64,
+      tileSize: 64,
+    });
+    store.writeTile("ink", 0, 0, paint(30));
+    const consumer = new StudioTileDocWebGpuCompositeConsumer({
+      canvas: harness.canvas,
+      gpu: harness.gpu,
+    });
+    const bridge = new StudioTileDocWebGpuBridge({ store, consumer });
+
+    await expect(bridge.present({
+      viewport: { x: 0, y: 0, width: 64, height: 64 },
+      layers: [{ id: "ink" }],
+    })).resolves.toMatchObject({ status: "ready", dirtyTileIds: ["0:0"] });
+
+    const createBufferMock = vi.mocked(harness.device.createBuffer);
+    const createBindGroupMock = vi.mocked(harness.device.createBindGroup);
+    expect(harness.context.configure).toHaveBeenCalledTimes(1);
+    expect(createBufferMock).toHaveBeenCalledTimes(2);
+    const pooledBuffers = createBufferMock.mock.results.map(
+      (result) => result.value as { destroy: ReturnType<typeof vi.fn> }
+    );
+    const initialBindGroupCount = createBindGroupMock.mock.calls.length;
+    expect(harness.createRenderBundleEncoder).toHaveBeenCalledTimes(1);
+    expect(harness.executeBundles).toHaveBeenCalledTimes(1);
+
+    // Clean camera pan with identical canvas backing dimensions reuses context, buffers, views, bind groups, and bundle.
+    await expect(bridge.present({
+      viewport: { x: 4, y: 2, width: 60, height: 62 },
+      layers: [{ id: "ink" }],
+    })).resolves.toMatchObject({ status: "ready", dirtyTileIds: [] });
+
+    expect(harness.context.configure).toHaveBeenCalledTimes(1);
+    expect(createBufferMock).toHaveBeenCalledTimes(2);
+    expect(harness.writeBuffer).toHaveBeenCalled();
+    for (const pooled of pooledBuffers) expect(pooled.destroy).not.toHaveBeenCalled();
+    expect(createBindGroupMock).toHaveBeenCalledTimes(initialBindGroupCount);
+    expect(harness.createRenderBundleEncoder).toHaveBeenCalledTimes(1);
+    expect(harness.executeBundles).toHaveBeenCalledTimes(2);
+    const firstBundle = harness.executeBundles.mock.calls[0]?.[0]?.[0];
+    expect(harness.executeBundles.mock.calls[1]?.[0]?.[0]).toBe(firstBundle);
+
+    // Changing backing dimensions reconfigures once; adding a 2nd layer flips finalTextureIndex, invalidating bindGroup & bundle.
+    harness.canvas.width = 768;
+    harness.canvas.height = 640;
+    store.writeTile("shade", 0, 0, paint(90));
+    await expect(bridge.present({
+      viewport: { x: 4, y: 2, width: 60, height: 62 },
+      layers: [{ id: "ink" }, { id: "shade" }],
+    })).resolves.toMatchObject({ status: "ready", dirtyTileIds: ["0:0"] });
+
+    expect(harness.context.configure).toHaveBeenCalledTimes(2);
+    expect(harness.createRenderBundleEncoder).toHaveBeenCalledTimes(2);
+    expect(harness.executeBundles).toHaveBeenCalledTimes(3);
+    expect(harness.executeBundles.mock.calls[2]?.[0]?.[0]).not.toBe(firstBundle);
+
+    consumer.dispose();
+    for (const pooled of pooledBuffers) expect(pooled.destroy).toHaveBeenCalledTimes(1);
   });
 });

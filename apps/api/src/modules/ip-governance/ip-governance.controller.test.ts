@@ -1,4 +1,5 @@
 import { BadRequestException, NotFoundException } from "@nestjs/common";
+import { HEADERS_METADATA } from "@nestjs/common/constants";
 import { describe, expect, it, vi } from "vitest";
 
 import { AdminMutationGuard } from "../admin/admin-mutation.guard";
@@ -529,5 +530,17 @@ describe("정산은 인증 수준에 오른 활성 인증에서만 지급한다"
     });
 
     expect(escrow).toMatchObject({ action: "release", creatorPayoutKrw: 600_000, studioShareKrw: 400_000 });
+  });
+
+  it("공개 신뢰 배지 조회 라우트는 뷰어 무관 공개 SWR Cache-Control 메타데이터를 선언한다", () => {
+    const headers = Reflect.getMetadata(
+      HEADERS_METADATA,
+      IpGovernanceController.prototype.getTitleTrustSeal,
+    ) as Array<{ name: string; value: string }> | undefined;
+
+    expect(headers).toContainEqual({
+      name: "Cache-Control",
+      value: "public, max-age=60, s-maxage=300, stale-while-revalidate=600",
+    });
   });
 });

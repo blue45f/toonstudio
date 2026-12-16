@@ -703,7 +703,7 @@ export class CreatorController {
 
   // ── 창작 챌린지(주간 주제 이벤트) ─────────────────────────────────────
   @Get("/creator/challenges")
-  @Header("Cache-Control", "no-store, max-age=0")
+  @Header("Cache-Control", "public, max-age=60, s-maxage=300, stale-while-revalidate=600")
   async listChallenges() {
     return this.creatorService.listChallenges();
   }
@@ -716,7 +716,7 @@ export class CreatorController {
 
   // ── 창작자 팔로우/공개 프로필 ─────────────────────────────────────────
   @Get("/creator/users")
-  @Header("Cache-Control", "public, max-age=30, stale-while-revalidate=120")
+  @Header("Cache-Control", "public, max-age=30, s-maxage=120, stale-while-revalidate=300")
   async searchCreatorDirectory(
     @Query(new ZodValidationPipe(CreatorDirectoryQueryDto)) query: CreatorDirectoryQueryDto,
   ) {

@@ -262,13 +262,15 @@ async function instantiateDualTargetModule(
 
 const ZERO_BIGINT = BigInt(0);
 const MAX_RETAINED_SCRATCH_BYTES = 64 * 1024 * 1024;
+const MAX_POOLED_SCRATCH_SLOTS = 8;
 
-class DualAbiLinearMemory {
+export class DualAbiLinearMemory {
   readonly pointerBits: WasmPointerBits;
-  private readonly ptrScratch2: WasmRawPointer[] = [0, 0];
-  private readonly ptrScratch3: WasmRawPointer[] = [0, 0, 0];
+  private readonly ptrScratchByCount: Array<WasmRawPointer[] | undefined> = [];
+  private readonly tempCapScratch = new Int32Array(MAX_POOLED_SCRATCH_SLOTS);
   private readonly slotPtrs: WasmRawPointer[] = [];
   private readonly slotCaps: number[] = [];
+  private retainedScratchBytes = 0;
   private cachedBuffer: ArrayBuffer | null = null;
   private cachedU8: Uint8Array | null = null;
   private scratchBusy = false;
@@ -320,39 +322,51 @@ class DualAbiLinearMemory {
     return this.cachedU8;
   }
 
+  private getScratchArray(count: number): WasmRawPointer[] {
+    let arr = this.ptrScratchByCount[count];
+    if (!arr) {
+      arr = new Array<WasmRawPointer>(count).fill(this.nullPointer());
+      this.ptrScratchByCount[count] = arr;
+    }
+    return arr;
+  }
+
   withBuffers<TResult>(
     byteLengths: readonly number[],
     run: (ptrs: readonly WasmRawPointer[]) => TResult,
   ): TResult {
     const count = byteLengths.length;
-    if (!this.scratchBusy && (count === 2 || count === 3)) {
+    if (!this.scratchBusy && count >= 1 && count <= MAX_POOLED_SCRATCH_SLOTS) {
       this.scratchBusy = true;
-      const ptrs = count === 2 ? this.ptrScratch2 : this.ptrScratch3;
+      const ptrs = this.getScratchArray(count);
       let tempOversizeMask = 0;
-      const tempCaps = [0, 0, 0];
+      this.tempCapScratch.fill(0, 0, count);
       try {
         for (let i = 0; i < count; i += 1) {
           const allocBytes = this.validateBytes(byteLengths[i]!);
-          if (allocBytes <= MAX_RETAINED_SCRATCH_BYTES) {
-            const existingCap = this.slotCaps[i] ?? 0;
-            if (existingCap >= allocBytes) {
-              ptrs[i] = this.slotPtrs[i]!;
-            } else {
-              if (existingCap > 0) {
-                const oldPtr = this.slotPtrs[i]!;
-                this.slotCaps[i] = 0;
-                this.slotPtrs[i] = this.nullPointer();
-                this.freeFn(oldPtr, this.toAbiSize(existingCap));
-              }
-              const ptr = this.allocChecked(allocBytes);
-              this.slotPtrs[i] = ptr;
-              this.slotCaps[i] = allocBytes;
-              ptrs[i] = ptr;
+          const existingCap = this.slotCaps[i] ?? 0;
+          if (existingCap >= allocBytes) {
+            ptrs[i] = this.slotPtrs[i]!;
+          } else if (
+            allocBytes <= MAX_RETAINED_SCRATCH_BYTES &&
+            this.retainedScratchBytes - existingCap + allocBytes <= MAX_RETAINED_SCRATCH_BYTES
+          ) {
+            if (existingCap > 0) {
+              const oldPtr = this.slotPtrs[i]!;
+              this.slotCaps[i] = 0;
+              this.slotPtrs[i] = this.nullPointer();
+              this.retainedScratchBytes -= existingCap;
+              this.freeFn(oldPtr, this.toAbiSize(existingCap));
             }
+            const ptr = this.allocChecked(allocBytes);
+            this.slotPtrs[i] = ptr;
+            this.slotCaps[i] = allocBytes;
+            this.retainedScratchBytes += allocBytes;
+            ptrs[i] = ptr;
           } else {
             const ptr = this.allocChecked(allocBytes);
             ptrs[i] = ptr;
-            tempCaps[i] = allocBytes;
+            this.tempCapScratch[i] = allocBytes;
             tempOversizeMask |= 1 << i;
           }
         }
@@ -360,7 +374,7 @@ class DualAbiLinearMemory {
       } finally {
         for (let idx = count - 1; idx >= 0; idx -= 1) {
           if ((tempOversizeMask & (1 << idx)) !== 0) {
-            this.freeFn(ptrs[idx]!, this.toAbiSize(tempCaps[idx]!));
+            this.freeFn(ptrs[idx]!, this.toAbiSize(this.tempCapScratch[idx]!));
           }
         }
         this.scratchBusy = false;
@@ -431,6 +445,7 @@ class DualAbiLinearMemory {
     }
     this.slotPtrs.length = 0;
     this.slotCaps.length = 0;
+    this.retainedScratchBytes = 0;
     this.cachedBuffer = null;
     this.cachedU8 = null;
   }

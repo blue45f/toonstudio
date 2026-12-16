@@ -30,7 +30,8 @@ pub(crate) struct MutationReceiptRecord {
 }
 
 #[derive(Debug, Default)]
-pub(crate) struct StoreInner {    pub app_config: AppConfigRecord,
+pub(crate) struct StoreInner {
+    pub app_config: AppConfigRecord,
     pub users_by_id: HashMap<String, UserRecord>,
     pub user_id_by_email: HashMap<String, String>,
     pub one_time_tokens: HashMap<(String, String), OneTimeTokenEntry>,
@@ -107,44 +108,85 @@ pub(crate) fn summarize_upload_chunks(
     (indexes, bytes)
 }
 
-pub(crate) fn is_session_allowed(inner: &RwLock<StoreInner>, user_id: &str, session_version: u64) -> bool {
+pub(crate) fn is_session_allowed(
+    inner: &RwLock<StoreInner>,
+    user_id: &str,
+    session_version: u64,
+) -> bool {
     if user_id.starts_with("demo-") && session_version == 1 {
         return true;
     }
-    let Ok(g) = inner.read() else { return false; };
-    let Some(user) = g.users_by_id.get(user_id) else { return false; };
+    let Ok(g) = inner.read() else {
+        return false;
+    };
+    let Some(user) = g.users_by_id.get(user_id) else {
+        return false;
+    };
     user.status == "active" && user.session_version.max(1) == session_version.max(1)
 }
 
-pub(crate) fn create_user(inner: &RwLock<StoreInner>, user: UserRecord) -> Result<bool, StorageError> {
-    let mut g = inner.write().map_err(|_| StorageError::Unavailable("lock".into()))?;
+pub(crate) fn create_user(
+    inner: &RwLock<StoreInner>,
+    user: UserRecord,
+) -> Result<bool, StorageError> {
+    let mut g = inner
+        .write()
+        .map_err(|_| StorageError::Unavailable("lock".into()))?;
     if g.user_id_by_email.contains_key(&user.email) {
         return Ok(false);
     }
-    g.user_id_by_email.insert(user.email.clone(), user.id.clone());
+    g.user_id_by_email
+        .insert(user.email.clone(), user.id.clone());
     g.users_by_id.insert(user.id.clone(), user);
     Ok(true)
 }
 
-pub(crate) fn verify_user_email(inner: &RwLock<StoreInner>, user_id: &str, verified_at: &str) -> Result<bool, StorageError> {
-    let mut g = inner.write().map_err(|_| StorageError::Unavailable("lock".into()))?;
-    let Some(u) = g.users_by_id.get_mut(user_id) else { return Ok(false); };
-    if u.status != "active" { return Ok(false); }
+pub(crate) fn verify_user_email(
+    inner: &RwLock<StoreInner>,
+    user_id: &str,
+    verified_at: &str,
+) -> Result<bool, StorageError> {
+    let mut g = inner
+        .write()
+        .map_err(|_| StorageError::Unavailable("lock".into()))?;
+    let Some(u) = g.users_by_id.get_mut(user_id) else {
+        return Ok(false);
+    };
+    if u.status != "active" {
+        return Ok(false);
+    }
     u.email_verified_at = Some(verified_at.to_string());
     Ok(true)
 }
 
-pub(crate) fn revoke_user_sessions(inner: &RwLock<StoreInner>, user_id: &str) -> Result<u64, StorageError> {
-    if user_id.starts_with("demo-") { return Ok(1); }
-    let mut g = inner.write().map_err(|_| StorageError::Unavailable("lock".into()))?;
-    let Some(u) = g.users_by_id.get_mut(user_id) else { return Err(StorageError::NotFound("user_not_found".into())); };
+pub(crate) fn revoke_user_sessions(
+    inner: &RwLock<StoreInner>,
+    user_id: &str,
+) -> Result<u64, StorageError> {
+    if user_id.starts_with("demo-") {
+        return Ok(1);
+    }
+    let mut g = inner
+        .write()
+        .map_err(|_| StorageError::Unavailable("lock".into()))?;
+    let Some(u) = g.users_by_id.get_mut(user_id) else {
+        return Err(StorageError::NotFound("user_not_found".into()));
+    };
     u.session_version += 1;
     Ok(u.session_version)
 }
 
-pub(crate) fn unlink_provider(inner: &RwLock<StoreInner>, user_id: &str, provider: &str) -> Result<(bool, u64), StorageError> {
-    let mut g = inner.write().map_err(|_| StorageError::Unavailable("lock".into()))?;
-    let Some(u) = g.users_by_id.get_mut(user_id) else { return Err(StorageError::Forbidden("다시 로그인해 주세요.".into())); };
+pub(crate) fn unlink_provider(
+    inner: &RwLock<StoreInner>,
+    user_id: &str,
+    provider: &str,
+) -> Result<(bool, u64), StorageError> {
+    let mut g = inner
+        .write()
+        .map_err(|_| StorageError::Unavailable("lock".into()))?;
+    let Some(u) = g.users_by_id.get_mut(user_id) else {
+        return Err(StorageError::Forbidden("다시 로그인해 주세요.".into()));
+    };
     if !u.linked_providers.contains(provider) {
         return Ok((false, u.session_version));
     }
@@ -152,7 +194,9 @@ pub(crate) fn unlink_provider(inner: &RwLock<StoreInner>, user_id: &str, provide
     if method_count <= 1 {
         return Err(StorageError::Conflict {
             code: "LAST_LOGIN_METHOD".into(),
-            message: "마지막 로그인 수단은 해제할 수 없어요. 다른 로그인 수단을 먼저 연결해 주세요.".into(),
+            message:
+                "마지막 로그인 수단은 해제할 수 없어요. 다른 로그인 수단을 먼저 연결해 주세요."
+                    .into(),
             details: None,
         });
     }
@@ -168,10 +212,16 @@ pub(crate) fn issue_one_time_token(
     token_hash: &str,
     expires_at_ms: u64,
 ) -> Result<(), StorageError> {
-    let mut g = inner.write().map_err(|_| StorageError::Unavailable("lock".into()))?;
+    let mut g = inner
+        .write()
+        .map_err(|_| StorageError::Unavailable("lock".into()))?;
     g.one_time_tokens.insert(
         (purpose.to_string(), token_hash.to_string()),
-        OneTimeTokenEntry { user_id: user_id.to_string(), expires_at_ms, consumed: false },
+        OneTimeTokenEntry {
+            user_id: user_id.to_string(),
+            expires_at_ms,
+            consumed: false,
+        },
     );
     Ok(())
 }
@@ -182,8 +232,13 @@ pub(crate) fn consume_one_time_token(
     token_hash: &str,
     now_ms: u64,
 ) -> Result<Option<String>, StorageError> {
-    let mut g = inner.write().map_err(|_| StorageError::Unavailable("lock".into()))?;
-    let Some(entry) = g.one_time_tokens.get_mut(&(purpose.to_string(), token_hash.to_string())) else {
+    let mut g = inner
+        .write()
+        .map_err(|_| StorageError::Unavailable("lock".into()))?;
+    let Some(entry) = g
+        .one_time_tokens
+        .get_mut(&(purpose.to_string(), token_hash.to_string()))
+    else {
         return Ok(None);
     };
     if entry.consumed || entry.expires_at_ms <= now_ms {
@@ -193,10 +248,18 @@ pub(crate) fn consume_one_time_token(
     Ok(Some(entry.user_id.clone()))
 }
 
-pub(crate) fn get_project_library(inner: &RwLock<StoreInner>, user_id: &str) -> Vec<StudioProjectLibraryEntry> {
-    let Ok(g) = inner.read() else { return Vec::new(); };
-    let mut list: Vec<StudioProjectLibraryEntry> =
-        g.project_libraries.get(user_id).map(|m| m.values().cloned().collect()).unwrap_or_default();
+pub(crate) fn get_project_library(
+    inner: &RwLock<StoreInner>,
+    user_id: &str,
+) -> Vec<StudioProjectLibraryEntry> {
+    let Ok(g) = inner.read() else {
+        return Vec::new();
+    };
+    let mut list: Vec<StudioProjectLibraryEntry> = g
+        .project_libraries
+        .get(user_id)
+        .map(|m| m.values().cloned().collect())
+        .unwrap_or_default();
     sort_library_entries(&mut list);
     list
 }
@@ -207,18 +270,26 @@ pub(crate) fn sync_project_library(
     incoming: Vec<StudioProjectLibraryEntry>,
     deleted_ids: Vec<String>,
 ) -> Result<Vec<StudioProjectLibraryEntry>, StorageError> {
-    let mut g = inner.write().map_err(|_| StorageError::Unavailable("lock".into()))?;
+    let mut g = inner
+        .write()
+        .map_err(|_| StorageError::Unavailable("lock".into()))?;
     let deleted: BTreeSet<String> = deleted_ids.into_iter().collect();
     let map = g.project_libraries.entry(user_id.to_string()).or_default();
-    for del_id in &deleted { map.remove(del_id); }
+    for del_id in &deleted {
+        map.remove(del_id);
+    }
     for entry in incoming {
-        if deleted.contains(&entry.id) { continue; }
+        if deleted.contains(&entry.id) {
+            continue;
+        }
         let incoming_ms = parse_iso8601_ms(&entry.updated_at).unwrap_or(0);
         let should_take = match map.get(&entry.id) {
             None => true,
             Some(cur) => incoming_ms >= parse_iso8601_ms(&cur.updated_at).unwrap_or(0),
         };
-        if should_take { map.insert(entry.id.clone(), entry); }
+        if should_take {
+            map.insert(entry.id.clone(), entry);
+        }
     }
     let mut merged: Vec<StudioProjectLibraryEntry> = map.values().cloned().collect();
     sort_library_entries(&mut merged);

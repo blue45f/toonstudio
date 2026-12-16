@@ -6,7 +6,8 @@ use std::collections::HashSet;
 use crate::crypto::{format_iso8601_utc, parse_iso8601_ms, unix_timestamp_ms};
 use crate::security_middleware::ApiError;
 use crate::storage_domain_types::{
-    CollectionMutationCommand, MeMergeCollectionInput, MeMergeInput, MeReviewInput, UserProfilePatch,
+    CollectionMutationCommand, MeMergeCollectionInput, MeMergeInput, MeReviewInput,
+    UserProfilePatch,
 };
 
 pub const MAX_PROFILE_IMAGE_BYTES: usize = 400 * 1024;
@@ -69,7 +70,8 @@ pub fn is_valid_uuid(raw: &str) -> bool {
         }
     }
     true
-}pub fn is_valid_uuid_v4(raw: &str) -> bool {
+}
+pub fn is_valid_uuid_v4(raw: &str) -> bool {
     if !is_valid_uuid(raw) {
         return false;
     }
@@ -85,7 +87,12 @@ pub fn has_control_chars(s: &str) -> bool {
 }
 
 pub fn normalize_collection_name(raw: &str) -> String {
-    raw.split_whitespace().collect::<Vec<_>>().join(" ").chars().take(MAX_COLLECTION_NAME_LENGTH).collect()
+    raw.split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ")
+        .chars()
+        .take(MAX_COLLECTION_NAME_LENGTH)
+        .collect()
 }
 
 pub fn normalize_collection_emoji(raw: Option<&str>) -> String {
@@ -111,7 +118,9 @@ pub fn parse_title_id(raw: Option<&Value>) -> Result<String, ApiError> {
         return Err(ApiError::bad_request("titleId 필요"));
     }
     if tid.chars().count() > MAX_ME_TITLE_ID_LENGTH {
-        return Err(ApiError::bad_request("titleId는 160자 이하로 입력해 주세요."));
+        return Err(ApiError::bad_request(
+            "titleId는 160자 이하로 입력해 주세요.",
+        ));
     }
     Ok(tid.to_string())
 }
@@ -121,7 +130,9 @@ pub fn parse_review_text(raw: Option<&Value>) -> Result<String, ApiError> {
         None | Some(Value::Null) => Ok(String::new()),
         Some(Value::String(s)) => {
             if s.chars().count() > MAX_ME_REVIEW_TEXT_LENGTH {
-                return Err(ApiError::bad_request("리뷰 본문은 2000자 이하로 입력해 주세요."));
+                return Err(ApiError::bad_request(
+                    "리뷰 본문은 2000자 이하로 입력해 주세요.",
+                ));
             }
             Ok(s.clone())
         }
@@ -140,7 +151,9 @@ pub fn parse_review_tags(raw: Option<&Value>) -> Result<Vec<String>, ApiError> {
         return Err(ApiError::bad_request("태그는 배열이어야 해요."));
     };
     if arr.len() > MAX_ME_REVIEW_TAGS {
-        return Err(ApiError::bad_request("태그는 최대 5개까지 입력할 수 있어요."));
+        return Err(ApiError::bad_request(
+            "태그는 최대 5개까지 입력할 수 있어요.",
+        ));
     }
     let mut tags = Vec::with_capacity(arr.len());
     for item in arr {
@@ -149,7 +162,9 @@ pub fn parse_review_tags(raw: Option<&Value>) -> Result<Vec<String>, ApiError> {
         };
         let trimmed = s.trim();
         if trimmed.chars().count() > MAX_ME_REVIEW_TAG_LENGTH {
-            return Err(ApiError::bad_request("태그 항목은 32자 이하로 입력해 주세요."));
+            return Err(ApiError::bad_request(
+                "태그 항목은 32자 이하로 입력해 주세요.",
+            ));
         }
         if !trimmed.is_empty() {
             tags.push(trimmed.to_string());
@@ -163,7 +178,10 @@ pub fn parse_spoiler(raw: Option<&Value>) -> bool {
         Some(Value::Bool(b)) => *b,
         Some(Value::Number(n)) => n.as_i64() == Some(1) || n.as_f64() == Some(1.0),
         Some(Value::String(s)) => {
-            matches!(s.trim().to_ascii_lowercase().as_str(), "1" | "true" | "on" | "yes" | "y")
+            matches!(
+                s.trim().to_ascii_lowercase().as_str(),
+                "1" | "true" | "on" | "yes" | "y"
+            )
         }
         _ => false,
     }
@@ -182,7 +200,8 @@ pub fn parse_profile_patch(body: &Value) -> Result<UserProfilePatch, ApiError> {
         return Err(ApiError::bad_request("요청 본문(JSON 객체)이 필요해요."));
     };
     let mut patch = UserProfilePatch::default();
-    if let Some(Value::String(raw_name)) = obj.get("name") {        let name: String = raw_name.trim().chars().take(60).collect();
+    if let Some(Value::String(raw_name)) = obj.get("name") {
+        let name: String = raw_name.trim().chars().take(60).collect();
         if name.is_empty() {
             return Err(ApiError::bad_request("이름을 입력해 주세요."));
         }
@@ -230,13 +249,17 @@ fn validate_profile_image(val: &Value) -> Result<Option<String>, ApiError> {
         return Err(ApiError::bad_request("지원하지 않는 이미지 형식이에요."));
     }
     Ok(Some(trimmed.to_string()))
-}fn is_valid_profile_image_data_url(raw: &str) -> bool {
+}
+fn is_valid_profile_image_data_url(raw: &str) -> bool {
     let lower_prefix_end = raw.find(";base64,").unwrap_or(0);
     if lower_prefix_end == 0 {
         return false;
     }
     let prefix = raw[..lower_prefix_end].to_ascii_lowercase();
-    if !matches!(prefix.as_str(), "data:image/png" | "data:image/jpeg" | "data:image/webp") {
+    if !matches!(
+        prefix.as_str(),
+        "data:image/png" | "data:image/jpeg" | "data:image/webp"
+    ) {
         return false;
     }
     let b64 = &raw[lower_prefix_end + ";base64,".len()..];
@@ -252,7 +275,9 @@ pub fn is_valid_base64(b64: &str) -> bool {
     for (idx, &b) in bytes.iter().enumerate() {
         if b == b'=' {
             eq_seen += 1;
-            if eq_seen > 2 || idx + (2 - eq_seen) < bytes.len() && bytes[idx..].iter().any(|&c| c != b'=') {
+            if eq_seen > 2
+                || idx + (2 - eq_seen) < bytes.len() && bytes[idx..].iter().any(|&c| c != b'=')
+            {
                 return false;
             }
         } else if eq_seen > 0 || !(b.is_ascii_alphanumeric() || b == b'+' || b == b'/') {
@@ -269,10 +294,29 @@ pub fn parse_region_settings(raw: &Value, stamp_now: bool) -> Result<Value, ApiE
     if obj.get("version").and_then(Value::as_i64) != Some(1) {
         return Err(ApiError::bad_request("Invalid regional preference."));
     }
-    let country = obj.get("country").and_then(Value::as_str).unwrap_or("").trim().to_ascii_uppercase();
-    let language = obj.get("language").and_then(Value::as_str).unwrap_or("").trim().to_ascii_lowercase();
-    let currency = obj.get("currency").and_then(Value::as_str).unwrap_or("").trim().to_ascii_uppercase();
-    let timezone = obj.get("timezone").and_then(Value::as_str).unwrap_or("").trim();
+    let country = obj
+        .get("country")
+        .and_then(Value::as_str)
+        .unwrap_or("")
+        .trim()
+        .to_ascii_uppercase();
+    let language = obj
+        .get("language")
+        .and_then(Value::as_str)
+        .unwrap_or("")
+        .trim()
+        .to_ascii_lowercase();
+    let currency = obj
+        .get("currency")
+        .and_then(Value::as_str)
+        .unwrap_or("")
+        .trim()
+        .to_ascii_uppercase();
+    let timezone = obj
+        .get("timezone")
+        .and_then(Value::as_str)
+        .unwrap_or("")
+        .trim();
     let updated_raw = obj.get("updatedAt").and_then(Value::as_str).unwrap_or("");
     let updated_ms = parse_iso8601_ms(updated_raw).and_then(|v| u64::try_from(v).ok());
     if country.len() != 2
@@ -298,7 +342,8 @@ pub fn parse_region_settings(raw: &Value, stamp_now: bool) -> Result<Value, ApiE
         "timezone": timezone,
         "updatedAt": final_ts,
     }))
-}fn is_valid_language_tag(lang: &str) -> bool {
+}
+fn is_valid_language_tag(lang: &str) -> bool {
     if lang.is_empty() || lang.len() > 35 {
         return false;
     }
@@ -309,9 +354,9 @@ pub fn parse_region_settings(raw: &Value, stamp_now: bool) -> Result<Value, ApiE
     if !(2..=3).contains(&first.len()) || !first.bytes().all(|b| b.is_ascii_alphabetic()) {
         return false;
     }
-    parts[1..]
-        .iter()
-        .all(|seg| !seg.is_empty() && seg.len() <= 8 && seg.bytes().all(|b| b.is_ascii_alphanumeric()))
+    parts[1..].iter().all(|seg| {
+        !seg.is_empty() && seg.len() <= 8 && seg.bytes().all(|b| b.is_ascii_alphanumeric())
+    })
 }
 
 fn is_valid_timezone(tz: &str) -> bool {
@@ -334,10 +379,23 @@ pub fn parse_creator_role_profile_input(raw: &Value) -> Result<Value, ApiError> 
         return Err(ApiError::bad_request("직무 프로필 형식이 올바르지 않아요."));
     };
     const ALLOWED_KEYS: [&str; 17] = [
-        "version", "primaryRole", "secondaryRoles", "specialties", "creatorStage",
-        "experienceLevel", "collaborationStatus", "roleVisibility", "visibility",
-        "activeRole", "usagePurposes", "roleAliases", "workCapacity",
-        "defaultNotificationLevel", "onboarding", "projectRolePreferences", "updatedAt",
+        "version",
+        "primaryRole",
+        "secondaryRoles",
+        "specialties",
+        "creatorStage",
+        "experienceLevel",
+        "collaborationStatus",
+        "roleVisibility",
+        "visibility",
+        "activeRole",
+        "usagePurposes",
+        "roleAliases",
+        "workCapacity",
+        "defaultNotificationLevel",
+        "onboarding",
+        "projectRolePreferences",
+        "updatedAt",
     ];
     if obj.keys().any(|k| !ALLOWED_KEYS.contains(&k.as_str())) {
         return Err(ApiError::bad_request("직무 프로필 형식이 올바르지 않아요."));
@@ -389,13 +447,31 @@ pub fn parse_creator_role_profile_input(raw: &Value) -> Result<Value, ApiError> 
     }
     let mut out = empty_creator_role_profile();
     let map = out.as_object_mut().expect("object");
-    map.insert("primaryRole".into(), primary.clone().map(Value::String).unwrap_or(Value::Null));
+    map.insert(
+        "primaryRole".into(),
+        primary.clone().map(Value::String).unwrap_or(Value::Null),
+    );
     map.insert("secondaryRoles".into(), json!(clean_secondaries));
     map.insert("specialties".into(), json!(specialties));
-    map.insert("creatorStage".into(), stage.map(Value::String).unwrap_or(Value::Null));
-    map.insert("experienceLevel".into(), exp.map(Value::String).unwrap_or(Value::Null));
-    map.insert("collaborationStatus".into(), collab.map(Value::String).unwrap_or(Value::Null));
-    map.insert("activeRole".into(), active_req.or(primary).map(Value::String).unwrap_or(Value::Null));
+    map.insert(
+        "creatorStage".into(),
+        stage.map(Value::String).unwrap_or(Value::Null),
+    );
+    map.insert(
+        "experienceLevel".into(),
+        exp.map(Value::String).unwrap_or(Value::Null),
+    );
+    map.insert(
+        "collaborationStatus".into(),
+        collab.map(Value::String).unwrap_or(Value::Null),
+    );
+    map.insert(
+        "activeRole".into(),
+        active_req
+            .or(primary)
+            .map(Value::String)
+            .unwrap_or(Value::Null),
+    );
     if let Some(vis) = obj.get("visibility").and_then(Value::as_object) {
         map.insert("visibility".into(), json!({
             "roles": vis.get("roles").and_then(Value::as_bool).unwrap_or(false),
@@ -408,23 +484,72 @@ pub fn parse_creator_role_profile_input(raw: &Value) -> Result<Value, ApiError> 
         map.insert("roleVisibility".into(), Value::Bool(rv));
     }
     Ok(out)
-}const VALID_ROLE_IDS: [&str; 25] = [
-    "creator", "story", "adaptation", "associate-writer", "planner", "storyboard",
-    "associate-artist", "line-art", "background", "color", "lettering", "character",
-    "three-d", "educator", "assistant", "line-assistant", "flat-color-assistant",
-    "shading-assistant", "background-assistant", "effect-assistant",
-    "lettering-assistant", "editor", "producer", "localization", "reviewer",
+}
+const VALID_ROLE_IDS: [&str; 25] = [
+    "creator",
+    "story",
+    "adaptation",
+    "associate-writer",
+    "planner",
+    "storyboard",
+    "associate-artist",
+    "line-art",
+    "background",
+    "color",
+    "lettering",
+    "character",
+    "three-d",
+    "educator",
+    "assistant",
+    "line-assistant",
+    "flat-color-assistant",
+    "shading-assistant",
+    "background-assistant",
+    "effect-assistant",
+    "lettering-assistant",
+    "editor",
+    "producer",
+    "localization",
+    "reviewer",
 ];
 const VALID_SPECIALTY_IDS: [&str; 28] = [
-    "world-building", "plot", "dialogue", "adaptation", "episode-planning",
-    "storyboard", "scroll-direction", "composition", "character-design", "line-art",
-    "inking", "background-2d", "background-3d", "prop-design", "flat-color",
-    "rendering", "effects", "retouching", "lettering", "balloon", "sound-effects",
-    "production-schedule", "budget", "quality-control", "editing", "proofing",
-    "localization", "file-cleanup",
+    "world-building",
+    "plot",
+    "dialogue",
+    "adaptation",
+    "episode-planning",
+    "storyboard",
+    "scroll-direction",
+    "composition",
+    "character-design",
+    "line-art",
+    "inking",
+    "background-2d",
+    "background-3d",
+    "prop-design",
+    "flat-color",
+    "rendering",
+    "effects",
+    "retouching",
+    "lettering",
+    "balloon",
+    "sound-effects",
+    "production-schedule",
+    "budget",
+    "quality-control",
+    "editing",
+    "proofing",
+    "localization",
+    "file-cleanup",
 ];
 const VALID_STAGE_IDS: [&str; 7] = [
-    "student", "hobbyist", "aspiring", "professional", "studio", "educator", "other",
+    "student",
+    "hobbyist",
+    "aspiring",
+    "professional",
+    "studio",
+    "educator",
+    "other",
 ];
 const VALID_EXPERIENCE_IDS: [&str; 3] = ["beginner", "experienced", "professional"];
 const VALID_COLLAB_IDS: [&str; 3] = ["available", "limited", "unavailable"];
@@ -463,13 +588,20 @@ pub fn parse_collection_mutation(body: &Value) -> Result<CollectionMutationComma
     let action = obj.get("action").and_then(Value::as_str).unwrap_or("");
     match action {
         "create" => {
-            if obj.keys().any(|k| !matches!(k.as_str(), "action" | "id" | "name" | "emoji")) {
+            if obj
+                .keys()
+                .any(|k| !matches!(k.as_str(), "action" | "id" | "name" | "emoji"))
+            {
                 return Err(ApiError::bad_request("컬렉션 요청 형식을 확인해 주세요."));
             }
             let client_id = match obj.get("id") {
                 None => None,
                 Some(Value::String(s)) if is_valid_uuid_v4(s) => Some(s.to_ascii_lowercase()),
-                _ => return Err(ApiError::bad_request("컬렉션 id가 올바른 UUID v4가 아니에요.")),
+                _ => {
+                    return Err(ApiError::bad_request(
+                        "컬렉션 id가 올바른 UUID v4가 아니에요.",
+                    ))
+                }
             };
             let raw_name = obj.get("name").and_then(Value::as_str).unwrap_or("");
             let name = normalize_collection_name(raw_name);
@@ -477,10 +609,17 @@ pub fn parse_collection_mutation(body: &Value) -> Result<CollectionMutationComma
                 return Err(ApiError::bad_request("컬렉션 이름이 필요해요."));
             }
             let emoji = normalize_collection_emoji(obj.get("emoji").and_then(Value::as_str));
-            Ok(CollectionMutationCommand::Create { client_id, name, emoji })
+            Ok(CollectionMutationCommand::Create {
+                client_id,
+                name,
+                emoji,
+            })
         }
         "rename" => {
-            if obj.keys().any(|k| !matches!(k.as_str(), "action" | "id" | "name")) {
+            if obj
+                .keys()
+                .any(|k| !matches!(k.as_str(), "action" | "id" | "name"))
+            {
                 return Err(ApiError::bad_request("컬렉션 요청 형식을 확인해 주세요."));
             }
             let id = parse_opaque_col_id(obj.get("id"))?;
@@ -495,10 +634,15 @@ pub fn parse_collection_mutation(body: &Value) -> Result<CollectionMutationComma
             if obj.keys().any(|k| !matches!(k.as_str(), "action" | "id")) {
                 return Err(ApiError::bad_request("컬렉션 요청 형식을 확인해 주세요."));
             }
-            Ok(CollectionMutationCommand::Delete { id: parse_opaque_col_id(obj.get("id"))? })
+            Ok(CollectionMutationCommand::Delete {
+                id: parse_opaque_col_id(obj.get("id"))?,
+            })
         }
         "set-item" => {
-            if obj.keys().any(|k| !matches!(k.as_str(), "action" | "id" | "titleId" | "included")) {
+            if obj
+                .keys()
+                .any(|k| !matches!(k.as_str(), "action" | "id" | "titleId" | "included"))
+            {
                 return Err(ApiError::bad_request("컬렉션 요청 형식을 확인해 주세요."));
             }
             let id = parse_opaque_col_id(obj.get("id"))?;
@@ -506,10 +650,17 @@ pub fn parse_collection_mutation(body: &Value) -> Result<CollectionMutationComma
             let Some(included) = obj.get("included").and_then(Value::as_bool) else {
                 return Err(ApiError::bad_request("included 값이 필요해요."));
             };
-            Ok(CollectionMutationCommand::SetItem { id, title_id, included })
+            Ok(CollectionMutationCommand::SetItem {
+                id,
+                title_id,
+                included,
+            })
         }
         "toggle" => {
-            if obj.keys().any(|k| !matches!(k.as_str(), "action" | "id" | "titleId")) {
+            if obj
+                .keys()
+                .any(|k| !matches!(k.as_str(), "action" | "id" | "titleId"))
+            {
                 return Err(ApiError::bad_request("컬렉션 요청 형식을 확인해 주세요."));
             }
             Ok(CollectionMutationCommand::Toggle {
@@ -530,7 +681,9 @@ fn parse_opaque_col_id(val: Option<&Value>) -> Result<String, ApiError> {
         return Err(ApiError::bad_request("컬렉션 id가 너무 길어요."));
     }
     if has_control_chars(s) {
-        return Err(ApiError::bad_request("컬렉션 id에 제어 문자를 사용할 수 없어요."));
+        return Err(ApiError::bad_request(
+            "컬렉션 id에 제어 문자를 사용할 수 없어요.",
+        ));
     }
     Ok(s.to_string())
 }
@@ -583,10 +736,26 @@ pub fn parse_merge_input(body: &Value) -> MeMergeInput {
     if let Some(map) = obj.get("reviews").and_then(Value::as_object) {
         for (raw_id, val) in map.iter().take(500) {
             let tid: String = raw_id.trim().chars().take(120).collect();
-            let Some(rv) = val.as_object() else { continue; };
-            if tid.is_empty() { continue; }
-            let rating = rv.get("rating").and_then(Value::as_f64).filter(|n| n.is_finite()).map(|n| n.clamp(0.5, 5.0)).unwrap_or(0.5);
-            let text: String = rv.get("text").and_then(Value::as_str).unwrap_or("").trim().chars().take(2000).collect();
+            let Some(rv) = val.as_object() else {
+                continue;
+            };
+            if tid.is_empty() {
+                continue;
+            }
+            let rating = rv
+                .get("rating")
+                .and_then(Value::as_f64)
+                .filter(|n| n.is_finite())
+                .map(|n| n.clamp(0.5, 5.0))
+                .unwrap_or(0.5);
+            let text: String = rv
+                .get("text")
+                .and_then(Value::as_str)
+                .unwrap_or("")
+                .trim()
+                .chars()
+                .take(2000)
+                .collect();
             let tags = normalize_merge_tags(rv.get("tags"));
             let spoiler = rv.get("spoiler").map(is_truthy_json).unwrap_or(false);
             out.reviews.push(MeReviewInput {
@@ -609,9 +778,14 @@ pub fn parse_merge_input(body: &Value) -> MeMergeInput {
     }
     if let Some(arr) = obj.get("collections").and_then(Value::as_array) {
         for item in arr.iter().take(50) {
-            let Some(col) = item.as_object() else { continue; };
-            let name = normalize_collection_name(col.get("name").and_then(Value::as_str).unwrap_or(""));
-            if name.is_empty() { continue; }
+            let Some(col) = item.as_object() else {
+                continue;
+            };
+            let name =
+                normalize_collection_name(col.get("name").and_then(Value::as_str).unwrap_or(""));
+            if name.is_empty() {
+                continue;
+            }
             let client_id = col
                 .get("id")
                 .and_then(Value::as_str)
@@ -626,11 +800,18 @@ pub fn parse_merge_input(body: &Value) -> MeMergeInput {
                     let tid: String = t.as_str().unwrap_or("").trim().chars().take(120).collect();
                     if !tid.is_empty() && seen.insert(tid.clone()) {
                         tids.push(tid);
-                        if tids.len() >= 200 { break; }
+                        if tids.len() >= 200 {
+                            break;
+                        }
                     }
                 }
             }
-            out.collections.push(MeMergeCollectionInput { client_id, name, emoji, title_ids: tids });
+            out.collections.push(MeMergeCollectionInput {
+                client_id,
+                name,
+                emoji,
+                title_ids: tids,
+            });
         }
     }
     out
@@ -647,12 +828,24 @@ fn is_truthy_json(v: &Value) -> bool {
 }
 
 fn normalize_merge_tags(raw: Option<&Value>) -> Vec<String> {
-    let Some(arr) = raw.and_then(Value::as_array) else { return Vec::new(); };
+    let Some(arr) = raw.and_then(Value::as_array) else {
+        return Vec::new();
+    };
     let mut tags = Vec::new();
     for item in arr {
-        let tag: String = item.as_str().unwrap_or("").trim().chars().take(32).collect();
-        if !tag.is_empty() { tags.push(tag); }
-        if tags.len() >= 5 { break; }
+        let tag: String = item
+            .as_str()
+            .unwrap_or("")
+            .trim()
+            .chars()
+            .take(32)
+            .collect();
+        if !tag.is_empty() {
+            tags.push(tag);
+        }
+        if tags.len() >= 5 {
+            break;
+        }
     }
     tags
 }

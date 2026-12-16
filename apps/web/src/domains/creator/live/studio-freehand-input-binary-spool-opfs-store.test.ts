@@ -168,4 +168,74 @@ describe("studio freehand input binary CAS store", () => {
       code: "NOT_DEDICATED_WORKER",
     }));
   });
+
+  it("pools open staging SyncAccessHandles per stroke across batches and flushes/closes on remove, close, and error", async () => {
+    const root = new MemoryDirectory();
+    const openCounts = new Map<string, number>();
+    const flushCounts = new Map<string, number>();
+    const closeCounts = new Map<string, number>();
+
+    const wrapDir = (dir: MemoryDirectory): MemoryDirectory => ({
+      directories: dir.directories,
+      files: dir.files,
+      getDirectoryHandle: async (name: string, options?: { readonly create?: boolean }) =>
+        wrapDir(await dir.getDirectoryHandle(name, options)),
+      getFileHandle: async (name: string, options?: { readonly create?: boolean }) => {
+        const file = await dir.getFileHandle(name, options);
+        return {
+          get bytes() { return file.bytes; },
+          set bytes(next: Uint8Array<ArrayBuffer>) { file.bytes = next; },
+          createSyncAccessHandle: async () => {
+            openCounts.set(name, (openCounts.get(name) ?? 0) + 1);
+            const raw = await file.createSyncAccessHandle();
+            return {
+              ...raw,
+              flush: () => {
+                flushCounts.set(name, (flushCounts.get(name) ?? 0) + 1);
+                raw.flush();
+              },
+              close: () => {
+                closeCounts.set(name, (closeCounts.get(name) ?? 0) + 1);
+                raw.close();
+              },
+            };
+          },
+        };
+      },
+      removeEntry: (name: string) => dir.removeEntry(name),
+      keys: () => dir.keys(),
+    }) as unknown as MemoryDirectory;
+
+    const scope = new DedicatedWorkerGlobalScope(wrapDir(root));
+    const store = await createStudioFreehandInputOpfsBinaryCasStore(scope);
+
+    // Multi-batch appends on stroke-a reuse 1 open SyncAccessHandle without close/reopen churn.
+    expect(await store.appendStaging("stroke-a", BigInt(0), new Uint8Array([1, 2]))).toBe(BigInt(2));
+    expect(await store.appendStaging("stroke-a", BigInt(2), new Uint8Array([3, 4]))).toBe(BigInt(4));
+    expect(await store.appendStaging("stroke-a", BigInt(4), new Uint8Array([5]))).toBe(BigInt(5));
+    expect(openCounts.get("stroke-a.staging")).toBe(1);
+    expect(flushCounts.get("stroke-a.staging")).toBe(3);
+    expect(closeCounts.get("stroke-a.staging") ?? 0).toBe(0);
+
+    // removeStaging flushes and closes the pooled handle cleanly before removing the entry.
+    await store.removeStaging("stroke-a");
+    expect(flushCounts.get("stroke-a.staging")).toBe(4);
+    expect(closeCounts.get("stroke-a.staging")).toBe(1);
+
+    // On error (stale offset), pooled handle is evicted and closed cleanly so a valid retry opens fresh.
+    await store.appendStaging("stroke-err", BigInt(0), new Uint8Array([9]));
+    expect(openCounts.get("stroke-err.staging")).toBe(1);
+    await expect(store.appendStaging("stroke-err", BigInt(0), new Uint8Array([8])))
+      .rejects.toMatchObject({ code: "WRITE_FAILED" });
+    expect(closeCounts.get("stroke-err.staging")).toBe(1);
+    expect(await store.appendStaging("stroke-err", BigInt(1), new Uint8Array([10]))).toBe(BigInt(2));
+    expect(openCounts.get("stroke-err.staging")).toBe(2);
+
+    // Active stroke-b + recovered stroke-err handles are flushed and closed on store.close().
+    await store.appendStaging("stroke-b", BigInt(0), new Uint8Array([7, 8]));
+    await store.close();
+    expect(closeCounts.get("stroke-b.staging")).toBe(1);
+    expect(closeCounts.get("stroke-err.staging")).toBe(2);
+    expect(flushCounts.get("stroke-b.staging")).toBe(2);
+  });
 });

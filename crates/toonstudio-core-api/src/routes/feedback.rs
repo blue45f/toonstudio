@@ -40,7 +40,9 @@ pub fn handle(
             return Ok(None);
         }
         return match (&req.method, sub.to_ascii_lowercase().as_str()) {
-            (HttpMethod::Get | HttpMethod::Head, "replies") => list_replies(post_id, storage).map(Some),
+            (HttpMethod::Get | HttpMethod::Head, "replies") => {
+                list_replies(post_id, storage).map(Some)
+            }
             (HttpMethod::Post, "replies") => create_reply(post_id, req, ctx, storage).map(Some),
             (HttpMethod::Post, "vote") => vote_post(post_id, req, ctx, storage).map(Some),
             (HttpMethod::Post, "progress") => change_progress(post_id, req, ctx, storage).map(Some),
@@ -51,7 +53,8 @@ pub fn handle(
         return get_post(rest_orig, ctx, storage).map(Some);
     }
     Ok(None)
-}fn no_store_private(status: u16, body: &Value) -> HttpResponse {
+}
+fn no_store_private(status: u16, body: &Value) -> HttpResponse {
     let mut res = HttpResponse::json(status, body);
     res.set_header("Cache-Control", "private, no-store, max-age=0");
     res
@@ -91,7 +94,11 @@ fn map_storage_error(err: StorageError) -> ApiError {
         StorageError::NotFound(m) => ApiError::not_found(&m),
         StorageError::Forbidden(m) => ApiError::forbidden(&m),
         StorageError::BadRequest(m) => ApiError::bad_request(&m),
-        StorageError::Conflict { code, message, details } => ApiError::conflict(&code, &message, details),
+        StorageError::Conflict {
+            code,
+            message,
+            details,
+        } => ApiError::conflict(&code, &message, details),
         StorageError::Unavailable(m) => ApiError::new(503, json!({ "error": m })),
         other => ApiError::new(500, json!({ "error": other.to_string() })),
     }
@@ -119,11 +126,18 @@ fn clean_text(raw: Option<&Value>) -> String {
     out
 }
 
-fn list_posts(req: &HttpRequest, ctx: &RequestContext, storage: &dyn CoreStorage) -> Result<HttpResponse, ApiError> {
+fn list_posts(
+    req: &HttpRequest,
+    ctx: &RequestContext,
+    storage: &dyn CoreStorage,
+) -> Result<HttpResponse, ApiError> {
     let mine = req.query_first("mine") == Some("true");
     let viewer_id = ctx.auth_user.as_ref().map(|u| u.user_id.clone());
     if mine && viewer_id.is_none() {
-        return Err(ApiError::unauthorized(None, "내 제보를 보려면 로그인해 주세요."));
+        return Err(ApiError::unauthorized(
+            None,
+            "내 제보를 보려면 로그인해 주세요.",
+        ));
     }
     let category = match req.query_first("category") {
         Some(c @ ("bug" | "idea" | "request" | "question")) => c.to_string(),
@@ -134,20 +148,25 @@ fn list_posts(req: &HttpRequest, ctx: &RequestContext, storage: &dyn CoreStorage
         _ => "all".to_string(),
     };
     let progress = match req.query_first("progress") {
-        Some(p @ ("received" | "reviewing" | "planned" | "in_progress" | "completed" | "not_planned")) => p.to_string(),
+        Some(
+            p
+            @ ("received" | "reviewing" | "planned" | "in_progress" | "completed" | "not_planned"),
+        ) => p.to_string(),
         _ => "all".to_string(),
     };
     let limit = match req.query_first("limit") {
-        Some(s) if !s.is_empty() && s.bytes().all(|b| b.is_ascii_digit()) => {
-            s.parse::<usize>().map(|n| if n > 0 { n.clamp(1, 50) } else { 20 }).unwrap_or(20)
-        }
+        Some(s) if !s.is_empty() && s.bytes().all(|b| b.is_ascii_digit()) => s
+            .parse::<usize>()
+            .map(|n| if n > 0 { n.clamp(1, 50) } else { 20 })
+            .unwrap_or(20),
         _ => 20,
     };
     let (cursor_ms, cursor_id) = match req.query_first("cursor") {
         None => (None, None),
         Some(raw) => {
-            let (ms, id) = parse_cursor(raw)
-                .ok_or_else(|| ApiError::bad_request("페이지 정보가 만료되었어요. 목록을 새로고침해 주세요."))?;
+            let (ms, id) = parse_cursor(raw).ok_or_else(|| {
+                ApiError::bad_request("페이지 정보가 만료되었어요. 목록을 새로고침해 주세요.")
+            })?;
             (Some(ms), Some(id))
         }
     };
@@ -155,8 +174,23 @@ fn list_posts(req: &HttpRequest, ctx: &RequestContext, storage: &dyn CoreStorage
         category,
         status,
         progress,
-        query: req.query_first("q").unwrap_or("").trim().to_ascii_lowercase().chars().take(200).collect(),
-        tag: req.query_first("tag").unwrap_or("").trim().trim_start_matches('#').to_ascii_lowercase().chars().take(20).collect(),
+        query: req
+            .query_first("q")
+            .unwrap_or("")
+            .trim()
+            .to_ascii_lowercase()
+            .chars()
+            .take(200)
+            .collect(),
+        tag: req
+            .query_first("tag")
+            .unwrap_or("")
+            .trim()
+            .trim_start_matches('#')
+            .to_ascii_lowercase()
+            .chars()
+            .take(20)
+            .collect(),
         cursor_ms,
         cursor_id,
         limit,
@@ -164,14 +198,22 @@ fn list_posts(req: &HttpRequest, ctx: &RequestContext, storage: &dyn CoreStorage
         mine,
         id: None,
     };
-    let page = storage.list_feedback_posts(filter).map_err(map_storage_error)?;
+    let page = storage
+        .list_feedback_posts(filter)
+        .map_err(map_storage_error)?;
     Ok(no_store_private(200, &page))
-}fn parse_cursor(raw: &str) -> Option<(u64, String)> {
+}
+fn parse_cursor(raw: &str) -> Option<(u64, String)> {
     let (ts_raw, id) = raw.split_once(':')?;
     if ts_raw.is_empty() || ts_raw.len() > 16 || !ts_raw.bytes().all(|b| b.is_ascii_digit()) {
         return None;
     }
-    if id.is_empty() || id.len() > 80 || !id.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'-')) {
+    if id.is_empty()
+        || id.len() > 80
+        || !id
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'-'))
+    {
         return None;
     }
     let ms = ts_raw.parse::<u64>().ok()?;
@@ -181,21 +223,35 @@ fn list_posts(req: &HttpRequest, ctx: &RequestContext, storage: &dyn CoreStorage
     Some((ms, id.to_string()))
 }
 
-fn get_post(post_id: &str, ctx: &RequestContext, storage: &dyn CoreStorage) -> Result<HttpResponse, ApiError> {
+fn get_post(
+    post_id: &str,
+    ctx: &RequestContext,
+    storage: &dyn CoreStorage,
+) -> Result<HttpResponse, ApiError> {
     let viewer_id = ctx.auth_user.as_ref().map(|u| u.user_id.as_str());
-    let post = storage.get_feedback_post(post_id, viewer_id).map_err(map_storage_error)?;
+    let post = storage
+        .get_feedback_post(post_id, viewer_id)
+        .map_err(map_storage_error)?;
     Ok(no_store_private(200, &post))
 }
 
-fn create_post(req: &HttpRequest, ctx: &RequestContext, storage: &dyn CoreStorage) -> Result<HttpResponse, ApiError> {
+fn create_post(
+    req: &HttpRequest,
+    ctx: &RequestContext,
+    storage: &dyn CoreStorage,
+) -> Result<HttpResponse, ApiError> {
     let uid = require_uid(ctx)?;
     enforce_user_rate_limit(storage, "post", uid, 8)?;
     let body: Value = serde_json::from_slice(&req.body)
         .map_err(|_| ApiError::bad_request("제보 내용을 확인해 주세요."))?;
-    let obj = body.as_object().ok_or_else(|| ApiError::bad_request("제보 내용을 확인해 주세요."))?;
+    let obj = body
+        .as_object()
+        .ok_or_else(|| ApiError::bad_request("제보 내용을 확인해 주세요."))?;
     let category = match obj.get("category") {
         None => "question",
-        Some(Value::String(s)) if matches!(s.as_str(), "bug" | "idea" | "request" | "question") => s.as_str(),
+        Some(Value::String(s)) if matches!(s.as_str(), "bug" | "idea" | "request" | "question") => {
+            s.as_str()
+        }
         _ => return Err(ApiError::bad_request("올바른 제보 유형을 선택해 주세요.")),
     };
     let Some(raw_title) = obj.get("title").and_then(Value::as_str) else {
@@ -241,10 +297,17 @@ fn parse_feedback_metadata(raw: Option<&Value>) -> Result<Value, ApiError> {
     let Some(val) = raw else {
         return Ok(json!({}));
     };
-    let map = val.as_object().ok_or_else(|| ApiError::bad_request("추가 정보를 확인해 주세요."))?;
+    let map = val
+        .as_object()
+        .ok_or_else(|| ApiError::bad_request("추가 정보를 확인해 주세요."))?;
     let mut out = serde_json::Map::new();
     if let Some(area) = map.get("area") {
-        let Some(a) = area.as_str().filter(|s| matches!(*s, "studio" | "drawing" | "3d" | "assets" | "ai" | "account" | "other")) else {
+        let Some(a) = area.as_str().filter(|s| {
+            matches!(
+                *s,
+                "studio" | "drawing" | "3d" | "assets" | "ai" | "account" | "other"
+            )
+        }) else {
             return Err(ApiError::bad_request("관련 기능을 선택해 주세요."));
         };
         out.insert("area".into(), Value::String(a.to_string()));
@@ -256,7 +319,9 @@ fn parse_feedback_metadata(raw: Option<&Value>) -> Result<Value, ApiError> {
             }
             let cleaned = clean_text(Some(v));
             if cleaned.chars().count() > 1200 {
-                return Err(ApiError::bad_request("재현 정보는 항목당 1200자 이하로 입력해 주세요."));
+                return Err(ApiError::bad_request(
+                    "재현 정보는 항목당 1200자 이하로 입력해 주세요.",
+                ));
             }
             if !cleaned.is_empty() {
                 out.insert(key.into(), Value::String(cleaned));
@@ -272,16 +337,31 @@ fn parse_feedback_metadata(raw: Option<&Value>) -> Result<Value, ApiError> {
 }
 
 fn safe_feedback_path(raw: &str) -> Option<String> {
-    if raw.chars().count() > 1000 || !raw.starts_with('/') || raw.starts_with("//") || raw.contains('\\') {
+    if raw.chars().count() > 1000
+        || !raw.starts_with('/')
+        || raw.starts_with("//")
+        || raw.contains('\\')
+    {
         return None;
     }
     let path = raw.split(['?', '#']).next().unwrap_or("");
     let trimmed = path.strip_suffix('/').unwrap_or(path);
     if matches!(
         trimmed,
-        "" | "/studio" | "/studio/brushes" | "/studio/assets" | "/studio/templates"
-            | "/studio/video" | "/studio/music" | "/brush-studio" | "/community"
-            | "/feedback" | "/marketplace" | "/assets" | "/templates" | "/account" | "/login"
+        "" | "/studio"
+            | "/studio/brushes"
+            | "/studio/assets"
+            | "/studio/templates"
+            | "/studio/video"
+            | "/studio/music"
+            | "/brush-studio"
+            | "/community"
+            | "/feedback"
+            | "/marketplace"
+            | "/assets"
+            | "/templates"
+            | "/account"
+            | "/login"
     ) {
         Some(path.to_string())
     } else {
@@ -296,7 +376,9 @@ fn clean_feedback_tags(raw: Option<&Value>) -> Vec<String> {
     let mut out = Vec::new();
     let mut seen = std::collections::HashSet::new();
     for item in arr {
-        let Some(s) = item.as_str() else { continue; };
+        let Some(s) = item.as_str() else {
+            continue;
+        };
         let clean: String = s
             .trim()
             .trim_start_matches('#')
@@ -318,7 +400,9 @@ fn clean_feedback_tags(raw: Option<&Value>) -> Vec<String> {
 }
 
 fn list_replies(post_id: &str, storage: &dyn CoreStorage) -> Result<HttpResponse, ApiError> {
-    let tree = storage.list_feedback_replies(post_id).map_err(map_storage_error)?;
+    let tree = storage
+        .list_feedback_replies(post_id)
+        .map_err(map_storage_error)?;
     Ok(no_store_public(200, &Value::Array(tree)))
 }
 
@@ -332,7 +416,9 @@ fn create_reply(
     enforce_user_rate_limit(storage, "reply", uid, 30)?;
     let body: Value = serde_json::from_slice(&req.body)
         .map_err(|_| ApiError::bad_request("답변 내용을 입력해 주세요."))?;
-    let obj = body.as_object().ok_or_else(|| ApiError::bad_request("답변 내용을 입력해 주세요."))?;
+    let obj = body
+        .as_object()
+        .ok_or_else(|| ApiError::bad_request("답변 내용을 입력해 주세요."))?;
     let text = clean_text(obj.get("text"));
     if text.is_empty() {
         return Err(ApiError::bad_request("답변 내용을 입력해 주세요."));
@@ -345,7 +431,8 @@ fn create_reply(
         Some(Value::String(s))
             if !s.is_empty()
                 && s.len() <= 80
-                && s.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'-')) =>
+                && s.bytes()
+                    .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'-')) =>
         {
             Some(s.clone())
         }
@@ -382,7 +469,10 @@ fn vote_post(
     let (out_voted, vote_count) = storage
         .set_feedback_vote(post_id, uid, voted)
         .map_err(map_storage_error)?;
-    Ok(no_store_public(201, &json!({ "voted": out_voted, "voteCount": vote_count })))
+    Ok(no_store_public(
+        201,
+        &json!({ "voted": out_voted, "voteCount": vote_count }),
+    ))
 }
 
 fn change_progress(
@@ -395,17 +485,29 @@ fn change_progress(
     enforce_user_rate_limit(storage, "progress", uid, 60)?;
     let body: Value = serde_json::from_slice(&req.body)
         .map_err(|_| ApiError::bad_request("처리 상태를 확인해 주세요."))?;
-    let obj = body.as_object().ok_or_else(|| ApiError::bad_request("처리 상태를 확인해 주세요."))?;
-    let Some(progress) = obj.get("progress").and_then(Value::as_str).filter(|p| is_valid_progress(p)) else {
+    let obj = body
+        .as_object()
+        .ok_or_else(|| ApiError::bad_request("처리 상태를 확인해 주세요."))?;
+    let Some(progress) = obj
+        .get("progress")
+        .and_then(Value::as_str)
+        .filter(|p| is_valid_progress(p))
+    else {
         return Err(ApiError::bad_request("처리 상태를 확인해 주세요."));
     };
-    let Some(expected) = obj.get("expectedProgress").and_then(Value::as_str).filter(|p| is_valid_progress(p)) else {
+    let Some(expected) = obj
+        .get("expectedProgress")
+        .and_then(Value::as_str)
+        .filter(|p| is_valid_progress(p))
+    else {
         return Err(ApiError::bad_request("처리 상태를 확인해 주세요."));
     };
     let note = clean_text(obj.get("note"));
     let note_len = note.chars().count();
     if !(2..=1000).contains(&note_len) {
-        return Err(ApiError::bad_request("처리 안내를 2~1000자로 입력해 주세요."));
+        return Err(ApiError::bad_request(
+            "처리 안내를 2~1000자로 입력해 주세요.",
+        ));
     }
     let now_iso = crate::crypto::format_iso8601_utc(unix_timestamp_ms());
     let updated = storage
@@ -424,5 +526,8 @@ fn change_progress(
 }
 
 fn is_valid_progress(p: &str) -> bool {
-    matches!(p, "received" | "reviewing" | "planned" | "in_progress" | "completed" | "not_planned")
+    matches!(
+        p,
+        "received" | "reviewing" | "planned" | "in_progress" | "completed" | "not_planned"
+    )
 }

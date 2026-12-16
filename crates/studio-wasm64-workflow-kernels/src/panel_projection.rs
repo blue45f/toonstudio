@@ -5,6 +5,7 @@
 //! 동일한 임계·블록 다운샘플 규칙(`alpha > 16`, 블록 내 10% 이상)을 단일 패스로 수행한다.
 
 use crate::auto_color_regions::WorkflowKernelError;
+use crate::simd_ops::panel_ink_s1_transparent_row_dispatch;
 
 pub const PANEL_TRANSPARENT_ALPHA: u8 = 16;
 
@@ -103,20 +104,30 @@ pub fn panel_ink_projection(
     if s == 1 {
         for y in 0..h {
             let row_off = y * w;
-            let mut row_ink = 0u32;
-            for x in 0..w {
-                let p = (row_off + x) * 4;
-                if rule.is_pixel_ink(rgba, p) {
-                    out_mask[row_off + x] = 1;
-                    row_ink += 1;
-                    total_ink += 1;
-                    if let Some(cols) = out_col_counts.as_deref_mut() {
-                        cols[x] += 1;
+            let row_ink = if rule.mode == 0 {
+                panel_ink_s1_transparent_row_dispatch(
+                    &rgba[row_off * 4..(row_off + w) * 4],
+                    w,
+                    &mut out_mask[row_off..row_off + w],
+                    out_col_counts.as_deref_mut(),
+                )
+            } else {
+                let mut acc = 0u32;
+                for x in 0..w {
+                    let p = (row_off + x) * 4;
+                    if rule.is_pixel_ink(rgba, p) {
+                        out_mask[row_off + x] = 1;
+                        acc += 1;
+                        if let Some(cols) = out_col_counts.as_deref_mut() {
+                            cols[x] += 1;
+                        }
+                    } else {
+                        out_mask[row_off + x] = 0;
                     }
-                } else {
-                    out_mask[row_off + x] = 0;
                 }
-            }
+                acc
+            };
+            total_ink += row_ink as usize;
             if let Some(rows) = out_row_counts.as_deref_mut() {
                 rows[y] = row_ink;
             }

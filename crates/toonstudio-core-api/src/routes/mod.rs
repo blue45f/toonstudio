@@ -3,18 +3,35 @@
 pub mod auth;
 pub mod business_inquiry;
 pub mod catalog;
+pub mod catalog_cover;
 pub mod catalog_discovery;
+pub mod catalog_kmas;
+pub mod catalog_stateless;
 pub mod community_participation;
 pub mod creator_analytics;
+pub mod creator_resources;
+pub mod creator_resources_books_ref;
+pub mod creator_resources_contract;
+pub mod creator_resources_heritage;
+pub mod creator_resources_intl_kr;
+pub mod creator_resources_locale;
+pub mod creator_resources_media_ext;
+pub mod creator_resources_providers;
+pub mod creator_resources_visual_ext;
 pub mod feedback;
 pub mod health;
+pub mod learning;
 pub mod legal;
 pub mod me;
 pub mod me_canon_world;
 pub mod me_validation;
+pub mod music_composition;
 pub mod operation_policy;
+pub mod research;
+pub mod research_provider;
 pub mod strangler_proxy;
 pub mod studio_ai;
+pub mod studio_music;
 pub mod studio_projects;
 pub mod studio_uploads;
 pub mod traffic_og;
@@ -25,13 +42,15 @@ use studio_realtime_data_plane::RealtimeDataPlaneState;
 use crate::catalog_store::CatalogStore;
 use crate::config::ServerConfig;
 use crate::crypto::unix_timestamp_ms;
-use crate::http_types::{HttpRequest, HttpResponse};
+use crate::http_types::{HttpMethod, HttpRequest, HttpResponse};
+use crate::outbound_http::{OutboundHttpClient, SystemOutboundHttpClient};
 use crate::routes::studio_ai::StudioAiRuntime;
 use crate::rust_db_adapter::RustDbStorage;
 use crate::security_middleware::{
-    apply_cors_headers, apply_security_headers, authenticate_session, check_csrf_protection,
-    check_edge_origin_auth, check_runtime_role_guard, format_exception_response,
-    handle_cors_preflight, resolve_request_id, ApiError, RequestContext,
+    apply_cors_headers, apply_security_headers, authenticate_session_with_mode,
+    check_csrf_protection, check_edge_origin_auth, check_runtime_role_guard,
+    format_exception_response, handle_cors_preflight, resolve_request_id, verify_upstream_session,
+    ApiError, RequestContext,
 };
 use crate::storage::{CoreStorage, InMemoryStorage};
 
@@ -41,14 +60,26 @@ pub struct CoreState {
     pub catalog: CatalogStore,
     pub ai: StudioAiRuntime,
     pub realtime_plane: Option<RealtimeDataPlaneState>,
+    pub outbound: Arc<dyn OutboundHttpClient>,
+    pub learning: Arc<learning::LearningState>,
+    pub research: Arc<research::ResearchState>,
+    pub creator_resources: Arc<creator_resources::ResourceEngineState>,
+    pub kmas: Arc<catalog_kmas::KmasCacheState>,
     pub rust_db_backend: String,
 }
+
 impl CoreState {
     pub fn new(config: ServerConfig) -> Self {
+        let explicit_wal = std::env::var("TOONSTUDIO_RUST_DB_PATH")
+            .ok()
+            .is_some_and(|v| !v.trim().is_empty());
         match RustDbStorage::open_from_env() {
             Ok(db) => {
                 let label = db.backend_label().to_string();
                 Self::with_storage(config, Arc::new(db), label)
+            }
+            Err(err) if explicit_wal => {
+                panic!("TOONSTUDIO_RUST_DB_PATH failed to open (fail-closed): {err}");
             }
             Err(_) => Self::with_storage(
                 config,
@@ -71,8 +102,30 @@ impl CoreState {
             catalog: CatalogStore::new(),
             ai: StudioAiRuntime::from_env(),
             realtime_plane,
+            outbound: Arc::new(SystemOutboundHttpClient::new()),
+            learning: Arc::new(learning::LearningState::new()),
+            research: Arc::new(research::ResearchState::new()),
+            creator_resources: Arc::new(creator_resources::ResourceEngineState::new()),
+            kmas: Arc::new(catalog_kmas::KmasCacheState::new()),
             rust_db_backend: rust_db_backend.into(),
         }
+    }
+
+    pub fn with_outbound(mut self, outbound: Arc<dyn OutboundHttpClient>) -> Self {
+        self.outbound = outbound;
+        self
+    }
+
+    /// `LEGACY_API_UPSTREAM_URL`이 설정된 하이브리드 Cutover 컨테이너에서는
+    /// `DATABASE_URL`이 활성화된 경우 항상 Postgres(`toonstudio-db`)를 정본으로 취급해 split-brain을 차단한다.
+    pub fn rust_db_authoritative(&self) -> bool {
+        if self.config.legacy_api_upstream_url.is_none() {
+            return true;
+        }
+        let has_postgres = std::env::var("DATABASE_URL")
+            .map(|v| !v.trim().is_empty())
+            .unwrap_or(false);
+        !has_postgres && self.rust_db_backend.contains("file-wal")
     }
 }
 
@@ -89,8 +142,14 @@ pub fn dispatch_request(req: &HttpRequest, state: &CoreState) -> HttpResponse {
         return res;
     }
     let now_ms = unix_timestamp_ms();
-    let (auth_user, auth_source) =
-        authenticate_session(req, &state.config, state.storage.as_ref(), now_ms);
+    let rust_auth = state.rust_db_authoritative();
+    let (auth_user, auth_source) = authenticate_session_with_mode(
+        req,
+        &state.config,
+        state.storage.as_ref(),
+        now_ms,
+        rust_auth,
+    );
     let ctx = RequestContext {
         request_id,
         auth_user,
@@ -115,53 +174,134 @@ pub fn dispatch_request(req: &HttpRequest, state: &CoreState) -> HttpResponse {
     }
 }
 
+fn needs_live_upstream_session(req: &HttpRequest) -> bool {
+    req.method == HttpMethod::Post
+        && (req.path.starts_with("/api/studio-ai/chat")
+            || req.path.starts_with("/api/research/")
+            || req.path == "/api/studio-music/generate")
+}
+
+fn resolve_live_auth_ctx<'a>(
+    req: &HttpRequest,
+    ctx: &'a RequestContext,
+    state: &CoreState,
+    owned: &'a mut Option<RequestContext>,
+) -> &'a RequestContext {
+    if state.rust_db_authoritative() || !needs_live_upstream_session(req) {
+        return ctx;
+    }
+    let Some(candidate) = ctx.auth_user.as_ref() else {
+        return ctx;
+    };
+    if verify_upstream_session(
+        req,
+        candidate,
+        &state.config,
+        state.outbound.as_ref(),
+        &ctx.request_id,
+    ) {
+        return ctx;
+    }
+    let mut cleared = ctx.clone();
+    cleared.auth_user = None;
+    *owned = Some(cleared);
+    owned.as_ref().unwrap_or(ctx)
+}
+
 fn route_request(
     req: &HttpRequest,
     ctx: &RequestContext,
     state: &CoreState,
 ) -> Result<HttpResponse, ApiError> {
     let db = state.storage.as_ref();
-    if let Some(res) = health::handle(req, &state.config, db, &state.rust_db_backend)? {
+    let rust_db_auth = state.rust_db_authoritative();
+    let outbound = state.outbound.as_ref();
+
+    if let Some(res) = health::handle(
+        req,
+        &state.config,
+        db,
+        &state.rust_db_backend,
+        rust_db_auth,
+        outbound,
+    )? {
         return Ok(res);
     }
-    if let Some(res) = auth::handle(req, ctx, &state.config, db)? {
+    if rust_db_auth {
+        if let Some(res) = auth::handle(req, ctx, &state.config, db)? {
+            return Ok(res);
+        }
+    }
+    if let Some(res) = catalog::handle(
+        req,
+        &state.config,
+        db,
+        &state.catalog,
+        &state.kmas,
+        outbound,
+        rust_db_auth,
+    )? {
         return Ok(res);
     }
-    if let Some(res) = catalog::handle(req, &state.config, db, &state.catalog)? {
+    if let Some(res) = learning::handle(req, &state.learning, outbound)? {
         return Ok(res);
     }
-    if let Some(res) = studio_projects::handle(req, ctx, db)? {
+    if let Some(res) = creator_resources::handle(req, outbound, &state.creator_resources)? {
         return Ok(res);
     }
-    if let Some(res) = studio_uploads::handle(req, ctx, db)? {
-        return Ok(res);
-    }
-    if let Some(res) = studio_ai::handle(req, ctx, &state.config, db, &state.ai)? {
-        return Ok(res);
-    }
-    if let Some(res) = traffic_og::handle(req, &state.config, db, &state.catalog)? {
+    if let Some(res) = traffic_og::handle(req, &state.config, db, &state.catalog, rust_db_auth)? {
         return Ok(res);
     }
     if let Some(res) = legal::handle(req)? {
         return Ok(res);
     }
-    if let Some(res) = me::handle(req, ctx, &state.config, db)? {
+
+    let mut owned_ctx = None;
+    let verified_ctx = resolve_live_auth_ctx(req, ctx, state, &mut owned_ctx);
+
+    if let Some(res) = research::handle(req, verified_ctx, &state.research, outbound)? {
         return Ok(res);
     }
-    if let Some(res) = feedback::handle(req, ctx, db)? {
+    if let Some(res) = studio_music::handle(req, verified_ctx, outbound)? {
         return Ok(res);
     }
-    if let Some(res) = community_participation::handle(req, ctx, db)? {
+    if let Some(res) = studio_ai::handle(
+        req,
+        verified_ctx,
+        &state.config,
+        db,
+        &state.ai,
+        rust_db_auth,
+    )? {
         return Ok(res);
     }
-    if let Some(res) = creator_analytics::handle(req, ctx, db, &state.catalog)? {
-        return Ok(res);
+
+    if rust_db_auth {
+        if let Some(res) = studio_projects::handle(req, ctx, db)? {
+            return Ok(res);
+        }
+        if let Some(res) = studio_uploads::handle(req, ctx, db)? {
+            return Ok(res);
+        }
+        if let Some(res) = me::handle(req, ctx, &state.config, db)? {
+            return Ok(res);
+        }
+        if let Some(res) = feedback::handle(req, ctx, db)? {
+            return Ok(res);
+        }
+        if let Some(res) = community_participation::handle(req, ctx, db)? {
+            return Ok(res);
+        }
+        if let Some(res) = creator_analytics::handle(req, ctx, db, &state.catalog)? {
+            return Ok(res);
+        }
+        if let Some(res) = operation_policy::handle(req, ctx, db)? {
+            return Ok(res);
+        }
+        if let Some(res) = business_inquiry::handle(req, ctx, db)? {
+            return Ok(res);
+        }
     }
-    if let Some(res) = operation_policy::handle(req, ctx, db)? {
-        return Ok(res);
-    }
-    if let Some(res) = business_inquiry::handle(req, ctx, db)? {
-        return Ok(res);
-    }
-    strangler_proxy::handle(req, ctx, &state.config)
+
+    strangler_proxy::handle_with_mode(req, ctx, &state.config, rust_db_auth)
 }

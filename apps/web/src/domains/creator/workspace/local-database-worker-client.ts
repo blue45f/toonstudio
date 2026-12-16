@@ -580,6 +580,8 @@ function createClientPair(
       session.call("getCrdtRecoveryCandidate", scope, workId, rowKey),
     putCrdtRecoveryRecord: (record, limits) =>
       session.call("putCrdtRecoveryRecord", record, limits),
+    inspectMaintenanceHealth: () => session.call("inspectMaintenanceHealth"),
+    executeWalCheckpoint: (mode) => session.call("executeWalCheckpoint", mode),
     close: () => session.close(),
   } satisfies StudioLocalDatabaseWorkerDatabase;
   return Object.freeze({ database, session });

@@ -1,3 +1,7 @@
+import { hasAuthOrSessionHeaders } from "../edge-api-lane-router.mjs";
+
+import { isPublicReadPath } from "./edge-public-read-fallback";
+
 import {
   COMMON_SECURITY_HEADERS,
   createCloudflareStaticGateway,
@@ -47,30 +51,8 @@ const STATIC_FALLBACK_STATUSES = new Set([502, 503, 504]);
 const MAX_PUBLIC_READ_ORIGINS = 8;
 export const DEFAULT_READ_MODEL_STATIC_PREFIX = "/data/api-read-model";
 
-const PUBLIC_READ_EXACT_PATHS = new Set([
-  "/api/random",
-  "/api/home",
-  "/api/calendar",
-  "/api/insights",
-  "/api/ranking",
-  "/api/explore",
-  "/api/tags",
-  "/api/authors",
-  "/api/search",
-  "/api/titles",
-  "/api/kmas/book-webtoons",
-  "/api/cover",
-]);
-
 function pathWithin(pathname: string, prefix: string): boolean {
   return pathname === prefix || pathname.startsWith(`${prefix}/`);
-}
-
-function publicReadPath(pathname: string): boolean {
-  return PUBLIC_READ_EXACT_PATHS.has(pathname)
-    || pathWithin(pathname, "/api/public")
-    || pathWithin(pathname, "/api/titles")
-    || pathWithin(pathname, "/api/authors");
 }
 
 export function classifyFederatedRoute(request: Request): FederatedRoute {
@@ -92,7 +74,8 @@ export function classifyFederatedRoute(request: Request): FederatedRoute {
   ) return "playground";
   if (
     SAFE_PUBLIC_READ_METHODS.has(request.method.toUpperCase())
-    && publicReadPath(requestUrl.pathname)
+    && !hasAuthOrSessionHeaders(request)
+    && isPublicReadPath(requestUrl.pathname)
   ) return "public-read";
   return "core";
 }

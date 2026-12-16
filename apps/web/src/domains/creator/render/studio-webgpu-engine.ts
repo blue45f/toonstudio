@@ -1,5 +1,11 @@
 import { resolveStudioInkPressure } from "../brush/studio-ink-pressure-model";
 import {
+  createConfiguredSurfaceState, ensureCanvasContextConfigured, recordConfiguredSurfaceState,
+  resetConfiguredSurfaceState, safeDestroyGpuDevice as safeDestroyDevice,
+  safeDestroyGpuTexture as safeDestroyTexture, safeUnconfigureCanvasContext as safeUnconfigure,
+  StudioWebGpuPresentationBundleCache,
+} from "./studio-webgpu-presentation-cache";
+import {
   clearStudioCanvas2dDabSurface,
   renderStudioCanvas2dDabSurface,
 } from "../canvas/canvas2d-dab-surface";
@@ -382,33 +388,6 @@ function readbackBufferUsage(): number {
   return 0x01 | 0x08;
 }
 
-function safeDestroyDevice(device: GPUDevice | null): void {
-  if (!device) return;
-  try {
-    device.destroy();
-  } catch {
-    // A lost/already-destroyed device is already released.
-  }
-}
-
-function safeUnconfigure(context: GPUCanvasContext | null): void {
-  if (!context) return;
-  try {
-    context.unconfigure();
-  } catch {
-    // Some implementations throw after device loss; cleanup remains complete without this call.
-  }
-}
-
-function safeDestroyTexture(texture: GPUTexture | null): void {
-  if (!texture) return;
-  try {
-    texture.destroy();
-  } catch {
-    // Lost-device and already-retired snapshots are both fully released states.
-  }
-}
-
 function sameStudioGpuFrameReceipt(
   left: StudioGpuFrameReceipt,
   right: StudioGpuFrameReceipt
@@ -578,6 +557,8 @@ export class StudioWebGpuEngine {
   private device: GPUDevice | null = null;
   private context: GPUCanvasContext | null = null;
   private format: GPUTextureFormat | null = null;
+  private configuredSurface = createConfiguredSurfaceState();
+  private presentationBundleCache = new StudioWebGpuPresentationBundleCache();
   private normalPipeline: GPURenderPipeline | null = null;
   private erasePipeline: GPURenderPipeline | null = null;
   private presentationPipeline: GPURenderPipeline | null = null;
@@ -711,6 +692,7 @@ export class StudioWebGpuEngine {
       this.presentationCapacity = 0;
       this.destroyTileRuntime();
       safeUnconfigure(this.context);
+      resetConfiguredSurfaceState(this.configuredSurface);
       this.context = null;
       safeDestroyDevice(previousDevice);
     }
@@ -798,7 +780,9 @@ export class StudioWebGpuEngine {
     );
     // Resizing discards presentation pixels; transforms also change visible-tile selection/quads.
     this.invalidateRenderedFrame();
-    const contextReady = this.configureContext();
+    const contextReady = this.backend === "webgpu" && !physicalSizeChanged && this.isConfiguredSurfaceCurrent(physicalWidth, physicalHeight)
+      ? true
+      : this.configureContext();
     if (this.backend === "webgpu" && !contextReady) {
       return { status: "resized", requestId, rerendered: false };
     }
@@ -1172,6 +1156,7 @@ export class StudioWebGpuEngine {
   public releaseSuspendedSurfaceBackingStores(): boolean {
     if (this.disposed || !this.suspended) return false;
     safeUnconfigure(this.context);
+    resetConfiguredSurfaceState(this.configuredSurface);
     let released = false;
     for (const surface of new Set([this.canvas, this.canvas2dCanvas])) {
       if (surface.width !== 1) {
@@ -1253,6 +1238,7 @@ export class StudioWebGpuEngine {
     if (device) this.destroyReadbackSnapshotsForDevice(device);
     else this.destroyReadbackSnapshotPool();
     safeUnconfigure(this.context);
+    resetConfiguredSurfaceState(this.configuredSurface);
     this.context = null;
     safeDestroyDevice(device);
     clearStudioCanvas2dDabSurface(
@@ -1781,11 +1767,13 @@ export class StudioWebGpuEngine {
       this.presentationBuffer = null;
       this.presentationCapacity = 0;
       this.destroyTileRuntime();
+      recordConfiguredSurfaceState(this.configuredSurface, context, device, format, this.canvas.width, this.canvas.height);
       this.markSelectedBackendAvailable();
       void device.lost.then((info) => this.handleDeviceLost(device!, info));
       return true;
     } catch {
       safeUnconfigure(context);
+      resetConfiguredSurfaceState(this.configuredSurface);
       safeDestroyDevice(device);
       return false;
     }
@@ -1817,6 +1805,7 @@ export class StudioWebGpuEngine {
     this.presentationCapacity = 0;
     this.destroyTileRuntime();
     safeUnconfigure(this.context);
+    resetConfiguredSurfaceState(this.configuredSurface);
     this.markSelectedBackendUnavailable();
     this.options.onDeviceLost?.(info);
 
@@ -1880,18 +1869,26 @@ export class StudioWebGpuEngine {
     this.canvas2dCanvas.style.visibility = backend === "canvas2d" ? "visible" : "hidden";
   }
 
+  private isConfiguredSurfaceCurrent(width: number, height: number): boolean {
+    const s = this.configuredSurface;
+    return s.context === this.context && s.device === this.device && s.format === this.format
+      && s.width === width && s.height === height;
+  }
+
   private configureContext(): boolean {
     if (this.backend === "canvas2d") return this.ensureSelectedCanvas2d() !== null;
     if (!this.context || !this.device || !this.format) return false;
     try {
-      this.context.configure({
-        device: this.device,
-        format: this.format,
-        alphaMode: "premultiplied",
-        usage: presentationTextureUsage(this.retainReadbackSnapshot),
-      });
+      ensureCanvasContextConfigured(
+        this.configuredSurface,
+        this.context,
+        { device: this.device, format: this.format, alphaMode: "premultiplied", usage: presentationTextureUsage(this.retainReadbackSnapshot) },
+        this.canvas.width,
+        this.canvas.height
+      );
       return true;
     } catch {
+      resetConfiguredSurfaceState(this.configuredSurface);
       // A context failure invalidates this selected provider until an explicit same-provider retry.
       this.markSelectedBackendUnavailable({ invalidateFrame: false });
       return false;
@@ -2028,6 +2025,7 @@ export class StudioWebGpuEngine {
     // Bind groups retain views into tile textures. Drop the weak index whenever those textures are
     // retired so a future runtime can never reuse a binding for a destroyed resource.
     this.presentationBindGroups = new WeakMap();
+    this.presentationBundleCache.clear();
   }
 
   private invalidateRenderedFrame(): void {
@@ -2331,14 +2329,15 @@ export class StudioWebGpuEngine {
         }],
       });
       if (presentationBuffer && presentation.draws.length > 0) {
-        pass.setPipeline(presentationPipeline);
-        pass.setVertexBuffer(0, presentationBuffer);
-        for (const draw of presentation.draws) {
+        const bundleDraws = presentation.draws.map((draw) => {
           const bindGroup = this.presentationBindGroupFor(draw.resource, draw.tileId);
           if (!bindGroup) throw new Error("Studio WebGPU tile presentation binding unavailable");
-          pass.setBindGroup(0, bindGroup);
-          pass.draw(draw.vertexCount, 1, draw.firstVertex, 0);
-        }
+          return { bindGroup, texture: draw.resource, firstVertex: draw.firstVertex, vertexCount: draw.vertexCount };
+        });
+        this.presentationBundleCache.encodePass({
+          pass, device, pipeline: presentationPipeline, format, vertexBuffer: presentationBuffer,
+          draws: bundleDraws, bundleLabel: "Studio retained tile presentation bundle",
+        });
       }
       pass.end();
       if (presentationSnapshot) {

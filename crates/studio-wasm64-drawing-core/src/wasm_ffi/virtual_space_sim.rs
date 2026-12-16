@@ -8,7 +8,7 @@ use super::{
 use crate::virtual_space_sim_kernel::{
     batch_transform_and_obb_3d, eval_spatial_audio_occlusion_2d, interpolate_stroke_catmull_rom_2d,
     solve_multi_actor_stage_aabb_3d, spatial_hash_hit_test_2d, step_npc_crowd_steering_soa,
-    step_office2d_physics_soa, MultiActorStageSolveStats, NpcCrowdSteerParams,
+    step_office2d_physics_soa, FrameSlabTarget, MultiActorStageSolveStats, NpcCrowdSteerParams,
     Office2dPhysicsParams, RingSlabPool, SpatialAudioEvalParams, AUDIO_PEER_IN_STRIDE,
     AUDIO_PEER_OUT_STRIDE, AUDIO_WALL_STRIDE, BATCH_HALF_EXTENTS_STRIDE, BATCH_MAT4_OUT_STRIDE,
     BATCH_TRS_IN_STRIDE, NPC_STEER_STRIDE, OBSTACLE_AABB_STRIDE, OFFICE2D_BODY_STRIDE,
@@ -23,11 +23,19 @@ pub unsafe extern "C" fn wasm_alloc_slab(byte_len: u32, align: u32) -> *mut u8 {
         return core::ptr::null_mut();
     };
     let pool = guard.get_or_insert_with(|| RingSlabPool::with_capacity(RING_SLAB_CAPACITY_BYTES));
-    let Some((offset, _)) = pool.alloc_range(byte_len as usize, align as usize) else {
-        return core::ptr::null_mut();
-    };
-    let (base_ptr, _) = pool.slice_mut_ptr_parts();
-    base_ptr.add(offset)
+    match pool.alloc_frame_target(byte_len as usize, align as usize) {
+        Some(FrameSlabTarget::Primary(offset)) => {
+            let (base_ptr, _) = pool.slice_mut_ptr_parts();
+            base_ptr.add(offset)
+        }
+        Some(FrameSlabTarget::Overflow { chunk_idx, offset }) => {
+            let Some((base_ptr, _)) = pool.overflow_chunk_mut_ptr_parts(chunk_idx) else {
+                return core::ptr::null_mut();
+            };
+            base_ptr.add(offset)
+        }
+        None => core::ptr::null_mut(),
+    }
 }
 
 #[no_mangle]

@@ -1,3 +1,4 @@
+/// <reference types="node" />
 import { readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -29,7 +30,7 @@ import {
   WAVE3_EXPECTED_CAPABILITIES,
 } from "./index";
 
-const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../../../../../..");
+const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../../../../../../..");
 const EXTENDED_WASM_PATH = join(REPO_ROOT, "apps/web/public/wasm/studio-wasm64-extended-suite.wasm");
 
 function readExtendedSuiteBytes(): Uint8Array {
@@ -332,5 +333,30 @@ describe("Wave-3 Pure-Safe Rust WASM64 확장 스위트 지연 래퍼 & 0-diff �
     const directFallback = createStudioWave3JsFallbackRuntime();
     const res = rt.extractPaletteMedianCut(new Uint8Array([10, 20, 30, 255, 10, 20, 30, 255]), 4, 128);
     expect(res).toEqual(directFallback.extractPaletteMedianCut(new Uint8Array([10, 20, 30, 255, 10, 20, 30, 255]), 4, 128));
+  });
+
+  it("Wave-3 지속 아레나 슬랩이 반복 호출 간 누수 없이 동일한 결과를 반환하고 dispose 시 해제된다", async () => {
+    const rt = await createStudioWave3RuntimeFromBytes(readExtendedSuiteBytes());
+    try {
+      const left = new Float32Array([0.1, -0.2, 0.3, -0.4, 0.5, -0.6, 0.7, -0.8]);
+      const right = new Float32Array([-0.1, 0.2, -0.3, 0.4, -0.5, 0.6, -0.7, 0.8]);
+      const eq0 = rt.biquadEqStereo(left, right, { kind: "lowpass", freqHz: 1800, sampleRate: 48_000 });
+      for (let i = 0; i < 4; i += 1) {
+        const eqN = rt.biquadEqStereo(left, right, { kind: "lowpass", freqHz: 1800, sampleRate: 48_000 });
+        expect(maxFloatDiff(eqN.left, eq0.left)).toBe(0);
+        expect(maxFloatDiff(eqN.right, eq0.right)).toBe(0);
+      }
+      const rgba = new Uint8Array(32 * 32 * 4).fill(220);
+      const cmyk0 = rt.rgbaToCmykTac(rgba, { tacLimitPct: 280 });
+      const cmyk1 = rt.rgbaToCmykTac(rgba, { tacLimitPct: 280 });
+      expect(Buffer.compare(cmyk1.cmyk, cmyk0.cmyk)).toBe(0);
+      const stats = rt.getArenaStats();
+      expect(stats.activeAllocations).toBe(0);
+      expect(stats.liveAllocatedBytes).toBe(0);
+      expect(stats.totalAllocations).toBe(stats.totalFrees);
+    } finally {
+      rt.dispose();
+    }
+    expect(rt.getMetadata().linearMemoryBytes).toBe(0);
   });
 });

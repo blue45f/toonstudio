@@ -83,11 +83,11 @@ export function createWasmLinearMemoryViewCache(
     },
     writeF32(ptr, src) {
       if (src.length === 0) return;
-      getF32().set(src, ptr >>> 2);
+      getF32().set(src, Math.trunc(ptr / 4));
     },
     writeU32(ptr, src) {
       if (src.length === 0) return;
-      getU32().set(src, ptr >>> 2);
+      getU32().set(src, Math.trunc(ptr / 4));
     },
     readU8Copy(ptr, byteLen) {
       if (byteLen <= 0) return new Uint8Array(0);
@@ -99,7 +99,7 @@ export function createWasmLinearMemoryViewCache(
     },
     readF32Into(ptr, elementCount, dst) {
       if (elementCount <= 0) return;
-      const start = ptr >>> 2;
+      const start = Math.trunc(ptr / 4);
       dst.set(getF32().subarray(start, start + elementCount));
     },
     writeDirtyRectPacked(dstPtr, srcTile, tileWidth, dirty) {

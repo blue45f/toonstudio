@@ -7,6 +7,7 @@
 //! 3. `extract_marching_ants_segments`: 선택 마스크에서 동일 선상 인접 변을 병합한
 //!    방향성 마칭 앤츠 선분 `(x0, y0, x1, y1)` 추출 커널.
 
+use crate::scratch_arena::{ensure_aligned_slice, with_kernel_scratch_result, KernelScratchPool};
 use crate::{checked_pixel_count, checked_rgba_len, DirtyRect, DrawingCoreError};
 
 /// 형태학적 틈새 닫기(Close Gap) 최대 반경(px).
@@ -170,7 +171,7 @@ fn box_pass_vertical(src: &[u8], dst: &mut [u8], w: usize, h: usize, r: usize, e
 }
 
 /// 분리형 형태학적 닫기(`dilate(r)` → `erode(r)`)로 `<= 2*r` 폭의 선화 틈새를 외곽선 팽창 없이 봉합한다.
-fn build_closed_barrier_map(
+fn build_closed_barrier_map_into(
     rgba_px: &[[u8; 4]],
     boundary_mask: Option<&[u8]>,
     seed_color: [u8; 4],
@@ -178,9 +179,10 @@ fn build_closed_barrier_map(
     w: usize,
     h: usize,
     radius: usize,
-) -> Vec<u8> {
+    pool: &mut KernelScratchPool,
+) {
     let n = w * h;
-    let mut barrier = vec![0u8; n];
+    let barrier = ensure_aligned_slice(&mut pool.u8_a, n, true);
     if let Some(mask) = boundary_mask {
         for i in 0..n {
             if mask[i] != 0 || !color_within_tolerance(rgba_px[i], seed_color, tolerance) {
@@ -195,15 +197,14 @@ fn build_closed_barrier_map(
         }
     }
 
-    let mut scratch = vec![0u8; n];
-    let mut dilated = vec![0u8; n];
+    let scratch = ensure_aligned_slice(&mut pool.u8_b, n, true);
+    let dilated = ensure_aligned_slice(&mut pool.u8_c, n, true);
     // 1) 팽창(Dilate): 최대 2*r 폭의 틈새를 이어 붙인다.
-    box_pass_horizontal(&barrier, &mut scratch, w, h, radius, false);
-    box_pass_vertical(&scratch, &mut dilated, w, h, radius, false);
+    box_pass_horizontal(barrier, scratch, w, h, radius, false);
+    box_pass_vertical(scratch, dilated, w, h, radius, false);
     // 2) 침식(Erode): 이어진 다리는 유지하면서 기존 선화 외곽의 불필요한 여백을 원복한다.
-    box_pass_horizontal(&dilated, &mut scratch, w, h, radius, true);
-    box_pass_vertical(&scratch, &mut dilated, w, h, radius, true);
-    dilated
+    box_pass_horizontal(dilated, scratch, w, h, radius, true);
+    box_pass_vertical(scratch, dilated, w, h, radius, true);
 }
 
 fn validate_common_inputs(
@@ -248,6 +249,7 @@ fn scanline_fill_mask<F>(
     sx: usize,
     sy: usize,
     out_mask: &mut [u8],
+    stack: &mut Vec<u32>,
     can_fill: F,
 ) -> (usize, DirtyRect)
 where
@@ -258,8 +260,12 @@ where
         return (0, EMPTY_DIRTY_RECT);
     }
 
-    let mut stack: Vec<(usize, usize)> = Vec::with_capacity(256);
-    stack.push((sx, sy));
+    stack.clear();
+    if stack.capacity() < 512 {
+        stack.reserve(512 - stack.capacity());
+    }
+    stack.push(sx as u32);
+    stack.push(sy as u32);
 
     let mut count = 0usize;
     let mut min_x = sx;
@@ -267,7 +273,9 @@ where
     let mut min_y = sy;
     let mut max_y = sy;
 
-    while let Some((px, y)) = stack.pop() {
+    while let (Some(y_u32), Some(px_u32)) = (stack.pop(), stack.pop()) {
+        let px = px_u32 as usize;
+        let y = y_u32 as usize;
         let row_off = y * w;
         if out_mask[row_off + px] != 0 || !can_fill(row_off + px) {
             continue;
@@ -304,7 +312,8 @@ where
                 let idx = up_row + x;
                 if out_mask[idx] == 0 && can_fill(idx) {
                     if !in_run {
-                        stack.push((x, y - 1));
+                        stack.push(x as u32);
+                        stack.push((y - 1) as u32);
                         in_run = true;
                     }
                 } else {
@@ -319,7 +328,8 @@ where
                 let idx = dn_row + x;
                 if out_mask[idx] == 0 && can_fill(idx) {
                     if !in_run {
-                        stack.push((x, y + 1));
+                        stack.push(x as u32);
+                        stack.push((y + 1) as u32);
                         in_run = true;
                     }
                 } else {
@@ -396,11 +406,10 @@ pub fn flood_fill_rgba_scanline(
         });
     }
 
-    let mut filled_mask = vec![0u8; pixel_count];
-    let (count, dirty_rect) = {
+    let (count, dirty_rect) = with_kernel_scratch_result(|pool| {
         let (rgba_px, _) = rgba.as_chunks::<4>();
-        if config.gap_closing_radius > 0 {
-            let barrier = build_closed_barrier_map(
+        let (count, dirty_rect) = if config.gap_closing_radius > 0 {
+            build_closed_barrier_map_into(
                 rgba_px,
                 boundary_mask,
                 seed_color,
@@ -408,39 +417,50 @@ pub fn flood_fill_rgba_scanline(
                 w,
                 h,
                 usize::from(config.gap_closing_radius),
+                pool,
             );
-            scanline_fill_mask(w, h, sx, sy, &mut filled_mask, |idx| barrier[idx] == 0)
+            let barrier = ensure_aligned_slice(&mut pool.u8_c, pixel_count, false);
+            let filled_mask = ensure_aligned_slice(&mut pool.u8_a, pixel_count, true);
+            scanline_fill_mask(w, h, sx, sy, filled_mask, &mut pool.u32_a, |idx| {
+                barrier[idx] == 0
+            })
         } else if let Some(mask) = boundary_mask {
-            scanline_fill_mask(w, h, sx, sy, &mut filled_mask, |idx| {
+            let filled_mask = ensure_aligned_slice(&mut pool.u8_a, pixel_count, true);
+            scanline_fill_mask(w, h, sx, sy, filled_mask, &mut pool.u32_a, |idx| {
                 mask[idx] == 0 && color_within_tolerance(rgba_px[idx], seed_color, config.tolerance)
             })
         } else {
-            scanline_fill_mask(w, h, sx, sy, &mut filled_mask, |idx| {
+            let filled_mask = ensure_aligned_slice(&mut pool.u8_a, pixel_count, true);
+            scanline_fill_mask(w, h, sx, sy, filled_mask, &mut pool.u32_a, |idx| {
                 color_within_tolerance(rgba_px[idx], seed_color, config.tolerance)
             })
+        };
+
+        if count > 0 {
+            let filled_mask = ensure_aligned_slice(&mut pool.u8_a, pixel_count, false);
+            let (rgba_mut_px, _) = rgba.as_chunks_mut::<4>();
+            let x0 = dirty_rect.x as usize;
+            let y0 = dirty_rect.y as usize;
+            let x1 = x0 + dirty_rect.width as usize;
+            let y1 = y0 + dirty_rect.height as usize;
+            for y in y0..y1 {
+                let row_off = y * w;
+                for x in x0..x1 {
+                    let idx = row_off + x;
+                    if filled_mask[idx] != 0 {
+                        rgba_mut_px[idx] = fill_rgba;
+                    }
+                }
+            }
         }
-    };
+        (count, dirty_rect)
+    });
 
     if count == 0 {
         return Ok(FloodFillResult {
             filled_pixels: 0,
             dirty_rect: EMPTY_DIRTY_RECT,
         });
-    }
-
-    let (rgba_mut_px, _) = rgba.as_chunks_mut::<4>();
-    let x0 = dirty_rect.x as usize;
-    let y0 = dirty_rect.y as usize;
-    let x1 = x0 + dirty_rect.width as usize;
-    let y1 = y0 + dirty_rect.height as usize;
-    for y in y0..y1 {
-        let row_off = y * w;
-        for x in x0..x1 {
-            let idx = row_off + x;
-            if filled_mask[idx] != 0 {
-                rgba_mut_px[idx] = fill_rgba;
-            }
-        }
     }
 
     Ok(FloodFillResult {
@@ -493,111 +513,120 @@ pub fn magic_wand_select_mask_into(
         }
     }
 
-    let (rgba_px, _) = rgba.as_chunks::<4>();
-    let seed_color = rgba_px[seed_idx];
-    let (mut selected_pixels, mut dirty_rect) = if config.gap_closing_radius > 0 {
-        let barrier = build_closed_barrier_map(
-            rgba_px,
-            boundary_mask,
-            seed_color,
-            config.tolerance,
-            w,
-            h,
-            usize::from(config.gap_closing_radius),
-        );
-        scanline_fill_mask(w, h, sx, sy, out_mask, |idx| barrier[idx] == 0)
-    } else if let Some(mask) = boundary_mask {
-        scanline_fill_mask(w, h, sx, sy, out_mask, |idx| {
-            mask[idx] == 0 && color_within_tolerance(rgba_px[idx], seed_color, config.tolerance)
-        })
-    } else {
-        scanline_fill_mask(w, h, sx, sy, out_mask, |idx| {
-            color_within_tolerance(rgba_px[idx], seed_color, config.tolerance)
-        })
-    };
+    let (selected_pixels, dirty_rect) = with_kernel_scratch_result(|pool| {
+        let (rgba_px, _) = rgba.as_chunks::<4>();
+        let seed_color = rgba_px[seed_idx];
+        let (mut selected_pixels, mut dirty_rect) = if config.gap_closing_radius > 0 {
+            build_closed_barrier_map_into(
+                rgba_px,
+                boundary_mask,
+                seed_color,
+                config.tolerance,
+                w,
+                h,
+                usize::from(config.gap_closing_radius),
+                pool,
+            );
+            let barrier = ensure_aligned_slice(&mut pool.u8_c, pixel_count, false);
+            scanline_fill_mask(w, h, sx, sy, out_mask, &mut pool.u32_a, |idx| {
+                barrier[idx] == 0
+            })
+        } else if let Some(mask) = boundary_mask {
+            scanline_fill_mask(w, h, sx, sy, out_mask, &mut pool.u32_a, |idx| {
+                mask[idx] == 0 && color_within_tolerance(rgba_px[idx], seed_color, config.tolerance)
+            })
+        } else {
+            scanline_fill_mask(w, h, sx, sy, out_mask, &mut pool.u32_a, |idx| {
+                color_within_tolerance(rgba_px[idx], seed_color, config.tolerance)
+            })
+        };
 
-    if config.anti_alias && selected_pixels > 0 {
-        let hard = out_mask.to_vec();
-        let rx0 = (dirty_rect.x as usize).saturating_sub(1);
-        let ry0 = (dirty_rect.y as usize).saturating_sub(1);
-        let rx1 = ((dirty_rect.x as usize) + (dirty_rect.width as usize) + 1).min(w);
-        let ry1 = ((dirty_rect.y as usize) + (dirty_rect.height as usize) + 1).min(h);
+        if config.anti_alias && selected_pixels > 0 {
+            let hard = ensure_aligned_slice(&mut pool.u8_a, pixel_count, false);
+            hard.copy_from_slice(out_mask);
+            let rx0 = (dirty_rect.x as usize).saturating_sub(1);
+            let ry0 = (dirty_rect.y as usize).saturating_sub(1);
+            let rx1 = ((dirty_rect.x as usize) + (dirty_rect.width as usize) + 1).min(w);
+            let ry1 = ((dirty_rect.y as usize) + (dirty_rect.height as usize) + 1).min(h);
 
-        let mut new_min_x = w;
-        let mut new_max_x = 0usize;
-        let mut new_min_y = h;
-        let mut new_max_y = 0usize;
-        let mut new_count = 0usize;
+            let mut new_min_x = w;
+            let mut new_max_x = 0usize;
+            let mut new_min_y = h;
+            let mut new_max_y = 0usize;
+            let mut new_count = 0usize;
 
-        for y in ry0..ry1 {
-            for x in rx0..rx1 {
-                let idx = y * w + x;
-                let center = hard[idx];
-                if center == 0 && boundary_mask.is_some_and(|m| m[idx] != 0) {
-                    continue;
-                }
-                let mut has_diff_neighbor = false;
-                let mut weighted_sum = 0u32;
-                let mut weight_total = 0u32;
-                for dy in -1isize..=1isize {
-                    let ny = y as isize + dy;
-                    if ny < 0 || ny >= h as isize {
+            for y in ry0..ry1 {
+                for x in rx0..rx1 {
+                    let idx = y * w + x;
+                    let center = hard[idx];
+                    if center == 0 && boundary_mask.is_some_and(|m| m[idx] != 0) {
                         continue;
                     }
-                    let wy = if dy == 0 { 2u32 } else { 1u32 };
-                    let row_off = (ny as usize) * w;
-                    for dx in -1isize..=1isize {
-                        let nx = x as isize + dx;
-                        if nx < 0 || nx >= w as isize {
+                    let mut has_diff_neighbor = false;
+                    let mut weighted_sum = 0u32;
+                    let mut weight_total = 0u32;
+                    for dy in -1isize..=1isize {
+                        let ny = y as isize + dy;
+                        if ny < 0 || ny >= h as isize {
                             continue;
                         }
-                        let wx = if dx == 0 { 2u32 } else { 1u32 };
-                        let weight = wx * wy;
-                        let nv = hard[row_off + (nx as usize)];
-                        if nv != center {
-                            has_diff_neighbor = true;
+                        let wy = if dy == 0 { 2u32 } else { 1u32 };
+                        let row_off = (ny as usize) * w;
+                        for dx in -1isize..=1isize {
+                            let nx = x as isize + dx;
+                            if nx < 0 || nx >= w as isize {
+                                continue;
+                            }
+                            let wx = if dx == 0 { 2u32 } else { 1u32 };
+                            let weight = wx * wy;
+                            let nv = hard[row_off + (nx as usize)];
+                            if nv != center {
+                                has_diff_neighbor = true;
+                            }
+                            weighted_sum += u32::from(nv) * weight;
+                            weight_total += weight;
                         }
-                        weighted_sum += u32::from(nv) * weight;
-                        weight_total += weight;
                     }
-                }
 
-                let final_val = if has_diff_neighbor && weight_total > 0 {
-                    ((weighted_sum + (weight_total / 2)) / weight_total).min(255) as u8
-                } else {
-                    center
-                };
-                out_mask[idx] = final_val;
-                if final_val > 0 {
-                    new_count += 1;
-                    if x < new_min_x {
-                        new_min_x = x;
-                    }
-                    if x > new_max_x {
-                        new_max_x = x;
-                    }
-                    if y < new_min_y {
-                        new_min_y = y;
-                    }
-                    if y > new_max_y {
-                        new_max_y = y;
+                    let final_val = if has_diff_neighbor && weight_total > 0 {
+                        ((weighted_sum + (weight_total / 2)) / weight_total).min(255) as u8
+                    } else {
+                        center
+                    };
+                    out_mask[idx] = final_val;
+                    if final_val > 0 {
+                        new_count += 1;
+                        if x < new_min_x {
+                            new_min_x = x;
+                        }
+                        if x > new_max_x {
+                            new_max_x = x;
+                        }
+                        if y < new_min_y {
+                            new_min_y = y;
+                        }
+                        if y > new_max_y {
+                            new_max_y = y;
+                        }
                     }
                 }
             }
+
+            selected_pixels = new_count;
+            dirty_rect = if new_count > 0 {
+                DirtyRect {
+                    x: new_min_x as u32,
+                    y: new_min_y as u32,
+                    width: (new_max_x - new_min_x + 1) as u32,
+                    height: (new_max_y - new_min_y + 1) as u32,
+                }
+            } else {
+                EMPTY_DIRTY_RECT
+            };
         }
 
-        selected_pixels = new_count;
-        dirty_rect = if new_count > 0 {
-            DirtyRect {
-                x: new_min_x as u32,
-                y: new_min_y as u32,
-                width: (new_max_x - new_min_x + 1) as u32,
-                height: (new_max_y - new_min_y + 1) as u32,
-            }
-        } else {
-            EMPTY_DIRTY_RECT
-        };
-    }
+        (selected_pixels, dirty_rect)
+    });
 
     Ok(MagicWandStats {
         selected_pixels,

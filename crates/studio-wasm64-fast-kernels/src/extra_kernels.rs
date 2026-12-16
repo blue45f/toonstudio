@@ -9,9 +9,9 @@
 
 #![forbid(unsafe_code)]
 
-use alloc::vec;
-
 use crate::kernels::FastKernelError;
+use crate::scratch_pool::{ensure_vec_len, with_fast_scratch_result};
+use crate::simd_compositor::subink_dilate_row_interior_dispatch;
 
 /// 5-탭 B3-스플라인 커널 (`[1/16, 4/16, 6/16, 4/16, 1/16]`).
 const ATROUS_B3_WEIGHTS: [f32; 5] = [0.0625, 0.25, 0.375, 0.25, 0.0625];
@@ -425,117 +425,127 @@ pub fn hairline_dark_ridge_binarize_u8(
                 .ok_or(FastKernelError::InvalidDimensions)?,
         )
         .ok_or(FastKernelError::InvalidDimensions)?;
-    let mut sum = vec![0u64; integral_len];
-    let mut sum_sq = vec![0u64; integral_len];
+    let ink_count = with_fast_scratch_result(|pool| {
+        let sum = ensure_vec_len(&mut pool.u64_a, integral_len, true);
+        let sum_sq = ensure_vec_len(&mut pool.u64_b, integral_len, true);
 
-    for y in 1..=height {
-        let mut row_sum = 0u64;
-        let mut row_sum_sq = 0u64;
-        let src_row = (y - 1) * width;
-        let dst_row = y * stride;
-        let prev_row = (y - 1) * stride;
-        for x in 1..=width {
-            let v = u64::from(gray[src_row + (x - 1)]);
-            row_sum += v;
-            row_sum_sq += v * v;
-            sum[dst_row + x] = sum[prev_row + x] + row_sum;
-            sum_sq[dst_row + x] = sum_sq[prev_row + x] + row_sum_sq;
+        for y in 1..=height {
+            let mut row_sum = 0u64;
+            let mut row_sum_sq = 0u64;
+            let src_row = (y - 1) * width;
+            let dst_row = y * stride;
+            let prev_row = (y - 1) * stride;
+            for x in 1..=width {
+                let v = u64::from(gray[src_row + (x - 1)]);
+                row_sum += v;
+                row_sum_sq += v * v;
+                sum[dst_row + x] = sum[prev_row + x] + row_sum;
+                sum_sq[dst_row + x] = sum_sq[prev_row + x] + row_sum_sq;
+            }
         }
-    }
 
-    let ridge_thr = i32::from(ridge_threshold);
-    let min_tangent_support = ((ridge_thr * 3) >> 2).max(1);
-    let global_thr = i32::from(global_threshold);
-    let sauvola_max = (global_thr + 40).min(i32::from(PAPER_WHITE_CEILING) - 1);
-    let neighbor_drop_req = (ridge_thr >> 1).max(1);
+        let ridge_thr = i32::from(ridge_threshold);
+        let min_tangent_support = ((ridge_thr * 3) >> 2).max(1);
+        let global_thr = i32::from(global_threshold);
+        let sauvola_max = (global_thr + 40).min(i32::from(PAPER_WHITE_CEILING) - 1);
+        let neighbor_drop_req = (ridge_thr >> 1).max(1);
 
-    let mut ink_count: usize = 0;
+        let mut ink_count: usize = 0;
 
-    for y in 0..height {
-        let row_off = y * width;
-        let yi = y as isize;
-        let y0 = y.saturating_sub(LOCAL_CONTRAST_RADIUS);
-        let y1 = (y + LOCAL_CONTRAST_RADIUS).min(height - 1);
+        for y in 0..height {
+            let row_off = y * width;
+            let yi = y as isize;
+            let y0 = y.saturating_sub(LOCAL_CONTRAST_RADIUS);
+            let y1 = (y + LOCAL_CONTRAST_RADIUS).min(height - 1);
 
-        for x in 0..width {
-            let idx = row_off + x;
-            let val = gray[idx];
+            for x in 0..width {
+                let idx = row_off + x;
+                let val = gray[idx];
 
-            if val <= global_threshold {
-                out_bits[idx] = 1;
-                ink_count += 1;
-                continue;
-            }
-            if val >= PAPER_WHITE_CEILING {
-                out_bits[idx] = 0;
-                continue;
-            }
-
-            let xi = x as isize;
-            let center = i32::from(val);
-
-            // 평행선 사이 밝은 골짜기 보호: 어떤 경우에도 유착 승격을 금지한다.
-            if is_parallel_strand_bright_valley(gray, width, height, xi, yi, center) {
-                out_bits[idx] = 0;
-                continue;
-            }
-
-            // 1차: 4방향 어두운 능선 응답 검출 (안티앨리어싱 세선 120..205 보존)
-            let ridge_score =
-                directional_dark_ridge_score(gray, width, height, xi, yi, center, min_tangent_support);
-            if ridge_score >= ridge_thr {
-                out_bits[idx] = 1;
-                ink_count += 1;
-                continue;
-            }
-
-            // 2차: 적분 영상 기반 Sauvola 국소 대비 적응 이진화 (고립 먼지 차단 포함)
-            let x0 = x.saturating_sub(LOCAL_CONTRAST_RADIUS);
-            let x1 = (x + LOCAL_CONTRAST_RADIUS).min(width - 1);
-            let area = ((x1 - x0 + 1) * (y1 - y0 + 1)) as u64;
-            let a = y0 * stride + x0;
-            let b = y0 * stride + (x1 + 1);
-            let c = (y1 + 1) * stride + x0;
-            let d = (y1 + 1) * stride + (x1 + 1);
-
-            let win_sum = sum[d] + sum[a] - sum[b] - sum[c];
-            let win_sum_sq = sum_sq[d] + sum_sq[a] - sum_sq[b] - sum_sq[c];
-            let mean = (win_sum / area) as i32;
-            let mean_sq = win_sum_sq / area;
-            let var = mean_sq.saturating_sub((mean as u64) * (mean as u64));
-            let std_dev = isqrt_u64(var) as i32;
-
-            // Sauvola: T = mean * (1 + 0.22 * (std/128 - 1))  (0.22 ≈ 56/256)
-            let sauvola_raw = (mean * (32_768 + 56 * (std_dev - 128))) / 32_768;
-            let sauvola_t = sauvola_raw.clamp(global_thr, sauvola_max);
-            let local_drop = mean - center;
-
-            if center <= sauvola_t && local_drop >= ridge_thr {
-                let mut has_dark_neighbor = false;
-                let neighbor_limit = mean - neighbor_drop_req;
-                'neighbor_check: for dy in -1isize..=1 {
-                    for dx in -1isize..=1 {
-                        if dx == 0 && dy == 0 {
-                            continue;
-                        }
-                        if sample_gray_oob_paper(gray, width, height, xi + dx, yi + dy)
-                            <= neighbor_limit
-                        {
-                            has_dark_neighbor = true;
-                            break 'neighbor_check;
-                        }
-                    }
-                }
-                if has_dark_neighbor {
+                if val <= global_threshold {
                     out_bits[idx] = 1;
                     ink_count += 1;
                     continue;
                 }
-            }
+                if val >= PAPER_WHITE_CEILING {
+                    out_bits[idx] = 0;
+                    continue;
+                }
 
-            out_bits[idx] = 0;
+                let xi = x as isize;
+                let center = i32::from(val);
+
+                // 평행선 사이 밝은 골짜기 보호: 어떤 경우에도 유착 승격을 금지한다.
+                if is_parallel_strand_bright_valley(gray, width, height, xi, yi, center) {
+                    out_bits[idx] = 0;
+                    continue;
+                }
+
+                // 1차: 4방향 어두운 능선 응답 검출 (안티앨리어싱 세선 120..205 보존)
+                let ridge_score = directional_dark_ridge_score(
+                    gray,
+                    width,
+                    height,
+                    xi,
+                    yi,
+                    center,
+                    min_tangent_support,
+                );
+                if ridge_score >= ridge_thr {
+                    out_bits[idx] = 1;
+                    ink_count += 1;
+                    continue;
+                }
+
+                // 2차: 적분 영상 기반 Sauvola 국소 대비 적응 이진화 (고립 먼지 차단 포함)
+                let x0 = x.saturating_sub(LOCAL_CONTRAST_RADIUS);
+                let x1 = (x + LOCAL_CONTRAST_RADIUS).min(width - 1);
+                let area = ((x1 - x0 + 1) * (y1 - y0 + 1)) as u64;
+                let a = y0 * stride + x0;
+                let b = y0 * stride + (x1 + 1);
+                let c = (y1 + 1) * stride + x0;
+                let d = (y1 + 1) * stride + (x1 + 1);
+
+                let win_sum = sum[d] + sum[a] - sum[b] - sum[c];
+                let win_sum_sq = sum_sq[d] + sum_sq[a] - sum_sq[b] - sum_sq[c];
+                let mean = (win_sum / area) as i32;
+                let mean_sq = win_sum_sq / area;
+                let var = mean_sq.saturating_sub((mean as u64) * (mean as u64));
+                let std_dev = isqrt_u64(var) as i32;
+
+                // Sauvola: T = mean * (1 + 0.22 * (std/128 - 1))  (0.22 ≈ 56/256)
+                let sauvola_raw = (mean * (32_768 + 56 * (std_dev - 128))) / 32_768;
+                let sauvola_t = sauvola_raw.clamp(global_thr, sauvola_max);
+                let local_drop = mean - center;
+
+                if center <= sauvola_t && local_drop >= ridge_thr {
+                    let mut has_dark_neighbor = false;
+                    let neighbor_limit = mean - neighbor_drop_req;
+                    'neighbor_check: for dy in -1isize..=1 {
+                        for dx in -1isize..=1 {
+                            if dx == 0 && dy == 0 {
+                                continue;
+                            }
+                            if sample_gray_oob_paper(gray, width, height, xi + dx, yi + dy)
+                                <= neighbor_limit
+                            {
+                                has_dark_neighbor = true;
+                                break 'neighbor_check;
+                            }
+                        }
+                    }
+                    if has_dark_neighbor {
+                        out_bits[idx] = 1;
+                        ink_count += 1;
+                        continue;
+                    }
+                }
+
+                out_bits[idx] = 0;
+            }
         }
-    }
+        ink_count
+    });
 
     Ok(ink_count)
 }
@@ -577,64 +587,80 @@ pub fn subink_antibleed_dilate_u8(
         return Ok(0);
     }
 
-    let mut prev = vec![0u8; pixel_count];
-    let mut total_filled: usize = 0;
+    let total_filled = with_fast_scratch_result(|pool| {
+        let prev = ensure_vec_len(&mut pool.u8_a, pixel_count, false);
+        let mut total_filled: usize = 0;
 
-    for _step in 0..max_radius {
-        prev.copy_from_slice(labels_out);
-        let mut filled_this_step: usize = 0;
+        for _step in 0..max_radius {
+            prev.copy_from_slice(labels_out);
+            let mut filled_this_step: usize = 0;
 
-        for y in 0..height {
-            let row = y * width;
-            for x in 0..width {
-                let idx = row + x;
-                if prev[idx] != 0 || ink_alpha[idx] < ink_floor {
-                    continue;
-                }
+            for y in 0..height {
+                let row = y * width;
+                let (simd_tail_start, simd_filled) = subink_dilate_row_interior_dispatch(
+                    prev, ink_alpha, labels_out, width, height, y, ink_floor,
+                );
+                filled_this_step += simd_filled;
 
-                // 1순위: 4-연결 직교 이웃 중 최고 깊이 ID 채택
-                let mut best: u8 = 0;
-                if y > 0 {
-                    best = best.max(prev[idx - width]);
-                }
-                if x + 1 < width {
-                    best = best.max(prev[idx + 1]);
-                }
-                if y + 1 < height {
-                    best = best.max(prev[idx + width]);
-                }
-                if x > 0 {
-                    best = best.max(prev[idx - 1]);
-                }
-
-                // 2순위: 직교 이웃이 없을 때만 4-연결 대각선 이웃 중 최고 깊이 ID 채택
-                if best == 0 {
-                    if y > 0 && x > 0 {
-                        best = best.max(prev[idx - width - 1]);
+                let mut step_scalar_px = |x: usize, filled_acc: &mut usize| {
+                    let idx = row + x;
+                    if prev[idx] != 0 || ink_alpha[idx] < ink_floor {
+                        return;
                     }
-                    if y > 0 && x + 1 < width {
-                        best = best.max(prev[idx - width + 1]);
-                    }
-                    if y + 1 < height && x + 1 < width {
-                        best = best.max(prev[idx + width + 1]);
-                    }
-                    if y + 1 < height && x > 0 {
-                        best = best.max(prev[idx + width - 1]);
-                    }
-                }
 
-                if best > 0 {
-                    labels_out[idx] = best;
-                    filled_this_step += 1;
+                    // 1순위: 4-연결 직교 이웃 중 최고 깊이 ID 채택
+                    let mut best: u8 = 0;
+                    if y > 0 {
+                        best = best.max(prev[idx - width]);
+                    }
+                    if x + 1 < width {
+                        best = best.max(prev[idx + 1]);
+                    }
+                    if y + 1 < height {
+                        best = best.max(prev[idx + width]);
+                    }
+                    if x > 0 {
+                        best = best.max(prev[idx - 1]);
+                    }
+
+                    // 2순위: 직교 이웃이 없을 때만 4-연결 대각선 이웃 중 최고 깊이 ID 채택
+                    if best == 0 {
+                        if y > 0 && x > 0 {
+                            best = best.max(prev[idx - width - 1]);
+                        }
+                        if y > 0 && x + 1 < width {
+                            best = best.max(prev[idx - width + 1]);
+                        }
+                        if y + 1 < height && x + 1 < width {
+                            best = best.max(prev[idx + width + 1]);
+                        }
+                        if y + 1 < height && x > 0 {
+                            best = best.max(prev[idx + width - 1]);
+                        }
+                    }
+
+                    if best > 0 {
+                        labels_out[idx] = best;
+                        *filled_acc += 1;
+                    }
+                };
+
+                if width > 0 {
+                    step_scalar_px(0, &mut filled_this_step);
+                }
+                for x in simd_tail_start..width {
+                    step_scalar_px(x, &mut filled_this_step);
                 }
             }
+
+            if filled_this_step == 0 {
+                break;
+            }
+            total_filled += filled_this_step;
         }
 
-        if filled_this_step == 0 {
-            break;
-        }
-        total_filled += filled_this_step;
-    }
+        total_filled
+    });
 
     Ok(total_filled)
 }

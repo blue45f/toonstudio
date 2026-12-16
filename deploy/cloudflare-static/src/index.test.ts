@@ -1440,9 +1440,8 @@ describe("Cloudflare static gateway", () => {
       {
         headers: {
           "cf-ray": "stable-ray-id",
-          authorization: "Bearer private-session-token",
-          cookie: "session=private",
-          "x-user-id": "private-user",
+          "cf-connecting-ip": "203.0.113.5",
+          "x-toonstudio-client-ip": "198.51.100.99",
           "x-forwarded-for": "203.0.113.200",
         },
       },
@@ -1460,11 +1459,62 @@ describe("Cloudflare static gateway", () => {
     expect(attempts.every((attempt) =>
       attempt.headers.get("x-toonstudio-edge-route") === "public-read")).toBe(true);
     for (const attempt of attempts) {
-      expect(attempt.headers.get("authorization")).toBeNull();
-      expect(attempt.headers.get("cookie")).toBeNull();
-      expect(attempt.headers.get("x-user-id")).toBeNull();
+      expect(attempt.headers.get("cf-connecting-ip")).toBeNull();
+      expect(attempt.headers.get("x-toonstudio-client-ip")).toBeNull();
       expect(attempt.headers.get("x-forwarded-for")).toBeNull();
     }
+  });
+
+  it("never strips credentials on hybrid /api/titles or user-dependent /api/titles/:id/reviews", async () => {
+    const captured: Request[] = [];
+    const upstream = vi.fn<typeof fetch>(async (request) => {
+      captured.push(request as Request);
+      return new Response("ok", { status: 200 });
+    });
+    const gateway = createCloudflareStaticGateway({ fetch: upstream });
+    const env = environment({
+      PUBLIC_READ_API_ORIGINS: "https://catalog-a.example.test",
+    });
+
+    await gateway(
+      new Request("https://www.toonstudio.cloud/api/titles?genre=fantasy", {
+        headers: {
+          authorization: "Bearer private-session-token",
+          cookie: "session=private",
+          "x-user-id": "private-user",
+        },
+      }),
+      env,
+    );
+    await gateway(
+      new Request("https://www.toonstudio.cloud/api/titles/hero-1", {
+        headers: { cookie: "session=private" },
+      }),
+      env,
+    );
+    await gateway(
+      new Request("https://www.toonstudio.cloud/api/titles/hero-1/reviews", {
+        headers: { cookie: "session=private", "x-user-id": "private-user" },
+      }),
+      env,
+    );
+    await gateway(
+      new Request("https://www.toonstudio.cloud/api/titles/hero-1/reviews"),
+      env,
+    );
+
+    expect(captured).toHaveLength(4);
+    for (const proxied of captured) {
+      expect(new URL(proxied.url).origin).toBe("https://core.example.test");
+      expect(proxied.headers.get("x-toonstudio-edge-route")).toBe("core");
+      expect(proxied.headers.get("x-toonstudio-api-lane")).toBe("core-stateful-onpod");
+    }
+    expect(captured[0].headers.get("authorization")).toBe("Bearer private-session-token");
+    expect(captured[0].headers.get("cookie")).toBe("session=private");
+    expect(captured[0].headers.get("x-user-id")).toBe("private-user");
+    expect(captured[1].headers.get("cookie")).toBe("session=private");
+    expect(captured[2].headers.get("cookie")).toBe("session=private");
+    expect(captured[2].headers.get("x-user-id")).toBe("private-user");
   });
 
   it("keeps public writes on the core authority instead of replica failover", async () => {
@@ -2597,7 +2647,22 @@ describe("엣지 동적 이미지 포맷 협상(AVIF/WebP) 및 원본 폴백 통
   it("expands static snapshot coverage to catalog/titles/authors while failing closed on sensitive subpaths", () => {
     expect(isPublicReadPath("/api/catalog/manifest")).toBe(true);
     expect(isPublicReadPath("/api/catalog/ingest")).toBe(false);
+    expect(isPublicReadPath("/api/titles/hero-1")).toBe(true);
+    expect(isPublicReadPath("/api/titles/hero-1/reviews")).toBe(false);
     expect(isPublicReadPath("/api/titles/purchase")).toBe(false);
+    expect(isPublicReadPath("/api/authors/kim-artist")).toBe(true);
+    expect(isPublicReadPath("/api/authors/kim-artist/works")).toBe(false);
+    expect(isPublicReadPath("/api/creator/users")).toBe(true);
+    expect(isPublicReadPath("/api/creator/users/u-1/profile")).toBe(false);
+    expect(isPublicReadPath("/api/creator/challenges")).toBe(true);
+    expect(isPublicReadPath("/api/creator/challenges/weekly-1")).toBe(false);
+    expect(isPublicReadPath("/api/integrations/developer-manifest")).toBe(true);
+    expect(isPublicReadPath("/api/integrations/catalog")).toBe(false);
+    expect(isPublicReadPath("/api/ip-governance/titles/hero-1/trust-seal")).toBe(true);
+    expect(isPublicReadPath("/api/kmas/references")).toBe(true);
+    expect(isPublicReadPath("/api/creator-resources/providers")).toBe(true);
+    expect(isPublicReadPath("/api/creator-resources/search")).toBe(false);
+    expect(isPublicReadPath("/api/production/operation-policy")).toBe(false);
     expect(isPublicReadPath("/api/ranking/personal")).toBe(false);
 
     expect(

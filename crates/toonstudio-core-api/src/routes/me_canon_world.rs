@@ -26,15 +26,11 @@ pub fn handle(
         (HttpMethod::Get | HttpMethod::Head, "/api/me/canon-characters") => {
             get_canon(ctx, storage).map(Some)
         }
-        (HttpMethod::Put, "/api/me/canon-characters") => {
-            put_canon(req, ctx, storage).map(Some)
-        }
+        (HttpMethod::Put, "/api/me/canon-characters") => put_canon(req, ctx, storage).map(Some),
         (HttpMethod::Get | HttpMethod::Head, "/api/me/comic-world") => {
             get_comic_world(ctx, storage).map(Some)
         }
-        (HttpMethod::Put, "/api/me/comic-world") => {
-            put_comic_world(req, ctx, storage).map(Some)
-        }
+        (HttpMethod::Put, "/api/me/comic-world") => put_comic_world(req, ctx, storage).map(Some),
         _ => Ok(None),
     }
 }
@@ -43,7 +39,8 @@ fn private_no_store(status: u16, body: &Value) -> HttpResponse {
     let mut res = HttpResponse::json(status, body);
     res.set_header("Cache-Control", "private, no-store, max-age=0");
     res
-}fn require_canon_owner<'a>(ctx: &'a RequestContext, msg: &str) -> Result<&'a str, ApiError> {
+}
+fn require_canon_owner<'a>(ctx: &'a RequestContext, msg: &str) -> Result<&'a str, ApiError> {
     ctx.auth_user
         .as_ref()
         .map(|u| u.user_id.trim())
@@ -53,7 +50,11 @@ fn private_no_store(status: u16, body: &Value) -> HttpResponse {
 
 fn map_storage_error(err: StorageError) -> ApiError {
     match err {
-        StorageError::Conflict { code, message, details } => ApiError::conflict(&code, &message, details),
+        StorageError::Conflict {
+            code,
+            message,
+            details,
+        } => ApiError::conflict(&code, &message, details),
         StorageError::BadRequest(m) => ApiError::bad_request(&m),
         StorageError::Forbidden(m) => ApiError::forbidden(&m),
         other => ApiError::new(500, json!({ "error": other.to_string() })),
@@ -62,7 +63,9 @@ fn map_storage_error(err: StorageError) -> ApiError {
 
 fn get_canon(ctx: &RequestContext, storage: &dyn CoreStorage) -> Result<HttpResponse, ApiError> {
     let owner = require_canon_owner(ctx, "로그인하면 캐릭터 자료실을 동기화할 수 있어요.")?;
-    let snap = storage.get_canon_characters(owner).map_err(map_storage_error)?;
+    let snap = storage
+        .get_canon_characters(owner)
+        .map_err(map_storage_error)?;
     Ok(private_no_store(200, &json!(snap)))
 }
 
@@ -88,9 +91,18 @@ fn put_canon(
     if obj.len() != 3 {
         return Err(bad_canon());
     }
-    let expected_owner = obj.get("expectedOwnerId").and_then(Value::as_str).filter(|s| !s.is_empty() && s.len() <= 160).ok_or_else(bad_canon)?;
-    let base_rev = obj.get("baseRevision").and_then(Value::as_i64).filter(|r| (0..=2_147_483_646).contains(r)).ok_or_else(bad_canon)?;
-    let doc = validate_canon_document(obj.get("document").unwrap_or(&Value::Null)).map_err(|_| bad_canon())?;
+    let expected_owner = obj
+        .get("expectedOwnerId")
+        .and_then(Value::as_str)
+        .filter(|s| !s.is_empty() && s.len() <= 160)
+        .ok_or_else(bad_canon)?;
+    let base_rev = obj
+        .get("baseRevision")
+        .and_then(Value::as_i64)
+        .filter(|r| (0..=2_147_483_646).contains(r))
+        .ok_or_else(bad_canon)?;
+    let doc = validate_canon_document(obj.get("document").unwrap_or(&Value::Null))
+        .map_err(|_| bad_canon())?;
     if expected_owner != owner {
         return Err(ApiError::new(
             403,
@@ -109,11 +121,15 @@ fn put_canon(
     Ok(private_no_store(200, &json!(saved)))
 }
 
-fn get_comic_world(ctx: &RequestContext, storage: &dyn CoreStorage) -> Result<HttpResponse, ApiError> {
+fn get_comic_world(
+    ctx: &RequestContext,
+    storage: &dyn CoreStorage,
+) -> Result<HttpResponse, ApiError> {
     let owner = require_canon_owner(ctx, "로그인하면 세계관 자료실을 동기화할 수 있어요.")?;
     let snap = storage.get_comic_world(owner).map_err(map_storage_error)?;
     Ok(private_no_store(200, &json!(snap)))
-}fn put_comic_world(
+}
+fn put_comic_world(
     req: &HttpRequest,
     ctx: &RequestContext,
     storage: &dyn CoreStorage,
@@ -135,9 +151,18 @@ fn get_comic_world(ctx: &RequestContext, storage: &dyn CoreStorage) -> Result<Ht
     if obj.len() != 3 {
         return Err(bad_world());
     }
-    let expected_owner = obj.get("expectedOwnerId").and_then(Value::as_str).filter(|s| !s.is_empty() && s.len() <= 160).ok_or_else(bad_world)?;
-    let base_rev = obj.get("baseRevision").and_then(Value::as_i64).filter(|r| (0..=2_147_483_646).contains(r)).ok_or_else(bad_world)?;
-    let doc = validate_world_document(obj.get("document").unwrap_or(&Value::Null)).map_err(|_| bad_world())?;
+    let expected_owner = obj
+        .get("expectedOwnerId")
+        .and_then(Value::as_str)
+        .filter(|s| !s.is_empty() && s.len() <= 160)
+        .ok_or_else(bad_world)?;
+    let base_rev = obj
+        .get("baseRevision")
+        .and_then(Value::as_i64)
+        .filter(|r| (0..=2_147_483_646).contains(r))
+        .ok_or_else(bad_world)?;
+    let doc = validate_world_document(obj.get("document").unwrap_or(&Value::Null))
+        .map_err(|_| bad_world())?;
     if expected_owner != owner {
         return Err(ApiError::new(
             403,
@@ -164,15 +189,23 @@ fn is_portable_reference(raw: &str) -> bool {
     if let Some((hdr, b64)) = lower.split_once(";base64,") {
         if matches!(
             hdr,
-            "data:image/apng" | "data:image/avif" | "data:image/bmp" | "data:image/gif"
-                | "data:image/jpeg" | "data:image/png" | "data:image/webp"
+            "data:image/apng"
+                | "data:image/avif"
+                | "data:image/bmp"
+                | "data:image/gif"
+                | "data:image/jpeg"
+                | "data:image/png"
+                | "data:image/webp"
         ) {
             let orig_b64 = &raw[hdr.len() + ";base64,".len()..];
             return is_valid_base64(orig_b64) && !b64.is_empty();
         }
         return false;
     }
-    if let Some(rest) = lower.strip_prefix("https://").or_else(|| lower.strip_prefix("http://")) {
+    if let Some(rest) = lower
+        .strip_prefix("https://")
+        .or_else(|| lower.strip_prefix("http://"))
+    {
         let host = rest.split('/').next().unwrap_or("");
         return !rest.is_empty() && !rest.chars().any(char::is_whitespace) && !host.contains('@');
     }
@@ -180,7 +213,8 @@ fn is_portable_reference(raw: &str) -> bool {
 }
 
 fn non_empty_id(val: Option<&Value>) -> Option<&str> {
-    val.and_then(Value::as_str).filter(|s| !s.trim().is_empty() && s.len() <= 160)
+    val.and_then(Value::as_str)
+        .filter(|s| !s.trim().is_empty() && s.len() <= 160)
 }
 
 fn char_bounded_str(val: Option<&Value>, max: usize, require_nonempty: bool) -> Option<&str> {
@@ -209,8 +243,17 @@ fn validate_canon_document(doc: &Value) -> Result<Value, ()> {
     for s in sheets {
         let sobj = s.as_object().ok_or(())?;
         let allowed = [
-            "id", "name", "appearance", "outfit", "tags", "referenceImage",
-            "referenceSource", "referenceLabel", "writingGuide", "createdAt", "updatedAt",
+            "id",
+            "name",
+            "appearance",
+            "outfit",
+            "tags",
+            "referenceImage",
+            "referenceSource",
+            "referenceLabel",
+            "writingGuide",
+            "createdAt",
+            "updatedAt",
         ];
         if sobj.keys().any(|k| !allowed.contains(&k.as_str())) {
             return Err(());
@@ -223,17 +266,23 @@ fn validate_canon_document(doc: &Value) -> Result<Value, ()> {
         char_bounded_str(sobj.get("appearance"), 800, true).ok_or(())?;
         char_bounded_str(sobj.get("outfit"), 400, false).ok_or(())?;
         let tags = sobj.get("tags").and_then(Value::as_array).ok_or(())?;
-        if tags.len() > 12 || tags.iter().any(|t| char_bounded_str(Some(t), 24, false).is_none()) {
+        if tags.len() > 12
+            || tags
+                .iter()
+                .any(|t| char_bounded_str(Some(t), 24, false).is_none())
+        {
             return Err(());
         }
         match sobj.get("referenceImage") {
             Some(Value::Null) => {}
-            Some(Value::String(r)) if r.chars().count() <= CANON_REFERENCE_MAX_CHARS && is_portable_reference(r) => {}
+            Some(Value::String(r))
+                if r.chars().count() <= CANON_REFERENCE_MAX_CHARS && is_portable_reference(r) => {}
             _ => return Err(()),
         }
         match sobj.get("referenceSource") {
             Some(Value::Null) => {}
-            Some(Value::String(rs)) if matches!(rs.as_str(), "upload" | "avatar" | "shaper" | "url") => {}
+            Some(Value::String(rs))
+                if matches!(rs.as_str(), "upload" | "avatar" | "shaper" | "url") => {}
             _ => return Err(()),
         }
         match sobj.get("referenceLabel") {
@@ -246,17 +295,30 @@ fn validate_canon_document(doc: &Value) -> Result<Value, ()> {
             if wobj.len() != 6 {
                 return Err(());
             }
-            let src_id = non_empty_id(wobj.get("sourceId")).filter(|s| !s.contains('\0')).ok_or(())?;
+            let src_id = non_empty_id(wobj.get("sourceId"))
+                .filter(|s| !s.contains('\0'))
+                .ok_or(())?;
             let _ = src_id;
-            let lbl = wobj.get("label").and_then(Value::as_str).filter(|s| is_portable_guide_text(s, 120) && !s.trim().is_empty()).ok_or(())?;
+            let lbl = wobj
+                .get("label")
+                .and_then(Value::as_str)
+                .filter(|s| is_portable_guide_text(s, 120) && !s.trim().is_empty())
+                .ok_or(())?;
             let _ = lbl;
             for k in ["speechEndings", "sampleLines", "forbiddenLines"] {
                 let arr = wobj.get(k).and_then(Value::as_array).ok_or(())?;
-                if arr.len() > 8 || arr.iter().any(|x| x.as_str().is_none_or(|t| !is_portable_guide_text(t, 1000))) {
+                if arr.len() > 8
+                    || arr
+                        .iter()
+                        .any(|x| x.as_str().is_none_or(|t| !is_portable_guide_text(t, 1000)))
+                {
                     return Err(());
                 }
             }
-            wobj.get("visualDirection").and_then(Value::as_str).filter(|s| is_portable_guide_text(s, 1000)).ok_or(())?;
+            wobj.get("visualDirection")
+                .and_then(Value::as_str)
+                .filter(|s| is_portable_guide_text(s, 1000))
+                .ok_or(())?;
         }
         for ts_k in ["createdAt", "updatedAt"] {
             let ts = sobj.get(ts_k).and_then(Value::as_str).ok_or(())?;
@@ -279,21 +341,30 @@ fn validate_canon_document(doc: &Value) -> Result<Value, ()> {
         if !sheet_ids.contains(cid) {
             return Err(());
         }
-        uobj.get("sessionId").and_then(Value::as_str).filter(|s| s.chars().count() <= 160).ok_or(())?;
+        uobj.get("sessionId")
+            .and_then(Value::as_str)
+            .filter(|s| s.chars().count() <= 160)
+            .ok_or(())?;
         char_bounded_str(uobj.get("sessionLabel"), 500, false).ok_or(())?;
-        uobj.get("panelIndex").and_then(Value::as_i64).filter(|n| (0..=100_000).contains(n)).ok_or(())?;
+        uobj.get("panelIndex")
+            .and_then(Value::as_i64)
+            .filter(|n| (0..=100_000).contains(n))
+            .ok_or(())?;
         char_bounded_str(uobj.get("panelSummary"), 10_000, false).ok_or(())?;
         let ts = uobj.get("injectedAt").and_then(Value::as_str).ok_or(())?;
         if parse_iso8601_ms(ts).is_none() {
             return Err(());
         }
     }
-    let bytes = serde_json::to_vec(doc).map(|v| v.len()).unwrap_or(usize::MAX);
+    let bytes = serde_json::to_vec(doc)
+        .map(|v| v.len())
+        .unwrap_or(usize::MAX);
     if bytes > CANON_DOCUMENT_MAX_BYTES {
         return Err(());
     }
     Ok(doc.clone())
-}fn validate_world_document(doc: &Value) -> Result<Value, ()> {
+}
+fn validate_world_document(doc: &Value) -> Result<Value, ()> {
     let obj = doc.as_object().ok_or(())?;
     if obj.len() != 3 || obj.get("version").and_then(Value::as_i64) != Some(1) {
         return Err(());
@@ -309,9 +380,20 @@ fn validate_canon_document(doc: &Value) -> Result<Value, ()> {
     for p in places {
         let pobj = p.as_object().ok_or(())?;
         let allowed = [
-            "id", "instanceId", "name", "aliases", "description", "visualAnchors",
-            "referenceImage", "rightsStatus", "canSendToExternalProvider",
-            "active", "locked", "revision", "createdAt", "updatedAt",
+            "id",
+            "instanceId",
+            "name",
+            "aliases",
+            "description",
+            "visualAnchors",
+            "referenceImage",
+            "rightsStatus",
+            "canSendToExternalProvider",
+            "active",
+            "locked",
+            "revision",
+            "createdAt",
+            "updatedAt",
         ];
         if pobj.keys().any(|k| !allowed.contains(&k.as_str())) {
             return Err(());
@@ -327,17 +409,23 @@ fn validate_canon_document(doc: &Value) -> Result<Value, ()> {
         let mut alias_seen = HashSet::new();
         let mut clean_aliases = Vec::new();
         if let Some(arr) = aliases_arr {
-            if arr.len() > 8 { return Err(()); }
+            if arr.len() > 8 {
+                return Err(());
+            }
             for a in arr {
                 let s = char_bounded_str(Some(a), 80, true).ok_or(())?;
                 let norm = s.trim().to_ascii_lowercase();
-                if !alias_seen.insert(norm) { return Err(()); }
+                if !alias_seen.insert(norm) {
+                    return Err(());
+                }
                 clean_aliases.push(Value::String(s.to_string()));
             }
         }
         let mut clean_anchors = Vec::new();
         if let Some(arr) = pobj.get("visualAnchors").and_then(Value::as_array) {
-            if arr.len() > 16 { return Err(()); }
+            if arr.len() > 16 {
+                return Err(());
+            }
             for v in arr {
                 let s = char_bounded_str(Some(v), 160, true).ok_or(())?;
                 clean_anchors.push(Value::String(s.to_string()));
@@ -345,19 +433,42 @@ fn validate_canon_document(doc: &Value) -> Result<Value, ()> {
         }
         let ref_img = match pobj.get("referenceImage") {
             None | Some(Value::Null) => Value::Null,
-            Some(Value::String(r)) if r.chars().count() <= CANON_REFERENCE_MAX_CHARS && is_portable_reference(r) => Value::String(r.clone()),
+            Some(Value::String(r))
+                if r.chars().count() <= CANON_REFERENCE_MAX_CHARS && is_portable_reference(r) =>
+            {
+                Value::String(r.clone())
+            }
             _ => return Err(()),
         };
-        let rights = pobj.get("rightsStatus").and_then(Value::as_str).filter(|s| matches!(*s, "allowed" | "review_required" | "blocked")).ok_or(())?;
-        let can_send = pobj.get("canSendToExternalProvider").and_then(Value::as_bool).ok_or(())?;
+        let rights = pobj
+            .get("rightsStatus")
+            .and_then(Value::as_str)
+            .filter(|s| matches!(*s, "allowed" | "review_required" | "blocked"))
+            .ok_or(())?;
+        let can_send = pobj
+            .get("canSendToExternalProvider")
+            .and_then(Value::as_bool)
+            .ok_or(())?;
         if rights != "allowed" && can_send {
             return Err(());
         }
         let active = pobj.get("active").and_then(Value::as_bool).unwrap_or(true);
         let locked = pobj.get("locked").and_then(Value::as_bool).unwrap_or(false);
-        let rev = pobj.get("revision").and_then(Value::as_i64).filter(|r| (1..=2_147_483_647).contains(r)).ok_or(())?;
-        let created = pobj.get("createdAt").and_then(Value::as_str).filter(|t| parse_iso8601_ms(t).is_some()).ok_or(())?;
-        let updated = pobj.get("updatedAt").and_then(Value::as_str).filter(|t| parse_iso8601_ms(t).is_some()).ok_or(())?;
+        let rev = pobj
+            .get("revision")
+            .and_then(Value::as_i64)
+            .filter(|r| (1..=2_147_483_647).contains(r))
+            .ok_or(())?;
+        let created = pobj
+            .get("createdAt")
+            .and_then(Value::as_str)
+            .filter(|t| parse_iso8601_ms(t).is_some())
+            .ok_or(())?;
+        let updated = pobj
+            .get("updatedAt")
+            .and_then(Value::as_str)
+            .filter(|t| parse_iso8601_ms(t).is_some())
+            .ok_or(())?;
         out_places.push(json!({
             "id": pid, "instanceId": iid, "name": name, "aliases": clean_aliases,
             "description": desc, "visualAnchors": clean_anchors, "referenceImage": ref_img,
@@ -370,17 +481,24 @@ fn validate_canon_document(doc: &Value) -> Result<Value, ()> {
     let mut out_rules = Vec::with_capacity(rules.len());
     for r in rules {
         let robj = r.as_object().ok_or(())?;
-        if robj.keys().any(|k| !matches!(k.as_str(), "id" | "text" | "active")) {
+        if robj
+            .keys()
+            .any(|k| !matches!(k.as_str(), "id" | "text" | "active"))
+        {
             return Err(());
         }
         let rid = non_empty_id(robj.get("id")).ok_or(())?;
-        if !rule_ids.insert(rid.to_string()) { return Err(()); }
+        if !rule_ids.insert(rid.to_string()) {
+            return Err(());
+        }
         let rtext = char_bounded_str(robj.get("text"), 1000, true).ok_or(())?;
         let active = robj.get("active").and_then(Value::as_bool).unwrap_or(true);
         out_rules.push(json!({ "id": rid, "text": rtext, "active": active }));
     }
     let normalized = json!({ "version": 1, "places": out_places, "rules": out_rules });
-    let bytes = serde_json::to_vec(&normalized).map(|v| v.len()).unwrap_or(usize::MAX);
+    let bytes = serde_json::to_vec(&normalized)
+        .map(|v| v.len())
+        .unwrap_or(usize::MAX);
     if bytes > CANON_DOCUMENT_MAX_BYTES {
         return Err(());
     }
@@ -388,10 +506,15 @@ fn validate_canon_document(doc: &Value) -> Result<Value, ()> {
 }
 
 fn place_content_key(place: &Value) -> String {
-    let Some(obj) = place.as_object() else { return String::new(); };
+    let Some(obj) = place.as_object() else {
+        return String::new();
+    };
     let mut stripped = Map::new();
     for (k, v) in obj {
-        if !matches!(k.as_str(), "instanceId" | "revision" | "createdAt" | "updatedAt") {
+        if !matches!(
+            k.as_str(),
+            "instanceId" | "revision" | "createdAt" | "updatedAt"
+        ) {
             stripped.insert(k.clone(), v.clone());
         }
     }
@@ -404,12 +527,18 @@ pub(crate) fn normalize_comic_world_document(
     now_iso: &str,
 ) -> Result<Value, StorageError> {
     let empty = vec![];
-    let prev_places = previous.get("places").and_then(Value::as_array).unwrap_or(&empty);
+    let prev_places = previous
+        .get("places")
+        .and_then(Value::as_array)
+        .unwrap_or(&empty);
     let prev_map: HashMap<&str, &Value> = prev_places
         .iter()
         .filter_map(|p| p.get("id").and_then(Value::as_str).map(|id| (id, p)))
         .collect();
-    let req_places = requested.get("places").and_then(Value::as_array).unwrap_or(&empty);
+    let req_places = requested
+        .get("places")
+        .and_then(Value::as_array)
+        .unwrap_or(&empty);
     let mut normalized_places = Vec::with_capacity(req_places.len());
     for place in req_places {
         let mut obj = place.as_object().cloned().unwrap_or_default();
@@ -418,14 +547,38 @@ pub(crate) fn normalize_comic_world_document(
             let changed = place_content_key(place) != place_content_key(prior);
             let prev_rev = prior.get("revision").and_then(Value::as_i64).unwrap_or(1);
             if changed && prev_rev >= 2_147_483_647 {
-                return Err(StorageError::BadRequest("장소 버전 상한을 넘겨 저장할 수 없어요.".into()));
+                return Err(StorageError::BadRequest(
+                    "장소 버전 상한을 넘겨 저장할 수 없어요.".into(),
+                ));
             }
-            obj.insert("instanceId".into(), prior.get("instanceId").cloned().unwrap_or_else(|| json!(random_uuid_v4())));
-            obj.insert("createdAt".into(), prior.get("createdAt").cloned().unwrap_or_else(|| json!(now_iso)));
-            obj.insert("revision".into(), json!(prev_rev + if changed { 1 } else { 0 }));
+            obj.insert(
+                "instanceId".into(),
+                prior
+                    .get("instanceId")
+                    .cloned()
+                    .unwrap_or_else(|| json!(random_uuid_v4())),
+            );
+            obj.insert(
+                "createdAt".into(),
+                prior
+                    .get("createdAt")
+                    .cloned()
+                    .unwrap_or_else(|| json!(now_iso)),
+            );
+            obj.insert(
+                "revision".into(),
+                json!(prev_rev + if changed { 1 } else { 0 }),
+            );
             obj.insert(
                 "updatedAt".into(),
-                if changed { json!(now_iso) } else { prior.get("updatedAt").cloned().unwrap_or_else(|| json!(now_iso)) },
+                if changed {
+                    json!(now_iso)
+                } else {
+                    prior
+                        .get("updatedAt")
+                        .cloned()
+                        .unwrap_or_else(|| json!(now_iso))
+                },
             );
         } else {
             obj.insert("instanceId".into(), json!(random_uuid_v4()));
@@ -440,9 +593,13 @@ pub(crate) fn normalize_comic_world_document(
         "places": normalized_places,
         "rules": requested.get("rules").cloned().unwrap_or_else(|| json!([])),
     });
-    let bytes = serde_json::to_vec(&candidate).map(|v| v.len()).unwrap_or(usize::MAX);
+    let bytes = serde_json::to_vec(&candidate)
+        .map(|v| v.len())
+        .unwrap_or(usize::MAX);
     if bytes > CANON_DOCUMENT_MAX_BYTES {
-        return Err(StorageError::BadRequest("서버 기준을 반영한 자료실의 형식이나 크기를 확인해 주세요.".into()));
+        return Err(StorageError::BadRequest(
+            "서버 기준을 반영한 자료실의 형식이나 크기를 확인해 주세요.".into(),
+        ));
     }
     Ok(candidate)
 }

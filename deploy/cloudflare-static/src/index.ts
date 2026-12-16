@@ -273,6 +273,7 @@ function classifyDynamicRoute(request: Request, requestUrl: URL): DynamicRoute {
   }
   if (
     RETRYABLE_READ_METHODS.has(request.method.toUpperCase())
+    && !hasAuthOrSessionHeaders(request)
     && isPublicReadPath(requestUrl.pathname)
   ) {
     return "public-read";

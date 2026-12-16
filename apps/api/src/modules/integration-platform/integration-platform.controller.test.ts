@@ -1,4 +1,5 @@
 import { UnauthorizedException } from "@nestjs/common";
+import { HEADERS_METADATA } from "@nestjs/common/constants";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { IntegrationPlatformController } from "./integration-platform.controller";
@@ -57,5 +58,25 @@ describe("IntegrationPlatformController access boundaries", () => {
     });
     expect(mocks.requireAdminUser).toHaveBeenCalledWith("admin-1");
     expect(service.runtime).toHaveBeenCalledOnce();
+  });
+
+  it("exposes explicit public shared Cache-Control on developer-manifest and leaves private catalog uncached", () => {
+    const manifestHeaders = Reflect.getMetadata(
+      HEADERS_METADATA,
+      IntegrationPlatformController.prototype.developerManifest,
+    ) as Array<{ name: string; value: string }> | undefined;
+    const catalogHeaders = Reflect.getMetadata(
+      HEADERS_METADATA,
+      IntegrationPlatformController.prototype.catalog,
+    );
+
+    expect(manifestHeaders).toContainEqual({
+      name: "Cache-Control",
+      value: "public, max-age=300, s-maxage=300",
+    });
+    expect(catalogHeaders).toContainEqual({
+      name: "Cache-Control",
+      value: "private, no-store, max-age=0",
+    });
   });
 });

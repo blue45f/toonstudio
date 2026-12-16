@@ -6,8 +6,8 @@ use std::sync::RwLock;
 
 use crate::storage_domain_types::{
     CanonSnapshotRecord, CollectionMutationCommand, ComicWorldSnapshotRecord, FeedbackListFilter,
-    MeMergeInput, NewBusinessInquiryInput, NewFeedbackPostInput, NewFeedbackReplyInput,
-    FeedbackProgressUpdateInput, OperationPolicyApplyInput, ParticipationRecord, UserProfilePatch,
+    FeedbackProgressUpdateInput, MeMergeInput, NewBusinessInquiryInput, NewFeedbackPostInput,
+    NewFeedbackReplyInput, OperationPolicyApplyInput, ParticipationRecord, UserProfilePatch,
 };
 pub(crate) use crate::storage_inner::{
     summarize_upload_chunks, MutationReceiptRecord, OneTimeTokenEntry, StoreInner,
@@ -186,42 +186,154 @@ pub trait CoreStorage: Send + Sync {
     fn check_rate_limit(&self, key: &str, limit: usize, window_ms: u64, now_ms: u64) -> bool;
 
     fn get_me_snapshot(&self, uid: &str) -> Result<Value, StorageError>;
-    fn update_user_profile(&self, uid: &str, patch: UserProfilePatch) -> Result<UserRecord, StorageError>;
+    fn update_user_profile(
+        &self,
+        uid: &str,
+        patch: UserProfilePatch,
+    ) -> Result<UserRecord, StorageError>;
     fn soft_delete_user(&self, uid: &str, now_iso: &str) -> Result<String, StorageError>;
-    fn upsert_me_review(&self, uid: &str, input: crate::storage_domain_types::MeReviewInput) -> Result<(), StorageError>;
+    fn upsert_me_review(
+        &self,
+        uid: &str,
+        input: crate::storage_domain_types::MeReviewInput,
+    ) -> Result<(), StorageError>;
     fn delete_me_review(&self, uid: &str, title_id: &str) -> Result<(), StorageError>;
     fn toggle_me_review_like(&self, uid: &str, review_id: &str) -> Result<bool, StorageError>;
-    fn upsert_me_rating(&self, uid: &str, title_id: &str, value_x10: Option<i32>, now_iso: &str) -> Result<(), StorageError>;
-    fn upsert_me_read(&self, uid: &str, title_id: &str, state: Option<String>) -> Result<(), StorageError>;
+    fn upsert_me_rating(
+        &self,
+        uid: &str,
+        title_id: &str,
+        value_x10: Option<i32>,
+        now_iso: &str,
+    ) -> Result<(), StorageError>;
+    fn upsert_me_read(
+        &self,
+        uid: &str,
+        title_id: &str,
+        state: Option<String>,
+    ) -> Result<(), StorageError>;
     fn toggle_me_subscription(&self, uid: &str, title_id: &str) -> Result<bool, StorageError>;
-    fn mutate_me_collection(&self, uid: &str, cmd: CollectionMutationCommand, now_iso: &str) -> Result<Value, StorageError>;
-    fn merge_me_data(&self, uid: &str, input: MeMergeInput, now_iso: &str) -> Result<Value, StorageError>;
+    fn mutate_me_collection(
+        &self,
+        uid: &str,
+        cmd: CollectionMutationCommand,
+        now_iso: &str,
+    ) -> Result<Value, StorageError>;
+    fn merge_me_data(
+        &self,
+        uid: &str,
+        input: MeMergeInput,
+        now_iso: &str,
+    ) -> Result<Value, StorageError>;
     fn get_canon_characters(&self, owner_id: &str) -> Result<CanonSnapshotRecord, StorageError>;
-    fn save_canon_characters(&self, owner_id: &str, base_rev: i64, doc: Value, now_iso: &str) -> Result<CanonSnapshotRecord, StorageError>;
+    fn save_canon_characters(
+        &self,
+        owner_id: &str,
+        base_rev: i64,
+        doc: Value,
+        now_iso: &str,
+    ) -> Result<CanonSnapshotRecord, StorageError>;
     fn get_comic_world(&self, owner_id: &str) -> Result<ComicWorldSnapshotRecord, StorageError>;
-    fn save_comic_world(&self, owner_id: &str, base_rev: i64, doc: Value, now_iso: &str) -> Result<ComicWorldSnapshotRecord, StorageError>;
+    fn save_comic_world(
+        &self,
+        owner_id: &str,
+        base_rev: i64,
+        doc: Value,
+        now_iso: &str,
+    ) -> Result<ComicWorldSnapshotRecord, StorageError>;
 
     fn list_feedback_posts(&self, filter: FeedbackListFilter) -> Result<Value, StorageError>;
-    fn get_feedback_post(&self, post_id: &str, viewer_id: Option<&str>) -> Result<Value, StorageError>;
-    fn create_feedback_post(&self, uid: &str, input: NewFeedbackPostInput, now_iso: &str) -> Result<Value, StorageError>;
+    fn get_feedback_post(
+        &self,
+        post_id: &str,
+        viewer_id: Option<&str>,
+    ) -> Result<Value, StorageError>;
+    fn create_feedback_post(
+        &self,
+        uid: &str,
+        input: NewFeedbackPostInput,
+        now_iso: &str,
+    ) -> Result<Value, StorageError>;
     fn list_feedback_replies(&self, post_id: &str) -> Result<Vec<Value>, StorageError>;
-    fn create_feedback_reply(&self, input: NewFeedbackReplyInput, now_iso: &str) -> Result<Value, StorageError>;
-    fn set_feedback_vote(&self, post_id: &str, uid: &str, voted: bool) -> Result<(bool, usize), StorageError>;
-    fn update_feedback_progress(&self, input: FeedbackProgressUpdateInput, now_iso: &str) -> Result<Value, StorageError>;
+    fn create_feedback_reply(
+        &self,
+        input: NewFeedbackReplyInput,
+        now_iso: &str,
+    ) -> Result<Value, StorageError>;
+    fn set_feedback_vote(
+        &self,
+        post_id: &str,
+        uid: &str,
+        voted: bool,
+    ) -> Result<(bool, usize), StorageError>;
+    fn update_feedback_progress(
+        &self,
+        input: FeedbackProgressUpdateInput,
+        now_iso: &str,
+    ) -> Result<Value, StorageError>;
 
     fn accept_participation(&self, rec: ParticipationRecord) -> Result<bool, StorageError>;
-    fn withdraw_participation(&self, submission_id: &str, withdrawal_hash: &str, now_ms: u64) -> Result<bool, StorageError>;
+    fn withdraw_participation(
+        &self,
+        submission_id: &str,
+        withdrawal_hash: &str,
+        now_ms: u64,
+    ) -> Result<bool, StorageError>;
     fn summarize_participation(&self, now_ms: u64) -> Result<Value, StorageError>;
-    fn list_participation_admin(&self, actor_id: &str, limit: usize, before: Option<&str>, now_ms: u64) -> Result<Vec<Value>, StorageError>;
+    fn list_participation_admin(
+        &self,
+        actor_id: &str,
+        limit: usize,
+        before: Option<&str>,
+        now_ms: u64,
+    ) -> Result<Vec<Value>, StorageError>;
 
-    fn get_operation_policy_public(&self, actor_id: &str, fingerprint: Option<&str>, now_ms: u64) -> Result<Value, StorageError>;
-    fn get_operation_policy_admin(&self, actor_id: &str, fingerprint: Option<&str>, now_ms: u64) -> Result<Value, StorageError>;
-    fn preview_operation_policy(&self, actor_id: &str, expected_rev: i64, draft: Value, fingerprint: Option<&str>, now_ms: u64) -> Result<Value, StorageError>;
-    fn apply_operation_policy(&self, input: OperationPolicyApplyInput, fingerprint: Option<&str>, now_ms: u64) -> Result<Value, StorageError>;
+    fn get_operation_policy_public(
+        &self,
+        actor_id: &str,
+        fingerprint: Option<&str>,
+        now_ms: u64,
+    ) -> Result<Value, StorageError>;
+    fn get_operation_policy_admin(
+        &self,
+        actor_id: &str,
+        fingerprint: Option<&str>,
+        now_ms: u64,
+    ) -> Result<Value, StorageError>;
+    fn preview_operation_policy(
+        &self,
+        actor_id: &str,
+        expected_rev: i64,
+        draft: Value,
+        fingerprint: Option<&str>,
+        now_ms: u64,
+    ) -> Result<Value, StorageError>;
+    fn apply_operation_policy(
+        &self,
+        input: OperationPolicyApplyInput,
+        fingerprint: Option<&str>,
+        now_ms: u64,
+    ) -> Result<Value, StorageError>;
 
-    fn create_business_inquiry(&self, input: NewBusinessInquiryInput, now_ms: u64, now_iso: &str) -> Result<(), StorageError>;
-    fn list_business_inquiries_admin(&self, actor_id: &str, status: Option<&str>, limit: usize) -> Result<Value, StorageError>;
-    fn set_business_inquiry_status(&self, actor_id: &str, inquiry_id: &str, status: &str, now_iso: &str) -> Result<Value, StorageError>;
+    fn create_business_inquiry(
+        &self,
+        input: NewBusinessInquiryInput,
+        now_ms: u64,
+        now_iso: &str,
+    ) -> Result<(), StorageError>;
+    fn list_business_inquiries_admin(
+        &self,
+        actor_id: &str,
+        status: Option<&str>,
+        limit: usize,
+    ) -> Result<Value, StorageError>;
+    fn set_business_inquiry_status(
+        &self,
+        actor_id: &str,
+        inquiry_id: &str,
+        status: &str,
+        now_iso: &str,
+    ) -> Result<Value, StorageError>;
 }
 #[derive(Debug, Default)]
 pub struct InMemoryStorage {
@@ -239,10 +351,16 @@ impl CoreStorage for InMemoryStorage {
         self.inner.read().is_ok()
     }
     fn get_app_config(&self) -> AppConfigRecord {
-        self.inner.read().map(|g| g.app_config.clone()).unwrap_or_default()
+        self.inner
+            .read()
+            .map(|g| g.app_config.clone())
+            .unwrap_or_default()
     }
     fn set_app_config(&self, config: AppConfigRecord) -> Result<(), StorageError> {
-        let mut g = self.inner.write().map_err(|_| StorageError::Unavailable("lock".into()))?;
+        let mut g = self
+            .inner
+            .write()
+            .map_err(|_| StorageError::Unavailable("lock".into()))?;
         g.app_config = config;
         Ok(())
     }
@@ -268,16 +386,38 @@ impl CoreStorage for InMemoryStorage {
     fn unlink_provider(&self, user_id: &str, provider: &str) -> Result<(bool, u64), StorageError> {
         crate::storage_inner::unlink_provider(&self.inner, user_id, provider)
     }
-    fn issue_one_time_token(&self, purpose: &str, user_id: &str, token_hash: &str, expires_at_ms: u64) -> Result<(), StorageError> {
-        crate::storage_inner::issue_one_time_token(&self.inner, purpose, user_id, token_hash, expires_at_ms)
+    fn issue_one_time_token(
+        &self,
+        purpose: &str,
+        user_id: &str,
+        token_hash: &str,
+        expires_at_ms: u64,
+    ) -> Result<(), StorageError> {
+        crate::storage_inner::issue_one_time_token(
+            &self.inner,
+            purpose,
+            user_id,
+            token_hash,
+            expires_at_ms,
+        )
     }
-    fn consume_one_time_token(&self, purpose: &str, token_hash: &str, now_ms: u64) -> Result<Option<String>, StorageError> {
+    fn consume_one_time_token(
+        &self,
+        purpose: &str,
+        token_hash: &str,
+        now_ms: u64,
+    ) -> Result<Option<String>, StorageError> {
         crate::storage_inner::consume_one_time_token(&self.inner, purpose, token_hash, now_ms)
     }
     fn get_project_library(&self, user_id: &str) -> Vec<StudioProjectLibraryEntry> {
         crate::storage_inner::get_project_library(&self.inner, user_id)
     }
-    fn sync_project_library(&self, user_id: &str, incoming: Vec<StudioProjectLibraryEntry>, deleted_ids: Vec<String>) -> Result<Vec<StudioProjectLibraryEntry>, StorageError> {
+    fn sync_project_library(
+        &self,
+        user_id: &str,
+        incoming: Vec<StudioProjectLibraryEntry>,
+        deleted_ids: Vec<String>,
+    ) -> Result<Vec<StudioProjectLibraryEntry>, StorageError> {
         crate::storage_inner::sync_project_library(&self.inner, user_id, incoming, deleted_ids)
     }
     fn create_project_graph(
@@ -576,7 +716,10 @@ impl CoreStorage for InMemoryStorage {
     }
 
     fn traffic_events_snapshot(&self) -> Vec<TrafficEventRecord> {
-        self.inner.read().map(|g| g.traffic_events.clone()).unwrap_or_default()
+        self.inner
+            .read()
+            .map(|g| g.traffic_events.clone())
+            .unwrap_or_default()
     }
     fn check_rate_limit(&self, key: &str, limit: usize, window_ms: u64, now_ms: u64) -> bool {
         crate::storage_community_ops::check_rate_limit(&self.inner, key, limit, window_ms, now_ms)
@@ -584,13 +727,22 @@ impl CoreStorage for InMemoryStorage {
     fn get_me_snapshot(&self, uid: &str) -> Result<Value, StorageError> {
         crate::storage_me::get_me_snapshot(&self.inner, uid)
     }
-    fn update_user_profile(&self, uid: &str, patch: UserProfilePatch) -> Result<UserRecord, StorageError> {
+    fn update_user_profile(
+        &self,
+        uid: &str,
+        patch: UserProfilePatch,
+    ) -> Result<UserRecord, StorageError> {
         crate::storage_me::update_user_profile(&self.inner, uid, patch)
     }
     fn soft_delete_user(&self, uid: &str, now_iso: &str) -> Result<String, StorageError> {
-        crate::storage_me::soft_delete_user_inner(&self.inner, uid, now_iso).map(|(_, u)| u.deleted_at.unwrap_or_else(|| now_iso.to_string()))
+        crate::storage_me::soft_delete_user_inner(&self.inner, uid, now_iso)
+            .map(|(_, u)| u.deleted_at.unwrap_or_else(|| now_iso.to_string()))
     }
-    fn upsert_me_review(&self, uid: &str, input: crate::storage_domain_types::MeReviewInput) -> Result<(), StorageError> {
+    fn upsert_me_review(
+        &self,
+        uid: &str,
+        input: crate::storage_domain_types::MeReviewInput,
+    ) -> Result<(), StorageError> {
         crate::storage_me::upsert_me_review(&self.inner, uid, input).map(|_| ())
     }
     fn delete_me_review(&self, uid: &str, title_id: &str) -> Result<(), StorageError> {
@@ -599,85 +751,241 @@ impl CoreStorage for InMemoryStorage {
     fn toggle_me_review_like(&self, uid: &str, review_id: &str) -> Result<bool, StorageError> {
         crate::storage_me::toggle_me_review_like(&self.inner, uid, review_id)
     }
-    fn upsert_me_rating(&self, uid: &str, title_id: &str, value_x10: Option<i32>, now_iso: &str) -> Result<(), StorageError> {
-        crate::storage_me::upsert_me_rating(&self.inner, uid, title_id, value_x10, now_iso).map(|_| ())
+    fn upsert_me_rating(
+        &self,
+        uid: &str,
+        title_id: &str,
+        value_x10: Option<i32>,
+        now_iso: &str,
+    ) -> Result<(), StorageError> {
+        crate::storage_me::upsert_me_rating(&self.inner, uid, title_id, value_x10, now_iso)
+            .map(|_| ())
     }
-    fn upsert_me_read(&self, uid: &str, title_id: &str, state: Option<String>) -> Result<(), StorageError> {
+    fn upsert_me_read(
+        &self,
+        uid: &str,
+        title_id: &str,
+        state: Option<String>,
+    ) -> Result<(), StorageError> {
         crate::storage_me::upsert_me_read(&self.inner, uid, title_id, state).map(|_| ())
     }
     fn toggle_me_subscription(&self, uid: &str, title_id: &str) -> Result<bool, StorageError> {
         crate::storage_me::toggle_me_subscription(&self.inner, uid, title_id)
     }
-    fn mutate_me_collection(&self, uid: &str, cmd: CollectionMutationCommand, now_iso: &str) -> Result<Value, StorageError> {
+    fn mutate_me_collection(
+        &self,
+        uid: &str,
+        cmd: CollectionMutationCommand,
+        now_iso: &str,
+    ) -> Result<Value, StorageError> {
         crate::storage_me::mutate_me_collection(&self.inner, uid, cmd, now_iso).map(|(v, _, _)| v)
     }
-    fn merge_me_data(&self, uid: &str, input: MeMergeInput, now_iso: &str) -> Result<Value, StorageError> {
+    fn merge_me_data(
+        &self,
+        uid: &str,
+        input: MeMergeInput,
+        now_iso: &str,
+    ) -> Result<Value, StorageError> {
         crate::storage_me::merge_me_data(&self.inner, uid, input, now_iso).map(|(v, _)| v)
     }
     fn get_canon_characters(&self, owner_id: &str) -> Result<CanonSnapshotRecord, StorageError> {
         crate::storage_me::get_canon_characters(&self.inner, owner_id)
     }
-    fn save_canon_characters(&self, owner_id: &str, base_rev: i64, doc: Value, now_iso: &str) -> Result<CanonSnapshotRecord, StorageError> {
+    fn save_canon_characters(
+        &self,
+        owner_id: &str,
+        base_rev: i64,
+        doc: Value,
+        now_iso: &str,
+    ) -> Result<CanonSnapshotRecord, StorageError> {
         crate::storage_me::save_canon_characters(&self.inner, owner_id, base_rev, doc, now_iso)
     }
     fn get_comic_world(&self, owner_id: &str) -> Result<ComicWorldSnapshotRecord, StorageError> {
         crate::storage_me::get_comic_world(&self.inner, owner_id)
     }
-    fn save_comic_world(&self, owner_id: &str, base_rev: i64, doc: Value, now_iso: &str) -> Result<ComicWorldSnapshotRecord, StorageError> {
+    fn save_comic_world(
+        &self,
+        owner_id: &str,
+        base_rev: i64,
+        doc: Value,
+        now_iso: &str,
+    ) -> Result<ComicWorldSnapshotRecord, StorageError> {
         crate::storage_me::save_comic_world(&self.inner, owner_id, base_rev, doc, now_iso)
     }
     fn list_feedback_posts(&self, filter: FeedbackListFilter) -> Result<Value, StorageError> {
         crate::storage_community_ops::list_feedback_posts(&self.inner, &filter)
     }
-    fn get_feedback_post(&self, post_id: &str, viewer_id: Option<&str>) -> Result<Value, StorageError> {
+    fn get_feedback_post(
+        &self,
+        post_id: &str,
+        viewer_id: Option<&str>,
+    ) -> Result<Value, StorageError> {
         crate::storage_community_ops::get_feedback_post(&self.inner, post_id, viewer_id)
     }
-    fn create_feedback_post(&self, uid: &str, input: NewFeedbackPostInput, now_iso: &str) -> Result<Value, StorageError> {
-        crate::storage_community_ops::create_feedback_post(&self.inner, uid, input, now_iso).map(|(_, v)| v)
+    fn create_feedback_post(
+        &self,
+        uid: &str,
+        input: NewFeedbackPostInput,
+        now_iso: &str,
+    ) -> Result<Value, StorageError> {
+        crate::storage_community_ops::create_feedback_post(&self.inner, uid, input, now_iso)
+            .map(|(_, v)| v)
     }
     fn list_feedback_replies(&self, post_id: &str) -> Result<Vec<Value>, StorageError> {
         crate::storage_community_ops::list_feedback_replies(&self.inner, post_id)
     }
-    fn create_feedback_reply(&self, input: NewFeedbackReplyInput, now_iso: &str) -> Result<Value, StorageError> {
-        crate::storage_community_ops::create_feedback_reply(&self.inner, input, now_iso).map(|(_, _, v)| v)
+    fn create_feedback_reply(
+        &self,
+        input: NewFeedbackReplyInput,
+        now_iso: &str,
+    ) -> Result<Value, StorageError> {
+        crate::storage_community_ops::create_feedback_reply(&self.inner, input, now_iso)
+            .map(|(_, _, v)| v)
     }
-    fn set_feedback_vote(&self, post_id: &str, uid: &str, voted: bool) -> Result<(bool, usize), StorageError> {
+    fn set_feedback_vote(
+        &self,
+        post_id: &str,
+        uid: &str,
+        voted: bool,
+    ) -> Result<(bool, usize), StorageError> {
         crate::storage_community_ops::set_feedback_vote(&self.inner, post_id, uid, voted)
     }
-    fn update_feedback_progress(&self, input: FeedbackProgressUpdateInput, now_iso: &str) -> Result<Value, StorageError> {
-        crate::storage_community_ops::update_feedback_progress(&self.inner, input, now_iso).map(|(_, _, v)| v)
+    fn update_feedback_progress(
+        &self,
+        input: FeedbackProgressUpdateInput,
+        now_iso: &str,
+    ) -> Result<Value, StorageError> {
+        crate::storage_community_ops::update_feedback_progress(&self.inner, input, now_iso)
+            .map(|(_, _, v)| v)
     }
     fn accept_participation(&self, rec: ParticipationRecord) -> Result<bool, StorageError> {
-        crate::storage_community_ops::accept_participation(&self.inner, rec).map(|(accepted, _)| accepted)
+        crate::storage_community_ops::accept_participation(&self.inner, rec)
+            .map(|(accepted, _)| accepted)
     }
-    fn withdraw_participation(&self, submission_id: &str, withdrawal_hash: &str, now_ms: u64) -> Result<bool, StorageError> {
-        crate::storage_community_ops::withdraw_participation(&self.inner, submission_id, withdrawal_hash, now_ms)
+    fn withdraw_participation(
+        &self,
+        submission_id: &str,
+        withdrawal_hash: &str,
+        now_ms: u64,
+    ) -> Result<bool, StorageError> {
+        crate::storage_community_ops::withdraw_participation(
+            &self.inner,
+            submission_id,
+            withdrawal_hash,
+            now_ms,
+        )
     }
     fn summarize_participation(&self, now_ms: u64) -> Result<Value, StorageError> {
         crate::storage_community_ops::summarize_participation(&self.inner, now_ms)
     }
-    fn list_participation_admin(&self, actor_id: &str, limit: usize, before: Option<&str>, now_ms: u64) -> Result<Vec<Value>, StorageError> {
-        crate::storage_community_ops::list_participation_admin(&self.inner, actor_id, limit, before, now_ms)
+    fn list_participation_admin(
+        &self,
+        actor_id: &str,
+        limit: usize,
+        before: Option<&str>,
+        now_ms: u64,
+    ) -> Result<Vec<Value>, StorageError> {
+        crate::storage_community_ops::list_participation_admin(
+            &self.inner,
+            actor_id,
+            limit,
+            before,
+            now_ms,
+        )
     }
-    fn get_operation_policy_public(&self, actor_id: &str, fingerprint: Option<&str>, now_ms: u64) -> Result<Value, StorageError> {
-        crate::storage_community_ops::get_operation_policy_public(&self.inner, actor_id, fingerprint, now_ms)
+    fn get_operation_policy_public(
+        &self,
+        actor_id: &str,
+        fingerprint: Option<&str>,
+        now_ms: u64,
+    ) -> Result<Value, StorageError> {
+        crate::storage_community_ops::get_operation_policy_public(
+            &self.inner,
+            actor_id,
+            fingerprint,
+            now_ms,
+        )
     }
-    fn get_operation_policy_admin(&self, actor_id: &str, fingerprint: Option<&str>, now_ms: u64) -> Result<Value, StorageError> {
-        crate::storage_community_ops::get_operation_policy_admin(&self.inner, actor_id, fingerprint, now_ms)
+    fn get_operation_policy_admin(
+        &self,
+        actor_id: &str,
+        fingerprint: Option<&str>,
+        now_ms: u64,
+    ) -> Result<Value, StorageError> {
+        crate::storage_community_ops::get_operation_policy_admin(
+            &self.inner,
+            actor_id,
+            fingerprint,
+            now_ms,
+        )
     }
-    fn preview_operation_policy(&self, actor_id: &str, expected_rev: i64, draft: Value, fingerprint: Option<&str>, now_ms: u64) -> Result<Value, StorageError> {
-        crate::storage_community_ops::preview_operation_policy(&self.inner, actor_id, expected_rev, draft, fingerprint, now_ms)
+    fn preview_operation_policy(
+        &self,
+        actor_id: &str,
+        expected_rev: i64,
+        draft: Value,
+        fingerprint: Option<&str>,
+        now_ms: u64,
+    ) -> Result<Value, StorageError> {
+        crate::storage_community_ops::preview_operation_policy(
+            &self.inner,
+            actor_id,
+            expected_rev,
+            draft,
+            fingerprint,
+            now_ms,
+        )
     }
-    fn apply_operation_policy(&self, input: OperationPolicyApplyInput, fingerprint: Option<&str>, now_ms: u64) -> Result<Value, StorageError> {
-        crate::storage_community_ops::apply_operation_policy(&self.inner, input, fingerprint, now_ms).map(|(v, _)| v)
+    fn apply_operation_policy(
+        &self,
+        input: OperationPolicyApplyInput,
+        fingerprint: Option<&str>,
+        now_ms: u64,
+    ) -> Result<Value, StorageError> {
+        crate::storage_community_ops::apply_operation_policy(
+            &self.inner,
+            input,
+            fingerprint,
+            now_ms,
+        )
+        .map(|(v, _)| v)
     }
-    fn create_business_inquiry(&self, input: NewBusinessInquiryInput, now_ms: u64, now_iso: &str) -> Result<(), StorageError> {
-        crate::storage_community_ops::create_business_inquiry(&self.inner, input, now_ms, now_iso).map(|_| ())
+    fn create_business_inquiry(
+        &self,
+        input: NewBusinessInquiryInput,
+        now_ms: u64,
+        now_iso: &str,
+    ) -> Result<(), StorageError> {
+        crate::storage_community_ops::create_business_inquiry(&self.inner, input, now_ms, now_iso)
+            .map(|_| ())
     }
-    fn list_business_inquiries_admin(&self, actor_id: &str, status: Option<&str>, limit: usize) -> Result<Value, StorageError> {
-        crate::storage_community_ops::list_business_inquiries_admin(&self.inner, actor_id, status, limit)
+    fn list_business_inquiries_admin(
+        &self,
+        actor_id: &str,
+        status: Option<&str>,
+        limit: usize,
+    ) -> Result<Value, StorageError> {
+        crate::storage_community_ops::list_business_inquiries_admin(
+            &self.inner,
+            actor_id,
+            status,
+            limit,
+        )
     }
-    fn set_business_inquiry_status(&self, actor_id: &str, inquiry_id: &str, status: &str, now_iso: &str) -> Result<Value, StorageError> {
-        crate::storage_community_ops::set_business_inquiry_status(&self.inner, actor_id, inquiry_id, status, now_iso).map(|(_, v)| v)
+    fn set_business_inquiry_status(
+        &self,
+        actor_id: &str,
+        inquiry_id: &str,
+        status: &str,
+        now_iso: &str,
+    ) -> Result<Value, StorageError> {
+        crate::storage_community_ops::set_business_inquiry_status(
+            &self.inner,
+            actor_id,
+            inquiry_id,
+            status,
+            now_iso,
+        )
+        .map(|(_, v)| v)
     }
 }

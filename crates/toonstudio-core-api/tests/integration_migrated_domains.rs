@@ -30,7 +30,9 @@ fn seed_role_user(storage: &dyn CoreStorage, id: &str, email: &str, role: &str) 
             image: None,
             avatar: "#1f4435".into(),
             role: role.into(),
-            password_hash: Some(toonstudio_core_api::crypto::hash_password("passphrase-12345").unwrap()),
+            password_hash: Some(
+                toonstudio_core_api::crypto::hash_password("passphrase-12345").unwrap(),
+            ),
             email_verified_at: Some("2026-12-01T00:00:00Z".into()),
             status: "active".into(),
             session_version: 1,
@@ -46,7 +48,10 @@ fn seed_role_user(storage: &dyn CoreStorage, id: &str, email: &str, role: &str) 
 }
 
 fn login_cookie(client: &mut KeepAliveClient, email: &str) -> String {
-    let hdrs = [("Origin", "http://localhost:5173"), ("x-toonstudio-csrf", "1")];
+    let hdrs = [
+        ("Origin", "http://localhost:5173"),
+        ("x-toonstudio-csrf", "1"),
+    ];
     let body = json!({ "email": email, "password": "passphrase-12345" }).to_string();
     let res = client.send("POST", "/api/auth/login", &hdrs, body.as_bytes());
     assert_eq!(res.status, 200, "login failed: {}", res.text());
@@ -60,11 +65,17 @@ fn legal_policy_endpoints_and_caching() {
 
     let tos = client.send("GET", "/api/legal/policies/terms-of-service", &[], &[]);
     assert_eq!(tos.status, 200);
-    assert_eq!(tos.header("cache-control"), Some("public, max-age=300, s-maxage=86400"));
+    assert_eq!(
+        tos.header("cache-control"),
+        Some("public, max-age=300, s-maxage=86400")
+    );
     let tj = tos.json();
     assert_eq!(tj["policySlug"], json!("terms-of-service"));
     assert_eq!(tj["source"], json!("static"));
-    assert!(tj["body"].as_str().unwrap_or("").contains("AI 기본법 제31조"));
+    assert!(tj["body"]
+        .as_str()
+        .unwrap_or("")
+        .contains("AI 기본법 제31조"));
 
     let priv_res = client.send("GET", "/api/legal/policies/privacy-policy", &[], &[]);
     assert_eq!(priv_res.status, 200);
@@ -83,12 +94,32 @@ fn me_profile_collections_canon_world_and_account_delete() {
 
     let (cookie, uid) = signup_and_login(&mut client, "me1@toonstudio.test");
     let (other_cookie, _other_uid) = signup_and_login(&mut client, "me2@toonstudio.test");
-    let csrf = [("Cookie", cookie.as_str()), ("Origin", "http://localhost:5173"), ("x-toonstudio-csrf", "1")];
-    let other_csrf = [("Cookie", other_cookie.as_str()), ("Origin", "http://localhost:5173"), ("x-toonstudio-csrf", "1")];
+    let csrf = [
+        ("Cookie", cookie.as_str()),
+        ("Origin", "http://localhost:5173"),
+        ("x-toonstudio-csrf", "1"),
+    ];
+    let other_csrf = [
+        ("Cookie", other_cookie.as_str()),
+        ("Origin", "http://localhost:5173"),
+        ("x-toonstudio-csrf", "1"),
+    ];
 
-    assert_eq!(client.send("PATCH", "/api/me/profile", &csrf, br#"{}"#).status, 400);
     assert_eq!(
-        client.send("PATCH", "/api/me/profile", &csrf, br#"{"creatorRoleProfile":{"secondaryRoles":["color"]}}"#).status,
+        client
+            .send("PATCH", "/api/me/profile", &csrf, br#"{}"#)
+            .status,
+        400
+    );
+    assert_eq!(
+        client
+            .send(
+                "PATCH",
+                "/api/me/profile",
+                &csrf,
+                br#"{"creatorRoleProfile":{"secondaryRoles":["color"]}}"#
+            )
+            .status,
         400
     );
     let prof_body = json!({
@@ -101,15 +132,26 @@ fn me_profile_collections_canon_world_and_account_delete() {
     let prof_res = client.send("PATCH", "/api/me/profile", &csrf, prof_body.as_bytes());
     assert_eq!(prof_res.status, 200);
     assert_eq!(prof_res.json()["profile"]["name"], json!("필명수정"));
-    assert_eq!(prof_res.json()["profile"]["creatorRoleProfile"]["primaryRole"], json!("story"));
+    assert_eq!(
+        prof_res.json()["profile"]["creatorRoleProfile"]["primaryRole"],
+        json!("story")
+    );
 
     // Strict collection schema rejects unknown field
     assert_eq!(
-        client.send("POST", "/api/me/collection", &csrf, r#"{"action":"create","name":"찜","userId":"evil"}"#.as_bytes()).status,
+        client
+            .send(
+                "POST",
+                "/api/me/collection",
+                &csrf,
+                r#"{"action":"create","name":"찜","userId":"evil"}"#.as_bytes()
+            )
+            .status,
         400
     );
     let col_uuid = "11111111-2222-4333-8444-555555555555";
-    let create_col = json!({ "action": "create", "id": col_uuid, "name": "인생작", "emoji": "⭐" }).to_string();
+    let create_col =
+        json!({ "action": "create", "id": col_uuid, "name": "인생작", "emoji": "⭐" }).to_string();
     let c1 = client.send("POST", "/api/me/collection", &csrf, create_col.as_bytes());
     assert_eq!(c1.status, 201);
     assert_eq!(c1.json()["created"], json!(true));
@@ -120,7 +162,14 @@ fn me_profile_collections_canon_world_and_account_delete() {
         409
     );
     assert_eq!(
-        client.send("POST", "/api/me/collection", &other_csrf, create_col.as_bytes()).status,
+        client
+            .send(
+                "POST",
+                "/api/me/collection",
+                &other_csrf,
+                create_col.as_bytes()
+            )
+            .status,
         409
     );
     assert_eq!(
@@ -130,18 +179,71 @@ fn me_profile_collections_canon_world_and_account_delete() {
 
     // Review, like visibility check, rating, read, subscription, merge
     assert_eq!(
-        client.send("POST", "/api/me/review", &csrf, r#"{"titleId":"t1","rating":4.5,"text":"좋아요","tags":["감성"],"spoiler":false}"#.as_bytes()).status,
+        client
+            .send(
+                "POST",
+                "/api/me/review",
+                &csrf,
+                r#"{"titleId":"t1","rating":4.5,"text":"좋아요","tags":["감성"],"spoiler":false}"#
+                    .as_bytes()
+            )
+            .status,
         201
     );
-    assert_eq!(client.send("POST", "/api/me/read", &csrf, br#"{"titleId":"t1","state":"reading"}"#).status, 201);
-    assert_eq!(client.send("POST", "/api/me/read", &csrf, br#"{"titleId":"t1","state":"bogus"}"#).status, 400);
-    assert_eq!(client.send("POST", "/api/me/subscription", &csrf, br#"{"titleId":"t1"}"#).status, 201);
-    assert_eq!(client.send("POST", "/api/me/review-like", &csrf, br#"{"reviewId":"missing-rev"}"#).status, 404);
+    assert_eq!(
+        client
+            .send(
+                "POST",
+                "/api/me/read",
+                &csrf,
+                br#"{"titleId":"t1","state":"reading"}"#
+            )
+            .status,
+        201
+    );
+    assert_eq!(
+        client
+            .send(
+                "POST",
+                "/api/me/read",
+                &csrf,
+                br#"{"titleId":"t1","state":"bogus"}"#
+            )
+            .status,
+        400
+    );
+    assert_eq!(
+        client
+            .send(
+                "POST",
+                "/api/me/subscription",
+                &csrf,
+                br#"{"titleId":"t1"}"#
+            )
+            .status,
+        201
+    );
+    assert_eq!(
+        client
+            .send(
+                "POST",
+                "/api/me/review-like",
+                &csrf,
+                br#"{"reviewId":"missing-rev"}"#
+            )
+            .status,
+        404
+    );
     let merge_res = client.send("POST", "/api/me/merge", &csrf, r#"{"ratings":{"t2":5},"reads":{"t2":"done"},"collections":[{"id":"99999999-aaaa-4bbb-8ccc-dddddddddddd","name":"병합목록","titleIds":["t2"]}]}"#.as_bytes());
     assert_eq!(merge_res.status, 201);
-    assert_eq!(merge_res.json()["collectionIdMap"]["99999999-aaaa-4bbb-8ccc-dddddddddddd"], json!("99999999-aaaa-4bbb-8ccc-dddddddddddd"));
+    assert_eq!(
+        merge_res.json()["collectionIdMap"]["99999999-aaaa-4bbb-8ccc-dddddddddddd"],
+        json!("99999999-aaaa-4bbb-8ccc-dddddddddddd")
+    );
 
-    let me_state = client.send("GET", "/api/me", &[("Cookie", &cookie)], &[]).json();
+    let me_state = client
+        .send("GET", "/api/me", &[("Cookie", &cookie)], &[])
+        .json();
     assert_eq!(me_state["ratings"]["t1"], json!(4.5));
     assert_eq!(me_state["reads"]["t1"], json!("reading"));
     assert_eq!(me_state["subscriptions"]["t1"], json!(true));
@@ -178,11 +280,22 @@ fn me_profile_collections_canon_world_and_account_delete() {
             }],
             "usage": []
         }
-    }).to_string();
-    let canon_ok = client.send("PUT", "/api/me/canon-characters", &csrf, valid_canon.as_bytes());
+    })
+    .to_string();
+    let canon_ok = client.send(
+        "PUT",
+        "/api/me/canon-characters",
+        &csrf,
+        valid_canon.as_bytes(),
+    );
     assert_eq!(canon_ok.status, 200);
     assert_eq!(canon_ok.json()["revision"], json!(1));
-    let canon_cas = client.send("PUT", "/api/me/canon-characters", &csrf, valid_canon.as_bytes());
+    let canon_cas = client.send(
+        "PUT",
+        "/api/me/canon-characters",
+        &csrf,
+        valid_canon.as_bytes(),
+    );
     assert_eq!(canon_cas.status, 409);
     assert_eq!(canon_cas.json()["code"], json!("canon_revision_conflict"));
     assert_eq!(canon_cas.json()["latest"]["revision"], json!(1));
@@ -201,8 +314,14 @@ fn me_profile_collections_canon_world_and_account_delete() {
             }],
             "rules": []
         }
-    }).to_string();
-    assert_eq!(client.send("PUT", "/api/me/comic-world", &csrf, bad_world.as_bytes()).status, 400);
+    })
+    .to_string();
+    assert_eq!(
+        client
+            .send("PUT", "/api/me/comic-world", &csrf, bad_world.as_bytes())
+            .status,
+        400
+    );
     let good_world = json!({
         "expectedOwnerId": uid,
         "baseRevision": 0,
@@ -221,34 +340,78 @@ fn me_profile_collections_canon_world_and_account_delete() {
     let w_ok = client.send("PUT", "/api/me/comic-world", &csrf, good_world.as_bytes());
     assert_eq!(w_ok.status, 200);
     assert_eq!(w_ok.json()["revision"], json!(1));
-    assert_ne!(w_ok.json()["document"]["places"][0]["instanceId"], json!("client-ignored"));
-    assert_eq!(client.send("PUT", "/api/me/comic-world", &csrf, good_world.as_bytes()).status, 409);
+    assert_ne!(
+        w_ok.json()["document"]["places"][0]["instanceId"],
+        json!("client-ignored")
+    );
+    assert_eq!(
+        client
+            .send("PUT", "/api/me/comic-world", &csrf, good_world.as_bytes())
+            .status,
+        409
+    );
 
     assert_eq!(
-        client.send("POST", "/api/me/collection", &csrf, r#"{"action":"rename","id":"11111111-2222-4333-8444-555555555555","name":"개명"}"#.as_bytes()).status,
+        client
+            .send(
+                "POST",
+                "/api/me/collection",
+                &csrf,
+                r#"{"action":"rename","id":"11111111-2222-4333-8444-555555555555","name":"개명"}"#
+                    .as_bytes()
+            )
+            .status,
         201
     );
-    assert_eq!(client.send("DELETE", "/api/me/review", &csrf, br#"{"titleId":"t1"}"#).status, 200);
+    assert_eq!(
+        client
+            .send("DELETE", "/api/me/review", &csrf, br#"{"titleId":"t1"}"#)
+            .status,
+        200
+    );
 
     // Self-service account delete revokes session immediately
     let del = client.send("DELETE", "/api/me/account", &csrf, &[]);
     assert_eq!(del.status, 200);
     assert_eq!(del.json()["ok"], json!(true));
-    assert_eq!(client.send("GET", "/api/me", &[("Cookie", &cookie)], &[]).status, 401);
+    assert_eq!(
+        client
+            .send("GET", "/api/me", &[("Cookie", &cookie)], &[])
+            .status,
+        401
+    );
     handle.shutdown();
 }
 
 #[test]
 fn feedback_posts_replies_vote_progress_and_rbac() {
     let (app, handle) = spawn_server(base_config());
-    seed_role_user(app.state().storage.as_ref(), "usr_op_1", "op@toonstudio.test", "operator");
+    seed_role_user(
+        app.state().storage.as_ref(),
+        "usr_op_1",
+        "op@toonstudio.test",
+        "operator",
+    );
     let mut client = KeepAliveClient::connect(handle.addr());
 
-    assert_eq!(client.send("GET", "/api/feedback/posts?mine=true", &[], &[]).status, 401);
+    assert_eq!(
+        client
+            .send("GET", "/api/feedback/posts?mine=true", &[], &[])
+            .status,
+        401
+    );
     let (user_cookie, _) = signup_and_login(&mut client, "fbuser@toonstudio.test");
     let op_cookie = login_cookie(&mut client, "op@toonstudio.test");
-    let user_csrf = [("Cookie", user_cookie.as_str()), ("Origin", "http://localhost:5173"), ("x-toonstudio-csrf", "1")];
-    let op_csrf = [("Cookie", op_cookie.as_str()), ("Origin", "http://localhost:5173"), ("x-toonstudio-csrf", "1")];
+    let user_csrf = [
+        ("Cookie", user_cookie.as_str()),
+        ("Origin", "http://localhost:5173"),
+        ("x-toonstudio-csrf", "1"),
+    ];
+    let op_csrf = [
+        ("Cookie", op_cookie.as_str()),
+        ("Origin", "http://localhost:5173"),
+        ("x-toonstudio-csrf", "1"),
+    ];
 
     let created = client.send(
         "POST",
@@ -267,12 +430,18 @@ fn feedback_posts_replies_vote_progress_and_rbac() {
         "POST",
         &format!("/api/feedback/posts/{post_id}/progress"),
         &user_csrf,
-        r#"{"progress":"in_progress","expectedProgress":"received","note":"무단 변경 시도"}"#.as_bytes(),
+        r#"{"progress":"in_progress","expectedProgress":"received","note":"무단 변경 시도"}"#
+            .as_bytes(),
     );
     assert_eq!(forbid.status, 403);
 
     // Vote toggle
-    let v1 = client.send("POST", &format!("/api/feedback/posts/{post_id}/vote"), &user_csrf, br#"{"voted":true}"#);
+    let v1 = client.send(
+        "POST",
+        &format!("/api/feedback/posts/{post_id}/vote"),
+        &user_csrf,
+        br#"{"voted":true}"#,
+    );
     assert_eq!(v1.status, 201);
     assert_eq!(v1.json(), json!({ "voted": true, "voteCount": 1 }));
 
@@ -281,7 +450,8 @@ fn feedback_posts_replies_vote_progress_and_rbac() {
         "POST",
         &format!("/api/feedback/posts/{post_id}/progress"),
         &op_csrf,
-        r#"{"progress":"in_progress","expectedProgress":"completed","note":"잘못된 이전 상태"}"#.as_bytes(),
+        r#"{"progress":"in_progress","expectedProgress":"completed","note":"잘못된 이전 상태"}"#
+            .as_bytes(),
     );
     assert_eq!(stale.status, 409);
 
@@ -295,12 +465,22 @@ fn feedback_posts_replies_vote_progress_and_rbac() {
     assert_eq!(prog_ok.json()["status"], json!("answered"));
     assert_eq!(prog_ok.json()["progress"], json!("in_progress"));
 
-    let list_res = client.send("GET", "/api/feedback/posts?status=answered", &[("Cookie", op_cookie.as_str())], &[]);
+    let list_res = client.send(
+        "GET",
+        "/api/feedback/posts?status=answered",
+        &[("Cookie", op_cookie.as_str())],
+        &[],
+    );
     assert_eq!(list_res.status, 200);
     assert_eq!(list_res.json()["contractVersion"], json!(2));
     assert_eq!(list_res.json()["canManage"], json!(true));
 
-    let replies = client.send("GET", &format!("/api/feedback/posts/{post_id}/replies"), &[], &[]);
+    let replies = client.send(
+        "GET",
+        &format!("/api/feedback/posts/{post_id}/replies"),
+        &[],
+        &[],
+    );
     assert_eq!(replies.status, 200);
     assert_eq!(replies.json()[0]["isOfficial"], json!(true));
 
@@ -308,7 +488,12 @@ fn feedback_posts_replies_vote_progress_and_rbac() {
     let mut parent: Option<String> = None;
     for depth in 1..=6 {
         let payload = json!({ "text": format!("depth {depth}"), "parentId": parent }).to_string();
-        let rep = client.send("POST", &format!("/api/feedback/posts/{post_id}/replies"), &user_csrf, payload.as_bytes());
+        let rep = client.send(
+            "POST",
+            &format!("/api/feedback/posts/{post_id}/replies"),
+            &user_csrf,
+            payload.as_bytes(),
+        );
         if depth == 6 {
             assert_eq!(rep.status, 400);
         } else {
@@ -321,14 +506,27 @@ fn feedback_posts_replies_vote_progress_and_rbac() {
 #[test]
 fn community_participation_csrf_idempotency_cohort_withdraw_and_admin() {
     let (app, handle) = spawn_server(base_config());
-    seed_role_user(app.state().storage.as_ref(), "usr_admin_p", "adm_p@toonstudio.test", "admin");
+    seed_role_user(
+        app.state().storage.as_ref(),
+        "usr_admin_p",
+        "adm_p@toonstudio.test",
+        "admin",
+    );
     let mut client = KeepAliveClient::connect(handle.addr());
     let (user_cookie, _) = signup_and_login(&mut client, "part_user@toonstudio.test");
     let admin_cookie = login_cookie(&mut client, "adm_p@toonstudio.test");
 
-    assert_eq!(client.send("GET", "/api/community/participation/status", &[], &[]).json()["privacyVersion"], json!("2026-12-09"));
+    assert_eq!(
+        client
+            .send("GET", "/api/community/participation/status", &[], &[])
+            .json()["privacyVersion"],
+        json!("2026-12-09")
+    );
 
-    let csrf = [("Origin", "http://localhost:5173"), ("x-toonstudio-csrf", "1")];
+    let csrf = [
+        ("Origin", "http://localhost:5173"),
+        ("x-toonstudio-csrf", "1"),
+    ];
     let tok = "a".repeat(64);
     let sub_uuid = "22222222-3333-4444-8555-666666666666";
     let payload_creator = |sid: &str, team: &str| {
@@ -351,39 +549,88 @@ fn community_participation_csrf_idempotency_cohort_withdraw_and_admin() {
 
     // Missing CSRF rejected with 403
     assert_eq!(
-        client.send("POST", "/api/community/participation", &[], payload_creator(sub_uuid, "2-3").as_bytes()).status,
+        client
+            .send(
+                "POST",
+                "/api/community/participation",
+                &[],
+                payload_creator(sub_uuid, "2-3").as_bytes()
+            )
+            .status,
         403
     );
 
-    let first = client.send("POST", "/api/community/participation", &csrf, payload_creator(sub_uuid, "2-3").as_bytes());
+    let first = client.send(
+        "POST",
+        "/api/community/participation",
+        &csrf,
+        payload_creator(sub_uuid, "2-3").as_bytes(),
+    );
     assert_eq!(first.status, 200);
-    assert_eq!(first.json(), json!({ "accepted": true, "receiptId": sub_uuid }));
+    assert_eq!(
+        first.json(),
+        json!({ "accepted": true, "receiptId": sub_uuid })
+    );
 
     // Idempotent replay succeeds; conflicting payload returns 409
-    let replay = client.send("POST", "/api/community/participation", &csrf, payload_creator(sub_uuid, "2-3").as_bytes());
+    let replay = client.send(
+        "POST",
+        "/api/community/participation",
+        &csrf,
+        payload_creator(sub_uuid, "2-3").as_bytes(),
+    );
     assert_eq!(replay.status, 200);
-    let conflict = client.send("POST", "/api/community/participation", &csrf, payload_creator(sub_uuid, "4-6").as_bytes());
+    let conflict = client.send(
+        "POST",
+        "/api/community/participation",
+        &csrf,
+        payload_creator(sub_uuid, "4-6").as_bytes(),
+    );
     assert_eq!(conflict.status, 409);
 
     // Cohort below 5 hides breakdown counts
-    let sum_small = client.send("GET", "/api/community/participation/summary", &[], &[]).json();
+    let sum_small = client
+        .send("GET", "/api/community/participation/summary", &[], &[])
+        .json();
     assert_eq!(sum_small["breakdownAvailable"], json!(false));
     assert_eq!(sum_small["teamSizeCounts"], Value::Null);
 
     // Reach cohort 5
     for idx in 2..=5 {
         let sid = format!("22222222-3333-4444-8555-66666666660{idx}");
-        let res = client.send("POST", "/api/community/participation", &csrf, payload_creator(&sid, "2-3").as_bytes());
+        let res = client.send(
+            "POST",
+            "/api/community/participation",
+            &csrf,
+            payload_creator(&sid, "2-3").as_bytes(),
+        );
         assert_eq!(res.status, 200);
     }
-    let sum_full = client.send("GET", "/api/community/participation/summary", &[], &[]).json();
+    let sum_full = client
+        .send("GET", "/api/community/participation/summary", &[], &[])
+        .json();
     assert_eq!(sum_full["breakdownAvailable"], json!(true));
     assert_eq!(sum_full["totalResponses"], json!(5));
     assert_eq!(sum_full["teamSizeCounts"]["2-3"], json!(5));
 
     // Admin list RBAC + withdraw
-    assert_eq!(client.send("GET", "/api/admin/community-participation", &[("Cookie", &user_cookie)], &[]).status, 403);
-    let adm_list = client.send("GET", "/api/admin/community-participation?limit=10", &[("Cookie", &admin_cookie)], &[]);
+    assert_eq!(
+        client
+            .send(
+                "GET",
+                "/api/admin/community-participation",
+                &[("Cookie", &user_cookie)],
+                &[]
+            )
+            .status,
+        403
+    );
+    let adm_list = client.send(
+        "GET",
+        "/api/admin/community-participation?limit=10",
+        &[("Cookie", &admin_cookie)],
+        &[],
+    );
     assert_eq!(adm_list.status, 200);
     assert_eq!(adm_list.json()["items"].as_array().unwrap().len(), 5);
 
@@ -391,17 +638,23 @@ fn community_participation_csrf_idempotency_cohort_withdraw_and_admin() {
         "POST",
         "/api/community/participation/withdraw",
         &csrf,
-        json!({ "submissionId": sub_uuid, "withdrawalToken": tok }).to_string().as_bytes(),
+        json!({ "submissionId": sub_uuid, "withdrawalToken": tok })
+            .to_string()
+            .as_bytes(),
     );
     assert_eq!(w_ok.status, 200);
     assert_eq!(w_ok.json()["withdrawn"], json!(true));
     assert_eq!(
-        client.send(
-            "POST",
-            "/api/community/participation/withdraw",
-            &csrf,
-            json!({ "submissionId": sub_uuid, "withdrawalToken": tok }).to_string().as_bytes(),
-        ).status,
+        client
+            .send(
+                "POST",
+                "/api/community/participation/withdraw",
+                &csrf,
+                json!({ "submissionId": sub_uuid, "withdrawalToken": tok })
+                    .to_string()
+                    .as_bytes(),
+            )
+            .status,
         404
     );
     handle.shutdown();
@@ -411,17 +664,37 @@ fn community_participation_csrf_idempotency_cohort_withdraw_and_admin() {
 fn creator_analytics_honest_404_sample_and_real_traffic() {
     let (app, handle) = spawn_server(base_config());
     let mut client = KeepAliveClient::connect(handle.addr());
-    assert_eq!(client.send("GET", "/api/creator/analytics?period=30d", &[], &[]).status, 401);
+    assert_eq!(
+        client
+            .send("GET", "/api/creator/analytics?period=30d", &[], &[])
+            .status,
+        401
+    );
 
     let (cookie, _) = signup_and_login(&mut client, "creator_a@toonstudio.test");
-    assert_eq!(client.send("GET", "/api/creator/analytics", &[("Cookie", &cookie)], &[]).status, 400);
+    assert_eq!(
+        client
+            .send("GET", "/api/creator/analytics", &[("Cookie", &cookie)], &[])
+            .status,
+        400
+    );
 
     // Before real traffic, normal request returns 404; sample=1 returns mock: true
-    let pre = client.send("GET", "/api/creator/analytics?period=30d&seriesId=series-starfall", &[("Cookie", &cookie)], &[]);
+    let pre = client.send(
+        "GET",
+        "/api/creator/analytics?period=30d&seriesId=series-starfall",
+        &[("Cookie", &cookie)],
+        &[],
+    );
     assert_eq!(pre.status, 404);
     assert!(pre.json().get("kpis").is_none());
 
-    let sample = client.send("GET", "/api/creator/analytics?period=30d&seriesId=series-starfall&sample=1", &[("Cookie", &cookie)], &[]);
+    let sample = client.send(
+        "GET",
+        "/api/creator/analytics?period=30d&seriesId=series-starfall&sample=1",
+        &[("Cookie", &cookie)],
+        &[],
+    );
     assert_eq!(sample.status, 200);
     assert_eq!(sample.json()["mock"], json!(true));
     assert_eq!(sample.json()["seriesId"], json!("series-starfall"));
@@ -430,15 +703,40 @@ fn creator_analytics_honest_404_sample_and_real_traffic() {
     let title: CatalogTitle = serde_json::from_value(json!({
         "id": "w1", "slug": "ink-studio", "type": "webtoon", "title": "잉크 스튜디오",
         "author": "서연", "genres": ["드라마"], "tags": [], "releaseYear": 2026
-    })).expect("title");
+    }))
+    .expect("title");
     app.state().catalog.seed_for_test(vec![title]);
 
-    let pv_hdr = [("Origin", "http://localhost:5173"), ("x-toonstudio-csrf", "1"), ("User-Agent", "Mozilla/5.0 Chrome/130.0")];
-    for p in ["/title/ink-studio", "/title/ink-studio/read/1", "/title/ink-studio/read/1", "/title/ink-studio/read/2"] {
+    let pv_hdr = [
+        ("Origin", "http://localhost:5173"),
+        ("x-toonstudio-csrf", "1"),
+        ("User-Agent", "Mozilla/5.0 Chrome/130.0"),
+    ];
+    for p in [
+        "/title/ink-studio",
+        "/title/ink-studio/read/1",
+        "/title/ink-studio/read/1",
+        "/title/ink-studio/read/2",
+    ] {
         let body = json!({ "path": p, "visitorId": "visitor_0123456789ab", "sessionId": "session_0123456789ab" }).to_string();
-        assert_eq!(client.send("POST", "/api/analytics/traffic/page-view", &pv_hdr, body.as_bytes()).status, 202);
+        assert_eq!(
+            client
+                .send(
+                    "POST",
+                    "/api/analytics/traffic/page-view",
+                    &pv_hdr,
+                    body.as_bytes()
+                )
+                .status,
+            202
+        );
     }
-    let real = client.send("GET", "/api/creator/analytics?period=30d&seriesId=ink-studio", &[("Cookie", &cookie)], &[]);
+    let real = client.send(
+        "GET",
+        "/api/creator/analytics?period=30d&seriesId=ink-studio",
+        &[("Cookie", &cookie)],
+        &[],
+    );
     assert_eq!(real.status, 200);
     let rj = real.json();
     assert_eq!(rj["mock"], json!(false));
@@ -450,24 +748,67 @@ fn creator_analytics_honest_404_sample_and_real_traffic() {
 #[test]
 fn operation_policy_and_business_inquiry_workflows_and_rbac() {
     let (app, handle) = spawn_server(base_config());
-    seed_role_user(app.state().storage.as_ref(), "usr_admin_op", "adm_op@toonstudio.test", "admin");
-    seed_role_user(app.state().storage.as_ref(), "usr_op_op", "op_op@toonstudio.test", "operator");
+    seed_role_user(
+        app.state().storage.as_ref(),
+        "usr_admin_op",
+        "adm_op@toonstudio.test",
+        "admin",
+    );
+    seed_role_user(
+        app.state().storage.as_ref(),
+        "usr_op_op",
+        "op_op@toonstudio.test",
+        "operator",
+    );
     let mut client = KeepAliveClient::connect(handle.addr());
     let (user_cookie, _) = signup_and_login(&mut client, "user_op@toonstudio.test");
     let adm_cookie = login_cookie(&mut client, "adm_op@toonstudio.test");
     let op_cookie = login_cookie(&mut client, "op_op@toonstudio.test");
-    let adm_csrf = [("Cookie", adm_cookie.as_str()), ("Origin", "http://localhost:5173"), ("x-toonstudio-csrf", "1")];
-    let op_csrf = [("Cookie", op_cookie.as_str()), ("Origin", "http://localhost:5173"), ("x-toonstudio-csrf", "1")];
+    let adm_csrf = [
+        ("Cookie", adm_cookie.as_str()),
+        ("Origin", "http://localhost:5173"),
+        ("x-toonstudio-csrf", "1"),
+    ];
+    let op_csrf = [
+        ("Cookie", op_cookie.as_str()),
+        ("Origin", "http://localhost:5173"),
+        ("x-toonstudio-csrf", "1"),
+    ];
 
-    assert_eq!(client.send("GET", "/api/production/operation-policy", &[], &[]).status, 403);
-    let pub_pol = client.send("GET", "/api/production/operation-policy", &[("Cookie", &user_cookie)], &[]);
+    assert_eq!(
+        client
+            .send("GET", "/api/production/operation-policy", &[], &[])
+            .status,
+        403
+    );
+    let pub_pol = client.send(
+        "GET",
+        "/api/production/operation-policy",
+        &[("Cookie", &user_cookie)],
+        &[],
+    );
     assert_eq!(pub_pol.status, 200);
     assert_eq!(pub_pol.json()["mode"], json!("free"));
     assert!(pub_pol.json().get("releaseReview").is_none());
 
     // Operator cannot manage operation policy (admin only)
-    assert_eq!(client.send("GET", "/api/admin/production/operation-policy", &[("Cookie", &op_cookie)], &[]).status, 403);
-    let adm_view = client.send("GET", "/api/admin/production/operation-policy", &[("Cookie", &adm_cookie)], &[]);
+    assert_eq!(
+        client
+            .send(
+                "GET",
+                "/api/admin/production/operation-policy",
+                &[("Cookie", &op_cookie)],
+                &[]
+            )
+            .status,
+        403
+    );
+    let adm_view = client.send(
+        "GET",
+        "/api/admin/production/operation-policy",
+        &[("Cookie", &adm_cookie)],
+        &[],
+    );
     assert_eq!(adm_view.status, 200);
     let mut draft = adm_view.json()["policy"]["draft"].clone();
 
@@ -478,22 +819,31 @@ fn operation_policy_and_business_inquiry_workflows_and_rbac() {
         "POST",
         "/api/admin/production/operation-policy/preview",
         &adm_csrf,
-        json!({ "expectedRevision": 0, "draft": paid_draft }).to_string().as_bytes(),
+        json!({ "expectedRevision": 0, "draft": paid_draft })
+            .to_string()
+            .as_bytes(),
     );
     assert_eq!(prev_paid.status, 201);
     let paid_digest = prev_paid.json()["digest"].as_str().unwrap().to_string();
-    assert!(!prev_paid.json()["blockedReasons"].as_array().unwrap().is_empty());
+    assert!(!prev_paid.json()["blockedReasons"]
+        .as_array()
+        .unwrap()
+        .is_empty());
     assert_eq!(
-        client.send(
-            "POST",
-            "/api/admin/production/operation-policy/apply",
-            &adm_csrf,
-            json!({
-                "expectedRevision": 0, "draft": paid_draft,
-                "mutationId": "33333333-4444-4555-8666-777777777777",
-                "previewDigest": paid_digest, "reason": "유료 전환 시도"
-            }).to_string().as_bytes()
-        ).status,
+        client
+            .send(
+                "POST",
+                "/api/admin/production/operation-policy/apply",
+                &adm_csrf,
+                json!({
+                    "expectedRevision": 0, "draft": paid_draft,
+                    "mutationId": "33333333-4444-4555-8666-777777777777",
+                    "previewDigest": paid_digest, "reason": "유료 전환 시도"
+                })
+                .to_string()
+                .as_bytes()
+            )
+            .status,
         409
     );
 
@@ -503,7 +853,9 @@ fn operation_policy_and_business_inquiry_workflows_and_rbac() {
         "POST",
         "/api/admin/production/operation-policy/preview",
         &adm_csrf,
-        json!({ "expectedRevision": 0, "draft": draft }).to_string().as_bytes(),
+        json!({ "expectedRevision": 0, "draft": draft })
+            .to_string()
+            .as_bytes(),
     );
     assert_eq!(prev_ok.status, 201);
     let digest = prev_ok.json()["digest"].as_str().unwrap().to_string();
@@ -513,11 +865,22 @@ fn operation_policy_and_business_inquiry_workflows_and_rbac() {
         "mutationId": "33333333-4444-4555-8666-777777777788",
         "previewDigest": digest,
         "reason": "무료 한도 상향 조정"
-    }).to_string();
-    let app1 = client.send("POST", "/api/admin/production/operation-policy/apply", &adm_csrf, apply_body.as_bytes());
+    })
+    .to_string();
+    let app1 = client.send(
+        "POST",
+        "/api/admin/production/operation-policy/apply",
+        &adm_csrf,
+        apply_body.as_bytes(),
+    );
     assert_eq!(app1.status, 201);
     assert_eq!(app1.json()["acceptedRevision"], json!(1));
-    let app_replay = client.send("POST", "/api/admin/production/operation-policy/apply", &adm_csrf, apply_body.as_bytes());
+    let app_replay = client.send(
+        "POST",
+        "/api/admin/production/operation-policy/apply",
+        &adm_csrf,
+        apply_body.as_bytes(),
+    );
     assert_eq!(app_replay.status, 201);
     assert_eq!(app_replay.json()["acceptedRevision"], json!(1));
 
@@ -526,19 +889,53 @@ fn operation_policy_and_business_inquiry_workflows_and_rbac() {
         "type": "partnership", "organization": "스팸", "contactName": "봇봇",
         "email": "bot@example.com", "website": "", "message": "자동 스팸 테스트 문구입니다.",
         "sourcePath": "/business", "consentAccepted": true, "faxNumber": "123-456"
-    }).to_string();
-    assert_eq!(client.send("POST", "/api/business/inquiries", &[], spam.as_bytes()).status, 201);
+    })
+    .to_string();
+    assert_eq!(
+        client
+            .send("POST", "/api/business/inquiries", &[], spam.as_bytes())
+            .status,
+        201
+    );
     let real_inq = json!({
         "type": "investment", "organization": "벤처스", "contactName": "홍길동",
         "email": "ir@ventures.example", "website": "https://ventures.example",
         "message": "ToonStudio 시리즈 A 투자 미팅을 요청합니다.",
         "sourcePath": "/business", "consentAccepted": true
-    }).to_string();
-    assert_eq!(client.send("POST", "/api/business/inquiries", &[], real_inq.as_bytes()).status, 201);
-    assert_eq!(client.send("POST", "/api/business/inquiries", &[], real_inq.as_bytes()).status, 201);
+    })
+    .to_string();
+    assert_eq!(
+        client
+            .send("POST", "/api/business/inquiries", &[], real_inq.as_bytes())
+            .status,
+        201
+    );
+    assert_eq!(
+        client
+            .send("POST", "/api/business/inquiries", &[], real_inq.as_bytes())
+            .status,
+        201
+    );
 
-    assert_eq!(client.send("GET", "/api/admin/business-inquiries", &[("Cookie", &user_cookie)], &[]).status, 403);
-    let inq_list = client.send("GET", "/api/admin/business-inquiries", &[("Cookie", &op_cookie)], &[]).json();
+    assert_eq!(
+        client
+            .send(
+                "GET",
+                "/api/admin/business-inquiries",
+                &[("Cookie", &user_cookie)],
+                &[]
+            )
+            .status,
+        403
+    );
+    let inq_list = client
+        .send(
+            "GET",
+            "/api/admin/business-inquiries",
+            &[("Cookie", &op_cookie)],
+            &[],
+        )
+        .json();
     assert_eq!(inq_list["total"], json!(1));
     let inq_id = inq_list["items"][0]["id"].as_str().unwrap();
     let updated = client.send(
@@ -554,8 +951,14 @@ fn operation_policy_and_business_inquiry_workflows_and_rbac() {
 
 #[test]
 fn rust_db_wal_recovery_and_failure_isolation_for_expanded_domains() {
-    let nanos = SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0);
-    let dir = std::env::temp_dir().join(format!("toonstudio_domains_wal_{}_{nanos}", std::process::id()));
+    let nanos = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_nanos())
+        .unwrap_or(0);
+    let dir = std::env::temp_dir().join(format!(
+        "toonstudio_domains_wal_{}_{nanos}",
+        std::process::id()
+    ));
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).expect("temp dir");
     let db_path = dir.join("domains.db");
@@ -564,20 +967,40 @@ fn rust_db_wal_recovery_and_failure_isolation_for_expanded_domains() {
 
     {
         let db = Arc::new(RustDbStorage::open_file(&db_path).expect("open db"));
-        let app = Arc::new(CoreApiApp::with_storage(base_config(), Arc::clone(&db) as _, db.backend_label()));
+        let app = Arc::new(CoreApiApp::with_storage(
+            base_config(),
+            Arc::clone(&db) as _,
+            db.backend_label(),
+        ));
         let handle = app.spawn_ephemeral().expect("spawn server");
         let mut client = KeepAliveClient::connect(handle.addr());
         let (cookie, _) = signup_and_login(&mut client, "wal@toonstudio.test");
         cookie_saved = cookie.clone();
-        let csrf = [("Cookie", cookie.as_str()), ("Origin", "http://localhost:5173"), ("x-toonstudio-csrf", "1")];
+        let csrf = [
+            ("Cookie", cookie.as_str()),
+            ("Origin", "http://localhost:5173"),
+            ("x-toonstudio-csrf", "1"),
+        ];
 
         // Injected DB failure isolates cache on collection & feedback post
         db.set_fail_next_writes(1);
         assert_eq!(
-            client.send("POST", "/api/me/collection", &csrf, r#"{"action":"create","name":"실패롤백"}"#.as_bytes()).status,
+            client
+                .send(
+                    "POST",
+                    "/api/me/collection",
+                    &csrf,
+                    r#"{"action":"create","name":"실패롤백"}"#.as_bytes()
+                )
+                .status,
             503
         );
-        assert_eq!(client.send("GET", "/api/me", &[("Cookie", &cookie)], &[]).json()["collections"], json!([]));
+        assert_eq!(
+            client
+                .send("GET", "/api/me", &[("Cookie", &cookie)], &[])
+                .json()["collections"],
+            json!([])
+        );
 
         // Successful writes persisted to WAL + SQL tables
         assert_eq!(
@@ -606,24 +1029,53 @@ fn rust_db_wal_recovery_and_failure_isolation_for_expanded_domains() {
 
     // Reopen file-backed RustDB from disk -> verify WAL hydration + relational SQL tables
     let reopened = Arc::new(RustDbStorage::open_file(&db_path).expect("reopen db"));
-    let col_rows = reopened.execute_sql("SELECT name FROM me_collection", &[]).expect("sql me_collection");
+    let col_rows = reopened
+        .execute_sql("SELECT name FROM me_collection", &[])
+        .expect("sql me_collection");
     assert_eq!(col_rows.rows.len(), 1);
-    let inq_rows = reopened.execute_sql("SELECT organization FROM business_inquiry", &[]).expect("sql business_inquiry");
+    let inq_rows = reopened
+        .execute_sql("SELECT organization FROM business_inquiry", &[])
+        .expect("sql business_inquiry");
     assert_eq!(inq_rows.rows.len(), 1);
 
-    let app2 = Arc::new(CoreApiApp::with_storage(base_config(), Arc::clone(&reopened) as _, reopened.backend_label()));
+    let app2 = Arc::new(CoreApiApp::with_storage(
+        base_config(),
+        Arc::clone(&reopened) as _,
+        reopened.backend_label(),
+    ));
     let handle2 = app2.spawn_ephemeral().expect("respawn server");
     let mut client2 = KeepAliveClient::connect(handle2.addr());
-    assert_eq!(client2.send("GET", "/api/me", &[("Cookie", &cookie_saved)], &[]).json()["collections"][0]["name"], json!("영속컬렉션"));
-    assert_eq!(client2.send("GET", &format!("/api/feedback/posts/{feedback_id}"), &[], &[]).json()["title"], json!("WAL 지속성 테스트"));
+    assert_eq!(
+        client2
+            .send("GET", "/api/me", &[("Cookie", &cookie_saved)], &[])
+            .json()["collections"][0]["name"],
+        json!("영속컬렉션")
+    );
+    assert_eq!(
+        client2
+            .send(
+                "GET",
+                &format!("/api/feedback/posts/{feedback_id}"),
+                &[],
+                &[]
+            )
+            .json()["title"],
+        json!("WAL 지속성 테스트")
+    );
     handle2.shutdown();
     let _ = fs::remove_dir_all(&dir);
 }
 
 #[test]
 fn expired_participation_replacement_persists_across_wal_restart() {
-    let nanos = SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0);
-    let dir = std::env::temp_dir().join(format!("toonstudio_part_exp_{}_{nanos}", std::process::id()));
+    let nanos = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_nanos())
+        .unwrap_or(0);
+    let dir = std::env::temp_dir().join(format!(
+        "toonstudio_part_exp_{}_{nanos}",
+        std::process::id()
+    ));
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).expect("temp dir");
     let db_path = dir.join("part_exp.db");
@@ -632,7 +1084,12 @@ fn expired_participation_replacement_persists_across_wal_restart() {
     let admin_cookie: String;
     {
         let db = Arc::new(RustDbStorage::open_file(&db_path).expect("open db"));
-        seed_role_user(db.as_ref(), "part_admin", "part_admin@toonstudio.test", "admin");
+        seed_role_user(
+            db.as_ref(),
+            "part_admin",
+            "part_admin@toonstudio.test",
+            "admin",
+        );
         assert!(db.accept_participation(ParticipationRecord {
             receipt_id: sub_id.into(),
             role: "creator".into(),
@@ -645,22 +1102,56 @@ fn expired_participation_replacement_persists_across_wal_restart() {
             expires_at: "2020-01-01T00:00:01Z".into(),
             expires_at_ms: 1,
         }).expect("seed expired"));
-        let app = Arc::new(CoreApiApp::with_storage(base_config(), Arc::clone(&db) as _, db.backend_label()));
+        let app = Arc::new(CoreApiApp::with_storage(
+            base_config(),
+            Arc::clone(&db) as _,
+            db.backend_label(),
+        ));
         let handle = app.spawn_ephemeral().expect("spawn");
         let mut client = KeepAliveClient::connect(handle.addr());
         admin_cookie = login_cookie(&mut client, "part_admin@toonstudio.test");
-        let csrf = [("Origin", "http://localhost:5173"), ("x-toonstudio-csrf", "1")];
-        let body = |team: &str| json!({
+        let csrf = [
+            ("Origin", "http://localhost:5173"),
+            ("x-toonstudio-csrf", "1"),
+        ];
+        let body = |team: &str| {
+            json!({
             "role": "creator", "ageGroup": "18-29",
             "consent": { "storage": true, "contact": false, "version": "2026-12-09" },
             "answers": { "teamSize": team, "collaborationTools": ["chat"], "collaborationPain": "none", "handoffWait": "same-day", "collaborationIntent": "yes" },
             "submissionId": sub_id, "withdrawalToken": tok
-        }).to_string();
-        let res = client.send("POST", "/api/community/participation", &csrf, body("7-10").as_bytes());
+        }).to_string()
+        };
+        let res = client.send(
+            "POST",
+            "/api/community/participation",
+            &csrf,
+            body("7-10").as_bytes(),
+        );
         assert_eq!(res.status, 200);
         assert_eq!(res.json(), json!({ "accepted": true, "receiptId": sub_id }));
-        assert_eq!(client.send("POST", "/api/community/participation", &csrf, body("7-10").as_bytes()).status, 200);
-        assert_eq!(client.send("POST", "/api/community/participation", &csrf, body("4-6").as_bytes()).status, 409);
+        assert_eq!(
+            client
+                .send(
+                    "POST",
+                    "/api/community/participation",
+                    &csrf,
+                    body("7-10").as_bytes()
+                )
+                .status,
+            200
+        );
+        assert_eq!(
+            client
+                .send(
+                    "POST",
+                    "/api/community/participation",
+                    &csrf,
+                    body("4-6").as_bytes()
+                )
+                .status,
+            409
+        );
         handle.shutdown();
     }
     let reopened = Arc::new(RustDbStorage::open_file(&db_path).expect("reopen"));
@@ -669,15 +1160,34 @@ fn expired_participation_replacement_persists_across_wal_restart() {
         &[DbValue::Text(sub_id.into())],
     ).expect("sql part");
     assert_eq!(sql.rows.len(), 1);
-    let stored: Value = serde_json::from_str(sql.rows[0].first().and_then(DbValue::as_str).unwrap()).unwrap();
+    let stored: Value =
+        serde_json::from_str(sql.rows[0].first().and_then(DbValue::as_str).unwrap()).unwrap();
     assert_eq!(stored["answers"]["teamSize"], json!("7-10"));
-    assert_ne!(sql.rows[0].get(1).and_then(DbValue::as_str), Some("2020-01-01T00:00:01Z"));
-    let app2 = Arc::new(CoreApiApp::with_storage(base_config(), Arc::clone(&reopened) as _, reopened.backend_label()));
+    assert_ne!(
+        sql.rows[0].get(1).and_then(DbValue::as_str),
+        Some("2020-01-01T00:00:01Z")
+    );
+    let app2 = Arc::new(CoreApiApp::with_storage(
+        base_config(),
+        Arc::clone(&reopened) as _,
+        reopened.backend_label(),
+    ));
     let handle2 = app2.spawn_ephemeral().expect("respawn");
     let mut client2 = KeepAliveClient::connect(handle2.addr());
-    let list = client2.send("GET", "/api/admin/community-participation?limit=10", &[("Cookie", &admin_cookie)], &[]);
+    let list = client2.send(
+        "GET",
+        "/api/admin/community-participation?limit=10",
+        &[("Cookie", &admin_cookie)],
+        &[],
+    );
     assert_eq!(list.status, 200);
-    let found = list.json()["items"].as_array().unwrap().iter().find(|v| v["receiptId"] == sub_id).cloned().expect("hydrated");
+    let found = list.json()["items"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|v| v["receiptId"] == sub_id)
+        .cloned()
+        .expect("hydrated");
     assert_eq!(found["payload"]["answers"]["teamSize"], json!("7-10"));
     handle2.shutdown();
     let _ = fs::remove_dir_all(&dir);
@@ -688,7 +1198,11 @@ fn me_review_validation_enforces_types_and_lengths() {
     let (_app, handle) = spawn_server(base_config());
     let mut client = KeepAliveClient::connect(handle.addr());
     let (cookie, _) = signup_and_login(&mut client, "me_review_val@toonstudio.test");
-    let csrf = [("Cookie", cookie.as_str()), ("Origin", "http://localhost:5173"), ("x-toonstudio-csrf", "1")];
+    let csrf = [
+        ("Cookie", cookie.as_str()),
+        ("Origin", "http://localhost:5173"),
+        ("x-toonstudio-csrf", "1"),
+    ];
     let bad_payloads = vec![
         json!({ "titleId": 123, "rating": 4.5, "text": "ok" }),
         json!({ "titleId": "t".repeat(161), "rating": 4.5, "text": "ok" }),
@@ -701,7 +1215,12 @@ fn me_review_validation_enforces_types_and_lengths() {
         json!({ "titleId": "t1", "rating": 4.5, "text": "ok", "tags": ["z".repeat(33)] }),
     ];
     for bad in bad_payloads {
-        assert_eq!(client.send("POST", "/api/me/review", &csrf, bad.to_string().as_bytes()).status, 400);
+        assert_eq!(
+            client
+                .send("POST", "/api/me/review", &csrf, bad.to_string().as_bytes())
+                .status,
+            400
+        );
     }
     let max_title = "a".repeat(160);
     let max_text = "한".repeat(2000);
@@ -713,7 +1232,9 @@ fn me_review_validation_enforces_types_and_lengths() {
         json!({ "titleId": max_title, "rating": 5.0, "text": max_text, "tags": [max_tag, "2", "3", "4", "5"] }).to_string().as_bytes(),
     );
     assert_eq!(ok.status, 201);
-    let me = client.send("GET", "/api/me", &[("Cookie", &cookie)], &[]).json();
+    let me = client
+        .send("GET", "/api/me", &[("Cookie", &cookie)], &[])
+        .json();
     assert_eq!(me["reviews"][&max_title]["text"], json!(max_text));
     assert_eq!(me["reviews"][&max_title]["tags"][0], json!(max_tag));
     handle.shutdown();
@@ -721,59 +1242,208 @@ fn me_review_validation_enforces_types_and_lengths() {
 
 #[test]
 fn business_inquiry_csrf_and_case_insensitive_routes() {
-    let nanos = SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0);
-    let dir = std::env::temp_dir().join(format!("toonstudio_case_csrf_{}_{nanos}", std::process::id()));
+    let nanos = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_nanos())
+        .unwrap_or(0);
+    let dir = std::env::temp_dir().join(format!(
+        "toonstudio_case_csrf_{}_{nanos}",
+        std::process::id()
+    ));
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).expect("temp dir");
     let db_path = dir.join("case_csrf.db");
     {
         let db0 = RustDbStorage::open_file(&db_path).expect("open db0");
         let post = FeedbackPostRecord {
-            id: "CasePost_Mixed_1".into(), user_id: "fb_user".into(), category: "idea".into(),
-            title: "MixedCase Post".into(), text: "Case preserved post body".into(), tags: vec![],
-            hidden: false, progress: "received".into(), metadata: json!({}), status: "open".into(),
-            answered_at: None, created_at: "2026-12-01T00:00:00Z".into(),
+            id: "CasePost_Mixed_1".into(),
+            user_id: "fb_user".into(),
+            category: "idea".into(),
+            title: "MixedCase Post".into(),
+            text: "Case preserved post body".into(),
+            tags: vec![],
+            hidden: false,
+            progress: "received".into(),
+            metadata: json!({}),
+            status: "open".into(),
+            answered_at: None,
+            created_at: "2026-12-01T00:00:00Z".into(),
         };
         let inq = BusinessInquiryRecord {
-            id: "CaseInq_Mixed_9".into(), inquiry_type: "partnership".into(), organization: "CaseOrg".into(),
-            contact_name: "홍길동".into(), email: "case@corp.test".into(), website: "".into(),
-            message: "Mixed case inquiry id check".into(), source_path: "/contact".into(),
-            consent_version: "2026-12-09".into(), fingerprint: "f".repeat(64), status: "new".into(),
-            created_at: "2026-12-01T00:00:00Z".into(), created_at_ms: 1_700_000_000_000, updated_at: "2026-12-01T00:00:00Z".into(),
+            id: "CaseInq_Mixed_9".into(),
+            inquiry_type: "partnership".into(),
+            organization: "CaseOrg".into(),
+            contact_name: "홍길동".into(),
+            email: "case@corp.test".into(),
+            website: "".into(),
+            message: "Mixed case inquiry id check".into(),
+            source_path: "/contact".into(),
+            consent_version: "2026-12-09".into(),
+            fingerprint: "f".repeat(64),
+            status: "new".into(),
+            created_at: "2026-12-01T00:00:00Z".into(),
+            created_at_ms: 1_700_000_000_000,
+            updated_at: "2026-12-01T00:00:00Z".into(),
         };
-        db0.execute_sql("INSERT OR REPLACE INTO core_state_kv (ns, k, payload_json) VALUES ($1, $2, $3)",
-            &[DbValue::Text("feedback_post".into()), DbValue::Text(post.id.clone()), DbValue::Text(serde_json::to_string(&post).unwrap())]).unwrap();
-        db0.execute_sql("INSERT OR REPLACE INTO core_state_kv (ns, k, payload_json) VALUES ($1, $2, $3)",
-            &[DbValue::Text("business_inquiry".into()), DbValue::Text(inq.id.clone()), DbValue::Text(serde_json::to_string(&inq).unwrap())]).unwrap();
+        db0.execute_sql(
+            "INSERT OR REPLACE INTO core_state_kv (ns, k, payload_json) VALUES ($1, $2, $3)",
+            &[
+                DbValue::Text("feedback_post".into()),
+                DbValue::Text(post.id.clone()),
+                DbValue::Text(serde_json::to_string(&post).unwrap()),
+            ],
+        )
+        .unwrap();
+        db0.execute_sql(
+            "INSERT OR REPLACE INTO core_state_kv (ns, k, payload_json) VALUES ($1, $2, $3)",
+            &[
+                DbValue::Text("business_inquiry".into()),
+                DbValue::Text(inq.id.clone()),
+                DbValue::Text(serde_json::to_string(&inq).unwrap()),
+            ],
+        )
+        .unwrap();
     }
     let db = Arc::new(RustDbStorage::open_file(&db_path).expect("open db"));
     seed_role_user(db.as_ref(), "fb_admin", "case_adm@toonstudio.test", "admin");
     seed_role_user(db.as_ref(), "fb_user", "case_usr@toonstudio.test", "user");
-    let app = Arc::new(CoreApiApp::with_storage(base_config(), Arc::clone(&db) as _, db.backend_label()));
+    let app = Arc::new(CoreApiApp::with_storage(
+        base_config(),
+        Arc::clone(&db) as _,
+        db.backend_label(),
+    ));
     let handle = app.spawn_ephemeral().expect("spawn");
     let mut client = KeepAliveClient::connect(handle.addr());
     let admin_cookie = login_cookie(&mut client, "case_adm@toonstudio.test");
     let user_cookie = login_cookie(&mut client, "case_usr@toonstudio.test");
-    let user_csrf = [("Cookie", user_cookie.as_str()), ("Origin", "http://localhost:5173"), ("x-toonstudio-csrf", "1")];
-    let admin_csrf = [("Cookie", admin_cookie.as_str()), ("Origin", "http://localhost:5173"), ("x-toonstudio-csrf", "1")];
-    let mk_inq = |mail: &str| json!({
-        "type": "partnership", "organization": "Lab", "contactName": "홍길동",
-        "email": mail, "message": "CSRF parity inquiry message body.", "consentAccepted": true
-    }).to_string();
-    assert_eq!(client.send("POST", "/api/business/inquiries", &[], mk_inq("anon@corp.test").as_bytes()).status, 201);
-    assert_eq!(client.send("POST", "/api/business/inquiries", &[("Cookie", &user_cookie)], mk_inq("no-csrf@corp.test").as_bytes()).status, 403);
-    assert_eq!(client.send("POST", "/api/business/inquiries", &user_csrf, mk_inq("with-csrf@corp.test").as_bytes()).status, 201);
-    assert_eq!(client.send("GET", "/API/Legal/Policies/terms-of-service", &[], &[]).status, 200);
-    assert_eq!(client.send("GET", "/API/Legal/Policies/Terms-Of-Service", &[], &[]).status, 404);
-    assert_eq!(client.send("GET", "/API/Feedback/Posts/CasePost_Mixed_1", &[], &[]).status, 200);
-    assert_eq!(client.send("GET", "/API/Feedback/Posts/casepost_mixed_1", &[], &[]).status, 404);
-    assert_eq!(client.send("POST", "/API/Feedback/Posts/CasePost_Mixed_1/VOTE", &user_csrf, br#"{"voted":true}"#).status, 201);
-    assert_eq!(client.send("POST", "/API/Feedback/Posts/CasePost_Mixed_1/REPLIES", &user_csrf, r#"{"text":"대소문자 답변 테스트"}"#.as_bytes()).status, 201);
-    assert_eq!(client.send("GET", "/API/Feedback/Posts/CasePost_Mixed_1/REPLIES", &[], &[]).json().as_array().map(|a| a.len()), Some(1));
-    let upd = client.send("POST", "/API/Admin/Business-Inquiries/CaseInq_Mixed_9/STATUS", &admin_csrf, br#"{"status":"reviewing"}"#);
+    let user_csrf = [
+        ("Cookie", user_cookie.as_str()),
+        ("Origin", "http://localhost:5173"),
+        ("x-toonstudio-csrf", "1"),
+    ];
+    let admin_csrf = [
+        ("Cookie", admin_cookie.as_str()),
+        ("Origin", "http://localhost:5173"),
+        ("x-toonstudio-csrf", "1"),
+    ];
+    let mk_inq = |mail: &str| {
+        json!({
+            "type": "partnership", "organization": "Lab", "contactName": "홍길동",
+            "email": mail, "message": "CSRF parity inquiry message body.", "consentAccepted": true
+        })
+        .to_string()
+    };
+    assert_eq!(
+        client
+            .send(
+                "POST",
+                "/api/business/inquiries",
+                &[],
+                mk_inq("anon@corp.test").as_bytes()
+            )
+            .status,
+        201
+    );
+    assert_eq!(
+        client
+            .send(
+                "POST",
+                "/api/business/inquiries",
+                &[("Cookie", &user_cookie)],
+                mk_inq("no-csrf@corp.test").as_bytes()
+            )
+            .status,
+        403
+    );
+    assert_eq!(
+        client
+            .send(
+                "POST",
+                "/api/business/inquiries",
+                &user_csrf,
+                mk_inq("with-csrf@corp.test").as_bytes()
+            )
+            .status,
+        201
+    );
+    assert_eq!(
+        client
+            .send("GET", "/API/Legal/Policies/terms-of-service", &[], &[])
+            .status,
+        200
+    );
+    assert_eq!(
+        client
+            .send("GET", "/API/Legal/Policies/Terms-Of-Service", &[], &[])
+            .status,
+        404
+    );
+    assert_eq!(
+        client
+            .send("GET", "/API/Feedback/Posts/CasePost_Mixed_1", &[], &[])
+            .status,
+        200
+    );
+    assert_eq!(
+        client
+            .send("GET", "/API/Feedback/Posts/casepost_mixed_1", &[], &[])
+            .status,
+        404
+    );
+    assert_eq!(
+        client
+            .send(
+                "POST",
+                "/API/Feedback/Posts/CasePost_Mixed_1/VOTE",
+                &user_csrf,
+                br#"{"voted":true}"#
+            )
+            .status,
+        201
+    );
+    assert_eq!(
+        client
+            .send(
+                "POST",
+                "/API/Feedback/Posts/CasePost_Mixed_1/REPLIES",
+                &user_csrf,
+                r#"{"text":"대소문자 답변 테스트"}"#.as_bytes()
+            )
+            .status,
+        201
+    );
+    assert_eq!(
+        client
+            .send(
+                "GET",
+                "/API/Feedback/Posts/CasePost_Mixed_1/REPLIES",
+                &[],
+                &[]
+            )
+            .json()
+            .as_array()
+            .map(|a| a.len()),
+        Some(1)
+    );
+    let upd = client.send(
+        "POST",
+        "/API/Admin/Business-Inquiries/CaseInq_Mixed_9/STATUS",
+        &admin_csrf,
+        br#"{"status":"reviewing"}"#,
+    );
     assert_eq!(upd.status, 201);
     assert_eq!(upd.json()["status"], json!("reviewing"));
-    assert_eq!(client.send("POST", "/API/Admin/Business-Inquiries/caseinq_mixed_9/STATUS", &admin_csrf, br#"{"status":"reviewing"}"#).status, 404);
+    assert_eq!(
+        client
+            .send(
+                "POST",
+                "/API/Admin/Business-Inquiries/caseinq_mixed_9/STATUS",
+                &admin_csrf,
+                br#"{"status":"reviewing"}"#
+            )
+            .status,
+        404
+    );
     handle.shutdown();
     let _ = fs::remove_dir_all(&dir);
 }

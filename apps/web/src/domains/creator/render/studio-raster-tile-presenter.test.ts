@@ -157,7 +157,13 @@ function fakePresentationCanvases() {
   return { canvas2dCanvas, canvas2dContext, gpuCanvas };
 }
 
-function fakeWebGpuPresenterHarness(options: { readonly failSubmit?: boolean } = {}) {
+interface FakeWebGpuPresenterHarnessOptions {
+  readonly failSubmit?: boolean;
+  readonly enableWriteBuffer?: boolean;
+  readonly enableRenderBundles?: boolean;
+}
+
+function fakeWebGpuPresenterHarness(options: FakeWebGpuPresenterHarnessOptions = {}) {
   const canvases = fakePresentationCanvases();
   let resolveDeviceLost!: (info: GPUDeviceLostInfo) => void;
   const lost = new Promise<GPUDeviceLostInfo>((resolve) => {
@@ -171,53 +177,69 @@ function fakeWebGpuPresenterHarness(options: { readonly failSubmit?: boolean } =
   canvases.gpuCanvas.getContext = vi.fn((kind: string) => (
     kind === "webgpu" ? context : null
   )) as unknown as HTMLCanvasElement["getContext"];
-  const renderPass = {
+  const executeBundles = vi.fn();
+  const renderPass: Record<string, unknown> = {
     setPipeline: vi.fn(),
     setVertexBuffer: vi.fn(),
     setBindGroup: vi.fn(),
     draw: vi.fn(),
     end: vi.fn(),
   };
-  const vertexBuffer = {
-    getMappedRange: vi.fn(() => new ArrayBuffer(24 * 4)),
-    unmap: vi.fn(),
-    destroy: vi.fn(),
-  };
+  if (options.enableRenderBundles) renderPass.executeBundles = executeBundles;
+  let bundleSeq = 0;
+  const createRenderBundleEncoder = vi.fn(() => ({
+    setPipeline: vi.fn(),
+    setVertexBuffer: vi.fn(),
+    setBindGroup: vi.fn(),
+    draw: vi.fn(),
+    finish: vi.fn(() => ({ bundleId: ++bundleSeq })),
+  }));
+  const writeBuffer = vi.fn();
   const texture = {
     createView: vi.fn(() => ({})),
     destroy: vi.fn(),
   };
-  const device = {
+  const queue: Record<string, unknown> = {
+    writeTexture: vi.fn(),
+    submit: options.failSubmit
+      ? vi.fn(() => { throw new Error("submit failed"); })
+      : vi.fn(),
+    onSubmittedWorkDone: vi.fn(async () => undefined),
+  };
+  if (options.enableWriteBuffer) queue.writeBuffer = writeBuffer;
+  const device: Record<string, unknown> = {
     lost,
-    queue: {
-      writeTexture: vi.fn(),
-      submit: options.failSubmit
-        ? vi.fn(() => { throw new Error("submit failed"); })
-        : vi.fn(),
-      onSubmittedWorkDone: vi.fn(async () => undefined),
-    },
+    queue,
     createShaderModule: vi.fn(() => ({})),
     createRenderPipeline: vi.fn(() => ({ getBindGroupLayout: vi.fn(() => ({})) })),
     createSampler: vi.fn(() => ({})),
     createTexture: vi.fn(() => texture),
     createBindGroup: vi.fn(() => ({})),
-    createBuffer: vi.fn(() => vertexBuffer),
+    createBuffer: vi.fn(() => ({
+      getMappedRange: vi.fn(() => new ArrayBuffer(24 * 4)),
+      unmap: vi.fn(),
+      destroy: vi.fn(),
+    })),
     createCommandEncoder: vi.fn(() => ({
       beginRenderPass: vi.fn(() => renderPass),
       finish: vi.fn(() => ({})),
     })),
     destroy: vi.fn(),
   };
+  if (options.enableRenderBundles) device.createRenderBundleEncoder = createRenderBundleEncoder;
   const requestDevice = vi.fn(async () => device as unknown as GPUDevice);
   const requestAdapter = vi.fn(async () => ({ requestDevice }) as unknown as GPUAdapter);
   const gpu = { requestAdapter } as unknown as GPU;
   return {
     ...canvases,
     context,
-    device,
+    device: device as unknown as GPUDevice,
     gpu,
     requestAdapter,
     resolveDeviceLost,
+    writeBuffer,
+    createRenderBundleEncoder,
+    executeBundles,
   };
 }
 
@@ -655,5 +677,76 @@ describe("studio raster tile presentation planner", () => {
     expect((topLeft[5] as number) + (topLeft[7] as number)).toBe(topRight[5]);
     expect((bottomLeft[5] as number) + (bottomLeft[7] as number)).toBe(bottomRight[5]);
     presenter.dispose();
+  });
+
+  it("guards configure(), pools growable vertexBuffer, and caches GPURenderBundle until tile set or size changes", async () => {
+    const harness = fakeWebGpuPresenterHarness({
+      enableWriteBuffer: true,
+      enableRenderBundles: true,
+    });
+    const presenter = new StudioRasterTilePresenter({
+      gpuCanvas: harness.gpuCanvas,
+      canvas2dCanvas: harness.canvas2dCanvas,
+      gpu: harness.gpu,
+      sha256: async () => "a".repeat(64),
+    });
+
+    const firstTile = tile(surface, 0, 0);
+    await expect(presenter.present(request([firstTile], { generation: 1 }))).resolves.toMatchObject({
+      status: "ready",
+      backend: "webgpu",
+    });
+
+    const createBufferMock = vi.mocked(harness.device.createBuffer);
+    expect(harness.context.configure).toHaveBeenCalledTimes(2);
+    expect(createBufferMock).toHaveBeenCalledTimes(1);
+    const pooledBuffer = createBufferMock.mock.results[0]?.value as { destroy: ReturnType<typeof vi.fn> };
+    expect(harness.createRenderBundleEncoder).toHaveBeenCalledTimes(1);
+    expect(harness.executeBundles).toHaveBeenCalledTimes(1);
+    const firstBundle = harness.executeBundles.mock.calls[0]?.[0]?.[0];
+
+    // Repeated pan at same backing dimensions and same visible tile reuses configure state, pooled buffer, and GPURenderBundle.
+    await expect(presenter.present(request([firstTile], {
+      generation: 2,
+      viewport: {
+        scaleX: 1,
+        scaleY: 1,
+        offsetX: 6,
+        offsetY: 4,
+        flipX: false,
+        surfaceBounds: { left: 0, top: 0, width: surface.width, height: surface.height },
+        devicePixelRatio: 2,
+      },
+    }))).resolves.toMatchObject({ status: "ready", backend: "webgpu" });
+
+    expect(harness.context.configure).toHaveBeenCalledTimes(2);
+    expect(createBufferMock).toHaveBeenCalledTimes(1);
+    expect(pooledBuffer.destroy).not.toHaveBeenCalled();
+    expect(harness.writeBuffer).toHaveBeenCalledTimes(2);
+    expect(harness.createRenderBundleEncoder).toHaveBeenCalledTimes(1);
+    expect(harness.executeBundles).toHaveBeenCalledTimes(2);
+    expect(harness.executeBundles.mock.calls[1]?.[0]?.[0]).toBe(firstBundle);
+
+    // Expanding visible tiles invalidates GPURenderBundle; changing backing size reconfigures once.
+    const secondTile = tile(surface, 1, 0);
+    await expect(presenter.present(request([firstTile, secondTile], {
+      generation: 3,
+      viewport: {
+        scaleX: 1,
+        scaleY: 1,
+        offsetX: 0,
+        offsetY: 0,
+        flipX: false,
+        surfaceBounds: { left: 0, top: 0, width: surface.width, height: surface.height },
+        devicePixelRatio: 1,
+      },
+    }))).resolves.toMatchObject({ status: "ready", backend: "webgpu" });
+
+    expect(harness.context.configure).toHaveBeenCalledTimes(3);
+    expect(harness.createRenderBundleEncoder).toHaveBeenCalledTimes(2);
+    expect(harness.executeBundles).toHaveBeenCalledTimes(3);
+
+    presenter.dispose();
+    expect(pooledBuffer.destroy).toHaveBeenCalledTimes(1);
   });
 });

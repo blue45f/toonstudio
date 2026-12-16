@@ -7,6 +7,9 @@
 
 use alloc::vec::Vec;
 
+use crate::scratch_pool::with_workflow_scratch_result;
+use crate::simd_ops::label_boundary_pixels_dispatch;
+
 pub const BOUNDARY_LABEL: u32 = 0xFFFF_FFFF;
 pub const COMPONENT_SUMMARY_STRIDE: usize = 9;
 
@@ -96,121 +99,115 @@ pub fn label_auto_color_regions(
         return Err(WorkflowKernelError::BufferLengthMismatch);
     }
 
-    let mut boundary_count = 0u32;
-    for (pos, label_slot) in out_labels.iter_mut().enumerate().take(pixel_count) {
-        let off = pos * 4;
-        if is_boundary_ink_pixel(
-            rgba[off],
-            rgba[off + 1],
-            rgba[off + 2],
-            rgba[off + 3],
-            boundary_ink_threshold,
-        ) {
-            *label_slot = BOUNDARY_LABEL;
-            boundary_count += 1;
-        } else {
-            *label_slot = 0;
-        }
-    }
+    let boundary_count = label_boundary_pixels_dispatch(
+        rgba,
+        pixel_count,
+        boundary_ink_threshold,
+        out_labels,
+    );
 
-    let mut queue: Vec<u32> = Vec::new();
-    let mut component_count = 0usize;
     let eight_conn = connectivity == 8;
     let max_comp_usize = max_components as usize;
 
-    for start in 0..pixel_count {
-        if out_labels[start] != 0 {
-            continue;
+    let component_count = with_workflow_scratch_result(|pool| {
+        let queue = &mut pool.queue_u32;
+        let mut component_count = 0usize;
+
+        for start in 0..pixel_count {
+            if out_labels[start] != 0 {
+                continue;
+            }
+            if component_count >= max_comp_usize {
+                return Err(WorkflowKernelError::ComponentBudgetExceeded);
+            }
+
+            let label = (component_count + 1) as u32;
+            queue.clear();
+            out_labels[start] = label;
+            queue
+                .try_reserve(1)
+                .map_err(|_| WorkflowKernelError::AllocationFailed)?;
+            queue.push(start as u32);
+
+            let mut head = 0usize;
+            let mut area = 0u32;
+            let mut transparent_area = 0u32;
+            let mut min_x = width;
+            let mut min_y = height;
+            let mut max_x = 0u32;
+            let mut max_y = 0u32;
+            let mut edge_flag = 0u32;
+
+            while head < queue.len() {
+                let pos = queue[head] as usize;
+                head += 1;
+                let x = (pos % w) as u32;
+                let y = (pos / w) as u32;
+
+                area += 1;
+                if u32::from(rgba[pos * 4 + 3]) <= transparent_alpha_threshold {
+                    transparent_area += 1;
+                }
+                if x < min_x {
+                    min_x = x;
+                }
+                if x > max_x {
+                    max_x = x;
+                }
+                if y < min_y {
+                    min_y = y;
+                }
+                if y > max_y {
+                    max_y = y;
+                }
+                if x == 0 || x + 1 == width || y == 0 || y + 1 == height {
+                    edge_flag = 1;
+                }
+
+                if x > 0 {
+                    push_neighbor(pos - 1, label, out_labels, queue)?;
+                }
+                if x + 1 < width {
+                    push_neighbor(pos + 1, label, out_labels, queue)?;
+                }
+                if y > 0 {
+                    push_neighbor(pos - w, label, out_labels, queue)?;
+                }
+                if y + 1 < height {
+                    push_neighbor(pos + w, label, out_labels, queue)?;
+                }
+                if eight_conn {
+                    if x > 0 && y > 0 {
+                        push_neighbor(pos - w - 1, label, out_labels, queue)?;
+                    }
+                    if x + 1 < width && y > 0 {
+                        push_neighbor(pos - w + 1, label, out_labels, queue)?;
+                    }
+                    if x > 0 && y + 1 < height {
+                        push_neighbor(pos + w - 1, label, out_labels, queue)?;
+                    }
+                    if x + 1 < width && y + 1 < height {
+                        push_neighbor(pos + w + 1, label, out_labels, queue)?;
+                    }
+                }
+            }
+
+            let rep_x = (start % w) as u32;
+            let rep_y = (start / w) as u32;
+            let base = component_count * COMPONENT_SUMMARY_STRIDE;
+            out_summaries[base] = area;
+            out_summaries[base + 1] = min_x;
+            out_summaries[base + 2] = min_y;
+            out_summaries[base + 3] = max_x;
+            out_summaries[base + 4] = max_y;
+            out_summaries[base + 5] = rep_x;
+            out_summaries[base + 6] = rep_y;
+            out_summaries[base + 7] = edge_flag;
+            out_summaries[base + 8] = transparent_area;
+            component_count += 1;
         }
-        if component_count >= max_comp_usize {
-            return Err(WorkflowKernelError::ComponentBudgetExceeded);
-        }
-
-        let label = (component_count + 1) as u32;
-        queue.clear();
-        out_labels[start] = label;
-        queue
-            .try_reserve(1)
-            .map_err(|_| WorkflowKernelError::AllocationFailed)?;
-        queue.push(start as u32);
-
-        let mut head = 0usize;
-        let mut area = 0u32;
-        let mut transparent_area = 0u32;
-        let mut min_x = width;
-        let mut min_y = height;
-        let mut max_x = 0u32;
-        let mut max_y = 0u32;
-        let mut edge_flag = 0u32;
-
-        while head < queue.len() {
-            let pos = queue[head] as usize;
-            head += 1;
-            let x = (pos % w) as u32;
-            let y = (pos / w) as u32;
-
-            area += 1;
-            if u32::from(rgba[pos * 4 + 3]) <= transparent_alpha_threshold {
-                transparent_area += 1;
-            }
-            if x < min_x {
-                min_x = x;
-            }
-            if x > max_x {
-                max_x = x;
-            }
-            if y < min_y {
-                min_y = y;
-            }
-            if y > max_y {
-                max_y = y;
-            }
-            if x == 0 || x + 1 == width || y == 0 || y + 1 == height {
-                edge_flag = 1;
-            }
-
-            if x > 0 {
-                push_neighbor(pos - 1, label, out_labels, &mut queue)?;
-            }
-            if x + 1 < width {
-                push_neighbor(pos + 1, label, out_labels, &mut queue)?;
-            }
-            if y > 0 {
-                push_neighbor(pos - w, label, out_labels, &mut queue)?;
-            }
-            if y + 1 < height {
-                push_neighbor(pos + w, label, out_labels, &mut queue)?;
-            }
-            if eight_conn {
-                if x > 0 && y > 0 {
-                    push_neighbor(pos - w - 1, label, out_labels, &mut queue)?;
-                }
-                if x + 1 < width && y > 0 {
-                    push_neighbor(pos - w + 1, label, out_labels, &mut queue)?;
-                }
-                if x > 0 && y + 1 < height {
-                    push_neighbor(pos + w - 1, label, out_labels, &mut queue)?;
-                }
-                if x + 1 < width && y + 1 < height {
-                    push_neighbor(pos + w + 1, label, out_labels, &mut queue)?;
-                }
-            }
-        }
-
-        let rep_x = (start % w) as u32;
-        let rep_y = (start / w) as u32;
-        let base = component_count * COMPONENT_SUMMARY_STRIDE;
-        out_summaries[base] = area;
-        out_summaries[base + 1] = min_x;
-        out_summaries[base + 2] = min_y;
-        out_summaries[base + 3] = max_x;
-        out_summaries[base + 4] = max_y;
-        out_summaries[base + 5] = rep_x;
-        out_summaries[base + 6] = rep_y;
-        out_summaries[base + 7] = edge_flag;
-        out_summaries[base + 8] = transparent_area;
-        component_count += 1;
-    }
+        Ok(component_count)
+    })?;
 
     Ok((component_count, boundary_count))
 }

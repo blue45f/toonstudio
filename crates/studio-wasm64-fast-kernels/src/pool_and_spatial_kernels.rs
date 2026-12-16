@@ -2,9 +2,10 @@
 
 #![forbid(unsafe_code)]
 
-use alloc::vec::Vec;
+use crate::scratch_pool::{ensure_vec_len, with_fast_scratch_result};
 
 pub const SLAB_DEFAULT_CAP_BYTES: usize = 1024 * 1024;
+const OBB3_FLAT_STRIDE: usize = 15;
 pub const TRS_3D_STRIDE: usize = 10;
 pub const HALF_EXT_3D_STRIDE: usize = 3;
 pub const MAT4_3D_STRIDE: usize = 16;
@@ -65,11 +66,8 @@ impl RingSlabOffsetPool {
                 return Some(aligned);
             }
         }
-        // 풀 상한 도달 시 선두(0)부터 순환 재사용한다.
-        self.cursor = byte_len;
-        self.allocs = self.allocs.wrapping_add(1);
-        self.resets = self.resets.wrapping_add(1);
-        Some(0)
+        // 한 프레임을 초과한 할당은 같은 프레임의 살아 있는 포인터와 겹치지 않도록 실패(None)를 반환한다.
+        None
     }
 }
 
@@ -181,89 +179,112 @@ pub fn batch_trs_obb_3d(
         return Ok(0);
     }
 
-    let mut obbs = Vec::with_capacity(count);
-    for i in 0..count {
-        let tb = i * TRS_3D_STRIDE;
-        let hb = i * HALF_EXT_3D_STRIDE;
-        let mb = i * MAT4_3D_STRIDE;
+    let read_obb = |flat: &[f32], idx: usize| -> Obb3 {
+        let base = idx * OBB3_FLAT_STRIDE;
+        Obb3 {
+            c: [flat[base], flat[base + 1], flat[base + 2]],
+            u: [
+                [flat[base + 3], flat[base + 4], flat[base + 5]],
+                [flat[base + 6], flat[base + 7], flat[base + 8]],
+                [flat[base + 9], flat[base + 10], flat[base + 11]],
+            ],
+            e: [flat[base + 12], flat[base + 13], flat[base + 14]],
+        }
+    };
 
-        let tx = safe_finite(trs_soa[tb], 0.0);
-        let mut ty = safe_finite(trs_soa[tb + 1], 0.0);
-        let tz = safe_finite(trs_soa[tb + 2], 0.0);
+    let pairs = with_fast_scratch_result(|pool| {
+        let flat_obbs = ensure_vec_len(&mut pool.f32_a, count * OBB3_FLAT_STRIDE, false);
+        for i in 0..count {
+            let tb = i * TRS_3D_STRIDE;
+            let hb = i * HALF_EXT_3D_STRIDE;
+            let mb = i * MAT4_3D_STRIDE;
 
-        let rx = safe_finite(trs_soa[tb + 3], 0.0);
-        let ry = safe_finite(trs_soa[tb + 4], 0.0);
-        let rz = safe_finite(trs_soa[tb + 5], 0.0);
-        let rw = safe_finite(trs_soa[tb + 6], 1.0);
-        let q_len_sq = rx * rx + ry * ry + rz * rz + rw * rw;
-        let (qx, qy, qz, qw) = if q_len_sq > 1e-8 {
-            let inv = 1.0 / f32_sqrt_nr(q_len_sq);
-            (rx * inv, ry * inv, rz * inv, rw * inv)
-        } else {
-            (0.0, 0.0, 0.0, 1.0)
-        };
+            let tx = safe_finite(trs_soa[tb], 0.0);
+            let mut ty = safe_finite(trs_soa[tb + 1], 0.0);
+            let tz = safe_finite(trs_soa[tb + 2], 0.0);
 
-        let sx = safe_finite(trs_soa[tb + 7], 1.0).clamp(0.05, 25.0);
-        let sy = safe_finite(trs_soa[tb + 8], 1.0).clamp(0.05, 25.0);
-        let sz = safe_finite(trs_soa[tb + 9], 1.0).clamp(0.05, 25.0);
+            let rx = safe_finite(trs_soa[tb + 3], 0.0);
+            let ry = safe_finite(trs_soa[tb + 4], 0.0);
+            let rz = safe_finite(trs_soa[tb + 5], 0.0);
+            let rw = safe_finite(trs_soa[tb + 6], 1.0);
+            let q_len_sq = rx * rx + ry * ry + rz * rz + rw * rw;
+            let (qx, qy, qz, qw) = if q_len_sq > 1e-8 {
+                let inv = 1.0 / f32_sqrt_nr(q_len_sq);
+                (rx * inv, ry * inv, rz * inv, rw * inv)
+            } else {
+                (0.0, 0.0, 0.0, 1.0)
+            };
 
-        let xx = qx * qx;
-        let yy = qy * qy;
-        let zz = qz * qz;
-        let xy = qx * qy;
-        let xz = qx * qz;
-        let yz = qy * qz;
-        let wx = qw * qx;
-        let wy = qw * qy;
-        let wz = qw * qz;
+            let sx = safe_finite(trs_soa[tb + 7], 1.0).clamp(0.05, 25.0);
+            let sy = safe_finite(trs_soa[tb + 8], 1.0).clamp(0.05, 25.0);
+            let sz = safe_finite(trs_soa[tb + 9], 1.0).clamp(0.05, 25.0);
 
-        let u0 = [1.0 - 2.0 * (yy + zz), 2.0 * (xy + wz), 2.0 * (xz - wy)];
-        let u1 = [2.0 * (xy - wz), 1.0 - 2.0 * (xx + zz), 2.0 * (yz + wx)];
-        let u2 = [2.0 * (xz + wy), 2.0 * (yz - wx), 1.0 - 2.0 * (xx + yy)];
+            let xx = qx * qx;
+            let yy = qy * qy;
+            let zz = qz * qz;
+            let xy = qx * qy;
+            let xz = qx * qz;
+            let yz = qy * qz;
+            let wx = qw * qx;
+            let wy = qw * qy;
+            let wz = qw * qz;
 
-        let hx = f32_abs(safe_finite(half_extents[hb], 0.35)).max(0.02) * sx;
-        let hy = f32_abs(safe_finite(half_extents[hb + 1], 0.85)).max(0.02) * sy;
-        let hz = f32_abs(safe_finite(half_extents[hb + 2], 0.25)).max(0.02) * sz;
+            let u0 = [1.0 - 2.0 * (yy + zz), 2.0 * (xy + wz), 2.0 * (xz - wy)];
+            let u1 = [2.0 * (xy - wz), 1.0 - 2.0 * (xx + zz), 2.0 * (yz + wx)];
+            let u2 = [2.0 * (xz + wy), 2.0 * (yz - wx), 1.0 - 2.0 * (xx + yy)];
 
-        if snap_ground {
-            ty = f32_abs(u0[1]) * hx + f32_abs(u1[1]) * hy + f32_abs(u2[1]) * hz;
-            trs_soa[tb + 1] = ty;
+            let hx = f32_abs(safe_finite(half_extents[hb], 0.35)).max(0.02) * sx;
+            let hy = f32_abs(safe_finite(half_extents[hb + 1], 0.85)).max(0.02) * sy;
+            let hz = f32_abs(safe_finite(half_extents[hb + 2], 0.25)).max(0.02) * sz;
+
+            if snap_ground {
+                ty = f32_abs(u0[1]) * hx + f32_abs(u1[1]) * hy + f32_abs(u2[1]) * hz;
+                trs_soa[tb + 1] = ty;
+            }
+
+            out_mats[mb] = u0[0] * sx;
+            out_mats[mb + 1] = u0[1] * sx;
+            out_mats[mb + 2] = u0[2] * sx;
+            out_mats[mb + 3] = 0.0;
+            out_mats[mb + 4] = u1[0] * sy;
+            out_mats[mb + 5] = u1[1] * sy;
+            out_mats[mb + 6] = u1[2] * sy;
+            out_mats[mb + 7] = 0.0;
+            out_mats[mb + 8] = u2[0] * sz;
+            out_mats[mb + 9] = u2[1] * sz;
+            out_mats[mb + 10] = u2[2] * sz;
+            out_mats[mb + 11] = 0.0;
+            out_mats[mb + 12] = tx;
+            out_mats[mb + 13] = ty;
+            out_mats[mb + 14] = tz;
+            out_mats[mb + 15] = 1.0;
+
+            let base = i * OBB3_FLAT_STRIDE;
+            flat_obbs[base] = tx;
+            flat_obbs[base + 1] = ty;
+            flat_obbs[base + 2] = tz;
+            flat_obbs[base + 3..base + 6].copy_from_slice(&u0);
+            flat_obbs[base + 6..base + 9].copy_from_slice(&u1);
+            flat_obbs[base + 9..base + 12].copy_from_slice(&u2);
+            flat_obbs[base + 12] = hx;
+            flat_obbs[base + 13] = hy;
+            flat_obbs[base + 14] = hz;
         }
 
-        out_mats[mb] = u0[0] * sx;
-        out_mats[mb + 1] = u0[1] * sx;
-        out_mats[mb + 2] = u0[2] * sx;
-        out_mats[mb + 3] = 0.0;
-        out_mats[mb + 4] = u1[0] * sy;
-        out_mats[mb + 5] = u1[1] * sy;
-        out_mats[mb + 6] = u1[2] * sy;
-        out_mats[mb + 7] = 0.0;
-        out_mats[mb + 8] = u2[0] * sz;
-        out_mats[mb + 9] = u2[1] * sz;
-        out_mats[mb + 10] = u2[2] * sz;
-        out_mats[mb + 11] = 0.0;
-        out_mats[mb + 12] = tx;
-        out_mats[mb + 13] = ty;
-        out_mats[mb + 14] = tz;
-        out_mats[mb + 15] = 1.0;
-
-        obbs.push(Obb3 {
-            c: [tx, ty, tz],
-            u: [u0, u1, u2],
-            e: [hx, hy, hz],
-        });
-    }
-
-    let mut pairs = 0_usize;
-    for i in 0..count {
-        for j in (i + 1)..count {
-            if sat_obb_overlap(&obbs[i], &obbs[j]) {
-                out_overlap_flags[i] = 1;
-                out_overlap_flags[j] = 1;
-                pairs += 1;
+        let mut pairs = 0_usize;
+        for i in 0..count {
+            let obb_i = read_obb(flat_obbs, i);
+            for j in (i + 1)..count {
+                let obb_j = read_obb(flat_obbs, j);
+                if sat_obb_overlap(&obb_i, &obb_j) {
+                    out_overlap_flags[i] = 1;
+                    out_overlap_flags[j] = 1;
+                    pairs += 1;
+                }
             }
         }
-    }
+        pairs
+    });
     Ok(pairs)
 }
 
@@ -290,27 +311,34 @@ pub fn spatial_hash_hit_test_2d(
     let max_cy = f32_floor((qy + radius) / cell);
     let r_sq = radius * radius;
 
-    let mut hits: Vec<(f32, u32)> = Vec::new();
-    for i in 0..point_count {
-        let px = safe_finite(points_xy[i * 2], 0.0);
-        let py = safe_finite(points_xy[i * 2 + 1], 0.0);
-        let cx = f32_floor(px / cell);
-        let cy = f32_floor(py / cell);
-        if cx < min_cx || cx > max_cx || cy < min_cy || cy > max_cy {
-            continue;
+    let n = with_fast_scratch_result(|pool| {
+        let packed = ensure_vec_len(&mut pool.u64_a, point_count, false);
+        let mut match_len = 0usize;
+        for i in 0..point_count {
+            let px = safe_finite(points_xy[i * 2], 0.0);
+            let py = safe_finite(points_xy[i * 2 + 1], 0.0);
+            let cx = f32_floor(px / cell);
+            let cy = f32_floor(py / cell);
+            if cx < min_cx || cx > max_cx || cy < min_cy || cy > max_cy {
+                continue;
+            }
+            let dx = px - qx;
+            let dy = py - qy;
+            let d_sq = dx * dx + dy * dy;
+            if d_sq <= r_sq {
+                let d_bits = if d_sq == 0.0 { 0u32 } else { d_sq.to_bits() };
+                packed[match_len] = (u64::from(d_bits) << 32) | (i as u64 & 0xFFFF_FFFF);
+                match_len += 1;
+            }
         }
-        let dx = px - qx;
-        let dy = py - qy;
-        let d_sq = dx * dx + dy * dy;
-        if d_sq <= r_sq {
-            hits.push((d_sq, i as u32));
+        let slice = &mut packed[..match_len];
+        slice.sort_unstable();
+        let count = match_len.min(out_indices.len());
+        for (k, &entry) in slice.iter().take(count).enumerate() {
+            out_indices[k] = (entry & 0xFFFF_FFFF) as u32;
         }
-    }
-    hits.sort_by(|a, b| a.0.total_cmp(&b.0).then_with(|| a.1.cmp(&b.1)));
-    let n = hits.len().min(out_indices.len());
-    for (k, &(_, idx)) in hits.iter().take(n).enumerate() {
-        out_indices[k] = idx;
-    }
+        count
+    });
     Ok(n)
 }
 
@@ -320,14 +348,17 @@ mod tests {
     use alloc::vec;
 
     #[test]
-    fn slab_offset_pool_wraps_and_resets_deterministically() {
+    fn slab_offset_pool_rejects_intra_frame_overflow_and_resets_deterministically() {
         let mut pool = RingSlabOffsetPool::new(512);
         assert_eq!(pool.alloc_range(64, 16), Some(0));
         assert_eq!(pool.alloc_range(128, 32), Some(64));
-        assert_eq!(pool.alloc_range(400, 16), Some(0)); // wrap around cleanly
-        assert_eq!(pool.used_bytes(), 400);
+        assert_eq!(pool.alloc_range(400, 16), None);
+        assert_eq!(pool.used_bytes(), 192);
         pool.reset();
         assert_eq!(pool.used_bytes(), 0);
+        assert_eq!(pool.alloc_range(400, 16), Some(0));
+        assert_eq!(pool.used_bytes(), 400);
+        pool.reset();
         assert_eq!(pool.alloc_range(1024, 16), None);
     }
 

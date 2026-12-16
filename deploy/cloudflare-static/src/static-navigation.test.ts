@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 
 import { describe, expect, it, vi } from "vitest";
 
-import { applyDocumentRouteHeaders, serveStaticNavigation } from "./static-navigation";
+import { applyDocumentRouteHeaders, applyRootHintHeaders, resolveConfiguredRootPreloadLinks, serveStaticNavigation } from "./static-navigation";
 
 import { createCloudflareStaticGateway } from "./index";
 
@@ -166,5 +166,28 @@ describe("운영 정적 파일과 앱 문서의 폴백 분리", () => {
     expect(errorHtmlRes.status).toBe(500);
     expect(errorHtmlRes.headers.get("link")).toBeNull();
     expect(errorHtmlRes.headers.get("speculation-rules")).toBeNull();
+  });
+
+  it("appends build-synced preload links without duplicating existing Link targets and falls back cleanly", () => {
+    expect(resolveConfiguredRootPreloadLinks()).toEqual([
+      '</fonts/space-grotesk/v22/V8mDoQDjQSkFtoMM3T6r8E7mPbF4C_k3HqU.woff2>; rel=preload; as=font; type="font/woff2"; crossorigin',
+    ]);
+
+    const headers = new Headers({
+      link: '</fonts/space-grotesk/v22/V8mDoQDjQSkFtoMM3T6r8E7mPbF4C_k3HqU.woff2>; rel=preload; as=font; type="font/woff2"; crossorigin',
+    });
+    const synced = [
+      '</fonts/space-grotesk/v22/V8mDoQDjQSkFtoMM3T6r8E7mPbF4C_k3HqU.woff2>; rel=preload; as=font; type="font/woff2"; crossorigin',
+      "</assets/bootstrap-theme-deadbeef.js>; rel=preload; as=script; crossorigin",
+      "</assets/SpectrumNavIcon-css123.css>; rel=preload; as=style; crossorigin",
+    ];
+    applyRootHintHeaders(headers, synced);
+    applyRootHintHeaders(headers, synced);
+
+    const linkHeader = headers.get("link") ?? "";
+    expect(linkHeader.match(/space-grotesk/gu)).toHaveLength(1);
+    expect(linkHeader.match(/bootstrap-theme-deadbeef\.js/gu)).toHaveLength(1);
+    expect(linkHeader.match(/SpectrumNavIcon-css123\.css/gu)).toHaveLength(1);
+    expect(headers.get("speculation-rules")).toBe('"/speculation-rules.json"');
   });
 });

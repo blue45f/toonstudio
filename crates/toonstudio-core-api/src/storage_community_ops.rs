@@ -18,12 +18,20 @@ use crate::storage_domain_types::{
 use crate::storage_inner::StoreInner;
 use crate::storage_types::StorageError;
 
-fn lock_write(inner: &RwLock<StoreInner>) -> Result<std::sync::RwLockWriteGuard<'_, StoreInner>, StorageError> {
-    inner.write().map_err(|_| StorageError::Unavailable("lock".into()))
+fn lock_write(
+    inner: &RwLock<StoreInner>,
+) -> Result<std::sync::RwLockWriteGuard<'_, StoreInner>, StorageError> {
+    inner
+        .write()
+        .map_err(|_| StorageError::Unavailable("lock".into()))
 }
 
-fn lock_read(inner: &RwLock<StoreInner>) -> Result<std::sync::RwLockReadGuard<'_, StoreInner>, StorageError> {
-    inner.read().map_err(|_| StorageError::Unavailable("lock".into()))
+fn lock_read(
+    inner: &RwLock<StoreInner>,
+) -> Result<std::sync::RwLockReadGuard<'_, StoreInner>, StorageError> {
+    inner
+        .read()
+        .map_err(|_| StorageError::Unavailable("lock".into()))
 }
 
 fn is_official_role(g: &StoreInner, uid: &str) -> bool {
@@ -60,9 +68,16 @@ pub(crate) fn check_rate_limit(
         return false;
     };
     let cutoff = now_ms.saturating_sub(window_ms);
-    let recent = g.rate_limits.get(key).map(|v| {
-        v.iter().copied().filter(|&t| t > cutoff).collect::<Vec<_>>()
-    }).unwrap_or_default();
+    let recent = g
+        .rate_limits
+        .get(key)
+        .map(|v| {
+            v.iter()
+                .copied()
+                .filter(|&t| t > cutoff)
+                .collect::<Vec<_>>()
+        })
+        .unwrap_or_default();
     if recent.len() >= limit {
         return false;
     }
@@ -90,9 +105,20 @@ fn author_json(g: &StoreInner, uid: &str) -> Value {
 }
 
 fn build_post_view(g: &StoreInner, post: &FeedbackPostRecord, viewer_id: Option<&str>) -> Value {
-    let reply_count = g.feedback_replies.values().filter(|r| r.post_id == post.id).count();
-    let vote_count = g.feedback_votes.keys().filter(|(pid, _)| pid == &post.id).count();
-    let viewer_voted = viewer_id.is_some_and(|v| g.feedback_votes.contains_key(&(post.id.clone(), v.to_string())));
+    let reply_count = g
+        .feedback_replies
+        .values()
+        .filter(|r| r.post_id == post.id)
+        .count();
+    let vote_count = g
+        .feedback_votes
+        .keys()
+        .filter(|(pid, _)| pid == &post.id)
+        .count();
+    let viewer_voted = viewer_id.is_some_and(|v| {
+        g.feedback_votes
+            .contains_key(&(post.id.clone(), v.to_string()))
+    });
     json!({
         "id": post.id,
         "category": post.category,
@@ -109,7 +135,11 @@ fn build_post_view(g: &StoreInner, post: &FeedbackPostRecord, viewer_id: Option<
         "voteCount": vote_count,
         "viewerVoted": viewer_voted,
     })
-}pub(crate) fn list_feedback_posts(inner: &RwLock<StoreInner>, f: &FeedbackListFilter) -> Result<Value, StorageError> {
+}
+pub(crate) fn list_feedback_posts(
+    inner: &RwLock<StoreInner>,
+    f: &FeedbackListFilter,
+) -> Result<Value, StorageError> {
     let g = lock_read(inner)?;
     let mut matched: Vec<&FeedbackPostRecord> = g
         .feedback_posts
@@ -154,7 +184,10 @@ fn build_post_view(g: &StoreInner, post: &FeedbackPostRecord, viewer_id: Option<
         None
     };
     let viewer = f.viewer_id.as_deref();
-    let items: Vec<Value> = page.iter().map(|p| build_post_view(&g, p, viewer)).collect();
+    let items: Vec<Value> = page
+        .iter()
+        .map(|p| build_post_view(&g, p, viewer))
+        .collect();
     let can_manage = viewer.is_some_and(|v| is_official_role(&g, v));
     Ok(json!({
         "contractVersion": 2,
@@ -172,7 +205,9 @@ pub(crate) fn get_feedback_post(
 ) -> Result<Value, StorageError> {
     let g = lock_read(inner)?;
     let Some(post) = g.feedback_posts.get(post_id).filter(|p| !p.hidden) else {
-        return Err(StorageError::NotFound("게시글을 찾을 수 없거나 비공개 처리되었어요.".into()));
+        return Err(StorageError::NotFound(
+            "게시글을 찾을 수 없거나 비공개 처리되었어요.".into(),
+        ));
     };
     Ok(build_post_view(&g, post, viewer_id))
 }
@@ -204,18 +239,34 @@ pub(crate) fn create_feedback_post(
     Ok((rec, view))
 }
 
-pub(crate) fn list_feedback_replies(inner: &RwLock<StoreInner>, post_id: &str) -> Result<Vec<Value>, StorageError> {
+pub(crate) fn list_feedback_replies(
+    inner: &RwLock<StoreInner>,
+    post_id: &str,
+) -> Result<Vec<Value>, StorageError> {
     let g = lock_read(inner)?;
     if g.feedback_posts.get(post_id).is_none_or(|p| p.hidden) {
-        return Err(StorageError::NotFound("게시글을 찾을 수 없거나 비공개 처리되었어요.".into()));
+        return Err(StorageError::NotFound(
+            "게시글을 찾을 수 없거나 비공개 처리되었어요.".into(),
+        ));
     }
-    let mut flat: Vec<&FeedbackReplyRecord> =
-        g.feedback_replies.values().filter(|r| r.post_id == post_id).collect();
-    flat.sort_by(|a, b| a.created_at.cmp(&b.created_at).then_with(|| a.id.cmp(&b.id)));
+    let mut flat: Vec<&FeedbackReplyRecord> = g
+        .feedback_replies
+        .values()
+        .filter(|r| r.post_id == post_id)
+        .collect();
+    flat.sort_by(|a, b| {
+        a.created_at
+            .cmp(&b.created_at)
+            .then_with(|| a.id.cmp(&b.id))
+    });
     Ok(build_reply_tree(&g, &flat, None))
 }
 
-fn build_reply_tree(g: &StoreInner, rows: &[&FeedbackReplyRecord], parent: Option<&str>) -> Vec<Value> {
+fn build_reply_tree(
+    g: &StoreInner,
+    rows: &[&FeedbackReplyRecord],
+    parent: Option<&str>,
+) -> Vec<Value> {
     rows.iter()
         .filter(|r| r.parent_id.as_deref() == parent)
         .map(|r| {
@@ -240,17 +291,32 @@ pub(crate) fn create_feedback_reply(
     now_iso: &str,
 ) -> Result<(FeedbackReplyRecord, Option<FeedbackPostRecord>, Value), StorageError> {
     let mut g = lock_write(inner)?;
-    let Some(post_status) = g.feedback_posts.get(&input.post_id).filter(|p| !p.hidden).map(|p| p.status.clone()) else {
-        return Err(StorageError::NotFound("답변할 게시글을 찾을 수 없어요.".into()));
+    let Some(post_status) = g
+        .feedback_posts
+        .get(&input.post_id)
+        .filter(|p| !p.hidden)
+        .map(|p| p.status.clone())
+    else {
+        return Err(StorageError::NotFound(
+            "답변할 게시글을 찾을 수 없어요.".into(),
+        ));
     };
     let mut seen = HashSet::new();
     let mut cur_parent = input.parent_id.clone();
     while let Some(pid) = cur_parent {
         if seen.len() >= 4 || !seen.insert(pid.clone()) {
-            return Err(StorageError::BadRequest("답변은 최대 4단계까지만 작성할 수 있어요.".into()));
+            return Err(StorageError::BadRequest(
+                "답변은 최대 4단계까지만 작성할 수 있어요.".into(),
+            ));
         }
-        let Some(p) = g.feedback_replies.get(&pid).filter(|r| r.post_id == input.post_id) else {
-            return Err(StorageError::BadRequest("답변의 상위 항목을 찾을 수 없어요.".into()));
+        let Some(p) = g
+            .feedback_replies
+            .get(&pid)
+            .filter(|r| r.post_id == input.post_id)
+        else {
+            return Err(StorageError::BadRequest(
+                "답변의 상위 항목을 찾을 수 없어요.".into(),
+            ));
         };
         cur_parent = p.parent_id.clone();
     }
@@ -286,7 +352,8 @@ pub(crate) fn create_feedback_reply(
         "createdAt": reply.created_at,
     });
     Ok((reply, updated_post, view))
-}pub(crate) fn set_feedback_vote(
+}
+pub(crate) fn set_feedback_vote(
     inner: &RwLock<StoreInner>,
     post_id: &str,
     uid: &str,
@@ -294,7 +361,9 @@ pub(crate) fn create_feedback_reply(
 ) -> Result<(bool, usize), StorageError> {
     let mut g = lock_write(inner)?;
     if g.feedback_posts.get(post_id).is_none_or(|p| p.hidden) {
-        return Err(StorageError::NotFound("공감할 게시글을 찾을 수 없어요.".into()));
+        return Err(StorageError::NotFound(
+            "공감할 게시글을 찾을 수 없어요.".into(),
+        ));
     }
     let key = (post_id.to_string(), uid.to_string());
     if voted {
@@ -302,7 +371,11 @@ pub(crate) fn create_feedback_reply(
     } else {
         g.feedback_votes.remove(&key);
     }
-    let count = g.feedback_votes.keys().filter(|(pid, _)| pid == post_id).count();
+    let count = g
+        .feedback_votes
+        .keys()
+        .filter(|(pid, _)| pid == post_id)
+        .count();
     Ok((voted, count))
 }
 
@@ -310,12 +383,26 @@ pub(crate) fn update_feedback_progress(
     inner: &RwLock<StoreInner>,
     input: FeedbackProgressUpdateInput,
     now_iso: &str,
-) -> Result<(Option<FeedbackPostRecord>, Option<FeedbackReplyRecord>, Value), StorageError> {
+) -> Result<
+    (
+        Option<FeedbackPostRecord>,
+        Option<FeedbackReplyRecord>,
+        Value,
+    ),
+    StorageError,
+> {
     let mut g = lock_write(inner)?;
     if !is_official_role(&g, &input.user_id) {
-        return Err(StorageError::Forbidden("운영자만 처리 상태를 변경할 수 있어요.".into()));
+        return Err(StorageError::Forbidden(
+            "운영자만 처리 상태를 변경할 수 있어요.".into(),
+        ));
     }
-    let Some(current_progress) = g.feedback_posts.get(&input.post_id).filter(|p| !p.hidden).map(|p| p.progress.clone()) else {
+    let Some(current_progress) = g
+        .feedback_posts
+        .get(&input.post_id)
+        .filter(|p| !p.hidden)
+        .map(|p| p.progress.clone())
+    else {
         return Err(StorageError::NotFound("게시글을 찾을 수 없어요.".into()));
     };
     if current_progress != input.expected_progress {
@@ -342,7 +429,11 @@ pub(crate) fn update_feedback_progress(
         post_id: input.post_id.clone(),
         parent_id: None,
         user_id: input.user_id.clone(),
-        text: format!("[처리 상태: {}]\n{}", progress_label(&input.progress), input.note),
+        text: format!(
+            "[처리 상태: {}]\n{}",
+            progress_label(&input.progress),
+            input.note
+        ),
         is_official: true,
         created_at: now_iso.to_string(),
     };
@@ -356,7 +447,8 @@ pub(crate) fn accept_participation(
     rec: ParticipationRecord,
 ) -> Result<(bool, bool), StorageError> {
     let mut g = lock_write(inner)?;
-    g.participation_records.retain(|_, r| r.expires_at_ms > rec.created_at_ms);
+    g.participation_records
+        .retain(|_, r| r.expires_at_ms > rec.created_at_ms);
     if let Some(existing) = g.participation_records.get(&rec.receipt_id) {
         return Ok((existing.request_hash == rec.request_hash, false));
     }
@@ -390,7 +482,10 @@ fn inc_bucket(map: &mut BTreeMap<String, usize>, key: Option<&str>) {
     }
 }
 
-pub(crate) fn summarize_participation(inner: &RwLock<StoreInner>, now_ms: u64) -> Result<Value, StorageError> {
+pub(crate) fn summarize_participation(
+    inner: &RwLock<StoreInner>,
+    now_ms: u64,
+) -> Result<Value, StorageError> {
     let g = lock_read(inner)?;
     let valid_creators: Vec<&ParticipationRecord> = g
         .participation_records
@@ -413,22 +508,69 @@ pub(crate) fn summarize_participation(inner: &RwLock<StoreInner>, now_ms: u64) -
             "updatedAt": crate::crypto::format_iso8601_utc(now_ms),
         }));
     }
-    let mut team_size: BTreeMap<String, usize> = ["solo", "2-3", "4-6", "7-10", "11-plus", "forming"].into_iter().map(|k| (k.to_string(), 0)).collect();
-    let mut tools: BTreeMap<String, usize> = ["chat", "email", "shared-drive", "spreadsheet", "project-tool", "in-person", "none"].into_iter().map(|k| (k.to_string(), 0)).collect();
-    let mut pains: BTreeMap<String, usize> = ["version-confusion", "unclear-feedback", "approval-delay", "handoff-context", "role-ownership", "none", "unsure"].into_iter().map(|k| (k.to_string(), 0)).collect();
-    let mut waits: BTreeMap<String, usize> = ["under-hour", "same-day", "one-two-days", "three-plus-days", "unknown", "not-applicable"].into_iter().map(|k| (k.to_string(), 0)).collect();
-    let mut intent: BTreeMap<String, usize> = ["yes", "maybe", "no"].into_iter().map(|k| (k.to_string(), 0)).collect();
+    let mut team_size: BTreeMap<String, usize> =
+        ["solo", "2-3", "4-6", "7-10", "11-plus", "forming"]
+            .into_iter()
+            .map(|k| (k.to_string(), 0))
+            .collect();
+    let mut tools: BTreeMap<String, usize> = [
+        "chat",
+        "email",
+        "shared-drive",
+        "spreadsheet",
+        "project-tool",
+        "in-person",
+        "none",
+    ]
+    .into_iter()
+    .map(|k| (k.to_string(), 0))
+    .collect();
+    let mut pains: BTreeMap<String, usize> = [
+        "version-confusion",
+        "unclear-feedback",
+        "approval-delay",
+        "handoff-context",
+        "role-ownership",
+        "none",
+        "unsure",
+    ]
+    .into_iter()
+    .map(|k| (k.to_string(), 0))
+    .collect();
+    let mut waits: BTreeMap<String, usize> = [
+        "under-hour",
+        "same-day",
+        "one-two-days",
+        "three-plus-days",
+        "unknown",
+        "not-applicable",
+    ]
+    .into_iter()
+    .map(|k| (k.to_string(), 0))
+    .collect();
+    let mut intent: BTreeMap<String, usize> = ["yes", "maybe", "no"]
+        .into_iter()
+        .map(|k| (k.to_string(), 0))
+        .collect();
     for rec in valid_creators {
-        let Some(ans) = rec.payload.get("answers").and_then(Value::as_object) else { continue; };
+        let Some(ans) = rec.payload.get("answers").and_then(Value::as_object) else {
+            continue;
+        };
         inc_bucket(&mut team_size, ans.get("teamSize").and_then(Value::as_str));
         if let Some(arr) = ans.get("collaborationTools").and_then(Value::as_array) {
             for t in arr {
                 inc_bucket(&mut tools, t.as_str());
             }
         }
-        inc_bucket(&mut pains, ans.get("collaborationPain").and_then(Value::as_str));
+        inc_bucket(
+            &mut pains,
+            ans.get("collaborationPain").and_then(Value::as_str),
+        );
         inc_bucket(&mut waits, ans.get("handoffWait").and_then(Value::as_str));
-        inc_bucket(&mut intent, ans.get("collaborationIntent").and_then(Value::as_str));
+        inc_bucket(
+            &mut intent,
+            ans.get("collaborationIntent").and_then(Value::as_str),
+        );
     }
     Ok(json!({
         "source": "self-reported-survey",
@@ -453,19 +595,29 @@ pub(crate) fn list_participation_admin(
 ) -> Result<Vec<Value>, StorageError> {
     let g = lock_read(inner)?;
     if !is_official_role(&g, actor_id) {
-        return Err(StorageError::Forbidden("관리자만 참여 응답을 조회할 수 있어요.".into()));
+        return Err(StorageError::Forbidden(
+            "관리자만 참여 응답을 조회할 수 있어요.".into(),
+        ));
     }
-    let before_anchor = before.and_then(|id| g.participation_records.get(id)).map(|r| (r.created_at_ms, r.receipt_id.clone()));
+    let before_anchor = before
+        .and_then(|id| g.participation_records.get(id))
+        .map(|r| (r.created_at_ms, r.receipt_id.clone()));
     let mut rows: Vec<&ParticipationRecord> = g
         .participation_records
         .values()
         .filter(|r| r.expires_at_ms > now_ms)
         .filter(|r| match &before_anchor {
-            Some((ms, bid)) => r.created_at_ms < *ms || (r.created_at_ms == *ms && &r.receipt_id < bid),
+            Some((ms, bid)) => {
+                r.created_at_ms < *ms || (r.created_at_ms == *ms && &r.receipt_id < bid)
+            }
             None => true,
         })
         .collect();
-    rows.sort_by(|a, b| b.created_at_ms.cmp(&a.created_at_ms).then_with(|| b.receipt_id.cmp(&a.receipt_id)));
+    rows.sort_by(|a, b| {
+        b.created_at_ms
+            .cmp(&a.created_at_ms)
+            .then_with(|| b.receipt_id.cmp(&a.receipt_id))
+    });
     Ok(rows
         .into_iter()
         .take(limit)
@@ -498,7 +650,10 @@ pub(crate) fn get_operation_policy_public(
 ) -> Result<Value, StorageError> {
     let now_iso = crate::crypto::format_iso8601_utc(now_ms);
     let mut g = lock_write(inner)?;
-    let active = g.users_by_id.get(actor_id).is_some_and(|u| u.status == "active");
+    let active = g
+        .users_by_id
+        .get(actor_id)
+        .is_some_and(|u| u.status == "active");
     if !active {
         return Err(StorageError::Forbidden("로그인이 필요해요.".into()));
     }
@@ -515,7 +670,9 @@ pub(crate) fn get_operation_policy_admin(
     let now_iso = crate::crypto::format_iso8601_utc(now_ms);
     let mut g = lock_write(inner)?;
     if !is_active_admin_only(&g, actor_id) {
-        return Err(StorageError::Forbidden("운영 모드는 서비스 관리자만 관리할 수 있어요.".into()));
+        return Err(StorageError::Forbidden(
+            "운영 모드는 서비스 관리자만 관리할 수 있어요.".into(),
+        ));
     }
     let policy = ensure_op_policy_mut(&mut g, &now_iso);
     let effective = resolve_operation_policy(&policy, fingerprint, now_ms);
@@ -552,7 +709,9 @@ pub(crate) fn preview_operation_policy(
     let now_iso = crate::crypto::format_iso8601_utc(now_ms);
     let mut g = lock_write(inner)?;
     if !is_active_admin_only(&g, actor_id) {
-        return Err(StorageError::Forbidden("운영 모드는 서비스 관리자만 관리할 수 있어요.".into()));
+        return Err(StorageError::Forbidden(
+            "운영 모드는 서비스 관리자만 관리할 수 있어요.".into(),
+        ));
     }
     let rec = ensure_op_policy_mut(&mut g, &now_iso);
     if rec.revision != expected_rev {
@@ -562,7 +721,12 @@ pub(crate) fn preview_operation_policy(
             details: Some(json!({ "currentRevision": rec.revision })),
         });
     }
-    Ok(build_operation_policy_preview(&rec, &draft, fingerprint, now_ms))
+    Ok(build_operation_policy_preview(
+        &rec,
+        &draft,
+        fingerprint,
+        now_ms,
+    ))
 }
 
 pub(crate) type OperationPolicyAppliedBundle = (
@@ -580,10 +744,15 @@ pub(crate) fn apply_operation_policy(
     let now_iso = crate::crypto::format_iso8601_utc(now_ms);
     let mut g = lock_write(inner)?;
     if !is_active_admin_only(&g, &input.actor_user_id) {
-        return Err(StorageError::Forbidden("운영 모드는 서비스 관리자만 관리할 수 있어요.".into()));
+        return Err(StorageError::Forbidden(
+            "운영 모드는 서비스 관리자만 관리할 수 있어요.".into(),
+        ));
     }
     let rec = ensure_op_policy_mut(&mut g, &now_iso);
-    if let Some(prev) = g.operation_policy_receipts.get(&(input.actor_user_id.clone(), input.mutation_id.clone())) {
+    if let Some(prev) = g
+        .operation_policy_receipts
+        .get(&(input.actor_user_id.clone(), input.mutation_id.clone()))
+    {
         if prev.request_digest != input.request_digest {
             return Err(StorageError::Conflict {
                 code: "MUTATION_ID_CONFLICT".into(),
@@ -638,8 +807,12 @@ pub(crate) fn apply_operation_policy(
     };
     g.operation_policy = Some(next_state.clone());
     g.operation_policy_audits.push(audit.clone());
-    g.operation_policy_receipts.insert((input.actor_user_id, input.mutation_id), receipt.clone());
-    Ok((json!({ "acceptedRevision": new_rev }), Some((next_state, audit, receipt))))
+    g.operation_policy_receipts
+        .insert((input.actor_user_id, input.mutation_id), receipt.clone());
+    Ok((
+        json!({ "acceptedRevision": new_rev }),
+        Some((next_state, audit, receipt)),
+    ))
 }
 
 pub(crate) fn create_business_inquiry(
@@ -650,7 +823,10 @@ pub(crate) fn create_business_inquiry(
 ) -> Result<Option<BusinessInquiryRecord>, StorageError> {
     let mut g = lock_write(inner)?;
     let dup_cutoff = now_ms.saturating_sub(12 * 60 * 60 * 1000);
-    if g.business_inquiries.values().any(|b| b.fingerprint == input.fingerprint && b.created_at_ms >= dup_cutoff) {
+    if g.business_inquiries
+        .values()
+        .any(|b| b.fingerprint == input.fingerprint && b.created_at_ms >= dup_cutoff)
+    {
         return Ok(None);
     }
     let rate_cutoff = now_ms.saturating_sub(60 * 60 * 1000);
@@ -717,7 +893,11 @@ pub(crate) fn list_business_inquiries_admin(
         .values()
         .filter(|b| status.is_none_or(|st| b.status == st))
         .collect();
-    rows.sort_by(|a, b| b.created_at_ms.cmp(&a.created_at_ms).then_with(|| b.id.cmp(&a.id)));
+    rows.sort_by(|a, b| {
+        b.created_at_ms
+            .cmp(&a.created_at_ms)
+            .then_with(|| b.id.cmp(&a.id))
+    });
     let total = rows.len();
     let items: Vec<Value> = rows.into_iter().take(limit).map(inquiry_json).collect();
     Ok(json!({ "items": items, "total": total }))

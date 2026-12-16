@@ -1,4 +1,5 @@
 import { BadRequestException, ForbiddenException } from "@nestjs/common";
+import { HEADERS_METADATA } from "@nestjs/common/constants";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ZodValidationPipe } from "../../platform/http/zod-validation.pipe";
@@ -496,5 +497,27 @@ describe("CreatorController collaboration collection endpoints", () => {
     expect(creatorService.getSharedWorkDocument).not.toHaveBeenCalled();
     expect(creatorService.getSharedWorkDocumentMeta).not.toHaveBeenCalled();
     expect(creatorService.saveSharedWorkDocument).not.toHaveBeenCalled();
+  });
+
+  it("뷰어 무관 공개 목록만 s-maxage·SWR 헤더를 선언하고 사용자·프로필·팔로잉 피드는 no-store를 유지한다", () => {
+    const readHeaders = (method: keyof CreatorController) =>
+      Reflect.getMetadata(HEADERS_METADATA, CreatorController.prototype[method]) as
+        | Array<{ name: string; value: string }>
+        | undefined;
+
+    expect(readHeaders("listChallenges")).toContainEqual({
+      name: "Cache-Control",
+      value: "public, max-age=60, s-maxage=300, stale-while-revalidate=600",
+    });
+    expect(readHeaders("searchCreatorDirectory")).toContainEqual({
+      name: "Cache-Control",
+      value: "public, max-age=30, s-maxage=120, stale-while-revalidate=300",
+    });
+    for (const method of ["getChallenge", "getCreatorProfile", "listFollowingFeed"] as const) {
+      expect(readHeaders(method)).toContainEqual({
+        name: "Cache-Control",
+        value: "no-store, max-age=0",
+      });
+    }
   });
 });

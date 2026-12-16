@@ -67,6 +67,22 @@ function fail(message) {
  * 3) 그래도 유효 토큰이 없으면 로컬 Wrangler OAuth(Worker·R2 200)로 자동 격리 폴백
  * 토큰 원문은 절대 로그나 오류 메시지에 출력하지 않는다.
  */
+export function resolveWranglerPreloadDefineArgs(cwd = process.cwd()) {
+  const configPath = resolve(cwd, "dist/.vite/edge-preload-links.json");
+  if (!existsSync(configPath)) return [];
+  try {
+    const parsed = JSON.parse(readFileSync(configPath, "utf8"));
+    if (!Array.isArray(parsed)) return [];
+    const links = parsed
+      .map((entry) => (typeof entry === "string" ? entry.trim() : ""))
+      .filter((entry) => entry.length > 0);
+    if (links.length === 0) return [];
+    return ["--define", `__TOONSTUDIO_ROOT_PRELOAD_LINKS__:${JSON.stringify(links)}`];
+  } catch {
+    return [];
+  }
+}
+
 export async function resolveProductionCloudflareAuth({
   mode,
   useLocalOAuth = false,
@@ -608,7 +624,7 @@ async function main() {
       label: mode === "production" ? "wrangler-deploy" : "wrangler-dry-run",
       publishes: mode === "production",
       executable: "pnpm",
-      args: [
+      resolveArgs: () => [
         "exec",
         "wrangler",
         "deploy",
@@ -617,6 +633,7 @@ async function main() {
         "--config",
         "deploy/cloudflare-static/wrangler.jsonc",
         ...routeVariables,
+        ...resolveWranglerPreloadDefineArgs(process.cwd()),
       ],
       environment: publishEnvironment ?? (oldWorkerIsolation
         ? { ...baseChildEnvironment, WRANGLER_WRITE_LOGS: "false" }
@@ -636,7 +653,8 @@ async function main() {
   for (const command of pipelineCommands) {
     if (command.publishes) requireCurrentRelease(productionHead);
     const stageStartedAt = Date.now();
-    const result = spawnSync(command.executable, command.args, {
+    const commandArgs = typeof command.resolveArgs === "function" ? command.resolveArgs() : command.args;
+    const result = spawnSync(command.executable, commandArgs, {
       stdio: "inherit",
       env: command.environment ?? baseChildEnvironment,
     });

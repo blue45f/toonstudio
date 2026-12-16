@@ -1129,6 +1129,238 @@ pub fn rcas_sharpen_tile_rgba_simd(
     Ok(pixels)
 }
 
+#[cfg(all(
+    any(target_arch = "wasm32", target_arch = "wasm64"),
+    target_feature = "simd128"
+))]
+mod edt_subink_simd {
+    #[cfg(target_arch = "wasm32")]
+    use core::arch::wasm32::*;
+    #[cfg(target_arch = "wasm64")]
+    use core::arch::wasm64::*;
+
+    #[inline]
+    pub(super) fn meijster_pass1_down_row(
+        obs_row: &[u8],
+        g_prev: &[i32],
+        g_cur: &mut [i32],
+        inf_i32: i32,
+    ) {
+        let len = obs_row.len().min(g_prev.len()).min(g_cur.len());
+        let vec_len = len & !3usize;
+        let v_zero = i32x4_splat(0);
+        let v_one = i32x4_splat(1);
+        let v_inf_m1 = i32x4_splat(inf_i32.saturating_sub(1));
+        let mut x = 0usize;
+        while x < vec_len {
+            // SAFETY: `x + 4 <= vec_len <= len`이고 `v128_load32_zero`/`v128_load`/`v128_store`는 비정렬 접근을 지원한다.
+            unsafe {
+                let obs4_u8 = v128_load32_zero(obs_row.as_ptr().add(x).cast::<u32>());
+                let obs4 = i32x4_extend_low_u16x8(u16x8_extend_low_u8x16(obs4_u8));
+                let is_obs = i32x4_ne(obs4, v_zero);
+                let prev4 = v128_load(g_prev.as_ptr().add(x).cast::<v128>());
+                let cand = i32x4_add(i32x4_min(prev4, v_inf_m1), v_one);
+                let res = v128_bitselect(v_zero, cand, is_obs);
+                v128_store(g_cur.as_mut_ptr().add(x).cast::<v128>(), res);
+            }
+            x += 4;
+        }
+        while x < len {
+            if obs_row[x] != 0 {
+                g_cur[x] = 0;
+            } else {
+                let cand = g_prev[x].saturating_add(1);
+                g_cur[x] = if cand < inf_i32 { cand } else { inf_i32 };
+            }
+            x += 1;
+        }
+    }
+
+    #[inline]
+    pub(super) fn meijster_pass1_up_row(g_cur: &mut [i32], g_next: &[i32], inf_i32: i32) {
+        let len = g_cur.len().min(g_next.len());
+        let vec_len = len & !3usize;
+        let v_one = i32x4_splat(1);
+        let v_inf_m1 = i32x4_splat(inf_i32.saturating_sub(1));
+        let mut x = 0usize;
+        while x < vec_len {
+            // SAFETY: `x + 4 <= vec_len <= len`.
+            unsafe {
+                let cur4 = v128_load(g_cur.as_ptr().add(x).cast::<v128>());
+                let next4 = v128_load(g_next.as_ptr().add(x).cast::<v128>());
+                let cand = i32x4_add(i32x4_min(next4, v_inf_m1), v_one);
+                v128_store(g_cur.as_mut_ptr().add(x).cast::<v128>(), i32x4_min(cur4, cand));
+            }
+            x += 4;
+        }
+        while x < len {
+            let cand = g_next[x].saturating_add(1);
+            if cand < g_cur[x] {
+                g_cur[x] = cand;
+            }
+            x += 1;
+        }
+    }
+
+    #[inline]
+    pub(super) fn subink_dilate_row_interior(
+        prev: &[u8],
+        ink_alpha: &[u8],
+        labels_out: &mut [u8],
+        width: usize,
+        height: usize,
+        y: usize,
+        ink_floor: u8,
+    ) -> (usize, usize) {
+        if width < 18 {
+            return (1, 0);
+        }
+        let row = y * width;
+        let interior_end = width - 1;
+        let v_zero = u8x16_splat(0);
+        let v_floor = u8x16_splat(ink_floor);
+        let has_up = y > 0;
+        let has_dn = y + 1 < height;
+        let prev_ptr = prev.as_ptr();
+        let alpha_ptr = ink_alpha.as_ptr();
+        let out_ptr = labels_out.as_mut_ptr();
+        let mut filled = 0usize;
+        let mut x = 1usize;
+        while x + 16 <= interior_end {
+            let idx = row + x;
+            // SAFETY: `1 <= x` 및 `x + 16 <= width - 1`이므로 `idx - 1`, `idx + 1`, 상·하 인접 16바이트 로드가 항상 범위 내다.
+            unsafe {
+                let cur = v128_load(prev_ptr.add(idx).cast::<v128>());
+                let alp = v128_load(alpha_ptr.add(idx).cast::<v128>());
+                let eligible = v128_and(u8x16_eq(cur, v_zero), u8x16_eq(u8x16_max(alp, v_floor), alp));
+                if v128_any_true(eligible) {
+                    let lr = u8x16_max(
+                        v128_load(prev_ptr.add(idx - 1).cast::<v128>()),
+                        v128_load(prev_ptr.add(idx + 1).cast::<v128>()),
+                    );
+                    let up = if has_up {
+                        v128_load(prev_ptr.add(idx - width).cast::<v128>())
+                    } else {
+                        v_zero
+                    };
+                    let dn = if has_dn {
+                        v128_load(prev_ptr.add(idx + width).cast::<v128>())
+                    } else {
+                        v_zero
+                    };
+                    let ortho = u8x16_max(lr, u8x16_max(up, dn));
+                    let ul_ur = if has_up {
+                        u8x16_max(
+                            v128_load(prev_ptr.add(idx - width - 1).cast::<v128>()),
+                            v128_load(prev_ptr.add(idx - width + 1).cast::<v128>()),
+                        )
+                    } else {
+                        v_zero
+                    };
+                    let dl_dr = if has_dn {
+                        u8x16_max(
+                            v128_load(prev_ptr.add(idx + width - 1).cast::<v128>()),
+                            v128_load(prev_ptr.add(idx + width + 1).cast::<v128>()),
+                        )
+                    } else {
+                        v_zero
+                    };
+                    let diag = u8x16_max(ul_ur, dl_dr);
+                    let best = v128_bitselect(diag, ortho, u8x16_eq(ortho, v_zero));
+                    let write_mask = v128_and(eligible, v128_not(u8x16_eq(best, v_zero)));
+                    if v128_any_true(write_mask) {
+                        let existing = v128_load(out_ptr.add(idx).cast::<v128>());
+                        v128_store(
+                            out_ptr.add(idx).cast::<v128>(),
+                            v128_bitselect(best, existing, write_mask),
+                        );
+                        filled += (u8x16_bitmask(write_mask) as u16).count_ones() as usize;
+                    }
+                }
+            }
+            x += 16;
+        }
+        (x, filled)
+    }
+}
+
+#[cfg(not(all(
+    any(target_arch = "wasm32", target_arch = "wasm64"),
+    target_feature = "simd128"
+)))]
+mod edt_subink_simd {
+    #[inline]
+    pub(super) fn meijster_pass1_down_row(
+        obs_row: &[u8],
+        g_prev: &[i32],
+        g_cur: &mut [i32],
+        inf_i32: i32,
+    ) {
+        for x in 0..obs_row.len().min(g_prev.len()).min(g_cur.len()) {
+            if obs_row[x] != 0 {
+                g_cur[x] = 0;
+            } else {
+                let cand = g_prev[x].saturating_add(1);
+                g_cur[x] = if cand < inf_i32 { cand } else { inf_i32 };
+            }
+        }
+    }
+
+    #[inline]
+    pub(super) fn meijster_pass1_up_row(g_cur: &mut [i32], g_next: &[i32], inf_i32: i32) {
+        let _ = inf_i32;
+        for x in 0..g_cur.len().min(g_next.len()) {
+            let cand = g_next[x].saturating_add(1);
+            if cand < g_cur[x] {
+                g_cur[x] = cand;
+            }
+        }
+    }
+
+    #[inline]
+    pub(super) fn subink_dilate_row_interior(
+        _prev: &[u8],
+        _ink_alpha: &[u8],
+        _labels_out: &mut [u8],
+        _width: usize,
+        _height: usize,
+        _y: usize,
+        _ink_floor: u8,
+    ) -> (usize, usize) {
+        (1, 0)
+    }
+}
+
+#[inline]
+pub(crate) fn meijster_pass1_down_row_dispatch(
+    obs_row: &[u8],
+    g_prev: &[i32],
+    g_cur: &mut [i32],
+    inf_i32: i32,
+) {
+    edt_subink_simd::meijster_pass1_down_row(obs_row, g_prev, g_cur, inf_i32);
+}
+
+#[inline]
+pub(crate) fn meijster_pass1_up_row_dispatch(g_cur: &mut [i32], g_next: &[i32], inf_i32: i32) {
+    edt_subink_simd::meijster_pass1_up_row(g_cur, g_next, inf_i32);
+}
+
+#[inline]
+pub(crate) fn subink_dilate_row_interior_dispatch(
+    prev: &[u8],
+    ink_alpha: &[u8],
+    labels_out: &mut [u8],
+    width: usize,
+    height: usize,
+    y: usize,
+    ink_floor: u8,
+) -> (usize, usize) {
+    edt_subink_simd::subink_dilate_row_interior(
+        prev, ink_alpha, labels_out, width, height, y, ink_floor,
+    )
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

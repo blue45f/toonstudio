@@ -45,7 +45,11 @@ fn map_storage_error(err: StorageError) -> ApiError {
     match err {
         StorageError::Forbidden(m) => ApiError::forbidden(&m),
         StorageError::BadRequest(m) => ApiError::bad_request(&m),
-        StorageError::Conflict { code, message, details } => ApiError::conflict(&code, &message, details),
+        StorageError::Conflict {
+            code,
+            message,
+            details,
+        } => ApiError::conflict(&code, &message, details),
         StorageError::Unavailable(m) => ApiError::new(503, serde_json::json!({ "error": m })),
         other => ApiError::new(500, serde_json::json!({ "error": other.to_string() })),
     }
@@ -57,7 +61,10 @@ fn private_no_store(status: u16, body: &Value) -> HttpResponse {
     res
 }
 
-fn get_public_policy(ctx: &RequestContext, storage: &dyn CoreStorage) -> Result<HttpResponse, ApiError> {
+fn get_public_policy(
+    ctx: &RequestContext,
+    storage: &dyn CoreStorage,
+) -> Result<HttpResponse, ApiError> {
     let actor = require_actor(ctx)?;
     let fp = runtime_license_fingerprint();
     let val = storage
@@ -66,7 +73,10 @@ fn get_public_policy(ctx: &RequestContext, storage: &dyn CoreStorage) -> Result<
     Ok(private_no_store(200, &val))
 }
 
-fn get_admin_policy(ctx: &RequestContext, storage: &dyn CoreStorage) -> Result<HttpResponse, ApiError> {
+fn get_admin_policy(
+    ctx: &RequestContext,
+    storage: &dyn CoreStorage,
+) -> Result<HttpResponse, ApiError> {
     let actor = require_actor(ctx)?;
     let fp = runtime_license_fingerprint();
     let val = storage
@@ -83,11 +93,16 @@ fn preview_policy(
     let actor = require_actor(ctx)?;
     let body: Value = serde_json::from_slice(&req.body)
         .map_err(|_| ApiError::bad_request("운영 정책의 형식과 한도를 확인해주세요."))?;
-    let (expected_revision, draft) =
-        parse_preview_request(&body).map_err(ApiError::bad_request)?;
+    let (expected_revision, draft) = parse_preview_request(&body).map_err(ApiError::bad_request)?;
     let fp = runtime_license_fingerprint();
     let val = storage
-        .preview_operation_policy(actor, expected_revision, draft, fp.as_deref(), unix_timestamp_ms())
+        .preview_operation_policy(
+            actor,
+            expected_revision,
+            draft,
+            fp.as_deref(),
+            unix_timestamp_ms(),
+        )
         .map_err(map_storage_error)?;
     Ok(private_no_store(201, &val))
 }
