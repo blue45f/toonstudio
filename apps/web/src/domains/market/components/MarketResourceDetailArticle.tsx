@@ -282,6 +282,7 @@ export function MarketResourceDetailArticle({
                   <div
                     role="tablist"
                     aria-label={translateCurrentStaticSourceText("domains.market.components.MarketResourceDetailArticle", "ko", "미리볼 패키지 항목")}
+                    data-scroll-chips
                     className="flex max-w-full gap-1.5 overflow-x-auto pb-1"
                   >
                     {previewItems.map((item, index) => (

@@ -318,7 +318,7 @@ export function DiscoverHubPage() {
                 <span className="shrink-0 text-xs font-medium text-fg-3">
                   {bt("지금 바로 시작할 인기작", "Popular picks to start now")}
                 </span>
-                <div className="flex flex-nowrap items-center gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none] sm:flex-wrap sm:overflow-visible sm:pb-0">
+                <div data-scroll-chips className="flex flex-nowrap items-center gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none] sm:flex-wrap sm:overflow-visible sm:pb-0">
                   {quickReturnModel.featuredPicks.map((item) => (
                     <Link
                       key={item.id}

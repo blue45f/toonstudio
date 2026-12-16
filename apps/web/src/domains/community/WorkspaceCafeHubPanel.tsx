@@ -176,7 +176,7 @@ export function WorkspaceCafeHubPanel({
           </h3>
         </div>
         <div
-          className="flex snap-x gap-1.5 overflow-x-auto pb-1 [scrollbar-width:none] sm:flex-wrap sm:overflow-visible sm:pb-0"
+          data-scroll-chips className="flex snap-x gap-1.5 overflow-x-auto pb-1 [scrollbar-width:none] sm:flex-wrap sm:overflow-visible sm:pb-0"
           role="tablist"
           aria-label="카페 단위 선택"
         >
@@ -311,7 +311,7 @@ export function WorkspaceCafeHubPanel({
 
       {posts.some((p) => p.cafeId === activeCafe.id) && (
         <div
-          className="flex snap-x gap-1.5 overflow-x-auto pb-1 [scrollbar-width:none] sm:flex-wrap sm:overflow-visible sm:pb-0"
+          data-scroll-chips className="flex snap-x gap-1.5 overflow-x-auto pb-1 [scrollbar-width:none] sm:flex-wrap sm:overflow-visible sm:pb-0"
           aria-label="게시판 채널 필터"
         >
           <button

@@ -483,6 +483,13 @@ body,
     scrollbar-width: none;
     padding-block: 2px;
   }
+  /* 스크롤바를 숨긴 칩 줄은 오른쪽 끝 흐림으로 더 있음을 알린다. 끝까지 밀면 마지막 칩이
+     흐림 밖에 오도록 오른쪽 여백을 흐림 폭만큼 둔다. */
+  [data-scroll-chips] {
+    padding-inline-end: 1.25rem;
+    -webkit-mask-image: linear-gradient(to right, black calc(100% - 1.25rem), transparent);
+    mask-image: linear-gradient(to right, black calc(100% - 1.25rem), transparent);
+  }
   [data-role-journey-bar] :is(a, button),
   [data-scroll-chips] > :is(a, button) {
     min-height: 44px;

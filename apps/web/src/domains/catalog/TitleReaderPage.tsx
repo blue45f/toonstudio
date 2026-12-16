@@ -505,7 +505,7 @@ function ReaderShell({
                 {bi("전체 회차 상세 보기", "Full episode list")}
               </RouterLink>
             </div>
-            <div className="flex gap-1.5 overflow-x-auto pb-1">
+            <div data-scroll-chips className="flex gap-1.5 overflow-x-auto pb-1">
               {quickEpisodes.map((epNum) => {
                 const isCurrent = epNum === episode;
                 return (

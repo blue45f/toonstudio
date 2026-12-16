@@ -106,7 +106,7 @@ export function WorldWikiSection({
               <div
                 role="group"
                 aria-label="설정 분류 필터"
-                className="flex flex-nowrap gap-1.5 overflow-x-auto pb-0.5 sm:flex-wrap sm:overflow-visible sm:pb-0"
+                data-scroll-chips className="flex flex-nowrap gap-1.5 overflow-x-auto pb-0.5 sm:flex-wrap sm:overflow-visible sm:pb-0"
               >
                 <button
                   type="button"
