@@ -1,11 +1,8 @@
-import { existsSync } from "node:fs";
-import { resolve } from "node:path";
-
 import { defineConfig } from "@playwright/test";
 
-const hasDistBundle =
-  existsSync(resolve(__dirname, "../../dist/index.html"))
-  && process.env.TOONSTUDIO_E2E_PREVIEW !== "0";
+import { shouldUsePreviewBundle } from "./preview-bundle";
+
+const hasDistBundle = shouldUsePreviewBundle();
 
 export default defineConfig({
   testDir: "../../e2e",
@@ -32,7 +29,7 @@ export default defineConfig({
       : "pnpm exec vite --config apps/web/vite.config.ts --host 127.0.0.1 --port 5311 --strictPort",
     cwd: "../..",
     url: "http://127.0.0.1:5311",
-    reuseExistingServer: !process.env.CI,
+    reuseExistingServer: false,
     timeout: 120_000,
   },
 });

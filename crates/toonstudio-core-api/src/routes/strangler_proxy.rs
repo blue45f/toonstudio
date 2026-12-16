@@ -1,17 +1,19 @@
 //! Wave B/C 미이관 경로용 Strangler Fig HTTP/WebSocket 프록시 및 명시적 `501 NOT_MIGRATED_YET` 응답기.
 
-use memchr::memmem;
+use bytes::BytesMut;
 use serde_json::json;
-use std::io::{BufReader, Read, Write};
-use std::net::{Shutdown, TcpStream, ToSocketAddrs};
+use std::io::{Read, Write};
+use std::net::{Shutdown, TcpStream};
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::Arc;
 use std::time::Duration;
 
-const MAX_UPSTREAM_RESPONSE_BYTES: usize = 32 * 1024 * 1024;
-const MAX_WS_HEAD_BYTES: usize = 8192;
 const MAX_WS_TUNNELS: usize = 256;
 
+use super::strangler_proxy_upstream::{
+    read_upstream_body, read_upstream_head, UpstreamOrigin, UpstreamStream, MAX_HTTP_HEAD_BYTES,
+    MAX_WS_HEAD_BYTES,
+};
 use crate::config::ServerConfig;
 use crate::http_types::{reason_phrase, HttpMethod, HttpRequest, HttpResponse, ResponseBody};
 use crate::security_middleware::{
@@ -171,18 +173,79 @@ pub fn handle_with_mode(
     forward_http(req, ctx, upstream_origin)
 }
 
+fn hex_val(b: u8) -> Option<u8> {
+    match b {
+        b'0'..=b'9' => Some(b - b'0'),
+        b'a'..=b'f' => Some(b - b'a' + 10),
+        b'A'..=b'F' => Some(b - b'A' + 10),
+        _ => None,
+    }
+}
+
+fn percent_decode_once(raw: &str) -> Option<String> {
+    let bytes = raw.as_bytes();
+    let mut out = Vec::with_capacity(bytes.len());
+    let mut i = 0usize;
+    while i < bytes.len() {
+        if bytes[i] == b'%' {
+            let hi = bytes.get(i + 1).copied().and_then(hex_val)?;
+            let lo = bytes.get(i + 2).copied().and_then(hex_val)?;
+            out.push((hi << 4) | lo);
+            i += 3;
+        } else {
+            out.push(bytes[i]);
+            i += 1;
+        }
+    }
+    String::from_utf8(out).ok()
+}
+
+fn has_unsafe_path_segment_or_chars(path: &str) -> bool {
+    let lower = path.to_ascii_lowercase();
+    if lower.starts_with("http://")
+        || lower.starts_with("https://")
+        || !path.starts_with('/')
+        || path.contains("..")
+        || path.contains("//")
+        || path.contains('\\')
+        || lower.contains("%2e.")
+        || lower.contains(".%2e")
+        || lower.contains("%2e%2e")
+        || lower.contains("%5c")
+        || path.bytes().any(|b| b < 0x20 || b == 0x7f)
+    {
+        return true;
+    }
+    path.split(['/', '\\'])
+        .any(|seg| seg == "." || seg == ".." || seg.starts_with("..;") || seg.starts_with(".;"))
+}
+
+fn has_unsafe_proxy_path(raw_path: &str) -> bool {
+    if has_unsafe_path_segment_or_chars(raw_path) {
+        return true;
+    }
+    let Some(decoded_1) = percent_decode_once(raw_path) else {
+        return true;
+    };
+    if has_unsafe_path_segment_or_chars(&decoded_1) {
+        return true;
+    }
+    if decoded_1.contains('%') {
+        let Some(decoded_2) = percent_decode_once(&decoded_1) else {
+            return true;
+        };
+        if has_unsafe_path_segment_or_chars(&decoded_2) {
+            return true;
+        }
+    }
+    false
+}
+
 fn sanitize_upstream_origin_target(req: &HttpRequest) -> Result<String, ApiError> {
     let raw_no_frag = req.raw_target.split('#').next().unwrap_or(&req.raw_target);
     let raw_path = raw_no_frag.split('?').next().unwrap_or(raw_no_frag);
-    let lower_path = raw_path.to_ascii_lowercase();
-    if lower_path.starts_with("http://")
-        || lower_path.starts_with("https://")
-        || lower_path.contains("%2e%2e")
-        || raw_path.contains("..")
-        || raw_path.contains("//")
-        || !raw_path.starts_with('/')
-        || req.path.contains("..")
-        || req.path.contains("//")
+    if has_unsafe_proxy_path(raw_path)
+        || has_unsafe_proxy_path(&req.path)
         || raw_no_frag.bytes().any(|b| b <= 0x20 || b == 0x7f)
     {
         return Err(ApiError::bad_request("Invalid proxy target"));
@@ -200,37 +263,12 @@ fn forward_http(
     upstream_origin: &str,
 ) -> Result<HttpResponse, ApiError> {
     let target = sanitize_upstream_origin_target(req)?;
-    let authority = upstream_origin.strip_prefix("http://").ok_or_else(|| {
-        ApiError::new(502, json!({ "code": "LEGACY_UPSTREAM_UNSUPPORTED_SCHEME" }))
-    })?;
-    let addr_str = if authority.contains(':') {
-        authority.to_string()
-    } else {
-        format!("{authority}:80")
-    };
-    let sock_addr = addr_str
-        .to_socket_addrs()
-        .ok()
-        .and_then(|mut it| it.next())
-        .ok_or_else(|| {
-            ApiError::new(
-                502,
-                json!({ "code": "LEGACY_UPSTREAM_UNAVAILABLE", "retryable": true }),
-            )
-        })?;
-    let mut stream =
-        TcpStream::connect_timeout(&sock_addr, Duration::from_secs(5)).map_err(|_| {
-            ApiError::new(
-                502,
-                json!({ "code": "LEGACY_UPSTREAM_UNAVAILABLE", "retryable": true }),
-            )
-        })?;
-    let _ = stream.set_read_timeout(Some(Duration::from_secs(15)));
-    let _ = stream.set_write_timeout(Some(Duration::from_secs(15)));
+    let origin = UpstreamOrigin::parse(upstream_origin)?;
+    let mut stream = UpstreamStream::connect(&origin, Duration::from_secs(15))?;
 
     let mut out = Vec::with_capacity(512 + req.body.len());
     out.extend_from_slice(format!("{} {target} HTTP/1.1\r\n", req.method.as_str()).as_bytes());
-    out.extend_from_slice(format!("Host: {authority}\r\n").as_bytes());
+    out.extend_from_slice(format!("Host: {}\r\n", origin.host_header).as_bytes());
     out.extend_from_slice(b"Connection: close\r\n");
     for (k, v) in &req.headers {
         if matches!(
@@ -263,153 +301,28 @@ fn forward_http(
     }
     out.extend_from_slice(b"\r\n");
     out.extend_from_slice(&req.body);
-    stream.write_all(&out).map_err(|_| {
-        ApiError::new(
-            502,
-            json!({ "code": "LEGACY_UPSTREAM_WRITE_FAILED", "retryable": true }),
-        )
-    })?;
-
-    let mut raw_resp = Vec::new();
-    let reader = BufReader::new(stream);
-    reader
-        .take((MAX_UPSTREAM_RESPONSE_BYTES + 1) as u64)
-        .read_to_end(&mut raw_resp)
+    stream
+        .write_all(&out)
+        .and_then(|()| stream.flush())
         .map_err(|_| {
             ApiError::new(
                 502,
-                json!({ "code": "LEGACY_UPSTREAM_READ_FAILED", "retryable": true }),
-            )
-        })?;
-    if raw_resp.len() > MAX_UPSTREAM_RESPONSE_BYTES {
-        return Err(ApiError::new(
-            502,
-            json!({ "code": "LEGACY_UPSTREAM_RESPONSE_TOO_LARGE", "retryable": false }),
-        ));
-    }
-    parse_upstream_response(&raw_resp)
-}
-
-fn parse_upstream_response(raw: &[u8]) -> Result<HttpResponse, ApiError> {
-    let (hdr_end, sep_len) = memmem::find(raw, b"\r\n\r\n")
-        .map(|i| (i, 4usize))
-        .or_else(|| memmem::find(raw, b"\n\n").map(|i| (i, 2usize)))
-        .ok_or_else(|| {
-            ApiError::new(
-                502,
-                json!({ "code": "LEGACY_UPSTREAM_INVALID_RESPONSE", "retryable": true }),
-            )
-        })?;
-    let head_str = String::from_utf8_lossy(&raw[..hdr_end]);
-    let mut lines = head_str.lines();
-    let status_line = lines.next().unwrap_or("");
-    let status: u16 = status_line
-        .split_whitespace()
-        .nth(1)
-        .and_then(|s| s.parse::<u16>().ok())
-        .ok_or_else(|| {
-            ApiError::new(
-                502,
-                json!({ "code": "LEGACY_UPSTREAM_INVALID_STATUS", "retryable": false }),
+                json!({ "code": "LEGACY_UPSTREAM_WRITE_FAILED", "retryable": true }),
             )
         })?;
 
-    let mut headers = Vec::new();
-    let mut chunked = false;
-    for line in lines {
-        let Some((k, v)) = line.split_once(':') else {
-            continue;
-        };
-        let kl = k.trim().to_ascii_lowercase();
-        let val = v.trim();
-        if kl == "transfer-encoding" && val.to_ascii_lowercase().contains("chunked") {
-            chunked = true;
-            continue;
-        }
-        if matches!(
-            kl.as_str(),
-            "connection" | "keep-alive" | "content-length" | "proxy-connection"
-        ) {
-            continue;
-        }
-        headers.push((k.trim().to_string(), val.to_string()));
-    }
-    headers.push((
+    let mut buf = BytesMut::with_capacity(8192);
+    let mut head = read_upstream_head(&mut stream, &mut buf, MAX_HTTP_HEAD_BYTES)?;
+    let body = read_upstream_body(&mut stream, &mut buf, &head, req.method == HttpMethod::Head)?;
+    head.headers.push((
         "X-ToonStudio-Proxy".to_string(),
         "strangler-legacy".to_string(),
     ));
-    let body_slice = &raw[(hdr_end + sep_len)..];
-    let body = if chunked {
-        decode_chunked_http_body(body_slice)?
-    } else {
-        body_slice.to_vec()
-    };
     Ok(HttpResponse {
-        status,
-        headers,
+        status: head.status,
+        headers: head.headers,
         body: ResponseBody::Bytes(body),
     })
-}
-
-fn decode_chunked_http_body(raw: &[u8]) -> Result<Vec<u8>, ApiError> {
-    let mut out = Vec::new();
-    let mut pos = 0usize;
-    while pos < raw.len() {
-        let Some(rel_end) = memmem::find(&raw[pos..], b"\r\n") else {
-            return Err(ApiError::new(
-                502,
-                json!({ "code": "LEGACY_UPSTREAM_TRUNCATED_CHUNK", "retryable": true }),
-            ));
-        };
-        let size_line = String::from_utf8_lossy(&raw[pos..pos + rel_end]);
-        let hex_part = size_line.split(';').next().unwrap_or("").trim();
-        if hex_part.is_empty() || !hex_part.bytes().all(|b| b.is_ascii_hexdigit()) {
-            return Err(ApiError::new(
-                502,
-                json!({ "code": "LEGACY_UPSTREAM_BAD_CHUNK", "retryable": false }),
-            ));
-        }
-        let size = usize::from_str_radix(hex_part, 16).map_err(|_| {
-            ApiError::new(
-                502,
-                json!({ "code": "LEGACY_UPSTREAM_BAD_CHUNK", "retryable": false }),
-            )
-        })?;
-        pos = pos.saturating_add(rel_end + 2);
-        if size == 0 {
-            return Ok(out);
-        }
-        let Some(end) = pos.checked_add(size) else {
-            return Err(ApiError::new(
-                502,
-                json!({ "code": "LEGACY_UPSTREAM_BAD_CHUNK", "retryable": false }),
-            ));
-        };
-        if end > raw.len()
-            || out
-                .len()
-                .checked_add(size)
-                .is_none_or(|n| n > MAX_UPSTREAM_RESPONSE_BYTES)
-        {
-            return Err(ApiError::new(
-                502,
-                json!({ "code": "LEGACY_UPSTREAM_TRUNCATED_CHUNK", "retryable": true }),
-            ));
-        }
-        out.extend_from_slice(&raw[pos..end]);
-        pos = end;
-        if raw.get(pos..pos + 2) != Some(b"\r\n") {
-            return Err(ApiError::new(
-                502,
-                json!({ "code": "LEGACY_UPSTREAM_BAD_CHUNK", "retryable": false }),
-            ));
-        }
-        pos += 2;
-    }
-    Err(ApiError::new(
-        502,
-        json!({ "code": "LEGACY_UPSTREAM_TRUNCATED_CHUNK", "retryable": true }),
-    ))
 }
 
 pub fn is_websocket_upgrade_request(req: &HttpRequest) -> bool {
@@ -470,39 +383,29 @@ pub fn handle_websocket_upgrade(
         write_ws_api_error(&mut client_stream, req, err, ctx, config);
         return;
     }
-    let Some(authority) = upstream_origin.strip_prefix("http://") else {
+    let origin = match UpstreamOrigin::parse(upstream_origin) {
+        Ok(o) => o,
+        Err(err) => {
+            write_ws_api_error(&mut client_stream, req, err, ctx, config);
+            return;
+        }
+    };
+    if origin.is_https {
         let err = ApiError::new(502, json!({ "code": "LEGACY_UPSTREAM_UNSUPPORTED_SCHEME" }));
         write_ws_api_error(&mut client_stream, req, err, ctx, config);
         return;
+    }
+    let mut upstream = match origin.connect_tcp(Duration::from_secs(10)) {
+        Ok(s) => s,
+        Err(err) => {
+            write_ws_api_error(&mut client_stream, req, err, ctx, config);
+            return;
+        }
     };
-    let addr_str = if authority.contains(':') {
-        authority.to_string()
-    } else {
-        format!("{authority}:80")
-    };
-    let Some(sock_addr) = addr_str.to_socket_addrs().ok().and_then(|mut it| it.next()) else {
-        let err = ApiError::new(
-            502,
-            json!({ "code": "LEGACY_UPSTREAM_UNAVAILABLE", "retryable": true }),
-        );
-        write_ws_api_error(&mut client_stream, req, err, ctx, config);
-        return;
-    };
-    let Ok(mut upstream) = TcpStream::connect_timeout(&sock_addr, Duration::from_secs(5)) else {
-        let err = ApiError::new(
-            502,
-            json!({ "code": "LEGACY_UPSTREAM_UNAVAILABLE", "retryable": true }),
-        );
-        write_ws_api_error(&mut client_stream, req, err, ctx, config);
-        return;
-    };
-    let _ = upstream.set_nodelay(true);
-    let _ = upstream.set_read_timeout(Some(Duration::from_secs(10)));
-    let _ = upstream.set_write_timeout(Some(Duration::from_secs(10)));
 
     let mut upgrade_wire = Vec::with_capacity(512 + buffered_tail.len());
     upgrade_wire.extend_from_slice(format!("GET {target} HTTP/1.1\r\n").as_bytes());
-    upgrade_wire.extend_from_slice(format!("Host: {authority}\r\n").as_bytes());
+    upgrade_wire.extend_from_slice(format!("Host: {}\r\n", origin.host_header).as_bytes());
     for (k, v) in &req.headers {
         if matches!(k.as_str(), "host" | "x-request-id") || has_crlf_or_nul(k) || has_crlf_or_nul(v)
         {
@@ -521,51 +424,34 @@ pub fn handle_websocket_upgrade(
         return;
     }
 
-    let mut head_buf = vec![0u8; MAX_WS_HEAD_BYTES];
-    let mut read_len = 0usize;
-    let mut hdr_end = None;
-    while read_len < head_buf.len() {
-        let Ok(n) = upstream.read(&mut head_buf[read_len..]) else {
-            break;
-        };
-        if n == 0 {
-            break;
+    let mut buf = BytesMut::with_capacity(MAX_WS_HEAD_BYTES);
+    let head = match read_upstream_head(&mut upstream, &mut buf, MAX_WS_HEAD_BYTES) {
+        Ok(h) => h,
+        Err(err) => {
+            write_ws_api_error(&mut client_stream, req, err, ctx, config);
+            return;
         }
-        read_len += n;
-        if let Some(pos) = memmem::find(&head_buf[..read_len], b"\r\n\r\n") {
-            hdr_end = Some(pos + 4);
-            break;
-        }
-    }
-    let Some(_) = hdr_end else {
-        let err = ApiError::new(
-            502,
-            json!({ "code": "LEGACY_UPSTREAM_INVALID_RESPONSE", "retryable": true }),
-        );
-        write_ws_api_error(&mut client_stream, req, err, ctx, config);
-        return;
     };
-    let head_line = String::from_utf8_lossy(&head_buf[..read_len])
-        .lines()
-        .next()
-        .unwrap_or("")
-        .to_string();
-    let status = head_line
-        .split_whitespace()
-        .nth(1)
-        .and_then(|s| s.parse::<u16>().ok())
-        .unwrap_or(0);
-    if client_stream.write_all(&head_buf[..read_len]).is_err() || client_stream.flush().is_err() {
+    if head.status != 101 {
+        let body = match read_upstream_body(&mut upstream, &mut buf, &head, false) {
+            Ok(b) => b,
+            Err(err) => {
+                write_ws_api_error(&mut client_stream, req, err, ctx, config);
+                return;
+            }
+        };
+        let res = HttpResponse {
+            status: head.status,
+            headers: head.headers,
+            body: ResponseBody::Bytes(body),
+        };
+        write_ws_http_response(&mut client_stream, res);
         return;
     }
-    if status != 101 {
-        let mut rest = [0u8; 8192];
-        while let Ok(n) = upstream.read(&mut rest) {
-            if n == 0 || client_stream.write_all(&rest[..n]).is_err() {
-                break;
-            }
-        }
-        let _ = client_stream.flush();
+    if client_stream.write_all(&head.raw_head).is_err()
+        || (!buf.is_empty() && client_stream.write_all(&buf).is_err())
+        || client_stream.flush().is_err()
+    {
         return;
     }
 
@@ -631,15 +517,7 @@ fn pump_ws_half(mut reader: TcpStream, mut writer: TcpStream, stop: &AtomicBool)
     let _ = reader.shutdown(Shutdown::Read);
 }
 
-fn write_ws_api_error(
-    stream: &mut TcpStream,
-    req: &HttpRequest,
-    err: ApiError,
-    ctx: &RequestContext,
-    config: &ServerConfig,
-) {
-    let mut res = format_exception_response(err, &req.path, ctx, config);
-    apply_cors_headers(req, &mut res, config);
+fn write_ws_http_response(stream: &mut TcpStream, res: HttpResponse) {
     let reason = reason_phrase(res.status);
     let bytes = match res.body {
         ResponseBody::Bytes(b) => b,
@@ -648,7 +526,11 @@ fn write_ws_api_error(
     let mut wire = Vec::with_capacity(256 + bytes.len());
     wire.extend_from_slice(format!("HTTP/1.1 {} {reason}\r\n", res.status).as_bytes());
     for (k, v) in &res.headers {
-        if !k.eq_ignore_ascii_case("content-length") && !k.eq_ignore_ascii_case("connection") {
+        if !k.eq_ignore_ascii_case("content-length")
+            && !k.eq_ignore_ascii_case("connection")
+            && !has_crlf_or_nul(k)
+            && !has_crlf_or_nul(v)
+        {
             wire.extend_from_slice(format!("{k}: {v}\r\n").as_bytes());
         }
     }
@@ -664,20 +546,81 @@ fn write_ws_api_error(
     let _ = stream.flush();
 }
 
+fn write_ws_api_error(
+    stream: &mut TcpStream,
+    req: &HttpRequest,
+    err: ApiError,
+    ctx: &RequestContext,
+    config: &ServerConfig,
+) {
+    let mut res = format_exception_response(err, &req.path, ctx, config);
+    apply_cors_headers(req, &mut res, config);
+    write_ws_http_response(stream, res);
+}
+
 #[cfg(test)]
 mod tests {
+    use super::super::strangler_proxy_upstream::UpstreamHost;
     use super::*;
+    use std::io::Cursor;
+    use std::net::{IpAddr, Ipv6Addr};
+
+    fn decode_chunked_for_test(raw: &[u8]) -> Result<Vec<u8>, ApiError> {
+        let mut buf = BytesMut::new();
+        let mut full = Vec::from(b"HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n" as &[u8]);
+        full.extend_from_slice(raw);
+        let mut rdr = Cursor::new(full);
+        let head = read_upstream_head(&mut rdr, &mut buf, MAX_HTTP_HEAD_BYTES)?;
+        read_upstream_body(&mut rdr, &mut buf, &head, false)
+    }
 
     #[test]
     fn decode_chunked_http_body_rejects_overflow_and_truncated_chunks() {
-        assert!(decode_chunked_http_body(b"ffffffffffffffff\r\nabc\r\n").is_err());
-        assert!(decode_chunked_http_body(b"5\r\nabc").is_err());
-        assert!(decode_chunked_http_body(b"3\r\nabc\r\n").is_err());
-        assert!(decode_chunked_http_body(b"5\r\nabcdeXX0\r\n\r\n").is_err());
+        assert!(decode_chunked_for_test(b"ffffffffffffffff\r\nabc\r\n").is_err());
+        assert!(decode_chunked_for_test(b"5\r\nabc").is_err());
+        assert!(decode_chunked_for_test(b"3\r\nabc\r\n").is_err());
+        assert!(decode_chunked_for_test(b"5\r\nabcdeXX0\r\n\r\n").is_err());
         assert_eq!(
-            decode_chunked_http_body(b"3\r\nabc\r\n0\r\n\r\n").unwrap(),
+            decode_chunked_for_test(b"3\r\nabc\r\n0\r\n\r\n").unwrap(),
             b"abc"
         );
+    }
+
+    #[test]
+    fn upstream_origin_parses_ipv6_trailing_slash_and_https_cleanly() {
+        let v6_default = UpstreamOrigin::parse("http://[::1]").unwrap();
+        assert!(!v6_default.is_https);
+        assert_eq!(v6_default.port, 80);
+        assert_eq!(v6_default.host_header, "[::1]");
+        assert_eq!(
+            v6_default.host,
+            UpstreamHost::Ip(IpAddr::V6(Ipv6Addr::LOCALHOST))
+        );
+
+        let v6_slash = UpstreamOrigin::parse("http://[::1]:4000/").unwrap();
+        assert_eq!(v6_slash.port, 4000);
+        assert_eq!(v6_slash.host_header, "[::1]:4000");
+
+        let https_v6 = UpstreamOrigin::parse("https://[::1]/").unwrap();
+        assert!(https_v6.is_https);
+        assert_eq!(https_v6.port, 443);
+        assert_eq!(https_v6.host_header, "[::1]");
+
+        let https_dom = UpstreamOrigin::parse("https://legacy.example:8443/").unwrap();
+        assert!(https_dom.is_https);
+        assert_eq!(https_dom.port, 8443);
+        assert_eq!(https_dom.host_header, "legacy.example:8443");
+
+        let userinfo_url = format!("{}://{}:{}@127.0.0.1:4000", "http", "sample_name", "sample_cred");
+        for bad in [
+            "ftp://127.0.0.1:4000",
+            userinfo_url.as_str(),
+            "http://127.0.0.1:4000/extra",
+            "http://127.0.0.1:4000?a=1",
+            "not-a-url",
+        ] {
+            assert!(UpstreamOrigin::parse(bad).is_err(), "must reject {bad}");
+        }
     }
 
     #[test]
@@ -696,12 +639,44 @@ mod tests {
             sanitize_upstream_origin_target(&ok_req).unwrap(),
             "/api/cover?u=https://cdn.example/cover.jpg&w=480"
         );
-        let bad_req = HttpRequest {
-            raw_target: "//evil.example/steal".into(),
-            path: "//evil.example/steal".into(),
-            ..ok_req
+        let ok_space = HttpRequest {
+            raw_target: "/api/creator/file%20v1.2.png".into(),
+            path: "/api/creator/file v1.2.png".into(),
+            normalized_lower_path: "/api/creator/file v1.2.png".into(),
+            raw_query: String::new(),
+            ..ok_req.clone()
         };
-        assert!(sanitize_upstream_origin_target(&bad_req).is_err());
+        assert_eq!(
+            sanitize_upstream_origin_target(&ok_space).unwrap(),
+            "/api/creator/file%20v1.2.png"
+        );
+
+        for bad_target in [
+            "//evil.example/steal",
+            "http://evil.example/api/creator/x",
+            "/api/creator/%2e./secret",
+            "/api/creator/.%2e/secret",
+            "/api/creator/%2E%2E/secret",
+            "/api/creator/%252e./secret",
+            "/api/creator/.%252e/secret",
+            "/api/creator/..\\secret",
+            "/api/creator/%5c..%5csecret",
+            "/api/creator/..%5Csecret",
+            "/api/creator/%2e/secret",
+            "/api/creator/./secret",
+            "/api/creator/%ff%2e%2e/secret",
+            "/api/creator/%00/secret",
+        ] {
+            let bad_req = HttpRequest {
+                raw_target: bad_target.into(),
+                path: bad_target.into(),
+                ..ok_req.clone()
+            };
+            assert!(
+                sanitize_upstream_origin_target(&bad_req).is_err(),
+                "must reject traversal/smuggling target {bad_target}"
+            );
+        }
     }
 
     #[test]

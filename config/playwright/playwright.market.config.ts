@@ -1,15 +1,12 @@
-import { existsSync } from "node:fs";
-import { resolve } from "node:path";
-
 import { defineConfig, devices } from "@playwright/test";
+
+import { shouldUsePreviewBundle } from "./preview-bundle";
 
 const MARKET_E2E_PORT = Number(process.env.TOONSPECTRUM_MARKET_E2E_PORT ?? "5219");
 if (!Number.isSafeInteger(MARKET_E2E_PORT) || MARKET_E2E_PORT < 1 || MARKET_E2E_PORT > 65_535) {
   throw new Error("TOONSPECTRUM_MARKET_E2E_PORT must be a valid TCP port.");
 }
-const HAS_DIST_BUNDLE =
-  existsSync(resolve(__dirname, "../../dist/index.html"))
-  && process.env.TOONSTUDIO_E2E_PREVIEW !== "0";
+const HAS_DIST_BUNDLE = shouldUsePreviewBundle();
 
 const CHANNEL = process.env.PLAYWRIGHT_CHANNEL ?? "chrome";
 const SOFTWARE_GPU_ARGS = [

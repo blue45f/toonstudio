@@ -132,17 +132,24 @@ pub fn format_strftime(fmt: &str, epoch_ms: u64) -> String {
 /// ISO-8601(`YYYY-MM-DD[THH:MM:SS[.mmm][Z]]`) 문자열을 UTC 에포크 밀리초로 파싱한다.
 pub fn parse_utc_iso8601_ms(input: &str) -> Option<u64> {
     let s = input.trim();
-    if s.len() < 10 {
+    if !s.is_ascii() || s.len() < 10 {
         return None;
     }
     let bytes = s.as_bytes();
     if bytes[4] != b'-' || bytes[7] != b'-' {
         return None;
     }
+    if !bytes[0..4].iter().all(u8::is_ascii_digit)
+        || !bytes[5..7].iter().all(u8::is_ascii_digit)
+        || !bytes[8..10].iter().all(u8::is_ascii_digit)
+    {
+        return None;
+    }
     let year: i64 = s[0..4].parse().ok()?;
     let month: u32 = s[5..7].parse().ok()?;
     let day: u32 = s[8..10].parse().ok()?;
-    if !(1..=12).contains(&month) || !(1..=31).contains(&day) {
+    let max_day = days_in_month(year, month)?;
+    if day == 0 || day > max_day {
         return None;
     }
     let (mut hour, mut minute, mut second, mut millis) = (0u64, 0u64, 0u64, 0u64);
@@ -155,14 +162,21 @@ pub fn parse_utc_iso8601_ms(input: &str) -> Option<u64> {
         if rest.len() < 8 || rest.as_bytes()[2] != b':' || rest.as_bytes()[5] != b':' {
             return None;
         }
+        let rb = rest.as_bytes();
+        if !rb[0..2].iter().all(u8::is_ascii_digit)
+            || !rb[3..5].iter().all(u8::is_ascii_digit)
+            || !rb[6..8].iter().all(u8::is_ascii_digit)
+        {
+            return None;
+        }
         hour = rest[0..2].parse().ok()?;
         minute = rest[3..5].parse().ok()?;
         second = rest[6..8].parse().ok()?;
         if hour > 23 || minute > 59 || second > 59 {
             return None;
         }
-        if let Some(frac) = rest.get(8..) {
-            let digits = frac.strip_prefix('.')?;
+        if rest.len() > 8 {
+            let digits = rest[8..].strip_prefix('.')?;
             if digits.is_empty() || !digits.bytes().all(|b| b.is_ascii_digit()) {
                 return None;
             }
@@ -178,6 +192,19 @@ pub fn parse_utc_iso8601_ms(input: &str) -> Option<u64> {
     Some(total_secs * 1_000 + millis)
 }
 
+fn is_leap_year(year: i64) -> bool {
+    (year % 4 == 0 && year % 100 != 0) || (year % 400 == 0)
+}
+
+fn days_in_month(year: i64, month: u32) -> Option<u32> {
+    match month {
+        1 | 3 | 5 | 7 | 8 | 10 | 12 => Some(31),
+        4 | 6 | 9 | 11 => Some(30),
+        2 => Some(if is_leap_year(year) { 29 } else { 28 }),
+        _ => None,
+    }
+}
+
 fn days_from_civil(y: i64, m: u32, d: u32) -> i64 {
     let adj_y = y - if m <= 2 { 1 } else { 0 };
     let era = if adj_y >= 0 { adj_y } else { adj_y - 399 } / 400;
@@ -186,4 +213,23 @@ fn days_from_civil(y: i64, m: u32, d: u32) -> i64 {
     let doy = (153 * mp + 2) / 5 + u64::from(d) - 1;
     let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
     era * 146_097 + (doe as i64) - 719_468
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn parse_utc_iso8601_validates_exact_calendar_days_and_leap_years() {
+        assert_eq!(parse_utc_iso8601_ms("2026-02-31"), None);
+        assert_eq!(parse_utc_iso8601_ms("2026-02-29"), None);
+        assert_eq!(parse_utc_iso8601_ms("2026-04-31T12:00:00Z"), None);
+        assert_eq!(parse_utc_iso8601_ms("2100-02-29"), None);
+        assert_eq!(parse_utc_iso8601_ms("2026-00-15"), None);
+        assert_eq!(parse_utc_iso8601_ms("2026-02-00"), None);
+        assert!(parse_utc_iso8601_ms("2026-02-28T23:59:59.999Z").is_some());
+        assert!(parse_utc_iso8601_ms("2024-02-29T00:00:00Z").is_some());
+        assert!(parse_utc_iso8601_ms("2000-02-29").is_some());
+        assert!(parse_utc_iso8601_ms("2400-02-29").is_some());
+    }
 }

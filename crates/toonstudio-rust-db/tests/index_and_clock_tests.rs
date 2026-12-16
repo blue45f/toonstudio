@@ -516,3 +516,142 @@ fn secondary_indexes_survive_wal_crash_recovery_without_checkpoint() {
 
     let _ = fs::remove_dir_all(db_path.parent().unwrap());
 }
+
+#[test]
+fn concurrent_pre_index_snapshot_sees_pre_update_rows_while_newer_txns_use_index() {
+    let mut db = no_bootstrap_mem();
+    db.execute_batch(
+        "CREATE TABLE docs (id INTEGER PRIMARY KEY, category TEXT NOT NULL, title TEXT NOT NULL);
+         INSERT INTO docs VALUES (1, 'sketch', 'first'), (2, 'color', 'second');",
+    )
+    .unwrap();
+
+    // 스냅샷 1: UPDATE 및 CREATE INDEX 커밋 이전에 시작된 동시 읽기 트랜잭션
+    let tx_before = db.begin().unwrap();
+
+    // 기존 행을 수정·삽입 후 커밋한 뒤 보조 인덱스를 생성
+    let tx_writer = db.begin().unwrap();
+    db.execute_in_txn(
+        tx_writer,
+        "UPDATE docs SET category = 'ink' WHERE id = 1",
+        &[],
+    )
+    .unwrap();
+    db.execute_in_txn(
+        tx_writer,
+        "INSERT INTO docs VALUES (3, 'sketch', 'third')",
+        &[],
+    )
+    .unwrap();
+    db.commit(tx_writer).unwrap();
+
+    db.execute("CREATE INDEX idx_docs_cat ON docs (category)", &[])
+        .unwrap();
+
+    // 스냅샷 2: CREATE INDEX 트랜잭션(tx_ddl2)이 아직 미커밋 상태일 때 시작된 트랜잭션
+    let tx_ddl2 = db.begin().unwrap();
+    let tx_mid = db.begin().unwrap();
+    db.execute_in_txn(
+        tx_ddl2,
+        "UPDATE docs SET title = 'second-v2' WHERE id = 2",
+        &[],
+    )
+    .unwrap();
+    db.execute_in_txn(tx_ddl2, "CREATE INDEX idx_docs_title ON docs (title)", &[])
+        .unwrap();
+    db.commit(tx_ddl2).unwrap();
+
+    // tx_before는 idx_docs_cat 생성 이전 스냅샷이므로 순차 스캔으로 폴백해 수정 전 행(id=1)을 온전히 봐야 한다.
+    let exp_before = db
+        .execute_in_txn(
+            tx_before,
+            "EXPLAIN SELECT id FROM docs WHERE category = 'sketch'",
+            &[],
+        )
+        .unwrap();
+    assert_eq!(exp_before.rows[0][2].as_str().unwrap(), "SCAN TABLE docs");
+
+    let rows_before = db
+        .execute_in_txn(
+            tx_before,
+            "SELECT id, title FROM docs WHERE category = 'sketch' ORDER BY id",
+            &[],
+        )
+        .unwrap();
+    assert_eq!(
+        rows_before.rows,
+        vec![vec![DbValue::Int64(1), DbValue::Text("first".into())]]
+    );
+    let ink_before = db
+        .execute_in_txn(tx_before, "SELECT id FROM docs WHERE category = 'ink'", &[])
+        .unwrap();
+    assert!(ink_before.rows.is_empty());
+    db.commit(tx_before).unwrap();
+
+    // tx_mid 역시 tx_ddl2 커밋 전에 시작했으므로 idx_docs_title을 타지 않고 'second' 행을 그대로 조회해야 한다.
+    let exp_mid = db
+        .execute_in_txn(
+            tx_mid,
+            "EXPLAIN SELECT id FROM docs WHERE title = 'second'",
+            &[],
+        )
+        .unwrap();
+    assert_eq!(exp_mid.rows[0][2].as_str().unwrap(), "SCAN TABLE docs");
+    let rows_mid = db
+        .execute_in_txn(
+            tx_mid,
+            "SELECT id, category FROM docs WHERE title = 'second'",
+            &[],
+        )
+        .unwrap();
+    assert_eq!(
+        rows_mid.rows,
+        vec![vec![DbValue::Int64(2), DbValue::Text("color".into())]]
+    );
+    let new_title_mid = db
+        .execute_in_txn(tx_mid, "SELECT id FROM docs WHERE title = 'second-v2'", &[])
+        .unwrap();
+    assert!(new_title_mid.rows.is_empty());
+    db.commit(tx_mid).unwrap();
+
+    // 신규 트랜잭션은 커밋 완료된 두 인덱스를 정상 사용해 최신 행을 조회한다.
+    let exp_new_cat = db
+        .execute("EXPLAIN SELECT id FROM docs WHERE category = 'ink'", &[])
+        .unwrap();
+    assert!(exp_new_cat.rows[0][2]
+        .as_str()
+        .unwrap()
+        .contains("SEARCH TABLE docs USING INDEX idx_docs_cat"));
+    assert_eq!(
+        db.execute("SELECT id, title FROM docs WHERE category = 'ink'", &[],)
+            .unwrap()
+            .rows,
+        vec![vec![DbValue::Int64(1), DbValue::Text("first".into())]]
+    );
+    assert_eq!(
+        db.execute(
+            "SELECT id FROM docs WHERE category = 'sketch' ORDER BY id",
+            &[],
+        )
+        .unwrap()
+        .rows,
+        vec![vec![DbValue::Int64(3)]]
+    );
+
+    let exp_new_title = db
+        .execute("EXPLAIN SELECT id FROM docs WHERE title = 'second-v2'", &[])
+        .unwrap();
+    assert!(exp_new_title.rows[0][2]
+        .as_str()
+        .unwrap()
+        .contains("SEARCH TABLE docs USING INDEX idx_docs_title"));
+    assert_eq!(
+        db.execute(
+            "SELECT id, category FROM docs WHERE title = 'second-v2'",
+            &[],
+        )
+        .unwrap()
+        .rows,
+        vec![vec![DbValue::Int64(2), DbValue::Text("color".into())]]
+    );
+}

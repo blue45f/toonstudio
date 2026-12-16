@@ -161,7 +161,7 @@ fn forward_upstream_capabilities(
     }
     let res = outbound.execute(&OutboundRequest {
         method: "GET".into(),
-        url: format!("{upstream}/api/health/capabilities"),
+        url: format!("{}/api/health/capabilities", upstream.trim_end_matches('/')),
         headers,
         body: None,
         timeout_ms: 2_000,
@@ -213,7 +213,7 @@ fn probe_upstream_ready(
     }
     let res = outbound.execute(&OutboundRequest {
         method: "GET".into(),
-        url: format!("{upstream}/api/health/ready"),
+        url: format!("{}/api/health/ready", upstream.trim_end_matches('/')),
         headers,
         body: None,
         timeout_ms: 2_000,

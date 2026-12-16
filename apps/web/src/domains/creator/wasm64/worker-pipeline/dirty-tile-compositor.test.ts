@@ -6,6 +6,7 @@ import {
   compositeDirtyTilesIntegerCpu,
   createDirtyTileCompositor,
   integerSourceOverPixel,
+  normalizeDisjointDirtyTiles,
 } from "./dirty-tile-compositor";
 import { ShaderPipelineOpfsCache, clearShaderRecipeMemoryFallbackForTests } from "./shader-pipeline-opfs-cache";
 
@@ -195,5 +196,99 @@ describe("dirty-tile-compositor", () => {
     expect(clock.recordFrameDuration(4.2)).toBe(true);
     expect(clock.recordFrameDuration(12.5)).toBe(false);
     expect(clock.telemetry().overrunCount).toBe(1);
+  });
+
+  it("decomposes overlapping dirtyTiles into strictly disjoint rects for WebGPU and CPU single-pass blending", async () => {
+    const overlapping = [
+      { x: 0, y: 0, width: 4, height: 4 },
+      { x: 2, y: 2, width: 4, height: 4 },
+      { x: 0, y: 0, width: 4, height: 4 },
+    ];
+    const disjoint = normalizeDisjointDirtyTiles(overlapping, 8, 8);
+    // Verify pairwise disjointness and exact union pixel count (16 + 16 - 4 = 28).
+    let totalPixels = 0;
+    for (let i = 0; i < disjoint.length; i += 1) {
+      const a = disjoint[i]!;
+      expect(a.width).toBeGreaterThan(0);
+      expect(a.height).toBeGreaterThan(0);
+      totalPixels += a.width * a.height;
+      for (let j = i + 1; j < disjoint.length; j += 1) {
+        const b = disjoint[j]!;
+        const xOverlap = Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x);
+        const yOverlap = Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y);
+        expect(xOverlap <= 0 || yOverlap <= 0).toBe(true);
+      }
+    }
+    expect(totalPixels).toBe(28);
+
+    // CPU single-pass blending produces exact single blend inside overlap region (2,2).
+    const dst = new Uint8Array(8 * 8 * 4);
+    const src = new Uint8Array(8 * 8 * 4);
+    for (let i = 0; i < 64; i += 1) {
+      dst.set([100, 120, 140, 255], i * 4);
+      src.set([200, 60, 20, 128], i * 4);
+    }
+    const touched = compositeDirtyTilesIntegerCpu({
+      dstRgba: dst,
+      srcRgba: src,
+      width: 8,
+      height: 8,
+      dirtyTiles: overlapping,
+      opacityU8: 255,
+    });
+    expect(touched).toBe(28);
+    const [er, eg, eb, ea] = integerSourceOverPixel(100, 120, 140, 255, 200, 60, 20, 128, 255);
+    const overlapOff = (2 * 8 + 2) * 4;
+    expect([dst[overlapOff], dst[overlapOff + 1], dst[overlapOff + 2], dst[overlapOff + 3]]).toEqual([er, eg, eb, ea]);
+
+    // WebGPU backend uploads disjoint tile descriptors and dispatches exact Z = disjoint.length workgroups.
+    let dispatchedZ = 0;
+    let uploadedTileU32: Uint32Array | null = null;
+    const mappedBytes = new Uint8Array(8 * 8 * 4);
+    const mockDevice = {
+      lost: new Promise(() => undefined),
+      createShaderModule: vi.fn(() => ({})),
+      createComputePipeline: vi.fn(() => ({ getBindGroupLayout: () => ({}) })),
+      createBuffer: vi.fn(() => ({
+        destroy: vi.fn(),
+        mapAsync: vi.fn(async () => undefined),
+        getMappedRange: () => mappedBytes.buffer,
+        unmap: vi.fn(),
+      })),
+      createBindGroup: vi.fn(() => ({})),
+      createCommandEncoder: vi.fn(() => ({
+        beginComputePass: () => ({
+          setPipeline: vi.fn(),
+          setBindGroup: vi.fn(),
+          dispatchWorkgroups: (_x: number, _y: number, z: number) => {
+            dispatchedZ = z;
+          },
+          end: vi.fn(),
+        }),
+        copyBufferToBuffer: vi.fn(),
+        finish: vi.fn(() => ({})),
+      })),
+      queue: {
+        writeBuffer: vi.fn((_buf: unknown, _off: number, data: ArrayBufferView) => {
+          if (data instanceof Uint32Array && data.length === disjoint.length * 4) {
+            uploadedTileU32 = new Uint32Array(data);
+          }
+        }),
+        submit: vi.fn(),
+      },
+    } as unknown as GPUDevice;
+
+    const gpuBackend = await createDirtyTileCompositor({ preference: "webgpu", gpuDevice: mockDevice });
+    const gpuTouched = await gpuBackend.compositeDirtyTiles({
+      dstRgba: new Uint8Array(8 * 8 * 4),
+      srcRgba: new Uint8Array(8 * 8 * 4),
+      width: 8,
+      height: 8,
+      dirtyTiles: overlapping,
+      opacityU8: 255,
+    });
+    expect(gpuTouched).toBe(28);
+    expect(dispatchedZ).toBe(disjoint.length);
+    expect(uploadedTileU32).not.toBeNull();
   });
 });

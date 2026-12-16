@@ -344,13 +344,23 @@ function AdminTrafficContent({ uid }: { uid: string }) {
   >({});
   const [cooldownNowMs, setCooldownNowMs] = useState(() => Date.now());
   const dataRef = useRef<TrafficOverview | null>(null);
+  const mountedRef = useRef(true);
   const overviewSequence = useRef(0);
+  const foregroundSequence = useRef(0);
   const pulseSequence = useRef(0);
   const emptyRefreshRequestedAt = useRef(0);
+  const lastOverviewResult = useRef<{ days: TrafficRangeDays; ok: boolean } | null>(null);
   const cooldownUntil = cooldownUntilByDays[days] ?? 0;
   const cooldownRemainingSec = cooldownUntil > cooldownNowMs
     ? Math.ceil((cooldownUntil - cooldownNowMs) / 1_000)
     : 0;
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
   useEffect(() => {
     if (cooldownUntil <= Date.now()) return;
@@ -375,10 +385,18 @@ function AdminTrafficContent({ uid }: { uid: string }) {
       const background = options.background ?? false;
       const forceRefresh = options.forceRefresh ?? false;
       const sequence = ++overviewSequence.current;
+      const fgSequence = background ? null : ++foregroundSequence.current;
+      const clearForegroundRefreshing = () => {
+        if (fgSequence !== null && fgSequence === foregroundSequence.current) {
+          setRefreshing(false);
+        }
+      };
       if (!background) {
         setRefreshing(true);
         setOverviewError(null);
+        signal.addEventListener("abort", clearForegroundRefreshing, { once: true });
       }
+      lastOverviewResult.current = { days, ok: false };
       try {
         const path = forceRefresh
           ? `/traffic?days=${days}&refresh=1`
@@ -387,16 +405,19 @@ function AdminTrafficContent({ uid }: { uid: string }) {
         if (signal.aborted || sequence !== overviewSequence.current) return;
         publishData(next);
         setOverviewError(null);
+        lastOverviewResult.current = { days, ok: true };
       } catch (caught) {
         if (signal.aborted || sequence !== overviewSequence.current) return;
+        lastOverviewResult.current = { days, ok: false };
         setOverviewError(
           caught instanceof Error
             ? caught.message
             : t("admin.traffic.loadError"),
         );
       } finally {
-        if (!signal.aborted && sequence === overviewSequence.current && !background) {
-          setRefreshing(false);
+        if (!background) {
+          signal.removeEventListener("abort", clearForegroundRefreshing);
+          clearForegroundRefreshing();
         }
       }
     },
@@ -457,17 +478,27 @@ function AdminTrafficContent({ uid }: { uid: string }) {
     await Promise.allSettled([loadOverview(), loadPulse()]);
   }, [loadOverview, loadPulse]);
 
+  const didManualOverviewSucceed = useCallback(
+    (targetDays: TrafficRangeDays) =>
+      lastOverviewResult.current?.days === targetDays && lastOverviewResult.current.ok,
+    [],
+  );
+
   const refreshAll = useCallback(async () => {
+    const targetDays = days;
     const clickedAt = Date.now();
-    const activeUntil = cooldownUntilByDays[days] ?? 0;
+    const activeUntil = cooldownUntilByDays[targetDays] ?? 0;
     if (clickedAt < activeUntil) return;
-    setCooldownNowMs(clickedAt);
+    lastOverviewResult.current = null;
+    await Promise.allSettled([loadOverview({ forceRefresh: true }), loadPulse()]);
+    if (!mountedRef.current || !didManualOverviewSucceed(targetDays)) return;
+    const completedAt = Date.now();
+    setCooldownNowMs(completedAt);
     setCooldownUntilByDays((prev) => ({
       ...prev,
-      [days]: clickedAt + TRAFFIC_MANUAL_REFRESH_COOLDOWN_MS,
+      [targetDays]: completedAt + TRAFFIC_MANUAL_REFRESH_COOLDOWN_MS,
     }));
-    await Promise.allSettled([loadOverview({ forceRefresh: true }), loadPulse()]);
-  }, [cooldownUntilByDays, days, loadOverview, loadPulse]);
+  }, [cooldownUntilByDays, days, didManualOverviewSucceed, loadOverview, loadPulse]);
 
   const error = overviewError ?? pulseError;
   if (!data && !error) return <AdminSpinner />;

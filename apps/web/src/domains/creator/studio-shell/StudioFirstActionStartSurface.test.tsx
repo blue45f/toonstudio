@@ -5,7 +5,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createStudioProject, readStudioProjectLibrary } from "../project/project-library-store";
 import { StudioFirstActionStartSurface } from "./StudioFirstActionStartSurface";
-import { resetFirstActionRequestCacheForTests } from "./studio-first-action-port";
+import {
+  getInflightFirstActionCountForTests,
+  resetFirstActionRequestCacheForTests,
+} from "./studio-first-action-port";
 
 describe("StudioFirstActionStartSurface (첫 3초 시작 표면)", () => {
   beforeEach(() => {
@@ -95,5 +98,33 @@ describe("StudioFirstActionStartSurface (첫 3초 시작 표면)", () => {
     expect(screen.getByRole("alert").textContent).toContain("기존 작업은 안전");
     spy.mockRestore();
     expect(readStudioProjectLibrary(window.localStorage).projects).toContainEqual(existing);
+  });
+
+  it("언마운트 후 다시 시작 화면으로 돌아와도 이전 요청 캐시에 막히지 않고 새 작품을 생성한다", () => {
+    const firstNav = vi.fn();
+    const firstView = render(
+      <MemoryRouter>
+        <StudioFirstActionStartSurface locale="ko" recent={{ status: "empty" }} onNavigateHref={firstNav} />
+      </MemoryRouter>,
+    );
+    fireEvent.click(document.querySelector('[data-studio-starter-format="webtoon"]')!);
+    expect(firstNav).toHaveBeenCalledTimes(1);
+    const firstHref = firstNav.mock.calls[0]![0] as string;
+    firstView.unmount();
+
+    // Unmount immediately settles the in-flight cache entry instead of leaking or colliding across mounts.
+    expect(getInflightFirstActionCountForTests()).toBe(0);
+
+    const secondNav = vi.fn();
+    render(
+      <MemoryRouter>
+        <StudioFirstActionStartSurface locale="ko" recent={{ status: "empty" }} onNavigateHref={secondNav} />
+      </MemoryRouter>,
+    );
+    fireEvent.click(document.querySelector('[data-studio-starter-format="webtoon"]')!);
+    expect(secondNav).toHaveBeenCalledTimes(1);
+    const secondHref = secondNav.mock.calls[0]![0] as string;
+    expect(secondHref).not.toBe(firstHref);
+    expect(readStudioProjectLibrary(window.localStorage).projects).toHaveLength(2);
   });
 });

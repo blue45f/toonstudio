@@ -1,15 +1,12 @@
-import { existsSync } from "node:fs";
-import { resolve } from "node:path";
-
 import { defineConfig } from "@playwright/test";
+
+import { shouldUsePreviewBundle } from "./preview-bundle";
 
 const origin = process.env.STUDIO_USABILITY_BASE_URL ?? "http://127.0.0.1:5309";
 if (!["127.0.0.1", "localhost", "[::1]"].includes(new URL(origin).hostname)) {
   throw new Error("사용성 회귀 검증은 로컬 미리보기 주소에서만 실행합니다.");
 }
-const hasDistBundle =
-  existsSync(resolve(__dirname, "../../dist/index.html"))
-  && process.env.TOONSTUDIO_E2E_PREVIEW !== "0";
+const hasDistBundle = shouldUsePreviewBundle();
 
 export default defineConfig({
   testDir: "../../e2e",

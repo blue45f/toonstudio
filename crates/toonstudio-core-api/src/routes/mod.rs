@@ -30,6 +30,7 @@ pub mod operation_policy;
 pub mod research;
 pub mod research_provider;
 pub mod strangler_proxy;
+mod strangler_proxy_upstream;
 pub mod studio_ai;
 pub mod studio_music;
 pub mod studio_projects;
@@ -65,6 +66,7 @@ pub struct CoreState {
     pub ai: StudioAiRuntime,
     pub realtime_plane: Option<RealtimeDataPlaneState>,
     pub outbound: Arc<dyn OutboundHttpClient>,
+    pub trusted_upstream_outbound: Arc<dyn OutboundHttpClient>,
     pub learning: Arc<learning::LearningState>,
     pub research: Arc<research::ResearchState>,
     pub creator_resources: Arc<creator_resources::ResourceEngineState>,
@@ -111,7 +113,8 @@ impl CoreState {
         };
         let realtime_plane =
             RealtimeDataPlaneState::new(config.auth_session_secret.clone(), 128).ok();
-        let outbound = Arc::new(SystemOutboundHttpClient::with_trusted_origins(
+        let outbound = Arc::new(SystemOutboundHttpClient::new());
+        let trusted_upstream_outbound = Arc::new(SystemOutboundHttpClient::with_trusted_origins(
             config.legacy_api_upstream_url.as_deref(),
         ));
         Ok(Self {
@@ -122,6 +125,7 @@ impl CoreState {
             ai: StudioAiRuntime::from_env(),
             realtime_plane,
             outbound,
+            trusted_upstream_outbound,
             learning: Arc::new(learning::LearningState::new()),
             research: Arc::new(research::ResearchState::new()),
             creator_resources: Arc::new(creator_resources::ResourceEngineState::new()),
@@ -142,6 +146,11 @@ impl CoreState {
 
     pub fn with_outbound(mut self, outbound: Arc<dyn OutboundHttpClient>) -> Self {
         self.outbound = outbound;
+        self
+    }
+
+    pub fn with_trusted_upstream_outbound(mut self, outbound: Arc<dyn OutboundHttpClient>) -> Self {
+        self.trusted_upstream_outbound = outbound;
         self
     }
 
@@ -242,7 +251,7 @@ fn resolve_live_auth_ctx<'a>(
         req,
         candidate,
         &state.config,
-        state.outbound.as_ref(),
+        state.trusted_upstream_outbound.as_ref(),
         &ctx.request_id,
     ) {
         return ctx;
@@ -271,7 +280,7 @@ fn route_request(
         pg_read,
         &state.rust_db_backend,
         rust_db_auth,
-        outbound,
+        state.trusted_upstream_outbound.as_ref(),
     )? {
         return Ok(res);
     }

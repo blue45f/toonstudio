@@ -1,13 +1,10 @@
-import { existsSync } from "node:fs";
-import { resolve } from "node:path";
-
 import { defineConfig } from "@playwright/test";
+
+import { shouldUsePreviewBundle } from "./preview-bundle";
 
 const external = process.env.STUDIO_3D_GENRE_URL;
 const port = 5_261;
-const hasDistBundle =
-  existsSync(resolve(__dirname, "../../dist/index.html"))
-  && process.env.TOONSTUDIO_E2E_PREVIEW !== "0";
+const hasDistBundle = shouldUsePreviewBundle();
 const executablePath = process.env.PLAYWRIGHT_EXECUTABLE_PATH;
 const channel = process.env.PLAYWRIGHT_CHANNEL ?? "chrome";
 const SOFTWARE_GPU_ARGS = [
@@ -57,7 +54,7 @@ export default defineConfig({
           : `pnpm exec vite --config apps/web/vite.config.ts --host 127.0.0.1 --port ${port} --strictPort`,
         cwd: "../..",
         url: `http://127.0.0.1:${port}/studio/3d/dcc/model`,
-        reuseExistingServer: !process.env.CI,
+        reuseExistingServer: false,
         timeout: 180_000,
       },
 });

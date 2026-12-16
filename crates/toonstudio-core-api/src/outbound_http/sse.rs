@@ -351,7 +351,7 @@ impl OutboundSseStream {
         let Some(conn) = self.conn.take() else {
             return;
         };
-        if clean_reusable && !self.peer_close && conn.read_buf.is_empty() {
+        if clean_reusable && self.status != 101 && !self.peer_close && conn.read_buf.is_empty() {
             if let (Some(pool), Some(key)) = (self.pool.take(), self.pool_key.take()) {
                 pool.put(key, conn);
                 return;

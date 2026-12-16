@@ -25,26 +25,31 @@ const REMEDIATION_BY_TARGET = {
   ].join(" "),
 };
 
-export function requiredCloudDeploymentInputs(target, env) {
-  const groups = GROUPS[target];
-  if (!groups) throw new Error(`알 수 없는 대상: ${target}`);
+export function requiredCloudDeploymentInputs(target, env = {}) {
+  const baseGroups = GROUPS[target];
+  if (!baseGroups) throw new Error(`알 수 없는 대상: ${target}`);
+  const groups = [...baseGroups];
+  if (target === "onpod") {
+    const syncFlag = String(env.SYNC_API_ENV ?? env.ONPOD_SYNC_API_ENV ?? "").trim().toLowerCase();
+    if (syncFlag !== "true" && syncFlag !== "false") {
+      throw new Error("onpod 확인 시 환경 동기화 여부(SYNC_API_ENV)는 'true' 또는 'false'여야 합니다.");
+    }
+    if (syncFlag === "true") {
+      groups.push(["HAS_ONPOD_API_ENV_JSON", "ONPOD_API_ENV_JSON"]);
+    }
+  }
   const missing = [];
   for (const names of groups) {
     const hasNonSecretFlag = names.some((name) => name.startsWith("HAS_"));
     const present = names.some((name) => {
       const value = env[name];
       if (!value) return false;
-      return name.startsWith("HAS_") ? value === "true" : true;
+      return name.startsWith("HAS_") ? value === "true" : String(value).trim().length > 0;
     });
     if (!present) missing.push(names.find((name) => !name.startsWith("HAS_")) || names[0]);
     else if (hasNonSecretFlag && env[names[0]] === "false") {
       missing.push(names[1] || names[0]);
     }
-  }
-  if (target === "onpod") {
-    const syncFlag = String(env.SYNC_API_ENV ?? "").trim().toLowerCase();
-    if (!syncFlag) throw new Error("onpod 확인 시 환경 동기화 여부(SYNC_API_ENV)가 필요합니다.");
-    if (syncFlag === "true" && !env.ONPOD_API_ENV_JSON) missing.push("ONPOD_API_ENV_JSON");
   }
   return missing;
 }
@@ -90,6 +95,12 @@ function scrubToken(text, token) {
   return token ? safe.split(token).join("[REDACTED]") : safe;
 }
 
+/**
+ * Cloudflare R2 버킷 접근 사전 검증.
+ * 비파괴 Read 프로브(`GET .../objects?per_page=1`)로 토큰 유효성과 읽기 권한을 빠르게 확인하며,
+ * 실제 에셋 업로드(`sync:cloudflare-r2-assets`)에는 쓰기 권한(`Workers R2 Storage:Edit`)이 필요합니다.
+ * Read 전용 토큰은 이 사전 검증을 통과하더라도 업로드 단계에서 403이 발생할 수 있습니다.
+ */
 export async function verifyCloudflareR2BucketPermission({
   accountId = "",
   apiToken = "",
@@ -135,17 +146,17 @@ export async function verifyCloudflareR2BucketPermission({
       apiMsg ? scrubToken(apiMsg, cleanToken) : "",
     ].filter(Boolean).join(", ");
     const error = new Error(
-      `Cloudflare R2(${bucket}) 버킷 접근 권한 검증 실패 (${detail}).`,
+      `Cloudflare R2(${bucket}) 버킷 읽기 사전 검증 실패 (${detail}).`,
     );
     error.step = "verify-cloudflare-r2-precheck";
     error.httpStatus = response.status;
     error.remediation = response.status === 403 || response.status === 401
-      ? `CLOUDFLARE_API_TOKEN에 \`Workers R2 Storage:Edit\`(버킷 \`${bucket}\`) 권한이 누락되었거나 토큰이 만료되었습니다. ${REMEDIATION_BY_TARGET.cloudflare}`
-      : `Cloudflare R2 버킷(\`${bucket}\`) 존재 여부 및 토큰 권한을 확인하세요.`;
+      ? `이 사전 검증은 비파괴 R2 Read 프로브(\`GET objects\`)를 수행하며, 실제 에셋 업로드에는 \`Workers R2 Storage:Edit\`(Write, 버킷 \`${bucket}\`) 권한이 필요합니다. Read 권한조차 거부되었거나 토큰이 만료되었으니 \`Workers R2 Storage:Edit\` 범위로 갱신하세요. ${REMEDIATION_BY_TARGET.cloudflare}`
+      : `Cloudflare R2 버킷(\`${bucket}\`) 존재 여부 및 토큰 권한(읽기 프로브 + 업로드용 \`Workers R2 Storage:Edit\`)을 확인하세요.`;
     throw error;
   }
 
-  return { ok: true, status: response.status, bucket };
+  return { ok: true, status: response.status, bucket, probeScope: "read" };
 }
 
 function parseArgs(argv) {

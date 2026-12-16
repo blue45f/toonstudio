@@ -24,7 +24,14 @@ export function handleEdgePolicyOrAnalyticsPrefetch(
     }
     const slug = requestUrl.pathname.slice(prefix.length);
     if (!isPolicySlug(slug) || slug.includes("/")) {
-      return jsonError(404, "policy_not_found");
+      const missing = jsonError(404, "policy_not_found");
+      return method === "HEAD"
+        ? new Response(null, {
+            status: missing.status,
+            statusText: missing.statusText,
+            headers: missing.headers,
+          })
+        : missing;
     }
     const body = JSON.stringify(getStaticPolicyDocument(slug));
     return withSecurityHeaders(new Response(method === "HEAD" ? null : body, {

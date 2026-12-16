@@ -28,9 +28,15 @@ let memRev = 0;
 export function registerAuthSessionBridge(handlers: AuthSessionBridgeHandlers): () => void {
   detach?.();
   impl = handlers;
-  const u1 = handlers.subscribeSessionListeners((s) => sessionSubs.forEach((fn) => fn(s)));
-  const u2 = handlers.subscribeSessionSyncRequests((r) => syncSubs.forEach((fn) => fn(r)));
-  return (detach = () => {
+  let notifiedDuringRegistration = false;
+  const u1 = handlers.subscribeSessionListeners((s) => {
+    notifiedDuringRegistration = true;
+    for (const fn of Array.from(sessionSubs)) fn(s);
+  });
+  const u2 = handlers.subscribeSessionSyncRequests((r) => {
+    for (const fn of Array.from(syncSubs)) fn(r);
+  });
+  const cleanup = (detach = () => {
     u1();
     u2();
     if (impl === handlers) {
@@ -38,6 +44,16 @@ export function registerAuthSessionBridge(handlers: AuthSessionBridgeHandlers): 
       detach = null;
     }
   });
+  if (!notifiedDuringRegistration && sessionSubs.size > 0) {
+    const snapshot = handlers.getAuthSession();
+    if (!notifiedDuringRegistration && impl === handlers) {
+      for (const fn of Array.from(sessionSubs)) {
+        if (impl !== handlers) break;
+        if (sessionSubs.has(fn)) fn(snapshot);
+      }
+    }
+  }
+  return cleanup;
 }
 
 export const getAuthSession = (): AuthBridgeSession => (impl ? impl.getAuthSession() : memSession);

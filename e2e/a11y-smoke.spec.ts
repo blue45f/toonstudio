@@ -6,6 +6,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 const DESKTOP_A11Y_ROUTES = [
   "/",
+  "/about",
   "/discover",
   "/community",
   "/market",

@@ -5,8 +5,30 @@
 
 import { decodeCrdtBinaryFrame, encodeCrdtBinaryFrame, type CrdtBinaryFrameInput, type DecodedCrdtBinaryFrame } from "./codec-worker-processor";
 import { runVerifiedInference, type InferenceExecutionResult } from "./inference-worker-processor";
-import { PaintWorkerSession, type BrushStampParams, type FloodFillParams } from "./paint-worker-processor";
-import { createCommandRingTransport, type CommandRingTransport } from "./sab-command-ring";
+import {
+  PaintWorkerSession,
+  scanlineFloodFillRgba,
+  stampBrushDabRgba,
+  type BrushStampParams,
+  type FloodFillParams,
+} from "./paint-worker-processor";
+import {
+  SabRingFlag,
+  SabRingOp,
+  SabRingStatus,
+  createCommandRingTransport,
+  packStrokeSample,
+  type CommandRingTransport,
+  type SabRingStatusCode,
+  type StrokeSampleRecord,
+} from "./sab-command-ring";
+
+export const STUDIO_OFFSCREEN_STROKE_EVENT = "studio:offscreen-stroke-sample" as const;
+
+export function dispatchStudioOffscreenStrokeSample(sample: StrokeSampleRecord): void {
+  if (typeof window === "undefined" || typeof CustomEvent !== "function") return;
+  window.dispatchEvent(new CustomEvent<StrokeSampleRecord>(STUDIO_OFFSCREEN_STROKE_EVENT, { detail: sample }));
+}
 
 export interface WorkerPortLike {
   postMessage(message: unknown, transfer?: Transferable[]): void;
@@ -55,8 +77,10 @@ export class WorkerEngineClient {
   private readonly factories: WorkerFactories;
   private readonly pending = new Map<number, PendingRequest>();
   private readonly fallbackPaint = new PaintWorkerSession();
+  private attachedCanvas: HTMLCanvasElement | null = null;
   private epoch = 1;
   private nextRequestId = 1;
+  private paintSequence = 0;
   private disposed = false;
 
   public constructor(factories: WorkerFactories = {}) {
@@ -158,13 +182,47 @@ export class WorkerEngineClient {
     });
   }
 
+  private clampDimension(value: number): number {
+    return Math.max(1, Math.min(8192, Math.floor(Number.isFinite(value) ? value : 1)));
+  }
+
+  public surfaceDimensions(): { readonly width: number; readonly height: number } {
+    return { width: this.fallbackPaint.width, height: this.fallbackPaint.height };
+  }
+
+  public presentFallback2d(): boolean {
+    const canvas = this.attachedCanvas;
+    if (!canvas || transferredCanvases.has(canvas)) return false;
+    if (typeof canvas.getContext !== "function") return false;
+    const ctx = canvas.getContext("2d");
+    if (!ctx || typeof ImageData !== "function") return false;
+    if (canvas.width !== this.fallbackPaint.width) canvas.width = this.fallbackPaint.width;
+    if (canvas.height !== this.fallbackPaint.height) canvas.height = this.fallbackPaint.height;
+    const clamped = new Uint8ClampedArray(
+      this.fallbackPaint.surfaceRgba.buffer,
+      this.fallbackPaint.surfaceRgba.byteOffset,
+      this.fallbackPaint.surfaceRgba.byteLength,
+    );
+    const imgData = new ImageData(
+      clamped as unknown as Uint8ClampedArray<ArrayBuffer>,
+      this.fallbackPaint.width,
+      this.fallbackPaint.height,
+    );
+    ctx.putImageData(imgData, 0, 0);
+    return true;
+  }
+
   public async attachPaintRasterSurface(
     canvas: HTMLCanvasElement,
     width: number,
     height: number,
   ): Promise<{ readonly offscreenTransferred: boolean; readonly backend: string }> {
-    const safeW = Math.max(1, Math.floor(width));
-    const safeH = Math.max(1, Math.floor(height));
+    const safeW = this.clampDimension(width);
+    const safeH = this.clampDimension(height);
+    this.attachedCanvas = canvas;
+    this.fallbackPaint.width = safeW;
+    this.fallbackPaint.height = safeH;
+    this.fallbackPaint.surfaceRgba = new Uint8Array(safeW * safeH * 4);
     const worker = this.ensurePaintWorker();
     const canTransfer = typeof canvas.transferControlToOffscreen === "function" && !transferredCanvases.has(canvas);
 
@@ -187,9 +245,6 @@ export class WorkerEngineClient {
       return { offscreenTransferred: true, backend: String(res.backend ?? "webgpu") };
     }
 
-    this.fallbackPaint.width = safeW;
-    this.fallbackPaint.height = safeH;
-    this.fallbackPaint.surfaceRgba = new Uint8Array(safeW * safeH * 4);
     if (worker) {
       const res = await this.dispatchRequest(worker, {
         type: "init-surface",
@@ -199,14 +254,72 @@ export class WorkerEngineClient {
       });
       return { offscreenTransferred: false, backend: String(res.backend ?? "wasm-cpu") };
     }
+    this.presentFallback2d();
     return { offscreenTransferred: false, backend: "wasm-cpu" };
+  }
+
+  public async resizeSurface(
+    width: number,
+    height: number,
+  ): Promise<{ readonly width: number; readonly height: number; readonly backend: string }> {
+    if (this.disposed) return Promise.reject(new Error("WorkerEngineClient disposed"));
+    const safeW = this.clampDimension(width);
+    const safeH = this.clampDimension(height);
+    this.fallbackPaint.width = safeW;
+    this.fallbackPaint.height = safeH;
+    this.fallbackPaint.surfaceRgba = new Uint8Array(safeW * safeH * 4);
+
+    if (this.paintWorker) {
+      const res = await this.dispatchRequest(this.paintWorker, {
+        type: "init-surface",
+        width: safeW,
+        height: safeH,
+        sabBuffer: this.ring.buffer ?? undefined,
+      });
+      return { width: safeW, height: safeH, backend: String(res.backend ?? "webgpu") };
+    }
+    this.presentFallback2d();
+    return { width: safeW, height: safeH, backend: "wasm-cpu" };
+  }
+
+  public enqueueStroke(
+    sample: StrokeSampleRecord,
+    options: { readonly urgent?: boolean } = {},
+  ): SabRingStatusCode {
+    if (this.disposed) return SabRingStatus.Closed;
+    const bodyBytes = packStrokeSample(sample);
+    const flags = (sample.strokePhase === 3 ? SabRingFlag.HoverOnly : SabRingFlag.None)
+      | (options.urgent ? SabRingFlag.Urgent : SabRingFlag.None);
+    const status = this.ring.pushCommand({
+      op: SabRingOp.StrokeDab,
+      flags,
+      epoch: this.epoch,
+      sequence: (this.paintSequence += 1),
+      bodyBytes,
+    });
+    if (status === SabRingStatus.Ok) {
+      if (this.paintWorker) {
+        this.requestDrainSab();
+      } else {
+        const radius = Math.max(1, Math.min(64, (sample.pressure || 0.4) * 18));
+        stampBrushDabRgba(this.fallbackPaint.surfaceRgba, this.fallbackPaint.width, this.fallbackPaint.height, {
+          cx: sample.x,
+          cy: sample.y,
+          radiusPx: radius,
+          colorRgba: sample.colorRgba || 0xff1e293b,
+          hardness: 0.85,
+        });
+        this.presentFallback2d();
+      }
+    }
+    return status;
   }
 
   public async stampBrushDab(params: BrushStampParams): Promise<void> {
     const worker = this.ensurePaintWorker();
     if (!worker) {
-      const { stampBrushDabRgba } = await import("./paint-worker-processor");
       stampBrushDabRgba(this.fallbackPaint.surfaceRgba, this.fallbackPaint.width, this.fallbackPaint.height, params);
+      this.presentFallback2d();
       return;
     }
     await this.dispatchRequest(worker, { type: "stamp", params });
@@ -215,8 +328,8 @@ export class WorkerEngineClient {
   public async floodFill(params: FloodFillParams): Promise<{ readonly filledPixels: number }> {
     const worker = this.ensurePaintWorker();
     if (!worker) {
-      const { scanlineFloodFillRgba } = await import("./paint-worker-processor");
       const res = scanlineFloodFillRgba(this.fallbackPaint.surfaceRgba, this.fallbackPaint.width, this.fallbackPaint.height, params);
+      this.presentFallback2d();
       return { filledPixels: res.filledPixels };
     }
     const res = await this.dispatchRequest(worker, { type: "flood-fill", params });
@@ -275,6 +388,7 @@ export class WorkerEngineClient {
     this.paintWorker = null;
     this.codecWorker = null;
     this.inferenceWorker = null;
+    this.attachedCanvas = null;
     this.ring.close();
   }
 }

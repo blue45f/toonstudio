@@ -1,13 +1,10 @@
-import { existsSync } from "node:fs";
-import { resolve } from "node:path";
-
 import { defineConfig } from "@playwright/test";
+
+import { shouldUsePreviewBundle } from "./preview-bundle";
 
 const baseURL = "http://127.0.0.1:5388";
 const channel = process.env.PLAYWRIGHT_CHANNEL ?? "chrome";
-const hasDistBundle =
-  existsSync(resolve(__dirname, "../../dist/index.html"))
-  && process.env.TOONSTUDIO_E2E_PREVIEW !== "0";
+const hasDistBundle = shouldUsePreviewBundle();
 
 export default defineConfig({
   testDir: "../../e2e",

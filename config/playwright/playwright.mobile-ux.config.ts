@@ -1,11 +1,8 @@
-import { existsSync } from "node:fs";
-import { resolve } from "node:path";
-
 import { defineConfig } from "@playwright/test";
 
-const hasDistBundle =
-  existsSync(resolve(__dirname, "../../dist/index.html"))
-  && process.env.TOONSTUDIO_E2E_PREVIEW !== "0";
+import { shouldUsePreviewBundle } from "./preview-bundle";
+
+const hasDistBundle = shouldUsePreviewBundle();
 
 /** 메뉴 분리의 실제 브라우저 동선과 모바일·PC 접근성을 같은 앱에서 검사한다. */
 export default defineConfig({
@@ -37,7 +34,7 @@ export default defineConfig({
       : "pnpm exec vite --config apps/web/vite.config.ts --host 127.0.0.1 --port 5213 --strictPort",
     cwd: "../..",
     url: "http://127.0.0.1:5213",
-    reuseExistingServer: !process.env.CI,
+    reuseExistingServer: false,
     timeout: 120_000,
   },
 });

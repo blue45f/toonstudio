@@ -252,6 +252,7 @@ impl<D: PageDevice, W: WalJournalStore> SqlExecutor<D, W> {
             columns: ci.columns,
             descending: ci.descending,
             root_page: 0,
+            created_txn_id: txn_id,
         });
         self.storage.put_table(txn_id, schema)?;
         Ok(ExecuteOutput::empty())

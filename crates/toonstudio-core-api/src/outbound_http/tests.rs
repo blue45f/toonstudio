@@ -584,3 +584,179 @@ fn sse_enforces_max_event_bytes_and_head_ignores_body_limit() {
     assert!(resp.body.is_empty());
     let _ = srv.join();
 }
+
+#[test]
+fn header_tchar_validation_rejects_delimiters_and_accepts_valid_tokens() {
+    let client = SystemOutboundHttpClient::for_tests(true, &[], &[]);
+    for bad_name in [
+        "",
+        "Bad Header",
+        "Bad:Header",
+        "Bad\rHeader",
+        "Bad\tHeader",
+        "Bad(Header)",
+        "Bad/Header",
+        "Bad\"Header",
+        "한글",
+    ] {
+        let err = client
+            .execute(&OutboundRequest {
+                method: "GET".into(),
+                url: "http://127.0.0.1:9/test".into(),
+                headers: vec![(bad_name.into(), "ok".into())],
+                body: None,
+                timeout_ms: 200,
+                max_response_bytes: 1024,
+            })
+            .unwrap_err();
+        assert_eq!(
+            err,
+            OutboundError::InvalidUrl("invalid header name"),
+            "expected invalid header name for {bad_name:?}"
+        );
+    }
+
+    let listener = TcpListener::bind("127.0.0.1:0").expect("bind");
+    let addr = listener.local_addr().unwrap();
+    let srv = thread::spawn(move || {
+        if let Ok((mut sock, _)) = listener.accept() {
+            let req = read_one_http_req(&mut sock).unwrap();
+            assert!(req.contains("X-Custom_Token.!#$%&'*+-.^_`|~: val\r\n"));
+            let _ = sock.write_all(b"HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nok");
+            let _ = sock.flush();
+        }
+    });
+    let ok = client
+        .execute(&OutboundRequest {
+            method: "GET".into(),
+            url: format!("http://{addr}/tchar"),
+            headers: vec![("X-Custom_Token.!#$%&'*+-.^_`|~".into(), "val".into())],
+            body: None,
+            timeout_ms: 1_000,
+            max_response_bytes: 1024,
+        })
+        .expect("valid tchar header accepted");
+    assert_eq!(ok.body, b"ok");
+    let _ = srv.join();
+}
+
+#[test]
+fn switching_protocols_101_is_returned_not_swallowed_and_100_102_103_skipped() {
+    let listener = TcpListener::bind("127.0.0.1:0").expect("bind");
+    let addr = listener.local_addr().unwrap();
+    let srv = thread::spawn(move || {
+        // 1) 101 Switching Protocols must return immediately without waiting for second head
+        if let Ok((mut sock, _)) = listener.accept() {
+            let _ = read_one_http_req(&mut sock);
+            let _ = sock.write_all(
+                b"HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n\r\n",
+            );
+            let _ = sock.flush();
+        }
+        // 2) 100 / 102 / 103 interim responses before final 200 OK
+        if let Ok((mut sock, _)) = listener.accept() {
+            let _ = read_one_http_req(&mut sock);
+            let _ = sock.write_all(
+                b"HTTP/1.1 100 Continue\r\n\r\nHTTP/1.1 102 Processing\r\n\r\nHTTP/1.1 103 Early Hints\r\nLink: </a.css>; rel=preload\r\n\r\nHTTP/1.1 200 OK\r\nContent-Length: 4\r\nConnection: close\r\n\r\ndone",
+            );
+            let _ = sock.flush();
+        }
+    });
+
+    let client = SystemOutboundHttpClient::for_tests(true, &[], &[]);
+    let key = PoolKey {
+        is_https: false,
+        host: "127.0.0.1".into(),
+        port: addr.port(),
+    };
+    let r101 = client
+        .execute(&OutboundRequest {
+            method: "GET".into(),
+            url: format!("http://{addr}/ws"),
+            headers: vec![],
+            body: None,
+            timeout_ms: 1_000,
+            max_response_bytes: 1024,
+        })
+        .expect("101 must return directly");
+    assert_eq!(r101.status, 101);
+    assert_eq!(r101.header("upgrade"), Some("websocket"));
+    assert!(r101.body.is_empty());
+    assert_eq!(client.pool.idle_count(&key), 0);
+
+    let r200 = client
+        .execute(&OutboundRequest {
+            method: "GET".into(),
+            url: format!("http://{addr}/interim"),
+            headers: vec![],
+            body: None,
+            timeout_ms: 1_000,
+            max_response_bytes: 1024,
+        })
+        .expect("interim 100/102/103 skipped to final 200");
+    assert_eq!(r200.status, 200);
+    assert_eq!(r200.body, b"done");
+    let _ = srv.join();
+}
+
+#[test]
+fn transfer_encoding_checks_final_non_empty_token_strictly() {
+    use super::wire::is_chunked_transfer_encoding;
+
+    assert!(is_chunked_transfer_encoding("chunked"));
+    assert!(is_chunked_transfer_encoding("CHUNKED"));
+    assert!(is_chunked_transfer_encoding("gzip, chunked"));
+    assert!(is_chunked_transfer_encoding("deflate, gzip, chunked, "));
+    assert!(!is_chunked_transfer_encoding("x-chunked"));
+    assert!(!is_chunked_transfer_encoding("chunked-custom"));
+    assert!(!is_chunked_transfer_encoding("chunked, gzip"));
+    assert!(!is_chunked_transfer_encoding("identity"));
+    assert!(!is_chunked_transfer_encoding(""));
+
+    let listener = TcpListener::bind("127.0.0.1:0").expect("bind");
+    let addr = listener.local_addr().unwrap();
+    let srv = thread::spawn(move || {
+        // First: Transfer-Encoding: gzip, chunked -> chunked decoding
+        if let Ok((mut sock, _)) = listener.accept() {
+            let _ = read_one_http_req(&mut sock);
+            let _ = sock.write_all(
+                b"HTTP/1.1 200 OK\r\nTransfer-Encoding: gzip, chunked\r\nConnection: close\r\n\r\n5\r\nhello\r\n0\r\n\r\n",
+            );
+            let _ = sock.flush();
+        }
+        // Second: Transfer-Encoding: chunked, identity -> NOT chunked (reads raw until EOF)
+        if let Ok((mut sock, _)) = listener.accept() {
+            let _ = read_one_http_req(&mut sock);
+            let _ = sock.write_all(
+                b"HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked, identity\r\nConnection: close\r\n\r\nraw-body",
+            );
+            let _ = sock.flush();
+        }
+    });
+
+    let client = SystemOutboundHttpClient::for_tests(true, &[], &[]);
+    let chunked = client
+        .execute(&OutboundRequest {
+            method: "GET".into(),
+            url: format!("http://{addr}/c1"),
+            headers: vec![],
+            body: None,
+            timeout_ms: 1_000,
+            max_response_bytes: 1024,
+        })
+        .expect("gzip, chunked");
+    assert_eq!(chunked.body, b"hello");
+
+    let non_chunked = client
+        .execute(&OutboundRequest {
+            method: "GET".into(),
+            url: format!("http://{addr}/c2"),
+            headers: vec![],
+            body: None,
+            timeout_ms: 1_000,
+            max_response_bytes: 1024,
+        })
+        .expect("chunked, identity");
+    assert_eq!(non_chunked.body, b"raw-body");
+    let _ = srv.join();
+}

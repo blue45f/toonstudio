@@ -1,13 +1,10 @@
-import { existsSync } from "node:fs";
-import { resolve } from "node:path";
-
 import { defineConfig, devices } from "@playwright/test";
+
+import { shouldUsePreviewBundle } from "./preview-bundle";
 
 const A11Y_PORT = Number(process.env.TOONSPECTRUM_A11Y_PORT ?? "5228");
 const baseURL = `http://127.0.0.1:${A11Y_PORT}`;
-const HAS_DIST_BUNDLE =
-  existsSync(resolve(__dirname, "../../dist/index.html"))
-  && process.env.TOONSTUDIO_E2E_PREVIEW !== "0";
+const HAS_DIST_BUNDLE = shouldUsePreviewBundle();
 
 export default defineConfig({
   testDir: "../../e2e",

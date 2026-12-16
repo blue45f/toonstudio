@@ -160,22 +160,28 @@ impl ConnectionPool {
 
     pub fn take(&self, key: &PoolKey) -> Option<PooledConn> {
         loop {
-            let candidate = {
+            let (candidate, stale) = {
                 let mut guard = self.buckets.lock().unwrap_or_else(|e| e.into_inner());
-                let queue = guard.get_mut(key)?;
+                let mut stale = Vec::new();
                 let mut picked = None;
-                while let Some(conn) = queue.pop_back() {
-                    if conn.last_used.elapsed() < self.idle_timeout && conn.read_buf.is_empty() {
-                        picked = Some(conn);
-                        break;
+                if let Some(queue) = guard.get_mut(key) {
+                    while let Some(conn) = queue.pop_back() {
+                        if conn.last_used.elapsed() < self.idle_timeout && conn.read_buf.is_empty()
+                        {
+                            picked = Some(conn);
+                            break;
+                        }
+                        stale.push(conn);
                     }
-                    conn.transport.close_gracefully();
+                    if queue.is_empty() {
+                        guard.remove(key);
+                    }
                 }
-                if queue.is_empty() {
-                    guard.remove(key);
-                }
-                picked
+                (picked, stale)
             };
+            for conn in stale {
+                conn.transport.close_gracefully();
+            }
             let mut conn = candidate?;
             if conn.transport.is_reusable() {
                 conn.from_pool = true;

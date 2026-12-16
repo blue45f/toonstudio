@@ -9,10 +9,16 @@ import { createStudioSaveSyncSignalStore } from "../workspace/save-sync-signals"
 import { STUDIO_MENU_GROUP_SPEC } from "../studio-main-menu-group-spec";
 import { createCommandRingTransport } from "../wasm64/worker-pipeline/sab-command-ring";
 import { KonvaInputAdapter } from "../wasm64/worker-pipeline/konva-input-adapter";
-import { WorkerEngineClient } from "../wasm64/worker-pipeline/worker-engine-client";
+import { STUDIO_OFFSCREEN_STROKE_EVENT, WorkerEngineClient, dispatchStudioOffscreenStrokeSample } from "../wasm64/worker-pipeline/worker-engine-client";
 import { StudioActionButton } from "./StudioActionButton";
 import { StudioStageLens } from "./StudioStageLens";
 import { StudioThumbArcDock } from "./StudioThumbArcDock";
+import { StudioDrawingClarityProvider } from "./StudioDrawingClarity";
+import { StudioDrawingClarityBar } from "./StudioDrawingClarityBar";
+import { StudioOffscreenPaintRasterLayer } from "../render/StudioOffscreenPaintRasterLayer";
+import { defaultStudioAppSettings, normalizeStudioAppSettings } from "../studio-app-settings";
+import { createStudioWorkspaceDefaultState } from "../studio-workspaces";
+import type { StudioCuttoonEditorViewSession } from "./StudioCuttoonEditorViewSession";
 import { resolveCoreActionProjection, verifySevenMenuProjectionCoverage } from "./studio-core-action-spec";
 import { DeferredChromeTransitionQueue, resolveStudioChromeBudget } from "./studio-chrome-layout";
 import { deriveStudioSaveProof } from "./studio-save-proof";
@@ -272,5 +278,217 @@ describe("Mobile Thumb-Arc Dock & Stylus Palm/Hover Guard (UX-05)", () => {
     expect(batch.droppedCount).toBe(0);
     expect(createCommandRingTransport({ crossOriginIsolatedHint: false }).mode).toBe("transferable-fallback");
     client.dispose();
+  });
+
+  it("verifies Loop 2 StudioActionButton pressed contract, StageLens Escape/outside-close/focus restore, and non-reactive drawingRef + F1/Cmd+K", () => {
+    const view = render(
+      <>
+        <StudioActionButton pressed={false}>토글 끔</StudioActionButton>
+        <StudioActionButton pressed={true}>토글 켬</StudioActionButton>
+        <StudioActionButton>일반 동작</StudioActionButton>
+      </>,
+    );
+    expect(screen.getByRole("button", { name: "토글 끔" }).getAttribute("aria-pressed")).toBe("false");
+    expect(screen.getByRole("button", { name: "토글 켬" }).getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByRole("button", { name: "일반 동작" }).hasAttribute("aria-pressed")).toBe(false);
+    view.unmount();
+
+    // StageLens popover Escape + close button restore focus, outside pointerdown dismisses.
+    const store = createStudioSaveSyncSignalStore();
+    render(
+      <div>
+        <button type="button" data-testid="outside-btn">바깥</button>
+        <StudioStageLens
+          workMode="draw"
+          saveSyncStore={store}
+          onSelectWorkMode={vi.fn()}
+          onRequestSave={vi.fn()}
+        />
+      </div>,
+    );
+    const chip = document.querySelector<HTMLButtonElement>('[data-studio-save-proof-chip="true"]')!;
+    fireEvent.click(chip);
+    expect(screen.getByRole("dialog", { name: "저장 상태 안내" })).toBeTruthy();
+
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(screen.queryByRole("dialog", { name: "저장 상태 안내" })).toBeNull();
+    expect(document.activeElement).toBe(chip);
+
+    fireEvent.click(chip);
+    fireEvent.click(document.querySelector('[data-studio-save-proof-close="true"]')!);
+    expect(screen.queryByRole("dialog", { name: "저장 상태 안내" })).toBeNull();
+    expect(document.activeElement).toBe(chip);
+
+    fireEvent.click(chip);
+    fireEvent.pointerDown(screen.getByTestId("outside-btn"));
+    expect(screen.queryByRole("dialog", { name: "저장 상태 안내" })).toBeNull();
+    cleanup();
+
+    // useStudioProgressiveDisclosure flushes via pointerup when non-reactive ref clears and invokes search before preventDefault.
+    const drawingRef = { current: { active: true } as unknown };
+    const onChangeDensity = vi.fn();
+    let defaultPreventedDuringCallback: boolean | undefined;
+    const onOpenCommandSearch = vi.fn(() => {
+      defaultPreventedDuringCallback = false;
+    });
+    const { result } = renderHook(() =>
+      useStudioProgressiveDisclosure({
+        uiDensityMode: "simple",
+        isDrawingStrokeRef: drawingRef,
+        onChangeDensity,
+        onOpenCommandSearch,
+      }),
+    );
+
+    act(() => result.current.toggleProDisclosure());
+    expect(onChangeDensity).not.toHaveBeenCalled();
+
+    // Simulate canvas stroke end clearing mutable ref without React re-render.
+    drawingRef.current = null;
+    act(() => {
+      window.dispatchEvent(new Event("pointerup"));
+    });
+    expect(onChangeDensity).toHaveBeenCalledExactlyOnceWith("full");
+
+    const f1Event = new KeyboardEvent("keydown", { key: "F1", cancelable: true });
+    onOpenCommandSearch.mockImplementationOnce(() => {
+      defaultPreventedDuringCallback = f1Event.defaultPrevented;
+    });
+    window.dispatchEvent(f1Event);
+    expect(onOpenCommandSearch).toHaveBeenCalledTimes(1);
+    expect(defaultPreventedDuringCallback).toBe(false);
+    expect(f1Event.defaultPrevented).toBe(true);
+  });
+
+  it("unifies 5-stage + SaveProof without duplicate switcher/save, propagates mobile eraser active state & mutual exclusion, and keeps offscreen canvas attached on resize", async () => {
+    const state = createStudioWorkspaceDefaultState(null);
+    const fullSession = {
+      currentWorkspaceOwnerScope: "guest",
+      isMobile: false,
+      mobileImmersive: false,
+      canvasOnlyMode: false,
+      workspaceState: state,
+      workMode: "draw",
+      uiDensityMode: "full",
+      appSettings: defaultStudioAppSettings(),
+      location: { pathname: "/studio/canvas", search: "", hash: "", state: null, key: "full-test" },
+      studioDrawingClarityBaseline: { ownerScope: "guest", source: "default" as const, state },
+      title: "통합 테스트",
+      activePageIndex: 0,
+      studioMenubarActivePageLabel: "1페이지",
+      studioMainMenuGroups: [],
+      saveSyncStore: createStudioSaveSyncSignalStore(),
+      saving: false,
+      exportMenuOpen: false,
+      collaborationDocumentLocked: false,
+      sharedDocument: null,
+      collaborationLockMessage: () => "잠김",
+      canUndo: false,
+      canRedo: false,
+      tool: "draw",
+      drawMode: "eraser",
+      workspaceControlSide: "left",
+      menuEditUndoDisabled: false,
+      mobileQuickActionsButton: <button type="button">빠른 메뉴</button>,
+      studioMenubarContentHandlers: { handleSave: vi.fn().mockResolvedValue(undefined) },
+      studioMobileEditingDockHandlers: { openInspectorRoute: vi.fn() },
+      setMobileSheet: vi.fn(),
+      setMenu: vi.fn(),
+      setExportMenuOpen: vi.fn(),
+      setTeamPanelOpen: vi.fn(),
+      setCanvasOnlyMode: vi.fn(),
+      setHistoryPanelOpen: vi.fn(),
+      setTutorialHubOpen: vi.fn(),
+    } as unknown as StudioCuttoonEditorViewSession;
+
+    const desktopView = render(
+      <div data-studio-editor="true">
+        <StudioDrawingClarityProvider session={fullSession}>
+          <StudioDrawingClarityBar session={fullSession} />
+        </StudioDrawingClarityProvider>
+      </div>,
+    );
+    const header = document.querySelector<HTMLElement>('[data-studio-drawing-clarity-header="true"]')!;
+    expect(header.querySelectorAll('[data-studio-workflow-switcher="true"]')).toHaveLength(1);
+    expect(header.querySelectorAll('[data-studio-stage-lens-wrap="true"]')).toHaveLength(1);
+    expect(header.querySelector('[data-studio-clarity-save="true"]')).toBeNull();
+    expect(header.querySelector('[data-studio-pro-disclosure-toggle="true"]')?.getAttribute("aria-pressed")).toBe("true");
+    desktopView.unmount();
+
+    // Verify normalized settings retain valid workspaceControlSide cleanly.
+    const persisted = normalizeStudioAppSettings({
+      general: { workspaceControlSide: "left" },
+    });
+    expect(persisted.general.workspaceControlSide).toBe("left");
+    expect(normalizeStudioAppSettings({ general: { workspaceControlSide: "center" } }).general.workspaceControlSide).toBeUndefined();
+
+    // Mobile eraser state & dock mutual exclusion
+    const mobileSession = { ...fullSession, isMobile: true, appSettings: persisted, uiDensityMode: "simple" as const };
+    render(
+      <div data-studio-editor="true">
+        <StudioDrawingClarityProvider session={mobileSession}>
+          <StudioDrawingClarityBar session={mobileSession} />
+        </StudioDrawingClarityProvider>
+      </div>,
+    );
+    const eraserDockBtn = document.querySelector<HTMLButtonElement>('[data-thumb-arc-action="eraser"]')!;
+    expect(eraserDockBtn.getAttribute("aria-pressed")).toBe("true");
+    expect(document.querySelector('[data-studio-thumb-arc-dock="true"]')?.getAttribute("data-side")).toBe("left");
+    expect(chromeCss).toContain('[data-studio-editor="true"]:has([data-studio-mobile-editing-dock="true"]) .studio-thumb-arc-dock');
+    expect(chromeCss).toContain('[data-studio-editor="true"]:has([data-studio-mobile-editing-dock="true"][data-studio-mobile-sheet-open="true"]) .studio-thumb-arc-dock');
+
+    act(() => {
+      window.dispatchEvent(new CustomEvent("studio:mobile-dock-sheet-state", { detail: { open: true } }));
+    });
+    expect(document.querySelector('[data-studio-thumb-arc-dock="true"]')).toBeNull();
+    act(() => {
+      window.dispatchEvent(new CustomEvent("studio:mobile-dock-sheet-state", { detail: { open: false } }));
+    });
+    expect(document.querySelector('[data-studio-thumb-arc-dock="true"]')).not.toBeNull();
+
+    // DOM attribute observation from StudioMobileEditingDock also yields ThumbArcDock without touching StudioMobileEditingDock line count.
+    const dockProbe = document.createElement("nav");
+    dockProbe.setAttribute("data-studio-mobile-editing-dock", "true");
+    document.body.append(dockProbe);
+    await act(async () => {
+      dockProbe.setAttribute("data-studio-mobile-sheet-open", "true");
+      await Promise.resolve();
+    });
+    expect(document.querySelector('[data-studio-thumb-arc-dock="true"]')).toBeNull();
+    await act(async () => {
+      dockProbe.removeAttribute("data-studio-mobile-sheet-open");
+      await Promise.resolve();
+    });
+    expect(document.querySelector('[data-studio-thumb-arc-dock="true"]')).not.toBeNull();
+    dockProbe.remove();
+
+    // Offscreen raster layer acquires client once and handles resize + stroke events without re-mounting.
+    const onReady = vi.fn();
+    const layerView = render(
+      <StudioOffscreenPaintRasterLayer
+        enabled
+        documentWidth={400}
+        documentHeight={300}
+        surfaceBounds={{ left: 0, top: 0, width: 400, height: 300 }}
+        onReady={onReady}
+      />,
+    );
+    const canvasEl = document.querySelector('[data-studio-offscreen-raster-layer="true"]');
+    expect(canvasEl).not.toBeNull();
+    layerView.rerender(
+      <StudioOffscreenPaintRasterLayer
+        enabled
+        documentWidth={800}
+        documentHeight={600}
+        surfaceBounds={{ left: 10, top: 20, width: 800, height: 600 }}
+        onReady={onReady}
+      />,
+    );
+    expect(document.querySelector('[data-studio-offscreen-raster-layer="true"]')).toBe(canvasEl);
+    expect(STUDIO_OFFSCREEN_STROKE_EVENT).toBe("studio:offscreen-stroke-sample");
+    dispatchStudioOffscreenStrokeSample({
+      x: 20, y: 20, pressure: 0.5, tiltX: 0, tiltY: 0, twist: 0, speed: 0,
+      timestampMs: 100, toolId: 1, colorRgba: 0xff000000, strokePhase: 0, pointerType: 1,
+    });
   });
 });

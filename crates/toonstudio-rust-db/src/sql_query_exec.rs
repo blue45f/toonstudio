@@ -38,9 +38,15 @@ impl<D: PageDevice, W: WalJournalStore> SqlExecutor<D, W> {
         params: &[DbValue],
     ) -> Result<ExecuteOutput, ToonDbError> {
         let txn_ts_ms = self.storage.txn_begin_ts_ms(txn_id);
-        let plan_rows = explain_statement_detail(&stmt, params, txn_ts_ms, |tbl| {
-            self.storage.get_table(txn_id, tbl).cloned()
-        })?;
+        let snapshot = self.storage.snapshot_for_txn(txn_id)?;
+        let plan_rows = explain_statement_detail(
+            &stmt,
+            params,
+            txn_ts_ms,
+            &snapshot,
+            &|id| self.storage.commit_ts_for(id),
+            |tbl| self.storage.get_table(txn_id, tbl).cloned(),
+        )?;
         let rows = plan_rows
             .into_iter()
             .map(|(id, parent, detail)| {
@@ -64,6 +70,7 @@ impl<D: PageDevice, W: WalJournalStore> SqlExecutor<D, W> {
         params: &[DbValue],
     ) -> Result<ExecuteOutput, ToonDbError> {
         let txn_ts_ms = self.storage.txn_begin_ts_ms(txn_id);
+        let snapshot = self.storage.snapshot_for_txn(txn_id)?;
         let (base_schema, mut joined_rows) = if let Some(from) = &sel.from {
             let schema = self
                 .storage
@@ -72,8 +79,9 @@ impl<D: PageDevice, W: WalJournalStore> SqlExecutor<D, W> {
                 .ok_or_else(|| ToonDbError::UnknownTable(from.name.clone()))?;
             let alias = from.alias.clone().unwrap_or_else(|| schema.name.clone());
             let base_rows = if let Some(plan) =
-                plan_select_index(&schema, &alias, &sel, params, txn_ts_ms)?
-            {
+                plan_select_index(&schema, &alias, &sel, params, txn_ts_ms, &snapshot, &|id| {
+                    self.storage.commit_ts_for(id)
+                })? {
                 let bounds = compute_scan_bounds(&plan)?;
                 self.storage
                     .scan_table_via_index(txn_id, &schema.name, plan.index_idx, &bounds)?

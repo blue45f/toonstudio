@@ -39,6 +39,7 @@ export const SabRingStatus = {
   Closed: 3,
   StaleEpoch: 4,
   InvalidPayload: 5,
+  Overrun: 6,
 } as const;
 export type SabRingStatusCode = (typeof SabRingStatus)[keyof typeof SabRingStatus];
 
@@ -270,6 +271,37 @@ export class SabCommandRing implements CommandRingTransport {
     Atomics.store(this.ctrl, SabControlSlot.ReadCursor, readCursorUnsigned | 0);
   }
 
+  private reserveWriteSlot(writeCur: number): SabRingStatusCode {
+    let readCur = Atomics.load(this.ctrl, SabControlSlot.ReadCursor) >>> 0;
+    let used = (writeCur - readCur) >>> 0;
+    const maxDropSteps = this.capacitySlots + 1;
+    for (let step = 0; used >= this.capacitySlots && step < maxDropSteps; step += 1) {
+      if (this.backpressure !== "drop-oldest") {
+        Atomics.add(this.ctrl, SabControlSlot.DroppedCount, 1);
+        return SabRingStatus.RingFull;
+      }
+      const nextRead = (readCur + 1) >>> 0;
+      const witnessed = Atomics.compareExchange(
+        this.ctrl,
+        SabControlSlot.ReadCursor,
+        readCur | 0,
+        nextRead | 0,
+      ) >>> 0;
+      if (witnessed === readCur) {
+        Atomics.add(this.ctrl, SabControlSlot.DroppedCount, 1);
+        readCur = nextRead;
+      } else {
+        readCur = witnessed;
+      }
+      used = (writeCur - readCur) >>> 0;
+    }
+    if (used >= this.capacitySlots) {
+      Atomics.add(this.ctrl, SabControlSlot.DroppedCount, 1);
+      return SabRingStatus.RingFull;
+    }
+    return SabRingStatus.Ok;
+  }
+
   public pushCommand(cmd: SabCommandSlotData): SabRingStatusCode {
     if (this.isClosed()) return SabRingStatus.Closed;
     if (cmd.bodyBytes.byteLength > SAB_BODY_BYTES) return SabRingStatus.InvalidPayload;
@@ -277,20 +309,8 @@ export class SabCommandRing implements CommandRingTransport {
     if ((cmd.epoch >>> 0) < currentEpoch) return SabRingStatus.StaleEpoch;
 
     const writeCur = Atomics.load(this.ctrl, SabControlSlot.WriteCursor) >>> 0;
-    let readCur = Atomics.load(this.ctrl, SabControlSlot.ReadCursor) >>> 0;
-    let used = (writeCur - readCur) >>> 0;
-    if (used >= this.capacitySlots) {
-      if (this.backpressure === "drop-oldest") {
-        Atomics.compareExchange(this.ctrl, SabControlSlot.ReadCursor, readCur | 0, ((readCur + 1) >>> 0) | 0);
-        Atomics.add(this.ctrl, SabControlSlot.DroppedCount, 1);
-        readCur = Atomics.load(this.ctrl, SabControlSlot.ReadCursor) >>> 0;
-        used = (writeCur - readCur) >>> 0;
-      }
-      if (used >= this.capacitySlots) {
-        Atomics.add(this.ctrl, SabControlSlot.DroppedCount, 1);
-        return SabRingStatus.RingFull;
-      }
-    }
+    const slotStatus = this.reserveWriteSlot(writeCur);
+    if (slotStatus !== SabRingStatus.Ok) return slotStatus;
 
     const slotIndex = writeCur & this.capacityMask;
     const byteOffset = SAB_HEADER_BYTES + slotIndex * SAB_CMD_BYTES;
@@ -307,16 +327,7 @@ export class SabCommandRing implements CommandRingTransport {
     return SabRingStatus.Ok;
   }
 
-  public popCommand(outBody: Uint8Array = new Uint8Array(SAB_BODY_BYTES)): {
-    status: SabRingStatusCode;
-    command: SabCommandSlotData | null;
-  } {
-    const readCur = Atomics.load(this.ctrl, SabControlSlot.ReadCursor) >>> 0;
-    const writeCur = Atomics.load(this.ctrl, SabControlSlot.WriteCursor) >>> 0;
-    const used = (writeCur - readCur) >>> 0;
-    if (used === 0) {
-      return { status: this.isClosed() ? SabRingStatus.Closed : SabRingStatus.RingEmpty, command: null };
-    }
+  private readSlotFields(readCur: number, outBody: Uint8Array): SabCommandSlotData {
     const slotIndex = readCur & this.capacityMask;
     const byteOffset = SAB_HEADER_BYTES + slotIndex * SAB_CMD_BYTES;
     const op = this.cmdView.getUint32(byteOffset, true) as SabRingOpCode;
@@ -325,16 +336,48 @@ export class SabCommandRing implements CommandRingTransport {
     const sequence = this.cmdView.getUint32(byteOffset + 12, true);
     const bodySlice = this.bytes.subarray(byteOffset + 16, byteOffset + SAB_CMD_BYTES);
     outBody.set(bodySlice, 0);
-    Atomics.store(this.ctrl, SabControlSlot.ReadCursor, ((readCur + 1) >>> 0) | 0);
+    return { op, flags, epoch, sequence, bodyBytes: outBody.subarray(0, SAB_BODY_BYTES) };
+  }
 
-    const activeEpoch = this.readEpoch();
-    if (epoch < activeEpoch && op !== SabRingOp.FlushEpoch && op !== SabRingOp.Shutdown) {
-      return { status: SabRingStatus.StaleEpoch, command: null };
+  public popCommand(outBody: Uint8Array = new Uint8Array(SAB_BODY_BYTES)): {
+    status: SabRingStatusCode;
+    command: SabCommandSlotData | null;
+  } {
+    const maxAttempts = this.capacitySlots * 4 + 16;
+    for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
+      const readCur = Atomics.load(this.ctrl, SabControlSlot.ReadCursor) >>> 0;
+      const writeCur = Atomics.load(this.ctrl, SabControlSlot.WriteCursor) >>> 0;
+      const used = (writeCur - readCur) >>> 0;
+      if (used === 0) {
+        return { status: this.isClosed() ? SabRingStatus.Closed : SabRingStatus.RingEmpty, command: null };
+      }
+      if (used > this.capacitySlots) {
+        return { status: SabRingStatus.Overrun, command: null };
+      }
+      const command = this.readSlotFields(readCur, outBody);
+      const afterWriteCur = Atomics.load(this.ctrl, SabControlSlot.WriteCursor) >>> 0;
+      const witnessedRead = Atomics.compareExchange(
+        this.ctrl,
+        SabControlSlot.ReadCursor,
+        readCur | 0,
+        ((readCur + 1) >>> 0) | 0,
+      ) >>> 0;
+      if (witnessedRead !== readCur) {
+        if (this.backpressure !== "drop-oldest") {
+          return { status: SabRingStatus.Overrun, command: null };
+        }
+        continue;
+      }
+      if (((afterWriteCur - readCur) >>> 0) > this.capacitySlots) {
+        return { status: SabRingStatus.Overrun, command: null };
+      }
+      const activeEpoch = this.readEpoch();
+      if (command.epoch < activeEpoch && command.op !== SabRingOp.FlushEpoch && command.op !== SabRingOp.Shutdown) {
+        return { status: SabRingStatus.StaleEpoch, command: null };
+      }
+      return { status: SabRingStatus.Ok, command };
     }
-    return {
-      status: SabRingStatus.Ok,
-      command: { op, flags, epoch, sequence, bodyBytes: outBody.subarray(0, SAB_BODY_BYTES) },
-    };
+    return { status: SabRingStatus.Overrun, command: null };
   }
 
   public telemetry(): SabCommandTelemetry {

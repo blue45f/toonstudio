@@ -1,11 +1,8 @@
-import { existsSync } from "node:fs";
-import { resolve } from "node:path";
-
 import { defineConfig } from "@playwright/test";
 
-const hasDistBundle =
-  existsSync(resolve(__dirname, "../../dist/index.html"))
-  && process.env.TOONSTUDIO_E2E_PREVIEW !== "0";
+import { shouldUsePreviewBundle } from "./preview-bundle";
+
+const hasDistBundle = shouldUsePreviewBundle();
 
 export default defineConfig({
   testDir: "../../e2e",

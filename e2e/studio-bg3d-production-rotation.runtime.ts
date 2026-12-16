@@ -11,7 +11,7 @@ import {
   resolveBg3dAlignedComparison,
 } from "../scripts/studio-bg3d-runtime-frame-comparison";
 
-import { readStudioBg3dRotationRing } from "./helpers/studio-bg3d-rotation-ring";
+import { readStudioBg3dRotationRing, waitBg3dFrames } from "./helpers/studio-bg3d-rotation-ring";
 import { createBg3dCompositorSampler } from "./studio-bg3d-compositor-sampler";
 import { test } from "./studio-bg3d-runtime-diagnostics";
 
@@ -224,14 +224,7 @@ async function openReadyWebGpu(page: Page, info: TestInfo, label: string): Promi
   // Keep viewport tool hints and hovered gizmos out of both baseline captures.
   await page.mouse.move(0, 0);
   await page.waitForFunction(() => document.querySelectorAll('[role="tooltip"]').length === 0).catch(() => undefined);
-  await page.evaluate(
-    () =>
-      new Promise<void>((resolve) => {
-        let frames = 8;
-        const tick = () => (--frames <= 0 ? resolve() : requestAnimationFrame(tick));
-        requestAnimationFrame(tick);
-      }),
-  );
+  await waitBg3dFrames(page, 8);
 }
 
 async function dragRing(page: Page, info: TestInfo, label: "continuous" | "direct", steps: 1 | 24, baseline: Buffer) {
@@ -244,16 +237,7 @@ async function dragRing(page: Page, info: TestInfo, label: "continuous" | "direc
     page.getByRole("spinbutton", { name: `회전 ${axis}`, exact: true }).first().inputValue()));
   const initial = await readValues();
   let values = initial;
-  const waitFrames = (frames: number) =>
-    page.evaluate(
-      (count) =>
-        new Promise<void>((resolve) => {
-          let remaining = count;
-          const tick = () => (--remaining <= 0 ? resolve() : requestAnimationFrame(tick));
-          requestAnimationFrame(tick);
-        }),
-      frames,
-    );
+  const waitFrames = (frames: number) => waitBg3dFrames(page, frames);
   for (let attempt = 0; attempt < 3; attempt += 1) {
     await page.mouse.move(start.x, start.y);
     await waitFrames(4);

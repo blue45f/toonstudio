@@ -1,7 +1,6 @@
-import { existsSync } from "node:fs";
-import { resolve } from "node:path";
-
 import { defineConfig } from "@playwright/test";
+
+import { shouldUsePreviewBundle } from "./preview-bundle";
 
 const PORT = Number(process.env.PLAYWRIGHT_PORT || "5339");
 const SINGLE_PROCESS_ARGS =
@@ -9,9 +8,7 @@ const SINGLE_PROCESS_ARGS =
     ? ["--single-process", "--no-zygote", "--no-sandbox"]
     : undefined;
 const PREVIEW_OUT_DIR = process.env.PLAYWRIGHT_PREVIEW_OUT_DIR;
-const HAS_DIST_BUNDLE =
-  existsSync(resolve(__dirname, "../../dist/index.html"))
-  && process.env.TOONSTUDIO_E2E_PREVIEW !== "0";
+const HAS_DIST_BUNDLE = shouldUsePreviewBundle();
 
 export default defineConfig({
   testDir: "../../e2e",

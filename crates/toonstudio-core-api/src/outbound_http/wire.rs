@@ -226,6 +226,38 @@ fn step_chunked(
     }
 }
 
+fn is_tchar(b: u8) -> bool {
+    b.is_ascii_alphanumeric()
+        || matches!(
+            b,
+            b'!' | b'#'
+                | b'$'
+                | b'%'
+                | b'&'
+                | b'\''
+                | b'*'
+                | b'+'
+                | b'-'
+                | b'.'
+                | b'^'
+                | b'_'
+                | b'`'
+                | b'|'
+                | b'~'
+        )
+}
+
+fn is_valid_header_name(name: &str) -> bool {
+    !name.is_empty() && name.bytes().all(is_tchar)
+}
+
+pub(crate) fn is_chunked_transfer_encoding(val: &str) -> bool {
+    val.split(',')
+        .map(str::trim)
+        .rfind(|tok| !tok.is_empty())
+        .is_some_and(|tok| tok.eq_ignore_ascii_case("chunked"))
+}
+
 pub(crate) fn serialize_http_request(
     req: &OutboundRequest,
     target: &ParsedTarget,
@@ -248,7 +280,10 @@ pub(crate) fn serialize_http_request(
 
     let mut has_accept_encoding = false;
     for (k, v) in &req.headers {
-        if has_ctl(k) || has_ctl(v) || k.is_empty() {
+        if !is_valid_header_name(k) {
+            return Err(OutboundError::InvalidUrl("invalid header name"));
+        }
+        if has_ctl(v) {
             return Err(OutboundError::InvalidUrl("control byte in header"));
         }
         if k.eq_ignore_ascii_case("host")
@@ -359,7 +394,7 @@ pub(crate) fn read_http_head(
         let head_bytes = conn.read_buf.split_to(end + sep_len);
         let head = parse_header_block(&head_bytes[..end], is_head_method, max_response_bytes)
             .map_err(HeadReadErr::Error)?;
-        if (100..200).contains(&head.status) {
+        if matches!(head.status, 100 | 102 | 103) {
             interim_count += 1;
             if interim_count >= MAX_INTERIM_RESPONSES {
                 return Err(HeadReadErr::Error(OutboundError::Network));
@@ -412,13 +447,13 @@ fn parse_header_block(
             continue;
         }
         let (k, v) = line.split_once(':').ok_or(OutboundError::Network)?;
-        if k.is_empty() || k.bytes().any(|b| b <= 0x20 || b == 0x7f) {
+        if !is_valid_header_name(k) {
             return Err(OutboundError::Network);
         }
         let kl = k.to_ascii_lowercase();
         let val = v.trim();
-        if kl == "transfer-encoding" && val.to_ascii_lowercase().contains("chunked") {
-            is_chunked = true;
+        if kl == "transfer-encoding" {
+            is_chunked = is_chunked_transfer_encoding(val);
         }
         if kl == "content-length" {
             let parsed = val.parse::<usize>().map_err(|_| OutboundError::Network)?;
@@ -472,7 +507,10 @@ pub(crate) fn read_http_body(
     loop {
         match decoder.feed(&mut conn.read_buf, &mut sink)? {
             BodyStep::Eof { clean_reusable } => {
-                let reusable = clean_reusable && !head.peer_close && conn.read_buf.is_empty();
+                let reusable = clean_reusable
+                    && head.status != 101
+                    && !head.peer_close
+                    && conn.read_buf.is_empty();
                 return Ok((body, reusable));
             }
             BodyStep::NeedMore => {

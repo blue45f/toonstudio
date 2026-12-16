@@ -24,7 +24,7 @@ export default defineConfig({
     env: { TOONSTUDIO_VITE_STUDIO_HEADER_WARMUP: "1" },
     cwd: "../..",
     url: "http://127.0.0.1:5347",
-    reuseExistingServer: !process.env.CI,
+    reuseExistingServer: false,
     timeout: 120_000,
   },
 });

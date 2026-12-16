@@ -313,6 +313,7 @@ export function StudioCanvasViewportDomOverlays({
                 documentWidth={canvasW}
                 documentHeight={canvasH}
                 surfaceBounds={webGpuViewportSurface.surface}
+                strokes={webGpuPreviewStrokes}
               />
             </Suspense>
           ) : null}

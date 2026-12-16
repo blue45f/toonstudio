@@ -64,8 +64,36 @@ export type RecentWorkResumeState =
   | { readonly status: "failed"; readonly message: string }
   | { readonly status: "ready"; readonly title: string; readonly href: string; readonly updatedLabel: string };
 
-const inflightRequests = new Map<string, string>();
+interface InflightStartEntry {
+  readonly href: string;
+  readonly createdAtMs: number;
+}
+
+const INFLIGHT_REQUEST_TTL_MS = 10_000;
+const inflightRequests = new Map<string, InflightStartEntry>();
+let moduleRequestSeq = 0;
 let warmedEditorPromise: Promise<void> | null = null;
+
+export function createFirstActionRequestId(formatId: StudioStarterFormatId): string {
+  moduleRequestSeq += 1;
+  const suffix =
+    typeof globalThis.crypto?.randomUUID === "function"
+      ? globalThis.crypto.randomUUID()
+      : `${Date.now().toString(36)}-${moduleRequestSeq}`;
+  return `${formatId}:${moduleRequestSeq}:${suffix}`;
+}
+
+export function settleFirstActionRequest(requestId: string): void {
+  inflightRequests.delete(requestId);
+}
+
+function pruneExpiredInflightRequests(nowMs: number): void {
+  for (const [key, entry] of inflightRequests.entries()) {
+    if (nowMs - entry.createdAtMs >= INFLIGHT_REQUEST_TTL_MS) {
+      inflightRequests.delete(key);
+    }
+  }
+}
 
 export function markFirstActionTelemetry(): void {
   if (typeof performance !== "undefined" && typeof performance.mark === "function") {
@@ -92,8 +120,10 @@ export function executeIdempotentFormatStart(params: {
   readonly locale: string;
   readonly sessionKey: string;
 }): string {
+  const nowMs = Date.now();
+  pruneExpiredInflightRequests(nowMs);
   const cached = inflightRequests.get(params.requestId);
-  if (cached) return cached;
+  if (cached) return cached.href;
 
   const spec = STUDIO_STARTER_FORMATS.find((item) => item.id === params.formatId);
   if (!spec) {
@@ -105,7 +135,7 @@ export function executeIdempotentFormatStart(params: {
     href = launchStudioQuickStart({
       id: spec.quickStartId,
       locale: params.locale,
-      sessionKey: params.sessionKey,
+      sessionKey: `${params.sessionKey}:${params.requestId}`,
     });
   } else if (spec.id === "cuttoon" && typeof window !== "undefined") {
     const plan = resolveStudioModeCreationPlan("webtoon", "webtoon-four-cut");
@@ -131,13 +161,18 @@ export function executeIdempotentFormatStart(params: {
     href = spec.hrefFallback;
   }
 
-  inflightRequests.set(params.requestId, href);
+  inflightRequests.set(params.requestId, { href, createdAtMs: nowMs });
   return href;
 }
 
 export function resetFirstActionRequestCacheForTests(): void {
   inflightRequests.clear();
+  moduleRequestSeq = 0;
   warmedEditorPromise = null;
+}
+
+export function getInflightFirstActionCountForTests(): number {
+  return inflightRequests.size;
 }
 
 export function useFirstActionStartPort(locale: string) {

@@ -9,7 +9,7 @@ import {
 import { runVerifiedInference, selectInferenceBackend } from "./inference-worker-processor";
 import { PaintWorkerSession, scanlineFloodFillRgba, stampBrushDabRgba } from "./paint-worker-processor";
 import { WorkerEngineClient, classifyWorkerResult, type WorkerPortLike } from "./worker-engine-client";
-import { SabRingOp, packStrokeSample } from "./sab-command-ring";
+import { SabRingOp, SabRingStatus, packStrokeSample } from "./sab-command-ring";
 
 describe("worker-pipeline processors & client", () => {
   it("stamps brush dab, scanline flood-fills region, and drains SAB commands in PaintWorkerSession", () => {
@@ -125,6 +125,112 @@ describe("worker-pipeline processors & client", () => {
 
     const stale = classifyWorkerResult({ currentEpoch: 3, requestEpoch: 2, response: { ok: true, epoch: 2 } });
     expect(stale.status).toBe("discarded-stale");
+
+    // Resizing the attached surface sends init-surface without calling transferControlToOffscreen again.
+    const resized = await client.resizeSurface(800, 600);
+    expect(resized).toEqual({ width: 800, height: 600, backend: "webgpu" });
+    expect(transferSpy).toHaveBeenCalledTimes(1);
+
+    // Enqueueing a live stroke sample pushes StrokeDab and posts drain-sab to the paint worker.
+    const drainStatus = client.enqueueStroke({
+      x: 40,
+      y: 50,
+      pressure: 0.7,
+      tiltX: 0,
+      tiltY: 0,
+      twist: 0,
+      speed: 12,
+      timestampMs: 1200,
+      toolId: 1,
+      colorRgba: 0xff112233,
+      strokePhase: 1,
+      pointerType: 1,
+    });
+    expect(drainStatus).toBe(SabRingStatus.Ok);
+    expect(mockWorker.postMessage).toHaveBeenCalledWith(
+      expect.objectContaining({ type: "drain-sab" }),
+    );
     client.dispose();
+  });
+
+  it("renders CPU 2D ImageData fallback on resize & stroke enqueue and avoids duplicate flood-fill stack pushes", async () => {
+    const putImageDataSpy = vi.fn();
+    const fallbackCanvas = {
+      width: 0,
+      height: 0,
+      getContext: vi.fn(() => ({ putImageData: putImageDataSpy })),
+    } as unknown as HTMLCanvasElement;
+    const origImageData = globalThis.ImageData;
+    class MockImageData {
+      public readonly data: Uint8ClampedArray;
+      public readonly width: number;
+      public readonly height: number;
+      public constructor(data: Uint8ClampedArray, width: number, height: number) {
+        this.data = data;
+        this.width = width;
+        this.height = height;
+      }
+    }
+    globalThis.ImageData = MockImageData as unknown as typeof ImageData;
+    const origWorker = globalThis.Worker;
+    // Simulate environment where dedicated Worker is unavailable -> pure CPU fallback path.
+    (globalThis as { Worker?: unknown }).Worker = undefined;
+
+    try {
+      const cpuClient = new WorkerEngineClient({ crossOriginIsolatedHint: false });
+      const attached = await cpuClient.attachPaintRasterSurface(fallbackCanvas, 16, 16);
+      expect(attached).toEqual({ offscreenTransferred: false, backend: "wasm-cpu" });
+      expect(fallbackCanvas.width).toBe(16);
+      expect(putImageDataSpy).toHaveBeenCalled();
+
+      await cpuClient.resizeSurface(24, 20);
+      expect(cpuClient.surfaceDimensions()).toEqual({ width: 24, height: 20 });
+      expect(fallbackCanvas.width).toBe(24);
+      expect(fallbackCanvas.height).toBe(20);
+
+      const enqueueRes = cpuClient.enqueueStroke({
+        x: 8,
+        y: 8,
+        pressure: 0.6,
+        tiltX: 0,
+        tiltY: 0,
+        twist: 0,
+        speed: 0,
+        timestampMs: 100,
+        toolId: 1,
+        colorRgba: 0xff224466,
+        strokePhase: 0,
+        pointerType: 1,
+      });
+      expect(enqueueRes).toBe(SabRingStatus.Ok);
+      expect(putImageDataSpy.mock.calls.length).toBeGreaterThanOrEqual(3);
+      cpuClient.dispose();
+    } finally {
+      globalThis.ImageData = origImageData;
+      (globalThis as { Worker?: unknown }).Worker = origWorker;
+    }
+
+    // Verify scanlineFloodFillRgba marks visited before push so each pixel is pushed at most once.
+    const pushedPairs: string[] = [];
+    const region = new Uint8Array(8 * 8 * 4);
+    const fillRes = scanlineFloodFillRgba(
+      region,
+      8,
+      8,
+      {
+        seedX: 3,
+        seedY: 3,
+        fillColorRgba: 0xff1199ee,
+        tolerance: 0,
+      },
+      {
+        onPush: (x, y) => {
+          pushedPairs.push(`${x},${y}`);
+        },
+      },
+    );
+    expect(fillRes.filledPixels).toBe(64);
+    expect(pushedPairs.length).toBe(63);
+    expect(new Set(pushedPairs).size).toBe(pushedPairs.length);
   });
 });

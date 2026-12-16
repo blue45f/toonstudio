@@ -80,6 +80,7 @@ export function scanlineFloodFillRgba(
   width: number,
   height: number,
   params: FloodFillParams,
+  observer?: { readonly onPush?: (x: number, y: number) => void },
 ): { readonly filledPixels: number; readonly dirtyRect: DirtyTileRect } {
   const sx = Math.floor(params.seedX);
   const sy = Math.floor(params.seedY);
@@ -119,13 +120,22 @@ export function scanlineFloodFillRgba(
     );
   };
 
+  const tryPush = (nx: number, ny: number): void => {
+    const nIdx = ny * width + nx;
+    if (visited[nIdx] || !matchesSeed(nIdx)) return;
+    visited[nIdx] = 1;
+    observer?.onPush?.(nx, ny);
+    stack.push(nx, ny);
+  };
+
+  visited[sy * width + sx] = 1;
+
   while (stack.length > 0) {
     const y = stack.pop()!;
     const x = stack.pop()!;
     const idx = y * width + x;
-    if (visited[idx] || !matchesSeed(idx)) continue;
+    if (!matchesSeed(idx)) continue;
 
-    visited[idx] = 1;
     const off = idx * 4;
     targetRgba[off] = fr;
     targetRgba[off + 1] = fg;
@@ -137,10 +147,10 @@ export function scanlineFloodFillRgba(
     if (x > maxX) maxX = x;
     if (y > maxY) maxY = y;
 
-    if (x > 0) stack.push(x - 1, y);
-    if (x + 1 < width) stack.push(x + 1, y);
-    if (y > 0) stack.push(x, y - 1);
-    if (y + 1 < height) stack.push(x, y + 1);
+    if (x > 0) tryPush(x - 1, y);
+    if (x + 1 < width) tryPush(x + 1, y);
+    if (y > 0) tryPush(x, y - 1);
+    if (y + 1 < height) tryPush(x, y + 1);
   }
 
   return {

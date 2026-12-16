@@ -1,7 +1,6 @@
-import { existsSync } from "node:fs";
-import { resolve } from "node:path";
-
 import { defineConfig, devices } from "@playwright/test";
+
+import { shouldUsePreviewBundle } from "./preview-bundle";
 
 /**
  * 열린 편집기(/studio/canvas, 로그인 없는 게스트·오프라인 흐름) 접근성 점검 전용 설정.
@@ -20,9 +19,7 @@ const baseURL = `http://127.0.0.1:${EDITOR_A11Y_PORT}`;
 const SOFTWARE_GPU_ARGS = ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"];
 const executablePath = process.env.PLAYWRIGHT_EXECUTABLE_PATH;
 const channel = process.env.PLAYWRIGHT_CHANNEL ?? "";
-const hasDistBundle =
-  existsSync(resolve(__dirname, "../../dist/index.html"))
-  && process.env.TOONSTUDIO_E2E_PREVIEW !== "0";
+const hasDistBundle = shouldUsePreviewBundle();
 
 export default defineConfig({
   testDir: "../../e2e",

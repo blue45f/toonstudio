@@ -122,4 +122,99 @@ describe("sab-command-ring", () => {
     expect(buf.byteLength).toBe(SAB_CMD_BYTES);
     expect(transferList[0]).toBe(buf);
   });
+
+  it("prevents ReadCursor race and torn reads during concurrent drop-oldest overrun and pop", () => {
+    const producer = SabCommandRing.create(4, { backpressure: "drop-oldest" });
+    const consumer = SabCommandRing.attach(producer.buffer, { backpressure: "drop-oldest" });
+
+    for (let seq = 1; seq <= 4; seq += 1) {
+      expect(
+        producer.pushCommand({
+          op: SabRingOp.StrokeDab,
+          flags: 0,
+          epoch: 1,
+          sequence: seq,
+          bodyBytes: packStrokeSample(sampleFixture({ x: seq * 100 })),
+        }),
+      ).toBe(SabRingStatus.Ok);
+    }
+
+    // Intercept outBody.set on the very first read attempt to simulate producer dropping slots 1 and 2 concurrently.
+    const outBody = new Uint8Array(SAB_BODY_BYTES);
+    const nativeSet = outBody.set.bind(outBody);
+    let injectedOverrun = false;
+    outBody.set = ((src: ArrayLike<number>, offset?: number) => {
+      nativeSet(src, offset);
+      if (!injectedOverrun) {
+        injectedOverrun = true;
+        producer.pushCommand({
+          op: SabRingOp.StrokeDab,
+          flags: 0,
+          epoch: 1,
+          sequence: 5,
+          bodyBytes: packStrokeSample(sampleFixture({ x: 500 })),
+        });
+        producer.pushCommand({
+          op: SabRingOp.StrokeDab,
+          flags: 0,
+          epoch: 1,
+          sequence: 6,
+          bodyBytes: packStrokeSample(sampleFixture({ x: 600 })),
+        });
+      }
+    }) as Uint8Array["set"];
+
+    const firstPop = consumer.popCommand(outBody);
+    expect(firstPop.status).toBe(SabRingStatus.Ok);
+    expect(firstPop.command?.sequence).toBe(3);
+    expect(unpackStrokeSample(firstPop.command!.bodyBytes).x).toBeCloseTo(300, 4);
+
+    // Remaining commands drain strictly monotonically in [4, 5, 6] with no duplicate or corrupted cursors.
+    const remainingSeqs: number[] = [];
+    for (let i = 0; i < 6; i += 1) {
+      const next = consumer.popCommand();
+      if (next.status !== SabRingStatus.Ok) break;
+      remainingSeqs.push(next.command!.sequence);
+      expect(unpackStrokeSample(next.command!.bodyBytes).x).toBeCloseTo(next.command!.sequence * 100, 4);
+    }
+    expect(remainingSeqs).toEqual([4, 5, 6]);
+    expect(producer.telemetry().droppedCount).toBe(2);
+    expect(consumer.popCommand().status).toBe(SabRingStatus.RingEmpty);
+
+    // Stress repeated producer drop-oldest bursts interleaved with consumer pops.
+    const seen: number[] = [];
+    for (let seq = 7; seq <= 80; seq += 1) {
+      expect(
+        producer.pushCommand({
+          op: SabRingOp.StrokeDab,
+          flags: 0,
+          epoch: 1,
+          sequence: seq,
+          bodyBytes: packStrokeSample(sampleFixture({ x: seq * 10 })),
+        }),
+      ).toBe(SabRingStatus.Ok);
+      if (seq % 7 === 0) {
+        const res = consumer.popCommand();
+        if (res.status === SabRingStatus.Ok && res.command) {
+          seen.push(res.command.sequence);
+          expect(unpackStrokeSample(res.command.bodyBytes).x).toBeCloseTo(res.command.sequence * 10, 4);
+        }
+      }
+    }
+    while (true) {
+      const res = consumer.popCommand();
+      if (res.status === SabRingStatus.RingEmpty) break;
+      expect(res.status).toBe(SabRingStatus.Ok);
+      seen.push(res.command!.sequence);
+      expect(unpackStrokeSample(res.command!.bodyBytes).x).toBeCloseTo(res.command!.sequence * 10, 4);
+    }
+    for (let i = 1; i < seen.length; i += 1) {
+      expect(seen[i]!).toBeGreaterThan(seen[i - 1]!);
+    }
+
+    // reject-when-full reports explicit Overrun when cursor span exceeds capacity.
+    const strict = SabCommandRing.create(4, { backpressure: "reject-when-full" });
+    strict.seedCursorsForTest(10, 2);
+    expect(strict.popCommand().status).toBe(SabRingStatus.Overrun);
+  });
 });

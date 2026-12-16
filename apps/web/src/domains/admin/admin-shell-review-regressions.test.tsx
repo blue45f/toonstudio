@@ -10,10 +10,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { AdminCommunityPage } from "./AdminCommunityPage";
 import {
-  buildAdminAssetReportsCsv,
-  buildAdminCommunityPostsCsv,
-  parseAdminCommunityScopeParam,
-  parseAdminCommunityVisibilityParam,
+  buildAdminAssetReportsCsv, buildAdminCommunityPostsCsv,
+  parseAdminCommunityScopeParam, parseAdminCommunityVisibilityParam,
 } from "./admin-console-model";
 import { AdminDashboard } from "./components/AdminDashboard";
 import { AdminHeaderStats } from "./components/AdminHeaderStats";
@@ -30,15 +28,10 @@ const mocks = vi.hoisted(() => ({
   listAssetQueue: vi.fn(),
   t: (key: string) => key,
 }));
-vi.mock("./admin-i18n-loader", () => ({
-  loadAdminI18nLocale: vi.fn(async () => undefined),
-}));
+vi.mock("./admin-i18n-loader", () => ({ loadAdminI18nLocale: vi.fn(async () => undefined) }));
 vi.mock("./components/admin-gate-state", () => ({
   useAdminGate: () => ({
-    gate: {
-      kind: "admin",
-      me: { id: "admin-1", name: null, email: null, role: "admin" },
-    },
+    gate: { kind: "admin", me: { id: "admin-1", name: null, email: null, role: "admin" } },
     uid: "admin-1",
   } satisfies AdminGateState),
 }));
@@ -46,18 +39,13 @@ vi.mock("./components/CreatorMarketplaceModerationBoard", () => ({
   CreatorMarketplaceModerationBoard: () => <div data-testid="mock-market-mod-board" />,
 }));
 vi.mock("@/platform/creator-client", () => ({
-  listSharedAssetModerationQueue: mocks.listAssetQueue,
-  moderateSharedAsset: vi.fn(),
-  getSharedAssetContent: vi.fn(),
+  listSharedAssetModerationQueue: mocks.listAssetQueue, moderateSharedAsset: vi.fn(), getSharedAssetContent: vi.fn(),
 }));
 vi.mock("./components/admin-client", async (original) => ({
   ...await original<typeof import("./components/admin-client")>(),
   adminFetch: mocks.fetch,
 }));
-vi.mock("@/shared/lib/i18n", () => ({
-  useT: () => mocks.t,
-  useI18n: (select: (state: { lang: string }) => unknown) => select({ lang: "ko" }),
-}));
+vi.mock("@/shared/lib/i18n", () => ({ useT: () => mocks.t, useI18n: (select: (state: { lang: string }) => unknown) => select({ lang: "ko" }) }));
 vi.mock("./traffic/WebVitalsDashboardPage", () => ({ WebVitalsDashboardPage: () => null }));
 
 // 화면 mock과 별개로 요청·수명주기 계약은 실제 클라이언트 구현을 검증한다.
@@ -125,21 +113,12 @@ describe("admin shell review regressions", () => {
   it("관리자 상태 색이 팔레트 클래스 대신 의미 토큰을 쓴다", () => {
     // 상태(정상·경고·위험·정보)는 good/warn/bad/cool 토큰으로만 표현한다.
     const componentFiles = [
-      "AdminSecurity.tsx",
-      "AdminHeaderStats.tsx",
-      "AdminTraffic.tsx",
-      "AdminTrafficBreakdowns.tsx",
-      "AdminPromos.tsx",
-      "AdminToast.tsx",
-      "AdminReports.tsx",
-      "AdminBusinessVerifications.tsx",
+      "AdminSecurity.tsx", "AdminHeaderStats.tsx", "AdminTraffic.tsx", "AdminTrafficBreakdowns.tsx",
+      "AdminPromos.tsx", "AdminToast.tsx", "AdminReports.tsx", "AdminBusinessVerifications.tsx",
       "../traffic/WebVitalsDashboardPage.tsx",
     ];
     for (const file of componentFiles) {
-      const source = readFileSync(
-        join(process.cwd(), "apps/web/src/domains/admin/components", file),
-        "utf8",
-      );
+      const source = readFileSync(join(process.cwd(), "apps/web/src/domains/admin/components", file), "utf8");
       expect(source, file).not.toMatch(/(?:rose|emerald|amber|cyan|red|slate)-\d{3}/);
     }
   });
@@ -519,6 +498,35 @@ describe("관리자 화면의 폴링과 조회 취소", () => {
     expect(mocks.fetch).toHaveBeenCalledTimes(beforeHidden);
     await show("visible");
     expect(mocks.fetch).toHaveBeenCalledTimes(beforeHidden + 2);
+  });
+
+  it("Traffic 수동 새로고침은 실패 시 쿨다운을 걸지 않고, 중단된 전경 조회 뒤에도 refreshing이 고착되지 않는다", async () => {
+    render(<AdminTraffic uid="admin-a" />);
+    await advance();
+    const refreshBtn = () => screen.getByRole("button", { name: "admin.traffic.refresh" }) as HTMLButtonElement;
+    mocks.fetch.mockImplementation(async (path) => (path.includes("refresh=1") ? Promise.reject(new Error("일시 장애")) : response(path)));
+    fireEvent.click(refreshBtn());
+    await advance();
+    expect(refreshBtn().disabled).toBe(false);
+    mocks.fetch.mockImplementation(async (path) => response(path));
+    fireEvent.click(refreshBtn());
+    await advance();
+    expect(refreshBtn().disabled).toBe(true);
+    await advance(60_000);
+    expect(refreshBtn().disabled).toBe(false);
+
+    let pendingSignal: AbortSignal | null | undefined;
+    mocks.fetch.mockImplementation((path, _uid, init) => (path.includes("refresh=1")
+      ? new Promise(() => { pendingSignal = init?.signal; })
+      : Promise.resolve(response(path))));
+    fireEvent.click(refreshBtn());
+    await advance();
+    expect(refreshBtn().disabled).toBe(true);
+    await show("hidden");
+    fireEvent.click(screen.getByRole("button", { name: "admin.traffic.range30" }));
+    await advance();
+    expect(pendingSignal?.aborted).toBe(true);
+    expect(refreshBtn().disabled).toBe(false);
   });
 });
 

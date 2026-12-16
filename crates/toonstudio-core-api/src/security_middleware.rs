@@ -500,7 +500,7 @@ pub fn verify_upstream_session(
     }
     let Ok(res) = outbound.execute(&OutboundRequest {
         method: "GET".into(),
-        url: format!("{upstream}/api/auth/session"),
+        url: format!("{}/api/auth/session", upstream.trim_end_matches('/')),
         headers,
         body: None,
         timeout_ms: 1_500,

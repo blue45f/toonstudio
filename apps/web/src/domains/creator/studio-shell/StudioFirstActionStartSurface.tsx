@@ -6,7 +6,9 @@ import Link from "@/shared/navigation/router-link";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { StudioSurfaceCard } from "../studio-cuttoon-editor/StudioSurfaceCard";
 import {
+  createFirstActionRequestId,
   markFirstActionTelemetry,
+  settleFirstActionRequest,
   useFirstActionStartPort,
   type RecentWorkResumeState,
   type StudioStarterFormatId,
@@ -34,18 +36,26 @@ export function StudioFirstActionStartSurface({
   const navigate = useNavigate();
   const port = useFirstActionStartPort(locale);
   const requestLockRef = useRef<string | null>(null);
-  const requestSeqRef = useRef(0);
+  const settleTimerRef = useRef<number | null>(null);
   const [busyFormat, setBusyFormat] = useState<StudioStarterFormatId | null>(null);
   const [startError, setStartError] = useState<string | null>(null);
 
   useEffect(() => {
     markFirstActionTelemetry();
+    return () => {
+      if (settleTimerRef.current !== null && typeof window !== "undefined") {
+        window.clearTimeout(settleTimerRef.current);
+      }
+      if (requestLockRef.current !== null) {
+        settleFirstActionRequest(requestLockRef.current);
+        requestLockRef.current = null;
+      }
+    };
   }, []);
 
   const handleStart = (formatId: StudioStarterFormatId) => {
     if (requestLockRef.current !== null) return;
-    requestSeqRef.current += 1;
-    const reqId = `${formatId}:${requestSeqRef.current}`;
+    const reqId = createFirstActionRequestId(formatId);
     requestLockRef.current = reqId;
     setBusyFormat(formatId);
     setStartError(null);
@@ -56,7 +66,14 @@ export function StudioFirstActionStartSurface({
       } else {
         navigate(href);
       }
+      if (typeof window !== "undefined") {
+        settleTimerRef.current = window.setTimeout(() => {
+          settleFirstActionRequest(reqId);
+          settleTimerRef.current = null;
+        }, 0);
+      }
     } catch {
+      settleFirstActionRequest(reqId);
       requestLockRef.current = null;
       setBusyFormat(null);
       setStartError(

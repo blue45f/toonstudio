@@ -1,13 +1,10 @@
-import { existsSync } from "node:fs";
-import { resolve } from "node:path";
-
 import { defineConfig } from "@playwright/test";
+
+import { shouldUsePreviewBundle } from "./preview-bundle";
 
 const external = process.env.STUDIO_3D_REFERENCE_URL;
 const port = 5_249;
-const hasDistBundle =
-  existsSync(resolve(__dirname, "../../dist/index.html"))
-  && process.env.TOONSTUDIO_E2E_PREVIEW !== "0";
+const hasDistBundle = shouldUsePreviewBundle();
 export default defineConfig({
   testDir: "../../e2e",
   testMatch: "studio-3d-reference-workspace.spec.ts",

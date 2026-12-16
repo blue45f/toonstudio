@@ -111,6 +111,17 @@ pub fn visible_index_pk(
     None
 }
 
+/// 스냅샷 시점(`snapshot`)에서 보조 인덱스 정의가 이미 커밋·구축되어 사용 가능한지 판정한다.
+pub fn is_index_visible_to_snapshot(
+    idx: &TableIndexSchema,
+    snapshot: &MvccSnapshot,
+    resolve_ts: &dyn Fn(TxnId) -> Option<u64>,
+) -> bool {
+    idx.root_page != 0
+        && idx.created_txn_id <= snapshot.txn_id
+        && is_txn_committed_for(idx.created_txn_id, snapshot, resolve_ts)
+}
+
 pub fn extract_index_values(
     schema: &TableSchema,
     idx: &TableIndexSchema,

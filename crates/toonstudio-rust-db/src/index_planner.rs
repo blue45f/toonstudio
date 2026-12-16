@@ -6,10 +6,12 @@ use crate::key_codec::{
     encode_db_value_key, encode_index_prefix, non_null_asc_start, non_null_desc_end,
     prefix_upper_bound,
 };
+use crate::mvcc_version::MvccSnapshot;
 use crate::record_codec::{compare_values, ColumnType, DbValue};
+use crate::secondary_index::is_index_visible_to_snapshot;
 use crate::sql_ast::{BinaryOp, DeleteStmt, SelectStmt, SqlExpr, SqlStatement, UpdateStmt};
 use crate::sql_eval::{eval_expr, EvalScope};
-use crate::storage_traits::ToonDbError;
+use crate::storage_traits::{ToonDbError, TxnId};
 use std::cmp::Ordering;
 use std::collections::BTreeMap;
 
@@ -53,6 +55,8 @@ pub fn plan_select_index(
     sel: &SelectStmt,
     params: &[DbValue],
     txn_ts_ms: u64,
+    snapshot: &MvccSnapshot,
+    resolve_ts: &dyn Fn(TxnId) -> Option<u64>,
 ) -> Result<Option<IndexScanPlan>, ToonDbError> {
     if !sel.joins.is_empty() || schema.indexes.is_empty() {
         return Ok(None);
@@ -66,6 +70,9 @@ pub fn plan_select_index(
     }
     let mut best: Option<(usize, IndexScanPlan)> = None;
     for (idx_pos, idx) in schema.indexes.iter().enumerate() {
+        if !is_index_visible_to_snapshot(idx, snapshot, resolve_ts) {
+            continue;
+        }
         let mut eq_cols = Vec::new();
         for col in &idx.columns {
             if let Some(val) = preds.eq.get(&col.to_ascii_lowercase()) {
@@ -474,6 +481,8 @@ pub fn explain_statement_detail<F>(
     stmt: &SqlStatement,
     params: &[DbValue],
     txn_ts_ms: u64,
+    snapshot: &MvccSnapshot,
+    resolve_ts: &dyn Fn(TxnId) -> Option<u64>,
     get_schema: F,
 ) -> Result<Vec<(i64, i64, String)>, ToonDbError>
 where
@@ -487,7 +496,8 @@ where
             let schema = get_schema(&from.name)
                 .ok_or_else(|| ToonDbError::UnknownTable(from.name.clone()))?;
             let alias = from.alias.as_deref().unwrap_or(&schema.name);
-            let plan = plan_select_index(&schema, alias, sel, params, txn_ts_ms)?;
+            let plan =
+                plan_select_index(&schema, alias, sel, params, txn_ts_ms, snapshot, resolve_ts)?;
             let mut details = vec![(0, 0, format_explain_detail(&schema.name, plan.as_ref()))];
             for (idx, j) in sel.joins.iter().enumerate() {
                 let j_schema = get_schema(&j.table.name)

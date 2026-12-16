@@ -32,10 +32,27 @@ test("Cloudflare 대상은 onpod 설정이나 로컬 환경 파일 없이 사전
 
 test("onpod 이미지 배포와 환경 동기화의 필수값이 다르다", () => {
   assert.deepEqual(requiredCloudDeploymentInputs("onpod", { SYNC_API_ENV: "false", HAS_ONPOD_DEPLOY_TOKEN: "true" }), []);
+  assert.deepEqual(requiredCloudDeploymentInputs("onpod", { SYNC_API_ENV: "false", HAS_ONPOD_DEPLOY_TOKEN: "true", HAS_ONPOD_API_ENV_JSON: "false" }), []);
   assert.deepEqual(requiredCloudDeploymentInputs("onpod", { SYNC_API_ENV: "true", HAS_ONPOD_DEPLOY_TOKEN: "true" }), ["ONPOD_API_ENV_JSON"]);
+  assert.deepEqual(requiredCloudDeploymentInputs("onpod", { SYNC_API_ENV: "true", HAS_ONPOD_DEPLOY_TOKEN: "true", HAS_ONPOD_API_ENV_JSON: "true" }), []);
+  assert.deepEqual(requiredCloudDeploymentInputs("onpod", { SYNC_API_ENV: "true", HAS_ONPOD_DEPLOY_TOKEN: "true", HAS_ONPOD_API_ENV_JSON: "false" }), ["ONPOD_API_ENV_JSON"]);
+  assert.deepEqual(requiredCloudDeploymentInputs("onpod", { SYNC_API_ENV: "true", HAS_ONPOD_DEPLOY_TOKEN: "true", HAS_ONPOD_API_ENV_JSON: "false", ONPOD_API_ENV_JSON: '{"NODE_ENV":"production"}' }), ["ONPOD_API_ENV_JSON"]);
+  assert.deepEqual(requiredCloudDeploymentInputs("onpod", { SYNC_API_ENV: "true", HAS_ONPOD_DEPLOY_TOKEN: "true", ONPOD_API_ENV_JSON: '{"NODE_ENV":"production"}' }), []);
+  assert.deepEqual(requiredCloudDeploymentInputs("onpod", { SYNC_API_ENV: "true", HAS_ONPOD_DEPLOY_TOKEN: "true", ONPOD_API_ENV_JSON: "   " }), ["ONPOD_API_ENV_JSON"]);
+  assert.deepEqual(requiredCloudDeploymentInputs("onpod", { ONPOD_SYNC_API_ENV: "true", HAS_ONPOD_DEPLOY_TOKEN: "true", HAS_ONPOD_API_ENV_JSON: "true" }), []);
   assert.deepEqual(requiredCloudDeploymentInputs("onpod", { SYNC_API_ENV: "true" }), ["ONPOD_DEPLOY_TOKEN", "ONPOD_API_ENV_JSON"]);
   assert.throws(() => requiredCloudDeploymentInputs("onpod", {}), /동기화 여부/u);
+  assert.throws(() => requiredCloudDeploymentInputs("onpod", { SYNC_API_ENV: "invalid" }), /동기화 여부/u);
+  assert.throws(() => requiredCloudDeploymentInputs("onpod", { ONPOD_SYNC_API_ENV: "invalid" }), /동기화 여부/u);
   assert.throws(() => requiredCloudDeploymentInputs("unknown", {}), /알 수 없는/u);
+
+  const okCli = execute("onpod", {
+    SYNC_API_ENV: "true",
+    HAS_ONPOD_DEPLOY_TOKEN: "true",
+    HAS_ONPOD_API_ENV_JSON: "true",
+  });
+  assert.equal(okCli.status, 0);
+  assert.equal(okCli.stderr, "");
 });
 
 test("--verify-r2 사전 검증은 200 응답 시 통과하고 403 응답 시 실패 단계·HTTP 상태·조치 방법을 GITHUB_STEP_SUMMARY에 기록한다", async () => {
@@ -52,6 +69,7 @@ test("--verify-r2 사전 검증은 200 응답 시 통과하고 403 응답 시 �
   });
   assert.equal(okResult.ok, true);
   assert.equal(okResult.status, 200);
+  assert.equal(okResult.probeScope, "read");
   assert.equal(calls.length, 1);
   assert.match(calls[0].url, /\/r2\/buckets\/toonspectrum-public-assets\/objects\?per_page=1$/u);
 
@@ -87,6 +105,7 @@ test("--verify-r2 사전 검증은 200 응답 시 통과하고 403 응답 시 �
     assert.equal(written, fileContent);
     assert.match(fileContent, /실패 단계.*verify-cloudflare-r2-precheck/u);
     assert.match(fileContent, /HTTP 상태.*403/u);
+    assert.match(fileContent, /Read 프로브/u);
     assert.match(fileContent, /Workers R2 Storage:Edit/u);
     assert.doesNotMatch(fileContent, new RegExp(secretToken, "u"));
   } finally {

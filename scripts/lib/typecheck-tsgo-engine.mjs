@@ -61,7 +61,9 @@ export function resolveTsgoExecutable({
     }
   }
   return null;
-}export function parseTsgoOutput(output, cwd = REPOSITORY_ROOT) {
+}
+
+export function parseTsgoOutput(output, cwd = REPOSITORY_ROOT) {
   const diagnostics = [];
   let current = null;
   for (const rawLine of String(output ?? "").split(/\r?\n/u)) {
@@ -93,7 +95,9 @@ export function resolveTsgoExecutable({
     }
   }
   return diagnostics;
-}export function runTsgoTypecheck(
+}
+
+export function runTsgoTypecheck(
   options,
   { executable = resolveTsgoExecutable(), spawnSyncFn = spawnSync, cwd = dirname(options.project) } = {},
 ) {

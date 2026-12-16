@@ -1,5 +1,5 @@
-import { CheckCircle2, CloudOff, AlertTriangle, Loader2 } from "lucide-react";
-import { useId, useState, useSyncExternalStore } from "react";
+import { AlertTriangle, CheckCircle2, CloudOff, Loader2, X } from "lucide-react";
+import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 
 import { EMPTY_STUDIO_SAVE_SYNC_SIGNALS, type StudioSaveSyncSignalStore } from "../workspace/save-sync-signals";
 import type { StudioWorkMode } from "../project/work-mode";
@@ -36,6 +36,30 @@ export function StudioStageLens({
   const activeStageId = stageIdForWorkMode(workMode);
   const [proofOpen, setProofOpen] = useState(false);
   const popoverId = useId();
+  const proofWrapRef = useRef<HTMLDivElement | null>(null);
+  const proofChipRef = useRef<HTMLButtonElement | null>(null);
+
+  useEffect(() => {
+    if (!proofOpen || typeof window === "undefined") return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      event.preventDefault();
+      event.stopPropagation();
+      setProofOpen(false);
+      proofChipRef.current?.focus();
+    };
+    const onPointerDown = (event: PointerEvent) => {
+      const wrap = proofWrapRef.current;
+      if (!wrap || !(event.target instanceof Node) || wrap.contains(event.target)) return;
+      setProofOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown, true);
+    window.addEventListener("pointerdown", onPointerDown, true);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown, true);
+      window.removeEventListener("pointerdown", onPointerDown, true);
+    };
+  }, [proofOpen]);
 
   const signals = useSyncExternalStore(
     saveSyncStore ? saveSyncStore.subscribe : () => () => undefined,
@@ -53,7 +77,7 @@ export function StudioStageLens({
   };
 
   return (
-    <div className="relative inline-flex items-center gap-2" data-studio-stage-lens-wrap="true">
+    <div className="relative inline-flex h-11 max-h-11 items-center gap-1" data-studio-stage-lens-wrap="true">
       <nav aria-label={isKo ? "5단계 작업 흐름" : "5-stage workflow"} className="studio-stage-lens">
         {STUDIO_FIVE_WORKFLOW_STAGES.map((step) => {
           const isCurrent = step.id === activeStageId;
@@ -74,8 +98,9 @@ export function StudioStageLens({
         })}
       </nav>
 
-      <div className="relative">
+      <div ref={proofWrapRef} className="relative inline-flex h-11 max-h-11 items-center">
         <button
+          ref={proofChipRef}
           type="button"
           aria-expanded={proofOpen}
           aria-controls={proofOpen ? popoverId : undefined}
@@ -96,7 +121,21 @@ export function StudioStageLens({
             data-studio-save-proof-popover="true"
             className="absolute right-0 top-[calc(100%+0.375rem)] z-[70] w-72 rounded-xl border border-line bg-panel p-3 text-xs text-fg shadow-md [word-break:keep-all]"
           >
-            <p className="font-semibold text-fg">{proof.chipLabel}</p>
+            <div className="flex items-start justify-between gap-2">
+              <p className="font-semibold text-fg leading-5 pt-2">{proof.chipLabel}</p>
+              <button
+                type="button"
+                aria-label={isKo ? "저장 상태 안내 닫기" : "Close save status details"}
+                data-studio-save-proof-close="true"
+                onClick={() => {
+                  setProofOpen(false);
+                  proofChipRef.current?.focus();
+                }}
+                className="studio-action-btn -mr-1 -mt-1 shrink-0 border-0 bg-transparent text-fg-2 hover:bg-raised hover:text-fg"
+              >
+                <X size={16} aria-hidden="true" />
+              </button>
+            </div>
             <p className="mt-1 text-fg-2 leading-5">{proof.detailMessage}</p>
             {proof.lastSavedTimeLabel ? (
               <p className="mt-1.5 text-fg-2 tabular-nums">
@@ -111,6 +150,7 @@ export function StudioStageLens({
                   onClick={() => {
                     onRequestSave();
                     setProofOpen(false);
+                    proofChipRef.current?.focus();
                   }}
                   className="studio-action-btn px-3"
                 >

@@ -1,12 +1,9 @@
-import { existsSync } from "node:fs";
-import { resolve } from "node:path";
-
 import { defineConfig, devices } from "@playwright/test";
 
+import { shouldUsePreviewBundle } from "./preview-bundle";
+
 const PORT = Number(process.env.STUDIO_WEB_AUTHORING_E2E_PORT ?? 5_231);
-const HAS_DIST_BUNDLE =
-  existsSync(resolve(__dirname, "../../dist/index.html"))
-  && process.env.TOONSTUDIO_E2E_PREVIEW !== "0";
+const HAS_DIST_BUNDLE = shouldUsePreviewBundle();
 const SOFTWARE_GPU_ARGS = [
   "--use-gl=angle",
   "--use-angle=swiftshader",

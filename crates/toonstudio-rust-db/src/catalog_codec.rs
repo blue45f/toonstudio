@@ -3,7 +3,7 @@
 
 use crate::record_codec::{decode_row, encode_row, ColumnType, DbValue};
 use crate::sql_ast::{BinaryOp, LiteralValue, SqlExpr, UnaryOp};
-use crate::storage_traits::{PageId, ToonDbError};
+use crate::storage_traits::{PageId, ToonDbError, TxnId};
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct TableColumnSchema {
@@ -22,6 +22,7 @@ pub struct TableIndexSchema {
     pub columns: Vec<String>,
     pub descending: Vec<bool>,
     pub root_page: PageId,
+    pub created_txn_id: TxnId,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -84,6 +85,10 @@ impl TableSchema {
             fields.push(DbValue::Text(idx.name.clone()));
             fields.push(DbValue::Int64(i64::from(idx.unique)));
             fields.push(DbValue::Int64(i64::from(idx.root_page)));
+            let created_i64 = i64::try_from(idx.created_txn_id).map_err(|_| {
+                ToonDbError::Serialization("인덱스 created_txn_id 범위 초과".into())
+            })?;
+            fields.push(DbValue::Int64(created_i64));
             fields.push(DbValue::Int64(idx.columns.len() as i64));
             for (pos, c) in idx.columns.iter().enumerate() {
                 fields.push(DbValue::Text(c.clone()));
@@ -164,6 +169,11 @@ impl TableSchema {
             let iname = next_text(&fields, &mut idx)?;
             let unique = next_int(&fields, &mut idx)? != 0;
             let root_page = next_int(&fields, &mut idx)? as PageId;
+            let raw_created = next_int(&fields, &mut idx)?;
+            let created_txn_id =
+                u64::try_from(raw_created).map_err(|_| ToonDbError::Corrupted {
+                    context: format!("손상된 인덱스 created_txn_id 음수 값: {raw_created}"),
+                })?;
             let n = next_bounded_count(&fields, &mut idx, 1_024, "인덱스 컬럼 수")?;
             let mut cols = Vec::with_capacity(n);
             let mut desc = Vec::with_capacity(n);
@@ -177,6 +187,7 @@ impl TableSchema {
                 columns: cols,
                 descending: desc,
                 root_page,
+                created_txn_id,
             });
         }
         Ok(Self {

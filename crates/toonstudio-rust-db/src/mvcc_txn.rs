@@ -2,7 +2,7 @@
 //! MVCC 스냅샷 격리(`xmin`/`xmax`), 트랜잭션 관리자, 스키마 카탈로그 영속화.
 
 use crate::btree_table_engine::{PageBTreeCursor, PagedBTree};
-use crate::catalog_codec::TableSchema;
+use crate::catalog_codec::{TableIndexSchema, TableSchema};
 use crate::index_planner::ScanBounds;
 use crate::mvcc_version::{
     decode_mvcc_versions, encode_mvcc_versions, select_visible_version, MvccSnapshot,
@@ -11,8 +11,8 @@ use crate::mvcc_version::{
 use crate::pager_buffer::PagerBufferPool;
 use crate::record_codec::{decode_row, encode_row, DbValue};
 use crate::secondary_index::{
-    apply_table_index_changes, backfill_pending_indexes, lookup_pks_in_index,
-    verify_commit_unique_indexes, StagedIndexRowChange,
+    apply_table_index_changes, backfill_pending_indexes, is_index_visible_to_snapshot,
+    lookup_pks_in_index, verify_commit_unique_indexes, StagedIndexRowChange,
 };
 use crate::storage_traits::{BTreeCursor, PageDevice, PageId, ToonDbError, TxnId, WalJournalStore};
 use crate::txn_clock::TxnClock;
@@ -176,6 +176,33 @@ impl<D: PageDevice, W: WalJournalStore> MvccStorageEngine<D, W> {
         } else {
             None
         }
+    }
+
+    pub fn commit_ts_for(&self, txn_id: TxnId) -> Option<u64> {
+        self.resolve_commit_ts(txn_id)
+    }
+
+    pub fn snapshot_for_txn(&self, txn_id: Option<TxnId>) -> Result<MvccSnapshot, ToonDbError> {
+        if let Some(tid) = txn_id {
+            let active = self
+                .active_txns
+                .get(&tid)
+                .ok_or(ToonDbError::NoActiveTransaction)?;
+            Ok(active.snapshot.clone())
+        } else {
+            Ok(MvccSnapshot {
+                txn_id: self.next_txn_id,
+                read_ts: self.last_commit_ts,
+                active_txns: self.active_txns.keys().copied().collect(),
+            })
+        }
+    }
+
+    pub fn is_index_visible_for_txn(&self, txn_id: Option<TxnId>, idx: &TableIndexSchema) -> bool {
+        let Ok(snapshot) = self.snapshot_for_txn(txn_id) else {
+            return false;
+        };
+        is_index_visible_to_snapshot(idx, &snapshot, &|id| self.resolve_commit_ts(id))
     }
 
     pub fn get_table(&self, txn_id: Option<TxnId>, name: &str) -> Option<&TableSchema> {
@@ -387,7 +414,7 @@ impl<D: PageDevice, W: WalJournalStore> MvccStorageEngine<D, W> {
         let Some(idx_schema) = schema.indexes.get(index_idx).cloned() else {
             return self.scan_table_rows(txn_id, table);
         };
-        if idx_schema.root_page == 0 {
+        if idx_schema.root_page == 0 || !self.is_index_visible_for_txn(txn_id, &idx_schema) {
             return self.scan_table_rows(txn_id, table);
         }
         let tbl_lower = table.to_ascii_lowercase();

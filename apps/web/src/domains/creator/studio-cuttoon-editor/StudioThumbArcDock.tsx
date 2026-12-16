@@ -44,6 +44,7 @@ export function StudioThumbArcDock({
     >
       <StudioActionButton
         active={activeTool === "draw"}
+        pressed={activeTool === "draw"}
         aria-label={isKo ? "브러시" : "Brush"}
         data-thumb-arc-action="brush"
         onClick={onSelectBrush}
@@ -53,6 +54,7 @@ export function StudioThumbArcDock({
 
       <StudioActionButton
         active={activeTool === "eraser"}
+        pressed={activeTool === "eraser"}
         aria-label={isKo ? "지우개" : "Eraser"}
         data-thumb-arc-action="eraser"
         onClick={onSelectEraser}

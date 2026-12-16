@@ -20,6 +20,7 @@ use wire::{
 };
 
 pub use sse::{OutboundSseStream, SseEvent, SseParser};
+pub(crate) use wire::is_chunked_transfer_encoding;
 
 #[derive(Debug, Clone)]
 pub struct OutboundRequest {
@@ -70,6 +71,10 @@ impl std::error::Error for OutboundError {}
 
 pub trait OutboundHttpClient: Send + Sync {
     fn execute(&self, req: &OutboundRequest) -> Result<OutboundResponse, OutboundError>;
+}
+
+pub(crate) fn build_default_tls_client_config() -> Result<Arc<ClientConfig>, OutboundError> {
+    build_tls_client_config(&[])
 }
 
 pub struct SystemOutboundHttpClient {

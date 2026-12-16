@@ -4,6 +4,7 @@ import { cn } from "@/shared/lib/utils";
 
 export interface StudioActionButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, "disabled"> {
   readonly active?: boolean;
+  readonly pressed?: boolean;
   readonly disabled?: boolean;
   readonly unavailableReason?: string;
   readonly children: ReactNode;
@@ -14,6 +15,7 @@ export interface StudioActionButtonProps extends Omit<ButtonHTMLAttributes<HTMLB
  */
 export function StudioActionButton({
   active = false,
+  pressed,
   disabled = false,
   unavailableReason,
   className,
@@ -24,15 +26,16 @@ export function StudioActionButton({
 }: StudioActionButtonProps) {
   const reasonId = useId();
   const isDisabled = disabled || Boolean(unavailableReason);
+  const isActive = pressed ?? active;
 
   return (
     <>
       <button
         type={type}
-        aria-pressed={active || undefined}
+        aria-pressed={pressed}
         aria-disabled={isDisabled || undefined}
         aria-describedby={unavailableReason ? reasonId : undefined}
-        data-active={active ? "true" : undefined}
+        data-active={isActive ? "true" : undefined}
         title={unavailableReason ?? rest.title}
         className={cn("studio-action-btn", className)}
         onClick={(event) => {

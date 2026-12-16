@@ -1,12 +1,9 @@
-import { existsSync } from "node:fs";
-import { resolve } from "node:path";
-
 import { defineConfig, devices } from "@playwright/test";
 
+import { shouldUsePreviewBundle } from "./preview-bundle";
+
 const port = Number(process.env.CREATOR_HUB_E2E_PORT ?? 4218);
-const hasDistBundle =
-  existsSync(resolve(__dirname, "../../dist/index.html"))
-  && process.env.TOONSTUDIO_E2E_PREVIEW !== "0";
+const hasDistBundle = shouldUsePreviewBundle();
 
 // Isolated UI tests with explicit API fixtures; never target production.
 export default defineConfig({
