@@ -43,6 +43,8 @@ import {
 } from "./generation-safety";
 import { StudioGenerationDetailPanel } from "./StudioGenerationDetailPanel";
 import { StudioGenerationSafetyNoticePanel } from "./StudioGenerationWiringPanels";
+import { StudioGenerationEstimateSummary } from "./generation-approval/StudioGenerationApprovalGate";
+import { estimateGeneration } from "./generation-approval/studio-generation-approval";
 
 import { cn } from "@/shared/lib/utils";
 
@@ -358,6 +360,18 @@ export function StudioAiJobQueuePanel({
                     </p>
                   </div>
                 </div>
+
+                {job.status === "awaiting-confirmation" &&
+                  Number.isInteger(job.estimatedCredits) &&
+                  job.estimatedCredits > 0 && (
+                  <StudioGenerationEstimateSummary
+                    estimate={estimateGeneration({
+                      kind: job.skill,
+                      cutCount: 1,
+                      creditsPerCut: job.estimatedCredits,
+                    })}
+                  />
+                )}
 
                 {job.status === "running" && (
                   <div className="space-y-1">
