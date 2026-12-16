@@ -23,15 +23,16 @@ import {
   isTypecheckShardsCacheInputPath, mergeDiagnostics, readExistingCheckpoint, REPOSITORY_ROOT,
 } from "./lib/typecheck-shards-checkpoint.mjs";
 import {
-  DEFAULT_TYPECHECK_ENGINE, parseTsgoOutput, resolveDefaultTypecheckEngine, resolveTsgoExecutable,
-  runTsgoTypecheck, SUPPORTED_TYPECHECK_ENGINES, validateTypecheckEngine,
+  DEFAULT_TSGO_LOCK_DIR, DEFAULT_TYPECHECK_ENGINE, parseTsgoOutput, resolveDefaultTypecheckEngine,
+  resolveTsgoExecutable, resolveTsgoRuntimeBudget, runTsgoTypecheck, SUPPORTED_TYPECHECK_ENGINES,
+  validateTypecheckEngine, withTsgoHostLock,
 } from "./lib/typecheck-tsgo-engine.mjs";
 import { createPersistentWorkerPool, createWorkerRunner, spawnPersistentWorkerClient } from "./typecheck-shards-worker.mjs";
 import { partitionFiles, repartitionFailedTypecheckShard } from "./lib/typecheck-shard-partition.mjs";
 
 export {
-  parseTsgoOutput, resolveDefaultTypecheckEngine, resolveTsgoExecutable, runTsgoTypecheck,
-  SUPPORTED_TYPECHECK_ENGINES,
+  DEFAULT_TSGO_LOCK_DIR, parseTsgoOutput, resolveDefaultTypecheckEngine, resolveTsgoExecutable,
+  resolveTsgoRuntimeBudget, runTsgoTypecheck, SUPPORTED_TYPECHECK_ENGINES, withTsgoHostLock,
 };
 
 function readEnvFromRuntimeConfig(runtimeOrEnv) {
@@ -490,8 +491,11 @@ function printVerificationSummary(report, reportPath, passed, label) {
 function printTsgoSummary(report, reportPath, passed) {
   printDiagnosticsToStderr(report.diagnostics);
   const scopeLabel = report.scope === "changed-only" ? "변경 범위 tsgo 타입 검사" : "전체 tsgo 타입 검사";
+  const budgetNote = report.budget
+    ? ` · GOMEMLIMIT=${report.budget.gomemlimit}, ${report.budget.singleThreaded ? "--singleThreaded" : `checkers=${report.budget.checkers}`}, GOMAXPROCS=${report.budget.gomaxprocs}`
+    : "";
   process.stdout.write(
-    `${scopeLabel} ${passed ? "통과" : "실패"}: 진단 ${report.diagnostics.length}개 (${(report.elapsedMs / 1000).toFixed(1)}초). ${reportPath}\n`,
+    `${scopeLabel} ${passed ? "통과" : "실패"}: 진단 ${report.diagnostics.length}개 (${(report.elapsedMs / 1000).toFixed(1)}초${budgetNote}). ${reportPath}\n`,
   );
 }
 

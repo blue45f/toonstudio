@@ -1,11 +1,17 @@
 import { spawnSync } from "node:child_process";
-import { accessSync, constants, statSync } from "node:fs";
-import { delimiter, dirname, resolve } from "node:path";
+import { accessSync, constants, mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { cpus, tmpdir, totalmem } from "node:os";
+import { delimiter, dirname, join, resolve } from "node:path";
 
-import { MIB } from "./typecheck-memory-budget.mjs";
+import { MIB, readHostAvailableMemoryBytes } from "./typecheck-memory-budget.mjs";
 import { REPOSITORY_ROOT } from "./typecheck-shards-checkpoint.mjs";
 
 export const SUPPORTED_TYPECHECK_ENGINES = Object.freeze(["tsc", "tsgo"]);
+export const DEFAULT_TSGO_LOCK_DIR = resolve(tmpdir(), "toonstudio-tsgo-host.lock");
+const DEFAULT_TSGO_LOCK_TIMEOUT_MS = 15 * 60 * 1000;
+const DEFAULT_TSGO_LOCK_POLL_MS = 250;
+const DEFAULT_TSGO_LOCK_STALE_MS = 10 * 60 * 1000;
+const SLEEP_BUFFER = new Int32Array(new SharedArrayBuffer(4));
 export const DEFAULT_TYPECHECK_ENGINE = "tsc";
 const TSGO_BINARY_NAMES = process.platform === "win32" ? ["tsgo.exe", "tsgo.cmd", "tsgo"] : ["tsgo"];
 export const DEFAULT_TSGO_BIN = resolve(REPOSITORY_ROOT, "node_modules", ".bin", TSGO_BINARY_NAMES[0]);
@@ -97,19 +103,222 @@ export function parseTsgoOutput(output, cwd = REPOSITORY_ROOT) {
   return diagnostics;
 }
 
+function syncSleepMs(ms) {
+  if (!Number.isFinite(ms) || ms <= 0) return;
+  Atomics.wait(SLEEP_BUFFER, 0, 0, Math.floor(ms));
+}
+
+function isProcessAlive(pid, killFn = (targetPid) => process.kill(targetPid, 0)) {
+  if (!Number.isInteger(pid) || pid <= 0) return false;
+  try {
+    killFn(pid);
+    return true;
+  } catch (error) {
+    return error?.code === "EPERM";
+  }
+}
+
+export function resolveTsgoLockDir(env = process.env) {
+  const configured = env?.TOONSTUDIO_TSGO_LOCK_DIR ? String(env.TOONSTUDIO_TSGO_LOCK_DIR).trim() : "";
+  return configured ? resolve(configured) : DEFAULT_TSGO_LOCK_DIR;
+}
+
+export function resolveTsgoRuntimeBudget({
+  env = process.env,
+  isCi = Boolean(env?.CI && env.CI !== "0" && env.CI !== "false"),
+  totalMemoryBytes = totalmem(),
+  availableMemoryBytes = readHostAvailableMemoryBytes(),
+  cpuCount = cpus().length,
+  scope = "full",
+} = {}) {
+  const totalMb = Number.isFinite(totalMemoryBytes) && totalMemoryBytes > 0
+    ? Math.floor(totalMemoryBytes / MIB)
+    : 16384;
+  const availableMb = Number.isFinite(availableMemoryBytes) && availableMemoryBytes > 0
+    ? Math.floor(availableMemoryBytes / MIB)
+    : null;
+  const ceilingMb = isCi ? 6144 : (scope === "changed-only" ? 2048 : 4608);
+  const physicalCapMb = Math.max(1024, Math.floor(totalMb * (isCi ? 0.65 : 0.45)));
+  const freeCapMb = availableMb !== null
+    ? Math.max(1024, Math.floor(availableMb * (isCi ? 0.6 : 0.45)))
+    : ceilingMb;
+  const computedMemMb = Math.max(1024, Math.min(ceilingMb, physicalCapMb, freeCapMb));
+  const explicitMem = env?.GOMEMLIMIT ? String(env.GOMEMLIMIT).trim() : "";
+  const explicitGc = env?.GOGC ? String(env.GOGC).trim() : "";
+  const explicitProcs = env?.GOMAXPROCS ? String(env.GOMAXPROCS).trim() : "";
+  const explicitCheckers = env?.TOONSTUDIO_TSGO_CHECKERS ? Number(env.TOONSTUDIO_TSGO_CHECKERS) : null;
+  const tightFreeMemory = availableMb !== null && availableMb < 10240;
+  const checkers = Number.isInteger(explicitCheckers) && explicitCheckers >= 1
+    ? explicitCheckers
+    : (isCi || (scope !== "changed-only" && !tightFreeMemory) ? 2 : 1);
+  const singleThreaded = env?.TOONSTUDIO_TSGO_SINGLE_THREADED === "1"
+    || (!isCi && (scope === "changed-only" || (availableMb !== null && availableMb < 4096)));
+  const defaultProcs = isCi || (scope !== "changed-only" && !tightFreeMemory)
+    ? String(Math.min(4, Math.max(2, cpuCount)))
+    : "2";
+  return {
+    gomemlimit: explicitMem || `${computedMemMb}MiB`,
+    gogc: explicitGc || (isCi || scope !== "changed-only" ? "75" : "50"),
+    gomaxprocs: explicitProcs || defaultProcs,
+    checkers,
+    singleThreaded,
+    availableMb,
+    totalMb,
+  };
+}
+
+export function applyTsgoBudgetToEnv(baseEnv = process.env, budget = resolveTsgoRuntimeBudget({ env: baseEnv })) {
+  return {
+    ...baseEnv,
+    GOMEMLIMIT: baseEnv?.GOMEMLIMIT ? String(baseEnv.GOMEMLIMIT).trim() : budget.gomemlimit,
+    GOGC: baseEnv?.GOGC ? String(baseEnv.GOGC).trim() : budget.gogc,
+    GOMAXPROCS: baseEnv?.GOMAXPROCS ? String(baseEnv.GOMAXPROCS).trim() : budget.gomaxprocs,
+  };
+}
+
+export function appendTsgoBudgetArgs(baseArgs, budget) {
+  const args = [...baseArgs];
+  const hasExplicitConcurrency = args.some(
+    (token) => token === "--singleThreaded" || token === "--checkers" || String(token).startsWith("--checkers="),
+  );
+  if (hasExplicitConcurrency) return args;
+  if (budget.singleThreaded) {
+    args.push("--singleThreaded");
+  } else {
+    args.push("--checkers", String(budget.checkers));
+  }
+  return args;
+}
+
+function reclaimLockDirAtomically(lockDir) {
+  const tombDir = `${lockDir}.reclaim-${process.pid}-${Date.now()}`;
+  try {
+    renameSync(lockDir, tombDir);
+    rmSync(tombDir, { recursive: true, force: true });
+    return true;
+  } catch (error) {
+    if (error?.code === "ENOENT") return true;
+    rmSync(lockDir, { recursive: true, force: true });
+    return true;
+  }
+}
+
+function tryReclaimStaleTsgoLock(lockDir, staleMs, isAliveFn) {
+  const ownerPath = join(lockDir, "owner.json");
+  let owner;
+  try {
+    owner = JSON.parse(readFileSync(ownerPath, "utf8"));
+  } catch {
+    owner = null;
+  }
+  if (owner && Number.isInteger(owner.pid) && owner.pid > 0) {
+    if (isAliveFn(owner.pid)) return false;
+    return reclaimLockDirAtomically(lockDir);
+  }
+  try {
+    const dirStat = statSync(lockDir);
+    const missingOwnerStaleMs = Math.min(staleMs, 5000);
+    if (Date.now() - dirStat.mtimeMs >= missingOwnerStaleMs) {
+      return reclaimLockDirAtomically(lockDir);
+    }
+  } catch (error) {
+    if (error?.code === "ENOENT") return true;
+  }
+  return false;
+}
+
+/**
+ * 동일 호스트 내 여러 worktree/서브에이전트가 tsgo를 동시에 띄워 수십 GB OOM을 유발하지 않도록
+ * 원자적 디렉터리 생성과 죽은 PID 자동 회수를 이용해 tsgo 실행을 직렬화한다.
+ */
+export function withTsgoHostLock(
+  fn,
+  {
+    env = process.env,
+    lockDir = resolveTsgoLockDir(env),
+    timeoutMs = DEFAULT_TSGO_LOCK_TIMEOUT_MS,
+    pollMs = DEFAULT_TSGO_LOCK_POLL_MS,
+    staleMs = DEFAULT_TSGO_LOCK_STALE_MS,
+    isAliveFn = isProcessAlive,
+    sleepFn = syncSleepMs,
+  } = {},
+) {
+  if (env?.TOONSTUDIO_TSGO_NO_LOCK === "1") {
+    return fn({ lockDir: null, bypassed: true });
+  }
+  const deadline = Date.now() + timeoutMs;
+  let acquired = false;
+  while (!acquired) {
+    try {
+      mkdirSync(dirname(lockDir), { recursive: true });
+      mkdirSync(lockDir, { recursive: false });
+      acquired = true;
+    } catch (error) {
+      if (error?.code !== "EEXIST") throw error;
+      if (tryReclaimStaleTsgoLock(lockDir, staleMs, isAliveFn)) continue;
+      if (Date.now() >= deadline) {
+        throw new Error(`tsgo 호스트 실행 락(${lockDir}) 대기가 ${timeoutMs}ms를 초과했습니다.`, { cause: error });
+      }
+      sleepFn(pollMs);
+    }
+  }
+  const release = () => {
+    try {
+      rmSync(lockDir, { recursive: true, force: true });
+    } catch {
+      // 이미 정리된 락 디렉터리는 무시한다.
+    }
+  };
+  const onExit = () => release();
+  const onSignal = (signal) => {
+    release();
+    process.removeListener("exit", onExit);
+    process.removeListener("SIGINT", onSignal);
+    process.removeListener("SIGTERM", onSignal);
+    process.kill(process.pid, signal);
+  };
+  process.once("exit", onExit);
+  process.once("SIGINT", onSignal);
+  process.once("SIGTERM", onSignal);
+  try {
+    writeFileSync(
+      join(lockDir, "owner.json"),
+      JSON.stringify({ pid: process.pid, ppid: process.ppid, startedAt: new Date().toISOString() }),
+      "utf8",
+    );
+    return fn({ lockDir, bypassed: false });
+  } finally {
+    process.removeListener("exit", onExit);
+    process.removeListener("SIGINT", onSignal);
+    process.removeListener("SIGTERM", onSignal);
+    release();
+  }
+}
+
 export function runTsgoTypecheck(
   options,
-  { executable = resolveTsgoExecutable(), spawnSyncFn = spawnSync, cwd = dirname(options.project) } = {},
+  {
+    executable = resolveTsgoExecutable(),
+    spawnSyncFn = spawnSync,
+    cwd = dirname(options.project),
+    env = process.env,
+    budget = options.budget ?? resolveTsgoRuntimeBudget({ env, scope: options.scope ?? "full" }),
+    useLock = spawnSyncFn === spawnSync,
+    lockOptions = {},
+  } = {},
 ) {
   if (!executable) {
     throw new Error("tsgo 실행 파일을 찾을 수 없습니다. PATH 또는 node_modules/.bin/tsgo를 확인하세요.");
   }
-  const started = Date.now();
-  const result = spawnSyncFn(
+  const tsgoArgs = appendTsgoBudgetArgs(["--project", options.project, "--noEmit", "--pretty", "false"], budget);
+  const tsgoEnv = applyTsgoBudgetToEnv(env, budget);
+  const execute = () => spawnSyncFn(
     executable,
-    ["--project", options.project, "--noEmit", "--pretty", "false"],
-    { cwd, encoding: "utf8", maxBuffer: 64 * MIB },
+    tsgoArgs,
+    { cwd, env: tsgoEnv, encoding: "utf8", maxBuffer: 64 * MIB },
   );
+  const started = Date.now();
+  const result = useLock ? withTsgoHostLock(execute, { env, ...lockOptions }) : execute();
   if (result.error) throw new Error(`tsgo 실행 실패: ${result.error.message}`, { cause: result.error });
   if (result.signal) throw new Error(`tsgo 프로세스가 시그널(${result.signal})로 종료됐습니다.`);
   const combinedOutput = [result.stdout, result.stderr].filter(Boolean).join("\n");
@@ -125,6 +334,7 @@ export function runTsgoTypecheck(
     executable,
     scope: options.scope ?? "full",
     project: options.project,
+    budget,
     complete: result.status === 0,
     diagnostics,
     elapsedMs,
