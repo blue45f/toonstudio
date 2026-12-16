@@ -14,6 +14,7 @@ import {
   GitMerge,
   Layers,
   LayoutGrid,
+  Map,
   Send,
   SlidersHorizontal,
   Wand2,
@@ -182,6 +183,23 @@ export function PlotrStoryAtelierWorkbench({
   const scriptAi = useStoryScriptAssistance(doc);
   const [expertMode, setExpertMode] = useState(false);
   const [activeTab, setActiveTab] = useState<ExpertSubTab>("cuts");
+  const sceneMapTabRef = useRef<HTMLButtonElement>(null);
+  const focusSceneMapTab = useRef(false);
+  useLayoutEffect(() => {
+    if (expertMode && activeTab === "spatial" && focusSceneMapTab.current) {
+      focusSceneMapTab.current = false;
+      sceneMapTabRef.current?.focus();
+    }
+  }, [expertMode, activeTab]);
+  const openSceneMap = () => {
+    if (expertMode && activeTab === "spatial") {
+      sceneMapTabRef.current?.focus();
+      return;
+    }
+    focusSceneMapTab.current = true;
+    setExpertMode(true);
+    setActiveTab("spatial");
+  };
   const [showScriptHelper, setShowScriptHelper] = useState(false);
   const [rewriteDirective, setRewriteDirective] = useState("");
   const [noticeKo, setNoticeKo] = useState<string | null>(null);
@@ -361,6 +379,10 @@ export function PlotrStoryAtelierWorkbench({
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
+            <button type="button" onClick={openSceneMap} className={`${BTN} border-line bg-card text-fg hover:bg-raised`}>
+              <Map className="size-4" aria-hidden="true" />
+              장면 지도 열기
+            </button>
             <button
               type="button"
               data-testid="plotr-toggle-expert-mode"
@@ -655,7 +677,7 @@ export function PlotrStoryAtelierWorkbench({
                 { id: "cuts", label: "컷 · 소재 · 그림체", icon: LayoutGrid },
                 { id: "scrivenings", label: "연속 대본 · 버전 보관 · 설정 탐지", icon: FileText },
                 { id: "subway", label: "이중 지하철 타임라인", icon: GitMerge },
-                { id: "spatial", label: "자유 공간 스토리보드", icon: LayoutGrid },
+                { id: "spatial", label: "장면 지도 · 마인드맵", icon: Map },
               ] as const
             ).map(({ id, label, icon: Icon }) => {
               const selected = activeTab === id;
@@ -664,6 +686,7 @@ export function PlotrStoryAtelierWorkbench({
                   key={id}
                   type="button"
                   role="tab"
+                  ref={id === "spatial" ? sceneMapTabRef : undefined}
                   aria-selected={selected}
                   data-testid={`plotr-expert-tab-${id}`}
                   onClick={() => setActiveTab(id)}

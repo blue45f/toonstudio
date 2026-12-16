@@ -55,7 +55,12 @@ export function PlotrSpatialBoardView({
   const [newBody, setNewBody] = useState("");
   const [newKind, setNewKind] = useState<Exclude<SpatialBoardNodeKind, "sub-board">>("scene-card");
   const [statusNote, setStatusNote] = useState<string | null>(null);
-  const [compiledPreview, setCompiledPreview] = useState<CompiledMindmapBranchResult | null>(null);
+  const [preview, setPreview] = useState<{
+    result: CompiledMindmapBranchResult;
+    document: SpatialStoryBoardDocument;
+    boardId: string;
+    nodeId: string | null;
+  } | null>(null);
   const dragNodeRef = useRef<{
     readonly pointerId: number;
     readonly nodeId: string;
@@ -198,9 +203,8 @@ export function PlotrSpatialBoardView({
       arrows: boardArrows,
       selectedNodeId: selectedNode?.id ?? null,
     });
-    setCompiledPreview(compiled);
+    setPreview({ result: compiled, document, boardId: activeBoardId, nodeId: selectedNode?.id ?? null });
     setStatusNote(compiled.summaryKo);
-    onCompileBranchToConti?.(compiled);
   };
 
   const handleNodePointerDown = (
@@ -511,6 +515,7 @@ export function PlotrSpatialBoardView({
                 >
                   <button
                     type="button"
+                    aria-pressed={isSelected}
                     onClick={() => handleClickNode(node)}
                     className="min-h-11 w-full text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                   >
@@ -540,24 +545,43 @@ export function PlotrSpatialBoardView({
         )}
       </StudioInfiniteMindmapViewport>
 
-      {compiledPreview ? (
+      {preview ? (
         <div
           data-testid="mindmap-compiled-preview"
           className="space-y-1.5 rounded-xl border border-line bg-card p-3 text-xs"
         >
-          <div className="flex items-center justify-between font-semibold text-fg">
-            <span>대본 미리보기 · {compiledPreview.cutCount}컷</span>
+          <div className="flex flex-wrap items-center justify-between gap-2 font-semibold text-fg">
+            <span>대본 미리보기 · {preview.result.cutCount}컷</span>
             <button
               type="button"
-              onClick={() => setCompiledPreview(null)}
-              className="min-h-8 rounded-md border border-line bg-panel px-2 text-xs text-fg-2"
+              onClick={() => setPreview(null)}
+              className="min-h-11 rounded-md border border-line bg-panel px-2 text-xs text-fg-2"
             >
               미리보기 접기
             </button>
           </div>
-          <pre className="whitespace-pre-wrap rounded-lg border border-line bg-panel p-2 text-xs text-fg-2">
-            {compiledPreview.compiledScript}
+          <pre className="whitespace-pre-wrap break-words rounded-lg border border-line bg-panel p-2 text-xs text-fg-2">
+            {preview.result.compiledScript}
           </pre>
+          {onCompileBranchToConti && preview.result.cutCount > 0 ? (
+            preview.document !== document || preview.boardId !== activeBoardId || preview.nodeId !== (selectedNode?.id ?? null) ? (
+              <p role="status" className="text-fg-2">보드나 선택한 카드가 바뀌었어요. 적용하려면 미리보기를 다시 만들어 주세요.</p>
+            ) : (
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-fg-2">이 초안을 적용하면 작업실의 대본과 컷 구성이 바뀝니다.</p>
+                <button
+                  type="button"
+                  className={`${BTN_BASE} border-accent bg-accent text-on-accent`}
+                  onClick={() => {
+                    setPreview(null);
+                    onCompileBranchToConti(preview.result);
+                  }}
+                >
+                  이 초안을 대본·콘티에 적용
+                </button>
+              </div>
+            )
+          ) : null}
         </div>
       ) : null}
     </section>

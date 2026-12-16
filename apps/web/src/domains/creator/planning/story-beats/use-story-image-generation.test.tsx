@@ -39,6 +39,32 @@ describe("컷 생성의 완료·취소·편집 보존", () => {
     await act(() => hook.result.current.generateAll()); expect(hook.generate).toHaveBeenCalledTimes(26);
     expect(hook.result.current.doc.cuts.every((cut) => cut.generatedImage)).toBe(true);
   });
+  it("선택된 빈 컷만 문서 순서로 처리하고 다른 컷과 이미지를 보존한다", async () => {
+    const doc = fixture(5);
+    const original = output({ kind: "cut", targetId: "c1", projectId: "p", prompt: "사용자 원본", references: [], inputFingerprint: "source" });
+    const hook = harness({ ...doc, cuts: doc.cuts.map((cut) => cut.id === "c1" ? { ...cut, generatedImage: original } : cut) });
+    await act(() => hook.result.current.generateEmptyCuts(["c4", "missing", "c2", "c2", "c1"]));
+    expect(hook.generate.mock.calls.map(([request]) => request.targetId)).toEqual(["c2", "c4"]);
+    expect(hook.result.current.doc.cuts[1]?.generatedImage).toEqual(original);
+    expect(hook.result.current.doc.cuts[0]?.generatedImage).toBeUndefined();
+    expect(hook.result.current.doc.cuts[3]?.generatedImage).toBeUndefined();
+  });
+
+  it("실패 뒤 사용자가 채운 컷은 재시도로 덮어쓰지 않는다", async () => {
+    const generate = vi.fn(async (_request: StoryImageRequest): Promise<StoryCutImage> => {
+      throw new Error("Provider unavailable");
+    });
+    const hook = harness(fixture(), { configurationKey: () => "config", generate });
+    await act(() => hook.result.current.generateEmptyCuts(["c0"]));
+    const original = output({ kind: "cut", targetId: "c0", projectId: "p", prompt: "사용자 원본", references: [], inputFingerprint: "source" });
+    act(() => hook.result.current.setDoc((doc) => ({
+      ...doc, cuts: doc.cuts.map((cut) => cut.id === "c0" ? { ...cut, generatedImage: original } : cut),
+    })));
+    await act(() => hook.result.current.retryFailed());
+    expect(generate).toHaveBeenCalledTimes(1);
+    expect(hook.result.current.doc.cuts[0]?.generatedImage).toEqual(original);
+  });
+
   it("한 번에 최대3개의 공급자 요청을 보내고 동시 결과를 잃지 않는다", async () => {
     let inFlight = 0; let maximum = 0;
     const releases: (() => void)[] = [];

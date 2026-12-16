@@ -5,6 +5,8 @@
  * 숨겨진 페이지를 건너뛴 재배열이 예측하기 어려우므로 DnD를 잠그고, 원본 순서를 보존한다.
  */
 import {
+  ArrowLeft,
+  ArrowRight,
   BookOpen,
   ChevronDown,
   Copy,
@@ -20,7 +22,7 @@ import {
   Trash2,
   X,
 } from "lucide-react";
-import { useEffect, useMemo, useRef, useState, type ReactElement } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactElement } from "react";
 import { createPortal } from "react-dom";
 
 import { storyboardTeamReviewInUse } from "../page/studio-storyboard-team-review";
@@ -102,6 +104,13 @@ export function StudioStoryboardGridPanel({
   const currentPageIndex = pages.findIndex((page) => page.id === currentPageId);
   const currentPosePage = currentPageIndex >= 0 ? pages[currentPageIndex] : undefined;
   const searchRef = useRef<HTMLInputElement>(null);
+  const focusAfterMove = useRef<HTMLButtonElement | null>(null);
+  const [moveAnnouncement, setMoveAnnouncement] = useState("");
+
+  useLayoutEffect(() => {
+    if (focusAfterMove.current?.isConnected) focusAfterMove.current.focus();
+    focusAfterMove.current = null;
+  }, [pages]);
 
   const controlRoom = useMemo(
     () => buildStoryboardControlRoom(pages, query, reviewFilter),
@@ -289,6 +298,38 @@ export function StudioStoryboardGridPanel({
                       {cutPoseName(page, poseCatalog) ?? page.posePresetId}
                     </span>
                   ) : null}
+                </div>
+              ) : null}
+
+              {reorderEnabled && dnd.moveAdjacent && pages.length > 1 ? (
+                <div className="relative z-20 flex items-center justify-center gap-1">
+                  {([-1, 1] as const).map((offset) => {
+                    const target = index + offset;
+                    const unavailable = dnd.dragIndex !== null || target < 0 || target >= pages.length;
+                    const direction = offset === -1 ? "앞으로 이동" : "뒤로 이동";
+                    const Icon = offset === -1 ? ArrowLeft : ArrowRight;
+                    return (
+                      <button
+                        key={offset}
+                        type="button"
+                        aria-label={`${displayName} ${direction}`}
+                        aria-disabled={unavailable}
+                        title={direction}
+                        className="grid size-11 place-items-center rounded-md border border-line bg-panel text-fg hover:bg-raised focus-visible:outline-2 focus-visible:outline-accent aria-disabled:cursor-not-allowed aria-disabled:opacity-40"
+                        onClick={(event) => {
+                          if (unavailable) return;
+                          focusAfterMove.current = event.currentTarget;
+                          if (dnd.moveAdjacent?.(index, offset)) {
+                            setMoveAnnouncement(`${displayName}: ${target + 1}번째로 이동했어요.`);
+                          } else {
+                            focusAfterMove.current = null;
+                          }
+                        }}
+                      >
+                        <Icon size={16} aria-hidden />
+                      </button>
+                    );
+                  })}
                 </div>
               ) : null}
 
@@ -684,13 +725,14 @@ export function StudioStoryboardGridPanel({
               : renderPriorityBoard()}
         </div>
 
+        <span className="sr-only" role="status" aria-atomic="true">{moveAnnouncement}</span>
         <p className="shrink-0 border-t border-line px-4 py-2 text-xs text-fg-3" role="status">
           {viewMode === "priority"
             ? "준비도 큐는 빈 페이지와 수정 요청을 ‘차단’으로, 검토 요청과 메타 누락, 같은 구도가 이어지는 페이지를 ‘확인 필요’로 나눠요."
             : viewMode === "review"
               ? "검토 큐는 원본 페이지 순서를 그대로 둔 채 상태별로 묶어요. 카드를 클릭하면 해당 페이지로 이동해요."
               : reorderEnabled
-                ? "카드를 드래그하면 순서가 바뀌어요. / 또는 Ctrl/⌘+F로 검색할 수 있어요."
+                ? "카드를 드래그하거나 이동 버튼을 눌러 순서를 바꿔요. / 또는 Ctrl/⌘+F로 검색할 수 있어요."
                 : "검색이나 필터 중에는 숨겨진 페이지를 건너뛰어 잘못 놓이지 않게 재배열이 잠겨요."}
         </p>
       </div>

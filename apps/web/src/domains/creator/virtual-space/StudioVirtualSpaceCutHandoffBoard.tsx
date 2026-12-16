@@ -1,5 +1,5 @@
 import { AlertCircle, ArrowRight, Check, ClipboardCheck, Clock, Copy, Flame, MapPin, MessageSquare, Pin, Search, Send, Compass, Trash2 } from "lucide-react";
-import { useEffect, useState, type FormEvent, type KeyboardEvent } from "react";
+import { useEffect, useId, useState, type FormEvent, type KeyboardEvent } from "react";
 
 import { copyText } from "@/shared/lib/copy-text";
 
@@ -27,6 +27,7 @@ import {
   type SpaceCutHandoffStage,
   type SpaceCutHandoffStatus,
 } from "./studio-virtual-space-cut-handoff";
+import { navigateStudioSpaceTab } from "./studio-space-tab-navigation";
 
 interface StudioVirtualSpaceCutHandoffBoardProps {
   readonly cutHandoffs: readonly SpaceCutHandoffItem[];
@@ -85,6 +86,7 @@ export function StudioVirtualSpaceCutHandoffBoard(props: StudioVirtualSpaceCutHa
   const en = isEnglishDoc();
   const lang = en ? "en" : "ko";
   const [selectedStage, setSelectedStage] = useState<SpaceCutHandoffStage | null>(null);
+  const filterTabsId = useId();
   const [activeTab, setActiveTab] = useState<BoardFilterTab>("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [episodeLabel, setEpisodeLabel] = useState("EP.01");
@@ -352,7 +354,20 @@ export function StudioVirtualSpaceCutHandoffBoard(props: StudioVirtualSpaceCutHa
             ["urgent", en ? "Urgent" : "긴급"],
             ["pins", en ? `Review Pins (${openPinCount})` : `검수 핀 (${openPinCount})`],
           ] as const).map(([key, label]) => (
-            <button key={key} type="button" role="tab" aria-selected={activeTab === key} aria-label={label} onClick={() => setActiveTab(key)} className={`min-h-11 rounded-lg px-3 text-xs font-semibold transition-colors tabular-nums [word-break:keep-all] ${activeTab === key ? "bg-accent text-accent-contrast" : "bg-raised text-fg-2 hover:text-fg"}`}>{label}</button>
+            <button
+              key={key}
+              id={`${filterTabsId}-${key}`}
+              type="button"
+              role="tab"
+              aria-controls={`${filterTabsId}-panel`}
+              aria-selected={activeTab === key}
+              tabIndex={activeTab === key ? 0 : -1}
+              onKeyDown={navigateStudioSpaceTab}
+              onClick={() => setActiveTab(key)}
+              className={`min-h-11 rounded-lg px-3 text-xs font-semibold transition-colors tabular-nums focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [word-break:keep-all] ${activeTab === key ? "bg-accent text-accent-contrast" : "bg-raised text-fg-2 hover:text-fg"}`}
+            >
+              {label}
+            </button>
           ))}
         </div>
         <div className="flex flex-1 flex-wrap items-center justify-end gap-1.5">
@@ -392,6 +407,7 @@ export function StudioVirtualSpaceCutHandoffBoard(props: StudioVirtualSpaceCutHa
         </div>
       </div>
 
+      <div id={`${filterTabsId}-panel`} role="tabpanel" aria-labelledby={`${filterTabsId}-${activeTab}`} tabIndex={0} className="focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
       {activeTab === "pins" ? (
         <div className="flex flex-col gap-2.5">
           {onAddReviewPin ? (
@@ -545,6 +561,7 @@ export function StudioVirtualSpaceCutHandoffBoard(props: StudioVirtualSpaceCutHa
           })}
         </ul>
       )}
+      </div>
     </section>
   );
 }
