@@ -239,6 +239,13 @@ function ProjectCutStripAndAssetsPane({
         aria-label="컷 일괄 작업 도구"
         className="flex flex-wrap items-center gap-2 rounded-xl border border-line bg-panel p-3"
       >
+        {document.cuts.length > 0 ? (
+          <div className="flex w-full min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-fg-2">
+            <span className="font-semibold text-fg">생성에 쓸 화풍</span>
+            <span className="min-w-0 break-words">{document.artStyle.labelKo}</span>
+            <span>· 화풍 참조 {document.artStyle.referenceImages?.length ?? 0}장</span>
+          </div>
+        ) : null}
         <button
           type="button"
           data-testid="plotr-batch-assemble-btn"

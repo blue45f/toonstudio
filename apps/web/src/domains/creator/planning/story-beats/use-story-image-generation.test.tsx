@@ -42,9 +42,17 @@ describe("컷 생성의 완료·취소·편집 보존", () => {
   it("선택된 빈 컷만 문서 순서로 처리하고 다른 컷과 이미지를 보존한다", async () => {
     const doc = fixture(5);
     const original = output({ kind: "cut", targetId: "c1", projectId: "p", prompt: "사용자 원본", references: [], inputFingerprint: "source" });
-    const hook = harness({ ...doc, cuts: doc.cuts.map((cut) => cut.id === "c1" ? { ...cut, generatedImage: original } : cut) });
+    const hook = harness({
+      ...doc, artStyle: { ...doc.artStyle, referenceImages: [png] },
+      cuts: doc.cuts.map((cut) => cut.id === "c1" ? { ...cut, generatedImage: original } : cut),
+    });
     await act(() => hook.result.current.generateEmptyCuts(["c4", "missing", "c2", "c2", "c1"]));
     expect(hook.generate.mock.calls.map(([request]) => request.targetId)).toEqual(["c2", "c4"]);
+    for (const [request] of hook.generate.mock.calls) {
+      expect(request.references.filter((reference) => reference.role === "style")).toEqual([
+        expect.objectContaining({ referenceId: "style-0", dataUrl: png }),
+      ]);
+    }
     expect(hook.result.current.doc.cuts[1]?.generatedImage).toEqual(original);
     expect(hook.result.current.doc.cuts[0]?.generatedImage).toBeUndefined();
     expect(hook.result.current.doc.cuts[3]?.generatedImage).toBeUndefined();
