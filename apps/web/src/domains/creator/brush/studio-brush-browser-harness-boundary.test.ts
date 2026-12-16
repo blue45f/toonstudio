@@ -1,17 +1,91 @@
 import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { matchesGlob, resolve } from "node:path";
 
 import { describe, expect, it } from "vitest";
+import { parse } from "yaml";
 
 import { BRUSH_PRESETS } from "./brush";
 
 import { STUDIO_ALL_BRUSH_CATALOG_ITEMS } from "./studio-brush-catalog";
 
 const root = resolve(import.meta.dirname, "../../../../../../");
-const harness = readFileSync(resolve(root, "scripts/verify-studio-brushes.mts"), "utf8");
+const moduleFiles = {
+  entry: "verify-studio-brushes.mts",
+  catalog: "verify-studio-brushes-catalog.mts",
+  desktopMatrix: "verify-studio-brushes-desktop-matrix.mts",
+  desktopPreset: "verify-studio-brushes-desktop-preset.mts",
+  durability: "verify-studio-brushes-durability.mts",
+  longMatrix: "verify-studio-brushes-long-matrix.mts",
+  longPreset: "verify-studio-brushes-long-preset.mts",
+  persistence: "verify-studio-brushes-persistence.mts",
+  pixels: "verify-studio-brushes-pixels.mts",
+  session: "verify-studio-brushes-session.mts",
+  shape: "verify-studio-brushes-shape.mts",
+} as const;
+
+function readHarnessModule(file: string): string {
+  return readFileSync(resolve(root, "scripts", file), "utf8");
+}
+
+const harness = {
+  entry: readHarnessModule(moduleFiles.entry),
+  catalog: readHarnessModule(moduleFiles.catalog),
+  desktopMatrix: readHarnessModule(moduleFiles.desktopMatrix),
+  desktopPreset: readHarnessModule(moduleFiles.desktopPreset),
+  durability: readHarnessModule(moduleFiles.durability),
+  longMatrix: readHarnessModule(moduleFiles.longMatrix),
+  longPreset: readHarnessModule(moduleFiles.longPreset),
+  persistence: readHarnessModule(moduleFiles.persistence),
+  pixels: readHarnessModule(moduleFiles.pixels),
+  session: readHarnessModule(moduleFiles.session),
+  shape: readHarnessModule(moduleFiles.shape),
+};
+const everyHarnessSource = Object.values(harness).join("\n");
 const mobileBrushSettings = readFileSync(resolve(root, "scripts/lib/studio-mobile-brush-settings.ts"), "utf8");
 
 describe("Studio brush browser harness catalogue boundary", () => {
+  it("loads every guarded harness module through the actual verifier entry point", () => {
+    const modules = new Set<string>(Object.values(moduleFiles));
+    const visited = new Set<string>();
+    const discover = (file: string): void => {
+      if (visited.has(file)) return;
+      visited.add(file);
+      for (const [, target] of readHarnessModule(file).matchAll(
+        /^import [^;]+? from "\.\/(verify-studio-brushes(?:-[a-z-]+)?\.mts)";/gmu,
+      )) {
+        if (target !== undefined) discover(target);
+      }
+    };
+    discover(moduleFiles.entry);
+    expect(visited).toEqual(modules);
+  });
+
+  it("restarts browser and material gates when any verifier module changes", () => {
+    type TriggerConfig = Record<string, { paths: string[] }>;
+    const readRepoFile = (file: string): string => readFileSync(resolve(root, file), "utf8");
+    const configs = [
+      ["studio-rendering", "studio-brush-filter-stability", ["pull_request"]],
+      ["studio-production-integrity", "studio-material-morphology", ["pull_request", "push"]],
+    ] as const;
+    for (const [workflowName, suiteName, events] of configs) {
+      const workflow = parse(readRepoFile(
+        `.github/workflows/${workflowName}.yml`,
+      )) as { on: TriggerConfig };
+      const suites = JSON.parse(readRepoFile(
+        `.github/ci/${workflowName}.suites.json`,
+      )) as Record<string, TriggerConfig>;
+      for (const event of events) {
+        for (const file of Object.values(moduleFiles)) {
+          const changed = `scripts/${file}`;
+          expect(workflow.on[event]?.paths.some((path) => matchesGlob(changed, path)),
+            `${workflowName}/${event}: ${changed}`).toBe(true);
+          expect(suites[suiteName]?.[event]?.paths.some((path) => matchesGlob(changed, path)),
+            `${suiteName}/${event}: ${changed}`).toBe(true);
+        }
+      }
+    }
+  });
+
   it("keeps the full product catalogue unique and its core partition identical to BRUSH_PRESETS", () => {
     const presetIds = BRUSH_PRESETS.map((preset) => preset.id);
     const catalogIds = STUDIO_ALL_BRUSH_CATALOG_ITEMS.map((item) => item.id);
@@ -45,76 +119,76 @@ describe("Studio brush browser harness catalogue boundary", () => {
   });
 
   it("derives browser expectations from catalogue sources and audits the exact UI selection list", () => {
-    expect(harness).toContain("const BUILT_IN_BRUSH_PRESET_COUNT = BRUSH_PRESETS.length;");
-    expect(harness).toContain(
+    expect(harness.catalog).toContain("const BUILT_IN_BRUSH_PRESET_COUNT = BRUSH_PRESETS.length;");
+    expect(harness.catalog).toContain(
       "const PRODUCT_BRUSH_CATALOG_COUNT = STUDIO_ALL_BRUSH_CATALOG_ITEMS.length;",
     );
-    expect(harness).toContain("assertProductBrushCatalogContract()");
+    expect(harness.entry).toContain("assertProductBrushCatalogContract()");
     // 기본 선택 목록은 비검역 기본 브러시와 V6 레시피에서 중복 별칭을 접은 정본 인벤토리다.
     // 별칭을 포함하는 검색·재생 인벤토리와 화면에 노출하는 선택 목록의 경계를 구분한다.
-    expect(harness).toContain(
+    expect(harness.desktopMatrix).toContain(
       "assertUiBrushCatalogMatchesProductCatalog(\n        firstCatalog,\n        STUDIO_CANONICAL_LIBRARY_PAINT_BRUSH_CATALOG_ITEMS,\n        \"paint\",\n      )",
     );
-    expect(harness).toContain(
+    expect(harness.desktopMatrix).toContain(
       "assertUiEraserQuickPickerMatchesProductCatalog(eraserCatalog)",
     );
-    expect(harness).toContain(
+    expect(harness.desktopMatrix).toContain(
       "closeDesktopCatalog(page, firstCatalog)",
     );
-    expect(harness).toContain(
+    expect(harness.durability).toContain(
       'drawSheet.locator(\'[data-studio-open-brush-library="true"]\')',
     );
-    expect(harness).not.toContain('name: "앱 브러시 닫기"');
-    expect(harness).not.toContain('name: "기본 프리셋 전체 보기"');
-    expect(harness).toContain(
+    expect(everyHarnessSource).not.toContain('name: "앱 브러시 닫기"');
+    expect(everyHarnessSource).not.toContain('name: "기본 프리셋 전체 보기"');
+    expect(harness.session).toContain(
       'JSON.stringify(actualSelections) === JSON.stringify(expectedSelections)',
     );
-    expect(harness).toContain(
+    expect(harness.catalog).toContain(
       "coreCatalogIds.every((id) => presetById.has(id))",
     );
-    expect(harness).toContain(
+    expect(harness.desktopMatrix).toContain(
       "for (const [index, preset] of DESKTOP_STABILITY_CASES.entries())",
     );
-    expect(harness).toContain(
+    expect(harness.desktopMatrix).toContain(
       "evidence.length === DESKTOP_STABILITY_CASES.length",
     );
-    expect(harness).toContain(
+    expect(harness.desktopPreset).toContain(
       "post-redo cleanup left perceptible stroke pixels behind",
     );
-    expect(harness).toContain(
+    expect(harness.desktopPreset).toContain(
       "waitForPersistedSingleCatalogStroke(page, expectedSelection)",
     );
-    expect(harness).toContain(
+    expect(harness.desktopPreset).toContain(
       "persisted dynamics do not match the selected catalogue profile",
     );
-    expect(harness).toContain(
+    expect(harness.desktopPreset).toContain(
       'preset.source === "core" || expectedSelection.brushDynamics',
     );
-    expect(harness).toContain(
+    expect(harness.persistence).toContain(
       "draw?.brushCatalogId === expected.catalogId",
     );
-    expect(harness).toContain(
+    expect(harness.persistence).toContain(
       "draw.brush === expected.runtimeBrushId",
     );
-    expect(harness).toContain(
+    expect(harness.desktopPreset).toContain(
       "serializeStudioBrushDynamicsSettingsCanonical(persistedProStroke.brushDynamics)",
     );
-    expect(harness).toContain(
+    expect(harness.desktopPreset).toContain(
       "expectedPersistedDynamicsForDefaultSelection(expectedSelection)",
     );
-    expect(harness).toContain(
+    expect(harness.catalog).toContain(
       "captureStudioDrawPointerPressureContract({",
     );
-    expect(harness).toContain(
+    expect(harness.catalog).toContain(
       "pressureMinSize: DEFAULT_STUDIO_BRUSH_SNAPSHOT.pressureMinSize",
     );
-    expect(harness).toContain(
+    expect(harness.catalog).toContain(
       "strokeWidth: selection.defaultWidth",
     );
-    expect(harness).toContain(
+    expect(harness.desktopPreset).toContain(
       "serializeStudioBrushDynamicsSettingsCanonical(expectedPersistedDynamics)",
     );
-    expect(harness).not.toContain(
+    expect(everyHarnessSource).not.toContain(
       "serializeStudioBrushDynamicsSettingsCanonical(expectedSelection.brushDynamics)",
     );
     // The grid no longer HAS a row count to get wrong. A preset's cell and its gesture are a pure
@@ -123,33 +197,33 @@ describe("Studio brush browser harness catalogue boundary", () => {
     // `floor(index / 7)` row meant quarantining three ids reshuffled the matrix, and it also meant
     // a focused TOONSPECTRUM_BRUSH_VERIFY_IDS run put every preset at index 0, which is why
     // presets could "pass in isolation" and fail in the full run.
-    expect(harness).toContain('strokeIdentityUnit(preset.id, "row")');
-    expect(harness).not.toContain("BRUSH_MATRIX_CATALOG_COUNT / 7");
-    expect(harness).not.toContain(
+    expect(harness.pixels).toContain('strokeIdentityUnit(preset.id, "row")');
+    expect(everyHarnessSource).not.toContain("BRUSH_MATRIX_CATALOG_COUNT / 7");
+    expect(everyHarnessSource).not.toContain(
       "Math.ceil(BRUSH_PRESETS.length / 7)",
     );
-    expect(harness).not.toContain("BRUSH_PRESETS.length === 37");
-    expect(harness).not.toContain("evidence.length === 37");
-    expect(harness).not.toContain("/37 long strokes");
+    expect(everyHarnessSource).not.toContain("BRUSH_PRESETS.length === 37");
+    expect(everyHarnessSource).not.toContain("evidence.length === 37");
+    expect(everyHarnessSource).not.toContain("/37 long strokes");
   });
 
   it("uses the shipped floating library and closes it only after the selected profile is active", () => {
-    expect(harness).toContain('[role="dialog"][data-studio-brush-floating]');
-    expect(harness).toContain('await catalog.getAttribute("role") === "region"');
-    expect(harness).toContain("await closeDesktopCatalog(page, catalog)");
-    expect(harness).toContain("TOONSPECTRUM_BRUSH_STABILITY_ROUNDS");
-    expect(harness).toContain("captureBrushStageFailure(page, \"durability\", error, errors)");
-    expect(harness).not.toContain('catalog.waitFor({ state: "detached" }).catch(() => {})');
+    expect(harness.session).toContain('[role="dialog"][data-studio-brush-floating]');
+    expect(harness.session).toContain('await catalog.getAttribute("role") === "region"');
+    expect(harness.session).toContain("await closeDesktopCatalog(page, catalog)");
+    expect(harness.catalog).toContain("TOONSPECTRUM_BRUSH_STABILITY_ROUNDS");
+    expect(harness.durability).toContain("captureBrushStageFailure(page, \"durability\", error, errors)");
+    expect(everyHarnessSource).not.toContain('catalog.waitFor({ state: "detached" }).catch(() => {})');
   });
 
   it("모바일 브러시 설정은 추출된 helper의 정상 재준비·클릭·숨김 확인을 거친다", () => {
-    expect(harness).toContain('import { openMobileBrushSettings } from "./lib/studio-mobile-brush-settings";');
-    expect(harness.match(/await openMobileBrushSettings\(page, dock\)/gu)).toHaveLength(2);
-    const start = harness.indexOf("async function runMobileTouchAudit(");
-    const end = harness.indexOf("async function readEmergencyAutosave(", start);
+    expect(harness.durability).toContain('import { openMobileBrushSettings } from "./lib/studio-mobile-brush-settings";');
+    expect(harness.durability.match(/await openMobileBrushSettings\(page, dock\)/gu)).toHaveLength(2);
+    const start = harness.durability.indexOf("export async function runMobileTouchAudit(");
+    const end = harness.durability.indexOf("async function readEmergencyAutosave(", start);
     expect(start).toBeGreaterThan(-1);
     expect(end).toBeGreaterThan(start);
-    const mobileAudit = harness.slice(start, end);
+    const mobileAudit = harness.durability.slice(start, end);
     expect(mobileAudit.match(/await openMobileBrushSettings\(page, dock\)/gu)).toHaveLength(2);
     expect(mobileBrushSettings).toContain('import { clickStudioControlAfterReadiness } from "./studio-drawing-readiness";');
     expect(mobileBrushSettings).toContain(':scope[data-studio-mobile-primary-layout="simple"] [data-studio-mobile-primary-actions="true"] button[aria-controls="studio-mobile-draw-settings"][aria-pressed="true"]');
@@ -172,103 +246,106 @@ describe("Studio brush browser harness catalogue boundary", () => {
   });
 
   it("treats named erasers as destructive operations with a real paint baseline", () => {
-    expect(harness).toContain("resolveStudioBrushRuntimeContract(selection.catalogId)");
-    expect(harness).toContain('selection.drawMode === "eraser" ? "erase" : "paint"');
-    expect(harness).toContain("contractOperation === selectionOperation");
-    expect(harness).toContain("data-studio-active-draw-mode");
-    expect(harness).toContain("prepareVisibleEraserBaseline");
+    expect(harness.catalog).toContain("resolveStudioBrushRuntimeContract(selection.catalogId)");
+    expect(harness.catalog).toContain('selection.drawMode === "eraser" ? "erase" : "paint"');
+    expect(harness.catalog).toContain("contractOperation === selectionOperation");
+    expect(harness.desktopPreset).toContain("data-studio-active-draw-mode");
+    expect(harness.desktopPreset).toContain("prepareVisibleEraserBaseline");
     expect(
-      harness.match(/selecting the eraser removed its prepared paint baseline/gu),
-    ).toHaveLength(2);
-    expect(harness).toContain("pointer-down gesture lost eraser operation authority");
-    expect(harness).toContain("eraser gesture had no live retained-layer preview");
-    expect(harness).toContain("eraserLiftMatchesPreset(expectedSelection, liveEraseLift)");
-    expect(harness).toContain("eraserLiftMatchesPreset(expectedSelection, eraseLift)");
-    expect(harness).toContain("live retained-layer eraser");
-    expect(harness).not.toContain("release-visible destination-out over retained paint");
-    expect(harness).toContain("waitForPersistedSelectedOperation(");
-    expect(harness).toContain(
+      harness.desktopPreset.match(/selecting the eraser removed its prepared paint baseline/gu),
+    ).toHaveLength(1);
+    expect(
+      harness.longPreset.match(/selecting the eraser removed its prepared paint baseline/gu),
+    ).toHaveLength(1);
+    expect(harness.desktopPreset).toContain("pointer-down gesture lost eraser operation authority");
+    expect(harness.desktopPreset).toContain("eraser gesture had no live retained-layer preview");
+    expect(harness.desktopPreset).toContain("eraserLiftMatchesPreset(expectedSelection, liveEraseLift)");
+    expect(harness.desktopPreset).toContain("eraserLiftMatchesPreset(expectedSelection, eraseLift)");
+    expect(harness.longPreset).toContain("live retained-layer eraser");
+    expect(everyHarnessSource).not.toContain("release-visible destination-out over retained paint");
+    expect(harness.desktopPreset).toContain("waitForPersistedSelectedOperation(");
+    expect(harness.desktopPreset).toContain(
       "persistedErase.stroke.brush === expectedSelection.runtimeBrushId",
     );
-    expect(harness).toContain('data-studio-active-tool-summary="eraser"');
-    expect(harness).toContain("measureEraserLiftRatio(");
-    expect(harness).toContain("eraserLiftMatchesPreset(preset, entry.eraseLift)");
-    expect(harness).toContain("paint+erase cleanup left");
-    expect(harness).toContain("long paint+erase cleanup left");
-    expect(harness).toContain("TOONSPECTRUM_BRUSH_VERIFY_IDS");
-    expect(harness).not.toContain('preset.id === "kneaded-eraser"');
+    expect(harness.session).toContain('data-studio-active-tool-summary="eraser"');
+    expect(harness.desktopPreset).toContain("measureEraserLiftRatio(");
+    expect(harness.desktopMatrix).toContain("eraserLiftMatchesPreset(preset, entry.eraseLift)");
+    expect(harness.desktopPreset).toContain("paint+erase cleanup left");
+    expect(harness.longPreset).toContain("long paint+erase cleanup left");
+    expect(harness.catalog).toContain("TOONSPECTRUM_BRUSH_VERIFY_IDS");
+    expect(everyHarnessSource).not.toContain('preset.id === "kneaded-eraser"');
   });
 
   it("isolates every sparse long route and offers an exhaustive long-only catalogue audit", () => {
-    expect(harness).toContain(
+    expect(harness.entry).toContain(
       "const desktop = runDesktop ? await runDesktopBrushMatrix(browser, studioUrl) : null;",
     );
-    expect(harness).toContain(
+    expect(harness.entry).toContain(
       "const longBrushes = runLong ? await runLongBrushMatrix(browser, studioUrl) : null;",
     );
-    expect(harness).toContain(
+    expect(harness.entry).toContain(
       "const smartShapes = runShapes ? await runSmartShapeMatrix(browser, studioUrl) : null;",
     );
-    expect(harness).toContain("const { startX, endX, y } = studioLongBrushRoute(view);");
-    expect(harness).toContain("persistedPathDistance >= 300");
-    expect(harness).toContain("const ALL_BRUSH_LONG_MATRIX =");
-    expect(harness).toContain(
+    expect(harness.longPreset).toContain("const { startX, endX, y } = studioLongBrushRoute(view);");
+    expect(harness.longMatrix).toContain("persistedPathDistance >= 300");
+    expect(harness.catalog).toContain("const ALL_BRUSH_LONG_MATRIX =");
+    expect(harness.catalog).toContain(
       'process.env.TOONSPECTRUM_ALL_BRUSH_LONG_MATRIX === "1"',
     );
-    expect(harness).toContain(
+    expect(harness.catalog).toContain(
       "? STUDIO_LISTED_ALL_BRUSH_CATALOG_ITEMS",
     );
-    expect(harness).toContain(
+    expect(harness.catalog).toContain(
       ': STUDIO_LISTED_ALL_BRUSH_CATALOG_ITEMS.filter((item) => item.source === "core")',
     );
-    expect(harness).toContain(
+    expect(harness.entry).toContain(
       'const longOnly = process.env.TOONSPECTRUM_BRUSH_LONG_ONLY === "1";',
     );
-    expect(harness).toContain(
+    expect(harness.longMatrix).toContain(
       "for (const [index, preset] of LONG_BRUSH_CATALOG_ITEMS.entries())",
     );
-    expect(harness).toContain(
+    expect(harness.longPreset).toContain(
       "materializeStudioBrushCatalogSelection(preset.id)",
     );
-    expect(harness).toContain(
+    expect(harness.longPreset).toContain(
       "saved.brush === expectedSelection.runtimeBrushId",
     );
-    expect(harness).toContain(
+    expect(harness.longMatrix).toContain(
       "entry.persistedBrushId === entry.expectedRuntimeBrushId",
     );
-    expect(harness).toContain(
+    expect(harness.longMatrix).toContain(
       "entry.persistedCatalogId === entry.id",
     );
-    expect(harness).toContain(
+    expect(harness.longMatrix).toContain(
       "entry.persistedDynamicsMatched === true",
     );
-    expect(harness).toContain("persistedPathDistance >= 300");
-    expect(harness).toContain('await page.keyboard.press("Meta+z")');
-    expect(harness).not.toContain(
+    expect(harness.longPreset).toContain("persistedPathDistance >= 300");
+    expect(harness.longPreset).toContain('await page.keyboard.press("Meta+z")');
+    expect(everyHarnessSource).not.toContain(
       "((safeBottom - safeTop) * (index + 0.5)) / BRUSH_PRESETS.length",
     );
   });
 
   it("allows only the exact current local-preview Socket.IO shutdown and no obsolete visit ping", () => {
-    expect(harness).toContain('previewUrl.hostname !== "127.0.0.1"');
-    expect(harness).toContain("previewUrl.port.length === 0");
-    expect(harness).toContain(
+    expect(harness.session).toContain('previewUrl.hostname !== "127.0.0.1"');
+    expect(harness.session).toContain("previewUrl.port.length === 0");
+    expect(harness.session).toContain(
       "`ws://127.0.0.1:${previewUrl.port}/socket.io/?EIO=4&transport=websocket`",
     );
-    expect(harness).toContain(
+    expect(harness.session).toContain(
       "Connection closed before receiving a handshake response",
     );
-    expect(harness).toContain(
+    expect(harness.session).toContain(
       "Error during WebSocket handshake: Unexpected response code: 400",
     );
-    expect(harness).toContain("expectedMessages.includes(message)");
-    expect(harness).toContain("sourceUrl.origin === previewUrl.origin");
-    expect(harness).toContain(
+    expect(harness.session).toContain("expectedMessages.includes(message)");
+    expect(harness.session).toContain("sourceUrl.origin === previewUrl.origin");
+    expect(harness.session).toContain(
       "/^\\/assets\\/[A-Za-z0-9._-]+\\.js$/u.test(sourceUrl.pathname)",
     );
-    expect(harness).not.toContain(
+    expect(everyHarnessSource).not.toContain(
       `message.includes("WebSocket connection to 'ws://127.0.0.1:")`,
     );
-    expect(harness).not.toContain("/api/v1/apps/toonstudio/visits/ping");
+    expect(everyHarnessSource).not.toContain("/api/v1/apps/toonstudio/visits/ping");
   });
 });

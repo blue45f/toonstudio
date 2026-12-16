@@ -301,6 +301,8 @@
       ],
       "paths": [
         "apps/web/src/domains/creator/brush/**",
+        "scripts/verify-studio-brushes.mts",
+        "scripts/verify-studio-brushes-*.mts",
         "apps/web/src/domains/creator/brush/stroke-sandbox/**",
         "apps/web/src/domains/creator/studio-dynamic-brush-*.ts",
         "apps/web/src/domains/creator/live/studio-live-dynamic-brush-overlay*",
@@ -337,6 +339,8 @@
       ],
       "paths": [
         "apps/web/src/domains/creator/brush/**",
+        "scripts/verify-studio-brushes.mts",
+        "scripts/verify-studio-brushes-*.mts",
         "apps/web/src/domains/creator/brush/stroke-sandbox/**",
         "apps/web/config/vite-manual-chunks.ts",
         "scripts/*studio-material*",

@@ -21,6 +21,7 @@
         "apps/web/src/domains/creator/studio-image-filter*",
         "apps/web/src/domains/creator/workspace/detail*",
         "scripts/verify-studio-brushes.mts",
+        "scripts/verify-studio-brushes-*.mts",
         "scripts/lib/studio-brush-eraser-evidence*.ts",
         "scripts/lib/studio-brush-long-route*.ts",
         "scripts/lib/studio-brush-history-evidence*.ts",
