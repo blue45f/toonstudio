@@ -10,6 +10,7 @@
  *   키워드→로그라인→시놉시스→트리트먼트→시나리오로 고정한다.
  */
 import { useMemo, useState } from "react";
+import { StudioPlanningFlowPanel } from "./StudioPlanningFlowPanel";
 import { STRUCTURE_TEMPLATES } from "./studio-plotline-timeline";
 import {
   analyzeScriptForEditing,
@@ -49,6 +50,9 @@ export interface StudioPlanningDetailPanelProps {
   readonly deciderName?: string;
   readonly onPipelineChange?: (pipeline: StoryStagePipeline) => void;
   readonly onSceneCardsChange?: (cards: readonly StructureSceneCard[]) => void;
+  /** 켜면 같은 장면 카드·단계 상태를 공유하는 흐름 패널을 아래에 붙인다. */
+  readonly showFlowPanel?: boolean;
+  readonly workTitle?: string;
 }
 
 const STATUS_DOT: Readonly<Record<StoryStageStatus, string>> = {
@@ -383,6 +387,25 @@ export function StudioPlanningDetailPanel(
           </ul>
         ) : null}
       </div>
+
+      {props.showFlowPanel ? (
+        <StudioPlanningFlowPanel
+          workId={props.workId}
+          workTitle={props.workTitle}
+          sceneCards={sceneCards}
+          pipeline={pipeline}
+          characters={props.characters ?? []}
+          episodeIds={props.episodeIds ?? []}
+          onSceneCardsChange={(next) => {
+            setSceneCards(next);
+            props.onSceneCardsChange?.(next);
+          }}
+          onPipelineChange={(next) => {
+            setPipeline(next);
+            props.onPipelineChange?.(next);
+          }}
+        />
+      ) : null}
     </section>
   );
 }
