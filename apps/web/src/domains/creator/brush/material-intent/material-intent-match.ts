@@ -8,7 +8,7 @@ import {
   isMaterialFunctionalWord,
   MATERIAL_LEXICON,
 } from "./material-intent-lexicon";
-import { REFERENCE_QUERY_MAX_LENGTH } from "./reference-query-language";
+import { REFERENCE_QUERY_MAX_LENGTH } from "@toonstudio/core/reference-query-language";
 
 import type {
   MaterialCueConcept,

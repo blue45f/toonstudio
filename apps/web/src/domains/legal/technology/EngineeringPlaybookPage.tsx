@@ -1,4 +1,4 @@
-import { ArrowRight, Bot, Boxes, Brush, Check, CheckCircle2, Copy, Cuboid, Database, Download, ExternalLink, Film, Gauge, Globe2, Layers3, LibraryBig, Presentation, Share2, ShieldCheck, Sparkles, UsersRound, Workflow, Wrench, type LucideIcon } from "lucide-react";
+import { ArrowRight, Bot, Boxes, Brush, Check, CheckCircle2, Compass, Copy, Cuboid, Database, Download, ExternalLink, Film, Gauge, Globe2, Layers3, LibraryBig, Presentation, Share2, ShieldCheck, UsersRound, Workflow, Wrench, type LucideIcon } from "lucide-react";
 import { useState } from "react";
 import { useLocation, useSearchParams } from "react-router-dom";
 
@@ -335,7 +335,7 @@ export function EngineeringPlaybookPage() {
                     <div className="grid gap-4 md:grid-cols-2">
                       <BulletList icon={Workflow} title={bi("구조와 선택", "Architecture and decisions")} items={dossier.architecture.map((item) => bi(item.ko, item.en))} />
                       <BulletList icon={CheckCircle2} title={bi("기술적 성과", "Engineering achievements")} items={dossier.achievements.map((item) => bi(item.ko, item.en))} />
-                      <BulletList icon={Sparkles} title={bi("다른 서비스에 적용", "Apply elsewhere")} items={dossier.portability.map((item) => bi(item.ko, item.en))} />
+                      <BulletList icon={Compass} title={bi("다른 서비스에 적용", "Apply elsewhere")} items={dossier.portability.map((item) => bi(item.ko, item.en))} />
                       <BulletList icon={ShieldCheck} title={bi("한계와 금지된 주장", "Limits and prohibited claims")} items={dossier.limits.map((item) => bi(item.ko, item.en))} />
                     </div>
                     <h4 className="mt-5 flex items-center gap-2 text-sm font-bold text-fg">
@@ -381,7 +381,7 @@ export function EngineeringPlaybookPage() {
                       <BulletList icon={LibraryBig} title={bi("공식 자료에서 확인한 패턴", "Patterns observed in official material")} items={group.observedPatterns.map((item) => bi(item.ko, item.en))} />
                     ) : null}
                     <div className="mt-3 grid gap-3 md:grid-cols-3">
-                      <BulletList icon={Sparkles} title={bi("배운 점", "Learned")} items={group.learned.map((item) => bi(item.ko, item.en))} />
+                      <BulletList icon={Layers3} title={bi("배운 점", "Learned")} items={group.learned.map((item) => bi(item.ko, item.en))} />
                       <BulletList icon={CheckCircle2} title={bi("적용", "Applied")} items={group.applied.map((item) => bi(item.ko, item.en))} />
                       <BulletList icon={ShieldCheck} title={bi("주장하지 않음", "Do not claim")} items={group.doNotClaim.map((item) => bi(item.ko, item.en))} />
                     </div>

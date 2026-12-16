@@ -1,5 +1,5 @@
 /**
- * @toonstudio/core/fx/hooks — fx 엔진을 React에 잇는 얇은 훅 모음.
+ * @/shared/fx/hooks — fx 엔진을 React에 잇는 얇은 훅 모음.
  *
  * audio/particles 본체는 프레임워크 비종속이고, 이 파일만 React 를 **peer** 로 씁니다.
  * - useClickSfx()    : document 에 위임 클릭 리스너 1개를 달아 요소 맥락별 아틀리에 SFX 재생.
@@ -371,10 +371,13 @@ export function useReveal<T extends Element = HTMLElement>(
   const { threshold = 0.01, rootMargin = "200px 0px 200px 0px", enabled = true } = options;
   const [revealed, setRevealed] = useState(false);
   const nodeRef = useRef<T | null>(null);
+  const observerRef = useRef<IntersectionObserver | null>(null);
 
-  // 콜백 ref — 노드 부착 시점에 IO 를 건다(once). 부착 해제 시 정리.
+  // 콜백 ref — 노드 부착 시점에 IO 를 건다(once). 부착 해제·재부착 시 이전 observer 정리.
   const ref = useCallback(
     (node: T | null) => {
+      observerRef.current?.disconnect();
+      observerRef.current = null;
       nodeRef.current = node;
       if (!node || !enabled) return;
       // IO 미지원·비브라우저면 즉시 보임 처리.
@@ -387,10 +390,14 @@ export function useReveal<T extends Element = HTMLElement>(
           if (entries.some((e) => e.isIntersecting)) {
             setRevealed(true);
             observer.disconnect(); // once
+            if (observerRef.current === observer) {
+              observerRef.current = null;
+            }
           }
         },
         { threshold, rootMargin },
       );
+      observerRef.current = observer;
       observer.observe(node);
     },
     [enabled, threshold, rootMargin],
@@ -398,8 +405,17 @@ export function useReveal<T extends Element = HTMLElement>(
 
   // enabled=false 면(또는 비활성→되면) 즉시 보임 처리.
   useEffect(() => {
-    if (!enabled) setRevealed(true);
+    if (!enabled) {
+      observerRef.current?.disconnect();
+      observerRef.current = null;
+      setRevealed(true);
+    }
   }, [enabled]);
+
+  useEffect(() => () => {
+    observerRef.current?.disconnect();
+    observerRef.current = null;
+  }, []);
 
   return { ref, revealed };
 }

@@ -40,7 +40,7 @@ import { recordSiteRouteVisit } from "@/shared/lib/site-route-history";
 import { trimTrailingSlashes } from "@/shared/lib/trim-trailing-slashes";
 import Link from "@/shared/navigation/router-link";
 
-import "@toonstudio/core/fx/fx.css";
+import "@/shared/fx/fx.css";
 
 const AccessibleTooltipLayer = lazy(() =>
   import("@/shared/components/AccessibleTooltipLayer").then((mod) => ({

@@ -1,4 +1,4 @@
-import { useFx } from "@toonstudio/core/fx";
+import { useFx } from "@/shared/fx";
 import { Moon, Music2, Settings2, Sun, Volume2, VolumeX, X } from "lucide-react";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 

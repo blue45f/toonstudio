@@ -17,7 +17,7 @@ export interface AmbientRevealProps {
 /**
  * 스크롤 진입 리빌 래퍼.
  *
- * @toonstudio/core/fx 의 .reveal/.reveal-soft 클래스를 사용한다.
+ * @/shared/fx 의 .reveal/.reveal-soft 클래스를 사용한다.
  * - IntersectionObserver로 .is-revealed 부여
  * - IO 미지원·reduced-motion이어도 콘텐츠는 그대로 보임 (CLS 0)
  */

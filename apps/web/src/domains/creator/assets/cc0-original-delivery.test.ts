@@ -38,7 +38,7 @@ interface PublicationReport {
   afterManifestSha256: string;
 }
 
-const root = fileURLToPath(new URL("../../../../../", import.meta.url));
+const root = fileURLToPath(new URL("../../../../../../", import.meta.url));
 const publicPack = path.join(root, "apps/web/public/assets/studio/cc0-20260906");
 const evidencePack = path.join(root, "artifacts/studio-asset-expansion/pbr-20260908");
 const publicationReportPath = path.join(evidencePack, "publication-report.json");

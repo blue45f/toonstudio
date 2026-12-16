@@ -1,5 +1,5 @@
 /*
- * @toonstudio/core/fx/fx.css — 프레임워크 비종속 공용 fx 키프레임/유틸.
+ * @/shared/fx/fx.css — 프레임워크 비종속 공용 fx 키프레임/유틸.
  *
  * 클래스 1개만 붙이면 동작하도록 keyframes + .pf-* 헬퍼를 함께 제공합니다.
  *   - pf-jelly-pop  : 탭 스프링(눌렀다 통 튀는 젤리감) — 1회성
@@ -8,10 +8,10 @@
  *   - pf-sparkle    : 연속 반짝임(밝기/스케일 미세 펄스)
  *   - pf-aurora     : 아주 느린 배경 그라데이션 흐름(오로라)
  *   - pf-glow       : 부드러운 발광 펄스(그림자 호흡)
- *   - shimmer-title : 화려한 타이틀(그라데이션 시머 + 글로우, bg-clip-text). 탭=파티클+사운드.
+ *   - shimmer-title : 강조 타이틀(솔리드 액센트 잉크 + 절제된 글로우). 탭=파티클+사운드.
  *   - count-pop     : 숫자가 "톡" 솟구쳤다 안착(카운트업과 함께). .is-revealed 로 opt-in.
  *   - reveal / reveal-soft : 스크롤-진입 모션(IO 가 .is-revealed 부여). 가시성은 모션과 분리(CLS 0).
- *   - pulse-dot / pulse-ring : 라이브/실시간 신호 표시점(레이더처럼 확산하는 링).
+ *   - pulse-dot     : 라이브/실시간 신호 표시점(안정적인 실시간 링 신호).
  *   - sheen-sweep   : 표면을 한 번 가로지르는 빛 띠(히어로/피처 카드 프리미엄 질감).
  *   - fx-lift       : 카드·타일 호버 리프트(2px 상승 + 그림자 심화). 가는 포인터+모션 허용에서만.
  *   - fx-press      : 행·칩·타일의 프레스 피드백(누르는 동안 0.98 축소).
@@ -181,26 +181,17 @@
   animation: pf-glow 2.4s ease-in-out infinite;
 }
 
-/* ── shimmer-title — 화려한 타이틀(그라데이션 시머 + 글로우, bg-clip-text) ────────
- * aidigestdesk의 aidShimmer/aidGlow 곡선·타이밍을 그대로 이식하되, 색을 툰스튜디오
- * 웜 스펙트럼(퍼시몬→골드→로즈→바이올렛)으로 바꿔 브랜드 hue 축(≈42)에 정합시킵니다.
+/* ── shimmer-title — 강조 타이틀(고대비 솔리드 액센트 잉크 + 절제된 글로우) ──────
+ * 그라디언트 텍스트 클립 없이 솔리드 웜 액센트 잉크로 가독성을 지키며,
  * 탭 시 ShimmerTitle 컴포넌트가 파티클 버스트 + 'pop' 사운드를 발화(active=scale).
  */
-@keyframes ts-shimmer {
-  0% {
-    background-position: 0% 50%;
-  }
-  100% {
-    background-position: 220% 50%;
-  }
-}
 @keyframes ts-shimmer-glow {
   0%,
   100% {
-    filter: drop-shadow(0 0 1px color-mix(in oklch, var(--ts-fx-shimmer-glow) 40%, transparent));
+    filter: drop-shadow(0 0 1px color-mix(in oklch, var(--ts-fx-shimmer-glow) 35%, transparent));
   }
   50% {
-    filter: drop-shadow(0 0 9px var(--ts-fx-shimmer-glow));
+    filter: drop-shadow(0 0 6px color-mix(in oklch, var(--ts-fx-shimmer-glow) 60%, transparent));
   }
 }
 .shimmer-title {
@@ -208,24 +199,8 @@
   cursor: pointer;
   user-select: none;
   -webkit-tap-highlight-color: transparent;
-  /* 웜 스펙트럼 그라데이션 — 퍼시몬→골드→로즈→바이올렛→퍼시몬(끊김 없는 루프). */
-  background-image: linear-gradient(
-    100deg,
-    oklch(0.72 0.185 42) 0%,
-    oklch(0.78 0.16 60) 22%,
-    oklch(0.7 0.19 18) 42%,
-    oklch(0.7 0.17 320) 60%,
-    oklch(0.72 0.185 42) 80%,
-    oklch(0.78 0.16 60) 100%
-  );
-  background-size: 220% auto;
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-  color: transparent;
-  animation:
-    ts-shimmer 3.6s linear infinite,
-    ts-shimmer-glow 2.4s ease-in-out infinite;
+  color: var(--color-accent, oklch(0.55 0.16 42));
+  animation: ts-shimmer-glow 2.4s ease-in-out infinite;
   transition: transform 0.12s var(--ts-ease-out-quint);
 }
 .shimmer-title:active {
@@ -293,9 +268,8 @@
   }
 }
 
-/* ── pulse-dot / pulse-ring — 라이브/실시간 신호 표시점 ────────────────────────────
- * 진행중·실시간 상태 옆에서 웜 점이 레이더처럼 확산하는 링을 주기적으로 내보냅니다.
- * 장식이라 a11y 이름엔 포함하지 않고(aria-hidden), reduced-motion 에선 정적 점으로 멈춥니다.
+/* ── pulse-dot — 라이브/실시간 신호 표시점 ───────────────────────────────────
+ * 실제 실시간 갱신 데이터 옆에서만 상태를 표시하며, reduced-motion 에선 정적 점으로 멈춥니다.
  */
 .pulse-dot {
   display: inline-block;
@@ -304,9 +278,9 @@
   border-radius: 999px;
   background: var(--ts-fx-pulse);
   box-shadow: 0 0 0 0 color-mix(in oklch, var(--ts-fx-pulse) 55%, transparent);
-  animation: ts-pulse-ring 2.4s var(--ts-ease-out-quint) infinite;
+  animation: ts-live-signal 2.4s var(--ts-ease-out-quint) infinite;
 }
-@keyframes ts-pulse-ring {
+@keyframes ts-live-signal {
   0% {
     box-shadow: 0 0 0 0 color-mix(in oklch, var(--ts-fx-pulse) 50%, transparent);
   }
@@ -474,13 +448,11 @@
     animation: none;
     transition: none;
   }
-  /* 시머 off → 또렷한 솔리드 제목으로 복원(클립된 투명 글자 그대로 멈추면 제목이 사라짐). */
+  /* 시머 off → 정적 솔리드 강조 상태로 유지. */
   .shimmer-title {
     animation: none;
-    background-image: none;
-    -webkit-text-fill-color: currentColor;
-    color: var(--ts-fx-glow);
     filter: none;
+    transition: none;
   }
   /* 진입 모션 — 모션을 끄고 from-state(투명/이동)를 무효화해 콘텐츠가 항상 또렷이 보이게. */
   .reveal,

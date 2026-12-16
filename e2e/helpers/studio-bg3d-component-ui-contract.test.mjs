@@ -16,7 +16,7 @@ function completeReport() {
     name, viewport: { width, height }, failed: false, completed: true,
     steps: BG3D_COMPONENT_UI_REQUIRED_STEPS.map(step => ({ name: step, status: "passed" })),
     moduleRequests: ["http://localhost/src/StudioBackground3D.tsx", "http://localhost/src/useStudioBg3dEditor.ts"],
-    workerUrls: ["http://localhost/src/studio-local-database.worker.ts?worker_file&type=module"],
+    workerUrls: ["http://localhost/src/local-database.worker.ts?worker_file&type=module"],
     storage: { secureContext: true, crossOriginIsolated: true, opfs: true, webLocks: true },
     outputPreview: { interaction: name === "mobile" ? "touch" : "hover", closed: true,
       keyboardFocusRetained: name === "desktop" ? true : null,

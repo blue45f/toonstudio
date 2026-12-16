@@ -1,4 +1,4 @@
-import { planMaterialIntent } from "@toonstudio/core/material-intent-plan";
+import { planMaterialIntent } from "@/domains/creator/public/material-intent-plan";
 import { describe, expect, it } from "vitest";
 
 import {

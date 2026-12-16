@@ -8,7 +8,7 @@ import {
 } from "./cc0-asset-delivery";
 import { isStudioCc0EligibleForNewSelection } from "./cc0-curation";
 
-const publicRoot = new URL("../../../public/assets/studio/cc0-20260906/", import.meta.url);
+const publicRoot = new URL("../../../../public/assets/studio/cc0-20260906/", import.meta.url);
 const manifest = JSON.parse(readFileSync(new URL("manifest.json", publicRoot), "utf8")) as {
   schema: string;
   assets: Array<Record<string, unknown>>;

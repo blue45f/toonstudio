@@ -6,6 +6,10 @@ import { readStudioInspectorAsideSurface } from "../workspace/read-studio-inspec
 import { readStudioCuttoonEditorSource } from "../studio-cuttoon-editor/read-studio-cuttoon-editor-source";
 
 const pageSource = readStudioCuttoonEditorSource();
+const layoutHelpersSource = readFileSync(
+  new URL("../cuttoon-edit/studio-host-workspace-layout-and-modal-helpers.ts", import.meta.url),
+  "utf8",
+);
 const persistenceSource = readFileSync(
   new URL("../project/page-workspace-persistence.ts", import.meta.url),
   "utf8",
@@ -186,7 +190,7 @@ describe("Studio drawing palette workspace integration boundary", () => {
     );
 
     expect(ownerSync).toContain("createStudioWorkspacePersistenceRuntime({");
-    expect(ownerSync).toContain('import("./studio-workspace-sqlite-runtime")');
+    expect(ownerSync).toContain('import("./workspace-sqlite-runtime")');
     expect(ownerSync).toContain("runtime.subscribeInvalidation((invalidation) => {");
     expect(ownerSync).toContain("await runtime.hydrate({");
     expect(ownerSync).toContain('result.failure === "ownership-busy"');
@@ -211,15 +215,25 @@ describe("Studio drawing palette workspace integration boundary", () => {
     expect(pendingReplay).not.toContain("loadStudioWorkspacePersistence");
     expect(pendingReplay).not.toContain("saveStudioWorkspaceState");
 
-    expect(autosave).toContain(
-      "if (leftResize.dragging || rightResize.dragging || drawingPaletteDragging || pendingExternalWorkspaceSync) return",
+    const persistHelper = sourceBetween(
+      layoutHelpersSource,
+      "export function runStudioWorkspacePersistEffect(",
+      "export interface StudioHostAssetFavoriteWorkspace",
+      "workspace persist helper",
     );
-    expect(autosave).toContain(
-      "drawingPalettes: viewportPanelMemory.authoredDrawingPalettes",
-    );
-    expect(autosave).toContain("viewportPanelMemory.authoredDrawingPalettes,");
-    expect(autosave).toContain("persistStudioWorkspaceStateFromEffect(");
+    expect(autosave).toContain("runStudioWorkspacePersistEffect({");
+    expect(autosave).toContain("leftDragging: leftResize.dragging");
+    expect(autosave).toContain("rightDragging: rightResize.dragging");
+    expect(autosave).toContain("authoredDrawingPalettes: viewportPanelMemory.authoredDrawingPalettes");
+    expect(autosave).toContain("persistState: persistStudioWorkspaceStateFromEffect");
     expect(autosave).not.toContain("localStorage");
+    expect(persistHelper).toContain("input.leftDragging");
+    expect(persistHelper).toContain("input.rightDragging");
+    expect(persistHelper).toContain("input.drawingPaletteDragging");
+    expect(persistHelper).toContain("input.pendingExternalWorkspaceSync");
+    expect(persistHelper).toContain("drawingPalettes: input.authoredDrawingPalettes");
+    expect(persistHelper).toContain("persistStudioWorkspaceStateFromEffect(");
+    expect(persistHelper).not.toContain("localStorage");
   });
 
   it("keeps menu edits session-atomic until verified SQLite persistence completes", () => {

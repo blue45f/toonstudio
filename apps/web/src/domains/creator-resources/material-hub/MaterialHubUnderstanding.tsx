@@ -6,7 +6,7 @@ import { hubLensSlots, normalizeHubQuery, providerShortName } from "./material-h
 import { HUB_CHIP_OFF, HUB_CHIP_ON, HUB_CHIP_STATIC, HUB_CHIP_SUGGESTED, HUB_PRIMARY_BUTTON } from "./material-hub-styles";
 
 import type { HubLensView, HubOverrides } from "./material-hub-model";
-import type { MaterialIntentPlan, MaterialLensId } from "@toonstudio/core/material-intent-plan";
+import type { MaterialIntentPlan, MaterialLensId } from "@/domains/creator/public/material-intent-plan";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 

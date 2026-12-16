@@ -15,7 +15,7 @@ import {
   normalizeMaterialIntentInput,
   planMaterialIntent,
 } from "./material-intent-plan";
-import { resolveReferenceQuery } from "./reference-query-language";
+import { resolveReferenceQuery } from "@toonstudio/core/reference-query-language";
 
 import type {
   MaterialCueAxis,
@@ -817,7 +817,7 @@ describe("결정성 · 순수성", () => {
       expect(source, file).not.toMatch(/\bimport\s*\(/u);
       expect(source, file).not.toMatch(/studio-ai|openai|anthropic|gemini/iu);
       // 브라우저·React·앱 코드를 끌어오지 않는다: 같은 core 패키지 안의 모듈만 import 한다.
-      for (const match of source.matchAll(/from\s+"([^"]+)"/gu)) expect(match[1], file).toMatch(/^\.\//u);
+      for (const match of source.matchAll(/from\s+"([^"]+)"/gu)) expect(match[1], file).toMatch(/^(?:\.\/|@toonstudio\/core\/(?:reference-query-language|creator-resources)$)/u);
     }
   });
 });

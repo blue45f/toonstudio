@@ -16,24 +16,24 @@ describe("fx.css 모션 키트 계약", () => {
   });
 
   it("fx-lift는 transform·box-shadow 트랜지션만으로 정의된다", () => {
-    expect(FX_CSS).toMatch(/\.fx-lift\s*\{[^}]*transition:[^}]*transform[^}]*box-shadow/s);
+    expect(FX_CSS).toMatch(/\.fx-lift\s*\{[^}]*transition:[^}]*transform[^}]*box-shadow/);
   });
 
   it("fx-lift 호버는 모션 허용 + 가는 포인터 미디어 안에서만 켜진다", () => {
     expect(FX_CSS).toMatch(
-      /@media \(prefers-reduced-motion: no-preference\) and \(pointer: fine\) \{\s*\.fx-lift:hover \{[^}]*translateY\(-2px\)/s,
+      /@media \(prefers-reduced-motion: no-preference\) and \(pointer: fine\) \{\s*\.fx-lift:hover \{[^}]*translateY\(-2px\)/,
     );
   });
 
   it("fx-press는 누르는 동안만 축소된다", () => {
-    expect(FX_CSS).toMatch(/\.fx-press:active\s*\{[^}]*transform: scale\(0\.98\)/s);
+    expect(FX_CSS).toMatch(/\.fx-press:active\s*\{[^}]*transform: scale\(0\.98\)/);
   });
 
   it("reduced-motion 블록이 fx-lift/fx-press를 무효화한다", () => {
     const reduceBlock = FX_CSS.slice(FX_CSS.indexOf("@media (prefers-reduced-motion: reduce)"));
     expect(reduceBlock).toContain(".fx-lift");
     expect(reduceBlock).toContain(".fx-press");
-    expect(reduceBlock).toMatch(/\.fx-press:active\s*\{\s*transform: none;/s);
+    expect(reduceBlock).toMatch(/\.fx-press:active\s*\{\s*transform: none;/);
   });
 
   it("기존 reveal 체계가 함께 유지된다(덮어쓰기 방지)", () => {

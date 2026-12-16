@@ -23,7 +23,7 @@ beforeEach(() => {
   vi.stubGlobal("Image", function () {
     const element = document.createElement("img");
     Object.defineProperties(element, { naturalWidth: { value: 16 }, naturalHeight: { value: 16 }, src: {
-      set: () => queueMicrotask(() => element.dispatchEvent(new Event("load"))),
+      set: () => { queueMicrotask(() => element.dispatchEvent(new Event("load"))); },
     } }); return element;
   });
   const context = { clearRect: vi.fn(), drawImage: vi.fn(), getImageData: () => ({ data: pixels }) };

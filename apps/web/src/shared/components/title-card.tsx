@@ -1,5 +1,5 @@
 import { useRef, type RefObject } from "react";
-import { playSfx, triggerParticleBurst } from "@toonstudio/core/fx";
+import { playSfx, triggerParticleBurst } from "@/shared/fx";
 
 import { AvailabilityDots, PlatformTags } from "./availability";
 import { bestPricing } from "./availability-utils";

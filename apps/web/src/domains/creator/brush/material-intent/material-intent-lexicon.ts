@@ -15,7 +15,7 @@
  *   - `@값` 은 충돌 검사 축(시간·날씨·계절·시대)의 값이다.
  *   - `#태그` 는 마켓에서 확인된 공개 태그(배경·소품·학교·3D)다.
  */
-import { resolveReferenceQuery } from "./reference-query-language";
+import { resolveReferenceQuery } from "@toonstudio/core/reference-query-language";
 
 export type MaterialLensId =
   | "3d-material"

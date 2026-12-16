@@ -1,4 +1,4 @@
-import { getAudioState, setBgmEnabled, setSfxEnabled } from "@toonstudio/core/fx";
+import { getAudioState, setBgmEnabled, setSfxEnabled } from "@/shared/fx";
 import { SlidersHorizontal, Volume2, Music, Copy, Shuffle, Trash2, Paintbrush, Palette, Layers, Type, Eraser, MousePointer, ZoomIn, Hand, TrendingUp, Library, CalendarDays, Swords, Compass, BarChart3, Moon, Film, Store, HelpCircle, MessageSquare, Star, FileCode, Sliders, Pipette } from "lucide-react";
 
 import type { PaletteCommand, PalettePage, PaletteStudioTool, PaletteMode } from "./command-palette-types";

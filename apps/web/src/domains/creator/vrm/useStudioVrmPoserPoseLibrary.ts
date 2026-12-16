@@ -453,12 +453,12 @@ export function useStudioVrmPoserPoseLibrary(h: StudioVrmPoserHost): void {
       return false;
     }
     replaceSavedFullStates(next);
+    setFullStateName("");
     return enqueueVrmCreativePersistence(
       "full-states",
       () => creativeRepository.saveFullStates(next),
       creatorStorageText("“{name}” 설정을 이 기기에 저장했어요.", "Saved settings “{name}” on this device.", { name }),
     );
-    setFullStateName("");
   }
 
   function handleDeleteFullLocal(name: string): void {

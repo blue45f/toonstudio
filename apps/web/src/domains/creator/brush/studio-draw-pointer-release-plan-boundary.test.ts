@@ -46,12 +46,12 @@ describe("studio draw pointer-release planning ownership boundary", () => {
     const planner = moduleFacts("./studio-draw-pointer-release-plan.ts");
 
     expect(planner.imports).toEqual([
-      "../studio-brush",
-      "../studio-pixel-pencil",
-      "../studio-quickshape-release-promotion",
+      "./brush",
+      "../workspace/pixel-pencil",
+      "../workspace/quickshape-release-promotion",
       "./studio-draw-completion",
       "../studio-element-model",
-      "../studio-smart-shape-brush-effect",
+      "../workspace/smart-shape-brush-effect",
     ]);
     expect(planner.source).not.toMatch(/from\s+["'](?:react|konva|react-konva)/u);
     expect(planner.source).not.toMatch(

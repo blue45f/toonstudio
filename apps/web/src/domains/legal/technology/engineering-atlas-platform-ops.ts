@@ -9,6 +9,7 @@ import { PLATFORM_OPS_TRANSACTION_CARDS } from "./engineering-atlas-platform-ops
 import { PLATFORM_OPS_TRUST_CARDS } from "./engineering-atlas-platform-ops-trust";
 import { PLATFORM_OPS_WAVE4_CI_CARDS } from "./engineering-atlas-platform-ops-ci";
 import { PLATFORM_OPS_MONOLITH_EDGE_SHIELD_CARDS } from "./engineering-atlas-platform-ops-monolith-edge-shield";
+import { PLATFORM_OPS_ACCELERATION_CARDS } from "./engineering-atlas-platform-ops-acceleration";
 import { ENGINEERING_ATLAS_PLATFORM_OPS_ZERO_COST } from "./engineering-atlas-platform-ops-zero-cost";
 import type { EngineeringAtlasEntry } from "./engineering-atlas-types";
 
@@ -29,4 +30,5 @@ export const ENGINEERING_ATLAS_PLATFORM_OPS: readonly EngineeringAtlasEntry[] = 
   ...PLATFORM_OPS_BUILD_CARDS,
   ...PLATFORM_OPS_WAVE4_CI_CARDS,
   ...PLATFORM_OPS_MONOLITH_EDGE_SHIELD_CARDS,
+  ...PLATFORM_OPS_ACCELERATION_CARDS,
 ];

@@ -169,7 +169,7 @@ export const IMMERSIVE_VIEWPORT_MODES: readonly ImmersiveViewportModeSpec[] = [
     canvasOccupancyPercent: PRODUCT_CANVAS_FLOOR_PERCENT, chromeOccupancyPercent: 100 - PRODUCT_CANVAS_FLOOR_PERCENT,
     topBarVisible: true, topBarHeightPx: CONTEXT_BAR_HEIGHT_PX, leftRailVisible: true, leftSlidersOnly: false, inspectorDocked: true,
     edgeRevealThresholdPx: 0, edgeRevealFadeMs: 0,
-    floatingPillPolicy: "docked", meetsProductFloor: PRODUCT_CANVAS_FLOOR_PERCENT >= PRODUCT_CANVAS_FLOOR_PERCENT,
+    floatingPillPolicy: "docked", meetsProductFloor: true,
   },
 ] as const;
 

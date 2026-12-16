@@ -19,7 +19,7 @@ describe("Studio ABR import bundle boundary", () => {
     const client = source("../studio-abr-import-client.ts");
     const parser = source("../studio-abr-import.ts");
     const worker = source("./abr-import.worker.ts");
-    expect(client).toContain('new URL("./abr-import.worker.ts", import.meta.url)');
+    expect(client).toContain('new URL("./brush/abr-import.worker.ts", import.meta.url)');
     expect(client).toContain('{ type: "module" }');
     expect(client).toContain('options.executionBackend ?? "worker"');
     expect(client).toContain('if (executionBackend === "direct")');

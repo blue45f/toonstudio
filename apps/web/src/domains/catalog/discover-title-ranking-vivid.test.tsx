@@ -29,8 +29,8 @@ vi.mock("@/platform/api", async (importOriginal) => ({
   apiFetch: apiBoundary.fetch,
 }));
 vi.mock("@/shared/seo/use-document-title", () => ({ useJsonLd: vi.fn() }));
-vi.mock("@toonstudio/core/fx", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@toonstudio/core/fx")>()),
+vi.mock("@/shared/fx", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/shared/fx")>()),
   playSfx: vi.fn(),
   triggerParticleBurst: vi.fn(),
 }));

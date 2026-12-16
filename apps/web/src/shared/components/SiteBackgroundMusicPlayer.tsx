@@ -10,7 +10,7 @@ import {
   useAmbientBgm,
   useAudioState,
   useClickSfx,
-} from "@toonstudio/core/fx";
+} from "@/shared/fx";
 import {
   ChevronDown,
   ChevronUp,

@@ -645,7 +645,7 @@ for (const profile of [{ name: "desktop", width: 1440, height: 900, mobile: fals
         expect(await localAutosaveKey(page)).toBe(key); await expect(page.locator(HOST)).toHaveCount(0);
         const restored = await drawingBackup(page, info, "08-reloaded-manuscript.json"); expect(restored.elements).toEqual(edited.elements); expect(restored.page.id).toBe(edited.page.id); expect(restored.page.canvasH).toBe(baseline.page.canvasH);
         const afterReload = await expectDurable(page, key, restored);
-        expect(network.workers.some((worker) => worker.phase === "reload" && worker.path.includes("studio-local-database.worker"))).toBe(true);
+        expect(network.workers.some((worker) => worker.phase === "reload" && worker.path.includes("local-database.worker"))).toBe(true);
         await info.attach("lineart-after-reload", { body: await page.screenshot(), contentType: "image/png" });
         Object.assign(evidence, { sourceSha256: digest(input), resizedOriginalSha256: digest(resized), resizedDimensions: dimensions, originalRetained: true,
           autosaveKeySha256: digest(key), appendedGeometrySha256: geometryHash(appended.elements), editedGeometrySha256: geometryHash(edited.elements),

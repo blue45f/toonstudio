@@ -38,7 +38,7 @@ describe("Studio p5.brush standalone adapter bundle boundary", () => {
   it("uses one literal lazy standalone import and never loads the p5 addon entry", () => {
     expect(dynamicPackages).toEqual(["p5.brush/standalone"]);
     expect(staticPackages).toEqual([
-      "../studio-procedural-artistic-brush-provider",
+      "../workspace/procedural-artistic-brush-provider",
     ]);
     expect(source).not.toMatch(
       /(?:from|import\s*\()\s*["'](?:p5|p5\.brush)["']/u,

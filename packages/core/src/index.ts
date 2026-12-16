@@ -3,7 +3,6 @@
 // 웹의 lib/* 는 얇은 재-export 시밍으로 이 패키지를 가리킵니다.
 //
 // 예외: ./fx 는 브라우저 fx(오디오·파티클)와 React 훅을 포함한다(React 는 선택 peer, DOM/WAAPI 사용).
-// 도메인 코어 본체는 여전히 React/DOM 비종속이며, fx 는 `@toonstudio/core/fx` 서브패스로도 직접 import 가능.
 
 export * from "./types";
 export * from "./community-governance";
@@ -24,7 +23,6 @@ export * from "./public-share-path";
 export * from "./library/store";
 export * from "./fortune";
 export * from "./community";
-export * from "./fx";
 export * from "./feedback";
 export * from "./supporter-payment";
 export * from "./creator-support";

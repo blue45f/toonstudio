@@ -23,7 +23,7 @@ const mocks = vi.hoisted(() => ({
   setMuted: vi.fn(),
 }));
 
-vi.mock("@toonstudio/core/fx", () => ({
+vi.mock("@/shared/fx", () => ({
   registerBgmPlaylist: mocks.register,
   isBgmEnabled: () => mocks.enabled,
   resumeAudio: mocks.resumeAudio,

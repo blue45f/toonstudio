@@ -24,12 +24,12 @@ describe("StudioPage brush quick slots SQLite product boundary", () => {
 
   it("loads the product singleton behind the lazy SQLite module boundary", () => {
     expect(studioPage).toMatch(
-      /import\(\s*"\.\/(?:brush\/)?studio-brush-slots-sqlite-repository"\s*\)/u,
+      /import\(\s*"\.\.?\/(?:brush\/)?studio-brush-slots-sqlite-repository"\s*\)/u,
     );
     expect(studioPage).toContain("getProductStudioBrushQuickSlotsSqliteRepository().load(");
     expect(studioPage).toContain("repository.save(");
-    expect(studioPage).not.toContain(
-      'from "./studio-brush-slots-sqlite-repository";',
+    expect(studioPage).not.toMatch(
+      /from\s+["'](?:\.\.?\/)?(?:brush\/)?studio-brush-slots-sqlite-repository["']/u,
     );
   });
 

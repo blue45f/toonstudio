@@ -24,6 +24,9 @@ describe("palette, Brand Kit and clip product SQLite authority", () => {
 
   it("routes StudioPage AI palette and clip list/save/delete to queued repositories", () => {
     const page = source("../StudioCuttoonEditorHost.tsx");
+    const layerHelpers = source(
+      "../cuttoon-edit/studio-host-layer-and-canvas-sync-helpers.ts",
+    );
 
     expect(page).toMatch(/import\(\s*["']\.\/color\/palette-sqlite-repository["']\s*\)/u);
     expect(page).toMatch(/import\(\s*["']\.\/workspace\/saved-clip-sqlite-repository["']\s*\)/u);
@@ -31,11 +34,14 @@ describe("palette, Brand Kit and clip product SQLite authority", () => {
     expect(page).toContain("repository.list()");
     expect(page).toContain("prepareStudioSavedClipElements(clip.els)");
     expect(page).toContain("repository.save(preparedClip())");
-    expect(page).toContain("repository.delete(id)");
+    expect(page).toContain("runStudioDeleteClip({ id, commitSavedClipMutation, deleteInMemory: deleteSavedClipInMemory })");
+    expect(layerHelpers).toContain("export function runStudioDeleteClip(");
+    expect(layerHelpers).toContain("(repository) => repository.delete(input.id)");
     expect(page).not.toContain("savePalette(globalThis.localStorage");
     expect(page).not.toContain("listClips(globalThis.localStorage");
     expect(page).not.toContain("saveClip(globalThis.localStorage");
     expect(page).not.toContain("removeClip(globalThis.localStorage");
+    expect(layerHelpers).not.toContain("globalThis.localStorage");
   });
 
   it("pins three separate V12 KV namespaces to the shared database handle", () => {

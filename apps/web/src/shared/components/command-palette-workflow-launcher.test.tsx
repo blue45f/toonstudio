@@ -16,7 +16,7 @@ vi.mock("@/shared/navigation/navigation", () => ({
   useRouter: () => ({ push: mockPush }),
 }));
 
-vi.mock("@toonstudio/core/fx", () => ({
+vi.mock("@/shared/fx", () => ({
   playSfx: vi.fn(),
   getAudioState: () => ({ sfxEnabled: true, bgmEnabled: false, muted: false, volume: 0.55, bgmVolume: 0.48 }),
   setSfxEnabled: vi.fn(),

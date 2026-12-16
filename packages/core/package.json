@@ -3,7 +3,9 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "sideEffects": ["*.css"],
+  "sideEffects": [
+    "*.css"
+  ],
   "dependencies": {
     "embla-carousel-react": "^8.6.0",
     "korean-lunar-calendar": "0.4.0",
@@ -27,7 +29,6 @@
     "./creator-role": "./src/creator-role.ts",
     "./studio-music": "./src/studio-music.ts",
     "./reference-query-language": "./src/reference-query-language.ts",
-    "./material-intent-plan": "./src/material-intent-plan.ts",
     "./creator-resources": "./src/creator-resources.ts",
     "./catalog": {
       "types": "./src/catalog/index.ts",
@@ -39,12 +40,6 @@
       "import": "./src/search-pagination.ts",
       "default": "./src/search-pagination.ts"
     },
-    "./fx": {
-      "types": "./src/fx/index.ts",
-      "import": "./src/fx/index.ts",
-      "default": "./src/fx/index.ts"
-    },
-    "./fx/fx.css": "./src/fx/fx.css",
     "./carousel": {
       "types": "./src/carousel/index.ts",
       "import": "./src/carousel/index.ts",

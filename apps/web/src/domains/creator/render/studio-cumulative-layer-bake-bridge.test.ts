@@ -2,15 +2,23 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 
 import type { LiveTilePatch, PixelBounds } from "../brush/baked-tile-cache/layer-stroke-bitmap-baker";
+import {
+  attachStudioWasmFastKernelsFromBytes,
+  resetStudioWasm64SuiteBootstrapForTests,
+} from "../wasm64/runtime-bridge/studio-wasm64-studio-bootstrap";
 import {
   compositeTilePremulFast,
   DEFAULT_CUMULATIVE_HOT_STROKE_LIMIT,
   StudioCumulativeLayerBakeBridge,
   type StudioCumulativeStrokeRecord,
 } from "./studio-cumulative-layer-bake-bridge";
+
+afterEach(() => {
+  resetStudioWasm64SuiteBootstrapForTests();
+});
 
 const TILE = 256;
 
@@ -52,12 +60,14 @@ describe("StudioCumulativeLayerBakeBridge", () => {
     const here = path.dirname(fileURLToPath(import.meta.url));
     const source = readFileSync(path.join(here, "studio-cumulative-layer-bake-bridge.ts"), "utf8");
     expect(source).not.toMatch(
-      /^[ \t]*(?:import|export)[ \t]+(?!type\b)[^;]*?\bfrom[ \t]*["']\.\.\/brush-baked-cache\/layer-stroke-bitmap-baker["']/mu,
+      /^[ \t]*(?:import|export)[ \t]+(?!type\b)[^;]*?\bfrom[ \t]*["']\.\.\/brush\/baked-tile-cache\/layer-stroke-bitmap-baker["']/mu,
     );
     expect(source).not.toMatch(
-      /^[ \t]*(?:import|export)[ \t]+(?!type\b)[^;]*?\bfrom[ \t]*["']\.\.\/brush-physics-pro\/dirty-tile-compositor["']/mu,
+      /^[ \t]*(?:import|export)[ \t]+(?!type\b)[^;]*?\bfrom[ \t]*["']\.\.\/brush\/paper-wet-physics\/dirty-tile-compositor["']/mu,
     );
-    expect(source).toContain('import("../brush-baked-cache/layer-stroke-bitmap-baker")');
+    expect(source).not.toContain("wasm64-fast-kernels-ext-loader");
+    expect(source).not.toMatch(/from\s+["'][^"']*wasm64\/runtime-bridge["']/);
+    expect(source).toContain('import("../brush/baked-tile-cache/layer-stroke-bitmap-baker")');
     expect(source).not.toContain("@compute");
   });
 
@@ -161,7 +171,7 @@ describe("StudioCumulativeLayerBakeBridge", () => {
     expect(reused[0]).toBe(0);
     expect(bridge.getScratchPoolStats().reuseCount).toBeGreaterThan(initialStats.reuseCount);
 
-    // Fixed-point premul composite verification
+    // Fixed-point premul composite verification (cold JS fallback)
     const dst = new Uint8ClampedArray([40, 60, 80, 255]);
     const src = new Uint8ClampedArray([100, 120, 140, 128]);
     expect(compositeTilePremulFast(dst, src, 255)).toBe(1);
@@ -169,5 +179,38 @@ describe("StudioCumulativeLayerBakeBridge", () => {
     expect(dst[3]).toBe(255);
 
     bridge.dispose();
+  });
+
+  it("wires compositeTilePremulFast to WASM64 SIMD for len >= 4096 with bit-exact parity and JS fallback below 4096", async () => {
+    const fast64Path = path.resolve(
+      process.cwd(),
+      "apps/web/public/wasm/studio-wasm64-fast-kernels-memory64.wasm",
+    );
+    const srcLarge = new Uint8ClampedArray(32 * 32 * 4);
+    const dstInit = new Uint8ClampedArray(32 * 32 * 4);
+    for (let i = 0; i < srcLarge.length; i += 4) {
+      const sa = i % 11 === 0 ? 0 : (i * 19 + 33) & 0xff;
+      srcLarge[i + 3] = sa;
+      srcLarge[i] = Math.min(sa, (i * 7 + 5) & 0xff);
+      srcLarge[i + 1] = Math.min(sa, (i * 13 + 17) & 0xff);
+      srcLarge[i + 2] = Math.min(sa, (i * 29 + 41) & 0xff);
+      dstInit[i] = 50;
+      dstInit[i + 1] = 90;
+      dstInit[i + 2] = 130;
+      dstInit[i + 3] = 210;
+    }
+
+    const coldLarge = new Uint8ClampedArray(dstInit);
+    expect(compositeTilePremulFast(coldLarge, srcLarge, 180)).toBe(32 * 32);
+
+    await attachStudioWasmFastKernelsFromBytes(readFileSync(fast64Path));
+
+    const warmLarge = new Uint8ClampedArray(dstInit);
+    expect(compositeTilePremulFast(warmLarge, srcLarge, 180)).toBe(32 * 32);
+    expect(Array.from(warmLarge)).toEqual(Array.from(coldLarge));
+
+    const smallDst = new Uint8ClampedArray(4092);
+    const smallSrc = srcLarge.subarray(0, 4092);
+    expect(compositeTilePremulFast(smallDst, smallSrc, 200)).toBe(1023);
   });
 });

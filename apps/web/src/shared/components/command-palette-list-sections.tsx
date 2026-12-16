@@ -1,4 +1,4 @@
-import { playSfx } from "@toonstudio/core/fx";
+import { playSfx } from "@/shared/fx";
 import { Command } from "cmdk";
 import { BookOpen, Clock, CornerDownLeft, ExternalLink, GraduationCap, RotateCcw, Search, Store, Tag, TriangleAlert, X } from "lucide-react";
 

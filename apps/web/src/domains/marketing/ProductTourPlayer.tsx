@@ -1,5 +1,5 @@
 import { Player, type PlayerRef } from "@remotion/player";
-import { resumeBgmForContext, suspendBgmForContext } from "@toonstudio/core/fx";
+import { resumeBgmForContext, suspendBgmForContext } from "@/shared/fx";
 import { useBilingualLocalizer } from "@/shared/lib/i18n-bilingual-copy";
 import {
   AudioLines,

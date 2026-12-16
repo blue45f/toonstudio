@@ -83,6 +83,7 @@
     "check:studio-eager-graph": "node scripts/check-studio-eager-graph.mjs",
     "check:dynamic-import-consistency": "node scripts/check-dynamic-import-consistency.mjs",
     "check:derived-code-isolation": "node scripts/check-derived-code-isolation.mjs",
+    "check:circular-and-barrels": "node scripts/check-circular-and-barrels.mjs",
     "check:studio-bundle": "node scripts/check-studio-bundle.mjs",
     "check:product-tour-remotion-chunks": "node scripts/check-product-tour-remotion-chunks.mjs --require-manifest",
     "check:type-coverage": "type-coverage --at-least 95",

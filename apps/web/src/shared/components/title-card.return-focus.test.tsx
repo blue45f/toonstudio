@@ -20,7 +20,7 @@ vi.mock("@/shared/navigation/router-link", () => ({
   default: ({ href, children, ...props }: AnchorHTMLAttributes<HTMLAnchorElement> & { children?: ReactNode }) =>
     <a {...props} href={href} onClick={(event) => event.preventDefault()}>{children}</a>,
 }));
-vi.mock("@toonstudio/core/fx", () => ({ playSfx: vi.fn(), triggerParticleBurst: vi.fn() }));
+vi.mock("@/shared/fx", () => ({ playSfx: vi.fn(), triggerParticleBurst: vi.fn() }));
 vi.mock("@/shared/components/ui/card-3d", () => ({ Card3D: ({ children }: { children: ReactNode }) => <div>{children}</div> }));
 vi.mock("@/shared/components/spatial-campus/CampusObjectSource", () => ({ CampusObjectSource: () => null }));
 vi.mock("@/shared/components/title-poster", () => ({ TitlePoster: () => null }));

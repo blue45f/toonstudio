@@ -27,7 +27,7 @@ vi.mock("@/platform/use-api-resource", () => ({
 }));
 vi.mock("@/shared/lib/store", () => ({ useSavedTitleIds: () => boundary.saved }));
 
-vi.mock("@toonstudio/core/fx", () => ({ useFx: () => ({ sfx: vi.fn(), burstAt: vi.fn() }) }));
+vi.mock("@/shared/fx", () => ({ useFx: () => ({ sfx: vi.fn(), burstAt: vi.fn() }) }));
 vi.mock("@/shared/components/page-entrance/PageEntrance", () => ({ PageEntrance: ({ children }: PropsWithChildren) => <div>{children}</div> }));
 vi.mock("@/shared/components/section", () => ({ Container: ({ children, className }: PropsWithChildren<{ className?: string }>) => <div className={className}>{children}</div> }));
 vi.mock("@/shared/components/site-contextual-subnav", () => ({ SiteContextualSubNav: () => <nav aria-label="문맥 안내" /> }));

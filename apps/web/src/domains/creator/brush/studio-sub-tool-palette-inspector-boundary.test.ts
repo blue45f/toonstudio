@@ -99,6 +99,6 @@ describe("Studio sub tool palette inspector boundary", () => {
   it("keeps the palette data on the launch-safe core catalogue (no lazy catalogue import)", () => {
     expect(dataSource).not.toContain("studio-brush-catalog");
     expect(paletteSource).not.toContain("studio-brush-catalog");
-    expect(dataSource).toContain('from "../studio-brush"');
+    expect(dataSource).toContain('from "./brush"');
   });
 });

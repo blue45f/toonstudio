@@ -1,7 +1,7 @@
 import { AlertTriangle } from "lucide-react";
 import { useEffect, useId, useRef } from "react";
 import { Link } from "react-router-dom";
-import { MATERIAL_WEATHER_CITIES } from "@toonstudio/core/material-intent-plan";
+import { MATERIAL_WEATHER_CITIES } from "@/domains/creator/public/material-intent-plan";
 
 import { RESOURCE_BUTTON } from "../navigation";
 import {
@@ -21,7 +21,7 @@ import { HUB_SKELETON } from "./material-hub-styles";
 import type { ReactNode } from "react";
 import type { MaterialAsset } from "../material-atlas/model";
 import type { HubErrorCode, HubLensView, HubOverrides, HubSlot, HubSlotState } from "./material-hub-model";
-import type { MaterialIntentLens, MaterialIntentPlan, MaterialMarketKind, MaterialMarketLicense } from "@toonstudio/core/material-intent-plan";
+import type { MaterialIntentLens, MaterialIntentPlan, MaterialMarketKind, MaterialMarketLicense } from "@/domains/creator/public/material-intent-plan";
 import type { CreatorResource } from "@/shared/lib/creator-resources";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";

@@ -9,7 +9,7 @@ import { searchSiteMenu } from "./site-menu-search";
 
 import { canonicalSitePath } from "@/shared/lib/site-route-authority";
 
-vi.mock("@toonstudio/core/fx", () => ({
+vi.mock("@/shared/fx", () => ({
   getAudioState: vi.fn(),
   setBgmEnabled: vi.fn(),
   setSfxEnabled: vi.fn(),

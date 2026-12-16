@@ -46,8 +46,11 @@ import {
   simplifyKnifeCutPolyline,
   smoothKnifeCutPolyline,
 } from "../../vector/studio-stroke-knife";
+import { compositeTilePremulFast } from "../../render/studio-cumulative-layer-bake-bridge";
+import { jsUnsharpMaskRgba } from "./wasm64-hotpath-js-fallback";
 import {
   getHotpathAcceleratorAvailability,
+  tryWasmCompositeRgbaFixedSimd,
   tryWasmCrc32IeeeU8,
   tryWasmGaussianBlurRgba,
   tryWasmHalftoneRotScreenU8,
@@ -59,6 +62,7 @@ import {
   tryWasmRcasSharpenTileRgba,
   tryWasmRgbaToCmykGcrU8,
   tryWasmStampSoftDabRgbaSimd,
+  tryWasmUnsharpMaskRgba,
   tryWasmWarpMeshRigidMls,
   tryWasmWetPaperCapillaryStep,
 } from "./studio-wasm64-hotpath-accelerators";
@@ -144,6 +148,8 @@ describe("studio-wasm64-hotpath-accelerators (실물 WASM64/WASM32 10대 핫패�
     expect(tryWasmPolylineIntersectEraseSpansF32(new Float32Array(4), new Uint32Array(4), 1, new Float32Array(2), null, new Float32Array(6))).toBeNull();
     expect(tryWasmWarpMeshRigidMls(new Float32Array(4), new Float32Array(10), 2)).toBeNull();
     expect(tryWasmGaussianBlurRgba(new Uint8ClampedArray(64), 4, 4, 1)).toBeNull();
+    expect(tryWasmUnsharpMaskRgba(new Uint8ClampedArray(64), 4, 4, 1, 1.25, 2)).toBeNull();
+    expect(tryWasmCompositeRgbaFixedSimd(new Uint8ClampedArray(64), new Uint8ClampedArray(64), 0, 255)).toBeNull();
     expect(tryWasmPackbitsRleEncode(new Uint8Array([1, 2, 3]))).toBeNull();
     expect(tryWasmCrc32IeeeU8(new Uint8Array([1, 2, 3]))).toBeNull();
 
@@ -204,6 +210,27 @@ describe("studio-wasm64-hotpath-accelerators (실물 WASM64/WASM32 10대 핫패�
 
     const rawBytes = new TextEncoder().encode("123456789");
     const jsCrc = computeTileCrc32Ieee(rawBytes);
+
+    // Premul RGBA tile (4096B = 32x32) & Unsharp mask JS 기준값
+    const premulSrc = new Uint8ClampedArray(32 * 32 * 4);
+    const premulDst255 = new Uint8ClampedArray(32 * 32 * 4);
+    for (let i = 0; i < premulSrc.length; i += 4) {
+      const sa = (i % 7 === 0 ? 0 : (i * 17) & 0xff);
+      premulSrc[i + 3] = sa;
+      premulSrc[i] = Math.min(sa, (i * 11) & 0xff);
+      premulSrc[i + 1] = Math.min(sa, (i * 23) & 0xff);
+      premulSrc[i + 2] = Math.min(sa, (i * 31) & 0xff);
+      premulDst255[i + 3] = 200;
+      premulDst255[i] = 40;
+      premulDst255[i + 1] = 80;
+      premulDst255[i + 2] = 120;
+    }
+    const premulDst128 = new Uint8ClampedArray(premulDst255);
+    const jsComposite255 = new Uint8ClampedArray(premulDst255);
+    const jsComposite128 = new Uint8ClampedArray(premulDst128);
+    expect(compositeTilePremulFast(jsComposite255, premulSrc, 255)).toBe(32 * 32);
+    expect(compositeTilePremulFast(jsComposite128, premulSrc, 128)).toBe(32 * 32);
+    const jsUnsharp = jsUnsharpMaskRgba(new Uint8Array(rgba32), 32, 32, 1.4, 1.25, 4);
 
     // --- Real WASM 장착 ---
     await attachStudioWasmSuiteAcceleratorFromBytes(suiteBytes);
@@ -367,5 +394,17 @@ describe("studio-wasm64-hotpath-accelerators (실물 WASM64/WASM32 10대 핫패�
     expect(tryWasmPhotoSketchExtractLines(rgba32, 32, 32, 2, 1.0, 0.1)?.length).toBe(32 * 32 * 4);
     expect(tryWasmStampSoftDabRgbaSimd(new Uint8ClampedArray(rgba32), 32, 32, 16, 16, 6, 0.5, 0xff224466)).toBeGreaterThan(0);
     expect(tryWasmRcasSharpenTileRgba(rgba32, 32, 32, 0.5)?.length).toBe(32 * 32 * 4);
+
+    // 11) Premul Fixed-Point SIMD Composite (Normal opacity 255 & 128 0-diff + Multiply/Screen/Overlay) + Unsharp Mask
+    expect(tryWasmCompositeRgbaFixedSimd(premulDst255, premulSrc, 0, 255)).toBe(32 * 32);
+    expect(Array.from(premulDst255)).toEqual(Array.from(jsComposite255));
+    expect(tryWasmCompositeRgbaFixedSimd(premulDst128, premulSrc, 0, 128)).toBe(32 * 32);
+    expect(Array.from(premulDst128)).toEqual(Array.from(jsComposite128));
+    expect(tryWasmCompositeRgbaFixedSimd(new Uint8ClampedArray(16).fill(100), new Uint8ClampedArray(16).fill(100), 1, 200)).toBe(4);
+    expect(tryWasmCompositeRgbaFixedSimd(new Uint8ClampedArray(16), new Uint8ClampedArray(16), 9, 255)).toBeNull();
+
+    const wasmUnsharp = tryWasmUnsharpMaskRgba(rgba32, 32, 32, 1.4, 1.25, 4);
+    expect(wasmUnsharp).not.toBeNull();
+    expect(Array.from(wasmUnsharp!)).toEqual(Array.from(jsUnsharp.output));
   });
 });

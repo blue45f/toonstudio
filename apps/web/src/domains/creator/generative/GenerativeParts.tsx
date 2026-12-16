@@ -1,6 +1,6 @@
-import { ArrowDown, ArrowUp, Box, Check, ChevronRight, CircleAlert, Clapperboard, Film, ImagePlus, LoaderCircle, RotateCcw, Trash2, Wand2 } from "lucide-react";
+import { Box, Check, ChevronRight, CircleAlert, Film, ImagePlus, LoaderCircle, RotateCcw, Wand2 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
-import { useId, useState, type ReactNode } from "react";
+import { useId, useState } from "react";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
@@ -16,14 +16,8 @@ import {
   type GenerativeModeReadiness,
 } from "./generative-modes";
 
-import type { GeneratedClip } from "./generated-video-export";
 import type { InferenceJob, InferenceKind } from "./media-inference-client";
 import type { MediaServerProbe } from "./useMediaInference";
-
-/** 순서를 바꿔도 입력 초점이 유지되도록 안정적인 id를 붙인 홍보 영상 조각. */
-export interface PromoClip extends GeneratedClip {
-  readonly id: string;
-}
 
 const MODE_ICONS: Readonly<Record<InferenceKind, LucideIcon>> = {
   "image-to-video": Film,
@@ -322,106 +316,5 @@ export function InferenceStepper({ state }: { readonly state: InferenceJob["stat
         );
       })}
     </ol>
-  );
-}
-
-/** 생성 영상 여러 개를 순서·자막과 함께 한 파일로 잇는 영역. */
-export function PromoClipAssembler({
-  clips,
-  exportProgress,
-  onCaption,
-  onMoveUp,
-  onMoveDown,
-  onRemove,
-  onExport,
-  onCancelExport,
-}: {
-  readonly clips: readonly PromoClip[];
-  readonly exportProgress: number | null;
-  readonly onCaption: (index: number, caption: string) => void;
-  readonly onMoveUp: (index: number) => void;
-  readonly onMoveDown: (index: number) => void;
-  readonly onRemove: (index: number) => void;
-  readonly onExport: () => void;
-  readonly onCancelExport: () => void;
-}) {
-  const bt = useBilingual("PromoClipAssembler");
-  const exporting = exportProgress !== null;
-  return (
-    <section aria-labelledby="generate-promo-title" className="rounded-3xl border border-line bg-panel/70 p-4 sm:p-6">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="max-w-3xl">
-          <p className="text-xs font-bold uppercase tracking-[0.16em] text-accent">Step 3</p>
-          <h2 id="generate-promo-title" className="mt-1 flex items-center gap-2 text-xl font-bold text-fg">
-            <Clapperboard size={20} className="text-accent" aria-hidden="true" />
-            {bt("생성 영상을 홍보 영상으로 잇기", "Stitch clips into a promo video")}
-          </h2>
-          <p className="mt-2 text-sm leading-6 text-fg-2">
-            {bt("생성한 영상을 원하는 순서로 놓고 자막을 넣어 한 파일로 저장해요. 모델이 만든 실제 프레임만 쓰며, 녹화 중에는 이 화면을 열어 두세요. 출력은 가로 832×480이고 원본 비율은 여백으로 보존해요.", "Order your generated clips, add captions and save one file. Only real generated frames are used; keep this tab open while recording. Output is 832×480 landscape with the original ratio letterboxed.")}
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            disabled={!clips.length || exporting}
-            onClick={onExport}
-            className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-accent px-4 text-sm font-bold text-on-accent hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45"
-          >
-            <Film size={16} aria-hidden="true" />
-            {bt("연결 영상 내보내기", "Export stitched video")}
-          </button>
-          {exporting ? (
-            <button type="button" onClick={onCancelExport} className="inline-flex min-h-11 items-center rounded-xl border border-line px-3 text-sm font-bold text-fg-2 hover:text-fg">
-              {bt("내보내기 취소", "Cancel export")}
-            </button>
-          ) : null}
-        </div>
-      </div>
-      {exporting ? (
-        <div className="mt-4 flex items-center gap-3" role="status">
-          <progress className="h-2 w-48 accent-[var(--color-accent)]" max={1} value={exportProgress} aria-label={bt("연결 영상 진행률", "Export progress")} />
-          <span className="text-xs font-bold tabular-nums text-fg-2">{Math.round(exportProgress * 100)}%</span>
-        </div>
-      ) : null}
-      {clips.length === 0 ? (
-        <p className="mt-4 rounded-2xl border border-dashed border-line bg-card/50 px-4 py-6 text-center text-sm leading-6 text-fg-3">
-          {bt("영상 결과에서 ‘홍보 영상 목록에 추가’를 누르면 여기에 모여요. (최대 8개)", "Clips you add with “Add to promo list” appear here (up to 8).")}
-        </p>
-      ) : (
-        <ol className="mt-4 grid gap-2">
-          {clips.map((clip, index) => (
-            <li key={clip.id} className="flex flex-wrap items-center gap-2 rounded-2xl border border-line bg-card p-2.5">
-              <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-accent-soft text-xs font-bold text-accent">{index + 1}</span>
-              <input
-                aria-label={bt(`${index + 1}번 영상 자막`, `Caption for clip ${index + 1}`)}
-                value={clip.caption}
-                maxLength={100}
-                placeholder={bt("자막 (선택)", "Caption (optional)")}
-                onChange={(event) => onCaption(index, event.target.value)}
-                className="min-h-11 min-w-40 flex-1 rounded-xl border border-line bg-panel px-3 text-sm text-fg outline-none focus:border-accent"
-              />
-              <IconButton label={bt("위로", "Move up")} disabled={index === 0 || exporting} onClick={() => onMoveUp(index)}><ArrowUp size={15} /></IconButton>
-              <IconButton label={bt("아래로", "Move down")} disabled={index === clips.length - 1 || exporting} onClick={() => onMoveDown(index)}><ArrowDown size={15} /></IconButton>
-              <IconButton label={bt("제거", "Remove")} disabled={exporting} onClick={() => onRemove(index)}><Trash2 size={15} /></IconButton>
-            </li>
-          ))}
-        </ol>
-      )}
-    </section>
-  );
-}
-
-function IconButton({ label, disabled, onClick, children }: { readonly label: string; readonly disabled?: boolean; readonly onClick: () => void; readonly children: ReactNode }) {
-  return (
-    <button
-      type="button"
-      aria-label={label}
-      title={label}
-      disabled={disabled}
-      onClick={onClick}
-      className="grid size-11 place-items-center rounded-xl border border-line text-fg-2 hover:bg-raised hover:text-fg focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-40"
-    >
-      <span aria-hidden="true" className="contents">{children}</span>
-    </button>
   );
 }

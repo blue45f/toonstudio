@@ -1,6 +1,6 @@
 import { ChevronDown, Search, X } from "lucide-react";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
-import { MATERIAL_INTENT_MAX_LENGTH } from "@toonstudio/core/material-intent-plan";
+import { MATERIAL_INTENT_MAX_LENGTH } from "@/domains/creator/public/material-intent-plan";
 
 import { MARKET_LICENSES, marketKindMeta } from "../models/market-kind";
 import {
@@ -12,7 +12,7 @@ import {
 
 import type { FormEvent, KeyboardEvent } from "react";
 import type { MarketSentenceFacet } from "../models/market-sentence";
-import type { MaterialMarketParams } from "@toonstudio/core/material-intent-plan";
+import type { MaterialMarketParams } from "@/domains/creator/public/material-intent-plan";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";

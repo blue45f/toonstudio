@@ -1,4 +1,4 @@
-import { normalizeMaterialIntentInput, planMaterialIntent } from "@toonstudio/core/material-intent-plan";
+import { normalizeMaterialIntentInput, planMaterialIntent } from "@/domains/creator/public/material-intent-plan";
 
 /**
  * "AI로 다듬기"의 프롬프트와 응답 정리. 순수 함수만 있고 네트워크는 부르지 않는다.

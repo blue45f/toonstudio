@@ -110,6 +110,12 @@ export function readStudioPageCompositionSource(): string {
     resolve(baseDir, "../cuttoon-edit/studio-host-surface-handlers.ts"),
     resolve(baseDir, "../cuttoon-edit/studio-host-tool-memory-and-brush-helpers.ts"),
     resolve(baseDir, "../cuttoon-edit/studio-host-ui-effects-and-resize-helpers.ts"),
+    resolve(baseDir, "../cuttoon-edit/studio-host-editor-view-session-builder.ts"),
+    resolve(baseDir, "../cuttoon-edit/studio-host-webgl-and-live-ink-lifecycle-helpers.ts"),
+    resolve(baseDir, "../cuttoon-edit/studio-host-workspace-layout-and-modal-helpers.ts"),
+    resolve(baseDir, "../cuttoon-edit/studio-host-comment-workflow-and-recovery-helpers.ts"),
+    resolve(baseDir, "../cuttoon-edit/studio-host-catalog-and-pixel-session-helpers.ts"),
+    resolve(baseDir, "../cuttoon-edit/studio-host-layer-and-canvas-sync-helpers.ts"),
   ]
     .map((filePath) => readFileSync(filePath, "utf8"))
     .join("\n");
@@ -231,6 +237,12 @@ export function readStudioCuttoonEditorSource(): string {
     resolve(baseDir, "../cuttoon-edit/studio-host-surface-handlers.ts"),
     resolve(baseDir, "../cuttoon-edit/studio-host-tool-memory-and-brush-helpers.ts"),
     resolve(baseDir, "../cuttoon-edit/studio-host-ui-effects-and-resize-helpers.ts"),
+    resolve(baseDir, "../cuttoon-edit/studio-host-editor-view-session-builder.ts"),
+    resolve(baseDir, "../cuttoon-edit/studio-host-webgl-and-live-ink-lifecycle-helpers.ts"),
+    resolve(baseDir, "../cuttoon-edit/studio-host-workspace-layout-and-modal-helpers.ts"),
+    resolve(baseDir, "../cuttoon-edit/studio-host-comment-workflow-and-recovery-helpers.ts"),
+    resolve(baseDir, "../cuttoon-edit/studio-host-catalog-and-pixel-session-helpers.ts"),
+    resolve(baseDir, "../cuttoon-edit/studio-host-layer-and-canvas-sync-helpers.ts"),
     resolve(baseDir, "../StudioCuttoonEditorHost.tsx"),
     resolve(baseDir, "../canvas/studio-canvas-viewport-input.ts"),
     resolve(baseDir, "../StudioPage.tsx"),

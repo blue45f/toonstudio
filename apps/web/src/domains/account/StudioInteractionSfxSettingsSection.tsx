@@ -14,7 +14,7 @@ import {
   setMasterVolume,
   setSfxEnabled,
   useAudioState,
-} from "@toonstudio/core/fx";
+} from "@/shared/fx";
 
 import {
   defaultInteractionSfxSettings,

@@ -121,6 +121,7 @@ export interface FastKernelsExtRuntime extends StudioDenoiseAtrousRgbaAccelerato
   readonly kuwaharaInkSmoothRgba: (srcRgba: Uint8Array | Uint8ClampedArray, dstRgba: Uint8Array | Uint8ClampedArray, width: number, height: number, radius: number) => number;
   readonly rgbaToCmykGcrU8: (rgba: Uint8Array | Uint8ClampedArray, outCmyk: Uint8Array, pixelCount: number, tacLimitPct?: number) => number;
   readonly halftoneRotScreenU8: (srcRgba: Uint8Array | Uint8ClampedArray, dstRgba: Uint8Array | Uint8ClampedArray, width: number, height: number, dotSize: number, angleDeg: number, strengthPct: number, modeAndFlags: number) => number;
+  readonly compositeRgbaFixedSimd?: (dstRgba: Uint8Array | Uint8ClampedArray, srcRgba: Uint8Array | Uint8ClampedArray, blendMode: number, opacityU8: number) => number;
   readonly getLinearMemoryBytes: () => number;
   readonly dispose: () => void;
 }
@@ -488,6 +489,19 @@ function buildWasmExtRuntime(
       return rc;
     },
 
+    compositeRgbaFixedSimd(dstRgba, srcRgba, blendMode, opacityU8) {
+      if (typeof rawExports.toonstudio_composite_rgba_fixed_simd !== "function") throw new Error("toonstudio_composite_rgba_fixed_simd export가 없어요.");
+      const byteLen = Math.min(dstRgba.length, srcRgba.length) & ~3, mode = Math.trunc(blendMode), op = Math.max(0, Math.min(255, Math.round(opacityU8)));
+      if (byteLen === 0 || op === 0) return 0;
+      if (mode < 0 || mode > 3) throw new RangeError(`고정소수점 SIMD 합성 모드 범위(0..3) 초과: ${String(blendMode)}`);
+      const dPtr = ensureSlot(0, byteLen), sPtr = ensureSlot(1, byteLen);
+      memCache.writeU8(dPtr, dstRgba.subarray(0, byteLen));
+      memCache.writeU8(sPtr, srcRgba.subarray(0, byteLen));
+      const rc = assertCode(callRawI32("toonstudio_composite_rgba_fixed_simd", ptrArg(dPtr), ptrArg(sPtr), (byteLen >>> 2) >>> 0, mode >>> 0, op >>> 0), "toonstudio_composite_rgba_fixed_simd");
+      memCache.readU8Into(dPtr, byteLen, dstRgba);
+      return rc;
+    },
+
     getLinearMemoryBytes: () => (disposed ? 0 : exportsObj.memory.buffer.byteLength),
 
     dispose() {
@@ -646,18 +660,10 @@ export function registerFastKernelsExtRuntime(runtime: FastKernelsExtRuntime | n
 }
 
 export function warmFastKernelsExtRuntime(options: LoadFastKernelsExtOptions = {}): Promise<FastKernelsExtRuntime> {
-  if (cachedFastKernelsExtRuntime && cachedFastKernelsExtRuntime.backend !== "js") {
-    return Promise.resolve(cachedFastKernelsExtRuntime);
-  }
+  if (cachedFastKernelsExtRuntime && cachedFastKernelsExtRuntime.backend !== "js") return Promise.resolve(cachedFastKernelsExtRuntime);
   if (!warmupFastKernelsExtPromise) {
-    warmupFastKernelsExtPromise = loadFastKernelsExtRuntime({
-      registerDenoiseAccelerator: true,
-      ...options,
-      registerCache: true,
-    }).catch((err) => {
-      warmupFastKernelsExtPromise = null;
-      throw err;
-    });
+    warmupFastKernelsExtPromise = loadFastKernelsExtRuntime({ registerDenoiseAccelerator: true, ...options, registerCache: true })
+      .catch((err) => { warmupFastKernelsExtPromise = null; throw err; });
   }
   return warmupFastKernelsExtPromise;
 }

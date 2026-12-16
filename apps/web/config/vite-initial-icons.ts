@@ -69,4 +69,21 @@ export const INITIAL_ICON_MODULES = new Set([
   "play",
   "sparkles",
   "star",
+
+  // 앱 셸 · 네비게이션 공통 아이콘(공개 페이지 스튜디오 청크 누수 차단)
+  "arrow-left",
+  "chevron-down",
+  "circle-question-mark",
+  "eye",
+  "file-text",
+  "grip",
+  "info",
+  "life-buoy",
+  "panels-top-left",
+  "person-standing",
+  "shapes",
+  "sliders-horizontal",
+  "smartphone",
+  "users",
+  "users-round",
 ]);

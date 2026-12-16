@@ -32,20 +32,8 @@ import { copyStudioSmartShapeSnapshot } from "./workspace/smart-shape-copy";
  */
 import { Command } from "lucide-react";
 import {
-  Suspense,
-  startTransition,
-  useCallback,
-  useEffect,
-  useEffectEvent,
-  useLayoutEffect,
-  useMemo,
-  useReducer,
-  useRef,
-  useState,
-  useSyncExternalStore,
-  type ChangeEvent,
-  type ReactNode,
-  type SetStateAction,
+  Suspense, startTransition, useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useReducer, useRef, useState,
+  useSyncExternalStore, type ChangeEvent, type ReactNode, type SetStateAction,
 } from "react";
 import { flushSync } from "react-dom";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
@@ -66,18 +54,9 @@ import {
   type StudioInteractionSfxPlayer,
 } from "./workspace/interaction-sfx-play";
 import {
-  DEFAULT_STUDIO_AI_IMAGE_SIZE,
-  generateBackgroundImage,
-  generateScenarioScenes,
-  studioPersonalImageRoutes,
-  isStudioTextAiConfigured,
-  saveStudioAiSettings,
-  studioTextAiTransportForOperation,
-  translateDialogueBatch,
-  type StudioAiImageSize,
-  type StudioAiSettings,
-  type StudioTextAiProvenance,
-  type StudioTextAiTransport,
+  DEFAULT_STUDIO_AI_IMAGE_SIZE, generateBackgroundImage, generateScenarioScenes, studioPersonalImageRoutes,
+  isStudioTextAiConfigured, saveStudioAiSettings, studioTextAiTransportForOperation, translateDialogueBatch,
+  type StudioAiImageSize, type StudioAiSettings, type StudioTextAiProvenance, type StudioTextAiTransport,
 } from "./ai/studio-ai-client-lazy";
 import {
   captureStudioAiGeneratedAssetProvenance,
@@ -142,7 +121,7 @@ import {
   studioLiveBrushPressure,
 } from "./brush/studio-draw-rendering";
 import { isStudioCanvasInteractionBlocked } from "./canvas/studio-canvas-cursor";
-import { setStudioGuideColor, STUDIO_GUIDE_COLOR_DEFAULT, STUDIO_GUIDE_COLOR_EVENT, studioGuideColorForDocument } from "./canvas/studio-guide-color";
+import { setStudioGuideColor, STUDIO_GUIDE_COLOR_DEFAULT } from "./canvas/studio-guide-color";
 import { studioViewportCenterClientPoint } from "./canvas/studio-keyboard-zoom";
 import { setStudioRectGridAxis, STUDIO_RECT_GRID_AXIS_EVENT, studioRectGridAxisForDocument, type StudioRectGridAxis } from "./canvas/studio-rect-grid-axis";
 import { studioCreationLinkParams } from "./creator-studio-links";
@@ -154,7 +133,6 @@ import {
   restoreStudioRetainedStrokeCommitBatch, resumeStudioRetainedStrokeHistory,
   undoStudioRetainedStrokeHistory,
 } from "./workspace/retained-stroke-history";
-import { acquireStudioCatalogInputRecoveryRepository, serializeStudioCatalogInputRecovery, restoreStudioCatalogInputRecovery } from "./brush/studio-pending-catalog-input-persistence";
 import { StudioPendingCatalogInput, type StudioBrushSelectionLifecycle } from "./brush/studio-pending-catalog-input";
 import { bindStudioBg3dRenderedImage, studioBg3dInsertLoader } from "./studio-cuttoon-editor/runtime/loadStudioBg3dInsertRuntime";
 import {
@@ -241,14 +219,11 @@ import type {
 import type { StudioAdvancedRuler } from "./workspace/advanced-ruler-document";
 import type { StudioAdvancedRulerSnapState } from "./workspace/advanced-ruler-snap";
 import {
-  clampGlobalFrameIndex,
   hasTrack,
   normalizeAnimationTimelineDoc,
 } from "./timeline/anim-tracks";
 import {
   normalizeStudioAssetFavoriteState,
-  removeStudioAssetFavorite,
-  toggleStudioAssetFavorite,
   type StudioAssetFavoriteId,
   type StudioAssetFavoriteState,
 } from "./assets/asset-favorites";
@@ -280,7 +255,6 @@ import { isStudioCommentAnchorValidInPages } from "./studio-cuttoon-editor/studi
 import { resolveStudioEditorExplicitSaveAction } from "./save-first/studio-editor-save-policy";
 import type { StudioProjectPackageSaveTarget } from "./save-first/studio-project-package";
 import { studioSaveProfileForProject } from "./save-first/studio-save-profile";
-import { readStudioProjectLibrary } from "./project/project-library-reader";
 import { readStudioBg3dHistoryTarget, resolveStudioBg3dHistoryTarget, studioBg3dLayerEditSource } from "./studio-cuttoon-editor/runtime/studio-bg3d-layer-resume";
 import { BRAND_KIT_LOGO_MASTER_ID, placeBrandKitLogo, type BrandKit } from "./workspace/brand-kit";
 import {
@@ -349,7 +323,6 @@ import {
 } from "./render/skia-committed-ink-bridge";
 import { useStudioSkiaCommittedInkHostRuntime } from "./render/use-studio-skia-committed-ink-host-runtime";
 import { createStudioCommunityAssetCredit } from "./workspace/community-asset-license";
-import { executeStudioCompanionToolCommand } from "./workspace/companion-tool-command-executor";
 import { type StudioContinuityIssue } from "./project/continuity";
 import {
   commitPendingStrokeBatchForAdmission,
@@ -363,7 +336,6 @@ import { confirmStudioDestructiveAction } from "./workspace/destructive-action-p
 import {
   settleStudioDestructiveCommit,
   studioClearLivingInkRequest,
-  studioRemoveEmeresUnderlaysRequest,
 } from "./workspace/destructive-command-catalog";
 import {
   applyDialogueTextEdit,
@@ -401,8 +373,9 @@ import {
   labelStudioCollaborationRole,
 } from "./live/collaboration-lock-copy";
 import { createStudioDrawingAssistHandlers } from "./drawing/drawing-assist-handlers";
-import { useStudioEditorHardwareCommandBridge } from "./hardware-command-bus/studio-editor-hardware-bridge";
+import { executeStudioCompanionToolCommand } from "./workspace/companion-tool-command-executor";
 import { setStudioStrokeFocusActivity } from "./studio-stroke-focus-activity";
+import { useStudioEditorHardwareCommandBridge } from "./hardware-command-bus/studio-editor-hardware-bridge";
 import {
   markAllStudioTeamCommentThreadsRead,
   markStudioTeamCommentThreadRead,
@@ -428,7 +401,6 @@ import { containingPanel, elBounds } from "./workspace/element-geometry";
 import { elementLabel } from "./workspace/element-label";
 import type { ExportFormat } from "./export/studio-export";
 import {
-  buildStudioPublishPreflightInput,
   collectStudioPublishPreflightProvenance,
 } from "./runtime-leaves/studio-publish-preflight-input";
 import { useStudioCanvasEyedropper } from "./drawing/useStudioCanvasEyedropper";
@@ -465,12 +437,11 @@ import {
   studioHistoryJournalSidecarLabel,
 } from "./studio-history-journal";
 import { initialGpuLiveSourceJournalMatchesPlan } from "./canvas/studio-hokusai-gpu-plan-matchers";
-import { StudioHokusaiLiveOverlayRenderer } from "./render/studio-hokusai-live-brush-overlay";
 import { StudioHokusaiLiveBrushProvider } from "./render/studio-hokusai-live-brush-runtime";
+import { StudioHokusaiLiveOverlayRenderer } from "./render/studio-hokusai-live-brush-overlay";
 import { useStudioHybridDccPersistence } from "./contracts/studio-hybrid-dcc-persistence";
 import { uid } from "./workspace/studio-id";
 import { bindSourceInsertion } from "./asset-workspace/studio-source-insertion";
-import { studioCanvasInputStatus } from "./canvas/studio-canvas-input-status";
 import { createStudioTextAt, type StudioLetteringEditTarget } from "./lettering/studio-pending-text-insert";
 import { canStoreStudioLocalVrmCut } from "./studio-cuttoon-editor/runtime/studio-local-vrm-cut-scope";
 import {
@@ -520,14 +491,12 @@ import { EMPTY_STUDIO_LAYER_SOLO_STATE } from "./layer/studio-layer-solo";
 import {
   isEffectivelyHidden,
   isEffectivelyLocked,
-  reorderLayerItem,
 } from "./layer/layers";
 import {
   acquireProductStudioUiPreferencesRepository,
   createStudioPixelEditCanvas,
   encodeStudioPixelEditResultPng,
   loadStudioCanvasImageFile,
-  loadStudioWatermarkPreferencesSqliteModule,
   loadStudioPixelEditImage,
   studioHokusaiColor,
   studioHokusaiProductLivePreset,
@@ -572,7 +541,6 @@ import {
 import {
   createStudioLivingInkCanonicalTransaction,
   studioLivingInkReceiptReplayToken,
-  verifyStudioLivingInkCanonicalImageAuthority,
   type StudioLivingInkCanonicalResult,
 } from "./brush/living-ink-document";
 import {
@@ -587,25 +555,15 @@ import {
 } from "./brush/living-ink-input-routing";
 import { type StudioLivingInkOverlayPresentationReceipt } from "./brush/living-ink-overlay";
 import {
-  studioLivingInkCanReuseAcceptedAuthority,
   studioLivingInkEffectiveScope,
   studioLivingInkProductAdmissionBlocked,
   type StudioLivingInkAcceptedAuthority,
 } from "./brush/living-ink-product-admission";
 import {
-  planStudioLivingInkProductExecutionConfig,
-  studioLivingInkConfigMeetsProductQualityFloor,
-} from "./brush/living-ink-product-policy";
-import {
   StudioLivingInkStudioCoordinator,
   type StudioLivingInkStrokeMode,
   type StudioLivingInkStudioState,
 } from "./brush/living-ink-studio-coordinator";
-import {
-  isStudioLocalDatabaseOwnershipBusyError,
-  isStudioLocalDatabaseSoftDegradeError,
-  STUDIO_WATERMARK_PREFERENCES_OWNERSHIP_BUSY_HINT,
-} from "./workspace/local-database-ownership";
 import {
   createStudioMacroSession,
   recordStudioMacroCommand,
@@ -783,14 +741,9 @@ import { studioExactResumeRequested, studioExactResumeSourceReady, studioExactRe
 import { useStudioExactResumeContext } from "./workspace/useStudioExactResumeContext";
 import { useStudioPerSurfaceSelectionContinuity } from "./studio-cuttoon-editor/useStudioPerSurfaceSelectionContinuity";
 import {
-  DEFAULT_STUDIO_PAPER_SURFACE,
   normalizeStudioPaperSurfaceSettings,
   setStudioDocumentPaperSurface,
 } from "./brush/studio-paper-granulation-runtime";
-import {
-  getStudioPaperSurfaceCatalogEntry,
-  planStudioPaperSurfaceApply,
-} from "./brush/studio-paper-surface-catalog";
 import { studioPaperVectorDocumentIneligibilityReason } from "./brush/studio-paper-vector-document-adapter";
 import {
   appendStudioPagesHistorySnapshot,
@@ -811,8 +764,6 @@ import {
 import { isStudioPixelPencilRenderMode } from "./workspace/pixel-pencil";
 import {
   createPixelSelectionHistory,
-  redoPixelSelectionHistory,
-  undoPixelSelectionHistory,
   type PixelSelectionHistoryOperation,
 } from "./workspace/pixel-selection-session-history";
 import { canUseStudioPointerPredictionForSession } from "./canvas/studio-pointer-prediction-capability";
@@ -840,7 +791,6 @@ import { DEFAULT_STUDIO_PUBLISH_PACKAGE_SETTINGS, normalizeStudioPublishPackageS
 import type { StudioPublishPackagePlan } from "./studio-publish-package";
 import { normalizeStudioPublishPackSettings, validateStudioPublishPreflight } from "./studio-publish-preflight";
 import type { StudioQuickActionId, StudioQuickActionsPreferences } from "./studio-quick-actions";
-import { invertMask, maskToSelection } from "./workspace/quick-mask";
 import {
   anchorQuickShapePointsForLiveDrag,
   classifyQuickShape,
@@ -865,7 +815,6 @@ import {
 import { expectStudioRasterImagePresentation } from "./render/studio-raster-image-presentation";
 import { STUDIO_AUTOMATIC_RASTER_PUBLICATION_ENABLED } from "./render/studio-raster-publication-feature";
 import {
-  projectStudioRasterOverlayElements,
   resolveStudioRasterHandoffProjection,
 } from "./render/studio-raster-publication-projection";
 import { thinStudioRasterRetouchPointsForApply } from "./render/studio-raster-retouch-stroke-sampling";
@@ -884,7 +833,7 @@ import {
   normalizeStudioReleaseScheduleDeferred,
 } from "./workspace/release-schedule-loader";
 import { studioSafeModeQuality } from "./studio-reliability-status-store";
-import { publishStudioRenderBackend } from "./render/render-backend-beacon";
+import { announceStudioGpuDeviceLoss } from "./workspace/safe-mode-runtime";
 import {
   type StudioPendingRasterRetouchGesture,
   type StudioRasterRetouchGestureTool,
@@ -893,7 +842,6 @@ import {
 import { useStudioDocumentLayout } from "./studio-router/studio-document-layout-context";
 import { resolveStudioDccRouteAccess, useStudioDccWorkbenchNavigation } from "./studio-router/studio-dcc-workbench-navigation";
 import { StudioDccWorkbenchRoute } from "./studio-router/StudioDccWorkbenchRoute";
-import { announceStudioGpuDeviceLoss } from "./workspace/safe-mode-runtime";
 import type { ScenarioPreviewItem } from "./workspace/scenario-layout";
 import {
   STUDIO_SCROLL_VIEWPORT_ORIGIN,
@@ -901,41 +849,14 @@ import {
   type StudioScrollViewport,
   type StudioScrollViewportStore,
 } from "./workspace/scroll-viewport-store";
-import { clampCanvasPlacementCenter, viewportSpawnCenter } from "./selection/selection";
 import {
-  applySelectionAdjustToCanvas,
-  applySelectionContentTransformToCanvas,
-  beginPolyLassoSession,
-  beginSelectionDrag,
-  buildSelectionMaskPlan,
-  canvasPointToNormalized,
-  commitSelectionDrag,
-  emptyPixelSelection,
-  extractSelectionToCanvas,
-  isSelectionAdjustNoop,
-  isSelectionContentTransformNoop,
-  isSelectionUsable,
-  normalizedPointToCanvas,
-  planSelectionAdjust,
-  rasterizeSelectionMask,
-  selectAllPixels,
-  selectionCombineModeForOperation,
-  selectionOperationBase,
-  selectionBoundsNorm,
-  SELECTION_BRUSH_RADIUS_DEFAULT,
-  toggleSelectionInvert,
-  transformSelectionMarquee,
-  updateSelectionDrag,
-  type PixelSelection,
-  type PixelSelectionAutoTargetResolution,
-  type PolyLassoSession,
-  type SelectionAdjustPlan,
-  type SelectionContentTransform,
-  type SelectionDragState,
-  type SelectionFrame,
-  type SelectionOperationMode,
-  type SelectionToolKind,
-  type SelPoint,
+  applySelectionAdjustToCanvas, applySelectionContentTransformToCanvas, beginPolyLassoSession, beginSelectionDrag,
+  buildSelectionMaskPlan, canvasPointToNormalized, commitSelectionDrag, emptyPixelSelection, extractSelectionToCanvas,
+  isSelectionAdjustNoop, isSelectionContentTransformNoop, isSelectionUsable, normalizedPointToCanvas, planSelectionAdjust,
+  rasterizeSelectionMask, selectAllPixels, selectionCombineModeForOperation, selectionOperationBase, selectionBoundsNorm,
+  SELECTION_BRUSH_RADIUS_DEFAULT, toggleSelectionInvert, transformSelectionMarquee, updateSelectionDrag, type PixelSelection,
+  type PixelSelectionAutoTargetResolution, type PolyLassoSession, type SelectionAdjustPlan, type SelectionContentTransform,
+  type SelectionDragState, type SelectionFrame, type SelectionOperationMode, type SelectionToolKind, type SelPoint,
 } from "./studio-selection-tools";
 import {
   applySelectionFrameScaleToCanvas,
@@ -1017,7 +938,6 @@ import {
 } from "./studio-view-controls";
 import { DEFAULT_WATERMARK, type WatermarkSettings } from "./publishing/watermark";
 import {
-  isStudioWebGpuAuthorityCurrent,
   snapshotStudioWebGpuAuthority,
   type StudioWebGpuAuthorityFrame,
 } from "./render/studio-webgpu-authority";
@@ -1069,22 +989,10 @@ import {
   type Studio2dWorkspaceSurface,
 } from "./project/workspace-route";
 import {
-  STUDIO_WORKSPACE_LEFT_PANEL_WIDTH,
-  STUDIO_WORKSPACE_RIGHT_PANEL_WIDTH,
-  areStudioWorkspaceLayoutsEqual,
-  captureStudioWorkspaceDeviceLayout,
-  createStudioWorkspaceDefaultState,
-  normalizeStudioWorkspaceLayout,
-  resolveStudioWorkspaceControlSide,
-  resolveStudioWorkspaceDeviceKind,
-  resolveStudioWorkspaceDeviceLayout,
-  studioWorkspaceLaunchSurface,
-  studioWorkspaceOwnerScope,
-  updateStudioWorkspaceLiveLayout,
-  type StudioMobileControlSide,
-  type StudioWorkspaceDeviceKind,
-  type StudioWorkspaceId,
-  type StudioWorkspaceLayout,
+  STUDIO_WORKSPACE_LEFT_PANEL_WIDTH, STUDIO_WORKSPACE_RIGHT_PANEL_WIDTH, captureStudioWorkspaceDeviceLayout,
+  createStudioWorkspaceDefaultState, normalizeStudioWorkspaceLayout, resolveStudioWorkspaceControlSide,
+  resolveStudioWorkspaceDeviceKind, resolveStudioWorkspaceDeviceLayout, studioWorkspaceLaunchSurface, studioWorkspaceOwnerScope,
+  type StudioMobileControlSide, type StudioWorkspaceDeviceKind, type StudioWorkspaceId, type StudioWorkspaceLayout,
   type StudioWorkspaceLoadResult,
 } from "./studio-workspaces";
 import type { StudioWriterRoomDocument, StudioWriterRoomStage } from "./studio-writer-room";
@@ -1134,7 +1042,6 @@ import type { PaperGrainKind } from "./brush/studio-paper-texture";
 import type { SvgExportResult } from "./export/studio-svg-export";
 import type { StudioFilterDraft, StudioFilterKind, StudioFilterPreview } from "./filter/studio-filter-menu";
 import type { StudioBlendPreview } from "./studio-blend-preview";
-import type { StudioFilterTargetLabel } from "./filter/studio-filter-target-presentation";
 import type { StudioLayerLiftReviewOptions } from "./layer/StudioLayerLiftDialog";
 import type {
   StudioDialogueImportApplyResult,
@@ -1322,9 +1229,14 @@ import {
   type StudioGroupResizeSession,
 } from "./cuttoon-edit/studio-host-view-and-resize-helpers";
 import {
-  buildStudioTextAiSettlementOptions, planStudioScenarioProductionImport, resolveStudioAddReferenceAttachment, buildStudioComicNativeElements, planStudioComicNativePageInsertion,
-  cancelStudioAiRequest, runStudioApplyAiAssistPresetPrompt, runStudioApplyDialogueSuggestion,
-  runStudioExecuteSuggestColorPalette, runStudioExecuteSuggestDialogueLines, runStudioWriterRoomAiDraft,
+  buildStudioComicNativeElements,
+  buildStudioTextAiSettlementOptions,
+  planStudioComicNativePageInsertion,
+  resolveStudioAddReferenceAttachment,
+  cancelStudioAiRequest,
+  runStudioApplyAiAssistPresetPrompt,
+  runStudioApplyDialogueSuggestion,
+  runStudioWriterRoomAiDraft,
   type StudioAiDialogueLockedTarget,
 } from "./cuttoon-edit/studio-host-ai-assist-helpers";
 import type { StudioColorizeTarget, StudioImageAiSurface } from "./cuttoon-edit/studio-image-ai-executors";
@@ -1340,22 +1252,11 @@ import {
   runStudioPreviewSharedGutterDrag, runStudioPreviewVerticalGapDrag,
 } from "./cuttoon-edit/studio-host-element-layout-helpers";
 import {
-  advanceStudioQuickShapePointerMove,
-  collectStudioCommittedInkAuthorityEvidence,
-  deriveStudioLivingInkSelectionSnapshot,
-  deriveStudioRawPenInkPreviewEligibility,
-  runStudioAppendCausalPostCorrection,
-  runStudioArmRawPenInkPreview,
-  runStudioEndPredictedInkTail,
-  runStudioExitDirectLiveDraft,
-  runStudioLivingInkOverlayPresented,
-  runStudioPatchLivingInkMaterial,
-  runStudioPreviewCausalPostCorrectionTail,
-  runStudioQueueDeferredStrokePostprocess,
-  runStudioRestoreCausalPostCorrectionTail,
-  runStudioScheduleMarqueeRect,
-  runStudioSealCausalPostCorrection,
-  runStudioSetLivingInkOverlaySurface,
+  advanceStudioQuickShapePointerMove, collectStudioCommittedInkAuthorityEvidence, deriveStudioLivingInkSelectionSnapshot,
+  deriveStudioRawPenInkPreviewEligibility, runStudioAppendCausalPostCorrection, runStudioArmRawPenInkPreview,
+  runStudioEndPredictedInkTail, runStudioExitDirectLiveDraft, runStudioLivingInkOverlayPresented, runStudioPatchLivingInkMaterial,
+  runStudioPreviewCausalPostCorrectionTail, runStudioQueueDeferredStrokePostprocess, runStudioRestoreCausalPostCorrectionTail,
+  runStudioScheduleMarqueeRect, runStudioSealCausalPostCorrection, runStudioSetLivingInkOverlaySurface,
 } from "./cuttoon-edit/studio-host-live-ink-helpers";
 import {
   acquireStudioFixedRateStrokePump,
@@ -1439,6 +1340,67 @@ import {
   runStudioReplacePredictedInkTail, runStudioStartCausalPostCorrection,
   runStudioStartPredictedInkTail,
 } from "./cuttoon-edit/studio-host-live-ink-and-gpu-helpers";
+import { buildStudioHostEditorViewProps } from "./cuttoon-edit/studio-host-editor-view-session-builder";
+import {
+  createOrGetStudioPendingCatalogInput,
+  deriveStudioRasterOverlayElements,
+  deriveStudioWebGpuPreviewAuthorized,
+  runAcquireStudioWatermarkPreferenceRuntime,
+  runStudioCapturePendingCatalogInput,
+  runStudioFailSelectedGpuLiveInk,
+  runStudioLivingInkReopenLifecycleEffect,
+  runStudioRestoreCatalogInputRecoveryEffect,
+  runStudioWatermarkSubscriptionEffect,
+  runStudioWebGpuBackendChange,
+} from "./cuttoon-edit/studio-host-webgl-and-live-ink-lifecycle-helpers";
+import {
+  runRemoveStudioAssetFavorite,
+  runStudioApplyPaperTintBackground,
+  runStudioClearDrawingAssistPreviewEffect,
+  runStudioCloseBuiltInBrushCatalog,
+  runStudioDismissBrushManagerToDraw,
+  runStudioDrawSheetFocusEffect,
+  runStudioFilterSessionCleanupEffect,
+  runStudioGuideColorListenerEffect,
+  runStudioRotationScrollRestoreEffect,
+  runStudioSetPaperGrainKind,
+  runStudioWorkspacePersistEffect,
+  runToggleStudioAssetFavorite,
+  studioGuideColorDocumentValue,
+} from "./cuttoon-edit/studio-host-workspace-layout-and-modal-helpers";
+import {
+  buildStudioTeamCommentReadMarkingDeps,
+  findLocalStudioProjectForSave,
+  runBuildStudioPublishPreflightInput,
+  runDownloadStudioPublishPackageManifest,
+  runDownloadStudioPublishPreflightReport,
+  runExecuteLocalStudioCommentMutationPlan,
+  runExecuteStudioPublishPackageExport,
+  runExecuteSuggestColorPalette,
+  runExecuteSuggestDialogueLines,
+  runOpenLocalStudioPersonalDrive,
+  runStudioImportScenarioProductionPlan,
+  runStudioInsertAiCompositionNote,
+  runStudioToggleCommentPinPlacement,
+} from "./cuttoon-edit/studio-host-comment-workflow-and-recovery-helpers";
+import {
+  buildStudioFilterMaskArchiveDependencies, computeStudioSpawnCenter, runStudioApplyPixelSelectionHistoryCommand,
+  runStudioCancelPixelSelectionPointerSession, runStudioClearAdvancedFillTapGesture, runStudioClearPendingRasterRetouchGesture,
+  runStudioClearPixelDragPreview, runStudioClearPolyLassoDraft, runStudioCommitQuickMask, runStudioExitQuickMask,
+  runStudioInvalidateAdvancedFillWork, runStudioInvertQuickMask, runStudioPublishPixelSelectionHistory,
+  runStudioReleasePixelSelectionPointerCapture, runStudioRemoveEmeresUnderlays, runStudioResetDocumentPreviews,
+  runStudioSchedulePixelDragPreview, runStudioToggleSelectedFrameDiagonal,
+} from "./cuttoon-edit/studio-host-catalog-and-pixel-session-helpers";
+import {
+  deriveStudioFilterTargetPresentation,
+  runStudioClampTimelinePlayheadEffect,
+  runStudioDeleteClip,
+  runStudioLifecycleBaselineSyncEffect,
+  runStudioMoveLayer,
+  runStudioOpenQuickActionsAtCanvasPointer,
+  runStudioShowAllLocallyHiddenLayers,
+  runStudioTimelinePageResetEffect,
+} from "./cuttoon-edit/studio-host-layer-and-canvas-sync-helpers";
 import {
   resolveStudioPixelToolTargetAvailability, runStudioAdvancedFillColorDropCommit,
   runStudioCancelAdvancedFillColorDropPreview, runStudioClearMarqueePreview,
@@ -1493,9 +1455,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
   // Live-session identity (`?room=`, per-tab instant id) is owned by StudioDocumentLayout, one level
   // above this editor and inside the document runtime boundary. This page never parses that query.
   const {
-    instantWorkId,
-    liveInviteRoleParam,
-    liveRoomParam: liveRoomQueryParam,
+    instantWorkId, liveInviteRoleParam, liveRoomParam: liveRoomQueryParam,
   } = useStudioDocumentLayout();
   const { data: session, ready: studioAuthReady } = useSession();
   const workId = studioRoute.workId;
@@ -1528,50 +1488,34 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
   useEffect(() => {
     formalSaveTargetRef.current = null;
   }, [studioRoute.projectId]);
+  const normalizedLiveRoomQuery = liveRoomQueryParam?.trim() ?? "";
+  const studioCollaborationTransportActive =
+    studioHasAuthenticatedSession
+    || Boolean(workId)
+    || Boolean(liveInviteRoleParam)
+    || (normalizedLiveRoomQuery.length > 0 && normalizedLiveRoomQuery !== instantWorkId);
   const studioLiveTransportFactory = useStudioLiveTransportAuth({
-    authReady: studioAuthReady,
+    authReady: studioAuthReady && studioCollaborationTransportActive,
     userId: studioAuthUserId,
   });
   const {
-    cancelStudioLiveGesturePreviewRef,
-    studioLiveCommentEventHandlerRef,
-    studioLiveCommentRoomUnsubscribeRef,
-    studioLiveGesturePreviewAdapter,
-    studioLiveGesturePreviewLifecycleGenerationRef,
-    studioLiveHeldResourcesRef,
-    studioLiveMutationGenerationRef,
-    studioLivePendingMutationRef,
-    studioLiveRoomRef,
+    cancelStudioLiveGesturePreviewRef, studioLiveCommentEventHandlerRef, studioLiveCommentRoomUnsubscribeRef,
+    studioLiveGesturePreviewAdapter, studioLiveGesturePreviewLifecycleGenerationRef, studioLiveHeldResourcesRef,
+    studioLiveMutationGenerationRef, studioLivePendingMutationRef, studioLiveRoomRef,
   } = useStudioLiveSessionRuntime();
   const {
-    publishStudioCrdtSceneTransitionRef,
-    setStudioCrdtAuthoritativeBarrierGeneration,
-    setStudioCrdtDocument,
-    setStudioCrdtReconciledDocument,
-    studioCrdtAuthoritativeBarrierGeneration,
-    studioCrdtAuthoritativeSaveBarrierRef,
-    studioCrdtDocument,
-    studioCrdtDocumentRef,
-    studioCrdtReconciledDocument,
-    studioCrdtSceneRuntimeRef,
+    publishStudioCrdtSceneTransitionRef, setStudioCrdtAuthoritativeBarrierGeneration, setStudioCrdtDocument,
+    setStudioCrdtReconciledDocument, studioCrdtAuthoritativeBarrierGeneration, studioCrdtAuthoritativeSaveBarrierRef,
+    studioCrdtDocument, studioCrdtDocumentRef, studioCrdtReconciledDocument, studioCrdtSceneRuntimeRef,
   } = useStudioCrdtRuntime();
   const {
-    studioFilterMaskPublicationClockRef,
-    studioFilterMaskPublicationGenerationRef,
-    studioRasterPublicationControllersRef,
+    studioFilterMaskPublicationClockRef, studioFilterMaskPublicationGenerationRef, studioRasterPublicationControllersRef,
     studioRasterPublicationTailRef,
   } = useStudioRasterPublicationRuntime();
   const {
-    setStudioWorkAssetLimitExceeded,
-    setStudioWorkAssetReferences,
-    studioBrushR8GrainHydrationRevision,
-    studioBrushR8GrainHydrator,
-    studioFilterMaskHydrationRevision,
-    studioFilterMaskSurfaceHydrator,
-    studioWorkAssetAdmissionCoordinator,
-    studioWorkAssetHydrationRevision,
-    studioWorkAssetHydrator,
-    studioWorkAssetLimitExceeded,
+    setStudioWorkAssetLimitExceeded, setStudioWorkAssetReferences, studioBrushR8GrainHydrationRevision,
+    studioBrushR8GrainHydrator, studioFilterMaskHydrationRevision, studioFilterMaskSurfaceHydrator,
+    studioWorkAssetAdmissionCoordinator, studioWorkAssetHydrationRevision, studioWorkAssetHydrator, studioWorkAssetLimitExceeded,
     studioWorkAssetReferences,
   } = useStudioHydrationRuntime();
   useStudioTournamentPersistenceBoot();
@@ -1589,36 +1533,12 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
   // 회차 단계 제안 소스: URL 명시 맥락이 있을 때만 정본 도출을 지연 조달하고, 없으면 null(연결 전과 동일).
   const episodeStage = useStudioEpisodeStage(location.search, studioAuthUserId);
   const {
-    appSettings,
-    appSettingsInitialTab,
-    appSettingsOpen,
-    appSettingsPersistenceState,
-    appSettingsRef,
-    commitAppSettings,
-    effectFavoriteState,
-    isRailToolVisible,
-    persistAppSettings,
-    persistStudioUiBooleanPreference,
-    railMoreOpen,
-    rememberEffectRecent,
-    setAppSettings,
-    setAppSettingsInitialTab,
-    setAppSettingsOpen,
-    setAppSettingsPersistenceState,
-    setRailMoreOpen,
-    setStudioUiDensity,
-    setStudioUiDensityFromCompanion,
-    setUiAdvancedToolsExpanded,
-    toggleEffectFavorite,
-    uiBooleanPreferenceRevisionsRef,
-    uiDensityMode,
-    uiAdvancedToolsExpanded,
-    uiFirstScreenExposure,
-    dismissWorkModeSuggestion,
-    setWorkMode,
-    suggestedWorkMode,
-    uiChromeExposure,
-    workMode,
+    appSettings, appSettingsInitialTab, appSettingsOpen, appSettingsPersistenceState, appSettingsRef, commitAppSettings,
+    effectFavoriteState, isRailToolVisible, persistAppSettings, persistStudioUiBooleanPreference, railMoreOpen,
+    rememberEffectRecent, setAppSettings, setAppSettingsInitialTab, setAppSettingsOpen, setAppSettingsPersistenceState,
+    setRailMoreOpen, setStudioUiDensity, setStudioUiDensityFromCompanion, setUiAdvancedToolsExpanded, toggleEffectFavorite,
+    uiBooleanPreferenceRevisionsRef, uiDensityMode, uiAdvancedToolsExpanded, uiFirstScreenExposure, dismissWorkModeSuggestion,
+    setWorkMode, suggestedWorkMode, uiChromeExposure, workMode,
   } = useStudioPreferencesRuntime({
     episodeStage, launchSearch: location.search,
     taskWorkspace: studioRoute.documentWorkspace,
@@ -1744,72 +1664,23 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
   const [saveSyncStore] = useState(() => createStudioSaveSyncSignalStore());
   const autosaveMonotonicGateRef = useRef(createStudioAutosaveMonotonicGate());
   const {
-    advanceStudioRevisionProjectGeneration,
-    authorizedWorkAssetScopeId,
-    autosaveKey,
-    canApplyStudioMutation,
-    captureStudioMutationTicket,
-    checkpointKey,
-    collaborationAccessRef,
-    collaborationDocumentLocked,
-    collaborationDocumentUnavailable,
-    collaborationOperationSyncPending,
-    collaborationOperationSyncRequired,
-    collaborationReadOnly,
-    currentStudioDocumentScopeRef,
-    documentReloadRequired,
-    documentRevalidateAbortRef,
-    draftCollaborationProvisionAbortRef,
-    documentSaveInFlightRef,
-    draftCollaboration,
-    editorMountedRef,
-    effectiveWorkId,
-    expectsSharedDocument,
-    isRealtimeTeamSession, joinedStudioLiveJam,
-    lockStudioMutationsNow,
-    loggedIn,
-    markStudioDocumentChanged,
-    ownerDetailAbortRef,
-    previousMutationScopeRef,
-    requestStudioDraftCollaborationShare,
-    requiresStudioLiveServer,
-    scenarioImageReferenceDocument,
-    serverRevisionAbortRef,
-    setDocumentReloadRequired,
-    setDraftCollaboration,
-    setScenarioImageReferenceDocument,
-    setScenarioImageReferenceDocumentState,
-    setSharedDocumentScope,
-    setStudioLiveEditsDurablyProtected,
-    setWorkHydrated,
-    setWorkHydrationFailed,
-    setWorkHydrationUnsupportedFormat,
-    sharedDocument,
-    sharedDocumentRef,
-    sharedDocumentRestoreAbortRef,
-    sharedDocumentSaveAbortRef,
-    sourceHydrationPending,
-    studioCrdtDocumentReady,
-    studioCrdtOperationSyncReady,
-    ensureStudioLayerLiftRuntime,
-    studioLayerLiftAbortRef,
-    studioLayerLiftCompositorRef,
-    studioLayerLiftGeneralProviderRef,
-    studioLayerLiftPreviewResourceRef,
-    studioLayerLiftProviderRef,
-    studioLayerLiftRegistryRef,
-    studioLayerLiftRunIdRef,
-    studioLiveJam,
-    studioLiveParticipant, scopedWriteRuntime,
-    studioProjectDocumentSessionRef,
-    studioProjectDocumentSessionScopeKey,
-    studioProjectDocumentSessionScopeRef,
-    studioRevisionProjectGenerationRef,
-    tryMarkStudioDocumentChangedQuietly,
-    workAuthScopeKey,
-    workHydrated,
-    workHydrationFailed,
-    workHydrationUnsupportedFormat,
+    advanceStudioRevisionProjectGeneration, authorizedWorkAssetScopeId, autosaveKey, canApplyStudioMutation,
+    captureStudioMutationTicket, checkpointKey, collaborationAccessRef, collaborationDocumentLocked,
+    collaborationDocumentUnavailable, collaborationOperationSyncPending, collaborationOperationSyncRequired,
+    collaborationReadOnly, currentStudioDocumentScopeRef, documentReloadRequired, documentRevalidateAbortRef,
+    draftCollaborationProvisionAbortRef, documentSaveInFlightRef, draftCollaboration, editorMountedRef, effectiveWorkId,
+    expectsSharedDocument, isRealtimeTeamSession, joinedStudioLiveJam, lockStudioMutationsNow, loggedIn,
+    markStudioDocumentChanged, ownerDetailAbortRef, previousMutationScopeRef, requestStudioDraftCollaborationShare,
+    requiresStudioLiveServer, scenarioImageReferenceDocument, serverRevisionAbortRef, setDocumentReloadRequired,
+    setDraftCollaboration, setScenarioImageReferenceDocument, setScenarioImageReferenceDocumentState, setSharedDocumentScope,
+    setStudioLiveEditsDurablyProtected, setWorkHydrated, setWorkHydrationFailed, setWorkHydrationUnsupportedFormat,
+    sharedDocument, sharedDocumentRef, sharedDocumentRestoreAbortRef, sharedDocumentSaveAbortRef, sourceHydrationPending,
+    studioCrdtDocumentReady, studioCrdtOperationSyncReady, ensureStudioLayerLiftRuntime, studioLayerLiftAbortRef,
+    studioLayerLiftCompositorRef, studioLayerLiftGeneralProviderRef, studioLayerLiftPreviewResourceRef,
+    studioLayerLiftProviderRef, studioLayerLiftRegistryRef, studioLayerLiftRunIdRef, studioLiveJam, studioLiveParticipant,
+    scopedWriteRuntime, studioProjectDocumentSessionRef, studioProjectDocumentSessionScopeKey,
+    studioProjectDocumentSessionScopeRef, studioRevisionProjectGenerationRef, tryMarkStudioDocumentChangedQuietly,
+    workAuthScopeKey, workHydrated, workHydrationFailed, workHydrationUnsupportedFormat,
   } = useStudioDocumentAccessRuntime({
     announce: (message) => announceDrawingShortcut(message),
     onAcceptedMutation: invalidatePendingRetainedRedo,
@@ -1833,15 +1704,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
   });
   const { statusNotice, setStatusNotice, offlineSceneNotice } = useStudioEditorStatusNotices(autosaveKey, studioAuthUserId), scopedDraftSaveState = useStudioScopedDraftSaveState(scopedWriteRuntime.authority);
   const {
-    pages,
-    pagesHi,
-    pagesHiRef,
-    pagesHistory,
-    pagesHistoryRef,
-    setPagesHi,
-    setPagesHiState,
-    setPagesHistory,
-    setPagesHistoryState,
+    pages, pagesHi, pagesHiRef, pagesHistory, pagesHistoryRef, setPagesHi, setPagesHiState, setPagesHistory, setPagesHistoryState,
   } = useStudioPageHistorySnapshots({
     initialCanvasHeight: localCanvasSeed?.canvasH,
     initialPageCount: localCanvasSeed?.pageCount,
@@ -1853,17 +1716,11 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
     workId,
   });
   const {
-    commitStudioHistoryJournal,
-    historyJournalRef,
-    recordStudioHistoryJournalPages,
-    resetStudioHistoryJournal,
-    studioHistorySidecarRedoAvailable,
-    studioHistorySidecarUndoAvailable,
+    commitStudioHistoryJournal, historyJournalRef, recordStudioHistoryJournalPages, resetStudioHistoryJournal,
+    studioHistorySidecarRedoAvailable, studioHistorySidecarUndoAvailable,
   } = useStudioUnifiedHistoryJournal();
   const {
-    noteStudioHistoryRetention,
-    resetStudioHistoryRetention,
-    studioHistoryRetention,
+    noteStudioHistoryRetention, resetStudioHistoryRetention, studioHistoryRetention,
   } = useStudioHistoryRetention(studioCrdtDocumentRef);
   // 복구 보관 획 수 — 셸 진단 속성으로만 노출한다(획이 확정되지 못하고 복구로 빠진 경우의 관측점).
   const rejectedStrokeRecords = useStudioRejectedStrokeRecords();
@@ -1876,12 +1733,8 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
     || studioHistorySidecarRedoAvailable
     || hasUndonePendingOverlay;
   const {
-    pagesHistoryCommandJournalRef,
-    pagesHistoryDurabilityStatus,
-    rebaseStudioHistoryJournal,
-    recordStudioHistoryTransition,
-    recordStudioHistoryUndoRedo,
-    retryStudioHistoryDurability,
+    pagesHistoryCommandJournalRef, pagesHistoryDurabilityStatus, rebaseStudioHistoryJournal, recordStudioHistoryTransition,
+    recordStudioHistoryUndoRedo, retryStudioHistoryDurability,
   } = useStudioHistoryDurability();
   const comipoActionBusyRef = useRef(false);
   const [currentPageId, setCurrentPageIdState] = useState<string>(pages[0]?.id || "");
@@ -1912,43 +1765,13 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
     return true;
   }, []);
   const {
-    aiProvenance,
-    animaticWorkspace,
-    animaticPersistenceBusy,
-    animaticPersistenceError,
-    hydrateAnimaticWorkspace,
-    commitAnimaticWorkspace,
-    characterBible,
-    hydrateStudioSidecarDocuments,
-    hydrateStudioSidecarSource,
-    master,
-    masterEditMode,
-    masterEditModeRef,
-    masterPanelOpen,
-    masterRenderEls,
-    masterRenderElsRef,
-    publicationAnalytics,
-    referenceBoard,
-    referenceBoardCommittedSnapshotRef,
-    referenceBoardLatestRequestedRef,
-    releaseSchedule,
-    restoreStudioSidecarDocument,
-    setAiProvenance,
-    setAiProvenanceOperationState,
-    setAiProvenanceState,
-    setCharacterBible,
-    setMaster,
-    setMasterEditMode,
-    setMasterPanelOpen,
-    setMasterState,
-    setPublicationAnalytics,
-    setPublicationAnalyticsState,
-    setReferenceBoard,
-    setReferenceBoardState,
-    setReleaseSchedule,
-    setReleaseScheduleState,
-    setWriterRoom,
-    writerRoom,
+    aiProvenance, animaticWorkspace, animaticPersistenceBusy, animaticPersistenceError, hydrateAnimaticWorkspace,
+    commitAnimaticWorkspace, characterBible, hydrateStudioSidecarDocuments, hydrateStudioSidecarSource, master, masterEditMode,
+    masterEditModeRef, masterPanelOpen, masterRenderEls, masterRenderElsRef, publicationAnalytics, referenceBoard,
+    referenceBoardCommittedSnapshotRef, referenceBoardLatestRequestedRef, releaseSchedule, restoreStudioSidecarDocument,
+    setAiProvenance, setAiProvenanceOperationState, setAiProvenanceState, setCharacterBible, setMaster, setMasterEditMode,
+    setMasterPanelOpen, setMasterState, setPublicationAnalytics, setPublicationAnalyticsState, setReferenceBoard,
+    setReferenceBoardState, setReleaseSchedule, setReleaseScheduleState, setWriterRoom, writerRoom,
   } = useStudioDocumentSidecarsRuntime({
     advanceStudioRevisionProjectGeneration,
     beforeRecordSidecar: () => {
@@ -1960,34 +1783,14 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
     markStudioDocumentChanged,
   });
   const {
-    setStudioCommentInteractionNotice,
-    setStudioComments,
-    setStudioCommentsState,
-    setStudioCommentSyncError,
-    setStudioTeamCommentCapabilities,
-    setStudioTeamCommentsState,
-    setStudioTeamCommentsSyncing,
-    setStudioTeamUnreadCommentIds,
-    studioCommentInteractionNotice,
-    studioComments,
-    studioCommentSyncError,
-    studioTeamCommentActivitySequenceRef,
-    studioTeamCommentCapabilities,
-    studioTeamCommentCapabilitiesRef,
-    studioTeamCommentLiveRefreshFlightRef,
-    studioTeamCommentLiveTargetSequenceRef,
-    studioTeamCommentMutationFlightRef,
-    studioTeamCommentOperationScopeRegistryRef,
-    studioTeamCommentReadFlightRef,
-    studioTeamCommentReadSequenceRef,
-    studioTeamCommentReanchorFlightRef,
-    studioTeamCommentReanchorQueueRef,
-    studioTeamCommentRefreshSessionRef,
-    studioTeamComments,
-    studioTeamCommentsLoadGenerationRef,
-    studioTeamCommentsScopeRef,
-    studioTeamCommentsSyncing,
-    studioTeamUnreadCommentIds,
+    setStudioCommentInteractionNotice, setStudioComments, setStudioCommentsState, setStudioCommentSyncError,
+    setStudioTeamCommentCapabilities, setStudioTeamCommentsState, setStudioTeamCommentsSyncing, setStudioTeamUnreadCommentIds,
+    studioCommentInteractionNotice, studioComments, studioCommentSyncError, studioTeamCommentActivitySequenceRef,
+    studioTeamCommentCapabilities, studioTeamCommentCapabilitiesRef, studioTeamCommentLiveRefreshFlightRef,
+    studioTeamCommentLiveTargetSequenceRef, studioTeamCommentMutationFlightRef, studioTeamCommentOperationScopeRegistryRef,
+    studioTeamCommentReadFlightRef, studioTeamCommentReadSequenceRef, studioTeamCommentReanchorFlightRef,
+    studioTeamCommentReanchorQueueRef, studioTeamCommentRefreshSessionRef, studioTeamComments,
+    studioTeamCommentsLoadGenerationRef, studioTeamCommentsScopeRef, studioTeamCommentsSyncing, studioTeamUnreadCommentIds,
     studioTeamUnreadCommentIdsRef,
   } = useStudioCommentDocumentsRuntime({ markStudioDocumentChanged, onAcceptedMutation: invalidatePendingRetainedRedo });
   const activePageIndex = Math.max(0, pages.findIndex((p) => p.id === currentPageId));
@@ -2009,21 +1812,10 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
     [activePage.elements],
   );
   const {
-    cancelPaperVectorRefinement,
-    paperVectorRefinementAbortRef,
-    paperVectorRefinementActiveRef,
-    paperVectorRefinementBusy,
-    paperVectorRefinementClientRef,
-    paperVectorRefinementEngineEpochRef,
-    paperVectorRefinementRequestSequenceRef,
-    paperVectorRefinementRunIdRef,
-    pathBooleanAbortRef,
-    pathBooleanActiveRef,
-    pathBooleanBusy,
-    pathBooleanClientRef,
-    pathBooleanRunIdRef,
-    setPaperVectorRefinementBusy,
-    setPathBooleanBusy,
+    cancelPaperVectorRefinement, paperVectorRefinementAbortRef, paperVectorRefinementActiveRef, paperVectorRefinementBusy,
+    paperVectorRefinementClientRef, paperVectorRefinementEngineEpochRef, paperVectorRefinementRequestSequenceRef,
+    paperVectorRefinementRunIdRef, pathBooleanAbortRef, pathBooleanActiveRef, pathBooleanBusy, pathBooleanClientRef,
+    pathBooleanRunIdRef, setPaperVectorRefinementBusy, setPathBooleanBusy,
   } = useStudioVectorOperationRuntime({
     activePageId: activePage.id,
     announceRef: announceDrawingShortcutRef,
@@ -2031,9 +1823,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
     pagesHistoryIndex: pagesHi,
   });
   const {
-    begin: beginLiveResourceEdit,
-    beginAsync: beginLiveResourceEditAsync,
-    end: endLiveResourceEdit,
+    begin: beginLiveResourceEdit, beginAsync: beginLiveResourceEditAsync, end: endLiveResourceEdit,
   } = studioOfflineHost.createStudioOfflineCapableResourceLeaseController({
     heldResourcesRef: studioLiveHeldResourcesRef,
     mutationGenerationRef: studioLiveMutationGenerationRef,
@@ -2046,15 +1836,9 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
     runtimeRef: studioCrdtSceneRuntimeRef,
   });
   const {
-    autosaveDocumentLeadership,
-    autosaveDocumentLeaseRef,
-    autosaveLeadershipGuardRef,
-    autosaveOpfsSessionRef,
-    autosaveSqliteStoreRef,
-    handleStudioCrdtAuthoritativeSaveBarrierChange,
-    handleStudioCrdtDocumentChange,
-    handleStudioLiveEditSafetyChange,
-    handleStudioLiveRoomChange,
+    autosaveDocumentLeadership, autosaveDocumentLeaseRef, autosaveLeadershipGuardRef, autosaveOpfsSessionRef,
+    autosaveSqliteStoreRef, handleStudioCrdtAuthoritativeSaveBarrierChange, handleStudioCrdtDocumentChange,
+    handleStudioLiveEditSafetyChange, handleStudioLiveRoomChange,
   } = useStudioCollaborationWiring({
     authorizedWorkAssetScopeId,
     autosaveKey,
@@ -2364,26 +2148,17 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
   function applyStudioArtboardSize(size: StudioPageCanvasSize): boolean {
     return applyStudioPageCanvasSize({ page: activePage, size, disabled: masterEditMode || activePageMutationLocked || canvasEditingGestureIsOwned(), commit: (patch) => commit(elements, patch), reportError: setError });
   }
-  const setPaperGrainKind = (kind: PaperGrainKind) => {
-    const plan = planStudioPaperSurfaceApply({
-      kind,
-      seed: activePage.paperSurface?.seed ?? DEFAULT_STUDIO_PAPER_SURFACE.seed,
-    });
-    // 종이 교체는 문서 속성 커밋이라 범프 없으면 오토세이브 게이트가 버린다.
-    if (!markStudioDocumentChanged()) return;
-    setStudioDocumentPaperSurface(plan.surface);
-    patchStudioLivingInkMaterial(plan.livingInk);
-    updateActivePage({ paperSurface: plan.surface });
-  };
+  const setPaperGrainKind = (kind: PaperGrainKind) => runStudioSetPaperGrainKind({
+    kind, activePagePaperSurface: activePage.paperSurface, markStudioDocumentChanged,
+    patchStudioLivingInkMaterial, updateActivePage,
+  });
   const setPaperGrainVisible = (visible: boolean) => {
     if (!markStudioDocumentChanged()) return;
     updateActivePage({ paperGrainVisible: visible });
   };
-  const applyPaperTintBackground = () => {
-    if (!markStudioDocumentChanged()) return;
-    const entry = getStudioPaperSurfaceCatalogEntry(paperGrainKind);
-    updateActivePage({ bg: entry.tintBg, bgGrad: null });
-  };
+  const applyPaperTintBackground = () => runStudioApplyPaperTintBackground({
+    paperGrainKind, markStudioDocumentChanged, updateActivePage,
+  });
   function updateActivePage(patch: Partial<Omit<PageState, "id">>) {
     // 마스터 편집 모드의 요소 배열 쓰기(그룹 지정 등)가 페이지 요소를 덮어쓰는 사고를 차단한다(마스터는 그룹 미지원).
     if (masterEditMode && "elements" in patch) return;
@@ -2394,16 +2169,9 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
   applyGuideColorRef.current = (color: string) => {
     if ((activePage.guideColor ?? STUDIO_GUIDE_COLOR_DEFAULT) === color) return;
     if (!markStudioDocumentChanged()) return;
-    updateActivePage({ guideColor: studioGuideColorForDocument(color) });
+    updateActivePage({ guideColor: studioGuideColorDocumentValue(color) });
   };
-  useEffect(() => {
-    const onGuideColor = (event: Event) => {
-      const detail = (event as CustomEvent<string>).detail;
-      if (typeof detail === "string") applyGuideColorRef.current(detail);
-    };
-    window.addEventListener(STUDIO_GUIDE_COLOR_EVENT, onGuideColor);
-    return () => window.removeEventListener(STUDIO_GUIDE_COLOR_EVENT, onGuideColor);
-  }, []);
+  useEffect(() => runStudioGuideColorListenerEffect(applyGuideColorRef), []);
   useEffect(() => {
     setStudioGuideColor(activePage.guideColor);
   }, [activePage.id, activePage.guideColor]);
@@ -2558,9 +2326,8 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
   });
   const hybridDccOpen = hybridDccRouteRequested && hybridDccRouteAccess === "allowed";
   const {
-    poserVrmOpen, setPoserVrmOpen, characterShaperOpen, setCharacterShaperOpen,
-    poserInitialDataUrl, setPoserInitialDataUrl, poserInitialElementId, setPoserInitialElementId,
-    poserSeedPropId, setPoserSeedPropId, openCharacterShaperFromMenu,
+    poserVrmOpen, setPoserVrmOpen, characterShaperOpen, setCharacterShaperOpen, poserInitialDataUrl, setPoserInitialDataUrl,
+    poserInitialElementId, setPoserInitialElementId, poserSeedPropId, setPoserSeedPropId, openCharacterShaperFromMenu,
   } = useStudioCharacterEditingSession();
   const previousRoutedSurfaceRef = useRef(studioRoute.surface);
   useEffect(() => {
@@ -2593,14 +2360,8 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
   }, [studioRoute.surface, setCharacterShaperOpen, setPoserVrmOpen]);
   const hybridDccReturnFocusRef = useRef<HTMLElement | null>(null);
   const {
-    flushHybridDccWorkspacePersistence,
-    hybridDccPersistenceReceipt,
-    hybridDccPersistenceStatus,
-    hybridDccWorkspaceDocumentId,
-    hybridDccWorkspaceScope,
-    scheduleHybridDccWorkspacePersistence,
-    scopedHybridDccWorkspace,
-    setHybridDccWorkspaceState,
+    flushHybridDccWorkspacePersistence, hybridDccPersistenceReceipt, hybridDccPersistenceStatus, hybridDccWorkspaceDocumentId,
+    hybridDccWorkspaceScope, scheduleHybridDccWorkspacePersistence, scopedHybridDccWorkspace, setHybridDccWorkspaceState,
   } = useStudioHybridDccPersistence({
     autosaveKey,
     hybridDccOpen,
@@ -2621,10 +2382,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
   // 라우트/내비게이션 절반은 StudioDccWorkbenchRoute가 소유한다(문서 레이아웃 아래). 이 페이지는
   // 접근 판정과 편집기 UI 후크(announcer·포커스 복귀)만 주입하고 콜백을 그대로 아래로 넘긴다.
   const {
-    closeHybridDccWorkspace,
-    openHybridDccWorkspace,
-    setHybridDccOpen,
-    setHybridDccWorkbenchMode,
+    closeHybridDccWorkspace, openHybridDccWorkspace, setHybridDccOpen, setHybridDccWorkbenchMode,
   } = useStudioDccWorkbenchNavigation({
     dccRouteAccess: hybridDccRouteAccess,
     dccRouteRequested: hybridDccRouteRequested,
@@ -2668,8 +2426,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
   const [writerRoomOpen, setWriterRoomOpen] = useState(false);
   const [aiProvenanceOpen, setAiProvenanceOpen] = useState(false);
   const {
-    writerRoomCanvasPlan,
-    buildAndInsertWriterRoomPages,
+    writerRoomCanvasPlan, buildAndInsertWriterRoomPages,
   } = useStudioWriterRoomCanvasProjection({
     writerRoomOpen,
     writerRoom,
@@ -2781,8 +2538,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
   // 의도된 변경(2026-08, B-06): 라이브 새로고침 큐 본문(refresh/queue)은
   // studio-page-comments-runtime.ts 로 추출 — 시퀀스 프론티어·세대 가드 계약은 그대로다.
   const {
-    refreshStudioTeamComments,
-    queueStudioTeamCommentLiveRefresh,
+    refreshStudioTeamComments, queueStudioTeamCommentLiveRefresh,
   } = createStudioTeamCommentLiveRefreshRuntime({
     currentStudioTeamCommentOperationContext,
     editorMountedRef,
@@ -2991,8 +2747,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
   quickAccessOwnerScopeRef.current = currentWorkspaceOwnerScope;
   quickAccessIntegrationRef.current = quickAccessIntegration;
   const {
-    changeStudioQuickAccessState,
-    resetStudioQuickAccessPersonalKit,
+    changeStudioQuickAccessState, resetStudioQuickAccessPersonalKit,
   } = useStudioQuickAccessPersonalKitBridge({
     userId: studioAuthReady ? studioAuthUserId : null,
     ownerScope: currentWorkspaceOwnerScope,
@@ -3062,25 +2817,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
   const previousMobileSheetRef = useRef<typeof mobileSheet>(null);
   const mobileSheetAutofocusTargetRef = useRef<"default" | "publish-title">("default");
   function dismissBrushManagerToDraw() {
-    setMobileSheet("draw");
-    const focusLauncher = () => {
-      const drawSheet = drawSheetRef.current;
-      const rememberedLauncher = brushManagerReturnFocusRef.current;
-      const managerLauncher = rememberedLauncher?.isConnected
-        ? rememberedLauncher
-        : drawSheet?.querySelector<HTMLButtonElement>(
-            '[data-studio-brush-manager-launcher="true"]'
-          );
-      if (managerLauncher) brushManagerReturnFocusRef.current = managerLauncher;
-      if (managerLauncher?.isConnected && !managerLauncher.closest("[inert]")) {
-        managerLauncher.focus({ preventScroll: true });
-      }
-    };
-    if (globalThis.requestAnimationFrame) {
-      globalThis.requestAnimationFrame(() => globalThis.requestAnimationFrame(focusLauncher));
-    } else {
-      globalThis.queueMicrotask?.(focusLauncher);
-    }
+    runStudioDismissBrushManagerToDraw({ setMobileSheet, drawSheetRef, brushManagerReturnFocusRef });
   }
   function openBrushManager(launcher: HTMLElement) {
     brushManagerReturnFocusRef.current = launcher;
@@ -3162,40 +2899,9 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
   }, [isMobile, mobileSheet, modalMobileSheet]);
   // 브러시 설정은 캔버스를 보며 조절하는 비모달 시트다. 포커스 루프와 배경 inert는 적용하지
   // 않되, 열고 닫을 때만 진입점과 트리거를 보존해 키보드 사용자가 숨은 시트에 남지 않게 한다.
-  useLayoutEffect(() => {
-    const previousMobileSheet = previousMobileSheetRef.current;
-    previousMobileSheetRef.current = mobileSheet;
-    if (!isMobile || mobileSheet !== "draw") return;
-    const sheet = drawSheetRef.current;
-    if (!sheet) return;
-    const fallbackReturnTarget = mobileBrushDockButtonRef.current;
-    const returnTarget =
-      previousMobileSheet === "brushes"
-        ? fallbackReturnTarget
-        : document.activeElement instanceof HTMLElement
-          ? document.activeElement
-          : fallbackReturnTarget;
-    // 관리자에서 돌아올 때는 modal cleanup이 정확한 `저장·관리` 트리거를 복원한다. 여기서
-    // 닫기 버튼을 선점하면 중첩 화면의 복귀 맥락이 사라지므로 최초 진입 때만 autofocus한다.
-    if (previousMobileSheet !== "brushes") {
-      sheet.querySelector<HTMLElement>("[data-autofocus]")?.focus();
-    }
-    return () => {
-      globalThis.requestAnimationFrame?.(() => {
-        if (!sheet.contains(document.activeElement)) return;
-        const focusTarget =
-          returnTarget?.isConnected && !returnTarget.closest("[inert]")
-            ? returnTarget
-            : fallbackReturnTarget;
-        focusTarget?.scrollIntoView({
-          behavior: "auto",
-          block: "nearest",
-          inline: "nearest",
-        });
-        focusTarget?.focus({ preventScroll: true });
-      });
-    };
-  }, [isMobile, mobileSheet]);
+  useLayoutEffect(() => runStudioDrawSheetFocusEffect({
+    isMobile, mobileSheet, previousMobileSheetRef, drawSheetRef, mobileBrushDockButtonRef,
+  }), [isMobile, mobileSheet]);
   // 데스크톱: 캔버스와 도구 패널 너비를 드래그(또는 키보드)로 조절하는 스플리터.
   const viewportPanelBounds = useStudioViewportPanelBounds();
   const leftResize = useResizable({
@@ -3275,10 +2981,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
     forceRightPanelOpen,
   });
   const {
-    presentationPanelsHidden,
-    densityShowsStatusRail,
-    visibleLeftPanelOpen,
-    visibleRightPanelOpen,
+    presentationPanelsHidden, densityShowsStatusRail, visibleLeftPanelOpen, visibleRightPanelOpen,
   } = panelLayout;
   const leftPanelOpenRef = useRef(leftPanelOpen);
   const rightPanelOpenRef = useRef(rightPanelOpen);
@@ -3401,12 +3104,11 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
     globalThis.requestAnimationFrame?.(() => propsSheetRef.current?.scrollTo({ top: 0 }));
   }
   const { persistStudioWorkspaceState } = useStudioPageWorkspacePersistence({
-    taskWorkspaceId, applyStudioWorkspaceLayout, currentWorkspaceOwnerScope,
-    drawingPaletteDragging, drawingPaletteDraggingRef, leftResize, liveWorkspaceLayout, liveWorkspaceLayoutRef,
-    pendingExternalWorkspaceSync, pendingExternalWorkspaceSyncRef, rightResize, setPendingExternalWorkspaceSync,
-    setWorkspaceMenuEpoch, setWorkspacePersistence, setStudioDrawingClarityBaseline, setWorkspaceSyncNotice,
-    setWorkspaceSyncRetryEpoch, studioAuthUserId, workspaceDirtyRevisionRef, workspaceHydrationGenerationRef,
-    workspacePersistenceRef, workspaceRuntimeRef, workspaceSyncBaseStateRef, workspaceSyncRetryEpoch, workspaceSyncSequenceRef,
+    taskWorkspaceId, applyStudioWorkspaceLayout, currentWorkspaceOwnerScope, drawingPaletteDragging, drawingPaletteDraggingRef, leftResize,
+    liveWorkspaceLayout, liveWorkspaceLayoutRef, pendingExternalWorkspaceSync, pendingExternalWorkspaceSyncRef, rightResize,
+    setPendingExternalWorkspaceSync, setWorkspaceMenuEpoch, setWorkspacePersistence, setStudioDrawingClarityBaseline, setWorkspaceSyncNotice,
+    setWorkspaceSyncRetryEpoch, studioAuthUserId, workspaceDirtyRevisionRef, workspaceHydrationGenerationRef, workspacePersistenceRef,
+    workspaceRuntimeRef, workspaceSyncBaseStateRef, workspaceSyncRetryEpoch, workspaceSyncSequenceRef,
   });
   const { restoreDrawingWorkbench, undoDrawingWorkbenchRestore } = createStudioDrawingWorkbenchRestoreActions({
     currentWorkspaceOwnerScope, workspacePersistenceRef, liveWorkspaceLayoutRef,
@@ -3417,27 +3119,27 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
     persistStudioWorkspaceState,
   );
   // 프리셋은 보존하고 liveLayout만 저장한다. 패널 폭은 pointerup 최종값만 기록한다.
-  useEffect(() => {
-    const ownerScope = currentWorkspaceOwnerScope, runtime = workspaceRuntimeRef.current;
-    if (workspacePersistence.ownerScope !== ownerScope || runtime?.ownerScope !== ownerScope) return;
-    if (studioDrawingClarityBaseline === null && workspacePersistence.failure === null && runtime.authority() !== "memory-only") return;
-    if (studioRootRef.current?.dataset.studioDrawingClarity === "true") return;
-    if (leftResize.dragging || rightResize.dragging || drawingPaletteDragging || pendingExternalWorkspaceSync) return;
-    const nextLayout = captureStudioWorkspaceDeviceLayout(
-      workspacePersistence.state.liveLayout,
-      normalizeStudioWorkspaceLayout(
-        { inspector: inspectorLayout, desktop: viewportPanelMemory.authoredDesktop, drawingPalettes: viewportPanelMemory.authoredDrawingPalettes, quickActions: quickActionsPreferences },
-        workspacePersistence.state.liveLayout,
-      ),
-      workspaceDeviceKind,
-    );
-    if (areStudioWorkspaceLayoutsEqual(workspacePersistence.state.liveLayout, nextLayout)) return;
-    persistStudioWorkspaceStateFromEffect(updateStudioWorkspaceLiveLayout(workspacePersistence.state, nextLayout));
-  }, [
+  const {
+    ownerScope: workspacePersistenceOwnerScope, state: workspacePersistenceState, failure: workspacePersistenceFailure,
+  } = workspacePersistence;
+  useEffect(() => runStudioWorkspacePersistEffect({
+    currentWorkspaceOwnerScope, workspaceRuntimeRef,
+    workspacePersistence: {
+      ownerScope: workspacePersistenceOwnerScope,
+      state: workspacePersistenceState,
+      failure: workspacePersistenceFailure,
+    },
+    studioDrawingClarityBaseline,
+    studioRootRef, leftDragging: leftResize.dragging, rightDragging: rightResize.dragging,
+    drawingPaletteDragging, pendingExternalWorkspaceSync, inspectorLayout,
+    authoredDesktop: viewportPanelMemory.authoredDesktop, authoredDrawingPalettes: viewportPanelMemory.authoredDrawingPalettes,
+    quickActionsPreferences, workspaceDeviceKind, persistState: persistStudioWorkspaceStateFromEffect,
+  }), [
     currentWorkspaceOwnerScope, drawingPaletteDragging, viewportPanelMemory.authoredDrawingPalettes,
     inspectorLayout, viewportPanelMemory.authoredDesktop, leftResize.dragging,
     pendingExternalWorkspaceSync, quickActionsPreferences, rightResize.dragging,
-    studioAuthUserId, studioDrawingClarityBaseline, workspaceDeviceKind, workspacePersistence.failure, workspacePersistence.ownerScope, workspacePersistence.state,
+    studioAuthUserId, studioDrawingClarityBaseline, workspaceDeviceKind, workspacePersistenceFailure,
+    workspacePersistenceOwnerScope, workspacePersistenceState,
   ]);
   // 재사용 클립 보관함 — 선택 요소(그룹)를 저장해 다른 컷·회차에서 다시 꺼내 쓴다.
   const [clips, setClips] = useState<StudioClip[]>([]);
@@ -3664,7 +3366,6 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
   useEffect(() => {
     const session = groupResizeRef.current;
     if (!session || session.phase !== "active") return;
-    // Multi-resize sessions track marquee only; single-draw free-scale tracks selectedId.
     const currentIds =
       marqueeIdsRef.current.length > 0
         ? marqueeIdsRef.current
@@ -3683,11 +3384,6 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
     ) {
       return;
     }
-    // The proxy component is REUSED when the selection moves to another valid draw — enabled and
-    // bounds stay true, so neither its cleanup nor its enablement effect fires. Without this the
-    // old stroke would keep following the handles on a session this page has already abandoned.
-    // This is only a cancellation request. Renderer cleanup owns the session/CRDT lease until its
-    // retryable close succeeds and invokes the commit-port finalizer.
     requestCanvasSelectionResizeCancel();
   }, [activePage.id, masterEditMode, marqueeIds, selectedId]);
   // The preview captures the entire composition used by clip/lift eligibility, not only selected
@@ -4280,9 +3976,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
   });
   /** Procreate size/opacity lock + Ibis recent/favorites for built-in brushes. */
   const {
-    proDrawPrefs,
-    commitProDrawPrefsMutation,
-    toggleProDrawFavorite,
+    proDrawPrefs, commitProDrawPrefsMutation, toggleProDrawFavorite,
   } = useStudioProDrawPrefs();
   const [brushCatalogSession, setBrushCatalogSession] = useState<{
     placement: import( "./brush/StudioBrushLibrarySheet").StudioBrushCatalogPlacement;
@@ -4801,25 +4495,15 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
   function closeBuiltInBrushCatalog(
     reason: import( "./brush/StudioBrushLibrarySheet").StudioBrushCatalogCloseReason
   ) {
-    const returnTarget = brushCatalogSession?.trigger;
-    setBrushCatalogSession(null);
-    // Outside-pointer dismissal must leave focus on the control the artist just chose.
-    // Explicit close, Escape, and selection return to the launcher for predictable keyboard flow.
-    if (reason === "outside-pointer") return;
-    globalThis.requestAnimationFrame?.(() => {
-      if (returnTarget?.isConnected && !returnTarget.closest("[inert]")) {
-        if (reason === "selection") suppressNextStudioToolHintFocus(returnTarget);
-        returnTarget.focus({ preventScroll: true });
-      }
+    runStudioCloseBuiltInBrushCatalog({
+      reason, returnTarget: brushCatalogSession?.trigger,
+      clearBrushCatalogSession: () => setBrushCatalogSession(null),
+      suppressNextToolHintFocus: suppressNextStudioToolHintFocus,
     });
   }
 
   useEffect(() => {
     if (!brushCatalogSession) return;
-    // The mobile settings button intentionally lets artists inspect brush properties without
-    // silently switching away from Selection/Hand. Its catalogue is therefore valid whenever the
-    // visible draw sheet owns the launcher; selecting an entry activates Draw atomically below.
-    // Desktop still requires the Draw workspace because its launcher belongs to that inspector.
     const brushCatalogModeAvailable = drawMode === "pen"
       || (
         drawMode === "eraser"
@@ -5350,34 +5034,18 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
       .catch(() => setAppSettingsPersistenceState("session-only"));
   }, [setAppSettingsPersistenceState, studioAuthUserId]);
 
-  function commitAssetFavoriteState(state: StudioAssetFavoriteState): void {
-    const next = { userId: studioAuthUserId, state };
-    assetFavoriteUserRevisionRef.current += 1;
-    assetFavoriteWorkspaceRef.current = next;
-    setAssetFavoriteWorkspace(next);
-    void acquireProductStudioUiPreferencesRepository()
-      .then((repository) => repository.saveAssetFavorites(studioAuthUserId, state))
-      .catch(() => setAppSettingsPersistenceState("session-only"));
-  }
-
   function toggleAssetFavorite(id: StudioAssetFavoriteId) {
-    const current = assetFavoriteWorkspaceRef.current;
-    commitAssetFavoriteState(toggleStudioAssetFavorite(
-      current.userId === studioAuthUserId
-        ? current.state
-        : normalizeStudioAssetFavoriteState(undefined),
-      id,
-    ));
+    runToggleStudioAssetFavorite({
+      studioAuthUserId, id, assetFavoriteUserRevisionRef, assetFavoriteWorkspaceRef,
+      setAssetFavoriteWorkspace, setAppSettingsPersistenceState,
+    });
   }
 
   function removeAssetFavorite(id: StudioAssetFavoriteId) {
-    const current = assetFavoriteWorkspaceRef.current;
-    commitAssetFavoriteState(removeStudioAssetFavorite(
-      current.userId === studioAuthUserId
-        ? current.state
-        : normalizeStudioAssetFavoriteState(undefined),
-      id,
-    ));
+    runRemoveStudioAssetFavorite({
+      studioAuthUserId, id, assetFavoriteUserRevisionRef, assetFavoriteWorkspaceRef,
+      setAssetFavoriteWorkspace, setAppSettingsPersistenceState,
+    });
   }
   // WorkFxPanel requires rendered WorkDetail pages, so unpublished projects keep it hidden.
   const [fxPanelOpen, setFxPanelOpen] = useState(false);
@@ -5564,15 +5232,12 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
   const [timelinePreviewFrame, setTimelinePreviewFrame] = useState(0);
   // 페이지 전환 시 재생헤드/재생상태 초기화 — frameAnimTarget 소멸 감시 이펙트와 같은 이유:
   // 다른 페이지의 타임라인 좌표를 계속 들고 있으면 혼란스럽다.
-  useEffect(() => {
-    setTimelinePlayhead(0);
-    setTimelinePlaying(false);
-    setTimelineFocusedTrackId(null);
-  }, [activePage.id]);
-  // frameCount가 줄어들면(다른 세션/undo로) 재생헤드를 범위 안으로 당긴다.
-  useEffect(() => {
-    setTimelinePlayhead((p) => clampGlobalFrameIndex(animTimeline.frameCount, p));
-  }, [animTimeline.frameCount]);
+  useEffect(() => runStudioTimelinePageResetEffect({
+    setTimelinePlayhead, setTimelinePlaying, setTimelineFocusedTrackId,
+  }), [activePage.id]);
+  useEffect(() => runStudioClampTimelinePlayheadEffect({
+    frameCount: animTimeline.frameCount, setTimelinePlayhead,
+  }), [animTimeline.frameCount]);
   // 패널을 닫아도(토글 버튼 재클릭·Escape 등 모든 닫기 경로 공통) 재생 중이던 상태가 rAF 루프와
   // 함께 백그라운드에 계속 남지 않도록 강제 정지한다 — 개별 onClose/토글 콜백마다 정지를 챙기면
   // 새 닫기 경로가 추가될 때 빠뜨리기 쉬우므로, "닫힘"이라는 단일 상태 변화 지점에서 일괄 처리한다.
@@ -5600,8 +5265,6 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
   const [quickComicOpen, setQuickComicOpen] = useState(false);
   useLayoutEffect(() => {
     if (!hybridDccRouteRequested) return;
-    // Route ownership is exclusive: returning to a DCC history entry must retire every other
-    // interactive 3D surface before paint, otherwise two GPU scenes and two focus traps coexist.
     setBg3dOpen(false);
     setPoserVrmOpen(false);
     setCharacterShaperOpen(false);
@@ -5702,17 +5365,10 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
       locationSearch: location.search, locationState: location.state, navigate,
     });
   }, [linked3dCloudSaveRecoveryNotice, location.pathname, location.search, location.state, navigate]);
-  useEffect(() => {
-    if (
-      masterEditMode
-      || activeSurfaceReviewLocked
-      || saving
-      || sourceHydrationPending
-      || collaborationDocumentUnavailable
-    ) {
-      setDrawingAssistPreview(null);
-    }
-  }, [
+  useEffect(() => runStudioClearDrawingAssistPreviewEffect({
+    shouldClear: masterEditMode || activeSurfaceReviewLocked || saving || sourceHydrationPending || collaborationDocumentUnavailable,
+    clearPreview: () => setDrawingAssistPreview(null),
+  }), [
     activeSurfaceReviewLocked,
     collaborationDocumentUnavailable,
     masterEditMode,
@@ -5732,17 +5388,10 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
     provenance: readonly StudioPublishAiProvenance[],
     sourcePages: readonly PageState[] = pages
   ): StudioPublishPreflightInput {
-    return buildStudioPublishPreflightInput(
-      {
-        title,
-        tagsText,
-        publishAiUsage,
-        publishAiDisclosure,
-        commentThreads: studioCommentViewDocument.threads,
-      },
-      provenance,
-      sourcePages
-    );
+    return runBuildStudioPublishPreflightInput({
+      title, tagsText, publishAiUsage, publishAiDisclosure,
+      threads: studioCommentViewDocument.threads, provenance, sourcePages,
+    });
   }
 
   const publishPreflightProvenance = publishPreflightOpen || publishPackageOpen ? collectPublishPreflightProvenance() : [];
@@ -5949,16 +5598,9 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
   }, []);
   const updateScrollPos = () => updateScrollPosRef.current();
 
-  useLayoutEffect(() => {
-    const pending = pendingCanvasRotationScrollRef.current;
-    if (!pending || pending.canvasRotation !== canvasRotation) return;
-    pendingCanvasRotationScrollRef.current = null;
-    const wrap = wrapRef.current;
-    if (!wrap) return;
-    wrap.scrollLeft = pending.scrollLeft;
-    wrap.scrollTop = pending.scrollTop;
-    updateScrollPosRef.current();
-  }, [canvasRotation]);
+  useLayoutEffect(() => runStudioRotationScrollRestoreEffect({
+    canvasRotation, pendingCanvasRotationScrollRef, wrapRef, updateScrollPosRef,
+  }), [canvasRotation]);
 
   useEffect(() => {
     const wrap = wrapRef.current;
@@ -6042,16 +5684,12 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
 
   // Hydration establishes the clean baseline for this document scope. Lifecycle persistence only
   // runs after a later local/CRDT generation (or when a deferred stroke still lives outside it).
-  useEffect(() => {
-    if (!workHydrated) return;
-    const scope = JSON.stringify([studioAuthUserId, workId, remixId]);
-    if (studioLifecycleBaselineScopeRef.current === scope) return;
-    studioLifecycleBaselineScopeRef.current = scope;
-    autosaveMonotonicGateRef.current.reset(autosaveKey);
-    studioLifecycleDurableGenerationRef.current = studioRevisionProjectGenerationRef.current;
-    saveSyncStore.noteBaseline(studioRevisionProjectGenerationRef.current);
-    studioLifecycleDurablePendingFingerprintRef.current = "";
-  }, [
+  useEffect(() => runStudioLifecycleBaselineSyncEffect({
+    workHydrated, studioAuthUserId, workId, remixId, autosaveKey,
+    studioLifecycleBaselineScopeRef, autosaveMonotonicGateRef, studioLifecycleDurableGenerationRef,
+    studioRevisionProjectGenerationRef, saveSyncNoteBaseline: (generation) => saveSyncStore.noteBaseline(generation),
+    studioLifecycleDurablePendingFingerprintRef,
+  }), [
     autosaveKey,
     remixId,
     saveSyncStore,
@@ -6883,8 +6521,6 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
       pendingCommittedGroupDrawResetRef.current = null;
       return;
     }
-    // commit()을 호출한 이벤트의 기존 렌더에서는 아직 points가 이동 전이다. 새 elements 배열이
-    // 도착한 layout에서만 wrapper preview를 제거해야 화면이 되감기지 않고 모델과 정확히 합쳐진다.
     if (elements === pending.sourceElements) return;
     pendingCommittedGroupDrawResetRef.current = null;
     const currentById = new Map(elements.map((element) => [element.id, element]));
@@ -6993,9 +6629,6 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
     const active = hokusaiLiveStrokeRef.current;
     if (active && !active.failed && active.surfaceKey !== binding?.surfaceKey) {
       if (active.transactionCommitted) {
-        // The canonical document transaction is already durable. Leaving its page or replacing the
-        // viewport surface no longer needs a fallback history entry; the destination page will
-        // decode that canonical ImageEl normally when it is visible again.
         releaseStudioHokusaiLivePresentation(active);
         return;
       }
@@ -7458,163 +7091,17 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
     livingInkCanonicalImage?.livingInkReceipt,
   );
   const livingInkCanonicalSrc = livingInkCanonicalImage?.src ?? "";
-  useEffect(() => {
-    const canonicalImage = activeElementsRef.current.find((element): element is ImageEl =>
-      element.type === "image"
-      && element.livingInkReceipt?.pageId === activePage.id
-    );
-    const receipt = canonicalImage?.livingInkReceipt;
-    if (!livingInkPhysicalModeEnabled) {
-      livingInkAuthorityVerificationEpochRef.current += 1;
-      livingInkAuthorityVerificationAbortRef.current?.abort();
-      livingInkAuthorityVerificationAbortRef.current = null;
-      livingInkAcceptedAuthorityRef.current = null;
-      livingInkRejectedAuthorityRef.current = null;
-      livingInkConfigRef.current = null;
-      // Turning the explicit mode off also revokes an activation that may still be creating its
-      // Worker/provider. Coordinator epochs make a late activation dispose itself instead of
-      // publishing `ready` over this unavailable state.
-      void livingInkCoordinatorRef.current.dispose();
-      setLivingInkState("unavailable");
-      setLivingInkStateMessage("일반 수채처럼 각 획을 독립 레이어로 저장해요.");
-      return;
-    }
-    const freshPlan = planStudioLivingInkProductExecutionConfig({
-      documentWidth: canvasW,
-      documentHeight: canvasH,
-      material: livingInkMaterial,
-      seed: studioHokusaiStrokeSeed({ id: activePage.id } as DrawEl),
-    });
-    const config = receipt?.config ?? (freshPlan.ok ? freshPlan.config : null);
-    const qualityFailure = receipt && !studioLivingInkConfigMeetsProductQualityFloor(receipt.config)
-      ? "저장된 수채 번짐 필드가 현재 제품 해상도 하한보다 낮아 PNG만 보존하고 번짐 편집은 열지 않았어요."
-      : !freshPlan.ok ? freshPlan.message : null;
-    if (!config || qualityFailure) {
-      livingInkAuthorityVerificationEpochRef.current += 1;
-      livingInkAuthorityVerificationAbortRef.current?.abort();
-      livingInkAuthorityVerificationAbortRef.current = null;
-      livingInkAcceptedAuthorityRef.current = null;
-      livingInkRejectedAuthorityRef.current = null;
-      livingInkConfigRef.current = null;
-      setLivingInkState("unavailable");
-      setLivingInkStateMessage(qualityFailure ?? translateNow("studio.hostStatus.livingInkFieldUnavailable", "수채 번짐 필드를 만들 수 없어요."));
-      if (qualityFailure) setError(qualityFailure);
-      void livingInkCoordinatorRef.current.dispose();
-      return;
-    }
-    const locallyRejected = livingInkRejectedAuthorityRef.current;
-    if (
-      receipt
-      && canonicalImage
-      && locallyRejected?.pageId === activePage.id
-      && locallyRejected.replayToken === livingInkReplayToken
-      && locallyRejected.canonicalSrc === canonicalImage.src
-    ) {
-      livingInkAuthorityVerificationEpochRef.current += 1;
-      livingInkAuthorityVerificationAbortRef.current?.abort();
-      livingInkAuthorityVerificationAbortRef.current = null;
-      livingInkConfigRef.current = null;
-      setLivingInkState("failed");
-      setLivingInkStateMessage(
-        translateNow("studio.hostStatus.livingInkWorkerAcceptFailed", "로컬 canonical 저장 뒤 Worker 상태 수락에 실패했어요. PNG는 보존하고 다시 열기 전까지 물리 편집을 비활성화해요."),
-      );
-      return;
-    }
-    if (locallyRejected) livingInkRejectedAuthorityRef.current = null;
-    livingInkConfigRef.current = config;
-    let disposed = false;
-    const epoch = ++livingInkAuthorityVerificationEpochRef.current;
-    livingInkAuthorityVerificationAbortRef.current?.abort();
-    const controller = new AbortController();
-    livingInkAuthorityVerificationAbortRef.current = controller;
-    const isCurrent = () => !disposed
-      && !controller.signal.aborted
-      && livingInkAuthorityVerificationEpochRef.current === epoch
-      && currentPageIdRef.current === activePage.id;
-
-    void (async () => {
-      if (receipt && canonicalImage) {
-        if (studioLivingInkCanReuseAcceptedAuthority({
-          accepted: livingInkAcceptedAuthorityRef.current,
-          pageId: activePage.id,
-          replayToken: livingInkReplayToken,
-          canonicalSrc: canonicalImage.src,
-          coordinatorPageId: livingInkCoordinatorRef.current.pageId,
-          coordinatorState: livingInkCoordinatorRef.current.state,
-        })) return;
-        setLivingInkState("loading");
-        setLivingInkStateMessage("저장 PNG 실제 바이트와 물리 영수증을 확인하는 중이에요.");
-        const authority = await verifyStudioLivingInkCanonicalImageAuthority({
-          image: canonicalImage,
-          expectedPageId: activePage.id,
-          signal: controller.signal,
-        });
-        if (!isCurrent()) return;
-        if (!authority.ok) {
-          const message = [
-            authority.message,
-            "PNG는 화면에 보존하지만 물·정착 편집 권한은 비활성화했어요.",
-          ].join(" ");
-          livingInkAcceptedAuthorityRef.current = null;
-          livingInkRejectedAuthorityRef.current = null;
-          livingInkConfigRef.current = null;
-          setLivingInkState("failed");
-          setLivingInkStateMessage(message);
-          setError(message);
-          await livingInkCoordinatorRef.current.failClosed(message);
-          return;
-        }
-      } else {
-        livingInkAcceptedAuthorityRef.current = null;
-        livingInkRejectedAuthorityRef.current = null;
-      }
-
-      const ready = await livingInkCoordinatorRef.current.activate({
-        pageId: activePage.id,
-        backend: receipt?.finalExecutionReceipt.backend === "webgl2-offscreen-half-float"
-          ? "webgl2"
-          : "webgpu",
-        config,
-        journal: receipt?.journal,
-        expectedFinalReceipt: receipt?.finalExecutionReceipt,
-      });
-      if (!isCurrent()) return;
-      if (!ready && receipt) {
-        livingInkAcceptedAuthorityRef.current = null;
-        setError(
-          translateNow("studio.hostStatus.livingInkGpuReopenVerifyFailed", "저장된 수채 번짐 PNG는 그대로 보존했지만 GPU 상태 재열기 검증에 실패해 물·정착 편집을 비활성화했어요."),
-        );
-        return;
-      }
-      if (ready && receipt && canonicalImage) {
-        livingInkRejectedAuthorityRef.current = null;
-        livingInkAcceptedAuthorityRef.current = Object.freeze({
-          pageId: activePage.id,
-          replayToken: livingInkReplayToken,
-          canonicalSrc: canonicalImage.src,
-        });
-      }
-    })().catch((cause) => {
-      if (!isCurrent() || (cause instanceof DOMException && cause.name === "AbortError")) return;
-      const message = cause instanceof Error
-        ? cause.message
-        : translateNow("studio.hostStatus.livingInkPngIntegrityFailed", "수채 번짐 저장 PNG 무결성을 확인하지 못했어요.");
-      livingInkAcceptedAuthorityRef.current = null;
-      livingInkRejectedAuthorityRef.current = null;
-      livingInkConfigRef.current = null;
-      setLivingInkState("failed");
-      setLivingInkStateMessage(message);
-      setError(message);
-      void livingInkCoordinatorRef.current.failClosed(message);
-    });
-    return () => {
-      disposed = true;
-      controller.abort();
-      if (livingInkAuthorityVerificationAbortRef.current === controller) {
-        livingInkAuthorityVerificationAbortRef.current = null;
-      }
-    };
-  }, [
+  useEffect(() => runStudioLivingInkReopenLifecycleEffect({
+    activePageId: activePage.id, canvasWidth: canvasW, canvasHeight: canvasH,
+    livingInkPhysicalModeEnabled, livingInkMaterial, livingInkReplayToken, activeElementsRef,
+    currentPageIdRef, livingInkAuthorityVerificationEpochRef, livingInkAuthorityVerificationAbortRef,
+    livingInkAcceptedAuthorityRef, livingInkRejectedAuthorityRef, livingInkConfigRef,
+    livingInkCoordinatorRef, setLivingInkState, setLivingInkStateMessage, setError,
+    fieldUnavailableMessage: translateNow("studio.hostStatus.livingInkFieldUnavailable", "수채 번짐 필드를 만들 수 없어요."),
+    workerAcceptFailedMessage: translateNow("studio.hostStatus.livingInkWorkerAcceptFailed", "로컬 canonical 저장 뒤 Worker 상태 수락에 실패했어요. PNG는 보존하고 다시 열기 전까지 물리 편집을 비활성화해요."),
+    gpuReopenVerifyFailedMessage: translateNow("studio.hostStatus.livingInkGpuReopenVerifyFailed", "저장된 수채 번짐 PNG는 그대로 보존했지만 GPU 상태 재열기 검증에 실패해 물·정착 편집을 비활성화했어요."),
+    pngIntegrityFailedMessage: translateNow("studio.hostStatus.livingInkPngIntegrityFailed", "수채 번짐 저장 PNG 무결성을 확인하지 못했어요."),
+  }), [
     activePage.id,
     canvasH, canvasW,
     livingInkCanonicalSrc,
@@ -7658,24 +7145,16 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
   pendingStrokeAdmissionScopeRef.current = { documentKey: autosaveKey };
   const pendingCatalogInputRef = useRef<StudioPendingCatalogInput | null>(null);
   const [catalogSelectionRevision, setCatalogSelectionRevision] = useState(0);
-  const pendingCatalogInput = useCallback((): StudioPendingCatalogInput => {
-    pendingCatalogInputRef.current ??= new StudioPendingCatalogInput((message) => announceDrawingShortcutRef.current(message), (gesture, restoredStrokeId) => {
-      const record = serializeStudioCatalogInputRecovery(gesture, restoredStrokeId);
-      void acquireStudioCatalogInputRecoveryRepository().then((repository) => repository.save(record)).catch((cause: unknown) => {
-        if (isStudioLocalDatabaseSoftDegradeError(cause)) return;
-        announceDrawingShortcutRef.current(translateNow("studio.hostStatus.brushInputRecoverySaveFailed", "브러시 원본 입력은 메모리에 보관했지만 기기 복구 저장을 마치지 못했어요."));
-      });
-    });
-    return pendingCatalogInputRef.current;
-  }, []);
+  const pendingCatalogInput = useCallback((): StudioPendingCatalogInput => createOrGetStudioPendingCatalogInput({
+    pendingCatalogInputRef, announceDrawingShortcutRef,
+    saveFailedMessage: () => translateNow("studio.hostStatus.brushInputRecoverySaveFailed", "브러시 원본 입력은 메모리에 보관했지만 기기 복구 저장을 마치지 못했어요."),
+  }), []);
   const catalogInputOwnerScope = JSON.stringify([studioAuthUserId, autosaveKey, activePage.id, masterEditMode, collaborationDocumentLocked ? [scopedWriteRuntime.authority?.targetId, scopedWriteRuntime.authority?.grantId, scopedWriteRuntime.authority?.getEpoch(), collaborationAccessRef.current.accessGeneration] : null]);
   const catalogInputScope = `${catalogInputOwnerScope}:${collaborationAccessRef.current.documentGeneration}`;
   function capturePendingCatalogInput(pointer: PointerEvent, stage: Konva.Stage | null): boolean {
-    if (!stage || drawingRef.current) return false;
-    return pendingCatalogInputRef.current?.capture({
-      pointer, stage, scope: catalogInputScope, ownerScope: catalogInputOwnerScope,
-      touchDraw: appSettingsRef.current.touch.oneFingerDrag === "draw",
-    }) ?? false;
+    return runStudioCapturePendingCatalogInput({
+      pointer, stage, drawingRef, pendingCatalogInputRef, catalogInputScope, catalogInputOwnerScope, appSettingsRef,
+    });
   }
   function reportCatalogSelectionLifecycle(event: StudioBrushSelectionLifecycle): void {
     pendingCatalogInput().selection(event, event.phase === "applied" ? currentBrushSnapshotRef.current ?? undefined : undefined, catalogInputScope);
@@ -7685,17 +7164,10 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
     pendingCatalogInputRef.current?.dispose();
     pendingCatalogInputRef.current = null;
   }, []);
-  useEffect(() => {
-    let cancelled = false;
-    void acquireStudioCatalogInputRecoveryRepository().then(async (repository) => {
-      const records = await repository.loadUnrestored(catalogInputOwnerScope, autosaveKey);
-      if (cancelled || !stageRef.current) return;
-      pendingCatalogInput().restore(records.map((record) => restoreStudioCatalogInputRecovery(record, stageRef.current!, catalogInputScope)));
-    }).catch((cause: unknown) => {
-      if (!cancelled && !isStudioLocalDatabaseSoftDegradeError(cause)) announceDrawingShortcutRef.current(translateNow("studio.hostStatus.brushInputRecoveryReadFailed", "보관된 브러시 입력을 읽지 못했어요. 원본 저장은 유지돼요."));
-    });
-    return () => { cancelled = true; };
-  }, [catalogInputOwnerScope, catalogInputScope, autosaveKey, pendingCatalogInput]);
+  useEffect(() => runStudioRestoreCatalogInputRecoveryEffect({
+    catalogInputOwnerScope, catalogInputScope, autosaveKey, stageRef, pendingCatalogInput, announceDrawingShortcutRef,
+    readFailedMessage: () => translateNow("studio.hostStatus.brushInputRecoveryReadFailed", "보관된 브러시 입력을 읽지 못했어요. 원본 저장은 유지돼요."),
+  }), [catalogInputOwnerScope, catalogInputScope, autosaveKey, pendingCatalogInput]);
   const pendingStrokeAdmissionRef = useRef<StudioPendingStrokeAdmissionQueue | null>(null);
   const pendingStrokeAdmission = (): StudioPendingStrokeAdmissionQueue => {
     pendingStrokeAdmissionRef.current ??= new StudioPendingStrokeAdmissionQueue({
@@ -7880,13 +7352,10 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
     strokeId: string | null = drawingRef.current?.id ?? null,
     reason?: StudioLiveStrokeUnavailableReason,
   ): void {
-    // Cancel the live operation (ADR 0018) but park its finished CPU geometry for an explicit restore.
     const salvaged = strokeId !== null && drawingRef.current?.id === strokeId
       && salvageRejectedStroke(drawingRef.current, providerLabel, detail).action === "salvage";
     setError(studioRejectedLiveSurfaceMessage(providerLabel, detail, salvaged, reason));
     if (!strokeId || drawingRef.current?.id !== strokeId) return;
-    // Stop this provider before the next pointer sample. Cleanup runs after the current adapter
-    // callback unwinds so it cannot re-enter a device-loss/frame-receipt transaction.
     gpuLiveInkPinnedRef.current = false;
     liveDraftDirectRef.current = false;
     webGpuCanvasHandleRef.current?.setPinnedVisible(false);
@@ -7905,21 +7374,10 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
       strokeId,
       reason,
     );
-    // Pointer-up releases drawingRef before an asynchronous final receipt or watchdog failure.
-    // Remove that still-uncommitted operation explicitly instead of letting the deferred batch,
-    // lifecycle autosave, or streamed CRDT draft outlive its failed selected provider.
     cancelRejectedSelectedGpuPendingStroke(strokeId, reason);
   }
-  function failSelectedGpuLiveInk(
-    reason: StudioLiveStrokeGpuFailureReason,
-    strokeId: string,
-  ): void {
-    const recorded = reportLiveStrokeGpuAuditFailure(
-      reason === "request-failed" || reason === "frame-invalid" ? "surface-lost" : reason,
-      undefined,
-      strokeId,
-    );
-    if (!recorded) onSelectedGpuLiveInkUnavailable(reason, strokeId);
+  function failSelectedGpuLiveInk(reason: StudioLiveStrokeGpuFailureReason, strokeId: string): void {
+    runStudioFailSelectedGpuLiveInk({ reason, strokeId, reportLiveStrokeGpuAuditFailure, onSelectedGpuLiveInkUnavailable });
   }
   // 캔버스 memo 자식은 prop 경유 ref 변이가 금지(React Compiler)라 GPU 캔버스 콜백을 승격.
   function setWebGpuCanvasHandle(handle: StudioWebGpuCanvasHandle | null) {
@@ -7935,28 +7393,15 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
       gpuPinReceiptWatchdogRef.current = null;
       return;
     }
-    // A remounted surface has no receipt for its old pixels. It stays hidden until the selected
-    // provider produces a new exact request; retained document data is not replayed by a substitute.
     handle.setPinnedPresentationVisible(false);
   }
   function onWebGpuBackendChange(backend: StudioGpuBackend) {
-    webGpuBackendRef.current = backend;
-    // 진단 패널이 "지금 무엇으로 그리고 있나"를 실측으로 읽는 유일한 경로.
-    publishStudioRenderBackend(backend);
-    if (backend !== "webgpu" || gpuLiveStrokePlannerRef.current) return;
-    void import("./render/studio-webgpu-live-stroke-plan")
-      .then(({ planStudioGpuLiveStroke }) => {
-        gpuLiveStrokePlannerRef.current = planStudioGpuLiveStroke;
-      })
-      .catch(() => {
-        // A later WebGPU selection will be rejected explicitly until this provider chunk exists.
-      });
+    runStudioWebGpuBackendChange({ backend, webGpuBackendRef, gpuLiveStrokePlannerRef });
   }
   function onWebGpuDeviceLost() {
     gpuLiveInkSessionDemotedRef.current = true;
     webGpuCanvasHandleRef.current?.setPinnedVisible(false);
     reportAllLiveStrokeGpuAuditFailures("device-lost");
-    // 무음 금지: 선택한 엔진의 unavailable 상태를 복구 상태기계와 상태 레일에 알린다.
     announceStudioGpuDeviceLoss("main-canvas-device-lost");
   }
   function onWebGpuFrameReady(receipt: StudioGpuFrameReceipt) {
@@ -8137,17 +7582,11 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
     announceDrawingShortcut("댓글 · 캔버스에서 핀 위치를 선택하세요");
   }
   function toggleStudioCommentPinPlacement(): void {
-    setStudioCommentInteractionNotice(null);
-    if (commentPlacementPhaseRef.current !== "idle") {
-      const wasComposing = commentPlacementPhaseRef.current === "composing";
-      stopStudioCommentPlacementSession();
-      setPointCommentComposer(null);
-      setPointCommentAnchor(null);
-      announceDrawingShortcut(wasComposing ? "위치 댓글 작성 취소" : "댓글 핀 배치 취소");
-      if (wasComposing) restoreStudioCanvasViewportFocus();
-      return;
-    }
-    startStudioCommentPlacementSession();
+    runStudioToggleCommentPinPlacement({
+      commentPlacementPhaseRef, setStudioCommentInteractionNotice, stopStudioCommentPlacementSession,
+      setPointCommentComposer, setPointCommentAnchor, announceDrawingShortcut,
+      restoreStudioCanvasViewportFocus, startStudioCommentPlacementSession,
+    });
   }
   const [pointCommentAnchor, setPointCommentAnchor] = useState<
     { pageId: string; x: number; y: number } | null
@@ -8320,24 +7759,11 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
   // liveDraftLayerRef·pendingGpuStrokesRef·pendingGpuDrawAuthoritiesRef 가 이 줄에서야 선언되기
   // 때문이다 — 감사 멤버는 전부 포인터/콜백 런타임에서만 호출된다.
   const {
-    applyLiveStrokeBackendPresentationEffects,
-    armGpuPinnedRequestWatchdog,
-    armLiveStrokeCanonicalCanvasAudit,
-    beginGpuPinnedReceiptEpoch,
-    beginLiveStrokeBackendAudit,
-    cancelAllLiveStrokeBackendAudits,
-    cancelGpuPinnedRequestWatchdog,
-    cancelLiveStrokeBackendAudit,
-    markActiveLiveStrokeBackendCancelled,
-    finalizeLiveStrokeBackendAudit,
-    gpuPinReceiptWatchdog,
-    onWebGpuFrameInvalid,
-    onWebGpuFrameRequest,
-    prepareLiveStrokeGpuSubmission,
-    receiveLiveStrokeCanonicalCanvasAudit,
-    receiveLiveStrokeGpuAuditReceipt,
-    registerLiveStrokeGpuRequest,
-    reportAllLiveStrokeGpuAuditFailures,
+    applyLiveStrokeBackendPresentationEffects, armGpuPinnedRequestWatchdog, armLiveStrokeCanonicalCanvasAudit,
+    beginGpuPinnedReceiptEpoch, beginLiveStrokeBackendAudit, cancelAllLiveStrokeBackendAudits, cancelGpuPinnedRequestWatchdog,
+    cancelLiveStrokeBackendAudit, markActiveLiveStrokeBackendCancelled, finalizeLiveStrokeBackendAudit, gpuPinReceiptWatchdog,
+    onWebGpuFrameInvalid, onWebGpuFrameRequest, prepareLiveStrokeGpuSubmission, receiveLiveStrokeCanonicalCanvasAudit,
+    receiveLiveStrokeGpuAuditReceipt, registerLiveStrokeGpuRequest, reportAllLiveStrokeGpuAuditFailures,
     reportLiveStrokeGpuAuditFailure,
   } = createStudioLiveStrokeGpuAudit({
     gpuCanvasShadowVisibleRef,
@@ -9488,8 +8914,6 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
       const pendingMarqueeRaf = marqueeRafRef;
       if (pendingMarqueeRaf.current !== null) globalThis.cancelAnimationFrame(pendingMarqueeRaf.current);
       runStudioDrawingUnmountLifecycle({
-        // React route transitions do not dispatch pagehide. Promote a viable contact before the
-        // recovery write and before the collaboration cleanup deletes its streaming CRDT draft.
         promoteActiveStroke: () => recoverActiveStrokeOnUnmountRef.current(),
         persistRecovery: () => {
           persistPendingStrokeEmergencyAutosaveRef.current("route-change");
@@ -9847,12 +9271,9 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
   const polyLassoOperationRef = useRef<SelectionOperationMode>("replace");
   const [polyLassoSession, setPolyLassoSession] = useState<PolyLassoSession | null>(null);
   const [polyLassoHover, setPolyLassoHover] = useState<SelPoint | null>(null);
-  const clearPolyLassoDraft = () => {
-    polyLassoSessionRef.current = null;
-    polyLassoOperationRef.current = "replace";
-    setPolyLassoSession(null);
-    setPolyLassoHover(null);
-  };
+  const clearPolyLassoDraft = () => runStudioClearPolyLassoDraft({
+    polyLassoSessionRef, polyLassoOperationRef, setPolyLassoSession, setPolyLassoHover,
+  });
   type PixelSelectionStateUpdate = StudioPixelSelectionStateUpdate;
   const selectedImageElementId = selectedId && activePage.elements.some(
     (element) => element.id === selectedId && element.type === "image"
@@ -9864,13 +9285,10 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
   const publishPixelSelectionHistory = (
     history: typeof pixelSelectionHistory,
     selection: PixelSelection | null
-  ) => {
-    pixelSelectionDocumentHistoryOwnsLatestEditRef.current = false;
-    pixelSelectionHistoryRef.current = history;
-    pixelSelRef.current = selection;
-    setPixelSelectionHistory(history);
-    setPixelSel(selection);
-  };
+  ) => runStudioPublishPixelSelectionHistory({
+    history, selection, pixelSelectionDocumentHistoryOwnsLatestEditRef,
+    pixelSelectionHistoryRef, pixelSelRef, setPixelSelectionHistory, setPixelSel,
+  });
   const commitPixelSelectionState = (
     update: PixelSelectionStateUpdate,
     operation: PixelSelectionHistoryOperation,
@@ -9888,45 +9306,18 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
       selection
     );
   };
-  const applyPixelSelectionHistoryCommand = (command: "undo" | "redo"): boolean => {
-    const ownerElementId = activePixelSelectionElementId();
-    const transition = command === "undo"
-      ? undoPixelSelectionHistory(pixelSelectionHistoryRef.current, ownerElementId)
-      : redoPixelSelectionHistory(pixelSelectionHistoryRef.current, ownerElementId);
-    if (!transition.applied) return false;
-    publishPixelSelectionHistory(transition.history, transition.selection);
-    announceDrawingShortcut(command === "undo" ? "선택 작업 실행 취소" : "선택 작업 다시 실행");
-    return true;
-  };
-  const schedulePixelDragPreview = (next: SelectionDragState | null) => {
-    pendingPixelDragRef.current = next;
-    if (pixelDragRafRef.current !== null) return;
-    pixelDragRafRef.current = globalThis.requestAnimationFrame(() => {
-      pixelDragRafRef.current = null;
-      setPixelDragPreview(pendingPixelDragRef.current);
+  const applyPixelSelectionHistoryCommand = (command: "undo" | "redo"): boolean =>
+    runStudioApplyPixelSelectionHistoryCommand({
+      command, ownerElementId: activePixelSelectionElementId(), pixelSelectionHistoryRef,
+      publishPixelSelectionHistory, announceDrawingShortcut,
     });
-  };
-  const clearPixelDragPreview = () => {
-    pendingPixelDragRef.current = null;
-    if (pixelDragRafRef.current !== null) {
-      globalThis.cancelAnimationFrame(pixelDragRafRef.current);
-      pixelDragRafRef.current = null;
-    }
-    setPixelDragPreview(null);
-  };
+  const schedulePixelDragPreview = (next: SelectionDragState | null) =>
+    runStudioSchedulePixelDragPreview({ next, pendingPixelDragRef, pixelDragRafRef, setPixelDragPreview });
+  const clearPixelDragPreview = () =>
+    runStudioClearPixelDragPreview({ pendingPixelDragRef, pixelDragRafRef, setPixelDragPreview });
   const releasePixelSelectionPointerCapture = useCallback(
-    (session = pixelDragRef.current) => {
-      const target = pixelSelectionCaptureTargetRef.current;
-      pixelSelectionCaptureTargetRef.current = null;
-      if (!session || !target) return;
-      try {
-        if (target.hasPointerCapture(session.pointerId)) {
-          target.releasePointerCapture(session.pointerId);
-        }
-      } catch {
-        // Pointer capture may already be released after an outside pointerup or browser cancel.
-      }
-    },
+    (session = pixelDragRef.current) =>
+      runStudioReleasePixelSelectionPointerCapture({ session, pixelSelectionCaptureTargetRef }),
     []
   );
   const releasePendingPixelSelectionRasterGesture = useCallback(
@@ -9948,10 +9339,10 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
     runStudioReleasePendingRetouchGestureCapture(gesture, pendingRasterRetouchCaptureTargetRef);
   }
   function clearPendingRasterRetouchGesture(): void {
-    const pending = pendingRasterRetouchGestureRef.current;
-    pendingRasterRetouchGestureRef.current = null;
-    pendingRasterRetouchTargetRef.current = null;
-    releasePendingRasterRetouchGestureCapture(pending);
+    runStudioClearPendingRasterRetouchGesture({
+      pendingRasterRetouchGestureRef, pendingRasterRetouchTargetRef,
+      releasePendingRasterRetouchGestureCapture,
+    });
   }
   function cancelStudioRasterPreparation(): boolean {
     const hadActivePreparation =
@@ -9991,17 +9382,12 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
       announceDrawingShortcut,
     });
   }
-  const cancelPixelSelectionPointerSession = useCallback(() => {
-    const session = pixelDragRef.current;
-    pixelDragRef.current = null;
-    releasePixelSelectionPointerCapture(session);
-    pendingPixelDragRef.current = null;
-    if (pixelDragRafRef.current !== null) {
-      globalThis.cancelAnimationFrame(pixelDragRafRef.current);
-      pixelDragRafRef.current = null;
-    }
-    setPixelDragPreview(null);
-  }, [releasePixelSelectionPointerCapture]);
+  const cancelPixelSelectionPointerSession = useCallback(
+    () => runStudioCancelPixelSelectionPointerSession({
+      pixelDragRef, releasePixelSelectionPointerCapture, pendingPixelDragRef, pixelDragRafRef, setPixelDragPreview,
+    }),
+    [releasePixelSelectionPointerCapture],
+  );
   useEffect(() => runStudioPixelSelectionGlobalEndEffect({
     pixelSelectionPointerGlobalEndRef, pixelSelectionHandledNativeEndEventsRef,
     pixelDragRef, releasePixelSelectionPointerCapture, pendingPixelDragRef, pixelDragRafRef,
@@ -10023,104 +9409,44 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
   ]);
   // ── 이미지 크롭 도구 · 퍼펫 워프 · 패널 손그림 컷 상태 ──
   const {
-    cropRect, setCropRect,
-    cropAutoTargetRef,
-    puppetWarpActive, setPuppetWarpActive,
-    puppetWarpPins, setPuppetWarpPins,
-    puppetWarpBusy, setPuppetWarpBusy,
-    cropAspect, setCropAspect,
-    cropBusy, setCropBusy,
-    cropDragRef,
-    scheduleCropRect, flushCropRect,
-    panelSplitActive, setPanelSplitActive,
-    panelSplitHint, setPanelSplitHint,
-    panelSplitPreview, setPanelSplitPreview,
-    panelSplitDragRef, panelSplitLastLineRef,
-    schedulePanelSplitPreview, flushPanelSplitPreview,
+    cropRect, setCropRect, cropAutoTargetRef, puppetWarpActive, setPuppetWarpActive, puppetWarpPins, setPuppetWarpPins,
+    puppetWarpBusy, setPuppetWarpBusy, cropAspect, setCropAspect, cropBusy, setCropBusy, cropDragRef, scheduleCropRect,
+    flushCropRect, panelSplitActive, setPanelSplitActive, panelSplitHint, setPanelSplitHint, panelSplitPreview,
+    setPanelSplitPreview, panelSplitDragRef, panelSplitLastLineRef, schedulePanelSplitPreview, flushPanelSplitPreview,
   } = useStudioCropPanelSplitTools({
     selectedId,
   });
   // ── 벡터 노드 편집(자유선 점 이동·굵기) & 말풍선 커스텀 모양 ──
   const {
-    nodeEditTool,
-    setNodeEditTool,
-    nodeEditDragRef,
-    nodeEditRafRef,
-    pendingNodeEditDraftRef,
-    nodeEditDraft,
-    setNodeEditDraft,
-    scheduleNodeEditDraft,
-    nodeSmoothStrength,
-    setNodeSmoothStrength,
-    nodeSmoothStrengthAtDragStartRef,
-    bubbleShapeEditActive,
-    setBubbleShapeEditActive,
-    bubbleShapeSelectedPointIndex,
-    setBubbleShapeSelectedPointIndex,
-    bubbleShapeDragRef,
-    bubbleShapeRafRef,
-    pendingBubbleShapeDraftRef,
-    bubbleShapeDraft,
-    setBubbleShapeDraft,
-    releaseBubbleShapePointerCapture,
-    scheduleBubbleShapeDraft,
-    resetBubbleShapeSession,
+    nodeEditTool, setNodeEditTool, nodeEditDragRef, nodeEditRafRef, pendingNodeEditDraftRef, nodeEditDraft, setNodeEditDraft,
+    scheduleNodeEditDraft, nodeSmoothStrength, setNodeSmoothStrength, nodeSmoothStrengthAtDragStartRef, bubbleShapeEditActive,
+    setBubbleShapeEditActive, bubbleShapeSelectedPointIndex, setBubbleShapeSelectedPointIndex, bubbleShapeDragRef,
+    bubbleShapeRafRef, pendingBubbleShapeDraftRef, bubbleShapeDraft, setBubbleShapeDraft, releaseBubbleShapePointerCapture,
+    scheduleBubbleShapeDraft, resetBubbleShapeSession,
   } = useStudioVectorNodeBubbleEdit({
     selectedId,
   });
   // ── 복구/마스크 브러시 통합 상태 (heal/clone · history brush · layer/filter/quick mask) ──
   const {
-    healCloneTool, setHealCloneTool,
-    healCloneRadius, setHealCloneRadius,
-    healCloneHardness, setHealCloneHardness,
-    healCloneOpacity, setHealCloneOpacity,
-    healCloneAligned, setHealCloneAligned,
-    healCloneSourceAnchor, setHealCloneSourceAnchor,
-    healCloneBusy, setHealCloneBusy,
-    healCloneAbortRef, healCloneOffsetRef,
-    clearHealCloneSource,
-    healCloneDragRef, healClonePreviewLineRef,
-    healCloneDragPreview, setHealCloneDragPreview,
-    healCloneCursorRef, healCloneSourceCursorRef,
-    scheduleHealCloneDragPreview, clearHealCloneDragPreview,
-    historyBrushActive, setHistoryBrushActive,
-    historyBrushRadius, setHistoryBrushRadius,
-    historyBrushHardness, setHistoryBrushHardness,
-    historyBrushOpacity, setHistoryBrushOpacity,
-    historyBrushSourceIndex, setHistoryBrushSourceIndex,
-    historyBrushSourceSrc, setHistoryBrushSourceSrc,
-    historyBrushBusy, setHistoryBrushBusy,
-    historyBrushDragRef,
-    historyBrushDragPreview, scheduleHistoryBrushDragPreview, clearHistoryBrushDragPreview,
-    historyBrushCursorRef,
-    layerMaskPaintActive, setLayerMaskPaintActive,
-    layerMaskPaintMode, setLayerMaskPaintMode,
-    layerMaskRadius, setLayerMaskRadius,
-    layerMaskHardness, setLayerMaskHardness,
-    layerMaskStrength, setLayerMaskStrength,
-    layerMaskBusy, setLayerMaskBusy,
-    layerMaskDragRef,
-    layerMaskDragPreview, scheduleLayerMaskDragPreview, clearLayerMaskDragPreview,
-    layerMaskCursorRef,
-    filterMaskPaintActive, setFilterMaskPaintActive,
-    filterMaskPaintMode, setFilterMaskPaintMode,
-    filterMaskRadius, setFilterMaskRadius,
-    filterMaskHardness, setFilterMaskHardness,
-    filterMaskStrength, setFilterMaskStrength,
-    filterMaskBusy, setFilterMaskBusy,
-    filterMaskDragRef,
-    filterMaskDragPreview, scheduleFilterMaskDragPreview, clearFilterMaskDragPreview,
-    filterMaskCursorRef,
-    quickMaskActive, setQuickMaskActive,
-    quickMaskBrushMode, setQuickMaskBrushMode,
-    quickMaskRadius, setQuickMaskRadius,
-    quickMaskHardness, setQuickMaskHardness,
-    quickMaskOpacity, setQuickMaskOpacity,
-    quickMaskTintColor, setQuickMaskTintColor,
-    quickMaskTintOpacity, setQuickMaskTintOpacity,
-    quickMaskSessionRef, quickMaskDragRef,
-    quickMaskDragPreview, scheduleQuickMaskDragPreview, clearQuickMaskDragPreview,
-    quickMaskTintCanvas, setQuickMaskTintCanvas,
+    healCloneTool, setHealCloneTool, healCloneRadius, setHealCloneRadius, healCloneHardness, setHealCloneHardness,
+    healCloneOpacity, setHealCloneOpacity, healCloneAligned, setHealCloneAligned, healCloneSourceAnchor, setHealCloneSourceAnchor,
+    healCloneBusy, setHealCloneBusy, healCloneAbortRef, healCloneOffsetRef, clearHealCloneSource, healCloneDragRef,
+    healClonePreviewLineRef, healCloneDragPreview, setHealCloneDragPreview, healCloneCursorRef, healCloneSourceCursorRef,
+    scheduleHealCloneDragPreview, clearHealCloneDragPreview, historyBrushActive, setHistoryBrushActive, historyBrushRadius,
+    setHistoryBrushRadius, historyBrushHardness, setHistoryBrushHardness, historyBrushOpacity, setHistoryBrushOpacity,
+    historyBrushSourceIndex, setHistoryBrushSourceIndex, historyBrushSourceSrc, setHistoryBrushSourceSrc, historyBrushBusy,
+    setHistoryBrushBusy, historyBrushDragRef, historyBrushDragPreview, scheduleHistoryBrushDragPreview,
+    clearHistoryBrushDragPreview, historyBrushCursorRef, layerMaskPaintActive, setLayerMaskPaintActive, layerMaskPaintMode,
+    setLayerMaskPaintMode, layerMaskRadius, setLayerMaskRadius, layerMaskHardness, setLayerMaskHardness, layerMaskStrength,
+    setLayerMaskStrength, layerMaskBusy, setLayerMaskBusy, layerMaskDragRef, layerMaskDragPreview, scheduleLayerMaskDragPreview,
+    clearLayerMaskDragPreview, layerMaskCursorRef, filterMaskPaintActive, setFilterMaskPaintActive, filterMaskPaintMode,
+    setFilterMaskPaintMode, filterMaskRadius, setFilterMaskRadius, filterMaskHardness, setFilterMaskHardness, filterMaskStrength,
+    setFilterMaskStrength, filterMaskBusy, setFilterMaskBusy, filterMaskDragRef, filterMaskDragPreview,
+    scheduleFilterMaskDragPreview, clearFilterMaskDragPreview, filterMaskCursorRef, quickMaskActive, setQuickMaskActive,
+    quickMaskBrushMode, setQuickMaskBrushMode, quickMaskRadius, setQuickMaskRadius, quickMaskHardness, setQuickMaskHardness,
+    quickMaskOpacity, setQuickMaskOpacity, quickMaskTintColor, setQuickMaskTintColor, quickMaskTintOpacity,
+    setQuickMaskTintOpacity, quickMaskSessionRef, quickMaskDragRef, quickMaskDragPreview, scheduleQuickMaskDragPreview,
+    clearQuickMaskDragPreview, quickMaskTintCanvas, setQuickMaskTintCanvas,
   } = useStudioRetouchMaskTools({
     selectedId,
     pagesHistoryLength: pagesHistory.length,
@@ -10199,20 +9525,10 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
     });
   }, [activePage.id, canvasH, canvasW, viewTransformSuppressed]);
   useLayoutEffect(() => {
-    if (
-      studioProjectDocumentSessionScopeRef.current
-      === studioProjectDocumentSessionScopeKey
-    ) {
-      return;
-    }
-    studioProjectDocumentSessionScopeRef.current =
-      studioProjectDocumentSessionScopeKey;
+    if (studioProjectDocumentSessionScopeRef.current === studioProjectDocumentSessionScopeKey) return;
+    studioProjectDocumentSessionScopeRef.current = studioProjectDocumentSessionScopeKey;
     studioProjectDocumentSessionRef.current = null;
-  }, [
-    studioProjectDocumentSessionRef,
-    studioProjectDocumentSessionScopeKey,
-    studioProjectDocumentSessionScopeRef,
-  ]);
+  }, [studioProjectDocumentSessionRef, studioProjectDocumentSessionScopeKey, studioProjectDocumentSessionScopeRef]);
   const mutationScopeKey = JSON.stringify([studioAuthUserId, workId]);
   useLayoutEffect(() => {
     runStudioMutationScopeResetEffect({
@@ -10288,66 +9604,21 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
   // screen depends on them, yet subscribing at mount pulled their SQLite runtime into the startup
   // graph. Wait for the first sign the artist needs them.
   const [watermarkPreferenceWanted, setWatermarkPreferenceWanted] = useState(false);
-  const acquireWatermarkPreferenceRuntime = useCallback((): Promise<StudioWatermarkPreferenceRuntime> => {
-    setWatermarkPreferenceWanted(true);
-    if (watermarkPreferenceRuntimeRef.current) return Promise.resolve(watermarkPreferenceRuntimeRef.current);
-    if (watermarkPreferenceRuntimePromiseRef.current) return watermarkPreferenceRuntimePromiseRef.current;
-    const pending = loadStudioWatermarkPreferencesSqliteModule()
-      .then((module) => {
-        const runtime = module.createStudioWatermarkPreferenceRuntime({
-          initialSettings: watermarkPendingSettingsRef.current,
-        });
-        watermarkPreferenceRuntimeRef.current = runtime;
-        if (watermarkPreferenceDirtyRef.current) runtime.update(watermarkPendingSettingsRef.current);
-        return runtime;
-      })
-      .catch((cause: unknown) => {
-        watermarkPreferenceRuntimePromiseRef.current = null;
-        throw cause;
-      });
-    watermarkPreferenceRuntimePromiseRef.current = pending;
-    return pending;
-  }, []);
+  const acquireWatermarkPreferenceRuntime = useCallback((): Promise<StudioWatermarkPreferenceRuntime> =>
+    runAcquireStudioWatermarkPreferenceRuntime({
+      setWatermarkPreferenceWanted, watermarkPreferenceRuntimeRef,
+      watermarkPreferenceRuntimePromiseRef, watermarkPendingSettingsRef, watermarkPreferenceDirtyRef,
+    }), []);
   const watermark = watermarkPreferenceSnapshot.settings;
   useEffect(() => {
     if (exportMenuOpen) setWatermarkPreferenceWanted(true);
   }, [exportMenuOpen]);
-  useEffect(() => {
-    if (!watermarkPreferenceWanted) return;
-    let active = true;
-    let unsubscribe: () => void = () => undefined;
-    void acquireWatermarkPreferenceRuntime()
-      .then((runtime) => {
-        if (!active) return;
-        const publish = () => {
-          const snapshot = runtime.getSnapshot();
-          watermarkPendingSettingsRef.current = snapshot.settings;
-          if (snapshot.durable) watermarkPreferenceDirtyRef.current = false;
-          setWatermarkPreferenceSnapshot(snapshot);
-        };
-        unsubscribe = runtime.subscribe(publish);
-        publish();
-        void runtime.hydrate();
-      })
-      .catch((cause: unknown) => {
-        if (!active) return;
-        const ownershipBusy = isStudioLocalDatabaseOwnershipBusyError(cause);
-        const detail = cause instanceof Error ? cause.message : String(cause);
-        setWatermarkPreferenceSnapshot((current) => ({
-          ...current,
-          state: "memory-only",
-          durable: false,
-          message: ownershipBusy
-            ? STUDIO_WATERMARK_PREFERENCES_OWNERSHIP_BUSY_HINT
-            : translateNow("studio.hostStatus.watermarkLoadFailed", { detail }, "워터마크 설정 저장소를 불러오지 못했어요. 현재 탭에서만 유지돼요: {detail}"),
-          cause,
-        }));
-      });
-    return () => {
-      active = false;
-      unsubscribe();
-    };
-  }, [acquireWatermarkPreferenceRuntime, watermarkPreferenceWanted]);
+  useEffect(() => runStudioWatermarkSubscriptionEffect({
+    watermarkPreferenceWanted, acquireWatermarkPreferenceRuntime,
+    watermarkPendingSettingsRef, watermarkPreferenceDirtyRef, setWatermarkPreferenceSnapshot,
+    formatWatermarkLoadFailedMessage: (detail) =>
+      translateNow("studio.hostStatus.watermarkLoadFailed", { detail }, "워터마크 설정 저장소를 불러오지 못했어요. 현재 탭에서만 유지돼요: {detail}"),
+  }), [acquireWatermarkPreferenceRuntime, watermarkPreferenceWanted]);
   const ensureWatermarkLoaded = async () => {
     try {
       const runtime = await acquireWatermarkPreferenceRuntime();
@@ -10417,17 +9688,9 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
   // 채널 수명주기·레퍼런스 캡처 런타임은 useStudioCompanionRuntime 이 소유한다(B-04 추출).
   // 페이지는 콜백 계약으로 편집기 소유 읽기를 공급하고, 투영 입력·핸들러는 아래에서 ref 대입만 한다.
   const {
-    companionRuntimeRef,
-    companionWindowRef,
-    companionReferenceWindowRef,
-    companionPendingTextTimerRef,
-    companionUiRef,
-    companionReviewProjectionInputRef,
-    companionControlHandlerRef,
-    companionHistoryHandlerRef,
-    companionCommandHandlerRef,
-    ensureStudioToolsCompanionRuntime,
-    publishCompanionUiMirror,
+    companionRuntimeRef, companionWindowRef, companionReferenceWindowRef, companionPendingTextTimerRef, companionUiRef,
+    companionReviewProjectionInputRef, companionControlHandlerRef, companionHistoryHandlerRef, companionCommandHandlerRef,
+    ensureStudioToolsCompanionRuntime, publishCompanionUiMirror,
   } = useStudioCompanionRuntime({
     ui: { tool, drawMode, menu, uiDensityMode, canvasOnlyMode, title },
     isCaptureBlocked: () => Boolean(
@@ -10513,7 +9776,6 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
     return () => {
       companionCommandHandlerRef.current = () => undefined;
     };
-    // 훅 반환 ref 는 안정 객체 — deps 에 넣어도 재구독을 일으키지 않는다.
   }, [
     companionCommandHandlerRef,
     companionPendingTextTimerRef,
@@ -10567,7 +9829,6 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
       }
       if (menuRef.current?.contains(target)) return;
       if (target.closest("[data-studio-tool-popover]")) return;
-      // 메인 메뉴에서 항목을 고르는 클릭은 닫지 않는다(같은 pointerdown 경합 방지).
       if (target.closest("[data-studio-main-menu], [data-studio-app-menubar]")) return;
       setMenu(null);
     };
@@ -10642,19 +9903,11 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
           ? t("studio.hostReason.filterLayerLocked", "이미지와 상위 그룹의 잠금을 해제한 뒤 필터를 적용하세요.")
           : null);
   const studioFilterDialogMutationLocked = studioFilterDialogMutationLockReason !== null;
-  useEffect(() => {
-    if (!studioFilterSession) return;
-    if (studioFilterDialogImage?.type === "image") return;
-    studioFilterSessionIdRef.current += 1;
-    studioFilterPreparationRunIdRef.current += 1;
-    studioFilterPreparationAbortRef.current?.abort();
-    studioFilterPreparationAbortRef.current = null;
-    studioFilterApplyBusyRef.current = false;
-    setStudioFilterPreparationBusy(false);
-    setStudioFilterApplying(false);
-    setStudioFilterSession(null);
-    setStudioFilterPreview(null);
-  }, [studioFilterDialogImage, studioFilterSession]);
+  useEffect(() => runStudioFilterSessionCleanupEffect({
+    studioFilterSession, studioFilterDialogImage, studioFilterSessionIdRef, studioFilterPreparationRunIdRef,
+    studioFilterPreparationAbortRef, studioFilterApplyBusyRef, setStudioFilterPreparationBusy,
+    setStudioFilterApplying, setStudioFilterSession, setStudioFilterPreview,
+  }), [studioFilterDialogImage, studioFilterSession]);
   // Inspector surfaces historically call this the work-asset reason, but the same read-only
   // contract also protects canonical linked-3D line passes until a static edit copy is requested.
   const selectedWorkAssetDestructiveEditReason =
@@ -10685,11 +9938,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
   // 훅이 아니라 react-compiler 컴파일 경계 밖이며, 이 렌더의 값·ref·헬퍼를 그대로 주입해
   // 추출 전과 동일한 클로저를 만든다. `commit` 은 아래에서 늦게 선언되므로 thunk 로 넘긴다.
   const {
-    applyStudioLayerLift,
-    closeStudioLayerLift,
-    correctStudioLayerLift,
-    openStudioLayerLift,
-    runStudioLayerLiftAnalysis,
+    applyStudioLayerLift, closeStudioLayerLift, correctStudioLayerLift, openStudioLayerLift, runStudioLayerLiftAnalysis,
   } = createStudioLayerLiftSessionLazy({
     activeElementsRef,
     activeGroupsRef,
@@ -10723,15 +9972,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
   // 요소별로 재사용한다 — 레이어 내비게이터 행 memo가 "새 획 1개 추가" 커밋에서 기존 행을
   // 전부 다시 그리지 않게 하는 열쇠(입력이 같으면 같은 참조를 돌려준다).
   const layerNavigatorItemCacheRef = useRef(
-    new WeakMap<
-      El,
-      {
-        zIndex: number;
-        masterEditMode: boolean;
-        animTimeline: typeof animTimeline;
-        item: StudioLayerNavigatorItem;
-      }
-    >()
+    new WeakMap<El, { zIndex: number; masterEditMode: boolean; animTimeline: typeof animTimeline; item: StudioLayerNavigatorItem }>()
   );
   const layerNavigatorItems: StudioLayerNavigatorItem[] = useMemo(() => {
     const cache = layerNavigatorItemCacheRef.current;
@@ -10840,18 +10081,11 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
     });
   }
 
-  function executeLocalStudioCommentMutationPlan(
-    plan: StudioTeamCommentMutationPlan
-  ): boolean {
-    if (collaborationDocumentLocked) return false;
-    const next = applyLocalStudioCommentMutationPlan(
-      studioCommentViewDocumentRef.current,
-      plan,
-      studioCommentActor
-    );
-    if (!setStudioComments(next)) return false;
-    setStudioCommentSyncError(null);
-    return true;
+  function executeLocalStudioCommentMutationPlan(plan: StudioTeamCommentMutationPlan): boolean {
+    return runExecuteLocalStudioCommentMutationPlan({
+      plan, collaborationDocumentLocked, studioCommentViewDocumentRef, studioCommentActor,
+      applyLocalMutationPlan: applyLocalStudioCommentMutationPlan, setStudioComments, setStudioCommentSyncError,
+    });
   }
 
   async function executeStudioCommentMutationPlan(
@@ -10888,9 +10122,6 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
     });
     const accepted = await applyStudioCommentsPanelChange(nextDocument);
     if (!accepted) return false;
-    // A canceled request may settle after the user already armed a different point comment. The
-    // stable mutation id is also the UI generation fence: an old receipt must never close a new
-    // draft or clear its selected anchor.
     if (!studioCommentMutationReceiptOwnsDraft(
       pointCommentComposerRef.current?.commentId,
       composer.commentId
@@ -10908,18 +10139,14 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
   }
 
   function studioTeamCommentReadMarkingDeps(): StudioTeamCommentReadMarkingDeps {
-    return {
-      scopeRef: studioTeamCommentsScopeRef,
-      generationRef: studioTeamCommentsLoadGenerationRef,
-      unreadThreadIdsRef: studioTeamUnreadCommentIdsRef,
-      readFlights: studioTeamCommentReadFlightRef.current,
+    return buildStudioTeamCommentReadMarkingDeps({
+      scopeRef: studioTeamCommentsScopeRef, generationRef: studioTeamCommentsLoadGenerationRef,
+      unreadThreadIdsRef: studioTeamUnreadCommentIdsRef, readFlights: studioTeamCommentReadFlightRef.current,
       operationRegistry: studioTeamCommentOperationScopeRegistryRef.current,
-      activitySequence: studioTeamCommentActivitySequenceRef.current,
-      readSequence: studioTeamCommentReadSequenceRef.current,
+      activitySequence: studioTeamCommentActivitySequenceRef.current, readSequence: studioTeamCommentReadSequenceRef.current,
       currentOperationContext: currentStudioTeamCommentOperationContext,
-      setUnreadThreadIds: setStudioTeamUnreadCommentIds,
-      setSyncError: setStudioCommentSyncError,
-    };
+      setUnreadThreadIds: setStudioTeamUnreadCommentIds, setSyncError: setStudioCommentSyncError,
+    });
   }
   async function markStudioCommentThreadRead(threadId: string): Promise<boolean> {
     return markStudioTeamCommentThreadRead(studioTeamCommentReadMarkingDeps(), threadId);
@@ -11793,12 +11020,7 @@ const puppetWarpArmed =
   // 추출 전과 동일한 클로저를 만든다. 네 개의 세대·꼬리 ref 는 값이 아니라 ref 로 넘어가 하이드레이션
   // 펜싱(assetHydrationGenerationRef)과 변이 직렬화(assetMutationTailRef) 계약이 그대로 유지된다.
   const {
-    loadAssetsList,
-    saveStudioAssetMutation,
-    deleteStudioAssetMutation,
-    renameStudioAssetMutation,
-    onUploadAsset,
-    onDeleteAsset,
+    loadAssetsList, saveStudioAssetMutation, deleteStudioAssetMutation, renameStudioAssetMutation, onUploadAsset, onDeleteAsset,
   } = createStudioAssetLibraryMutations({
     assetHydrationGenerationRef,
     assetMemoryModeRef,
@@ -12647,9 +11869,6 @@ const puppetWarpArmed =
     if (activeSurfaceReviewLocked || tool !== "select") {
       tr.nodes([]);
     } else if (marqueeIds.length > 0) {
-      // 다중/그룹 Transformer를 각 child에 직접 붙이면 draw는 남고 좌표형 요소만 변형되며,
-      // child별 undo·CRDT commit까지 발생한다. 따라서 단일 객체 Transformer는 계속 비워 두고,
-      // 별도 group proxy가 전체 affine을 한 스냅샷으로 굽는 권위 경로만 사용한다.
       tr.nodes([]);
     } else {
       const selectedElement = selectedId ? lookup.get(selectedId) : undefined;
@@ -12676,72 +11895,21 @@ const puppetWarpArmed =
 
   // The commit engine owns synchronous history and canonical-surface handoff outside the compiler boundary.
   const {
-    commit,
-    commitCoalesced,
-    commitPages,
-    expandDeferredStrokeCommitHistory: expandDeferredStrokeCommitHistoryBase,
-    releaseCommittedInkSurfaceCounts,
-    scheduleCommittedInkRetainedRetry,
-    scheduleCommittedInkSurfaceHandoffRetry,
+    commit, commitCoalesced, commitPages, expandDeferredStrokeCommitHistory: expandDeferredStrokeCommitHistoryBase,
+    releaseCommittedInkSurfaceCounts, scheduleCommittedInkRetainedRetry, scheduleCommittedInkSurfaceHandoffRetry,
   } = createStudioDeferredStrokeCommitEngine({
-    activeGpuLiveSourceJournalMatchesPlan,
-    activePage,
-    advancedFillApplyingRef,
-    applyLiveStrokeBackendPresentationEffects,
-    armGpuPinnedRequestWatchdog,
-    bg3dDccSourceRef,
-    buildGpuLiveStrokePlan,
-    coalesceKeyRef,
-    collaborationAccessRef,
-    collaborationLockMessage,
-    committedInkRetainedRetryRef,
-    committedInkRetainedWarnedKeyRef,
-    committedInkSurfaceHandoffRafRef,
-    committedInkSurfaceHandoffsRef,
-    currentPageIdRef,
-    documentSaveInFlightRef,
-    draftPreviewStoreRef,
-    drawingPointerTransportRef,
-    drawingRef,
-    editorMountedRef,
-    elements,
-    flushPendingStrokeCommitsRef,
-    gpuLingerRafRef,
-    gpuLiveAcceptedRequestIdRef,
-    gpuLiveInkPinnedRef,
-    gpuLiveSourceJournalFirstStrokeIndexRef,
-    gpuLiveSourceJournalRef,
-    invalidateAdvancedFillWork,
-    liveDynamicBrushOverlayRendererRef,
-    liveInkOverlayRendererRef,
-    liveRetainedMediaOverlayRendererRef,
-    masterEditMode,
-    noteStudioHistoryRetention,
-    onHistoryBranch: invalidatePendingRetainedRedo,
-    pageEditLocked,
-    pages,
-    pagesHiRef,
-    pagesHistoryRef,
-    pendingGpuDrawAuthoritiesRef,
-    pendingGpuStrokesRef,
-    pendingStrokeCommitsRef,
-    onSelectedGpuLiveInkUnavailable,
-    prepareLiveStrokeGpuSubmission,
-    processCommittedInkSurfaceHandoffsRef,
-    publishStudioCrdtSceneTransition,
-    recordStudioHistoryJournalPages,
-    recordStudioHistoryTransition,
-    registerLiveStrokeGpuRequest,
-    setError,
-    setMaster,
-    setPagesHi,
-    setPagesHistory,
-    setSharedDocumentNotice,
-    studioCrdtDocumentRef,
-    studioCrdtSceneRuntimeRef,
-    studioRevisionProjectGenerationRef,
-    webGpuCanvasHandleRef,
-  });
+      activeGpuLiveSourceJournalMatchesPlan, activePage, advancedFillApplyingRef, applyLiveStrokeBackendPresentationEffects,
+      armGpuPinnedRequestWatchdog, bg3dDccSourceRef, buildGpuLiveStrokePlan, coalesceKeyRef, collaborationAccessRef, collaborationLockMessage,
+      committedInkRetainedRetryRef, committedInkRetainedWarnedKeyRef, committedInkSurfaceHandoffRafRef, committedInkSurfaceHandoffsRef,
+      currentPageIdRef, documentSaveInFlightRef, draftPreviewStoreRef, drawingPointerTransportRef, drawingRef, editorMountedRef, elements,
+      flushPendingStrokeCommitsRef, gpuLingerRafRef, gpuLiveAcceptedRequestIdRef, gpuLiveInkPinnedRef, gpuLiveSourceJournalFirstStrokeIndexRef,
+      gpuLiveSourceJournalRef, invalidateAdvancedFillWork, liveDynamicBrushOverlayRendererRef, liveInkOverlayRendererRef,
+      liveRetainedMediaOverlayRendererRef, masterEditMode, noteStudioHistoryRetention, onHistoryBranch: invalidatePendingRetainedRedo, pageEditLocked,
+      pages, pagesHiRef, pagesHistoryRef, pendingGpuDrawAuthoritiesRef, pendingGpuStrokesRef, pendingStrokeCommitsRef,
+      onSelectedGpuLiveInkUnavailable, prepareLiveStrokeGpuSubmission, processCommittedInkSurfaceHandoffsRef, publishStudioCrdtSceneTransition,
+      recordStudioHistoryJournalPages, recordStudioHistoryTransition, registerLiveStrokeGpuRequest, setError, setMaster, setPagesHi, setPagesHistory,
+      setSharedDocumentNotice, studioCrdtDocumentRef, studioCrdtSceneRuntimeRef, studioRevisionProjectGenerationRef, webGpuCanvasHandleRef,
+    });
   const drawingPractice = useStudioDrawingPracticeRuntime({
     traceRequested: tracePracticeRequested, activePage, currentPageId, assets, assetsLoaded, assetsLoading, masterEditMode, activePageMutationLocked, canvasWidth: canvasW, readCurrentPages: () => pagesHistoryRef.current[pagesHiRef.current] ?? pages,
     readCurrentPageId: () => currentPageIdRef.current, readAssets: () => assetsRef.current, replaceAssets: replaceStudioAssets, setAssetsLoaded, loadAssets: () => { void loadAssetsList(); }, markDocumentChanged: markStudioDocumentChanged, commitPages, setError,
@@ -13248,31 +12416,12 @@ const puppetWarpArmed =
   }
 
   const {
-    setPerspectiveRulerActive,
-    addVanishingPointHandler,
-    removeVanishingPointHandler,
-    moveVanishingPointById,
-    previewVanishingPointById,
-    setPerspectiveEyeLevelY,
-    previewPerspectiveEyeLevelY,
-    setPerspectiveLockHorizon,
-    alignPerspectiveToEyeLevel,
-    toggleIsometricGridActive,
-    setIsometricAngleDegClamped,
-    previewIsometricAngleDegClamped,
-    setIsometricCellSizeClamped,
-    previewIsometricCellSizeClamped,
-    previewIsometricOrigin,
-    commitIsometricOrigin,
-    cancelStudioDrawingAssistPreview,
-    resetIsometricOrigin,
-    addAdvancedRuler,
-    duplicateAdvancedRuler,
-    patchAdvancedRuler,
-    previewAdvancedRuler,
-    removeAdvancedRuler,
-    selectAdvancedRuler,
-    setActiveAdvancedRuler,
+    setPerspectiveRulerActive, addVanishingPointHandler, removeVanishingPointHandler, moveVanishingPointById,
+    previewVanishingPointById, setPerspectiveEyeLevelY, previewPerspectiveEyeLevelY, setPerspectiveLockHorizon,
+    alignPerspectiveToEyeLevel, toggleIsometricGridActive, setIsometricAngleDegClamped, previewIsometricAngleDegClamped,
+    setIsometricCellSizeClamped, previewIsometricCellSizeClamped, previewIsometricOrigin, commitIsometricOrigin,
+    cancelStudioDrawingAssistPreview, resetIsometricOrigin, addAdvancedRuler, duplicateAdvancedRuler, patchAdvancedRuler,
+    previewAdvancedRuler, removeAdvancedRuler, selectAdvancedRuler, setActiveAdvancedRuler,
   } = createStudioDrawingAssistHandlers({
     canvasH,
     commitStudioDrawingAssistDocument,
@@ -13284,8 +12433,7 @@ const puppetWarpArmed =
     const targetPageId = activePage.id;
     try {
       const {
-        createStudioIsometricPrimitiveElements,
-        planStudioIsometricPrimitive,
+        createStudioIsometricPrimitiveElements, planStudioIsometricPrimitive,
       } = await import("./workspace/isometric-solid");
       const plan = planStudioIsometricPrimitive({
         ...spec,
@@ -13459,51 +12607,15 @@ const puppetWarpArmed =
    * 수행한다. 취소·페이지 전환·원격 변경 뒤 도착한 결과는 문서 권위를 얻지 못한다.
    */
   const {
-    applyPaperVectorRefinement,
-    applyPathBooleanCombine,
-    applyPathBooleanCombineSync,
+    applyPaperVectorRefinement, applyPathBooleanCombine, applyPathBooleanCombineSync,
   } = createStudioPageVectorOps({
-    paperVectorRefinementUnavailableReason,
-    selected,
-    elementById,
-    nodeSmoothStrength,
-    pageEditLocked,
-    masterEditMode,
-    activePage,
-    animTimeline,
-    drawingRef,
-    drawingPointerTransportRef,
-    pendingStrokeCommitsRef,
-    flushPendingStrokeCommitsRef,
-    pathBooleanRunIdRef,
-    pathBooleanActiveRef,
-    pathBooleanAbortRef,
-    pathBooleanClientRef,
-    paperVectorRefinementRunIdRef,
-    paperVectorRefinementActiveRef,
-    paperVectorRefinementAbortRef,
-    paperVectorRefinementRequestSequenceRef,
-    paperVectorRefinementEngineEpochRef,
-    paperVectorRefinementClientRef,
-    currentPageIdRef,
-    masterEditModeRef,
-    activeElementsRef,
-    activeGroupsRef,
-    activeSurfaceReviewLockedRef,
-    selectedIdRef,
-    marqueeIdsRef,
-    activeGroupIdRef,
-    captureStudioMutationTicket,
-    canApplyStudioMutation,
-    currentCanvasSelectionIds,
-    commit,
-    applyGroupSelectionState,
-    setError,
-    setPaperVectorRefinementBusy,
-    setPathBooleanBusy,
-    setSelectedId,
-    setMarqueeIds,
-    announceDrawingShortcut,
+    paperVectorRefinementUnavailableReason, selected, elementById, nodeSmoothStrength, pageEditLocked, masterEditMode, activePage, animTimeline,
+    drawingRef, drawingPointerTransportRef, pendingStrokeCommitsRef, flushPendingStrokeCommitsRef, pathBooleanRunIdRef, pathBooleanActiveRef,
+    pathBooleanAbortRef, pathBooleanClientRef, paperVectorRefinementRunIdRef, paperVectorRefinementActiveRef, paperVectorRefinementAbortRef,
+    paperVectorRefinementRequestSequenceRef, paperVectorRefinementEngineEpochRef, paperVectorRefinementClientRef, currentPageIdRef,
+    masterEditModeRef, activeElementsRef, activeGroupsRef, activeSurfaceReviewLockedRef, selectedIdRef, marqueeIdsRef, activeGroupIdRef,
+    captureStudioMutationTicket, canApplyStudioMutation, currentCanvasSelectionIds, commit, applyGroupSelectionState, setError,
+    setPaperVectorRefinementBusy, setPathBooleanBusy, setSelectedId, setMarqueeIds, announceDrawingShortcut,
   });
 
   /**
@@ -13514,70 +12626,20 @@ const puppetWarpArmed =
    * 되돌려받지 않는다.)
    */
   const {
-    applyExtendedBlendMergeDown,
-    handleLayerNavigatorAction,
-    deleteLayerElements,
-    addLayerGroup,
-    groupSelectedElements,
-    completeSelectedGroupId,
-    ungroupSelectedElements,
-    enterCompleteSelectedGroup,
-    toggleSelectedElementsLocked,
-    reorderSelectedElements,
-    assignElementToGroup,
+    applyExtendedBlendMergeDown, handleLayerNavigatorAction, deleteLayerElements, addLayerGroup, groupSelectedElements,
+    completeSelectedGroupId, ungroupSelectedElements, enterCompleteSelectedGroup, toggleSelectedElementsLocked,
+    reorderSelectedElements, assignElementToGroup,
   } = createStudioLayerOperations({
-    elements,
-    groups,
-    elementById,
-    selected,
-    selectedId,
-    activePage,
-    animTimeline,
-    masterEditMode,
-    pageEditLocked,
-    activeSurfaceReviewLocked,
-    layerMergeBusy,
-    extendedBlendMode,
-    extendedBlendOpacity,
-    coalesceKeyRef,
-    activeGroupIdRef,
-    marqueeIdsRef,
-    currentCanvasSelectionIds,
-    beginLiveResourceEditAsync,
-    endLiveResourceEdit,
-    commit,
-    updateActivePage,
-    patchLayerItems,
-    moveLayer,
-    applyGroupSelectionState,
-    markStudioDocumentChanged,
-    setError,
-    setLayerMergeBusy,
-    setSelectedId,
-    setMarqueeIds,
-    setActiveGroupId,
-    announceDrawingShortcut,
+    elements, groups, elementById, selected, selectedId, activePage, animTimeline, masterEditMode, pageEditLocked, activeSurfaceReviewLocked,
+    layerMergeBusy, extendedBlendMode, extendedBlendOpacity, coalesceKeyRef, activeGroupIdRef, marqueeIdsRef, currentCanvasSelectionIds,
+    beginLiveResourceEditAsync, endLiveResourceEdit, commit, updateActivePage, patchLayerItems, moveLayer, applyGroupSelectionState,
+    markStudioDocumentChanged, setError, setLayerMergeBusy, setSelectedId, setMarqueeIds, setActiveGroupId, announceDrawingShortcut,
   });
   // ── 페이지 관련 명령 조작 (pure studio-pages로 위임 — 동일 동작 유지 + 고도화) ──────────────────────────────────────────────
   const {
-    addPage,
-    insertPageBefore,
-    insertPageAfter,
-    duplicatePage,
-    duplicatePageMirrored,
-    deletePage,
-    deletePagesBulk,
-    movePageUp,
-    movePageDown,
-    movePagesBulk,
-    clearPageFor,
-    applyGradeToAll,
-    applyBgToAll,
-    movePageToTop,
-    movePageToBottom,
-    reorderPage,
-    pageDnd,
-    commitInitializedPages,
+    addPage, insertPageBefore, insertPageAfter, duplicatePage, duplicatePageMirrored, deletePage, deletePagesBulk, movePageUp,
+    movePageDown, movePagesBulk, clearPageFor, applyGradeToAll, applyBgToAll, movePageToTop, movePageToBottom, reorderPage,
+    pageDnd, commitInitializedPages,
   } = useStudioPageManagement({
     pages,
     pagesHistoryRef,
@@ -13632,39 +12694,15 @@ const puppetWarpArmed =
     reportReadFailure: () => setError(t("studio.hostStatus.materialFileReadFailed", "소재 파일을 읽지 못했어요.")),
   });
   const applyBg3dRenderedImage = bindStudioBg3dRenderedImage({
-    setError, activeElementsRef, readCurrentPage: () => (pagesHistoryRef.current[pagesHiRef.current] ?? pages).find(page => page.id === activePage.id),
-    setStatusNotice,
-    elementById,
-    groups,
-    patchEl,
-    canvasH,
-    addEl,
-    isRealtimeTeamSession, scopedWriteRuntime, workId, canStoreLocalVrmCut: ownsSoleLocalDraft, cutDocumentKey: autosaveKey,
-    elements,
-    activePage,
-    bg3dDccSourceRef,
-    commit,
-    setSelectedId,
-    setTool,
-    announceDrawingShortcut,
-    masterEditMode,
-    pageEditLocked,
-    currentStudioDrawingAssistDocument,
-    bg3dDccShotMappingsRef,
-    bg3dMutationTicketRef,
-    canApplyStudioMutation,
-    currentPageIdRef,
-    authorizedWorkAssetScopeId,
-    studioAuthUserId,
-    studioCrdtDocumentRef,
-    studioCrdtSceneRuntimeRef,
-    studioCrdtOperationSyncReady,
-    collaborationDocumentLocked,
-    studioFilterMaskPublicationClockRef,
-    studioFilterMaskPublicationGenerationRef,
+    setError, activeElementsRef,
+    readCurrentPage: () => (pagesHistoryRef.current[pagesHiRef.current] ?? pages).find(page => page.id === activePage.id), setStatusNotice,
+    elementById, groups, patchEl, canvasH, addEl, isRealtimeTeamSession, scopedWriteRuntime, workId, canStoreLocalVrmCut: ownsSoleLocalDraft,
+    cutDocumentKey: autosaveKey, elements, activePage, bg3dDccSourceRef, commit, setSelectedId, setTool, announceDrawingShortcut, masterEditMode,
+    pageEditLocked, currentStudioDrawingAssistDocument, bg3dDccShotMappingsRef, bg3dMutationTicketRef, canApplyStudioMutation, currentPageIdRef,
+    authorizedWorkAssetScopeId, studioAuthUserId, studioCrdtDocumentRef, studioCrdtSceneRuntimeRef, studioCrdtOperationSyncReady,
+    collaborationDocumentLocked, studioFilterMaskPublicationClockRef, studioFilterMaskPublicationGenerationRef,
     queueStudioBg3dMagicFilterMaskPublication: (...args: Parameters<typeof queueStudioBg3dMagicFilterMaskPublication>) => queueStudioBg3dMagicFilterMaskPublication(...args),
-    collaborationAccessRef,
-    setDrawingAssistPreview,
+    collaborationAccessRef, setDrawingAssistPreview,
   });
   async function addBuiltinRasterAsset(asset: StudioRasterAsset) {
     if (builtinRasterBusyId) return false;
@@ -13815,40 +12853,12 @@ const puppetWarpArmed =
     });
   }
   const {
-    captureDeferredComipoAction,
-    canApplyDeferredComipoAction,
-    applyQuickComicInput,
-    applySceneSnapshot,
-    startFromExample,
+    captureDeferredComipoAction, canApplyDeferredComipoAction, applyQuickComicInput, applySceneSnapshot, startFromExample,
   } = useStudioQuickComic({
-    elements,
-    pages,
-    activePage,
-    activePageIndex,
-    collaborationDocumentLocked,
-    collaborationLockMessage,
-    pagesHistoryRef,
-    pagesHiRef,
-    comipoActionBusyRef,
-    captureStudioMutationTicket,
-    canApplyStudioMutation,
-    setCanvasH,
-    setBg,
-    setBgGrad,
-    setWebtoonTheme,
-    setCurrentTemplate,
-    setTool,
-    setMenu,
-    setSelectedId,
-    setMarqueeIds,
-    setQuickComicOpen,
-    setSceneSnapshotOpen,
-    dismissQuickStart,
-    commit,
-    commitPages,
-    undo,
-    announceDrawingShortcut,
-    setError,
+    elements, pages, activePage, activePageIndex, collaborationDocumentLocked, collaborationLockMessage, pagesHistoryRef, pagesHiRef,
+    comipoActionBusyRef, captureStudioMutationTicket, canApplyStudioMutation, setCanvasH, setBg, setBgGrad, setWebtoonTheme, setCurrentTemplate,
+    setTool, setMenu, setSelectedId, setMarqueeIds, setQuickComicOpen, setSceneSnapshotOpen, dismissQuickStart, commit, commitPages, undo,
+    announceDrawingShortcut, setError,
   });
   function removeSelected() {
     if (marqueeIds.length > 0) {
@@ -13883,75 +12893,22 @@ const puppetWarpArmed =
     });
   }
   function moveLayer(id: string, dir: "up" | "down") {
-    const next = reorderLayerItem(elements, id, dir === "up" ? "forward" : "backward");
-    if (next === elements) return;
-    commit(next);
+    runStudioMoveLayer({ elements, id, dir, commit });
   }
   const {
-    metaEditPageId,
-    setMetaEditPageId,
-    commitPageMeta,
-    commitShotTag,
-    copySelectedElements,
-    cutSelectedElements,
-    pasteStudioElementsFromClipboard,
-    duplicateSelected,
+    metaEditPageId, setMetaEditPageId, commitPageMeta, commitShotTag, copySelectedElements, cutSelectedElements,
+    pasteStudioElementsFromClipboard, duplicateSelected,
   } = useStudioPageClipboard({
-    activePage,
-    pages,
-    masterEditMode,
-    activeSurfaceReviewLocked,
-    activeSurfaceReviewLockedRef,
-    collaborationDocumentLocked,
-    collaborationLockMessage,
-    elements,
-    selectedId,
-    marqueeIds,
-    groups,
-    animTimeline,
-    canvasH,
-    editing,
-    timelapseCapturing,
-    studioAuthUserId,
-    workId,
-    currentPageIdRef,
-    masterEditModeRef,
-    captureStudioMutationTicket,
-    canApplyStudioMutation,
-    deleteLayerElements,
-    commit,
-    commitPages,
-    nextAssetInsertionPlacement,
-    addRenderedImage,
-    setMarqueeIds,
-    setSelectedId,
-    setTool,
-    announceDrawingShortcut,
-    setError,
+    activePage, pages, masterEditMode, activeSurfaceReviewLocked, activeSurfaceReviewLockedRef, collaborationDocumentLocked,
+    collaborationLockMessage, elements, selectedId, marqueeIds, groups, animTimeline, canvasH, editing, timelapseCapturing, studioAuthUserId,
+    workId, currentPageIdRef, masterEditModeRef, captureStudioMutationTicket, canApplyStudioMutation, deleteLayerElements, commit, commitPages,
+    nextAssetInsertionPlacement, addRenderedImage, setMarqueeIds, setSelectedId, setTool, announceDrawingShortcut, setError,
   });
   const {
-    nudgeSelected,
-    alignSelected,
-    flipSelected,
-    rotateSelectedQuarter,
-    shearSelected,
-    applyFigmaSelectionLayoutPatch,
-    reorder,
+    nudgeSelected, alignSelected, flipSelected, rotateSelectedQuarter, shearSelected, applyFigmaSelectionLayoutPatch, reorder,
   } = useStudioSelectionTransform({
-    elements,
-    selectedId,
-    selected,
-    marqueeIds,
-    groups,
-    activeGroupIdRef,
-    canvasH,
-    completeSelectedGroupId,
-    commit,
-    commitCoalesced,
-    patchEl,
-    reorderSelectedElements,
-    setError,
-    announceDrawingShortcut,
+    elements, selectedId, selected, marqueeIds, groups, activeGroupIdRef, canvasH, completeSelectedGroupId, commit, commitCoalesced, patchEl,
+    reorderSelectedElements, setError, announceDrawingShortcut,
   });
   // 마스터 편집 모드에서는 페이지 히스토리 이동을 잠근다 — 마스터 편집은 히스토리 미포함이라 화면과 어긋난다.
   /**
@@ -14253,19 +13210,9 @@ const puppetWarpArmed =
     routeStudioCompanionHistory({ action, blocked: masterEditMode, canUndo: collaborationDocumentLocked ? scopedHistory.canUndo() : canUndo, canRedo: collaborationDocumentLocked ? scopedHistory.canRedo() : canRedo, undo, redo });
   };
   const {
-    fitCanvasToViewport,
-    fitCanvasToWidth,
-    preserveStudioViewBeforeCapture,
-    resetView,
-    setActualPixelView,
-    toggleHorizontalCanvasView,
-    rotateCanvasView,
-    resetCanvasViewRotation,
-    toggleGrayscaleView,
-    saveCurrentStudioView,
-    restoreSavedStudioView,
-    togglePerspectiveGuideView,
-    zoomToSelection,
+    fitCanvasToViewport, fitCanvasToWidth, preserveStudioViewBeforeCapture, resetView, setActualPixelView,
+    toggleHorizontalCanvasView, rotateCanvasView, resetCanvasViewRotation, toggleGrayscaleView, saveCurrentStudioView,
+    restoreSavedStudioView, togglePerspectiveGuideView, zoomToSelection,
   } = useStudioPageViewControls({
     viewTransformSuppressed,
     viewTransformSuppressedRef,
@@ -14403,16 +13350,9 @@ const puppetWarpArmed =
   }
 
   function showAllLocallyHiddenLayers() {
-    // "모두 표시" clears solo view as well so the client is not stuck with a temporary solo mask.
-    if (layerSoloState.soloId !== null) {
-      setLayerSoloState(EMPTY_STUDIO_LAYER_SOLO_STATE);
-    }
-    setLocalHiddenElementIds((current) => current.size === 0 ? current : new Set());
-    announceDrawingShortcut(
-      layerSoloState.soloId !== null
-        ? "레이어 솔로 해제 · 나만 숨긴 레이어 모두 표시"
-        : "나만 숨긴 레이어 모두 표시"
-    );
+    runStudioShowAllLocallyHiddenLayers({
+      layerSoloState, setLayerSoloState, setLocalHiddenElementIds, announceDrawingShortcut,
+    });
   }
 
   // 키보드 단축키: Magma식 보기 키 + ⌘Z/⌘⇧Z 실행취소·다시실행 + 편집/그리기 키.
@@ -14426,194 +13366,36 @@ const puppetWarpArmed =
     let handler: ((e: KeyboardEvent) => void) | null = null;
     shortcutRef.current = (e: KeyboardEvent) => {
       handler ??= buildStudioShortcutHandler({
-        openSmartShapeEditor,
-        activateDrawToolWithProperties,
-        activatePixelSelectionToolFromInspector,
-        activatePrimaryCanvasTool,
-        activeCatalogBrush,
-        activeGroupIdRef,
-        activeSurfaceReviewLocked,
-        activeSurfaceReviewLockedRef,
-        addBubble,
-        addLayerGroup,
-        addText,
-        advancedFillActive,
-        advancedFillPreview,
-        announceDrawingShortcut: (announcement) => announceDrawingShortcut(resolveStudioShortcutAnnouncement(announcement)),
-        appSettingsRef,
-        applyBrushSlot,
-        applyGroupSelectionState,
-        applyPixelSelectionAdjust,
-        applyPixelSelectionHistoryCommand,
-        brush,
-        brushDynamics,
-        brushEnginePrograms,
-        brushOpacity,
-        brushSlotsState,
-        bubbleShapeArmed,
-        bubbleShapeDragRef,
-        bubbleShapeEditActive,
-        bubbleShapeSelectedPointIndex,
-        cancelAdvancedFillPreview,
-        cancelCanvasGroupDrag,
-        cancelCanvasSelectionResize: requestCanvasSelectionResizeCancel,
-        cancelLiquifyPointerSession,
-        cancelStudioPointCommentComposer,
-        cancelStudioRasterPreparation,
-        canvasOnlyMode,
-        clearFilterMaskDragPreview,
-        clearHealCloneDragPreview,
-        clearHistoryBrushDragPreview,
-        clearLayerMaskDragPreview,
-        clearPaintRetouchStrokePreview,
-        clearPolyLassoDraft,
-        closeViewToolWithFocus,
-        collaborationDocumentLocked, scopedDraftSaveAvailable: scopedDraftSaveState.available,
-        collaborationLockMessage,
-        color,
-        commentPinArmed,
-        commitPixelSelectionState,
-        commitProDrawPrefsMutation,
-        commitQuickMask,
-        commitStudioBrushSlotsMutation,
-        copySelectedElements,
-        cropRect,
-        cutSelectedElements,
-        deselectForEdit,
-        disarmAllPixelTools,
-        discardDrawingPointerSession,
-        dismissActiveMobileSheet,
-        dodgeBurnActive,
-        dodgeBurnDragRef,
-        drawingShortcutStateRef,
-        duplicateSelected,
-        editing,
-        elements,
-        enterCanvasOnlyMode,
-        enterCompleteSelectedGroup,
-        enterQuickMask,
-        exitQuickMask,
-        eyedropperActive,
-        filterMaskDragRef,
-        filterMaskPaintActive,
-        finishPolyLassoSession,
-        fitCanvasToWidth,
-        flipSelected,
-        groupResizeRef,
-        groupSelectedElements,
-        groups,
-        handleSave,
-        hasActiveDrawingPointerSession,
-        healCloneAbortRef,
-        healCloneDragRef,
-        healCloneTool,
-        historyBrushActive,
-        historyBrushDragRef,
-        invertSelectionForEdit,
-        lastLetteringInsertRef,
-        layerMaskDragRef,
-        layerMaskPaintActive,
-        liquifyActive,
-        marqueeIds,
-        marqueeIdsRef,
-        menu,
-        menuRef,
-        mobileSheet,
-        nodeEditTool,
-        nudgeSelected,
-        openPixelSelectionTransform,
-        openStudioQuickActionsAtCanvasPointer,
-        openSelectedLayerCrop,
-        openStudioFilter,
-        panelSplitActive,
-        pasteStudioElementsFromClipboard,
-        patchEl,
-        pixelBusy,
-        pixelSel,
-        pixelSelectionDocumentHistoryOwnsLatestEditRef,
-        pixelSelectionHistoryRef,
-        pixelTool,
-        pointCommentComposer,
-        polyLassoSessionRef,
-        puppetWarpActive,
-        quickMaskActive,
-        redo,
-        releaseBubbleShapePointerCapture,
-        removeSelected,
-        reorder,
-        resetView,
-        restoreSavedStudioView,
-        saveCurrentStudioView,
-        saving,
-        secondaryColor,
-        stabilizer,
-        selectAllForEdit,
-        selected,
-        selectedId,
-        selectedIdRef,
-        selectedImageMutationLocked,
-        setActualPixelView,
-        setBrushOpacity,
-        setBubbleShapeEditActive,
-        setBubbleShapeSelectedPointIndex,
-        setCanvasOnlyMode,
-        setColor,
-        setCropRect,
-        setDodgeBurnActive,
-        setEyedropperActive,
-        setFilterMaskPaintActive,
-        setHealCloneBusy,
-        setHealCloneTool,
-        setHistoryBrushActive,
-        setLayerMaskPaintActive,
-        setLiquifyActive,
-        setMarqueeIds,
-        setMenu,
-        setNodeEditTool,
-        setPanelSplitActive,
-        setPanelSplitHint,
-        setPixelTool,
-        setPuppetWarpActive,
-        setPuppetWarpPins,
-        setSecondaryColor,
-        setSelectedId,
-        setShortcutsOpen,
-        setSmudgeActive,
-        setStabilizer,
-        setStrokeWidth,
-        setStudioCommentPinsHidden,
-        setViewTool,
-        setWetMixActive,
-        setZoom,
-        zoomFromKeyboard,
-        shortcutsOpen,
-        smudgeActive,
-        smudgeDragRef,
-        startEditText,
-        stopStudioCommentPlacementSession,
-        strokeWidth,
-        timelapseCapturing,
-        toggleAdvancedFill,
-        toggleCanvasRulers,
-        toggleDodgeBurnTool,
-        toggleFullscreen,
-        toggleGrayscaleView,
-        toggleHorizontalCanvasView,
-        toggleLiquifyTool,
-        togglePerspectiveGuideView,
-        togglePixelMarquee,
-        toggleSmudgeTool,
-        toggleStudioCommentPinPlacement,
-        toggleStudioQuickAccessPalette,
-        toggleWetMixTool,
-        undo,
-        ungroupSelectedElements,
-        viewTool,
-        viewTransformSuppressed,
-        wetMixActive,
-        wetMixDragRef,
-        zoomToSelection,
-      });
+      openSmartShapeEditor, activateDrawToolWithProperties, activatePixelSelectionToolFromInspector, activatePrimaryCanvasTool, activeCatalogBrush,
+      activeGroupIdRef, activeSurfaceReviewLocked, activeSurfaceReviewLockedRef, addBubble, addLayerGroup, addText, advancedFillActive,
+      advancedFillPreview, announceDrawingShortcut: (announcement) => announceDrawingShortcut(resolveStudioShortcutAnnouncement(announcement)),
+      appSettingsRef, applyBrushSlot, applyGroupSelectionState, applyPixelSelectionAdjust, applyPixelSelectionHistoryCommand, brush, brushDynamics,
+      brushEnginePrograms, brushOpacity, brushSlotsState, bubbleShapeArmed, bubbleShapeDragRef, bubbleShapeEditActive, bubbleShapeSelectedPointIndex,
+      cancelAdvancedFillPreview, cancelCanvasGroupDrag, cancelCanvasSelectionResize: requestCanvasSelectionResizeCancel, cancelLiquifyPointerSession,
+      cancelStudioPointCommentComposer, cancelStudioRasterPreparation, canvasOnlyMode, clearFilterMaskDragPreview, clearHealCloneDragPreview,
+      clearHistoryBrushDragPreview, clearLayerMaskDragPreview, clearPaintRetouchStrokePreview, clearPolyLassoDraft, closeViewToolWithFocus,
+      collaborationDocumentLocked, scopedDraftSaveAvailable: scopedDraftSaveState.available, collaborationLockMessage, color, commentPinArmed,
+      commitPixelSelectionState, commitProDrawPrefsMutation, commitQuickMask, commitStudioBrushSlotsMutation, copySelectedElements, cropRect,
+      cutSelectedElements, deselectForEdit, disarmAllPixelTools, discardDrawingPointerSession, dismissActiveMobileSheet, dodgeBurnActive,
+      dodgeBurnDragRef, drawingShortcutStateRef, duplicateSelected, editing, elements, enterCanvasOnlyMode, enterCompleteSelectedGroup,
+      enterQuickMask, exitQuickMask, eyedropperActive, filterMaskDragRef, filterMaskPaintActive, finishPolyLassoSession, fitCanvasToWidth,
+      flipSelected, groupResizeRef, groupSelectedElements, groups, handleSave, hasActiveDrawingPointerSession, healCloneAbortRef, healCloneDragRef,
+      healCloneTool, historyBrushActive, historyBrushDragRef, invertSelectionForEdit, lastLetteringInsertRef, layerMaskDragRef, layerMaskPaintActive,
+      liquifyActive, marqueeIds, marqueeIdsRef, menu, menuRef, mobileSheet, nodeEditTool, nudgeSelected, openPixelSelectionTransform,
+      openStudioQuickActionsAtCanvasPointer, openSelectedLayerCrop, openStudioFilter, panelSplitActive, pasteStudioElementsFromClipboard, patchEl,
+      pixelBusy, pixelSel, pixelSelectionDocumentHistoryOwnsLatestEditRef, pixelSelectionHistoryRef, pixelTool, pointCommentComposer,
+      polyLassoSessionRef, puppetWarpActive, quickMaskActive, redo, releaseBubbleShapePointerCapture, removeSelected, reorder, resetView,
+      restoreSavedStudioView, saveCurrentStudioView, saving, secondaryColor, stabilizer, selectAllForEdit, selected, selectedId, selectedIdRef,
+      selectedImageMutationLocked, setActualPixelView, setBrushOpacity, setBubbleShapeEditActive, setBubbleShapeSelectedPointIndex, setCanvasOnlyMode,
+      setColor, setCropRect, setDodgeBurnActive, setEyedropperActive, setFilterMaskPaintActive, setHealCloneBusy, setHealCloneTool,
+      setHistoryBrushActive, setLayerMaskPaintActive, setLiquifyActive, setMarqueeIds, setMenu, setNodeEditTool, setPanelSplitActive,
+      setPanelSplitHint, setPixelTool, setPuppetWarpActive, setPuppetWarpPins, setSecondaryColor, setSelectedId, setShortcutsOpen, setSmudgeActive,
+      setStabilizer, setStrokeWidth, setStudioCommentPinsHidden, setViewTool, setWetMixActive, setZoom, zoomFromKeyboard, shortcutsOpen, smudgeActive,
+      smudgeDragRef, startEditText, stopStudioCommentPlacementSession, strokeWidth, timelapseCapturing, toggleAdvancedFill, toggleCanvasRulers,
+      toggleDodgeBurnTool, toggleFullscreen, toggleGrayscaleView, toggleHorizontalCanvasView, toggleLiquifyTool, togglePerspectiveGuideView,
+      togglePixelMarquee, toggleSmudgeTool, toggleStudioCommentPinPlacement, toggleStudioQuickAccessPalette, toggleWetMixTool, undo,
+      ungroupSelectedElements, viewTool, viewTransformSuppressed, wetMixActive, wetMixDragRef, zoomToSelection,
+    });
       handler(e);
     };
   });
@@ -14631,31 +13413,9 @@ const puppetWarpArmed =
     footprint?: { width: number; height: number; margin?: number },
     at?: { x: number; y: number }
   ): [number, number] {
-    const state = studioInsertState();
-    const selectedRect = state.selected
-      ? {
-          x: state.selected.x,
-          y: state.selected.y,
-          w: state.selected.width,
-          h: state.selected.height,
-        }
-      : null;
-    const [x, y] = at
-      ? [at.x, at.y]
-      : viewportSpawnCenter(
-      state.canvasW ?? canvasW,
-      state.canvasH,
-      selectedRect,
-      state.viewCenter
-    );
-    return footprint
-      ? clampCanvasPlacementCenter(
-          state.canvasW ?? canvasW,
-          state.canvasH,
-          { x, y },
-          footprint
-        )
-      : [x, y];
+    return computeStudioSpawnCenter({
+      elements, canvasW, canvasH, selected, viewCenter: currentCanvasInsertionTarget().center, footprint, at,
+    });
   }
   function addText(at?: { x: number; y: number }, editImmediately = false) {
     const [cx, cy] = spawnCenter({ width: 220, height: 48, margin: 8 }, at);
@@ -15015,13 +13775,12 @@ const puppetWarpArmed =
   }
 
   function onImportScenarioProductionPlan(handoff: StudioAiComicComposerHandoff) {
-    if (collaborationAccessRef.current.locked || scenarioBusy || scenarioRegeneratingIndex !== null) return;
-    const plan = planStudioScenarioProductionImport({ handoff, target: handoff.comicContext?.cover ? "new-page" : scenarioApplyTarget, elements, canvasH }); if (handoff.comicContext?.cover) setScenarioApplyTarget("new-page");
-    setScenarioStoryText(plan.storyText); setScenarioSceneCountHint(plan.sceneCountHint); if (plan.comicContext?.imageReferences) setScenarioImageReferenceDocument(plan.comicContext.imageReferences);
-    setScenarioError(null); setScenarioProgress(null); setScenarioStageLabel(null);
-    setScenarioResult({
-      items: plan.items, nextCanvasH: plan.nextCanvasH,
-      characterDescription: plan.characterDescription, textAiProvenance: plan.comicContext?.planningProvenance ?? null, comicContext: plan.comicContext,
+    runStudioImportScenarioProductionPlan({
+      handoff, collaborationLocked: collaborationAccessRef.current.locked,
+      scenarioBusy, scenarioRegeneratingIndex, scenarioApplyTarget, elements, canvasH,
+      setScenarioApplyTarget, setScenarioStoryText, setScenarioSceneCountHint,
+      setScenarioImageReferenceDocument, setScenarioError, setScenarioProgress,
+      setScenarioStageLabel, setScenarioResult,
     });
   }
 
@@ -15058,8 +13817,7 @@ const puppetWarpArmed =
   }
 
   const {
-    executeGenerateScenarioImages,
-    executeRegenerateScenarioImage,
+    executeGenerateScenarioImages, executeRegenerateScenarioImage,
   } = createStudioScenarioImageGenerationExecutors({
     collaborationAccessRef,
     scenarioAbortControllerRef,
@@ -15120,7 +13878,6 @@ const puppetWarpArmed =
       setScenarioError("이 페이지는 검토 잠금 상태예요. 새 페이지에 적용하거나 잠금을 해제해 주세요.");
       return false;
     }
-    // 적용 시점의 페이지 프레임 아래에 겹치지 않게 배치한다.
     const layoutForApply =
       scenarioApplyTarget === "current-page"
         ? relayoutScenarioDrafts(scenarioResult.items, "current-page")
@@ -15154,8 +13911,6 @@ const puppetWarpArmed =
     setTool("select");
     return true;
   }
-  // preview를 버리고 입력 단계로 돌아간다 — 캔버스는 건드리지 않는다. 스토리 텍스트는 남겨둔다
-  // (조금 고쳐서 다시 시도하기 쉽게 — 처음부터 다시 입력하게 강제하지 않는다).
   function onDiscardScenarioPreview() {
     setScenarioResult(null);
     setScenarioError(null);
@@ -15163,50 +13918,26 @@ const puppetWarpArmed =
     setScenarioRegeneratingIndex(null);
   }
 
-  // 장면 구성 제안 텍스트를 일반 텍스트 요소로 캔버스에 추가한다 — 요청 시점 컷(targetPageId)이
-  // 현재 컷과 다르면 원래 컷에 안전하게 추가해 B컷 오염을 막는다.
   function insertAiCompositionNote(text: string, targetPageId?: string) {
-    if (targetPageId && targetPageId !== activePage.id) {
-      const targetPage = pages.find((page) => page.id === targetPageId);
-      if (!targetPage) return;
-      const noteEl: El = {
-        id: uid(), type: "text", text,
-        x: Math.round(studioPageCanvasWidth(targetPage) / 2) - 130, y: Math.round(targetPage.canvasH / 2) - 70,
-        width: 260, fontSize: 16, fill: color, rotation: 0,
-      };
-      commitPages(
-        pages.map((page) =>
-          page.id === targetPageId ? { ...page, elements: [...page.elements, noteEl] } : page,
-        ),
-      );
-      return;
-    }
-    const [cx, cy] = spawnCenter({ width: 260, height: 140, margin: 8 });
-    addEl({ id: uid(), type: "text", text, x: cx - 130, y: cy - 70, width: 260, fontSize: 16, fill: color, rotation: 0 });
+    runStudioInsertAiCompositionNote({
+      text, targetPageId, activePageId: activePage.id, pages, color, commitPages, spawnCenter, addEl,
+    });
   }
 
   // 대사/나레이션 제안(BYOK) — 요청 시점의 컷·선택 말풍선과 원문을 고정해, 생성 중 또는 생성 뒤
   // 다른 컷으로 이동해도 적용 대상이 바뀌지 않도록 보호한다.
   async function executeSuggestDialogueLines(localOnly = false) {
-    const pageIndex = Math.max(0, pages.findIndex((page) => page.id === activePage.id));
-    const lockedTarget: StudioAiDialogueLockedTarget | null =
-      selected && (selected.type === "bubble" || selected.type === "text")
-        ? {
-            pageId: activePage.id,
-            elementId: selected.id,
-            pageLabel: activePage.name?.trim() || `${pageIndex + 1}컷`,
-            originalText: selected.text,
-          }
-        : null;
-    await runStudioExecuteSuggestDialogueLines({
-      collaborationLocked: collaborationAccessRef.current.locked, situationText: aiDialogueSuggestSituation,
-      busy: aiDialogueSuggestBusy, includeContext: aiDialogueSuggestIncludeContext, localOnly, pages, activePageId: activePage.id,
-      aiSettings, textAiTransport, abortRef: aiDialogueSuggestAbortRef,
-      captureMutationTicket: captureStudioMutationTicket, canApplyMutation: canApplyStudioMutation,
-      lockedTarget, setLockedTarget: setAiDialogueSuggestLockedTarget,
-      pendingProvider: pendingTextAiProviderContext,
-      beginTrackedOperation: beginTrackedStudioAiOperation, settleTextOperation: settleTrackedTextAiOperation,
-      setBusy: setAiDialogueSuggestBusy, setError: setAiDialogueSuggestError, setCandidates: setAiDialogueSuggestCandidates,
+    await runExecuteSuggestDialogueLines({
+      pages, activePage, selected, setLockedTarget: setAiDialogueSuggestLockedTarget,
+      rest: {
+        collaborationLocked: collaborationAccessRef.current.locked, situationText: aiDialogueSuggestSituation,
+        busy: aiDialogueSuggestBusy, includeContext: aiDialogueSuggestIncludeContext, localOnly,
+        aiSettings, textAiTransport, abortRef: aiDialogueSuggestAbortRef,
+        captureMutationTicket: captureStudioMutationTicket, canApplyMutation: canApplyStudioMutation,
+        pendingProvider: pendingTextAiProviderContext, beginTrackedOperation: beginTrackedStudioAiOperation,
+        settleTextOperation: settleTrackedTextAiOperation, setBusy: setAiDialogueSuggestBusy,
+        setError: setAiDialogueSuggestError, setCandidates: setAiDialogueSuggestCandidates,
+      },
     });
   }
   function cancelSuggestDialogueLines() {
@@ -15238,19 +13969,16 @@ const puppetWarpArmed =
   // 색상 팔레트 추천(BYOK) — studio-ai-client.suggestColorPalette 문서 참고. 결과가 색상 데이터라
   // 대사/나레이션 제안과 동일한 이유로 runWithAiNotice 게이트를 타지 않는다.
   async function executeSuggestColorPalette() {
-    const requestScope = captureStudioMutationTicket();
-    await runStudioExecuteSuggestColorPalette({
-      collaborationLocked: collaborationAccessRef.current.locked, moodText: aiPaletteSuggestMood,
-      busy: aiPaletteSuggestBusy, activePageId: activePage.id, aiSettings, textAiTransport, abortRef: aiPaletteSuggestAbortRef,
-      isRequestScopeCurrent: () => {
-        const current = captureStudioMutationTicket();
-        return editorMountedRef.current && current.authScopeKey === requestScope.authScopeKey
-          && current.workId === requestScope.workId && current.accessGeneration === requestScope.accessGeneration;
+    await runExecuteSuggestColorPalette({
+      captureMutationTicket: captureStudioMutationTicket, editorMountedRef,
+      rest: {
+        collaborationLocked: collaborationAccessRef.current.locked, moodText: aiPaletteSuggestMood,
+        busy: aiPaletteSuggestBusy, activePageId: activePage.id, aiSettings, textAiTransport,
+        abortRef: aiPaletteSuggestAbortRef, pendingProvider: pendingTextAiProviderContext,
+        beginTrackedOperation: beginTrackedStudioAiOperation, settleTextOperation: settleTrackedTextAiOperation,
+        setBusy: setAiPaletteSuggestBusy, setError: setAiPaletteSuggestError,
+        setSuggestion: setAiPaletteSuggestion, clearSavedMessage: () => setAiPaletteSuggestSavedMsg(null),
       },
-      pendingProvider: pendingTextAiProviderContext, beginTrackedOperation: beginTrackedStudioAiOperation,
-      settleTextOperation: settleTrackedTextAiOperation, setBusy: setAiPaletteSuggestBusy,
-      setError: setAiPaletteSuggestError, setSuggestion: setAiPaletteSuggestion,
-      clearSavedMessage: () => setAiPaletteSuggestSavedMsg(null),
     });
   }
   function onCancelSuggestColorPalette() { cancelStudioAiRequest(aiPaletteSuggestAbortRef, setAiPaletteSuggestBusy); }
@@ -15289,15 +14017,7 @@ const puppetWarpArmed =
   }
   // 선택한 사각형 프레임을 평행사변형(사선)으로 ↔ 사각형으로 토글.
   function toggleSelectedFrameDiagonal() {
-    if (!selected || selected.type !== "frame" || isEffectivelyLocked(selected, groups)) return;
-    if (selected.points) {
-      patchEl(selected.id, { points: undefined } as Partial<El>);
-    } else {
-      const skew = Math.round(selected.width * 0.14);
-      patchEl(selected.id, {
-        points: [skew, 0, selected.width, 0, selected.width - skew, selected.height, 0, selected.height],
-      } as Partial<El>);
-    }
+    runStudioToggleSelectedFrameDiagonal({ selected, groups, patchEl });
   }
   // 선택 이미지를 들어있는 패널(없으면 캔버스)에 꽉 채운다(cover) — 드롭 후 수동 리사이즈 제거.
   async function fitSelectedToFrame() {
@@ -15360,14 +14080,7 @@ const puppetWarpArmed =
   }
   const emeresUnderlayCount = elements.filter((e) => e.emeresSourceId != null).length;
   async function removeEmeresUnderlays() {
-    if (emeresUnderlayCount === 0) return;
-    const emeresRequest = studioRemoveEmeresUnderlaysRequest(emeresUnderlayCount);
-    if (!(await confirmStudioDestructiveAction(emeresRequest))) return;
-    settleStudioDestructiveCommit(
-      emeresRequest,
-      commit(elements.filter((e) => e.emeresSourceId == null)),
-      undo
-    );
+    await runStudioRemoveEmeresUnderlays({ emeresUnderlayCount, elements, commit, undo });
   }
   // 장면 구성과 생성 배경을 각각의 요소로 유지하고, 적용은 한 번의 문서 커밋으로 묶는다.
   async function addSceneTemplate(template: SceneTemplate) {
@@ -15516,7 +14229,6 @@ const puppetWarpArmed =
           return "rejected";
         }
       }
-
       try {
         const repositoryModule = await import("./workspace/saved-clip-sqlite-repository");
         clipsRepositoryRef.current ??= Promise.resolve(
@@ -15526,7 +14238,6 @@ const puppetWarpArmed =
         if (!editorMountedRef.current || generation !== clipMutationGenerationRef.current) {
           return "rejected";
         }
-        // Fence a clip-menu hydration that may have started while this queued write was in flight.
         clipHydrationGenerationRef.current += 1;
         replaceSavedClips(next);
         setClipStorageState("sqlite");
@@ -15600,38 +14311,13 @@ const puppetWarpArmed =
     });
   }
   async function deleteClip(id: string) {
-    await commitSavedClipMutation(
-      (repository) => repository.delete(id),
-      (current) => deleteSavedClipInMemory(current, id),
-    );
+    await runStudioDeleteClip({ id, commitSavedClipMutation, deleteInMemory: deleteSavedClipInMemory });
   }
   const {
-    regenerateTemplate,
-    applyTemplate,
-    applyPanelLayout,
-    applyCollage,
-    applyBgPreset,
-    applyStudioBackgroundFill,
+    regenerateTemplate, applyTemplate, applyPanelLayout, applyCollage, applyBgPreset, applyStudioBackgroundFill,
   } = useStudioTemplateLayout({
-    elements,
-    panelGutter,
-    canvasH,
-    dialogueScript,
-    uid,
-    setMenu,
-    setCanvasH,
-    setBg,
-    setBgGrad,
-    setCurrentTemplate,
-    commit,
-    undo,
-    setSelectedId,
-    setError,
-    announceDrawingShortcut,
-    comipoActionBusyRef,
-    captureDeferredComipoAction,
-    canApplyDeferredComipoAction,
-    markStudioDocumentChanged,
+    elements, panelGutter, canvasH, dialogueScript, uid, setMenu, setCanvasH, setBg, setBgGrad, setCurrentTemplate, commit, undo, setSelectedId,
+    setError, announceDrawingShortcut, comipoActionBusyRef, captureDeferredComipoAction, canApplyDeferredComipoAction, markStudioDocumentChanged,
   });
 
   function addCatalogElement(item: StudioSmartEditorAsset): boolean {
@@ -15674,13 +14360,9 @@ const puppetWarpArmed =
       setPoserVrmOpen(true);
       return;
     }
-    // Fresh insert path (not re-edit of an existing LT plate).
     setBg3dInitialDataUrl(undefined);
     setBg3dInitialScene(undefined);
     setBg3dInitialElementId(undefined);
-    // The routed-surface open edge records ownership before it navigates. Keeping that ordering
-    // is essential: a direct navigation here can make the bg3d route effect treat this seeded
-    // asset as a cold deep link and clear the one-shot template/primitive seed.
     setBg3dOpen(true);
   }
 
@@ -16295,28 +14977,16 @@ const puppetWarpArmed =
     });
   }
   function exitQuickMask() {
-    quickMaskSessionRef.current = null;
-    quickMaskDragRef.current = null;
-    clearQuickMaskDragPreview();
-    setQuickMaskTintCanvas(null);
-    setQuickMaskActive(false);
+    runStudioExitQuickMask({
+      quickMaskSessionRef, quickMaskDragRef, clearQuickMaskDragPreview, setQuickMaskTintCanvas, setQuickMaskActive,
+    });
   }
   /** "선택 영역으로 완료" — 마스크→네이티브 선택 치환(소프트 엣지는 페더로 보존) 후 종료. */
   function commitQuickMask() {
-    const session = quickMaskSessionRef.current;
-    if (session) {
-      const sel = maskToSelection(session.mask, session.maskW, session.maskH, {
-        featherScale: session.featherScale,
-      });
-      commitPixelSelectionState(sel, "other"); // null = 마스크 전부 지움 → 선택 해제
-    }
-    exitQuickMask();
+    runStudioCommitQuickMask({ quickMaskSessionRef, commitPixelSelectionState, exitQuickMask });
   }
   function invertQuickMask() {
-    const session = quickMaskSessionRef.current;
-    if (!session) return;
-    session.mask = invertMask(session.mask);
-    refreshQuickMaskTint();
+    runStudioInvertQuickMask({ quickMaskSessionRef, refreshQuickMaskTint });
   }
 
   // 혼색 브러시 스트로크 적용 — 닷지/번과 동일한 오프스크린 캔버스 골격(스트로크 1회 = undo 1스텝).
@@ -16588,10 +15258,7 @@ const puppetWarpArmed =
     setHealCloneBusy(true);
     try {
       const {
-        bakeHealCloneStrokeToCanvas,
-        encodeStudioRetouchCanvasPng,
-        loadStudioRetouchSourceImage,
-        studioRetouchSourceDimensions,
+        bakeHealCloneStrokeToCanvas, encodeStudioRetouchCanvasPng, loadStudioRetouchSourceImage, studioRetouchSourceDimensions,
       } = await loadStudioPixelEditBrushRuntime();
       const img = await loadStudioRetouchSourceImage(target.src, controller.signal);
       const { width: w, height: h } = studioRetouchSourceDimensions(img);
@@ -16678,39 +15345,26 @@ const puppetWarpArmed =
   }
 
   function clearAdvancedFillTapGesture() {
-    advancedFillTapGestureRef.current = null;
-    advancedFillColorDropRef.current = null;
-    advancedFillColorDropPreviewPendingRef.current = null;
-    advancedFillColorDropPreviewToleranceRef.current = null;
-    setAdvancedFillColorDropView(null);
-    advancedFillTapPayloadRef.current = null;
-    advancedFillTouchPanRef.current = null;
+    runStudioClearAdvancedFillTapGesture({
+      advancedFillTapGestureRef, advancedFillColorDropRef, advancedFillColorDropPreviewPendingRef,
+      advancedFillColorDropPreviewToleranceRef, setAdvancedFillColorDropView,
+      advancedFillTapPayloadRef, advancedFillTouchPanRef,
+    });
   }
 
   function resetDocumentPreviews() {
-    setScrollPreviewDocumentEpoch((epoch) => epoch + 1);
-    advancedFillRunIdRef.current += 1;
-    advancedFillAbortRef.current?.abort();
-    advancedFillAbortRef.current = null;
-    clearAdvancedFillTapGesture();
-    setAdvancedFillActive(false);
-    setAdvancedFillBusy(false);
-    setAdvancedFillPreview(null);
-    setAdvancedFillVirtualTarget(null);
-    advancedFillVirtualReferenceRef.current = null;
-    setAdvancedFillStatus(null);
+    runStudioResetDocumentPreviews({
+      setScrollPreviewDocumentEpoch, advancedFillRunIdRef, advancedFillAbortRef, clearAdvancedFillTapGesture,
+      setAdvancedFillActive, setAdvancedFillBusy, setAdvancedFillPreview, setAdvancedFillVirtualTarget,
+      advancedFillVirtualReferenceRef, setAdvancedFillStatus,
+    });
   }
 
   function invalidateAdvancedFillWork(message: string): boolean {
-    clearAdvancedFillTapGesture();
-    if (!advancedFillAbortRef.current && !advancedFillBusy && !advancedFillPreview) return false;
-    advancedFillRunIdRef.current += 1;
-    advancedFillAbortRef.current?.abort();
-    advancedFillAbortRef.current = null;
-    setAdvancedFillBusy(false);
-    setAdvancedFillPreview(null);
-    setAdvancedFillStatus(message);
-    return true;
+    return runStudioInvalidateAdvancedFillWork({
+      message, clearAdvancedFillTapGesture, advancedFillAbortRef, advancedFillBusy, advancedFillPreview,
+      advancedFillRunIdRef, setAdvancedFillBusy, setAdvancedFillPreview, setAdvancedFillStatus,
+    });
   }
 
   function currentAdvancedFillVectorInput() {
@@ -17601,112 +16255,29 @@ const puppetWarpArmed =
 type StudioFinishQueuedDrawingPointer = NonNullable<ReturnType<typeof bindStudioCuttoonStagePointers>["finishDrawingPointer"]>;
 
 const beginStudioDrawLiveSurfaces = bindStudioDrawLiveSurfaces({
-    STUDIO_POINTER_PREDICTION_ENABLED,
-    STUDIO_VISIBLE_LIVE_INK_PREFERENCE,
-    STUDIO_VISIBLE_LIVE_INK_SELECTION_ENABLED,
-    activePage,
-    announceDrawingShortcut,
-    appendStudioLivingInkAuthoritativeSuffix,
-    applyLiveStrokeBackendPresentationEffects,
-    armTransientPenInkSurfaces,
-    beginGpuLiveSourceJournal,
-    beginGpuPinnedReceiptEpoch,
-    beginLiveResourceEdit,
-    beginLiveStrokeBackendAudit,
-    buildGpuLiveStrokePlan,
-    canUseStudioPointerPredictionForSession,
-    cancelGpuPinnedRequestWatchdog,
-    cancelLiveStrokeBackendAudit,
-    checkpointPendingStroke,
-    collaborationAccessRef,
-    commitPendingStrokeBatchForAdmission,
-    currentPageId,
-    currentPageIdRef,
-    decideStudioLiveInkBackend,
-    beginStudioHokusaiLiveStroke,
-    beginStudioLivingInkStroke,
-    discardStudioHokusaiLiveStroke,
-    discardStudioLivingInkStroke,
-    draftPreviewStoreRef,
-    drawingGesturePreviewPublisherRef,
-    drawingInputSettingsRef,
-    drawingPointerTransportRef,
-    drawingRef,
-    effScale,
-    endLiveResourceEdit,
-    finishQueuedStudioDrawingPointer: (...args: Parameters<StudioFinishQueuedDrawingPointer>) => finishQueuedStudioDrawingPointerRef.current?.(...args),
-    flushDirectLiveDraft,
-    flushDirectLiveDraftNow,
-    flushPendingStrokeCommitsRef,
-    gpuLingerRafRef,
-    gpuLiveAcceptedRequestIdRef,
-    gpuLiveInkPinnedRef,
-    gpuLiveInkSessionDemotedRef,
-    gpuLiveOperationOrderKeyRef,
-    gpuLiveSourceJournalFirstStrokeIndexRef,
-    gpuLiveSourceJournalRef,
-    gpuLiveStrokePlannerRef,
-    hokusaiLiveFinalizingRef,
-    hokusaiLiveProviderRef,
-    inkMeshLivePreviewRuntimeRef,
-    isDirectLiveDraftEl,
-    isStudioPixelPencilRenderMode,
-    liveBrushPressureSamplesFor,
-    liveDraftDirectRef,
-    liveDraftLayerRef,
-    liveDraftPendingRef,
-    liveDraftRafRef,
-    liveDraftVisualRef,
-    liveDynamicBrushDraftDirectRef,
-    liveDynamicBrushOverlayRendererRef,
-    liveInkOverlayClearGenRef,
-    liveInkOverlayRendererRef,
-    liveInkStyleFor,
-    liveRetainedMediaDraftDirectRef,
-    liveRetainedMediaOverlayRendererRef,
-    liveStampDraftDirectRef,
-    liveStampOverlayRendererRef,
-    liveWetInkDraftDirectRef,
-    liveWetInkOverlayRendererRef,
-    livingInkAdmissionReadinessRef,
-    livingInkCoordinatorRef,
-    livingInkFinalizingRef,
-    livingInkMode,
-    livingInkOverlaySurfaceRef,
-    livingInkPhysicalModeEnabled,
-    livingInkStrokeRef,
-    livingInkWaterNoopStrokeIdsRef,
-    nextGpuLiveOperationOrderKey,
-    pendingGpuDrawAuthoritiesRef,
-    pendingGpuStrokesRef,
-    pendingStrokeAdmission,
-    pendingStrokeAdmissionRef,
-    pendingStrokeAdmissionScopeRef,
-    pendingStrokeCommitsRef,
-    postCorrection,
-    releaseDrawingPointerSession,
-    releasePendingStrokeCheckpoint,
-    resolveStudioStampBrushStyle,
-    resolveStudioStrokeSurfaceRoute,
-    salvageRejectedStroke,
-    scheduleLiveDrawPressure,
-    selectStudioLiveStrokeMedia,
-    setError,
-    setLiveDraftShapeKind,
-    setUnloadGuardArmed,
-    stageRef,
-    stopQuickShapeTracking,
-    strokeAdmissionCommitFlushRef,
-    studioCrdtDocumentRef,
-    studioLiveBrushPressure,
-    studioLiveInkFastOverlaySupportsStyle,
-    studioLivingInkSupportsElement,
-    studioPostCorrectionRunsDuringPointerContact,
-    studioStrokeSurfaceEpochRef,
-    studioStrokeSurfaceRouteRef,
-    webGpuBackendRef,
-    webGpuCanvasHandleRef,
-  });
+      STUDIO_POINTER_PREDICTION_ENABLED, STUDIO_VISIBLE_LIVE_INK_PREFERENCE, STUDIO_VISIBLE_LIVE_INK_SELECTION_ENABLED, activePage,
+      announceDrawingShortcut, appendStudioLivingInkAuthoritativeSuffix, applyLiveStrokeBackendPresentationEffects, armTransientPenInkSurfaces,
+      beginGpuLiveSourceJournal, beginGpuPinnedReceiptEpoch, beginLiveResourceEdit, beginLiveStrokeBackendAudit, buildGpuLiveStrokePlan,
+      canUseStudioPointerPredictionForSession, cancelGpuPinnedRequestWatchdog, cancelLiveStrokeBackendAudit, checkpointPendingStroke,
+      collaborationAccessRef, commitPendingStrokeBatchForAdmission, currentPageId, currentPageIdRef, decideStudioLiveInkBackend,
+      beginStudioHokusaiLiveStroke, beginStudioLivingInkStroke, discardStudioHokusaiLiveStroke, discardStudioLivingInkStroke, draftPreviewStoreRef,
+      drawingGesturePreviewPublisherRef, drawingInputSettingsRef, drawingPointerTransportRef, drawingRef, effScale, endLiveResourceEdit,
+      finishQueuedStudioDrawingPointer: (...args: Parameters<StudioFinishQueuedDrawingPointer>) => finishQueuedStudioDrawingPointerRef.current?.(...args),
+      flushDirectLiveDraft, flushDirectLiveDraftNow, flushPendingStrokeCommitsRef, gpuLingerRafRef, gpuLiveAcceptedRequestIdRef, gpuLiveInkPinnedRef,
+      gpuLiveInkSessionDemotedRef, gpuLiveOperationOrderKeyRef, gpuLiveSourceJournalFirstStrokeIndexRef, gpuLiveSourceJournalRef,
+      gpuLiveStrokePlannerRef, hokusaiLiveFinalizingRef, hokusaiLiveProviderRef, inkMeshLivePreviewRuntimeRef, isDirectLiveDraftEl,
+      isStudioPixelPencilRenderMode, liveBrushPressureSamplesFor, liveDraftDirectRef, liveDraftLayerRef, liveDraftPendingRef, liveDraftRafRef,
+      liveDraftVisualRef, liveDynamicBrushDraftDirectRef, liveDynamicBrushOverlayRendererRef, liveInkOverlayClearGenRef, liveInkOverlayRendererRef,
+      liveInkStyleFor, liveRetainedMediaDraftDirectRef, liveRetainedMediaOverlayRendererRef, liveStampDraftDirectRef, liveStampOverlayRendererRef,
+      liveWetInkDraftDirectRef, liveWetInkOverlayRendererRef, livingInkAdmissionReadinessRef, livingInkCoordinatorRef, livingInkFinalizingRef,
+      livingInkMode, livingInkOverlaySurfaceRef, livingInkPhysicalModeEnabled, livingInkStrokeRef, livingInkWaterNoopStrokeIdsRef,
+      nextGpuLiveOperationOrderKey, pendingGpuDrawAuthoritiesRef, pendingGpuStrokesRef, pendingStrokeAdmission, pendingStrokeAdmissionRef,
+      pendingStrokeAdmissionScopeRef, pendingStrokeCommitsRef, postCorrection, releaseDrawingPointerSession, releasePendingStrokeCheckpoint,
+      resolveStudioStampBrushStyle, resolveStudioStrokeSurfaceRoute, salvageRejectedStroke, scheduleLiveDrawPressure, selectStudioLiveStrokeMedia,
+      setError, setLiveDraftShapeKind, setUnloadGuardArmed, stageRef, stopQuickShapeTracking, strokeAdmissionCommitFlushRef, studioCrdtDocumentRef,
+      studioLiveBrushPressure, studioLiveInkFastOverlaySupportsStyle, studioLivingInkSupportsElement, studioPostCorrectionRunsDuringPointerContact,
+      studioStrokeSurfaceEpochRef, studioStrokeSurfaceRouteRef, webGpuBackendRef, webGpuCanvasHandleRef,
+    });
   // The extracted stage API is intentionally bridged through a ref so the live-surface adapter can
   // be bound before the stage pointer callbacks are initialized.
   const onStageDown = guardStudioInitialRecoveryPointer(
@@ -17715,25 +16286,10 @@ const beginStudioDrawLiveSurfaces = bindStudioDrawLiveSurfaces({
     (event: Parameters<typeof onReadyStageDown>[0]) => onReadyStageDown(event),
   );
   const {
-    onStageDown: onReadyStageDown,
-    onStageMove,
-    onStagePointerCancel,
-    onStageUp,
-    onStageDragMove,
-    onStageDragEnd,
-    finishDrawingPointer: stageFinishDrawingPointer,
-    hideStrokeGuide,
-    hideBrushCursor,
-    hideFilterMaskCursor,
-    hideHealCloneCursors,
-    hideHistoryBrushCursor,
-    hideLayerMaskCursor,
-    hideSmudgeCursor,
-    cancelCanvasGroupDrag,
-    queueStudioRasterDrawPromotion,
-    queueStudioBg3dMagicFilterMaskPublication,
-    studioPageElementsFromHistory,
-    replayPendingCatalogGesture,
+    onStageDown: onReadyStageDown, onStageMove, onStagePointerCancel, onStageUp, onStageDragMove, onStageDragEnd,
+    finishDrawingPointer: stageFinishDrawingPointer, hideStrokeGuide, hideBrushCursor, hideFilterMaskCursor, hideHealCloneCursors,
+    hideHistoryBrushCursor, hideLayerMaskCursor, hideSmudgeCursor, cancelCanvasGroupDrag, queueStudioRasterDrawPromotion,
+    queueStudioBg3dMagicFilterMaskPublication, studioPageElementsFromHistory, replayPendingCatalogGesture,
   } = bindStudioCuttoonStagePointers({
     capturePendingCatalogInput, scopedCanvasBoundaryRef, scopedDrawAllowed: () => canStartStudioScopedDrawing(collaborationAccessRef, scopedCanvasBoundaryRef, tool),
     activeCatalogBrush,
@@ -18186,9 +16742,6 @@ const beginStudioDrawLiveSurfaces = bindStudioDrawLiveSurfaces({
   async function startEditText(id: string) {
     const el = elementById.get(id);
     if (!el || (el.type !== "text" && el.type !== "bubble" && el.type !== "sticker")) return;
-    // Start the optional editor chunk before the collaboration lock round trip. Typical networked
-    // sessions therefore pay no post-lock module waterfall, while the initial Studio bundle stays
-    // focused on the canvas shell.
     preloadStudioTextEditOverlay();
     const mutationTicket = captureStudioMutationTicket();
     const targetPageId = activePage.id;
@@ -18249,13 +16802,7 @@ const beginStudioDrawLiveSurfaces = bindStudioDrawLiveSurfaces({
   }
 
   function localStudioProjectForSave() {
-    if (typeof window === "undefined" || !studioRoute.projectId || !studioRoute.documentId) {
-      return null;
-    }
-    const project = readStudioProjectLibrary(window.localStorage).projects.find(
-      (candidate) => candidate.id === studioRoute.projectId,
-    ) ?? null;
-    return project ? { project, documentId: studioRoute.documentId } : null;
+    return findLocalStudioProjectForSave({ projectId: studioRoute.projectId, documentId: studioRoute.documentId });
   }
 
   function openLocalStudioFormalSave(): boolean {
@@ -18280,11 +16827,11 @@ const beginStudioDrawLiveSurfaces = bindStudioDrawLiveSurfaces({
   }
 
   function openLocalStudioPersonalDrive(): void {
-    const context = localStudioProjectForSave();
-    if (!context) return;
-    persistPendingStrokeEmergencyAutosaveRef.current("route-change");
-    setFormalSaveOpen(false);
-    navigate(`/studio?view=storage&project=${encodeURIComponent(context.project.id)}`);
+    runOpenLocalStudioPersonalDrive({
+      projectId: studioRoute.projectId, documentId: studioRoute.documentId,
+      persistPendingStrokeEmergencyAutosave: (reason) => persistPendingStrokeEmergencyAutosaveRef.current(reason),
+      setFormalSaveOpen, navigate,
+    });
   }
 
   // 저장 파이프라인 본체는 studio-page-save-pipeline.ts 로 추출(2026-08, B-09). scoped-async
@@ -18744,8 +17291,7 @@ function clearSelectionForEdit() {
   }
   /** 픽셀 도구 버튼을 눌러볼 수 있는 상태인지(대상 자동 확보 가능 포함) — rail 비활성 판정용. */
   const {
-    pixelToolTargetAvailable,
-    rasterRetouchTargetAvailable,
+    pixelToolTargetAvailable, rasterRetouchTargetAvailable,
   } = resolveStudioPixelToolTargetAvailability({
     activeSurfaceReviewLocked, studioFilterPreparationBusy, selected,
     selectedImageMutationLocked, elements, groups, localHiddenElementIds,
@@ -18809,10 +17355,7 @@ function clearSelectionForEdit() {
   // 리터치 브러시(스머지·리퀴파이·닷지/번·혼색) 세션 토글 — studio-pixel-tool-sessions 로 추출.
   // busy 가드 → active 면 disarm 으로 종료 → 대상 확보 → disarm 후 무장 순서는 추출된 본문에 그대로 있다.
   const {
-    toggleSmudgeTool,
-    toggleLiquifyTool,
-    toggleDodgeBurnTool,
-    toggleWetMixTool,
+    toggleSmudgeTool, toggleLiquifyTool, toggleDodgeBurnTool, toggleWetMixTool,
   } = useStudioPixelToolSessions({
     smudgeBusy,
     smudgeActive,
@@ -19340,60 +17883,16 @@ function clearSelectionForEdit() {
   // 메뉴 항목 onSelect 클로저가 참조하는 에디터 핸들러의 안정 번들 — 그룹 배열 useMemo가
   // 렌더마다 무효화되지 않게 하고, 이벤트 시점엔 항상 최신 클로저를 호출한다.
   const studioMainMenuActions = useStudioStableHandlers({
-    createAdjustmentLayer,
-    openSmartShapeEditor,
-    activatePrimaryCanvasTool,
-    addPage,
-    addText,
-    announceDrawingShortcut,
-    clearSelectionForEdit,
-    copySelectedElements,
-    cutSelectedElements,
-    deselectForEdit,
-    disarmAllPixelTools,
-    duplicateSelected,
-    enterCanvasOnlyMode,
-    fitCanvasToWidth,
-    handleCopyToClipboard,
-    handleExportProject,
-    handleExportProjectArchive,
-    handleSave,
-    invertSelectionForEdit,
-    openBrushLibraryFromMenu,
-    openBrushPresetBrowserFromMenu,
-    openBrushStudioFromMenu,
-    openImagePastePicker,
-    openNaturalMediaBrushesFromMenu,
-    openPixelSelectionTransform,
-    openSelectedLayerAdjustments,
-    openSelectedLayerCrop,
-    openSelectedLayerMask,
-    openStudioFilter,
-    openFeatureTutorial,
-    pasteStudioElementsFromClipboard,
-    requestBrushPackImportFromMenu,
-    redo,
-    reorder,
-    removeSelected,
-    restoreSavedStudioView,
-    rotateCanvasView,
-    resetCanvasViewRotation,
-    saveCurrentStudioView,
-    sendCurrentPageToCompareReview,
-    selectAllForEdit,
-    setActualPixelView,
-    setColorBlindPreview,
-    setStudioUiDensity,
-    showAllLocallyHiddenLayers,
-    toggleAdvancedFill,
-    toggleCanvasRulers: studioCanvasRulerHandlers.toggleCanvasRulers,
-    toggleFullscreen,
-    toggleGrayscaleView,
-    toggleHorizontalCanvasView,
-    togglePerspectiveGuideView,
-    toggleSelectedClippingMask,
-    toggleStudioQuickAccessPalette,
-    undo,
+    createAdjustmentLayer, openSmartShapeEditor, activatePrimaryCanvasTool, addPage, addText, announceDrawingShortcut, clearSelectionForEdit,
+    copySelectedElements, cutSelectedElements, deselectForEdit, disarmAllPixelTools, duplicateSelected, enterCanvasOnlyMode, fitCanvasToWidth,
+    handleCopyToClipboard, handleExportProject, handleExportProjectArchive, handleSave, invertSelectionForEdit, openBrushLibraryFromMenu,
+    openBrushPresetBrowserFromMenu, openBrushStudioFromMenu, openImagePastePicker, openNaturalMediaBrushesFromMenu, openPixelSelectionTransform,
+    openSelectedLayerAdjustments, openSelectedLayerCrop, openSelectedLayerMask, openStudioFilter, openFeatureTutorial,
+    pasteStudioElementsFromClipboard, requestBrushPackImportFromMenu, redo, reorder, removeSelected, restoreSavedStudioView, rotateCanvasView,
+    resetCanvasViewRotation, saveCurrentStudioView, sendCurrentPageToCompareReview, selectAllForEdit, setActualPixelView, setColorBlindPreview,
+    setStudioUiDensity, showAllLocallyHiddenLayers, toggleAdvancedFill, toggleCanvasRulers: studioCanvasRulerHandlers.toggleCanvasRulers,
+    toggleFullscreen, toggleGrayscaleView, toggleHorizontalCanvasView, togglePerspectiveGuideView, toggleSelectedClippingMask,
+    toggleStudioQuickAccessPalette, undo,
   });
 
   // 메뉴 그룹 표시용 원시값 — elements/history/selection 객체 대신 불리언만 deps 로 삼아
@@ -19404,24 +17903,16 @@ function clearSelectionForEdit() {
   const menuHasPixelSelection = isSelectionUsable(pixelSel);
   const menuHasPixelEditing = Boolean(pixelTool || pixelSel);
   const {
-    undoDisabled: menuEditUndoDisabled,
-    redoDisabled: menuEditRedoDisabled,
-    cutDisabled: menuEditCutDisabled,
-    copyDisabled: menuEditCopyDisabled,
-    pasteDisabled: menuEditPasteDisabled,
-    selectAllDisabled: menuEditSelectAllDisabled,
-    deselectDisabled: menuEditDeselectDisabled,
-    invertSelectionDisabled: menuEditInvertDisabled,
-    clearSelectionDisabled: menuEditClearDisabled,
-    duplicateDisabled: menuEditDuplicateDisabled,
-    reorderDisabled: menuEditReorderDisabled,
-    cropLayerDisabled: menuEditCropDisabled,
+    undoDisabled: menuEditUndoDisabled, redoDisabled: menuEditRedoDisabled, cutDisabled: menuEditCutDisabled,
+    copyDisabled: menuEditCopyDisabled, pasteDisabled: menuEditPasteDisabled, selectAllDisabled: menuEditSelectAllDisabled,
+    deselectDisabled: menuEditDeselectDisabled, invertSelectionDisabled: menuEditInvertDisabled,
+    clearSelectionDisabled: menuEditClearDisabled, duplicateDisabled: menuEditDuplicateDisabled,
+    reorderDisabled: menuEditReorderDisabled, cropLayerDisabled: menuEditCropDisabled,
   } = resolveStudioEditAvailability({
     historyIndex: pagesHi, scopedHistoryAvailability: collaborationDocumentLocked ? { undo: scopedHistory.canUndo(), redo: scopedHistory.canRedo() } : undefined,
     historyLength: pagesHistory.length,
     pendingCommitAvailable: hasPendingOverlayCommit,
     pendingUndoneAvailable: hasUndonePendingOverlay,
-    // 사이드카 편집도 되돌릴 수 있는 작업이다 — 스냅샷 인덱스만 보면 메뉴가 동작하는 ⌘Z 를 막는다.
     sidecarUndoAvailable: studioHistorySidecarUndoAvailable,
     sidecarRedoAvailable: studioHistorySidecarRedoAvailable,
     documentEmpty: menuDocumentEmpty,
@@ -19431,21 +17922,17 @@ function clearSelectionForEdit() {
     hasPixelEditing: menuHasPixelEditing,
     pixelBusy,
     selectedImage: selected?.type === "image",
-    // Same direct-image or editable-page-composite gate as Crop on the left rail.
     rasterRetouchTargetAvailable,
     interactionLocked: timelapseCapturing,
     mutationLocked: activeSurfaceReviewLocked || timelapseCapturing,
     selectedContentMutationLocked: selectedContentMutationLocked || timelapseCapturing,
     masterEditMode,
   });
-  const menuSelectedAnimatedImage = selected?.type === "image" &&
-    (selected.isAnimatedGif || (selected.frames?.length ?? 0) > 1);
-  const studioDirectImageFilterTarget = selected?.type === "image" &&
-    !selectedImageMutationLocked &&
-    !menuSelectedAnimatedImage &&
-    !isEffectivelyHidden(selected, groups);
-  const studioFilterTargetLabel: StudioFilterTargetLabel = studioDirectImageFilterTarget ? "선택 이미지"
-    : studioSelectedFilterLayerId ? "선택 레이어" : "현재 페이지 합성본";
+  const {
+    menuSelectedAnimatedImage, studioDirectImageFilterTarget, studioFilterTargetLabel,
+  } = deriveStudioFilterTargetPresentation({
+    selected, selectedImageMutationLocked, groups, studioSelectedFilterLayerId,
+  });
   // 획이 멎은 뒤 실제 합성 계획으로 문서의 가용성을 확인한다.
   const studioFilterSharedPage = Boolean(sharedDocument);
   const [studioFilterDocumentPreflightReason, setStudioFilterDocumentPreflightReason] =
@@ -19788,14 +18275,7 @@ function clearSelectionForEdit() {
   }, [setMobileSheet]);
 
   function openStudioQuickActionsAtCanvasPointer(): void {
-    const stage = stageRef.current;
-    const pointer = stage?.getPointerPosition();
-    const rect = stage?.container().getBoundingClientRect();
-    openStudioQuickActionsAt(
-      pointer && rect
-        ? { x: rect.left + pointer.x, y: rect.top + pointer.y }
-        : { x: globalThis.innerWidth / 2, y: globalThis.innerHeight / 2 }
-    );
+    runStudioOpenQuickActionsAtCanvasPointer({ stage: stageRef.current, openAt: openStudioQuickActionsAt });
   }
 
   // 모바일 한 손 모드에서 엄지 메뉴 트리거 자체를 DOM 순서로 좌/우 끝에 옮긴다.
@@ -19828,63 +18308,31 @@ function clearSelectionForEdit() {
   ), [openStudioQuickActionsAt, quickActionsOpen, workspaceControlSide]);
 
   const rasterExportOrchestration = useStudioRasterExportOrchestration({
-    activePage, pages, masterElements: master.elements, getMasterElements: () => captureCommitRef.current.master.elements, getDocumentGeneration: () => studioRevisionProjectGenerationRef.current, getImageExportScopeKey: () => JSON.stringify([autosaveKey, currentPageIdRef.current, collaborationAccessRef.current.accessGeneration, studioProjectDocumentSessionScopeRef.current]), currentPageId,
-    masterEditMode,
-    exportTransparent,
-    exportFormat,
-    exportScale,
-    effectiveScale: effScale,
-    pageGrade,
-    title,
-    sourceWorkId: workId, exportRevision: loadedWork?.revision ?? sharedDocument?.revision ?? studioRevisionProjectGenerationRef.current,
-    ensureSharedDocumentAvailableForExport,
-    ensureWatermarkLoaded,
-    captureReadyStageForPage,
-    preserveStudioViewBeforeCapture,
-    setExportMenuOpen,
-    setSelectedId, selectedId,
-    setMasterEditMode,
-    setIsExporting,
-    setError,
-    setCurrentPageId,
+    activePage, pages, masterElements: master.elements, getMasterElements: () => captureCommitRef.current.master.elements,
+    getDocumentGeneration: () => studioRevisionProjectGenerationRef.current,
+    getImageExportScopeKey: () => JSON.stringify([autosaveKey, currentPageIdRef.current, collaborationAccessRef.current.accessGeneration, studioProjectDocumentSessionScopeRef.current]),
+    currentPageId, masterEditMode, exportTransparent, exportFormat, exportScale, effectiveScale: effScale, pageGrade, title, sourceWorkId: workId,
+    exportRevision: loadedWork?.revision ?? sharedDocument?.revision ?? studioRevisionProjectGenerationRef.current,
+    ensureSharedDocumentAvailableForExport, ensureWatermarkLoaded, captureReadyStageForPage, preserveStudioViewBeforeCapture, setExportMenuOpen,
+    setSelectedId, selectedId, setMasterEditMode, setIsExporting, setError, setCurrentPageId,
   });
   const {
-    handleDownload,
-    exportCurrentPageToRasterInterchange, exportCurrentPageImageAssets,
-    handleDownloadAll,
-    handleCapturePagesForPreset,
-    handleCapturePagesForIndices,
-    handleExportPresetSlices,
+    handleDownload, exportCurrentPageToRasterInterchange, exportCurrentPageImageAssets, handleDownloadAll,
+    handleCapturePagesForPreset, handleCapturePagesForIndices, handleExportPresetSlices,
   } = rasterExportOrchestration;
 
   // 게시 패키지 조립·검증·ZIP 다운로드는 export/studio-publish-package-export.ts 로 추출(B-04).
   // 가드(공동 문서·busy·캡처 완결성·목적지 재검증) 순서는 추출 모듈이 그대로 소유한다.
   async function executePublishPackageExport() {
-    const { executeStudioPublishPackageExport } = await import("./export/studio-publish-package-export");
-    await executeStudioPublishPackageExport({
-      title,
-      tagsText,
-      publishAiUsage,
-      publishAiDisclosure,
-      commentThreads: studioCommentViewDocument.threads,
-      pages,
-      currentPageId,
+    await runExecuteStudioPublishPackageExport({
+      title, tagsText, publishAiUsage, publishAiDisclosure,
+      commentThreads: studioCommentViewDocument.threads, pages, currentPageId,
       episodeTitle: writerRoom.stages["episode-outline"].title || title,
-      effectivePublishPackageSettings,
-      publishPackagePlan,
-      publishPackageExportBusy,
-      publishCompliance,
-      aiProvenance,
-      ensureSharedDocumentAvailableForExport,
-      ensureWatermarkLoaded,
-      handleCapturePagesForPreset,
-      currentPublishPackageCreditsText,
-      setPublishPackageExportStatus,
-      setPublishPackageExportProgress,
-      setPublishPackageExportBusy,
-      setPublishPackageOpen,
-      setPublishPreflightOpen,
-      setError,
+      effectivePublishPackageSettings, publishPackagePlan, publishPackageExportBusy,
+      publishCompliance, aiProvenance, ensureSharedDocumentAvailableForExport, ensureWatermarkLoaded,
+      handleCapturePagesForPreset, currentPublishPackageCreditsText,
+      setPublishPackageExportStatus, setPublishPackageExportProgress, setPublishPackageExportBusy,
+      setPublishPackageOpen, setPublishPreflightOpen, setError,
     });
   }
 
@@ -19996,29 +18444,17 @@ function clearSelectionForEdit() {
 
   // 사전검사 보고서·패키지 manifest 다운로드도 export/studio-publish-package-export.ts 소유(B-04).
   async function downloadPublishPreflightReport() {
-    const { downloadStudioPublishPreflightReport } = await import("./export/studio-publish-package-export");
-    await downloadStudioPublishPreflightReport({
-      title,
-      publishProfile,
-      pages,
-      publishAiUsage,
-      publishAiDisclosure,
-      publishPreflightProvenance,
-      commentThreads: studioCommentViewDocument.threads,
-      plannedReleaseItems: releaseSchedule.items.length,
-      importedAnalyticsRecords: publicationAnalytics.records.length,
-      publishPreflightResult,
-      publishComplianceResult,
-      ensureSharedDocumentAvailableForExport,
+    await runDownloadStudioPublishPreflightReport({
+      title, publishProfile, pages, publishAiUsage, publishAiDisclosure, publishPreflightProvenance,
+      commentThreads: studioCommentViewDocument.threads, plannedReleaseItems: releaseSchedule.items.length,
+      importedAnalyticsRecords: publicationAnalytics.records.length, publishPreflightResult,
+      publishComplianceResult, ensureSharedDocumentAvailableForExport,
     });
   }
 
   async function downloadPublishPackageManifest() {
-    const { downloadStudioPublishPackageManifest } = await import("./export/studio-publish-package-export");
-    await downloadStudioPublishPackageManifest({
-      title,
-      publishPackagePlan,
-      ensureSharedDocumentAvailableForExport,
+    await runDownloadStudioPublishPackageManifest({
+      title, publishPackagePlan, ensureSharedDocumentAvailableForExport,
     });
   }
 
@@ -20342,14 +18778,8 @@ function clearSelectionForEdit() {
   }
 
   const {
-    checkpointPanelOpen,
-    setCheckpointPanelOpen,
-    checkpoints,
-    checkpointError,
-    saveNamedCheckpoint,
-    createNamedCheckpoint,
-    restoreNamedCheckpoint,
-    removeNamedCheckpoint,
+    checkpointPanelOpen, setCheckpointPanelOpen, checkpoints, checkpointError, saveNamedCheckpoint, createNamedCheckpoint,
+    restoreNamedCheckpoint, removeNamedCheckpoint,
   } = useStudioCheckpoints({
     checkpointKey,
     pages,
@@ -20435,14 +18865,8 @@ function clearSelectionForEdit() {
   }
 
   const {
-    openAutoActions,
-    changeAutoActionScope,
-    changeAutoActionSelectedPages,
-    importAutoActionJson,
-    exportAutoActionJson,
-    planAutoAction,
-    executeAutoAction,
-    cancelAutoAction,
+    openAutoActions, changeAutoActionScope, changeAutoActionSelectedPages, importAutoActionJson, exportAutoActionJson,
+    planAutoAction, executeAutoAction, cancelAutoAction,
   } = createStudioAutoActionsController({
     autoActionSet,
     autoActionScope,
@@ -20469,62 +18893,25 @@ function clearSelectionForEdit() {
 
   // 스튜디오 프로젝트 내보내기 (.json). 새 파일은 버전·문서 식별자·revision을 명시한
   // canonical envelope이고, 불러오기는 과거 raw v1/v2 JSON도 계속 지원한다.
-  const filterMaskSurfaceArchiveDependencies = (
-    workId
-    && authorizedWorkAssetScopeId === workId
-    && studioCrdtDocument
-    && studioCrdtDocumentReady
-  )
-    ? {
-        document: studioCrdtDocument,
-        download: async (
-          reference: Parameters<
-            typeof import("./render/studio-raster-asset-client").downloadStudioRasterAsset
-          >[1],
-          signal?: AbortSignal,
-        ) => {
-          const { downloadStudioRasterAsset } = await import("./render/studio-raster-asset-client");
-          const downloaded = await downloadStudioRasterAsset(workId, reference, signal);
-          return downloaded.bytes;
-        },
-      }
-    : undefined;
+  const filterMaskSurfaceArchiveDependencies = buildStudioFilterMaskArchiveDependencies({
+    workId, authorizedWorkAssetScopeId, studioCrdtDocument, studioCrdtDocumentReady,
+  });
   const projectArchiveOrchestration = useStudioProjectArchiveOrchestration({
-    workId,
-    remixId,
-    currentPageId,
-    title,
-    isMobile,
-    projectArchiveBusy,
-    sharedDocumentRevision: sharedDocument?.revision ?? null,
-    projectDocumentSessionScopeKey: studioProjectDocumentSessionScopeKey,
-    revisionProjectGenerationRef: studioRevisionProjectGenerationRef,
-    projectDocumentSessionRef: studioProjectDocumentSessionRef,
-    ensureSharedDocumentAvailableForExport,
-    ensureProjectBackupAvailable,
+    workId, remixId, currentPageId, title, isMobile, projectArchiveBusy, sharedDocumentRevision: sharedDocument?.revision ?? null,
+    projectDocumentSessionScopeKey: studioProjectDocumentSessionScopeKey, revisionProjectGenerationRef: studioRevisionProjectGenerationRef,
+    projectDocumentSessionRef: studioProjectDocumentSessionRef, ensureSharedDocumentAvailableForExport, ensureProjectBackupAvailable,
     prepareDocumentForExport: async () => (await loadStudioCaptureReadinessRuntime()).flushStudioDocumentInkForExport({
       drawingRef, drawingPointerTransportRef, pendingStrokeCommitsRef,
       flushPendingStrokes: () => flushSync(() => flushPendingStrokeCommitsRef.current()),
     }),
-    currentStudioProjectSnapshot,
-    filterMaskSurfaceArchiveDependencies,
-    loadStudioReleaseScheduleRuntime,
-    normalizeStudioPublicationAnalyticsDeferred,
-    captureStudioMutationTicket,
-    canApplyStudioMutation,
-    applyStudioProjectSnapshot,
-    applyStudioProjectSnapshotWithPreparedDocuments,
-    requestStudioVrmProjectArchiveUseContext,
-    setProjectArchiveBusy,
-    setProjectArchiveStatus,
+    currentStudioProjectSnapshot, filterMaskSurfaceArchiveDependencies, loadStudioReleaseScheduleRuntime,
+    normalizeStudioPublicationAnalyticsDeferred, captureStudioMutationTicket, canApplyStudioMutation, applyStudioProjectSnapshot,
+    applyStudioProjectSnapshotWithPreparedDocuments, requestStudioVrmProjectArchiveUseContext, setProjectArchiveBusy, setProjectArchiveStatus,
     setError,
   });
 
   const {
-    cancelInterchangeImport,
-    handleImportInterchangeArchive,
-    handleImportPsd,
-    dismissPendingInterchangeImport,
+    cancelInterchangeImport, handleImportInterchangeArchive, handleImportPsd, dismissPendingInterchangeImport,
     applyPendingInterchangeImport,
   } = createLazyStudioInterchangeImportOrchestration({
     interchangeImportBusy,
@@ -20573,14 +18960,9 @@ function clearSelectionForEdit() {
   const webGpuViewportSurface = useMemo(
     () => canvasRotation === 0
       ? planStudioWebGpuViewportSurface({
-          documentWidth: canvasW,
-          documentHeight: canvasH,
-          documentScale: effScale,
-          scrollLeft: scrollPos.left,
-          scrollTop: scrollPos.top,
-          viewportWidth: scrollPos.width,
-          viewportHeight: scrollPos.height,
-          flipX: canvasFlipH,
+          documentWidth: canvasW, documentHeight: canvasH, documentScale: effScale,
+          scrollLeft: scrollPos.left, scrollTop: scrollPos.top, viewportWidth: scrollPos.width,
+          viewportHeight: scrollPos.height, flipX: canvasFlipH,
         })
       : null,
     [
@@ -20594,29 +18976,14 @@ function clearSelectionForEdit() {
       scrollPos.width,
     ]
   );
-  // With no live strokes fed to the compositor this can never authorize a visible GPU frame
-  // (the authority contract requires strokes.length > 0); keeping the real check exercises the
-  // authority state machine for the future committed-surface handoff without a dead-code fork.
-  const webGpuPreviewAuthorized = webGpuViewportSurface !== null
-    && isStudioWebGpuAuthorityCurrent(webGpuAuthority, {
-      strokes: webGpuPreviewStrokes,
-      committedElementIds: [],
-      draftElementId: null,
-      documentWidth: canvasW,
-      documentHeight: canvasH,
-      viewport: webGpuViewportSurface,
-    });
-  const studioRasterOverlayElements: readonly StudioRasterOverlaySourceElement[] = useMemo(() =>
-    projectStudioRasterOverlayElements({
-      enabled: STUDIO_AUTOMATIC_RASTER_PUBLICATION_ENABLED,
-      project: () => elements.map((element) => ({
-        ...element,
-        hidden: isEffectivelyHidden(element, groups),
-        panelClip: !masterEditMode && containingPanel(element, elements)
-          ? "clipped" as const
-          : "none" as const,
-      })),
-    }), [elements, groups, masterEditMode]);
+  const webGpuPreviewAuthorized = deriveStudioWebGpuPreviewAuthorized({
+    viewport: webGpuViewportSurface, authority: webGpuAuthority, strokes: webGpuPreviewStrokes,
+    canvasWidth: canvasW, canvasHeight: canvasH,
+  });
+  const studioRasterOverlayElements: readonly StudioRasterOverlaySourceElement[] = useMemo(
+    () => deriveStudioRasterOverlayElements({ elements, groups, masterEditMode }),
+    [elements, groups, masterEditMode],
+  );
   // The first product slice was idle/select-only; the M2 slice also admits the hand (pan) tool,
   // whose only chrome is a CSS cursor on the canvas host and whose live pan is fail-closed by the
   // synchronous scroll revocation above. Konva interaction planes such as brush cursors, rulers
@@ -20645,8 +19012,7 @@ function clearSelectionForEdit() {
     [isExporting, saving, timelapseCapturing, masterEditMode, selectedId, marqueeIds.length, editing, tool, canvasRotation, eyedropperActive, timelinePlaying, marqueeActive, userGuides.length, studioRasterHandoffArmedToolActive, pageGrade.vignette, elements, groups, localHiddenElementIds]
   );
   const {
-    visibleDocumentRect: studioRasterVisibleDocumentRect,
-    handoffBaseKey: studioRasterHandoffBaseKey,
+    visibleDocumentRect: studioRasterVisibleDocumentRect, handoffBaseKey: studioRasterHandoffBaseKey,
   } = resolveStudioRasterHandoffProjection({
     enabled: STUDIO_AUTOMATIC_RASTER_PUBLICATION_ENABLED,
     projectVisibleDocumentRect: () => studioRasterVisibleDocumentRectFromViewport({
@@ -20706,40 +19072,28 @@ function clearSelectionForEdit() {
       activeSurfaceReviewLocked, elements, groups, commit, setSelectedId,
       announceDrawingShortcut, setTimelinePlaying,
       forwarded: {
-        ...studioLayerCompHandlers, applyStudioAuthoringSource: studioAuthoringCommands.applySource,
-        activateCanvasTool: activatePrimaryCanvasTool, activatePixelSelectionToolFromInspector,
-        applyBuiltInBrushPreset, addAdvancedRuler, duplicateAdvancedRuler, addBubbleShapePointFromInspector, addFilterMask,
-        addLayerGroup, addLayerMask, createLayerMaskFromSelection, addVanishingPointHandler,
-        alignPerspectiveToEyeLevel, alignSelected, zoomToSelection, flipSelected, rotateSelectedQuarter, shearSelected,
-        applyFigmaSelectionLayoutPatch, announceDrawingShortcut, applyBgPreset,
-        onBrushEngineProgramsChange: setBrushEnginePrograms, applyContentAwareFill,
-        extractPixelSelectionToLayer, applyCropToSelectedImage, applyDynamicsPreset,
-        applyMagicResizePreset, applyPageGrade, applyPixelSelectionAdjust,
-        applyPixelSelectionContentTransform, applySelectionFrameScale, applyPuppetWarpToSelectedImage, applySavedBrush,
-        assignElementToGroup, changeInspectorLayout, clearHealCloneSource, clearPolyLassoDraft,
-        captureStudioMutationTicket, canApplyStudioMutation, commit, commitCoalesced, createEditableRasterCopyForInspector, deleteFilterMask,
-        deleteLayerMask, detachBubbleAnchor, disarmAllPixelTools, duplicateSelected,
-        ensureRecentColorsLoaded, ensureWebtoonGuidesLoaded, fitBubbleToText, fitSelectedToFrame,
-        handleLayerNavigatorAction, invertFilterMask, invertLayerMask, insertIsometricPrimitive,
-        insertIsometricSolid, patchAdvancedRuler, moveVanishingPointById, previewVanishingPointById,
-        setPerspectiveEyeLevelY, previewPerspectiveEyeLevelY, setPerspectiveLockHorizon,
-        previewIsometricOrigin, commitIsometricOrigin, onColorizeSelected, onCancelColorize, onMinimapClick,
-        onMinimapKeyDown, openFeatureTutorial, openImagePastePicker, openStudioLayerLift,
-        openStudioFilter, patchEl, patchElCoalesced, finishPatchElCoalescing,
-        requestInspectorColorSample, patchPageGrade, queueBrushDelete, regenerateTemplate,
-        rememberColor, clearRecentColors, rememberEffectRecent, removeSelected,
-        removeAdvancedRuler, removeBubbleShapePointFromInspector, removeVanishingPointHandler,
-        reorder, resetIsometricOrigin, resetPageGrade, selectLayersFromNavigator,
-        selectAdvancedRuler, setActiveAdvancedRuler, setBg, setBgGrad, setCanvasH,
-        setPaperGrainKind, setPaperGrainVisible, applyPaperTintBackground, setDescription,
-        setIsometricAngleDegClamped, setIsometricCellSizeClamped,
-        previewIsometricAngleDegClamped, previewIsometricCellSizeClamped, setPanelGutter,
-        setTagsText, setTitle, setWebtoonTheme, splitFrameSelected, startEditText,
-        toggleAdvancedFill, toggleLiquifyTool, toggleSmudgeTool, toggleDodgeBurnTool,
-        toggleWetMixTool, toggleBubbleAnchorPick, toggleEffectFavorite, toggleFilterMaskEnabled,
-        toggleIsometricGridActive, toggleLayerMaskEnabled, toggleLocalHidden, toggleLayerSolo,
-        updateAdvancedFillSettings,
-      },
+      ...studioLayerCompHandlers, applyStudioAuthoringSource: studioAuthoringCommands.applySource, activateCanvasTool: activatePrimaryCanvasTool,
+      activatePixelSelectionToolFromInspector, applyBuiltInBrushPreset, addAdvancedRuler, duplicateAdvancedRuler, addBubbleShapePointFromInspector,
+      addFilterMask, addLayerGroup, addLayerMask, createLayerMaskFromSelection, addVanishingPointHandler, alignPerspectiveToEyeLevel, alignSelected,
+      zoomToSelection, flipSelected, rotateSelectedQuarter, shearSelected, applyFigmaSelectionLayoutPatch, announceDrawingShortcut, applyBgPreset,
+      onBrushEngineProgramsChange: setBrushEnginePrograms, applyContentAwareFill, extractPixelSelectionToLayer, applyCropToSelectedImage,
+      applyDynamicsPreset, applyMagicResizePreset, applyPageGrade, applyPixelSelectionAdjust, applyPixelSelectionContentTransform,
+      applySelectionFrameScale, applyPuppetWarpToSelectedImage, applySavedBrush, assignElementToGroup, changeInspectorLayout, clearHealCloneSource,
+      clearPolyLassoDraft, captureStudioMutationTicket, canApplyStudioMutation, commit, commitCoalesced, createEditableRasterCopyForInspector,
+      deleteFilterMask, deleteLayerMask, detachBubbleAnchor, disarmAllPixelTools, duplicateSelected, ensureRecentColorsLoaded,
+      ensureWebtoonGuidesLoaded, fitBubbleToText, fitSelectedToFrame, handleLayerNavigatorAction, invertFilterMask, invertLayerMask,
+      insertIsometricPrimitive, insertIsometricSolid, patchAdvancedRuler, moveVanishingPointById, previewVanishingPointById, setPerspectiveEyeLevelY,
+      previewPerspectiveEyeLevelY, setPerspectiveLockHorizon, previewIsometricOrigin, commitIsometricOrigin, onColorizeSelected, onCancelColorize,
+      onMinimapClick, onMinimapKeyDown, openFeatureTutorial, openImagePastePicker, openStudioLayerLift, openStudioFilter, patchEl, patchElCoalesced,
+      finishPatchElCoalescing, requestInspectorColorSample, patchPageGrade, queueBrushDelete, regenerateTemplate, rememberColor, clearRecentColors,
+      rememberEffectRecent, removeSelected, removeAdvancedRuler, removeBubbleShapePointFromInspector, removeVanishingPointHandler, reorder,
+      resetIsometricOrigin, resetPageGrade, selectLayersFromNavigator, selectAdvancedRuler, setActiveAdvancedRuler, setBg, setBgGrad, setCanvasH,
+      setPaperGrainKind, setPaperGrainVisible, applyPaperTintBackground, setDescription, setIsometricAngleDegClamped, setIsometricCellSizeClamped,
+      previewIsometricAngleDegClamped, previewIsometricCellSizeClamped, setPanelGutter, setTagsText, setTitle, setWebtoonTheme, splitFrameSelected,
+      startEditText, toggleAdvancedFill, toggleLiquifyTool, toggleSmudgeTool, toggleDodgeBurnTool, toggleWetMixTool, toggleBubbleAnchorPick,
+      toggleEffectFavorite, toggleFilterMaskEnabled, toggleIsometricGridActive, toggleLayerMaskEnabled, toggleLocalHidden, toggleLayerSolo,
+      updateAdvancedFillSettings,
+    },
     }),
     addProceduralArtisticBrushRaster: (src, width, height, name, targetPageId, targetMasterEditMode) => {
       if (
@@ -20862,52 +19216,21 @@ function clearSelectionForEdit() {
   });
 
   const studioMenubarContentHandlers = useStudioStableHandlers<StudioMenubarContentHandlers>({
-    applyStudioWorkspaceLayout,
-    cancelInterchangeImport,
-    changeMobileImmersiveMode,
-    ensureWatermarkLoaded,
-    handleCopyToClipboard,
-    handleDownload,
-    handleDownloadAll,
-    handleExportProject,
-    handleExportProjectArchive,
-    handleImportProject,
-    handleImportProjectArchive,
-    handleImportInterchangeArchive,
-    handleImportPsd,
-    handleSave, setStudioUiDensity,
-    openPinnedReviewCapture: reviewCapture.open,
-    openAutoActions,
-    openOwnerFxPanel,
-    redo,
-    persistStudioWorkspaceState,
-    zoomToFit: fitCanvasToWidth,
-    setWatermark,
-    setUiAdvancedToolsExpanded,
-    toggleHistoryPanel: () => setHistoryPanelOpen((open) => !open),
-    undo,
-    exportCurrentPageToPsd,
-    exportCurrentPageToRasterInterchange, exportCurrentPageImageAssets,
-    exportCurrentPageToInkMl,
-    exportCurrentPageToWillV1,
-    exportCurrentPageToSvg,
-    exportCurrentPageToVectorPdf,
-    handleCapturePagesForPreset,
-    handleCapturePagesForIndices,
-    handleExportPresetSlices,
-    // 검수·미리보기 7종: 툴벨트가 전 뷰포트에서 display:none이라 프로젝트 시트가 정본 진입점이다.
-    toggleAnimationTimeline: () => setTimelineOpen((open) => !open),
-    openTimelapse: () => setTimelapseOpen(true),
-    openStoryboardGrid: () => setStoryboardGridOpen(true),
-    openScrollPreview: () => setScrollPreviewOpen(true),
-    openReaderPreview: () => setReaderPreviewOpen(true),
-    openContinuityCheck: () => setContinuityOpen(true),
+    applyStudioWorkspaceLayout, cancelInterchangeImport, changeMobileImmersiveMode, ensureWatermarkLoaded, handleCopyToClipboard, handleDownload,
+    handleDownloadAll, handleExportProject, handleExportProjectArchive, handleImportProject, handleImportProjectArchive,
+    handleImportInterchangeArchive, handleImportPsd, handleSave, setStudioUiDensity, openPinnedReviewCapture: reviewCapture.open, openAutoActions,
+    openOwnerFxPanel, redo, persistStudioWorkspaceState, zoomToFit: fitCanvasToWidth, setWatermark, setUiAdvancedToolsExpanded,
+    toggleHistoryPanel: () => setHistoryPanelOpen((open) => !open), undo, exportCurrentPageToPsd, exportCurrentPageToRasterInterchange,
+    exportCurrentPageImageAssets, exportCurrentPageToInkMl, exportCurrentPageToWillV1, exportCurrentPageToSvg, exportCurrentPageToVectorPdf,
+    handleCapturePagesForPreset, handleCapturePagesForIndices, handleExportPresetSlices,
+    toggleAnimationTimeline: () => setTimelineOpen((open) => !open), openTimelapse: () => setTimelapseOpen(true),
+    openStoryboardGrid: () => setStoryboardGridOpen(true), openScrollPreview: () => setScrollPreviewOpen(true),
+    openReaderPreview: () => setReaderPreviewOpen(true), openContinuityCheck: () => setContinuityOpen(true),
     toggleDocumentComments: () => {
       setTeamPanelOpen(false);
       setCommentsOpen((open) => !open);
     },
-    openPageReview: () => setPageReviewOpen(true),
-    togglePageSequence: () => setPageSequenceOpen((current) => !current),
+    openPageReview: () => setPageReviewOpen(true), togglePageSequence: () => setPageSequenceOpen((current) => !current),
   });
 
   const insertCharacterLtLayers = useStudioCharacterLtInsert(() => ({
@@ -20925,27 +19248,19 @@ function clearSelectionForEdit() {
     ...buildStudioLazyPanelStackRestHandlers({
       mannequinMutationTicketRef, canApplyStudioMutation, addRenderedImage,
       forwarded: {
-        addPage, applyStudioCommentsPanelChange, markAllStudioCommentThreadsRead,
-        markStudioCommentThreadRead, refreshStudioTeamComments, applyWriterRoomAiReview,
-        applyWriterRoomCanvasPlan, cancelAutoAction, cancelWriterRoomAi, changeAutoActionScope,
-        changeAutoActionSelectedPages, commitShotTag, createNamedCheckpoint, deletePage,
-        disarmAllPixelTools, downloadAiPublicSummary, downloadPublishPackageManifest,
-        downloadPublishPreflightReport, duplicatePage, executeAutoAction,
-        executePublishPackageExport, executeQuickAction, exportAutoActionJson,
-        handleTimelapseRecordingEnd, handleTimelapseRecordingStart, importAutoActionJson,
-        insertCharacterLtLayers, onApplyScenarioPreview, onCancelScenario,
-        onChangeScenarioScene, onDiscardScenarioPreview, onGenerateScenario,
-        onGenerateScenarioImages, onImportScenarioProductionPlan, onRegenerateScenarioImage,
-        onRemoveScenarioScene, onScenarioApplyTargetChange, patchPageReview, planAutoAction,
-        rememberColor, removeNamedCheckpoint, restoreNamedCheckpoint, selectStudioCommentAnchor,
-        setAiProvenance, setCharacterBible, setPublicationAnalytics, setReferenceBoard,
-        setPublishAiDisclosure, setPublishAiUsage, setPublishCompliance, setPublishPackageCredits,
-        setPublishProfile, setReleaseSchedule, setWriterRoom, startMacroRecord, stopMacroRecord,
-        removeMacroCommand, startDrawingPractice: drawingPractice.start,
-        updatePublishPackageSettings, captureTimelapseStep, currentStudioProjectSnapshot,
-        reloadServerRevisions, requestWriterRoomAiDraft, requestStudioDraftCollaborationShare,
-        restoreServerRevision,
-      },
+      addPage, applyStudioCommentsPanelChange, markAllStudioCommentThreadsRead, markStudioCommentThreadRead, refreshStudioTeamComments,
+      applyWriterRoomAiReview, applyWriterRoomCanvasPlan, cancelAutoAction, cancelWriterRoomAi, changeAutoActionScope, changeAutoActionSelectedPages,
+      commitShotTag, createNamedCheckpoint, deletePage, disarmAllPixelTools, downloadAiPublicSummary, downloadPublishPackageManifest,
+      downloadPublishPreflightReport, duplicatePage, executeAutoAction, executePublishPackageExport, executeQuickAction, exportAutoActionJson,
+      handleTimelapseRecordingEnd, handleTimelapseRecordingStart, importAutoActionJson, insertCharacterLtLayers, onApplyScenarioPreview,
+      onCancelScenario, onChangeScenarioScene, onDiscardScenarioPreview, onGenerateScenario, onGenerateScenarioImages, onImportScenarioProductionPlan,
+      onRegenerateScenarioImage, onRemoveScenarioScene, onScenarioApplyTargetChange, patchPageReview, planAutoAction, rememberColor,
+      removeNamedCheckpoint, restoreNamedCheckpoint, selectStudioCommentAnchor, setAiProvenance, setCharacterBible, setPublicationAnalytics,
+      setReferenceBoard, setPublishAiDisclosure, setPublishAiUsage, setPublishCompliance, setPublishPackageCredits, setPublishProfile,
+      setReleaseSchedule, setWriterRoom, startMacroRecord, stopMacroRecord, removeMacroCommand, startDrawingPractice: drawingPractice.start,
+      updatePublishPackageSettings, captureTimelapseStep, currentStudioProjectSnapshot, reloadServerRevisions, requestWriterRoomAiDraft,
+      requestStudioDraftCollaborationShare, restoreServerRevision,
+    },
     }),
     setCurrentPageId,
     useBg3dFrameAsAiMethodReference: async (
@@ -21471,1210 +19786,278 @@ function clearSelectionForEdit() {
     ...buildStudioCanvasViewportRestHandlers({
       appSettingsRef, persistAppSettings, reanchorStudioCommentPin,
       forwarded: {
-        acknowledgeAiNotice, alignSelected, zoomToSelection, flipSelected,
-        applyAdvancedFillPreview, applyBuiltInBrushPreset, applyDialogueReplacePlan,
-        importDialogueInterchange, applyTranslationDraft, cancelAdvancedFillPreview,
-        cancelAiNotice, cancelEditText, captureAnimFrame, captureTimelineKeyframe,
-        clearAdvancedFillTapGesture, clearAutosave, clearCanvasSelection, commitAppSettings,
-        commitCoalesced, commitEditText, commitPages,
-        commitDrawingPracticeView: drawingPractice.commitView, dismissQuickStart,
-        yieldQuickStart, downloadAutosaveBackup, duplicateSelected, enterCanvasOnlyMode,
-        executeGenerateTranslations, groupSelectedElements, ungroupSelectedElements,
-        toggleSelectedElementsLocked, reorderSelectedElements, mergeSelectedBubbles,
-        handleTutorialTry, openBrushCatalogFromHelp, hideBrushCursor, hideFilterMaskCursor,
-        hideHealCloneCursors, hideHistoryBrushCursor, hideLayerMaskCursor, hideSmudgeCursor,
-        jumpToHistoryIndex, moveVanishingPointById, previewVanishingPointById,
-        setPerspectiveEyeLevelY, previewPerspectiveEyeLevelY, previewIsometricOrigin,
-        commitIsometricOrigin, previewAdvancedRuler, patchAdvancedRuler,
-        cancelStudioDrawingAssistPreview, onStageDown, onStageDragEnd, onStageDragMove,
-        onStageMove, onStagePointerCancel, onStageUp,
-        onWrapDragLeave: handleStudioCanvasDragLeave, onWrapDragOver: handleStudioCanvasDragOver,
-        onWrapDrop, onWrapMouseDown, onWrapMouseMove, onWrapMouseUp, openFeatureTutorial,
-        openQuickComicWizard, openQuickStartMenu, patchDialogueText, patchElCoalesced,
-        patchTranslateDraft, removeSelected, restoreAutosave, resetView, rotateCanvasView,
-        selectDialogueElement, openStudioCommentThreadPopover, stopStudioCommentPlacementSession,
-        setMaster, setCurrentPageId, setRightPanelOpen: setRightPanelOpenWithOverride,
-        setStudioUiDensity, setActualPixelView, startFromExample, switchToDialogueLocale,
-        toggleAdvancedFill, toggleHorizontalCanvasView, updateActivePage, beginSharedGutterDrag,
-        previewSharedGutterDrag, commitSharedGutterDrag, beginVerticalGapDrag,
-        previewVerticalGapDrag, commitVerticalGapDrag, endLiveResourceEdit: endCanvasNodeInteraction,
-        nodeInteractionBegin, patchEl, startEditText: startCanvasEditText, snapBoundFunc,
-        designateHistoryBrushSource, setContextMenu, setError, setTool,
-        setStudioRasterHandoffCandidate,
-      },
+      acknowledgeAiNotice, alignSelected, zoomToSelection, flipSelected, applyAdvancedFillPreview, applyBuiltInBrushPreset, applyDialogueReplacePlan,
+      importDialogueInterchange, applyTranslationDraft, cancelAdvancedFillPreview, cancelAiNotice, cancelEditText, captureAnimFrame,
+      captureTimelineKeyframe, clearAdvancedFillTapGesture, clearAutosave, clearCanvasSelection, commitAppSettings, commitCoalesced, commitEditText,
+      commitPages, commitDrawingPracticeView: drawingPractice.commitView, dismissQuickStart, yieldQuickStart, downloadAutosaveBackup,
+      duplicateSelected, enterCanvasOnlyMode, executeGenerateTranslations, groupSelectedElements, ungroupSelectedElements,
+      toggleSelectedElementsLocked, reorderSelectedElements, mergeSelectedBubbles, handleTutorialTry, openBrushCatalogFromHelp, hideBrushCursor,
+      hideFilterMaskCursor, hideHealCloneCursors, hideHistoryBrushCursor, hideLayerMaskCursor, hideSmudgeCursor, jumpToHistoryIndex,
+      moveVanishingPointById, previewVanishingPointById, setPerspectiveEyeLevelY, previewPerspectiveEyeLevelY, previewIsometricOrigin,
+      commitIsometricOrigin, previewAdvancedRuler, patchAdvancedRuler, cancelStudioDrawingAssistPreview, onStageDown, onStageDragEnd, onStageDragMove,
+      onStageMove, onStagePointerCancel, onStageUp, onWrapDragLeave: handleStudioCanvasDragLeave, onWrapDragOver: handleStudioCanvasDragOver,
+      onWrapDrop, onWrapMouseDown, onWrapMouseMove, onWrapMouseUp, openFeatureTutorial, openQuickComicWizard, openQuickStartMenu, patchDialogueText,
+      patchElCoalesced, patchTranslateDraft, removeSelected, restoreAutosave, resetView, rotateCanvasView, selectDialogueElement,
+      openStudioCommentThreadPopover, stopStudioCommentPlacementSession, setMaster, setCurrentPageId,
+      setRightPanelOpen: setRightPanelOpenWithOverride, setStudioUiDensity, setActualPixelView, startFromExample, switchToDialogueLocale,
+      toggleAdvancedFill, toggleHorizontalCanvasView, updateActivePage, beginSharedGutterDrag, previewSharedGutterDrag, commitSharedGutterDrag,
+      beginVerticalGapDrag, previewVerticalGapDrag, commitVerticalGapDrag, endLiveResourceEdit: endCanvasNodeInteraction, nodeInteractionBegin,
+      patchEl, startEditText: startCanvasEditText, snapBoundFunc, designateHistoryBrushSource, setContextMenu, setError, setTool,
+      setStudioRasterHandoffCandidate,
+    },
     }),
   });
 
   const productionBibleAssetOptions = deriveStudioProductionBibleAssetOptions(productionBibleOpen, pages);
 
   // DCC 래퍼는 캔버스↔DCC 왕복에서 편집기 마운트를 유지한다.
+  const editorViewProps = buildStudioHostEditorViewProps({
+    passthrough: {
+      activatePrimaryCanvasTool, activeCatalogBrush, activeCommentAnchor, activeDialogueLocale, activeGroupId, activePage, activePageIndex,
+      activeSavedBrushId, activeServerAiProviderLabel, activeToolbarGroup, addBubble, addPage, addText, admittedBg3dOpen,
+      admittedCharacterShaperOpen, admittedMannequinPoserOpen, admittedPoserVrmOpen, advancedFillActive, advancedFillArmed, advancedFillBusy,
+      advancedFillPreview, advancedFillReferenceLayerCount, advancedFillSettings, advancedFillColorDropView, advancedFillStatus,
+      advancedFillUnsupportedReason, advancedFillVisibleRasterCount, advancedRulers, aiAssistTool, aiBgBusy, aiBgError, aiBgPrompt, aiBgSize,
+      aiCharacterBusy, aiCharacterError, aiCharacterPrompt, aiColorizeBusy, aiColorizeError, aiColorizePrompt, aiColorizeExtras, aiCompositionDraft,
+      aiDialogueSuggestBusy, aiDialogueSuggestCandidates, aiDialogueSuggestError, aiDialogueSuggestIncludeContext, aiDialogueSuggestLockedTarget,
+      aiDialogueSuggestSituation, aiNoticeOpen, aiPaletteSuggestBusy, aiPaletteSuggestError, aiPaletteSuggestMood, aiPaletteSuggestSavedMsg,
+      aiPaletteSuggestion, aiProvenance, aiProvenanceOpen, aiRecentPrompts, aiSettings, animTimeline, animaticTimelineOpen, animaticWorkspace,
+      animaticPersistenceBusy, animaticPersistenceError, hydrateAnimaticWorkspace, commitAnimaticWorkspace, handleCapturePagesForIndices,
+      announceDrawingShortcut, appSettings, appSettingsInitialTab, appSettingsOpen, appSettingsPersistenceState, applyExtendedBlendMergeDown,
+      applyPaperVectorRefinement, applyPathBooleanCombine, applyPathBooleanCombineSync, applyPendingInterchangeImport, applyPixelSelectionHistoryCommand,
+      applyQuickComicInput, applySceneSnapshot, applyStudioBrushCatalogSelection, applyStudioLayerLift, assetFavoriteOnly,
+      assetGenerating, assetPrompt, assetPromptName, assetPromptQuality, assetPromptSize, assetRightsAuditOpen, assetSearchQuery, assetSortOrder, assetTab,
+      authorizedWorkAssetScopeId, autoActionBusy, autoActionError, autoActionPlan, autoActionProgress,
+      autoActionScope, autoActionSelectedPageIds, autoActionSet, autoActionStatus, autoActionsOpen, autoColorCanvasSeedHit, autoColorCanvasSeedHits,
+      autoColorPlanImageSizeRef, autoColorScribbleCanvasArmed, autosaveRestoreBlockedReason, bg3dBatchRecoveryScope, bg3dDccShotMappingsRef,
+      bg3dDccSourceRef, bg3dInitialDataUrl, bg3dInitialElementId, bg3dInitialScene, bg3dOpen, characterShaperOpen, bg3dSeedPrimitiveKind,
+      bg3dMarketplaceModelId, bg3dSeedTemplateId, bg3dTargetBundleId, bgGrad, bgSceneGenreFilter, bgSceneSearchQuery, bgSceneSectionsFiltered, brush,
+      brushBaselineController, brushCatalogSession, brushCursorRef, brushDynamics, brushManagerSheetRef, brushOpacity, brushPackImportInputRef,
+      brushPackImporting, brushUndoButtonRef, brushUndoToastRef, bubbleAnchorPickActive, bubbleShapeActiveHandleIndex, bubbleShapeArmed, bubbleShapeDraft,
+      bubbleShapeEditActive, bubbleShapeHandles, bubbleShapeSelectedPointIndex, builtinRasterBusyId, canApplyStudioMutation,
+      cancelStudioPointCommentComposer, canvasGuides, applyStudioArtboardSize, canvasInteractionBlocked,
+      canvasSelectionResizeCancelSignal, captureStudioMutationTicket, changeStudioCommentThreadReplyDraft,
+      changeStudioCommentThreadResolution, changeStudioQuickAccessState, changeStudioSymmetryType, characterBible, characterBibleOpen, checkpointError,
+      checkpointPanelOpen, checkpoints, clearStudioObjectInsertSeeds, clips, closeStudioCommentThreadPopover, closeStudioFilterDialog,
+      closeStudioLayerLift, closeViewToolWithFocus, collaborationDocumentUnavailable, collaborationOperationSyncPending,
+      collaborationReadOnly, joinedStudioLiveJam, collaborationRoleLabel, color, colorBlindPreview, colorRangeFuzziness, colorRangePickActive,
+      colorRangePreviewEnabled, colorRangeSamples, colorVisionSheetRef, colorWheelCenter, colorWheelOpen, commentPinArmed, commentPlacementActive,
+      commentsOpen, commit, commitPixelSelectionState, commitQuickMask, commitSavedBrushProjection, completeSelectedGroupId, composeWorkAssetPreviewPage,
+      configuredServerAiProviders, contextMenu, contextMenuBg3dEditSource, contextMenuEl, continuityIssues, continuityOpen, continuityScenes,
+      correctStudioLayerLift, cropArmed, cropAspect, cropBusy, cropRect, currentBrushSnapshot, currentCanvasSelectionCount, currentPageId,
+      currentPageIdRef, currentPublishPackageCreditsText, currentStudioFilterPageRasterContext, currentStudioWorkspaceDeviceKind,
+      appliedWorkspaceDeviceKind: workspaceDeviceKind, currentTemplate, currentWorkspaceOwnerScope, description, dialogueBatchOpen, dialogueScript,
+      dialogueTranslateOpen, dismissActiveMobileSheet, dismissPendingInterchangeImport, displayLinkedTitleId, document, dodgeBurnActive, dodgeBurnArmed,
+      dodgeBurnBusy, dodgeBurnExposure, dodgeBurnHardness, dodgeBurnMode, dodgeBurnRadius, dodgeBurnRange, dodgeBurnSponge, draftPreviewDynamicLayerRef,
+      draftPreviewNormalLayerRef, draftPreviewStore, drawMode, drawShape, drawSheetRef, drawingPaletteCancelEpoch, drawingPaletteLayout, drawingRef,
+      drawingPerspectiveGuide, drawingPerspectiveGuideSegments, drawingPerspectiveGuideVanishingPoints,
+      onDrawingPerspectiveGuideChange: setDrawingPerspectiveGuide, duplicateSelected, editMenuImageInputRef, editing, effectFavoriteState,
+      effectivePublishPackageSettings, effectiveWorkId, elementById, emeresCategoryFilter, emeresFlatCatalog, emeresSearchQuery, emeresSectionsFiltered,
+      emeresSimilarAnchor, emeresSimilarSiblings, emeresTab, emeresUnderlayCount, enterQuickMask, eraseToIntersection, error,
+      executeStudioQuickAccessCommand, exitQuickMask, expectsSharedDocument, exportFormat, exportMenuOpen, exportPresetId, exportScale, exportTransparent,
+      extendedBlendMode, extendedBlendOpacity, eyedropperActive, filterClipboard, filterMaskBusy, filterMaskCursorRef, filterMaskDragPreview,
+      filterMaskHardness, filterMaskPaintActive, filterMaskPaintArmed, filterMaskPaintMode, filterMaskRadius, filterMaskStrength, followingStudioSessionId,
+      frameAnimEl, frameAnimOpen, frameAnimTargetId, fxComicFiltered, fxCreatureFiltered, fxEmojisFiltered, fxLinePresetsFiltered, fxOverlaysFiltered,
+      fxPanelLoading, fxPanelOpen, fxPickerHasResults, fxPickerSection, fxPropFiltered, fxQuery, fxRasterFiltered, fxSearchQuery, fxSectionVisible,
+      fxSfxFiltered, gpuCanvasShadowVisibleRef, gpuLiveInkPinnedRef, guides, handleBrushPackImportFromMenu, handleImportInterchangeArchive,
+      handleImportProject, handleImportProjectArchive, handleImportPsd, handleStudioCrdtAuthoritativeSaveBarrierChange, handleStudioCrdtDocumentChange,
+      handleStudioLiveEditSafetyChange, handleStudioLiveRoomChange, hardCanvasInteractionBlock, hasAutosave, healCloneAligned, healCloneArmed,
+      healCloneBusy, healCloneCursorRef, healCloneDragPreview, healCloneHardness, healCloneOpacity, healCloneRadius, healCloneSourceAnchor,
+      healCloneSourceCursorRef, healCloneTool, history, historyBrushActive, historyBrushArmed, historyBrushBusy, historyBrushCursorRef,
+      historyBrushDragPreview, historyBrushHardness, historyBrushOpacity, historyBrushRadius, historyBrushSourceIndex, historyBrushSourceSrc,
+      historyPanelOpen, hybridDccOpen, hybridDccPersistenceStatus, hybridDccReturnFocusRef, hybridDccRouteAccess, hybridDccRouteRequested,
+      hybridDccWorkspaceDocumentId, hybridDccWorkspaceScope, insertStudioStickyNote, inspectorLayout, interchangeImportBusy, interchangeImportChoice,
+      interchangeImportInputRef, interchangeImportStatus, invertQuickMask, isExporting, isFullscreen, isLatestLayerContentMutationLocked,
+      isPanning, isRailToolVisible, isSpacePressed, isStudioCommentAnchorValid, isometricAngleDeg, isometricCellSize, isometricGridActive,
+      isometricOriginX, isometricOriginY, layerMaskBusy, layerMaskCursorRef, layerMaskDragPreview, layerMaskHardness, layerMaskPaintActive,
+      layerMaskPaintArmed, layerMaskPaintMode, layerMaskRadius, layerMaskStrength, layerMergeBusy, layerNavigatorItems, layerSoloState, leftResize,
+      liquifyActive, liquifyArmed, liquifyBusy, liquifyMode, liquifyPreviewImageRef, liquifyRadius, liquifyStrength, liveDraftDirectRef, liveDraftLayerRef,
+      liveDraftShapeKind, liveDraftVisualRef, liveDrawPressureStore, liveDynamicBrushOverlayRenderer, liveRetainedMediaOverlayRenderer,
+      liveInkOverlayRenderer, liveInkOverlayRendererRef, liveInkPredictionRenderer, liveStampOverlayRenderer, liveWetInkOverlayRenderer,
+      liveWorkspaceLayout, livingInkOverlayVisibleRef, loadedWork, localHiddenElementIds, location, loggedIn, macroSession, magicResizeStrategy,
+      mainLayerRef, mannequinPoserOpen, marqueeIds, marqueeIdsRef, marqueeRectNodeRef, master, masterPanelOpen, masterRenderEls, maximized, menu,
+      menuFilterDisabled, metaEditPageId, mobileBrushDockButtonRef, mobileKeyboardInset, mobileQuickActionsButton, mobileSelectionLocked,
+      mobileSheet, modalMobileSheet, name, navigate, navigateStudioCommentPinCluster, nodeEditActiveHandleIndex, nodeEditArmed, nodeEditDraft,
+      nodeEditHandles, nodeEditTool, nodeRefsRef, nodeSmoothStrength, onPickImage, onionSkin, openHybridDccWorkspace, openStudioCommentCount,
+      openStudioCommentInbox, openStudioCommentThreadInReview, pageDnd, pageGrade, pageGradeActive, pageGradeCss, pageGradePanelOpen,
+      pageReviewOpen, pageSequenceOpen, pages, pagesHi, pagesHiRef, pagesHistoryRef, pagesHistory, pagesHistoryDurabilityStatus, pagesSheetRef,
+      paintRetouchStrokeLineRef, panelGutter, panelLayoutPresets, panelLayoutsError, panelLayoutsLoading, panelSplitActive, panelSplitArmed,
+      panelSplitHint, panelSplitPreview, panelSplitRatio, paperGrainKind, paperVectorRefinementBusy, paperVectorRefinementUnavailableReason, patchEl,
+      pathBooleanBusy, pendingBrushDelete, pendingBrushDeletes, pendingInterchangeImport, perspectiveEyeLevelY, perspectiveLockHorizon,
+      perspectiveRulerActive, pixelArtMode, pixelBrushRadius, pixelBusy, pixelCombine, pixelDragPreview, pixelForceCircle, pixelMagneticLasso,
+      pixelOverlayFrame, pixelOverlaySel, pixelSel, pixelSelectionHistory, pixelTool, pixelToolArmed, pixelToolTargetAvailable, pointCommentComposer,
+      polyLassoHover, polyLassoSession, poserInitialDataUrl, poserInitialElementId, poserSeedPropId, poserVrmOpen, postCorrection, preserveCorners,
+      pressureCurve, pressureMinSize, productBrushRepository, productionBibleAssetOptions, productionBibleOpen, productionInsightsOpen,
+      productionInsightsResult, projectActionsOpen, projectArchiveBusy, projectArchiveImportInputRef, projectArchiveStatus, projectImportInputRef,
+      psdImportBusy, psdImportInputRef, psdImportStatus, publicationAnalytics, publicationOperationsOpen, publishAiDisclosure, publishAiUsage,
+      publishCompliance, publishComplianceResult, publishContext, publishPackageExportBusy, publishPackageExportProgress, publishPackageExportStatus,
+      publishPackageOpen, publishPackagePlan, publishPreflightOpen, publishPreflightResult, publishProfile, publishingId, puppetWarpActive,
+      puppetWarpArmed, puppetWarpBusy, puppetWarpPins, quickAccessCatalog, quickAccessIntegration, quickAccessLaunchPoint, quickAccessPaletteOpen,
+      quickAccessState, quickActionsAnchor, quickActionsDisabledActions, quickActionsOpen, quickActionsPreferences, quickComicOpen, quickMaskActive,
+      quickMaskArmed, quickMaskBrushMode, quickMaskDragPreview, quickMaskHardness, quickMaskOpacity, quickMaskRadius, quickMaskTintCanvas,
+      quickMaskTintColor, quickMaskTintOpacity, quickShapeActive, quickSelectTolerance, railMoreOpen, rasterFavoriteOnly, rasterRetouchTargetAvailable,
+      recentColors, redo, referenceBoard, referencePanelOpen, refreshQuickMaskTint, rejectedStrokeCount: rejectedStrokeRecords.length, releaseSchedule,
+      removeSelected, renamingAssetId, renamingAssetName, reorder, requiresStudioLiveServer, resetPixelSelectionHistoryState, retryStudioHistoryDurability,
+      retryWatermarkPreferenceRuntime, rightResize, runColorRangeApply, runStudioLayerLiftAnalysis, saveElementAsEmeresLibraryItem, savedBrushes, saving,
+      scale, scenarioApplyTarget, scenarioBusy, scenarioError, scenarioImageReferenceAssetOptions, scenarioImageReferenceDocument,
+      scenarioImageReferenceResolution, scenarioOpen, scenarioProgress, scenarioRegeneratingIndex, scenarioResult, scenarioSceneCountHint,
+      scenarioStageLabel, scenarioStoryText, sceneSimilarAnchor, sceneSimilarSiblings, sceneSnapshotOpen, sceneTemplates, sceneTemplatesError,
+      sceneTemplatesLoading, scheduleHybridDccWorkspacePersistence, hybridDccPersistenceReceipt, scopedHybridDccWorkspace, scrollPos, scrollPreviewOpen,
+      scrollPreviewDocumentEpoch, readerPreviewOpen, scrollViewportStore, selectedBg3dEditSource, selectedBubbleTailGeometry,
+      selectedContentMutationLocked, selectedForInspector, selectedId, selectedIdRef, selectedImageMutationLocked, selectedProjectedImageSource,
+      selectedWorkAssetDestructiveEditReason, serverAiProvider, serverAiStatus, serverCurrentRevision, serverRevisionError, serverRevisionLoading,
+      serverRevisions, session, setAdvancedFillPreview, setAdvancedFillStatus, setAiAssistTool, setAiBgPrompt, setAiBgSize, setAiCharacterPrompt,
+      setAiColorizePrompt, setAiCompositionDraft, setAiDialogueSuggestIncludeContext, setAiDialogueSuggestSituation, setAiPaletteSuggestMood,
+      setAiProvenanceOpen, setAiRecentPrompts, setAlignmentGuidesVisible, setAnimaticTimelineOpen, setAppSettingsInitialTab, setAppSettingsOpen,
+      setAssetFavoriteOnly, setAssetPrompt, setAssetPromptName, setAssetPromptQuality, setAssetPromptSize, setAssetRightsAuditOpen, setAssetSearchQuery,
+      setAssetSortOrder, setAssetTab, setAutoActionsOpen, setAutoColorCanvasSeedHit, setAutoColorCanvasSeedHits, setAutoColorScribbleCanvasArmed,
+      setBg3dInitialDataUrl, setBg3dInitialElementId, setBg3dInitialScene, setBg3dOpen, setBgSceneGenreFilter, setBgSceneSearchQuery, setBrushDynamics,
+      setBrushOpacity, setBubbleShapeEditActive, setCanvasGuides, setCanvasOnlyMode, setCharacterBibleOpen, setCheckpointPanelOpen, setColor,
+      setColorBlindPreview, setColorRangeFuzziness, setColorRangePickActive, setColorRangePreviewEnabled, setColorRangeSamples, setColorWheelOpen,
+      setCommentsOpen, setContextMenu, setContinuityOpen, setCropAspect, setCropRect, setDialogueBatchOpen, setDialogueScript, setDialogueTranslateOpen,
+      setDodgeBurnExposure, setDodgeBurnHardness, setDodgeBurnMode, setDodgeBurnRadius, setDodgeBurnRange, setDodgeBurnSponge, setDrawMode, setDrawShape,
+      setEmeresCategoryFilter, setEmeresSearchQuery, setEmeresSimilarAnchorId, setEmeresTab, setEraseToIntersection, setError,
+      setStudioStatusNotice: setStatusNotice, setExportFormat, setExportMenuOpen, setExportPresetId, setExportScale, setExportTransparent,
+      setExtendedBlendMode, setExtendedBlendOpacity, setEyedropperActive, setFilterClipboard, setFilterMaskHardness, setFilterMaskPaintActive,
+      setFilterMaskPaintMode, setFilterMaskRadius, setFilterMaskStrength, setFollowingStudioSessionId, setFrameAnimOpen, setFrameAnimTargetId,
+      setFxPanelOpen, setFxPickerSection, setFxSearchQuery, setGridSize, setHealCloneAligned, setHealCloneHardness, setHealCloneOpacity,
+      setHealCloneRadius, setHealCloneTool, setHistoryBrushActive, setHistoryBrushHardness, setHistoryBrushOpacity, setHistoryBrushRadius,
+      setHistoryBrushSourceIndex, setHistoryBrushSourceSrc, setHistoryPanelOpen, setHybridDccOpen, setHybridDccWorkbenchMode, setHybridDccWorkspaceState,
+      setInterchangeImportChoice, setLastStudioFilterDraft, setLayerMaskHardness, setLayerMaskPaintActive, setLayerMaskPaintMode, setLayerMaskRadius,
+      setLayerMaskStrength, setLeftPanelOpen, setLeftPanelOpenWithOverride, setLiquifyMode, setLiquifyRadius, setLiquifyStrength, setLivingInkMode,
+      setLivingInkScope, setLoadedWork, setMagicResizeStrategy, setMannequinPoserOpen, setMarqueeIds, setMasterEditMode, setMasterPanelOpen, setMenu,
+      setMetaEditPageId, setMobileSheet, setNodeEditTool, setNodeSmoothStrength, setOnionSkin, setPageGradePanelOpen, setPageReviewOpen,
+      setPageSequenceOpen, setPanelSplitActive, setPanelSplitHint, setPanelSplitRatio, setPausedBrushDeleteId, setPerspectiveRulerActive, setPixelArtMode,
+      setPixelBrushRadius, setPixelCombine, setPixelForceCircle, setPixelMagneticLasso, setPixelTool, setPointCommentComposer, setPoserInitialDataUrl,
+      setPoserInitialElementId, setCharacterShaperOpen, setPoserVrmOpen, setPostCorrection, setPreserveCorners, setPressureCurve, setPressureMinSize,
+      setProductionBibleOpen, setProductionInsightsOpen, setProjectActionsOpen, setPublicationOperationsOpen, setPublishPackageOpen, setPuppetWarpActive,
+      setPuppetWarpPins, setQuickAccessPaletteOpen, setQuickActionsOpen, setQuickActionsPreferences, setQuickComicOpen, setQuickMaskBrushMode,
+      setQuickMaskHardness, setQuickMaskOpacity, setQuickMaskRadius, setQuickMaskTintColor, setQuickMaskTintOpacity, setQuickSelectTolerance,
+      setQuickShapeActive, setQuickStartOpen, setRailMoreOpen, setRasterFavoriteOnly, setReferencePanelOpen, setRenamingAssetId, setRenamingAssetName,
+      setRightPanelOpen, setRightPanelOpenWithOverride, setSavedBrushes, setScale, setScenarioImageReferenceDocument, setScenarioOpen,
+      setScenarioSceneCountHint, setScenarioStoryText, setSceneSimilarAnchorId, setSceneSnapshotOpen, setScrollPreviewOpen, setReaderPreviewOpen,
+      setSelectedId, setShapeFill, setSharedDocumentNotice, setSharedDocumentScope, setShortcutsOpen, setShowAlignmentGuides, setShowGrid,
+      setShowWebtoonGuides, setSilkGenerativeSpec, setSmudgeRadius, setSmudgeStrength, setSnapEnabled, setSnapEnabledVisible, setStabilizer,
+      setStabilizerMode, setStampTuning, setStoryboardGridOpen, setStrokeWidth, setStudioBlendPreview, setStudioCommentFocusRequest,
+      setStudioCommentPinsHidden, setStudioFilterApplying, setStudioFilterPreview, setStudioFilterSession, setStudioLayerLiftOptions,
+      setStudioRasterHandoffCandidate, setSymmetryCenterX, setSymmetryCenterY, setSymmetryRadialCount, setSymmetryType, setTeamPanelOpen, setTiltEnabled,
+      setTimelapseOpen, setTimelineFocusedTrackId, setTimelineOpen, setTimelinePlayhead, setTimelinePlaying, setTipAngle, setTipRoundness,
+      setToneSearchQuery, setTool, setTranslateDraft, setTranslateGlossary, setTranslateTargetLocale, setTutorialHubOpen, setUseVelocityPressure,
+      setUserGuides, setVelocitySensitivity, setViewTool, setWandTolerance, setWetMixHardness, setWetMixPickup, setWetMixRadius, setWetMixStrength,
+      setWetMixWetness, setWillImportChoice, setWriterRoomAiDirection, setWriterRoomAiReview, setWriterRoomOpen, setZoom, setZoomLocked, sfxError,
+      sfxLoading, sfxPacks, shapeFill, shared, sharedDocument, sharedDocumentNotice, sharedError, sharedGutters, sharedLoading, sharedLoadingMore,
+      sharedNextOffset, shortcutsOpen, showAlignmentGuides, showGrid, showMobileHint, showRulers, showWebtoonGuides, silkGenerativeSpec, smartGuides,
+      smudgeActive, smudgeArmed, smudgeBusy, smudgeCursorRef, smudgeRadius, smudgeStrength, sourceHydrationPending, stabilizer,
+      stabilizerMode, stageRef, stampTuning, startStudioCommentPlacementSession, storyboardGridOpen, strokeGuideRef, strokeWidth, studioAuthUserId,
+      studioBgSceneAssetsError, studioBgSceneAssetsLoaded, studioBgSceneAssetsLoading, studioBlendPreview, studioBrushCatalogHandlers,
+      studioBrushR8GrainRenderElements, studioCanvasCommentPins, studioCanvasViewportHandlers, studioCanvasWorkAssetRenderProjection, studioCommentActor,
+      studioCommentAnchorOptions, studioCommentFocusRequest, studioCommentInteractionNotice, studioCommentPinReanchorDisabledReason,
+      studioCommentPinReanchorableThreadIds, studioCommentPinsHidden, studioCommentSharedReplyController, studioCommentSyncError,
+      studioCommentThreadPopoverScreenProjectionHandlers, studioCommentThreadPopoverTarget, studioCommentThreadSession, studioCommentThreadSessionView,
+      studioCommentViewDocument, studioComments, studioCrdtDocument, studioCrdtOperationSyncReady, studioEmeresAssetsError, studioEmeresAssetsLoaded,
+      studioEmeresAssetsLoading, studioFilterApplyBusyRef, studioFilterApplying, studioFilterDialogImage, studioFilterDialogMutationLockReason,
+      studioFilterDialogMutationLocked, studioFilterMaskMasterRenderElements, studioFilterPreparationBusy, studioFilterPreview, studioFilterSession,
+      studioFilterSessionIdRef, studioFilterTargetLabel, studioFilterUnavailableReason, studioHistoryRetention, studioHistorySidecarRedoAvailable,
+      studioHistorySidecarUndoAvailable, studioInspectorAsideHandlers, studioLayerLiftDisabledReason, studioLayerLiftOptions, studioLayerLiftUi,
+      studioLayerLiftUiRef, studioLazyPanelStackHandlers, studioLegacyCommentThreadIdSet, studioLiveJam, studioLiveParticipant, scopedWriteRuntime,
+      studioLiveRoomRef, studioLiveTransportFactory, studioMainMenuGroups, studioMenubarActivePageLabel, studioMenubarContentHandlers,
+      studioMenubarPageLabels, studioMobileEditingDockHandlers, studioOnCanvasSurfaceHandlers, studioOptionalAssets, studioOptionsBarsDrawModel,
+      studioOptionsBarsHandlers, studioOptionsBarsSelectionModel, studioPageListPaneHandlers, studioPointCommentScreenProjectionHandlers,
+      studioRasterAuthorizedAuthorityKey, studioRasterHandoffBlocked, studioRasterHandoffGates, studioRasterHiddenOperationIds,
+      studioRasterOverlayElements, studioRevisionProjectGenerationRef, studioRootRef, studioSfx, studioMarketplaceCloudSyncRetry,
+      studioMarketplaceCloudSyncRetryPending, retryStudioMarketplaceCloudSync, studioStickerAssetsError, studioStickerAssetsLoaded,
+      studioStickerAssetsLoading, studioTeamCommentCapabilities, studioTeamCommentsSyncing, studioTeamCommentsWorkId, studioTeamUnreadCommentIdSet,
+      studioWorkAssetRenderPlaceholders, studioWorkAssetRenderProjection, submitStudioCommentThreadReply, submitStudioPointComment, symmetryCenterX,
+      symmetryCenterY, symmetryRadialCount, symmetryType, tagsText, teamPanelOpen, textAiConfigured, textAiTransport, tiltEnabled, timelapseCapturing,
+      timelapseOpen, timelineFocusedTrackId, timelineOpen, timelinePlayhead, timelinePlaying, timelinePreviewFrame, tipAngle, tipRoundness, title,
+      titleInputRef, pendingSaveIntent, onContinuePendingSave: continuePendingSaveIntent, onClearWorkMetadataError: clearWorkMetadataValidationError,
+      toggleCanvasWideMode, toggleSelectedElementsLocked, toneSearchQuery, tool, trRef, translateBusy, translateDraft, translateError, translateGlossary,
+      translateProgress, translateTargetLocale, tutorialHubOpen, tutorialInitialId, uiDensityMode, dismissWorkModeSuggestion, undo, undoBrushDelete,
+      useVelocityPressure, userGuides, vanishingPoints, velocitySensitivity, viewTool, viewTransformSuppressed, wandTolerance, watermark,
+      watermarkPreferenceSnapshot, webGpuPreviewAuthorized, webGpuPreviewStrokes, webGpuViewportSurface, webtoonGuides, webtoonTheme, wetMixActive,
+      wetMixArmed, wetMixBusy, wetMixHardness, wetMixPickup, wetMixRadius, wetMixStrength, wetMixWetness, willImportChoice, workHydrated,
+      workHydrationFailed, workHydrationError, workHydrationUnsupportedFormat, workId, workspaceControlSide, workspaceMenuEpoch, workspacePersistence,
+      workspaceState, studioDrawingClarityBaseline, workspaceSyncNotice, writerRoom, writerRoomAiBusy, writerRoomAiDirection, writerRoomAiError,
+      writerRoomAiReview, writerRoomCanvasPlan, writerRoomOpen, zoom, zoomLocked, autosaveDocumentLeadership, bg, densityShowsStatusRail, hi,
+      menuEditRedoDisabled, menuEditUndoDisabled, proDrawPrefs, studioRasterHandoffBaseKey,
+      studioRasterVisibleDocumentRect, studioRoute, visibleLeftPanelOpen, visibleRightPanelOpen,
+    },
+    ownsSoleLocalDraft, workId, scopedWriteAuthority: scopedWriteRuntime.authority, studioAuthUserId,
+    authorizedWorkAssetScopeId, bg3dInitialElementId, autosaveKey, projectBackupUnavailableReason,
+    studioAuthReady, saving, documentReloadRequired, sourceHydrationPending, workHydrationFailed,
+    collaborationDocumentUnavailable, initialRecoveryBlocked, autosaveCheckFailed, hasAutosave,
+    collaborationDocumentLocked, collaborationOperationSyncPending, pageEditLocked, masterEditMode,
+    persistLeadershipAllowsDraw, workHydrated, autosaveChecked, hardCanvasInteractionBlock,
+    activeSurfaceReviewLocked, timelapseCapturing, captureStudioMutationTicket, canApplyStudioMutation,
+    addRenderedImage, gapPenTargetId: gapPen.targetId, selectedId, pixelTool, openSmartShapeEditor,
+    ensureStudioToolsCompanionRuntime, companionRuntimeRef, companionReferenceWindowRef,
+    announceDrawingShortcut, translate: t, canRefineLiquify, selected, liquifyMode, applyLiquifyStroke,
+    showQuickStartFlag: showQuickStart, quickStartOpen,
+    studioLayerLiftGeneralSubjectAvailable: studioLayerLiftGeneralProviderRef.current !== null || Boolean(ensureStudioLayerLiftRuntime),
+    applyGroupSelectionState,
+    scopedCanvasDrawingAvailable: canStartStudioScopedDrawing(collaborationAccessRef, scopedCanvasBoundaryRef, tool),
+    scopedSavePendingConfirmation: scopedDraftSaveState.pendingConfirmation,
+    studioMarketplaceCloudSyncRetryControllerRef, setStudioMarketplaceCloudSyncRetryPending,
+    setStudioMarketplaceCloudSyncRetry, statusNotice, linked3dReviewMessage: selectedLinked3dReview?.message,
+  });
   const editorSurface = (
     <StudioCuttoonEditorView
-      activatePrimaryCanvasTool={activatePrimaryCanvasTool}
-      activeCatalogBrush={activeCatalogBrush}
-      activeCommentAnchor={activeCommentAnchor}
-      activeDialogueLocale={activeDialogueLocale}
-      activeGroupId={activeGroupId}
-      activePage={activePage}
-      activePageIndex={activePageIndex}
-      activeSavedBrushId={activeSavedBrushId}
-      activeServerAiProviderLabel={activeServerAiProviderLabel}
+      {...editorViewProps}
       activeSurfaceReviewLocked={activeSurfaceReviewLocked}
-      activeToolbarGroup={activeToolbarGroup}
-      addBubble={addBubble}
-      addPage={addPage}
-      addText={addText}
-      admittedBg3dOpen={admittedBg3dOpen}
-      admittedCharacterShaperOpen={admittedCharacterShaperOpen}
-      admittedMannequinPoserOpen={admittedMannequinPoserOpen}
-      admittedPoserVrmOpen={admittedPoserVrmOpen}
-      advancedFillActive={advancedFillActive}
-      advancedFillArmed={advancedFillArmed}
-      advancedFillBusy={advancedFillBusy}
-      advancedFillPreview={advancedFillPreview}
-      advancedFillReferenceLayerCount={advancedFillReferenceLayerCount}
-      advancedFillSettings={advancedFillSettings}
-      advancedFillColorDropView={advancedFillColorDropView}
-      advancedFillStatus={advancedFillStatus}
-      advancedFillUnsupportedReason={advancedFillUnsupportedReason}
-      advancedFillVisibleRasterCount={advancedFillVisibleRasterCount}
-      advancedRulers={advancedRulers}
-      aiAssistTool={aiAssistTool}
-      aiBgBusy={aiBgBusy}
-      aiBgError={aiBgError}
-      aiBgPrompt={aiBgPrompt}
-      aiBgSize={aiBgSize}
-      aiCharacterBusy={aiCharacterBusy}
-      aiCharacterError={aiCharacterError}
-      aiCharacterPrompt={aiCharacterPrompt}
-      aiColorizeBusy={aiColorizeBusy}
-      aiColorizeError={aiColorizeError}
-      aiColorizePrompt={aiColorizePrompt}
-      aiColorizeExtras={aiColorizeExtras}
-      aiCompositionDraft={aiCompositionDraft}
-      aiDialogueSuggestBusy={aiDialogueSuggestBusy}
-      aiDialogueSuggestCandidates={aiDialogueSuggestCandidates}
-      aiDialogueSuggestError={aiDialogueSuggestError}
-      aiDialogueSuggestIncludeContext={aiDialogueSuggestIncludeContext}
-      aiDialogueSuggestLockedTarget={aiDialogueSuggestLockedTarget}
-      aiDialogueSuggestSituation={aiDialogueSuggestSituation}
-      aiNoticeOpen={aiNoticeOpen}
-      aiPaletteSuggestBusy={aiPaletteSuggestBusy}
-      aiPaletteSuggestError={aiPaletteSuggestError}
-      aiPaletteSuggestMood={aiPaletteSuggestMood}
-      aiPaletteSuggestSavedMsg={aiPaletteSuggestSavedMsg}
-      aiPaletteSuggestion={aiPaletteSuggestion}
-      aiProvenance={aiProvenance}
-      aiProvenanceOpen={aiProvenanceOpen}
-      aiRecentPrompts={aiRecentPrompts}
-      aiSettings={aiSettings}
-      animTimeline={animTimeline}
-      animaticTimelineOpen={animaticTimelineOpen}
-      animaticWorkspace={animaticWorkspace}
-      animaticPersistenceBusy={animaticPersistenceBusy}
-      animaticPersistenceError={animaticPersistenceError}
-      hydrateAnimaticWorkspace={hydrateAnimaticWorkspace}
-      commitAnimaticWorkspace={commitAnimaticWorkspace}
-      handleCapturePagesForIndices={handleCapturePagesForIndices}
-      announceDrawingShortcut={announceDrawingShortcut}
-      appSettings={appSettings}
-      appSettingsInitialTab={appSettingsInitialTab}
-      appSettingsOpen={appSettingsOpen}
-      appSettingsPersistenceState={appSettingsPersistenceState}
-      applyExtendedBlendMergeDown={applyExtendedBlendMergeDown}
-      applyPaperVectorRefinement={applyPaperVectorRefinement}
-      applyPathBooleanCombine={applyPathBooleanCombine}
-      applyPathBooleanCombineSync={applyPathBooleanCombineSync}
-      applyPendingInterchangeImport={applyPendingInterchangeImport}
-      applyPixelSelectionHistoryCommand={applyPixelSelectionHistoryCommand}
-      applyQuickComicInput={applyQuickComicInput}
-      applySceneSnapshot={applySceneSnapshot}
-      applyStudioBrushCatalogSelection={applyStudioBrushCatalogSelection}
-      applyStudioLayerLift={applyStudioLayerLift}
-      assetFavoriteOnly={assetFavoriteOnly}
-      assetFavoriteState={assetFavoriteState}
-      assetGenerating={assetGenerating}
-      assetPrompt={assetPrompt}
-      assetPromptName={assetPromptName}
-      assetPromptQuality={assetPromptQuality}
-      assetPromptSize={assetPromptSize}
-      assetRightsAuditOpen={assetRightsAuditOpen}
-      assetSearchQuery={assetSearchQuery}
-      assetSortOrder={assetSortOrder}
-      assetTab={assetTab}
+      selected={selected}
+      studioLiveGesturePreviewAdapter={studioLiveGesturePreviewAdapter}
+      canvasH={canvasH}
+      canvasFlipH={canvasFlipH}
+      canvasRotation={canvasRotation}
+      snapEnabled={snapEnabled}
+      gridSize={gridSize}
+      effScale={effScale}
+      zoomHostRef={zoomHostRef}
+      wrapRef={wrapRef}
+      pageEditLocked={pageEditLocked}
+      collaborationDocumentLocked={collaborationDocumentLocked}
+      isMobile={isMobile}
+      canvasOnlyMode={canvasOnlyMode}
+      mobileImmersive={mobileImmersive}
+      presentationPanelsHidden={presentationPanelsHidden}
       assets={assets}
       assetsLoaded={assetsLoaded}
       assetsLoading={assetsLoading}
-      authorizedWorkAssetScopeId={authorizedWorkAssetScopeId}
-      autoActionBusy={autoActionBusy}
-      autoActionError={autoActionError}
-      autoActionPlan={autoActionPlan}
-      autoActionProgress={autoActionProgress}
-      autoActionScope={autoActionScope}
-      autoActionSelectedPageIds={autoActionSelectedPageIds}
-      autoActionSet={autoActionSet}
-      autoActionStatus={autoActionStatus}
-      autoActionsOpen={autoActionsOpen}
-      autoColorCanvasSeedHit={autoColorCanvasSeedHit}
-      autoColorCanvasSeedHits={autoColorCanvasSeedHits}
-      autoColorPlanImageSizeRef={autoColorPlanImageSizeRef}
-      autoColorScribbleCanvasArmed={autoColorScribbleCanvasArmed}
-      autosaveRestoreBlockedReason={autosaveRestoreBlockedReason}
-      bg3dBatchRecoveryScope={bg3dBatchRecoveryScope}
-      bg3dDccShotMappingsRef={bg3dDccShotMappingsRef}
-      bg3dDccSourceRef={bg3dDccSourceRef}
-      bg3dInitialDataUrl={bg3dInitialDataUrl}
-      bg3dInitialElementId={bg3dInitialElementId}
-      bg3dInitialScene={bg3dInitialScene}
-      bg3dOpen={bg3dOpen}
-      characterShaperOpen={characterShaperOpen}
-      bg3dSeedPrimitiveKind={bg3dSeedPrimitiveKind}
-      bg3dMarketplaceModelId={bg3dMarketplaceModelId}
-      bg3dSeedTemplateId={bg3dSeedTemplateId}
-      bg3dTargetBundleId={bg3dTargetBundleId} cutDocumentKey={autosaveKey} cutTeamDocument={!ownsSoleLocalDraft()} cutWorkScope={workId ? { workId, authority: scopedWriteRuntime.authority, actorId: studioAuthUserId ?? null, authorized: Boolean(studioAuthUserId && authorizedWorkAssetScopeId === workId), anchorId: bg3dInitialElementId } : undefined}
-      bgGrad={bgGrad}
-      bgSceneGenreFilter={bgSceneGenreFilter}
-      bgSceneSearchQuery={bgSceneSearchQuery}
-      bgSceneSectionsFiltered={bgSceneSectionsFiltered}
-      brush={brush}
-      brushBaselineController={brushBaselineController}
-      brushCatalogSession={brushCatalogSession}
-      brushCursorRef={brushCursorRef}
-      brushDynamics={brushDynamics}
-      brushManagerSheetRef={brushManagerSheetRef}
-      brushOpacity={brushOpacity}
-      brushPackImportInputRef={brushPackImportInputRef}
-      brushPackImporting={brushPackImporting}
-      brushUndoButtonRef={brushUndoButtonRef}
-      brushUndoToastRef={brushUndoToastRef}
-      bubbleAnchorPickActive={bubbleAnchorPickActive}
-      bubbleShapeActiveHandleIndex={bubbleShapeActiveHandleIndex}
-      bubbleShapeArmed={bubbleShapeArmed}
-      bubbleShapeDraft={bubbleShapeDraft}
-      bubbleShapeEditActive={bubbleShapeEditActive}
-      bubbleShapeHandles={bubbleShapeHandles}
-      bubbleShapeSelectedPointIndex={bubbleShapeSelectedPointIndex}
-      builtinRasterBusyId={builtinRasterBusyId}
-      canApplyStudioMutation={canApplyStudioMutation}
+      assetFavoriteState={assetFavoriteState}
       cancelPaperVectorRefinement={cancelPaperVectorRefinement}
-      cancelStudioPointCommentComposer={cancelStudioPointCommentComposer}
-      canvasFlipH={canvasFlipH}
-      canvasGuides={canvasGuides}
-      canvasH={canvasH} applyStudioArtboardSize={applyStudioArtboardSize} canvasStartGuideReady={projectBackupUnavailableReason === null} importWorkspaceReady={studioAuthReady}
-      canvasInteractionBlocked={canvasInteractionBlocked}
-      canvasOnlyMode={canvasOnlyMode}
-      canvasRotation={canvasRotation}
-      canvasSelectionResizeCancelSignal={canvasSelectionResizeCancelSignal}
-      captureStudioMutationTicket={captureStudioMutationTicket}
-      changeStudioCommentThreadReplyDraft={changeStudioCommentThreadReplyDraft}
-      changeStudioCommentThreadResolution={changeStudioCommentThreadResolution}
-      changeStudioQuickAccessState={changeStudioQuickAccessState}
-      changeStudioSymmetryType={changeStudioSymmetryType}
-      characterBible={characterBible}
-      characterBibleOpen={characterBibleOpen}
-      checkpointError={checkpointError}
-      checkpointPanelOpen={checkpointPanelOpen}
-      checkpoints={checkpoints}
-      clearStudioObjectInsertSeeds={clearStudioObjectInsertSeeds}
-      clips={clips}
-      closeStudioCommentThreadPopover={closeStudioCommentThreadPopover}
-      closeStudioFilterDialog={closeStudioFilterDialog}
-      closeStudioLayerLift={closeStudioLayerLift}
-      closeViewToolWithFocus={closeViewToolWithFocus}
-      collaborationDocumentLocked={collaborationDocumentLocked}
-      collaborationDocumentUnavailable={collaborationDocumentUnavailable}
       collaborationLockMessage={collaborationLockMessage}
-      collaborationOperationSyncPending={collaborationOperationSyncPending}
-      collaborationReadOnly={collaborationReadOnly} joinedStudioLiveJam={joinedStudioLiveJam}
-      collaborationRoleLabel={collaborationRoleLabel}
-      color={color}
-      colorBlindPreview={colorBlindPreview}
-      colorRangeFuzziness={colorRangeFuzziness}
-      colorRangePickActive={colorRangePickActive}
-      colorRangePreviewEnabled={colorRangePreviewEnabled}
-      colorRangeSamples={colorRangeSamples}
-      colorVisionSheetRef={colorVisionSheetRef}
-      colorWheelCenter={colorWheelCenter}
-      colorWheelOpen={colorWheelOpen}
-      commentPinArmed={commentPinArmed}
-      commentPlacementActive={commentPlacementActive}
-      commentsOpen={commentsOpen}
       commentsPanelMounted={commentsPanelMounted}
-      commit={commit}
-      commitPixelSelectionState={commitPixelSelectionState}
-      commitQuickMask={commitQuickMask}
-      commitSavedBrushProjection={commitSavedBrushProjection}
-      completeSelectedGroupId={completeSelectedGroupId}
-      composeWorkAssetPreviewPage={composeWorkAssetPreviewPage}
-      configuredServerAiProviders={configuredServerAiProviders}
-      contextMenu={contextMenu}
-      contextMenuBg3dEditSource={contextMenuBg3dEditSource}
-      contextMenuEl={contextMenuEl}
-      continuityIssues={continuityIssues}
-      continuityOpen={continuityOpen}
-      continuityScenes={continuityScenes}
-      correctStudioLayerLift={correctStudioLayerLift}
-      cropArmed={cropArmed}
-      cropAspect={cropAspect}
-      cropBusy={cropBusy}
-      cropRect={cropRect}
-      currentBrushSnapshot={currentBrushSnapshot}
-      currentCanvasSelectionCount={currentCanvasSelectionCount}
-      currentPageId={currentPageId}
-      currentPageIdRef={currentPageIdRef}
-      currentPublishPackageCreditsText={currentPublishPackageCreditsText}
-      currentStudioFilterPageRasterContext={currentStudioFilterPageRasterContext}
-      currentStudioWorkspaceDeviceKind={currentStudioWorkspaceDeviceKind}
-      appliedWorkspaceDeviceKind={workspaceDeviceKind}
-      currentTemplate={currentTemplate}
-      currentWorkspaceOwnerScope={currentWorkspaceOwnerScope}
-      description={description}
-      dialogueBatchOpen={dialogueBatchOpen}
-      dialogueScript={dialogueScript}
-      dialogueTranslateOpen={dialogueTranslateOpen}
-      dismissActiveMobileSheet={dismissActiveMobileSheet}
-      dismissPendingInterchangeImport={dismissPendingInterchangeImport}
-      displayLinkedTitleId={displayLinkedTitleId}
-      document={document}
-      dodgeBurnActive={dodgeBurnActive}
-      dodgeBurnArmed={dodgeBurnArmed}
-      dodgeBurnBusy={dodgeBurnBusy}
-      dodgeBurnExposure={dodgeBurnExposure}
-      dodgeBurnHardness={dodgeBurnHardness}
-      dodgeBurnMode={dodgeBurnMode}
-      dodgeBurnRadius={dodgeBurnRadius}
-      dodgeBurnRange={dodgeBurnRange}
-      dodgeBurnSponge={dodgeBurnSponge}
       draftCollaboration={draftCollaboration}
-      draftPreviewDynamicLayerRef={draftPreviewDynamicLayerRef}
-      draftPreviewNormalLayerRef={draftPreviewNormalLayerRef}
-      draftPreviewStore={draftPreviewStore}
-      drawMode={drawMode}
-      drawShape={drawShape}
-      drawSheetRef={drawSheetRef}
-      drawingPaletteCancelEpoch={drawingPaletteCancelEpoch}
-      drawingPaletteLayout={drawingPaletteLayout}
-      drawingRef={drawingRef}
-      drawingPerspectiveGuide={drawingPerspectiveGuide}
-      drawingPerspectiveGuideSegments={drawingPerspectiveGuideSegments}
-      drawingPerspectiveGuideVanishingPoints={drawingPerspectiveGuideVanishingPoints}
-      onDrawingPerspectiveGuideChange={setDrawingPerspectiveGuide}
-      duplicateSelected={duplicateSelected}
-      editMenuImageInputRef={editMenuImageInputRef}
-      editing={editing}
-      effScale={effScale}
-      effectFavoriteState={effectFavoriteState}
-      effectivePublishPackageSettings={effectivePublishPackageSettings}
-      effectiveWorkId={effectiveWorkId}
-      elementById={elementById}
       elements={elements}
-      emeresCategoryFilter={emeresCategoryFilter}
-      emeresFlatCatalog={emeresFlatCatalog}
-      emeresSearchQuery={emeresSearchQuery}
-      emeresSectionsFiltered={emeresSectionsFiltered}
-      emeresSimilarAnchor={emeresSimilarAnchor}
-      emeresSimilarSiblings={emeresSimilarSiblings}
-      emeresTab={emeresTab}
-      emeresUnderlayCount={emeresUnderlayCount}
-      enterQuickMask={enterQuickMask}
-      eraseToIntersection={eraseToIntersection}
-      error={error}
-      executeStudioQuickAccessCommand={executeStudioQuickAccessCommand}
-      exitQuickMask={exitQuickMask}
-      expectsSharedDocument={expectsSharedDocument}
-      exportFormat={exportFormat}
-      exportMenuOpen={exportMenuOpen}
       exportMenuRef={exportMenuRef}
-      exportPresetId={exportPresetId}
-      exportScale={exportScale}
-      exportTransparent={exportTransparent}
-      extendedBlendMode={extendedBlendMode}
-      extendedBlendOpacity={extendedBlendOpacity}
-      eyedropperActive={eyedropperActive}
-      filterClipboard={filterClipboard}
-      filterMaskBusy={filterMaskBusy}
-      filterMaskCursorRef={filterMaskCursorRef}
-      filterMaskDragPreview={filterMaskDragPreview}
-      filterMaskHardness={filterMaskHardness}
-      filterMaskPaintActive={filterMaskPaintActive}
-      filterMaskPaintArmed={filterMaskPaintArmed}
-      filterMaskPaintMode={filterMaskPaintMode}
-      filterMaskRadius={filterMaskRadius}
-      filterMaskStrength={filterMaskStrength}
-      followingStudioSessionId={followingStudioSessionId}
-      frameAnimEl={frameAnimEl}
-      frameAnimOpen={frameAnimOpen}
-      frameAnimTargetId={frameAnimTargetId}
-      fxComicFiltered={fxComicFiltered}
-      fxCreatureFiltered={fxCreatureFiltered}
-      fxEmojisFiltered={fxEmojisFiltered}
-      fxLinePresetsFiltered={fxLinePresetsFiltered}
-      fxOverlaysFiltered={fxOverlaysFiltered}
-      fxPanelLoading={fxPanelLoading}
-      fxPanelOpen={fxPanelOpen}
-      fxPickerHasResults={fxPickerHasResults}
-      fxPickerSection={fxPickerSection}
-      fxPropFiltered={fxPropFiltered}
-      fxQuery={fxQuery}
-      fxRasterFiltered={fxRasterFiltered}
-      fxSearchQuery={fxSearchQuery}
-      fxSectionVisible={fxSectionVisible}
-      fxSfxFiltered={fxSfxFiltered}
-      gpuCanvasShadowVisibleRef={gpuCanvasShadowVisibleRef}
-      gpuLiveInkPinnedRef={gpuLiveInkPinnedRef}
-      gridSize={gridSize}
       groups={groups}
-      guides={guides}
-      handleBrushPackImportFromMenu={handleBrushPackImportFromMenu}
-      handleImportInterchangeArchive={handleImportInterchangeArchive}
-      handleImportProject={handleImportProject}
-      handleImportProjectArchive={handleImportProjectArchive}
-      handleImportPsd={handleImportPsd}
-      handleStudioCrdtAuthoritativeSaveBarrierChange={handleStudioCrdtAuthoritativeSaveBarrierChange}
-      handleStudioCrdtDocumentChange={handleStudioCrdtDocumentChange}
-      handleStudioLiveEditSafetyChange={handleStudioLiveEditSafetyChange}
-      handleStudioLiveRoomChange={handleStudioLiveRoomChange}
-      canvasInputStatus={studioCanvasInputStatus({ saving, documentReloadRequired, sourceHydrationPending, workHydrationFailed, collaborationDocumentUnavailable, initialRecoveryBlocked, autosaveCheckFailed, hasAutosave, collaborationDocumentLocked, collaborationOperationSyncPending, reviewLocked: pageEditLocked && !masterEditMode, follower: !persistLeadershipAllowsDraw })} hardCanvasInteractionBlock={hardCanvasInteractionBlock}
-      hasAutosave={hasAutosave}
-      healCloneAligned={healCloneAligned}
-      healCloneArmed={healCloneArmed}
-      healCloneBusy={healCloneBusy}
-      healCloneCursorRef={healCloneCursorRef}
-      healCloneDragPreview={healCloneDragPreview}
-      healCloneHardness={healCloneHardness}
-      healCloneOpacity={healCloneOpacity}
-      healCloneRadius={healCloneRadius}
-      healCloneSourceAnchor={healCloneSourceAnchor}
-      healCloneSourceCursorRef={healCloneSourceCursorRef}
-      healCloneTool={healCloneTool}
-      history={history}
-      historyBrushActive={historyBrushActive}
-      historyBrushArmed={historyBrushArmed}
-      historyBrushBusy={historyBrushBusy}
-      historyBrushCursorRef={historyBrushCursorRef}
-      historyBrushDragPreview={historyBrushDragPreview}
-      historyBrushHardness={historyBrushHardness}
-      historyBrushOpacity={historyBrushOpacity}
-      historyBrushRadius={historyBrushRadius}
-      historyBrushSourceIndex={historyBrushSourceIndex}
-      historyBrushSourceSrc={historyBrushSourceSrc}
-      historyPanelOpen={historyPanelOpen}
-      hybridDccOpen={hybridDccOpen}
-      hybridDccPersistenceStatus={hybridDccPersistenceStatus}
-      hybridDccReturnFocusRef={hybridDccReturnFocusRef}
-      hybridDccRouteAccess={hybridDccRouteAccess}
-      hybridDccRouteRequested={hybridDccRouteRequested}
-      hybridDccWorkspaceDocumentId={hybridDccWorkspaceDocumentId}
-      hybridDccWorkspaceScope={hybridDccWorkspaceScope}
       inkMeshLivePreviewRuntime={inkMeshLivePreviewRuntime}
-      insertStudioStickyNote={insertStudioStickyNote}
-      inspectorLayout={inspectorLayout}
-      interchangeImportBusy={interchangeImportBusy}
-      interchangeImportChoice={interchangeImportChoice}
-      interchangeImportInputRef={interchangeImportInputRef}
-      interchangeImportStatus={interchangeImportStatus}
-      invertQuickMask={invertQuickMask}
-      isExporting={isExporting}
-      isFullscreen={isFullscreen}
-      isLatestLayerContentMutationLocked={isLatestLayerContentMutationLocked}
-      isMobile={isMobile}
-      isPanning={isPanning}
-      isRailToolVisible={isRailToolVisible}
-      isSpacePressed={isSpacePressed}
-      isStudioCommentAnchorValid={isStudioCommentAnchorValid}
-      isometricAngleDeg={isometricAngleDeg}
-      isometricCellSize={isometricCellSize}
-      isometricGridActive={isometricGridActive}
-      isometricOriginX={isometricOriginX}
-      isometricOriginY={isometricOriginY}
-      layerMaskBusy={layerMaskBusy}
-      layerMaskCursorRef={layerMaskCursorRef}
-      layerMaskDragPreview={layerMaskDragPreview}
-      layerMaskHardness={layerMaskHardness}
-      layerMaskPaintActive={layerMaskPaintActive}
-      layerMaskPaintArmed={layerMaskPaintArmed}
-      layerMaskPaintMode={layerMaskPaintMode}
-      layerMaskRadius={layerMaskRadius}
-      layerMaskStrength={layerMaskStrength}
-      layerMergeBusy={layerMergeBusy}
-      layerNavigatorItems={layerNavigatorItems}
-      layerSoloState={layerSoloState}
-      leftResize={leftResize}
-      liquifyActive={liquifyActive}
-      liquifyArmed={liquifyArmed}
-      liquifyBusy={liquifyBusy}
-      liquifyMode={liquifyMode}
-      liquifyPreviewImageRef={liquifyPreviewImageRef}
-      liquifyRadius={liquifyRadius}
-      liquifyStrength={liquifyStrength}
-      liveDraftDirectRef={liveDraftDirectRef}
-      liveDraftLayerRef={liveDraftLayerRef}
-      liveDraftShapeKind={liveDraftShapeKind}
-      liveDraftVisualRef={liveDraftVisualRef}
-      liveDrawPressureStore={liveDrawPressureStore}
-      liveDynamicBrushOverlayRenderer={liveDynamicBrushOverlayRenderer}
-      liveRetainedMediaOverlayRenderer={liveRetainedMediaOverlayRenderer}
-      liveInkOverlayRenderer={liveInkOverlayRenderer}
-      liveInkOverlayRendererRef={liveInkOverlayRendererRef}
-      liveInkPredictionRenderer={liveInkPredictionRenderer}
-      liveStampOverlayRenderer={liveStampOverlayRenderer}
-      liveWetInkOverlayRenderer={liveWetInkOverlayRenderer}
-      liveWorkspaceLayout={liveWorkspaceLayout}
-      livingInkOverlayVisibleRef={livingInkOverlayVisibleRef}
-      loadedWork={loadedWork}
-      localHiddenElementIds={localHiddenElementIds}
-      location={location}
-      loggedIn={loggedIn}
-      macroSession={macroSession}
-      magicResizeStrategy={magicResizeStrategy}
-      mainLayerRef={mainLayerRef}
-      mannequinPoserOpen={mannequinPoserOpen}
-      marqueeIds={marqueeIds}
-      marqueeIdsRef={marqueeIdsRef}
-      marqueeRectNodeRef={marqueeRectNodeRef}
-      master={master}
       masterEditMode={masterEditMode}
-      masterPanelOpen={masterPanelOpen}
-      masterRenderEls={masterRenderEls}
-      maximized={maximized}
-      menu={menu}
-      menuFilterDisabled={menuFilterDisabled}
       menuRef={menuRef}
-      metaEditPageId={metaEditPageId}
-      mobileBrushDockButtonRef={mobileBrushDockButtonRef}
-      mobileImmersive={mobileImmersive}
       mobileInspectorSnap={mobileInspectorSnap}
-      mobileKeyboardInset={mobileKeyboardInset}
-      mobileQuickActionsButton={mobileQuickActionsButton}
-      mobileSelectionLocked={mobileSelectionLocked}
-      mobileSheet={mobileSheet}
-      modalMobileSheet={modalMobileSheet}
-      name={name}
-      navigate={navigate}
-      navigateStudioCommentPinCluster={navigateStudioCommentPinCluster}
-      nodeEditActiveHandleIndex={nodeEditActiveHandleIndex}
-      nodeEditArmed={nodeEditArmed}
-      nodeEditDraft={nodeEditDraft}
-      nodeEditHandles={nodeEditHandles}
-      nodeEditTool={nodeEditTool}
-      nodeRefsRef={nodeRefsRef}
-      nodeSmoothStrength={nodeSmoothStrength}
-      onPickImage={onPickImage} onionSkin={onionSkin}
-      poserCutInsertReady={studioAuthReady && workHydrated && autosaveChecked && !autosaveCheckFailed && !hasAutosave && !hardCanvasInteractionBlock && !activeSurfaceReviewLocked && persistLeadershipAllowsDraw && !timelapseCapturing && !masterEditMode}
-      insertPoserCut={(cut, id) => canApplyStudioMutation(captureStudioMutationTicket()) && addRenderedImage(cut.pngDataUrl, cut.displayWidth ?? cut.width, cut.displayHeight ?? cut.height, undefined, false, { id, name: "3D 데생 인형(마네킹)" })}
-      openHybridDccWorkspace={openHybridDccWorkspace}
-      openStudioCommentCount={openStudioCommentCount}
-      openStudioCommentInbox={openStudioCommentInbox}
-      openStudioCommentThreadInReview={openStudioCommentThreadInReview}
-      pageDnd={pageDnd}
-      pageEditLocked={pageEditLocked}
-      pageGrade={pageGrade}
-      pageGradeActive={pageGradeActive}
-      pageGradeCss={pageGradeCss}
-      pageGradePanelOpen={pageGradePanelOpen}
-      pageReviewOpen={pageReviewOpen}
-      pageSequenceOpen={pageSequenceOpen}
-      pages={pages}
-      pagesHi={pagesHi}
-      pagesHiRef={pagesHiRef}
-      pagesHistoryRef={pagesHistoryRef}
-      pagesHistory={pagesHistory}
-      pagesHistoryDurabilityStatus={pagesHistoryDurabilityStatus}
-      pagesSheetRef={pagesSheetRef}
-      paintRetouchStrokeLineRef={paintRetouchStrokeLineRef}
-      panelGutter={panelGutter}
-      panelLayoutPresets={panelLayoutPresets}
-      panelLayoutsError={panelLayoutsError}
-      panelLayoutsLoading={panelLayoutsLoading}
-      panelSplitActive={panelSplitActive}
-      panelSplitArmed={panelSplitArmed}
-      panelSplitHint={panelSplitHint}
-      panelSplitPreview={panelSplitPreview}
-      panelSplitRatio={panelSplitRatio}
-      paperGrainKind={paperGrainKind}
-      paperVectorRefinementBusy={paperVectorRefinementBusy}
-      paperVectorRefinementUnavailableReason={paperVectorRefinementUnavailableReason}
-      patchEl={patchEl}
-      pathBooleanBusy={pathBooleanBusy}
-      pendingBrushDelete={pendingBrushDelete}
-      pendingBrushDeletes={pendingBrushDeletes}
-      pendingInterchangeImport={pendingInterchangeImport}
-      perspectiveEyeLevelY={perspectiveEyeLevelY}
-      perspectiveLockHorizon={perspectiveLockHorizon}
-      perspectiveRulerActive={perspectiveRulerActive}
-      pixelArtMode={pixelArtMode}
-      pixelBrushRadius={pixelBrushRadius} gapRepairPenActive={Boolean(gapPen.targetId && gapPen.targetId === selectedId && pixelTool === "brush")}
-      pixelBusy={pixelBusy}
-      pixelCombine={pixelCombine}
-      pixelDragPreview={pixelDragPreview}
-      pixelForceCircle={pixelForceCircle}
-      pixelMagneticLasso={pixelMagneticLasso}
-      pixelOverlayFrame={pixelOverlayFrame}
-      pixelOverlaySel={pixelOverlaySel}
-      pixelSel={pixelSel}
-      pixelSelectionHistory={pixelSelectionHistory}
-      pixelTool={pixelTool}
-      pixelToolArmed={pixelToolArmed}
-      pixelToolTargetAvailable={pixelToolTargetAvailable}
-      pointCommentComposer={pointCommentComposer}
-      polyLassoHover={polyLassoHover}
-      polyLassoSession={polyLassoSession}
-      poserInitialDataUrl={poserInitialDataUrl}
-      poserInitialElementId={poserInitialElementId}
-      poserSeedPropId={poserSeedPropId}
-      poserVrmOpen={poserVrmOpen}
-      postCorrection={postCorrection}
-      preserveCorners={preserveCorners}
-      pressureCurve={pressureCurve}
-      pressureMinSize={pressureMinSize}
-      productBrushRepository={productBrushRepository}
-      productionBibleAssetOptions={productionBibleAssetOptions}
-      productionBibleOpen={productionBibleOpen}
-      productionInsightsOpen={productionInsightsOpen}
-      productionInsightsResult={productionInsightsResult}
-      projectActionsOpen={projectActionsOpen}
       projectActionsRef={projectActionsRef}
-      projectArchiveBusy={projectArchiveBusy}
-      projectArchiveImportInputRef={projectArchiveImportInputRef}
-      projectArchiveStatus={projectArchiveStatus}
-      projectImportInputRef={projectImportInputRef}
       propsSheetRef={propsSheetRef}
-      psdImportBusy={psdImportBusy}
-      psdImportInputRef={psdImportInputRef}
-      psdImportStatus={psdImportStatus}
-      publicationAnalytics={publicationAnalytics}
-      publicationOperationsOpen={publicationOperationsOpen}
-      publishAiDisclosure={publishAiDisclosure}
-      publishAiUsage={publishAiUsage}
-      publishCompliance={publishCompliance}
-      publishComplianceResult={publishComplianceResult}
-      publishContext={publishContext}
-      publishPackageExportBusy={publishPackageExportBusy}
-      publishPackageExportProgress={publishPackageExportProgress}
-      publishPackageExportStatus={publishPackageExportStatus}
-      publishPackageOpen={publishPackageOpen}
-      publishPackagePlan={publishPackagePlan}
-      publishPreflightOpen={publishPreflightOpen}
-      publishPreflightResult={publishPreflightResult}
-      publishProfile={publishProfile}
-      publishingId={publishingId}
-      puppetWarpActive={puppetWarpActive}
-      puppetWarpArmed={puppetWarpArmed}
-      puppetWarpBusy={puppetWarpBusy}
-      puppetWarpPins={puppetWarpPins}
-      quickAccessCatalog={quickAccessCatalog}
-      quickAccessIntegration={quickAccessIntegration}
-      quickAccessLaunchPoint={quickAccessLaunchPoint}
-      quickAccessPaletteOpen={quickAccessPaletteOpen}
-      quickAccessState={quickAccessState}
-      quickActionsAnchor={quickActionsAnchor}
-      quickActionsDisabledActions={quickActionsDisabledActions}
-      quickActionsOpen={quickActionsOpen}
-      quickActionsPreferences={quickActionsPreferences}
-      quickComicOpen={quickComicOpen}
-      quickMaskActive={quickMaskActive}
-      quickMaskArmed={quickMaskArmed}
-      quickMaskBrushMode={quickMaskBrushMode}
-      quickMaskDragPreview={quickMaskDragPreview}
-      quickMaskHardness={quickMaskHardness}
-      quickMaskOpacity={quickMaskOpacity}
-      quickMaskRadius={quickMaskRadius}
-      quickMaskTintCanvas={quickMaskTintCanvas}
-      quickMaskTintColor={quickMaskTintColor}
-      quickMaskTintOpacity={quickMaskTintOpacity}
-      quickShapeActive={quickShapeActive}
-      quickSelectTolerance={quickSelectTolerance}
-      onCorrectCurrentStroke={studioMainMenuActions.openSmartShapeEditor}
-      railMoreOpen={railMoreOpen}
-      rasterFavoriteOnly={rasterFavoriteOnly}
-      rasterRetouchTargetAvailable={rasterRetouchTargetAvailable}
-      recentColors={recentColors}
-      redo={redo}
-      referenceBoard={referenceBoard}
-      referencePanelOpen={referencePanelOpen}
-      openReferenceCompanionWindow={() => openStudioToolsCompanionForMenu({
-        surface: "reference",
-        ensureRuntime: ensureStudioToolsCompanionRuntime,
-        runtimeRef: companionRuntimeRef,
-        windowRef: companionReferenceWindowRef,
-        announce: studioMainMenuActions.announceDrawingShortcut,
-        workId,
-        t,
-      })}
-      refreshQuickMaskTint={refreshQuickMaskTint}
-      rejectedStrokeCount={rejectedStrokeRecords.length}
-      releaseSchedule={releaseSchedule}
-      removeSelected={removeSelected}
-      renamingAssetId={renamingAssetId}
-      renamingAssetName={renamingAssetName}
-      reorder={reorder}
-      requiresStudioLiveServer={requiresStudioLiveServer}
-      resetPixelSelectionHistoryState={resetPixelSelectionHistoryState}
-      retryStudioHistoryDurability={retryStudioHistoryDurability}
-      retryWatermarkPreferenceRuntime={retryWatermarkPreferenceRuntime}
-      rightResize={rightResize}
-      runColorRangeApply={runColorRangeApply}
-      runStudioLayerLiftAnalysis={runStudioLayerLiftAnalysis}
-      saveElementAsEmeresLibraryItem={saveElementAsEmeresLibraryItem}
-      savedBrushes={savedBrushes}
-      saving={saving}
-      scale={scale}
-      scenarioApplyTarget={scenarioApplyTarget}
-      scenarioBusy={scenarioBusy}
-      scenarioError={scenarioError}
-      scenarioImageReferenceAssetOptions={scenarioImageReferenceAssetOptions}
-      scenarioImageReferenceDocument={scenarioImageReferenceDocument}
-      scenarioImageReferenceResolution={scenarioImageReferenceResolution}
-      scenarioOpen={scenarioOpen}
-      scenarioProgress={scenarioProgress}
-      scenarioRegeneratingIndex={scenarioRegeneratingIndex}
-      scenarioResult={scenarioResult}
-      scenarioSceneCountHint={scenarioSceneCountHint}
-      scenarioStageLabel={scenarioStageLabel}
-      scenarioStoryText={scenarioStoryText}
-      sceneSimilarAnchor={sceneSimilarAnchor}
-      sceneSimilarSiblings={sceneSimilarSiblings}
-      sceneSnapshotOpen={sceneSnapshotOpen}
-      sceneTemplates={sceneTemplates}
-      sceneTemplatesError={sceneTemplatesError}
-      sceneTemplatesLoading={sceneTemplatesLoading}
-      scheduleHybridDccWorkspacePersistence={scheduleHybridDccWorkspacePersistence}
-      hybridDccPersistenceReceipt={hybridDccPersistenceReceipt}
-      scopedHybridDccWorkspace={scopedHybridDccWorkspace}
-      scrollPos={scrollPos}
-      scrollPreviewOpen={scrollPreviewOpen}
-      scrollPreviewDocumentEpoch={scrollPreviewDocumentEpoch}
-      readerPreviewOpen={readerPreviewOpen}
-      scrollViewportStore={scrollViewportStore}
-      selected={selected}
-      selectedBg3dEditSource={selectedBg3dEditSource}
-      selectedBubbleTailGeometry={selectedBubbleTailGeometry}
-      selectedContentMutationLocked={selectedContentMutationLocked}
-      selectedForInspector={selectedForInspector}
-      selectedId={selectedId}
-      selectedIdRef={selectedIdRef}
-      selectedImageMutationLocked={selectedImageMutationLocked}
-      selectedProjectedImageSource={selectedProjectedImageSource}
-      selectedWorkAssetDestructiveEditReason={selectedWorkAssetDestructiveEditReason}
-      serverAiProvider={serverAiProvider}
-      serverAiStatus={serverAiStatus}
-      serverCurrentRevision={serverCurrentRevision}
-      serverRevisionError={serverRevisionError}
-      serverRevisionLoading={serverRevisionLoading}
-      serverRevisions={serverRevisions}
-      session={session}
-      setAdvancedFillPreview={setAdvancedFillPreview}
-      setAdvancedFillStatus={setAdvancedFillStatus}
-      setAiAssistTool={setAiAssistTool}
-      setAiBgPrompt={setAiBgPrompt}
-      setAiBgSize={setAiBgSize}
-      setAiCharacterPrompt={setAiCharacterPrompt}
-      setAiColorizePrompt={setAiColorizePrompt}
-      setAiCompositionDraft={setAiCompositionDraft}
-      setAiDialogueSuggestIncludeContext={setAiDialogueSuggestIncludeContext}
-      setAiDialogueSuggestSituation={setAiDialogueSuggestSituation}
-      setAiPaletteSuggestMood={setAiPaletteSuggestMood}
-      setAiProvenanceOpen={setAiProvenanceOpen}
-      setAiRecentPrompts={setAiRecentPrompts}
-      setAlignmentGuidesVisible={setAlignmentGuidesVisible}
-      setAnimaticTimelineOpen={setAnimaticTimelineOpen}
-      setAppSettingsInitialTab={setAppSettingsInitialTab}
-      setAppSettingsOpen={setAppSettingsOpen}
-      setAssetFavoriteOnly={setAssetFavoriteOnly}
-      setAssetPrompt={setAssetPrompt}
-      setAssetPromptName={setAssetPromptName}
-      setAssetPromptQuality={setAssetPromptQuality}
-      setAssetPromptSize={setAssetPromptSize}
-      setAssetRightsAuditOpen={setAssetRightsAuditOpen}
-      setAssetSearchQuery={setAssetSearchQuery}
-      setAssetSortOrder={setAssetSortOrder}
-      setAssetTab={setAssetTab}
-      setAutoActionsOpen={setAutoActionsOpen}
-      setAutoColorCanvasSeedHit={setAutoColorCanvasSeedHit}
-      setAutoColorCanvasSeedHits={setAutoColorCanvasSeedHits}
-      setAutoColorScribbleCanvasArmed={setAutoColorScribbleCanvasArmed}
-      setBg3dInitialDataUrl={setBg3dInitialDataUrl}
-      setBg3dInitialElementId={setBg3dInitialElementId}
-      setBg3dInitialScene={setBg3dInitialScene}
-      setBg3dOpen={setBg3dOpen}
-      setBgSceneGenreFilter={setBgSceneGenreFilter}
-      setBgSceneSearchQuery={setBgSceneSearchQuery}
-      setBrushDynamics={setBrushDynamics}
-      setBrushOpacity={setBrushOpacity}
-      setBubbleShapeEditActive={setBubbleShapeEditActive}
-      setCanvasGuides={setCanvasGuides}
-      setCanvasOnlyMode={setCanvasOnlyMode}
-      setCharacterBibleOpen={setCharacterBibleOpen}
-      setCheckpointPanelOpen={setCheckpointPanelOpen}
-      setColor={setColor}
-      setColorBlindPreview={setColorBlindPreview}
-      setColorRangeFuzziness={setColorRangeFuzziness}
-      setColorRangePickActive={setColorRangePickActive}
-      setColorRangePreviewEnabled={setColorRangePreviewEnabled}
-      setColorRangeSamples={setColorRangeSamples}
-      setColorWheelOpen={setColorWheelOpen}
-      setCommentsOpen={setCommentsOpen}
-      setContextMenu={setContextMenu}
-      setContinuityOpen={setContinuityOpen}
-      setCropAspect={setCropAspect}
-      setCropRect={setCropRect}
       setCurrentPageId={setCurrentPageId}
-      setDialogueBatchOpen={setDialogueBatchOpen}
-      setDialogueScript={setDialogueScript}
-      setDialogueTranslateOpen={setDialogueTranslateOpen}
-      setDodgeBurnExposure={setDodgeBurnExposure}
-      setDodgeBurnHardness={setDodgeBurnHardness}
-      setDodgeBurnMode={setDodgeBurnMode}
-      setDodgeBurnRadius={setDodgeBurnRadius}
-      setDodgeBurnRange={setDodgeBurnRange}
-      setDodgeBurnSponge={setDodgeBurnSponge}
-      setDrawMode={setDrawMode}
-      setDrawShape={setDrawShape}
-      setEmeresCategoryFilter={setEmeresCategoryFilter}
-      setEmeresSearchQuery={setEmeresSearchQuery}
-      setEmeresSimilarAnchorId={setEmeresSimilarAnchorId}
-      setEmeresTab={setEmeresTab}
-      setEraseToIntersection={setEraseToIntersection}
-      setError={setError}
-      setStudioStatusNotice={setStatusNotice}
-      setExportFormat={setExportFormat}
-      setExportMenuOpen={setExportMenuOpen}
-      setExportPresetId={setExportPresetId}
-      setExportScale={setExportScale}
-      setExportTransparent={setExportTransparent}
-      setExtendedBlendMode={setExtendedBlendMode}
-      setExtendedBlendOpacity={setExtendedBlendOpacity}
-      setEyedropperActive={setEyedropperActive}
-      setFilterClipboard={setFilterClipboard}
-      setFilterMaskHardness={setFilterMaskHardness}
-      setFilterMaskPaintActive={setFilterMaskPaintActive}
-      setFilterMaskPaintMode={setFilterMaskPaintMode}
-      setFilterMaskRadius={setFilterMaskRadius}
-      setFilterMaskStrength={setFilterMaskStrength}
-      setFollowingStudioSessionId={setFollowingStudioSessionId}
-      setFrameAnimOpen={setFrameAnimOpen}
-      setFrameAnimTargetId={setFrameAnimTargetId}
-      setFxPanelOpen={setFxPanelOpen}
-      setFxPickerSection={setFxPickerSection}
-      setFxSearchQuery={setFxSearchQuery}
-      setGridSize={setGridSize}
-      setHealCloneAligned={setHealCloneAligned}
-      setHealCloneHardness={setHealCloneHardness}
-      setHealCloneOpacity={setHealCloneOpacity}
-      setHealCloneRadius={setHealCloneRadius}
-      setHealCloneTool={setHealCloneTool}
-      setHistoryBrushActive={setHistoryBrushActive}
-      setHistoryBrushHardness={setHistoryBrushHardness}
-      setHistoryBrushOpacity={setHistoryBrushOpacity}
-      setHistoryBrushRadius={setHistoryBrushRadius}
-      setHistoryBrushSourceIndex={setHistoryBrushSourceIndex}
-      setHistoryBrushSourceSrc={setHistoryBrushSourceSrc}
-      setHistoryPanelOpen={setHistoryPanelOpen}
-      setHybridDccOpen={setHybridDccOpen}
-      setHybridDccWorkbenchMode={setHybridDccWorkbenchMode}
-      setHybridDccWorkspaceState={setHybridDccWorkspaceState}
-      setInterchangeImportChoice={setInterchangeImportChoice}
-      setLastStudioFilterDraft={setLastStudioFilterDraft}
-      setLayerMaskHardness={setLayerMaskHardness}
-      setLayerMaskPaintActive={setLayerMaskPaintActive}
-      setLayerMaskPaintMode={setLayerMaskPaintMode}
-      setLayerMaskRadius={setLayerMaskRadius}
-      setLayerMaskStrength={setLayerMaskStrength}
-      setLeftPanelOpen={setLeftPanelOpen}
-      setLeftPanelOpenWithOverride={setLeftPanelOpenWithOverride}
-      setLiquifyMode={setLiquifyMode}
-      setLiquifyRadius={setLiquifyRadius}
-      refineLiquifyStroke={canRefineLiquify && selected ? (mode) => void applyLiquifyStroke(selected.id, [], liquifyMode, mode) : undefined}
-      setLiquifyStrength={setLiquifyStrength}
-      setLivingInkMode={setLivingInkMode}
-      setLivingInkScope={setLivingInkScope}
-      setLoadedWork={setLoadedWork}
-      setMagicResizeStrategy={setMagicResizeStrategy}
-      setMannequinPoserOpen={setMannequinPoserOpen}
-      setMarqueeIds={setMarqueeIds}
-      setMasterEditMode={setMasterEditMode}
-      setMasterPanelOpen={setMasterPanelOpen}
-      setMenu={setMenu}
-      setMetaEditPageId={setMetaEditPageId}
       setMobileInspectorSnap={setMobileInspectorSnap}
-      setMobileSheet={setMobileSheet}
-      setNodeEditTool={setNodeEditTool}
-      setNodeSmoothStrength={setNodeSmoothStrength}
-      setOnionSkin={setOnionSkin}
-      setPageGradePanelOpen={setPageGradePanelOpen}
-      setPageReviewOpen={setPageReviewOpen}
-      setPageSequenceOpen={setPageSequenceOpen}
-      setPanelSplitActive={setPanelSplitActive}
-      setPanelSplitHint={setPanelSplitHint}
-      setPanelSplitRatio={setPanelSplitRatio}
-      setPausedBrushDeleteId={setPausedBrushDeleteId}
-      setPerspectiveRulerActive={setPerspectiveRulerActive}
-      setPixelArtMode={setPixelArtMode}
-      setPixelBrushRadius={setPixelBrushRadius}
-      setPixelCombine={setPixelCombine}
-      setPixelForceCircle={setPixelForceCircle}
-      setPixelMagneticLasso={setPixelMagneticLasso}
-      setPixelTool={setPixelTool}
-      setPointCommentComposer={setPointCommentComposer}
-      setPoserInitialDataUrl={setPoserInitialDataUrl}
-      setPoserInitialElementId={setPoserInitialElementId}
-      setCharacterShaperOpen={setCharacterShaperOpen}
-      setPoserVrmOpen={setPoserVrmOpen}
-      setPostCorrection={setPostCorrection}
-      setPreserveCorners={setPreserveCorners}
-      setPressureCurve={setPressureCurve}
-      setPressureMinSize={setPressureMinSize}
-      setProductionBibleOpen={setProductionBibleOpen}
-      setProductionInsightsOpen={setProductionInsightsOpen}
-      setProjectActionsOpen={setProjectActionsOpen}
-      setPublicationOperationsOpen={setPublicationOperationsOpen}
-      setPublishPackageOpen={setPublishPackageOpen}
       setPublishPreflightOpen={setPublishPreflightOpen}
-      setPuppetWarpActive={setPuppetWarpActive}
-      setPuppetWarpPins={setPuppetWarpPins}
-      setQuickAccessPaletteOpen={setQuickAccessPaletteOpen}
-      setQuickActionsOpen={setQuickActionsOpen}
-      setQuickActionsPreferences={setQuickActionsPreferences}
-      setQuickComicOpen={setQuickComicOpen}
-      setQuickMaskBrushMode={setQuickMaskBrushMode}
-      setQuickMaskHardness={setQuickMaskHardness}
-      setQuickMaskOpacity={setQuickMaskOpacity}
-      setQuickMaskRadius={setQuickMaskRadius}
-      setQuickMaskTintColor={setQuickMaskTintColor}
-      setQuickMaskTintOpacity={setQuickMaskTintOpacity}
-      setQuickSelectTolerance={setQuickSelectTolerance}
-      setQuickShapeActive={setQuickShapeActive}
-      setQuickStartOpen={setQuickStartOpen}
-      setRailMoreOpen={setRailMoreOpen}
-      setRasterFavoriteOnly={setRasterFavoriteOnly}
-      setReferencePanelOpen={setReferencePanelOpen}
-      setRenamingAssetId={setRenamingAssetId}
-      setRenamingAssetName={setRenamingAssetName}
-      setRightPanelOpen={setRightPanelOpen}
-      setRightPanelOpenWithOverride={setRightPanelOpenWithOverride}
-      setSavedBrushes={setSavedBrushes}
-      setScale={setScale}
-      setScenarioImageReferenceDocument={setScenarioImageReferenceDocument}
-      setScenarioOpen={setScenarioOpen}
-      setScenarioSceneCountHint={setScenarioSceneCountHint}
-      setScenarioStoryText={setScenarioStoryText}
-      setSceneSimilarAnchorId={setSceneSimilarAnchorId}
-      setSceneSnapshotOpen={setSceneSnapshotOpen}
-      setScrollPreviewOpen={setScrollPreviewOpen}
-      setReaderPreviewOpen={setReaderPreviewOpen}
-      setSelectedId={setSelectedId}
-      setShapeFill={setShapeFill}
-      setSharedDocumentNotice={setSharedDocumentNotice}
-      setSharedDocumentScope={setSharedDocumentScope}
-      setShortcutsOpen={setShortcutsOpen}
-      setShowAlignmentGuides={setShowAlignmentGuides}
-      setShowGrid={setShowGrid}
-      setShowWebtoonGuides={setShowWebtoonGuides}
-      setSilkGenerativeSpec={setSilkGenerativeSpec}
-      setSmudgeRadius={setSmudgeRadius}
-      setSmudgeStrength={setSmudgeStrength}
-      setSnapEnabled={setSnapEnabled}
-      setSnapEnabledVisible={setSnapEnabledVisible}
-      setStabilizer={setStabilizer}
-      setStabilizerMode={setStabilizerMode}
-      setStampTuning={setStampTuning}
-      setStoryboardGridOpen={setStoryboardGridOpen}
-      setStrokeWidth={setStrokeWidth}
-      setStudioBlendPreview={setStudioBlendPreview}
-      setStudioCommentFocusRequest={setStudioCommentFocusRequest}
-      setStudioCommentPinsHidden={setStudioCommentPinsHidden}
-      setStudioFilterApplying={setStudioFilterApplying}
-      setStudioFilterPreview={setStudioFilterPreview}
-      setStudioFilterSession={setStudioFilterSession}
-      setStudioLayerLiftOptions={setStudioLayerLiftOptions}
-      setStudioRasterHandoffCandidate={setStudioRasterHandoffCandidate}
-      setSymmetryCenterX={setSymmetryCenterX}
-      setSymmetryCenterY={setSymmetryCenterY}
-      setSymmetryRadialCount={setSymmetryRadialCount}
-      setSymmetryType={setSymmetryType}
-      setTeamPanelOpen={setTeamPanelOpen}
-      setTiltEnabled={setTiltEnabled}
-      setTimelapseOpen={setTimelapseOpen}
-      setTimelineFocusedTrackId={setTimelineFocusedTrackId}
-      setTimelineOpen={setTimelineOpen}
-      setTimelinePlayhead={setTimelinePlayhead}
-      setTimelinePlaying={setTimelinePlaying}
-      setTipAngle={setTipAngle}
-      setTipRoundness={setTipRoundness}
-      setToneSearchQuery={setToneSearchQuery}
-      setTool={setTool}
-      setTranslateDraft={setTranslateDraft}
-      setTranslateGlossary={setTranslateGlossary}
-      setTranslateTargetLocale={setTranslateTargetLocale}
-      setTutorialHubOpen={setTutorialHubOpen}
-      setUseVelocityPressure={setUseVelocityPressure}
-      setUserGuides={setUserGuides}
-      setVelocitySensitivity={setVelocitySensitivity}
-      setViewTool={setViewTool}
-      setWandTolerance={setWandTolerance}
-      setWetMixHardness={setWetMixHardness}
-      setWetMixPickup={setWetMixPickup}
-      setWetMixRadius={setWetMixRadius}
-      setWetMixStrength={setWetMixStrength}
-      setWetMixWetness={setWetMixWetness}
-      setWillImportChoice={setWillImportChoice}
-      setWriterRoomAiDirection={setWriterRoomAiDirection}
-      setWriterRoomAiReview={setWriterRoomAiReview}
-      setWriterRoomOpen={setWriterRoomOpen}
-      setZoom={setZoom}
-      setZoomLocked={setZoomLocked}
-      sfxError={sfxError}
-      sfxLoading={sfxLoading}
-      sfxPacks={sfxPacks}
-      shapeFill={shapeFill}
-      shared={shared}
-      sharedDocument={sharedDocument}
-      sharedDocumentNotice={sharedDocumentNotice}
-      sharedError={sharedError}
-      sharedGutters={sharedGutters}
-      sharedLoading={sharedLoading}
-      sharedLoadingMore={sharedLoadingMore}
-      sharedNextOffset={sharedNextOffset}
-      shortcutsOpen={shortcutsOpen}
-      showAlignmentGuides={showAlignmentGuides}
-      showGrid={showGrid}
-      showMobileHint={showMobileHint}
-      showQuickStart={showQuickStart && (quickStartOpen ? "requested" : "automatic")}
-      showRulers={showRulers}
-      showWebtoonGuides={showWebtoonGuides}
-      silkGenerativeSpec={silkGenerativeSpec}
-      smartGuides={smartGuides}
-      smudgeActive={smudgeActive}
-      smudgeArmed={smudgeArmed}
-      smudgeBusy={smudgeBusy}
-      smudgeCursorRef={smudgeCursorRef}
-      smudgeRadius={smudgeRadius}
-      smudgeStrength={smudgeStrength}
-      snapEnabled={snapEnabled}
-      sourceHydrationPending={sourceHydrationPending}
-      stabilizer={stabilizer}
-      stabilizerMode={stabilizerMode}
-      stageRef={stageRef}
-      stampTuning={stampTuning}
-      startStudioCommentPlacementSession={startStudioCommentPlacementSession}
-      storyboardGridOpen={storyboardGridOpen}
-      strokeGuideRef={strokeGuideRef}
-      strokeWidth={strokeWidth}
       saveIntentScope={{ ownerId: studioAuthUserId, documentKey: autosaveKey }}
       {...offlineSceneNotice.viewProps}
-      studioAuthUserId={studioAuthUserId}
-      studioBgSceneAssetsError={studioBgSceneAssetsError}
-      studioBgSceneAssetsLoaded={studioBgSceneAssetsLoaded}
-      studioBgSceneAssetsLoading={studioBgSceneAssetsLoading}
-      studioBlendPreview={studioBlendPreview}
-      studioBrushCatalogHandlers={studioBrushCatalogHandlers}
-      studioBrushR8GrainRenderElements={studioBrushR8GrainRenderElements}
-      studioCanvasCommentPins={studioCanvasCommentPins}
-      studioCanvasViewportHandlers={studioCanvasViewportHandlers}
-      studioCanvasWorkAssetRenderProjection={studioCanvasWorkAssetRenderProjection}
-      studioCommentActor={studioCommentActor}
-      studioCommentAnchorOptions={studioCommentAnchorOptions}
-      studioCommentFocusRequest={studioCommentFocusRequest}
-      studioCommentInteractionNotice={studioCommentInteractionNotice}
-      studioCommentPinReanchorDisabledReason={studioCommentPinReanchorDisabledReason}
-      studioCommentPinReanchorableThreadIds={studioCommentPinReanchorableThreadIds}
-      studioCommentPinsHidden={studioCommentPinsHidden}
-      studioCommentSharedReplyController={studioCommentSharedReplyController}
-      studioCommentSyncError={studioCommentSyncError}
-      studioCommentThreadPopoverScreenProjectionHandlers={studioCommentThreadPopoverScreenProjectionHandlers}
-      studioCommentThreadPopoverTarget={studioCommentThreadPopoverTarget}
-      studioCommentThreadSession={studioCommentThreadSession}
-      studioCommentThreadSessionView={studioCommentThreadSessionView}
-      studioCommentViewDocument={studioCommentViewDocument}
-      studioComments={studioComments}
-      studioCrdtDocument={studioCrdtDocument}
-      studioCrdtOperationSyncReady={studioCrdtOperationSyncReady}
-      studioEmeresAssetsError={studioEmeresAssetsError}
-      studioEmeresAssetsLoaded={studioEmeresAssetsLoaded}
-      studioEmeresAssetsLoading={studioEmeresAssetsLoading}
-      studioFilterApplyBusyRef={studioFilterApplyBusyRef}
-      studioFilterApplying={studioFilterApplying}
-      studioFilterDialogImage={studioFilterDialogImage}
-      studioFilterDialogMutationLockReason={studioFilterDialogMutationLockReason}
-      studioFilterDialogMutationLocked={studioFilterDialogMutationLocked}
-      studioFilterMaskMasterRenderElements={studioFilterMaskMasterRenderElements}
-      studioFilterPreparationBusy={studioFilterPreparationBusy}
-      studioFilterPreview={studioFilterPreview}
-      studioFilterSession={studioFilterSession}
-      studioFilterSessionIdRef={studioFilterSessionIdRef}
-      studioFilterTargetLabel={studioFilterTargetLabel}
-      studioFilterUnavailableReason={studioFilterUnavailableReason}
-      studioHistoryRetention={studioHistoryRetention}
-      studioHistorySidecarRedoAvailable={studioHistorySidecarRedoAvailable}
-      studioHistorySidecarUndoAvailable={studioHistorySidecarUndoAvailable}
-      studioInspectorAsideHandlers={studioInspectorAsideHandlers}
-      studioLayerLiftDisabledReason={studioLayerLiftDisabledReason}
-      studioLayerLiftGeneralSubjectAvailable={studioLayerLiftGeneralProviderRef.current !== null || Boolean(ensureStudioLayerLiftRuntime)}
-      studioLayerLiftOptions={studioLayerLiftOptions}
-      studioLayerLiftUi={studioLayerLiftUi}
-      studioLayerLiftUiRef={studioLayerLiftUiRef}
-      studioLazyPanelStackHandlers={studioLazyPanelStackHandlers}
       studioLeftToolRailHandlers={studioLeftToolRailHandlers}
-      studioLegacyCommentThreadIdSet={studioLegacyCommentThreadIdSet}
-      studioLiveJam={studioLiveJam}
-      studioLiveParticipant={studioLiveParticipant} scopedWriteRuntime={scopedWriteRuntime} onScopedWriteLayer={(layerId, frameId) => applyGroupSelectionState({ activeGroupId: layerId, selectedId: frameId, marqueeIds: [] })} scopedCanvasDrawingAvailable={canStartStudioScopedDrawing(collaborationAccessRef, scopedCanvasBoundaryRef, tool)} scopedSavePendingConfirmation={scopedDraftSaveState.pendingConfirmation}
-      studioLiveRoomRef={studioLiveRoomRef}
-      studioLiveTransportFactory={studioLiveTransportFactory}
-      studioMainMenuGroups={studioMainMenuGroups}
-      studioMenubarActivePageLabel={studioMenubarActivePageLabel}
-      studioMenubarContentHandlers={studioMenubarContentHandlers}
-      studioMenubarPageLabels={studioMenubarPageLabels}
-      studioMobileEditingDockHandlers={studioMobileEditingDockHandlers}
-      studioOnCanvasSurfaceHandlers={studioOnCanvasSurfaceHandlers}
-      studioOptionalAssets={studioOptionalAssets}
-      studioOptionsBarsDrawModel={studioOptionsBarsDrawModel}
-      studioOptionsBarsHandlers={studioOptionsBarsHandlers}
-      studioOptionsBarsSelectionModel={studioOptionsBarsSelectionModel}
-      studioPageListPaneHandlers={studioPageListPaneHandlers}
-      studioPointCommentScreenProjectionHandlers={studioPointCommentScreenProjectionHandlers}
-      studioRasterAuthorizedAuthorityKey={studioRasterAuthorizedAuthorityKey}
-      studioRasterHandoffBlocked={studioRasterHandoffBlocked}
-      studioRasterHandoffGates={studioRasterHandoffGates}
-      studioRasterHiddenOperationIds={studioRasterHiddenOperationIds}
-      studioRasterOverlayElements={studioRasterOverlayElements}
-      studioRevisionProjectGenerationRef={studioRevisionProjectGenerationRef}
-      studioRootRef={studioRootRef}
-      studioSfx={studioSfx}
-      studioMarketplaceCloudSyncRetry={studioMarketplaceCloudSyncRetry}
-      studioMarketplaceCloudSyncRetryPending={studioMarketplaceCloudSyncRetryPending}
-      retryStudioMarketplaceCloudSync={retryStudioMarketplaceCloudSync}
-      dismissStudioMarketplaceCloudSyncRetry={() => {
-        studioMarketplaceCloudSyncRetryControllerRef.current?.abort();
-        studioMarketplaceCloudSyncRetryControllerRef.current = null;
-        setStudioMarketplaceCloudSyncRetryPending(false);
-        setStudioMarketplaceCloudSyncRetry(null);
-      }}
-      studioStatusNotice={[statusNotice, selectedLinked3dReview?.message].filter(Boolean).join(" · ") || null}
-      studioStickerAssetsError={studioStickerAssetsError}
-      studioStickerAssetsLoaded={studioStickerAssetsLoaded}
-      studioStickerAssetsLoading={studioStickerAssetsLoading}
-      studioTeamCommentCapabilities={studioTeamCommentCapabilities}
-      studioTeamCommentsSyncing={studioTeamCommentsSyncing}
-      studioTeamCommentsWorkId={studioTeamCommentsWorkId}
-      studioTeamUnreadCommentIdSet={studioTeamUnreadCommentIdSet}
       studioToolBeltContentHandlers={studioToolBeltContentHandlers}
-      studioWorkAssetRenderPlaceholders={studioWorkAssetRenderPlaceholders}
-      studioWorkAssetRenderProjection={studioWorkAssetRenderProjection}
-      submitStudioCommentThreadReply={submitStudioCommentThreadReply}
-      submitStudioPointComment={submitStudioPointComment}
-      symmetryCenterX={symmetryCenterX}
-      symmetryCenterY={symmetryCenterY}
-      symmetryRadialCount={symmetryRadialCount}
-      symmetryType={symmetryType}
-      tagsText={tagsText}
-      teamPanelOpen={teamPanelOpen}
-      textAiConfigured={textAiConfigured}
-      textAiTransport={textAiTransport}
-      tiltEnabled={tiltEnabled}
-      timelapseCapturing={timelapseCapturing}
-      timelapseOpen={timelapseOpen}
-      timelineFocusedTrackId={timelineFocusedTrackId}
-      timelineOpen={timelineOpen}
-      timelinePlayhead={timelinePlayhead}
-      timelinePlaying={timelinePlaying}
-      timelinePreviewFrame={timelinePreviewFrame}
-      tipAngle={tipAngle}
-      tipRoundness={tipRoundness}
-      title={title}
-      titleInputRef={titleInputRef}
-      pendingSaveIntent={pendingSaveIntent}
-      onContinuePendingSave={continuePendingSaveIntent}
-      onClearWorkMetadataError={clearWorkMetadataValidationError}
-      toggleCanvasWideMode={toggleCanvasWideMode}
-      toggleSelectedElementsLocked={toggleSelectedElementsLocked}
-      toneSearchQuery={toneSearchQuery}
-      tool={tool}
-      trRef={trRef}
-      translateBusy={translateBusy}
-      translateDraft={translateDraft}
-      translateError={translateError}
-      translateGlossary={translateGlossary}
-      translateProgress={translateProgress}
-      translateTargetLocale={translateTargetLocale}
-      tutorialHubOpen={tutorialHubOpen}
-      tutorialInitialId={tutorialInitialId}
-      uiDensityMode={uiDensityMode}
       workMode={workMode}
       setWorkMode={setWorkMode}
       suggestedWorkMode={suggestedWorkMode}
-      dismissWorkModeSuggestion={dismissWorkModeSuggestion}
       uiChromeExposure={uiChromeExposure}
       uiAdvancedToolsExpanded={uiAdvancedToolsExpanded}
       setUiAdvancedToolsExpanded={setUiAdvancedToolsExpanded}
       uiFirstScreenExposure={uiFirstScreenExposure}
       saveSyncStore={saveSyncStore}
       requestSaveFlush={() => { if (scopedDraftSaveState.pendingConfirmation || (collaborationDocumentLocked && scopedDraftSaveState.available)) void handleSave("draft", { preserveEditor: true }); else setAutosaveRetryNonce((current) => current + 1); }}
-      undo={undo}
-      undoBrushDelete={undoBrushDelete}
-      useVelocityPressure={useVelocityPressure}
-      userGuides={userGuides}
       validateRecoveryAccess={validateRecoveryAccess}
-      vanishingPoints={vanishingPoints}
-      velocitySensitivity={velocitySensitivity}
-      viewTool={viewTool}
-      viewTransformSuppressed={viewTransformSuppressed}
-      wandTolerance={wandTolerance}
-      watermark={watermark}
-      watermarkPreferenceSnapshot={watermarkPreferenceSnapshot}
-      webGpuPreviewAuthorized={webGpuPreviewAuthorized}
-      webGpuPreviewStrokes={webGpuPreviewStrokes}
-      webGpuViewportSurface={webGpuViewportSurface}
-      webtoonGuides={webtoonGuides}
-      webtoonTheme={webtoonTheme}
-      wetMixActive={wetMixActive}
-      wetMixArmed={wetMixArmed}
-      wetMixBusy={wetMixBusy}
-      wetMixHardness={wetMixHardness}
-      wetMixPickup={wetMixPickup}
-      wetMixRadius={wetMixRadius}
-      wetMixStrength={wetMixStrength}
-      wetMixWetness={wetMixWetness}
-      willImportChoice={willImportChoice}
-      workHydrated={workHydrated}
-      workHydrationFailed={workHydrationFailed}
-      workHydrationError={workHydrationError}
       onRetrySourceHydration={retrySourceHydration}
-      workHydrationUnsupportedFormat={workHydrationUnsupportedFormat}
-      workId={workId}
-      workspaceControlSide={workspaceControlSide}
-      workspaceMenuEpoch={workspaceMenuEpoch}
-      workspacePersistence={workspacePersistence}
-      workspaceState={workspaceState}
-      studioDrawingClarityBaseline={studioDrawingClarityBaseline}
-      workspaceSyncNotice={workspaceSyncNotice}
-      wrapRef={wrapRef}
-      writerRoom={writerRoom}
-      writerRoomAiBusy={writerRoomAiBusy}
-      writerRoomAiDirection={writerRoomAiDirection}
-      writerRoomAiError={writerRoomAiError}
-      writerRoomAiReview={writerRoomAiReview}
-      writerRoomCanvasPlan={writerRoomCanvasPlan}
-      writerRoomOpen={writerRoomOpen}
-      zoom={zoom}
-      zoomHostRef={zoomHostRef}
-      zoomLocked={zoomLocked}
-      autosaveDocumentLeadership={autosaveDocumentLeadership}
-      bg={bg}
-      densityShowsStatusRail={densityShowsStatusRail}
       drawingShortcutNoticeStore={drawingShortcutNoticeStore}
       {...drawingPractice.viewProps}
-      hi={hi}
-      menuEditRedoDisabled={menuEditRedoDisabled}
-      menuEditUndoDisabled={menuEditUndoDisabled}
-      presentationPanelsHidden={presentationPanelsHidden}
-      proDrawPrefs={proDrawPrefs}
       remixId={remixId}
-      studioLiveGesturePreviewAdapter={studioLiveGesturePreviewAdapter}
-      studioRasterHandoffBaseKey={studioRasterHandoffBaseKey}
-      studioRasterVisibleDocumentRect={studioRasterVisibleDocumentRect}
-      studioRoute={studioRoute}
-      visibleLeftPanelOpen={visibleLeftPanelOpen}
-      visibleRightPanelOpen={visibleRightPanelOpen}
     />
   );
 
