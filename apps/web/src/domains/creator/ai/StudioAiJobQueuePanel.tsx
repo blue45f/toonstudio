@@ -1,3 +1,5 @@
+import { useState } from "react";
+
 import {
   AlertTriangle,
   CheckCircle2,
@@ -19,6 +21,15 @@ import {
   type StudioAiJob,
   type StudioAiJobStatus,
 } from "../studio-ai-job";
+
+import {
+  applyStudioCandidateDecision,
+  buildStudioGenerationStatusView,
+  buildStudioGenerationTrustSurface,
+  formatStudioCredits,
+  type StudioCandidateDecisionMap,
+} from "./generation-detail-model";
+import { StudioGenerationDetailPanel } from "./StudioGenerationDetailPanel";
 
 import { cn } from "@/shared/lib/utils";
 
@@ -115,6 +126,9 @@ export function StudioAiJobQueuePanel({
   className,
 }: StudioAiJobQueuePanelProps) {
   const attentionCount = jobs.filter((job) => studioAiJobUserState(job).requiresAttention).length;
+  const [decisionsByJob, setDecisionsByJob] = useState<
+    Readonly<Record<string, StudioCandidateDecisionMap>>
+  >({});
 
   return (
     <section
@@ -213,11 +227,16 @@ export function StudioAiJobQueuePanel({
         <ul className="mt-2 divide-y divide-line/60" aria-live="polite">
           {jobs.map((job) => {
             const stateInfo = studioAiJobUserState(job);
-            const percent = Math.round(Math.max(0, Math.min(1, job.progress)) * 100);
+            const statusView = buildStudioGenerationStatusView({
+              status: job.status,
+              progress: job.progress,
+              error: job.error ?? null,
+              estimatedCredits: job.estimatedCredits,
+            });
+            const percent = statusView.progressPercent ?? 0;
             const canApply = canApplyStudioAiJob(job);
-            const canCancel = job.status !== "applied" && job.status !== "cancelled";
-            const canRetry =
-              job.status === "failed" || job.status === "preview-ready" || job.status === "approved";
+            const canCancel = statusView.canCancel;
+            const canRetry = statusView.canRetry;
 
             return (
               <li
@@ -251,7 +270,7 @@ export function StudioAiJobQueuePanel({
                       </span>
                       {job.estimatedCredits > 0 && (
                         <span className="font-display text-xs text-fg-3 tnum">
-                          예상 {job.estimatedCredits} 크레딧
+                          예상 {formatStudioCredits(job.estimatedCredits)}
                         </span>
                       )}
                     </div>
@@ -283,6 +302,10 @@ export function StudioAiJobQueuePanel({
                   </div>
                 )}
 
+                {(job.status === "queued" || job.status === "cancelled") && (
+                  <p className="text-xs text-fg-3 [word-break:keep-all]">{statusView.hintKo}</p>
+                )}
+
                 {job.preview && (
                   <div className="space-y-1.5 rounded-xl bg-card/70 p-2.5 text-xs">
                     <div className="flex flex-wrap items-center justify-between gap-2 text-fg-2">
@@ -291,7 +314,7 @@ export function StudioAiJobQueuePanel({
                         생성 후보 {job.preview.outputRefs.length}건 준비됨
                       </span>
                       <span className="font-display text-xs text-fg-3 tnum">
-                        사용 {job.preview.estimatedCreditsUsed} 크레딧
+                        사용 {formatStudioCredits(job.preview.estimatedCreditsUsed)}
                       </span>
                     </div>
                     {job.preview.warnings.length > 0 && (
@@ -304,6 +327,31 @@ export function StudioAiJobQueuePanel({
                         ))}
                       </ul>
                     )}
+                    <StudioGenerationDetailPanel
+                      candidates={job.preview.outputRefs.map((ref, idx) => ({
+                        id: ref,
+                        label: `후보 ${idx + 1}`,
+                        detail: ref,
+                      }))}
+                      decisions={decisionsByJob[job.id] ?? {}}
+                      onDecision={(candidateId, decision) =>
+                        setDecisionsByJob((prev) => ({
+                          ...prev,
+                          [job.id]: applyStudioCandidateDecision(
+                            prev[job.id] ?? {},
+                            candidateId,
+                            decision,
+                          ),
+                        }))
+                      }
+                      trustItems={buildStudioGenerationTrustSurface({ privacy: job.privacy })}
+                      onApproveAdopted={
+                        job.status === "preview-ready" && onApprove
+                          ? () => onApprove(job.id)
+                          : undefined
+                      }
+                      onRegenerate={onRetry ? () => onRetry(job.id) : undefined}
+                    />
                   </div>
                 )}
 
@@ -325,10 +373,8 @@ export function StudioAiJobQueuePanel({
 
                 {job.status === "failed" && (
                   <p className="text-xs leading-relaxed text-fg-2 [word-break:keep-all]">
-                    실패한 작업의 결과는 원고에 적용되지 않았어요. 다시 생성하면 새 작업으로 시작해요.
-                    {job.estimatedCredits > 0
-                      ? " 위에 적힌 예상 크레딧은 실제 정산과 다를 수 있으니, 정산 내역은 크레딧 기록에서 확인해 주세요."
-                      : ""}
+                    실패한 작업의 결과는 원고에 적용되지 않았어요. 다시 생성하면 새 작업으로 시작해요.{" "}
+                    {statusView.refundNoticeKo}
                   </p>
                 )}
 
