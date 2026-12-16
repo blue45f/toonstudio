@@ -8,6 +8,14 @@ import {
   type StudioGenerationCandidateOption,
   type StudioGenerationTrustItem,
 } from "./generation-detail-model";
+import type {
+  AdoptedCutReviewState,
+  AdoptionApprovalRecord,
+} from "./generation-approval-wiring";
+import {
+  StudioAdoptionApprovalRecords,
+  StudioCutReviewBadge,
+} from "./StudioGenerationWiringPanels";
 
 import { cn } from "@/shared/lib/utils";
 
@@ -68,6 +76,9 @@ export interface StudioGenerationDetailPanelProps {
   readonly onApproveAdopted?: () => void;
   /** 재생성 결정만 남았을 때 새 생성을 요청한다. */
   readonly onRegenerate?: () => void;
+  /** 채택안이 검토·승인 흐름에서 어디에 있는지. */
+  readonly reviewState?: AdoptedCutReviewState;
+  readonly approvalRecords?: readonly AdoptionApprovalRecord[];
   readonly className?: string;
 }
 
@@ -82,6 +93,8 @@ export function StudioGenerationDetailPanel({
   trustItems,
   onApproveAdopted,
   onRegenerate,
+  reviewState,
+  approvalRecords,
   className,
 }: StudioGenerationDetailPanelProps) {
   const comparison = buildStudioCandidateComparison(candidates, decisions);
@@ -100,6 +113,22 @@ export function StudioGenerationDetailPanel({
           {comparison.summaryKo}
         </p>
       </div>
+      {reviewState ? (
+        <div className="flex flex-wrap items-center gap-2">
+          <StudioCutReviewBadge reviewState={reviewState} />
+          <span className="text-xs text-fg-2 [word-break:keep-all]">
+            {reviewState.nextStepKo}
+          </span>
+        </div>
+      ) : null}
+      {approvalRecords && approvalRecords.length > 0 ? (
+        <StudioAdoptionApprovalRecords
+          records={approvalRecords}
+          candidateLabelById={Object.fromEntries(
+            comparison.rows.map((row) => [row.candidate.id, row.candidate.label]),
+          )}
+        />
+      ) : null}
 
       <ul className="grid grid-cols-1 gap-2 min-[420px]:grid-cols-2">
         {comparison.rows.map((row) => {

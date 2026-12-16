@@ -33,7 +33,9 @@ import {
 } from "./studio-ai-assist-ux";
 import { planStudioAiExecutionPreflight } from "./studio-ai-execution-preflight";
 import { AiAssistHubEntry } from "./assist/AiAssistHubEntry";
+import { StudioAgentEntryPanel } from "./StudioAgentEntryPanel";
 import { StudioAiProductionLaunchpad } from "./StudioAiProductionLaunchpad";
+import type { StudioAgentRouteId } from "./studio-agent-entry";
 
 import type { KeyboardEvent as ReactKeyboardEvent, ReactElement, ReactNode } from "react";
 
@@ -138,6 +140,44 @@ export function StudioAiAssistHub({
     });
   };
 
+  // 단일 진입에서 열 수 있는 경로만 적는다. 채색·검토 패널은 이 화면에
+  // 여는 콜백이 없어 막힌 이유와 함께 보인다. 기존 패널은 그대로 둔다.
+  const agentAvailableRouteIds: readonly StudioAgentRouteId[] = [
+    ...(onOpenEpisodeProduction ? (["episode-production"] as const) : []),
+    ...(onOpenScenario && !scenarioDisabled ? (["comic-director"] as const) : []),
+    "background",
+    "character",
+    "composition",
+    "dialogue",
+    "palette",
+  ];
+  const openAgentRoute = (routeId: StudioAgentRouteId, prompt: string) => {
+    if (routeId === "episode-production") {
+      onOpenEpisodeProduction?.();
+      return;
+    }
+    if (routeId === "comic-director") {
+      onOpenScenario?.();
+      return;
+    }
+    if (
+      routeId === "background" ||
+      routeId === "character" ||
+      routeId === "composition" ||
+      routeId === "dialogue" ||
+      routeId === "palette"
+    ) {
+      onToolChange(routeId);
+      if (prompt) onApplyPresetPrompt(routeId, prompt);
+      globalThis.requestAnimationFrame(() => {
+        toolPanelRef.current?.scrollIntoView({
+          block: "nearest",
+          behavior: reducedMotion() ? "auto" : "smooth",
+        });
+      });
+    }
+  };
+
   const toolTabId = (tool: StudioAiAssistToolId) => `${tabsId}-tab-${tool}`;
   const toolPanelId = (tool: StudioAiAssistToolId) => `${tabsId}-panel-${tool}`;
   const handleToolTabKeyDown = (
@@ -209,6 +249,15 @@ export function StudioAiAssistHub({
           </span>
         </button>
       </div>
+
+      <StudioAgentEntryPanel
+        context={{
+          textConfigured,
+          imageConfigured: imageConfigured || freeImageConfigured,
+          availableRouteIds: agentAvailableRouteIds,
+        }}
+        onOpenRoute={openAgentRoute}
+      />
 
       {onOpenEpisodeProduction ? (
         <button

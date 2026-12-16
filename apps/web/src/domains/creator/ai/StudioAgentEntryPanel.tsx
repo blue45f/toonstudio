@@ -1,0 +1,117 @@
+import { ArrowRight, Compass } from "lucide-react";
+import { useState } from "react";
+
+import { checkStudioGenerationPrompt } from "./generation-safety";
+import {
+  buildStudioAgentRouteStates,
+  resolveStudioAgentEntry,
+  type StudioAgentEntryContext,
+  type StudioAgentRouteId,
+} from "./studio-agent-entry";
+
+import { cn } from "@/shared/lib/utils";
+
+export interface StudioAgentEntryPanelProps {
+  readonly context: StudioAgentEntryContext;
+  /** 정해진 경로를 연다. 실행은 그 패널이 맡는다. */
+  readonly onOpenRoute: (routeId: StudioAgentRouteId, prompt: string) => void;
+  readonly className?: string;
+}
+
+/**
+ * AI 단일 진입. 한 줄 지시와 경로 칩만 두고, 실행은 기존 패널로 넘긴다.
+ * 안전 점검에서 막힌 지시는 보내지 않고 이유와 대안을 보인다.
+ */
+export function StudioAgentEntryPanel({
+  context,
+  onOpenRoute,
+  className,
+}: StudioAgentEntryPanelProps) {
+  const [prompt, setPrompt] = useState("");
+  const [chosenRouteId, setChosenRouteId] = useState<StudioAgentRouteId | null>(null);
+  const states = buildStudioAgentRouteStates(context);
+  const resolution = resolveStudioAgentEntry({ prompt, chosenRouteId, context });
+  const check = checkStudioGenerationPrompt(prompt);
+  const blocked = check.verdict === "blocked";
+  const target = resolution.routeState;
+  const canOpen = Boolean(target?.available) && !blocked;
+
+  return (
+    <section
+      aria-label="AI 단일 진입"
+      data-testid="studio-agent-entry-panel"
+      className={cn("shrink-0 space-y-2 rounded-xl border border-line bg-panel/50 p-3", className)}
+    >
+      <div className="flex items-center gap-1.5 text-sm font-bold text-fg">
+        <Compass size={14} className="text-accent" aria-hidden="true" />
+        AI에게 한 줄로
+      </div>
+      <div className="flex gap-1.5">
+        <input
+          type="text"
+          value={prompt}
+          onChange={(event) => setPrompt(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === "Enter" && !event.nativeEvent.isComposing && canOpen && target) {
+              onOpenRoute(target.route.id, prompt.trim());
+            }
+          }}
+          placeholder="예: 이 컷 채색해 줘, 대사 다듬어 줘"
+          aria-label="AI 지시 한 줄"
+          className="min-h-11 min-w-0 flex-1 rounded-lg border border-line bg-panel px-2.5 text-xs text-fg outline-none placeholder:text-fg-3 focus:border-accent"
+        />
+        <button
+          type="button"
+          disabled={!canOpen || !target}
+          onClick={() => target && onOpenRoute(target.route.id, prompt.trim())}
+          className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-lg bg-accent px-3 text-xs font-semibold text-on-accent transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          {target ? target.route.labelKo : "보내기"}
+          <ArrowRight size={13} aria-hidden="true" />
+        </button>
+      </div>
+
+      <div className="flex flex-wrap gap-1" role="group" aria-label="AI 경로 고르기">
+        {states.map((item) => {
+          const active = target?.route.id === item.route.id;
+          return (
+            <button
+              key={item.route.id}
+              type="button"
+              aria-pressed={active}
+              title={item.blockedReasonKo ?? item.route.hintKo}
+              onClick={() =>
+                setChosenRouteId(chosenRouteId === item.route.id ? null : item.route.id)
+              }
+              className={cn(
+                "inline-flex min-h-11 items-center rounded-full px-2.5 text-xs font-semibold transition-colors",
+                active
+                  ? "bg-accent text-on-accent"
+                  : item.available
+                    ? "bg-raised text-fg-2 hover:text-fg"
+                    : "bg-raised text-fg-3 opacity-60",
+              )}
+            >
+              {item.route.labelKo}
+            </button>
+          );
+        })}
+      </div>
+
+      <p aria-live="polite" className="text-xs leading-relaxed text-fg-2 [word-break:keep-all]">
+        {blocked
+          ? check.findings
+              .filter((finding) => finding.severity === "block")
+              .map((finding) => `${finding.reasonKo} ${finding.alternativeKo}`)
+              .join(" ")
+          : resolution.summaryKo}
+        {!blocked && resolution.alternative && target && !target.available
+          ? ` 대신 ${resolution.alternative.route.labelKo}은 열 수 있어요.`
+          : null}
+      </p>
+      <p className="text-xs text-fg-3 [word-break:keep-all]">
+        입력은 학습에 쓰지 않아요. 채택한 결과에는 AI 출처 표시가 붙어요.
+      </p>
+    </section>
+  );
+}
