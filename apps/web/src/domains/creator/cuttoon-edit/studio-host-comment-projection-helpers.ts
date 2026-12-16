@@ -241,6 +241,7 @@ export function fallbackLabelForStudioCommentAnchor(anchor: StudioCommentAnchor)
   if (anchor.type === "page") return "페이지 댓글";
   if (anchor.type === "frame") return "컷 댓글";
   if (anchor.type === "point") return "위치 댓글";
+  if (anchor.type === "region") return "영역 댓글";
   if (anchor.type === "pdf-page") return "PDF 페이지 댓글";
   return "요소 댓글";
 }

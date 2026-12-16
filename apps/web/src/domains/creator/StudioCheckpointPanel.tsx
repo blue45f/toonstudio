@@ -19,6 +19,7 @@ import type { StudioRevisionChange } from "./workspace/revision-diff";
 import type { StudioServerRevisionComparison } from "./workspace/server-revision-comparison";
 
 import { getWorkRevisionComparison } from "@/platform/creator-client";
+import { LoadingState } from "@/shared/components/LoadingState";
 import { resolveStudioRevisionCompareErrorFromCause } from "./status-i18n/studio-producer-error-i18n-revision-compare";
 
 export interface StudioServerRevisionSummary {
@@ -695,9 +696,7 @@ export function StudioCheckpointPanel({
                 </button>
               </div>
               {serverLoading && serverRevisions.length === 0 ? (
-                <div className="grid min-h-48 place-items-center text-center text-xs text-fg-3">
-                  <div><RefreshCw size={22} className="mx-auto mb-2 animate-spin" aria-hidden />{panelStatusText("studio.panelStatus.checkpoint.serverLoading", "서버 버전을 불러오는 중…")}</div>
-                </div>
+                <LoadingState variant="rows" rowCount={3} className="min-h-48 content-center" label={panelStatusText("studio.panelStatus.checkpoint.serverLoading", "서버 버전을 불러오는 중…")} />
               ) : serverRevisions.length === 0 ? (
                 <div className="grid min-h-48 place-items-center rounded-xl border border-dashed border-line bg-card/30 px-4 text-center">
                   <div>

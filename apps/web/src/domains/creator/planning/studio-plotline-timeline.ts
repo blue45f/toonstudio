@@ -157,6 +157,34 @@ export const STRUCTURE_TEMPLATES: readonly StructureTemplate[] = Object.freeze([
       beat("final-image", "파이널 이미지", "오프닝과 대비되는 변화의 증거로 닫는다.", 1),
     ]),
   }),
+  Object.freeze({
+    id: "four-part",
+    label: "기승전결",
+    description: "도입·전개·전환·결말의 네 단락 골격 (8비트).",
+    beats: Object.freeze([
+      beat("opening", "기 · 도입", "인물과 상황, 이야기의 질문을 세운다.", 0.02),
+      beat("opening-hook", "기 · 계기", "평소가 흔들리는 계기를 보여준다.", 0.14),
+      beat("development", "승 · 전개", "사건이 이어지며 관계와 판돈이 커진다.", 0.3),
+      beat("development-peak", "승 · 심화", "선택지가 좁아지고 대가가 분명해진다.", 0.46),
+      beat("turn", "전 · 전환", "예상과 다른 사실이나 선택으로 방향이 바뀐다.", 0.62),
+      beat("turn-climax", "전 · 절정", "가장 큰 충돌에서 인물이 결정을 내린다.", 0.78),
+      beat("ending", "결 · 결말", "결정의 결과를 보여준다.", 0.9),
+      beat("ending-echo", "결 · 여운", "처음 질문에 대한 답과 남은 여운으로 닫는다.", 0.98),
+    ]),
+  }),
+  Object.freeze({
+    id: "episode-hook",
+    label: "회차 훅형",
+    description: "한 회차 안에서 훅으로 열고 다음 화 질문으로 닫는 골격 (6비트).",
+    beats: Object.freeze([
+      beat("cold-open", "첫 장면 훅", "설명보다 먼저 궁금한 장면을 보여준다.", 0.02),
+      beat("setup-question", "질문 세우기", "이번 화에서 풀어야 할 질문을 분명히 한다.", 0.16),
+      beat("escalation", "사건 키우기", "시도할수록 상황이 나빠지거나 깊어진다.", 0.38),
+      beat("reversal", "뒤집기", "알고 있던 사실이 뒤집혀 선택이 바뀐다.", 0.6),
+      beat("payoff", "이번 화 결말", "질문에 대한 답이나 대가를 보여준다.", 0.82),
+      beat("next-hook", "다음 화 훅", "새 질문을 남기고 회차를 닫는다.", 0.98),
+    ]),
+  }),
 ]);
 
 export function structureTemplateById(templateId: string): StructureTemplate | null {

@@ -49,6 +49,16 @@ describe("toast-store", () => {
     expect(useToastStore.getState().toasts.map((t) => t.message)).toEqual(["b"]);
   });
 
+  it("행동이 있는 토스트는 누를 시간을 두 배로 주고 행동을 보존한다", () => {
+    const onAction = vi.fn();
+    toast("담았어요", { action: { label: "되돌리기", onAction } });
+    expect(useToastStore.getState().toasts[0].action?.label).toBe("되돌리기");
+    vi.advanceTimersByTime(2400);
+    expect(useToastStore.getState().toasts).toHaveLength(1);
+    vi.advanceTimersByTime(2400);
+    expect(useToastStore.getState().toasts).toHaveLength(0);
+  });
+
   it("tone 옵션을 보존", () => {
     toast("성공", { tone: "success" });
     expect(useToastStore.getState().toasts[0].tone).toBe("success");

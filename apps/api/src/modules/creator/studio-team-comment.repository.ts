@@ -234,9 +234,8 @@ const workOwners = alias(users, "studio_team_comment_work_owner");
 function canonicalStudioTeamCommentAnchor(anchor: StudioTeamCommentAnchor): readonly unknown[] {
   if (anchor.type === "page") return ["page", anchor.pageId];
   if (anchor.type === "frame") return ["frame", anchor.pageId, anchor.frameId];
-  if (anchor.type === "element") {
-    return ["element", anchor.pageId, anchor.frameId ?? null, anchor.elementId];
-  }
+  if (anchor.type === "element") return ["element", anchor.pageId, anchor.frameId ?? null, anchor.elementId];
+  if (anchor.type === "region") return ["region", anchor.pageId, anchor.x, anchor.y, anchor.width, anchor.height];
   return ["point", anchor.pageId, anchor.x, anchor.y];
 }
 

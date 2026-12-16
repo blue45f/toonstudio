@@ -86,18 +86,15 @@ export function encodeYjsUpdateBase64(update: Uint8Array): string {
   for (let i = 0; i < update.length; i += 1) {
     binary += String.fromCharCode(update[i] ?? 0);
   }
-  return typeof btoa === "function" ? btoa(binary) : Buffer.from(update).toString("base64");
+  return btoa(binary);
 }
 
 export function decodeYjsUpdateBase64(encoded: string): Uint8Array | null {
   try {
-    if (typeof atob === "function") {
-      const binary = atob(encoded);
-      const out = new Uint8Array(binary.length);
-      for (let i = 0; i < binary.length; i += 1) out[i] = binary.charCodeAt(i);
-      return out;
-    }
-    return new Uint8Array(Buffer.from(encoded, "base64"));
+    const binary = atob(encoded);
+    const out = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i += 1) out[i] = binary.charCodeAt(i);
+    return out;
   } catch {
     return null;
   }

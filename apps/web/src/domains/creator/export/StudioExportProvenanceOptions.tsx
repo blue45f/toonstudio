@@ -24,7 +24,7 @@ interface StudioExportProvenanceOptionsProps {
 }
 
 /**
- * PNG 출처 표시(C2PA·AI 학습 거부)와 목업 만들기. 접힌 "더 많은 형식과 표시" 안에 있어도
+ * 파일 안 출처 표시(C2PA·AI 학습 거부)와 목업 만들기. 접힌 "더 많은 형식과 표시" 안에 있어도
  * 패널이 열려 있는 동안 런타임 설정을 유지한다 — 기본값과 인코딩 계약은 그대로다.
  */
 export function StudioExportProvenanceOptions({
@@ -51,7 +51,7 @@ export function StudioExportProvenanceOptions({
     <div data-studio-export-provenance="true" className="space-y-2 border-b border-line/60 pb-3 text-xs [word-break:keep-all]">
       <p className="font-semibold text-fg">{bi("출처 표시와 목업", "Provenance labels and mockups")}</p>
       <label className="flex min-h-11 cursor-pointer items-center justify-between gap-3 text-fg">
-        <span>{bi("PNG에 만든 사람과 AI 학습 거부 표시 넣기 (C2PA · TDM Opt-Out)", "Add creator and AI-training opt-out labels to PNG (C2PA · TDM Opt-Out)")}</span>
+        <span>{bi("내보내는 파일에 만든 사람과 AI 학습 거부 표시 넣기 (C2PA · TDM Opt-Out)", "Add creator and AI-training opt-out labels to exported files (C2PA · TDM Opt-Out)")}</span>
         <input type="checkbox" data-testid="export-c2pa-embed-checkbox" checked={embedEnabled} onChange={(e) => setEmbedEnabled(e.target.checked)} className="size-5 shrink-0 accent-accent" />
       </label>
       <label className="flex min-w-0 flex-col gap-1 text-fg-2">

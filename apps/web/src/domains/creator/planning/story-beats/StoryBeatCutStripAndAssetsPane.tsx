@@ -44,10 +44,13 @@ import { PlotrConsistencyAssetStrip } from "./StoryBeatConsistencyAssetStrip";
 import { PlotrTensionAndStylePanel } from "./StoryBeatTensionAndStylePanel";
 import { PlotrVisualCutPreviewCard } from "./StoryBeatVisualCutPreviewCard";
 import { StoryThreeDBlockingStrip } from "./StoryThreeDBlockingStrip";
-import { useStoryImageGeneration } from "./use-story-image-generation";
+import { storyEmptyCutsForBatch, useStoryImageGeneration } from "./use-story-image-generation";
+import { StorySceneBatchControls } from "./StorySceneBatchControls";
+import { assignStoryCutsToScene, storyProductionScenes } from "./story-scene-batch";
 import { StoryImageGenerationStatus } from "./StoryImageGenerationStatus";
 import { StoryStyleReferencePanel } from "./StoryStyleReferencePanel";
 import { StoryColorControls } from "./StoryColorControls";
+import { StoryCutSketchImport } from "./StoryCutSketchImport";
 import { StoryCutImageAnalysisPanel } from "./StoryCutImageAnalysisPanel";
 import { StoryNativeStageCutControl } from "./StoryNativeStageCutControl";
 import { StoryProductionControls } from "./StoryProductionControls";
@@ -64,6 +67,7 @@ import {
 export interface PlotrCutStripAndAssetsPaneProps {
   readonly document: PlotrDocumentState;
   readonly expertMode: boolean;
+  readonly initialSceneId?: string;
   readonly readOnly?: boolean;
   readonly readCurrent?: () => PlotrDocumentState;
   readonly onUpdateDocument: (
@@ -83,6 +87,7 @@ export function PlotrCutStripAndAssetsPane(props: PlotrCutStripAndAssetsPaneProp
 function ProjectCutStripAndAssetsPane({
   document,
   expertMode,
+  initialSceneId,
   readOnly = false,
   onUpdateDocument,
   readCurrent,
@@ -91,6 +96,7 @@ function ProjectCutStripAndAssetsPane({
     document.cuts[0] ? [document.cuts[0].id] : [],
   );
   const [promptInput, setPromptInput] = useState("");
+  const [multiSelectCuts, setMultiSelectCuts] = useState(false);
   const images = useStoryImageGeneration({ document, onChange: (next, guard) => onUpdateDocument(() => next, undefined, guard), readOnly, readCurrent });
   const generateCut = images.generateCut;
   const [pendingCut, setPendingCut] = useState<{ id: string; options: StoryCutImageOptions } | null>(null);
@@ -214,7 +220,9 @@ function ProjectCutStripAndAssetsPane({
   const handleStyleOnlyRestyle = () => {
     if (primaryCut?.generatedImage && !images.busy) void images.generateCut(primaryCut.id, { mode: "restyle" });
   };
-  const emptyCutCount = document.cuts.filter((cut) => !cut.generatedImage).length;
+  const sceneNames = new Map(storyProductionScenes(document).map((scene) => [scene.id, scene.titleKo || "이름 없는 장면"]));
+  const emptyCutCount = storyEmptyCutsForBatch(document.cuts).length;
+  const selectedEmptyCutCount = storyEmptyCutsForBatch(document.cuts, validSelectedIds).length;
   const activeRefCount = selectedAssetIds.length;
 
   return (
@@ -238,18 +246,45 @@ function ProjectCutStripAndAssetsPane({
         aria-label="컷 일괄 작업 도구"
         className="flex flex-wrap items-center gap-2 rounded-xl border border-line bg-panel p-3"
       >
+        {document.cuts.length > 0 ? (
+          <div className="flex w-full min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-fg-2">
+            <span className="font-semibold text-fg">생성에 쓸 화풍</span>
+            <span className="min-w-0 break-words">{document.artStyle.labelKo}</span>
+            <span>· 화풍 참조 {document.artStyle.referenceImages?.length ?? 0}장</span>
+          </div>
+        ) : null}
         <button
           type="button"
           data-testid="plotr-batch-assemble-btn"
           onClick={() => { void images.generateAll(); }}
-          disabled={document.cuts.length === 0 || images.busy || emptyCutCount === 0}
+          disabled={readOnly || images.busy || emptyCutCount === 0}
           title={document.cuts.length === 0 ? "먼저 대본을 컷으로 나눠 주세요" : undefined}
           className={`${BTN} border-accent bg-accent text-on-accent disabled:opacity-40`}
         >
           <Play className="size-3.5" aria-hidden="true" />
           <span className="tabular-nums">빈 컷 이미지 생성 ({emptyCutCount}컷)</span>
         </button>
-
+        {document.cuts.length > 1 ? (
+          <button type="button" aria-pressed={multiSelectCuts}
+            onClick={() => {
+              if (multiSelectCuts) setSelectedCutIds((ids) => ids.slice(0, 1));
+              setMultiSelectCuts(!multiSelectCuts);
+            }}
+            className={`${BTN} border-line bg-card text-fg hover:bg-raised aria-pressed:border-accent aria-pressed:bg-accent-soft`}>
+            여러 컷 선택
+          </button>
+        ) : null}
+        {validSelectedIds.length > 0 ? (
+          <button
+            type="button"
+            onClick={() => { void images.generateEmptyCuts(validSelectedIds); }}
+            disabled={readOnly || images.busy || selectedEmptyCutCount === 0}
+            className={`${BTN} border-line bg-card text-fg hover:bg-raised disabled:opacity-40`}
+          >
+            <Play className="size-3.5" aria-hidden="true" />
+            선택한 빈 컷만 생성 ({selectedEmptyCutCount}컷)
+          </button>
+        ) : null}
 
         <button
           type="button"
@@ -323,6 +358,16 @@ function ProjectCutStripAndAssetsPane({
         ) : null}
       </section>
 
+      <StorySceneBatchControls
+        document={document}
+        initialSceneId={initialSceneId}
+        selectedCutIds={validSelectedIds}
+        disabled={readOnly || images.busy}
+        onAssign={(sceneId) => onUpdateDocument((previous) => previous.projectId !== document.projectId
+          ? previous : assignStoryCutsToScene(previous, validSelectedIds, sceneId))}
+        onGenerate={(sceneId) => { void images.generateScene(sceneId); }}
+      />
+
       <StoryImageGenerationStatus status={images.status} busy={images.busy} onCancel={images.cancel} onRetry={() => { void images.retryFailed(); }} disabled={readOnly} />
 
       {reverseShotWarnings.length > 0 ? (
@@ -352,6 +397,10 @@ function ProjectCutStripAndAssetsPane({
         </div>
       ) : null}
 
+      {primaryCut && !primaryCut.generatedImage ? (
+        <StoryCutSketchImport key={`sketch:${primaryCut.id}`} projectId={document.projectId} cut={primaryCut}
+          disabled={readOnly || images.busy} onUpdateDocument={onUpdateDocument} />
+      ) : null}
       {primaryCut?.generatedImage ? (
         <StoryCutImageAnalysisPanel
           document={document}
@@ -373,7 +422,7 @@ function ProjectCutStripAndAssetsPane({
 
       {/* 제로 비용 인라인 3D 구도 선행 배치(3D 콘티) 무대 */}
       <StoryThreeDBlockingStrip
-        key={primaryCut?.id ?? "empty"}
+        key={`blocking:${primaryCut?.id ?? "empty"}`}
         activeCut={primaryCut}
         disabled={readOnly || images.busy}
         previousBlocking={previousBlocking}
@@ -406,7 +455,8 @@ function ProjectCutStripAndAssetsPane({
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <button
                     type="button"
-                    onClick={(e) => handleToggleCutSelection(cut.id, e.shiftKey)}
+                    aria-pressed={isSelected}
+                    onClick={(e) => handleToggleCutSelection(cut.id, multiSelectCuts || e.shiftKey)}
                     className="inline-flex min-h-11 items-center gap-2 text-left text-xs font-bold text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                   >
                     <span className="rounded-md border border-line bg-panel px-2 py-0.5 tabular-nums text-accent">
@@ -429,6 +479,9 @@ function ProjectCutStripAndAssetsPane({
                   </div>
                 </div>
 
+                {cut.productionSceneId ? (
+                  <p className="break-words text-xs text-fg-2">장면: {sceneNames.get(cut.productionSceneId) ?? "연결을 다시 확인해야 해요"}</p>
+                ) : null}
                 {cut.generatedImage ? <StoryCutImagePreview document={document} cut={cut} /> : null}
                 <PlotrVisualCutPreviewCard
                   cut={cut}
@@ -585,11 +638,14 @@ function ProjectCutStripAndAssetsPane({
                         </button>
                         <button
                           type="button"
-                          disabled={index === document.cuts.length - 1}
+                          disabled={index === document.cuts.length - 1
+                            || cut.productionSceneId !== document.cuts[index + 1]?.productionSceneId}
                           title={
                             index === document.cuts.length - 1
                               ? "뒤에 이어진 컷이 없어요"
-                              : "다음 컷과 합치기"
+                              : cut.productionSceneId !== document.cuts[index + 1]?.productionSceneId
+                                ? "같은 장면에 연결된 컷끼리만 합칠 수 있어요"
+                                : "다음 컷과 합치기"
                           }
                           onClick={() =>
                             onUpdateDocument(

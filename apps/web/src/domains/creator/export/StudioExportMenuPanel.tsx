@@ -9,7 +9,7 @@ import { frozenStatusText } from "../studio-library-export-status-i18n";
 import { resolveStudioPsdExportErrorFromCause, resolveSvgExportSkipLabel } from "../status-i18n/studio-producer-error-i18n-exports";
 import { resolveStudioPdfVectorErrorFromCause } from "../status-i18n/studio-producer-error-i18n-exports-raster";
 import { loadStudioPsdExportModule, loadStudioSvgExportModule, preloadStudioPsdExportModule, preloadStudioSvgExportModule } from "./studio-document-export-loaders";
-import { canvasToBlob, downloadBlob, exportQuality, safeExportBaseName, type ExportFormat } from "./studio-export";
+import { canvasToBlob, downloadBlob, blobWithProvenance, exportQuality, safeExportBaseName, type ExportFormat } from "./studio-export";
 import { readStudioExportGeometryDraft, writeStudioExportGeometryDraft } from "./studio-export-geometry-draft";
 import { StudioExportEpubAndShieldHost } from "./StudioExportEpubAndShieldHost";
 import {
@@ -872,7 +872,7 @@ export function StudioExportMenuPanel({
         });
         return;
       }
-      downloadBlob(new Blob([result.svg], { type: SVG_EXPORT_MIME }), svgExportFileName(exportTitle));
+      downloadBlob(await blobWithProvenance(new Blob([result.svg], { type: SVG_EXPORT_MIME }), "svg"), svgExportFileName(exportTitle));
       setSvgStatus({ tone: result.skipped.length > 0 ? "warn" : "good", text: svgExportResultMessage(result) });
     } catch (err) {
       if (!mountedRef.current) return;
@@ -901,7 +901,7 @@ export function StudioExportMenuPanel({
       if (!canvas || canvases.length !== 1) throw new Error(frozenStatusText("studio.frozenStatus.export.appearanceCaptureFailed", "외관 보존 SVG용 현재 페이지 캡처를 만들지 못했어요."));
       const result = await exportStudioAppearanceSvg(canvas, ctrl.signal);
       if (ctrl.signal.aborted || !mountedRef.current) return;
-      downloadBlob(new Blob([result.svg], { type: "image/svg+xml;charset=utf-8" }), `${safeExportBaseName(exportTitle)}.appearance.svg`);
+      downloadBlob(await blobWithProvenance(new Blob([result.svg], { type: "image/svg+xml;charset=utf-8" }), "svg"), `${safeExportBaseName(exportTitle)}.appearance.svg`);
       setSvgStatus({
         tone: "good",
         text: frozenStatusText("studio.frozenStatus.export.appearanceSaved", { width: result.pixelWidth, height: result.pixelHeight }, "외관 보존 SVG를 저장했어요({width}×{height}px, 무손실 PNG 포함). 획과 글자는 벡터로 편집할 수 없어요."),
@@ -931,7 +931,7 @@ export function StudioExportMenuPanel({
         loadStudioPsdExportModule(),
       ]);
       if (ctrl.signal.aborted || !mountedRef.current) return; // 취소·언마운트 후 도착한 결과는 버린다.
-      const url = URL.createObjectURL(result.blob);
+      const url = URL.createObjectURL(await blobWithProvenance(result.blob, "psd"));
       const a = document.createElement("a");
       a.href = url;
       a.download = psdExportFileName(exportTitle);

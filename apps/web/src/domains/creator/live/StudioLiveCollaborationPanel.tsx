@@ -836,7 +836,7 @@ export function StudioLiveCollaborationPanelView({
                 role="status"
               >
                 <span>
-                  <LoaderCircle className="mx-auto mb-2 animate-spin motion-reduce:animate-none" size={20} strokeWidth={1.5} aria-hidden="true" />
+                  <span data-slot="skeleton" className="skeleton mx-auto mb-2 block aspect-video w-40 max-w-full rounded-lg" aria-hidden="true" />
                   {watching.status === "requesting" ? frozenStatus2Text("studio.frozenStatus2.live.watchRequesting", "시청 요청 보내는 중") : frozenStatus2Text("studio.frozenStatus2.live.p2pConnecting", "P2P 영상 연결 중")}
                 </span>
               </div>

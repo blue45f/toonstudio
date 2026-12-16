@@ -1,4 +1,4 @@
-import { AlertTriangle, Loader2, Upload } from "lucide-react";
+import { AlertTriangle, Upload } from "lucide-react";
 
 import { frozenStatus5Text } from "../status-i18n/studio-viewport-chrome-status-i18n";
 
@@ -58,7 +58,7 @@ export function StudioVrmViewportStatusOverlay({
           aria-live="polite"
         >
           <div>
-            <Loader2 className="mx-auto animate-spin motion-reduce:animate-none text-accent" size={30} aria-hidden />
+            <span data-slot="skeleton" className="skeleton mx-auto block aspect-[3/4] w-32 max-w-full rounded-2xl" aria-hidden />
             <p className="mt-3 text-sm font-semibold text-fg">
               {frozenStatus5Text("studio.frozenStatus5.vrmViewport.loading", "VRM을 불러오는 중이에요.")}
             </p>

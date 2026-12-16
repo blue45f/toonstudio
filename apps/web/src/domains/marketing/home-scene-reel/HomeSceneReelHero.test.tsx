@@ -112,7 +112,7 @@ describe("홈 장면 릴 히어로", () => {
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("첫 컷부터 연재까지.");
     expect(screen.getByRole("link", { name: "바로 그리기" }).getAttribute("href")).toBe("/create");
-    expect(screen.getByRole("link", { name: "작품 둘러보기" }).getAttribute("href")).toBe("/discover");
+    expect(screen.getByRole("link", { name: "팀 협업·승인 보기" }).getAttribute("href")).toBe("/production");
     expect(screen.getAllByRole("link")).toHaveLength(2);
     const scenes = screen.getByRole("toolbar", { name: "작업 장면" }).querySelectorAll("button");
     expect([...scenes].map((button) => button.textContent)).toEqual(["그리기", "컷·말풍선", "팀 검수", "연재 관리"]);

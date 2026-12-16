@@ -457,6 +457,7 @@ export function mergePlotrCutWithNext(
   if (idx < 0 || idx >= cuts.length - 1) return cuts;
   const a = cuts[idx]!;
   const b = cuts[idx + 1]!;
+  if (a.productionSceneId !== b.productionSceneId) return cuts;
   const mergedRefs = Array.from(new Set([...a.referencedAssetIds, ...b.referencedAssetIds]));
   const merged: PlotrCutCard = Object.freeze({
     ...a,

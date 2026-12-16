@@ -977,7 +977,7 @@ export function StudioHybridDccViewport({
       ) : detectedWebgl === null ? (
         <div className="absolute inset-0 grid place-items-center px-5 text-center" role="status">
           <div className="max-w-sm">
-            <CircleDashed className="mx-auto mb-3 animate-spin text-fg-3 motion-reduce:animate-none" size={26} aria-hidden="true" />
+            <span data-slot="skeleton" className="skeleton mx-auto mb-3 block aspect-video w-56 max-w-full rounded-xl" aria-hidden="true" />
             <p className="text-sm font-semibold text-fg">{frozenStatus2Text("studio.frozenStatus2.hybrid.rendererChecking", "3D 렌더러를 확인하는 중이에요.")}</p>
           </div>
         </div>

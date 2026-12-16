@@ -46,6 +46,16 @@
       "import": "./src/studio-character-canon.ts",
       "default": "./src/studio-character-canon.ts"
     },
+    "./studio-planning-persistence": {
+      "types": "./src/studio-planning-persistence.ts",
+      "import": "./src/studio-planning-persistence.ts",
+      "default": "./src/studio-planning-persistence.ts"
+    },
+    "./studio-creation-persistence": {
+      "types": "./src/studio-creation-persistence.ts",
+      "import": "./src/studio-creation-persistence.ts",
+      "default": "./src/studio-creation-persistence.ts"
+    },
     "./admin-production-change": {
       "types": "./src/admin-production-change.ts",
       "import": "./src/admin-production-change.ts",

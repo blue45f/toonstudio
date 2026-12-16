@@ -107,8 +107,8 @@ describe("wasm64-wave7-sovereign: 해부학 스윙-트위스트 관절 한계 �
       ),
     }));
 
-    // JIT 워밍업 후 다회 중앙값 측정
-    for (let w = 0; w < 20; w += 1) guardSkeletonPoseBatch(batchInputs);
+    // JIT 워밍업(V8 Maglev/TurboFan 컴파일 임계치 초과) 후 다회 중앙값 측정
+    for (let w = 0; w < 250; w += 1) guardSkeletonPoseBatch(batchInputs);
     const timings: number[] = [];
     let lastReport = guardSkeletonPoseBatch(batchInputs);
     for (let run = 0; run < 25; run += 1) {

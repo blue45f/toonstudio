@@ -38,6 +38,7 @@ import { getMyProfile, updateMyProfile, type MeProfile } from "@/platform/me-cli
 import { useSession } from "@/domains/auth/public/session/auth-session-store";
 import Link from "@/shared/navigation/router-link";
 import { buttonClass } from "@/shared/components/ui/button-utils";
+import { LoadingState } from "@/shared/components/LoadingState";
 import {
   CREATOR_ROLE_DEFINITIONS,
   CREATOR_SPECIALTY_DEFINITIONS,
@@ -458,13 +459,8 @@ export function StudioRolePersonalizationCenter({
 
   if (profileLoading && !profile) {
     return (
-      <section className="mt-7 rounded-3xl border border-line bg-card p-5" aria-label={localized(locale, "직무 작업실 불러오는 중", "Loading role workspace")}>
-        <div className="flex items-center gap-3">
-          <Loader2 className="size-5 animate-spin text-accent" aria-hidden="true" />
-          <p className="text-sm font-semibold text-fg-2">
-            {localized(locale, "직무별 작업 환경을 준비하고 있어요.", "Preparing your role-specific workspace.")}
-          </p>
-        </div>
+      <section className="mt-7 rounded-3xl border border-line bg-card p-5">
+        <LoadingState variant="rows" rowCount={3} label={localized(locale, "직무별 작업 환경을 준비하고 있어요.", "Preparing your role-specific workspace.")} />
       </section>
     );
   }

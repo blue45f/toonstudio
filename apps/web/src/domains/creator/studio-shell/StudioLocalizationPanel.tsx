@@ -161,6 +161,7 @@ export function StudioLocalizationPanel({
   const workspace = useStudioProjectWorkspace(projectId, locale);
   const [document, setDocument] = useState<StudioLocalizationProjectDocument>(() => emptyProject(projectId));
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [qaFilter, setQaFilter] = useState<"all" | "error" | "warning">("all");
   const [sourceLocale, setSourceLocale] = useState("ko-KR");
   const [targetLocale, setTargetLocale] = useState("en-US");
   const [kind, setKind] = useState<StudioLocalizationUnitKind>("dialogue");
@@ -202,7 +203,12 @@ export function StudioLocalizationPanel({
   }, [selected]);
 
   const summary = useMemo(() => summarizeStudioLocalization(document.units), [document.units]);
-  const qa = useMemo(() => selected ? evaluateStudioLocalizationQa(selected) : [], [selected]);
+  const qaById = useMemo(() => new Map(document.units.map((unit) =>
+    [unit.id, evaluateStudioLocalizationQa(unit)] as const)), [document.units]);
+  const qa = qaById.get(selectedId ?? "") ?? [];
+  const visibleUnits = document.units.filter((unit) =>
+    qaFilter === "all" || qaById.get(unit.id)?.some((item) => item.severity === qaFilter),
+  );
 
   const persist = (units: readonly StudioLocalizationUnit[], successMessage?: string): boolean => {
     const updatedAt = new Date().toISOString();
@@ -440,38 +446,65 @@ export function StudioLocalizationPanel({
       <div className="mt-5 grid gap-4 xl:grid-cols-[18rem_1fr]">
         <aside className="rounded-2xl border border-line bg-panel/55 p-3">
           <h3 className="text-sm font-bold text-fg">{bt("대사·문구", "Lines")}</h3>
+          <select
+            aria-label={bt("검수 문제 필터", "Review issue filter")}
+            className="mt-2 min-h-11 w-full rounded-lg border border-line bg-card px-2 text-sm text-fg"
+            value={qaFilter}
+            onChange={(event) => {
+              const value = event.target.value;
+              if (value === "all" || value === "error" || value === "warning") setQaFilter(value);
+            }}
+          >
+            <option value="all">{bt("모든 문구", "All lines")}</option>
+            <option value="error">{bt("차단 문제", "Blocking issues")}</option>
+            <option value="warning">{bt("경고", "Warnings")}</option>
+          </select>
           <div className="mt-3 max-h-[30rem] space-y-2 overflow-y-auto">
             {document.units.length === 0 ? (
               <p className="rounded-xl border border-dashed border-line p-4 text-xs leading-5 text-fg-3">
                 {bt("아래에서 첫 원문을 추가하세요.", "Add the first source line below.")}
               </p>
             ) : null}
-            {document.units.map((unit) => (
-              <button
-                key={unit.id}
-                type="button"
-                onClick={() => setSelectedId(unit.id)}
-                className={cn(
-                  "w-full rounded-xl border p-3 text-left transition-colors",
-                  selectedId === unit.id
-                    ? "border-accent bg-accent-soft/25"
-                    : "border-line bg-card hover:border-accent/35",
-                )}
-              >
-                <span className="flex items-center justify-between gap-2">
-                  <b className="truncate text-xs text-fg">{unit.sourceText}</b>
-                  <span className={cn(
-                    "shrink-0 rounded-full border px-2 py-0.5 text-xs font-bold",
-                    statusTone(unit.status),
-                  )}>
-                    {bt(STATUS_LABELS[unit.status].ko, STATUS_LABELS[unit.status].en)}
+            {document.units.length > 0 && visibleUnits.length === 0 ? (
+              <p role="status" className="py-2 text-xs text-fg-3">{bt("필터에 맞는 문구가 없어요.", "No lines match this filter.")}</p>
+            ) : null}
+            {visibleUnits.map((unit) => {
+              const findings = qaById.get(unit.id) ?? [];
+              const blockers = findings.filter((item) => item.severity === "error").length;
+              const warnings = findings.filter((item) => item.severity === "warning").length;
+              return (
+                <button
+                  key={unit.id}
+                  type="button"
+                  onClick={() => setSelectedId(unit.id)}
+                  aria-pressed={selectedId === unit.id}
+                  className={cn(
+                    "w-full rounded-xl border p-3 text-left transition-colors",
+                    selectedId === unit.id
+                      ? "border-accent bg-accent-soft/25"
+                      : "border-line bg-card hover:border-accent/35",
+                  )}
+                >
+                  <span className="flex items-center justify-between gap-2">
+                    <b className="truncate text-xs text-fg">{unit.sourceText}</b>
+                    <span className={cn(
+                      "shrink-0 rounded-full border px-2 py-0.5 text-xs font-bold",
+                      statusTone(unit.status),
+                    )}>
+                      {bt(STATUS_LABELS[unit.status].ko, STATUS_LABELS[unit.status].en)}
+                    </span>
                   </span>
-                </span>
-                <span className="mt-1 block truncate text-xs text-fg-3">
-                  {unit.translatedText || `${unit.sourceLocale} → ${unit.targetLocale}`}
-                </span>
-              </button>
-            ))}
+                  <span className="mt-1 block truncate text-xs text-fg-3">
+                    {unit.translatedText || `${unit.sourceLocale} → ${unit.targetLocale}`}
+                  </span>
+                  {blockers > 0 || warnings > 0 ? (
+                    <span className="mt-1 block text-xs text-fg-2">
+                      {bt(`차단 ${blockers} · 경고 ${warnings}`, `Blocking: ${blockers} · Warnings: ${warnings}`)}
+                    </span>
+                  ) : null}
+                </button>
+              );
+            })}
           </div>
 
           <div className="mt-4 border-t border-line pt-4">

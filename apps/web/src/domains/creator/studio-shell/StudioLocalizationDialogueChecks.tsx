@@ -1,5 +1,7 @@
 import { useMemo } from "react";
 
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+
 import { StudioDialogueBubbleFitSection } from "../lettering/StudioDialogueBubbleFitSection";
 import { StudioDialogueLengthBudgetSection } from "../lettering/StudioDialogueLengthBudgetSection";
 import { StudioDialogueVoiceSection } from "../lettering/StudioDialogueVoiceSection";
@@ -14,6 +16,7 @@ export default function StudioLocalizationDialogueChecks({ units, onSelectUnit }
   readonly units: readonly StudioLocalizationUnit[];
   readonly onSelectUnit: (unitId: string) => void;
 }) {
+  const bt = useBilingual("StudioLocalizationDialogueChecks");
   const { fit, budget, items } = useMemo(() => {
     const pages = [{
       id: PAGE_ID,
@@ -40,6 +43,9 @@ export default function StudioLocalizationDialogueChecks({ units, onSelectUnit }
 
   return (
     <>
+      <p className="text-xs text-fg-2">
+        {bt("말풍선 맞춤은 미리보기예요. 치수가 없는 문구는 기본 크기로 추정하므로 실제 원고에서 다시 확인하세요.", "Balloon fit is a preview. Lines without dimensions use estimated defaults; verify them on the artwork.")}
+      </p>
       <StudioDialogueBubbleFitSection warnings={fit.warnings} summary={fit.summary} onSelectElement={(_, id) => onSelectUnit(id)} />
       <StudioDialogueLengthBudgetSection result={budget} onSelectElement={(_, id) => onSelectUnit(id)} />
       <StudioDialogueVoiceSection items={items} characters={[]} onSelectElement={(_, id) => onSelectUnit(id)} />

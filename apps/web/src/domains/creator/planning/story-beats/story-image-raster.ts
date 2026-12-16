@@ -24,7 +24,7 @@ export function decodeStoryImage(dataUrl: string, signal?: AbortSignal): Promise
   });
 }
 
-export async function readStoryImageFile(file: File, signal?: AbortSignal): Promise<string> {
+export async function readStoryImageFileDetails(file: File, signal?: AbortSignal): Promise<{ dataUrl: string; width: number; height: number }> {
   assertStoryImageNotAborted(signal);
   if (!file.size || file.size > MAX_STORY_IMAGE_BYTES || !["image/png", "image/jpeg", "image/webp"].includes(file.type)) {
     throw new Error(t("PNG·JPEG·WebP 파일을 12MiB 이하로 선택해 주세요.", "Choose a PNG, JPEG or WebP file no larger than 12 MiB."));
@@ -37,5 +37,9 @@ export async function readStoryImageFile(file: File, signal?: AbortSignal): Prom
     reader.onerror = () => { cleanup(); reject(reader.error ?? new Error("Image read failed")); };
     signal?.addEventListener("abort", abort, { once: true }); reader.readAsDataURL(file);
   });
-  await decodeStoryImage(dataUrl, signal); return dataUrl;
+  return { dataUrl, ...await decodeStoryImage(dataUrl, signal) };
+}
+
+export async function readStoryImageFile(file: File, signal?: AbortSignal): Promise<string> {
+  return (await readStoryImageFileDetails(file, signal)).dataUrl;
 }

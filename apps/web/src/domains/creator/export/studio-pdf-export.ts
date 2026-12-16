@@ -18,7 +18,12 @@
  * 브라우저를 만진다(테스트 주입 가능). 사용자 노출 문자열은 한글.
  */
 
-import { JPEG_QUALITY, canvasToBlob, downloadBlob } from "./studio-export";
+import {
+  JPEG_QUALITY,
+  canvasToBlob,
+  downloadBlob,
+  embedProvenanceIntoExportBytes,
+} from "./studio-export";
 import { drawWatermarkOnSlice } from "./studio-export-presets";
 import {
   PDF_PX_TO_PT,
@@ -488,6 +493,8 @@ export async function renderPagesToPdf(options: PdfPagesRenderOptions): Promise<
     bookPages.length = 0;
   }
   const fileName = pdfExportFileName(options.title);
+  const withProvenance = await embedProvenanceIntoExportBytes(pdfBytes, "pdf");
+  pdfBytes = withProvenance.bytes;
   // TS6 타입드어레이 제네릭: Blob은 ArrayBuffer 기반 뷰만 받으므로 명시 복사로 백킹 버퍼를 고정한다.
   const blobBytes = new Uint8Array(pdfBytes.length);
   blobBytes.set(pdfBytes);

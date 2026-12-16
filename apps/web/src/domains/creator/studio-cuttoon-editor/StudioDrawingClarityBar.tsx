@@ -215,12 +215,12 @@ export function StudioDrawingClarityBar({ session: s, projectUtilities }: { read
 
 function StudioDrawingClarityDesktopBar({
   session: s,
-  shareOpen = false,
+  shareOpen,
   onOpenShare,
   onExportTrigger,
 }: {
   readonly session: StudioCuttoonEditorViewSession;
-  readonly shareOpen?: boolean;
+  readonly shareOpen: boolean;
   readonly onOpenShare: (trigger: HTMLElement) => void;
   readonly onExportTrigger: (trigger: HTMLElement | null) => void;
 }) {

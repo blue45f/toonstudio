@@ -36,6 +36,7 @@ import { useMarketLibrary } from "../hooks/use-market-library";
 import { useMarketSearchHistory } from "../hooks/use-market-search-history";
 
 import { CampusObjectSource } from "@/shared/components/spatial-campus/CampusObjectSource";
+import { ModuleOnboardingFor } from "@/shared/components/onboarding/ModuleOnboarding";
 import { MarketResourceCard } from "../components/MarketResourceCard";
 import { StaleNoticeBar } from "../components/StaleNoticeBar";
 import { useMarketResources } from "../hooks/use-market-resources";
@@ -374,6 +375,7 @@ export function MarketBrowsePage({ embedded = false }: { readonly embedded?: boo
       <section>
         <div className="market-shop-heading">
           <Container size="wide" className="py-5 sm:py-8">
+          <ModuleOnboardingFor moduleId="market" className="mb-4" />
           <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,30rem)] lg:items-end lg:gap-8">
             <div data-ink-enter="rise">
               <MarketCatalogEyebrowBadge label={t("소재 카탈로그", "Asset catalog")} />

@@ -59,6 +59,12 @@ const LazyStudioContinuityBiblePanel = lazy(() =>
   })),
 );
 
+const LazyStudioCharacterIdentityAnchorSection = lazy(() =>
+  import("../character-identity-anchor/StudioCharacterIdentityAnchorSection").then((m) => ({
+    default: m.StudioCharacterIdentityAnchorSection,
+  })),
+);
+
 const LazyStudioCharacterAppearanceList = lazy(() =>
   import("./StudioCharacterAppearanceList").then((m) => ({
     default: m.StudioCharacterAppearanceList,
@@ -92,6 +98,7 @@ export function StudioCharacterSheetPanel({
   const t = useT();
   const [selectedId, setSelectedId] = useState<string | null>(bible.characters[0]?.id ?? null);
   const [continuityBibleOpen, setContinuityBibleOpen] = useState(false);
+  const [identityAnchorOpen, setIdentityAnchorOpen] = useState(false);
   const [interviewOpen, setInterviewOpen] = useState(false);
   const sheet = selectedId ? characterSheetView(bible, narrative, selectedId) : null;
   const nameOf = (id: string) => bible.characters.find((c) => c.id === id)?.name ?? id;
@@ -123,6 +130,15 @@ export function StudioCharacterSheetPanel({
             className="inline-flex min-h-11 items-center rounded-lg border border-accent/45 bg-accent-soft px-3.5 text-xs font-semibold text-accent transition-colors duration-150 hover:border-accent motion-reduce:transition-none [word-break:keep-all] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
           >
             {continuityBibleOpen ? "연재 작화 바이블 접기" : "연재 작화 바이블 열기"}
+          </button>
+          <button
+            type="button"
+            data-testid="character-sheet-identity-anchor-toggle"
+            aria-expanded={identityAnchorOpen}
+            onClick={() => setIdentityAnchorOpen((prev) => !prev)}
+            className="inline-flex min-h-11 items-center rounded-lg border border-line bg-card px-3.5 text-xs font-semibold text-fg transition-colors duration-150 hover:border-line-strong hover:bg-raised motion-reduce:transition-none [word-break:keep-all] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          >
+            {identityAnchorOpen ? "정체성 앵커 접기" : "정체성 앵커"}
           </button>
         </div>
       </header>
@@ -159,6 +175,21 @@ export function StudioCharacterSheetPanel({
             projectId={bible.projectId}
             characters={bible.characters}
             selectedCharacterId={selectedId}
+          />
+        </Suspense>
+      ) : null}
+
+      {identityAnchorOpen && sheet ? (
+        <Suspense
+          fallback={
+            <p role="status" className="rounded-xl border border-line bg-panel p-4 text-xs text-fg-2">
+              {t("studio.canvas.shell.loadingPanel", "패널을 여는 중...")}
+            </p>
+          }
+        >
+          <LazyStudioCharacterIdentityAnchorSection
+            character={sheet.character}
+            profile={sheet.profile}
           />
         </Suspense>
       ) : null}

@@ -14,6 +14,7 @@ import {
   type MessagingUser,
 } from "@/platform/messaging-client";
 import { ActionableEmptyState } from "@/shared/components/ActionableEmptyState";
+import { ModuleOnboardingFor } from "@/shared/components/onboarding/ModuleOnboarding";
 import { LoadingState } from "@/shared/components/LoadingState";
 import { Container } from "@/shared/components/section";
 import { buttonClass } from "@/shared/components/ui/button-utils";
@@ -425,6 +426,7 @@ export function MessagesPage() {
 
   return (
     <Container size="wide" className="py-5 sm:py-8">
+      <ModuleOnboardingFor moduleId="messages" className="mb-4" />
       <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
         <div>
           <p className="eyebrow text-accent">비공개 메시지</p>

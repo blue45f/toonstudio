@@ -24,9 +24,9 @@ export const PRODUCT_TOUR_ADDITIONS: readonly ProductTourAddition[] = [
     id: "production-board",
     // 07장은 연재 관리(/production)을 보여 준다. 제작 보드는 그 뒤에 더해진 샘플 프로젝트 화면이다.
     href: "/production/projects/sample-project/production",
-    image: "/brand/workflow-20260928/collaborate-960.webp",
-    imageWidth: 960,
-    imageHeight: 600,
+    image: "/brand/collab/tour-screen-collab-review-1920x1080.webp",
+    imageWidth: 1920,
+    imageHeight: 1080,
     visual: "concept",
     ko: {
       title: "팀 제작 보드",

@@ -82,6 +82,52 @@ const SAMPLE_PINS: readonly SpaceCutReviewPin[] = [
 ];
 
 describe("StudioVirtualSpaceCutHandoffBoard", () => {
+  it("방향키와 Home·End로 필터를 선택하고 활성 패널의 이름과 초점을 갱신한다", () => {
+    render(
+      <StudioVirtualSpaceCutHandoffBoard
+        cutHandoffs={SAMPLE_HANDOFFS}
+        reviewPins={SAMPLE_PINS}
+        canEdit={false}
+        selfDisplayName="홍작가"
+        onCreateHandoff={vi.fn()}
+        onAcceptHandoff={vi.fn()}
+        onAdvanceHandoff={vi.fn()}
+        onRemoveHandoff={vi.fn()}
+        onToggleReviewPin={vi.fn()}
+      />,
+    );
+
+    const all = screen.getByRole("tab", { name: "전체" });
+    const mine = screen.getByRole("tab", { name: "내 작업 (1)" });
+    const pins = screen.getByRole("tab", { name: "검수 핀 (1)" });
+    const panel = screen.getByRole("tabpanel", { name: "전체" });
+    expect(all.tabIndex).toBe(0);
+    expect(mine.tabIndex).toBe(-1);
+    expect(all.getAttribute("aria-controls")).toBe(panel.id);
+
+    all.focus();
+    fireEvent.keyDown(all, { key: "ArrowRight" });
+    expect(document.activeElement).toBe(mine);
+    expect(mine.getAttribute("aria-selected")).toBe("true");
+    expect(all.tabIndex).toBe(-1);
+    expect(mine.tabIndex).toBe(0);
+    expect(screen.getByRole("tabpanel", { name: "내 작업 (1)" })).toBe(panel);
+    expect(screen.queryByText("EP.05 · #19컷")).toBeNull();
+
+    fireEvent.keyDown(mine, { key: "End" });
+    expect(document.activeElement).toBe(pins);
+    expect(screen.getByRole("tabpanel", { name: "검수 핀 (1)" })).toBe(panel);
+    expect(screen.getByText("말풍선 꼬리 방향 수정 필요")).toBeTruthy();
+
+    fireEvent.keyDown(pins, { key: "ArrowRight" });
+    expect(document.activeElement).toBe(all);
+    fireEvent.keyDown(all, { key: "ArrowLeft" });
+    expect(document.activeElement).toBe(pins);
+    fireEvent.keyDown(pins, { key: "Home" });
+    expect(document.activeElement).toBe(all);
+    expect(screen.getByRole("tabpanel", { name: "전체" })).toBe(panel);
+  });
+
   it("shows bottleneck alert, applies 1-click preset, filters My Cuts, guards Korean IME Enter, and triggers callbacks", () => {
     const onCreateHandoff = vi.fn();
     const onAcceptHandoff = vi.fn();

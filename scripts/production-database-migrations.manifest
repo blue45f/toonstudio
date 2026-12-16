@@ -162,3 +162,5 @@ apps/api/src/platform/database/migrations/0161_marketplace_review_attachment.sql
 apps/api/src/platform/database/migrations/0162_marketplace_review_curation.sql
 apps/api/src/platform/database/migrations/0163_classroom_conversations.sql
 apps/api/src/platform/database/migrations/0164_community_post_attachments.sql
+apps/api/src/platform/database/migrations/0165_studio_project_persistence.sql
+apps/api/src/platform/database/migrations/0166_studio_team_comment_region_anchor.sql

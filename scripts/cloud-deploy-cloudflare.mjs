@@ -19,6 +19,7 @@ import {
   isPlaceholderCredentialValue,
   redactSensitiveText,
 } from "./lib/deploy-auth-env.mjs";
+import { DEFAULT_WEB_URL } from "./verify-production-post-deploy-smoke.mjs";
 
 const MODULE_PATH = realpathSync(fileURLToPath(import.meta.url));
 export const ROOT = resolve(dirname(MODULE_PATH), "..");
@@ -471,7 +472,7 @@ export async function runStaticWeb({ dryRun, syncWorkerSecrets, env }, {
       "--report", join(artifactDir, "web-transition.json")]);
 
     activeStep = "post-deploy-smoke";
-    const smoke = await verifySmoke("https://www.toonstudio.cloud");
+    const smoke = await verifySmoke(DEFAULT_WEB_URL);
 
     appendStepOutput(
       {

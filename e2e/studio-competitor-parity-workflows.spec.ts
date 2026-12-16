@@ -279,6 +279,83 @@ test.describe("경쟁 5종 및 확장 스튜디오 핵심 사용자 여정 E2E",
     expect(errors).toEqual([]);
   });
 
+  for (const viewport of [{ width: 375, height: 812 }, { width: 1440, height: 900 }]) {
+    test(`장면 지도 바로 열기와 기존 원고 보존 · ${viewport.width}px`, async ({ page }) => {
+      const errors: string[] = [];
+      page.on("pageerror", (error) => errors.push(error.message));
+      await page.setViewportSize(viewport);
+      await page.goto(`/studio/p/${DEMO_PROJECT_ID}/story?view=episodes`, { waitUntil: "domcontentloaded" });
+
+      await page.getByTestId("episode-story-plotr-atelier-toggle").click();
+      const atelier = page.getByTestId("plotr-story-atelier-workbench");
+      const script = atelier.getByTestId("plotr-script-textarea");
+      await expect(atelier.getByTestId("story-save-state")).toHaveAttribute("data-state", "saved");
+      await script.fill("변경되면 안 되는 원고");
+      await expect(atelier.getByTestId("story-save-state")).toHaveAttribute("data-state", "saved");
+      await atelier.getByRole("button", { name: "장면 지도 열기" }).click();
+      await expect(atelier.getByRole("tab", { name: "장면 지도 · 마인드맵" })).toBeFocused();
+      await expect(atelier.getByTestId("mindmap-pan-stage")).toBeVisible();
+      await atelier.getByRole("textbox", { name: "공간 카드 제목" }).fill("저녁의 기차역");
+      await atelier.getByRole("textbox", { name: "공간 카드 내용" }).fill("빈 승강장을 넓게 잡는다.");
+      await atelier.getByRole("button", { name: "카드 놓기" }).click();
+      await atelier.getByTestId("mindmap-compile-conti-btn").click();
+      await expect(atelier.getByTestId("mindmap-compiled-preview")).toContainText("저녁의 기차역");
+      await expect(script).toHaveValue("변경되면 안 되는 원고");
+      await atelier.getByRole("button", { name: "미리보기 접기" }).click();
+      await expect(atelier.getByTestId("mindmap-compiled-preview")).toHaveCount(0);
+      await expect(script).toHaveValue("변경되면 안 되는 원고");
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
+      expect(errors).toEqual([]);
+    });
+  }
+
+  test("장면에 연결한 컷이 실제 원고를 다시 열어도 유지된다", async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto(`/studio/p/${DEMO_PROJECT_ID}/story?view=episodes`, { waitUntil: "domcontentloaded" });
+    const openAtelier = () => page.getByTestId("episode-story-plotr-atelier-toggle").click();
+    const atelier = page.getByTestId("plotr-story-atelier-workbench");
+    const saved = () => expect(atelier.getByTestId("story-save-state")).toHaveAttribute("data-state", "saved");
+
+    await openAtelier();
+    await saved();
+    await atelier.getByTestId("plotr-template-rofan").click();
+    await expect(atelier.getByTestId("plotr-cut-strip-list")).toBeVisible();
+    await atelier.getByRole("button", { name: "장면 지도 열기" }).click();
+    await atelier.getByRole("textbox", { name: "공간 카드 제목" }).fill("합성 장면 기차역");
+    await atelier.getByRole("button", { name: "카드 놓기" }).click();
+    await atelier.getByRole("button", { name: "이 장면의 컷 작업 열기" }).click();
+    await expect(atelier.getByTestId("plotr-expert-tab-cuts")).toBeFocused();
+    const scene = atelier.getByRole("region", { name: "장면별 콘티 작업" });
+    await expect(scene.getByRole("combobox", { name: "작업할 장면" })).not.toHaveValue("");
+    await atelier.getByRole("button", { name: "여러 컷 선택" }).click();
+    const secondCut = atelier.getByTestId("plotr-cut-strip-list").getByRole("listitem").nth(1);
+    await secondCut.getByRole("button", { pressed: false }).first().click();
+    await scene.getByRole("button", { name: "선택 2컷 연결" }).click();
+    await expect(scene.getByRole("status")).toContainText("연결 2컷");
+    await expect(scene.getByRole("button", { name: "이 장면의 빈 컷 생성 (2컷)" })).toBeEnabled();
+    const sketchInput = atelier.getByLabel("빈 컷에 스케치 원본 첨부");
+    await expect(sketchInput).toHaveCount(1);
+    await sketchInput.setInputFiles({
+      name: "synthetic-sketch.png", mimeType: "image/png",
+      buffer: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIHWP4z8DwHwAFgAI/ScLbtAAAAABJRU5ErkJggg==", "base64"),
+    });
+    await expect(atelier.getByTestId("story-cut-image-analysis-panel")).toBeVisible();
+    await expect(scene.getByRole("button", { name: "이 장면의 빈 컷 생성 (1컷)" })).toBeEnabled();
+    await saved();
+
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await openAtelier();
+    await saved();
+    const sceneOption = scene.getByRole("option", { name: /합성 장면 기차역/u });
+    const sceneId = await sceneOption.getAttribute("value");
+    if (!sceneId) throw new Error("저장한 장면을 다시 열지 못했어요.");
+    await scene.getByRole("combobox", { name: "작업할 장면" }).selectOption(sceneId);
+    await expect(scene.getByRole("status")).toContainText("연결 2컷");
+    await expect(atelier.getByTestId("story-cut-image-analysis-panel")).toBeVisible();
+    await expect(scene.getByRole("button", { name: "이 장면의 빈 컷 생성 (1컷)" })).toBeEnabled();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
+  });
+
   test("5. /studio/p/:id/story 7대 뷰 전환 및 /studio/storyworld 4대 핵심 섹션 전환을 검증한다", async ({
     page,
   }) => {

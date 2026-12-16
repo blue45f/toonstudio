@@ -64,8 +64,10 @@ const StudioTeamCommentDateTimeSchema = z.iso.datetime({ offset: true });
 /**
  * Semantic canvas anchor shared with the Studio document model.
  *
- * Page/frame/element anchors follow the target as the document is rearranged. Free pins use
- * normalized page coordinates so they remain stable across viewport zoom and canvas resizing.
+ * Page/frame/element anchors follow the target as the document is rearranged. Free pins and
+ * regions use normalized page coordinates so they remain stable across viewport zoom and
+ * canvas resizing. A region smaller than 0.01 on either side is a pin, not a region; the
+ * database check constraint enforces the same bound.
  */
 export const StudioTeamCommentAnchorSchema = z.discriminatedUnion("type", [
   z
@@ -97,6 +99,25 @@ export const StudioTeamCommentAnchorSchema = z.discriminatedUnion("type", [
       y: z.number().finite().min(0).max(1),
     })
     .strict(),
+  z
+    .object({
+      type: z.literal("region"),
+      pageId: StudioTeamCommentAnchorIdSchema,
+      x: z.number().finite().min(0).max(1),
+      y: z.number().finite().min(0).max(1),
+      width: z.number().finite().min(0.01).max(1),
+      height: z.number().finite().min(0.01).max(1),
+    })
+    .strict()
+    .superRefine((anchor, context) => {
+      if (anchor.x + anchor.width > 1 || anchor.y + anchor.height > 1) {
+        context.addIssue({
+          code: "custom",
+          message: "영역 댓글은 페이지 안에 있어야 해요.",
+          path: ["width"],
+        });
+      }
+    }),
 ]);
 
 export const StudioTeamCommentWorkParamsSchema = z

@@ -1,5 +1,5 @@
 import { r3c07StatusText } from "./studio-panel-extended-status-i18n";
-import { Box, LoaderCircle, Rotate3d, TriangleAlert } from "lucide-react";
+import { Box, Rotate3d, TriangleAlert } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
 
 import { StudioSceneTemplateMap } from "./catalog/StudioSceneTemplateMap";
@@ -480,11 +480,13 @@ function ThreePreview({
       ) : null}
       {state === "idle" || state === "loading" ? (
         <div className="absolute inset-0 grid place-items-center text-fg-3" aria-hidden>
-          <span className="grid size-14 place-items-center rounded-2xl border border-line bg-panel/70 shadow-sm backdrop-blur">
-            {state === "loading"
-              ? <LoaderCircle size={24} className="animate-spin" />
-              : <Box size={24} />}
-          </span>
+          {state === "loading" ? (
+            <span data-slot="skeleton" className="skeleton block size-3/4 max-h-40 max-w-40 rounded-2xl" />
+          ) : (
+            <span className="grid size-14 place-items-center rounded-2xl border border-line bg-panel/70 shadow-sm backdrop-blur">
+              <Box size={24} />
+            </span>
+          )}
         </div>
       ) : null}
       {state === "error" ? (

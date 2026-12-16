@@ -246,10 +246,14 @@ async function runFrameAnimMediaExport(
         isCancelled: () => state.cancelled,
         yieldToUi: deps.yieldToUi,
       });
+      const { embedProvenanceIntoExportBytes } = await import("./studio-export");
+      const withProvenance = await embedProvenanceIntoExportBytes(bytes, "gif");
+      const owned = new Uint8Array(withProvenance.bytes.byteLength);
+      owned.set(withProvenance.bytes);
       return {
-        blob: new Blob([bytes], { type: FRAME_ANIM_MEDIA_MIME.gif }),
+        blob: new Blob([owned.buffer], { type: FRAME_ANIM_MEDIA_MIME.gif }),
         mimeType: FRAME_ANIM_MEDIA_MIME.gif,
-        byteLength: bytes.byteLength,
+        byteLength: owned.byteLength,
       };
     }
 

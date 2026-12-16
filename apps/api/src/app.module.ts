@@ -16,6 +16,7 @@ import { FinalSubmissionModule } from "./modules/submission-review/final-submiss
 import { CustomerSupportModule } from "./modules/customer-support/customer-support.module";
 import { StudioVirtualSpaceDecorationModule } from "./modules/studio-virtual-space-decoration/studio-virtual-space-decoration.module";
 import { StudioProjectLibraryModule } from "./modules/studio-project-library/studio-project-library.module";
+import { StudioProjectPersistenceModule } from "./modules/studio-project-persistence/studio-project-persistence.module";
 import { StudioVirtualSpaceBookingModule } from "./modules/studio-virtual-space-booking/studio-virtual-space-booking.module";
 import { StudioVirtualSpaceAccessModule } from "./modules/studio-virtual-space-access/studio-virtual-space-access.module";
 import { CatalogModule } from "./modules/catalog/catalog.module";
@@ -107,6 +108,7 @@ const studioRealtimeTicketModule =
     CustomerSupportModule,
     StudioVirtualSpaceDecorationModule,
     StudioProjectLibraryModule,
+    StudioProjectPersistenceModule,
     StudioVirtualSpaceBookingModule,
     StudioVirtualSpaceAccessModule,
     SupporterPaymentModule,

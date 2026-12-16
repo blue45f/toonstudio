@@ -23,7 +23,16 @@ import {
 import { aiStatusText, freeImageDataTermsSuffix } from "./studio-ai-status-i18n";
 
 import { AiRecoveryNotice } from "@/shared/ai/AiRecoveryNotice";
+import { buildColorizeLayerGuarantee } from "./colorize-layer-guarantee";
+import {
+  buildGenerationSafetyNotice,
+  checkStudioGenerationPrompt,
+} from "./generation-safety";
 import { StudioAiConnectionBadge } from "./StudioAiConnectionBadge";
+import {
+  StudioColorizeLayerGuaranteeStrip,
+  StudioGenerationSafetyNoticePanel,
+} from "./StudioGenerationWiringPanels";
 import { cn } from "@/shared/lib/utils";
 
 export function StudioAiColorizePanel({
@@ -54,7 +63,10 @@ export function StudioAiColorizePanel({
   const referenceText = useReferencePaletteText();
   const parsedPrompt = parseReferencePalettePrompt(prompt);
   const basePrompt = parsedPrompt.ok ? parsedPrompt.value.basePrompt : prompt;
-  const canRun = ready && !busy && parsedPrompt.ok && prompt.trim().length > 0;
+  const promptCheck = checkStudioGenerationPrompt(basePrompt);
+  const safetyBlocked = promptCheck.verdict === "blocked";
+  const canRun =
+    ready && !busy && parsedPrompt.ok && prompt.trim().length > 0 && !safetyBlocked;
   const changeBasePrompt = (value: string) => {
     const base = value.slice(0, 300);
     if (!parsedPrompt.ok) { onPromptChange(base); return; }
@@ -167,6 +179,17 @@ export function StudioAiColorizePanel({
         placeholder={translateCurrentStaticSourceText("domains.creator.ai.StudioAiColorizePanel", "ko", "예: 파스텔톤 웹툰 셀 채색, 부드러운 그림자")}
         disabled={busy}
         className="w-full rounded-lg border border-line bg-panel px-2.5 py-2 text-xs text-fg outline-none transition-colors placeholder:text-fg-3 focus:border-accent disabled:opacity-60"
+      />
+
+      <StudioColorizeLayerGuaranteeStrip
+        guarantee={buildColorizeLayerGuarantee({ source: "cloud-flat" })}
+      />
+      <StudioGenerationSafetyNoticePanel
+        notice={buildGenerationSafetyNotice({
+          phase: busy ? "during" : "before",
+          privacy: "cloud-provider",
+          prompt: basePrompt,
+        })}
       />
 
       <div className="flex items-center gap-1.5">

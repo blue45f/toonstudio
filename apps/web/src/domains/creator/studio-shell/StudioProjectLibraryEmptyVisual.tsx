@@ -2,6 +2,7 @@ import { ArrowRight, FileUp, PlayCircle, Plus, ShieldCheck } from "lucide-react"
 import { motion, useReducedMotion } from "motion/react";
 import { useState } from "react";
 
+import { FirstRunChecklist, type FirstRunChecklistStep } from "@/shared/components/feedback/first-run-checklist";
 import Link from "@/shared/navigation/router-link";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useT } from "@/shared/lib/i18n";
@@ -19,6 +20,8 @@ const COPY = {
     primary: "새 작업 시작",
     import: "기존 파일 가져오기",
     sample: "샘플 제작 흐름 보기",
+    checklistTitle: "처음 시작 순서",
+    checklistSkip: "건너뛰기",
     routes: [
       ["01", "새로 만들기", "웹툰, 일러스트, 스토리보드, 3D처럼 만들 결과를 고르면 추천 작업공간을 바로 준비해요."],
       ["02", "파일에서 이어가기", "PSD, PNG, 프로젝트 원본을 열기 전에 구조와 호환성을 먼저 확인해요."],
@@ -34,6 +37,8 @@ const COPY = {
     primary: "Start new work",
     import: "Import existing files",
     sample: "Explore sample workflow",
+    checklistTitle: "Getting started",
+    checklistSkip: "Skip",
     routes: [
       ["01", "Create new", "Choose the outcome—webtoon, illustration, storyboard, 3D and more—and open a recommended workspace."],
       ["02", "Continue from files", "Inspect PSD, PNG and project originals for structure and compatibility before opening."],
@@ -44,7 +49,14 @@ const COPY = {
 
 const HREFS = ["/studio/new", "/studio/import", "/production/projects/sample-project/overview"] as const;
 
-export function StudioProjectLibraryEmptyVisual({ locale }: { readonly locale: string }) {
+export function StudioProjectLibraryEmptyVisual({
+  locale,
+  checklistSteps,
+}: {
+  readonly locale: string;
+  /** 실제 진행 신호로 만든 단계. 없으면 시작 경로 안내를 보여준다. */
+  readonly checklistSteps?: readonly FirstRunChecklistStep[];
+}) {
   const t = useT();
   const bt = useBilingual("StudioProjectLibraryEmptyVisual");
   const copy = translateParallelBilingualCopy(t, "StudioProjectLibraryEmptyVisual", COPY);
@@ -90,13 +102,19 @@ export function StudioProjectLibraryEmptyVisual({ locale }: { readonly locale: s
         )}
         <figcaption>{bt("시작 · 제작 · 이어서 작업", "Start · Create · Continue")}</figcaption>
       </motion.figure>
-      <div className="studio-project-empty-visual__routes">
-        {copy.routes.map(([number, title, body], index) => (
-          <motion.div key={title} initial={reducedMotion ? false : { opacity: 0, y: 10 }} animate={reducedMotion ? undefined : { opacity: 1, y: 0 }} transition={{ duration: .34, delay: index * .055 }}>
-            <Link href={HREFS[index]}><span>{number}</span><strong>{title}</strong><p>{body}</p><ArrowRight size={15} aria-hidden="true" /></Link>
-          </motion.div>
-        ))}
-      </div>
+      <FirstRunChecklist
+        title={copy.checklistTitle}
+        skipLabel={copy.checklistSkip}
+        autoLabel={bt("자동 확인", "Auto-checked")}
+        manualLabel={bt("직접 체크", "Check yourself")}
+        storageKey="toonstudio:first-run-checklist:project-library"
+        steps={checklistSteps ?? copy.routes.map(([number, title, body], index) => ({
+          id: number,
+          label: title,
+          description: body,
+          href: HREFS[index] ?? "/studio/new",
+        }))}
+      />
     </section>
   );
 }

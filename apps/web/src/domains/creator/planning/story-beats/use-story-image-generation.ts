@@ -1,4 +1,5 @@
 import { runStoryImagePool } from "./story-image-pool";
+import { storyProductionScenes, storySceneCutIds } from "./story-scene-batch";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { PlotrDocumentState, StoryCutImage } from "./story-beat-types";
 import { buildStoryAssetImageRequest, buildStoryCutImageRequest, storyAssetImage, storyImageFingerprint,
@@ -9,6 +10,14 @@ import { storyImageText as t } from "./story-image-copy";
 
 export { runStoryImagePool } from "./story-image-pool";
 
+export const STORY_IMAGE_BATCH_LIMIT = 24;
+
+export function storyEmptyCutsForBatch(cuts: PlotrDocumentState["cuts"], ids?: readonly string[]) {
+  const selected = ids === undefined ? null : new Set(ids);
+  return cuts.filter((cut) => !cut.generatedImage && (selected === null || selected.has(cut.id)))
+    .slice(0, STORY_IMAGE_BATCH_LIMIT);
+}
+
 export type StoryImageJobState = "queued" | "running" | "completed" | "failed" | "cancelled";
 export interface StoryImageJobStatus {
   readonly id: string;
@@ -17,6 +26,8 @@ export interface StoryImageJobStatus {
   readonly state: StoryImageJobState;
   readonly error?: string;
   readonly options?: StoryCutImageOptions;
+  readonly emptyOnly?: true;
+  readonly sceneId?: string;
 }
 export interface StoryImageGenerationStatus {
   readonly phase: "idle" | "assets" | "cuts" | "done" | "cancelled";
@@ -68,7 +79,7 @@ export function useStoryImageGeneration({ document, onChange, readOnly = false, 
   useEffect(() => { if (active.current && active.current.projectId !== document.projectId) cancel(); }, [document.projectId, cancel]);
   useEffect(() => { if (readOnly) cancel(); }, [readOnly, cancel]);
 
-  const run = useCallback(async (targets: readonly { id: string; kind: "asset" | "cut"; options?: StoryCutImageOptions }[], batch: boolean) => {
+  const run = useCallback(async (targets: readonly Pick<StoryImageJobStatus, "id" | "kind" | "options" | "emptyOnly" | "sceneId">[]) => {
     if (active.current || latest.current.readOnly || !mounted.current) return;
     const initial = readDocument(); const engine = latest.current.generator;
     const configurationKey = engine.configurationKey();
@@ -84,7 +95,13 @@ export function useStoryImageGeneration({ document, onChange, readOnly = false, 
         throw new Error(t("화풍·출력 형식이 바뀌어 이전 입력의 결과를 적용하지 않았어요. 변경한 입력으로 다시 실행해 주세요.", "Style or output format changed. The old result was not applied. Run again with the updated inputs."));
       }
     };
-    const cutTargets = targets.filter((target) => target.kind === "cut").filter((target) => !batch || !initial.cuts.find((cut) => cut.id === target.id)?.generatedImage);
+    const cutTargets = targets.filter((target) => {
+      if (target.kind !== "cut") return false;
+      const cut = initial.cuts.find((entry) => entry.id === target.id);
+      if (target.sceneId && (cut?.productionSceneId !== target.sceneId
+        || !storyProductionScenes(initial).some((scene) => scene.id === target.sceneId))) return false;
+      return !target.emptyOnly || (cut !== undefined && !cut.generatedImage);
+    });
     const explicitAssetIds = new Set(targets.filter((target) => target.kind === "asset").map((target) => target.id));
     const assetIds = new Set(explicitAssetIds);
     for (const target of cutTargets) for (const id of initial.cuts.find((cut) => cut.id === target.id)?.referencedAssetIds ?? []) {
@@ -100,10 +117,16 @@ export function useStoryImageGeneration({ document, onChange, readOnly = false, 
       publish((current) => ({ ...current, jobs: current.jobs.map((job) => keyOf(job) === keyOf(target) ? { ...job, ...patch } : job) }));
     };
     let applying: Promise<void> = Promise.resolve();
-    const work = async (target: { id: string; kind: "asset" | "cut"; options?: StoryCutImageOptions }) => {
+    const ensureScene = (target: Pick<StoryImageJobStatus, "sceneId" | "id">, current: PlotrDocumentState) => {
+      if (target.sceneId && !storySceneCutIds(current, target.sceneId).includes(target.id)) {
+        throw new Error(t("컷과 장면의 연결이 바뀌어 이전 결과를 적용하지 않았어요.", "The panel changed scenes. The old result was not applied."));
+      }
+    };
+    const work = async (target: Pick<StoryImageJobStatus, "id" | "kind" | "options" | "sceneId">) => {
       try {
         ensureCurrent();
         const current = readDocument();
+        ensureScene(target, current);
         const existing = target.kind === "cut" ? current.cuts.find((cut) => cut.id === target.id) : current.assets.find((asset) => asset.id === target.id);
         if (storyImageFingerprint(existing) !== inputByKey.get(keyOf(target))) throw new Error(t("생성 대기 중 입력이 수정되었어요. 수정된 내용으로 다시 생성해 주세요.", "The input changed while queued. Generate again with the updated content."));
         const baseRequest = target.kind === "cut" ? buildStoryCutImageRequest(current, target.id, target.options) : buildStoryAssetImageRequest(current, target.id);
@@ -114,6 +137,7 @@ export function useStoryImageGeneration({ document, onChange, readOnly = false, 
         const adoption = applying.then(async () => {
         ensureCurrent();
         const destination = readDocument();
+        ensureScene(target, destination);
         const currentRequest = target.kind === "cut" ? buildStoryCutImageRequest(destination, target.id, target.options) : buildStoryAssetImageRequest(destination, target.id);
         if (request.inputFingerprint !== storyImageFingerprint([currentRequest.inputFingerprint, configurationKey])) throw new Error(t("생성 중 컷·참조·소재가 바뀌어 이전 결과를 덮어쓰지 않았어요.", "The panel, references or asset changed during generation. The old result was not applied."));
         let next: PlotrDocumentState;
@@ -151,9 +175,17 @@ export function useStoryImageGeneration({ document, onChange, readOnly = false, 
       active.current = null; if (mounted.current) setBusy(false);
     } }
   }, [publish, readDocument]);
-  const generateAll = useCallback(() => run(readDocument().cuts.filter((cut) => !cut.generatedImage).slice(0, 24).map((cut) => ({ kind: "cut", id: cut.id })), true), [run, readDocument]);
-  const generateCut = useCallback((id: string, options: StoryCutImageOptions = {}) => run([{ kind: "cut", id, options }], false), [run]);
-  const generateAsset = useCallback((id: string) => run([{ kind: "asset", id }], false), [run]);
-  const retryFailed = useCallback(() => run(statusRef.current.jobs.filter((job) => job.state === "failed").map(({ id, kind, options }) => ({ id, kind, ...(options ? { options } : {}) })), false), [run]);
-  return { status, busy, generateAll, generateCut, generateAsset, retryFailed, cancel };
+  const generateEmptyCuts = useCallback((ids?: readonly string[]) => run(
+    storyEmptyCutsForBatch(readDocument().cuts, ids).map((cut) => ({ kind: "cut", id: cut.id, emptyOnly: true })),
+  ), [run, readDocument]);
+  const generateAll = useCallback(() => generateEmptyCuts(), [generateEmptyCuts]);
+  const generateScene = useCallback((sceneId: string) => {
+    const current = readDocument();
+    return run(storyEmptyCutsForBatch(current.cuts, storySceneCutIds(current, sceneId))
+      .map((cut) => ({ kind: "cut", id: cut.id, sceneId, emptyOnly: true })));
+  }, [run, readDocument]);
+  const generateCut = useCallback((id: string, options: StoryCutImageOptions = {}) => run([{ kind: "cut", id, options }]), [run]);
+  const generateAsset = useCallback((id: string) => run([{ kind: "asset", id }]), [run]);
+  const retryFailed = useCallback(() => run(statusRef.current.jobs.filter((job) => job.state === "failed").map(({ id, kind, options, emptyOnly, sceneId }) => ({ id, kind, options, emptyOnly, sceneId }))), [run]);
+  return { status, busy, generateAll, generateEmptyCuts, generateScene, generateCut, generateAsset, retryFailed, cancel };
 }
