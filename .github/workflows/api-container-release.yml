@@ -93,7 +93,7 @@ jobs:
         id: api-package-cache
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
-          path: .release/api-package
+          path: ~/.cache/toonstudio-api-package
           key: api-package-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pnpm-lock.yaml', 'apps/api/package.json', 'packages/*/package.json') }}
 
       - name: Install and build verified API runtime
@@ -109,13 +109,15 @@ jobs:
         run: |
           set -euo pipefail
           rm -rf .release/image
-          if [[ "${{ steps.api-package-cache.outputs.cache-hit }}" != "true" ]] || [[ ! -d .release/api-package/node_modules ]] || [[ ! -f .release/api-package/package.json ]]; then
-            rm -rf .release/api-package
-            pnpm --filter @webtoon-nest/api deploy --legacy --prod .release/api-package
+          API_PACKAGE_CACHE_DIR="$HOME/.cache/toonstudio-api-package"
+          if [[ "${{ steps.api-package-cache.outputs.cache-hit }}" != "true" ]] || [[ ! -d "$API_PACKAGE_CACHE_DIR/node_modules" ]] || [[ ! -f "$API_PACKAGE_CACHE_DIR/package.json" ]]; then
+            rm -rf "$API_PACKAGE_CACHE_DIR"
+            mkdir -p "$HOME/.cache"
+            pnpm --filter @webtoon-nest/api deploy --legacy --prod "$API_PACKAGE_CACHE_DIR"
           fi
           mkdir -p .release/image/apps/api
-          cp .release/api-package/package.json .release/image/apps/api/package.json
-          cp -a .release/api-package/node_modules .release/image/apps/api/node_modules
+          cp "$API_PACKAGE_CACHE_DIR/package.json" .release/image/apps/api/package.json
+          cp -a "$API_PACKAGE_CACHE_DIR/node_modules" .release/image/apps/api/node_modules
           find .release/image/apps/api/node_modules -exec touch -h -d '@0' {} +
           cp -a apps/api/dist .release/image/apps/api/dist
           cp -a apps/api/data .release/image/apps/api/data

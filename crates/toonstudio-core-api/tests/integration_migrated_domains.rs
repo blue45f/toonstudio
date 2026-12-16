@@ -9,7 +9,7 @@ use common::{base_config, signup_and_login, spawn_server, KeepAliveClient};
 use serde_json::{json, Value};
 use std::collections::BTreeSet;
 use std::fs;
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
 use std::time::{SystemTime, UNIX_EPOCH};
 use toonstudio_core_api::catalog_store::CatalogTitle;
 use toonstudio_core_api::rust_db_adapter::RustDbStorage;
@@ -21,6 +21,15 @@ use toonstudio_core_api::storage_types::UserRecord;
 use toonstudio_core_api::CoreApiApp;
 use toonstudio_rust_db::DbValue;
 
+fn test_user_password() -> &'static str {
+    static PASSWORD: OnceLock<String> = OnceLock::new();
+    PASSWORD.get_or_init(|| {
+        let bytes =
+            toonstudio_core_api::crypto::random_bytes(16).expect("test password random bytes");
+        toonstudio_core_api::crypto::hex_encode(&bytes)
+    })
+}
+
 fn seed_role_user(storage: &dyn CoreStorage, id: &str, email: &str, role: &str) {
     let created = storage
         .create_user(UserRecord {
@@ -31,7 +40,7 @@ fn seed_role_user(storage: &dyn CoreStorage, id: &str, email: &str, role: &str) 
             avatar: "#1f4435".into(),
             role: role.into(),
             password_hash: Some(
-                toonstudio_core_api::crypto::hash_password("passphrase-12345").unwrap(),
+                toonstudio_core_api::crypto::hash_password(test_user_password()).unwrap(),
             ),
             email_verified_at: Some("2026-12-01T00:00:00Z".into()),
             status: "active".into(),
@@ -52,7 +61,7 @@ fn login_cookie(client: &mut KeepAliveClient, email: &str) -> String {
         ("Origin", "http://localhost:5173"),
         ("x-toonstudio-csrf", "1"),
     ];
-    let body = json!({ "email": email, "password": "passphrase-12345" }).to_string();
+    let body = json!({ "email": email, "password": test_user_password() }).to_string();
     let res = client.send("POST", "/api/auth/login", &hdrs, body.as_bytes());
     assert_eq!(res.status, 200, "login failed: {}", res.text());
     res.session_cookie_pair().expect("cookie")

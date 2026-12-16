@@ -13,14 +13,21 @@ const MAX_FILES = 8192;
 const MAX_TOTAL_BYTES = 1024 * 1024 * 1024;
 const SIDECARS = ["/studio", "/sw.js", "/.vite/manifest.json", "/.vite/build-meta.json"];
 const CODE = /\.(?:m?js|css)$/u;
-const CF_ANALYTICS_BEACON_SCRIPT_RE =
-  /<script(?=(?:\s+[^>]*?\bsrc="https:\/\/static\.cloudflareinsights\.com\/beacon\.min\.js\/[A-Za-z0-9_-]+"))(?:\s+(?:type="module"|defer|async|crossorigin(?:="anonymous")?|integrity="sha512-[A-Za-z0-9+/=]+"|src="https:\/\/static\.cloudflareinsights\.com\/beacon\.min\.js\/[A-Za-z0-9_-]+"|data-cf-beacon='[^'<>\r\n]*'))+\s*><\/script>(?:\r?\n)?(?=<\/body>)/u;
+const CF_ANALYTICS_BEACON_SUFFIX_RE =
+  /<script(?=(?:\s+[^>]*?\bsrc="https:\/\/static\.cloudflareinsights\.com\/beacon\.min\.js\/[A-Za-z0-9_-]+"))(?:\s+(?:type="module"|defer|async|crossorigin(?:="anonymous")?|integrity="sha512-[A-Za-z0-9+/=]+"|src="https:\/\/static\.cloudflareinsights\.com\/beacon\.min\.js\/[A-Za-z0-9_-]+"|data-cf-beacon='[^'<>\r\n]*'))+\s*><\/script>(?:\r?\n)?$/u;
 const hash = (bytes) => createHash("sha256").update(bytes).digest("hex");
 
 function stripInjectedCloudflareBeacon(bytes) {
   const html = bytes.toString("utf8");
-  const stripped = html.replace(CF_ANALYTICS_BEACON_SCRIPT_RE, "");
-  return stripped === html ? bytes : Buffer.from(stripped, "utf8");
+  const bodyCloseIndex = html.lastIndexOf("</body>");
+  if (bodyCloseIndex < 0) return bytes;
+  const beforeBodyClose = html.slice(0, bodyCloseIndex);
+  const match = CF_ANALYTICS_BEACON_SUFFIX_RE.exec(beforeBodyClose);
+  if (!match) return bytes;
+  return Buffer.from(
+    beforeBodyClose.slice(0, match.index) + html.slice(bodyCloseIndex),
+    "utf8",
+  );
 }
 
 function requireCondition(value, message) {
