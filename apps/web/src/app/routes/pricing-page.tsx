@@ -4,6 +4,7 @@ import { Check, ChevronDown, Minus } from "lucide-react";
 import { MEMBERSHIP_ECONOMY_POLICY, MEMBERSHIP_PLAN_POLICIES } from "@toonstudio/core/membership-wallet";
 
 import { CountUp, PulseCta, TiltCard } from "@/domains/marketing/PricingPolish";
+import { BusinessPlanPricingSection } from "@/domains/marketing/membership/BusinessPlanPricingSection";
 import { CreditSubscriptionSynergyCard } from "@/domains/marketing/membership/CreditSubscriptionSynergyCard";
 import { PricingWorkstyleMatcher } from "@/domains/marketing/PricingWorkstyleMatcher";
 import {
@@ -105,8 +106,8 @@ const COPY = {
   faqPaidA: defineBilingualText(
     "pricingPage",
     "faqPaidA",
-    "아직 공지한 날짜가 없어요. 요금을 받기 시작하기 전에 공지로 넉넉히 미리 알려 드릴게요.",
-    "No date has been announced. We'll post a notice well before billing starts.",
+    "사업계획서 기준 정식 요금(개인 9,900원, 팀 5석 29,000원, 팀 15석 79,000원, 제작사 990,000원, 부가세 별도)의 과금은 2027년 6월부터 시작할 예정이에요. 베타 기간에는 무료로 쓰고, 과금을 시작하기 전에 공지로 미리 알려 드릴게요.",
+    "Regular pricing per the business plan (Personal KRW 9,900, Team 5 seats KRW 29,000, Team 15 seats KRW 79,000, Studio KRW 990,000, VAT excluded) is planned to start billing in June 2027. It's free during the beta, and we'll post a notice before billing starts.",
   ),
   membershipPolicyCta: defineBilingualText("pricingPage", "membershipPolicyCta", "멤버십 정책 자세히 보기", "See membership policy"),
   howToGetCta: defineBilingualText("pricingPage", "howToGetCta", "{plan} 받는 방법 보기", "How to get {plan}"),
@@ -399,6 +400,8 @@ export function PricingPage() {
           </table>
         </div>
       </SectionContainer>
+
+      <BusinessPlanPricingSection />
 
       <SectionContainer
         id="team-pilot-demand-wrap"
