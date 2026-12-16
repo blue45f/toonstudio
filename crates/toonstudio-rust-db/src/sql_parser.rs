@@ -1,11 +1,12 @@
 #![forbid(unsafe_code)]
 //! SQLite/libSQL 방언 + `$1..$N`/`?` 바인딩 재귀 하강 파서.
 
+use crate::fk_constraint::{ForeignKeyAction, ForeignKeyConstraint};
 use crate::record_codec::ColumnType;
 use crate::sql_ast::{
     ColumnDef, ConflictAction, CreateIndexStmt, CreateTableStmt, DeleteStmt, InsertStmt,
-    JoinClause, JoinKind, OnConflictClause, OrderByItem, SelectItem, SelectStmt, SqlExpr,
-    SqlStatement, TableRef, UpdateStmt,
+    JoinClause, JoinKind, OnConflictClause, SelectItem, SelectStmt, SqlExpr, SqlStatement,
+    TableRef, UpdateStmt,
 };
 use crate::sql_tokenizer::{tokenize, Token};
 use crate::storage_traits::ToonDbError;
@@ -191,20 +192,29 @@ impl Parser {
         let mut primary_key = Vec::new();
         let mut unique_sets = Vec::new();
         let mut table_checks = Vec::new();
+        let mut foreign_keys = Vec::new();
 
         loop {
             if self.consume_if(&Token::RParen) {
                 break;
             }
             if self.is_table_constraint_start() {
-                self.parse_table_constraint(&mut primary_key, &mut unique_sets, &mut table_checks)?;
+                self.parse_table_constraint(
+                    &mut primary_key,
+                    &mut unique_sets,
+                    &mut table_checks,
+                    &mut foreign_keys,
+                )?;
             } else {
-                let col = self.parse_column_def()?;
+                let mut col = self.parse_column_def()?;
                 if col.primary_key {
                     primary_key.push(col.name.clone());
                 }
                 if col.unique {
                     unique_sets.push(vec![col.name.clone()]);
+                }
+                if let Some(fk) = col.references.take() {
+                    foreign_keys.push(fk);
                 }
                 columns.push(col);
             }
@@ -223,6 +233,7 @@ impl Parser {
             primary_key,
             unique_sets,
             table_checks,
+            foreign_keys,
         }))
     }
 
@@ -258,6 +269,7 @@ impl Parser {
         primary_key: &mut Vec<String>,
         unique_sets: &mut Vec<Vec<String>>,
         table_checks: &mut Vec<(Option<String>, SqlExpr)>,
+        foreign_keys: &mut Vec<ForeignKeyConstraint>,
     ) -> Result<(), ToonDbError> {
         let constraint_name = if self.consume_keyword("CONSTRAINT") {
             Some(self.expect_ident()?)
@@ -284,11 +296,23 @@ impl Parser {
         }
         if self.consume_keyword("FOREIGN") {
             self.expect_keyword("KEY")?;
-            let _cols = self.parse_paren_ident_list()?;
+            let cols = self.parse_paren_ident_list()?;
             self.expect_keyword("REFERENCES")?;
-            let _ref_tbl = self.parse_table_name()?;
-            let _ref_cols = self.parse_paren_ident_list()?;
-            self.skip_on_delete_action();
+            let ref_table = self.parse_table_name()?;
+            let ref_columns = if matches!(self.peek(), Some(Token::LParen)) {
+                self.parse_paren_ident_list()?
+            } else {
+                Vec::new()
+            };
+            let (on_delete, on_update) = self.parse_fk_actions();
+            foreign_keys.push(ForeignKeyConstraint {
+                name: constraint_name,
+                columns: cols,
+                ref_table,
+                ref_columns,
+                on_delete,
+                on_update,
+            });
             return Ok(());
         }
         Err(ToonDbError::SqlSyntax("알 수 없는 테이블 제약 조건".into()))
@@ -303,6 +327,7 @@ impl Parser {
         let mut unique = false;
         let mut default_expr = None;
         let mut check_exprs = Vec::new();
+        let mut references = None;
 
         loop {
             if self.consume_keyword("PRIMARY") {
@@ -325,12 +350,21 @@ impl Parser {
                 check_exprs.push(self.parse_expr()?);
                 self.expect_token(&Token::RParen)?;
             } else if self.consume_keyword("REFERENCES") {
-                let _tbl = self.parse_table_name()?;
+                let ref_table = self.parse_table_name()?;
+                let mut ref_columns = Vec::new();
                 if self.consume_if(&Token::LParen) {
-                    let _col = self.expect_ident()?;
+                    ref_columns.push(self.expect_ident()?);
                     self.expect_token(&Token::RParen)?;
                 }
-                self.skip_on_delete_action();
+                let (on_delete, on_update) = self.parse_fk_actions();
+                references = Some(ForeignKeyConstraint {
+                    name: None,
+                    columns: vec![name.clone()],
+                    ref_table,
+                    ref_columns,
+                    on_delete,
+                    on_update,
+                });
             } else {
                 break;
             }
@@ -343,6 +377,7 @@ impl Parser {
             unique,
             default_expr,
             check_exprs,
+            references,
         })
     }
 
@@ -360,47 +395,72 @@ impl Parser {
     fn parse_column_type(&mut self) -> Result<ColumnType, ToonDbError> {
         let ty = self.expect_ident()?;
         let upper = ty.to_ascii_uppercase();
-        let dim = if self.consume_if(&Token::LParen) {
-            let n = match self.advance() {
-                Some(Token::IntLit(v)) if v > 0 => Some(v as usize),
-                _ => None,
-            };
+        let mut dims: Vec<u16> = Vec::new();
+        if self.consume_if(&Token::LParen) {
             while !self.at_eof() && !self.consume_if(&Token::RParen) {
-                self.advance();
+                if let Some(Token::IntLit(v)) = self.advance() {
+                    if let Ok(n) = u16::try_from(v) {
+                        dims.push(n);
+                    }
+                }
             }
-            n
-        } else {
-            None
-        };
+        }
         if self.consume_keyword("WITH") {
             let _ = self.consume_keyword("TIME");
             let _ = self.consume_keyword("ZONE");
         }
+        let dim = dims.first().copied().map(usize::from).filter(|&v| v > 0);
+        let prec_scale = dims
+            .first()
+            .copied()
+            .map(|p| (p, dims.get(1).copied().unwrap_or(0)));
         match upper.as_str() {
-            "TEXT" | "VARCHAR" | "CHAR" | "JSON" | "JSONB" | "TIMESTAMPTZ" | "TIMESTAMP"
-            | "DATE" | "TSVECTOR" => Ok(ColumnType::Text),
+            "TEXT" | "VARCHAR" | "CHAR" | "TIMESTAMPTZ" | "TIMESTAMP" | "DATE" | "TSVECTOR" => {
+                Ok(ColumnType::Text)
+            }
+            "JSON" | "JSONB" => Ok(ColumnType::Jsonb),
             "INT" | "INTEGER" | "BIGINT" | "SMALLINT" | "BOOLEAN" | "BOOL" => {
                 Ok(ColumnType::Integer)
             }
-            "REAL" | "FLOAT" | "DOUBLE" | "NUMERIC" | "DECIMAL" => Ok(ColumnType::Real),
+            "NUMERIC" | "DECIMAL" => Ok(ColumnType::Decimal(prec_scale)),
+            "REAL" | "FLOAT" | "DOUBLE" => Ok(ColumnType::Real),
             "BLOB" | "BYTEA" => Ok(ColumnType::Blob),
             "F32_BLOB" | "VECTOR" => Ok(ColumnType::F32Vec(dim)),
             _ => Ok(ColumnType::Text),
         }
     }
 
-    fn skip_on_delete_action(&mut self) {
+    fn parse_fk_actions(&mut self) -> (ForeignKeyAction, ForeignKeyAction) {
+        let (mut on_delete, mut on_update) =
+            (ForeignKeyAction::NoAction, ForeignKeyAction::NoAction);
         while self.consume_keyword("ON") {
-            let _ = self.consume_keyword("DELETE") || self.consume_keyword("UPDATE");
-            if self.consume_keyword("SET") {
-                let _ = self.consume_keyword("NULL") || self.consume_keyword("DEFAULT");
+            let is_update = self.consume_keyword("UPDATE");
+            if !is_update {
+                let _ = self.consume_keyword("DELETE");
+            }
+            let action = if self.consume_keyword("SET") {
+                if self.consume_keyword("DEFAULT") {
+                    ForeignKeyAction::SetDefault
+                } else {
+                    let _ = self.consume_keyword("NULL");
+                    ForeignKeyAction::SetNull
+                }
+            } else if self.consume_keyword("CASCADE") {
+                ForeignKeyAction::Cascade
+            } else if self.consume_keyword("RESTRICT") {
+                ForeignKeyAction::Restrict
             } else {
-                let _ = self.consume_keyword("CASCADE")
-                    || self.consume_keyword("RESTRICT")
-                    || self.consume_keyword("NO");
+                let _ = self.consume_keyword("NO");
                 let _ = self.consume_keyword("ACTION");
+                ForeignKeyAction::NoAction
+            };
+            if is_update {
+                on_update = action;
+            } else {
+                on_delete = action;
             }
         }
+        (on_delete, on_update)
     }
 
     fn parse_paren_ident_list(&mut self) -> Result<Vec<String>, ToonDbError> {
@@ -678,59 +738,6 @@ impl Parser {
         }
     }
 
-    fn parse_select_items(&mut self) -> Result<Vec<SelectItem>, ToonDbError> {
-        let mut items = Vec::new();
-        loop {
-            if self.consume_if(&Token::Star) {
-                items.push(SelectItem::Wildcard);
-            } else {
-                let expr = self.parse_expr()?;
-                if let SqlExpr::Column {
-                    table: Some(tbl),
-                    name,
-                } = &expr
-                {
-                    if name == "*" {
-                        items.push(SelectItem::QualifiedWildcard(tbl.clone()));
-                        if !self.consume_if(&Token::Comma) {
-                            break;
-                        }
-                        continue;
-                    }
-                }
-                let alias = if self.consume_keyword("AS") || self.is_implicit_alias_start() {
-                    Some(self.expect_ident()?)
-                } else {
-                    None
-                };
-                items.push(SelectItem::Expr { expr, alias });
-            }
-            if !self.consume_if(&Token::Comma) {
-                break;
-            }
-        }
-        Ok(items)
-    }
-
-    fn is_implicit_alias_start(&self) -> bool {
-        let Some(Token::Ident(kw)) = self.peek() else {
-            return false;
-        };
-        !matches!(
-            kw.to_ascii_uppercase().as_str(),
-            "FROM"
-                | "WHERE"
-                | "GROUP"
-                | "ORDER"
-                | "LIMIT"
-                | "OFFSET"
-                | "JOIN"
-                | "INNER"
-                | "LEFT"
-                | "ON"
-        )
-    }
-
     fn parse_table_ref(&mut self) -> Result<TableRef, ToonDbError> {
         let name = self.parse_table_name()?;
         let alias = if self.consume_keyword("AS") || self.is_implicit_alias_start() {
@@ -739,34 +746,5 @@ impl Parser {
             None
         };
         Ok(TableRef { name, alias })
-    }
-
-    fn parse_expr_list(&mut self) -> Result<Vec<SqlExpr>, ToonDbError> {
-        let mut list = Vec::new();
-        loop {
-            list.push(self.parse_expr()?);
-            if !self.consume_if(&Token::Comma) {
-                break;
-            }
-        }
-        Ok(list)
-    }
-
-    fn parse_order_by_list(&mut self) -> Result<Vec<OrderByItem>, ToonDbError> {
-        let mut items = Vec::new();
-        loop {
-            let expr = self.parse_expr()?;
-            let descending = if self.consume_keyword("DESC") {
-                true
-            } else {
-                let _ = self.consume_keyword("ASC");
-                false
-            };
-            items.push(OrderByItem { expr, descending });
-            if !self.consume_if(&Token::Comma) {
-                break;
-            }
-        }
-        Ok(items)
     }
 }

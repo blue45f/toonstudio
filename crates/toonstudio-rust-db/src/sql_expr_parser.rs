@@ -1,7 +1,7 @@
 #![forbid(unsafe_code)]
 //! SQL 표현식 파싱 (`OR`/`AND`/비교/`IN`/`BETWEEN`/`LIKE`/산술/함수/리터럴).
 
-use crate::sql_ast::{BinaryOp, LiteralValue, SqlExpr, UnaryOp};
+use crate::sql_ast::{BinaryOp, LiteralValue, OrderByItem, SelectItem, SqlExpr, UnaryOp};
 use crate::sql_parser::Parser;
 use crate::sql_tokenizer::Token;
 use crate::storage_traits::ToonDbError;
@@ -222,11 +222,32 @@ impl Parser {
             });
         }
         let _ = self.consume_if(&Token::Plus);
-        let expr = self.parse_primary_expr()?;
+        let mut expr = self.parse_primary_expr()?;
         while self.consume_if(&Token::DoubleColon) {
-            let _cast_ty = self.expect_ident()?;
+            let target_type = self.parse_cast_type_name()?;
+            expr = SqlExpr::Cast {
+                expr: Box::new(expr),
+                target_type,
+            };
         }
         Ok(expr)
+    }
+
+    fn parse_cast_type_name(&mut self) -> Result<String, ToonDbError> {
+        let mut ty = self.expect_ident()?;
+        if self.consume_if(&Token::LParen) {
+            while !self.at_eof() && !self.consume_if(&Token::RParen) {
+                self.advance();
+            }
+        }
+        if self.consume_keyword("WITH") {
+            let _ = self.consume_keyword("TIME");
+            let _ = self.consume_keyword("ZONE");
+        }
+        if ty.eq_ignore_ascii_case("DOUBLE") && self.consume_keyword("PRECISION") {
+            ty = "DOUBLE".into();
+        }
+        Ok(ty)
     }
 
     pub(crate) fn parse_primary_expr(&mut self) -> Result<SqlExpr, ToonDbError> {
@@ -272,9 +293,12 @@ impl Parser {
         if name.eq_ignore_ascii_case("CAST") && self.consume_if(&Token::LParen) {
             let inner = self.parse_expr()?;
             self.expect_keyword("AS")?;
-            let _ty = self.expect_ident()?;
+            let target_type = self.parse_cast_type_name()?;
             self.expect_token(&Token::RParen)?;
-            return Ok(inner);
+            return Ok(SqlExpr::Cast {
+                expr: Box::new(inner),
+                target_type,
+            });
         }
         if self.consume_if(&Token::LParen) {
             let mut args = Vec::new();
@@ -305,5 +329,87 @@ impl Parser {
             });
         }
         Ok(SqlExpr::Column { table: None, name })
+    }
+
+    pub(crate) fn parse_select_items(&mut self) -> Result<Vec<SelectItem>, ToonDbError> {
+        let mut items = Vec::new();
+        loop {
+            if self.consume_if(&Token::Star) {
+                items.push(SelectItem::Wildcard);
+            } else {
+                let expr = self.parse_expr()?;
+                if let SqlExpr::Column {
+                    table: Some(tbl),
+                    name,
+                } = &expr
+                {
+                    if name == "*" {
+                        items.push(SelectItem::QualifiedWildcard(tbl.clone()));
+                        if !self.consume_if(&Token::Comma) {
+                            break;
+                        }
+                        continue;
+                    }
+                }
+                let alias = if self.consume_keyword("AS") || self.is_implicit_alias_start() {
+                    Some(self.expect_ident()?)
+                } else {
+                    None
+                };
+                items.push(SelectItem::Expr { expr, alias });
+            }
+            if !self.consume_if(&Token::Comma) {
+                break;
+            }
+        }
+        Ok(items)
+    }
+
+    pub(crate) fn is_implicit_alias_start(&self) -> bool {
+        let Some(Token::Ident(kw)) = self.peek() else {
+            return false;
+        };
+        !matches!(
+            kw.to_ascii_uppercase().as_str(),
+            "FROM"
+                | "WHERE"
+                | "GROUP"
+                | "ORDER"
+                | "LIMIT"
+                | "OFFSET"
+                | "JOIN"
+                | "INNER"
+                | "LEFT"
+                | "ON"
+        )
+    }
+
+    pub(crate) fn parse_expr_list(&mut self) -> Result<Vec<SqlExpr>, ToonDbError> {
+        let mut list = Vec::new();
+        loop {
+            list.push(self.parse_expr()?);
+            if !self.consume_if(&Token::Comma) {
+                break;
+            }
+        }
+        Ok(list)
+    }
+
+    pub(crate) fn parse_order_by_list(&mut self) -> Result<Vec<OrderByItem>, ToonDbError> {
+        let mut items = Vec::new();
+        loop {
+            let expr = self.parse_expr()?;
+            let descending = if self.consume_keyword("DESC") {
+                true
+            } else {
+                let _ = self.consume_keyword("ASC");
+                false
+            };
+            items.push(OrderByItem { expr, descending });
+            if !self.consume_if(&Token::Comma) {
+                break;
+            }
+        }
+        Ok(items)
     }
 }

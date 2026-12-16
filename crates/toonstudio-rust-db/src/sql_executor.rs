@@ -39,6 +39,10 @@ impl<D: PageDevice, W: WalJournalStore> SqlExecutor<D, W> {
         &mut self.storage
     }
 
+    pub fn into_inner(self) -> MvccStorageEngine<D, W> {
+        self.storage
+    }
+
     pub fn execute_with_sink(
         &mut self,
         sql: &str,
@@ -203,6 +207,7 @@ impl<D: PageDevice, W: WalJournalStore> SqlExecutor<D, W> {
             primary_key: ct.primary_key,
             unique_sets: ct.unique_sets,
             table_checks: ct.table_checks,
+            foreign_keys: ct.foreign_keys,
             indexes: Vec::new(),
             root_page: 0,
             next_rowid: 1,
@@ -289,6 +294,12 @@ impl<D: PageDevice, W: WalJournalStore> SqlExecutor<D, W> {
             let new_row =
                 build_insert_row(&mut schema, &col_positions, expr_row, params, txn_ts_ms)?;
             validate_row_constraints(&schema, &new_row, params, txn_ts_ms)?;
+            crate::foreign_key_enforce::validate_row_foreign_keys(
+                &mut self.storage,
+                txn_id,
+                &schema,
+                &new_row,
+            )?;
             let pk_bytes = compute_pk_bytes(&mut schema, &new_row)?;
             let conflict = find_conflict_row(&schema, &existing, &pk_bytes, &new_row)?;
 
@@ -350,11 +361,28 @@ impl<D: PageDevice, W: WalJournalStore> SqlExecutor<D, W> {
                                     conflict_idx,
                                     &updated_row,
                                 )?;
+                                crate::foreign_key_enforce::validate_row_foreign_keys(
+                                    &mut self.storage,
+                                    txn_id,
+                                    &schema,
+                                    &updated_row,
+                                )?;
                                 self.storage.stage_row_write(
                                     txn_id,
                                     &schema.name,
                                     conflict_pk.clone(),
                                     updated_row.clone(),
+                                )?;
+                                crate::foreign_key_enforce::enforce_parent_update(
+                                    &mut self.storage,
+                                    txn_id,
+                                    &schema,
+                                    &conflict_pk,
+                                    &old_row,
+                                    &updated_row,
+                                    sink,
+                                    txn_ts_ms,
+                                    params,
                                 )?;
                                 emit_rag_hook_for_row(txn_id, &schema, &updated_row, false, sink)?;
                                 existing[conflict_idx].1 = updated_row.clone();
@@ -701,33 +729,19 @@ pub(crate) fn emit_rag_hook_for_row(
         return Ok(());
     };
     let lower = schema.name.to_ascii_lowercase();
-    let field =
-        |name: &str| -> Option<&DbValue> { schema.col_index(name).and_then(|idx| row.get(idx)) };
+    let field = |name: &str| schema.col_index(name).and_then(|idx| row.get(idx));
+    let txt = |name: &str| {
+        field(name)
+            .and_then(DbValue::as_str)
+            .unwrap_or("")
+            .to_string()
+    };
+    let opt_txt = |name: &str| field(name).and_then(DbValue::as_str).map(str::to_string);
     if lower == "studio_llm_knowledge_chunks" {
         let chunk_id = field("chunk_id")
             .and_then(DbValue::as_i64)
             .unwrap_or(0)
             .max(0) as u64;
-        let tenant_id = field("tenant_id")
-            .and_then(DbValue::as_str)
-            .unwrap_or("")
-            .to_string();
-        let project_id = field("project_id")
-            .and_then(DbValue::as_str)
-            .unwrap_or("")
-            .to_string();
-        let entity_kind = field("entity_kind")
-            .and_then(DbValue::as_str)
-            .unwrap_or("")
-            .to_string();
-        let title = field("title")
-            .and_then(DbValue::as_str)
-            .unwrap_or("")
-            .to_string();
-        let content_text = field("content_text")
-            .and_then(DbValue::as_str)
-            .unwrap_or("")
-            .to_string();
         let estimated_tokens = field("estimated_tokens")
             .and_then(DbValue::as_i64)
             .unwrap_or(0)
@@ -740,30 +754,24 @@ pub(crate) fn emit_rag_hook_for_row(
             txn_id,
             KnowledgeChunkEvent {
                 chunk_id,
-                tenant_id,
-                project_id,
-                entity_kind,
-                title,
-                content_text,
+                tenant_id: txt("tenant_id"),
+                project_id: txt("project_id"),
+                entity_kind: txt("entity_kind"),
+                title: txt("title"),
+                content_text: txt("content_text"),
                 estimated_tokens,
                 embedding,
                 deleted,
             },
         )?;
     } else if lower == "agent_memory_branches" {
-        let branch_name = field("branch_name")
-            .and_then(DbValue::as_str)
-            .unwrap_or("")
-            .to_string();
-        let parent_branch = field("parent_branch")
-            .and_then(DbValue::as_str)
-            .map(str::to_string);
+        let branch_name = txt("branch_name");
         if !branch_name.is_empty() {
             s.stage_memory_fact(
                 txn_id,
                 MemoryFactEvent {
                     branch_name,
-                    parent_branch,
+                    parent_branch: opt_txt("parent_branch"),
                     fact_key: None,
                     payload_json: None,
                     tombstone: deleted,
@@ -771,16 +779,7 @@ pub(crate) fn emit_rag_hook_for_row(
             )?;
         }
     } else if lower == "agent_memory_facts" {
-        let branch_name = field("branch_name")
-            .and_then(DbValue::as_str)
-            .unwrap_or("")
-            .to_string();
-        let fact_key = field("fact_key")
-            .and_then(DbValue::as_str)
-            .map(str::to_string);
-        let payload_json = field("payload_json")
-            .and_then(DbValue::as_str)
-            .map(str::to_string);
+        let branch_name = txt("branch_name");
         let tomb = field("tombstone").and_then(DbValue::as_i64).unwrap_or(0) != 0;
         if !branch_name.is_empty() {
             s.stage_memory_fact(
@@ -788,8 +787,8 @@ pub(crate) fn emit_rag_hook_for_row(
                 MemoryFactEvent {
                     branch_name,
                     parent_branch: None,
-                    fact_key,
-                    payload_json,
+                    fact_key: opt_txt("fact_key"),
+                    payload_json: opt_txt("payload_json"),
                     tombstone: deleted || tomb,
                 },
             )?;

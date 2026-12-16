@@ -49,6 +49,9 @@ impl<D: PageDevice, W: WalJournalStore> MvccStorageEngine<D, W> {
             let root = PagedBTree::create_empty(&mut pager)?;
             let mut updated = hdr;
             updated.catalog_root_page = root;
+            if updated.timeline_id == [0u8; 16] {
+                updated.timeline_id = generate_timeline_id();
+            }
             pager.set_header(updated)?;
             root
         } else {
@@ -64,7 +67,7 @@ impl<D: PageDevice, W: WalJournalStore> MvccStorageEngine<D, W> {
             next_txn_id: hdr.next_txn_id.max(1),
             last_commit_ts: hdr.last_commit_ts,
             clock: TxnClock::new(hdr.last_clock_ms),
-            checkpoint_seq: 1,
+            checkpoint_seq: hdr.checkpoint_seq.max(1),
             active_txns: BTreeMap::new(),
         };
         engine.reload_catalog_from_btree()?;
@@ -670,9 +673,36 @@ impl<D: PageDevice, W: WalJournalStore> MvccStorageEngine<D, W> {
     }
 
     pub fn checkpoint(&mut self) -> Result<(u64, usize), ToonDbError> {
-        let flushed = self.pager.flush_all()?;
         self.checkpoint_seq += 1;
+        let mut hdr = self.pager.header();
+        if hdr.timeline_id == [0u8; 16] {
+            hdr.timeline_id = generate_timeline_id();
+        }
+        hdr.checkpoint_seq = self.checkpoint_seq;
+        hdr.checkpoint_lsn = self.wal.current_lsn();
+        self.pager.set_header(hdr)?;
+        let flushed = self.pager.flush_all()?;
         self.wal.truncate_checkpoint(self.checkpoint_seq)?;
         Ok((self.checkpoint_seq, flushed))
     }
+}
+
+pub fn generate_timeline_id() -> [u8; 16] {
+    use std::collections::hash_map::RandomState;
+    use std::hash::{BuildHasher, Hasher};
+    use std::sync::atomic::{AtomicU64, Ordering};
+
+    static SEQ: AtomicU64 = AtomicU64::new(1);
+    let n = SEQ.fetch_add(1, Ordering::Relaxed);
+    let mut h1 = RandomState::new().build_hasher();
+    h1.write_u64(n);
+    h1.write_u64(crate::txn_clock::current_wall_epoch_ms());
+    let a = h1.finish().to_le_bytes();
+    let mut h2 = RandomState::new().build_hasher();
+    h2.write_u64(n.wrapping_mul(0x9E37_79B9_7F4A_7C15));
+    let b = h2.finish().to_le_bytes();
+    let mut out = [0u8; 16];
+    out[..8].copy_from_slice(&a);
+    out[8..].copy_from_slice(&b);
+    out
 }

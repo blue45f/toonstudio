@@ -1,12 +1,16 @@
 //! Core HTTP/1.1 라우터, 보안 미들웨어 파이프라인, Strangler Fig 통합 디스패처.
 
 pub mod auth;
+pub mod auth_extended;
+pub mod auth_extended_oauth;
+pub mod auth_extended_sso;
 pub mod business_inquiry;
 pub mod catalog;
 pub mod catalog_cover;
 pub mod catalog_discovery;
 pub mod catalog_kmas;
 pub mod catalog_stateless;
+pub mod commerce;
 pub mod community_participation;
 pub mod creator_analytics;
 pub mod creator_resources;
@@ -18,6 +22,11 @@ pub mod creator_resources_locale;
 pub mod creator_resources_media_ext;
 pub mod creator_resources_providers;
 pub mod creator_resources_visual_ext;
+pub mod creator_studio;
+pub mod creator_studio_publishing;
+pub mod creator_studio_social;
+pub mod creator_studio_store;
+pub mod creator_studio_team;
 pub mod feedback;
 pub mod health;
 pub mod learning;
@@ -71,6 +80,10 @@ pub struct CoreState {
     pub research: Arc<research::ResearchState>,
     pub creator_resources: Arc<creator_resources::ResourceEngineState>,
     pub kmas: Arc<catalog_kmas::KmasCacheState>,
+    pub realtime_hub: Arc<crate::realtime::sio::server::RealtimeHub>,
+    pub auth_extended: Arc<auth_extended::AuthExtendedState>,
+    pub commerce: Arc<commerce::CommerceState>,
+    pub creator_studio: Arc<creator_studio_store::CreatorStudioState>,
     pub pg_read: Option<Arc<PgReadPool>>,
     pub rust_db_backend: String,
 }
@@ -130,6 +143,10 @@ impl CoreState {
             research: Arc::new(research::ResearchState::new()),
             creator_resources: Arc::new(creator_resources::ResourceEngineState::new()),
             kmas: Arc::new(catalog_kmas::KmasCacheState::new()),
+            realtime_hub: Arc::new(crate::realtime::sio::server::RealtimeHub::new()),
+            auth_extended: Arc::new(auth_extended::AuthExtendedState::new()),
+            commerce: Arc::new(commerce::CommerceState::new()),
+            creator_studio: Arc::new(creator_studio_store::CreatorStudioState::new()),
             pg_read,
             rust_db_backend: rust_db_backend.into(),
         })
@@ -290,7 +307,13 @@ fn route_request(
         }
     }
     if rust_db_auth {
-        if let Some(res) = auth::handle(req, ctx, &state.config, db)? {
+        if let Some(res) =
+            auth::handle_with_ext(req, ctx, &state.config, db, Some(&state.auth_extended))?
+        {
+            return Ok(res);
+        }
+        if let Some(res) = auth_extended::handle(req, ctx, &state.config, db, &state.auth_extended)?
+        {
             return Ok(res);
         }
     }
@@ -362,6 +385,12 @@ fn route_request(
         if let Some(res) = creator_analytics::handle(req, ctx, db, &state.catalog)? {
             return Ok(res);
         }
+        if let Some(res) = commerce::handle(req, ctx, &state.config, db, &state.commerce)? {
+            return Ok(res);
+        }
+        if let Some(res) = creator_studio::handle(req, ctx, db, &state.creator_studio)? {
+            return Ok(res);
+        }
         if let Some(res) = operation_policy::handle(req, ctx, db)? {
             return Ok(res);
         }
@@ -370,5 +399,55 @@ fn route_request(
         }
     }
 
+    if crate::realtime::is_native_realtime_path(&req.normalized_lower_path, &state.config)
+        && (req.query.contains_key("EIO") || req.query_first("transport") == Some("polling"))
+    {
+        return Ok(crate::realtime::handle_polling_request(
+            &state.realtime_hub,
+            req,
+        ));
+    }
+
     strangler_proxy::handle_with_mode(req, ctx, &state.config, rust_db_auth)
+}
+
+#[allow(clippy::too_many_arguments)]
+pub fn dispatch_websocket_upgrade(
+    req: &HttpRequest,
+    writer: std::net::TcpStream,
+    buffered_tail: &[u8],
+    state: &CoreState,
+    request_id: String,
+    stop: &Arc<std::sync::atomic::AtomicBool>,
+    active_ws: &Arc<std::sync::atomic::AtomicUsize>,
+) {
+    if crate::realtime::is_native_ws_upgrade_request(req, &state.config) {
+        crate::realtime::handle_websocket_upgrade(
+            &state.realtime_hub,
+            req,
+            writer,
+            buffered_tail,
+            crate::realtime::WsUpgradeContext {
+                config: &state.config,
+                request_id: &request_id,
+                stop,
+                active_ws,
+            },
+        );
+    } else {
+        let ctx = RequestContext {
+            request_id,
+            auth_user: None,
+            auth_source: None,
+        };
+        strangler_proxy::handle_websocket_upgrade(
+            req,
+            writer,
+            buffered_tail,
+            &state.config,
+            &ctx,
+            stop,
+            active_ws,
+        );
+    }
 }

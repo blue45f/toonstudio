@@ -159,6 +159,10 @@ pub fn eval_expr(
         SqlExpr::Function { name, args, star } => {
             eval_scalar_function(name, args, *star, scope, params)
         }
+        SqlExpr::Cast { expr, target_type } => {
+            let val = eval_expr(expr, scope, params)?;
+            crate::sql_runtime_builtins::eval_type_cast(val, target_type)
+        }
     }
 }
 fn eval_literal(lit: &LiteralValue, txn_ts_ms: u64) -> DbValue {
@@ -402,9 +406,16 @@ fn eval_scalar_function(
             };
             Ok(DbValue::Text(format_strftime(fmt, ts_ms)))
         }
-        _ => Err(ToonDbError::SqlSyntax(format!(
-            "지원하지 않는 SQL 함수: {name}"
-        ))),
+        other => {
+            if let Some(res) =
+                crate::sql_runtime_builtins::eval_builtin_function(other, &vals, scope.txn_ts_ms)
+            {
+                return res;
+            }
+            Err(ToonDbError::SqlSyntax(format!(
+                "지원하지 않는 SQL 함수: {name}"
+            )))
+        }
     }
 }
 pub fn coerce_to_f32_vec(val: &DbValue) -> Result<Vec<f32>, ToonDbError> {
@@ -470,6 +481,39 @@ pub fn coerce_value_for_column(
             DbValue::Text(s) => Ok(DbValue::Blob(s.into_bytes())),
             _ => Err(ToonDbError::TypeMismatch(
                 "BLOB 컬럼에 호환되지 않는 값입니다".into(),
+            )),
+        },
+        ColumnType::Decimal(spec) => {
+            let raw = match val {
+                DbValue::Int64(v) => v.to_string(),
+                DbValue::Float64(v) => {
+                    if !v.is_finite() {
+                        return Err(ToonDbError::ConstraintViolation(
+                            "비유한 실수는 DECIMAL이 될 수 없습니다".into(),
+                        ));
+                    }
+                    v.to_string()
+                }
+                DbValue::Text(s) => s,
+                _ => {
+                    return Err(ToonDbError::TypeMismatch(
+                        "DECIMAL 컬럼에 호환되지 않는 값입니다".into(),
+                    ))
+                }
+            };
+            let dec = crate::decimal::Decimal::parse(&raw)?;
+            let fitted = match spec {
+                Some((p, s)) => dec.fit_precision_scale(Some(*p), Some(*s))?,
+                None => dec,
+            };
+            Ok(DbValue::Text(fitted.to_canonical_string()))
+        }
+        ColumnType::Jsonb => match val {
+            DbValue::Text(s) => Ok(DbValue::Text(crate::jsonb_codec::canonicalize_jsonb(&s)?)),
+            DbValue::Int64(v) => Ok(DbValue::Text(v.to_string())),
+            DbValue::Float64(v) if v.is_finite() => Ok(DbValue::Text(v.to_string())),
+            _ => Err(ToonDbError::TypeMismatch(
+                "JSONB 컬럼에 호환되지 않는 값입니다".into(),
             )),
         },
         ColumnType::F32Vec(expected_dim) => {

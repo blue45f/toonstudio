@@ -254,6 +254,7 @@ fn is_column_free(expr: &SqlExpr) -> bool {
         } => is_column_free(expr) && is_column_free(low) && is_column_free(high),
         SqlExpr::Like { expr, pattern, .. } => is_column_free(expr) && is_column_free(pattern),
         SqlExpr::Function { args, .. } => args.iter().all(is_column_free),
+        SqlExpr::Cast { expr, .. } => is_column_free(expr),
     }
 }
 
@@ -284,10 +285,11 @@ fn normalize_bound_val(val: DbValue, col_type: &ColumnType) -> Option<DbValue> {
             DbValue::Int64(v) => Some(DbValue::Float64(v as f64)),
             _ => None,
         },
-        ColumnType::Text => match val {
+        ColumnType::Text | ColumnType::Jsonb => match val {
             DbValue::Text(s) => Some(DbValue::Text(s)),
             _ => None,
         },
+        ColumnType::Decimal(_) => None,
         ColumnType::Blob => match val {
             DbValue::Blob(b) => Some(DbValue::Blob(b)),
             _ => None,

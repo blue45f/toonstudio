@@ -10,9 +10,13 @@ use crate::pg_read::PgReadPool;
 use crate::security_middleware::{ApiError, EDGE_ORIGIN_AUTH_HEADER};
 use crate::storage::CoreStorage;
 
-pub const MIGRATED_RUST_MODULES: [(&str, &str); 20] = [
+pub const MIGRATED_RUST_MODULES: [(&str, &str); 24] = [
     ("health", "/api/health/*"),
     ("auth", "/api/auth/*"),
+    ("organization-sso", "/api/auth/sso/*"),
+    ("commerce", "/api/commerce/*, /api/admin/commerce/*"),
+    ("creator", "/api/creator/*"),
+    ("studio-live", "/socket.io/*, /studio-live/*, /studio-live-collab/*"),
     ("catalog", "/api/{config,titles,search,home,explore,tags,authors,random,calendar,insights,ranking,recommend,go,cover,kmas/references}"),
     ("studio-project-library", "/api/studio-project-library"),
     ("studio-project-graph", "/api/studio-project-graph/*"),
@@ -33,7 +37,7 @@ pub const MIGRATED_RUST_MODULES: [(&str, &str); 20] = [
     ("studio-music", "/api/studio-music/*"),
 ];
 
-pub const REMAINING_NEST_MODULES: [(&str, &str); 41] = [
+pub const REMAINING_NEST_MODULES: [(&str, &str); 38] = [
     ("admin", "/api/admin/*"),
     ("admin-nestjs-quality", "/api/admin/nestjs-quality/*"),
     (
@@ -43,11 +47,9 @@ pub const REMAINING_NEST_MODULES: [(&str, &str); 41] = [
     ("admin-workspace", "/api/admin/workspace/*"),
     ("business-plan", "/api/business-plan/*"),
     ("collaboration", "/api/collaborations/*"),
-    ("commerce", "/api/commerce/*"),
     ("community", "/api/community/*"),
     ("corporate-billing", "/api/corporate-billing/*"),
     ("corporate-quotation", "/api/corporate-quotation/*"),
-    ("creator", "/api/creator/*"),
     ("creator-ecosystem", "/api/creator-ecosystem/*"),
     ("creator-intelligence", "/api/creator-intelligence/*"),
     ("creator-marketplace", "/api/creator/marketplace/*"),
@@ -68,7 +70,6 @@ pub const REMAINING_NEST_MODULES: [(&str, &str); 41] = [
     ("membership-operations", "/api/membership/operations/*"),
     ("membership-wallet", "/api/membership/*"),
     ("messaging", "/api/messages/*"),
-    ("organization-sso", "/api/auth/sso/*"),
     ("personal-cloud", "/api/personal-cloud/*"),
     ("production-collaboration", "/api/production/*"),
     ("promotion", "/api/promotions/*"),

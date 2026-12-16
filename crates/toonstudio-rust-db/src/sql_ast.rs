@@ -1,6 +1,7 @@
 #![forbid(unsafe_code)]
 //! SQLite/libSQL 방언 AST 타입 정의.
 
+use crate::fk_constraint::ForeignKeyConstraint;
 use crate::record_codec::ColumnType;
 
 #[derive(Debug, Clone, PartialEq)]
@@ -26,6 +27,7 @@ pub struct CreateTableStmt {
     pub primary_key: Vec<String>,
     pub unique_sets: Vec<Vec<String>>,
     pub table_checks: Vec<(Option<String>, SqlExpr)>,
+    pub foreign_keys: Vec<ForeignKeyConstraint>,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -37,6 +39,7 @@ pub struct ColumnDef {
     pub unique: bool,
     pub default_expr: Option<SqlExpr>,
     pub check_exprs: Vec<SqlExpr>,
+    pub references: Option<ForeignKeyConstraint>,
 }
 #[derive(Debug, Clone, PartialEq)]
 pub struct CreateIndexStmt {
@@ -177,6 +180,10 @@ pub enum SqlExpr {
         name: String,
         args: Vec<SqlExpr>,
         star: bool,
+    },
+    Cast {
+        expr: Box<SqlExpr>,
+        target_type: String,
     },
 }
 

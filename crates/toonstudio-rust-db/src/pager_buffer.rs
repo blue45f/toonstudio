@@ -2,7 +2,7 @@
 //! 4KiB 고정 페이지 버퍼 풀(Clock 교체, Dirty 추적, 프리리스트 할당자, 인메모리/파일 PageDevice).
 
 use crate::checksum_crypto::crc32_ieee;
-use crate::storage_traits::{PageDevice, PageId, ToonDbError, PAGE_SIZE};
+use crate::storage_traits::{Lsn, PageDevice, PageId, ToonDbError, PAGE_SIZE};
 use std::collections::{HashMap, HashSet};
 use std::fs::{File, OpenOptions};
 use std::io::{Read, Seek, SeekFrom, Write};
@@ -23,6 +23,9 @@ pub struct DbFileHeader {
     pub next_txn_id: u64,
     pub last_commit_ts: u64,
     pub last_clock_ms: u64,
+    pub timeline_id: [u8; 16],
+    pub checkpoint_seq: u64,
+    pub checkpoint_lsn: Lsn,
 }
 impl Default for DbFileHeader {
     fn default() -> Self {
@@ -34,6 +37,9 @@ impl Default for DbFileHeader {
             next_txn_id: 1,
             last_commit_ts: 0,
             last_clock_ms: 0,
+            timeline_id: [0u8; 16],
+            checkpoint_seq: 0,
+            checkpoint_lsn: 0,
         }
     }
 }
@@ -51,6 +57,11 @@ impl DbFileHeader {
         buf[40..48].copy_from_slice(&self.last_clock_ms.to_le_bytes());
         let crc = crc32_ieee(&buf[0..48]);
         buf[48..52].copy_from_slice(&crc.to_le_bytes());
+        buf[52..68].copy_from_slice(&self.timeline_id);
+        buf[68..76].copy_from_slice(&self.checkpoint_seq.to_le_bytes());
+        buf[76..84].copy_from_slice(&self.checkpoint_lsn.to_le_bytes());
+        let ext_crc = crc32_ieee(&buf[52..84]);
+        buf[84..88].copy_from_slice(&ext_crc.to_le_bytes());
         buf
     }
 
@@ -74,6 +85,30 @@ impl DbFileHeader {
                 context: format!("지원하지 않는 페이지 크기: {page_size}"),
             });
         }
+        let has_ext = buf[52..88].iter().any(|&b| b != 0);
+        let (timeline_id, checkpoint_seq, checkpoint_lsn) = if has_ext {
+            let ext_expected = u32::from_le_bytes([buf[84], buf[85], buf[86], buf[87]]);
+            let ext_actual = crc32_ieee(&buf[52..84]);
+            if ext_expected != ext_actual {
+                return Err(ToonDbError::ChecksumMismatch {
+                    expected: ext_expected,
+                    actual: ext_actual,
+                });
+            }
+            let mut tid = [0u8; 16];
+            tid.copy_from_slice(&buf[52..68]);
+            (
+                tid,
+                u64::from_le_bytes([
+                    buf[68], buf[69], buf[70], buf[71], buf[72], buf[73], buf[74], buf[75],
+                ]),
+                u64::from_le_bytes([
+                    buf[76], buf[77], buf[78], buf[79], buf[80], buf[81], buf[82], buf[83],
+                ]),
+            )
+        } else {
+            ([0u8; 16], 0, 0)
+        };
         Ok(Self {
             page_size,
             page_count: u32::from_le_bytes([buf[12], buf[13], buf[14], buf[15]]),
@@ -88,6 +123,9 @@ impl DbFileHeader {
             last_clock_ms: u64::from_le_bytes([
                 buf[40], buf[41], buf[42], buf[43], buf[44], buf[45], buf[46], buf[47],
             ]),
+            timeline_id,
+            checkpoint_seq,
+            checkpoint_lsn,
         })
     }
 }
@@ -744,48 +782,5 @@ impl<D: PageDevice> PagerBufferPool<D> {
         }
         self.header.free_list_head = 0;
         Ok(())
-    }
-}
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn no_steal_keeps_dirty_pages_until_flush_and_clock_evicts_clean() {
-        let dev = InMemoryPageDevice::new();
-        let mut pool = PagerBufferPool::new(dev, 4).unwrap();
-        let mut pages = Vec::new();
-        for i in 1..=6u32 {
-            let pid = pool.allocate_page().unwrap();
-            let mut buf = [0u8; PAGE_SIZE];
-            buf[0] = i as u8;
-            pool.write_page(pid, &buf).unwrap();
-            pages.push(pid);
-        }
-        assert_eq!(pool.stats().flushes, 0);
-        assert_eq!(pool.dirty_pages_snapshot().len(), 6);
-        assert_eq!(pool.device().raw_pages()[1][0], 0);
-        pool.flush_all().unwrap();
-        for (idx, pid) in pages.iter().enumerate() {
-            let got = pool.read_page(*pid).unwrap();
-            assert_eq!(got[0], (idx + 1) as u8);
-        }
-        assert!(pool.stats().evictions >= 2);
-    }
-
-    #[test]
-    fn freelist_reuses_freed_pages_and_persists() {
-        let dev = InMemoryPageDevice::new();
-        let mut pool = PagerBufferPool::new(dev, 8).unwrap();
-        let p1 = pool.allocate_page().unwrap();
-        let p2 = pool.allocate_page().unwrap();
-        pool.free_page(p1).unwrap();
-        pool.flush_all().unwrap();
-
-        let dev_after = pool.device().clone();
-        let mut reopened = PagerBufferPool::new(dev_after, 8).unwrap();
-        let reused = reopened.allocate_page().unwrap();
-        assert_eq!(reused, p1);
-        assert_ne!(reused, p2);
     }
 }

@@ -308,7 +308,9 @@ fn handle_connection(
                 break;
             }
             ReadOutcome::Ready { req, keep_alive } => {
-                if strangler_proxy::is_websocket_upgrade_request(&req) {
+                if crate::realtime::is_native_ws_upgrade_request(&req, &state.config)
+                    || strangler_proxy::is_websocket_upgrade_request(&req)
+                {
                     let request_id = resolve_request_id(&req);
                     if let Some(res) = check_edge_origin_auth(&req, &state.config, &request_id) {
                         let _ = write_http_response(&mut writer, false, res, false);
@@ -323,17 +325,12 @@ fn handle_connection(
                     }
                     let buffered_tail = reader.buffer().to_vec();
                     drop(reader);
-                    let ctx = RequestContext {
-                        request_id,
-                        auth_user: None,
-                        auth_source: None,
-                    };
-                    strangler_proxy::handle_websocket_upgrade(
+                    crate::routes::dispatch_websocket_upgrade(
                         &req,
                         writer,
                         &buffered_tail,
-                        &state.config,
-                        &ctx,
+                        state,
+                        request_id,
                         stop,
                         active_ws,
                     );

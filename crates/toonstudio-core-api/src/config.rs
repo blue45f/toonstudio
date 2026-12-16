@@ -109,11 +109,16 @@ pub struct ServerConfig {
     pub catalog_file: Option<String>,
     pub worker_threads: usize,
     pub allow_local_auto_verify_signup: bool,
+    pub native_realtime_enabled: bool,
     pub pg_read_settings: Option<PgReadSettings>,
 }
 impl ServerConfig {
     pub fn is_production(&self) -> bool {
         self.node_env == "production"
+    }
+
+    pub fn use_native_realtime(&self) -> bool {
+        self.native_realtime_enabled || self.legacy_api_upstream_url.is_none()
     }
 
     pub fn edge_origin_auth_status(&self) -> &'static str {
@@ -164,6 +169,14 @@ impl ServerConfig {
                 .map(str::trim)
                 .unwrap_or("")
                 .is_empty();
+        let native_realtime_enabled = matches!(
+            get("RUST_NATIVE_REALTIME")
+                .as_deref()
+                .map(str::trim)
+                .map(str::to_ascii_lowercase)
+                .as_deref(),
+            Some("1" | "true" | "yes" | "on")
+        );
         let pg_read_settings = resolve_pg_read_settings(&get)?;
 
         Ok(Self {
@@ -180,6 +193,7 @@ impl ServerConfig {
             catalog_file,
             worker_threads,
             allow_local_auto_verify_signup,
+            native_realtime_enabled,
             pg_read_settings,
         })
     }

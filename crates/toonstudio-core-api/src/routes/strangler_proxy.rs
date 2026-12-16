@@ -22,11 +22,6 @@ use crate::security_middleware::{
 
 const STRANGLER_PREFIXES: &[(&str, &str)] = &[
     ("/socket.io", "studio-live"),
-    ("/api/auth/sso", "organization-sso"),
-    ("/api/auth/oauth", "auth-oauth"),
-    ("/api/auth/email/verification", "auth-email-verification"),
-    ("/api/auth/password", "auth-password"),
-    ("/api/auth/account-merge", "auth-account-merge"),
     ("/api/webhooks", "webhooks"),
     ("/api/cover", "catalog-cover"),
     ("/api/kmas", "catalog-kmas"),
@@ -43,7 +38,6 @@ const STRANGLER_PREFIXES: &[(&str, &str)] = &[
     ("/api/admin", "admin"),
     ("/api/business-plan", "business-plan"),
     ("/api/collaborations", "collaboration"),
-    ("/api/commerce", "commerce"),
     ("/api/community", "community"),
     ("/api/corporate-billing", "corporate-billing"),
     ("/api/corporate-quotation", "corporate-quotation"),
@@ -53,7 +47,8 @@ const STRANGLER_PREFIXES: &[(&str, &str)] = &[
     ("/api/creator-marketplace", "creator-marketplace"),
     ("/api/creator/marketplace", "creator-marketplace"),
     ("/api/creator-support", "creator-support"),
-    ("/api/creator", "creator"),
+    ("/api/creator/dashboard", "creator"),
+    ("/api/creator/keepalive-check", "creator"),
     ("/api/customer-support", "customer-support"),
     ("/api/support", "customer-support"),
     ("/api/education-lti", "education-lti"),
@@ -81,15 +76,30 @@ const STRANGLER_PREFIXES: &[(&str, &str)] = &[
 ];
 
 const POSTGRES_OWNED_PREFIXES: &[(&str, &str)] = &[
+    ("/api/auth/sso", "organization-sso"),
+    ("/api/auth/oauth", "auth-oauth"),
+    ("/api/auth/email/verification", "auth-email-verification"),
+    ("/api/auth/password", "auth-password"),
+    ("/api/auth/account-merge", "auth-account-merge"),
     ("/api/auth", "auth"),
+    ("/api/commerce", "commerce"),
+    ("/api/admin/commerce", "commerce"),
+    ("/api/creator/uploads", "studio-chunked-upload"),
+    ("/api/creator", "creator"),
     ("/api/config", "catalog-config"),
     ("/api/studio-project-library", "studio-project-library"),
-    ("/api/creator/uploads", "studio-chunked-upload"),
     ("/api/analytics/traffic", "traffic-analytics"),
     ("/api/me", "me"),
     ("/api/feedback", "feedback"),
     ("/api/business", "business-inquiry"),
 ];
+
+fn is_unmigrated_oauth_root_subpath(path: &str) -> bool {
+    let Some(provider) = path.strip_prefix("/api/auth/oauth/") else {
+        return false;
+    };
+    !provider.is_empty() && !provider.contains('/') && provider != "exchange"
+}
 
 fn matches_prefix(path: &str, prefix: &str) -> bool {
     path == prefix || path.starts_with(&format!("{prefix}/"))
@@ -119,6 +129,9 @@ pub fn identify_remaining_module_with_mode(
 ) -> Option<&'static str> {
     if is_title_reviews_subpath(path) {
         return Some("catalog-reviews");
+    }
+    if is_unmigrated_oauth_root_subpath(path) {
+        return Some("auth-oauth");
     }
     if let Some((_, module)) = STRANGLER_PREFIXES
         .iter()

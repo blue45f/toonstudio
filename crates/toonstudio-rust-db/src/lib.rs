@@ -10,13 +10,29 @@ pub mod catalog_codec;
 pub mod catalog_schema;
 pub mod check_predicate;
 pub mod checksum_crypto;
+pub mod crash_device;
+pub mod decimal;
+pub mod fk_constraint;
+pub mod foreign_key_enforce;
 pub mod hybrid_rag_bridge;
 pub mod index_planner;
+pub mod jsonb_codec;
+pub mod jsonb_parse;
 pub mod key_codec;
 pub mod mvcc_txn;
 pub mod mvcc_version;
 pub mod object_snapshot_sync;
 pub mod pager_buffer;
+#[cfg(feature = "pg-migrate")]
+pub mod parity_verifier;
+#[cfg(feature = "pg-migrate")]
+pub mod pg_schema_catalog;
+#[cfg(feature = "pg-migrate")]
+pub mod pg_table_stream;
+#[cfg(feature = "pg-migrate")]
+pub mod pg_tls_client;
+#[cfg(feature = "r2-tls")]
+pub mod r2_https_transport;
 pub mod record_codec;
 pub mod secondary_index;
 pub mod sql_ast;
@@ -25,10 +41,15 @@ pub mod sql_executor;
 pub mod sql_expr_parser;
 pub mod sql_parser;
 pub mod sql_query_exec;
+pub mod sql_runtime_builtins;
 pub mod sql_tokenizer;
 pub mod storage_traits;
 pub mod txn_clock;
+pub mod wal_codec;
 pub mod wal_journal;
+pub mod wal_pitr;
+pub mod wal_segment;
+pub mod wal_shipper;
 
 pub use btree_table_engine::{PageBTreeCursor, PagedBTree};
 pub use catalog_codec::{TableColumnSchema, TableIndexSchema, TableSchema};
@@ -124,7 +145,8 @@ impl ToonDb<FilePageDevice, WalJournal> {
         let mut wal_os: OsString = path_ref.as_os_str().to_os_string();
         wal_os.push("-wal");
         let wal_path = PathBuf::from(wal_os);
-        let mut wal = WalJournal::open_file(&wal_path)?;
+        let floor_lsn = pager.header().checkpoint_lsn;
+        let mut wal = WalJournal::open_file_with_lsn_floor(&wal_path, floor_lsn)?;
         let recovery_stats = wal.recover_into_pager(&mut pager)?;
         Self::from_parts(pager, wal, recovery_stats, config)
     }

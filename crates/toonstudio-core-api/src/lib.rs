@@ -15,6 +15,7 @@ pub mod outbound_http;
 pub mod pg_read;
 pub mod pg_read_queries;
 pub mod pg_tls;
+pub mod realtime;
 pub mod routes;
 pub mod rust_db_adapter;
 pub mod rust_db_community_ops;

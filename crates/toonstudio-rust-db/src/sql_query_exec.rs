@@ -107,6 +107,7 @@ impl<D: PageDevice, W: WalJournalStore> SqlExecutor<D, W> {
                 primary_key: Vec::new(),
                 unique_sets: Vec::new(),
                 table_checks: Vec::new(),
+                foreign_keys: Vec::new(),
                 indexes: Vec::new(),
                 root_page: 0,
                 next_rowid: 1,
@@ -288,8 +289,29 @@ impl<D: PageDevice, W: WalJournalStore> SqlExecutor<D, W> {
             }
             validate_row_constraints(&schema, &next_row, params, txn_ts_ms)?;
             check_unique_excluding(&schema, &existing, idx, &next_row)?;
-            self.storage
-                .stage_row_write(txn_id, &schema.name, pk_bytes, next_row.clone())?;
+            crate::foreign_key_enforce::validate_row_foreign_keys(
+                &mut self.storage,
+                txn_id,
+                &schema,
+                &next_row,
+            )?;
+            self.storage.stage_row_write(
+                txn_id,
+                &schema.name,
+                pk_bytes.clone(),
+                next_row.clone(),
+            )?;
+            crate::foreign_key_enforce::enforce_parent_update(
+                &mut self.storage,
+                txn_id,
+                &schema,
+                &pk_bytes,
+                &row,
+                &next_row,
+                sink,
+                txn_ts_ms,
+                params,
+            )?;
             emit_rag_hook_for_row(txn_id, &schema, &next_row, false, sink)?;
             existing[idx].1 = next_row.clone();
             affected += 1;
@@ -329,7 +351,7 @@ impl<D: PageDevice, W: WalJournalStore> SqlExecutor<D, W> {
             .ok_or_else(|| ToonDbError::UnknownTable(del.table.clone()))?;
         let existing = self.storage.scan_table_rows(Some(txn_id), &schema.name)?;
         let txn_ts_ms = self.storage.txn_begin_ts_ms(Some(txn_id));
-        let mut affected = 0u64;
+        let mut to_delete = Vec::new();
         let mut returning_rows = Vec::new();
 
         for (pk_bytes, row) in existing {
@@ -349,10 +371,6 @@ impl<D: PageDevice, W: WalJournalStore> SqlExecutor<D, W> {
                     continue;
                 }
             }
-            self.storage
-                .stage_row_delete(txn_id, &schema.name, pk_bytes)?;
-            emit_rag_hook_for_row(txn_id, &schema, &row, true, sink)?;
-            affected += 1;
             if !del.returning.is_empty() {
                 returning_rows.push(project_returning_row(
                     &schema,
@@ -362,7 +380,18 @@ impl<D: PageDevice, W: WalJournalStore> SqlExecutor<D, W> {
                     txn_ts_ms,
                 )?);
             }
+            to_delete.push((pk_bytes, row));
         }
+        let affected = to_delete.len() as u64;
+        crate::foreign_key_enforce::enforce_parent_delete(
+            &mut self.storage,
+            txn_id,
+            &schema,
+            to_delete,
+            sink,
+            txn_ts_ms,
+            params,
+        )?;
         if del.returning.is_empty() {
             Ok(ExecuteOutput::mutation(affected, self.last_insert_rowid))
         } else {
@@ -390,7 +419,9 @@ fn expr_has_aggregate(expr: &SqlExpr) -> bool {
                 "COUNT" | "SUM" | "AVG" | "MIN" | "MAX"
             ) || args.iter().any(expr_has_aggregate)
         }
-        SqlExpr::Unary { expr, .. } | SqlExpr::IsNull { expr, .. } => expr_has_aggregate(expr),
+        SqlExpr::Unary { expr, .. } | SqlExpr::IsNull { expr, .. } | SqlExpr::Cast { expr, .. } => {
+            expr_has_aggregate(expr)
+        }
         SqlExpr::Binary { left, right, .. } => {
             expr_has_aggregate(left) || expr_has_aggregate(right)
         }

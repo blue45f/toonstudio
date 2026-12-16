@@ -157,6 +157,13 @@ impl HttpResponse {
             body: ResponseBody::Bytes(Vec::new()),
         }
     }
+
+    pub fn redirect(location: &str) -> Self {
+        let mut res = Self::empty(302);
+        res.set_header("Location", location);
+        res.set_header("Cache-Control", "no-store, max-age=0");
+        res
+    }
     pub fn set_header(&mut self, name: &str, value: &str) {
         if let Some((_, v)) = self
             .headers
@@ -196,6 +203,8 @@ pub fn reason_phrase(status: u16) -> &'static str {
         201 => "Created",
         202 => "Accepted",
         204 => "No Content",
+        302 => "Found",
+        303 => "See Other",
         400 => "Bad Request",
         401 => "Unauthorized",
         403 => "Forbidden",

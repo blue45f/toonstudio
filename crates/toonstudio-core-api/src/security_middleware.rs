@@ -345,7 +345,12 @@ pub fn check_runtime_role_guard(
             if matches!(req.path.as_str(), "/api/health/live" | "/api/health/ready") {
                 req.method.is_read_only()
             } else {
-                (req.path == "/socket.io" || req.path.starts_with("/socket.io/"))
+                (req.path == "/socket.io"
+                    || req.path.starts_with("/socket.io/")
+                    || req.path == "/studio-live"
+                    || req.path.starts_with("/studio-live/")
+                    || req.path == "/studio-live-collab"
+                    || req.path.starts_with("/studio-live-collab/"))
                     && matches!(
                         req.method,
                         HttpMethod::Get | HttpMethod::Post | HttpMethod::Options
