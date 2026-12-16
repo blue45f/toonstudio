@@ -30,6 +30,8 @@ import { StudioExampleProjectBanner } from "../workspace/StudioExampleProjectBan
 import { StudioSampleManuscriptCard } from "../workspace/StudioSampleManuscriptCard";
 import { StudioTeamTrashPanel } from "../team-trash/StudioTeamTrashPanel";
 import { StudioLargeFileUploadDialog } from "../chunked-upload/StudioLargeFileUploadDialog";
+import { StudioFirstActionStartSurface } from "./StudioFirstActionStartSurface";
+import type { RecentWorkResumeState } from "./studio-first-action-port";
 import type { StudioProjectLibraryManagementController } from "./useStudioProjectLibraryManagementController";
 
 const bi = <TKo, TEn>(ko: TKo, en: TEn): TKo =>
@@ -353,12 +355,29 @@ export function StudioProjectLibraryManagementContent({
     </details>
   );
 
+  const firstActionRecent: RecentWorkResumeState = showServerResume && recentOwnerWork
+    ? {
+        status: "ready",
+        title: String(bi("최근 서버 원고", "Recent server manuscript")),
+        href: studioCanvasHref({ workId: recentOwnerWork.workId }),
+        updatedLabel: studioProjectLibraryDateLabel(new Date(recentOwnerWork.openedAt).toISOString(), locale),
+      }
+    : recentProps
+      ? {
+          status: "ready",
+          title: recentProps.project.title,
+          href: recentProps.continueHref,
+          updatedLabel: studioProjectLibraryDateLabel(recentProps.project.lastOpenedAt, locale),
+        }
+      : { status: "empty" };
+
   const homeBento = view === "active" && !query.trim() ? (
     <div
       data-studio-home-bento="true"
       data-studio-has-resume={hasPersonalResume}
       className="studio-vivid-workbench"
     >
+      <StudioFirstActionStartSurface locale={locale} recent={firstActionRecent} />
       {firstWork}
       {hasPersonalResume || recentOwnerWork ? <div data-studio-bento-resume="true" className="flex min-w-0 flex-col">
         {showServerResume ? (

@@ -27,6 +27,8 @@ import { useStudioDrawingPreviewContext } from "./studio-drawing-preview-context
 import { useStudioMobileOptionCommandBindings } from "./use-studio-mobile-option-command-bindings";
 import type { StudioMobileOptionCommandSession } from "./use-studio-mobile-option-command-bindings";
 import type { StudioCuttoonEditorViewSession } from "./StudioCuttoonEditorViewSession";
+import { StudioThumbArcDock } from "./StudioThumbArcDock";
+import type { ThumbArcSide } from "./studio-thumb-arc-geometry";
 import "./StudioDrawingMobileWorkspace.css";
 
 export type StudioDrawingClarityMobileSession = Omit<StudioDrawingDocumentPopoverSession, "studioMenubarContentHandlers"> & Pick<StudioCuttoonEditorViewSession,
@@ -62,6 +64,12 @@ export function StudioDrawingClarityMobileBar({
   const clarity = useStudioDrawingClarity(), bt = useBilingual("studio.drawingClarity");
   const previewCtx = useStudioDrawingPreviewContext();
   const moreRef = useRef<HTMLElement>(null);
+  const [thumbArcSide, setThumbArcSide] = useState<ThumbArcSide>(
+    s.workspaceControlSide === "left" ? "left" : "right",
+  );
+  useEffect(() => {
+    setThumbArcSide(s.workspaceControlSide === "left" ? "left" : "right");
+  }, [s.workspaceControlSide]);
   const route = parseStudioWorkspaceRoute(s.location), guideSurface = route.valid ? route.surface : null;
   const [helpOpen, setHelpOpen] = useState(false);
   const poseCommand = s.studioMainMenuGroups.find((group) => group.id === "3d")?.items.find((item) => item.commandId === "insert.character-3d");
@@ -165,5 +173,35 @@ export function StudioDrawingClarityMobileBar({
       ]} />
     </div>
     {helpOpen ? <StudioDrawingClarityMobileHelp touch={s.appSettings.touch} onClose={closeHelp} onTutorial={() => { setHelpOpen(false); s.setTutorialHubOpen(true); }} /> : null}
+    {clarity.active && !s.mobileSheet ? (
+      <StudioThumbArcDock
+        side={thumbArcSide}
+        activeTool={(s as Partial<StudioCuttoonEditorViewSession>).tool ?? "draw"}
+        canUndo={!(s as Partial<StudioCuttoonEditorViewSession>).menuEditUndoDisabled}
+        onSelectBrush={() => {
+          (s as Partial<StudioCuttoonEditorViewSession>).activatePrimaryCanvasTool?.("draw", "pen");
+        }}
+        onSelectEraser={() => {
+          (s as Partial<StudioCuttoonEditorViewSession>).activatePrimaryCanvasTool?.("draw", "eraser");
+        }}
+        onToggleColor={() => {
+          const full = s as Partial<StudioCuttoonEditorViewSession>;
+          full.setColorWheelOpen?.(!full.colorWheelOpen);
+        }}
+        onUndo={() => {
+          (s as Partial<StudioCuttoonEditorViewSession>).undo?.();
+        }}
+        onOpenMore={() => {
+          if (moreRef.current) moreRef.current.click();
+        }}
+        onToggleSide={(next) => {
+          setThumbArcSide(next);
+          (s as Partial<StudioCuttoonEditorViewSession>).studioLeftToolRailHandlers?.commitAppSettings?.({
+            ...s.appSettings,
+            general: { ...s.appSettings.general, workspaceControlSide: next } as typeof s.appSettings.general,
+          });
+        }}
+      />
+    ) : null}
   </>;
 }

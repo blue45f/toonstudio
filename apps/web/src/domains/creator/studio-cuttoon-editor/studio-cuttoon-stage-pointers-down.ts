@@ -9,6 +9,7 @@ import { COLOR_WHEEL_LONG_PRESS_MS } from "../color/color-wheel";
 import { studioKonvaRuntime as KonvaRuntime } from "../render/studio-konva-runtime";
 import type { StudioKonvaEventLike } from "../canvas/studio-stage-handle-types";
 import { isolateStudioPalmTouchIfNeeded } from "./studio-cuttoon-stroke-interruption-guard";
+import { shouldRejectStylusTouchOrHover } from "./stylus-input-guard";
 import type { StudioCuttoonStagePointersHost } from "./studio-cuttoon-stage-pointers-types";
 import type { StudioCuttoonStagePointersApi } from "./studio-cuttoon-stage-pointers-api";
 
@@ -68,7 +69,14 @@ export function bindStudioCuttoonStagePointersDown(
     }
     const stagePointerEvent = e.evt as PointerEvent;
     const activePenSession = h.drawingPointerTransportRef?.current?.getSession?.() ?? null;
-    if (isolateStudioPalmTouchIfNeeded(activePenSession, h.drawingRef?.current, stagePointerEvent)) {
+    if (
+      isolateStudioPalmTouchIfNeeded(activePenSession, h.drawingRef?.current, stagePointerEvent)
+      || shouldRejectStylusTouchOrHover({
+        activeSession: activePenSession,
+        activeDrawing: h.drawingRef?.current,
+        event: stagePointerEvent,
+      }).reason === "broad-palm-contact"
+    ) {
       return;
     }
     // Keep the first node-edit contact authoritative until its own up/cancel.

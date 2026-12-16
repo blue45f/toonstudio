@@ -45,6 +45,9 @@ import {
 } from "./studio-drawing-preview-context";
 import type { LightingDnaPresetId } from "../toolchain/studio-lighting-dna-lookbook";
 import type { StudioCuttoonEditorViewSession } from "./StudioCuttoonEditorViewSession";
+import { StudioActionButton } from "./StudioActionButton";
+import { StudioStageLens } from "./StudioStageLens";
+import { useStudioProgressiveDisclosure } from "./useStudioProgressiveDisclosure";
 
 import "./StudioDrawingClarity.css";
 import "./StudioDrawingJewelChrome.css";
@@ -176,7 +179,7 @@ export function StudioDrawingClarityBar({ session: s, projectUtilities }: { read
   return <StudioDrawingPreviewContext.Provider value={previewContextValue}>
     {s.isMobile && !isTablet
       ? <StudioDrawingClarityMobileBar session={s} onOpenExpandedTools={openExpandedTools} onOpenShare={openShare} onExportTrigger={rememberExportTrigger} />
-      : <StudioDrawingClarityDesktopBar session={s} onOpenShare={openShare} onExportTrigger={rememberExportTrigger} />}
+      : <StudioDrawingClarityDesktopBar session={s} shareOpen={shareOpen} onOpenShare={openShare} onExportTrigger={rememberExportTrigger} />}
     {launch ? <StudioMobileExpandedToolsDialog projectId={`mobile-expanded-tools:${launch.scope}`} onClose={() => closeExpandedTools(launch)} /> : null}
     {clarity?.panel === "commands" ? (
       <Suspense fallback={null}><LazyStudioDrawingProjectTools session={s}>{projectUtilities}</LazyStudioDrawingProjectTools></Suspense>
@@ -212,10 +215,12 @@ export function StudioDrawingClarityBar({ session: s, projectUtilities }: { read
 
 function StudioDrawingClarityDesktopBar({
   session: s,
+  shareOpen = false,
   onOpenShare,
   onExportTrigger,
 }: {
   readonly session: StudioCuttoonEditorViewSession;
+  readonly shareOpen?: boolean;
   readonly onOpenShare: (trigger: HTMLElement) => void;
   readonly onExportTrigger: (trigger: HTMLElement | null) => void;
 }) {
@@ -259,6 +264,15 @@ function StudioDrawingClarityDesktopBar({
     });
   }, [s.studioMainMenuGroups, commandPresentation]);
   // 행2에서 옮긴 옵션 토글도 검색(F1·⌘K)에서 바로 실행되도록 같은 설치에 붙인다.
+  const { isProExpanded, toggleProDisclosure } = useStudioProgressiveDisclosure({
+    uiDensityMode: s.uiDensityMode,
+    isDrawingStroke: Boolean(s.drawingRef?.current),
+    disclosureShortcut: "Alt+Backquote",
+    onChangeDensity: (next) => s.studioMenubarContentHandlers.setStudioUiDensity?.(next),
+    onOpenCommandSearch: () => {
+      requestStudioCommandSearch({ scope: "all" });
+    },
+  });
   const [optionActions, setOptionActions] = useState<StudioDrawingOptionActions | null>(null);
   useEffect(() => {
     if (!commandPresentation) return;
@@ -336,7 +350,7 @@ function StudioDrawingClarityDesktopBar({
           data-tooltip={bt("3 작화·채색·식자", "3 Draw, color & lettering")} data-tooltip-description={drawingBlocked ? undefined : bt("작화·채색·식자 도구로 바꿔요.", "Switches to drawing, coloring, and lettering tools.")}>
           <span>{bt("3 작화·채색·식자", "3 Draw & text")}</span>
         </button>
-        <button type="button" data-studio-workflow-stage="review" data-spectrum-domain="collab" className="studio-drawing-workflow-step" aria-pressed={shareOpen} onClick={(event) => runStageViewTransition(() => openShare(event.currentTarget), event)}
+        <button type="button" data-studio-workflow-stage="review" data-spectrum-domain="collab" className="studio-drawing-workflow-step" aria-pressed={shareOpen} onClick={(event) => runStageViewTransition(() => onOpenShare(event.currentTarget), event)}
           data-tooltip={bt("4 검수·연재 협업", "4 Review & collaboration")} data-tooltip-description={bt("공유·초대로 검토를 요청해요.", "Share and invite reviewers.")}>
           <span>{bt("4 검수·연재 협업", "4 Review")}</span>
         </button>
@@ -364,7 +378,7 @@ function StudioDrawingClarityDesktopBar({
               if (stageKey === "story") clarity.open("pages", trigger);
               else if (stageKey === "bg3d") s.studioLeftToolRailHandlers?.toggleBg3dEditor?.();
               else if (stageKey === "draw" && !drawingBlocked) s.activatePrimaryCanvasTool?.("draw", "pen");
-              else if (stageKey === "review") openShare(trigger);
+              else if (stageKey === "review") onOpenShare(trigger);
               else if (stageKey === "export") { onExportTrigger(trigger); s.setExportMenuOpen(true); }
             });
           }}
@@ -404,6 +418,28 @@ function StudioDrawingClarityDesktopBar({
         {extras ? <button type="button" data-studio-clarity-history-btn="true" className="studio-drawing-clarity-button studio-drawing-clarity-compact-btn" onClick={openHistory} data-tooltip={bt("수정이력", "History")} data-tooltip-description={bt("저장해 둔 이전 기록을 봐요.", "Shows earlier saved versions.")}>
           <StudioToolArtwork tool="history" /><span>{bt("수정이력", "History")}</span>
         </button> : null}
+        {working ? (
+          <StudioActionButton
+            active={isProExpanded}
+            data-studio-pro-disclosure-toggle="true"
+            onClick={toggleProDisclosure}
+            aria-label={isProExpanded ? bt("기본 도구만 보기", "Use simple tools") : bt("전문 도구 펼치기", "Show pro tools")}
+            className="px-2.5 text-xs"
+          >
+            <span>{isProExpanded ? bt("전문가", "Pro") : bt("기본", "Simple")}</span>
+          </StudioActionButton>
+        ) : null}
+        {working && stagesInHeader ? (
+          <StudioStageLens
+            workMode={s.workMode ?? "draw"}
+            isDrawingStroke={Boolean(s.drawingRef?.current)}
+            saveSyncStore={s.saveSyncStore}
+            saving={s.saving}
+            readOnly={Boolean(s.collaborationDocumentLocked)}
+            onSelectWorkMode={(mode) => s.setWorkMode?.(mode)}
+            onRequestSave={s.requestSaveFlush}
+          />
+        ) : null}
       </div>
       <span role="separator" aria-orientation="vertical" className="studio-drawing-header-divider" aria-hidden="true" />
       <div className="studio-drawing-header-action-cluster" role="group" data-studio-header-zone="actions" aria-label={bt("저장, 공유 및 출고", "Save, share, and export")}>

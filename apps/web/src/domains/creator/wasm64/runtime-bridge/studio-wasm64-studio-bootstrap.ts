@@ -94,6 +94,24 @@ async function ensureFastKernelsWarmed(
   }
 }
 
+async function ensureWorkerPipelineWarmed(
+  options?: LoadStudioWasm64ExtendedSuiteOptions,
+): Promise<void> {
+  if (options?.fetchFn) return;
+  const hasHttp =
+    typeof fetch === "function"
+    && typeof location !== "undefined"
+    && (location.protocol === "http:" || location.protocol === "https:");
+  if (!hasHttp) return;
+  try {
+    const cacheMod = await import("../worker-pipeline/shader-pipeline-opfs-cache");
+    const cache = new cacheMod.ShaderPipelineOpfsCache();
+    await cache.loadRecipe("dirty-tile-integer-composite");
+  } catch {
+    // 워커 파이프라인/셰이더 캐시 예열 실패는 편집기 부팅을 차단하지 않는다.
+  }
+}
+
 export function getStudioCumulativeLayerBakeBridge(): StudioCumulativeLayerBakeBridge | null {
   return ownedCumulativeBake;
 }
@@ -361,6 +379,7 @@ export async function ensureStudioWasm64SuiteBootstrapped(
     warmStudioWasmDrawingToolsRuntime(options),
     ensureFastKernelsWarmed(options),
     ensureCumulativeBakeWarmed(),
+    ensureWorkerPipelineWarmed(options),
   ])
     .then(() => {
       const suite = getLoadedStudioWasmSuiteRuntime();

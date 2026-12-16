@@ -43,6 +43,8 @@ import type { StudioCuttoonEditorViewSession } from "./StudioCuttoonEditorViewSe
 import "../studio-shell/studio-visual-identity.css";
 import "../studio-shell/studio-visual-identity-shell.css";
 import "./StudioDrawingClarityTablet.css";
+import "./studio-chrome-layout.css";
+import { useStudioCanvasBudget } from "./useStudioCanvasBudget";
 
 const LazyStudioCuttoonEditorDialogs = lazyRetry(
   () => import("./StudioCuttoonEditorDialogs").then((module) => ({ default: module.StudioCuttoonEditorDialogs })),
@@ -192,6 +194,13 @@ function StudioCuttoonEditorViewContent(s: StudioCuttoonEditorViewSession) {
   const clarityTablet = Boolean(clarity?.active && tabletShell);
   const clarityPenPromptMounted = Boolean(clarity?.available && tabletShell);
   const clarityMobileChrome = Boolean(clarity?.active && isMobile && !isTablet);
+  const { budget: studioCanvasBudget } = useStudioCanvasBudget({
+    isMobile: Boolean(clarityMobileChrome),
+    leftPanelOpen: Boolean(s.visibleLeftPanelOpen),
+    rightPanelOpen: Boolean(s.visibleRightPanelOpen),
+    densityMode: s.uiDensityMode ?? "simple",
+    contextRowRequested: studioUiDensityAllows(s.uiDensityMode, "context-aux"),
+  });
   const legacyPagePigment = hasVisibleLegacyMixboxStrokes(s.elements, s.groups);
   const legacyMasterPigment = !s.masterEditMode && !s.activePage.hideMaster && hasVisibleLegacyMixboxStrokes(s.master.elements, []);
 
@@ -232,6 +241,8 @@ function StudioCuttoonEditorViewContent(s: StudioCuttoonEditorViewSession) {
       ref={studioRootRef}
       data-studio-mobile-immersive={mobileImmersive ? "true" : "false"}
       data-studio-ui-density={uiDensityMode}
+      data-studio-chrome-compact={studioCanvasBudget.compactContextRow ? "true" : undefined}
+      data-studio-inspector-mode={studioCanvasBudget.inspectorMode}
       data-studio-context-aux={studioUiDensityAllows(uiDensityMode, "context-aux") ? "inline" : "popover"}
       data-studio-workflow-stages={studioUiDensityAllows(uiDensityMode, "workflow-stages") ? "true" : "false"}
       data-studio-drawing-clarity={clarity?.active ? "true" : undefined}

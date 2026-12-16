@@ -1,5 +1,5 @@
 import type { StudioSkiaCameraSource } from "../render/studio-skia-camera-source";
-import { Suspense, useState } from "react";
+import { Suspense, lazy, useState } from "react";
 import { useT } from "@/shared/lib/i18n";
 
 import "../status-i18n/studio-brush-canvas-status-i18n-core";
@@ -27,6 +27,12 @@ import type {
   StudioCanvasViewportHandlers,
   StudioCanvasViewportProps,
 } from "./StudioCanvasViewportTypes";
+
+const LazyStudioOffscreenPaintRasterLayer = lazy(() =>
+  import("../render/StudioOffscreenPaintRasterLayer").then((mod) => ({
+    default: mod.StudioOffscreenPaintRasterLayer,
+  })),
+);
 
 export interface StudioCanvasViewportDomOverlaysProps {
   skiaCameraSource: StudioSkiaCameraSource;
@@ -300,6 +306,16 @@ export function StudioCanvasViewportDomOverlays({
             elements={elements}
             selectedIds={acceleratedSceneSelectedIds}
           />
+          {webGpuViewportSurface ? (
+            <Suspense fallback={null}>
+              <LazyStudioOffscreenPaintRasterLayer
+                enabled={!isExporting && velloDocumentSurfaceEnabled}
+                documentWidth={canvasW}
+                documentHeight={canvasH}
+                surfaceBounds={webGpuViewportSurface.surface}
+              />
+            </Suspense>
+          ) : null}
           {webGpuViewportSurface ? (
             <canvas
               ref={livingInkCanvasRef}
