@@ -28,6 +28,8 @@ import { PersonalCloudUploadActions } from "./PersonalCloudUploadActions";
 import { StudioProjectCardThumbnail } from "./StudioProjectCardThumbnail";
 import { StudioProjectLibraryEmptyVisual } from "./StudioProjectLibraryEmptyVisual";
 import { StudioQuickStart } from "./StudioQuickStart";
+import { FirstRunChecklist } from "@/shared/components/feedback/first-run-checklist";
+import { buildFirstRunChecklistSteps } from "./first-run-checklist-steps";
 import { usePersonalCloudConnections } from "./usePersonalCloudConnections";
 import { useStudioProjectLibrary } from "./useStudioProjectLibrary";
 import { useStudioSaveProfiles } from "./useStudioSaveProfiles";
@@ -208,6 +210,21 @@ export function StudioSaveFirstProjectLibraryPage({
   const submissions = typeof window === "undefined"
     ? []
     : readStudioSubmissions(window.localStorage).submissions;
+  const firstRunSteps = buildFirstRunChecklistSteps(bt, {
+    projectCount: allProjects.length,
+    maxPageCount: Math.max(0, ...allProjects.flatMap((project) =>
+      typeof window === "undefined"
+        ? []
+        : readStudioProjectDocuments(window.localStorage, project.id).documents.map((doc) => doc.pageCount))),
+    maxDocumentCount: Math.max(0, ...allProjects.map((project) =>
+      typeof window === "undefined"
+        ? 0
+        : readStudioProjectDocuments(window.localStorage, project.id).documents.length)),
+    submissionStatuses: submissions.map((submission) => submission.status),
+    distributionStates: allProjects.map((project) => profiles.profileFor(project.id).distributionState),
+  }, typeof window !== "undefined" && activeProjects[0]
+    ? resolveStudioProjectResumeTarget(window.localStorage, activeProjects[0], locale).href
+    : undefined);
 
   const createPackage = async (
     project: StudioProjectLibraryEntry,
@@ -482,6 +499,17 @@ export function StudioSaveFirstProjectLibraryPage({
         ) : null}
 
         {view === "active" ? <StudioQuickStart locale={legacyLocale} /> : null}
+        {view === "active" && activeProjects.length > 0 ? (
+          <FirstRunChecklist
+            title={bt("처음 시작 순서", "Getting started")}
+            skipLabel={bt("건너뛰기", "Skip")}
+            autoLabel={bt("자동 확인", "Auto-checked")}
+            manualLabel={bt("직접 체크", "Check yourself")}
+            storageKey="toonstudio:first-run-checklist:project-library"
+            steps={firstRunSteps}
+            className="mt-5"
+          />
+        ) : null}
 
         {(view === "active" || view === "archived" || view === "trash") ? (
           <section className="mt-7">
@@ -498,7 +526,7 @@ export function StudioSaveFirstProjectLibraryPage({
             {filteredProjects.length === 0 ? (
               view === "active" && query.trim().length === 0 ? (
                 <div className="mt-5">
-                  <StudioProjectLibraryEmptyVisual locale={legacyLocale} />
+                  <StudioProjectLibraryEmptyVisual locale={legacyLocale} checklistSteps={firstRunSteps} />
                 </div>
               ) : (
                 <div className="mt-5 rounded-3xl border border-dashed border-line bg-card/60 px-5 py-14 text-center">

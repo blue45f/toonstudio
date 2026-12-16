@@ -16,7 +16,7 @@
  *   보여준다. 다시 준비하기는 패널을 다시 마운트해 엔진 초기화를 처음부터
  *   돌린다(페이지가 `key`로 제어한다).
  */
-import { ArrowLeft, Loader2, RefreshCw } from "lucide-react";
+import { ArrowLeft, RefreshCw } from "lucide-react";
 import { useEffect, useState, type ReactElement, type RefObject } from "react";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
@@ -91,9 +91,7 @@ export function StudioPoserBootNotice({
       className="absolute inset-0 z-30 grid place-items-center bg-canvas/85 p-4"
     >
       <div className="w-full max-w-sm rounded-2xl border border-line bg-card/95 p-5 text-center shadow-lg">
-        <span className="mx-auto grid size-10 place-items-center rounded-xl bg-accent-soft text-accent">
-          <Loader2 size={20} className="animate-spin motion-reduce:animate-none" aria-hidden />
-        </span>
+        <span data-slot="skeleton" className="skeleton mx-auto block aspect-[4/3] w-40 max-w-full rounded-xl" aria-hidden />
         <p className="mt-3 text-sm font-bold text-fg [word-break:keep-all]">
           {bt("3D 포저 엔진 준비 중", "Preparing the 3D Poser engine")}
         </p>
