@@ -122,6 +122,12 @@ describe("StudioAiJobQueuePanel", () => {
       />,
     );
 
+    const estimate = screen.getByTestId("studio-generation-estimate");
+    expect(estimate.textContent).toContain("12");
+    expect(estimate.textContent).toContain("크레딧 예상");
+    expect(estimate.textContent).toContain("예정 단가 10원/C");
+    expect(estimate.textContent).toContain("자동으로 돌아와요");
+
     fireEvent.click(screen.getByRole("button", { name: /외부 전송 동의 후 시작/ }));
     expect(onConfirm).toHaveBeenCalledWith("job-confirm", true);
 
