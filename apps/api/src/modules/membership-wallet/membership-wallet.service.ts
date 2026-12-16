@@ -43,7 +43,6 @@ import { assertStudioCreditReservationLimit, reserveStudioCreditsWithLimit, type
 
 const RESERVATION_TTL_MS = 10 * 60 * 1000;
 const KST_OFFSET_MS = 9 * 60 * 60 * 1000;
-
 type WalletAccountRow = {
   id: string;
   userId: string;
@@ -140,6 +139,7 @@ function addUtcMonths(date: Date, months: number): Date {
 
 function sourcePriority(source: string): number {
   if (source === "promotion" || source === "event" || source === "compensation") return 10;
+  if (source === "refund") return 15;
   if (source.startsWith("activity:")) return 20;
   if (source === "membership") return 30;
   if (source === "admin") return 40;
@@ -196,7 +196,6 @@ function isEntitlementKey(value: string): value is MembershipEntitlementKey {
 
 @Injectable()
 export class MembershipWalletService {
-
   async getPolicyCatalog() {
     const overrides = await this.loadPolicyOverrides();
     return {
@@ -609,8 +608,8 @@ export class MembershipWalletService {
     expiresAt?: Date | null;
     reason: string;
     metadata?: Record<string, unknown>;
+    entryType?: "grant" | "purchase" | "refund" | "adjustment";
   }) {
-
     return this.transaction((client) =>
       this.grantLotWithClient(client, {
         ...input,
@@ -771,7 +770,8 @@ export class MembershipWalletService {
            FROM wallet_reservation
            WHERE "accountId" = $1
              AND "createdAt" >= $2
-             AND "createdAt" < $3`,
+             AND "createdAt" < $3
+             AND NOT EXISTS (SELECT 1 FROM wallet_ledger_entry refund_entry WHERE refund_entry."accountId" = wallet_reservation."accountId" AND refund_entry."entryType" = 'refund' AND refund_entry."referenceKey" = wallet_reservation.id)`,
           [account.id, start, end],
         );
         const used = asInt(daily.rows[0]?.used ?? 0);

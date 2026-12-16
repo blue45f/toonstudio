@@ -12,9 +12,12 @@ import {
   STUDIO_3D_CREDIT_FEATURE,
   Studio3dCreditError,
   beginStudio3dCreditCharge,
+  refundStudio3dTerminalJob,
   settleStudio3dCreditCharge,
   shouldChargeStudio3dCredits,
+  shouldRefundStudio3dTerminalJob,
   studio3dCreditIdempotencyKey,
+  type Studio3dCreditRefunder,
   type Studio3dCreditWallet,
 } from "./studio-3d-credit-charge";
 import { InMemoryPaidOperationsSettingStore } from "../membership-wallet/paid-operations-gate";
@@ -219,5 +222,68 @@ describe("studio-3d-credit-charge 유료 운영 게이트", () => {
     await store.setPaidOperationsEnabled(false);
     await expect(beginStudio3dCreditCharge(wallet, input, store)).rejects
       .toMatchObject({ code: "PAID_OPERATIONS_DISABLED" });
+  });
+});
+
+describe("studio-3d-credit-charge 실패 자동 환불", () => {
+  const job = {
+    id: "3djob_1",
+    userId: "user-1",
+    idempotencyKeyHash: "abcdef0123456789abcdef0123456789",
+    state: "failed",
+    terminalReason: "provider failed",
+  };
+
+  function stubRefunder() {
+    const calls: unknown[] = [];
+    const refunder: Studio3dCreditRefunder = {
+      refundCapturedStudioCredit: vi.fn(async (input) => {
+        calls.push(input);
+        return { status: "refunded", refunded: true, amount: 12 };
+      }),
+    };
+    return { refunder, calls };
+  }
+
+  it("실패·기한 만료·공급자 취소만 환불 대상이다", () => {
+    expect(shouldRefundStudio3dTerminalJob({ state: "failed" })).toBe(true);
+    expect(shouldRefundStudio3dTerminalJob({ state: "expired" })).toBe(true);
+    expect(shouldRefundStudio3dTerminalJob({
+      state: "cancelled",
+      terminalReason: "provider cancelled",
+    })).toBe(true);
+    expect(shouldRefundStudio3dTerminalJob({
+      state: "cancelled",
+      terminalReason: "user-cancelled",
+    })).toBe(false);
+    expect(shouldRefundStudio3dTerminalJob({ state: "ready" })).toBe(false);
+    expect(shouldRefundStudio3dTerminalJob({ state: "generating-geometry" })).toBe(false);
+  });
+
+  it("예약 멱등키를 잡 해시에서 다시 만들어 환불을 부른다", async () => {
+    const { refunder, calls } = stubRefunder();
+    const result = await refundStudio3dTerminalJob(refunder, job);
+    expect(result).toEqual({ status: "refunded", refunded: true, amount: 12 });
+    expect(calls).toEqual([{
+      userId: "user-1",
+      idempotencyKey: "studio-3d-credit:studio-3d-abcdef0123456789abcdef01",
+      reason: "3D 생성 실패 자동 환불",
+      metadata: {
+        studio3dJobId: "3djob_1",
+        studio3dTerminalState: "failed",
+        studio3dTerminalReason: "provider failed",
+      },
+    }]);
+  });
+
+  it("사용자 직접 취소와 환불 경로 미주입은 아무것도 하지 않는다", async () => {
+    const { refunder, calls } = stubRefunder();
+    expect(await refundStudio3dTerminalJob(refunder, {
+      ...job,
+      state: "cancelled",
+      terminalReason: "user-cancelled",
+    })).toBeNull();
+    expect(await refundStudio3dTerminalJob(null, job)).toBeNull();
+    expect(calls).toHaveLength(0);
   });
 });
