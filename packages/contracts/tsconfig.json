@@ -5,17 +5,29 @@
       "ES2022"
     ],
     "strict": true,
-    "noEmit": true,
     "skipLibCheck": true,
     "module": "ESNext",
     "moduleResolution": "Bundler",
-    "allowImportingTsExtensions": true,
     "verbatimModuleSyntax": true,
     "types": [
       "node"
-    ]
+    ],
+    "rewriteRelativeImportExtensions": true,
+    "composite": true,
+    "incremental": true,
+    "declaration": true,
+    "emitDeclarationOnly": true,
+    "rootDir": "src",
+    "outDir": "../../node_modules/.cache/ts-project-refs/contracts",
+    "tsBuildInfoFile": "../../node_modules/.cache/ts-project-refs/contracts/tsconfig.tsbuildinfo"
   },
   "include": [
     "src/**/*.ts"
-  ]
+  ],
+  "exclude": [
+    "src/**/__tests__",
+    "src/**/*.test.*",
+    "src/**/*.spec.*"
+  ],
+  "references": []
 }

@@ -1,3 +1,4 @@
+import { suiteSource } from "./lib/ci-suite-source.mjs";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -96,7 +97,7 @@ test("크기·흰 baseline·최종 불투명 화면 계약이 다르면 거절�
 });
 
 test("Graphite 실제 화면 회귀는 PR·스케줄·수동 desktop에서 실패를 전파하고 기존 UI 검사를 유지한다", () => {
-  const workflow = parse(readFileSync(new URL("../.github/workflows/studio-brush-filter-stability.yml", import.meta.url), "utf8"));
+  const workflow = parse(suiteSource("studio-brush-filter-stability"));
   assert.equal(Object.hasOwn(workflow.on, "push"), false);
   assert.ok(Object.hasOwn(workflow.on, "schedule"));
   assert.ok(Object.hasOwn(workflow.on, "workflow_dispatch"));
@@ -105,7 +106,7 @@ test("Graphite 실제 화면 회귀는 PR·스케줄·수동 desktop에서 실�
   }
   const browser = workflow.jobs.browser;
   assert.equal(browser["timeout-minutes"], 100);
-  assert.ok(browser.steps.some((step) => step.run === "pnpm install --frozen-lockfile --prefer-offline"));
+  assert.ok(browser.steps.some((step) => step.uses === "./.github/actions/setup-toonstudio"));
   assert.ok(browser.steps.some((step) => step.run === "pnpm exec playwright install --with-deps chromium"));
   const regression = browser.steps.find((step) => step.run === "node scripts/verify-studio-graphite-coverage.mjs");
   assert.equal(regression?.if, "${{ !cancelled() && matrix.suite == 'desktop' }}");

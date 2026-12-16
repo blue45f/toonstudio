@@ -1,0 +1,266 @@
+{
+  "studio-brush-filter-stability": {
+    "pull_request": {
+      "types": [
+        "opened",
+        "reopened",
+        "synchronize",
+        "ready_for_review"
+      ],
+      "branches": [
+        "main"
+      ],
+      "paths": [
+        "apps/web/src/domains/creator/brush/**",
+        "apps/web/src/domains/creator/brush/stroke-sandbox/**",
+        "apps/web/src/domains/creator/filter/**",
+        "apps/web/src/domains/creator/live/studio-live-retained-media-overlay.ts",
+        "apps/web/src/domains/creator/export/studio-svg-export-freehand-media.ts",
+        "apps/web/src/domains/creator/StudioBrushHubPanel*",
+        "apps/web/src/domains/creator/studio-brush-*",
+        "apps/web/src/domains/creator/studio-image-filter*",
+        "apps/web/src/domains/creator/workspace/detail*",
+        "scripts/verify-studio-brushes.mts",
+        "scripts/lib/studio-brush-eraser-evidence*.ts",
+        "scripts/lib/studio-brush-long-route*.ts",
+        "scripts/lib/studio-brush-history-evidence*.ts",
+        "scripts/verify-studio-brush-history-surface.mts",
+        "scripts/verify-studio-graphite-coverage.mjs",
+        "scripts/studio-graphite-coverage-browser.mts",
+        "scripts/verify-studio-graphite-coverage.test.mjs",
+        "scripts/verify-studio-filter-dialog.mts",
+        "scripts/lib/studio-filter-*",
+        "scripts/lib/studio-drawing-readiness*",
+        "scripts/lib/studio-mobile-brush-settings.ts",
+        "scripts/studio-review-host-qa-runtime*",
+        "scripts/studio-review-host-steps.ts",
+        "scripts/isolated-market-api*",
+        "scripts/prepare-studio-review-test-db.mjs",
+        "apps/api/package.json",
+        "apps/api/tsconfig.json",
+        "apps/api/src/main.ts",
+        "apps/api/src/app.module.ts",
+        "apps/api/src/config/cors.ts",
+        "apps/api/src/config/**",
+        "apps/api/src/session-middleware.ts",
+        "apps/api/src/csrf-middleware.ts",
+        "apps/api/src/modules/auth/**",
+        "apps/api/src/modules/creator/**",
+        "apps/api/src/modules/traffic-analytics/**",
+        "apps/api/src/platform/database/**",
+        "apps/api/src/platform/storage/**",
+        "apps/web/src/app/styles/studio-overlay-stacking.css",
+        "apps/web/src/domains/creator/studio-shell/MobileFullEditNotice*",
+        "apps/web/src/domains/creator/workspace/status-overlay-stacking.test.ts",
+        "apps/web/src/domains/creator/live/studio-live-socket-endpoint*",
+        "apps/web/vite.config.ts",
+        "scripts/verify-studio-source-hydration.mts",
+        "apps/web/src/platform/creator-work-read-options*",
+        "apps/web/src/domains/creator/StudioCuttoonEditorHost.tsx",
+        "apps/web/src/domains/creator/workspace/shared-document-client*",
+        "apps/web/src/domains/creator/workspace/release-schedule-loader*",
+        ".github/workflows/studio-rendering.yml",
+        ".github/ci/studio-rendering.suites.json",
+        ".github/ci/select.mjs",
+        ".github/actions/setup-toonstudio/action.yml"
+      ]
+    },
+    "cron": [
+      "13 13 * * *"
+    ],
+    "manual": true
+  },
+  "studio-brush-quality-portfolio": {
+    "pull_request": {
+      "branches": [
+        "main"
+      ],
+      "paths": [
+        "scripts/audit-studio-brush-quality-portfolio.mts",
+        "apps/web/src/domains/creator/brush/StudioBrushLibrarySheet.test.tsx",
+        "apps/web/src/domains/creator/brush/studio-brush-catalog-core.ts",
+        "apps/web/src/domains/creator/brush/studio-brush-catalog.ts",
+        "apps/web/src/domains/creator/brush/studio-brush-listed-uniqueness.test.ts",
+        "apps/web/src/domains/creator/brush/studio-brush-quality-foundation.ts",
+        "apps/web/src/domains/creator/brush/studio-brush-quality-portfolio-counts.ts",
+        "apps/web/src/domains/creator/brush/studio-brush-quality-portfolio-data.ts",
+        "apps/web/src/domains/creator/brush/studio-brush-quality-portfolio.test.ts",
+        "apps/web/src/domains/creator/brush/studio-brush-quality-portfolio.ts",
+        "apps/web/src/domains/creator/brush/studio-sub-tool-palette-data.test.ts",
+        "apps/web/src/domains/creator/brush/studio-sub-tool-palette-data.ts",
+        ".github/workflows/studio-rendering.yml",
+        ".github/ci/studio-rendering.suites.json",
+        ".github/ci/select.mjs",
+        ".github/actions/setup-toonstudio/action.yml"
+      ]
+    },
+    "cron": [
+      "17 15 * * 2"
+    ],
+    "manual": true,
+    "matrix": "e2e",
+    "timeout": 45,
+    "runner": "ubuntu-24.04"
+  },
+  "studio-brush-semantic-quality": {
+    "pull_request": {
+      "branches": [
+        "main"
+      ],
+      "paths": [
+        "scripts/audit-studio-brush-pressure-curves.mts",
+        "scripts/audit-studio-brush-semantic-quality.mts",
+        "scripts/lib/studio-brush-settled-granulation-evidence.ts",
+        "apps/web/src/domains/creator/brush/StudioActiveBrushSummary.test.tsx",
+        "apps/web/src/domains/creator/StudioActiveBrushSummary.tsx",
+        "apps/web/src/domains/creator/brush/StudioBrushEngineMixer.test.tsx",
+        "apps/web/src/domains/creator/brush/StudioBrushEngineMixer.tsx",
+        "apps/web/src/domains/creator/brush/StudioBrushEngineProgramControls.test.tsx",
+        "apps/web/src/domains/creator/brush/StudioBrushEngineProgramControls.tsx",
+        "apps/web/src/domains/creator/brush/studio-brush-catalog.ts",
+        "apps/web/src/domains/creator/brush/studio-brush-engine-mix.test.ts",
+        "apps/web/src/domains/creator/brush/studio-brush-engine-mix.ts",
+        "apps/web/src/domains/creator/brush/studio-brush-material-distinctness.test.ts",
+        "apps/web/src/domains/creator/brush/studio-brush-material-distinctness.ts",
+        "apps/web/src/domains/creator/brush/studio-brush-pressure-curve-quality.test.ts",
+        "apps/web/src/domains/creator/brush/studio-brush-pressure-curve-quality.ts",
+        "apps/web/src/domains/creator/brush/studio-brush-semantic-quality.test.ts",
+        "apps/web/src/domains/creator/brush/studio-brush-semantic-quality.ts",
+        "apps/web/src/domains/creator/brush/wet-paper/studio-wet-paper-solver.test.ts",
+        ".github/workflows/studio-rendering.yml",
+        ".github/ci/studio-rendering.suites.json",
+        ".github/ci/select.mjs",
+        ".github/actions/setup-toonstudio/action.yml"
+      ]
+    },
+    "cron": [
+      "19 16 * * 2"
+    ],
+    "manual": true,
+    "matrix": "e2e",
+    "timeout": 35,
+    "runner": "ubuntu-24.04"
+  },
+  "studio-raster-snapshot-stability": {
+    "pull_request": {
+      "branches": [
+        "main"
+      ],
+      "paths": [
+        "apps/web/src/domains/creator/studio-smudge-worker-*.ts",
+        "apps/web/src/domains/creator/studio-retouch-worker-*.ts",
+        "apps/web/src/domains/creator/studio-raster-worker-*.ts",
+        "apps/web/src/domains/creator/workspace/abortable-serial-queue.ts",
+        "apps/web/src/domains/creator/brush/studio-smudge-worker-client.test.ts",
+        "apps/web/src/domains/creator/canvas/studio-retouch-worker-client.test.ts",
+        "apps/web/src/domains/creator/studio-cuttoon-editor/studio-raster-worker-idle-stability.test.ts",
+        "apps/web/src/domains/creator/scene-3d/core-runtime/studio-raster-worker-request-snapshot.test.ts",
+        ".github/workflows/studio-rendering.yml",
+        ".github/ci/studio-rendering.suites.json",
+        ".github/ci/select.mjs",
+        ".github/actions/setup-toonstudio/action.yml"
+      ]
+    },
+    "cron": [
+      "11 15 * * 0"
+    ],
+    "manual": true
+  },
+  "studio-retouch-gesture-stability": {
+    "pull_request": {
+      "branches": [
+        "main"
+      ],
+      "paths": [
+        "apps/web/src/domains/creator/workspace/retouch-raster-gesture*.ts",
+        "apps/web/src/domains/creator/canvas/studio-retouch-raster-gesture*.test.ts",
+        "apps/web/src/domains/creator/studio-selection-tools.ts",
+        "apps/web/src/domains/creator/filter/liquify-contract.ts",
+        ".github/workflows/studio-rendering.yml",
+        ".github/ci/studio-rendering.suites.json",
+        ".github/ci/select.mjs",
+        ".github/actions/setup-toonstudio/action.yml"
+      ]
+    },
+    "cron": [
+      "23 20 * * 2"
+    ],
+    "manual": true,
+    "matrix": "node",
+    "timeout": 20,
+    "runner": "ubuntu-latest"
+  },
+  "webgpu-brush": {
+    "pull_request": {
+      "paths": [
+        "apps/web/src/domains/creator/render/studio-webgpu-dab-tile-binning.ts",
+        "apps/web/src/domains/creator/render/studio-webgpu-dab-tile-binning.test.ts",
+        "apps/web/src/domains/creator/render/studio-webgpu-sparse-tile-atlas.ts",
+        "apps/web/src/domains/creator/render/studio-webgpu-sparse-tile-atlas.test.ts",
+        "apps/web/src/domains/creator/render/studio-webgpu-sparse-brush-frame.ts",
+        "apps/web/src/domains/creator/render/studio-webgpu-sparse-brush-frame.test.ts",
+        "apps/web/src/domains/creator/render/studio-webgpu-sparse-brush-atlas-runtime.ts",
+        "apps/web/src/domains/creator/render/studio-webgpu-sparse-brush-atlas-runtime.test.ts",
+        "scripts/studio-webgpu-topology-benchmark.mts",
+        ".github/workflows/studio-rendering.yml",
+        ".github/ci/studio-rendering.suites.json",
+        ".github/ci/select.mjs",
+        ".github/actions/setup-toonstudio/action.yml"
+      ]
+    },
+    "manual": true
+  },
+  "webgpu-dab-tile-binning-compute": {
+    "pull_request": {
+      "paths": [
+        "apps/web/src/domains/creator/render/studio-webgpu-dab-tile-binning.ts",
+        "apps/web/src/domains/creator/render/studio-webgpu-dab-tile-binning.test.ts",
+        "apps/web/src/domains/creator/render/studio-webgpu-dab-tile-binning-compute.ts",
+        "apps/web/src/domains/creator/render/studio-webgpu-dab-tile-binning-compute.test.ts",
+        "apps/web/src/domains/creator/render/studio-webgpu-dab-tile-binning-wgsl-compat.test.ts",
+        "apps/web/src/domains/creator/render/studio-webgpu-sparse-brush-compute-runtime.ts",
+        "apps/web/src/domains/creator/render/studio-webgpu-sparse-brush-compute-runtime.test.ts",
+        "scripts/studio-webgpu-dab-tile-binning-compute-browser.ts",
+        "scripts/verify-studio-webgpu-dab-tile-binning-compute.mjs",
+        ".github/workflows/studio-rendering.yml",
+        ".github/ci/studio-rendering.suites.json",
+        ".github/ci/select.mjs",
+        ".github/actions/setup-toonstudio/action.yml"
+      ]
+    },
+    "cron": [
+      "19 15 * * 3"
+    ],
+    "manual": true
+  },
+  "webgpu-tile-provider-atlas": {
+    "pull_request": {
+      "paths": [
+        "apps/web/src/domains/creator/render/studio-engine-webgpu-tile-provider-atlas.ts",
+        "apps/web/src/domains/creator/render/studio-engine-webgpu-tile-provider-atlas.test.ts",
+        ".github/workflows/studio-rendering.yml",
+        ".github/ci/studio-rendering.suites.json",
+        ".github/ci/select.mjs",
+        ".github/actions/setup-toonstudio/action.yml"
+      ]
+    },
+    "manual": true
+  },
+  "studio-gpu-soak-repro": {
+    "push": {
+      "branches": [
+        "release/salvage-integration-20260908"
+      ],
+      "paths": [
+        ".github/workflows/studio-rendering.yml",
+        "scripts/qa/studio-webgpu-soak-command.mjs",
+        "scripts/qa/studio-soak-config.mjs",
+        "scripts/qa/studio-soak-runner.mjs",
+        ".github/ci/studio-rendering.suites.json",
+        ".github/ci/select.mjs",
+        ".github/actions/setup-toonstudio/action.yml"
+      ]
+    },
+    "manual": true
+  }
+}

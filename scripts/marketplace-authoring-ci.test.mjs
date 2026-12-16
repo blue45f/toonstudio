@@ -1,5 +1,5 @@
+import { suiteSource } from "./lib/ci-suite-source.mjs";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
 
@@ -8,7 +8,7 @@ import { parse } from "yaml";
 const { test } = process.env.VITEST ? await import("vitest") : await import("node:test");
 
 const root = fileURLToPath(new URL("../", import.meta.url));
-const workflow = parse(readFileSync(new URL("../.github/workflows/marketplace-authoring.yml", import.meta.url), "utf8"));
+const workflow = parse(suiteSource("marketplace-authoring"));
 const job = workflow.jobs.chromium;
 const browserStep = job.steps.find(step => step.name === "Chromium desktop, mobile and in-app authoring");
 

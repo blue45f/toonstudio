@@ -8,9 +8,9 @@ const { test } = process.env.VITEST ? await import("vitest") : await import("nod
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const script = "scripts/verify-toonstudio-feature-reachability.mjs";
-const workflowPath = ".github/workflows/toonstudio-feature-reachability.yml";
+const workflowPath = ".github/workflows/full-test-diagnostic.yml";
 const testPath = "scripts/feature-reachability-checkout.test.mjs";
-const workflow = readFileSync(join(root, workflowPath), "utf8");
+const workflow = readFileSync(join(root, workflowPath), "utf8").split("  # suite: toonstudio-feature-reachability\n")[1].split("\n  # suite: ")[0];
 
 function sparsePaths() {
   const block = workflow.match(/^ {10}sparse-checkout: \|\n((?: {12}[^\n]+\n)+)/mu)?.[1];

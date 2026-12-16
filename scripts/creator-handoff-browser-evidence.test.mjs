@@ -1,3 +1,4 @@
+import { suiteSource } from "./lib/ci-suite-source.mjs";
 import assert from "node:assert/strict";
 import { createHash, webcrypto } from "node:crypto";
 import { execFileSync } from "node:child_process";
@@ -221,7 +222,7 @@ test("고정 PNG 검증은 HTML fallback 200·다른 바이트·크기·Content-
 });
 
 test("실제 CI sparse pattern은 필수 배경 PNG 한 개를 포함하고 형제 대형 자산은 제외한다", () => {
-  const workflow = readFileSync(new URL("../.github/workflows/creator-handoff.yml", import.meta.url), "utf8");
+  const workflow = suiteSource("creator-handoff");
   const block = workflow.match(/ {10}sparse-checkout: \|\r?\n((?: {12}.*\r?\n)+)/u)?.[1]; assert.ok(block);
   const patterns = block.split(/\r?\n/u).filter(Boolean).map((line) => line.slice(12)).join("\n") + "\n";
   const asset = "apps/web/public" + CREATOR_BACKGROUND_ASSET.path;

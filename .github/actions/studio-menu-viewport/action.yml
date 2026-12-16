@@ -1,0 +1,11 @@
+name: Studio menu viewport integrity
+description: Run studio-menu-viewport checks after workspace setup
+runs:
+  using: composite
+  steps:
+    - name: Lint the production menu and regression tests
+      run: pnpm exec eslint --max-warnings=0 apps/web/src/domains/creator/workspace/StudioMainMenu.tsx apps/web/src/domains/creator/workspace/main-menu-viewport.ts apps/web/src/domains/creator/scene-3d/core-runtime/studio-main-menu-viewport.test.ts apps/web/src/domains/creator/workspace/StudioMainMenu.viewport.test.tsx
+      shell: bash
+    - name: Run the existing menu contracts and new viewport tests
+      run: pnpm exec vitest run apps/web/src/domains/creator/workspace/StudioMainMenu.test.tsx apps/web/src/domains/creator/scene-3d/core-runtime/studio-main-menu-viewport.test.ts apps/web/src/domains/creator/workspace/StudioMainMenu.viewport.test.tsx
+      shell: bash

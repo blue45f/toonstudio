@@ -1,10 +1,11 @@
+import { suiteSource } from "./lib/ci-suite-source.mjs";
 import { readFileSync } from "node:fs";
 import { expect, test } from "vitest";
 import { parse } from "yaml";
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
 test("the full creator typecheck retains the established core heap budget and all validation stages", () => {
-  const workflow = read("../.github/workflows/creator-promotion-validation.yml");
+  const workflow = suiteSource("creator-promotion-validation");
   const core = read("../.github/workflows/ci.yml");
   const heap = (text) => text.match(/NODE_OPTIONS: --max-old-space-size=(\d+)/u)?.[1];
   expect(heap(workflow)).toBe(heap(core));

@@ -1,0 +1,101 @@
+{
+  "full-test-diagnostic": {
+    "pull_request": {
+      "branches": [
+        "main"
+      ]
+    },
+    "manual": true
+  },
+  "toonstudio-session-goals": {
+    "pull_request": {
+      "branches": [
+        "main"
+      ],
+      "paths": [
+        "apps/web/src/app/routes/groups/**",
+        "apps/web/src/domains/creator/**",
+        "apps/web/public/assets/virtual-studio/cinematic-v9/**",
+        "apps/web/src/shared/components/**",
+        "apps/web/src/shared/lib/site-route-visual.ts",
+        "scripts/verify-toonstudio-session-goals.mjs",
+        ".github/workflows/full-test-diagnostic.yml",
+        "eslint.config.mjs",
+        "vitest.config.*",
+        "package.json",
+        "pnpm-lock.yaml",
+        ".github/ci/full-test-diagnostic.suites.json",
+        ".github/ci/select.mjs",
+        ".github/actions/setup-toonstudio/action.yml"
+      ]
+    },
+    "manual": true
+  },
+  "toonstudio-feature-reachability": {
+    "pull_request": {
+      "branches": [
+        "main"
+      ],
+      "paths": [
+        "apps/web/src/app/routes/groups/**",
+        "apps/web/src/domains/creator/**",
+        "scripts/verify-toonstudio-feature-reachability.mjs",
+        "scripts/feature-reachability-checkout.test.mjs",
+        ".github/workflows/full-test-diagnostic.yml",
+        ".github/ci/full-test-diagnostic.suites.json",
+        ".github/ci/select.mjs",
+        ".github/actions/setup-toonstudio/action.yml"
+      ]
+    },
+    "manual": true
+  },
+  "webtoon-ci-failure-summary": {
+    "pull_request": {
+      "types": [
+        "opened",
+        "reopened",
+        "synchronize",
+        "ready_for_review"
+      ],
+      "paths": [
+        ".github/workflows/full-test-diagnostic.yml",
+        "scripts/ci-failure-analytics.mjs",
+        "scripts/ci-failure-analytics.test.mjs",
+        ".github/ci/full-test-diagnostic.suites.json",
+        ".github/ci/select.mjs",
+        ".github/actions/setup-toonstudio/action.yml"
+      ]
+    },
+    "cron": [
+      "17 0 * * *"
+    ],
+    "manual": true
+  },
+  "bundle-visualizer": {
+    "pull_request": {
+      "branches": [
+        "main"
+      ],
+      "types": [
+        "opened",
+        "reopened",
+        "synchronize",
+        "ready_for_review"
+      ],
+      "paths": [
+        ".github/workflows/full-test-diagnostic.yml",
+        "scripts/__tests__/bundle-visualizer-contract.test.mjs",
+        "package.json",
+        "pnpm-lock.yaml",
+        "apps/web/vite.config.ts",
+        ".github/ci/full-test-diagnostic.suites.json",
+        ".github/ci/select.mjs",
+        ".github/actions/setup-toonstudio/action.yml"
+      ]
+    },
+    "cron": [
+      "11 16 * * 1"
+    ],
+    "manual": true
+  }
+}

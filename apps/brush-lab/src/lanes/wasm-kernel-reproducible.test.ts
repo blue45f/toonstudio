@@ -21,7 +21,7 @@ import { describe, expect, it } from "vitest";
  * - 로컬 한정 옵트아웃: `SUMI_KERNEL_REPRO_OPTIONAL=1`이면 재현 빌드를 실행하지 못했다는 경고를 stderr에 남기고 통과시킨다
  *   (Rust 없이 앱 로컬 테스트만 돌리는 개발 환경용).
  * - CI(`CI` 환경변수가 참)에서는 옵트아웃을 무시하고 항상 실패한다. 그래서 CI에서 재현성이 실행되지 않은 채 녹색이 될 수 없다.
- *   `architecture-boundaries.yml`·`full-test-diagnostic.yml`이 Rust 1.97.0 + wasm32 타깃을 설치하고 이 테스트를 실제로 실행한다.
+ *   `studio-collaboration-sync.yml`의 `architecture-boundaries` 스위트와 `full-test-diagnostic.yml`이 Rust 1.97.0 + wasm32 타깃을 설치하고 이 테스트를 실제로 실행한다.
  */
 const KERNEL_DIR = fileURLToPath(new URL("../../wasm/sumi-kernel/", import.meta.url));
 const BUILD_SH = path.join(KERNEL_DIR, "build.sh");

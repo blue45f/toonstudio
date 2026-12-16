@@ -1,3 +1,4 @@
+import { suiteSource } from "./lib/ci-suite-source.mjs";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { existsSync } from "node:fs";
@@ -23,7 +24,7 @@ test("자동 도메인 전체 타입 검사와 영수증 fallback도 작은 묶�
     ["studio-finishing-quality", "quality-static", "node scripts/ci-shared-typecheck.mjs reuse-or-run"],
     ["feedback-community-validation", "feedback-community", "node scripts/ci-shared-typecheck.mjs reuse-or-run"],
   ]) {
-    const workflow = parse(await fs.readFile(path.join(root, `.github/workflows/${file}.yml`), "utf8"));
+    const workflow = parse(suiteSource(file));
     const job = workflow.jobs[jobId];
     const steps = job.steps.filter((step) => step.run?.includes(command));
     assert.equal(steps.length, 1, `${file}: 실제 전체 검사 또는 fallback은 한 번이어야 합니다.`);
@@ -37,7 +38,7 @@ test("자동 도메인 전체 타입 검사와 영수증 fallback도 작은 묶�
 });
 
 test("CC0 인계는 작은 타입 묶음을 실제 하위 명령에 전달하고 전체 검증을 실패 시 중단한다", async () => {
-  const workflow = parse(await fs.readFile(path.join(root, ".github/workflows/market-cc0-handoff.yml"), "utf8"));
+  const workflow = parse(suiteSource("market-cc0-handoff"));
   const job = workflow.jobs.handoff;
   const verify = job.steps.find((step) => step.name === "Verify source identities, legacy behavior and real browser persistence");
   assert(verify, "실제 CC0 전체 검증 단계가 있어야 합니다.");
@@ -90,7 +91,7 @@ test("CC0 인계는 작은 타입 묶음을 실제 하위 명령에 전달하고
 });
 
 test("수동 후보 편집 하네스도 전체 타입 검사를 3MiB 묶음과 120분 예산으로 끝까지 수행한다", async () => {
-  const workflow = parse(await fs.readFile(path.join(root, ".github/workflows/ci.yml"), "utf8"));
+  const workflow = parse(suiteSource("ci"));
   const job = workflow.jobs.static;
   const manual = job.steps.find((step) => step.name === "수동 후보의 전체 하네스 검증");
   const required = workflow.jobs.typecheck.steps.find((step) => step.name === "Typecheck application, API and realtime worker");
@@ -130,7 +131,7 @@ test("수동 후보 편집 하네스도 전체 타입 검사를 3MiB 묶음과 1
 });
 
 test("접근성 체크아웃은 화면·글꼴·브랜드 영상과 검증 소스를 보존한다", async () => {
-  const workflow = parse(await fs.readFile(path.join(root, ".github/workflows/ci.yml"), "utf8"));
+  const workflow = parse(suiteSource("ci"));
   const job = workflow.jobs.a11y;
   const checkout = job.steps.find((step) => step.uses?.startsWith("actions/checkout@"));
   assert.equal(checkout.with.filter, "blob:none");
@@ -188,14 +189,14 @@ test("접근성 체크아웃은 화면·글꼴·브랜드 영상과 검증 소�
 });
 
 test("원고 백업 동작만 변경해도 PR과 main 양쪽에서 Creative 선화 복원을 검사한다", async () => {
-  const workflow = parse(await fs.readFile(path.join(root, ".github/workflows/creative-workspace.yml"), "utf8"));
+  const workflow = parse(suiteSource("creative-workspace"));
   for (const event of ["push", "pull_request"]) {
     assert.ok(workflow.on[event].paths.includes("e2e/helpers/studio-project-backup.ts"), event);
   }
 });
 
 test("Creative 화면은 실제 공간 배경 PNG만 최초 체크아웃하고 다른 대형 자산 제외를 유지한다", async () => {
-  const workflow = parse(await fs.readFile(path.join(root, ".github/workflows/creative-workspace.yml"), "utf8"));
+  const workflow = parse(suiteSource("creative-workspace"));
   const checkout = workflow.jobs["creative-workspace"].steps.find((step) => step.uses?.startsWith("actions/checkout@"));
   assert.equal(checkout.with.filter, "blob:none");
   assert.equal(checkout.with["sparse-checkout-cone-mode"], false);
@@ -303,11 +304,11 @@ test("3D 인물 매니페스트는 공통 입력이고 실제 장면 모델과 �
     for (const [workflow, job, options] of [
       ["ci", "lint"], ["ci", "typecheck"], ["ci", "static", { shard: "studio-3d" }],
       ["studio-mesh-sync-repair", "application-typecheck"],
-      ["studio-exhaustive-regressions", "focused"], ["studio-exhaustive-regressions", "followup"],
+      ["studio-exhaustive-regressions", "studio-exhaustive-regressions-focused"], ["studio-exhaustive-regressions", "followup"],
       ["toonstudio-session-goals", "focused-validation", { eventName: "pull_request" }],
       ["toonstudio-session-goals", "focused-validation", { eventName: "workflow_dispatch" }],
     ]) {
-      const source = await fs.readFile(path.join(root, `.github/workflows/${workflow}.yml`), "utf8");
+      const source = suiteSource(workflow);
       const start = source.indexOf(`\n  ${job}:\n`);
       assert(start >= 0, `${workflow}: ${job} 작업이 필요합니다.`);
       const [block] = source.slice(start + 1).split(/\n {2}[\w-]+:\n/u, 1);
@@ -342,7 +343,7 @@ test("3D 인물 매니페스트는 공통 입력이고 실제 장면 모델과 �
 });
 
 test("기반 회귀는 실제 씬 카탈로그의 히어로·기존 VRM 원본을 최초 체크아웃한다", async () => {
-  const workflow = await fs.readFile(path.join(root, ".github/workflows/ci.yml"), "utf8");
+  const workflow = suiteSource("ci");
   const block = workflow.slice(workflow.indexOf("\n  static:\n"), workflow.indexOf("\n  serial:\n"));
   const patterns = sparsePatterns(block, { shard: "studio-foundation" });
   const scene = await fs.readFile(path.join(root, "apps/web/src/domains/creator/virtual-space/three/studio-virtual-space-three-scene.ts"), "utf8");
@@ -385,8 +386,8 @@ test("기반 회귀는 실제 씬 카탈로그의 히어로·기존 VRM 원본�
 });
 
 test("린트·타입·회귀 체크아웃은 정적 환경 JSON을 보존하고 퇴역한 mcp-free-v1 의존이 없음을 확인한다", async () => {
-  const workflow = await fs.readFile(path.join(root, ".github/workflows/ci.yml"), "utf8");
-  const sessionWorkflow = await fs.readFile(path.join(root, ".github/workflows/toonstudio-session-goals.yml"), "utf8");
+  const workflow = suiteSource("ci");
+  const sessionWorkflow = suiteSource("toonstudio-session-goals");
   const imported = [
     "apps/web/public/assets/3d/environments/authored-v1/manifest.json",
     "apps/web/public/assets/3d/environments/hero-v1/material-restored/manifest.json",
@@ -441,7 +442,7 @@ test("린트·타입·회귀 체크아웃은 정적 환경 JSON을 보존하고 
 });
 
 test("ToonStudio 통합 검사는 Vitest 설정과 Vello 브라우저 모듈을 체크아웃한다", async () => {
-  const workflow = parse(await fs.readFile(path.join(root, ".github/workflows/toonstudio-integration.yml"), "utf8"));
+  const workflow = parse(suiteSource("toonstudio-integration"));
   const checkout = workflow.jobs.validate.steps.find((step) => step.name === "Checkout focused source tree");
   assert(checkout, "통합 검증 체크아웃 단계가 있어야 합니다.");
   const directories = checkout.with["sparse-checkout"].trim().split("\n");
@@ -451,7 +452,7 @@ test("ToonStudio 통합 검사는 Vitest 설정과 Vello 브라우저 모듈을 
 });
 
 test("세션 목표 PR은 related 검사가 읽는 VRM·배경·가상 스튜디오 캐릭터 원본과 미리보기를 최초 체크아웃한다", async () => {
-  const workflow = await fs.readFile(path.join(root, ".github/workflows/toonstudio-session-goals.yml"), "utf8");
+  const workflow = suiteSource("toonstudio-session-goals");
   const job = parse(workflow).jobs["focused-validation"];
   const checkout = job.steps.find((step) => step.uses?.startsWith("actions/checkout@"));
   assert.equal(checkout.with["persist-credentials"], false);

@@ -23,7 +23,7 @@ import {
   isTypecheckShardsCacheInputPath, mergeDiagnostics, readExistingCheckpoint, REPOSITORY_ROOT,
 } from "./lib/typecheck-shards-checkpoint.mjs";
 import {
-  DEFAULT_TSGO_LOCK_DIR, DEFAULT_TYPECHECK_ENGINE, parseTsgoOutput, resolveDefaultTypecheckEngine,
+  DEFAULT_TSGO_LOCK_DIR, parseTsgoOutput, resolveDefaultTypecheckEngine,
   resolveTsgoExecutable, resolveTsgoRuntimeBudget, runTsgoTypecheck, SUPPORTED_TYPECHECK_ENGINES,
   validateTypecheckEngine, withTsgoHostLock,
 } from "./lib/typecheck-tsgo-engine.mjs";
@@ -77,17 +77,10 @@ export function parseArguments(args, runtimeOrEnv) {
     : undefined;
   const { filteredArgs, explicitEngine } = extractEngineAndFilterArgs(args);
   const parsed = parseBaseArguments(filteredArgs, runtimeOrEnv);
-  const engineHooks = runtimeOrEnv && typeof runtimeOrEnv === "object"
-    ? {
-        env,
-        ...(runtimeOrEnv.localTsgoBin !== undefined ? { localBin: runtimeOrEnv.localTsgoBin } : {}),
-        ...(typeof runtimeOrEnv.isTsgoExecutable === "function" ? { isExecutable: runtimeOrEnv.isTsgoExecutable } : {}),
-      }
-    : { env };
   return {
     ...parsed,
     hasExplicitEngine: Boolean(explicitEngine ?? envEngine),
-    engine: explicitEngine ?? envEngine ?? resolveDefaultTypecheckEngine(parsed, engineHooks),
+    engine: explicitEngine ?? envEngine ?? resolveDefaultTypecheckEngine(parsed),
   };
 }
 
@@ -576,9 +569,6 @@ export async function main(args = process.argv.slice(2)) {
         return 0;
       }
       if (changedTargetPlan.mode === "fallback-full") {
-        if (!options.hasExplicitEngine && options.engine === "tsgo") {
-          options.engine = DEFAULT_TYPECHECK_ENGINE;
-        }
         process.stdout.write(`[typecheck-shards] ${changedTargetPlan.reason}\n`);
       } else {
         effectiveProject = buildScopedTsconfig({

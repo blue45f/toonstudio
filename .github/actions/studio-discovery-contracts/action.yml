@@ -1,0 +1,36 @@
+name: Studio discovery contracts
+description: Run studio-discovery-contracts checks after workspace setup
+runs:
+  using: composite
+  steps:
+    - name: Verify exact catalogue and discovery contracts
+      shell: bash
+      run: |
+        git rev-parse HEAD
+        set +e
+        pnpm exec vitest run apps/web/src/domains/creator/brush/studio-brush-catalog-names.test.ts apps/web/src/domains/creator/brush/studio-sub-tool-palette-data.test.ts apps/web/src/domains/creator/brush/StudioSubToolPalette.discovery.test.tsx apps/web/src/domains/creator/brush/studio-brush-discovery.test.ts apps/web/src/domains/creator/filter/studio-filter-discovery.test.ts --reporter=json --outputFile=/tmp/studio-discovery-contracts.json
+        result=$?
+        python3 - <<'PY'
+        import json
+        from pathlib import Path
+        report_path = Path('/tmp/studio-discovery-contracts.json')
+        if not report_path.exists():
+            raise SystemExit('Vitest did not produce a report')
+        report = json.loads(report_path.read_text())
+        print(json.dumps({key:report.get(key) for key in ['numTotalTests','numPassedTests','numFailedTests','success']}, ensure_ascii=False))
+        for suite in report.get('testResults', []):
+            for test in suite.get('assertionResults', []):
+                if test.get('status') == 'failed':
+                    print(suite['name'], test.get('fullName'))
+                    for message in test.get('failureMessages', []):
+                        print(message)
+        PY
+        exit "$result"
+    - name: Preserve machine-readable contract results
+      if: always()
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+      with:
+        name: studio-discovery-contracts
+        path: /tmp/studio-discovery-contracts.json
+        retention-days: 7
+        if-no-files-found: warn

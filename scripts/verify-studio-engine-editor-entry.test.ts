@@ -4,6 +4,9 @@ import { describe, expect, it } from "vitest";
 
 import { resolveStudioRoute } from "../apps/web/src/domains/creator/studio-router/studio-route-manifest";
 
+import { suiteSource } from "./lib/ci-suite-source.mjs";
+import { readVerifierSource } from "./lib/read-verifier-source";
+
 const verifiers = [
   "verify-studio-hokusai-live-integration.mts",
   "verify-studio-living-ink-integration.mts",
@@ -12,7 +15,7 @@ const verifiers = [
 
 describe("production engine verifier entry", () => {
   it.each(verifiers)("%s enters the shipped canvas instead of the project home", (file) => {
-    const source = readFileSync(new URL(file, import.meta.url), "utf8");
+    const source = readVerifierSource(new URL(file, import.meta.url));
     const suffix = source.match(/const studioUrl = `\$\{origin\}([^`]+)`;/u)?.[1];
     expect(suffix).toBe("studio/canvas");
     const url = new URL(suffix ?? "", "http://127.0.0.1:5199/");
@@ -30,7 +33,7 @@ describe("production engine verifier entry", () => {
     "verify-studio-hokusai-live-integration.mts",
     "verify-studio-living-ink-integration.mts",
   ])("%s는 현재 브러시 UI의 공통 진입을 사용하고 선택·닫힘 검증을 유지한다", (file) => {
-    const source = readFileSync(new URL(file, import.meta.url), "utf8");
+    const source = readVerifierSource(new URL(file, import.meta.url));
     const catalogImports = source.match(
       /import\s*\{([^}]+)\}\s*from\s*"\.\/lib\/studio-brush-catalog-interactions"/u,
     )?.[1]?.split(",").map((name) => name.trim()) ?? [];
@@ -63,7 +66,7 @@ describe("production engine verifier entry", () => {
   });
 
   it("builds the exact production bundle before engine preview probes", () => {
-    const workflow = readFileSync(new URL("../.github/workflows/main-full-qa-fast-diagnostics.yml", import.meta.url), "utf8");
+    const workflow = suiteSource("main-full-qa-fast-diagnostics");
     const job = workflow.split("  engine-extended:")[1]?.split("  studio-browser-core:")[0] ?? "";
     const buildAt = job.indexOf("run: pnpm run build:bundle");
     const previewAt = job.indexOf("pnpm run verify:studio-hokusai-live-integration");

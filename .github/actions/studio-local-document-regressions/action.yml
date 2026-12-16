@@ -1,0 +1,19 @@
+name: Studio local document regressions
+description: Run studio-local-document-regressions checks after workspace setup
+runs:
+  using: composite
+  steps:
+    - name: Local source identity and manuscript safety
+      run: |
+        pnpm exec vitest run \
+          apps/web/src/domains/creator/studio-local-document-source.test.ts \
+          apps/web/src/domains/creator/export/studio-project-library-reader.test.ts \
+          apps/web/src/domains/creator/project/project-document-reader.test.ts \
+          apps/web/src/domains/creator/project/project-document-store.test.ts \
+          apps/web/src/domains/creator/live/studio-document-persistence-scope.test.ts \
+          apps/web/src/domains/creator/studio-router/routes/StudioEditorRoute.local-source.test.tsx \
+          apps/web/src/domains/creator/project/workspace-route.test.ts \
+          apps/web/src/domains/creator/project/document-workspace.test.ts \
+          apps/web/src/domains/creator/workspace/source-hydration-recovery-boundary.test.ts \
+          apps/web/src/domains/creator/studio-cuttoon-editor/runtime/useStudioDocumentSidecarsRuntime.test.tsx
+      shell: bash

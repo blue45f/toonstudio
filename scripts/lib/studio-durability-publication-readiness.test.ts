@@ -4,6 +4,7 @@ import { resolve } from "node:path";
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { readVerifierSource } from "./read-verifier-source";
 import {
   readStudioDurabilityPublication,
   waitForStudioDurabilityPublication,
@@ -121,7 +122,7 @@ describe("원래 내구 복원 기한 안의 실제 문서 게시 준비", () =>
   });
 
   it("최종 촬영만 기존 절대 recoveryDeadline으로 준비시키고 동일성·두 획 비교를 유지한다", () => {
-    const source = readFileSync(resolve(__dirname, "../verify-studio-brushes.mts"), "utf8");
+    const source = readVerifierSource(resolve(__dirname, "../verify-studio-brushes.mts"));
     const start = source.indexOf("const recoveryDeadline = performance.now() + 8_000;");
     const ready = source.indexOf("waitForStudioDurabilityPublication(page, recoveryDeadline)", start);
     const capture = source.indexOf('viewportAudit.capture(inkRoi, "restored")', ready);

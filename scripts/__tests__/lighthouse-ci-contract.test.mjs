@@ -1,3 +1,4 @@
+import { suiteSource } from "../lib/ci-suite-source.mjs";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -8,10 +9,7 @@ import { publicRenderCost } from "../lib/public-page-render-cost.mjs";
 
 const repoRoot = fileURLToPath(new URL("../..", import.meta.url));
 const config = JSON.parse(readFileSync(path.join(repoRoot, "lighthouserc.json"), "utf8"));
-const workflow = readFileSync(
-  path.join(repoRoot, ".github/workflows/lighthouse-ci.yml"),
-  "utf8",
-);
+const workflow = suiteSource("lighthouse-ci");
 const pkg = JSON.parse(readFileSync(path.join(repoRoot, "package.json"), "utf8"));
 
 /**
@@ -61,7 +59,7 @@ describe("lighthouse CI telemetry contract", () => {
       ".lighthouseci/*.report.html", ".lighthouseci/*.report.json", ".lighthouseci/manifest.json",
     ]);
     expect(workflow).toContain("printPublicRenderCosts");
-    expect(workflow).toContain("retention-days: 14");
+    expect(workflow).toContain("retention-days: 7");
   });
 
   it("원본 주소나 화면 내용을 남기지 않고 관찰값과 느린 기기 추정치를 따로 집계한다", () => {

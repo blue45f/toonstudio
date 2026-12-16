@@ -1,0 +1,42 @@
+name: Studio retouch gesture stability
+description: Run studio-retouch-gesture-stability checks after workspace setup
+runs:
+  using: composite
+  steps:
+    - name: Record the exact tested revision
+      run: |
+        mkdir -p /tmp/studio-retouch-evidence
+        git rev-parse HEAD > /tmp/studio-retouch-evidence/commit.txt
+      shell: bash
+    - name: Existing retouch behavior and terminal-state regressions
+      run: |
+        set -o pipefail
+        pnpm exec vitest run \
+          apps/web/src/domains/creator/canvas/studio-retouch-raster-gesture.test.ts \
+          apps/web/src/domains/creator/canvas/studio-retouch-raster-gesture-stability.test.ts \
+          2>&1 | tee /tmp/studio-retouch-evidence/tests.log
+      shell: bash
+    - name: Strict lint for the changed product and tests
+      run: |
+        set -o pipefail
+        pnpm exec eslint --max-warnings=0 \
+          apps/web/src/domains/creator/workspace/retouch-raster-gesture.ts \
+          apps/web/src/domains/creator/canvas/studio-retouch-raster-gesture-stability.test.ts \
+          2>&1 | tee /tmp/studio-retouch-evidence/lint.log
+      shell: bash
+    - name: Complete frontend TypeScript check
+      env:
+        NODE_OPTIONS: --max-old-space-size=12288
+      run: |
+        set -o pipefail
+        pnpm exec tsc -p tsconfig.json --noEmit \
+          2>&1 | tee /tmp/studio-retouch-evidence/types.log
+      shell: bash
+    - name: Preserve pass or failure evidence
+      if: always()
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+      with:
+        name: studio-retouch-gesture-evidence
+        path: /tmp/studio-retouch-evidence
+        retention-days: 7
+        if-no-files-found: warn

@@ -1,8 +1,9 @@
+import { suiteSource } from "./lib/ci-suite-source.mjs";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 
 const { test } = process.env.VITEST ? await import("vitest") : await import("node:test");
-const workflow = readFileSync(new URL("../.github/workflows/main-full-qa-fast-diagnostics.yml", import.meta.url), "utf8");
+const workflow = suiteSource("main-full-qa-fast-diagnostics");
 const contracts = [
   ["engine-core", "Run one engine option gate", "TOONSPECTRUM_BRUSH_MEDIA_VERIFY_DIR", "artifacts/engine-core/${{ matrix.gate }}", "verify-studio-brush-media.mts"],
   ["engine-core", "Run one engine option gate", "TOONSPECTRUM_NATIVE_RASTER_VERIFY_DIR", "artifacts/engine-core/${{ matrix.gate }}", "verify-studio-native-raster-tools.mts"],
@@ -10,8 +11,16 @@ const contracts = [
   ["engine-extended", "Hokusai, living ink and hybrid DCC", "TOONSPECTRUM_LIVING_INK_PROBE_RESULTS_PATH", "artifacts/engine-extended/living-ink-probes.json", "verify-studio-living-ink-execution.mjs"],
   ["engine-extended", "Hokusai, living ink and hybrid DCC", "TOONSPECTRUM_LIVING_INK_INTEGRATION_DIR", "artifacts/engine-extended/living-ink-integration", "verify-studio-living-ink-integration.mts"],
 ];
-const sources = Object.fromEntries(contracts.map(([, , , , script]) => [script,
-  readFileSync(new URL(script, import.meta.url), "utf8")]));
+// 큰 검증 진입점은 `<이름>-<영역>.mts` 모듈로 분할되어 환경 변수 소비 지점이 모듈에 있을 수 있다.
+// 진입점과 분할 모듈 전체를 하나의 소스로 읽어 같은 변수 이름 계약을 계속 검증한다.
+function readScriptSource(script) {
+  const stem = script.replace(/\.mts$/u, "");
+  const modules = script.endsWith(".mts")
+    ? readdirSync(new URL(".", import.meta.url)).filter((file) => file.startsWith(`${stem}-`) && file.endsWith(".mts")).sort()
+    : [];
+  return [...modules, script].map((file) => readFileSync(new URL(file, import.meta.url), "utf8")).join("\n");
+}
+const sources = Object.fromEntries(contracts.map(([, , , , script]) => [script, readScriptSource(script)]));
 
 function jobSteps(text, id) {
   const job = text.match(new RegExp(`^ {2}${id}:\\n([\\s\\S]*?)(?=^ {2}[a-z][\\w-]*:|$(?![\\s\\S]))`, "mu"))?.[1];

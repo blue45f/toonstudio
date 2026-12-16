@@ -1,3 +1,4 @@
+import { suiteSource } from "../lib/ci-suite-source.mjs";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -9,10 +10,7 @@ const viteConfig = readFileSync(
   path.join(repoRoot, "apps/web/vite.config.ts"),
   "utf8",
 );
-const workflow = readFileSync(
-  path.join(repoRoot, ".github/workflows/bundle-visualizer.yml"),
-  "utf8",
-);
+const workflow = suiteSource("bundle-visualizer");
 const pkg = JSON.parse(readFileSync(path.join(repoRoot, "package.json"), "utf8"));
 
 /**

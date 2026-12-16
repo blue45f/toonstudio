@@ -1,3 +1,4 @@
+import { suiteSource } from "./lib/ci-suite-source.mjs";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -15,7 +16,7 @@ import { createStudioSoakWorkflowPlan, STUDIO_SOAK_PROFILES } from "./studio-soa
 import { collectStudioSoakDiagnosticAssets } from "./collect-studio-soak-diagnostic-assets.mjs";
 
 const { test } = process.env.VITEST ? await import("vitest") : await import("node:test");
-const workflow = parse(readFileSync(new URL("../.github/workflows/studio-five-hour-soak.yml", import.meta.url), "utf8"));
+const workflow = parse(suiteSource("studio-five-hour-soak"));
 
 test("정기 검사는 기존 다섯 환경·300분을 유지하고 저장과 지연 회귀를 요구한다", () => {
   const plan = createStudioSoakWorkflowPlan({ GITHUB_EVENT_NAME: "schedule", SOAK_PROFILE: "desktop", SOAK_MINUTES: "3", SOAK_DIAGNOSTIC: "true",
@@ -167,9 +168,10 @@ test("워크플로는 같은 SHA의 산출물로 실제 검사를 실행하고 �
   assert.equal(workflow.on.workflow_dispatch.inputs.verify_persistence.default, true);
   assert.deepEqual(workflow.on.workflow_dispatch.inputs.check_latency_regression.type, "boolean");
   assert.equal(workflow.on.workflow_dispatch.inputs.check_latency_regression.default, false);
+  // 통합 manual-verification 워크플로: 스위트·이벤트별 그룹으로 직렬화하고 진행 중인 장시간 실행은 취소하지 않는다.
   assert.equal(workflow.concurrency.group,
-    "studio-five-hour-soak-${{ github.event_name }}-${{ github.event_name == 'workflow_dispatch' && github.run_id || github.ref_name }}");
-  assert.equal(workflow.concurrency["cancel-in-progress"], true);
+    "${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.event.schedule || inputs.target || github.ref }}");
+  assert.equal(workflow.concurrency["cancel-in-progress"], false);
   const build = workflow.jobs["production-build"];
   const soak = workflow.jobs["overnight-full-soak"];
   assert.equal(build["runs-on"], "ubuntu-24.04");

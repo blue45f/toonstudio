@@ -1,0 +1,174 @@
+{
+  "creator-home-quality": {
+    "pull_request": {
+      "branches": [
+        "main"
+      ],
+      "paths": [
+        "apps/web/src/domains/marketing/**",
+        "apps/web/src/domains/creator-resources/CreatorHomePage.tsx",
+        "apps/web/src/domains/creator-resources/ProductIntentStart.tsx",
+        "apps/web/src/shared/components/site-header*",
+        "apps/web/src/shared/components/site-public-routes*",
+        "apps/web/src/shared/components/use-site-header-height*",
+        "apps/web/src/shared/components/public-site-*",
+        "apps/web/src/shared/components/public-story-*",
+        "apps/web/src/shared/components/site-footer.tsx",
+        "apps/web/src/shared/components/pwa-install-nudge*",
+        "apps/web/src/shared/lib/creator-continuity*",
+        "apps/web/src/shared/lib/pwa-install-store*",
+        "apps/web/src/app/AppShell.tsx",
+        "apps/web/src/app/main.tsx",
+        "apps/web/src/app/routes/groups/catalog.routes.tsx",
+        "apps/web/public/brand/**",
+        "apps/web/public/i18n/app/**",
+        "apps/web/public/manifest.webmanifest",
+        "tools/media/brand-film/**",
+        "tools/automation/n8n/**",
+        "scripts/verify-purpose-first-home.mjs",
+        "scripts/lib/studio-workspace-browser-contract.mjs",
+        "scripts/verify-creator-home.mjs",
+        "scripts/verify-creator-film-upgrades.mjs",
+        "scripts/verify-creator-home-navigation.mjs",
+        "scripts/lib/public-page-event-gate.mjs",
+        "scripts/verify-creator-continuity.mjs",
+        "scripts/creator-film-automation.test.mjs",
+        "scripts/creator-home-checkout-policy.test.mjs",
+        ".github/workflows/creator-quality.yml",
+        ".github/ci/creator-quality.suites.json",
+        ".github/ci/select.mjs",
+        ".github/actions/setup-toonstudio/action.yml"
+      ]
+    },
+    "cron": [
+      "23 16 * * 3"
+    ],
+    "manual": true
+  },
+  "creator-flagship-quality": {
+    "pull_request": {
+      "paths": [
+        "apps/web/index.html",
+        "apps/web/public/_headers",
+        "apps/web/public/llms.txt",
+        "apps/web/public/**/*.webmanifest",
+        "apps/web/public/i18n/app/footer/**",
+        "apps/web/src/app/routes/AppRouter.tsx",
+        "apps/web/src/app/routes/groups/creator-route-pages.ts",
+        "apps/web/src/app/routes/route-fallback.tsx",
+        "apps/web/src/domains/marketing/**",
+        "apps/web/src/domains/creator-resources/**",
+        "apps/web/src/domains/creator/studio-shell/StudioCreatorLobby*",
+        "apps/web/src/domains/creator/studio-shell/studio-creator-lobby*",
+        "apps/web/src/domains/creator/studio-shell/StudioDeferredSaveProjectCreatePage*",
+        "apps/web/src/domains/creator/studio-shell/StudioFrontDoorPages*",
+        "apps/web/src/domains/creator/studio-shell/StudioNewIntegratedPage*",
+        "apps/web/src/domains/creator/studio-shell/StudioProjectLibraryManagement*",
+        "apps/web/src/domains/creator/studio-shell/StudioProjectStartPanel*",
+        "apps/web/src/domains/creator/studio-shell/StudioTaskFlow*",
+        "apps/web/src/domains/creator/workspace/launch-mode.ts",
+        "apps/web/src/domains/creator/studio-cuttoon-editor/runtime/useStudioPreferencesRuntime.ts",
+        "apps/web/src/shared/components/SiteRouteExperienceBoundary*",
+        "apps/web/src/shared/components/WorkflowTrustBadge*",
+        "apps/web/src/shared/lib/product-identity*",
+        "apps/web/src/shared/lib/site-route-ux*",
+        "apps/web/src/shared/lib/site-route-experience*",
+        "apps/web/src/shared/lib/speculation-rules.ts",
+        "apps/web/src/shared/lib/workflow-trust*",
+        "apps/api/src/modules/creator-resources/**",
+        "config/http-response-headers.json",
+        "scripts/cloudflare-static-rules.mjs",
+        "scripts/cloudflare-static-rules.test.mjs",
+        "deploy/cloudflare-static/src/index.ts",
+        "packages/contracts/**",
+        "tests/creator-flagship-contracts.test.ts",
+        "tools/verify-creator-flagship.mjs",
+        "e2e/creator-flagship.spec.ts",
+        "e2e/fixtures/non-studio-test.ts",
+        "scripts/lib/public-page-event-gate.mjs",
+        "e2e/open-creation.spec.ts",
+        "e2e/helpers/capture-page-evidence.ts",
+        "config/playwright/playwright.non-studio.config.ts",
+        ".github/workflows/creator-quality.yml",
+        ".github/ci/creator-quality.suites.json",
+        ".github/ci/select.mjs",
+        ".github/actions/setup-toonstudio/action.yml"
+      ]
+    },
+    "manual": true
+  },
+  "creator-handoff": {
+    "pull_request": {
+      "paths": [
+        ".github/workflows/creator-quality.yml",
+        "apps/web/src/domains/creator/generative/**",
+        "apps/web/src/domains/creator/ai/studio-conti-layered-roundtrip-bridge*",
+        "apps/web/src/domains/creator/studio-webcodecs-*",
+        "apps/web/src/domains/creator/export/studio-webcodecs-video-export*",
+        "apps/web/src/domains/creator/planning/story-beats/**",
+        "apps/web/src/domains/creator/ai-assist/**",
+        "apps/web/src/domains/market/components/MarketAcquisition*",
+        "apps/web/src/domains/market/components/MarketPointPurchaseOption*",
+        "apps/web/src/domains/market/components/MarketReviewCuration*",
+        "apps/web/src/domains/market/hooks/use-market-library*",
+        "apps/web/src/domains/account/asset-points/**",
+        "packages/studio-format-gateway/src/layered-psd*",
+        "scripts/creator-handoff-browser.mjs",
+        "scripts/lib/creator-handoff-workflow-browser.mjs",
+        "scripts/lib/creator-handoff-browser-evidence.mjs",
+        "scripts/creator-handoff-browser-evidence.test.mjs",
+        "apps/web/public/assets/studio/generated-backgrounds/gpt25-v1/action/gpt25-bg-action-jungle-temple-vertical-depth/background.png",
+        "e2e/fixtures/creator-handoff-browser*",
+        "e2e/fixtures/creator-handoff-workflow.ts",
+        "pnpm-lock.yaml",
+        ".github/ci/creator-quality.suites.json",
+        ".github/ci/select.mjs",
+        ".github/actions/setup-toonstudio/action.yml"
+      ]
+    },
+    "cron": [
+      "53 11 * * 2"
+    ],
+    "manual": true
+  },
+  "creator-portable-quality": {
+    "pull_request": {
+      "branches": [
+        "main"
+      ],
+      "paths": [
+        "apps/web/public/offline-draw/**",
+        ".github/workflows/creator-quality.yml",
+        ".github/ci/creator-quality.suites.json",
+        ".github/ci/select.mjs",
+        ".github/actions/setup-toonstudio/action.yml"
+      ]
+    }
+  },
+  "toonstudio-qa-stabilization-regressions": {
+    "pull_request": {
+      "branches": [
+        "main"
+      ],
+      "paths": [
+        ".github/workflows/creator-quality.yml",
+        "apps/api/src/modules/legal/**",
+        "apps/web/src/domains/legal/**",
+        "packages/contracts/src/legal-policy.ts",
+        "apps/web/src/domains/creator/studio-editor-document-source*",
+        "apps/web/src/domains/creator/project/project-document-store.ts",
+        "apps/web/src/domains/creator/project/workspace-route.ts",
+        "apps/web/src/domains/creator/project/document-workspace.ts",
+        "apps/web/src/domains/creator/studio-router/routes/StudioEditorRoute.tsx",
+        "apps/web/src/domains/creator/studio-cuttoon-editor/runtime/useStudioDocumentAccessRuntime.ts",
+        ".github/ci/creator-quality.suites.json",
+        ".github/ci/select.mjs",
+        ".github/actions/setup-toonstudio/action.yml"
+      ]
+    },
+    "manual": true,
+    "matrix": "node",
+    "timeout": 15,
+    "runner": "ubuntu-24.04"
+  }
+}

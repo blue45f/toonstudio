@@ -3,7 +3,7 @@
 - 문서 상태: **current** — 소스의 진단 계약과 운영 판정 기준. 운영 반영은 아래 증거를 수집하기 전까지 **migration / 미검증**이다.
 - 작성 기준일: **2026-11-19**. 이 문서나 진단 워크플로의 병합은 운영 DB 적용·API 배포·관리자 웹 배포를 뜻하지 않는다.
 - 인프라·승인 정본: [인프라 지도](infrastructure-map.md), [DEPLOY.md](../../DEPLOY.md), [관리자 앱 README](../../apps/admin-web/README.md).
-- 구현: [수동 워크플로](../../.github/workflows/onpod-admin-readonly-audit.yml), [실행기](../../scripts/run-onpod-admin-readonly-audit.mjs), [고정 DB 진단 코드](../../scripts/onpod-admin-db-audit-payload.mjs).
+- 구현: [수동 워크플로](../../.github/workflows/operations.yml), [실행기](../../scripts/run-onpod-admin-readonly-audit.mjs), [고정 DB 진단 코드](../../scripts/onpod-admin-db-audit-payload.mjs).
 
 ## 1. 상태를 판정하는 증거
 

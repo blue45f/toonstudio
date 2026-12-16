@@ -1,43 +1,90 @@
-name: Learning quality
+name: learning-quality
 
 on:
   pull_request:
-    types: [opened, reopened, synchronize, ready_for_review]
     branches: [main]
-    paths: ['apps/web/src/domains/learn/**', 'apps/web/src/domains/community/participation/**', 'packages/contracts/src/community-participation.ts', 'e2e/learn*.spec.ts', 'tsconfig.learning.json', '.github/workflows/learning-quality.yml', 'apps/web/src/domains/creator/brush/impasto-relief-shading*.ts', 'apps/web/src/domains/creator/scene-3d/core-runtime/studio-impasto-relief-shading.light-constants.test.ts']
+    types: [opened, reopened, synchronize, ready_for_review]
+    paths: ["apps/web/src/domains/learn/**","apps/web/src/domains/community/participation/**","packages/contracts/src/community-participation.ts","e2e/learn*.spec.ts","tsconfig.learning.json",".github/workflows/learning-quality.yml","apps/web/src/domains/creator/brush/**","apps/web/src/domains/creator/scene-3d/**",".github/ci/learning-quality.suites.json",".github/ci/select.mjs",".github/actions/setup-toonstudio/action.yml","apps/web/src/shared/lib/kmas-reference.ts","apps/web/src/shared/lib/__tests__/kmas-reference*.test.ts","apps/api/src/server/kmas-reference.ts","apps/api/src/modules/catalog/**","apps/web/src/domains/catalog/references/**","apps/web/src/app/routes/**","apps/web/src/domains/legal/SitemapPage.tsx","apps/web/src/shared/components/site-footer.tsx","e2e/kmas-references.spec.ts","config/playwright/playwright.references.config.ts","scripts/ci-enospc-followup-policy.test.mjs","apps/api/src/**","packages/contracts/src/**","apps/web/src/domains/legal/**","apps/web/src/shared/components/site-header*.tsx","e2e/feedback-community*","e2e/community-replies*","scripts/feedback-review-config.test.ts","scripts/verify-feedback-community-db.mts","*feedback*.ts","config/playwright/playwright.feedback.config.ts","scripts/verify-typechecked-build-inputs.mjs","scripts/verify-typechecked-build-inputs.test.mjs","scripts/ci-shared-typecheck.mjs","scripts/ci-shared-typecheck.test.mjs","scripts/ci-typecheck-receipt.mjs","scripts/ci-typecheck-receipt.test.mjs","scripts/ci-typecheck-lookup.mjs","scripts/ci-typecheck-lookup.test.mjs","apps/api/src/modules/health/**","apps/admin-web/**","apps/web/src/domains/admin/**","apps/api/src/modules/admin/**","scripts/seed/admin-qa*","scripts/verify-admin-qa-live.mjs","apps/api/src/modules/legal/**","packages/contracts/src/legal-policy.ts","scripts/verify-legal-policy-runtime.mjs","apps/mobile/android/**","apps/web/index.html","apps/web/public/favicon*","apps/web/public/icon-*","apps/web/public/apple-touch-icon.png","apps/web/public/safari-pinned-tab.svg","apps/web/public/manifest.webmanifest","apps/web/public/brand/spectrum-ribbon-v2/**","apps/web/public/brand/jewel-atelier-v1/**","apps/web/src/shared/lib/__tests__/pwa-manifest.test.ts","apps/web/src/shared/lib/product-identity.ts","scripts/*brand-icons*","lighthouserc.json","scripts/__tests__/lighthouse-ci-contract.test.mjs","scripts/lib/public-page-render-cost.mjs","package.json","pnpm-lock.yaml","apps/web/**"]
   push:
-    branches: ["main"]
-    paths: ['apps/web/src/domains/learn/**', 'apps/web/src/domains/community/participation/**', 'packages/contracts/src/community-participation.ts', 'e2e/learn*.spec.ts', 'tsconfig.learning.json', '.github/workflows/learning-quality.yml', 'apps/web/src/domains/creator/brush/impasto-relief-shading*.ts', 'apps/web/src/domains/creator/scene-3d/core-runtime/studio-impasto-relief-shading.light-constants.test.ts']
-
+    branches: [main]
+    paths: ["apps/web/src/domains/learn/**","apps/web/src/domains/community/participation/**","packages/contracts/src/community-participation.ts","e2e/learn*.spec.ts","tsconfig.learning.json",".github/workflows/learning-quality.yml","apps/web/src/domains/creator/brush/**","apps/web/src/domains/creator/scene-3d/**",".github/ci/learning-quality.suites.json",".github/ci/select.mjs",".github/actions/setup-toonstudio/action.yml","apps/web/src/shared/lib/kmas-reference.ts","apps/web/src/shared/lib/__tests__/kmas-reference*.test.ts","apps/api/src/server/kmas-reference.ts","apps/api/src/modules/catalog/**","apps/web/src/domains/catalog/references/**","apps/web/src/app/routes/**","apps/web/src/domains/legal/SitemapPage.tsx","apps/web/src/shared/components/site-footer.tsx","e2e/kmas-references.spec.ts","config/playwright/playwright.references.config.ts","scripts/ci-enospc-followup-policy.test.mjs","apps/api/src/**","packages/contracts/src/**","apps/web/src/domains/legal/**","apps/web/src/shared/components/site-header*.tsx","e2e/feedback-community*","e2e/community-replies*","scripts/feedback-review-config.test.ts","scripts/verify-feedback-community-db.mts","*feedback*.ts","config/playwright/playwright.feedback.config.ts","scripts/verify-typechecked-build-inputs.mjs","scripts/verify-typechecked-build-inputs.test.mjs","scripts/ci-shared-typecheck.mjs","scripts/ci-shared-typecheck.test.mjs","scripts/ci-typecheck-receipt.mjs","scripts/ci-typecheck-receipt.test.mjs","scripts/ci-typecheck-lookup.mjs","scripts/ci-typecheck-lookup.test.mjs","apps/api/src/modules/health/**","apps/admin-web/**","apps/web/src/domains/admin/**","apps/api/src/modules/admin/**","scripts/seed/admin-qa*","scripts/verify-admin-qa-live.mjs","apps/mobile/android/**"]
+  schedule:
+    - cron: "31 21 * * 3"
+    - cron: "29 20 * * 3"
+    - cron: "13 15 * * 1"
   workflow_dispatch:
+    inputs:
+      target:
+        description: Verification suite
+        type: choice
+        required: true
+        options:
+          - all
+          - learning-quality
+          - kmas-reference-library
+          - feedback-community-validation
+          - health-recovery-diagnostics
+          - admin-hardening-regression
+          - legal-policy-recovery
+          - gradle-wrapper-validation
+          - brand-icon-quality
+          - lighthouse-ci
+
 permissions:
   contents: read
 
-# main 푸시도 최신 커밋만 남긴다. 그룹을 SHA 로 묶으면 main 실행이 저마다 다른 그룹이 되어
-# cancel-in-progress 가 취소할 대상을 갖지 못한다.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
-
-env:
-  ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  learning-quality:
-    runs-on: ubuntu-latest
-    # 2026-11-13 실행은 실패 없이 39/53과업을 마친 뒤 30분 제한에 도달했다. 전체 과업을 유지하는 유한 예산이다.
-    timeout-minutes: 45
-    env:
-      VITE_CATALOG_SOURCE: static
-      PLAYWRIGHT_CHANNEL: ''
+  select:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      jobs: ${{ steps.plan.outputs.jobs }}
+      node: ${{ steps.plan.outputs.node }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+          sparse-checkout-cone-mode: false
+          sparse-checkout: /.github/ci/
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: 24
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile --prefer-offline
+          package-manager-cache: false
+      - id: plan
+        run: node .github/ci/select.mjs learning-quality
+
+  node-checks:
+    needs: select
+    if: needs.select.outputs.node != '[]'
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        include: ${{ fromJSON(needs.select.outputs.node) }}
+    uses: ./.github/workflows/_reusable-node-check.yml
+    with:
+      suite: ${{ matrix.suite }}
+      runner: ${{ matrix.runner }}
+      timeout: ${{ matrix.timeout }}
+
+  # suite: learning-quality
+  learning-quality:
+    needs: select
+    if: ${{ contains(fromJSON(needs.select.outputs.jobs), 'learning-quality') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+      VITE_CATALOG_SOURCE: static
+      PLAYWRIGHT_CHANNEL: ""
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: ./.github/actions/setup-toonstudio
         env:
           NODE_OPTIONS: --max-old-space-size=4096
       - run: pnpm exec tsc -p tsconfig.learning.json
@@ -61,7 +108,7 @@ jobs:
             "$(command -v node)" scripts/ci-ubuntu-apt-mirrors.mjs
       - name: Cache Playwright Chromium
         id: playwright-cache
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: ~/.cache/ms-playwright
           key: ${{ runner.os }}-${{ runner.arch }}-playwright-${{ hashFiles('pnpm-lock.yaml') }}
@@ -78,3 +125,704 @@ jobs:
           path: test-results/
           if-no-files-found: ignore
           retention-days: 5
+      - name: Save playwright-cache after successful validation
+        if: steps.playwright-cache.outcome == 'success' && steps.playwright-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ steps.playwright-cache.outputs.cache-primary-key }}
+
+  # suite: kmas-reference-library
+  references:
+    needs: select
+    if: ${{ contains(fromJSON(needs.select.outputs.jobs), 'kmas-reference-library') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+      VITE_TRAFFIC_ANALYTICS_ENABLED: "false"
+    steps:
+      - name: 체크아웃 전 미사용 SDK 정리와 디스크 여유 확인
+        shell: bash
+        env:
+          TOONSTUDIO_CI_RUNNER_ENVIRONMENT: ${{ runner.environment }}
+          TOONSTUDIO_CI_RUNNER_OS: ${{ runner.os }}
+        run: |
+          set -euo pipefail
+          if [[ "${GITHUB_ACTIONS:-}" != true || "${RUNNER_ENVIRONMENT:-}" != github-hosted || "${RUNNER_OS:-}" != Linux || "${ImageOS:-}" != ubuntu24 || "${TOONSTUDIO_CI_RUNNER_ENVIRONMENT:-}" != github-hosted || "${TOONSTUDIO_CI_RUNNER_OS:-}" != Linux ]] || [[ "$(uname -s)" != Linux ]]; then
+            printf 'SDK 정리는 GitHub 호스팅 Ubuntu 24.04에서만 허용합니다.\n' >&2
+            exit 1
+          fi
+          if [[ "${GITHUB_WORKSPACE:-}" != /* ]]; then
+            printf '절대 작업공간 경로가 필요합니다.\n' >&2
+            exit 1
+          fi
+          workspace=$(cd "$GITHUB_WORKSPACE" && pwd -P)
+          for target in "$GITHUB_WORKSPACE" "$workspace" /usr/local/lib/android/sdk /usr/share/dotnet/sdk; do
+            component=$target
+            while [[ "$component" != / ]]; do
+              if test -L "$component"; then
+                printf '심볼릭 링크 경로는 정리할 수 없습니다: %s\n' "$component" >&2
+                exit 1
+              fi
+              component=${component%/*}
+              component=${component:-/}
+            done
+          done
+          for target in /usr/local/lib/android/sdk /usr/share/dotnet/sdk; do
+            if [[ "$workspace" == / || "$workspace" == "$target" || "$workspace" == "$target/"* || "$target" == "$workspace/"* ]]; then
+              printf '작업공간과 SDK 경로가 겹칩니다: %s\n' "$target" >&2
+              exit 1
+            fi
+          done
+          report_disk() {
+            local disk_usage disk_row
+            disk_usage=$(df -P -B1 "$workspace")
+            printf '%s\n' "$disk_usage"
+            df -Pi "$workspace"
+            disk_row=${disk_usage#*$'\n'}
+            if [[ "$disk_row" == "$disk_usage" ]]; then
+              printf '디스크 여유 측정 행이 없습니다.\n' >&2
+              exit 1
+            fi
+            read -r _ _ _ available_bytes _ <<< "$disk_row"
+            if [[ ! "$available_bytes" =~ ^[0-9]{1,18}$ ]]; then
+              printf '디스크 여유 바이트가 정수가 아닙니다.\n' >&2
+              exit 1
+            fi
+            available_bytes=$((10#$available_bytes))
+            for target in /usr/local/lib/android/sdk /usr/share/dotnet/sdk; do
+              if test -e "$target"; then
+                du -s -B1 -- "$target"
+              else
+                printf 'SDK 경로 없음: %s\n' "$target"
+              fi
+            done
+          }
+          printf 'SDK 정리 전 디스크 상태\n'
+          report_disk
+          sudo rm -rf -- /usr/local/lib/android/sdk /usr/share/dotnet/sdk
+          printf 'SDK 정리 후 디스크 상태\n'
+          report_disk
+          if (( available_bytes < 21474836480 )); then
+            printf '전체 체크아웃과 빌드에 필요한 최소 20 GiB 여유가 없습니다: %s 바이트\n' "$available_bytes" >&2
+            exit 1
+          fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: ./.github/actions/setup-toonstudio
+      - name: 체크아웃 공간과 기존 검사 범위 계약 확인
+        run: node --test scripts/ci-enospc-followup-policy.test.mjs
+      - name: Reference contract tests
+        run: pnpm exec vitest run tests/integration/web-api/shared/lib/__tests__/kmas-reference.test.ts tests/integration/web-api/shared/lib/__tests__/kmas-reference-hardening.test.ts apps/web/src/shared/lib/__tests__/kmas-reference-recovery.test.ts apps/web/src/shared/lib/__tests__/kmas-reference-merge-readiness.test.ts
+      - name: Zero-warning reference lint
+        run: pnpm exec eslint apps/web/src/shared/lib/kmas-reference.ts tests/integration/web-api/shared/lib/__tests__/kmas-reference.test.ts tests/integration/web-api/shared/lib/__tests__/kmas-reference-hardening.test.ts apps/web/src/shared/lib/__tests__/kmas-reference-recovery.test.ts apps/web/src/shared/lib/__tests__/kmas-reference-merge-readiness.test.ts apps/api/src/server/kmas-reference.ts apps/api/src/modules/catalog/kmas-reference.controller.ts apps/api/src/modules/catalog/catalog.module.ts apps/web/src/domains/catalog/references apps/web/src/app/routes/reference-labels.ts apps/web/src/app/routes/groups/reference.routes.tsx apps/web/src/app/routes/groups/app-routes.tsx apps/web/src/app/routes/route-titles.ts apps/web/src/shared/components/site-footer.tsx apps/web/src/app/routes/route-manifest.ts apps/web/src/domains/legal/SitemapPage.tsx e2e/kmas-references.spec.ts --max-warnings=0
+        env:
+          NODE_OPTIONS: --max-old-space-size=6144
+      - run: pnpm run catalog:gen && pnpm run build:bundle
+      - name: AWS Ubuntu 패키지 다운로드에 공식 HTTPS 미러 우선 사용
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo env \
+            GITHUB_ACTIONS="${GITHUB_ACTIONS:?}" \
+            RUNNER_ENVIRONMENT="${RUNNER_ENVIRONMENT:?}" \
+            RUNNER_OS="${RUNNER_OS:?}" \
+            RUNNER_ARCH="${RUNNER_ARCH:?}" \
+            ImageOS="${ImageOS:?}" \
+            "$(command -v node)" scripts/ci-ubuntu-apt-mirrors.mjs
+      - name: Restore Playwright browser cache
+        id: playwright-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-${{ runner.arch }}-playwright-${{ hashFiles('pnpm-lock.yaml') }}
+      - run: pnpm exec playwright install --with-deps chromium
+      - name: Save Playwright browser cache on main
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.playwright-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-${{ runner.arch }}-playwright-${{ hashFiles('pnpm-lock.yaml') }}
+      - name: Chromium route and interaction verification
+        run: pnpm exec playwright test --config config/playwright/playwright.references.config.ts
+      - name: Upload browser evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: kmas-reference-browser-evidence
+          path: test-results/references
+          if-no-files-found: ignore
+          retention-days: 7
+
+  # suite: feedback-community-validation
+  feedback-community:
+    defaults:
+      run:
+        shell: bash
+    needs: select
+    if: ${{ contains(fromJSON(needs.select.outputs.jobs), 'feedback-community-validation') }}
+    name: Feedback community regression gate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    permissions:
+      contents: read
+      actions: read
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: feedback_community_test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd pg_isready --health-interval 10s --health-timeout 5s --health-retries 5
+    env:
+      ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+      HUSKY: "0"
+      TEST_DATABASE_URL: postgres://postgres:postgres@127.0.0.1:5432/feedback_community_test
+    steps:
+      - name: 체크아웃 전 미사용 SDK 정리와 디스크 여유 확인
+        shell: bash
+        env:
+          TOONSTUDIO_CI_RUNNER_ENVIRONMENT: ${{ runner.environment }}
+          TOONSTUDIO_CI_RUNNER_OS: ${{ runner.os }}
+        run: |
+          set -euo pipefail
+          if [[ "${GITHUB_ACTIONS:-}" != true || "${RUNNER_ENVIRONMENT:-}" != github-hosted || "${RUNNER_OS:-}" != Linux || ( "${ImageOS:-}" != ubuntu24 && "${ImageOS:-}" != ubuntu26 ) || "${TOONSTUDIO_CI_RUNNER_ENVIRONMENT:-}" != github-hosted || "${TOONSTUDIO_CI_RUNNER_OS:-}" != Linux ]] || [[ "$(uname -s)" != Linux ]]; then
+            printf 'SDK 정리는 GitHub 호스팅 Ubuntu 24.04 또는 26.04에서만 허용합니다.\n' >&2
+            exit 1
+          fi
+          if [[ "${GITHUB_WORKSPACE:-}" != /* ]]; then
+            printf '절대 작업공간 경로가 필요합니다.\n' >&2
+            exit 1
+          fi
+          workspace=$(cd "$GITHUB_WORKSPACE" && pwd -P)
+          for target in "$GITHUB_WORKSPACE" "$workspace" /usr/local/lib/android/sdk /usr/share/dotnet/sdk; do
+            component=$target
+            while [[ "$component" != / ]]; do
+              if test -L "$component"; then
+                printf '심볼릭 링크 경로는 정리할 수 없습니다: %s\n' "$component" >&2
+                exit 1
+              fi
+              component=${component%/*}
+              component=${component:-/}
+            done
+          done
+          for target in /usr/local/lib/android/sdk /usr/share/dotnet/sdk; do
+            if [[ "$workspace" == / || "$workspace" == "$target" || "$workspace" == "$target/"* || "$target" == "$workspace/"* ]]; then
+              printf '작업공간과 SDK 경로가 겹칩니다: %s\n' "$target" >&2
+              exit 1
+            fi
+          done
+          report_disk() {
+            local disk_usage disk_row
+            disk_usage=$(df -P -B1 "$workspace")
+            printf '%s\n' "$disk_usage"
+            df -Pi "$workspace"
+            disk_row=${disk_usage#*$'\n'}
+            if [[ "$disk_row" == "$disk_usage" ]]; then
+              printf '디스크 여유 측정 행이 없습니다.\n' >&2
+              exit 1
+            fi
+            read -r _ _ _ available_bytes _ <<< "$disk_row"
+            if [[ ! "$available_bytes" =~ ^[0-9]{1,18}$ ]]; then
+              printf '디스크 여유 바이트가 정수가 아닙니다.\n' >&2
+              exit 1
+            fi
+            available_bytes=$((10#$available_bytes))
+            for target in /usr/local/lib/android/sdk /usr/share/dotnet/sdk; do
+              if test -e "$target"; then
+                du -s -B1 -- "$target"
+              else
+                printf 'SDK 경로 없음: %s\n' "$target"
+              fi
+            done
+          }
+          printf 'SDK 정리 전 디스크 상태\n'
+          report_disk
+          sudo rm -rf -- /usr/local/lib/android/sdk /usr/share/dotnet/sdk
+          printf 'SDK 정리 후 디스크 상태\n'
+          report_disk
+          if (( available_bytes < 21474836480 )); then
+            printf '전체 체크아웃과 빌드에 필요한 최소 20 GiB 여유가 없습니다: %s 바이트\n' "$available_bytes" >&2
+            exit 1
+          fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Prepare evidence directory
+        run: |
+          mkdir -p artifacts/feedback
+          git rev-parse HEAD > artifacts/feedback/source-commit.txt
+          cat > /tmp/feedback-lint-files <<'EOF'
+          apps/api/src/platform/database/schema/community.schema.ts
+          apps/api/src/modules/feedback/feedback.controller.ts
+          apps/api/src/modules/feedback/feedback.service.ts
+          apps/api/src/server/feedback.ts
+          apps/web/src/domains/legal/SupportPage.tsx
+          apps/web/src/shared/components/site-header-mobile-nav.tsx
+          apps/web/src/shared/components/site-header.tsx
+          e2e/feedback-community-harness.tsx
+          e2e/feedback-community.spec.ts
+          e2e/feedback-community-contract.spec.ts
+          e2e/feedback-community-resilience.spec.ts
+          e2e/community-replies-harness.tsx
+          e2e/feedback-community-replies.spec.ts
+          scripts/feedback-review-config.test.ts
+          packages/contracts/src/feedback.test.ts
+          packages/contracts/src/feedback.ts
+          packages/contracts/src/index.ts
+          packages/contracts/src/types.ts
+          config/playwright/playwright.feedback.config.ts
+          scripts/verify-feedback-community-db.mts
+          apps/web/src/domains/legal/ContactPage.tsx
+          apps/web/src/domains/legal/FeedbackPage.tsx
+          apps/web/src/domains/legal/SitemapPage.tsx
+          apps/web/src/domains/legal/feedback/FeedbackComposer.tsx
+          apps/web/src/domains/legal/feedback/FeedbackPostCard.tsx
+          apps/web/src/domains/legal/feedback/FeedbackThread.tsx
+          apps/web/src/domains/legal/feedback/use-feedback-feed.ts
+          vite.feedback-review.config.ts
+          EOF
+          tar -czf artifacts/feedback/reviewed-source.tar.gz -T /tmp/feedback-lint-files .github/workflows/learning-quality.yml apps/web/src/domains/legal/feedback/feedback-community.css e2e/feedback-community.html e2e/community-replies.html docs/feedback-community.md
+      - name: Upload exact source for independent review
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: feedback-review-source-${{ github.sha }}
+          path: artifacts/feedback/reviewed-source.tar.gz
+          retention-days: 3
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile --prefer-offline
+      - name: 미사용 SDK 정리와 전체 집계 계약 확인
+        run: node --test scripts/ci-enospc-followup-policy.test.mjs
+      - name: Lint changed feature surfaces
+        id: lint
+        continue-on-error: true
+        run: xargs pnpm exec eslint --no-warn-ignored --max-warnings=0 < /tmp/feedback-lint-files 2>&1 | tee artifacts/feedback/lint.log
+      - name: Typecheck web and API
+        id: types
+        continue-on-error: true
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          CI: '1'
+          NODE_OPTIONS: --max-old-space-size=12288
+          # Core와 같은 단일 워커가 호스트·cgroup의 여유를 확인하고 2GiB를 남겨 예산을 정한다.
+          TOONSTUDIO_TYPECHECK_HIGH_MEMORY_HEAP_MB: '12800'
+          TOONSTUDIO_TYPECHECK_HIGH_MEMORY_MAX_SOURCE_BYTES: '12582912'
+          TOONSTUDIO_TYPECHECK_MAX_SOURCE_BYTES: '3145728'
+          TOONSTUDIO_TYPECHECK_MAX_ACTIVE_FILES: '180'
+        run: |
+          set -euo pipefail
+          node --max-old-space-size=12288 scripts/verify-typechecked-build-inputs.mjs record "$RUNNER_TEMP/typechecked-build-inputs.json"
+          node scripts/ci-shared-typecheck.mjs reuse-or-run 2>&1 | tee artifacts/feedback/typecheck.log
+      - name: Shared input and response contract tests
+        id: unit
+        continue-on-error: true
+        run: pnpm exec vitest run packages/contracts/src/feedback.test.ts scripts/feedback-review-config.test.ts 2>&1 | tee artifacts/feedback/unit.log
+      - name: Isolated PostgreSQL regression tests
+        id: database
+        continue-on-error: true
+        env:
+          TSX_TSCONFIG_PATH: apps/api/tsconfig.json
+        run: pnpm exec tsx scripts/verify-feedback-community-db.mts 2>&1 | tee artifacts/feedback/database.log
+      - name: AWS Ubuntu 패키지 다운로드에 공식 HTTPS 미러 우선 사용
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo env \
+            GITHUB_ACTIONS="${GITHUB_ACTIONS:?}" \
+            RUNNER_ENVIRONMENT="${RUNNER_ENVIRONMENT:?}" \
+            RUNNER_OS="${RUNNER_OS:?}" \
+            RUNNER_ARCH="${RUNNER_ARCH:?}" \
+            ImageOS="${ImageOS:?}" \
+            "$(command -v node)" scripts/ci-ubuntu-apt-mirrors.mjs
+      - name: Restore Playwright browser cache
+        id: playwright-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-${{ runner.arch }}-playwright-${{ hashFiles('pnpm-lock.yaml') }}
+      - name: Install Chromium
+        id: browser_install
+        continue-on-error: true
+        run: pnpm exec playwright install --with-deps chromium
+      - name: Save Playwright browser cache on main
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.playwright-cache.outputs.cache-hit != 'true' && steps.browser_install.outcome == 'success'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-${{ runner.arch }}-playwright-${{ hashFiles('pnpm-lock.yaml') }}
+      - name: Browser and responsive regression tests
+        id: browser
+        continue-on-error: true
+        run: pnpm exec playwright test --config config/playwright/playwright.feedback.config.ts 2>&1 | tee artifacts/feedback/browser.log
+      - name: Build isolated UI review bundle
+        id: build
+        continue-on-error: true
+        env:
+          NODE_OPTIONS: --max-old-space-size=6144
+        run: pnpm exec vite build --config vite.feedback-review.config.ts 2>&1 | tee artifacts/feedback/build.log
+      - name: Build complete production application
+        id: production
+        continue-on-error: true
+        if: ${{ !cancelled() && steps.types.outcome == 'success' }}
+        env:
+          NODE_OPTIONS: --max-old-space-size=6144
+          TYPECHECK_OUTCOME: ${{ steps.types.outcome }}
+        run: |
+          set -euo pipefail
+          pnpm run prebuild
+          node --max-old-space-size=12288 scripts/verify-typechecked-build-inputs.mjs verify "$RUNNER_TEMP/typechecked-build-inputs.json"
+          pnpm run build:bundle 2>&1 | tee artifacts/feedback/production-build.log
+          node --max-old-space-size=12288 scripts/verify-typechecked-build-inputs.mjs verify "$RUNNER_TEMP/typechecked-build-inputs.json"
+      - name: Collect optional lint fix suggestions without changing tested commit
+        if: always() && steps.lint.outcome == 'failure'
+        run: |
+          xargs pnpm exec eslint --fix --no-warn-ignored < /tmp/feedback-lint-files > artifacts/feedback/lint-fix.log 2>&1 || true
+          git diff -- . ':!pnpm-lock.yaml' > artifacts/feedback/eslint-suggested.patch
+      - name: Upload verification evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: feedback-community-verification
+          retention-days: 7
+          path: |
+            artifacts/feedback
+            test-results
+            dist-feedback-review
+      - name: Require every check to pass
+        if: always()
+        env:
+          LINT: ${{ steps.lint.outcome }}
+          TYPES: ${{ steps.types.outcome }}
+          UNIT: ${{ steps.unit.outcome }}
+          DATABASE: ${{ steps.database.outcome }}
+          BROWSER_INSTALL: ${{ steps.browser_install.outcome }}
+          BROWSER: ${{ steps.browser.outcome }}
+          BUILD: ${{ steps.build.outcome }}
+          PRODUCTION: ${{ steps.production.outcome }}
+        run: |
+          python3 - <<'PY'
+          import os
+          keys = ['LINT', 'TYPES', 'UNIT', 'DATABASE', 'BROWSER_INSTALL', 'BROWSER', 'BUILD', 'PRODUCTION']
+          for key in keys:
+              print(f'{key}: {os.environ.get(key, "missing")}')
+          failed = [key for key in keys if os.environ.get(key) != 'success']
+          if failed:
+              raise SystemExit('Failed or unexecuted checks: ' + ', '.join(failed))
+          PY
+
+  # suite: health-recovery-diagnostics
+  verify:
+    env:
+      ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+    needs: select
+    if: ${{ contains(fromJSON(needs.select.outputs.jobs), 'health-recovery-diagnostics') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-toonstudio
+      - name: Verify health boundaries and migration contracts
+        run: |
+          set -euo pipefail
+          pnpm exec vitest run \
+            apps/api/src/modules/health/health-readiness-diagnostic.test.ts \
+            apps/api/src/modules/health/health-readiness.repository.test.ts \
+            apps/api/src/modules/health/health-runtime-readiness.test.ts \
+            apps/api/src/modules/health/health.controller.test.ts \
+            apps/api/src/modules/health/health.dto.test.ts \
+            apps/api/src/modules/health/health.service.test.ts \
+            scripts/run-production-database-migrations.test.mjs \
+            scripts/validate-production-database-url.test.mjs \
+            scripts/verify-production-database-capabilities.test.mjs
+          pnpm exec eslint apps/api/src/modules/health/health-readiness-diagnostic.ts apps/api/src/modules/health/health-readiness-diagnostic.test.ts apps/api/src/modules/health/health.controller.ts --max-warnings 0
+          pnpm --filter @webtoon-nest/api build
+
+  # suite: admin-hardening-regression
+  admin-regression:
+    needs: select
+    if: ${{ contains(fromJSON(needs.select.outputs.jobs), 'admin-hardening-regression') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: webdex
+          POSTGRES_PASSWORD: webdex
+          POSTGRES_DB: toonspectrum_admin_test_qa
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U webdex -d toonspectrum_admin_test_qa"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+      DATABASE_URL: postgresql://webdex:webdex@127.0.0.1:5432/toonspectrum_admin_test_qa
+      TEST_DATABASE_URL: postgresql://webdex:webdex@127.0.0.1:5432/toonspectrum_admin_test_qa
+      ADMIN_WORKSPACE_TEST_RUNTIME_ROLE: webdex_runtime
+      TEST_RUNTIME_DATABASE_ROLE: webdex_runtime
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-toonstudio
+        id: install
+      - name: Prepare evidence directory
+        run: mkdir -p test-results/admin-hardening
+      - name: Strict admin source lint
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: >-
+          pnpm exec eslint --max-warnings=0
+          apps/admin-web/src/domains/console apps/web/src/domains/admin apps/api/src/modules/admin
+          scripts/seed/admin-qa-seed.mjs scripts/verify-admin-qa-live.mjs
+      - name: Full frontend and API type checks
+        id: types
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        env:
+          # 8GiB 힙에서는 전역·구문 검사가 힙 부족으로 죽는다. Core 타입 검사와 같은 힙·샤드 예산을 쓴다.
+          NODE_OPTIONS: --max-old-space-size=12288
+          TOONSTUDIO_TYPECHECK_MAX_SOURCE_BYTES: '3145728'
+        run: |
+          set -euo pipefail
+          node --max-old-space-size=12288 scripts/verify-typechecked-build-inputs.mjs record "$RUNNER_TEMP/typechecked-build-inputs.json"
+          pnpm run typecheck
+      - name: Bootstrap disposable loopback QA database
+        id: bootstrap
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        env:
+          MIGRATION_DATABASE_URL: postgresql://webdex:webdex@127.0.0.1:5432/toonspectrum_admin_test_qa
+        run: |
+          set -euo pipefail
+          export BOOTSTRAP_RUNTIME_DATABASE_PASSWORD="$(node -e 'process.stdout.write(require("node:crypto").randomBytes(32).toString("base64url"))')"
+          node scripts/bootstrap-empty-production-database.mjs --execute --allow-loopback \
+            --runtime-database-role "$TEST_RUNTIME_DATABASE_ROLE" --release-sha "$GITHUB_SHA" \
+            --confirmation BOOTSTRAP-EMPTY-TOONSPECTRUM-DATABASE
+      - name: Actual repository admin regression suite
+        if: ${{ !cancelled() && steps.bootstrap.outcome == 'success' }}
+        env:
+          STUDIO_CAMPAIGN_TEST_DATABASE_URL: ${{ env.TEST_DATABASE_URL }}
+          # 관리자 스키마 통합 테스트는 CI에서 이 주소를 요구한다. 테스트가 임시 스키마를 만들고 지운다.
+          STUDIO_LIVE_POSTGRES_INTEGRATION_URL: ${{ env.TEST_DATABASE_URL }}
+        run: >-
+          pnpm exec vitest run apps/admin-web/src/domains/console apps/web/src/domains/admin apps/api/src/modules/admin
+          tests/integration/web-api/shared/lib/__tests__/admin-emails.test.ts tests/integration/web-api/shared/lib/__tests__/admin-security.test.ts
+          --maxWorkers=2 --reporter=default --reporter=json
+          --outputFile=test-results/admin-hardening/vitest.json
+      - name: Verify isolated accounts and real session APIs
+        if: ${{ !cancelled() && steps.bootstrap.outcome == 'success' }}
+        env:
+          NODE_ENV: test
+          TOONSPECTRUM_ADMIN_QA_SEED: '1'
+        run: node --import tsx scripts/verify-admin-qa-live.mjs
+      - name: Production build and CSP
+        if: ${{ !cancelled() && steps.install.outcome == 'success' && steps.types.outcome == 'success' }}
+        env:
+          NODE_OPTIONS: --max-old-space-size=6144
+          TYPECHECK_OUTCOME: ${{ steps.types.outcome }}
+        run: |
+          set -euo pipefail
+          pnpm run prebuild
+          node --max-old-space-size=12288 scripts/verify-typechecked-build-inputs.mjs verify "$RUNNER_TEMP/typechecked-build-inputs.json"
+          pnpm run build:bundle
+          node --max-old-space-size=12288 scripts/verify-typechecked-build-inputs.mjs verify "$RUNNER_TEMP/typechecked-build-inputs.json"
+      - name: Verify complete unit and real API evidence
+        if: ${{ !cancelled() && steps.bootstrap.outcome == 'success' }}
+        env:
+          ADMIN_VERIFIED_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          node --input-type=module <<'JS'
+          import { execFileSync } from 'node:child_process';
+          import { readFileSync, writeFileSync } from 'node:fs';
+          const checkedOutCommit = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
+          if (checkedOutCommit !== process.env.GITHUB_SHA) {
+            throw new Error('Regression evidence does not match the workflow checkout.');
+          }
+          const report = JSON.parse(readFileSync('test-results/admin-hardening/vitest.json', 'utf8'));
+          if (report.success !== true || report.numFailedTests !== 0 || report.numPendingTests !== 0 || report.numTodoTests !== 0 || !Number.isSafeInteger(report.numTotalTests) || report.numTotalTests < 132 || report.numPassedTests !== report.numTotalTests) {
+            throw new Error('Admin regression evidence must contain the complete passing, unskipped baseline.');
+          }
+          const live = JSON.parse(readFileSync('test-results/admin-hardening/live-qa.json', 'utf8'));
+          if (live.success !== true || live.fixtureAccounts !== 13 || live.realSuccessfulLogins !== 5 || live.blockedLoginChecks !== 5 || !Array.isArray(live.checks) || live.checks.length < 127 || live.assertionCount !== live.checks.length || live.checks.some((check) => check.passed !== true)) {
+            throw new Error('Real QA database, account and API verification evidence is incomplete.');
+          }
+          const summary = { commit: checkedOutCommit, headCommit: process.env.ADMIN_VERIFIED_HEAD_SHA, passed: report.numPassedTests, failed: report.numFailedTests, skipped: report.numPendingTests, liveAssertions: live.assertionCount, fixtureAccounts: live.fixtureAccounts, successfulLogins: live.realSuccessfulLogins, blockedLogins: live.blockedLoginChecks };
+          writeFileSync('test-results/admin-hardening/summary.json', JSON.stringify(summary, null, 2));
+          console.log(JSON.stringify(summary));
+          JS
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: always()
+        with:
+          name: admin-hardening-evidence-${{ github.run_id }}
+          path: test-results/admin-hardening/
+          if-no-files-found: warn
+          retention-days: 5
+
+  # suite: gradle-wrapper-validation
+  validate:
+    needs: select
+    if: ${{ contains(fromJSON(needs.select.outputs.jobs), 'gradle-wrapper-validation') }}
+    name: Validate Android Gradle Wrapper
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: gradle/actions/wrapper-validation@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+
+  # suite: brand-icon-quality
+  icons:
+    needs: select
+    if: ${{ contains(fromJSON(needs.select.outputs.jobs), 'brand-icon-quality') }}
+    name: Brand icons and PWA contracts
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+      CI: "true"
+      HUSKY: "0"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Verify committed images before dependency installation
+        run: node scripts/verify-brand-icons.mjs
+      - uses: ./.github/actions/setup-toonstudio
+      - name: Lint icon and PWA checks
+        run: >-
+          pnpm exec eslint --max-warnings=0
+          scripts/verify-brand-icons.mjs
+          scripts/verify-brand-icons.test.mjs
+          apps/web/src/shared/lib/__tests__/pwa-manifest.test.ts
+      - name: Run image and installation regressions
+        run: >-
+          pnpm exec vitest run
+          scripts/verify-brand-icons.test.mjs
+          apps/web/src/shared/lib/__tests__/pwa-manifest.test.ts
+
+  # suite: lighthouse-ci
+  lighthouse:
+    env:
+      CI: "1"
+      ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+    needs: select
+    if: ${{ contains(fromJSON(needs.select.outputs.jobs), 'lighthouse-ci') }}
+    name: Public surface CWV telemetry (LCP · CLS · INP proxy)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: 체크아웃 전 미사용 SDK 정리와 디스크 여유 확인
+        shell: bash
+        env:
+          TOONSTUDIO_CI_RUNNER_ENVIRONMENT: ${{ runner.environment }}
+          TOONSTUDIO_CI_RUNNER_OS: ${{ runner.os }}
+        run: |
+          set -euo pipefail
+          if [[ "${GITHUB_ACTIONS:-}" != true || "${RUNNER_ENVIRONMENT:-}" != github-hosted || "${RUNNER_OS:-}" != Linux || "${ImageOS:-}" != ubuntu24 || "${TOONSTUDIO_CI_RUNNER_ENVIRONMENT:-}" != github-hosted || "${TOONSTUDIO_CI_RUNNER_OS:-}" != Linux ]] || [[ "$(uname -s)" != Linux ]]; then
+            printf 'SDK 정리는 GitHub 호스팅 Ubuntu 24.04에서만 허용합니다.\n' >&2
+            exit 1
+          fi
+          if [[ "${GITHUB_WORKSPACE:-}" != /* ]]; then
+            printf '절대 작업공간 경로가 필요합니다.\n' >&2
+            exit 1
+          fi
+          workspace=$(cd "$GITHUB_WORKSPACE" && pwd -P)
+          for target in "$GITHUB_WORKSPACE" "$workspace" /usr/local/lib/android/sdk /usr/share/dotnet/sdk; do
+            component=$target
+            while [[ "$component" != / ]]; do
+              if test -L "$component"; then
+                printf '심볼릭 링크 경로는 정리할 수 없습니다: %s\n' "$component" >&2
+                exit 1
+              fi
+              component=${component%/*}
+              component=${component:-/}
+            done
+          done
+          for target in /usr/local/lib/android/sdk /usr/share/dotnet/sdk; do
+            if [[ "$workspace" == / || "$workspace" == "$target" || "$workspace" == "$target/"* || "$target" == "$workspace/"* ]]; then
+              printf '작업공간과 SDK 경로가 겹칩니다: %s\n' "$target" >&2
+              exit 1
+            fi
+          done
+          report_disk() {
+            local disk_usage disk_row
+            disk_usage=$(df -P -B1 "$workspace")
+            printf '%s\n' "$disk_usage"
+            df -Pi "$workspace"
+            disk_row=${disk_usage#*$'\n'}
+            if [[ "$disk_row" == "$disk_usage" ]]; then
+              printf '디스크 여유 측정 행이 없습니다.\n' >&2
+              exit 1
+            fi
+            read -r _ _ _ available_bytes _ <<< "$disk_row"
+            if [[ ! "$available_bytes" =~ ^[0-9]{1,18}$ ]]; then
+              printf '디스크 여유 바이트가 정수가 아닙니다.\n' >&2
+              exit 1
+            fi
+            available_bytes=$((10#$available_bytes))
+            for target in /usr/local/lib/android/sdk /usr/share/dotnet/sdk; do
+              if test -e "$target"; then
+                du -s -B1 -- "$target"
+              else
+                printf 'SDK 경로 없음: %s\n' "$target"
+              fi
+            done
+          }
+          printf 'SDK 정리 전 디스크 상태\n'
+          report_disk
+          sudo rm -rf -- /usr/local/lib/android/sdk /usr/share/dotnet/sdk
+          printf 'SDK 정리 후 디스크 상태\n'
+          report_disk
+          if (( available_bytes < 21474836480 )); then
+            printf '전체 체크아웃과 빌드에 필요한 최소 20 GiB 여유가 없습니다: %s 바이트\n' "$available_bytes" >&2
+            exit 1
+          fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-toonstudio
+      - name: Hosted runner disk safety contract
+        run: node --test scripts/ci-enospc-followup-policy.test.mjs
+      - name: Lighthouse telemetry contract (metrics stay collected)
+        run: >-
+          pnpm exec vitest run
+          scripts/__tests__/lighthouse-ci-contract.test.mjs
+          apps/web/config/vite-public-entry-hints.test.ts
+          apps/web/config/public-opening.test.ts
+          apps/web/config/vite-public-opening.test.ts
+      - name: Build the exact candidate production bundle
+        env:
+          NODE_OPTIONS: --max-old-space-size=6144
+        run: pnpm run build:bundle
+      - name: Collect CWV metrics (thresholds are warnings only)
+        run: pnpm run lhci:autorun
+      - name: 홈과 탐색의 전송량 및 브라우저 처리 시간 요약
+        run: node --input-type=module -e "import { printPublicRenderCosts } from './scripts/lib/public-page-render-cost.mjs'; await printPublicRenderCosts();"
+      - name: Keep Lighthouse reports
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: lighthouse-ci-report
+          # 숨김 폴더 전체를 올리지 않고 로컬 공개 경로에서 만든 보고서만 보존한다.
+          include-hidden-files: true
+          path: |
+            .lighthouseci/*.report.html
+            .lighthouseci/*.report.json
+            .lighthouseci/manifest.json
+          # 주간 보고 아티팩트 상한(7일)을 준수한다.
+          retention-days: 7
+          if-no-files-found: warn

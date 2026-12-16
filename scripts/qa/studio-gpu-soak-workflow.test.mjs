@@ -1,3 +1,4 @@
+import { suiteSource } from "../lib/ci-suite-source.mjs";
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
@@ -7,20 +8,21 @@ import { join } from 'node:path';
 import { parse } from 'yaml';
 
 const { test } = process.env.VITEST ? await import('vitest') : await import('node:test');
-const workflow = parse(readFileSync(new URL('../../.github/workflows/studio-gpu-soak-repro.yml', import.meta.url), 'utf8'));
+const workflow = parse(suiteSource("studio-gpu-soak-repro"));
 const job = workflow.jobs['linux-webgpu'];
 
 test('the dedicated job is limited to the two Linux cases and preserves evidence on failure', () => {
   assert.deepEqual(workflow.permissions, { contents: 'read' });
   assert.deepEqual(workflow.on.push.branches, ['release/salvage-integration-20260908']);
   assert.deepEqual(workflow.on.push.paths, [
-    '.github/workflows/studio-gpu-soak-repro.yml', 'scripts/qa/studio-webgpu-soak-command.mjs',
+    '.github/workflows/studio-rendering.yml', 'scripts/qa/studio-webgpu-soak-command.mjs',
     'scripts/qa/studio-soak-config.mjs', 'scripts/qa/studio-soak-runner.mjs',
+    '.github/ci/studio-rendering.suites.json', '.github/ci/select.mjs', '.github/actions/setup-toonstudio/action.yml',
   ]);
-  assert.equal(workflow.on.workflow_dispatch.inputs.expected_sha.required, true);
+  assert.equal(workflow.on.workflow_dispatch.inputs.expected_sha.type, "string");
   assert.deepEqual(workflow.concurrency, {
-    group: 'studio-gpu-soak-repro-${{ github.event_name }}-${{ inputs.expected_sha || github.sha }}',
-    'cancel-in-progress': false,
+    group: '${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.run_id }}',
+    'cancel-in-progress': "${{ github.event_name == 'pull_request' }}",
   });
   assert.equal(job['runs-on'], 'ubuntu-24.04');
   assert.ok(job['timeout-minutes'] >= 20 && job['timeout-minutes'] <= 30);

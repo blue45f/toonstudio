@@ -1,6 +1,7 @@
+import { suiteSource } from "./lib/ci-suite-source.mjs";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 const { test } = process.env.VITEST ? await import("vitest") : await import("node:test");
@@ -49,7 +50,7 @@ test("main이 전진해도 PR 변경 경로와 헤어 렌더러를 이벤트 기
     const url = `file://${remote}`;
     git(root, "clone", "--quiet", "--filter=blob:none", "--depth=2", "--no-checkout", url, shallow);
     assert.notEqual(run(shallow, ["cat-file", "-e", `${base}^{commit}`]).status, 0, "기존 깊이 2에서 이전 기준은 누락된다.");
-    const workflow = readFileSync(new URL("../.github/workflows/toonstudio-session-goals.yml", import.meta.url), "utf8");
+    const workflow = suiteSource("toonstudio-session-goals");
     assert.ok(workflow.includes("fetch-depth: ${{ github.event_name != 'pull_request' && 1 || 0 }}"));
     assert.match(workflow, /filter: blob:none/u);
     assert.match(workflow, /persist-credentials: false/u);
@@ -61,7 +62,7 @@ test("main이 전진해도 PR 변경 경로와 헤어 렌더러를 이벤트 기
     assert.equal(git(complete, "diff", "--no-renames", "--name-only", base, "HEAD"), "feature.ts\nmain.ts");
     assert.notEqual(run(complete, ["cat-file", "-e", blob]).status, 0, "변경 경로 비교는 blob을 추가로 받지 않는다.");
 
-    const wearWorkflow = readFileSync(new URL("../.github/workflows/studio-wearable-quality-audit.yml", import.meta.url), "utf8");
+    const wearWorkflow = suiteSource("studio-wearable-quality-audit");
     assert.ok(wearWorkflow.includes("fetch-depth: ${{ matrix.mode == 'hair' && 2 || 1 }}"));
     assert.ok(wearWorkflow.includes("if: matrix.mode == 'hair' && github.event_name == 'pull_request'"));
     assert.ok(wearWorkflow.includes('fetch --no-tags --no-recurse-submodules --depth=1 origin "$BASE_SHA"'));

@@ -1,3 +1,4 @@
+import { suiteSource } from "./lib/ci-suite-source.mjs";
 import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -99,7 +100,7 @@ test("CI는 Core 힙 예산으로 입력을 확인하고 타입 성공 뒤 동�
     ["creator-runtime-quality.yml", "integration", "pnpm typecheck", "pnpm run build:bundle"],
     ["feedback-community-validation.yml", "feedback-community", "node scripts/ci-shared-typecheck.mjs reuse-or-run", "pnpm run build:bundle 2>&1 | tee artifacts/feedback/production-build.log"],
   ]) {
-    const workflow = parseYaml(read(".github/workflows/" + filename));
+    const workflow = parseYaml(suiteSource(filename));
     const eventsToCheck = filename === "creator-runtime-quality.yml" ? ["pull_request"] : ["pull_request", "push"];
     if (filename === "creator-runtime-quality.yml") {
       assert.equal(Object.hasOwn(workflow.on, "push"), false);

@@ -1,0 +1,7 @@
+name: Legal policy recovery
+description: Run legal-policy-recovery checks after workspace setup
+runs:
+  using: composite
+  steps:
+    - run: pnpm exec vitest run apps/web/src/domains/legal/policy-page.test.tsx apps/web/src/domains/legal/policy-recovery.test.tsx
+      shell: bash

@@ -1,11 +1,12 @@
+import { suiteSource } from "./lib/ci-suite-source.mjs";
 import assert from "node:assert/strict";
-import { readFileSync, statSync } from "node:fs";
+import { statSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parse } from "yaml";
 const { test } = process.env.VITEST ? await import("vitest") : await import("node:test");
 const root = fileURLToPath(new URL("../", import.meta.url));
-const workflow = parse(readFileSync(resolve(root, ".github/workflows/studio-collaboration-sync.yml"), "utf8"));
+const workflow = parse(suiteSource("studio-collaboration-sync"));
 const steps = workflow.jobs["document-convergence"].steps;
 const assistant = "apps/web/src/domains/creator/live/StudioDraftOperationSyncAssistant.test.tsx";
 const contract = "scripts/studio-collaboration-workflow-paths.test.mjs";

@@ -1,3 +1,4 @@
+import { suiteSource } from "./lib/ci-suite-source.mjs";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -34,19 +35,34 @@ test("production workflow fanout policy passes before dependencies are installed
 });
 
 test("fanout guard rejects representative unsafe trigger changes", () => {
+  // 통합 후 스위트별 필터는 `.github/ci/<domain>.suites.json`에, 동시성·이벤트 목록은 도메인 워크플로에 있다.
+  const suitesFile = ".github/ci/character-merge-validation.suites.json";
+  const domainFile = ".github/workflows/character-merge-validation.yml";
+  const editSuite = (mutate) => (text) => {
+    const suites = JSON.parse(text);
+    mutate(suites["character-merge-validation"]);
+    return `${JSON.stringify(suites, null, 2)}\n`;
+  };
   const mutations = [
-    ["missing synchronize", (text) => text.replace("opened, reopened, synchronize", "opened, reopened")],
-    ["wildcard push", (text) => text.replace(/( {2}push:\n) {4}branches: .*\n/, '$1    branches: ["**"]\n')],
-    ["missing self validation", (text) => text.replaceAll('      - ".github/workflows/character-merge-validation.yml"\n', "")],
-    ["shared cancellation", (text) => text.replace(/ {2}group: .*/, "  group: all-ci")],
-    ["disabled cancellation", (text) => text.replace("cancel-in-progress: true", "cancel-in-progress: false")],
+    ["missing synchronize (suite)", suitesFile, editSuite((suite) => {
+      suite.pull_request.types = suite.pull_request.types.filter((type) => type !== "synchronize");
+    })],
+    ["missing synchronize (workflow)", domainFile, (text) => text.replace("opened, reopened, synchronize", "opened, reopened")],
+    ["wildcard push", suitesFile, editSuite((suite) => { suite.push.branches = ["**"]; })],
+    ["mismatched push paths", suitesFile, editSuite((suite) => { suite.push.paths = suite.push.paths.slice(1); })],
+    ["missing self validation", suitesFile, editSuite((suite) => {
+      suite.pull_request.paths = suite.pull_request.paths.filter((path) => path !== ".github/workflows/character-merge-validation.yml");
+    })],
+    ["shared cancellation", domainFile, (text) => text.replace(/ {2}group: .*/, "  group: all-ci")],
+    ["disabled cancellation", domainFile, (text) => text.replace("cancel-in-progress: ${{ github.event_name == 'pull_request' }}", "cancel-in-progress: false")],
+    ["main cancellation", domainFile, (text) => text.replace("cancel-in-progress: ${{ github.event_name == 'pull_request' }}", "cancel-in-progress: true")],
   ];
 
-  for (const [label, mutate] of mutations) {
+  for (const [label, file, mutate] of mutations) {
     const fixture = mkdtempSync(join(tmpdir(), "toon-ci-policy-"));
     try {
       cpSync(join(root, ".github"), join(fixture, ".github"), { recursive: true });
-      const target = join(fixture, ".github/workflows/character-merge-validation.yml");
+      const target = join(fixture, file);
       const original = readFileSync(target, "utf8");
       const modified = mutate(original);
       assert.notEqual(modified, original, `${label}: mutation must modify workflow`);
@@ -62,9 +78,10 @@ test("fanout guard rejects representative unsafe trigger changes", () => {
   const fixture = mkdtempSync(join(tmpdir(), "toon-ci-decoupled-"));
   try {
     cpSync(join(root, ".github"), join(fixture, ".github"), { recursive: true });
-    const target = join(fixture, ".github/workflows/studio-brush-filter-stability.yml");
-    const original = readFileSync(target, "utf8");
-    writeFileSync(target, original.replace("  workflow_dispatch:\n", "  push:\n    branches: [main]\n  workflow_dispatch:\n"));
+    const target = join(fixture, ".github/ci/studio-rendering.suites.json");
+    const suites = JSON.parse(readFileSync(target, "utf8"));
+    suites["studio-brush-filter-stability"].push = { branches: ["main"] };
+    writeFileSync(target, `${JSON.stringify(suites, null, 2)}\n`);
     const result = runFanoutGuard(fixture);
     assert.equal(result.status, 1, `${result.stdout}${result.stderr}`);
     assert.match(result.stderr, /studio-brush-filter-stability\.yml/);
@@ -159,9 +176,10 @@ test("preflight contracts run dependency-free and aggregate performs no setup", 
 });
 
 test("market delivery replaces stale runs without weakening its regressions", () => {
-  const market = readFileSync(join(root, ".github/workflows/market-cc0-delivery.yml"), "utf8");
-  assert.match(market, /group: \$\{\{ github.workflow \}\}-\$\{\{ github.event.pull_request.number \|\| github.ref \}\}/);
-  assert.match(market, /cancel-in-progress: true/);
+  const market = suiteSource("market-cc0-delivery");
+  // 통합 도메인 워크플로: 같은 PR의 이전 head만 취소하고 main·수동 실행은 run_id별 그룹으로 보존한다.
+  assert.match(market, /^ {2}group: \$\{\{ github\.workflow \}\}-\$\{\{ github\.event_name \}\}-\$\{\{ github\.event\.pull_request\.number \|\| github\.run_id \}\}$/mu);
+  assert.match(market, /^ {2}cancel-in-progress: \$\{\{ github\.event_name == 'pull_request' \}\}$/mu);
   assert.match(market, /run: node --import tsx scripts\/generate-market-cc0-catalog.mts --check/);
   assert.match(market, /pnpm exec vitest run/);
 });

@@ -1594,11 +1594,11 @@ test("--engine 및 TOONSTUDIO_TYPECHECK_ENGINE 인자 검증과 tsgo fail-closed
   assert.deepEqual(SUPPORTED_TYPECHECK_ENGINES, ["tsc", "tsgo"]);
   const installed = { isTsgoExecutable: () => true };
   assert.equal(parseArguments([], installed).engine, "tsgo");
-  assert.equal(parseArguments([], { isTsgoExecutable: () => false }).engine, "tsc");
+  assert.equal(parseArguments([], { isTsgoExecutable: () => false }).engine, "tsgo");
   assert.equal(parseArguments(["--runner-shard", "1/2"], installed).engine, "tsc");
   assert.equal(parseArguments(["--engine=tsc"], installed).engine, "tsc");
   assert.equal(parseArguments(["--changed-only"], { isTsgoExecutable: () => true }).engine, "tsgo");
-  assert.equal(parseArguments(["--changed-only"], { isTsgoExecutable: () => false }).engine, "tsc");
+  assert.equal(parseArguments(["--changed-only"], { isTsgoExecutable: () => false }).engine, "tsgo");
   assert.equal(
     parseArguments(["--changed-only"], { TOONSTUDIO_TYPECHECK_ENGINE: "tsc", isTsgoExecutable: () => true }).engine,
     "tsc",

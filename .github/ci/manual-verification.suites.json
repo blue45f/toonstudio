@@ -1,0 +1,23 @@
+{
+  "studio-five-hour-soak": {
+    "cron": [
+      "30 20 * * *"
+    ],
+    "manual": true
+  },
+  "api-runtime-release": {
+    "manual": true
+  },
+  "production-readiness": {
+    "manual": true
+  },
+  "ci-throughput-validation": {
+    "manual": true
+  },
+  "creator-brand-film": {
+    "manual": true
+  },
+  "technology-story-film": {
+    "manual": true
+  }
+}

@@ -16,7 +16,7 @@ const DEFAULTS = Object.freeze({
 
 const RETRYABLE_STATUS = new Set([403, 408, 409, 425, 429, 500, 502, 503, 504]);
 const DYNAMIC_PATH_PREFIXES = ['dynamic/', 'dynamic\\'];
-const SELF_WORKFLOW_PATH = '.github/workflows/webtoon-ci-failure-summary.yml';
+const SELF_WORKFLOW_PATH = '.github/workflows/full-test-diagnostic.yml';
 
 function integer(value, fallback, { min = 0, max = Number.MAX_SAFE_INTEGER } = {}) {
   if (value === undefined || value === null || value === '') return fallback;

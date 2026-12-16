@@ -12,7 +12,7 @@ const DEFAULT_TSGO_LOCK_TIMEOUT_MS = 15 * 60 * 1000;
 const DEFAULT_TSGO_LOCK_POLL_MS = 250;
 const DEFAULT_TSGO_LOCK_STALE_MS = 10 * 60 * 1000;
 const SLEEP_BUFFER = new Int32Array(new SharedArrayBuffer(4));
-export const DEFAULT_TYPECHECK_ENGINE = "tsc";
+export const DEFAULT_TYPECHECK_ENGINE = "tsgo";
 const TSGO_BINARY_NAMES = process.platform === "win32" ? ["tsgo.exe", "tsgo.cmd", "tsgo"] : ["tsgo"];
 export const DEFAULT_TSGO_BIN = resolve(REPOSITORY_ROOT, "node_modules", ".bin", TSGO_BINARY_NAMES[0]);
 
@@ -31,23 +31,10 @@ export function isExecutableFile(candidate) {
   }
 }
 
-export function resolveDefaultTypecheckEngine(
-  parsed,
-  { env = process.env, localBin, isExecutable = isExecutableFile } = {},
-) {
-  const effectiveLocalBin = localBin !== undefined
-    ? localBin
-    : (env?.TOONSTUDIO_TSGO_BIN !== undefined ? env.TOONSTUDIO_TSGO_BIN : DEFAULT_TSGO_BIN);
-  if (
-    !parsed?.list
-    && !parsed?.runnerShard
-    && !parsed?.mergeRunnerShards
-    && !parsed?.printCacheKey
-    && effectiveLocalBin
-    && isExecutable(effectiveLocalBin)
-  ) {
-    return "tsgo";
-  }
+// Distributed checkpoints, cache keys and file lists use the TypeScript API.
+// Otherwise resolve the binary (workspace or PATH) at execution, failing closed.
+export function resolveDefaultTypecheckEngine(parsed) {
+  if (parsed?.list || parsed?.runnerShard || parsed?.mergeRunnerShards || parsed?.printCacheKey) return "tsc";
   return DEFAULT_TYPECHECK_ENGINE;
 }
 

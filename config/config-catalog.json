@@ -102,7 +102,7 @@
       "purpose": "앱·패키지·도메인 간 금지된 cross-import 경계 0건 래칫 기준선",
       "consumers": [
         "scripts/validate-app-boundaries.mjs",
-        ".github/workflows/architecture-boundaries.yml"
+        ".github/workflows/ci.yml"
       ],
       "pathPinned": true,
       "pinReason": "CI 워크플로와 기술 아키텍처 사실 테스트가 고정 경로로 직접 읽음"

@@ -1,3 +1,4 @@
+import { suiteSource } from "./lib/ci-suite-source.mjs";
 import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -7,7 +8,7 @@ import { OPFS_GATES, STABILIZATION_SUITES, stabilizationRuntime, terminalEvidenc
 
 const { test } = process.env.VITEST ? await import("vitest") : await import("node:test");
 const build = { gitSha: "a".repeat(40), buildId: "0123456789ab" };
-const workflow = readFileSync(join(ROOT, ".github/workflows/studio-exhaustive-regressions.yml"), "utf8");
+const workflow = suiteSource("studio-exhaustive-regressions");
 const quiet = { write() {} };
 const consoleLog = "[verify-studio-3d-console] WebGPU shard PASS babylon-artifact-parity\n[verify-studio-3d-console] WebGPU shard PASS magic-layer-alignment\n[verify-studio-3d-console] PASS http://127.0.0.1:4173/studio/canvas\n";
 const physicsLog = () => `${JSON.stringify({ artifactDirectory: "/tmp/proof", results: ["desktop", "mobile-390", "mobile-320"].map(name => ({ name, ok: true, screenshots: ["real.png"] })) }, null, 2)}\n[time] DESKTOP AND MOBILE BG3D PHYSICS RUNS OK\n`;
@@ -75,7 +76,9 @@ test("새 고정 UI8·3D6gate는 fresh40분 안에서 원래35분/내부 판정�
     for (const item of SUITES[suite]) { assert.equal(item.minutes, 35); assert.equal(item.stabilization, true); }
   }
   assert.deepEqual(Object.values(SUITES).slice(0, 5).map(items => items.length), [4, 3, 5, 1, 3]);
-  assert.match(workflow, /github\.event_name == 'workflow_dispatch' && format\('-\{0\}', inputs\.suite \|\| 'regressions'\)/u);
+  // 통합 도메인 워크플로: 수동 실행은 run_id별 그룹이라 서로 다른 suite 실행이 서로를 취소하지 않고, PR만 취소한다.
+  assert.match(workflow, /^ {2}group: \$\{\{ github\.workflow \}\}-\$\{\{ github\.event_name \}\}-\$\{\{ github\.event\.pull_request\.number \|\| github\.run_id \}\}$/mu);
+  assert.match(workflow, /^ {2}cancel-in-progress: \$\{\{ github\.event_name == 'pull_request' \}\}$/mu);
   assert.match(workflow, /STUDIO_FOLLOWUP_SOURCE_MODE:.*interaction-followup.*3d-followup.*'fresh-source'/u);
   assert.match(workflow, /scripts\/studio-exhaustive-evidence\.test\.mjs/u);
   assert.doesNotMatch(workflow, /actions\/(?:cache|upload-artifact)|cache:|continue-on-error/u);

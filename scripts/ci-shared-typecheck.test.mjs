@@ -1,3 +1,4 @@
+import { suiteSource } from "./lib/ci-suite-source.mjs";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
@@ -12,7 +13,7 @@ import { MIB, resolveRuntimeExecutionBudget } from "./lib/typecheck-memory-budge
 const { test } = process.env.VITEST ? await import("vitest") : await import("node:test");
 
 test("CI는 실제 Core 성공 뒤 영수증을 만들고 두 도메인은 전체 검사 fallback과 엄격한 집계를 유지한다", () => {
-  const workflow = (name) => readFileSync(new URL("../.github/workflows/" + name + ".yml", import.meta.url), "utf8");
+  const workflow = (name) => suiteSource(name);
   const ci = workflow("ci");
   const coverageStart = ci.indexOf("\n  typecheck-coverage:");
   const start = ci.indexOf("\n  typecheck:"), end = ci.indexOf("\n  static:", start);
@@ -60,7 +61,7 @@ test("CI는 실제 Core 성공 뒤 영수증을 만들고 두 도메인은 전�
 
 
 test("finishing 두 job은 Core 예산의 타입 성공을 요구하고 browser build는 검사·CSP hook을 보존한다", () => {
-  const source = readFileSync(new URL("../.github/workflows/studio-finishing-quality.yml", import.meta.url), "utf8");
+  const source = suiteSource("studio-finishing-quality");
   const ci = readFileSync(new URL("../.github/workflows/ci.yml", import.meta.url), "utf8");
   const job = (name) => source.split("\n  " + name + ":\n")[1]?.split(/\n {2}[a-z][a-z0-9-]*:\n/u)[0] ?? "";
   const command = "node scripts/ci-shared-typecheck.mjs reuse-or-run";
@@ -102,7 +103,7 @@ test("공유 영수증이 없으면 세 작업 모두 Core와 같은 실측 힙�
   const settings = (step) => Object.fromEntries(
     [...step.matchAll(/^ {10}(TOONSTUDIO_TYPECHECK_[A-Z_]+): '(\d+)'$/gmu)].map(([, key, value]) => [key, value]),
   );
-  const steps = (name) => readFileSync(new URL("../.github/workflows/" + name + ".yml", import.meta.url), "utf8")
+  const steps = (name) => suiteSource(name)
     .split(/(?=^ {6}- )/mu);
   const core = steps("ci").find((step) => step.includes("id: application-typecheck\n"));
   const webShardStep = steps("ci").find((step) => step.includes("name: Run web typecheck shard\n"));

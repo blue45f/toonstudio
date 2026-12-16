@@ -1,72 +1,137 @@
-name: Studio AI comic director complete
+name: studio-ai-comic-director-complete
 
 on:
   pull_request:
     types: [opened, reopened, synchronize, ready_for_review]
-    branches: [main]
-    paths:
-      - "apps/web/src/domains/creator/ai/studio-ai-comic-composer-*.ts"
-      - "apps/web/src/domains/creator/ai/studio-ai-comic-director*.ts"
-      - "apps/web/src/domains/creator/ai/StudioAiComicDirectorPanel*.tsx"
-      - "apps/web/src/domains/creator/ai/StudioAiProductionLaunchpad*.tsx"
-      - "apps/web/src/domains/creator/ai/studio-scenario-candidate-workflow*.ts"
-      - "apps/web/src/domains/creator/ai/studio-scenario-image-generation*.ts"
-      - "apps/web/src/domains/creator/ai/StudioAiEpisodeProduction*.tsx"
-      - "apps/web/src/domains/creator/ai/StudioAiToolPopoverBody*.ts*"
-      - "apps/web/src/domains/creator/ai/StudioAiSuperSuite*.tsx"
-      - "apps/web/src/domains/creator/StudioScenarioCandidateDesk*.tsx"
-      - "apps/web/src/domains/creator/studio-cuttoon-editor/StudioScenarioCandidateDesk.test.tsx"
-      - "apps/web/src/domains/creator/workspace/StudioScenarioAutoLayoutPanel*.tsx"
-      - "apps/web/src/domains/creator/StudioThreeDPreviewPanelStack.tsx"
-      - "apps/web/src/domains/creator/StudioLazyPanelStack.tsx"
-      - "apps/web/src/domains/creator/StudioCuttoonEditorHost.tsx"
-      - "apps/web/src/domains/creator/workspace/scenario-layout.ts"
-      - "apps/web/src/domains/creator/studio-router/routes/StudioAiComicDirectorRoute*.tsx"
-      - "apps/web/src/domains/creator/studio-router/studio-ai-comic-director-route*.ts"
-      - "apps/web/src/domains/creator/studio-router/studio-route-manifest*.ts"
-      - "apps/api/src/modules/studio-ai/studio-ai-comic-director*.ts"
-      - "apps/api/src/modules/studio-ai/studio-ai.module.ts"
-      - "apps/api/src/platform/database/schema/studio-ai-comic-director.schema.ts"
-      - "apps/api/src/platform/database/schema/index.ts"
-      - ".github/workflows/studio-ai-comic-director-complete.yml"
+    paths: ["apps/web/src/domains/creator/ai/**","apps/web/src/domains/creator/StudioScenarioCandidateDesk*.tsx","apps/web/src/domains/creator/studio-cuttoon-editor/**","apps/web/src/domains/creator/workspace/**","apps/web/src/domains/creator/StudioThreeDPreviewPanelStack.tsx","apps/web/src/domains/creator/StudioLazyPanelStack.tsx","apps/web/src/domains/creator/StudioCuttoonEditorHost.tsx","apps/web/src/domains/creator/studio-router/**","apps/api/src/modules/studio-ai/studio-ai-comic-director*.ts","apps/api/src/modules/studio-ai/studio-ai.module.ts","apps/api/src/platform/database/schema/studio-ai-comic-director.schema.ts","apps/api/src/platform/database/schema/index.ts",".github/workflows/studio-ai-comic-director-complete.yml",".github/ci/studio-ai-comic-director-complete.suites.json",".github/ci/select.mjs",".github/actions/setup-toonstudio/action.yml","apps/web/src/domains/creator/brush/**","apps/web/src/domains/creator/filter/**","apps/web/src/domains/creator/studio-tool-search*","apps/web/src/domains/creator/planning/**","apps/web/src/domains/creator/export/**","apps/web/src/domains/creator/studio-main-menu-items-filter*","apps/web/src/domains/creator/color/**","apps/web/src/domains/creator/StudioColor*","apps/web/src/domains/creator/StudioLeftToolRail*","apps/web/src/domains/creator/StudioToolbarConfigurator*","apps/web/src/domains/creator/studio-toolbar*","apps/web/tools/browser-harnesses/drawing-ux*","scripts/verify-studio-drawing-ux.mjs","scripts/lib/studio-drawing-*","scripts/lib/studio-restricted-drawing-context.mjs","apps/web/src/domains/creator/live/**","scripts/verify-studio-discovery-ux.mts","apps/web/src/domains/creator/music/**","packages/contracts/src/studio-music*","apps/api/src/modules/studio-music/**","apps/web/src/domains/creator/StudioWorkflowAccess*","apps/web/src/domains/creator/StudioToolBelt*","apps/web/src/domains/creator/inspector/**","apps/web/src/domains/creator/**","apps/web/src/domains/creator/scene-3d/**","packages/studio-command-registry/src/**","apps/web/src/domains/creator/editor-client/**","apps/web/src/domains/creator/assistant/**","apps/web/src/domains/creator/StudioReferencePanel*","apps/web/src/domains/creator/studio-workbench-*","apps/web/src/domains/creator/studio-panel-ui*","apps/web/src/domains/creator/lettering/**","pnpm-lock.yaml","apps/web/src/domains/creator/promo/**","apps/web/src/app/routes/groups/creator.routes.tsx","e2e/studio-promo*.spec.ts","config/playwright/playwright.promo.config.ts","tools/serve-studio-promo-e2e.mjs","tools/studio-promo-e2e-server-config.mjs","scripts/studio-promo-e2e-server-config.test.mjs","apps/web/tools/browser-harnesses/promo-e2e.html","tools/verify-studio-promo-recording.mjs","tools/verify-studio-promo-preview.mjs","tools/verify-studio-promo-output.py","tools/verify-studio-promo-director-output.py","scripts/run-studio-exhaustive-regressions.mjs","scripts/run-studio-exhaustive-regressions.test.mjs","scripts/run-studio-exhaustive-followup.mjs","scripts/run-studio-exhaustive-followup.test.mjs","scripts/studio-stabilization-followup-cases.mjs","scripts/studio-stabilization-followup-cases.test.mjs","scripts/studio-exhaustive-evidence.test.mjs","config/playwright/playwright.studio-production-followup.config.ts","config/playwright/playwright.studio-qa-helpers.config.ts","e2e/studio-bg3d-qa-interactions.spec.mts","e2e/studio-qa-ux-followup.spec.mts","e2e/helpers/studio-react-fixture.mts","e2e/helpers/studio-bg3d-production-workflow.ts","e2e/helpers/studio-bg3d-rotation-ring.ts","e2e/studio-3d-visual-verification.spec.ts","e2e/studio-bg3d-production-rotation.runtime.ts","e2e/studio-bg3d-compositor-sampler.ts","config/playwright/playwright.bg3d-runtime.config.ts","e2e/studio-qa-interactions.spec.mts","e2e/studio-qa-shell-interactions.spec.mts","e2e/studio-drawing-chrome-layout.spec.mts","apps/web/src/domains/creator/canvas/**","apps/web/src/domains/creator/bg3d/**","apps/web/src/domains/creator/studio-workspace-route.*","apps/web/src/app/routes/groups/creator-poser-document-lifecycle.test.tsx","apps/web/src/shared/components/AccessibleTooltipLayer.*","apps/web/src/shared/components/accessible-tooltip-placement.*","apps/web/src/domains/creator/studio-shell/**","apps/web/src/app/styles/sitewide-visual-ux.css","apps/web/src/app/styles/mobile-first-shell.css","apps/web/src/shared/styles/studio-route.css","scripts/lib/studio-shell-interactions.ts","scripts/lib/studio-shell-readiness.test.ts","scripts/lib/studio-preview-navigation-settlement.*","scripts/lib/studio-companion-request-timeline.*","scripts/lib/studio-autosave-opfs-diagnostics.ts","scripts/lib/studio-artist-transparent-wash-evidence.ts","scripts/lib/studio-brush-latency-eraser-fixture.*","scripts/lib/studio-brush-first-contact-diagnostics.*","scripts/lib/studio-bg3d-rotation-ring.*","scripts/fixtures/studio-bg3d-y-ring-698x743.json","scripts/lib/studio-primary-color-interactions.ts","scripts/lib/studio-brush-catalog-interactions.ts","scripts/lib/studio-tool-interactions.ts","scripts/lib/studio-bg3d-ui-interactions.ts","scripts/lib/studio-offline-preview-fixture.*","scripts/lib/studio-inapp-*.mts","scripts/lib/studio-inapp-*.ts","scripts/lib/studio-rail-tool-catalog-pin.*","scripts/lib/studio-brush-media-geometry-diagnostics.*","scripts/lib/studio-engine-presentation-browser-diagnostics.ts","scripts/lib/repo-paths.mjs","scripts/qa/verify-studio-cross-browser-matrix.mjs","scripts/verify-studio-launch.mts","scripts/verify-studio-autosave-opfs-session.mts","scripts/verify-studio-living-ink-integration.mts","scripts/verify-studio-bg3d-inapp-editor.mts","scripts/verify-studio-bg3d-physics.mts","scripts/verify-studio-hybrid-dcc-integration.mts","scripts/verify-studio-3d-console.mts","scripts/verify-studio-lifecycle.mts","scripts/verify-studio-companion.mts","scripts/verify-studio-inspector-walkthrough.mts","scripts/verify-studio-icons.mts","scripts/verify-studio-groups.mts","scripts/verify-studio-inapp-feature-sweep.mts","scripts/verify-studio-mobile-top.mts","scripts/verify-studio-canvas-chrome.mts","scripts/verify-studio-inapp-browser.mts","scripts/verify-studio-service-worker.mts","scripts/verify-studio-native-raster-tools.mts","scripts/verify-studio-canvas-surfaces.mts","scripts/verify-studio-ai-image-references.mts","scripts/verify-studio-brush-latency.mts","scripts/verify-studio-brush-media.mts","scripts/verify-studio-long-stroke.mts","scripts/verify-studio-gpu-committed-parity.mts","scripts/studio-gpu-committed-parity-browser.ts","scripts/verify-studio-engine-webgpu-filter-parity.mjs","scripts/studio-engine-webgpu-filter-parity-browser.ts","scripts/verify-studio-canvaskit-quality-worker.mjs","scripts/studio-canvaskit-quality-worker-browser.ts","scripts/verify-studio-dynamic-dual-tip-webgpu.mjs","scripts/studio-dynamic-dual-tip-webgpu-browser.ts","scripts/verify-studio-dynamic-dual-tip-webgpu-scripts.mjs","scripts/studio-dynamic-dual-tip-webgpu-browser-scripts.ts","scripts/verify-studio-engine-webgpu-textured-brush.mjs","scripts/studio-engine-webgpu-textured-brush-browser.ts","scripts/verify-studio-engine-webgpu-tile-provider.mjs","scripts/studio-engine-webgpu-tile-provider-browser.ts","scripts/verify-studio-engine-tile-storage-opfs.mjs","scripts/studio-engine-tile-storage-opfs-browser.ts","scripts/verify-studio-engine-webgpu-presentation.mjs","scripts/studio-engine-webgpu-presentation-browser.ts","scripts/verify-studio-living-ink-execution.mjs","scripts/studio-living-ink-execution-browser.ts","apps/web/src/domains/creator/studio-living-ink-*","apps/web/src/domains/creator/render/**","apps/web/vite.config.ts","apps/api/src/modules/studio-ai/motion-*.ts","apps/api/src/config/cors.ts","apps/web/src/domains/creator/generative/**","apps/web/tools/motion-production/**","config/vite/vite.motion-production.config.mts","scripts/verify-motion-production-browser.mjs","scripts/verify-motion-workflow-export.mjs","tests/integration/motion-production-contract.test.ts","apps/web/src/domains/learn/**","apps/web/src/domains/community/**","apps/web/src/domains/creator/comic/**","apps/web/src/domains/creator/project/**","apps/web/src/domains/auth/public/session/**","apps/web/src/shared/ai/**","apps/web/src/shared/components/**","apps/web/src/shared/lib/**","apps/web/src/platform/api*","apps/web/src/platform/api/**","apps/web/src/app/styles/**","apps/web/public/fonts/**","apps/web/vite*.ts","apps/web/config/**","packages/contracts/**","apps/web/src/shared/fx/**","packages/contracts/src/types.ts","config/react-compiler-runtime-interop.mjs","scripts/classroom-conversation-browser.mjs","scripts/character-image-edit-browser.mjs","scripts/community-attachments-browser.mjs","scripts/lib/community-board-browser.mjs","scripts/story-camera-browser.mjs","apps/web/src/platform/education-client.ts","scripts/story-image-export-contrast.mjs","pnpm-workspace.yaml"]
   push:
-    branches: ["main"]
-    paths:
-      - "apps/web/src/domains/creator/ai/studio-ai-comic-composer-*.ts"
-      - "apps/web/src/domains/creator/ai/studio-ai-comic-director*.ts"
-      - "apps/web/src/domains/creator/ai/StudioAiComicDirectorPanel*.tsx"
-      - "apps/web/src/domains/creator/ai/StudioAiProductionLaunchpad*.tsx"
-      - "apps/web/src/domains/creator/ai/studio-scenario-candidate-workflow*.ts"
-      - "apps/web/src/domains/creator/ai/studio-scenario-image-generation*.ts"
-      - "apps/web/src/domains/creator/ai/StudioAiEpisodeProduction*.tsx"
-      - "apps/web/src/domains/creator/ai/StudioAiToolPopoverBody*.ts*"
-      - "apps/web/src/domains/creator/ai/StudioAiSuperSuite*.tsx"
-      - "apps/web/src/domains/creator/StudioScenarioCandidateDesk*.tsx"
-      - "apps/web/src/domains/creator/studio-cuttoon-editor/StudioScenarioCandidateDesk.test.tsx"
-      - "apps/web/src/domains/creator/workspace/StudioScenarioAutoLayoutPanel*.tsx"
-      - "apps/web/src/domains/creator/StudioThreeDPreviewPanelStack.tsx"
-      - "apps/web/src/domains/creator/StudioLazyPanelStack.tsx"
-      - "apps/web/src/domains/creator/StudioCuttoonEditorHost.tsx"
-      - "apps/web/src/domains/creator/workspace/scenario-layout.ts"
-      - "apps/web/src/domains/creator/studio-router/routes/StudioAiComicDirectorRoute*.tsx"
-      - "apps/web/src/domains/creator/studio-router/studio-ai-comic-director-route*.ts"
-      - "apps/web/src/domains/creator/studio-router/studio-route-manifest*.ts"
-      - "apps/api/src/modules/studio-ai/studio-ai-comic-director*.ts"
-      - "apps/api/src/modules/studio-ai/studio-ai.module.ts"
-      - "apps/api/src/platform/database/schema/studio-ai-comic-director.schema.ts"
-      - "apps/api/src/platform/database/schema/index.ts"
-      - ".github/workflows/studio-ai-comic-director-complete.yml"
+    branches: [main]
+    paths: ["apps/web/src/domains/creator/ai/**","apps/web/src/domains/creator/StudioScenarioCandidateDesk*.tsx","apps/web/src/domains/creator/studio-cuttoon-editor/**","apps/web/src/domains/creator/workspace/**","apps/web/src/domains/creator/StudioThreeDPreviewPanelStack.tsx","apps/web/src/domains/creator/StudioLazyPanelStack.tsx","apps/web/src/domains/creator/StudioCuttoonEditorHost.tsx","apps/web/src/domains/creator/studio-router/**","apps/api/src/modules/studio-ai/studio-ai-comic-director*.ts","apps/api/src/modules/studio-ai/studio-ai.module.ts","apps/api/src/platform/database/schema/studio-ai-comic-director.schema.ts","apps/api/src/platform/database/schema/index.ts",".github/workflows/studio-ai-comic-director-complete.yml",".github/ci/studio-ai-comic-director-complete.suites.json",".github/ci/select.mjs",".github/actions/setup-toonstudio/action.yml","apps/web/src/domains/creator/promo/**","apps/web/src/app/routes/groups/creator.routes.tsx","e2e/studio-promo*.spec.ts","config/playwright/playwright.promo.config.ts","tools/serve-studio-promo-e2e.mjs","tools/studio-promo-e2e-server-config.mjs","scripts/studio-promo-e2e-server-config.test.mjs","apps/web/tools/browser-harnesses/promo-e2e.html","tools/verify-studio-promo-recording.mjs","tools/verify-studio-promo-preview.mjs","tools/verify-studio-promo-output.py","tools/verify-studio-promo-director-output.py"]
+  schedule:
+    - cron: "23 13 * * 1"
+    - cron: "29 15 * * 5"
+    - cron: "31 16 * * 5"
+    - cron: "37 20 * * 5"
+    - cron: "7 16 * * 0"
+    - cron: "41 21 * * 5"
+    - cron: "37 11 * * 2"
   workflow_dispatch:
+    inputs:
+      target:
+        description: Verification suite
+        type: choice
+        required: true
+        options:
+          - all
+          - studio-ai-comic-director-complete
+          - studio-discovery-ux
+          - studio-approachable-ux
+          - studio-local-document-regressions
+          - studio-interaction-integrity
+          - studio-menu-viewport
+          - studio-editor-client-runtime
+          - studio-discovery-contracts
+          - webtoon-assistant-regression
+          - studio-promo-video
+          - studio-exhaustive-regressions
+          - motion-production
+          - story-authoring
+      suite:
+        description: 기본 회귀 또는 기존 production 산출물의 제한 후속 검사
+        type: choice
+        default: regressions
+        options:
+          - regressions
+          - followup
+          - native-representatives
+          - residual
+          - pencil-only
+          - canvas-layout
+          - interaction-followup
+          - 3d-followup
+        required: false
+      source_mode:
+        description: 기존20분 또는 fresh40분(새 interaction/3d-followup은 항상 fresh40분)
+        type: choice
+        default: artifact
+        options:
+          - artifact
+          - fresh-source
+        required: false
+      producer_run_id:
+        description: 후속 검사에 사용할 main brush stability 성공 실행 ID
+        type: string
+        required: false
+      artifact_id:
+        description: 해당 실행의 studio-stability-dist 산출물 ID
+        type: string
+        required: false
+      source_sha:
+        description: 정확한 40자리 빌드 SHA(fresh-source는 선택한 브랜치 HEAD)
+        type: string
+        required: false
 
 permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  select:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      jobs: ${{ steps.plan.outputs.jobs }}
+      node: ${{ steps.plan.outputs.node }}
+      e2e: ${{ steps.plan.outputs.e2e }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+          sparse-checkout-cone-mode: false
+          sparse-checkout: /.github/ci/
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - id: plan
+        run: node .github/ci/select.mjs studio-ai-comic-director-complete
+
+  node-checks:
+    needs: select
+    if: needs.select.outputs.node != '[]'
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        include: ${{ fromJSON(needs.select.outputs.node) }}
+    uses: ./.github/workflows/_reusable-node-check.yml
+    with:
+      suite: ${{ matrix.suite }}
+      runner: ${{ matrix.runner }}
+      timeout: ${{ matrix.timeout }}
+
+  e2e-checks:
+    needs: select
+    if: needs.select.outputs.e2e != '[]'
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        include: ${{ fromJSON(needs.select.outputs.e2e) }}
+    uses: ./.github/workflows/_reusable-e2e.yml
+    with:
+      suite: ${{ matrix.suite }}
+      runner: ${{ matrix.runner }}
+      timeout: ${{ matrix.timeout }}
+
+  # suite: studio-ai-comic-director-complete
   complete:
+    needs: select
+    if: ${{ contains(fromJSON(needs.select.outputs.jobs), 'studio-ai-comic-director-complete') }}
     name: complete
     runs-on: ubuntu-24.04
     timeout-minutes: 25
@@ -79,12 +144,10 @@ jobs:
 
       # package.json의 packageManager를 단일 버전 소스로 사용한다.
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
-
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: 24
           cache: pnpm
-
       - name: Install dependencies
         run: pnpm install --frozen-lockfile --prefer-offline
 
@@ -110,7 +173,6 @@ jobs:
           apps/web/src/domains/creator/ai/StudioAiToolPopoverBody.production.test.ts
           apps/web/src/domains/creator/ai/StudioAiSuperSuitePopover.integration.test.tsx
           apps/api/src/modules/studio-ai/studio-ai-comic-director.contract.test.ts
-
       - name: Lint comic director production surfaces
         run: |
           pnpm exec eslint --max-warnings=0 \
@@ -138,13 +200,518 @@ jobs:
           NODE_OPTIONS: --max-old-space-size=12288
           TOONSTUDIO_TYPECHECK_MAX_SOURCE_BYTES: '3145728'
         run: pnpm run typecheck
-
       - name: Validate architecture (manual diagnostic)
         if: ${{ github.event_name == 'workflow_dispatch' }}
         run: pnpm run validate:architecture
-
       - name: Build production application without repeating typecheck (manual diagnostic)
         if: ${{ github.event_name == 'workflow_dispatch' }}
         env:
           NODE_OPTIONS: --max-old-space-size=6144
         run: pnpm run build:bundle
+
+  # suite: studio-discovery-ux
+  focused:
+    env:
+      ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+    needs: select
+    if: ${{ contains(fromJSON(needs.select.outputs.jobs), 'studio-discovery-ux') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: ./.github/actions/setup-toonstudio
+      - name: Focused creator lint
+        run: >-
+          pnpm exec eslint --max-warnings=0
+          apps/web/src/domains/creator/brush
+          apps/web/src/domains/creator/filter
+          apps/web/src/domains/creator/studio-tool-search*
+          apps/web/src/domains/creator/planning/studio-tool-search.test.ts
+          apps/web/src/domains/creator/brush/brush.ts
+          apps/web/src/domains/creator/workspace/creative-ux.ts
+          apps/web/src/domains/creator/export/studio-basic-brush-expansion.test.ts
+          apps/web/src/domains/creator/workspace/StudioUnifiedBrushPicker.test.tsx
+          apps/web/src/domains/creator/live/studio-local-database-worker-handoff.test.ts
+          apps/web/src/domains/creator/studio-main-menu-items-filter.ts
+          apps/web/src/domains/creator/studio-main-menu-items-filter.test.ts
+          scripts/verify-studio-discovery-ux.mts
+      - name: 회귀 검증용 고정 엔진 WASM 준비
+        run: node scripts/materialize-studio-wasm.mjs
+      - name: Brush, filter and discovery unit contracts
+        run: >-
+          pnpm exec vitest run
+          apps/web/src/domains/creator/brush
+          apps/web/src/domains/creator/filter
+          apps/web/src/domains/creator/color
+          apps/web/src/domains/creator/workspace/useStudioRecentColors.test.tsx
+          apps/web/src/domains/creator/live/studio-local-database-worker-handoff.test.ts
+          scripts/lib/studio-drawing-browser-context.test.ts
+          scripts/lib/studio-drawing-storage-capability.test.ts
+          scripts/lib/studio-drawing-isolated-origin.test.ts
+          apps/web/src/domains/creator/planning/studio-tool-search.test.ts
+          apps/web/src/domains/creator/export/studio-basic-brush-expansion.test.ts
+          apps/web/src/domains/creator/workspace/StudioUnifiedBrushPicker.test.tsx
+          apps/web/src/domains/creator/studio-main-menu-items-filter.test.ts
+      - name: Explain global gate ownership
+        run: echo 'Repository-wide typecheck remains owned once by required CI/core.'
+  build:
+    env:
+      ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+    needs: select
+    if: ${{ contains(fromJSON(needs.select.outputs.jobs), 'studio-discovery-ux') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: ./.github/actions/setup-toonstudio
+        env:
+          NODE_OPTIONS: --max-old-space-size=6144
+      - run: pnpm run build:bundle
+      - run: test -s dist/.vite/manifest.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: studio-discovery-dist
+          path: dist
+          include-hidden-files: true
+          retention-days: 1
+  browser:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+      STUDIO_DISCOVERY_QA_DIR: /tmp/studio-discovery-evidence
+      TOONSPECTRUM_BRUSH_VERIFY_DIR: /tmp/studio-discovery-evidence
+      TOONSPECTRUM_VERIFY_DIR: /tmp/studio-discovery-evidence
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: ./.github/actions/setup-toonstudio
+      - name: AWS Ubuntu 패키지 다운로드에 공식 HTTPS 미러 우선 사용
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo env \
+            GITHUB_ACTIONS="${GITHUB_ACTIONS:?}" \
+            RUNNER_ENVIRONMENT="${RUNNER_ENVIRONMENT:?}" \
+            RUNNER_OS="${RUNNER_OS:?}" \
+            RUNNER_ARCH="${RUNNER_ARCH:?}" \
+            ImageOS="${ImageOS:?}" \
+            "$(command -v node)" scripts/ci-ubuntu-apt-mirrors.mjs
+      - name: Cache drawing verification browsers
+        id: playwright-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-${{ runner.arch }}-drawing-three-engines-${{ hashFiles('pnpm-lock.yaml') }}
+      - name: Install drawing browsers
+        if: steps.playwright-cache.outputs.cache-hit != 'true'
+        run: pnpm exec playwright install chromium firefox webkit
+      - name: Install drawing browser dependencies
+        run: pnpm exec playwright install-deps chromium firefox webkit
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: studio-discovery-dist
+          path: dist
+      - run: test -s dist/.vite/manifest.json
+      - name: Responsive keyboard and production editor integration
+        run: pnpm exec tsx scripts/verify-studio-discovery-ux.mts
+      - name: Representative brush pixel and undo proof
+        env:
+          TOONSPECTRUM_BRUSH_VERIFY_STAGE: desktop
+          TOONSPECTRUM_BRUSH_SURVEY: '1'
+          TOONSPECTRUM_BRUSH_VERIFY_SETTLED_DUMP: '1'
+          TOONSPECTRUM_BRUSH_VERIFY_IDS: gpen,pencil--side-shade,watercolor,oil--filbert-ribbon,airbrush,standard-eraser,web-cross-hatch-pen,web-radial-burst
+        run: pnpm exec tsx scripts/verify-studio-brushes.mts
+      - name: Drawing tools and color transactions with real SQLite persistence
+        shell: bash
+        run: |
+          set -euo pipefail
+          pnpm exec vite --config apps/web/vite.config.ts --host 127.0.0.1 --port 5219 --strictPort > /tmp/studio-drawing-ux-vite.log 2>&1 &
+          fixture_pid=$!
+          trap 'kill "$fixture_pid" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 60); do
+            if curl --fail --silent http://127.0.0.1:5219/tools/browser-harnesses/drawing-ux.html > /dev/null; then break; fi
+            sleep 1
+          done
+          node scripts/verify-studio-drawing-ux.mjs http://127.0.0.1:5219 chromium,firefox,webkit
+      - name: Preserve drawing UX evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: studio-drawing-ux-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            artifacts/drawing-ux
+            /tmp/studio-drawing-ux-vite.log
+          retention-days: 7
+          if-no-files-found: warn
+      - name: Preserve screenshots and receipts on failure
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: studio-discovery-browser-${{ github.run_id }}-${{ github.run_attempt }}
+          path: /tmp/studio-discovery-evidence
+          retention-days: 7
+          if-no-files-found: warn
+      - name: Save playwright-cache after successful validation
+        if: steps.playwright-cache.outcome == 'success' && steps.playwright-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ steps.playwright-cache.outputs.cache-primary-key }}
+
+  # suite: studio-exhaustive-regressions
+  studio-exhaustive-regressions-focused:
+    needs: select
+    if: ${{ contains(fromJSON(needs.select.outputs.jobs), 'studio-exhaustive-regressions') && (github.event_name != 'workflow_dispatch' || inputs.suite == 'regressions' || inputs.suite == '') }}
+    name: Studio helper and GPU regressions
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+      CI: "1"
+    steps:
+      - name: Reserve the final minute for failure evidence
+        run: |
+          node <<'NODE'
+          const { appendFileSync } = require("node:fs");
+          const { join } = require("node:path");
+          appendFileSync(process.env.GITHUB_ENV,
+            `STUDIO_QA_DEADLINE_MS=${Date.now() + 14 * 60_000}\n`
+            + `TOONSPECTRUM_FOCUSED_VERIFY_DIR=${join(process.env.RUNNER_TEMP, "studio-exhaustive-regressions")}\n`);
+          NODE
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/apps/web/public/assets/
+            /apps/web/public/assets/3d/environments/hero-v1/material-restored/manifest.json
+            /apps/web/public/assets/3d/toonstudio-props/reviewed-v1/manifest.json
+            !/apps/web/public/vrm/
+            /apps/web/public/vrm/toonstudio-hero-v1/manifest.json
+            !/artifacts/
+            !/docs/
+            !/tests/benchmarks/results/
+            !/apps/web/public/brand/**/*.mp4
+      - name: Initialize every expected result before setup
+        run: node scripts/run-studio-exhaustive-regressions.mjs --init
+      - name: Verify runner, gate count and cost contracts without dependencies
+        run: |
+          node --test scripts/run-studio-exhaustive-regressions.test.mjs
+          node scripts/run-studio-exhaustive-regressions.mjs --check
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 24
+      - run: pnpm install --frozen-lockfile --prefer-offline
+      - name: Install only Chromium and its Linux dependencies
+        run: pnpm exec playwright install --with-deps chromium
+      - name: Run every original targeted gate and retain all exit statuses
+        run: node scripts/run-studio-exhaustive-regressions.mjs --run
+      - name: Publish structured results and failure diagnostics
+        if: always()
+        run: node scripts/run-studio-exhaustive-regressions.mjs --publish
+  followup:
+    needs: select
+    if: ${{ contains(fromJSON(needs.select.outputs.jobs), 'studio-exhaustive-regressions') && (github.event_name == 'workflow_dispatch' && (inputs.suite == 'followup' || inputs.suite == 'native-representatives' || inputs.suite == 'residual' || inputs.suite == 'pencil-only' || inputs.suite == 'canvas-layout' || inputs.suite == 'interaction-followup' || inputs.suite == '3d-followup')) }}
+    name: 선택한 production Studio 후속 검사
+    runs-on: ubuntu-24.04
+    timeout-minutes: ${{ (inputs.source_mode == 'fresh-source' || inputs.suite == 'interaction-followup' || inputs.suite == '3d-followup') && 40 || 20 }}
+    permissions:
+      contents: read
+      actions: read
+    env:
+      ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+      CI: "1"
+      STUDIO_FOLLOWUP_SUITE: ${{ inputs.suite }}
+      STUDIO_FOLLOWUP_SOURCE_MODE: ${{ (inputs.suite == 'interaction-followup' || inputs.suite == '3d-followup') && 'fresh-source' || inputs.source_mode || 'artifact' }}
+      STUDIO_FOLLOWUP_RUN_ID: ${{ inputs.producer_run_id }}
+      STUDIO_FOLLOWUP_ARTIFACT_ID: ${{ inputs.artifact_id }}
+      STUDIO_FOLLOWUP_SOURCE_SHA: ${{ inputs.source_sha }}
+    steps:
+      - name: 출처별 전체 작업 제한과 마지막 결과 출력 1분 확보
+        run: |
+          node <<'NODE'
+          const { appendFileSync } = require('node:fs');
+          const { join } = require('node:path');
+          const minutes = process.env.STUDIO_FOLLOWUP_SOURCE_MODE === 'fresh-source' ? 39 : 19;
+          appendFileSync(process.env.GITHUB_ENV,
+            `STUDIO_QA_DEADLINE_MS=${Date.now() + minutes * 60_000}\n`
+            + `TOONSPECTRUM_FOLLOWUP_VERIFY_DIR=${join(process.env.RUNNER_TEMP, 'studio-exhaustive-followup')}\n`);
+          NODE
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        timeout-minutes: 3
+        with:
+          persist-credentials: false
+          filter: blob:none
+          fetch-depth: 0
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/apps/web/public/assets/
+            /apps/web/public/assets/3d/environments/hero-v1/material-restored/manifest.json
+            /apps/web/public/assets/3d/toonstudio-props/reviewed-v1/manifest.json
+            !/apps/web/public/vrm/
+            /apps/web/public/vrm/toonstudio-hero-v1/manifest.json
+            !/artifacts/
+            !/docs/
+            !/tests/benchmarks/results/
+      - name: 모든 선택 검사 상태를 미실행으로 기록
+        run: node scripts/run-studio-exhaustive-followup.mjs --init
+      - name: 의존성 없는 실행·비용·산출물 계약 확인
+        run: |
+          node --test scripts/run-studio-exhaustive-regressions.test.mjs scripts/run-studio-exhaustive-followup.test.mjs scripts/studio-stabilization-followup-cases.test.mjs scripts/studio-exhaustive-evidence.test.mjs
+          node scripts/run-studio-exhaustive-followup.mjs --check
+      - name: 빌드 출처와 정확한 제품 소스 확인
+        id: provenance
+        timeout-minutes: 2
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/run-studio-exhaustive-followup.mjs --provenance
+      - name: 기존 production dist 한 개만 복원
+        if: env.STUDIO_FOLLOWUP_SOURCE_MODE != 'fresh-source'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        timeout-minutes: ${{ fromJSON(steps.provenance.outputs.download_minutes || '6') }}
+        with:
+          run-id: ${{ inputs.producer_run_id }}
+          artifact-ids: ${{ inputs.artifact_id }}
+          github-token: ${{ github.token }}
+          digest-mismatch: error
+          path: dist
+      - name: 실제 dist SHA·manifest·SW buildId 확인
+        if: env.STUDIO_FOLLOWUP_SOURCE_MODE != 'fresh-source'
+        run: node scripts/run-studio-exhaustive-followup.mjs --dist
+      - name: fresh 빌드의 미사용 SDK 정리와 최소 20 GiB 확인
+        if: env.STUDIO_FOLLOWUP_SOURCE_MODE == 'fresh-source'
+        env:
+          TOONSTUDIO_CI_RUNNER_ENVIRONMENT: ${{ runner.environment }}
+          TOONSTUDIO_CI_RUNNER_OS: ${{ runner.os }}
+        run: node scripts/run-studio-exhaustive-followup.mjs --prepare-disk
+      - name: production 빌드에 필요한 전체 assets·vrm 복원
+        if: env.STUDIO_FOLLOWUP_SOURCE_MODE == 'fresh-source'
+        run: node scripts/run-studio-exhaustive-followup.mjs --hydrate
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+        timeout-minutes: 1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        timeout-minutes: 1
+        with:
+          node-version: 24
+      - name: 전체 작업 제한 안에서 의존성 준비
+        run: node scripts/run-studio-exhaustive-followup.mjs --install
+      - name: 정확한 현재 SHA로 원래 production 빌드 한 번 실행
+        if: env.STUDIO_FOLLOWUP_SOURCE_MODE == 'fresh-source'
+        run: node scripts/run-studio-exhaustive-followup.mjs --build
+      - name: 새 빌드 SHA·manifest·SW와 추적 파일 동일성 확인
+        if: env.STUDIO_FOLLOWUP_SOURCE_MODE == 'fresh-source'
+        run: node scripts/run-studio-exhaustive-followup.mjs --dist
+      - name: 선택 검사에 필요한 브라우저만 준비
+        run: node scripts/run-studio-exhaustive-followup.mjs --browsers
+      - name: 원래 판정 기준으로 선택한 시나리오 실행
+        run: node scripts/run-studio-exhaustive-followup.mjs --run
+      - name: 실패·미실행과 원본 JSON을 제한된 로그에 보존
+        if: always()
+        run: |
+          if test -f scripts/run-studio-exhaustive-followup.mjs; then
+            node scripts/run-studio-exhaustive-followup.mjs --publish
+          else
+            node -e 'console.error("checkout 실패: 선택한 모든 후속 검사는 미실행입니다."); process.exitCode = 1'
+          fi
+
+  # suite: motion-production
+  motion-tests:
+    env:
+      ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+    needs: select
+    if: ${{ contains(fromJSON(needs.select.outputs.jobs), 'motion-production') }}
+    name: API·제작 흐름·컴포넌트 화면
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: 소스 확인
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: pnpm 준비
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
+      - name: Node.js 준비
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 24
+          cache: pnpm
+      - name: 잠금 파일 기준 의존성 설치
+        run: pnpm install --frozen-lockfile --prefer-offline
+      - name: 모션 API와 제작 흐름 회귀 검사
+        run: |
+          pnpm exec vitest run \
+            apps/api/src/modules/studio-ai/motion-*.test.ts \
+            apps/web/src/domains/creator/generative/motion-*.test.ts \
+            apps/web/src/domains/creator/generative/motion-*.test.tsx \
+            apps/web/src/domains/creator/generative/Motion*.test.tsx \
+            apps/web/src/domains/creator/generative/StudioGenerativePage.motion.test.tsx \
+            tests/integration/motion-production-contract.test.ts
+      - name: 영상 변환·프레임 검사용 FFmpeg 준비
+        run: |
+          if ! command -v ffmpeg || ! command -v ffprobe; then
+            sudo apt-get update -qq
+            sudo apt-get install -y ffmpeg
+          fi
+      - name: AWS Ubuntu 패키지 다운로드에 공식 HTTPS 미러 우선 사용
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo env \
+            GITHUB_ACTIONS="${GITHUB_ACTIONS:?}" \
+            RUNNER_ENVIRONMENT="${RUNNER_ENVIRONMENT:?}" \
+            RUNNER_OS="${RUNNER_OS:?}" \
+            RUNNER_ARCH="${RUNNER_ARCH:?}" \
+            ImageOS="${ImageOS:?}" \
+            "$(command -v node)" scripts/ci-ubuntu-apt-mirrors.mjs
+      - name: Restore Playwright browser cache
+        id: playwright-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-${{ runner.arch }}-playwright-${{ hashFiles('pnpm-lock.yaml') }}
+      - name: Chromium 준비
+        run: pnpm exec playwright install chromium --with-deps
+      - name: Save Playwright browser cache on main
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.playwright-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-${{ runner.arch }}-playwright-${{ hashFiles('pnpm-lock.yaml') }}
+      - name: 데스크톱·모바일 컴포넌트 화면 검증
+        run: node scripts/verify-motion-production-browser.mjs
+      - name: 컴포넌트 렌더링 증거 보관
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: motion-production-browser
+          path: artifacts/motion-production-browser/
+          retention-days: 7
+          if-no-files-found: warn
+
+  # suite: story-authoring
+  story-authoring:
+    env:
+      ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+    needs: select
+    if: ${{ contains(fromJSON(needs.select.outputs.jobs), 'story-authoring') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: 실행기 임시 브라우저 경로 준비
+        shell: bash
+        run: |
+          set -euo pipefail
+          printf 'PLAYWRIGHT_BROWSERS_PATH=%s/story-authoring-browsers\n' "${RUNNER_TEMP:?실행기 임시 경로가 없습니다.}" >> "${GITHUB_ENV:?GitHub 환경변수 파일이 없습니다.}"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/apps/web/public/**/*.glb
+            !/apps/web/public/**/*.vrm
+            !/apps/web/public/assets/3d/**/*.jpg
+            !/apps/web/public/assets/3d/**/*.png
+            !/apps/web/public/assets/3d/**/*.webp
+            !/apps/web/public/assets/3d/**/*.hdr
+            !/apps/web/public/assets/studio/**/*.jpg
+            !/apps/web/public/assets/studio/**/*.png
+            !/apps/web/public/assets/studio/**/*.webp
+            !/apps/web/public/assets/studio/**/*.hdr
+            !/artifacts/
+            !/docs/
+            !/tests/benchmarks/results/
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - name: 잠금파일 기준 웹 의존성 설치
+        run: pnpm --filter . install --frozen-lockfile --prefer-offline
+      - name: 고정된 Chromium headless shell 준비
+        run: pnpm exec playwright install --with-deps chromium --only-shell
+      - name: 설치한 headless shell 실행 경로 확인
+        id: browser-runtime
+        shell: bash
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';
+          import { constants } from 'node:fs';
+          import { access, appendFile, readdir } from 'node:fs/promises';
+          import { join } from 'node:path';
+          const browserRoot = process.env.PLAYWRIGHT_BROWSERS_PATH;
+          const environmentFile = process.env.GITHUB_ENV;
+          assert.ok(browserRoot && environmentFile, 'CI 브라우저 경로 환경이 없습니다.');
+          const candidates = (await readdir(browserRoot, { recursive: true }))
+            .filter((path) => /(?:^|\/)(?:chrome-headless-shell|headless_shell)$/u.test(path));
+          assert.equal(candidates.length, 1, '설치한 Chromium headless shell을 하나로 확인하지 못했습니다.');
+          const executable = join(browserRoot, candidates[0]);
+          await access(executable, constants.X_OK);
+          assert.ok(!/[\r\n]/u.test(executable), '브라우저 실행 경로가 유효하지 않습니다.');
+          await appendFile(environmentFile, `CHROME_EXECUTABLE_PATH=${executable}\n`);
+          NODE
+      # 각 harness의 기본값이 데스크톱·모바일 × light/dark/contrast 전체 6조건이다.
+      # 한 화면의 실패가 뒤 화면의 증거 수집을 막지 않으며, 실패한 step의 결과는 그대로 남긴다.
+      - name: 교실 대화 공유·검토·철회 6조건 검증
+        if: ${{ !cancelled() && steps.browser-runtime.outcome == 'success' }}
+        env:
+          CLASSROOM_CONVERSATION_BROWSER_OUTPUT: artifacts/classroom-conversation-browser
+        run: node scripts/classroom-conversation-browser.mjs
+      - name: 캐릭터 이미지 편집·취소·원본 보존 6조건 검증
+        if: ${{ !cancelled() && steps.browser-runtime.outcome == 'success' }}
+        env:
+          CHARACTER_IMAGE_EDIT_BROWSER_OUTPUT: artifacts/character-image-edit-browser
+        run: node scripts/character-image-edit-browser.mjs
+      - name: 그룹 첨부 재시도·다운로드·무음 미리보기 6조건 검증
+        if: ${{ !cancelled() && steps.browser-runtime.outcome == 'success' }}
+        env:
+          COMMUNITY_ATTACHMENTS_BROWSER_OUTPUT: artifacts/community-attachments-browser
+        run: node scripts/community-attachments-browser.mjs
+      - name: 콘티 카메라 적용·닫기 6조건 검증
+        if: ${{ !cancelled() && steps.browser-runtime.outcome == 'success' }}
+        env:
+          STORY_CAMERA_BROWSER_OUTPUT: artifacts/story-camera-browser
+        run: node scripts/story-camera-browser.mjs
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: always()
+        with:
+          name: story-camera-browser-${{ github.run_id }}-${{ github.run_attempt }}
+          path: artifacts/story-camera-browser
+          retention-days: 7
+          if-no-files-found: warn
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: always()
+        with:
+          name: classroom-conversation-browser-${{ github.run_id }}-${{ github.run_attempt }}
+          path: artifacts/classroom-conversation-browser
+          retention-days: 7
+          if-no-files-found: warn
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: always()
+        with:
+          name: character-image-edit-browser-${{ github.run_id }}-${{ github.run_attempt }}
+          path: artifacts/character-image-edit-browser
+          retention-days: 7
+          if-no-files-found: warn
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: always()
+        with:
+          name: community-attachments-browser-${{ github.run_id }}-${{ github.run_attempt }}
+          path: artifacts/community-attachments-browser
+          retention-days: 7
+          if-no-files-found: warn

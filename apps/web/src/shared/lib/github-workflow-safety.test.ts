@@ -4,6 +4,8 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { parse } from "yaml";
 
+import { suiteSources } from "../../../../../scripts/lib/ci-suite-source.mjs";
+
 type UnknownRecord = Record<string, unknown>;
 type ParsedWorkflow = { name: string; parsed: UnknownRecord };
 
@@ -47,8 +49,14 @@ const workflows: ParsedWorkflow[] = readdirSync(workflowDirectory)
     const source = readFileSync(join(workflowDirectory, name), "utf8");
     return { name, parsed: parseWorkflow(name, source) };
   });
+// 통합 이후 예전 개별 워크플로 이름은 `.github/ci/*.suites.json`의 스위트다. 이름별 정책 조회는 각 스위트의
+// 실제 이벤트 필터·권한·잡을 합성한 뷰(`scripts/lib/ci-suite-source.mjs`)를 읽고, 전역 검사는 실제 파일 전체를 읽는다.
+const suiteWorkflows: ParsedWorkflow[] = Object.entries(suiteSources()).map(([name, source]) => ({
+  name,
+  parsed: parseWorkflow(name, source),
+}));
 const workflowByName = new Map<string, ParsedWorkflow>(
-  workflows.map((workflow) => [workflow.name, workflow]),
+  [...workflows, ...suiteWorkflows].map((workflow) => [workflow.name, workflow]),
 );
 
 const retiredArtifacts = [
@@ -262,7 +270,7 @@ describe("GitHub workflow safety", () => {
   it("keeps feature workflows scoped to the Studio routes they verify", () => {
     const disallowedPaths = new Map<string, readonly string[]>([
       [
-        "character-shaper-discovery-quality.yml",
+        "character-sculpt-discovery-quality.yml",
         [
           "apps/web/src/domains/creator/studio-router/**",
           "apps/web/src/domains/creator/production-workflow/**",
@@ -298,7 +306,7 @@ describe("GitHub workflow safety", () => {
         ["pnpm run typecheck", "pnpm run validate:architecture", "pnpm run build"],
       ],
       [
-        "character-shaper-discovery-quality.yml",
+        "character-sculpt-discovery-quality.yml",
         ["pnpm exec tsc -p tsconfig.json"],
       ],
       [

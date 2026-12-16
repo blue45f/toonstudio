@@ -1,3 +1,4 @@
+import { suiteSource } from "./lib/ci-suite-source.mjs";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
@@ -55,7 +56,7 @@ test("every edge targets an existing node and the renderer cannot publish", () =
   assert(renderer.includes("routeHeaderPosters"));
   assert(renderer.includes("[0, 6, 12, 18]"));
 
-  const renderWorkflow = readFileSync(".github/workflows/creator-brand-film.yml", "utf8");
+  const renderWorkflow = suiteSource("creator-brand-film");
   assert(renderWorkflow.includes("contents: read"));
   assert(!/contents: write|git push|secrets\./.test(renderWorkflow));
   assert(renderWorkflow.includes('"$FILM_FORMAT"'));

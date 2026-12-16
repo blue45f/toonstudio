@@ -1,15 +1,42 @@
 {
   "compilerOptions": {
     "target": "ES2022",
-    "lib": ["ES2022", "DOM"],
+    "lib": [
+      "ES2022",
+      "DOM"
+    ],
     "module": "ESNext",
     "moduleResolution": "bundler",
     "strict": true,
-    "noEmit": true,
     "isolatedModules": true,
     "verbatimModuleSyntax": true,
     "skipLibCheck": true,
-    "types": ["node"]
+    "types": [
+      "node"
+    ],
+    "composite": true,
+    "incremental": true,
+    "declaration": true,
+    "emitDeclarationOnly": true,
+    "rootDir": "src",
+    "outDir": "../../node_modules/.cache/ts-project-refs/studio-engine-vello",
+    "tsBuildInfoFile": "../../node_modules/.cache/ts-project-refs/studio-engine-vello/tsconfig.tsbuildinfo"
   },
-  "include": ["src", "../studio-engine-skia/src/canvaskit-wasm-url.d.ts"]
+  "include": [
+    "src",
+    "../studio-engine-skia/src/canvaskit-wasm-url.d.ts"
+  ],
+  "exclude": [
+    "src/**/__tests__",
+    "src/**/*.test.*",
+    "src/**/*.spec.*"
+  ],
+  "references": [
+    {
+      "path": "../studio-project-model"
+    },
+    {
+      "path": "../studio-engine-registry"
+    }
+  ]
 }

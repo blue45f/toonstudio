@@ -1,3 +1,4 @@
+import { suiteSources } from "./lib/ci-suite-source.mjs";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -9,6 +10,7 @@ const directory = fileURLToPath(new URL("../.github/workflows/", import.meta.url
 const workflows = Object.fromEntries(readdirSync(directory)
   .filter((name) => /\.ya?ml$/u.test(name))
   .map((name) => [name, readFileSync(`${directory}/${name}`, "utf8")]));
+Object.assign(workflows, suiteSources());
 const nightly = ["main-full-qa-fast-diagnostics.yml", "main-full-qa-studio.yml"];
 const nightlyRegressions = [
   "apps/web/src/domains/creator/ai/StudioStrokeProposalReviewPanel.test.tsx",
@@ -33,8 +35,10 @@ function validateNightlyRegressions(text) {
   const job = block(text, "regression-tests", 2);
   assert.match(job, /^ {4}runs-on: ubuntu-24.04-arm$/mu);
   assert.match(job, /^ {4}timeout-minutes: 30$/mu);
-  assert.doesNotMatch(job, /^ {4}(?:strategy|if):|continue-on-error|\|\| true/mu);
-  assert.equal(job.match(/run: pnpm install --frozen-lockfile/gu)?.length, 1);
+  assert.ok(job.includes("if: ${{ contains(fromJSON(needs.select.outputs.jobs), 'main-full-qa-fast-diagnostics') }}"));
+  assert.equal(job.match(/^ {4}if:/gmu)?.length, 1);
+  assert.doesNotMatch(job, /^ {4}strategy:|continue-on-error|\|\| true/mu);
+  assert.equal(job.match(/^ {6}- run: pnpm install --frozen-lockfile\b/gmu)?.length, 1, "설치는 한 번만 수행한다");
   const steps = job.split(/(?=^ {6}- )/mu).filter((step) => step.includes("run: pnpm exec vitest run"));
   const targets = steps.map((step) => step.match(/^ {8}run: pnpm exec vitest run (\S+)$/mu)?.[1]);
   assert.deepEqual(targets, nightlyRegressions, "6개 회귀를 누락·중복·필터 없이 별도 실행해야 한다");
@@ -59,7 +63,7 @@ function validatePolicy(files) {
   const full = files["full-test-diagnostic.yml"];
   assert.match(full, /^ {2}pull_request:\n {4}branches: \[main\]/mu);
   assert.match(full, /^ {2}workflow_dispatch:/mu);
-  assert.match(full, /cancel-in-progress: true/u);
+  assert.match(full, /^ {2}cancel-in-progress: \$\{\{ github\.event_name == 'pull_request' \}\}$/mu);
   assert.equal(full.match(/run: node scripts\/run-full-test-ci\.mjs/gu)?.length, 1);
   for (const [name, text] of Object.entries(files)) {
     if (name === "full-test-diagnostic.yml") continue;
@@ -104,10 +108,10 @@ test("야간 회귀 누락·실패 후 생략·오류 무시를 거부한다", (
 
 test("정기 정리는 시간마다 수행하고 main push 중복 없이 수동 정리 경로를 유지한다", () => {
   const events = block(workflows["cleanup-merged-branches.yml"], "on", 0);
-  assert.equal(block(events, "schedule", 2).trim(), 'schedule:\n    - cron: "7 * * * *"');
+  assert.equal(block(events, "schedule", 2).trim(), 'schedule:\n    - cron: "7 0-16,20-23 * * *"');
   assert.doesNotMatch(events, /^ {2}push:/mu);
   assert.ok(block(events, "workflow_dispatch", 2));
-  const closed = workflows["cleanup-merged-pr-branches.yml"];
+  const closed = workflows["cleanup-merged-branches.yml"];
   assert.match(closed, /types: \[closed\]/u);
   assert.match(closed, /github\.event\.pull_request\.merged == true/u);
 });
@@ -115,13 +119,13 @@ test("정기 정리는 시간마다 수행하고 main push 중복 없이 수동 
 test("Scene3D·Health는 같은 PR만 취소하고 main·수동 요청은 별도 실행으로 보존한다", () => {
   for (const name of ["studio-scene3d-next.yml", "health-recovery-diagnostics.yml"]) {
     const concurrency = block(workflows[name], "concurrency", 0);
-    assert.ok(concurrency.includes("  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.run_id }}"));
+    assert.ok(concurrency.includes("  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.run_id }}"));
     assert.ok(concurrency.includes("  cancel-in-progress: ${{ github.event_name == 'pull_request' }}"));
     assert.ok(block(block(workflows[name], "on", 0), "workflow_dispatch", 2));
   }
   const health = workflows["health-recovery-diagnostics.yml"];
   assert.match(block(block(health, "on", 0), "push", 2), /branches: \[main\]/u);
-  assert.match(block(health, "production-inspect", 2), /^ {4}if: false$/mu);
+  assert.doesNotMatch(health, /production-inspect:|PRODUCTION_DATABASE_DIRECT_URL|neon\.tech/u);
 });
 
 test("환경 팩은 PR과 스케줄·수동 실행에서 같은 경로와 실제 Blender 검증을 유지한다", () => {
@@ -129,18 +133,19 @@ test("환경 팩은 PR과 스케줄·수동 실행에서 같은 경로와 실제
   const events = block(text, "on", 0);
   assert.doesNotMatch(events, /^ {2}push:/mu);
   const pull = block(events, "pull_request", 2);
-  const paths = (event) => [...event.matchAll(/^ {6}- "(.+)"$/gmu)].map((match) => match[1]);
+  const paths = (event) => [...event.matchAll(/^ {6}- '(.+)'$/gmu)].map((match) => match[1]);
   assert.deepEqual(paths(pull), [
-    ".github/workflows/studio-environment-pack-validation.yml",
+    ".github/workflows/character-merge-validation.yml",
     "scripts/blender/refine_studio_environments.py",
     "scripts/verify-studio-environment-pack.mjs",
     "scripts/verify-studio-environment-pack.test.mjs",
     "tests/blender/test_studio_environment_release.py",
     "apps/web/public/assets/3d/environments/refined-v6/**",
+    ".github/ci/character-merge-validation.suites.json", ".github/ci/select.mjs", ".github/actions/setup-toonstudio/action.yml",
   ]);
   assert.ok(block(events, "schedule", 2));
   assert.ok(block(events, "workflow_dispatch", 2));
-  const blender = block(text, "real-blender", 2);
+  const blender = block(text, "studio-environment-pack-validation-real-blender", 2);
   assert.match(blender, /^ {4}needs: pack-contracts$/mu);
   assert.ok(blender.includes('"$BLENDER_PATH" --background --python-exit-code 1'));
   assert.ok(blender.includes("--python scripts/blender/refine_studio_environments.py --"));

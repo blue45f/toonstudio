@@ -1,0 +1,62 @@
+name: Studio asset library regression
+description: Run studio-asset-library-regression checks after workspace setup
+runs:
+  using: composite
+  steps:
+    - name: Native vector safety contract
+      run: node scripts/verify-studio-vector-environments.mjs
+      shell: bash
+    - name: Asset workspace quality gate
+      run: pnpm run verify:studio-asset-workspace
+      shell: bash
+    - name: Asset library regression tests
+      run: |
+        pnpm exec vitest run \
+          apps/web/src/domains/creator/studio-cuttoon-editor/studio-asset-library-mutations.test.ts \
+          apps/web/src/domains/creator/workspace/unified-asset-library-projection.test.ts \
+          apps/web/src/domains/creator/studio-asset-library-management.test.ts \
+          apps/web/src/domains/creator/StudioAssetLibraryCollections.test.tsx \
+          apps/web/src/domains/creator/StudioLocalAssetManager.interaction.test.tsx \
+          apps/web/src/domains/creator/bg3d/studio-bg3d-editor-model-import-actions.delete.test.ts \
+          apps/web/src/domains/creator/studio-generated-2d-catalog.test.ts \
+          apps/web/src/domains/creator/studio-unified-asset-catalog.test.ts \
+          apps/web/src/domains/creator/studio-unified-asset-preview.test.ts \
+          apps/web/src/domains/creator/studio-unified-asset-intelligence.test.ts \
+          apps/web/src/domains/creator/studio-insert-hub-drag.test.ts \
+          apps/web/src/domains/creator/studio-insert-hub-drag.background.test.ts \
+          apps/web/src/domains/creator/StudioInsertHubDirectDragBoundary.test.tsx \
+          apps/web/src/domains/creator/StudioInsertHubDirectDragBoundary.explicit.test.tsx \
+          apps/web/src/domains/creator/assets/asset-library-sqlite-opfs-product-boundary.test.ts \
+          apps/web/src/domains/creator/studio-asset-library-sqlite-opfs-repository.test.ts \
+          apps/web/src/domains/creator/studio-asset-library.test.ts \
+          apps/web/src/domains/creator/StudioAssetMenuPanel.test.tsx \
+          apps/web/src/domains/creator/StudioUnifiedAssetSmartLibrary.test.tsx \
+          apps/web/src/domains/creator/StudioUnifiedAssetWorkspace.test.tsx \
+          apps/web/src/domains/creator/assets/StudioAssetToolPopoverWorkspace.boundary.test.ts \
+          apps/web/src/domains/creator/bg3d/StudioBg3dAssetLibraryPanel.test.tsx \
+          apps/web/src/domains/creator/StudioAssetToolPopoverWorkspace.test.tsx \
+          apps/web/src/domains/creator/project/template-system.test.ts \
+          apps/web/src/domains/creator/studio-template-catalog.test.ts \
+          apps/web/src/domains/creator/studio-shell/StudioTemplateVisualPreview.test.tsx \
+          apps/web/src/domains/creator/studio-shell/StudioTemplatesPage.test.tsx
+      shell: bash
+    - name: Changed library module lint
+      run: |
+        pnpm exec eslint --max-warnings=0 \
+          apps/web/src/domains/creator/StudioAssetLibraryCollections.tsx \
+          apps/web/src/domains/creator/StudioLocalAssetManager.tsx \
+          apps/web/src/domains/creator/StudioSceneAssetLibrary.tsx \
+          apps/web/src/domains/creator/StudioUnifiedAssetToolPopoverContent.tsx \
+          apps/web/src/domains/creator/StudioUnifiedAssetWorkspace.tsx \
+          apps/web/src/domains/creator/StudioUnifiedAssetPreviewSurface.tsx \
+          apps/web/src/domains/creator/workspace/StudioInsertHubDirectDragBoundary.tsx \
+          apps/web/src/domains/creator/assets/asset-library-management.ts \
+          apps/web/src/domains/creator/workspace/unified-asset-library-projection.ts \
+          apps/web/src/domains/creator/workspace/unified-asset-preview.ts \
+          apps/web/src/domains/creator/workspace/insert-hub-drag.ts \
+          apps/web/src/domains/creator/project/template-system.ts \
+          apps/web/src/domains/creator/project/template-catalog.ts \
+          apps/web/src/domains/creator/studio-shell/StudioTemplateVisualPreview.tsx \
+          apps/web/src/domains/creator/studio-shell/StudioTemplatesPage.tsx \
+          scripts/verify-studio-asset-workspace.mts
+      shell: bash

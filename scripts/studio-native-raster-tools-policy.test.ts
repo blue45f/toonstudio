@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 
 import { describe, expect, it } from "vitest";
 
+import { readVerifierSource } from "./lib/read-verifier-source";
 import {
   STUDIO_NATIVE_RASTER_REQUIRED_SCENARIOS,
   studioNativeRasterFixtureGeometryEquivalent,
@@ -582,10 +583,7 @@ describe("Studio native-raster browser gate policy", () => {
   });
 
   it("keeps the production verifier native-pointer-only and on the repository Playwright runtime", () => {
-    const source = readFileSync(
-      new URL("./verify-studio-native-raster-tools.mts", import.meta.url),
-      "utf8",
-    );
+    const source = readVerifierSource(new URL("./verify-studio-native-raster-tools.mts", import.meta.url));
     const durableAutosaveSource = readFileSync(
       new URL("./lib/studio-verify-durable-autosave.mts", import.meta.url),
       "utf8",
@@ -768,10 +766,7 @@ describe("Studio native-raster browser gate policy", () => {
   });
 
   it("fixes the operation fence before autosave JSON polling begins", () => {
-    const source = readFileSync(
-      new URL("./verify-studio-native-raster-tools.mts", import.meta.url),
-      "utf8",
-    );
+    const source = readVerifierSource(new URL("./verify-studio-native-raster-tools.mts", import.meta.url));
     const operationStart = source.indexOf("async function waitForRasterOperationSettled");
     const autosaveStart = source.indexOf(
       "async function waitForRasterDurableAutosaveAfterOperation",

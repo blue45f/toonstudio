@@ -1,0 +1,259 @@
+{
+  "character-merge-validation": {
+    "pull_request": {
+      "types": [
+        "opened",
+        "reopened",
+        "synchronize",
+        "ready_for_review"
+      ],
+      "branches": [
+        "main"
+      ],
+      "paths": [
+        "scripts/check-studio-bundle.mjs",
+        "scripts/lib/studio-crdt-bundle-boundary*",
+        "scripts/lib/repo-paths.mjs",
+        "scripts/integration-test-runner-ci-policy.test.mjs",
+        "apps/web/vite.config.ts",
+        "package.json",
+        "pnpm-lock.yaml",
+        ".github/workflows/character-merge-validation.yml",
+        "apps/web/src/domains/creator/vrm/**",
+        "apps/web/src/domains/creator/character-platform/sculpt-workspace/**",
+        "apps/web/src/domains/creator/studio-router/StudioRouteCollaborationGateway*",
+        "apps/web/src/domains/creator/studio-router/StudioRouteEntryContracts*",
+        "apps/web/src/domains/creator/studio-router/studio-route-manifest*",
+        "scripts/verify-character-contact-naturalness.mjs",
+        "e2e/studio-drawing-character-selection.spec.ts",
+        "e2e/helpers/studio-eight-cut-character-task.ts",
+        "apps/web/public/assets/3d/everyday_glasses.glb",
+        "scripts/verify-studio-vrm-cooperative-capture.mjs",
+        "apps/web/tools/browser-harnesses/vrm-cooperative-capture.ts",
+        "apps/web/src/domains/creator/canvas/StudioCanvasContextMenu*",
+        "apps/web/src/domains/creator/character-platform/ui/use-character-authoring-authority*",
+        "apps/web/src/domains/creator/character-platform/presets/legacy-character-*",
+        "apps/web/src/domains/creator/character-platform/ui/LegacyCharacter*",
+        ".github/ci/character-merge-validation.suites.json",
+        ".github/ci/select.mjs",
+        ".github/actions/setup-toonstudio/action.yml"
+      ]
+    },
+    "push": {
+      "branches": [
+        "main"
+      ],
+      "paths": [
+        "scripts/check-studio-bundle.mjs",
+        "scripts/lib/studio-crdt-bundle-boundary*",
+        "scripts/lib/repo-paths.mjs",
+        "scripts/integration-test-runner-ci-policy.test.mjs",
+        "apps/web/vite.config.ts",
+        "package.json",
+        "pnpm-lock.yaml",
+        ".github/workflows/character-merge-validation.yml",
+        "apps/web/src/domains/creator/vrm/**",
+        "apps/web/src/domains/creator/character-platform/sculpt-workspace/**",
+        "apps/web/src/domains/creator/studio-router/StudioRouteCollaborationGateway*",
+        "apps/web/src/domains/creator/studio-router/StudioRouteEntryContracts*",
+        "apps/web/src/domains/creator/studio-router/studio-route-manifest*",
+        "scripts/verify-character-contact-naturalness.mjs",
+        "e2e/studio-drawing-character-selection.spec.ts",
+        "e2e/helpers/studio-eight-cut-character-task.ts",
+        "apps/web/public/assets/3d/everyday_glasses.glb",
+        "scripts/verify-studio-vrm-cooperative-capture.mjs",
+        "apps/web/tools/browser-harnesses/vrm-cooperative-capture.ts",
+        "apps/web/src/domains/creator/canvas/StudioCanvasContextMenu*",
+        "apps/web/src/domains/creator/character-platform/ui/use-character-authoring-authority*",
+        "apps/web/src/domains/creator/character-platform/presets/legacy-character-*",
+        "apps/web/src/domains/creator/character-platform/ui/LegacyCharacter*",
+        ".github/ci/character-merge-validation.suites.json",
+        ".github/ci/select.mjs",
+        ".github/actions/setup-toonstudio/action.yml"
+      ]
+    },
+    "manual": true
+  },
+  "character-sculpt-discovery-quality": {
+    "pull_request": {
+      "types": [
+        "opened",
+        "reopened",
+        "synchronize",
+        "ready_for_review"
+      ],
+      "branches": [
+        "main"
+      ],
+      "paths": [
+        "apps/web/src/domains/creator/character-platform/sculpt-workspace/**",
+        "apps/web/src/domains/creator/studio-router/StudioRouteCollaborationGateway*",
+        "apps/web/src/domains/creator/studio-router/StudioRouteFallbacks*",
+        "apps/web/src/domains/creator/studio-router/studio-route-manifest*",
+        ".github/workflows/character-merge-validation.yml",
+        "pnpm-lock.yaml",
+        "vitest.config.ts",
+        "vitest.setup.ts",
+        ".github/ci/character-merge-validation.suites.json",
+        ".github/ci/select.mjs",
+        ".github/actions/setup-toonstudio/action.yml"
+      ]
+    },
+    "push": {
+      "branches": [
+        "main"
+      ],
+      "paths": [
+        "apps/web/src/domains/creator/character-platform/sculpt-workspace/**",
+        "apps/web/src/domains/creator/studio-router/StudioRouteCollaborationGateway*",
+        "apps/web/src/domains/creator/studio-router/StudioRouteFallbacks*",
+        "apps/web/src/domains/creator/studio-router/studio-route-manifest*",
+        ".github/workflows/character-merge-validation.yml",
+        "pnpm-lock.yaml",
+        "vitest.config.ts",
+        "vitest.setup.ts",
+        ".github/ci/character-merge-validation.suites.json",
+        ".github/ci/select.mjs",
+        ".github/actions/setup-toonstudio/action.yml"
+      ]
+    },
+    "manual": true
+  },
+  "character-contact-naturalness": {
+    "pull_request": {
+      "types": [
+        "opened",
+        "reopened",
+        "synchronize",
+        "ready_for_review"
+      ],
+      "branches": [
+        "main"
+      ],
+      "paths": [
+        ".github/workflows/character-merge-validation.yml",
+        "scripts/character-contact-naturalness-ci-policy.test.ts",
+        "scripts/studio-vrm-grip-compiler.vitest.config.mts",
+        "scripts/verify-character-contact-naturalness.mjs",
+        "scripts/verify-vrm-hand-visual-audit.mts",
+        "apps/web/tools/browser-harnesses/hand-compare.html",
+        "apps/web/tools/browser-harnesses/hand-compare-main.ts",
+        "apps/web/tools/browser-harnesses/props-compare.html",
+        "apps/web/tools/browser-harnesses/props-compare-main.ts",
+        "apps/web/tools/browser-harnesses/vrm-hand-review-camera.ts",
+        "apps/web/tools/browser-harnesses/vrm-prop-review-visibility.ts",
+        "apps/web/src/domains/creator/vrm/studio-vrm-contact-refinement.ts",
+        "apps/web/src/domains/creator/vrm/studio-vrm-grip-contact-targets.ts",
+        "apps/web/src/domains/creator/vrm/studio-vrm-grip-contact-targets.test.ts",
+        "apps/web/src/domains/creator/vrm/studio-vrm-hand-palm-orientation.test.ts",
+        "apps/web/src/domains/creator/vrm/studio-vrm-grip-body-surface.ts",
+        "apps/web/src/domains/creator/vrm/studio-vrm-grip-settlement.ts",
+        "apps/web/src/domains/creator/vrm/use-studio-vrm-grip-intent.ts",
+        "apps/web/src/domains/creator/vrm/useStudioVrmPoserState.ts",
+        "apps/web/src/domains/creator/vrm/studio-vrm-grip-settlement.test.ts",
+        "apps/web/src/domains/creator/vrm/studio-vrm-grip-intent-handoff.test.tsx",
+        "apps/web/src/domains/creator/vrm/studio-vrm-poser-grip-metrics.test.tsx",
+        "apps/web/src/domains/creator/vrm/studio-vrm-held-prop-contacts.ts",
+        "apps/web/src/domains/creator/vrm/studio-vrm-idle-grip-body-clearance.ts",
+        "apps/web/src/domains/creator/vrm/studio-vrm-mug-collision-shape.ts",
+        "apps/web/src/domains/creator/vrm/use-studio-vrm-idle-grip-clearance.ts",
+        "apps/web/src/domains/creator/vrm/studio-vrm-preset-torso.ts",
+        "apps/web/src/domains/creator/vrm/studio-vrm-book-thigh-clearance.test.ts",
+        "apps/web/src/domains/creator/vrm/studio-vrm-mug-cloth-clearance.test.ts",
+        "apps/web/src/domains/creator/vrm/studio-vrm-prop-rig.ts",
+        "apps/web/src/domains/creator/vrm/studio-vrm-poser-utils.ts",
+        "apps/web/src/domains/creator/vrm/studio-vrm-portrait-framing.ts",
+        "apps/web/src/domains/creator/vrm/StudioVrmGripContactRefine.tsx",
+        ".github/ci/character-merge-validation.suites.json",
+        ".github/ci/select.mjs",
+        ".github/actions/setup-toonstudio/action.yml"
+      ]
+    },
+    "push": {
+      "branches": [
+        "main"
+      ],
+      "paths": [
+        ".github/workflows/character-merge-validation.yml",
+        "scripts/character-contact-naturalness-ci-policy.test.ts",
+        "scripts/studio-vrm-grip-compiler.vitest.config.mts",
+        "scripts/verify-character-contact-naturalness.mjs",
+        "scripts/verify-vrm-hand-visual-audit.mts",
+        "apps/web/tools/browser-harnesses/hand-compare.html",
+        "apps/web/tools/browser-harnesses/hand-compare-main.ts",
+        "apps/web/tools/browser-harnesses/props-compare.html",
+        "apps/web/tools/browser-harnesses/props-compare-main.ts",
+        "apps/web/tools/browser-harnesses/vrm-hand-review-camera.ts",
+        "apps/web/tools/browser-harnesses/vrm-prop-review-visibility.ts",
+        "apps/web/src/domains/creator/vrm/studio-vrm-contact-refinement.ts",
+        "apps/web/src/domains/creator/vrm/studio-vrm-grip-contact-targets.ts",
+        "apps/web/src/domains/creator/vrm/studio-vrm-grip-contact-targets.test.ts",
+        "apps/web/src/domains/creator/vrm/studio-vrm-hand-palm-orientation.test.ts",
+        "apps/web/src/domains/creator/vrm/studio-vrm-grip-body-surface.ts",
+        "apps/web/src/domains/creator/vrm/studio-vrm-grip-settlement.ts",
+        "apps/web/src/domains/creator/vrm/use-studio-vrm-grip-intent.ts",
+        "apps/web/src/domains/creator/vrm/useStudioVrmPoserState.ts",
+        "apps/web/src/domains/creator/vrm/studio-vrm-grip-settlement.test.ts",
+        "apps/web/src/domains/creator/vrm/studio-vrm-grip-intent-handoff.test.tsx",
+        "apps/web/src/domains/creator/vrm/studio-vrm-poser-grip-metrics.test.tsx",
+        "apps/web/src/domains/creator/vrm/studio-vrm-held-prop-contacts.ts",
+        "apps/web/src/domains/creator/vrm/studio-vrm-idle-grip-body-clearance.ts",
+        "apps/web/src/domains/creator/vrm/studio-vrm-mug-collision-shape.ts",
+        "apps/web/src/domains/creator/vrm/use-studio-vrm-idle-grip-clearance.ts",
+        "apps/web/src/domains/creator/vrm/studio-vrm-preset-torso.ts",
+        "apps/web/src/domains/creator/vrm/studio-vrm-book-thigh-clearance.test.ts",
+        "apps/web/src/domains/creator/vrm/studio-vrm-mug-cloth-clearance.test.ts",
+        "apps/web/src/domains/creator/vrm/studio-vrm-prop-rig.ts",
+        "apps/web/src/domains/creator/vrm/studio-vrm-poser-utils.ts",
+        "apps/web/src/domains/creator/vrm/studio-vrm-portrait-framing.ts",
+        "apps/web/src/domains/creator/vrm/StudioVrmGripContactRefine.tsx",
+        ".github/ci/character-merge-validation.suites.json",
+        ".github/ci/select.mjs",
+        ".github/actions/setup-toonstudio/action.yml"
+      ]
+    },
+    "manual": true
+  },
+  "blender-character-pipeline": {
+    "pull_request": {
+      "paths": [
+        ".github/workflows/character-merge-validation.yml",
+        "config/blender/**",
+        "docs/studio/blender-character-pipeline.md",
+        "scripts/blender/**",
+        "scripts/import-blender-character-package.mts",
+        "scripts/setup-toonstudio-blender-pipeline.mts",
+        "scripts/verify-blender-character-pipeline.mjs",
+        "scripts/verify-blender-package-roundtrip.mts",
+        "apps/web/src/domains/creator/vrm/studio-vrm-blender-package-import*",
+        "apps/web/src/domains/creator/character-platform/sculpt-workspace/CharacterSculptBlenderPackage*",
+        "apps/web/src/domains/creator/vrm/studio-vrm-blender-character-package*",
+        "tests/blender/**",
+        "tools/blender/toonstudio_blender_kit/**",
+        ".github/ci/character-merge-validation.suites.json",
+        ".github/ci/select.mjs",
+        ".github/actions/setup-toonstudio/action.yml"
+      ]
+    },
+    "manual": true
+  },
+  "studio-environment-pack-validation": {
+    "pull_request": {
+      "paths": [
+        ".github/workflows/character-merge-validation.yml",
+        "scripts/blender/refine_studio_environments.py",
+        "scripts/verify-studio-environment-pack.mjs",
+        "scripts/verify-studio-environment-pack.test.mjs",
+        "tests/blender/test_studio_environment_release.py",
+        "apps/web/public/assets/3d/environments/refined-v6/**",
+        ".github/ci/character-merge-validation.suites.json",
+        ".github/ci/select.mjs",
+        ".github/actions/setup-toonstudio/action.yml"
+      ]
+    },
+    "cron": [
+      "37 14 * * 3"
+    ],
+    "manual": true
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "main-full-qa-fast-diagnostics": {
+    "cron": [
+      "37 20 * * *"
+    ],
+    "manual": true
+  },
+  "main-full-qa-studio": {
+    "cron": [
+      "17 22 * * *"
+    ],
+    "manual": true
+  }
+}

@@ -1,11 +1,9 @@
+import { suiteSource } from "./lib/ci-suite-source.mjs";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 const { test } = process.env.VITEST ? await import("vitest") : await import("node:test");
-const workflow = readFileSync(
-  new URL("../.github/workflows/architecture-boundaries.yml", import.meta.url),
-  "utf8",
-);
+const workflow = suiteSource("architecture-boundaries");
 const core = readFileSync(new URL("../.github/workflows/ci.yml", import.meta.url), "utf8");
 
 function concurrencyFor(source, eventName, runId, pullRequestNumber, ref = "refs/heads/main") {
@@ -58,7 +56,7 @@ test("아키텍처 검증 정책은 PR 취소 누락·main 취소·공유 대기
     (source) => source.replace("cancel-in-progress: ${{ github.event_name == 'pull_request' }}", "cancel-in-progress: true"),
     (source) => source.replace("github.event.pull_request.number || github.run_id", "github.event.pull_request.number || github.ref"),
     (source) => source.replace("github.event.pull_request.number || github.run_id", "github.sha"),
-    (source) => source.replace("architecture-boundaries-${{ github.event_name }}-", "architecture-boundaries-"),
+    (source) => source.replace("${{ github.workflow }}-${{ github.event_name }}-", "architecture-boundaries-"),
   ];
   for (const change of changes) {
     const modified = change(workflow);
@@ -68,7 +66,8 @@ test("아키텍처 검증 정책은 PR 취소 누락·main 취소·공유 대기
 });
 
 test("아키텍처 검증의 기존 트리거·읽기 권한·검증 명령은 유지한다", () => {
-  assert.match(workflow, /^name: Architecture boundaries$/mu);
+  assert.match(workflow, /^name: studio-collaboration-sync$/mu);
+  assert.match(workflow, /^ {2}boundaries:\n {4}needs: select\n {4}if: \$\{\{ contains\(fromJSON\(needs\.select\.outputs\.jobs\), 'architecture-boundaries'\) \}\}$/mu);
   assert.match(workflow, /^ {2}pull_request:\n {4}paths:/mu);
   assert.match(workflow, /^ {2}push:\n {4}branches: \[main\]/mu);
   assert.match(workflow, /^permissions:\n {2}contents: read\n/mu);
