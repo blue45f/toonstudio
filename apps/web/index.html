@@ -21,10 +21,11 @@
     <meta name="apple-mobile-web-app-title" content="툰스튜디오" />
     <meta name="application-name" content="툰스튜디오" />
     <link rel="manifest" href="/brand/jewel-atelier-v1/manifest.webmanifest" />
-    <!-- viewport-fit=cover 가 있어야 노치/홈인디케이터 기기에서 env(safe-area-inset-*) 가 0이 아닌 실제 값으로 해석된다 (스튜디오 바텀시트·툴바·웹캠 프리뷰가 잘리지 않도록). -->
+    <!-- viewport-fit=cover 가 있어야 노치/홈인디케이터 기기에서 env(safe-area-inset-*) 가 0이 아닌 실제 값으로 해석된다 (스튜디오 바텀시트·툴바·웹캠 프리뷰가 잘리지 않도록).
+         interactive-widget=resizes-content 는 키보드가 올라올 때 레이아웃 뷰포트를 함께 줄여, 하단 고정 바·시트가 키보드 뒤에 숨지 않고 그 위로 붙게 한다 (지원하지 않는 브라우저는 무시한다). -->
     <meta
       name="viewport"
-      content="width=device-width, initial-scale=1.0, viewport-fit=cover"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content"
     />
     <meta name="text-scale" content="scale" />
     <meta
