@@ -31,7 +31,7 @@ export const CHAPTER_JUMPS = [
   { start: productTourChapterById("draw").start, ko: "드로잉", en: "Drawing" },
   { start: productTourChapterById("three-d").start, ko: "3D 배경", en: "3D sets" },
   { start: productTourChapterById("assist").start, ko: "AI 보조", en: "AI assist" },
-  { start: productTourChapterById("production").start, ko: "협업·제작 관리", en: "Production" },
+  { start: productTourChapterById("production").start, ko: "협업·연재 관리", en: "Production" },
 ] as const;
 
 export const PROBLEMS = [
@@ -133,7 +133,7 @@ export const CAPABILITIES = [
     chapterStart: productTourChapterById("production").start,
     icon: UsersRound,
     stats: [{ ko: "권한에 따른 공유", en: "Share with appropriate permissions" }],
-    ko: { title: "실시간 협업·제작 관리", body: "원고의 코멘트·역할·승인 기록과 일정을 같은 작품 맥락에서 살펴봅니다. 실제 공동 작업은 연결 상태와 참여자 권한을 확인한 뒤 이용해요.", cta: "제작 관리 열기" },
+    ko: { title: "실시간 협업·연재 관리", body: "원고 코멘트와 역할, 승인 기록, 일정을 작품별로 살펴봐요. 실제 공동 작업은 연결 상태와 참여자 권한을 확인한 뒤 이용해요.", cta: "연재 관리 열기" },
     en: { title: "Real-time collaboration", body: "Review comments, roles, approvals and schedules in the context of the same work. Check connection status and participant permissions before collaborating.", cta: "Open production" },
   },
   {
