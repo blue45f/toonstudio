@@ -1,7 +1,6 @@
-import { readFileSync } from "node:fs";
-
 import { describe, expect, it } from "vitest";
 
+import { readStudioCuttoonEditorHostSource } from "../studio-cuttoon-editor/read-studio-cuttoon-editor-source";
 import { STUDIO_2D_ASSET_METADATA } from "./studio-2d-asset-quality";
 import { createStudio2dCanvasImage, studio2dSourceSize } from "./studio-2d-source-size";
 import { ALL_BG_SCENES, BG_SCENES } from "../studio-bg-scenes";
@@ -36,10 +35,14 @@ describe("2D original aspect ratio through canvas placement", () => {
     expect(studio2dSourceSize(source)).toEqual({ width: 720, height: 1080 });
   });
   it("connects source dimensions to the production addBgScene path without eager catalog imports", () => {
-    const host = readFileSync(new URL("../StudioCuttoonEditorHost.tsx", import.meta.url), "utf8");
-    const insertion = host.slice(host.indexOf("function addBgScene(bg:"), host.indexOf("function rejectElementSourceReplacement("));
+    const host = readStudioCuttoonEditorHostSource();
+    const start = host.indexOf("function addBgScene(bg:");
+    const end = host.indexOf("function rejectElementSourceReplacement(", start);
+    expect(start).toBeGreaterThanOrEqual(0);
+    expect(end).toBeGreaterThan(start);
+    const insertion = host.slice(start, end);
     expect(insertion).toContain("createStudio2dCanvasImage(bg, {");
     expect(insertion).not.toContain("sourceWidth: 720");
-    expect(host).not.toMatch(/import[^;]*from ["']\.\/studio-2d-asset-(?:quality|manifest)/u);
+    expect(host).not.toMatch(/import[^;]*from ["'](?:[^"']*\/)?studio-2d-asset-(?:quality|manifest)/u);
   });
 });

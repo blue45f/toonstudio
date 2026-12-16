@@ -16,56 +16,56 @@ import { lazyRetry } from "@/shared/lib/lazy-retry";
 import type { LegacyStudioEditorAdapterProps } from "./studio-legacy-editor-adapter";
 import { bi } from "./cuttoon-editor/host/bi";
 import { createEditorForwardSlots } from "./cuttoon-editor/host/editorForwardSlots";
-import { useEditorSlice01 } from "./cuttoon-editor/slices/editorSlice01";
-import { useEditorSlice02 } from "./cuttoon-editor/slices/editorSlice02";
-import { useEditorSlice03 } from "./cuttoon-editor/slices/editorSlice03";
-import { useEditorSlice04 } from "./cuttoon-editor/slices/editorSlice04";
-import { useEditorSlice05 } from "./cuttoon-editor/slices/editorSlice05";
-import { useEditorSlice06 } from "./cuttoon-editor/slices/editorSlice06";
-import { useEditorSlice07 } from "./cuttoon-editor/slices/editorSlice07";
-import { useEditorSlice08 } from "./cuttoon-editor/slices/editorSlice08";
-import { useEditorSlice09 } from "./cuttoon-editor/slices/editorSlice09";
-import { useEditorSlice10 } from "./cuttoon-editor/slices/editorSlice10";
-import { useEditorSlice11 } from "./cuttoon-editor/slices/editorSlice11";
-import { useEditorSlice12 } from "./cuttoon-editor/slices/editorSlice12";
-import { useEditorSlice13 } from "./cuttoon-editor/slices/editorSlice13";
-import { useEditorSlice14 } from "./cuttoon-editor/slices/editorSlice14";
-import { useEditorSlice15 } from "./cuttoon-editor/slices/editorSlice15";
-import { useEditorSlice16 } from "./cuttoon-editor/slices/editorSlice16";
-import { useEditorSlice17 } from "./cuttoon-editor/slices/editorSlice17";
-import { useEditorSlice18 } from "./cuttoon-editor/slices/editorSlice18";
-import { useEditorSlice19 } from "./cuttoon-editor/slices/editorSlice19";
-import { useEditorSlice20 } from "./cuttoon-editor/slices/editorSlice20";
-import { useEditorSlice21 } from "./cuttoon-editor/slices/editorSlice21";
-import { useEditorSlice22 } from "./cuttoon-editor/slices/editorSlice22";
-import { useEditorSlice23 } from "./cuttoon-editor/slices/editorSlice23";
-import { useEditorSlice24 } from "./cuttoon-editor/slices/editorSlice24";
-import { useEditorSlice25 } from "./cuttoon-editor/slices/editorSlice25";
-import { useEditorSlice26 } from "./cuttoon-editor/slices/editorSlice26";
-import { useEditorSlice27 } from "./cuttoon-editor/slices/editorSlice27";
-import { useEditorSlice28 } from "./cuttoon-editor/slices/editorSlice28";
-import { useEditorSlice29 } from "./cuttoon-editor/slices/editorSlice29";
-import { useEditorSlice30 } from "./cuttoon-editor/slices/editorSlice30";
-import { useEditorSlice31 } from "./cuttoon-editor/slices/editorSlice31";
-import { useEditorSlice32 } from "./cuttoon-editor/slices/editorSlice32";
-import { useEditorSlice33 } from "./cuttoon-editor/slices/editorSlice33";
-import { useEditorSlice34 } from "./cuttoon-editor/slices/editorSlice34";
-import { useEditorSlice35 } from "./cuttoon-editor/slices/editorSlice35";
-import { useEditorSlice36 } from "./cuttoon-editor/slices/editorSlice36";
-import { useEditorSlice37 } from "./cuttoon-editor/slices/editorSlice37";
-import { useEditorSlice38 } from "./cuttoon-editor/slices/editorSlice38";
-import { useEditorSlice39 } from "./cuttoon-editor/slices/editorSlice39";
-import { useEditorSlice40 } from "./cuttoon-editor/slices/editorSlice40";
-import { useEditorSlice41 } from "./cuttoon-editor/slices/editorSlice41";
-import { useEditorSlice42 } from "./cuttoon-editor/slices/editorSlice42";
-import { useEditorSlice43 } from "./cuttoon-editor/slices/editorSlice43";
-import { useEditorSlice44 } from "./cuttoon-editor/slices/editorSlice44";
-import { useEditorSlice45 } from "./cuttoon-editor/slices/editorSlice45";
-import { useEditorSlice46 } from "./cuttoon-editor/slices/editorSlice46";
-import { useEditorSlice47 } from "./cuttoon-editor/slices/editorSlice47";
-import { useEditorSlice48 } from "./cuttoon-editor/slices/editorSlice48";
-import { useEditorSlice49 } from "./cuttoon-editor/slices/editorSlice49";
-import { useEditorSlice50 } from "./cuttoon-editor/slices/editorSlice50";
+import { useEditorNavigationCrdtSlice } from "./cuttoon-editor/slices/useEditorNavigationCrdtSlice";
+import { useArtboardMacroSlice } from "./cuttoon-editor/slices/useArtboardMacroSlice";
+import { useWorkspacePanelsSlice } from "./cuttoon-editor/slices/useWorkspacePanelsSlice";
+import { useWorkspacePersistenceSlice } from "./cuttoon-editor/slices/useWorkspacePersistenceSlice";
+import { useFilterBrushStateSlice } from "./cuttoon-editor/slices/useFilterBrushStateSlice";
+import { useBrushSymmetrySlice } from "./cuttoon-editor/slices/useBrushSymmetrySlice";
+import { useBrushMenuAndSceneAdmissionSlice } from "./cuttoon-editor/slices/useBrushMenuAndSceneAdmissionSlice";
+import { useSceneRecoveryTimelineSlice } from "./cuttoon-editor/slices/useSceneRecoveryTimelineSlice";
+import { useQuickStartViewportSlice } from "./cuttoon-editor/slices/useQuickStartViewportSlice";
+import { useDocumentAutosaveSlice } from "./cuttoon-editor/slices/useDocumentAutosaveSlice";
+import { useDocumentDropSlice } from "./cuttoon-editor/slices/useDocumentDropSlice";
+import { useLiveInkOverlaySlice } from "./cuttoon-editor/slices/useLiveInkOverlaySlice";
+import { useGpuStrokeFallbackSlice } from "./cuttoon-editor/slices/useGpuStrokeFallbackSlice";
+import { useViewportGesturesSlice } from "./cuttoon-editor/slices/useViewportGesturesSlice";
+import { useInkSurfaceHandoffSlice } from "./cuttoon-editor/slices/useInkSurfaceHandoffSlice";
+import { useWebGpuRecoverySlice } from "./cuttoon-editor/slices/useWebGpuRecoverySlice";
+import { useLiveDraftFlushSlice } from "./cuttoon-editor/slices/useLiveDraftFlushSlice";
+import { useDeferredStrokeCommitSlice } from "./cuttoon-editor/slices/useDeferredStrokeCommitSlice";
+import { useFillSelectionStateSlice } from "./cuttoon-editor/slices/useFillSelectionStateSlice";
+import { useRasterRetouchGestureSlice } from "./cuttoon-editor/slices/useRasterRetouchGestureSlice";
+import { useCanvasToolsAndExportSlice } from "./cuttoon-editor/slices/useCanvasToolsAndExportSlice";
+import { useCompanionLayerSelectionSlice } from "./cuttoon-editor/slices/useCompanionLayerSelectionSlice";
+import { useCommentAndPixelTargetSlice } from "./cuttoon-editor/slices/useCommentAndPixelTargetSlice";
+import { useSourceHydrationSlice } from "./cuttoon-editor/slices/useSourceHydrationSlice";
+import { useAssetGenerationSlice } from "./cuttoon-editor/slices/useAssetGenerationSlice";
+import { usePageCommitAndSharingSlice } from "./cuttoon-editor/slices/usePageCommitAndSharingSlice";
+import { useElementMutationSlice } from "./cuttoon-editor/slices/useElementMutationSlice";
+import { useLayerAndSceneInsertionSlice } from "./cuttoon-editor/slices/useLayerAndSceneInsertionSlice";
+import { useAuthoringHistorySlice } from "./cuttoon-editor/slices/useAuthoringHistorySlice";
+import { useCanvasInsertionSlice } from "./cuttoon-editor/slices/useCanvasInsertionSlice";
+import { useImageAiAndDialogueSlice } from "./cuttoon-editor/slices/useImageAiAndDialogueSlice";
+import { usePixelSelectionSlice } from "./cuttoon-editor/slices/usePixelSelectionSlice";
+import { usePixelRetouchSlice } from "./cuttoon-editor/slices/usePixelRetouchSlice";
+import { useLayerMaskSlice } from "./cuttoon-editor/slices/useLayerMaskSlice";
+import { useDrawingSessionSlice } from "./cuttoon-editor/slices/useDrawingSessionSlice";
+import { useStageGestureSlice } from "./cuttoon-editor/slices/useStageGestureSlice";
+import { useStagePointerBindingSlice } from "./cuttoon-editor/slices/useStagePointerBindingSlice";
+import { useDocumentAndLayerToolsSlice } from "./cuttoon-editor/slices/useDocumentAndLayerToolsSlice";
+import { useRasterFilterDialogSlice } from "./cuttoon-editor/slices/useRasterFilterDialogSlice";
+import { useMainMenuSlice } from "./cuttoon-editor/slices/useMainMenuSlice";
+import { useQuickActionsAndExportSlice } from "./cuttoon-editor/slices/useQuickActionsAndExportSlice";
+import { useProjectRestoreSlice } from "./cuttoon-editor/slices/useProjectRestoreSlice";
+import { useRasterHandoffSlice } from "./cuttoon-editor/slices/useRasterHandoffSlice";
+import { useLayerCompSlice } from "./cuttoon-editor/slices/useLayerCompSlice";
+import { usePanelHandlersSlice } from "./cuttoon-editor/slices/usePanelHandlersSlice";
+import { useOptionsBarsSlice } from "./cuttoon-editor/slices/useOptionsBarsSlice";
+import { useLiveOverlayRenderersSlice } from "./cuttoon-editor/slices/useLiveOverlayRenderersSlice";
+import { useCanvasEditHandlesSlice } from "./cuttoon-editor/slices/useCanvasEditHandlesSlice";
+import { useCanvasViewportHandlersSlice } from "./cuttoon-editor/slices/useCanvasViewportHandlersSlice";
+import { useEditorSurfaceRenderSlice } from "./cuttoon-editor/slices/useEditorSurfaceRenderSlice";
 
 const StudioAiSuperSuiteModal = lazyRetry(studioAiSuperSuiteModalLoader.load, "StudioAiSuperSuiteModal");
 export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff }: LegacyStudioEditorAdapterProps) {
@@ -73,233 +73,233 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
   // Fresh per render: closures created during this render resolve forward slots to this render's
   // functions, matching the hoisted function-declaration semantics of the original single component.
   const forwardSlots = createEditorForwardSlots();
-  const editorSlice01 = useEditorSlice01({ props, forwardSlots });
-  const editorSlice02 = useEditorSlice02({ props, editorSlice01, forwardSlots });
-  const editorSlice03 = useEditorSlice03({ props, editorSlice01, editorSlice02, forwardSlots });
-  const editorSlice04 = useEditorSlice04({
-    props, editorSlice01, editorSlice02, editorSlice03, forwardSlots
+  const editorNavigationCrdtSlice = useEditorNavigationCrdtSlice({ props, forwardSlots });
+  const artboardMacroSlice = useArtboardMacroSlice({ props, editorNavigationCrdtSlice, forwardSlots });
+  const workspacePanelsSlice = useWorkspacePanelsSlice({ props, editorNavigationCrdtSlice, artboardMacroSlice, forwardSlots });
+  const workspacePersistenceSlice = useWorkspacePersistenceSlice({
+    props, editorNavigationCrdtSlice, artboardMacroSlice, workspacePanelsSlice, forwardSlots
   });
-  const editorSlice05 = useEditorSlice05({
-    editorSlice01, editorSlice02, editorSlice03, editorSlice04, forwardSlots
+  const filterBrushStateSlice = useFilterBrushStateSlice({
+    editorNavigationCrdtSlice, artboardMacroSlice, workspacePanelsSlice, workspacePersistenceSlice, forwardSlots
   });
-  const editorSlice06 = useEditorSlice06({ editorSlice01, editorSlice03, editorSlice05, forwardSlots });
-  const editorSlice07 = useEditorSlice07({
-    props, editorSlice01, editorSlice02, editorSlice03, editorSlice04, editorSlice05, editorSlice06,
+  const brushSymmetrySlice = useBrushSymmetrySlice({ editorNavigationCrdtSlice, workspacePanelsSlice, filterBrushStateSlice, forwardSlots });
+  const brushMenuAndSceneAdmissionSlice = useBrushMenuAndSceneAdmissionSlice({
+    props, editorNavigationCrdtSlice, artboardMacroSlice, workspacePanelsSlice, workspacePersistenceSlice, filterBrushStateSlice, brushSymmetrySlice,
     forwardSlots
   });
-  const editorSlice08 = useEditorSlice08({
-    props, editorSlice01, editorSlice02, editorSlice03, editorSlice04, editorSlice07, forwardSlots
+  const sceneRecoveryTimelineSlice = useSceneRecoveryTimelineSlice({
+    props, editorNavigationCrdtSlice, artboardMacroSlice, workspacePanelsSlice, workspacePersistenceSlice, brushMenuAndSceneAdmissionSlice, forwardSlots
   });
-  const editorSlice09 = useEditorSlice09({
-    props, editorSlice01, editorSlice02, editorSlice03, editorSlice04, editorSlice05, editorSlice07,
-    editorSlice08, forwardSlots
+  const quickStartViewportSlice = useQuickStartViewportSlice({
+    props, editorNavigationCrdtSlice, artboardMacroSlice, workspacePanelsSlice, workspacePersistenceSlice, filterBrushStateSlice, brushMenuAndSceneAdmissionSlice,
+    sceneRecoveryTimelineSlice, forwardSlots
   });
-  const editorSlice10 = useEditorSlice10({
-    props, editorSlice01, editorSlice02, editorSlice04, editorSlice09, forwardSlots
+  const documentAutosaveSlice = useDocumentAutosaveSlice({
+    props, editorNavigationCrdtSlice, artboardMacroSlice, workspacePersistenceSlice, quickStartViewportSlice, forwardSlots
   });
-  const editorSlice11 = useEditorSlice11({
-    props, editorSlice01, editorSlice02, editorSlice04, editorSlice05, editorSlice06, editorSlice07,
-    editorSlice09, editorSlice10, forwardSlots
+  const documentDropSlice = useDocumentDropSlice({
+    props, editorNavigationCrdtSlice, artboardMacroSlice, workspacePersistenceSlice, filterBrushStateSlice, brushSymmetrySlice, brushMenuAndSceneAdmissionSlice,
+    quickStartViewportSlice, documentAutosaveSlice, forwardSlots
   });
-  const editorSlice12 = useEditorSlice12({ editorSlice01, editorSlice05, forwardSlots });
-  const editorSlice13 = useEditorSlice13({
-    props, editorSlice01, editorSlice02, editorSlice05, editorSlice11, editorSlice12, forwardSlots
+  const liveInkOverlaySlice = useLiveInkOverlaySlice({ editorNavigationCrdtSlice, filterBrushStateSlice, forwardSlots });
+  const gpuStrokeFallbackSlice = useGpuStrokeFallbackSlice({
+    props, editorNavigationCrdtSlice, artboardMacroSlice, filterBrushStateSlice, documentDropSlice, liveInkOverlaySlice, forwardSlots
   });
-  const editorSlice14 = useEditorSlice14({
-    editorSlice01, editorSlice02, editorSlice04, editorSlice05, editorSlice08, editorSlice09, editorSlice13,
+  const viewportGesturesSlice = useViewportGesturesSlice({
+    editorNavigationCrdtSlice, artboardMacroSlice, workspacePersistenceSlice, filterBrushStateSlice, sceneRecoveryTimelineSlice, quickStartViewportSlice, gpuStrokeFallbackSlice,
     forwardSlots
   });
-  const editorSlice15 = useEditorSlice15({
-    editorSlice01, editorSlice02, editorSlice05, editorSlice06, editorSlice07, editorSlice12, editorSlice13,
-    editorSlice14, forwardSlots
+  const inkSurfaceHandoffSlice = useInkSurfaceHandoffSlice({
+    editorNavigationCrdtSlice, artboardMacroSlice, filterBrushStateSlice, brushSymmetrySlice, brushMenuAndSceneAdmissionSlice, liveInkOverlaySlice, gpuStrokeFallbackSlice,
+    viewportGesturesSlice, forwardSlots
   });
-  const editorSlice16 = useEditorSlice16({
-    editorSlice01, editorSlice04, editorSlice06, editorSlice13, editorSlice14, editorSlice15, forwardSlots
+  const webGpuRecoverySlice = useWebGpuRecoverySlice({
+    editorNavigationCrdtSlice, workspacePersistenceSlice, brushSymmetrySlice, gpuStrokeFallbackSlice, viewportGesturesSlice, inkSurfaceHandoffSlice, forwardSlots
   });
-  const editorSlice17 = useEditorSlice17({
-    editorSlice01, editorSlice12, editorSlice13, editorSlice14, editorSlice15, editorSlice16
+  const liveDraftFlushSlice = useLiveDraftFlushSlice({
+    editorNavigationCrdtSlice, liveInkOverlaySlice, gpuStrokeFallbackSlice, viewportGesturesSlice, inkSurfaceHandoffSlice, webGpuRecoverySlice
   });
-  const editorSlice18 = useEditorSlice18({
-    editorSlice01, editorSlice03, editorSlice04, editorSlice06, editorSlice13, editorSlice14, editorSlice15,
-    editorSlice16, editorSlice17, forwardSlots
+  const deferredStrokeCommitSlice = useDeferredStrokeCommitSlice({
+    editorNavigationCrdtSlice, workspacePanelsSlice, workspacePersistenceSlice, brushSymmetrySlice, gpuStrokeFallbackSlice, viewportGesturesSlice, inkSurfaceHandoffSlice,
+    webGpuRecoverySlice, liveDraftFlushSlice, forwardSlots
   });
-  const editorSlice19 = useEditorSlice19({
-    editorSlice01, editorSlice02, editorSlice04, editorSlice05, forwardSlots
+  const fillSelectionStateSlice = useFillSelectionStateSlice({
+    editorNavigationCrdtSlice, artboardMacroSlice, workspacePersistenceSlice, filterBrushStateSlice, forwardSlots
   });
-  const editorSlice20 = useEditorSlice20({ editorSlice01, editorSlice04, editorSlice05, editorSlice19 });
-  const editorSlice21 = useEditorSlice21({
-    editorSlice01, editorSlice02, editorSlice03, editorSlice04, editorSlice05, editorSlice08, editorSlice09,
-    editorSlice19, editorSlice20, forwardSlots
+  const rasterRetouchGestureSlice = useRasterRetouchGestureSlice({ editorNavigationCrdtSlice, workspacePersistenceSlice, filterBrushStateSlice, fillSelectionStateSlice });
+  const canvasToolsAndExportSlice = useCanvasToolsAndExportSlice({
+    editorNavigationCrdtSlice, artboardMacroSlice, workspacePanelsSlice, workspacePersistenceSlice, filterBrushStateSlice, sceneRecoveryTimelineSlice, quickStartViewportSlice,
+    fillSelectionStateSlice, rasterRetouchGestureSlice, forwardSlots
   });
-  const editorSlice22 = useEditorSlice22({
-    editorSlice01, editorSlice02, editorSlice03, editorSlice04, editorSlice05, editorSlice06, editorSlice08,
-    editorSlice09, editorSlice11, editorSlice13, editorSlice14, editorSlice15, editorSlice16, editorSlice18,
-    editorSlice21, forwardSlots
+  const companionLayerSelectionSlice = useCompanionLayerSelectionSlice({
+    editorNavigationCrdtSlice, artboardMacroSlice, workspacePanelsSlice, workspacePersistenceSlice, filterBrushStateSlice, brushSymmetrySlice, sceneRecoveryTimelineSlice,
+    quickStartViewportSlice, documentDropSlice, gpuStrokeFallbackSlice, viewportGesturesSlice, inkSurfaceHandoffSlice, webGpuRecoverySlice, deferredStrokeCommitSlice,
+    canvasToolsAndExportSlice, forwardSlots
   });
-  const editorSlice23 = useEditorSlice23({
-    editorSlice01, editorSlice02, editorSlice03, editorSlice04, editorSlice05, editorSlice08, editorSlice09,
-    editorSlice14, editorSlice19, editorSlice22, forwardSlots
+  const commentAndPixelTargetSlice = useCommentAndPixelTargetSlice({
+    editorNavigationCrdtSlice, artboardMacroSlice, workspacePanelsSlice, workspacePersistenceSlice, filterBrushStateSlice, sceneRecoveryTimelineSlice, quickStartViewportSlice,
+    viewportGesturesSlice, fillSelectionStateSlice, companionLayerSelectionSlice, forwardSlots
   });
-  const editorSlice24 = useEditorSlice24({
-    props, editorSlice01, editorSlice02, editorSlice03, editorSlice04, editorSlice05, editorSlice07,
-    editorSlice08, editorSlice09, editorSlice11, editorSlice19, editorSlice20, editorSlice21, editorSlice22,
-    editorSlice23, forwardSlots
+  const sourceHydrationSlice = useSourceHydrationSlice({
+    props, editorNavigationCrdtSlice, artboardMacroSlice, workspacePanelsSlice, workspacePersistenceSlice, filterBrushStateSlice, brushMenuAndSceneAdmissionSlice,
+    sceneRecoveryTimelineSlice, quickStartViewportSlice, documentDropSlice, fillSelectionStateSlice, rasterRetouchGestureSlice, canvasToolsAndExportSlice, companionLayerSelectionSlice,
+    commentAndPixelTargetSlice, forwardSlots
   });
-  const editorSlice25 = useEditorSlice25({
-    editorSlice01, editorSlice02, editorSlice03, editorSlice09, editorSlice11, editorSlice24, forwardSlots
+  const assetGenerationSlice = useAssetGenerationSlice({
+    editorNavigationCrdtSlice, artboardMacroSlice, workspacePanelsSlice, quickStartViewportSlice, documentDropSlice, sourceHydrationSlice, forwardSlots
   });
-  const editorSlice26 = useEditorSlice26({
-    props, editorSlice01, editorSlice02, editorSlice03, editorSlice04, editorSlice05, editorSlice07,
-    editorSlice08, editorSlice09, editorSlice11, editorSlice13, editorSlice14, editorSlice15, editorSlice16,
-    editorSlice18, editorSlice19, editorSlice21, editorSlice24, editorSlice25, forwardSlots
+  const pageCommitAndSharingSlice = usePageCommitAndSharingSlice({
+    props, editorNavigationCrdtSlice, artboardMacroSlice, workspacePanelsSlice, workspacePersistenceSlice, filterBrushStateSlice, brushMenuAndSceneAdmissionSlice,
+    sceneRecoveryTimelineSlice, quickStartViewportSlice, documentDropSlice, gpuStrokeFallbackSlice, viewportGesturesSlice, inkSurfaceHandoffSlice, webGpuRecoverySlice,
+    deferredStrokeCommitSlice, fillSelectionStateSlice, canvasToolsAndExportSlice, sourceHydrationSlice, assetGenerationSlice, forwardSlots
   });
-  const editorSlice27 = useEditorSlice27({
-    editorSlice01, editorSlice02, editorSlice04, editorSlice05, editorSlice07, editorSlice13, editorSlice14,
-    editorSlice15, editorSlice16, editorSlice18, editorSlice19, editorSlice20, editorSlice21, editorSlice22,
-    editorSlice26, forwardSlots
+  const elementMutationSlice = useElementMutationSlice({
+    editorNavigationCrdtSlice, artboardMacroSlice, workspacePersistenceSlice, filterBrushStateSlice, brushMenuAndSceneAdmissionSlice, gpuStrokeFallbackSlice, viewportGesturesSlice,
+    inkSurfaceHandoffSlice, webGpuRecoverySlice, deferredStrokeCommitSlice, fillSelectionStateSlice, rasterRetouchGestureSlice, canvasToolsAndExportSlice, companionLayerSelectionSlice,
+    pageCommitAndSharingSlice, forwardSlots
   });
-  const editorSlice28 = useEditorSlice28({
-    props, editorSlice01, editorSlice02, editorSlice03, editorSlice04, editorSlice05, editorSlice07,
-    editorSlice08, editorSlice09, editorSlice11, editorSlice18, editorSlice20, editorSlice21, editorSlice22,
-    editorSlice26, editorSlice27, forwardSlots
+  const layerAndSceneInsertionSlice = useLayerAndSceneInsertionSlice({
+    props, editorNavigationCrdtSlice, artboardMacroSlice, workspacePanelsSlice, workspacePersistenceSlice, filterBrushStateSlice, brushMenuAndSceneAdmissionSlice,
+    sceneRecoveryTimelineSlice, quickStartViewportSlice, documentDropSlice, deferredStrokeCommitSlice, rasterRetouchGestureSlice, canvasToolsAndExportSlice, companionLayerSelectionSlice,
+    pageCommitAndSharingSlice, elementMutationSlice, forwardSlots
   });
-  const editorSlice29 = useEditorSlice29({
-    editorSlice01, editorSlice02, editorSlice03, editorSlice04, editorSlice05, editorSlice08, editorSlice09,
-    editorSlice11, editorSlice12, editorSlice13, editorSlice14, editorSlice15, editorSlice16, editorSlice18,
-    editorSlice19, editorSlice21, editorSlice22, editorSlice24, editorSlice26, editorSlice27, editorSlice28,
+  const authoringHistorySlice = useAuthoringHistorySlice({
+    editorNavigationCrdtSlice, artboardMacroSlice, workspacePanelsSlice, workspacePersistenceSlice, filterBrushStateSlice, sceneRecoveryTimelineSlice, quickStartViewportSlice,
+    documentDropSlice, liveInkOverlaySlice, gpuStrokeFallbackSlice, viewportGesturesSlice, inkSurfaceHandoffSlice, webGpuRecoverySlice, deferredStrokeCommitSlice,
+    fillSelectionStateSlice, canvasToolsAndExportSlice, companionLayerSelectionSlice, sourceHydrationSlice, pageCommitAndSharingSlice, elementMutationSlice, layerAndSceneInsertionSlice,
     forwardSlots
   });
-  const editorSlice30 = useEditorSlice30({
-    editorSlice01, editorSlice02, editorSlice03, editorSlice04, editorSlice05, editorSlice06, editorSlice07,
-    editorSlice08, editorSlice09, editorSlice13, editorSlice14, editorSlice19, editorSlice20, editorSlice21,
-    editorSlice22, editorSlice23, editorSlice24, editorSlice26, editorSlice27, editorSlice28, editorSlice29,
+  const canvasInsertionSlice = useCanvasInsertionSlice({
+    editorNavigationCrdtSlice, artboardMacroSlice, workspacePanelsSlice, workspacePersistenceSlice, filterBrushStateSlice, brushSymmetrySlice, brushMenuAndSceneAdmissionSlice,
+    sceneRecoveryTimelineSlice, quickStartViewportSlice, gpuStrokeFallbackSlice, viewportGesturesSlice, fillSelectionStateSlice, rasterRetouchGestureSlice, canvasToolsAndExportSlice,
+    companionLayerSelectionSlice, commentAndPixelTargetSlice, sourceHydrationSlice, pageCommitAndSharingSlice, elementMutationSlice, layerAndSceneInsertionSlice, authoringHistorySlice,
     forwardSlots
   });
-  const editorSlice31 = useEditorSlice31({
-    editorSlice01, editorSlice02, editorSlice03, editorSlice04, editorSlice05, editorSlice07, editorSlice22,
-    editorSlice25, editorSlice26, editorSlice27, editorSlice28, editorSlice30, forwardSlots
+  const imageAiAndDialogueSlice = useImageAiAndDialogueSlice({
+    editorNavigationCrdtSlice, artboardMacroSlice, workspacePanelsSlice, workspacePersistenceSlice, filterBrushStateSlice, brushMenuAndSceneAdmissionSlice, companionLayerSelectionSlice,
+    assetGenerationSlice, pageCommitAndSharingSlice, elementMutationSlice, layerAndSceneInsertionSlice, canvasInsertionSlice, forwardSlots
   });
-  const editorSlice32 = useEditorSlice32({
-    editorSlice01, editorSlice02, editorSlice03, editorSlice04, editorSlice05, editorSlice07, editorSlice09,
-    editorSlice11, editorSlice19, editorSlice20, editorSlice21, editorSlice22, editorSlice25, editorSlice26,
-    editorSlice27, editorSlice28, editorSlice29, editorSlice30, forwardSlots
+  const pixelSelectionSlice = usePixelSelectionSlice({
+    editorNavigationCrdtSlice, artboardMacroSlice, workspacePanelsSlice, workspacePersistenceSlice, filterBrushStateSlice, brushMenuAndSceneAdmissionSlice, quickStartViewportSlice,
+    documentDropSlice, fillSelectionStateSlice, rasterRetouchGestureSlice, canvasToolsAndExportSlice, companionLayerSelectionSlice, assetGenerationSlice, pageCommitAndSharingSlice,
+    elementMutationSlice, layerAndSceneInsertionSlice, authoringHistorySlice, canvasInsertionSlice, forwardSlots
   });
-  const editorSlice33 = useEditorSlice33({
-    editorSlice01, editorSlice02, editorSlice04, editorSlice05, editorSlice11, editorSlice19, editorSlice20,
-    editorSlice21, editorSlice22, editorSlice23, editorSlice26, editorSlice27, forwardSlots
+  const pixelRetouchSlice = usePixelRetouchSlice({
+    editorNavigationCrdtSlice, artboardMacroSlice, workspacePersistenceSlice, filterBrushStateSlice, documentDropSlice, fillSelectionStateSlice, rasterRetouchGestureSlice,
+    canvasToolsAndExportSlice, companionLayerSelectionSlice, commentAndPixelTargetSlice, pageCommitAndSharingSlice, elementMutationSlice, forwardSlots
   });
-  const editorSlice34 = useEditorSlice34({
-    editorSlice01, editorSlice02, editorSlice03, editorSlice04, editorSlice05, editorSlice08, editorSlice19,
-    editorSlice21, editorSlice22, editorSlice23, editorSlice27, forwardSlots
+  const layerMaskSlice = useLayerMaskSlice({
+    editorNavigationCrdtSlice, artboardMacroSlice, workspacePanelsSlice, workspacePersistenceSlice, filterBrushStateSlice, sceneRecoveryTimelineSlice, fillSelectionStateSlice,
+    canvasToolsAndExportSlice, companionLayerSelectionSlice, commentAndPixelTargetSlice, elementMutationSlice, forwardSlots
   });
-  const editorSlice35 = useEditorSlice35({
-    editorSlice01, editorSlice02, editorSlice03, editorSlice04, editorSlice05, editorSlice06, editorSlice07,
-    editorSlice08, editorSlice12, editorSlice13, editorSlice14, editorSlice15, editorSlice16, editorSlice17,
-    editorSlice18, editorSlice19, editorSlice21, editorSlice22, editorSlice23, editorSlice24, editorSlice26,
-    editorSlice27, editorSlice29, editorSlice34, forwardSlots
+  const drawingSessionSlice = useDrawingSessionSlice({
+    editorNavigationCrdtSlice, artboardMacroSlice, workspacePanelsSlice, workspacePersistenceSlice, filterBrushStateSlice, brushSymmetrySlice, brushMenuAndSceneAdmissionSlice,
+    sceneRecoveryTimelineSlice, liveInkOverlaySlice, gpuStrokeFallbackSlice, viewportGesturesSlice, inkSurfaceHandoffSlice, webGpuRecoverySlice, liveDraftFlushSlice,
+    deferredStrokeCommitSlice, fillSelectionStateSlice, canvasToolsAndExportSlice, companionLayerSelectionSlice, commentAndPixelTargetSlice, sourceHydrationSlice, pageCommitAndSharingSlice,
+    elementMutationSlice, authoringHistorySlice, layerMaskSlice, forwardSlots
   });
-  const editorSlice36 = useEditorSlice36({
-    editorSlice01, editorSlice02, editorSlice04, editorSlice05, editorSlice06, editorSlice09, editorSlice11,
-    editorSlice12, editorSlice13, editorSlice14, editorSlice15, editorSlice16, editorSlice17, editorSlice18,
-    editorSlice19, editorSlice21, editorSlice22, editorSlice24, editorSlice26, editorSlice27, editorSlice28,
-    editorSlice35, forwardSlots
+  const stageGestureSlice = useStageGestureSlice({
+    editorNavigationCrdtSlice, artboardMacroSlice, workspacePersistenceSlice, filterBrushStateSlice, brushSymmetrySlice, quickStartViewportSlice, documentDropSlice,
+    liveInkOverlaySlice, gpuStrokeFallbackSlice, viewportGesturesSlice, inkSurfaceHandoffSlice, webGpuRecoverySlice, liveDraftFlushSlice, deferredStrokeCommitSlice,
+    fillSelectionStateSlice, canvasToolsAndExportSlice, companionLayerSelectionSlice, sourceHydrationSlice, pageCommitAndSharingSlice, elementMutationSlice, layerAndSceneInsertionSlice,
+    drawingSessionSlice, forwardSlots
   });
-  const editorSlice37 = useEditorSlice37({
-    editorSlice01, editorSlice02, editorSlice04, editorSlice05, editorSlice06, editorSlice07, editorSlice09,
-    editorSlice11, editorSlice12, editorSlice13, editorSlice14, editorSlice15, editorSlice16, editorSlice17,
-    editorSlice18, editorSlice19, editorSlice20, editorSlice21, editorSlice22, editorSlice23, editorSlice24,
-    editorSlice26, editorSlice27, editorSlice28, editorSlice29, editorSlice32, editorSlice33, editorSlice34,
-    editorSlice35, editorSlice36, forwardSlots
+  const stagePointerBindingSlice = useStagePointerBindingSlice({
+    editorNavigationCrdtSlice, artboardMacroSlice, workspacePersistenceSlice, filterBrushStateSlice, brushSymmetrySlice, brushMenuAndSceneAdmissionSlice, quickStartViewportSlice,
+    documentDropSlice, liveInkOverlaySlice, gpuStrokeFallbackSlice, viewportGesturesSlice, inkSurfaceHandoffSlice, webGpuRecoverySlice, liveDraftFlushSlice,
+    deferredStrokeCommitSlice, fillSelectionStateSlice, rasterRetouchGestureSlice, canvasToolsAndExportSlice, companionLayerSelectionSlice, commentAndPixelTargetSlice, sourceHydrationSlice,
+    pageCommitAndSharingSlice, elementMutationSlice, layerAndSceneInsertionSlice, authoringHistorySlice, pixelSelectionSlice, pixelRetouchSlice, layerMaskSlice,
+    drawingSessionSlice, stageGestureSlice, forwardSlots
   });
-  const editorSlice38 = useEditorSlice38({
-    props, editorSlice01, editorSlice02, editorSlice03, editorSlice04, editorSlice05, editorSlice07,
-    editorSlice08, editorSlice09, editorSlice11, editorSlice12, editorSlice15, editorSlice19, editorSlice20,
-    editorSlice21, editorSlice22, editorSlice23, editorSlice26, editorSlice27, editorSlice28, editorSlice29,
-    editorSlice30, editorSlice32, editorSlice37, forwardSlots
+  const documentAndLayerToolsSlice = useDocumentAndLayerToolsSlice({
+    props, editorNavigationCrdtSlice, artboardMacroSlice, workspacePanelsSlice, workspacePersistenceSlice, filterBrushStateSlice, brushMenuAndSceneAdmissionSlice,
+    sceneRecoveryTimelineSlice, quickStartViewportSlice, documentDropSlice, liveInkOverlaySlice, inkSurfaceHandoffSlice, fillSelectionStateSlice, rasterRetouchGestureSlice,
+    canvasToolsAndExportSlice, companionLayerSelectionSlice, commentAndPixelTargetSlice, pageCommitAndSharingSlice, elementMutationSlice, layerAndSceneInsertionSlice, authoringHistorySlice,
+    canvasInsertionSlice, pixelSelectionSlice, stagePointerBindingSlice, forwardSlots
   });
-  const editorSlice39 = useEditorSlice39({
-    editorSlice01, editorSlice02, editorSlice03, editorSlice04, editorSlice05, editorSlice06, editorSlice07,
-    editorSlice08, editorSlice09, editorSlice15, editorSlice19, editorSlice20, editorSlice21, editorSlice22,
-    editorSlice23, editorSlice27, editorSlice29, editorSlice30, editorSlice33, editorSlice34, editorSlice35,
-    editorSlice38, forwardSlots
+  const rasterFilterDialogSlice = useRasterFilterDialogSlice({
+    editorNavigationCrdtSlice, artboardMacroSlice, workspacePanelsSlice, workspacePersistenceSlice, filterBrushStateSlice, brushSymmetrySlice, brushMenuAndSceneAdmissionSlice,
+    sceneRecoveryTimelineSlice, quickStartViewportSlice, inkSurfaceHandoffSlice, fillSelectionStateSlice, rasterRetouchGestureSlice, canvasToolsAndExportSlice, companionLayerSelectionSlice,
+    commentAndPixelTargetSlice, elementMutationSlice, authoringHistorySlice, canvasInsertionSlice, pixelRetouchSlice, layerMaskSlice, drawingSessionSlice,
+    documentAndLayerToolsSlice, forwardSlots
   });
-  const editorSlice40 = useEditorSlice40({
-    editorSlice01, editorSlice02, editorSlice03, editorSlice04, editorSlice05, editorSlice07, editorSlice08,
-    editorSlice09, editorSlice14, editorSlice15, editorSlice19, editorSlice20, editorSlice21, editorSlice22,
-    editorSlice23, editorSlice24, editorSlice26, editorSlice27, editorSlice28, editorSlice29, editorSlice30,
-    editorSlice33, editorSlice34, editorSlice35, editorSlice38, editorSlice39, forwardSlots
+  const mainMenuSlice = useMainMenuSlice({
+    editorNavigationCrdtSlice, artboardMacroSlice, workspacePanelsSlice, workspacePersistenceSlice, filterBrushStateSlice, brushMenuAndSceneAdmissionSlice, sceneRecoveryTimelineSlice,
+    quickStartViewportSlice, viewportGesturesSlice, inkSurfaceHandoffSlice, fillSelectionStateSlice, rasterRetouchGestureSlice, canvasToolsAndExportSlice, companionLayerSelectionSlice,
+    commentAndPixelTargetSlice, sourceHydrationSlice, pageCommitAndSharingSlice, elementMutationSlice, layerAndSceneInsertionSlice, authoringHistorySlice, canvasInsertionSlice,
+    pixelRetouchSlice, layerMaskSlice, drawingSessionSlice, documentAndLayerToolsSlice, rasterFilterDialogSlice, forwardSlots
   });
-  const editorSlice41 = useEditorSlice41({
-    editorSlice01, editorSlice02, editorSlice03, editorSlice04, editorSlice05, editorSlice07, editorSlice08,
-    editorSlice09, editorSlice11, editorSlice16, editorSlice19, editorSlice21, editorSlice22, editorSlice23,
-    editorSlice30, editorSlice34, editorSlice37, editorSlice38, editorSlice39, editorSlice40, forwardSlots
+  const quickActionsAndExportSlice = useQuickActionsAndExportSlice({
+    editorNavigationCrdtSlice, artboardMacroSlice, workspacePanelsSlice, workspacePersistenceSlice, filterBrushStateSlice, brushMenuAndSceneAdmissionSlice, sceneRecoveryTimelineSlice,
+    quickStartViewportSlice, documentDropSlice, webGpuRecoverySlice, fillSelectionStateSlice, canvasToolsAndExportSlice, companionLayerSelectionSlice, commentAndPixelTargetSlice,
+    canvasInsertionSlice, layerMaskSlice, stagePointerBindingSlice, documentAndLayerToolsSlice, rasterFilterDialogSlice, mainMenuSlice, forwardSlots
   });
-  const editorSlice42 = useEditorSlice42({
-    props, editorSlice01, editorSlice02, editorSlice03, editorSlice04, editorSlice08, editorSlice09,
-    editorSlice10, editorSlice15, editorSlice16, editorSlice18, editorSlice21, editorSlice26, editorSlice29,
-    editorSlice34, editorSlice35, editorSlice41, forwardSlots
+  const projectRestoreSlice = useProjectRestoreSlice({
+    props, editorNavigationCrdtSlice, artboardMacroSlice, workspacePanelsSlice, workspacePersistenceSlice, sceneRecoveryTimelineSlice, quickStartViewportSlice,
+    documentAutosaveSlice, inkSurfaceHandoffSlice, webGpuRecoverySlice, deferredStrokeCommitSlice, canvasToolsAndExportSlice, pageCommitAndSharingSlice, authoringHistorySlice,
+    layerMaskSlice, drawingSessionSlice, quickActionsAndExportSlice, forwardSlots
   });
-  const editorSlice43 = useEditorSlice43({
-    editorSlice01, editorSlice02, editorSlice04, editorSlice05, editorSlice06, editorSlice07, editorSlice08,
-    editorSlice09, editorSlice13, editorSlice14, editorSlice16, editorSlice21, editorSlice23, editorSlice24
+  const rasterHandoffSlice = useRasterHandoffSlice({
+    editorNavigationCrdtSlice, artboardMacroSlice, workspacePersistenceSlice, filterBrushStateSlice, brushSymmetrySlice, brushMenuAndSceneAdmissionSlice, sceneRecoveryTimelineSlice,
+    quickStartViewportSlice, gpuStrokeFallbackSlice, viewportGesturesSlice, webGpuRecoverySlice, canvasToolsAndExportSlice, commentAndPixelTargetSlice, sourceHydrationSlice
   });
-  const editorSlice44 = useEditorSlice44({
-    editorSlice01, editorSlice02, editorSlice05, editorSlice09, editorSlice11, editorSlice26
+  const layerCompSlice = useLayerCompSlice({
+    editorNavigationCrdtSlice, artboardMacroSlice, filterBrushStateSlice, quickStartViewportSlice, documentDropSlice, pageCommitAndSharingSlice
   });
-  const editorSlice45 = useEditorSlice45({
-    editorSlice01, editorSlice02, editorSlice03, editorSlice04, editorSlice05, editorSlice06, editorSlice07,
-    editorSlice08, editorSlice09, editorSlice11, editorSlice13, editorSlice14, editorSlice20, editorSlice21,
-    editorSlice22, editorSlice23, editorSlice24, editorSlice25, editorSlice26, editorSlice27, editorSlice28,
-    editorSlice29, editorSlice30, editorSlice31, editorSlice32, editorSlice33, editorSlice34, editorSlice35,
-    editorSlice37, editorSlice38, editorSlice39, editorSlice40, editorSlice41, editorSlice42, editorSlice44
+  const panelHandlersSlice = usePanelHandlersSlice({
+    editorNavigationCrdtSlice, artboardMacroSlice, workspacePanelsSlice, workspacePersistenceSlice, filterBrushStateSlice, brushSymmetrySlice, brushMenuAndSceneAdmissionSlice,
+    sceneRecoveryTimelineSlice, quickStartViewportSlice, documentDropSlice, gpuStrokeFallbackSlice, viewportGesturesSlice, rasterRetouchGestureSlice, canvasToolsAndExportSlice,
+    companionLayerSelectionSlice, commentAndPixelTargetSlice, sourceHydrationSlice, assetGenerationSlice, pageCommitAndSharingSlice, elementMutationSlice, layerAndSceneInsertionSlice,
+    authoringHistorySlice, canvasInsertionSlice, imageAiAndDialogueSlice, pixelSelectionSlice, pixelRetouchSlice, layerMaskSlice, drawingSessionSlice,
+    stagePointerBindingSlice, documentAndLayerToolsSlice, rasterFilterDialogSlice, mainMenuSlice, quickActionsAndExportSlice, projectRestoreSlice, layerCompSlice
   });
-  const editorSlice46 = useEditorSlice46({
-    editorSlice01, editorSlice02, editorSlice03, editorSlice04, editorSlice05, editorSlice06, editorSlice07,
-    editorSlice12, editorSlice14, editorSlice15, editorSlice19, editorSlice20, editorSlice21, editorSlice22,
-    editorSlice26, editorSlice27, editorSlice28, editorSlice29, editorSlice30, editorSlice32, editorSlice34,
-    editorSlice35, editorSlice37, editorSlice39, editorSlice41, editorSlice45, forwardSlots
+  const optionsBarsSlice = useOptionsBarsSlice({
+    editorNavigationCrdtSlice, artboardMacroSlice, workspacePanelsSlice, workspacePersistenceSlice, filterBrushStateSlice, brushSymmetrySlice, brushMenuAndSceneAdmissionSlice,
+    liveInkOverlaySlice, viewportGesturesSlice, inkSurfaceHandoffSlice, fillSelectionStateSlice, rasterRetouchGestureSlice, canvasToolsAndExportSlice, companionLayerSelectionSlice,
+    pageCommitAndSharingSlice, elementMutationSlice, layerAndSceneInsertionSlice, authoringHistorySlice, canvasInsertionSlice, pixelSelectionSlice, layerMaskSlice,
+    drawingSessionSlice, stagePointerBindingSlice, rasterFilterDialogSlice, quickActionsAndExportSlice, panelHandlersSlice, forwardSlots
   });
-  const editorSlice47 = useEditorSlice47({ editorSlice05, editorSlice13, editorSlice14, editorSlice15 });
-  const editorSlice48 = useEditorSlice48({ editorSlice01, editorSlice02, editorSlice15, editorSlice21 });
-  const editorSlice49 = useEditorSlice49({
-    editorSlice01, editorSlice02, editorSlice03, editorSlice04, editorSlice05, editorSlice06, editorSlice09,
-    editorSlice11, editorSlice12, editorSlice13, editorSlice14, editorSlice15, editorSlice16, editorSlice23,
-    editorSlice25, editorSlice26, editorSlice27, editorSlice28, editorSlice29, editorSlice30, editorSlice32,
-    editorSlice34, editorSlice35, editorSlice37, editorSlice38, editorSlice39, editorSlice42, editorSlice43
+  const liveOverlayRenderersSlice = useLiveOverlayRenderersSlice({ filterBrushStateSlice, gpuStrokeFallbackSlice, viewportGesturesSlice, inkSurfaceHandoffSlice });
+  const canvasEditHandlesSlice = useCanvasEditHandlesSlice({ editorNavigationCrdtSlice, artboardMacroSlice, inkSurfaceHandoffSlice, canvasToolsAndExportSlice });
+  const canvasViewportHandlersSlice = useCanvasViewportHandlersSlice({
+    editorNavigationCrdtSlice, artboardMacroSlice, workspacePanelsSlice, workspacePersistenceSlice, filterBrushStateSlice, brushSymmetrySlice, quickStartViewportSlice,
+    documentDropSlice, liveInkOverlaySlice, gpuStrokeFallbackSlice, viewportGesturesSlice, inkSurfaceHandoffSlice, webGpuRecoverySlice, commentAndPixelTargetSlice,
+    assetGenerationSlice, pageCommitAndSharingSlice, elementMutationSlice, layerAndSceneInsertionSlice, authoringHistorySlice, canvasInsertionSlice, pixelSelectionSlice,
+    layerMaskSlice, drawingSessionSlice, stagePointerBindingSlice, documentAndLayerToolsSlice, rasterFilterDialogSlice, projectRestoreSlice, rasterHandoffSlice
   });
-  const editorSlice50 = useEditorSlice50({
-    props, editorSlice01, editorSlice02, editorSlice03, editorSlice04, editorSlice05, editorSlice06,
-    editorSlice07, editorSlice08, editorSlice09, editorSlice11, editorSlice12, editorSlice13, editorSlice14,
-    editorSlice15, editorSlice16, editorSlice19, editorSlice20, editorSlice21, editorSlice22, editorSlice23,
-    editorSlice24, editorSlice25, editorSlice26, editorSlice27, editorSlice28, editorSlice29, editorSlice30,
-    editorSlice31, editorSlice32, editorSlice33, editorSlice35, editorSlice38, editorSlice39, editorSlice40,
-    editorSlice41, editorSlice42, editorSlice43, editorSlice45, editorSlice46, editorSlice47, editorSlice48,
-    editorSlice49
+  const editorSurfaceRenderSlice = useEditorSurfaceRenderSlice({
+    props, editorNavigationCrdtSlice, artboardMacroSlice, workspacePanelsSlice, workspacePersistenceSlice, filterBrushStateSlice, brushSymmetrySlice,
+    brushMenuAndSceneAdmissionSlice, sceneRecoveryTimelineSlice, quickStartViewportSlice, documentDropSlice, liveInkOverlaySlice, gpuStrokeFallbackSlice, viewportGesturesSlice,
+    inkSurfaceHandoffSlice, webGpuRecoverySlice, fillSelectionStateSlice, rasterRetouchGestureSlice, canvasToolsAndExportSlice, companionLayerSelectionSlice, commentAndPixelTargetSlice,
+    sourceHydrationSlice, assetGenerationSlice, pageCommitAndSharingSlice, elementMutationSlice, layerAndSceneInsertionSlice, authoringHistorySlice, canvasInsertionSlice,
+    imageAiAndDialogueSlice, pixelSelectionSlice, pixelRetouchSlice, drawingSessionSlice, documentAndLayerToolsSlice, rasterFilterDialogSlice, mainMenuSlice,
+    quickActionsAndExportSlice, projectRestoreSlice, rasterHandoffSlice, panelHandlersSlice, optionsBarsSlice, liveOverlayRenderersSlice, canvasEditHandlesSlice,
+    canvasViewportHandlersSlice
   });
   const {
     studioSaveLocale, setError, formalSaveOpen, setFormalSaveOpen, formalSaveBusy, formalSaveError,
     setFormalSaveError, formalSaveFirstSave, formalSaveProjectTitle, markStudioDocumentChanged,
     setStatusNotice, pagesHistoryRef, pagesHiRef, pages, currentPageId, currentPageIdRef, masterEditMode,
     master, activePage, webtoonAssistantDocumentAnalysis, activePageMutationLocked
-  } = editorSlice01;
+  } = editorNavigationCrdtSlice;
   const {
     canvasH, canvasW, hybridDccRouteRequested, hybridDccRouteAccess, flushHybridDccWorkspacePersistence,
     closeHybridDccWorkspace
-  } = editorSlice02;
-  const { projectBackupUnavailableReason, initialRecoveryBlocked, setTool, setSelectedId } = editorSlice04;
-  const { announceDrawingShortcut, color } = editorSlice05;
+  } = artboardMacroSlice;
+  const { projectBackupUnavailableReason, initialRecoveryBlocked, setTool, setSelectedId } = workspacePersistenceSlice;
+  const { announceDrawingShortcut, color } = filterBrushStateSlice;
   const {
     webtoonAssistantOpen, setWebtoonAssistantOpen, aiSuperSuiteOpen, setAiSuperSuiteOpen
-  } = editorSlice08;
-  const { title } = editorSlice09;
-  const { setAiBgPrompt, setAiAssistTool } = editorSlice25;
-  const { commitPages } = editorSlice26;
-  const { commitInitializedPages } = editorSlice28;
-  const { canvasEyedropper } = editorSlice35;
-  const { saveLocalStudioProjectFile, openLocalStudioPersonalDrive } = editorSlice38;
-  const { smartShapeDialog } = editorSlice40;
-  const { rasterExportOrchestration, reviewCapture } = editorSlice41;
-  const { editorSurface } = editorSlice50;
+  } = sceneRecoveryTimelineSlice;
+  const { title } = quickStartViewportSlice;
+  const { setAiBgPrompt, setAiAssistTool } = assetGenerationSlice;
+  const { commitPages } = pageCommitAndSharingSlice;
+  const { commitInitializedPages } = layerAndSceneInsertionSlice;
+  const { canvasEyedropper } = drawingSessionSlice;
+  const { saveLocalStudioProjectFile, openLocalStudioPersonalDrive } = documentAndLayerToolsSlice;
+  const { smartShapeDialog } = mainMenuSlice;
+  const { rasterExportOrchestration, reviewCapture } = quickActionsAndExportSlice;
+  const { editorSurface } = editorSurfaceRenderSlice;
   return (
     <StudioCanvasEyedropperProvider value={canvasEyedropper}>
     <StudioFilterDialogIntentContext value={preloadStudioFilterDialog}>

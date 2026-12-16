@@ -31,13 +31,13 @@ describe("shared asset lazy-content integration boundary", () => {
     const handler = source.slice(start, end);
     const pointIndex = handler.indexOf("const assetDropPoint = dropStagePoint();");
     const parserAwaitIndex = handler.indexOf(
-      'await import("./studio-shared-asset-drag")'
+      'await import("./workspace/shared-asset-drag")'
     );
     const scopeGuardIndex = handler.indexOf("isStudioPasteScopeCurrent({", parserAwaitIndex);
     const contentAwaitIndex = handler.indexOf("await loadCommunityAssetContent(asset)");
 
     expect(source).not.toContain(
-      'import { parseStudioAssetDragPayload } from "./studio-shared-asset-drag"'
+      'import { parseStudioAssetDragPayload } from "./workspace/shared-asset-drag"'
     );
     expect(pointIndex).toBeGreaterThan(0);
     expect(parserAwaitIndex).toBeGreaterThan(pointIndex);

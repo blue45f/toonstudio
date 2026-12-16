@@ -109,15 +109,15 @@ describe("Studio document interchange UI boundary", () => {
     expect(interchangeCancel).toContain("interchangeImportAbortRef.current?.abort()");
     expect(interchangeCancel).toContain("setInterchangeImportBusy(false)");
     expect(importFlow).toContain("const controller = new AbortController()");
-    expect(importFlow).toMatch(/import\("\.\.\/studio-document-interchange-commit"\)/u);
-    expect(importFlow).toMatch(/import\("\.\.\/studio-document-import-device-profile"\)/u);
-    expect(importFlow).toContain('"../studio-will-v1-import-bridge"');
+    expect(importFlow).toMatch(/import\("\.\.\/project\/document-interchange-commit"\)/u);
+    expect(importFlow).toMatch(/import\("\.\.\/project\/document-import-device-profile"\)/u);
+    expect(importFlow).toContain('"../workspace/will-v1-import-bridge"');
     expect(importFlow).toContain("inspectStudioWillV1Import(file, file.name, {");
     expect(importFlow).toContain("inspectStudioDocumentInterchangeArchive(file, {");
-    expect(interchangeCommit).toContain('import("./studio-openraster-interchange")');
-    expect(interchangeCommit).toContain('import("./studio-cbz-interchange")');
-    expect(interchangeCommit).toContain('import("./studio-document-interchange-preview")');
-    expect(interchangePreview).not.toContain('from "./studio-archive-import-apply"');
+    expect(interchangeCommit).toContain('import("../studio-openraster-interchange")');
+    expect(interchangeCommit).toContain('import("../workspace/cbz-interchange")');
+    expect(interchangeCommit).toContain('import("./document-interchange-preview")');
+    expect(interchangePreview).not.toContain('from "../studio-archive-import-apply"');
     expect(interchangeCommit).not.toContain('from "./studio-pages"');
     expect(interchangeCommit).toContain("importStudioOpenRaster(file, {");
     expect(interchangeCommit).toContain("limits: options.openRasterLimits");
@@ -137,7 +137,7 @@ describe("Studio document interchange UI boundary", () => {
       "function dismissPendingInterchangeImport",
     );
 
-    expect(psdFlow).toMatch(/import\("\.\.\/studio-document-interchange-preview"\)/u);
+    expect(psdFlow).toMatch(/import\("\.\.\/project\/document-interchange-preview"\)/u);
     expect(psdFlow).toContain("createStudioPsdImportLossPreview(file.name, result");
     expect(psdFlow).toContain('setPendingInterchangeImport({ kind: "psd"');
     expect(psdFlow).not.toMatch(/\b(?:globalThis\.)?confirm\s*\(/u);
@@ -160,10 +160,10 @@ describe("Studio document interchange UI boundary", () => {
       "return {\n    pages,",
     );
 
-    expect(applyFlow).toMatch(/import\("\.\.\/studio-document-interchange-commit"\)/u);
+    expect(applyFlow).toMatch(/import\("\.\.\/project\/document-interchange-commit"\)/u);
     expect(applyFlow).toContain("prepareStudioDocumentInterchangeCommit(pending");
     expect(applyFlow).toContain("commitImportedPages(draft.pages)");
-    expect(interchangeCommit).toContain('import("./studio-archive-import-apply")');
+    expect(interchangeCommit).toContain('import("../studio-archive-import-apply")');
     expect(openRasterApply).toContain('options.choice === "current-page"');
     expect(openRasterApply).toContain("elements: [...page.elements, ...draft.elements]");
     expect(openRasterApply).toContain("const page = importedPage(draft, options)");
@@ -182,8 +182,8 @@ describe("Studio document interchange UI boundary", () => {
       "\n    </>\n  );\n}",
     );
 
-    expect(studioPage).toContain("./studio-page-modal-lazy-boundaries");
-    expect(studioPageModalLazyBoundaries).toContain('import("./StudioInterchangeLossPreviewDialog")');
+    expect(studioPage).toContain("./project/page-modal-lazy-boundaries");
+    expect(studioPageModalLazyBoundaries).toContain('import("../StudioInterchangeLossPreviewDialog")');
     expect(dialog).toContain("<LazyStudioInterchangeLossPreviewDialog");
     expect(dialog).toContain("preview={pendingInterchangeImport.preview}");
     expect(dialog).toContain('pendingInterchangeImport.kind === "cbz"');
@@ -197,7 +197,7 @@ describe("Studio document interchange UI boundary", () => {
     expect(studioPage).toContain("openRasterLimits: deviceProfile.openRasterLimits");
     expect(studioPage).toContain("cbzLimits: deviceProfile.cbzLimits");
     expect(studioPage).toContain("maxEmbeddedBytes: deviceProfile.maxEmbeddedBytes");
-    expect(studioPage).toContain("const pageSetError = studioPageSetCommitAdmissionError(pagesHistoryRef.current[pagesHiRef.current] ?? pages, nextPages)");
+    expect(studioPage).toContain("const pageSetError = studioAuthoringDocumentError({ pagesList: nextPages }) ?? studioPageSetCommitAdmissionError(pagesHistoryRef.current[pagesHiRef.current] ?? pages, nextPages)");
     expect(studioPage).toContain("if (pageSetError)");
     expect(pageSetAdmission).toContain("after.length > STUDIO_PROJECT_MAX_PAGES");
     expect(pageSetAdmission).toContain("page.canvasH > STUDIO_PROJECT_MAX_CANVAS_HEIGHT");

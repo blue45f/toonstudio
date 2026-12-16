@@ -26,10 +26,10 @@ function sourceBetween(
 describe("Studio content-aware fill bundle boundary", () => {
   it("keeps the pixel kernel behind explicit Layer Lift composition", () => {
     expect(layerLiftCompositorSource).not.toMatch(
-      /import\s+\{[^}]*contentAwareFillPixels[^}]*\}\s+from\s+["']\.\/studio-content-aware-fill["']/u,
+      /import\s+\{[^}]*contentAwareFillPixels[^}]*\}\s+from\s+["']\.\/fill\/content-aware-fill["']/u,
     );
     expect(layerLiftCompositorSource).toMatch(
-      /await import\("\.\.\/studio-content-aware-fill"\)/u,
+      /await import\("\.\.\/fill\/content-aware-fill"\)/u,
     );
   });
 
@@ -42,13 +42,13 @@ describe("Studio content-aware fill bundle boundary", () => {
     );
 
     expect(pageSource).not.toMatch(
-      /import\s+\{\s*bakeContentAwareFillToCanvas\s*\}\s+from\s+"\.\/studio-content-aware-fill"/u,
+      /import\s+\{\s*bakeContentAwareFillToCanvas\s*\}\s+from\s+"\.\/fill\/content-aware-fill"/u,
     );
     expect(
-      pageSource.match(/import\("\.\/studio-content-aware-fill"\)/gu),
+      pageSource.match(/import\("\.\/fill\/content-aware-fill"\)/gu),
     ).toHaveLength(1);
     expect(applySource).toMatch(
-      /const \[\{ bakeContentAwareFillToCanvasAsync \}, img\] = await Promise\.all\(\[\s*import\("\.\/studio-content-aware-fill"\),\s*loadStudioPixelEditImage\(target\.src\),\s*\]\)/u,
+      /const \[\{ bakeContentAwareFillToCanvasAsync \}, img\] = await Promise\.all\(\[\s*import\("\.\/fill\/content-aware-fill"\),\s*loadStudioPixelEditImage\(target\.src\),\s*\]\)/u,
     );
     expect(applySource).toContain("bakeContentAwareFillToCanvasAsync");
     expect(applySource).toContain("yieldControl: yieldStudioPixelEditMainThread");

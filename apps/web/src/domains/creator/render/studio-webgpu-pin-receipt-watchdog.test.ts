@@ -1,9 +1,9 @@
-import { readFileSync } from "node:fs";
 import { runInNewContext } from "node:vm";
 
 import ts from "typescript";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { readStudioCuttoonEditorHostSource } from "../studio-cuttoon-editor/read-studio-cuttoon-editor-source";
 import { STUDIO_GPU_PIN_REQUEST_TIMEOUT_MS, STUDIO_GPU_TERMINAL_RECEIPT_TIMEOUT_MS } from "../project/page-shell-runtime";
 
 import { createStudioLiveStrokeGpuAppend } from "./studio-live-stroke-gpu-append";
@@ -15,9 +15,7 @@ import type { DrawEl } from "../studio-element-model";
 import type { StudioLiveStrokeBackendAuditSession } from "../project/page-editor-types";
 import type { StudioGpuLiveSourceJournalIdentity } from "./studio-webgpu-live-source-journal";
 
-const host = ts.createSourceFile("Host.tsx", readFileSync(
-  new URL("../StudioCuttoonEditorHost.tsx", import.meta.url), "utf8",
-), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+const host = ts.createSourceFile("Host.tsx", readStudioCuttoonEditorHostSource(), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
 const hostPartNames = new Set(["gpuLiveSourceJournalAppend", "appendGpuLiveSourceJournalSuffix"]);
 const hostParts: string[] = [];
 function findHostAppend(node: ts.Node): void {

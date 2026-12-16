@@ -1,5 +1,5 @@
 import type { StudioSkiaCameraSource } from "../render/studio-skia-camera-source";
-import { Suspense, lazy, useState } from "react";
+import { Suspense, useState } from "react";
 import { useT } from "@/shared/lib/i18n";
 
 import "../status-i18n/studio-brush-canvas-status-i18n-core";
@@ -21,18 +21,14 @@ import {
 import { StudioInkMeshLivePreviewHost } from "../brush/StudioInkMeshLivePreviewHost";
 import { StudioPixiSceneOverlayHost } from "../workspace/StudioPixiSceneOverlayHost";
 
+import { LazyStudioOffscreenPaintRasterLayer } from "./studio-canvas-overlay-loaders";
+
 import type { StudioCanvasViewportLiveSurfaces } from "./studio-canvas-viewport-live-surfaces";
 import type { StudioLiveTransformDraftStore } from "../live/live-transform-draft-store";
 import type {
   StudioCanvasViewportHandlers,
   StudioCanvasViewportProps,
 } from "./StudioCanvasViewportTypes";
-
-const LazyStudioOffscreenPaintRasterLayer = lazy(() =>
-  import("../render/StudioOffscreenPaintRasterLayer").then((mod) => ({
-    default: mod.StudioOffscreenPaintRasterLayer,
-  })),
-);
 
 export interface StudioCanvasViewportDomOverlaysProps {
   skiaCameraSource: StudioSkiaCameraSource;

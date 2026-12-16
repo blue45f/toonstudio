@@ -2,6 +2,8 @@ import { readFileSync } from "node:fs";
 
 import { describe, expect, it } from "vitest";
 
+import { readStudioCuttoonEditorHostSource } from "../studio-cuttoon-editor/read-studio-cuttoon-editor-source";
+
 function source(fileName: string): string {
   return readFileSync(new URL(fileName, import.meta.url), "utf8");
 }
@@ -34,7 +36,7 @@ describe("studio save payload ownership boundary", () => {
   });
 
   it("keeps capture, freshness, transport, CRDT, and cleanup ordering in the save pipeline", () => {
-    const page = source("../StudioCuttoonEditorHost.tsx");
+    const page = readStudioCuttoonEditorHostSource();
     // Intentional change (2026-08, B-09): the handleSave orchestration moved to
     // studio-page-save-pipeline.ts; StudioPage keeps only the deps-forwarding
     // wrapper, so the ordering contract reads the extracted pipeline function.

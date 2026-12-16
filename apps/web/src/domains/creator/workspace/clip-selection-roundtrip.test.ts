@@ -1,8 +1,7 @@
-import { readFileSync } from "node:fs";
-
 import ts from "typescript";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { readStudioCuttoonEditorHostSource } from "../studio-cuttoon-editor/read-studio-cuttoon-editor-source";
 import { planStudioDrawPointerStart } from "../brush/studio-draw-pointer-start-plan";
 import { studioDrawElementToCrdtStroke } from "../live/studio-crdt-draw-bridge";
 import { studioCrdtStrokeToDrawElement } from "../live/studio-crdt-page-bridge";
@@ -17,9 +16,7 @@ import type { DrawEl } from "../studio-element-model";
 import type { StudioLocalDatabase } from "./local-database";
 import type { StudioSavedClipSqliteRepository } from "./saved-clip-sqlite-repository";
 
-const host = ts.createSourceFile("Host.tsx", readFileSync(
-  new URL("../StudioCuttoonEditorHost.tsx", import.meta.url), "utf8",
-), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+const host = ts.createSourceFile("Host.tsx", readStudioCuttoonEditorHostSource(), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
 const declarations = new Map<string, ts.FunctionDeclaration>();
 function find(node: ts.Node): void {
   if (ts.isFunctionDeclaration(node) && node.name && ["shiftEl", "saveSelectionAsClip"].includes(node.name.text)) declarations.set(node.name.text, node);

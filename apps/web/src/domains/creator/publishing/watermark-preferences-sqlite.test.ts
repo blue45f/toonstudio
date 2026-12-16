@@ -336,12 +336,12 @@ describe("Studio watermark persistence runtime", () => {
 describe("Studio watermark and OPFS product authority boundary", () => {
   const here = dirname(fileURLToPath(import.meta.url));
   const studioPageSource = readStudioCuttoonEditorSource();
-  const menubarSource = readFileSync(resolve(here, "StudioMenubarContent.tsx"), "utf8");
+  const menubarSource = readFileSync(resolve(here, "../StudioMenubarContent.tsx"), "utf8");
   const rasterExportSource = readFileSync(
-    resolve(here, "render/studio-raster-export-orchestration-runtime.ts"),
+    resolve(here, "../render/studio-raster-export-orchestration-runtime.ts"),
     "utf8",
   );
-  const opfsSource = readFileSync(resolve(here, "studio-opfs-filesystem.ts"), "utf8");
+  const opfsSource = readFileSync(resolve(here, "../studio-opfs-filesystem.ts"), "utf8");
 
   it("wires StudioPage to async SQLite hydration and a visible memory-only warning", () => {
     const start = studioPageSource.indexOf("const watermarkPreferenceRuntimeRef");
@@ -350,9 +350,11 @@ describe("Studio watermark and OPFS product authority boundary", () => {
 
     expect(start).toBeGreaterThanOrEqual(0);
     expect(end).toBeGreaterThan(start);
-    expect(studioPageSource).toContain('import("./studio-watermark-preferences-sqlite")');
-    expect(watermarkBoundary).toContain("module.createStudioWatermarkPreferenceRuntime");
-    expect(watermarkBoundary).toContain("runtime.hydrate()");
+    expect(studioPageSource).toContain('import("./publishing/watermark-preferences-sqlite")');
+    const lifecycle = readFileSync(resolve(here, "../cuttoon-edit/studio-host-webgl-and-live-ink-lifecycle-helpers.ts"), "utf8");
+    expect(watermarkBoundary).toContain("runAcquireStudioWatermarkPreferenceRuntime({");
+    expect(lifecycle).toContain("module.createStudioWatermarkPreferenceRuntime");
+    expect(lifecycle).toContain("runtime.hydrate()");
     expect(watermarkBoundary).toContain("await runtime.awaitReady()");
     expect(watermarkBoundary).toContain("runtime.update(next)");
     expect(watermarkBoundary).not.toContain("localStorage");

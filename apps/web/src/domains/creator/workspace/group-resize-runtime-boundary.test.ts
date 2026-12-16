@@ -550,7 +550,7 @@ describe("Studio group uniform-resize runtime boundary", () => {
       "// 트랜스포머를 선택 노드",
     );
     const transformerEffectTerminator =
-      "}, [activeSurfaceReviewLocked, selectedId, marqueeIds, tool, elements, groups]);";
+      "}, [activeSurfaceReviewLocked, selectedId, marqueeIds, tool, elements, groups, trRef, nodeRefsRef]);";
     const transformerEffectEnd = pageSource.indexOf(
       transformerEffectTerminator,
       transformerEffectStart,

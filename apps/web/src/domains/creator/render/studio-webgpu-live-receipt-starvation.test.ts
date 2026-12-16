@@ -1,9 +1,9 @@
-import { readFileSync } from "node:fs";
 import { Script } from "node:vm";
 
 import ts from "typescript";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { readStudioCuttoonEditorHostSource } from "../studio-cuttoon-editor/read-studio-cuttoon-editor-source";
 import { isStudioBrushAliasId } from "../brush/studio-brush-alias-profile";
 import { STUDIO_GPU_LIVE_SOURCE_JOURNAL_STYLE_KEY } from "../project/page-editor-types";
 import {
@@ -43,7 +43,7 @@ interface HostRuntime {
 
 // 결정을 복제하지 않고 Host의 생성·입장·영수증·최종 저장 게이트 본문을 실행한다.
 const hostPath = new URL("../StudioCuttoonEditorHost.tsx", import.meta.url);
-const hostSource = ts.createSourceFile(hostPath.pathname, readFileSync(hostPath, "utf8"), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+const hostSource = ts.createSourceFile(hostPath.pathname, readStudioCuttoonEditorHostSource(), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
 const hostNames = new Set([
   "appendGpuLiveSourceJournalSuffix", "onWebGpuFrameReady", "gpuLiveSourceJournalIdentityFor",
   "hasExactSelectedGpuFinalReceipt", "persistAcceptedSelectedGpuFinalReceipt",

@@ -3,6 +3,8 @@ import { readFileSync } from "node:fs";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
 
+import { readStudioCuttoonEditorHostSource } from "../studio-cuttoon-editor/read-studio-cuttoon-editor-source";
+
 interface ModuleShape {
   readonly imports: readonly string[];
   readonly source: string;
@@ -20,7 +22,9 @@ function declarationIsExported(node: ts.Node): boolean {
 
 function moduleShape(relativePath: string): ModuleShape {
   const fileUrl = new URL(relativePath, import.meta.url);
-  const source = readFileSync(fileUrl, "utf8");
+  const source = fileUrl.pathname.endsWith("/StudioCuttoonEditorHost.tsx")
+    ? readStudioCuttoonEditorHostSource("host-relative")
+    : readFileSync(fileUrl, "utf8");
   const sourceFile = ts.createSourceFile(
     fileUrl.pathname,
     source,
@@ -91,8 +95,8 @@ describe("Studio canvas image I/O module boundary", () => {
     const imageIo = moduleShape("./studio-canvas-image-io.ts");
 
     expect(imageIo.imports).toEqual([
-      "../studio-gif-element",
-      "../studio-frame-animation",
+      "../workspace/gif-element",
+      "../timeline/frame-animation",
       "../studio-upload-image-safety",
       "../render/studio-raster-interchange",
     ]);
@@ -171,13 +175,15 @@ describe("Studio canvas image I/O module boundary", () => {
     )).toHaveLength(2);
     expect(liquifySession.source.match(/\bcreateStudioPixelEditCanvas\b/gu)).toHaveLength(3);
     expect(callCount(liquifyPointerHelpers.sourceFile, "loadStudioRetouchSourceImage")).toBe(1);
-    expect(page.source.match(/\bcreateStudioPixelEditCanvas\b/gu)).toHaveLength(22);
+    // 사용처 21개에 슬라이스별 import 3개가 더해진다.
+    expect(page.source.match(/\bcreateStudioPixelEditCanvas\b/gu)).toHaveLength(24);
+    expect(page.source.match(/import [^;]*?\bcreateStudioPixelEditCanvas\b[^;]*from /gu)).toHaveLength(3);
     expect(rasterEditHelpers.source.match(/\bcreateStudioPixelEditCanvas\b/gu)).toHaveLength(7);
     expect(liquifyPointerHelpers.source.match(/\bcreateStudioPixelEditCanvas\b/gu)).toHaveLength(3);
     const layerOperations = moduleShape("../layer/studio-layer-operations.ts");
     expect(callCount(layerOperations.sourceFile, "loadStudioPixelEditImage")).toBe(1);
     expect(layerOperations.source.match(/\bcreateStudioPixelEditCanvas\b/gu)).toHaveLength(3);
-    expect(page.source).not.toContain('from "../studio-gif-element"');
+    expect(page.source).not.toContain('from "../workspace/gif-element"');
     expect(page.source).not.toContain('from "../studio-upload-image-safety"');
   });
 });

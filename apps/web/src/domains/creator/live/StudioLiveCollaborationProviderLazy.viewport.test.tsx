@@ -7,6 +7,7 @@ import * as React from "react";
 import ts from "typescript";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { readStudioCuttoonEditorHostSource } from "../studio-cuttoon-editor/read-studio-cuttoon-editor-source";
 import * as viewportInput from "../canvas/studio-canvas-viewport-input";
 import { useStudioCanvasAutoScale } from "../canvas/use-studio-canvas-auto-scale";
 import { fitStudioViewToWidth } from "../studio-view-controls";
@@ -20,7 +21,7 @@ import type { StudioLiveCollaborationProviderProps } from "./StudioLiveCollabora
 
 const creatorDirectory = resolve(process.cwd(), "apps/web/src/domains/creator");
 const lazySource = readFileSync(resolve(creatorDirectory, "live/StudioLiveCollaborationProviderLazy.tsx"), "utf8");
-const hostSource = readFileSync(resolve(creatorDirectory, "StudioCuttoonEditorHost.tsx"), "utf8");
+const hostSource = readStudioCuttoonEditorHostSource();
 type Props = StudioLiveCollaborationProviderProps;
 
 function transpile(source: string): string {

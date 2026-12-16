@@ -3,7 +3,10 @@ import { readFileSync } from "node:fs";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
 
-import { readStudioCuttoonEditorSource } from "../studio-cuttoon-editor/read-studio-cuttoon-editor-source";
+import {
+  readStudioCuttoonEditorHostSource,
+  readStudioCuttoonEditorSource,
+} from "../studio-cuttoon-editor/read-studio-cuttoon-editor-source";
 
 interface ModuleFacts {
   imports: string[];
@@ -12,7 +15,9 @@ interface ModuleFacts {
 
 function moduleFacts(fileName: string): ModuleFacts {
   const fileUrl = new URL(fileName, import.meta.url);
-  const rawSource = readFileSync(fileUrl, "utf8");
+  const rawSource = fileUrl.pathname.endsWith("/StudioCuttoonEditorHost.tsx")
+    ? readStudioCuttoonEditorHostSource("host-relative")
+    : readFileSync(fileUrl, "utf8");
   const source = fileName.endsWith("StudioPage.tsx") || fileName.endsWith("StudioCuttoonEditorHost.tsx")
     ? readStudioCuttoonEditorSource()
     : rawSource;
@@ -140,23 +145,25 @@ describe("studio draw pointer-release planning ownership boundary", () => {
 
   it("keeps a short Living Ink stroke hidden until its own receipt without a vector substitute", () => {
     const page = moduleFacts("../StudioCuttoonEditorHost.tsx").source;
-    const clearStart = page.indexOf("function clearStudioLivingInkRetainedDraftPixels");
-    const failStart = page.indexOf("function failStudioLivingInkStroke", clearStart);
+    const failStart = page.indexOf("function failStudioLivingInkStroke");
     const discardStart = page.indexOf("function discardStudioLivingInkStroke", failStart);
-    const releaseStart = page.indexOf("function releaseStudioLivingInkPresentation", discardStart);
-    const releaseEnd = page.indexOf("function armStudioLivingInkCanonicalHandoffTimeout", releaseStart);
+    const discardEnd = page.indexOf("function armStudioLivingInkCanonicalHandoffTimeout", discardStart);
+    const clearStart = page.indexOf("function clearStudioLivingInkRetainedDraftPixels(\n");
+    const releaseStart = page.indexOf("function releaseStudioLivingInkPresentation(expectedToken", clearStart);
+    const releaseEnd = page.indexOf("function beginStudioLivingInkStroke", releaseStart);
     const finishStart = page.indexOf("function finishDrawingPointer");
     const finishEnd = page.indexOf("return finishDrawingPointer;", finishStart);
 
     expect(clearStart).toBeGreaterThan(-1);
-    expect(failStart).toBeGreaterThan(clearStart);
+    expect(failStart).toBeGreaterThan(-1);
     expect(discardStart).toBeGreaterThan(failStart);
-    expect(releaseStart).toBeGreaterThan(discardStart);
+    expect(discardEnd).toBeGreaterThan(discardStart);
+    expect(releaseStart).toBeGreaterThan(clearStart);
     expect(releaseEnd).toBeGreaterThan(releaseStart);
     expect(finishEnd).toBeGreaterThan(finishStart);
 
-    const clearShadow = page.slice(clearStart, failStart);
-    const discardStroke = page.slice(discardStart, releaseStart);
+    const clearShadow = page.slice(clearStart, releaseStart);
+    const discardStroke = page.slice(discardStart, discardEnd);
     const releasePresentation = page.slice(releaseStart, releaseEnd);
     const finishPointer = page.slice(finishStart, finishEnd);
 

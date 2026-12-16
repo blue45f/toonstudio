@@ -5,7 +5,7 @@ import { readStudioCanvasViewportStack } from "../canvas/read-studio-canvas-view
 import { readStudioPageCompositionSource } from "../studio-cuttoon-editor/read-studio-cuttoon-editor-source";
 
 const pageSource = readStudioPageCompositionSource();
-const viewportSource = readStudioCanvasViewportStack(import.meta.url, "./canvas/");
+const viewportSource = readStudioCanvasViewportStack(import.meta.url, "../canvas/");
 
 function between(source: string, start: string, end: string): string {
   const startIndex = source.indexOf(start);

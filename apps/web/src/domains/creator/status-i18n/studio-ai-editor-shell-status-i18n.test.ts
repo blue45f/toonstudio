@@ -192,6 +192,17 @@ const SHARED_AI_KEYS = [
   "shared.aiStatus.recovery.retry",
   "shared.aiStatus.settings.processFailed",
   "shared.aiStatus.settings.legacyEmpty",
+  "shared.aiStatus.settings.threeDMemory",
+  "shared.aiStatus.settings.tripoCreditChannel",
+  "shared.aiStatus.privacy.connectionSaved",
+  "shared.aiStatus.privacy.keySaved",
+  "shared.aiStatus.privacy.invalidEndpoint",
+  "shared.aiStatus.privacy.setupRequired",
+  "shared.aiStatus.privacy.regionChanged",
+  "shared.aiStatus.privacy.textOnly",
+  "shared.aiStatus.privacy.blocked",
+  "shared.aiStatus.privacy.reviewCancelled",
+  "shared.aiStatus.privacy.noFallback",
   ...OPENROUTER_SETTINGS_KEYS,
 ] as const;
 
@@ -199,6 +210,10 @@ const SHARED_AI_CONSUMERS = [
   "ai/AiCapabilityStatusBoard.tsx",
   "ai/AiRecoveryNotice.tsx",
   "ai/UnifiedAiAdvancedSettings.tsx",
+  "ai/Ai3dProviderCredentials.tsx",
+  "ai/ai-data-transfer-policy.ts",
+  "ai/ai-data-transfer-review.ts",
+  "ai/user-ai-transport.ts",
 ] as const;
 
 const OPENROUTER_SETTINGS_CONSUMERS = [

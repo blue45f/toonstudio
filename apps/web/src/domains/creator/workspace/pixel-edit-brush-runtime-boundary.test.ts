@@ -3,7 +3,10 @@ import { readFileSync } from "node:fs";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
 
-import { readStudioCuttoonEditorSource } from "../studio-cuttoon-editor/read-studio-cuttoon-editor-source";
+import {
+  readStudioCuttoonEditorHostSource,
+  readStudioCuttoonEditorSource,
+} from "../studio-cuttoon-editor/read-studio-cuttoon-editor-source";
 
 interface ModuleEdges {
   readonly dynamicImports: readonly string[];
@@ -13,7 +16,9 @@ interface ModuleEdges {
 
 function moduleEdges(relativePath: string): ModuleEdges {
   const fileUrl = new URL(relativePath, import.meta.url);
-  const rawSource = readFileSync(fileUrl, "utf8");
+  const rawSource = fileUrl.pathname.endsWith("/StudioCuttoonEditorHost.tsx")
+    ? readStudioCuttoonEditorHostSource("host-relative")
+    : readFileSync(fileUrl, "utf8");
   const source = relativePath.endsWith("StudioPage.tsx") || relativePath.endsWith("StudioCuttoonEditorHost.tsx")
     ? readStudioCuttoonEditorSource()
     : rawSource;

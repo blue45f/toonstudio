@@ -1,11 +1,8 @@
-import { readFileSync } from "node:fs";
-
 import { describe, expect, it } from "vitest";
 
-const studioPageSource = readFileSync(
-  new URL("../StudioCuttoonEditorHost.tsx", import.meta.url),
-  "utf8",
-);
+import { readStudioCuttoonEditorHostSource } from "../studio-cuttoon-editor/read-studio-cuttoon-editor-source";
+
+const studioPageSource = readStudioCuttoonEditorHostSource();
 
 describe("Studio layer semantic projection boundary", () => {
   it("keeps VRM and background-3D image containers visually distinct from raster art", () => {

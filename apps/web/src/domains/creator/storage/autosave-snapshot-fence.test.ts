@@ -1,7 +1,6 @@
-import { readFileSync } from "node:fs";
-
 import { describe, expect, it, vi } from "vitest";
 
+import { readStudioCuttoonEditorHostSource } from "../studio-cuttoon-editor/read-studio-cuttoon-editor-source";
 import { createStudioAutosaveSnapshotFence, studioEmptyAutosaveNeedsTombstone, type StudioAutosaveSnapshotFrontier } from "./autosave-snapshot-fence";
 import { StudioAutosaveOpfsSession, type StudioAutosaveOpfsJournalPort } from "./autosave-opfs-session";
 import type { StudioAutosavePayload } from "../studio-autosave";
@@ -45,7 +44,7 @@ describe("autosave captured snapshot fence", () => {
   });
 
   it("wires the fence before the host's debounced write and tombstone paths", () => {
-    const host = readFileSync(new URL("../StudioCuttoonEditorHost.tsx", import.meta.url), "utf8");
+    const host = readStudioCuttoonEditorHostSource();
     const start = host.indexOf("const scheduledAutosaveSession =");
     const end = host.indexOf("// 서버 자동저장", start);
     const autosave = host.slice(start, end);
@@ -279,7 +278,7 @@ describe("빈 원고의 내구 자동저장 권위", () => {
   });
 
   it("실제 호스트의 빈 원고 조기 반환 전에 내구 세대·대기 획·현재 편집 세대를 함께 판단한다", () => {
-    const host = readFileSync(new URL("../StudioCuttoonEditorHost.tsx", import.meta.url), "utf8");
+    const host = readStudioCuttoonEditorHostSource();
     const start = host.indexOf("let hasExistingAutosaveAuthority =");
     const end = host.indexOf("if (!hasMeaningfulAutosaveContent && !hasExistingAutosaveAuthority) return;", start);
     expect(start).toBeGreaterThan(-1);

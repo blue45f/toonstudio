@@ -3,6 +3,7 @@ import { resolve } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
+import { readStudioCuttoonEditorHostSource } from "../studio-cuttoon-editor/read-studio-cuttoon-editor-source";
 import { readStudioCanvasViewportStack } from "../canvas/read-studio-canvas-viewport-stack";
 
 const PRODUCT_PREFERENCE_CONSUMERS = [
@@ -28,10 +29,9 @@ describe("Studio product UI preference authority", () => {
     // Preferences hydration moved into its runtime hook when the routes were layered; the
     // boundary is unchanged, so read the host together with that hook.
     const page = [
-      "apps/web/src/domains/creator/StudioCuttoonEditorHost.tsx",
-      "apps/web/src/domains/creator/studio-cuttoon-editor/runtime/useStudioPreferencesRuntime.ts",
+      readStudioCuttoonEditorHostSource(),
+      readFileSync(new URL("../studio-cuttoon-editor/runtime/useStudioPreferencesRuntime.ts", import.meta.url), "utf8"),
     ]
-      .map((relativePath) => readFileSync(resolve(process.cwd(), relativePath), "utf8"))
       .join("\n");
     const viewport = [
       readStudioCanvasViewportStack(import.meta.url, "../canvas/"),

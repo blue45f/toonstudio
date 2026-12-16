@@ -1,17 +1,16 @@
 // @vitest-environment jsdom
 
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import { useEffect, useRef } from "react";
 import { act, cleanup, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { readStudioCuttoonEditorHostSource } from "../read-studio-cuttoon-editor-source";
 import { useStudioPageHistorySnapshots } from "./useStudioPageHistorySnapshots";
 import type { DrawEl } from "../../studio-element-model";
 
 // 전체 Host를 마운트하지 않는다. 실제 이력 훅과 React 배치, 가짜 내구 포트를 사용한다.
 // Host의 실제 의존성에서 history 구독을 결정하므로 제품 배선이 빠지면 동작 검사도 실패한다.
-const host = readFileSync(resolve(process.cwd(), "apps/web/src/domains/creator/StudioCuttoonEditorHost.tsx"), "utf8");
+const host = readStudioCuttoonEditorHostSource();
 const autosaveStart = host.indexOf("// 오토세이브 임시저장 리스너");
 const autosaveEnd = host.indexOf("// 서버 자동저장", autosaveStart);
 const autosave = host.slice(autosaveStart, autosaveEnd);

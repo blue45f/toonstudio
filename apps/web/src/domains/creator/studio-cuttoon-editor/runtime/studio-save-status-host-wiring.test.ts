@@ -2,6 +2,8 @@ import { readFileSync } from "node:fs";
 
 import { describe, expect, it } from "vitest";
 
+import { readStudioCuttoonEditorHostSource } from "../read-studio-cuttoon-editor-source";
+
 /**
  * 호스트 배선 계약 (A2 첫 화면 간소화 + B1 저장 호스트 패치 묶음, 2026-10-22) —
  * 두 묶음 다 부품·모델만으로는 성립하지 않고, 호스트(StudioCuttoonEditorHost)가
@@ -12,7 +14,6 @@ import { describe, expect, it } from "vitest";
  * 배선 훅, 세대 콜백 패스스루는 main에 있었지만 호스트가 store를 만들지 않아
  * 에디터에 저장 표시가 닿지 않았다 (first-run F5.1과 같은 사고의 재현 방지).
  */
-const HOST = "apps/web/src/domains/creator/StudioCuttoonEditorHost.tsx";
 const VIEW = "apps/web/src/domains/creator/studio-cuttoon-editor/StudioCuttoonEditorView.tsx";
 const CHROME = "apps/web/src/domains/creator/studio-cuttoon-editor/StudioCuttoonEditorChrome.tsx";
 const CREATE_MODE_GROUPS = "apps/web/src/domains/creator/StudioToolBeltCreateModeGroups.tsx";
@@ -24,7 +25,7 @@ function read(path: string): string {
 
 describe("studio save-status + first-screen host wiring", () => {
   it("host creates the save-sync store and feeds it the edit generation", () => {
-    const host = read(HOST);
+    const host = readStudioCuttoonEditorHostSource();
     expect(host).toContain("createStudioSaveSyncSignalStore()");
     expect(host).toContain(
       "onEditGeneration: (generation) => saveSyncStore.noteEditGeneration(generation)",
@@ -32,14 +33,14 @@ describe("studio save-status + first-screen host wiring", () => {
   });
 
   it("host wires document identity + leadership into the signal store", () => {
-    const host = read(HOST);
+    const host = readStudioCuttoonEditorHostSource();
     expect(host).toContain("useStudioSaveSyncSignalWiring({");
     expect(host).toContain("store: saveSyncStore");
     expect(host).toContain("leadership: autosaveDocumentLeadership");
   });
 
   it("host records baseline, receipts and failures at the real autosave sites", () => {
-    const host = read(HOST);
+    const host = readStudioCuttoonEditorHostSource();
     expect(host).toContain("saveSyncStore.noteBaseline(");
     expect(host).toContain("saveSyncStore.noteDurableGeneration(scheduledGeneration)");
     expect(host).toContain("saveSyncStore.noteDurability(");
@@ -50,7 +51,7 @@ describe("studio save-status + first-screen host wiring", () => {
   });
 
   it("view mounts the save-status chrome from the host session and retries via the autosave nonce", () => {
-    const host = read(HOST);
+    const host = readStudioCuttoonEditorHostSource();
     expect(host).toContain("saveSyncStore={saveSyncStore}");
     expect(host).toContain('requestSaveFlush={() => { if (scopedDraftSaveState.pendingConfirmation || (collaborationDocumentLocked && scopedDraftSaveState.available)) void handleSave("draft", { preserveEditor: true }); else setAutosaveRetryNonce((current) => current + 1); }}');
     const view = read(VIEW);
@@ -69,12 +70,12 @@ describe("studio save-status + first-screen host wiring", () => {
     expect(view).toContain('alreadyPublished: s.loadedWork?.status === "published"');
     // CTA 도착지는 호스트의 게시 사전검사(게시 센터)다.
     expect(view).toContain("onCheckPublishReady: () => s.setPublishPreflightOpen(true)");
-    const host = read(HOST);
+    const host = readStudioCuttoonEditorHostSource();
     expect(host).toContain("setPublishPreflightOpen={setPublishPreflightOpen}");
   });
 
   it("quickstart yield is supplied by the host and consumed by the HUD (F4.1)", () => {
-    const host = read(HOST);
+    const host = readStudioCuttoonEditorHostSource();
     expect(host).toContain("const [quickStartYielded, setQuickStartYielded] = useState(false)");
     expect(host).toContain("function yieldQuickStart()");
     expect(host).toContain("yieldQuickStart,");
@@ -84,7 +85,7 @@ describe("studio save-status + first-screen host wiring", () => {
   });
 
   it("first-screen advanced gate reaches the menubar toggle and the toolbar clusters (A2)", () => {
-    const host = read(HOST);
+    const host = readStudioCuttoonEditorHostSource();
     expect(host).toContain("uiAdvancedToolsExpanded={uiAdvancedToolsExpanded}");
     expect(host).toContain("setUiAdvancedToolsExpanded={setUiAdvancedToolsExpanded}");
     expect(host).toContain("uiFirstScreenExposure={uiFirstScreenExposure}");

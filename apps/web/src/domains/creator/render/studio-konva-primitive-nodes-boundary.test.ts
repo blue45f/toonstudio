@@ -3,6 +3,8 @@ import { readFileSync } from "node:fs";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
 
+import { readStudioCuttoonEditorHostSource } from "../studio-cuttoon-editor/read-studio-cuttoon-editor-source";
+
 interface ModuleShape {
   readonly imports: readonly string[];
   readonly source: string;
@@ -20,7 +22,9 @@ function declarationIsExported(node: ts.Node): boolean {
 
 function moduleShape(relativePath: string): ModuleShape {
   const fileUrl = new URL(relativePath, import.meta.url);
-  const source = readFileSync(fileUrl, "utf8");
+  const source = fileUrl.pathname.endsWith("/StudioCuttoonEditorHost.tsx")
+    ? readStudioCuttoonEditorHostSource("host-relative")
+    : readFileSync(fileUrl, "utf8");
   const sourceFile = ts.createSourceFile(
     fileUrl.pathname,
     source,
@@ -160,9 +164,9 @@ describe("Studio Konva primitive node boundary", () => {
       "react",
       "react-konva/lib/ReactKonvaCore",
       "./render/studio-radial-line-geometry",
-      "./studio-node-props",
+      "./workspace/node-props",
       "./studio-element-model",
-      "./studio-work-asset-render-projection",
+      "./project/work-asset-render-projection",
       "konva",
     ]);
     expect(primitives.imports).not.toContain("../StudioPage");

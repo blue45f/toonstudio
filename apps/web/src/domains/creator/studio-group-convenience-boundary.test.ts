@@ -260,7 +260,7 @@ describe("Studio PPT-style group convenience boundary", () => {
     const settleStart = pageSource.indexOf(
       "useLayoutEffect(() => {\n    const pending = pendingCommittedGroupDrawResetRef.current",
     );
-    const settleEnd = pageSource.indexOf("const drawingRef", settleStart);
+    const settleEnd = pageSource.indexOf("  useLayoutEffect(", settleStart + 1);
     expect(settleStart).toBeGreaterThanOrEqual(0);
     expect(settleEnd).toBeGreaterThan(settleStart);
     const settleSource = pageSource.slice(settleStart, settleEnd);
@@ -314,7 +314,7 @@ describe("Studio PPT-style group convenience boundary", () => {
       "pendingCommittedGroupDrawResetRef.current = null",
     );
     expect(settleSource).toContain(
-      "[activePage.id, elements, masterEditMode]",
+      "[activePage.id, elements, masterEditMode, pendingCommittedGroupDrawResetRef]",
     );
     expect(settleSource).toContain(
       "for (const layer of dirtyLayers) layer.batchDraw()",
@@ -402,7 +402,10 @@ describe("Studio PPT-style group convenience boundary", () => {
   });
 
   it("claims and releases the complete group lease around one stage commit", () => {
-    const beginSource = functionBody("canvasInteractionUnitIds", "startMacroRecord");
+    const beginSource = [
+      functionBody("canvasInteractionUnitIds", "isCanvasGroupDragActive"),
+      functionBody("nodeInteractionBegin", "openFeatureTutorial"),
+    ].join("\n");
     const dragEndStart = pageSource.indexOf("function onStageDragEnd");
     const dragEndEnd = pageSource.indexOf("\n  return {\n    onStageDown", dragEndStart);
     const dragEndSource = pageSource.slice(dragEndStart, dragEndEnd);
@@ -421,7 +424,7 @@ describe("Studio PPT-style group convenience boundary", () => {
   it("uses the live group union for guides and keeps partial transforms fail-closed", () => {
     const transformerStart = pageSource.indexOf("// 트랜스포머를 선택 노드");
     const transformerTerminator =
-      "}, [activeSurfaceReviewLocked, selectedId, marqueeIds, tool, elements, groups]);";
+      "}, [activeSurfaceReviewLocked, selectedId, marqueeIds, tool, elements, groups, trRef, nodeRefsRef]);";
     const transformerEnd = pageSource.indexOf(
       transformerTerminator,
       transformerStart,

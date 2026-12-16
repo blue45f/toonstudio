@@ -3,8 +3,10 @@ import { readFileSync } from "node:fs";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
 
+import { readStudioCuttoonEditorHostSource } from "../studio-cuttoon-editor/read-studio-cuttoon-editor-source";
+
 const pageUrl = new URL("../StudioCuttoonEditorHost.tsx", import.meta.url);
-const source = readFileSync(pageUrl, "utf8");
+const source = readStudioCuttoonEditorHostSource();
 const file = ts.createSourceFile(
   pageUrl.pathname,
   source,

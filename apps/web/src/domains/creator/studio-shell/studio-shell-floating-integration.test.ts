@@ -4,6 +4,8 @@ import { fileURLToPath } from "node:url";
 
 import { describe, expect, it } from "vitest";
 
+import { readStudioCuttoonEditorHostSource } from "../studio-cuttoon-editor/read-studio-cuttoon-editor-source";
+
 const shellDir = dirname(fileURLToPath(import.meta.url));
 const creatorDir = join(shellDir, "..");
 
@@ -40,7 +42,7 @@ describe("studio shell floating integration", () => {
       .toContain('data-studio-shell-force-visible={arranging ? "true" : undefined}');
     expect(source("studio-cuttoon-editor/studio-cuttoon-stage-pointers-down-draw.ts"))
       .toContain('setStudioStrokeFocusActivity("canvas-stroke", true)');
-    expect(source("StudioCuttoonEditorHost.tsx"))
+    expect(readStudioCuttoonEditorHostSource())
       .toContain('setStudioStrokeFocusActivity("canvas-stroke", false)');
     expect(huddle).toContain("subscribeStudioStrokeFocusActivity(");
     expect(huddle).toContain('studioStrokeFocusActivitySnapshot() === "drawing"');

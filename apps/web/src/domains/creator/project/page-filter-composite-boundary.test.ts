@@ -5,7 +5,10 @@ import { describe, expect, it } from "vitest";
 
 import { readStudioCanvasViewportStack } from "../canvas/read-studio-canvas-viewport-stack";
 import { STUDIO_FILTER_MENU_KINDS } from "../filter/studio-filter-menu";
-import { readStudioCuttoonEditorSource } from "../studio-cuttoon-editor/read-studio-cuttoon-editor-source";
+import {
+  readStudioCuttoonEditorHostSource,
+  readStudioCuttoonEditorSource,
+} from "../studio-cuttoon-editor/read-studio-cuttoon-editor-source";
 
 const pageUrl = new URL("../StudioCuttoonEditorHost.tsx", import.meta.url);
 const editorViewUrl = new URL("../studio-cuttoon-editor/StudioCuttoonEditorView.tsx", import.meta.url);
@@ -14,8 +17,8 @@ const sessionDialogsUrl = new URL(
   import.meta.url,
 );
 const pageSource = readStudioCuttoonEditorSource();
-const rawPageSource = readFileSync(pageUrl, "utf8");
-const viewportSource = readStudioCanvasViewportStack(import.meta.url, "./canvas/");
+const rawPageSource = readStudioCuttoonEditorHostSource("host-relative");
+const viewportSource = readStudioCanvasViewportStack(import.meta.url, "../canvas/");
 const editorViewSource = readFileSync(editorViewUrl, "utf8");
 const sessionDialogsSource = readFileSync(sessionDialogsUrl, "utf8");
 const pageFile = ts.createSourceFile(
@@ -339,10 +342,12 @@ describe("StudioPage page-composite filter integration boundary", () => {
     const close = nestedFunction("closeStudioFilterDialog").getText(pageFile);
     const applyCallback = jsxCallback("StudioFilterDialog", "onApply");
     const apply = applyCallback.expression.getText(applyCallback.sourceFile);
-    const staleSessionEffect = sourceBetween(
-      "useEffect(() => {\n    if (!studioFilterSession) return;",
-      "const selectedWorkAssetDestructiveEditReason =",
-    );
+    expect(rawPageSource).toContain("useEffect(() => runStudioFilterSessionCleanupEffect({");
+    const helpers = readFileSync(new URL("../cuttoon-edit/studio-host-workspace-layout-and-modal-helpers.ts", import.meta.url), "utf8");
+    const start = helpers.indexOf("export function runStudioFilterSessionCleanupEffect(");
+    expect(start).toBeGreaterThanOrEqual(0);
+    const staleSessionEffect = helpers.slice(start, helpers.indexOf("\n}\n", start));
+    expect(staleSessionEffect).toContain("if (!input.studioFilterSession) return;");
 
     expect(close).toContain("studioFilterSessionIdRef.current += 1");
     expect(close).toContain("studioFilterPreparationRunIdRef.current += 1");
@@ -353,7 +358,7 @@ describe("StudioPage page-composite filter integration boundary", () => {
     expect(apply.match(/studioFilterSession\.historyIndex !== pagesHiRef\.current/gu)).toHaveLength(2);
     expect(apply.match(/!canApplyStudioMutation\(studioFilterSession\.mutationTicket\)/gu)).toHaveLength(2);
     expect(apply).toContain("closeStudioFilterDialog()");
-    expect(staleSessionEffect).toContain("if (studioFilterDialogImage?.type === \"image\") return");
+    expect(staleSessionEffect).toContain("if (input.studioFilterDialogImage?.type === \"image\") return");
     expect(staleSessionEffect).toContain("studioFilterSessionIdRef.current += 1");
     expect(staleSessionEffect).toContain("studioFilterPreparationRunIdRef.current += 1");
     expect(staleSessionEffect).toContain("studioFilterPreparationAbortRef.current?.abort()");

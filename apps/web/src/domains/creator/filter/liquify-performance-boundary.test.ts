@@ -3,7 +3,10 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 import { readStudioCanvasViewportStack } from "../canvas/read-studio-canvas-viewport-stack";
-import { readStudioCuttoonEditorSource } from "../studio-cuttoon-editor/read-studio-cuttoon-editor-source";
+import {
+  readStudioCuttoonEditorHostSource,
+  readStudioCuttoonEditorSource,
+} from "../studio-cuttoon-editor/read-studio-cuttoon-editor-source";
 
 function source(relativePath: string): string {
   return readFileSync(new URL(relativePath, import.meta.url), "utf8");
@@ -17,19 +20,19 @@ describe("studio liquify performance boundaries", () => {
 
     expect(browser).not.toContain("buildLiquifyDisplacementField(");
     expect(browser).toContain("stroke: {");
-    expect(client).not.toContain('} from "./studio-liquify"');
-    expect(client).toContain('await import("./studio-liquify")');
+    expect(client).not.toContain('} from "../studio-liquify"');
+    expect(client).toContain('await import("../studio-liquify")');
     expect(client).toContain("export function disposeStudioLiquifyModuleWorker()");
     expect(client).toContain("import.meta.hot.dispose(disposeStudioLiquifyModuleWorker)");
     expect(worker).toContain("buildLiquifyDisplacementField(");
     // 복원·매끄럽게 세션 필드 합성·보정도 Worker(와 지연 direct)에서만 하고 browser 청크에 넣지 않는다.
     expect(worker).toContain("planStudioLiquifySessionRun(");
-    expect(client).toContain('await import("./liquify/studio-liquify-session-field")');
+    expect(client).toContain('await import("../liquify/studio-liquify-session-field")');
     expect(browser).not.toContain("studio-liquify-session-field");
     expect(source("../cuttoon-edit/studio-host-liquify-session-helpers.ts"))
       .not.toContain("studio-liquify-session-field");
     // 커밋 본문은 처음 확정할 때 지연 로드한다. 호스트는 보관소 훅과 타입만 정적으로 읽는다.
-    const host = source("../StudioCuttoonEditorHost.tsx");
+    const host = readStudioCuttoonEditorHostSource("host-relative");
     expect(host).not.toMatch(/^import \{[^}]*\} from "\.\/studio-cuttoon-edit\/studio-host-liquify-session-helpers";$/mu);
     expect(host).toContain("await loadStudioLiquifySessionCommitRuntime()");
   });
@@ -54,7 +57,7 @@ describe("studio liquify performance boundaries", () => {
     const page = readStudioCuttoonEditorSource();
     const preview = source("./liquify-live-preview.ts");
     const browser = source("./liquify-browser.ts");
-    const viewport = readStudioCanvasViewportStack(import.meta.url, "./canvas/");
+    const viewport = readStudioCanvasViewportStack(import.meta.url, "../canvas/");
 
     expect(preview).toContain("planStudioLiquifyLivePreview");
     expect(preview).toContain("roi-full-res");

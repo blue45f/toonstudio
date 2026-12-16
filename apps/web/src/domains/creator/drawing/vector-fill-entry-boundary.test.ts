@@ -3,12 +3,13 @@ import { readFileSync } from "node:fs";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
 
+import { readStudioCuttoonEditorHostSource } from "../studio-cuttoon-editor/read-studio-cuttoon-editor-source";
 import { readStudioCanvasViewportStack } from "../canvas/read-studio-canvas-viewport-stack";
 
 const pageUrl = new URL("../StudioCuttoonEditorHost.tsx", import.meta.url);
 const previewUrl = new URL("../fill/advanced-fill-preview.ts", import.meta.url);
-const source = readFileSync(pageUrl, "utf8");
-const viewportSource = readStudioCanvasViewportStack(import.meta.url, "./canvas/");
+const source = readStudioCuttoonEditorHostSource("host-relative");
+const viewportSource = readStudioCanvasViewportStack(import.meta.url, "../canvas/");
 const previewSource = readFileSync(previewUrl, "utf8");
 // runAdvancedFillAt는 래칫 분리로 어댑터 모듈이 소유한다 — 본문 단언은 어댑터를 대상으로 한다.
 const advancedFillRunUrl = new URL(

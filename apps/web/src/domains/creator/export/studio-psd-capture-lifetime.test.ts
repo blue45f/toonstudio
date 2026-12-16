@@ -1,16 +1,13 @@
-import { readFileSync } from "node:fs";
-
 import ts from "typescript";
 import { describe, expect, it, vi } from "vitest";
 
+import { readStudioCuttoonEditorHostSource } from "../studio-cuttoon-editor/read-studio-cuttoon-editor-source";
 import { studioPageCanvasWidth } from "../canvas/studio-page-canvas-size";
 import type { PageState } from "../project/page-state";
 
 // Execute the product's small Host orchestration directly, without mounting the entire GPU editor.
 // The AST extraction keeps the actual awaits/finally and metadata selection under test.
-const source = ts.createSourceFile("Host.tsx", readFileSync(
-  new URL("../StudioCuttoonEditorHost.tsx", import.meta.url), "utf8",
-), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+const source = ts.createSourceFile("Host.tsx", readStudioCuttoonEditorHostSource(), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
 let declaration: ts.FunctionDeclaration | undefined;
 function find(node: ts.Node): void {
   if (ts.isFunctionDeclaration(node) && node.name?.text === "exportCurrentPageToPsd") declaration = node;

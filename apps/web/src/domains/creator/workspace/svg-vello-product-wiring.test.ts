@@ -2,6 +2,8 @@ import { readFileSync } from "node:fs";
 
 import { describe, expect, it } from "vitest";
 
+import { readStudioCuttoonEditorHostSource } from "../studio-cuttoon-editor/read-studio-cuttoon-editor-source";
+
 function read(name: string): string {
   return readFileSync(new URL(name, import.meta.url), "utf8");
 }
@@ -25,7 +27,7 @@ describe("/studio SVG product wiring boundary", () => {
   });
 
   it("keeps the original SVG as placement authority and excludes GPU readback", () => {
-    const page = read("../StudioCuttoonEditorHost.tsx");
+    const page = readStudioCuttoonEditorHostSource();
     const elements = read("../StudioElementsPanel.tsx");
     const router = read("./svg-vello-product-router.ts");
 

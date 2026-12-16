@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 
 import { describe, expect, it } from "vitest";
 
+import { readStudioCuttoonEditorHostSource } from "../studio-cuttoon-editor/read-studio-cuttoon-editor-source";
 import {
   loadStudioAiRecentPrompts,
   pushStudioAiRecentPrompt,
@@ -32,7 +33,7 @@ describe("sensitive Studio browser state stays session-scoped", () => {
   });
 
   it("keeps recent AI prompts in the current tab and never imports the old durable value", () => {
-    const page = source("../StudioCuttoonEditorHost.tsx");
+    const page = readStudioCuttoonEditorHostSource();
     const toolPopover = source("../ai/StudioAiToolPopoverBody.tsx");
     expect(page).toContain(
       "loadStudioAiRecentPrompts(globalThis.sessionStorage)",

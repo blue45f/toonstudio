@@ -3,7 +3,10 @@ import { readFileSync } from "node:fs";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
 
-import { readStudioCuttoonStagePointersSource } from "../studio-cuttoon-editor/read-studio-cuttoon-editor-source";
+import {
+  readStudioCuttoonEditorHostSource,
+  readStudioCuttoonStagePointersSource,
+} from "../studio-cuttoon-editor/read-studio-cuttoon-editor-source";
 
 interface ModuleShape {
   readonly allImports: readonly string[];
@@ -16,7 +19,9 @@ interface ModuleShape {
 
 function moduleShape(relativePath: string): ModuleShape {
   const fileUrl = new URL(relativePath, import.meta.url);
-  const source = readFileSync(fileUrl, "utf8");
+  const source = fileUrl.pathname.endsWith("/StudioCuttoonEditorHost.tsx")
+    ? readStudioCuttoonEditorHostSource("host-relative")
+    : readFileSync(fileUrl, "utf8");
   const sourceFile = ts.createSourceFile(
     fileUrl.pathname,
     source,
@@ -173,7 +178,7 @@ describe("Studio canvas guide layer ownership boundary", () => {
     expect(guides.valueImports).toEqual([
       "react",
       "react-konva/lib/ReactKonvaCore",
-      "../studio-kaleidoscope",
+      "../workspace/kaleidoscope",
       "../studio-page-lazy-ui",
       "./studio-guide-color",
       "./studio-rect-grid-axis",
@@ -181,17 +186,17 @@ describe("Studio canvas guide layer ownership boundary", () => {
     ]);
     // 새 원근 가이드 격자 타입(GuideLine·GuidePoint)은 타입 전용 import 라 런타임 의존을 더하지 않는다.
     expect(guides.typeImports).toEqual([
-      "../studio-webtoon-guides",
+      "../workspace/webtoon-guides",
       "../brush/studio-brush-symmetry",
-      "../studio-advanced-ruler-document",
+      "../workspace/advanced-ruler-document",
       "../studio-frame-folder",
       "../studio-isometric-grid",
       "../studio-perspective-guide",
       "../drawing/studio-perspective-guide",
-      "../studio-smart-guides",
+      "../workspace/smart-guides",
     ]);
-    expect(guides.valueImports).not.toContain("../studio-webtoon-guides");
-    expect(guides.source).toContain('typeof import("../studio-webtoon-guides")');
+    expect(guides.valueImports).not.toContain("../workspace/webtoon-guides");
+    expect(guides.source).toContain('typeof import("../workspace/webtoon-guides")');
     expect(guides.source).not.toMatch(/(?:studio-crdt|studio-webgpu|react-router|StudioPage)/u);
   });
 

@@ -16,7 +16,7 @@ function functionBody(name: string, nextName: string): string {
 describe("Studio group drag cancellation runtime boundary", () => {
   it("restores the complete preview before invalidating and stopping the Konva drag", () => {
     const source = functionBody(
-      "cancelCanvasGroupDrag",
+      "cancelCanvasGroupDrag()",
       "liveCanvasElementRect",
     );
     const restore = source.indexOf("restoreGroupDragPreview(session, deltaX, deltaY)");

@@ -2,6 +2,8 @@ import { readFileSync } from "node:fs";
 
 import { describe, expect, it } from "vitest";
 
+import { readStudioCuttoonEditorHostSource } from "../studio-cuttoon-editor/read-studio-cuttoon-editor-source";
+
 const bodySource = readFileSync(
   new URL("../StudioInspectorAsideBody.tsx", import.meta.url),
   "utf8",
@@ -14,10 +16,7 @@ const shellSource = readFileSync(
   new URL("../StudioInspectorAsideShell.tsx", import.meta.url),
   "utf8",
 );
-const pageSource = readFileSync(
-  new URL("../StudioCuttoonEditorHost.tsx", import.meta.url),
-  "utf8",
-);
+const pageSource = readStudioCuttoonEditorHostSource();
 const selectionControllerSource = readFileSync(
   new URL("../selection/studio-selection-transform-controller.ts", import.meta.url),
   "utf8",

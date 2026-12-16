@@ -7,10 +7,9 @@ import { resolve } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-const pageSource = readFileSync(
-  resolve(process.cwd(), "apps/web/src/domains/creator/StudioCuttoonEditorHost.tsx"),
-  "utf8",
-);
+import { readStudioCuttoonEditorHostSource } from "../studio-cuttoon-editor/read-studio-cuttoon-editor-source";
+
+const pageSource = readStudioCuttoonEditorHostSource();
 
 function sliceBetween(startToken: string, endToken: string): string {
   const start = pageSource.indexOf(startToken);

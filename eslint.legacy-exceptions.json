@@ -1,7 +1,7 @@
 {
   "compilerOptOutFiles": [
     "apps/web/src/domains/creator/StudioPage.tsx",
-    "apps/web/src/domains/creator/cuttoon-editor/slices/editorSlice*.ts*",
+    "apps/web/src/domains/creator/cuttoon-editor/slices/*.ts*",
     "apps/web/src/domains/creator/studio-cuttoon-editor/studio-cuttoon-stage-pointers*.ts",
     "apps/web/src/domains/creator/studio-cuttoon-editor/StudioCuttoonEditorView.tsx"
   ],

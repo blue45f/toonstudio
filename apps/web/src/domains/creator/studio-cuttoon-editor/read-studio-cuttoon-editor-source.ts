@@ -4,6 +4,78 @@ import { fileURLToPath } from "node:url";
 
 const baseDir = import.meta.dirname ?? dirname(fileURLToPath(import.meta.url));
 
+/** 훅 호출 순서대로 읽어 슬라이스 사이의 배선과 생명주기 순서까지 검사한다. */
+export const CUTTOON_EDITOR_SLICE_FILES_IN_ORDER = [
+  "../cuttoon-editor/slices/useEditorNavigationCrdtSlice.ts",
+  "../cuttoon-editor/slices/useArtboardMacroSlice.ts",
+  "../cuttoon-editor/slices/useWorkspacePanelsSlice.ts",
+  "../cuttoon-editor/slices/useWorkspacePersistenceSlice.ts",
+  "../cuttoon-editor/slices/useFilterBrushStateSlice.ts",
+  "../cuttoon-editor/slices/useBrushSymmetrySlice.ts",
+  "../cuttoon-editor/slices/useBrushMenuAndSceneAdmissionSlice.ts",
+  "../cuttoon-editor/slices/useSceneRecoveryTimelineSlice.ts",
+  "../cuttoon-editor/slices/useQuickStartViewportSlice.ts",
+  "../cuttoon-editor/slices/useDocumentAutosaveSlice.ts",
+  "../cuttoon-editor/slices/useDocumentDropSlice.ts",
+  "../cuttoon-editor/slices/useLiveInkOverlaySlice.ts",
+  "../cuttoon-editor/slices/useGpuStrokeFallbackSlice.ts",
+  "../cuttoon-editor/slices/useViewportGesturesSlice.ts",
+  "../cuttoon-editor/slices/useInkSurfaceHandoffSlice.ts",
+  "../cuttoon-editor/slices/useWebGpuRecoverySlice.ts",
+  "../cuttoon-editor/slices/useLiveDraftFlushSlice.ts",
+  "../cuttoon-editor/slices/useDeferredStrokeCommitSlice.ts",
+  "../cuttoon-editor/slices/useFillSelectionStateSlice.ts",
+  "../cuttoon-editor/slices/useRasterRetouchGestureSlice.ts",
+  "../cuttoon-editor/slices/useCanvasToolsAndExportSlice.ts",
+  "../cuttoon-editor/slices/useCompanionLayerSelectionSlice.ts",
+  "../cuttoon-editor/slices/useCommentAndPixelTargetSlice.ts",
+  "../cuttoon-editor/slices/useSourceHydrationSlice.ts",
+  "../cuttoon-editor/slices/useAssetGenerationSlice.ts",
+  "../cuttoon-editor/slices/usePageCommitAndSharingSlice.ts",
+  "../cuttoon-editor/slices/useElementMutationSlice.ts",
+  "../cuttoon-editor/slices/useLayerAndSceneInsertionSlice.ts",
+  "../cuttoon-editor/slices/useAuthoringHistorySlice.ts",
+  "../cuttoon-editor/slices/useCanvasInsertionSlice.ts",
+  "../cuttoon-editor/slices/useImageAiAndDialogueSlice.ts",
+  "../cuttoon-editor/slices/usePixelSelectionSlice.ts",
+  "../cuttoon-editor/slices/usePixelRetouchSlice.ts",
+  "../cuttoon-editor/slices/useLayerMaskSlice.ts",
+  "../cuttoon-editor/slices/useDrawingSessionSlice.ts",
+  "../cuttoon-editor/slices/useStageGestureSlice.ts",
+  "../cuttoon-editor/slices/useStagePointerBindingSlice.ts",
+  "../cuttoon-editor/slices/useDocumentAndLayerToolsSlice.ts",
+  "../cuttoon-editor/slices/useRasterFilterDialogSlice.ts",
+  "../cuttoon-editor/slices/useMainMenuSlice.ts",
+  "../cuttoon-editor/slices/useQuickActionsAndExportSlice.tsx",
+  "../cuttoon-editor/slices/useProjectRestoreSlice.ts",
+  "../cuttoon-editor/slices/useRasterHandoffSlice.ts",
+  "../cuttoon-editor/slices/useLayerCompSlice.ts",
+  "../cuttoon-editor/slices/usePanelHandlersSlice.ts",
+  "../cuttoon-editor/slices/useOptionsBarsSlice.ts",
+  "../cuttoon-editor/slices/useLiveOverlayRenderersSlice.ts",
+  "../cuttoon-editor/slices/useCanvasEditHandlesSlice.ts",
+  "../cuttoon-editor/slices/useCanvasViewportHandlersSlice.ts",
+  "../cuttoon-editor/slices/useEditorSurfaceRenderSlice.tsx",
+] as const;
+
+const hostFiles = [
+  "../cuttoon-editor/host/bi.ts",
+  "../cuttoon-editor/host/editorForwardSlots.ts",
+  ...CUTTOON_EDITOR_SLICE_FILES_IN_ORDER,
+  "../StudioCuttoonEditorHost.tsx",
+].map((file) => resolve(baseDir, file));
+
+// 모듈 경계 검사는 셸 기준의 상대 경로로 비교한다. 원문·행 번호가 필요한 분석은 그대로 읽는다.
+function readCompositionFile(file: string): string {
+  const source = readFileSync(file, "utf8");
+  if (!hostFiles.includes(file) || file === hostFiles.at(-1)) return source;
+  return source.replace(/(\b(?:from\s+|import\s*\(\s*)["'])\.\.\/\.\.\//gu, "$1./");
+}
+
+export function readStudioCuttoonEditorHostSource(paths: "original" | "host-relative" = "original"): string {
+  return hostFiles.map((file) => paths === "original" ? readFileSync(file, "utf8") : readCompositionFile(file)).join("\n");
+}
+
 /** Pointer modules in original bindStudioCuttoonStagePointers function order. */
 export const STUDIO_CUTTOON_STAGE_POINTER_FILES = [
   "./studio-cuttoon-stage-pointers-types.ts",
@@ -50,7 +122,7 @@ export function readStudioPageCompositionSource(): string {
     // 래칫 2라운드로 분리된 삽입·채우기 어댑터 — 호스트 배선 단언이 닿도록 합성에 포함한다.
     resolve(baseDir, "./studio-cuttoon-bg3d-insert.ts"),
     resolve(baseDir, "./studio-cuttoon-advanced-fill-run.ts"),
-    resolve(baseDir, "../StudioCuttoonEditorHost.tsx"),
+    ...hostFiles,
     resolve(baseDir, "../canvas/studio-canvas-viewport-input.ts"),
     // The route-layering refactor (984251d8c) moved host wiring into these runtimes. A scan that
     // reads only the page and the host now stops short of the code it is asserting on.
@@ -117,7 +189,7 @@ export function readStudioPageCompositionSource(): string {
     resolve(baseDir, "../cuttoon-edit/studio-host-catalog-and-pixel-session-helpers.ts"),
     resolve(baseDir, "../cuttoon-edit/studio-host-layer-and-canvas-sync-helpers.ts"),
   ]
-    .map((filePath) => readFileSync(filePath, "utf8"))
+    .map(readCompositionFile)
     .join("\n");
 }
 
@@ -243,7 +315,7 @@ export function readStudioCuttoonEditorSource(): string {
     resolve(baseDir, "../cuttoon-edit/studio-host-comment-workflow-and-recovery-helpers.ts"),
     resolve(baseDir, "../cuttoon-edit/studio-host-catalog-and-pixel-session-helpers.ts"),
     resolve(baseDir, "../cuttoon-edit/studio-host-layer-and-canvas-sync-helpers.ts"),
-    resolve(baseDir, "../StudioCuttoonEditorHost.tsx"),
+    ...hostFiles,
     resolve(baseDir, "../canvas/studio-canvas-viewport-input.ts"),
     resolve(baseDir, "../StudioPage.tsx"),
     resolve(baseDir, "../studio-page-vector-ops.ts"),
@@ -267,6 +339,6 @@ export function readStudioCuttoonEditorSource(): string {
     resolve(baseDir, "../project/page-editor-types.ts"),
     resolve(baseDir, "../project/page-quick-comic-seeds.ts"),
   ]
-    .map((filePath) => readFileSync(filePath, "utf8"))
+    .map(readCompositionFile)
     .join("\n");
 }

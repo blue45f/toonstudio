@@ -1,13 +1,12 @@
 // @vitest-environment jsdom
 
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 
 import { act, cleanup, render } from "@testing-library/react";
 import { createElement, useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import ts from "typescript";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { readStudioCuttoonEditorHostSource } from "./read-studio-cuttoon-editor-source";
 import { readStudioWorkspaceDeviceSignalsFromGlobals } from "../project/workspace-device-signals";
 import {
   DEFAULT_STUDIO_WORKSPACE_STATE, captureStudioWorkspaceDeviceLayout,
@@ -30,7 +29,7 @@ interface Snapshot {
 
 // 거대한 Host 전체의 renderer를 모킹하지 않는다. 실제 관측 effect·적용 함수·캡처 memo를
 // 가져와 React로 실행하고, 화면 패널 setter만 작은 상태로 연결한다.
-const source = readFileSync(resolve("apps/web/src/domains/creator/StudioCuttoonEditorHost.tsx"), "utf8");
+const source = readStudioCuttoonEditorHostSource("host-relative");
 const tree = ts.createSourceFile("StudioCuttoonEditorHost.tsx", source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
 function bindingNames(name: ts.BindingName): readonly string[] {
   return ts.isIdentifier(name) ? [name.text] : name.elements.flatMap((element) =>
@@ -41,7 +40,8 @@ function statement(name: string): ts.VariableStatement | ts.FunctionDeclaration 
   const visit = (node: ts.Node) => {
     if (ts.isFunctionDeclaration(node) && node.name?.text === name) found.push(node);
     if (ts.isVariableStatement(node) && node.declarationList.declarations.some((declaration) =>
-      bindingNames(declaration.name).includes(name))) found.push(node);
+      !(declaration.initializer && ts.isIdentifier(declaration.initializer) && declaration.initializer.text.endsWith("Slice"))
+      && bindingNames(declaration.name).includes(name))) found.push(node);
     ts.forEachChild(node, visit);
   };
   visit(tree);

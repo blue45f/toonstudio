@@ -1,7 +1,6 @@
 import type { Dispatch, MutableRefObject, SetStateAction } from "react";
 import type { StudioAdvancedFillPreview } from "../fill/advanced-fill-preview";
 import { isEffectivelyLocked, type LayerGroup } from "../layer/layers";
-import type * as RasterAssetClient from "../render/studio-raster-asset-client";
 import { clampCanvasPlacementCenter, viewportSpawnCenter } from "../selection/selection";
 import type { StudioAdvancedFillTapGesture } from "../studio-advanced-fill-tap";
 import type { ColorDropGestureView, ColorDropSession } from "../studio-colordrop-gesture";
@@ -348,7 +347,7 @@ export function buildStudioFilterMaskArchiveDependencies<TDoc>(input: {
   | {
       readonly document: TDoc;
       readonly download: (
-        reference: Parameters<typeof RasterAssetClient.downloadStudioRasterAsset>[1],
+        reference: Parameters<typeof import("../render/studio-raster-asset-client").downloadStudioRasterAsset>[1],
         signal?: AbortSignal,
       ) => Promise<Uint8Array>;
     }

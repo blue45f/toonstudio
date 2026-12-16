@@ -2,6 +2,8 @@ import { readFileSync } from "node:fs";
 
 import { describe, expect, it } from "vitest";
 
+import { readStudioCuttoonEditorHostSource } from "../studio-cuttoon-editor/read-studio-cuttoon-editor-source";
+
 function source(fileName: string): string {
   return readFileSync(new URL(fileName, import.meta.url), "utf8");
 }
@@ -25,7 +27,7 @@ describe("studio WebGPU frame contract boundary", () => {
   it("leaves engine behavior in place while removing consumer type back-edges", () => {
     const engine = source("./studio-webgpu-engine.ts");
     const canvas = source("../workspace/StudioWebGpuCanvas.tsx");
-    const page = source("../StudioCuttoonEditorHost.tsx");
+    const page = readStudioCuttoonEditorHostSource("host-relative");
 
     expect(engine).toContain('from "./studio-webgpu-frame-contract"');
     expect(engine).toMatch(
@@ -35,7 +37,7 @@ describe("studio WebGPU frame contract boundary", () => {
     expect(engine).not.toContain("export interface StudioGpuFrameReceipt");
     expect(engine).not.toContain("export interface StudioGpuPerformanceMetrics");
     expect(engine).not.toContain("export interface StudioGpuFrameReadbackRequest");
-    expect(canvas).toContain('from "./render/studio-webgpu-frame-contract"');
+    expect(canvas).toContain('from "../render/studio-webgpu-frame-contract"');
     expect(canvas).not.toMatch(
       /import \{[\s\S]{0,320}type StudioGpuBackend[\s\S]{0,320}\} from "\.\/render\/studio-webgpu-engine"/u
     );

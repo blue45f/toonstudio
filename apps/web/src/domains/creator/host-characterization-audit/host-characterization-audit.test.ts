@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 
 import { beforeAll, describe, expect, it } from "vitest";
 
+import { readStudioCuttoonEditorHostSource } from "../studio-cuttoon-editor/read-studio-cuttoon-editor-source";
 import {
   analyzeMonolithDecomposition,
   auditLegacyDependencyRatchet,
@@ -90,7 +91,8 @@ let resolvedManifestInfo: { manifestPath: string; manifest: PackageManifestInput
 let allWebFiles: readonly string[] = [];
 
 beforeAll(() => {
-  hostSourceText = readFileSync(HOST_MONOLITH_PATH, "utf8");
+  expect(countSourceLines(readFileSync(HOST_MONOLITH_PATH, "utf8"))).toBeLessThanOrEqual(450);
+  hostSourceText = readStudioCuttoonEditorHostSource();
   hostReport = analyzeMonolithDecomposition({
     filePath: "apps/web/src/domains/creator/StudioCuttoonEditorHost.tsx",
     sourceText: hostSourceText,

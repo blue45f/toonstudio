@@ -53,8 +53,8 @@ describe("rejected stroke recovery integration boundary", () => {
   it("parks the live stroke before the mid-stroke provider rejection discards it", () => {
     const reject = sourceBetween(
       host,
-      "function rejectActiveSelectedLiveSurface(",
-      "function onSelectedGpuLiveInkUnavailable(",
+      "function rejectActiveSelectedLiveSurface(\n",
+      "const gpuLingerRafRef =",
     );
     expectInOrder(reject, [
       "salvageRejectedStroke(drawingRef.current, providerLabel, detail)",
@@ -69,8 +69,8 @@ describe("rejected stroke recovery integration boundary", () => {
   it("parks the finished stroke before the post-pointer-up rejection removes it from the batch", () => {
     const cancel = sourceBetween(
       host,
-      "function cancelRejectedSelectedGpuPendingStroke(",
-      "const [studioRasterHandoffCandidate, setStudioRasterHandoffCandidate]",
+      "function cancelRejectedSelectedGpuPendingStroke(strokeId:",
+      "const watermarkPreferenceDirtyRef =",
     );
     expectInOrder(cancel, [
       "salvageRejectedStroke(rejected, STUDIO_GPU_LIVE_INK_PROVIDER_LABEL, reason, batch.pageId)",
@@ -112,7 +112,7 @@ describe("rejected stroke recovery integration boundary", () => {
     const wiring = sourceBetween(
       host,
       "useStudioRejectedStrokeRecoveryHost({",
-      "function rejectActiveSelectedLiveSurface(",
+      "function rejectActiveSelectedLiveSurface(\n",
     );
     expect(wiring).toContain("queueDeferredStrokeCommit,");
     const restore = sourceBetween(
@@ -134,7 +134,7 @@ describe("rejected stroke recovery integration boundary", () => {
 
   it("프로젝트 저장 키와 권한 세대를 기존 호스트에서 받고 SQLite 저장 확인 경계를 사용한다", () => {
     const persistence = readFileSync(new URL("../live/studio-rejected-stroke-recovery-persistence.ts", import.meta.url), "utf8");
-    const wiring = sourceBetween(host, "useStudioRejectedStrokeRecoveryHost({", "function rejectActiveSelectedLiveSurface(");
+    const wiring = sourceBetween(host, "useStudioRejectedStrokeRecoveryHost({", "function rejectActiveSelectedLiveSurface(\n");
     expect(wiring).toContain("documentKey: autosaveKey");
     expect(wiring).toContain("ownerId: studioAuthUserId");
     expect(wiring).toContain("projectId: studioRoute.projectId");

@@ -3,10 +3,9 @@ import { readFileSync } from "node:fs";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
 
-const host = readFileSync(
-  new URL("../StudioCuttoonEditorHost.tsx", import.meta.url),
-  "utf8",
-);
+import { readStudioCuttoonEditorHostSource } from "../studio-cuttoon-editor/read-studio-cuttoon-editor-source";
+
+const host = readStudioCuttoonEditorHostSource();
 const admission = readFileSync(
   new URL("../workspace/interactive-3d-surface.ts", import.meta.url),
   "utf8",

@@ -3,6 +3,8 @@ import { readFileSync } from "node:fs";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
 
+import { readStudioCuttoonEditorHostSource } from "../studio-cuttoon-editor/read-studio-cuttoon-editor-source";
+
 function source(fileName: string): string {
   return readFileSync(new URL(fileName, import.meta.url), "utf8");
 }
@@ -97,7 +99,7 @@ describe("Studio edit crop reachability boundary", () => {
   });
 
   it("wires StudioPage raster preparation availability into the edit menu matrix", () => {
-    const page = source("../StudioCuttoonEditorHost.tsx");
+    const page = readStudioCuttoonEditorHostSource();
     const pageFile = ts.createSourceFile(
       "StudioPage.tsx",
       page,
@@ -124,7 +126,7 @@ describe("Studio edit crop reachability boundary", () => {
   });
 
   it("scopes crop/retouch preparation to the selected non-image layer when present", () => {
-    const page = source("../StudioCuttoonEditorHost.tsx");
+    const page = readStudioCuttoonEditorHostSource();
     expect(page).toContain("sourceIds: [selected.id]");
     expect(page).toContain("선택 선화 편집 복사본");
     expect(page).toContain("선택한 레이어만 원본 보존 래스터로 준비하고 있어요");

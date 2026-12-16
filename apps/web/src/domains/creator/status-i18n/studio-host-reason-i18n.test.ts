@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 
 import { describe, expect, it } from "vitest";
 
+import { readStudioCuttoonEditorHostSource } from "../studio-cuttoon-editor/read-studio-cuttoon-editor-source";
 import { scanHardcodedStatusStrings } from "../../../shared/language/status-i18n";
 
 /**
@@ -56,7 +57,7 @@ const ALL_KEYS = Object.keys(DICTS.ko).sort();
 const count = (prefix: string) => ALL_KEYS.filter((key) => key.startsWith(prefix)).length;
 
 const CONSUMER_SOURCES: Record<string, string> = {
-  host: readSource("StudioCuttoonEditorHost.tsx"),
+  host: readStudioCuttoonEditorHostSource("host-relative"),
   commentProjection: readSource("cuttoon-edit/studio-host-comment-projection-helpers.ts"),
   prodOps: readProdOps(),
 };

@@ -3,6 +3,8 @@ import { readFileSync } from "node:fs";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
 
+import { readStudioCuttoonEditorHostSource } from "../studio-cuttoon-editor/read-studio-cuttoon-editor-source";
+
 type ModuleImports = {
   readonly dynamic: readonly string[];
   readonly static: readonly string[];
@@ -10,7 +12,9 @@ type ModuleImports = {
 
 function readModuleImports(fileName: string): ModuleImports {
   const fileUrl = new URL(fileName, import.meta.url);
-  const source = readFileSync(fileUrl, "utf8");
+  const source = fileUrl.pathname.endsWith("/StudioCuttoonEditorHost.tsx")
+    ? readStudioCuttoonEditorHostSource()
+    : readFileSync(fileUrl, "utf8");
   const sourceFile = ts.createSourceFile(
     fileUrl.pathname,
     source,

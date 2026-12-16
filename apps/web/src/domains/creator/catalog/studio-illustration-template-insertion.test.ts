@@ -1,7 +1,6 @@
-import { readFileSync } from "node:fs";
-
 import { describe, expect, it } from "vitest";
 
+import { readStudioCuttoonEditorHostSource } from "../studio-cuttoon-editor/read-studio-cuttoon-editor-source";
 import { getStudioIllustrationTemplateBackground, STUDIO_ILLUSTRATION_SCENE_TEMPLATES } from "./studio-illustration-scene-templates";
 import { summarizeStudioSceneTemplate } from "./studio-scene-template-summary";
 import { planStudioIllustrationTemplateInsertion } from "./studio-illustration-template-insertion";
@@ -55,7 +54,7 @@ describe("생성 배경 포함 완성형 템플릿 삽입", () => {
   });
 
   it("제품 적용 경로는 요소와 캔버스 높이를 하나의 undo 커밋으로 전달한다", () => {
-    const host = readFileSync(new URL("../StudioCuttoonEditorHost.tsx", import.meta.url), "utf8");
+    const host = readStudioCuttoonEditorHostSource();
     const start = host.indexOf('if (template.id.startsWith("illustrated-"))');
     const branch = host.slice(start, host.indexOf("const { runStudioPageAddSceneTemplate }", start));
     expect(branch.match(/\bcommit\(/gu)).toHaveLength(1);

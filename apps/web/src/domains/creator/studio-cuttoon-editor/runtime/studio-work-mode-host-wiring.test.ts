@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 
 import { describe, expect, it } from "vitest";
 
+import { readStudioCuttoonEditorHostSource } from "../read-studio-cuttoon-editor-source";
 import { STUDIO_UI_CHROME_REGIONS } from "../../studio-ui-density";
 import { STUDIO_WORK_MODES, STUDIO_WORK_MODE_EXPOSURE } from "../../project/work-mode";
 
@@ -11,7 +12,6 @@ import { STUDIO_WORK_MODES, STUDIO_WORK_MODE_EXPOSURE } from "../../project/work
  * 영역의 마운트 게이트가 참조해야 성립한다. 이 테스트는 그 배선이 사라지면
  * 실패한다 (파일 존재가 아니라 소비 지점을 고정한다).
  */
-const HOST = "apps/web/src/domains/creator/StudioCuttoonEditorHost.tsx";
 const CHROME = "apps/web/src/domains/creator/studio-cuttoon-editor/StudioCuttoonEditorChrome.tsx";
 const WORKSPACE = "apps/web/src/domains/creator/studio-cuttoon-editor/StudioCuttoonEditorWorkspace.tsx";
 const TOOL_BELT_CONTENT = "apps/web/src/domains/creator/StudioToolBeltContent.tsx";
@@ -37,7 +37,7 @@ describe("studio work-mode host wiring", () => {
   });
 
   it("host passes workMode + uiChromeExposure into the editor view session", () => {
-    const host = read(HOST);
+    const host = readStudioCuttoonEditorHostSource();
     expect(host).toContain("workMode={workMode}");
     expect(host).toContain("setWorkMode={setWorkMode}");
     expect(host).toContain("suggestedWorkMode={suggestedWorkMode}");
@@ -76,7 +76,7 @@ describe("studio work-mode host wiring", () => {
   });
 
   it("host feeds the preferences runtime from the canonical episode-stage source, not a fixed null", () => {
-    const host = read(HOST);
+    const host = readStudioCuttoonEditorHostSource();
     expect(host).not.toContain("episodeStage: null");
     expect(host).toContain("useStudioEpisodeStage(location.search, studioAuthUserId)");
     expect(host).toContain("episodeStage,");

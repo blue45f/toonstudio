@@ -33,10 +33,10 @@ describe("StudioPage user-action orchestration boundary", () => {
     // preserve the meaningful boundary instead: rare export/archive codecs stay extracted and
     // lazy while the live canvas authority is replaced incrementally.
     expect(studioPageSource).toContain(
-      'import { useStudioRasterExportOrchestration } from "./useStudioRasterExportOrchestration";',
+      'import { useStudioRasterExportOrchestration } from "./render/useStudioRasterExportOrchestration";',
     );
     expect(studioPageSource).toContain(
-      'import { useStudioProjectArchiveOrchestration } from "./useStudioProjectArchiveOrchestration";',
+      'import { useStudioProjectArchiveOrchestration } from "./project/useStudioProjectArchiveOrchestration";',
     );
   });
 
@@ -63,30 +63,30 @@ describe("StudioPage user-action orchestration boundary", () => {
     expect(rasterExportSource).toContain(
       '"./studio-raster-interchange-worker-client"',
     );
-    expect(projectArchiveSource).toContain('import("./studio-project-archive")');
+    expect(projectArchiveSource).toContain('import("./project/project-archive")');
     expect(projectArchiveSource).toMatch(
-      /import\(\s*["']\.\/vrm\/studio-vrm-texture-paint-project-library["']\)/,
+      /import\(\s*["']\.\/vrm\/(?:vrm\/)?studio-vrm-texture-paint-project-library["']\)/,
     );
     expect(studioPageSource).toContain(
-      'await import("./render/studio-raster-asset-client")',
+      'await import("../render/studio-raster-asset-client")',
     );
     expect(studioPageSource).toContain(
       "filterMaskSurfaceArchiveDependencies,",
     );
     expect(studioPageSource).not.toMatch(
-      /import\s+[^;]*from\s+["']\.\/studio-raster-asset-client["']/u,
+      /import\s+[^;]*from\s+["'](?:\.\.\/|\.\/)(?:render\/)?studio-raster-asset-client["']/u,
     );
     expect(projectArchiveSource).not.toMatch(
-      /import\s+[^;]*from\s+["']\.\/studio-project-archive["']/u,
+      /import\s+[^;]*from\s+["']\.\/project\/project-archive["']/u,
     );
     expect(projectArchiveSource).not.toMatch(
-      /import\s+[^;]*from\s+["']\.\/studio-vrm-texture-paint-project-library["']/u,
+      /import\s+[^;]*from\s+["']\.\/(?:vrm\/)?studio-vrm-texture-paint-project-library["']/u,
     );
     expect(projectArchiveSource).not.toMatch(
-      /import\s+\{\s*loadStudioReleaseScheduleRuntime\s*\}\s+from\s+["']\.\/studio-release-schedule-loader["']/u,
+      /import\s+\{\s*loadStudioReleaseScheduleRuntime\s*\}\s+from\s+["']\.\/workspace\/release-schedule-loader["']/u,
     );
     expect(projectArchiveSource).not.toMatch(
-      /import\s+\{\s*normalizeStudioPublicationAnalyticsDeferred\s*\}\s+from\s+["']\.\/studio-publication-analytics-loader["']/u,
+      /import\s+\{\s*normalizeStudioPublicationAnalyticsDeferred\s*\}\s+from\s+["']\.\/workspace\/publication-analytics-loader["']/u,
     );
     expect(studioPageSource).toContain(
       "loadStudioReleaseScheduleRuntime,",
@@ -98,10 +98,10 @@ describe("StudioPage user-action orchestration boundary", () => {
       "requestStudioVrmProjectArchiveUseContext,",
     );
     expect(rasterExportLoaderSource).toContain(
-      'import("./studio-page-orchestration-runtime")',
+      'import("../studio-page-orchestration-runtime")',
     );
     expect(projectArchiveLoaderSource).toContain(
-      'import("./studio-page-orchestration-runtime")',
+      'import("../studio-page-orchestration-runtime")',
     );
     expect(sharedRuntimeSource).toContain(
       'from "./render/studio-raster-export-orchestration-runtime"',

@@ -3,6 +3,8 @@ import { readFileSync } from "node:fs";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
 
+import { readStudioCuttoonEditorHostSource } from "../studio-cuttoon-editor/read-studio-cuttoon-editor-source";
+
 interface ModuleShape {
   readonly allImports: readonly string[];
   readonly dynamicImports: readonly string[];
@@ -15,7 +17,9 @@ interface ModuleShape {
 
 function moduleShape(relativePath: string): ModuleShape {
   const fileUrl = new URL(relativePath, import.meta.url);
-  const source = readFileSync(fileUrl, "utf8");
+  const source = fileUrl.pathname.endsWith("/StudioCuttoonEditorHost.tsx")
+    ? readStudioCuttoonEditorHostSource("host-relative")
+    : readFileSync(fileUrl, "utf8");
   const file = ts.createSourceFile(
     fileUrl.pathname,
     source,
@@ -103,10 +107,10 @@ describe("Studio page-list pane module boundary", () => {
     expect(page.valueImports).not.toContain("./StudioPageListPane");
     expect(page.dynamicImports.filter((specifier) => specifier === "./StudioPageListPane")).toEqual([
     ]);
-    expect(editorView.valueImports).toContain("../studio-page-modal-lazy-boundaries");
+    expect(editorView.valueImports).toContain("../project/page-modal-lazy-boundaries");
     expect(
-      modalLazyBoundary.dynamicImports.filter((specifier) => specifier === "./StudioPageListPane")
-    ).toEqual(["./StudioPageListPane"]);
+      modalLazyBoundary.dynamicImports.filter((specifier) => specifier === "../StudioPageListPane")
+    ).toEqual(["../StudioPageListPane"]);
     expect(pane.allImports).not.toContain("./StudioPage");
     expect(pane.dynamicImports).not.toContain("./StudioPage");
     expect(page.source).toContain("useStudioStableHandlers<StudioPageListPaneHandlers>({");
@@ -163,7 +167,7 @@ describe("Studio page-list pane module boundary", () => {
     const pane = moduleShape("../StudioPageListPane.tsx");
     const resizeHandle = moduleShape("../canvas/StudioPanelResizeHandle.tsx");
 
-    expect(editorView.valueImports).toContain("../StudioPanelResizeHandle");
+    expect(editorView.valueImports).toContain("../canvas/StudioPanelResizeHandle");
     expect(pane.valueImports).not.toContain("./StudioPanelResizeHandle");
     expect(pane.topLevelDeclarations).toContain("StudioPageListResizeHandle");
     expect(resizeHandle.exportedDeclarations).toContain("StudioPanelResizeHandle");

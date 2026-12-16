@@ -2,6 +2,8 @@ import { readFileSync } from "node:fs";
 
 import { describe, expect, it } from "vitest";
 
+import { readStudioCuttoonEditorHostSource } from "../studio-cuttoon-editor/read-studio-cuttoon-editor-source";
+
 function source(relative: string): string {
   return readFileSync(new URL(relative, import.meta.url), "utf8");
 }
@@ -23,7 +25,7 @@ describe("palette, Brand Kit and clip product SQLite authority", () => {
   });
 
   it("routes StudioPage AI palette and clip list/save/delete to queued repositories", () => {
-    const page = source("../StudioCuttoonEditorHost.tsx");
+    const page = readStudioCuttoonEditorHostSource("host-relative");
     const layerHelpers = source(
       "../cuttoon-edit/studio-host-layer-and-canvas-sync-helpers.ts",
     );
@@ -63,7 +65,7 @@ describe("palette, Brand Kit and clip product SQLite authority", () => {
   it("keeps durable failure, memory-only state and stale-generation rejection visible", () => {
     const palettePanel = source("../StudioPaletteLibraryPanel.tsx");
     const brandPanel = source("../StudioBrandKitPanel.tsx");
-    const page = source("../StudioCuttoonEditorHost.tsx");
+    const page = readStudioCuttoonEditorHostSource("host-relative");
 
     expect(palettePanel).toContain("data-studio-palette-authority");
     expect(palettePanel).toContain("현재 탭 메모리 임시");

@@ -1,7 +1,6 @@
-import { readFileSync } from "node:fs";
-
 import { describe, expect, it, vi } from "vitest";
 
+import { readStudioCuttoonEditorHostSource } from "../studio-cuttoon-editor/read-studio-cuttoon-editor-source";
 import { createStudioInitialRecoveryAdmission, guardStudioInitialRecoveryPointer } from "./initial-recovery";
 import { isStudioJoinedLiveJamRoom, shouldRequireStudioLiveServer } from "../live/studio-live-jam-session";
 import { projectStudioCollaborationAccessPolicy } from "../studio-cuttoon-editor/runtime/studio-collaboration-access-policy";
@@ -107,7 +106,7 @@ describe("최초 복구의 쓰기 admission", () => {
 });
 
 describe("Host의 B 전용 연결 및 C/D 비변경 계약", () => {
-  const host = readFileSync(new URL("../StudioCuttoonEditorHost.tsx", import.meta.url), "utf8");
+  const host = readStudioCuttoonEditorHostSource();
   it("첫 포인터를 binder 앞에서 감싸고 canvas/scoped 우회도 차단한다", () => {
     expect(host).toContain("const onStageDown = guardStudioInitialRecoveryPointer(");
     expect(host).toContain("onStageDown: onReadyStageDown,");
@@ -158,7 +157,7 @@ describe("Host의 B 전용 연결 및 C/D 비변경 계약", () => {
 
 
 describe("협업 권한과 최초 로컬 초안·프로젝트 원고 범위 분리", () => {
-  const host = readFileSync(new URL("../StudioCuttoonEditorHost.tsx", import.meta.url), "utf8");
+  const host = readStudioCuttoonEditorHostSource();
   // Execute the exact Host eligibility expression, not a second policy implementation.
   const expression = host.match(/const initialRecoveryLocalDraft = ([\s\S]*?);/)?.[1];
   if (!expression) throw new Error("Host eligibility expression missing");

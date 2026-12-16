@@ -3,6 +3,8 @@ import { readFileSync } from "node:fs";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
 
+import { readStudioCuttoonEditorHostSource } from "../studio-cuttoon-editor/read-studio-cuttoon-editor-source";
+
 interface ModuleShape {
   readonly allImports: readonly string[];
   readonly dynamicImports: readonly string[];
@@ -21,7 +23,9 @@ function declarationIsExported(node: ts.Node): boolean {
 
 function moduleShape(relativePath: string): ModuleShape {
   const fileUrl = new URL(relativePath, import.meta.url);
-  const source = readFileSync(fileUrl, "utf8");
+  const source = fileUrl.pathname.endsWith("/StudioCuttoonEditorHost.tsx")
+    ? readStudioCuttoonEditorHostSource("host-relative")
+    : readFileSync(fileUrl, "utf8");
   const file = ts.createSourceFile(
     fileUrl.pathname,
     source,
@@ -163,8 +167,8 @@ describe("Studio Konva lettering node boundary", () => {
     const bubbleNode = moduleShape("../workspace/StudioKonvaBubbleNode.tsx");
 
     expect(
-      viewport.valueImports.filter((specifier) => specifier === "../StudioKonvaBubbleNode"),
-    ).toEqual(["../StudioKonvaBubbleNode"]);
+      viewport.valueImports.filter((specifier) => specifier === "../workspace/StudioKonvaBubbleNode"),
+    ).toEqual(["../workspace/StudioKonvaBubbleNode"]);
     expect(viewport.source.match(/<StudioKonvaBubbleNode\b/gu)).toHaveLength(1);
     expect(viewport.source).not.toContain("const avgSize = (el.width + el.height) / 2;");
     expect(viewport.source).not.toContain("const tailHandle =");
@@ -191,7 +195,7 @@ describe("Studio Konva lettering node boundary", () => {
     for (const name of ["StudioKonvaTextNode", "StudioKonvaStickerNode"] as const) {
       const attributes = jsxAttributes(findJsx(viewport, name));
       expect([...attributes.keys()]).toEqual(PAGE_PROPS);
-      expect(attributes.get("el")).toBe("{el}");
+      expect(attributes.get("el")).toBe(name === "StudioKonvaTextNode" ? "{textWithShapeFlow(el, canvasRenderElements)}" : "{el}");
       expect(attributes.get("draggable")).toBe("{draggable}");
       expect(attributes.get("innerRef")).toBe("{setRef}");
       expect(attributes.get("onSelect")).toBe("{onSelect}");
@@ -216,11 +220,11 @@ describe("Studio Konva lettering node boundary", () => {
       "./lettering/studio-glyph-offset",
       "./lettering/studio-text-range-runs",
       "./lettering/studio-text-box-wrap",
-      "./lettering/studio-text-ellipse-flow",
+      "./lettering/studio-text-shape-flow",
       "./lettering/studio-text-path",
-      "./studio-gradient-engine",
-      "./studio-node-props",
-      "./studio-skew",
+      "./workspace/gradient-engine",
+      "./workspace/node-props",
+      "./workspace/skew",
     ]);
     expect(nodes.allImports).toContain("./studio-element-model");
     expect(nodes.allImports).toContain("konva");
@@ -283,25 +287,25 @@ describe("Studio Konva lettering node boundary", () => {
     expect(bubbleNode.dynamicImports).toEqual([]);
     expect(bubbleNode.valueImports).toEqual([
       "react-konva/lib/ReactKonvaCore",
-      "./brush/studio-stroke-shapes",
-      "./lettering/studio-bubble-custom-shape",
+      "../brush/studio-stroke-shapes",
+      "../lettering/studio-bubble-custom-shape",
       // 의도적 변경(2026-07-24): 말풍선 손그림 외곽선(rough/wobbly) 스타일 엔진 도입.
-      "./lettering/studio-bubble-outline-style",
-      "./lettering/studio-bubble-path",
-      "./lettering/studio-bubble-text-fit",
-      "./lettering/studio-bubble-text-runtime",
+      "../lettering/studio-bubble-outline-style",
+      "../lettering/studio-bubble-path",
+      "../lettering/studio-bubble-text-fit",
+      "../lettering/studio-bubble-text-runtime",
       // Shared horizontal + vertical-rl ruby overlay planners.
-      "./lettering/studio-dialogue-ruby-layout",
-      "./studio-gradient-engine",
-      "./studio-node-props",
+      "../lettering/studio-dialogue-ruby-layout",
+      "./gradient-engine",
+      "./node-props",
     ]);
-    expect(bubbleNode.allImports).toContain("./studio-element-model");
+    expect(bubbleNode.allImports).toContain("../studio-element-model");
     expect(bubbleNode.allImports).toContain("konva");
     expect(bubbleNode.allImports).not.toContain("../StudioPage");
-    expect(bubbleNode.allImports).toContain("./studio-node-props");
+    expect(bubbleNode.allImports).toContain("./node-props");
     expect(bubbleNode.allImports).not.toContain("react-router-dom");
     expect(bubbleNode.allImports.some((specifier) => /(?:crdt|collaboration|gpu)/u.test(specifier))).toBe(false);
-    expect(bubbleNode.source).toContain('import type { El } from "./studio-element-model";');
+    expect(bubbleNode.source).toContain('import type { El } from "../studio-element-model";');
     expect(bubbleNode.source).toContain('import type Konva from "konva";');
     expect(bubbleNode.source).not.toContain('from "konva/lib/Core"');
     expect(bubbleNode.source).toContain("computeBubbleShapeGeometry");
@@ -347,7 +351,7 @@ describe("Studio Konva lettering node boundary", () => {
     expect(nodes.source).toContain('name="studio-vertical-ruby"');
     expect(nodes.source).toMatch(/rubyOverlays\.length\s*>\s*0/u);
 
-    expect(bubbleNode.valueImports).toContain("./lettering/studio-dialogue-ruby-layout");
+    expect(bubbleNode.valueImports).toContain("../lettering/studio-dialogue-ruby-layout");
     expect(bubbleNode.source).toContain("readDialogueRubySpans(");
     expect(bubbleNode.source).toContain("planDialogueRubyOverlayPlacements(");
     expect(bubbleNode.source).toContain("planDialogueVerticalRubyOverlayPlacements(");

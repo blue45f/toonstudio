@@ -3,8 +3,10 @@ import { readFileSync } from "node:fs";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
 
+import { readStudioCuttoonEditorHostSource } from "../studio-cuttoon-editor/read-studio-cuttoon-editor-source";
+
 const pageUrl = new URL("../StudioCuttoonEditorHost.tsx", import.meta.url);
-const source = readFileSync(pageUrl, "utf8");
+const source = readStudioCuttoonEditorHostSource("host-relative");
 const advancedFillEffectsSource = readFileSync(
   new URL("../project/page-advanced-fill.ts", import.meta.url),
   "utf8",
@@ -64,7 +66,7 @@ function nestedFunction(name: string): string {
 describe("Studio advanced fill entry boundary", () => {
   it("keeps every existing document, asset, layer, animation, and reference guard in one target policy", () => {
     const targetPolicy = nestedFunction("advancedFillTargetUnsupportedReason");
-    const editor = nestedFunction("StudioCuttoonEditor");
+    const editor = nestedFunction("useCommentAndPixelTargetSlice");
 
     expect(editor).toContain("const advancedFillDocumentUnsupportedReason =");
     expect(editor).toContain("collaborationDocumentLocked");
@@ -85,10 +87,10 @@ describe("Studio advanced fill entry boundary", () => {
 
   it("delegates raster ambiguity and vector fallback to the canonical non-mutating entry decision", () => {
     const toggle = nestedFunction("toggleAdvancedFill");
-    const editor = nestedFunction("StudioCuttoonEditor");
+    const editor = nestedFunction("useCommentAndPixelTargetSlice");
 
     expect(source).toContain(
-      'import { resolveStudioAdvancedFillEntry } from "./studio-advanced-fill-entry";',
+      'import { resolveStudioAdvancedFillEntry } from "./fill/advanced-fill-entry";',
     );
     expect(toggle).toContain("resolveStudioAdvancedFillEntry({");
     expect(toggle).toContain("getRasterUnsupportedReason: advancedFillTargetUnsupportedReason");

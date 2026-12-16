@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 
 import { describe, expect, it } from "vitest";
 
+import { readStudioCuttoonEditorHostSource } from "../studio-cuttoon-editor/read-studio-cuttoon-editor-source";
 import { studioProjectBackupUnavailableReason, type StudioProjectBackupReadiness } from "./backup-readiness";
 
 const ready: StudioProjectBackupReadiness = {
@@ -42,7 +43,7 @@ describe("사용자 프로젝트 백업의 복구 정본 경계", () => {
 
 
 describe("사용자 백업 경계와 자동복구·자동저장 분리", () => {
-  const host = readFileSync(new URL("../StudioCuttoonEditorHost.tsx", import.meta.url), "utf8");
+  const host = readStudioCuttoonEditorHostSource();
   const runtime = readFileSync(new URL("../studio-project-archive-orchestration-runtime.ts", import.meta.url), "utf8");
   it("자동복구 checkpoint가 쓰는 공통 가드를 새 사용자 백업 가드로 막지 않는다", () => {
     const start = host.indexOf("function ensureSharedDocumentAvailableForExport()");

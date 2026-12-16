@@ -79,7 +79,9 @@ describe("automatic raster publication feature gate", () => {
     // sendCurrentPageToCompareReview(비교 검수로 보내기, 2026-10-15 6faf6cd5), saveElementAsEmeresLibraryItem.
     // 새 캡처 지점이 생기면 이 개수와 위 목록을 함께 갱신해 권위 프레임 경로를 우회하지 않게 한다.
     expect(source.match(/readStudioAuthoritativeStageFrame\(\{/gu)).toHaveLength(4);
-    expect(source.match(/revokeRasterHandoff: \(\) => revokeStudioRasterHandoffRef\.current\(\)/gu)).toHaveLength(4);
+    // 스포이트 색상 샘플링 전 해제도 별도로 구독한다.
+    expect(source).toContain("rememberColor, revokeRasterHandoff: () => revokeStudioRasterHandoffRef.current()");
+    expect(source.match(/revokeRasterHandoff: \(\) => revokeStudioRasterHandoffRef\.current\(\)/gu)).toHaveLength(5);
     // 마퀴 프리뷰는 임페러티브 Konva Rect 로 옮겨졌고, 게이트는 저빈도 활성 불리언만 본다.
     expect(source).toContain("userGuidesLength: userGuides.length");
     expect(source).toMatch(/input\.marqueeActive[\s\S]*?\|\|\s*input\.userGuidesLength\s*>\s*0/u);

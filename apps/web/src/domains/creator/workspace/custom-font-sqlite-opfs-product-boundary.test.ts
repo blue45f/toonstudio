@@ -2,6 +2,8 @@ import { readFileSync } from "node:fs";
 
 import { describe, expect, it } from "vitest";
 
+import { readStudioCuttoonEditorHostSource } from "../studio-cuttoon-editor/read-studio-cuttoon-editor-source";
+
 function source(relative: string): string {
   return readFileSync(new URL(relative, import.meta.url), "utf8");
 }
@@ -9,7 +11,7 @@ function source(relative: string): string {
 describe("/studio custom-font V12 product authority boundary", () => {
   it("mounts the once-dormant panel in the existing lazy typography inspector", () => {
     const inspector = source("../StudioInspectorTypographySection.tsx");
-    const page = source("../StudioCuttoonEditorHost.tsx");
+    const page = readStudioCuttoonEditorHostSource();
     const lazyRegistry = source("../studio-page-lazy-ui.ts");
 
     // The panel only renders for a selected text element, so it sits one boundary deeper than the

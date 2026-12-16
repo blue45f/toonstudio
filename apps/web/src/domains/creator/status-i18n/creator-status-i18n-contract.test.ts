@@ -11,6 +11,7 @@ import { readFileSync } from "node:fs";
 
 import { describe, expect, it } from "vitest";
 
+import { readStudioCuttoonEditorHostSource } from "../studio-cuttoon-editor/read-studio-cuttoon-editor-source";
 import { scanHardcodedStatusStrings } from "../../../shared/language/status-i18n";
 
 /**
@@ -521,6 +522,7 @@ const GUARDED_FILES = [
 ] as const;
 
 function readGuarded(file: (typeof GUARDED_FILES)[number]): string {
+  if (file === "StudioCuttoonEditorHost.tsx") return readStudioCuttoonEditorHostSource();
   return readFileSync(new URL(`../${file}`, import.meta.url), "utf-8");
 }
 

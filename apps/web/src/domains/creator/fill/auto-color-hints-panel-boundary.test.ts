@@ -6,6 +6,7 @@ import { readFileSync } from "node:fs";
 
 import { describe, expect, it } from "vitest";
 
+import { readStudioCuttoonEditorHostSource } from "../studio-cuttoon-editor/read-studio-cuttoon-editor-source";
 import { planStudioAutoColorHints } from "../studio-auto-color-hints";
 import {
   createStudioAutoColorHintsDemoRequest,
@@ -37,7 +38,7 @@ describe("studio auto-color hints panel export boundary", () => {
   });
 
   it("keeps StudioPage free of auto-color panel surgery and mounts via inspector + lazy-ui", () => {
-    const page = readSource("../StudioCuttoonEditorHost.tsx");
+    const page = readStudioCuttoonEditorHostSource("host-relative");
     const inspector = readSource("../StudioInspectorImageToolsSection.tsx");
     const lazyUi = readSource("../studio-page-lazy-ui.ts");
     const panel = readSource("../StudioAutoColorHintsPanel.tsx");
@@ -78,7 +79,7 @@ describe("studio auto-color hints panel export boundary", () => {
     expect(runner).toMatch(/runStudioAutoColorHintsWorker\(request,\s*\{\s*signal\s*\}\)/u);
     // Dynamic import may be multi-line (`import(\n  "./…")`); match the call shape.
     expect(runner).toMatch(
-      /import\s*\(\s*["']\.\.\/studio-auto-color-hints-worker-client["']\s*\)/u,
+      /import\s*\(\s*["']\.\/auto-color-hints-worker-client["']\s*\)/u,
     );
     expect(runner).toContain("signal?: AbortSignal");
     expect(mountSnippet).toContain("onWorkflowActiveChange={model.onAutoColorWorkflowActiveChange}");
@@ -109,7 +110,7 @@ describe("studio auto-color hints panel export boundary", () => {
     expect(mountSnippet).toContain("setSelectedId(paintEl.id)");
     // No static (eager) worker-client import on the inspector module graph.
     expect(inspector).not.toMatch(
-      /import\s*\{[^}]*runStudioAutoColorHintsWorker[^}]*\}\s*from\s*["']\.\/studio-auto-color-hints-worker-client["']/u,
+      /import\s*\{[^}]*runStudioAutoColorHintsWorker[^}]*\}\s*from\s*["']\.\/auto-color-hints-worker-client["']/u,
     );
   });
 });

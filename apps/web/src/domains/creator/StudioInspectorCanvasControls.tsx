@@ -8,11 +8,11 @@
 import { Droplets } from "lucide-react";
 import { Suspense, useId, useSyncExternalStore } from "react";
 
-import { BG_PRESETS, CANVAS_W } from "./studio-assets";
+import { BG_PRESETS, CANVAS_W, type BgPreset } from "./studio-assets";
 import { GRADIENT_PRESETS, gradientToBgGrad } from "./workspace/gradients";
 import { normalizeSurfaceColor, surfaceGradientsMatch } from "./inspector/inspector-surface-selection";
-import { MAGIC_RESIZE_DEFAULT_STRATEGY } from "./workspace/magic-resize";
-import { STUDIO_TEMPLATE_GUTTER_MAX, STUDIO_TEMPLATE_GUTTER_MIN, STUDIO_TEMPLATE_GUTTER_STEP } from "./project/template-gutter-layout";
+import { MAGIC_RESIZE_DEFAULT_STRATEGY, type MagicResizePreset, type MagicResizeStrategy } from "./workspace/magic-resize";
+import { STUDIO_TEMPLATE_GUTTER_MAX, STUDIO_TEMPLATE_GUTTER_MIN, STUDIO_TEMPLATE_GUTTER_STEP, type StudioTemplateGutterUnavailableReason } from "./project/template-gutter-layout";
 import { StudioInspectorSection } from "./StudioInspectorSection";
 import { StudioMagicResizePanel } from "./StudioMagicResizePanel";
 import { StudioPaperSurfacePicker } from "./workspace/StudioPaperSurfacePicker";
@@ -21,9 +21,6 @@ import { readStudioGuideColor, requestStudioGuideColor, subscribeStudioGuideColo
 import { readStudioRectGridAxis, requestStudioRectGridAxis, subscribeStudioRectGridAxis, type StudioRectGridAxis } from "./canvas/studio-rect-grid-axis";
 
 import type { PaperGrainKind } from "./brush/studio-paper-texture";
-import type { BgPreset } from "./studio-assets";
-import type { MagicResizePreset, MagicResizeStrategy } from "./workspace/magic-resize";
-import type { StudioTemplateGutterUnavailableReason } from "./project/template-gutter-layout";
 
 import { useT } from "@/shared/lib/i18n";
 import { lazyRetry } from "@/shared/lib/lazy-retry";

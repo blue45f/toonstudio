@@ -3,6 +3,8 @@ import { resolve } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
+import { readStudioCuttoonEditorHostSource } from "../studio-cuttoon-editor/read-studio-cuttoon-editor-source";
+
 const routerSource = readFileSync(
   resolve(process.cwd(), "apps/web/src/domains/creator/studio-router/StudioRouter.tsx"),
   "utf8",
@@ -27,10 +29,7 @@ const publishRouteSource = readFileSync(
   resolve(process.cwd(), "apps/web/src/domains/creator/studio-router/routes/StudioPublishRoute.tsx"),
   "utf8",
 );
-const legacyEditorSource = readFileSync(
-  resolve(process.cwd(), "apps/web/src/domains/creator/StudioCuttoonEditorHost.tsx"),
-  "utf8",
-);
+const legacyEditorSource = readStudioCuttoonEditorHostSource();
 const legacyEditorAdapterSource = readFileSync(
   resolve(process.cwd(), "apps/web/src/domains/creator/studio-legacy-editor-adapter.tsx"),
   "utf8",
