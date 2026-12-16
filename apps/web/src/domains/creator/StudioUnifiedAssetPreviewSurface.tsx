@@ -108,8 +108,8 @@ async function createThreePreviewObject(
   source: StudioUnifiedThreePreviewSource,
 ): Promise<Object3D> {
   if (source.kind === "gltf") {
-    const { GLTFLoader } = await import("three/examples/jsm/loaders/GLTFLoader.js");
-    const loader = new GLTFLoader();
+    const { createStudioBg3dGltfLoader } = await import("./bg3d/studio-bg3d-gltf-loader");
+    const loader = await createStudioBg3dGltfLoader();
     return (await loader.loadAsync(source.url)).scene;
   }
 

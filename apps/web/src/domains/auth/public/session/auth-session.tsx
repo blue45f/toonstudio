@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 
 import {
   subscribeSessionSyncRequests,
@@ -144,19 +144,11 @@ export function SessionProvider({ children, session = null }: { children: ReactN
     };
   }, []);
 
-  const value: SessionContextValue = data?.user
-    ? {
-        data,
-        ready,
-        status: "authenticated",
-        update: () => synchronizeServerSession("manual"),
-      }
-    : {
-        data: null,
-        ready,
-        status: "unauthenticated",
-        update: () => synchronizeServerSession("manual"),
-      };
+  const update = useCallback(() => synchronizeServerSession("manual"), []);
+  const value = useMemo<SessionContextValue>(
+    () => (data?.user ? { data, ready, status: "authenticated", update } : { data: null, ready, status: "unauthenticated", update }),
+    [data, ready, update],
+  );
 
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
 }

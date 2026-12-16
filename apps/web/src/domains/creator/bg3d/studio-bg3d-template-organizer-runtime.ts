@@ -1,10 +1,21 @@
 // Template organization is not needed to paint the first BG3D editor frame. Keep the heavier
 // arrangement/reset/delete planners behind the organizer action boundary so opening BG3D does not
 // pay for them before the artist uses the Templates tab.
-/* eslint-disable @typescript-eslint/no-explicit-any */
+import type { BgPrimitive } from "../studio-background-3d-primitives";
+import type { BgCustomModelInstance } from "../workspace/background-3d-model";
+import type { BgSceneTemplate } from "../workspace/background-3d-scene-templates";
+import type { StudioBg3dEditorHostBag, StudioBg3dTemplateOrganizerHost } from "./studio-bg3d-editor-host-bag";
+import type { StudioBg3dTemplateInstance } from "./studio-bg3d-template-instance";
+import type { Bg3dTemplateLibraryEntry } from "./studio-bg3d-template-library-loader";
 import {
   planStudioBg3dTemplateInstanceArrangement,
   planStudioBg3dTemplateInstanceReset,
+  type StudioBg3dTemplateArrangePlan,
+  type StudioBg3dTemplateResetPlan,
+  type StudioBg3dTemplateResetUpdate,
+  type StudioBg3dTemplateRuntimeEntity,
+  type StudioBg3dTemplateSourceNodeLayout,
+  type StudioBg3dTemplateWorldBounds,
 } from "./studio-bg3d-template-organizer-plans";
 
 export type StudioBg3dTemplateOrganizerCommand =
@@ -29,25 +40,34 @@ export interface StudioBg3dTemplateOrganizerCommandRequest {
 const STALE_ORGANIZER_COMMAND_MESSAGE =
   "장면 또는 템플릿 구성이 변경되어 정리 작업을 취소했어요. 현재 상태를 확인한 뒤 다시 시도해 주세요.";
 
+function isCatalogTemplateSource(
+  instance: StudioBg3dTemplateInstance,
+  source: BgSceneTemplate | Bg3dTemplateLibraryEntry,
+): source is BgSceneTemplate {
+  return instance.sourceKind === "catalog" && "placements" in source;
+}
+
 function sameStringList(left: readonly string[], right: readonly string[]): boolean {
   return left.length === right.length && left.every((value, index) => value === right[index]);
 }
 
-function currentMembershipInstanceIds(h: any): readonly string[] {
-  const instances: readonly any[] = h.templateInstances ?? [];
-  return instances.map((instance: any) => instance.id).sort();
+function currentMembershipInstanceIds(h: StudioBg3dTemplateOrganizerHost): readonly string[] {
+  const instances = h.templateInstances ?? [];
+  return instances.map((instance) => instance.id).sort();
 }
 
 function requestOwnsCurrentSession(
-  h: any,
+  h: StudioBg3dTemplateOrganizerHost,
   request: StudioBg3dTemplateOrganizerCommandRequest,
 ): boolean {
-  return h.modalAssetSessionRef?.current === request.session &&
-    h.isModalAssetSessionCurrent?.(request.session) === true;
+  const currentSession = h.modalAssetSessionRef?.current;
+  return currentSession === request.session &&
+    currentSession !== null &&
+    h.isModalAssetSessionCurrent?.(currentSession) === true;
 }
 
 function requestMatchesCurrentScene(
-  h: any,
+  h: StudioBg3dTemplateOrganizerHost,
   request: StudioBg3dTemplateOrganizerCommandRequest,
 ): boolean {
   return h.ltInsertSceneEpochRef?.current === request.sceneEpoch &&
@@ -55,17 +75,18 @@ function requestMatchesCurrentScene(
 }
 
 function resolveInstances(
-  h: any,
+  h: StudioBg3dTemplateOrganizerHost,
   targetInstanceIds: readonly string[],
-): readonly any[] | null {
-  const instances: readonly any[] = h.templateInstances ?? [];
-  const instanceById = new Map(instances.map((instance: any) => [instance.id, instance]));
-  const resolved = targetInstanceIds.map((id) => instanceById.get(id));
-  return resolved.every(Boolean) ? resolved : null;
-}
-
-function resolveSource(h: any, instance: any): any {
-  return h.resolveTemplateInstanceSource(instance);
+): readonly StudioBg3dTemplateInstance[] | null {
+  const instances = h.templateInstances ?? [];
+  const instanceById = new Map(instances.map((instance) => [instance.id, instance] as const));
+  const resolved: StudioBg3dTemplateInstance[] = [];
+  for (const id of targetInstanceIds) {
+    const match = instanceById.get(id);
+    if (!match) return null;
+    resolved.push(match);
+  }
+  return resolved;
 }
 
 function arrangementFailureMessage(reason: string): string {
@@ -86,15 +107,15 @@ function arrangementFailureMessage(reason: string): string {
   }
 }
 
-function arrange(h: any, instances: readonly any[]): void {
-  const boundsByNodeId = new Map();
+function arrange(h: StudioBg3dTemplateOrganizerHost, instances: readonly StudioBg3dTemplateInstance[]): void {
+  const boundsByNodeId = new Map<string, StudioBg3dTemplateWorldBounds>();
   for (const instance of instances) {
     for (const node of instance.nodes) {
       const bounds = h.readStudioBg3dTemplateNodeWorldBounds(node.id);
       if (bounds) boundsByNodeId.set(node.id, bounds);
     }
   }
-  const plan = planStudioBg3dTemplateInstanceArrangement({
+  const plan: StudioBg3dTemplateArrangePlan = planStudioBg3dTemplateInstanceArrangement({
     instances,
     boundsByNodeId,
     gapMeters: 1,
@@ -104,10 +125,10 @@ function arrange(h: any, instances: readonly any[]): void {
     return;
   }
   const live = h.physicsRuntimeSourceRef.current;
-  const translationById = new Map(
-    plan.translations.map((translation: any) => [translation.nodeId, translation.delta]),
+  const translationById = new Map<string, readonly [number, number, number]>(
+    plan.translations.map((translation) => [translation.nodeId, translation.delta]),
   );
-  const translate = (entity: any) => {
+  const translateEntity = <T extends BgPrimitive | BgCustomModelInstance>(entity: T): T => {
     const delta = translationById.get(entity.id);
     if (!delta) return entity;
     return {
@@ -119,8 +140,8 @@ function arrange(h: any, instances: readonly any[]): void {
       ],
     };
   };
-  const nextPrimitives = live.primitives.map(translate);
-  const nextCustomModels = live.customModels.map(translate);
+  const nextPrimitives = live.primitives.map(translateEntity);
+  const nextCustomModels = live.customModels.map(translateEntity);
   h.commitImmediateHistoryTransition(
     nextPrimitives,
     nextCustomModels,
@@ -134,24 +155,28 @@ function arrange(h: any, instances: readonly any[]): void {
   h.selectTemplateInstances(instances);
 }
 
-function sourceLayouts(h: any, instance: any): readonly any[] | null {
-  const source = resolveSource(h, instance);
+function sourceLayouts(
+  h: StudioBg3dTemplateOrganizerHost,
+  instance: StudioBg3dTemplateInstance,
+): readonly StudioBg3dTemplateSourceNodeLayout[] | null {
+  const source = h.resolveTemplateInstanceSource(instance);
   if (!source) return null;
-  if (instance.sourceKind === "catalog") {
+  if (isCatalogTemplateSource(instance, source)) {
     return h.instantiateSceneTemplate(source, instance.insertionOffset)
-      .map((primitive: any, ordinal: number) => ({
-      ordinal,
-      kind: "primitive",
-      parentOrdinal: null,
-      position: primitive.position,
-      rotation: primitive.rotation,
-      scale: primitive.scale,
+      .map((primitive, ordinal) => ({
+        ordinal,
+        kind: "primitive" as const,
+        parentOrdinal: null,
+        position: primitive.position,
+        rotation: primitive.rotation,
+        scale: primitive.scale,
       }));
   }
-  const ordinalByNodeId = new Map(
-    source.document.nodes.map((node: any, ordinal: number) => [node.id, ordinal]),
+  if ("placements" in source) return null;
+  const ordinalByNodeId = new Map<string, number>(
+    source.document.nodes.map((node, ordinal) => [node.id, ordinal]),
   );
-  return source.document.nodes.map((node: any, ordinal: number) => ({
+  return source.document.nodes.map((node, ordinal) => ({
     ordinal,
     kind: node.kind,
     parentOrdinal: node.parentId === null || node.parentId === undefined
@@ -163,30 +188,30 @@ function sourceLayouts(h: any, instance: any): readonly any[] | null {
   }));
 }
 
-function reset(h: any, instances: readonly any[]): void {
+function reset(h: StudioBg3dTemplateOrganizerHost, instances: readonly StudioBg3dTemplateInstance[]): void {
   const live = h.physicsRuntimeSourceRef.current;
-  const entitiesById = new Map<string, any>([
-    ...live.primitives.map((primitive: any) => [primitive.id, {
+  const entitiesById = new Map<string, StudioBg3dTemplateRuntimeEntity>([
+    ...live.primitives.map((primitive): readonly [string, StudioBg3dTemplateRuntimeEntity] => [primitive.id, {
       id: primitive.id,
       kind: "primitive",
       parentId: primitive.parentId,
       locked: primitive.locked,
     }]),
-    ...live.customModels.map((model: any) => [model.id, {
+    ...live.customModels.map((model): readonly [string, StudioBg3dTemplateRuntimeEntity] => [model.id, {
       id: model.id,
       kind: "model",
       parentId: model.parentId,
       locked: model.locked,
     }]),
   ]);
-  const updates: any[] = [];
+  const updates: StudioBg3dTemplateResetUpdate[] = [];
   for (const instance of instances) {
     const sourceNodes = sourceLayouts(h, instance);
     if (!sourceNodes) {
       h.setError("이 템플릿의 원본을 찾지 못해 초기화하지 않았어요. 내 템플릿 목록을 다시 불러와 주세요.");
       return;
     }
-    const plan = planStudioBg3dTemplateInstanceReset({
+    const plan: StudioBg3dTemplateResetPlan = planStudioBg3dTemplateInstanceReset({
       instance,
       entitiesById,
       sourceNodes,
@@ -199,16 +224,16 @@ function reset(h: any, instances: readonly any[]): void {
     }
     updates.push(...plan.updates);
   }
-  const updateById = new Map<string, any>(
-    updates.map((update: any) => [update.nodeId, update]),
+  const updateById = new Map<string, StudioBg3dTemplateResetUpdate>(
+    updates.map((update) => [update.nodeId, update]),
   );
-  const resetEntity = (entity: any) => {
+  const resetEntity = <T extends BgPrimitive | BgCustomModelInstance>(entity: T): T => {
     const update = updateById.get(entity.id);
     return update ? {
       ...entity,
-      position: [...update.position],
-      rotation: [...update.rotation],
-      scale: [...update.scale],
+      position: [...update.position] as [number, number, number],
+      rotation: [...update.rotation] as [number, number, number],
+      scale: [...update.scale] as [number, number, number],
     } : entity;
   };
   const nextPrimitives = live.primitives.map(resetEntity);
@@ -226,9 +251,9 @@ function reset(h: any, instances: readonly any[]): void {
   h.selectTemplateInstances(instances);
 }
 
-function remove(h: any, instances: readonly any[]): void {
-  const ids = new Set<string>(instances.flatMap((instance: any) =>
-    instance.nodes.map((node: any) => node.id)
+function remove(h: StudioBg3dTemplateOrganizerHost, instances: readonly StudioBg3dTemplateInstance[]): void {
+  const ids = new Set<string>(instances.flatMap((instance) =>
+    instance.nodes.map((node) => node.id),
   ));
   if (ids.size === 0) return;
   const live = h.physicsRuntimeSourceRef.current;
@@ -248,14 +273,14 @@ function remove(h: any, instances: readonly any[]): void {
   );
   h.commitSceneEntityRemoval(plan);
   h.setSelectedIds((current: Set<string>) =>
-    new Set([...current].filter((id) => !ids.has(id)))
+    new Set([...current].filter((id) => !ids.has(id))),
   );
   h.setIsTransforming(false);
   h.setError(null);
 }
 
 export function runStudioBg3dTemplateOrganizerCommand(
-  h: any,
+  h: StudioBg3dEditorHostBag | StudioBg3dTemplateOrganizerHost,
   request: StudioBg3dTemplateOrganizerCommandRequest,
 ): void {
   // A stale session must be completely silent: writing even an error into a reopened editor would

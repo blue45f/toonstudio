@@ -8,6 +8,7 @@ import { attachStudioBg3dEditorLtHost } from "./studio-bg3d-editor-lt-host";
 import { studioBg3dSixPassUnavailableReason } from "./studio-bg3d-six-pass-availability";
 import { captureStudioBg3dShot, createDefaultStudioBg3dSceneDocument, normalizeStudioBg3dSceneDocument, serializeStudioBg3dSceneDocument } from "./studio-bg3d-scene-document";
 import type { StudioBg3dLtStylePreviewHost } from "./studio-bg3d-lt-style-preview";
+import type { StudioBg3dEditorHostBag } from "./studio-bg3d-editor-host-bag";
 import type { StudioBg3dSceneDocument, StudioBg3dSixPassLtSettings } from "./studio-bg3d-scene-document-types";
 
 vi.mock("./studio-bg3d-editor-runtime-bindings", async () => {
@@ -22,7 +23,7 @@ describe("6패스 LT 수신 문서 capability 사전 검사", () => {
   it.each([[null, 640], [{ width: 400, height: 300 }, 300]] as const)("LT 패널이 뷰포트 크기 %o에서 기준 높이 %d를 읽는다", (viewportBoxSize, expected) => {
     const host = { viewportBoxSize, sceneBaseDocument: createDefaultStudioBg3dSceneDocument(),
       ltStylePreview: undefined as StudioBg3dLtStylePreviewHost | undefined };
-    attachStudioBg3dEditorLtHost(host);
+    attachStudioBg3dEditorLtHost(host as unknown as StudioBg3dEditorHostBag);
     expect(host.ltStylePreview?.readReferenceHeight()).toBe(expected);
   });
 
@@ -59,7 +60,7 @@ describe("6패스 LT 수신 문서 capability 사전 검사", () => {
       renderStudioBg3dLtLayersInWorker: worker, onInsert: insert,
       handleInsert: undefined as (() => Promise<void>) | undefined,
     };
-    attachStudioBg3dEditorInsertHost(host);
+    attachStudioBg3dEditorInsertHost(host as unknown as StudioBg3dEditorHostBag);
     if (!host.handleInsert) throw new Error("삽입 핸들러 누락");
     await host.handleInsert();
     expect(host.setError).toHaveBeenCalledExactlyOnceWith("수신 문서 미지원");
@@ -69,7 +70,7 @@ describe("6패스 LT 수신 문서 capability 사전 검사", () => {
   it("일반 LT에는 문서 6패스 제한을 적용하지 않는다", async () => {
     const host = { sceneBaseDocument: { output: {} }, sixPassLtUnavailableReason: "수신 문서 미지원",
       captureInFlightRef: { current: true }, setError: vi.fn(), handleInsert: undefined as (() => Promise<void>) | undefined };
-    attachStudioBg3dEditorInsertHost(host);
+    attachStudioBg3dEditorInsertHost(host as unknown as StudioBg3dEditorHostBag);
     if (!host.handleInsert) throw new Error("삽입 핸들러 누락");
     await host.handleInsert();
     expect(host.setError).not.toHaveBeenCalled();
@@ -82,7 +83,7 @@ describe("6패스 LT 수신 문서 capability 사전 검사", () => {
       physicsPhaseRef: { current: "idle" }, setError: vi.fn(), captureRef: { current: { adapter: { sixPassProfile: "supported" } } },
       setSceneBaseDocument: vi.fn<(value: StudioBg3dSceneDocument) => void>(), commitImmediateHistoryTransition: vi.fn(), primitives: [], customModels: [],
       updateSixPassLt: undefined as ((value: StudioBg3dSixPassLtSettings | null) => boolean) | undefined };
-    attachStudioBg3dEditorLtHost(host);
+    attachStudioBg3dEditorLtHost(host as unknown as StudioBg3dEditorHostBag);
     if (!host.updateSixPassLt) throw new Error("설정 핸들러 누락");
     expect(host.updateSixPassLt(DEFAULT_STUDIO_BG3D_SIX_PASS_LT_SETTINGS)).toBe(false);
     expect(host.commitImmediateHistoryTransition).not.toHaveBeenCalled();
@@ -102,7 +103,7 @@ describe("6패스 LT 수신 문서 capability 사전 검사", () => {
       physicsPhaseRef: { current: "idle" }, setError: vi.fn(), captureRef: { current: { adapter: { sixPassProfile: "supported" } } },
       setSceneBaseDocument: vi.fn<(value: StudioBg3dSceneDocument) => void>(), commitImmediateHistoryTransition: vi.fn(), primitives: [], customModels: [],
       updateSixPassLt: undefined as ((value: StudioBg3dSixPassLtSettings | null) => boolean) | undefined };
-    attachStudioBg3dEditorLtHost(host);
+    attachStudioBg3dEditorLtHost(host as unknown as StudioBg3dEditorHostBag);
     if (!host.updateSixPassLt) throw new Error("설정 핸들러 누락");
     expect(host.updateSixPassLt(null)).toBe(true);
     const saved = host.setSceneBaseDocument.mock.calls[0]?.[0];

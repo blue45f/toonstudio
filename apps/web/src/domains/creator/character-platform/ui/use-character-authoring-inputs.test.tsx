@@ -1,5 +1,6 @@
 /** @vitest-environment jsdom */
 
+import { poserTestHost } from "../../vrm/studio-vrm-poser-host.test-fixture";
 import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
 import { useState } from "react";
 import { Quaternion } from "three";
@@ -43,13 +44,13 @@ function fixture(legacyFingers = false, originalCutFingers?: FingerRotationMap) 
     get: async (key) => rows.get(key) ?? null,
     set: async (key, value) => { rows.set(key, value); }, delete: async (key) => { rows.delete(key); },
   }) });
-  const host: StudioVrmPoserHost = { vrm, status: "ready", activeModelId: "hero", setJointHandleStatus: vi.fn(), setWebcamActive: vi.fn(), updateFingerCurl: vi.fn(), fingerEdits: nativeFingers };
+  const host = poserTestHost({ vrm, status: "ready", activeModelId: "hero", setJointHandleStatus: vi.fn(), setWebcamActive: vi.fn(), updateFingerCurl: vi.fn(), fingerEdits: nativeFingers });
   const initialProps: {
     h: StudioVrmPoserHost; document?: CharacterDocumentV3; advanced?: boolean; cut?: FingerRotationMap;
   } = { h: host, cut: originalCutFingers };
   const hook = renderHook(({ h, document = initial, advanced = false, cut }: typeof initialProps) => {
     const [fingerEdits, setFingerEdits] = useState<FingerRotationMap>(nativeFingers);
-    const [lockedPoseBones, setLockedPoseBones] = useState<string[]>([]);
+    const [lockedPoseBones, setLockedPoseBones] = useState<StudioVrmPoserHost["lockedPoseBones"]>([]);
     const native: StudioVrmPoserHost = legacyFingers ? { ...h, fingerEdits, setFingerEdits, lockedPoseBones, setLockedPoseBones } : h;
     const authoring = useCharacterAuthoringAuthority(document, "input-test", { repository, autosave: false, synchronizeProjection: false });
     return { authoring, native, input: useCharacterAuthoringInputs(native, authoring, !advanced, cut) };
@@ -191,7 +192,9 @@ describe("손가락·사진·웹캠 UI 입력의 V3 연결", () => {
     const current = () => f.hook.result.current;
     act(() => { current().input.updateFingerCurl("left", 31, "index"); });
     const before = current().authoring.snapshot;
-    const update = vi.fn((side: string, degrees: number, finger: string) => current().input.updateFingerSpread(side, degrees, finger));
+    const updateSpread = current().input.updateFingerSpread;
+    if (!updateSpread) throw new Error("손가락 벌림 동작 누락");
+    const update = vi.fn(updateSpread);
     const view = () => <CharacterFingerSpreadControl h={{ ...current().input, updateFingerSpread: update }}
       sides={["left", "right"]} disabled={false} />;
     const panel = render(view());
@@ -231,7 +234,7 @@ describe("손가락·사진·웹캠 UI 입력의 V3 연결", () => {
     const f = fixture(); await ready(f);
     const current = () => f.hook.result.current;
     act(() => {
-      current().input.updateFingerSpread("left", 12, "index");
+      current().input.updateFingerSpread?.("left", 12, "index");
       current().input.updateFingerCurl("left", 42, "index");
     });
     expect(readStudioVrmFingerCurlDegrees(current().input.fingerEdits, "left", "index")).toBe(42);
@@ -239,10 +242,10 @@ describe("손가락·사진·웹캠 UI 입력의 V3 연결", () => {
     expect(current().authoring.snapshot.historyLength).toBe(2);
     const before = current().authoring.snapshot.document;
     f.hook.rerender({ h: { ...f.host, lockedPoseBones: ["leftIndexProximal"] } });
-    expect(current().input.canUpdateFingerSpread("left", "index")).toBe(false);
+    expect(current().input.canUpdateFingerSpread?.("left", "index")).toBe(false);
     act(() => {
-      current().input.updateFingerSpread("left", 0, "index");
-      current().input.updateFingerSpread("right", NaN, "index");
+      current().input.updateFingerSpread?.("left", 0, "index");
+      current().input.updateFingerSpread?.("right", NaN, "index");
     });
     expect(current().authoring.snapshot.document).toBe(before);
     act(() => { current().input.updateFingerCurl("left", 55, "index"); });
@@ -254,8 +257,8 @@ describe("손가락·사진·웹캠 UI 입력의 V3 연결", () => {
     const fixedControllers = [{ id: "pin:index", bone: "leftIndexProximal", lockPosition: false, lockRotation: true }];
     f.hook.rerender({ h: f.host, document: { ...f.initial, documentId: "character:pin", pose: { ...f.initial.pose, fixedControllers } } });
     await ready(f);
-    expect(current().input.canUpdateFingerSpread("left", "index")).toBe(false);
-    act(() => { current().input.updateFingerSpread("left", 11, "index"); });
+    expect(current().input.canUpdateFingerSpread?.("left", "index")).toBe(false);
+    act(() => { current().input.updateFingerSpread?.("left", 11, "index"); });
     expect(current().authoring.snapshot.historyLength).toBe(0);
   });
 
@@ -310,7 +313,7 @@ describe("손가락·사진·웹캠 UI 입력의 V3 연결", () => {
   it("웹캠의 실제 뼈대와 표정을 함께 확정하고 중지한다", async () => {
     const f = fixture(); await ready(f);
     f.vrm.humanoid.getNormalizedBoneNode("rightUpperArm")?.rotation.set(0.1, 0.2, 0.3);
-    f.hook.rerender({ h: { ...f.host, webcamActive: true, trackingDataRef: { current: { faceDetected: true, expressions: { happy: 0.8 } } } } });
+    f.hook.rerender({ h: poserTestHost({ ...f.host, webcamActive: true, trackingDataRef: { current: { faceDetected: true, expressions: { happy: 0.8 } } } }) });
     act(() => { expect(f.hook.result.current.input.handleCapturePose()).toBe(true); });
     expect(f.hook.result.current.authoring.snapshot.document.pose.source).toBe("webcam");
     expect(f.hook.result.current.authoring.snapshot.document.expression.weights.happy).toBe(0.8);
@@ -332,7 +335,7 @@ describe("손가락·사진·웹캠 UI 입력의 V3 연결", () => {
     const visible = f.vrm.humanoid.getNormalizedBoneNode("leftIndexProximal")?.quaternion.clone();
     if (!visible) throw new Error("검지 본이 없습니다.");
     f.vrm.humanoid.getNormalizedBoneNode("rightIndexProximal")?.rotation.set(0.5, 0.4, 0.3);
-    f.hook.rerender({ h: { ...f.host, webcamActive: true, trackingDataRef: { current: frame } } });
+    f.hook.rerender({ h: poserTestHost({ ...f.host, webcamActive: true, trackingDataRef: { current: frame } }) });
     act(() => { expect(f.hook.result.current.input.handleCapturePose()).toBe(true); });
     const saved = f.hook.result.current.authoring.snapshot.document;
     const frozen = saved.pose.bones.leftIndexProximal;
@@ -361,7 +364,7 @@ describe("손가락·사진·웹캠 UI 입력의 V3 연결", () => {
     const before = f.hook.result.current.authoring.snapshot.document;
     const ref = { current: { faceDetected: true, bones: {}, expressions: { happy: 0.7 },
       fingers: { leftIndexProximal: [0, 0, -0.5], rightIndexProximal: [0, 0, 0.5] } } };
-    f.hook.rerender({ h: { ...f.host, webcamActive: true, trackingDataRef: ref } });
+    f.hook.rerender({ h: poserTestHost({ ...f.host, webcamActive: true, trackingDataRef: ref }) });
     const freeze = f.hook.result.current.input.handleCapturePose;
     act(() => { expect(freeze()).toBe(true); });
     const saved = f.hook.result.current.authoring.snapshot.document;

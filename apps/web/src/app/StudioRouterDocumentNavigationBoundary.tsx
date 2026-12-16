@@ -1,4 +1,4 @@
-import { useContext, type ReactNode } from "react";
+import { useContext, useMemo, type ReactNode } from "react";
 import { UNSAFE_NavigationContext, type Navigator } from "react-router-dom";
 
 import { shouldUseStudioDocumentNavigation } from "./studio-document-navigation";
@@ -18,32 +18,23 @@ export function StudioRouterDocumentNavigationBoundary({
 }) {
   const context = useContext(UNSAFE_NavigationContext);
   if (!context) throw new Error("Studio navigation boundary requires a Router.");
-  const delegate = context.navigator;
-
-  const documentTarget = (to: Parameters<Navigator["push"]>[0], state: unknown): string | null => {
-    // A native document navigation cannot carry Router history state. Preserve
-    // stateful transitions for the existing isolation-gate reload fallback.
-    if (state !== null && state !== undefined) return null;
-    const targetHref = delegate.createHref(to);
-    if (!shouldUseStudioDocumentNavigation({ currentHref: location.href, targetHref })) return null;
-    return new URL(targetHref, location.href).href;
-  };
-  const navigator: Navigator = {
-    ...delegate,
-    push(to, state, options) {
-      const target = documentTarget(to, state);
-      if (target !== null) location.assign(target);
-      else delegate.push(to, state, options);
-    },
-    replace(to, state, options) {
-      const target = documentTarget(to, state);
-      if (target !== null) location.replace(target);
-      else delegate.replace(to, state, options);
-    },
-  };
+  const value = useMemo(() => {
+    const delegate = context.navigator;
+    const go = (mode: "push" | "replace"): Navigator["push"] => (to, state, options) => {
+      // A native document navigation cannot carry Router history state. Preserve
+      // stateful transitions for the existing isolation-gate reload fallback.
+      const href = state === null || state === undefined ? delegate.createHref(to) : null;
+      if (href !== null && shouldUseStudioDocumentNavigation({ currentHref: location.href, targetHref: href })) {
+        location[mode === "push" ? "assign" : "replace"](new URL(href, location.href).href);
+      } else {
+        delegate[mode](to, state, options);
+      }
+    };
+    return { ...context, navigator: { ...delegate, push: go("push"), replace: go("replace") } };
+  }, [context, location]);
 
   return (
-    <UNSAFE_NavigationContext.Provider value={{ ...context, navigator }}>
+    <UNSAFE_NavigationContext.Provider value={value}>
       {children}
     </UNSAFE_NavigationContext.Provider>
   );

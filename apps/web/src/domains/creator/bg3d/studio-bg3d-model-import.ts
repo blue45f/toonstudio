@@ -1058,13 +1058,10 @@ async function parseGlbSourceImport(
 ): Promise<ParsedImport> {
   const tracked = await createTrackedLoadingManager(resolver);
   throwIfAborted(signal);
-  const { GLTFLoader } = await import("three/examples/jsm/loaders/GLTFLoader.js");
+  const { createStudioBg3dGltfLoader } = await import("./studio-bg3d-gltf-loader");
+  const loader = await createStudioBg3dGltfLoader({ manager: tracked.manager });
   throwIfAborted(signal);
-  const loader = new GLTFLoader(tracked.manager);
-  loader.register((parser) => createStudioBg3dGltfEmbeddedImagesPlugin(parser, {
-    createOwnedObjectUrl: resolver.createOwnedObjectUrl,
-    signal,
-  }));
+  loader.register((parser) => createStudioBg3dGltfEmbeddedImagesPlugin(parser, { createOwnedObjectUrl: resolver.createOwnedObjectUrl, signal }));
   let parsedRoot: THREE.Object3D | null = null;
   try {
     const gltf = await new Promise<import("three/examples/jsm/loaders/GLTFLoader.js").GLTF>((resolve, reject) => {

@@ -94,13 +94,13 @@ import { commitStudioVrmPoseCommand } from "./useStudioVrmPoserBroadcast";
 import { useT } from "@/shared/lib/i18n";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
-import type { StudioVrmPoserHost } from "./StudioVrmPoserHost";
+import type { StudioVrmPoserAfterRuntimeC } from "./StudioVrmPoserHost";
 import type {
   VRM,
 } from "@pixiv/three-vrm";
 import type { MouseEvent as ReactMouseEvent } from "react";
 
-export function useStudioVrmPoserPoseLibrary(h: StudioVrmPoserHost): void {
+export function useStudioVrmPoserPoseLibrary(h: StudioVrmPoserAfterRuntimeC) {
   const {
     open,
     status,
@@ -348,8 +348,8 @@ export function useStudioVrmPoserPoseLibrary(h: StudioVrmPoserHost): void {
       setPoseTranslations(cloneStudioVrmPoseTranslations(after.poseTranslations));
     }
     if (weights) {
-      setExpressionWeights(after.expressionWeights);
-      setActiveExpressionId(after.expressionId);
+      setExpressionWeights(after.expressionWeights ?? weights);
+      setActiveExpressionId(after.expressionId ?? "neutral");
     }
     applyExpressionWeightsToVrm(vrm, after.expressionWeights ?? {});
     return true;
@@ -772,7 +772,7 @@ export function useStudioVrmPoserPoseLibrary(h: StudioVrmPoserHost): void {
 
   const impl = h.__impl;
   if (impl) impl.commitFullStateRestore = commitFullStateRestore;
-  Object.assign(h, {
+  return Object.assign(h, {
     replaceSavedPoses,
     replaceSavedFullStates,
     enqueueVrmCreativePersistence,

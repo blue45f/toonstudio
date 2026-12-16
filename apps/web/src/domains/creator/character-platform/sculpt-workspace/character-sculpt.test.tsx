@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { poserTestHost } from "../../vrm/studio-vrm-poser-host.test-fixture";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import * as THREE from "three";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -234,7 +235,7 @@ describe("Wave V2-W3B Character Shaper 실연동 검증", () => {
         }],
       }),
     };
-    const inputs = resolveCharacterSemanticSceneInputs({ texturePaintRuntimeRef: { current: runtime } } as StudioVrmPoserHost, scene);
+    const inputs = resolveCharacterSemanticSceneInputs(poserTestHost({ texturePaintRuntimeRef: { current: runtime } }), scene);
     const map = inputs.paintTextureProvider?.();
     expect(map?.get(skinMat)).toBeInstanceOf(THREE.DataTexture);
     inputs.dispose();
@@ -252,7 +253,7 @@ describe("Wave V2-W3B Character Shaper 실연동 검증", () => {
     expect(lookAt.pitch).toBe(-14);
     lease.release();
 
-    const h = { status: "ready", activeCameraId: "front", setActiveCameraId: vi.fn(), vrm: { lookAt } } as StudioVrmPoserHost;
+    const h = poserTestHost({ status: "ready", activeCameraId: "front", setActiveCameraId: vi.fn(), vrm: { lookAt } });
     render(
       <CharacterShaperSessionSettingsProvider gazeAvailable>
         <CharacterShaperCameraControls h={h} compact />

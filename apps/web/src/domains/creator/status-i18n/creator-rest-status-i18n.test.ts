@@ -38,7 +38,6 @@ const MODULE_FILE = "creator-rest-status-i18n.ts";
 const PREFIX = "creatorRest.status.";
 const CONSUMERS = [
   "scene-assembly/StudioSceneAssemblyPanel.tsx",
-  "comic/StudioSimpleProductionWizard.tsx",
   "filter/StudioFinishingEffectsPanel.tsx",
   "writing-polish/StudioWritingPolishPanel.tsx",
   "drawing/StudioVectorLinePanel.tsx",

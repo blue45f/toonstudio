@@ -46,6 +46,7 @@ import {
   studioBg3dAssistantStepIndex,
 } from "./studio-bg3d-scene-assistant";
 import { StudioBg3dEditorViewport } from "./StudioBg3dEditorViewport";
+import type { StudioBg3dEditorHostBag } from "./studio-bg3d-editor-host-bag";
 import { StudioWebtoonStageLibrary, type AddWebtoonModels } from "./StudioWebtoonStageLibrary";
 import { importStageActors, spawnDialogueDuoOnHost, spawnStageActorOnHost } from "./studio-stage-actor-spawner";
 import { AssetCard, AssistantStepper, GoalPicker, SceneAssistantTouchGuide, SheetHandle, type StudioBg3dAssistantAssetItem as AssistantAsset } from "./StudioBg3dSceneAssistantChrome";
@@ -618,7 +619,7 @@ export function StudioBg3dSceneAssistantWorkspace({
     >
       <div className="scene-assistant__viewport">
         <div className="contents" inert={preview ? true : undefined}>
-          {viewport ?? <StudioBg3dEditorViewport h={h} simplified />}
+          {viewport ?? <StudioBg3dEditorViewport h={h as unknown as StudioBg3dEditorHostBag} simplified />}
         </div>
         <div ref={setPreviewTarget} className="contents" />
         {canPreview && !compact && previewClosed && (

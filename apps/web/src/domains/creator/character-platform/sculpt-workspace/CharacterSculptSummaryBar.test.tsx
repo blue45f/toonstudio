@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { poserTestHost } from "../../vrm/studio-vrm-poser-host.test-fixture";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -15,7 +16,6 @@ import type {
   CharacterSlotCatalog,
 } from "./character-sculpt-contract";
 import type { CharacterShaperBinding } from "./character-sculpt-ui-contract";
-import type { StudioVrmPoserHost } from "../../vrm/StudioVrmPoserHost";
 
 import { useI18n } from "@/shared/lib/i18n";
 
@@ -91,7 +91,7 @@ function installMatchMedia(width: number, height = 900, coarse = false) {
 function Harness({ binding, host, onSaved }: { binding: CharacterShaperBinding; host: Record<string, unknown>; onSaved: (name: string) => void | boolean | Promise<boolean> }) {
   const [fullStateName, setFullStateName] = useState("");
   const [savedFullStates, setSavedFullStates] = useState<Record<string, unknown>>({});
-  const h: StudioVrmPoserHost = {
+  const h = poserTestHost({
     ...host,
     fullStateName,
     savedFullStates,
@@ -101,7 +101,7 @@ function Harness({ binding, host, onSaved }: { binding: CharacterShaperBinding; 
       setSavedFullStates((current) => ({ ...current, [fullStateName]: {} }));
       return receipt ?? true;
     },
-  };
+  });
   return (
     <CharacterShaperSummaryBar
       h={h}
@@ -147,7 +147,7 @@ describe("CharacterShaperSummaryBar", () => {
     const host = { ...baseHost(), savedFullStates: { 단발: source }, recallAppearance: vi.fn(() => "applied") };
     const onClose = vi.fn();
     render(<div data-character-shaper="true">
-      <CharacterShaperSummaryBar h={host} binding={makeBinding()} advanced={false} onToggleAdvanced={vi.fn()}
+      <CharacterShaperSummaryBar h={poserTestHost(host)} binding={makeBinding()} advanced={false} onToggleAdvanced={vi.fn()}
         onClose={onClose} titleId="title" descriptionId="description" />
       <button type="button">크게</button>
       <div data-character-shaper-dock="compact"><button type="button">추가</button></div>

@@ -1,5 +1,5 @@
-/* Extracted from StudioBackground3D. Closures keep original identifiers via an `any` host bag. */
 "use no memo";
+import type { StudioBg3dEditorHostBag } from "./studio-bg3d-editor-host-bag";
 // React Compiler 옵트아웃: 가변 호스트 백(h) 을 렌더마다 재대입해 공유하는 추출 패턴이라,
 // 컴파일러가 h 참조 동일성만 보고 JSX/계산을 캐시하면 첫 렌더에서 UI 가 영구 동결된다
 // (탭 전환 등 커밋된 상태 변경이 화면에 반영되지 않음).
@@ -8,7 +8,7 @@ import { readStudioBg3dEditorBindings } from "./studio-bg3d-editor-bindings";
 import * as R from "./studio-bg3d-editor-runtime-bindings";
 import type { StudioBg3dConstraintLayer, StudioBg3dPoseLayer, StudioGeneric3dClassification, StudioGeneric3dControlMode } from "./studio-bg3d-editor-runtime-bindings";
 
-export function attachStudioBg3dEditorGenericHost(h: Record<string, any>) {
+export function attachStudioBg3dEditorGenericHost(h: StudioBg3dEditorHostBag) {
   const {
     mergeStudioGeneric3dWorkflowMaps, normalizeStudioGeneric3dClassification,
     normalizeStudioGeneric3dSourceFormat, parseStudioGeneric3dWorkflowMetadata,
@@ -53,7 +53,7 @@ export function attachStudioBg3dEditorGenericHost(h: Record<string, any>) {
   h.changeGenericModelControlMode = changeGenericModelControlMode;
   function selectGenericModelProxy(proxyId: string): void {
     setGenericModelSelectedProxyId(proxyId);
-    const proxy = selectedGenericModelProxies.find((candidate: any) => candidate.id === proxyId);
+    const proxy = selectedGenericModelProxies.find((candidate) => candidate.id === proxyId);
     if (
       proxy?.operation === "bone-rotate"
       && proxy.targetKey

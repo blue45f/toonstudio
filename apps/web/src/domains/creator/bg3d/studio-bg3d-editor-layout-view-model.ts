@@ -1,5 +1,5 @@
-/* Extracted from StudioBackground3D. Closures keep original identifiers via an `any` host bag. */
 "use no memo";
+import type { StudioBg3dEditorHostBag } from "./studio-bg3d-editor-host-bag";
 // React Compiler 옵트아웃: 가변 호스트 백(h) 을 렌더마다 재대입해 공유하는 추출 패턴이라,
 // 컴파일러가 h 참조 동일성만 보고 JSX/계산을 캐시하면 첫 렌더에서 UI 가 영구 동결된다
 // (탭 전환 등 커밋된 상태 변경이 화면에 반영되지 않음).
@@ -14,7 +14,7 @@ import { resolveStudioBg3dStableEntityLabels } from "./studio-bg3d-instance-nami
 import { hasStudioBg3dMissingTextures } from "./studio-bg3d-glb-missing-textures";
 import { hasStudioBg3dSkpInteractiveSource } from "./studio-bg3d-skp-interaction-runtime";
 
-export function bindStudioBg3dEditorLayoutViewModel(h: Record<string, any>) {
+export function bindStudioBg3dEditorLayoutViewModel(h: StudioBg3dEditorHostBag) {
   const {
     THREE, View, Canvas, Camera, PRIMITIVE_DEFS, getSkyPreset, normalizePanoramaRotationDegrees,
     createStudioShared3dCharacterShadowEntity, resolveStudioBg3dCameraDistanceLimits,
@@ -114,7 +114,7 @@ export function bindStudioBg3dEditorLayoutViewModel(h: Record<string, any>) {
       tags: prim.tags,
     })),
     ...customModels.map((inst: BgCustomModelInstance) => {
-      const modelName = modelLibrary.find((entry: any) => entry.id === inst.modelId)?.name ?? "3D 모델";
+      const modelName = modelLibrary.find((entry) => entry.id === inst.modelId)?.name ?? "3D 모델";
       return {
         id: inst.id,
         label: inst.name || stableEntityLabels.get(inst.id) || modelName,
@@ -143,11 +143,11 @@ export function bindStudioBg3dEditorLayoutViewModel(h: Record<string, any>) {
               ? `표면 붙이기는 한 번에 최대 ${STUDIO_BG3D_SURFACE_SNAP_MAX_MULTI_INPUTS}개까지 지원해요.`
               : selectedEntities.length === 0
                 ? "표면에 붙일 객체를 선택해 주세요."
-                : selectedEntities.every((entity: any) => isBgObjectTransformBlocked(entity))
+                : selectedEntities.every((entity) => isBgObjectTransformBlocked(entity))
                   ? "선택한 객체의 잠금을 먼저 해제해 주세요."
-                  : selectedEntities.every((entity: any) => !effectivelyVisibleLayerIds.has(entity.id))
+                  : selectedEntities.every((entity) => !effectivelyVisibleLayerIds.has(entity.id))
                     ? "숨겨진 객체는 표면에 붙일 수 없어요."
-                    : selectedEntities.every((entity: any) => {
+                    : selectedEntities.every((entity) => {
                         const custom = customModels.find((model: BgCustomModelInstance) => model.id === entity.id);
                         if (custom && !readyCloneIds.has(custom.id)) return true;
                         return !primitiveObjectsRef.current.has(entity.id);
@@ -244,7 +244,7 @@ export function bindStudioBg3dEditorLayoutViewModel(h: Record<string, any>) {
   const appliedLtPresetId = appliedLtPreset?.id ?? "custom";
   const appliedMoodRig = resolveStudioBg3dAppliedMoodRig(sceneBaseDocument);
   const managedLtUserPreset = ltManagedUserPresetId
-    ? ltUserPresetPayload.presets.find((preset: any) => preset.id === ltManagedUserPresetId) ?? null
+    ? ltUserPresetPayload.presets.find((preset) => preset.id === ltManagedUserPresetId) ?? null
     : null;
   const ltExportAspectRatio = sceneBaseDocument.output.exportAspectRatio ?? null;
   // 세이프 프레임 오버레이와 라벨은 실제 캡처와 같은 식(같은 순수 함수)을 쓴다. 자동일 때만
@@ -277,7 +277,7 @@ export function bindStudioBg3dEditorLayoutViewModel(h: Record<string, any>) {
     ltCaptureAspectPresets,
   );
   const ltCaptureAspectLabel = ltCaptureAspectPresets.find(
-    (preset: any) => preset.id === ltCaptureAspectPresetId,
+    (preset) => preset.id === ltCaptureAspectPresetId,
   )?.label ?? `${(ltExportAspectRatio ?? 1).toFixed(2)} : 1`;
   const placementActive =
     placementSession.phase === "preview";

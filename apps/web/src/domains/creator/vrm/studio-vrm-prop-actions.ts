@@ -8,8 +8,18 @@ import { commitStudioVrmFullStateHistoryTransaction } from "./studio-vrm-state-h
 
 import type { StudioVrmPoserHost } from "./StudioVrmPoserHost";
 
+type PropActionHost = Pick<StudioVrmPoserHost,
+  "vrmPropItems" | "activeModelId" | "fullStateHistoryRef" | "persistentIkCaptureIsReady"
+  | "captureFullState" | "setSelectedVrmPropUid" | "setCanUndo" | "setCanRedo"
+> & {
+  readonly vrm: object | null;
+  readonly pendingPersistentIkCommandRef?: { current: unknown };
+  readonly persistentIkReconciling?: boolean;
+  setVrmPropItems(change: (current: PropInstance[]) => PropInstance[]): void;
+};
+
 /** 정밀 편집의 개별 명령만 즉시 기록한다. 레시피 재생은 자체 이력과 저장된 배치를 따른다. */
-export function createStudioVrmPropActions(host: StudioVrmPoserHost, source: "editor" | "recipe" = "editor") {
+export function createStudioVrmPropActions(host: PropActionHost, source: "editor" | "recipe" = "editor") {
   const rendered: PropInstance[] = host.vrmPropItems;
   let pending = rendered;
   const current = (): PropInstance[] => host.vrmPropItems === rendered ? pending : host.vrmPropItems;

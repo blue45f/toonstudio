@@ -1,13 +1,13 @@
+import { poserTestHost } from "../../vrm/studio-vrm-poser-host.test-fixture";
 import { describe, expect, it, vi } from "vitest";
 
 import { createStudioVrmGripSettlement } from "../../vrm/studio-vrm-grip-settlement";
 import { acquireCharacterExportSession, characterExportSize } from "./character-sculpt-export";
 
-import type { StudioVrmPoserHost } from "../../vrm/StudioVrmPoserHost";
 
-function host(): StudioVrmPoserHost {
+function host() {
   const operation = { current: null as string | null };
-  return {
+  const h = poserTestHost({
     vrm: {}, activeModelId: "model", captureRef: { current: { gl: {}, scene: {}, camera: {} } },
     captureOperationRef: operation,
     captureVisualAuthorityRef: { current: { identity: "original" } },
@@ -19,7 +19,9 @@ function host(): StudioVrmPoserHost {
       return true;
     }),
     releaseVrmCaptureOperation: vi.fn(() => { operation.current = null; }),
-  };
+  });
+  if (!h.vrm) throw new Error("VRM 대역 누락");
+  return { ...h, vrm: h.vrm };
 }
 
 describe("character file export", () => {
@@ -75,7 +77,7 @@ describe("character file export", () => {
     const grip = createStudioVrmGripSettlement(h.vrm, vi.fn());
     const session = acquireCharacterExportSession(h, () => h);
     const pending = session.freezeSettledPose();
-    h.vrm = {};
+    h.vrm = { ...h.vrm, update: vi.fn() };
     grip.ready(true);
     await expect(pending).rejects.toThrow("캐릭터가 바뀌었어요");
     expect(h.setIsCapturing).not.toHaveBeenCalledWith(true);
@@ -86,13 +88,13 @@ describe("character file export", () => {
   it("rejects an edited character between PSD passes", () => {
     const h = host(); const session = acquireCharacterExportSession(h, () => h);
     session.assertCurrent();
-    h.captureVisualAuthorityRef.current = { identity: "edited" };
+    Object.assign(h.captureVisualAuthorityRef.current ?? {}, { identity: "edited" });
     expect(session.assertCurrent).toThrow("캐릭터가 바뀌었어요");
     session.release();
   });
   it("rejects replacement of the model, renderer, or painted texture revision", () => {
     const h = host(); const session = acquireCharacterExportSession(h, () => h);
-    h.captureRef.current.gl = {};
+    Object.assign(h.captureRef.current, { gl: {} });
     expect(session.assertCurrent).toThrow("캐릭터가 바뀌었어요");
     session.release();
   });
@@ -111,7 +113,7 @@ describe("character file export", () => {
   });
 
   it("refuses to export while an unfinished IK command can still move the character", () => {
-    const h = host(); h.pendingPersistentIkCommandRef = { current: {} };
+    const h = host(); Object.assign(h, { pendingPersistentIkCommandRef: { current: {} } });
     expect(() => acquireCharacterExportSession(h, () => h)).toThrow("관절 조절");
     expect(h.acquireVrmCaptureOperation).not.toHaveBeenCalled();
   });

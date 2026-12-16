@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { poserTestHost, type PoserTestPorts } from "../../vrm/studio-vrm-poser-host.test-fixture";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -37,8 +38,8 @@ function deferred<T>() {
   return { promise, resolve, reject };
 }
 
-function host(overrides: Partial<StudioVrmPoserHost> = {}): StudioVrmPoserHost {
-  return { activeModelId: "model-1", status: "ready", vrm: {}, ...overrides };
+function host(overrides: PoserTestPorts = {}): StudioVrmPoserHost {
+  return poserTestHost({ activeModelId: "model-1", status: "ready", vrm: {}, ...overrides });
 }
 
 function controller(overrides: Partial<UseCharacterProjectFileInput["controller"]> = {}): UseCharacterProjectFileInput["controller"] {
@@ -343,7 +344,7 @@ describe("project file tasks lock character switching", () => {
     const h = host({ texturePaintRuntimeRef: { current: clickRuntime }, captureRef: { current: clickCapture } });
     // 선택 창이 열려 있는 동안 런타임 ref가 바뀌어도 누른 순간의 값을 쓴다.
     Object.assign(window, { showSaveFilePicker: vi.fn(async () => {
-      h.texturePaintRuntimeRef = { current: { kind: "later-runtime" } };
+      h.texturePaintRuntimeRef = poserTestHost({ texturePaintRuntimeRef: { current: { kind: "later-runtime" } } }).texturePaintRuntimeRef;
       return fakeHandle("hero.toonchar.zip");
     }) });
     const build = deferred<unknown>();
@@ -354,7 +355,7 @@ describe("project file tasks lock character switching", () => {
     const input = lazy.build.mock.calls[0]?.[0] as { sources: unknown; isCurrent: () => boolean };
     expect(input.sources).toEqual({ paintRuntime: clickRuntime, capture: clickCapture });
     expect(input.isCurrent()).toBe(true);
-    view.rerender(<Harness h={{ ...h, vrm: {} }} controller={controller()} />);
+    view.rerender(<Harness h={poserTestHost({ ...h, vrm: {} })} controller={controller()} />);
     expect(input.isCurrent()).toBe(false);
     await act(async () => { build.reject(new CharacterProjectError("target-changed", "저장하는 동안 캐릭터나 모델이 바뀌어 저장을 멈췄어요.")); });
   });

@@ -1,6 +1,7 @@
 import * as THREE from "three";
 
 import { bakeStudioVrmRuntimePose } from "./studio-vrm-pose-bake";
+import { STUDIO_VRM_MATH_SCRATCH_LANES } from "./studio-vrm-math-scratch-pool";
 import {
   EMPTY_STUDIO_VRM_POSE_TRANSLATIONS,
   normalizeStudioVrmPoseTranslations,
@@ -33,6 +34,7 @@ const EFFECTOR_ORDER: readonly StudioVrmUserIkEffector[] = Object.freeze([
 ]);
 const MIN_ITERATIONS = 2;
 const DEFAULT_ITERATIONS = 8;
+const _fullScratch = STUDIO_VRM_MATH_SCRATCH_LANES.fullBodyIk;
 const MAX_ITERATIONS = 16;
 const DEFAULT_TOLERANCE = 0.002;
 const MAX_TOLERANCE = 0.05;
@@ -142,9 +144,12 @@ function tuple(value: THREE.Vector3): Vec3 {
   ]) as Vec3;
 }
 
-function worldPosition(node: THREE.Object3D | null): THREE.Vector3 | null {
+function worldPosition(
+  node: THREE.Object3D | null,
+  out: THREE.Vector3 = _fullScratch.vec3[3]!,
+): THREE.Vector3 | null {
   if (!node) return null;
-  const value = node.getWorldPosition(new THREE.Vector3());
+  const value = node.getWorldPosition(out);
   return isFiniteVector(value) ? value : null;
 }
 
@@ -170,24 +175,21 @@ function clampVectorComponents(value: THREE.Vector3, maximum: number): boolean {
   return changed;
 }
 
-function outsideReachResidual(constraint: Constraint, influence: THREE.Vector3): THREE.Vector3 {
-  const fromMovedStart = constraint.target.clone().sub(constraint.start).sub(influence);
-  const distance = fromMovedStart.length();
-  if (!Number.isFinite(distance) || distance <= LENGTH_EPSILON) return new THREE.Vector3();
+function outsideReachResidual(
+  constraint: Constraint,
+  influence: THREE.Vector3,
+  out: THREE.Vector3 = _fullScratch.vec3[4]!,
+): THREE.Vector3 {
+  out.copy(constraint.target).sub(constraint.start).sub(influence);
+  const distance = out.length();
+  if (!Number.isFinite(distance) || distance <= LENGTH_EPSILON) return out.set(0, 0, 0);
   if (distance > constraint.maximumReach) {
-    return fromMovedStart.multiplyScalar((distance - constraint.maximumReach) / distance);
+    return out.multiplyScalar((distance - constraint.maximumReach) / distance);
   }
   if (distance < constraint.minimumReach) {
-    return fromMovedStart.multiplyScalar((distance - constraint.minimumReach) / distance);
+    return out.multiplyScalar((distance - constraint.minimumReach) / distance);
   }
-  return new THREE.Vector3();
-}
-
-function mean(vectors: readonly THREE.Vector3[]): THREE.Vector3 {
-  const result = new THREE.Vector3();
-  if (vectors.length === 0) return result;
-  for (const vector of vectors) result.add(vector);
-  return result.multiplyScalar(1 / vectors.length);
+  return out.set(0, 0, 0);
 }
 
 function createConstraint(
@@ -201,9 +203,9 @@ function createConstraint(
   const upper = source.humanoid.getNormalizedBoneNode(chain.upper);
   const lower = source.humanoid.getNormalizedBoneNode(chain.lower);
   const end = source.humanoid.getNormalizedBoneNode(chain.end);
-  const startWorld = worldPosition(upper);
-  const middleWorld = worldPosition(lower);
-  const endWorld = worldPosition(end);
+  const startWorld = worldPosition(upper, _fullScratch.vec3[0]!);
+  const middleWorld = worldPosition(lower, _fullScratch.vec3[1]!);
+  const endWorld = worldPosition(end, _fullScratch.vec3[2]!);
   if (!startWorld || !middleWorld || !endWorld) return null;
   const upperLength = startWorld.distanceTo(middleWorld);
   const lowerLength = middleWorld.distanceTo(endWorld);
@@ -218,8 +220,8 @@ function createConstraint(
     target: target.clone(),
     pole: pole?.clone(),
     locked,
-    start: startWorld,
-    end: endWorld,
+    start: startWorld.clone(),
+    end: endWorld.clone(),
     maximumReach: Math.max(LENGTH_EPSILON, upperLength + lowerLength - 1e-7),
     minimumReach: Math.max(0, Math.abs(upperLength - lowerLength) + 1e-7),
   };
@@ -284,31 +286,45 @@ function buildConstraints(
   return constraints;
 }
 
-function localVectorToWorld(root: THREE.Object3D, value: THREE.Vector3): THREE.Vector3 | null {
-  const origin = new THREE.Vector3(0, 0, 0).applyMatrix4(root.matrixWorld);
-  const endpoint = value.clone().applyMatrix4(root.matrixWorld);
-  const result = endpoint.sub(origin);
-  return isFiniteVector(result) ? result : null;
+function localVectorToWorld(
+  root: THREE.Object3D,
+  value: THREE.Vector3,
+  out: THREE.Vector3 = _fullScratch.vec3[2]!,
+): THREE.Vector3 | null {
+  const origin = _fullScratch.vec3[0]!.set(0, 0, 0).applyMatrix4(root.matrixWorld);
+  out.copy(value).applyMatrix4(root.matrixWorld).sub(origin);
+  return isFiniteVector(out) ? out : null;
 }
 
-function worldVectorToLocal(root: THREE.Object3D, value: THREE.Vector3): THREE.Vector3 | null {
-  const inverse = root.matrixWorld.clone().invert();
-  const origin = new THREE.Vector3(0, 0, 0).applyMatrix4(inverse);
-  const endpoint = value.clone().applyMatrix4(inverse);
-  const result = endpoint.sub(origin);
-  return isFiniteVector(result) ? result : null;
+function worldVectorToLocal(
+  root: THREE.Object3D,
+  value: THREE.Vector3,
+  out: THREE.Vector3 = _fullScratch.vec3[2]!,
+): THREE.Vector3 | null {
+  const inverse = _fullScratch.mat4[0]!.copy(root.matrixWorld).invert();
+  const origin = _fullScratch.vec3[0]!.set(0, 0, 0).applyMatrix4(inverse);
+  out.copy(value).applyMatrix4(inverse).sub(origin);
+  return isFiniteVector(out) ? out : null;
 }
 
-function parentLocalVectorToWorld(root: THREE.Object3D, value: THREE.Vector3): THREE.Vector3 | null {
+function parentLocalVectorToWorld(
+  root: THREE.Object3D,
+  value: THREE.Vector3,
+  out: THREE.Vector3 = _fullScratch.vec3[2]!,
+): THREE.Vector3 | null {
   const parent = root.parent;
-  if (!parent) return isFiniteVector(value) ? value.clone() : null;
-  return localVectorToWorld(parent, value);
+  if (!parent) return isFiniteVector(value) ? out.copy(value) : null;
+  return localVectorToWorld(parent, value, out);
 }
 
-function worldVectorToParentLocal(root: THREE.Object3D, value: THREE.Vector3): THREE.Vector3 | null {
+function worldVectorToParentLocal(
+  root: THREE.Object3D,
+  value: THREE.Vector3,
+  out: THREE.Vector3 = _fullScratch.vec3[2]!,
+): THREE.Vector3 | null {
   const parent = root.parent;
-  if (!parent) return isFiniteVector(value) ? value.clone() : null;
-  return worldVectorToLocal(parent, value);
+  if (!parent) return isFiniteVector(value) ? out.copy(value) : null;
+  return worldVectorToLocal(parent, value, out);
 }
 
 function influenceFor(
@@ -316,10 +332,11 @@ function influenceFor(
   root: THREE.Vector3,
   hips: THREE.Vector3,
   spine: THREE.Vector3,
+  out: THREE.Vector3 = _fullScratch.vec3[3]!,
 ): THREE.Vector3 {
-  const influence = root.clone().add(hips);
-  if (STUDIO_VRM_USER_IK_CHAINS[constraint.effector].kind === "hand") influence.add(spine);
-  return influence;
+  out.copy(root).add(hips);
+  if (STUDIO_VRM_USER_IK_CHAINS[constraint.effector].kind === "hand") out.add(spine);
+  return out;
 }
 
 function maxConstraintResidual(
@@ -330,9 +347,10 @@ function maxConstraintResidual(
 ): number {
   let maximum = 0;
   for (const constraint of constraints) {
+    const influence = influenceFor(constraint, root, hips, spine, _fullScratch.vec3[3]!);
     maximum = Math.max(
       maximum,
-      outsideReachResidual(constraint, influenceFor(constraint, root, hips, spine)).length(),
+      outsideReachResidual(constraint, influence, _fullScratch.vec3[4]!).length(),
     );
   }
   return maximum;
@@ -402,44 +420,60 @@ export function solveStudioVrmFullBodyIk(
     if (request.fullBodyIk) {
       for (let iteration = 0; iteration < iterations; iteration += 1) {
         iterationsUsed = iteration + 1;
-        const commonErrors = constraints.map((constraint) => {
-          const influence = influenceFor(constraint, rootWorld, hipsWorld, spineWorld);
-          const outside = outsideReachResidual(constraint, influence);
-          if (!constraint.locked) return outside;
-          // A small contact term shares floor/lock correction with the torso even while a leg can
-          // still reach. This converges smoothly without making the root chase either foot alone.
-          const contact = constraint.target.clone().sub(constraint.end).sub(influence)
-            .multiplyScalar(0.12);
-          return outside.add(contact);
-        });
-        const common = mean(commonErrors);
+        const common = _fullScratch.vec3[0]!.set(0, 0, 0);
+        for (const constraint of constraints) {
+          const influence = influenceFor(
+            constraint,
+            rootWorld,
+            hipsWorld,
+            spineWorld,
+            _fullScratch.vec3[3]!,
+          );
+          const outside = outsideReachResidual(constraint, influence, _fullScratch.vec3[4]!);
+          common.add(outside);
+          if (constraint.locked) {
+            // A small contact term shares floor/lock correction with the torso even while a leg can
+            // still reach. This converges smoothly without making the root chase either foot alone.
+            common.x += (constraint.target.x - constraint.end.x - influence.x) * 0.12;
+            common.y += (constraint.target.y - constraint.end.y - influence.y) * 0.12;
+            common.z += (constraint.target.z - constraint.end.z - influence.z) * 0.12;
+          }
+        }
+        common.divideScalar(constraints.length);
         // The mean is only the shared root/hips step direction. Opposing foot-contact and hand
         // errors can cancel to zero even though an individual hand still needs a spine pass.
         if (common.length() > tolerance) {
-          const rootStep = clampIterationStep(common.clone().multiplyScalar(0.2));
-          const hipsStep = clampIterationStep(common.clone().multiplyScalar(
-            0.55 * profile.hipsWeight,
+          const step = _fullScratch.vec3[2]!;
+          rootWorld.add(clampIterationStep(step.copy(common).multiplyScalar(0.2)));
+          hipsWorld.add(clampIterationStep(
+            step.copy(common).multiplyScalar(0.55 * profile.hipsWeight),
           ));
-          rootWorld.add(rootStep);
-          hipsWorld.add(hipsStep);
           translationLimited = clampVectorLength(rootWorld, MAX_ROOT_CORRECTION)
             || translationLimited;
           translationLimited = clampVectorLength(hipsWorld, MAX_HIPS_CORRECTION)
             || translationLimited;
         }
 
-        const handErrors = constraints
-          .filter((constraint) => STUDIO_VRM_USER_IK_CHAINS[constraint.effector].kind === "hand")
-          .map((constraint) => outsideReachResidual(
+        const handError = _fullScratch.vec3[1]!.set(0, 0, 0);
+        let handCount = 0;
+        for (const constraint of constraints) {
+          if (STUDIO_VRM_USER_IK_CHAINS[constraint.effector].kind !== "hand") continue;
+          const influence = influenceFor(
             constraint,
-            influenceFor(constraint, rootWorld, hipsWorld, spineWorld),
-          ));
-        if (handErrors.length > 0) {
-          const handError = mean(handErrors);
+            rootWorld,
+            hipsWorld,
+            spineWorld,
+            _fullScratch.vec3[3]!,
+          );
+          handError.add(outsideReachResidual(constraint, influence, _fullScratch.vec3[4]!));
+          handCount += 1;
+        }
+        if (handCount > 0) {
+          handError.divideScalar(handCount);
           if (handError.length() > tolerance) {
-            const spineStep = clampIterationStep(handError.multiplyScalar(
-              0.85 * profile.spineWeight,
-            ));
+            const spineStep = clampIterationStep(
+              _fullScratch.vec3[2]!.copy(handError).multiplyScalar(0.85 * profile.spineWeight),
+            );
             spineWorld.add(spineStep);
             translationLimited = clampVectorLength(spineWorld, MAX_SPINE_CORRECTION)
               || translationLimited;
@@ -453,27 +487,18 @@ export function solveStudioVrmFullBodyIk(
       }
     }
 
-    const rootLocalDelta = worldVectorToParentLocal(source.scene, rootWorld);
-    const hipsLocalDelta = worldVectorToLocal(source.scene, hipsWorld);
-    const spineLocalDelta = worldVectorToLocal(source.scene, spineWorld);
-    if (!rootLocalDelta || !hipsLocalDelta || !spineLocalDelta) return null;
-
-    const nextRoot = new THREE.Vector3(...baseTranslations.root).add(
-      new THREE.Vector3(rootLocalDelta.x, 0, rootLocalDelta.z),
+    const rootLocalDelta = worldVectorToParentLocal(
+      source.scene,
+      rootWorld,
+      _fullScratch.vec3[1]!,
     );
-    const nextHips = new THREE.Vector3(...baseTranslations.hips).add(hipsLocalDelta);
-    const nextSpine = new THREE.Vector3(...baseTranslations.spine).add(spineLocalDelta);
-    // The scene-document contract bounds authored translations per axis. Preserve every valid
-    // corner value (for example [2, 2, 2]) instead of silently shrinking it with a radial clamp.
-    translationLimited = clampVectorComponents(
-      nextHips,
-      STUDIO_VRM_HIPS_TRANSLATION_LIMIT,
-    ) || translationLimited;
-    translationLimited = clampVectorComponents(
-      nextSpine,
-      STUDIO_VRM_SPINE_TRANSLATION_LIMIT,
-    )
-      || translationLimited;
+    if (!rootLocalDelta) return null;
+    const rootDeltaY = rootLocalDelta.y;
+    const nextRoot = _fullScratch.vec3[2]!.set(
+      baseTranslations.root[0] + rootLocalDelta.x,
+      0,
+      baseTranslations.root[2] + rootLocalDelta.z,
+    );
     const unclampedRootX = nextRoot.x;
     const unclampedRootZ = nextRoot.z;
     nextRoot.x = THREE.MathUtils.clamp(
@@ -481,7 +506,6 @@ export function solveStudioVrmFullBodyIk(
       -STUDIO_VRM_ROOT_TRANSLATION_LIMIT,
       STUDIO_VRM_ROOT_TRANSLATION_LIMIT,
     );
-    nextRoot.y = 0;
     nextRoot.z = THREE.MathUtils.clamp(
       nextRoot.z,
       -STUDIO_VRM_ROOT_TRANSLATION_LIMIT,
@@ -493,31 +517,83 @@ export function solveStudioVrmFullBodyIk(
     ) {
       translationLimited = true;
     }
-
-    // Recompute the actual bounded incremental influence so reported endpoints and chain targets
-    // stay exact when a canonical translation cap was reached.
     const yOffset = THREE.MathUtils.clamp(
-      baked.yOffset + rootLocalDelta.y,
+      baked.yOffset + rootDeltaY,
       -STUDIO_VRM_ROOT_TRANSLATION_LIMIT,
       STUDIO_VRM_ROOT_TRANSLATION_LIMIT,
     );
-    if (Math.abs(yOffset - (baked.yOffset + rootLocalDelta.y)) > LENGTH_EPSILON) {
+    if (Math.abs(yOffset - (baked.yOffset + rootDeltaY)) > LENGTH_EPSILON) {
       translationLimited = true;
     }
-    const actualRootLocalDelta = nextRoot.clone().sub(new THREE.Vector3(...baseTranslations.root));
-    actualRootLocalDelta.y = yOffset - baked.yOffset;
-    const actualHipsLocalDelta = nextHips.clone().sub(new THREE.Vector3(...baseTranslations.hips));
-    const actualSpineLocalDelta = nextSpine.clone().sub(new THREE.Vector3(...baseTranslations.spine));
-    const actualRootWorld = parentLocalVectorToWorld(source.scene, actualRootLocalDelta);
-    const actualHipsWorld = localVectorToWorld(source.scene, actualHipsLocalDelta);
-    const actualSpineWorld = localVectorToWorld(source.scene, actualSpineLocalDelta);
-    if (!actualRootWorld || !actualHipsWorld || !actualSpineWorld) return null;
+    const rootTuple = tuple(nextRoot);
+    const actualRootLocal = _fullScratch.vec3[1]!.set(
+      nextRoot.x - baseTranslations.root[0],
+      yOffset - baked.yOffset,
+      nextRoot.z - baseTranslations.root[2],
+    );
+    const actualRootWorldRef = parentLocalVectorToWorld(
+      source.scene,
+      actualRootLocal,
+      _fullScratch.vec3[2]!,
+    );
+    if (!actualRootWorldRef) return null;
+    const actualRootWorld = rootWorld.copy(actualRootWorldRef);
+
+    const hipsLocalDelta = worldVectorToLocal(source.scene, hipsWorld, _fullScratch.vec3[1]!);
+    if (!hipsLocalDelta) return null;
+    const nextHips = _fullScratch.vec3[2]!.set(
+      baseTranslations.hips[0] + hipsLocalDelta.x,
+      baseTranslations.hips[1] + hipsLocalDelta.y,
+      baseTranslations.hips[2] + hipsLocalDelta.z,
+    );
+    translationLimited = clampVectorComponents(
+      nextHips,
+      STUDIO_VRM_HIPS_TRANSLATION_LIMIT,
+    ) || translationLimited;
+    const hipsTuple = tuple(nextHips);
+    const actualHipsLocal = _fullScratch.vec3[1]!.set(
+      nextHips.x - baseTranslations.hips[0],
+      nextHips.y - baseTranslations.hips[1],
+      nextHips.z - baseTranslations.hips[2],
+    );
+    const actualHipsWorldRef = localVectorToWorld(
+      source.scene,
+      actualHipsLocal,
+      _fullScratch.vec3[2]!,
+    );
+    if (!actualHipsWorldRef) return null;
+    const actualHipsWorld = hipsWorld.copy(actualHipsWorldRef);
+
+    const spineLocalDelta = worldVectorToLocal(source.scene, spineWorld, _fullScratch.vec3[1]!);
+    if (!spineLocalDelta) return null;
+    const nextSpine = _fullScratch.vec3[2]!.set(
+      baseTranslations.spine[0] + spineLocalDelta.x,
+      baseTranslations.spine[1] + spineLocalDelta.y,
+      baseTranslations.spine[2] + spineLocalDelta.z,
+    );
+    translationLimited = clampVectorComponents(
+      nextSpine,
+      STUDIO_VRM_SPINE_TRANSLATION_LIMIT,
+    ) || translationLimited;
+    const spineTuple = tuple(nextSpine);
+    const actualSpineLocal = _fullScratch.vec3[1]!.set(
+      nextSpine.x - baseTranslations.spine[0],
+      nextSpine.y - baseTranslations.spine[1],
+      nextSpine.z - baseTranslations.spine[2],
+    );
+    const actualSpineWorldRef = localVectorToWorld(
+      source.scene,
+      actualSpineLocal,
+      _fullScratch.vec3[2]!,
+    );
+    if (!actualSpineWorldRef) return null;
+    const actualSpineWorld = spineWorld.copy(actualSpineWorldRef);
 
     const translations: StudioVrmPoseTranslations = Object.freeze({
       version: 1,
-      root: tuple(nextRoot),
-      hips: tuple(nextHips),
-      spine: tuple(nextSpine),
+      root: rootTuple,
+      hips: hipsTuple,
+      spine: spineTuple,
     });
     let bones: PoseBoneMap = { ...baked.bones };
     const constraintResults: StudioVrmFullBodyIkConstraintResult[] = [];
@@ -528,14 +604,18 @@ export function solveStudioVrmFullBodyIk(
         actualRootWorld,
         actualHipsWorld,
         actualSpineWorld,
+        _fullScratch.vec3[3]!,
       );
-      const adjustedTarget = constraint.target.clone().sub(influence);
+      const adjustedTarget = _fullScratch.vec3[0]!.copy(constraint.target).sub(influence);
+      const adjustedPole = constraint.pole
+        ? _fullScratch.vec3[1]!.copy(constraint.pole).sub(influence)
+        : undefined;
       const solved = dependencies.solveChain(source, {
         effector: constraint.effector,
         targetWorld: adjustedTarget,
         // Target and pole share the same world-coordinate contract. The chain is solved against the
         // untranslated baseline graph, so both points must remove the allocated body influence.
-        poleWorld: constraint.pole?.clone().sub(influence),
+        poleWorld: adjustedPole,
         jointProfile: profile,
         fullBodyIk: false,
         footPlant: false,
@@ -547,7 +627,7 @@ export function solveStudioVrmFullBodyIk(
         [chain.upper]: solved.bones[chain.upper],
         [chain.lower]: solved.bones[chain.lower],
       };
-      const effectiveTarget = new THREE.Vector3(...solved.effectiveTargetWorld).add(influence);
+      const effectiveTarget = _fullScratch.vec3[2]!.set(...solved.effectiveTargetWorld).add(influence);
       const residual = effectiveTarget.distanceTo(constraint.target);
       if (!Number.isFinite(residual)) return null;
       constraintResults.push(Object.freeze({

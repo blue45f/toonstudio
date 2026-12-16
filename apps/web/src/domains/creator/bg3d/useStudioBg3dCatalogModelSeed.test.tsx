@@ -47,7 +47,7 @@ describe("요소 패널 가구 배치", () => {
     const [files, rights, , mount] = options.importModelFiles.mock.calls[0];
     expect(mount).toBe("floor");
     expect(files[0].name).toBe(`${item.label}.glb`);
-    expect(rights.licenseName).toBe("CC0-1.0");
+    expect(rights?.licenseName).toBe("CC0-1.0");
     expect(options.setError).not.toHaveBeenCalled();
   });
 

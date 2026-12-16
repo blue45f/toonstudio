@@ -1,5 +1,4 @@
 import { Box3, LoadingManager, Mesh, Vector3, type Object3D, type Texture } from "three";
-import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { formatStudio3dByteLimit, resolveStudio3dUploadLimitPolicy } from "../import-safety/studio-3d-upload-limit-policy";
 /** Only self-contained GLB. Imported artwork never causes outbound texture/buffer requests. */
 export function validateLocalGlb(buffer: ArrayBuffer): void {
@@ -32,7 +31,10 @@ export async function loadLocalGlb(buffer: ArrayBuffer, signal: AbortSignal): Pr
   validateLocalGlb(buffer); signal.throwIfAborted();
   const manager = new LoadingManager();
   manager.setURLModifier(url => { if (!url.startsWith("data:") && !url.startsWith("blob:")) throw new Error("External model resource blocked"); return url; });
-  const result = await new GLTFLoader(manager).parseAsync(buffer, "");
+  const { createStudioBg3dGltfLoader } = await import("../bg3d/studio-bg3d-gltf-loader");
+  const loader = await createStudioBg3dGltfLoader({ manager });
+  signal.throwIfAborted();
+  const result = await loader.parseAsync(buffer, "");
   if (signal.aborted) { disposeModel(result.scene); signal.throwIfAborted(); }
   const box = new Box3().setFromObject(result.scene); const size = box.getSize(new Vector3());
   const span = Math.max(size.x, size.y, size.z);

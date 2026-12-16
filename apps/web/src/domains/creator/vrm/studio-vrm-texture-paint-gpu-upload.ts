@@ -1,3 +1,5 @@
+import { uploadWebGlPaintRect, type StudioVrmTexturePaintWebGl2ContextLike } from "./studio-vrm-texture-paint-webgl-upload";
+
 /**
  * WebGPU partial-upload foundation for VRM surface-paint RGBA8 textures.
  *
@@ -650,4 +652,91 @@ export async function executeStudioVrmTexturePaintGpuUpload(
   } finally {
     abort.cleanup();
   }
+}
+
+export interface StudioVrmTexturePaintRendererLike {
+  getContext?(): unknown;
+  readonly properties?: { get?(target: object): unknown };
+}
+export interface StudioVrmTexturePaintDirtyRectTargetLike extends StudioVrmTexturePaintGpuTextureLike {
+  needsUpdate: boolean;
+  flipY?: boolean;
+  generateMipmaps?: boolean;
+  premultiplyAlpha?: boolean;
+}
+export interface StudioVrmTexturePaintDirtyRectSyncInput {
+  readonly texture: StudioVrmTexturePaintDirtyRectTargetLike;
+  readonly textureWidth: number;
+  readonly textureHeight: number;
+  readonly dirtyRect: StudioVrmTexturePaintGpuDirtyRect;
+  readonly rgba?: Uint8Array | Uint8ClampedArray;
+  readonly readDirtyRectRgba?: (rect: StudioVrmTexturePaintGpuDirtyRect) => Uint8Array | Uint8ClampedArray | null;
+  readonly device?: StudioVrmTexturePaintGpuDeviceLike | null;
+  readonly gpuTexture?: StudioVrmTexturePaintGpuTextureLike | null;
+  readonly renderer?: StudioVrmTexturePaintRendererLike | null;
+  readonly gl?: StudioVrmTexturePaintWebGl2ContextLike | null;
+  readonly glTexture?: unknown;
+  readonly fullUploadThreshold?: number;
+}
+export interface StudioVrmTexturePaintDirtyRectSyncResult {
+  readonly mode: "partial" | "full";
+  readonly backend: "webgpu" | "webgl2" | "needs-update";
+  readonly uploadRect: StudioVrmTexturePaintGpuDirtyRect;
+}
+export interface StudioVrmTexturePaintDirtyRectSync {
+  sync(input: StudioVrmTexturePaintDirtyRectSyncInput): StudioVrmTexturePaintDirtyRectSyncResult;
+  reset(texture?: object): void;
+}
+
+export function createStudioVrmTexturePaintDirtyRectSync(): StudioVrmTexturePaintDirtyRectSync {
+  let uploaded = new WeakSet<object>();
+  let generation = 0;
+  return {
+    reset(texture?: object) {
+      if (texture) uploaded.delete(texture); else uploaded = new WeakSet<object>();
+    },
+    sync(input: StudioVrmTexturePaintDirtyRectSyncInput): StudioVrmTexturePaintDirtyRectSyncResult {
+      const { texture, textureWidth, textureHeight, dirtyRect } = input;
+      const fullRect: StudioVrmTexturePaintGpuDirtyRect = { x: 0, y: 0, width: textureWidth, height: textureHeight };
+      const threshold = input.fullUploadThreshold ?? DEFAULT_STUDIO_VRM_TEXTURE_PAINT_FULL_UPLOAD_THRESHOLD;
+      const isValidRect = dirtyRect.width > 0 && dirtyRect.height > 0 && dirtyRect.x >= 0 && dirtyRect.y >= 0
+        && dirtyRect.x + dirtyRect.width <= textureWidth && dirtyRect.y + dirtyRect.height <= textureHeight;
+      const useFull = !uploaded.has(texture) || !isValidRect || (textureWidth > 0 && textureHeight > 0 ? (dirtyRect.width * dirtyRect.height) / (textureWidth * textureHeight) >= threshold : true);
+      const uploadRect = useFull ? fullRect : dirtyRect;
+      uploaded.add(texture);
+      const webGpuDevice = structuralDevice(input.device);
+      if (webGpuDevice && input.gpuTexture && structuralTexture(input.gpuTexture) && input.rgba) {
+        try {
+          const gpuPlan = createStudioVrmTexturePaintGpuUploadPlan({ rgba: input.rgba, textureWidth, textureHeight, dirtyRect: uploadRect, generation: (generation += 1) }, { fullUploadThreshold: threshold });
+          void executeStudioVrmTexturePaintGpuUpload(gpuPlan, { device: webGpuDevice, texture: input.gpuTexture, getCurrentGeneration: () => generation });
+          if (useFull) texture.needsUpdate = true;
+          return { mode: gpuPlan.mode, backend: "webgpu", uploadRect: gpuPlan.uploadRect };
+        } catch {
+          // Fall through to WebGL2 or CanvasTexture invalidation if WebGPU staging rejects.
+        }
+      }
+      if (!useFull) {
+        try {
+          const rect = uploadWebGlPaintRect(input);
+          if (rect) return { mode: "partial", backend: "webgl2", uploadRect: rect };
+        } catch {
+          // 캔버스 읽기나 GPU 전송이 실패하면 아래에서 Three의 전체 업로드로 복구한다.
+        }
+      }
+      texture.needsUpdate = true;
+      return { mode: "full", backend: "needs-update", uploadRect: fullRect };
+    },
+  };
+}
+
+export function computeStudioBg3dStrokeDirtyRect(points: readonly (readonly [number, number])[], strokeSizeNormalized: number, width: number, height: number, padPixels = 4): StudioVrmTexturePaintGpuDirtyRect | null {
+  if (points.length === 0 || width < 1 || height < 1) return null;
+  let minU = Infinity, maxU = -Infinity, minV = Infinity, maxV = -Infinity;
+  for (const [u, v] of points) {
+    if (u < minU) minU = u; if (u > maxU) maxU = u; if (v < minV) minV = v; if (v > maxV) maxV = v;
+  }
+  const m = Math.ceil(Math.max(1, strokeSizeNormalized * width) * 0.5) + padPixels;
+  const x0 = Math.max(0, Math.floor(minU * width - m)), y0 = Math.max(0, Math.floor((1 - maxV) * height - m));
+  const x1 = Math.min(width, Math.ceil(maxU * width + m)), y1 = Math.min(height, Math.ceil((1 - minV) * height + m));
+  return x1 > x0 && y1 > y0 ? { x: x0, y: y0, width: x1 - x0, height: y1 - y0 } : null;
 }

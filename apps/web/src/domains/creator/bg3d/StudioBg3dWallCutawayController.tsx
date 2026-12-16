@@ -14,26 +14,28 @@ const DEFAULT_CUTAWAY_ROOM_BOUNDS: Bg3dCutawayRoomBounds = {
   size: [6, 3, 6],
 };
 
+const _cutawayBox = new THREE.Box3();
+const _cutawayCenter = new THREE.Vector3();
+const _cutawaySize = new THREE.Vector3();
+
 function resolveCutawayRoomBounds(
   targets: Bg3dWallCutawayRuntimeController["targets"],
 ): Bg3dCutawayRoomBounds {
-  const box = new THREE.Box3();
+  _cutawayBox.makeEmpty();
   for (const entry of targets) {
     if (entry.object instanceof THREE.Object3D) {
-      box.expandByObject(entry.object);
+      _cutawayBox.expandByObject(entry.object);
     }
   }
-  if (box.isEmpty()) return DEFAULT_CUTAWAY_ROOM_BOUNDS;
-  const center = new THREE.Vector3();
-  const size = new THREE.Vector3();
-  box.getCenter(center);
-  box.getSize(size);
-  if (size.x < 0.1 || size.y < 0.1 || size.z < 0.1) {
+  if (_cutawayBox.isEmpty()) return DEFAULT_CUTAWAY_ROOM_BOUNDS;
+  _cutawayBox.getCenter(_cutawayCenter);
+  _cutawayBox.getSize(_cutawaySize);
+  if (_cutawaySize.x < 0.1 || _cutawaySize.y < 0.1 || _cutawaySize.z < 0.1) {
     return DEFAULT_CUTAWAY_ROOM_BOUNDS;
   }
   return {
-    center: [center.x, center.y, center.z],
-    size: [size.x, size.y, size.z],
+    center: [_cutawayCenter.x, _cutawayCenter.y, _cutawayCenter.z],
+    size: [_cutawaySize.x, _cutawaySize.y, _cutawaySize.z],
   };
 }
 
@@ -52,6 +54,10 @@ export function StudioBg3dWallCutawayController({
   const runtimeRef = useRef<Bg3dWallCutawayRuntimeController | null>(null);
   const roomBoundsRef = useRef<Bg3dCutawayRoomBounds>(DEFAULT_CUTAWAY_ROOM_BOUNDS);
   const hiddenWallCountRef = useRef<number>(0);
+  const viewScratchRef = useRef<{ position: [number, number, number]; target: readonly [number, number, number] }>({
+    position: [0, 0, 0],
+    target,
+  });
 
   useEffect(() => {
     const runtime = createBg3dWallCutawayRuntime(scene);
@@ -77,11 +83,13 @@ export function StudioBg3dWallCutawayController({
       }
       return;
     }
+    const view = viewScratchRef.current;
+    view.position[0] = camera.position.x;
+    view.position[1] = camera.position.y;
+    view.position[2] = camera.position.z;
+    view.target = target;
     const result = runtime.update(
-      {
-        position: [camera.position.x, camera.position.y, camera.position.z],
-        target,
-      },
+      view,
       roomBoundsRef.current,
       cutawayConfig,
     );

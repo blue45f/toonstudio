@@ -1,5 +1,5 @@
 import { RotateCcw } from "lucide-react";
-import type { CSSProperties, MouseEvent, ReactNode } from "react";
+import { useCallback, useMemo, type CSSProperties, type MouseEvent, type ReactNode } from "react";
 
 import { cn } from "@/shared/lib/utils";
 
@@ -41,17 +41,20 @@ export function PrintStage({
 }: PrintStageProps) {
   const { text } = usePrintCopy();
   const motion = usePrintReveal({ trigger: reveal, sessionKey, budget });
-  const onReplay = (event: MouseEvent<HTMLButtonElement>) => motion.replay({ instant: event.detail === 0 });
+  const { heroToken, state, replay } = motion;
+  const onReplay = useCallback((event: MouseEvent<HTMLButtonElement>) => replay({ instant: event.detail === 0 }), [replay]);
+  const stageContextValue = useMemo(() => ({ heroToken, state }), [heroToken, state]);
+  const stageStyle = useMemo(() => ({ ...plateStyle(plate), ...style } as CSSProperties), [plate, style]);
   return (
     <Tag
       ref={motion.ref}
       className={cn("pm-host ms-stage", className)}
-      data-pm-state={motion.state}
-      data-pm-hero={motion.heroToken ? "true" : undefined}
-      style={{ ...plateStyle(plate), ...style } as CSSProperties}
+      data-pm-state={state}
+      data-pm-hero={heroToken ? "true" : undefined}
+      style={stageStyle}
       {...aria}
     >
-      <PrintStageContext.Provider value={{ heroToken: motion.heroToken, state: motion.state }}>
+      <PrintStageContext.Provider value={stageContextValue}>
         {children}
       </PrintStageContext.Provider>
       {!hideReplay && motion.canReplay ? (

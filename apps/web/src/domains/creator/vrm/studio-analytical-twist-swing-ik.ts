@@ -8,9 +8,15 @@
  * - `Space` 키 즉시 적용(실행취소 스냅샷 포함) 커맨드 해석기
  */
 
+import * as THREE from "three";
+
+import { STUDIO_VRM_MATH_SCRATCH_LANES } from "./studio-vrm-math-scratch-pool";
+
 export type Vec3Tuple = readonly [number, number, number];
 /** `[x, y, z, w]` 순서의 단위 쿼터니언 튜플. */
 export type QuatTuple = readonly [number, number, number, number];
+
+const _ikScratch = STUDIO_VRM_MATH_SCRATCH_LANES.analyticalTwistSwingIk;
 
 export type AnatomicalJointId =
   | "leftElbow"
@@ -164,10 +170,6 @@ function cross3(a: Vec3Tuple, b: Vec3Tuple): Vec3Tuple {
   ];
 }
 
-function sub3(a: Vec3Tuple, b: Vec3Tuple): Vec3Tuple {
-  return [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
-}
-
 function len3(v: Vec3Tuple): number {
   return Math.hypot(v[0], v[1], v[2]);
 }
@@ -241,6 +243,72 @@ export interface SwingTwistDecomposition {
   readonly twistAngleRad: number;
 }
 
+function normalizeInto3(
+  out: THREE.Vector3,
+  x: number, y: number, z: number,
+  fx: number, fy: number, fz: number,
+): THREE.Vector3 {
+  out.set(x, y, z);
+  const length = out.length();
+  return length <= EPS ? out.set(fx, fy, fz) : out.multiplyScalar(1 / length);
+}
+
+function setAxisAngleInto(
+  out: THREE.Quaternion,
+  ax: number, ay: number, az: number,
+  angleRad: number,
+): THREE.Quaternion {
+  const axis = normalizeInto3(_ikScratch.vec3[0]!, ax, ay, az, 0, 1, 0);
+  const half = angleRad * 0.5;
+  const s = Math.sin(half);
+  return out.set(axis.x * s, axis.y * s, axis.z * s, Math.cos(half)).normalize();
+}
+
+function setFromUnitVectorsScratch(out: THREE.Quaternion, from: THREE.Vector3, to: THREE.Vector3): THREE.Quaternion {
+  const d = clamp(from.dot(to), -1, 1);
+  if (d >= 1 - 1e-6) return out.set(0, 0, 0, 1);
+  if (d <= -1 + 1e-6) {
+    const ox = Math.abs(from.x) < 0.9 ? 1 : 0;
+    const oy = Math.abs(from.x) < 0.9 ? 0 : 1;
+    return setAxisAngleInto(out, -from.z * oy, from.z * ox, from.x * oy - from.y * ox, Math.PI);
+  }
+  const cx = from.y * to.z - from.z * to.y;
+  const cy = from.z * to.x - from.x * to.z;
+  const cz = from.x * to.y - from.y * to.x;
+  return out.set(cx, cy, cz, 1 + d).normalize();
+}
+
+function decomposeIntoScratch(
+  quaternion: QuatTuple,
+  twistAxis: Vec3Tuple,
+): { swingAngleRad: number; twistAngleRad: number } {
+  const swing = _ikScratch.quat[0]!.set(quaternion[0], quaternion[1], quaternion[2], quaternion[3]);
+  const qLen = swing.length();
+  if (qLen <= EPS) swing.set(0, 0, 0, 1);
+  else swing.set(swing.x / qLen, swing.y / qLen, swing.z / qLen, swing.w / qLen);
+  if (swing.w < 0) swing.set(-swing.x, -swing.y, -swing.z, -swing.w);
+
+  const axis = normalizeInto3(_ikScratch.vec3[0]!, twistAxis[0], twistAxis[1], twistAxis[2], 0, 1, 0);
+  const proj = swing.x * axis.x + swing.y * axis.y + swing.z * axis.z;
+  const twist = _ikScratch.quat[1]!.set(axis.x * proj, axis.y * proj, axis.z * proj, swing.w);
+  const twistLen = twist.length();
+  if (twistLen > EPS) twist.set(twist.x / twistLen, twist.y / twistLen, twist.z / twistLen, twist.w / twistLen);
+  else twist.set(0, 0, 0, 1);
+
+  const [cx, cy, cz, cw] = [-twist.x, -twist.y, -twist.z, twist.w];
+  const [ax, ay, az, aw] = [swing.x, swing.y, swing.z, swing.w];
+  swing.set(
+    aw * cx + ax * cw + ay * cz - az * cy,
+    aw * cy - ax * cz + ay * cw + az * cx,
+    aw * cz + ax * cy - ay * cx + az * cw,
+    aw * cw - ax * cx - ay * cy - az * cz,
+  ).normalize();
+
+  const twistAngleRad = 2 * Math.atan2(twist.x * axis.x + twist.y * axis.y + twist.z * axis.z, twist.w);
+  const swingAngleRad = 2 * Math.atan2(Math.hypot(swing.x, swing.y, swing.z), Math.abs(swing.w));
+  return { swingAngleRad, twistAngleRad };
+}
+
 /**
  * 단위 쿼터니언을 `q = swing * twist` 형태로 닫힌 형식 분해한다.
  */
@@ -248,25 +316,12 @@ export function decomposeSwingTwist(
   quaternion: QuatTuple,
   twistAxis: Vec3Tuple,
 ): SwingTwistDecomposition {
-  const q = normalizeQuat(quaternion);
-  const canonical: QuatTuple = q[3] < 0 ? [-q[0], -q[1], -q[2], -q[3]] : q;
-  const axis = normalize3(twistAxis);
-  const proj = canonical[0] * axis[0] + canonical[1] * axis[1] + canonical[2] * axis[2];
-  const twistRaw: QuatTuple = [axis[0] * proj, axis[1] * proj, axis[2] * proj, canonical[3]];
-  const twistLen = Math.hypot(twistRaw[0], twistRaw[1], twistRaw[2], twistRaw[3]);
-  const twist: QuatTuple = twistLen > EPS
-    ? [twistRaw[0] / twistLen, twistRaw[1] / twistLen, twistRaw[2] / twistLen, twistRaw[3] / twistLen]
-    : IDENTITY_QUAT;
-
-  const swing = multiplyQuat(canonical, conjugateQuat(twist));
-  const twistSin = twist[0] * axis[0] + twist[1] * axis[1] + twist[2] * axis[2];
-  const twistAngleRad = 2 * Math.atan2(twistSin, twist[3]);
-  const swingVecLen = Math.hypot(swing[0], swing[1], swing[2]);
-  const swingAngleRad = 2 * Math.atan2(swingVecLen, Math.abs(swing[3]));
-
+  const { swingAngleRad, twistAngleRad } = decomposeIntoScratch(quaternion, twistAxis);
+  const swing = _ikScratch.quat[0]!;
+  const twist = _ikScratch.quat[1]!;
   return {
-    swing,
-    twist,
+    swing: [swing.x, swing.y, swing.z, swing.w],
+    twist: [twist.x, twist.y, twist.z, twist.w],
     swingAngleRad,
     twistAngleRad,
   };
@@ -285,24 +340,46 @@ export function clampJointRotationToRom(
   readonly twistAngleRad: number;
 } {
   const limit = ANATOMICAL_JOINT_ROM_LIMITS[jointId];
-  const { swing, twistAngleRad, swingAngleRad } = decomposeSwingTwist(quaternion, limit.twistAxis);
+  const { twistAngleRad, swingAngleRad } = decomposeIntoScratch(quaternion, limit.twistAxis);
+  const clampedSwing = _ikScratch.quat[0]!;
+  const clampedTwist = _ikScratch.quat[1]!;
 
   const clampedTwistRad = clamp(twistAngleRad, limit.minTwistRad, limit.maxTwistRad);
-  const clampedTwist = quatFromAxisAngle(limit.twistAxis, clampedTwistRad);
-
-  let clampedSwing = swing;
   let finalSwingRad = swingAngleRad;
   let clamped = Math.abs(clampedTwistRad - twistAngleRad) > 1e-5;
 
   if (swingAngleRad > limit.maxSwingConeRad && swingAngleRad > EPS) {
-    const sAxis = normalize3([swing[0], swing[1], swing[2]], limit.hingeAxis);
-    clampedSwing = quatFromAxisAngle(sAxis, limit.maxSwingConeRad);
+    const sAxis = normalizeInto3(
+      _ikScratch.vec3[0]!,
+      clampedSwing.x,
+      clampedSwing.y,
+      clampedSwing.z,
+      limit.hingeAxis[0],
+      limit.hingeAxis[1],
+      limit.hingeAxis[2],
+    );
+    setAxisAngleInto(
+      clampedSwing,
+      sAxis.x,
+      sAxis.y,
+      sAxis.z,
+      limit.maxSwingConeRad,
+    );
     finalSwingRad = limit.maxSwingConeRad;
     clamped = true;
   }
 
+  setAxisAngleInto(
+    clampedTwist,
+    limit.twistAxis[0],
+    limit.twistAxis[1],
+    limit.twistAxis[2],
+    clampedTwistRad,
+  );
+  clampedSwing.multiply(clampedTwist).normalize();
+
   return {
-    rotation: multiplyQuat(clampedSwing, clampedTwist),
+    rotation: [clampedSwing.x, clampedSwing.y, clampedSwing.z, clampedSwing.w],
     clamped,
     swingAngleRad: finalSwingRad,
     twistAngleRad: clampedTwistRad,
@@ -338,20 +415,41 @@ export interface AnalyticalTwoBoneIkResult {
 export function solveAnalyticalSwingTwistLimbIk(
   input: AnalyticalTwoBoneIkInput,
 ): AnalyticalTwoBoneIkResult {
-  const restUpper = sub3(input.midPosition, input.rootPosition);
-  const restLower = sub3(input.endPosition, input.midPosition);
-  const l1 = Math.max(0.01, len3(restUpper));
-  const l2 = Math.max(0.01, len3(restLower));
-  const restUpperDir = normalize3(restUpper, [0, -1, 0]);
-  const restLowerDir = normalize3(restLower, [0, -1, 0]);
+  const restUpperDir = _ikScratch.vec3[0]!.set(
+    input.midPosition[0] - input.rootPosition[0],
+    input.midPosition[1] - input.rootPosition[1],
+    input.midPosition[2] - input.rootPosition[2],
+  );
+  const l1 = Math.max(0.01, restUpperDir.length());
+  normalizeInto3(restUpperDir, restUpperDir.x, restUpperDir.y, restUpperDir.z, 0, -1, 0);
 
-  const toTarget = sub3(input.targetPosition, input.rootPosition);
-  const rawDist = len3(toTarget);
+  const restLowerDir = _ikScratch.vec3[1]!.set(
+    input.endPosition[0] - input.midPosition[0],
+    input.endPosition[1] - input.midPosition[1],
+    input.endPosition[2] - input.midPosition[2],
+  );
+  const l2 = Math.max(0.01, restLowerDir.length());
+  normalizeInto3(restLowerDir, restLowerDir.x, restLowerDir.y, restLowerDir.z, 0, -1, 0);
+
+  const targetDir = _ikScratch.vec3[2]!.set(
+    input.targetPosition[0] - input.rootPosition[0],
+    input.targetPosition[1] - input.rootPosition[1],
+    input.targetPosition[2] - input.rootPosition[2],
+  );
+  const rawDist = targetDir.length();
   const minReach = Math.abs(l1 - l2) + 0.004;
   const maxReach = l1 + l2 - 0.002;
   const targetDist = clamp(rawDist, minReach, maxReach);
   const targetClampedByReach = Math.abs(targetDist - rawDist) > 1e-4;
-  const targetDir = normalize3(toTarget, restUpperDir);
+  normalizeInto3(
+    targetDir,
+    targetDir.x,
+    targetDir.y,
+    targetDir.z,
+    restUpperDir.x,
+    restUpperDir.y,
+    restUpperDir.z,
+  );
 
   // 코사인 법칙: 상완이 타깃 축과 이루는 각(alpha) 및 관절 굴곡각(flexion)
   const cosAlpha = clamp((l1 * l1 + targetDist * targetDist - l2 * l2) / (2 * l1 * targetDist), -1, 1);
@@ -364,54 +462,99 @@ export function solveAnalyticalSwingTwistLimbIk(
   const romClamped = Math.abs(midFlexionRad - rawFlexion) > 1e-5;
 
   // 폴 방향을 targetDir에 직교 투영해 굽힘 평면 법선 구성
-  const toPole = sub3(input.poleHint, input.rootPosition);
-  const proj = dot3(toPole, targetDir);
-  const orthoPoleRaw: Vec3Tuple = [
-    toPole[0] - targetDir[0] * proj,
-    toPole[1] - targetDir[1] * proj,
-    toPole[2] - targetDir[2] * proj,
-  ];
-  const bendPlaneDir = normalize3(
-    orthoPoleRaw,
-    Math.abs(targetDir[2]) < 0.9 ? [0, 0, 1] : [1, 0, 0],
+  const bendPlaneDir = _ikScratch.vec3[3]!.set(
+    input.poleHint[0] - input.rootPosition[0],
+    input.poleHint[1] - input.rootPosition[1],
+    input.poleHint[2] - input.rootPosition[2],
   );
-  const bendNormal = normalize3(cross3(targetDir, bendPlaneDir), [1, 0, 0]);
+  const proj = bendPlaneDir.dot(targetDir);
+  bendPlaneDir.addScaledVector(targetDir, -proj);
+  const orthoFallbackZ = Math.abs(targetDir.z) < 0.9 ? 1 : 0;
+  normalizeInto3(
+    bendPlaneDir,
+    bendPlaneDir.x,
+    bendPlaneDir.y,
+    bendPlaneDir.z,
+    1 - orthoFallbackZ,
+    0,
+    orthoFallbackZ,
+  );
+
+  // bendNormal = normalize3(cross(targetDir, bendPlaneDir), [1, 0, 0]) before overwriting vec3[2] & vec3[3]
+  const rawBx = targetDir.y * bendPlaneDir.z - targetDir.z * bendPlaneDir.y;
+  const rawBy = targetDir.z * bendPlaneDir.x - targetDir.x * bendPlaneDir.z;
+  const rawBz = targetDir.x * bendPlaneDir.y - targetDir.y * bendPlaneDir.x;
 
   // 해석적 상완 방향: targetDir를 bendNormal 주위로 alpha 회전 (bendPlaneDir 쪽으로 휨)
-  const solvedUpperDir = normalize3([
-    targetDir[0] * Math.cos(alpha) + bendPlaneDir[0] * Math.sin(alpha),
-    targetDir[1] * Math.cos(alpha) + bendPlaneDir[1] * Math.sin(alpha),
-    targetDir[2] * Math.cos(alpha) + bendPlaneDir[2] * Math.sin(alpha),
-  ]);
+  const sinA = Math.sin(alpha);
+  const cosA = Math.cos(alpha);
+  const solvedUpperDir = normalizeInto3(
+    targetDir,
+    targetDir.x * cosA + bendPlaneDir.x * sinA,
+    targetDir.y * cosA + bendPlaneDir.y * sinA,
+    targetDir.z * cosA + bendPlaneDir.z * sinA,
+    0,
+    1,
+    0,
+  );
+  const bendNormal = normalizeInto3(bendPlaneDir, rawBx, rawBy, rawBz, 1, 0, 0);
 
   const solvedMidPosition: Vec3Tuple = [
-    input.rootPosition[0] + solvedUpperDir[0] * l1,
-    input.rootPosition[1] + solvedUpperDir[1] * l1,
-    input.rootPosition[2] + solvedUpperDir[2] * l1,
+    input.rootPosition[0] + solvedUpperDir.x * l1,
+    input.rootPosition[1] + solvedUpperDir.y * l1,
+    input.rootPosition[2] + solvedUpperDir.z * l1,
   ];
 
-  // 상완 Swing-Twist 결합
-  const upperSwing = quatFromUnitVectors(restUpperDir, solvedUpperDir);
+  // 상완 Swing-Twist 결합 (note: setAxisAngleInto overwrites vec3[0], read restUpperDir first!)
+  const rx = restUpperDir.x;
+  const ry = restUpperDir.y;
+  const rz = restUpperDir.z;
+  const upperRotationQuat = setFromUnitVectorsScratch(_ikScratch.quat[0]!, restUpperDir, solvedUpperDir);
   const upperTwistAngle = clamp(input.upperTwistRad ?? 0, -Math.PI * 0.65, Math.PI * 0.65);
-  const upperTwist = quatFromAxisAngle(restUpperDir, upperTwistAngle);
-  const upperRotation = multiplyQuat(upperSwing, upperTwist);
+  const upperTwistQuat = setAxisAngleInto(_ikScratch.quat[1]!, rx, ry, rz, upperTwistAngle);
+  upperRotationQuat.multiply(upperTwistQuat).normalize();
+  const upperRotation: QuatTuple = [
+    upperRotationQuat.x,
+    upperRotationQuat.y,
+    upperRotationQuat.z,
+    upperRotationQuat.w,
+  ];
 
-  // 하완 힌지 회전 (로컬 굴곡각 기준)
-  const midRawQuat = quatFromAxisAngle(midLimit.hingeAxis, midFlexionRad);
-  const midClamped = clampJointRotationToRom(midRawQuat, input.midJointId);
+  // 하완 힌지 회전 (로컬 굴곡각 기준 — clampJointRotationToRom only writes quat[0..1], vec3[0])
+  const midRawQuat = setAxisAngleInto(
+    _ikScratch.quat[0]!,
+    midLimit.hingeAxis[0],
+    midLimit.hingeAxis[1],
+    midLimit.hingeAxis[2],
+    midFlexionRad,
+  );
+  const midClamped = clampJointRotationToRom(
+    [midRawQuat.x, midRawQuat.y, midRawQuat.z, midRawQuat.w],
+    input.midJointId,
+  );
 
-  // 해결된 하완 방향 및 말단 좌표 재구성
-  const solvedLowerDir = normalize3(
-    rotateVecByQuat(
-      solvedUpperDir,
-      quatFromAxisAngle(bendNormal, -midFlexionRad),
-    ),
-    restLowerDir,
+  // 해결된 하완 방향 및 말단 좌표 재구성 (vec3[1..3] preserved!)
+  const bendQuat = setAxisAngleInto(
+    _ikScratch.quat[0]!,
+    bendNormal.x,
+    bendNormal.y,
+    bendNormal.z,
+    -midFlexionRad,
+  );
+  const rotatedLower = solvedUpperDir.applyQuaternion(bendQuat);
+  const solvedLowerDir = normalizeInto3(
+    rotatedLower,
+    rotatedLower.x,
+    rotatedLower.y,
+    rotatedLower.z,
+    restLowerDir.x,
+    restLowerDir.y,
+    restLowerDir.z,
   );
   const solvedEndPosition: Vec3Tuple = [
-    solvedMidPosition[0] + solvedLowerDir[0] * l2,
-    solvedMidPosition[1] + solvedLowerDir[1] * l2,
-    solvedMidPosition[2] + solvedLowerDir[2] * l2,
+    solvedMidPosition[0] + solvedLowerDir.x * l2,
+    solvedMidPosition[1] + solvedLowerDir.y * l2,
+    solvedMidPosition[2] + solvedLowerDir.z * l2,
   ];
 
   return {

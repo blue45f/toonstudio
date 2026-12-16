@@ -10,6 +10,7 @@ import { createDefaultStudioBg3dSceneDocument, parseStudioBg3dSceneDocument, ser
 import { createStudioBg3dCaptureBackgroundSnapshot } from "./studio-bg3d-capture-background";
 import { adaptStudioBg3dRuntimeToDocument } from "./studio-bg3d-scene-runtime";
 import type { StudioBg3dHistorySnapshot } from "./studio-bg3d-editor-derivations";
+import type { StudioBg3dEditorHostBag } from "./studio-bg3d-editor-host-bag";
 
 function fixture() {
   const primitives: BgPrimitive[] = [{ id: "hidden-box", kind: "box", position: [0, 0, 0], rotation: [0, 0, 0],
@@ -32,7 +33,7 @@ function fixture() {
     viewportApiRef: { current: { applyView, readView: () => document.camera } },
     pendingInitialCameraRef: pending,
   };
-  attachStudioBg3dEditorShotHost(host);
+  attachStudioBg3dEditorShotHost(host as unknown as StudioBg3dEditorHostBag);
   const callback = host.commitAppliedShot;
   if (typeof callback !== "function") throw new Error("실제 컷 적용 callback이 연결되지 않았습니다.");
   const apply = (after: StudioBg3dSceneDocument, preserveEditingState?: boolean) => {
@@ -53,7 +54,7 @@ describe("세 구도가 하나인 대화 컷", () => {
       sceneBaseDocument: document, captureInFlightRef: { current: false }, cameraLensGestureBeforeViewRef: { current: null },
       physicsPhaseRef: { current: "idle" }, attachmentByStorageModelIdRef: { current: new Map() },
     });
-    attachStudioBg3dEditorShotHost(host);
+    attachStudioBg3dEditorShotHost(host as unknown as StudioBg3dEditorHostBag);
     const save = f.host.saveDialogueSequence;
     if (typeof save !== "function") throw new Error("대화 3컷 저장이 연결되지 않았습니다.");
     const shot = (fovDegrees: number) => ({ ...document.camera, fovDegrees });
@@ -75,7 +76,7 @@ describe("세 구도가 하나인 대화 컷", () => {
       shotBatchIncludeLayeredPsd: true, shotBatchIncludeContactSheet: true, shotBatchExportHeight: 640,
       recoveryScope: { durability: "memory", authUserId: "guest", workId: "test", pageId: "page", elementId: "scene" },
     });
-    attachStudioBg3dEditorShotHost(host);
+    attachStudioBg3dEditorShotHost(host as unknown as StudioBg3dEditorHostBag);
     const quick = host.exportMarkedFramingAsZip;
     const advanced = host.exportSavedShotsAsZip;
     if (typeof quick !== "function" || typeof advanced !== "function") throw new Error("컷 내보내기 연결이 필요합니다.");
@@ -142,7 +143,7 @@ describe("실제 컷 적용 callback의 편집 상태 보존", () => {
       setSceneBaseDocument: (update: StudioBg3dSceneDocument | ((current: StudioBg3dSceneDocument) => StudioBg3dSceneDocument)) => {
         document = typeof update === "function" ? update(document) : update;
       } };
-    attachStudioBg3dEditorShotHost(host);
+    attachStudioBg3dEditorShotHost(host as unknown as StudioBg3dEditorHostBag);
     const toggle = host.updateBackgroundTransparency;
     if (typeof toggle !== "function") throw new Error("실제 투명 배경 callback이 없습니다.");
     Reflect.apply(toggle, host, [true]);

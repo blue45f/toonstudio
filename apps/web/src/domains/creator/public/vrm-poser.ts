@@ -10,3 +10,17 @@ export {
   type FingerRotationMap,
   type PoseBoneMap,
 } from "../vrm/studio-vrm-poser-utils";
+
+export async function loadStudioVrmStageModel(
+  url: string,
+): Promise<import("@pixiv/three-vrm").VRM> {
+  const { loadStudioVrmAsset } = await import("../vrm/studio-vrm-asset-runtime");
+  return loadStudioVrmAsset(url);
+}
+
+export async function disposeStudioVrmStageModel(
+  vrm: import("@pixiv/three-vrm").VRM,
+): Promise<void> {
+  const { disposeStudioVrmAsset } = await import("../vrm/studio-vrm-asset-runtime");
+  disposeStudioVrmAsset(vrm);
+}

@@ -56,7 +56,7 @@ import { StudioHybridDccViewport } from "./StudioHybridDccViewport";
 import { StudioHybridDccFileTools } from "./StudioHybridDccFileTools";
 import { useStudioHybridDccFileTools } from "./useStudioHybridDccFileTools";
 import { useStudioHybridDccWorkspaceLease } from "./useStudioHybridDccWorkspaceLease";
-import { studioHybridDccHandoffAnnouncement, studioHybridDccToonHandoffNotice } from "./materials/studio-hybrid-dcc-toon-handoff-copy";
+import { studioHybridDccHandoffAnnouncement, studioHybridDccToonHandoffNotice } from "../scene-3d/viewport-ui/studio-3d-handoff-copy";
 import { useStudioHybridDccNativeImport } from "./native-import/useStudioHybridDccNativeImport";
 import { StudioHybridDccNativeImportStatus } from "./native-import/StudioHybridDccNativeImportStatus";
 import {

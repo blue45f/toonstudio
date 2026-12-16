@@ -86,7 +86,7 @@ describe("StudioCharacterShaper — project file lock", () => {
     // 대화상자와 공유 저작 도구는 같은 바인딩을 본다.
     expect(observed.workbench?.binding).toBe(observed.dialog?.binding);
     expect(observed.workbench?.controller.binding).toBe(observed.workbench?.binding);
-    observed.dialog?.h.loadModelFromLibraryEntry({ id: "other-model" });
+    observed.dialog?.h.loadModelFromLibraryEntry({ id: "other-model", name: "다른 모델", source: "sample", createdAt: 0, updatedAt: 0, thumbnail: null });
     expect(observed.load.calls).toEqual([]);
   });
 
@@ -95,7 +95,7 @@ describe("StudioCharacterShaper — project file lock", () => {
     await waitFor(() => expect(observed.workbench?.controller.authoring.hydrated).toBe(true));
     expect(observed.dialog?.binding.modelSwitchLockReason ?? null).toBeNull();
     expect(observed.workbench?.binding).toBe(observed.workbench?.controller.binding);
-    observed.dialog?.h.loadModelFromLibraryEntry({ id: "other-model" });
+    observed.dialog?.h.loadModelFromLibraryEntry({ id: "other-model", name: "다른 모델", source: "sample", createdAt: 0, updatedAt: 0, thumbnail: null });
     expect(observed.load.calls).toEqual([{ id: "other-model" }]);
   });
 });

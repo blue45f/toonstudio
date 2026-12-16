@@ -15,6 +15,7 @@ import type { StudioBg3dModalSession } from "./studio-bg3d-modal-operation-coord
 import type { Bg3dVerifiedStoredRecord } from "./studio-bg3d-model-library-loader";
 import type { StudioBg3dModelRootCacheEntry } from "./studio-bg3d-model-runtime-admission";
 import type { StudioBg3dModelThumbnailCaptureControllerOptions, StudioBg3dModelThumbnailCaptureInput } from "./studio-bg3d-model-thumbnail-capture";
+import type { StudioBg3dEditorHostBag } from "./studio-bg3d-editor-host-bag";
 import type { StudioBg3dModelThumbnailThreeCaptureHandle } from "./studio-bg3d-model-thumbnail-three-capture";
 
 // 대형 UI barrel 대신 실제 variant 조회만 제공하고 binder 본문은 그대로 실행한다.
@@ -119,7 +120,7 @@ function harness() {
     encodeStudioBg3dModelThumbnailPng: encode, listBg3dModelLibraryEntries: listLibrary,
     setModelLibrary, setModelLibraryStatus, invalidateModelThumbnailCaptures: invalidate,
   };
-  attachStudioBg3dEditorSessionHost(h);
+  attachStudioBg3dEditorSessionHost(h as unknown as StudioBg3dEditorHostBag);
   return {
     h, record, webgl, webgpu, cache, session, coordinator, componentActiveRef, modelRendererRef, abortRef, captureInFlightRef, gpuLeaseRef,
     captureInputs, capture, encode, persist, persisted, createThreeCapture, loadRuntime, dispose, handle,

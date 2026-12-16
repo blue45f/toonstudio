@@ -6,7 +6,7 @@ import { useStudioVrmPoserPoseEdit } from "./useStudioVrmPoserPoseEdit";
 
 import type { StudioVrmPhotoPoseConfidenceSummary } from "./studio-vrm-photo-pose";
 import type { StudioVrmPhotoPoseApplyPayload } from "./StudioVrmPhotoPoseScanner";
-import type { StudioVrmPoserHost } from "./StudioVrmPoserHost";
+import type { StudioVrmPoserFullHost } from "./StudioVrmPoserHost";
 
 vi.mock("react", async (importOriginal) => ({
   ...await importOriginal<typeof import("react")>(),
@@ -49,7 +49,7 @@ function fixture() {
     setCanUndo: vi.fn(), setCanRedo: vi.fn(), setActivePoseId: vi.fn(), setCustomBones: vi.fn(),
     setFingerEdits: vi.fn(), setCustomYOffset: vi.fn(), setJointHandleStatus: vi.fn(),
     setPhotoPoseLowConfidenceBones: vi.fn(),
-  } as unknown as StudioVrmPoserHost;
+  } as unknown as StudioVrmPoserFullHost;
   useStudioVrmPoserPoseEdit(host);
   return { host, before };
 }

@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { poserTestHost, type PoserTestPorts } from "../../vrm/studio-vrm-poser-host.test-fixture";
 import { act, cleanup, render, screen } from "@testing-library/react";
 import { StrictMode } from "react";
 import {
@@ -11,7 +12,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CharacterRuntimeThumbnailRecorder, clearCharacterRuntimeThumbnails, useCharacterRuntimeThumbnail } from "./character-runtime-thumbnail-store";
 
 import type { CharacterShaperBinding } from "../sculpt-workspace/character-sculpt-ui-contract";
-import type { StudioVrmPoserHost } from "../../vrm/StudioVrmPoserHost";
 
 const capture = vi.hoisted(() => ({
   read: vi.fn(), encode: vi.fn(), acquire: vi.fn(), releaseOperation: vi.fn(),
@@ -23,7 +23,7 @@ vi.mock("../../vrm/studio-vrm-raster-capture", () => ({
   encodeStudioVrmCapturePngBlob: capture.encode,
 }));
 
-function host(overrides: StudioVrmPoserHost = {}): StudioVrmPoserHost {
+function host(overrides: Pick<PoserTestPorts, "captureFullState" | "isCapturing"> = {}) {
   const root = new Group();
   const body = new Mesh(new BoxGeometry(0.8, 1.8, 0.36));
   body.position.y = 0.9;
@@ -42,8 +42,8 @@ function host(overrides: StudioVrmPoserHost = {}): StudioVrmPoserHost {
 }
 const binding = { recipe: { slots: { eyes: "eyes:round" } } } as unknown as CharacterShaperBinding;
 function Preview() { return <output>{useCharacterRuntimeThumbnail("eyes:round") ?? "empty"}</output>; }
-function fixture(h: StudioVrmPoserHost, value = binding) {
-  return <><CharacterRuntimeThumbnailRecorder h={h} binding={value} /><Preview /></>;
+function fixture(h: ReturnType<typeof host>, value = binding) {
+  return <><CharacterRuntimeThumbnailRecorder h={poserTestHost(h)} binding={value} /><Preview /></>;
 }
 async function settleCapture() { await act(async () => { await vi.advanceTimersByTimeAsync(180); }); }
 
@@ -203,7 +203,7 @@ describe("runtime character thumbnail lifecycle", () => {
     camera.setViewOffset(900 * aspect, 900, 20, 50, 100, 150);
     camera.updateMatrixWorld();
     const before = camera.toJSON();
-    const view = render(<CharacterRuntimeThumbnailRecorder h={h} binding={binding} documentId="portrait" />);
+    const view = render(<CharacterRuntimeThumbnailRecorder h={poserTestHost(h)} binding={binding} documentId="portrait" />);
     await settleCapture();
     const portrait: PerspectiveCamera = capture.read.mock.calls[0]![2];
     expect(portrait).not.toBe(camera);
@@ -222,7 +222,7 @@ describe("runtime character thumbnail lifecycle", () => {
     expect(capture.encode).toHaveBeenCalledWith(expect.any(Uint8ClampedArray), { width: 256, height: 320 }, { signal: expect.any(AbortSignal) });
     expect(capture.save).toHaveBeenCalledWith("portrait", expect.any(Blob), expect.any(Function));
     camera.position.z = 5;
-    view.rerender(<CharacterRuntimeThumbnailRecorder h={{ ...h }} binding={binding} documentId="portrait" />);
+    view.rerender(<CharacterRuntimeThumbnailRecorder h={poserTestHost({ ...h })} binding={binding} documentId="portrait" />);
     await settleCapture();
     expect(capture.read).toHaveBeenCalledOnce();
   });

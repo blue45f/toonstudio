@@ -1,5 +1,6 @@
-/* Extracted from StudioBackground3D. Closures keep original identifiers via an `any` host bag. */
 "use no memo";
+import type { StudioBackground3DProps } from "./StudioBackground3DTypes";
+import type { StudioBg3dCanonicalDocumentSnapshot } from "./useStudioBg3dCanonicalDocumentState";
 import { canFrameIncomingCast } from "./studio-stage-linked-cast";
 import { canDressIncomingStageCast, readUneditedStudioStageView, type StudioStageImportCameraContext, type StudioStageImportSession } from "./studio-bg3d-stage-import";
 import { useStudioBg3dOutputScope } from "./useStudioBg3dOutputScope";
@@ -58,7 +59,7 @@ import { readStudioBg3dUnappliedDraft, resolveStudioBg3dPropsWithUnappliedDraft,
 
 import type { StudioBg3dOutlinerMutationAction } from "./studio-bg3d-outliner-mutation";
 
-export function useStudioBg3dEditor(props: Record<string, any>) {
+export function useStudioBg3dEditor(props: StudioBackground3DProps) {
   const {
     createStudioBg3dHistorySnapshot,
     createStudioBg3dModelImportActions,
@@ -70,7 +71,7 @@ export function useStudioBg3dEditor(props: Record<string, any>) {
     draftScopeKey: string | null;
     source: unknown;
     snapshot: ReturnType<typeof readStudioBg3dUnappliedDraft>;
-    resolution: ReturnType<typeof resolveStudioBg3dPropsWithUnappliedDraft>;
+    resolution: ReturnType<typeof resolveStudioBg3dPropsWithUnappliedDraft<StudioBackground3DProps>>;
   } | null>(null);
   const currentDraftOpenKey = props.open
     ? JSON.stringify([props.sharedStageSessionScopeKey, props.operation ?? "insert", props.cutWorkId, props.cutDocumentKey])
@@ -395,7 +396,7 @@ export function useStudioBg3dEditor(props: Record<string, any>) {
     document: h.sceneBaseDocument, revision: h.canonicalRevision, sceneRef: h.physicsRuntimeSourceRef,
     viewportRef: h.viewportApiRef, captureRef: h.captureRef, sessionRef: h.modalAssetSessionRef,
     captureInFlightRef: h.captureInFlightRef, pendingCameraRef: h.pendingInitialCameraRef,
-    lineArtPreview: h.lineArtPreview, captureBackground: h.captureBackgroundSnapshot, deviceSignals: h.deviceSignals, recoveryCeiling: h.recoveryQuality.active,
+    lineArtPreview: h.lineArtPreview, captureBackground: h.captureBackgroundSnapshot, deviceSignals: h.deviceSignals, recoveryCeiling: Boolean(h.recoveryQuality?.active),
     isSessionCurrent: h.isModalAssetSessionCurrent, readCanonical: h.readCurrentCanonicalSceneForShot,
     replaceScene: h.replaceCanonicalDocumentState, acquireGpuLease: h.acquireModelThumbnailGpuLease,
     acquireCharacterAuthority: h.acquireSharedCharacterCaptureAuthority, verifyCharacterAuthority: h.verifySharedCharacterCaptureAuthority,
@@ -416,7 +417,7 @@ export function useStudioBg3dEditor(props: Record<string, any>) {
     isSessionCurrent: h.isModalAssetSessionCurrent, readCanonical: h.readCurrentCanonicalSceneForShot, acquireGpuLease: h.acquireModelThumbnailGpuLease,
     acquireCharacterAuthority: h.acquireSharedCharacterCaptureAuthority, verifyCharacterAuthority: h.verifySharedCharacterCaptureAuthority,
     setCapturing: h.setIsCapturing, setLineArtPreview: h.setLineArtPreview, setCaptureBackground: h.setCaptureBackgroundSnapshot,
-    isAvailable: () => !h.cameraLensInteractionLocked() && !h.cameraLensGestureBeforeViewRef.current && !h.ltGradeDocumentGestureRef.current
+    isAvailable: () => !h.cameraLensInteractionLocked() && !h.cameraLensGestureBeforeViewRef.current && !h.ltGradeDocumentGestureRef?.current
       && !h.sceneRestoreAbortRef.current && !h.modelImportAbortRef.current && !h.destructiveMutationGuardRef.current.blocksClose
       && !h.cameraNavigation?.state.restoring && h.placementSessionRef.current.phase !== "preview" && !h.missingTextures.isWorking()
       && h.isMaterialBackendCurrent(),
@@ -438,7 +439,10 @@ export function useStudioBg3dEditor(props: Record<string, any>) {
   };
 
   // 계획을 기존 실행 취소·다시 실행 경로로 커밋한다. 아웃라이너 명령과 태그·컴포넌트·장면 정보 명령이 같은 꼬리를 쓴다.
-  const commitOutlinerPlan = (live: any, plan: any) => {
+  const commitOutlinerPlan = (
+    live: StudioBg3dCanonicalDocumentSnapshot,
+    plan: Extract<ReturnType<typeof planStudioBg3dOutlinerMutation>, { ok: true }>,
+  ) => {
     const before = createStudioBg3dHistorySnapshot(live);
     h.commitImmediateHistoryTransition(
       plan.snapshot.primitives,
@@ -499,7 +503,7 @@ export function useStudioBg3dEditor(props: Record<string, any>) {
     filteredItems: h.filteredLayerItems,
     hierarchy: h.sceneHierarchy,
     selectedIds: h.selectedIds,
-    primitiveColors: new Map(h.primitives.map((primitive: any) => [primitive.id, primitive.color])),
+    primitiveColors: new Map(h.primitives.map((primitive) => [primitive.id, primitive.color])),
     onQueryChange: h.setLayerQuery,
     onSelect: (id: string, mode: "replace" | "toggle") => {
       h.setSelectedSharedCharacterElementId?.(null);
@@ -511,7 +515,7 @@ export function useStudioBg3dEditor(props: Record<string, any>) {
         return next;
       });
     },
-    onRename: (item: any) => {
+    onRename: (item) => {
       let name: string | null;
       try {
         name = window.prompt("새 이름을 입력하세요", item.label);
@@ -521,15 +525,15 @@ export function useStudioBg3dEditor(props: Record<string, any>) {
       if (name === null) return;
       applyOutlinerMutation({ type: "rename", item, name: name.trim() || item.label });
     },
-    onToggleVisibility: (item: any) =>
+    onToggleVisibility: (item) =>
       applyOutlinerMutation({ type: "toggle-visibility", item }),
-    onToggleLock: (item: any) =>
+    onToggleLock: (item) =>
       applyOutlinerMutation({ type: "toggle-lock", item }),
-    onDuplicate: (item: any) => {
+    onDuplicate: (item) => {
       if (!h.canAdmitSceneNodes(1)) return;
       applyOutlinerMutation({ type: "duplicate", item });
     },
-    onRemove: (item: any) => applyOutlinerMutation({ type: "remove", item }),
+    onRemove: (item) => applyOutlinerMutation({ type: "remove", item }),
     organization: createStudioBg3dOrganizationController({
       view: buildStudioBg3dOrganizationView({
         entities: [...h.primitives, ...h.customModels],
@@ -547,12 +551,13 @@ export function useStudioBg3dEditor(props: Record<string, any>) {
     }),
   });
   h.onSyncCameraTo2dPerspective = props.onSyncCameraTo2dPerspective;
-  h.handleOpenPrecisionModeler = props.onOpenPrecisionModeler
+  const onOpenPrecisionModeler = props.onOpenPrecisionModeler;
+  h.handleOpenPrecisionModeler = onOpenPrecisionModeler
     ? () => {
         const scene = h.readCurrentCanonicalScene?.("precision-modeler");
         if (!scene) return;
         try {
-          props.onOpenPrecisionModeler(scene);
+          onOpenPrecisionModeler(scene);
         } catch (error) {
           console.error(error);
           h.setError("정밀 3D 모델링으로 안전하게 전환하지 못했어요. 현재 3D 장면은 그대로 유지돼요.");

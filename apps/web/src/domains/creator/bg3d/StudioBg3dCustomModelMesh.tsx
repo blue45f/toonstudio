@@ -89,6 +89,7 @@ export function BgCustomModelMesh({ instance, cachedRoot, animations, selected, 
   // adjustments cannot leak into sibling placements or the verified source cache.
   const [editableClone, setEditableClone] = useState<StudioBg3dEditableThreeClone | null>(null);
   const scene = useThree(state => state.scene);
+  const renderer = useThree(state => state.gl);
   const invalidate = useThree(state => state.invalidate);
   const selectionRef = useRef<ReturnType<typeof createStudioBg3dModelSelection> | null>(null);
   const groupRef = useRef<THREE.Group>(null);
@@ -152,7 +153,7 @@ export function BgCustomModelMesh({ instance, cachedRoot, animations, selected, 
   }, [cachedRoot, instance.id]);
 
   const materialStatus = useStudioBg3dModelSurfaceMaterials({ clone: editableClone, sourceRoot: cachedRoot, instance,
-    rendering: materialRendering, missingTextures: missingTextureState, lineArt });
+    rendering: materialRendering, missingTextures: missingTextureState, lineArt, renderer });
   const interaction = useStudioBg3dSkpInteractionRuntime(editableClone?.root, instance.skpInteractions, capturing,
     Boolean(instance.animation || instance.pose || instance.constraints?.enabled));
   const cloneStatus = materialStatus === "failed" || interaction.status === "failed" ? "failed"
@@ -285,7 +286,7 @@ export function BgCustomModelMesh({ instance, cachedRoot, animations, selected, 
     const group = groupRef.current;
     if (group) {
       group.updateWorldMatrix(true, false);
-      lastConstraintWorldMatrixRef.current = group.matrixWorld.clone();
+      (lastConstraintWorldMatrixRef.current ??= new THREE.Matrix4()).copy(group.matrixWorld);
     }
   }, [editableClone, instance.animation, instance.constraints, instance.morph, instance.pose]);
   useEffect(() => {
@@ -327,10 +328,10 @@ export function BgCustomModelMesh({ instance, cachedRoot, animations, selected, 
           editableClone.morphController.applyFromRestWeights(morphRef.current);
         }
       }
-      lastConstraintWorldMatrixRef.current = group.matrixWorld.clone();
+      (lastConstraintWorldMatrixRef.current ??= new THREE.Matrix4()).copy(group.matrixWorld);
       return;
     }
-    lastConstraintWorldMatrixRef.current = group.matrixWorld.clone();
+    (lastConstraintWorldMatrixRef.current ??= new THREE.Matrix4()).copy(group.matrixWorld);
     run.startElapsedSeconds ??= clock.elapsedTime;
     const elapsed = clock.elapsedTime - run.startElapsedSeconds;
     const timing = {

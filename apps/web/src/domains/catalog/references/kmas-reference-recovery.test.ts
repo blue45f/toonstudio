@@ -2,20 +2,23 @@ import assert from "node:assert/strict";
 
 import { test } from "vitest";
 
+import { normalizeReferenceItem } from "@/shared/lib/kmas-reference";
+
 import {
   clearReferenceDraft,
   MAX_REFERENCE_DRAFTS,
   MAX_REFERENCE_DRAFT_BYTES,
   parseReferenceDrafts,
   persistReferenceDraft,
-  previewReferenceImport,
   readReferenceDrafts,
-  reduceReferenceNotes,
   REFERENCE_DRAFT_STORAGE_KEY,
   type ReferenceDraft,
+} from "./reference-drafts";
+import {
+  previewReferenceImport,
+  reduceReferenceNotes,
   type ReferenceNote,
-} from "../../../app/routes/kmas-reference-test-bindings";
-import { normalizeReferenceItem } from "../kmas-reference";
+} from "./reference-storage";
 
 const now = "2026-09-06T00:00:00.000Z";
 const item = normalizeReferenceItem({ mastrId: 1, title: "검증 자료", outline: "원문", imageDownloadUrl: "https://example.invalid/cover" })!;

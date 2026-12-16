@@ -138,7 +138,7 @@ import type {
   StudioVrmJointRotationDelta,
   StudioVrmJointRotationPhase,
 } from "./StudioVrmJointHandles";
-import type { StudioVrmPoserHost } from "./StudioVrmPoserHost";
+import type { StudioVrmPoserAfterInstall } from "./StudioVrmPoserHost";
 import type {
   CustomPose,
   StudioVrmDirectJointRotationTransaction,
@@ -148,7 +148,7 @@ import type {
   VRMHumanBoneName,
 } from "@pixiv/three-vrm";
 
-export function useStudioVrmPoserPoseEdit(h: StudioVrmPoserHost): void {
+export function useStudioVrmPoserPoseEdit(h: StudioVrmPoserAfterInstall) {
   const {
     dialogRef,
     status,
@@ -878,7 +878,7 @@ export function useStudioVrmPoserPoseEdit(h: StudioVrmPoserHost): void {
         return;
       }
     }
-    setLockedPoseBones((current: string[]) =>
+    setLockedPoseBones((current) =>
       current.includes(boneName)
         ? current.filter((candidate: string) => candidate !== boneName)
         : [...current, boneName]
@@ -1463,7 +1463,7 @@ export function useStudioVrmPoserPoseEdit(h: StudioVrmPoserHost): void {
 
   const impl = h.__impl;
   if (impl) impl.rememberCharacterSelection = rememberCharacterSelection;
-  Object.assign(h, {
+  return Object.assign(h, {
     handlePoseSelect,
     handleResetActivePose,
     rememberCharacterSelection,

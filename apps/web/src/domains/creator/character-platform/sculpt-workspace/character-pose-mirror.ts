@@ -18,7 +18,7 @@ export function applyMirroredHostPreset(
   if (!preset || !surface.setCustomBones || !surface.setActivePoseId || !surface.setCustomYOffset || !surface.setPoseTranslations) {
     return translateBilingualPair("character.preset", "이 편집기에서는 좌우 반전 포즈를 적용할 수 없어요.", "This editor cannot mirror a pose.");
   }
-  const vrm: VRM | undefined = host.vrm;
+  const vrm: VRM | null = host.vrm;
   const locked: readonly string[] = Array.isArray(host.lockedPoseBones) ? host.lockedPoseBones : [];
   const plan = createStudioVrmPoseApplyPlan({
     currentBones: {}, currentFingerEdits: {}, lockedBones: locked,

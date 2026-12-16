@@ -11,7 +11,7 @@ import { InspectorToggleRow } from "./CharacterSculptInspectorParts";
 import { canUseCharacterSavedPose, isCurrentSavedPose } from "./character-saved-pose";
 
 import type { StudioPoseScope } from "../../vrm/humanoid-bones";
-import type { StudioVrmPoserHost } from "../../vrm/StudioVrmPoserHost";
+import type { CharacterOutputHost } from "./character-sculpt-ui-contract";
 import type { CustomPose } from "../../vrm/StudioVrmPoserTypes";
 import type { ApplyCharacterSavedPose, SavedPoseResult } from "./character-saved-pose";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -25,7 +25,7 @@ const button = cn(control, "inline-flex items-center justify-center gap-1.5 font
 const pageSize = 4;
 
 interface Props {
-  readonly h: StudioVrmPoserHost;
+  readonly h: CharacterOutputHost;
   readonly locked: boolean;
 }
 
@@ -132,7 +132,7 @@ function SavedPoseList({ h, locked, poses }: Props & { readonly poses: readonly 
       {notice.text}
     </p>}
     {typeof h.openSavedPoseTools === "function" && <button type="button" className={cn(button, "w-full")} disabled={locked}
-      onClick={() => h.openSavedPoseTools(notice?.openLabel ?? query)}>
+      onClick={() => h.openSavedPoseTools?.(notice?.openLabel ?? query)}>
       {notice?.openLabel ? bt("정밀 편집에서 이 포즈 찾기", "Find in advanced editing")
         : bt("정밀 편집에서 포즈 관리", "Manage in advanced editing")}
     </button>}

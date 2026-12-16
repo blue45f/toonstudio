@@ -373,7 +373,7 @@ export function StudioVrmPoserPanelBodyB({ h }: { h: StudioVrmPoserHost }) {
                         </p>
                       </div>
                     </div>
-                    {wardrobeFitReport.issues.some((issue: { severity: string; suggestedFit?: string | null }) => issue.severity === "warning" && issue.suggestedFit !== undefined) ? (
+                    {wardrobeFitReport.issues.some((issue) => issue.severity === "warning" && issue.suggestedFit !== undefined) ? (
                       <button
                         type="button"
                         disabled={wardrobeInteractionLocked}

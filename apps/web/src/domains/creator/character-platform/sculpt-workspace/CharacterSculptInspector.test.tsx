@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { poserTestHost } from "../../vrm/studio-vrm-poser-host.test-fixture";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -180,7 +181,7 @@ function makeBinding(overrides: Partial<CharacterShaperBinding> = {}): Character
 }
 
 function makeHost(overrides: Record<string, unknown> = {}): StudioVrmPoserHost {
-  return {
+  return poserTestHost({
     status: "ready",
     vrm: {},
     libraryEntries: [{ id: "sample", name: "샘플 캐릭터" }],
@@ -242,7 +243,7 @@ function makeHost(overrides: Record<string, unknown> = {}): StudioVrmPoserHost {
     fingerEdits: { leftIndexProximal: [0, 0, 0] },
     updateFingerCurl: vi.fn(),
     ...overrides,
-  } as StudioVrmPoserHost;
+  });
 }
 
 function renderInspector(

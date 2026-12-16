@@ -1,5 +1,5 @@
-/* Extracted from StudioBackground3D. Closures keep original identifiers via an `any` host bag. */
 "use no memo";
+import type { StudioBg3dEditorHostBag } from "./studio-bg3d-editor-host-bag";
 // React Compiler 옵트아웃: 가변 호스트 백(h) 을 렌더마다 재대입해 공유하는 추출 패턴이라,
 // 컴파일러가 h 참조 동일성만 보고 JSX/계산을 캐시하면 첫 렌더에서 UI 가 영구 동결된다
 // (탭 전환 등 커밋된 상태 변경이 화면에 반영되지 않음).
@@ -35,7 +35,7 @@ import { lazyRetry } from "@/shared/lib/lazy-retry";
 const StudioBg3dTurntableController = lazyRetry(() => import("./StudioBg3dTurntableController").then((m) => ({ default: m.StudioBg3dTurntableController })), "StudioBg3dTurntableController");
 const StudioBg3dTurntableMotion = lazyRetry(() => import("./StudioBg3dTurntableMotion").then((m) => ({ default: m.StudioBg3dTurntableMotion })), "StudioBg3dTurntableMotion");
 
-export function StudioBg3dEditorViewport({ h, simplified = false }: { h: Record<string, any>; simplified?: boolean }) {
+export function StudioBg3dEditorViewport({ h, simplified = false }: { h: StudioBg3dEditorHostBag; simplified?: boolean }) {
   const proSuiteHint = useStudioBg3dProSuiteHint();
   const {
     THREE, OrbitControls, OrthographicCamera, View, Canvas, Aperture, Boxes, Crosshair, LayoutTemplate,
@@ -92,7 +92,8 @@ export function StudioBg3dEditorViewport({ h, simplified = false }: { h: Record<
     const next = modes[modes.indexOf(guide) + 1] ?? modes[0];
     h.setCompositionGuideMode?.(next.id);
   };
-  const framingModel = selectedIds.size === 1 ? customModelById.get(selectedIds.values().next().value) : undefined;
+  const singleSelectedId = selectedIds.size === 1 ? selectedIds.values().next().value : undefined;
+  const framingModel = singleSelectedId ? customModelById.get(singleSelectedId) : undefined;
   const sceneIsEmpty = primitives.length === 0 && customModels.length === 0 && sharedCharacters.length === 0;
   const canPin = !simplified && !immersiveSceneActive && !placementActive && !sceneIsEmpty;
   const turntablePaused = cameraFrameLocked || isCapturing || isTransforming || physicsInteractionLocked || placementActive || measurementActive || immersiveSceneActive;
@@ -210,11 +211,11 @@ export function StudioBg3dEditorViewport({ h, simplified = false }: { h: Record<
                   frameloop={bg3dFrameLoop}
                   shadows={{ enabled: deviceQuality.shadows, type: THREE.PCFShadowMap }}
                   gl={engineRuntime.glFactory ?? { antialias: deviceQuality.antialias, alpha: true }}
-                  onCreated={({ gl }: { gl: any }) => {
+                  onCreated={({ gl }) => {
                     if (!acceptStudioBg3dViewportRenderer(viewportHostRef.current, gl)) return;
                     modelRendererRef.current = gl;
                     setModelRenderer(gl);
-                    if (gl.isWebGLRenderer) engineRuntime.observeWebGl2Renderer(gl);
+                    if ("isWebGLRenderer" in gl && gl.isWebGLRenderer) engineRuntime.observeWebGl2Renderer(gl);
                     applyStudioBg3dThreeRenderSettings(gl, sceneBaseDocument.render);
                     gl.setClearColor(viewportTransparent ? "#000000" : renderedBackgroundSettings.mode === "color" ? renderedBackgroundSettings.color : getSkyPreset(renderedSkyPresetId).clearColor, viewportTransparent ? 0 : 1);
                   }}
@@ -282,8 +283,6 @@ export function StudioBg3dEditorViewport({ h, simplified = false }: { h: Record<
                     <StudioBg3dPlacementPointerController
                       active={placementActive && !effectiveIsQuadView && !immersiveSceneActive}
                       objectsRef={primitiveObjectsRef}
-                      onMove={moveCustomModelPlacement} onCommit={commitCustomModelPlacement}
-                      onCancel={() => cancelCustomModelPlacement("3D 모델 배치를 취소했어요.")} onRotate={rotateCustomModelPlacement}
                       {...h.placementPointerHandlers}
                     />
                     {!immersiveSceneActive ? (
@@ -318,7 +317,7 @@ export function StudioBg3dEditorViewport({ h, simplified = false }: { h: Record<
                 && !isBatchRenderingShots && !isRestoringScene && !h.hideCompositionGuides && viewportBoxSize && ltCaptureSafeFrame ? (
                   <StudioStageFramingTraceFrame frame={ltCaptureSafeFrame}
                     colorCanvas={!lineArtPreview && !h.recoveryQuality?.active && engineRuntime.plan.status === "available"
-                      && engineRuntime.canvasStage === "rendered" && modelRenderer?.isWebGLRenderer
+                      && engineRuntime.canvasStage === "rendered" && modelRenderer && "isWebGLRenderer" in modelRenderer && modelRenderer.isWebGLRenderer
                       ? modelRenderer.domElement : null} />
                 ) : null}
 
@@ -390,7 +389,7 @@ export function StudioBg3dEditorViewport({ h, simplified = false }: { h: Record<
                   )}
                 >
                   <div className="col-span-3 grid grid-cols-3 gap-1 rounded-lg border border-line bg-panel/95 p-1 shadow-sm sm:flex sm:flex-col">
-                    {TRANSFORM_MODES.map((m: any) => {
+                    {TRANSFORM_MODES.map((m) => {
                       const ModeIcon = m.icon;
                       const isActive = transformMode === m.id;
                       return (
@@ -460,7 +459,7 @@ export function StudioBg3dEditorViewport({ h, simplified = false }: { h: Record<
                           "border-accent/60 bg-accent text-on-accent hover:bg-accent/90 hover:text-on-accent",
                       )}
                       onClick={() =>
-                        setTransformSpaceOverride((current: any) => {
+                        setTransformSpaceOverride((current) => {
                           const effective =
                             current ?? (transformMode === "rotate" ? "local" : "world");
                           return effective === "local" ? "world" : "local";
@@ -470,7 +469,7 @@ export function StudioBg3dEditorViewport({ h, simplified = false }: { h: Record<
                       {transformSpace === "local" ? STUDIO_3D_ACTION_LABELS.objectAxis : STUDIO_3D_ACTION_LABELS.worldAxis}
                     </button>
                   </StudioToolHintTarget>
-                  <StudioToolHintTarget hint={BG3D_VIEWPORT_HINTS.ground} disabled={Boolean(groundSelectionDisabledReason)} unavailableReason={groundSelectionDisabledReason} preferredSide="right">
+                  <StudioToolHintTarget hint={BG3D_VIEWPORT_HINTS.ground} disabled={Boolean(groundSelectionDisabledReason)} unavailableReason={groundSelectionDisabledReason ?? undefined} preferredSide="right">
                     <button type="button" aria-label={STUDIO_3D_ACTION_LABELS.groundToFloorShort} disabled={Boolean(groundSelectionDisabledReason)} className={cx(VIEWPORT_BTN, "disabled:cursor-not-allowed disabled:opacity-40")} onClick={groundSelectedEntity}>
                       <MoveDown size={16} aria-hidden />
                     </button>
@@ -505,7 +504,7 @@ export function StudioBg3dEditorViewport({ h, simplified = false }: { h: Record<
                     </button>
                   </StudioToolHintTarget>
                   <StudioToolHintTarget hint={snapToggleHint} preferredSide="right">
-                    <button type="button" aria-label={`${snapSettings.enabled ? "스냅 끄기" : "스냅 켜기"} · ${snapSettingsSummary}`} aria-pressed={snapSettings.enabled} className={cx(VIEWPORT_BTN, snapSettings.enabled && "border-accent/60 bg-accent text-on-accent hover:bg-accent/90 hover:text-on-accent")} onClick={() => setSnapSettings((prev: any) => normalizeStudioBg3dSnapSettings({ ...prev, enabled: !prev.enabled }))}>
+                    <button type="button" aria-label={`${snapSettings.enabled ? "스냅 끄기" : "스냅 켜기"} · ${snapSettingsSummary}`} aria-pressed={snapSettings.enabled} className={cx(VIEWPORT_BTN, snapSettings.enabled && "border-accent/60 bg-accent text-on-accent hover:bg-accent/90 hover:text-on-accent")} onClick={() => setSnapSettings((prev) => normalizeStudioBg3dSnapSettings({ ...prev, enabled: !prev.enabled }))}>
                       <Magnet size={16} aria-hidden />
                     </button>
                   </StudioToolHintTarget>
@@ -514,7 +513,7 @@ export function StudioBg3dEditorViewport({ h, simplified = false }: { h: Record<
                       배치 정리
                     </button>
                   </StudioToolHintTarget>
-                  <StudioToolHintTarget hint={BG3D_VIEWPORT_HINTS.originGround} disabled={Boolean(centerGroundSelectionDisabledReason)} unavailableReason={centerGroundSelectionDisabledReason} preferredSide="right">
+                  <StudioToolHintTarget hint={BG3D_VIEWPORT_HINTS.originGround} disabled={Boolean(centerGroundSelectionDisabledReason)} unavailableReason={centerGroundSelectionDisabledReason ?? undefined} preferredSide="right">
                     <button type="button" aria-label="원점 · 바닥 정렬" disabled={Boolean(centerGroundSelectionDisabledReason)} className={cx(VIEWPORT_BTN, "disabled:cursor-not-allowed disabled:opacity-40")} onClick={centerAndGroundSelectedEntity}>
                       <LocateFixed size={16} aria-hidden />
                     </button>
@@ -646,7 +645,7 @@ export function StudioBg3dEditorViewport({ h, simplified = false }: { h: Record<
                 focusDisabledReason={focusSelectionDisabledReason ?? null}
                 onSelectTransformMode={setTransformMode}
                 onToggleTransformSpace={() =>
-                  setTransformSpaceOverride((current: any) => {
+                  setTransformSpaceOverride((current) => {
                     const effective = current ?? (transformMode === "rotate" ? "local" : "world");
                     return effective === "local" ? "world" : "local";
                   })
@@ -655,7 +654,7 @@ export function StudioBg3dEditorViewport({ h, simplified = false }: { h: Record<
                 onToggleLineArtPreview={() => setLineArtPreview((v: boolean) => !v)}
                 onGroundSelected={groundSelectedEntity}
                 onFocusSelected={focusSelectedEntity}
-                onToggleSnap={() => setSnapSettings((s: any) => ({ ...s, enabled: !s.enabled }))}
+                onToggleSnap={() => setSnapSettings((s) => ({ ...s, enabled: !s.enabled }))}
                 onCycleCompositionGuide={cycleCompositionGuide}
                 onToggleQuadView={() => setIsQuadView((v: boolean) => !v)}
               />
@@ -727,7 +726,7 @@ export function StudioBg3dEditorViewport({ h, simplified = false }: { h: Record<
                 {!immersiveSceneActive && h.inferenceService ? (
                   <StudioBg3dInferenceHud
                     service={h.inferenceService}
-                    onPickPoint={(point: any) => h.pickInferencePoint?.(point)}
+                    onPickPoint={(point) => h.pickInferencePoint?.(point)}
                   />
                 ) : null}
 

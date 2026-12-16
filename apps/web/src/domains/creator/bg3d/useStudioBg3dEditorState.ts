@@ -1,25 +1,24 @@
 "use no memo";
-/* Extracted from StudioBackground3D. Closures keep original identifiers via an `any` host bag. */
 // React Compiler 옵트아웃: 가변 호스트 백(h) 을 렌더마다 재대입해 공유하는 추출 패턴이라,
 // 컴파일러가 h 참조 동일성만 보고 JSX/계산을 캐시하면 첫 렌더에서 UI 가 영구 동결된다
 // (탭 전환 등 커밋된 상태 변경이 화면에 반영되지 않음).
 import { useMemo } from "react";
+import type { StudioBg3dEditorHostBag, StudioBg3dEditorRenderer } from "./studio-bg3d-editor-host-bag";
 import { withStageCatalogPreview } from "./studio-stage-catalog-preview";
 import { useStudioBg3dCanonicalDocumentState } from "./useStudioBg3dCanonicalDocumentState";
 import { readStorySceneCues } from "../scene-3d/story-scene-cues";
 import { studioBg3dCaptureCharacterAuthorityDraft, useStudioBg3dCutVrmSession } from "./useStudioBg3dCutVrmSession";
 import * as R from "./studio-bg3d-editor-runtime-bindings";
-import type { Bg3dModelLibraryEntry, Bg3dTemplateLibraryEntry, BgCompositeCategory, BgPanelTab, BgSceneTemplateCategory, BgViewportApi, CaptureState, LtEditorSection, LtUserPresetLibraryStatus, LtUserPresetNotice, ModelRootCacheEntry, ModelThumbnailGpuLease, StudioBg3dBabylonDiagnosticState, StudioBg3dCameraSettings, StudioBg3dHistorySnapshot, StudioBg3dImmersiveStagePlan, StudioBg3dImportProgress, StudioBg3dLtPresetPayload, StudioBg3dMeasurementInferenceSuccess, StudioBg3dMeasurementVec3, StudioBg3dModalSession, StudioBg3dModelAttachment, StudioBg3dModelThumbnailCaptureController, StudioBg3dPhysicsGravityPreset, StudioBg3dPhysicsPhase, StudioBg3dPhysicsSession, StudioBg3dPhysicsTimelineWorkerSession, StudioBg3dPhysicsTransformSample, StudioBg3dPlacementPreviewAsset, StudioBg3dPlacementSessionState, StudioBg3dRigBakeReader, StudioBg3dRigSelectionState, StudioBg3dRoomSpec, StudioBg3dSectionPlaneState, StudioBg3dSharedCharacterCaptureAuthorityInput, StudioBg3dShotBatchPass, StudioBg3dShotBatchRecoveryScope, StudioBg3dShotBatchRecoverySession, StudioBg3dShotBatchRecoveryStore, StudioBg3dSnapSettings, StudioBg3dSunRigConfig, StudioBg3dWorldMeasurement, StudioGeneric3dClassification, StudioGeneric3dControlMode, StudioGeneric3dSourceFormat, StudioWebXrSessionController, StudioWebXrSessionState, StudioWebXrSupportSnapshot, TransformModeId, TransformSpace, ViewEditorSection } from "./studio-bg3d-editor-runtime-bindings";
+import type { Bg3dModelLibraryEntry, Bg3dTemplateLibraryEntry, BgCompositeCategory, BgPanelTab, BgSceneTemplateCategory, BgViewportApi, CaptureState, LtEditorSection, LtUserPresetLibraryStatus, LtUserPresetNotice, ModelRootCacheEntry, ModelThumbnailGpuLease, StudioBackground3DProps, StudioBg3dBabylonDiagnosticState, StudioBg3dCameraSettings, StudioBg3dHistorySnapshot, StudioBg3dImmersiveStagePlan, StudioBg3dImportProgress, StudioBg3dLtPresetPayload, StudioBg3dMeasurementInferenceSuccess, StudioBg3dMeasurementVec3, StudioBg3dModalSession, StudioBg3dModelAttachment, StudioBg3dModelThumbnailCaptureController, StudioBg3dPhysicsGravityPreset, StudioBg3dPhysicsPhase, StudioBg3dPhysicsSession, StudioBg3dPhysicsTimelineWorkerSession, StudioBg3dPhysicsTransformSample, StudioBg3dPlacementPreviewAsset, StudioBg3dPlacementSessionState, StudioBg3dRigBakeReader, StudioBg3dRigSelectionState, StudioBg3dRoomSpec, StudioBg3dSectionPlaneState, StudioBg3dSharedCharacterCaptureAuthorityInput, StudioBg3dShotBatchPass, StudioBg3dShotBatchRecoveryScope, StudioBg3dShotBatchRecoverySession, StudioBg3dShotBatchRecoveryStore, StudioBg3dSnapSettings, StudioBg3dSunRigConfig, StudioBg3dWorldMeasurement, StudioGeneric3dClassification, StudioGeneric3dControlMode, StudioGeneric3dSourceFormat, StudioWebXrSessionController, StudioWebXrSessionState, StudioWebXrSupportSnapshot, TransformModeId, TransformSpace, ViewEditorSection } from "./studio-bg3d-editor-runtime-bindings";
 import type { StudioBg3dHistoryCommandTimeline } from "./studio-bg3d-history-command-adapter";
-import type { StudioBg3dKtx2Renderer } from "./studio-bg3d-ktx2-renderer-runtime";
 import { rememberStudioBg3dCameraBeforeViewportRemount } from "./studio-bg3d-camera-history-transition";
 import { readStudioBg3dSceneMeasurements } from "./studio-bg3d-scene-measurements";
 import { DEFAULT_BG3D_WALL_CUTAWAY_CONFIG, type Bg3dWallCutawayConfig } from "./studio-bg3d-wall-cutaway-runtime";
 import type { StudioBg3dSectionCapSummary } from "./studio-bg3d-section-cap-coordination";
 
-export function useStudioBg3dEditorState(props: Record<string, any>) {
-  const hostRef = R.useRef<Record<string, any> | null>(null);
-  if (hostRef.current == null) hostRef.current = {};
+export function useStudioBg3dEditorState(props: StudioBackground3DProps) {
+  const hostRef = R.useRef<StudioBg3dEditorHostBag | null>(null);
+  if (hostRef.current == null) hostRef.current = {} as StudioBg3dEditorHostBag;
   const h = hostRef.current;
   const {
     open, initialDataUrl, initialScene, seedSceneTemplateId = null, seedPrimitiveKind = null,
@@ -286,8 +285,8 @@ export function useStudioBg3dEditorState(props: Record<string, any>) {
   // The engine-selection policy decides per session which renderer owns the canvas, so this holds
   // whichever one `onCreated` handed back. Typing it as `WebGLRenderer` used to be true and is now
   // a lie that pushes every consumer into a narrowing guard that silently drops a WebGPU session.
-  const [modelRenderer, setModelRenderer] = useState<StudioBg3dKtx2Renderer | null>(null);
-  const modelRendererRef = useRef<StudioBg3dKtx2Renderer | null>(null);
+  const [modelRenderer, setModelRenderer] = useState<StudioBg3dEditorRenderer | null>(null);
+  const modelRendererRef = useRef<StudioBg3dEditorRenderer | null>(null);
   const [isUploadingModel, setIsUploadingModel] = useState(false);
   const [modelImportProgress, setModelImportProgress] = useState<StudioBg3dImportProgress | null>(null);
   const modelImportAbortRef = useRef<AbortController | null>(null);
@@ -310,7 +309,7 @@ export function useStudioBg3dEditorState(props: Record<string, any>) {
     else modelRigBakeReadersRef.current.delete(id);
   }, []);
   const finishModelAnimation = useCallback((id: string, timeSeconds: number) => {
-    setCustomModels((current: any[]) => current.map((model: any) => {
+    setCustomModels((current) => current.map((model) => {
       if (model.id !== id || !model.animation?.playing) return model;
       return {
         ...model,
@@ -342,11 +341,7 @@ export function useStudioBg3dEditorState(props: Record<string, any>) {
   const [templateLibraryLoadRevision, setTemplateLibraryLoadRevision] = useState(0);
   const [isSavingTemplate, setIsSavingTemplate] = useState(false);
   const [applyingTemplateId, setApplyingTemplateId] = useState<string | null>(null);
-
-  
-  
-
-    const [sceneRecoveryError, setSceneRecoveryError] = useState<string | null>(null);
+  const [sceneRecoveryError, setSceneRecoveryError] = useState<string | null>(null);
   const [failedCloneIds, setFailedCloneIds] = useState<Set<string>>(() => new Set());
   const [readyCloneIds, setReadyCloneIds] = useState<Set<string>>(() => new Set());
   const [unbatchableModelIds, setUnbatchableModelIds] = useState<Set<string>>(() => new Set());

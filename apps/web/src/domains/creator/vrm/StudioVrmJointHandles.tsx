@@ -14,10 +14,15 @@ import {
 import * as THREE from "three";
 
 import { studioVrmSceneLocalPointToWorld } from "./studio-vrm-ik-constraints";
+import { STUDIO_VRM_MATH_SCRATCH_LANES } from "./studio-vrm-math-scratch-pool";
 
 import type { StudioVrmJointLimitProximity } from "./studio-vrm-joint-limit-proximity";
 
 import type { VRM, VRMHumanBoneName } from "@pixiv/three-vrm";
+
+const _jointScratch = STUDIO_VRM_MATH_SCRATCH_LANES.jointHandles;
+const _jointPointerNdc = new THREE.Vector2();
+const _jointRaycaster = new THREE.Raycaster();
 
 const POSITION_EPSILON = 1e-8;
 const DEFAULT_DRAG_THRESHOLD_PX = 3;
@@ -146,7 +151,7 @@ export interface StudioVrmJointHandlesProps {
   screenSize?: number;
   keyboardStep?: number;
   rotationDegreesPerPixel?: number;
-  lockedBones?: readonly StudioVrmJointHandleBone[];
+  lockedBones?: readonly VRMHumanBoneName[];
   /**
    * 관절별 "해부학 한계" 근접 판정(선택). 제공된 관절의 회전 핸들은 경고색으로 바뀌고
    * 라벨에 한계 문구가 붙는다. 판정 계산은 studio-vrm-joint-limit-proximity가 담당하고,
@@ -316,7 +321,7 @@ export function createStudioVrmJointDragPlane(
     return explicitPlane.clone().normalize();
   }
 
-  const normal = camera.getWorldDirection(new THREE.Vector3());
+  const normal = camera.getWorldDirection(_jointScratch.vec3[0]!);
   if (!isFiniteVector(normal) || normal.lengthSq() <= POSITION_EPSILON) {
     normal.set(0, 0, -1);
   }
@@ -345,14 +350,13 @@ export function projectStudioVrmJointPointerToPlane(
     return null;
   }
 
-  const pointer = new THREE.Vector2(
+  _jointPointerNdc.set(
     ((clientX - canvasRect.left) / canvasRect.width) * 2 - 1,
     -((clientY - canvasRect.top) / canvasRect.height) * 2 + 1
   );
-  const raycaster = new THREE.Raycaster();
   camera.updateMatrixWorld();
-  raycaster.setFromCamera(pointer, camera);
-  const intersection = raycaster.ray.intersectPlane(plane, target);
+  _jointRaycaster.setFromCamera(_jointPointerNdc, camera);
+  const intersection = _jointRaycaster.ray.intersectPlane(plane, target);
   return isFiniteVector(intersection) ? intersection : null;
 }
 
@@ -363,7 +367,7 @@ function worldUnitsPerVerticalPixel(
 ): number | null {
   if (!Number.isFinite(viewportHeight) || viewportHeight <= 0) return null;
   if (camera instanceof THREE.PerspectiveCamera) {
-    const distance = camera.getWorldPosition(new THREE.Vector3()).distanceTo(startWorld);
+    const distance = camera.getWorldPosition(_jointScratch.vec3[0]!).distanceTo(startWorld);
     const verticalFov = THREE.MathUtils.degToRad(camera.getEffectiveFOV());
     const units = (2 * Math.tan(verticalFov / 2) * distance) / viewportHeight;
     return Number.isFinite(units) && units > 0 ? units : null;
@@ -424,12 +428,8 @@ export function projectStudioVrmJointPointerByMode(
   const unitsPerPixel = worldUnitsPerVerticalPixel(camera, startWorld, canvasRect.height);
   if (!unitsPerPixel) return null;
   const direction = axisLock === "free"
-    ? camera.getWorldDirection(new THREE.Vector3()).normalize()
-    : new THREE.Vector3(
-        axisLock === "x" ? 1 : 0,
-        axisLock === "y" ? 1 : 0,
-        axisLock === "z" ? 1 : 0
-      );
+    ? camera.getWorldDirection(_jointScratch.vec3[1]!).normalize()
+    : _jointScratch.vec3[1]!.set(axisLock === "x" ? 1 : 0, axisLock === "y" ? 1 : 0, axisLock === "z" ? 1 : 0);
   if (!isFiniteVector(direction) || direction.lengthSq() <= POSITION_EPSILON) return null;
   target.copy(startWorld).addScaledVector(
     direction,
@@ -1065,10 +1065,10 @@ function Handle({
     }
   };
 
-  const readControlledWorldPosition = (): THREE.Vector3 | null => {
+  const readControlledWorldPosition = (out: THREE.Vector3): THREE.Vector3 | null => {
     if (!binding.effector || !isFiniteWorldPoint(controlledSceneTarget)) return null;
     const world = studioVrmSceneLocalPointToWorld(coordinateScene, controlledSceneTarget);
-    return world ? new THREE.Vector3(world[0], world[1], world[2]) : null;
+    return world ? out.set(world[0], world[1], world[2]) : null;
   };
 
   const rollbackOnUnmount = useEffectEvent((session: DragSession) => {
@@ -1096,7 +1096,7 @@ function Handle({
     const group = groupRef.current;
     if (!group || dragRef.current) return;
 
-    const controlledWorld = readControlledWorldPosition();
+    const controlledWorld = readControlledWorldPosition(_jointScratch.vec3[0]!);
     if (controlledWorld) {
       group.position.copy(controlledWorld);
       group.visible = true;
@@ -1113,12 +1113,12 @@ function Handle({
     if (group.visible) group.position.copy(world);
   });
 
-  const readCurrentWorldPosition = (): THREE.Vector3 | null => {
-    const controlledWorld = readControlledWorldPosition();
+  const readCurrentWorldPosition = (out = _jointScratch.vec3[3]!): THREE.Vector3 | null => {
+    const controlledWorld = readControlledWorldPosition(out);
     if (controlledWorld) return controlledWorld;
     if (control === "pole") return null;
     binding.node.updateWorldMatrix(true, false);
-    const world = binding.node.getWorldPosition(new THREE.Vector3());
+    const world = binding.node.getWorldPosition(out);
     return isFiniteVector(world) ? world : null;
   };
 
@@ -1222,9 +1222,9 @@ function Handle({
   const handleKeyboardNudge = (event: ReactKeyboardEvent<HTMLButtonElement>) => {
     if (!effectorBone || disabled || locked) return;
     const localStep = keyboardStep * (event.shiftKey ? 4 : 1);
-    const right = new THREE.Vector3(1, 0, 0).applyQuaternion(camera.quaternion).normalize();
-    const up = new THREE.Vector3(0, 1, 0).applyQuaternion(camera.quaternion).normalize();
-    const forward = camera.getWorldDirection(new THREE.Vector3()).normalize();
+    const right = _jointScratch.vec3[0]!.set(1, 0, 0).applyQuaternion(camera.quaternion).normalize();
+    const up = _jointScratch.vec3[1]!.set(0, 1, 0).applyQuaternion(camera.quaternion).normalize();
+    const forward = camera.getWorldDirection(_jointScratch.vec3[2]!).normalize();
     let delta: THREE.Vector3 | null = null;
     if (event.key === "ArrowLeft") delta = right.multiplyScalar(-localStep);
     else if (event.key === "ArrowRight") delta = right.multiplyScalar(localStep);
@@ -1235,9 +1235,9 @@ function Handle({
     if (!delta) return;
 
     stopKeyboardEvent(event);
-    const current = readCurrentWorldPosition();
+    const current = readCurrentWorldPosition(_jointScratch.vec3[3]!);
     if (!current) return;
-    const next = current.clone().add(delta);
+    const next = (delta === up ? right : up).copy(current).add(delta);
     const constrained = constrainStudioVrmJointWorldPoint(current, next, axisLock, next);
     if (!constrained) return;
     groupRef.current?.position?.copy(constrained);
@@ -1400,12 +1400,10 @@ function Handle({
               camera,
               session.plane,
               session.startWorld,
-              dragMode,
-              axisLock
+              dragMode, axisLock, _jointScratch.vec3[2]!
             );
             if (!projected) return;
-            if (session.pendingWorld) session.pendingWorld.copy(projected);
-            else session.pendingWorld = projected.clone();
+            session.pendingWorld = (session.pendingWorld ?? new THREE.Vector3()).copy(projected);
             groupRef.current?.position?.copy(projected);
             schedulePendingPreview(session);
           }}

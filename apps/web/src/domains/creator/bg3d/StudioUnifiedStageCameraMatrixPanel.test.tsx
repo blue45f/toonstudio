@@ -31,6 +31,7 @@ import {
   type StudioBg3dSceneDocument,
 } from "./studio-bg3d-scene-document";
 import { registerStudioSixPassActor } from "./studio-bg3d-six-pass-cast";
+import type { StudioBg3dEditorHostBag } from "./studio-bg3d-editor-host-bag";
 import type { StudioUnifiedStageHostLike } from "./studio-unified-stage-inspector-types";
 
 // 대화상자 전체와 일괄 내보내기는 불러오지 않고 카메라·이력 명령은 실제 구현을 쓴다.
@@ -135,7 +136,7 @@ function setup(options: {
     setSceneBaseDocument: vi.fn(),
     commitImmediateHistoryTransition: commit,
   };
-  attachStudioBg3dEditorShotHost(h);
+  attachStudioBg3dEditorShotHost(h as unknown as StudioBg3dEditorHostBag);
   const subjects = resolveStageCameraSubjects(h, [model]);
   render(options.dialogue || options.solo
     ? <StudioStageDialogueShots h={h} busy={!!options.busy} onApplied={vi.fn()} />

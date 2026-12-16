@@ -395,7 +395,7 @@ export function useCharacterPlatformWorkbench(
     [],
   );
   const hasSurfacePaint = Boolean(
-    h.texturePaintCanUndo || h.texturePaintHasContent || h.texturePaintDirty,
+    h.texturePaintSnapshot?.history.undoCount || h.texturePaintSnapshot?.targets.length,
   );
   const renderGraph = useMemo(
     () =>

@@ -15,13 +15,14 @@ import { ensureStudioBg3dSurfacePaintI18n } from "./studio-bg3d-surface-paint-i1
 
 import { StudioBg3dTexturePaintPanel } from "./StudioBg3dTexturePaintPanel";
 
+import type { BgPanelTab } from "./StudioBackground3DTypes";
 import type { StudioBg3dPrimitivePaintBlock, StudioBg3dPrimitivePaintHostBag } from "./useStudioBg3dPrimitivePaintHost";
 
 ensureStudioBg3dSurfacePaintI18n();
 
 export interface StudioBg3dSurfacePaintMountHost {
   readonly primitiveTexturePaint?: StudioBg3dPrimitivePaintHostBag;
-  readonly hideOnTab?: (tab: string) => boolean;
+  readonly hideOnTab?: (tab: BgPanelTab) => boolean;
 }
 
 function blockReason(t: ReturnType<typeof useT>, block: StudioBg3dPrimitivePaintBlock | null): string | null {

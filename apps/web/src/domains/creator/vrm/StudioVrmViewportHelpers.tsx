@@ -251,15 +251,16 @@ export function StudioVrmMannequinMaterial({
 export function StudioVrmTexturePaintInvalidateBridge({
   onReady,
 }: {
-  readonly onReady: (invalidate: (() => void) | null) => void;
+  readonly onReady: (invalidate: (() => void) | null, renderer: THREE.WebGLRenderer | null) => void;
 }) {
+  const renderer = useThree((state) => state.gl);
   const invalidate = useThree((state) => state.invalidate);
 
   useEffect(() => {
     const requestFrame = () => invalidate();
-    onReady(requestFrame);
-    return () => onReady(null);
-  }, [invalidate, onReady]);
+    onReady(requestFrame, renderer);
+    return () => onReady(null, null);
+  }, [invalidate, renderer, onReady]);
 
   return null;
 }

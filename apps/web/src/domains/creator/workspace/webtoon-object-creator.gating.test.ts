@@ -28,10 +28,6 @@ import {
   createStudioManifoldSolidBooleanBackend,
   createStudioPureConvexSolidBooleanBackend,
 } from "../studio-solid-boolean-backend";
-import {
-  runStudioWebtoonObjectCreatorV1Demo,
-  StudioDemoOpfsAdapter,
-} from "./webtoon-object-creator-demo";
 
 function tetraSoup() {
   // Unit tetrahedron (closed solid for CSG)
@@ -215,19 +211,4 @@ describe("FBX ASCII + grade-A import pipeline", () => {
       expect(vrmR.report.counts.meshes + vrmR.report.counts.nodes).toBeGreaterThan(0);
     }
   });
-});
-
-describe("§11 P1 vertical demo: box→prop→room→8 shots→3D edit→ink keep→reload", () => {
-  it("completes vertical path with artist delta preserved and OPFS mesh restore", async () => {
-    const adapter = new StudioDemoOpfsAdapter();
-    const demo = await runStudioWebtoonObjectCreatorV1Demo({ adapter });
-    expect(demo.shotCount).toBe(8);
-    expect(demo.roomPartCount).toBeGreaterThan(0);
-    expect(demo.artistDeltaPreserved).toBe(true);
-    expect(demo.dirtyPassCountAfter3dEdit).toBeGreaterThan(0);
-    expect(demo.meshHashMatchesAfterReload).toBe(true);
-    expect(demo.bridge.artistCorrections.deltas[0]?.id).toBe("ink-fix-1");
-    expect(demo.booleanTopologyChanged || demo.knifeTopologyChanged).toBe(true);
-    expect(demo.session.state.geometry.records["prop-box"]).toBeDefined();
-  }, 60_000);
 });

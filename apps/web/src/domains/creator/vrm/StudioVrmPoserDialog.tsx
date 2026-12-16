@@ -191,7 +191,7 @@ export function StudioVrmPoserDialog({ h }: { h: StudioVrmPoserHost }) {
             aria-live="polite"
             data-studio-vrm-recent-persistence-warning="memory-only"
           >
-            <div className="min-w-0"><StudioDeviceStorageMessage message={recentPreferencesSnapshot.message} /></div>
+            <div className="min-w-0"><StudioDeviceStorageMessage message={recentPreferencesSnapshot.message ?? ""} /></div>
             <button
               type="button"
               className="shrink-0 rounded border border-warn/40 bg-card px-2.5 py-1 font-semibold hover:bg-raised"

@@ -1,5 +1,5 @@
-/* Extracted from StudioBackground3D. Closures keep original identifiers via an `any` host bag. */
 "use no memo";
+import type { StudioBg3dEditorHostBag } from "./studio-bg3d-editor-host-bag";
 import { StudioBg3dObjectClipboardPreview } from "./StudioBg3dObjectClipboardPreview";
 // React Compiler 옵트아웃: 가변 호스트 백(h) 을 렌더마다 재대입해 공유하는 추출 패턴이라,
 // 컴파일러가 h 참조 동일성만 보고 JSX/계산을 캐시하면 첫 렌더에서 UI 가 영구 동결된다
@@ -40,7 +40,7 @@ import { DEFAULT_BG3D_WALL_CUTAWAY_CONFIG } from "./studio-bg3d-wall-cutaway-run
 
 const ignoreSelection = () => undefined;
 
-export function bindStudioBg3dEditorSceneGraph(h: Record<string, any>) {
+export function bindStudioBg3dEditorSceneGraph(h: StudioBg3dEditorHostBag) {
   const {
     OrbitControls, OrthographicCamera, PerspectiveCamera, View, Fragment, getSkyPreset,
     registerStudioBg3dCaptureExcludedObject, createStudioBg3dHistorySnapshot,
@@ -240,7 +240,7 @@ export function bindStudioBg3dEditorSceneGraph(h: Record<string, any>) {
       {!immersiveSceneActive && !effectiveIsQuadView && h.dollyZoom ? <StudioBg3dDollyZoomPointer dollyZoom={h.dollyZoom} objectsRef={primitiveObjectsRef} viewportRef={mainViewTrackRef} planes={sceneBaseDocument.render.sectionPlanes ?? []} /> : null}
       {!immersiveSceneActive ? <StudioBg3dSectionPointer active={Boolean(h.sectionAuthoring.ports.pick) && !effectiveIsQuadView} floor={h.sectionAuthoring.ports.pick?.mode === "three-points"} objectsRef={primitiveObjectsRef} viewportRef={mainViewTrackRef} planes={sceneBaseDocument.render.sectionPlanes ?? []} onPoint={h.sectionAuthoring.onPoint} onCancel={h.sectionAuthoring.cancelPick} /> : null}
       {h.sectionAuthoring.active && !h.sectionAuthoring.ports.pick && h.sectionAuthoring.selectedPlane && !isCapturing && !immersiveSceneActive && !effectiveIsQuadView ? (
-        <StudioBg3dSectionGizmo plane={h.sectionAuthoring.selectedPlane} mode={h.sectionAuthoring.ports.editor.mode} transform={h.sectionAuthoring.transform} orbitRef={h.mainOrbitControlsRef}
+        <StudioBg3dSectionGizmo plane={h.sectionAuthoring.selectedPlane} mode={h.sectionAuthoring.ports.editor?.mode ?? "translate"} transform={h.sectionAuthoring.transform} orbitRef={h.mainOrbitControlsRef}
           restoreOrbitAllowed={() => !h.cameraLensInteractionLocked() && canUseStudioBg3dOrbit(h, false)} />
       ) : null}
       {!immersiveSceneActive ? (
@@ -277,7 +277,7 @@ export function bindStudioBg3dEditorSceneGraph(h: Record<string, any>) {
         <BgPlacementPreview asset={placementPreviewAsset} preview={placementSession} />
       ) : null}
       {!immersiveSceneActive && h.selectedSmartPlacementPreview ? <StudioBg3dSmartPlacementPreview preview={h.selectedSmartPlacementPreview} /> : null}
-      {staticModelBatches.map((batch: any) => (
+      {staticModelBatches.map((batch) => (
         <BgCustomModelInstanceBatch
           key={`${batch.modelId}:${batch.key}`}
           batchKey={batch.key}
@@ -308,6 +308,8 @@ export function bindStudioBg3dEditorSceneGraph(h: Record<string, any>) {
       primitiveObjectsRef.current.get(firstSelectedId) ? (
         <group ref={registerStudioBg3dCaptureExcludedObject}>
           {(() => {
+            const targetObject = primitiveObjectsRef.current.get(firstSelectedId);
+            if (!targetObject) return null;
             const gizmoAxes = R.resolveStudioBg3dGizmoAxes(snapSettings);
             const translationSnap =
               snapSettings.enabled && snapSettings.translateAxes !== "none" && snapSettings.translateStep > 0
@@ -319,7 +321,7 @@ export function bindStudioBg3dEditorSceneGraph(h: Record<string, any>) {
                 : null;
             return (
               <StudioBg3dAttachedTransformControls
-                object={primitiveObjectsRef.current.get(firstSelectedId)}
+                object={targetObject}
                 mode={transformMode}
                 space={transformSpace}
                 showX={gizmoAxes.showX}
@@ -407,8 +409,9 @@ export function bindStudioBg3dEditorSceneGraph(h: Record<string, any>) {
                   dragInitialFirstTransformRef.current = null;
                   dragInitialSelectedTransformsRef.current.clear();
                 }}
-                onObjectChange={(event: any) => {
-                  if (transformMode === "translate") h.inferenceDrag?.update(event?.target?.axis ?? null);
+                onObjectChange={(event) => {
+                  const target = event?.target as { readonly axis?: string | null } | undefined;
+                  if (transformMode === "translate") h.inferenceDrag?.update(target?.axis ?? null);
                   applyMultiSelectDelta(false);
                 }}
               />
@@ -518,8 +521,8 @@ export function bindStudioBg3dEditorSceneGraph(h: Record<string, any>) {
   if (!h.mainOrbitControlsRef) h.mainOrbitControlsRef = { current: null };
   const commonOrbitControls = (
     <OrbitControls
-      ref={(instance: any) => {
-        h.mainOrbitControlsRef.current = instance;
+      ref={(instance) => {
+        h.mainOrbitControlsRef!.current = instance;
       }}
       makeDefault
       enableDamping

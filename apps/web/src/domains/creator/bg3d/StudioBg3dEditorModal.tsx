@@ -34,6 +34,7 @@ import { StudioBg3dWebglRecoveryNotice } from "./StudioBg3dWebglRecoveryNotice";
 import { StudioUnifiedStageInspector } from "./StudioUnifiedStageInspector";
 import { applyStageTemplatePose, supportsStageTemplatePose } from "./studio-stage-template-pose";
 import { executeShelfEntryOnHost } from "./studio-stage-actor-spawner";
+import type { StudioBg3dEditorHostBag } from "./studio-bg3d-editor-host-bag";
 import type { StudioBg3dReadinessSnapshot } from "./studio-bg3d-readiness-state";
 import type { StudioBg3dResourceRecoveryPorts } from "./studio-bg3d-resource-recovery-host";
 import type { StudioBg3dOutputPreviewPorts } from "./studio-bg3d-output-preview";
@@ -692,7 +693,7 @@ export function StudioBg3dEditorModal({ h, children }: StudioBg3dEditorModalProp
               inspector={
                 h.preferLegacySidebar === true ? (
                   <StudioBg3dEditorSidebar
-                    h={h}
+                    h={h as unknown as StudioBg3dEditorHostBag}
                     experienceMode="pro"
                     onOpenPro={() => setExperienceMode("pro")}
                   />
@@ -715,7 +716,7 @@ export function StudioBg3dEditorModal({ h, children }: StudioBg3dEditorModalProp
             />
           )}
           </StageDialoguePairBoundary>
-          {viewportMount && createPortal(<StudioBg3dEditorViewport h={h} simplified={experienceMode === "simple"} />, viewportMount)}
+          {viewportMount && createPortal(<StudioBg3dEditorViewport h={h as unknown as StudioBg3dEditorHostBag} simplified={experienceMode === "simple"} />, viewportMount)}
         </StudioBg3dCaptureInteractionBoundary>
         </StudioStageFramingTraceBoundary>
         </StoryRenderCapture.Provider>

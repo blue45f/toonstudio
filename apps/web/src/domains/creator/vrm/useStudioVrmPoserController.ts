@@ -20,11 +20,24 @@ import { useStudioVrmPoserState } from "./useStudioVrmPoserState";
 import { useStudioVrmContextRecovery } from "./useStudioVrmContextRecovery";
 import { useStudioVrmPendingCanvasDrop } from "./useStudioVrmPendingCanvasDrop";
 
-import type { StudioVrmPoserHost } from "./StudioVrmPoserHost";
+import type { StudioVrmPoserHost, StudioVrmPoserImpl } from "./StudioVrmPoserHost";
 import type { StudioVrmPoserProps } from "./StudioVrmPoserTypes";
 
+function forwardImpl<K extends keyof StudioVrmPoserImpl>(
+  impl: Partial<StudioVrmPoserImpl>,
+  key: K,
+) {
+  return (...args: Parameters<StudioVrmPoserImpl[K]>): ReturnType<StudioVrmPoserImpl[K]> => {
+    const fn = impl[key] as
+      | ((...params: Parameters<StudioVrmPoserImpl[K]>) => ReturnType<StudioVrmPoserImpl[K]>)
+      | undefined;
+    if (!fn) throw new Error(`StudioVrmPoserImpl.${String(key)} accessed before initialization`);
+    return fn(...args);
+  };
+}
+
 export function useStudioVrmPoserController(props: StudioVrmPoserProps): StudioVrmPoserHost {
-  const h = useStudioVrmPoserState(props);
+  const state = useStudioVrmPoserState(props);
   const pngSessionRef = useRef<StudioVrmPngWorkerSession | null>(null);
   useLayoutEffect(() => {
     if (!props.open) return;
@@ -34,27 +47,29 @@ export function useStudioVrmPoserController(props: StudioVrmPoserProps): StudioV
       pngSessionRef.current = null;
       session.dispose();
     };
-  }, [props.open, h.activeModelId]);
-  h.pngSessionRef = pngSessionRef;
-  const impl: Record<string, (...args: any[]) => any> = {};
-  h.__impl = impl;
-  h.commitFullStateRestore = (...args: any[]) => impl.commitFullStateRestore(...args);
-  h.applyProportionRigState = (...args: any[]) => impl.applyProportionRigState(...args);
-  h.rememberCharacterSelection = (...args: any[]) => impl.rememberCharacterSelection(...args);
-  h.clearCurrentVrm = (...args: any[]) => impl.clearCurrentVrm(...args);
-  h.installVrm = (...args: any[]) => impl.installVrm(...args);
-  useStudioVrmPoserNotice(h);
-  useStudioVrmPoserRuntimeA(h);
-  useStudioVrmPoserIk(h);
-  useStudioVrmPoserRuntimeB(h);
-  useStudioVrmPoserBroadcast(h);
-  useStudioVrmPoserRuntimeC(h);
-  useStudioVrmPoserPoseLibrary(h);
-  useStudioVrmPoserShare(h);
-  useStudioVrmPoserRuntimeD(h);
-  useStudioVrmPoserInstall(h);
-  useStudioVrmPoserPoseEdit(h);
-  useStudioVrmPoserRuntimeE(h);
+  }, [props.open, state.activeModelId]);
+  const impl: Partial<StudioVrmPoserImpl> = {};
+  const initial = Object.assign(state, {
+    pngSessionRef,
+    __impl: impl,
+    commitFullStateRestore: forwardImpl(impl, "commitFullStateRestore"),
+    applyProportionRigState: forwardImpl(impl, "applyProportionRigState"),
+    rememberCharacterSelection: forwardImpl(impl, "rememberCharacterSelection"),
+    clearCurrentVrm: forwardImpl(impl, "clearCurrentVrm"),
+    installVrm: forwardImpl(impl, "installVrm"),
+  });
+  const notice = useStudioVrmPoserNotice(initial);
+  const runtimeA = useStudioVrmPoserRuntimeA(notice);
+  const ik = useStudioVrmPoserIk(runtimeA);
+  const runtimeB = useStudioVrmPoserRuntimeB(ik);
+  const broadcast = useStudioVrmPoserBroadcast(runtimeB);
+  const runtimeC = useStudioVrmPoserRuntimeC(broadcast);
+  const poseLibrary = useStudioVrmPoserPoseLibrary(runtimeC);
+  const share = useStudioVrmPoserShare(poseLibrary);
+  const runtimeD = useStudioVrmPoserRuntimeD(share);
+  const install = useStudioVrmPoserInstall(runtimeD);
+  const poseEdit = useStudioVrmPoserPoseEdit(install);
+  const h = useStudioVrmPoserRuntimeE(poseEdit);
   useStudioVrmPendingCanvasDrop({
     open: props.open,
     blocked: Boolean(h.broadcastPreviewActive || h.cutPaintSession),

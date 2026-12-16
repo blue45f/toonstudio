@@ -1,5 +1,5 @@
-/* Extracted from StudioBackground3D. Closures keep original identifiers via an `any` host bag. */
 "use no memo";
+import type { StudioBg3dEditorHostBag } from "./studio-bg3d-editor-host-bag";
 // React Compiler 옵트아웃: 가변 호스트 백(h) 을 렌더마다 재대입해 공유하는 추출 패턴이라,
 // 컴파일러가 h 참조 동일성만 보고 JSX/계산을 캐시하면 첫 렌더에서 UI 가 영구 동결된다
 // (탭 전환 등 커밋된 상태 변경이 화면에 반영되지 않음).
@@ -9,7 +9,7 @@ import { commitStudioBg3dMeasurementEditorDocument } from "./studio-bg3d-measure
 import type { StudioBg3dMeasurementDocument } from "./studio-bg3d-measurement";
 import type { BgCustomModelInstance, BgPrimitive, ResolveStudioBg3dSurfaceSnapInput, StudioBg3dMeasurementInferenceReference, StudioBg3dMeasurementInferenceSuccess, StudioBg3dMeasurementVec3, StudioBg3dWorldMeasurement, ThreeEvent } from "./studio-bg3d-editor-runtime-bindings";
 
-export function attachStudioBg3dEditorMeasureHost(h: Record<string, any>) {
+export function attachStudioBg3dEditorMeasureHost(h: StudioBg3dEditorHostBag) {
   const {
     readStudioBg3dObjectWorldBounds, readStudioBg3dWorldSurfaceHit, STUDIO_BG3D_MEASUREMENT_MAX_REFERENCES,
     classifyStudioBg3dMeasurementInference, formatStudioBg3dMeasurementLength, lockStudioBg3dMeasurementLength,
@@ -292,7 +292,7 @@ export function attachStudioBg3dEditorMeasureHost(h: Record<string, any>) {
 
     const plan = planStudioBg3dMultiSurfaceSnap(snapInputs);
     if (!plan.ok) {
-      const firstReason = plan.results?.find((result: any) => !result.ok && "reason" in result);
+      const firstReason = plan.results?.find((result) => !result.ok && "reason" in result);
       const reason = firstReason && !firstReason.ok ? firstReason.reason : plan.reason;
       setSurfaceSnapStatus({
         tone: "error",

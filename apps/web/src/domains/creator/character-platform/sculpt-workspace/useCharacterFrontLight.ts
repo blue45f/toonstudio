@@ -8,7 +8,7 @@ import type { StudioVrmPoserHost } from "../../vrm/StudioVrmPoserHost";
 export function useCharacterFrontLight(h: StudioVrmPoserHost) {
   const [locked, setLocked] = useState(false);
   const scene: Parameters<typeof applyFrontLightLockToScene>[0] = h.captureRef?.current?.scene;
-  const camera: { position?: Parameters<typeof applyFrontLightLockToScene>[1] } | undefined = h.captureRef?.current?.camera;
+  const camera: { position?: Parameters<typeof applyFrontLightLockToScene>[1] } | null | undefined = h.captureRef?.current?.camera;
   const invalidate: (() => void) | undefined = h.invalidateViewport;
   useLayoutEffect(() => {
     if (!locked || !scene || !camera?.position) return;

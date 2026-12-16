@@ -18,6 +18,12 @@
 //   collision(nextTail)                                        // 콜라이더 밀어내기 + 길이 재구속
 // 본 모듈은 여기에 "명시적 바람 항"과 "수렴 판정"을 더한다.
 
+import * as THREE from "three";
+
+import { STUDIO_VRM_MATH_SCRATCH_LANES } from "./studio-vrm-math-scratch-pool";
+
+const _springScratch = STUDIO_VRM_MATH_SCRATCH_LANES.springboneCore;
+
 /* ── 벡터/쿼터니언(월드 공간, 평범한 숫자만) ────────────────────────── */
 
 export interface SpringVec3 {
@@ -378,20 +384,20 @@ export function springValueNoise(seed: number, t: number): number {
   return a + (b - a) * s;
 }
 
-/** 스텝/체인/조인트 인덱스로만 결정되는 바람 벡터(가속도). */
-export function studioVrmSpringBoneWindAt(
-  wind: SpringWind,
-  stepIndex: number,
-  chainIndex: number,
-  jointIndex: number
-): SpringVec3 {
-  if (!(wind.strength > 0)) return { x: 0, y: 0, z: 0 };
+function writeWindAt(wind: SpringWind, stepIndex: number, chainIndex: number, jointIndex: number, out: THREE.Vector3): void {
+  if (!(wind.strength > 0)) { out.set(0, 0, 0); return; }
   const turbulence = Math.min(1, Math.max(0, wind.turbulence));
-  if (turbulence === 0) return springScale(wind.dir, wind.strength);
-  // 체인/조인트마다 위상을 어긋나게 해서 뭉텅이로 같이 흔들리지 않게 한다.
+  if (turbulence === 0) { out.set(wind.dir.x * wind.strength, wind.dir.y * wind.strength, wind.dir.z * wind.strength); return; }
   const t = wind.phase + stepIndex * wind.phaseStep + chainIndex * 0.61 + jointIndex * 0.37;
-  const gust = 1 + turbulence * (springValueNoise(wind.seed, t) * 2 - 1);
-  return springScale(wind.dir, wind.strength * gust);
+  const s = wind.strength * (1 + turbulence * (springValueNoise(wind.seed, t) * 2 - 1));
+  out.set(wind.dir.x * s, wind.dir.y * s, wind.dir.z * s);
+}
+
+/** 스텝/체인/조인트 인덱스로만 결정되는 바람 벡터(가속도). */
+export function studioVrmSpringBoneWindAt(wind: SpringWind, stepIndex: number, chainIndex: number, jointIndex: number): SpringVec3 {
+  const out = _springScratch.vec3[3]!;
+  writeWindAt(wind, stepIndex, chainIndex, jointIndex, out);
+  return { x: out.x, y: out.y, z: out.z };
 }
 
 /* ── 충돌 ───────────────────────────────────────────────────────────── */
@@ -403,77 +409,93 @@ export interface SpringColliderHit {
   normal: SpringVec3;
 }
 
-/** three-vrm VRMSpringBoneColliderShape*.calculateCollision 과 동일한 판정. */
-export function evaluateSpringCollider(
-  collider: SpringCollider,
-  tail: SpringVec3,
-  hitRadius: number
-): SpringColliderHit {
-  let offset: SpringVec3;
+function evaluateSpringColliderInto(collider: SpringCollider, tail: THREE.Vector3 | SpringVec3, hitRadius: number, outNormal: THREE.Vector3): number {
+  const offset = _springScratch.vec3[3]!;
   if (collider.kind === "sphere") {
-    offset = springSub(tail, collider.center);
+    offset.set(tail.x - collider.center.x, tail.y - collider.center.y, tail.z - collider.center.z);
   } else {
-    const ab = springSub(collider.tail, collider.head);
-    const ap = springSub(tail, collider.head);
-    const lengthSq = springDot(ab, ab);
-    const dot = springDot(ab, ap);
-    if (dot <= 0) {
-      offset = ap;
-    } else if (lengthSq <= dot) {
-      offset = springSub(ap, ab);
-    } else {
-      offset = springSub(ap, springScale(ab, dot / lengthSq));
+    const ab = _springScratch.vec3[5]!.set(collider.tail.x - collider.head.x, collider.tail.y - collider.head.y, collider.tail.z - collider.head.z);
+    offset.set(tail.x - collider.head.x, tail.y - collider.head.y, tail.z - collider.head.z);
+    const lengthSq = ab.lengthSq(), dot = ab.dot(offset);
+    if (dot > 0) {
+      if (lengthSq <= dot) offset.sub(ab);
+      else offset.addScaledVector(ab, -(dot / lengthSq));
     }
   }
-  const len = springLength(offset);
-  const distance = collider.inside
-    ? collider.radius - hitRadius - len
-    : len - hitRadius - collider.radius;
-  // 완전히 겹친 특이점: 임의의 안정적인 축으로 밀어낸다.
-  const dir = len > SPRING_ZERO_EPSILON ? springScale(offset, 1 / len) : { x: 0, y: 1, z: 0 };
-  return { distance, normal: collider.inside ? springScale(dir, -1) : dir };
+  const len = Math.hypot(offset.x, offset.y, offset.z);
+  const distance = collider.inside ? collider.radius - hitRadius - len : len - hitRadius - collider.radius;
+  if (len > SPRING_ZERO_EPSILON) outNormal.set(offset.x * (1 / len), offset.y * (1 / len), offset.z * (1 / len));
+  else outNormal.set(0, 1, 0);
+  if (collider.inside) outNormal.multiplyScalar(-1);
+  return distance;
+}
+
+/** three-vrm VRMSpringBoneColliderShape*.calculateCollision 과 동일한 판정. */
+export function evaluateSpringCollider(collider: SpringCollider, tail: SpringVec3, hitRadius: number): SpringColliderHit {
+  const outNormal = _springScratch.vec3[4]!;
+  return { distance: evaluateSpringColliderInto(collider, tail, hitRadius, outNormal), normal: { x: outNormal.x, y: outNormal.y, z: outNormal.z } };
+}
+
+function constrainSpringTailLengthInto(head: THREE.Vector3 | SpringVec3, length: number, tail: THREE.Vector3, fallbackDir: THREE.Vector3 | SpringVec3): void {
+  const dx = tail.x - head.x, dy = tail.y - head.y, dz = tail.z - head.z;
+  const len = Math.hypot(dx, dy, dz);
+  if (len > SPRING_ZERO_EPSILON) {
+    tail.set(head.x + (dx / len) * length, head.y + (dy / len) * length, head.z + (dz / len) * length);
+  } else {
+    tail.set(head.x + fallbackDir.x * length, head.y + fallbackDir.y * length, head.z + fallbackDir.z * length);
+  }
 }
 
 /** head 로부터 정확히 length 만큼 떨어지도록 tail 을 재투영한다. */
-export function constrainSpringTailLength(
-  head: SpringVec3,
-  length: number,
-  tail: SpringVec3,
-  fallbackDir: SpringVec3
-): SpringVec3 {
-  const dir = springNormalize(springSub(tail, head), fallbackDir);
-  return springAddScaled(head, dir, length);
+export function constrainSpringTailLength(head: SpringVec3, length: number, tail: SpringVec3, fallbackDir: SpringVec3): SpringVec3 {
+  const out = _springScratch.vec3[1]!.set(tail.x, tail.y, tail.z);
+  constrainSpringTailLengthInto(head, length, out, fallbackDir);
+  return { x: out.x, y: out.y, z: out.z };
+}
+
+function resolveSpringTailConstraintsInto(head: THREE.Vector3 | SpringVec3, length: number, tail: THREE.Vector3, colliders: readonly SpringCollider[], hitRadius: number, iterations: number, fallbackDir: THREE.Vector3 | SpringVec3): void {
+  constrainSpringTailLengthInto(head, length, tail, fallbackDir);
+  if (colliders.length === 0) return;
+  const passes = Math.max(1, Math.floor(iterations)), hitNormal = _springScratch.vec3[4]!;
+  for (let pass = 0; pass < passes; pass += 1) {
+    let penetrated = false;
+    for (const collider of colliders) {
+      const distance = evaluateSpringColliderInto(collider, tail, hitRadius, hitNormal);
+      if (distance < 0) {
+        tail.set(tail.x + hitNormal.x * -distance, tail.y + hitNormal.y * -distance, tail.z + hitNormal.z * -distance);
+        penetrated = true;
+      }
+    }
+    constrainSpringTailLengthInto(head, length, tail, fallbackDir);
+    if (!penetrated) break;
+  }
 }
 
 /**
  * 콜라이더 밀어내기와 길이 구속을 교대로 투영해 "길이는 정확히 보존하면서 콜라이더 밖"인 점을 찾는다.
  * 마지막 연산이 항상 길이 구속이므로 체인은 절대 늘어나지 않는다(관통이 남을 수 있고, 이는 문서화된 한계).
  */
-export function resolveSpringTailConstraints(
-  head: SpringVec3,
-  length: number,
-  tail: SpringVec3,
-  colliders: readonly SpringCollider[],
-  hitRadius: number,
-  iterations: number,
-  fallbackDir: SpringVec3
-): SpringVec3 {
-  let result = constrainSpringTailLength(head, length, tail, fallbackDir);
-  if (colliders.length === 0) return result;
-  const passes = Math.max(1, Math.floor(iterations));
-  for (let pass = 0; pass < passes; pass += 1) {
-    let penetrated = false;
-    for (const collider of colliders) {
-      const hit = evaluateSpringCollider(collider, result, hitRadius);
-      if (hit.distance < 0) {
-        result = springAddScaled(result, hit.normal, -hit.distance);
-        penetrated = true;
-      }
-    }
-    result = constrainSpringTailLength(head, length, result, fallbackDir);
-    if (!penetrated) break;
-  }
-  return result;
+export function resolveSpringTailConstraints(head: SpringVec3, length: number, tail: SpringVec3, colliders: readonly SpringCollider[], hitRadius: number, iterations: number, fallbackDir: SpringVec3): SpringVec3 {
+  const out = _springScratch.vec3[1]!.set(tail.x, tail.y, tail.z);
+  resolveSpringTailConstraintsInto(head, length, out, colliders, hitRadius, iterations, fallbackDir);
+  return { x: out.x, y: out.y, z: out.z };
+}
+
+function springQuatFromUnitVectorsInto(from: THREE.Vector3, to: THREE.Vector3, out: THREE.Quaternion): void {
+  const fLen = Math.hypot(from.x, from.y, from.z);
+  const fx = fLen > SPRING_ZERO_EPSILON ? from.x / fLen : 0, fy = fLen > SPRING_ZERO_EPSILON ? from.y / fLen : 1, fz = fLen > SPRING_ZERO_EPSILON ? from.z / fLen : 0;
+  const tLen = Math.hypot(to.x, to.y, to.z);
+  const tx = tLen > SPRING_ZERO_EPSILON ? to.x / tLen : 0, ty = tLen > SPRING_ZERO_EPSILON ? to.y / tLen : 1, tz = tLen > SPRING_ZERO_EPSILON ? to.z / tLen : 0;
+  let r = fx * tx + fy * ty + fz * tz + 1;
+  let x: number, y: number, z: number;
+  if (r < SPRING_ZERO_EPSILON) {
+    r = 0;
+    if (Math.abs(fx) > Math.abs(fz)) { x = -fy; y = fx; z = 0; }
+    else { x = 0; y = -fz; z = fy; }
+  } else { x = fy * tz - fz * ty; y = fz * tx - fx * tz; z = fx * ty - fy * tx; }
+  const len = Math.hypot(x, y, z, r);
+  if (len > SPRING_ZERO_EPSILON) out.set(x / len, y / len, z / len, r / len);
+  else out.set(0, 0, 0, 1);
 }
 
 /* ── 스텝 ───────────────────────────────────────────────────────────── */
@@ -482,57 +504,61 @@ export function resolveSpringTailConstraints(
  * 고정 스텝 1회 전진. dt 와 stepIndex 를 반드시 호출자가 준다(시계 접근 없음).
  * @returns 이 스텝에서 발생한 최대 tail 이동량(수렴 판정용).
  */
-export function stepStudioVrmSpringBones(
-  state: StudioVrmSpringBoneState,
-  dt: number,
-  stepIndex: number
-): number {
-  if (!Number.isFinite(dt) || dt <= 0) {
-    // three-vrm 도 delta <= 0 이면 즉시 반환한다. 스텝 인덱스도 전진시키지 않는다.
-    return 0;
-  }
+export function stepStudioVrmSpringBones(state: StudioVrmSpringBoneState, dt: number, stepIndex: number): number {
+  if (!Number.isFinite(dt) || dt <= 0) return 0;
   let maxDelta = 0;
+  const [head, next, restDirWorld, windOut, actualDir] = [_springScratch.vec3[0]!, _springScratch.vec3[1]!, _springScratch.vec3[2]!, _springScratch.vec3[3]!, _springScratch.vec3[3]!];
+  const [accum, deltaQuat] = [_springScratch.quat[0]!, _springScratch.quat[1]!];
+
   for (let chainIndex = 0; chainIndex < state.chains.length; chainIndex += 1) {
     const chain = state.chains[chainIndex]!;
-    let head = { ...chain.def.origin };
-    let accum = { ...chain.def.rootRotation };
+    head.set(chain.def.origin.x, chain.def.origin.y, chain.def.origin.z);
+    accum.set(chain.def.rootRotation.x, chain.def.rootRotation.y, chain.def.rootRotation.z, chain.def.rootRotation.w);
     for (let jointIndex = 0; jointIndex < chain.joints.length; jointIndex += 1) {
-      const def = chain.def.joints[jointIndex]!;
-      const jointState = chain.joints[jointIndex]!;
-      const settings = def.settings;
-
-      const restDirWorld = springNormalize(springQuatRotate(accum, def.restDir));
+      const def = chain.def.joints[jointIndex]!, jointState = chain.joints[jointIndex]!, settings = def.settings;
+      const [qx, qy, qz, qw] = [accum.x, accum.y, accum.z, accum.w];
+      const [vx, vy, vz] = [def.restDir.x, def.restDir.y, def.restDir.z];
+      const tx = 2 * (qy * vz - qz * vy), ty = 2 * (qz * vx - qx * vz), tz = 2 * (qx * vy - qy * vx);
+      restDirWorld.set(vx + qw * tx + qy * tz - qz * ty, vy + qw * ty + qz * tx - qx * tz, vz + qw * tz + qx * ty - qy * tx);
+      const restLen = Math.hypot(restDirWorld.x, restDirWorld.y, restDirWorld.z);
+      if (restLen > SPRING_ZERO_EPSILON) restDirWorld.set(restDirWorld.x / restLen, restDirWorld.y / restLen, restDirWorld.z / restLen);
+      else restDirWorld.set(0, -1, 0);
 
       // 관성(verlet) + rest 복원력 + 중력 + 바람.
-      let next = springAddScaled(
-        jointState.currentTail,
-        springSub(jointState.currentTail, jointState.prevTail),
-        1 - settings.drag
+      const { currentTail, prevTail } = jointState;
+      const inertia = 1 - settings.drag, stiffDt = settings.stiffness * dt, gravDt = settings.gravityPower * dt;
+      next.set(
+        currentTail.x + (currentTail.x - prevTail.x) * inertia + restDirWorld.x * stiffDt + settings.gravityDir.x * gravDt,
+        currentTail.y + (currentTail.y - prevTail.y) * inertia + restDirWorld.y * stiffDt + settings.gravityDir.y * gravDt,
+        currentTail.z + (currentTail.z - prevTail.z) * inertia + restDirWorld.z * stiffDt + settings.gravityDir.z * gravDt,
       );
-      next = springAddScaled(next, restDirWorld, settings.stiffness * dt);
-      next = springAddScaled(next, settings.gravityDir, settings.gravityPower * dt);
-      const wind = studioVrmSpringBoneWindAt(state.wind, stepIndex, chainIndex, jointIndex);
-      next = springAddScaled(next, wind, dt);
+      if (state.wind.strength > 0) {
+        writeWindAt(state.wind, stepIndex, chainIndex, jointIndex, windOut);
+        next.set(next.x + windOut.x * dt, next.y + windOut.y * dt, next.z + windOut.z * dt);
+      }
 
-      next = resolveSpringTailConstraints(
-        head,
-        def.length,
-        next,
-        state.colliders,
-        settings.hitRadius,
-        state.collisionIterations,
-        restDirWorld
-      );
-
-      const delta = springDistance(next, jointState.currentTail);
+      resolveSpringTailConstraintsInto(head, def.length, next, state.colliders, settings.hitRadius, state.collisionIterations, restDirWorld);
+      const delta = Math.hypot(next.x - currentTail.x, next.y - currentTail.y, next.z - currentTail.z);
       if (delta > maxDelta) maxDelta = delta;
 
-      jointState.prevTail = jointState.currentTail;
-      jointState.currentTail = next;
+      prevTail.x = currentTail.x; prevTail.y = currentTail.y; prevTail.z = currentTail.z;
+      currentTail.x = next.x; currentTail.y = next.y; currentTail.z = next.z;
 
-      const actualDir = springNormalize(springSub(next, head), restDirWorld);
-      accum = springQuatMultiply(springQuatFromUnitVectors(restDirWorld, actualDir), accum);
-      head = next;
+      actualDir.set(next.x - head.x, next.y - head.y, next.z - head.z);
+      const actualLen = Math.hypot(actualDir.x, actualDir.y, actualDir.z);
+      if (actualLen > SPRING_ZERO_EPSILON) actualDir.set(actualDir.x / actualLen, actualDir.y / actualLen, actualDir.z / actualLen);
+      else actualDir.copy(restDirWorld);
+
+      springQuatFromUnitVectorsInto(restDirWorld, actualDir, deltaQuat);
+      const [ax, ay, az, aw] = [deltaQuat.x, deltaQuat.y, deltaQuat.z, deltaQuat.w];
+      const [bx, by, bz, bw] = [accum.x, accum.y, accum.z, accum.w];
+      accum.set(
+        ax * bw + aw * bx + ay * bz - az * by,
+        ay * bw + aw * by + az * bx - ax * bz,
+        az * bw + aw * bz + ax * by - ay * bx,
+        aw * bw - ax * bx - ay * by - az * bz,
+      );
+      head.copy(next);
     }
   }
   state.stepIndex = stepIndex + 1;

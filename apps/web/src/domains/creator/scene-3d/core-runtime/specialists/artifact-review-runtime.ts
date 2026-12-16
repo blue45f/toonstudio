@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
+import { withStudioVrmGltfLoaderCodecs } from "../../../vrm/studio-vrm-gltf-codec-runtime";
 import { createArtifactPreviewResourceOwner } from "./artifact-preview-resource-owner";
 import {
   admitArtifactReviewPair,
@@ -21,7 +21,6 @@ import type {
   ArtifactReviewMode,
   ArtifactReviewSource,
 } from "./artifact-review-contract";
-import type { StudioBg3dKtx2RendererRuntime } from "../../../bg3d/studio-bg3d-ktx2-renderer-runtime";
 
 /** Sequential parse + one context, one light rig and one camera for a bounded inspection pair. */
 export async function createArtifactReviewRuntime(input: {
@@ -43,7 +42,7 @@ export async function createArtifactReviewRuntime(input: {
   const key = admitted.source?.sha256 ?? admitted.result.sha256;
   let renderer: THREE.WebGLRenderer | undefined;
   let controls: OrbitControls | undefined;
-  let textureRuntime: StudioBg3dKtx2RendererRuntime | undefined;
+  let usedKtx2 = false;
   let resizeObserver: ResizeObserver | undefined;
   let intersection: IntersectionObserver | undefined;
   let wire: THREE.MeshBasicMaterial | undefined;
@@ -97,7 +96,6 @@ export async function createArtifactReviewRuntime(input: {
     attempt(() => controls?.dispose());
     attempt(() => createArtifactPreviewResourceOwner(roots).dispose());
     attempt(() => wire?.dispose());
-    attempt(() => textureRuntime?.dispose());
     scene.clear();
     attempt(() => renderer?.dispose());
     attempt(() => renderer?.forceContextLoss());
@@ -254,25 +252,16 @@ export async function createArtifactReviewRuntime(input: {
     manager.onError = () => {
       textureFailed = true;
     };
-    const loader = new GLTFLoader(manager).setMeshoptDecoder(MeshoptDecoder);
-    await MeshoptDecoder.ready;
-    artifactReviewAborted(input.signal);
-    if (admitted.result.usesKtx2 || admitted.source?.usesKtx2) {
-      const { createStudioBg3dKtx2RendererRuntime } = await import(
-        "../../../bg3d/studio-bg3d-ktx2-renderer-runtime"
-      );
-      textureRuntime = await createStudioBg3dKtx2RendererRuntime({
-        renderer,
-        signal: input.signal,
-      });
-      artifactReviewAborted(input.signal);
-      loader.setKTX2Loader(textureRuntime.loader);
-    }
-    const parse = async (bytes: Uint8Array<ArrayBuffer>) => {
+    const loader = new GLTFLoader(manager);
+    const requiresKtx2 = Boolean(admitted.result.usesKtx2 || admitted.source?.usesKtx2);
+    const parse = async (
+      bytes: Uint8Array<ArrayBuffer>,
+      hasKtx2DecodeFailure: () => boolean,
+    ) => {
       const parsed = await loader.parseAsync(bytes.buffer, "");
       roots.push(...(parsed.scenes.length ? parsed.scenes : [parsed.scene]));
       artifactReviewAborted(input.signal);
-      if (textureFailed || textureRuntime?.hasDecodeFailure())
+      if (textureFailed || hasKtx2DecodeFailure())
         throw new SpecialistError(
           "runtime",
           "A preview texture failed to decode.",
@@ -281,12 +270,44 @@ export async function createArtifactReviewRuntime(input: {
     };
     // No parallel decoding: one model settles before the second allocates its buffers.
     let sourceMeasurement: ReturnType<typeof measure> | undefined;
-    if (admitted.source) {
-      const root = await parse(admitted.source.bytes);
-      sourceGroup.add(root);
-      sourceMeasurement = measure(root);
+    let resultRoot!: THREE.Object3D;
+    try {
+      await withStudioVrmGltfLoaderCodecs(
+        loader,
+        {
+          renderer: requiresKtx2 ? renderer : null,
+          signal: input.signal,
+          enableMeshopt: true,
+          enableKtx2: requiresKtx2,
+        },
+        async (codecSession) => {
+          if (requiresKtx2 && !codecSession.ktx2Enabled) {
+            throw new SpecialistError(
+              "runtime",
+              "A preview texture runtime failed to initialize.",
+            );
+          }
+          usedKtx2 = codecSession.ktx2Enabled;
+          if (admitted.source) {
+            const root = await parse(
+              admitted.source.bytes,
+              codecSession.hasKtx2DecodeFailure,
+            );
+            sourceGroup.add(root);
+            sourceMeasurement = measure(root);
+          }
+          resultRoot = await parse(
+            admitted.result.bytes,
+            codecSession.hasKtx2DecodeFailure,
+          );
+        },
+      );
+    } catch (error) {
+      if (error instanceof Error && error.name === "AbortError") {
+        artifactReviewAborted(input.signal);
+      }
+      throw error;
     }
-    const resultRoot = await parse(admitted.result.bytes);
     resultGroup.add(resultRoot);
     const resultMeasurement = measure(resultRoot);
     const baseBounds = sourceMeasurement?.bounds ?? resultMeasurement.bounds;
@@ -364,7 +385,7 @@ export async function createArtifactReviewRuntime(input: {
     });
     intersection.observe(input.host);
     document.addEventListener("visibilitychange", onVisibility);
-    renderer.domElement.dataset.textureRuntime = textureRuntime
+    renderer.domElement.dataset.textureRuntime = usedKtx2
       ? "ktx2-basis"
       : "standard";
     renderer.domElement.dataset.reviewComparison = String(

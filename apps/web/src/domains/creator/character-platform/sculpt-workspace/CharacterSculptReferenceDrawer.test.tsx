@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { poserTestHost } from "../../vrm/studio-vrm-poser-host.test-fixture";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -104,7 +105,7 @@ function makeBinding(overrides: Partial<CharacterShaperBinding> = {}): Character
 }
 
 function makeHost(overrides: Record<string, unknown> = {}): StudioVrmPoserHost {
-  return {
+  return poserTestHost({
     status: "ready",
     vrm: { scene: {} },
     activePanelTab: "pose",
@@ -134,7 +135,7 @@ function makeHost(overrides: Record<string, unknown> = {}): StudioVrmPoserHost {
     handleCapturePose: vi.fn(),
     videoRef: { current: null },
     ...overrides,
-  } as StudioVrmPoserHost;
+  });
 }
 
 function renderDrawer(

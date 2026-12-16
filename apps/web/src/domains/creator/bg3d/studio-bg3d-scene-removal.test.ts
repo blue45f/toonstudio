@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { createStudioBg3dThreePoseController } from "./studio-background-3d-rig";
 import { createStudioBg3dHistorySnapshot } from "./studio-bg3d-editor-derivations";
 import { attachStudioBg3dEditorSceneOpsHost } from "./studio-bg3d-editor-scene-ops-host";
+import type { StudioBg3dEditorHostBag } from "./studio-bg3d-editor-host-bag";
 import { resetStudioBg3dCommandHistory, stepStudioBg3dCommandHistory, type StudioBg3dHistoryCommandRefs } from "./studio-bg3d-history-command-adapter";
 import { studioBg3dModelCacheKey, studioBg3dModelRuntimeVariant } from "./studio-bg3d-model-material-variant";
 import { DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT, parseStudioBg3dSceneDocument } from "./studio-bg3d-scene-document";
@@ -164,7 +165,7 @@ describe("손 소품 삭제와 팔 복원", () => {
         createStudioBg3dHistorySnapshot, replaceCanonicalDocumentState: replace, setCanUndo: vi.fn(), setCanRedo: vi.fn(), setError: vi.fn(),
       };
       resetStudioBg3dCommandHistory(history, createStudioBg3dHistorySnapshot(snapshot));
-      attachStudioBg3dEditorSceneOpsHost(h);
+      attachStudioBg3dEditorSceneOpsHost(h as unknown as StudioBg3dEditorHostBag);
       expect(h.removeSceneEntities?.(new Set(removed))).toBe(true);
       expect(replace).toHaveBeenCalledOnce();
       const result = replace.mock.calls[0][0];

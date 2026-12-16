@@ -45,7 +45,6 @@ export interface StudioBg3dGlbTexturePaintMountHost extends StudioBg3dSurfacePai
   readonly glbTexturePaint?: StudioBg3dGlbTexturePaintHostBag;
   readonly materialEditor?: StudioBg3dMaterialEditor;
   readonly modelFacingEditor?: StudioBg3dModelFacingEditor;
-  readonly hideOnTab?: (tab: string) => boolean;
   /** 파일 가져오기 경로(검증·저장·장면 배치·선택). 없으면 머리 모델 불러오기는 안내만 한다. */
   readonly importMarketplaceModelFiles?: (
     files: readonly File[],

@@ -44,10 +44,10 @@ import {
 } from "./vrm-library";
 
 import type { StudioVrmIkConstraint } from "./studio-vrm-scene-document";
-import type { StudioVrmPoserHost } from "./StudioVrmPoserHost";
+import type { StudioVrmPoserAfterShare } from "./StudioVrmPoserHost";
 import type { PendingPoseData } from "./useStudioVrmPoserRuntimeC";
 
-export function useStudioVrmPoserRuntimeD(h: StudioVrmPoserHost): void {
+export function useStudioVrmPoserRuntimeD(h: StudioVrmPoserAfterShare) {
   const {
     open,
     status,
@@ -725,7 +725,7 @@ export function useStudioVrmPoserRuntimeD(h: StudioVrmPoserHost): void {
   ]);
 
 
-  Object.assign(h, {
+  return Object.assign(h, {
     disposeVrmOnUnmount,
     clearCurrentVrmOnClose,
     handleDeleteEntry,

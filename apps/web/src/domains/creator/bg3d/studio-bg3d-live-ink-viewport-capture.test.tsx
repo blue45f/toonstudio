@@ -50,6 +50,7 @@ import { StudioBg3dLtRenderWorkerError } from "./studio-bg3d-lt-render-worker-cl
 import { DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT } from "./studio-bg3d-scene-document";
 import { tryAdaptStudioBg3dRuntimeToDocument } from "./studio-bg3d-scene-runtime";
 import { StudioBg3dEditorModal, type StudioBg3dEditorModalHost } from "./StudioBg3dEditorModal";
+import type { StudioBg3dEditorHostBag } from "./studio-bg3d-editor-host-bag";
 import type { StudioBg3dSceneOutlinerController } from "./studio-bg3d-scene-outliner-controller";
 
 vi.mock("./studio-bg3d-editor-runtime-bindings", () => ({}));
@@ -520,7 +521,7 @@ describe("AC-004 Live Ink multipass capture, 2D cut persistence & 3D re-shoot re
       onClose: vi.fn(),
       onInsert,
     } satisfies StudioBg3dEditorModalHost;
-    attachStudioBg3dEditorInsertHost(host);
+    attachStudioBg3dEditorInsertHost(host as unknown as StudioBg3dEditorHostBag);
     render(<StudioBg3dEditorModal h={host} />, { wrapper: RouterWrapper });
     await openLiveInk();
     const keepPreview = await screen.findByTestId("studio-bg3d-save-reshoot");

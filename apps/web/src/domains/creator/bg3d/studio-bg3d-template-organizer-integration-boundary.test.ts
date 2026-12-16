@@ -134,7 +134,7 @@ describe("Studio BG3D template organizer integration boundary", () => {
     expect(sidebarSource).toContain("status={templateLibraryStatus}");
     expect(sidebarSource).toContain("notice={templateLibraryNotice}");
     // 2026-10-25(b5302793): @ts-nocheck·any 정리로 사이드바 콜백 매개변수에 타입 주석이 붙었다.
-    expect(sidebarSource).toContain("onApply={(entry: any) => void applyUserTemplate(entry)}");
+    expect(sidebarSource).toContain("onApply={(entry) => void applyUserTemplate(entry)}");
     expect(sidebarSource).toContain("onDelete={(id: string) => void handleDeleteTemplate(id)}");
     expect(sidebarSource).toContain("setTemplateLibraryLoadRevision((revision: number) => revision + 1)");
     expect(sidebarExtrasSource).not.toContain("내 템플릿");

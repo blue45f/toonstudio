@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { poserTestHost } from "../../vrm/studio-vrm-poser-host.test-fixture";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { StrictMode, useState } from "react";
 import { MemoryRouter, useLocation } from "react-router-dom";
@@ -104,7 +105,7 @@ function makeBinding(overrides: Partial<CharacterShaperBinding> = {}): Character
 
 function makeHost(overrides: Record<string, unknown> = {}): StudioVrmPoserHost {
   const operation = { current: null as string | null };
-  return {
+  return poserTestHost({
     captureOperationRef: operation,
     acquireVrmCaptureOperation: vi.fn((kind: string) => {
       if (operation.current !== null) return false;
@@ -129,7 +130,7 @@ function makeHost(overrides: Record<string, unknown> = {}): StudioVrmPoserHost {
     texturePaintDisabledReason: "",
     captureRef: { current: { gl: { domElement: document.createElement("canvas") }, scene: {}, camera: {} } },
     ...overrides,
-  } as StudioVrmPoserHost;
+  });
 }
 
 function renderDock(
@@ -479,6 +480,7 @@ describe("CharacterShaperOutputDock", () => {
 
   it("머그 파지가 끝나기 전에 누른 PNG 저장은 보정된 프레임만 내려받는다", async () => {
     const { h } = renderDock();
+    if (!h.vrm) throw new Error("VRM 대역 누락");
     const grip = createStudioVrmGripSettlement(h.vrm, vi.fn());
     fireEvent.click(screen.getByRole("button", { name: "PNG 저장" }));
     expect(h.captureOperationRef.current).toBe("export");

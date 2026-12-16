@@ -21,6 +21,7 @@ import { createStudioBg3dCacheTestEntry, createStudioBg3dCacheTestRecord } from 
 import { studioBg3dModelCacheKey } from "./studio-bg3d-model-material-variant";
 import { DEFAULT_STUDIO_BG3D_ANIMATION_PLAYBACK, DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT } from "./studio-bg3d-scene-document";
 import { buildStagePoseJointOverrides, STUDIO_STAGE_ACTING_POSE_PRESETS } from "./studio-stage-pose-presets";
+import type { StudioBg3dEditorHostBag } from "./studio-bg3d-editor-host-bag";
 import { useStudioBg3dCanonicalDocumentState } from "./useStudioBg3dCanonicalDocumentState";
 
 vi.mock("./studio-bg3d-editor-runtime-bindings", async () => {
@@ -186,7 +187,7 @@ it("정본 호스트는 포즈와 높이를 한 번에 실행 취소·다시 실
       modelRootCacheRef: { current: f.cache }, primitiveObjectsRef: { current: new Map() }, setRefTick: vi.fn(),
       commitImmediateHistoryTransition: commit,
     };
-    attachStudioBg3dEditorTransformHost(host);
+    attachStudioBg3dEditorTransformHost(host as unknown as StudioBg3dEditorHostBag);
     return { canonical, host };
   });
   act(() => { result.current.canonical.replaceCanonicalDocumentState({ customModels: [f.actor, second] }); });

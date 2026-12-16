@@ -67,6 +67,13 @@ export function subscribeStudioBg3dCc0PbrTextureReady(listener: () => void): () 
 
 let sharedThreeTextureLoader: THREE.TextureLoader | null = null;
 
+export function getSharedThreeTextureLoader(): THREE.TextureLoader {
+  if (!sharedThreeTextureLoader) {
+    sharedThreeTextureLoader = new THREE.TextureLoader();
+  }
+  return sharedThreeTextureLoader;
+}
+
 function defaultTextureFactory(
   url: string,
   onLoad?: (texture: THREE.Texture) => void,
@@ -77,11 +84,8 @@ function defaultTextureFactory(
     fallback.name = url;
     return fallback;
   }
-  if (!sharedThreeTextureLoader) {
-    sharedThreeTextureLoader = new THREE.TextureLoader();
-  }
   try {
-    return sharedThreeTextureLoader.load(url, onLoad, undefined, onError);
+    return getSharedThreeTextureLoader().load(url, onLoad, undefined, onError);
   } catch (err) {
     onError?.(err);
     const fallback = new THREE.Texture();

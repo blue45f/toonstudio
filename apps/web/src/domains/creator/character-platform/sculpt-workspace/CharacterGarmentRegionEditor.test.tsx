@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { poserTestHost } from "../../vrm/studio-vrm-poser-host.test-fixture";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import * as THREE from "three";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -19,7 +20,7 @@ import type { VRM } from "@pixiv/three-vrm";
 afterEach(() => { cleanup(); armGarmentRegionPick(false); });
 
 function host(wardrobe: WardrobeState, extra: Partial<StudioVrmPoserHost> = {}): StudioVrmPoserHost {
-  return {
+  return poserTestHost({
     vrm: { scene: new THREE.Group() },
     wardrobeState: wardrobe,
     costumeState: { hidden: [], recolor: {} },
@@ -27,7 +28,7 @@ function host(wardrobe: WardrobeState, extra: Partial<StudioVrmPoserHost> = {}):
     updateWardrobeEquip: vi.fn(),
     updateCostume: vi.fn(),
     ...extra,
-  };
+  });
 }
 
 function shirt(): WardrobeState {
@@ -61,9 +62,9 @@ describe("G09 부위별 색 · 무늬 편집기", () => {
       regions: { body: { color: "#7a1f2b" }, sleeve: { color: "#7a1f2b" }, collar: { color: "#7a1f2b" } },
     });
     fireEvent.change(screen.getByRole("combobox", { name: "무늬" }), { target: { value: "tartan" } });
-    const call = vi.mocked(h.updateWardrobeEquip).mock.lastCall as [string, { regions: { body: { pattern: { kind: string; colors: string[] } } } }];
-    expect(call[1].regions.body.pattern.kind).toBe("tartan");
-    expect(call[1].regions.body.pattern.colors).toHaveLength(2);
+    const call = vi.mocked(h.updateWardrobeEquip).mock.lastCall;
+    expect(call?.[1].regions?.body?.pattern?.kind).toBe("tartan");
+    expect(call?.[1].regions?.body?.pattern?.colors).toHaveLength(2);
   });
 
   it("뷰포트에서 고르기: 켜면 고르기 상태가 되고, 판정이 오면 그 부위를 고른다", () => {

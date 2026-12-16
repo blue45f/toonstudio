@@ -84,7 +84,7 @@ import {
 } from "./use-studio-vrm-webcam-session";
 
 import type { TrackingCalibration } from "./studio-vrm-tracking-calibration";
-import type { StudioVrmPoserHost } from "./StudioVrmPoserHost";
+import type { StudioVrmPoserAfterBroadcast } from "./StudioVrmPoserHost";
 import type { VrmLibraryEntry } from "./vrm-library";
 
 export interface PendingPoseData {
@@ -118,7 +118,7 @@ export interface PendingPoseData {
     mannequin?: boolean;
   }
 
-export function useStudioVrmPoserRuntimeC(h: StudioVrmPoserHost): void {
+export function useStudioVrmPoserRuntimeC(h: StudioVrmPoserAfterBroadcast) {
   const {
     open,
     initialDataUrl,
@@ -696,8 +696,8 @@ export function useStudioVrmPoserRuntimeC(h: StudioVrmPoserHost): void {
     setCanUndo(history.index > 0);
     setCanRedo(history.index < history.entries.length - 1);
     setCustomBones(after.bones);
-    h.setFingerEdits(after.fingerOverrides);
-    setExpressionWeights(after.expressionWeights);
+    h.setFingerEdits(after.fingerOverrides ?? {});
+    setExpressionWeights(after.expressionWeights ?? {});
     setWebcamActive(false);
   };
 
@@ -748,7 +748,7 @@ export function useStudioVrmPoserRuntimeC(h: StudioVrmPoserHost): void {
     || vrmCreativePersistenceStatus === "read-error";
 
 
-  Object.assign(h, {
+  return Object.assign(h, {
     avatarForgeReferenceInteractionBlocked,
     resolveAvatarForgeReferenceSelection,
     handleAvatarForgeReferencePreview,

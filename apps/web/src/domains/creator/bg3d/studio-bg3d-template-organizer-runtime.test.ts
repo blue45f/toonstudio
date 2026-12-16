@@ -1,19 +1,29 @@
 import { describe, expect, it, vi } from "vitest";
 
+import type { StudioBg3dTemplateOrganizerHost } from "./studio-bg3d-editor-host-bag";
+import type { StudioBg3dModalSession } from "./studio-bg3d-modal-operation-coordinator";
+import type { StudioBg3dTemplateInstance } from "./studio-bg3d-template-instance";
 import {
   runStudioBg3dTemplateOrganizerCommand,
   type StudioBg3dTemplateOrganizerCommandRequest,
 } from "./studio-bg3d-template-organizer-runtime";
 
-function instance(id: string, nodeId = `${id}-node`) {
+function instance(id: string, nodeId = `${id}-node`): StudioBg3dTemplateInstance {
   return {
     id,
-    nodes: [{ id: nodeId }],
+    sourceKind: "catalog",
+    sourceKey: `tpl-${id}`,
+    insertionOffset: 0,
+    baselineOffset: [0, 0, 0],
+    nodes: [{ id: nodeId, ordinal: 0, parentId: null, locked: false }],
+    rootNodeIds: [nodeId],
+    firstSceneIndex: 0,
+    hasDuplicateOrdinals: false,
   };
 }
 
 function request(
-  session: object,
+  session: StudioBg3dModalSession,
   overrides: Partial<StudioBg3dTemplateOrganizerCommandRequest> = {},
 ): StudioBg3dTemplateOrganizerCommandRequest {
   return {
@@ -28,62 +38,62 @@ function request(
 
 describe("Studio BG3D template organizer lazy command fence", () => {
   it("does not let a command from a closed session write into the reopened editor", () => {
-    const capturedSession = {};
-    const currentSession = {};
+    const capturedSession: StudioBg3dModalSession = { epoch: 1 };
+    const currentSession: StudioBg3dModalSession = { epoch: 2 };
     const setError = vi.fn();
     const planRemoval = vi.fn();
 
     runStudioBg3dTemplateOrganizerCommand({
       templateInstances: [instance("confirmed")],
       modalAssetSessionRef: { current: currentSession },
-      isModalAssetSessionCurrent: (candidate: object) => candidate === currentSession,
+      isModalAssetSessionCurrent: (candidate: StudioBg3dModalSession) => candidate === currentSession,
       ltInsertSceneEpochRef: { current: 7 },
       setError,
       planStudioBg3dSceneEntityRemoval: planRemoval,
-    }, request(capturedSession));
+    } as unknown as StudioBg3dTemplateOrganizerHost, request(capturedSession));
 
     expect(planRemoval).not.toHaveBeenCalled();
     expect(setError).not.toHaveBeenCalled();
   });
 
   it("fails closed when scene generation changes before the lazy module resolves", () => {
-    const session = {};
+    const session: StudioBg3dModalSession = { epoch: 1 };
     const setError = vi.fn();
     const planRemoval = vi.fn();
 
     runStudioBg3dTemplateOrganizerCommand({
       templateInstances: [instance("confirmed")],
       modalAssetSessionRef: { current: session },
-      isModalAssetSessionCurrent: (candidate: object) => candidate === session,
+      isModalAssetSessionCurrent: (candidate: StudioBg3dModalSession) => candidate === session,
       ltInsertSceneEpochRef: { current: 8 },
       setError,
       planStudioBg3dSceneEntityRemoval: planRemoval,
-    }, request(session));
+    } as unknown as StudioBg3dTemplateOrganizerHost, request(session));
 
     expect(planRemoval).not.toHaveBeenCalled();
     expect(setError).toHaveBeenCalledWith(expect.stringContaining("변경되어"));
   });
 
   it("never expands a confirmed delete-all target to a newly added template", () => {
-    const session = {};
+    const session: StudioBg3dModalSession = { epoch: 1 };
     const setError = vi.fn();
     const planRemoval = vi.fn();
 
     runStudioBg3dTemplateOrganizerCommand({
       templateInstances: [instance("confirmed"), instance("added-after-confirmation")],
       modalAssetSessionRef: { current: session },
-      isModalAssetSessionCurrent: (candidate: object) => candidate === session,
+      isModalAssetSessionCurrent: (candidate: StudioBg3dModalSession) => candidate === session,
       ltInsertSceneEpochRef: { current: 7 },
       setError,
       planStudioBg3dSceneEntityRemoval: planRemoval,
-    }, request(session));
+    } as unknown as StudioBg3dTemplateOrganizerHost, request(session));
 
     expect(planRemoval).not.toHaveBeenCalled();
     expect(setError).toHaveBeenCalledWith(expect.stringContaining("변경되어"));
   });
 
   it("deletes exactly the click-time targets when the session, scene, and membership still match", () => {
-    const session = {};
+    const session: StudioBg3dModalSession = { epoch: 1 };
     const live = {
       primitives: [{ id: "confirmed-node" }, { id: "ordinary-node" }],
       customModels: [],
@@ -105,7 +115,7 @@ describe("Studio BG3D template organizer lazy command fence", () => {
     runStudioBg3dTemplateOrganizerCommand({
       templateInstances: [instance("confirmed", "confirmed-node")],
       modalAssetSessionRef: { current: session },
-      isModalAssetSessionCurrent: (candidate: object) => candidate === session,
+      isModalAssetSessionCurrent: (candidate: StudioBg3dModalSession) => candidate === session,
       ltInsertSceneEpochRef: { current: 7 },
       templateOrganizationBlockedReason: null,
       physicsRuntimeSourceRef: { current: live },
@@ -116,7 +126,7 @@ describe("Studio BG3D template organizer lazy command fence", () => {
       setSelectedIds,
       setIsTransforming: vi.fn(),
       setError: vi.fn(),
-    }, request(session));
+    } as unknown as StudioBg3dTemplateOrganizerHost, request(session));
 
     expect(planRemoval).toHaveBeenCalledTimes(1);
     expect(plannedEntityIds).toEqual(["confirmed-node"]);

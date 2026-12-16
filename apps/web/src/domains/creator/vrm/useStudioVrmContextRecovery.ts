@@ -1,8 +1,8 @@
 import { useCallback, useMemo, useState } from "react";
 
-import type { StudioVrmPoserHost } from "./StudioVrmPoserHost";
+import type { StudioVrmPoserAfterRuntimeE } from "./StudioVrmPoserHost";
 
-export function useStudioVrmContextRecovery(h: StudioVrmPoserHost): StudioVrmPoserHost {
+export function useStudioVrmContextRecovery(h: StudioVrmPoserAfterRuntimeE) {
   const [contextLost, setContextLostState] = useState(false);
   const [lowQualityMode, setLowQualityMode] = useState(false);
   const [canvasRecoveryGeneration, setCanvasRecoveryGeneration] = useState(0);

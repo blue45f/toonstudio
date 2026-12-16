@@ -257,10 +257,10 @@ function CharacterPlatformWorkbenchView({ h, binding, workbench }: {
     transparent: Boolean(h.transparentBackground),
     profile: binding.profile,
     compatibility: workbench.compatibility,
-    hasSurfacePaint: Boolean(h.texturePaintCanUndo || h.texturePaintHasContent || h.texturePaintDirty),
+    hasSurfacePaint: Boolean(h.texturePaintSnapshot?.history.undoCount || h.texturePaintSnapshot?.targets.length),
     canonical: workbench.canonicalManifest !== null,
     createHairLayer,
-  }), [binding.profile, createHairLayer, exportSize.height, exportSize.width, psdSizeBlocked, h.texturePaintCanUndo, h.texturePaintDirty, h.texturePaintHasContent, h.transparentBackground, workbench.canonicalManifest, workbench.compatibility]);
+  }), [binding.profile, createHairLayer, exportSize.height, exportSize.width, psdSizeBlocked, h.texturePaintSnapshot, h.transparentBackground, workbench.canonicalManifest, workbench.compatibility]);
 
   const close = () => {
     runtimeTestAbortRef.current?.abort();

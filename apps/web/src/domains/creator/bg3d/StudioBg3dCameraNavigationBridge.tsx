@@ -1,10 +1,16 @@
-import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
-import { Camera, Vector3 } from "three";
+import { Camera, Quaternion, Vector3 } from "three";
+
 import { collectStudioBg3dMinimapSnapshot } from "./studio-bg3d-minimap-geometry";
 import { withoutStudioBg3dOrbitMomentum } from "./studio-bg3d-camera-application";
 import { bindStudioStageCameraGesture } from "./studio-stage-camera-gesture";
 import type { StudioBg3dCameraNavigation } from "./useStudioBg3dCameraNavigation";
+
+const _bridgeLockPos = new Vector3();
+const _bridgeLockQuat = new Quaternion();
+const _bridgeLockTarget = new Vector3();
+const _momentumNoOp = () => true;
 
 interface OrbitNavigationSignals {
   readonly object: Camera;
@@ -39,15 +45,21 @@ export function StudioBg3dCameraNavigationBridge({ navigation, frameLocked = fal
     if (!simplified || frameLocked || !isOrbitNavigationSignals(controls) || controls.object !== camera) return;
     return bindStudioStageCameraGesture(controls);
   }, [camera, controls, frameLocked, simplified]);
+  const stopMomentum = useCallback(() => {
+    if (isOrbitNavigationSignals(controls)) withoutStudioBg3dOrbitMomentum(controls, _momentumNoOp);
+    return readViewFor(camera);
+  }, [camera, controls, readViewFor]);
   useLayoutEffect(() => {
     if (!frameLocked || blocked() || !isOrbitNavigationSignals(controls) || controls.object !== camera) return;
     // 마지막 터치의 관성을 비우되 그 과정에서 밀려난 위치·시선은 고정 직전의 구도로 되돌린다.
     controller.endGesture();
-    const position = camera.position.clone(), rotation = camera.quaternion.clone(), target = controls.target.clone();
+    _bridgeLockPos.copy(camera.position);
+    _bridgeLockQuat.copy(camera.quaternion);
+    _bridgeLockTarget.copy(controls.target);
     withoutStudioBg3dOrbitMomentum(controls, () => {
-      controls.target.copy(target);
-      camera.position.copy(position);
-      camera.quaternion.copy(rotation);
+      controls.target.copy(_bridgeLockTarget);
+      camera.position.copy(_bridgeLockPos);
+      camera.quaternion.copy(_bridgeLockQuat);
       camera.updateMatrixWorld();
       return true;
     });
@@ -73,10 +85,7 @@ export function StudioBg3dCameraNavigationBridge({ navigation, frameLocked = fal
       return;
     }
     waitingSince.current = null;
-    if (controller.observe(owner, view, now, () => {
-      if (isOrbitNavigationSignals(controls)) withoutStudioBg3dOrbitMomentum(controls, () => true);
-      return readViewFor(camera);
-    })) invalidate();
+    if (controller.observe(owner, view, now, stopMomentum)) invalidate();
     if (controller.getSnapshot().mapOpen && (controller.getSnapshot().map === null || now - mapTime.current > 500) && !controller.getSnapshot().restoring) {
       mapTime.current = now; controller.setMap(collectStudioBg3dMinimapSnapshot(scene));
     }

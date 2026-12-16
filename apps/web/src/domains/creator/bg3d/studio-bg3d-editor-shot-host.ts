@@ -1,5 +1,5 @@
-/* Extracted from StudioBackground3D. Closures keep original identifiers via an `any` host bag. */
 "use no memo";
+import type { StudioBg3dEditorHostBag } from "./studio-bg3d-editor-host-bag";
 import { createStudioBg3dPerspectiveLockCommands } from "./studio-bg3d-perspective-lock-commands";
 import { constrainStudioBg3dPerspectiveCameraForEdit } from "../contracts/studio-bg3d-camera-perspective-lock";
 // React Compiler 옵트아웃: 가변 호스트 백(h) 을 렌더마다 재대입해 공유하는 추출 패턴이라,
@@ -16,7 +16,7 @@ import type {
   StudioBg3dSceneDocument,
 } from "./studio-bg3d-editor-runtime-bindings";
 
-export function attachStudioBg3dEditorShotHost(h: Record<string, any>) {
+export function attachStudioBg3dEditorShotHost(h: StudioBg3dEditorHostBag) {
   const {
     applyOrDeferStudioBg3dHistoryCamera, resolveStudioBg3dCameraGestureCommitView, canonicalSceneDocument,
     createStudioBg3dHistorySnapshot, createStudioBg3dShotId, collectStudioBg3dEffectivelyVisibleEntityIds,

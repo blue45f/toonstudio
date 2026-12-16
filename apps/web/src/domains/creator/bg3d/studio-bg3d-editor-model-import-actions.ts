@@ -171,7 +171,7 @@ export interface StudioBg3dModelImportActionsContext {
 export interface StudioBg3dModelImportActions {
   readonly importModelFiles: (
     files: readonly File[],
-    rights: NonNullable<Bg3dModelImportItem["rights"]>,
+    rights?: NonNullable<Bg3dModelImportItem["rights"]>,
     signal?: AbortSignal,
     catalogMount?: StudioBg3dCatalogMount,
     requestedPlacements?: readonly StudioBg3dImportPlacement[],
@@ -246,7 +246,7 @@ export function createStudioBg3dModelImportActions(
 
   async function importModelFiles(
     rawFiles: readonly File[],
-    rights: NonNullable<Bg3dModelImportItem["rights"]>,
+    rights: NonNullable<Bg3dModelImportItem["rights"]> = {},
     signal?: AbortSignal,
     catalogMount?: StudioBg3dCatalogMount,
     requestedPlacements?: readonly StudioBg3dImportPlacement[],

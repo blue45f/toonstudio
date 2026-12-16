@@ -1,4 +1,4 @@
-import { type ReactNode, lazy, Suspense, useEffect, useState } from "react";
+import { type ReactNode, lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { useLocation } from "react-router-dom";
 
 import { afterPublicFirstPaint } from "./after-public-first-paint";
@@ -42,77 +42,21 @@ import Link from "@/shared/navigation/router-link";
 
 import "@/shared/fx/fx.css";
 
-const AccessibleTooltipLayer = lazy(() =>
-  import("@/shared/components/AccessibleTooltipLayer").then((mod) => ({
-    default: mod.AccessibleTooltipLayer,
-  })),
-);
-const SiteNextSteps = lazy(() =>
-  import("@/shared/components/site-experience/SiteNextSteps").then((mod) => ({
-    default: mod.SiteNextSteps,
-  })),
-);
-const PublicSiteNextSteps = lazy(() =>
-  afterPublicFirstPaint(() => import("@/shared/components/public-site-next-steps").then((mod) => ({
-    default: mod.PublicSiteAtelierJourney,
-  }))),
-);
-const AgeGateHost = lazy(() =>
-  import("@/shared/components/age-gate-host").then((mod) => ({
-    default: mod.AgeGateHost,
-  })),
-);
-const StoreSync = lazy(() =>
-  import("@/domains/auth/components/store-sync").then((mod) => ({
-    default: mod.StoreSync,
-  })),
-);
-const CreatorAdaptiveOnboardingGate = lazy(() =>
-  import("@/domains/creator/onboarding/CreatorAdaptiveOnboardingGate").then((mod) => ({
-    default: mod.CreatorAdaptiveOnboardingGate,
-  })),
-);
-const ActiveProjectContextBridge = lazy(() =>
-  import("@/domains/creator/studio-shell/ActiveProjectContextBridge").then((mod) => ({
-    default: mod.ActiveProjectContextBridge,
-  })),
-);
-const ToastHost = lazy(() =>
-  import("@/shared/components/toast-host").then((mod) => ({
-    default: mod.ToastHost,
-  })),
-);
-const ServiceCapabilityRuntime = lazy(() =>
-  afterPublicFirstPaint(() => import("@/app/service-state/ServiceCapabilityRuntime").then((mod) => ({
-    default: mod.ServiceCapabilityRuntime,
-  }))),
-);
-const ServiceDegradedBanner = lazy(() =>
-  afterPublicFirstPaint(() => import("@/app/service-state/ServiceDegradedBanner").then((mod) => ({
-    default: mod.ServiceDegradedBanner,
-  }))),
-);
-const AmbientExperienceHost = lazy(() =>
-  afterPublicFirstPaint(() => import("@/shared/ambient/AmbientExperienceHost").then((mod) => ({
-    default: mod.AmbientExperienceHost,
-  }))),
-);
-const PwaInstallShowcaseHost = lazy(() =>
-  afterPublicFirstPaint(() => import("@/shared/pwa/PwaInstallShowcaseHost").then((mod) => ({
-    default: mod.PwaInstallShowcaseHost,
-  }))),
-);
+const AccessibleTooltipLayer = lazy(() => import("@/shared/components/AccessibleTooltipLayer").then((m) => ({ default: m.AccessibleTooltipLayer })));
+const SiteNextSteps = lazy(() => import("@/shared/components/site-experience/SiteNextSteps").then((m) => ({ default: m.SiteNextSteps })));
+const PublicSiteNextSteps = lazy(() => afterPublicFirstPaint(() => import("@/shared/components/public-site-next-steps").then((m) => ({ default: m.PublicSiteAtelierJourney }))));
+const AgeGateHost = lazy(() => import("@/shared/components/age-gate-host").then((m) => ({ default: m.AgeGateHost })));
+const StoreSync = lazy(() => import("@/domains/auth/components/store-sync").then((m) => ({ default: m.StoreSync })));
+const CreatorAdaptiveOnboardingGate = lazy(() => import("@/domains/creator/onboarding/CreatorAdaptiveOnboardingGate").then((m) => ({ default: m.CreatorAdaptiveOnboardingGate })));
+const ActiveProjectContextBridge = lazy(() => import("@/domains/creator/studio-shell/ActiveProjectContextBridge").then((m) => ({ default: m.ActiveProjectContextBridge })));
+const ToastHost = lazy(() => import("@/shared/components/toast-host").then((m) => ({ default: m.ToastHost })));
+const ServiceCapabilityRuntime = lazy(() => afterPublicFirstPaint(() => import("@/app/service-state/ServiceCapabilityRuntime").then((m) => ({ default: m.ServiceCapabilityRuntime }))));
+const ServiceDegradedBanner = lazy(() => afterPublicFirstPaint(() => import("@/app/service-state/ServiceDegradedBanner").then((m) => ({ default: m.ServiceDegradedBanner }))));
+const AmbientExperienceHost = lazy(() => afterPublicFirstPaint(() => import("@/shared/ambient/AmbientExperienceHost").then((m) => ({ default: m.AmbientExperienceHost }))));
+const PwaInstallShowcaseHost = lazy(() => afterPublicFirstPaint(() => import("@/shared/pwa/PwaInstallShowcaseHost").then((m) => ({ default: m.PwaInstallShowcaseHost }))));
 const StudioPwaFileNotice = lazy(() => import("@/domains/creator/studio-shell/StudioPwaFileOpenNotice"));
-const PwaConnectionPulse = lazy(() =>
-  import("@/shared/pwa/PwaConnectionPulse").then((mod) => ({
-    default: mod.PwaConnectionPulse,
-  })),
-);
-const SiteConnectionNotice = lazy(() =>
-  import("@/shared/components/site-experience/SiteConnectionNotice").then((mod) => ({
-    default: mod.SiteConnectionNotice,
-  })),
-);
+const PwaConnectionPulse = lazy(() => import("@/shared/pwa/PwaConnectionPulse").then((m) => ({ default: m.PwaConnectionPulse })));
+const SiteConnectionNotice = lazy(() => import("@/shared/components/site-experience/SiteConnectionNotice").then((m) => ({ default: m.SiteConnectionNotice })));
 
 function CreatorContinuityTracker() {
   const { pathname, search } = useLocation();
@@ -277,6 +221,7 @@ export function AppShell({
     && !immersiveVirtualExperience;
   // 날씨·계절 배경: 몰입형 작업 화면과 작업 집중 경로(편집기·3D·제작 보드·발표·영상·관리자)에서는 끈다.
   const ambientBackdrop = !immersiveVirtualExperience && isAmbientRouteAllowed(pathname);
+  const accountSlot = useMemo(() => <AuthMenuShell />, []);
   const studioEditor = isStudioWorkspaceRoutePathname(pathname);
   const resolvedMainClassName = immersiveVirtualHome || immersiveReader || immersiveWatch || taskRoute !== null
     ? "min-h-dvh bg-canvas outline-none"
@@ -350,7 +295,7 @@ export function AppShell({
           {publicCreativeRoute && supportsActiveProjectBridge(pathname) ? (
             <Suspense fallback={null}><ActiveProjectContextBridge /></Suspense>
           ) : null}
-          <WorkspaceAccountContext.Provider value={<AuthMenuShell />}>
+          <WorkspaceAccountContext.Provider value={accountSlot}>
             <SpatialCampusFrame binding={immersiveReader || immersiveWatch ? null : campus} route={immersiveReader || immersiveWatch ? null : taskRoute}>
               <AppRouter />
             </SpatialCampusFrame>

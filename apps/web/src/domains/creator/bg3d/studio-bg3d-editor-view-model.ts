@@ -1,5 +1,5 @@
-/* Extracted from StudioBackground3D. Closures keep original identifiers via an `any` host bag. */
 "use no memo";
+import type { StudioBg3dEditorHostBag } from "./studio-bg3d-editor-host-bag";
 import { useStudioBg3dViewportQuality } from "./useStudioBg3dViewportQuality";
 // React Compiler 옵트아웃: 가변 호스트 백(h) 을 렌더마다 재대입해 공유하는 추출 패턴이라,
 // 컴파일러가 h 참조 동일성만 보고 JSX/계산을 캐시하면 첫 렌더에서 UI 가 영구 동결된다
@@ -10,7 +10,7 @@ import { isStudioBg3dCanvasFactoryPending } from "./studio-bg3d-canvas-renderer-
 import { deriveStudioBg3dReadinessState } from "./studio-bg3d-readiness-state";
 import type { BgCustomModelInstance, BgPrimitive, StudioBg3dCaptureBackgroundSnapshot, StudioBg3dDeviceSignals } from "./studio-bg3d-editor-runtime-bindings";
 
-export function bindStudioBg3dEditorViewModel(h: Record<string, any>) {
+export function bindStudioBg3dEditorViewModel(h: StudioBg3dEditorHostBag) {
   const {
     Canvas, useState, useStudioBg3dEngineRuntime, collectStudioBg3dEffectivelyVisibleEntityIds,
     resolveStudioBg3dInsertBackgroundFromDocument, isStudioBg3dPhysicsTransientPhase,

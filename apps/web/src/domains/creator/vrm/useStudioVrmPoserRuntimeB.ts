@@ -53,9 +53,9 @@ import {
 } from "./StudioVrmViewportUtils";
 
 import type { StudioVrmIkConstraint } from "./studio-vrm-scene-document";
-import type { StudioVrmPoserHost } from "./StudioVrmPoserHost";
+import type { StudioVrmPoserAfterIk } from "./StudioVrmPoserHost";
 
-export function useStudioVrmPoserRuntimeB(h: StudioVrmPoserHost): void {
+export function useStudioVrmPoserRuntimeB(h: StudioVrmPoserAfterIk) {
   const {
     open,
     initialScene,
@@ -786,7 +786,7 @@ export function useStudioVrmPoserRuntimeB(h: StudioVrmPoserHost): void {
     thumbnailCapturing: isThumbnailCapturing,
   });
 
-  Object.assign(h, {
+  return Object.assign(h, {
     captureFullState,
     captureVisualAuthorityIdentity,
     resetFullStateHistory,

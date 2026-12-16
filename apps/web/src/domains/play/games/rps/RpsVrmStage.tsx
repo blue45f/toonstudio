@@ -12,6 +12,8 @@ import {
   applyExpressionWeightsToVrm,
   applyFingerRotations,
   applyPoseToVrm,
+  disposeStudioVrmStageModel,
+  loadStudioVrmStageModel,
   POSE_PRESETS,
   type FingerRotationMap,
   type PoseBoneMap,
@@ -75,22 +77,11 @@ function reactionWeights(outcome: Outcome | null): Record<string, number> {
 }
 
 async function loadVrm(url: string): Promise<VRM> {
-  const [{ GLTFLoader }, { VRMLoaderPlugin, VRMUtils }] = await Promise.all([
-    import("three/examples/jsm/loaders/GLTFLoader.js"),
-    import("@pixiv/three-vrm"),
-  ]);
-  const loader = new GLTFLoader();
-  loader.register((parser) => new VRMLoaderPlugin(parser));
-  const gltf = await loader.loadAsync(url);
-  VRMUtils.combineSkeletons?.(gltf.scene);
-  const vrm = gltf.userData.vrm as VRM | undefined;
-  if (!vrm) {
-    VRMUtils.deepDispose(gltf.scene);
+  try {
+    return await loadStudioVrmStageModel(url);
+  } catch {
     throw new Error(playStatusText("play.status.rpsVrm.dataNotFound", "VRM 데이터를 찾지 못했어요."));
   }
-  if (vrm.meta.metaVersion === "0") VRMUtils.rotateVRM0(vrm);
-  VRMUtils.removeUnnecessaryJoints?.(vrm.scene);
-  return vrm;
 }
 
 function VrmModel({ hand, outcome, onReady }: { hand: Hand | null; outcome: Outcome | null; onReady: () => void }) {
@@ -105,7 +96,10 @@ function VrmModel({ hand, outcome, onReady }: { hand: Hand | null; outcome: Outc
     let loaded: VRM | null = null;
     loadVrm(resolveAssetUrl(VRM_URL))
       .then((v) => {
-        if (!alive) return;
+        if (!alive) {
+          void disposeStudioVrmStageModel(v);
+          return;
+        }
         loaded = v;
         setVrm(v);
         onReadyRef.current();
@@ -114,7 +108,7 @@ function VrmModel({ hand, outcome, onReady }: { hand: Hand | null; outcome: Outc
     return () => {
       alive = false;
       if (loaded) {
-        import("@pixiv/three-vrm").then(({ VRMUtils }) => VRMUtils.deepDispose(loaded!.scene)).catch(() => {});
+        void disposeStudioVrmStageModel(loaded);
       }
     };
   }, []);

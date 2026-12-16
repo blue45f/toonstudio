@@ -1,6 +1,6 @@
 import { READER_PATTERN } from "./shell-chrome-policy";
 import { apiFetch } from "@/platform/api";
-import { lazy, Suspense, useEffect, useState } from "react";
+import { lazy, memo, Suspense, useEffect, useMemo, useState } from "react";
 import { BrowserRouter, useLocation } from "react-router-dom";
 
 import { ErrorBoundary } from "../app/errors/error-boundary";
@@ -22,62 +22,17 @@ import { useI18n } from "@/shared/lib/i18n";
 import { useUi } from "@/shared/lib/ui-store";
 
 // 공개 첫 화면에서는 원화·검색과 경쟁하지 않게 한다. 입력하면 대기 중인 요청도 바로 시작한다.
-const EngagementHeaderNotifications = lazy(() =>
-  afterPublicFirstPaint(() => import("@/domains/engagement/EngagementHeaderNotifications").then((module) => ({
-    default: module.EngagementHeaderNotifications,
-  }))),
-);
-
-const BackToTop = lazy(() =>
-  import("@/shared/components/back-to-top").then((mod) => ({
-    default: mod.BackToTop,
-  })),
-);
-const DeskCloudMounts = lazy(() =>
-  import("@/platform/integrations/deskcloud/DeskCloudMounts").then((mod) => ({
-    default: mod.DeskCloudMounts,
-  })),
-);
-const SiteFooter = lazy(() =>
-  afterPublicFirstPaint(() => import("@/shared/components/site-footer").then((mod) => ({
-    default: mod.SiteFooter,
-  }))),
-);
-const SiteBackgroundMusicPlayer = lazy(() =>
-  afterPublicFirstPaint(() => import("@/shared/components/SiteBackgroundMusicPlayer").then((mod) => ({
-    default: mod.SiteBackgroundMusicPlayer,
-  }))),
-);
-const PublicTactileRuntime = lazy(() =>
-  afterPublicFirstPaint(() => import("./PublicTactileRuntime").then((module) => ({
-    default: module.PublicTactileRuntime,
-  }))),
-);
-const StudioBg3dRetainedOwnerHost = lazy(() =>
-  import("../domains/creator/bg3d/StudioBg3dRetainedOwnerHost").then((mod) => ({
-    default: mod.StudioBg3dRetainedOwnerHost,
-  })),
-);
-const TrafficAnalyticsBridge = lazy(() =>
-  import("./traffic-analytics/TrafficAnalyticsBridge").then((mod) => ({
-    default: mod.TrafficAnalyticsBridge,
-  })),
-);
-const BrowserCompatibilityBridge = lazy(() =>
-  import("./BrowserCompatibilityBridge").then((mod) => ({
-    default: mod.BrowserCompatibilityBridge,
-  })),
-);
-const BetaOpenEventGate = lazy(() =>
-  afterPublicFirstPaint(() => import("@/domains/marketing/events/BetaOpenEventGate").then((mod) => ({
-    default: mod.BetaOpenEventGate,
-  }))),
-);
-const StudioBetaNoticeGate = lazy(() =>
-  import("@/domains/creator/StudioBetaNoticeGate").then((mod) => ({
-    default: mod.StudioBetaNoticeGate,
-  })),
-);
+const EngagementHeaderNotifications = lazy(() => afterPublicFirstPaint(() => import("@/domains/engagement/EngagementHeaderNotifications").then((m) => ({ default: m.EngagementHeaderNotifications }))));
+const BackToTop = lazy(() => import("@/shared/components/back-to-top").then((m) => ({ default: m.BackToTop })));
+const DeskCloudMounts = lazy(() => import("@/platform/integrations/deskcloud/DeskCloudMounts").then((m) => ({ default: m.DeskCloudMounts })));
+const SiteFooter = lazy(() => afterPublicFirstPaint(() => import("@/shared/components/site-footer").then((m) => ({ default: m.SiteFooter }))));
+const SiteBackgroundMusicPlayer = lazy(() => afterPublicFirstPaint(() => import("@/shared/components/SiteBackgroundMusicPlayer").then((m) => ({ default: m.SiteBackgroundMusicPlayer }))));
+const PublicTactileRuntime = lazy(() => afterPublicFirstPaint(() => import("./PublicTactileRuntime").then((m) => ({ default: m.PublicTactileRuntime }))));
+const StudioBg3dRetainedOwnerHost = lazy(() => import("../domains/creator/bg3d/StudioBg3dRetainedOwnerHost").then((m) => ({ default: m.StudioBg3dRetainedOwnerHost })));
+const TrafficAnalyticsBridge = lazy(() => import("./traffic-analytics/TrafficAnalyticsBridge").then((m) => ({ default: m.TrafficAnalyticsBridge })));
+const BrowserCompatibilityBridge = lazy(() => import("./BrowserCompatibilityBridge").then((m) => ({ default: m.BrowserCompatibilityBridge })));
+const BetaOpenEventGate = lazy(() => afterPublicFirstPaint(() => import("@/domains/marketing/events/BetaOpenEventGate").then((m) => ({ default: m.BetaOpenEventGate }))));
+const StudioBetaNoticeGate = lazy(() => import("@/domains/creator/StudioBetaNoticeGate").then((m) => ({ default: m.StudioBetaNoticeGate })));
 
 const HAS_DESKCLOUD_MOUNTS = Boolean(
   import.meta.env.VITE_SURVEYDESK_URL ||
@@ -105,10 +60,7 @@ function useDeferredByScroll(timeoutMs = 6500) {
     timeoutId = window.setTimeout(activate, timeoutMs);
     window.addEventListener("scroll", activate, options);
 
-    return () => {
-      window.clearTimeout(timeoutId);
-      window.removeEventListener("scroll", activate);
-    };
+    return () => { window.clearTimeout(timeoutId); window.removeEventListener("scroll", activate); };
   }, [ready, timeoutMs]);
 
   return ready;
@@ -116,42 +68,24 @@ function useDeferredByScroll(timeoutMs = 6500) {
 
 function DeskCloudHost() {
   if (!HAS_DESKCLOUD_MOUNTS) return null;
-  return (
-    <Suspense fallback={null}>
-      <DeskCloudMounts />
-    </Suspense>
-  );
+  return <Suspense fallback={null}><DeskCloudMounts /></Suspense>;
 }
 
 function DeferredFooter({ immediate = false }: { immediate?: boolean }) {
   const ready = useDeferredByScroll();
   if (!ready && !immediate) return null;
-  return (
-    <Suspense fallback={null}>
-      <SiteFooter />
-    </Suspense>
-  );
+  return <Suspense fallback={null}><SiteFooter /></Suspense>;
 }
 
 function DeferredBackToTop() {
   const ready = useDeferredByScroll();
   if (!ready) return null;
-  return (
-    <Suspense fallback={null}>
-      <BackToTop />
-    </Suspense>
-  );
+  return <Suspense fallback={null}><BackToTop /></Suspense>;
 }
 
 function useKmasEntryMerge(enabled: boolean) {
   useEffect(() => {
-    if (
-      !enabled ||
-      kmasEntryMergeStarted ||
-      import.meta.env.VITE_CATALOG_SOURCE === "static"
-    ) {
-      return;
-    }
+    if (!enabled || kmasEntryMergeStarted || import.meta.env.VITE_CATALOG_SOURCE === "static") return;
 
     let cancelled = false;
     const run = () => {
@@ -160,36 +94,19 @@ function useKmasEntryMerge(enabled: boolean) {
       // Cancelling the timer while entering the admin workspace must not prevent
       // a later public-route visit from starting the merge.
       kmasEntryMergeStarted = true;
-      apiFetch("/api/kmas/merge-on-access", {
-        method: "POST",
-        cache: "no-store",
-        keepalive: true,
-      }).catch(() => {
+      apiFetch("/api/kmas/merge-on-access", { method: "POST", cache: "no-store", keepalive: true }).catch(() => {
         kmasEntryMergeStarted = false;
       });
     };
 
-    const idleCallbacks = window as unknown as {
-      requestIdleCallback?: (
-        callback: () => void,
-        options?: { timeout: number },
-      ) => number;
-      cancelIdleCallback?: (callbackHandle: number) => void;
-    };
-
-    if (typeof idleCallbacks.requestIdleCallback === "function") {
-      const handle = idleCallbacks.requestIdleCallback(run, { timeout: 3000 });
-      return () => {
-        cancelled = true;
-        idleCallbacks.cancelIdleCallback?.(handle);
-      };
+    const w = window as unknown as { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number; cancelIdleCallback?: (h: number) => void };
+    if (typeof w.requestIdleCallback === "function") {
+      const h = w.requestIdleCallback(run, { timeout: 3000 });
+      return () => { cancelled = true; w.cancelIdleCallback?.(h); };
     }
 
     const timer = globalThis.setTimeout(run, 1500);
-    return () => {
-      cancelled = true;
-      globalThis.clearTimeout(timer);
-    };
+    return () => { cancelled = true; globalThis.clearTimeout(timer); };
   }, [enabled]);
 }
 
@@ -256,83 +173,32 @@ function AppRuntime() {
   // Catalog refresh is unrelated to manuscript creation, review or local recovery.
   useKmasEntryMerge(!adminChrome && /^\/(?:discover|search|ranking|title|genre|tag|platforms|recommendations)(?:\/|$)/u.test(pathname));
 
+  const header = useMemo(() => (isolatedChrome ? null : <SiteHeader authMenuSlot={<AuthMenuShell />} notificationsSlot={<Suspense fallback={null}><EngagementHeaderNotifications /></Suspense>} />), [isolatedChrome]);
+  const footer = useMemo(() => (isolatedChrome ? null : <DeferredFooter immediate={publicExperience} />), [isolatedChrome, publicExperience]);
+  const mainClassName = studioImmersive
+    ? "min-h-0 h-dvh overflow-hidden outline-none pb-0"
+    : adminChrome
+      ? "min-h-dvh outline-none"
+      : isHomePage
+        ? "min-h-dvh pb-[var(--floating-stack-clearance,0px)] outline-none md:pb-[var(--floating-stack-clearance,0px)]"
+        : "min-h-dvh pb-[max(5rem,var(--floating-stack-clearance,0px))] outline-none md:pb-[var(--floating-stack-clearance,0px)]";
+  const chromeOverlay = useMemo(
+    () => <AppChromeOverlay adminChrome={adminChrome} inStudio={inStudio} isHomePage={isHomePage} isolatedChrome={isolatedChrome} pathname={pathname} publicExperience={publicExperience} studioVisited={studioVisited} />,
+    [adminChrome, inStudio, isHomePage, isolatedChrome, pathname, publicExperience, studioVisited],
+  );
+
   return (
     <>
-      {TRAFFIC_ANALYTICS_ENABLED && !adminChrome ? (
-        <Suspense fallback={null}>
-          <TrafficAnalyticsBridge />
-        </Suspense>
-      ) : null}
+      {TRAFFIC_ANALYTICS_ENABLED && !adminChrome ? <Suspense fallback={null}><TrafficAnalyticsBridge /></Suspense> : null}
       <AppearanceBridge studio={isStudioRoutePathname(pathname)} />
       <StudioDocumentNavigationBridge />
       <StudioRouteImmersiveBridge />
       <SerifWebFontBridge />
-      <Suspense fallback={null}>
-        <SiteBackgroundMusicPlayer suspended={isolatedChrome} />
-      </Suspense>
+      <Suspense fallback={null}><SiteBackgroundMusicPlayer suspended={isolatedChrome} /></Suspense>
       {isStudioRoutePathname(pathname) || pathname === "/create" ? (
-        <Suspense fallback={null}>
-          <StudioBetaNoticeGate pathname={pathname} />
-        </Suspense>
+        <Suspense fallback={null}><StudioBetaNoticeGate pathname={pathname} /></Suspense>
       ) : null}
-      <AppShell
-        header={
-          isolatedChrome ? null : (
-            <SiteHeader
-              authMenuSlot={<AuthMenuShell />}
-              notificationsSlot={
-                <Suspense fallback={null}>
-                  <EngagementHeaderNotifications />
-                </Suspense>
-              }
-            />
-          )
-        }
-        footer={isolatedChrome ? null : <DeferredFooter immediate={publicExperience} />}
-        publicExperience={publicExperience}
-        showSkipLink={!studioImmersive}
-        showCommandPalette={!adminChrome}
-        showGlobalOverlays={!adminChrome}
-        mainClassName={
-          studioImmersive
-            ? "min-h-0 h-dvh overflow-hidden outline-none pb-0"
-            : adminChrome
-              ? "min-h-dvh outline-none"
-              : isHomePage
-                ? "min-h-dvh pb-[var(--floating-stack-clearance,0px)] outline-none md:pb-[var(--floating-stack-clearance,0px)]"
-                : "min-h-dvh pb-[max(5rem,var(--floating-stack-clearance,0px))] outline-none md:pb-[var(--floating-stack-clearance,0px)]"
-        }
-        chromeOverlay={
-          <>
-            {inStudio || studioVisited ? (
-              <ErrorBoundary resetKey={pathname}>
-                <Suspense fallback={null}>
-                  <StudioBg3dRetainedOwnerHost />
-                </Suspense>
-              </ErrorBoundary>
-            ) : null}
-            {!isolatedChrome ? (
-              <>
-                <Suspense fallback={null}>
-                  <PublicTactileRuntime />
-                </Suspense>
-                <DeferredBackToTop />
-                <DeskCloudHost />
-                {publicExperience && !isHomePage ? (
-                  <Suspense fallback={null}>
-                    <BetaOpenEventGate pathname={pathname} />
-                  </Suspense>
-                ) : null}
-              </>
-            ) : null}
-            {!adminChrome ? (
-              <Suspense fallback={null}>
-                <BrowserCompatibilityBridge pathname={pathname} />
-              </Suspense>
-            ) : null}
-          </>
-        }
-      />
+      <AppShell header={header} footer={footer} publicExperience={publicExperience} showSkipLink={!studioImmersive} showCommandPalette={!adminChrome} showGlobalOverlays={!adminChrome} mainClassName={mainClassName} chromeOverlay={chromeOverlay} />
     </>
   );
 }
@@ -349,3 +215,22 @@ export default function App() {
     </ErrorBoundary>
   );
 }
+
+type OverlayProps = Record<"adminChrome" | "inStudio" | "isHomePage" | "isolatedChrome" | "publicExperience" | "studioVisited", boolean> & { pathname: string };
+
+const AppChromeOverlay = memo(function AppChromeOverlay({ adminChrome, inStudio, isHomePage, isolatedChrome, pathname, publicExperience, studioVisited }: OverlayProps) {
+  return (
+    <>
+      {inStudio || studioVisited ? <ErrorBoundary resetKey={pathname}><Suspense fallback={null}><StudioBg3dRetainedOwnerHost /></Suspense></ErrorBoundary> : null}
+      {!isolatedChrome ? (
+        <>
+          <Suspense fallback={null}><PublicTactileRuntime /></Suspense>
+          <DeferredBackToTop />
+          <DeskCloudHost />
+          {publicExperience && !isHomePage ? <Suspense fallback={null}><BetaOpenEventGate pathname={pathname} /></Suspense> : null}
+        </>
+      ) : null}
+      {!adminChrome ? <Suspense fallback={null}><BrowserCompatibilityBridge pathname={pathname} /></Suspense> : null}
+    </>
+  );
+});

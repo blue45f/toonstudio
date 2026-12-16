@@ -20,6 +20,7 @@ import {
   type StudioBg3dTexturePaint,
 } from "./studio-bg3d-scene-document";
 import { hydrateStudioBg3dDocumentToRuntime } from "./studio-bg3d-scene-runtime";
+import type { StudioBg3dEditorHostBag } from "./studio-bg3d-editor-host-bag";
 import type { StudioBg3dCanonicalDocumentMutation, StudioBg3dCanonicalDocumentSnapshot } from "./useStudioBg3dCanonicalDocumentState";
 
 vi.mock("./studio-bg3d-editor-runtime-bindings", () => ({}));
@@ -119,12 +120,12 @@ function fixture(initial = createDefaultStudioBg3dSceneDocument()) {
     setTemplateLibraryNotice: vi.fn(), setCanUndo: vi.fn(), setCanRedo: vi.fn(),
     StudioBg3dThreeOperationError: class extends Error {}, StudioBg3dStaleModalOperationError: class extends Error {},
   };
-  attachStudioBg3dEditorSceneOpsHost(h);
+  attachStudioBg3dEditorSceneOpsHost(h as unknown as StudioBg3dEditorHostBag);
   const immediate = h.commitImmediateHistoryTransition;
   if (!immediate) throw new Error("실제 즉시 이력 액션이 필요합니다.");
   const commit = vi.fn(immediate);
   h.commitImmediateHistoryTransition = commit;
-  attachStudioBg3dEditorPlacementHost(h);
+  attachStudioBg3dEditorPlacementHost(h as unknown as StudioBg3dEditorHostBag);
   return { h, live, history, authority, attachments, reverse, replacement, commit, save, error, captureInFlightRef,
     beforeCommit: (callback: () => void) => { beforeCommit = callback; } };
 }

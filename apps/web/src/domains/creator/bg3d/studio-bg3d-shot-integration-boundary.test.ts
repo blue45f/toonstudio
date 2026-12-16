@@ -121,7 +121,7 @@ describe("Studio BG3D shot UI integration boundary", () => {
     expect(source).toContain("onApply={applySavedShot}");
     expect(shotListSource).toContain("disabled={disabled} onClick={() => onApply(shot.id)}");
     // 2026-10-25(b5302793): @ts-nocheck·any 정리로 추출된 뷰모델의 콜백 매개변수에 타입 주석이 붙었다.
-    expect(source).toContain(': selectedEntities.every((entity: any) => !effectivelyVisibleLayerIds.has(entity.id))');
+    expect(source).toContain(': selectedEntities.every((entity) => !effectivelyVisibleLayerIds.has(entity.id))');
   });
 
   it("batch-renders selected shots and passes without recording temporary scene states in history", () => {

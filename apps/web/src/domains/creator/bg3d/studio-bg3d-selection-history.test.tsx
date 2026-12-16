@@ -7,6 +7,7 @@ import { attachStudioBg3dEditorSceneOpsHost } from "./studio-bg3d-editor-scene-o
 import { createStudio3dHistory } from "./studio-bg3d-grade-plates";
 import { resetStudioBg3dCommandHistory, type StudioBg3dHistoryCommandRefs } from "./studio-bg3d-history-command-adapter";
 import type { StudioBg3dSceneAssistantHost } from "./studio-bg3d-assistant-host";
+import type { StudioBg3dEditorHostBag } from "./studio-bg3d-editor-host-bag";
 
 vi.mock("./studio-bg3d-editor-runtime-bindings", async () => ({
   ...await import("react"),
@@ -44,7 +45,7 @@ function selectionHost() {
     nudgeSceneSelection: vi.fn<NonNullable<StudioBg3dSceneAssistantHost["nudgeSceneSelection"]>>(),
     doUndo: vi.fn(), doRedo: vi.fn(), deleteSelected: vi.fn(), duplicateSelected: vi.fn(),
   };
-  renderHook(() => attachStudioBg3dEditorSceneOpsHost(host));
+  renderHook(() => attachStudioBg3dEditorSceneOpsHost(host as unknown as StudioBg3dEditorHostBag));
   return { host, initial, live, replace, timeline };
 }
 

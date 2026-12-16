@@ -2,6 +2,7 @@ import {
   createContext,
   forwardRef,
   useContext,
+  useMemo,
   type AnchorHTMLAttributes,
   type FocusEventHandler,
   type MouseEventHandler,
@@ -65,18 +66,10 @@ export type PreservedLinkQueryParams = Readonly<Record<string, string>>;
 
 const PreservedLinkQueryContext = createContext<PreservedLinkQueryParams>({});
 
-export function PreserveLinkQueryParams({
-  params,
-  children,
-}: {
-  readonly params: PreservedLinkQueryParams;
-  readonly children: ReactNode;
-}) {
-  return (
-    <PreservedLinkQueryContext.Provider value={params}>
-      {children}
-    </PreservedLinkQueryContext.Provider>
-  );
+export function PreserveLinkQueryParams({ params, children }: { readonly params: PreservedLinkQueryParams; readonly children: ReactNode }) {
+  const sig = JSON.stringify(Object.entries(params).sort((a, b) => (a[0] < b[0] ? -1 : 1)));
+  const stableParams = useMemo<PreservedLinkQueryParams>(() => Object.freeze(Object.fromEntries(JSON.parse(sig) as [string, string][])), [sig]);
+  return <PreservedLinkQueryContext.Provider value={stableParams}>{children}</PreservedLinkQueryContext.Provider>;
 }
 
 function hrefToString(href: Href): string {

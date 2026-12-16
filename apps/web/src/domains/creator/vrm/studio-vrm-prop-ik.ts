@@ -1,6 +1,7 @@
 import * as THREE from "three";
 
 import { solveTwoBoneTarget } from "../workspace/rig-two-bone-ik";
+import { STUDIO_VRM_MATH_SCRATCH_LANES } from "./studio-vrm-math-scratch-pool";
 
 import type {
   TwoBoneLengths,
@@ -11,6 +12,7 @@ import type { VRM } from "@pixiv/three-vrm";
 
 const VECTOR_EPSILON = 1e-8;
 const ROTATION_MATCH_EPSILON = 1e-7;
+const _propScratch = STUDIO_VRM_MATH_SCRATCH_LANES.propIk;
 
 export { solveTwoBoneTarget };
 export type { TwoBoneLengths, TwoBoneTargetSolution };
@@ -80,34 +82,44 @@ function isFiniteQuaternion(quaternion: THREE.Quaternion | null | undefined): qu
     && quaternion!.lengthSq() > VECTOR_EPSILON;
 }
 
-function localQuaternionForWorld(node: THREE.Object3D, desiredWorld: THREE.Quaternion): THREE.Quaternion {
-  const parentWorld = new THREE.Quaternion();
-  node.parent?.getWorldQuaternion(parentWorld);
-  return parentWorld.invert().multiply(desiredWorld).normalize();
+function localQuaternionForWorld(
+  node: THREE.Object3D,
+  desiredWorld: THREE.Quaternion,
+  out: THREE.Quaternion = _propScratch.quat[3]!,
+): THREE.Quaternion {
+  out.identity();
+  node.parent?.getWorldQuaternion(out);
+  return out.invert().multiply(desiredWorld).normalize();
 }
 
 function aimedLocalQuaternion(
   node: THREE.Object3D,
   currentStart: THREE.Vector3,
   currentEnd: THREE.Vector3,
-  desiredEnd: THREE.Vector3
+  desiredEnd: THREE.Vector3,
+  out: THREE.Quaternion,
+  currentWorld: THREE.Quaternion,
+  deltaWorld: THREE.Quaternion,
 ): THREE.Quaternion | null {
-  const currentDirection = currentEnd.clone().sub(currentStart);
-  const desiredDirection = desiredEnd.clone().sub(currentStart);
+  const currentDirection = _propScratch.vec3[2]!.copy(currentEnd).sub(currentStart);
+  const desiredDirection = _propScratch.vec3[3]!.copy(desiredEnd).sub(currentStart);
   if (currentDirection.lengthSq() <= VECTOR_EPSILON || desiredDirection.lengthSq() <= VECTOR_EPSILON) return null;
   currentDirection.normalize();
   desiredDirection.normalize();
 
-  const currentWorld = node.getWorldQuaternion(new THREE.Quaternion());
-  const deltaWorld = new THREE.Quaternion().setFromUnitVectors(currentDirection, desiredDirection);
+  node.getWorldQuaternion(currentWorld);
+  deltaWorld.setFromUnitVectors(currentDirection, desiredDirection);
   const desiredWorld = deltaWorld.multiply(currentWorld).normalize();
-  return isFiniteQuaternion(desiredWorld) ? localQuaternionForWorld(node, desiredWorld) : null;
+  return isFiniteQuaternion(desiredWorld) ? localQuaternionForWorld(node, desiredWorld, out) : null;
 }
 
-function vectorFromTuple(value: Vec3 | undefined): THREE.Vector3 | undefined {
+function vectorFromTuple(
+  value: Vec3 | undefined,
+  target: THREE.Vector3 = _propScratch.vec3[3]!,
+): THREE.Vector3 | undefined {
   if (!value || value.length < 3) return undefined;
-  const vector = new THREE.Vector3(value[0], value[1], value[2]);
-  return isFiniteVector(vector) ? vector : undefined;
+  target.set(value[0], value[1], value[2]);
+  return isFiniteVector(target) ? target : undefined;
 }
 
 function restoreLocalRotations(
@@ -259,11 +271,11 @@ export function applyVrmTwoBoneGrip(
   restoreLocalRotations(upperArm, lowerArm, hand, base);
 
   vrm.scene.updateMatrixWorld(true);
-  const start = upperArm.getWorldPosition(new THREE.Vector3());
-  const currentElbow = lowerArm.getWorldPosition(new THREE.Vector3());
-  const currentEnd = hand.getWorldPosition(new THREE.Vector3());
+  const start = upperArm.getWorldPosition(_propScratch.vec3[0]!);
+  const currentElbow = lowerArm.getWorldPosition(_propScratch.vec3[1]!);
+  const currentEnd = hand.getWorldPosition(_propScratch.vec3[2]!);
   // 직렬화된 elbowHint는 아바타/모델 로컬 점이며, 해석기는 world-space pole을 받는다.
-  const pole = vectorFromTuple(elbowHint)?.applyMatrix4(vrm.scene.matrixWorld);
+  const pole = vectorFromTuple(elbowHint, _propScratch.vec3[3]!)?.applyMatrix4(vrm.scene.matrixWorld);
   const solution = solveTwoBoneTarget(start, currentElbow, currentEnd, targetWorld, pole);
   if (!solution) {
     restoreLocalRotations(upperArm, lowerArm, hand, original);
@@ -282,7 +294,15 @@ export function applyVrmTwoBoneGrip(
   }
 
   try {
-    const fullUpper = aimedLocalQuaternion(upperArm, start, currentElbow, solution.elbow);
+    const fullUpper = aimedLocalQuaternion(
+      upperArm,
+      start,
+      currentElbow,
+      solution.elbow,
+      _propScratch.quat[0]!,
+      _propScratch.quat[1]!,
+      _propScratch.quat[2]!,
+    );
     if (!fullUpper || !isFiniteQuaternion(fullUpper)) {
       restoreLocalRotations(upperArm, lowerArm, hand, original);
       vrm.scene.updateMatrixWorld(true);
@@ -291,9 +311,17 @@ export function applyVrmTwoBoneGrip(
     upperArm.quaternion.copy(fullUpper);
     vrm.scene.updateMatrixWorld(true);
 
-    const movedElbow = lowerArm.getWorldPosition(new THREE.Vector3());
-    const movedEnd = hand.getWorldPosition(new THREE.Vector3());
-    const fullLower = aimedLocalQuaternion(lowerArm, movedElbow, movedEnd, solution.end);
+    const movedElbow = lowerArm.getWorldPosition(_propScratch.vec3[0]!);
+    const movedEnd = hand.getWorldPosition(_propScratch.vec3[1]!);
+    const fullLower = aimedLocalQuaternion(
+      lowerArm,
+      movedElbow,
+      movedEnd,
+      solution.end,
+      _propScratch.quat[1]!,
+      _propScratch.quat[2]!,
+      _propScratch.quat[3]!,
+    );
     if (!fullLower || !isFiniteQuaternion(fullLower)) {
       restoreLocalRotations(upperArm, lowerArm, hand, original);
       vrm.scene.updateMatrixWorld(true);
@@ -302,9 +330,10 @@ export function applyVrmTwoBoneGrip(
     lowerArm.quaternion.copy(fullLower);
     vrm.scene.updateMatrixWorld(true);
 
-    let fullHand = base[2].clone();
+    let fullHand: THREE.Quaternion = base[2];
     if (isFiniteQuaternion(options.targetQuaternion)) {
-      fullHand = localQuaternionForWorld(hand, options.targetQuaternion.clone().normalize());
+      const normalizedTarget = _propScratch.quat[3]!.copy(options.targetQuaternion).normalize();
+      fullHand = localQuaternionForWorld(hand, normalizedTarget, _propScratch.quat[2]!);
     }
     if (![fullUpper, fullLower, fullHand].every(isFiniteQuaternion)) {
       restoreLocalRotations(upperArm, lowerArm, hand, original);
