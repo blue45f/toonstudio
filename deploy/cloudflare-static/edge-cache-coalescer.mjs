@@ -163,10 +163,14 @@ function stripInternalHeaders(headers) {
 }
 
 function cloneSnapshot(meta) {
+  const headers = new Headers(meta.headers);
+  // 사전 압축(.br) 스냅샷을 복원할 때도 encodeBody: "manual"을 유지해야 Workers가 이미 압축된
+  // 바이트를 다시 압축하지 않는다(Cloudflare caches.default의 원본 바이트 보존 계약과 동일).
   return new Response(isNullBodyStatus(meta.status) ? null : meta.bodyBytes.slice(0), {
     status: meta.status,
     statusText: meta.statusText,
-    headers: new Headers(meta.headers),
+    headers,
+    ...(headers.has("content-encoding") ? { encodeBody: "manual" } : {}),
   });
 }
 

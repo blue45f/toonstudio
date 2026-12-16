@@ -66,6 +66,8 @@ export interface R2ObjectBinding {
   readonly size: number;
   readonly httpEtag: string;
   readonly range?: { readonly offset: number; readonly length: number };
+  /** R2 사용자 메타데이터(Turborepo 서명 태그 등). 미디어 객체에는 없다. */
+  readonly customMetadata?: Readonly<Record<string, string>>;
   writeHttpMetadata(headers: Headers): void;
 }
 
@@ -79,6 +81,15 @@ export interface R2BucketBinding {
     options?: { readonly range?: Headers },
   ): Promise<R2ObjectBodyBinding | null>;
   head(key: string): Promise<R2ObjectBinding | null>;
+  /** 쓰기는 Turborepo 원격 캐시(`turbo-cache/` 접두사)만 쓴다. 공개 에셋 경로는 읽기 전용이다. */
+  put?(
+    key: string,
+    value: ReadableStream<Uint8Array> | ArrayBuffer | Uint8Array,
+    options?: {
+      readonly httpMetadata?: { readonly contentType?: string };
+      readonly customMetadata?: Readonly<Record<string, string>>;
+    },
+  ): Promise<unknown>;
 }
 
 export interface CloudflareLargeAssetDescriptor {
@@ -113,6 +124,8 @@ export interface CloudflareLargeAssetDescriptor {
   readonly r2Only?: boolean;
   /** R2에 사전 압축된 `.br` 사이드카가 있으면 이중 압축 없이 `encodeBody: "manual"`로 서빙한다. */
   readonly supportsPrecompressedBrotli?: boolean;
+  /** `r2Only` 객체가 없을 때 404 본문에 쓰는 오류 코드. 기본값은 WASM CAS 코드다. */
+  readonly missingCode?: string;
 }
 
 /**
@@ -140,6 +153,16 @@ const BUNDLE_V2_RELEASE_INDEX_PATH_PATTERN =
 export const CLOUDFLARE_WASM_CAS_PATH_PREFIX = "/assets/studio/wasm-cas/";
 export const CLOUDFLARE_WASM_CAS_CACHE_CONTROL = "public, max-age=31536000, immutable";
 const WASM_CAS_PATH_PATTERN = /^\/assets\/studio\/wasm-cas\/[a-f0-9]{64}\.wasm$/u;
+
+/**
+ * 카탈로그 검색 Range 색인(6만 편). 콘텐츠 주소 `.bin`은 클라이언트가 `Range: bytes=a-b`로 청크만 읽어
+ * `206 Partial Content`를 받는다. 오프셋이 그대로 맞아야 하므로 사전 압축 사이드카를 두지 않는다
+ * (`application/octet-stream`은 엣지 자동 압축 대상도 아니다). 매니페스트는 재배포 신호라 짧게 캐시한다.
+ */
+export const CLOUDFLARE_SEARCH_RANGE_INDEX_PATH_PREFIX = "/assets/search/";
+export const CLOUDFLARE_SEARCH_RANGE_MANIFEST_PATH = "/assets/search/catalog-range-manifest.json";
+export const CLOUDFLARE_SEARCH_RANGE_MANIFEST_CACHE_CONTROL = "public, max-age=300, s-maxage=0";
+const SEARCH_RANGE_OBJECT_PATH_PATTERN = /^\/assets\/search\/catalog-range-[a-f0-9]{64}\.bin$/u;
 
 /** 인코딩·대소문자 변형도 WASM CAS 네임스페이스로 묶어 SPA 폴백을 막는다. */
 export function isCloudflareWasmCasNamespacePath(pathname: string): boolean {
@@ -214,6 +237,26 @@ export function cloudflareLargeAssetDescriptor(
       supportsPrecompressedBrotli: true,
     };
   }
+  if (pathname === CLOUDFLARE_SEARCH_RANGE_MANIFEST_PATH) {
+    return {
+      contentType: "application/json",
+      cacheControl: CLOUDFLARE_SEARCH_RANGE_MANIFEST_CACHE_CONTROL,
+      getHeadOnly: true,
+      r2Only: true,
+      sameOriginResource: true,
+      missingCode: "SEARCH_RANGE_INDEX_NOT_FOUND",
+    };
+  }
+  if (SEARCH_RANGE_OBJECT_PATH_PATTERN.test(pathname)) {
+    return {
+      contentType: "application/octet-stream",
+      cacheControl: CLOUDFLARE_WASM_CAS_CACHE_CONTROL,
+      getHeadOnly: true,
+      r2Only: true,
+      sameOriginResource: true,
+      missingCode: "SEARCH_RANGE_INDEX_NOT_FOUND",
+    };
+  }
   return cloudflareR2MediaDescriptor(pathname);
 }
 
@@ -247,6 +290,7 @@ export function supportsCloudflareStaticSidecar(pathname: string): boolean {
   // 않는다 (배포는 plan-creator-bundle-deploy.mjs 경로로만 한다).
   if (pathname.startsWith(CLOUDFLARE_BUNDLE_V2_PATH_PREFIX)) return false;
   if (pathname.startsWith(CLOUDFLARE_WASM_CAS_PATH_PREFIX)) return false;
+  if (pathname.startsWith(CLOUDFLARE_SEARCH_RANGE_INDEX_PATH_PREFIX)) return false;
   // R2 미디어 이관 대상은 Static Assets에 올라가지 않으니 압축 사본도 만들지 않는다.
   // 단 25 MiB를 넘어 이관 전부터 명시 등록된 경로(모듈러 벤치)는 기존 계약대로 사본을 둔다.
   if (pathname !== MODULAR_STREET_SEATING_PATH && cloudflareR2MediaDescriptor(pathname)) return false;

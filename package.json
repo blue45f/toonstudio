@@ -258,6 +258,7 @@
     "verify:cloudflare-apex-redirect": "pnpm run typecheck:cloudflare-apex-redirect && pnpm run test:cloudflare-apex-redirect && pnpm exec wrangler versions upload --dry-run --config deploy/cloudflare-apex-redirect/wrangler.jsonc",
     "verify:cloudflare-realtime": "pnpm run test:cloudflare-realtime && pnpm run typecheck:cloudflare-realtime && pnpm exec wrangler deploy --dry-run --config deploy/cloudflare-realtime/wrangler.jsonc",
     "verify:cloudflare-static": "pnpm run generate:cloudflare-static-rules -- --check && pnpm run typecheck:cloudflare-static && pnpm run test:cloudflare-static && pnpm run test:cloudflare-static-edge",
+    "verify:early-hints": "tsx scripts/verify-early-hints.mts",
     "verify:collab-stability": "node scripts/verify-collab-stability.mjs",
     "verify:creator-bundle-pack-rights": "node scripts/verify-creator-bundle-pack-rights.mjs",
     "verify:creator-bundle-render-rights": "node scripts/sync-creator-bundle-render-rights.mjs --check",

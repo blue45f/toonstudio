@@ -23,6 +23,7 @@
       "entrypoints": [
         "scripts/dispatch-cloud-deploy.mjs",
         "scripts/deploy-cloudflare-static.mjs",
+        "scripts/verify-early-hints.mts",
         "scripts/setup-deploy-auth.mjs",
         "scripts/deployment-preflight.mjs",
         "scripts/verify-free-infrastructure-policy.mjs",

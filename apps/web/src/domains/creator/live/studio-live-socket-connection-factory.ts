@@ -12,6 +12,7 @@ import {
   createStudioCloudflarePurposeRoutedLiveTransportFactory,
 } from "./studio-live-purpose-routed-transport";
 import { runtimeSocketEndpoint } from "./studio-live-socket-endpoint";
+import { resolveBrowserMultiWindowCoordinatorWrapper } from "./studio-multiwindow-realtime-relay";
 import { isRecord, safeIdentifier } from "./studio-live-socket-wire";
 
 import type { StudioLiveTransportFactory } from "./studio-live-collaboration-transport";
@@ -111,10 +112,13 @@ export function applyStudioRealtimePurposeRouting(
     // A browser-local BroadcastChannel cannot provide remote CRDT/locks/chat authority. Wrapping
     // it with remote presence would advertise collaborators the document path can never reach.
     if (primary.mode !== "server") return primary;
+    // 같은 브라우저의 여러 Studio 창은 리더 창 하나만 실시간 공급자 `ws_ticket` 소켓을 연다.
+    const wrapCoordinator = resolveBrowserMultiWindowCoordinatorWrapper();
     return createStudioCloudflarePurposeRoutedLiveTransportFactory({
       primaryFactory: () => primary,
       realtimeOrigin,
       providerId,
+      ...(wrapCoordinator ? { wrapCoordinator } : {}),
     })(context);
   };
 }

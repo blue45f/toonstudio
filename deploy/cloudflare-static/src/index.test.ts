@@ -169,6 +169,9 @@ describe("Cloudflare static gateway", () => {
       "/assets/studio/cc0-20260906/assets/polyhaven-modular-street-seating/modular_street_seating.glb",
       "/assets/studio/bundle-v2/*",
       "/assets/studio/wasm-cas/*",
+      "/assets/search/*",
+      "/v8/artifacts",
+      "/v8/artifacts/*",
       "/brand/toonstudio-product-tour.mp4",
       ...CLOUDFLARE_R2_MEDIA_WORKER_FIRST_PATTERNS,
     ]);

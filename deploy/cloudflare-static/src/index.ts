@@ -69,6 +69,7 @@ import {
   serveR2LargeAsset,
 } from "./r2-edge-cache";
 import { serveStaticNavigation } from "./static-navigation";
+import { isTurboRemoteCachePath, serveTurboRemoteCache } from "./turbo-remote-cache";
 
 export type { AssetsBinding, R2BucketBinding, R2ObjectBinding, R2ObjectBodyBinding } from "./large-static-assets";
 
@@ -89,6 +90,8 @@ export interface CloudflareStaticEnv extends EdgeErrorDiagnosticsEnv, EdgeAiEnv 
   readonly LARGE_ASSET_ORIGIN?: string;
   /** Server-only key for the NEIS creator-resource edge adapter. */
   readonly NEIS_API_KEY?: string;
+  /** Turborepo 원격 캐시 Bearer 토큰(Wrangler secret, 32자 이상). 없으면 `/v8/artifacts`는 404. */
+  readonly TURBO_REMOTE_CACHE_TOKEN?: string;
   /** Mirrors Core API COVER_IMAGE_POLICY ("off" disables edge cover proxy fallback, REL-001). */
   readonly COVER_IMAGE_POLICY?: string;
 }
@@ -533,6 +536,9 @@ export function createCloudflareStaticGateway(
       const rejection = jsonError(404, "WASM_CAS_NOT_FOUND");
       return request.method === "HEAD" ? new Response(null, rejection) : rejection;
     }
+    if (isTurboRemoteCachePath(requestUrl.pathname)) {
+      return withSecurityHeaders(await serveTurboRemoteCache(request, requestUrl, env));
+    }
     if (!isDynamicPath(requestUrl.pathname)) {
       if (isNegotiableImageRequest(request, requestUrl)) {
         return withSecurityHeaders(await serveNegotiatedStaticImage(
@@ -587,7 +593,7 @@ export function createCloudflareStaticGateway(
         return request.method === "HEAD" ? new Response(null, unavailable) : unavailable;
       }
       if (largeAsset?.r2Only) {
-        const missing = jsonError(404, "WASM_CAS_NOT_FOUND");
+        const missing = jsonError(404, largeAsset.missingCode ?? "WASM_CAS_NOT_FOUND");
         return request.method === "HEAD" ? new Response(null, missing) : missing;
       }
     }
