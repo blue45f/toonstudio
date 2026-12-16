@@ -39,14 +39,14 @@ export type StudioHeaderWorkflowStageKey =
   | "story"
   | "bg3d"
   | "draw"
-  | "lettering"
+  | "review"
   | "export";
 
 const STAGE_ORDER: readonly StudioHeaderWorkflowStageKey[] = [
   "story",
   "bg3d",
   "draw",
-  "lettering",
+  "review",
   "export",
 ];
 
@@ -56,8 +56,8 @@ const STAGE_SPECTRUM_DOMAIN: Readonly<Record<StudioHeaderWorkflowStageKey, Spect
   story: "character",
   bg3d: "3d",
   draw: "draw",
-  lettering: "market",
-  export: "collab",
+  review: "collab",
+  export: "market",
 };
 
 interface StageSpecialistJump {
@@ -79,17 +79,18 @@ const STAGE_SPECIALIST_JUMPS: Readonly<
     { id: "poser", href: "/studio/poser", ko: "3D 포저", en: "3D Poser", stageId: "art", intent: "stage-handoff" },
     { id: "character", href: "/studio/character", ko: "3D 캐릭터", en: "3D Character", stageId: "art", intent: "stage-handoff" },
     { id: "market", href: "/market", ko: "소재 마켓", en: "Asset Market", stageId: "art", intent: "stage-handoff" },
+    { id: "research", href: "/research", ko: "리서치 데스크", en: "Research Desk", stageId: "art", intent: "research-reference" },
   ],
   draw: [
     { id: "brushes", href: "/studio/assets/brushes/new", ko: "브러시 스튜디오", en: "Brush Studio", stageId: "art", intent: "stage-handoff" },
-    { id: "research", href: "/research", ko: "리서치 데스크", en: "Research Desk", stageId: "art", intent: "research-reference" },
-  ],
-  lettering: [
     { id: "motion-webtoon", href: "/studio/motion-webtoon", ko: "모션 웹툰", en: "Motion Webtoon", stageId: "lettering", intent: "stage-handoff" },
   ],
+  review: [
+    { id: "production", href: "/production", ko: "연재 협업·검수", en: "Production & Review", stageId: "review", intent: "stage-handoff" },
+  ],
   export: [
-    { id: "publish", href: "/studio/publish", ko: "검수·출고", en: "Review & Export", stageId: "publish", intent: "stage-handoff" },
-    { id: "production", href: "/production", ko: "연재 협업", en: "Production", stageId: "review", intent: "stage-handoff" },
+    { id: "publish", href: "/studio/publish", ko: "출고 준비", en: "Publishing", stageId: "publish", intent: "stage-handoff" },
+    { id: "discover", href: "/discover", ko: "작품 찾기", en: "Discover", stageId: "publish", intent: "stage-handoff" },
   ],
 };
 

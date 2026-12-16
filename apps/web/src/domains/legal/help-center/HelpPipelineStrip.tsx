@@ -6,9 +6,9 @@ import type { ProcessStep, StageGlyphId } from "@/shared/components/manuscript/s
 const STAGE_GLYPH: Readonly<Record<string, StageGlyphId>> = {
   plan: "storyboard",
   "stage-3d": "stage-3d",
-  "draw-color": "color",
-  "lettering-audio": "lettering",
-  "preflight-publish": "preflight",
+  "draw-color-lettering": "color",
+  "review-collaboration": "review-pin",
+  "publish-discovery": "showcase",
 };
 
 const withoutNumber = (value: string) => value.replace(/^\d+\s*/u, "");

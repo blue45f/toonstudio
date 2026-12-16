@@ -96,17 +96,17 @@ describe("AiNextStepCopilotBar", () => {
 
       expect(screen.getByTestId("ai-pipeline-stage-rail")).toBeTruthy();
       expect(screen.getByTestId("ai-pipeline-stage-conti").className).toContain("min-h-11");
-      expect(screen.getByTestId("ai-pipeline-stage-lettering").textContent).toContain("4 식자");
+      expect(screen.getByTestId("ai-pipeline-stage-review").textContent).toContain("4 검수·연재 협업");
       expect(screen.getByTestId("ai-pipeline-next-summary").textContent).toContain("말풍선 0개");
 
       const handoffCta = screen.getByTestId("ai-pipeline-handoff-cta");
-      expect(handoffCta.textContent).toContain("식자 공정으로 이동");
+      expect(handoffCta.textContent).toContain("검수·연재 협업으로 넘기기");
       expect(handoffCta.className).toContain("min-h-11");
       fireEvent.click(handoffCta);
 
-      expect(onNavigateRoute).toHaveBeenCalledWith("/studio/comic");
-      expect(handoffEvents).toEqual(["move-to-lettering-stage:lettering:/studio/comic"]);
-      expect(studioCommandEventBus.getHudSnapshot().lastPipelineHandoff?.toStage).toBe("lettering");
+      expect(onNavigateRoute).toHaveBeenCalledWith("/production");
+      expect(handoffEvents).toEqual(["move-to-review-stage:review:/production"]);
+      expect(studioCommandEventBus.getHudSnapshot().lastPipelineHandoff?.toStage).toBe("review");
     } finally {
       unsubHandoff();
     }

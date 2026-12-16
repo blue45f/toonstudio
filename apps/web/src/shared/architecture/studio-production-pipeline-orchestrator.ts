@@ -1,5 +1,5 @@
 /**
- * 5단계 웹툰 제작 공정 파이프라인 오케스트레이터 (`1 콘티 → 2 3D/배경 → 3 작화/채색 → 4 식자 → 5 검수/출고`).
+ * 5단계 웹툰 제작 공정 파이프라인 오케스트레이터 (`1 기획·콘티 → 2 3D·소재·리서치 → 3 작화·채색·식자 → 4 검수·연재 협업 → 5 출고·독자 발견`).
  *
  * - 각 공정의 준비 상태(미시작 / 작업 중 / 핸드오프 가능 / 완료)와 누락 항목을
  *   할당 없는 O(5) 고정 스캔으로 판정하고 다음 공정 원클릭 핸드오프를 계산한다.
@@ -46,40 +46,40 @@ export const STUDIO_FIVE_STAGE_DEFINITIONS: readonly StudioFiveStageDefinition[]
   {
     id: "conti",
     stepNumber: 1,
-    shortLabelKo: "1 콘티",
-    labelKo: "콘티 · 대본",
+    shortLabelKo: "1 기획·콘티",
+    labelKo: "기획 · 콘티",
     route: "/story-lab",
     featureNodeId: "story-script-lab",
   },
   {
     id: "spatial-3d",
     stepNumber: 2,
-    shortLabelKo: "2 3D/배경",
-    labelKo: "3D 구도 · 배경",
+    shortLabelKo: "2 3D·소재·리서치",
+    labelKo: "3D · 소재 · 리서치",
     route: "/studio/bg3d",
     featureNodeId: "stage-3d-background-character",
   },
   {
     id: "artwork",
     stepNumber: 3,
-    shortLabelKo: "3 작화/채색",
-    labelKo: "선화 · 수채화 채색",
+    shortLabelKo: "3 작화·채색·식자",
+    labelKo: "작화 · 채색 · 식자",
     route: "/studio/canvas",
     featureNodeId: "draw-webtoon-panels",
   },
   {
-    id: "lettering",
+    id: "review",
     stepNumber: 4,
-    shortLabelKo: "4 식자",
-    labelKo: "말풍선 · 식자",
-    route: "/studio/comic",
-    featureNodeId: "comic-panel-layout",
+    shortLabelKo: "4 검수·연재 협업",
+    labelKo: "검수 · 연재 협업",
+    route: "/production",
+    featureNodeId: "virtual-studio-meeting",
   },
   {
-    id: "preflight",
+    id: "publish",
     stepNumber: 5,
-    shortLabelKo: "5 검수/출고",
-    labelKo: "마감 점검 · 출고",
+    shortLabelKo: "5 출고·독자 발견",
+    labelKo: "출고 · 독자 발견",
     route: "/studio/publish",
     featureNodeId: "auto-deadline-preflight",
   },
@@ -88,7 +88,7 @@ export const STUDIO_FIVE_STAGE_DEFINITIONS: readonly StudioFiveStageDefinition[]
 export type StudioPipelineHandoffActionId =
   | "send-cut-to-3d-stage"
   | "apply-3d-render-to-drawing-layer"
-  | "move-to-lettering-stage"
+  | "move-to-review-stage"
   | "open-publish-preflight";
 
 export interface StudioPipelineHandoffAction {
@@ -124,20 +124,19 @@ export const STUDIO_PIPELINE_HANDOFF_ACTIONS: readonly StudioPipelineHandoffActi
     studioCommandId: "tool.pen",
   },
   {
-    id: "move-to-lettering-stage",
+    id: "move-to-review-stage",
     fromStage: "artwork",
-    toStage: "lettering",
-    labelKo: "식자 공정으로 이동",
-    summaryKo: "완성된 컷 위에 말풍선·대사·효과음을 모바일 읽기 호흡에 맞춰 배치해요.",
-    route: "/studio/comic",
-    featureNodeId: "comic-panel-layout",
-    studioCommandId: "insert.balloon",
+    toStage: "review",
+    labelKo: "검수·연재 협업으로 넘기기",
+    summaryKo: "식자까지 마친 원고를 검토 요청으로 넘기고 승인 버전을 남겨요.",
+    route: "/production",
+    featureNodeId: "virtual-studio-meeting",
   },
   {
     id: "open-publish-preflight",
-    fromStage: "lettering",
-    toStage: "preflight",
-    labelKo: "출고 프리플라이트 열기",
+    fromStage: "review",
+    toStage: "publish",
+    labelKo: "출고 준비 열기",
     summaryKo: "연재 규격 분할, 말풍선 잘림, Rights BOM 권리 검증을 한 번에 점검해요.",
     route: "/studio/publish",
     featureNodeId: "auto-deadline-preflight",
@@ -161,6 +160,7 @@ export interface StudioPipelineWorkSnapshot {
   readonly strokeCount?: number;
   readonly coloringLayerCount?: number;
   readonly balloonCount?: number;
+  readonly reviewApproved?: boolean;
   readonly rightsBomVerified?: boolean;
   readonly preflightChecked?: boolean;
   readonly role?: string | null;
@@ -198,8 +198,9 @@ function inferStageFromPath(pathname?: string): StudioPipelineHandoffStageId | n
   if (clean.startsWith("/story-lab")) return "conti";
   if (clean.startsWith("/studio/bg3d") || clean.startsWith("/studio/assets/characters")) return "spatial-3d";
   if (clean.startsWith("/studio/canvas") || clean.startsWith("/studio/work/")) return "artwork";
-  if (clean.startsWith("/studio/comic")) return "lettering";
-  if (clean.startsWith("/studio/publish") || clean.startsWith("/studio/toolchain")) return "preflight";
+  if (clean.startsWith("/studio/comic")) return "artwork";
+  if (clean.startsWith("/production")) return "review";
+  if (clean.startsWith("/studio/publish") || clean.startsWith("/studio/toolchain") || clean.startsWith("/discover")) return "publish";
   return null;
 }
 
@@ -220,18 +221,18 @@ function inferStageFromRole(role?: string | null): StudioPipelineHandoffStageId 
       return "artwork";
     case "lettering":
     case "storyboard":
-      return "lettering";
+      return "artwork";
     case "editor":
     case "reviewer":
     case "producer":
-      return "preflight";
+      return "review";
     default:
       return null;
   }
 }
 
 /**
- * 5단계 공정(1 콘티 → 2 3D/배경 → 3 작화/채색 → 4 식자 → 5 검수/출고)의 현재 준비 상태,
+ * 5단계 공정(기획·콘티 → 3D·소재·리서치 → 작화·채색·식자 → 검수·연재 협업 → 출고·독자 발견)의 현재 준비 상태,
  * 누락 항목, 다음 원클릭 핸드오프를 한 줄로 산출한다.
  */
 export function evaluateProductionPipeline(
@@ -244,6 +245,7 @@ export function evaluateProductionPipeline(
   const strokeCount = Math.max(0, snapshot.strokeCount ?? 0);
   const coloringLayerCount = Math.max(0, snapshot.coloringLayerCount ?? 0);
   const balloonCount = Math.max(0, snapshot.balloonCount ?? 0);
+  const reviewApproved = Boolean(snapshot.reviewApproved);
   const rightsBomVerified = Boolean(snapshot.rightsBomVerified);
   const preflightChecked = Boolean(snapshot.preflightChecked);
 
@@ -251,8 +253,8 @@ export function evaluateProductionPipeline(
     conti: [],
     "spatial-3d": [],
     artwork: [],
-    lettering: [],
-    preflight: [],
+    review: [],
+    publish: [],
   };
 
   if (cutCount === 0 && scriptBeatsCount === 0) {
@@ -289,23 +291,30 @@ export function evaluateProductionPipeline(
     });
   }
   if (balloonCount === 0) {
-    stageMissing.lettering.push({
+    stageMissing.artwork.push({
       id: "missing-lettering-balloons",
-      stageId: "lettering",
+      stageId: "artwork",
       labelKo: "말풍선 0개",
     });
   }
+  if (balloonCount > 0 && !reviewApproved) {
+    stageMissing.review.push({
+      id: "missing-review-approval",
+      stageId: "review",
+      labelKo: "검수 승인 전",
+    });
+  }
   if (!rightsBomVerified) {
-    stageMissing.preflight.push({
+    stageMissing.publish.push({
       id: "missing-rights-bom",
-      stageId: "preflight",
+      stageId: "publish",
       labelKo: "Rights BOM 미검증",
     });
   }
   if (!preflightChecked) {
-    stageMissing.preflight.push({
+    stageMissing.publish.push({
       id: "missing-publish-preflight",
-      stageId: "preflight",
+      stageId: "publish",
       labelKo: "규격 분할 프리플라이트 미실행",
     });
   }
@@ -333,13 +342,15 @@ export function evaluateProductionPipeline(
           : strokeCount > 0 || has3dRenderLayerApplied
             ? "in-progress"
             : "not-started",
-    lettering:
-      balloonCount > 0 && (rightsBomVerified || preflightChecked)
+    review:
+      reviewApproved
         ? "done"
         : balloonCount > 0
           ? "handoff-ready"
-          : "not-started",
-    preflight:
+          : strokeCount > 0
+            ? "in-progress"
+            : "not-started",
+    publish:
       rightsBomVerified && preflightChecked
         ? "done"
         : rightsBomVerified || preflightChecked
@@ -419,17 +430,17 @@ function selectNextHandoffAction(
     const direct = STUDIO_PIPELINE_HANDOFF_ACTIONS.find((item) => item.fromStage === activeStage);
     if (direct) return direct;
   }
-  if (readiness.lettering === "handoff-ready" || activeStage === "lettering" || activeStage === "preflight") {
+  if (readiness.review === "handoff-ready" || activeStage === "review" || activeStage === "publish") {
     return HANDOFF_BY_ID.get("open-publish-preflight")!;
   }
-  if (readiness.artwork === "handoff-ready" || (readiness.artwork === "in-progress" && readiness.lettering === "not-started")) {
-    return HANDOFF_BY_ID.get("move-to-lettering-stage")!;
+  if (readiness.artwork === "handoff-ready" || (readiness.artwork === "in-progress" && readiness.review === "not-started")) {
+    return HANDOFF_BY_ID.get("move-to-review-stage")!;
   }
   if (readiness["spatial-3d"] === "handoff-ready" || activeStage === "spatial-3d") {
     return HANDOFF_BY_ID.get("apply-3d-render-to-drawing-layer")!;
   }
   if (readiness.conti === "done" && readiness["spatial-3d"] === "done") {
-    return HANDOFF_BY_ID.get("move-to-lettering-stage")!;
+    return HANDOFF_BY_ID.get("move-to-review-stage")!;
   }
   return HANDOFF_BY_ID.get("send-cut-to-3d-stage")!;
 }

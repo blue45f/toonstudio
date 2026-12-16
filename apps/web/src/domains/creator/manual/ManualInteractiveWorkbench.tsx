@@ -18,17 +18,17 @@ import { useI18n } from "@/shared/lib/i18n";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { buildReturnContextHref, describeReturnContext, type ReturnContext } from "@/shared/navigation/return-context";
 
-import { ManualSixStageFlowSvg } from "./ManualDomainFlowSvg";
+import { ManualFiveStageFlowSvg } from "./ManualDomainFlowSvg";
 import {
   MANUAL_CANVAS_WORKLOAD_PRESETS,
   MANUAL_CROSS_TOOL_CONCEPTS,
   MANUAL_PLATFORM_SPEC_PRESETS,
-  MANUAL_SIX_STAGE_FLOW,
+  MANUAL_FIVE_STAGE_FLOW,
   preserveManualReturnQuery,
   simulateManualExportSpec,
   type ManualConceptDomain,
   type ManualPlatformPresetId,
-  type ManualSixStageId,
+  type ManualFiveStageId,
 } from "./manual-workbench-model";
 import { manualArticleHref } from "./studio-manual-search";
 
@@ -424,11 +424,11 @@ export function ManualCrossToolTranslator({
 }
 
 /**
- * 기획·콘티 시각화 → 쉬운 컷·3D 무대 → 본편 작화 → 모션·더빙 → 홍보·카드뉴스 → 연재 발행으로
- * 이어지는 전 공정 6단계 시각 나침반. 커스텀 SVG 도식과 실시간 체크 진행률(tabular-nums),
+ * 기획·콘티 → 3D·소재·리서치 → 작화·채색·식자 → 검수·연재 협업 → 출고·독자 발견으로
+ * 이어지는 공개 5단계 시각 나침반. 커스텀 SVG 도식과 실시간 체크 진행률(tabular-nums),
  * 1클릭 도구 실행·매뉴얼 점프를 제공한다.
  */
-export function ManualSixStageCompass({
+export function ManualFiveStageCompass({
   currentSearch = "",
   onNavigate,
   onApplySearchKeyword,
@@ -440,13 +440,13 @@ export function ManualSixStageCompass({
   const bt = useBilingual("StudioManualPage.serialCompass");
   const lang = useI18n((state) => state.lang);
   const isKo = lang.startsWith("ko");
-  const [activeId, setActiveId] = useState<ManualSixStageId>("serial-plan");
-  const [completedIds, setCompletedIds] = useState<ReadonlySet<ManualSixStageId>>(() => new Set());
+  const [activeId, setActiveId] = useState<ManualFiveStageId>("serial-plan");
+  const [completedIds, setCompletedIds] = useState<ReadonlySet<ManualFiveStageId>>(() => new Set());
 
   const activeStage =
-    MANUAL_SIX_STAGE_FLOW.find((stage) => stage.id === activeId) ?? MANUAL_SIX_STAGE_FLOW[0]!;
+    MANUAL_FIVE_STAGE_FLOW.find((stage) => stage.id === activeId) ?? MANUAL_FIVE_STAGE_FLOW[0]!;
   const completedCount = completedIds.size;
-  const totalCount = MANUAL_SIX_STAGE_FLOW.length;
+  const totalCount = MANUAL_FIVE_STAGE_FLOW.length;
   const progressPercent = Math.round((completedCount / totalCount) * 100);
   const stageChecked = completedIds.has(activeStage.id);
 
@@ -465,7 +465,7 @@ export function ManualSixStageCompass({
       })
     : null;
 
-  function toggleStageComplete(stageId: ManualSixStageId) {
+  function toggleStageComplete(stageId: ManualFiveStageId) {
     setCompletedIds((prev) => {
       const next = new Set(prev);
       if (next.has(stageId)) next.delete(stageId);
@@ -476,13 +476,13 @@ export function ManualSixStageCompass({
 
   function handleTabKeyDown(event: KeyboardEvent<HTMLButtonElement>, index: number) {
     let targetIndex: number | null = null;
-    if (event.key === "ArrowRight") targetIndex = (index + 1) % MANUAL_SIX_STAGE_FLOW.length;
-    else if (event.key === "ArrowLeft") targetIndex = (index - 1 + MANUAL_SIX_STAGE_FLOW.length) % MANUAL_SIX_STAGE_FLOW.length;
+    if (event.key === "ArrowRight") targetIndex = (index + 1) % MANUAL_FIVE_STAGE_FLOW.length;
+    else if (event.key === "ArrowLeft") targetIndex = (index - 1 + MANUAL_FIVE_STAGE_FLOW.length) % MANUAL_FIVE_STAGE_FLOW.length;
     else if (event.key === "Home") targetIndex = 0;
-    else if (event.key === "End") targetIndex = MANUAL_SIX_STAGE_FLOW.length - 1;
+    else if (event.key === "End") targetIndex = MANUAL_FIVE_STAGE_FLOW.length - 1;
     if (targetIndex === null) return;
     event.preventDefault();
-    const next = MANUAL_SIX_STAGE_FLOW[targetIndex]!;
+    const next = MANUAL_FIVE_STAGE_FLOW[targetIndex]!;
     setActiveId(next.id);
     requestAnimationFrame(() => {
       document.getElementById(`manual-serial-tab-${next.id}`)?.focus();
@@ -498,9 +498,9 @@ export function ManualSixStageCompass({
     >
       <div className="manual-serial-head">
         <div className="manual-section-heading">
-          <span className="manual-eyebrow">{bt("6단계 연재 동선", "6-stage serial workflow")}</span>
+          <span className="manual-eyebrow">{bt("5단계 제작 공정", "5-stage production workflow")}</span>
           <h2 id="manual-serial-compass-title">
-            {bt("기획·콘티부터 홍보·발행까지 6단계 시각 나침반", "6-stage visual compass: story to launch")}
+            {bt("기획·콘티부터 출고·독자 발견까지", "From planning to publish & discovery")}
           </h2>
           <p>
             {bt(
@@ -535,7 +535,7 @@ export function ManualSixStageCompass({
       </div>
 
       <div className="manual-serial-diagram-wrap">
-        <ManualSixStageFlowSvg
+        <ManualFiveStageFlowSvg
           activeStageId={activeId}
           completedIds={completedIds}
           isKo={isKo}
@@ -546,9 +546,9 @@ export function ManualSixStageCompass({
       <div
         className="manual-serial-tabs"
         role="tablist"
-        aria-label={bt("6단계 연재 동선 선택", "Select 6-stage serial step")}
+        aria-label={bt("5단계 제작 공정 선택", "Select 6-stage serial step")}
       >
-        {MANUAL_SIX_STAGE_FLOW.map((stage, index) => {
+        {MANUAL_FIVE_STAGE_FLOW.map((stage, index) => {
           const selected = stage.id === activeId;
           const done = completedIds.has(stage.id);
           return (
@@ -585,7 +585,7 @@ export function ManualSixStageCompass({
         <div className="manual-serial-panel-top">
           <div className="manual-serial-copy">
             <span className="manual-pipeline-stage-pill">
-              {bt(`${activeStage.stepNumber} / 06단계`, `Step ${activeStage.stepNumber} of 06`)}
+              {bt(`${activeStage.stepNumber} / 05단계`, `Step ${activeStage.stepNumber} of 05`)}
             </span>
             <h3>{bt(activeStage.title.ko, activeStage.title.en)}</h3>
             <p>{bt(activeStage.summary.ko, activeStage.summary.en)}</p>

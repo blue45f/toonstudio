@@ -283,7 +283,7 @@ export function StudioManualPage() {
                 {!searching ? (
                   <nav className="manual-quick-jumps manual-no-print" aria-label={bt("핵심 섹션·단축키 바로가기", "Quick jumps to workflows & shortcuts")}>
                     <a href="#manual-serial-compass" className="manual-jump-pill">
-                      {bt("6단계 연재 동선", "6-stage flow")}
+                      {bt("5단계 제작 공정", "5-stage flow")}
                     </a>
                     <a href="#manual-pipeline-title" className="manual-jump-pill">
                       {bt("5단계 공정 체크", "5-stage checks")}

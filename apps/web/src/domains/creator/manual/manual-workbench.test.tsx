@@ -8,7 +8,7 @@ import { PublishSurfaceGuide } from "@/shared/components/publish-surface-guide";
 
 import {
   MANUAL_CROSS_TOOL_CONCEPTS,
-  MANUAL_SIX_STAGE_FLOW,
+  MANUAL_FIVE_STAGE_FLOW,
   preserveManualReturnQuery,
   resolveManualIncomingReturnContext,
   simulateManualExportSpec,
@@ -158,22 +158,22 @@ describe("Manual interactive workbench & bidirectional return flow", () => {
     expect(returnLink.getAttribute("href")).toBe("/studio/manual/export");
   });
 
-  it("renders the 6-stage visual compass SVG, tracks checklist progress, and hands off searches", () => {
-    expect(MANUAL_SIX_STAGE_FLOW).toHaveLength(6);
-    expect(new Set(MANUAL_SIX_STAGE_FLOW.map((stage) => stage.id)).size).toBe(6);
+  it("renders the 5-stage visual compass SVG, tracks checklist progress, and hands off searches", () => {
+    expect(MANUAL_FIVE_STAGE_FLOW).toHaveLength(5);
+    expect(new Set(MANUAL_FIVE_STAGE_FLOW.map((stage) => stage.id)).size).toBe(5);
 
     renderManual("/studio/manual");
     const compass = screen.getByTestId("manual-serial-compass");
-    expect(within(compass).getAllByRole("tab")).toHaveLength(6);
-    expect(within(compass).getByRole("img", { name: /6단계 웹툰 연재 작업 흐름 도식/u })).toBeTruthy();
-    expect(screen.getByTestId("manual-serial-progress-readout").textContent).toContain("준비 0/6단계 · 0%");
+    expect(within(compass).getAllByRole("tab")).toHaveLength(5);
+    expect(within(compass).getByRole("img", { name: /5단계 웹툰 제작 공정 도식/u })).toBeTruthy();
+    expect(screen.getByTestId("manual-serial-progress-readout").textContent).toContain("준비 0/5단계 · 0%");
 
-    fireEvent.click(within(compass).getByRole("tab", { name: /본편 작화/u }));
+    fireEvent.click(within(compass).getByRole("tab", { name: /작화·채색·식자/u }));
     fireEvent.click(screen.getByTestId("manual-serial-check-serial-draw"));
-    expect(screen.getByTestId("manual-serial-progress-readout").textContent).toContain("준비 1/6단계 · 17%");
+    expect(screen.getByTestId("manual-serial-progress-readout").textContent).toContain("준비 1/5단계 · 20%");
 
     fireEvent.click(within(compass).getByRole("button", { name: "초기화" }));
-    expect(screen.getByTestId("manual-serial-progress-readout").textContent).toContain("준비 0/6단계 · 0%");
+    expect(screen.getByTestId("manual-serial-progress-readout").textContent).toContain("준비 0/5단계 · 0%");
 
     fireEvent.click(within(compass).getByRole("button", { name: "WASM64 검색" }));
     expect(screen.getByRole("heading", { level: 1, name: "매뉴얼 검색" })).toBeTruthy();

@@ -37,18 +37,18 @@ import { findManualArticle, manualArticleHref } from "./studio-manual-search";
 const PIPELINE_STAGE_DOMAIN: Readonly<Record<ManualPipelineStageId, "character" | "3d" | "draw" | "market" | "collab">> = {
   plan: "character",
   "stage-3d": "3d",
-  "draw-color": "draw",
-  "lettering-audio": "market",
-  "preflight-publish": "collab",
+  "draw-color-lettering": "draw",
+  "review-collaboration": "collab",
+  "publish-discovery": "market",
 };
 
 /** 5단계 공정 → 단계 글리프. `/help` 공정 띠(legal/help-center/HelpPipelineStrip)와 같은 짝이다. */
 const PIPELINE_STAGE_GLYPH: Readonly<Record<ManualPipelineStageId, StageGlyphId>> = {
   plan: "storyboard",
   "stage-3d": "stage-3d",
-  "draw-color": "color",
-  "lettering-audio": "lettering",
-  "preflight-publish": "preflight",
+  "draw-color-lettering": "color",
+  "review-collaboration": "review-pin",
+  "publish-discovery": "showcase",
 };
 
 const withoutNumber = (value: string) => value.replace(/^\d+\s*/u, "");

@@ -81,10 +81,10 @@ describe("manual-pipeline-compass & in-studio stage compass", () => {
     expect(within(compass).getByText("핵심 단축키")).toBeTruthy();
     expect(within(compass).getByText("다음 공정 인계물")).toBeTruthy();
 
-    // 증상 칩 클릭 시 해당 공정(3단계 작화/채색)으로 즉시 전환되고 해결 안내 패널이 열린다.
+    // 증상 칩 클릭 시 해당 공정(3단계 작화·채색·식자)으로 즉시 전환되고 해결 안내 패널이 열린다.
     const symptomBar = within(compass).getByTestId("manual-symptom-resolver");
     fireEvent.click(within(symptomBar).getByRole("button", { name: "밑색이 선 밖으로 새요" }));
-    expect(within(compass).getByRole("tab", { name: /3 작화\/채색/u }).getAttribute("aria-selected")).toBe("true");
+    expect(within(compass).getByRole("tab", { name: /3 작화·채색·식자/u }).getAttribute("aria-selected")).toBe("true");
     expect(within(compass).getByRole("link", { name: /해결 순서 보기/u }).getAttribute("href")).toBe(
       "/studio/manual/selection-fill#fill",
     );
@@ -94,8 +94,8 @@ describe("manual-pipeline-compass & in-studio stage compass", () => {
     expect(window.localStorage.getItem(MANUAL_PIPELINE_STORAGE_KEY)).toContain('"draw-layer-split":true');
     expect(within(compass).getByText("전체 점검 1/15")).toBeTruthy();
 
-    // 2단계(3D/배경) 탭 클릭 시 Build -> Pose -> Shot -> Live Ink 4단계 보조 스트립이 표시된다.
-    fireEvent.click(within(compass).getByRole("tab", { name: /2 3D\/배경/u }));
+    // 2단계(3D·소재·리서치) 탭 클릭 시 Build -> Pose -> Shot -> Live Ink 4단계 보조 스트립이 표시된다.
+    fireEvent.click(within(compass).getByRole("tab", { name: /2 3D·소재·리서치/u }));
     const substageStrip = within(compass).getByLabelText("3D 스테이지 4단계 순서");
     expect(within(substageStrip).getByText("Build")).toBeTruthy();
     expect(within(substageStrip).getByText("Pose")).toBeTruthy();
@@ -115,11 +115,11 @@ describe("manual-pipeline-compass & in-studio stage compass", () => {
 
     const bridge = screen.getByTestId("manual-article-stage-bridge");
     expect(within(bridge).getByText(/전체 5단계 공정 중 03단계/u)).toBeTruthy();
-    expect(within(bridge).getByRole("link", { name: /이전 공정: 2 3D\/배경/u }).getAttribute("href")).toBe(
+    expect(within(bridge).getByRole("link", { name: /이전 공정: 2 3D·소재·리서치/u }).getAttribute("href")).toBe(
       "/studio/manual/background-3d",
     );
-    expect(within(bridge).getByRole("link", { name: /다음 공정: 4 식자\/오디오/u }).getAttribute("href")).toBe(
-      "/studio/manual/lettering",
+    expect(within(bridge).getByRole("link", { name: /다음 공정: 4 검수·연재 협업/u }).getAttribute("href")).toBe(
+      "/studio/manual/episode-flow",
     );
 
     const articleKey = "toonstudio-manual-article-steps:brushes";
@@ -161,17 +161,17 @@ describe("manual-pipeline-compass & in-studio stage compass", () => {
       "/studio/manual/background-3d",
     );
 
-    fireEvent.click(within(popover).getByRole("button", { name: /다음: 3 작화\/채색/u }));
+    fireEvent.click(within(popover).getByRole("button", { name: /다음: 3 작화·채색·식자/u }));
     expect(onActivateStage).toHaveBeenCalledTimes(1);
     expect(onActivateStage.mock.calls[0]?.[0]).toBe("draw");
   });
 
   it.each([
     ["story", [["storyworld", "/studio/storyworld", "stage-handoff"]]],
-    ["bg3d", [["poser", "/studio/poser", "stage-handoff"], ["character", "/studio/character", "stage-handoff"], ["market", "/market", "stage-handoff"]]],
-    ["draw", [["brushes", "/studio/assets/brushes/new", "stage-handoff"], ["research", "/research", "research-reference"]]],
-    ["lettering", [["motion-webtoon", "/studio/motion-webtoon", "stage-handoff"]]],
-    ["export", [["publish", "/studio/publish", "stage-handoff"], ["production", "/production", "stage-handoff"]]],
+    ["bg3d", [["poser", "/studio/poser", "stage-handoff"], ["character", "/studio/character", "stage-handoff"], ["market", "/market", "stage-handoff"], ["research", "/research", "research-reference"]]],
+    ["draw", [["brushes", "/studio/assets/brushes/new", "stage-handoff"], ["motion-webtoon", "/studio/motion-webtoon", "stage-handoff"]]],
+    ["review", [["production", "/production", "stage-handoff"]]],
+    ["export", [["publish", "/studio/publish", "stage-handoff"], ["discover", "/discover", "stage-handoff"]]],
   ] as const)("renders %s specialist studio jumps with projectId and returnTo context", (stageKey, expectedJumps) => {
     render(
       <StudioWorkflowStageCompassPopover

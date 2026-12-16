@@ -123,7 +123,7 @@ export const MANUAL_ARTICLE_SCREENS: Readonly<Record<string, ManualArticleScreen
 /** 섹션 단위 바로가기. 문서 머리말의 작업 공간 버튼보다 더 구체적인 화면이 있을 때만 둔다. */
 export const MANUAL_SECTION_TOOLS: Readonly<Record<string, Readonly<Record<string, ManualSectionTool>>>> = {
   "episode-flow": {
-    "six-stage-serial-route": { href: "/create", label: { ko: "6단계 1번 · 기획·콘티 시작", en: "Stage 1 · Start story & boards" } },
+    "five-stage-serial-route": { href: "/create", label: { ko: "5단계 1번 · 기획·콘티 시작", en: "Stage 1 · Start story & boards" } },
   },
   "getting-started": {
     "beginner-four-step": { href: "/create", label: { ko: "장르 프리셋으로 시작", en: "Start with genre presets" } },

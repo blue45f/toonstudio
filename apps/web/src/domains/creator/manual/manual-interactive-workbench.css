@@ -398,7 +398,7 @@
   color: var(--manual-accent);
 }
 
-/* 6단계 연재 동선 시각 나침반 + 커스텀 SVG 다이어그램 */
+/* 5단계 제작 공정 시각 나침반 + 커스텀 SVG 다이어그램 */
 .manual-serial-compass {
   margin-bottom: 2.5rem;
   padding: 1.25rem;
