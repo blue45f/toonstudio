@@ -212,3 +212,32 @@ fn nest_controller_paths_take_precedence_over_generic_prefixes() {
         );
     }
 }
+
+#[test]
+fn native_ledgers_never_fall_through_to_broad_admin_proxy() {
+    for (path, module) in [
+        (
+            "/api/admin/quality/nestjs/history/1",
+            "admin-nestjs-quality",
+        ),
+        ("/api/admin/final-submission/save", "submission-review"),
+        ("/api/creator-support/projects", "creator-support"),
+        ("/api/admin/creator-support/applications", "creator-support"),
+        ("/api/promotions/posts", "promotion"),
+        ("/api/admin/trash/purge-expired", "studio-team-trash"),
+        ("/api/creator/works/abc/trash", "studio-team-trash"),
+        ("/api/creator/works/abc/restore", "studio-team-trash"),
+        ("/api/creator/works/abc/permanent", "studio-team-trash"),
+    ] {
+        assert_eq!(identify_remaining_module(path), None, "{path}");
+        assert_eq!(
+            identify_remaining_module_with_mode(path, false),
+            Some(module),
+            "{path}"
+        );
+    }
+    assert_eq!(
+        identify_remaining_module("/api/admin/production-changes/captures"),
+        Some("admin-production-changes")
+    );
+}

@@ -354,6 +354,9 @@ pub(crate) fn provision_draft_room(
         .inner
         .write()
         .map_err(|_| ApiError::new(500, json!({ "error": "Creator state poisoned" })))?;
+    if guard.trash.contains_key(&rec.work_id) {
+        return Err(ApiError::not_found("작품을 찾을 수 없어요."));
+    }
     guard.draft_rooms.insert(rec.room_id.clone(), rec.clone());
     Ok(no_store_json(
         200,
@@ -396,6 +399,9 @@ pub(crate) fn promote_draft_room(
         .unwrap_or(&room.work_id)
         .to_string();
     let now_iso = format_iso8601_utc(unix_timestamp_ms());
+    if guard.trash.contains_key(&work_id) {
+        return Err(ApiError::not_found("작품을 찾을 수 없어요."));
+    }
     let rev_num = if let Some(w) = guard.works.get_mut(&work_id) {
         w.current_revision += 1;
         w.updated_at = now_iso.clone();

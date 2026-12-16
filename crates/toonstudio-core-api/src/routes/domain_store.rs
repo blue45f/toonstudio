@@ -1,14 +1,19 @@
 //! Standalone domain journal. The Rust DB uses the existing transactional WAL;
 //! PostgreSQL is opt-in, with its own table and credentials (not NestJS tables).
 use super::{
-    auth_extended::AuthExtendedState, commerce::CommerceState,
-    creator_studio_store::CreatorStudioState, CoreState,
+    admin_boards::{Quality, Submissions},
+    auth_extended::AuthExtendedState,
+    commerce::CommerceState,
+    creator_studio_store::CreatorStudioState,
+    creator_support::Support,
+    promotion::Feed,
+    CoreState,
 };
 use crate::aes_gcm::{aes256_gcm_decrypt, aes256_gcm_encrypt};
 use crate::crypto::{base64url_decode, base64url_encode, hmac_sha256, random_bytes};
 use crate::pg_write::PgWritePool;
 use crate::security_middleware::{database_unavailable_503, ApiError};
-use serde::{Deserialize, Serialize};
+use serde::{de::DeserializeOwned, Deserialize, Serialize};
 use serde_json::Value;
 use std::sync::Mutex;
 
@@ -29,6 +34,39 @@ pub(super) trait DomainState {
     const NAME: &'static str;
     fn snapshot(&self) -> Result<Value, StoreError>;
     fn restore(&self, value: Value) -> Result<(), StoreError>;
+}
+
+pub(super) trait Ledger: Serialize + DeserializeOwned {
+    const NAME: &'static str;
+    fn valid(&self) -> bool;
+}
+impl<T: Ledger> DomainState for Mutex<T> {
+    const NAME: &'static str = T::NAME;
+    fn snapshot(&self) -> Result<Value, StoreError> {
+        serde_json::to_value(&*self.lock().map_err(|_| StoreError)?).map_err(|_| StoreError)
+    }
+    fn restore(&self, value: Value) -> Result<(), StoreError> {
+        let restored: T = serde_json::from_value(value).map_err(|_| StoreError)?;
+        if !restored.valid() {
+            return Err(StoreError);
+        }
+        *self.lock().map_err(|_| StoreError)? = restored;
+        Ok(())
+    }
+}
+
+pub(super) fn run_ledger<T: Ledger>(
+    state: &CoreState,
+    ledger: &Mutex<T>,
+    read: bool,
+    op: impl FnOnce(&mut T) -> Result<Value, ApiError>,
+) -> Result<Value, ApiError> {
+    state.journal.run(state, ledger, read, || {
+        let mut data = ledger
+            .lock()
+            .map_err(|_| database_unavailable_503(T::NAME))?;
+        op(&mut data)
+    })
 }
 
 // JSON object keys cannot represent (provider, subject) or (actor, title).
@@ -78,6 +116,10 @@ pub(super) struct Journal {
     key: [u8; 32],
     auth: Mutex<i64>,
     commerce: Mutex<i64>,
+    promotions: Mutex<i64>,
+    support: Mutex<i64>,
+    quality: Mutex<i64>,
+    submissions: Mutex<i64>,
     creator: Mutex<i64>,
 }
 impl Journal {
@@ -99,6 +141,10 @@ impl Journal {
             ),
             auth: Mutex::new(0),
             commerce: Mutex::new(0),
+            promotions: Mutex::new(0),
+            support: Mutex::new(0),
+            quality: Mutex::new(0),
+            submissions: Mutex::new(0),
             creator: Mutex::new(0),
         })
     }
@@ -125,6 +171,26 @@ impl Journal {
             store,
             state.commerce.as_ref(),
             &mut *self.commerce.lock().map_err(|_| StoreError)?,
+        )?;
+        self.refresh(
+            store,
+            &state.promotions,
+            &mut *self.promotions.lock().map_err(|_| StoreError)?,
+        )?;
+        self.refresh(
+            store,
+            &state.support,
+            &mut *self.support.lock().map_err(|_| StoreError)?,
+        )?;
+        self.refresh(
+            store,
+            &state.boards.quality,
+            &mut *self.quality.lock().map_err(|_| StoreError)?,
+        )?;
+        self.refresh(
+            store,
+            &state.boards.submissions,
+            &mut *self.submissions.lock().map_err(|_| StoreError)?,
         )?;
         self.refresh(
             store,
@@ -175,6 +241,10 @@ impl Journal {
         let lock = match T::NAME {
             AuthExtendedState::NAME => &self.auth,
             CommerceState::NAME => &self.commerce,
+            Mutex::<Feed>::NAME => &self.promotions,
+            Mutex::<Support>::NAME => &self.support,
+            Mutex::<Quality>::NAME => &self.quality,
+            Mutex::<Submissions>::NAME => &self.submissions,
             CreatorStudioState::NAME => &self.creator,
             _ => return Err(unavailable(StoreError)),
         };

@@ -10,7 +10,7 @@ use crate::pg_read::PgReadPool;
 use crate::security_middleware::{ApiError, EDGE_ORIGIN_AUTH_HEADER};
 use crate::storage::CoreStorage;
 
-pub const MIGRATED_RUST_MODULES: [(&str, &str); 24] = [
+pub const MIGRATED_RUST_MODULES: [(&str, &str); 29] = [
     ("health", "/api/health/*"),
     ("auth", "/api/auth/*"),
     ("organization-sso", "/api/auth/sso/*, /api/production/organizations/:id/sso/*"),
@@ -35,11 +35,15 @@ pub const MIGRATED_RUST_MODULES: [(&str, &str); 24] = [
     ("research", "/api/research/*"),
     ("creator-resources", "/api/creator-resources/*"),
     ("studio-music", "/api/studio-music/*"),
+    ("admin-nestjs-quality", "/api/admin/quality/nestjs/*"),
+    ("creator-support", "/api/creator-support/*, /api/admin/creator-support/applications/*"),
+    ("submission-review", "/api/admin/final-submission/*"),
+    ("promotion", "/api/promotions/*"),
+    ("studio-team-trash", "/api/creator/trash, /api/creator/works/:id/{trash,restore,permanent}, /api/admin/trash/purge-expired"),
 ];
 
-pub const REMAINING_NEST_MODULES: [(&str, &str); 38] = [
+pub const REMAINING_NEST_MODULES: [(&str, &str); 33] = [
     ("admin", "/api/admin/*"),
-    ("admin-nestjs-quality", "/api/admin/quality/nestjs/*"),
     (
         "admin-production-changes",
         "/api/admin/production-changes/*",
@@ -53,14 +57,12 @@ pub const REMAINING_NEST_MODULES: [(&str, &str); 38] = [
     ("creator-ecosystem", "/api/creator-ecosystem/*"),
     ("creator-intelligence", "/api/creator-intelligence/*"),
     ("creator-marketplace", "/api/creator/marketplace/*"),
-    ("creator-support", "/api/creator-support/*"),
     (
         "customer-support",
         "/api/customer-support/*, /api/support/*",
     ),
     ("education", "/api/education/*"),
     ("education-lti", "/api/education/{lti,lti-platforms,institutions,submissions}/*"),
-    ("submission-review", "/api/admin/final-submission/*"),
     ("fortune", "/api/fortune/*"),
     (
         "incident-alerts",
@@ -75,14 +77,12 @@ pub const REMAINING_NEST_MODULES: [(&str, &str); 38] = [
     ("messaging", "/api/messages/*"),
     ("personal-cloud", "/api/personal-cloud/*"),
     ("production-collaboration", "/api/production/*"),
-    ("promotion", "/api/promotions/*"),
     (
         "recruitment",
         "/api/collaborations/{career,career-confirmations,teams}/*",
     ),
     ("studio-ecosystem", "/api/studio-ecosystem/*"),
     ("studio-realtime-ticket", "/api/studio-realtime/tickets"),
-    ("studio-team-trash", "/api/creator/trash, /api/creator/works/:id/{trash,restore,permanent}, /api/admin/trash/*"),
     ("studio-virtual-space-access", "/api/studio/space/access/*"),
     ("studio-virtual-space-booking", "/api/studio/space/*"),
     ("studio-virtual-space-decoration", "/api/studio/space/*"),
@@ -296,7 +296,7 @@ fn migration_ledger_response(
         .map(|(name, prefix)| {
             json!({
                 "module": name,
-                "wave": "A",
+                "wave": if matches!(*name, "admin-nestjs-quality" | "submission-review" | "studio-team-trash" | "promotion" | "creator-support") {"4C"} else {"A"},
                 "runtime": "rust-native",
                 "routePrefix": prefix,
                 "status": "implemented",

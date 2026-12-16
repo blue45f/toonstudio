@@ -754,5 +754,7 @@ fn creator_analytics_honest_404_sample_and_real_traffic() {
     handle.shutdown();
 }
 
+#[path = "integration_migrated_domains/operations_and_creators.rs"]
+mod operations_and_creators;
 #[path = "integration_migrated_domains/policy_inquiries_and_wal.rs"]
 mod policy_inquiries_and_wal;

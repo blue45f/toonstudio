@@ -1,5 +1,6 @@
 //! Core HTTP/1.1 라우터, 보안 미들웨어 파이프라인, Strangler Fig 통합 디스패처.
 
+mod admin_boards;
 pub mod auth;
 pub mod auth_extended;
 pub mod auth_extended_oauth;
@@ -27,7 +28,9 @@ pub mod creator_studio_publishing;
 pub mod creator_studio_social;
 pub mod creator_studio_store;
 pub mod creator_studio_team;
+mod creator_support;
 pub mod domain_store;
+mod domain_users;
 pub mod feedback;
 pub mod health;
 pub mod learning;
@@ -37,6 +40,7 @@ pub mod me_canon_world;
 pub mod me_validation;
 pub mod music_composition;
 pub mod operation_policy;
+mod promotion;
 pub mod research;
 pub mod research_provider;
 pub mod strangler_proxy;
@@ -44,6 +48,7 @@ mod strangler_proxy_upstream;
 pub mod studio_ai;
 pub mod studio_music;
 pub mod studio_projects;
+mod studio_team_trash;
 pub mod studio_uploads;
 pub mod traffic_og;
 
@@ -70,6 +75,10 @@ use crate::storage::{CoreStorage, InMemoryStorage};
 
 pub struct CoreState {
     journal: domain_store::Journal,
+    promotions: std::sync::Mutex<promotion::Feed>,
+    promotion_quotas: promotion::Quotas,
+    support: std::sync::Mutex<creator_support::Support>,
+    boards: admin_boards::Boards,
     pub config: ServerConfig,
     pub storage: Arc<dyn CoreStorage>,
     pub catalog: CatalogStore,
@@ -134,6 +143,10 @@ impl CoreState {
         ));
         let state = Self {
             journal: domain_store::Journal::new(&config)?,
+            promotions: Default::default(),
+            promotion_quotas: Default::default(),
+            support: Default::default(),
+            boards: Default::default(),
             config,
             storage,
             catalog: CatalogStore::new(),
@@ -386,6 +399,15 @@ fn route_request(
     }
 
     if rust_db_auth {
+        if let Some(res) = promotion::handle(req, ctx, state)? {
+            return Ok(res);
+        }
+        if let Some(res) = creator_support::handle(req, ctx, state)? {
+            return Ok(res);
+        }
+        if let Some(res) = admin_boards::handle(req, ctx, state)? {
+            return Ok(res);
+        }
         if let Some(res) = studio_projects::handle(req, ctx, db)? {
             return Ok(res);
         }
@@ -414,12 +436,17 @@ fn route_request(
                 return Ok(res);
             }
         }
-        if in_domain("/api/creator") {
+        if in_domain("/api/creator") || path == studio_team_trash::PURGE {
             if let Some(res) = state.journal.run(
                 state,
                 state.creator_studio.as_ref(),
                 req.method.is_read_only(),
-                || creator_studio::handle(req, ctx, db, &state.creator_studio),
+                || {
+                    if let Some(res) = studio_team_trash::handle(req, ctx, state)? {
+                        return Ok(Some(res));
+                    }
+                    creator_studio::handle(req, ctx, db, &state.creator_studio)
+                },
             )? {
                 return Ok(res);
             }

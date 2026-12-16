@@ -33,11 +33,9 @@ const STRANGLER_PREFIXES: &[(&str, &str)] = &[
         "/api/admin/chunked-uploads/purge-expired",
         "studio-chunked-upload",
     ),
-    ("/api/admin/quality/nestjs", "admin-nestjs-quality"),
     ("/api/admin/production-changes", "admin-production-changes"),
     ("/api/admin/workspaces/toonstudio", "admin-workspace"),
     ("/api/admin/business-plan", "business-plan"),
-    ("/api/admin/final-submission", "submission-review"),
     ("/api/admin/incident-status", "incident-alerts"),
     ("/api/admin/incident-monitor", "incident-alerts"),
     ("/api/admin/incidents", "incident-alerts"),
@@ -45,7 +43,6 @@ const STRANGLER_PREFIXES: &[(&str, &str)] = &[
     ("/api/admin/corporate-billing", "corporate-billing"),
     ("/api/admin/corporate-quotations", "corporate-quotation"),
     ("/api/admin/creator-ecosystem", "creator-ecosystem"),
-    ("/api/admin/creator-support", "creator-support"),
     ("/api/admin/support", "customer-support"),
     ("/api/admin/education", "education"),
     (
@@ -54,14 +51,12 @@ const STRANGLER_PREFIXES: &[(&str, &str)] = &[
     ),
     ("/api/admin/membership/operations", "membership-operations"),
     ("/api/admin/membership", "membership-wallet"),
-    ("/api/admin/trash/purge-expired", "studio-team-trash"),
     ("/api/admin/supporter-payments", "supporter-payment"),
     ("/api/admin", "admin"),
     ("/api/collaborations/rooms", "meeting"),
     ("/api/collaborations/career", "recruitment"),
     ("/api/collaborations/career-confirmations", "recruitment"),
     ("/api/collaborations/teams", "recruitment"),
-    ("/api/creator/trash", "studio-team-trash"),
     ("/api/collaborations", "collaboration"),
     ("/api/community", "community"),
     ("/api/corporate-billing", "corporate-billing"),
@@ -71,7 +66,6 @@ const STRANGLER_PREFIXES: &[(&str, &str)] = &[
     ("/api/creator-intelligence", "creator-intelligence"),
     ("/api/creator-marketplace", "creator-marketplace"),
     ("/api/creator/marketplace", "creator-marketplace"),
-    ("/api/creator-support", "creator-support"),
     ("/api/creator/dashboard", "creator"),
     ("/api/creator/keepalive-check", "creator"),
     ("/api/customer-support", "customer-support"),
@@ -88,7 +82,6 @@ const STRANGLER_PREFIXES: &[(&str, &str)] = &[
     ("/api/messages", "messaging"),
     ("/api/personal-cloud", "personal-cloud"),
     ("/api/production", "production-collaboration"),
-    ("/api/promotions", "promotion"),
     ("/api/reviews", "community"),
     ("/api/studio-ecosystem", "studio-ecosystem"),
     ("/api/studio-realtime", "studio-realtime-ticket"),
@@ -104,6 +97,18 @@ const STRANGLER_PREFIXES: &[(&str, &str)] = &[
     ("/api/studio/space", "studio-virtual-space-booking"),
     ("/api/supporter-payments", "supporter-payment"),
     ("/api/team-subscriptions", "team-subscription-billing"),
+];
+
+// These native domains are still upstream-owned in hybrid Postgres mode.
+// Match before the broad /api/admin and /api/creator legacy prefixes.
+const NATIVE_LEDGER_PREFIXES: &[(&str, &str)] = &[
+    ("/api/admin/quality/nestjs", "admin-nestjs-quality"),
+    ("/api/admin/final-submission", "submission-review"),
+    ("/api/admin/creator-support", "creator-support"),
+    ("/api/admin/trash/purge-expired", "studio-team-trash"),
+    ("/api/creator/trash", "studio-team-trash"),
+    ("/api/creator-support", "creator-support"),
+    ("/api/promotions", "promotion"),
 ];
 
 const POSTGRES_OWNED_PREFIXES: &[(&str, &str)] = &[
@@ -166,12 +171,18 @@ pub fn identify_remaining_module_with_mode(
     path: &str,
     rust_db_authoritative: bool,
 ) -> Option<&'static str> {
+    if let Some((_, module)) = NATIVE_LEDGER_PREFIXES
+        .iter()
+        .find(|(prefix, _)| matches_prefix(path, prefix))
+    {
+        return (!rust_db_authoritative).then_some(*module);
+    }
     if let Some((id, action)) = path
         .strip_prefix("/api/creator/works/")
         .and_then(|p| p.split_once('/'))
     {
         if !id.is_empty() && matches!(action, "trash" | "restore" | "permanent") {
-            return Some("studio-team-trash");
+            return (!rust_db_authoritative).then_some("studio-team-trash");
         }
     }
     if let Some((_, sub)) = path
