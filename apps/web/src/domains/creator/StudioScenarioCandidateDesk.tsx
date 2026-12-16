@@ -20,6 +20,12 @@ import {
   type StudioScenarioImageVariationStrategy,
 } from "./ai/studio-scenario-candidate-workflow";
 
+import { StudioGenerationApprovalGate } from "./ai/generation-approval/StudioGenerationApprovalGate";
+import {
+  createGenerationCutPlan,
+  type GenerationCutPlan,
+} from "./ai/generation-approval/studio-generation-approval";
+
 import type { ScenarioImageQualityProfile, ScenarioPreviewItem } from "./workspace/scenario-layout";
 
 export interface StudioScenarioCandidateDeskProps {
@@ -128,6 +134,30 @@ export function StudioScenarioCandidateDesk({
     : preflight.requestedCount === 0
       ? "그림 프롬프트가 있는 컷을 하나 이상 선택하세요."
       : disabledReason;
+
+  const [cutPlan, setCutPlan] = useState<GenerationCutPlan | null>(null);
+
+  // 일괄 생성 진입점: 바로 보내지 않고 컷 계획·견적을 먼저 제시한다.
+  // 작은 작업은 게이트에서 바로 생성, 큰 작업은 승인 뒤에만 시작한다.
+  const openCutPlan = () => {
+    const indexes = preflight.indexes;
+    if (indexes.length === 0) return;
+    setCutPlan(createGenerationCutPlan({
+      id: `cut-plan-${indexes.join("-")}-${variants}`,
+      kind: "image-fill",
+      creditsPerCut: 2 * variants,
+      items: indexes.map((index) => ({
+        id: String(index),
+        summary: items[index]?.summary.trim() || `${index + 1}컷`,
+      })),
+    }));
+  };
+
+  const startCutPlan = (plan: GenerationCutPlan) => {
+    const indexes = plan.items.filter((item) => item.included).map((item) => Number(item.id));
+    setCutPlan(null);
+    if (indexes.length > 0) onGenerate({ ...generationRequest, indexes });
+  };
 
   const toggleIndex = (index: number) => {
     setSelectedIndexes(selected.has(index)
@@ -295,7 +325,7 @@ export function StudioScenarioCandidateDesk({
         </span>
         <button
           type="button"
-          onClick={() => onGenerate(generationRequest)}
+          onClick={openCutPlan}
           disabled={!canGenerate}
           title={generationDisabledReason}
           className="ml-auto inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-accent px-3 text-xs font-semibold text-on-accent transition-colors hover:bg-accent/90 disabled:cursor-not-allowed disabled:opacity-45 sm:min-h-8"
@@ -309,6 +339,14 @@ export function StudioScenarioCandidateDesk({
         {" "}{STUDIO_SCENARIO_IMAGE_MAX_REQUESTS_PER_BATCH}개로 제한하며 실제 비용과 처리 시간은 연결한
         이미지 제공자에서 확인하세요.
       </p>
+      {cutPlan ? (
+        <StudioGenerationApprovalGate
+          plan={cutPlan}
+          onChange={(next) => setCutPlan(next.status === "rejected" ? null : next)}
+          onStart={startCutPlan}
+          className="mt-2"
+        />
+      ) : null}
       {!preflight.withinLimit ? (
         <p
           className="mt-1.5 flex items-start gap-1 rounded-md border border-warn/35 bg-warn/10 px-2 py-1.5 text-xs leading-relaxed text-warn"

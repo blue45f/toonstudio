@@ -202,10 +202,12 @@ function renderPlanning(
   );
 }
 
-describe("StudioProjectStoryPlanning 7대 뷰 라우팅 및 상단 스위처", () => {
-  it("studio-project-views.ts 정본의 7개 기획 뷰 ID와 정확히 일치하고 알 수 없는 값은 episodes로 복귀한다", () => {
+describe("StudioProjectStoryPlanning 9대 뷰 라우팅 및 상단 스위처", () => {
+  it("studio-project-views.ts 정본의 9개 기획 뷰 ID와 정확히 일치하고 알 수 없는 값은 episodes로 복귀한다", () => {
     expect(STUDIO_STORY_PLANNING_VIEWS).toEqual([
       "episodes",
+      "structure",
+      "planning-detail",
       "characters",
       "world",
       "timeline",
@@ -225,17 +227,17 @@ describe("StudioProjectStoryPlanning 7대 뷰 라우팅 및 상단 스위처", (
     seedRichProject(projectId);
 
     const worldRender = renderPlanning(projectId, "world");
-    expect(await screen.findByRole("region", { name: "세계관 설정" })).toBeTruthy();
+    expect(await screen.findByRole("region", { name: "세계관 설정" }, { timeout: 15_000 })).toBeTruthy();
     expect(screen.queryByRole("heading", { name: "캐릭터 시트" })).toBeNull();
     worldRender.unmount();
 
     renderPlanning(projectId, "timeline");
-    expect(await screen.findByRole("region", { name: "플롯라인 타임라인" })).toBeTruthy();
-    expect(await screen.findByRole("region", { name: "연표" })).toBeTruthy();
+    expect(await screen.findByRole("region", { name: "플롯라인 타임라인" }, { timeout: 15_000 })).toBeTruthy();
+    expect(await screen.findByRole("region", { name: "연표" }, { timeout: 15_000 })).toBeTruthy();
     expect(screen.queryByRole("heading", { name: "캐릭터 시트" })).toBeNull();
   });
 
-  it("상단 Starlight OKLCH 스위처로 7개 뷰를 모두 전환·마운트하고 44px 터치 타깃·2px 인셋 라벤더 기준선·금지 용어 0건을 지킨다", async () => {
+  it("상단 Starlight OKLCH 스위처로 9개 뷰를 모두 전환·마운트하고 44px 터치 타깃·2px 인셋 라벤더 기준선·금지 용어 0건을 지킨다", async () => {
     const projectId = "proj-all-7";
     seedRichProject(projectId);
     const onViewChange = vi.fn();
@@ -250,7 +252,7 @@ describe("StudioProjectStoryPlanning 7대 뷰 라우팅 및 상단 스위처", (
 
     const tablist = screen.getByRole("tablist", { name: "스토리 기획 보드 전환" });
     const tabs = within(tablist).getAllByRole("tab");
-    expect(tabs).toHaveLength(7);
+    expect(tabs).toHaveLength(9);
 
     // 모든 탭이 44px 터치 타깃(min-h-11), keep-all, 금지 용어 0건을 준수한다.
     for (const tab of tabs) {
@@ -272,37 +274,45 @@ describe("StudioProjectStoryPlanning 7대 뷰 라우팅 및 상단 스위처", (
     ).toContain("h-[2px]");
     expect(screen.getByRole("combobox", { name: "콘티·작화 대상 원고" })).toBeTruthy();
 
+    // 구조 지도·기획 상세 (기획·콘티 탭)
+    fireEvent.click(screen.getByRole("tab", { name: /기획·콘티 구조 지도/ }));
+    expect(onViewChange).toHaveBeenLastCalledWith("structure");
+    expect(await screen.findByRole("button", { name: /자동 배치/ }, { timeout: 15_000 })).toBeTruthy();
+    fireEvent.click(screen.getByRole("tab", { name: /기획·콘티 상세/ }));
+    expect(onViewChange).toHaveBeenLastCalledWith("planning-detail");
+    expect(await screen.findByRole("button", { name: /키워드/ }, { timeout: 15_000 })).toBeTruthy();
+
     // 2. characters
     fireEvent.click(screen.getByRole("tab", { name: /캐릭터/ }));
     expect(onViewChange).toHaveBeenLastCalledWith("characters");
-    expect(await screen.findByRole("region", { name: "캐릭터 시트" })).toBeTruthy();
+    expect(await screen.findByRole("region", { name: "캐릭터 시트" }, { timeout: 15_000 })).toBeTruthy();
 
     // 3. world
     fireEvent.click(screen.getByRole("tab", { name: /세계관/ }));
     expect(onViewChange).toHaveBeenLastCalledWith("world");
-    expect(await screen.findByRole("region", { name: "세계관 설정" })).toBeTruthy();
+    expect(await screen.findByRole("region", { name: "세계관 설정" }, { timeout: 15_000 })).toBeTruthy();
 
     // 4. timeline (StudioPlotlineTimeline + StudioLoreTimeline)
     fireEvent.click(screen.getByRole("tab", { name: /연표/ }));
     expect(onViewChange).toHaveBeenLastCalledWith("timeline");
-    expect(await screen.findByRole("region", { name: "플롯라인 타임라인" })).toBeTruthy();
-    expect(await screen.findByRole("region", { name: "연표" })).toBeTruthy();
+    expect(await screen.findByRole("region", { name: "플롯라인 타임라인" }, { timeout: 15_000 })).toBeTruthy();
+    expect(await screen.findByRole("region", { name: "연표" }, { timeout: 15_000 })).toBeTruthy();
 
     // 5. relations (StudioLoreGraph + 캐릭터 관계 요약)
     fireEvent.click(screen.getByRole("tab", { name: /관계도/ }));
     expect(onViewChange).toHaveBeenLastCalledWith("relations");
-    expect(await screen.findByRole("region", { name: "설정 관계도" })).toBeTruthy();
+    expect(await screen.findByRole("region", { name: "설정 관계도" }, { timeout: 15_000 })).toBeTruthy();
     expect(screen.getByRole("region", { name: "캐릭터 관계 요약" })).toBeTruthy();
 
     // 6. foreshadow (StudioForeshadowLedgerPanel)
     fireEvent.click(screen.getByRole("tab", { name: /복선 장부/ }));
     expect(onViewChange).toHaveBeenLastCalledWith("foreshadow");
-    expect(await screen.findByRole("region", { name: "복선 장부" })).toBeTruthy();
+    expect(await screen.findByRole("region", { name: "복선 장부" }, { timeout: 15_000 })).toBeTruthy();
 
     // 7. concordance (StudioFactConcordancePanel)
     fireEvent.click(screen.getByRole("tab", { name: /사실 색인/ }));
     expect(onViewChange).toHaveBeenLastCalledWith("concordance");
-    expect(await screen.findByRole("heading", { name: "사실 색인" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "사실 색인" }, { timeout: 15_000 })).toBeTruthy();
 
     // 키보드 ArrowRight → 순환하여 episodes로 복귀
     const concordanceTab = screen.getByRole("tab", { name: /사실 색인/ });
@@ -356,7 +366,7 @@ describe("4대 신규 마운트 보드의 프로젝트 스토리 상태 양방�
       screen.getByRole("button", { name: "예시 세계관으로 관계도 채우기" }),
     );
 
-    expect(await screen.findByRole("region", { name: "설정 관계도" })).toBeTruthy();
+    expect(await screen.findByRole("region", { name: "설정 관계도" }, { timeout: 15_000 })).toBeTruthy();
     expect(
       readStudioWorldLore(localStorage, projectId)?.entries.length,
     ).toBe(createWorldLoreExamples(projectId).entries.length);

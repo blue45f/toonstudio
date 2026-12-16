@@ -1,5 +1,5 @@
 /**
- * 프로젝트 기획(story) 표면의 7대 뷰 레지스트리와 보드별 순수 상태 어댑터.
+ * 프로젝트 기획(story) 표면의 9대 뷰 레지스트리와 보드별 순수 상태 어댑터.
  *
  * - 뷰 ID·한영 라벨은 `studio-project-views.ts`의 정본(`STUDIO_PROJECT_VIEW_LABELS.story`)을
  *   단일 출처로 삼아 이름 불일치를 막는다.
@@ -41,6 +41,8 @@ import { isLoreEntryRetired, type StudioWorldLore } from "./studio-world-lore";
 
 export const STUDIO_STORY_PLANNING_VIEWS = [
   "episodes",
+  "structure",
+  "planning-detail",
   "characters",
   "world",
   "timeline",
@@ -66,6 +68,14 @@ const VIEW_SUMMARIES: Readonly<
   episodes: Object.freeze({
     ko: "회차 줄거리, 시즌 비트 보드, 캐릭터 등장 맵을 한 흐름으로 정리해요.",
     en: "Plan episode synopses, the season beat board, and character coverage together.",
+  }),
+  structure: Object.freeze({
+    ko: "작품·회차·장면을 노드로 펼쳐 구조를 편집해요.",
+    en: "Edit work, episode and scene structure as nodes.",
+  }),
+  "planning-detail": Object.freeze({
+    ko: "단계 승인, 장면 카드, 대본 점검을 한곳에서 봐요.",
+    en: "Review stage approval, scene cards and script checks together.",
   }),
   characters: Object.freeze({
     ko: "캐릭터 성격, 말투, 대표 대사와 인물 관계를 시트로 관리해요.",

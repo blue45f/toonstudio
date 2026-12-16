@@ -18,6 +18,8 @@ describe("Studio project section views", () => {
       story: [
         "overview",
         "episodes",
+        "structure",
+        "planning-detail",
         "foreshadow",
         "script",
         "characters",

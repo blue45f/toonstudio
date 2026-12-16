@@ -3,6 +3,8 @@ export const STUDIO_PROJECT_SECTION_VIEWS = {
   story: [
     "overview",
     "episodes",
+    "structure",
+    "planning-detail",
     "foreshadow",
     "script",
     "characters",
@@ -36,6 +38,8 @@ export const STUDIO_PROJECT_VIEW_LABELS: Readonly<
   story: Object.freeze({
     overview: { ko: "작품 설정", en: "Project setup" },
     episodes: { ko: "에피소드", en: "Episodes" },
+    structure: { ko: "기획·콘티 구조 지도", en: "Plan & boards structure map" },
+    "planning-detail": { ko: "기획·콘티 상세", en: "Plan & boards detail" },
     foreshadow: { ko: "복선 장부", en: "Foreshadow ledger" },
     script: { ko: "대본", en: "Script" },
     characters: { ko: "캐릭터", en: "Characters" },

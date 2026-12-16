@@ -651,7 +651,7 @@ export function StudioProjectShellPage({ section, focusedWorkflow, primaryWorkfl
           {focusedWorkflow}
         </div>
       ) : <>
-      {section === "story" && (selectedView === "episodes" || selectedView === "characters" || selectedView === "world" || selectedView === "timeline") ? (
+      {section === "story" && (selectedView === "episodes" || selectedView === "structure" || selectedView === "planning-detail" || selectedView === "characters" || selectedView === "world" || selectedView === "timeline") ? (
         <div
           className="mt-3 rounded-[var(--atelier-radius-outer,14px)] border border-line bg-card p-4 sm:p-5"
           data-studio-project-planning={selectedView}
