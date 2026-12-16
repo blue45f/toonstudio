@@ -138,6 +138,7 @@ export interface PlotrCutCard {
   readonly id: string;
   readonly orderIndex: number;
   readonly sceneTitle: string;
+  readonly productionSceneId?: string;
   readonly actionSummary: string;
   readonly dialogues: readonly PlotrCutDialogue[];
   readonly cameraShot: string;

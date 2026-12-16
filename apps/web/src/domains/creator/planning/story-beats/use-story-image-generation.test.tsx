@@ -13,6 +13,15 @@ function fixture(count = 2, assets = false): PlotrDocumentState {
   const doc = createPlotrDocumentFromTemplate("p", "rofan"); const first = doc.cuts[0]; if (!first) throw new Error("fixture");
   return { ...doc, assets: assets ? doc.assets : [], cuts: Array.from({ length: count }, (_, i) => ({ ...first, id: `c${i}`, orderIndex: i, referencedAssetIds: assets ? first.referencedAssetIds : [] })) };
 }
+function sceneFixture(): PlotrDocumentState {
+  const document = fixture(4);
+  const station = { id: "station", boardId: document.spatialBoard.rootBoardId, kind: "scene-card" as const,
+    titleKo: "기차역", bodyKo: "", x: 0, y: 0, width: 160, height: 100, tags: [] };
+  return { ...document,
+    spatialBoard: { ...document.spatialBoard, nodes: [station, { ...station, id: "square" }] },
+    cuts: document.cuts.map((cut, idx) => ({ ...cut, productionSceneId: idx < 2 ? "station" : "square" })),
+  };
+}
 function harness(document: PlotrDocumentState, engine?: StoryImageGenerator) {
   const generate = vi.fn(async (request: StoryImageRequest) => output(request));
   const generator = engine ?? { configurationKey: () => "test-config", generate };
@@ -71,6 +80,38 @@ describe("컷 생성의 완료·취소·편집 보존", () => {
     await act(() => hook.result.current.retryFailed());
     expect(generate).toHaveBeenCalledTimes(1);
     expect(hook.result.current.doc.cuts[0]?.generatedImage).toEqual(original);
+  });
+
+  it("장면 배치가 해당 장면의 빈 컷에만 작업을 만들고 다른 장면은 보존한다", async () => {
+    const hook = harness(sceneFixture());
+    await act(() => hook.result.current.generateScene("station"));
+    expect(hook.generate.mock.calls.map(([request]) => request.targetId)).toEqual(["c0", "c1"]);
+    expect(hook.result.current.doc.cuts.filter((cut) => cut.generatedImage).map((cut) => cut.id)).toEqual(["c0", "c1"]);
+    await act(() => hook.result.current.generateScene("unknown"));
+    expect(hook.generate).toHaveBeenCalledTimes(2);
+  });
+
+  it("장면 연결이 바뀌면 늦게 도착한 컷을 붙이지 않고 재시도도 하지 않는다", async () => {
+    const old = deferred<StoryCutImage>();
+    let pending: StoryImageRequest | undefined;
+    const generate = vi.fn(async (request: StoryImageRequest) => {
+      if (request.targetId === "c0") { pending = request; return old.promise; }
+      return output(request);
+    });
+    const hook = harness(sceneFixture(), { configurationKey: () => "config", generate });
+    let playing = Promise.resolve();
+    act(() => { playing = hook.result.current.generateScene("station"); });
+    await waitFor(() => expect(pending).toBeDefined());
+    act(() => hook.result.current.setDoc((doc) => ({
+      ...doc, cuts: doc.cuts.map((cut) => cut.id === "c0" ? { ...cut, productionSceneId: "square" } : cut),
+    })));
+    const request = pending;
+    if (!request) throw new Error("missing request");
+    await act(async () => { old.resolve(output(request)); await playing; });
+    expect(hook.result.current.doc.cuts[0]?.generatedImage).toBeUndefined();
+    expect(hook.result.current.status.jobs.find((job) => job.id === "c0")?.state).toBe("failed");
+    await act(() => hook.result.current.retryFailed());
+    expect(generate.mock.calls.filter(([argument]) => argument.targetId === "c0")).toHaveLength(1);
   });
 
   it("한 번에 최대3개의 공급자 요청을 보내고 동시 결과를 잃지 않는다", async () => {

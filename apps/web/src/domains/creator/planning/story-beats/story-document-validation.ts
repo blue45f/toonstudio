@@ -28,7 +28,7 @@ const dialogues = z.array(z.object({ id, speaker: text, text, kind: z.enum(["spe
 const cameraSide = z.enum(["left", "center", "right"]);
 const scriptNumber = number.int().nonnegative().max(Number.MAX_SAFE_INTEGER).optional();
 const cut = z.object({
-  id, orderIndex: number.int().nonnegative(), sceneTitle: text, actionSummary: text,
+  id, orderIndex: number.int().nonnegative(), sceneTitle: text, productionSceneId: id.optional(), actionSummary: text,
   dialogues,
   cameraShot: text, cameraSide, locationName: text,
   emotionBeat: text, tensionScore: number.min(0).max(100), effectLine: z.enum(["none", "focus", "speed", "fall", "flash"]),
