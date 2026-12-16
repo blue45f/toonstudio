@@ -29,7 +29,7 @@ describe("creator homepage production checkout", () => {
     expect(checkout.with["fetch-depth"]).toBe(1);
   });
 
-  it("includes the checked-in WASM bindings used by browser engine imports", () => {
+  it("includes the checked-in glue and verified WASM used by browser engine imports", () => {
     for (const sourcePath of [
       "packages/studio-engine-vello/src/render.ts",
       "packages/studio-engine-vello/src/svg-vello.ts",
@@ -69,6 +69,10 @@ describe("creator homepage production checkout", () => {
       && step.run.includes("scripts/creator-home-checkout-policy.test.mjs"));
     const buildIndex = steps.findIndex((step) => step.run === "pnpm run build:bundle");
     expect(contractIndex).toBeGreaterThan(-1);
+    const materializeIndex = steps.findIndex((step) => step.run === "node scripts/materialize-studio-wasm.mjs");
+    expect(materializeIndex).toBeGreaterThan(-1);
+    expect(materializeIndex).toBeLessThan(contractIndex);
+    expect(steps[materializeIndex].if).toBe(steps[contractIndex].if);
     expect(buildIndex).toBeGreaterThan(contractIndex);
   });
 

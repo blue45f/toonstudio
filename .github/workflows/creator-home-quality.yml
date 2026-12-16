@@ -362,6 +362,10 @@ jobs:
           tools/media/brand-film/src
           tools/media/brand-film/render.mjs
 
+      - name: Prepare verified Studio WASM for homepage contracts
+        if: steps.scope.outputs.unit == 'true'
+        run: node scripts/materialize-studio-wasm.mjs
+
       - name: Focused homepage unit contracts
         if: steps.scope.outputs.unit == 'true'
         run: >-

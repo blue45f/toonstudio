@@ -61,7 +61,7 @@ describe("lighthouse CI telemetry contract", () => {
       ".lighthouseci/*.report.html", ".lighthouseci/*.report.json", ".lighthouseci/manifest.json",
     ]);
     expect(workflow).toContain("printPublicRenderCosts");
-    expect(workflow).toContain("retention-days: 14");
+    expect(workflow).toContain("retention-days: 7");
   });
 
   it("원본 주소나 화면 내용을 남기지 않고 관찰값과 느린 기기 추정치를 따로 집계한다", () => {
