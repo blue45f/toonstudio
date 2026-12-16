@@ -16,7 +16,16 @@ import type { StudioOnnxColorizeLayeredResult } from "../wasm64/onnx-colorize";
 import type { StudioTag2pixTagName } from "../studio-onnx-tag2pix";
 
 import { cn } from "@/shared/lib/utils";
+import {
+  buildColorizeLayerGuarantee,
+  validateColorizeLayerSplit,
+} from "./colorize-layer-guarantee";
+import { buildGenerationSafetyNotice } from "./generation-safety";
 import { StudioAiConnectionBadge } from "./StudioAiConnectionBadge";
+import {
+  StudioColorizeLayerGuaranteeStrip,
+  StudioGenerationSafetyNoticePanel,
+} from "./StudioGenerationWiringPanels";
 
 const T = (ko: string) => translateCurrentStaticSourceText(
   "domains.creator.ai.StudioOnnxColorizePanel",
@@ -255,6 +264,17 @@ export function StudioOnnxColorizePanel({
         sourceWidth: layered.width,
         sourceHeight: layered.height,
       });
+      const validation = validateColorizeLayerSplit({
+        width: split.width,
+        height: split.height,
+        layers: split.layers,
+        skipped: split.skipped,
+      });
+      if (!validation.ok) {
+        throw new Error(
+          `층 분리 검증을 통과하지 못했어요. ${validation.issuesKo.join(" ")}`,
+        );
+      }
       const { blob, receipt } = layersModule.buildStudioColorizeLayerPsd({
         title: T("기기 채색 레이어"),
         width: layered.width,
@@ -312,6 +332,22 @@ export function StudioOnnxColorizePanel({
           />
         </div>
       )}
+
+      {previewSrc && layered && (
+        <StudioColorizeLayerGuaranteeStrip
+          guarantee={buildColorizeLayerGuarantee({
+            source: "on-device-split",
+            separatedKinds: ["line", "shading", "flat-color"],
+          })}
+        />
+      )}
+
+      <StudioGenerationSafetyNoticePanel
+        notice={buildGenerationSafetyNotice({
+          phase: previewSrc ? "after" : busy ? "during" : "before",
+          privacy: "local",
+        })}
+      />
 
       {previewSrc && layered && (
         <div className="flex flex-col gap-1.5 border-t border-line pt-2">

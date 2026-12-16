@@ -24,12 +24,25 @@ import {
 
 import {
   applyStudioCandidateDecision,
+  buildStudioCandidateComparison,
   buildStudioGenerationStatusView,
   buildStudioGenerationTrustSurface,
   formatStudioCredits,
   type StudioCandidateDecisionMap,
 } from "./generation-detail-model";
+import {
+  appendAdoptionApprovalRecord,
+  buildAdoptionApprovalRecord,
+  deriveAdoptedCutReviewState,
+  type AdoptionApprovalRecord,
+} from "./generation-approval-wiring";
+import {
+  buildAiProvenanceLabelKo,
+  buildGenerationSafetyNotice,
+  type GenerationSafetyPhase,
+} from "./generation-safety";
 import { StudioGenerationDetailPanel } from "./StudioGenerationDetailPanel";
+import { StudioGenerationSafetyNoticePanel } from "./StudioGenerationWiringPanels";
 
 import { cn } from "@/shared/lib/utils";
 
@@ -45,7 +58,29 @@ export interface StudioAiJobQueuePanelProps {
   readonly onApply?: (jobId: string, mode: StudioAiApplicationMode) => void;
   readonly onRetry?: (jobId: string) => void;
   readonly onCancel?: (jobId: string) => void;
+  /** 승인 기록에 남길 이름. */
+  readonly approvalActorName?: string;
+  /** 채택안 승인 기록이 생길 때 호출된다. 저장 연결은 호출 쪽이 맡는다. */
+  readonly onApprovalRecord?: (record: AdoptionApprovalRecord) => void;
   readonly className?: string;
+}
+
+function safetyPhaseFor(status: StudioAiJobStatus): GenerationSafetyPhase | null {
+  switch (status) {
+    case "draft":
+    case "awaiting-confirmation":
+    case "queued":
+      return "before";
+    case "running":
+      return "during";
+    case "preview-ready":
+    case "approved":
+    case "applied":
+      return "after";
+    case "failed":
+    case "cancelled":
+      return null;
+  }
 }
 
 const SKILL_LABELS_KO: Record<StudioAiJob["skill"], string> = {
@@ -123,12 +158,34 @@ export function StudioAiJobQueuePanel({
   onApply,
   onRetry,
   onCancel,
+  approvalActorName = "나",
+  onApprovalRecord,
   className,
 }: StudioAiJobQueuePanelProps) {
   const attentionCount = jobs.filter((job) => studioAiJobUserState(job).requiresAttention).length;
   const [decisionsByJob, setDecisionsByJob] = useState<
     Readonly<Record<string, StudioCandidateDecisionMap>>
   >({});
+  const [recordsByJob, setRecordsByJob] = useState<
+    Readonly<Record<string, readonly AdoptionApprovalRecord[]>>
+  >({});
+
+  const approveJob = (job: StudioAiJob, approvalCandidateId: string | null) => {
+    if (approvalCandidateId) {
+      const record = buildAdoptionApprovalRecord({
+        jobId: job.id,
+        candidateId: approvalCandidateId,
+        actorName: approvalActorName,
+        at: new Date().toISOString(),
+      });
+      setRecordsByJob((prev) => ({
+        ...prev,
+        [job.id]: appendAdoptionApprovalRecord(prev[job.id] ?? [], record),
+      }));
+      onApprovalRecord?.(record);
+    }
+    onApprove?.(job.id);
+  };
 
   return (
     <section
@@ -237,6 +294,28 @@ export function StudioAiJobQueuePanel({
             const canApply = canApplyStudioAiJob(job);
             const canCancel = statusView.canCancel;
             const canRetry = statusView.canRetry;
+            const candidates = (job.preview?.outputRefs ?? []).map((ref, idx) => ({
+              id: ref,
+              label: `후보 ${idx + 1}`,
+              detail: ref,
+            }));
+            const comparison = buildStudioCandidateComparison(
+              candidates,
+              decisionsByJob[job.id] ?? {},
+            );
+            const reviewState = job.preview
+              ? deriveAdoptedCutReviewState({ jobStatus: job.status, comparison })
+              : null;
+            const safetyPhase = safetyPhaseFor(job.status);
+            const safetyNotice = safetyPhase
+              ? buildGenerationSafetyNotice({
+                  phase: safetyPhase,
+                  privacy: job.privacy,
+                  prompt: job.request.prompt,
+                })
+              : null;
+            const safetyBlocked = safetyNotice?.check?.verdict === "blocked";
+            const approvalRecords = recordsByJob[job.id] ?? [];
 
             return (
               <li
@@ -306,6 +385,23 @@ export function StudioAiJobQueuePanel({
                   <p className="text-xs text-fg-3 [word-break:keep-all]">{statusView.hintKo}</p>
                 )}
 
+                {safetyNotice && (safetyPhase !== "after" || safetyBlocked) && (
+                  <StudioGenerationSafetyNoticePanel notice={safetyNotice} />
+                )}
+                {safetyPhase === "after" && !safetyBlocked && (
+                  <p
+                    data-testid="studio-ai-provenance-label"
+                    className="text-xs text-fg-3 [word-break:keep-all]"
+                  >
+                    {buildAiProvenanceLabelKo({
+                      skillLabelKo: SKILL_LABELS_KO[job.skill],
+                      candidateId: reviewState?.approvalCandidateId ?? null,
+                      at: job.completedAt ?? null,
+                    })}
+                    {" · 내보낼 때도 출처 표시가 유지돼요."}
+                  </p>
+                )}
+
                 {job.preview && (
                   <div className="space-y-1.5 rounded-xl bg-card/70 p-2.5 text-xs">
                     <div className="flex flex-wrap items-center justify-between gap-2 text-fg-2">
@@ -328,11 +424,7 @@ export function StudioAiJobQueuePanel({
                       </ul>
                     )}
                     <StudioGenerationDetailPanel
-                      candidates={job.preview.outputRefs.map((ref, idx) => ({
-                        id: ref,
-                        label: `후보 ${idx + 1}`,
-                        detail: ref,
-                      }))}
+                      candidates={candidates}
                       decisions={decisionsByJob[job.id] ?? {}}
                       onDecision={(candidateId, decision) =>
                         setDecisionsByJob((prev) => ({
@@ -345,9 +437,11 @@ export function StudioAiJobQueuePanel({
                         }))
                       }
                       trustItems={buildStudioGenerationTrustSurface({ privacy: job.privacy })}
+                      reviewState={reviewState ?? undefined}
+                      approvalRecords={approvalRecords}
                       onApproveAdopted={
-                        job.status === "preview-ready" && onApprove
-                          ? () => onApprove(job.id)
+                        job.status === "preview-ready" && onApprove && !safetyBlocked
+                          ? () => approveJob(job, reviewState?.approvalCandidateId ?? null)
                           : undefined
                       }
                       onRegenerate={onRetry ? () => onRetry(job.id) : undefined}
@@ -383,8 +477,9 @@ export function StudioAiJobQueuePanel({
                     <>
                       <button
                         type="button"
+                        disabled={safetyBlocked}
                         onClick={() => onConfirm(job.id, true)}
-                        className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-accent px-3.5 text-xs font-semibold text-on-accent transition-opacity hover:opacity-90"
+                        className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-accent px-3.5 text-xs font-semibold text-on-accent transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
                       >
                         <Play size={13} aria-hidden="true" />
                         {job.requiresExternalTransfer ? "외부 전송 동의 후 시작" : "확인 후 시작"}
@@ -402,8 +497,11 @@ export function StudioAiJobQueuePanel({
                   {job.status === "preview-ready" && onApprove && (
                     <button
                       type="button"
-                      onClick={() => onApprove(job.id)}
-                      className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-accent px-3.5 text-xs font-semibold text-on-accent transition-opacity hover:opacity-90"
+                      disabled={safetyBlocked}
+                      onClick={() =>
+                        approveJob(job, reviewState?.approvalCandidateId ?? null)
+                      }
+                      className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-accent px-3.5 text-xs font-semibold text-on-accent transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       <CheckCircle2 size={13} aria-hidden="true" />
                       결과 승인
