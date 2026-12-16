@@ -241,6 +241,7 @@ pub fn base_config() -> ServerConfig {
         catalog_file: None,
         worker_threads: 4,
         allow_local_auto_verify_signup: true,
+        pg_read_settings: None,
     }
 }
 

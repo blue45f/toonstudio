@@ -3,6 +3,12 @@
 use std::collections::BTreeSet;
 use std::fmt;
 
+use crate::pg_read::{parse_pool_max, PgReadSettings};
+use crate::pg_tls::{
+    load_root_cert_store, parse_cert_sha256_pin, parse_connection_mode, parse_pg_dsn,
+    redact_pg_error_text, PgTlsMode,
+};
+
 pub const EDGE_ORIGIN_SECRET_MIN_BYTES: usize = 32;
 pub const SESSION_SECRET_MIN_BYTES: usize = 32;
 pub const DEV_FALLBACK_SESSION_SECRET: &str = "toonstudio-insecure-dev-session-secret";
@@ -53,6 +59,7 @@ pub enum ConfigError {
     InvalidRuntimeRole,
     InvalidPort(String),
     InvalidLegacyUpstreamUrl(String),
+    InvalidDatabaseUrl(String),
 }
 impl fmt::Display for ConfigError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -67,6 +74,7 @@ impl fmt::Display for ConfigError {
             Self::InvalidLegacyUpstreamUrl(val) => {
                 write!(f, "LEGACY_API_UPSTREAM_URL is invalid: {val}")
             }
+            Self::InvalidDatabaseUrl(msg) => write!(f, "{msg}"),
         }
     }
 }
@@ -79,6 +87,7 @@ impl ConfigError {
             Self::InvalidRuntimeRole => "INVALID_RUNTIME_ROLE",
             Self::InvalidPort(_) => "INVALID_PORT",
             Self::InvalidLegacyUpstreamUrl(_) => "INVALID_LEGACY_UPSTREAM_URL",
+            Self::InvalidDatabaseUrl(_) => "INVALID_DATABASE_URL",
         }
     }
 }
@@ -100,6 +109,7 @@ pub struct ServerConfig {
     pub catalog_file: Option<String>,
     pub worker_threads: usize,
     pub allow_local_auto_verify_signup: bool,
+    pub pg_read_settings: Option<PgReadSettings>,
 }
 impl ServerConfig {
     pub fn is_production(&self) -> bool {
@@ -154,6 +164,7 @@ impl ServerConfig {
                 .map(str::trim)
                 .unwrap_or("")
                 .is_empty();
+        let pg_read_settings = resolve_pg_read_settings(&get)?;
 
         Ok(Self {
             host,
@@ -169,8 +180,41 @@ impl ServerConfig {
             catalog_file,
             worker_threads,
             allow_local_auto_verify_signup,
+            pg_read_settings,
         })
     }
+}
+
+fn resolve_pg_read_settings<F>(get: &F) -> Result<Option<PgReadSettings>, ConfigError>
+where
+    F: Fn(&str) -> Option<String>,
+{
+    let Some(dsn) = first_non_empty(get, &["DATABASE_URL"]) else {
+        return Ok(None);
+    };
+    let connection_mode = parse_connection_mode(get("WEBDEX_PG_CONNECTION_MODE").as_deref())
+        .map_err(ConfigError::InvalidDatabaseUrl)?;
+    let max_size = parse_pool_max(get("RUST_PG_READ_POOL_MAX").as_deref())
+        .map_err(ConfigError::InvalidDatabaseUrl)?;
+    let cert_sha256_pin = parse_cert_sha256_pin(get("RUST_PG_TLS_CERT_SHA256").as_deref())
+        .map_err(ConfigError::InvalidDatabaseUrl)?;
+    let extra_ca_paths: Vec<String> = ["NODE_EXTRA_CA_CERTS", "PGSSLROOTCERT"]
+        .into_iter()
+        .filter_map(|k| first_non_empty(get, &[k]))
+        .collect();
+    let parsed = parse_pg_dsn(&dsn, connection_mode)
+        .map_err(|e| ConfigError::InvalidDatabaseUrl(redact_pg_error_text(&e, &dsn)))?;
+    if parsed.tls_mode == PgTlsMode::VerifyFull {
+        let refs: Vec<&str> = extra_ca_paths.iter().map(String::as_str).collect();
+        load_root_cert_store(&refs).map_err(ConfigError::InvalidDatabaseUrl)?;
+    }
+    Ok(Some(PgReadSettings {
+        dsn,
+        max_size,
+        connection_mode,
+        extra_ca_paths,
+        cert_sha256_pin,
+    }))
 }
 fn first_non_empty<F>(get: &F, keys: &[&str]) -> Option<String>
 where
@@ -409,5 +453,40 @@ mod tests {
         assert_eq!(normalize_origin("http://[::1]:abc"), None);
         assert_eq!(normalize_origin("http://example.com:"), None);
         assert_eq!(normalize_origin("http://::1:4001"), None);
+    }
+
+    #[test]
+    fn fails_closed_on_insecure_or_malformed_database_url() {
+        let err = ServerConfig::from_env_map(|k| match k {
+            "DATABASE_URL" => Some(
+                concat!(
+                    "postgres://app",
+                    ":superS3cret",
+                    "@ep-demo.neon.tech/neondb?sslmode=disable"
+                )
+                .into(),
+            ),
+            _ => None,
+        })
+        .unwrap_err();
+        assert_eq!(err.code(), "INVALID_DATABASE_URL");
+        assert!(!err.to_string().contains("superS3cret"));
+
+        let ok = ServerConfig::from_env_map(|k| match k {
+            "DATABASE_URL" => Some(
+                concat!(
+                    "postgres://app",
+                    ":s3cret%40pw",
+                    "@toonstudio-db.db.onpod.local:5432/app?sslmode=no-verify",
+                )
+                .into(),
+            ),
+            "RUST_PG_READ_POOL_MAX" => Some("4".into()),
+            _ => None,
+        })
+        .unwrap();
+        let pg = ok.pg_read_settings.as_ref().unwrap();
+        assert_eq!(pg.max_size, 4);
+        assert!(!format!("{ok:?}").contains("s3cret"));
     }
 }

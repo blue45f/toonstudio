@@ -11,9 +11,71 @@ use crate::crypto::{
     unix_timestamp_ms, verify_password,
 };
 use crate::http_types::{HttpMethod, HttpRequest, HttpResponse};
-use crate::security_middleware::{session_cookie_name, ApiError, RequestContext};
+use crate::pg_read::PgReadPool;
+use crate::pg_read_queries::{fetch_linked_accounts, PgAuthUser};
+use crate::security_middleware::{
+    database_unavailable_503, session_cookie_name, ApiError, RequestContext,
+};
 use crate::storage::CoreStorage;
 use crate::storage_types::UserRecord;
+
+pub fn handle_pg_read(
+    req: &HttpRequest,
+    ctx: &RequestContext,
+    config: &ServerConfig,
+    pg: &PgReadPool,
+    pg_auth_user: Option<&PgAuthUser>,
+) -> Result<Option<HttpResponse>, ApiError> {
+    match (&req.method, req.normalized_lower_path.as_str()) {
+        (HttpMethod::Get, "/api/auth/session") => Ok(Some(get_session_pg(config, pg_auth_user))),
+        (HttpMethod::Get, "/api/auth/accounts") => get_accounts_pg(ctx, pg).map(Some),
+        _ => Ok(None),
+    }
+}
+
+fn get_session_pg(config: &ServerConfig, pg_auth_user: Option<&PgAuthUser>) -> HttpResponse {
+    let mut res = match pg_auth_user {
+        Some(user) => HttpResponse::json(
+            200,
+            &json!({ "authenticated": true, "user": user.to_json_profile() }),
+        ),
+        None => {
+            let mut r =
+                HttpResponse::json(200, &json!({ "authenticated": false, "user": Value::Null }));
+            r.clear_cookie(session_cookie_name(config), config.is_production());
+            r
+        }
+    };
+    res.set_header("Cache-Control", "private, no-store, max-age=0");
+    res.set_header("Pragma", "no-cache");
+    res
+}
+
+fn get_accounts_pg(ctx: &RequestContext, pg: &PgReadPool) -> Result<HttpResponse, ApiError> {
+    let Some(principal) = &ctx.auth_user else {
+        return Err(ApiError::unauthorized(None, "로그인이 필요해요."));
+    };
+    let acct_opt = fetch_linked_accounts(pg, &principal.user_id)
+        .map_err(|_| database_unavailable_503("auth.accounts"))?;
+    let Some(acct) = acct_opt else {
+        return Err(ApiError::unauthorized(None, "다시 로그인해 주세요."));
+    };
+    if !acct.active {
+        return Err(ApiError::unauthorized(None, "다시 로그인해 주세요."));
+    }
+    let method_count = acct.providers.len() + usize::from(acct.password);
+    let mut res = HttpResponse::json(
+        200,
+        &json!({
+            "password": acct.password,
+            "emailVerified": acct.email_verified,
+            "providers": acct.providers,
+            "loginMethodCount": method_count,
+        }),
+    );
+    res.set_header("Cache-Control", "no-store, max-age=0");
+    Ok(res)
+}
 
 pub fn handle(
     req: &HttpRequest,

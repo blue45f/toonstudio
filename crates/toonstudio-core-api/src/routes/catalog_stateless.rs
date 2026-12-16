@@ -152,6 +152,11 @@ pub fn handle_with_env(
     outbound: &dyn OutboundHttpClient,
     env: &dyn Fn(&str) -> Option<String>,
 ) -> Result<Option<HttpResponse>, ApiError> {
+    if req.method.is_read_only() && req.path == "/api/cover" {
+        if let Some(res) = super::catalog_cover::handle(req, config, outbound, env) {
+            return Ok(Some(res));
+        }
+    }
     if req.method == HttpMethod::Get {
         if let Some(pid) = req.path.strip_prefix("/api/go/") {
             if !pid.is_empty() && !pid.contains('/') {
@@ -160,11 +165,6 @@ pub fn handle_with_env(
         }
         if req.path == "/api/kmas/references" {
             return handle_kmas_references(req, kmas, outbound, env).map(Some);
-        }
-        if req.path == "/api/cover" {
-            if let Some(res) = super::catalog_cover::handle(req, config, outbound, env) {
-                return Ok(Some(res));
-            }
         }
     }
     if req.method == HttpMethod::Post && req.path == "/api/recommend" {
@@ -271,7 +271,7 @@ struct RecommendBody {
     reads: HashMap<String, Value>,
 }
 
-fn similarity(a: &CatalogTitle, b: &CatalogTitle) -> f64 {
+pub(super) fn similarity(a: &CatalogTitle, b: &CatalogTitle) -> f64 {
     if a.id == b.id {
         return 0.0;
     }

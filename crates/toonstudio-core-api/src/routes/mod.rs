@@ -39,15 +39,18 @@ pub mod traffic_og;
 use std::sync::Arc;
 use studio_realtime_data_plane::RealtimeDataPlaneState;
 
+use crate::catalog_episodes::TitleEpisodesStore;
 use crate::catalog_store::CatalogStore;
 use crate::config::ServerConfig;
 use crate::crypto::unix_timestamp_ms;
 use crate::http_types::{HttpMethod, HttpRequest, HttpResponse};
 use crate::outbound_http::{OutboundHttpClient, SystemOutboundHttpClient};
+use crate::pg_read::PgReadPool;
+use crate::pg_read_queries::PgAuthUser;
 use crate::routes::studio_ai::StudioAiRuntime;
 use crate::rust_db_adapter::RustDbStorage;
 use crate::security_middleware::{
-    apply_cors_headers, apply_security_headers, authenticate_session_with_mode,
+    apply_cors_headers, apply_security_headers, authenticate_session_with_pg,
     check_csrf_protection, check_edge_origin_auth, check_runtime_role_guard,
     format_exception_response, handle_cors_preflight, resolve_request_id, verify_upstream_session,
     ApiError, RequestContext,
@@ -58,6 +61,7 @@ pub struct CoreState {
     pub config: ServerConfig,
     pub storage: Arc<dyn CoreStorage>,
     pub catalog: CatalogStore,
+    pub episodes: TitleEpisodesStore,
     pub ai: StudioAiRuntime,
     pub realtime_plane: Option<RealtimeDataPlaneState>,
     pub outbound: Arc<dyn OutboundHttpClient>,
@@ -65,23 +69,24 @@ pub struct CoreState {
     pub research: Arc<research::ResearchState>,
     pub creator_resources: Arc<creator_resources::ResourceEngineState>,
     pub kmas: Arc<catalog_kmas::KmasCacheState>,
+    pub pg_read: Option<Arc<PgReadPool>>,
     pub rust_db_backend: String,
 }
 
 impl CoreState {
-    pub fn new(config: ServerConfig) -> Self {
+    pub fn try_new(config: ServerConfig) -> Result<Self, String> {
         let explicit_wal = std::env::var("TOONSTUDIO_RUST_DB_PATH")
             .ok()
             .is_some_and(|v| !v.trim().is_empty());
         match RustDbStorage::open_from_env() {
             Ok(db) => {
                 let label = db.backend_label().to_string();
-                Self::with_storage(config, Arc::new(db), label)
+                Self::try_with_storage(config, Arc::new(db), label)
             }
-            Err(err) if explicit_wal => {
-                panic!("TOONSTUDIO_RUST_DB_PATH failed to open (fail-closed): {err}");
-            }
-            Err(_) => Self::with_storage(
+            Err(err) if explicit_wal => Err(format!(
+                "TOONSTUDIO_RUST_DB_PATH failed to open (fail-closed): {err}"
+            )),
+            Err(_) => Self::try_with_storage(
                 config,
                 Arc::new(InMemoryStorage::new()),
                 "in-memory-fallback",
@@ -89,17 +94,28 @@ impl CoreState {
         }
     }
 
-    pub fn with_storage(
+    pub fn new(config: ServerConfig) -> Self {
+        Self::try_new(config).expect("CoreState initialization failed")
+    }
+
+    pub fn try_with_storage(
         config: ServerConfig,
         storage: Arc<dyn CoreStorage>,
         rust_db_backend: impl Into<String>,
-    ) -> Self {
+    ) -> Result<Self, String> {
+        let pg_read = match config.pg_read_settings.as_ref() {
+            Some(settings) => Some(Arc::new(
+                PgReadPool::from_settings(settings).map_err(|e| e.to_string())?,
+            )),
+            None => None,
+        };
         let realtime_plane =
             RealtimeDataPlaneState::new(config.auth_session_secret.clone(), 128).ok();
-        Self {
+        Ok(Self {
             config,
             storage,
             catalog: CatalogStore::new(),
+            episodes: TitleEpisodesStore::default(),
             ai: StudioAiRuntime::from_env(),
             realtime_plane,
             outbound: Arc::new(SystemOutboundHttpClient::new()),
@@ -107,8 +123,18 @@ impl CoreState {
             research: Arc::new(research::ResearchState::new()),
             creator_resources: Arc::new(creator_resources::ResourceEngineState::new()),
             kmas: Arc::new(catalog_kmas::KmasCacheState::new()),
+            pg_read,
             rust_db_backend: rust_db_backend.into(),
-        }
+        })
+    }
+
+    pub fn with_storage(
+        config: ServerConfig,
+        storage: Arc<dyn CoreStorage>,
+        rust_db_backend: impl Into<String>,
+    ) -> Self {
+        Self::try_with_storage(config, storage, rust_db_backend)
+            .expect("CoreState initialization failed")
     }
 
     pub fn with_outbound(mut self, outbound: Arc<dyn OutboundHttpClient>) -> Self {
@@ -122,9 +148,11 @@ impl CoreState {
         if self.config.legacy_api_upstream_url.is_none() {
             return true;
         }
-        let has_postgres = std::env::var("DATABASE_URL")
-            .map(|v| !v.trim().is_empty())
-            .unwrap_or(false);
+        let has_postgres = self.pg_read.is_some()
+            || self.config.pg_read_settings.is_some()
+            || std::env::var("DATABASE_URL")
+                .map(|v| !v.trim().is_empty())
+                .unwrap_or(false);
         !has_postgres && self.rust_db_backend.contains("file-wal")
     }
 }
@@ -143,24 +171,37 @@ pub fn dispatch_request(req: &HttpRequest, state: &CoreState) -> HttpResponse {
     }
     let now_ms = unix_timestamp_ms();
     let rust_auth = state.rust_db_authoritative();
-    let (auth_user, auth_source) = authenticate_session_with_mode(
+    let resolved = match authenticate_session_with_pg(
         req,
         &state.config,
         state.storage.as_ref(),
+        state.pg_read.as_deref(),
         now_ms,
         rust_auth,
-    );
+    ) {
+        Ok(resolved) => resolved,
+        Err(err) => {
+            let anon_ctx = RequestContext {
+                request_id,
+                auth_user: None,
+                auth_source: None,
+            };
+            let mut res = format_exception_response(err, &req.path, &anon_ctx, &state.config);
+            apply_cors_headers(req, &mut res, &state.config);
+            return res;
+        }
+    };
     let ctx = RequestContext {
         request_id,
-        auth_user,
-        auth_source,
+        auth_user: resolved.session,
+        auth_source: resolved.source,
     };
 
     if let Some(res) = check_csrf_protection(req, ctx.auth_source, &state.config, &ctx.request_id) {
         return res;
     }
 
-    match route_request(req, &ctx, state) {
+    match route_request(req, &ctx, resolved.pg_user.as_ref(), state) {
         Ok(mut res) => {
             apply_security_headers(&mut res, &state.config, &ctx.request_id);
             apply_cors_headers(req, &mut res, &state.config);
@@ -187,7 +228,8 @@ fn resolve_live_auth_ctx<'a>(
     state: &CoreState,
     owned: &'a mut Option<RequestContext>,
 ) -> &'a RequestContext {
-    if state.rust_db_authoritative() || !needs_live_upstream_session(req) {
+    if state.rust_db_authoritative() || state.pg_read.is_some() || !needs_live_upstream_session(req)
+    {
         return ctx;
     }
     let Some(candidate) = ctx.auth_user.as_ref() else {
@@ -211,21 +253,29 @@ fn resolve_live_auth_ctx<'a>(
 fn route_request(
     req: &HttpRequest,
     ctx: &RequestContext,
+    pg_auth_user: Option<&PgAuthUser>,
     state: &CoreState,
 ) -> Result<HttpResponse, ApiError> {
     let db = state.storage.as_ref();
     let rust_db_auth = state.rust_db_authoritative();
     let outbound = state.outbound.as_ref();
+    let pg_read = state.pg_read.as_deref();
 
     if let Some(res) = health::handle(
         req,
         &state.config,
         db,
+        pg_read,
         &state.rust_db_backend,
         rust_db_auth,
         outbound,
     )? {
         return Ok(res);
+    }
+    if let Some(pg) = pg_read {
+        if let Some(res) = auth::handle_pg_read(req, ctx, &state.config, pg, pg_auth_user)? {
+            return Ok(res);
+        }
     }
     if rust_db_auth {
         if let Some(res) = auth::handle(req, ctx, &state.config, db)? {
@@ -234,12 +284,17 @@ fn route_request(
     }
     if let Some(res) = catalog::handle(
         req,
-        &state.config,
-        db,
-        &state.catalog,
-        &state.kmas,
-        outbound,
-        rust_db_auth,
+        &catalog::CatalogDeps {
+            ctx,
+            config: &state.config,
+            storage: db,
+            catalog: &state.catalog,
+            episodes: &state.episodes,
+            kmas: &state.kmas,
+            pg_read,
+            outbound,
+            rust_db_authoritative: rust_db_auth,
+        },
     )? {
         return Ok(res);
     }

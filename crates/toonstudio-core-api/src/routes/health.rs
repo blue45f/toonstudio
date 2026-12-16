@@ -4,8 +4,9 @@ use serde_json::{json, Value};
 
 use crate::config::ServerConfig;
 use crate::crypto::{format_iso8601_utc, unix_timestamp_ms};
-use crate::http_types::{HttpRequest, HttpResponse};
+use crate::http_types::{HttpRequest, HttpResponse, ResponseBody};
 use crate::outbound_http::{OutboundHttpClient, OutboundRequest};
+use crate::pg_read::PgReadPool;
 use crate::security_middleware::{ApiError, EDGE_ORIGIN_AUTH_HEADER};
 use crate::storage::CoreStorage;
 
@@ -85,6 +86,7 @@ pub fn handle(
     req: &HttpRequest,
     config: &ServerConfig,
     storage: &dyn CoreStorage,
+    pg_read: Option<&PgReadPool>,
     rust_db_backend: &str,
     rust_db_authoritative: bool,
     outbound: &dyn OutboundHttpClient,
@@ -98,32 +100,102 @@ pub fn handle(
         }
         "/api/health/ready" => {
             if !storage.is_ready() {
-                return Err(ApiError::new(
-                    503,
-                    json!({
-                        "code": "SERVICE_NOT_READY",
-                        "status": "not_ready",
-                        "error": "service_not_ready",
-                        "capability": "service.readiness",
-                        "retryable": true,
-                        "retryAfterSeconds": 30,
-                        "incidentId": "inc_core_storage_not_ready",
-                        "message": "This feature is temporarily unavailable",
-                    }),
-                ));
+                return Err(not_ready_error("inc_core_storage_not_ready", 30));
+            }
+            if let Some(pg) = pg_read {
+                if pg.ping().is_err() {
+                    return Err(not_ready_error("inc_core_pg_not_ready", 10));
+                }
             }
             if let Some(upstream) = config.legacy_api_upstream_url.as_deref() {
                 probe_upstream_ready(upstream, config, outbound)?;
             }
             Ok(Some(no_store_json(200, &json!({ "status": "ready" }))))
         }
-        "/api/health/capabilities" => Ok(Some(capabilities_response(config, storage))),
+        "/api/health/capabilities" => {
+            if let Some(upstream) = config.legacy_api_upstream_url.as_deref() {
+                return forward_upstream_capabilities(req, upstream, config, outbound).map(Some);
+            }
+            Ok(Some(capabilities_response(config, storage, pg_read)))
+        }
         "/api/health/migration-ledger" => Ok(Some(migration_ledger_response(
             config,
             rust_db_backend,
             rust_db_authoritative,
         ))),
         _ => Ok(None),
+    }
+}
+
+fn not_ready_error(incident_id: &str, retry_after_seconds: u64) -> ApiError {
+    ApiError::new(
+        503,
+        json!({
+            "code": "SERVICE_NOT_READY",
+            "status": "not_ready",
+            "error": "service_not_ready",
+            "capability": "service.readiness",
+            "retryable": true,
+            "retryAfterSeconds": retry_after_seconds,
+            "incidentId": incident_id,
+            "message": "This feature is temporarily unavailable",
+        }),
+    )
+}
+
+fn forward_upstream_capabilities(
+    req: &HttpRequest,
+    upstream: &str,
+    config: &ServerConfig,
+    outbound: &dyn OutboundHttpClient,
+) -> Result<HttpResponse, ApiError> {
+    let mut headers = vec![("Accept".to_string(), "application/json".to_string())];
+    if let Some(rid) = req.single_header("x-request-id") {
+        headers.push(("x-request-id".to_string(), rid.to_string()));
+    }
+    if let Some(secret) = config.edge_origin_secret.as_deref() {
+        headers.push((
+            EDGE_ORIGIN_AUTH_HEADER.to_string(),
+            String::from_utf8_lossy(secret).into_owned(),
+        ));
+    }
+    let res = outbound.execute(&OutboundRequest {
+        method: "GET".into(),
+        url: format!("{upstream}/api/health/capabilities"),
+        headers,
+        body: None,
+        timeout_ms: 2_000,
+        max_response_bytes: 128 * 1024,
+    });
+    match res {
+        Ok(r)
+            if ((200..300).contains(&r.status) || r.status == 503)
+                && serde_json::from_slice::<Value>(&r.body).is_ok() =>
+        {
+            let mut out = HttpResponse {
+                status: r.status,
+                headers: vec![(
+                    "Content-Type".to_string(),
+                    "application/json; charset=utf-8".to_string(),
+                )],
+                body: ResponseBody::Bytes(r.body),
+            };
+            out.set_header("Cache-Control", "no-store, max-age=0");
+            out.set_header("Pragma", "no-cache");
+            Ok(out)
+        }
+        _ => Err(ApiError::new(
+            503,
+            json!({
+                "code": "SERVICE_UNAVAILABLE",
+                "status": "unavailable",
+                "error": "service_unavailable",
+                "capability": "health.capabilities",
+                "retryable": true,
+                "retryAfterSeconds": 10,
+                "message": "This feature is temporarily unavailable",
+            }),
+        )),
     }
 }
 
@@ -172,8 +244,13 @@ fn no_store_json(status: u16, body: &Value) -> HttpResponse {
     res
 }
 
-fn capabilities_response(config: &ServerConfig, storage: &dyn CoreStorage) -> HttpResponse {
-    let ready = storage.is_ready();
+fn capabilities_response(
+    config: &ServerConfig,
+    storage: &dyn CoreStorage,
+    pg_read: Option<&PgReadPool>,
+) -> HttpResponse {
+    let pg_ok = pg_read.is_none_or(|pg| pg.ping().is_ok());
+    let ready = storage.is_ready() && pg_ok;
     let legacy_up = config.legacy_api_upstream_url.is_some();
     let wave_bc_state = if legacy_up { "available" } else { "degraded" };
     let db_state = if ready { "available" } else { "unavailable" };

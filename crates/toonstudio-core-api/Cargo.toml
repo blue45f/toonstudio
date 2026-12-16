@@ -22,10 +22,19 @@ path = "src/main.rs"
 
 [dependencies]
 bytes = "1"
+deadpool-postgres = { version = "0.15", default-features = false, features = ["rt_tokio_1"] }
 itoa = "1"
 memchr = "2"
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+rustls-pemfile = "2"
+rustls-pki-types = "1"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1.0.157"
+tokio = { version = "1", default-features = false, features = ["rt-multi-thread", "net", "time", "sync"] }
+tokio-postgres = { version = "0.7", features = ["with-serde_json-1"] }
+tokio-postgres-rustls = { version = "0.14", features = ["ring"] }
+url = "2"
+webpki-roots = "1"
 studio-ai-stream-gateway = { path = "../studio-ai-stream-gateway" }
 studio-crdt-sync-kernel = { path = "../studio-crdt-sync-kernel" }
 studio-llm-hybrid-store = { path = "../studio-llm-hybrid-store" }
