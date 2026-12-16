@@ -17,6 +17,12 @@ import {
   occtMakeCylinderSolid,
 } from "../scene-3d/occt-wasm-facade";
 
+function heapByteLength(heap: unknown): number {
+  // The Node loader creates HEAPU8 in a separate VM realm, unlike the Embind handles.
+  if (!ArrayBuffer.isView(heap)) throw new Error("OCCT HEAPU8 is not a WASM memory view");
+  return heap.buffer.byteLength;
+}
+
 function signedMeshVolume(mesh: StudioEditableMesh): number {
   const soup = studioEditableMeshToTriangleSoup(mesh);
   let volume = 0;
@@ -160,7 +166,7 @@ describe("industrial OCCT WASM CAD", () => {
 
   it("keeps the shared WASM runtime callable across 100 cleaned tessellations", async () => {
     const runtime = await loadStudioOcctRuntime();
-    const heapBefore = runtime.module.HEAPU8?.buffer?.byteLength ?? 0;
+    const heapBefore = heapByteLength(runtime.module.HEAPU8);
     for (let i = 0; i < 100; i += 1) {
       const box = await occtMakeBoxSolid(1 + (i % 3) * 0.1, 1, 1);
       expect(box.ok).toBe(true);
@@ -169,7 +175,7 @@ describe("industrial OCCT WASM CAD", () => {
         expect(studioEditableMeshStats(box.mesh).boundaryEdgeCount).toBe(0);
       }
     }
-    const heapAfter = runtime.module.HEAPU8?.buffer?.byteLength ?? heapBefore;
+    const heapAfter = heapByteLength(runtime.module.HEAPU8);
     expect(heapAfter - heapBefore).toBeLessThanOrEqual(64 * 1024 * 1024);
     expect(runtime.module.BRepPrimAPI_MakeCylinder_1).toBeTypeOf("function");
   }, 120_000);

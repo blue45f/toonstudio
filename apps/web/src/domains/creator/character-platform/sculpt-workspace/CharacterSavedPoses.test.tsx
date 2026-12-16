@@ -2,6 +2,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { vrmPoserHostFixture } from "../runtime/__fixtures__/vrm-poser-host.test-fixture";
 import { EMPTY_STUDIO_VRM_POSE_TRANSLATIONS } from "../../vrm/studio-vrm-pose-translations";
 import { pushCharacterShaperKeyLayer } from "./character-sculpt-ui-model";
 import { CharacterSavedPoses } from "./CharacterSavedPoses";
@@ -19,11 +20,11 @@ function pose(id: string): CustomPose {
 }
 
 function host() {
-  return {
+  return vrmPoserHostFixture({
     status: "ready", vrmCreativePersistenceStatus: "sqlite", handleSavePose: vi.fn(() => true), handleCustomPoseSelect: vi.fn(),
     openSavedPoseTools: vi.fn(), savedPoses: ["WAVE", "걸음", "시작", "중간", "마지막"].map(pose), setPreserveExpression: vi.fn(),
     applyCharacterSavedPose: vi.fn<ApplyCharacterSavedPose>(() => ({ ok: true, skipped: 0 })),
-  };
+  });
 }
 
 describe("포즈 다듬기의 내 포즈 목록", () => {

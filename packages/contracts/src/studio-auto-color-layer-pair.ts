@@ -1,4 +1,4 @@
-interface StudioAutoColorLayerPairIds {
+export interface StudioAutoColorLayerPairIds {
   readonly kind: "studio-auto-color-layer-pair";
   readonly sourceLayerId: string;
   readonly baseLayerId: string;

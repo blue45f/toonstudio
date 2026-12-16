@@ -1,6 +1,7 @@
 import { Quaternion } from "three";
 import { describe, expect, it } from "vitest";
 
+import { vrmPoserHostFixture } from "../runtime/__fixtures__/vrm-poser-host.test-fixture";
 import { CharacterAuthoringAuthority } from "../application/character-authoring-authority";
 import { createCharacterDocumentV2, projectCharacterRecipeV1 } from "../document/character-document";
 import { migrateCharacterDocumentV2ToV3 } from "../document/character-document-document";
@@ -43,7 +44,7 @@ function fixture(lockedPoseBones: readonly string[] = [], changes: Partial<Custo
   const snapshot = authority.getSnapshot();
   const owner = { authority, snapshot, hydrated: true, dispatch: authority.dispatch.bind(authority) };
   const apply = (scope: StudioPoseScope = "full", percent?: number) =>
-    applyCharacterSavedPose(h, owner, ["happy"], saved, scope, "작별 인사", percent);
+    applyCharacterSavedPose(vrmPoserHostFixture(h), owner, ["happy"], saved, scope, "작별 인사", percent);
   return { authority, h, saved, capture, apply, before: snapshot.document };
 }
 
@@ -64,7 +65,7 @@ describe("기본 캐릭터 작업실에서 내 포즈 적용", () => {
     expect(f.capture()).toEqual(f.before.pose);
     expect(f.h.savedPoses).toEqual([original]);
     const owner = { authority: f.authority, snapshot: f.authority.getSnapshot(), hydrated: true, dispatch: f.authority.dispatch.bind(f.authority) };
-    expect(applyCharacterSavedPose(f.h, owner, [], f.saved, "left-hand", "작별 인사"))
+    expect(applyCharacterSavedPose(vrmPoserHostFixture(f.h), owner, [], f.saved, "left-hand", "작별 인사"))
       .toEqual({ ok: true, skipped: 0, unchanged: true });
     expect(f.authority.getSnapshot().historyLength).toBe(1);
     expect(f.authority.undo()).toBe(true);

@@ -4,6 +4,7 @@ import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import { Bone, Group, Quaternion, Vector3 } from "three";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { vrmPoserHostFixture } from "../runtime/__fixtures__/vrm-poser-host.test-fixture";
 import { useCharacterShaperBinding } from "../sculpt-workspace/useCharacterSculptBinding";
 import { EMPTY_STUDIO_VRM_POSE_TRANSLATIONS } from "../../vrm/studio-vrm-pose-translations";
 import type { StudioVrmPoseTranslations } from "../../vrm/studio-vrm-scene-document";
@@ -47,7 +48,8 @@ function useFixture(initialBones: HostBones = {}) {
   const host = { activeModelId: "pose-v3-runtime", status: "ready", vrm, customBones,
     setCustomBones: (value: HostBones) => { writes.current++; setCustomBones(value); },
     customYOffset, setCustomYOffset, poseTranslations, setPoseTranslations, bodyRotation, setBodyRotation };
-  const workbench = useCharacterPlatformWorkbench(host, useCharacterShaperBinding(host));
+  const h = vrmPoserHostFixture(host);
+  const workbench = useCharacterPlatformWorkbench(h, useCharacterShaperBinding(h));
   return { workbench, host, vrm, writes };
 }
 
@@ -145,7 +147,7 @@ describe("Pose V3 authority와 실제 호스트 뼈대 왕복", () => {
   });
 
   it("정규화된 사람형 뼈대가 없는 모델은 포즈 기능을 완료로 표시하지 않는다", async () => {
-    const host = { activeModelId: "unsupported-pose", status: "ready", vrm: { scene: new Group() } };
+    const host = vrmPoserHostFixture({ activeModelId: "unsupported-pose", status: "ready", vrm: { scene: new Group() } });
     const hook = renderHook(() => useCharacterPlatformWorkbench(host, useCharacterShaperBinding(host)));
     await waitFor(() => expect(hook.result.current.authoring.hydrated).toBe(true));
     expect(hook.result.current.poseRuntime.supported).toBe(false);

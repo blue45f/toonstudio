@@ -3,6 +3,7 @@ import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import { BoxGeometry, Group, Mesh, MeshStandardMaterial } from "three";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { vrmPoserHostFixture } from "./__fixtures__/vrm-poser-host.test-fixture";
 import { createCharacterDocumentV2 } from "../document/character-document";
 import { migrateCharacterDocumentV2ToV3 } from "../document/character-document-document";
 import { executeCharacterAuthoringTask } from "./character-authoring-worker-runtime";
@@ -33,7 +34,7 @@ describe("useCharacterRenderExtras", () => {
   it("hydrate 전에는 실행하지 않고 활성화 후 preview·cancel을 실제 재질에 반영한다", async () => {
     const f = fixture();
     const changed: CharacterDocumentV3 = { ...f.document, look: { ...f.document.look, materialOverrides: [{ materialId: "skin", baseColor: "#ff0000" }] } };
-    const hook = renderHook(({ document, enabled }) => useCharacterRenderExtras({ h: f.h, document, enabled }),
+    const hook = renderHook(({ document, enabled }) => useCharacterRenderExtras({ h: vrmPoserHostFixture(f.h), document, enabled }),
       { initialProps: { document: changed, enabled: false } });
     expect(hook.result.current.status).toBe("idle");
     expect(f.material.color.getHexString()).toBe("123456");
@@ -61,7 +62,7 @@ describe("useCharacterRenderExtras", () => {
     }] } };
     const seen: string[] = [];
     const hook = renderHook(({ document, h }) => {
-      const state = useCharacterRenderExtras({ h, document }); seen.push(state.status); return state;
+      const state = useCharacterRenderExtras({ h: vrmPoserHostFixture(h), document }); seen.push(state.status); return state;
     }, { initialProps: { document: f.document, h: f.h } });
     await waitFor(() => expect(hook.result.current.status).toBe("ready"));
     seen.length = 0;

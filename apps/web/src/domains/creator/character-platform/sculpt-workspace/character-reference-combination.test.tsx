@@ -3,6 +3,7 @@ import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from "@t
 import { useMemo, useState } from "react";
 import { afterEach, expect, it, vi } from "vitest";
 
+import { vrmPoserHostFixture } from "../runtime/__fixtures__/vrm-poser-host.test-fixture";
 import { createAuthoringPoseVrm } from "../runtime/__fixtures__/character-authoring-vrm";
 import { useCharacterPlatformWorkbench } from "../ui/use-character-platform-workbench";
 import { EMPTY_STUDIO_VRM_POSE_TRANSLATIONS } from "../../vrm/studio-vrm-pose-translations";
@@ -40,7 +41,7 @@ function useCharacter() {
   const [customYOffset, setCustomYOffset] = useState(0);
   const [bodyRotation, setBodyRotation] = useState(0);
   const [poseTranslations, setPoseTranslations] = useState(EMPTY_STUDIO_VRM_POSE_TRANSLATIONS);
-  const host = {
+  const host = vrmPoserHostFixture({
     customBones, setCustomBones, customYOffset, setCustomYOffset, bodyRotation, setBodyRotation, poseTranslations, setPoseTranslations,
     activeModelId: "illustration", status: "ready", vrm, avatarForgeState, handleAvatarForgeChange,
     customColors, setCustomColors, transparentBackground, setTransparentBackground,
@@ -53,7 +54,7 @@ function useCharacter() {
         const equip = current[slot];
         return equip ? { ...current, [slot]: { ...equip, ...patch } } : current;
       }),
-  };
+  });
   const runtime = useCharacterShaperBinding(host, { runtimeOnly: true });
   const workbench = useCharacterPlatformWorkbench(host, runtime, { documentAuthority: true });
   return { host, runtime, workbench, binding: workbench.binding };

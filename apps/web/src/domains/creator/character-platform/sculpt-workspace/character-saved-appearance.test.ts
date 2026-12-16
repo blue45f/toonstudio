@@ -1,6 +1,7 @@
 import { Mesh, MeshBasicMaterial } from "three";
 import { describe, expect, it, vi } from "vitest";
 
+import { vrmPoserHostFixture } from "../runtime/__fixtures__/vrm-poser-host.test-fixture";
 import { CharacterAuthoringAuthority } from "../application/character-authoring-authority";
 import { createCharacterDocumentV2, projectCharacterRecipeV1 } from "../document/character-document";
 import { migrateCharacterDocumentV2ToV3, serializeCharacterDocumentV3 } from "../document/character-document-document";
@@ -94,7 +95,7 @@ function setup(current = shot(character()), variant = look(character())) {
     setWardrobeState: vi.fn(), equipWardrobeItem: vi.fn(), handleAvatarForgeChange: vi.fn(), activeModelId: "hero", status: "ready", savedFullStatesRef: { current: { 교복: source } } };
   const binding = { profile: { ...EMPTY_CHARACTER_CAPABILITY_PROFILE, propsReady: true }, busyReason: null, compareActive: false, evaluate: () => ({ status: "available" as const, missing: [], reason: null }) };
   const apply = (scope: CharacterAppearanceScope = "appearance", groomSupported = true) =>
-    applySavedAppearance(h, owner, binding, "교복", source, "저장한 외형 적용", scope, groomSupported);
+    applySavedAppearance(vrmPoserHostFixture(h), owner, binding, "교복", source, "저장한 외형 적용", scope, groomSupported);
   return { authority, owner, source, h, binding, apply };
 }
 

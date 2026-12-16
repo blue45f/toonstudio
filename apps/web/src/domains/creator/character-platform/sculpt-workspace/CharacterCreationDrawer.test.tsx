@@ -7,6 +7,7 @@ import { cleanup, fireEvent, render, renderHook, screen, waitFor } from "@testin
 import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { vrmPoserHostFixture } from "../runtime/__fixtures__/vrm-poser-host.test-fixture";
 import { useStudioVrmModelLoading, type StudioVrmModelLoadingContext } from "../../vrm/use-studio-vrm-model-loading";
 import { createStudioVrmGenerateRecipe, exportStudioVrmFromGenerateRecipe } from "../../vrm/studio-vrm-generate-recipe";
 import { AVATAR_FORGE_PRESETS } from "../../vrm/studio-vrm-avatar-forge";
@@ -39,7 +40,7 @@ function Fixture({ context, readOnly = false }: { context: StudioVrmModelLoading
   const [activeModelId, setActiveModelId] = useState(context.activeModelId);
   const [libraryError, setLibraryError] = useState("");
   const actions = useStudioVrmModelLoading({ ...context, activeModelId, libraryEntries: entries, setLibraryEntries: setEntries, setActiveModelId, setLibraryError });
-  const h = { ...actions, activeModelId, libraryEntries: entries, libraryError, status: "ready", vrmCreativeReadOnly: readOnly };
+  const h = vrmPoserHostFixture({ ...actions, activeModelId, libraryEntries: entries, libraryError, status: "ready", vrmCreativeReadOnly: readOnly });
   const binding = { busyReason: null, compareActive: false, previewEntryId: null };
   return <>
     <CharacterShaperLibrary h={h} binding={binding} onCreate={() => setOpen(true)} />

@@ -3,6 +3,7 @@ import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import { Quaternion } from "three";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { vrmPoserHostFixture } from "../runtime/__fixtures__/vrm-poser-host.test-fixture";
 import { findCharacterSlotEntry } from "../sculpt-workspace/character-sculpt-catalog";
 import { commitCharacterPresetSelection } from "../sculpt-workspace/character-preset-commit";
 import { createEmptyCharacterRecipe } from "../sculpt-workspace/character-sculpt-recipe";
@@ -40,8 +41,8 @@ async function fixture() {
   const repository = new CharacterDocumentV3Repository({ storeFactory: async () => ({
     get: async () => null, set: async () => {}, delete: async () => {},
   }) });
-  const host = { activeModelId: "sample", status: "ready", vrm, handlePoseSelect: vi.fn(), handleMirrorPose: vi.fn(),
-    setCustomBones: vi.fn(), setCustomYOffset: vi.fn(), setPoseTranslations: vi.fn(), setActivePoseId: vi.fn() };
+  const host = vrmPoserHostFixture({ activeModelId: "sample", status: "ready", vrm, handlePoseSelect: vi.fn(), handleMirrorPose: vi.fn(),
+    setCustomBones: vi.fn(), setCustomYOffset: vi.fn(), setPoseTranslations: vi.fn(), setActivePoseId: vi.fn() });
   const hook = renderHook(() => {
     const authoring = useCharacterAuthoringAuthority(initial, "preset-input", { repository, autosave: false, synchronizeProjection: false });
     const runtime = useCharacterShaperBinding(host);

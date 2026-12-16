@@ -2,6 +2,7 @@
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { vrmPoserHostFixture } from "../runtime/__fixtures__/vrm-poser-host.test-fixture";
 import { useCharacterDetailView } from "./useCharacterDetailView";
 import { CharacterShaperCameraControls } from "./CharacterSculptCameraControls";
 
@@ -35,8 +36,9 @@ function setup(initial: CharacterSlotKind = "hair") {
     handSide: "both", compareActive: false, busyReason: null, previewEntryId: null,
   };
   function Camera({ slot, suspended }: { slot: CharacterSlotKind; suspended: boolean }) {
-    const detail = useCharacterDetailView(h, binding, slot, suspended, onError);
-    return <CharacterShaperCameraControls h={h} detail={detail} slot={slot} compact />;
+    const host = vrmPoserHostFixture(h);
+    const detail = useCharacterDetailView(host, binding, slot, suspended, onError);
+    return <CharacterShaperCameraControls h={host} detail={detail} slot={slot} compact />;
   }
   const view = (slot = initial, suspended = false) => <Camera slot={slot} suspended={suspended} />;
   const panel = render(view());
