@@ -8,6 +8,7 @@ import Link from "@/shared/navigation/router-link";
 
 import { HomeQuickDrawBlockedNotice } from "../home-quick-draw/HomeQuickDrawBlockedNotice";
 import { HOME_START_PATHS, MANUSCRIPT_CARD_TALL_QUERY, manuscriptCardArt } from "./home-bands-content";
+import { HomeSampleReviewFlow } from "./HomeSampleReviewFlow";
 import { useHomeBandReveal } from "./use-home-band-reveal";
 
 function staggerStyle(index: number): CSSProperties {
@@ -82,6 +83,7 @@ export function HomeStartBand({ motionAllowed }: { readonly motionAllowed: boole
           );
         })}
       </ul>
+      <HomeSampleReviewFlow />
       {quickDraw.state === "blocked" && <HomeQuickDrawBlockedNotice id={noticeId} className="hb-notice" />}
     </section>
   );

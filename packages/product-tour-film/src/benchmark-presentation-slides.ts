@@ -61,6 +61,32 @@ export const BENCHMARK_DECK_CLIP_HEIGHT = 1080;
 export const BENCHMARK_DECK_CLIP_FPS = 30;
 export const BENCHMARK_DECK_SLIDE_DURATION_FRAMES = 180;
 
+/**
+ * 고정 캔버스 표 레이아웃 계약. 렌더러와 데이터 테스트가 같은 값을 공유해
+ * 셀 텍스트가 열 폭·카드 높이를 넘으면 테스트에서 먼저 걸린다.
+ * 표 폭 815px는 좌측 카드(그리드 1.08fr, 좌우 패딩 72, 카드 패딩 36) 기준 보수값이다.
+ */
+export const BENCHMARK_DECK_TABLE_LAYOUT = {
+  tableWidthPx: 815,
+  /** 카드 620px에서 패딩·머리말·테이크어웨이를 뺀 표 가용 높이 보수값. */
+  tableAvailableHeightPx: 440,
+  headerHeightPx: 26,
+  /** 행이 이 수 이상이면 촘촘한 행 높이(패딩 6px·글자 16px)를 쓴다. */
+  denseRowThreshold: 8,
+  denseRowPaddingYPx: 6,
+  rowPaddingYPx: 9,
+  lineHeightPx: 22,
+  maxTableRows: 10,
+  /** 종류별 열 비율 [라벨, 기준, 값, 배지]. 합은 1이다. */
+  columnRatios: {
+    "gate-table": [0.24, 0.44, 0.2, 0.12],
+    "metric-table": [0.38, 0.22, 0.26, 0.14],
+    "competitor-table": [0.42, 0.16, 0.28, 0.14],
+  },
+} as const;
+
+export type BenchmarkDeckTableKind = keyof typeof BENCHMARK_DECK_TABLE_LAYOUT.columnRatios;
+
 const BENCHMARK_HUB_ROUTE = "/about/technology/benchmarks";
 
 export const BENCHMARK_DECK_CLIP_SLIDES: readonly BenchmarkDeckSlide[] = [

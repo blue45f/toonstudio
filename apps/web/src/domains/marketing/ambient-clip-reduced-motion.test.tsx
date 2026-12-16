@@ -50,7 +50,7 @@ describe("장식 배경 클립과 움직임 최소화", () => {
     stubMotionPreference(reduce);
     const { container } = render(<MemoryRouter><HomeStartBand motionAllowed={!reduce} /></MemoryRouter>);
     const band = screen.getByRole("region", { name: "어떻게 시작할까요?" });
-    const cards = within(band).getAllByRole("listitem");
+    const cards = within(band.querySelector(".hb-start-grid") as HTMLElement).getAllByRole("listitem");
     expect(cards).toHaveLength(3);
     // 시작 카드는 정적 원고 그림만 쓴다. 영상 요소는 어떤 조건에서도 없다.
     expect(container.querySelectorAll("video")).toHaveLength(0);
@@ -62,7 +62,15 @@ describe("장식 배경 클립과 움직임 최소화", () => {
       expect(images[0]?.getAttribute("loading")).toBe("lazy");
     }
     const links = within(band).getAllByRole("link");
-    expect(links.map((link) => link.getAttribute("href"))).toEqual(["/create", "/create?intent=my-story", "/production"]);
+    expect(links.map((link) => link.getAttribute("href"))).toEqual([
+      "/create",
+      "/create?intent=my-story",
+      "/production",
+      // 시작 카드 아래 고정되는 샘플 회차 3단계 체험 동선.
+      "/production/projects/sample-project/overview",
+      "/production/projects/sample-project/episodes/episode-12",
+      "/production/projects/sample-project/manuscripts",
+    ]);
     for (const link of links) {
       expect(link.tabIndex).toBe(0);
       link.focus();

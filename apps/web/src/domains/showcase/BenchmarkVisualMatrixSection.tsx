@@ -32,6 +32,7 @@ import {
   type CompetitorToolId,
 } from "./competitor-benchmark-data";
 
+import { ResponsiveTable } from "@/shared/components/ResponsiveTable";
 import { cn } from "@/shared/lib/utils";
 
 export interface BenchmarkVisualMatrixSectionProps {
@@ -203,11 +204,13 @@ export function BenchmarkVisualMatrixSection(
         </ul>
 
         {/* 7종 × 9축 히트맵 테이블 */}
-        <div className="mt-4 overflow-x-auto rounded-2xl border border-line bg-card">
-          <table
-            data-testid="visual-heatmap-table"
-            className="w-full min-w-[44rem] border-collapse text-left text-xs"
-          >
+        <ResponsiveTable
+          label={copy.heatmapHeading}
+          stickyFirstColumn
+          wrapperClassName="mt-4 rounded-2xl border border-line bg-card"
+          tableTestId="visual-heatmap-table"
+          tableClassName="text-xs"
+        >
             <thead>
               <tr className="border-b border-line bg-panel/80">
                 <th
@@ -317,8 +320,7 @@ export function BenchmarkVisualMatrixSection(
                 </tr>
               ))}
             </tbody>
-          </table>
-        </div>
+        </ResponsiveTable>
 
         {/* 선택 셀 즉시 상세 근거 바 */}
         <div

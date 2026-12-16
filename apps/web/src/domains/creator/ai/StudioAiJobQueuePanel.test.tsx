@@ -138,6 +138,7 @@ describe("StudioAiJobQueuePanel", () => {
     expect(onApply).toHaveBeenCalledWith("job-approved", "selection");
 
     expect(screen.getByRole("alert").textContent).toContain("TIMEOUT");
+    expect(screen.getByText(/실패한 작업의 결과는 원고에 적용되지 않았어요/u)).toBeTruthy();
     fireEvent.click(screen.getAllByRole("button", { name: /다시 생성/ })[2]);
     expect(onRetry).toHaveBeenCalledWith("job-failed");
   });

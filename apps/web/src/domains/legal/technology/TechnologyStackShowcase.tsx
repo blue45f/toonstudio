@@ -16,6 +16,7 @@ import {
   translateBilingualValueForActiveLocale,
   useBilingualI18nRevision,
 } from "@/shared/lib/i18n-bilingual-copy";
+import { ResponsiveTable } from "@/shared/components/ResponsiveTable";
 import { cx } from "@/shared/lib/cx";
 
 import Link from "@/shared/navigation/router-link";
@@ -302,8 +303,11 @@ function RendererPanel() {
         </div>
       </div>
 
-      <div className="mt-7 overflow-x-auto rounded-[1.75rem] border border-line/70">
-        <table className="w-full min-w-[52rem] border-collapse bg-card/60 text-left">
+      <ResponsiveTable
+        label={bi("렌더러 비교표", "Renderer comparison")}
+        wrapperClassName="mt-7 rounded-[1.75rem] border border-line/70"
+        tableClassName="bg-card/60"
+      >
           <caption className="sr-only">{bi("렌더러 비교표", "Renderer comparison")}</caption>
           <thead>
             <tr className="border-b border-line/70 bg-panel/80">
@@ -339,8 +343,7 @@ function RendererPanel() {
               </tr>
             ))}
           </tbody>
-        </table>
-      </div>
+      </ResponsiveTable>
       <p className="mt-3 text-xs leading-6 text-fg-3">
         {bi(
           "렌더러마다 역할은 등록부에서 관리하고, 한 작업은 시작하기 전에 장치 지원과 출력 특성에 맞는 엔진을 하나만 고릅니다. 실패해도 다른 엔진으로 자동 전환하지 않습니다. 이 원칙은 ADR-0018에 있습니다. 성숙도는 엔진 레지스트리가 선언한 값이고, 같은 엔진이라도 실행 레인마다 다릅니다. 예를 들어 Skia의 CPU 기준 레인은 production-baseline, GPU 레인은 conditional이고, Graphite WebGPU는 experimental입니다. 적용 범위는 렌더러 역할 원장인 docs/engines/renderer-roles.md를 따르고, 검증 상태와 한계는 엔지니어링 스토리 챕터에서 공개합니다.",

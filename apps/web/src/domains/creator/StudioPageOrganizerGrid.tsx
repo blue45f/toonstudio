@@ -8,10 +8,7 @@ import type {
 } from "react";
 
 import { pageDisplayName } from "./studio-page-meta";
-import {
-  PAGE_REVIEW_STATUS_LABELS,
-  PAGE_REVIEW_STATUS_TONES,
-} from "./studio-page-review";
+import { PAGE_REVIEW_STATUS_LABELS, PAGE_REVIEW_STATUS_TONES } from "./studio-page-review";
 import { shotTagBadgeText, shotTagBadgeTitle } from "./canvas/panel-shot-tags";
 
 import type { StudioPageOrganizerEntry } from "./project/page-organizer";
@@ -19,13 +16,13 @@ import type { PageState } from "./project/page-state";
 
 import { cn } from "@/shared/lib/utils";
 
-function reviewBadge(page: PageState): { text: string; tone: string } | null {
+function reviewBadge(page: PageState): { readonly label: string; readonly tone: string } | null {
   const review = page.review;
   if (!review) return null;
-  const status = PAGE_REVIEW_STATUS_LABELS[review.status];
+  const label = PAGE_REVIEW_STATUS_LABELS[review.status] ?? review.status;
   return {
-    text: review.locked ? `${status} · 잠금` : status,
-    tone: PAGE_REVIEW_STATUS_TONES[review.status],
+    label: review.locked ? `${label} · 잠금` : label,
+    tone: PAGE_REVIEW_STATUS_TONES[review.status] ?? "border-line bg-raised text-fg-2",
   };
 }
 
@@ -151,13 +148,16 @@ export function StudioPageOrganizerGrid({
                   </span>
                 ) : null}
                 {review ? (
+                  <span className={cn("rounded border px-1.5 py-0.5 text-xs font-semibold", review.tone)}>
+                    {review.label}
+                  </span>
+                ) : null}
+                {page.review?.assignee ? (
                   <span
-                    className={cn(
-                      "rounded border px-1.5 py-0.5 text-xs font-semibold",
-                      review.tone,
-                    )}
+                    className="max-w-full truncate rounded bg-raised px-1.5 py-0.5 text-xs font-medium text-fg-2"
+                    title={`담당 ${page.review.assignee}`}
                   >
-                    {review.text}
+                    담당 {page.review.assignee}
                   </span>
                 ) : null}
               </div>

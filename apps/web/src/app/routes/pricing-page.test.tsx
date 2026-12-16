@@ -39,7 +39,7 @@ describe("pricing page", () => {
     }
     // 전체 등급 비교 표에서는 4개 등급을 모두 보여준다.
     expect(screen.getByRole("heading", { name: "전체 등급 비교" })).toBeTruthy();
-    const table = screen.getByRole("table");
+    const table = screen.getByRole("table", { name: "전체 등급 비교" });
     for (const plan of ["Free", "Creator", "Pro", "Team"]) {
       expect(within(table).getByRole("columnheader", { name: plan })).toBeTruthy();
     }
@@ -48,18 +48,21 @@ describe("pricing page", () => {
     expect(document.body.textContent).not.toContain("특정 활동이나 역할에 맞춰 열려요");
   });
 
-  it("says the page is free in one sentence only and never shows a price that does not exist", () => {
+  it("keeps the beta free while showing the business-plan regular pricing separately", () => {
     renderPricing();
     const main = document.body.textContent ?? "";
-    // 안내 문장(마침표·물음표로 끝나는 문장과 제목) 가운데 "무료"가 들어간 것은 H1 하나뿐이다.
-    const freeSentences = [...document.querySelectorAll("h1, h2, h3, p, summary")]
-      .map((el) => el.textContent ?? "")
-      .filter((text) => text.includes("무료") && text.trim() !== "무료");
-    expect(freeSentences).toEqual(["베타 기간에는 무료로 써요"]);
-    expect(main).not.toContain("베타 기간 무료");
+    expect(screen.getByRole("heading", { level: 1, name: "베타 기간에는 무료로 써요" })).toBeTruthy();
+    // 사업계획서 정식 요금은 베타 혜택 등급과 분리해 병기하고 과금 시작 시점을 적는다.
+    expect(screen.getByRole("heading", { name: "정식 요금 (사업계획서 기준)" })).toBeTruthy();
+    for (const price of ["9,900원/월", "29,000원/월", "79,000원/월", "990,000원/월"]) {
+      expect(main).toContain(price);
+    }
+    expect(main).toContain("2027년 6월부터");
+    expect(main).toContain("부가세 별도");
     expect(main).not.toContain("정식 요금은 추후 안내");
-    expect(main).not.toMatch(/\d[\d,]*원\/월/u);
     expect(main).not.toContain("절감");
+    // 실결제는 연결하지 않는다.
+    expect(screen.queryByRole("button", { name: /결제|구매하기/u })).toBeNull();
   });
 
   it("drops the decorative kickers that repeat the headings", () => {
@@ -152,7 +155,7 @@ describe("pricing polish integration", () => {
 
   it("비교 표에서도 네 등급의 실제 한도를 표시한다", () => {
     renderPricing();
-    const table = screen.getByRole("table");
+    const table = screen.getByRole("table", { name: "전체 등급 비교" });
     expect(within(table).getByText("10GB")).toBeTruthy();
     // "100"은 Free AI 토큰 100과 Team 협업 100 두 셀에 나온다.
     expect(within(table).getAllByText("100")).toHaveLength(2);

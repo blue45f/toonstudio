@@ -58,6 +58,40 @@ export const HOME_START_PATHS: readonly HomeStartPath[] = [
   },
 ];
 
+/**
+ * 첫 화면 샘플 회차 체험 동선. 샘플 프로젝트(production-sample-journey의
+ * PRODUCTION_SAMPLE_STEPS가 정본 여정)의 기존 화면으로만 잇는다. 라우터는 건드리지 않는다.
+ * 샘플에서는 실제 초대·공유 링크를 발급하지 않으므로(ProductionTeamInviteAndGuideSection 가드)
+ * 세 번째 단계는 링크가 놓이는 원고·버전 화면 확인까지로 적는다.
+ */
+export interface HomeSampleReviewStep {
+  readonly id: "open" | "mark" | "share";
+  readonly href: string;
+  readonly title: HomeBandCopy;
+  readonly line: HomeBandCopy;
+}
+
+export const HOME_SAMPLE_REVIEW_STEPS: readonly HomeSampleReviewStep[] = [
+  {
+    id: "open",
+    href: "/production/projects/sample-project/overview",
+    title: { ko: "샘플 회차 열기", en: "Open the sample episode" },
+    line: { ko: "가입 없이 예시 팀의 12화 진행 상황을 그대로 열어 봐요.", en: "Open a sample team's episode 12 progress, no sign-up needed." },
+  },
+  {
+    id: "mark",
+    href: "/production/projects/sample-project/episodes/episode-12",
+    title: { ko: "컷에 수정 의견 남기기", en: "Mark a cut for revision" },
+    line: { ko: "검수 룸에서 고칠 컷을 골라 의견을 붙이고 승인 상태를 확인해요.", en: "In the review room, pick a cut, leave a note, and check its approval status." },
+  },
+  {
+    id: "share",
+    href: "/production/projects/sample-project/manuscripts",
+    title: { ko: "버전과 공유 링크 확인", en: "Check versions and share links" },
+    line: { ko: "원고·버전에서 최신본과 최종본을 구분해요. 실제 공유 링크 발급은 내 프로젝트에서 해요.", en: "Tell the latest draft from the final version. Real share links are issued from your own project." },
+  },
+];
+
 export type HomeProofId = "browser" | "local" | "psd";
 
 export interface HomeProofItem {
