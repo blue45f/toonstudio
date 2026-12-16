@@ -398,7 +398,7 @@ function ProjectCutStripAndAssetsPane({
       ) : null}
 
       {primaryCut && !primaryCut.generatedImage ? (
-        <StoryCutSketchImport key={primaryCut.id} projectId={document.projectId} cut={primaryCut}
+        <StoryCutSketchImport key={`sketch:${primaryCut.id}`} projectId={document.projectId} cut={primaryCut}
           disabled={readOnly || images.busy} onUpdateDocument={onUpdateDocument} />
       ) : null}
       {primaryCut?.generatedImage ? (
@@ -422,7 +422,7 @@ function ProjectCutStripAndAssetsPane({
 
       {/* 제로 비용 인라인 3D 구도 선행 배치(3D 콘티) 무대 */}
       <StoryThreeDBlockingStrip
-        key={primaryCut?.id ?? "empty"}
+        key={`blocking:${primaryCut?.id ?? "empty"}`}
         activeCut={primaryCut}
         disabled={readOnly || images.busy}
         previousBlocking={previousBlocking}

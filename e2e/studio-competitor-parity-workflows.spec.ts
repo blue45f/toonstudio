@@ -333,7 +333,9 @@ test.describe("경쟁 5종 및 확장 스튜디오 핵심 사용자 여정 E2E",
     await scene.getByRole("button", { name: "선택 2컷 연결" }).click();
     await expect(scene.getByRole("status")).toContainText("연결 2컷");
     await expect(scene.getByRole("button", { name: "이 장면의 빈 컷 생성 (2컷)" })).toBeEnabled();
-    await atelier.getByLabel("빈 컷에 스케치 원본 첨부").setInputFiles({
+    const sketchInput = atelier.getByLabel("빈 컷에 스케치 원본 첨부");
+    await expect(sketchInput).toHaveCount(1);
+    await sketchInput.setInputFiles({
       name: "synthetic-sketch.png", mimeType: "image/png",
       buffer: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIHWP4z8DwHwAFgAI/ScLbtAAAAABJRU5ErkJggg==", "base64"),
     });
