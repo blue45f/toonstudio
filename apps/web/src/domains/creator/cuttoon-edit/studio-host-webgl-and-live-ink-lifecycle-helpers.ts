@@ -14,6 +14,11 @@ import type {
   StudioLivingInkStudioState,
 } from "../brush/living-ink-studio-coordinator";
 import type { StudioBrushSnapshot } from "../brush/studio-brush-library";
+import {
+  studioLiveBrushEffectiveDiameter,
+  studioLiveBrushPressure,
+} from "../brush/studio-draw-rendering";
+import { claimStudioStrokeSurfaceLifecycle } from "../brush/studio-stroke-surface-route";
 import { StudioPendingCatalogInput } from "../brush/studio-pending-catalog-input";
 import {
   acquireStudioCatalogInputRecoveryRepository,
@@ -35,14 +40,27 @@ import { STUDIO_AUTOMATIC_RASTER_PUBLICATION_ENABLED } from "../render/studio-ra
 import { projectStudioRasterOverlayElements } from "../render/studio-raster-publication-projection";
 import { isStudioWebGpuAuthorityCurrent, type StudioWebGpuAuthorityFrame } from "../render/studio-webgpu-authority";
 import type { StudioGpuBackend } from "../render/studio-webgpu-frame-contract";
-import type { StudioGpuLiveStrokePlanner } from "../render/studio-webgpu-live-stroke-plan";
+import type { StudioGpuLiveStrokePlan, StudioGpuLiveStrokePlanner } from "../render/studio-webgpu-live-stroke-plan";
 import type { StudioGpuStroke } from "../render/studio-webgpu-stroke";
 import type { StudioWebGpuViewportSurfacePlan } from "../render/studio-webgpu-viewport";
 import type { StudioLivingInkMaterialControls } from "../runtime-leaves/studio-living-ink-gpu-constants";
 import type { StudioAppSettings } from "../studio-app-settings";
+import { CANVAS_W } from "../studio-assets";
 import type { DrawEl, El, ImageEl } from "../studio-element-model";
-import { loadStudioWatermarkPreferencesSqliteModule, studioHokusaiStrokeSeed } from "../studio-legacy-editor-runtime-helpers";
+import {
+  loadStudioWatermarkPreferencesSqliteModule,
+  studioHokusaiSamplesFromDrawElement,
+  studioHokusaiStrokeSeed,
+  studioLivingInkSamplesFromDrawElement,
+} from "../studio-legacy-editor-runtime-helpers";
 import type { StudioLivingInkExecutionConfig } from "../studio-living-ink-execution-protocol";
+import type {
+  StudioHokusaiLiveOverlaySurfaceState,
+  StudioHokusaiPinnedLiveStroke,
+  StudioLivingInkOverlaySurfaceState,
+  StudioLivingInkPinnedStroke,
+} from "../project/page-editor-types";
+import { selectStudioCausalInkSamples } from "../workspace/causal-ink";
 import { containingPanel } from "../workspace/element-geometry";
 import { isStudioLocalDatabaseOwnershipBusyError, isStudioLocalDatabaseSoftDegradeError, STUDIO_WATERMARK_PREFERENCES_OWNERSHIP_BUSY_HINT } from "../workspace/local-database-ownership";
 
@@ -453,4 +471,197 @@ export function deriveStudioRasterOverlayElements(input: {
           : ("none" as const),
       })),
   });
+}
+
+export function buildStudioGpuLiveStrokePlan({
+  el, options, gpuLiveStrokePlannerRef, gpuLiveOperationOrderKeyRef,
+}: {
+  readonly el: DrawEl;
+  readonly options?: { sealEndpoint?: boolean; correctedEl?: DrawEl | null };
+  readonly gpuLiveStrokePlannerRef: MutableRefObject<StudioGpuLiveStrokePlanner | null>;
+  readonly gpuLiveOperationOrderKeyRef: MutableRefObject<string | null>;
+}): StudioGpuLiveStrokePlan | null {
+  const planner = gpuLiveStrokePlannerRef.current;
+  if (!planner) return null;
+  const opts = options ?? {};
+  const samples = selectStudioCausalInkSamples({
+    points: el.points,
+    pressures: el.pressures,
+    pressureModel: el.pressureModel,
+    minDistance: el.sampleSpacing ?? 0,
+    sealEndpoint: opts.sealEndpoint ?? false,
+  });
+  const correctedSamples = opts.correctedEl
+    ? selectStudioCausalInkSamples({
+        points: opts.correctedEl.points,
+        pressures: opts.correctedEl.pressures,
+        pressureModel: opts.correctedEl.pressureModel,
+        minDistance: opts.correctedEl.sampleSpacing ?? 0,
+        sealEndpoint: true,
+      })
+    : null;
+  return planner({
+    id: el.id,
+    points: samples.flatMap(({ x, y }) => [x, y]),
+    pressures: samples.map(({ pressure }) => studioLiveBrushPressure(el, pressure)),
+    ...(correctedSamples
+      ? {
+          correctedPoints: correctedSamples.flatMap(({ x, y }) => [x, y]),
+          correctedPressures: correctedSamples.map(({ pressure }) =>
+            studioLiveBrushPressure(opts.correctedEl ?? el, pressure),
+          ),
+        }
+      : {}),
+    color: el.stroke,
+    size: studioLiveBrushEffectiveDiameter(el),
+    pressureModel: el.pressureModel,
+    paintModel: el.paintModel,
+    opacity: el.opacity ?? 1,
+    composite: el.mode === "eraser" ? "erase" : "normal",
+    orderKey: gpuLiveOperationOrderKeyRef.current ?? el.id,
+    symmetry: el.symmetry,
+    destination: "transparent-overlay",
+  });
+}
+
+export function runStudioLivingInkUnmountCleanup({
+  livingInkOverlaySurfaceRef, livingInkStrokeRef, livingInkOverlayVisibleRef,
+  livingInkAcceptedAuthorityRef, livingInkRejectedAuthorityRef,
+  livingInkAuthorityVerificationEpochRef, livingInkAuthorityVerificationAbortRef,
+  livingInkWaterNoopStrokeIdsRef, livingInkCanonicalHandoffTimerRef, livingInkCoordinatorRef,
+}: {
+  readonly livingInkOverlaySurfaceRef: MutableRefObject<StudioLivingInkOverlaySurfaceState | null>;
+  readonly livingInkStrokeRef: MutableRefObject<StudioLivingInkPinnedStroke | null>;
+  readonly livingInkOverlayVisibleRef: MutableRefObject<boolean>;
+  readonly livingInkAcceptedAuthorityRef: MutableRefObject<StudioLivingInkAcceptedAuthority | null>;
+  readonly livingInkRejectedAuthorityRef: MutableRefObject<StudioLivingInkAcceptedAuthority | null>;
+  readonly livingInkAuthorityVerificationEpochRef: MutableRefObject<number>;
+  readonly livingInkAuthorityVerificationAbortRef: MutableRefObject<AbortController | null>;
+  readonly livingInkWaterNoopStrokeIdsRef: MutableRefObject<Set<string>>;
+  readonly livingInkCanonicalHandoffTimerRef: MutableRefObject<ReturnType<typeof globalThis.setTimeout> | null>;
+  readonly livingInkCoordinatorRef: MutableRefObject<StudioLivingInkStudioCoordinator>;
+}): () => void {
+  return () => {
+    livingInkOverlaySurfaceRef.current?.renderer.dispose();
+    livingInkOverlaySurfaceRef.current = null;
+    livingInkStrokeRef.current = null;
+    livingInkOverlayVisibleRef.current = false;
+    livingInkAcceptedAuthorityRef.current = null;
+    livingInkRejectedAuthorityRef.current = null;
+    livingInkAuthorityVerificationEpochRef.current += 1;
+    livingInkAuthorityVerificationAbortRef.current?.abort();
+    livingInkAuthorityVerificationAbortRef.current = null;
+    livingInkWaterNoopStrokeIdsRef.current.clear();
+    if (livingInkCanonicalHandoffTimerRef.current !== null) {
+      globalThis.clearTimeout(livingInkCanonicalHandoffTimerRef.current);
+      livingInkCanonicalHandoffTimerRef.current = null;
+    }
+    void livingInkCoordinatorRef.current.dispose();
+  };
+}
+
+export function runStudioFailHokusaiLiveStroke({
+  state, errorMessage, releaseStudioHokusaiLivePresentation,
+  hokusaiLiveOverlaySurfaceRef, hokusaiLiveOverlayVisibleRef,
+  clearStudioHokusaiRetainedDraftPixels, setError,
+}: {
+  readonly state: StudioHokusaiPinnedLiveStroke;
+  readonly errorMessage: string;
+  readonly releaseStudioHokusaiLivePresentation: (state: StudioHokusaiPinnedLiveStroke) => void;
+  readonly hokusaiLiveOverlaySurfaceRef: MutableRefObject<StudioHokusaiLiveOverlaySurfaceState | null>;
+  readonly hokusaiLiveOverlayVisibleRef: MutableRefObject<boolean>;
+  readonly clearStudioHokusaiRetainedDraftPixels: (state: StudioHokusaiPinnedLiveStroke) => void;
+  readonly setError: Dispatch<SetStateAction<string | null>>;
+}): void {
+  if (state.failed) return;
+  if (state.transactionCommitted) {
+    releaseStudioHokusaiLivePresentation(state);
+    return;
+  }
+  state.failed = true;
+  state.abortController.abort();
+  hokusaiLiveOverlaySurfaceRef.current?.renderer.clear();
+  hokusaiLiveOverlayVisibleRef.current = false;
+  clearStudioHokusaiRetainedDraftPixels(state);
+  setError(errorMessage);
+}
+
+export function runStudioAppendHokusaiAuthoritativeSuffix({
+  element, requestedStartSampleIndex, hokusaiLiveStrokeRef,
+  failStudioHokusaiLiveStroke, fallbackErrorMessage,
+}: {
+  readonly element: DrawEl;
+  readonly requestedStartSampleIndex: number;
+  readonly hokusaiLiveStrokeRef: MutableRefObject<StudioHokusaiPinnedLiveStroke | null>;
+  readonly failStudioHokusaiLiveStroke: (state: StudioHokusaiPinnedLiveStroke, reason: string) => void;
+  readonly fallbackErrorMessage: string;
+}): void {
+  const state = hokusaiLiveStrokeRef.current;
+  if (!state || state.failed || state.finishing || state.strokeId !== element.id) return;
+  const sampleCount = Math.floor(element.points.length / 2);
+  const start = Math.max(
+    state.forwardedSampleCount,
+    Math.max(0, Math.floor(requestedStartSampleIndex)),
+  );
+  if (sampleCount <= start) return;
+  const samples = studioHokusaiSamplesFromDrawElement(element, start);
+  state.forwardedSampleCount = sampleCount;
+  if (samples.length === 0) return;
+  if (!state.session) {
+    state.queuedSamples.push(...samples);
+    return;
+  }
+  try {
+    state.lastAppendedSequence = state.session.append(samples);
+  } catch (cause) {
+    failStudioHokusaiLiveStroke(
+      state,
+      cause instanceof Error ? cause.message : fallbackErrorMessage,
+    );
+  }
+}
+
+export function runStudioAppendLivingInkAuthoritativeSuffix({
+  element, requestedStartSampleIndex, livingInkStrokeRef, livingInkConfigRef,
+  livingInkCoordinatorRef, failStudioLivingInkStroke, fallbackErrorMessage,
+}: {
+  readonly element: DrawEl;
+  readonly requestedStartSampleIndex: number;
+  readonly livingInkStrokeRef: MutableRefObject<StudioLivingInkPinnedStroke | null>;
+  readonly livingInkConfigRef: MutableRefObject<StudioLivingInkExecutionConfig | null>;
+  readonly livingInkCoordinatorRef: MutableRefObject<StudioLivingInkStudioCoordinator>;
+  readonly failStudioLivingInkStroke: (state: StudioLivingInkPinnedStroke, reason: string) => void;
+  readonly fallbackErrorMessage: string;
+}): void {
+  const state = livingInkStrokeRef.current;
+  const config = livingInkConfigRef.current;
+  if (!state || !config || state.failed || state.finishing || state.strokeId !== element.id) return;
+  const claim = claimStudioStrokeSurfaceLifecycle(state.route, {
+    phase: "append",
+    routeKey: state.route.routeKey,
+    strokeId: state.strokeId,
+    kind: "living-ink",
+  });
+  if (claim.status !== "owned") {
+    failStudioLivingInkStroke(state, "추가 샘플의 route가 pointer-down 영수증과 달라요.");
+    return;
+  }
+  const sampleCount = Math.floor(element.points.length / 2);
+  const start = Math.max(state.forwardedSampleCount, Math.max(0, requestedStartSampleIndex));
+  if (sampleCount <= start) return;
+  const samples = studioLivingInkSamplesFromDrawElement(
+    element,
+    start,
+    config.fieldWidth / CANVAS_W,
+  );
+  state.forwardedSampleCount = sampleCount;
+  if (
+    samples.length > 0
+    && !livingInkCoordinatorRef.current.append(state.strokeId, state.route.routeKey, samples)
+  ) {
+    failStudioLivingInkStroke(
+      state,
+      livingInkCoordinatorRef.current.capacityDiagnostic ?? fallbackErrorMessage,
+    );
+  }
 }

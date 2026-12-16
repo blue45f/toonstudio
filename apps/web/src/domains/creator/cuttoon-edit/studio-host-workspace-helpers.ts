@@ -1,7 +1,12 @@
-import type { Dispatch, MutableRefObject, SetStateAction } from "react";
+import type { ChangeEvent, Dispatch, MutableRefObject, SetStateAction } from "react";
 import type { StudioKonvaEventLike } from "../canvas/studio-stage-handle-types";
 
 import { STUDIO_WORK_ASSET_MAX_ASSETS_PER_WORK } from "@/shared/lib/studio-work-asset-contract";
+import { studioBrushPackFormatOf } from "../brush/studio-brush-pack-format";
+import type { StudioLetteringEditTarget } from "../lettering/studio-pending-text-insert";
+import type { ProductBrushLibraryRepository } from "../project/page-editor-runtime-loaders";
+import type { StudioQuickAccessState } from "../studio-quick-access";
+import { measureStudioBubbleCommitHeight } from "./studio-host-canvas-element-helpers";
 
 import { projectStudioFilterMaskSurfacesForRender } from "../filter/studio-filter-mask-surface-projection";
 import {
@@ -29,7 +34,7 @@ import {
 import { seekStudioHistoryJournalToPagesDepth } from "../studio-history-journal";
 import type { LayerGroup } from "../layer/layers";
 import { composeThumbPage, type DocumentMaster } from "../workspace/master-page";
-import type { StudioPageHistoryJournal } from "../project/page-editor-types";
+import type { StudioPageHistoryJournal, StudioQuickAccessIntegrationModule } from "../project/page-editor-types";
 import type { PageState } from "../project/page-state";
 import {
   resolveStudioDurableProjectPages,
@@ -378,4 +383,227 @@ export function buildStudioCurrentProjectSnapshot(input: {
     isPendingStrokeDurable: input.isPendingStrokeDurable,
   }).pagesList as PageState[];
   return input.buildSnapshot(durablePages, new Date().toISOString(), input.recoveredMasterStroke);
+}
+
+export async function runStudioOpenQuickAccessPalette({
+  currentWorkspaceOwnerScope, quickAccessIntegration, quickAccessState,
+  quickAccessLoadedOwnerScopeRef, quickAccessLoadEpochRef, quickAccessOwnerScopeRef,
+  quickAccessIntegrationRef, quickAccessPersistenceWarningRef,
+  loadStudioQuickAccessIntegration, showLoadedStudioQuickAccessPalette,
+  setQuickAccessPaletteLoading, setQuickAccessIntegration, setQuickAccessState,
+  announceDrawingShortcut, loadFailedMessage,
+}: {
+  readonly currentWorkspaceOwnerScope: string;
+  readonly quickAccessIntegration: StudioQuickAccessIntegrationModule | null;
+  readonly quickAccessState: StudioQuickAccessState | null;
+  readonly quickAccessLoadedOwnerScopeRef: MutableRefObject<string | null>;
+  readonly quickAccessLoadEpochRef: MutableRefObject<number>;
+  readonly quickAccessOwnerScopeRef: MutableRefObject<string>;
+  readonly quickAccessIntegrationRef: MutableRefObject<StudioQuickAccessIntegrationModule | null>;
+  readonly quickAccessPersistenceWarningRef: MutableRefObject<boolean>;
+  readonly loadStudioQuickAccessIntegration: () => Promise<StudioQuickAccessIntegrationModule>;
+  readonly showLoadedStudioQuickAccessPalette: () => void;
+  readonly setQuickAccessPaletteLoading: Dispatch<SetStateAction<boolean>>;
+  readonly setQuickAccessIntegration: Dispatch<SetStateAction<StudioQuickAccessIntegrationModule | null>>;
+  readonly setQuickAccessState: Dispatch<SetStateAction<StudioQuickAccessState | null>>;
+  readonly announceDrawingShortcut: (message: string) => void;
+  readonly loadFailedMessage: string;
+}): Promise<void> {
+  const ownerScope = currentWorkspaceOwnerScope;
+  if (
+    quickAccessIntegration
+    && quickAccessState
+    && quickAccessLoadedOwnerScopeRef.current === ownerScope
+  ) {
+    showLoadedStudioQuickAccessPalette();
+    return;
+  }
+  const requestEpoch = ++quickAccessLoadEpochRef.current;
+  setQuickAccessPaletteLoading(true);
+  try {
+    const runtime = await loadStudioQuickAccessIntegration();
+    if (requestEpoch !== quickAccessLoadEpochRef.current || quickAccessOwnerScopeRef.current !== ownerScope) {
+      return;
+    }
+    const loadResult = await runtime.loadStudioQuickAccessState(ownerScope);
+    if (requestEpoch !== quickAccessLoadEpochRef.current || quickAccessOwnerScopeRef.current !== ownerScope) {
+      return;
+    }
+    quickAccessLoadedOwnerScopeRef.current = ownerScope;
+    quickAccessIntegrationRef.current = runtime;
+    setQuickAccessIntegration(runtime);
+    setQuickAccessState(loadResult.state);
+    if (loadResult.authority === "memory-only") {
+      quickAccessPersistenceWarningRef.current = true;
+      announceDrawingShortcut("SQLite/OPFS를 열지 못해 빠른 액세스 변경은 현재 세션에만 유지돼요");
+    }
+    showLoadedStudioQuickAccessPalette();
+  } catch (error) {
+    console.error("Failed to load Studio Quick Access:", error);
+    announceDrawingShortcut(loadFailedMessage);
+  } finally {
+    if (requestEpoch === quickAccessLoadEpochRef.current) {
+      setQuickAccessPaletteLoading(false);
+    }
+  }
+}
+
+export async function runStudioHandleBrushPackImportFromMenu({
+  event, openBrushLibraryFromMenu, announceDrawingShortcut, setError,
+  setBrushPackImporting, productBrushRepository, refreshSavedBrushesFromRepository,
+  loadBrushPackImporter, messages,
+}: {
+  readonly event: ChangeEvent<HTMLInputElement>;
+  readonly openBrushLibraryFromMenu: () => void;
+  readonly announceDrawingShortcut: (message: string) => void;
+  readonly setError: Dispatch<SetStateAction<string | null>>;
+  readonly setBrushPackImporting: Dispatch<SetStateAction<boolean>>;
+  readonly productBrushRepository: () => Promise<ProductBrushLibraryRepository>;
+  readonly refreshSavedBrushesFromRepository: (product: ProductBrushLibraryRepository) => Promise<unknown>;
+  readonly loadBrushPackImporter: () => Promise<typeof import("../brush/studio-brush-pack-import")>;
+  readonly messages: {
+    readonly formatUnknown: string;
+    readonly abrRedirect: string;
+    readonly jsonRedirect: string;
+    readonly noNewItems: string;
+    readonly importFailed: string;
+  };
+}): Promise<void> {
+  const file = event.target.files?.[0];
+  event.target.value = "";
+  if (!file) return;
+  const format = studioBrushPackFormatOf(file.name, file.type);
+  if (format === null) {
+    setError(messages.formatUnknown);
+    return;
+  }
+  if (format === "abr" || format === "json") {
+    openBrushLibraryFromMenu();
+    announceDrawingShortcut(format === "abr" ? messages.abrRedirect : messages.jsonRedirect);
+    return;
+  }
+  setBrushPackImporting(true);
+  try {
+    const importer = await loadBrushPackImporter();
+    const product = await productBrushRepository();
+    let committed: Awaited<ReturnType<typeof importer.importAndCommitStudioBrushProgramFile>>;
+    switch (format) {
+      case "myb": committed = await importer.importAndCommitStudioBrushProgramFile(file, "myb", product.repository); break;
+      case "kpp": committed = await importer.importAndCommitStudioBrushProgramFile(file, "kpp", product.repository); break;
+      case "sut": committed = await importer.importAndCommitStudioBrushProgramFile(file, "sut", product.repository); break;
+      case "sutg": committed = await importer.importAndCommitStudioBrushProgramFile(file, "sutg", product.repository); break;
+      case "bundle": case "brushset": committed = await importer.importAndCommitStudioBrushProgramFile(file, format, product.repository); break;
+    }
+    if (committed.saved.savedCount === 0) {
+      setError(messages.noNewItems);
+      return;
+    }
+    await refreshSavedBrushesFromRepository(product);
+    const label = importer.studioBrushPackFormatLabel(format);
+    const notes = importer.studioBrushPackImportNotes(committed.result);
+    announceDrawingShortcut(
+      `${label} 브러시 ${committed.saved.savedCount}개를 SQLite 내 브러시에 추가했어요.${notes.length > 0 ? ` ${notes.join(" ")}` : ""}`,
+    );
+    openBrushLibraryFromMenu();
+  } catch (caught) {
+    const { resolveStudioBrushPackErrorFromCause } = await import(
+      "../status-i18n/studio-producer-error-i18n-brush"
+    );
+    setError(
+      resolveStudioBrushPackErrorFromCause(caught)
+      ?? (caught instanceof Error ? caught.message : messages.importFailed),
+    );
+  } finally {
+    setBrushPackImporting(false);
+  }
+}
+
+export function runStudioFilterPreflightEffect<
+  TContext extends {
+    readonly input: Parameters<typeof import("../render/studio-raster-edit-preparation")["planStudioEditableRasterCopy"]>[0];
+  },
+>({
+  studioDirectImageFilterTarget, viewTransformSuppressed, timelinePlaying,
+  drawingRef, studioFilterPreflightContextRef, studioSelectedFilterLayerId,
+  setStudioFilterDocumentPreflightReason,
+}: {
+  readonly studioDirectImageFilterTarget: boolean;
+  readonly viewTransformSuppressed: boolean;
+  readonly timelinePlaying: boolean;
+  readonly drawingRef: MutableRefObject<unknown>;
+  readonly studioFilterPreflightContextRef: MutableRefObject<((
+    label: string,
+    runtime: typeof import("../render/studio-raster-edit-preparation"),
+    selectedLayerId?: string,
+  ) => TContext) | null>;
+  readonly studioSelectedFilterLayerId?: string | null;
+  readonly setStudioFilterDocumentPreflightReason: Dispatch<SetStateAction<string | null>>;
+}): (() => void) | undefined {
+  if (studioDirectImageFilterTarget) {
+    setStudioFilterDocumentPreflightReason(null);
+    return undefined;
+  }
+  if (viewTransformSuppressed || timelinePlaying) return undefined;
+  let cancelled = false;
+  const handle = globalThis.setTimeout(() => {
+    if (cancelled || drawingRef.current) return;
+    void Promise.all([
+      import("../render/studio-raster-edit-preparation"),
+      import("../status-i18n/studio-producer-error-i18n-exports-raster"),
+    ])
+      .then(([rasterRuntime, rasterI18n]) => {
+        if (cancelled) return;
+        const buildContext = studioFilterPreflightContextRef.current;
+        if (!buildContext) return;
+        const context = buildContext("필터 사전점검", rasterRuntime, studioSelectedFilterLayerId ?? undefined);
+        const planned = rasterRuntime.planStudioEditableRasterCopy(context.input);
+        setStudioFilterDocumentPreflightReason(
+          planned.ok ? null : rasterI18n.resolveStudioRasterEditReason(planned.reason),
+        );
+      })
+      .catch(() => {
+        if (!cancelled) setStudioFilterDocumentPreflightReason(null);
+      });
+  }, 260);
+  return () => {
+    cancelled = true;
+    globalThis.clearTimeout(handle);
+  };
+}
+
+export function runStudioCommitEditText({
+  finalValue, editing, elementById, webtoonTheme, addEl, patchEl, setEditing,
+  endLiveResourceEdit, authorityChangedMessage, insertFailedMessage,
+}: {
+  readonly finalValue: string;
+  readonly editing: (StudioLetteringEditTarget & { canInsert?: () => boolean }) | null;
+  readonly elementById: ReadonlyMap<string, El>;
+  readonly webtoonTheme: "classic" | "soft" | "vivid";
+  readonly addEl: (el: El) => boolean;
+  readonly patchEl: (id: string, patch: Partial<El>) => boolean;
+  readonly setEditing: Dispatch<SetStateAction<(StudioLetteringEditTarget & { canInsert?: () => boolean }) | null>>;
+  readonly endLiveResourceEdit: () => void;
+  readonly authorityChangedMessage: string;
+  readonly insertFailedMessage: string;
+}): string | undefined {
+  if (editing?.pendingText) {
+    if (!editing.canInsert?.()) return authorityChangedMessage;
+    if (!finalValue.trim()) return undefined;
+    if (!addEl({ ...editing.pendingText, text: finalValue })) return insertFailedMessage;
+    setEditing(null);
+    return undefined;
+  }
+  try {
+    if (editing) {
+      const el = elementById.get(editing.id);
+      const height = el && el.type === "bubble"
+        ? measureStudioBubbleCommitHeight(el, finalValue, webtoonTheme)
+        : undefined;
+      patchEl(editing.id, { text: finalValue, ...(height !== undefined ? { height } : {}) } as Partial<El>);
+    }
+    setEditing(null);
+  } finally {
+    endLiveResourceEdit();
+  }
+  return undefined;
 }

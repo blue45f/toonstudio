@@ -1,7 +1,11 @@
 import type { MutableRefObject } from "react";
 import type { StudioReadonlyRef, StudioRectNodeLike } from "../canvas/studio-stage-handle-types";
 
-import { isDirectLiveDraftEl } from "../brush/studio-draw-rendering";
+import {
+  isDirectLiveDraftEl,
+  studioLiveBrushPressure,
+  studioLiveBrushPressureSamples,
+} from "../brush/studio-draw-rendering";
 import { StudioStrokePostprocessWorkerClient } from "../brush/studio-stroke-postprocess-worker-client";
 import { studioStrokeSurfaceRouteSuppressesDraft } from "../brush/studio-stroke-surface-route";
 import type { StudioLivingInkOverlaySurfaceBinding } from "../canvas/StudioCanvasViewport";
@@ -14,6 +18,7 @@ import type {
 import type { StudioLivingInkMaterialControls } from "../runtime-leaves/studio-living-ink-gpu-constants";
 import {
   appendStudioCausalPostCorrection,
+  createStudioCausalPostCorrectionState,
   sealStudioCausalPostCorrection,
   type StudioCausalPostCorrectionState,
   type StudioCausalPostCorrectionTransition,
@@ -44,7 +49,10 @@ import { STUDIO_RAW_PEN_INK_PREVIEW_ENABLED } from "../project/page-shell-runtim
 import type { PageState } from "../project/page-state";
 import { isStudioPixelPencilRenderMode } from "../workspace/pixel-pencil";
 import {
+  appendStudioAuthoritativeInk,
+  createStudioPredictedInkTailState,
   endStudioPredictedInkTail,
+  replaceStudioPredictedInkTail,
   type StudioPredictedInkTailState,
 } from "../workspace/predicted-ink-tail";
 import { selectionToMask } from "../workspace/quick-mask";
@@ -589,4 +597,181 @@ export function runStudioPatchLivingInkMaterial(input: {
     return;
   }
   input.updateMaterial((current) => ({ ...current, ...input.patch }));
+}
+
+export function runStudioStartCausalPostCorrection({
+  el, postCorrection, preserveCorners, predictedInkTailStateRef, rawPenInkPreviewStateRef,
+  causalPostCorrectionStateRef, restoreCausalPostCorrectionTail,
+}: {
+  readonly el: DrawEl;
+  readonly postCorrection: number;
+  readonly preserveCorners: boolean;
+  readonly predictedInkTailStateRef: MutableRefObject<StudioPredictedInkTailState | null>;
+  readonly rawPenInkPreviewStateRef: MutableRefObject<StudioRawPenInkPreviewState | null>;
+  readonly causalPostCorrectionStateRef: MutableRefObject<StudioCausalPostCorrectionState | null>;
+  readonly restoreCausalPostCorrectionTail: (el: DrawEl) => void;
+}): void {
+  predictedInkTailStateRef.current = null;
+  rawPenInkPreviewStateRef.current = null;
+  const transition = appendStudioCausalPostCorrection(
+    createStudioCausalPostCorrectionState({ strength: postCorrection, preserveCorners }),
+    el.points,
+  );
+  causalPostCorrectionStateRef.current = transition.state;
+  restoreCausalPostCorrectionTail(el);
+}
+
+export function runStudioStartPredictedInkTail({
+  el, causalPostCorrectionStateRef, predictedInkTailStateRef, liveInkPredictionRendererRef,
+  liveBrushPressureSamplesFor, liveInkStyleFor,
+}: {
+  readonly el: DrawEl;
+  readonly causalPostCorrectionStateRef: MutableRefObject<StudioCausalPostCorrectionState | null>;
+  readonly predictedInkTailStateRef: MutableRefObject<StudioPredictedInkTailState | null>;
+  readonly liveInkPredictionRendererRef: MutableRefObject<StudioLiveInkPredictionRenderer>;
+  readonly liveBrushPressureSamplesFor: (el: DrawEl, count?: number) => number[];
+  readonly liveInkStyleFor: (el: DrawEl) => StudioLiveInkStrokeStyle;
+}): void {
+  causalPostCorrectionStateRef.current = null;
+  const initial = appendStudioAuthoritativeInk(createStudioPredictedInkTailState(), {
+    points: el.points.slice(0, 2),
+    pressures: liveBrushPressureSamplesFor(el, 1),
+  });
+  predictedInkTailStateRef.current = initial.state;
+  liveInkPredictionRendererRef.current.apply(initial.predictionSurface, liveInkStyleFor(el));
+}
+
+export function runStudioArmTransientPenInkSurfaces({
+  input, currentRawPenInkPreviewEligibility, startCausalPostCorrection,
+  startPredictedInkTail, armRawPenInkPreview, causalPostCorrectionStateRef,
+  predictedInkTailStateRef, rawPenInkPreviewStateRef, liveInkPredictionRendererRef,
+}: {
+  readonly input: {
+    pointerEvent: PointerEvent;
+    drawing: DrawEl;
+    causalPostCorrectionEligible: boolean;
+    nativePredictionEligible: boolean;
+  };
+  readonly currentRawPenInkPreviewEligibility: (
+    pointerEvent: PointerEvent,
+    drawing: DrawEl,
+  ) => StudioRawPenInkPreviewEligibility;
+  readonly startCausalPostCorrection: (el: DrawEl) => void;
+  readonly startPredictedInkTail: (el: DrawEl) => void;
+  readonly armRawPenInkPreview: (
+    pointerEvent: PointerEvent,
+    eligibility: StudioRawPenInkPreviewEligibility,
+  ) => void;
+  readonly causalPostCorrectionStateRef: MutableRefObject<StudioCausalPostCorrectionState | null>;
+  readonly predictedInkTailStateRef: MutableRefObject<StudioPredictedInkTailState | null>;
+  readonly rawPenInkPreviewStateRef: MutableRefObject<StudioRawPenInkPreviewState | null>;
+  readonly liveInkPredictionRendererRef: MutableRefObject<StudioLiveInkPredictionRenderer>;
+}): void {
+  const rawEligibility = currentRawPenInkPreviewEligibility(input.pointerEvent, input.drawing);
+  const rawEligible = isStudioRawPenInkPreviewEligible(rawEligibility);
+  if (input.causalPostCorrectionEligible) {
+    startCausalPostCorrection(input.drawing);
+    return;
+  }
+  if (input.nativePredictionEligible || rawEligible) {
+    startPredictedInkTail(input.drawing);
+    armRawPenInkPreview(input.pointerEvent, rawEligibility);
+    return;
+  }
+  causalPostCorrectionStateRef.current = null;
+  predictedInkTailStateRef.current = null;
+  rawPenInkPreviewStateRef.current = null;
+  liveInkPredictionRendererRef.current.clear();
+}
+
+export function runStudioAppendAuthoritativePredictedInkState({
+  el, startPointIndex, predictedInkTailStateRef, liveInkPredictionRendererRef,
+  liveBrushPressureSamplesFor, liveInkStyleFor,
+}: {
+  readonly el: DrawEl;
+  readonly startPointIndex: number;
+  readonly predictedInkTailStateRef: MutableRefObject<StudioPredictedInkTailState | null>;
+  readonly liveInkPredictionRendererRef: MutableRefObject<StudioLiveInkPredictionRenderer>;
+  readonly liveBrushPressureSamplesFor: (el: DrawEl, count?: number) => number[];
+  readonly liveInkStyleFor: (el: DrawEl) => StudioLiveInkStrokeStyle;
+}): void {
+  const state = predictedInkTailStateRef.current;
+  if (!state) return;
+  const transition = appendStudioAuthoritativeInk(state, {
+    points: el.points.slice(startPointIndex * 2),
+    pressures: liveBrushPressureSamplesFor(el).slice(startPointIndex),
+  });
+  predictedInkTailStateRef.current = transition.state;
+  liveInkPredictionRendererRef.current.apply(transition.predictionSurface, liveInkStyleFor(el));
+}
+
+export function runStudioReplacePredictedInkTail({
+  el, authoritativePointCount, predictedInkTailStateRef, liveInkPredictionRendererRef,
+  liveInkStyleFor,
+}: {
+  readonly el: DrawEl;
+  readonly authoritativePointCount: number;
+  readonly predictedInkTailStateRef: MutableRefObject<StudioPredictedInkTailState | null>;
+  readonly liveInkPredictionRendererRef: MutableRefObject<StudioLiveInkPredictionRenderer>;
+  readonly liveInkStyleFor: (el: DrawEl) => StudioLiveInkStrokeStyle;
+}): void {
+  const state = predictedInkTailStateRef.current;
+  if (!state) return;
+  const predictedPointCount = Math.floor(el.points.length / 2);
+  const predictedPressures: number[] = [];
+  for (let index = authoritativePointCount; index < predictedPointCount; index += 1) {
+    predictedPressures.push(studioLiveBrushPressure(el, el.pressures?.[index]));
+  }
+  const transition = replaceStudioPredictedInkTail(state, {
+    points: el.points.slice(authoritativePointCount * 2),
+    pressures: predictedPressures,
+  });
+  predictedInkTailStateRef.current = transition.state;
+  liveInkPredictionRendererRef.current.apply(transition.predictionSurface, liveInkStyleFor(el));
+}
+
+export interface StudioLiveBrushPressureCacheEntry {
+  strokeId: string;
+  brush: DrawEl["brush"];
+  mode: DrawEl["mode"];
+  pressureModel: DrawEl["pressureModel"];
+  source: readonly number[] | undefined;
+  sourceLength: number;
+  pointCount: number;
+  mapped: number[];
+}
+
+export function resolveStudioLiveBrushPressureSamples(
+  cacheRef: MutableRefObject<StudioLiveBrushPressureCacheEntry | null>,
+  el: DrawEl,
+  sourcePointCount = Math.floor(el.points.length / 2),
+): number[] {
+  const cache = cacheRef.current;
+  const sourceLength = el.pressures?.length ?? 0;
+  if (
+    cache && cache.strokeId === el.id && cache.brush === el.brush
+    && cache.mode === el.mode && cache.pressureModel === el.pressureModel
+    && cache.source === el.pressures && sourcePointCount >= cache.pointCount
+    && sourceLength >= cache.sourceLength
+  ) {
+    const mapped = cache.mapped;
+    for (let index = cache.pointCount; index < sourcePointCount; index += 1) {
+      mapped.push(studioLiveBrushPressure(el, el.pressures?.[index]));
+    }
+    cache.sourceLength = sourceLength;
+    cache.pointCount = sourcePointCount;
+    return mapped;
+  }
+  const mapped = studioLiveBrushPressureSamples(el, sourcePointCount);
+  cacheRef.current = {
+    strokeId: el.id,
+    brush: el.brush,
+    mode: el.mode,
+    pressureModel: el.pressureModel,
+    source: el.pressures,
+    sourceLength,
+    pointCount: sourcePointCount,
+    mapped,
+  };
+  return mapped;
 }

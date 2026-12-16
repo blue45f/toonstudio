@@ -1,6 +1,17 @@
-import type { Dispatch, MutableRefObject, SetStateAction } from "react";
+import type { Dispatch, MutableRefObject, RefObject, SetStateAction } from "react";
 import type { StudioAiComicComposerHandoff } from "../ai/studio-ai-comic-composer-handoff";
-import type { StudioTextAiProvenance } from "../ai/studio-ai-client-lazy";
+import type { StudioTextAiProvenance } from "../ai/studio-ai-response-parsing";
+import { CANVAS_W } from "../studio-assets";
+import { BRUSH_PRESETS, resolveStudioBrushPresetDrawMode, type BrushPreset } from "../brush/brush";
+import type { StudioCompanionReviewControl } from "../workspace/companion-review-projection";
+import { loadStudioWriterRoomRuntime } from "../studio-cuttoon-editor/runtime/loadStudioWriterRoomRuntime";
+import type { DrawMode, Tool } from "../workspace/editor-tool-model";
+import { elementLabel } from "../workspace/element-label";
+import type { StudioInspectorRoute } from "../studio-inspector-layout";
+import { pageDisplayName } from "../studio-page-meta";
+import type { StudioToolsCompanionReviewProjectionInput } from "../workspace/tools-companion-runtime";
+import type { StudioWriterRoomDocument, StudioWriterRoomStage } from "../studio-writer-room";
+import type { StudioWriterRoomCanvasProjectionResult } from "../studio-writer-room-canvas-projection";
 import { studioPageCanvasWidth } from "../canvas/studio-page-canvas-size";
 import type * as PublishPkgExport from "../export/studio-publish-package-export";
 import type { PageState } from "../project/page-state";
@@ -296,4 +307,280 @@ export async function runDownloadStudioPublishPackageManifest(
 ): Promise<void> {
   const { downloadStudioPublishPackageManifest } = await import("../export/studio-publish-package-export");
   await downloadStudioPublishPackageManifest(input);
+}
+
+export function buildStudioCompanionReviewProjectionInput({
+  companionProjectionRevisionRef, studioRevisionProjectGenerationRef, wrapRef,
+  effScale, canvasH, selectedId, elementById, studioCommentViewDocument, activePage,
+  activePageIndex, masterEditMode, collaborationDocumentLocked, canScopedUndo,
+  canScopedRedo, studioHistoryCanUndo, studioHistoryCanRedo, drawingRef,
+  hasActivePointerSession, elements, pagesHistoryLength, pagesHi,
+  studioTeamUnreadCommentIds, brush, activeCatalogBrushName, strokeWidth,
+  brushOpacity, color,
+}: {
+  readonly companionProjectionRevisionRef: MutableRefObject<number>;
+  readonly studioRevisionProjectGenerationRef: MutableRefObject<number>;
+  readonly wrapRef: MutableRefObject<HTMLDivElement | null>;
+  readonly effScale: number;
+  readonly canvasH: number;
+  readonly selectedId: string | null;
+  readonly elementById: ReadonlyMap<string, El>;
+  readonly studioCommentViewDocument: StudioCommentsDocument;
+  readonly activePage: PageState;
+  readonly activePageIndex: number;
+  readonly masterEditMode: boolean;
+  readonly collaborationDocumentLocked: boolean;
+  readonly canScopedUndo: boolean;
+  readonly canScopedRedo: boolean;
+  readonly studioHistoryCanUndo: boolean;
+  readonly studioHistoryCanRedo: boolean;
+  readonly drawingRef: MutableRefObject<unknown>;
+  readonly hasActivePointerSession: boolean;
+  readonly elements: El[];
+  readonly pagesHistoryLength: number;
+  readonly pagesHi: number;
+  readonly studioTeamUnreadCommentIds: readonly string[];
+  readonly brush: string;
+  readonly activeCatalogBrushName: string;
+  readonly strokeWidth: number;
+  readonly brushOpacity: number;
+  readonly color: string;
+}): StudioToolsCompanionReviewProjectionInput {
+  companionProjectionRevisionRef.current = companionProjectionRevisionRef.current >= Number.MAX_SAFE_INTEGER
+    ? 0
+    : companionProjectionRevisionRef.current + 1;
+  const wrap = wrapRef.current;
+  const scrollWidth = Math.max(1, wrap?.scrollWidth ?? CANVAS_W * effScale);
+  const scrollHeight = Math.max(1, wrap?.scrollHeight ?? canvasH * effScale);
+  const selectedElement = selectedId ? elementById.get(selectedId) ?? null : null;
+  const companionReviewComments = studioCommentViewDocument.threads;
+  return {
+    revision: companionProjectionRevisionRef.current,
+    documentRevision: studioRevisionProjectGenerationRef.current,
+    pageLabel: pageDisplayName(activePage, activePageIndex),
+    selectionLabel: selectedElement ? elementLabel(selectedElement) : null,
+    canUndo: !masterEditMode && (collaborationDocumentLocked ? canScopedUndo : studioHistoryCanUndo),
+    canRedo: !masterEditMode && (collaborationDocumentLocked ? canScopedRedo : studioHistoryCanRedo),
+    captureAllowed: drawingRef.current === null && !hasActivePointerSession,
+    viewport: {
+      x: Math.max(0, Math.min(1, (wrap?.scrollLeft ?? 0) / scrollWidth)),
+      y: Math.max(0, Math.min(1, (wrap?.scrollTop ?? 0) / scrollHeight)),
+      width: Math.max(0.01, Math.min(1, (wrap?.clientWidth ?? scrollWidth) / scrollWidth)),
+      height: Math.max(0.01, Math.min(1, (wrap?.clientHeight ?? scrollHeight) / scrollHeight)),
+    },
+    selectedLayerId: selectedId,
+    layers: elements,
+    layerLabel: (layerId: string) => {
+      const element = elementById.get(layerId);
+      return element ? elementLabel(element) : "이름 없는 레이어";
+    },
+    historyLength: pagesHistoryLength,
+    historyIndex: pagesHi,
+    comments: companionReviewComments,
+    unreadCommentIds: studioTeamUnreadCommentIds,
+    brush: {
+      id: brush,
+      label: activeCatalogBrushName,
+      size: strokeWidth,
+      opacity: brushOpacity,
+      color,
+      choices: BRUSH_PRESETS,
+    },
+  };
+}
+
+export function runStudioCompanionControl({
+  control, drawingRef, hasActivePointerSession, wrapRef, activeElementsRef,
+  studioCommentViewDocumentRef, companionHistoryHandlerRef, brush,
+  setSelectedId, setTool, openStudioCommentThreadInReview, applyBuiltInBrushPreset,
+  setStrokeWidth, setBrushOpacity, setColor, activatePrimaryCanvasTool,
+}: {
+  readonly control: StudioCompanionReviewControl;
+  readonly drawingRef: MutableRefObject<unknown>;
+  readonly hasActivePointerSession: boolean;
+  readonly wrapRef: MutableRefObject<HTMLDivElement | null>;
+  readonly activeElementsRef: MutableRefObject<El[]>;
+  readonly studioCommentViewDocumentRef: MutableRefObject<StudioCommentsDocument>;
+  readonly companionHistoryHandlerRef: MutableRefObject<(action: "undo" | "redo") => void>;
+  readonly brush: string;
+  readonly setSelectedId: Dispatch<SetStateAction<string | null>>;
+  readonly setTool: Dispatch<SetStateAction<Tool>>;
+  readonly openStudioCommentThreadInReview: (threadId: string) => void;
+  readonly applyBuiltInBrushPreset: (preset: BrushPreset) => void;
+  readonly setStrokeWidth: Dispatch<SetStateAction<number>>;
+  readonly setBrushOpacity: Dispatch<SetStateAction<number>>;
+  readonly setColor: Dispatch<SetStateAction<string>>;
+  readonly activatePrimaryCanvasTool: (tool: "select" | "draw", mode?: DrawMode, showToast?: boolean) => void;
+}): void {
+  switch (control.kind) {
+    case "navigate": {
+      if (drawingRef.current || hasActivePointerSession) return;
+      const wrap = wrapRef.current;
+      if (!wrap) return;
+      const maximumLeft = Math.max(0, wrap.scrollWidth - wrap.clientWidth);
+      const maximumTop = Math.max(0, wrap.scrollHeight - wrap.clientHeight);
+      const nextLeft = control.point.x * wrap.scrollWidth - wrap.clientWidth / 2;
+      const nextTop = control.point.y * wrap.scrollHeight - wrap.clientHeight / 2;
+      wrap.scrollLeft = Math.max(0, Math.min(maximumLeft, nextLeft));
+      wrap.scrollTop = Math.max(0, Math.min(maximumTop, nextTop));
+      return;
+    }
+    case "select-layer":
+      if (!activeElementsRef.current.some((element) => element.id === control.layerId)) return;
+      setSelectedId(control.layerId);
+      setTool("select");
+      return;
+    case "history":
+      companionHistoryHandlerRef.current(control.action);
+      return;
+    case "comment-focus":
+      if (!studioCommentViewDocumentRef.current.threads.some((thread) => thread.id === control.threadId)) return;
+      openStudioCommentThreadInReview(control.threadId);
+      return;
+    case "brush": {
+      let applied = false;
+      let presetApplied = false;
+      if (control.patch.id !== undefined) {
+        const preset = BRUSH_PRESETS.find((candidate) => candidate.id === control.patch.id);
+        if (preset) {
+          applyBuiltInBrushPreset(preset);
+          applied = true;
+          presetApplied = true;
+        }
+      }
+      if (control.patch.size !== undefined) { setStrokeWidth(control.patch.size); applied = true; }
+      if (control.patch.opacity !== undefined) { setBrushOpacity(control.patch.opacity); applied = true; }
+      if (control.patch.color !== undefined) { setColor(control.patch.color.toLowerCase()); applied = true; }
+      if (applied && !presetApplied) {
+        activatePrimaryCanvasTool("draw", resolveStudioBrushPresetDrawMode(brush), true);
+      }
+      return;
+    }
+    default:
+      return;
+  }
+}
+
+export async function runStudioApplyWriterRoomAiReview({
+  writerRoomAiReview, collaborationDocumentLocked, writerRoomAiBusy,
+  captureStudioMutationTicket, canApplyStudioMutation,
+  setWriterRoomAiBusy, setWriterRoom, setSharedDocumentNotice,
+  setWriterRoomAiReview, setWriterRoomAiError, toolsLoadFailedMessage,
+}: {
+  readonly writerRoomAiReview: {
+    readonly stage: StudioWriterRoomStage;
+    readonly rationale: string;
+    readonly draft: unknown;
+    readonly textProvenance: StudioTextAiProvenance;
+  } | null;
+  readonly collaborationDocumentLocked: boolean;
+  readonly writerRoomAiBusy: boolean;
+  readonly captureStudioMutationTicket: () => StudioEditorMutationTicket;
+  readonly canApplyStudioMutation: (ticket: StudioEditorMutationTicket) => boolean;
+  readonly setWriterRoomAiBusy: Dispatch<SetStateAction<boolean>>;
+  readonly setWriterRoom: (next: SetStateAction<StudioWriterRoomDocument>) => unknown;
+  readonly setSharedDocumentNotice: Dispatch<SetStateAction<string | null>>;
+  readonly setWriterRoomAiReview: Dispatch<SetStateAction<{
+    stage: StudioWriterRoomStage;
+    rationale: string;
+    draft: unknown;
+    textProvenance: StudioTextAiProvenance;
+  } | null>>;
+  readonly setWriterRoomAiError: Dispatch<SetStateAction<string | null>>;
+  readonly toolsLoadFailedMessage: string;
+}): Promise<void> {
+  const review = writerRoomAiReview;
+  if (!review || collaborationDocumentLocked || writerRoomAiBusy) return;
+  const mutationTicket = captureStudioMutationTicket();
+  setWriterRoomAiBusy(true);
+  try {
+    const { replaceStudioWriterRoomStage } = await loadStudioWriterRoomRuntime();
+    if (!canApplyStudioMutation(mutationTicket)) return;
+    setWriterRoom((current) => replaceStudioWriterRoomStage(current, review.stage, review.draft));
+    setSharedDocumentNotice(null);
+    setWriterRoomAiReview(null);
+    setWriterRoomAiError(null);
+  } catch {
+    if (canApplyStudioMutation(mutationTicket)) {
+      setWriterRoomAiError(toolsLoadFailedMessage);
+    }
+  } finally {
+    if (canApplyStudioMutation(mutationTicket)) setWriterRoomAiBusy(false);
+  }
+}
+
+export function runStudioApplyWriterRoomCanvasPlan({
+  writerRoomCanvasPlan, pages, activePageId, buildAndInsertWriterRoomPages,
+  commitPages, setCurrentPageId, setSelectedId, setMarqueeIds,
+  setMasterEditMode, setTool, setError, setWriterRoomOpen,
+  connectionErrorMessage, safetyCheckFailedMessage,
+}: {
+  readonly writerRoomCanvasPlan: StudioWriterRoomCanvasProjectionResult | null;
+  readonly pages: PageState[];
+  readonly activePageId: string;
+  readonly buildAndInsertWriterRoomPages: (input: {
+    readonly plan: StudioWriterRoomCanvasProjectionResult;
+    readonly pages: PageState[];
+    readonly activePageId: string;
+  }) => { readonly createdPages: PageState[]; readonly nextPages: PageState[] } | null;
+  readonly commitPages: (nextPages: PageState[]) => boolean;
+  readonly setCurrentPageId: (next: string) => boolean;
+  readonly setSelectedId: Dispatch<SetStateAction<string | null>>;
+  readonly setMarqueeIds: Dispatch<SetStateAction<string[]>>;
+  readonly setMasterEditMode: Dispatch<SetStateAction<boolean>>;
+  readonly setTool: Dispatch<SetStateAction<Tool>>;
+  readonly setError: Dispatch<SetStateAction<string | null>>;
+  readonly setWriterRoomOpen: Dispatch<SetStateAction<boolean>>;
+  readonly connectionErrorMessage: string;
+  readonly safetyCheckFailedMessage: string;
+}): void {
+  const plan = writerRoomCanvasPlan;
+  if (!plan || !plan.applyReadiness.canApply || plan.pageGrouping.pages.length === 0) {
+    setError(connectionErrorMessage);
+    return;
+  }
+  try {
+    const built = buildAndInsertWriterRoomPages({ plan, pages, activePageId });
+    if (!built) return;
+    const { createdPages, nextPages } = built;
+    if (!commitPages(nextPages)) return;
+    const firstCreatedPage = createdPages[0];
+    if (!firstCreatedPage) return;
+    setCurrentPageId(firstCreatedPage.id);
+    setSelectedId(null);
+    setMarqueeIds([]);
+    setMasterEditMode(false);
+    setTool("select");
+    setError(null);
+    setWriterRoomOpen(false);
+  } catch {
+    setError(safetyCheckFailedMessage);
+  }
+}
+
+export function runStudioOpenWorkMetadataStep({
+  status, isMobile, mobileSheetAutofocusTargetRef, propsSheetRef, titleInputRef,
+  setPendingSaveIntent, setMenu, openInspectorRoute, dismissQuickStart,
+}: {
+  readonly status: "published" | "draft";
+  readonly isMobile: boolean;
+  readonly mobileSheetAutofocusTargetRef: MutableRefObject<"default" | "publish-title">;
+  readonly propsSheetRef: RefObject<HTMLElement | null>;
+  readonly titleInputRef: RefObject<HTMLInputElement | null>;
+  readonly setPendingSaveIntent: Dispatch<SetStateAction<"published" | "draft" | null>>;
+  readonly setMenu: (next: null) => void;
+  readonly openInspectorRoute: (route: StudioInspectorRoute, mobileTarget: "props" | null) => void;
+  readonly dismissQuickStart: () => void;
+}): void {
+  setPendingSaveIntent(status);
+  setMenu(null);
+  if (isMobile) {
+    mobileSheetAutofocusTargetRef.current = "publish-title";
+  }
+  openInspectorRoute({ primary: "publish" }, isMobile ? "props" : null);
+  dismissQuickStart();
+  globalThis.requestAnimationFrame(() => {
+    propsSheetRef.current?.scrollTo({ top: 0, behavior: "smooth" });
+    titleInputRef.current?.focus({ preventScroll: true });
+  });
 }

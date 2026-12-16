@@ -1,10 +1,12 @@
-import type { MutableRefObject } from "react";
+import type { Dispatch, MutableRefObject, SetStateAction } from "react";
 
 import { compareStudioCommentThreadActivity } from "../workspace/cuttoon-editor-host-helpers";
 import type { StudioCommentPinClickPayload } from "../live/StudioLiveCanvasOverlay";
 import { projectStudioCanvasCommentPins } from "../live/studio-live-canvas-overlay-model";
 import { hostErrorText } from "../status-i18n/studio-host-reason-i18n";
+import { selectStudioEditorCommentTarget, type StudioEditorCommentTarget } from "../review/comment-editor-selection";
 import {
+  studioCommentThreadSessionCloseDiscardsDraft,
   studioCommentThreadSessionDraftBlocksResolutionChange,
   studioCommentThreadSessionMutationId,
   type StudioCommentThreadSessionCloseReason,
@@ -16,7 +18,10 @@ import {
 import {
   addStudioCommentReply,
   addStudioCommentThread,
+  createEmptyStudioCommentsDocument,
   createStudioCommentMessageId,
+  normalizeStudioCommentsDocument,
+  partitionStudioTeamCommentMutableDocument,
   reopenStudioCommentThread,
   resolveStudioCommentThread,
   studioCommentAnchorsEqual,
@@ -26,13 +31,24 @@ import {
   type StudioCommentsDocument,
 } from "../review/comments";
 import type { El } from "../studio-element-model";
+import type { Tool } from "../workspace/editor-tool-model";
 import { elBounds } from "../workspace/element-geometry";
 import { elementLabel } from "../workspace/element-label";
-import { loadStudioTeamCommentMutationPlanner } from "../studio-page-lazy-ui";
+import type { GroupSelectionState } from "../workspace/group-selection";
+import {
+  loadStudioTeamCommentClient,
+  loadStudioTeamCommentMutationPlanner,
+} from "../studio-page-lazy-ui";
 import { pageDisplayName } from "../studio-page-meta";
 import type { PageState } from "../project/page-state";
+import type { StudioProjectSnapshot } from "../studio-project-snapshot";
 import type { StudioTeamCommentCapabilities } from "../workspace/team-comment-client";
 import type { StudioTeamCommentMutationPlan } from "../workspace/team-comment-mutation-plan";
+import type { StudioTeamCommentOperationScopeRegistry } from "../workspace/team-comment-operation-scope";
+import {
+  createStudioTeamCommentRefreshSession,
+  type StudioTeamCommentRefreshSession,
+} from "../workspace/team-comment-refresh-session";
 
 export interface StudioCommentAnchorOption {
   readonly anchor: StudioCommentAnchor;
@@ -450,4 +466,289 @@ export function resolveStudioCommentPinClusterNavigation(
     nextThread,
     clusterThreadIds: view.clusterThreads.map((thread) => thread.id),
   };
+}
+
+export function runStudioTeamCommentsRefreshEffect({
+  studioTeamCommentsWorkId, studioTeamCommentOperationScopeRegistryRef,
+  studioTeamCommentMutationFlightRef, studioTeamCommentReadFlightRef,
+  studioTeamCommentReanchorFlightRef, studioTeamCommentReanchorQueueRef,
+  studioTeamCommentLiveTargetSequenceRef, studioTeamCommentLiveRefreshFlightRef,
+  studioTeamCommentsLoadGenerationRef, studioTeamCommentRefreshSessionRef,
+  studioTeamCommentsScopeRef, studioTeamCommentActivitySequenceRef,
+  studioTeamCommentReadSequenceRef, setStudioTeamCommentsState,
+  setStudioTeamUnreadCommentIds, setStudioTeamCommentCapabilities,
+  setStudioCommentSyncError, setStudioTeamCommentsSyncing,
+  projectFailedMessage, loadFailedMessage,
+}: {
+  readonly studioTeamCommentsWorkId: string | null;
+  readonly studioTeamCommentOperationScopeRegistryRef: MutableRefObject<StudioTeamCommentOperationScopeRegistry>;
+  readonly studioTeamCommentMutationFlightRef: { readonly current: { clear(): void } };
+  readonly studioTeamCommentReadFlightRef: { readonly current: { clear(): void } };
+  readonly studioTeamCommentReanchorFlightRef: { readonly current: { clear(): void } };
+  readonly studioTeamCommentReanchorQueueRef: { readonly current: { clear(): void } };
+  readonly studioTeamCommentLiveTargetSequenceRef: MutableRefObject<Map<string, bigint>>;
+  readonly studioTeamCommentLiveRefreshFlightRef: { readonly current: { clear(): void } };
+  readonly studioTeamCommentsLoadGenerationRef: MutableRefObject<number>;
+  readonly studioTeamCommentRefreshSessionRef: MutableRefObject<StudioTeamCommentRefreshSession | null>;
+  readonly studioTeamCommentsScopeRef: MutableRefObject<string | null>;
+  readonly studioTeamCommentActivitySequenceRef: MutableRefObject<Map<string, bigint>>;
+  readonly studioTeamCommentReadSequenceRef: MutableRefObject<Map<string, bigint>>;
+  readonly setStudioTeamCommentsState: Dispatch<SetStateAction<StudioCommentsDocument>>;
+  readonly setStudioTeamUnreadCommentIds: Dispatch<SetStateAction<string[]>>;
+  readonly setStudioTeamCommentCapabilities: Dispatch<SetStateAction<StudioTeamCommentCapabilities | null>>;
+  readonly setStudioCommentSyncError: Dispatch<SetStateAction<string | null>>;
+  readonly setStudioTeamCommentsSyncing: Dispatch<SetStateAction<boolean>>;
+  readonly projectFailedMessage: () => string;
+  readonly loadFailedMessage: () => string;
+}): (() => void) | undefined {
+  const operationRegistry = studioTeamCommentOperationScopeRegistryRef.current;
+  const mutationFlights = studioTeamCommentMutationFlightRef.current;
+  const readFlights = studioTeamCommentReadFlightRef.current;
+  operationRegistry.abortAll();
+  mutationFlights.clear();
+  readFlights.clear();
+  studioTeamCommentReanchorFlightRef.current.clear();
+  studioTeamCommentReanchorQueueRef.current.clear();
+  studioTeamCommentLiveTargetSequenceRef.current.clear();
+  studioTeamCommentLiveRefreshFlightRef.current.clear();
+  const generation = studioTeamCommentsLoadGenerationRef.current + 1;
+  studioTeamCommentsLoadGenerationRef.current = generation;
+  studioTeamCommentRefreshSessionRef.current = null;
+  if (!studioTeamCommentsWorkId) {
+    studioTeamCommentsScopeRef.current = null;
+    studioTeamCommentActivitySequenceRef.current.clear();
+    studioTeamCommentReadSequenceRef.current.clear();
+    setStudioTeamCommentsState((current) =>
+      current.threads.length === 0 ? current : createEmptyStudioCommentsDocument(),
+    );
+    setStudioTeamUnreadCommentIds((current) => (current.length === 0 ? current : []));
+    setStudioTeamCommentCapabilities(null);
+    setStudioCommentSyncError(null);
+    setStudioTeamCommentsSyncing(false);
+    return undefined;
+  }
+  if (studioTeamCommentsScopeRef.current !== studioTeamCommentsWorkId) {
+    studioTeamCommentsScopeRef.current = studioTeamCommentsWorkId;
+    studioTeamCommentActivitySequenceRef.current.clear();
+    studioTeamCommentReadSequenceRef.current.clear();
+    setStudioTeamCommentsState(createEmptyStudioCommentsDocument());
+    setStudioTeamUnreadCommentIds([]);
+    setStudioTeamCommentCapabilities(null);
+    setStudioCommentSyncError(null);
+  }
+  const load = async (signal: AbortSignal) => {
+    try {
+      const commentClient = await loadStudioTeamCommentClient();
+      const snapshot = await commentClient.listAllStudioTeamComments(studioTeamCommentsWorkId, signal);
+      const projected = commentClient.studioTeamCommentsToLocalDocument(snapshot, {
+        unfilteredSnapshotComplete: true,
+      });
+      if (!projected) throw new Error(projectFailedMessage());
+      if (signal.aborted || studioTeamCommentsLoadGenerationRef.current !== generation) return;
+      const acceptedSnapshotThreadIds = new Set<string>();
+      const acceptedUnreadThreadIds: string[] = [];
+      for (const thread of snapshot.items) {
+        const incomingSequence = BigInt(thread.latestActivitySequence);
+        const currentSequence = studioTeamCommentActivitySequenceRef.current.get(thread.id);
+        if (currentSequence !== undefined && incomingSequence < currentSequence) continue;
+        acceptedSnapshotThreadIds.add(thread.id);
+        studioTeamCommentActivitySequenceRef.current.set(thread.id, incomingSequence);
+        const currentReadSequence = studioTeamCommentReadSequenceRef.current.get(thread.id) ?? BigInt(-1);
+        if (!thread.unread) {
+          studioTeamCommentReadSequenceRef.current.set(
+            thread.id,
+            incomingSequence > currentReadSequence ? incomingSequence : currentReadSequence,
+          );
+        } else if (currentReadSequence < incomingSequence) {
+          acceptedUnreadThreadIds.push(thread.id);
+        }
+      }
+      setStudioTeamCommentsState((current) => {
+        const currentById = new Map(current.threads.map((thread) => [thread.id, thread]));
+        const projectedIds = new Set(projected.threads.map((thread) => thread.id));
+        return normalizeStudioCommentsDocument({
+          version: 1,
+          threads: [
+            ...projected.threads.map((thread) =>
+              acceptedSnapshotThreadIds.has(thread.id) ? thread : currentById.get(thread.id) ?? thread,
+            ),
+            ...current.threads.filter((thread) => !projectedIds.has(thread.id)),
+          ],
+        });
+      });
+      setStudioTeamUnreadCommentIds((current) => [...new Set([
+        ...current.filter((threadId) => !acceptedSnapshotThreadIds.has(threadId)),
+        ...acceptedUnreadThreadIds,
+      ])].sort());
+      setStudioTeamCommentCapabilities((current) =>
+        current?.view === snapshot.capabilities.view
+        && current.comment === snapshot.capabilities.comment
+        && current.resolve === snapshot.capabilities.resolve
+        && (current.reanchor ?? false) === (snapshot.capabilities.reanchor ?? false)
+          ? current
+          : snapshot.capabilities,
+      );
+      setStudioCommentSyncError(null);
+    } catch (cause) {
+      if (signal.aborted) return;
+      setStudioTeamCommentCapabilities(null);
+      setStudioCommentSyncError(cause instanceof Error ? cause.message : loadFailedMessage());
+    }
+  };
+  const refreshSession = createStudioTeamCommentRefreshSession({
+    load,
+    visibilityTarget: globalThis.document,
+    onlineTarget: globalThis,
+    isOnline: () => globalThis.navigator.onLine !== false,
+    onBusyChange: (busy) => {
+      if (studioTeamCommentsLoadGenerationRef.current === generation) {
+        setStudioTeamCommentsSyncing(busy);
+      }
+    },
+  });
+  studioTeamCommentRefreshSessionRef.current = refreshSession;
+  return () => {
+    operationRegistry.abortAll();
+    mutationFlights.clear();
+    readFlights.clear();
+    if (studioTeamCommentRefreshSessionRef.current === refreshSession) {
+      studioTeamCommentRefreshSessionRef.current = null;
+    }
+    refreshSession.dispose();
+  };
+}
+
+export async function runStudioApplyCommentsPanelChange({
+  value, studioTeamCommentsWorkId, collaborationDocumentLocked,
+  studioTeamCommentsLoadGenerationRef, studioTeamCommentsScopeRef, editorMountedRef,
+  studioCommentViewDocumentRef, studioLegacyCommentThreadIdSet,
+  setStudioComments, setStudioCommentSyncError, executeStudioTeamCommentMutationPlan,
+  unsupportedChangeMessage,
+}: {
+  readonly value: StudioCommentsDocument;
+  readonly studioTeamCommentsWorkId: string | null;
+  readonly collaborationDocumentLocked: boolean;
+  readonly studioTeamCommentsLoadGenerationRef: MutableRefObject<number>;
+  readonly studioTeamCommentsScopeRef: MutableRefObject<string | null>;
+  readonly editorMountedRef: MutableRefObject<boolean>;
+  readonly studioCommentViewDocumentRef: MutableRefObject<StudioCommentsDocument>;
+  readonly studioLegacyCommentThreadIdSet: ReadonlySet<string>;
+  readonly setStudioComments: (next: StudioCommentsDocument) => boolean;
+  readonly setStudioCommentSyncError: Dispatch<SetStateAction<string | null>>;
+  readonly executeStudioTeamCommentMutationPlan: (
+    plan: StudioTeamCommentMutationPlan,
+    scope: { readonly workId: string; readonly generation: number },
+  ) => Promise<boolean>;
+  readonly unsupportedChangeMessage: string;
+}): Promise<boolean> {
+  const nextDocument = normalizeStudioCommentsDocument(value);
+  if (!studioTeamCommentsWorkId) {
+    if (collaborationDocumentLocked) return false;
+    if (!setStudioComments(nextDocument)) return false;
+    setStudioCommentSyncError(null);
+    return true;
+  }
+  const requestedScope = {
+    workId: studioTeamCommentsWorkId,
+    generation: studioTeamCommentsLoadGenerationRef.current,
+  };
+  const { planStudioTeamCommentMutation } = await loadStudioTeamCommentMutationPlanner();
+  if (
+    studioTeamCommentsScopeRef.current !== requestedScope.workId
+    || studioTeamCommentsLoadGenerationRef.current !== requestedScope.generation
+    || !editorMountedRef.current
+  ) return false;
+  const previousMutableDocument = partitionStudioTeamCommentMutableDocument(
+    studioCommentViewDocumentRef.current,
+    studioLegacyCommentThreadIdSet,
+  ).mutableDocument;
+  const nextMutableDocument = partitionStudioTeamCommentMutableDocument(
+    nextDocument,
+    studioLegacyCommentThreadIdSet,
+  ).mutableDocument;
+  const plan = planStudioTeamCommentMutation(previousMutableDocument, nextMutableDocument);
+  if (!plan) throw new Error(unsupportedChangeMessage);
+  return executeStudioTeamCommentMutationPlan(plan, requestedScope);
+}
+
+export function runStudioCloseCommentThreadPopover({
+  reason, setStudioCommentThreadPopoverTarget, setStudioCommentInteractionNotice,
+  dispatchStudioCommentThreadSession,
+}: {
+  readonly reason: Exclude<StudioCommentThreadSessionCloseReason, "thread-disappeared">;
+  readonly setStudioCommentThreadPopoverTarget: Dispatch<SetStateAction<StudioCommentThreadPopoverTarget | null>>;
+  readonly setStudioCommentInteractionNotice: Dispatch<SetStateAction<string | null>>;
+  readonly dispatchStudioCommentThreadSession: Dispatch<StudioCommentThreadSessionEvent>;
+}): void {
+  setStudioCommentThreadPopoverTarget(null);
+  setStudioCommentInteractionNotice(null);
+  dispatchStudioCommentThreadSession({
+    type: "session.close",
+    reason,
+    discardDraft: studioCommentThreadSessionCloseDiscardsDraft(reason),
+  });
+}
+
+export function runStudioNavigateCommentPinCluster({
+  direction, studioCommentThreadSessionView, studioCommentThreadSessionThreads,
+  setStudioCommentInteractionNotice, dispatchStudioCommentThreadSession,
+  markStudioCommentThreadRead,
+}: {
+  readonly direction: -1 | 1;
+  readonly studioCommentThreadSessionView: StudioCommentThreadSessionView;
+  readonly studioCommentThreadSessionThreads: readonly StudioCommentThread[];
+  readonly setStudioCommentInteractionNotice: Dispatch<SetStateAction<string | null>>;
+  readonly dispatchStudioCommentThreadSession: Dispatch<StudioCommentThreadSessionEvent>;
+  readonly markStudioCommentThreadRead: (threadId: string) => Promise<boolean>;
+}): void {
+  const outcome = resolveStudioCommentPinClusterNavigation(studioCommentThreadSessionView, direction);
+  if (outcome.kind === "noop") return;
+  if (outcome.kind === "blocked-by-draft") {
+    setStudioCommentInteractionNotice(outcome.notice);
+    return;
+  }
+  const { nextThread } = outcome;
+  dispatchStudioCommentThreadSession({
+    type: "thread.select",
+    threadId: nextThread.id,
+    threads: studioCommentThreadSessionThreads,
+    reason: "canvas-pin",
+    clusterThreadIds: [...outcome.clusterThreadIds],
+  });
+  setStudioCommentInteractionNotice(null);
+  void markStudioCommentThreadRead(nextThread.id).catch(() => false);
+}
+
+export function runStudioSelectCommentEditorTarget({
+  target, current, currentStudioProjectSnapshot, currentPageIdRef, setCurrentPageId,
+  setMasterEditMode, setPointCommentAnchor, applyGroupSelectionState, setTool, setError,
+  pageNotFoundMessage, targetNotFoundMessage,
+}: {
+  readonly target: StudioEditorCommentTarget;
+  readonly current?: () => boolean;
+  readonly currentStudioProjectSnapshot: () => StudioProjectSnapshot;
+  readonly currentPageIdRef: MutableRefObject<string>;
+  readonly setCurrentPageId: (next: string) => boolean;
+  readonly setMasterEditMode: Dispatch<SetStateAction<boolean>>;
+  readonly setPointCommentAnchor: Dispatch<SetStateAction<{ pageId: string; x: number; y: number } | null>>;
+  readonly applyGroupSelectionState: (next: GroupSelectionState) => void;
+  readonly setTool: Dispatch<SetStateAction<Tool>>;
+  readonly setError: Dispatch<SetStateAction<string | null>>;
+  readonly pageNotFoundMessage: string;
+  readonly targetNotFoundMessage: string;
+}): boolean {
+  return selectStudioEditorCommentTarget(target, {
+    getPages: () => currentStudioProjectSnapshot().pagesList,
+    getMasterElements: () => currentStudioProjectSnapshot().master?.elements ?? [],
+    getCurrentPageId: () => currentPageIdRef.current,
+    changePage: setCurrentPageId,
+    applySelection: (selection) => {
+      setMasterEditMode(selection.master);
+      setPointCommentAnchor(selection.point);
+      applyGroupSelectionState({ activeGroupId: null, selectedId: selection.elementId, marqueeIds: [] });
+      setTool("select");
+      setError(null);
+    },
+    onMissing: (kind) => setError(kind === "page" ? pageNotFoundMessage : targetNotFoundMessage),
+  }, current);
 }

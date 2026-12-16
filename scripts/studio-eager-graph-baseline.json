@@ -9,17 +9,17 @@
     "totalBytesTolerance": 0.01
   },
   "totals": {
-    "modules": 1772,
-    "bytes": 18310465
+    "modules": 1824,
+    "bytes": 18743515
   },
   "entryTotals": {
     "apps/web/src/app/main.tsx": {
       "modules": 236,
-      "bytes": 1101046
+      "bytes": 1100880
     },
     "apps/web/src/domains/creator/studio-legacy-editor-adapter.tsx": {
-      "modules": 1577,
-      "bytes": 17501700
+      "modules": 1629,
+      "bytes": 17934929
     }
   },
   "forbiddenDomains": {
@@ -223,7 +223,7 @@
   "folders": {
     "apps/web/src/app": {
       "modules": 11,
-      "bytes": 63327
+      "bytes": 62699
     },
     "apps/web/src/app/components": {
       "modules": 1,
@@ -239,11 +239,11 @@
     },
     "apps/web/src/app/spatial-campus": {
       "modules": 2,
-      "bytes": 10605
+      "bytes": 10850
     },
     "apps/web/src/domains/auth": {
       "modules": 18,
-      "bytes": 73062
+      "bytes": 73043
     },
     "apps/web/src/domains/character-chat": {
       "modules": 1,
@@ -251,7 +251,7 @@
     },
     "apps/web/src/domains/creator": {
       "modules": 120,
-      "bytes": 3029377
+      "bytes": 2016615
     },
     "apps/web/src/domains/creator/a11y": {
       "modules": 1,
@@ -311,7 +311,11 @@
     },
     "apps/web/src/domains/creator/cuttoon-edit": {
       "modules": 40,
-      "bytes": 587550
+      "bytes": 586957
+    },
+    "apps/web/src/domains/creator/cuttoon-editor": {
+      "modules": 52,
+      "bytes": 1446569
     },
     "apps/web/src/domains/creator/drawing": {
       "modules": 28,
@@ -499,7 +503,7 @@
     },
     "apps/web/src/domains/creator/workspace": {
       "modules": 225,
-      "bytes": 2332717
+      "bytes": 2332719
     },
     "apps/web/src/domains/creator/writer-room": {
       "modules": 3,
@@ -547,15 +551,15 @@
     },
     "apps/web/src/shared/i18n": {
       "modules": 1,
-      "bytes": 63852
+      "bytes": 63860
     },
     "apps/web/src/shared/lib": {
       "modules": 83,
-      "bytes": 311981
+      "bytes": 311986
     },
     "apps/web/src/shared/navigation": {
       "modules": 3,
-      "bytes": 16522
+      "bytes": 16745
     },
     "apps/web/src/shared/seo": {
       "modules": 1,
@@ -1171,6 +1175,58 @@
     "apps/web/src/domains/creator/cuttoon-edit/studio-host-workspace-surface-helpers.ts": 2,
     "apps/web/src/domains/creator/cuttoon-edit/studio-image-ai-intents.ts": 2,
     "apps/web/src/domains/creator/cuttoon-edit/studio-mannequin-result-insertion.ts": 2,
+    "apps/web/src/domains/creator/cuttoon-editor/host/bi.ts": 2,
+    "apps/web/src/domains/creator/cuttoon-editor/host/editorForwardSlots.ts": 2,
+    "apps/web/src/domains/creator/cuttoon-editor/slices/editorSlice01.ts": 2,
+    "apps/web/src/domains/creator/cuttoon-editor/slices/editorSlice02.ts": 2,
+    "apps/web/src/domains/creator/cuttoon-editor/slices/editorSlice03.ts": 2,
+    "apps/web/src/domains/creator/cuttoon-editor/slices/editorSlice04.ts": 2,
+    "apps/web/src/domains/creator/cuttoon-editor/slices/editorSlice05.ts": 2,
+    "apps/web/src/domains/creator/cuttoon-editor/slices/editorSlice06.ts": 2,
+    "apps/web/src/domains/creator/cuttoon-editor/slices/editorSlice07.ts": 2,
+    "apps/web/src/domains/creator/cuttoon-editor/slices/editorSlice08.ts": 2,
+    "apps/web/src/domains/creator/cuttoon-editor/slices/editorSlice09.ts": 2,
+    "apps/web/src/domains/creator/cuttoon-editor/slices/editorSlice10.ts": 2,
+    "apps/web/src/domains/creator/cuttoon-editor/slices/editorSlice11.ts": 2,
+    "apps/web/src/domains/creator/cuttoon-editor/slices/editorSlice12.ts": 2,
+    "apps/web/src/domains/creator/cuttoon-editor/slices/editorSlice13.ts": 2,
+    "apps/web/src/domains/creator/cuttoon-editor/slices/editorSlice14.ts": 2,
+    "apps/web/src/domains/creator/cuttoon-editor/slices/editorSlice15.ts": 2,
+    "apps/web/src/domains/creator/cuttoon-editor/slices/editorSlice16.ts": 2,
+    "apps/web/src/domains/creator/cuttoon-editor/slices/editorSlice17.ts": 2,
+    "apps/web/src/domains/creator/cuttoon-editor/slices/editorSlice18.ts": 2,
+    "apps/web/src/domains/creator/cuttoon-editor/slices/editorSlice19.ts": 2,
+    "apps/web/src/domains/creator/cuttoon-editor/slices/editorSlice20.ts": 2,
+    "apps/web/src/domains/creator/cuttoon-editor/slices/editorSlice21.ts": 2,
+    "apps/web/src/domains/creator/cuttoon-editor/slices/editorSlice22.ts": 2,
+    "apps/web/src/domains/creator/cuttoon-editor/slices/editorSlice23.ts": 2,
+    "apps/web/src/domains/creator/cuttoon-editor/slices/editorSlice24.ts": 2,
+    "apps/web/src/domains/creator/cuttoon-editor/slices/editorSlice25.ts": 2,
+    "apps/web/src/domains/creator/cuttoon-editor/slices/editorSlice26.ts": 2,
+    "apps/web/src/domains/creator/cuttoon-editor/slices/editorSlice27.ts": 2,
+    "apps/web/src/domains/creator/cuttoon-editor/slices/editorSlice28.ts": 2,
+    "apps/web/src/domains/creator/cuttoon-editor/slices/editorSlice29.ts": 2,
+    "apps/web/src/domains/creator/cuttoon-editor/slices/editorSlice30.ts": 2,
+    "apps/web/src/domains/creator/cuttoon-editor/slices/editorSlice31.ts": 2,
+    "apps/web/src/domains/creator/cuttoon-editor/slices/editorSlice32.ts": 2,
+    "apps/web/src/domains/creator/cuttoon-editor/slices/editorSlice33.ts": 2,
+    "apps/web/src/domains/creator/cuttoon-editor/slices/editorSlice34.ts": 2,
+    "apps/web/src/domains/creator/cuttoon-editor/slices/editorSlice35.ts": 2,
+    "apps/web/src/domains/creator/cuttoon-editor/slices/editorSlice36.ts": 2,
+    "apps/web/src/domains/creator/cuttoon-editor/slices/editorSlice37.ts": 2,
+    "apps/web/src/domains/creator/cuttoon-editor/slices/editorSlice38.ts": 2,
+    "apps/web/src/domains/creator/cuttoon-editor/slices/editorSlice39.ts": 2,
+    "apps/web/src/domains/creator/cuttoon-editor/slices/editorSlice40.ts": 2,
+    "apps/web/src/domains/creator/cuttoon-editor/slices/editorSlice41.tsx": 2,
+    "apps/web/src/domains/creator/cuttoon-editor/slices/editorSlice42.ts": 2,
+    "apps/web/src/domains/creator/cuttoon-editor/slices/editorSlice43.ts": 2,
+    "apps/web/src/domains/creator/cuttoon-editor/slices/editorSlice44.ts": 2,
+    "apps/web/src/domains/creator/cuttoon-editor/slices/editorSlice45.ts": 2,
+    "apps/web/src/domains/creator/cuttoon-editor/slices/editorSlice46.ts": 2,
+    "apps/web/src/domains/creator/cuttoon-editor/slices/editorSlice47.ts": 2,
+    "apps/web/src/domains/creator/cuttoon-editor/slices/editorSlice48.ts": 2,
+    "apps/web/src/domains/creator/cuttoon-editor/slices/editorSlice49.ts": 2,
+    "apps/web/src/domains/creator/cuttoon-editor/slices/editorSlice50.tsx": 2,
     "apps/web/src/domains/creator/drawing/StudioCanvasEyedropperProvider.tsx": 2,
     "apps/web/src/domains/creator/drawing/drawing-assist-handlers.ts": 2,
     "apps/web/src/domains/creator/drawing/drawing-core-tools.ts": 2,
@@ -2492,11 +2548,16 @@
     },
     {
       "date": "2026-12-16",
-      "reason": "공용 계약을 contracts 패키지로 통합하고 레거시 core 패키지 제거 후 진입 그래프 기준선 갱신",
+      "reason": "StudioCuttoonEditorHost 20k줄 모놀리스를 800줄 이하 셸+editorSlice01~50 기계적 슬라이스로 분할: 신규 정적 모듈 52개는 기존 호스트 코드의 이동(슬라이스별 import·구조분해 접착 코드 약 +0.43MB 원본 바이트)이며 새 런타임 의존성은 없음. 나머지 +129모듈/+112KiB는 HEAD(a462d28d77)에 이미 있던 기준선 드리프트",
       "increases": [
-        "총 정적 도달 원본 +112.0 KiB",
+        "총 정적 도달 원본 +535.1 KiB",
         "앱 셸 폐포 +10.6 KiB"
       ]
+    },
+    {
+      "date": "2026-12-16",
+      "reason": "StudioCuttoonEditorHost split into cuttoon-editor slices (merged over Loop3 tracks)",
+      "increases": []
     }
   ]
 }

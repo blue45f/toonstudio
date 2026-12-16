@@ -16,6 +16,32 @@ import type { LayerGroup } from "../layer/layers";
 import { STUDIO_LIVING_INK_NEW_PHYSICAL_STROKES_ENABLED } from "../brush/living-ink-brush-admission";
 import type { PageState } from "../project/page-state";
 import { cycleStudioStabilizerStrength } from "../workspace/draw-prefs";
+import { CANVAS_W } from "../studio-assets";
+import { elBounds } from "../workspace/element-geometry";
+import {
+  enableStudioPixelArtMode,
+  type StudioPixelArtModeState,
+} from "../workspace/pixel-art-mode";
+import {
+  DEFAULT_STUDIO_SILK_GENERATIVE_SPEC,
+  type StudioSilkGenerativeSpec,
+} from "../workspace/silk-generative";
+import {
+  normalizeStudioCommandBarPreferences,
+  setStudioCommandBarVisible,
+  updateStudioWorkspaceLiveLayout,
+  type StudioWorkspaceState,
+} from "../studio-workspaces";
+import type { OnionSkinSettings } from "../timeline/frame-animation";
+import type { StudioMainMenuSurfaceHandlerBundle } from "../studio-main-menu-surface-bindings";
+import {
+  projectStudioDocumentRectToClient,
+  type StudioSurfaceRect,
+} from "../studio-oncanvas-command-surfaces";
+import type { StudioQuickActionId } from "../studio-quick-actions";
+import type { StudioWebtoonCanvasPresetId } from "../studio-webtoon-canvas-presets";
+import { createStudioWhiteboardEphemeralSession } from "../studio-whiteboard-ephemeral";
+import type { StudioSelectionAlignMode } from "../selection/StudioSelectionContextBar";
 import type { StudioInspectorAsideHandlers } from "../StudioInspectorAside";
 import type { StudioLazyPanelStackHandlers } from "../StudioLazyPanelStack";
 import type { StudioOptionsBarsHandlers } from "../StudioOptionsBars";
@@ -372,6 +398,205 @@ export function buildStudioCanvasViewportRestHandlers<AppSettings>({
     },
     reanchorStudioCommentPin: (payload) => {
       void reanchorStudioCommentPin(payload);
+    },
+  };
+}
+
+export function buildStudioMainMenuSurfaceActions({
+  activatePixelSelectionToolFromInspector, setRightPanelOpenWithOverride,
+  workspacePersistenceRef, persistStudioWorkspaceState, enterQuickMask, commitQuickMask,
+  setTimelineOpen, openFrameAnimationForSelected, setOnionSkin, setAnimaticTimelineOpen,
+  setCommentsOpen, setTeamPanelOpen, setPageReviewOpen, setCheckpointPanelOpen,
+  setWriterRoomOpen, setStoryboardGridOpen, setScrollPreviewOpen, setContinuityOpen,
+  setProductionBibleOpen, setWebtoonAssistantOpen, setAiSuperSuiteOpen,
+  sendCurrentPageToCompareReview, setQuickStartOpen, setPublishPackageOpen,
+  setPublishPreflightOpen, setAssetRightsAuditOpen, openAutoActions,
+  openInspectorRoute, applyWebtoonCanvasPreset, setShowGrid, setShowWebtoonGuides,
+  toggleEraseToIntersectionMode, setDialogueBatchOpen, setDialogueTranslateOpen,
+  setPixelArtMode, insertStudioStickyNote, setSilkGenerativeSpec,
+  changeStudioSymmetryType, openHybridDccWorkspace, announceDrawingShortcut,
+  openCharacterShaperFromMenu, openBackground3dFromMenu,
+}: {
+  readonly activatePixelSelectionToolFromInspector: StudioMainMenuSurfaceHandlerBundle["activatePixelSelectionToolFromInspector"];
+  readonly setRightPanelOpenWithOverride: (open: boolean) => void;
+  readonly workspacePersistenceRef: MutableRefObject<{ readonly state: StudioWorkspaceState }>;
+  readonly persistStudioWorkspaceState: (next: StudioWorkspaceState) => void;
+  readonly enterQuickMask: () => void;
+  readonly commitQuickMask: () => void;
+  readonly setTimelineOpen: Dispatch<SetStateAction<boolean>>;
+  readonly openFrameAnimationForSelected: () => void;
+  readonly setOnionSkin: Dispatch<SetStateAction<OnionSkinSettings>>;
+  readonly setAnimaticTimelineOpen: Dispatch<SetStateAction<boolean>>;
+  readonly setCommentsOpen: Dispatch<SetStateAction<boolean>>;
+  readonly setTeamPanelOpen: Dispatch<SetStateAction<boolean>>;
+  readonly setPageReviewOpen: Dispatch<SetStateAction<boolean>>;
+  readonly setCheckpointPanelOpen: (open: boolean) => void;
+  readonly setWriterRoomOpen: Dispatch<SetStateAction<boolean>>;
+  readonly setStoryboardGridOpen: Dispatch<SetStateAction<boolean>>;
+  readonly setScrollPreviewOpen: Dispatch<SetStateAction<boolean>>;
+  readonly setContinuityOpen: Dispatch<SetStateAction<boolean>>;
+  readonly setProductionBibleOpen: Dispatch<SetStateAction<boolean>>;
+  readonly setWebtoonAssistantOpen: Dispatch<SetStateAction<boolean>>;
+  readonly setAiSuperSuiteOpen: (open: boolean) => void;
+  readonly sendCurrentPageToCompareReview: () => Promise<void>;
+  readonly setQuickStartOpen: (open: boolean) => void;
+  readonly setPublishPackageOpen: Dispatch<SetStateAction<boolean>>;
+  readonly setPublishPreflightOpen: Dispatch<SetStateAction<boolean>>;
+  readonly setAssetRightsAuditOpen: Dispatch<SetStateAction<boolean>>;
+  readonly openAutoActions: () => unknown;
+  readonly openInspectorRoute: (route: { readonly primary: "document"; readonly document: "navigator" | "canvas" }) => void;
+  readonly applyWebtoonCanvasPreset: (presetId: StudioWebtoonCanvasPresetId) => void;
+  readonly setShowGrid: Dispatch<SetStateAction<boolean>>;
+  readonly setShowWebtoonGuides: Dispatch<SetStateAction<boolean>>;
+  readonly toggleEraseToIntersectionMode: () => void;
+  readonly setDialogueBatchOpen: Dispatch<SetStateAction<boolean>>;
+  readonly setDialogueTranslateOpen: (mode: "translate" | "qa") => void;
+  readonly setPixelArtMode: Dispatch<SetStateAction<StudioPixelArtModeState>>;
+  readonly insertStudioStickyNote: (color: "lemon") => void;
+  readonly setSilkGenerativeSpec: Dispatch<SetStateAction<StudioSilkGenerativeSpec>>;
+  readonly changeStudioSymmetryType: (type: "silk") => void;
+  readonly openHybridDccWorkspace: (mode: "model" | "sculpt") => void;
+  readonly announceDrawingShortcut: (message: string) => void;
+  readonly openCharacterShaperFromMenu: () => void;
+  readonly openBackground3dFromMenu: () => void;
+}): StudioMainMenuSurfaceHandlerBundle {
+  return {
+    activatePixelSelectionToolFromInspector,
+    openLayerPanelForBorderEffect: () => setRightPanelOpenWithOverride(true),
+    toggleStudioCommandBar: () => {
+      const state = workspacePersistenceRef.current.state;
+      const layout = state.liveLayout;
+      const prefs = normalizeStudioCommandBarPreferences(layout.commandBar);
+      persistStudioWorkspaceState(
+        updateStudioWorkspaceLiveLayout(state, {
+          ...layout,
+          commandBar: setStudioCommandBarVisible(prefs, !prefs.visible),
+        }),
+      );
+    },
+    enterQuickMask,
+    commitQuickMask,
+    toggleAnimationTimeline: () => setTimelineOpen((open) => !open),
+    openFrameAnimationForSelected,
+    toggleOnionSkin: () => setOnionSkin((current) => ({ ...current, enabled: !current.enabled })),
+    openAnimaticTimeline: () => setAnimaticTimelineOpen(true),
+    openTeamPanel: () => { setCommentsOpen(false); setTeamPanelOpen(true); },
+    toggleDocumentComments: () => { setTeamPanelOpen(false); setCommentsOpen((open) => !open); },
+    openPageReview: () => setPageReviewOpen(true),
+    openCheckpointPanel: () => setCheckpointPanelOpen(true),
+    openWriterRoom: () => setWriterRoomOpen(true),
+    openStoryboardGrid: () => setStoryboardGridOpen(true),
+    openScrollPreview: () => setScrollPreviewOpen(true),
+    openContinuityCheck: () => setContinuityOpen(true),
+    openProductionBible: () => setProductionBibleOpen(true),
+    openWebtoonAssistant: () => setWebtoonAssistantOpen(true),
+    openAiSuperSuite: () => setAiSuperSuiteOpen(true),
+    sendCurrentPageToCompareReview,
+    openQuickStart: () => setQuickStartOpen(true),
+    openPublishPackage: () => setPublishPackageOpen(true),
+    openPublishPreflight: () => setPublishPreflightOpen(true),
+    openAssetRightsAudit: () => setAssetRightsAuditOpen(true),
+    openAutoActions: () => void openAutoActions(),
+    openCanvasNavigatorRoute: () => openInspectorRoute({ primary: "document", document: "navigator" }),
+    openCanvasSettingsRoute: () => openInspectorRoute({ primary: "document", document: "canvas" }),
+    applyWebtoonCanvasPreset,
+    toggleCanvasGrid: () => setShowGrid((visible) => !visible),
+    toggleWebtoonGuides: () => setShowWebtoonGuides((visible) => !visible),
+    toggleEraseToIntersection: toggleEraseToIntersectionMode,
+    openDialogueBatch: () => setDialogueBatchOpen(true),
+    openDialogueTranslate: () => setDialogueTranslateOpen("translate"),
+    openLocalizationQa: () => setDialogueTranslateOpen("qa"),
+    togglePixelArtMode: () => {
+      setPixelArtMode((current) =>
+        current.enabled
+          ? { ...current, enabled: false }
+          : enableStudioPixelArtMode(current.palette?.id ?? "lospec-pico8"),
+      );
+    },
+    insertDefaultStickyNote: () => insertStudioStickyNote("lemon"),
+    enableSilkSymmetry: () => {
+      setSilkGenerativeSpec((current) => ({
+        ...DEFAULT_STUDIO_SILK_GENERATIVE_SPEC,
+        arms: current.arms,
+        mirror: true,
+      }));
+      changeStudioSymmetryType("silk");
+    },
+    openDccWorkbench: openHybridDccWorkspace,
+    startEphemeralWhiteboard: () => {
+      const session = createStudioWhiteboardEphemeralSession({ title: "빠른 화이트보드" });
+      announceDrawingShortcut(`${session.title} · ${session.roomCode}`);
+    },
+    openCharacterShaperFromMenu,
+    openBackground3dFromMenu,
+  };
+}
+
+export function buildStudioOnCanvasSurfaceHandlers({
+  setStrokeWidth, setBrushOpacity, openColorWheelAt, drawMode, executeQuickAction,
+  reorder, alignSelected, wrapRef, zoomHostRef, canvasH, currentCanvasSelectionIds,
+  elementById, canvasFlipH, canvasRotation,
+}: {
+  readonly setStrokeWidth: Dispatch<SetStateAction<number>>;
+  readonly setBrushOpacity: Dispatch<SetStateAction<number>>;
+  readonly openColorWheelAt: (clientX: number, clientY: number) => void;
+  readonly drawMode: DrawMode;
+  readonly executeQuickAction: (action: StudioQuickActionId) => void;
+  readonly reorder: (direction: "front" | "back" | "forward" | "backward") => void;
+  readonly alignSelected: (mode: StudioSelectionAlignMode) => void;
+  readonly wrapRef: MutableRefObject<HTMLDivElement | null>;
+  readonly zoomHostRef: MutableRefObject<HTMLDivElement | null>;
+  readonly canvasH: number;
+  readonly currentCanvasSelectionIds: () => readonly string[];
+  readonly elementById: ReadonlyMap<string, El>;
+  readonly canvasFlipH: boolean;
+  readonly canvasRotation: Parameters<typeof projectStudioDocumentRectToClient>[0]["canvasRotation"];
+}) {
+  return {
+    onStrokeWidthChange: (next: number) => setStrokeWidth(next),
+    onOpacityChange: (next: number) => setBrushOpacity(next),
+    onOpenColorWheel: (clientX: number, clientY: number) => openColorWheelAt(clientX, clientY),
+    onToggleEraser: () => executeQuickAction(drawMode === "eraser" ? "pen" : "eraser"),
+    onQuickAction: (action: StudioQuickActionId) => executeQuickAction(action),
+    onReorder: (direction: "front" | "back" | "forward" | "backward") => reorder(direction),
+    onAlign: (mode: StudioSelectionAlignMode) => alignSelected(mode),
+    getCanvasRect: (): StudioSurfaceRect | null => {
+      const wrap = wrapRef.current;
+      if (!wrap?.isConnected) return null;
+      const rect = wrap.getBoundingClientRect();
+      return rect.width > 0 && rect.height > 0
+        ? { left: rect.left, top: rect.top, width: rect.width, height: rect.height }
+        : null;
+    },
+    getSelectionRect: (): StudioSurfaceRect | null => {
+      const host = zoomHostRef.current;
+      if (!host?.isConnected || canvasH <= 0) return null;
+      const ids = currentCanvasSelectionIds();
+      if (ids.length === 0) return null;
+      let minX = Number.POSITIVE_INFINITY;
+      let minY = Number.POSITIVE_INFINITY;
+      let maxX = Number.NEGATIVE_INFINITY;
+      let maxY = Number.NEGATIVE_INFINITY;
+      for (const id of ids) {
+        const element = elementById.get(id);
+        if (!element) continue;
+        const bounds = elBounds(element);
+        minX = Math.min(minX, bounds.x);
+        minY = Math.min(minY, bounds.y);
+        maxX = Math.max(maxX, bounds.x + bounds.w);
+        maxY = Math.max(maxY, bounds.y + bounds.h);
+      }
+      if (!Number.isFinite(minX) || !Number.isFinite(minY)) return null;
+      const hostRect = host.getBoundingClientRect();
+      if (!(hostRect.width > 0) || !(hostRect.height > 0)) return null;
+      return projectStudioDocumentRectToClient({
+        documentWidth: CANVAS_W,
+        documentHeight: canvasH,
+        canvasFlipH,
+        canvasRotation,
+        rect: { x: minX, y: minY, w: maxX - minX, h: maxY - minY },
+        hostRect: { left: hostRect.left, top: hostRect.top, width: hostRect.width, height: hostRect.height },
+      });
     },
   };
 }
