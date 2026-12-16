@@ -17,6 +17,7 @@ import {
 } from "@toonstudio/studio-brush-platform";
 
 import type { StudioCumulativeLayerBakeBridge } from "../../render/studio-cumulative-layer-bake-bridge";
+import { ShaderPipelineOpfsCache } from "../worker-pipeline/shader-pipeline-opfs-cache";
 import {
   attachStudioWasmDrawingToolsFromBytes,
   getLoadedStudioWasmSuiteRuntime,
@@ -104,8 +105,7 @@ async function ensureWorkerPipelineWarmed(
     && (location.protocol === "http:" || location.protocol === "https:");
   if (!hasHttp) return;
   try {
-    const cacheMod = await import("../worker-pipeline/shader-pipeline-opfs-cache");
-    const cache = new cacheMod.ShaderPipelineOpfsCache();
+    const cache = new ShaderPipelineOpfsCache();
     await cache.loadRecipe("dirty-tile-integer-composite");
   } catch {
     // 워커 파이프라인/셰이더 캐시 예열 실패는 편집기 부팅을 차단하지 않는다.

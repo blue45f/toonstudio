@@ -5,6 +5,8 @@ import { EngineeringDisclosure } from "./EngineeringLongform";
 import { EngineeringStatusBadge } from "./EngineeringStoryUi";
 import type { EngineeringDiagramTone } from "./engineering-diagram-types";
 import type { EngineeringStatus, LocalizedText } from "./engineering-story-content";
+import { TECHNOLOGY_SUMMARY_INDEX } from "./engineering-technology-index";
+import { isTechnologyTestEnvironment, loadTechnologyDataset } from "./engineering-technology-loader";
 import "./engineering-surfaces.css";
 
 import Link from "@/shared/navigation/router-link";
@@ -311,11 +313,7 @@ function createNameSource<V>(read: () => Promise<NameMap<V>>): NameSource<V> {
 }
 
 const ATLAS_NAMES = createNameSource<string>(async () => {
-  const [{ ENGINEERING_ATLAS_ENTRIES }, { isTechnologyTestEnvironment, loadTechnologyDataset }] =
-    await Promise.all([
-      import("./engineering-atlas-content"),
-      import("./engineering-technology-loader"),
-    ]);
+  const { ENGINEERING_ATLAS_ENTRIES } = await import("./engineering-atlas-content");
   const entries =
     ENGINEERING_ATLAS_ENTRIES.length > 0 || isTechnologyTestEnvironment()
       ? ENGINEERING_ATLAS_ENTRIES
@@ -324,7 +322,6 @@ const ATLAS_NAMES = createNameSource<string>(async () => {
 });
 
 const CHAPTER_TITLES = createNameSource<LocalizedText>(async () => {
-  const { TECHNOLOGY_SUMMARY_INDEX } = await import("./engineering-technology-index");
   return new Map(TECHNOLOGY_SUMMARY_INDEX.chapters.map((chapter) => [chapter.id, chapter.title]));
 });
 

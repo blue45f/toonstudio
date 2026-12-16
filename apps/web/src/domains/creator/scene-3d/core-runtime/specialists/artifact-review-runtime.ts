@@ -1,7 +1,6 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { withStudioVrmGltfLoaderCodecs } from "../../../vrm/studio-vrm-gltf-codec-runtime";
 import { createArtifactPreviewResourceOwner } from "./artifact-preview-resource-owner";
 import {
   admitArtifactReviewPair,
@@ -272,6 +271,9 @@ export async function createArtifactReviewRuntime(input: {
     let sourceMeasurement: ReturnType<typeof measure> | undefined;
     let resultRoot!: THREE.Object3D;
     try {
+      const { withStudioVrmGltfLoaderCodecs } = await import(
+        "../../../vrm/studio-vrm-gltf-codec-runtime"
+      );
       await withStudioVrmGltfLoaderCodecs(
         loader,
         {
