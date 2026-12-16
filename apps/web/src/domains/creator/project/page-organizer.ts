@@ -15,7 +15,13 @@ export type StudioPageOrganizerFilter =
   | "content"
   | "empty"
   | "annotated"
-  | "review";
+  | "review"
+  /**
+   * "내가 봐야 할 컷" — 검토 요청·수정 요청 상태만 모은다. 담당자(assignee)는
+   * 자유 텍스트라 계정과 연결할 수 없어, 담당자 기준이 아니라 상태 기준으로 거른다.
+   * 내 이름으로 좁히려면 검색어에 담당자 이름을 함께 넣는다.
+   */
+  | "awaiting-review";
 
 export type StudioPageNavigationKey =
   | "ArrowUp"
@@ -59,6 +65,8 @@ export interface StudioPageOrganizerEntry<P extends StudioPageOrganizerPageLike>
   readonly hasContent: boolean;
   readonly hasAnnotation: boolean;
   readonly hasReview: boolean;
+  /** 검토 상태 원본 값(studio-page-review의 PageReviewStatus). 없으면 빈 문자열. */
+  readonly reviewStatus: string;
 }
 
 const REVIEW_STATUS_SEARCH_LABELS: Readonly<Record<string, string>> = {
@@ -101,8 +109,9 @@ function appendBoundedSearchValue(
 function reviewSearchValues(value: unknown): {
   readonly values: readonly unknown[];
   readonly hasReview: boolean;
+  readonly status: string;
 } {
-  if (!isRecord(value)) return { values: [], hasReview: false };
+  if (!isRecord(value)) return { values: [], hasReview: false, status: "" };
   const status = typeof value.status === "string" ? value.status : "";
   const assignee = typeof value.assignee === "string" ? value.assignee.trim() : "";
   const note = typeof value.note === "string" ? value.note.trim() : "";
@@ -111,6 +120,7 @@ function reviewSearchValues(value: unknown): {
   return {
     values: [status, REVIEW_STATUS_SEARCH_LABELS[status], assignee, note, locked ? "잠금 locked" : ""],
     hasReview,
+    status,
   };
 }
 
@@ -161,6 +171,7 @@ export function buildStudioPageOrganizerEntries<P extends StudioPageOrganizerPag
       hasContent: elements.length > 0,
       hasAnnotation: note !== "" || shotType !== "" || cameraAngle !== "",
       hasReview: review.hasReview,
+      reviewStatus: review.status,
     };
   });
 }
@@ -182,6 +193,8 @@ export function filterStudioPageOrganizerEntries<P extends StudioPageOrganizerPa
           return entry.hasAnnotation;
         case "review":
           return entry.hasReview;
+        case "awaiting-review":
+          return entry.reviewStatus === "needs-review" || entry.reviewStatus === "changes-requested";
         case "all":
         default:
           return true;
