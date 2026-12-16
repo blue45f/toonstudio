@@ -452,7 +452,7 @@ describe("StudioCommentsPanel review rail contract", () => {
     expect(source).toContain('data-studio-comment-inline-reply="true"');
     expect(source).toContain('aria-keyshortcuts="Meta+Enter Control+Enter Escape"');
     expect(source).toContain("min-h-11 w-full");
-    expect(source).toContain("sm:opacity-0 sm:group-hover:opacity-100");
+    expect(source).toContain("sm:pointer-fine:opacity-0 sm:group-hover:opacity-100");
     expect(source).not.toContain("답글{thread.replies.length");
     expect(source).not.toContain("shadow-[inset_3px");
   });

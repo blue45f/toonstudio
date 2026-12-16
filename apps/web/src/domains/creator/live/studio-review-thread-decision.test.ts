@@ -74,6 +74,16 @@ describe("reviewThreadSubject", () => {
     expect(a.key).toBe(b.key);
   });
 
+  it("region 앵커는 페이지 영역 주제로 도출한다", () => {
+    const subject = reviewThreadSubject(
+      thread({ anchor: { type: "region", pageId: "p1", x: 0.1, y: 0.2, width: 0.3, height: 0.4 } }),
+    );
+    expect(subject.kind).toBe("region");
+    expect(subject.pageId).toBe("p1");
+    expect(subject.frameId).toBeNull();
+    expect(subject.elementId).toBeNull();
+  });
+
   it("다른 페이지의 같은 frameId는 다른 주제다", () => {
     const a = reviewThreadSubject(thread({}));
     const b = reviewThreadSubject(

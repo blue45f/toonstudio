@@ -64,7 +64,7 @@ describe("StudioCommentsPanel shared reply controller", () => {
       "Meta+Enter Control+Enter Escape"
     );
     const touchHint = screen.getByText("클릭해 답글 쓰기");
-    expect(touchHint.className).toContain("sm:opacity-0");
+    expect(touchHint.className).toContain("sm:pointer-fine:opacity-0");
     expect(touchHint.className).not.toContain(" opacity-0");
 
     fireEvent.change(textarea, { target: { value: "취소할 답글" } });
