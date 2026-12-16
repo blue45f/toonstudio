@@ -21,6 +21,8 @@ import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 import Link from "@/shared/navigation/router-link";
 
+import { StudioExportPreflightReportCard } from "../export/StudioExportPreflightReportCard";
+import { buildExportPreflightReport } from "../export/studio-export-preflight-report";
 import {
   STUDIO_UNIFIED_PUBLISH_PROFILES,
   evaluateCommercialExportPreflight,
@@ -148,6 +150,76 @@ function StudioExportPanelContent({ projectId, locale, owner }: StudioExportPane
     ],
   );
   const plannedSliceCount = unifiedPreflight.smartSlice.sliceCount;
+  // 규격·스마트폰·출처 표시를 한 보고서로 묶어 보여 준다. 내보내기 동작은 그대로다.
+  const preflightReport = useMemo(() => {
+    if (draft.width <= 0 || draft.height <= 0) return null;
+    const boundaries = [...new Set(unifiedPreflight.smartSlice.safeSliceYs)]
+      .filter((y) => y > 0 && y < draft.height)
+      .sort((a, b) => a - b);
+    const segmentHeightsPx = [...boundaries, draft.height].map(
+      (bottom, index) => bottom - (boundaries[index - 1] ?? 0),
+    );
+    const sourceTotalHeight = scopeSummary.actual.sourceSelectedTotalHeight;
+    const scaleY = sourceTotalHeight && sourceTotalHeight > 0
+      ? draft.height / sourceTotalHeight
+      : 1;
+    let pageOffsetY = 0;
+    const cuts = scopeSummary.actual.selectedPages.flatMap((page) => {
+      const offsetY = pageOffsetY;
+      pageOffsetY += page.height * scaleY;
+      return (page.cutBounds ?? []).map((cut, index) => ({
+        id: `${page.id}-cut-${index + 1}`,
+        topY: offsetY + cut.y * scaleY,
+        bottomY: offsetY + (cut.y + cut.height) * scaleY,
+      }));
+    });
+    return buildExportPreflightReport({
+      target,
+      format: draft.format,
+      widthPx: draft.width,
+      heightPx: draft.height,
+      segmentHeightsPx,
+      estimatedTotalBytes: draft.estimatedFileSizeBytes,
+      ...(publishProfile === "webtoon"
+        ? { platformId: "webtoon-canvas" as const }
+        : publishProfile === "tapas"
+          ? { platformId: "tapas" as const }
+          : {}),
+      phone: {
+        cuts,
+        bubbles:
+          effectiveDraft.minimumTextPx && effectiveDraft.minimumTextPx > 0
+            ? [{
+                id: "min-text-sample",
+                text: "",
+                fontSizePx: effectiveDraft.minimumTextPx,
+                topY: 0,
+                bottomY: 64,
+              }]
+            : [],
+        sliceBoundaryYsPx: boundaries,
+      },
+      provenance: {
+        aiGeneratedCount: effectiveDraft.aiGeneratedObjectIds.length,
+        disclosurePrepared: effectiveDraft.aiDisclosurePrepared,
+        plannedFormats: [draft.format],
+        sidecarReceiptPlanned: false,
+      },
+    });
+  }, [
+    draft.estimatedFileSizeBytes,
+    draft.format,
+    draft.height,
+    draft.width,
+    effectiveDraft.aiDisclosurePrepared,
+    effectiveDraft.aiGeneratedObjectIds.length,
+    effectiveDraft.minimumTextPx,
+    publishProfile,
+    scopeSummary.actual.selectedPages,
+    scopeSummary.actual.sourceSelectedTotalHeight,
+    target,
+    unifiedPreflight.smartSlice.safeSliceYs,
+  ]);
   const commercialGateReport = unifiedPreflight.gateReport;
   const psdAndTimelapseSpec = useMemo(() => {
     const psd = buildWebtoonPsdExportManifest({
@@ -519,6 +591,12 @@ function StudioExportPanelContent({ projectId, locale, owner }: StudioExportPane
             {bt("현재 상태 검사", "Run preflight")}
           </button>
         </div>
+
+        {preflightReport ? (
+          <div className="mt-4">
+            <StudioExportPreflightReportCard report={preflightReport} />
+          </div>
+        ) : null}
 
         {displayedResult?.findings.length ? (
           <StudioExportPreflightFindingsList
