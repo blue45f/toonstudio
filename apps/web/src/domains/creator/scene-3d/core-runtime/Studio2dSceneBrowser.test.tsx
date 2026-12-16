@@ -177,7 +177,7 @@ describe("2D scene browser", () => {
     loadImage(within(dialog).getByAltText(title), previewScene, 200);
     expect(within(dialog).getByRole("alert").textContent).toContain("재검수 전 삽입할 수 없어요");
     expect(within(dialog).getByRole("alert").querySelector("img")?.getAttribute("src")).toBe(
-      "/brand/theme-scenes/contrast-studio.svg",
+      "/brand/atelier-editorial/start-story-planning.webp",
     );
     fireEvent.click(within(dialog).getByRole("button", { name: "이 배경 삽입" }));
     expect(onPick).not.toHaveBeenCalled();
