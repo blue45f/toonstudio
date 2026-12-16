@@ -237,6 +237,9 @@ function canonicalStudioTeamCommentAnchor(anchor: StudioTeamCommentAnchor): read
   if (anchor.type === "element") {
     return ["element", anchor.pageId, anchor.frameId ?? null, anchor.elementId];
   }
+  if (anchor.type === "region") {
+    return ["region", anchor.pageId, anchor.x, anchor.y, anchor.width, anchor.height];
+  }
   return ["point", anchor.pageId, anchor.x, anchor.y];
 }
 

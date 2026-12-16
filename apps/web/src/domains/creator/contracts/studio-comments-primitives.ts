@@ -102,6 +102,32 @@ const PointCommentAnchorSchema = z
   .strict();
 
 /**
+ * 페이지 위 영역 댓글 — 드래그로 잡은 사각형을 0..1 정규화 좌표로 둔다.
+ * 한 변이 0.01보다 작으면 영역이 아니라 핀(point)으로 본다. 서버 팀 댓글
+ * 앵커 검사와 DB 제약이 같은 기준을 쓴다.
+ */
+export const STUDIO_COMMENT_REGION_MIN_SIZE = 0.01;
+const RegionCommentAnchorSchema = z
+  .object({
+    type: z.literal("region"),
+    pageId: IdSchema,
+    x: z.number().finite().min(0).max(1),
+    y: z.number().finite().min(0).max(1),
+    width: z.number().finite().min(STUDIO_COMMENT_REGION_MIN_SIZE).max(1),
+    height: z.number().finite().min(STUDIO_COMMENT_REGION_MIN_SIZE).max(1),
+  })
+  .strict()
+  .superRefine((anchor, context) => {
+    if (anchor.x + anchor.width > 1 || anchor.y + anchor.height > 1) {
+      context.addIssue({
+        code: "custom",
+        message: "영역 댓글은 페이지 안에 있어야 해요.",
+        path: ["width"],
+      });
+    }
+  });
+
+/**
  * 가져온 PDF의 원본 페이지를 가리키는 앵커 (cat7 T3 저장 통합, 2026-10-08).
  * 스튜디오 페이지가 아니라 파일 내용 지문(SHA-256)이 문서 스코프이고, 페이지 번호는
  * 원본 기준이라 워크벤치에서 재배열·삭제해도 따라 움직이지 않는다. 좌표는 선택 —
@@ -138,6 +164,7 @@ export const StudioCommentAnchorSchema = z.discriminatedUnion("type", [
   FrameCommentAnchorSchema,
   ElementCommentAnchorSchema,
   PointCommentAnchorSchema,
+  RegionCommentAnchorSchema,
   PdfPageCommentAnchorSchema,
   CompareImageCommentAnchorSchema,
 ]);
@@ -174,6 +201,16 @@ export function canonicalStudioCommentAnchorKey(value: StudioCommentAnchor): str
       anchor.poolItemId,
       anchor.x.toFixed(STUDIO_COMMENT_POINT_KEY_DECIMALS),
       anchor.y.toFixed(STUDIO_COMMENT_POINT_KEY_DECIMALS),
+    ]);
+  }
+  if (anchor.type === "region") {
+    return JSON.stringify([
+      "region",
+      anchor.pageId,
+      anchor.x.toFixed(STUDIO_COMMENT_POINT_KEY_DECIMALS),
+      anchor.y.toFixed(STUDIO_COMMENT_POINT_KEY_DECIMALS),
+      anchor.width.toFixed(STUDIO_COMMENT_POINT_KEY_DECIMALS),
+      anchor.height.toFixed(STUDIO_COMMENT_POINT_KEY_DECIMALS),
     ]);
   }
   if (anchor.type === "pdf-page") {

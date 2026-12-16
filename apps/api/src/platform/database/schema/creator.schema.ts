@@ -897,6 +897,14 @@ export const creatorWorkTeamCommentThreads = pgTable(
         | { type: "frame"; pageId: string; frameId: string }
         | { type: "element"; pageId: string; elementId: string; frameId?: string }
         | { type: "point"; pageId: string; x: number; y: number }
+        | {
+            type: "region";
+            pageId: string;
+            x: number;
+            y: number;
+            width: number;
+            height: number;
+          }
       >()
       .notNull(),
     status: text("status").notNull().default("open"),
