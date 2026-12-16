@@ -6,7 +6,7 @@
   "sources": [
     {
       "path": "apps/web/src/domains/marketing/ir-pitch-data.ts",
-      "sha256": "6d0f3b2177df850e77ca3d4fe5966879c7d445e4218c3db99f7e9a3aeefe0f9d"
+      "sha256": "e74802b8181eb9b549554db8b3f7a2a7a58d058df24f49ccb54c6dc2a6c9b00d"
     },
     {
       "path": "apps/web/src/domains/marketing/ir-present-scene-data.ts",
@@ -14,7 +14,7 @@
     },
     {
       "path": "apps/web/src/domains/marketing/ir-present-scenes-a.tsx",
-      "sha256": "77e35230480f7398f82c2862268c7fd33894dc737c0c6e4480fe527d2b695d61"
+      "sha256": "2e445967202cb36f684b070687646168ecd58a2e5d80905de66c7f0859a7663f"
     },
     {
       "path": "apps/web/src/domains/marketing/ir-present-scenes-b.tsx",
@@ -34,7 +34,7 @@
     },
     {
       "path": "tools/media/ir-present/narration.ko.json",
-      "sha256": "38b4ee63f221cfd32255abd7ace9af6d100279ccda3202a268edeee72aefb693"
+      "sha256": "b4a621766231803c4ea15cdbb8adb9b6fddd447c7d354b2a48c510289fc560d0"
     },
     {
       "path": "apps/web/public/brand/product-tour/03-draw.png",
@@ -54,7 +54,7 @@
     },
     {
       "path": "scripts/generate-ir-deck.py",
-      "sha256": "555b28381cd333fef275cffa8647ecd2343a61ae4ed3cd42649ffc7832740fd3"
+      "sha256": "7464f2b4b22ea22f76aad1484dcf7acb3ae19b4cd48d3da58f8cb7a348f70d87"
     }
   ],
   "outputs": [
@@ -65,8 +65,8 @@
     },
     {
       "file": "toonstudio-ir-deck.pdf",
-      "sha256": "a06321e268bc05bb7f37821ab048cd249ed0a32a6c9227ba0e7d4358ad27f7a8",
-      "bytes": 1102754
+      "sha256": "54af9b266ef2059e9c7405875b8eb983905529311b5b639180064a7124514341",
+      "bytes": 689964
     }
   ],
   "tour": {
