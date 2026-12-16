@@ -115,15 +115,15 @@ describe("공개 홈 — 히어로 아래 네 밴드", () => {
     ]);
   });
 
-  it("시작 밴드는 바로 그리기·이야기·연재 관리 세 갈래를 44px 이상 링크로 연다", async () => {
+  it("시작 밴드는 팀 협업·승인을 주인공으로 바로 그리기·이야기 세 갈래를 44px 이상 링크로 연다", async () => {
     await dashboard();
     const band = screen.getByRole("region", { name: "어떻게 시작할까요?" });
     const links = within(band).getAllByRole("link");
-    expect(links.map((link) => link.getAttribute("href"))).toEqual(["/create", "/create?intent=my-story", "/production"]);
-    expect(links.map((link) => link.querySelector(".hb-start-destination")?.textContent)).toEqual(["새 캔버스", "콘티·대사", "마감·검수"]);
-    expect(links.map((link) => link.querySelector("strong")?.textContent)).toEqual(["바로 그리기", "이야기부터 만들기", "연재 관리"]);
+    expect(links.slice(0, 3).map((link) => link.getAttribute("href"))).toEqual(["/production", "/create", "/create?intent=my-story"]);
+    expect(links.slice(0, 3).map((link) => link.querySelector(".hb-start-destination")?.textContent)).toEqual(["검토·승인 인박스", "새 캔버스", "콘티·대사"]);
+    expect(links.slice(0, 3).map((link) => link.querySelector("strong")?.textContent)).toEqual(["팀 협업·승인", "바로 그리기", "이야기부터 만들기"]);
     for (const link of links) expect(link.className).toContain("min-h-11");
-    expect(band.querySelector('[data-start-path="draw"]')?.getAttribute("data-lead")).toBe("true");
+    expect(band.querySelector('[data-start-path="together"]')?.getAttribute("data-lead")).toBe("true");
   });
 
   it("시작 밴드와 마지막 밴드의 바로 그리기는 히어로와 같은 원탭 시작(새 웹툰)을 쓴다", async () => {
@@ -262,7 +262,7 @@ describe("공개 홈 — 로그인한 사람의 이어서 하기 한 줄", () =>
     expect(document.querySelector("[data-now-card]")).toBeNull();
     const hero = screen.getByRole("region", { name: HERO_NAME });
     expect(within(hero).getByRole("link", { name: "바로 그리기" }).getAttribute("href")).toBe("/create");
-    expect(within(hero).getByRole("link", { name: "작품 둘러보기" }).getAttribute("href")).toBe("/discover");
+    expect(within(hero).getByRole("link", { name: "팀 협업·승인 보기" }).getAttribute("href")).toBe("/production");
   });
 
   it("이어 할 회차가 있으면 첫 화면에서 새 원고보다 먼저 이어 갈 회차를 지목한다", async () => {
@@ -279,7 +279,7 @@ describe("공개 홈 — 로그인한 사람의 이어서 하기 한 줄", () =>
     const hero = screen.getByRole("region", { name: HERO_NAME });
     expect(hero.contains(card)).toBe(true);
     expectBefore(line, within(hero).getByRole("link", { name: "바로 그리기" }));
-    expect(within(hero).getByRole("link", { name: "작품 둘러보기" }).getAttribute("href")).toBe("/discover");
+    expect(within(hero).getByRole("link", { name: "팀 협업·승인 보기" }).getAttribute("href")).toBe("/production");
     expect(listProjects).toHaveBeenCalledTimes(1);
   });
 

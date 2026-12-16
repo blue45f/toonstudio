@@ -60,6 +60,10 @@ export function HomeFinaleBand({ motionAllowed }: { readonly motionAllowed: bool
               {bi("처음이라면 서비스 소개부터", "New here? Start with the tour")}
             </Link>
           )}
+          {/* 출고한 작품을 독자가 찾는 길은 마지막에 보조로 둔다(결정 1-A). 카탈로그·랭킹은 그대로다. */}
+          <Link href="/discover" className="hb-finale-next min-h-11">
+            {bi("출고한 작품, 독자 발견에서 보기", "Finished episodes in reader discovery")}
+          </Link>
         </div>
         {quickDraw.state === "blocked" && <HomeQuickDrawBlockedNotice id={noticeId} className="hb-notice" />}
       </div>

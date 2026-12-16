@@ -153,8 +153,8 @@ describe("단일 창작 헤더", () => {
     expect(within(navigation).getAllByRole("link").map((link) => link.getAttribute("href")))
       .toEqual([
         "/studio",
+        "/production#review-inbox", "/production", "/team/people", "/studio/publish", "/publish", "/studio/space", "/studio/assets", "/studio/growth",
         "/create", "/studio/comic", "/studio/easy-comic", "/studio/storyworld", "/studio/bg3d", "/studio/assets/characters/new", "/studio/poser", "/studio/motion-webtoon",
-        "/studio/space", "/production", "/studio/publish", "/publish", "/studio/assets", "/studio/growth", "/team/people",
         "/market", "/market/browse", "/market/fit", "/research", "/insights",
         "/discover", "/explore", "/ranking", "/calendar", "/recommend", "/cuts",
         "/community", "/collaborate", "/reviews", "/showcase", "/opportunities",
@@ -163,9 +163,9 @@ describe("단일 창작 헤더", () => {
     expect(within(navigation).getByRole("link", { name: "내 작업" }).getAttribute("href")).toBe("/studio");
     expect(within(navigation).getByRole("link", { name: "소재 마켓" }).getAttribute("href")).toBe("/market");
     expect(within(navigation).getByRole("link", { name: "커뮤니티" }).getAttribute("href")).toBe("/community");
-    const together = within(navigation).getByRole("list", { name: "연재 · 공간 · 팀" });
+    const together = within(navigation).getByRole("list", { name: "팀 협업 · 승인" });
     expect(Array.from(together.querySelectorAll("a")).map((link) => link.getAttribute("href")))
-      .toEqual(["/studio/space", "/production", "/studio/publish", "/publish", "/studio/assets", "/studio/growth", "/team/people"]);
+      .toEqual(["/production#review-inbox", "/production", "/team/people", "/studio/publish", "/publish", "/studio/space", "/studio/assets", "/studio/growth"]);
     // 가벼운 즐길 거리(운세)는 주 메뉴가 아니라 전체 메뉴·푸터에서 찾는다.
     expect(within(navigation).queryByRole("link", { name: "운세" })).toBeNull();
     const createLink = within(header).getByRole("link", { name: "작품 시작하기" });
@@ -219,10 +219,10 @@ describe("단일 창작 헤더", () => {
       expect(icons).toHaveLength(1);
       expect(icons[0]?.classList.contains("site-header__chevron")).toBe(true);
     }
-    // 가상 스튜디오는 1차 단독 축이 아니라 내 작업 우열 최상단 자식이다.
+    // 가상 스튜디오는 1차 단독 축이 아니고, 내 작업 최상단은 나에게 온 승인 요청이다(결정 1-A·5).
     expect(navigation.querySelector('a[data-navigation-entry="virtual-studio"]')).toBeNull();
-    const togetherList = within(navigation).getByRole("list", { name: "연재 · 공간 · 팀" });
-    expect(togetherList.querySelector("a")?.getAttribute("href")).toBe("/studio/space");
+    const togetherList = within(navigation).getByRole("list", { name: "팀 협업 · 승인" });
+    expect(togetherList.querySelector("a")?.getAttribute("href")).toBe("/production#review-inbox");
   });
 
   it("BETA 칩을 누르면 베타 안내 말풍선이 열리고, Esc로 닫으면 칩으로 초점이 돌아온다", async () => {
@@ -429,7 +429,7 @@ describe("단일 창작 헤더", () => {
       .toBe("/market");
     expect(within(navigation).getByRole("link", { name: "Community" }).getAttribute("href"))
       .toBe("/community");
-    expect(within(navigation).getByRole("list", { name: "Series, Space & Team" })).toBeTruthy();
+    expect(within(navigation).getByRole("list", { name: "Team review & approval" })).toBeTruthy();
     expect(within(navigation).getByRole("link", { name: "Learn" }).getAttribute("aria-haspopup"))
       .toBe("true");
   });
@@ -442,7 +442,7 @@ describe("단일 창작 헤더", () => {
     expect(Array.from(navigation.querySelectorAll<HTMLAnchorElement>("a[data-navigation-entry]")).map((link) => link.dataset.navigationEntry))
       .toEqual(["studio", "market", "explore", "community", "learn"]);
     expect(within(navigation).getByRole("link", { name: "My work" }).getAttribute("aria-current")).toBe("true");
-    const together = within(navigation).getByRole("list", { name: "Series, Space & Team" });
+    const together = within(navigation).getByRole("list", { name: "Team review & approval" });
     expect(together.querySelector('a[aria-current="page"]')?.getAttribute("href")).toBe("/production");
   });
 

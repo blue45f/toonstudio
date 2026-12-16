@@ -142,6 +142,7 @@ function PortfolioSection({
   };
 
   const selectedTasks = inboxItems.filter((item) => projectIds.has(item.projectId));
+  const reviewTaskCount = selectedTasks.filter((item) => item.bucket === "review").length;
   const selectedNotices = healthFilter === "all"
     ? collabItems
     : collabItems.filter((item) => item.target.projectId && projectIds.has(item.target.projectId));
@@ -220,21 +221,19 @@ function PortfolioSection({
           {visibleProjects.length > 0 ? (
             <ProductionLandingOverview projects={visibleProjects} inboxItems={selectedTasks} />
           ) : null}
-          <div className="production-series-list">
-            {visibleProjects.map((project) => <SeriesWorkRow project={project} key={project.projectId} />)}
-            {visibleProjects.length === 0 ? (
-              <p className="rounded-xl border border-dashed border-line p-4 text-xs text-fg-2 md:col-span-2 xl:col-span-3">
-                {bt("이 조건에 맞는 작품이 없어요.", "No series match this filter.")}
-              </p>
-            ) : null}
-          </div>
-          <div className="border-t border-line pt-4">
+          {/* 결정 5: 나에게 온 검토·승인 요청을 작품 목록보다 위에 둔다. 헤더 진입점이 이 앵커로 온다. */}
+          <div id="review-inbox" className="scroll-mt-24 border-t border-line pt-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h3 className="text-sm font-semibold text-fg">{bt("내가 맡은 일", "My tasks")}</h3>
                 <p className="mt-1 text-xs text-fg-2">{bt("마감일은 한국 시간 기준이에요.", "Due dates use Korea Standard Time (KST).")}</p>
               </div>
-              <ProductionPill tone="accent" className="tabular-nums">{bt(`전체 ${selectedTasks.length}건`, `${selectedTasks.length} items`)}</ProductionPill>
+              <span className="flex flex-wrap items-center gap-2">
+                {reviewTaskCount > 0 ? (
+                  <ProductionPill tone="warning" className="tabular-nums">{bt(`승인 요청 ${reviewTaskCount}건`, `${reviewTaskCount} approvals for me`)}</ProductionPill>
+                ) : null}
+                <ProductionPill tone="accent" className="tabular-nums">{bt(`전체 ${selectedTasks.length}건`, `${selectedTasks.length} items`)}</ProductionPill>
+              </span>
             </div>
             <div className="mt-3 grid gap-2 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4">
               {selectedTasks.slice(0, expandedTasks ? selectedTasks.length : 8).map((item) => {
@@ -282,6 +281,14 @@ function PortfolioSection({
               onMarkAllRead={() => onMarkAllCollabRead(selectedNotices)}
             />
             <p className="mt-3 text-xs leading-5 text-fg-3">{bt("읽음 표시는 이 기기에 저장돼요.", "Read marks are stored on this device.")}</p>
+          </div>
+          <div className="production-series-list">
+            {visibleProjects.map((project) => <SeriesWorkRow project={project} key={project.projectId} />)}
+            {visibleProjects.length === 0 ? (
+              <p className="rounded-xl border border-dashed border-line p-4 text-xs text-fg-2 md:col-span-2 xl:col-span-3">
+                {bt("이 조건에 맞는 작품이 없어요.", "No series match this filter.")}
+              </p>
+            ) : null}
           </div>
         </div>
       )}

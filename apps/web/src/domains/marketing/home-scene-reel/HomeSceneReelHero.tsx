@@ -251,8 +251,9 @@ export function HomeSceneReelHero() {
               </span>
               <ArrowRight size={20} strokeWidth={2.4} aria-hidden="true" />
             </Link>
-            <Link className="home-reel__browse min-h-11" href="/discover">
-              {bi("작품 둘러보기", "Browse webtoons")}
+            {/* 독자 탐색은 출고 후 발견 보조로 내리고(결정 1-A), 첫 화면 보조 행동은 팀 협업·승인으로 잇는다. */}
+            <Link className="home-reel__browse min-h-11" href="/production">
+              {bi("팀 협업·승인 보기", "Team review & approval")}
             </Link>
           </div>
           {quickDraw.state === "blocked" && (

@@ -27,6 +27,16 @@ export interface HomeStartPath {
 
 export const HOME_START_PATHS: readonly HomeStartPath[] = [
   {
+    id: "together",
+    href: "/production",
+    art: "together",
+    pigment: "collab",
+    destination: { ko: "검토·승인 인박스", en: "Review inbox" },
+    badge: { ko: "회차 협업", en: "Team flow" },
+    title: { ko: "팀 협업·승인", en: "Team review & approval" },
+    line: { ko: "팀 마감과 수정 요청을 챙기고 완성작을 독자 발견으로 이어 줘요.", en: "Track deadlines and team notes, then connect finished episodes to reader discovery." },
+  },
+  {
     id: "draw",
     href: "/create",
     art: "start",
@@ -45,16 +55,6 @@ export const HOME_START_PATHS: readonly HomeStartPath[] = [
     badge: { ko: "장면 구성", en: "Scene draft" },
     title: { ko: "이야기부터 만들기", en: "Start with a story" },
     line: { ko: "아이디어를 장면과 대사로 엮고 3D 캐릭터 구도를 잡아요.", en: "Shape ideas into scenes, dialogue, and 3D character framing." },
-  },
-  {
-    id: "together",
-    href: "/production",
-    art: "together",
-    pigment: "collab",
-    destination: { ko: "마감·검수", en: "Deadlines & review" },
-    badge: { ko: "회차 협업", en: "Team flow" },
-    title: { ko: "연재 관리", en: "Manage your series" },
-    line: { ko: "팀 마감과 수정 요청을 챙기고 완성작을 독자 발견으로 이어 줘요.", en: "Track deadlines and team notes, then connect finished episodes to reader discovery." },
   },
 ];
 
