@@ -25,6 +25,7 @@ import {
 } from "./three-d-competitor-benchmark-data";
 
 import { wrapSvgText } from "@/shared/lib/svg-text-wrap";
+import { ResponsiveTable } from "@/shared/components/ResponsiveTable";
 import { cn } from "@/shared/lib/utils";
 
 export interface ThreeDCompetitorChartSectionProps {
@@ -522,9 +523,12 @@ export function ThreeDCompetitorChartSection(
           <ChevronDown size={16} className="tdb-disclosure-chevron tdb-subtle shrink-0" aria-hidden="true" />
         </summary>
         <div className="tdb-scroll-wrap">
-          {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- 좁은 화면에서 가로로 넘치는 비교표를 키보드만으로 스크롤할 수 있어야 한다(WCAG 2.1.1). */}
-          <div tabIndex={0} role="region" aria-label={copy.matrixRegionAria} className="tdb-card tdb-scroll-panel overflow-x-auto rounded-2xl">
-            <table data-testid="three-d-head-to-head-table" className="tdb-table w-full min-w-[42rem] border-collapse text-left text-xs">
+          <ResponsiveTable
+            label={copy.matrixRegionAria}
+            wrapperClassName="tdb-card tdb-scroll-panel rounded-2xl"
+            tableTestId="three-d-head-to-head-table"
+            tableClassName="tdb-table text-xs"
+          >
             <thead>
               <tr className="tdb-linen">
                 <th scope="col" className="w-48 px-4 py-3.5 font-bold tdb-ink">
@@ -611,8 +615,7 @@ export function ThreeDCompetitorChartSection(
                 ))}
               </tr>
             </tbody>
-          </table>
-          </div>
+          </ResponsiveTable>
         </div>
       </details>
     </section>

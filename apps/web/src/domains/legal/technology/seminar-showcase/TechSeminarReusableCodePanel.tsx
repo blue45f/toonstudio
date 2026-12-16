@@ -34,6 +34,7 @@ import {
   type TechSeminarReusableRecipe,
 } from "./tech-seminar-reusable-recipes";
 
+import { ResponsiveTable } from "@/shared/components/ResponsiveTable";
 import { cx } from "@/shared/lib/cx";
 
 export interface TechSeminarReusableCodePanelProps {
@@ -164,8 +165,11 @@ function RecipeCard({
         <h5 id={`recipe-api-${recipe.id}`} className="text-sm font-bold text-fg">
           API · 핵심 인터페이스 명세
         </h5>
-        <div className="overflow-x-auto rounded-2xl border border-line/80 bg-panel/60">
-          <table className="w-full min-w-[680px] border-collapse text-left text-xs">
+        <ResponsiveTable
+          label="API 핵심 인터페이스 명세표"
+          wrapperClassName="rounded-2xl border border-line/80 bg-panel/60"
+          tableClassName="text-xs"
+        >
             <thead>
               <tr className="border-b border-line bg-raised/70 text-fg-2">
                 <th scope="col" className="px-3.5 py-2.5 font-bold">엔드포인트 / 심볼</th>
@@ -186,8 +190,7 @@ function RecipeCard({
                 </tr>
               ))}
             </tbody>
-          </table>
-        </div>
+        </ResponsiveTable>
       </section>
 
       {/* ④ 실제 ToonStudio 핵심 소스 코드 발췌 + 원본 파일 칩 */}
