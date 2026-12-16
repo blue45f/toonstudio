@@ -1,4 +1,5 @@
 import { serializeStoryboardControlRoomCsv, type StoryboardControlFilter, type StoryboardControlRoomRow } from "../planning/storyboard-control-room";
+import { PAGE_REVIEW_STATUS_LABELS } from "../studio-page-review";
 import type { ThumbPageLike } from "../studio-page-thumbs";
 
 export type StoryboardGridPage = ThumbPageLike & {
@@ -20,10 +21,7 @@ export const CELL_SIZE_PRESETS = {
 
 export const FILTER_LABELS: Record<StoryboardControlFilter, string> = {
   all: "전체 페이지",
-  draft: "작업 중",
-  "needs-review": "검토 요청",
-  "changes-requested": "수정 요청",
-  approved: "승인",
+  ...PAGE_REVIEW_STATUS_LABELS,
   attention: "확인 필요",
   "continuity-risk": "연속 동일 구도",
   locked: "잠금 페이지",

@@ -16,6 +16,7 @@ import { useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 
 import { StudioProjectHealthSummary } from "./StudioProjectHealthSummary";
+import { PAGE_REVIEW_STATUS_LABELS } from "./studio-page-review";
 
 import type {
   StudioProductionInsights,
@@ -43,25 +44,25 @@ const REVIEW_STATUS_ROWS: ReadonlyArray<{
 }> = [
   {
     status: "draft",
-    label: "초안",
+    label: PAGE_REVIEW_STATUS_LABELS.draft,
     dotClassName: "bg-fg-3",
     barClassName: "bg-fg-3",
   },
   {
     status: "needs-review",
-    label: "검토 대기",
+    label: PAGE_REVIEW_STATUS_LABELS["needs-review"],
     dotClassName: "bg-cool",
     barClassName: "bg-cool",
   },
   {
     status: "changes-requested",
-    label: "수정 요청",
+    label: PAGE_REVIEW_STATUS_LABELS["changes-requested"],
     dotClassName: "bg-warn",
     barClassName: "bg-warn",
   },
   {
     status: "approved",
-    label: "승인",
+    label: PAGE_REVIEW_STATUS_LABELS.approved,
     dotClassName: "bg-good",
     barClassName: "bg-good",
   },

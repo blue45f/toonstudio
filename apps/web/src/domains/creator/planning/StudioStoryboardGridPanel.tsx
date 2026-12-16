@@ -686,7 +686,7 @@ export function StudioStoryboardGridPanel({
 
         <p className="shrink-0 border-t border-line px-4 py-2 text-xs text-fg-3" role="status">
           {viewMode === "priority"
-            ? "준비도 큐는 빈 페이지와 수정 요청을 ‘차단’으로, 검토 대기와 메타 누락, 같은 구도가 이어지는 페이지를 ‘확인 필요’로 나눠요."
+            ? "준비도 큐는 빈 페이지와 수정 요청을 ‘차단’으로, 검토 요청과 메타 누락, 같은 구도가 이어지는 페이지를 ‘확인 필요’로 나눠요."
             : viewMode === "review"
               ? "검토 큐는 원본 페이지 순서를 그대로 둔 채 상태별로 묶어요. 카드를 클릭하면 해당 페이지로 이동해요."
               : reorderEnabled
