@@ -19,10 +19,11 @@ test("macOS 동기화·재접속 시험과 lint는 같은 플랫폼·제한으�
   assert.match(commands(job), /node --experimental-strip-types --test scripts\/verify-studio-p2p-channel-lifecycle\.mjs/u);
 });
 
-test("전체 타입 검사는 Core와 같은 입력·표준 명령·3MiB 묶음·110분 제한을 사용한다", () => {
+test("전체 타입 검사는 Core와 같은 입력·표준 명령·3MiB 묶음을 유지하고 Core 30분 병합·단독 러너 110분 제한을 구분한다", () => {
   const job = workflow.jobs["application-typecheck"];
   assert.equal(job["runs-on"], core.jobs.typecheck["runs-on"]);
-  assert.equal(job["timeout-minutes"], core.jobs.typecheck["timeout-minutes"]);
+  // Core typecheck은 12개 웹 샤드를 30분 안에 병합하고, 단독 러너 application-typecheck은 110분 제한을 유지한다.
+  assert.equal(core.jobs.typecheck["timeout-minutes"], 30);
   assert.equal(job["timeout-minutes"], 110);
   const checkout = (value) => value.steps.find((step) => step.uses?.startsWith("actions/checkout@")).with;
   assert.deepEqual(checkout(job), checkout(core.jobs.typecheck));

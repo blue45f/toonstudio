@@ -5,6 +5,10 @@ import { join } from "node:path";
 
 export const RELEASE_SCHEMA = "toonstudio.web-release-transition.v1";
 export const TRANSITION_ROUTES = ["/", "/studio/companion/workspace", "/studio/companion/review", "/studio/lift3d", "/studio/projects", "/studio/qa-not-found"];
+export const DEFAULT_CONCURRENCY = 24;
+export const DEFAULT_BUILD_META_RETRY_DELAYS_MS = Object.freeze([2000, 2000, 3000, 4000]);
+const MAX_CONCURRENCY = 64;
+const defaultSleep = (delayMs) => new Promise((resolve) => setTimeout(resolve, delayMs));
 const SHA = /^[a-f0-9]{40}$/u;
 const DIGEST = /^[a-f0-9]{64}$/u;
 const BUILD_ID = /^[a-f0-9]{8,64}$/u;
@@ -137,6 +141,21 @@ function typeMatches(contentType, expected) {
   return mime === ({ html: "text/html", css: "text/css", json: "application/json" })[expected];
 }
 
+function normalizeConcurrency(concurrency = DEFAULT_CONCURRENCY) {
+  const numeric = Number(concurrency);
+  requireCondition(Number.isFinite(numeric), "동시 요청 수는 유한한 숫자여야 합니다.");
+  return Math.min(MAX_CONCURRENCY, Math.max(1, Math.trunc(numeric)));
+}
+
+function normalizeRetryDelaysMs(delays = DEFAULT_BUILD_META_RETRY_DELAYS_MS) {
+  requireCondition(Array.isArray(delays) && delays.length <= 20, "전파 재시도 지연 배열이 올바르지 않습니다.");
+  return delays.map((delay) => {
+    const numeric = Number(delay);
+    requireCondition(Number.isFinite(numeric) && numeric >= 0 && numeric <= 60_000, "전파 재시도 지연 시간이 올바르지 않습니다.");
+    return Math.trunc(numeric);
+  });
+}
+
 function createReader({ baseUrl, fetchImpl = fetch, timeoutMs = 20_000 }) {
   const base = normalizeReleaseBaseUrl(baseUrl);
   requireCondition(Number.isSafeInteger(timeoutMs) && timeoutMs >= 1 && timeoutMs <= 60_000, "요청 제한 시간은 1~60000ms여야 합니다.");
@@ -144,7 +163,11 @@ function createReader({ baseUrl, fetchImpl = fetch, timeoutMs = 20_000 }) {
   const observations = [];
   const nonce = randomUUID();
   const deadline = Date.now() + 10 * 60 * 1000;
-  async function read(path, mode = "revalidated", missing = false) {
+  function discardObservation(observation) {
+    const idx = observations.indexOf(observation);
+    if (idx >= 0) observations.splice(idx, 1);
+  }
+  async function readWithObservation(path, mode = "revalidated", missing = false) {
     requireCondition(Date.now() < deadline, "전체 HTTP 검사 제한 시간 10분을 초과했습니다.");
     requireCondition(SIDECARS.includes(path) || TRANSITION_ROUTES.includes(path) || codePath(path.slice(1)) === path, "허용되지 않은 검사 경로입니다.");
     const url = new URL(path, base);
@@ -186,7 +209,7 @@ function createReader({ baseUrl, fetchImpl = fetch, timeoutMs = 20_000 }) {
                   await stream.cancel();
                   throw new Error("응답 크기 한도 초과");
                 }
-                chunks.push(Buffer.from(next.value));
+                chunks.push(next.value);
               }
             } finally { stream.releaseLock(); }
           }
@@ -209,19 +232,23 @@ function createReader({ baseUrl, fetchImpl = fetch, timeoutMs = 20_000 }) {
         }
       }
       observation.ok = true;
-      return bytes;
+      return { bytes, observation };
     } catch (error) {
       observation.reason = controller.signal.aborted ? "응답 제한 시간 초과" : (error instanceof Error && /^(?:HTTP|응답|자산|누락|JS\/CSS|HTML·)/u.test(error.message) ? error.message : "네트워크 요청 실패");
       throw new Error(`${path}: ${observation.reason}`, { cause: error });
     } finally { clearTimeout(timer); }
   }
-  return { base, observations, read };
+  async function read(path, mode = "revalidated", missing = false) {
+    return (await readWithObservation(path, mode, missing)).bytes;
+  }
+  return { base, observations, read, readWithObservation, discardObservation };
 }
 
-async function pool(values, callback) {
+async function pool(values, callback, concurrency = DEFAULT_CONCURRENCY) {
+  const limit = normalizeConcurrency(concurrency);
   let cursor = 0;
   const results = new Array(values.length);
-  await Promise.all(Array.from({ length: Math.min(6, values.length) }, async () => {
+  await Promise.all(Array.from({ length: Math.min(limit, values.length) }, async () => {
     for (;;) {
       const index = cursor++;
       if (index >= values.length) return;
@@ -232,10 +259,52 @@ async function pool(values, callback) {
   return results;
 }
 
-async function readLiveLayout(reader, expectedSha) {
-  const metaBytes = await reader.read("/.vite/build-meta.json");
+function tryParseBuildMetaSha(bytes) {
+  try {
+    const parsed = JSON.parse(bytes.toString("utf8"));
+    return typeof parsed?.gitSha === "string" ? parsed.gitSha : null;
+  } catch {
+    return null;
+  }
+}
+
+function isPreviousBuildMetaPayload(bytes, previousMeta, previousReleaseSha) {
+  if (previousMeta && bytes.length === previousMeta.bytes && hash(bytes) === previousMeta.sha256) {
+    return true;
+  }
+  return tryParseBuildMetaSha(bytes) === previousReleaseSha;
+}
+
+async function readInitialBuildMeta(reader, { retryPreviousSha = null, retryDelaysMs = [], sleepImpl = defaultSleep } = {}) {
+  let attempt = await reader.readWithObservation("/.vite/build-meta.json");
+  let retries = 0;
+  if (retryPreviousSha) {
+    while (tryParseBuildMetaSha(attempt.bytes) === retryPreviousSha && retries < retryDelaysMs.length) {
+      reader.discardObservation(attempt.observation);
+      await sleepImpl(retryDelaysMs[retries]);
+      retries += 1;
+      attempt = await reader.readWithObservation("/.vite/build-meta.json");
+    }
+    if (tryParseBuildMetaSha(attempt.bytes) === retryPreviousSha) {
+      attempt.observation.ok = false;
+      attempt.observation.reason = "이전 배포 메타데이터가 엣지 캐시에 남아 전파 재시도 한도를 초과했습니다.";
+      if (retries > 0) attempt.observation.propagationRetries = retries;
+      throw new Error(`/.vite/build-meta.json: ${attempt.observation.reason}`);
+    }
+  }
+  if (retries > 0) attempt.observation.propagationRetries = retries;
+  return attempt.bytes;
+}
+
+async function readLiveLayout(reader, expectedSha, {
+  concurrency = DEFAULT_CONCURRENCY,
+  retryPreviousSha = null,
+  retryDelaysMs = [],
+  sleepImpl = defaultSleep,
+} = {}) {
+  const metaBytes = await readInitialBuildMeta(reader, { retryPreviousSha, retryDelaysMs, sleepImpl });
   const data = new Map([["/.vite/build-meta.json", metaBytes]]);
-  const result = await pool(SIDECARS.filter((path) => !data.has(path)), async (path) => data.set(path, await reader.read(path)));
+  const result = await pool(SIDECARS.filter((path) => !data.has(path)), async (path) => data.set(path, await reader.read(path)), concurrency);
   for (const item of result) if (item.error) throw item.error;
   const layout = releaseLayout(parseJson(metaBytes, "빌드 메타데이터"), parseJson(data.get("/.vite/manifest.json"), "Vite 매니페스트"),
     data.get("/sw.js").toString("utf8"), data.get("/studio").toString("utf8"), expectedSha);
@@ -256,9 +325,10 @@ function writeArchivedAsset(archiveDirectory, assetPath, bytes) {
 }
 
 export async function captureLiveRelease(options) {
+  const effectiveConcurrency = normalizeConcurrency(options.concurrency);
   const reader = createReader(options);
   try {
-    const { layout, data } = await readLiveLayout(reader, options.expectedSha);
+    const { layout, data } = await readLiveLayout(reader, options.expectedSha, { concurrency: effectiveConcurrency });
     requireCondition(layout.releaseSha !== options.targetSha, "대상 SHA가 이미 운영 중입니다. 배포 전후 전환 증거로 사용할 수 없습니다.");
     if (options.archiveDirectory !== undefined) {
       const archiveInfo = lstatSync(options.archiveDirectory);
@@ -268,7 +338,7 @@ export async function captureLiveRelease(options) {
       const bytes = await reader.read(path);
       if (options.archiveDirectory !== undefined) writeArchivedAsset(options.archiveDirectory, path, bytes);
       return fingerprint(path, bytes);
-    });
+    }, effectiveConcurrency);
     for (const item of result) if (item.error) throw item.error;
     const end = await reader.read("/.vite/build-meta.json");
     requireCondition(hash(end) === hash(data.get("/.vite/build-meta.json")), "증거 수집 중 운영 배포가 변경됐습니다. 다시 수집하세요.");
@@ -363,17 +433,63 @@ function report(reader, fields = {}) {
     baseUrl: reader.base, checkedAt: new Date().toISOString(), ok: false, checks: [], ...fields };
 }
 
-async function missingChecks(reader, releaseSha) {
+async function missingChecks(reader, releaseSha, concurrency = DEFAULT_CONCURRENCY) {
   return pool(["js", "css"], async (extension) => {
     const path = `/assets/__toonstudio_missing-${releaseSha}.${extension}`;
     for (const mode of ["canonical", "revalidated"]) await reader.read(path, mode, true);
-  });
+  }, concurrency);
 }
 
-export async function verifyWebReleaseTransition({ previous, target, preview = false, ...options }) {
+async function readAndCompareExpectedAsset(reader, file, mode, {
+  preview,
+  previousMeta,
+  previousReleaseSha,
+  retryDelaysMs,
+  sleepImpl,
+}) {
+  const canRetryCanonicalBuildMeta = !preview && file.path === "/.vite/build-meta.json" && mode === "canonical";
+  let retries = 0;
+  for (;;) {
+    const { bytes, observation } = await reader.readWithObservation(file.path, mode);
+    const comparable = !preview && expectedType(file.path) === "html" && (bytes.length !== file.bytes || hash(bytes) !== file.sha256)
+      ? stripInjectedCloudflareBeacon(bytes)
+      : bytes;
+    if (comparable.length === file.bytes && hash(comparable) === file.sha256) {
+      if (retries > 0) observation.propagationRetries = retries;
+      return;
+    }
+    const shouldRetry = canRetryCanonicalBuildMeta
+      && observation.edgeCache === "HIT"
+      && isPreviousBuildMetaPayload(comparable, previousMeta, previousReleaseSha)
+      && retries < retryDelaysMs.length;
+    if (shouldRetry) {
+      reader.discardObservation(observation);
+      await sleepImpl(retryDelaysMs[retries]);
+      retries += 1;
+      continue;
+    }
+    observation.ok = false;
+    observation.reason = "배포 전/빌드 산출물과 실제 응답 바이트가 다릅니다.";
+    if (retries > 0) observation.propagationRetries = retries;
+    throw new Error(`${file.path}: ${observation.reason}`);
+  }
+}
+
+export async function verifyWebReleaseTransition({
+  previous,
+  target,
+  preview = false,
+  concurrency = DEFAULT_CONCURRENCY,
+  buildMetaRetryDelaysMs = DEFAULT_BUILD_META_RETRY_DELAYS_MS,
+  sleepImpl = defaultSleep,
+  ...options
+}) {
   validateEvidence(previous, true);
   validateEvidence(target);
   requireCondition(previous.releaseSha !== target.releaseSha, "이전 SHA와 대상 SHA가 같습니다. 실제 배포 전환을 증명하지 못합니다.");
+  const effectiveConcurrency = normalizeConcurrency(concurrency);
+  const retryDelaysMs = normalizeRetryDelaysMs(buildMetaRetryDelaysMs);
+  requireCondition(typeof sleepImpl === "function", "sleepImpl은 함수여야 합니다.");
   const reader = createReader(options);
   if (preview) {
     requireCondition(["127.0.0.1", "localhost", "[::1]"].includes(new URL(reader.base).hostname),
@@ -394,28 +510,28 @@ export async function verifyWebReleaseTransition({ previous, target, preview = f
   }
   const shell = expected.get("/studio");
   for (const path of TRANSITION_ROUTES) expected.set(path, { ...shell, path });
+  const previousMeta = previous.files.find((file) => file.path === "/.vite/build-meta.json") ?? null;
   try {
-    const { layout } = await readLiveLayout(reader, target.releaseSha);
+    const { layout } = await readLiveLayout(reader, target.releaseSha, {
+      concurrency: effectiveConcurrency,
+      retryPreviousSha: preview ? null : previous.releaseSha,
+      retryDelaysMs,
+      sleepImpl,
+    });
     requireCondition(layout.buildId === target.buildId, "운영 Service Worker buildId가 대상 빌드와 다릅니다.");
-    const missing = await missingChecks(reader, target.releaseSha);
+    const missing = await missingChecks(reader, target.releaseSha, effectiveConcurrency);
     for (const item of missing) if (item.error) throw item.error;
     const comparisons = await pool([...expected.values()], async (file) => {
       for (const mode of ["canonical", "revalidated"]) {
-        const bytes = await reader.read(file.path, mode);
-        const comparable = !preview && expectedType(file.path) === "html" && (bytes.length !== file.bytes || hash(bytes) !== file.sha256)
-          ? stripInjectedCloudflareBeacon(bytes)
-          : bytes;
-        const check = reader.observations.at(-1);
-        // 병렬 요청 중에도 반드시 이 경로·모드의 관측을 갱신한다.
-        const own = check?.path === file.path && check.mode === mode ? check
-          : reader.observations.findLast((item) => item.path === file.path && item.mode === mode);
-        if (comparable.length !== file.bytes || hash(comparable) !== file.sha256) {
-          own.ok = false;
-          own.reason = "배포 전/빌드 산출물과 실제 응답 바이트가 다릅니다.";
-          throw new Error(`${file.path}: ${own.reason}`);
-        }
+        await readAndCompareExpectedAsset(reader, file, mode, {
+          preview,
+          previousMeta,
+          previousReleaseSha: previous.releaseSha,
+          retryDelaysMs,
+          sleepImpl,
+        });
       }
-    });
+    }, effectiveConcurrency);
     for (const item of comparisons) if (item.error) throw item.error;
     const finalMeta = await reader.read("/.vite/build-meta.json");
     requireCondition(hash(finalMeta) === expected.get("/.vite/build-meta.json").sha256, "검사 도중 배포가 다시 변경됐습니다.");
@@ -426,12 +542,13 @@ export async function verifyWebReleaseTransition({ previous, target, preview = f
 }
 
 export async function auditLiveRelease(options) {
+  const effectiveConcurrency = normalizeConcurrency(options.concurrency);
   const reader = createReader(options);
   const result = report(reader, { scope: "public-http-current-release", assetBytesVerified: false });
   try {
-    const { layout } = await readLiveLayout(reader, options.expectedSha);
+    const { layout } = await readLiveLayout(reader, options.expectedSha, { concurrency: effectiveConcurrency });
     Object.assign(result, { releaseSha: layout.releaseSha, buildId: layout.buildId, coverage: layout.coverage });
-    const missing = await missingChecks(reader, layout.releaseSha);
+    const missing = await missingChecks(reader, layout.releaseSha, effectiveConcurrency);
     for (const item of missing) if (item.error) throw item.error;
     result.ok = true;
   } catch (error) { result.error = error.message; }

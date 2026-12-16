@@ -5,8 +5,8 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import {
-  auditLiveRelease, buildLocalRelease, captureLiveRelease, normalizeReleaseBaseUrl,
-  RELEASE_SCHEMA, stageRetainedWebAssets, verifyWebReleaseTransition,
+  auditLiveRelease, buildLocalRelease, captureLiveRelease, DEFAULT_CONCURRENCY,
+  normalizeReleaseBaseUrl, RELEASE_SCHEMA, stageRetainedWebAssets, verifyWebReleaseTransition,
 } from "./lib/web-release-transition.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -33,10 +33,11 @@ export async function runWebReleaseCheck(argv) {
     dist: { type: "string", default: "dist" }, sha: { type: "string" },
     snapshot: { type: "string" }, report: { type: "string" }, "previous-dist": { type: "string" },
     "previous-sha": { type: "string" }, "base-url": { type: "string", default: "https://www.toonstudio.cloud" },
-    "timeout-ms": { type: "string", default: "20000" }, help: { type: "boolean" },
+    "timeout-ms": { type: "string", default: "20000" }, concurrency: { type: "string" },
+    help: { type: "boolean" },
   } });
   if (values.help) {
-    console.log("사용법: node scripts/verify-web-release-transition.mjs capture|stage|preview|verify --dist dist --sha <40자리 SHA> --snapshot artifacts/cloud-deploy/web-before.json --report artifacts/cloud-deploy/web-transition.json\nstage는 --previous-dist에 이전 빌드 보관본 경로가 필요합니다.\n배포 전 preview는 --base-url에 loopback 주소가 필요합니다.\n운영 읽기 점검: node scripts/verify-web-release-transition.mjs audit --report artifacts/cloud-deploy/web-audit.json\n상대 경로는 저장소 루트 기준이다. 실제 배포·원고 쓰기·브라우저 동작은 실행하지 않는다.");
+    console.log(`사용법: node scripts/verify-web-release-transition.mjs capture|stage|preview|verify --dist dist --sha <40자리 SHA> --snapshot artifacts/cloud-deploy/web-before.json --report artifacts/cloud-deploy/web-transition.json [--concurrency ${DEFAULT_CONCURRENCY}]\nstage는 --previous-dist에 이전 빌드 보관본 경로가 필요합니다.\n배포 전 preview는 --base-url에 loopback 주소가 필요합니다.\n운영 읽기 점검: node scripts/verify-web-release-transition.mjs audit --report artifacts/cloud-deploy/web-audit.json\n상대 경로는 저장소 루트 기준이다. 실제 배포·원고 쓰기·브라우저 동작은 실행하지 않는다.`);
     return 0;
   }
   const operation = positionals[0];
@@ -51,6 +52,14 @@ export async function runWebReleaseCheck(argv) {
   try {
     const baseUrl = normalizeReleaseBaseUrl(values["base-url"]);
     const options = { baseUrl, timeoutMs: Number(values["timeout-ms"]) };
+    if (values.concurrency !== undefined) {
+      const rawConcurrency = values.concurrency.trim();
+      const parsedConcurrency = Number(rawConcurrency);
+      if (!rawConcurrency || !Number.isFinite(parsedConcurrency)) {
+        throw new Error("동시 요청 수(--concurrency)는 1~64 사이의 숫자여야 합니다.");
+      }
+      options.concurrency = parsedConcurrency;
+    }
     if (operation === "audit") {
       result = { ...result, ...await auditLiveRelease(options) };
     } else {

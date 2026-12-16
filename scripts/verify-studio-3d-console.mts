@@ -1033,7 +1033,7 @@ async function run(page: Page, studioUrl: string): Promise<void> {
     if (pngEncoder === "bg3d") pngEncoderWorkers.push(url);
     if (pngEncoder === "vrm") vrmPngEncoderWorkers.push(url);
     if (url.includes("studio-bg3d-glb-validation.worker")) glbValidationWorkers.push(url);
-    if (url.includes("studio-local-database.worker")) localDatabaseWorkers.push(url);
+    if (url.includes("local-database.worker")) localDatabaseWorkers.push(url);
     if (url.startsWith("blob:")) ktx2TranscoderWorkers.push(url);
   });
   page.on("request", (request) => {

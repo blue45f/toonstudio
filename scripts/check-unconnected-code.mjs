@@ -65,7 +65,7 @@ const SOURCE_EXTENSIONS = [".ts", ".tsx", ".js", ".jsx", ".mjs"];
 const SOURCE_EXTENSION_SET = new Set(SOURCE_EXTENSIONS);
 const READ_CONCURRENCY = 8;
 const TEST_FILE_PATTERN =
-  /(?:\.test|\.spec|\.test\.helper|[.-]test-fixtures?|\.test-support|\.test-utils)\.[cm]?[tj]sx?$|(?:__tests__|__fixtures__)\//;
+  /(?:\.test|\.spec|\.test\.helper|[.-]test-(?:doubles|fixtures?|helpers?|hosts?|kits?|support|utils)|\.fixture|-browser-fixture)\.[cm]?[tj]sx?$|(?:__tests__|__fixtures__|test-fixtures)\/|(?:^|\/)read-studio-[^/]+-source\.[cm]?[tj]sx?$/u;
 
 function parseArgs(argv) {
   const args = {
@@ -249,8 +249,8 @@ function exportedComponents(sourceText) {
   let match;
   while ((match = EXPORT_LIST_RE.exec(sourceText)) !== null) {
     for (const part of match[1].split(",")) {
-      const name = part.trim().replace(/^type\s+/u, "");
-      if (!name) continue;
+      const name = part.trim();
+      if (!name || /^type\s+/u.test(name)) continue;
       const exported = name.match(/\bas\s+([A-Z][\w$]*)$/u);
       const plain = name.match(/^([A-Z][\w$]*)$/u);
       if (exported && isPascalCaseComponentName(exported[1])) names.add(exported[1]);
@@ -258,6 +258,13 @@ function exportedComponents(sourceText) {
     }
   }
   return [...names];
+}
+
+function isSelfRenderedComponent(sourceText, component) {
+  return (
+    new RegExp(`<\\s*${component}(?=[\\s/>.])`, "u").test(sourceText) ||
+    new RegExp(`\\bcreateElement\\(\\s*${component}\\b`, "u").test(sourceText)
+  );
 }
 
 function parseImportClauseBindings(clause, bindings) {
@@ -445,8 +452,8 @@ function reexportsFor(file, sourceText, srcRoot, sourceFiles, aliasCache) {
       const target = resolveModule(file, parsed[2], srcRoot, sourceFiles, aliasCache);
       if (target) {
         for (const part of parsed[1].split(",")) {
-          const name = part.trim().replace(/^type\s+/u, "");
-          if (!name) continue;
+          const name = part.trim();
+          if (!name || /^type\s+/u.test(name)) continue;
           const alias = name.match(/^([A-Za-z_$][\w$]*)\s+as\s+([A-Za-z_$][\w$]*)$/u);
           if (alias) add(target, alias[2], alias[1]);
           else if (/^[A-Za-z_$][\w$]*$/u.test(name)) add(target, name, name);
@@ -493,10 +500,12 @@ export async function analyze({ root, src }) {
   }
 
   const usedNamesByDependent = new Map();
+  const dynamicUsageByTarget = new Map();
   const reexportsByFile = new Map();
   const dependentsByTarget = new Map();
   const defaultExportName = new Map();
   const tsxExportedComponents = new Map();
+  const selfRenderedComponents = new Map();
   const aliasCache = new Map();
 
   const addDependent = (targetIdx, dependentIdx) => {
@@ -521,14 +530,21 @@ export async function analyze({ root, src }) {
     }
     if (isTest) return;
 
+    const { bindingsByTarget, stripSpans } = scanImportFromStatements(sourceText, file, srcRoot, sourceFiles, aliasCache);
+    const usageText = bindingsByTarget.size > 0 || dynamicTargets.size > 0
+      ? withoutImportStatements(sourceText, stripSpans)
+      : "";
+
     for (const target of dynamicTargets) {
       const targetIdx = fileIndexByPath.get(target);
-      if (targetIdx !== undefined && targetIdx !== fileIdx) hasDynamicImporter[targetIdx] = 1;
+      if (targetIdx === undefined || targetIdx === fileIdx) continue;
+      hasDynamicImporter[targetIdx] = 1;
+      const callers = dynamicUsageByTarget.get(targetIdx) ?? [];
+      if (callers.length === 0) dynamicUsageByTarget.set(targetIdx, callers);
+      callers.push(usageText);
     }
 
-    const { bindingsByTarget, stripSpans } = scanImportFromStatements(sourceText, file, srcRoot, sourceFiles, aliasCache);
     if (bindingsByTarget.size > 0) {
-      const usageText = withoutImportStatements(sourceText, stripSpans);
       const usedByTargetIdx = new Map();
       for (const [target, bindings] of bindingsByTarget) {
         const targetIdx = fileIndexByPath.get(target);
@@ -567,7 +583,11 @@ export async function analyze({ root, src }) {
       if (defMatch) defaultExportName.set(fileIdx, defMatch);
       if (file.endsWith(".tsx") && isConventionFlags[fileIdx] === 0) {
         const components = exportedComponents(sourceText);
-        if (components.length > 0) tsxExportedComponents.set(fileIdx, components);
+        if (components.length > 0) {
+          tsxExportedComponents.set(fileIdx, components);
+          const selfUsed = new Set(components.filter((name) => isSelfRenderedComponent(sourceText, name)));
+          if (selfUsed.size > 0) selfRenderedComponents.set(fileIdx, selfUsed);
+        }
       }
     }
   }
@@ -584,42 +604,50 @@ export async function analyze({ root, src }) {
     }),
   );
 
-  function componentIsUsed(moduleIdx, component) {
+  function componentIsUsedExternally(moduleIdx, component) {
     const queue = [[moduleIdx, component]];
     const visited = new Set([`${moduleIdx}#${component}`]);
     for (let head = 0; head < queue.length; head += 1) {
       const [currentIdx, currentName] = queue[head];
+      if (currentIdx !== moduleIdx && hasDynamicImporter[currentIdx] === 1) {
+        const callers = dynamicUsageByTarget.get(currentIdx) ?? [];
+        const isDefault = defaultExportName.get(currentIdx) === currentName;
+        if (callers.some((text) => hasWordInText(text, currentName) || (isDefault && text.includes("import(")))) return true;
+      }
       const dependents = dependentsByTarget.get(currentIdx);
       if (!dependents) continue;
       for (const dependentIdx of dependents) {
         const reexports = reexportsByFile.get(dependentIdx)?.get(currentIdx);
         if (reexports) {
           for (const [exportedName, originalName] of reexports) {
-            const forwards =
-              originalName === currentName || (originalName === "*" && exportedName === "*")
-                ? exportedName === "*"
-                  ? currentName
-                  : exportedName
-                : null;
-            if (forwards !== null) {
-              const key = `${dependentIdx}#${forwards}`;
-              if (!visited.has(key)) {
-                visited.add(key);
-                queue.push([dependentIdx, forwards]);
-              }
-            }
+            const forwards = originalName === currentName ? exportedName : originalName === "*" && exportedName === "*" ? currentName : null;
+            if (forwards === null) continue;
+            const key = `${dependentIdx}#${forwards}`;
+            if (!visited.has(key)) { visited.add(key); queue.push([dependentIdx, forwards]); }
           }
         }
         const usedNames = usedNamesByDependent.get(dependentIdx)?.get(currentIdx);
-        if (
-          usedNames &&
-          (usedNames.has(currentName) || (usedNames.has("default") && defaultExportName.get(currentIdx) === currentName))
-        ) {
-          return true;
-        }
+        if (usedNames && (usedNames.has(currentName) || (usedNames.has("default") && defaultExportName.get(currentIdx) === currentName))) return true;
       }
     }
     return false;
+  }
+
+  function hasOtherExternalRuntimeConsumer(moduleIdx, excludedComponent) {
+    const components = tsxExportedComponents.get(moduleIdx) ?? [];
+    if (components.some((other) => other !== excludedComponent && componentIsUsedExternally(moduleIdx, other))) return true;
+    const componentSet = new Set(components);
+    for (const dependentIdx of dependentsByTarget.get(moduleIdx) ?? []) {
+      for (const name of usedNamesByDependent.get(dependentIdx)?.get(moduleIdx) ?? []) {
+        if (name !== excludedComponent && !componentSet.has(name)) return true;
+      }
+    }
+    return false;
+  }
+
+  function componentIsUsed(moduleIdx, component) {
+    return componentIsUsedExternally(moduleIdx, component) ||
+      Boolean(selfRenderedComponents.get(moduleIdx)?.has(component) && hasOtherExternalRuntimeConsumer(moduleIdx, component));
   }
 
   const findings = [];

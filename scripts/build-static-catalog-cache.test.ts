@@ -1,11 +1,13 @@
+import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { gzipSync } from "node:zlib";
 
 import { describe, expect, it } from "vitest";
 
-import { runStaticCatalogBuild } from "./build-static-catalog";
+import { computeCatalogInputsHash, runStaticCatalogBuild } from "./build-static-catalog";
 
 import type { Title } from "../apps/web/src/shared/lib/types";
 
@@ -147,5 +149,16 @@ describe("build-static-catalog 입력 해시 스킵 캐시", () => {
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
+  });
+
+  it("--print-cache-key CLI는 computeCatalogInputsHash와 일치하는 64자리 SHA-256을 출력한다", () => {
+    const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+    const tsxBin = path.join(rootDir, "node_modules", ".bin", "tsx");
+    const output = execFileSync(tsxBin, ["scripts/build-static-catalog.ts", "--print-cache-key"], {
+      cwd: rootDir,
+      encoding: "utf8",
+    }).trim();
+    expect(output).toMatch(/^[0-9a-f]{64}$/u);
+    expect(output).toBe(computeCatalogInputsHash());
   });
 });

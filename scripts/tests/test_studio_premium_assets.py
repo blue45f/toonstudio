@@ -7,7 +7,7 @@ import unittest
 import numpy as np
 from PIL import Image
 
-MODULE = runpy.run_path(str(Path(__file__).resolve().parents[1] / 'studio-premium-assets-20260913.py'))
+MODULE = runpy.run_path(str(Path(__file__).resolve().parents[1] / 'studio-premium-assets.py'))
 project = MODULE['project_panorama']
 select = MODULE['select_backgrounds']
 

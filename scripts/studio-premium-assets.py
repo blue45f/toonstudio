@@ -212,7 +212,7 @@ def localize_and_review(stage: Path, manifest: dict) -> None:
 
 def main() -> None:
     if len(sys.argv) != 2:
-        raise SystemExit('Usage: studio-premium-assets-20260913.py STAGING_DIRECTORY')
+        raise SystemExit('Usage: studio-premium-assets.py STAGING_DIRECTORY')
     stage = Path(sys.argv[1]).resolve()
     if not stage.is_relative_to(ROOT / 'artifacts'):
         raise ValueError('Use an acquisition directory under artifacts, never public assets')

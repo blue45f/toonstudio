@@ -21,7 +21,7 @@ on:
       - apps/web/vite*.ts
       - apps/web/config/**
       - packages/contracts/**
-      - packages/core/src/fx/**
+      - apps/web/src/shared/fx/**
       - packages/core/src/types.ts
       - config/react-compiler-runtime-interop.mjs
       - scripts/classroom-conversation-browser.mjs

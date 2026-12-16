@@ -154,6 +154,29 @@
       "pinReason": "동적 import 일관성 래칫 게이트 고정 기준선"
     },
     {
+      "path": "config/circular-imports-ratchet.json",
+      "group": "ratchets",
+      "purpose": "런타임 순환 참조(SCC) · 와일드카드 배럴(export *) 래칫 기준선",
+      "consumers": [
+        "scripts/check-circular-and-barrels.mjs",
+        "scripts/check-circular-and-barrels.test.mjs",
+        "scripts/agent-harness.mjs"
+      ],
+      "pathPinned": false,
+      "pinReason": "해결 후 --tighten으로 단방향 축소하는 그래프 가드 기준선"
+    },
+    {
+      "path": "config/rust-source-file-size-baseline.json",
+      "group": "ratchets",
+      "purpose": "crates/**/*.rs 800줄 파일 크기 상한 래칫 기준선",
+      "consumers": [
+        "scripts/check-source-file-size.mjs",
+        "scripts/check-source-file-size.test.mjs"
+      ],
+      "pathPinned": false,
+      "pinReason": "Rust 대형 파일 분해 후 --rust --tighten으로 단방향 축소"
+    },
+    {
       "path": "config/config-catalog.json",
       "group": "governance-policy",
       "purpose": "config/ 전체 설정 파일과 논리 그룹·소유 목적·소비 스크립트의 기계 판독 카탈로그",

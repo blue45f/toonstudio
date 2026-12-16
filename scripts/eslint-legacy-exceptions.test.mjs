@@ -18,7 +18,7 @@ const ROOT = path.resolve(fileURLToPath(new URL("./", import.meta.url)), "..");
  */
 const FROZEN_LENGTHS = {
   compilerOptOutFiles: 4,
-  closureBagFiles: 51,
+  closureBagFiles: 26,
 };
 
 const LEDGER_KEYS = Object.keys(FROZEN_LENGTHS);

@@ -6,7 +6,7 @@ on:
     paths:
       - '.github/workflows/studio-cc0-library.yml'
       - 'apps/web/src/domains/creator/StudioCc0AssetLibraryPanel.tsx'
-      - 'apps/web/src/domains/creator/studio-cc0-*.ts'
+      - 'apps/web/src/domains/creator/assets/cc0-*.ts'
       - 'apps/web/src/domains/creator/workspace/useStudioModalSheet.ts'
       - 'scripts/studio-cc0-lifecycle-checks.mjs'
       - 'scripts/verify-studio-cc0-curated-ui.mjs'
@@ -18,7 +18,7 @@ on:
     paths:
       - '.github/workflows/studio-cc0-library.yml'
       - 'apps/web/src/domains/creator/StudioCc0AssetLibraryPanel.tsx'
-      - 'apps/web/src/domains/creator/studio-cc0-*.ts'
+      - 'apps/web/src/domains/creator/assets/cc0-*.ts'
       - 'apps/web/src/domains/creator/workspace/useStudioModalSheet.ts'
       - 'scripts/studio-cc0-lifecycle-checks.mjs'
       - 'scripts/verify-studio-cc0-curated-ui.mjs'
@@ -66,7 +66,7 @@ jobs:
           pnpm exec eslint --max-warnings=0 apps/web/src/domains/creator/assets/cc0-curation.ts apps/web/src/domains/creator/assets/cc0-curation.test.ts apps/web/src/domains/creator/StudioCc0AssetLibraryPanel.tsx scripts/verify-studio-cc0-curated-ui.mjs scripts/studio-cc0-lifecycle-checks.mjs
       - name: Verify the catalog and existing asset contracts
         run: |
-          pnpm exec vitest run apps/web/src/domains/creator/assets/cc0-curation.test.ts apps/web/src/domains/creator/assets/cc0-asset-delivery.test.ts apps/web/src/domains/creator/studio-original-free-asset-packs.test.ts apps/web/src/domains/creator/StudioOriginalAssetMarketplacePanel.test.tsx apps/web/src/domains/creator/workspace/shared-asset-drag.test.ts apps/web/src/domains/creator/vrm/studio-vrm-outfit-static-asset-audit.test.ts
+          pnpm exec vitest run apps/web/src/domains/creator/assets/cc0-curation.test.ts apps/web/src/domains/creator/assets/cc0-asset-delivery.test.ts apps/web/src/domains/creator/vrm/studio-original-free-asset-packs.test.ts apps/web/src/domains/creator/StudioOriginalAssetMarketplacePanel.test.tsx apps/web/src/domains/creator/workspace/shared-asset-drag.test.ts apps/web/src/domains/creator/vrm/studio-vrm-outfit-static-asset-audit.test.ts
       - name: Install Chromium
         run: pnpm exec playwright install --with-deps chromium
       - name: Exercise actual assets and cancelled insertion recovery

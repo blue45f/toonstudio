@@ -7,10 +7,10 @@ import path from "node:path";
 const REDIRECT_OP_RE = /^(?:\d*|&)(?:>>?|<|<>)$/u;
 const ATTACHED_REDIRECT_RE = /^(?:\d*|&)(?:>>?|<)(.+)$/u;
 const OUTPUT_FLAGS = new Set([
-  "-o", "--out", "--output", "--report", "--output-file", "--out-file", "--write-step-summary", "--generateTrace",
+  "-o", "--out", "--output", "--report", "--output-file", "--out-file", "--write-step-summary", "--generateTrace", "--tsBuildInfoFile",
 ]);
 const OUTPUT_FLAG_PREFIXES = [
-  "-o=", "--out=", "--output=", "--report=", "--output-file=", "--out-file=", "--write-step-summary=",
+  "-o=", "--out=", "--output=", "--report=", "--output-file=", "--out-file=", "--write-step-summary=", "--tsBuildInfoFile=",
 ];
 const NON_SUBCOMMAND_VALUE_FLAGS = new Set(["-e", "--eval", "-p", "--print", "--grep", "-g", "--reason", "-m"]);
 const SUBCOMMAND_RUNNERS = new Set([

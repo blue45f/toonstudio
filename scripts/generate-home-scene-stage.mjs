@@ -13,19 +13,41 @@
  *   (색 값을 박은 정적 판. `<img>`로 쓴다. 홈 밖 화면도 같은 파일을 쓴다)
  * - 마무리 밴드 그림: apps/web/public/brand/home/finale-{wide,tall}.svg(완성본 휴대폰 화면, 같은 규칙)
  */
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { gzipSync } from "node:zlib";
 
 import { cards } from "./lib/home-scene-stage/cards.mjs";
 import { deskSvg, sceneCut, sceneDraw, sceneFinish, sceneStory } from "./lib/home-scene-stage/scenes.mjs";
+import {
+  computeInputsDigest,
+  listFilesSorted,
+  readCacheStamp,
+  verifyCachedOutputs,
+  writeCacheStamp,
+} from "./lib/static-gen-cache.mjs";
 
-const REPOSITORY_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const MODULE_PATH = realpathSync(fileURLToPath(import.meta.url));
+const REPOSITORY_ROOT = resolve(dirname(MODULE_PATH), "..");
 const STAGE_DIRECTORY = "apps/web/src/domains/marketing/home-scene-reel/stage";
 const CARD_DIRECTORY = "apps/web/public/brand/manuscript-cards";
 /** 홈에만 쓰는 그림(마무리 밴드의 완성본). 시작 카드와 같은 생성기·같은 색 규칙을 쓴다. */
 const HOME_ART_DIRECTORY = "apps/web/public/brand/home";
+const GENERATOR_ID = "home-scene-stage";
+
+export const EXPECTED_HOME_SCENE_STAGE_OUTPUTS = Object.freeze([
+  `${STAGE_DIRECTORY}/home-scene-stage-first.generated.ts`,
+  `${STAGE_DIRECTORY}/home-scene-stage-late.generated.ts`,
+  `${CARD_DIRECTORY}/start-wide.svg`,
+  `${CARD_DIRECTORY}/start-tall.svg`,
+  `${CARD_DIRECTORY}/story-wide.svg`,
+  `${CARD_DIRECTORY}/story-tall.svg`,
+  `${CARD_DIRECTORY}/together-wide.svg`,
+  `${CARD_DIRECTORY}/together-tall.svg`,
+  `${HOME_ART_DIRECTORY}/finale-wide.svg`,
+  `${HOME_ART_DIRECTORY}/finale-tall.svg`,
+]);
 
 /**
  * 장면 하나 25,000B, 장면 넷 gzip 21,000B, 카드 한 장 30,000B.
@@ -113,24 +135,102 @@ export function checkHomeSceneStage(root = REPOSITORY_ROOT) {
   return result;
 }
 
-export function writeHomeSceneStage(root = REPOSITORY_ROOT) {
+export function resolveDefaultHomeSceneStageCacheFile(rootDir = REPOSITORY_ROOT, env = process.env) {
+  const configured = env.TOONSTUDIO_HOME_SCENE_STAGE_CACHE_FILE?.trim();
+  if (configured) {
+    return resolve(rootDir, configured);
+  }
+  return join(rootDir, "node_modules", ".cache", "toonstudio-gen", "home-scene-stage.json");
+}
+
+export function computeHomeSceneStageInputsHash() {
+  const libDir = join(REPOSITORY_ROOT, "scripts/lib/home-scene-stage");
+  const files = [
+    { path: MODULE_PATH, label: "scripts/generate-home-scene-stage.mjs" },
+    { path: join(REPOSITORY_ROOT, "scripts/lib/static-gen-cache.mjs"), label: "scripts/lib/static-gen-cache.mjs" },
+    ...listFilesSorted(libDir, (rel) => /\.m?js$/u.test(rel) && !rel.endsWith(".test.mjs")).map((rel) => ({
+      path: join(libDir, rel),
+      label: `scripts/lib/home-scene-stage/${rel}`,
+    })),
+  ];
+  return computeInputsDigest({
+    rootDir: REPOSITORY_ROOT,
+    files,
+    extraValues: { budget: HOME_SCENE_STAGE_BUDGET, outputs: EXPECTED_HOME_SCENE_STAGE_OUTPUTS },
+  }).digest;
+}
+
+export function writeHomeSceneStage(
+  root = REPOSITORY_ROOT,
+  { force = false, cacheFile = resolveDefaultHomeSceneStageCacheFile(root) } = {},
+) {
+  const inputsHash = computeHomeSceneStageInputsHash();
+  if (!force && cacheFile) {
+    const stamp = readCacheStamp(cacheFile);
+    const verification = verifyCachedOutputs({
+      rootDir: root,
+      generator: GENERATOR_ID,
+      stamp,
+      expectedInputsHash: inputsHash,
+      requiredFiles: EXPECTED_HOME_SCENE_STAGE_OUTPUTS,
+      hashedFiles: EXPECTED_HOME_SCENE_STAGE_OUTPUTS,
+    });
+    if (verification.hit) {
+      return {
+        files: new Map(),
+        sizes: [],
+        scenesGzip: 0,
+        deskBytes: 0,
+        problems: [],
+        skipped: true,
+        reason: verification.reason,
+        inputsHash,
+        wrote: [],
+        unchanged: [...EXPECTED_HOME_SCENE_STAGE_OUTPUTS],
+      };
+    }
+  }
+
   const result = buildHomeSceneStage();
+  const wrote = [];
+  const unchanged = [];
   for (const [rel, body] of result.files) {
     const target = join(root, rel);
+    let current = null;
+    try { current = readFileSync(target, "utf8"); } catch { /* 없음 */ }
+    if (!force && current === body) {
+      unchanged.push(rel);
+      continue;
+    }
     mkdirSync(dirname(target), { recursive: true });
     writeFileSync(target, body);
+    wrote.push(rel);
   }
-  return result;
+
+  if (cacheFile) {
+    writeCacheStamp(cacheFile, {
+      generator: GENERATOR_ID,
+      inputsHash,
+      rootDir: root,
+      hashedFiles: [...result.files.keys()],
+    });
+  }
+  return { ...result, skipped: false, reason: force ? "forced" : "rebuilt", inputsHash, wrote, unchanged };
 }
 
 function main() {
   const check = process.argv.includes("--check");
-  const result = check ? checkHomeSceneStage() : writeHomeSceneStage();
-  console.log(`scenes ${result.sizes.join(" / ")}B, gzip ${result.scenesGzip}B, desk ${result.deskBytes}B${check ? " (check)" : ""}`);
+  const force = process.argv.includes("--force") || process.env.TOONSTUDIO_FORCE_HOME_SCENE_STAGE_GEN === "1";
+  const result = check ? checkHomeSceneStage() : writeHomeSceneStage(REPOSITORY_ROOT, { force });
+  if (result.skipped) {
+    console.log(`[home-scene-stage] up-to-date (cache hit ${result.inputsHash.slice(0, 12)}, ${EXPECTED_HOME_SCENE_STAGE_OUTPUTS.length} files; pass --force to regenerate)`);
+  } else {
+    console.log(`scenes ${result.sizes.join(" / ")}B, gzip ${result.scenesGzip}B, desk ${result.deskBytes}B${check ? " (check)" : ""}`);
+  }
   if (result.problems.length > 0) {
     console.error(result.problems.join("\n"));
     process.exitCode = 1;
   }
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main();
+if (process.argv[1] && realpathSync(process.argv[1]) === MODULE_PATH) main();

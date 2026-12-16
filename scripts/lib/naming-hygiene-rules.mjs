@@ -147,9 +147,10 @@ function findVersionName(tokens, parentTokens, { introduced = false } = {}) {
       const previous = index > 0 ? tokens[index - 1] : (parentTokens.at(-1) ?? "");
       const previousPair = index > 1 ? `${tokens[index - 2]}-${previous}` : "";
       const isAnimegan2Checkpoint = tokens[0] === "animegan2" && previous === "512";
-      return !STANDARD_VERSIONED_SPECS.has(previous)
+      return !isAnimegan2Checkpoint
+        && !STANDARD_VERSIONED_SPECS.has(previous)
         && !STANDARD_VERSIONED_PAIR_SPECS.has(previousPair)
-        && !(introduced && (previous === "will" || isAnimegan2Checkpoint));
+        && !(introduced && previous === "will");
     }
     const glued = gluedPattern.exec(token);
     return Boolean(glued)

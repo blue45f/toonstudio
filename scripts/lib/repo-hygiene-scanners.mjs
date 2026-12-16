@@ -215,7 +215,7 @@ function extractPathCandidates(command) {
   const paths = [];
   for (let i = 0; i < tokens.length; i += 1) {
     const prev = tokens[i - 1];
-    if (prev === "--output" || prev === "--out" || prev === ">") continue;
+    if (prev === "--output" || prev === "--out" || prev === "--tsBuildInfoFile" || prev === ">") continue;
     let tok = tokens[i].replace(/^['"]|['"]$/gu, "");
     if (tok.startsWith("--config=")) tok = tok.slice("--config=".length);
     if (
@@ -300,8 +300,11 @@ export function auditPackageScripts(root, files, contents) {
     const wsDir = path.dirname(ws.file);
     for (const [scriptName, rawCmd] of Object.entries(ws.pkg.scripts ?? {})) {
       const tokens = String(rawCmd).match(/(?:[^\s"']+|"[^"]*"|'[^']*')+/gu) ?? [];
-      for (const rawTok of tokens) {
-        const tok = rawTok.replace(/^['"]|['"]$/gu, "");
+      for (let i = 0; i < tokens.length; i += 1) {
+        const prev = tokens[i - 1];
+        if (prev === "--tsBuildInfoFile" || prev === "--output" || prev === "--out" || prev === ">") continue;
+        const tok = tokens[i].replace(/^['"]|['"]$/gu, "");
+        if (tok.startsWith("--tsBuildInfoFile=") || tok.endsWith(".tsbuildinfo")) continue;
         if (tok.includes("*") || tok.includes("$") || tok.startsWith("http")) continue;
         if (/^(?:scripts|src|tools|tests|e2e)\/[A-Za-z0-9._/-]+\.[a-z]+$/u.test(tok)) {
           if (!existsSync(path.join(root, wsDir, tok)) && !existsSync(path.join(root, tok))) {

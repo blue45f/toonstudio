@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
-import { existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, statSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import { synchronizeLegacyI18nAssets } from "./sync-i18n-legacy-assets.mjs";
+import { computeI18nLegacyInputsHash, synchronizeLegacyI18nAssets } from "./sync-i18n-legacy-assets.mjs";
 
 const { test } = process.env.VITEST ? await import("vitest") : await import("node:test");
 
@@ -105,5 +106,78 @@ test("I18N_GUIDE §3: ko/en만 작성한 신규 네임스페이스의 나머지 
     assert.deepEqual(synchronizeLegacyI18nAssets(root, { check: true }), [], "두 번째 실행은 아무것도 바꾸지 않는다");
   } finally {
     rmSync(root, { recursive: true, force: true });
+  }
+});
+
+function writeMinimalI18nTree(root) {
+  const write = (relative, value) => {
+    const filename = join(root, relative);
+    mkdirSync(join(filename, ".."), { recursive: true });
+    writeFileSync(filename, JSON.stringify(value, null, 2) + "\n");
+  };
+  for (const locale of ["en", "ko"]) {
+    write(`app/${locale}.json`, { "route.home": `${locale} home` });
+    write(`app/route/${locale}.json`, { "route.home": `${locale} home` });
+    write(`admin/${locale}.json`, { "admin.title": `${locale} admin` });
+    write(`admin/admin/${locale}.json`, { "admin.title": `${locale} admin` });
+    write(`studio/${locale}.json`, { "studio.slot": `${locale} slot` });
+    write(`studio/command/${locale}.json`, { "studio.slot": `${locale} slot` });
+  }
+}
+
+test("uses stamp cache, verifies flat outputs on hit, recovers tampering, and honors check/force flags", () => {
+  const root = mkdtempSync(join(tmpdir(), "i18n-legacy-cache-"));
+  const cacheFile = join(root, ".cache-stamp.json");
+  try {
+    writeMinimalI18nTree(root);
+    assert.equal(computeI18nLegacyInputsHash(root).mode, "disk-hash");
+    writeFileSync(join(root, "app/en.json"), "{}\n");
+
+    const updated = synchronizeLegacyI18nAssets(root, { cacheFile });
+    assert.ok(updated.includes(join(root, "app/en.json")));
+    assert.equal(existsSync(cacheFile), true);
+
+    const flatFile = join(root, "app/en.json");
+    const canonical = readFileSync(flatFile, "utf8");
+    const past = new Date("2020-01-01T00:00:00.000Z");
+    utimesSync(flatFile, past, past);
+
+    assert.deepEqual(synchronizeLegacyI18nAssets(root, { cacheFile }), []);
+    assert.equal(statSync(flatFile).mtimeMs, past.getTime());
+
+    writeFileSync(flatFile, '{"route.home":"tampered"}\n');
+    assert.deepEqual(synchronizeLegacyI18nAssets(root, { check: true, cacheFile }), [flatFile]);
+    assert.deepEqual(synchronizeLegacyI18nAssets(root, { cacheFile }), [flatFile]);
+    assert.equal(readFileSync(flatFile, "utf8"), canonical);
+
+    utimesSync(flatFile, past, past);
+    assert.deepEqual(synchronizeLegacyI18nAssets(root, { force: true, cacheFile }), []);
+    assert.ok(statSync(flatFile).mtimeMs > past.getTime());
+    assert.deepEqual(synchronizeLegacyI18nAssets(root, { materializeFlat: true, force: true, cacheFile }), []);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("uses clean git tree hash fast path and falls back fail-closed on dirty working tree", () => {
+  const repo = mkdtempSync(join(tmpdir(), "i18n-legacy-git-"));
+  const i18nDir = join(repo, "i18n");
+  try {
+    writeMinimalI18nTree(i18nDir);
+    execFileSync("git", ["init", "-b", "main"], { cwd: repo, stdio: "ignore" });
+    execFileSync("git", ["config", "user.email", "test@example.com"], { cwd: repo, stdio: "ignore" });
+    execFileSync("git", ["config", "user.name", "Test"], { cwd: repo, stdio: "ignore" });
+    execFileSync("git", ["add", "-A"], { cwd: repo, stdio: "ignore" });
+    execFileSync("git", ["commit", "-m", "init"], { cwd: repo, stdio: "ignore" });
+
+    const cleanHash = computeI18nLegacyInputsHash(i18nDir);
+    assert.equal(cleanHash.mode, "git-tree");
+
+    writeFileSync(join(i18nDir, "app/route/en.json"), JSON.stringify({ "route.home": "edited" }, null, 2) + "\n");
+    const dirtyHash = computeI18nLegacyInputsHash(i18nDir);
+    assert.equal(dirtyHash.mode, "disk-hash");
+    assert.notEqual(dirtyHash.digest, cleanHash.digest);
+  } finally {
+    rmSync(repo, { recursive: true, force: true });
   }
 });

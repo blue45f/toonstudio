@@ -198,6 +198,7 @@ describe("deploy-change-scope 변경 영역 분류 및 스마트 배포 계획",
       execFileImpl(bin, args) {
         assert.equal(bin, "git");
         assert.equal(args[0], "diff");
+        assert.ok(args.includes("--no-renames"));
         return "apps/web/src/domains/creator/StudioCanvas.tsx\n";
       },
     });

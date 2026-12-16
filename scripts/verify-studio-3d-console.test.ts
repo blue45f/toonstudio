@@ -60,7 +60,7 @@ describe("3D PNG worker identities", () => {
   it("keeps dedicated VRM single-image proof separate from the shared BG3D layered worker", () => {
     expect(classifyStudio3dPngEncoderWorker("http://127.0.0.1/assets/studio-vrm-png.worker-Ab12.js")).toBe("vrm");
     expect(classifyStudio3dPngEncoderWorker("http://127.0.0.1/assets/studio-bg3d-shot-png.worker-Cd34.js")).toBe("bg3d");
-    expect(classifyStudio3dPngEncoderWorker("http://127.0.0.1/assets/studio-local-database.worker-X.js")).toBeNull();
+    expect(classifyStudio3dPngEncoderWorker("http://127.0.0.1/assets/local-database.worker-X.js")).toBeNull();
   });
 });
 const EXPECTED_HANDSHAKE_CLOSE = [

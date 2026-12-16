@@ -11,8 +11,8 @@ import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 if (!process.argv[2]) throw new Error('Usage: verify-studio-premium-release.mjs ISOLATED_TOOLS_DIRECTORY');
-const release = process.argv[3] ?? 'premium-20260913';
-assert(['premium-20260913', 'diversity-20260913'].includes(release), 'Unknown reviewed release');
+const release = process.argv[3] ?? 'premium-curated';
+assert(['premium-curated', 'diversity-curated'].includes(release), 'Unknown reviewed release');
 const toolRoot = path.resolve(process.argv[2]);
 const tools = createRequire(path.join(toolRoot, 'package.json'));
 const { chromium } = tools('playwright');
@@ -78,7 +78,7 @@ for (const asset of assets) {
 const entry = `import React from 'react';
 import {createRoot} from 'react-dom/client';
 import {StudioCc0AssetLibraryPanel} from './apps/web/src/domains/creator/StudioCc0AssetLibraryPanel.tsx';
-import * as api from './apps/web/src/domains/creator/studio-cc0-asset-delivery.ts';
+import * as api from './apps/web/src/domains/creator/assets/cc0-asset-delivery.ts';
 window.assetApi=api;
 createRoot(document.getElementById('app')).render(<StudioCc0AssetLibraryPanel onUseAsset={asset=>{window.lastInserted={id:asset.id,width:asset.width,height:asset.height,rights:asset.rights};return true;}}/>);`;
 const bundle = await build({ stdin: { contents: entry, resolveDir: root, loader: 'tsx' }, bundle: true, write: false,
@@ -99,7 +99,7 @@ const server = createServer(async (request, response) => {
 });
 await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
 const base = `http://127.0.0.1:${server.address().port}`;
-const reportRoot = path.join(root, release === 'premium-20260913' ? 'artifacts/studio-premium-release-qa' : 'artifacts/studio-diversity-release-qa');
+const reportRoot = path.join(root, release === 'premium-curated' ? 'artifacts/studio-premium-release-qa' : 'artifacts/studio-diversity-release-qa');
 await mkdir(reportRoot, { recursive: true });
 let browser;
 const imageChecks = [], errors = [];

@@ -1,0 +1,37 @@
+{
+  "schema": "toonstudio.source-file-size-baseline/1",
+  "limit": 800,
+  "lineCount": "개행(LF) 개수, 마지막 줄이 개행 없이 끝나면 +1",
+  "note": "scripts/check-source-file-size.mjs 의 래칫 기준선이다. files 는 상한(limit)을 넘는 기존 파일의 기록 줄 수(늘릴 수 없음), tsNoCheck 는 `// @ts-nocheck` 가 허용된 기존 파일(늘릴 수 없음)이다. 값은 손으로 올리지 말고 `node scripts/check-source-file-size.mjs --tighten`(줄어든 값만 잠금) 또는 `--update-baseline --reason \"<사유>\"`(새 초과 파일 등록)로 갱신한다. 해설: docs/engineering/code-structure-and-bundle-patterns.md",
+  "files": {
+    "crates/studio-engine-vello/src/text_vertical.rs": 1044,
+    "crates/studio-native-gpu-npu-bridge/src/vendors.rs": 937,
+    "crates/studio-wasm64-drawing-core/src/bvh3d_sah_raycast_kernel.rs": 991,
+    "crates/studio-wasm64-drawing-core/src/dip_pen_impasto_kernel.rs": 905,
+    "crates/studio-wasm64-drawing-core/src/filter_warp_kernel.rs": 961,
+    "crates/studio-wasm64-drawing-core/src/psd_psb_codec_kernel.rs": 1218,
+    "crates/studio-wasm64-drawing-core/src/tile_compositor_kernel/simd.rs": 802,
+    "crates/studio-wasm64-drawing-core/src/vector_psd_tile_kernel.rs": 1128,
+    "crates/studio-wasm64-drawing-core/src/wasm_ffi/pro_raster_tools.rs": 999,
+    "crates/studio-wasm64-drawing-core/tests/packbits_bvh_ik_kernels_tests.rs": 1172,
+    "crates/studio-wasm64-drawing-core/tests/pro_raster_tools_tests.rs": 1195,
+    "crates/studio-wasm64-fast-kernels/src/extended_kernels.rs": 914,
+    "crates/studio-wasm64-fast-kernels/src/extended_tests.rs": 1067,
+    "crates/studio-wasm64-fast-kernels/src/lib.rs": 2348,
+    "crates/studio-wasm64-fast-kernels/src/simd_compositor.rs": 1516,
+    "crates/toonstudio-core-api/src/routes/me_validation.rs": 851,
+    "crates/toonstudio-core-api/src/rust_db_adapter.rs": 1082,
+    "crates/toonstudio-core-api/src/storage.rs": 991,
+    "crates/toonstudio-core-api/src/storage_community_ops.rs": 924,
+    "crates/toonstudio-core-api/tests/integration_migrated_domains.rs": 1458
+  },
+  "tsNoCheck": [],
+  "registrations": [
+    {
+      "date": "2026-12-16",
+      "reason": "crates/**/*.rs 800줄 파일 크기 상한 초기 기준선(origin/main e87c3c3ec1 기준)",
+      "files": 20,
+      "tsNoCheck": 0
+    }
+  ]
+}

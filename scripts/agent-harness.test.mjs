@@ -6,10 +6,12 @@ import { join } from "node:path";
 const { test } = process.env.VITEST ? await import("vitest") : await import("node:test");
 
 import {
+  OXLINT_CORRECTNESS_RULES,
   ROOT,
   classifyChangedFiles,
   inspectHarness,
   parseCli,
+  resolveQualityGateCommands,
   resolveTypecheckCommands,
 } from "./agent-harness.mjs";
 
@@ -76,7 +78,32 @@ test("문서 전용 변경은 무거운 코드 검증 대상으로 분류하지 
   assert.equal(result.docsOnly, true);
   assert.equal(result.needsTypecheck, false);
   assert.deepEqual(result.typecheckCommands, []);
+  assert.deepEqual(resolveQualityGateCommands(result), []);
   assert.equal(result.ui, false);
+});
+
+test("코드 변경 시 harness:verify는 고아 UI 서피스·순환 참조 게이트와 oxlint 핵심 정확성 규칙을 실행한다", () => {
+  const sourceChange = classifyChangedFiles(["apps/web/src/domains/home/HomePage.tsx"]);
+  const commands = resolveQualityGateCommands(sourceChange);
+  assert.deepEqual(commands[0], ["pnpm", ["run", "check:orphan-surfaces:gate"]]);
+  assert.deepEqual(commands[1], ["pnpm", ["run", "check:circular-and-barrels"]]);
+  assert.equal(commands[2]?.[0], "pnpm");
+  assert.ok(commands[2]?.[1].includes("oxlint"));
+  for (const rule of [
+    "no-dupe-keys",
+    "no-unreachable",
+    "no-setter-return",
+    "const-comparisons",
+    "no-await-in-promise-methods",
+  ]) {
+    assert.ok(OXLINT_CORRECTNESS_RULES.includes(rule), `규칙 누락: ${rule}`);
+    const idx = commands[2]?.[1].indexOf(rule) ?? -1;
+    assert.ok(idx > 0 && commands[2]?.[1][idx - 1] === "--deny", `--deny ${rule} 누락`);
+  }
+  const harnessSource = readFileSync(join(ROOT, "scripts/agent-harness.mjs"), "utf8");
+  assert.match(harnessSource, /check:orphan-surfaces:gate/u);
+  assert.match(harnessSource, /check:circular-and-barrels/u);
+  assert.match(harnessSource, /resolveQualityGateCommands\(classification\)/u);
 });
 
 test("독립 서브프로젝트(API·Admin·Cloudflare Worker) 단독 TS 변경은 해당 워크스페이스 typecheck만 실행한다", () => {

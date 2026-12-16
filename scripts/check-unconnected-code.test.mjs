@@ -244,3 +244,48 @@ test("recognizes bare side-effect imports placed before subsequent from-imports"
   const report = runGate(root);
   assert.deepEqual(findingKeys(report), []);
 });
+
+test("ignores type specifiers inside export lists and handles self-rendered helpers, dynamic barrel imports, and extended test helpers", () => {
+  const root = makeFixture({
+    [ROUTE]: [
+      `import { SavePanel } from "../../domains/save/SavePanel";`,
+      `export async function loadShare() {`,
+      `  const { ShareDialog } = await import("../../domains/share/public/dialog-barrel");`,
+      `  return ShareDialog;`,
+      `}`,
+      `export default function HomeRoute() { return <SavePanel />; }`,
+    ].join("\n"),
+    "domains/save/SavePanel.tsx": [
+      `interface SavePanelProps { readonly label?: string }`,
+      `export function SaveHelperBadge() { return <span />; }`,
+      `export function SavePanel({ label }: SavePanelProps) { return <div>{label}<SaveHelperBadge /></div>; }`,
+      `export { type SavePanelProps };`,
+    ].join("\n"),
+    "domains/share/public/dialog-barrel.ts": `export { ShareDialog, type ShareDialogProps } from "../ShareDialog";\n`,
+    "domains/share/ShareDialog.tsx": [
+      `export interface ShareDialogProps { readonly open: boolean }`,
+      `export function ShareDialog({ open }: ShareDialogProps) { return open ? <div /> : null; }`,
+    ].join("\n"),
+    "domains/save/save-world-test-support.ts": `export const worldSupport = 1;\n`,
+    "domains/save/save-bg3d-test-host.ts": `export const bg3dHost = 1;\n`,
+    "domains/save/save-test-utils.ts": `export const saveUtils = 1;\n`,
+    "domains/save/save-test-kit.ts": `export const saveKit = 1;\n`,
+    "domains/save/authority.test-helper.ts": `export const authHelper = 1;\n`,
+    "domains/save/test-fixtures/seed-job.ts": `export const seedJob = 1;\n`,
+    "domains/save/long-image-browser-fixture.ts": `export const browserProof = 1;\n`,
+    "domains/save/read-studio-panel-source.ts": `export const readPanelSource = () => "";\n`,
+    "domains/save/save.test.ts": [
+      `import { worldSupport } from "./save-world-test-support";`,
+      `import { bg3dHost } from "./save-bg3d-test-host";`,
+      `import { saveUtils } from "./save-test-utils";`,
+      `import { saveKit } from "./save-test-kit";`,
+      `import { authHelper } from "./authority.test-helper";`,
+      `import { seedJob } from "./test-fixtures/seed-job";`,
+      `import { browserProof } from "./long-image-browser-fixture";`,
+      `import { readPanelSource } from "./read-studio-panel-source";`,
+      `void [worldSupport, bg3dHost, saveUtils, saveKit, authHelper, seedJob, browserProof, readPanelSource];`,
+    ].join("\n"),
+  });
+  const report = runGate(root);
+  assert.deepEqual(findingKeys(report), []);
+});

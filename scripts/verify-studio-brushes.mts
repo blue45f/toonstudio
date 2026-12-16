@@ -1414,9 +1414,9 @@ async function compareScreenshotPixelsWithinReferenceDelta(
       fetch(`data:image/png;base64,${referenceBase64}`),
     ]);
     const [baselineBitmap, candidateBitmap, referenceBitmap] = await Promise.all([
-      createImageBitmap(await baselineResponse.blob()),
-      createImageBitmap(await candidateResponse.blob()),
-      createImageBitmap(await referenceResponse.blob()),
+      baselineResponse.blob().then((blob) => createImageBitmap(blob)),
+      candidateResponse.blob().then((blob) => createImageBitmap(blob)),
+      referenceResponse.blob().then((blob) => createImageBitmap(blob)),
     ]);
     const width = Math.min(baselineBitmap.width, candidateBitmap.width, referenceBitmap.width);
     const height = Math.min(baselineBitmap.height, candidateBitmap.height, referenceBitmap.height);
@@ -1484,8 +1484,8 @@ function compareScreenshotPixels(
       fetch(`data:image/png;base64,${secondBase64}`),
     ]);
     const [firstBitmap, secondBitmap] = await Promise.all([
-      createImageBitmap(await firstResponse.blob()),
-      createImageBitmap(await secondResponse.blob()),
+      firstResponse.blob().then((blob) => createImageBitmap(blob)),
+      secondResponse.blob().then((blob) => createImageBitmap(blob)),
     ]);
     const firstCanvas = new OffscreenCanvas(firstBitmap.width, firstBitmap.height);
     const secondCanvas = new OffscreenCanvas(secondBitmap.width, secondBitmap.height);
@@ -1544,9 +1544,9 @@ async function measureEraserLiftRatio(
       fetch(`data:image/png;base64,${erasedBase64}`),
     ]);
     const [emptyBitmap, paintedBitmap, erasedBitmap] = await Promise.all([
-      createImageBitmap(await emptyResponse.blob()),
-      createImageBitmap(await paintedResponse.blob()),
-      createImageBitmap(await erasedResponse.blob()),
+      emptyResponse.blob().then((blob) => createImageBitmap(blob)),
+      paintedResponse.blob().then((blob) => createImageBitmap(blob)),
+      erasedResponse.blob().then((blob) => createImageBitmap(blob)),
     ]);
     const emptyCanvas = new OffscreenCanvas(emptyBitmap.width, emptyBitmap.height);
     const paintedCanvas = new OffscreenCanvas(paintedBitmap.width, paintedBitmap.height);
@@ -1630,8 +1630,8 @@ async function compareScreenshotCoverage(
       fetch(`data:image/png;base64,${secondBase64}`),
     ]);
     const [firstBitmap, secondBitmap] = await Promise.all([
-      createImageBitmap(await firstResponse.blob()),
-      createImageBitmap(await secondResponse.blob()),
+      firstResponse.blob().then((blob) => createImageBitmap(blob)),
+      secondResponse.blob().then((blob) => createImageBitmap(blob)),
     ]);
     const width = firstBitmap.width;
     const height = firstBitmap.height;

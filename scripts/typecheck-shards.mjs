@@ -1,80 +1,205 @@
 #!/usr/bin/env node
-import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { accessSync, constants, mkdirSync, mkdtempSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, relative, resolve } from "node:path";
+import { delimiter, dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import {
-  buildScopedTsconfig,
-  collectChangedTypecheckTargets,
-  isScopedWebTypecheckPath,
+  buildScopedTsconfig, collectChangedTypecheckTargets, isScopedWebTypecheckPath,
 } from "./lib/typecheck-changed-scope.mjs";
 import {
-  clampHeapToFreeMemory,
-  DEFAULT_HEAP_MB,
-  DEFAULT_MAX_SOURCE_BYTES,
-  FREE_MEMORY_HEADROOM_RATIO,
-  MIB,
-  MIN_SAFE_HEAP_MB,
-  parseDarwinVmStatAvailableBytes,
-  readHostAvailableMemoryBytes,
-  resolveAdaptiveTypecheckLimits,
-  resolveRuntimeExecutionBudget,
-  resolveWorkerConcurrency,
+  clampHeapToFreeMemory, DEFAULT_HEAP_MB, DEFAULT_MAX_SOURCE_BYTES, FREE_MEMORY_HEADROOM_RATIO,
+  MIB, MIN_SAFE_HEAP_MB, parseDarwinVmStatAvailableBytes, readHostAvailableMemoryBytes,
+  resolveAdaptiveTypecheckLimits, resolveRuntimeExecutionBudget, resolveWorkerConcurrency,
   resolveWorkerRecycleThresholds,
 } from "./lib/typecheck-memory-budget.mjs";
 import {
-  mergeRunnerShardReports,
-  sliceRunnerShardGroups,
-  validateRunnerShard,
-  writeCheckpointFile,
-  writeJsonAtomic,
+  mergeRunnerShardReports, sliceRunnerShardGroups, validateRunnerShard,
+  writeCheckpointFile, writeJsonAtomic,
 } from "./lib/typecheck-runner-shards.mjs";
-import { parseArguments, perWorkerFreeForAdaptive } from "./lib/typecheck-shards-args.mjs";
+import { parseArguments as parseBaseArguments, perWorkerFreeForAdaptive } from "./lib/typecheck-shards-args.mjs";
 import {
-  assertCompleteCoverage,
-  computeTypecheckShardsCacheKey,
-  diagnosticKey,
-  extractReusableCheckpoint,
-  isTypecheckShardsCacheInputPath,
-  mergeDiagnostics,
-  readExistingCheckpoint,
-  REPOSITORY_ROOT,
+  assertCompleteCoverage, computeTypecheckShardsCacheKey, diagnosticKey, extractReusableCheckpoint,
+  isTypecheckShardsCacheInputPath, mergeDiagnostics, readExistingCheckpoint, REPOSITORY_ROOT,
 } from "./lib/typecheck-shards-checkpoint.mjs";
-import {
-  createPersistentWorkerPool,
-  createWorkerRunner,
-  spawnPersistentWorkerClient,
-} from "./typecheck-shards-worker.mjs";
+import { createPersistentWorkerPool, createWorkerRunner, spawnPersistentWorkerClient } from "./typecheck-shards-worker.mjs";
 import { partitionFiles, repartitionFailedTypecheckShard } from "./lib/typecheck-shard-partition.mjs";
 
+export const SUPPORTED_TYPECHECK_ENGINES = Object.freeze(["tsc", "tsgo"]);
+const DEFAULT_TYPECHECK_ENGINE = "tsc";
+const TSGO_BINARY_NAMES = process.platform === "win32" ? ["tsgo.exe", "tsgo.cmd", "tsgo"] : ["tsgo"];
+const DEFAULT_TSGO_BIN = resolve(REPOSITORY_ROOT, "node_modules", ".bin", TSGO_BINARY_NAMES[0]);
+
+function validateTypecheckEngine(value, sourceLabel) {
+  if (value === "tsc" || value === "tsgo") return value;
+  throw new Error(`지원하지 않는 ${sourceLabel} 값입니다: ${String(value)} (tsc 또는 tsgo만 허용)`);
+}
+
+function readEnvFromRuntimeConfig(runtimeOrEnv) {
+  const isRuntimeConfig = Boolean(
+    runtimeOrEnv
+    && typeof runtimeOrEnv === "object"
+    && (
+      "totalMemoryBytes" in runtimeOrEnv
+      || "freeMemoryBytes" in runtimeOrEnv
+      || "isCi" in runtimeOrEnv
+      || "env" in runtimeOrEnv
+    ),
+  );
+  return isRuntimeConfig ? (runtimeOrEnv.env ?? process.env) : (runtimeOrEnv ?? process.env);
+}
+
+function extractEngineAndFilterArgs(args) {
+  const filteredArgs = [];
+  let explicitEngine;
+  for (let index = 0; index < args.length; index += 1) {
+    const arg = args[index];
+    if (arg.startsWith("--engine=")) {
+      const value = arg.slice("--engine=".length);
+      if (!value) throw new Error("--engine 값을 지정하세요.");
+      explicitEngine = validateTypecheckEngine(value, "--engine");
+    } else if (arg === "--engine") {
+      const value = args[++index];
+      if (!value || value.startsWith("--")) throw new Error("--engine 값을 지정하세요.");
+      explicitEngine = validateTypecheckEngine(value, "--engine");
+    } else {
+      filteredArgs.push(arg);
+    }
+  }
+  return { filteredArgs, explicitEngine };
+}
+
+export function parseArguments(args, runtimeOrEnv) {
+  const env = readEnvFromRuntimeConfig(runtimeOrEnv);
+  const envEngineRaw = env.TOONSTUDIO_TYPECHECK_ENGINE;
+  const envEngine = envEngineRaw !== undefined
+    ? validateTypecheckEngine(envEngineRaw, "TOONSTUDIO_TYPECHECK_ENGINE")
+    : undefined;
+  const { filteredArgs, explicitEngine } = extractEngineAndFilterArgs(args);
+  const parsed = parseBaseArguments(filteredArgs, runtimeOrEnv);
+  return {
+    ...parsed,
+    engine: explicitEngine ?? envEngine ?? DEFAULT_TYPECHECK_ENGINE,
+  };
+}
+
+function isExecutableFile(candidate) {
+  try {
+    if (!statSync(candidate).isFile()) return false;
+    if (process.platform !== "win32") accessSync(candidate, constants.X_OK);
+    return true;
+  } catch {
+    // 존재하지 않거나 실행 권한이 없는 후보는 무시한다.
+    return false;
+  }
+}
+
+export function resolveTsgoExecutable({
+  env = process.env,
+  localBin = DEFAULT_TSGO_BIN,
+  isExecutable = isExecutableFile,
+} = {}) {
+  if (localBin && isExecutable(localBin)) return localBin;
+  const pathValue = env?.PATH ?? "";
+  for (const entry of pathValue.split(delimiter)) {
+    if (!entry) continue;
+    for (const binaryName of TSGO_BINARY_NAMES) {
+      const candidate = join(entry, binaryName);
+      if (isExecutable(candidate)) return candidate;
+    }
+  }
+  return null;
+}
+
+export function parseTsgoOutput(output, cwd = REPOSITORY_ROOT) {
+  const diagnostics = [];
+  let current = null;
+  for (const rawLine of String(output ?? "").split(/\r?\n/u)) {
+    const fileMatch = /^(.+)\((\d+),(\d+)\):\s+(error|warning|message)\s+TS(\d+):\s+(.*)$/u.exec(rawLine);
+    if (fileMatch) {
+      const [, filePath, line, column, categoryName, code, message] = fileMatch;
+      current = {
+        code: Number(code),
+        category: categoryName === "error" ? 1 : categoryName === "warning" ? 0 : 3,
+        message,
+        file: resolve(cwd, filePath),
+        line: Number(line),
+        column: Number(column),
+      };
+      diagnostics.push(current);
+      continue;
+    }
+    const globalMatch = /^(error|warning|message)\s+TS(\d+):\s+(.*)$/u.exec(rawLine);
+    if (globalMatch) {
+      const [, categoryName, code, message] = globalMatch;
+      current = {
+        code: Number(code),
+        category: categoryName === "error" ? 1 : categoryName === "warning" ? 0 : 3,
+        message,
+      };
+      diagnostics.push(current);
+      continue;
+    }
+    if (current && /^\s+\S/u.test(rawLine)) {
+      current.message = `${current.message}\n${rawLine.trimStart()}`;
+    } else {
+      current = null;
+    }
+  }
+  return diagnostics;
+}
+
+export function runTsgoTypecheck(
+  options,
+  {
+    executable = resolveTsgoExecutable(),
+    spawnSyncFn = spawnSync,
+    cwd = dirname(options.project),
+  } = {},
+) {
+  if (!executable) {
+    throw new Error("tsgo 실행 파일을 찾을 수 없습니다. PATH 또는 node_modules/.bin/tsgo를 확인하세요.");
+  }
+  const started = Date.now();
+  const result = spawnSyncFn(
+    executable,
+    ["--project", options.project, "--noEmit", "--pretty", "false"],
+    { cwd, encoding: "utf8", maxBuffer: 64 * MIB },
+  );
+  if (result.error) {
+    throw new Error(`tsgo 실행 실패: ${result.error.message}`, { cause: result.error });
+  }
+  if (result.signal) {
+    throw new Error(`tsgo 프로세스가 시그널(${result.signal})로 종료됐습니다.`);
+  }
+  const combinedOutput = [result.stdout, result.stderr].filter(Boolean).join("\n");
+  const diagnostics = parseTsgoOutput(combinedOutput, cwd);
+  const elapsedMs = Date.now() - started;
+  if (result.status !== 0 && diagnostics.length === 0) {
+    const detail = combinedOutput.trim().slice(-2000) || `exit=${result.status ?? "null"}`;
+    throw new Error(`tsgo가 진단 없이 비정상 종료했습니다(exit=${result.status ?? "null"}): ${detail}`);
+  }
+  return {
+    schemaVersion: 1,
+    engine: "tsgo",
+    executable,
+    scope: options.scope ?? "full",
+    project: options.project,
+    complete: result.status === 0,
+    diagnostics,
+    elapsedMs,
+  };
+}
+
 export {
-  assertCompleteCoverage,
-  buildScopedTsconfig,
-  clampHeapToFreeMemory,
-  collectChangedTypecheckTargets,
-  computeTypecheckShardsCacheKey,
-  createPersistentWorkerPool,
-  DEFAULT_HEAP_MB,
-  DEFAULT_MAX_SOURCE_BYTES,
-  diagnosticKey,
-  extractReusableCheckpoint,
-  FREE_MEMORY_HEADROOM_RATIO,
-  isScopedWebTypecheckPath,
-  isTypecheckShardsCacheInputPath,
-  mergeDiagnostics,
-  mergeRunnerShardReports,
-  MIN_SAFE_HEAP_MB,
-  parseArguments,
-  parseDarwinVmStatAvailableBytes,
-  partitionFiles,
-  readHostAvailableMemoryBytes,
-  REPOSITORY_ROOT,
-  resolveAdaptiveTypecheckLimits,
-  resolveRuntimeExecutionBudget,
-  resolveWorkerConcurrency,
-  resolveWorkerRecycleThresholds,
-  spawnPersistentWorkerClient,
+  assertCompleteCoverage, buildScopedTsconfig, clampHeapToFreeMemory, collectChangedTypecheckTargets,
+  computeTypecheckShardsCacheKey, createPersistentWorkerPool, DEFAULT_HEAP_MB, DEFAULT_MAX_SOURCE_BYTES,
+  diagnosticKey, extractReusableCheckpoint, FREE_MEMORY_HEADROOM_RATIO, isScopedWebTypecheckPath,
+  isTypecheckShardsCacheInputPath, mergeDiagnostics, mergeRunnerShardReports, MIN_SAFE_HEAP_MB,
+  parseDarwinVmStatAvailableBytes, partitionFiles, readHostAvailableMemoryBytes, REPOSITORY_ROOT,
+  resolveAdaptiveTypecheckLimits, resolveRuntimeExecutionBudget, resolveWorkerConcurrency,
+  resolveWorkerRecycleThresholds, spawnPersistentWorkerClient,
 };
 
 function describeWorkerFailure(result) {
@@ -443,13 +568,17 @@ function isRunPassed(report, options) {
   return report.complete === true;
 }
 
-function printVerificationSummary(report, reportPath, passed, label) {
-  for (const diagnostic of report.diagnostics) {
+function printDiagnosticsToStderr(diagnostics) {
+  for (const diagnostic of diagnostics) {
     const location = diagnostic.file
       ? `${relative(REPOSITORY_ROOT, diagnostic.file)}(${diagnostic.line ?? 1},${diagnostic.column ?? 1})`
       : "전역";
     process.stderr.write(`${location} TS${diagnostic.code}: ${diagnostic.message}\n`);
   }
+}
+
+function printVerificationSummary(report, reportPath, passed, label) {
+  printDiagnosticsToStderr(report.diagnostics);
   const denom = report.scope === "runner-shard"
     ? (report.runnerShard?.assignedFileCount ?? 0)
     : (report.identity?.files?.length ?? 0);
@@ -460,6 +589,14 @@ function printVerificationSummary(report, reportPath, passed, label) {
   if (report.failure) process.stderr.write(`${describeWorkerFailure(report.failure)}\n`);
 }
 
+function printTsgoSummary(report, reportPath, passed) {
+  printDiagnosticsToStderr(report.diagnostics);
+  const scopeLabel = report.scope === "changed-only" ? "변경 범위 tsgo 타입 검사" : "전체 tsgo 타입 검사";
+  process.stdout.write(
+    `${scopeLabel} ${passed ? "통과" : "실패"}: 진단 ${report.diagnostics.length}개 (${(report.elapsedMs / 1000).toFixed(1)}초). ${reportPath}\n`,
+  );
+}
+
 export async function main(args = process.argv.slice(2)) {
   const parsedOptions = parseArguments(args);
   if (parsedOptions.printCacheKey) {
@@ -467,6 +604,9 @@ export async function main(args = process.argv.slice(2)) {
     return 0;
   }
   if (parsedOptions.mergeRunnerShards) {
+    if (parsedOptions.engine === "tsgo") {
+      throw new Error("--engine=tsgo는 --merge-runner-shards와 함께 사용할 수 없습니다.");
+    }
     try {
       const mergedReport = mergeRunnerShardReports({
         dir: parsedOptions.mergeRunnerShards,
@@ -509,6 +649,16 @@ export async function main(args = process.argv.slice(2)) {
   const scratch = mkdtempSync(resolve(tmpdir(), "toonstudio-typecheck-shards-"));
   let pool = null;
   try {
+    let tsgoExecutable = null;
+    if (options.engine === "tsgo") {
+      if (options.list || options.runnerShard) {
+        throw new Error("--engine=tsgo는 --runner-shard 및 --list를 지원하지 않습니다.");
+      }
+      tsgoExecutable = resolveTsgoExecutable();
+      if (!tsgoExecutable) {
+        throw new Error("tsgo 실행 파일을 찾을 수 없습니다. PATH 또는 node_modules/.bin/tsgo를 확인하세요.");
+      }
+    }
     let effectiveProject = options.project;
     let scope = options.runnerShard ? "runner-shard" : "full";
     let changedTargetPlan = null;
@@ -543,6 +693,16 @@ export async function main(args = process.argv.slice(2)) {
             + `(워커 힙 ${options.heapMb}MB · tier=${options.tuningTier})\n`,
         );
       }
+    }
+    if (options.engine === "tsgo") {
+      const tsgoReport = runTsgoTypecheck(
+        { project: effectiveProject, scope },
+        { executable: tsgoExecutable, cwd: dirname(options.project) },
+      );
+      writeJsonAtomic(options.report, tsgoReport);
+      const passed = tsgoReport.complete === true && tsgoReport.diagnostics.length === 0;
+      printTsgoSummary(tsgoReport, options.report, passed);
+      return passed ? 0 : 1;
     }
     const runOptions = {
       ...options,

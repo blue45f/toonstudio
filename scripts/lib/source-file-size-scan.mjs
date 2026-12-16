@@ -22,6 +22,9 @@ const EXCLUDED_FILE_NAMES = Object.freeze([
 const EXCLUDED_DIRECTORIES = Object.freeze(new Set([
   "node_modules", "generated", "vendor", "vendored", "third_party", "third-party", "fixtures", "__fixtures__",
 ]));
+const RUST_EXCLUDED_DIRECTORIES = Object.freeze(new Set([
+  ...EXCLUDED_DIRECTORIES, "target",
+]));
 const TS_NOCHECK_MARKER = Buffer.from("@ts-nocheck");
 const LEADING_REGION_BYTES = 8192;
 const LINE_DIRECTIVE = /^\/\/+\s*@ts-nocheck\b/u;
@@ -32,6 +35,12 @@ export function isTargetSourceFile(file) {
   if (!TARGET_EXTENSION.test(file)) return false;
   if (EXCLUDED_FILE_NAMES.some((pattern) => pattern.test(file))) return false;
   return !file.split("/").slice(0, -1).some((segment) => EXCLUDED_DIRECTORIES.has(segment));
+}
+
+/** 저장소 상대 POSIX 경로가 측정 대상 Rust 소스(non-vendor crates/**\/*.rs)인지. */
+export function isTargetRustSourceFile(file) {
+  if (!file.startsWith("crates/") || !file.endsWith(".rs")) return false;
+  return !file.split("/").slice(0, -1).some((segment) => RUST_EXCLUDED_DIRECTORIES.has(segment));
 }
 
 /** 개행 기준 줄 수. 빈 파일은 0줄. */
@@ -69,18 +78,27 @@ export function hasTsNoCheckDirective(text) {
   return false;
 }
 
-/** git 이 아는 후보 경로. 스테이징 여부와 무관하게 현재 작업트리 기준이다. */
-export function listCandidateFiles(root) {
+function listTrackedAndUntrackedFiles(root, predicate) {
   const result = spawnSync("git", ["ls-files", "-z", "--cached", "--others", "--exclude-standard"], {
     cwd: root, encoding: "utf8", maxBuffer: 256 * 1024 * 1024,
   });
   if (result.error) throw result.error;
   if (result.status !== 0) throw new Error(`git ls-files 실패(저장소 루트가 맞는지 확인하세요): ${result.stderr.trim()}`);
-  return [...new Set(result.stdout.split("\0").filter(Boolean))].filter(isTargetSourceFile).sort();
+  return [...new Set(result.stdout.split("\0").filter(Boolean))].filter(predicate).sort();
+}
+
+/** git 이 아는 후보 JS/TS 경로. 스테이징 여부와 무관하게 현재 작업트리 기준이다. */
+export function listCandidateFiles(root) {
+  return listTrackedAndUntrackedFiles(root, isTargetSourceFile);
+}
+
+/** git 이 아는 후보 Rust 경로(crates/vendor 제외). 스테이징 여부와 무관하게 현재 작업트리 기준이다. */
+export function listCandidateRustFiles(root) {
+  return listTrackedAndUntrackedFiles(root, isTargetRustSourceFile);
 }
 
 /** 파일을 읽어 { file, lines, tsNoCheck } 를 만든다. 삭제됐거나 sparse-checkout 으로 없는 파일은 건너뛴다. */
-export function measureSourceFiles(root, files) {
+export function measureSourceFiles(root, files, { checkTsNoCheck = true } = {}) {
   const measurements = [];
   for (const file of files) {
     let buffer;
@@ -90,7 +108,8 @@ export function measureSourceFiles(root, files) {
       if (error.code === "ENOENT" || error.code === "EISDIR" || error.code === "ELOOP") continue;
       throw error;
     }
-    const tsNoCheck = buffer.indexOf(TS_NOCHECK_MARKER) !== -1
+    const tsNoCheck = checkTsNoCheck
+      && buffer.indexOf(TS_NOCHECK_MARKER) !== -1
       && hasTsNoCheckDirective(buffer.toString("utf8", 0, Math.min(buffer.length, LEADING_REGION_BYTES)));
     measurements.push({ file, lines: countLines(buffer), tsNoCheck });
   }

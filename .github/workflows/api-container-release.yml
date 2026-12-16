@@ -137,6 +137,7 @@ jobs:
             mkdir -p ".release/image/crates/$crate"
             tar -C "crates/$crate" --exclude=target -cf - . | tar -C ".release/image/crates/$crate" -xf -
           done
+          find .release/image/crates -exec touch -h -d '@0' {} +
           test -s .release/image/crates/toonstudio-core-api/Cargo.lock
           printf '%s\n' "$RELEASE_SHA" > .release/image/RELEASE_SHA
           test -s .release/image/apps/api/dist/apps/api/src/main.js

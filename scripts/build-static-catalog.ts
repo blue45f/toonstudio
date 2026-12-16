@@ -617,9 +617,13 @@ function isDirectExecution(): boolean {
 }
 
 if (isDirectExecution()) {
-  const force = process.argv.includes("--force") || process.env.TOONSTUDIO_FORCE_CATALOG_GEN === "1";
-  runStaticCatalogBuild({ force }).catch((error) => {
-    console.error("정적 카탈로그 생성 실패:", error?.message ?? error);
-    process.exit(1);
-  });
+  if (process.argv.includes("--print-cache-key")) {
+    process.stdout.write(`${computeCatalogInputsHash()}\n`);
+  } else {
+    const force = process.argv.includes("--force") || process.env.TOONSTUDIO_FORCE_CATALOG_GEN === "1";
+    runStaticCatalogBuild({ force }).catch((error) => {
+      console.error("정적 카탈로그 생성 실패:", error?.message ?? error);
+      process.exit(1);
+    });
+  }
 }
