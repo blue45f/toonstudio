@@ -456,7 +456,7 @@ export function StudioModeProjectCreatePage() {
       data-studio-outcome-create="true"
       data-studio-create-lane={lane ?? "none"}
       data-spectrum-domain={auxiliary ? "3d" : studioFormatPigmentDomain(format.id)}
-      className="min-h-[calc(100vh-4rem)] bg-canvas"
+      className="min-h-[calc(100dvh-4rem)] bg-canvas"
     >
       <Container size="wide" className="pb-[calc(6rem+env(safe-area-inset-bottom))] pt-4 sm:py-7">
         <StudioCreateKeyboardForm label={bt("새 프로젝트 설정", "New project settings")}

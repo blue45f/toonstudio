@@ -422,7 +422,7 @@ export function StudioMultiDeviceGuidePage({ probeEnvOverride }: StudioMultiDevi
   };
 
   return (
-    <div data-route-ready="true" className="min-h-screen bg-canvas py-3 text-fg sm:py-5">
+    <div data-route-ready="true" className="min-h-dvh bg-canvas py-3 text-fg sm:py-5">
       <Container className="space-y-3 sm:space-y-4">
         <section aria-labelledby={`${uid}-hero-title`} className="rounded-2xl border border-line bg-card p-3.5 shadow-sm sm:p-5">
           <div className="space-y-1.5">

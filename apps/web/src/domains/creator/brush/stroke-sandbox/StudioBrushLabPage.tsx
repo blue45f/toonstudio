@@ -260,7 +260,7 @@ export function StudioBrushLabPage() {
   const pinNeedsAttention = pinError || pinResult?.status === "memory-only";
 
   return (
-    <div className="mx-auto min-h-screen w-full max-w-[1920px] px-4 py-5 sm:px-6 lg:px-8">
+    <div className="mx-auto min-h-dvh w-full max-w-[1920px] px-4 py-5 sm:px-6 lg:px-8">
       <header className="relative overflow-hidden rounded-[1.75rem] border border-accent/25 bg-card p-4 shadow-sm sm:p-5">
         <img
           src="/brand/luminous-atelier-20261114/scene-brush-lab-master-atelier.webp"

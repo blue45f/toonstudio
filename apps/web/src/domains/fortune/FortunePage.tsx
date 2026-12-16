@@ -498,7 +498,7 @@ function CharacterFortunePage({ routeTab }: { routeTab?: FortuneTab }) {
 
   return (
     <MotionConfig reducedMotion="user">
-    <div className="mx-auto min-h-screen w-full max-w-[1180px] px-4 py-6 sm:px-6 sm:py-8">
+    <div className="mx-auto min-h-dvh w-full max-w-[1180px] px-4 py-6 sm:px-6 sm:py-8">
       {/* 스크린리더 전용 라이브 영역 — 운세 결과 도착 안내 */}
       <p className="sr-only" role="status" aria-live="polite">{liveMsg}</p>
 
