@@ -129,21 +129,36 @@ describe("buildExportPreflightReport", () => {
     expect(report.phonePreview.smallestTextPx).toBeNull();
   });
 
-  it("AI 출처 표시가 경로마다 남는지 점검하고 누락을 표시한다", () => {
+  it("AI 출처 표시가 형식마다 파일 안에 들어가는지 점검한다", () => {
     const report = buildExportPreflightReport(baseInput({
       format: "jpg",
       provenance: {
         aiGeneratedCount: 2,
         disclosurePrepared: true,
-        plannedFormats: ["png", "jpg", "pdf"],
+        plannedFormats: ["png", "jpg", "webp", "pdf", "psd", "epub", "webm"],
         sidecarReceiptPlanned: false,
       },
     }));
     const byId = new Map(report.items.map((entry) => [entry.id, entry]));
-    expect(byId.get("provenance:png")?.grade).toBe("pass");
-    expect(byId.get("provenance:jpg")?.grade).toBe("warn");
-    expect(byId.get("provenance:jpg")?.detailKo).toContain("누락");
-    expect(report.provenanceMissingFormats).toEqual(["jpg", "pdf"]);
+    for (const format of ["png", "jpg", "webp", "pdf", "psd", "epub"]) {
+      expect(byId.get(`provenance:${format}`)?.grade).toBe("pass");
+      expect(byId.get(`provenance:${format}`)?.detailKo).toContain("파일 안에");
+    }
+    // 심을 수 없는 형식만 누락으로 남고 이유가 붙는다
+    expect(byId.get("provenance:webm")?.grade).toBe("warn");
+    expect(byId.get("provenance:webm")?.detailKo).toContain("누락");
+    expect(report.provenanceMissingFormats).toEqual(["webm"]);
+  });
+
+  it("미리보기 3종 모델을 함께 돌려준다", () => {
+    const report = buildExportPreflightReport(baseInput({
+      platformId: "webtoon-canvas",
+    }));
+    expect(report.phonePreview.screenCount).toBeGreaterThan(1);
+    expect(report.platformPreview.specWidthPx).toBe(800);
+    expect(report.platformPreview.frames).toHaveLength(2);
+    expect(report.printPreview.pageCount).toBeGreaterThan(1);
+    expect(report.printPreview.trimWidthMm).toBe(152);
   });
 
   it("표시를 준비하지 않은 채 AI 생성물을 내보내면 차단한다", () => {
@@ -161,16 +176,17 @@ describe("buildExportPreflightReport", () => {
 
   it("별도 기록 파일을 함께 받으면 경고로 낮춘다", () => {
     const report = buildExportPreflightReport(baseInput({
-      format: "pdf",
-      target: "image-pdf",
+      format: "webm",
+      target: "video",
       provenance: {
         aiGeneratedCount: 1,
         disclosurePrepared: true,
         sidecarReceiptPlanned: true,
       },
     }));
-    const entry = report.items.find((item) => item.id === "provenance:pdf");
+    const entry = report.items.find((item) => item.id === "provenance:webm");
     expect(entry?.grade).toBe("warn");
+    expect(entry?.detailKo).toContain("별도 기록 파일");
     expect(report.provenanceMissingFormats).toEqual([]);
   });
 
