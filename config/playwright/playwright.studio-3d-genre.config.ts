@@ -1,7 +1,13 @@
+import { existsSync } from "node:fs";
+import { resolve } from "node:path";
+
 import { defineConfig } from "@playwright/test";
 
 const external = process.env.STUDIO_3D_GENRE_URL;
 const port = 5_261;
+const hasDistBundle =
+  existsSync(resolve(__dirname, "../../dist/index.html"))
+  && process.env.TOONSTUDIO_E2E_PREVIEW !== "0";
 const executablePath = process.env.PLAYWRIGHT_EXECUTABLE_PATH;
 const channel = process.env.PLAYWRIGHT_CHANNEL ?? "chrome";
 const SOFTWARE_GPU_ARGS = [
@@ -19,10 +25,10 @@ const SOFTWARE_GPU_ARGS = [
 export default defineConfig({
   testDir: "../../e2e",
   testMatch: "studio-3d-genre-search-ux.spec.ts",
-  fullyParallel: false,
+  fullyParallel: true,
   forbidOnly: Boolean(process.env.CI),
   retries: 0,
-  workers: 1,
+  workers: process.env.CI ? 2 : 3,
   timeout: 180_000,
   expect: { timeout: 25_000 },
   reporter: "list",
@@ -46,7 +52,9 @@ export default defineConfig({
   webServer: external
     ? undefined
     : {
-        command: `pnpm exec vite --config apps/web/vite.config.ts --host 127.0.0.1 --port ${port} --strictPort`,
+        command: hasDistBundle
+          ? `pnpm exec vite preview --config apps/web/vite.config.ts --host 127.0.0.1 --port ${port} --strictPort`
+          : `pnpm exec vite --config apps/web/vite.config.ts --host 127.0.0.1 --port ${port} --strictPort`,
         cwd: "../..",
         url: `http://127.0.0.1:${port}/studio/3d/dcc/model`,
         reuseExistingServer: !process.env.CI,

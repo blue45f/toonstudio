@@ -124,7 +124,9 @@ async function stableFrame(page: Page, info: TestInfo, label: string) {
     let internalDelta = Number.POSITIVE_INFINITY;
     let stableIntervals = 0;
     while (Date.now() - started < SETTLE_TIMEOUT_MS) {
-      await page.waitForTimeout(100);
+      await page.evaluate(
+        () => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))),
+      );
       current = await sample();
       internalDelta = peakDelta(previous.frame, current.frame);
       const sameSurface = current.frame.width === previous.frame.width
@@ -221,7 +223,15 @@ async function openReadyWebGpu(page: Page, info: TestInfo, label: string): Promi
   await prepareStudioBg3dViewportCapture(page.locator(DIALOG));
   // Keep viewport tool hints and hovered gizmos out of both baseline captures.
   await page.mouse.move(0, 0);
-  await page.waitForTimeout(1_000);
+  await page.waitForFunction(() => document.querySelectorAll('[role="tooltip"]').length === 0).catch(() => undefined);
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) => {
+        let frames = 8;
+        const tick = () => (--frames <= 0 ? resolve() : requestAnimationFrame(tick));
+        requestAnimationFrame(tick);
+      }),
+  );
 }
 
 async function dragRing(page: Page, info: TestInfo, label: "continuous" | "direct", steps: 1 | 24, baseline: Buffer) {
@@ -234,16 +244,26 @@ async function dragRing(page: Page, info: TestInfo, label: "continuous" | "direc
     page.getByRole("spinbutton", { name: `회전 ${axis}`, exact: true }).first().inputValue()));
   const initial = await readValues();
   let values = initial;
+  const waitFrames = (frames: number) =>
+    page.evaluate(
+      (count) =>
+        new Promise<void>((resolve) => {
+          let remaining = count;
+          const tick = () => (--remaining <= 0 ? resolve() : requestAnimationFrame(tick));
+          requestAnimationFrame(tick);
+        }),
+      frames,
+    );
   for (let attempt = 0; attempt < 3; attempt += 1) {
     await page.mouse.move(start.x, start.y);
-    await page.waitForTimeout(300);
+    await waitFrames(4);
     await page.mouse.down();
     try {
-      if (steps === 1) await page.waitForTimeout(80 * 23);
+      if (steps === 1) await waitFrames(4 * 23);
       for (let step = 1; step <= steps; step += 1) {
         await page.mouse.move(start.x + (end.x - start.x) * step / steps,
           start.y + (end.y - start.y) * step / steps);
-        await page.waitForTimeout(80);
+        await waitFrames(4);
       }
       values = await readValues();
       await info.attach(`${label}-rotation-attempt-${attempt + 1}.json`, {

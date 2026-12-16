@@ -44,7 +44,7 @@ async function waitForStableDocumentBounds(page: Page, quietMs = 500, timeoutMs 
   let stableSince = Date.now();
   const deadline = stableSince + timeoutMs;
   while (Date.now() < deadline) {
-    await page.waitForTimeout(100);
+    await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
     const next = await readDocumentBounds(page);
     if (next.width === latest.width && next.height === latest.height) {
       if (Date.now() - stableSince >= quietMs) return next;
@@ -115,7 +115,7 @@ export async function capturePageEvidence(page: Page, testInfo: TestInfo, name: 
             const overlap = Math.min(160, Math.floor(frame.height / 3));
             targetY = Math.max(0, coveredHeight - overlap);
             gapRewinds += 1;
-            await page.waitForTimeout(50);
+            await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())));
             continue;
           }
           gapRewinds = 0;

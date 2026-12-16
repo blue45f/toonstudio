@@ -1,15 +1,21 @@
+import { existsSync } from "node:fs";
+import { resolve } from "node:path";
+
 import { defineConfig } from "@playwright/test";
 
 const externalBase = process.env.STUDIO_3D_JOURNEY_BASE_URL;
 const port = Number(process.env.STUDIO_3D_JOURNEY_PORT ?? 5315);
+const hasDistBundle =
+  existsSync(resolve(__dirname, "../../dist/index.html"))
+  && process.env.TOONSTUDIO_E2E_PREVIEW !== "0";
 
 export default defineConfig({
   testDir: "../../e2e",
   testMatch: "studio-3d-mobile-authoring.spec.ts",
-  fullyParallel: false,
+  fullyParallel: true,
   forbidOnly: true,
   retries: 0,
-  workers: 1,
+  workers: process.env.CI ? 2 : 4,
   timeout: 240_000,
   expect: { timeout: 30_000 },
   outputDir: "../../test-results/studio-mobile-authoring",
@@ -33,7 +39,9 @@ export default defineConfig({
     { name: "desktop", use: { viewport: { width: 1440, height: 900 }, hasTouch: false, isMobile: false } },
   ],
   webServer: externalBase ? undefined : {
-    command: `pnpm exec vite --config apps/web/vite.config.ts --host 127.0.0.1 --port ${port} --strictPort`,
+    command: hasDistBundle
+      ? `pnpm exec vite preview --config apps/web/vite.config.ts --host 127.0.0.1 --port ${port} --strictPort`
+      : `pnpm exec vite --config apps/web/vite.config.ts --host 127.0.0.1 --port ${port} --strictPort`,
     cwd: "../..",
     url: `http://127.0.0.1:${port}/studio/character`,
     reuseExistingServer: false,

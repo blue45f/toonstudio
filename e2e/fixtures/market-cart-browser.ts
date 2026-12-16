@@ -1,8 +1,22 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test as base, type BrowserContext, type Locator, type Page, type TestInfo } from "@playwright/test";
+import { expect, test as base, type BrowserContext, type Locator, type Page, type Request as BrowserRequest, type TestInfo } from "@playwright/test";
 
 import { createMarketCartRecords, installMarketCartApi } from "./market-cart-api";
 import { assessOpaqueTextContrastEvidence, collectOpaqueTextContrastEvidence } from "./market-cart-contrast-proof";
+
+const inFlightByContext = new WeakMap<BrowserContext, Set<BrowserRequest>>();
+
+export async function waitForMarketSettled(page: Page, timeout = 20_000): Promise<void> {
+  const inFlight = inFlightByContext.get(page.context());
+  if (inFlight) {
+    await expect.poll(() => inFlight.size, { timeout }).toBe(0);
+  }
+  await page.waitForLoadState("load", { timeout });
+  await page.evaluate(async () => {
+    await document.fonts.ready;
+    await new Promise<void>((done) => { requestAnimationFrame(() => { requestAnimationFrame(() => { done(); }); }); });
+  });
+}
 
 type MarketApi = Awaited<ReturnType<typeof installMarketCartApi>>;
 interface MarketFixture {
@@ -51,6 +65,8 @@ export const test = base.extend<{ market: MarketFixture }>({
     const pageErrors: string[] = [];
     const failedResponses: { url: string; status: number; method: string }[] = [];
     const unexpectedFailedRequests: { url: string; method: string; error: string | undefined }[] = [];
+    const inFlightRequests = new Set<BrowserRequest>();
+    inFlightByContext.set(context, inFlightRequests);
     const watchPage = (target: Page) => {
       target.on("console", (message) => {
         if (message.type() === "error") consoleErrors.push({ message: message.text(), url: message.location().url });
@@ -59,12 +75,15 @@ export const test = base.extend<{ market: MarketFixture }>({
     };
     context.pages().forEach(watchPage);
     context.on("page", watchPage);
+    context.on("request", (request) => { inFlightRequests.add(request); });
+    context.on("requestfinished", (request) => { inFlightRequests.delete(request); });
     context.on("response", (response) => {
       if (response.status() >= 400 && !api.isExpectedResponse(response)) failedResponses.push({
         url: response.url(), status: response.status(), method: response.request().method(),
       });
     });
     context.on("requestfailed", (request) => {
+      inFlightRequests.delete(request);
       // 다음 계정 전환 전에 요청이 실패한 시점의 소유자로 판정한다.
       if (!api.isExpectedRequestFailure(request)) unexpectedFailedRequests.push({
         url: request.url(), method: request.method(), error: request.failure()?.errorText,
@@ -96,7 +115,7 @@ export const test = base.extend<{ market: MarketFixture }>({
     } finally {
       // 검사가 시작한 reload/페이지 종료로 정상 자산 요청을 끊지 않는다.
       for (const target of context.pages()) {
-        if (!target.isClosed()) await target.waitForLoadState("networkidle", { timeout: 20_000 }).catch((error: unknown) => {
+        if (!target.isClosed()) await waitForMarketSettled(target, 20_000).catch((error: unknown) => {
           pageErrors.push(error instanceof Error ? error.message : String(error));
         });
         if (info.status !== info.expectedStatus && !target.isClosed()) {
@@ -142,7 +161,7 @@ export async function openMarket(page: Page, route: string) {
     ? page.getByRole("combobox", { name: "정렬 기준", exact: true })
     : page.getByRole("navigation", { name: "마켓 주요 내비게이션" });
   await ready.waitFor({ timeout: 120_000 });
-  await page.waitForLoadState("networkidle");
+  await waitForMarketSettled(page);
 }
 
 /** 원본 UI의 렌더링·폰트·실제 터치 영역과 axe 결과를 이미지와 함께 남긴다. */
@@ -164,7 +183,7 @@ export async function captureMarket(page: Page, info: TestInfo, label: string, s
       await image.scrollIntoViewIfNeeded();
       await expect.poll(() => image.evaluate((node: HTMLImageElement) => node.complete)).toBe(true);
     }
-    await page.waitForLoadState("networkidle");
+    await waitForMarketSettled(page);
     if (pending === 0) break;
   }
   // 키보드 focus가 남긴 중간 스크롤에서 sticky 헤더가 본문을 덮지 않도록 원점에서 측정한다.

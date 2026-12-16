@@ -297,7 +297,11 @@ test("관리자 협업 의견은 현재 페이지 응답을 구분하고 연락�
     await Promise.all(heartbeatCompletions);
   });
   // 종료 경계에서 자산·keepalive 요청까지 기다린다. 같은 origin으로 init script의 저장소 접근을 보존한다.
-  await page.waitForLoadState("networkidle");
+  await page.waitForLoadState("load");
+  await page.evaluate(async () => {
+    await document.fonts?.ready;
+    await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+  });
   await expect.poll(() => [...pendingApiRequests.values()]).toEqual([]);
   const terminalUrl = new URL("/__e2e__/collaboration-complete", page.url()).href;
   await page.route(terminalUrl, async (route) => {
@@ -305,7 +309,7 @@ test("관리자 협업 의견은 현재 페이지 응답을 구분하고 연락�
     return route.fulfill({ status: 200, contentType: "text/html",
       body: '<!doctype html><html lang="ko"><head><title>검증 종료</title></head><body></body></html>' });
   });
-  await page.goto(terminalUrl, { waitUntil: "networkidle" });
+  await page.goto(terminalUrl, { waitUntil: "load" });
   await expect.poll(() => [...pendingApiRequests.values()]).toEqual([]);
   expect(apiRequests).toEqual(expect.arrayContaining([
     "GET /api/admin/me", "GET /api/admin/community/posts", "GET /api/creator/assets/moderation",

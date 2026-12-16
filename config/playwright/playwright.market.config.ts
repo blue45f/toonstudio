@@ -1,9 +1,15 @@
+import { existsSync } from "node:fs";
+import { resolve } from "node:path";
+
 import { defineConfig, devices } from "@playwright/test";
 
 const MARKET_E2E_PORT = Number(process.env.TOONSPECTRUM_MARKET_E2E_PORT ?? "5219");
 if (!Number.isSafeInteger(MARKET_E2E_PORT) || MARKET_E2E_PORT < 1 || MARKET_E2E_PORT > 65_535) {
   throw new Error("TOONSPECTRUM_MARKET_E2E_PORT must be a valid TCP port.");
 }
+const HAS_DIST_BUNDLE =
+  existsSync(resolve(__dirname, "../../dist/index.html"))
+  && process.env.TOONSTUDIO_E2E_PREVIEW !== "0";
 
 const CHANNEL = process.env.PLAYWRIGHT_CHANNEL ?? "chrome";
 const SOFTWARE_GPU_ARGS = [
@@ -24,10 +30,10 @@ export default defineConfig({
     "comprehensive-browser-audit.spec.ts",
     "studio-full-verification.spec.ts",
   ],
-  fullyParallel: false,
+  fullyParallel: true,
   forbidOnly: Boolean(process.env.CI),
   retries: 0,
-  workers: 1,
+  workers: process.env.CI ? 2 : 4,
   timeout: 120_000,
   expect: { timeout: 30_000 },
   reporter: [["list"]],
@@ -56,7 +62,9 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: `pnpm exec vite --config apps/web/vite.config.ts --host 127.0.0.1 --port ${MARKET_E2E_PORT} --strictPort`,
+    command: HAS_DIST_BUNDLE
+      ? `pnpm exec vite preview --config apps/web/vite.config.ts --host 127.0.0.1 --port ${MARKET_E2E_PORT} --strictPort`
+      : `pnpm exec vite --config apps/web/vite.config.ts --host 127.0.0.1 --port ${MARKET_E2E_PORT} --strictPort`,
     cwd: "../..",
     url: `http://127.0.0.1:${MARKET_E2E_PORT}/market`,
     reuseExistingServer: false,

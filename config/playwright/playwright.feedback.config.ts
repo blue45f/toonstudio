@@ -3,7 +3,8 @@ import { defineConfig } from "@playwright/test";
 export default defineConfig({
   testDir: "../../e2e",
   testMatch: "feedback-community*.spec.ts",
-  workers: 1,
+  fullyParallel: true,
+  workers: process.env.CI ? 2 : 4,
   retries: 0,
   forbidOnly: !!process.env.CI,
   timeout: 45_000,

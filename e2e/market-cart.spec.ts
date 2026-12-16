@@ -1,4 +1,4 @@
-import { ALICE, BOB, CART_KEY, cartRow, cartRows, expect, openMarket, seedCarts, storedCart, test } from "./fixtures/market-cart-browser";
+import { ALICE, BOB, CART_KEY, cartRow, cartRows, expect, openMarket, seedCarts, storedCart, test, waitForMarketSettled } from "./fixtures/market-cart-browser";
 
 test("실제 상세 담기와 내비 수량·제거·새로고침이 연결된다", async ({ page, market }) => {
   const record = market.records.oldRelease;
@@ -10,12 +10,12 @@ test("실제 상세 담기와 내비 수량·제거·새로고침이 연결된�
   await expect(page).toHaveURL(/\/market\/cart$/u);
   await expect(page.getByRole("button", { name: "로그인하고 진행", exact: true })).toHaveCount(1);
   expect(await storedCart(page, "guest")).toEqual([record.id]);
-  await page.waitForLoadState("networkidle");
+  await waitForMarketSettled(page);
   await page.reload({ waitUntil: "domcontentloaded" });
   await expect(cartRow(page, record.name)).toBeVisible();
   await cartRow(page, record.name).getByRole("button", { name: /장바구니에서 제거$/u }).click();
   await expect(page.getByRole("heading", { name: "담아 둔 소재가 없어요" })).toBeVisible();
-  await page.waitForLoadState("networkidle");
+  await waitForMarketSettled(page);
   await page.reload({ waitUntil: "domcontentloaded" });
   await expect(page.getByRole("heading", { name: "담아 둔 소재가 없어요" })).toBeVisible();
   expect(await storedCart(page, "guest")).toEqual([]);
@@ -31,7 +31,7 @@ test("게스트·두 계정의 장바구니가 전환 즉시 분리되고 자동
     await market.switchUser(page, id);
     await expect(cartRows(page)).toHaveCount(1);
     await expect(cartRow(page, record.name)).toBeVisible();
-    await page.waitForLoadState("networkidle");
+    await waitForMarketSettled(page);
     expect(await storedCart(page, "guest")).toEqual([guest.id]);
     expect(await storedCart(page, `account:${ALICE}`)).toEqual([alice.id]);
     expect(await storedCart(page, `account:${BOB}`)).toEqual([bob.id]);
@@ -60,7 +60,7 @@ test("이전 계정의 늦은 견적은 현재 계정의 행과 진행 버튼을
     await expect(cartRow(page, bob.name).getByRole("link", { name: "이 소재 결제하기", exact: true })).toHaveAttribute("href", `/market/checkout/${bob.id}`);
     await pending.release();
     await settled;
-    await page.waitForLoadState("networkidle");
+    await waitForMarketSettled(page);
     await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
     await expect(cartRows(page)).toHaveCount(1);
     await expect(cartRow(page, alice.name)).toHaveCount(0);
@@ -147,7 +147,7 @@ test("장바구니는 12개씩 조회하고 계정 복귀 시 조회 범위를 �
   await page.getByRole("button", { name: "더 보기 (24/25)", exact: true }).click();
   await expect(cartRows(page)).toHaveCount(25);
   await expect.poll(quoted).toBe(25);
-  await page.waitForLoadState("networkidle");
+  await waitForMarketSettled(page);
   await market.switchUser(page, BOB);
   await expect(page.getByRole("heading", { name: "담아 둔 소재가 없어요" })).toBeVisible();
   await market.switchUser(page, ALICE);
@@ -174,7 +174,7 @@ test("두 실제 탭의 storage 이벤트로 담기와 제거가 동기화된다
   await expect(cartRows(other)).toHaveCount(1);
   await expect(cartRow(other, second.name)).toBeVisible();
   expect(await storedCart(other, "guest")).toEqual([second.id]);
-  await other.waitForLoadState("networkidle");
+  await waitForMarketSettled(other);
 });
 
 test("브라우저 저장 실패를 성공으로 표시하지 않고 기존 항목을 보존한다", async ({ context, page, market }) => {
@@ -192,7 +192,7 @@ test("브라우저 저장 실패를 성공으로 표시하지 않고 기존 항�
   await expect(page.getByRole("alert")).toContainText("장바구니를 저장하지 못했어요");
   await expect(cartRows(page)).toHaveCount(1);
   expect(await storedCart(page, "guest")).toEqual([record.id]);
-  await page.waitForLoadState("networkidle");
+  await waitForMarketSettled(page);
   await page.reload({ waitUntil: "domcontentloaded" });
   await cartRow(page, record.name).getByRole("button", { name: /장바구니에서 제거$/u }).click();
   await expect(page.getByRole("heading", { name: "담아 둔 소재가 없어요" })).toBeVisible();

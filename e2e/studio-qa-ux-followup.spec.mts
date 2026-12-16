@@ -50,8 +50,11 @@ for (const edge of ["left", "right"] as const) {
     expect(helpBox).not.toBeNull(); expect(penBox).not.toBeNull();
     if (!helpBox || !penBox) throw new Error("도움말 또는 펜의 실측 상자가 없습니다.");
     expect(helpBox.x + helpBox.width <= penBox.x || helpBox.x >= penBox.x + penBox.width).toBe(true);
+    await page.clock.install();
     await tooltip.hover();
-    await page.waitForTimeout(250);
+    await page.clock.pauseAt(await page.evaluate(() => Date.now()));
+    await page.clock.runFor(250);
+    await page.clock.resume();
     await expect(tooltip).toBeVisible();
     await pen.click();
     await expect(pen).toHaveAttribute("aria-pressed", "true");

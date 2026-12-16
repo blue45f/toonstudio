@@ -1,3 +1,6 @@
+import { existsSync } from "node:fs";
+import { resolve } from "node:path";
+
 import { defineConfig, devices } from "@playwright/test";
 
 /**
@@ -17,15 +20,18 @@ const baseURL = `http://127.0.0.1:${EDITOR_A11Y_PORT}`;
 const SOFTWARE_GPU_ARGS = ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"];
 const executablePath = process.env.PLAYWRIGHT_EXECUTABLE_PATH;
 const channel = process.env.PLAYWRIGHT_CHANNEL ?? "";
+const hasDistBundle =
+  existsSync(resolve(__dirname, "../../dist/index.html"))
+  && process.env.TOONSTUDIO_E2E_PREVIEW !== "0";
 
 export default defineConfig({
   testDir: "../../e2e",
   testMatch: "studio-editor-a11y.spec.ts",
-  fullyParallel: false,
+  fullyParallel: hasDistBundle,
   forbidOnly: !!process.env.CI,
   // 결정적인 위반은 두 번 다 실패하므로 가려지지 않고, 한 번 실패 뒤 통과하면 보고서가 flaky 로 표시한다.
   retries: process.env.CI ? 1 : 0,
-  workers: 1,
+  workers: hasDistBundle ? (process.env.CI ? 2 : 4) : 1,
   // 패널 9개를 차례로 열며 axe·접근성 트리를 읽는 시험은 부하가 큰 러너에서 몇 분이 걸린다.
   // 콜드 스타트 비용은 시험 파일의 beforeAll 워밍업이 따로 치른다.
   timeout: 480_000,
@@ -46,7 +52,9 @@ export default defineConfig({
         }),
   },
   webServer: {
-    command: `pnpm exec vite --config apps/web/vite.config.ts --host 127.0.0.1 --port ${EDITOR_A11Y_PORT} --strictPort`,
+    command: hasDistBundle
+      ? `pnpm exec vite preview --config apps/web/vite.config.ts --host 127.0.0.1 --port ${EDITOR_A11Y_PORT} --strictPort`
+      : `pnpm exec vite --config apps/web/vite.config.ts --host 127.0.0.1 --port ${EDITOR_A11Y_PORT} --strictPort`,
     cwd: "../..",
     url: baseURL,
     reuseExistingServer: process.env.TOONSTUDIO_A11Y_EDITOR_REUSE_SERVER === "1",

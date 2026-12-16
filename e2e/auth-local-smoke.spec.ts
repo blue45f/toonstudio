@@ -497,6 +497,15 @@ test.describe("로컬 mock 세션 기반 인증 스모크 (7대 수락 기준)",
     const pageErrors = trackPageErrors(page);
     const controller = createAuthController({ authenticated: true });
     await installMockAuthApi(page, controller);
+    await page.clock.install();
+
+    const inFlightRequests = new Set<unknown>();
+    const trackUrl = (url: string) => !url.startsWith("data:") && !url.startsWith("blob:");
+    page.on("request", (req) => {
+      if (trackUrl(req.url())) inFlightRequests.add(req);
+    });
+    page.on("requestfinished", (req) => inFlightRequests.delete(req));
+    page.on("requestfailed", (req) => inFlightRequests.delete(req));
 
     await page.goto("/studio", { waitUntil: "domcontentloaded" });
     await expect(
@@ -506,7 +515,12 @@ test.describe("로컬 mock 세션 기반 인증 스모크 (7대 수락 기준)",
       timeout: 15_000,
     });
     // 지연 로드 청크가 모두 도착한 뒤 오프라인 전환해야 lazyRetry 자동 reload와 경합하지 않는다.
-    await page.waitForLoadState("networkidle");
+    await page.waitForLoadState("load");
+    await expect.poll(() => inFlightRequests.size, { timeout: 15_000 }).toBe(0);
+    await page.evaluate(() => Promise.all([
+      document.fonts?.ready ?? Promise.resolve(),
+      new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))),
+    ]));
 
     // 초기 동기화 완료 후 카운트 고정
     await expect.poll(() => controller.sessionRequestCount).toBeGreaterThanOrEqual(1);
@@ -517,7 +531,9 @@ test.describe("로컬 mock 세션 기반 인증 스모크 (7대 수락 기준)",
     await page.evaluate(() => {
       window.dispatchEvent(new Event("focus"));
     });
-    await page.waitForTimeout(2_000);
+    await page.clock.pauseAt(await page.evaluate(() => Date.now()));
+    await page.clock.runFor(2_000);
+    await page.clock.resume();
     expect(controller.sessionRequestCount).toBe(countBeforeOffline);
 
     // 오프라인 중에도 마지막 확인 프로필 UI가 유지되고 오류가 발생하지 않는다.
@@ -534,7 +550,10 @@ test.describe("로컬 mock 세션 기반 인증 스모크 (7대 수락 기준)",
     await expect
       .poll(() => controller.sessionRequestCount, { timeout: 10_000 })
       .toBeGreaterThan(countBeforeOffline);
-    await page.waitForTimeout(1_000);
+    await page.clock.pauseAt(await page.evaluate(() => Date.now()));
+    await page.clock.runFor(1_000);
+    await page.clock.resume();
+    await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
     expect(controller.sessionRequestCount - countBeforeOffline).toBeLessThanOrEqual(3);
     await expect(
       page.locator('button[data-auth-trigger="signed-in"]').first(),

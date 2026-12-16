@@ -245,7 +245,12 @@ test.describe("ToonStudio 전체 제작 여정 E2E (프로덕션 프리뷰)", ()
       expect(createdProjectId.length).toBeGreaterThan(0);
 
       // 프로젝트 생성 착지 화면이 개요 페이지이면 로컬 편집기로 진입한다.
-      await page.waitForTimeout(400);
+      await page.waitForLoadState("load");
+      await page.evaluate(() => new Promise<void>((resolve) => {
+        let remaining = 4;
+        const tick = () => (--remaining <= 0 ? resolve() : requestAnimationFrame(tick));
+        requestAnimationFrame(tick);
+      }));
       const currentPath = new URL(page.url()).pathname;
       if (
         !currentPath.includes("/documents/") &&
@@ -262,12 +267,22 @@ test.describe("ToonStudio 전체 제작 여정 E2E (프로덕션 프리뷰)", ()
 
     // 3. 2D 캔버스 드로잉 및 Undo/Redo
     await test.step("3) 2D 캔버스 드로잉 및 Undo/Redo", async () => {
+      const waitFrames = (frames = 3) =>
+        page.evaluate(
+          (count) =>
+            new Promise<void>((resolve) => {
+              let remaining = count;
+              const tick = () => (--remaining <= 0 ? resolve() : requestAnimationFrame(tick));
+              requestAnimationFrame(tick);
+            }),
+          frames,
+        );
       await drawDiagonalStrokeOnCanvas(page, 0);
       const shortcutModifier = process.platform === "darwin" ? "Meta" : "Control";
       await page.keyboard.press(`${shortcutModifier}+z`);
-      await page.waitForTimeout(150);
+      await waitFrames(3);
       await page.keyboard.press(`${shortcutModifier}+Shift+z`);
-      await page.waitForTimeout(150);
+      await waitFrames(3);
 
       // 드로잉·Undo/Redo 이후에도 캔버스 뷰포트가 정상 유지된다.
       await expect(page.locator("[data-studio-canvas-viewport]").first()).toBeVisible();
@@ -314,19 +329,32 @@ test.describe("ToonStudio 전체 제작 여정 E2E (프로덕션 프리뷰)", ()
       await page.goto(editorUrl, { waitUntil: "domcontentloaded" });
       await waitForStudioEditorReady(page);
       // 온라인 상태에서 펜 도구·지연 청크를 예열한 뒤 오프라인 전환한다.
+      const waitFrames = (frames = 3) =>
+        page.evaluate(
+          (count) =>
+            new Promise<void>((resolve) => {
+              let remaining = count;
+              const tick = () => (--remaining <= 0 ? resolve() : requestAnimationFrame(tick));
+              requestAnimationFrame(tick);
+            }),
+          frames,
+        );
       await drawDiagonalStrokeOnCanvas(page, 0);
-      await page.waitForLoadState("networkidle", { timeout: 3_000 }).catch(() => undefined);
+      await page.waitForLoadState("load");
+      await page.evaluate(() => document.fonts?.ready ?? Promise.resolve());
+      await waitFrames(4);
 
       await context.setOffline(true);
       await drawDiagonalStrokeOnCanvas(page, 1);
-      await page.waitForTimeout(300);
+      await waitFrames(4);
       await expect(page.locator("[data-studio-canvas-viewport]").first()).toBeVisible();
 
       await context.setOffline(false);
       await page.evaluate(() => {
         window.dispatchEvent(new Event("online"));
       });
-      await page.waitForTimeout(400);
+      await expect.poll(() => page.evaluate(() => navigator.onLine)).toBe(true);
+      await waitFrames(4);
 
       await page.reload({ waitUntil: "domcontentloaded" });
       await waitForStudioEditorReady(page);

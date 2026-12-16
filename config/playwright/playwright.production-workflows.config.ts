@@ -3,8 +3,8 @@ import { defineConfig } from "@playwright/test";
 export default defineConfig({
   testDir: "../../e2e",
   testMatch: ["production-workflows.spec.ts", "production-submission-visual-review.spec.ts", "production-voice-review.spec.ts", "studio-manuscript-offline-chrome.spec.ts"],
-  workers: 1,
-  fullyParallel: false,
+  workers: process.env.CI ? 2 : 4,
+  fullyParallel: true,
   timeout: 120_000,
   expect: { timeout: 15_000 },
   outputDir: "../../.qa/production-workflows/results",

@@ -232,7 +232,19 @@ test("호환 MP4는 요청한 중간 위치·빠른 역방향 탐색·일시정�
   await video.focus(); await page.keyboard.press("Space");
   await expect.poll(async () => video.evaluate((media: HTMLVideoElement) => media.paused)).toBe(true);
   const before = await video.evaluate((media: HTMLVideoElement) => media.currentTime);
-  await page.waitForTimeout(350);
+  await video.evaluate(
+    (media: HTMLVideoElement) =>
+      new Promise<void>((resolve) => {
+        let frames = 6;
+        const step = () => {
+          frames -= 1;
+          if (frames <= 0 && !media.seeking) resolve();
+          else requestAnimationFrame(step);
+        };
+        requestAnimationFrame(step);
+      }),
+  );
+  expect(await video.evaluate((media: HTMLVideoElement) => media.paused)).toBe(true);
   expect(await video.evaluate((media: HTMLVideoElement) => media.currentTime)).toBeCloseTo(before, 1);
 });
 

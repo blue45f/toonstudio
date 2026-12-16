@@ -127,11 +127,15 @@ test.describe("백엔드 무응답 (모든 /api 행)", () => {
 
 test.describe("세션 확인만 느린 경우 (20초 지연 > 클라이언트 5초 상한)", () => {
   test("게스트로 먼저 렌더링되고, 늦은 세션 응답이 화면을 되돌리지 않는다", async ({ page }) => {
+    const sessionAborted = page.waitForEvent("requestfailed", {
+      predicate: (request) => new URL(request.url()).pathname === "/api/auth/session",
+      timeout: 15_000,
+    });
     await delayApiPath(page, "/api/auth/session", 20_000);
     await page.goto("/", { waitUntil: "domcontentloaded" });
     await expectGuestShell(page);
-    // 세션 확인이 indeterminate로 수렴한 뒤에도 셸이 유지되는지(깜빡임·차단 없음) 확인한다.
-    await page.waitForTimeout(6_000);
+    // 클라이언트 5초 상한이 지나 세션 요청이 abort되고 indeterminate로 수렴한 뒤에도 셸이 유지되는지(깜빡임·차단 없음) 확인한다.
+    await sessionAborted;
     await expect(page.locator('header[data-site-chrome="header"]')).toBeVisible();
     await expectTerminalState(page);
   });
