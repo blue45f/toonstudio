@@ -76,9 +76,18 @@ export function ToastHost() {
       {toasts.map((t) => {
         const Icon = toneIcon[t.tone];
         return (
-          <div key={t.id} className="ms-toast pointer-events-auto" data-balloon={toneBalloon[t.tone]} data-toast-state="shown">
+          <div key={t.id} className="ms-toast pointer-events-auto" data-balloon={toneBalloon[t.tone]} data-toast-state="shown" role={t.tone === "error" ? "alert" : undefined}>
             <Icon size={16} aria-hidden="true" className={cn("shrink-0", toneClass[t.tone])} />
             <span className="min-w-0 flex-1 line-clamp-2 break-words">{t.message}</span>
+            {t.action ? (
+              <button
+                type="button"
+                onClick={() => { dismiss(t.id); t.action?.onAction(); }}
+                className="min-h-11 shrink-0 rounded-md px-2 font-semibold text-accent transition-colors hover:bg-raised motion-reduce:transition-none"
+              >
+                {t.action.label}
+              </button>
+            ) : null}
             <button
               type="button"
               onClick={() => dismiss(t.id)}

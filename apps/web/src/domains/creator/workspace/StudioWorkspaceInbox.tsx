@@ -66,6 +66,7 @@ function InboxForActor({ actor, workId }: { readonly actor: string; readonly wor
             <Link className="inline-flex min-h-11 items-center underline" href={task.reviewRef ? studioVirtualSpaceReviewHref(task.reviewRef.subject) : `/studio/p/${encodeURIComponent(workId)}/production`}>
               {task.reviewRef ? bt("연결된 검수본 확인", "Open linked review") : bt("제작 보드에서 확인", "Open production board")}</Link>
           </li>)}</ul> : <ActionableEmptyState
+            density="compact"
             icon={ClipboardList}
             title={bt("미완료 담당 작업이 없어요", "No open assigned work")}
             description={bt("현재 조건에 맞는 미완료 담당 작업이 없어요. 새 작업이 배정되면 이곳에 표시돼요.", "No incomplete assigned work matches the current filters. New assignments will appear here.")}
@@ -79,6 +80,7 @@ function InboxForActor({ actor, workId }: { readonly actor: string; readonly wor
             <strong>{choice.title}</strong><p className="break-all text-xs text-fg-3">{choice.artifactTitle} · {choice.subject.revisionId}</p>
             <Link className="inline-flex min-h-11 items-center underline" href={studioVirtualSpaceReviewHref(choice.subject)}>{bt("이 고정 검수본 열기", "Open this pinned review")}</Link>
           </li>)}</ul> : <ActionableEmptyState
+            density="compact"
             icon={ClipboardCheck}
             title={bt("열린 검수가 없어요", "No open reviews")}
             description={bt("현재 조건에 맞는 열린 검수가 없어요. 검수 요청이 오면 이곳에서 바로 확인할 수 있어요.", "No open reviews match the current filters. Incoming review requests will appear here.")}

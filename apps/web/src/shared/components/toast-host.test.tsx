@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ToastHost } from "./toast-host";
 
@@ -24,12 +24,12 @@ describe("ToastHost", () => {
     expect(container.innerHTML).toBe("");
   });
 
-  it("알림 닫기 버튼 이름을 현재 언어로 알리고, 누르면 토스트를 거둔다", () => {
+  it("알림 닫기 버튼 이름을 현재 언어로 알리고, 누르면 토스트를 거둔다", async () => {
     render(<ToastHost />);
     act(() => { toast("링크를 복사했어요", { durationMs: 60_000 }); });
 
     fireEvent.click(screen.getByRole("button", { name: "알림 닫기" }));
-    expect(screen.queryByText("링크를 복사했어요")).toBeNull();
+    await waitFor(() => expect(screen.queryByText("링크를 복사했어요")).toBeNull());
 
     useI18n.getState().setLang("en");
     act(() => { toast("Link copied", { durationMs: 60_000 }); });
@@ -44,5 +44,18 @@ describe("ToastHost", () => {
     expect(host.className).toContain("max-md:bottom-[max(5rem,var(--immersive-dock-clearance,0px))]");
     expect(host.className).toContain("pointer-events-none");
     expect(screen.getByRole("button", { name: "알림 닫기" }).closest(".pointer-events-auto")).not.toBeNull();
+  });
+  it("행동 버튼을 누르면 실행하고 토스트를 닫으며, 오류는 즉시 공지한다", async () => {
+    const onAction = vi.fn();
+    render(<ToastHost />);
+    act(() => { toast("담았어요", { durationMs: 60_000, action: { label: "되돌리기", onAction } }); });
+    const action = screen.getByRole("button", { name: "되돌리기" });
+    expect(action.className).toContain("min-h-11");
+    fireEvent.click(action);
+    expect(onAction).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(screen.queryByText("담았어요")).toBeNull());
+
+    act(() => { toast("저장하지 못했어요", { tone: "error", durationMs: 60_000 }); });
+    expect(screen.getByRole("alert").textContent).toContain("저장하지 못했어요");
   });
 });

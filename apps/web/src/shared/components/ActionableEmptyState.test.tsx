@@ -45,4 +45,11 @@ describe("빈 상태에서 다음 행동 찾기", () => {
     expect(screen.getByRole("alert").textContent).toContain("저장소");
     expect(screen.getAllByRole("link")).toHaveLength(2);
   });
+  it("좁은 패널에서는 compact 밀도로 줄이고 주 행동은 그대로 둔다", () => {
+    const view = render(<MemoryRouter><ActionableEmptyState {...props} density="compact" /></MemoryRouter>);
+    const section = view.container.querySelector('[data-slot="empty-state"]');
+    expect(section?.getAttribute("data-density")).toBe("compact");
+    expect(section?.className).toContain("p-4");
+    expect(screen.getByRole("link", { name: "새 작품" }).className).toContain("min-h-11");
+  });
 });

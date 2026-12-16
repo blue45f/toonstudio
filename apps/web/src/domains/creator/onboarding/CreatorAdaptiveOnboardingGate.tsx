@@ -476,7 +476,7 @@ function CreatorAdaptiveOnboardingDialog({ userId }: { readonly userId: string }
             disabled={saving}
             aria-label={localized(locale, "나중에 설정", "Set up later")}
             onClick={dismiss}
-            className="grid size-9 shrink-0 place-items-center rounded-full border border-line text-fg-2 hover:bg-raised hover:text-fg"
+            className="grid size-11 shrink-0 place-items-center rounded-full border border-line text-fg-2 hover:bg-raised hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
           >
             <X size={16} aria-hidden="true" />
           </button>
@@ -485,14 +485,14 @@ function CreatorAdaptiveOnboardingDialog({ userId }: { readonly userId: string }
         <div className="shrink-0 px-5 pt-4 sm:px-7">
           <ol className="grid grid-cols-5 gap-1.5" aria-label={localized(locale, "설정 진행 단계", "Setup progress")}>
             {STEP_LABELS.map((label, index) => (
-              <li key={label.en} className="min-w-0">
+              <li key={label.en} className="min-w-0" aria-current={index === step ? "step" : undefined}>
                 <div className={cn(
                   "h-1.5 rounded-full",
                   index <= step ? "bg-accent" : "bg-raised",
                 )} />
                 <p className={cn(
                   "mt-1 truncate text-center text-xs font-bold",
-                  index === step ? "text-accent" : "text-fg-3",
+                  index === step ? "text-accent" : "text-fg-2",
                 )}>
                   {localized(locale, label.ko, label.en)}
                 </p>
@@ -876,7 +876,7 @@ function CreatorAdaptiveOnboardingDialog({ userId }: { readonly userId: string }
             >
               {localized(locale, "나중에 설정", "Set up later")}
             </button>
-            <span className="text-xs leading-5 text-fg-3">
+            <span className="text-xs leading-5 text-fg-2">
               {localized(locale, "건너뛰어도 설정의 '내 직군 · 작업환경'에서 언제든 다시 정할 수 있어요.", "Skipping is fine — you can set this up anytime in Settings, under 'My role · workspace'.")}
             </span>
           </div>
