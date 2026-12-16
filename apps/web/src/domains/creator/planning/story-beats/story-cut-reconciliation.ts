@@ -66,6 +66,7 @@ function changedSourceCut(previous: PlotrCutCard, parsed: PlotrCutCard, previous
   return {
     ...parsed,
     id: previous.id,
+    productionSceneId: previous.productionSceneId,
     actionSummary,
     dialogues,
     cameraShot,

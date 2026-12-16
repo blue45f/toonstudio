@@ -183,9 +183,16 @@ export function PlotrStoryAtelierWorkbench({
   const scriptAi = useStoryScriptAssistance(doc);
   const [expertMode, setExpertMode] = useState(false);
   const [activeTab, setActiveTab] = useState<ExpertSubTab>("cuts");
+  const [sceneEntryId, setSceneEntryId] = useState<string>();
   const sceneMapTabRef = useRef<HTMLButtonElement>(null);
+  const cutsTabRef = useRef<HTMLButtonElement>(null);
+  const focusCutsTab = useRef(false);
   const focusSceneMapTab = useRef(false);
   useLayoutEffect(() => {
+    if (expertMode && activeTab === "cuts" && focusCutsTab.current) {
+      focusCutsTab.current = false;
+      cutsTabRef.current?.focus();
+    }
     if (expertMode && activeTab === "spatial" && focusSceneMapTab.current) {
       focusSceneMapTab.current = false;
       sceneMapTabRef.current?.focus();
@@ -686,7 +693,7 @@ export function PlotrStoryAtelierWorkbench({
                   key={id}
                   type="button"
                   role="tab"
-                  ref={id === "spatial" ? sceneMapTabRef : undefined}
+                  ref={id === "spatial" ? sceneMapTabRef : id === "cuts" ? cutsTabRef : undefined}
                   aria-selected={selected}
                   data-testid={`plotr-expert-tab-${id}`}
                   onClick={() => setActiveTab(id)}
@@ -708,6 +715,7 @@ export function PlotrStoryAtelierWorkbench({
         {!expertMode || activeTab === "cuts" ? (
           <PlotrCutStripAndAssetsPane
             document={doc}
+            initialSceneId={sceneEntryId}
             expertMode={expertMode}
             onUpdateDocument={commitDocument}
             readOnly={story.readOnly || replacement.busy}
@@ -744,6 +752,11 @@ export function PlotrStoryAtelierWorkbench({
             ) : (
               <LazySpatialBoardView
                 document={doc.spatialBoard}
+                onOpenSceneCuts={(sceneId) => {
+                  focusCutsTab.current = true;
+                  setSceneEntryId(sceneId);
+                  setActiveTab("cuts");
+                }}
                 onChange={(spatialBoard) =>
                   commitDocument((prev) => ({ ...prev, spatialBoard }))
                 }

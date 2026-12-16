@@ -29,6 +29,7 @@ export interface PlotrSpatialBoardViewProps {
   readonly document: SpatialStoryBoardDocument;
   readonly onChange: (next: SpatialStoryBoardDocument) => void;
   readonly onCompileBranchToConti?: (compiled: CompiledMindmapBranchResult) => void;
+  readonly onOpenSceneCuts?: (sceneId: string) => void;
 }
 
 const NODE_KIND_LABELS: Readonly<Record<SpatialBoardNodeKind, string>> = Object.freeze({
@@ -46,6 +47,7 @@ export function PlotrSpatialBoardView({
   document,
   onChange,
   onCompileBranchToConti,
+  onOpenSceneCuts,
 }: PlotrSpatialBoardViewProps) {
   const [activeBoardId, setActiveBoardId] = useState<string>(document.rootBoardId);
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
@@ -304,6 +306,12 @@ export function PlotrSpatialBoardView({
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5">
+          {onOpenSceneCuts && selectedNode?.kind === "scene-card" ? (
+            <button type="button" className={`${BTN_BASE} border-line bg-card text-fg hover:bg-raised`}
+              onClick={() => onOpenSceneCuts(selectedNode.id)}>
+              <ArrowRight size={14} aria-hidden="true" /> 이 장면의 컷 작업 열기
+            </button>
+          ) : null}
           <button
             type="button"
             disabled={!selectedNode}
