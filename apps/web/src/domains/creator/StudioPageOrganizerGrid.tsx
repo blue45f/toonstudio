@@ -8,6 +8,7 @@ import type {
 } from "react";
 
 import { pageDisplayName } from "./studio-page-meta";
+import { PAGE_REVIEW_STATUS_LABELS, type PageReviewStatus } from "./studio-page-review";
 import { shotTagBadgeText, shotTagBadgeTitle } from "./canvas/panel-shot-tags";
 
 import type { StudioPageOrganizerEntry } from "./project/page-organizer";
@@ -15,18 +16,26 @@ import type { PageState } from "./project/page-state";
 
 import { cn } from "@/shared/lib/utils";
 
-const REVIEW_STATUS_LABELS: Readonly<Record<string, string>> = {
-  draft: "작업 중",
-  "needs-review": "검토 요청",
-  "changes-requested": "수정 요청",
-  approved: "승인",
+/**
+ * 상태별 배지 톤. 스토리보드 컨트롤룸 배지(StudioStoryboardControlRoomWidgets)와
+ * 같은 시맨틱 토큰을 써서 두 화면의 색 뜻이 어긋나지 않게 한다.
+ * 라벨 문자열은 정본 studio-page-review.ts의 PAGE_REVIEW_STATUS_LABELS를 그대로 쓴다.
+ */
+const REVIEW_BADGE_TONE: Record<PageReviewStatus, string> = {
+  draft: "border border-line bg-panel/90 text-fg",
+  "needs-review": "border border-cool/40 bg-cool/15 text-cool",
+  "changes-requested": "border border-bad/40 bg-bad/15 text-bad",
+  approved: "border border-good/40 bg-good/15 text-good",
 };
 
-function reviewBadge(page: PageState): string | null {
+function reviewBadge(page: PageState): { readonly label: string; readonly tone: string } | null {
   const review = page.review;
   if (!review) return null;
-  const status = REVIEW_STATUS_LABELS[review.status] ?? review.status;
-  return review.locked ? `${status} · 잠금` : status;
+  const label = PAGE_REVIEW_STATUS_LABELS[review.status] ?? review.status;
+  return {
+    label: review.locked ? `${label} · 잠금` : label,
+    tone: REVIEW_BADGE_TONE[review.status] ?? "bg-raised text-fg-2",
+  };
 }
 
 export interface StudioPageOrganizerGridProps {
@@ -151,8 +160,16 @@ export function StudioPageOrganizerGrid({
                   </span>
                 ) : null}
                 {review ? (
-                  <span className="rounded bg-raised px-1.5 py-0.5 text-xs font-semibold text-fg-2">
-                    {review}
+                  <span className={cn("rounded px-1.5 py-0.5 text-xs font-semibold", review.tone)}>
+                    {review.label}
+                  </span>
+                ) : null}
+                {page.review?.assignee ? (
+                  <span
+                    className="max-w-full truncate rounded bg-raised px-1.5 py-0.5 text-xs font-medium text-fg-2"
+                    title={`담당 ${page.review.assignee}`}
+                  >
+                    담당 {page.review.assignee}
                   </span>
                 ) : null}
               </div>

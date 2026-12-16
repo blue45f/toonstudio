@@ -23,6 +23,8 @@ const FILTER_OPTIONS: ReadonlyArray<{
   { value: "content", label: "내용 있음" },
   { value: "empty", label: "빈 페이지" },
   { value: "annotated", label: "메모·샷 태그" },
+  // 검토 요청·수정 요청 상태만 모은다. 담당자는 자유 텍스트라 이름 검색과 함께 좁힌다.
+  { value: "awaiting-review", label: "내가 봐야 할 컷" },
   { value: "review", label: "검토 정보" },
 ];
 
