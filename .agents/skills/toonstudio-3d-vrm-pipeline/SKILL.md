@@ -75,7 +75,7 @@ pnpm run verify:studio-3d-web-authoring
 
 # 4) 3D 실브라우저 시각 · WebGPU · VRM 컷 검증
 pnpm run verify:studio-3d-visual
-pnpm run verify:studio-character-shaper
+pnpm run verify:studio-character-sculpt
 pnpm run verify:studio-bg3d-webgpu-engine
 
 # 5) MCP 3D/VRM 적합성 도구 점검 (CLI 진단)

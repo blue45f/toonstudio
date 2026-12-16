@@ -136,7 +136,7 @@ def main(argv: list[str]) -> int:
             "registry_licenses": km.registry_licenses_of(hides_input),
         }
         if args.schema == 2:
-            from character_kit import kit_manifest_v2 as km2
+            from character_kit import kit_manifest_kit as km2
 
             base_v2 = {item["baseId"]: item for item in (json.loads(path.read_text(encoding="utf-8")) for path in args.base_meta_v2)}
             manifest = km2.build_manifest_v2(**common, registry=hides_input, base_v2_meta=base_v2)

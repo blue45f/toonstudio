@@ -61,7 +61,7 @@ function PlanTableBlock({ table }: { table: PlanTable }) {
 export function BusinessPlanPage() {
   useDocumentTitle("툰스튜디오 사업계획서 · 웹툰 제작 협업 업무툴");
   useMetaDescription(
-    "툰스튜디오 사업계획서: 문제 인식, 실현 가능성, 성장전략, 향후 발전방안(PSST)과 2026-11-22 실측 근거, 2026-11-25 웨이브 45~49 구현 마일스톤, 7밴드 KM 분광·₩0 인프라 라이브 검증을 한 페이지에 정리했다.",
+    "툰스튜디오 사업계획서: 문제 인식, 실현 가능성, 성장전략, 향후 발전방안(PSST)과 2026-11-22 실측 근거, 2026-11-25 핵심 엔진 구현 마일스톤, 7밴드 KM 분광·₩0 인프라 라이브 검증을 한 페이지에 정리했다.",
   );
   const [sectionFilter, setSectionFilter] = useState<BusinessPlanSectionFilter>(() =>
     readWindowBusinessPlanSection(),
@@ -137,7 +137,7 @@ export function BusinessPlanPage() {
         />
 
         <p className="mt-3 text-sm text-fg-2">
-          {BUSINESS_PLAN_DOCUMENT_BASIS} · 페이지 라이브 실측 기준일 {IR_SHARED_VERIFIED_DATE} · 웨이브 45~49 구현 동기화 2026-11-25
+          {BUSINESS_PLAN_DOCUMENT_BASIS} · 페이지 라이브 실측 기준일 {IR_SHARED_VERIFIED_DATE} · 핵심 엔진 구현 동기화 2026-11-25
         </p>
 
         <section
@@ -310,7 +310,7 @@ export function BusinessPlanPage() {
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="ir-moat-pill" data-tone="current">
-                  현재 구현 마일스톤 (2026-11-25 · 웨이브 45~49)
+                  현재 구현 마일스톤 (2026-11-25 · 핵심 엔진)
                 </span>
                 <span className="ir-moat-pill" data-tone="target">
                   운영 매출·고객 검증 목표와 별개

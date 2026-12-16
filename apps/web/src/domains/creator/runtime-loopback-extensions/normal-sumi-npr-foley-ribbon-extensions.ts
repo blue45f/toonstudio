@@ -3,7 +3,7 @@
  *
  * - 모든 Wave 111~116 커널을 동적 `import(...)`로만 호출해 `/studio` 초기 진입 번들(`check:studio-eager-graph`)에
  *   0 바이트 영향을 보장한다.
- * - `registerWave111To116Extensions()`를 통해 총 55개 라이브 엔진(Wave 54~116 + Wave 71 네이티브 데몬)을
+ * - `registerNormalSumiNprFoleyRibbonExtensions()`를 통해 총 55개 라이브 엔진(Wave 54~116 + Wave 71 네이티브 데몬)을
  *   단일 `/studio` 통합 런타임 허브에 통합한다.
  */
 
@@ -15,7 +15,7 @@ import type {
 const round2 = (value: number): number => Math.round(value * 100) / 100;
 
 /** Wave 111~116 통합 서브시스템 6종 동적 확장 정의를 생성한다. */
-export function createWave111To116ExtensionSubsystems(): readonly SupergapExtensionSubsystemDefinition[] {
+export function createNormalSumiNprFoleyRibbonExtensions(): readonly SupergapExtensionSubsystemDefinition[] {
   return [
     {
       id: "wave111SilhouetteNormalAoRim",
@@ -307,8 +307,8 @@ export function createWave111To116ExtensionSubsystems(): readonly SupergapExtens
 }
 
 /** 기존 통합 런타임 허브에 Wave 111~116 확장 서브시스템 6종을 일괄 등록한다. */
-export function registerWave111To116Extensions(hub: StudioSupergapRuntimeHub): StudioSupergapRuntimeHub {
-  for (const ext of createWave111To116ExtensionSubsystems()) {
+export function registerNormalSumiNprFoleyRibbonExtensions(hub: StudioSupergapRuntimeHub): StudioSupergapRuntimeHub {
+  for (const ext of createNormalSumiNprFoleyRibbonExtensions()) {
     hub.registerExtensionSubsystem(ext);
   }
   return hub;

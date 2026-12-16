@@ -325,7 +325,7 @@ export function StudioNeuralUpscaleTexturesPanel(
         <div className="space-y-1">
           <div className="inline-flex items-center gap-1.5 rounded-full border border-line bg-card px-2.5 py-0.5 text-xs font-semibold text-fg-2">
             <Cpu className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
-            <span>{pick("Wave 40C · CPU 합성 샘플 · 절차적 텍스처", "Wave 40C · CPU Synthetic Samples · Procedural Textures")}</span>
+            <span>{pick("CPU 합성 샘플 · 절차적 텍스처", "CPU Synthetic Samples · Procedural Textures")}</span>
           </div>
           <h2 className="text-base font-bold text-fg">
             {pick("CPU 엣지 보존 업스케일 · 절차적 텍스처 예제", "Edge-Preserving Upscaler · Procedural Seamless Texture Synth")}

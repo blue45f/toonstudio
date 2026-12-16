@@ -186,7 +186,7 @@ jobs:
           fixture_pid=$!
           trap 'kill "$fixture_pid" 2>/dev/null || true' EXIT
           for attempt in $(seq 1 60); do
-            if curl --fail --silent http://127.0.0.1:5219/tools/browser-harnesses/drawing-ux-v2.html > /dev/null; then break; fi
+            if curl --fail --silent http://127.0.0.1:5219/tools/browser-harnesses/drawing-ux.html > /dev/null; then break; fi
             sleep 1
           done
           node scripts/verify-studio-drawing-ux.mjs http://127.0.0.1:5219 chromium,firefox,webkit
@@ -196,7 +196,7 @@ jobs:
         with:
           name: studio-drawing-ux-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
-            artifacts/drawing-ux-v2
+            artifacts/drawing-ux
             /tmp/studio-drawing-ux-vite.log
           retention-days: 7
           if-no-files-found: warn

@@ -5,14 +5,14 @@ import type { EngineeringAtlasEntry } from "./engineering-atlas-types";
 /**
  * 기술 도감 · interaction · Waves 6·11·12·21·24 스크롤 시네마·시선 도약·숏폼 디렉터·마르코프 프리페치·피츠 방사형 HUD 2종 카드.
  */
-export const ENGINEERING_ATLAS_INTERACTION_WAVES6TO24_ERGONOMICS: readonly EngineeringAtlasEntry[] = [
+export const ENGINEERING_ATLAS_INTERACTION_SCROLL_HUD_ERGONOMICS: readonly EngineeringAtlasEntry[] = [
   {
     id: "wave6-to-21-scroll-cinema-saccade-shortform",
     category: "interaction",
-    name: "Waves 6·11·12·21 Scroll Cinema · Saccade · 180° Axis · 9:16 Director",
+    name: "Scroll Cinema · Saccade · 180° Axis · 9:16 Director",
     title: t(
-      "웨이브 6, 11, 12, 21: 임계 감쇠 스크롤, 안구 도약, 180° 연출축, 9:16 숏폼 디렉터",
-      "Waves 6·11·12·21 damped scroll rig, saccade load, 180° axis & 9:16 shortform director",
+      "임계 감쇠 스크롤, 안구 도약, 180° 연출축, 9:16 숏폼 디렉터",
+      "Damped scroll rig, saccade load, 180° axis & 9:16 shortform director",
     ),
     status: "experimental",
     tagline: t(
@@ -158,10 +158,10 @@ export const ENGINEERING_ATLAS_INTERACTION_WAVES6TO24_ERGONOMICS: readonly Engin
   {
     id: "wave24-markov-prefetch-fitts-radial-hud",
     category: "interaction",
-    name: "Wave 24 Speculative Markov Prefetch · Fitts Radial HUD & Chord Solver",
+    name: "Speculative Markov Prefetch · Fitts Radial HUD & Chord Solver",
     title: t(
-      "웨이브 24: 2ms 이하 2차 마르코프 선행 프리페처, 피츠 법칙 44px 방사형 HUD, 단축키 배치",
-      "Wave 24 2nd-order Markov <=2 ms prefetcher, Fitts >=44 px radial HUD & chord solver",
+      "2ms 이하 2차 마르코프 선행 프리페처, 피츠 법칙 44px 방사형 HUD, 단축키 배치",
+      "2nd-order Markov <=2 ms prefetcher, Fitts >=44 px radial HUD & chord solver",
     ),
     status: "experimental",
     tagline: t(

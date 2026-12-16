@@ -449,7 +449,7 @@ export function StudioAiLatentStoryboardPanel({
                 <div className="space-y-1 rounded-md border border-cool/40 bg-cool/15 p-2 text-fg">
                   <div className="flex items-center gap-1 font-semibold text-cool">
                     <AudioLines className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>{pick("Wave 37A 마찰음 · 종이결 페어링", "Wave 37A Friction & Paper")}</span>
+                    <span>{pick("물리 마찰음 · 종이결 페어링", "Friction Audio & Paper Grain")}</span>
                   </div>
                   <div className="text-xs text-fg">
                     {item.wave37aPairing.frictionMediumLabelKo} × {item.wave37aPairing.paperTextureLabelKo}

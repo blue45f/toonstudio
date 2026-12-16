@@ -349,7 +349,7 @@ export function IrPitchPage() {
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="ir-moat-pill" data-tone="current">{bi("현재 구현 · 2026-11-25 (웨이브 45~49)", "Current Build · 2026-11-25 (Waves 45–49)")}</span>
+          <span className="ir-moat-pill" data-tone="current">{bi("현재 구현 · 2026-11-25 (핵심 엔진)", "Current Build · 2026-11-25 (Core Engine)")}</span>
           <span className="ir-moat-pill" data-tone="target">{bi("매출·고객 목표와 분리", "Separate from Revenue/User Targets")}</span>
         </div>
         <Link href="/compare/studio" className="ir-moat-btn inline-flex min-h-11 items-center">
@@ -555,7 +555,7 @@ export function IrPitchPage() {
           })}
         </ul>
         <div className="mt-6">
-          {renderWaveMilestones(bi("웨이브 45~49 최신 구현 마일스톤 (현재 구현 · 운영 성과 별도)", "Waves 45–49 current implementation milestones (distinct from business traction)"))}
+          {renderWaveMilestones(bi("핵심 엔진 최신 구현 마일스톤 (현재 구현 · 운영 성과 별도)", "Core engine current implementation milestones (distinct from business traction)"))}
         </div>
       </IrBriefSection>
 

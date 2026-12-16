@@ -35,7 +35,7 @@ const HARNESS_ENTRY = `/@fs/${normalizePath(fileURLToPath(
   new URL("./studio-engine-tile-storage-opfs-browser.ts", import.meta.url),
 ))}`;
 const WORKER_ENTRY_FRAGMENT =
-  "studio-engine-tile-storage-opfs-v2-worker-browser.ts";
+  "studio-engine-tile-storage-opfs-worker-browser.ts";
 const RESULT_TIMEOUT_MS = 120_000;
 const CSP =
   "default-src 'none'; "

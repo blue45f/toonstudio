@@ -39,7 +39,7 @@ export function StudioVirtualOfficeStageSprintHoloPanel() {
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-3">
         <div>
           <h4 className="text-sm font-semibold text-accent">
-            Wave 3 · 그린룸 백스테이지 · 스피드 품평 로테이션 · 3D 홀로그램 리플레이 · 포모도로 스프린트
+            그린룸 백스테이지 · 스피드 품평 로테이션 · 3D 홀로그램 리플레이 · 포모도로 스프린트
           </h4>
           <p className="text-xs text-fg-2">
             Remo · Spatial.io · ENGAGE XR · Airmeet · Bramble · Focusmate · Flow Club

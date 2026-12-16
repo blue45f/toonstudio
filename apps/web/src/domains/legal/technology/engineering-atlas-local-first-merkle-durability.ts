@@ -5,14 +5,14 @@ import type { EngineeringAtlasEntry } from "./engineering-atlas-types";
 /**
  * 기술 도감 · local-first · Waves 5·6·10·11·22 무손실 로컬 저장·델타·재해 복구·유휴 머클 스크러버 2종 카드.
  */
-export const ENGINEERING_ATLAS_LOCAL_FIRST_WAVES5TO22_DURABILITY: readonly EngineeringAtlasEntry[] = [
+export const ENGINEERING_ATLAS_LOCAL_FIRST_MERKLE_DURABILITY: readonly EngineeringAtlasEntry[] = [
   {
     id: "wave5-to-11-opfs-mmap-reed-solomon-tsarc",
     category: "local-first",
-    name: "Waves 5·6·10·11 OPFS mmap · FastCDC · Reed-Solomon · .tsarc",
+    name: "OPFS mmap · FastCDC · Reed-Solomon · .tsarc",
     title: t(
-      "웨이브 5, 6, 10, 11: OPFS 64KiB 페이저, FastCDC 델타, GF(256) 복구, .tsarc 카트리지",
-      "Waves 5·6·10·11 OPFS 64 KiB pager, FastCDC delta, GF(256) Reed-Solomon & .tsarc",
+      "OPFS 64KiB 페이저, FastCDC 델타, GF(256) 복구, .tsarc 카트리지",
+      "OPFS 64 KiB pager, FastCDC delta, GF(256) Reed-Solomon & .tsarc",
     ),
     status: "experimental",
     tagline: t(
@@ -52,10 +52,10 @@ export const ENGINEERING_ATLAS_LOCAL_FIRST_WAVES5TO22_DURABILITY: readonly Engin
         "Four layers: OPFS 64 KiB mmap window manager on top, Gear/Rabin-Karp CDC delta packer, SHA-256 Merkle .tsarc archival cartridge, and GF(256) Cauchy Reed-Solomon disaster recovery shards at the base.",
       ),
       layers: [
-        { id: "mmap", label: t("OPFS 64KiB 가상 윈도 매니저", "OPFS 64 KiB mmap window pager"), sub: t("SyncAccessHandle 제로카피 · 인접 더티 병합", "SyncAccessHandle zero-copy & span coalescing"), tone: "local", chips: ["64 KiB", "Wave 5"] },
-        { id: "cdc", label: t("Gear / Rabin-Karp CDC 델타 팩", "Gear / Rabin-Karp CDC delta pack"), sub: t("바이트 삽입 밀림 내성 · SHA-256 비트 검증", "Insertion-shift resilient & SHA-256 verified"), tone: "good", chips: ["FastCDC", "Wave 6"] },
-        { id: "tsarc", label: t(".tsarc 자가 검증 보관 카트리지", ".tsarc self-verifying cartridge"), sub: t("레이어·ICC·서브셋 폰트 · 머클 포함 증명", "Layers, ICC, subset fonts & Merkle proof"), tone: "local", chips: ["TSARC", "Wave 11"] },
-        { id: "rs", label: t("GF(256) 리드-솔로몬 복구 샤드", "GF(256) Reed-Solomon armor shards"), sub: t("코시 조직적 패리티 · 소거+변조 동시 복원", "Cauchy parity matrix & erasure/error heal"), tone: "warn", chips: ["0x11d", "Wave 10"] },
+        { id: "mmap", label: t("OPFS 64KiB 가상 윈도 매니저", "OPFS 64 KiB mmap window pager"), sub: t("SyncAccessHandle 제로카피 · 인접 더티 병합", "SyncAccessHandle zero-copy & span coalescing"), tone: "local", chips: ["64 KiB", "OPFS"] },
+        { id: "cdc", label: t("Gear / Rabin-Karp CDC 델타 팩", "Gear / Rabin-Karp CDC delta pack"), sub: t("바이트 삽입 밀림 내성 · SHA-256 비트 검증", "Insertion-shift resilient & SHA-256 verified"), tone: "good", chips: ["FastCDC", "SHA-256"] },
+        { id: "tsarc", label: t(".tsarc 자가 검증 보관 카트리지", ".tsarc self-verifying cartridge"), sub: t("레이어·ICC·서브셋 폰트 · 머클 포함 증명", "Layers, ICC, subset fonts & Merkle proof"), tone: "local", chips: ["TSARC", "Merkle"] },
+        { id: "rs", label: t("GF(256) 리드-솔로몬 복구 샤드", "GF(256) Reed-Solomon armor shards"), sub: t("코시 조직적 패리티 · 소거+변조 동시 복원", "Cauchy parity matrix & erasure/error heal"), tone: "warn", chips: ["0x11d", "GF(256)"] },
       ],
     },
     usage: [
@@ -152,10 +152,10 @@ export const ENGINEERING_ATLAS_LOCAL_FIRST_WAVES5TO22_DURABILITY: readonly Engin
   {
     id: "wave22-opfs-idle-merkle-bitrot-scrubber",
     category: "local-first",
-    name: "Wave 22 Idle OPFS RFC 6962 Merkle Bit-Rot Scrubber",
+    name: "Idle OPFS RFC 6962 Merkle Bit-Rot Scrubber",
     title: t(
-      "Wave 22 유휴 ≤2.0ms OPFS 머클 비트부패 스크러버 & XOR 스트라이프 자가 복구",
-      "Wave 22 <=2.0 ms idle OPFS RFC 6962 Merkle scrubber & XOR self-healer",
+      "유휴 ≤2.0ms OPFS 머클 비트부패 스크러버 & XOR 스트라이프 자가 복구",
+      "<=2.0 ms idle OPFS RFC 6962 Merkle scrubber & XOR self-healer",
     ),
     status: "experimental",
     tagline: t(

@@ -472,7 +472,7 @@ export function StudioVirtualOfficeHolisticMasterPanel({
                     : "border-line bg-panel text-fg-2"
                 }`}
               >
-                {w === "all" ? "전체 (40)" : `Wave ${w}`}
+                {w === "all" ? "전체 (40)" : `그룹 ${w}`}
               </button>
             ))}
             <label className="flex items-center gap-1 rounded-md border border-line bg-panel px-2 py-0.5 text-xs text-fg-2">
@@ -509,7 +509,7 @@ export function StudioVirtualOfficeHolisticMasterPanel({
                   #{item.index} {item.name}
                 </strong>
                 <span className="rounded border border-line bg-raised px-1.5 py-0.2 font-mono text-xs text-cool">
-                  W{item.wave}
+                  G{item.wave}
                 </span>
               </div>
               <p className="mt-1 line-clamp-2 text-fg-2">{item.signatureFeatureKo}</p>

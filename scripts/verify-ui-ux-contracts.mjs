@@ -17,7 +17,7 @@ const DEFAULT_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), 
 const FORBIDDEN_LEGACY_HREF_RE = /\b(?:href|to)=["'](?:\/shaper|\/brush-lab|\/studio\/brush-lab|\/marketplace|\/new)(?:[?"'#]|["'])/u;
 const SUB_44PX_TAILWIND_MIN_H_RE = /\bmin-h-(?:6|7|8|9|10)\b/u;
 
-export function evaluateUiUxV2Contracts(root = DEFAULT_ROOT) {
+export function evaluateUiUxContracts(root = DEFAULT_ROOT) {
   const issues = [];
   const resolvePath = (rel) => path.join(root, rel);
   const exists = (rel) => fs.existsSync(resolvePath(rel));
@@ -207,7 +207,7 @@ export function evaluateUiUxV2Contracts(root = DEFAULT_ROOT) {
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const result = evaluateUiUxV2Contracts();
+  const result = evaluateUiUxContracts();
   if (!result.ok) {
     console.error(`UI/UX v2.6 계약 게이트 실패 (${result.issues.length}건):`);
     for (const issue of result.issues) console.error(` - ${issue}`);

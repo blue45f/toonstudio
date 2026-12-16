@@ -1,7 +1,7 @@
 //! Apple Silicon ARM64 NEON (`-O3`) Wave-3 네이티브 벤치마크 바이너리.
 //!
 //! 실행:
-//! `cargo run --manifest-path crates/studio-wasm64-drawing-core/Cargo.toml --release --features full-suite --config profile.release.opt-level=3 --example bench_wave3_apple_silicon`
+//! `cargo run --manifest-path crates/studio-wasm64-drawing-core/Cargo.toml --release --features full-suite --config profile.release.opt-level=3 --example bench_slicer_audio_apple_silicon`
 
 use std::f32::consts::PI;
 use std::hint::black_box;

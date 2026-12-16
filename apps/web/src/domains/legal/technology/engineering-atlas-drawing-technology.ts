@@ -10,8 +10,8 @@ export const ENGINEERING_ATLAS_DRAWING_WAVE3: readonly EngineeringAtlasEntry[] =
   {
     id: "rust-wave23-native-wasm64-kernels",
     category: "drawing",
-    name: "Wave 2–3 Rust 62 C-ABI & Apple Silicon .dylib",
-    title: t("웨이브 2~3의 안전한 Rust 커널 7개와 C-ABI 62개, NEON .dylib", "Wave 2–3 safe Rust 7 kernels, 62 C-ABI WASM64 & NEON .dylib"),
+    name: "Pure-Safe Rust 62 C-ABI & Apple Silicon .dylib",
+    title: t("순수 안전 Rust 커널 7개와 C-ABI 62개, NEON .dylib", "Pure-safe Rust 7 kernels, 62 C-ABI WASM64 & NEON .dylib"),
     status: "experimental",
     tagline: t(
       "PSB, SAH BVH, IK, 오디오 DSP, 벡터, 슬라이서, CMYK 커널을 301.37 KiB WASM과 542.72 KiB .dylib로 검증했습니다.",
@@ -44,7 +44,7 @@ export const ENGINEERING_ATLAS_DRAWING_WAVE3: readonly EngineeringAtlasEntry[] =
     diagram: {
       id: "rust-wave23-native-wasm64-kernels-diagram",
       kind: "graph",
-      title: t("Wave 2–3 안전 Rust 7대 커널과 이중 실행 레인", "Wave 2–3 safe Rust 7 kernels across dual execution lanes"),
+      title: t("안전 Rust 7대 커널과 이중 실행 레인", "Pure-safe Rust 7 kernels across dual execution lanes"),
       caption: t(
         "외부 크레이트 0개 안전 Rust 코어가 브라우저 62-export WASM과 데스크톱 NEON .dylib로 0-diff 실행됩니다.",
         "Zero-crate safe Rust runs with 0-diff parity across 62-export browser WASM and desktop NEON .dylib.",
@@ -54,8 +54,8 @@ export const ENGINEERING_ATLAS_DRAWING_WAVE3: readonly EngineeringAtlasEntry[] =
         "Wave 2 kernels (4 GiB+ PSB, 32B SAH BVH, 2-Bone+CCD IK) and Wave 3 kernels (Audio DSP, vector calligraphy, smart slicer, CMYK/OKLCH) sit inside one safe Rust core compiling to 301.37 KiB 62-export WASM64 and 542.72 KiB 61-symbol NEON .dylib, coordinated by the 120 Hz load balancer and 0-diff JS fallback.",
       ),
       nodes: [
-        { id: "w2", label: t("Wave 2 커널 3종", "Wave 2 (3 kernels)"), sub: t("4GiB PSB · SAH BVH · IK", "4 GiB PSB, SAH BVH, IK"), tone: "local", at: [0, 0] },
-        { id: "w3", label: t("Wave 3 커널 4종", "Wave 3 (4 kernels)"), sub: t("DSP · 벡터 · 슬라이서 · CMYK", "DSP, vector, slicer, CMYK"), tone: "local", at: [0, 1] },
+        { id: "w2", label: t("코덱 · BVH · IK 3종", "Codec · BVH · IK (3)"), sub: t("4GiB PSB · SAH BVH · IK", "4 GiB PSB, SAH BVH, IK"), tone: "local", at: [0, 0] },
+        { id: "w3", label: t("DSP · 슬라이서 · 색채 4종", "DSP · Slicer · Color (4)"), sub: t("DSP · 벡터 · 슬라이서 · CMYK", "DSP, vector, slicer, CMYK"), tone: "local", at: [0, 1] },
         { id: "core", label: t("안전 Rust 코어", "Safe Rust core"), sub: t("deny(unsafe) · 0 crates", "deny(unsafe), 0 crates"), tone: "good", at: [1, 0] },
         { id: "wasm", label: t("WASM64 확장", "WASM64 suite"), sub: t("301.37 KiB · 62 exports", "301.37 KiB, 62 exports"), tone: "good", at: [2, 0] },
         { id: "dylib", label: t("ARM64 .dylib", "ARM64 .dylib"), sub: t("542.72 KiB · NEON 6,332", "542.72 KiB, 6,332 NEON"), tone: "good", at: [2, 1] },
@@ -77,7 +77,7 @@ export const ENGINEERING_ATLAS_DRAWING_WAVE3: readonly EngineeringAtlasEntry[] =
     },
     usage: [
       {
-        feature: t("Wave 2 코어: 4 GiB+ PSB · 32B SAH BVH · 전신 IK", "Wave 2 core: 4 GiB+ PSB, 32B SAH BVH & full-body IK"),
+        feature: t("코덱 · 3D 기하 코어: 4 GiB+ PSB · 32B SAH BVH · 전신 IK", "Codec & 3D core: 4 GiB+ PSB, 32B SAH BVH & full-body IK"),
         role: t(
           "초대형 PSB 입출력, 32바이트 정렬 12-버킷 SAH BVH 레이캐스트, 2-Bone+CCD 전신 IK를 순수 안전 Rust로 처리합니다.",
           "Handles large PSB I/O, 32-byte-aligned 12-bucket SAH BVH raycasts and 2-Bone+CCD full-body IK in pure safe Rust.",
@@ -89,7 +89,7 @@ export const ENGINEERING_ATLAS_DRAWING_WAVE3: readonly EngineeringAtlasEntry[] =
         ],
       },
       {
-        feature: t("Wave 3 코어: 오디오 DSP · 벡터 · 슬라이서 · CMYK", "Wave 3 core: Audio DSP, vector, slicer & CMYK"),
+        feature: t("출판 · 음향 코어: 오디오 DSP · 벡터 · 슬라이서 · CMYK", "Publishing & audio core: Audio DSP, vector, slicer & CMYK"),
         role: t(
           "BS.1770 LUFS·슈뢰더 리버브, 가변폭 캘리그라피, FNV-1a 64비트 타일 중복제거, UCR/GCR TAC 300% CMYK, OKLCH, 16색 Median-Cut을 합니다.",
           "Runs BS.1770 LUFS and Schroeder reverb, variable-width calligraphy, FNV-1a 64-bit tile dedup, and TAC 300% CMYK/OKLCH/16-color Median-Cut.",
@@ -102,7 +102,7 @@ export const ENGINEERING_ATLAS_DRAWING_WAVE3: readonly EngineeringAtlasEntry[] =
         ],
       },
       {
-        feature: t("브라우저 Wave-3 지연 로더 & 데스크톱 네이티브 브리지", "Lazy browser Wave-3 loader & desktop native bridge"),
+        feature: t("브라우저 확장 스위트 지연 로더 & 데스크톱 네이티브 브리지", "Lazy browser extended-suite loader & desktop native bridge"),
         role: t(
           "브라우저에서는 필요 시점에만 301.37 KiB WASM을 로드하고, 데스크톱에서는 ARM64 .dylib와 JS 0-diff 폴백을 자동 선택합니다.",
           "Lazy-loads the 301.37 KiB WASM on demand in browsers and dispatches ARM64 .dylib with 0-diff JS fallback on desktop.",
@@ -122,7 +122,7 @@ export const ENGINEERING_ATLAS_DRAWING_WAVE3: readonly EngineeringAtlasEntry[] =
         ),
         paths: [
           "scripts/benchmark-wasm64.mjs",
-          "crates/studio-wasm64-drawing-core/examples/bench_wave3_apple_silicon.rs",
+          "crates/studio-wasm64-drawing-core/examples/bench_slicer_audio_apple_silicon.rs",
           "apps/web/src/domains/creator/wasm64/runtime-bridge/wasm64-adaptive-load-balancer.ts",
         ],
       },
@@ -211,7 +211,7 @@ export const ENGINEERING_ATLAS_DRAWING_WAVE3: readonly EngineeringAtlasEntry[] =
       {
         value: "542.72 KiB (61 symbols)",
         label: t("Apple Silicon ARM64 네이티브 .dylib · NEON 6,332개", "Apple Silicon ARM64 native .dylib with 6,332 NEON ops"),
-        source: "crates/studio-wasm64-drawing-core/examples/bench_wave3_apple_silicon.rs",
+        source: "crates/studio-wasm64-drawing-core/examples/bench_slicer_audio_apple_silicon.rs",
       },
       {
         value: "24.52× / 19.82×",

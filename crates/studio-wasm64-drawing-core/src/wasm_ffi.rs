@@ -670,24 +670,24 @@ pub extern "C" fn wasm_extended_capabilities() -> u32 {
 }
 
 #[cfg(any(feature = "pro-raster-tools", feature = "extended-3d"))]
-mod wave2_native_kernels;
+mod packbits_bvh_ik_kernels;
 #[cfg(any(feature = "pro-raster-tools", feature = "extended-3d"))]
-pub use wave2_native_kernels::{wasm_wave2_capabilities, WASM_WAVE2_CAPABILITIES};
+pub use packbits_bvh_ik_kernels::{wasm_wave2_capabilities, WASM_WAVE2_CAPABILITIES};
 #[cfg(feature = "pro-raster-tools")]
-pub use wave2_native_kernels::{wasm_packbits_rle_decode, wasm_packbits_rle_encode};
+pub use packbits_bvh_ik_kernels::{wasm_packbits_rle_decode, wasm_packbits_rle_encode};
 #[cfg(feature = "extended-3d")]
-pub use wave2_native_kernels::{
+pub use packbits_bvh_ik_kernels::{
     wasm_raycast_mesh_sah_bvh_3d, wasm_solve_ccd_spine_ik_3d, wasm_solve_two_bone_ik_3d,
     CCD_SPINE_IK_FFI_PARAM_LEN, SAH_BVH_HIT_FFI_LEN, SAH_BVH_RAY_FFI_LEN,
     TWO_BONE_IK_FFI_OUT_LEN, TWO_BONE_IK_FFI_PARAM_LEN,
 };
 
 #[cfg(feature = "extended-suite")]
-mod wave3_native_kernels;
+mod audio_vector_kernels;
 #[cfg(feature = "extended-suite")]
-mod wave3_slicer_color;
+mod slicer_color_kernels;
 #[cfg(feature = "extended-suite")]
-pub use wave3_native_kernels::{
+pub use audio_vector_kernels::{
     wasm_audio_biquad_eq_stereo, wasm_audio_mix_master_stereo, wasm_audio_resample_mono,
     wasm_audio_schroeder_reverb_stereo, wasm_vector_expand_stroke_outline,
     wasm_vector_flatten_bezier_arc_len, wasm_vector_hit_test_batch, wasm_vector_simplify_rdp,
@@ -697,7 +697,7 @@ pub use wave3_native_kernels::{
     WAVE3_REVERB_PARAM_LEN,
 };
 #[cfg(feature = "extended-suite")]
-pub use wave3_slicer_color::{
+pub use slicer_color_kernels::{
     wasm_color_extract_palette_median_cut, wasm_color_p3_to_srgb_batch,
     wasm_color_rgba_to_cmyk_tac_batch, wasm_color_srgb_to_p3_batch, wasm_webtoon_dedup_tiles_fnv64,
     wasm_webtoon_plan_smart_slices, WAVE3_CMYK_TAC_PARAM_LEN, WAVE3_CMYK_TAC_STATS_LEN,

@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 
-import { evaluateUiUxV2Contracts } from "./verify-ui-ux-v2-contracts.mjs";
+import { evaluateUiUxContracts } from "./verify-ui-ux-contracts.mjs";
 
 const ROOT = process.cwd();
 const resolve = (relativePath) => path.join(ROOT, relativePath);
@@ -66,7 +66,7 @@ requirePaths(
     "scripts/studio-eager-graph-baseline.json",
     "scripts/check-derived-code-isolation.mjs",
     "config/derived-code-isolation-ratchet.json",
-    "scripts/verify-ui-ux-v2-contracts.mjs",
+    "scripts/verify-ui-ux-contracts.mjs",
     "scripts/run-changed-unit-tests.mjs",
     "docs/engineering/code-structure-and-bundle-patterns.md",
     "deploy/cloudflare-static/wrangler.jsonc",
@@ -418,7 +418,7 @@ if (!exists(apiPackagePath)) {
   if (!apiPackage.scripts?.build) issues.push('apps/api has no "build" script');
 }
 
-const uiUxResult = evaluateUiUxV2Contracts(ROOT);
+const uiUxResult = evaluateUiUxContracts(ROOT);
 if (!uiUxResult.ok) {
   for (const issue of uiUxResult.issues) issues.push(`ui-ux-v2 contract: ${issue}`);
 }

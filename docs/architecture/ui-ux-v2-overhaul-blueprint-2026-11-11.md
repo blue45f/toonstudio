@@ -11,7 +11,7 @@
 1. **진입 관문 중복 및 초기 세션 대기 병목 해소**: `/studio` 상단 1초 포맷 스타터 Bento + 최근 작업 오프라인 안전 배지를 배치하고, 백엔드 콜드스타트 시에도 3초 내(`INITIAL_SESSION_READY_DEADLINE_MS = 3_000`) 게스트·로컬 화면이 즉시 열리도록 비차단 세션을 적용했다.
 2. **에디터 상단 크롬 및 모바일 한손 조작 고도화**: 에디터 상단에 `콘티·3D·작화·식자·검수` 5단계 제작 공정 1클릭 스냅 피일 바(`44px` 모바일 터치 보장)를 결합하고, 모바일 에디터 하단 6슬롯 Thumb-Arc 독·왼손/오른손 전환(`mobileControlSide`)·선택 문맥 빠른 작업 바를 정렬했다.
 3. **페이지 단절 없는 제작·리서치·소재·아틀라스 동선**: 3D 배경(`/studio/bg3d`) 접이식 에셋 쉘프 및 6대 DCC 전문 모드 바, 에셋 허브 보조 도구 스위트, 오픈데이터 14개 기관 목적별 6종 필터, 마켓 목록 카드·상세의 인라인 `Rights BOM 자동 보존` 배지, 작품 상세 `이 연출 템플릿으로 3컷 시작` 창작 브리지, 12종 기술 아틀라스 좌측 고정 목차(`xl:sticky`) + 모바일 접이식 목차를 모두 구현했다.
-4. **독립 서브 앱 및 품질 게이트 현실화**: `apps/mobile/shell` 회전 스피너를 전면 제거하고 실루엣 스켈레톤·Starlight OKLCH 토큰·로컬 원고 보호 배지로 개편했으며, `apps/admin-web`과 `apps/desktop-sync`를 Starlight OKLCH 및 `>=44px` 터치 타깃으로 통일하고, `verify-ui-ux-v2-contracts.mjs` 및 `run-changed-unit-tests.mjs`를 `validate:architecture`·`pre-push`에 연결했다.
+4. **독립 서브 앱 및 품질 게이트 현실화**: `apps/mobile/shell` 회전 스피너를 전면 제거하고 실루엣 스켈레톤·Starlight OKLCH 토큰·로컬 원고 보호 배지로 개편했으며, `apps/admin-web`과 `apps/desktop-sync`를 Starlight OKLCH 및 `>=44px` 터치 타깃으로 통일하고, `verify-ui-ux-contracts.mjs` 및 `run-changed-unit-tests.mjs`를 `validate:architecture`·`pre-push`에 연결했다.
 
 ## 2. 데스크톱 16대 전수 화면군 시안 체계 (시안 A ~ 시안 P, 16/16 코드 반영)
 

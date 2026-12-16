@@ -105,8 +105,8 @@ function ShaderPrewarmGanttSvg(props: { readonly prewarm: ShaderPrewarmPlan; rea
       <line x1={wave1ReadyX} y1={topY - 2} x2={wave1ReadyX} y2={topY + tasks.length * rowH + 4} stroke={SVG_INK_GOOD} strokeWidth="1.6" strokeDasharray="4 2" />
       <text x={Math.min(chartX + chartW - 4, wave1ReadyX + 4)} y={topY + tasks.length * rowH + 16} textAnchor={wave1ReadyX > chartX + chartW - 110 ? "end" : "start"} fill={SVG_INK_GOOD} fontSize="8.8" fontWeight="700">
         {isEn
-          ? `Wave 1 Ready (${stutterComparison.wave1ReadyWallTimeMs}ms) · 0 Dropped Frames`
-          : `Wave 1 준비 완료(${stutterComparison.wave1ReadyWallTimeMs}ms) · 첫 획 프레임 드랍 0`}
+          ? `Core Prewarm Ready (${stutterComparison.wave1ReadyWallTimeMs}ms) · 0 Dropped Frames`
+          : `1차 프리워밍 완료(${stutterComparison.wave1ReadyWallTimeMs}ms) · 첫 획 프레임 드랍 0`}
       </text>
 
       <g transform="translate(14, 300)">
@@ -393,7 +393,7 @@ export function StudioShaderPrewarmWebCodecsPanel(props: StudioShaderPrewarmWebC
         <div className="rounded-xl border border-line bg-card p-3">
           <div className="text-xs font-semibold text-fg-3">{pick("첫 획 스터터 비교 모델", "First-Stroke Stutter Model")}</div>
           <div data-testid="kpi-stutter-summary" className="mt-1 font-mono text-sm font-bold text-fg tabular-nums">{pick(`0ms vs 콜드 ${prewarm.stutterComparison.coldStartFirstStrokeBlockingMs}ms`, `0ms vs Cold ${prewarm.stutterComparison.coldStartFirstStrokeBlockingMs}ms`)}</div>
-          <div className="mt-0.5 text-xs text-fg-2 tabular-nums [word-break:keep-all]">{pick(`60fps 드랍 0 vs ${prewarm.stutterComparison.coldStartDroppedFrames60fps}프레임 · Wave 1 ${prewarm.stutterComparison.wave1ReadyWallTimeMs}ms`, `0 vs ${prewarm.stutterComparison.coldStartDroppedFrames60fps} dropped frames · Wave 1 ${prewarm.stutterComparison.wave1ReadyWallTimeMs}ms`)}</div>
+          <div className="mt-0.5 text-xs text-fg-2 tabular-nums [word-break:keep-all]">{pick(`60fps 드랍 0 vs ${prewarm.stutterComparison.coldStartDroppedFrames60fps}프레임 · 1차 프리워밍 ${prewarm.stutterComparison.wave1ReadyWallTimeMs}ms`, `0 vs ${prewarm.stutterComparison.coldStartDroppedFrames60fps} dropped frames · Core prewarm ${prewarm.stutterComparison.wave1ReadyWallTimeMs}ms`)}</div>
         </div>
         <div className="rounded-xl border border-line bg-card p-3">
           <div className="text-xs font-semibold text-fg-3">{pick("12종 3-Wave 캐시 적중", "12-Pipeline 3-Wave Cache")}</div>

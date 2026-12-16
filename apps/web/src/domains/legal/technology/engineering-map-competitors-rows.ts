@@ -434,7 +434,7 @@ const THREE_D: readonly EngineeringMapRow[] = [
     ),
     overlap: t("3D 시네마틱 카메라 디렉터와 컷 연속성 도구.", "3D cinematic camera director and shot-continuity tools."),
     evidence: [
-      "docs/studio-3d-benchmark-productization-wave-2026-09-04.md",
+      "docs/studio-3d-benchmark-productization.md",
       "docs/studio-asset-library-upgrade-20260913.md",
       `${CREATOR}/scene-3d/studio-3d-camera-cinematic-director.ts`,
       `${CREATOR}/bg3d/studio-bg3d-shot-continuity.ts`,
@@ -500,7 +500,7 @@ const THREE_D: readonly EngineeringMapRow[] = [
     evidence: [
       FIELD_NOTES,
       "docs/studio-3d-webtoon-tool-benchmark-2026-07-19.md",
-      "docs/studio-3d-benchmark-productization-wave-2026-09-04.md",
+      "docs/studio-3d-benchmark-productization.md",
       `${CREATOR}/vrm/studio-vrm-full-body-ik.ts`,
     ],
   }),
@@ -545,7 +545,7 @@ const THREE_D: readonly EngineeringMapRow[] = [
     evidence: [
       "docs/studio-3d-webtoon-tool-benchmark-2026-07-19.md",
       "docs/studio-3d-startup-comprehensive-benchmark-2026-09-03.md",
-      "docs/studio-3d-benchmark-productization-wave-2026-09-04.md",
+      "docs/studio-3d-benchmark-productization.md",
       `${CREATOR}/scene-3d/studio-3d-webtoon-multipass-exporter.ts`,
       `${CREATOR}/bg3d/StudioBg3dMultiPassExporterPanel.tsx`,
     ],

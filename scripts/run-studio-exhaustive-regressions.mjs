@@ -14,8 +14,8 @@ export const MAX_LOG_JSON_BYTES = 4 * 1024 * 1024;
 export const MAX_STEP_SUMMARY_BYTES = 512 * 1024;
 export const SOURCE_GATE_IDS = Object.freeze([
   "gpu-committed-parity", "engine-webgpu-filter-parity", "canvaskit-quality-worker",
-  "dynamic-dual-tip-webgpu", "dynamic-dual-tip-webgpu-v2", "engine-webgpu-textured-brush",
-  "engine-webgpu-tile-provider", "engine-tile-storage-opfs-v2",
+  "dynamic-dual-tip-webgpu", "dynamic-dual-tip-webgpu-scripts", "engine-webgpu-textured-brush",
+  "engine-webgpu-tile-provider", "engine-tile-storage-opfs",
 ]);
 export const REGRESSION_GATES = Object.freeze([
   Object.freeze({
@@ -25,14 +25,14 @@ export const REGRESSION_GATES = Object.freeze([
   ...[...SOURCE_GATE_IDS, "engine-webgpu-presentation", "living-ink-execution"].map(id => Object.freeze({
     id, kind: SOURCE_GATE_IDS.includes(id) ? "source-harness" : "runtime",
     executable: "pnpm", args: Object.freeze(["run", `verify:studio-${id}`]),
-    script: id === "dynamic-dual-tip-webgpu-v2"
+    script: id === "dynamic-dual-tip-webgpu-scripts"
       ? "scripts/verify-studio-dynamic-dual-tip-webgpu-scripts.mjs"
-      : id === "engine-tile-storage-opfs-v2"
+      : id === "engine-tile-storage-opfs"
         ? "scripts/verify-studio-engine-tile-storage-opfs.mjs"
         : `scripts/verify-studio-${id}.${id === "gpu-committed-parity" ? "mts" : "mjs"}`,
-    browserEntry: id === "dynamic-dual-tip-webgpu-v2"
+    browserEntry: id === "dynamic-dual-tip-webgpu-scripts"
       ? "scripts/studio-dynamic-dual-tip-webgpu-browser-scripts.ts"
-      : id === "engine-tile-storage-opfs-v2"
+      : id === "engine-tile-storage-opfs"
         ? "scripts/studio-engine-tile-storage-opfs-browser.ts"
         : `scripts/studio-${id}-browser.ts`,
   })),

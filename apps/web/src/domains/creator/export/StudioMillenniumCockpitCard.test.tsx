@@ -17,7 +17,7 @@ describe("StudioWave1000MillenniumCockpitCard", () => {
 
     expect(screen.getByTestId("studio-wave1000-millennium-cockpit-card")).toBeTruthy();
     expect(screen.getByTestId("wave1000-millennium-status-badge").textContent).toContain(
-      "Wave 1000/1000 Millennium PASS",
+      "파이프라인 1000/1000 검증 PASS",
     );
   });
 });

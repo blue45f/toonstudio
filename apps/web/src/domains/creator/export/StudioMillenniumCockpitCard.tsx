@@ -38,13 +38,13 @@ export function StudioWave1000MillenniumCockpitCard({
   return (
     <section
       data-testid="studio-wave1000-millennium-cockpit-card"
-      aria-label="Wave 1000 밀레니엄 마스터 콕핏"
+      aria-label="통합 자율 마스터 콕핏"
       className="flex flex-col gap-2 rounded-xl border border-accent/50 bg-card p-3 text-fg"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-1.5 text-xs font-bold">
           <Crown className="size-4 text-accent" aria-hidden />
-          <span>Wave 1000 밀레니엄 자율 스튜디오 OS (10 Centuries · 1,000 Waves DAG)</span>
+          <span>통합 자율 스튜디오 OS (다단계 파이프라인 DAG)</span>
         </div>
         <span
           data-testid="wave1000-millennium-status-badge"
@@ -60,7 +60,7 @@ export function StudioWave1000MillenniumCockpitCard({
           )}
           <span>
             {gate.millenniumPassed
-              ? `Wave ${gate.totalWavesVerified}/1000 Millennium PASS`
+              ? `파이프라인 ${gate.totalWavesVerified}/1000 검증 PASS`
               : `보류 ${gate.blockers.length}건`}
           </span>
         </span>

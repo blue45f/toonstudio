@@ -277,7 +277,7 @@ export function StudioWebGpuRadiancePanel(props: StudioWebGpuRadiancePanelProps)
             <h2 id={headingId} className="text-sm font-bold tracking-tight text-fg [word-break:keep-all]">
               {pick("CPU 조명 예제 · Radiance Cascades GPU 설계 & SDF 그림자", "CPU Lighting Example · Radiance Cascades GPU Design & SDF Shadows")}
             </h2>
-            <span className="rounded-md border border-line bg-raised px-2 py-0.5 font-mono text-xs font-semibold text-fg-2">Wave 56C</span>
+            <span className="rounded-md border border-line bg-raised px-2 py-0.5 font-mono text-xs font-semibold text-fg-2">2D Radiance Cascades</span>
           </div>
           <p className="text-xs text-fg-2 [word-break:keep-all]">
             {pick(

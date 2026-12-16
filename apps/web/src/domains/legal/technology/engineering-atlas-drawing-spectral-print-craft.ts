@@ -6,14 +6,14 @@ import type { EngineeringAtlasEntry } from "./engineering-atlas-types";
  * 기술 도감 · drawing · Waves 5–23 작화·분광 색채·인쇄 조판 커널 4종 카드 묶음.
  * 모든 파일 경로와 상수는 저장소 내 `wasm64-wave5-*` ~ `wasm64-wave23-*` 실재 소스를 따른다.
  */
-export const ENGINEERING_ATLAS_DRAWING_WAVES5TO24_CRAFT: readonly EngineeringAtlasEntry[] = [
+export const ENGINEERING_ATLAS_DRAWING_SPECTRAL_PRINT_CRAFT: readonly EngineeringAtlasEntry[] = [
   {
     id: "wave5-to-8-sdf-kalman-moire-arap",
     category: "drawing",
-    name: "Waves 5–8 SDF · Kalman Stylus · FFT Moire · TSGF",
+    name: "SDF Balloons · Kalman Stylus · FFT Moire · TSGF",
     title: t(
-      "Waves 5–8 미분 역복원 · SDF 말풍선 · FFT 모아레 · 칼만 펜 & 한글 서브셋",
-      "Waves 5–8 stroke inverse, SDF balloons, FFT moire, Kalman stylus & TSGF",
+      "미분 역복원 · SDF 말풍선 · FFT 모아레 · 칼만 펜 & 한글 서브셋",
+      "Stroke inverse, SDF balloons, FFT moire, Kalman stylus & TSGF",
     ),
     status: "experimental",
     tagline: t(
@@ -43,7 +43,7 @@ export const ENGINEERING_ATLAS_DRAWING_WAVES5TO24_CRAFT: readonly EngineeringAtl
     diagram: {
       id: "wave5-to-8-sdf-kalman-moire-arap-diagram",
       kind: "graph",
-      title: t("Waves 5–8 드로잉·벡터·식자 커널 파이프라인", "Waves 5–8 drawing, vector & subsetting pipeline"),
+      title: t("드로잉·벡터·식자 커널 파이프라인", "Drawing, vector & subsetting pipeline"),
       caption: t(
         "펜 입력과 스캔 래스터를 정밀 벡터·SDF 도형으로 복원하고 모바일 모아레와 폰트 용량까지 사전에 줄입니다.",
         "Recovers crisp vectors and SDF contours from pen or scan inputs while eliminating mobile moire and font bloat.",
@@ -157,10 +157,10 @@ export const ENGINEERING_ATLAS_DRAWING_WAVES5TO24_CRAFT: readonly EngineeringAtl
   {
     id: "wave11-to-15-spectral-dcel-blue-noise",
     category: "drawing",
-    name: "Waves 11–15 Kubelka-Munk · P3→CMYK · Blue-Noise · DCEL",
+    name: "8-Band Kubelka-Munk · P3→CMYK · Blue-Noise · DCEL",
     title: t(
-      "웨이브 11~15: 8밴드 분광 혼색, P3에서 CMYK로 옮기는 색역, 블루노이즈 톤, DCEL 채색",
-      "Waves 11–15 8-band Kubelka-Munk, P3→CMYK gamut, blue-noise tone & DCEL fill",
+      "8밴드 분광 혼색, P3에서 CMYK로 옮기는 색역, 블루노이즈 톤, DCEL 채색",
+      "8-band Kubelka-Munk, P3→CMYK gamut, blue-noise tone & DCEL fill",
     ),
     status: "experimental",
     tagline: t(
@@ -200,10 +200,10 @@ export const ENGINEERING_ATLAS_DRAWING_WAVES5TO24_CRAFT: readonly EngineeringAtl
         "Four stacked layers: Half-edge DCEL zero-gap planar fill on top, 8-band Kubelka-Munk & split-bristle media, Void-and-Cluster blue-noise & P3-to-CMYK TAC<=300% mapper, and lossless Haar+LOCO-I progressive cut codec at the base.",
       ),
       layers: [
-        { id: "dcel", label: t("반간선(DCEL) 평면 위상 채색", "Half-edge DCEL planar fill"), sub: t("교차 선화 면 추적 · 라플라스 확산 곡선", "0-gap bounded face fill & diffusion curves"), tone: "local", chips: ["DCEL", "Wave 15"] },
-        { id: "km", label: t("8밴드 Kubelka-Munk · 탄성 갈필", "8-band Kubelka-Munk & dry-brush"), sub: t("400~700nm K/S 감산 혼색 · 먹물 고임", "Subtractive pigment spectra & ink pooling"), tone: "good", chips: ["8-Band", "Wave 11·14"] },
-        { id: "cmyk", label: t("블루노이즈 스크린톤 · P3→CMYK 매퍼", "Blue-noise halftone & P3→CMYK"), sub: t("무로제트 FM/AM 망점 · TAC ≤ 300% 클램프", "Void-and-Cluster & TAC <= 300% knee"), tone: "warn", chips: ["CMYK", "Wave 12·14"] },
-        { id: "haar", label: t("가역 정수 Haar + LOCO-I 컷 코덱", "Reversible Haar + LOCO-I cut codec"), sub: t("저해상도 썸네일 선행 복호 · 비트 무손실 복원", "Progressive preview & bit-exact decode"), tone: "local", chips: ["Lossless", "Wave 15"] },
+        { id: "dcel", label: t("반간선(DCEL) 평면 위상 채색", "Half-edge DCEL planar fill"), sub: t("교차 선화 면 추적 · 라플라스 확산 곡선", "0-gap bounded face fill & diffusion curves"), tone: "local", chips: ["DCEL", "Planar"] },
+        { id: "km", label: t("8밴드 Kubelka-Munk · 탄성 갈필", "8-band Kubelka-Munk & dry-brush"), sub: t("400~700nm K/S 감산 혼색 · 먹물 고임", "Subtractive pigment spectra & ink pooling"), tone: "good", chips: ["8-Band", "K/S Mix"] },
+        { id: "cmyk", label: t("블루노이즈 스크린톤 · P3→CMYK 매퍼", "Blue-noise halftone & P3→CMYK"), sub: t("무로제트 FM/AM 망점 · TAC ≤ 300% 클램프", "Void-and-Cluster & TAC <= 300% knee"), tone: "warn", chips: ["CMYK", "TAC<=300%"] },
+        { id: "haar", label: t("가역 정수 Haar + LOCO-I 컷 코덱", "Reversible Haar + LOCO-I cut codec"), sub: t("저해상도 썸네일 선행 복호 · 비트 무손실 복원", "Progressive preview & bit-exact decode"), tone: "local", chips: ["Lossless", "Haar+LOCO-I"] },
       ],
     },
     usage: [
@@ -300,10 +300,10 @@ export const ENGINEERING_ATLAS_DRAWING_WAVES5TO24_CRAFT: readonly EngineeringAtl
   {
     id: "wave16-to-19-gpen-print-cropmarks-lut",
     category: "drawing",
-    name: "Waves 16–19 G-Pen · Spine Creep · .tvani · Crop-Marks & 17³ LUT",
+    name: "G-Pen · Spine Creep · .tvani · Crop-Marks & 17³ LUT",
     title: t(
-      "Waves 16–19 G펜 잉크트랩 · 책등 크리프 · .tvani · 톰보 원고지 & 17³ LUT",
-      "Waves 16–19 G-pen ink-trap, spine creep, .tvani, crop-marks & 17³ LUT",
+      "G펜 잉크트랩 · 책등 크리프 · .tvani · 톰보 원고지 & 17³ LUT",
+      "G-pen ink-trap, spine creep, .tvani, crop-marks & 17³ LUT",
     ),
     status: "experimental",
     tagline: t(
@@ -446,10 +446,10 @@ export const ENGINEERING_ATLAS_DRAWING_WAVES5TO24_CRAFT: readonly EngineeringAtl
   {
     id: "wave21-to-23-spot-foil-hdr-color-script",
     category: "drawing",
-    name: "Waves 21–23 Wang-Tile · Spot Foil · PQ HDR Gain-Map · Color-Script",
+    name: "Wang-Tile · Spot Foil · PQ HDR Gain-Map · Color-Script",
     title: t(
-      "Waves 21–23 왕 타일 · 별색 금/은박 분판 · PQ HDR 게인맵 & 60컷 컬러 스크립트",
-      "Waves 21–23 Wang tiles, spot foil plates, PQ HDR gain-map & 60-cut color-script",
+      "왕 타일 · 별색 금/은박 분판 · PQ HDR 게인맵 & 60컷 컬러 스크립트",
+      "Wang tiles, spot foil plates, PQ HDR gain-map & 60-cut color-script",
     ),
     status: "experimental",
     tagline: t(

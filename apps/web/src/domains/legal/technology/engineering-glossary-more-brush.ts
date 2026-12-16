@@ -461,7 +461,7 @@ export const GLOSSARY_MORE_BRUSH: readonly GlossaryTerm[] = [
   {
     id: "rust-wave3-62-c-abi-dylib",
     category: "brush",
-    term: t("Wave 2–3 안전 Rust 62 C-ABI WASM64 & ARM64 .dylib", "Wave 2–3 safe Rust 62 C-ABI WASM64 & ARM64 .dylib"),
+    term: t("안전 Rust 62 C-ABI WASM64 & ARM64 .dylib", "Pure-safe Rust 62 C-ABI WASM64 & ARM64 .dylib"),
     definition: t(
       "외부 크레이트 0개·#![deny(unsafe_code)] 안전 Rust 단일 소스로 PSB·SAH BVH, IK, 오디오 DSP, 벡터, 슬라이서, CMYK 62개 C-ABI WASM과 Apple Silicon 네이티브 .dylib를 함께 빌드하는 코어입니다.",
       "A zero-crate #![deny(unsafe_code)] Rust core compiling PSB, SAH BVH, IK, Audio DSP, vector, slicer and CMYK kernels into both a 62-export WASM64 binary and an Apple Silicon native .dylib.",

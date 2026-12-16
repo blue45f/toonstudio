@@ -127,19 +127,19 @@ jobs:
               bg3d-physics|pnpm run verify:studio-bg3d-physics
               engine-webgpu-textured-brush|pnpm run verify:studio-engine-webgpu-textured-brush
               engine-webgpu-tile-provider|pnpm run verify:studio-engine-webgpu-tile-provider
-              engine-tile-storage-opfs-v2|pnpm run verify:studio-engine-tile-storage-opfs-v2
+              engine-tile-storage-opfs|pnpm run verify:studio-engine-tile-storage-opfs
           - lane: 3d-ai-export-b
             browsers: chromium
             commands: |
               hybrid-dcc-integration|pnpm run verify:studio-hybrid-dcc-integration
               glb-export|pnpm run verify:studio-glb-export
-              character-shaper|pnpm run verify:studio-character-shaper
+              character-sculpt|pnpm run verify:studio-character-sculpt
               ai-quality-evaluator-contract|pnpm exec vitest run apps/web/src/domains/creator/ai/studio-ai-quality-benchmark.test.ts && pnpm run verify:studio-ai-quality --input tests/benchmarks/fixtures/studio-ai-quality.example.json
               canvaskit-quality-worker|pnpm run verify:studio-canvaskit-quality-worker
               vello-candidate|pnpm run verify:studio-vello-candidate
               professional-bristle-webgpu|xvfb-run -a --server-args="-screen 0 1920x1200x24" pnpm run verify:studio-professional-bristle-webgpu
               dynamic-dual-tip-webgpu|pnpm run verify:studio-dynamic-dual-tip-webgpu
-              dynamic-dual-tip-webgpu-v2|pnpm run verify:studio-dynamic-dual-tip-webgpu-v2
+              dynamic-dual-tip-webgpu-scripts|pnpm run verify:studio-dynamic-dual-tip-webgpu-scripts
               studio-toolchain|pnpm run studio:toolchain:check
     steps:
       - name: 체크아웃 전 미사용 SDK 정리와 디스크 여유 확인

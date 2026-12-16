@@ -5,14 +5,14 @@ import type { EngineeringAtlasEntry } from "./engineering-atlas-types";
 /**
  * 기술 도감 · ai · Waves 8·19·20·23 온디바이스 음성→VRM 표정·한국어 조사 로어 린터·가이드 매트·초성/자모 BM25F 검색 2종 카드.
  */
-export const ENGINEERING_ATLAS_AI_WAVES8TO23_LORE_JAMO_SEARCH: readonly EngineeringAtlasEntry[] = [
+export const ENGINEERING_ATLAS_AI_LORE_JAMO_SEARCH: readonly EngineeringAtlasEntry[] = [
   {
     id: "wave8-to-19-voice-vrm-lore-josa-linter",
     category: "ai",
-    name: "Waves 8·19·20 Voice→52 VRM · Korean Lore Josa Linter · Guided Matte",
+    name: "Voice→52 VRM · Korean Lore Josa Linter · Guided Matte",
     title: t(
-      "웨이브 8, 19, 20: 음성으로 움직이는 VRM 표정 52종, 한국어 조사 호응 세계관 린터, O(N) 소프트 매트",
-      "Waves 8·19·20 Voice→52 VRM face, Korean Josa lore linter & O(N) guided soft matte",
+      "음성으로 움직이는 VRM 표정 52종, 한국어 조사 호응 세계관 린터, O(N) 소프트 매트",
+      "Voice→52 VRM face, Korean Josa lore linter & O(N) guided soft matte",
     ),
     status: "experimental",
     tagline: t(
@@ -157,10 +157,10 @@ export const ENGINEERING_ATLAS_AI_WAVES8TO23_LORE_JAMO_SEARCH: readonly Engineer
   {
     id: "wave23-korean-choseong-jamo-bm25f-search",
     category: "ai",
-    name: "Wave 23 Serverless Korean Choseong · Jamo BM25F Manuscript Search",
+    name: "Serverless Korean Choseong · Jamo BM25F Manuscript Search",
     title: t(
-      "Wave 23 무서버 한글 초성·자모 분해 · 조사 제거 · 1자모 오타 허용 BM25F 원고 검색",
-      "Wave 23 serverless Korean Choseong/Jamo BM25F manuscript search (<1 ms / 300 cuts)",
+      "무서버 한글 초성·자모 분해 · 조사 제거 · 1자모 오타 허용 BM25F 원고 검색",
+      "Serverless Korean Choseong/Jamo BM25F manuscript search (<1 ms / 300 cuts)",
     ),
     status: "experimental",
     tagline: t(

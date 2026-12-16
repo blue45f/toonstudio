@@ -16,12 +16,12 @@
 
 | 계층 | 실행 시점 및 진입점 | 목표 소요 시간 | 필수 강제 항목 | 제외·이관 원칙 (현실화 기준) |
 | :--- | :--- | :--- | :--- | :--- |
-| **Tier 1: Staged Gate** | `.husky/pre-commit`<br>`pnpm run harness:check` | **5초 이내** | • 에이전트 하네스 무결성(`agent-harness.mjs check`)<br>• `pnpm-lock.yaml` 정합성(`verify-pnpm-lockfile.mjs`)<br>• 스테이징 파일 한정 `eslint --max-warnings=0` + `secretlint`<br>• UI/UX v2.5 계약 게이트(`verify-ui-ux-v2-contracts.mjs`) 및 자체 테스트 | 커밋과 무관한 파일의 타입체크나 전체 테스트로 로컬 체크포인트 커밋을 막지 않는다. 비로그인 GUI/에이전트 셸에서도 실제 사용자 홈(`REAL_HOME`) 기준 Node·pnpm 경로를 자동 탐색한다. |
-| **Tier 2: Changed-Scope Push Gate** | `.husky/pre-push`<br>`pnpm run harness:verify` | **25초 이내** | • 정적 검증 4종 병렬 실행(`validate:architecture`, `typecheck`, `lint-changed`, `secretlint`)<br>• **UI/UX v2.5 데스크톱·모바일·서브앱·36대 허브 디자인 계약(`verify-ui-ux-v2-contracts.mjs`)**<br>• **변경 모듈 경량 짝 단위 테스트(`run-changed-unit-tests.mjs`, `--pool=threads`, 상한 10개)** | 의존성 매니페스트(`package.json`, `pnpm-lock.yaml`)가 바뀌지 않은 일반 코드 푸시에서는 네트워크 의존 `audit:security`와 중량 통합 테스트를 Tier 3 CI로 이관해 MCP·IDE 푸시 타임아웃 없이 고속 검증한다. |
+| **Tier 1: Staged Gate** | `.husky/pre-commit`<br>`pnpm run harness:check` | **5초 이내** | • 에이전트 하네스 무결성(`agent-harness.mjs check`)<br>• `pnpm-lock.yaml` 정합성(`verify-pnpm-lockfile.mjs`)<br>• 스테이징 파일 한정 `eslint --max-warnings=0` + `secretlint`<br>• UI/UX v2.5 계약 게이트(`verify-ui-ux-contracts.mjs`) 및 자체 테스트 | 커밋과 무관한 파일의 타입체크나 전체 테스트로 로컬 체크포인트 커밋을 막지 않는다. 비로그인 GUI/에이전트 셸에서도 실제 사용자 홈(`REAL_HOME`) 기준 Node·pnpm 경로를 자동 탐색한다. |
+| **Tier 2: Changed-Scope Push Gate** | `.husky/pre-push`<br>`pnpm run harness:verify` | **25초 이내** | • 정적 검증 4종 병렬 실행(`validate:architecture`, `typecheck`, `lint-changed`, `secretlint`)<br>• **UI/UX v2.5 데스크톱·모바일·서브앱·36대 허브 디자인 계약(`verify-ui-ux-contracts.mjs`)**<br>• **변경 모듈 경량 짝 단위 테스트(`run-changed-unit-tests.mjs`, `--pool=threads`, 상한 10개)** | 의존성 매니페스트(`package.json`, `pnpm-lock.yaml`)가 바뀌지 않은 일반 코드 푸시에서는 네트워크 의존 `audit:security`와 중량 통합 테스트를 Tier 3 CI로 이관해 MCP·IDE 푸시 타임아웃 없이 고속 검증한다. |
 | **Tier 3: Full Regression CI Gate** | GitHub Actions (`core`, `verify` 등) | 병렬 샤드 실행 | • 전체 Vitest 샤드 회귀 및 PostgreSQL/Redis 통합 검증<br>• Playwright 전수 시각·접근성(`audit:sitewide-visual-ux`, `forced-colors`, `prefers-contrast`)<br>• 프로덕션 번들·Remotion 청크·스튜디오 워커 예산 검증 | 브라우저 기동, DB 컨테이너, 전체 번들 컴파일은 로컬 훅 대신 클라우드 병렬 러너에서 1회 정확히 지불한다. |
 | **Tier 4: Release & Live Origin Gate** | 로컬 워크스테이션 수동 배포 (`deploy:verify` → `deploy:web` → `deploy:status:origin`) | 배포 시 1회 | • 무료 인프라 한도 및 Worker 4종 드라이런(`deploy:verify`)<br>• `main` 클린 트리 · 40자리 SHA 일치 · 중복 배포 원장 차단<br>• 배포 후 서울 `onpod` 원점 `live`/`ready` 200 및 `edgeOriginAuth === "enforced"` 확인 | GitHub Actions에서의 자동 운영 배포는 `release-workflow-policy.mjs`로 영구 차단하며, 로컬 비밀 원문 출력·복사를 엄격히 금지한다. |
 
-## 3. UI/UX v2.6 디자인 시안 패키지·모바일·경로 자동 품질 게이트 (`verify-ui-ux-v2-contracts.mjs`)
+## 3. UI/UX v2.6 디자인 시안 패키지·모바일·경로 자동 품질 게이트 (`verify-ui-ux-contracts.mjs`)
 
 `DESIGN.md`, [`ui-ux-v2-overhaul-blueprint-2026-11-11.md`](../architecture/ui-ux-v2-overhaul-blueprint-2026-11-11.md), 그리고 프로젝트 내 정본 시안 번들인 [`docs/design/starlight-atelier-v2-mockups-2026-11-11/README.md`](../design/starlight-atelier-v2-mockups-2026-11-11/README.md)의 핵심 약속이 문서에만 머물지 않도록 다음 5가지를 코드 레벨에서 상시 검증한다.
 

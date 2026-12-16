@@ -1,6 +1,6 @@
 //! Wave-3 순수 안전 Rust 확장 스위트 커널 C-ABI (Webtoon Slicer/Dedup + Display-P3/CMYK-TAC/Palette, `extended-suite`).
 
-use super::wave3_native_kernels::{checked_bytes, is_aligned_non_null, is_aligned_opt};
+use super::audio_vector_kernels::{checked_bytes, is_aligned_non_null, is_aligned_opt};
 use super::*;
 use crate::color_cmyk_oklch_kernel::{
     display_p3_to_srgb_rgba_batch, extract_palette_median_cut, rgba_to_cmyk_tac_batch,

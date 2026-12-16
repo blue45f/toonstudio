@@ -262,7 +262,7 @@ export function StudioP3ColorLightingPanel(
         <div className="space-y-1">
           <div className="inline-flex items-center gap-1.5 rounded-full border border-line bg-card px-2.5 py-0.5 text-xs font-semibold text-fg-2">
             <Layers className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
-            <span>{pick("Wave 40B · 색 변환 계산 · CMYK 근사 · CPU 합성 조명", "Wave 40B · Color Calculations · Approximate CMYK · CPU Lighting")}</span>
+            <span>{pick("색 변환 계산 · CMYK 근사 · CPU 합성 조명", "Color Calculations · Approximate CMYK · CPU Lighting")}</span>
           </div>
           <h2 className="text-base font-bold text-fg">
             {pick("색 공간 계산 · CMYK 근사 · 합성 표면 조명", "Color Calculations · Approximate CMYK · Synthetic Surface Lighting")}

@@ -42,8 +42,8 @@ _BLENDER_TOOLS_DIR = _THIS_DIR.parent
 if str(_BLENDER_TOOLS_DIR) not in sys.path:
     sys.path.insert(0, str(_BLENDER_TOOLS_DIR))
 
-from character_kit import build_base_v2 as bb2  # noqa: E402
-from character_kit import forge_hair_v2 as fh2  # noqa: E402
+from character_kit import build_archetype_base_mesh as bb2  # noqa: E402
+from character_kit import forge_modular_curve_hair as fh2  # noqa: E402
 from character_kit import garment_fit as gf  # noqa: E402
 
 HAIR_STYLES_12 = fh2.HAIR_STYLES_12

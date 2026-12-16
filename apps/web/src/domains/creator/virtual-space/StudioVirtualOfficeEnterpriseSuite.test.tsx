@@ -20,7 +20,7 @@ describe("StudioVirtualOfficeEnterpriseSuite", () => {
     expect(document.activeElement).toBe(last);
     expect(screen.getByRole("tabpanel", { name: "발표, 일정, 공간 설정" }).id).toBe(last.getAttribute("aria-controls"));
     const search = screen.getByRole("searchbox");
-    fireEvent.click(screen.getByRole("button", { name: "Wave 2" }));
+    fireEvent.click(screen.getByRole("button", { name: "그룹 2" }));
     fireEvent.change(search, { target: { value: "결과 없는 제품명" } });
     expect(screen.getByText("검색 조건에 맞는 제품이 없어요.")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "모든 제품 보기" }));

@@ -3,7 +3,7 @@
  *
  * - 모든 Wave 73~80 커널을 동적 `import(...)`로만 호출해 `/studio` 초기 진입 번들(`check:studio-eager-graph`)에
  *   0 바이트 영향을 보장한다.
- * - `registerWave73To80Extensions()`를 통해 총 19개 라이브 런타임 엔진(Wave 54~80 + Wave 71 네이티브 데몬)을
+ * - `registerInkRelightMultiviewHandoffExtensions()`를 통해 총 19개 라이브 런타임 엔진(Wave 54~80 + Wave 71 네이티브 데몬)을
  *   단일 `/studio` 통합 런타임 허브에 통합한다.
  */
 
@@ -15,7 +15,7 @@ import type {
 const round2 = (value: number): number => Math.round(value * 100) / 100;
 
 /** Wave 73~80 확장 서브시스템 8종 동적 확장 정의를 생성한다. */
-export function createWave73To80ExtensionSubsystems(): readonly SupergapExtensionSubsystemDefinition[] {
+export function createInkRelightMultiviewHandoffExtensions(): readonly SupergapExtensionSubsystemDefinition[] {
   return [
     {
       id: "wave73TemporalInkDrying",
@@ -361,8 +361,8 @@ export function createWave73To80ExtensionSubsystems(): readonly SupergapExtensio
 }
 
 /** 기존 통합 런타임 허브에 Wave 73~80 확장 서브시스템 8종을 일괄 등록한다. */
-export function registerWave73To80Extensions(hub: StudioSupergapRuntimeHub): StudioSupergapRuntimeHub {
-  for (const ext of createWave73To80ExtensionSubsystems()) {
+export function registerInkRelightMultiviewHandoffExtensions(hub: StudioSupergapRuntimeHub): StudioSupergapRuntimeHub {
+  for (const ext of createInkRelightMultiviewHandoffExtensions()) {
     hub.registerExtensionSubsystem(ext);
   }
   return hub;

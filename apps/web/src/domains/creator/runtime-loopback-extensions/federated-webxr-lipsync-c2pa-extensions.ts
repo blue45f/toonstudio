@@ -3,7 +3,7 @@
  *
  * - 모든 Wave 93~98 커널을 동적 `import(...)`로만 호출해 `/studio` 초기 진입 번들(`check:studio-eager-graph`)에
  *   0 바이트 영향을 보장한다.
- * - `registerWave93To98Extensions()`를 통해 총 37개 라이브 런타임 엔진(Wave 54~98 + Wave 71 네이티브 데몬)을
+ * - `registerFederatedWebxrLipsyncC2paExtensions()`를 통해 총 37개 라이브 런타임 엔진(Wave 54~98 + Wave 71 네이티브 데몬)을
  *   단일 `/studio` 통합 런타임 허브에 통합한다.
  */
 
@@ -15,7 +15,7 @@ import type {
 const round2 = (value: number): number => Math.round(value * 100) / 100;
 
 /** Wave 93~98 확장 서브시스템 6종 동적 확장 정의를 생성한다. */
-export function createWave93To98ExtensionSubsystems(): readonly SupergapExtensionSubsystemDefinition[] {
+export function createFederatedWebxrLipsyncC2paExtensions(): readonly SupergapExtensionSubsystemDefinition[] {
   return [
     {
       id: "wave93FederatedStudioStyleDelta",
@@ -359,8 +359,8 @@ export function createWave93To98ExtensionSubsystems(): readonly SupergapExtensio
 }
 
 /** 기존 통합 런타임 허브에 Wave 93~98 확장 서브시스템 6종을 일괄 등록한다. */
-export function registerWave93To98Extensions(hub: StudioSupergapRuntimeHub): StudioSupergapRuntimeHub {
-  for (const ext of createWave93To98ExtensionSubsystems()) {
+export function registerFederatedWebxrLipsyncC2paExtensions(hub: StudioSupergapRuntimeHub): StudioSupergapRuntimeHub {
+  for (const ext of createFederatedWebxrLipsyncC2paExtensions()) {
     hub.registerExtensionSubsystem(ext);
   }
   return hub;

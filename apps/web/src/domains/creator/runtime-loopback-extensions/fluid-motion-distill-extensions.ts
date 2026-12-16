@@ -13,21 +13,21 @@ import {
   type StudioSupergapRuntimeHubOptions,
   type SupergapExtensionSubsystemDefinition,
 } from "./studio-capability-runtime-hub";
-import { registerWave73To80Extensions } from "./80-extensions";
-import { registerWave81To86Extensions } from "./86-extensions";
-import { registerWave87To92Extensions } from "./92-extensions";
-import { registerWave93To98Extensions } from "./98-extensions";
-import { registerWave99To104Extensions } from "./104-extensions";
-import { registerWave105To110Extensions } from "./110-extensions";
-import { registerWave111To116Extensions } from "./116-extensions";
-import { registerWave117To122Extensions } from "./122-extensions";
-import { registerWave123To128Extensions } from "./128-extensions";
-import { registerWave129To134Extensions } from "./134-extensions";
-import { registerWave135To140Extensions } from "./140-extensions";
-import { registerWave141To146Extensions } from "./146-extensions";
-import { registerWave147To152Extensions } from "./152-extensions";
-import { registerWave153To158Extensions } from "./158-extensions";
-import { registerWave159To166Extensions } from "./166-extensions";
+import { registerInkRelightMultiviewHandoffExtensions } from "./ink-relight-multiview-handoff-extensions";
+import { registerParametricAudioDeltaMerchExtensions } from "./parametric-audio-delta-merch-extensions";
+import { registerCausalMultiverseCurvilinearExtensions } from "./causal-multiverse-curvilinear-extensions";
+import { registerFederatedWebxrLipsyncC2paExtensions } from "./federated-webxr-lipsync-c2pa-extensions";
+import { registerSubframeScreentoneRecolorBalloonExtensions } from "./subframe-screentone-recolor-balloon-extensions";
+import { registerVfxLoomisVerticalPacingExtensions } from "./vfx-loomis-vertical-pacing-extensions";
+import { registerNormalSumiNprFoleyRibbonExtensions } from "./normal-sumi-npr-foley-ribbon-extensions";
+import { registerVramForeshorteningXpbdBokehExtensions } from "./vram-foreshortening-xpbd-bokeh-extensions";
+import { registerWardrobeCrosshatchImpositionVoiceExtensions } from "./wardrobe-crosshatch-imposition-voice-extensions";
+import { registerRedlineBreakoutWatermarkAtmosphereExtensions } from "./redline-breakout-watermark-atmosphere-extensions";
+import { registerVanishingPigmentGazeSlicingExtensions } from "./vanishing-pigment-gaze-slicing-extensions";
+import { registerAstronomyOledTypesetFastcdcExtensions } from "./astronomy-oled-typeset-fastcdc-extensions";
+import { registerHandPoseTailPreflightStylusExtensions } from "./hand-pose-tail-preflight-stylus-extensions";
+import { registerFacsAlttextBlendmodeWalExtensions } from "./facs-alttext-blendmode-wal-extensions";
+import { registerArapTelemetryReflowCelSoundscapeExtensions } from "./arap-telemetry-reflow-cel-soundscape-extensions";
 import { registerFoundationalComputeRenderExtensions } from "./foundational-compute-render-extensions";
 import { registerBrushInkSurfaceExtensions } from "./brush-ink-surface-extensions";
 import { registerSceneRigLightingExtensions } from "./scene-rig-lighting-extensions";
@@ -38,7 +38,7 @@ import { registerPathtraceCodecStorageExtensions } from "./pathtrace-codec-stora
 const round2 = (value: number): number => Math.round(value * 100) / 100;
 
 /** Wave 68(천수 유체) · Wave 69(60fps 모션툰) · Wave 70(증류·적응 UI·머클 CRDT) 동적 확장 정의를 생성한다. */
-export function createWave68To70ExtensionSubsystems(): readonly SupergapExtensionSubsystemDefinition[] {
+export function createFluidMotionDistillExtensions(): readonly SupergapExtensionSubsystemDefinition[] {
   return [
     {
       id: "wave68ShallowWaterFluid",
@@ -206,8 +206,8 @@ export function createWave68To70ExtensionSubsystems(): readonly SupergapExtensio
 }
 
 /** 기존 통합 런타임 허브 인스턴스에 Wave 68·69·70 확장 서브시스템을 일괄 등록한다. */
-export function registerWave68To70Extensions(hub: StudioSupergapRuntimeHub): StudioSupergapRuntimeHub {
-  for (const ext of createWave68To70ExtensionSubsystems()) {
+export function registerFluidMotionDistillExtensions(hub: StudioSupergapRuntimeHub): StudioSupergapRuntimeHub {
+  for (const ext of createFluidMotionDistillExtensions()) {
     hub.registerExtensionSubsystem(ext);
   }
   return hub;
@@ -218,22 +218,22 @@ export function createFullStudioSupergapRuntimeHub(
   options: StudioSupergapRuntimeHubOptions = {},
 ): StudioSupergapRuntimeHub {
   const hub = createStudioSupergapRuntimeHub(options);
-  registerWave68To70Extensions(hub);
-  registerWave73To80Extensions(hub);
-  registerWave81To86Extensions(hub);
-  registerWave87To92Extensions(hub);
-  registerWave93To98Extensions(hub);
-  registerWave99To104Extensions(hub);
-  registerWave105To110Extensions(hub);
-  registerWave111To116Extensions(hub);
-  registerWave117To122Extensions(hub);
-  registerWave123To128Extensions(hub);
-  registerWave129To134Extensions(hub);
-  registerWave135To140Extensions(hub);
-  registerWave141To146Extensions(hub);
-  registerWave147To152Extensions(hub);
-  registerWave153To158Extensions(hub);
-  registerWave159To166Extensions(hub);
+  registerFluidMotionDistillExtensions(hub);
+  registerInkRelightMultiviewHandoffExtensions(hub);
+  registerParametricAudioDeltaMerchExtensions(hub);
+  registerCausalMultiverseCurvilinearExtensions(hub);
+  registerFederatedWebxrLipsyncC2paExtensions(hub);
+  registerSubframeScreentoneRecolorBalloonExtensions(hub);
+  registerVfxLoomisVerticalPacingExtensions(hub);
+  registerNormalSumiNprFoleyRibbonExtensions(hub);
+  registerVramForeshorteningXpbdBokehExtensions(hub);
+  registerWardrobeCrosshatchImpositionVoiceExtensions(hub);
+  registerRedlineBreakoutWatermarkAtmosphereExtensions(hub);
+  registerVanishingPigmentGazeSlicingExtensions(hub);
+  registerAstronomyOledTypesetFastcdcExtensions(hub);
+  registerHandPoseTailPreflightStylusExtensions(hub);
+  registerFacsAlttextBlendmodeWalExtensions(hub);
+  registerArapTelemetryReflowCelSoundscapeExtensions(hub);
   registerFoundationalComputeRenderExtensions(hub);
   registerBrushInkSurfaceExtensions(hub);
   registerSceneRigLightingExtensions(hub);

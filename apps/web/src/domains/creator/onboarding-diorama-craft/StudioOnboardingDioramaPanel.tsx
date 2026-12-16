@@ -293,7 +293,7 @@ export function StudioOnboardingDioramaPanel(props: StudioOnboardingDioramaPanel
         <div className="space-y-1.5">
           <div className="inline-flex items-center gap-1.5 rounded-full border border-line bg-card px-2.5 py-1 text-xs font-semibold text-fg-2">
             <Compass className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
-            <span>{pick("Wave 40F · 아틀리에 2.5D 온보딩 디오라마 & 맞춤 매처", "Wave 40F · Atelier 2.5D Onboarding Diorama & Matcher")}</span>
+            <span>{pick("아틀리에 2.5D 온보딩 디오라마 & 맞춤 매처", "Atelier 2.5D Onboarding Diorama & Matcher")}</span>
           </div>
           <h2 className="text-base font-bold text-fg sm:text-lg">
             {pick("온보딩 구성 예제 · 60초 합성 예산 · 스타터 매처", "Onboarding Examples · 60s Synthetic Budget · Starter Matcher")}

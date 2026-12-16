@@ -6,7 +6,7 @@
     "pathPrefix": "/assets/studio/wasm-cas"
   },
   "source": {
-    "sha256": "ea5eae97da0a20c3092981a7d4c2d93d5f155301afedae858b83afe29452cc30",
+    "sha256": "1c75371f3967b975cf15e8cca97cdf89aba8f2c91b1441cece25f2eefadc6ad5",
     "roots": [
       {
         "path": "crates/Cargo.lock",
@@ -36,12 +36,12 @@
       {
         "path": "crates/studio-wasm64-drawing-core/Cargo.toml",
         "files": 1,
-        "sha256": "508bcb4627227e83fd08ebb3b0f23edc4e95319cdf922eb5c02c69fc959e74c7"
+        "sha256": "b67dc646ab2c6bb19db484c64aa42da9681bf97b247d24ae5fc23c12d25c6cd4"
       },
       {
         "path": "crates/studio-wasm64-drawing-core/src",
         "files": 66,
-        "sha256": "7f9a0903b886127244e1e5ca6e4c4b470cec2e9e1ff92865da0f5a09a90fb099"
+        "sha256": "d2b29ab60819ddd2412e4e978d33c32f7618875d7e57aa4ef5a6082392e7fcc4"
       },
       {
         "path": "crates/studio-wasm64-fast-kernels/Cargo.toml",
@@ -116,7 +116,7 @@
       {
         "path": "scripts/lib/wasm64-extended-suite-smoke.mjs",
         "files": 1,
-        "sha256": "ca09637c9333db068095d6b6fb623dbb834d30e7d23b5905a1f2ce5570a913dd"
+        "sha256": "8379fa04352d4c4cb700dfdcf827bab9f35a23cf0cae341bc998c83d8d846515"
       },
       {
         "path": "scripts/lib/wasm64-memory64-abi-adapter.mjs",
@@ -124,9 +124,9 @@
         "sha256": "c386af030a3761b54dd9060362248d11e8acd889cbcad792a495424821d42009"
       },
       {
-        "path": "scripts/lib/wasm64-wave3-smoke.mjs",
+        "path": "scripts/lib/wasm64-slicer-audio-color-smoke.mjs",
         "files": 1,
-        "sha256": "c158d0edd269cdc886a1412172eb045f066531c43277ba7cdb1263e5f6928764"
+        "sha256": "3f3d7b4b104e108ee5fda26702cf26d41c286831b36e60824f5511117fd95ed9"
       },
       {
         "path": "scripts/studio-hokusai-wasm-release-contract.mjs",

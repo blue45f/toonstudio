@@ -284,7 +284,7 @@ export function StudioColorScriptLabPanel(props: StudioColorScriptLabPanelProps)
         <div className="space-y-1">
           <div className="inline-flex items-center gap-1.5 rounded-full border border-line bg-card px-2.5 py-0.5 text-xs font-semibold text-fg-2">
             <Layers className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
-            <span>{pick("Wave 41D · OKLCH 합성 아크 · LMS 근사 모델 · 양면 SVG 예제", "Wave 41D · Synthetic OKLCH Arc · Approximate LMS Models · Dual SVG Example")}</span>
+            <span>{pick("OKLCH 합성 아크 · LMS 근사 모델 · 양면 SVG 예제", "Synthetic OKLCH Arc · Approximate LMS Models · Dual SVG Example")}</span>
           </div>
           <h2 className="text-base font-bold text-fg">
             {pick("컬러 스크립트 · 색각이상 접근성 · 다크/라이트 경계 검수 랩", "Color Script · Color Vision Accessibility · Dual-Viewer Lab")}

@@ -5,14 +5,14 @@ import type { EngineeringAtlasEntry } from "./engineering-atlas-types";
 /**
  * 기술 도감 · three-d · Waves 5–23 3D 공간 음향·시네마토그래피·캐릭터 스키닝·2.5D 원근 그림자·측지선 의복 3종 카드.
  */
-export const THREE_D_WAVES5TO23_SPATIAL_CARDS: readonly EngineeringAtlasEntry[] = [
+export const THREE_D_ACOUSTICS_CLOTH_SPATIAL_CARDS: readonly EngineeringAtlasEntry[] = [
   {
     id: "wave5-to-10-acoustic-sh-bokeh-joint-guard",
     category: "three-d",
-    name: "Waves 5·7·9·10 Acoustic RT60 · 4D SH · Joint Guard · CoC Bokeh",
+    name: "Acoustic RT60 · 4D SH · Joint Guard · CoC Bokeh",
     title: t(
-      "웨이브 5, 7, 9, 10: 3D 잔향과 4D SH 조도장, 관절 한계 가드, 시네마 코치, CoC 보케",
-      "Waves 5·7·9·10 3D acoustics, 4D SH lightfield, joint guard, cinema coach & CoC bokeh",
+      "3D 잔향과 4D SH 조도장, 관절 한계 가드, 시네마 코치, CoC 보케",
+      "3D acoustics, 4D SH lightfield, joint guard, cinema coach & CoC bokeh",
     ),
     status: "experimental",
     tagline: t(
@@ -52,10 +52,10 @@ export const THREE_D_WAVES5TO23_SPATIAL_CARDS: readonly EngineeringAtlasEntry[] 
         "Four layers from top to bottom: <32 KiB 4D SH lightfield & Sabine/Eyring acoustics, swing-twist joint guard & RANSAC perspective, inverse cinematography coach & curl-noise wind, and thin-lens anamorphic CoC bokeh pass.",
       ),
       layers: [
-        { id: "sh", label: t("4D SH 조도장 · 3D 공간 음향", "4D SH lightfield & 3D acoustics"), sub: t("<32KiB 시간대 리라이팅 · Sabine/Eyring RT60", "<32 KiB time-slice relighting & RT60 IR"), tone: "local", chips: ["SH L2", "Wave 5"] },
-        { id: "bio", label: t("스윙-트위스트 관절 가드 · RANSAC 투시", "Swing-twist joint guard & RANSAC"), sub: t("해부학 가동역 클램프 · 1·2·3점 소실점 자", "Anatomical quaternion clamp & VP ruler"), tone: "good", chips: ["Quaternion", "Wave 7"] },
-        { id: "cin", label: t("역방향 시네마 코치 · 무발산 컬 바람장", "Inverse cinema coach & curl wind"), sub: t("1° 롤/크롭 제안 · ∇·v = 0 머리카락 기류", "1° roll/crop coach & ∇·v=0 strand wind"), tone: "good", chips: ["Curl 3D", "Wave 9·10"] },
-        { id: "coc", label: t("박막 렌즈 · 2× 아나모픽 CoC 보케", "Thin-lens & 2× anamorphic CoC bokeh"), sub: t("전경 번짐 차단 · 황금각 조리개 커널", "Foreground bleed guard & golden-angle taps"), tone: "local", chips: ["WGSL", "Wave 10"] },
+        { id: "sh", label: t("4D SH 조도장 · 3D 공간 음향", "4D SH lightfield & 3D acoustics"), sub: t("<32KiB 시간대 리라이팅 · Sabine/Eyring RT60", "<32 KiB time-slice relighting & RT60 IR"), tone: "local", chips: ["SH L2", "fp16"] },
+        { id: "bio", label: t("스윙-트위스트 관절 가드 · RANSAC 투시", "Swing-twist joint guard & RANSAC"), sub: t("해부학 가동역 클램프 · 1·2·3점 소실점 자", "Anatomical quaternion clamp & VP ruler"), tone: "good", chips: ["Quaternion", "RANSAC"] },
+        { id: "cin", label: t("역방향 시네마 코치 · 무발산 컬 바람장", "Inverse cinema coach & curl wind"), sub: t("1° 롤/크롭 제안 · ∇·v = 0 머리카락 기류", "1° roll/crop coach & ∇·v=0 strand wind"), tone: "good", chips: ["Curl 3D", "∇·v=0"] },
+        { id: "coc", label: t("박막 렌즈 · 2× 아나모픽 CoC 보케", "Thin-lens & 2× anamorphic CoC bokeh"), sub: t("전경 번짐 차단 · 황금각 조리개 커널", "Foreground bleed guard & golden-angle taps"), tone: "local", chips: ["WGSL", "CoC"] },
       ],
     },
     usage: [
@@ -148,10 +148,10 @@ export const THREE_D_WAVES5TO23_SPATIAL_CARDS: readonly EngineeringAtlasEntry[] 
   {
     id: "wave13-to-20-dqs-skinning-sfx-mesh-hand-ik",
     category: "three-d",
-    name: "Waves 13·17·19·20 DQS+RBF · Catenary · Interior · 3D SFX & Hand IK",
+    name: "DQS+RBF · Catenary · Interior · 3D SFX & Hand IK",
     title: t(
-      "웨이브 13, 17, 19, 20: DQS 부피 보존 스키닝, 현수선 옷주름, 실내 매핑, 3D SFX, 손 파지 IK",
-      "Waves 13·17·19·20 DQS+RBF skinning, catenary folds, interior mapping, 3D SFX & hand IK",
+      "DQS 부피 보존 스키닝, 현수선 옷주름, 실내 매핑, 3D SFX, 손 파지 IK",
+      "DQS+RBF skinning, catenary folds, interior mapping, 3D SFX & hand IK",
     ),
     status: "experimental",
     tagline: t(
@@ -296,10 +296,10 @@ export const THREE_D_WAVES5TO23_SPATIAL_CARDS: readonly EngineeringAtlasEntry[] 
   {
     id: "wave22-to-23-oculo-cephalic-bent-shadow-geodesic",
     category: "three-d",
-    name: "Waves 22–23 Oculo-Cephalic Gaze · Bent-Wall Shadow · Geodesic Garment",
+    name: "Oculo-Cephalic Gaze · Bent-Wall Shadow · Geodesic Garment",
     title: t(
-      "웨이브 22~23: 안구-두부-흉추 시선 협응, 꺾인 벽 원근 그림자, 측지선 의복 래퍼",
-      "Waves 22–23 oculo-cephalic gaze, bent-wall perspective shadow & geodesic garment wrap",
+      "안구-두부-흉추 시선 협응, 꺾인 벽 원근 그림자, 측지선 의복 래퍼",
+      "Oculo-cephalic gaze, bent-wall perspective shadow & geodesic garment wrap",
     ),
     status: "experimental",
     tagline: t(

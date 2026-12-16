@@ -6,7 +6,7 @@ export const EXPECTED_WAVE3_CAPABILITIES = 0x0f;
  * Wave-3 확장 스위트 16개 C-ABI 진입점 V8 라이브 스모크 검증.
  * (`arena` 할당기는 호출자 `finally`에서 누수 0건으로 일괄 해제된다.)
  */
-export function runWave3Smoke(e, arena, measure) {
+export function runSlicerAudioColorSmoke(e, arena, measure) {
   const timings = {};
 
   assert.equal(Number(e.wasm_wave3_capabilities()), EXPECTED_WAVE3_CAPABILITIES);

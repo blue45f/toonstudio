@@ -9,7 +9,7 @@ import type { EngineeringAtlasEntry } from "./engineering-atlas-types";
  * 2D 들로네 퍼펫·오디오 의성어·인지 부하(Wave 29), 36항목 마스터 프리플라이트·발열 거버너(Wave 30),
  * 82% 성역 뷰포트·만화 자·무드리프트 줌(Wave 31).
  */
-export const ENGINEERING_ATLAS_WEB_PLATFORM_WAVES25TO31_AUTONOMY: readonly EngineeringAtlasEntry[] = [
+export const ENGINEERING_ATLAS_WEB_PLATFORM_TYPESET_AUTONOMY: readonly EngineeringAtlasEntry[] = [
   {
     id: "waves25-to-28-kerning-cvd-epub3-vestibular-qa",
     category: "web-platform",
@@ -46,7 +46,7 @@ export const ENGINEERING_ATLAS_WEB_PLATFORM_WAVES25TO31_AUTONOMY: readonly Engin
     diagram: {
       id: "waves25-to-28-kerning-cvd-epub3-vestibular-qa-diagram",
       kind: "layers",
-      title: t("Waves 25–28 조판·접근성·유통·연속성 검증 계층", "Waves 25–28 typography, accessibility, distribution & continuity stack"),
+      title: t("조판·접근성·유통·연속성 검증 계층", "Typography, accessibility, distribution & continuity stack"),
       caption: t(
         "서버 비용 ₩0 · 초기 번들 유입 0B 조건에서 조판·색각·음향·유통·연재 용량을 함께 검증합니다.",
         "Validates typography, CVD contrast, acoustics, EPUB 3.3 and series storage at ₩0 server cost and 0 B eager weight.",
@@ -177,14 +177,14 @@ export const ENGINEERING_ATLAS_WEB_PLATFORM_WAVES25TO31_AUTONOMY: readonly Engin
     ],
     keyPoints: [
       t("수밀 Bowyer-Watson 2D 퍼펫 · 오디오 의성어 벡터 · 모바일 인지 부하 감사", "Watertight 2D Delaunay puppet, audio SFX contours & mobile load audit"),
-      t("초기 번들 0B Waves 1~30 역량 카탈로그 & 3계층 하드웨어 폴백 리졸버", "0 B Waves 1–30 capability catalog & 3-tier hardware fallback resolver"),
+      t("초기 번들 0B 통합 역량 카탈로그 & 3계층 하드웨어 폴백 리졸버", "0 B capability catalog & 3-tier hardware fallback resolver"),
       t("포털, 인쇄, 오디오, 접근성, 권리, PII 36항목 출고 마스터 프리플라이트", "36-check omnichannel preflight across slice, CMYK, LUFS, a11y, BOM & PII"),
       t("펜 120Hz 불변 발열 거버너 · >=82% 성역 뷰포트 · 정밀 소실점/대칭 만화 자", "120 Hz stylus-safe thermal governor, >=82% canvas solver & comic rulers"),
     ],
     diagram: {
       id: "waves29-to-31-puppet-master-preflight-sacred-viewport-diagram",
       kind: "layers",
-      title: t("Waves 29–31 성역 뷰포트 · 2D 모션 · 36항목 출고 거버넌스", "Waves 29–31 sacred viewport, 2D motion & 36-check release governance"),
+      title: t("성역 뷰포트 · 2D 모션 · 36항목 출고 거버넌스", "Sacred viewport, 2D motion & 36-check release governance"),
       caption: t(
         "창작 화면(>=82% 캔버스·만화 자)에서 단말 발열 보호(펜 120Hz 유지)를 거쳐 36항목 출고 검증으로 이어집니다.",
         "Flows from >=82% canvas & comic rulers through stylus-safe thermal governance to the 36-check release gate.",
@@ -196,7 +196,7 @@ export const ENGINEERING_ATLAS_WEB_PLATFORM_WAVES25TO31_AUTONOMY: readonly Engin
       layers: [
         { id: "vp", label: t(">=82% 성역 캔버스 · 정밀 만화 자", ">=82% sacred canvas & comic rulers"), sub: t("44px 바 · <=7메뉴 · HUD 충돌 0 · 소실점/대칭 스냅", "44 px bar, <=7 menus, 0 HUD overlap, ruler snap"), tone: "local", chips: ["82% Canvas", "44px"] },
         { id: "rig", label: t("2D 들로네 퍼펫 · 음향 의성어 · 인지 부하", "2D Delaunay puppet, audio SFX & pacing"), sub: t("반전 삼각형 0건 · 4종 베지어 의성어 · 390×844 여백", "0 flipped tris, 4-style SFX paths, 390x844 pacing"), tone: "good", chips: ["Delaunay", "SVG"] },
-        { id: "gov", label: t("발열/배터리 거버너 · Waves 1~30 카탈로그", "Thermal governor & Waves 1–30 catalog"), sub: t("펜 120Hz 무감속 불변 · WebGPU→WebGL2→Canvas2D", "120 Hz stylus invariant, 3-tier hardware fallback"), tone: "ai", chips: ["120Hz Pen", "0B Eager"] },
+        { id: "gov", label: t("발열/배터리 거버너 · 역량 카탈로그", "Thermal governor & capability catalog"), sub: t("펜 120Hz 무감속 불변 · WebGPU→WebGL2→Canvas2D", "120 Hz stylus invariant, 3-tier hardware fallback"), tone: "ai", chips: ["120Hz Pen", "0B Eager"] },
         { id: "gate", label: t("36항목 옴니채널 마스터 프리플라이트", "36-check omnichannel master preflight"), sub: t("슬라이스 · TAC<=300% · -14 LUFS · BOM · PII 0건", "Slice, TAC<=300%, -14 LUFS, Rights BOM, 0 PII"), tone: "good", chips: ["36 Checks", "SHA-256"] },
       ],
     },
@@ -214,7 +214,7 @@ export const ENGINEERING_ATLAS_WEB_PLATFORM_WAVES25TO31_AUTONOMY: readonly Engin
         route: "/studio",
       },
       {
-        feature: t("Waves 1~30 역량 레지스트리 · 36항목 출고 게이트 · 82% 뷰포트/만화 자", "Waves 1–30 registry, 36-check preflight & >=82% viewport/comic rulers"),
+        feature: t("통합 역량 레지스트리 · 36항목 출고 게이트 · 82% 뷰포트/만화 자", "Capability registry, 36-check preflight & >=82% viewport/comic rulers"),
         role: t(
           "3계층 하드웨어 폴백, 36항목 출고 차단·서명 지문 발급, 발열 예산 제어 및 >=82% 성역 캔버스·소실점 만화 자 스냅을 담당합니다.",
           "Resolves hardware fallback tiers, runs 36 release checks, governs tablet thermals and enforces >=82% canvas & ruler snap.",

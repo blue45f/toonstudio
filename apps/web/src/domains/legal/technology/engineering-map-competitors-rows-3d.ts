@@ -9,7 +9,7 @@ import type { EngineeringMapRow } from "./engineering-map-types";
  */
 
 const STARTUP_3D = "docs/studio-3d-startup-comprehensive-benchmark-2026-09-03.md";
-const WAVE_3D = "docs/studio-3d-benchmark-productization-wave-2026-09-04.md";
+const WAVE_3D = "docs/studio-3d-benchmark-productization.md";
 const SHAPER_BENCH = "docs/reports/shaper-competitive-benchmark-2026-09-12.md";
 const XR = "docs/studio-xr-research-and-spatial-storyboard-2026-09-06.md";
 const INTAKE = "docs/benchmarks/studio-competitive-intake-2026-09-02.md";

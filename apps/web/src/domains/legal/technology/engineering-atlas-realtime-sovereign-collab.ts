@@ -5,14 +5,14 @@ import type { EngineeringAtlasEntry } from "./engineering-atlas-types";
 /**
  * 기술 도감 · realtime · Waves 5·7·8·9·20 무서버 CRDT 수렴 검증·종단 암호화·다중서명·로열티·WOTS+ 출고 공증 2종 카드.
  */
-export const ENGINEERING_ATLAS_REALTIME_WAVES5TO20_SOVEREIGN_COLLAB: readonly EngineeringAtlasEntry[] = [
+export const ENGINEERING_ATLAS_REALTIME_SOVEREIGN_COLLAB: readonly EngineeringAtlasEntry[] = [
   {
     id: "wave5-to-9-crdt-fuzzer-hlc-ecdh-zero-server",
     category: "realtime",
-    name: "Waves 5·8·9 CRDT ddmin Fuzzer · HLC Spacetime · ECDH E2EE",
+    name: "CRDT ddmin Fuzzer · HLC Spacetime · ECDH E2EE",
     title: t(
-      "웨이브 5, 8, 9: ddmin CRDT 수렴 퍼저, HLC 시공간 CRDT, 무묘비 RGA, ECDH P2P 검증",
-      "Waves 5·8·9 ddmin CRDT fuzzer, HLC spacetime CRDT, tombstoneless RGA & ECDH P2P",
+      "ddmin CRDT 수렴 퍼저, HLC 시공간 CRDT, 무묘비 RGA, ECDH P2P 검증",
+      "ddmin CRDT fuzzer, HLC spacetime CRDT, tombstoneless RGA & ECDH P2P",
     ),
     status: "experimental",
     tagline: t(
@@ -156,10 +156,10 @@ export const ENGINEERING_ATLAS_REALTIME_WAVES5TO20_SOVEREIGN_COLLAB: readonly En
   {
     id: "wave7-to-20-multisig-royalty-wots-attestation",
     category: "realtime",
-    name: "Waves 7·8·20 M-of-N Co-Sign · 10,000 bps Royalty · WOTS+ Release Gate",
+    name: "M-of-N Co-Sign · 10,000 bps Royalty · WOTS+ Release Gate",
     title: t(
-      "웨이브 7, 8, 20: M-of-N 공동 서명, 10,000bps 정산 원장, 양자내성 WOTS+ 통합 출고 게이트",
-      "Waves 7·8·20 M-of-N co-signing, 10,000 bps royalty split & post-quantum WOTS+ gate",
+      "M-of-N 공동 서명, 10,000bps 정산 원장, 양자내성 WOTS+ 통합 출고 게이트",
+      "M-of-N co-signing, 10,000 bps royalty split & post-quantum WOTS+ gate",
     ),
     status: "experimental",
     tagline: t(

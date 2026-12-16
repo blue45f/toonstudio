@@ -98,7 +98,7 @@ function runNativeBenchmark() {
       "--config",
       "profile.release.opt-level=3",
       "--example",
-      "bench_wave3_apple_silicon",
+      "bench_slicer_audio_apple_silicon",
       "--quiet",
     ],
     { cwd: REPO_ROOT, encoding: "utf8" },
