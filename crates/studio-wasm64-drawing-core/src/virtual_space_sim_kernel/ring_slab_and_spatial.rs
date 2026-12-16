@@ -88,7 +88,11 @@ impl RingSlabPool {
         if byte_len == 0 || byte_len > self.buffer.len() {
             return None;
         }
-        let eff_align = if align.is_power_of_two() { align.max(16) } else { 16 };
+        let eff_align = if align.is_power_of_two() {
+            align.max(16)
+        } else {
+            16
+        };
         let mask = eff_align - 1;
         let aligned = self.cursor.checked_add(mask).map(|v| v & !mask)?;
         if let Some(end) = aligned.checked_add(byte_len) {
@@ -143,9 +147,11 @@ impl RingSlabPool {
         self.overflow_chunks.push(chunk);
         self.overflow_bytes = self.overflow_bytes.saturating_add(byte_len);
         self.alloc_count = self.alloc_count.saturating_add(1);
-        self.high_water_bytes = self
-            .high_water_bytes
-            .max(self.cursor.saturating_add(self.overflow_bytes).min(MAX_FRAME_SLAB_BYTES));
+        self.high_water_bytes = self.high_water_bytes.max(
+            self.cursor
+                .saturating_add(self.overflow_bytes)
+                .min(MAX_FRAME_SLAB_BYTES),
+        );
         Some(FrameSlabTarget::Overflow { chunk_idx, offset })
     }
 
@@ -200,20 +206,18 @@ fn sat_obb_overlap(a: &Obb3D, b: &Obb3D) -> bool {
     }
 
     // A 축 3개
-    for i in 0..3 {
-        let proj = (t[0] * a.axes[i][0] + t[1] * a.axes[i][1] + t[2] * a.axes[i][2]).abs();
-        let ra = a.half[i];
-        let rb = b.half[0] * abs_r[i][0] + b.half[1] * abs_r[i][1] + b.half[2] * abs_r[i][2];
+    for ((axis, &ra), abs_row) in a.axes.iter().zip(a.half.iter()).zip(abs_r.iter()) {
+        let proj = (t[0] * axis[0] + t[1] * axis[1] + t[2] * axis[2]).abs();
+        let rb = b.half[0] * abs_row[0] + b.half[1] * abs_row[1] + b.half[2] * abs_row[2];
         if proj > ra + rb {
             return false;
         }
     }
 
     // B 축 3개
-    for j in 0..3 {
-        let proj = (t[0] * b.axes[j][0] + t[1] * b.axes[j][1] + t[2] * b.axes[j][2]).abs();
+    for (j, (axis, &rb)) in b.axes.iter().zip(b.half.iter()).enumerate() {
+        let proj = (t[0] * axis[0] + t[1] * axis[1] + t[2] * axis[2]).abs();
         let ra = a.half[0] * abs_r[0][j] + a.half[1] * abs_r[1][j] + a.half[2] * abs_r[2][j];
-        let rb = b.half[j];
         if proj > ra + rb {
             return false;
         }
@@ -474,7 +478,8 @@ pub fn spatial_hash_hit_test_2d(
             actual: points_xy.len(),
         });
     }
-    if point_count == 0 || !qx.is_finite() || !qy.is_finite() || !radius.is_finite() || radius < 0.0 {
+    if point_count == 0 || !qx.is_finite() || !qy.is_finite() || !radius.is_finite() || radius < 0.0
+    {
         return Ok(0);
     }
     let cell = safe_finite(cell_size, radius.max(1.0)).max(1e-3);
@@ -537,8 +542,8 @@ mod tests {
     fn batch_transform_and_obb_3d_detects_rotated_overlap_and_snaps_floor() {
         let s45 = core::f32::consts::FRAC_1_SQRT_2;
         let mut trs = vec![
-            0.0, 2.0, 0.0, 0.0, s45, 0.0, s45, 1.0, 1.0, 1.0,
-            0.3, 2.0, 0.0, 0.0, 0.0, 0.0, 1.0, 1.0, 1.0, 1.0,
+            0.0, 2.0, 0.0, 0.0, s45, 0.0, s45, 1.0, 1.0, 1.0, 0.3, 2.0, 0.0, 0.0, 0.0, 0.0, 1.0,
+            1.0, 1.0, 1.0,
         ];
         let he = vec![0.4, 0.9, 0.3, 0.4, 0.9, 0.3];
         let mut mats = vec![0.0_f32; 32];
@@ -562,7 +567,8 @@ mod tests {
         assert!((out_xy[16] - 20.0).abs() < 1e-5);
 
         let mut hits = vec![0_u32; 4];
-        let hit_n = spatial_hash_hit_test_2d(&out_xy, n, 10.0, 5.0, 2.5, 4.0, &mut hits).expect("hit");
+        let hit_n =
+            spatial_hash_hit_test_2d(&out_xy, n, 10.0, 5.0, 2.5, 4.0, &mut hits).expect("hit");
         assert!(hit_n >= 1);
         assert_eq!(hits[0], 4);
     }
@@ -575,13 +581,19 @@ mod tests {
         let base_before = pool.slice_mut_ptr_parts().0;
 
         let second = pool.alloc_frame_target(2048, 32);
-        assert!(matches!(second, Some(FrameSlabTarget::Overflow { chunk_idx: 0, .. })));
+        assert!(matches!(
+            second,
+            Some(FrameSlabTarget::Overflow { chunk_idx: 0, .. })
+        ));
         assert_eq!(pool.slice_mut_ptr_parts().0, base_before);
         assert!(pool.used_bytes() >= 5120);
 
         pool.reset();
         assert_eq!(pool.used_bytes(), 0);
         assert!(pool.capacity() >= 5120);
-        assert_eq!(pool.alloc_frame_target(4096, 16), Some(FrameSlabTarget::Primary(0)));
+        assert_eq!(
+            pool.alloc_frame_target(4096, 16),
+            Some(FrameSlabTarget::Primary(0))
+        );
     }
 }

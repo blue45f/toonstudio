@@ -272,10 +272,22 @@ pub unsafe extern "C" fn wasm_quantize_image_trace_layers(
     {
         return FFI_ERR_OVERFLOW;
     }
-    if ranges_overlap(rgba_ptr as usize, rgba_len, out_masks_ptr as usize, masks_len)
-        || ranges_overlap(rgba_ptr as usize, rgba_len, out_meta_ptr as usize, meta_bytes)
-        || ranges_overlap(out_masks_ptr as usize, masks_len, out_meta_ptr as usize, meta_bytes)
-    {
+    if ranges_overlap(
+        rgba_ptr as usize,
+        rgba_len,
+        out_masks_ptr as usize,
+        masks_len,
+    ) || ranges_overlap(
+        rgba_ptr as usize,
+        rgba_len,
+        out_meta_ptr as usize,
+        meta_bytes,
+    ) || ranges_overlap(
+        out_masks_ptr as usize,
+        masks_len,
+        out_meta_ptr as usize,
+        meta_bytes,
+    ) {
         return FFI_ERR_NULL_OR_ALIAS;
     }
     // SAFETY: null·정렬·오버플로·비중첩 검증 완료.

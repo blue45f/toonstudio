@@ -19,7 +19,9 @@ use crate::security_middleware::{ApiError, RequestContext};
 use crate::storage::CoreStorage;
 
 fn is_excluded_creator_subpath(path: &str) -> bool {
-    path == "/api/creator/uploads"
+    path == "/api/creator/trash"
+        || path.starts_with("/api/creator/trash/")
+        || path == "/api/creator/uploads"
         || path.starts_with("/api/creator/uploads/")
         || path == "/api/creator/analytics"
         || path.starts_with("/api/creator/analytics/")

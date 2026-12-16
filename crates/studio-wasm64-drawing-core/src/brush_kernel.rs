@@ -376,7 +376,11 @@ pub fn apply_impasto_lighting_rgba(
 
     let sample_h = |x: usize, y: usize| -> f32 {
         let v = height_map.get(y * w + x).copied().unwrap_or(0.0);
-        if v.is_finite() { v } else { 0.0 }
+        if v.is_finite() {
+            v
+        } else {
+            0.0
+        }
     };
 
     let mut shaded_pixels = 0usize;

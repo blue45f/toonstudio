@@ -1,6 +1,7 @@
 //! Wave B/C 미이관 경로용 Strangler Fig HTTP/WebSocket 프록시 및 명시적 `501 NOT_MIGRATED_YET` 응답기.
 
-use bytes::BytesMut;
+use crate::http_types::write_pair;
+use bytes::{Bytes, BytesMut};
 use serde_json::json;
 use std::io::{Read, Write};
 use std::net::{Shutdown, TcpStream};
@@ -32,11 +33,35 @@ const STRANGLER_PREFIXES: &[(&str, &str)] = &[
         "/api/admin/chunked-uploads/purge-expired",
         "studio-chunked-upload",
     ),
-    ("/api/admin/nestjs-quality", "admin-nestjs-quality"),
+    ("/api/admin/quality/nestjs", "admin-nestjs-quality"),
     ("/api/admin/production-changes", "admin-production-changes"),
-    ("/api/admin/workspace", "admin-workspace"),
+    ("/api/admin/workspaces/toonstudio", "admin-workspace"),
+    ("/api/admin/business-plan", "business-plan"),
+    ("/api/admin/final-submission", "submission-review"),
+    ("/api/admin/incident-status", "incident-alerts"),
+    ("/api/admin/incident-monitor", "incident-alerts"),
+    ("/api/admin/incidents", "incident-alerts"),
+    ("/api/admin/commerce", "commerce"),
+    ("/api/admin/corporate-billing", "corporate-billing"),
+    ("/api/admin/corporate-quotations", "corporate-quotation"),
+    ("/api/admin/creator-ecosystem", "creator-ecosystem"),
+    ("/api/admin/creator-support", "creator-support"),
+    ("/api/admin/support", "customer-support"),
+    ("/api/admin/education", "education"),
+    (
+        "/api/admin/marketplace/settlements",
+        "marketplace-settlement",
+    ),
+    ("/api/admin/membership/operations", "membership-operations"),
+    ("/api/admin/membership", "membership-wallet"),
+    ("/api/admin/trash/purge-expired", "studio-team-trash"),
+    ("/api/admin/supporter-payments", "supporter-payment"),
     ("/api/admin", "admin"),
-    ("/api/business-plan", "business-plan"),
+    ("/api/collaborations/rooms", "meeting"),
+    ("/api/collaborations/career", "recruitment"),
+    ("/api/collaborations/career-confirmations", "recruitment"),
+    ("/api/collaborations/teams", "recruitment"),
+    ("/api/creator/trash", "studio-team-trash"),
     ("/api/collaborations", "collaboration"),
     ("/api/community", "community"),
     ("/api/corporate-billing", "corporate-billing"),
@@ -51,26 +76,32 @@ const STRANGLER_PREFIXES: &[(&str, &str)] = &[
     ("/api/creator/keepalive-check", "creator"),
     ("/api/customer-support", "customer-support"),
     ("/api/support", "customer-support"),
-    ("/api/education-lti", "education-lti"),
+    ("/api/education/lti", "education-lti"),
+    ("/api/education/lti-platforms", "education-lti"),
     ("/api/education", "education"),
-    ("/api/final-submission", "final-submission"),
     ("/api/fortune", "fortune"),
-    ("/api/incident-alerts", "incident-alerts"),
     ("/api/integrations", "integration-platform"),
     ("/api/ip-governance", "ip-governance"),
     ("/api/marketplace/settlements", "marketplace-settlement"),
-    ("/api/meeting", "meeting"),
+    ("/api/membership/operations", "membership-operations"),
     ("/api/membership", "membership-wallet"),
     ("/api/messages", "messaging"),
     ("/api/personal-cloud", "personal-cloud"),
     ("/api/production", "production-collaboration"),
     ("/api/promotions", "promotion"),
-    ("/api/recruitment", "recruitment"),
-    ("/api/reviews", "reviews"),
+    ("/api/reviews", "community"),
     ("/api/studio-ecosystem", "studio-ecosystem"),
     ("/api/studio-realtime", "studio-realtime-ticket"),
-    ("/api/studio-team-trash", "studio-team-trash"),
-    ("/api/studio/space", "studio-virtual-space"),
+    ("/api/studio/space/access", "studio-virtual-space-access"),
+    (
+        "/api/studio/space/decoration",
+        "studio-virtual-space-decoration",
+    ),
+    (
+        "/api/studio/space/furniture",
+        "studio-virtual-space-decoration",
+    ),
+    ("/api/studio/space", "studio-virtual-space-booking"),
     ("/api/supporter-payments", "supporter-payment"),
     ("/api/team-subscriptions", "team-subscription-billing"),
 ];
@@ -102,9 +133,17 @@ fn is_unmigrated_oauth_root_subpath(path: &str) -> bool {
 }
 
 fn matches_prefix(path: &str, prefix: &str) -> bool {
-    path == prefix || path.starts_with(&format!("{prefix}/"))
+    path == prefix
+        || path
+            .strip_prefix(prefix)
+            .is_some_and(|rest| rest.starts_with('/'))
 }
 
+pub(super) fn is_org_sso(path: &str) -> bool {
+    path.strip_prefix("/api/production/organizations/")
+        .and_then(|p| p.split_once('/'))
+        .is_some_and(|(id, rest)| !id.is_empty() && matches_prefix(rest, "sso"))
+}
 fn is_title_reviews_subpath(path: &str) -> bool {
     let Some(rest) = path.strip_prefix("/api/titles/") else {
         return false;
@@ -127,6 +166,34 @@ pub fn identify_remaining_module_with_mode(
     path: &str,
     rust_db_authoritative: bool,
 ) -> Option<&'static str> {
+    if let Some((id, action)) = path
+        .strip_prefix("/api/creator/works/")
+        .and_then(|p| p.split_once('/'))
+    {
+        if !id.is_empty() && matches!(action, "trash" | "restore" | "permanent") {
+            return Some("studio-team-trash");
+        }
+    }
+    if let Some((_, sub)) = path
+        .strip_prefix("/api/organizations/")
+        .and_then(|p| p.split_once('/'))
+    {
+        match sub.split('/').next()? {
+            "quotations" => return Some("corporate-quotation"),
+            "corporate-billing" | "tax-invoices" | "corporate-payments" => {
+                return Some("corporate-billing")
+            }
+            _ => {}
+        }
+    }
+    if (path.starts_with("/api/education/institutions/") && path.ends_with("/lti-platforms"))
+        || (path.starts_with("/api/education/submissions/") && path.ends_with("/lti-score"))
+    {
+        return Some("education-lti");
+    }
+    if is_org_sso(path) {
+        return Some("organization-sso");
+    }
     if is_title_reviews_subpath(path) {
         return Some("catalog-reviews");
     }
@@ -279,7 +346,7 @@ fn forward_http(
     let origin = UpstreamOrigin::parse(upstream_origin)?;
     let mut stream = UpstreamStream::connect(&origin, Duration::from_secs(15))?;
 
-    let mut out = Vec::with_capacity(512 + req.body.len());
+    let mut out = BytesMut::with_capacity(512);
     out.extend_from_slice(format!("{} {target} HTTP/1.1\r\n", req.method.as_str()).as_bytes());
     out.extend_from_slice(format!("Host: {}\r\n", origin.host_header).as_bytes());
     out.extend_from_slice(b"Connection: close\r\n");
@@ -313,9 +380,7 @@ fn forward_http(
         out.extend_from_slice(format!("Content-Length: {}\r\n", req.body.len()).as_bytes());
     }
     out.extend_from_slice(b"\r\n");
-    out.extend_from_slice(&req.body);
-    stream
-        .write_all(&out)
+    write_pair(&mut stream, &out, &req.body)
         .and_then(|()| stream.flush())
         .map_err(|_| {
             ApiError::new(
@@ -416,7 +481,7 @@ pub fn handle_websocket_upgrade(
         }
     };
 
-    let mut upgrade_wire = Vec::with_capacity(512 + buffered_tail.len());
+    let mut upgrade_wire = BytesMut::with_capacity(512);
     upgrade_wire.extend_from_slice(format!("GET {target} HTTP/1.1\r\n").as_bytes());
     upgrade_wire.extend_from_slice(format!("Host: {}\r\n", origin.host_header).as_bytes());
     for (k, v) in &req.headers {
@@ -427,8 +492,7 @@ pub fn handle_websocket_upgrade(
         upgrade_wire.extend_from_slice(format!("{k}: {v}\r\n").as_bytes());
     }
     upgrade_wire.extend_from_slice(format!("X-Request-Id: {}\r\n\r\n", ctx.request_id).as_bytes());
-    upgrade_wire.extend_from_slice(buffered_tail);
-    if upstream.write_all(&upgrade_wire).is_err() {
+    if write_pair(&mut upstream, &upgrade_wire, buffered_tail).is_err() {
         let err = ApiError::new(
             502,
             json!({ "code": "LEGACY_UPSTREAM_WRITE_FAILED", "retryable": true }),
@@ -534,9 +598,9 @@ fn write_ws_http_response(stream: &mut TcpStream, res: HttpResponse) {
     let reason = reason_phrase(res.status);
     let bytes = match res.body {
         ResponseBody::Bytes(b) => b,
-        ResponseBody::SseFrames(_) | ResponseBody::SseChannel(_) => Vec::new(),
+        ResponseBody::SseFrames(_) | ResponseBody::SseChannel(_) => Bytes::new(),
     };
-    let mut wire = Vec::with_capacity(256 + bytes.len());
+    let mut wire = BytesMut::with_capacity(256);
     wire.extend_from_slice(format!("HTTP/1.1 {} {reason}\r\n", res.status).as_bytes());
     for (k, v) in &res.headers {
         if !k.eq_ignore_ascii_case("content-length")
@@ -554,8 +618,7 @@ fn write_ws_http_response(stream: &mut TcpStream, res: HttpResponse) {
         )
         .as_bytes(),
     );
-    wire.extend_from_slice(&bytes);
-    let _ = stream.write_all(&wire);
+    let _ = write_pair(stream, &wire, &bytes);
     let _ = stream.flush();
 }
 
@@ -572,184 +635,4 @@ fn write_ws_api_error(
 }
 
 #[cfg(test)]
-mod tests {
-    use super::super::strangler_proxy_upstream::UpstreamHost;
-    use super::*;
-    use std::io::Cursor;
-    use std::net::{IpAddr, Ipv6Addr};
-
-    fn decode_chunked_for_test(raw: &[u8]) -> Result<Vec<u8>, ApiError> {
-        let mut buf = BytesMut::new();
-        let mut full = Vec::from(b"HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n" as &[u8]);
-        full.extend_from_slice(raw);
-        let mut rdr = Cursor::new(full);
-        let head = read_upstream_head(&mut rdr, &mut buf, MAX_HTTP_HEAD_BYTES)?;
-        read_upstream_body(&mut rdr, &mut buf, &head, false)
-    }
-
-    #[test]
-    fn decode_chunked_http_body_rejects_overflow_and_truncated_chunks() {
-        assert!(decode_chunked_for_test(b"ffffffffffffffff\r\nabc\r\n").is_err());
-        assert!(decode_chunked_for_test(b"5\r\nabc").is_err());
-        assert!(decode_chunked_for_test(b"3\r\nabc\r\n").is_err());
-        assert!(decode_chunked_for_test(b"5\r\nabcdeXX0\r\n\r\n").is_err());
-        assert_eq!(
-            decode_chunked_for_test(b"3\r\nabc\r\n0\r\n\r\n").unwrap(),
-            b"abc"
-        );
-    }
-
-    #[test]
-    fn upstream_origin_parses_ipv6_trailing_slash_and_https_cleanly() {
-        let v6_default = UpstreamOrigin::parse("http://[::1]").unwrap();
-        assert!(!v6_default.is_https);
-        assert_eq!(v6_default.port, 80);
-        assert_eq!(v6_default.host_header, "[::1]");
-        assert_eq!(
-            v6_default.host,
-            UpstreamHost::Ip(IpAddr::V6(Ipv6Addr::LOCALHOST))
-        );
-
-        let v6_slash = UpstreamOrigin::parse("http://[::1]:4000/").unwrap();
-        assert_eq!(v6_slash.port, 4000);
-        assert_eq!(v6_slash.host_header, "[::1]:4000");
-
-        let https_v6 = UpstreamOrigin::parse("https://[::1]/").unwrap();
-        assert!(https_v6.is_https);
-        assert_eq!(https_v6.port, 443);
-        assert_eq!(https_v6.host_header, "[::1]");
-
-        let https_dom = UpstreamOrigin::parse("https://legacy.example:8443/").unwrap();
-        assert!(https_dom.is_https);
-        assert_eq!(https_dom.port, 8443);
-        assert_eq!(https_dom.host_header, "legacy.example:8443");
-
-        let userinfo_url = format!(
-            "{}://{}:{}@127.0.0.1:4000",
-            "http", "sample_name", "sample_cred"
-        );
-        for bad in [
-            "ftp://127.0.0.1:4000",
-            userinfo_url.as_str(),
-            "http://127.0.0.1:4000/extra",
-            "http://127.0.0.1:4000?a=1",
-            "not-a-url",
-        ] {
-            assert!(UpstreamOrigin::parse(bad).is_err(), "must reject {bad}");
-        }
-    }
-
-    #[test]
-    fn sanitize_proxy_target_allows_urls_in_query_and_blocks_traversal() {
-        let ok_req = HttpRequest {
-            method: HttpMethod::Get,
-            raw_target: "/api/cover?u=https://cdn.example/cover.jpg&w=480".into(),
-            path: "/api/cover".into(),
-            normalized_lower_path: "/api/cover".into(),
-            raw_query: "u=https://cdn.example/cover.jpg&w=480".into(),
-            query: Default::default(),
-            headers: vec![],
-            body: Vec::new().into(),
-        };
-        assert_eq!(
-            sanitize_upstream_origin_target(&ok_req).unwrap(),
-            "/api/cover?u=https://cdn.example/cover.jpg&w=480"
-        );
-        let ok_space = HttpRequest {
-            raw_target: "/api/creator/file%20v1.2.png".into(),
-            path: "/api/creator/file v1.2.png".into(),
-            normalized_lower_path: "/api/creator/file v1.2.png".into(),
-            raw_query: String::new(),
-            ..ok_req.clone()
-        };
-        assert_eq!(
-            sanitize_upstream_origin_target(&ok_space).unwrap(),
-            "/api/creator/file%20v1.2.png"
-        );
-
-        for bad_target in [
-            "//evil.example/steal",
-            "http://evil.example/api/creator/x",
-            "/api/creator/%2e./secret",
-            "/api/creator/.%2e/secret",
-            "/api/creator/%2E%2E/secret",
-            "/api/creator/%252e./secret",
-            "/api/creator/.%252e/secret",
-            "/api/creator/..\\secret",
-            "/api/creator/%5c..%5csecret",
-            "/api/creator/..%5Csecret",
-            "/api/creator/%2e/secret",
-            "/api/creator/./secret",
-            "/api/creator/%ff%2e%2e/secret",
-            "/api/creator/%00/secret",
-        ] {
-            let bad_req = HttpRequest {
-                raw_target: bad_target.into(),
-                path: bad_target.into(),
-                ..ok_req.clone()
-            };
-            assert!(
-                sanitize_upstream_origin_target(&bad_req).is_err(),
-                "must reject traversal/smuggling target {bad_target}"
-            );
-        }
-    }
-
-    #[test]
-    fn title_reviews_and_module_prefixes_fail_closed() {
-        assert_eq!(
-            identify_remaining_module("/api/titles/title-01/reviews"),
-            Some("catalog-reviews")
-        );
-        assert_eq!(identify_remaining_module("/api/titles/reviews"), None);
-        assert_eq!(identify_remaining_module("/api/titles//reviews"), None);
-        assert_eq!(identify_remaining_module("/api/unknown-module"), None);
-        assert_eq!(
-            identify_remaining_module("/socket.io/"),
-            Some("studio-live")
-        );
-        assert_eq!(
-            identify_remaining_module("/api/collaborations/hiring"),
-            Some("collaboration")
-        );
-        assert_eq!(identify_remaining_module("/api/auth/login"), None);
-        assert_eq!(
-            identify_remaining_module_with_mode("/api/auth/login", false),
-            Some("auth")
-        );
-    }
-
-    #[test]
-    fn migrated_stateless_prefixes_are_absent_and_partial_prefixes_remain() {
-        for removed in [
-            "/api/go/ridi",
-            "/api/recommend",
-            "/api/creator-resources/providers",
-            "/api/learning/youtube/search",
-            "/api/research/status",
-            "/api/studio-music/status",
-        ] {
-            assert_eq!(
-                identify_remaining_module_with_mode(removed, false),
-                None,
-                "{removed} must not fall through to strangler proxy"
-            );
-        }
-        assert_eq!(
-            identify_remaining_module("/api/cover"),
-            Some("catalog-cover")
-        );
-        assert_eq!(
-            identify_remaining_module("/api/kmas/book-webtoons"),
-            Some("catalog-kmas")
-        );
-        assert_eq!(
-            identify_remaining_module("/api/studio-ai/layered-stage"),
-            Some("studio-ai")
-        );
-        assert_eq!(
-            identify_remaining_module("/api/studio-project-graph/acoustic"),
-            Some("studio-project-graph")
-        );
-    }
-}
+mod tests;

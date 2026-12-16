@@ -23,7 +23,11 @@ fn build_audio_tracks(track_count: usize, frames: usize) -> (Vec<f32>, Vec<MixTr
             tracks[base + i] = (2.0 * PI * freq * (i as f32) / 48_000.0).sin() * 0.35;
         }
         let pan = -0.8 + 1.6 * (t as f32) / ((track_count - 1).max(1) as f32);
-        params.push(MixTrackParams { gain: 0.75, pan, mute: false });
+        params.push(MixTrackParams {
+            gain: 0.75,
+            pan,
+            mute: false,
+        });
     }
     (tracks, params)
 }

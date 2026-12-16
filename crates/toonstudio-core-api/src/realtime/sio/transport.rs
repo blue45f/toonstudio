@@ -251,7 +251,7 @@ fn text_plain_response(status: u16, body: &str) -> HttpResponse {
             "Content-Type".to_string(),
             "text/plain; charset=UTF-8".to_string(),
         )],
-        body: ResponseBody::Bytes(body.as_bytes().to_vec()),
+        body: ResponseBody::Bytes(bytes::Bytes::copy_from_slice(body.as_bytes())),
     };
     res.set_header("Cache-Control", "no-store, max-age=0");
     res

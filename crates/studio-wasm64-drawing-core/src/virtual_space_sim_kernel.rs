@@ -109,6 +109,7 @@ pub(crate) fn clamp_speed(vx: &mut f32, vy: &mut f32, max_speed: f32) {
 }
 
 #[inline]
+#[allow(clippy::too_many_arguments)]
 fn clamp_to_world_bounds(
     x: &mut f32,
     y: &mut f32,
@@ -154,6 +155,7 @@ fn clamp_to_world_bounds(
     }
 }
 
+#[allow(clippy::too_many_arguments)]
 fn resolve_circle_vs_wall_aabb(
     x: &mut f32,
     y: &mut f32,
@@ -306,7 +308,17 @@ pub fn step_office2d_physics_soa(
         let mut y = safe_finite(bodies_soa[1], world_height * 0.5);
         let mut vx = safe_finite(bodies_soa[2], 0.0);
         let mut vy = safe_finite(bodies_soa[3], 0.0);
-        clamp_to_world_bounds(&mut x, &mut y, &mut vx, &mut vy, r, 0.0, world_width, world_height, false);
+        clamp_to_world_bounds(
+            &mut x,
+            &mut y,
+            &mut vx,
+            &mut vy,
+            r,
+            0.0,
+            world_width,
+            world_height,
+            false,
+        );
         bodies_soa[0] = x;
         bodies_soa[1] = y;
         bodies_soa[2] = vx;
@@ -327,7 +339,17 @@ pub fn step_office2d_physics_soa(
         let mut y = safe_finite(bodies_soa[b + 1], world_height * 0.5);
         let mut vx = safe_finite(bodies_soa[b + 2], 0.0);
         let mut vy = safe_finite(bodies_soa[b + 3], 0.0);
-        clamp_to_world_bounds(&mut x, &mut y, &mut vx, &mut vy, r, bodies_soa[b + 6], world_width, world_height, false);
+        clamp_to_world_bounds(
+            &mut x,
+            &mut y,
+            &mut vx,
+            &mut vy,
+            r,
+            bodies_soa[b + 6],
+            world_width,
+            world_height,
+            false,
+        );
         bodies_soa[b] = x;
         bodies_soa[b + 1] = y;
         bodies_soa[b + 2] = vx;
@@ -361,13 +383,25 @@ pub fn step_office2d_physics_soa(
 
         for w in 0..wall_count {
             let wall = &walls_soa[w * OFFICE2D_WALL_STRIDE..(w + 1) * OFFICE2D_WALL_STRIDE];
-            if resolve_circle_vs_wall_aabb(&mut ax, &mut ay, &mut avx, &mut avy, ar, 0.0, 0.15, wall, true, prev_ax, prev_ay) {
+            if resolve_circle_vs_wall_aabb(
+                &mut ax, &mut ay, &mut avx, &mut avy, ar, 0.0, 0.15, wall, true, prev_ax, prev_ay,
+            ) {
                 collided_wall_flags[w] = 1;
             }
         }
-        clamp_to_world_bounds(&mut ax, &mut ay, &mut avx, &mut avy, ar, 0.0, world_width, world_height, false);
+        clamp_to_world_bounds(
+            &mut ax,
+            &mut ay,
+            &mut avx,
+            &mut avy,
+            ar,
+            0.0,
+            world_width,
+            world_height,
+            false,
+        );
 
-        for p in 0..prop_count {
+        for (p, pushed_flag) in pushed_prop_flags[..prop_count].iter_mut().enumerate() {
             let b = (p + 1) * OFFICE2D_BODY_STRIDE;
             let prev_px = bodies_soa[b];
             let prev_py = bodies_soa[b + 1];
@@ -412,12 +446,25 @@ pub fn step_office2d_physics_soa(
                         avy -= ny * dv_a * 0.25;
                     }
                 }
-                pushed_prop_flags[p] = 1;
+                *pushed_flag = 1;
                 for w in 0..wall_count {
                     let wall = &walls_soa[w * OFFICE2D_WALL_STRIDE..(w + 1) * OFFICE2D_WALL_STRIDE];
-                    resolve_circle_vs_wall_aabb(&mut px, &mut py, &mut pvx, &mut pvy, pr, prest, pfric, wall, false, prev_px, prev_py);
+                    resolve_circle_vs_wall_aabb(
+                        &mut px, &mut py, &mut pvx, &mut pvy, pr, prest, pfric, wall, false,
+                        prev_px, prev_py,
+                    );
                 }
-                clamp_to_world_bounds(&mut px, &mut py, &mut pvx, &mut pvy, pr, prest, world_width, world_height, true);
+                clamp_to_world_bounds(
+                    &mut px,
+                    &mut py,
+                    &mut pvx,
+                    &mut pvy,
+                    pr,
+                    prest,
+                    world_width,
+                    world_height,
+                    true,
+                );
             }
             bodies_soa[b] = px;
             bodies_soa[b + 1] = py;
@@ -480,9 +527,22 @@ pub fn step_office2d_physics_soa(
             let mut py = prev_py + pvy * sub_dt;
             for w in 0..wall_count {
                 let wall = &walls_soa[w * OFFICE2D_WALL_STRIDE..(w + 1) * OFFICE2D_WALL_STRIDE];
-                resolve_circle_vs_wall_aabb(&mut px, &mut py, &mut pvx, &mut pvy, pr, prest, pfric, wall, false, prev_px, prev_py);
+                resolve_circle_vs_wall_aabb(
+                    &mut px, &mut py, &mut pvx, &mut pvy, pr, prest, pfric, wall, false, prev_px,
+                    prev_py,
+                );
             }
-            clamp_to_world_bounds(&mut px, &mut py, &mut pvx, &mut pvy, pr, prest, world_width, world_height, true);
+            clamp_to_world_bounds(
+                &mut px,
+                &mut py,
+                &mut pvx,
+                &mut pvy,
+                pr,
+                prest,
+                world_width,
+                world_height,
+                true,
+            );
             bodies_soa[b] = px;
             bodies_soa[b + 1] = py;
             bodies_soa[b + 2] = pvx;
@@ -491,11 +551,23 @@ pub fn step_office2d_physics_soa(
 
         for w in 0..wall_count {
             let wall = &walls_soa[w * OFFICE2D_WALL_STRIDE..(w + 1) * OFFICE2D_WALL_STRIDE];
-            if resolve_circle_vs_wall_aabb(&mut ax, &mut ay, &mut avx, &mut avy, ar, 0.0, 0.15, wall, true, prev_ax, prev_ay) {
+            if resolve_circle_vs_wall_aabb(
+                &mut ax, &mut ay, &mut avx, &mut avy, ar, 0.0, 0.15, wall, true, prev_ax, prev_ay,
+            ) {
                 collided_wall_flags[w] = 1;
             }
         }
-        clamp_to_world_bounds(&mut ax, &mut ay, &mut avx, &mut avy, ar, 0.0, world_width, world_height, false);
+        clamp_to_world_bounds(
+            &mut ax,
+            &mut ay,
+            &mut avx,
+            &mut avy,
+            ar,
+            0.0,
+            world_width,
+            world_height,
+            false,
+        );
 
         bodies_soa[0] = ax;
         bodies_soa[1] = ay;
@@ -505,8 +577,14 @@ pub fn step_office2d_physics_soa(
 
     let moved_dx = bodies_soa[0] - start_ax;
     let moved_dy = bodies_soa[1] - start_ay;
-    let collided_wall_count = collided_wall_flags[..wall_count].iter().filter(|&&v| v != 0).count() as u32;
-    let pushed_prop_count = pushed_prop_flags[..prop_count].iter().filter(|&&v| v != 0).count() as u32;
+    let collided_wall_count = collided_wall_flags[..wall_count]
+        .iter()
+        .filter(|&&v| v != 0)
+        .count() as u32;
+    let pushed_prop_count = pushed_prop_flags[..prop_count]
+        .iter()
+        .filter(|&&v| v != 0)
+        .count() as u32;
 
     Ok(Office2dPhysicsStats {
         substeps,
@@ -608,7 +686,8 @@ pub fn eval_spatial_audio_occlusion_2d(
         });
     }
 
-    let talk_radius = safe_finite(params.talk_radius_px, 160.0).clamp(24.0, AUDIO_MAX_HEAR_RADIUS_PX);
+    let talk_radius =
+        safe_finite(params.talk_radius_px, 160.0).clamp(24.0, AUDIO_MAX_HEAR_RADIUS_PX);
     let max_hear = safe_finite(params.max_hear_radius_px, talk_radius * 2.25)
         .clamp(talk_radius, AUDIO_MAX_HEAR_RADIUS_PX);
     let cell_size = safe_finite(params.cell_size_px, talk_radius).max(32.0);
@@ -685,7 +764,8 @@ pub fn eval_spatial_audio_occlusion_2d(
         }
 
         let distance_gain = if dist_px > intimate_radius {
-            let t = ((dist_px - intimate_radius) / (max_hear - intimate_radius).max(1.0)).clamp(0.0, 1.0);
+            let t = ((dist_px - intimate_radius) / (max_hear - intimate_radius).max(1.0))
+                .clamp(0.0, 1.0);
             0.5 * (1.0 + (core::f32::consts::PI * t).cos())
         } else {
             1.0

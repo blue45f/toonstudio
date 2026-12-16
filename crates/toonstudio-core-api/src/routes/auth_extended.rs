@@ -24,13 +24,16 @@ struct OAuthExchangeEntry {
     expires_at_ms: u64,
 }
 
-#[derive(Default)]
+#[derive(Default, serde::Serialize, serde::Deserialize)]
 struct AuthExtendedInner {
     password_overrides: HashMap<String, String>,
     extra_providers: HashMap<String, BTreeSet<String>>,
+    #[serde(with = "super::domain_store::pairs")]
     oauth_subjects: HashMap<(String, String), String>,
     merged_into: HashMap<String, String>,
+    #[serde(skip)]
     dispatched_tokens: HashMap<(String, String), String>,
+    #[serde(skip)]
     oauth_exchange_codes: HashMap<String, OAuthExchangeEntry>,
 }
 
@@ -426,8 +429,12 @@ fn confirm_password_reset(
     if let Ok(mut guard) = state.inner.write() {
         guard.password_overrides.insert(user_id.clone(), pw_hash);
     }
-    let _ = storage.verify_user_email(&user_id, &format_iso8601_utc(now_ms));
-    let _ = storage.revoke_user_sessions(&user_id);
+    storage
+        .verify_user_email(&user_id, &format_iso8601_utc(now_ms))
+        .map_err(|_| crate::security_middleware::database_unavailable_503("auth"))?;
+    storage
+        .revoke_user_sessions(&user_id)
+        .map_err(|_| crate::security_middleware::database_unavailable_503("auth"))?;
     let mut res = HttpResponse::json(200, &json!({ "ok": true }));
     res.clear_cookie(session_cookie_name(config), config.is_production());
     Ok(res)
@@ -578,7 +585,9 @@ fn confirm_account_merge(
             .merged_into
             .insert(source_id.clone(), target.id.clone());
     }
-    let _ = storage.revoke_user_sessions(&source_id);
+    storage
+        .revoke_user_sessions(&source_id)
+        .map_err(|_| crate::security_middleware::database_unavailable_503("auth"))?;
     let mut res = HttpResponse::json(
         200,
         &json!({
@@ -682,4 +691,32 @@ pub(crate) fn resolve_web_base(req: &HttpRequest, config: &ServerConfig) -> Stri
         }
     }
     format!("https://{}", config.canonical_host)
+}
+
+impl super::domain_store::DomainState for AuthExtendedState {
+    const NAME: &'static str = "auth_extended";
+    fn snapshot(&self) -> Result<Value, super::domain_store::StoreError> {
+        let inner =
+            serde_json::to_value(&self.inner).map_err(|_| super::domain_store::StoreError)?;
+        Ok(json!({"inner":inner,"sso":self.sso.snapshot()?}))
+    }
+    fn restore(&self, value: Value) -> Result<(), super::domain_store::StoreError> {
+        use super::domain_store::StoreError;
+        let StoredAuth { inner, sso } = serde_json::from_value(value).map_err(|_| StoreError)?;
+        let mut guard = self.inner.write().map_err(|_| StoreError)?;
+        self.sso.restore(sso)?;
+        // A rollback must not invalidate another user's pending one-time flow.
+        *guard = AuthExtendedInner {
+            dispatched_tokens: std::mem::take(&mut guard.dispatched_tokens),
+            oauth_exchange_codes: std::mem::take(&mut guard.oauth_exchange_codes),
+            ..inner
+        };
+        Ok(())
+    }
+}
+
+#[derive(serde::Deserialize)]
+struct StoredAuth {
+    inner: AuthExtendedInner,
+    sso: Value,
 }

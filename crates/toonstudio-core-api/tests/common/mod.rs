@@ -243,6 +243,7 @@ pub fn base_config() -> ServerConfig {
         allow_local_auto_verify_signup: true,
         native_realtime_enabled: false,
         pg_read_settings: None,
+        pg_write_settings: None,
     }
 }
 

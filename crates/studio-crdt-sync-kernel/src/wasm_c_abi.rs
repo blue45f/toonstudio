@@ -56,7 +56,9 @@ impl CrdtCAbiRegistry {
         if min_bytes == 0 || min_bytes > isize::MAX as usize {
             return ptr::null_mut();
         }
-        if self.input_staging.capacity() > MAX_RETAINED_CABI_BYTES && min_bytes <= MAX_RETAINED_CABI_BYTES {
+        if self.input_staging.capacity() > MAX_RETAINED_CABI_BYTES
+            && min_bytes <= MAX_RETAINED_CABI_BYTES
+        {
             self.input_staging = Vec::with_capacity(min_bytes.max(1024));
         }
         if self.input_staging.len() < min_bytes {
@@ -115,7 +117,9 @@ pub extern "C" fn studio_crdt_create(local_actor_id: u32) -> u32 {
     };
     let id = guard.next_id;
     guard.next_id = guard.next_id.saturating_add(1);
-    guard.docs.insert(id, StudioCrdtDocument::new(local_actor_id));
+    guard
+        .docs
+        .insert(id, StudioCrdtDocument::new(local_actor_id));
     id
 }
 
@@ -162,7 +166,13 @@ pub unsafe extern "C" fn studio_crdt_apply_local(
     let Some(doc) = guard.docs.get_mut(&handle) else {
         return -4;
     };
-    let op = match doc.apply_local_edit(req.element_id, req.cut_id, req.layer_kind, req.value, req.wall_ms) {
+    let op = match doc.apply_local_edit(
+        req.element_id,
+        req.cut_id,
+        req.layer_kind,
+        req.value,
+        req.wall_ms,
+    ) {
         Ok(op) => op,
         Err(_) => return -5,
     };
@@ -248,7 +258,9 @@ pub unsafe extern "C" fn studio_crdt_get_live_value(
     };
     let bytes = val.as_bytes();
     reg.last_output.clear();
-    if reg.last_output.capacity() > MAX_RETAINED_CABI_BYTES && bytes.len() <= MAX_RETAINED_CABI_BYTES {
+    if reg.last_output.capacity() > MAX_RETAINED_CABI_BYTES
+        && bytes.len() <= MAX_RETAINED_CABI_BYTES
+    {
         reg.last_output = Vec::with_capacity(bytes.len().max(256));
     }
     reg.last_output.extend_from_slice(bytes);
@@ -288,13 +300,15 @@ mod tests {
         let st_ptr_2 = studio_crdt_input_staging_ptr(64);
         assert_eq!(st_ptr_1, st_ptr_2);
 
-        let payload = br#"{"elementId":"e1","cutId":"c1","layerKind":"lineart","value":"abc","wallMs":100}"#;
+        let payload =
+            br#"{"elementId":"e1","cutId":"c1","layerKind":"lineart","value":"abc","wallMs":100}"#;
         let rc = unsafe { studio_crdt_apply_local(handle, payload.as_ptr(), payload.len()) };
         assert!(rc > 0);
         let out_ptr_1 = studio_crdt_last_output_ptr();
         let cap_1 = registry().lock().unwrap().last_output.capacity();
 
-        let payload2 = br#"{"elementId":"e1","cutId":"c1","layerKind":"lineart","value":"xyz","wallMs":101}"#;
+        let payload2 =
+            br#"{"elementId":"e1","cutId":"c1","layerKind":"lineart","value":"xyz","wallMs":101}"#;
         let rc2 = unsafe { studio_crdt_apply_local(handle, payload2.as_ptr(), payload2.len()) };
         assert!(rc2 > 0);
         let out_ptr_2 = studio_crdt_last_output_ptr();
@@ -305,14 +319,27 @@ mod tests {
         let id = b"e1";
         let get_rc = unsafe { studio_crdt_get_live_value(handle, id.as_ptr(), id.len()) };
         assert_eq!(get_rc, 3);
-        let slice = unsafe { slice::from_raw_parts(studio_crdt_last_output_ptr(), studio_crdt_last_output_len()) };
+        let slice = unsafe {
+            slice::from_raw_parts(studio_crdt_last_output_ptr(), studio_crdt_last_output_len())
+        };
         assert_eq!(slice, b"xyz");
 
         // isize::MAX 초과 길이는 slice::from_raw_parts 이전에 -1로 차단한다.
         let dummy = [b'x'; 4];
-        assert_eq!(unsafe { studio_crdt_apply_local(handle, dummy.as_ptr(), isize::MAX as usize + 1) }, -1);
-        assert_eq!(unsafe { studio_crdt_apply_remote_batch(handle, dummy.as_ptr(), isize::MAX as usize + 1, 102) }, -1);
-        assert_eq!(unsafe { studio_crdt_get_live_value(handle, dummy.as_ptr(), isize::MAX as usize + 1) }, -1);
+        assert_eq!(
+            unsafe { studio_crdt_apply_local(handle, dummy.as_ptr(), isize::MAX as usize + 1) },
+            -1
+        );
+        assert_eq!(
+            unsafe {
+                studio_crdt_apply_remote_batch(handle, dummy.as_ptr(), isize::MAX as usize + 1, 102)
+            },
+            -1
+        );
+        assert_eq!(
+            unsafe { studio_crdt_get_live_value(handle, dummy.as_ptr(), isize::MAX as usize + 1) },
+            -1
+        );
 
         assert_eq!(studio_crdt_destroy(handle), 1);
     }

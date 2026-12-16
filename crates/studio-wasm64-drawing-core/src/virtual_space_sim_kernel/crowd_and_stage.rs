@@ -225,6 +225,7 @@ fn round3_f32(value: f32) -> f32 {
 }
 
 #[inline]
+#[allow(clippy::too_many_arguments)]
 fn compute_stage_aabb_overlap(
     ax: f32,
     ay: f32,
@@ -338,10 +339,12 @@ pub fn solve_multi_actor_stage_aabb_3d(
                         actors_soa[bj + axis] = round3_f32(actors_soa[bj + axis] + dir * half);
                     }
                     (true, false) => {
-                        actors_soa[bj + axis] = round3_f32(actors_soa[bj + axis] + dir * total_push);
+                        actors_soa[bj + axis] =
+                            round3_f32(actors_soa[bj + axis] + dir * total_push);
                     }
                     (false, true) => {
-                        actors_soa[bi + axis] = round3_f32(actors_soa[bi + axis] - dir * total_push);
+                        actors_soa[bi + axis] =
+                            round3_f32(actors_soa[bi + axis] - dir * total_push);
                     }
                     (true, true) => {}
                 }
@@ -438,8 +441,8 @@ mod tests {
     #[test]
     fn office2d_physics_pushes_prop_and_slides_against_wall() {
         let mut bodies = vec![
-            100.0, 100.0, 0.0, 0.0, 15.0, 2.0, 0.0, 0.15, 0.5, 1.0, 235.0,
-            132.0, 100.0, 0.0, 0.0, 12.0, 1.0, 0.4, 0.3, 1.0, 2.0, 2.5,
+            100.0, 100.0, 0.0, 0.0, 15.0, 2.0, 0.0, 0.15, 0.5, 1.0, 235.0, 132.0, 100.0, 0.0, 0.0,
+            12.0, 1.0, 0.4, 0.3, 1.0, 2.0, 2.5,
         ];
         let walls = vec![180.0, 40.0, 200.0, 220.0, 1.0];
         let mut wall_flags = vec![0_u32; 1];
@@ -508,8 +511,7 @@ mod tests {
     #[test]
     fn npc_crowd_steering_separates_and_advances_toward_goals() {
         let mut npcs = vec![
-            0.0, 0.0, 0.0, 0.0, 0.4, 4.0, 0.0, 0.0,
-            0.2, 0.0, 0.0, 0.0, 0.4, -4.0, 0.0, 0.0,
+            0.0, 0.0, 0.0, 0.0, 0.4, 4.0, 0.0, 0.0, 0.2, 0.0, 0.0, 0.0, 0.4, -4.0, 0.0, 0.0,
         ];
         let moving = step_npc_crowd_steering_soa(
             &mut npcs,
@@ -540,8 +542,7 @@ mod tests {
     #[test]
     fn multi_actor_stage_aabb_separates_overlapping_actors_and_snaps_floor() {
         let mut actors = vec![
-            0.0, 0.4, 0.0, 0.35, 0.85, 0.25, 0.0, 0.0,
-            0.1, 0.2, 0.0, 0.35, 0.85, 0.25, 0.0, 0.0,
+            0.0, 0.4, 0.0, 0.35, 0.85, 0.25, 0.0, 0.0, 0.1, 0.2, 0.0, 0.35, 0.85, 0.25, 0.0, 0.0,
         ];
         let mut props = Vec::new();
         let stats = solve_multi_actor_stage_aabb_3d(&mut actors, 2, &mut props, 0, true, 16)

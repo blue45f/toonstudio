@@ -198,8 +198,12 @@ pub unsafe extern "C" fn wasm_resolve_stage_sphere_overlaps(
         cell_size
     };
     if n == 0 {
-        return match resolve_raw_sphere_overlaps_reused(&mut [], effective_cell, iterations, relaxation)
-        {
+        return match resolve_raw_sphere_overlaps_reused(
+            &mut [],
+            effective_cell,
+            iterations,
+            relaxation,
+        ) {
             Ok(_) => 0,
             Err(ref err) => error_to_ffi_code(err),
         };

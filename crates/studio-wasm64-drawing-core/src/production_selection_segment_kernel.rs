@@ -215,13 +215,25 @@ pub fn compute_shrink_selection_inward_mask(
             }
         }
 
-        let ref_r = if bg_opaque > 0 { bg_sum_r / bg_opaque as f64 } else { 255.0 };
-        let ref_g = if bg_opaque > 0 { bg_sum_g / bg_opaque as f64 } else { 255.0 };
-        let ref_b = if bg_opaque > 0 { bg_sum_b / bg_opaque as f64 } else { 255.0 };
+        let ref_r = if bg_opaque > 0 {
+            bg_sum_r / bg_opaque as f64
+        } else {
+            255.0
+        };
+        let ref_g = if bg_opaque > 0 {
+            bg_sum_g / bg_opaque as f64
+        } else {
+            255.0
+        };
+        let ref_b = if bg_opaque > 0 {
+            bg_sum_b / bg_opaque as f64
+        } else {
+            255.0
+        };
         let tol = f64::from(color_tol);
 
         let raw_obstacle = ensure_aligned_slice(&mut pool.u8_a, total, false);
-        for i in 0..total {
+        for (i, obstacle_px) in raw_obstacle[..total].iter_mut().enumerate() {
             let off = i * 4;
             let is_trans = rgba[off + 3] <= alpha_thresh;
             let is_bg = if target_mode == 0 {
@@ -235,7 +247,7 @@ pub fn compute_shrink_selection_inward_mask(
                         <= tol;
                 is_trans || matches_color
             };
-            raw_obstacle[i] = if is_bg { 0 } else { 255 };
+            *obstacle_px = if is_bg { 0 } else { 255 };
         }
 
         let closed_obstacle = ensure_aligned_slice(&mut pool.u8_b, total, false);
@@ -272,7 +284,8 @@ pub fn compute_shrink_selection_inward_mask(
                             continue;
                         }
                         let nidx = ny as usize * w + nx as usize;
-                        if lasso_mask[nidx] > 0 && closed_obstacle[nidx] == 0 && flooded[nidx] == 0 {
+                        if lasso_mask[nidx] > 0 && closed_obstacle[nidx] == 0 && flooded[nidx] == 0
+                        {
                             flooded[nidx] = 1;
                             queue[tail] = nidx as u32;
                             tail += 1;
@@ -613,8 +626,16 @@ pub fn run_grabcut_potts_segmentation(
             }
         }
     }
-    let mean_d2 = if pair_count > 0 { pair_sum / pair_count as f64 } else { 0.0 };
-    let beta = if mean_d2 > 1e-6 { 1.0 / (2.0 * mean_d2) } else { 0.0 };
+    let mean_d2 = if pair_count > 0 {
+        pair_sum / pair_count as f64
+    } else {
+        0.0
+    };
+    let beta = if mean_d2 > 1e-6 {
+        1.0 / (2.0 * mean_d2)
+    } else {
+        0.0
+    };
     let gamma = 12.0f64;
 
     let mut bg_indices = Vec::with_capacity(pixel_count);
@@ -645,7 +666,11 @@ pub fn run_grabcut_potts_segmentation(
             for x in rx0..rx1 {
                 let idx = row + x;
                 let off = idx * 3;
-                let (r, g, b) = (f64::from(rgb[off]), f64::from(rgb[off + 1]), f64::from(rgb[off + 2]));
+                let (r, g, b) = (
+                    f64::from(rgb[off]),
+                    f64::from(rgb[off + 1]),
+                    f64::from(rgb[off + 2]),
+                );
                 let fc = gmm_neg_log_likelihood(&fg_gmm, r, g, b);
                 let bc = gmm_neg_log_likelihood(&bg_gmm, r, g, b);
                 fg_cost[idx] = fc;
@@ -662,7 +687,11 @@ pub fn run_grabcut_potts_segmentation(
                     while x < rx1 {
                         let idx = row + x;
                         let off = idx * 3;
-                        let (r, g, b) = (f64::from(rgb[off]), f64::from(rgb[off + 1]), f64::from(rgb[off + 2]));
+                        let (r, g, b) = (
+                            f64::from(rgb[off]),
+                            f64::from(rgb[off + 1]),
+                            f64::from(rgb[off + 2]),
+                        );
                         let mut smooth_fg = 0.0f64;
                         let mut smooth_bg = 0.0f64;
                         let neighbors = [
@@ -694,7 +723,11 @@ pub fn run_grabcut_potts_segmentation(
             let row = y * w;
             for x in rx0..rx1 {
                 let idx = row + x;
-                out_labels[idx] = if state[idx] == 1 { GC_PR_FGD } else { GC_PR_BGD };
+                out_labels[idx] = if state[idx] == 1 {
+                    GC_PR_FGD
+                } else {
+                    GC_PR_BGD
+                };
             }
         }
     }

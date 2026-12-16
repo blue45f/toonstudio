@@ -1,0 +1,12 @@
+[package]
+name = "studio-wasm-ffi-core"
+version = "0.1.0"
+edition = "2021"
+license = "MIT OR Apache-2.0"
+description = "ToonStudio WASM 커널 공용 #![no_std]+alloc FFI 경계 코어 (프리리스트 할당기·슬랩 아레나·스크래치 대여·포인터 가드)"
+publish = false
+
+[lib]
+crate-type = ["rlib"]
+
+[dependencies]

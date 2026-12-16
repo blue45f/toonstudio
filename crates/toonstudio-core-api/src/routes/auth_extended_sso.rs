@@ -72,13 +72,23 @@ pub struct OrganizationSsoState {
     inner: RwLock<OrganizationSsoInner>,
 }
 
-#[derive(Default)]
+#[derive(Default, serde::Serialize, serde::Deserialize)]
 struct OrganizationSsoInner {
+    #[serde(with = "provider_storage")]
     providers: HashMap<String, SsoProviderRecord>,
     revoked_members: HashSet<(String, String)>,
 }
 
 impl OrganizationSsoState {
+    pub(super) fn snapshot(&self) -> Result<Value, super::domain_store::StoreError> {
+        serde_json::to_value(&self.inner).map_err(|_| super::domain_store::StoreError)
+    }
+    pub(super) fn restore(&self, value: Value) -> Result<(), super::domain_store::StoreError> {
+        use super::domain_store::StoreError;
+        *self.inner.write().map_err(|_| StoreError)? =
+            serde_json::from_value(value).map_err(|_| StoreError)?;
+        Ok(())
+    }
     pub fn insert_provider_for_test(&self, rec: SsoProviderRecord) {
         if let Ok(mut guard) = self.inner.write() {
             guard.providers.insert(rec.id.clone(), rec);
@@ -723,5 +733,33 @@ fn extract_xml_tag(xml: &str, tag: &str) -> Option<String> {
         None
     } else {
         Some(trimmed.to_string())
+    }
+}
+
+// Keep the public provider projection redacted. Only the encrypted auth snapshot
+// may carry client secrets, separately from the public fields.
+mod provider_storage {
+    use super::*;
+    pub fn serialize<S: serde::Serializer>(
+        providers: &HashMap<String, SsoProviderRecord>,
+        s: S,
+    ) -> Result<S::Ok, S::Error> {
+        providers
+            .iter()
+            .map(|(id, p)| (id, (p, &p.client_secret)))
+            .collect::<HashMap<_, _>>()
+            .serialize(s)
+    }
+    pub fn deserialize<'de, D: serde::Deserializer<'de>>(
+        d: D,
+    ) -> Result<HashMap<String, SsoProviderRecord>, D::Error> {
+        let records = HashMap::<String, (SsoProviderRecord, Option<String>)>::deserialize(d)?;
+        Ok(records
+            .into_iter()
+            .map(|(id, (mut p, secret))| {
+                p.client_secret = secret;
+                (id, p)
+            })
+            .collect())
     }
 }

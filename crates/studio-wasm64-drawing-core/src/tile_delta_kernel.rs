@@ -51,11 +51,7 @@ pub(crate) fn xor_tile_delta_scalar(prev: &[u8], next: &[u8], out_delta: &mut [u
                 changed += count_nonzero_bytes_u64(diff_u64);
             }
         }
-        for ((&p, &n), out) in prev_rem
-            .iter()
-            .zip(next_rem.iter())
-            .zip(out_rem.iter_mut())
-        {
+        for ((&p, &n), out) in prev_rem.iter().zip(next_rem.iter()).zip(out_rem.iter_mut()) {
             let diff = p ^ n;
             *out = diff;
             changed += usize::from(diff != 0);
@@ -217,7 +213,8 @@ mod simd_impl {
             }
         }
         if vec_len < len {
-            changed += xor_tile_delta_scalar(&prev[vec_len..], &next[vec_len..], &mut out[vec_len..]);
+            changed +=
+                xor_tile_delta_scalar(&prev[vec_len..], &next[vec_len..], &mut out[vec_len..]);
         }
         changed
     }
@@ -290,7 +287,8 @@ mod simd_impl {
             i += 32;
         }
         if vec_len < len {
-            changed += xor_tile_delta_scalar(&prev[vec_len..], &next[vec_len..], &mut out[vec_len..]);
+            changed +=
+                xor_tile_delta_scalar(&prev[vec_len..], &next[vec_len..], &mut out[vec_len..]);
         }
         changed
     }
@@ -305,7 +303,10 @@ mod simd_impl {
         while i < vec_len {
             let b = _mm256_loadu_si256(base.as_ptr().add(i).cast::<__m256i>());
             let d = _mm256_loadu_si256(delta.as_ptr().add(i).cast::<__m256i>());
-            _mm256_storeu_si256(base.as_mut_ptr().add(i).cast::<__m256i>(), _mm256_xor_si256(b, d));
+            _mm256_storeu_si256(
+                base.as_mut_ptr().add(i).cast::<__m256i>(),
+                _mm256_xor_si256(b, d),
+            );
             let eq_zero = _mm256_movemask_epi8(_mm256_cmpeq_epi8(d, zero)) as u32;
             changed += 32 - (eq_zero.count_ones() as usize);
             i += 32;
@@ -436,7 +437,11 @@ mod tests {
             for i in 0..len {
                 st = st.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
                 prev[i] = (st & 0xFF) as u8;
-                next[i] = if (i % 5) == 0 { prev[i] ^ 0xA5 } else { prev[i] };
+                next[i] = if (i % 5) == 0 {
+                    prev[i] ^ 0xA5
+                } else {
+                    prev[i]
+                };
             }
 
             let mut out_simd = vec![0u8; len];

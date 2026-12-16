@@ -61,15 +61,30 @@ fn main() {
 
     let modes = [
         ("normal_semi", TileBlendMode::Normal, &src_semi, 204u8),
-        ("normal_opaque_255", TileBlendMode::Normal, &src_opaque, 255u8),
+        (
+            "normal_opaque_255",
+            TileBlendMode::Normal,
+            &src_opaque,
+            255u8,
+        ),
         ("multiply_semi", TileBlendMode::Multiply, &src_semi, 204u8),
         ("screen_semi", TileBlendMode::Screen, &src_semi, 204u8),
         ("overlay_semi", TileBlendMode::Overlay, &src_semi, 204u8),
         ("darken_semi", TileBlendMode::Darken, &src_semi, 204u8),
         ("lighten_semi", TileBlendMode::Lighten, &src_semi, 204u8),
-        ("linear_burn_semi", TileBlendMode::LinearBurn, &src_semi, 204u8),
+        (
+            "linear_burn_semi",
+            TileBlendMode::LinearBurn,
+            &src_semi,
+            204u8,
+        ),
         ("add_semi", TileBlendMode::Add, &src_semi, 204u8),
-        ("soft_light_semi", TileBlendMode::SoftLight, &src_semi, 204u8),
+        (
+            "soft_light_semi",
+            TileBlendMode::SoftLight,
+            &src_semi,
+            204u8,
+        ),
     ];
 
     let mut total_sink = 0usize;
@@ -164,9 +179,7 @@ fn main() {
         stats.touched_pixels
     });
     total_sink ^= sink_st;
-    println!(
-        "    \"tactile_bristle_stamp_r28\": {{\"nsPerStamp\": {stamp_ns:.1}}}"
-    );
+    println!("    \"tactile_bristle_stamp_r28\": {{\"nsPerStamp\": {stamp_ns:.1}}}");
     println!("  }},");
     println!("  \"sink\": {total_sink}");
     println!("}}");

@@ -98,6 +98,13 @@ pub(crate) fn build_startup_options(parsed: &ParsedPgDsn) -> Option<String> {
     }
 }
 pub(crate) fn build_tokio_pg_config(parsed: &ParsedPgDsn) -> PgConfig {
+    build_connection_config(parsed, APPLICATION_NAME, build_startup_options(parsed))
+}
+pub(crate) fn build_connection_config(
+    parsed: &ParsedPgDsn,
+    app: &str,
+    options: Option<String>,
+) -> PgConfig {
     let mut cfg = PgConfig::new();
     cfg.host(&parsed.host);
     cfg.port(parsed.port);
@@ -110,9 +117,9 @@ pub(crate) fn build_tokio_pg_config(parsed: &ParsedPgDsn) -> PgConfig {
     if let Some(dbname) = &parsed.dbname {
         cfg.dbname(dbname);
     }
-    cfg.application_name(APPLICATION_NAME);
+    cfg.application_name(app);
     cfg.connect_timeout(CONNECT_TIMEOUT);
-    if let Some(options) = build_startup_options(parsed) {
+    if let Some(options) = options {
         cfg.options(&options);
     }
     cfg.ssl_mode(if parsed.tls_mode == PgTlsMode::Disable {
@@ -159,7 +166,7 @@ impl PgReadPool {
         self.max_size
     }
 }
-fn build_deadpool(
+pub(crate) fn build_deadpool(
     pg_cfg: PgConfig,
     tls_cfg: Option<rustls::ClientConfig>,
     max_size: usize,

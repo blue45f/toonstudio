@@ -5,7 +5,7 @@ use super::ssrf::{has_ctl, ParsedTarget};
 use super::{OutboundError, OutboundRequest};
 use bytes::{Buf, Bytes, BytesMut};
 use memchr::memmem;
-use std::io::{ErrorKind, Read, Write};
+use std::io::{ErrorKind, Write};
 use std::time::Instant;
 
 const MAX_HEADER_BYTES: usize = 64 * 1024;
@@ -126,12 +126,12 @@ pub(crate) trait BodySink {
     fn push_bytes(&mut self, bytes: Bytes) -> Result<(), OutboundError>;
 }
 
-struct VecBodySink<'a> {
-    buf: &'a mut Vec<u8>,
+struct ChunkSink<'a> {
+    buf: &'a mut BytesMut,
     max_bytes: usize,
 }
 
-impl BodySink for VecBodySink<'_> {
+impl BodySink for ChunkSink<'_> {
     fn push_bytes(&mut self, bytes: Bytes) -> Result<(), OutboundError> {
         if self.buf.len().saturating_add(bytes.len()) > self.max_bytes {
             return Err(OutboundError::TooLarge);
@@ -262,9 +262,9 @@ pub(crate) fn serialize_http_request(
     req: &OutboundRequest,
     target: &ParsedTarget,
     close_connection: bool,
-) -> Result<Vec<u8>, OutboundError> {
+) -> Result<(Bytes, Bytes), OutboundError> {
     let body_bytes = req.body.as_deref().unwrap_or(&[]);
-    let mut wire = Vec::with_capacity(256 + body_bytes.len());
+    let mut wire = BytesMut::with_capacity(256);
     wire.extend_from_slice(req.method.as_bytes());
     wire.extend_from_slice(b" ");
     wire.extend_from_slice(target.request_target.as_bytes());
@@ -317,21 +317,23 @@ pub(crate) fn serialize_http_request(
         wire.extend_from_slice(b"\r\n");
     }
     wire.extend_from_slice(b"\r\n");
-    wire.extend_from_slice(body_bytes);
-    Ok(wire)
+    Ok((wire.freeze(), req.body.clone().unwrap_or_default()))
 }
 
 pub(crate) fn write_all_with_deadline(
     conn: &mut PooledConn,
-    data: &[u8],
+    data: &(Bytes, Bytes),
     deadline: Instant,
 ) -> Result<(), OutboundError> {
-    let mut written = 0usize;
-    while written < data.len() {
+    let mut bufs = &mut [
+        std::io::IoSlice::new(&data.0),
+        std::io::IoSlice::new(&data.1),
+    ][..];
+    while !bufs.is_empty() {
         conn.apply_deadline(deadline)?;
-        match conn.transport.write(&data[written..]) {
+        match conn.transport.write_vectored(bufs) {
             Ok(0) => return Err(OutboundError::Network),
-            Ok(n) => written += n,
+            Ok(n) => std::io::IoSlice::advance_slices(&mut bufs, n),
             Err(e) if e.kind() == ErrorKind::Interrupted => continue,
             Err(e) => return Err(map_io_err(e)),
         }
@@ -344,15 +346,10 @@ pub(crate) fn read_some_into_buf(
     conn: &mut PooledConn,
     deadline: Instant,
 ) -> Result<usize, OutboundError> {
-    let mut tmp = [0u8; 8192];
     loop {
         conn.apply_deadline(deadline)?;
-        match conn.transport.read(&mut tmp) {
-            Ok(0) => return Ok(0),
-            Ok(n) => {
-                conn.read_buf.extend_from_slice(&tmp[..n]);
-                return Ok(n);
-            }
+        match crate::http_types::read_into_buffer(&mut conn.transport, &mut conn.read_buf) {
+            Ok(n) => return Ok(n),
             Err(e) if e.kind() == ErrorKind::Interrupted => continue,
             Err(e) => return Err(map_io_err(e)),
         }
@@ -497,10 +494,22 @@ pub(crate) fn read_http_body(
     is_head_method: bool,
     max_response_bytes: usize,
     deadline: Instant,
-) -> Result<(Vec<u8>, bool), OutboundError> {
+) -> Result<(Bytes, bool), OutboundError> {
     let mut decoder = BodyDecoder::from_head(head, is_head_method);
-    let mut body = Vec::new();
-    let mut sink = VecBodySink {
+    if let BodyDecoder::ContentLength(len) = decoder {
+        if len > max_response_bytes {
+            return Err(OutboundError::TooLarge);
+        }
+        while conn.read_buf.len() < len {
+            if read_some_into_buf(conn, deadline)? == 0 {
+                return Err(OutboundError::Network);
+            }
+        }
+        let bytes = conn.read_buf.split_to(len).freeze();
+        return Ok((bytes, !head.peer_close && conn.read_buf.is_empty()));
+    }
+    let mut body = BytesMut::new();
+    let mut sink = ChunkSink {
         buf: &mut body,
         max_bytes: max_response_bytes,
     };
@@ -511,12 +520,12 @@ pub(crate) fn read_http_body(
                     && head.status != 101
                     && !head.peer_close
                     && conn.read_buf.is_empty();
-                return Ok((body, reusable));
+                return Ok((body.freeze(), reusable));
             }
             BodyStep::NeedMore => {
                 if read_some_into_buf(conn, deadline)? == 0 {
                     if decoder.can_complete_on_eof() {
-                        return Ok((body, false));
+                        return Ok((body.freeze(), false));
                     }
                     return Err(OutboundError::Network);
                 }
@@ -529,16 +538,16 @@ pub(crate) fn read_http_body(
 pub(crate) fn decode_chunked_for_test(
     raw: &[u8],
     max_bytes: usize,
-) -> Result<Vec<u8>, OutboundError> {
+) -> Result<Bytes, OutboundError> {
     let mut dec = BodyDecoder::Chunked(ChunkState::SizeLine);
     let mut buf = BytesMut::from(raw);
-    let mut out = Vec::new();
-    let mut sink = VecBodySink {
+    let mut out = BytesMut::new();
+    let mut sink = ChunkSink {
         buf: &mut out,
         max_bytes,
     };
     match dec.feed(&mut buf, &mut sink)? {
-        BodyStep::Eof { .. } => Ok(out),
+        BodyStep::Eof { .. } => Ok(out.freeze()),
         BodyStep::NeedMore => Err(OutboundError::Network),
     }
 }

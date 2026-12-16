@@ -33,7 +33,20 @@ fn wasm_alloc_enforces_16byte_simd_alignment_zero_init_and_zero_leak_cycles() {
     assert!(wasm_alloc((1 << 30) + 16).is_null());
     assert!(wasm_alloc(usize::MAX).is_null());
 
-    let sizes = [1usize, 3, 7, 15, 16, 17, 63, 64, 4096, 4097, 65_537, 1 << 20];
+    let sizes = [
+        1usize,
+        3,
+        7,
+        15,
+        16,
+        17,
+        63,
+        64,
+        4096,
+        4097,
+        65_537,
+        1 << 20,
+    ];
     for &byte_len in &sizes {
         let ptr = wasm_alloc(byte_len);
         assert!(!ptr.is_null(), "wasm_alloc({byte_len}) returned null");
@@ -45,7 +58,10 @@ fn wasm_alloc_enforces_16byte_simd_alignment_zero_init_and_zero_leak_cycles() {
         // SAFETY: `wasm_alloc(byte_len)` 반환 포인터는 유효하며 `byte_len` 바이트가 0으로 초기화되어 있다.
         unsafe {
             let buf = std::slice::from_raw_parts_mut(ptr, byte_len);
-            assert!(buf.iter().all(|&b| b == 0), "allocated memory must be zeroed");
+            assert!(
+                buf.iter().all(|&b| b == 0),
+                "allocated memory must be zeroed"
+            );
             buf[0] = 0x5A;
             buf[byte_len - 1] = 0xA5;
             // 비정렬 포인터 전달 시 안전하게 무시되어야 한다.
@@ -208,9 +224,13 @@ fn tonal_and_spatial_kernels_have_zero_buffer_overrun_across_canary_guards() {
         }
 
         assert!(src_full[..GUARD_BYTES].iter().all(|&b| b == CANARY));
-        assert!(src_full[GUARD_BYTES + rgba_len..].iter().all(|&b| b == CANARY));
+        assert!(src_full[GUARD_BYTES + rgba_len..]
+            .iter()
+            .all(|&b| b == CANARY));
         assert!(dst_full[..GUARD_BYTES].iter().all(|&b| b == CANARY));
-        assert!(dst_full[GUARD_BYTES + rgba_len..].iter().all(|&b| b == CANARY));
+        assert!(dst_full[GUARD_BYTES + rgba_len..]
+            .iter()
+            .all(|&b| b == CANARY));
 
         wasm_free(src_ptr, total_bytes);
         wasm_free(dst_ptr, total_bytes);
@@ -228,11 +248,27 @@ fn tonal_color_balance_and_spatial_filters_preserve_alpha_on_tiny_and_odd_sizes(
 
         for preserve_lum in [0.0f32, 1.0f32] {
             let mut buf = orig.clone();
-            let params = [25.0, -18.0, 12.0, -14.0, 9.0, 16.0, 7.0, -22.0, 19.0, preserve_lum];
+            let params = [
+                25.0,
+                -18.0,
+                12.0,
+                -14.0,
+                9.0,
+                16.0,
+                7.0,
+                -22.0,
+                19.0,
+                preserve_lum,
+            ];
             let done = apply_tonal_color_op_in_place(&mut buf, w, h, 0, &params)
                 .expect("color balance must succeed");
             assert_eq!(done, (w * h) as usize);
-            for (o, n) in orig.chunks_exact(4).zip(buf.chunks_exact(4)) {
+            for (o, n) in orig
+                .as_chunks::<4>()
+                .0
+                .iter()
+                .zip(buf.as_chunks::<4>().0.iter())
+            {
                 assert_eq!(o[3], n[3], "alpha must remain unchanged at {w}x{h}");
             }
         }
@@ -241,7 +277,12 @@ fn tonal_color_balance_and_spatial_filters_preserve_alpha_on_tiny_and_odd_sizes(
         let done_cl = apply_tonal_color_op_in_place(&mut clarity_buf, w, h, 2, &[0.8, 0.4])
             .expect("clarity must succeed");
         assert_eq!(done_cl, (w * h) as usize);
-        for (o, n) in orig.chunks_exact(4).zip(clarity_buf.chunks_exact(4)) {
+        for (o, n) in orig
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .zip(clarity_buf.as_chunks::<4>().0.iter())
+        {
             assert_eq!(o[3], n[3], "clarity alpha must remain unchanged at {w}x{h}");
         }
 
@@ -252,7 +293,8 @@ fn tonal_color_balance_and_spatial_filters_preserve_alpha_on_tiny_and_odd_sizes(
     }
 }
 
-fn build_crowd_fixture(avatar_count: usize) -> (
+/// `(구체 SoA, 2본 IK 파라미터, 척추 관절 xyz, 척추 관절 수, 목표 xyz, 척추 설정, 스텝 설정)` 군중 픽스처.
+type CrowdFixture = (
     Vec<f32>,
     Vec<f32>,
     Vec<f32>,
@@ -260,7 +302,9 @@ fn build_crowd_fixture(avatar_count: usize) -> (
     Vec<f32>,
     [f32; CCD_SPINE_IK_FFI_PARAM_LEN],
     [f32; 3],
-) {
+);
+
+fn build_crowd_fixture(avatar_count: usize) -> CrowdFixture {
     let mut seed = 0x5EED_C0DE_0000_0053u64 ^ (avatar_count as u64);
     let spine_joints = 5usize;
 
@@ -281,10 +325,21 @@ fn build_crowd_fixture(avatar_count: usize) -> (
         let ty = -0.15 + lcg_unit(&mut seed) * 0.55;
         let tz = pz + 0.28 + (lcg_unit(&mut seed) - 0.5) * 0.25;
         tb_params.extend_from_slice(&[
-            px, 0.9, pz, // root
-            px, 0.5, pz + 0.6, // pole
-            tx, ty, tz, // target
-            0.48, 0.46, 0.985, 0.04, 0.0, 0.03,
+            px,
+            0.9,
+            pz, // root
+            px,
+            0.5,
+            pz + 0.6, // pole
+            tx,
+            ty,
+            tz, // target
+            0.48,
+            0.46,
+            0.985,
+            0.04,
+            0.0,
+            0.03,
         ]);
 
         for j in 0..spine_joints {
@@ -318,17 +373,23 @@ fn crowd_batch_3d_matches_scalar_kernels_for_50_200_500_avatars_and_guards_bound
 
         // 1) 참조 스칼라 경로 계산
         let mut ref_bodies: Vec<AtelierSphereBody> = spheres_init
-            .chunks_exact(STAGE_SPHERE_BODY_STRIDE)
+            .as_chunks::<STAGE_SPHERE_BODY_STRIDE>()
+            .0
+            .iter()
             .enumerate()
             .map(|(idx, c)| AtelierSphereBody::new(idx as u32, [c[0], c[1], c[2]], c[3], c[4]))
             .collect();
-        let ref_overlap_stats =
-            resolve_sphere_overlaps(&mut ref_bodies, step_cfg[0], step_cfg[1] as u32, step_cfg[2])
-                .expect("scalar sphere overlaps");
+        let ref_overlap_stats = resolve_sphere_overlaps(
+            &mut ref_bodies,
+            step_cfg[0],
+            step_cfg[1] as u32,
+            step_cfg[2],
+        )
+        .expect("scalar sphere overlaps");
 
         let mut ref_tb_out = Vec::with_capacity(count * TWO_BONE_IK_FFI_OUT_LEN);
         let mut ref_floor_clamped = 0u32;
-        for chunk in tb_params.chunks_exact(TWO_BONE_IK_FFI_PARAM_LEN) {
+        for chunk in tb_params.as_chunks::<TWO_BONE_IK_FFI_PARAM_LEN>().0 {
             let cfg = TwoBoneIkConfig {
                 upper_length: chunk[9],
                 lower_length: chunk[10],
@@ -378,7 +439,9 @@ fn crowd_batch_3d_matches_scalar_kernels_for_50_200_500_avatars_and_guards_bound
         let mut ref_total_iters = 0u32;
         for idx in 0..count {
             let mut chain: Vec<[f32; 3]> = ref_spine[idx * jc * 3..(idx + 1) * jc * 3]
-                .chunks_exact(3)
+                .as_chunks::<3>()
+                .0
+                .iter()
                 .map(|c| [c[0], c[1], c[2]])
                 .collect();
             let tgt = [
@@ -392,7 +455,9 @@ fn crowd_batch_3d_matches_scalar_kernels_for_50_200_500_avatars_and_guards_bound
             }
             ref_total_iters += res.iterations;
             for (dst, src) in ref_spine[idx * jc * 3..(idx + 1) * jc * 3]
-                .chunks_exact_mut(3)
+                .as_chunks_mut::<3>()
+                .0
+                .iter_mut()
                 .zip(chain.iter())
             {
                 dst[0] = src[0];

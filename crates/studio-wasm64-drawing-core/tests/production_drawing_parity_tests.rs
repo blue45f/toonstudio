@@ -247,8 +247,9 @@ fn selection_fill_color_range_lasso_colortoalpha_alphalock_shrink_and_grabcut() 
 
     // 4. Color-to-alpha removes white background cleanly
     let mut c2a = rgba.clone();
-    let c2a_rc =
-        unsafe { wasm_apply_color_to_alpha_rgba(c2a.as_mut_ptr(), w * h, 250.0, 250.0, 250.0, 100.0) };
+    let c2a_rc = unsafe {
+        wasm_apply_color_to_alpha_rgba(c2a.as_mut_ptr(), w * h, 250.0, 250.0, 250.0, 100.0)
+    };
     assert_eq!(c2a_rc as usize, n);
     assert_eq!(c2a[3], 0); // exterior white pixel became fully transparent
     assert!(c2a[(6 * 16 + 6) * 4 + 3] > 200); // red square remained opaque
@@ -270,7 +271,7 @@ fn selection_fill_color_range_lasso_colortoalpha_alphalock_shrink_and_grabcut() 
 
     // 6. GrabCut 5-GMM + Potts segments the 8x8 foreground square
     let mut rgb = Vec::with_capacity(n * 3);
-    for px in rgba.chunks_exact(4) {
+    for px in rgba.as_chunks::<4>().0 {
         rgb.extend_from_slice(&px[0..3]);
     }
     let mut labels = vec![0u8; n];
@@ -382,7 +383,9 @@ fn tonal_cielab_histogram_clarity_and_spatial_filters_execute_cleanly() {
 #[test]
 fn vector_smoothing_symmetry_distort_liquify_and_image_trace_quantizer_hold() {
     // 1. Curve smoothing preserves endpoints
-    let pts = [0.0f64, 0.0, 2.0, 4.0, 4.0, -3.0, 6.0, 3.0, 8.0, 0.0, 10.0, 0.0];
+    let pts = [
+        0.0f64, 0.0, 2.0, 4.0, 4.0, -3.0, 6.0, 3.0, 8.0, 0.0, 10.0, 0.0,
+    ];
     let mut smoothed = [0.0f64; 12];
     let rc = unsafe {
         wasm_smooth_polyline_around_anchor(pts.as_ptr(), 6, 2, 0.75, 10.0, smoothed.as_mut_ptr())
@@ -432,7 +435,13 @@ fn vector_smoothing_symmetry_distort_liquify_and_image_trace_quantizer_hold() {
     let mut mesh_out = [0.0f64; 4];
     assert_eq!(
         unsafe {
-            wasm_apply_mesh_liquify_points(mesh.as_ptr(), 2, params.as_ptr(), 0, mesh_out.as_mut_ptr())
+            wasm_apply_mesh_liquify_points(
+                mesh.as_ptr(),
+                2,
+                params.as_ptr(),
+                0,
+                mesh_out.as_mut_ptr(),
+            )
         },
         2
     );

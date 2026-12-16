@@ -150,7 +150,10 @@ fn apply_clarity_dehaze_sliding_in_place(
                 );
                 max_computed_y = sy as isize;
             }
-            for (acc, &v) in col_sums.iter_mut().zip(ring[slot..slot + row_stride_rgb].iter()) {
+            for (acc, &v) in col_sums
+                .iter_mut()
+                .zip(ring[slot..slot + row_stride_rgb].iter())
+            {
                 *acc += i32::from(v);
             }
         }
@@ -159,7 +162,12 @@ fn apply_clarity_dehaze_sliding_in_place(
         for y in 0..h {
             let row_off = y * row_stride_rgba;
             let row_rgba = &mut rgba[row_off..row_off + row_stride_rgba];
-            for (px, sum3) in row_rgba.chunks_exact_mut(4).zip(col_sums.chunks_exact(3)) {
+            for (px, sum3) in row_rgba
+                .as_chunks_mut::<4>()
+                .0
+                .iter_mut()
+                .zip(col_sums.as_chunks::<3>().0.iter())
+            {
                 let r = f32::from(px[0]);
                 let g = f32::from(px[1]);
                 let b = f32::from(px[2]);
@@ -270,7 +278,12 @@ pub fn box_blur_rgb_stride4(
         }
         for y in 0..h {
             let out_row = &mut dst_rgba_f32[y * row_stride..(y + 1) * row_stride];
-            for (out_px, acc_px) in out_row.chunks_exact_mut(4).zip(col_sums.chunks_exact(4)) {
+            for (out_px, acc_px) in out_row
+                .as_chunks_mut::<4>()
+                .0
+                .iter_mut()
+                .zip(col_sums.as_chunks::<4>().0.iter())
+            {
                 out_px[0] = acc_px[0] * inv;
                 out_px[1] = acc_px[1] * inv;
                 out_px[2] = acc_px[2] * inv;
@@ -334,7 +347,7 @@ pub fn apply_tonal_color_op_in_place(
                     dst[2] = ((sw * params[2] + mw * params[5] + hw * params[8]) * SCALE * 65_536.0)
                         .round_ties_even() as i32;
                 }
-                for px in active.chunks_exact_mut(4) {
+                for px in active.as_chunks_mut::<4>().0 {
                     let d = lut[fast_luma_idx_u8(px[0], px[1], px[2])];
                     px[0] = (((i32::from(px[0]) << 16) + d[0] + 32_768) >> 16).clamp(0, 255) as u8;
                     px[1] = (((i32::from(px[1]) << 16) + d[1] + 32_768) >> 16).clamp(0, 255) as u8;
@@ -348,7 +361,7 @@ pub fn apply_tonal_color_op_in_place(
                     dst[1] = (sw * params[1] + mw * params[4] + hw * params[7]) * SCALE;
                     dst[2] = (sw * params[2] + mw * params[5] + hw * params[8]) * SCALE;
                 }
-                for px in active.chunks_exact_mut(4) {
+                for px in active.as_chunks_mut::<4>().0 {
                     let r = f32::from(px[0]);
                     let g = f32::from(px[1]);
                     let b = f32::from(px[2]);
@@ -387,7 +400,7 @@ pub fn apply_tonal_color_op_in_place(
             } else {
                 (params[8], params[9], params[10], params[11] * 255.0)
             };
-            for px in rgba[..rgba_len].chunks_exact_mut(4) {
+            for px in rgba[..rgba_len].as_chunks_mut::<4>().0 {
                 let r = f32::from(px[0]);
                 let g = f32::from(px[1]);
                 let b = f32::from(px[2]);
@@ -414,7 +427,7 @@ pub fn apply_tonal_color_op_in_place(
                 let unit = dehaze * 0.01;
                 let contrast = 1.0 + unit * 0.6;
                 let sat = 1.0 + unit * 0.3;
-                for px in rgba[..rgba_len].chunks_exact_mut(4) {
+                for px in rgba[..rgba_len].as_chunks_mut::<4>().0 {
                     let r = (f32::from(px[0]) - 128.0) * contrast + 128.0;
                     let g = (f32::from(px[1]) - 128.0) * contrast + 128.0;
                     let b = (f32::from(px[2]) - 128.0) * contrast + 128.0;
@@ -435,7 +448,7 @@ pub fn apply_tonal_color_op_in_place(
                     r_lut[i] = clamp_u8_ties_even_f32(vf + shift);
                     b_lut[i] = clamp_u8_ties_even_f32(vf - shift);
                 }
-                for px in rgba[..rgba_len].chunks_exact_mut(4) {
+                for px in rgba[..rgba_len].as_chunks_mut::<4>().0 {
                     px[0] = r_lut[px[0] as usize];
                     px[2] = b_lut[px[2] as usize];
                 }
@@ -481,7 +494,7 @@ pub fn apply_tonal_color_op_in_place(
             let level = params.first().copied().unwrap_or(0.5).min(1.0);
             if level > 0.0 {
                 let cutoff = level * 255.0;
-                for px in rgba[..rgba_len].chunks_exact_mut(4) {
+                for px in rgba[..rgba_len].as_chunks_mut::<4>().0 {
                     let lum = LUMA_R_F32 * f32::from(px[0])
                         + LUMA_G_F32 * f32::from(px[1])
                         + LUMA_B_F32 * f32::from(px[2]);
@@ -505,7 +518,7 @@ pub fn apply_tonal_color_op_in_place(
                 entry[1] = clamp_u8_ties_even_f32(lg + (hg - lg) * t);
                 entry[2] = clamp_u8_ties_even_f32(lb + (hb - lb) * t);
             }
-            for px in rgba[..rgba_len].chunks_exact_mut(4) {
+            for px in rgba[..rgba_len].as_chunks_mut::<4>().0 {
                 let d = lut[fast_luma_idx_u8(px[0], px[1], px[2])];
                 px[0] = d[0];
                 px[1] = d[1];
@@ -637,7 +650,11 @@ pub fn srgb_rgba_to_cielab_batch(
     }
     let pixels = rgba.len() / 4;
     let f = |t: f64| -> f64 {
-        if t > 0.008_856 { t.powf(1.0 / 3.0) } else { 7.787 * t + 16.0 / 116.0 }
+        if t > 0.008_856 {
+            t.powf(1.0 / 3.0)
+        } else {
+            7.787 * t + 16.0 / 116.0
+        }
     };
     for p in 0..pixels {
         let i = p * 4;
@@ -675,7 +692,11 @@ pub fn cielab_to_srgb_rgba_batch(
     let pixels = laba_f32.len() / 4;
     let inv_f = |t: f64| -> f64 {
         let t3 = t * t * t;
-        if t3 > 0.008_856 { t3 } else { (t - 16.0 / 116.0) / 7.787 }
+        if t3 > 0.008_856 {
+            t3
+        } else {
+            (t - 16.0 / 116.0) / 7.787
+        }
     };
     for p in 0..pixels {
         let i = p * 4;

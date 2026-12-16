@@ -111,6 +111,7 @@ pub struct ServerConfig {
     pub allow_local_auto_verify_signup: bool,
     pub native_realtime_enabled: bool,
     pub pg_read_settings: Option<PgReadSettings>,
+    pub pg_write_settings: Option<PgReadSettings>,
 }
 impl ServerConfig {
     pub fn is_production(&self) -> bool {
@@ -177,7 +178,13 @@ impl ServerConfig {
                 .as_deref(),
             Some("1" | "true" | "yes" | "on")
         );
-        let pg_read_settings = resolve_pg_read_settings(&get)?;
+        let pg_read_settings = resolve_pg_settings(&get, "DATABASE_URL")?;
+        let pg_write_settings = resolve_pg_settings(&get, "RUST_PG_WRITE_DSN")?;
+        if legacy_api_upstream_url.is_some() && pg_write_settings.is_some() {
+            return Err(ConfigError::InvalidDatabaseUrl(
+                "RUST_PG_WRITE_DSN requires standalone mode".into(),
+            ));
+        }
 
         Ok(Self {
             host,
@@ -195,15 +202,16 @@ impl ServerConfig {
             allow_local_auto_verify_signup,
             native_realtime_enabled,
             pg_read_settings,
+            pg_write_settings,
         })
     }
 }
 
-fn resolve_pg_read_settings<F>(get: &F) -> Result<Option<PgReadSettings>, ConfigError>
+fn resolve_pg_settings<F>(get: &F, name: &str) -> Result<Option<PgReadSettings>, ConfigError>
 where
     F: Fn(&str) -> Option<String>,
 {
-    let Some(dsn) = first_non_empty(get, &["DATABASE_URL"]) else {
+    let Some(dsn) = first_non_empty(get, &[name]) else {
         return Ok(None);
     };
     let connection_mode = parse_connection_mode(get("WEBDEX_PG_CONNECTION_MODE").as_deref())

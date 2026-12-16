@@ -92,89 +92,15 @@ impl RustDbStorage {
     }
 }
 
-pub(crate) fn upsert_kv_txn<T: Serialize>(
-    db: &mut DbHandle,
-    txn: TxnId,
-    ns: &str,
-    key: &str,
-    val: &T,
-) -> Result<(), ToonDbError> {
-    let json_str =
-        serde_json::to_string(val).map_err(|e| ToonDbError::Serialization(e.to_string()))?;
-    db.execute_in_txn(
-        txn,
-        "INSERT OR REPLACE INTO core_state_kv (ns, k, payload_json) VALUES ($1, $2, $3)",
-        &[
-            DbValue::Text(ns.into()),
-            DbValue::Text(key.into()),
-            DbValue::Text(json_str),
-        ],
-    )?;
-    Ok(())
-}
-
-pub(crate) fn persist_user_txn(
-    db: &mut DbHandle,
-    txn: TxnId,
-    u: &UserRecord,
-) -> Result<(), ToonDbError> {
-    upsert_kv_txn(db, txn, "user", &u.id, u)?;
-    let verified_ts = u.email_verified_at.as_deref().and_then(parse_iso8601_ms);
-    let created_ts = parse_iso8601_ms(&u.created_at).unwrap_or(0);
-    let role_json = serde_json::to_string(
-        u.creator_role_profile
-            .as_ref()
-            .unwrap_or(&Value::Object(Default::default())),
-    )
-    .unwrap_or_else(|_| "{}".into());
-    db.execute_in_txn(
-        txn,
-        "INSERT OR REPLACE INTO \"user\" (id, name, email, emailVerified, image, role, status, sessionVersion, passwordHash, creatorRoleProfile, createdAt) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)",
-        &[
-            DbValue::Text(u.id.clone()),
-            u.name.clone().map(DbValue::Text).unwrap_or(DbValue::Null),
-            DbValue::Text(u.email.clone()),
-            verified_ts.map(DbValue::Int64).unwrap_or(DbValue::Null),
-            u.image.clone().map(DbValue::Text).unwrap_or(DbValue::Null),
-            DbValue::Text(u.role.clone()),
-            DbValue::Text(u.status.clone()),
-            DbValue::Int64(u.session_version as i64),
-            u.password_hash.clone().map(DbValue::Text).unwrap_or(DbValue::Null),
-            DbValue::Text(role_json),
-            DbValue::Int64(created_ts),
-        ],
-    )?;
-    Ok(())
-}
-
-impl RustDbStorage {
-    fn lock_db(&self) -> Result<std::sync::MutexGuard<'_, DbHandle>, StorageError> {
-        self.db
-            .lock()
-            .map_err(|_| StorageError::Unavailable("db lock poisoned".into()))
-    }
-
-    fn exec_graph_op<F>(&self, keys: GraphTouchedKeys, cache_op: F) -> Result<Value, StorageError>
-    where
-        F: FnOnce(&InMemoryStorage) -> Result<Value, StorageError>,
-    {
-        let mut db = self.lock_db()?;
-        let backup = capture_graph_backup(&self.cache.inner, &keys);
-        let out = cache_op(&self.cache)?;
-        if out.get("replayed").and_then(Value::as_bool) == Some(true) {
-            return Ok(out);
-        }
-        if let Err(err) = db.with_txn(&self.fail_next_writes, |h, txn| {
-            persist_graph_keys_in_txn(h, txn, &self.cache.inner, &keys)
-        }) {
-            restore_graph_backup(&self.cache.inner, backup);
-            return Err(err);
-        }
-        Ok(out)
-    }
-}
-
+mod accounts_and_library;
+mod snapshots;
+mod transactions;
+mod uploads_and_traffic;
+pub(crate) use transactions::{persist_user_txn, upsert_kv_txn};
 impl CoreStorage for RustDbStorage {
+    fn domain_store(&self) -> Option<&dyn crate::routes::domain_store::DomainStore> {
+        Some(self)
+    }
     fn is_ready(&self) -> bool {
         self.db.lock().is_ok() && self.cache.is_ready()
     }
@@ -198,71 +124,16 @@ impl CoreStorage for RustDbStorage {
         self.cache.find_user_by_email(email)
     }
     fn create_user(&self, user: UserRecord) -> Result<bool, StorageError> {
-        let mut db = self.lock_db()?;
-        if self.cache.find_user_by_email(&user.email).is_some() {
-            return Ok(false);
-        }
-        db.with_txn(&self.fail_next_writes, |h, txn| {
-            persist_user_txn(h, txn, &user)
-        })?;
-        self.cache.create_user(user)
+        self.db_create_user(user)
     }
     fn verify_user_email(&self, user_id: &str, verified_at: &str) -> Result<bool, StorageError> {
-        let mut db = self.lock_db()?;
-        let Some(mut u) = self.cache.find_user_by_id(user_id) else {
-            return Ok(false);
-        };
-        if u.status != "active" {
-            return Ok(false);
-        }
-        u.email_verified_at = Some(verified_at.to_string());
-        db.with_txn(&self.fail_next_writes, |h, txn| {
-            persist_user_txn(h, txn, &u)
-        })?;
-        self.cache.verify_user_email(user_id, verified_at)
+        self.db_verify_user_email(user_id, verified_at)
     }
     fn revoke_user_sessions(&self, user_id: &str) -> Result<u64, StorageError> {
-        if user_id.starts_with("demo-") {
-            return Ok(1);
-        }
-        let mut db = self.lock_db()?;
-        let mut u = self
-            .cache
-            .find_user_by_id(user_id)
-            .ok_or_else(|| StorageError::NotFound("user_not_found".into()))?;
-        u.session_version += 1;
-        let next_ver = u.session_version;
-        db.with_txn(&self.fail_next_writes, |h, txn| {
-            persist_user_txn(h, txn, &u)
-        })?;
-        let _ = self.cache.revoke_user_sessions(user_id)?;
-        Ok(next_ver)
+        self.db_revoke_user_sessions(user_id)
     }
     fn unlink_provider(&self, user_id: &str, provider: &str) -> Result<(bool, u64), StorageError> {
-        let mut db = self.lock_db()?;
-        let mut u = self
-            .cache
-            .find_user_by_id(user_id)
-            .ok_or_else(|| StorageError::Forbidden("다시 로그인해 주세요.".into()))?;
-        if !u.linked_providers.contains(provider) {
-            return Ok((false, u.session_version));
-        }
-        let method_count = u.linked_providers.len() + usize::from(u.password_hash.is_some());
-        if method_count <= 1 {
-            return Err(StorageError::Conflict {
-                code: "LAST_LOGIN_METHOD".into(),
-                message:
-                    "마지막 로그인 수단은 해제할 수 없어요. 다른 로그인 수단을 먼저 연결해 주세요."
-                        .into(),
-                details: None,
-            });
-        }
-        u.linked_providers.remove(provider);
-        u.session_version += 1;
-        db.with_txn(&self.fail_next_writes, |h, txn| {
-            persist_user_txn(h, txn, &u)
-        })?;
-        self.cache.unlink_provider(user_id, provider)
+        self.db_unlink_provider(user_id, provider)
     }
     fn issue_one_time_token(
         &self,
@@ -271,27 +142,7 @@ impl CoreStorage for RustDbStorage {
         token_hash: &str,
         expires_at_ms: u64,
     ) -> Result<(), StorageError> {
-        let mut db = self.lock_db()?;
-        let tok = StoredToken {
-            purpose: purpose.to_string(),
-            token_hash: token_hash.to_string(),
-            entry: OneTimeTokenEntry {
-                user_id: user_id.to_string(),
-                expires_at_ms,
-                consumed: false,
-            },
-        };
-        db.with_txn(&self.fail_next_writes, |h, txn| {
-            upsert_kv_txn(
-                h,
-                txn,
-                "one_time_token",
-                &format!("{purpose}:{token_hash}"),
-                &tok,
-            )
-        })?;
-        self.cache
-            .issue_one_time_token(purpose, user_id, token_hash, expires_at_ms)
+        self.db_issue_one_time_token(purpose, user_id, token_hash, expires_at_ms)
     }
     fn consume_one_time_token(
         &self,
@@ -299,38 +150,10 @@ impl CoreStorage for RustDbStorage {
         token_hash: &str,
         now_ms: u64,
     ) -> Result<Option<String>, StorageError> {
-        let mut db = self.lock_db()?;
-        let existing = self.cache.inner.read().ok().and_then(|g| {
-            g.one_time_tokens
-                .get(&(purpose.to_string(), token_hash.to_string()))
-                .cloned()
-        });
-        let Some(mut entry) = existing else {
-            return Ok(None);
-        };
-        if entry.consumed || entry.expires_at_ms <= now_ms {
-            return Ok(None);
-        }
-        entry.consumed = true;
-        let tok = StoredToken {
-            purpose: purpose.to_string(),
-            token_hash: token_hash.to_string(),
-            entry: entry.clone(),
-        };
-        db.with_txn(&self.fail_next_writes, |h, txn| {
-            upsert_kv_txn(
-                h,
-                txn,
-                "one_time_token",
-                &format!("{purpose}:{token_hash}"),
-                &tok,
-            )
-        })?;
-        self.cache
-            .consume_one_time_token(purpose, token_hash, now_ms)
+        self.db_consume_one_time_token(purpose, token_hash, now_ms)
     }
     fn get_project_library(&self, user_id: &str) -> Vec<StudioProjectLibraryEntry> {
-        self.cache.get_project_library(user_id)
+        self.db_get_project_library(user_id)
     }
     fn sync_project_library(
         &self,
@@ -338,59 +161,7 @@ impl CoreStorage for RustDbStorage {
         incoming: Vec<StudioProjectLibraryEntry>,
         deleted_ids: Vec<String>,
     ) -> Result<Vec<StudioProjectLibraryEntry>, StorageError> {
-        let mut db = self.lock_db()?;
-        let prev_map = self
-            .cache
-            .inner
-            .read()
-            .map_err(|_| StorageError::Unavailable("cache lock poisoned".into()))?
-            .project_libraries
-            .get(user_id)
-            .cloned();
-        let merged = self
-            .cache
-            .sync_project_library(user_id, incoming, deleted_ids.clone())?;
-        let now = unix_timestamp_ms() as i64;
-        let res = db.with_txn(&self.fail_next_writes, |h, txn| {
-            for del in &deleted_ids {
-                h.execute_in_txn(
-                    txn,
-                    "DELETE FROM core_state_kv WHERE ns = 'project_library' AND k = $1",
-                    &[DbValue::Text(format!("{user_id}:{del}"))],
-                )?;
-                h.execute_in_txn(
-                    txn,
-                    "DELETE FROM studio_project_library WHERE userId = $1 AND projectId = $2",
-                    &[DbValue::Text(user_id.into()), DbValue::Text(del.clone())],
-                )?;
-            }
-            for entry in &merged {
-                upsert_kv_txn(h, txn, "project_library", &format!("{user_id}:{}", entry.id), entry)?;
-                let j = serde_json::to_string(entry)
-                    .map_err(|e| ToonDbError::Serialization(e.to_string()))?;
-                let upd = parse_iso8601_ms(&entry.updated_at).unwrap_or(now);
-                h.execute_in_txn(
-                    txn,
-                    "INSERT OR REPLACE INTO studio_project_library (userId, projectId, entryJson, entryUpdatedAt, syncedAt) VALUES ($1, $2, $3, $4, $5)",
-                    &[DbValue::Text(user_id.into()), DbValue::Text(entry.id.clone()), DbValue::Text(j), DbValue::Int64(upd), DbValue::Int64(now)],
-                )?;
-            }
-            Ok(())
-        });
-        if let Err(err) = res {
-            if let Ok(mut g) = self.cache.inner.write() {
-                match prev_map {
-                    Some(m) => {
-                        g.project_libraries.insert(user_id.to_string(), m);
-                    }
-                    None => {
-                        g.project_libraries.remove(user_id);
-                    }
-                }
-            }
-            return Err(err);
-        }
-        Ok(merged)
+        self.db_sync_project_library(user_id, incoming, deleted_ids)
     }
     fn create_project_graph(
         &self,
@@ -558,13 +329,7 @@ impl CoreStorage for RustDbStorage {
         &self,
         session: UploadSessionRecord,
     ) -> Result<UploadSessionRecord, StorageError> {
-        let mut db = self.lock_db()?;
-        crate::rust_db_uploads::create_upload_session_db(
-            &mut db,
-            &self.fail_next_writes,
-            &self.cache,
-            session,
-        )
+        self.db_create_upload_session(session)
     }
     fn get_upload_session(
         &self,
@@ -572,31 +337,18 @@ impl CoreStorage for RustDbStorage {
         session_id: &str,
         now_ms: u64,
     ) -> Result<(UploadSessionRecord, Vec<u32>, u64), StorageError> {
-        self.cache.get_upload_session(owner, session_id, now_ms)
+        self.db_get_upload_session(owner, session_id, now_ms)
     }
     fn put_upload_chunk(
         &self,
         owner: &str,
         session_id: &str,
         chunk_index: u32,
-        bytes: Vec<u8>,
+        bytes: bytes::Bytes,
         now_ms: u64,
         ttl_ms: u64,
     ) -> Result<(bool, usize, u32, String), StorageError> {
-        let mut db = self.lock_db()?;
-        crate::rust_db_uploads::put_upload_chunk_db(
-            &mut db,
-            &self.fail_next_writes,
-            &self.cache,
-            crate::rust_db_uploads::PutUploadChunkCmd {
-                owner,
-                session_id,
-                chunk_index,
-                bytes,
-                now_ms,
-                ttl_ms,
-            },
-        )
+        self.db_put_upload_chunk(owner, session_id, chunk_index, bytes, now_ms, ttl_ms)
     }
     fn complete_upload_session(
         &self,
@@ -604,56 +356,20 @@ impl CoreStorage for RustDbStorage {
         session_id: &str,
         now_ms: u64,
     ) -> Result<Value, StorageError> {
-        let mut db = self.lock_db()?;
-        crate::rust_db_uploads::complete_upload_session_db(
-            &mut db,
-            &self.fail_next_writes,
-            &self.cache,
-            owner,
-            session_id,
-            now_ms,
-        )
+        self.db_complete_upload_session(owner, session_id, now_ms)
     }
     fn abort_upload_session(
         &self,
         owner: &str,
         session_id: &str,
     ) -> Result<(UploadSessionRecord, Vec<u32>, u64), StorageError> {
-        let mut db = self.lock_db()?;
-        crate::rust_db_uploads::abort_upload_session_db(
-            &mut db,
-            &self.fail_next_writes,
-            &self.cache,
-            owner,
-            session_id,
-        )
+        self.db_abort_upload_session(owner, session_id)
     }
     fn record_traffic_event(&self, event: TrafficEventRecord) -> Result<(), StorageError> {
-        let mut db = self.lock_db()?;
-        let id = format!(
-            "tr_{}_{}",
-            unix_timestamp_ms(),
-            self.cache.traffic_event_count() + 1
-        );
-        db.with_txn(&self.fail_next_writes, |h, txn| {
-            upsert_kv_txn(h, txn, "traffic_event", &id, &event)?;
-            h.execute_in_txn(
-                txn,
-                "INSERT OR REPLACE INTO traffic_analytics_event (id, occurredAt, visitorHash, sessionHash, path, source, medium, deviceType, isBot) VALUES ($1, $2, $3, $4, $5, 'web', 'direct', 'desktop', 0)",
-                &[
-                    DbValue::Text(id.clone()),
-                    DbValue::Text(event.occurred_at.clone()),
-                    DbValue::Text(event.visitor_hash.clone()),
-                    DbValue::Text(event.session_hash.clone()),
-                    DbValue::Text(event.path.clone()),
-                ],
-            )?;
-            Ok(())
-        })?;
-        self.cache.record_traffic_event(event)
+        self.db_record_traffic_event(event)
     }
     fn traffic_event_count(&self) -> usize {
-        self.cache.traffic_event_count()
+        self.db_traffic_event_count()
     }
     fn get_monthly_credits_snapshot(
         &self,
@@ -661,42 +377,10 @@ impl CoreStorage for RustDbStorage {
         utc_month: &str,
         utc_day: &str,
     ) -> MonthlyCreditsSnapshot {
-        let mut snap = self
-            .cache
-            .get_monthly_credits_snapshot(user_id, utc_month, utc_day);
-        snap.source = "toonstudio-rust-db".into();
-        snap
+        self.db_get_monthly_credits_snapshot(user_id, utc_month, utc_day)
     }
     fn corrupt_upload_chunk_bytes(&self, session_id: &str, chunk_index: u32) -> bool {
-        let Ok(mut db) = self.lock_db() else {
-            return false;
-        };
-        if !self
-            .cache
-            .corrupt_upload_chunk_bytes(session_id, chunk_index)
-        {
-            return false;
-        }
-        let chunk_snap = self.cache.inner.read().ok().and_then(|g| {
-            g.upload_chunks
-                .get(&(session_id.to_string(), chunk_index))
-                .cloned()
-        });
-        if let Some(chunk) = chunk_snap {
-            return db
-                .with_txn(&self.fail_next_writes, |h, txn| {
-                    crate::rust_db_uploads::persist_upload_chunk_txn(
-                        h,
-                        txn,
-                        session_id,
-                        chunk_index,
-                        &chunk.sha256,
-                        &chunk.bytes,
-                    )
-                })
-                .is_ok();
-        }
-        false
+        self.db_corrupt_upload_chunk_bytes(session_id, chunk_index)
     }
 
     fn traffic_events_snapshot(&self) -> Vec<TrafficEventRecord> {

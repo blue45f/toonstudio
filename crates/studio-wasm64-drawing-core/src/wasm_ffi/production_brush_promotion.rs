@@ -73,7 +73,12 @@ pub unsafe extern "C" fn wasm_mix_pigments_km38_batch(
         || rgba_bytes > isize::MAX as usize
         || ranges_overlap(src_a_ptr as usize, rgba_bytes, out_ptr as usize, rgba_bytes)
         || ranges_overlap(src_b_ptr as usize, rgba_bytes, out_ptr as usize, rgba_bytes)
-        || ranges_overlap(ratios_ptr as usize, rgba_bytes, out_ptr as usize, rgba_bytes)
+        || ranges_overlap(
+            ratios_ptr as usize,
+            rgba_bytes,
+            out_ptr as usize,
+            rgba_bytes,
+        )
     {
         return FFI_ERR_NULL_OR_ALIAS;
     }
@@ -274,17 +279,30 @@ pub unsafe extern "C" fn wasm_promoted_brush_raster_tile(
     }
     let stroke_bytes = PROMOTED_STROKE_TILE_F32_LEN * 4;
     let wet_bytes = PROMOTED_WET_TILE_F32_LEN * 4;
-    if ranges_overlap(stroke_ptr as usize, stroke_bytes, wet_ptr as usize, wet_bytes)
-        || (dab_floats > 0
+    if ranges_overlap(
+        stroke_ptr as usize,
+        stroke_bytes,
+        wet_ptr as usize,
+        wet_bytes,
+    ) || (dab_floats > 0
+        && (ranges_overlap(
+            dabs_ptr as usize,
+            dab_floats * 4,
+            stroke_ptr as usize,
+            stroke_bytes,
+        ) || ranges_overlap(
+            dabs_ptr as usize,
+            dab_floats * 4,
+            wet_ptr as usize,
+            wet_bytes,
+        )))
+        || (refs_bytes > 0
             && (ranges_overlap(
-                dabs_ptr as usize,
-                dab_floats * 4,
+                refs_ptr as usize,
+                refs_bytes,
                 stroke_ptr as usize,
                 stroke_bytes,
-            ) || ranges_overlap(dabs_ptr as usize, dab_floats * 4, wet_ptr as usize, wet_bytes)))
-        || (refs_bytes > 0
-            && (ranges_overlap(refs_ptr as usize, refs_bytes, stroke_ptr as usize, stroke_bytes)
-                || ranges_overlap(refs_ptr as usize, refs_bytes, wet_ptr as usize, wet_bytes)))
+            ) || ranges_overlap(refs_ptr as usize, refs_bytes, wet_ptr as usize, wet_bytes)))
     {
         return FFI_ERR_NULL_OR_ALIAS;
     }

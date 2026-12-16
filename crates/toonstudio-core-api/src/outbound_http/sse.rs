@@ -30,7 +30,7 @@ pub struct SseParser {
     max_event_bytes: usize,
     checked_bom: bool,
     cur_event: Option<String>,
-    cur_data: Vec<u8>,
+    cur_data: BytesMut,
     saw_data_line: bool,
     cur_id: Option<String>,
     cur_retry: Option<u64>,
@@ -45,7 +45,7 @@ impl SseParser {
             max_event_bytes: max_event_bytes.max(64),
             checked_bom: false,
             cur_event: None,
-            cur_data: Vec::new(),
+            cur_data: BytesMut::new(),
             saw_data_line: false,
             cur_id: None,
             cur_retry: None,
@@ -63,7 +63,15 @@ impl SseParser {
     }
 
     pub fn push_bytes(&mut self, chunk: Bytes) -> Result<(), OutboundError> {
-        self.push(&chunk)
+        if self.buf.is_empty() {
+            if chunk.len() > self.max_event_bytes {
+                return Err(OutboundError::TooLarge);
+            }
+            self.buf = chunk.into();
+            self.process_lines(false)
+        } else {
+            self.push(&chunk)
+        }
     }
 
     pub fn finish(&mut self) -> Result<(), OutboundError> {
@@ -155,7 +163,7 @@ impl SseParser {
                 }
                 self.saw_data_line = true;
                 self.cur_data.extend_from_slice(val.as_bytes());
-                self.cur_data.push(b'\n');
+                self.cur_data.extend_from_slice(b"\n");
             }
             "id" => {
                 if !val.contains('\0') {
@@ -183,9 +191,9 @@ impl SseParser {
             return Ok(());
         }
         if self.cur_data.last() == Some(&b'\n') {
-            self.cur_data.pop();
+            self.cur_data.truncate(self.cur_data.len() - 1);
         }
-        let raw_data = std::mem::take(&mut self.cur_data);
+        let raw_data = std::mem::take(&mut self.cur_data).into();
         let data = String::from_utf8(raw_data).map_err(|_| OutboundError::Network)?;
         let event = self.cur_event.take();
         let id = self.cur_id.clone();
@@ -316,6 +324,7 @@ impl OutboundSseStream {
                     })?;
                     self.finish_clean(clean_reusable);
                 }
+                Ok(BodyStep::NeedMore) if !self.parser.pending.is_empty() => continue,
                 Ok(BodyStep::NeedMore) => match read_some_into_buf(conn, self.deadline) {
                     Ok(0) => {
                         if self.decoder.can_complete_on_eof() {

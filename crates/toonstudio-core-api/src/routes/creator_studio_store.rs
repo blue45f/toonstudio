@@ -146,7 +146,7 @@ pub struct SeriesRecord {
     pub updated_at: String,
 }
 
-#[derive(Default)]
+#[derive(Default, serde::Serialize, serde::Deserialize)]
 pub struct CreatorStudioInner {
     pub works: HashMap<String, WorkRecord>,
     pub revisions: HashMap<String, Vec<WorkRevisionRecord>>,
@@ -291,4 +291,20 @@ pub(crate) fn record_activity(
             detail: detail.to_string(),
             created_at: now_iso.to_string(),
         });
+}
+
+impl super::domain_store::DomainState for CreatorStudioState {
+    const NAME: &'static str = "creator_studio_store";
+    fn snapshot(&self) -> Result<Value, super::domain_store::StoreError> {
+        let inner =
+            serde_json::to_value(&self.inner).map_err(|_| super::domain_store::StoreError)?;
+        Ok(inner)
+    }
+    fn restore(&self, value: Value) -> Result<(), super::domain_store::StoreError> {
+        use super::domain_store::StoreError;
+
+        *self.inner.write().map_err(|_| StoreError)? =
+            serde_json::from_value(value).map_err(|_| StoreError)?;
+        Ok(())
+    }
 }

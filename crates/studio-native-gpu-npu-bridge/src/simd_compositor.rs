@@ -27,12 +27,7 @@ const fn div255_round_u16(x: u16) -> u16 {
 }
 
 #[inline(always)]
-fn composite_pixel_scalar(
-    d: &mut [u8; 4],
-    s: [u8; 4],
-    mode: NativeBlendMode,
-    opacity_u8: u8,
-) {
+fn composite_pixel_scalar(d: &mut [u8; 4], s: [u8; 4], mode: NativeBlendMode, opacity_u8: u8) {
     let sa0 = u16::from(s[3]);
     if sa0 == 0 || opacity_u8 == 0 {
         return;
@@ -306,7 +301,10 @@ mod arch_impl {
         let s16_scaled = if opacity_u8 == 255 {
             s16_raw
         } else {
-            div255_u16x16(_mm256_mullo_epi16(s16_raw, _mm256_set1_epi16(i16::from(opacity_u8))))
+            div255_u16x16(_mm256_mullo_epi16(
+                s16_raw,
+                _mm256_set1_epi16(i16::from(opacity_u8)),
+            ))
         };
         let sa = _mm256_shufflehi_epi16(_mm256_shufflelo_epi16(s16_scaled, 0xFF), 0xFF);
         let da = _mm256_shufflehi_epi16(_mm256_shufflelo_epi16(d16, 0xFF), 0xFF);
@@ -320,7 +318,10 @@ mod arch_impl {
                 _mm256_add_epi16(sc, div255_u16x16(_mm256_mullo_epi16(dc, inv_sa)))
             }
             NativeBlendMode::Multiply => div255_u16x16(_mm256_add_epi16(
-                _mm256_add_epi16(_mm256_mullo_epi16(sc, inv_da), _mm256_mullo_epi16(dc, inv_sa)),
+                _mm256_add_epi16(
+                    _mm256_mullo_epi16(sc, inv_da),
+                    _mm256_mullo_epi16(dc, inv_sa),
+                ),
                 _mm256_mullo_epi16(sc, dc),
             )),
             NativeBlendMode::Screen => _mm256_subs_epu16(
@@ -344,9 +345,7 @@ mod arch_impl {
             }
         };
         let out_a = _mm256_add_epi16(sa, div255_u16x16(_mm256_mullo_epi16(da, inv_sa)));
-        let alpha_mask = _mm256_setr_epi16(
-            0, 0, 0, -1, 0, 0, 0, -1, 0, 0, 0, -1, 0, 0, 0, -1,
-        );
+        let alpha_mask = _mm256_setr_epi16(0, 0, 0, -1, 0, 0, 0, -1, 0, 0, 0, -1, 0, 0, 0, -1);
         let merged = _mm256_blendv_epi8(out_rgb, out_a, alpha_mask);
         let clamped = _mm256_min_epu16(merged, v255);
         _mm256_blendv_epi8(d16, clamped, sa_nz)
@@ -550,7 +549,22 @@ pub fn composite_tile_native_simd(
             actual_bytes: src_rgba.len(),
         });
     }
-    arch_impl::composite_dispatch(dst_rgba, src_rgba, mode, opacity_u8);
+    // 8픽셀 벡터 로드가 입력 범위를 넘지 않도록 4~7픽셀 꼬리만 패딩한다.
+    let tail = dst_rgba.len() % 32;
+    if tail >= 16 {
+        let end = dst_rgba.len() - tail;
+        if end > 0 {
+            arch_impl::composite_dispatch(&mut dst_rgba[..end], &src_rgba[..end], mode, opacity_u8);
+        }
+        let mut src = [0; 32];
+        let mut dst = [0; 32];
+        src[..tail].copy_from_slice(&src_rgba[end..]);
+        dst[..tail].copy_from_slice(&dst_rgba[end..]);
+        arch_impl::composite_dispatch(&mut dst, &src, mode, opacity_u8);
+        dst_rgba[end..].copy_from_slice(&dst[..tail]);
+    } else {
+        arch_impl::composite_dispatch(dst_rgba, src_rgba, mode, opacity_u8);
+    }
     Ok(dst_rgba.len() / 4)
 }
 
@@ -565,8 +579,20 @@ mod tests {
         let mut st = 0xCAFE_1234u32;
         for i in 0..29 {
             st = st.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
-            let da = if i == 0 { 0 } else if i == 1 { 255 } else { (st & 0xFF) as u8 };
-            let sa = if i == 2 { 0 } else if i == 3 { 255 } else { ((st >> 8) & 0xFF) as u8 };
+            let da = if i == 0 {
+                0
+            } else if i == 1 {
+                255
+            } else {
+                (st & 0xFF) as u8
+            };
+            let sa = if i == 2 {
+                0
+            } else if i == 3 {
+                255
+            } else {
+                ((st >> 8) & 0xFF) as u8
+            };
             for c in 0..3 {
                 st = st.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
                 base_dst[i * 4 + c] = (((st & 0xFF) * u32::from(da) + 127) / 255) as u8;

@@ -367,7 +367,8 @@ impl SpatialHashGrid3D {
                         continue;
                     }
                     let mut pi = bodies[i].pos();
-                    let (mut pj, rj, wj) = (bodies[j].pos(), bodies[j].radius(), bodies[j].inv_mass());
+                    let (mut pj, rj, wj) =
+                        (bodies[j].pos(), bodies[j].radius(), bodies[j].inv_mass());
                     let w_sum = wi + wj;
                     if w_sum <= 0.0 {
                         continue;
@@ -485,10 +486,7 @@ pub fn resolve_raw_sphere_overlaps_reused(
             None => match SpatialHashGrid3D::new(cell_size, buckets) {
                 Ok(mut g) => {
                     let r = g.resolve_records_with_scratch(
-                        raw_bodies,
-                        iterations,
-                        relaxation,
-                        candidates,
+                        raw_bodies, iterations, relaxation, candidates,
                     );
                     pool.stage_spatial_grid = Some(g);
                     r

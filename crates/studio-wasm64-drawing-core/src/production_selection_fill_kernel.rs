@@ -70,7 +70,7 @@ pub fn build_color_range_mask_redmean(
     };
 
     let mut nonzero = 0usize;
-    for p in 0..pixel_count {
+    for (p, mask_px) in out_mask[..pixel_count].iter_mut().enumerate() {
         let i = p * 4;
         let r = f64::from(rgba[i]);
         let g = f64::from(rgba[i + 1]);
@@ -88,7 +88,11 @@ pub fn build_color_range_mask_redmean(
             / 3.0;
 
         let mut cov = if fuzz <= 0.0 {
-            if dist == 0.0 { 1.0 } else { 0.0 }
+            if dist == 0.0 {
+                1.0
+            } else {
+                0.0
+            }
         } else {
             let inner = fuzz * 0.5;
             if dist <= inner {
@@ -110,7 +114,7 @@ pub fn build_color_range_mask_redmean(
         } else {
             0
         };
-        out_mask[p] = m;
+        *mask_px = m;
         if m > 0 {
             nonzero += 1;
         }

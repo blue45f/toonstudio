@@ -26,7 +26,8 @@ fn classify_unfilled(flat_rgba: &[u8], idx: usize, flat_a_th: u8, white_lum_th: 
     let off = idx * 4;
     if flat_rgba[off + 3] < flat_a_th {
         1
-    } else if rel_luminance_01(flat_rgba[off], flat_rgba[off + 1], flat_rgba[off + 2]) > white_lum_th
+    } else if rel_luminance_01(flat_rgba[off], flat_rgba[off + 1], flat_rgba[off + 2])
+        > white_lum_th
     {
         2
     } else {
@@ -135,13 +136,16 @@ pub fn scan_and_seal_pinhole_bleed_rgba(
 
     let mut lineart_mask = vec![0u8; total_px];
     let mut lineart_px_cnt = 0u32;
-    for idx in 0..total_px {
+    for (idx, mask_px) in lineart_mask.iter_mut().enumerate() {
         let off = idx * 4;
         if lineart_rgba[off + 3] >= line_a_th
-            && rel_luminance_01(lineart_rgba[off], lineart_rgba[off + 1], lineart_rgba[off + 2])
-                <= line_max_lum
+            && rel_luminance_01(
+                lineart_rgba[off],
+                lineart_rgba[off + 1],
+                lineart_rgba[off + 2],
+            ) <= line_max_lum
         {
-            lineart_mask[idx] = 1;
+            *mask_px = 1;
             lineart_px_cnt += 1;
         }
     }
@@ -468,8 +472,7 @@ pub fn scan_and_seal_pinhole_bleed_rgba(
                                 {
                                     continue;
                                 }
-                                if classify_unfilled(flat_rgba, n_idx, flat_a_th, white_lum_th)
-                                    == 0
+                                if classify_unfilled(flat_rgba, n_idx, flat_a_th, white_lum_th) == 0
                                 {
                                     donors.push(n_idx);
                                 }

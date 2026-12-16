@@ -62,7 +62,7 @@ fn main() {
     for i in 0..64 {
         let t = (i as f32) / 63.0;
         stamps.push(24.0 + 208.0 * t);
-        stamps.push(128.0 + (t * 6.283_185).sin() * 48.0);
+        stamps.push(128.0 + (t * std::f32::consts::TAU).sin() * 48.0);
         stamps.push(16.0);
         stamps.push(0.8);
     }

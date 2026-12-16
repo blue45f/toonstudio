@@ -64,8 +64,13 @@ mod backend {
 
         while i < pixel_count {
             let off = i * 4;
-            if is_boundary_ink_pixel(rgba[off], rgba[off + 1], rgba[off + 2], rgba[off + 3], threshold)
-            {
+            if is_boundary_ink_pixel(
+                rgba[off],
+                rgba[off + 1],
+                rgba[off + 2],
+                rgba[off + 3],
+                threshold,
+            ) {
                 out_labels[i] = BOUNDARY_LABEL;
                 boundary_count += 1;
             } else {
@@ -135,6 +140,7 @@ mod backend {
     }
 
     #[inline]
+    #[allow(clippy::too_many_arguments)]
     pub(super) fn eval_catmull_rom_sample(
         p0: [f64; 2],
         p1: [f64; 2],
@@ -226,6 +232,7 @@ mod backend {
     }
 
     #[inline]
+    #[allow(clippy::too_many_arguments)]
     pub(super) fn eval_catmull_rom_sample(
         p0: [f64; 2],
         p1: [f64; 2],
@@ -268,6 +275,7 @@ pub(crate) fn panel_ink_s1_transparent_row_dispatch(
 }
 
 #[inline]
+#[allow(clippy::too_many_arguments)]
 pub(crate) fn eval_catmull_rom_sample_dispatch(
     p0: [f64; 2],
     p1: [f64; 2],

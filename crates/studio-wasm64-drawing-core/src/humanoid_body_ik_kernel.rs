@@ -515,7 +515,10 @@ pub fn solve_ccd_chain_3d(
                 let (s_back, c_back) = excess.sin_cos();
                 for joint in &mut joints[(j + 1)..n] {
                     let rel = v3_sub(*joint, pivot);
-                    *joint = v3_add(pivot, rodrigues_rotate_sincos(rel, back_axis, s_back, c_back));
+                    *joint = v3_add(
+                        pivot,
+                        rodrigues_rotate_sincos(rel, back_axis, s_back, c_back),
+                    );
                 }
             }
         }

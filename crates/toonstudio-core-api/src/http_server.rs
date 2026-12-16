@@ -1,6 +1,7 @@
 //! 순수 `std::net::TcpListener` 기반 바운디드 워커 풀 HTTP/1.1 + Keep-Alive + chunked/SSE 서버.
 
-use bytes::Bytes;
+use crate::http_types::write_pair;
+use bytes::{Bytes, BytesMut};
 use serde_json::json;
 use std::collections::VecDeque;
 use std::io::{BufRead, BufReader, Read, Write};
@@ -254,8 +255,7 @@ fn send_busy_503(stream: &mut TcpStream) {
     let head = format!(
         "HTTP/1.1 503 Service Unavailable\r\nContent-Type: application/json; charset=utf-8\r\nContent-Length: {len_str}\r\nConnection: close\r\n\r\n"
     );
-    let _ = stream.write_all(head.as_bytes());
-    let _ = stream.write_all(body);
+    let _ = write_pair(stream, head.as_bytes(), body);
 }
 
 enum ReadOutcome {
@@ -323,12 +323,10 @@ fn handle_connection(
                         let _ = write_http_response(&mut writer, false, res, false);
                         break;
                     }
-                    let buffered_tail = reader.buffer().to_vec();
-                    drop(reader);
                     crate::routes::dispatch_websocket_upgrade(
                         &req,
                         writer,
-                        &buffered_tail,
+                        reader.buffer(),
                         state,
                         request_id,
                         stop,
@@ -646,13 +644,13 @@ fn read_body_exact(reader: &mut BufReader<TcpStream>, len: usize) -> Result<Byte
     if len == 0 {
         return Ok(Bytes::new());
     }
-    let mut buf = vec![0u8; len];
+    let mut buf = BytesMut::zeroed(len);
     reader.read_exact(&mut buf).map_err(|_| ())?;
-    Ok(Bytes::from(buf))
+    Ok(buf.freeze())
 }
 
 fn read_body_chunked(reader: &mut BufReader<TcpStream>, limit: usize) -> Result<Bytes, bool> {
-    let mut out = Vec::new();
+    let mut out = BytesMut::new();
     loop {
         let line = read_bounded_line(reader, 1024)
             .map_err(|_| false)?
@@ -670,7 +668,7 @@ fn read_body_chunked(reader: &mut BufReader<TcpStream>, limit: usize) -> Result<
                     .map_err(|_| false)?
                     .ok_or(false)?;
                 if trailer.is_empty() {
-                    return Ok(Bytes::from(out));
+                    return Ok(out.freeze());
                 }
                 trailer_lines += 1;
                 trailer_bytes += trailer.len() + 2;
@@ -730,7 +728,7 @@ fn write_http_response(
         "Connection: close\r\n"
     });
 
-    match std::mem::replace(&mut res.body, ResponseBody::Bytes(Vec::new())) {
+    match std::mem::replace(&mut res.body, ResponseBody::Bytes(Bytes::new())) {
         ResponseBody::Bytes(body) => {
             if res.status != 204 && res.status != 304 && !(100..200).contains(&res.status) {
                 let mut lbuf = itoa::Buffer::new();
@@ -739,10 +737,12 @@ fn write_http_response(
                 head.push_str("\r\n");
             }
             head.push_str("\r\n");
-            writer.write_all(head.as_bytes())?;
-            if !is_head && !body.is_empty() && res.status != 204 {
-                writer.write_all(&body)?;
-            }
+            let payload = if is_head || res.status == 204 {
+                &[][..]
+            } else {
+                &body
+            };
+            write_pair(writer, head.as_bytes(), payload)?;
             writer.flush()?;
         }
         ResponseBody::SseFrames(frames) => {

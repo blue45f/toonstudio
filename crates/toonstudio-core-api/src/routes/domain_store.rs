@@ -1,0 +1,220 @@
+//! Standalone domain journal. The Rust DB uses the existing transactional WAL;
+//! PostgreSQL is opt-in, with its own table and credentials (not NestJS tables).
+use super::{
+    auth_extended::AuthExtendedState, commerce::CommerceState,
+    creator_studio_store::CreatorStudioState, CoreState,
+};
+use crate::aes_gcm::{aes256_gcm_decrypt, aes256_gcm_encrypt};
+use crate::crypto::{base64url_decode, base64url_encode, hmac_sha256, random_bytes};
+use crate::pg_write::PgWritePool;
+use crate::security_middleware::{database_unavailable_503, ApiError};
+use serde::{Deserialize, Serialize};
+use serde_json::Value;
+use std::sync::Mutex;
+
+#[derive(Debug)]
+pub struct StoreError;
+#[derive(Serialize, Deserialize)]
+pub struct Snapshot {
+    pub revision: i64,
+    pub payload: Value,
+}
+pub trait DomainStore: Send + Sync {
+    fn load(&self, name: &str) -> Result<Option<Snapshot>, StoreError>;
+    /// Atomically reject stale writes: only the next revision may commit.
+    fn save(&self, name: &str, next: &Snapshot) -> Result<(), StoreError>;
+}
+
+pub(super) trait DomainState {
+    const NAME: &'static str;
+    fn snapshot(&self) -> Result<Value, StoreError>;
+    fn restore(&self, value: Value) -> Result<(), StoreError>;
+}
+
+// JSON object keys cannot represent (provider, subject) or (actor, title).
+pub(super) mod pairs {
+    use serde::{Deserialize, Deserializer, Serialize, Serializer};
+    use std::collections::HashMap;
+    type Entries<T> = HashMap<(String, String), T>;
+    pub fn serialize<T: Serialize, S: Serializer>(v: &Entries<T>, s: S) -> Result<S::Ok, S::Error> {
+        let mut entries: Vec<_> = v.iter().collect();
+        entries.sort_unstable_by_key(|(key, _)| *key);
+        entries.serialize(s)
+    }
+    pub fn deserialize<'de, T: Deserialize<'de>, D: Deserializer<'de>>(
+        d: D,
+    ) -> Result<Entries<T>, D::Error> {
+        Ok(Vec::<((String, String), T)>::deserialize(d)?
+            .into_iter()
+            .collect())
+    }
+}
+
+// Provider secrets and password hashes must not appear in plaintext snapshots.
+fn seal(value: &Value, key: &[u8; 32]) -> Result<Value, StoreError> {
+    let iv: [u8; 12] = random_bytes(12)
+        .map_err(|_| StoreError)?
+        .try_into()
+        .map_err(|_| StoreError)?;
+    let plain = serde_json::to_vec(value).map_err(|_| StoreError)?;
+    let (cipher, tag) = aes256_gcm_encrypt(key, &iv, b"auth_extended", &plain);
+    Ok(Value::String(base64url_encode(
+        &[&iv[..], &tag[..], &cipher].concat(),
+    )))
+}
+fn unseal(value: &Value, key: &[u8; 32]) -> Result<Value, StoreError> {
+    let bytes = value
+        .as_str()
+        .and_then(base64url_decode)
+        .ok_or(StoreError)?;
+    let (iv, rest) = bytes.split_first_chunk::<12>().ok_or(StoreError)?;
+    let (tag, cipher) = rest.split_first_chunk::<16>().ok_or(StoreError)?;
+    let plain = aes256_gcm_decrypt(key, iv, b"auth_extended", cipher, tag).ok_or(StoreError)?;
+    serde_json::from_slice(&plain).map_err(|_| StoreError)
+}
+
+pub(super) struct Journal {
+    pg: Option<PgWritePool>,
+    key: [u8; 32],
+    auth: Mutex<i64>,
+    commerce: Mutex<i64>,
+    creator: Mutex<i64>,
+}
+impl Journal {
+    pub fn new(config: &crate::config::ServerConfig) -> Result<Self, String> {
+        if config.pg_write_settings.is_some() && config.legacy_api_upstream_url.is_some() {
+            return Err("PG writes require standalone mode".into());
+        }
+        let pg = config
+            .pg_write_settings
+            .as_ref()
+            .map(PgWritePool::open)
+            .transpose()
+            .map_err(|_| "cannot open standalone PG domain store")?;
+        Ok(Self {
+            pg,
+            key: hmac_sha256(
+                config.auth_session_secret.as_bytes(),
+                b"toonstudio:domain:auth:v1",
+            ),
+            auth: Mutex::new(0),
+            commerce: Mutex::new(0),
+            creator: Mutex::new(0),
+        })
+    }
+    fn store<'a>(&'a self, state: &'a CoreState) -> Option<&'a dyn DomainStore> {
+        if let Some(pg) = &self.pg {
+            Some(pg)
+        } else {
+            state.storage.domain_store()
+        }
+    }
+    pub fn hydrate(&self, state: &CoreState) -> Result<(), StoreError> {
+        if !state.rust_db_authoritative() {
+            return Ok(());
+        }
+        let Some(store) = self.store(state) else {
+            return Ok(());
+        };
+        self.refresh(
+            store,
+            state.auth_extended.as_ref(),
+            &mut *self.auth.lock().map_err(|_| StoreError)?,
+        )?;
+        self.refresh(
+            store,
+            state.commerce.as_ref(),
+            &mut *self.commerce.lock().map_err(|_| StoreError)?,
+        )?;
+        self.refresh(
+            store,
+            state.creator_studio.as_ref(),
+            &mut *self.creator.lock().map_err(|_| StoreError)?,
+        )
+    }
+    fn refresh<T: DomainState>(
+        &self,
+        store: &dyn DomainStore,
+        domain: &T,
+        revision: &mut i64,
+    ) -> Result<(), StoreError> {
+        let Some(s) = store.load(T::NAME)? else {
+            return if *revision == 0 {
+                Ok(())
+            } else {
+                Err(StoreError)
+            };
+        };
+        if s.revision <= 0 || s.revision < *revision {
+            return Err(StoreError);
+        }
+        if s.revision != *revision {
+            let payload = if T::NAME == AuthExtendedState::NAME {
+                unseal(&s.payload, &self.key)?
+            } else {
+                s.payload
+            };
+            domain.restore(payload)?;
+            *revision = s.revision;
+        }
+        Ok(())
+    }
+    // Serialize mutation + commit per domain, including GET OAuth callbacks. No
+    // other handler can observe tentative state before the storage acknowledgement.
+    pub fn run<T: DomainState, R>(
+        &self,
+        state: &CoreState,
+        domain: &T,
+        read_only: bool,
+        op: impl FnOnce() -> Result<R, ApiError>,
+    ) -> Result<R, ApiError> {
+        let Some(store) = self.store(state) else {
+            return op();
+        };
+        let unavailable = |_: StoreError| database_unavailable_503(T::NAME);
+        let lock = match T::NAME {
+            AuthExtendedState::NAME => &self.auth,
+            CommerceState::NAME => &self.commerce,
+            CreatorStudioState::NAME => &self.creator,
+            _ => return Err(unavailable(StoreError)),
+        };
+        let mut revision = lock.lock().map_err(|_| unavailable(StoreError))?;
+        if self.pg.is_some() {
+            self.refresh(store, domain, &mut revision)
+                .map_err(unavailable)?;
+        }
+        if read_only {
+            return op();
+        }
+        let before = domain.snapshot().map_err(unavailable)?;
+        let result = op();
+        let mut commit = || -> Result<(), StoreError> {
+            let after = domain.snapshot()?;
+            if after == before {
+                return Ok(());
+            }
+            let next = revision.checked_add(1).ok_or(StoreError)?;
+            let payload = if T::NAME == AuthExtendedState::NAME {
+                seal(&after, &self.key)?
+            } else {
+                after
+            };
+            store.save(
+                T::NAME,
+                &Snapshot {
+                    revision: next,
+                    payload,
+                },
+            )?;
+            *revision = next;
+            Ok(())
+        };
+        if result.is_err() {
+            domain.restore(before).map_err(unavailable)?;
+        } else if let Err(e) = commit() {
+            domain.restore(before).map_err(unavailable)?;
+            return Err(unavailable(e));
+        }
+        result
+    }
+}

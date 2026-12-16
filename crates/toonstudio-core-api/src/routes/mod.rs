@@ -27,6 +27,7 @@ pub mod creator_studio_publishing;
 pub mod creator_studio_social;
 pub mod creator_studio_store;
 pub mod creator_studio_team;
+pub mod domain_store;
 pub mod feedback;
 pub mod health;
 pub mod learning;
@@ -68,6 +69,7 @@ use crate::security_middleware::{
 use crate::storage::{CoreStorage, InMemoryStorage};
 
 pub struct CoreState {
+    journal: domain_store::Journal,
     pub config: ServerConfig,
     pub storage: Arc<dyn CoreStorage>,
     pub catalog: CatalogStore,
@@ -130,7 +132,8 @@ impl CoreState {
         let trusted_upstream_outbound = Arc::new(SystemOutboundHttpClient::with_trusted_origins(
             config.legacy_api_upstream_url.as_deref(),
         ));
-        Ok(Self {
+        let state = Self {
+            journal: domain_store::Journal::new(&config)?,
             config,
             storage,
             catalog: CatalogStore::new(),
@@ -149,7 +152,12 @@ impl CoreState {
             creator_studio: Arc::new(creator_studio_store::CreatorStudioState::new()),
             pg_read,
             rust_db_backend: rust_db_backend.into(),
-        })
+        };
+        state
+            .journal
+            .hydrate(&state)
+            .map_err(|_| "domain hydration failed")?;
+        Ok(state)
     }
 
     pub fn with_storage(
@@ -306,14 +314,25 @@ fn route_request(
             return Ok(res);
         }
     }
-    if rust_db_auth {
-        if let Some(res) =
-            auth::handle_with_ext(req, ctx, &state.config, db, Some(&state.auth_extended))?
-        {
-            return Ok(res);
-        }
-        if let Some(res) = auth_extended::handle(req, ctx, &state.config, db, &state.auth_extended)?
-        {
+    let path = req.normalized_lower_path.as_str();
+    let in_domain = |root: &str| {
+        path == root
+            || path
+                .strip_prefix(root)
+                .is_some_and(|suffix| suffix.starts_with('/'))
+    };
+    if rust_db_auth && (in_domain("/api/auth") || strangler_proxy::is_org_sso(path)) {
+        let response = state
+            .journal
+            .run(state, state.auth_extended.as_ref(), false, || {
+                if let Some(res) =
+                    auth::handle_with_ext(req, ctx, &state.config, db, Some(&state.auth_extended))?
+                {
+                    return Ok(Some(res));
+                }
+                auth_extended::handle(req, ctx, &state.config, db, &state.auth_extended)
+            })?;
+        if let Some(res) = response {
             return Ok(res);
         }
     }
@@ -385,11 +404,25 @@ fn route_request(
         if let Some(res) = creator_analytics::handle(req, ctx, db, &state.catalog)? {
             return Ok(res);
         }
-        if let Some(res) = commerce::handle(req, ctx, &state.config, db, &state.commerce)? {
-            return Ok(res);
+        if in_domain("/api/commerce") || in_domain("/api/admin/commerce") {
+            if let Some(res) = state.journal.run(
+                state,
+                state.commerce.as_ref(),
+                req.method.is_read_only(),
+                || commerce::handle(req, ctx, &state.config, db, &state.commerce),
+            )? {
+                return Ok(res);
+            }
         }
-        if let Some(res) = creator_studio::handle(req, ctx, db, &state.creator_studio)? {
-            return Ok(res);
+        if in_domain("/api/creator") {
+            if let Some(res) = state.journal.run(
+                state,
+                state.creator_studio.as_ref(),
+                req.method.is_read_only(),
+                || creator_studio::handle(req, ctx, db, &state.creator_studio),
+            )? {
+                return Ok(res);
+            }
         }
         if let Some(res) = operation_policy::handle(req, ctx, db)? {
             return Ok(res);

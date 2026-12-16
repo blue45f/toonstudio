@@ -129,7 +129,7 @@ pub(crate) struct PutUploadChunkCmd<'a> {
     pub owner: &'a str,
     pub session_id: &'a str,
     pub chunk_index: u32,
-    pub bytes: Vec<u8>,
+    pub bytes: bytes::Bytes,
     pub now_ms: u64,
     pub ttl_ms: u64,
 }

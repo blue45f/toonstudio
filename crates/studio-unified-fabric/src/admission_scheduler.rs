@@ -331,7 +331,8 @@ impl AdmissionScheduler {
     }
 
     pub fn pop_next(&mut self) -> Option<ScheduledTicket> {
-        let p0_choice = self.pick_lowest_finish_in(|q| q.priority_class() == PriorityClass::P0Realtime);
+        let p0_choice =
+            self.pick_lowest_finish_in(|q| q.priority_class() == PriorityClass::P0Realtime);
         let chosen_idx = match p0_choice {
             Some(idx) => idx,
             None => self.pick_lowest_finish_in(|_| true)?,
@@ -343,7 +344,10 @@ impl AdmissionScheduler {
         Some(ticket)
     }
 
-    pub fn complete_ticket(&mut self, ticket_id: u64) -> Result<ScheduledTicket, AdmissionRejectReason> {
+    pub fn complete_ticket(
+        &mut self,
+        ticket_id: u64,
+    ) -> Result<ScheduledTicket, AdmissionRejectReason> {
         let ticket = self
             .leased_tickets
             .remove(&ticket_id)

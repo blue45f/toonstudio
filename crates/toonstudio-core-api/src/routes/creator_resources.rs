@@ -570,7 +570,7 @@ impl<'a> UpstreamClient<'a> {
                 UpstreamVal::Json(parsed)
             }
             UpstreamBody::Xml => {
-                let text = String::from_utf8(resp.body)
+                let text = String::from_utf8(resp.body.into())
                     .map_err(|_| UpstreamErr::Other("upstream_utf8"))?;
                 if !super::creator_resources_intl_kr::valid_xml_shape(host, path, &text) {
                     return Err(UpstreamErr::Other("upstream_schema"));

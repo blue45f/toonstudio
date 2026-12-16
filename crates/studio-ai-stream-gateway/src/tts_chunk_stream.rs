@@ -20,11 +20,16 @@ pub enum TtsVoiceProvider {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum TtsStreamError {
-    EmptyOrOversizedText { len: usize },
+    EmptyOrOversizedText {
+        len: usize,
+    },
     ControlCharRejected,
     NonEnglishOnDeepgramAura,
     InvalidAudioMagicHeader,
-    AudioSizeBudgetExceeded { max_bytes: usize, actual_bytes: usize },
+    AudioSizeBudgetExceeded {
+        max_bytes: usize,
+        actual_bytes: usize,
+    },
 }
 
 fn contains_cjk_or_hangul(text: &str) -> bool {
@@ -47,7 +52,10 @@ pub fn validate_tts_synthesis_input(
     if char_count == 0 || char_count > 1_500 {
         return Err(TtsStreamError::EmptyOrOversizedText { len: char_count });
     }
-    if trimmed.chars().any(|c| (c as u32) <= 31 || (c as u32) == 127) {
+    if trimmed
+        .chars()
+        .any(|c| (c as u32) <= 31 || (c as u32) == 127)
+    {
         return Err(TtsStreamError::ControlCharRejected);
     }
     if provider == TtsVoiceProvider::Deepgram {
@@ -142,8 +150,9 @@ impl TtsChunkFramer {
             }
             TtsVoiceProvider::Deepgram => {
                 let is_id3 = self.buffer.len() >= 3 && &self.buffer[0..3] == b"ID3";
-                let is_mpeg_sync =
-                    self.buffer.len() >= 2 && self.buffer[0] == 0xFF && (self.buffer[1] & 0xE0) == 0xE0;
+                let is_mpeg_sync = self.buffer.len() >= 2
+                    && self.buffer[0] == 0xFF
+                    && (self.buffer[1] & 0xE0) == 0xE0;
                 if !is_id3 && !is_mpeg_sync {
                     return Err(TtsStreamError::InvalidAudioMagicHeader);
                 }

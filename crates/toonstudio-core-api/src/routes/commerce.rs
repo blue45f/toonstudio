@@ -45,10 +45,12 @@ pub struct MarketPriceRule {
     pub purchasable: bool,
 }
 
-#[derive(Default)]
+#[derive(Default, serde::Serialize, serde::Deserialize)]
 struct CommerceInner {
     orders: HashMap<String, CommerceOrderRecord>,
+    #[serde(with = "super::domain_store::pairs")]
     idempotency_orders: HashMap<(String, String), String>,
+    #[serde(with = "super::domain_store::pairs")]
     entitlements: HashMap<(String, String), CommerceEntitlementRecord>,
     market_prices: HashMap<String, MarketPriceRule>,
 }
@@ -650,4 +652,20 @@ fn no_store_json(status: u16, value: &Value) -> HttpResponse {
     let mut res = HttpResponse::json(status, value);
     res.set_header("Cache-Control", "no-store, max-age=0");
     res
+}
+
+impl super::domain_store::DomainState for CommerceState {
+    const NAME: &'static str = "commerce";
+    fn snapshot(&self) -> Result<Value, super::domain_store::StoreError> {
+        let inner =
+            serde_json::to_value(&self.inner).map_err(|_| super::domain_store::StoreError)?;
+        Ok(inner)
+    }
+    fn restore(&self, value: Value) -> Result<(), super::domain_store::StoreError> {
+        use super::domain_store::StoreError;
+
+        *self.inner.write().map_err(|_| StoreError)? =
+            serde_json::from_value(value).map_err(|_| StoreError)?;
+        Ok(())
+    }
 }

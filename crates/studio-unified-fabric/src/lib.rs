@@ -505,7 +505,12 @@ mod tests {
         relay.nack_leased_batch(b1.lease_epoch, 1_010).unwrap();
         let b2 = relay.lease_next_batch(1_020).unwrap().unwrap();
         let state = relay.nack_leased_batch(b2.lease_epoch, 1_050).unwrap();
-        assert_eq!(state, RelayCircuitState::Open { reopen_at_ms: 2_050 });
+        assert_eq!(
+            state,
+            RelayCircuitState::Open {
+                reopen_at_ms: 2_050
+            }
+        );
 
         assert!(matches!(
             relay.lease_next_batch(1_500),

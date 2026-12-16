@@ -2,6 +2,12 @@
 
 FROM rust:1.97.0-bookworm AS rust-builder
 WORKDIR /build
+# The image context can omit the workspace root. Match server-release, not
+# panic=abort: http_server isolates handler panics at the request boundary.
+ENV CARGO_PROFILE_RELEASE_LTO=fat \
+    CARGO_PROFILE_RELEASE_CODEGEN_UNITS=1 \
+    CARGO_PROFILE_RELEASE_STRIP=true \
+    CARGO_PROFILE_RELEASE_PANIC=unwind
 
 COPY crates/toonstudio-core-api/Cargo.toml /build/crates/toonstudio-core-api/Cargo.toml
 COPY crates/toonstudio-core-api/Cargo.lock /build/crates/toonstudio-core-api/Cargo.lock

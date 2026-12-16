@@ -9,9 +9,7 @@
 use super::*;
 
 #[cfg(feature = "extended-3d")]
-use crate::bvh3d_sah_raycast_kernel::{
-    build_sah_bvh_3d, raycast_sah_bvh_3d, Ray3D, SahBvhConfig,
-};
+use crate::bvh3d_sah_raycast_kernel::{build_sah_bvh_3d, raycast_sah_bvh_3d, Ray3D, SahBvhConfig};
 #[cfg(feature = "extended-3d")]
 use crate::humanoid_body_ik_kernel::{
     solve_ccd_chain_3d, solve_two_bone_ik_3d, CcdChainConfig, TwoBoneIkConfig,
@@ -233,7 +231,9 @@ pub unsafe extern "C" fn wasm_raycast_mesh_sah_bvh_3d(
     {
         return FFI_ERR_NULL_OR_ALIAS;
     }
-    if nv > 0 && (positions_xyz_ptr.is_null() || !aligned_non_null::<f32>(positions_xyz_ptr as usize)) {
+    if nv > 0
+        && (positions_xyz_ptr.is_null() || !aligned_non_null::<f32>(positions_xyz_ptr as usize))
+    {
         return FFI_ERR_NULL_OR_ALIAS;
     }
     if nt > 0 && (indices_ptr.is_null() || !aligned_non_null::<u32>(indices_ptr as usize)) {
@@ -254,7 +254,8 @@ pub unsafe extern "C" fn wasm_raycast_mesh_sah_bvh_3d(
     let out_bytes = SAH_BVH_HIT_FFI_LEN * mem::size_of::<f32>();
     let out_addr = out_hit_ptr as usize;
     if ranges_overlap(out_addr, out_bytes, ray_params_ptr as usize, ray_bytes)
-        || (pos_bytes > 0 && ranges_overlap(out_addr, out_bytes, positions_xyz_ptr as usize, pos_bytes))
+        || (pos_bytes > 0
+            && ranges_overlap(out_addr, out_bytes, positions_xyz_ptr as usize, pos_bytes))
         || (idx_bytes > 0 && ranges_overlap(out_addr, out_bytes, indices_ptr as usize, idx_bytes))
     {
         return FFI_ERR_NULL_OR_ALIAS;

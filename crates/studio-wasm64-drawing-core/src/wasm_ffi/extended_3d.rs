@@ -334,13 +334,12 @@ pub unsafe extern "C" fn wasm_solve_crowd_avatars_batch_3d(
 
     let jc = spine_joint_count as usize;
     let has_spine = !spine_joints_xyz_ptr.is_null();
-    if has_spine {
-        if !(MIN_CCD_CHAIN_JOINTS..=MAX_CCD_CHAIN_JOINTS).contains(&jc)
+    if has_spine
+        && (!(MIN_CCD_CHAIN_JOINTS..=MAX_CCD_CHAIN_JOINTS).contains(&jc)
             || spine_max_iterations == 0
-            || spine_max_iterations > MAX_CCD_ITERATIONS
-        {
-            return FFI_ERR_INVALID_PARAMETER;
-        }
+            || spine_max_iterations > MAX_CCD_ITERATIONS)
+    {
+        return FFI_ERR_INVALID_PARAMETER;
     }
 
     let (Some(tb_in_elems), Some(tb_out_elems)) = (
@@ -382,13 +381,25 @@ pub unsafe extern "C" fn wasm_solve_crowd_avatars_batch_3d(
             4,
             false,
         ),
-        (out_summary_ptr as usize, CROWD_BATCH_SUMMARY_FFI_LEN, 4, true),
+        (
+            out_summary_ptr as usize,
+            CROWD_BATCH_SUMMARY_FFI_LEN,
+            4,
+            true,
+        ),
     ];
     let mut regions: [(usize, usize, bool); 8] = [(0, 0, false); 8];
     let mut region_count = 0usize;
     let mut active_elems = [0usize; 8];
     for (idx, &(addr, elems, elem_size, is_mut)) in specs.iter().enumerate() {
-        match push_checked_region(&mut regions, &mut region_count, addr, elems, elem_size, is_mut) {
+        match push_checked_region(
+            &mut regions,
+            &mut region_count,
+            addr,
+            elems,
+            elem_size,
+            is_mut,
+        ) {
             Ok(v) => active_elems[idx] = v,
             Err(code) => return code,
         }

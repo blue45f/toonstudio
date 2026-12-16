@@ -52,7 +52,7 @@ fn build_gaussian_kernel_1d(sigma: f32) -> Vec<f32> {
 
 #[inline(never)]
 fn quantize_u8(v: f32) -> u8 {
-    v.max(0.0).min(255.0).round() as u8
+    v.clamp(0.0, 255.0).round() as u8
 }
 
 #[derive(Clone, Copy)]
@@ -83,6 +83,7 @@ fn premultiply_rgba_to_f32(rgba: &[u8]) -> Vec<f32> {
 }
 
 #[cfg(feature = "pro-raster-tools")]
+#[allow(clippy::too_many_arguments)]
 fn run_unmasked_separable_with_scratch(
     rgba: &[u8],
     out_rgba: &mut [u8],
@@ -225,8 +226,7 @@ fn run_unmasked_separable_pipeline(
         );
         let premul_row =
             crate::scratch_arena::ensure_aligned_slice(&mut pool.f32_b, row_stride, true);
-        let row_acc =
-            crate::scratch_arena::ensure_aligned_slice(&mut pool.f32_c, row_stride, true);
+        let row_acc = crate::scratch_arena::ensure_aligned_slice(&mut pool.f32_c, row_stride, true);
         run_unmasked_separable_with_scratch(
             rgba, out_rgba, w, h, &kernel, mode, ring, premul_row, row_acc,
         )
@@ -359,6 +359,7 @@ fn run_unmasked_separable_pipeline(
 
 #[cfg(feature = "pro-raster-tools")]
 #[inline(never)]
+#[allow(clippy::too_many_arguments)]
 fn run_masked_gaussian_with_scratch(
     rgba: &[u8],
     mask: &[u8],
@@ -447,13 +448,13 @@ fn run_masked_gaussian_with_scratch(
             let blur = if pa > 0.0255 {
                 let inv_a = 255.0 / pa;
                 [
-                    (p[0] * inv_a).max(0.0).min(255.0),
-                    (p[1] * inv_a).max(0.0).min(255.0),
-                    (p[2] * inv_a).max(0.0).min(255.0),
-                    pa.max(0.0).min(255.0),
+                    (p[0] * inv_a).clamp(0.0, 255.0),
+                    (p[1] * inv_a).clamp(0.0, 255.0),
+                    (p[2] * inv_a).clamp(0.0, 255.0),
+                    pa.clamp(0.0, 255.0),
                 ]
             } else {
-                [0.0, 0.0, 0.0, pa.max(0.0).min(255.0)]
+                [0.0, 0.0, 0.0, pa.clamp(0.0, 255.0)]
             };
             if center_mask == 255 {
                 for c in 0..4 {
@@ -527,19 +528,13 @@ pub fn gaussian_blur_rgba_into(
     let kernel = build_gaussian_kernel_1d(sigma);
     #[cfg(feature = "pro-raster-tools")]
     {
-        return Ok(crate::scratch_arena::with_kernel_scratch_result(|pool| {
-            let premul = crate::scratch_arena::ensure_aligned_slice(
-                &mut pool.f32_a,
-                expected_rgba,
-                false,
-            );
-            let horiz = crate::scratch_arena::ensure_aligned_slice(
-                &mut pool.f32_b,
-                expected_rgba,
-                false,
-            );
+        Ok(crate::scratch_arena::with_kernel_scratch_result(|pool| {
+            let premul =
+                crate::scratch_arena::ensure_aligned_slice(&mut pool.f32_a, expected_rgba, false);
+            let horiz =
+                crate::scratch_arena::ensure_aligned_slice(&mut pool.f32_b, expected_rgba, false);
             run_masked_gaussian_with_scratch(rgba, mask, out_rgba, w, h, &kernel, premul, horiz)
-        }));
+        }))
     }
     #[cfg(not(feature = "pro-raster-tools"))]
     {
@@ -621,13 +616,13 @@ pub fn gaussian_blur_rgba_into(
                 let blur = if pa > 0.0255 {
                     let inv_a = 255.0 / pa;
                     [
-                        (p[0] * inv_a).max(0.0).min(255.0),
-                        (p[1] * inv_a).max(0.0).min(255.0),
-                        (p[2] * inv_a).max(0.0).min(255.0),
-                        pa.max(0.0).min(255.0),
+                        (p[0] * inv_a).clamp(0.0, 255.0),
+                        (p[1] * inv_a).clamp(0.0, 255.0),
+                        (p[2] * inv_a).clamp(0.0, 255.0),
+                        pa.clamp(0.0, 255.0),
                     ]
                 } else {
-                    [0.0, 0.0, 0.0, pa.max(0.0).min(255.0)]
+                    [0.0, 0.0, 0.0, pa.clamp(0.0, 255.0)]
                 };
                 if center_mask == 255 {
                     for c in 0..4 {
@@ -637,9 +632,9 @@ pub fn gaussian_blur_rgba_into(
                     let blend = f32::from(center_mask) / 255.0;
                     let inv_blend = 1.0 - blend;
                     for c in 0..4 {
-                        out_px[px_idx][c] =
-                            (f32::from(rgba_px[px_idx][c]) * inv_blend + blur[c] * blend).round()
-                                as u8;
+                        out_px[px_idx][c] = (f32::from(rgba_px[px_idx][c]) * inv_blend
+                            + blur[c] * blend)
+                            .round() as u8;
                     }
                 }
             }
@@ -723,239 +718,7 @@ pub fn unsharp_mask_rgba(
     Ok(output)
 }
 
-/// 다중 핀 MLS/ARAP 강체(Rigid) 2D 메쉬 워프 커널 (Schaefer et al., SIGGRAPH 2006).
-///
-/// - 0개 핀: 항등 변환
-/// - 1개 핀: 순수 평행이동
-/// - 2개 이상 핀: 각 정점마다 역거리 가중치 `w_i = weight / d_i^(2*alpha)`로 최적 2D 강체 회전 `R(theta)`을
-///   닫힌 해(closed-form)로 계산해 국소 비틀림과 반전을 방지한다.
-pub fn warp_mesh_rigid_mls(
-    vertices: &[[f32; 2]],
-    pins: &[WarpPin],
-    alpha: f32,
-) -> Result<Vec<[f32; 2]>, DrawingCoreError> {
-    if !alpha.is_finite() || alpha <= 0.0 {
-        return Err(DrawingCoreError::InvalidParameter { name: "alpha" });
-    }
-    for v in vertices {
-        if !v[0].is_finite() || !v[1].is_finite() {
-            return Err(DrawingCoreError::InvalidParameter { name: "vertex" });
-        }
-    }
-    for p in pins {
-        if !p.rest[0].is_finite()
-            || !p.rest[1].is_finite()
-            || !p.target[0].is_finite()
-            || !p.target[1].is_finite()
-            || !p.weight.is_finite()
-            || p.weight <= 0.0
-        {
-            return Err(DrawingCoreError::InvalidParameter { name: "pin" });
-        }
-    }
-
-    if pins.is_empty() {
-        return Ok(vertices.to_vec());
-    }
-    if pins.len() == 1 {
-        let dx = pins[0].target[0] - pins[0].rest[0];
-        let dy = pins[0].target[1] - pins[0].rest[1];
-        return Ok(vertices.iter().map(|v| [v[0] + dx, v[1] + dy]).collect());
-    }
-
-    let mut weights = vec![0.0_f64; pins.len()];
-    let mut deformed = Vec::with_capacity(vertices.len());
-    let alpha_f64 = f64::from(alpha);
-
-    for &v in vertices {
-        let vx = f64::from(v[0]);
-        let vy = f64::from(v[1]);
-
-        let mut exact_pin_target: Option<[f32; 2]> = None;
-        let mut w_sum = 0.0_f64;
-        let mut p_star_x = 0.0_f64;
-        let mut p_star_y = 0.0_f64;
-        let mut q_star_x = 0.0_f64;
-        let mut q_star_y = 0.0_f64;
-
-        for (i, pin) in pins.iter().enumerate() {
-            let dx = vx - f64::from(pin.rest[0]);
-            let dy = vy - f64::from(pin.rest[1]);
-            let dist_sq = dx * dx + dy * dy;
-            if dist_sq < 1e-12 {
-                exact_pin_target = Some(pin.target);
-                break;
-            }
-            let wi = f64::from(pin.weight) / dist_sq.powf(alpha_f64);
-            weights[i] = wi;
-            w_sum += wi;
-            p_star_x += wi * f64::from(pin.rest[0]);
-            p_star_y += wi * f64::from(pin.rest[1]);
-            q_star_x += wi * f64::from(pin.target[0]);
-            q_star_y += wi * f64::from(pin.target[1]);
-        }
-
-        if let Some(target) = exact_pin_target {
-            deformed.push(target);
-            continue;
-        }
-
-        if w_sum <= 1e-18 {
-            deformed.push(v);
-            continue;
-        }
-
-        p_star_x /= w_sum;
-        p_star_y /= w_sum;
-        q_star_x /= w_sum;
-        q_star_y /= w_sum;
-
-        // 2D 최적 강체 회전 R(theta) = [[cos, -sin], [sin, cos]] 닫힌 해 계산
-        let mut cos_num = 0.0_f64;
-        let mut sin_num = 0.0_f64;
-        for (i, pin) in pins.iter().enumerate() {
-            let wi = weights[i];
-            let ph_x = f64::from(pin.rest[0]) - p_star_x;
-            let ph_y = f64::from(pin.rest[1]) - p_star_y;
-            let qh_x = f64::from(pin.target[0]) - q_star_x;
-            let qh_y = f64::from(pin.target[1]) - q_star_y;
-            cos_num += wi * (ph_x * qh_x + ph_y * qh_y);
-            sin_num += wi * (ph_x * qh_y - ph_y * qh_x);
-        }
-
-        let norm = cos_num.hypot(sin_num);
-        let (cos_t, sin_t) = if norm > 1e-12 {
-            (cos_num / norm, sin_num / norm)
-        } else {
-            (1.0, 0.0)
-        };
-
-        let vh_x = vx - p_star_x;
-        let vh_y = vy - p_star_y;
-        let out_x = cos_t * vh_x - sin_t * vh_y + q_star_x;
-        let out_y = sin_t * vh_x + cos_t * vh_y + q_star_y;
-        deformed.push([out_x as f32, out_y as f32]);
-    }
-
-    Ok(deformed)
-}
-
+mod rigid_mls;
+pub use rigid_mls::*;
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn masked_gaussian_blur_has_zero_bleed_across_selection_boundary() {
-        let w = 12u32;
-        let h = 12u32;
-        let mut rgba = vec![0u8; (w * h * 4) as usize];
-        let mut mask = vec![0u8; (w * h) as usize];
-
-        for y in 0..h as usize {
-            for x in 0..w as usize {
-                let idx = (y * w as usize + x) * 4;
-                if x < 6 {
-                    // 선택 내부: 빨강/노랑 패턴
-                    rgba[idx] = 240;
-                    rgba[idx + 1] = if (x + y) % 2 == 0 { 220 } else { 20 };
-                    rgba[idx + 2] = 10;
-                    rgba[idx + 3] = 255;
-                    mask[y * w as usize + x] = 255;
-                } else {
-                    // 선택 외부: 순수 파랑 (절대 번지면 안 됨)
-                    rgba[idx] = 0;
-                    rgba[idx + 1] = 0;
-                    rgba[idx + 2] = 250;
-                    rgba[idx + 3] = 255;
-                    mask[y * w as usize + x] = 0;
-                }
-            }
-        }
-
-        let blurred =
-            gaussian_blur_rgba_masked(&rgba, w, h, 2.0, Some(&mask)).expect("masked blur ok");
-        for y in 0..h as usize {
-            for x in 0..w as usize {
-                let idx = (y * w as usize + x) * 4;
-                if x >= 6 {
-                    // 외부 픽셀은 1비트도 변하지 않아야 한다 (외부 번짐 0%)
-                    assert_eq!(&blurred[idx..idx + 4], &[0, 0, 250, 255]);
-                } else {
-                    // 내부 픽셀로 외부 파랑(250)이 유입되지 않아야 한다
-                    assert_eq!(blurred[idx + 2], 10);
-                }
-            }
-        }
-    }
-
-    #[test]
-    fn unsharp_mask_enhances_edges_and_respects_threshold() {
-        let w = 9u32;
-        let h = 9u32;
-        let mut rgba = vec![0u8; (w * h * 4) as usize];
-        for y in 0..h as usize {
-            for x in 0..w as usize {
-                let idx = (y * w as usize + x) * 4;
-                let v = if x < 4 { 80 } else { 180 };
-                rgba[idx] = v;
-                rgba[idx + 1] = v;
-                rgba[idx + 2] = v;
-                rgba[idx + 3] = 255;
-            }
-        }
-
-        let sharpened = unsharp_mask_rgba(&rgba, w, h, 1.2, 1.5, 2).expect("unsharp ok");
-        // 경계 왼쪽(x=3)은 더 어두워지고 오른쪽(x=4)은 더 밝아져 엣지 대비가 증가해야 한다.
-        let left_edge = sharpened[(4 * 9 + 3) * 4];
-        let right_edge = sharpened[(4 * 9 + 4) * 4];
-        assert!(left_edge < 80, "왼쪽 엣지({left_edge}) < 80");
-        assert!(right_edge > 180, "오른쪽 엣지({right_edge}) > 180");
-
-        // 높은 임계값에서는 미세 변화 억제 확인
-        let high_thresh = unsharp_mask_rgba(&rgba, w, h, 1.2, 1.5, 200).expect("high thresh ok");
-        assert_eq!(high_thresh, rgba);
-    }
-
-    #[test]
-    fn mls_rigid_warp_recovers_exact_rigid_rotation_and_pin_interpolation() {
-        let angle = std::f32::consts::FRAC_PI_4; // 45도 회전
-        let cos_a = angle.cos();
-        let sin_a = angle.sin();
-        let tx = 15.0_f32;
-        let ty = -8.5_f32;
-        let transform = |p: [f32; 2]| -> [f32; 2] {
-            [
-                p[0] * cos_a - p[1] * sin_a + tx,
-                p[0] * sin_a + p[1] * cos_a + ty,
-            ]
-        };
-
-        let pin_rests = [[0.0, 0.0], [100.0, 0.0], [0.0, 100.0], [100.0, 100.0]];
-        let pins: Vec<WarpPin> = pin_rests
-            .iter()
-            .map(|&r| WarpPin::new(r, transform(r)))
-            .collect();
-
-        let vertices = vec![[0.0, 0.0], [50.0, 50.0], [25.0, 75.0], [100.0, 100.0]];
-        let warped = warp_mesh_rigid_mls(&vertices, &pins, 1.0).expect("mls rigid ok");
-
-        for (v, out) in vertices.iter().zip(warped.iter()) {
-            let expected = transform(*v);
-            let err = (out[0] - expected[0]).hypot(out[1] - expected[1]);
-            assert!(
-                err < 1e-4,
-                "강체 변환 복원 오차 과다: err={err}, out={out:?}, expected={expected:?}"
-            );
-        }
-
-        // 0핀 항등 · 1핀 평행이동 · 비정상 alpha 오류 확인
-        assert_eq!(
-            warp_mesh_rigid_mls(&vertices, &[], 1.0).expect("0 pin"),
-            vertices
-        );
-        let one_pin = vec![WarpPin::new([10.0, 10.0], [20.0, 25.0])];
-        let translated = warp_mesh_rigid_mls(&[[1.0, 2.0]], &one_pin, 1.0).expect("1 pin");
-        assert_eq!(translated, vec![[11.0, 17.0]]);
-        assert!(warp_mesh_rigid_mls(&vertices, &pins, 0.0).is_err());
-    }
-}
+mod tests;

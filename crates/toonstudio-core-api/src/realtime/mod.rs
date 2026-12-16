@@ -90,7 +90,7 @@ pub fn handle_websocket_upgrade(
             let mut res = HttpResponse::json(api_err.status, &api_err.body);
             apply_security_headers(&mut res, config, request_id);
             let body_bytes = match &res.body {
-                crate::http_types::ResponseBody::Bytes(b) => b.as_slice(),
+                crate::http_types::ResponseBody::Bytes(b) => b.as_ref(),
                 _ => &[],
             };
             let wire = format!(

@@ -146,8 +146,8 @@ impl IncrementalSseTranscoder {
                     .and_then(Value::as_u64)
                 {
                     self.accumulated_usage.prompt_tokens = in_tok as u32;
-                    self.accumulated_usage.total_tokens =
-                        self.accumulated_usage.prompt_tokens + self.accumulated_usage.completion_tokens;
+                    self.accumulated_usage.total_tokens = self.accumulated_usage.prompt_tokens
+                        + self.accumulated_usage.completion_tokens;
                 }
             }
             "content_block_delta" => {
@@ -163,8 +163,8 @@ impl IncrementalSseTranscoder {
             "message_delta" => {
                 if let Some(out_tok) = val.pointer("/usage/output_tokens").and_then(Value::as_u64) {
                     self.accumulated_usage.completion_tokens = out_tok as u32;
-                    self.accumulated_usage.total_tokens =
-                        self.accumulated_usage.prompt_tokens + self.accumulated_usage.completion_tokens;
+                    self.accumulated_usage.total_tokens = self.accumulated_usage.prompt_tokens
+                        + self.accumulated_usage.completion_tokens;
                 }
                 if let Some(reason) = val.pointer("/delta/stop_reason").and_then(Value::as_str) {
                     self.finished = true;

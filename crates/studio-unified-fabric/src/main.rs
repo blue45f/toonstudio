@@ -9,7 +9,10 @@ use studio_unified_fabric::{
 fn main() {
     let pointer_bits = usize::BITS;
     let crc32_self_test = crc32_ieee(b"123456789");
-    assert_eq!(crc32_self_test, 0xCBF4_3926, "IEEE 802.3 CRC32 self-test failed");
+    assert_eq!(
+        crc32_self_test, 0xCBF4_3926,
+        "IEEE 802.3 CRC32 self-test failed"
+    );
 
     let slab = encode_frame_aligned(
         StreamLane::GpuNpuJob,

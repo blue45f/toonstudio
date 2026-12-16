@@ -43,10 +43,19 @@ fn fill_morph_horiz_row(
         let first = [pad[4], pad[5], pad[6], pad[7]];
         pad[0..4].copy_from_slice(&first);
         let last_off = row_bytes;
-        let last = [pad[last_off], pad[last_off + 1], pad[last_off + 2], pad[last_off + 3]];
+        let last = [
+            pad[last_off],
+            pad[last_off + 1],
+            pad[last_off + 2],
+            pad[last_off + 3],
+        ];
         pad[4 + row_bytes..8 + row_bytes].copy_from_slice(&last);
 
-        let out = if pass + 1 == r { &mut dst_row[..row_bytes] } else { &mut tmp[..row_bytes] };
+        let out = if pass + 1 == r {
+            &mut dst_row[..row_bytes]
+        } else {
+            &mut tmp[..row_bytes]
+        };
         if dilate {
             for (((d, &a), &b), &c) in out
                 .iter_mut()
@@ -117,7 +126,10 @@ fn apply_morphology_separable(
 
 #[inline]
 fn fill_padded_luma_row(src_row: &[u8], w: usize, out_padded: &mut [f32]) {
-    for (dst, px) in out_padded[1..=w].iter_mut().zip(src_row.chunks_exact(4)) {
+    for (dst, px) in out_padded[1..=w]
+        .iter_mut()
+        .zip(src_row.as_chunks::<4>().0.iter())
+    {
         *dst = LUMA_R_F32 * f32::from(px[0])
             + LUMA_G_F32 * f32::from(px[1])
             + LUMA_B_F32 * f32::from(px[2]);
@@ -143,8 +155,8 @@ fn edge_detect_row(
         .windows(3)
         .zip(mid.windows(3))
         .zip(bot.windows(3))
-        .zip(dst_row.chunks_exact_mut(4))
-        .zip(src_row.chunks_exact(4))
+        .zip(dst_row.as_chunks_mut::<4>().0.iter_mut())
+        .zip(src_row.as_chunks::<4>().0.iter())
     {
         let sx = (t[2] - t[0]) + w_mid * (m[2] - m[0]) + (b[2] - b[0]);
         let sy = (b[0] + w_mid * b[1] + b[2]) - (t[0] + w_mid * t[1] + t[2]);
@@ -313,7 +325,11 @@ pub fn apply_spatial_pixel_filter(
                 return Err(DrawingCoreError::InvalidParameter { name: "params" });
             }
             let raw_div = params[9];
-            let inv_div = if raw_div.abs() < 1e-4 { 1.0 } else { 1.0 / raw_div };
+            let inv_div = if raw_div.abs() < 1e-4 {
+                1.0
+            } else {
+                1.0 / raw_div
+            };
             let kf = [
                 params[0] * inv_div,
                 params[1] * inv_div,
@@ -347,7 +363,18 @@ pub fn apply_spatial_pixel_filter(
             } else {
                 for &(by, row_off) in &[(0isize, 0usize), (h - 1, (h_px - 1) * row_stride)] {
                     for x in 0..w {
-                        conv_border_px(src_rgba, &kf, bias, w, h, row_stride, by, x, dst_rgba, row_off + (x as usize) * 4);
+                        conv_border_px(
+                            src_rgba,
+                            &kf,
+                            bias,
+                            w,
+                            h,
+                            row_stride,
+                            by,
+                            x,
+                            dst_rgba,
+                            row_off + (x as usize) * 4,
+                        );
                     }
                 }
                 for y in 1..h_px - 1 {
@@ -356,7 +383,9 @@ pub fn apply_spatial_pixel_filter(
                     let bot = &src_rgba[(y + 1) * row_stride..(y + 2) * row_stride];
                     let out_row = &mut dst_rgba[y * row_stride..(y + 1) * row_stride];
                     for &(bx, out_off) in &[(0isize, 0usize), (w - 1, (w_px - 1) * 4)] {
-                        conv_border_px(src_rgba, &kf, bias, w, h, row_stride, y as isize, bx, out_row, out_off);
+                        conv_border_px(
+                            src_rgba, &kf, bias, w, h, row_stride, y as isize, bx, out_row, out_off,
+                        );
                     }
                     for x in 1..w_px - 1 {
                         let c0 = (x - 1) * 4;
@@ -410,7 +439,9 @@ pub fn apply_spatial_pixel_filter(
                 for y in 0..h_px {
                     let src_row = &src_rgba[y * row_stride..(y + 1) * row_stride];
                     let dst_row = &mut dst_rgba[y * row_stride..(y + 1) * row_stride];
-                    edge_detect_row(r0, r1, r2, src_row, dst_row, threshold, thresh_sq, sobel, invert);
+                    edge_detect_row(
+                        r0, r1, r2, src_row, dst_row, threshold, thresh_sq, sobel, invert,
+                    );
                     if y + 1 < h_px {
                         (r0, r1, r2) = (r1, r2, r0);
                         let next_y = (y + 2).min(h_px - 1);
@@ -432,7 +463,7 @@ pub fn apply_spatial_pixel_filter(
             let mut hist = [0u32; 256];
             let src_active = &src_rgba[..rgba_len];
             let dst_active = &mut dst_rgba[..rgba_len];
-            for px in src_active.chunks_exact(4) {
+            for px in src_active.as_chunks::<4>().0 {
                 hist[fast_luma_round_u8(px[0], px[1], px[2])] += 1;
             }
             let mut cdf = [0u32; 256];
@@ -458,7 +489,12 @@ pub fn apply_spatial_pixel_filter(
                     scale_lut[i] = 1.0 + (ratio - 1.0) * strength;
                 }
             }
-            for (dst_px, src_px) in dst_active.chunks_exact_mut(4).zip(src_active.chunks_exact(4)) {
+            for (dst_px, src_px) in dst_active
+                .as_chunks_mut::<4>()
+                .0
+                .iter_mut()
+                .zip(src_active.as_chunks::<4>().0.iter())
+            {
                 let scale = scale_lut[fast_luma_round_u8(src_px[0], src_px[1], src_px[2])];
                 dst_px[0] = clamp_u8_ties_even_f32(f32::from(src_px[0]) * scale);
                 dst_px[1] = clamp_u8_ties_even_f32(f32::from(src_px[1]) * scale);
@@ -482,8 +518,10 @@ pub fn apply_spatial_pixel_filter(
                 let row_s = &active_src[y * w_px * 4..(y + 1) * w_px * 4];
                 let row_d = &mut active_dst[y * w_px * 4..(y + 1) * w_px * 4];
                 for (x, (dp, sp)) in row_d
-                    .chunks_exact_mut(4)
-                    .zip(row_s.chunks_exact(4))
+                    .as_chunks_mut::<4>()
+                    .0
+                    .iter_mut()
+                    .zip(row_s.as_chunks::<4>().0.iter())
                     .enumerate()
                 {
                     let noise = fractal_noise_clouds((x as f64) * inv_scale, yf, seed) as f32;
@@ -505,7 +543,11 @@ pub fn apply_spatial_pixel_filter(
                 }
             }
         }
-        _ => return Err(DrawingCoreError::InvalidParameter { name: "filter_kind" }),
+        _ => {
+            return Err(DrawingCoreError::InvalidParameter {
+                name: "filter_kind",
+            })
+        }
     }
     Ok(pixel_count)
 }

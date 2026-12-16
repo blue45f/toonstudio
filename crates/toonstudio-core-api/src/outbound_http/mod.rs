@@ -27,7 +27,7 @@ pub struct OutboundRequest {
     pub method: String,
     pub url: String,
     pub headers: Vec<(String, String)>,
-    pub body: Option<Vec<u8>>,
+    pub body: Option<bytes::Bytes>,
     pub timeout_ms: u64,
     pub max_response_bytes: usize,
 }
@@ -36,7 +36,7 @@ pub struct OutboundRequest {
 pub struct OutboundResponse {
     pub status: u16,
     pub headers: Vec<(String, String)>,
-    pub body: Vec<u8>,
+    pub body: bytes::Bytes,
 }
 
 impl OutboundResponse {
@@ -203,7 +203,7 @@ impl SystemOutboundHttpClient {
     fn roundtrip_head(
         &self,
         conn: &mut PooledConn,
-        wire_req: &[u8],
+        wire_req: &(bytes::Bytes, bytes::Bytes),
         deadline: Instant,
         is_head_method: bool,
         max_response_bytes: usize,

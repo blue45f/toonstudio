@@ -92,8 +92,8 @@ pub fn rgba_to_oklch_batch(rgba: &[u8], out_oklch: &mut [f32]) -> Result<usize, 
         let m_ = m.cbrt();
         let s_ = s.cbrt();
 
-        let ok_l = (0.2104542553_f64 * l_ + 0.7936177850_f64 * m_ - 0.0040720468_f64 * s_)
-            .clamp(0.0, 1.0);
+        let ok_l =
+            (0.2104542553_f64 * l_ + 0.7936177850_f64 * m_ - 0.0040720468_f64 * s_).clamp(0.0, 1.0);
         let ok_a = 1.9779984951_f64 * l_ - 2.4285922050_f64 * m_ + 0.4505937099_f64 * s_;
         let ok_b = 0.0259040371_f64 * l_ + 0.7827717662_f64 * m_ - 0.8086757660_f64 * s_;
 
@@ -713,7 +713,10 @@ pub fn liquify_displace_rgba(
             let falloff = t * t * (3.0 - 2.0 * t);
 
             let (sx, sy) = match config.mode {
-                LiquifyMode::Push => (x as f64 - dx * strength * falloff, y as f64 - dy * strength * falloff),
+                LiquifyMode::Push => (
+                    x as f64 - dx * strength * falloff,
+                    y as f64 - dy * strength * falloff,
+                ),
                 LiquifyMode::Bloat => {
                     let scale = (1.0 - 0.5 * strength * falloff).max(0.05);
                     (cx + rx * scale, cy + ry * scale)

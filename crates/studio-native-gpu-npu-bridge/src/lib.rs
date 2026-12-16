@@ -686,8 +686,12 @@ mod tests {
             byte_length: 4096,
         };
 
-        let s0 = ring.try_acquire_slot(1, shm, 1_000, 8_333).expect("슬롯 0 획득");
-        let s1 = ring.try_acquire_slot(2, shm, 2_000, 8_333).expect("슬롯 1 획득");
+        let s0 = ring
+            .try_acquire_slot(1, shm, 1_000, 8_333)
+            .expect("슬롯 0 획득");
+        let s1 = ring
+            .try_acquire_slot(2, shm, 2_000, 8_333)
+            .expect("슬롯 1 획득");
         assert_ne!(s0, s1);
         // 용량 2 링이 모두 사용 중이면 배압 거부
         assert_eq!(
@@ -706,10 +710,13 @@ mod tests {
             .expect("슬롯 0 완료");
         assert_eq!(completion.latency_us, 4_500);
         assert!(!completion.missed_deadline);
-        ring.reclaim_presented_slot(s0, 1).expect("프레젠트 후 회수");
+        ring.reclaim_presented_slot(s0, 1)
+            .expect("프레젠트 후 회수");
 
         // deadline 초과(2_000 + 8_333 = 10_333) 후 s1 자동 회수 + 신규 슬롯 획득 확인
-        let s2 = ring.try_acquire_slot(3, shm, 12_000, 8_333).expect("만료 회수 후 획득");
+        let s2 = ring
+            .try_acquire_slot(3, shm, 12_000, 8_333)
+            .expect("만료 회수 후 획득");
         let stats = ring.stats();
         assert_eq!(stats.total_dropped_deadline, 1);
         assert_eq!(stats.total_backpressure_rejects, 1);

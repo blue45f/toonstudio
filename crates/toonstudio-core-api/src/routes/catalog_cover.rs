@@ -84,7 +84,7 @@ pub fn handle(
         let mut r = HttpResponse {
             status: 404,
             headers: vec![("Content-Type".into(), "text/plain; charset=utf-8".into())],
-            body: ResponseBody::Bytes(b"cover unavailable".to_vec()),
+            body: ResponseBody::Bytes(bytes::Bytes::from_static(b"cover unavailable")),
         };
         r.set_header(
             "Cache-Control",
@@ -239,7 +239,7 @@ mod tests {
                 return Ok(OutboundResponse {
                     status,
                     headers: vec![("content-type".into(), "text/plain".into())],
-                    body: b"upstream response".to_vec(),
+                    body: b"upstream response".to_vec().into(),
                 });
             }
             if step == 0 && req.url.contains("redirect") {
@@ -249,20 +249,20 @@ mod tests {
                         "location".into(),
                         "https://image-comic.pstatic.net/img/ok.png".into(),
                     )],
-                    body: vec![],
+                    body: vec![].into(),
                 });
             }
             if req.url.contains("evil") {
                 return Ok(OutboundResponse {
                     status: 302,
                     headers: vec![("location".into(), "https://evil.test/steal.png".into())],
-                    body: vec![],
+                    body: vec![].into(),
                 });
             }
             Ok(OutboundResponse {
                 status: 200,
                 headers: vec![("content-type".into(), "application/octet-stream".into())],
-                body: b"\x89PNG\r\n\x1a\n0000".to_vec(),
+                body: b"\x89PNG\r\n\x1a\n0000".to_vec().into(),
             })
         }
     }

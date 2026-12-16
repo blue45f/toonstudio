@@ -94,7 +94,10 @@ pub unsafe extern "C" fn wasm_dip_pen_nib_flex_batch(
         return FFI_ERR_OVERFLOW;
     }
 
-    let mut_ranges = [(state_f32_ptr as usize, 8), (out_f32_ptr as usize, out_bytes)];
+    let mut_ranges = [
+        (state_f32_ptr as usize, 8),
+        (out_f32_ptr as usize, out_bytes),
+    ];
     let const_ranges = [
         (pressures_ptr as usize, in_bytes),
         (dt_ms_ptr as usize, in_bytes),
@@ -277,7 +280,8 @@ pub unsafe extern "C" fn wasm_impasto_oil_deposit_and_push(
     for &(ma, ml) in &mut_planes {
         if ranges_overlap(ma, ml, base_ptr as usize, plane_bytes)
             || ranges_overlap(ma, ml, params_f32_ptr as usize, param_floats * 4)
-            || ((mode == 0 || mode == 1) && ranges_overlap(ma, ml, aux_f32_ptr as usize, plane_bytes))
+            || ((mode == 0 || mode == 1)
+                && ranges_overlap(ma, ml, aux_f32_ptr as usize, plane_bytes))
             || (mode == 1 && ranges_overlap(ma, ml, dir_xy_i8_ptr as usize, n.saturating_mul(2)))
         {
             return FFI_ERR_NULL_OR_ALIAS;
@@ -404,7 +408,12 @@ pub unsafe extern "C" fn wasm_impasto_bingham_and_normals(
         };
         if norm_bytes > MAX_WASM_SINGLE_ALLOC_BYTES
             || norm_bytes > isize::MAX as usize
-            || ranges_overlap(height_ptr as usize, plane_bytes, out_f32_ptr as usize, norm_bytes)
+            || ranges_overlap(
+                height_ptr as usize,
+                plane_bytes,
+                out_f32_ptr as usize,
+                norm_bytes,
+            )
             || ranges_overlap(params_f32_ptr as usize, 4, out_f32_ptr as usize, norm_bytes)
         {
             return FFI_ERR_NULL_OR_ALIAS;

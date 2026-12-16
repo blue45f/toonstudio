@@ -124,7 +124,12 @@ pub unsafe extern "C" fn wasm_rasterize_lasso_polygon_mask(
             pixel_count,
         ))
         || (!out_bounds_ptr.is_null()
-            && ranges_overlap(out_bounds_ptr as usize, 16, out_mask_ptr as usize, pixel_count))
+            && ranges_overlap(
+                out_bounds_ptr as usize,
+                16,
+                out_mask_ptr as usize,
+                pixel_count,
+            ))
     {
         return FFI_ERR_NULL_OR_ALIAS;
     }
@@ -248,8 +253,7 @@ pub unsafe extern "C" fn wasm_shrink_selection_inward_mask(
     if rgba_ptr.is_null() || lasso_ptr.is_null() || out_mask_ptr.is_null() {
         return FFI_ERR_NULL_OR_ALIAS;
     }
-    if !out_stats_ptr.is_null()
-        && !(out_stats_ptr as usize).is_multiple_of(mem::align_of::<u32>())
+    if !out_stats_ptr.is_null() && !(out_stats_ptr as usize).is_multiple_of(mem::align_of::<u32>())
     {
         return FFI_ERR_NULL_OR_ALIAS;
     }

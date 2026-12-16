@@ -502,8 +502,7 @@ pub fn dodge_burn_stroke_rgba_in_place(
                 let (h_cur, s_cur, l_cur) = rgb_to_hsl(rgba[idx], rgba[idx + 1], rgba[idx + 2]);
                 let (mut next_h, mut next_s, mut next_l) = (h_cur, s_cur, l_cur);
                 match cfg.mode {
-                    DodgeBurnKernelMode::SpongeSaturate
-                    | DodgeBurnKernelMode::SpongeDesaturate => {
+                    DodgeBurnKernelMode::SpongeSaturate | DodgeBurnKernelMode::SpongeDesaturate => {
                         if s_cur <= 0.0 {
                             continue;
                         }

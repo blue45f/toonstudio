@@ -143,8 +143,17 @@ fn read_one_http_req(stream: &mut impl Read) -> std::io::Result<String> {
             return Err(std::io::Error::from(std::io::ErrorKind::UnexpectedEof));
         }
         buf.extend_from_slice(&tmp[..n]);
-        if buf.windows(4).any(|w| w == b"\r\n\r\n") {
-            return Ok(String::from_utf8_lossy(&buf).into_owned());
+        if let Some(end) = buf.windows(4).position(|w| w == b"\r\n\r\n") {
+            // Vectored requests may deliver the body in a separate TLS record.
+            let len = String::from_utf8_lossy(&buf[..end])
+                .lines()
+                .filter_map(|l| l.split_once(':'))
+                .find(|(k, _)| k.eq_ignore_ascii_case("content-length"))
+                .and_then(|(_, v)| v.trim().parse::<usize>().ok())
+                .unwrap_or(0);
+            if buf.len() >= end + 4 + len {
+                return Ok(String::from_utf8_lossy(&buf).into_owned());
+            }
         }
     }
 }
@@ -155,7 +164,9 @@ fn chunked_wire_validation_and_plain_http_limits() {
     assert!(decode_chunked_for_test(b"3\r\nabc\r\n", 1024).is_err());
     assert!(decode_chunked_for_test(b"3\r\nabcXX0\r\n\r\n", 1024).is_err());
     assert_eq!(
-        decode_chunked_for_test(b"3\r\nabc\r\n0\r\n\r\n", 1024).unwrap(),
+        decode_chunked_for_test(b"3\r\nabc\r\n0\r\n\r\n", 1024)
+            .unwrap()
+            .as_ref(),
         b"abc"
     );
 
@@ -184,7 +195,7 @@ fn chunked_wire_validation_and_plain_http_limits() {
         })
         .expect("ok response");
     assert_eq!(ok.status, 200);
-    assert_eq!(ok.body, br#"{"ok":12}"#);
+    assert_eq!(ok.body.as_ref(), br#"{"ok":12}"#);
 
     let too_big = client.execute(&OutboundRequest {
         method: "GET".into(),
@@ -285,7 +296,7 @@ fn keep_alive_https_reuses_single_rustls_connection() {
             max_response_bytes: 4096,
         })
         .expect("fresh https response");
-    assert_eq!(resp4.body, br#"{"req":4}"#);
+    assert_eq!(resp4.body.as_ref(), br#"{"req":4}"#);
     assert_eq!(accept_count.load(Ordering::SeqCst), 2);
     let _ = srv.join();
 }
@@ -362,7 +373,9 @@ fn sse_parser_and_tls_chunked_stream_split_across_one_byte_boundaries() {
         let (tcp, _) = listener.accept().unwrap();
         let conn = ServerConnection::new(srv_cfg).unwrap();
         let mut tls = StreamOwned::new(conn, tcp);
-        let _ = read_one_http_req(&mut tls);
+        assert!(read_one_http_req(&mut tls)
+            .unwrap()
+            .ends_with(r#"{"prompt":"hi"}"#));
         let chunk_payload = b"event: delta\r\nid: 7\r\ndata: part1\r\n\r\ndata: [DONE]\r\n\r\n";
         let frame = format!(
             "HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nTransfer-Encoding: chunked\r\n\r\n{:x}\r\n{}\r\n0\r\n\r\n",
@@ -382,7 +395,7 @@ fn sse_parser_and_tls_chunked_stream_split_across_one_byte_boundaries() {
             method: "POST".into(),
             url: format!("{origin}/v1/stream"),
             headers: vec![("Accept".into(), "text/event-stream".into())],
-            body: Some(br#"{"prompt":"hi"}"#.to_vec()),
+            body: Some(br#"{"prompt":"hi"}"#.to_vec().into()),
             timeout_ms: 3_000,
             max_response_bytes: 8192,
         })
@@ -636,7 +649,7 @@ fn header_tchar_validation_rejects_delimiters_and_accepts_valid_tokens() {
             max_response_bytes: 1024,
         })
         .expect("valid tchar header accepted");
-    assert_eq!(ok.body, b"ok");
+    assert_eq!(ok.body.as_ref(), b"ok");
     let _ = srv.join();
 }
 
@@ -695,7 +708,7 @@ fn switching_protocols_101_is_returned_not_swallowed_and_100_102_103_skipped() {
         })
         .expect("interim 100/102/103 skipped to final 200");
     assert_eq!(r200.status, 200);
-    assert_eq!(r200.body, b"done");
+    assert_eq!(r200.body.as_ref(), b"done");
     let _ = srv.join();
 }
 
@@ -745,7 +758,7 @@ fn transfer_encoding_checks_final_non_empty_token_strictly() {
             max_response_bytes: 1024,
         })
         .expect("gzip, chunked");
-    assert_eq!(chunked.body, b"hello");
+    assert_eq!(chunked.body.as_ref(), b"hello");
 
     let non_chunked = client
         .execute(&OutboundRequest {
@@ -757,6 +770,6 @@ fn transfer_encoding_checks_final_non_empty_token_strictly() {
             max_response_bytes: 1024,
         })
         .expect("chunked, identity");
-    assert_eq!(non_chunked.body, b"raw-body");
+    assert_eq!(non_chunked.body.as_ref(), b"raw-body");
     let _ = srv.join();
 }

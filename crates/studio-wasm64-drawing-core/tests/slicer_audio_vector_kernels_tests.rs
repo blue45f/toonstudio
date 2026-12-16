@@ -62,10 +62,31 @@ fn audio_biquad_eq_lowpass_highpass_peaking_and_chunk_continuity() {
     let mut full_r = full_l.clone();
     let mut chunk_l = full_l.clone();
     let mut chunk_r = full_r.clone();
-    process_biquad_stereo_in_place(&mut full_l, &mut full_r, &pk, &mut BiquadState::default(), &mut BiquadState::default()).unwrap();
+    process_biquad_stereo_in_place(
+        &mut full_l,
+        &mut full_r,
+        &pk,
+        &mut BiquadState::default(),
+        &mut BiquadState::default(),
+    )
+    .unwrap();
     let (mut csl, mut csr) = (BiquadState::default(), BiquadState::default());
-    process_biquad_stereo_in_place(&mut chunk_l[..512], &mut chunk_r[..512], &pk, &mut csl, &mut csr).unwrap();
-    process_biquad_stereo_in_place(&mut chunk_l[512..], &mut chunk_r[512..], &pk, &mut csl, &mut csr).unwrap();
+    process_biquad_stereo_in_place(
+        &mut chunk_l[..512],
+        &mut chunk_r[..512],
+        &pk,
+        &mut csl,
+        &mut csr,
+    )
+    .unwrap();
+    process_biquad_stereo_in_place(
+        &mut chunk_l[512..],
+        &mut chunk_r[512..],
+        &pk,
+        &mut csl,
+        &mut csr,
+    )
+    .unwrap();
     assert!(rms(&full_l[256..]) > rms(&sine_wave(768, 1000.0, sr, 0.25)) * 1.8);
     for (a, b) in full_l.iter().zip(chunk_l.iter()) {
         assert!((a - b).abs() < 1e-6);
@@ -101,7 +122,16 @@ fn audio_loudness_true_peak_dynamics_reverb_resampler_and_mixer() {
         limiter_ceiling_db: -1.0,
     };
     let ceiling_lin = 10.0_f32.powf(-1.0 / 20.0);
-    let dstats = process_dynamics_stereo(&mut dl, &mut dr, &dcfg, &mut DynamicsState { env_linear: 0.0, limiter_gain: 1.0 }).unwrap();
+    let dstats = process_dynamics_stereo(
+        &mut dl,
+        &mut dr,
+        &dcfg,
+        &mut DynamicsState {
+            env_linear: 0.0,
+            limiter_gain: 1.0,
+        },
+    )
+    .unwrap();
     assert!(dstats.max_gain_reduction_db > 10.0);
     assert!(dstats.peak_after_linear <= ceiling_lin + 1e-5);
     for (&l, &r) in dl.iter().zip(dr.iter()) {
@@ -115,9 +145,20 @@ fn audio_loudness_true_peak_dynamics_reverb_resampler_and_mixer() {
     imp_r[0] = 1.0;
     let mut rev_l = vec![0.0_f32; 4096];
     let mut rev_r = vec![0.0_f32; 4096];
-    process_schroeder_reverb_stereo(&imp_l, &imp_r, &mut rev_l, &mut rev_r, &SchroederReverbConfig::default()).unwrap();
+    process_schroeder_reverb_stereo(
+        &imp_l,
+        &imp_r,
+        &mut rev_l,
+        &mut rev_r,
+        &SchroederReverbConfig::default(),
+    )
+    .unwrap();
     assert!(rms(&rev_l[1500..]) > 1e-3);
-    let stereo_diff: f32 = rev_l[1500..].iter().zip(rev_r[1500..].iter()).map(|(a, b)| (a - b).abs()).sum();
+    let stereo_diff: f32 = rev_l[1500..]
+        .iter()
+        .zip(rev_r[1500..].iter())
+        .map(|(a, b)| (a - b).abs())
+        .sum();
     assert!(stereo_diff > 1.0);
 
     // Cubic Hermite resampler achieves higher accuracy than linear on smooth sine
@@ -126,7 +167,13 @@ fn audio_loudness_true_peak_dynamics_reverb_resampler_and_mixer() {
     let mut out_cub = vec![0.0_f32; 256];
     let ratio = 1.37_f32;
     resample_mono(&src, &mut out_lin, ratio, ResampleInterpolation::Linear).unwrap();
-    resample_mono(&src, &mut out_cub, ratio, ResampleInterpolation::CubicHermite).unwrap();
+    resample_mono(
+        &src,
+        &mut out_cub,
+        ratio,
+        ResampleInterpolation::CubicHermite,
+    )
+    .unwrap();
     let err = |buf: &[f32]| -> f32 {
         buf[8..240]
             .iter()
@@ -150,9 +197,21 @@ fn audio_loudness_true_peak_dynamics_reverb_resampler_and_mixer() {
     tracks.extend_from_slice(&t1);
     tracks.extend_from_slice(&t2);
     let params = [
-        MixTrackParams { gain: 0.8, pan: -1.0, mute: false },
-        MixTrackParams { gain: 0.8, pan: 1.0, mute: false },
-        MixTrackParams { gain: 1.0, pan: 0.0, mute: true },
+        MixTrackParams {
+            gain: 0.8,
+            pan: -1.0,
+            mute: false,
+        },
+        MixTrackParams {
+            gain: 0.8,
+            pan: 1.0,
+            mute: false,
+        },
+        MixTrackParams {
+            gain: 1.0,
+            pan: 0.0,
+            mute: true,
+        },
     ];
     let (mut ml, mut mr) = (vec![0.0_f32; frames], vec![0.0_f32; frames]);
     let active = mix_tracks_stereo(&tracks, 3, frames, &params, &mut ml, &mut mr).unwrap();
@@ -161,7 +220,8 @@ fn audio_loudness_true_peak_dynamics_reverb_resampler_and_mixer() {
     assert!((ml[10] - t0[10] * 0.8 * 2.0_f32.sqrt()).abs() < 1e-4);
     assert!((mr[10] - t1[10] * 0.8 * 2.0_f32.sqrt()).abs() < 1e-4);
 
-    let report = mix_and_master_stereo(&tracks, 3, frames, &params, &dcfg, &mut ml, &mut mr).unwrap();
+    let report =
+        mix_and_master_stereo(&tracks, 3, frames, &params, &dcfg, &mut ml, &mut mr).unwrap();
     assert_eq!(report.active_tracks, 2);
     assert!(report.loudness.integrated_lufs > -30.0 && report.loudness.integrated_lufs < 0.0);
 }
@@ -177,34 +237,62 @@ fn vector_path_rdp_chaikin_bezier_stroke_outline_and_winding_hit_test() {
     let open = [0.0, 0.0, 10.0, 0.0, 10.0, 10.0];
     let sm_open = smooth_polyline_chaikin(&open, 2, false, 0.25).unwrap();
     assert_eq!((sm_open[0], sm_open[1]), (0.0, 0.0));
-    assert_eq!((sm_open[sm_open.len() - 2], sm_open[sm_open.len() - 1]), (10.0, 10.0));
+    assert_eq!(
+        (sm_open[sm_open.len() - 2], sm_open[sm_open.len() - 1]),
+        (10.0, 10.0)
+    );
     let sq = [0.0, 0.0, 10.0, 0.0, 10.0, 10.0, 0.0, 10.0];
     let sm_closed = smooth_polyline_chaikin(&sq, 1, true, 0.25).unwrap();
     assert_eq!(sm_closed.len() / 2, 8);
 
     // 3) Cubic Bezier adaptive flattening + arc-length sampling (quarter circle approx)
     let k = 0.552_284_8_f32;
-    let flat = flatten_cubic_bezier_adaptive([10.0, 0.0], [10.0, 10.0 * k], [10.0 * k, 10.0], [0.0, 10.0], 0.05).unwrap();
+    let flat = flatten_cubic_bezier_adaptive(
+        [10.0, 0.0],
+        [10.0, 10.0 * k],
+        [10.0 * k, 10.0],
+        [0.0, 10.0],
+        0.05,
+    )
+    .unwrap();
     let expected_arc = 5.0 * PI;
     assert!((flat.total_length - expected_arc).abs() < 0.15);
-    let mid = sample_polyline_at_arc_length(&flat.points_xy, &flat.arc_lengths, flat.total_length * 0.5).unwrap();
+    let mid =
+        sample_polyline_at_arc_length(&flat.points_xy, &flat.arc_lengths, flat.total_length * 0.5)
+            .unwrap();
     assert!((mid[0] - 10.0 * (PI * 0.25).cos()).abs() < 0.15);
     assert!((mid[1] - 10.0 * (PI * 0.25).sin()).abs() < 0.15);
-    assert_eq!(build_arc_length_table(&flat.points_xy).unwrap().len(), flat.arc_lengths.len());
+    assert_eq!(
+        build_arc_length_table(&flat.points_xy).unwrap().len(),
+        flat.arc_lengths.len()
+    );
 
     // 4) Variable-width calligraphy stroke expansion (Miter vs Bevel + hairpin miter fallback)
     let spine = [0.0, 0.0, 2.0, 20.0, 0.0, 6.0, 20.0, 20.0, 3.0];
-    let miter = expand_variable_width_stroke(&spine, StrokeJoinStyle::Miter { miter_limit: 4.0 }).unwrap();
+    let miter =
+        expand_variable_width_stroke(&spine, StrokeJoinStyle::Miter { miter_limit: 4.0 }).unwrap();
     let bevel = expand_variable_width_stroke(&spine, StrokeJoinStyle::Bevel).unwrap();
     assert!(miter.polygon_xy.iter().all(|v| v.is_finite()));
     assert!(bevel.polygon_xy.len() > miter.polygon_xy.len());
     // Center of first segment must be inside expanded stroke polygon!
-    assert!(hit_test_polygon_2d(&miter.polygon_xy, 10.0, 0.0, WindingFillRule::NonZero));
-    assert!(!hit_test_polygon_2d(&miter.polygon_xy, 10.0, -20.0, WindingFillRule::NonZero));
+    assert!(hit_test_polygon_2d(
+        &miter.polygon_xy,
+        10.0,
+        0.0,
+        WindingFillRule::NonZero
+    ));
+    assert!(!hit_test_polygon_2d(
+        &miter.polygon_xy,
+        10.0,
+        -20.0,
+        WindingFillRule::NonZero
+    ));
 
     // Hairpin acute bend triggers miter-limit fallback cleanly without huge spike
     let hairpin = [0.0, 0.0, 4.0, 20.0, 0.0, 4.0, 0.0, 0.5, 4.0];
-    let clamped = expand_variable_width_stroke(&hairpin, StrokeJoinStyle::Miter { miter_limit: 2.0 }).unwrap();
+    let clamped =
+        expand_variable_width_stroke(&hairpin, StrokeJoinStyle::Miter { miter_limit: 2.0 })
+            .unwrap();
     assert!(clamped.polygon_xy.iter().all(|v| v.abs() < 35.0));
 
     // 5) Non-Zero vs Even-Odd on classic 5-point self-intersecting pentagram
@@ -214,10 +302,26 @@ fn vector_path_rdp_chaikin_bezier_stroke_outline_and_winding_hit_test() {
         star.push(ang.cos() * 10.0);
         star.push(ang.sin() * 10.0);
     }
-    assert!(hit_test_polygon_2d(&star, 0.0, 0.0, WindingFillRule::NonZero));
-    assert!(!hit_test_polygon_2d(&star, 0.0, 0.0, WindingFillRule::EvenOdd));
+    assert!(hit_test_polygon_2d(
+        &star,
+        0.0,
+        0.0,
+        WindingFillRule::NonZero
+    ));
+    assert!(!hit_test_polygon_2d(
+        &star,
+        0.0,
+        0.0,
+        WindingFillRule::EvenOdd
+    ));
     let mut hits = [0u8; 3];
-    let cnt = hit_test_polygon_batch_2d(&star, &[0.0, 0.0, 0.0, -8.0, 50.0, 50.0], WindingFillRule::EvenOdd, &mut hits).unwrap();
+    let cnt = hit_test_polygon_batch_2d(
+        &star,
+        &[0.0, 0.0, 0.0, -8.0, 50.0, 50.0],
+        WindingFillRule::EvenOdd,
+        &mut hits,
+    )
+    .unwrap();
     assert_eq!(cnt, 1);
     assert_eq!(hits, [0, 1, 0]);
 }
@@ -276,7 +380,11 @@ fn webtoon_smart_slicer_avoids_speech_balloon_and_dedups_tiles_fnv64() {
     assert_eq!(spans[0].start_y, 0);
     assert_eq!(spans[1].end_y, h);
     // Must NEVER slice inside speech balloon y=240..=340! Must pick clean gutter!
-    assert!(spans[0].end_y < 240 || spans[0].end_y > 340, "cut landed inside balloon at y={}", spans[0].end_y);
+    assert!(
+        spans[0].end_y < 240 || spans[0].end_y > 340,
+        "cut landed inside balloon at y={}",
+        spans[0].end_y
+    );
     assert!(spans[0].is_clean_gutter);
 
     // 64-bit tile dedup & empty/solid/content classifier on 64x64 with 32x32 tiles (2x2 grid)
@@ -296,7 +404,8 @@ fn webtoon_smart_slicer_avoids_speech_balloon_and_dedups_tiles_fnv64() {
     for y in 32..64 {
         for x in 32..64 {
             let off = (y * 64 + x) * 4;
-            tile_img[off..off + 4].copy_from_slice(&[(x * 4) as u8, (y * 3) as u8, 90, 255]); // (1,1) content
+            tile_img[off..off + 4].copy_from_slice(&[(x * 4) as u8, (y * 3) as u8, 90, 255]);
+            // (1,1) content
         }
     }
     let rep = classify_and_dedup_tiles(&tile_img, 64, 64, 32).unwrap();
@@ -351,13 +460,20 @@ fn color_srgb_oklch_display_p3_cmyk_tac_and_median_cut_palette() {
 
     // 2) CMYK UCR/GCR with TAC = 240% strictly caps C+M+Y+K <= 240% even on pure black with low GCR!
     let mut cmyk = vec![0u8; srgb.len()];
-    let tac_cfg = CmykTacConfig { gcr_strength: 0.25, ucr_start: 0.0, max_k: 0.85, tac_limit_pct: 240.0 };
+    let tac_cfg = CmykTacConfig {
+        gcr_strength: 0.25,
+        ucr_start: 0.0,
+        max_k: 0.85,
+        tac_limit_pct: 240.0,
+    };
     let stats = rgba_to_cmyk_tac_batch(&srgb, &mut cmyk, &tac_cfg).unwrap();
     assert_eq!(stats.pixel_count, 4);
     assert!(stats.clamped_pixels >= 1);
     assert!(stats.max_tac_pct <= 240.01);
     for &px in cmyk.as_chunks::<4>().0 {
-        let sum_pct = (f32::from(px[0]) + f32::from(px[1]) + f32::from(px[2]) + f32::from(px[3])) / 255.0 * 100.0;
+        let sum_pct = (f32::from(px[0]) + f32::from(px[1]) + f32::from(px[2]) + f32::from(px[3]))
+            / 255.0
+            * 100.0;
         assert!(sum_pct <= 240.01, "TAC exceeded: {sum_pct}%");
     }
     let mut proof = vec![0u8; srgb.len()];
@@ -380,9 +496,33 @@ fn color_srgb_oklch_display_p3_cmyk_tac_and_median_cut_palette() {
     }
     let swatches = extract_palette_median_cut(&palette_img, 16, 128).unwrap();
     assert_eq!(swatches.len(), 3);
-    assert_eq!((swatches[0].r, swatches[0].g, swatches[0].b, swatches[0].count), (20, 68, 53, 300));
-    assert_eq!((swatches[1].r, swatches[1].g, swatches[1].b, swatches[1].count), (235, 195, 72, 150));
-    assert_eq!((swatches[2].r, swatches[2].g, swatches[2].b, swatches[2].count), (198, 58, 72, 75));
+    assert_eq!(
+        (
+            swatches[0].r,
+            swatches[0].g,
+            swatches[0].b,
+            swatches[0].count
+        ),
+        (20, 68, 53, 300)
+    );
+    assert_eq!(
+        (
+            swatches[1].r,
+            swatches[1].g,
+            swatches[1].b,
+            swatches[1].count
+        ),
+        (235, 195, 72, 150)
+    );
+    assert_eq!(
+        (
+            swatches[2].r,
+            swatches[2].g,
+            swatches[2].b,
+            swatches[2].count
+        ),
+        (198, 58, 72, 75)
+    );
 }
 
 #[test]
@@ -396,65 +536,177 @@ fn wave3_c_abi_exports_and_safety_boundaries() {
         let mut r = l.clone();
         let eq_p = [48_000.0_f32, 1000.0, 0.707, 0.0];
         let mut eq_s = [0.0_f32; 4];
-        assert_eq!(wasm_audio_biquad_eq_stereo(l.as_mut_ptr(), r.as_mut_ptr(), 128, 0, eq_p.as_ptr(), eq_s.as_mut_ptr()), 128);
-        assert_eq!(wasm_audio_biquad_eq_stereo(l.as_mut_ptr(), l.as_mut_ptr(), 128, 0, eq_p.as_ptr(), eq_s.as_mut_ptr()), -1);
+        assert_eq!(
+            wasm_audio_biquad_eq_stereo(
+                l.as_mut_ptr(),
+                r.as_mut_ptr(),
+                128,
+                0,
+                eq_p.as_ptr(),
+                eq_s.as_mut_ptr()
+            ),
+            128
+        );
+        assert_eq!(
+            wasm_audio_biquad_eq_stereo(
+                l.as_mut_ptr(),
+                l.as_mut_ptr(),
+                128,
+                0,
+                eq_p.as_ptr(),
+                eq_s.as_mut_ptr()
+            ),
+            -1
+        );
 
         let tr_p = [1.0_f32, 0.0, 0.0];
         let mut ol = [0.0_f32; 128];
         let mut or = [0.0_f32; 128];
         let mut met = [0.0_f32; 6];
-        assert_eq!(wasm_audio_mix_master_stereo(l.as_ptr(), 1, 128, tr_p.as_ptr(), std::ptr::null(), ol.as_mut_ptr(), or.as_mut_ptr(), met.as_mut_ptr()), 128);
+        assert_eq!(
+            wasm_audio_mix_master_stereo(
+                l.as_ptr(),
+                1,
+                128,
+                tr_p.as_ptr(),
+                std::ptr::null(),
+                ol.as_mut_ptr(),
+                or.as_mut_ptr(),
+                met.as_mut_ptr()
+            ),
+            128
+        );
         assert_eq!(met[5] as u32, 1);
 
         let mut rl = [0.0_f32; 128];
         let mut rr = [0.0_f32; 128];
-        assert_eq!(wasm_audio_schroeder_reverb_stereo(l.as_ptr(), r.as_ptr(), rl.as_mut_ptr(), rr.as_mut_ptr(), 128, std::ptr::null()), 128);
+        assert_eq!(
+            wasm_audio_schroeder_reverb_stereo(
+                l.as_ptr(),
+                r.as_ptr(),
+                rl.as_mut_ptr(),
+                rr.as_mut_ptr(),
+                128,
+                std::ptr::null()
+            ),
+            128
+        );
 
         let mut rs = [0.0_f32; 64];
-        assert_eq!(wasm_audio_resample_mono(l.as_ptr(), 128, rs.as_mut_ptr(), 64, 2.0, 1), 64);
+        assert_eq!(
+            wasm_audio_resample_mono(l.as_ptr(), 128, rs.as_mut_ptr(), 64, 2.0, 1),
+            64
+        );
 
         // Vector FFI (2-pass capacity queries)
         let poly = [0.0_f32, 0.0, 5.0, 0.0, 10.0, 0.0, 10.0, 10.0];
         let need_rdp = wasm_vector_simplify_rdp(poly.as_ptr(), 4, 0.5, std::ptr::null_mut(), 0);
         assert_eq!(need_rdp, 3);
         let mut out_rdp = [0.0_f32; 6];
-        assert_eq!(wasm_vector_simplify_rdp(poly.as_ptr(), 4, 0.5, out_rdp.as_mut_ptr(), 3), 3);
-        assert_eq!(wasm_vector_simplify_rdp(poly.as_ptr(), 4, 0.5, out_rdp.as_mut_ptr(), 2), -4);
+        assert_eq!(
+            wasm_vector_simplify_rdp(poly.as_ptr(), 4, 0.5, out_rdp.as_mut_ptr(), 3),
+            3
+        );
+        assert_eq!(
+            wasm_vector_simplify_rdp(poly.as_ptr(), 4, 0.5, out_rdp.as_mut_ptr(), 2),
+            -4
+        );
 
-        let need_ch = wasm_vector_smooth_chaikin(out_rdp.as_ptr(), 3, 1, 0, 0.25, std::ptr::null_mut(), 0);
+        let need_ch =
+            wasm_vector_smooth_chaikin(out_rdp.as_ptr(), 3, 1, 0, 0.25, std::ptr::null_mut(), 0);
         assert_eq!(need_ch, 6);
         let mut out_ch = [0.0_f32; 12];
-        assert_eq!(wasm_vector_smooth_chaikin(out_rdp.as_ptr(), 3, 1, 0, 0.25, out_ch.as_mut_ptr(), 6), 6);
+        assert_eq!(
+            wasm_vector_smooth_chaikin(out_rdp.as_ptr(), 3, 1, 0, 0.25, out_ch.as_mut_ptr(), 6),
+            6
+        );
 
         let bez = [0.0_f32, 0.0, 5.0, 10.0, 15.0, 10.0, 20.0, 0.0];
-        let need_bz = wasm_vector_flatten_bezier_arc_len(bez.as_ptr(), 0.2, std::ptr::null_mut(), std::ptr::null_mut(), 0);
+        let need_bz = wasm_vector_flatten_bezier_arc_len(
+            bez.as_ptr(),
+            0.2,
+            std::ptr::null_mut(),
+            std::ptr::null_mut(),
+            0,
+        );
         assert!(need_bz >= 4);
         let mut bz_xy = vec![0.0_f32; (need_bz as usize) * 2];
         let mut bz_arc = vec![0.0_f32; need_bz as usize];
-        assert_eq!(wasm_vector_flatten_bezier_arc_len(bez.as_ptr(), 0.2, bz_xy.as_mut_ptr(), bz_arc.as_mut_ptr(), need_bz as u32), need_bz);
+        assert_eq!(
+            wasm_vector_flatten_bezier_arc_len(
+                bez.as_ptr(),
+                0.2,
+                bz_xy.as_mut_ptr(),
+                bz_arc.as_mut_ptr(),
+                need_bz as u32
+            ),
+            need_bz
+        );
 
         let spine = [0.0_f32, 0.0, 3.0, 10.0, 0.0, 3.0];
-        let need_st = wasm_vector_expand_stroke_outline(spine.as_ptr(), 2, 1, 4.0, std::ptr::null_mut(), 0);
+        let need_st =
+            wasm_vector_expand_stroke_outline(spine.as_ptr(), 2, 1, 4.0, std::ptr::null_mut(), 0);
         assert_eq!(need_st, 4);
         let mut st_poly = vec![0.0_f32; 8];
-        assert_eq!(wasm_vector_expand_stroke_outline(spine.as_ptr(), 2, 1, 4.0, st_poly.as_mut_ptr(), 4), 4);
+        assert_eq!(
+            wasm_vector_expand_stroke_outline(spine.as_ptr(), 2, 1, 4.0, st_poly.as_mut_ptr(), 4),
+            4
+        );
 
         let queries = [5.0_f32, 0.0, 5.0, 20.0];
         let mut hits = [0u8; 2];
-        assert_eq!(wasm_vector_hit_test_batch(st_poly.as_ptr(), 4, queries.as_ptr(), 2, 0, hits.as_mut_ptr()), 1);
+        assert_eq!(
+            wasm_vector_hit_test_batch(
+                st_poly.as_ptr(),
+                4,
+                queries.as_ptr(),
+                2,
+                0,
+                hits.as_mut_ptr()
+            ),
+            1
+        );
         assert_eq!(hits, [1, 0]);
 
         // Webtoon Slicer & Dedup FFI
         let img = vec![255u8; 32 * 64 * 4];
         let sp_p = [32.0_f32, 16.0, 48.0, 8.0, 28.0, 4.0];
-        let n_spans = wasm_webtoon_plan_smart_slices(img.as_ptr(), 32, 64, sp_p.as_ptr(), std::ptr::null_mut(), 0);
+        let n_spans = wasm_webtoon_plan_smart_slices(
+            img.as_ptr(),
+            32,
+            64,
+            sp_p.as_ptr(),
+            std::ptr::null_mut(),
+            0,
+        );
         assert_eq!(n_spans, 2);
         let mut sp_out = vec![0.0_f32; 10];
-        assert_eq!(wasm_webtoon_plan_smart_slices(img.as_ptr(), 32, 64, sp_p.as_ptr(), sp_out.as_mut_ptr(), 2), 2);
+        assert_eq!(
+            wasm_webtoon_plan_smart_slices(
+                img.as_ptr(),
+                32,
+                64,
+                sp_p.as_ptr(),
+                sp_out.as_mut_ptr(),
+                2
+            ),
+            2
+        );
 
         let mut summary = [0u32; 8];
         let mut entries = [0u64; 4];
-        assert_eq!(wasm_webtoon_dedup_tiles_fnv64(img.as_ptr(), 32, 64, 32, summary.as_mut_ptr(), entries.as_mut_ptr(), 2), 2);
+        assert_eq!(
+            wasm_webtoon_dedup_tiles_fnv64(
+                img.as_ptr(),
+                32,
+                64,
+                32,
+                summary.as_mut_ptr(),
+                entries.as_mut_ptr(),
+                2
+            ),
+            2
+        );
         assert_eq!(summary[3], 1); // 1 unique solid tile
         assert_eq!(summary[4], 1); // 1 duplicate tile
 
@@ -462,12 +714,30 @@ fn wave3_c_abi_exports_and_safety_boundaries() {
         let px = [200u8, 100, 50, 255, 0, 0, 0, 255];
         let mut p3 = [0.0_f32; 8];
         let mut back = [0u8; 8];
-        assert_eq!(wasm_color_srgb_to_p3_batch(px.as_ptr(), p3.as_mut_ptr(), 2), 2);
-        assert_eq!(wasm_color_p3_to_srgb_batch(p3.as_ptr(), back.as_mut_ptr(), 2), 2);
+        assert_eq!(
+            wasm_color_srgb_to_p3_batch(px.as_ptr(), p3.as_mut_ptr(), 2),
+            2
+        );
+        assert_eq!(
+            wasm_color_p3_to_srgb_batch(p3.as_ptr(), back.as_mut_ptr(), 2),
+            2
+        );
         let mut cmyk = [0u8; 8];
         let mut cstats = [0.0_f32; 2];
-        assert_eq!(wasm_color_rgba_to_cmyk_tac_batch(px.as_ptr(), cmyk.as_mut_ptr(), 2, std::ptr::null(), cstats.as_mut_ptr()), 2);
+        assert_eq!(
+            wasm_color_rgba_to_cmyk_tac_batch(
+                px.as_ptr(),
+                cmyk.as_mut_ptr(),
+                2,
+                std::ptr::null(),
+                cstats.as_mut_ptr()
+            ),
+            2
+        );
         let mut swatches = [0u32; 8];
-        assert_eq!(wasm_color_extract_palette_median_cut(px.as_ptr(), 2, 4, 128, swatches.as_mut_ptr()), 2);
+        assert_eq!(
+            wasm_color_extract_palette_median_cut(px.as_ptr(), 2, 4, 128, swatches.as_mut_ptr()),
+            2
+        );
     }
 }

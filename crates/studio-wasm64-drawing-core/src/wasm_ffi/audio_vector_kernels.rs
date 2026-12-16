@@ -96,14 +96,19 @@ pub unsafe extern "C" fn wasm_audio_biquad_eq_stereo(
     let Some(kind) = BiquadFilterKind::from_u32(filter_kind) else {
         return FFI_ERR_INVALID_PARAMETER;
     };
-    if !is_aligned_non_null::<f32>(params_ptr as usize) || !is_aligned_opt::<f32>(state_ptr as usize) {
+    if !is_aligned_non_null::<f32>(params_ptr as usize)
+        || !is_aligned_opt::<f32>(state_ptr as usize)
+    {
         return FFI_ERR_NULL_OR_ALIAS;
     }
     let n = frames as usize;
     let Ok(buf_bytes) = checked_bytes(n, mem::size_of::<f32>()) else {
         return FFI_ERR_OVERFLOW;
     };
-    if n > 0 && (!is_aligned_non_null::<f32>(left_ptr as usize) || !is_aligned_non_null::<f32>(right_ptr as usize)) {
+    if n > 0
+        && (!is_aligned_non_null::<f32>(left_ptr as usize)
+            || !is_aligned_non_null::<f32>(right_ptr as usize))
+    {
         return FFI_ERR_NULL_OR_ALIAS;
     }
     if ranges_overlap(left_ptr as usize, buf_bytes, right_ptr as usize, buf_bytes) {
@@ -113,8 +118,16 @@ pub unsafe extern "C" fn wasm_audio_biquad_eq_stereo(
     // SAFETY: 정렬·길이·비중첩 검증 완료.
     let (p, left, right, st_opt) = unsafe {
         let p = *params_ptr.cast::<[f32; WAVE3_BIQUAD_PARAM_LEN]>();
-        let l = if n == 0 { &mut [][..] } else { slice::from_raw_parts_mut(left_ptr, n) };
-        let r = if n == 0 { &mut [][..] } else { slice::from_raw_parts_mut(right_ptr, n) };
+        let l = if n == 0 {
+            &mut [][..]
+        } else {
+            slice::from_raw_parts_mut(left_ptr, n)
+        };
+        let r = if n == 0 {
+            &mut [][..]
+        } else {
+            slice::from_raw_parts_mut(right_ptr, n)
+        };
         let st = if state_ptr.is_null() {
             None
         } else {
@@ -127,7 +140,10 @@ pub unsafe extern "C" fn wasm_audio_biquad_eq_stereo(
         Err(ref e) => return error_to_ffi_code(e),
     };
     let (mut sl, mut sr) = match st_opt.as_deref() {
-        Some(s) => (BiquadState { z1: s[0], z2: s[1] }, BiquadState { z1: s[2], z2: s[3] }),
+        Some(s) => (
+            BiquadState { z1: s[0], z2: s[1] },
+            BiquadState { z1: s[2], z2: s[3] },
+        ),
         None => (BiquadState::default(), BiquadState::default()),
     };
     match process_biquad_stereo_in_place(left, right, &coeffs, &mut sl, &mut sr) {
@@ -161,7 +177,9 @@ pub unsafe extern "C" fn wasm_audio_mix_master_stereo(
     out_metrics_ptr: *mut f32,
 ) -> i32 {
     let (tc, n) = (track_count as usize, frames as usize);
-    let (Some(total_samples), Some(param_len)) = (tc.checked_mul(n), tc.checked_mul(WAVE3_MIX_TRACK_STRIDE)) else {
+    let (Some(total_samples), Some(param_len)) =
+        (tc.checked_mul(n), tc.checked_mul(WAVE3_MIX_TRACK_STRIDE))
+    else {
         return FFI_ERR_OVERFLOW;
     };
     let (Ok(tr_bytes), Ok(out_bytes)) = (
@@ -173,44 +191,87 @@ pub unsafe extern "C" fn wasm_audio_mix_master_stereo(
     if (total_samples > 0 && !is_aligned_non_null::<f32>(tracks_ptr as usize))
         || (param_len > 0 && !is_aligned_non_null::<f32>(track_params_ptr as usize))
         || !is_aligned_opt::<f32>(dynamics_params_ptr as usize)
-        || (n > 0 && (!is_aligned_non_null::<f32>(out_left_ptr as usize) || !is_aligned_non_null::<f32>(out_right_ptr as usize)))
+        || (n > 0
+            && (!is_aligned_non_null::<f32>(out_left_ptr as usize)
+                || !is_aligned_non_null::<f32>(out_right_ptr as usize)))
         || !is_aligned_opt::<f32>(out_metrics_ptr as usize)
     {
         return FFI_ERR_NULL_OR_ALIAS;
     }
-    if ranges_overlap(out_left_ptr as usize, out_bytes, out_right_ptr as usize, out_bytes)
-        || ranges_overlap(tracks_ptr as usize, tr_bytes, out_left_ptr as usize, out_bytes)
-        || ranges_overlap(tracks_ptr as usize, tr_bytes, out_right_ptr as usize, out_bytes)
-    {
+    if ranges_overlap(
+        out_left_ptr as usize,
+        out_bytes,
+        out_right_ptr as usize,
+        out_bytes,
+    ) || ranges_overlap(
+        tracks_ptr as usize,
+        tr_bytes,
+        out_left_ptr as usize,
+        out_bytes,
+    ) || ranges_overlap(
+        tracks_ptr as usize,
+        tr_bytes,
+        out_right_ptr as usize,
+        out_bytes,
+    ) {
         return FFI_ERR_NULL_OR_ALIAS;
     }
 
     // SAFETY: null·정렬·오버플로·비중첩 검증 완료.
     let (tracks, raw_tp, dyn_cfg, out_l, out_r, metrics_opt) = unsafe {
-        let tr = if total_samples == 0 { &[][..] } else { slice::from_raw_parts(tracks_ptr, total_samples) };
-        let tp = if param_len == 0 { &[][..] } else { slice::from_raw_parts(track_params_ptr, param_len) };
+        let tr = if total_samples == 0 {
+            &[][..]
+        } else {
+            slice::from_raw_parts(tracks_ptr, total_samples)
+        };
+        let tp = if param_len == 0 {
+            &[][..]
+        } else {
+            slice::from_raw_parts(track_params_ptr, param_len)
+        };
         let dc = if dynamics_params_ptr.is_null() {
             DynamicsConfig::default()
         } else {
             let d = *dynamics_params_ptr.cast::<[f32; WAVE3_DYNAMICS_PARAM_LEN]>();
             DynamicsConfig {
-                sample_rate: d[0], threshold_db: d[1], ratio: d[2], knee_db: d[3],
-                attack_ms: d[4], release_ms: d[5], makeup_db: d[6], limiter_ceiling_db: d[7],
+                sample_rate: d[0],
+                threshold_db: d[1],
+                ratio: d[2],
+                knee_db: d[3],
+                attack_ms: d[4],
+                release_ms: d[5],
+                makeup_db: d[6],
+                limiter_ceiling_db: d[7],
             }
         };
-        let ol = if n == 0 { &mut [][..] } else { slice::from_raw_parts_mut(out_left_ptr, n) };
-        let or = if n == 0 { &mut [][..] } else { slice::from_raw_parts_mut(out_right_ptr, n) };
+        let ol = if n == 0 {
+            &mut [][..]
+        } else {
+            slice::from_raw_parts_mut(out_left_ptr, n)
+        };
+        let or = if n == 0 {
+            &mut [][..]
+        } else {
+            slice::from_raw_parts_mut(out_right_ptr, n)
+        };
         let mo = if out_metrics_ptr.is_null() {
             None
         } else {
-            Some(slice::from_raw_parts_mut(out_metrics_ptr, WAVE3_MIX_METRICS_LEN))
+            Some(slice::from_raw_parts_mut(
+                out_metrics_ptr,
+                WAVE3_MIX_METRICS_LEN,
+            ))
         };
         (tr, tp, dc, ol, or, mo)
     };
 
     let mut params = Vec::with_capacity(tc);
     for &[gain, pan, mute_flag] in raw_tp.as_chunks::<WAVE3_MIX_TRACK_STRIDE>().0 {
-        params.push(MixTrackParams { gain, pan, mute: mute_flag >= 0.5 });
+        params.push(MixTrackParams {
+            gain,
+            pan,
+            mute: mute_flag >= 0.5,
+        });
     }
     match mix_and_master_stereo(tracks, tc, n, &params, &dyn_cfg, out_l, out_r) {
         Ok(rep) => {
@@ -269,13 +330,35 @@ pub unsafe extern "C" fn wasm_audio_schroeder_reverb_stereo(
             SchroederReverbConfig::default()
         } else {
             let p = *params_ptr.cast::<[f32; WAVE3_REVERB_PARAM_LEN]>();
-            SchroederReverbConfig { sample_rate: p[0], room_size: p[1], damping: p[2], wet: p[3], dry: p[4] }
+            SchroederReverbConfig {
+                sample_rate: p[0],
+                room_size: p[1],
+                damping: p[2],
+                wet: p[3],
+                dry: p[4],
+            }
         };
         (
-            if n == 0 { &[][..] } else { slice::from_raw_parts(in_left_ptr, n) },
-            if n == 0 { &[][..] } else { slice::from_raw_parts(in_right_ptr, n) },
-            if n == 0 { &mut [][..] } else { slice::from_raw_parts_mut(out_left_ptr, n) },
-            if n == 0 { &mut [][..] } else { slice::from_raw_parts_mut(out_right_ptr, n) },
+            if n == 0 {
+                &[][..]
+            } else {
+                slice::from_raw_parts(in_left_ptr, n)
+            },
+            if n == 0 {
+                &[][..]
+            } else {
+                slice::from_raw_parts(in_right_ptr, n)
+            },
+            if n == 0 {
+                &mut [][..]
+            } else {
+                slice::from_raw_parts_mut(out_left_ptr, n)
+            },
+            if n == 0 {
+                &mut [][..]
+            } else {
+                slice::from_raw_parts_mut(out_right_ptr, n)
+            },
             cfg,
         )
     };
@@ -317,8 +400,16 @@ pub unsafe extern "C" fn wasm_audio_resample_mono(
     // SAFETY: null·정렬·길이·비중첩 검증 완료.
     let (inp, out) = unsafe {
         (
-            if ni == 0 { &[][..] } else { slice::from_raw_parts(in_ptr, ni) },
-            if no == 0 { &mut [][..] } else { slice::from_raw_parts_mut(out_ptr, no) },
+            if ni == 0 {
+                &[][..]
+            } else {
+                slice::from_raw_parts(in_ptr, ni)
+            },
+            if no == 0 {
+                &mut [][..]
+            } else {
+                slice::from_raw_parts_mut(out_ptr, no)
+            },
         )
     };
     match resample_mono(inp, out, rate_ratio, mode) {
@@ -350,9 +441,21 @@ pub unsafe extern "C" fn wasm_vector_simplify_rdp(
         return FFI_ERR_NULL_OR_ALIAS;
     }
     // SAFETY: 정렬·길이 검증 완료.
-    let inp = unsafe { if n == 0 { &[][..] } else { slice::from_raw_parts(in_xy_ptr, in_len) } };
+    let inp = unsafe {
+        if n == 0 {
+            &[][..]
+        } else {
+            slice::from_raw_parts(in_xy_ptr, in_len)
+        }
+    };
     match simplify_polyline_rdp(inp, epsilon) {
-        Ok(simplified) => write_xy_output(&simplified, out_xy_ptr, out_point_capacity, in_xy_ptr as usize, in_bytes),
+        Ok(simplified) => write_xy_output(
+            &simplified,
+            out_xy_ptr,
+            out_point_capacity,
+            in_xy_ptr as usize,
+            in_bytes,
+        ),
         Err(ref e) => error_to_ffi_code(e),
     }
 }
@@ -385,9 +488,21 @@ pub unsafe extern "C" fn wasm_vector_smooth_chaikin(
         return FFI_ERR_NULL_OR_ALIAS;
     }
     // SAFETY: 정렬·길이 검증 완료.
-    let inp = unsafe { if n == 0 { &[][..] } else { slice::from_raw_parts(in_xy_ptr, in_len) } };
+    let inp = unsafe {
+        if n == 0 {
+            &[][..]
+        } else {
+            slice::from_raw_parts(in_xy_ptr, in_len)
+        }
+    };
     match smooth_polyline_chaikin(inp, iterations, closed != 0, ratio) {
-        Ok(smoothed) => write_xy_output(&smoothed, out_xy_ptr, out_point_capacity, in_xy_ptr as usize, in_bytes),
+        Ok(smoothed) => write_xy_output(
+            &smoothed,
+            out_xy_ptr,
+            out_point_capacity,
+            in_xy_ptr as usize,
+            in_bytes,
+        ),
         Err(ref e) => error_to_ffi_code(e),
     }
 }
@@ -404,12 +519,20 @@ pub unsafe extern "C" fn wasm_vector_flatten_bezier_arc_len(
     out_arclen_ptr: *mut f32,
     out_point_capacity: u32,
 ) -> i32 {
-    if !is_aligned_non_null::<f32>(ctrl_xy_ptr as usize) || !is_aligned_opt::<f32>(out_arclen_ptr as usize) {
+    if !is_aligned_non_null::<f32>(ctrl_xy_ptr as usize)
+        || !is_aligned_opt::<f32>(out_arclen_ptr as usize)
+    {
         return FFI_ERR_NULL_OR_ALIAS;
     }
     // SAFETY: 정렬·비null 검증 완료.
     let c = unsafe { *ctrl_xy_ptr.cast::<[f32; WAVE3_BEZIER_CTRL_LEN]>() };
-    let flat = match flatten_cubic_bezier_adaptive([c[0], c[1]], [c[2], c[3]], [c[4], c[5]], [c[6], c[7]], tolerance) {
+    let flat = match flatten_cubic_bezier_adaptive(
+        [c[0], c[1]],
+        [c[2], c[3]],
+        [c[4], c[5]],
+        [c[6], c[7]],
+        tolerance,
+    ) {
         Ok(f) => f,
         Err(ref e) => return error_to_ffi_code(e),
     };
@@ -418,7 +541,13 @@ pub unsafe extern "C" fn wasm_vector_flatten_bezier_arc_len(
         return count_to_i32(pts);
     }
     let ctrl_bytes = WAVE3_BEZIER_CTRL_LEN * mem::size_of::<f32>();
-    let written = write_xy_output(&flat.points_xy, out_xy_ptr, out_point_capacity, ctrl_xy_ptr as usize, ctrl_bytes);
+    let written = write_xy_output(
+        &flat.points_xy,
+        out_xy_ptr,
+        out_point_capacity,
+        ctrl_xy_ptr as usize,
+        ctrl_bytes,
+    );
     if written < 0 {
         return written;
     }
@@ -427,9 +556,17 @@ pub unsafe extern "C" fn wasm_vector_flatten_bezier_arc_len(
             return FFI_ERR_OVERFLOW;
         };
         let xy_bytes = arc_bytes.saturating_mul(2);
-        if ranges_overlap(out_arclen_ptr as usize, arc_bytes, out_xy_ptr as usize, xy_bytes)
-            || ranges_overlap(out_arclen_ptr as usize, arc_bytes, ctrl_xy_ptr as usize, ctrl_bytes)
-        {
+        if ranges_overlap(
+            out_arclen_ptr as usize,
+            arc_bytes,
+            out_xy_ptr as usize,
+            xy_bytes,
+        ) || ranges_overlap(
+            out_arclen_ptr as usize,
+            arc_bytes,
+            ctrl_xy_ptr as usize,
+            ctrl_bytes,
+        ) {
             return FFI_ERR_NULL_OR_ALIAS;
         }
         // SAFETY: 정렬·길이·비중첩 검증 완료.
@@ -468,9 +605,21 @@ pub unsafe extern "C" fn wasm_vector_expand_stroke_outline(
         return FFI_ERR_NULL_OR_ALIAS;
     }
     // SAFETY: 정렬·길이 검증 완료.
-    let spine = unsafe { if n == 0 { &[][..] } else { slice::from_raw_parts(spine_xyw_ptr, in_len) } };
+    let spine = unsafe {
+        if n == 0 {
+            &[][..]
+        } else {
+            slice::from_raw_parts(spine_xyw_ptr, in_len)
+        }
+    };
     match expand_variable_width_stroke(spine, join) {
-        Ok(outline) => write_xy_output(&outline.polygon_xy, out_poly_xy_ptr, out_vertex_capacity, spine_xyw_ptr as usize, in_bytes),
+        Ok(outline) => write_xy_output(
+            &outline.polygon_xy,
+            out_poly_xy_ptr,
+            out_vertex_capacity,
+            spine_xyw_ptr as usize,
+            in_bytes,
+        ),
         Err(ref e) => error_to_ffi_code(e),
     }
 }
@@ -502,7 +651,8 @@ pub unsafe extern "C" fn wasm_vector_hit_test_batch(
         return FFI_ERR_OVERFLOW;
     };
     if (np > 0 && !is_aligned_non_null::<f32>(poly_xy_ptr as usize))
-        || (nq > 0 && (!is_aligned_non_null::<f32>(queries_xy_ptr as usize) || out_hits_ptr.is_null()))
+        || (nq > 0
+            && (!is_aligned_non_null::<f32>(queries_xy_ptr as usize) || out_hits_ptr.is_null()))
         || ranges_overlap(out_hits_ptr as usize, nq, poly_xy_ptr as usize, pb)
         || ranges_overlap(out_hits_ptr as usize, nq, queries_xy_ptr as usize, qb)
     {
@@ -511,9 +661,21 @@ pub unsafe extern "C" fn wasm_vector_hit_test_batch(
     // SAFETY: null·정렬·길이·비중첩 검증 완료.
     let (poly, queries, out) = unsafe {
         (
-            if np == 0 { &[][..] } else { slice::from_raw_parts(poly_xy_ptr, plen) },
-            if nq == 0 { &[][..] } else { slice::from_raw_parts(queries_xy_ptr, qlen) },
-            if nq == 0 { &mut [][..] } else { slice::from_raw_parts_mut(out_hits_ptr, nq) },
+            if np == 0 {
+                &[][..]
+            } else {
+                slice::from_raw_parts(poly_xy_ptr, plen)
+            },
+            if nq == 0 {
+                &[][..]
+            } else {
+                slice::from_raw_parts(queries_xy_ptr, qlen)
+            },
+            if nq == 0 {
+                &mut [][..]
+            } else {
+                slice::from_raw_parts_mut(out_hits_ptr, nq)
+            },
         )
     };
     match hit_test_polygon_batch_2d(poly, queries, rule, out) {

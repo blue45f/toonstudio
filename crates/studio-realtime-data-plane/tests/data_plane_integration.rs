@@ -113,7 +113,8 @@ fn native64_data_plane_handles_crdt_sharded_rooms_glb_preflight_sq8_and_agent_br
         "POST",
         "/v1/agent-branch/op",
         "application/json",
-        &serde_json::to_vec(&json!({"action":"fork","parent":"main","child":"cut-experiment"})).unwrap(),
+        &serde_json::to_vec(&json!({"action":"fork","parent":"main","child":"cut-experiment"}))
+            .unwrap(),
         &state,
     );
     let _ = call_wire(

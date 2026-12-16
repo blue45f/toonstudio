@@ -99,12 +99,8 @@ pub fn label_auto_color_regions(
         return Err(WorkflowKernelError::BufferLengthMismatch);
     }
 
-    let boundary_count = label_boundary_pixels_dispatch(
-        rgba,
-        pixel_count,
-        boundary_ink_threshold,
-        out_labels,
-    );
+    let boundary_count =
+        label_boundary_pixels_dispatch(rgba, pixel_count, boundary_ink_threshold, out_labels);
 
     let eight_conn = connectivity == 8;
     let max_comp_usize = max_components as usize;

@@ -113,8 +113,7 @@ fn in_circumcircle(a: [f64; 2], b: [f64; 2], c: [f64; 2], p: [f64; 2]) -> bool {
     let (ax, ay) = (a[0] - p[0], a[1] - p[1]);
     let (bx, by) = (b_ccw[0] - p[0], b_ccw[1] - p[1]);
     let (cx, cy) = (c_ccw[0] - p[0], c_ccw[1] - p[1]);
-    let det = (ax * ax + ay * ay) * (bx * cy - cx * by)
-        - (bx * bx + by * by) * (ax * cy - cx * ay)
+    let det = (ax * ax + ay * ay) * (bx * cy - cx * by) - (bx * bx + by * by) * (ax * cy - cx * ay)
         + (cx * cx + cy * cy) * (ax * by - bx * ay);
     det > 1e-12
 }

@@ -1,6 +1,6 @@
 //! Strangler Fig 업스트림 Origin 파싱, HTTP/HTTPS 연결 및 HTTP/1.1 프레이밍 응답 디코더.
 
-use bytes::{Buf, BytesMut};
+use bytes::{Buf, Bytes, BytesMut};
 use memchr::memmem;
 use rustls::pki_types::ServerName;
 use rustls::{ClientConfig, ClientConnection, StreamOwned};
@@ -188,6 +188,12 @@ impl Write for UpstreamStream {
         }
     }
 
+    fn write_vectored(&mut self, chunks: &[std::io::IoSlice<'_>]) -> std::io::Result<usize> {
+        match self {
+            Self::Plain(s) => s.write_vectored(chunks),
+            Self::Tls(s) => s.write_vectored(chunks),
+        }
+    }
     fn flush(&mut self) -> std::io::Result<()> {
         match self {
             Self::Plain(s) => s.flush(),
@@ -201,7 +207,7 @@ pub(super) struct UpstreamHead {
     pub headers: Vec<(String, String)>,
     pub is_chunked: bool,
     pub content_length: Option<usize>,
-    pub raw_head: Vec<u8>,
+    pub raw_head: Bytes,
 }
 fn find_head_sep(buf: &[u8]) -> Option<(usize, usize)> {
     let crlf = memmem::find(buf, b"\r\n\r\n").map(|i| (i, 4usize));
@@ -222,14 +228,9 @@ fn invalid_upstream_err() -> ApiError {
 }
 
 fn read_more_upstream<R: Read>(stream: &mut R, buf: &mut BytesMut) -> Result<usize, ApiError> {
-    let mut tmp = [0u8; 8192];
     loop {
-        match stream.read(&mut tmp) {
-            Ok(0) => return Ok(0),
-            Ok(n) => {
-                buf.extend_from_slice(&tmp[..n]);
-                return Ok(n);
-            }
+        match crate::http_types::read_into_buffer(stream, buf) {
+            Ok(n) => return Ok(n),
             Err(e) if e.kind() == ErrorKind::Interrupted => continue,
             Err(_) => {
                 return Err(ApiError::new(
@@ -241,10 +242,7 @@ fn read_more_upstream<R: Read>(stream: &mut R, buf: &mut BytesMut) -> Result<usi
     }
 }
 
-fn parse_upstream_head_block(
-    raw_block: &[u8],
-    raw_head: Vec<u8>,
-) -> Result<UpstreamHead, ApiError> {
+fn parse_upstream_head_block(raw_block: &[u8], raw_head: Bytes) -> Result<UpstreamHead, ApiError> {
     let head_str = std::str::from_utf8(raw_block).map_err(|_| invalid_upstream_err())?;
     let mut lines = head_str.split('\n').map(|l| l.trim_end_matches('\r'));
     let status_line = lines.next().ok_or_else(invalid_upstream_err)?;
@@ -335,7 +333,7 @@ pub(super) fn read_upstream_head<R: Read>(
         if hdr_end > max_head_bytes {
             return Err(invalid_upstream_err());
         }
-        let raw_head = buf.split_to(hdr_end + sep_len).to_vec();
+        let raw_head = buf.split_to(hdr_end + sep_len).freeze();
         let head = parse_upstream_head_block(&raw_head[..hdr_end], raw_head.clone())?;
         if matches!(head.status, 100 | 102 | 103) {
             interim_count += 1;
@@ -351,7 +349,7 @@ pub(super) fn read_upstream_head<R: Read>(
 fn read_chunked_stream_body<R: Read>(
     stream: &mut R,
     buf: &mut BytesMut,
-) -> Result<Vec<u8>, ApiError> {
+) -> Result<Bytes, ApiError> {
     let bad_chunk = || {
         ApiError::new(
             502,
@@ -364,7 +362,7 @@ fn read_chunked_stream_body<R: Read>(
             json!({ "code": "LEGACY_UPSTREAM_TRUNCATED_CHUNK", "retryable": true }),
         )
     };
-    let mut out = Vec::new();
+    let mut out = BytesMut::new();
     loop {
         let line_end = loop {
             if let Some(pos) = memmem::find(buf, b"\r\n") {
@@ -404,7 +402,7 @@ fn read_chunked_stream_body<R: Read>(
                 }
                 buf.advance(pos + 2);
                 if pos == 0 {
-                    return Ok(out);
+                    return Ok(out.freeze());
                 }
             }
         }
@@ -437,13 +435,13 @@ pub(super) fn read_upstream_body<R: Read>(
     buf: &mut BytesMut,
     head: &UpstreamHead,
     is_head_method: bool,
-) -> Result<Vec<u8>, ApiError> {
+) -> Result<Bytes, ApiError> {
     if is_head_method
         || head.status == 204
         || head.status == 304
         || (100..200).contains(&head.status)
     {
-        return Ok(Vec::new());
+        return Ok(Bytes::new());
     }
     if head.is_chunked {
         return read_chunked_stream_body(stream, buf);
@@ -454,7 +452,7 @@ pub(super) fn read_upstream_body<R: Read>(
                 return Err(invalid_upstream_err());
             }
         }
-        return Ok(buf.split_to(len).to_vec());
+        return Ok(buf.split_to(len).freeze());
     }
     while read_more_upstream(stream, buf)? > 0 {
         if buf.len() > MAX_UPSTREAM_RESPONSE_BYTES {
@@ -464,5 +462,5 @@ pub(super) fn read_upstream_body<R: Read>(
             ));
         }
     }
-    Ok(buf.to_vec())
+    Ok(buf.split().freeze())
 }

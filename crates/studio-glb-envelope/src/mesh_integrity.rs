@@ -195,7 +195,7 @@ pub fn decode_vec3_f32_le(bytes: &[u8], count: usize) -> Option<Vec<Vec3>> {
     let required = count.checked_mul(12)?;
     let slice = bytes.get(..required)?;
     let mut out = Vec::with_capacity(count);
-    for chunk in slice.chunks_exact(12) {
+    for chunk in slice.as_chunks::<12>().0 {
         let x = f32::from_le_bytes(chunk[0..4].try_into().ok()?);
         let y = f32::from_le_bytes(chunk[4..8].try_into().ok()?);
         let z = f32::from_le_bytes(chunk[8..12].try_into().ok()?);
@@ -209,7 +209,7 @@ pub fn decode_u16_indices_le(bytes: &[u8], count: usize) -> Option<Vec<u32>> {
     let required = count.checked_mul(2)?;
     let slice = bytes.get(..required)?;
     let mut out = Vec::with_capacity(count);
-    for chunk in slice.chunks_exact(2) {
+    for chunk in slice.as_chunks::<2>().0 {
         out.push(u16::from_le_bytes([chunk[0], chunk[1]]) as u32);
     }
     Some(out)
@@ -219,7 +219,7 @@ pub fn decode_u32_indices_le(bytes: &[u8], count: usize) -> Option<Vec<u32>> {
     let required = count.checked_mul(4)?;
     let slice = bytes.get(..required)?;
     let mut out = Vec::with_capacity(count);
-    for chunk in slice.chunks_exact(4) {
+    for chunk in slice.as_chunks::<4>().0 {
         out.push(u32::from_le_bytes([chunk[0], chunk[1], chunk[2], chunk[3]]));
     }
     Some(out)
@@ -242,7 +242,7 @@ pub fn inspect_mesh_integrity(
     let mut degenerate_triangle_count = 0usize;
     let mut out_of_range_index_count = 0usize;
 
-    for tri in indices.chunks_exact(3) {
+    for tri in indices.as_chunks::<3>().0 {
         let a = tri[0] as usize;
         let b = tri[1] as usize;
         let c = tri[2] as usize;
@@ -290,7 +290,7 @@ pub fn inspect_mesh_integrity(
     let mut non_manifold_edge_count = 0usize;
     let mut boundary_edge_count = 0usize;
     let mut winding_conflict_edge_count = 0usize;
-    for (_edge, &(total, fwd, rev)) in &edge_counts {
+    for &(total, fwd, rev) in edge_counts.values() {
         if total == 1 {
             boundary_edge_count += 1;
         } else if total > 2 {
@@ -302,8 +302,16 @@ pub fn inspect_mesh_integrity(
 
     let loose_vertex_count = used_vertices.iter().filter(|used| !**used).count();
     let bounds = compute_aabb(positions);
-    let ground_y_offset = if bounds.is_valid() { -bounds.min[1] } else { 0.0 };
-    let trailing_orphan_indices = if indices.len() % 3 != 0 { 1 } else { 0 };
+    let ground_y_offset = if bounds.is_valid() {
+        -bounds.min[1]
+    } else {
+        0.0
+    };
+    let trailing_orphan_indices = if indices.len().is_multiple_of(3) {
+        0
+    } else {
+        1
+    };
     let is_watertight_manifold = valid_triangle_count > 0
         && degenerate_triangle_count == 0
         && out_of_range_index_count == 0
@@ -331,7 +339,7 @@ pub fn inspect_mesh_integrity(
 
 pub fn compute_smooth_vertex_normals(positions: &[Vec3], indices: &[u32]) -> Vec<Vec3> {
     let mut accum = vec![[0.0f32, 0.0f32, 0.0f32]; positions.len()];
-    for tri in indices.chunks_exact(3) {
+    for tri in indices.as_chunks::<3>().0 {
         let a = tri[0] as usize;
         let b = tri[1] as usize;
         let c = tri[2] as usize;
@@ -368,7 +376,7 @@ pub fn repair_mesh_and_ground(
     let mut clean_indices = Vec::with_capacity(indices.len());
     let mut used = vec![false; vertex_count];
 
-    for tri in indices.chunks_exact(3) {
+    for tri in indices.as_chunks::<3>().0 {
         let a = tri[0] as usize;
         let b = tri[1] as usize;
         let c = tri[2] as usize;
@@ -433,7 +441,11 @@ pub fn repair_mesh_and_ground(
         Vec::new()
     };
 
-    let after = inspect_mesh_integrity(&next_positions, &final_indices, options.min_triangle_area_sq);
+    let after = inspect_mesh_integrity(
+        &next_positions,
+        &final_indices,
+        options.min_triangle_area_sq,
+    );
 
     RepairedMesh {
         positions: next_positions,

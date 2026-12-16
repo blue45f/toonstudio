@@ -252,7 +252,7 @@ pub(super) fn text_res(status: u16, msg: &str) -> HttpResponse {
     let mut res = HttpResponse {
         status,
         headers: vec![("Content-Type".into(), "text/plain; charset=utf-8".into())],
-        body: crate::http_types::ResponseBody::Bytes(msg.as_bytes().to_vec()),
+        body: crate::http_types::ResponseBody::Bytes(bytes::Bytes::copy_from_slice(msg.as_bytes())),
     };
     res.set_header("Cache-Control", "no-store, max-age=0");
     res

@@ -462,14 +462,8 @@ pub fn expand_variable_width_stroke(
     // 종료 캡
     let nl = seg_normals[n - 2];
     let hwl = spine[n - 1][2];
-    left_pts.push([
-        spine[n - 1][0] + nl[0] * hwl,
-        spine[n - 1][1] + nl[1] * hwl,
-    ]);
-    right_pts.push([
-        spine[n - 1][0] - nl[0] * hwl,
-        spine[n - 1][1] - nl[1] * hwl,
-    ]);
+    left_pts.push([spine[n - 1][0] + nl[0] * hwl, spine[n - 1][1] + nl[1] * hwl]);
+    right_pts.push([spine[n - 1][0] - nl[0] * hwl, spine[n - 1][1] - nl[1] * hwl]);
 
     let left_vertex_count = left_pts.len();
     let right_vertex_count = right_pts.len();
@@ -522,12 +516,7 @@ pub fn polygon_winding_number_2d(polygon_xy: &[f32], qx: f32, qy: f32) -> i32 {
 
 /// 단일 점 `(qx, qy)`에 대해 Non-Zero 또는 Even-Odd 규칙으로 다각형 내부 여부를 판정한다.
 #[must_use]
-pub fn hit_test_polygon_2d(
-    polygon_xy: &[f32],
-    qx: f32,
-    qy: f32,
-    rule: WindingFillRule,
-) -> bool {
+pub fn hit_test_polygon_2d(polygon_xy: &[f32], qx: f32, qy: f32, rule: WindingFillRule) -> bool {
     let wn = polygon_winding_number_2d(polygon_xy, qx, qy);
     match rule {
         WindingFillRule::NonZero => wn != 0,

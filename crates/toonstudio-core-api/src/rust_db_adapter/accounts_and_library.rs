@@ -1,0 +1,206 @@
+use super::*;
+impl RustDbStorage {
+    pub(super) fn db_create_user(&self, user: UserRecord) -> Result<bool, StorageError> {
+        let mut db = self.lock_db()?;
+        if self.cache.find_user_by_email(&user.email).is_some() {
+            return Ok(false);
+        }
+        db.with_txn(&self.fail_next_writes, |h, txn| {
+            persist_user_txn(h, txn, &user)
+        })?;
+        self.cache.create_user(user)
+    }
+    pub(super) fn db_verify_user_email(
+        &self,
+        user_id: &str,
+        verified_at: &str,
+    ) -> Result<bool, StorageError> {
+        let mut db = self.lock_db()?;
+        let Some(mut u) = self.cache.find_user_by_id(user_id) else {
+            return Ok(false);
+        };
+        if u.status != "active" {
+            return Ok(false);
+        }
+        u.email_verified_at = Some(verified_at.to_string());
+        db.with_txn(&self.fail_next_writes, |h, txn| {
+            persist_user_txn(h, txn, &u)
+        })?;
+        self.cache.verify_user_email(user_id, verified_at)
+    }
+    pub(super) fn db_revoke_user_sessions(&self, user_id: &str) -> Result<u64, StorageError> {
+        if user_id.starts_with("demo-") {
+            return Ok(1);
+        }
+        let mut db = self.lock_db()?;
+        let mut u = self
+            .cache
+            .find_user_by_id(user_id)
+            .ok_or_else(|| StorageError::NotFound("user_not_found".into()))?;
+        u.session_version += 1;
+        let next_ver = u.session_version;
+        db.with_txn(&self.fail_next_writes, |h, txn| {
+            persist_user_txn(h, txn, &u)
+        })?;
+        let _ = self.cache.revoke_user_sessions(user_id)?;
+        Ok(next_ver)
+    }
+    pub(super) fn db_unlink_provider(
+        &self,
+        user_id: &str,
+        provider: &str,
+    ) -> Result<(bool, u64), StorageError> {
+        let mut db = self.lock_db()?;
+        let mut u = self
+            .cache
+            .find_user_by_id(user_id)
+            .ok_or_else(|| StorageError::Forbidden("다시 로그인해 주세요.".into()))?;
+        if !u.linked_providers.contains(provider) {
+            return Ok((false, u.session_version));
+        }
+        let method_count = u.linked_providers.len() + usize::from(u.password_hash.is_some());
+        if method_count <= 1 {
+            return Err(StorageError::Conflict {
+                code: "LAST_LOGIN_METHOD".into(),
+                message:
+                    "마지막 로그인 수단은 해제할 수 없어요. 다른 로그인 수단을 먼저 연결해 주세요."
+                        .into(),
+                details: None,
+            });
+        }
+        u.linked_providers.remove(provider);
+        u.session_version += 1;
+        db.with_txn(&self.fail_next_writes, |h, txn| {
+            persist_user_txn(h, txn, &u)
+        })?;
+        self.cache.unlink_provider(user_id, provider)
+    }
+    pub(super) fn db_issue_one_time_token(
+        &self,
+        purpose: &str,
+        user_id: &str,
+        token_hash: &str,
+        expires_at_ms: u64,
+    ) -> Result<(), StorageError> {
+        let mut db = self.lock_db()?;
+        let tok = StoredToken {
+            purpose: purpose.to_string(),
+            token_hash: token_hash.to_string(),
+            entry: OneTimeTokenEntry {
+                user_id: user_id.to_string(),
+                expires_at_ms,
+                consumed: false,
+            },
+        };
+        db.with_txn(&self.fail_next_writes, |h, txn| {
+            upsert_kv_txn(
+                h,
+                txn,
+                "one_time_token",
+                &format!("{purpose}:{token_hash}"),
+                &tok,
+            )
+        })?;
+        self.cache
+            .issue_one_time_token(purpose, user_id, token_hash, expires_at_ms)
+    }
+    pub(super) fn db_consume_one_time_token(
+        &self,
+        purpose: &str,
+        token_hash: &str,
+        now_ms: u64,
+    ) -> Result<Option<String>, StorageError> {
+        let mut db = self.lock_db()?;
+        let existing = self.cache.inner.read().ok().and_then(|g| {
+            g.one_time_tokens
+                .get(&(purpose.to_string(), token_hash.to_string()))
+                .cloned()
+        });
+        let Some(mut entry) = existing else {
+            return Ok(None);
+        };
+        if entry.consumed || entry.expires_at_ms <= now_ms {
+            return Ok(None);
+        }
+        entry.consumed = true;
+        let tok = StoredToken {
+            purpose: purpose.to_string(),
+            token_hash: token_hash.to_string(),
+            entry: entry.clone(),
+        };
+        db.with_txn(&self.fail_next_writes, |h, txn| {
+            upsert_kv_txn(
+                h,
+                txn,
+                "one_time_token",
+                &format!("{purpose}:{token_hash}"),
+                &tok,
+            )
+        })?;
+        self.cache
+            .consume_one_time_token(purpose, token_hash, now_ms)
+    }
+    pub(super) fn db_get_project_library(&self, user_id: &str) -> Vec<StudioProjectLibraryEntry> {
+        self.cache.get_project_library(user_id)
+    }
+    pub(super) fn db_sync_project_library(
+        &self,
+        user_id: &str,
+        incoming: Vec<StudioProjectLibraryEntry>,
+        deleted_ids: Vec<String>,
+    ) -> Result<Vec<StudioProjectLibraryEntry>, StorageError> {
+        let mut db = self.lock_db()?;
+        let prev_map = self
+            .cache
+            .inner
+            .read()
+            .map_err(|_| StorageError::Unavailable("cache lock poisoned".into()))?
+            .project_libraries
+            .get(user_id)
+            .cloned();
+        let merged = self
+            .cache
+            .sync_project_library(user_id, incoming, deleted_ids.clone())?;
+        let now = unix_timestamp_ms() as i64;
+        let res = db.with_txn(&self.fail_next_writes, |h, txn| {
+            for del in &deleted_ids {
+                h.execute_in_txn(
+                    txn,
+                    "DELETE FROM core_state_kv WHERE ns = 'project_library' AND k = $1",
+                    &[DbValue::Text(format!("{user_id}:{del}"))],
+                )?;
+                h.execute_in_txn(
+                    txn,
+                    "DELETE FROM studio_project_library WHERE userId = $1 AND projectId = $2",
+                    &[DbValue::Text(user_id.into()), DbValue::Text(del.clone())],
+                )?;
+            }
+            for entry in &merged {
+                upsert_kv_txn(h, txn, "project_library", &format!("{user_id}:{}", entry.id), entry)?;
+                let j = serde_json::to_string(entry)
+                    .map_err(|e| ToonDbError::Serialization(e.to_string()))?;
+                let upd = parse_iso8601_ms(&entry.updated_at).unwrap_or(now);
+                h.execute_in_txn(
+                    txn,
+                    "INSERT OR REPLACE INTO studio_project_library (userId, projectId, entryJson, entryUpdatedAt, syncedAt) VALUES ($1, $2, $3, $4, $5)",
+                    &[DbValue::Text(user_id.into()), DbValue::Text(entry.id.clone()), DbValue::Text(j), DbValue::Int64(upd), DbValue::Int64(now)],
+                )?;
+            }
+            Ok(())
+        });
+        if let Err(err) = res {
+            if let Ok(mut g) = self.cache.inner.write() {
+                match prev_map {
+                    Some(m) => {
+                        g.project_libraries.insert(user_id.to_string(), m);
+                    }
+                    None => {
+                        g.project_libraries.remove(user_id);
+                    }
+                }
+            }
+            return Err(err);
+        }
+        Ok(merged)
+    }
+}
