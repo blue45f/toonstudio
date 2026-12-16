@@ -34,26 +34,18 @@
 
 ### 카드 뒷면 1장 (`tarot-back.jpg`)
 
-- 도입 커밋: `d3ea253303` (2026-06-23) "feat(fortune): add compatibility and
-  today's fortune with tarot assets" (이후 `apps/web/` 이동은 경로 변경뿐).
-- 파일에 **Google 서명 C2PA 매니페스트가 임베드**돼 있어 생성 제공자가 파일
-  자체로 검증된다:
-  - instance `urn:c2pa:267ab227-9c16-e2f7-f56c-4f94bc6460bb`, claim 생성기
-    "Google C2PA Core Generator Library", 서명자 Google C2PA Media Services
-    (Google LLC).
-  - action `c2pa.created` — "Created by Google Generative AI",
-    `digitalSourceType` = `trainedAlgorithmicMedia`(IPTC).
-  - action `c2pa.edited` — 비가시 SynthID 워터마크 적용.
-- 단, 매니페스트는 제공자(Google Generative AI)까지만 말하고 구체 제품·모델·
-  계정은 밝히지 않는다.
+- 2026-12-16 교체: 달·별 대칭 문양으로 새로 생성한 뒷면으로 바꿨다.
+  파일 실측 768×1344, 189,466바이트, EXIF·XMP·C2PA 메타데이터 없음.
+- 생성 도구·모델·프롬프트는 기록하지 않았다. 따라서 특정 제공자 약관을
+  권리 근거로 인용하지 않는다. 소유자가 도구를 확인해 주면 이 절에
+  append 한다.
+- 교체 전 파일(Google 서명 C2PA 매니페스트 포함, 848×1264,
+  1,286,465바이트)은 git 이력에 남아 있다.
 
 ## 권리 근거
 
-- **뒷면(Google 생성분)**: Google 약관의 생성 콘텐츠 조항이 근거다 — Gemini
-  API 추가 약관(2026-03-23 시행본, 2026-10-14 확인) "Use of Generated
-  Content"와 Google 서비스 약관의 동일 취지 조항은, Google이 자사 서비스로
-  생성된 콘텐츠에 대해 소유권을 주장하지 않으며 생성 콘텐츠의 사용 책임은
-  사용자에게 있다고 정한다. 이 조항은 상업 사용을 별도로 제한하지 않는다.
+- **뒷면**: 2026-12-16 교체분은 생성 도구가 미기록이라 WebP 24장과 같은
+  1차 제작 기록을 근거로 둔다.
 - **WebP 24장**: 근거는 위 "프로젝트 소유자의 직접 커밋 + 생성 서술"이라는
   1차 제작 기록이다. 제3자 라이선스가 붙은 에셋이 아니며, 참조한 외부 소스가
   기록돼 있지 않다. 타로의 아르카나 주제·슈트 상징 자체는 전통적(퍼블릭
@@ -93,7 +85,7 @@
 | `suit-pentacles.webp` | minor-suit-representative | 640x960 | 135,600 | `be7579207be6873e…` | first-party-generated-tool-unrecorded |
 | `suit-swords.webp` | minor-suit-representative | 640x960 | 68,114 | `aa06110e109cacbe…` | first-party-generated-tool-unrecorded |
 | `suit-wands.webp` | minor-suit-representative | 640x960 | 58,736 | `65a75a16fa514346…` | first-party-generated-tool-unrecorded |
-| `tarot-back.jpg` | card-back | 848x1264 | 1,286,465 | `44389080f7142af2…` | provider-evidenced-ai-generated |
+| `tarot-back.jpg` | card-back | 768x1344 | 189,466 | `60ded2fd7a6aa998…` | first-party-generated-tool-unrecorded |
 
 ## 유지 규칙
 

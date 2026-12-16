@@ -33,6 +33,7 @@ import {
   FEATURE_OVERVIEW_PLATFORM_COUNT,
   type FeatureOverviewText,
 } from "./features-overview-data";
+import { CollabFigureBand } from "./collab-figure-band";
 import { FeatureWorkflowStrip } from "./FeatureWorkflowStrip";
 
 const bi = <TKo, TEn>(ko: TKo, en: TEn): TKo =>
@@ -325,6 +326,7 @@ export function FeaturesOverviewPage() {
       </section>
 
       {!filtering && <FeatureWorkflowStrip />}
+      {!filtering && <CollabFigureBand />}
 
       {visibleCategories.length > 1 && (
         <nav className="mt-6 flex flex-wrap gap-x-5 gap-y-1 border-b border-line pb-2" aria-label={copy.jumpLabel}>

@@ -1,11 +1,9 @@
 import type { LucideIcon } from "lucide-react";
-import type { ReactElement, ReactNode } from "react";
+import { useState, type ReactElement, type ReactNode } from "react";
 
 import Link from "@/shared/navigation/router-link";
 import { cn } from "@/shared/lib/utils";
 import { LAYOUT_DENSITY, LAYOUT_UI_TYPE, type LayoutDensity } from "./layout/layout-tokens";
-import { WorkflowIllustration } from "./site-experience/WorkflowIllustration";
-import type { WorkflowVisual } from "./site-experience/workflow-illustration";
 import { buttonClass } from "./ui/button-utils";
 
 export interface ActionableEmptyStateAction {
@@ -19,8 +17,12 @@ export type ActionableEmptyStateArt = "search" | "library" | "notifications" | "
 /** 집중형 도구·기술 오류는 none으로 그림을 생략할 수 있다. */
 export type ActionableEmptyStateArtOption = ActionableEmptyStateArt | "none";
 
-const EMPTY_STATE_ART: Readonly<Record<ActionableEmptyStateArt, WorkflowVisual>> = {
-  search: "community", library: "create", notifications: "collaborate", team: "collaborate", generic: "plan",
+const EMPTY_STATE_ART: Readonly<Record<ActionableEmptyStateArt, string>> = {
+  search: "/brand/empty-states/empty-no-results.webp",
+  library: "/brand/empty-states/empty-library.webp",
+  notifications: "/brand/empty-states/empty-no-review.webp",
+  team: "/brand/empty-states/empty-no-review.webp",
+  generic: "/brand/empty-states/empty-no-works.webp",
 };
 
 export function ActionableEmptyState({
@@ -50,6 +52,7 @@ export function ActionableEmptyState({
   readonly density?: LayoutDensity;
 }) {
   const scale = LAYOUT_DENSITY[density];
+  const [artFailed, setArtFailed] = useState(false);
   return (
     <section
       data-slot="empty-state"
@@ -62,7 +65,18 @@ export function ActionableEmptyState({
       )}
     >
       <div className={cn("flex flex-col items-start sm:flex-row sm:items-center", scale.gap)}>
-        {art !== "none" ? <WorkflowIllustration kind={EMPTY_STATE_ART[art]} decorative className={cn("shrink-0", scale.art)} /> : <span className="grid size-11 shrink-0 place-items-center rounded-lg border border-line text-fg-2">
+        {art !== "none" && !artFailed ? (
+          <img
+            src={EMPTY_STATE_ART[art]}
+            alt=""
+            width={800}
+            height={800}
+            loading="lazy"
+            decoding="async"
+            onError={() => setArtFailed(true)}
+            className={cn("shrink-0", scale.art)}
+          />
+        ) : <span className="grid size-11 shrink-0 place-items-center rounded-lg border border-line text-fg-2">
           <Icon size={21} aria-hidden="true" />
         </span>}
         <div className="relative min-w-0 flex-1 bg-panel">
