@@ -95,6 +95,7 @@ export function EmptyInbox({ tab }: { tab: InboxTab }) {
           };
   return (
     <ActionableEmptyState
+      density="compact"
       art="generic"
       icon={copy.icon}
       title={copy.title}

@@ -4,11 +4,13 @@ import {
   LAYOUT_BREAKPOINTS,
   LAYOUT_CONTENT_WIDTH_CLASS,
   LAYOUT_COVER_GRID,
+  LAYOUT_DENSITY,
   LAYOUT_DIMENSIONS,
   LAYOUT_EDITOR_EXCEPTIONS,
   LAYOUT_ROW_RAIL,
   LAYOUT_TOKENS,
   LAYOUT_TYPE_SCALE,
+  LAYOUT_UI_TYPE,
   PAGE_TEMPLATE_DETAIL_GRID,
   PAGE_TEMPLATE_SLOTS,
   PAGE_TEMPLATE_TONE,
@@ -176,5 +178,13 @@ describe("레이아웃 정본 상수 내부 일치 (L0~L6)", () => {
     expect(LAYOUT_TOKENS.type.heroTitleEditorial).toContain("font-serif");
     expect(LAYOUT_TOKENS.type.heroTitleEditorial).toContain("italic");
     expect(Object.keys(LAYOUT_TYPE_SCALE)).toEqual(["display", "editorial"]);
+  });
+  it("밀도 2단은 compact가 더 좁고, 읽는 문구는 fg-3를 쓰지 않는다", () => {
+    expect(LAYOUT_DENSITY.compact.surface).toBe("p-4");
+    expect(LAYOUT_DENSITY.comfortable.surface).toBe("p-5 sm:p-6");
+    for (const value of Object.values(LAYOUT_UI_TYPE)) {
+      expect(value).not.toContain("text-fg-3");
+    }
+    expect(LAYOUT_UI_TYPE.body).toContain("text-fg-2");
   });
 });

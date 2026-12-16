@@ -6,15 +6,23 @@ import { create } from "zustand";
 
 export type ToastTone = "default" | "success" | "info" | "error";
 
+export interface ToastAction {
+  label: string;
+  onAction: () => void;
+}
+
 export interface Toast {
   id: number;
   message: string;
   tone: ToastTone;
+  /** 되돌리기처럼 토스트 안에서 바로 끝나는 행동 하나. 누르면 토스트는 닫힌다. */
+  action?: ToastAction;
 }
 
 export interface ToastOptions {
   tone?: ToastTone;
   durationMs?: number;
+  action?: ToastAction;
 }
 
 interface ToastState {
@@ -34,11 +42,11 @@ export const useToastStore = create<ToastState>()((set, get) => ({
     const clean = message.trim();
     if (!clean) return 0;
     const id = nextId++;
-    const toast: Toast = { id, message: clean, tone: options?.tone ?? "default" };
+    const toast: Toast = { id, message: clean, tone: options?.tone ?? "default", action: options?.action };
     set((s) => ({ toasts: [...s.toasts, toast].slice(-MAX_TOASTS) }));
 
     if (typeof globalThis.setTimeout === "function") {
-      const timer = globalThis.setTimeout(() => get().dismiss(id), options?.durationMs ?? DEFAULT_DURATION);
+      const timer = globalThis.setTimeout(() => get().dismiss(id), options?.durationMs ?? (options?.action ? DEFAULT_DURATION * 2 : DEFAULT_DURATION));
       timers.set(id, timer);
     }
     return id;

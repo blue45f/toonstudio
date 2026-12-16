@@ -3,9 +3,10 @@ import type { ReactElement, ReactNode } from "react";
 
 import Link from "@/shared/navigation/router-link";
 import { cn } from "@/shared/lib/utils";
-import { buttonClass } from "./ui/button-utils";
+import { LAYOUT_DENSITY, LAYOUT_UI_TYPE, type LayoutDensity } from "./layout/layout-tokens";
 import { WorkflowIllustration } from "./site-experience/WorkflowIllustration";
 import type { WorkflowVisual } from "./site-experience/workflow-illustration";
+import { buttonClass } from "./ui/button-utils";
 
 export interface ActionableEmptyStateAction {
   readonly href: string;
@@ -32,6 +33,7 @@ export function ActionableEmptyState({
   children,
   className,
   art = "generic",
+  density = "comfortable",
 }: {
   readonly icon: LucideIcon;
   readonly title: string;
@@ -44,23 +46,28 @@ export function ActionableEmptyState({
   readonly className?: string;
   /** 실제 콘텐츠가 없는 이유와 다음 행동을 짧은 문구와 그림으로 안내한다. */
   readonly art?: ActionableEmptyStateArtOption;
+  /** 패널·인박스처럼 좁은 표면은 compact로 그림과 여백을 줄인다. 주 행동은 그대로 하나다. */
+  readonly density?: LayoutDensity;
 }) {
+  const scale = LAYOUT_DENSITY[density];
   return (
     <section
       data-slot="empty-state"
       data-actionable-empty-state="true"
+      data-density={density}
       className={cn(
-        "rounded-2xl border border-line bg-panel p-5 text-left sm:p-6",
+        "rounded-2xl border border-line bg-panel text-left",
+        scale.surface,
         className,
       )}
     >
-      <div className="flex flex-col items-start gap-4 sm:flex-row sm:items-center sm:gap-6">
-        {art !== "none" ? <WorkflowIllustration kind={EMPTY_STATE_ART[art]} decorative className="!w-32 shrink-0 sm:!w-40" /> : <span className="grid size-11 shrink-0 place-items-center rounded-lg border border-line text-fg-2">
+      <div className={cn("flex flex-col items-start sm:flex-row sm:items-center", scale.gap)}>
+        {art !== "none" ? <WorkflowIllustration kind={EMPTY_STATE_ART[art]} decorative className={cn("shrink-0", scale.art)} /> : <span className="grid size-11 shrink-0 place-items-center rounded-lg border border-line text-fg-2">
           <Icon size={21} aria-hidden="true" />
         </span>}
         <div className="relative min-w-0 flex-1 bg-panel">
-          <h2 className="text-lg font-bold text-fg">{title}</h2>
-          <p className="mt-1.5 max-w-xl text-sm leading-6 text-fg-2 [word-break:keep-all]">{description}</p>
+          <h2 className={cn(scale.title, LAYOUT_UI_TYPE.title)}>{title}</h2>
+          <p className={cn("mt-1.5 max-w-xl", LAYOUT_UI_TYPE.body)}>{description}</p>
           {children ? <div className="mt-4">{children}</div> : null}
           <div className="mt-5 flex flex-wrap gap-2">
             {"href" in primary ? (

@@ -285,3 +285,36 @@ export const PAGE_TEMPLATE_SLOTS: Readonly<Record<PageTemplateVariant, readonly 
  * <1024px에서는 단일 열로 쌓이고 레일이 주 대상 아래에 온다(§5.2 행 레일 전환 규칙과 정합).
  */
 export const PAGE_TEMPLATE_DETAIL_GRID = "lg:grid lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start lg:gap-8";
+
+/**
+ * 밀도 2단 — 패널·인박스 같은 좁은 표면은 compact, 페이지급 빈 상태·안내는 comfortable.
+ * 밀도가 바뀌어도 터치 대상 44px와 본문 대비 계약은 그대로다. 패딩·간격·제목 크기만 줄인다.
+ */
+export const LAYOUT_DENSITY = {
+  compact: {
+    surface: "p-4",
+    gap: "gap-3",
+    title: "text-base",
+    art: "!w-20 sm:!w-24",
+  },
+  comfortable: {
+    surface: "p-5 sm:p-6",
+    gap: "gap-4 sm:gap-6",
+    title: "text-lg",
+    art: "!w-32 sm:!w-40",
+  },
+} as const;
+
+export type LayoutDensity = keyof typeof LAYOUT_DENSITY;
+
+/**
+ * 작업 표면 안 정보 위계 — 히어로 스케일(LAYOUT_TOKENS.type)과 별개로, 패널·빈 상태·
+ * 피드백 안에서 쓰는 제목/본문/보조/메타 4단이다. 보조·메타도 읽어야 하는 문구라
+ * fg-3가 아니라 fg-2를 쓴다(본문 대비 4.5:1 계약). fg-3는 비활성·장식 전용이다.
+ */
+export const LAYOUT_UI_TYPE = {
+  title: "font-bold text-fg [word-break:keep-all]",
+  body: "text-sm leading-6 text-fg-2 [word-break:keep-all]",
+  caption: "text-xs leading-5 text-fg-2 [word-break:keep-all]",
+  meta: "text-xs font-medium tabular-nums text-fg-2",
+} as const;

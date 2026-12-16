@@ -1,5 +1,6 @@
 import { RefreshCw } from "lucide-react";
 
+import { LAYOUT_UI_TYPE } from "@/shared/components/layout/layout-tokens";
 import { useRoutePlate } from "@/shared/components/manuscript/core/route-plate";
 import { BrokenPanelGlyph } from "@/shared/components/manuscript/states/BrokenPanelGlyph";
 import { SpotGlyph } from "@/shared/components/manuscript/states/SpotGlyph";
@@ -45,10 +46,10 @@ export function ErrorState({
       role="alert"
     >
       <BrokenPanelGlyph size={64} plate={plate} className="row-span-5 max-sm:w-12" />
-      <p className="text-base font-semibold text-fg [word-break:keep-all]">{title}</p>
-      <p className="text-sm text-fg-2 [word-break:keep-all]">{cause ?? message ?? t("common.loading.empty")}</p>
+      <p className={cn("text-base", LAYOUT_UI_TYPE.title)}>{title}</p>
+      <p className={LAYOUT_UI_TYPE.body}>{cause ?? message ?? t("common.loading.empty")}</p>
       {dataSafetyNote ? (
-        <p className="flex items-start gap-1.5 text-sm text-fg-2 [word-break:keep-all]">
+        <p className={cn("flex items-start gap-1.5", LAYOUT_UI_TYPE.body)}>
           <span aria-hidden="true" className="mt-0.5 inline-flex text-fg-3">
             <SpotGlyph id="feature-auth" size={20} />
           </span>

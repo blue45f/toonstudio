@@ -49,8 +49,13 @@ export function BookmarkButton({
           // 요소 없이 부르면 소리·진동만 낸다(입자는 그리지 않는다).
           celebrate(null, { sfx: "pop" });
         }
+        const previous = state ?? null;
         toast(next ? t("toast.bookmarkAdded") : t("toast.bookmarkRemoved"), {
           tone: next ? "success" : "default",
+          action: {
+            label: t("common.undo", "되돌리기"),
+            onAction: () => setRead(titleId, previous),
+          },
         });
       }}
       className={cn(
