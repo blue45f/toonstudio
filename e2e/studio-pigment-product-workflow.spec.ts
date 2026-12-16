@@ -192,7 +192,10 @@ async function downloadClippedAppearanceSvg(page: Page, testInfo: TestInfo, name
     const document = new DOMParser().parseFromString(svg, "image/svg+xml");
     if (document.querySelector("parsererror")) throw new Error("외관 보존 SVG의 XML을 읽지 못했습니다.");
     const root = document.documentElement;
-    const image = root.querySelector("image");
+    const children = Array.from(root.children);
+    const svgChild = (name: string) => children.find((child) => child.localName === name && child.namespaceURI === root.namespaceURI);
+    const image = svgChild("image");
+    const provenance = svgChild("metadata");
     const href = image?.getAttribute("href");
     const prefix = "data:image/png;base64,";
     if (!href?.startsWith(prefix) || !/^[A-Za-z0-9+/]+={0,2}$/u.test(href.slice(prefix.length))) {
@@ -202,8 +205,10 @@ async function downloadClippedAppearanceSvg(page: Page, testInfo: TestInfo, name
       metadata: {
         root: root.localName, namespace: root.namespaceURI,
         width: root.getAttribute("width"), height: root.getAttribute("height"), viewBox: root.getAttribute("viewBox"),
-        children: Array.from(root.children, (child) => child.localName),
-        title: root.querySelector("title")?.textContent, description: root.querySelector("desc")?.textContent,
+        children: children.map((child) => child.localName),
+        title: svgChild("title")?.textContent, description: svgChild("desc")?.textContent,
+        provenanceMarker: provenance?.getAttribute("data-toonstudio-provenance"),
+        provenanceHash: provenance?.getElementsByTagNameNS("https://c2pa.org/ns/1.0/", "manifestSha256")[0]?.textContent,
         imageWidth: image?.getAttribute("width"), imageHeight: image?.getAttribute("height"),
       },
       pngBase64: href.slice(prefix.length),
@@ -211,7 +216,8 @@ async function downloadClippedAppearanceSvg(page: Page, testInfo: TestInfo, name
   }, text);
   expect(metadata).toEqual({
     root: "svg", namespace: "http://www.w3.org/2000/svg", width: String(width), height: String(height), viewBox: `0 0 ${width} ${height}`,
-    children: ["title", "desc", "image"], title: "원고 외관 보존 · 무손실 PNG",
+    children: ["metadata", "title", "desc", "image"], title: "원고 외관 보존 · 무손실 PNG",
+    provenanceMarker: "true", provenanceHash: expect.stringMatching(/^[0-9a-f]{64}$/u),
     description: "현재 내보내기 해상도의 원고 픽셀을 보존해요. 획과 글자는 벡터로 편집할 수 없어요.",
     imageWidth: String(width), imageHeight: String(height),
   });
