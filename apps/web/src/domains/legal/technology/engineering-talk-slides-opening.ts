@@ -147,6 +147,14 @@ export const OPENING_SLIDES = [
       t("함께 작업하면 ‘누가 무엇을 확정했는가’가 흐려집니다", "In teams, who committed what becomes unclear"),
       t("설치, 라이선스, 고사양 장비가 시작의 장벽이 됩니다", "Installs, licenses and high-end hardware block the first step"),
     ],
+    flow: [
+      t("대본", "Script"),
+      t("콘티", "Boards"),
+      t("드로잉", "Drawing"),
+      t("3D 밑그림", "3D underdrawing"),
+      t("검수", "Review"),
+      t("연재", "Release"),
+    ],
     question: t("그리던 파일을 다른 도구로 옮기다 레이어를 잃은 적 있으십니까?", "Have you ever lost layers moving a file between tools?"),
     art: {
       src: "/brand/illustrated-20260928/storyboard-640.webp",

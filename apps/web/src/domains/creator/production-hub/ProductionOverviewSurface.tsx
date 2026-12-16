@@ -2,6 +2,7 @@ import { ChevronDown, Gauge } from "lucide-react";
 import { Suspense, useState } from "react";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { lazyRetry } from "@/shared/lib/lazy-retry";
+import { EpisodePipelineRail } from "./EpisodePipelineRail";
 import { AggregatePreSerializationBufferPanel } from "./PreSerializationBufferPanel";
 import { ProductionCollaborationEvidence } from "./ProductionCollaborationEvidence";
 import { ProductionProjectDashboard } from "./ProductionProjectDashboard";
@@ -23,6 +24,7 @@ export function ProductionOverviewSurface({ aggregate, access, roleLens, execute
   const [detailOpen, setDetailOpen] = useState(false);
   return (
     <div className="space-y-4">
+      <EpisodePipelineRail aggregate={aggregate} />
       <ProductionCollaborationEvidence aggregate={aggregate} isDemo={isDemo} hasUnconfirmedCommand={hasUnconfirmedCommand} />
       <ProductionProjectDashboard aggregate={aggregate} roleLens={roleLens} viewerAssignmentIds={viewerAssignmentIds} />
       <AggregatePreSerializationBufferPanel aggregate={aggregate} roleLens={roleLens} />

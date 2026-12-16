@@ -10,7 +10,7 @@ import { formatClock } from "./engineering-deck-model";
 import { DECK_MODULE_MAX_CHIPS, fitModulesScale, modulesBodyHeight } from "./engineering-deck-atlas-fit";
 import { deckDensity, fitTableFontSize, visualWidth } from "./engineering-deck-fit";
 import { DECK_SITE_HOST, absoluteDeckUrl, buildQrSvgModel } from "./engineering-deck-qr";
-import { ENGINEERING_STATUS_META } from "./engineering-story-content";
+import { ENGINEERING_STATUS_META, type EngineeringStatus } from "./engineering-story-content";
 import type { TalkModuleIcon } from "./engineering-talk-deck";
 
 import { cx } from "@/shared/lib/cx";
@@ -124,6 +124,31 @@ function StackChipList({
   );
 }
 
+/**
+ * 표 칸이 상태 라벨(운영 경로·설정 필요·실험 기능…)로 시작하면 상태 점 칩으로 그린다.
+ * 라벨 뒤 덧말("· legacy 보존")은 칩 밖에 남긴다. 상태 어휘는 ENGINEERING_STATUS_META가 정본이다.
+ */
+function statusCellParts(cell: string): { readonly status: EngineeringStatus; readonly label: string; readonly rest: string } | null {
+  for (const [status, meta] of Object.entries(ENGINEERING_STATUS_META) as [EngineeringStatus, (typeof ENGINEERING_STATUS_META)[EngineeringStatus]][]) {
+    for (const label of [meta.label.ko, meta.label.en]) {
+      if (cell === label) return { status, label, rest: "" };
+      if (cell.startsWith(`${label} · `)) return { status, label, rest: cell.slice(label.length + 3) };
+    }
+  }
+  return null;
+}
+
+function DeckTableCell({ cell }: { readonly cell: string }) {
+  const parts = statusCellParts(cell);
+  if (!parts) return <>{cell}</>;
+  return (
+    <>
+      <span className="deck-slide__status" data-status={parts.status}>{parts.label}</span>
+      {parts.rest ? <span className="deck-slide__status-rest">{parts.rest}</span> : null}
+    </>
+  );
+}
+
 /** `table` 레이아웃: 열 제목 + 행. 첫 열은 행 제목이다. 좁은 화면에서는 행마다 카드로 쌓는다. */
 function DeckTableBody({ slide }: { readonly slide: DeckSlide }) {
   const table = slide.table;
@@ -153,7 +178,7 @@ function DeckTableBody({ slide }: { readonly slide: DeckSlide }) {
               <tr key={`${rowIndex}-${row[0] ?? ""}`}>
                 {row.map((cell, cellIndex) => (cellIndex === 0
                   ? <th key={cellIndex} scope="row" data-label={table.columns[0]}>{cell}</th>
-                  : <td key={cellIndex} data-label={table.columns[cellIndex]}>{cell}</td>))}
+                  : <td key={cellIndex} data-label={table.columns[cellIndex]}><DeckTableCell cell={cell} /></td>))}
               </tr>
             ))}
           </tbody>
@@ -357,6 +382,11 @@ function SlideBody({
         <div className="deck-slide__stack">
           <h2 className="deck-slide__title">{slide.title}</h2>
           <p className="deck-slide__lead">{slide.lead}</p>
+          {slide.flow?.length ? (
+            <ol className="deck-slide__flow" aria-label={bi("작업 흐름", "Workflow")}>
+              {slide.flow.map((step) => <li key={step}>{step}</li>)}
+            </ol>
+          ) : null}
           {slide.statusChips?.length ? (
             <ul className="deck-slide__status-strip" aria-label={bi("현재 상태", "Current status")}>
               {slide.statusChips.map((chip) => {

@@ -138,10 +138,9 @@ export const CORE_SLIDES = [
       "Points the pen touched are saved; points the browser guessed only appear on screen.",
     ),
     points: [
-      t("하드웨어 샘플(압력·기울기)만 문서에 저장하고, 예측한 점은 미리보기 전용", "Only hardware samples (pressure, tilt) are saved; predicted points are preview-only"),
-      t("묶여 온 이벤트의 앞부분 중복은 KMP로 걸러냄(직전 128개 비교)", "Duplicates in coalesced events are filtered with KMP (last 128 samples compared)"),
-      t("그릴 표면은 pointer-down에서 한 번 정하고 끝까지 유지", "The drawing surface is chosen once at pointer-down and kept to the end"),
-      t("고급 자연 재료(Hokusai)는 기기 편차가 있어 실험 상태로 단계적 출시", "Advanced natural media (Hokusai) vary by device and roll out gradually as experimental"),
+      t("하드웨어 샘플만 저장 · 예측 점은 미리보기", "Hardware samples saved; predicted points preview-only"),
+      t("중복 샘플은 KMP 필터(직전 128개)", "Duplicate samples filtered with KMP (last 128)"),
+      t("그릴 표면은 pointer-down에서 고정", "Drawing surface fixed at pointer-down"),
     ],
     atlas: { id: "pointer-input-contract", view: "diagram" },
     notes: t(
@@ -169,9 +168,9 @@ export const CORE_SLIDES = [
       "New content goes to the idle slot first; only the ‘latest’ marker flips at the end.",
     ),
     points: [
-      t("편집이 멈춘 1.5초 뒤 기기 안 파일(OPFS)에 기록하고, 복구는 CRC가 맞는 가장 큰 세대를 고름", "Saved to an on-device file (OPFS) 1.5 s after editing stops; recovery picks the highest generation with a valid CRC"),
-      t("OPFS가 안 되면 SQLite, 둘 다 안 되면 ‘메모리뿐’이라고 알림", "If OPFS fails, SQLite; if both fail, the app says ‘memory only’"),
-      t("이 기기 안의 안전망일 뿐 백업이 아님 — 내보내기·개인 클라우드를 안내", "A safety net on this device, not a backup — export and personal cloud are recommended"),
+      t("편집 멈춘 1.5초 뒤 OPFS 저장 · CRC 세대 복구", "OPFS save 1.5 s after edits stop; CRC generation recovery"),
+      t("OPFS → SQLite → ‘메모리뿐’ 알림", "OPFS → SQLite → ‘memory only’ notice"),
+      t("백업이 아님 — 내보내기·개인 클라우드", "Not a backup — export or personal cloud"),
     ],
     atlas: { id: "autosave-crash-recovery-journal", view: "code", sample: 0 },
     notes: t(
@@ -200,10 +199,9 @@ export const CORE_SLIDES = [
       "Pick the browser standard, Pointer Events or an engine's built-ins per job, and always pair a non-drag path.",
     ),
     points: [
-      t("바깥 파일·단순 목록은 HTML5 끌어 놓기 — 시작할 때와 놓을 때 두 번 검증", "Outside files and simple lists use HTML5 drag and drop, validated at start and again at drop"),
-      t("칸반, 창, 스플리터는 Pointer Events로 직접 구현", "Kanban, floating panels and splitters are hand-built on Pointer Events"),
-      t("캔버스·3D 안의 물체는 Konva·three.js 내장 기능", "Objects inside the canvas and 3D use Konva and three.js built-ins"),
-      t("공통 계약: 미리보기 · 한 번만 확정 · Esc 취소 · 키보드·클릭 대안 경로", "Shared contract: preview, one commit, Esc to cancel, keyboard or click alternatives"),
+      t("파일·목록은 HTML5 · 두 번 검증", "Files and lists: HTML5, validated twice"),
+      t("칸반·창은 Pointer Events 직접 구현", "Kanban and panels: hand-built Pointer Events"),
+      t("공통: 미리보기 · Esc 취소 · 키보드 대안", "Shared: preview, Esc cancel, keyboard path"),
     ],
     atlas: { id: "dnd-implementation-choice", view: "diagram" },
     notes: t(
@@ -231,10 +229,9 @@ export const CORE_SLIDES = [
       "Yjs converges layer and stroke edits; the server checks permissions, rate and invariants first.",
     ),
     points: [
-      t("CRDT는 권한을 모릅니다. 서버 문지기를 통과한 변경만 저장·전달", "A CRDT knows nothing about permissions; only changes that pass the server gate are stored and relayed"),
-      t("PSD·GLB 같은 큰 파일은 CRDT 밖: 해시와 영수증으로 참조", "Large files such as PSD or GLB stay outside the CRDT, referenced by hash and receipt"),
-      t("서버 방: 연결 64 · 재개 요청 창 10초 · 놓친 이벤트 15분/2,048건 재생 (설정값, 부하 시험 아님)", "Server room: 64 connections, a 10 s resume-request window, missed events replayed for 15 min up to 2,048 (settings, not load tests)"),
-      t("상태는 실험 — 스키마 마이그레이션과 스냅샷 압축은 운영 과제", "Status: experimental — schema migration and snapshot compaction remain operational work"),
+      t("권한은 서버 문지기 통과분만 전달", "Only changes past the server gate are relayed"),
+      t("큰 파일은 CRDT 밖 · 해시로 참조", "Large files outside the CRDT, by hash"),
+      t("방 64 · 재개 10초 · 재생 15분/2,048건", "Room 64 · resume 10 s · replay 15 min/2,048"),
     ],
     facts: [
       { value: "64", label: t("방당 최대 연결(Durable Objects 설정값)", "Max connections per room (Durable Objects config)") },
@@ -267,10 +264,9 @@ export const CORE_SLIDES = [
       "The space is a signpost; the server holds the truth and the browser draws a copy.",
     ),
     points: [
-      t("공간 클라이언트는 웹 앱 안의 Phaser 캔버스 — 걷기와 근접 상호작용은 캔버스가, 계정, 채팅, 업무 패널은 같은 화면의 웹 앱이 맡습니다", "The space client is a Phaser canvas inside the web app — the canvas handles walking and proximity interaction; accounts, chat and work panels live in the same web app screen"),
-      t("정원은 숫자 하나가 아닌 사다리 — DO 방 64 · 재생 보존 15분/2,048건 · 허들 3", "Capacity is a ladder, not one number — DO room 64, replay retention 15 min / 2,048 events, huddle 3"),
-      t("게스트는 초대 티켓으로 입장하되 권한은 viewer 상한 — 공간 프레즌스만 허용", "Guests enter with an invite ticket but are capped at viewer — presence in the space only"),
-      t("ICE는 Cloudflare STUN 전용 — P2P가 막히면 WebSocket 릴레이로 폴백", "ICE is Cloudflare STUN only — when P2P is blocked, a WebSocket relay takes over"),
+      t("정원은 사다리 — DO 방 64 · 재생 보존 15분/2,048건 · 허들 3", "Capacity ladder — DO room 64, replay 15 min/2,048, huddle 3"),
+      t("근접 프레즌스만 · 게스트 viewer 상한", "Proximity presence only; guests capped at viewer"),
+      t("ICE는 STUN 전용 · 막히면 WS 릴레이", "STUN-only ICE; WebSocket relay fallback"),
     ],
     facts: [
       { value: "64", label: t("가상 스튜디오 방당 최대 연결", "Virtual studio max connections per room") },
@@ -305,10 +301,9 @@ export const CORE_SLIDES = [
       "Signaling is split in three layers so call setup and chat never pass through the server.",
     ),
     points: [
-      t("서버 경로는 입장·접속 상태·화면 공유 신호와, 직통 통로를 여는 첫 offer/answer만", "The server path carries only admission, presence, screen-share signals and the first offer/answer that opens a direct channel"),
-      t("통화 SDP/ICE와 채팅은 직통 레인(studio-direct-v1)으로만 — 막혀도 서버로 되돌아가지 않음", "Call SDP/ICE and chat travel only on the direct lane (studio-direct-v1) and never fall back to the server"),
-      t("허들 음성·영상은 원격 3명까지 — 서버 음성 릴레이는 꺼져 있음(STUDIO_LIVE_VOICE_ENABLED=false)", "Huddle voice and video allow 3 remote peers — the server voice relay is off (STUDIO_LIVE_VOICE_ENABLED=false)"),
-      t("검증은 단위 테스트와 로컬 Chromium 2개까지 — 다른 네트워크(WAN)·제한 NAT·실기기는 아직", "Verified by unit tests and two local Chromium contexts — other networks (WAN), restrictive NATs and real devices are still open"),
+      t("서버는 입장·신호·첫 offer/answer만", "Server: admission, signals, first offer/answer"),
+      t("SDP·ICE·채팅은 직통 레인만", "SDP, ICE and chat on the direct lane only"),
+      t("허들 3명 · 릴레이 꺼짐(STUDIO_LIVE_VOICE_ENABLED=false)", "Huddles: 3 peers; relay off (STUDIO_LIVE_VOICE_ENABLED=false)"),
     ],
     facts: [
       { value: "3", label: t("허들 원격 참가자 상한(음성·영상)", "Huddle remote peer limit (voice and video)") },
@@ -344,10 +339,9 @@ export const CORE_SLIDES = [
       "3D is underdrawing material, not decoration, so which engine draws is never hidden.",
     ),
     points: [
-      t("WebGPU와 WebGL2 중 사용자가 고르고, 막히면 상태와 사유만 바꾸며 자동 전환은 없음", "The user picks WebGPU or WebGL2; if blocked, only the status and reason change — there is no automatic switch"),
-      t("같은 VRM 캐릭터도 두 엔진에서 색이 최대 169/255 달랐음(번들 VRM 1개 실측)", "The same VRM character differed by up to 169/255 in color between engines (one bundled VRM, measured)"),
-      t("VRM 표준 뼈대 하나를 3D 캐릭터 작업실·포즈 도구·웹캠 추적(MediaPipe)이 공유", "One VRM standard skeleton is shared by the 3D Character Studio, posing tools and webcam tracking (MediaPipe)"),
-      t("좌표계, 단위, 재질 변환은 왕복 검증이 필요한 실험 영역", "Coordinate, unit and material conversion is experimental and still needs round-trip validation"),
+      t("엔진은 사용자가 선택 · 자동 전환 없음", "User picks the engine; no silent switch"),
+      t("색 차이 최대 169/255(번들 VRM 1개 실측)", "Color gap up to 169/255 (one bundled VRM)"),
+      t("VRM 뼈대 하나를 작업실·포즈·추적이 공유", "One VRM skeleton for studio, posing, tracking"),
     ],
     atlas: { id: "webgpu-explicit-engine", view: "diagram" },
     notes: t(
@@ -376,10 +370,9 @@ export const CORE_SLIDES = [
       "Only routes verified as free open, in order; today's budget is reserved before each call, and ambiguous failures are never resent.",
     ),
     points: [
-      t("브라우저는 같은 주소, 모델, 키마다 하루 25회 · 예약 토큰 64,000 · 출력 1,024 — 우리가 건 안전 상한(UTC 기준, 공급자 한도 아님)", "In the browser, per address, model and key: 25 calls a day, 64,000 reserved tokens, 1,024 output — our own safety caps (UTC day, not provider limits)"),
-      t("시간 초과·5xx는 다른 길로 다시 보내지 않음 — 서버도 처리 여부가 모호한 작업은 재전송하지 않음", "Timeouts and 5xx are never replayed on another route — the server also refuses to resend a job whose outcome is ambiguous"),
-      t("서버 공유 무료 풀은 ‘설정 필요’ — 이미지 도구는 기기 안 ONNX라 토큰을 쓰지 않음", "The server's shared free pool is ‘setup required’ — image tools run on-device with ONNX and spend no tokens"),
-      t("유료 길은 내 키와 내 승인이 있어야 자동 순서에 들어옴", "A paid route joins the automatic order only with your key and your approval"),
+      t("같은 주소, 모델, 키마다 하루 25회 · 예약 토큰 64,000 · 출력 1,024", "Per address, model and key: 25/day, 64,000 reserved tokens, 1,024 output"),
+      t("시간 초과·5xx는 재전송 없음", "Timeouts and 5xx are never resent"),
+      t("이미지 AI는 기기 안 ONNX · 토큰 0", "Image AI on-device with ONNX, zero tokens"),
     ],
     facts: [
       { value: "25", label: t("브라우저 무료 AI 주소, 모델, 키당 하루 요청 상한(UTC)", "Browser free-AI daily request cap per address, model and key (UTC)") },
