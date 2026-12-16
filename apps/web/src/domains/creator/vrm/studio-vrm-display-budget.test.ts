@@ -41,8 +41,18 @@ describe("작업실 정지 화면의 가장자리 보정", () => {
   });
 
   it.each([
+    { ...desktop, width: 847, height: 603.046875, devicePixelRatio: 2 },
+    { ...mobile, width: 372, height: 419, devicePixelRatio: 3 },
+  ])("운영 회귀의 작업면에서 정지 화면을 2배로 표시한다 ($width × $height)", input => {
+    expect(resolveStudioVrmStillPreviewDpr(input, false)).toBe(2);
+    expect(resolveStudioVrmStillPreviewDpr(input, true)).toBeUndefined();
+  });
+
+  it.each([
     { ...desktop, width: 1000, height: 600, limit: 1_600_000 },
     { ...mobile, width: 400, height: 480, limit: 500_000 },
+    { ...desktop, width: 1000, height: 600, devicePixelRatio: 2, limit: 2_100_000 },
+    { ...mobile, width: 400, height: 480, devicePixelRatio: 3, limit: 650_000 },
   ])("실제 픽셀 수가 $limit 이내에서만 커진다", input => {
     const dpr = resolveStudioVrmStillPreviewDpr(input, false) ?? 1;
     expect(dpr).toBeGreaterThanOrEqual(1.5);
@@ -51,7 +61,7 @@ describe("작업실 정지 화면의 가장자리 보정", () => {
 
   it("기존 배율을 낮추거나 측정 전·축소된 작업면을 확대하지 않는다", () => {
     for (const devicePixelRatio of [1.5, 2, 3]) {
-      expect(resolveStudioVrmStillPreviewDpr({ ...desktop, width: 1600, devicePixelRatio }, false)).toBeUndefined();
+      expect(resolveStudioVrmStillPreviewDpr({ ...desktop, width: 2400, devicePixelRatio }, false)).toBeUndefined();
     }
     for (const devicePixelRatio of [0.8, 0, NaN, Infinity]) {
       expect(resolveStudioVrmStillPreviewDpr({ ...mobile, devicePixelRatio }, false)).toBeUndefined();

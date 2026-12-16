@@ -60,7 +60,11 @@ export function resolveStudioVrmStillPreviewDpr(
   const { width, height, devicePixelRatio, coarse } = input;
   if (lowEndHardware || input.lowEndMobile || !Number.isFinite(devicePixelRatio) || devicePixelRatio < 1
     || !Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0) return undefined;
-  const pixelBudget = coarse ? 500_000 : 1_600_000;
+  // Keep the idle character workbench sharp at its normal desktop and touch sizes.
+  // Larger viewports remain bounded; interactive and capture budgets are unchanged.
+  const pixelBudget = devicePixelRatio >= 2
+    ? (coarse ? 650_000 : 2_100_000)
+    : (coarse ? 500_000 : 1_600_000);
   const detailDpr = Math.min(2, Math.sqrt(pixelBudget) / Math.sqrt(width) / Math.sqrt(height));
   return detailDpr > Math.min(1.5, devicePixelRatio) ? detailDpr : undefined;
 }
