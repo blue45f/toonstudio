@@ -41,6 +41,7 @@ import {
   useDeckTimer,
   useFullscreenState,
   useSlideNumberJump,
+  useSwipeNavigation,
   type DeckPositionSource,
 } from "./use-engineering-deck";
 import { useEngineeringLocale } from "./use-engineering-locale";
@@ -103,6 +104,11 @@ export function EngineeringDeckPage() {
   useDocumentTitle(bi(pageCopy.title.ko, pageCopy.title.en));
 
   const goTo = position.goTo;
+  // 미리보기 무대도 발표 화면과 같은 좌우 스와이프로 넘긴다(터치·펜만, 마우스 제외는 훅이 처리).
+  const previewSwipe = useSwipeNavigation(
+    useCallback(() => goTo(index + 1), [goTo, index]),
+    useCallback(() => goTo(index - 1), [goTo, index]),
+  );
   const jump = useSlideNumberJump(useCallback((slidePosition: number) => goTo(slidePosition - 1), [goTo]));
 
   /** 부록 트랙에서 이전(-1)·다음(1) 카드의 첫 슬라이드로 이동한다. 카드가 없으면 아무 일도 하지 않는다. */
@@ -556,7 +562,9 @@ export function EngineeringDeckPage() {
                   <p className="text-sm font-bold text-fg-2">{bi("발표 화면이 열려 있습니다. Esc로 돌아옵니다.", "The presentation is open. Press Esc to return.")}</p>
                 </div>
               ) : (
-                <EngineeringDeckSlide slide={slide} index={index} total={model.slides.length} sections={model.sections} />
+                <div {...previewSwipe} className="[touch-action:pan-y]">
+                  <EngineeringDeckSlide slide={slide} index={index} total={model.slides.length} sections={model.sections} />
+                </div>
               )}
               <div className="flex flex-wrap items-center gap-2">
                 <SlideNavigator model={model} index={index} onGo={goTo} onGoCard={goToCard} />
@@ -568,6 +576,9 @@ export function EngineeringDeckPage() {
                   <ToolbarButton label={bi("단축키", "Shortcuts")} shortcut="?" pressed={helpOpen} onClick={toggleHelp}><Keyboard size={16} aria-hidden="true" /></ToolbarButton>
                 </div>
               </div>
+              <p className="px-1 text-xs font-semibold text-fg-3">
+                {bi("슬라이드를 좌우로 밀거나 ← → 키로 이동합니다.", "Swipe the slide or use the ← → keys to move.")}
+              </p>
               <div className="grid gap-2 rounded-2xl border border-line/70 bg-card/50 px-4 py-3">
                 <p className="flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-fg-3">
                   <span>
