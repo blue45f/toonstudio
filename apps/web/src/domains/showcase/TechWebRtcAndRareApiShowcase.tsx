@@ -16,6 +16,7 @@ import {
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { fitSvgPillWidth, wrapSvgText } from "@/shared/lib/svg-text-wrap";
+import { ResponsiveTable } from "@/shared/components/ResponsiveTable";
 import { cn } from "@/shared/lib/utils";
 
 export interface TechWebRtcAndRareApiShowcaseProps {
@@ -372,8 +373,11 @@ export function TechWebRtcAndRareApiShowcase(props: TechWebRtcAndRareApiShowcase
             </h4>
             <span className="font-mono text-xs text-fg-3">{copy.evidenceDocLabel}: {WEBRTC_EVIDENCE_DOC_PATH}</span>
           </div>
-          <div className="overflow-x-auto overscroll-x-contain">
-            <table className="w-full min-w-[44rem] border-collapse text-left text-xs [word-break:keep-all] tabular-nums">
+          <ResponsiveTable
+            label={copy.matrixHeading}
+            stickyFirstColumn
+            tableClassName="text-xs [word-break:keep-all]"
+          >
               <thead>
                 <tr className="border-b border-line text-fg-3">
                   <th scope="col" className="sticky left-0 z-10 min-w-[9.5rem] border-r border-line/60 bg-card py-2 pr-3 font-bold">{copy.colConcern}</th>
@@ -392,8 +396,7 @@ export function TechWebRtcAndRareApiShowcase(props: TechWebRtcAndRareApiShowcase
                   </tr>
                 ))}
               </tbody>
-            </table>
-          </div>
+          </ResponsiveTable>
         </div>
       </div>
 
