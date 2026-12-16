@@ -11,7 +11,6 @@ use crate::{
     http_types::{HttpMethod, HttpRequest, HttpResponse},
     security_middleware::{database_unavailable_503, ApiError, RequestContext},
 };
-pub(super) use holdings::LibraryLimits;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::{collections::HashSet, net::IpAddr};

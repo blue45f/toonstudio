@@ -96,6 +96,9 @@ impl std::error::Error for ConfigError {}
 
 #[derive(Debug, Clone)]
 pub struct ServerConfig {
+    pub furniture_storage: Option<crate::routes::space_decoration::Storage>,
+    pub incidents: crate::routes::incidents::Config,
+    pub supporter: crate::routes::supporter_payment::Settings,
     pub host: String,
     pub port: u16,
     pub node_env: String,
@@ -187,6 +190,9 @@ impl ServerConfig {
         }
 
         Ok(Self {
+            furniture_storage: crate::routes::space_decoration::Storage::from_env(&get),
+            incidents: crate::routes::incidents::Config::from_env(&get),
+            supporter: crate::routes::supporter_payment::Settings::from_env(&get),
             host,
             port,
             node_env,

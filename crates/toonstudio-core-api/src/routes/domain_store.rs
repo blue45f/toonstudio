@@ -7,8 +7,14 @@ use super::{
     creator_ecosystem::Ecosystem,
     creator_studio_store::CreatorStudioState,
     creator_support::Support,
+    incidents::Monitor,
     ip_governance::Governance,
     promotion::Feed,
+    settlement::Settlements,
+    space_access::Access,
+    space_decoration::Decoration,
+    supporter_payment::Payments,
+    team_billing::Subscriptions,
     CoreState,
 };
 use crate::aes_gcm::{aes256_gcm_decrypt, aes256_gcm_encrypt};
@@ -91,25 +97,25 @@ pub(super) mod pairs {
 }
 
 // Provider secrets and password hashes must not appear in plaintext snapshots.
-fn seal(value: &Value, key: &[u8; 32]) -> Result<Value, StoreError> {
+fn seal(domain: &str, value: &Value, key: &[u8; 32]) -> Result<Value, StoreError> {
     let iv: [u8; 12] = random_bytes(12)
         .map_err(|_| StoreError)?
         .try_into()
         .map_err(|_| StoreError)?;
     let plain = serde_json::to_vec(value).map_err(|_| StoreError)?;
-    let (cipher, tag) = aes256_gcm_encrypt(key, &iv, b"auth_extended", &plain);
+    let (cipher, tag) = aes256_gcm_encrypt(key, &iv, domain.as_bytes(), &plain);
     Ok(Value::String(base64url_encode(
         &[&iv[..], &tag[..], &cipher].concat(),
     )))
 }
-fn unseal(value: &Value, key: &[u8; 32]) -> Result<Value, StoreError> {
+fn unseal(domain: &str, value: &Value, key: &[u8; 32]) -> Result<Value, StoreError> {
     let bytes = value
         .as_str()
         .and_then(base64url_decode)
         .ok_or(StoreError)?;
     let (iv, rest) = bytes.split_first_chunk::<12>().ok_or(StoreError)?;
     let (tag, cipher) = rest.split_first_chunk::<16>().ok_or(StoreError)?;
-    let plain = aes256_gcm_decrypt(key, iv, b"auth_extended", cipher, tag).ok_or(StoreError)?;
+    let plain = aes256_gcm_decrypt(key, iv, domain.as_bytes(), cipher, tag).ok_or(StoreError)?;
     serde_json::from_slice(&plain).map_err(|_| StoreError)
 }
 
@@ -122,6 +128,12 @@ pub(super) struct Journal {
     ecosystem: Mutex<i64>,
     governance: Mutex<i64>,
     support: Mutex<i64>,
+    access: Mutex<i64>,
+    decoration: Mutex<i64>,
+    subscriptions: Mutex<i64>,
+    settlements: Mutex<i64>,
+    incidents: Mutex<i64>,
+    payments: Mutex<i64>,
     plan: Mutex<i64>,
     quality: Mutex<i64>,
     submissions: Mutex<i64>,
@@ -150,6 +162,12 @@ impl Journal {
             ecosystem: Mutex::new(0),
             governance: Mutex::new(0),
             support: Mutex::new(0),
+            access: Mutex::new(0),
+            decoration: Mutex::new(0),
+            subscriptions: Mutex::new(0),
+            settlements: Mutex::new(0),
+            incidents: Mutex::new(0),
+            payments: Mutex::new(0),
             plan: Mutex::new(0),
             quality: Mutex::new(0),
             submissions: Mutex::new(0),
@@ -161,6 +179,24 @@ impl Journal {
             Some(pg)
         } else {
             state.storage.domain_store()
+        }
+    }
+    // 외부 원장의 읽기 전용 사본을 다시 읽는다. 권한 판정 결과는 캐시하지 않는다.
+    pub(super) fn projection<T: DeserializeOwned + Default>(
+        &self,
+        state: &CoreState,
+        name: &str,
+    ) -> Result<T, ApiError> {
+        let unavailable = || database_unavailable_503(name);
+        let Some(store) = self.store(state) else {
+            return Ok(T::default());
+        };
+        match store.load(name).map_err(|_| unavailable())? {
+            None => Ok(T::default()),
+            Some(snapshot) if snapshot.revision > 0 => {
+                serde_json::from_value(snapshot.payload).map_err(|_| unavailable())
+            }
+            _ => Err(unavailable()),
         }
     }
     pub fn hydrate(&self, state: &CoreState) -> Result<(), StoreError> {
@@ -194,6 +230,36 @@ impl Journal {
             store,
             &state.governance,
             &mut *self.governance.lock().map_err(|_| StoreError)?,
+        )?;
+        self.refresh(
+            store,
+            &state.access,
+            &mut *self.access.lock().map_err(|_| StoreError)?,
+        )?;
+        self.refresh(
+            store,
+            &state.decoration,
+            &mut *self.decoration.lock().map_err(|_| StoreError)?,
+        )?;
+        self.refresh(
+            store,
+            &state.subscriptions,
+            &mut *self.subscriptions.lock().map_err(|_| StoreError)?,
+        )?;
+        self.refresh(
+            store,
+            &state.settlements,
+            &mut *self.settlements.lock().map_err(|_| StoreError)?,
+        )?;
+        self.refresh(
+            store,
+            &state.incidents,
+            &mut *self.incidents.lock().map_err(|_| StoreError)?,
+        )?;
+        self.refresh(
+            store,
+            &state.payments,
+            &mut *self.payments.lock().map_err(|_| StoreError)?,
         )?;
         self.refresh(
             store,
@@ -238,8 +304,8 @@ impl Journal {
             return Err(StoreError);
         }
         if s.revision != *revision {
-            let payload = if T::NAME == AuthExtendedState::NAME {
-                unseal(&s.payload, &self.key)?
+            let payload = if matches!(T::NAME, AuthExtendedState::NAME | Mutex::<Payments>::NAME) {
+                unseal(T::NAME, &s.payload, &self.key)?
             } else {
                 s.payload
             };
@@ -267,6 +333,12 @@ impl Journal {
             Mutex::<Feed>::NAME => &self.promotions,
             Mutex::<Ecosystem>::NAME => &self.ecosystem,
             Mutex::<Governance>::NAME => &self.governance,
+            Mutex::<Access>::NAME => &self.access,
+            Mutex::<Decoration>::NAME => &self.decoration,
+            Mutex::<Subscriptions>::NAME => &self.subscriptions,
+            Mutex::<Settlements>::NAME => &self.settlements,
+            Mutex::<Monitor>::NAME => &self.incidents,
+            Mutex::<Payments>::NAME => &self.payments,
             Mutex::<Support>::NAME => &self.support,
             Mutex::<Plan>::NAME => &self.plan,
             Mutex::<Quality>::NAME => &self.quality,
@@ -290,8 +362,8 @@ impl Journal {
                 return Ok(());
             }
             let next = revision.checked_add(1).ok_or(StoreError)?;
-            let payload = if T::NAME == AuthExtendedState::NAME {
-                seal(&after, &self.key)?
+            let payload = if matches!(T::NAME, AuthExtendedState::NAME | Mutex::<Payments>::NAME) {
+                seal(T::NAME, &after, &self.key)?
             } else {
                 after
             };

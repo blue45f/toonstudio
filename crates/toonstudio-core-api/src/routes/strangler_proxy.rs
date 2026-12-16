@@ -35,21 +35,13 @@ const STRANGLER_PREFIXES: &[(&str, &str)] = &[
     ),
     ("/api/admin/production-changes", "admin-production-changes"),
     ("/api/admin/workspaces/toonstudio", "admin-workspace"),
-    ("/api/admin/incident-status", "incident-alerts"),
-    ("/api/admin/incident-monitor", "incident-alerts"),
-    ("/api/admin/incidents", "incident-alerts"),
     ("/api/admin/commerce", "commerce"),
     ("/api/admin/corporate-billing", "corporate-billing"),
     ("/api/admin/corporate-quotations", "corporate-quotation"),
     ("/api/admin/support", "customer-support"),
     ("/api/admin/education", "education"),
-    (
-        "/api/admin/marketplace/settlements",
-        "marketplace-settlement",
-    ),
     ("/api/admin/membership/operations", "membership-operations"),
     ("/api/admin/membership", "membership-wallet"),
-    ("/api/admin/supporter-payments", "supporter-payment"),
     ("/api/admin", "admin"),
     ("/api/collaborations/rooms", "meeting"),
     ("/api/collaborations/career", "recruitment"),
@@ -72,7 +64,6 @@ const STRANGLER_PREFIXES: &[(&str, &str)] = &[
     ("/api/education", "education"),
     ("/api/fortune", "fortune"),
     ("/api/integrations", "integration-platform"),
-    ("/api/marketplace/settlements", "marketplace-settlement"),
     ("/api/membership/operations", "membership-operations"),
     ("/api/membership", "membership-wallet"),
     ("/api/messages", "messaging"),
@@ -81,6 +72,11 @@ const STRANGLER_PREFIXES: &[(&str, &str)] = &[
     ("/api/reviews", "community"),
     ("/api/studio-ecosystem", "studio-ecosystem"),
     ("/api/studio-realtime", "studio-realtime-ticket"),
+];
+
+// These native domains are still upstream-owned in hybrid Postgres mode.
+// Match before the broad /api/admin and /api/creator legacy prefixes.
+const NATIVE_LEDGER_PREFIXES: &[(&str, &str)] = &[
     ("/api/studio/space/access", "studio-virtual-space-access"),
     (
         "/api/studio/space/decoration",
@@ -90,13 +86,17 @@ const STRANGLER_PREFIXES: &[(&str, &str)] = &[
         "/api/studio/space/furniture",
         "studio-virtual-space-decoration",
     ),
+    ("/api/admin/supporter-payments", "supporter-payment"),
     ("/api/supporter-payments", "supporter-payment"),
     ("/api/team-subscriptions", "team-subscription-billing"),
-];
-
-// These native domains are still upstream-owned in hybrid Postgres mode.
-// Match before the broad /api/admin and /api/creator legacy prefixes.
-const NATIVE_LEDGER_PREFIXES: &[(&str, &str)] = &[
+    (
+        "/api/admin/marketplace/settlements",
+        "marketplace-settlement",
+    ),
+    ("/api/marketplace/settlements", "marketplace-settlement"),
+    ("/api/admin/incident-status", "incident-alerts"),
+    ("/api/admin/incident-monitor", "incident-alerts"),
+    ("/api/admin/incidents", "incident-alerts"),
     ("/api/ip-governance", "ip-governance"),
     ("/api/admin/business-plan", "business-plan"),
     ("/api/admin/creator-ecosystem", "creator-ecosystem"),

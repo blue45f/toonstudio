@@ -178,6 +178,9 @@ fn spawn_workers(
             threads.push(handle);
         }
     }
+    if let Some(monitor) = crate::routes::incidents::start(state, stop) {
+        threads.push(monitor);
+    }
     threads
 }
 

@@ -11,6 +11,7 @@ pub mod catalog_cover;
 pub mod catalog_discovery;
 pub mod catalog_kmas;
 pub mod catalog_stateless;
+mod client_limits;
 pub mod commerce;
 pub mod community_participation;
 pub mod creator_analytics;
@@ -34,6 +35,7 @@ pub mod domain_store;
 mod domain_users;
 pub mod feedback;
 pub mod health;
+pub mod incidents;
 mod ip_governance;
 pub mod learning;
 pub mod legal;
@@ -45,7 +47,10 @@ pub mod operation_policy;
 mod promotion;
 pub mod research;
 pub mod research_provider;
+mod settlement;
+mod space_access;
 mod space_booking;
+pub mod space_decoration;
 pub mod strangler_proxy;
 mod strangler_proxy_upstream;
 pub mod studio_ai;
@@ -53,6 +58,8 @@ pub mod studio_music;
 pub mod studio_projects;
 mod studio_team_trash;
 pub mod studio_uploads;
+pub mod supporter_payment;
+mod team_billing;
 pub mod traffic_og;
 
 use std::sync::Arc;
@@ -83,7 +90,16 @@ pub struct CoreState {
     support: std::sync::Mutex<creator_support::Support>,
     governance: std::sync::Mutex<ip_governance::Governance>,
     ecosystem: std::sync::Mutex<creator_ecosystem::Ecosystem>,
-    library_limits: creator_ecosystem::LibraryLimits,
+    library_limits: client_limits::ClientLimits,
+    order_limits: client_limits::ClientLimits,
+    access: std::sync::Mutex<space_access::Access>,
+    furniture_limits: space_decoration::Limits,
+    decoration: std::sync::Mutex<space_decoration::Decoration>,
+    subscriptions: std::sync::Mutex<team_billing::Subscriptions>,
+    settlements: std::sync::Mutex<settlement::Settlements>,
+    incidents: std::sync::Mutex<incidents::Monitor>,
+    checking: std::sync::Mutex<()>,
+    payments: std::sync::Mutex<supporter_payment::Payments>,
     boards: admin_boards::Boards,
     pub config: ServerConfig,
     pub storage: Arc<dyn CoreStorage>,
@@ -155,6 +171,15 @@ impl CoreState {
             governance: Default::default(),
             ecosystem: Default::default(),
             library_limits: Default::default(),
+            order_limits: Default::default(),
+            access: Default::default(),
+            furniture_limits: Default::default(),
+            decoration: Default::default(),
+            subscriptions: Default::default(),
+            settlements: Default::default(),
+            incidents: Default::default(),
+            checking: Default::default(),
+            payments: Default::default(),
             boards: Default::default(),
             config,
             storage,
@@ -417,6 +442,29 @@ fn route_request(
     }
 
     if rust_db_auth {
+        if in_domain("/api/studio/space/access") {
+            return space_access::handle(req, ctx, state);
+        }
+        if in_domain("/api/studio/space/decoration") || in_domain("/api/studio/space/furniture") {
+            return space_decoration::handle(req, ctx, state);
+        }
+        if in_domain("/api/team-subscriptions") {
+            return team_billing::handle(req, ctx, state);
+        }
+        if in_domain("/api/marketplace/settlements")
+            || in_domain("/api/admin/marketplace/settlements")
+        {
+            return settlement::handle(req, ctx, state);
+        }
+        if in_domain("/api/admin/incident-status")
+            || in_domain("/api/admin/incidents")
+            || in_domain("/api/admin/incident-monitor")
+        {
+            return incidents::handle(req, ctx, state);
+        }
+        if in_domain("/api/supporter-payments") || in_domain("/api/admin/supporter-payments") {
+            return supporter_payment::handle(req, ctx, state, peer);
+        }
         if let Some(res) = promotion::handle(req, ctx, state)? {
             return Ok(res);
         }

@@ -228,6 +228,9 @@ pub fn base_config() -> ServerConfig {
     cors.insert("https://toonstudio.cloud".to_string());
     cors.insert("http://localhost:5173".to_string());
     ServerConfig {
+        furniture_storage: None,
+        incidents: Default::default(),
+        supporter: Default::default(),
         host: "127.0.0.1".into(),
         port: 0,
         node_env: "development".into(),

@@ -338,6 +338,13 @@ pub fn base64url_encode(input: &[u8]) -> String {
     out
 }
 
+pub(crate) fn base64_encode(input: &[u8]) -> String {
+    let mut out = base64url_encode(input).replace('-', "+").replace('_', "/");
+    while !out.len().is_multiple_of(4) {
+        out.push('=')
+    }
+    out
+}
 pub fn base64url_decode(input: &str) -> Option<Vec<u8>> {
     if input.len() % 4 == 1 {
         return None;
@@ -466,6 +473,13 @@ pub fn next_utc_midnight_ms(ms: u64) -> u64 {
     ((ms / DAY_MS) + 1) * DAY_MS
 }
 
+// Date.setUTCMonth(month + 1)처럼 1월 31일을 다음 달로 넘기면 3월까지 이월된다.
+pub(crate) fn next_month_ms(ms: u64) -> u64 {
+    let (year, month, _) = civil_from_days((ms / 86400000) as i64);
+    let days = days_from_civil(year + i64::from(month == 12), month % 12 + 1, 1)
+        - days_from_civil(year, month, 1);
+    ms + (days as u64) * 86400000
+}
 pub fn next_utc_month_reset_iso(ms: u64) -> String {
     let days = (ms / 86_400_000) as i64;
     let (year, month, _) = civil_from_days(days);

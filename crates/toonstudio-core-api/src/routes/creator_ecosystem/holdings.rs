@@ -1,95 +1,16 @@
 use super::*;
 use crate::outbound_http::{OutboundError, OutboundRequest};
-use std::{collections::HashMap, sync::Mutex};
+use std::collections::HashMap;
+
 use url::Url;
 const LIMIT: usize = 2 * 1024 * 1024;
 const SOURCE: &str = "https://www.data4library.kr/";
-#[derive(Default)]
-pub(in crate::routes) struct LibraryLimits(Mutex<HashMap<Option<IpAddr>, (u64, u8)>>);
-fn ip(s: &str) -> Option<IpAddr> {
-    s.trim()
-        .parse::<IpAddr>()
-        .ok()
-        .map(|addr| addr.to_canonical())
-}
-// 에지 인증을 통과했거나 직접 연결한 프록시가 허용 목록에 있을 때만 전달 주소를 신뢰한다.
-fn forwarded(req: &HttpRequest, state: &CoreState, peer: Option<IpAddr>) -> Option<IpAddr> {
-    let env = |k| std::env::var(k).unwrap_or_default();
-    if state.config.edge_origin_secret.is_some() && env("AUTH_EDGE_CLIENT_IP_ENABLED") == "true" {
-        if let Some(addr) = req.single_header("x-toonstudio-client-ip").and_then(ip) {
-            return Some(addr);
-        }
-    }
-    if env("AUTH_TRUSTED_PROXY_ENABLED") != "true" {
-        return None;
-    }
-    let trusted = env("AUTH_TRUSTED_PROXY_IPS")
-        .split(',')
-        .map(ip)
-        .collect::<Option<HashSet<_>>>()?;
-    if !trusted.contains(&peer?.to_canonical()) {
-        return None;
-    }
-    let header = env("AUTH_TRUSTED_CLIENT_IP_HEADER");
-    let raw = req.single_header(&header)?;
-    match header.as_str() {
-        "cf-connecting-ip" | "x-real-ip" => ip(raw),
-        "x-forwarded-for" => {
-            let limit = std::env::var("AUTH_TRUSTED_PROXY_MAX_FORWARDED_HOPS")
-                .unwrap_or_else(|_| "8".into())
-                .parse::<usize>()
-                .ok()?;
-            if !(1..=32).contains(&limit) || raw.split(',').count() > limit {
-                return None;
-            }
-            let hops = raw.split(',').map(ip).collect::<Option<Vec<_>>>()?;
-            hops.iter()
-                .rev()
-                .find(|x| !trusted.contains(x))
-                .or(hops.first())
-                .copied()
-        }
-        _ => None,
-    }
-}
-impl LibraryLimits {
-    fn check(&self, addr: Option<IpAddr>) -> Result<(), ApiError> {
-        let now = unix_timestamp_ms();
-        let mut limits = self
-            .0
-            .lock()
-            .map_err(|_| database_unavailable_503("library.limit"))?;
-        let reject = |retry: u64| {
-            ApiError::new(
-                429,
-                json!({"code":"rate_limited","message":"요청이 너무 많아요. 잠시 후 다시 시도해 주세요.","retryAfterSeconds":retry}),
-            )
-        };
-        if limits.len() >= 5000 {
-            limits.retain(|_, (until, _)| *until > now);
-            if limits.len() >= 5000 && !limits.contains_key(&addr) {
-                return Err(reject(60));
-            }
-        }
-        let window = limits.entry(addr).or_default();
-        if window.0 <= now {
-            *window = (now + 60000, 0)
-        }
-        if window.1 >= 20 {
-            return Err(reject((window.0 - now).div_ceil(1000)));
-        }
-        window.1 += 1;
-        Ok(())
-    }
-}
 pub(super) fn fetch(
     req: &HttpRequest,
     state: &CoreState,
     peer: Option<IpAddr>,
 ) -> Result<HttpResponse, ApiError> {
-    state
-        .library_limits
-        .check(forwarded(req, state, peer).or(peer))?;
+    state.library_limits.check(req, state, peer, 20, 60000)?;
     let isbn = dto::isbn(req.query_first("isbn").unwrap_or_default());
     if isbn.is_empty() {
         return Err(bad("ISBN-13을 확인해 주세요."));
