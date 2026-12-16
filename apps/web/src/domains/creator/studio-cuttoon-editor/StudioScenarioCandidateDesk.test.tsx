@@ -63,6 +63,11 @@ describe("StudioScenarioCandidateDesk", () => {
     fireEvent.click(screen.getByRole("radio", { name: "커버리지" }));
     fireEvent.click(screen.getByRole("button", { name: "선택 컷 후보 8개 생성" }));
 
+    // 일괄 생성은 컷 계획 게이트를 먼저 거친다. 작은 작업은 바로 생성으로 시작한다.
+    expect(onGenerate).not.toHaveBeenCalled();
+    expect(screen.getByTestId("studio-generation-approval-gate")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "바로 생성" }));
+
     expect(onGenerate).toHaveBeenCalledWith({
       indexes: [0, 1],
       variants: 4,

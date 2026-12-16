@@ -146,6 +146,14 @@ function destination(
         "에피소드와 장면의 순서, 목적, 갈등을 정리하고 컷 계획으로 이어요.",
         "Organize episodes and scenes, then connect their purpose and conflict to panel planning.",
       ],
+      structure: [
+        "작품·회차·장면을 노드로 펼쳐 기획·콘티 구조를 편집해요.",
+        "Edit the plan and boards structure as work, episode and scene nodes.",
+      ],
+      "planning-detail": [
+        "키워드부터 시나리오까지 기획·콘티 단계와 장면 카드, 대본 점검을 한곳에서 봐요.",
+        "Review planning stages, scene cards and script checks in one place.",
+      ],
       foreshadow: [
         "심어 둔 복선과 회수할 구간, 공개 범위를 장부로 추적해요. 회수했는지는 직접 표시해요.",
         "Track planted seeds, planned payoff windows and visibility in a ledger. Payoff is always marked by hand.",

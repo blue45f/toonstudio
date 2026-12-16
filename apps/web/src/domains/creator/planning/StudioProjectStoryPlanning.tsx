@@ -1,5 +1,5 @@
 /**
- * 프로젝트 story 뷰에 기획 7대 표면을 실제로 장착하는 연결 컴포넌트.
+ * 프로젝트 story 뷰에 기획 9대 표면을 실제로 장착하는 연결 컴포넌트.
  *
  * - episodes: StudioEpisodeStoryPage + 시즌 비트 보드 + 캐릭터 커버리지 맵 + 씨앗 빌더 + 독자 반응 카드
  * - characters: StudioCharacterSheetPanel (서술형 캐릭터 시트 + 등장 회차 추적)
@@ -50,6 +50,7 @@ import { buildStorySeedSettingRefs, resolveStorySeedReferencedSettings } from ".
 import { createWorldLoreExamples } from "./studio-world-lore";
 import { STUDIO_WORLD_LORE_UPDATED_EVENT, ensureStudioWorldLore, readStudioWorldLore, saveStudioWorldLoreEntries, type StudioWorldLoreState } from "./studio-world-lore-store";
 import { useStudioEpisodeDocumentTargets } from "./useStudioEpisodeDocumentTargets";
+import { storyStructureMapStorageKey } from "./story-structure-map-storage";
 import type { SerializedArcBiblePack } from "../editorial-remix/pacing/season-arc-bible";
 import type { FreshIdeasStorySeedPayload } from "../editorial-remix/storyboard/story-seed-bridge";
 import type { FreshIdeasThreeCutStoryboardPacket } from "../editorial-remix/storyboard/cut-seed-packet";
@@ -73,6 +74,8 @@ const LazyLoreTimeline = lazy(() => import("./StudioLoreTimeline").then((m) => (
 const LazyLoreGraph = lazy(() => import("./StudioLoreGraph").then((m) => ({ default: m.StudioLoreGraph })));
 const LazyForeshadowLedgerPanel = lazy(() => import("./StudioForeshadowLedgerPanel").then((m) => ({ default: m.StudioForeshadowLedgerPanel })));
 const LazyFactConcordancePanel = lazy(() => import("./StudioFactConcordancePanel").then((m) => ({ default: m.StudioFactConcordancePanel })));
+const LazyStoryStructureMap = lazy(() => import("./StudioStoryStructureMap").then((m) => ({ default: m.StudioStoryStructureMap })));
+const LazyPlanningDetailPanel = lazy(() => import("./StudioPlanningDetailPanel").then((m) => ({ default: m.StudioPlanningDetailPanel })));
 const LazyStudioFreshIdeasWorkbenchCard = lazy(() => import("../public/editorial-remix-workbench").then((m) => ({ default: m.StudioFreshIdeasV2WorkbenchCard })));
 const LazyStudioStoryLivingSpecWorkbench = lazy(() => import("./StudioStoryLivingSpecWorkbench").then((m) => ({ default: m.StudioStoryLivingSpecWorkbench })));
 
@@ -259,7 +262,11 @@ export function StudioProjectStoryPlanning({ projectId, view, onViewChange, curr
           <CharacterSheetSurface projectId={projectId} onOpenEpisode={openEpisodeInSynopsis} />
         ) : (
           <Suspense fallback={<PlanningBoardSkeleton />}>
-            {activeView === "world" ? (
+            {activeView === "structure" ? (
+              <LazyStoryStructureMap key={projectId} storageKey={storyStructureMapStorageKey(projectId)} />
+            ) : activeView === "planning-detail" ? (
+              <LazyPlanningDetailPanel key={projectId} workId={projectId} />
+            ) : activeView === "world" ? (
               <WorldLoreSurface projectId={projectId} />
             ) : activeView === "timeline" ? (
               <TimelineSurface projectId={projectId} cards={timelineCards} onCardsStateChange={setTimelineCards} onOpenEpisode={openEpisodeInSynopsis} />
