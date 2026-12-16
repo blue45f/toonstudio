@@ -6,7 +6,7 @@ import { readFileSync, writeFileSync, mkdirSync, mkdtempSync, realpathSync, exis
 import { arch, platform, cpus, totalmem } from "node:os";
 import { dirname, join, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
-import { createStudioChemyToolchainRequire, loadStudioChemyBrowserToolchain } from "./lib/studio-chemy-toolchain.mjs";
+import { createStudioChemyToolchainRequire, expectedStudioChemyDependencyVersion, loadStudioChemyBrowserToolchain } from "./lib/studio-chemy-toolchain.mjs";
 
 const REPO = fileURLToPath(new URL("../", import.meta.url));
 const ORIGINAL = "289effabfebec9fcb215063bc1a6eddee989e98a";
@@ -173,7 +173,7 @@ async function run() {
     }
     const require = createStudioChemyToolchainRequire(), aliases = {}, dependencyRoots = [];
     for (const [name, specifier] of [["vite", "vite"], ["playwright", "playwright"], ["spectral.js", "spectral.js"], ["colormix", "colormix/dist/index.mjs"]]) {
-      const entry = require.resolve(specifier), dir = packageRoot(name, entry); check(jsonFile(join(dir, "package.json")).version === manifest.dependencies[name].version, name + " pin이 원래/current lock과 다릅니다.");
+      const entry = require.resolve(specifier), dir = packageRoot(name, entry); check(jsonFile(join(dir, "package.json")).version === expectedStudioChemyDependencyVersion(name), name + " pin이 CI 실행 버전과 다릅니다.");
       if (name === "spectral.js" || name === "colormix") aliases[specifier] = entry; dependencyRoots.push(dir);
     }
     const work = mkdtempSync(join(temp, "chemy-original-reference-")), reference = join(work, "source");
