@@ -676,6 +676,7 @@ describe("Studio browser-KV authority boundary", () => {
       "generative/layered-stage-legacy-reader.ts",
       "generative/creative-tools/creative-job-legacy-reader.ts",
       "character-platform/ui/character-preset-ink-choice-memory.ts",
+      "planning/story-structure-map-storage.ts",
     ]) {
       const file = `apps/web/src/domains/creator/${relativePath}`;
       const source = readFileSync(resolve(WORKSPACE_ROOT, file), "utf8");
