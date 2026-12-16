@@ -39,11 +39,10 @@ export function resolveDefaultTypecheckEngine(
     ? localBin
     : (env?.TOONSTUDIO_TSGO_BIN !== undefined ? env.TOONSTUDIO_TSGO_BIN : DEFAULT_TSGO_BIN);
   if (
-    parsed?.changedOnly
-    && !parsed.list
-    && !parsed.runnerShard
-    && !parsed.mergeRunnerShards
-    && !parsed.printCacheKey
+    !parsed?.list
+    && !parsed?.runnerShard
+    && !parsed?.mergeRunnerShards
+    && !parsed?.printCacheKey
     && effectiveLocalBin
     && isExecutable(effectiveLocalBin)
   ) {

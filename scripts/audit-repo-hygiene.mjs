@@ -178,6 +178,10 @@ export async function auditRepoHygiene({
       || rel.startsWith(".github/")
       || rel.startsWith(".husky/")
       || rel.startsWith("tools/")
+      || rel.startsWith("tests/")
+      || rel.startsWith("docs/")
+      || rel.startsWith("packages/")
+      || /^apps\/[^/]+\/(?:src|tools|tests)\//u.test(rel)
       || rel.startsWith("deploy/")
       || rel.startsWith("config/");
     if (isImportantContext) filesToRead.add(rel);

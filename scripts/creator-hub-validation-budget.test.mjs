@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, test } from "vitest";
+import { parse } from "yaml";
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
 test("the full creator typecheck retains the established core heap budget and all validation stages", () => {
@@ -16,7 +17,8 @@ test("the full creator typecheck retains the established core heap budget and al
     "pnpm exec vitest run packages/contracts/src/collaboration.test.ts",
     "pnpm exec playwright test --config config/playwright/playwright.creator-hub.config.ts",
   ]) expect(workflow).toContain(stage);
-  const typecheckJob = workflow.split("  types-and-components:")[1]?.split("    steps:")[0];
-  expect(typecheckJob).toContain("runs-on: ubuntu-latest");
-  expect(typecheckJob).toMatch(/^ {4}timeout-minutes: 150$/mu);
+  const typecheckJob = parse(workflow).jobs["types-and-components"];
+  expect(typecheckJob["runs-on"]).toBe("ubuntu-latest");
+  expect(typecheckJob["timeout-minutes"]).toBe(150);
+  expect(typecheckJob.steps.some(({ run }) => run === "pnpm run typecheck")).toBe(true);
 });

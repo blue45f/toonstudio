@@ -57,13 +57,12 @@
  * as test-only instead of being silently treated as shipped.
  */
 
-import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
-import fsp from "node:fs/promises";
-import { dirname, extname, join, normalize, relative, resolve, sep } from "node:path";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { createRepoIndex } from "./lib/repo-index.mjs";
+import { dirname, normalize, relative, resolve, sep } from "node:path";
 
 const SOURCE_EXTENSIONS = [".ts", ".tsx", ".js", ".jsx", ".mjs"];
 const SOURCE_EXTENSION_SET = new Set(SOURCE_EXTENSIONS);
-const READ_CONCURRENCY = 8;
 const TEST_FILE_PATTERN =
   /(?:\.test|\.spec|\.test\.helper|[.-]test-(?:doubles|fixtures?|helpers?|hosts?|kits?|support|utils)|\.fixture|-browser-fixture)\.[cm]?[tj]sx?$|(?:__tests__|__fixtures__|test-fixtures)\/|(?:^|\/)read-studio-[^/]+-source\.[cm]?[tj]sx?$/u;
 
@@ -95,29 +94,6 @@ function parseArgs(argv) {
     }
   }
   return args;
-}
-
-function walk(directory) {
-  const files = [];
-  let entries;
-  try {
-    entries = readdirSync(directory, { withFileTypes: true });
-  } catch (error) {
-    if (error.code === "ENOENT") return files;
-    throw error;
-  }
-  for (const entry of entries) {
-    const fullPath = join(directory, entry.name);
-    if (entry.isDirectory()) {
-      files.push(...walk(fullPath));
-    } else if (entry.isFile()) {
-      if (SOURCE_EXTENSION_SET.has(extname(entry.name))) files.push(normalize(fullPath));
-    } else if (entry.isSymbolicLink()) {
-      if (statSync(fullPath).isDirectory()) files.push(...walk(fullPath));
-      else if (SOURCE_EXTENSION_SET.has(extname(entry.name))) files.push(normalize(fullPath));
-    }
-  }
-  return files;
 }
 
 function isTestFile(repoRelativePath) {
@@ -165,11 +141,7 @@ function resolveModule(fromFile, specifier, srcRoot, sourceFiles, aliasCache) {
   return null;
 }
 
-const BARE_IMPORT_RE = /(?:^|[\r\n;])\s*import\s+["']([^"']+)["']/gu;
 const FROM_SPECIFIER_RE = /\sfrom\s+["']([^"']+)["']/gu;
-const LINE_OR_SEMI_IMPORT_EXPORT_RE = /(?:^|[\r\n;])\s*(?:import|export)\s/;
-const START_IMPORT_EXPORT_RE = /^\s*(?:import|export)\s/;
-const DYNAMIC_IMPORT_RE = /import\(\s*["']([^"']+)["']\s*\)/gu;
 const IMPORT_KEYWORD_WS_RE = /import\s/gu;
 const IMPORT_FROM_ANCHOR_RE = /^import\s+(?:type\s+)?([\s\S]*?)\s+from\s+["']([^"']+)["']/u;
 const BARE_IMPORT_STRIP_RE = /import\s+["'][^"']+["'];?/gu;
@@ -185,41 +157,14 @@ const EXPORT_CONST_RE = /export\s+const\s+([A-Z][\w$]*)\s*(?::[^=;]+)?=/gu;
 const EXPORT_CLASS_RE = /export\s+class\s+([A-Z][\w$]*)/gu;
 const EXPORT_LIST_RE = /export\s*\{([^}]*)\}/gu;
 
-function extractImportsAndDynamic(file, sourceText, srcRoot, sourceFiles, aliasCache) {
+function extractImportsAndDynamic(file, edges, srcRoot, sourceFiles, aliasCache) {
   const imports = new Set();
   const dynamicTargets = new Set();
-  if (!sourceText.includes("import") && !sourceText.includes("export")) {
-    return { imports, dynamicTargets };
-  }
-  BARE_IMPORT_RE.lastIndex = 0;
-  let match;
-  while ((match = BARE_IMPORT_RE.exec(sourceText)) !== null) {
-    const resolved = resolveModule(file, match[1], srcRoot, sourceFiles, aliasCache);
-    if (resolved) imports.add(resolved);
-  }
-  FROM_SPECIFIER_RE.lastIndex = 0;
-  let minStart = 0;
-  while ((match = FROM_SPECIFIER_RE.exec(sourceText)) !== null) {
-    const idx = match.index;
-    const semi = idx > 0 ? sourceText.lastIndexOf(";", idx - 1) : -1;
-    const windowStart = Math.max(minStart, semi + 1);
-    const slice = sourceText.slice(windowStart, idx);
-    const hasPrefix =
-      windowStart === 0 || (semi >= minStart && semi === windowStart - 1)
-        ? START_IMPORT_EXPORT_RE.test(slice) || LINE_OR_SEMI_IMPORT_EXPORT_RE.test(slice)
-        : LINE_OR_SEMI_IMPORT_EXPORT_RE.test(slice);
-    if (hasPrefix) {
-      const resolved = resolveModule(file, match[1], srcRoot, sourceFiles, aliasCache);
-      if (resolved) imports.add(resolved);
-    }
-    minStart = idx + match[0].length;
-  }
-  DYNAMIC_IMPORT_RE.lastIndex = 0;
-  while ((match = DYNAMIC_IMPORT_RE.exec(sourceText)) !== null) {
-    const resolved = resolveModule(file, match[1], srcRoot, sourceFiles, aliasCache);
+  for (const spec of [...edges.static, ...edges.typeOnly, ...edges.dynamic]) {
+    const resolved = resolveModule(file, spec, srcRoot, sourceFiles, aliasCache);
     if (resolved) {
       imports.add(resolved);
-      dynamicTargets.add(resolved);
+      if (edges.dynamic.includes(spec)) dynamicTargets.add(resolved);
     }
   }
   return { imports, dynamicTargets };
@@ -475,7 +420,8 @@ function reexportsFor(file, sourceText, srcRoot, sourceFiles, aliasCache) {
 
 export async function analyze({ root, src }) {
   const srcRoot = resolve(root, src);
-  const allFiles = walk(srcRoot);
+  const repo = createRepoIndex(root);
+  const allFiles = repo.under(srcRoot, SOURCE_EXTENSION_SET);
   const sourceFiles = new Set(allFiles);
   const fileIndexByPath = new Map(allFiles.map((file, index) => [file, index]));
   const fileCount = allFiles.length;
@@ -520,7 +466,7 @@ export async function analyze({ root, src }) {
   function processFile(fileIdx, sourceText) {
     const file = allFiles[fileIdx];
     const isTest = isTestFlags[fileIdx] === 1;
-    const { imports, dynamicTargets } = extractImportsAndDynamic(file, sourceText, srcRoot, sourceFiles, aliasCache);
+    const { imports, dynamicTargets } = extractImportsAndDynamic(file, repo.edges(repoPaths[fileIdx]), srcRoot, sourceFiles, aliasCache);
 
     for (const dependency of imports) {
       const depIdx = fileIndexByPath.get(dependency);
@@ -592,17 +538,7 @@ export async function analyze({ root, src }) {
     }
   }
 
-  let nextIndex = 0;
-  await Promise.all(
-    Array.from({ length: Math.min(READ_CONCURRENCY, fileCount) }, async () => {
-      while (nextIndex < fileCount) {
-        const idx = nextIndex;
-        nextIndex += 1;
-        const text = await fsp.readFile(allFiles[idx], "utf8");
-        processFile(idx, text);
-      }
-    }),
-  );
+  for (let i = 0; i < fileCount; i += 1) processFile(i, repo.buffer(repoPaths[i]).toString("utf8"));
 
   function componentIsUsedExternally(moduleIdx, component) {
     const queue = [[moduleIdx, component]];

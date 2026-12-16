@@ -76,7 +76,7 @@ describe("check-circular-and-barrels", () => {
       ].join("\n"),
       "apps/web/src/b.ts": [
         'import type { TypeA } from "./a";',
-        'import { type Box } from "./a";',
+        'import type { Box } from "./a";',
         'export type { TypeA as AliasA } from "./a";',
         'const dyn = () => import("./a");',
         'export function helperB(): string { return String(typeof dyn); }',
@@ -94,7 +94,7 @@ describe("check-circular-and-barrels", () => {
 
     const rootCycle = createWorkspace({
       "apps/web/src/a.ts": 'import { b } from "./b"; export const a = 1 + b;\n',
-      "apps/web/src/b.ts": 'import { a } from "./a"; export const b = 2 + a;\n',
+      "apps/web/src/b.ts": 'import { type a } from "./a"; export const b = 2;\n',
     }, emptyBaseline);
 
     const cycleResult = invokeGuard(["--root", rootCycle, "--json"]);

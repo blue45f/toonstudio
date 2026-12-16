@@ -10,9 +10,9 @@
  *   node scripts/check-orphan-surfaces.mjs --write-baseline
  *   node scripts/check-orphan-surfaces.mjs --allowlist <path> --check
  */
-import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
-import { basename, dirname, extname, join, normalize, relative, resolve, sep } from "node:path";
+import { createRepoIndex } from "./lib/repo-index.mjs";
+import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
+import { basename, dirname, join, normalize, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
 export const DEFAULT_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -36,20 +36,6 @@ function toPosix(filePath) {
 
 function isTestFile(repoRelativePosix) {
   return TEST_FILE_PATTERN.test(repoRelativePosix);
-}
-
-function walkSourceFiles(directory, out = []) {
-  if (!existsSync(directory)) return out;
-  for (const entry of readdirSync(directory, { withFileTypes: true })) {
-    if (entry.name === "node_modules" || entry.name === ".git") continue;
-    const fullPath = join(directory, entry.name);
-    if (entry.isDirectory()) {
-      walkSourceFiles(fullPath, out);
-    } else if (entry.isFile() && SOURCE_EXTENSION_SET.has(extname(entry.name))) {
-      out.push(normalize(fullPath));
-    }
-  }
-  return out;
 }
 
 /**
@@ -131,70 +117,15 @@ function resolveImportTarget(fromFile, specifier, srcRoot, fileSet) {
   return null;
 }
 
-const FAST_IMPORT_SPECIFIER_PATTERN = /(?:(?:from|import)\s+|import\s*\(\s*)["']([.@][^"'\r\n]+)["']/gu;
-
-/**
- * 매치 위치가 한 줄 주석(//) 또는 블록 주석(/* ... *\/) 내부인지 빠르게 판별한다.
- * 전체 파일을 문자 단위로 복사하지 않고 실제 타깃 서피스 매치에 대해서만 호출한다.
- */
-function isOffsetInsideComment(sourceText, offset) {
-  const lineStart = sourceText.lastIndexOf("\n", offset) + 1;
-  const linePrefix = sourceText.slice(lineStart, offset);
-  const slashSlash = linePrefix.indexOf("//");
-  if (slashSlash >= 0) {
-    // 문자열 리터럴 내부의 "//"가 아닌 실제 주석 시작인지 확인
-    const strippedLine = stripCommentsPreservingStrings(linePrefix);
-    if (strippedLine.length < linePrefix.length) return true;
-  }
-  const lastBlockOpen = sourceText.lastIndexOf("/*", offset);
-  if (lastBlockOpen < 0) return false;
-  const lastBlockClose = sourceText.lastIndexOf("*/", offset);
-  return lastBlockOpen > lastBlockClose;
-}
-
-function collectSurfaceMatches(file, sourceText, srcRoot, fileSet, targetSet) {
-  FAST_IMPORT_SPECIFIER_PATTERN.lastIndex = 0;
-  let match;
-  let hits = null;
-  while ((match = FAST_IMPORT_SPECIFIER_PATTERN.exec(sourceText)) !== null) {
-    const target = resolveImportTarget(file, match[1], srcRoot, fileSet);
-    if (!target || target === file || !targetSet.has(target)) continue;
-    if (isOffsetInsideComment(sourceText, match.index)) continue;
-    if (!hits) hits = new Set();
-    hits.add(target);
+function collectSurfaceMatches(file, edges, srcRoot, fileSet, targetSet) {
+  const hits = new Set();
+  for (const specifier of [...edges.static, ...edges.dynamic]) {
+    const target = resolveImportTarget(file, specifier, srcRoot, fileSet);
+    if (target && target !== file && targetSet.has(target)) hits.add(target);
   }
   return hits;
 }
 
-const RG_IMPORT_PREFILTER = "(?:from|import)\\s*\\(?\\s*['\"][.@][^'\"\\r\\n]*(?:Panel|Page|Workspace|Hub|Deck|Dialog)";
-
-function prefilterImportersWithRipgrep(srcRoot) {
-  const result = spawnSync(
-    "rg",
-    [
-      "-l",
-      "--color",
-      "never",
-      "-g",
-      "*.{ts,tsx,js,jsx,mjs,mts,cjs}",
-      RG_IMPORT_PREFILTER,
-      srcRoot,
-    ],
-    { encoding: "utf8", maxBuffer: 32 * 1024 * 1024 },
-  );
-  if (result.error || (result.status !== 0 && result.status !== 1)) return null;
-  const files = result.stdout
-    .split(/\r?\n/u)
-    .map((line) => line.trim())
-    .filter(Boolean)
-    .map((filePath) => normalize(resolve(srcRoot, filePath)));
-  return new Set(files);
-}
-
-/**
- * apps/web/src 전체의 정적·동적 import를 스캔해 domains 하위 UI 서피스 중
- * 프로덕션(비테스트) import가 0건인 고아 서피스를 수집한다.
- */
 export function scanOrphanSurfaces({
   root = DEFAULT_ROOT,
   src = DEFAULT_SRC,
@@ -204,7 +135,8 @@ export function scanOrphanSurfaces({
   const resolvedRoot = resolve(root);
   const srcRoot = resolve(resolvedRoot, src);
   const domainsRoot = resolve(resolvedRoot, domains);
-  const allFiles = walkSourceFiles(srcRoot);
+  const repo = createRepoIndex(resolvedRoot);
+  const allFiles = repo.under(srcRoot, SOURCE_EXTENSION_SET);
   const fileSet = new Set(allFiles);
 
   const domainsPrefix = `${normalize(domainsRoot)}${sep}`;
@@ -227,14 +159,9 @@ export function scanOrphanSurfaces({
 
   const surfaceSet = new Set(surfaceMetaByFile.keys());
   const usedSurfaces = new Set();
-  const rgCandidates = allFiles.length >= 200 ? prefilterImportersWithRipgrep(srcRoot) : null;
-
-  for (const { file } of productFiles) {
-    if (rgCandidates && !rgCandidates.has(file)) continue;
-    const text = readFileSync(file, "utf8");
-    const hits = collectSurfaceMatches(file, text, srcRoot, fileSet, surfaceSet);
-    if (hits) {
-      for (const target of hits) usedSurfaces.add(target);
+  for (const { file, repoRel } of productFiles) {
+    for (const target of collectSurfaceMatches(file, repo.edges(repoRel), srcRoot, fileSet, surfaceSet)) {
+      usedSurfaces.add(target);
     }
   }
 
@@ -252,11 +179,10 @@ export function scanOrphanSurfaces({
       candidateStems.map((stem) => stem.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&")).join("|"),
       "u",
     );
-    for (const { file } of testFiles) {
-      if (rgCandidates && !rgCandidates.has(file)) continue;
-      const text = readFileSync(file, "utf8");
+    for (const { file, repoRel } of testFiles) {
+      const text = repo.buffer(repoRel).toString("utf8");
       if (!stemNeedleRegex.test(text)) continue;
-      const hits = collectSurfaceMatches(file, text, srcRoot, fileSet, candidateOrphanSet);
+      const hits = collectSurfaceMatches(file, repo.edges(repoRel), srcRoot, fileSet, candidateOrphanSet);
       if (hits) {
         for (const target of hits) {
           testImporterCounts.set(target, (testImporterCounts.get(target) ?? 0) + 1);

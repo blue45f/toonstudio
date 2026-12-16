@@ -191,7 +191,7 @@ test("CLI는 독립 프로세스로 검사해 manifest와 진단 실패 종료 �
   try {
     const reportPath = join(context.root, "report.json");
     const result = spawnSync(process.execPath, [fileURLToPath(new URL("./typecheck-shards.mjs", import.meta.url)),
-      "--project", context.project, "--report", reportPath, "--heap-mb", "1024"], { encoding: "utf8" });
+      "--engine=tsc", "--project", context.project, "--report", reportPath, "--heap-mb", "1024"], { encoding: "utf8" });
     assert.equal(result.status, 1, result.stderr);
     const report = JSON.parse(readFileSync(reportPath));
     assert.equal(report.complete, true);
@@ -407,7 +407,7 @@ test("CLI 연속 실행은 동일 fingerprint 완료 리포트를 재사용하�
   try {
     const reportPath = join(context.root, "report.json");
     const scriptPath = fileURLToPath(new URL("./typecheck-shards.mjs", import.meta.url));
-    const cold = spawnSync(process.execPath, [scriptPath, "--project", context.project, "--report", reportPath, "--heap-mb", "1024"], {
+    const cold = spawnSync(process.execPath, [scriptPath, "--engine=tsc", "--project", context.project, "--report", reportPath, "--heap-mb", "1024"], {
       encoding: "utf8",
     });
     assert.equal(cold.status, 0, cold.stderr);
@@ -415,7 +415,7 @@ test("CLI 연속 실행은 동일 fingerprint 완료 리포트를 재사용하�
     assert.equal(coldReport.complete, true);
     assert.equal(coldReport.cacheReuse, undefined);
 
-    const warm = spawnSync(process.execPath, [scriptPath, "--project", context.project, "--report", reportPath, "--heap-mb", "1024"], {
+    const warm = spawnSync(process.execPath, [scriptPath, "--engine=tsc", "--project", context.project, "--report", reportPath, "--heap-mb", "1024"], {
       encoding: "utf8",
     });
     assert.equal(warm.status, 0, warm.stderr);
@@ -1592,7 +1592,11 @@ test("--max-active-files와 TOONSTUDIO_TYPECHECK_MAX_ACTIVE_FILES는 1 이상 �
 
 test("--engine 및 TOONSTUDIO_TYPECHECK_ENGINE 인자 검증과 tsgo fail-closed 실행을 검증한다", () => {
   assert.deepEqual(SUPPORTED_TYPECHECK_ENGINES, ["tsc", "tsgo"]);
-  assert.equal(parseArguments([], {}).engine, "tsc");
+  const installed = { isTsgoExecutable: () => true };
+  assert.equal(parseArguments([], installed).engine, "tsgo");
+  assert.equal(parseArguments([], { isTsgoExecutable: () => false }).engine, "tsc");
+  assert.equal(parseArguments(["--runner-shard", "1/2"], installed).engine, "tsc");
+  assert.equal(parseArguments(["--engine=tsc"], installed).engine, "tsc");
   assert.equal(parseArguments(["--changed-only"], { isTsgoExecutable: () => true }).engine, "tsgo");
   assert.equal(parseArguments(["--changed-only"], { isTsgoExecutable: () => false }).engine, "tsc");
   assert.equal(

@@ -2,8 +2,7 @@
   "compilerOptions": {
     "target": "ES2022",
     "module": "commonjs",
-    "moduleResolution": "node",
-    "ignoreDeprecations": "6.0",
+    "moduleResolution": "bundler",
     "strict": true,
     "esModuleInterop": true,
     "skipLibCheck": true,
@@ -11,7 +10,6 @@
     "emitDecoratorMetadata": true,
     "verbatimModuleSyntax": false,
     "rewriteRelativeImportExtensions": true,
-    "baseUrl": ".",
     "paths": {
       "@toonstudio/studio-project-model": [
         "../../packages/studio-project-model/src/index.ts"

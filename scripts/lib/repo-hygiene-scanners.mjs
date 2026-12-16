@@ -413,7 +413,7 @@ export function auditOrphanScripts(root, files, contents) {
     if (!text) continue;
     const isScriptFile = src.startsWith("scripts/");
     const hasScriptsMention = text.includes("scripts/");
-    if (!isScriptFile && !hasScriptsMention) continue;
+
 
     const hits = new Set();
     if (hasScriptsMention) {
@@ -424,7 +424,7 @@ export function auditOrphanScripts(root, files, contents) {
         if (candidate.endsWith(".mjs") && scriptSet.has(`${candidate.slice(0, -4)}.mts`)) hits.add(`${candidate.slice(0, -4)}.mts`);
       }
     }
-    if (isScriptFile || src === "package.json" || src.startsWith(".github/") || src.startsWith("config/")) {
+    if (text.includes(".")) {
       for (const match of text.matchAll(SCRIPT_BASE_REF_RE)) {
         const base = match[0];
         if (GENERIC_BASENAMES.has(base)) continue;
