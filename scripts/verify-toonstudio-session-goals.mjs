@@ -167,7 +167,7 @@ requireText("apps/web/src/app/routes/groups/creator-route-pages.ts", [
   /export const StudioProjectShellPage = lazyRetry\(\s*\(\) => import\("@\/domains\/creator\/studio-shell\/StudioProjectIntegratedPage"\)\.then\(\(module\) => \(\{\s*default: module\.StudioProjectIntegratedPage,/u,
 ]);
 requireText("apps/web/src/app/routes/groups/creator.routes.tsx", [
-  'import { studioRoutePath } from "@/domains/creator/studio-route-registry";',
+  'import { studioRoutePath } from "@/domains/creator/workspace/route-registry";',
   'path: studioRoutePath("project-root"), element: <Navigate to="overview" replace />',
 ]);
 requireText("apps/web/src/domains/creator/workspace/route-registry.ts", [
