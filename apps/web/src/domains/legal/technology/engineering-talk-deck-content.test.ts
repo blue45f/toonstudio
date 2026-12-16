@@ -160,6 +160,16 @@ describe("세미나 발표 원본: 구성과 시간표", () => {
     }
   });
 
+  it("시각화 밀도: 요점은 장당 4개 이하, 한 줄 키워드 길이로 짧게 유지한다(상세는 발표자 노트)", () => {
+    for (const slide of talkSlides) {
+      expect(slide.points.length, slide.id).toBeLessThanOrEqual(4);
+      for (const point of slide.points) {
+        expect(point.ko.length, `${slide.id}: ${point.ko}`).toBeLessThanOrEqual(48);
+        expect(point.en.length, `${slide.id}: ${point.en}`).toBeLessThanOrEqual(110);
+      }
+    }
+  });
+
   it("새 레이아웃을 적극 쓴다: 도감 카드 10장 이상, 표 6장 이상, 직접 쓴 도식 2장 이상", () => {
     const count = (layout: TalkSlide["layout"]): number => talkSlides.filter((slide) => slide.layout === layout).length;
     expect(count("atlas")).toBeGreaterThanOrEqual(10);
