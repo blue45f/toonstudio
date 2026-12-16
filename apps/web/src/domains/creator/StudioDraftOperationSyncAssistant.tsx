@@ -565,11 +565,12 @@ export function StudioDraftOperationSyncAssistant({
       data-studio-operation-sync-assistant
       data-studio-operation-sync-phase={live.sync.phase}
       data-studio-operation-sync-placement="floating"
+      data-studio-operation-sync-bottom={anchorAtBottom || undefined}
       className={cn(
         "pointer-events-auto fixed right-[max(0.75rem,env(safe-area-inset-right))] lg:z-[58]",
         open ? "z-[58]" : "z-[51]",
         anchorAtBottom
-          ? "bottom-[calc(max(var(--studio-canvas-bottom-inset,4rem),var(--studio-mobile-dock-measured-height,0px))+0.5rem)] [--studio-sync-offset:5rem]"
+          ? "bottom-[var(--studio-sync-bottom)] [--studio-sync-offset:var(--studio-sync-bottom)]"
           : "top-[calc(11rem+env(safe-area-inset-top))] [--studio-sync-offset:11rem]",
       )}
     >
