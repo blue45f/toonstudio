@@ -104,7 +104,7 @@ export function buildFeaturesOverviewDocument(
       title: locale === "ko" ? "기능 지도 한눈에 보기" : "Features at a glance",
       lead:
         locale === "ko"
-          ? "기획과 스토리부터 2D 작화, 3D 배경, AI 보조, 제작 관리, 작품 발견과 커뮤니티까지 — 웹툰 한 편이 독자에게 닿는 흐름을 영역별로 정리한 지도다."
+          ? "기획과 스토리부터 2D 작화, 3D 배경, AI 보조, 연재 관리, 작품 발견과 커뮤니티까지 영역별로 정리했다."
           : "From planning and story to drawing, 3D, AI, production, discovery and community — the whole journey of a webtoon, from first idea to readers.",
       paragraphs: [
         locale === "ko"
@@ -357,7 +357,7 @@ export function buildStudioTourDocument(locale: TechnicalDocumentLocale): Downlo
   return {
     title: locale === "ko" ? "툰스튜디오 작업실 둘러보기" : "ToonStudio studio tour",
     subtitle:
-      locale === "ko" ? "다섯 가지 연습과 소재 찾기, 협업, 도움말" : "Five exercises and where to find assets, collaborators and help",
+      locale === "ko" ? "다섯 가지 연습과 소재 마켓, 협업, 도움말" : "Five exercises and where to find assets, collaborators and help",
     authorLine:
       locale === "ko"
         ? "작성자 김희준 (1인 예비창업자, 팀 없음)"

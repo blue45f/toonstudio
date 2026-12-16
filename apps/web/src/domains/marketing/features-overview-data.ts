@@ -91,7 +91,7 @@ export const FEATURE_OVERVIEW_CATEGORIES: readonly FeatureOverviewCategory[] = [
       },
       {
         name: { ko: "작품 템플릿", en: "Work templates" },
-        description: { ko: "검증된 구성의 템플릿으로 새 작품 시작", en: "Start a new work from a proven template" },
+        description: { ko: "구성이 잡힌 템플릿으로 새 작품 시작", en: "Start a new work from a ready-made template" },
         href: "/studio/templates",
       },
       {
@@ -161,15 +161,15 @@ export const FEATURE_OVERVIEW_CATEGORIES: readonly FeatureOverviewCategory[] = [
     items: [
       {
         // `/shaper`는 이 화면으로 되돌리는 별칭이라 카드를 하나로 합쳤다.
-        name: { ko: "캐릭터 만들기", en: "Create a character" },
+        name: { ko: "3D 캐릭터", en: "3D character" },
         description: {
-          ko: "3D 프리셋으로 체형과 표정, 포즈를 설계하고 소재 라이브러리에 저장",
+          ko: "체형과 표정, 포즈를 정해 작품 재료에 저장",
           en: "Design body, face and pose from 3D presets and keep the character in your library",
         },
         href: "/studio/assets/characters/new",
       },
       {
-        name: { ko: "배경 3D 스튜디오", en: "3D background studio" },
+        name: { ko: "3D 배경", en: "3D backgrounds" },
         description: { ko: "3D 공간으로 장면 배경과 카메라 구도 구성", en: "Compose scene backgrounds and camera angles in 3D" },
         href: "/studio/bg3d",
       },
@@ -190,7 +190,7 @@ export const FEATURE_OVERVIEW_CATEGORIES: readonly FeatureOverviewCategory[] = [
       },
       {
         name: { ko: "공간 제작", en: "Immersive space" },
-        description: { ko: "걸어 다닐 수 있는 몰입형 공간 장면 제작", en: "Build walkable immersive space scenes" },
+        description: { ko: "걸어 다닐 수 있는 공간 장면 제작", en: "Build walkable space scenes" },
         href: "/studio/immersive",
       },
     ],
@@ -294,7 +294,7 @@ export const FEATURE_OVERVIEW_CATEGORIES: readonly FeatureOverviewCategory[] = [
     icon: GraduationCap,
     title: { ko: "배우기", en: "Learn" },
     summary: {
-      ko: "클래스와 가이드, 공정별 도구 정리로 만들면서 배우는 학습 영역이에요. 클래스는 무료 또는 활동 포인트로 열려요.",
+      ko: "클래스와 가이드, 공정별 도구 정리를 모아 둔 곳이에요. 클래스는 무료 또는 활동 포인트로 열려요.",
       en: "Classes, guides and a per-stage tool guide — learn while making. Classes are free or cost activity points.",
     },
     items: [
@@ -340,13 +340,13 @@ export const FEATURE_OVERVIEW_CATEGORIES: readonly FeatureOverviewCategory[] = [
         href: "/research/open-data",
       },
       {
-        name: { ko: "소재 허브", en: "Asset hub" },
+        name: { ko: "작품 재료", en: "Project assets" },
         description: { ko: "내 브러시와 배경, 캐릭터, 폰트의 사용 권리 관리", en: "Manage your brushes, backgrounds, characters, fonts and rights" },
         href: "/studio/assets",
       },
       {
-        name: { ko: "창작 마켓", en: "Creator market" },
-        description: { ko: "창작자가 만든 소재를 사고파는 마켓", en: "Buy and sell creator-made assets" },
+        name: { ko: "소재 마켓", en: "Asset market" },
+        description: { ko: "브러시·배경·폰트 소재를 사고파는 곳", en: "Buy and sell brushes, backgrounds and fonts" },
         href: "/market",
       },
     ],
@@ -361,8 +361,8 @@ export const FEATURE_OVERVIEW_CATEGORIES: readonly FeatureOverviewCategory[] = [
     },
     items: [
       {
-        name: { ko: "발견 허브", en: "Discovery hub" },
-        description: { ko: "새 작품과 작가를 만나는 입구", en: "The entrance to new works and creators" },
+        name: { ko: "작품 발견", en: "Discover" },
+        description: { ko: "새 작품과 작가를 둘러보는 곳", en: "Browse new works and creators" },
         href: "/discover",
       },
       {
@@ -392,7 +392,7 @@ export const FEATURE_OVERVIEW_CATEGORIES: readonly FeatureOverviewCategory[] = [
       },
       {
         name: { ko: "숏폼 컷츠", en: "Short-form Cuts" },
-        description: { ko: "세로형 짧은 클립으로 작품 명장면과 팬 리믹스 감상", en: "Watch iconic scenes and fan remixes in vertical short clips" },
+        description: { ko: "세로형 짧은 클립으로 작품 장면과 팬 리믹스 감상", en: "Watch scenes and fan remixes in vertical short clips" },
         href: "/cuts",
       },
       {
@@ -479,7 +479,7 @@ export const FEATURE_OVERVIEW_CATEGORIES: readonly FeatureOverviewCategory[] = [
     items: [
       {
         name: { ko: "서비스 소개", en: "About ToonStudio" },
-        description: { ko: "ToonStudio가 이어 주는 창작 흐름", en: "The connected creative flow at a glance" },
+        description: { ko: "기획부터 검수·승인, 연재까지의 제작 흐름", en: "From planning to review, approval and release" },
         href: "/about",
       },
       {

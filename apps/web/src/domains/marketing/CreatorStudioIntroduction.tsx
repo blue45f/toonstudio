@@ -76,7 +76,7 @@ export function CreatorStudioIntroduction() {
             locale={docLocale}
             heading={bi("작업실 둘러보기를 문서로 내려받기", "Download the studio tour")}
             description={bi(
-              "다섯 가지 연습과 소재 찾기, 협업, 도움말 링크를 PDF·DOCX·Markdown으로 받아 보세요.",
+              "다섯 가지 연습과 소재 마켓, 협업, 도움말 링크를 PDF·DOCX·Markdown으로 받아 보세요.",
               "Save five exercises and links to assets, collaborators and help as PDF, DOCX or Markdown.",
             )}
           />
