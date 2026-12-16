@@ -306,7 +306,7 @@ function AmbientCanvas({ preset }: { preset: AmbientPreset }) {
 
   return (
     <div className="pointer-events-none absolute inset-0 z-10">
-      <canvas ref={canvasRef} className="sticky top-0 h-screen w-full" aria-hidden />
+      <canvas ref={canvasRef} className="sticky top-0 h-dvh w-full" aria-hidden />
     </div>
   );
 }

@@ -19,7 +19,7 @@ import "./studio-project-library-visual.css";
 export function StudioProjectLibraryManagementPage() {
   const controller = useStudioProjectLibraryManagementController();
   return (
-    <div data-studio-illustrated-surface="library" data-studio-library-vivid="true" data-route-ready="studio-project-library" className="studio-visual-identity-page min-h-[calc(100vh-4rem)] min-w-0 bg-canvas">
+    <div data-studio-illustrated-surface="library" data-studio-library-vivid="true" data-route-ready="studio-project-library" className="studio-visual-identity-page min-h-[calc(100dvh-4rem)] min-w-0 bg-canvas">
       <Container size="wide" className="min-w-0 py-4 sm:py-7">
         <StudioProjectLibraryManagementHeader controller={controller} />
         <StudioProjectLibraryManagementContent controller={controller} />

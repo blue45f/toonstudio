@@ -408,7 +408,7 @@ export function CreatorDirectoryPage() {
   }
 
   return (
-    <div className="min-h-[calc(100vh-4rem)] bg-bg">
+    <div className="min-h-[calc(100dvh-4rem)] bg-bg">
       <Container size="wide" className="py-8 sm:py-12">
         <SiteContextualSubNav pathnameOverride="/creators" className="mb-5" />
         <SitePageHeader

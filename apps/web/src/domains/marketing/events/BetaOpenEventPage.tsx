@@ -136,7 +136,7 @@ export function BetaOpenEventPage() {
     // 캠페인 예외: Beta Open 2026 이벤트 랜딩은 의도적 다크 시네마틱 디자인.
     // 일반 페이지와 달리 라이트모드에서도 다크 유지. QA M5 승인.
     // 배경·전경·글로우 색은 beta-open-event.css의 --campaign-* 토큰이 정본이다.
-    <div className="campaign-beta-open relative min-h-screen overflow-hidden">
+    <div className="campaign-beta-open relative min-h-dvh overflow-hidden">
       <div aria-hidden className="campaign-beta-open__glow pointer-events-none absolute inset-0" />
       <Container size="wide" className="relative pb-20 pt-6 sm:pb-28">
         <nav className="flex flex-wrap items-center justify-between gap-3" aria-label={text({ ko: "이벤트 탐색", en: "Event navigation" })}>
@@ -168,7 +168,7 @@ export function BetaOpenEventPage() {
           </div>
         </nav>
 
-        <section className="grid min-h-[72vh] items-center gap-12 py-12 lg:grid-cols-[1.15fr_0.85fr] lg:py-20">
+        <section className="grid min-h-[72dvh] items-center gap-12 py-12 lg:grid-cols-[1.15fr_0.85fr] lg:py-20">
           <div>
             <p className="inline-flex items-center gap-2 rounded-full border border-[oklch(0.86_0.14_75/0.32)] bg-[oklch(0.86_0.14_75/0.14)] px-3 py-1.5 text-xs font-bold tracking-wide text-[oklch(0.88_0.14_75)]">
               <Compass size={14} aria-hidden /> {text(BETA_OPEN_EVENT.eyebrow)}
