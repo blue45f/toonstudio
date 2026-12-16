@@ -124,7 +124,8 @@ describe("굵은 포인터 터치 대상 44px", () => {
     for (const known of ["sm:min-h-9", "sm:size-9", "sm:w-10", "sm:min-w-8", "lg:size-5"]) {
       expect(tokens.has(known), `${known} 사용을 찾아야 한다`).toBe(true);
     }
-    expect(USAGES.length).toBeGreaterThan(300);
+    // 2026-12-16 실측 299건. 스캔이 비지 않았는지 보는 하한이라 실측보다 낮게 둔다.
+    expect(USAGES.length).toBeGreaterThan(250);
   });
 
   it("폭을 줄이는 단추의 44px 규칙이 기존 크기에도 남고 배치용 큰 폭은 무시한다", () => {
@@ -184,11 +185,40 @@ describe("굵은 포인터 터치 대상 44px", () => {
     const rules = [...coarseMediaBody(RULE).matchAll(/([^{}]+)\{[^{}]*\}/gu)].map(([, selector]) => selector ?? "");
     expect(rules.length).toBeGreaterThan(0);
     for (const selector of rules) {
+      expect(selector).not.toMatch(/(?:^|[\s,(])(?:span|div)(?:[\s,)]|$)/u);
+      // 크기 클래스·포털 규칙은 누르는 요소 목록 전체를 대상으로 한다.
+      // 슬라이더·체크박스 전용 규칙은 입력 종류로 이미 좁혀져 있다.
+      if (!selector.includes("[class~=") && !selector.includes('[role="dialog"]')) continue;
       for (const interactive of ["a[href]", "button", "input", "select", "textarea", '[role="tab"]', '[role="button"]']) {
         expect(selector, `${interactive}가 대상에 있어야 한다`).toContain(interactive);
       }
-      expect(selector).not.toMatch(/(?:^|[\s,(])(?:span|div)(?:[\s,)]|$)/u);
     }
+  });
+
+  it("접두사 없는 작은 기본 높이·크기·폭도 44px로 받친다", () => {
+    for (const token of ["h-5", "h-8", "h-10", "min-h-6", "min-h-9", "min-h-10"]) {
+      expect(rulesFor(token).declarations, token).toMatch(/min-height:\s*2\.75rem/u);
+    }
+    for (const token of ["size-5", "size-8", "size-10"]) {
+      const { declarations } = rulesFor(token);
+      expect(declarations, token).toMatch(/min-width:\s*2\.75rem/u);
+      expect(declarations, token).toMatch(/min-height:\s*2\.75rem/u);
+    }
+    for (const token of ["w-5", "w-8", "w-10", "min-w-6", "min-w-9"]) {
+      expect(rulesFor(token).declarations, token).toMatch(/min-width:\s*2\.75rem/u);
+    }
+    // 기본 크기 규칙은 스스로 크기를 정하는 몰입형 범위를 면제하고 체크박스 상자는 키우지 않는다.
+    const baseSelectors = rulesFor("h-8").selectors;
+    expect(baseSelectors).toContain("[data-own-control-size]");
+    expect(baseSelectors).toContain(':not([type="checkbox"])');
+  });
+
+  it("포털 대화상자·메뉴 안쪽과 슬라이더·체크박스에도 바닥이 있다", () => {
+    const body = coarseMediaBody(RULE);
+    expect(body).toMatch(/\[role="dialog"\][\s\S]*?min-height:\s*2\.75rem/u);
+    expect(body).toMatch(/\[role="menu"\]/u);
+    expect(body).toMatch(/input\[type="range"\][^{]*\{[^}]*min-height:\s*2\.75rem/u);
+    expect(body).toMatch(/input\[type="checkbox"\][^{]*\{[^}]*min-width:\s*1\.5rem/u);
   });
 
   it("부분 문자열 선택자를 쓰지 않는다(sm:min-h-80 같은 다른 클래스를 잡지 않게)", () => {

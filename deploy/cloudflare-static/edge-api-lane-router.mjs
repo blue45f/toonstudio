@@ -126,23 +126,27 @@ export const PUBLIC_READ_ROUTE_POLICIES = Object.freeze([
   routePolicy("rankings", "prefix", "/api/rankings", 60, 1800, 300, 86400),
   routePolicy("rankings", "prefix", "/api/ranking", 60, 1800, 300, 86400),
   routePolicy("public", "prefix", "/api/public", 120, 3600, 600, 86400),
-  routePolicy("titles", "prefix", "/api/titles", 120, 3600, 600, 86400),
-  routePolicy("authors", "prefix", "/api/authors", 120, 3600, 600, 86400),
+  routePolicy("titles", "single-segment", "/api/titles", 120, 3600, 600, 86400),
+  routePolicy("authors", "single-segment", "/api/authors", 120, 3600, 600, 86400),
   routePolicy("discovery", "exact", "/api/home", 60, 1800, 300, 86400),
   routePolicy("discovery", "exact", "/api/explore", 60, 1800, 300, 86400),
   routePolicy("discovery", "exact", "/api/tags", 120, 3600, 900, 86400),
   routePolicy("discovery", "exact", "/api/calendar", 60, 3600, 600, 86400),
   routePolicy("discovery", "exact", "/api/insights", 60, 3600, 600, 86400),
   routePolicy("discovery", "exact", "/api/kmas/book-webtoons", 120, 3600, 600, 86400),
+  routePolicy("kmas-references", "exact", "/api/kmas/references", 300, 3600, 1800, 86400),
   routePolicy("discovery", "exact", "/api/cover", 3600, 604800, 86400, 604800),
   routePolicy("search", "exact", "/api/search", 30, 900, 180, 3600),
+  routePolicy("creator-users", "exact", "/api/creator/users", 30, 300, 120, 3600),
+  routePolicy("creator-challenges", "exact", "/api/creator/challenges", 60, 600, 300, 86400),
+  routePolicy("integration-developer-manifest", "exact", "/api/integrations/developer-manifest", 300, 600, 300, 86400),
+  routePolicy("ip-governance-trust-seal", "pattern", "/api/ip-governance/titles/:slug/trust-seal", 60, 600, 300, 86400),
   routePolicy("membership-catalog", "exact", "/api/membership/catalog", 300, 3600, 1800, 604800),
   routePolicy("membership-milestones", "exact", "/api/membership/growth-milestones", 300, 3600, 1800, 604800),
   routePolicy("membership-decorations", "exact", "/api/membership/decorations/catalog", 300, 3600, 1800, 604800),
   routePolicy("commerce-config", "exact", "/api/commerce/config", 300, 3600, 1800, 604800),
-  routePolicy("creator-resources", "prefix", "/api/creator-resources", 300, 3600, 1800, 604800),
+  routePolicy("creator-resources", "exact", "/api/creator-resources/providers", 300, 3600, 1800, 604800),
   routePolicy("fortune-characters", "exact", "/api/fortune/characters", 300, 3600, 1800, 604800),
-  routePolicy("production-policy", "exact", "/api/production/operation-policy", 120, 1800, 600, 86400),
 ]);
 
 const EXACT_PUBLIC_READ_POLICY_MAP = new Map(
@@ -153,6 +157,34 @@ const EXACT_PUBLIC_READ_POLICY_MAP = new Map(
 
 const PREFIX_PUBLIC_READ_POLICIES = Object.freeze(
   PUBLIC_READ_ROUTE_POLICIES.filter((policy) => policy.matchType === "prefix"),
+);
+
+const SINGLE_SEGMENT_PUBLIC_READ_POLICIES = Object.freeze(
+  PUBLIC_READ_ROUTE_POLICIES.filter((policy) => policy.matchType === "single-segment"),
+);
+
+const PATTERN_PUBLIC_READ_MATCHERS = new Map([
+  [
+    "/api/ip-governance/titles/:slug/trust-seal",
+    (pathname) => {
+      const parts = pathname.split("/");
+      return (
+        parts.length === 6
+        && parts[0] === ""
+        && parts[1] === "api"
+        && parts[2] === "ip-governance"
+        && parts[3] === "titles"
+        && parts[4].length > 0
+        && parts[4] !== "."
+        && parts[4] !== ".."
+        && parts[5] === "trust-seal"
+      );
+    },
+  ],
+]);
+
+const PATTERN_PUBLIC_READ_POLICIES = Object.freeze(
+  PUBLIC_READ_ROUTE_POLICIES.filter((policy) => policy.matchType === "pattern"),
 );
 
 const PRECOMPUTED_PUBLIC_DESCRIPTORS = new Map(
@@ -194,9 +226,30 @@ function pathWithin(pathname, prefix) {
   );
 }
 
+function singleSegmentWithin(pathname, prefix) {
+  if (pathname === prefix) return true;
+  if (
+    pathname.length <= prefix.length + 1
+    || pathname.charCodeAt(prefix.length) !== 47
+    || !pathname.startsWith(prefix)
+  ) {
+    return false;
+  }
+  const rest = pathname.slice(prefix.length + 1);
+  return rest.length > 0 && rest !== "." && rest !== ".." && !rest.includes("/");
+}
+
 function matchPublicReadPolicy(pathname) {
   const exact = EXACT_PUBLIC_READ_POLICY_MAP.get(pathname);
   if (exact) return exact;
+  for (let i = 0; i < SINGLE_SEGMENT_PUBLIC_READ_POLICIES.length; i += 1) {
+    const policy = SINGLE_SEGMENT_PUBLIC_READ_POLICIES[i];
+    if (singleSegmentWithin(pathname, policy.path)) return policy;
+  }
+  for (let i = 0; i < PATTERN_PUBLIC_READ_POLICIES.length; i += 1) {
+    const policy = PATTERN_PUBLIC_READ_POLICIES[i];
+    if (PATTERN_PUBLIC_READ_MATCHERS.get(policy.path)?.(pathname)) return policy;
+  }
   for (let i = 0; i < PREFIX_PUBLIC_READ_POLICIES.length; i += 1) {
     const policy = PREFIX_PUBLIC_READ_POLICIES[i];
     if (pathWithin(pathname, policy.path)) return policy;

@@ -47,6 +47,18 @@ jobs:
         run: pnpm exec vitest run apps/web/src/domains/learn apps/web/src/domains/creator/scene-3d/core-runtime/studio-impasto-relief-shading.light-constants.test.ts
       # Full performance budgets run once in CI/core's isolated serial lane. Repeating them here
       # both consumes a runner and makes wall-clock assertions compete with browser work.
+      - name: AWS Ubuntu 패키지 다운로드에 공식 HTTPS 미러 우선 사용
+        if: ${{ runner.os == 'Linux' && runner.arch == 'X64' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo env \
+            GITHUB_ACTIONS="${GITHUB_ACTIONS:?}" \
+            RUNNER_ENVIRONMENT="${RUNNER_ENVIRONMENT:?}" \
+            RUNNER_OS="${RUNNER_OS:?}" \
+            RUNNER_ARCH="${RUNNER_ARCH:?}" \
+            ImageOS="${ImageOS:?}" \
+            "$(command -v node)" scripts/ci-ubuntu-apt-mirrors.mjs
       - name: Cache Playwright Chromium
         id: playwright-cache
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6

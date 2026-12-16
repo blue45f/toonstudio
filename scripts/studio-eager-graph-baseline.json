@@ -68,11 +68,6 @@
       "bytes": 0,
       "files": []
     },
-    "apps/web/src/domains/creator/character-shaper": {
-      "modules": 0,
-      "bytes": 0,
-      "files": []
-    },
     "apps/web/src/domains/creator/growth-ip": {
       "modules": 0,
       "bytes": 0,
@@ -118,32 +113,27 @@
       "bytes": 0,
       "files": []
     },
-    "apps/web/src/domains/creator/publish": {
+    "apps/web/src/domains/creator/publishing/quick-publish": {
       "modules": 0,
       "bytes": 0,
       "files": []
     },
-    "apps/web/src/domains/creator/review-export": {
+    "apps/web/src/domains/creator/review/export": {
       "modules": 0,
       "bytes": 0,
       "files": []
     },
-    "apps/web/src/domains/creator/review-production": {
+    "apps/web/src/domains/creator/review/production": {
       "modules": 0,
       "bytes": 0,
       "files": []
     },
-    "apps/web/src/domains/creator/review-share": {
+    "apps/web/src/domains/creator/review/share": {
       "modules": 0,
       "bytes": 0,
       "files": []
     },
     "apps/web/src/domains/creator/scene-3d": {
-      "modules": 0,
-      "bytes": 0,
-      "files": []
-    },
-    "apps/web/src/domains/creator/scene3d": {
       "modules": 0,
       "bytes": 0,
       "files": []

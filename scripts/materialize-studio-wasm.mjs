@@ -16,10 +16,9 @@ const RETRYABLE_DOWNLOAD_STATUSES = new Set([429, 500, 502, 503, 504]);
 const MAX_DOWNLOAD_ATTEMPTS = 4;
 const RETRY_BASE_DELAY_MS = 400;
 const SHA256 = /^[a-f0-9]{64}$/u;
-const RELEASE_ORIGIN = "https://github.com";
-const DOWNLOAD_ORIGINS = new Set([
-  RELEASE_ORIGIN, "https://release-assets.githubusercontent.com", "https://objects.githubusercontent.com",
-]);
+const CAS_STORAGE_KIND = "cloudflare-r2-cas";
+const CAS_ORIGIN = "https://www.toonstudio.cloud";
+const CAS_PATH_PREFIX = "/assets/studio/wasm-cas";
 export const STUDIO_WASM_ARTIFACTS = Object.freeze([
   ["apps/web/public/wasm/studio-wasm64-extended-suite.wasm", "studio-wasm64-extended-suite.wasm", 496 * 1024],
   ["apps/web/public/wasm/studio-wasm64-extended-suite-memory64.wasm", "studio-wasm64-extended-suite-memory64.wasm", 496 * 1024],
@@ -39,7 +38,7 @@ const ADDITIONAL_SOURCE_ROOTS = Object.freeze([
   "crates/studio-wasm64-fast-kernels/Cargo.toml", "crates/studio-wasm64-fast-kernels/src",
   "scripts/build-wasm64-drawing-core.mjs", "scripts/build-wasm64-fast-kernels.mjs", "scripts/build-wasm64-extended-suite.mjs",
   "scripts/build-wasm64-memory64.mjs", "scripts/lib/wasm64-extended-suite-smoke.mjs",
-  "scripts/lib/wasm64-memory64-abi-adapter.mjs", "scripts/lib/wasm64-wave3-smoke.mjs",
+  "scripts/lib/wasm64-memory64-abi-adapter.mjs", "scripts/lib/wasm64-slicer-audio-color-smoke.mjs",
   "packages/studio-hokusai-wasm/Cargo.toml", "packages/studio-hokusai-wasm/Cargo.lock",
   "packages/studio-hokusai-wasm/src", "scripts/studio-hokusai-wasm-release-contract.mjs",
   "scripts/verify-studio-hokusai-wasm.mjs",
@@ -55,7 +54,7 @@ function fail(message) {
 }
 
 function failRetryableHttp(status, path) {
-  const error = new Error(`Studio WASM 준비 실패: 릴리스 다운로드 HTTP ${status}: ${path}`);
+  const error = new Error(`Studio WASM 준비 실패: R2 CAS 다운로드 HTTP ${status}: ${path}`);
   error.retryableHttpStatus = status;
   throw error;
 }
@@ -126,10 +125,17 @@ function exactKeys(value, keys, label) {
 }
 
 export function validateStudioWasmManifest(manifest, { root = ROOT } = {}) {
-  exactKeys(manifest, ["schemaVersion", "releaseTag", "source", "artifacts"], "매니페스트");
-  if (manifest.schemaVersion !== 1) fail("지원하지 않는 매니페스트 버전입니다.");
-  if (typeof manifest.source?.sha256 !== "string" || !SHA256.test(manifest.source.sha256)
-    || manifest.releaseTag !== `studio-wasm-${manifest.source.sha256}`) fail("소스 해시로 고정된 릴리스 태그가 필요합니다.");
+  exactKeys(manifest, ["schemaVersion", "storage", "source", "artifacts"], "매니페스트");
+  if (manifest.schemaVersion !== 2) fail("지원하지 않는 매니페스트 버전입니다.");
+  exactKeys(manifest.storage, ["kind", "origin", "pathPrefix"], "저장소");
+  if (manifest.storage.kind !== CAS_STORAGE_KIND
+    || manifest.storage.origin !== CAS_ORIGIN
+    || manifest.storage.pathPrefix !== CAS_PATH_PREFIX) {
+    fail("고정된 Cloudflare R2 CAS 저장소 설정이 필요합니다.");
+  }
+  if (typeof manifest.source?.sha256 !== "string" || !SHA256.test(manifest.source.sha256)) {
+    fail("유효한 소스 해시가 필요합니다.");
+  }
   if (!Array.isArray(manifest.artifacts) || manifest.artifacts.length !== STUDIO_WASM_ARTIFACTS.length) {
     fail(`필수 WASM 산출물 ${STUDIO_WASM_ARTIFACTS.length}개를 모두 명시해야 합니다.`);
   }
@@ -143,7 +149,7 @@ export function validateStudioWasmManifest(manifest, { root = ROOT } = {}) {
     byPath.set(entry.path, entry);
   }
   if (!isDeepStrictEqual(manifest.source, collectStudioWasmSource(root))) {
-    fail("현재 소스가 릴리스의 빌드 입력과 다릅니다. 소스에서 재빌드한 산출물과 매니페스트를 함께 갱신하세요.");
+    fail("현재 소스가 매니페스트의 빌드 입력과 다릅니다. 소스에서 재빌드한 산출물과 매니페스트를 함께 갱신하세요.");
   }
   return { ...manifest, artifacts: STUDIO_WASM_ARTIFACTS.map(({ path }) => byPath.get(path)) };
 }
@@ -213,41 +219,37 @@ async function readDownload(response, artifact, signal) {
   return bytes;
 }
 
-async function downloadArtifactOnce(artifact, releaseTag, fetchImpl, timeoutMs) {
-  let url = new URL(`/blue45f/toonstudio/releases/download/${releaseTag}/${artifact.assetName}`, RELEASE_ORIGIN);
+async function downloadArtifactOnce(artifact, storage, fetchImpl, timeoutMs) {
+  const casUrl = new URL(`${storage.pathPrefix}/${artifact.sha256}.wasm`, storage.origin);
+  if (casUrl.origin !== CAS_ORIGIN || casUrl.username || casUrl.password || casUrl.hash) {
+    fail("허용하지 않은 R2 CAS 다운로드 주소입니다.");
+  }
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(new Error(`WASM 다운로드 시간 초과: ${artifact.path}`)), timeoutMs);
   try {
-    for (let redirects = 0; redirects <= 3; redirects += 1) {
-      const response = await abortable(fetchImpl(url.href, {
-        redirect: "manual", signal: controller.signal, credentials: "omit",
-      }), controller.signal);
-      if ([301, 302, 303, 307, 308].includes(response.status)) {
-        if (redirects === 3) fail("다운로드 리다이렉트 횟수를 초과했습니다.");
-        const location = response.headers.get("location");
-        if (!location) fail("다운로드 리다이렉트 주소가 없습니다.");
-        const next = new URL(location, url);
-        if (!DOWNLOAD_ORIGINS.has(next.origin) || next.username || next.password || next.hash
-          || (next.origin === RELEASE_ORIGIN && next.href !== url.href)) fail("허용하지 않은 다운로드 리다이렉트입니다.");
-        if (response.body) await abortable(response.body.cancel(), controller.signal);
-        url = next;
-        continue;
-      }
-      if (response.status !== 200) {
-        if (response.body) await abortable(response.body.cancel().catch(() => {}), controller.signal);
-        if (RETRYABLE_DOWNLOAD_STATUSES.has(response.status)) failRetryableHttp(response.status, artifact.path);
-        fail(`릴리스 다운로드 HTTP ${response.status}: ${artifact.path}`);
-      }
-      return await readDownload(response, artifact, controller.signal);
+    const response = await abortable(fetchImpl(casUrl.href, {
+      redirect: "manual",
+      signal: controller.signal,
+      credentials: "omit",
+      headers: { "accept-encoding": "identity" },
+    }), controller.signal);
+    if (response.status >= 300 && response.status < 400) {
+      if (response.body) await abortable(response.body.cancel().catch(() => {}), controller.signal);
+      fail("허용하지 않은 다운로드 리다이렉트입니다.");
     }
-    fail("다운로드가 완료되지 않았습니다.");
+    if (response.status !== 200) {
+      if (response.body) await abortable(response.body.cancel().catch(() => {}), controller.signal);
+      if (RETRYABLE_DOWNLOAD_STATUSES.has(response.status)) failRetryableHttp(response.status, artifact.path);
+      fail(`R2 CAS 다운로드 HTTP ${response.status}: ${artifact.path}`);
+    }
+    return await readDownload(response, artifact, controller.signal);
   } finally { clearTimeout(timer); controller.abort(); }
 }
 
-async function downloadArtifact(artifact, releaseTag, fetchImpl, timeoutMs) {
+async function downloadArtifact(artifact, storage, fetchImpl, timeoutMs) {
   for (let attempt = 0; attempt < MAX_DOWNLOAD_ATTEMPTS; attempt += 1) {
     try {
-      return await downloadArtifactOnce(artifact, releaseTag, fetchImpl, timeoutMs);
+      return await downloadArtifactOnce(artifact, storage, fetchImpl, timeoutMs);
     } catch (error) {
       if (!error?.retryableHttpStatus || attempt === MAX_DOWNLOAD_ATTEMPTS - 1) throw error;
       await new Promise((resolveDelay) => setTimeout(resolveDelay, retryDelayMs(attempt, timeoutMs)));
@@ -271,7 +273,7 @@ function publishArtifact(root, artifact, bytes) {
   } finally { rmSync(staging, { recursive: true, force: true }); }
 }
 
-/** 검증된 릴리스 파일만 원래 정적 자산 경로에 놓으며 기존 잘못된 파일은 덮어쓰지 않는다. */
+/** 검증된 R2 CAS 파일만 원래 정적 자산 경로에 놓으며 기존 잘못된 파일은 덮어쓰지 않는다. */
 export async function materializeStudioWasm({
   root = ROOT, checkOnly = false, fetchImpl = globalThis.fetch, timeoutMs = DOWNLOAD_TIMEOUT_MS,
 } = {}) {
@@ -283,7 +285,7 @@ export async function materializeStudioWasm({
   if (checkOnly && missing.length) fail(`누락된 산출물 ${missing.length}개가 있습니다. pnpm run prepare:studio-wasm을 실행하세요.`);
   const downloads = [];
   for (const artifact of missing) {
-    downloads.push({ artifact, bytes: await downloadArtifact(artifact, validated.releaseTag, fetchImpl, timeoutMs) });
+    downloads.push({ artifact, bytes: await downloadArtifact(artifact, validated.storage, fetchImpl, timeoutMs) });
   }
   if (!isDeepStrictEqual(manifest, readManifest(root))) fail("다운로드 중 매니페스트가 변경됐습니다.");
   validateStudioWasmManifest(manifest, { root });
@@ -293,7 +295,7 @@ export async function materializeStudioWasm({
   let created = 0;
   for (const { artifact, bytes } of downloads) if (publishArtifact(root, artifact, bytes)) created += 1;
   for (const artifact of validated.artifacts) if (!verifyExisting(root, artifact)) fail(`산출물 검증을 완료하지 못했습니다: ${artifact.path}`);
-  return { releaseTag: validated.releaseTag, created, verified: validated.artifacts.length };
+  return { storageKind: validated.storage.kind, created, verified: validated.artifacts.length };
 }
 
 export async function main(args = process.argv.slice(2)) {

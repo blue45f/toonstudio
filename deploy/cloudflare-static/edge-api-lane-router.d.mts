@@ -13,7 +13,7 @@ export interface ApiLaneMap {
 
 export interface PublicReadRoutePolicy {
   readonly routeKey: string;
-  readonly matchType: "exact" | "prefix";
+  readonly matchType: "exact" | "prefix" | "single-segment" | "pattern";
   readonly path: string;
   readonly ttlSeconds: number;
   readonly swrSeconds: number;

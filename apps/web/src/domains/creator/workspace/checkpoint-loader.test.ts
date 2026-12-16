@@ -20,9 +20,9 @@ describe("Studio checkpoint lazy product boundary", () => {
     const page = source("../StudioCuttoonEditorHost.tsx")
       + source("../studio-cuttoon-editor/runtime/useStudioDocumentAccessRuntime.ts");
 
-    expect(loader).toContain('import("./studio-checkpoints")');
-    expect(loader).not.toMatch(/from\s+["']\.\/studio-checkpoints["']/u);
-    expect(page).toMatch(/from\s+["'][^"']*studio-checkpoint-loader["']/u);
+    expect(loader).toContain('import("../studio-checkpoints")');
+    expect(loader).not.toMatch(/from\s+["']\.\.\/studio-checkpoints["']/u);
+    expect(page).toMatch(/from\s+["'][^"']*workspace\/checkpoint-loader["']/u);
     expect(page).not.toMatch(/from\s+["'][^"']*studio-checkpoints["']/u);
   });
 

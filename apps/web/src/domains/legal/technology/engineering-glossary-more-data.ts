@@ -358,7 +358,7 @@ export const GLOSSARY_MORE_DATA: readonly GlossaryTerm[] = [
       "Like running a serial QA inspector, pressroom preflight checker and e-book binder right inside your browser with zero server bills.",
     ),
     inToonstudio: t(
-      "wasm64-publish-continuity-resilience/ 의 publish-spec-and-cmyk-softproof.ts와 cmyk-pdfx4-epub3-print-packager.ts가 4대 플랫폼 규격 위반 차단, TAC 300% 클램프, ZIP CBZ·EPUB3를 검증했습니다.",
+      "wasm64/publish-continuity-resilience/ 의 publish-spec-and-cmyk-softproof.ts와 cmyk-pdfx4-epub3-print-packager.ts가 4대 플랫폼 규격 위반 차단, TAC 300% 클램프, ZIP CBZ·EPUB3를 검증했습니다.",
       "publish-spec-and-cmyk-softproof.ts and cmyk-pdfx4-epub3-print-packager.ts verify 4-platform preflight gates, TAC<=300% CMYK soft-proofing and local EPUB3/CBZ ZIP generation.",
     ),
     chapters: ["storage", "licenses"],

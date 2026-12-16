@@ -17,8 +17,8 @@ export const GLOSSARY_MORE_SPATIAL: readonly GlossaryTerm[] = [
       "Like a chicken-wire figure bent into a person's shape and covered with cloth: more triangles mean smoother curves and a heavier object.",
     ),
     inToonstudio: t(
-      "한도를 코드로 못 박아 브라우저가 멈추지 않게 합니다. 3D 에셋 메타데이터의 삼각형 상한은 2,000,000(studio-bg3d-asset-metadata.ts), 불리언 연산 입력은 삼각형 500,000·출력 1,000,000(studio-manifold-mesh-provider.ts)입니다. 편집용 메시는 half-edge 구조(studio-editable-half-edge-mesh.ts)로 다룹니다.",
-      "Limits are written into code so the browser never stalls: the triangle cap in 3D asset metadata is 2,000,000 (studio-bg3d-asset-metadata.ts), and boolean operations accept 500,000 input and 1,000,000 output triangles (studio-manifold-mesh-provider.ts). Editable meshes use a half-edge structure (studio-editable-half-edge-mesh.ts).",
+      "한도를 코드로 못 박아 브라우저가 멈추지 않게 합니다. 3D 에셋 메타데이터의 삼각형 상한은 2,000,000(studio-bg3d-asset-metadata.ts), 불리언 연산 입력은 삼각형 500,000·출력 1,000,000(workspace/manifold-mesh-provider.ts)입니다. 편집용 메시는 half-edge 구조(studio-editable-half-edge-mesh.ts)로 다룹니다.",
+      "Limits are written into code so the browser never stalls: the triangle cap in 3D asset metadata is 2,000,000 (studio-bg3d-asset-metadata.ts), and boolean operations accept 500,000 input and 1,000,000 output triangles (workspace/manifold-mesh-provider.ts). Editable meshes use a half-edge structure (studio-editable-half-edge-mesh.ts).",
     ),
     chapters: ["web-3d-engine", "precision-geometry"],
     atlasIds: ["glb-optimization-pipeline"],
@@ -55,8 +55,8 @@ export const GLOSSARY_MORE_SPATIAL: readonly GlossaryTerm[] = [
       "Like playing with two lumps of clay: stick them together, cut one out with a cookie cutter, or keep just the overlapping piece.",
     ),
     inToonstudio: t(
-      "manifold-3d 3.5.1을 감싼 공급자(studio-manifold-mesh-provider.ts)가 union, difference, intersection을 하며, 입력 삼각형 500,000·출력 1,000,000·출력 128MiB·동시 작업 1개로 제한합니다. 하이브리드 DCC의 모디파이어 스택과 3D 전문가 도구의 솔리드 합성이 이를 씁니다(studio-solid-boolean-backend.ts). 원본 manifold-3d의 new Function 호출은 패치로 걷어 unsafe-eval 없이 돕니다.",
-      "A provider around manifold-3d 3.5.1 (studio-manifold-mesh-provider.ts) performs union, difference and intersection, limited to 500,000 input and 1,000,000 output triangles, 128 MiB of output and one concurrent job. The hybrid DCC modifier stack and the 3D specialist solid compound use it (studio-solid-boolean-backend.ts). A patch removes manifold-3d's new Function call so it runs without unsafe-eval.",
+      "manifold-3d 3.5.1을 감싼 공급자(workspace/manifold-mesh-provider.ts)가 union, difference, intersection을 하며, 입력 삼각형 500,000·출력 1,000,000·출력 128MiB·동시 작업 1개로 제한합니다. 하이브리드 DCC의 모디파이어 스택과 3D 전문가 도구의 솔리드 합성이 이를 씁니다(studio-solid-boolean-backend.ts). 원본 manifold-3d의 new Function 호출은 패치로 걷어 unsafe-eval 없이 돕니다.",
+      "A provider around manifold-3d 3.5.1 (workspace/manifold-mesh-provider.ts) performs union, difference and intersection, limited to 500,000 input and 1,000,000 output triangles, 128 MiB of output and one concurrent job. The hybrid DCC modifier stack and the 3D specialist solid compound use it (studio-solid-boolean-backend.ts). A patch removes manifold-3d's new Function call so it runs without unsafe-eval.",
     ),
     chapters: ["precision-geometry", "web-3d-dcc-pipeline"],
     atlasIds: ["opencascade-manifold-precision"],
@@ -169,8 +169,8 @@ export const GLOSSARY_MORE_SPATIAL: readonly GlossaryTerm[] = [
       "Like anatomy terms: in any hospital, ‘right elbow’ points to the same place.",
     ),
     inToonstudio: t(
-      "studio-humanoid-bones.ts의 STUDIO_HUMANOID_BONE_NAMES가 단일 허용 목록입니다. 저장된 포즈가 임의의 장면 노드 이름을 가리키지 못하게 해, 한 가져오기 도구에 묶이는 일과 신뢰할 수 없는 파일이 엉뚱한 노드를 건드리는 일을 막습니다. 이 덕에 포즈·손발 IK·웹캠 추적이 어떤 VRM에도 같은 이름으로 적용됩니다.",
-      "STUDIO_HUMANOID_BONE_NAMES in studio-humanoid-bones.ts is the single allowlist. Saved poses cannot address arbitrary scene-node names, which avoids coupling to one importer and stops untrusted files from touching unrelated nodes. Poses, hand and foot IK and webcam tracking therefore work on any VRM by the same names.",
+      "vrm/humanoid-bones.ts의 STUDIO_HUMANOID_BONE_NAMES가 단일 허용 목록입니다. 저장된 포즈가 임의의 장면 노드 이름을 가리키지 못하게 해, 한 가져오기 도구에 묶이는 일과 신뢰할 수 없는 파일이 엉뚱한 노드를 건드리는 일을 막습니다. 이 덕에 포즈·손발 IK·웹캠 추적이 어떤 VRM에도 같은 이름으로 적용됩니다.",
+      "STUDIO_HUMANOID_BONE_NAMES in vrm/humanoid-bones.ts is the single allowlist. Saved poses cannot address arbitrary scene-node names, which avoids coupling to one importer and stops untrusted files from touching unrelated nodes. Poses, hand and foot IK and webcam tracking therefore work on any VRM by the same names.",
     ),
     chapters: ["vrm-standard", "web-3d-engine"],
     atlasIds: ["vrm-humanoid-rig"],
@@ -263,8 +263,8 @@ export const GLOSSARY_MORE_SPATIAL: readonly GlossaryTerm[] = [
       "The difference between a sphere's exact formula (B-Rep) and a flat gore map glued onto a globe (tessellation): one is exact, the other is visible and light.",
     ),
     inToonstudio: t(
-      "opencascade.js 1.1.1(OpenCascade, LGPL-2.1)을 별도 WASM 모듈로 동적 로드해 정밀 입체 연산을 합니다(studio-occt-wasm-facade.ts). 스튜디오 셸 번들에는 들어가지 않고 Worker로 부르며(studio-occt-worker-client.ts), 결과는 삼각형으로 쪼갠 편집 메시와 ‘위상 영수증’(경계 모서리·비다양체 모서리 수)으로 대조합니다.",
-      "opencascade.js 1.1.1 (OpenCascade, LGPL-2.1) is loaded dynamically as a separate WASM module for precise solid operations (studio-occt-wasm-facade.ts). It stays out of the studio shell bundle and is called through a Worker (studio-occt-worker-client.ts); results are checked against the tessellated edit mesh with a topology receipt (boundary-edge and non-manifold-edge counts).",
+      "opencascade.js 1.1.1(OpenCascade, LGPL-2.1)을 별도 WASM 모듈로 동적 로드해 정밀 입체 연산을 합니다(scene-3d/occt-wasm-facade.ts). 스튜디오 셸 번들에는 들어가지 않고 Worker로 부르며(workspace/occt-worker-client.ts), 결과는 삼각형으로 쪼갠 편집 메시와 ‘위상 영수증’(경계 모서리·비다양체 모서리 수)으로 대조합니다.",
+      "opencascade.js 1.1.1 (OpenCascade, LGPL-2.1) is loaded dynamically as a separate WASM module for precise solid operations (scene-3d/occt-wasm-facade.ts). It stays out of the studio shell bundle and is called through a Worker (workspace/occt-worker-client.ts); results are checked against the tessellated edit mesh with a topology receipt (boundary-edge and non-manifold-edge counts).",
     ),
     chapters: ["precision-geometry", "web-3d-dcc-pipeline"],
     atlasIds: ["opencascade-manifold-precision"],
@@ -301,8 +301,8 @@ export const GLOSSARY_MORE_SPATIAL: readonly GlossaryTerm[] = [
       "Like leak-testing a sealed glass bottle before pouring water in: checking every seam as a matched pair catches any gap or triple-joined wall right away.",
     ),
     inToonstudio: t(
-      "편집용 3D 메시는 studio-editable-half-edge-mesh.ts가 정점·half-edge(next, prev, twin)·면으로 권위를 쥐고 비다양체 모서리를 사전 차단합니다. OpenCascade(studio-occt-wasm-facade.ts)의 B-Rep 결과도 boundaryEdgeCount=0·nonManifoldEdgeCount=0인 위상 영수증(watertight)을 통과해야 문서에 들어옵니다.",
-      "Editable 3D meshes keep geometry authority in studio-editable-half-edge-mesh.ts using vertices, half-edges (next, prev, twin) and faces, blocking non-manifold edges up front. OpenCascade B-Rep results (studio-occt-wasm-facade.ts) must also pass a watertight topology receipt (boundaryEdgeCount=0, nonManifoldEdgeCount=0) before entering the document.",
+      "편집용 3D 메시는 studio-editable-half-edge-mesh.ts가 정점·half-edge(next, prev, twin)·면으로 권위를 쥐고 비다양체 모서리를 사전 차단합니다. OpenCascade(scene-3d/occt-wasm-facade.ts)의 B-Rep 결과도 boundaryEdgeCount=0·nonManifoldEdgeCount=0인 위상 영수증(watertight)을 통과해야 문서에 들어옵니다.",
+      "Editable 3D meshes keep geometry authority in studio-editable-half-edge-mesh.ts using vertices, half-edges (next, prev, twin) and faces, blocking non-manifold edges up front. OpenCascade B-Rep results (scene-3d/occt-wasm-facade.ts) must also pass a watertight topology receipt (boundaryEdgeCount=0, nonManifoldEdgeCount=0) before entering the document.",
     ),
     chapters: ["precision-geometry", "web-3d-dcc-pipeline"],
     atlasIds: ["opencascade-manifold-precision"],
@@ -377,7 +377,7 @@ export const GLOSSARY_MORE_SPATIAL: readonly GlossaryTerm[] = [
       "Like mirroring expressions onto a puppet with cut-freeze, locking a 3D lens to sketch vanishing lines, and sliding speech balloons between foreground and background.",
     ),
     inToonstudio: t(
-      "wasm64-supergap-drawing-3d/ 의 webcam-vrm-pose-solver.ts·camera-pnp-motion-smear.ts(24–135mm <1ms)·webcam-vrm-3dgs-pnp-smear-split.ts(6 RGBA 깊이 레이어)가 단위·엣지 테스트를 통과했습니다.",
+      "wasm64/camera-pnp-relight-sfx/ 의 webcam-vrm-pose-solver.ts·camera-pnp-motion-smear.ts(24–135mm <1ms)·webcam-vrm-3dgs-pnp-smear-split.ts(6 RGBA 깊이 레이어)가 단위·엣지 테스트를 통과했습니다.",
       "webcam-vrm-pose-solver.ts, camera-pnp-motion-smear.ts (24–135 mm in <1 ms) and webcam-vrm-3dgs-pnp-smear-split.ts (6 RGBA depth layers) pass unit and edge tests.",
     ),
     chapters: ["web-3d-engine", "browser-local-compute"],

@@ -173,9 +173,9 @@ export const OPS_SLIDES = [
       { value: "0", label: t("앱 간 직접 import(래칫)", "Cross-app imports (ratchet)") },
     ],
     points: [
-      t("래칫: 레거시 경계 위반은 상한(0·0)에 묶여 늘면 CI가 실패 — 도메인 간 깊은 import 실측은 0", "Ratchet: legacy boundary violations are capped (0 and 0) and CI fails if they grow — measured deep imports are 0"),
-      t("접근성: 코어 스모크는 모션 감소 설정에서 axe, 터치, 초점 복귀와 소재 검색 Enter·Escape를 검사 — 강제 색상은 수동 매트릭스, 키보드 탐색 전수 검증은 아님", "Accessibility: the core smoke uses reduced motion and checks axe, touch, focus return and Enter/Escape in material search — forced colors remain in the manual matrix; this is not exhaustive keyboard navigation coverage"),
-      t(`5,100+는 수집 규모이지 매 PR 게이트가 아님 — 병합을 막는 코어는 큐레이션한 ${CORE_VITEST_TARGET_COUNT}개 대상, 정본은 CI`, `5,100+ is the collected scale, not a per-PR gate — the merge-blocking core lists ${CORE_VITEST_TARGET_COUNT} curated targets, and CI is the source of truth`),
+      t("래칫 상한 0·0 · 깊은 import 실측은 0", "Ratchet caps 0 and 0; measured deep imports are 0"),
+      t("접근성 스모크: axe · 터치 · 초점 복귀", "Accessibility smoke: axe, touch, focus return"),
+      t(`병합 게이트는 큐레이션한 ${CORE_VITEST_TARGET_COUNT}개 대상`, `Merge gate: ${CORE_VITEST_TARGET_COUNT} curated targets`),
     ],
     stack: ["Vitest", "Testing Library", "Playwright", "@axe-core/playwright", "GitHub Actions"],
     notes: t(
@@ -201,8 +201,8 @@ export const OPS_SLIDES = [
     eyebrow: t("05 · 성능 게이트", "05 · PERFORMANCE GATE"),
     title: t("성능 수치는 관찰값, 막는 것은 구조 계약", "Performance numbers observe; structural contracts block"),
     lead: t(
-      "참고 예산은 관찰용이고 이미 크게 넘었습니다. 바이트와 청크 수는 기록만 하고, 빌드를 실패시키는 것은 지연 로딩·워커 격리 같은 구조 계약입니다.",
-      "Reference budgets are observational and already far exceeded. Bytes and chunk counts are only recorded; what fails the build are structural contracts such as lazy loading and worker isolation.",
+      "수치는 기록하고, 구조 계약만 빌드를 막습니다.",
+      "Numbers are recorded; only structural contracts block the build.",
     ),
     facts: [
       { value: "1.2 MiB", label: t("앱 진입 번들 raw · 참고 예산(0.5 MiB)의 2.5배", "App entry bundle, raw · 2.5× its 0.5 MiB reference") },
@@ -211,9 +211,9 @@ export const OPS_SLIDES = [
       { value: "309", label: t("스튜디오 라우트 정적 청크 수(마지막 승인값)", "Static chunks in the Studio route (last accepted)") },
     ],
     points: [
-      t("참고 예산은 ‘설계 목표에서 얼마나 멀어졌나’를 보는 관찰값 — 넘어도 빌드를 막지 않음", "Reference budgets show how far we are from the design target — exceeding them does not block the build"),
-      t("바이트·청크 수 상한은 없앴고 마지막 승인값과의 차이는 기록만 함 — 막는 것은 구조 계약", "The byte and chunk-count cap was removed; the gap to the last accepted value is only recorded — structural contracts block"),
-      t("3D·CRDT 같은 무거운 엔진이 첫 화면 번들로 돌아오면 별도 가드가 실패", "A separate guard fails if heavy engines such as 3D or CRDT return to the first-screen bundle"),
+      t("참고 예산은 관찰값 — 이미 2.5배", "Reference budgets observed — already at 2.5×"),
+      t("바이트·청크는 기록만 · 막는 건 구조 계약", "Bytes/chunks recorded; contracts block"),
+      t("무거운 엔진 복귀는 가드가 차단", "A guard blocks heavy engines returning"),
     ],
     stack: ["Lazy routes", "Web Workers", "WASM", "Bundle budget"],
     notes: t(
@@ -241,10 +241,10 @@ export const OPS_SLIDES = [
       "One rulebook in AGENTS.md; ‘done’ is judged by the harness, hooks, CI and a human approval, not by the AI's word.",
     ),
     points: [
-      t("규칙은 AGENTS.md 한 곳 — 도구별 파일은 핵심만 요약해 가리키고 하네스가 연결을 검사", "One rulebook in AGENTS.md — tool files summarize and point to it and the harness checks the links"),
-      t("harness:verify → 커밋·푸시 훅 → CI core 필수 9개 검사를 정책상 AI의 변경도 똑같이 통과", "harness:verify, then commit and push hooks, then the 9 required CI core checks — by policy AI changes pass the same gates"),
-      t("OpenWiki는 길잡이일 뿐 — 사실은 소스·테스트가 먼저, 갱신은 주 1회 PR(자동 병합 없음)", "OpenWiki is a guide only — source and tests win; it updates weekly by PR with no auto-merge"),
-      t("루프 명령 23개는 외부 플러그인의 이름표 — 실행 기록과 효과 수치는 확인 못 해 ‘설정 필요’", "The 23 loop commands are name tags for an external plugin — no run history or effect figures, so ‘setup required’"),
+      t("규칙은 AGENTS.md 한 곳", "One rulebook: AGENTS.md"),
+      t("harness:verify → 훅 → CI core 9개", "harness:verify → hooks → 9 CI core checks"),
+      t("OpenWiki 갱신은 주 1회 PR(자동 병합 없음)", "OpenWiki updates weekly by PR (no auto-merge)"),
+      t("루프 23개: 실행 기록과 효과 수치는 확인 못 해", "23 loops: run history and effects unconfirmed"),
     ],
     facts: [
       { value: "9", label: t("하네스가 확인하는 AGENTS.md 파일 수(루트 1 + 영역 8)", "AGENTS.md files the harness checks (1 root + 8 areas)") },
@@ -327,10 +327,9 @@ export const OPS_SLIDES = [
       "Static SPA on Cloudflare, dynamic API on Render, ledger on Supabase PostgreSQL (Neon kept as legacy), realtime on Durable Objects — no automatic billing or deploys.",
     ),
     points: [
-      t("승인한 40자리 main SHA 하나만 손으로 배포 — 머지는 배포가 아니고, 실패하면 서버·화면만 직전 검증 SHA로 되돌림(DB 자동 복구 없음)", "Only one approved 40-character main SHA is deployed by hand — merging is not releasing, and a failure rolls the server and site back to the last verified SHA, not the DB"),
-      t("render.yaml 기준 Render Core API는 무료 플랜 · 자동 배포 꺼짐 — 유휴 시 절전", "Per render.yaml, the Render Core API is on the free plan with auto-deploy off — it sleeps when idle"),
-      t("원장 DB의 쓰기 권위는 Supabase 하나 — Neon은 legacy 보존, 자동 이중 쓰기·failover 없음", "The ledger database has one writer, Supabase — Neon is kept as legacy with no automatic dual writes or failover"),
-      t("대가: 무료 플랜은 콜드 스타트가 있고 SLA가 없음 — 필요하면 비용과 책임을 함께 승인해 올림", "Trade-off: free plans have cold starts and no SLA — when needed, cost and responsibility are upgraded together"),
+      t("승인한 40자리 SHA만 수동 배포", "Only an approved 40-char SHA deploys, by hand"),
+      t("머지 ≠ 배포 · 실패 시 직전 SHA로", "Merge ≠ release; failure rolls back one SHA"),
+      t("원장 쓰기는 Supabase 하나 · Neon legacy", "One ledger writer: Supabase; Neon is legacy"),
     ],
     facts: [
       { value: t("무료 플랜", "Free plan"), label: t("Render Core API(유휴 시 슬립)", "Render Core API (sleeps when idle)") },
@@ -365,10 +364,10 @@ export const OPS_SLIDES = [
       "Four lessons you can take to any other product.",
     ),
     points: [
-      t("데이터마다 주인을 하나로 정하면 협업, 오프라인, AI가 서로를 망가뜨리지 않습니다", "One owner per data type keeps collaboration, offline work and AI from breaking each other"),
-      t("상태를 정직하게 표시합니다: 운영 중·설정 필요·실험을 섞지 않습니다", "Label status honestly: never mix live, configured and experimental"),
-      t("모호한 실패는 몰래 재시도하지 않고 사용자에게 보여줍니다", "Show ambiguous failures instead of silently retrying"),
-      t("데모에서 찾은 버그는 회귀 테스트로 남깁니다", "Every bug found in a demo becomes a regression test"),
+      t("데이터마다 주인 하나", "One owner per kind of data"),
+      t("운영 중·설정 필요·실험을 섞지 않기", "Never mix live, setup-required, experimental"),
+      t("모호한 실패는 보여주기", "Show ambiguous failures"),
+      t("데모 버그는 회귀 테스트로", "Demo bugs become regression tests"),
     ],
     notes: t(
       "4가지를 천천히 읽으며 오늘의 예시를 붙입니다. 주인 하나는 원장 DB, 정직한 상태는 상태 배지, 모호한 실패는 AI 재전송 금지, 회귀 테스트는 서비스 워커 연속성 테스트입니다.\n근거는 user-ai-transport.test.ts입니다. ‘여러분 서비스에서 먼저 주인을 정할 데이터는 무엇인가요?’ 다음은 한계입니다. 질문이 나오면 ‘Ambiguous-failure rule’ 카드를 엽니다.",
@@ -397,10 +396,10 @@ export const OPS_SLIDES = [
       "The statuses below come directly from the engineering story chapters.",
     ),
     points: [
-      t("구현과 적용은 다릅니다: 테스트가 있어도 제품이 부르지 않는 모듈은 ‘연결 대기’로 따로 분류", "Implemented is not wired: tested modules the product never calls are tracked as awaiting wiring"),
-      t("P2P 허들은 원격 3명까지(64, 23, 8, 3 사다리) — 큰 회의·방송은 SFU 같은 구조가 필요하고 구현이 없음", "Huddles cap at 3 remote peers (64·23·8·3 ladder); large meetings need an SFU-like design that does not exist yet"),
-      t("무료 인프라의 대가는 콜드 스타트와 SLA 부재 — 필요하면 비용·책임을 함께 승인해 올림", "Free infrastructure costs cold starts and no SLA — cost and responsibility are upgraded together by approval"),
-      t("브라우저 저장소는 영구 백업이 아님 — 내보내기·개인 클라우드를 안내", "Browser storage is not a permanent backup — export and personal cloud are recommended"),
+      t("구현 ≠ 적용 — ‘연결 대기’ 분리", "Implemented ≠ wired — tracked separately"),
+      t("허들 3명(64·23·8·3) · SFU 없음", "Huddles cap at 3 (64·23·8·3); no SFU"),
+      t("무료 인프라: 콜드 스타트 · SLA 없음", "Free infra: cold starts, no SLA"),
+      t("브라우저 저장소는 백업 아님", "Browser storage is not a backup"),
     ],
     notes: t(
       "한계를 먼저 말하면 질문이 대화가 됩니다. 배지는 기술 스토리 챕터의 상태 그대로입니다.\n가장 큰 한계는 구현과 적용의 차이입니다. 테스트가 있어도 제품이 부르지 않는 모듈은 연결 대기이고, 허들은 원격 3명까지라 큰 회의에는 SFU가 필요합니다. 근거는 studio-p2p-huddle-protocol.ts입니다. 다음은 질의응답입니다. 질문이 나오면 ‘Wiring audit’ 카드를 엽니다.",

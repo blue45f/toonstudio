@@ -35,8 +35,8 @@ _BLENDER_TOOLS_DIR = _THIS_DIR.parent
 if str(_BLENDER_TOOLS_DIR) not in sys.path:
     sys.path.insert(0, str(_BLENDER_TOOLS_DIR))
 
-from character_kit import build_base_v2 as bb2  # noqa: E402
-from character_kit import garment_core_v2 as gc  # noqa: E402
+from character_kit import build_archetype_base_mesh as bb2  # noqa: E402
+from character_kit import garment_core as gc  # noqa: E402
 from character_kit import qa_character_gate as qa  # noqa: E402
 
 # ---------------------------------------------------------------------------

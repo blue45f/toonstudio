@@ -3,6 +3,7 @@ import {
   Body,
   Controller,
   Get,
+  Header,
   Inject,
   Param,
   Post,
@@ -89,6 +90,7 @@ export class IpGovernanceController {
    * 인증이 있어도 AI 학습 거부 여부를 밝히지 않았으면(tdmReservation null) TDM 예약 헤더는 붙이지 않는다.
    */
   @Get("titles/:slug/trust-seal")
+  @Header("Cache-Control", "public, max-age=60, s-maxage=300, stale-while-revalidate=600")
   async getTitleTrustSeal(
     @Param("slug") slug: string,
     @Res({ passthrough: true }) res?: HeaderResponseLike,

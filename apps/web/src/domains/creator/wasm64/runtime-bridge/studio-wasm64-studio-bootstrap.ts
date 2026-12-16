@@ -118,35 +118,92 @@ function createNaturalMediaAdapterFromSuite(
   const fnOilOp = exp.wasm_impasto_oil_deposit_and_push as RawFn;
   const fnBingham = exp.wasm_impasto_bingham_and_normals as RawFn;
   const ptrArg = (p: number): number | bigint => (isMem64 ? BigInt(p) : p >>> 0);
+  const sizeArg = (bytes: number): number | bigint => (isMem64 ? BigInt(bytes) : bytes >>> 0);
+  const MAX_RETAINED_SLAB_BYTES = 8 * 1024 * 1024;
   let disposed = false;
+  let slabPtr = 0;
+  let slabCap = 0;
+  let slabBusy = false;
+  let highWaterBytes = 0;
+
+  const allocBacking = (bytes: number): number => {
+    const r = rawAlloc(sizeArg(bytes));
+    const p = typeof r === "bigint" ? Number(r) : r >>> 0;
+    if (!Number.isSafeInteger(p) || p <= 0) throw new Error(`Wasm64 메모리 할당 실패 (${bytes} B)`);
+    return p;
+  };
+
+  const freeSlab = (): void => {
+    if (slabPtr === 0) return;
+    const p = slabPtr, c = slabCap;
+    slabPtr = 0;
+    slabCap = 0;
+    try { rawFree(ptrArg(p), sizeArg(c)); } catch { /* ignore cleanup error */ }
+  };
 
   const withScope = <T>(
     fn: (
       allocF32: (src: Float32Array | readonly number[]) => number,
       zeroF32: (count: number) => number,
-      allocU8: (src: Uint8Array) => number,
+      allocRawBytes: (bytes: number, zeroFill?: boolean) => number,
     ) => T,
   ): T => {
     if (disposed) throw new Error("해제된 내추럴 미디어 Wasm64 가속기예요");
+    const useSlab = !slabBusy;
+    if (useSlab) slabBusy = true;
+    let slabCursor = 0;
+    let frameBytes = 0;
     const pairs: [number, number][] = [];
-    const allocRaw = (bytes: number): number => {
+    const allocRaw = (bytes: number, zeroFill = false): number => {
       if (bytes <= 0) return 0;
-      const r = rawAlloc(isMem64 ? BigInt(bytes) : bytes >>> 0);
-      const p = typeof r === "bigint" ? Number(r) : r >>> 0;
-      if (!Number.isSafeInteger(p) || p <= 0) throw new Error(`Wasm64 메모리 할당 실패 (${bytes} B)`);
+      const aligned = Math.ceil(bytes / 16) * 16;
+      if (useSlab && aligned <= MAX_RETAINED_SLAB_BYTES) {
+        frameBytes += aligned;
+        if (frameBytes <= MAX_RETAINED_SLAB_BYTES && frameBytes > highWaterBytes) {
+          highWaterBytes = frameBytes;
+        }
+        if (slabPtr !== 0 && slabCursor + aligned <= slabCap) {
+          const p = slabPtr + slabCursor;
+          slabCursor += aligned;
+          if (zeroFill) new Uint8Array(memory.buffer, p, bytes).fill(0);
+          return p;
+        }
+      }
+      const p = allocBacking(bytes);
       pairs.push([p, bytes]);
       return p;
     };
     try {
       return fn(
-        (src) => { const p = allocRaw(src.length * 4); if (p > 0) new Float32Array(memory.buffer, p, src.length).set(src); return p; },
-        (count) => allocRaw(count * 4),
-        (src) => { const p = allocRaw(src.length); if (p > 0) new Uint8Array(memory.buffer, p, src.length).set(src); return p; },
+        (src) => { const p = allocRaw(src.length * 4, false); if (p > 0) new Float32Array(memory.buffer, p, src.length).set(src); return p; },
+        (count) => allocRaw(count * 4, true),
+        allocRaw,
       );
     } finally {
       while (pairs.length > 0) {
         const pair = pairs.pop();
-        if (pair) rawFree(ptrArg(pair[0]), isMem64 ? BigInt(pair[1]) : pair[1] >>> 0);
+        if (pair) rawFree(ptrArg(pair[0]), sizeArg(pair[1]));
+      }
+      if (useSlab) {
+        slabBusy = false;
+        if (disposed) {
+          freeSlab();
+        } else if (highWaterBytes > slabCap && highWaterBytes <= MAX_RETAINED_SLAB_BYTES) {
+          freeSlab();
+          const nextCap = Math.min(MAX_RETAINED_SLAB_BYTES, Math.max(4096, Math.ceil(highWaterBytes / 4096) * 4096));
+          try {
+            const p = allocBacking(nextCap);
+            if ((p % 16) === 0) {
+              slabPtr = p;
+              slabCap = nextCap;
+            } else {
+              rawFree(ptrArg(p), sizeArg(nextCap));
+            }
+          } catch {
+            slabPtr = 0;
+            slabCap = 0;
+          }
+        }
       }
     }
   };
@@ -154,12 +211,12 @@ function createNaturalMediaAdapterFromSuite(
   const runOilMutation = (
     w: number, hPx: number, height: Float32Array, base: Float32Array, wet: Float32Array,
     cr: Float32Array, cg: Float32Array, cb: Float32Array,
-    invoke: (n: number, ptrs: readonly [number, number, number, number, number, number], allocF32: (s: Float32Array | readonly number[]) => number, zeroF32: (c: number) => number, allocU8: (s: Uint8Array) => number) => number,
+    invoke: (n: number, ptrs: readonly [number, number, number, number, number, number], allocF32: (s: Float32Array | readonly number[]) => number, zeroF32: (c: number) => number, allocRawBytes: (bytes: number, zeroFill?: boolean) => number) => number,
   ): number =>
-    withScope((allocF32, zeroF32, allocU8) => {
+    withScope((allocF32, zeroF32, allocRawBytes) => {
       const n = w * hPx;
       const ptrs = [allocF32(height.subarray(0, n)), allocF32(base.subarray(0, n)), allocF32(wet.subarray(0, n)), allocF32(cr.subarray(0, n)), allocF32(cg.subarray(0, n)), allocF32(cb.subarray(0, n))] as const;
-      const ret = invoke(n, ptrs, allocF32, zeroF32, allocU8);
+      const ret = invoke(n, ptrs, allocF32, zeroF32, allocRawBytes);
       height.set(new Float32Array(memory.buffer, ptrs[0], n), 0);
       wet.set(new Float32Array(memory.buffer, ptrs[2], n), 0);
       cr.set(new Float32Array(memory.buffer, ptrs[3], n), 0);
@@ -182,19 +239,28 @@ function createNaturalMediaAdapterFromSuite(
     sampleDipPenCrossSection: (nibGap, gapMax, railroadThresholdRatio, samples) =>
       suite.naturalMedia.evaluateDipPenRailroadLut(nibGap, gapMax, railroadThresholdRatio, 0, Math.max(3, Math.floor(samples))).lut,
     oilDepositWindow: (w, hPx, height, base, wet, cr, cg, cb, dep, color, mixing) => {
-      runOilMutation(w, hPx, height, base, wet, cr, cg, cb, (n, [hP, bP, wP, rP, gP, blP], allocF32) => {
-        const padded = dep.length >= n ? dep.subarray(0, n) : (() => { const t = new Float32Array(n); t.set(dep); return t; })();
-        const rc = fnOilOp(0, w >>> 0, hPx >>> 0, ptrArg(hP), ptrArg(bP), ptrArg(wP), ptrArg(rP), ptrArg(gP), ptrArg(blP), ptrArg(allocF32(padded)), ptrArg(0), ptrArg(allocF32([color[0], color[1], color[2], mixing])));
+      runOilMutation(w, hPx, height, base, wet, cr, cg, cb, (n, [hP, bP, wP, rP, gP, blP], allocF32, zeroF32) => {
+        let depPtr: number;
+        if (dep.length >= n) {
+          depPtr = allocF32(dep.subarray(0, n));
+        } else {
+          depPtr = zeroF32(n);
+          if (dep.length > 0) new Float32Array(memory.buffer, depPtr, n).set(dep);
+        }
+        const rc = fnOilOp(0, w >>> 0, hPx >>> 0, ptrArg(hP), ptrArg(bP), ptrArg(wP), ptrArg(rP), ptrArg(gP), ptrArg(blP), ptrArg(depPtr), ptrArg(0), ptrArg(allocF32([color[0], color[1], color[2], mixing])));
         if (rc < 0) throw new Error(`wasm_impasto_oil_deposit_and_push(0) 오류: ${rc}`);
         return rc;
       });
     },
     oilPushWindow: (w, hPx, height, base, wet, cr, cg, cb, amount, dirX, dirY, mixing) => {
-      runOilMutation(w, hPx, height, base, wet, cr, cg, cb, (n, [hP, bP, wP, rP, gP, blP], allocF32, _z, allocU8) => {
-        const dirPacked = new Uint8Array(n * 2);
-        dirPacked.set(new Uint8Array(dirX.buffer, dirX.byteOffset, n), 0);
-        dirPacked.set(new Uint8Array(dirY.buffer, dirY.byteOffset, n), n);
-        const rc = fnOilOp(1, w >>> 0, hPx >>> 0, ptrArg(hP), ptrArg(bP), ptrArg(wP), ptrArg(rP), ptrArg(gP), ptrArg(blP), ptrArg(allocF32(amount.subarray(0, n))), ptrArg(allocU8(dirPacked)), ptrArg(allocF32([mixing])));
+      runOilMutation(w, hPx, height, base, wet, cr, cg, cb, (n, [hP, bP, wP, rP, gP, blP], allocF32, _z, allocRawBytes) => {
+        const dirPtr = allocRawBytes(n * 2, false);
+        if (dirPtr > 0) {
+          const dirView = new Uint8Array(memory.buffer, dirPtr, n * 2);
+          dirView.set(new Uint8Array(dirX.buffer, dirX.byteOffset, n), 0);
+          dirView.set(new Uint8Array(dirY.buffer, dirY.byteOffset, n), n);
+        }
+        const rc = fnOilOp(1, w >>> 0, hPx >>> 0, ptrArg(hP), ptrArg(bP), ptrArg(wP), ptrArg(rP), ptrArg(gP), ptrArg(blP), ptrArg(allocF32(amount.subarray(0, n))), ptrArg(dirPtr), ptrArg(allocF32([mixing])));
         if (rc < 0) throw new Error(`wasm_impasto_oil_deposit_and_push(1) 오류: ${rc}`);
         return rc;
       });
@@ -229,6 +295,7 @@ function createNaturalMediaAdapterFromSuite(
       suite.naturalMedia.evaluateLinkedInkBarycentric(triangles9, anchors8, camera16),
     dispose() {
       disposed = true;
+      if (!slabBusy) freeSlab();
       if (getStudioBrushNaturalMediaWasm64() === adapter) registerStudioBrushNaturalMediaWasm64(null);
     },
   };

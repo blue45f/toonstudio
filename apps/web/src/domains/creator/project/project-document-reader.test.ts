@@ -52,11 +52,11 @@ describe("read-only document metadata boundary", () => {
 
   it("keeps manuscript source readers independent from library mutation commands", () => {
     const reader = readFileSync(new URL("./project-document-reader.ts", import.meta.url), "utf8");
-    expect(reader).not.toMatch(/storage\.setItem|studio-project-document-store/u);
-    for (const source of ["studio-local-document-source.ts", "studio-editor-document-source.ts"]) {
+    expect(reader).not.toMatch(/storage\.setItem|project-document-store/u);
+    for (const source of ["../studio-local-document-source.ts", "../studio-editor-document-source.ts"]) {
       const code = readFileSync(new URL(source, import.meta.url), "utf8");
-      expect(code).toContain('from "./studio-project-document-reader"');
-      expect(code).not.toContain('from "./studio-project-document-store"');
+      expect(code).toContain('from "./project/project-document-reader"');
+      expect(code).not.toContain('from "./project/project-document-store"');
     }
   });
 });

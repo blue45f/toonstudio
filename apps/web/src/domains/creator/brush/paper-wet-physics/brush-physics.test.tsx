@@ -531,8 +531,8 @@ describe("질감 정량 자동 오라클 & StudioBrushPhysicsProPanel UI · 토�
       { name: "wet-soak-impasto-wax-resist.ts", maxLines: 750, checkColorHygiene: true },
       { name: "dirty-tile-compositor.ts", maxLines: 240, checkColorHygiene: true },
       { name: "brush-texture-quality-oracle.ts", maxLines: 650, checkColorHygiene: true },
-      { name: "StudioBrushPhysicsProPanel.tsx", maxLines: 480, checkColorHygiene: true },
-      { name: "brush-physics-pro.test.tsx", maxLines: 780, checkColorHygiene: false },
+      { name: "StudioBrushPhysicsPanel.tsx", maxLines: 480, checkColorHygiene: true },
+      { name: "brush-physics.test.tsx", maxLines: 780, checkColorHygiene: false },
     ];
 
     for (const entry of fileCaps) {
@@ -547,7 +547,7 @@ describe("질감 정량 자동 오라클 & StudioBrushPhysicsProPanel UI · 토�
       }
     }
 
-    const panelSource = readFileSync(resolve(dir, "StudioBrushPhysicsProPanel.tsx"), "utf8");
+    const panelSource = readFileSync(resolve(dir, "StudioBrushPhysicsPanel.tsx"), "utf8");
     expect(panelSource).not.toContain("transition-all");
     expect(panelSource).toContain("[word-break:keep-all]");
     expect(panelSource).toContain("tabular-nums");

@@ -11,7 +11,7 @@ const files = {
 } as const;
 
 function source(name: keyof typeof files): string {
-  return readFileSync(new URL(`./${files[name]}`, import.meta.url), "utf8");
+  return readFileSync(new URL(`../${files[name]}`, import.meta.url), "utf8");
 }
 
 function analysis(name: keyof typeof files) {
@@ -72,13 +72,13 @@ describe("Studio fiber bristle Worker AST boundary", () => {
     const protocol = analysis("protocol");
     const entry = analysis("entry");
     expect(host.imports.map(({ specifier }) => specifier)).toContain(
-      "./studio-fiber-bristle-brush-provider",
+      "./workspace/fiber-bristle-brush-provider",
     );
     expect(host.text).toContain("createStudioFiberBristleBrushProvider");
     expect(
       protocol.imports.find(
         ({ specifier }) =>
-          specifier === "./studio-fiber-bristle-brush-provider",
+          specifier === "./workspace/fiber-bristle-brush-provider",
       )?.typeOnly,
     ).toBe(true);
     expect(entry.imports.map(({ specifier }) => specifier)).toEqual([

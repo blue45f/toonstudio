@@ -5,7 +5,7 @@ import { ENGINEERING_ATLAS_REALTIME_NEGOTIATION } from "./engineering-atlas-real
 import { ENGINEERING_ATLAS_REALTIME_P2P_GRID_COMPANION } from "./engineering-atlas-realtime-p2p-grid-companion";
 import { ENGINEERING_ATLAS_REALTIME_TRANSPORT } from "./engineering-atlas-realtime-transport";
 import { ENGINEERING_ATLAS_REALTIME_WAVE4_BFT_ZK } from "./engineering-atlas-realtime-bft-zk";
-import { ENGINEERING_ATLAS_REALTIME_WAVES5TO20_SOVEREIGN_COLLAB } from "./engineering-atlas-realtime-waves5to20-sovereign-collab";
+import { ENGINEERING_ATLAS_REALTIME_SOVEREIGN_COLLAB } from "./engineering-atlas-realtime-sovereign-collab";
 import { ENGINEERING_ATLAS_REALTIME_WEBRTC } from "./engineering-atlas-realtime-webrtc";
 
 import type { EngineeringAtlasEntry } from "./engineering-atlas-types";
@@ -56,5 +56,5 @@ export const ENGINEERING_ATLAS_REALTIME: readonly EngineeringAtlasEntry[] = [
   ...ENGINEERING_ATLAS_REALTIME_INFINITE_P2P,
   ...ENGINEERING_ATLAS_REALTIME_P2P_GRID_COMPANION,
   ...ENGINEERING_ATLAS_REALTIME_WAVE4_BFT_ZK,
-  ...ENGINEERING_ATLAS_REALTIME_WAVES5TO20_SOVEREIGN_COLLAB,
+  ...ENGINEERING_ATLAS_REALTIME_SOVEREIGN_COLLAB,
 ].sort((left, right) => rank(left.id) - rank(right.id));

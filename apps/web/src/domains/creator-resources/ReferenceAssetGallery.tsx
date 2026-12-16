@@ -84,7 +84,7 @@ export function AssetCard({
             <Check size={16} aria-hidden="true" />
           </button>
         </span>
-        <span className="pointer-events-none absolute bottom-3 right-3 grid size-9 place-items-center rounded-lg border border-line bg-canvas/88 text-fg opacity-0 backdrop-blur transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
+        <span className="pointer-events-none absolute bottom-3 right-3 grid size-9 place-items-center rounded-lg border border-line bg-canvas/88 text-fg opacity-0 backdrop-blur transition-opacity group-hover:opacity-100 group-focus-within:opacity-100 pointer-coarse:opacity-100">
           <Maximize2 size={16} aria-hidden="true" />
         </span>
       </div>

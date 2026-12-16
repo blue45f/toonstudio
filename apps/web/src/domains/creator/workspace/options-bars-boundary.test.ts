@@ -124,7 +124,7 @@ describe("Studio options-bars module boundary", () => {
 
     expect(optionsBars.valueImports).toEqual([
       "react",
-      "./StudioDrawingWorkbenchControls",
+      "./drawing/StudioDrawingWorkbenchControls",
       "./studio-page-lazy-ui",
       "@/shared/hooks/use-media-query",
     ]);

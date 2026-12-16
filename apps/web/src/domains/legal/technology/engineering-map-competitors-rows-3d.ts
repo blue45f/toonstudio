@@ -9,7 +9,7 @@ import type { EngineeringMapRow } from "./engineering-map-types";
  */
 
 const STARTUP_3D = "docs/studio-3d-startup-comprehensive-benchmark-2026-09-03.md";
-const WAVE_3D = "docs/studio-3d-benchmark-productization-wave-2026-09-04.md";
+const WAVE_3D = "docs/studio-3d-benchmark-productization.md";
 const SHAPER_BENCH = "docs/reports/shaper-competitive-benchmark-2026-09-12.md";
 const XR = "docs/studio-xr-research-and-spatial-storyboard-2026-09-06.md";
 const INTAKE = "docs/benchmarks/studio-competitive-intake-2026-09-02.md";
@@ -270,7 +270,7 @@ export const COMPETITOR_ROWS_3D: readonly EngineeringMapRow[] = [
       "Learned: the browser-sculpt genre was a reference for the hybrid DCC sculpt kernel. There is no separate comparison document; the code header is the evidence, so most detail is unconfirmed.",
     ),
     overlap: t("하이브리드 DCC의 스컬프트 커널.", "The hybrid DCC sculpt kernel."),
-    evidence: [`${CREATOR}/studio-creative-ux.ts`],
+    evidence: [`${CREATOR}/workspace/creative-ux.ts`],
   }),
 
   /* ── 감시 목록·대상 목록에만 있는 3D 제품 ── */

@@ -6,6 +6,7 @@ use crate::aes_gcm::{decrypt_session_cookie_token, verify_session_token, Verifie
 use crate::config::{is_canonical_browser_origin, ApiRuntimeRole, ServerConfig};
 use crate::crypto::{constant_time_eq, format_iso8601_utc, random_uuid_v4, unix_timestamp_ms};
 use crate::http_types::{HttpMethod, HttpRequest, HttpResponse};
+use crate::outbound_http::{OutboundHttpClient, OutboundRequest};
 use crate::storage::CoreStorage;
 
 pub const EDGE_ORIGIN_AUTH_HEADER: &str = "x-toonstudio-origin-secret";
@@ -357,19 +358,30 @@ pub fn authenticate_session(
     storage: &dyn CoreStorage,
     now_ms: u64,
 ) -> (Option<VerifiedSession>, Option<AuthSource>) {
+    authenticate_session_with_mode(req, config, storage, now_ms, true)
+}
+
+pub fn authenticate_session_with_mode(
+    req: &HttpRequest,
+    config: &ServerConfig,
+    storage: &dyn CoreStorage,
+    now_ms: u64,
+    rust_db_authoritative: bool,
+) -> (Option<VerifiedSession>, Option<AuthSource>) {
     if config.runtime_role == ApiRuntimeRole::CapabilityWorker {
         return (None, None);
     }
     if let Some(raw_header) = req.single_header("x-user-id") {
         if let Some(session) = verify_session_token(raw_header, &config.auth_session_secret, now_ms)
         {
-            if storage.is_session_allowed(&session.user_id, session.session_version) {
+            if !rust_db_authoritative
+                || storage.is_session_allowed(&session.user_id, session.session_version)
+            {
                 return (Some(session), Some(AuthSource::Header));
             }
         }
         return (None, None);
     }
-    // 복수 x-user-id 헤더는 위조 방지를 위해 익명 처리한다.
     let header_count = req.headers.iter().filter(|(k, _)| k == "x-user-id").count();
     if header_count > 1 {
         return (None, None);
@@ -383,11 +395,85 @@ pub fn authenticate_session(
         return (None, None);
     };
     if let Some(session) = verify_session_token(&token, &config.auth_session_secret, now_ms) {
-        if storage.is_session_allowed(&session.user_id, session.session_version) {
+        if !rust_db_authoritative
+            || storage.is_session_allowed(&session.user_id, session.session_version)
+        {
             return (Some(session), Some(AuthSource::Cookie));
         }
     }
     (None, None)
+}
+
+pub fn verify_upstream_session(
+    req: &HttpRequest,
+    candidate: &VerifiedSession,
+    config: &ServerConfig,
+    outbound: &dyn OutboundHttpClient,
+    request_id: &str,
+) -> bool {
+    let Some(upstream) = config.legacy_api_upstream_url.as_deref() else {
+        return false;
+    };
+    let mut headers = vec![
+        ("Accept".to_string(), "application/json".to_string()),
+        ("X-Request-Id".to_string(), request_id.to_string()),
+    ];
+    if let Some(secret) = config.edge_origin_secret.as_deref() {
+        headers.push((
+            EDGE_ORIGIN_AUTH_HEADER.to_string(),
+            String::from_utf8_lossy(secret).into_owned(),
+        ));
+    }
+    if let Some(uid_hdr) = req.single_header("x-user-id") {
+        headers.push(("x-user-id".to_string(), uid_hdr.to_string()));
+    } else if let Some(cookie) = req.merged_cookie_header() {
+        headers.push(("cookie".to_string(), cookie));
+    }
+    let Ok(res) = outbound.execute(&OutboundRequest {
+        method: "GET".into(),
+        url: format!("{upstream}/api/auth/session"),
+        headers,
+        body: None,
+        timeout_ms: 1_500,
+        max_response_bytes: 32 * 1024,
+    }) else {
+        return false;
+    };
+    if res.status != 200 {
+        return false;
+    }
+    let Ok(val) = serde_json::from_slice::<Value>(&res.body) else {
+        return false;
+    };
+    val.get("authenticated").and_then(Value::as_bool) == Some(true)
+        && val
+            .get("user")
+            .and_then(|u| u.get("id"))
+            .and_then(Value::as_str)
+            == Some(candidate.user_id.as_str())
+}
+
+pub fn extract_client_ip(req: &HttpRequest) -> String {
+    if let Some(cf) = req.single_header("cf-connecting-ip") {
+        let s = cf.trim();
+        if !s.is_empty() {
+            return s.chars().take(64).collect();
+        }
+    }
+    if let Some(xff) = req.single_header("x-forwarded-for") {
+        if let Some(first) = xff.split(',').next().map(str::trim) {
+            if !first.is_empty() {
+                return first.chars().take(64).collect();
+            }
+        }
+    }
+    if let Some(real) = req.single_header("x-real-ip") {
+        let s = real.trim();
+        if !s.is_empty() {
+            return s.chars().take(64).collect();
+        }
+    }
+    "unknown".to_string()
 }
 pub fn is_allowed_csrf_origin(origin: &str, config: &ServerConfig) -> bool {
     is_canonical_browser_origin(origin, config.is_production())

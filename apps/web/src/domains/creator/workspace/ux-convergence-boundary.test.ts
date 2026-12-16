@@ -12,7 +12,7 @@ describe("Studio UX convergence boundary", () => {
     const view = source(
       "apps/web/src/domains/creator/studio-cuttoon-editor/StudioCuttoonEditorView.tsx",
     );
-    expect(view).toMatch(/import \{ StudioWorkspaceNavigator \} from "\.\.\/StudioWorkspaceNavigator";/u);
+    expect(view).toMatch(/import \{ StudioWorkspaceNavigator \} from "\.\.\/project\/StudioWorkspaceNavigator";/u);
     expect(view.match(/<StudioWorkspaceNavigator\s*\/>/gu)).toHaveLength(1);
     expect(view).toContain('id="studio-app-shell"');
     expect(view).toContain("data-studio-ui-density={uiDensityMode}");
@@ -38,7 +38,7 @@ describe("Studio UX convergence boundary", () => {
     expect(chrome).toContain('id = "studio-tool-belt"');
     expect(chrome).toContain('id = "studio-tool-rail"');
     expect(chrome).toMatch(
-      /export \{[^}]*\bStudioStatusBar\b[^}]*\} from "\.\/studio-chrome-status-ui";/u,
+      /export \{[^}]*\bStudioStatusBar\b[^}]*\} from "\.\/chrome-status-ui";/u,
     );
     expect(statusBar).toContain('id = "studio-status-bar"');
     expect(workspace).toContain('id="studio-workspace"');
@@ -48,7 +48,7 @@ describe("Studio UX convergence boundary", () => {
 
   it("keeps legacy empty states on the unified state primitive", () => {
     const panelUi = source("apps/web/src/domains/creator/studio-panel-ui.tsx");
-    expect(panelUi).toContain('import { StudioSurfaceState } from "./StudioSurfaceState";');
+    expect(panelUi).toContain('import { StudioSurfaceState } from "./workspace/StudioSurfaceState";');
     expect(panelUi).toContain('<StudioSurfaceState\n      state="empty"');
   });
 

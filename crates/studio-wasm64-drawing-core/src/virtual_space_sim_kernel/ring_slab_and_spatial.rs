@@ -6,6 +6,8 @@ use super::safe_finite;
 
 /// 사전 할당 고정 크기 Zero-GC 슬랩 아레나 기본 용량 (2 MiB).
 pub const RING_SLAB_CAPACITY_BYTES: usize = 2 * 1024 * 1024;
+/// 프레임 슬랩 아레나 자동 확장 상한 (16 MiB).
+pub const MAX_FRAME_SLAB_BYTES: usize = 16 * 1024 * 1024;
 /// 3D 배치 트랜스폼 입력 스트라이드: `[tx, ty, tz, qx, qy, qz, qw, sx, sy, sz]`.
 pub const BATCH_TRS_IN_STRIDE: usize = 10;
 /// 3D AABB/OBB 반치수 입력 스트라이드: `[hx, hy, hz]`.
@@ -13,20 +15,35 @@ pub const BATCH_HALF_EXTENTS_STRIDE: usize = 3;
 /// 4x4 열-우선(column-major) 스키닝·월드 행렬 출력 스트라이드.
 pub const BATCH_MAT4_OUT_STRIDE: usize = 16;
 
-/// Zero-GC 고정 크기 슬랩/링 범프 풀(외부 힙 할당·해제 스파이크 제거).
+const OBB3D_FLAT_STRIDE: usize = 15;
+
+/// 프레임 슬랩 할당 대상 버퍼 위치 (기존 포인터 무효화 없이 오버플로 청크 분리).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum FrameSlabTarget {
+    Primary(usize),
+    Overflow { chunk_idx: usize, offset: usize },
+}
+
+/// Zero-GC 고정 크기·점진 확장형 슬랩/링 범프 풀(외부 힙 할당·해제 스파이크 제거).
 pub struct RingSlabPool {
     buffer: Vec<u8>,
+    overflow_chunks: Vec<Vec<u8>>,
     cursor: usize,
+    overflow_bytes: usize,
+    high_water_bytes: usize,
     alloc_count: u64,
     reset_count: u64,
 }
 
 impl RingSlabPool {
     pub fn with_capacity(capacity_bytes: usize) -> Self {
-        let cap = capacity_bytes.clamp(4096, 16 * 1024 * 1024);
+        let cap = capacity_bytes.clamp(4096, MAX_FRAME_SLAB_BYTES);
         Self {
             buffer: vec![0_u8; cap],
+            overflow_chunks: Vec::new(),
             cursor: 0,
+            overflow_bytes: 0,
+            high_water_bytes: cap,
             alloc_count: 0,
             reset_count: 0,
         }
@@ -37,15 +54,31 @@ impl RingSlabPool {
     }
 
     pub fn used_bytes(&self) -> usize {
-        self.cursor
+        self.cursor.saturating_add(self.overflow_bytes)
     }
 
     pub fn stats(&self) -> (usize, usize, u64, u64) {
-        (self.cursor, self.buffer.len(), self.alloc_count, self.reset_count)
+        (
+            self.used_bytes(),
+            self.buffer.len(),
+            self.alloc_count,
+            self.reset_count,
+        )
     }
 
     pub fn reset(&mut self) -> u32 {
+        let frame_peak = self.cursor.saturating_add(self.overflow_bytes);
+        if frame_peak > self.high_water_bytes {
+            self.high_water_bytes = frame_peak.min(MAX_FRAME_SLAB_BYTES);
+        }
         self.cursor = 0;
+        if !self.overflow_chunks.is_empty() {
+            self.overflow_chunks.clear();
+        }
+        self.overflow_bytes = 0;
+        if self.high_water_bytes > self.buffer.len() {
+            self.buffer.resize(self.high_water_bytes, 0);
+        }
         self.reset_count = self.reset_count.saturating_add(1);
         (self.reset_count & 0xFFFF_FFFF) as u32
     }
@@ -72,8 +105,58 @@ impl RingSlabPool {
         Some((0, byte_len))
     }
 
+    /// 단일 프레임 내 기존 포인터를 보존하면서 범프 할당하거나 오버플로 청크로 분리한다.
+    pub fn alloc_frame_target(&mut self, byte_len: usize, align: usize) -> Option<FrameSlabTarget> {
+        if byte_len == 0 || byte_len > MAX_FRAME_SLAB_BYTES {
+            return None;
+        }
+        let eff_align = if align.is_power_of_two() {
+            align.clamp(16, 4096)
+        } else {
+            16
+        };
+        let mask = eff_align - 1;
+        if self.cursor == 0 && self.overflow_chunks.is_empty() && byte_len > self.buffer.len() {
+            let grown = byte_len.min(MAX_FRAME_SLAB_BYTES);
+            self.buffer.resize(grown, 0);
+            self.high_water_bytes = self.high_water_bytes.max(grown);
+        }
+        let primary_base = self.buffer.as_ptr() as usize;
+        if let Some(cur_addr) = primary_base.checked_add(self.cursor) {
+            if let Some(aligned_addr) = cur_addr.checked_add(mask).map(|v| v & !mask) {
+                let aligned = aligned_addr - primary_base;
+                if let Some(end) = aligned.checked_add(byte_len) {
+                    if end <= self.buffer.len() {
+                        self.cursor = end;
+                        self.alloc_count = self.alloc_count.saturating_add(1);
+                        self.high_water_bytes = self.high_water_bytes.max(end);
+                        return Some(FrameSlabTarget::Primary(aligned));
+                    }
+                }
+            }
+        }
+        let needed = byte_len.checked_add(eff_align)?;
+        let chunk = vec![0_u8; needed];
+        let base_addr = chunk.as_ptr() as usize;
+        let offset = (eff_align - (base_addr & mask)) & mask;
+        let chunk_idx = self.overflow_chunks.len();
+        self.overflow_chunks.push(chunk);
+        self.overflow_bytes = self.overflow_bytes.saturating_add(byte_len);
+        self.alloc_count = self.alloc_count.saturating_add(1);
+        self.high_water_bytes = self
+            .high_water_bytes
+            .max(self.cursor.saturating_add(self.overflow_bytes).min(MAX_FRAME_SLAB_BYTES));
+        Some(FrameSlabTarget::Overflow { chunk_idx, offset })
+    }
+
     pub fn slice_mut_ptr_parts(&mut self) -> (*mut u8, usize) {
         (self.buffer.as_mut_ptr(), self.buffer.len())
+    }
+
+    pub fn overflow_chunk_mut_ptr_parts(&mut self, chunk_idx: usize) -> Option<(*mut u8, usize)> {
+        self.overflow_chunks
+            .get_mut(chunk_idx)
+            .map(|c| (c.as_mut_ptr(), c.len()))
     }
 }
 
@@ -201,84 +284,107 @@ pub fn batch_transform_and_obb_3d(
         return Ok(0);
     }
 
-    let mut obbs = Vec::with_capacity(count);
-    for i in 0..count {
-        let tb = i * BATCH_TRS_IN_STRIDE;
-        let hb = i * BATCH_HALF_EXTENTS_STRIDE;
-        let mb = i * BATCH_MAT4_OUT_STRIDE;
+    let read_obb = |flat: &[f32], idx: usize| -> Obb3D {
+        let base = idx * OBB3D_FLAT_STRIDE;
+        Obb3D {
+            center: [flat[base], flat[base + 1], flat[base + 2]],
+            axes: [
+                [flat[base + 3], flat[base + 4], flat[base + 5]],
+                [flat[base + 6], flat[base + 7], flat[base + 8]],
+                [flat[base + 9], flat[base + 10], flat[base + 11]],
+            ],
+            half: [flat[base + 12], flat[base + 13], flat[base + 14]],
+        }
+    };
 
-        let tx = safe_finite(transforms_soa[tb], 0.0);
-        let mut ty = safe_finite(transforms_soa[tb + 1], 0.0);
-        let tz = safe_finite(transforms_soa[tb + 2], 0.0);
-        let (qx, qy, qz, qw) = normalize_quat(
-            transforms_soa[tb + 3],
-            transforms_soa[tb + 4],
-            transforms_soa[tb + 5],
-            transforms_soa[tb + 6],
-        );
-        let sx = safe_finite(transforms_soa[tb + 7], 1.0).clamp(0.05, 25.0);
-        let sy = safe_finite(transforms_soa[tb + 8], 1.0).clamp(0.05, 25.0);
-        let sz = safe_finite(transforms_soa[tb + 9], 1.0).clamp(0.05, 25.0);
+    let overlap_pairs = crate::scratch_arena::with_kernel_scratch_result(|pool| {
+        let flat_obbs = pool.slice_f32_a(count * OBB3D_FLAT_STRIDE, false);
+        for i in 0..count {
+            let tb = i * BATCH_TRS_IN_STRIDE;
+            let hb = i * BATCH_HALF_EXTENTS_STRIDE;
+            let mb = i * BATCH_MAT4_OUT_STRIDE;
 
-        let xx = qx * qx;
-        let yy = qy * qy;
-        let zz = qz * qz;
-        let xy = qx * qy;
-        let xz = qx * qz;
-        let yz = qy * qz;
-        let wx = qw * qx;
-        let wy = qw * qy;
-        let wz = qw * qz;
+            let tx = safe_finite(transforms_soa[tb], 0.0);
+            let mut ty = safe_finite(transforms_soa[tb + 1], 0.0);
+            let tz = safe_finite(transforms_soa[tb + 2], 0.0);
+            let (qx, qy, qz, qw) = normalize_quat(
+                transforms_soa[tb + 3],
+                transforms_soa[tb + 4],
+                transforms_soa[tb + 5],
+                transforms_soa[tb + 6],
+            );
+            let sx = safe_finite(transforms_soa[tb + 7], 1.0).clamp(0.05, 25.0);
+            let sy = safe_finite(transforms_soa[tb + 8], 1.0).clamp(0.05, 25.0);
+            let sz = safe_finite(transforms_soa[tb + 9], 1.0).clamp(0.05, 25.0);
 
-        let ax0 = [1.0 - 2.0 * (yy + zz), 2.0 * (xy + wz), 2.0 * (xz - wy)];
-        let ax1 = [2.0 * (xy - wz), 1.0 - 2.0 * (xx + zz), 2.0 * (yz + wx)];
-        let ax2 = [2.0 * (xz + wy), 2.0 * (yz - wx), 1.0 - 2.0 * (xx + yy)];
+            let xx = qx * qx;
+            let yy = qy * qy;
+            let zz = qz * qz;
+            let xy = qx * qy;
+            let xz = qx * qz;
+            let yz = qy * qz;
+            let wx = qw * qx;
+            let wy = qw * qy;
+            let wz = qw * qz;
 
-        let hx = safe_finite(half_extents_soa[hb], 0.35).abs().max(0.02) * sx;
-        let hy = safe_finite(half_extents_soa[hb + 1], 0.85).abs().max(0.02) * sy;
-        let hz = safe_finite(half_extents_soa[hb + 2], 0.25).abs().max(0.02) * sz;
+            let ax0 = [1.0 - 2.0 * (yy + zz), 2.0 * (xy + wz), 2.0 * (xz - wy)];
+            let ax1 = [2.0 * (xy - wz), 1.0 - 2.0 * (xx + zz), 2.0 * (yz + wx)];
+            let ax2 = [2.0 * (xz + wy), 2.0 * (yz - wx), 1.0 - 2.0 * (xx + yy)];
 
-        if snap_ground {
-            let extent_y = ax0[1].abs() * hx + ax1[1].abs() * hy + ax2[1].abs() * hz;
-            ty = extent_y;
-            transforms_soa[tb + 1] = ty;
+            let hx = safe_finite(half_extents_soa[hb], 0.35).abs().max(0.02) * sx;
+            let hy = safe_finite(half_extents_soa[hb + 1], 0.85).abs().max(0.02) * sy;
+            let hz = safe_finite(half_extents_soa[hb + 2], 0.25).abs().max(0.02) * sz;
+
+            if snap_ground {
+                let extent_y = ax0[1].abs() * hx + ax1[1].abs() * hy + ax2[1].abs() * hz;
+                ty = extent_y;
+                transforms_soa[tb + 1] = ty;
+            }
+
+            // 열-우선 4x4 행렬 기록
+            out_mats4x4[mb] = ax0[0] * sx;
+            out_mats4x4[mb + 1] = ax0[1] * sx;
+            out_mats4x4[mb + 2] = ax0[2] * sx;
+            out_mats4x4[mb + 3] = 0.0;
+            out_mats4x4[mb + 4] = ax1[0] * sy;
+            out_mats4x4[mb + 5] = ax1[1] * sy;
+            out_mats4x4[mb + 6] = ax1[2] * sy;
+            out_mats4x4[mb + 7] = 0.0;
+            out_mats4x4[mb + 8] = ax2[0] * sz;
+            out_mats4x4[mb + 9] = ax2[1] * sz;
+            out_mats4x4[mb + 10] = ax2[2] * sz;
+            out_mats4x4[mb + 11] = 0.0;
+            out_mats4x4[mb + 12] = tx;
+            out_mats4x4[mb + 13] = ty;
+            out_mats4x4[mb + 14] = tz;
+            out_mats4x4[mb + 15] = 1.0;
+
+            let base = i * OBB3D_FLAT_STRIDE;
+            flat_obbs[base] = tx;
+            flat_obbs[base + 1] = ty;
+            flat_obbs[base + 2] = tz;
+            flat_obbs[base + 3..base + 6].copy_from_slice(&ax0);
+            flat_obbs[base + 6..base + 9].copy_from_slice(&ax1);
+            flat_obbs[base + 9..base + 12].copy_from_slice(&ax2);
+            flat_obbs[base + 12] = hx;
+            flat_obbs[base + 13] = hy;
+            flat_obbs[base + 14] = hz;
         }
 
-        // 열-우선 4x4 행렬 기록
-        out_mats4x4[mb] = ax0[0] * sx;
-        out_mats4x4[mb + 1] = ax0[1] * sx;
-        out_mats4x4[mb + 2] = ax0[2] * sx;
-        out_mats4x4[mb + 3] = 0.0;
-        out_mats4x4[mb + 4] = ax1[0] * sy;
-        out_mats4x4[mb + 5] = ax1[1] * sy;
-        out_mats4x4[mb + 6] = ax1[2] * sy;
-        out_mats4x4[mb + 7] = 0.0;
-        out_mats4x4[mb + 8] = ax2[0] * sz;
-        out_mats4x4[mb + 9] = ax2[1] * sz;
-        out_mats4x4[mb + 10] = ax2[2] * sz;
-        out_mats4x4[mb + 11] = 0.0;
-        out_mats4x4[mb + 12] = tx;
-        out_mats4x4[mb + 13] = ty;
-        out_mats4x4[mb + 14] = tz;
-        out_mats4x4[mb + 15] = 1.0;
-
-        obbs.push(Obb3D {
-            center: [tx, ty, tz],
-            axes: [ax0, ax1, ax2],
-            half: [hx, hy, hz],
-        });
-    }
-
-    let mut overlap_pairs = 0_u32;
-    for i in 0..count {
-        for j in (i + 1)..count {
-            if sat_obb_overlap(&obbs[i], &obbs[j]) {
-                out_overlap_flags[i] = 1;
-                out_overlap_flags[j] = 1;
-                overlap_pairs += 1;
+        let mut pairs = 0_u32;
+        for i in 0..count {
+            let obb_i = read_obb(flat_obbs, i);
+            for j in (i + 1)..count {
+                let obb_j = read_obb(flat_obbs, j);
+                if sat_obb_overlap(&obb_i, &obb_j) {
+                    out_overlap_flags[i] = 1;
+                    out_overlap_flags[j] = 1;
+                    pairs += 1;
+                }
             }
         }
-    }
+        pairs
+    });
     Ok(overlap_pairs)
 }
 
@@ -378,27 +484,34 @@ pub fn spatial_hash_hit_test_2d(
     let max_cy = ((qy + radius) / cell).floor() as i32;
     let r_sq = radius * radius;
 
-    let mut matches: Vec<(f32, u32)> = Vec::new();
-    for i in 0..point_count {
-        let px = safe_finite(points_xy[i * 2], 0.0);
-        let py = safe_finite(points_xy[i * 2 + 1], 0.0);
-        let cx = (px / cell).floor() as i32;
-        let cy = (py / cell).floor() as i32;
-        if cx < min_cx || cx > max_cx || cy < min_cy || cy > max_cy {
-            continue;
+    let write_count = crate::scratch_arena::with_kernel_scratch_result(|pool| {
+        let packed = pool.slice_u64_a(point_count, false);
+        let mut match_len = 0usize;
+        for i in 0..point_count {
+            let px = safe_finite(points_xy[i * 2], 0.0);
+            let py = safe_finite(points_xy[i * 2 + 1], 0.0);
+            let cx = (px / cell).floor() as i32;
+            let cy = (py / cell).floor() as i32;
+            if cx < min_cx || cx > max_cx || cy < min_cy || cy > max_cy {
+                continue;
+            }
+            let dx = px - qx;
+            let dy = py - qy;
+            let d_sq = dx * dx + dy * dy;
+            if d_sq <= r_sq {
+                let d_bits = if d_sq == 0.0 { 0u32 } else { d_sq.to_bits() };
+                packed[match_len] = (u64::from(d_bits) << 32) | (i as u64 & 0xFFFF_FFFF);
+                match_len += 1;
+            }
         }
-        let dx = px - qx;
-        let dy = py - qy;
-        let d_sq = dx * dx + dy * dy;
-        if d_sq <= r_sq {
-            matches.push((d_sq, i as u32));
+        let slice = &mut packed[..match_len];
+        slice.sort_unstable();
+        let count = match_len.min(out_indices.len());
+        for (k, &entry) in slice.iter().take(count).enumerate() {
+            out_indices[k] = (entry & 0xFFFF_FFFF) as u32;
         }
-    }
-    matches.sort_by(|a, b| a.0.total_cmp(&b.0).then_with(|| a.1.cmp(&b.1)));
-    let write_count = matches.len().min(out_indices.len());
-    for (k, &(_, idx)) in matches.iter().take(write_count).enumerate() {
-        out_indices[k] = idx;
-    }
+        count
+    });
     Ok(write_count)
 }
 
@@ -452,5 +565,23 @@ mod tests {
         let hit_n = spatial_hash_hit_test_2d(&out_xy, n, 10.0, 5.0, 2.5, 4.0, &mut hits).expect("hit");
         assert!(hit_n >= 1);
         assert_eq!(hits[0], 4);
+    }
+
+    #[test]
+    fn frame_slab_target_overflow_never_aliases_and_grows_after_reset() {
+        let mut pool = RingSlabPool::with_capacity(4096);
+        let first = pool.alloc_frame_target(3072, 16);
+        assert_eq!(first, Some(FrameSlabTarget::Primary(0)));
+        let base_before = pool.slice_mut_ptr_parts().0;
+
+        let second = pool.alloc_frame_target(2048, 32);
+        assert!(matches!(second, Some(FrameSlabTarget::Overflow { chunk_idx: 0, .. })));
+        assert_eq!(pool.slice_mut_ptr_parts().0, base_before);
+        assert!(pool.used_bytes() >= 5120);
+
+        pool.reset();
+        assert_eq!(pool.used_bytes(), 0);
+        assert!(pool.capacity() >= 5120);
+        assert_eq!(pool.alloc_frame_target(4096, 16), Some(FrameSlabTarget::Primary(0)));
     }
 }

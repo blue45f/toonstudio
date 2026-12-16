@@ -5,18 +5,18 @@ use serde_json::json;
 use std::collections::VecDeque;
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{SocketAddr, TcpListener, TcpStream};
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Condvar, Mutex};
 use std::thread::{self, JoinHandle};
 use std::time::Duration;
 
 use crate::http_types::{
-    parse_request_target, HttpMethod, HttpRequest, HttpResponse, ResponseBody,
+    parse_request_target, reason_phrase, HttpMethod, HttpRequest, HttpResponse, ResponseBody,
 };
-use crate::routes::{dispatch_request, CoreState};
+use crate::routes::{dispatch_request, strangler_proxy, CoreState};
 use crate::security_middleware::{
-    apply_cors_headers, body_limit_for_path, format_exception_response, resolve_request_id,
-    ApiError, RequestContext,
+    apply_cors_headers, body_limit_for_path, check_edge_origin_auth, check_runtime_role_guard,
+    format_exception_response, resolve_request_id, ApiError, RequestContext,
 };
 
 const MAX_QUEUE_CAPACITY: usize = 512;
@@ -39,6 +39,7 @@ struct WorkerPool {
 pub struct ServerHandle {
     addr: SocketAddr,
     stop: Arc<AtomicBool>,
+    active_ws: Arc<AtomicUsize>,
     pool: Arc<WorkerPool>,
     threads: Vec<JoinHandle<()>>,
 }
@@ -57,6 +58,7 @@ impl ServerHandle {
         for handle in self.threads.drain(..) {
             let _ = handle.join();
         }
+        drain_ws_tunnels(&self.active_ws);
     }
 
     fn signal_stop(&self) {
@@ -84,6 +86,16 @@ impl Drop for ServerHandle {
         for handle in self.threads.drain(..) {
             let _ = handle.join();
         }
+        drain_ws_tunnels(&self.active_ws);
+    }
+}
+
+fn drain_ws_tunnels(active_ws: &AtomicUsize) {
+    for _ in 0..40 {
+        if active_ws.load(Ordering::SeqCst) == 0 {
+            break;
+        }
+        thread::sleep(Duration::from_millis(25));
     }
 }
 
@@ -98,6 +110,7 @@ pub fn start_with_listener(
 ) -> std::io::Result<ServerHandle> {
     let addr = listener.local_addr()?;
     let stop = Arc::new(AtomicBool::new(false));
+    let active_ws = Arc::new(AtomicUsize::new(0));
     let pool = Arc::new(WorkerPool {
         queue: Mutex::new(QueueState {
             streams: VecDeque::with_capacity(MAX_QUEUE_CAPACITY.min(64)),
@@ -105,7 +118,7 @@ pub fn start_with_listener(
         }),
         cond: Condvar::new(),
     });
-    let mut threads = spawn_workers(&pool, &state, &stop);
+    let mut threads = spawn_workers(&pool, &state, &stop, &active_ws);
     let accept_stop = Arc::clone(&stop);
     let accept_pool = Arc::clone(&pool);
     let accept_thread = thread::Builder::new()
@@ -115,6 +128,7 @@ pub fn start_with_listener(
     Ok(ServerHandle {
         addr,
         stop,
+        active_ws,
         pool,
         threads,
     })
@@ -122,6 +136,7 @@ pub fn start_with_listener(
 
 pub fn serve_blocking(listener: TcpListener, state: Arc<CoreState>) -> std::io::Result<()> {
     let stop = Arc::new(AtomicBool::new(false));
+    let active_ws = Arc::new(AtomicUsize::new(0));
     let pool = Arc::new(WorkerPool {
         queue: Mutex::new(QueueState {
             streams: VecDeque::with_capacity(MAX_QUEUE_CAPACITY.min(64)),
@@ -129,8 +144,16 @@ pub fn serve_blocking(listener: TcpListener, state: Arc<CoreState>) -> std::io::
         }),
         cond: Condvar::new(),
     });
-    let _workers = spawn_workers(&pool, &state, &stop);
-    accept_loop(listener, stop, pool);
+    let workers = spawn_workers(&pool, &state, &stop, &active_ws);
+    accept_loop(listener, Arc::clone(&stop), Arc::clone(&pool));
+    stop.store(true, Ordering::SeqCst);
+    if let Ok(mut q) = pool.queue.lock() {
+        q.shutdown = true;
+        pool.cond.notify_all();
+    }
+    for worker in workers {
+        let _ = worker.join();
+    }
     Ok(())
 }
 
@@ -138,6 +161,7 @@ fn spawn_workers(
     pool: &Arc<WorkerPool>,
     state: &Arc<CoreState>,
     stop: &Arc<AtomicBool>,
+    active_ws: &Arc<AtomicUsize>,
 ) -> Vec<JoinHandle<()>> {
     let count = state.config.worker_threads.clamp(2, 64);
     let mut threads = Vec::with_capacity(count);
@@ -145,9 +169,10 @@ fn spawn_workers(
         let p = Arc::clone(pool);
         let s = Arc::clone(state);
         let st = Arc::clone(stop);
+        let ws = Arc::clone(active_ws);
         if let Ok(handle) = thread::Builder::new()
             .name(format!("core-api-worker-{idx}"))
-            .spawn(move || worker_loop(p, s, st))
+            .spawn(move || worker_loop(p, s, st, ws))
         {
             threads.push(handle);
         }
@@ -189,7 +214,12 @@ fn accept_loop(listener: TcpListener, stop: Arc<AtomicBool>, pool: Arc<WorkerPoo
     }
 }
 
-fn worker_loop(pool: Arc<WorkerPool>, state: Arc<CoreState>, stop: Arc<AtomicBool>) {
+fn worker_loop(
+    pool: Arc<WorkerPool>,
+    state: Arc<CoreState>,
+    stop: Arc<AtomicBool>,
+    active_ws: Arc<AtomicUsize>,
+) {
     loop {
         let stream = {
             let mut guard = match pool.queue.lock() {
@@ -211,7 +241,7 @@ fn worker_loop(pool: Arc<WorkerPool>, state: Arc<CoreState>, stop: Arc<AtomicBoo
             }
         };
         let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-            handle_connection(stream, &state, &stop);
+            handle_connection(stream, &state, &stop, &active_ws);
         }));
     }
 }
@@ -242,7 +272,12 @@ enum ReadOutcome {
     },
 }
 
-fn handle_connection(stream: TcpStream, state: &CoreState, stop: &AtomicBool) {
+fn handle_connection(
+    stream: TcpStream,
+    state: &CoreState,
+    stop: &Arc<AtomicBool>,
+    active_ws: &Arc<AtomicUsize>,
+) {
     let _ = stream.set_write_timeout(Some(CONNECTION_IO_TIMEOUT));
     let _ = stream.set_nodelay(true);
     let Ok(read_stream) = stream.try_clone() else {
@@ -273,6 +308,37 @@ fn handle_connection(stream: TcpStream, state: &CoreState, stop: &AtomicBool) {
                 break;
             }
             ReadOutcome::Ready { req, keep_alive } => {
+                if strangler_proxy::is_websocket_upgrade_request(&req) {
+                    let request_id = resolve_request_id(&req);
+                    if let Some(res) = check_edge_origin_auth(&req, &state.config, &request_id) {
+                        let _ = write_http_response(&mut writer, false, res, false);
+                        break;
+                    }
+                    if let Some(mut res) =
+                        check_runtime_role_guard(&req, &state.config, &request_id)
+                    {
+                        apply_cors_headers(&req, &mut res, &state.config);
+                        let _ = write_http_response(&mut writer, false, res, false);
+                        break;
+                    }
+                    let buffered_tail = reader.buffer().to_vec();
+                    drop(reader);
+                    let ctx = RequestContext {
+                        request_id,
+                        auth_user: None,
+                        auth_source: None,
+                    };
+                    strangler_proxy::handle_websocket_upgrade(
+                        &req,
+                        writer,
+                        &buffered_tail,
+                        &state.config,
+                        &ctx,
+                        stop,
+                        active_ws,
+                    );
+                    break;
+                }
                 let is_head = req.method == HttpMethod::Head;
                 let res = match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
                     dispatch_request(&req, state)
@@ -630,28 +696,6 @@ fn read_body_chunked(reader: &mut BufReader<TcpStream>, limit: usize) -> Result<
         if crlf != *b"\r\n" {
             return Err(false);
         }
-    }
-}
-
-fn reason_phrase(status: u16) -> &'static str {
-    match status {
-        200 => "OK",
-        201 => "Created",
-        202 => "Accepted",
-        204 => "No Content",
-        400 => "Bad Request",
-        401 => "Unauthorized",
-        403 => "Forbidden",
-        404 => "Not Found",
-        409 => "Conflict",
-        413 => "Payload Too Large",
-        428 => "Precondition Required",
-        429 => "Too Many Requests",
-        500 => "Internal Server Error",
-        501 => "Not Implemented",
-        502 => "Bad Gateway",
-        503 => "Service Unavailable",
-        _ => "OK",
     }
 }
 

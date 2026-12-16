@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 /** Runs the same bounded contracts in normal web CI and from a dependency-light terminal. */
 describe("creator workflow upgrade contracts", () => {
   it("passes the bilingual, offline, video, AI transport and wiring regression suite", () => {
-    const root = resolve(dirname(fileURLToPath(import.meta.url)), "../../../../..");
+    const root = resolve(dirname(fileURLToPath(import.meta.url)), "../../../../../..");
     const output = execFileSync(process.execPath, [resolve(root, "tools/verify-creator-workflow-upgrades.mjs")], {
       cwd: root,
       encoding: "utf8",

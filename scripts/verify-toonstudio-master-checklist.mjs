@@ -47,7 +47,7 @@ const SITEWIDE_HUB_HEADINGS = [
   ["marketing/PricingWorkstyleMatcher.tsx", /<h2\b[^>]*>\s*\{t\(/],
   ["legal/SitemapPage.tsx", /<header className="sitemap-menu-header">\s*<h1>\{bt\(/],
   ["creator/studio-shell/StudioProjectLibraryManagementHeader.tsx", /<h1\b[^>]*>\s*\{bi\(\(STUDIO_PROJECT_LIBRARY_MANAGEMENT_LABELS/],
-  ["creator/character-shaper/landing/CharacterShaperLandingHero.tsx", /<h1\b/],
+  ["creator/character-platform/sculpt-workspace/landing/CharacterSculptLandingHero.tsx", /<h1\b/],
 ];
 const FOOTER_POLICY_PATHS = ["/terms", "/privacy", "/copyright"];
 const FOOTER_ROUTE_PATHS = ["/about/technology", "/help", "/sitemap", "/sitemap/:section", "/accessibility", ...FOOTER_POLICY_PATHS];
@@ -245,7 +245,7 @@ function createCoreCheckDefinitions() {
       index: 4,
       id: "vibrant-studio-fx-foley-km7-haptics",
       title: "Web Audio 절차적 Foley & KM7 믹싱 & 햅틱 엔진",
-      remediation: "vibrant-studio-fx 모듈, StudioCspFullBrushAtelierPanel 마운트, KM7 코어를 확인하세요.",
+      remediation: "audio/foley-friction-profiles 모듈, StudioIllustrationFullBrushAtelierPanel 마운트, KM7 코어를 확인하세요.",
       files: [
         `${CREATOR}/audio/foley-friction-profiles/studio-procedural-foley-audio.ts`,
         `${CREATOR}/audio/foley-friction-profiles/studio-paper-and-pigment-physics.ts`,
@@ -256,7 +256,7 @@ function createCoreCheckDefinitions() {
       ],
       patterns: [
         [`${CREATOR}/render/studio-webgpu-km7-spectral-core.ts`, [["KM7_BAND_COUNT = 7", /KM7_BAND_COUNT\s*=\s*7/]]],
-        [`${CREATOR}/brush/procedural-texel-catalog/StudioCspFullBrushAtelierPanel.tsx`, [["vibrant-studio-fx import", "../vibrant-studio-fx"], ["<StudioVibrantSpriteIcon 마운트", "<StudioVibrantSpriteIcon"]]],
+        [`${CREATOR}/brush/procedural-texel-catalog/StudioIllustrationFullBrushAtelierPanel.tsx`, [["foley-friction-profiles import", "../../audio/foley-friction-profiles"], ["<StudioVibrantSpriteIcon 마운트", "<StudioVibrantSpriteIcon"]]],
       ],
       evidence: (r) => `핵심 파일 ${r.verifiedFileCount}/6 + 브러시 아틀리에 마운트·KM7 확인`,
     }),
@@ -312,13 +312,13 @@ function createCoreCheckDefinitions() {
       index: 8,
       id: "nextgen-perf-wasm64-webnn-lod",
       title: "Wasm64·WebNN·Compute Pressure·Shader Vector Ink 엔진",
-      remediation: "nextgen-perf-engine 모듈 및 StudioAppSettingsPanel 마운트를 확인하세요.",
+      remediation: "render/vector-lod-arena 모듈 및 StudioAppSettingsPanel 마운트를 확인하세요.",
       files: [
         `${CREATOR}/render/vector-lod-arena/wasm64-memory-arena-planner.ts`,
         `${CREATOR}/render/vector-lod-arena/webnn-webcodecs-stream-adapter.ts`,
         `${CREATOR}/render/vector-lod-arena/vector-ink-lod-kernel.ts`,
-        `${CREATOR}/render/vector-lod-arena/StudioNextGenPerfTelemetryCard.tsx`,
-        `${CREATOR}/render/vector-lod-arena/nextgen-perf-engine.test.tsx`,
+        `${CREATOR}/render/vector-lod-arena/StudioGenPerfTelemetryCard.tsx`,
+        `${CREATOR}/render/vector-lod-arena/modern-perf-engine.test.tsx`,
       ],
       patterns: [
         [`${CREATOR}/render/vector-lod-arena/wasm64-memory-arena-planner.ts`, [["detectWasm64Support", "detectWasm64Support"]]],
@@ -481,18 +481,18 @@ function createCoreCheckDefinitions() {
       index: 17,
       id: "showcase-compare-tech-and-4innov-strip",
       title: "/compare/studio & /tech 6탭 라이브 쇼케이스 + 4대 혁신 스트립",
-      remediation: "StudioNextGenInnovationsStrip.tsx 및 StudioCompetitorBenchmarkPage.tsx 마운트, catalog.routes.tsx를 확인하세요.",
+      remediation: "StudioGenInnovationsStrip.tsx 및 StudioCompetitorBenchmarkPage.tsx 마운트, catalog.routes.tsx를 확인하세요.",
       files: [
         `${SHOWCASE}/StudioCompetitorBenchmarkPage.tsx`,
         `${SHOWCASE}/ToonStudioTechShowcasePage.tsx`,
         `${SHOWCASE}/TechLlmMcpAndResearchTabs.tsx`,
-        `${SHOWCASE}/StudioNextGenInnovationsStrip.tsx`,
+        `${SHOWCASE}/StudioGenInnovationsStrip.tsx`,
         `${SHOWCASE}/showcase-pages.test.tsx`,
       ],
       patterns: [
         [`${SHOWCASE}/StudioCompetitorBenchmarkPage.tsx`, [["<StudioNextGenInnovationsStrip 마운트", "<StudioNextGenInnovationsStrip"]]],
         [
-          `${SHOWCASE}/StudioNextGenInnovationsStrip.tsx`,
+          `${SHOWCASE}/StudioGenInnovationsStrip.tsx`,
           [
             ["neural-memory 혁신", "neural-memory"],
             ["crossmedia-ip 혁신", "crossmedia-ip"],
@@ -504,7 +504,7 @@ function createCoreCheckDefinitions() {
       ],
       forbidden: [
         {
-          file: `${SHOWCASE}/StudioNextGenInnovationsStrip.tsx`,
+          file: `${SHOWCASE}/StudioGenInnovationsStrip.tsx`,
           stripComments: true,
           rules: [["TSX 원시 hex 색상 금지", /#[0-9a-fA-F]{3,8}\b/]],
         },
@@ -531,7 +531,7 @@ function createCoreCheckDefinitions() {
         [`${CREATOR}/studio-shell/StudioProjectLibraryPage.tsx`, [["내 작업 기본 화면", /return <StudioProjectLibraryManagementPage\s*\/>/]]],
         [`${CREATOR}/studio-shell/StudioProjectLibraryManagementPage.tsx`, [["내 작업 제목 마운트", /<StudioProjectLibraryManagementHeader\b/]]],
         ["apps/web/src/domains/community/CommunityPage.tsx", [["커뮤니티 제목 마운트", /<CommunityPlazaHeroStage\b/]]],
-        [`${CREATOR}/CharacterShaperLandingPage.tsx`, [["캐릭터 제목 마운트", /<CharacterShaperLandingHero\b/]]],
+        [`${CREATOR}/CharacterSculptLandingPage.tsx`, [["캐릭터 제목 마운트", /<CharacterShaperLandingHero\b/]]],
         ["apps/web/src/shared/components/site-footer.tsx", [
           ["푸터 랜드마크", /<footer\b[^>]*data-site-chrome="footer"/], ["공통 지도 링크 마운트", /shown\.map\(\(item\) => \(\s*<li\b[^>]*>\s*<Link href=\{item\.href\}/],
           ["기술 링크 고정", /FOOTER_PINNED_IDS[^=]*= new Set\(\["technology"\]\)/], ["도움말 링크", /<Link href=\{help\.href\}/], ["사이트맵 링크", /<Link href=\{sitemap\.href\}/],

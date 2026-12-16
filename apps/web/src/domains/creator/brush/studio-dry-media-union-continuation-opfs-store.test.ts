@@ -17,6 +17,7 @@ class MemoryFile {
   ) {}
 
   async createSyncAccessHandle() {
+    this.directory.events.push(`${this.name}:open`);
     let closed = false;
     return {
       getSize: () => this.bytes.byteLength,
@@ -55,6 +56,7 @@ class MemoryFile {
         }
       },
       close: () => {
+        if (!closed) this.directory.events.push(`${this.name}:close`);
         closed = true;
       },
     };
@@ -294,5 +296,49 @@ describe("dry-media continuation OPFS CAS", () => {
       new Uint8Array([1, 2, 3]),
     )).rejects.toMatchObject({ code: "INVALID_ARGUMENT" });
     await store.close();
+  });
+
+  it("pools active staging handles across batches and opens .pending once during putCas", async () => {
+    const root = new MemoryDirectory();
+    const store = await createStudioDryMediaUnionContinuationOpfsCasStore(
+      new DedicatedWorkerGlobalScope(root),
+    );
+    const pages = await getCasDirectory(root, "pages");
+    const casRoot = await root.getDirectoryHandle(STUDIO_DRY_MEDIA_UNION_CAS_ROOT_NAME);
+    const staging = await casRoot.getDirectoryHandle("staging");
+
+    // Single putCas opens .pending once across inspect -> write -> flush -> verify.
+    const payload = new Uint8Array([10, 20, 30, 40, 50]);
+    const digest = sha256HexPortable(payload);
+    await store.putCas("page", digest, payload);
+    const pendingOpens = pages.events.filter((event) => event === `${digest}.pending:open`);
+    const pendingCloses = pages.events.filter((event) => event === `${digest}.pending:close`);
+    const binOpens = pages.events.filter((event) => event === `${digest}.bin:open`);
+    expect(pendingOpens).toHaveLength(1);
+    expect(pendingCloses).toHaveLength(1);
+    expect(binOpens).toHaveLength(1);
+
+    // Active stroke staging handle stays open across multiple appendStaging batches.
+    expect(await store.appendStaging("dry-stroke-1", BigInt(0), new Uint8Array([1, 2]))).toBe(BigInt(2));
+    expect(await store.appendStaging("dry-stroke-1", BigInt(2), new Uint8Array([3, 4]))).toBe(BigInt(4));
+    expect(staging.events.filter((event) => event === "dry-stroke-1.staging:open")).toHaveLength(1);
+    expect(staging.events.filter((event) => event === "dry-stroke-1.staging:flush")).toHaveLength(2);
+    expect(staging.events.filter((event) => event === "dry-stroke-1.staging:close")).toHaveLength(0);
+
+    // removeStaging flushes and closes the pooled handle cleanly.
+    await store.removeStaging("dry-stroke-1");
+    expect(staging.events.filter((event) => event === "dry-stroke-1.staging:flush")).toHaveLength(3);
+    expect(staging.events.filter((event) => event === "dry-stroke-1.staging:close")).toHaveLength(1);
+
+    // Error evicts & closes pooled handle cleanly; close() flushes and closes active handles.
+    await store.appendStaging("dry-stroke-err", BigInt(0), new Uint8Array([9]));
+    await expect(store.appendStaging("dry-stroke-err", BigInt(0), new Uint8Array([8])))
+      .rejects.toMatchObject({ code: "WRITE_FAILED" });
+    expect(staging.events.filter((event) => event === "dry-stroke-err.staging:close")).toHaveLength(1);
+
+    await store.appendStaging("dry-stroke-2", BigInt(0), new Uint8Array([7, 8]));
+    await store.close();
+    expect(staging.events.filter((event) => event === "dry-stroke-2.staging:close")).toHaveLength(1);
+    expect(staging.events.filter((event) => event === "dry-stroke-2.staging:flush")).toHaveLength(2);
   });
 });

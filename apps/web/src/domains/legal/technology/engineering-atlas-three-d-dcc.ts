@@ -116,7 +116,7 @@ export const BLENDER_MCP_TOONBRIDGE: EngineeringAtlasEntry = {
         "Choosing a .toonchar.zip made by the Blender extension allows preview and import only after the manifest, sizes, SHA-256 and GLB header are checked.",
       ),
       paths: [
-        `${CREATOR_DIR}/character-platform/sculpt-workspace/CharacterShaperBlenderPackage.tsx`,
+        `${CREATOR_DIR}/character-platform/sculpt-workspace/CharacterSculptBlenderPackage.tsx`,
         `${CREATOR_DIR}/vrm/studio-vrm-blender-package-import.ts#prepareBlenderCharacterPackage`,
         `${CREATOR_DIR}/vrm/studio-vrm-blender-character-package.ts`,
       ],

@@ -18,23 +18,23 @@ const manifest: StudioViteManifest = {
   shared: { file: "assets/shared-hash.js", css: ["assets/shared-hash.css"], dynamicImports: ["heavy"] },
   heavy: { file: "assets/unrelated-heavy.js" },
 };
-const files = ["studio-local-database.worker-hash.js", "sqlite3-hash.wasm", "sqlite3-opfs-async-proxy-hash.js", "unrelated-heavy.wasm"];
+const files = ["local-database.worker-hash.js", "sqlite3-hash.wasm", "sqlite3-opfs-async-proxy-hash.js", "unrelated-heavy.wasm"];
 describe("explicit offline drawing pack", () => {
   it("includes the complete static drawing and storage closure without unrelated lazy tools", () => {
     const urls = collectStudioOfflineDrawingUrls(manifest, files);
     expect(urls).toContain("/assets/shared-hash.css");
     expect(urls).toContain("/assets/StudioEnhancedExportMenuPanel-hash.js");
-    expect(urls).toContain("/assets/studio-capture-readiness-hash.js");
-    expect(urls).toContain("/assets/studio-project-file-hash.js");
-    expect(urls).toContain("/assets/studio-pages-history-durable-runtime-hash.js");
+    expect(urls).toContain("/assets/capture-readiness-hash.js");
+    expect(urls).toContain("/assets/project-file-hash.js");
+    expect(urls).toContain("/assets/pages-history-durable-runtime-hash.js");
     expect(urls).toEqual(expect.arrayContaining([
-      "/assets/StudioPageThumbnails-hash.js", "/assets/studio-lowlatency-predictor-hash.js",
+      "/assets/StudioPageThumbnails-hash.js", "/assets/lowlatency-predictor-hash.js",
       "/assets/studio-procedural-foley-audio-hash.js", "/assets/StudioDrawingClarityExport-hash.js",
       "/assets/studio-skia-document-export-hash.js", "/assets/studio-unified-preflight-contract-hash.js",
       "/assets/skia.js", "/assets/document-loader.js", "/assets/kit.js", "/assets/kit-url.js", "/assets/kit.wasm",
     ]));
     expect(urls).not.toContain("/assets/unrelated-engine.js");
-    expect(urls).toContain("/assets/studio-local-database.worker-hash.js");
+    expect(urls).toContain("/assets/local-database.worker-hash.js");
     expect(urls).toContain("/assets/sqlite3-hash.wasm");
     expect(urls.some((url) => url.includes("unrelated-heavy"))).toBe(false);
     expect(new Set(urls).size).toBe(urls.length);

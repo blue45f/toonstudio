@@ -50,6 +50,8 @@ export const STUDIO_LOCAL_DATABASE_WORKER_METHODS = Object.freeze([
   "listCrdtRecoveryCandidates",
   "getCrdtRecoveryCandidate",
   "putCrdtRecoveryRecord",
+  "inspectMaintenanceHealth",
+  "executeWalCheckpoint",
 ] as const);
 
 export type StudioLocalDatabaseWorkerMethod =
@@ -102,6 +104,8 @@ const METHOD_EFFECT = Object.freeze({
   listCrdtRecoveryCandidates: "read",
   getCrdtRecoveryCandidate: "read",
   putCrdtRecoveryRecord: "mutation",
+  inspectMaintenanceHealth: "read",
+  executeWalCheckpoint: "mutation",
 } as const satisfies Record<StudioLocalDatabaseWorkerMethod, "read" | "mutation">);
 
 export const STUDIO_LOCAL_DATABASE_WORKER_MUTATION_METHODS: readonly StudioLocalDatabaseWorkerMethod[] =

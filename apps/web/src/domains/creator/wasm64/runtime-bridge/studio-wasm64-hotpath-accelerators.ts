@@ -69,10 +69,15 @@ function getReadyFast(): FastKernelsExtRuntime | null {
 
 function getReadySuite(): StudioWasm64ExtendedSuiteRuntime | null { return getCachedExtendedSuiteRuntimeSlot(); }
 
+const MAX_RETAINED_SUITE_RAW_SLAB_BYTES = 16 * 1024 * 1024;
+interface SuiteRawSlabState { slabPtr: number; slabCap: number; busy: boolean; highWaterBytes: number; }
+const suiteRawSlabPool = new WeakMap<object, SuiteRawSlabState>();
+
 function withSuiteRawAlloc<T>(
   suite: StudioWasm64ExtendedSuiteRuntime, fnName: string,
   fn: (memory: WebAssembly.Memory, ptrArg: (p: number) => number | bigint, alloc: (bytes: number) => number, callI32: (...args: (number | bigint)[]) => number) => T,
 ): T | null {
+  if (suite.getMetadata().linearMemoryBytes === 0) return null;
   const exp = suite.getRawExports?.() as Record<string, unknown> | undefined;
   if (!exp || !(exp.memory instanceof WebAssembly.Memory) || typeof exp.wasm_alloc !== "function" || typeof exp.wasm_free !== "function" || typeof exp[fnName] !== "function") return null;
   const memory = exp.memory, isMem64 = suite.getMetadata().memory64Active;
@@ -80,17 +85,70 @@ function withSuiteRawAlloc<T>(
   const rawFree = exp.wasm_free as (ptr: number | bigint, len: number | bigint) => void;
   const targetFn = exp[fnName] as RawWasmFn;
   const ptrArg = (p: number): number | bigint => (isMem64 ? BigInt(p) : p >>> 0);
-  const allocs: Array<[number, number]> = [];
+  const toSizeArg = (bytes: number): number | bigint => (isMem64 ? BigInt(bytes) : bytes >>> 0);
+  let pool = suiteRawSlabPool.get(exp);
+  if (!pool) {
+    pool = { slabPtr: 0, slabCap: 0, busy: false, highWaterBytes: 0 };
+    suiteRawSlabPool.set(exp, pool);
+  }
+  const useSlab = !pool.busy;
+  if (useSlab) pool.busy = true;
+  let slabCursor = 0;
+  let frameBytes = 0;
+  const heapAllocs: Array<[number, number]> = [];
   const alloc = (bytes: number): number => {
-    const req = Math.max(16, bytes), raw = rawAlloc(isMem64 ? BigInt(req) : req >>> 0);
+    const req = Math.max(16, bytes);
+    const aligned = Math.ceil(req / 16) * 16;
+    if (useSlab && aligned <= MAX_RETAINED_SUITE_RAW_SLAB_BYTES) {
+      frameBytes += aligned;
+      if (frameBytes <= MAX_RETAINED_SUITE_RAW_SLAB_BYTES && frameBytes > pool.highWaterBytes) {
+        pool.highWaterBytes = frameBytes;
+      }
+      if (pool.slabPtr !== 0 && slabCursor + aligned <= pool.slabCap) {
+        const ptr = pool.slabPtr + slabCursor;
+        slabCursor += aligned;
+        new Uint8Array(memory.buffer, ptr, req).fill(0);
+        return ptr;
+      }
+    }
+    const raw = rawAlloc(toSizeArg(req));
     const p = typeof raw === "bigint" ? Number(raw) : raw >>> 0;
     if (!Number.isSafeInteger(p) || p <= 0) throw new Error(`WASM alloc failed (${req}B)`);
-    allocs.push([p, req]);
+    heapAllocs.push([p, req]);
     return p;
   };
   try { return fn(memory, ptrArg, alloc, (...args) => Number(targetFn(...args))); }
   catch { return null; }
-  finally { while (allocs.length > 0) { const pair = allocs.pop(); if (pair) rawFree(ptrArg(pair[0]), isMem64 ? BigInt(pair[1]) : pair[1] >>> 0); } }
+  finally {
+    while (heapAllocs.length > 0) {
+      const pair = heapAllocs.pop();
+      if (pair) rawFree(ptrArg(pair[0]), toSizeArg(pair[1]));
+    }
+    if (useSlab) {
+      if (pool.highWaterBytes > pool.slabCap && pool.highWaterBytes <= MAX_RETAINED_SUITE_RAW_SLAB_BYTES) {
+        if (pool.slabPtr > 0) {
+          try { rawFree(ptrArg(pool.slabPtr), toSizeArg(pool.slabCap)); } catch { /* ignore cleanup error */ }
+          pool.slabPtr = 0;
+          pool.slabCap = 0;
+        }
+        const nextCap = Math.min(MAX_RETAINED_SUITE_RAW_SLAB_BYTES, Math.max(4096, Math.ceil(pool.highWaterBytes / 4096) * 4096));
+        try {
+          const raw = rawAlloc(toSizeArg(nextCap));
+          const p = typeof raw === "bigint" ? Number(raw) : raw >>> 0;
+          if (Number.isSafeInteger(p) && p > 0 && (p % 16) === 0) {
+            pool.slabPtr = p;
+            pool.slabCap = nextCap;
+          } else if (Number.isSafeInteger(p) && p > 0) {
+            rawFree(ptrArg(p), toSizeArg(nextCap));
+          }
+        } catch {
+          pool.slabPtr = 0;
+          pool.slabCap = 0;
+        }
+      }
+      pool.busy = false;
+    }
+  }
 }
 
 export function getHotpathAcceleratorAvailability(): HotpathAcceleratorAvailability {

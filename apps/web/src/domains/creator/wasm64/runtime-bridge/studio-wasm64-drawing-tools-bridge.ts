@@ -99,7 +99,7 @@ function releaseTonalOpScratch(): void {
 function growTonalBuf(s: TonalOpScratch, ptr: number, cap: number, need: number, minCap: number): [number, number] {
   if (cap >= need) return [ptr, cap];
   freeTonalPtr(s, ptr, cap);
-  const nextCap = (Math.max(need, Math.max(minCap, cap * 2)) + 15) & ~15;
+  const nextCap = Math.ceil(Math.max(need, Math.max(minCap, cap * 2)) / 16) * 16;
   const raw = s.rawAlloc(s.isMem64 ? BigInt(nextCap) : nextCap >>> 0);
   const nextPtr = typeof raw === "bigint" ? Number(raw) : raw >>> 0;
   if (!Number.isSafeInteger(nextPtr) || nextPtr <= 0) throw new Error("tonal scratch alloc failed");

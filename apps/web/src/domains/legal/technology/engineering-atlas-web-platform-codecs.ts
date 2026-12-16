@@ -169,8 +169,8 @@ export const ENGINEERING_ATLAS_WEB_PLATFORM_CODECS: readonly EngineeringAtlasEnt
           ["}"],
         ]),
         explain: t(
-          "코덱 문자열의 수준(level) 계산, 하드웨어/소프트웨어 순위, 비트레이트 권장값은 실제 코드(studio-webcodecs-capability.ts)가 맡습니다. 여기서는 isConfigSupported로 묻는 핵심만 남겼습니다.",
-          "Codec level calculation, hardware and software ranking and bitrate advice live in the real code (studio-webcodecs-capability.ts). This keeps only the core idea of asking with isConfigSupported.",
+          "코덱 문자열의 수준(level) 계산, 하드웨어/소프트웨어 순위, 비트레이트 권장값은 실제 코드(timeline/webcodecs-capability.ts)가 맡습니다. 여기서는 isConfigSupported로 묻는 핵심만 남겼습니다.",
+          "Codec level calculation, hardware and software ranking and bitrate advice live in the real code (timeline/webcodecs-capability.ts). This keeps only the core idea of asking with isConfigSupported.",
         ),
         verify: "types",
       },

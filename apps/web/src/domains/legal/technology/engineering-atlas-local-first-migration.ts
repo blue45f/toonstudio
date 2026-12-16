@@ -179,8 +179,8 @@ export const VERIFIED_LOCALSTORAGE_TO_IDB_MIGRATION: EngineeringAtlasEntry = {
       },
     ],
     pitfall: t(
-      "이 카드는 V12 SQLite 저장소로의 이전이 아닙니다. 스튜디오 V12 정책(LEGACY_DATA_MIGRATION=FALSE)은 옛 키를 부팅 때 읽어 옮기지 않습니다. 또 studio-opfs-migration.ts(localStorage→OPFS)는 코드에 있으나 제품에서 호출하는 곳이 없습니다. IndexedDB도 브라우저 저장소이므로 백업이 아닙니다.",
-      "This card is not about moving data into V12 SQLite: the studio V12 policy (LEGACY_DATA_MIGRATION=FALSE) does not read old keys at boot. studio-opfs-migration.ts (localStorage to OPFS) exists in code but nothing in the product calls it. IndexedDB is browser storage too, so it is not a backup.",
+      "이 카드는 V12 SQLite 저장소로의 이전이 아닙니다. 스튜디오 V12 정책(LEGACY_DATA_MIGRATION=FALSE)은 옛 키를 부팅 때 읽어 옮기지 않습니다. 또 storage/opfs-migration.ts(localStorage→OPFS)는 코드에 있으나 제품에서 호출하는 곳이 없습니다. IndexedDB도 브라우저 저장소이므로 백업이 아닙니다.",
+      "This card is not about moving data into V12 SQLite: the studio V12 policy (LEGACY_DATA_MIGRATION=FALSE) does not read old keys at boot. storage/opfs-migration.ts (localStorage to OPFS) exists in code but nothing in the product calls it. IndexedDB is browser storage too, so it is not a backup.",
     ),
   },
   technologies: ["IndexedDB", "Zustand"],

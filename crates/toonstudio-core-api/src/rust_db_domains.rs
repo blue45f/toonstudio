@@ -26,7 +26,12 @@ fn delete_kv_txn(db: &mut DbHandle, txn: TxnId, ns: &str, key: &str) -> Result<(
         &[DbValue::Text(ns.into()), DbValue::Text(key.into())],
     )?;
     Ok(())
-}fn persist_rating_txn(db: &mut DbHandle, txn: TxnId, r: &MeRatingRecord) -> Result<(), ToonDbError> {
+}
+fn persist_rating_txn(
+    db: &mut DbHandle,
+    txn: TxnId,
+    r: &MeRatingRecord,
+) -> Result<(), ToonDbError> {
     upsert_kv_txn(db, txn, "me_rating", &pair_key(&r.user_id, &r.title_id), r)?;
     db.execute_in_txn(
         txn,
@@ -55,7 +60,12 @@ fn persist_read_txn(db: &mut DbHandle, txn: TxnId, r: &MeReadRecord) -> Result<(
     Ok(())
 }
 
-fn persist_sub_txn(db: &mut DbHandle, txn: TxnId, uid: &str, title_id: &str) -> Result<(), ToonDbError> {
+fn persist_sub_txn(
+    db: &mut DbHandle,
+    txn: TxnId,
+    uid: &str,
+    title_id: &str,
+) -> Result<(), ToonDbError> {
     let payload = json!({ "userId": uid, "titleId": title_id });
     upsert_kv_txn(db, txn, "me_sub", &pair_key(uid, title_id), &payload)?;
     db.execute_in_txn(
@@ -66,8 +76,18 @@ fn persist_sub_txn(db: &mut DbHandle, txn: TxnId, uid: &str, title_id: &str) -> 
     Ok(())
 }
 
-fn persist_review_txn(db: &mut DbHandle, txn: TxnId, rv: &MeReviewRecord) -> Result<(), ToonDbError> {
-    upsert_kv_txn(db, txn, "me_review", &pair_key(&rv.user_id, &rv.title_id), rv)?;
+fn persist_review_txn(
+    db: &mut DbHandle,
+    txn: TxnId,
+    rv: &MeReviewRecord,
+) -> Result<(), ToonDbError> {
+    upsert_kv_txn(
+        db,
+        txn,
+        "me_review",
+        &pair_key(&rv.user_id, &rv.title_id),
+        rv,
+    )?;
     let tags_json = serde_json::to_string(&rv.tags).unwrap_or_else(|_| "[]".into());
     db.execute_in_txn(
         txn,
@@ -87,7 +107,11 @@ fn persist_review_txn(db: &mut DbHandle, txn: TxnId, rv: &MeReviewRecord) -> Res
     Ok(())
 }
 
-fn persist_collection_txn(db: &mut DbHandle, txn: TxnId, c: &MeCollectionRecord) -> Result<(), ToonDbError> {
+fn persist_collection_txn(
+    db: &mut DbHandle,
+    txn: TxnId,
+    c: &MeCollectionRecord,
+) -> Result<(), ToonDbError> {
     upsert_kv_txn(db, txn, "me_collection", &c.id, c)?;
     let tids_json = serde_json::to_string(&c.title_ids).unwrap_or_else(|_| "[]".into());
     db.execute_in_txn(
@@ -112,7 +136,11 @@ pub(crate) fn update_user_profile_db(
     uid: &str,
     patch: UserProfilePatch,
 ) -> Result<UserRecord, StorageError> {
-    let prev = cache.inner.read().ok().and_then(|g| g.users_by_id.get(uid).cloned());
+    let prev = cache
+        .inner
+        .read()
+        .ok()
+        .and_then(|g| g.users_by_id.get(uid).cloned());
     let updated = crate::storage_me::update_user_profile(&cache.inner, uid, patch)?;
     if let Err(err) = db.with_txn(fail, |h, txn| persist_user_txn(h, txn, &updated)) {
         if let Ok(mut g) = cache.inner.write() {
@@ -132,8 +160,13 @@ pub(crate) fn soft_delete_user_db(
     uid: &str,
     now_iso: &str,
 ) -> Result<String, StorageError> {
-    let prev = cache.inner.read().ok().and_then(|g| g.users_by_id.get(uid).cloned());
-    let (old_email, updated) = crate::storage_me::soft_delete_user_inner(&cache.inner, uid, now_iso)?;
+    let prev = cache
+        .inner
+        .read()
+        .ok()
+        .and_then(|g| g.users_by_id.get(uid).cloned());
+    let (old_email, updated) =
+        crate::storage_me::soft_delete_user_inner(&cache.inner, uid, now_iso)?;
     if let Err(err) = db.with_txn(fail, |h, txn| persist_user_txn(h, txn, &updated)) {
         if let Ok(mut g) = cache.inner.write() {
             g.user_id_by_email.remove(&updated.email);
@@ -159,7 +192,12 @@ pub(crate) fn upsert_me_review_db(
         .inner
         .read()
         .ok()
-        .map(|g| (g.me_reviews.get(&key).cloned(), g.me_ratings.get(&key).cloned()))
+        .map(|g| {
+            (
+                g.me_reviews.get(&key).cloned(),
+                g.me_ratings.get(&key).cloned(),
+            )
+        })
         .unwrap_or((None, None));
     let (rev, rate) = crate::storage_me::upsert_me_review(&cache.inner, uid, input)?;
     if let Err(err) = db.with_txn(fail, |h, txn| {
@@ -178,8 +216,12 @@ pub(crate) fn upsert_me_review_db(
                 }
             }
             match prev_rt {
-                Some(r) => { g.me_ratings.insert(key, r); }
-                None => { g.me_ratings.remove(&key); }
+                Some(r) => {
+                    g.me_ratings.insert(key, r);
+                }
+                None => {
+                    g.me_ratings.remove(&key);
+                }
             }
         }
         return Err(err);
@@ -195,12 +237,22 @@ pub(crate) fn delete_me_review_db(
     title_id: &str,
 ) -> Result<(), StorageError> {
     let key = (uid.to_string(), title_id.to_string());
-    let prev = cache.inner.read().ok().and_then(|g| g.me_reviews.get(&key).cloned());
+    let prev = cache
+        .inner
+        .read()
+        .ok()
+        .and_then(|g| g.me_reviews.get(&key).cloned());
     crate::storage_me::delete_me_review(&cache.inner, uid, title_id)?;
-    let Some(old) = prev.clone() else { return Ok(()); };
+    let Some(old) = prev.clone() else {
+        return Ok(());
+    };
     if let Err(err) = db.with_txn(fail, |h, txn| {
         delete_kv_txn(h, txn, "me_review", &pair_key(uid, title_id))?;
-        h.execute_in_txn(txn, "DELETE FROM me_review WHERE id = $1", &[DbValue::Text(old.id.clone())])?;
+        h.execute_in_txn(
+            txn,
+            "DELETE FROM me_review WHERE id = $1",
+            &[DbValue::Text(old.id.clone())],
+        )?;
         Ok(())
     }) {
         if let Ok(mut g) = cache.inner.write() {
@@ -222,12 +274,22 @@ pub(crate) fn toggle_me_review_like_db(
     review_id: &str,
 ) -> Result<bool, StorageError> {
     let key = (uid.to_string(), review_id.to_string());
-    let prev = cache.inner.read().ok().is_some_and(|g| g.me_review_likes.contains_key(&key));
+    let prev = cache
+        .inner
+        .read()
+        .ok()
+        .is_some_and(|g| g.me_review_likes.contains_key(&key));
     let liked = crate::storage_me::toggle_me_review_like(&cache.inner, uid, review_id)?;
     if let Err(err) = db.with_txn(fail, |h, txn| {
         if liked {
             let payload = json!({ "userId": uid, "reviewId": review_id });
-            upsert_kv_txn(h, txn, "me_review_like", &pair_key(uid, review_id), &payload)?;
+            upsert_kv_txn(
+                h,
+                txn,
+                "me_review_like",
+                &pair_key(uid, review_id),
+                &payload,
+            )?;
             h.execute_in_txn(
                 txn,
                 "INSERT OR REPLACE INTO me_review_like (userId, reviewId) VALUES ($1, $2)",
@@ -265,8 +327,13 @@ pub(crate) fn upsert_me_rating_db(
     now_iso: &str,
 ) -> Result<(), StorageError> {
     let key = (uid.to_string(), title_id.to_string());
-    let prev = cache.inner.read().ok().and_then(|g| g.me_ratings.get(&key).cloned());
-    let next = crate::storage_me::upsert_me_rating(&cache.inner, uid, title_id, value_x10, now_iso)?;
+    let prev = cache
+        .inner
+        .read()
+        .ok()
+        .and_then(|g| g.me_ratings.get(&key).cloned());
+    let next =
+        crate::storage_me::upsert_me_rating(&cache.inner, uid, title_id, value_x10, now_iso)?;
     if let Err(err) = db.with_txn(fail, |h, txn| match &next {
         Some(r) => persist_rating_txn(h, txn, r),
         None => {
@@ -281,8 +348,12 @@ pub(crate) fn upsert_me_rating_db(
     }) {
         if let Ok(mut g) = cache.inner.write() {
             match prev {
-                Some(p) => { g.me_ratings.insert(key, p); }
-                None => { g.me_ratings.remove(&key); }
+                Some(p) => {
+                    g.me_ratings.insert(key, p);
+                }
+                None => {
+                    g.me_ratings.remove(&key);
+                }
             }
         }
         return Err(err);
@@ -299,7 +370,11 @@ pub(crate) fn upsert_me_read_db(
     state: Option<String>,
 ) -> Result<(), StorageError> {
     let key = (uid.to_string(), title_id.to_string());
-    let prev = cache.inner.read().ok().and_then(|g| g.me_reads.get(&key).cloned());
+    let prev = cache
+        .inner
+        .read()
+        .ok()
+        .and_then(|g| g.me_reads.get(&key).cloned());
     let next = crate::storage_me::upsert_me_read(&cache.inner, uid, title_id, state)?;
     if let Err(err) = db.with_txn(fail, |h, txn| match &next {
         Some(r) => persist_read_txn(h, txn, r),
@@ -315,8 +390,12 @@ pub(crate) fn upsert_me_read_db(
     }) {
         if let Ok(mut g) = cache.inner.write() {
             match prev {
-                Some(p) => { g.me_reads.insert(key, p); }
-                None => { g.me_reads.remove(&key); }
+                Some(p) => {
+                    g.me_reads.insert(key, p);
+                }
+                None => {
+                    g.me_reads.remove(&key);
+                }
             }
         }
         return Err(err);
@@ -332,7 +411,11 @@ pub(crate) fn toggle_me_subscription_db(
     title_id: &str,
 ) -> Result<bool, StorageError> {
     let key = (uid.to_string(), title_id.to_string());
-    let prev = cache.inner.read().ok().is_some_and(|g| g.me_subscriptions.contains_key(&key));
+    let prev = cache
+        .inner
+        .read()
+        .ok()
+        .is_some_and(|g| g.me_subscriptions.contains_key(&key));
     let subscribed = crate::storage_me::toggle_me_subscription(&cache.inner, uid, title_id)?;
     if let Err(err) = db.with_txn(fail, |h, txn| {
         if subscribed {
@@ -374,10 +457,15 @@ pub(crate) fn mutate_me_collection_db(
         | CollectionMutationCommand::SetItem { id, .. }
         | CollectionMutationCommand::Toggle { id, .. } => Some(id.clone()),
     };
-    let prev_col = target_id
-        .as_deref()
-        .and_then(|id| cache.inner.read().ok().and_then(|g| g.me_collections.get(id).cloned()));
-    let (out, up_opt, del_opt) = crate::storage_me::mutate_me_collection(&cache.inner, uid, cmd, now_iso)?;
+    let prev_col = target_id.as_deref().and_then(|id| {
+        cache
+            .inner
+            .read()
+            .ok()
+            .and_then(|g| g.me_collections.get(id).cloned())
+    });
+    let (out, up_opt, del_opt) =
+        crate::storage_me::mutate_me_collection(&cache.inner, uid, cmd, now_iso)?;
     if up_opt.is_none() && del_opt.is_none() {
         return Ok(out);
     }
@@ -387,15 +475,23 @@ pub(crate) fn mutate_me_collection_db(
         }
         if let Some(del_id) = &del_opt {
             delete_kv_txn(h, txn, "me_collection", del_id)?;
-            h.execute_in_txn(txn, "DELETE FROM me_collection WHERE id = $1", &[DbValue::Text(del_id.clone())])?;
+            h.execute_in_txn(
+                txn,
+                "DELETE FROM me_collection WHERE id = $1",
+                &[DbValue::Text(del_id.clone())],
+            )?;
         }
         Ok(())
     }) {
         if let Ok(mut g) = cache.inner.write() {
             if let Some(c) = &up_opt {
                 match prev_col {
-                    Some(p) => { g.me_collections.insert(c.id.clone(), p); }
-                    None => { g.me_collections.remove(&c.id); }
+                    Some(p) => {
+                        g.me_collections.insert(c.id.clone(), p);
+                    }
+                    None => {
+                        g.me_collections.remove(&c.id);
+                    }
                 }
             } else if let Some(p) = prev_col {
                 g.me_collections.insert(p.id.clone(), p);
@@ -404,7 +500,12 @@ pub(crate) fn mutate_me_collection_db(
         return Err(err);
     }
     Ok(out)
-}fn persist_canon_txn(db: &mut DbHandle, txn: TxnId, c: &CanonSnapshotRecord) -> Result<(), ToonDbError> {
+}
+fn persist_canon_txn(
+    db: &mut DbHandle,
+    txn: TxnId,
+    c: &CanonSnapshotRecord,
+) -> Result<(), ToonDbError> {
     upsert_kv_txn(db, txn, "canon_characters", &c.owner_id, c)?;
     let doc_json = serde_json::to_string(&c.document).unwrap_or_else(|_| "{}".into());
     db.execute_in_txn(
@@ -420,7 +521,11 @@ pub(crate) fn mutate_me_collection_db(
     Ok(())
 }
 
-fn persist_world_txn(db: &mut DbHandle, txn: TxnId, c: &ComicWorldSnapshotRecord) -> Result<(), ToonDbError> {
+fn persist_world_txn(
+    db: &mut DbHandle,
+    txn: TxnId,
+    c: &ComicWorldSnapshotRecord,
+) -> Result<(), ToonDbError> {
     upsert_kv_txn(db, txn, "comic_world", &c.owner_id, c)?;
     let doc_json = serde_json::to_string(&c.document).unwrap_or_else(|_| "{}".into());
     db.execute_in_txn(
@@ -454,14 +559,47 @@ pub(crate) fn merge_me_data_db(
     now_iso: &str,
 ) -> Result<Value, StorageError> {
     let backup = {
-        let g = cache.inner.read().map_err(|_| StorageError::Unavailable("lock".into()))?;
+        let g = cache
+            .inner
+            .read()
+            .map_err(|_| StorageError::Unavailable("lock".into()))?;
         MeUserBackup {
-            ratings: g.me_ratings.iter().filter(|((u, _), _)| u == uid).map(|(k, v)| (k.clone(), v.clone())).collect(),
-            reads: g.me_reads.iter().filter(|((u, _), _)| u == uid).map(|(k, v)| (k.clone(), v.clone())).collect(),
-            subs: g.me_subscriptions.iter().filter(|((u, _), _)| u == uid).map(|(k, v)| (k.clone(), v.clone())).collect(),
-            reviews: g.me_reviews.iter().filter(|((u, _), _)| u == uid).map(|(k, v)| (k.clone(), v.clone())).collect(),
-            likes: g.me_review_likes.iter().filter(|((u, _), _)| u == uid).map(|(k, v)| (k.clone(), v.clone())).collect(),
-            cols: g.me_collections.iter().filter(|(_, c)| c.user_id == uid).map(|(k, v)| (k.clone(), v.clone())).collect(),
+            ratings: g
+                .me_ratings
+                .iter()
+                .filter(|((u, _), _)| u == uid)
+                .map(|(k, v)| (k.clone(), v.clone()))
+                .collect(),
+            reads: g
+                .me_reads
+                .iter()
+                .filter(|((u, _), _)| u == uid)
+                .map(|(k, v)| (k.clone(), v.clone()))
+                .collect(),
+            subs: g
+                .me_subscriptions
+                .iter()
+                .filter(|((u, _), _)| u == uid)
+                .map(|(k, v)| (k.clone(), v.clone()))
+                .collect(),
+            reviews: g
+                .me_reviews
+                .iter()
+                .filter(|((u, _), _)| u == uid)
+                .map(|(k, v)| (k.clone(), v.clone()))
+                .collect(),
+            likes: g
+                .me_review_likes
+                .iter()
+                .filter(|((u, _), _)| u == uid)
+                .map(|(k, v)| (k.clone(), v.clone()))
+                .collect(),
+            cols: g
+                .me_collections
+                .iter()
+                .filter(|(_, c)| c.user_id == uid)
+                .map(|(k, v)| (k.clone(), v.clone()))
+                .collect(),
         }
     };
     let (res, touched) = crate::storage_me::merge_me_data(&cache.inner, uid, input, now_iso)?;
@@ -499,8 +637,15 @@ pub(crate) fn merge_me_data_db(
             g.me_reads.extend(backup.reads);
             g.me_subscriptions.retain(|(u, _), _| u != uid);
             g.me_subscriptions.extend(backup.subs);
-            let old_rev_ids: Vec<String> = g.me_reviews.iter().filter(|((u, _), _)| u == uid).map(|(_, rv)| rv.id.clone()).collect();
-            for rid in old_rev_ids { g.me_review_id_index.remove(&rid); }
+            let old_rev_ids: Vec<String> = g
+                .me_reviews
+                .iter()
+                .filter(|((u, _), _)| u == uid)
+                .map(|(_, rv)| rv.id.clone())
+                .collect();
+            for rid in old_rev_ids {
+                g.me_review_id_index.remove(&rid);
+            }
             g.me_reviews.retain(|(u, _), _| u != uid);
             for (k, rv) in backup.reviews {
                 g.me_review_id_index.insert(rv.id.clone(), k.clone());
@@ -525,13 +670,22 @@ pub(crate) fn save_canon_characters_db(
     doc: Value,
     now_iso: &str,
 ) -> Result<CanonSnapshotRecord, StorageError> {
-    let prev = cache.inner.read().ok().and_then(|g| g.canon_characters.get(owner_id).cloned());
-    let next = crate::storage_me::save_canon_characters(&cache.inner, owner_id, base_rev, doc, now_iso)?;
+    let prev = cache
+        .inner
+        .read()
+        .ok()
+        .and_then(|g| g.canon_characters.get(owner_id).cloned());
+    let next =
+        crate::storage_me::save_canon_characters(&cache.inner, owner_id, base_rev, doc, now_iso)?;
     if let Err(err) = db.with_txn(fail, |h, txn| persist_canon_txn(h, txn, &next)) {
         if let Ok(mut g) = cache.inner.write() {
             match prev {
-                Some(p) => { g.canon_characters.insert(owner_id.to_string(), p); }
-                None => { g.canon_characters.remove(owner_id); }
+                Some(p) => {
+                    g.canon_characters.insert(owner_id.to_string(), p);
+                }
+                None => {
+                    g.canon_characters.remove(owner_id);
+                }
             }
         }
         return Err(err);
@@ -548,13 +702,21 @@ pub(crate) fn save_comic_world_db(
     doc: Value,
     now_iso: &str,
 ) -> Result<ComicWorldSnapshotRecord, StorageError> {
-    let prev = cache.inner.read().ok().and_then(|g| g.comic_worlds.get(owner_id).cloned());
+    let prev = cache
+        .inner
+        .read()
+        .ok()
+        .and_then(|g| g.comic_worlds.get(owner_id).cloned());
     let next = crate::storage_me::save_comic_world(&cache.inner, owner_id, base_rev, doc, now_iso)?;
     if let Err(err) = db.with_txn(fail, |h, txn| persist_world_txn(h, txn, &next)) {
         if let Ok(mut g) = cache.inner.write() {
             match prev {
-                Some(p) => { g.comic_worlds.insert(owner_id.to_string(), p); }
-                None => { g.comic_worlds.remove(owner_id); }
+                Some(p) => {
+                    g.comic_worlds.insert(owner_id.to_string(), p);
+                }
+                None => {
+                    g.comic_worlds.remove(owner_id);
+                }
             }
         }
         return Err(err);

@@ -3,13 +3,13 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
-import { evaluateUiUxV2Contracts } from "./verify-ui-ux-v2-contracts.mjs";
+import { evaluateUiUxContracts } from "./verify-ui-ux-contracts.mjs";
 
 const { describe, it } = process.env.VITEST ? await import("vitest") : await import("node:test");
 
-describe("verify-ui-ux-v2-contracts", () => {
+describe("verify-ui-ux-contracts", () => {
   it("실제 저장소가 디자인 시안 패키지·데스크톱(시안 A~P)·모바일(시안 M1~M4)·Starlight Atelier·무스피너·39대 허브 정본 경로·44px 계약을 통과한다", () => {
-    const result = evaluateUiUxV2Contracts();
+    const result = evaluateUiUxContracts();
     assert.equal(result.ok, true, `위반 발견:\n${result.issues.join("\n")}`);
   });
 
@@ -19,7 +19,7 @@ describe("verify-ui-ux-v2-contracts", () => {
       fs.mkdirSync(path.join(tmp, "apps/mobile/shell"), { recursive: true });
       fs.writeFileSync(path.join(tmp, "apps/mobile/shell/index.html"), '<div class="spinner"></div>');
       fs.writeFileSync(path.join(tmp, "apps/mobile/shell/mobile.css"), "@keyframes spin {}");
-      const result = evaluateUiUxV2Contracts(tmp);
+      const result = evaluateUiUxContracts(tmp);
       assert.equal(result.ok, false);
       assert.ok(result.issues.some((msg) => msg.includes("회전 스피너")));
     } finally {
@@ -42,7 +42,7 @@ describe("verify-ui-ux-v2-contracts", () => {
         path.join(marketDir, "MarketHomePage.tsx"),
         'export const Y = () => <a href="/shaper" className="min-h-9">legacy</a>;',
       );
-      const result = evaluateUiUxV2Contracts(tmp);
+      const result = evaluateUiUxContracts(tmp);
       assert.equal(result.ok, false);
       assert.ok(result.issues.some((msg) => msg.includes("CommunityPage.tsx") && msg.includes("레거시 리다이렉트 별칭 경로")));
       assert.ok(result.issues.some((msg) => msg.includes("MarketHomePage.tsx") && msg.includes("44px 미만 Tailwind 최소 높이")));

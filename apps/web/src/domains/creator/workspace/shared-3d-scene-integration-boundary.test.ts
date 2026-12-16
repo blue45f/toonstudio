@@ -96,13 +96,13 @@ describe("shared character/background 3D scene integration boundary", () => {
 
   it("keeps the initial background renderer on the lightweight shared-stage runtime", () => {
     expect(backgroundSource).toContain(
-      'from "../studio-shared-3d-scene-runtime";',
+      'from "../workspace/shared-3d-scene-runtime";',
     );
     expect(characterStatusHookSource).toContain(
-      'from "./studio-shared-3d-scene-runtime";',
+      'from "../workspace/shared-3d-scene-runtime";',
     );
     expect(characterPlacementPanelSource).toContain(
-      'from "../studio-shared-3d-scene-runtime";',
+      'from "../workspace/shared-3d-scene-runtime";',
     );
     expect(sharedSceneRuntimeSource).not.toContain("studio-vrm-avatar-forge");
     expect(sharedSceneRuntimeSource).not.toContain(

@@ -66,16 +66,16 @@ const STUDIO_LAZY_UI_OPTIONAL_MODULES = [
   "./StudioColorPalettePanel",
   "./filter/StudioFilterDialog",
   "./StudioFloodFillPanel",
-  "./StudioHealCloneOverlay",
-  "./StudioHistoryBrushOverlay",
-  "./StudioImageAdjustmentsPanel",
-  "./StudioIsometricGridOverlay",
+  "./workspace/StudioHealCloneOverlay",
+  "./workspace/StudioHistoryBrushOverlay",
+  "./workspace/StudioImageAdjustmentsPanel",
+  "./workspace/StudioIsometricGridOverlay",
   "./layer/StudioLayerMaskOverlay",
   "./layer/StudioLayerNavigator",
   "./StudioPaletteLibraryPanel",
-  "./StudioPanelSplitTool",
-  "./StudioPerspectiveOverlay",
-  "./StudioPuppetWarpOverlay",
+  "./canvas/StudioPanelSplitTool",
+  "./drawing/StudioPerspectiveOverlay",
+  "./workspace/StudioPuppetWarpOverlay",
 ] as const;
 
 describe("Studio optional UI bundle boundaries", () => {
@@ -104,9 +104,9 @@ describe("Studio optional UI bundle boundaries", () => {
     const page = moduleEdges("../StudioCuttoonEditorHost.tsx");
     const registry = moduleEdges("../studio-page-lazy-ui.ts");
 
-    expect(page.dynamicImports).not.toContain("./StudioPanelSplitTool");
-    expect(registry.dynamicImports.filter((specifier) => specifier === "./StudioPanelSplitTool")).toEqual([
-      "./StudioPanelSplitTool",
+    expect(page.dynamicImports).not.toContain("./canvas/StudioPanelSplitTool");
+    expect(registry.dynamicImports.filter((specifier) => specifier === "./canvas/StudioPanelSplitTool")).toEqual([
+      "./canvas/StudioPanelSplitTool",
     ]);
     expect(registry.source).toContain("const studioPanelSplitToolLoader = createStudioIntentLazyLoader(");
     expect(registry.source).toContain(
@@ -138,7 +138,7 @@ describe("Studio optional UI bundle boundaries", () => {
 
     expect(page.valueImports).not.toContain("./StudioWorkspaceMenu");
     expect(page.valueImports).not.toContain("./StudioWorkspaceMenuGate");
-    expect(menubar.valueImports).toContain("./studio-workspaces/StudioWorkspaceContextControls");
+    expect(menubar.valueImports).toContain("./workspace-presets/StudioWorkspaceContextControls");
     expect(controls.valueImports).toContain("../StudioWorkspaceMenuGate");
     expect(controls.valueImports).not.toContain("../StudioWorkspaceMenu");
     expect(gate.valueImports).not.toContain("./StudioWorkspaceMenu");

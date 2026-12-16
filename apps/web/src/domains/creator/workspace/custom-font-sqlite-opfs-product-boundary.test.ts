@@ -27,7 +27,7 @@ describe("/studio custom-font V12 product authority boundary", () => {
   it("routes the uncontrolled shipped panel only to lazy SQLite/OPFS product authority", () => {
     const panel = source("../StudioCustomFontsPanel.tsx");
 
-    expect(panel).toContain('import("./studio-custom-font-sqlite-opfs-repository")');
+    expect(panel).toContain('import("./workspace/custom-font-sqlite-opfs-repository")');
     expect(panel).toContain("getProductStudioCustomFontRepository");
     expect(panel).toContain("hydrationGenerationRef");
     expect(panel).toContain("mutationGenerationRef");

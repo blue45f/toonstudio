@@ -27,7 +27,7 @@ import {
   type StudioServerRevisionComparisonInput,
 } from "./server-revision-comparison";
 
-const CREATOR_DIRECTORY = dirname(fileURLToPath(import.meta.url));
+const CREATOR_DIRECTORY = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const REPOSITORY_ROOT = resolve(CREATOR_DIRECTORY, "../../..");
 const BOOTSTRAP_PATH = join(
   CREATOR_DIRECTORY,
@@ -226,7 +226,7 @@ describe("revision comparison Worker strict-CSP bootstrap", () => {
       "RUNTIME_MODULE_URL"
     );
     expect(source).not.toMatch(/from\s+["']zod(?:\/[^"']*)?["']/u);
-    expect(source).not.toContain("studio-server-revision-comparison");
+    expect(source).not.toContain("server-revision-comparison");
     expect(source).not.toContain("revokeObjectURL");
 
     const mutationIndex = source.indexOf('Reflect.set(zodConfig, "jitless", true)');
@@ -255,11 +255,11 @@ describe("revision comparison Worker strict-CSP bootstrap", () => {
       'from "./studio-revision-compare.worker-bootstrap.ts?raw"'
     );
     expect(clientSource).toContain(
-      'from "./studio-revision-compare.worker.ts?worker&url"'
+      'from "./workspace/revision-compare.worker.ts?worker&url"'
     );
     expect(clientSource).toContain("new Worker(bootstrapUrl");
     expect(clientSource).not.toContain(
-      'new Worker(new URL("./revision-compare.worker.ts"'
+      'new Worker(new URL("./workspace/revision-compare.worker.ts"'
     );
 
     const harness = installWorkerLifecycleHarness();
@@ -279,7 +279,7 @@ describe("revision comparison Worker strict-CSP bootstrap", () => {
     expect(generatedBootstrap).not.toContain("revokeObjectURL");
     expect(generatedBootstrap).toContain('Reflect.set(zodConfig, "jitless", true)');
     expect(generatedBootstrap).toMatch(
-      /const RUNTIME_MODULE_URL = "(?:file:|https?:|\/)[^"\n]+studio-revision-compare\.worker[^"\n]*";/u
+      /const RUNTIME_MODULE_URL = "(?:file:|https?:|\/)[^"\n]+revision-compare\.worker[^"\n]*";/u
     );
     expect(generatedBootstrap).toContain("await import(RUNTIME_MODULE_URL)");
     expect(generatedBootstrap.indexOf('Reflect.set(zodConfig, "jitless", true)'))
@@ -457,7 +457,7 @@ describe("revision comparison Worker strict-CSP bootstrap", () => {
       const javascriptAssets = readdirSync(assetDirectory)
         .filter((name) => name.endsWith(".js"));
       const runtimeAsset = javascriptAssets.find((name) =>
-        /^studio-revision-compare\.worker-[\w-]+\.js$/u.test(name));
+        /^revision-compare\.worker-[\w-]+\.js$/u.test(name));
       expect(runtimeAsset).toBeDefined();
       if (!runtimeAsset) throw new Error("출하된 버전 비교 Worker 진입 자산이 없습니다.");
       // Zod가 분리돼도 Worker의 정적 import/export로 도달하는 출하 청크만 검사한다.
@@ -484,7 +484,7 @@ describe("revision comparison Worker strict-CSP bootstrap", () => {
       expect(entryCode).toContain(BOOTSTRAP_READY_MESSAGE.type);
       expect(entryCode).not.toContain("URL.revokeObjectURL(import.meta.url)");
       expect(entryCode).toMatch(/new Worker\(bootstrapUrl,\s*\{/u);
-      expect(entryCode).not.toMatch(/new Worker\([^)]*studio_revision_compare_worker_default/u);
+      expect(entryCode).not.toMatch(/new Worker\([^)]*revision_compare_worker_default/u);
       expect(entryCode.indexOf('Reflect.set(zodConfig, \\"jitless\\", true)'))
         .toBeLessThan(entryCode.indexOf("await import(RUNTIME_MODULE_URL)"));
     } finally {

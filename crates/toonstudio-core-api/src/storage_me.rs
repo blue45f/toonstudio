@@ -16,15 +16,26 @@ use crate::storage_types::{StorageError, UserRecord};
 
 const MARKET_THREAD_PREFIX: &str = "toonspectrum:market-package:";
 
-fn lock_write(inner: &RwLock<StoreInner>) -> Result<std::sync::RwLockWriteGuard<'_, StoreInner>, StorageError> {
-    inner.write().map_err(|_| StorageError::Unavailable("lock".into()))
+fn lock_write(
+    inner: &RwLock<StoreInner>,
+) -> Result<std::sync::RwLockWriteGuard<'_, StoreInner>, StorageError> {
+    inner
+        .write()
+        .map_err(|_| StorageError::Unavailable("lock".into()))
 }
 
-fn lock_read(inner: &RwLock<StoreInner>) -> Result<std::sync::RwLockReadGuard<'_, StoreInner>, StorageError> {
-    inner.read().map_err(|_| StorageError::Unavailable("lock".into()))
+fn lock_read(
+    inner: &RwLock<StoreInner>,
+) -> Result<std::sync::RwLockReadGuard<'_, StoreInner>, StorageError> {
+    inner
+        .read()
+        .map_err(|_| StorageError::Unavailable("lock".into()))
 }
 
-pub(crate) fn get_me_snapshot(inner: &RwLock<StoreInner>, uid: &str) -> Result<Value, StorageError> {
+pub(crate) fn get_me_snapshot(
+    inner: &RwLock<StoreInner>,
+    uid: &str,
+) -> Result<Value, StorageError> {
     let g = lock_read(inner)?;
     let me = g.users_by_id.get(uid);
     if let Some(u) = me {
@@ -84,9 +95,16 @@ pub(crate) fn get_me_snapshot(inner: &RwLock<StoreInner>, uid: &str) -> Result<V
             liked_reviews.insert(rid.clone(), Value::Bool(true));
         }
     }
-    let mut cols: Vec<&MeCollectionRecord> =
-        g.me_collections.values().filter(|c| c.user_id == uid).collect();
-    cols.sort_by(|a, b| a.created_at.cmp(&b.created_at).then_with(|| a.id.cmp(&b.id)));
+    let mut cols: Vec<&MeCollectionRecord> = g
+        .me_collections
+        .values()
+        .filter(|c| c.user_id == uid)
+        .collect();
+    cols.sort_by(|a, b| {
+        a.created_at
+            .cmp(&b.created_at)
+            .then_with(|| a.id.cmp(&b.id))
+    });
     let col_json: Vec<Value> = cols
         .into_iter()
         .map(|c| {
@@ -138,7 +156,8 @@ pub(crate) fn get_me_snapshot(inner: &RwLock<StoreInner>, uid: &str) -> Result<V
         "likedReviews": liked_reviews,
         "collections": col_json,
     }))
-}pub(crate) fn update_user_profile(
+}
+pub(crate) fn update_user_profile(
     inner: &RwLock<StoreInner>,
     uid: &str,
     patch: UserProfilePatch,
@@ -234,15 +253,26 @@ pub(crate) fn upsert_me_review(
     Ok((rev, rate))
 }
 
-pub(crate) fn delete_me_review(inner: &RwLock<StoreInner>, uid: &str, title_id: &str) -> Result<(), StorageError> {
+pub(crate) fn delete_me_review(
+    inner: &RwLock<StoreInner>,
+    uid: &str,
+    title_id: &str,
+) -> Result<(), StorageError> {
     let mut g = lock_write(inner)?;
-    if let Some(old) = g.me_reviews.remove(&(uid.to_string(), title_id.to_string())) {
+    if let Some(old) = g
+        .me_reviews
+        .remove(&(uid.to_string(), title_id.to_string()))
+    {
         g.me_review_id_index.remove(&old.id);
     }
     Ok(())
 }
 
-pub(crate) fn toggle_me_review_like(inner: &RwLock<StoreInner>, uid: &str, review_id: &str) -> Result<bool, StorageError> {
+pub(crate) fn toggle_me_review_like(
+    inner: &RwLock<StoreInner>,
+    uid: &str,
+    review_id: &str,
+) -> Result<bool, StorageError> {
     if review_id.starts_with("market-comment:") || review_id.starts_with("market-review:") {
         return Err(StorageError::NotFound("리뷰를 찾을 수 없어요.".into()));
     }
@@ -326,7 +356,8 @@ pub(crate) fn toggle_me_subscription(
         g.me_subscriptions.insert(key, "subscribed".into());
         Ok(true)
     }
-}pub(crate) struct MergeTouched {
+}
+pub(crate) struct MergeTouched {
     pub ratings: Vec<MeRatingRecord>,
     pub reads: Vec<MeReadRecord>,
     pub subscriptions: Vec<String>,
@@ -343,11 +374,19 @@ pub(crate) fn mutate_me_collection(
 ) -> Result<(Value, Option<MeCollectionRecord>, Option<String>), StorageError> {
     let mut g = lock_write(inner)?;
     match cmd {
-        CollectionMutationCommand::Create { client_id, name, emoji } => {
+        CollectionMutationCommand::Create {
+            client_id,
+            name,
+            emoji,
+        } => {
             let cid = client_id.unwrap_or_else(random_uuid_v4);
             if let Some(existing) = g.me_collections.get(&cid) {
                 if existing.user_id == uid && existing.name == name && existing.emoji == emoji {
-                    return Ok((json!({ "ok": true, "id": cid, "created": false }), None, None));
+                    return Ok((
+                        json!({ "ok": true, "id": cid, "created": false }),
+                        None,
+                        None,
+                    ));
                 }
                 return Err(StorageError::Conflict {
                     code: "COLLECTION_CONFLICT".into(),
@@ -364,7 +403,11 @@ pub(crate) fn mutate_me_collection(
                 created_at: now_iso.to_string(),
             };
             g.me_collections.insert(cid.clone(), rec.clone());
-            Ok((json!({ "ok": true, "id": cid, "created": true }), Some(rec), None))
+            Ok((
+                json!({ "ok": true, "id": cid, "created": true }),
+                Some(rec),
+                None,
+            ))
         }
         CollectionMutationCommand::Rename { id, name } => {
             let up = if let Some(col) = g.me_collections.get_mut(&id).filter(|c| c.user_id == uid) {
@@ -386,7 +429,11 @@ pub(crate) fn mutate_me_collection(
                 });
             Ok((json!({ "ok": true, "id": id }), None, deleted))
         }
-        CollectionMutationCommand::SetItem { id, title_id, included } => {
+        CollectionMutationCommand::SetItem {
+            id,
+            title_id,
+            included,
+        } => {
             let Some(col) = g.me_collections.get_mut(&id).filter(|c| c.user_id == uid) else {
                 return Err(StorageError::BadRequest("권한 없음".into()));
             };
@@ -571,12 +618,15 @@ pub(crate) fn get_canon_characters(
     owner_id: &str,
 ) -> Result<CanonSnapshotRecord, StorageError> {
     let g = lock_read(inner)?;
-    Ok(g.canon_characters.get(owner_id).cloned().unwrap_or_else(|| CanonSnapshotRecord {
-        owner_id: owner_id.to_string(),
-        revision: 0,
-        document: json!({ "version": 1, "sheets": [], "usage": [] }),
-        updated_at: None,
-    }))
+    Ok(g.canon_characters
+        .get(owner_id)
+        .cloned()
+        .unwrap_or_else(|| CanonSnapshotRecord {
+            owner_id: owner_id.to_string(),
+            revision: 0,
+            document: json!({ "version": 1, "sheets": [], "usage": [] }),
+            updated_at: None,
+        }))
 }
 
 pub(crate) fn save_canon_characters(
@@ -587,16 +637,21 @@ pub(crate) fn save_canon_characters(
     now_iso: &str,
 ) -> Result<CanonSnapshotRecord, StorageError> {
     let mut g = lock_write(inner)?;
-    let current = g.canon_characters.get(owner_id).cloned().unwrap_or_else(|| CanonSnapshotRecord {
-        owner_id: owner_id.to_string(),
-        revision: 0,
-        document: json!({ "version": 1, "sheets": [], "usage": [] }),
-        updated_at: None,
-    });
+    let current = g
+        .canon_characters
+        .get(owner_id)
+        .cloned()
+        .unwrap_or_else(|| CanonSnapshotRecord {
+            owner_id: owner_id.to_string(),
+            revision: 0,
+            document: json!({ "version": 1, "sheets": [], "usage": [] }),
+            updated_at: None,
+        });
     if current.revision != base_rev {
         return Err(StorageError::Conflict {
             code: "canon_revision_conflict".into(),
-            message: "다른 화면에서 캐릭터 자료실이 변경됐어요. 보관할 버전을 선택해 주세요.".into(),
+            message: "다른 화면에서 캐릭터 자료실이 변경됐어요. 보관할 버전을 선택해 주세요."
+                .into(),
             details: Some(json!({ "latest": current })),
         });
     }
@@ -606,7 +661,8 @@ pub(crate) fn save_canon_characters(
         document: doc,
         updated_at: Some(now_iso.to_string()),
     };
-    g.canon_characters.insert(owner_id.to_string(), next.clone());
+    g.canon_characters
+        .insert(owner_id.to_string(), next.clone());
     Ok(next)
 }
 
@@ -615,12 +671,15 @@ pub(crate) fn get_comic_world(
     owner_id: &str,
 ) -> Result<ComicWorldSnapshotRecord, StorageError> {
     let g = lock_read(inner)?;
-    Ok(g.comic_worlds.get(owner_id).cloned().unwrap_or_else(|| ComicWorldSnapshotRecord {
-        owner_id: owner_id.to_string(),
-        revision: 0,
-        document: json!({ "version": 1, "places": [], "rules": [] }),
-        updated_at: None,
-    }))
+    Ok(g.comic_worlds
+        .get(owner_id)
+        .cloned()
+        .unwrap_or_else(|| ComicWorldSnapshotRecord {
+            owner_id: owner_id.to_string(),
+            revision: 0,
+            document: json!({ "version": 1, "places": [], "rules": [] }),
+            updated_at: None,
+        }))
 }
 
 pub(crate) fn save_comic_world(
@@ -631,16 +690,21 @@ pub(crate) fn save_comic_world(
     now_iso: &str,
 ) -> Result<ComicWorldSnapshotRecord, StorageError> {
     let mut g = lock_write(inner)?;
-    let current = g.comic_worlds.get(owner_id).cloned().unwrap_or_else(|| ComicWorldSnapshotRecord {
-        owner_id: owner_id.to_string(),
-        revision: 0,
-        document: json!({ "version": 1, "places": [], "rules": [] }),
-        updated_at: None,
-    });
+    let current =
+        g.comic_worlds
+            .get(owner_id)
+            .cloned()
+            .unwrap_or_else(|| ComicWorldSnapshotRecord {
+                owner_id: owner_id.to_string(),
+                revision: 0,
+                document: json!({ "version": 1, "places": [], "rules": [] }),
+                updated_at: None,
+            });
     if current.revision != base_rev {
         return Err(StorageError::Conflict {
             code: "world_revision_conflict".into(),
-            message: "다른 화면에서 세계관 자료실이 변경됐어요. 보관할 버전을 선택해 주세요.".into(),
+            message: "다른 화면에서 세계관 자료실이 변경됐어요. 보관할 버전을 선택해 주세요."
+                .into(),
             details: Some(json!({ "latest": current })),
         });
     }

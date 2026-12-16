@@ -49,11 +49,11 @@ _BLENDER_TOOLS_DIR = _THIS_DIR.parent
 if str(_BLENDER_TOOLS_DIR) not in sys.path:
     sys.path.insert(0, str(_BLENDER_TOOLS_DIR))
 
-from character_kit import build_base_v2 as bb2  # noqa: E402
-from character_kit import build_expressions_v2 as expr  # noqa: E402
-from character_kit import forge_garments_v3 as fg3  # noqa: E402
-from character_kit import forge_hair_v3 as fh3  # noqa: E402
-from character_kit import garment_core_v2 as gc  # noqa: E402
+from character_kit import build_archetype_base_mesh as bb2  # noqa: E402
+from character_kit import build_expressions as expr  # noqa: E402
+from character_kit import forge_editorial_vrm_garments as fg3  # noqa: E402
+from character_kit import forge_layered_vrm_hair as fh3  # noqa: E402
+from character_kit import garment_core as gc  # noqa: E402
 from character_kit import qa_character_gate as qa  # noqa: E402
 
 

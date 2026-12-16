@@ -28,7 +28,7 @@ function fixture(overrides = {}) {
       { id: "start", path: "/create", element: <Start /> },
       { id: "review", path: "/showcase/reviews/:shareId", element: <Review /> },
     ] as const;`,
-    [`${STUDIO}studio-route-registry.ts`]: 'export const STUDIO_ROUTE_REGISTRY = Object.freeze([route("home", "/studio", "studio", "none", "내 작업", "My work", ["/creator-hub"])]);',
+    [`${STUDIO}workspace/route-registry.ts`]: 'export const STUDIO_ROUTE_REGISTRY = Object.freeze([route("home", "/studio", "studio", "none", "내 작업", "My work", ["/creator-hub"])]);',
     [`${STUDIO}studio-router/studio-route-manifest.ts`]: `
       export const STUDIO_COMPANION_SURFACES = ["workspace", "review"] as const;
       export const STUDIO_ROUTE_MANIFEST = Object.freeze([

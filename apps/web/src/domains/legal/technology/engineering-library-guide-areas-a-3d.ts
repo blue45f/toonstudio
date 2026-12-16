@@ -193,7 +193,7 @@ export const LIBRARY_AREA_VRM_3D: LibraryGuideArea = {
         "A model must supply the 15 required bones, and joint ranges and expressions differ per model, so each needs validation. Each bundled model has its own usage terms.",
       ),
       paths: [
-        `${CREATOR}/studio-humanoid-bones.ts#STUDIO_HUMANOID_BONE_NAMES`,
+        `${CREATOR}/vrm/humanoid-bones.ts#STUDIO_HUMANOID_BONE_NAMES`,
         `${CREATOR}/vrm/studio-vrm-proportion-core.ts#STUDIO_VRM_REQUIRED_HUMANOID_BONES`,
         `${CREATOR}/vrm/studio-vrm-pose-material-adapter.ts`,
         "apps/web/public/vrm/LICENSES.md",
@@ -313,7 +313,7 @@ export const LIBRARY_AREA_VRM_3D: LibraryGuideArea = {
         "manifold-3d needs a pnpm patch that replaces two new Function sites with static code to run under the production CSP, which allows only wasm-unsafe-eval.",
       ),
       paths: [
-        `${CREATOR}/studio-manifold-mesh-provider.ts`,
+        `${CREATOR}/workspace/manifold-mesh-provider.ts`,
         `${CREATOR}/scene-3d/core-runtime/specialists/specialist-csg.ts`,
         "patches/manifold-3d@3.5.1.patch",
       ],

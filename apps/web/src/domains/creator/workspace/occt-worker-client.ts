@@ -421,7 +421,7 @@ function runInOneShotBrowserWorker(
 async function runOnNode(
   operation: StudioOcctWorkerOperation,
 ): Promise<StudioOcctSolidResult> {
-  const facadeModuleId = "./studio-occt-wasm-facade";
+  const facadeModuleId = "../scene-3d/occt-wasm-facade";
   const facade = await import(
     /* @vite-ignore */ facadeModuleId
   ) as typeof import("../scene-3d/occt-wasm-facade");

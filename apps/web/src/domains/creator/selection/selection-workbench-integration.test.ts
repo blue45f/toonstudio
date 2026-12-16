@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { STUDIO_MENU_GROUP_SPEC } from "../studio-main-menu-group-spec";
 
 const readCreatorFile = (name: string) => readFileSync(
-  new URL(`./${name}`, import.meta.url),
+  new URL(`../${name}`, import.meta.url),
   "utf8",
 );
 
@@ -39,11 +39,11 @@ describe("studio pixel-selection workbench integration", () => {
     const workbenchSource = readCreatorFile("StudioSelectionWorkbenchPanel.tsx");
     const canvasSource = readCreatorFile("studio-cuttoon-editor/StudioCuttoonEditorCanvasColumn.tsx");
 
-    expect(workbenchSource).toContain('from "./studio-selection-refinement-contract"');
-    expect(workbenchSource).toContain(dynamicImportExpression("./studio-selection-refinement"));
-    expect(workbenchSource).not.toContain('from "./studio-selection-refinement"');
-    expect(canvasSource).toContain(dynamicImportExpression("../studio-selection-refinement"));
-    expect(canvasSource).not.toContain('from "../studio-selection-refinement"');
+    expect(workbenchSource).toContain('from "./selection/selection-refinement-contract"');
+    expect(workbenchSource).toContain(dynamicImportExpression("./selection/selection-refinement"));
+    expect(workbenchSource).not.toContain('from "./selection/selection-refinement"');
+    expect(canvasSource).toContain(dynamicImportExpression("../selection/selection-refinement"));
+    expect(canvasSource).not.toContain('from "../selection/selection-refinement"');
   });
 
   it("does not claim menubar coverage for inspector-only and contextual capabilities", () => {

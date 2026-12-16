@@ -188,7 +188,7 @@ export function BranchingCuttoonLabPage({ storage }: BranchingCuttoonLabPageProp
         : t("branchingCuttoon.page.appliedImport", { count: applied.nodeCount });
 
   return (
-    <div data-branching-cuttoon-lab="true" className="min-h-[calc(100vh-4rem)] break-keep">
+    <div data-branching-cuttoon-lab="true" className="min-h-[calc(100dvh-4rem)] break-keep">
       <Container size="standard" className="py-7 sm:py-10">
         <header aria-labelledby="branching-cuttoon-title">
           <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.18em] text-accent">

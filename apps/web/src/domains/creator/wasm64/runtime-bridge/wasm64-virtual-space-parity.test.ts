@@ -1,3 +1,4 @@
+/// <reference types="node" />
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
@@ -13,7 +14,7 @@ import {
   setSpatialAudioWasm64Runtime,
 } from "../../virtual-space/office2d-workspace/office2d-spatial-audio-occlusion";
 
-const REPO_ROOT = path.resolve(import.meta.dirname, "../../../../../..");
+const REPO_ROOT = path.resolve(import.meta.dirname, "../../../../../../..");
 const PUBLIC_WASM_DIR = path.join(REPO_ROOT, "apps/web/public/wasm");
 
 function readWasmFile(fileName: string): Uint8Array {

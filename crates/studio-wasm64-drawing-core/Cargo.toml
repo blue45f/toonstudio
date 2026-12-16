@@ -25,5 +25,5 @@ full-suite = ["extended-3d", "virtual-3d-physics", "pro-raster-tools", "extended
 [dependencies]
 
 [[example]]
-name = "bench_wave3_apple_silicon"
+name = "bench_slicer_audio_apple_silicon"
 required-features = ["extended-suite"]

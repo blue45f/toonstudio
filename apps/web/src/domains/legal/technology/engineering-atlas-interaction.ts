@@ -5,7 +5,7 @@ import { ENGINEERING_ATLAS_INTERACTION_HTML5 } from "./engineering-atlas-interac
 import { ENGINEERING_ATLAS_INTERACTION_POINTER } from "./engineering-atlas-interaction-pointer";
 import { ENGINEERING_ATLAS_INTERACTION_REORDER } from "./engineering-atlas-interaction-reorder";
 import { ENGINEERING_ATLAS_INTERACTION_TILT_SHEEN } from "./engineering-atlas-interaction-tilt-sheen";
-import { ENGINEERING_ATLAS_INTERACTION_WAVES6TO24_ERGONOMICS } from "./engineering-atlas-interaction-waves6to24-ergonomics";
+import { ENGINEERING_ATLAS_INTERACTION_SCROLL_HUD_ERGONOMICS } from "./engineering-atlas-interaction-scroll-hud-ergonomics";
 
 import type { EngineeringAtlasEntry } from "./engineering-atlas-types";
 
@@ -21,6 +21,6 @@ export const ENGINEERING_ATLAS_INTERACTION: readonly EngineeringAtlasEntry[] = [
   ...ENGINEERING_ATLAS_INTERACTION_TILT_SHEEN,
   ...ENGINEERING_ATLAS_INTERACTION_CANVAS3D,
   ...ENGINEERING_ATLAS_INTERACTION_GLOBAL_BRANCHING,
-  ...ENGINEERING_ATLAS_INTERACTION_WAVES6TO24_ERGONOMICS,
+  ...ENGINEERING_ATLAS_INTERACTION_SCROLL_HUD_ERGONOMICS,
   ...ENGINEERING_ATLAS_INTERACTION_CHOICE,
 ];

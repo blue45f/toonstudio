@@ -32,6 +32,17 @@ import {
   wipeOpfsDirectoryTargets,
   type StudioSqliteQuarantineReceipt,
 } from "../storage/sqlite-quarantine";
+import {
+  requireStudioLocalDatabaseMaintenanceDatabase, runSqliteMaintenanceHealthCheck, runSqliteWalCheckpoint,
+  type StudioLocalDatabaseMaintenanceDatabase, type StudioLocalDatabaseMaintenanceStats,
+  type StudioLocalDatabaseWalCheckpointMode, type StudioLocalDatabaseWalCheckpointResult,
+} from "./local-database-maintenance";
+
+export {
+  requireStudioLocalDatabaseMaintenanceDatabase,
+  type StudioLocalDatabaseMaintenanceDatabase, type StudioLocalDatabaseMaintenanceStats,
+  type StudioLocalDatabaseWalCheckpointMode, type StudioLocalDatabaseWalCheckpointResult,
+};
 
 export const STUDIO_SQLITE_OPFS_DIRECTORY = "toonstudio-studio-sqlite";
 
@@ -857,102 +868,48 @@ export interface StudioCrdtRecoveryDatabase extends StudioLocalDatabase {
 }
 
 const BRUSH_DATABASE_METHODS = Object.freeze([
-  "queryBrushLibraryRecords",
-  "getBrushLibraryRecord",
-  "putBrushLibraryRecord",
-  "putBrushLibraryRecords",
-  "compareAndRestoreBrushLibraryRecords",
-  "insertMissingBrushLibraryRecords",
-  "deleteBrushLibraryRecord",
-  "listBrushLibraryNames",
+  "queryBrushLibraryRecords", "getBrushLibraryRecord", "putBrushLibraryRecord", "putBrushLibraryRecords",
+  "compareAndRestoreBrushLibraryRecords", "insertMissingBrushLibraryRecords", "deleteBrushLibraryRecord", "listBrushLibraryNames",
 ] as const);
 
-/** 공유 DB 런타임에서 브러시 v3 표면을 fail-closed로 좁힌다. */
-export function requireStudioBrushLibraryDatabase(
-  database: StudioLocalDatabase,
-): StudioBrushLibraryDatabase {
+function requireDatabaseMethods<T extends StudioLocalDatabase>(database: StudioLocalDatabase, methods: readonly string[], surfaceLabel: string): T {
   const candidate = database as StudioLocalDatabase & Record<string, unknown>;
-  const missing = BRUSH_DATABASE_METHODS.filter(
-    (method) => typeof candidate[method] !== "function",
-  );
-  if (missing.length > 0) {
-    throw new Error(
-      `studio local database is missing brush-library v3 methods: ${missing.join(", ")}`,
-    );
-  }
-  return database as StudioBrushLibraryDatabase;
+  const missing = methods.filter((method) => typeof candidate[method] !== "function");
+  if (missing.length > 0) throw new Error(`studio local database is missing ${surfaceLabel}: ${missing.join(", ")}`);
+  return database as T;
+}
+
+/** 공유 DB 런타임에서 브러시 v3 표면을 fail-closed로 좁힌다. */
+export function requireStudioBrushLibraryDatabase(database: StudioLocalDatabase): StudioBrushLibraryDatabase {
+  return requireDatabaseMethods(database, BRUSH_DATABASE_METHODS, "brush-library v3 methods");
 }
 
 const FILTER_DATABASE_METHODS = Object.freeze([
-  "queryFilterLibraryRecords",
-  "getFilterLibraryRecord",
-  "putFilterLibraryRecord",
-  "putFilterLibraryRecords",
-  "compareAndRestoreFilterLibraryRecords",
-  "insertMissingFilterLibraryRecords",
-  "deleteFilterLibraryRecord",
-  "deleteFilterLibraryRecords",
+  "queryFilterLibraryRecords", "getFilterLibraryRecord", "putFilterLibraryRecord", "putFilterLibraryRecords",
+  "compareAndRestoreFilterLibraryRecords", "insertMissingFilterLibraryRecords", "deleteFilterLibraryRecord", "deleteFilterLibraryRecords",
 ] as const);
 
 /** 공유 DB 런타임에서 필터 카탈로그 v4 표면을 fail-closed로 좁힌다. */
-export function requireStudioFilterLibraryDatabase(
-  database: StudioLocalDatabase,
-): StudioFilterLibraryDatabase {
-  const candidate = database as StudioLocalDatabase & Record<string, unknown>;
-  const missing = FILTER_DATABASE_METHODS.filter(
-    (method) => typeof candidate[method] !== "function",
-  );
-  if (missing.length > 0) {
-    throw new Error(
-      `studio local database is missing filter-library v4 methods: ${missing.join(", ")}`,
-    );
-  }
-  return database as StudioFilterLibraryDatabase;
+export function requireStudioFilterLibraryDatabase(database: StudioLocalDatabase): StudioFilterLibraryDatabase {
+  return requireDatabaseMethods(database, FILTER_DATABASE_METHODS, "filter-library v4 methods");
 }
 
 const CRDT_OUTBOX_DATABASE_METHODS = Object.freeze([
-  "listCrdtOutboxCandidates",
-  "enqueueCrdtOutboxRecord",
-  "acknowledgeCrdtOutboxRecord",
-  "recordCrdtOutboxRetry",
+  "listCrdtOutboxCandidates", "enqueueCrdtOutboxRecord", "acknowledgeCrdtOutboxRecord", "recordCrdtOutboxRetry",
 ] as const);
 
 /** 공유 DB 런타임에서 CRDT outbox v5 표면을 fail-closed로 좁힌다. */
-export function requireStudioCrdtOutboxDatabase(
-  database: StudioLocalDatabase,
-): StudioCrdtOutboxDatabase {
-  const candidate = database as StudioLocalDatabase & Record<string, unknown>;
-  const missing = CRDT_OUTBOX_DATABASE_METHODS.filter(
-    (method) => typeof candidate[method] !== "function",
-  );
-  if (missing.length > 0) {
-    throw new Error(
-      `studio local database is missing CRDT-outbox v5 methods: ${missing.join(", ")}`,
-    );
-  }
-  return database as StudioCrdtOutboxDatabase;
+export function requireStudioCrdtOutboxDatabase(database: StudioLocalDatabase): StudioCrdtOutboxDatabase {
+  return requireDatabaseMethods(database, CRDT_OUTBOX_DATABASE_METHODS, "CRDT-outbox v5 methods");
 }
 
 const CRDT_RECOVERY_DATABASE_METHODS = Object.freeze([
-  "listCrdtRecoveryCandidates",
-  "getCrdtRecoveryCandidate",
-  "putCrdtRecoveryRecord",
+  "listCrdtRecoveryCandidates", "getCrdtRecoveryCandidate", "putCrdtRecoveryRecord",
 ] as const);
 
 /** Shared runtime capability check; absence is a degraded durability failure, never a KV fallback. */
-export function requireStudioCrdtRecoveryDatabase(
-  database: StudioLocalDatabase,
-): StudioCrdtRecoveryDatabase {
-  const candidate = database as StudioLocalDatabase & Record<string, unknown>;
-  const missing = CRDT_RECOVERY_DATABASE_METHODS.filter(
-    (method) => typeof candidate[method] !== "function",
-  );
-  if (missing.length > 0) {
-    throw new Error(
-      `studio local database is missing CRDT-recovery v6 methods: ${missing.join(", ")}`,
-    );
-  }
-  return database as StudioCrdtRecoveryDatabase;
+export function requireStudioCrdtRecoveryDatabase(database: StudioLocalDatabase): StudioCrdtRecoveryDatabase {
+  return requireDatabaseMethods(database, CRDT_RECOVERY_DATABASE_METHODS, "CRDT-recovery v6 methods");
 }
 
 export interface OpenStudioLocalDatabaseOptions {
@@ -1364,9 +1321,11 @@ class SqliteStudioLocalDatabase implements
   StudioBrushLibraryDatabase,
   StudioFilterLibraryDatabase,
   StudioCrdtOutboxDatabase,
-  StudioCrdtRecoveryDatabase
+  StudioCrdtRecoveryDatabase,
+  StudioLocalDatabaseMaintenanceDatabase
 {
   private readonly statements = new Map<string, StudioSqliteStatementHandle>();
+  private walCheckpointGeneration = 0;
   private closed = false;
 
   constructor(
@@ -2163,6 +2122,25 @@ class SqliteStudioLocalDatabase implements
         this.now(),
       ]);
     });
+  }
+
+  private maintenanceRunner() {
+    return {
+      selectRows: (sql: string, params: readonly StudioSqliteBindValue[], cols: number) =>
+        this.selectRows(sql, params, cols),
+    };
+  }
+
+  async inspectMaintenanceHealth(): Promise<StudioLocalDatabaseMaintenanceStats> {
+    return runSqliteMaintenanceHealthCheck(this.maintenanceRunner(), this.walCheckpointGeneration);
+  }
+
+  async executeWalCheckpoint(
+    mode: StudioLocalDatabaseWalCheckpointMode,
+  ): Promise<StudioLocalDatabaseWalCheckpointResult> {
+    const result = runSqliteWalCheckpoint(this.maintenanceRunner(), mode, this.walCheckpointGeneration + 1);
+    this.walCheckpointGeneration = result.checkpointGeneration;
+    return result;
   }
 
   asAsyncKeyValueStore(namespace: string): StudioAsyncKeyValueStore {

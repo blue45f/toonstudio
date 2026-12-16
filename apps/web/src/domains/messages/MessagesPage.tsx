@@ -382,7 +382,7 @@ export function MessagesPage() {
 
   if (!session.ready && !sessionCheckTimedOut) {
     return (
-      <div data-route-pending="" className="grid min-h-[55vh] place-items-center px-6 text-center">
+      <div data-route-pending="" className="grid min-h-[55dvh] place-items-center px-6 text-center">
         <div>
           <LoadingState variant="pulse" label={t("messages.status.page.sessionChecking", "로그인 상태 확인 중")} className="justify-center" />
           <p className="mt-3 text-sm text-fg-2">로그인 상태를 확인하고 있어요.</p>
@@ -454,7 +454,7 @@ export function MessagesPage() {
         </p>
       )}
 
-      <div className="relative min-h-[620px] overflow-hidden rounded-3xl border border-line bg-panel shadow-sm lg:grid lg:grid-cols-[22rem_minmax(0,1fr)]">
+      <div className="relative min-h-[26rem] lg:min-h-[620px] overflow-hidden rounded-3xl border border-line bg-panel shadow-sm lg:grid lg:grid-cols-[22rem_minmax(0,1fr)]">
         <aside className={cn("border-r border-line bg-card", showMobileList ? "block" : "hidden lg:block")}>
           <MessagesInboxTabs tab={tab} onChange={setTab} />
           <div id={MESSAGES_INBOX_PANEL_ID} role="tabpanel" aria-labelledby={messagesInboxTabId(tab)} tabIndex={0} className="focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent">
@@ -528,7 +528,7 @@ export function MessagesPage() {
 
         <div className={cn("relative min-w-0 bg-bg", showMobileList ? "hidden lg:block" : "block")}>
           {!threadId ? (
-            <div className="grid min-h-[620px] place-items-center p-8">
+            <div className="grid min-h-[26rem] lg:min-h-[620px] place-items-center p-8">
               <ActionableEmptyState
                 icon={MessageSquareText}
                 art="notifications"
@@ -541,7 +541,7 @@ export function MessagesPage() {
           ) : detailLoading ? (
             <ConversationSkeleton />
           ) : detailError && !detail ? (
-            <div className="grid min-h-[620px] place-items-center p-8 text-center">
+            <div className="grid min-h-[26rem] lg:min-h-[620px] place-items-center p-8 text-center">
               <div>
                 <ShieldAlert size={34} className="mx-auto text-danger" aria-hidden="true" />
                 <p className="mt-3 text-sm text-danger">{detailError}</p>
@@ -549,7 +549,7 @@ export function MessagesPage() {
               </div>
             </div>
           ) : detail && selectedThread ? (
-            <div className="flex min-h-[620px] flex-col">
+            <div className="flex min-h-[26rem] lg:min-h-[620px] flex-col">
               <MessagesConversationHeader
                 thread={selectedThread}
                 tab={tab}

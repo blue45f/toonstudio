@@ -1,3 +1,4 @@
+/* [자료 안내] IR 덱의 웹 문서판이다. 발표 대표본은 IR 프레젠테이션 24씬(/ir/present)이며, 이 페이지는 발표 후 읽는 문서로 유지한다. 시장·BM·요금제 수치를 바꿀 때는 대표본과 함께 갱신한다. */
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useLocation } from "react-router-dom";
@@ -349,7 +350,7 @@ export function IrPitchPage() {
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="ir-moat-pill" data-tone="current">{bi("현재 구현 · 2026-11-25 (웨이브 45~49)", "Current Build · 2026-11-25 (Waves 45–49)")}</span>
+          <span className="ir-moat-pill" data-tone="current">{bi("현재 구현 · 2026-11-25 (핵심 엔진)", "Current Build · 2026-11-25 (Core Engine)")}</span>
           <span className="ir-moat-pill" data-tone="target">{bi("매출·고객 목표와 분리", "Separate from Revenue/User Targets")}</span>
         </div>
         <Link href="/compare/studio" className="ir-moat-btn inline-flex min-h-11 items-center">
@@ -555,7 +556,7 @@ export function IrPitchPage() {
           })}
         </ul>
         <div className="mt-6">
-          {renderWaveMilestones(bi("웨이브 45~49 최신 구현 마일스톤 (현재 구현 · 운영 성과 별도)", "Waves 45–49 current implementation milestones (distinct from business traction)"))}
+          {renderWaveMilestones(bi("핵심 엔진 최신 구현 마일스톤 (현재 구현 · 운영 성과 별도)", "Core engine current implementation milestones (distinct from business traction)"))}
         </div>
       </IrBriefSection>
 
@@ -572,22 +573,20 @@ export function IrPitchPage() {
           </div>
         </div>
         <p className="mt-4 max-w-3xl break-keep text-sm leading-7 text-fg-2">{bi(MARKET_LEAD.ko, MARKET_LEAD.en)}</p>
-        <div className="mt-4 overflow-x-auto rounded-2xl border border-line/70 bg-card/65">
-          <table className="w-full min-w-[28rem] border-collapse text-left text-sm text-fg">
-            <caption className="border-b border-line/70 px-4 py-3 text-left font-bold text-fg">{bi("이름난 전문 드로잉 툴의 원산지", "Origins of the best-known professional drawing tools")}</caption>
-            <thead><tr><th scope="col" className="border-b border-line/70 px-4 py-2.5 font-semibold text-fg">{bi("도구", "Tool")}</th><th scope="col" className="border-b border-line/70 px-4 py-2.5 font-semibold text-fg">{bi("원산지", "Origin")}</th></tr></thead>
-            <tbody>
-              {MARKET_DRAWING_TOOLS.map((tool) => {
-                const copy = bi(tool.ko, tool.en);
-                return (
-                  <tr key={copy.tool} className="border-b border-line/70 last:border-b-0">
-                    <td className="break-keep px-4 py-2.5 font-semibold text-fg">{copy.tool}</td>
-                    <td className="break-keep px-4 py-2.5 text-fg-2">{copy.origin}</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+        <div className="mt-4 rounded-2xl border border-line/70 bg-card/65 p-4">
+          <p className="font-bold text-fg">{bi("이름난 전문 드로잉 툴의 원산지", "Origins of the best-known professional drawing tools")}</p>
+          <ul className="mt-3 flex flex-wrap gap-2">
+            {MARKET_DRAWING_TOOLS.map((tool) => {
+              const copy = bi(tool.ko, tool.en);
+              return (
+                <li key={copy.tool} className="inline-flex items-center gap-2 rounded-full border border-line/70 px-3 py-1.5 text-sm">
+                  <span className="break-keep font-semibold text-fg">{copy.tool}</span>
+                  <span aria-hidden="true" className="size-1.5 rounded-full bg-accent" />
+                  <span className="break-keep text-fg-2">{copy.origin}</span>
+                </li>
+              );
+            })}
+          </ul>
         </div>
         <p className="mt-4 max-w-3xl break-keep text-sm leading-7 text-fg-2">{bi(MARKET_GAP.ko, MARKET_GAP.en)}</p>
         <h3 className="mt-5 font-display text-base font-bold text-fg">{bi("왜 웹툰인가", "Why webtoons")}</h3>

@@ -5,6 +5,7 @@ import type {
   StudioCrdtRecoveryDatabase,
   StudioFilterLibraryDatabase,
 } from "./local-database";
+import type { StudioLocalDatabaseMaintenanceDatabase } from "./local-database-maintenance";
 import type { StudioLocalDatabaseWorkerMethod } from "./local-database-worker-protocol";
 
 /** The concrete SQLite implementation's complete public async capability surface. */
@@ -13,7 +14,8 @@ export type StudioLocalDatabaseWorkerDatabase = StudioAtomicKeyValueDatabase &
   StudioBrushLibraryDatabase &
   StudioFilterLibraryDatabase &
   StudioCrdtOutboxDatabase &
-  StudioCrdtRecoveryDatabase;
+  StudioCrdtRecoveryDatabase &
+  StudioLocalDatabaseMaintenanceDatabase;
 
 type AsyncMethodName<T> = {
   [Key in keyof T]: T[Key] extends (...args: never[]) => Promise<unknown> ? Key : never;

@@ -93,7 +93,7 @@
 1. **`creatorRootFiles` 상한(`2506 / 2506`) 엄수**: `apps/web/src/domains/creator/` 루트 직하단에 새 파일을 절대 추가하지 않는다. 신규 스튜디오 보조 모듈은 반드시 하위 디렉터리(`apps/web/src/domains/creator/studio-cuttoon-editor/` 또는 `apps/web/src/domains/creator/canvas/`) 내부에 배치한다.
 2. **소스 파일 크기 상한(`<= 800`줄) 엄수**: 기존 `800`줄 초과 파일은 비대화시키지 않고, 대상 컴포넌트(`41`~`685`줄 범위) 내에서 응집력 있게 구현하거나 하위 디렉터리 소형 모듈로 분리한다.
 3. **스튜디오 초기 번들 예산(`<= 19.74 MiB`) 엄수**: 무거운 런타임 의존성 추가 없이 기존 세션 상태와 시맨틱 CSS/토큰 및 최적화된 정적 `.webp` 그래픽 에셋(`apps/web/public/brand/luminous-atelier-20261114/`)만 사용한다.
-4. **UI/UX v2 계약(`verify-ui-ux-v2-contracts.mjs`) 엄수**: 시맨틱 OKLCH 토큰 사용, `min-h-11`(`44px`) 보장, 스피너 금지, 내부 구현 용어(`crdt`, `opfs`, `lease`, `revision`, `sqlite`) 기본 UI 노출 금지, `prefers-reduced-motion: reduce` 및 `forced-colors: active` 완전 대응.
+4. **UI/UX v2 계약(`verify-ui-ux-contracts.mjs`) 엄수**: 시맨틱 OKLCH 토큰 사용, `min-h-11`(`44px`) 보장, 스피너 금지, 내부 구현 용어(`crdt`, `opfs`, `lease`, `revision`, `sqlite`) 기본 UI 노출 금지, `prefers-reduced-motion: reduce` 및 `forced-colors: active` 완전 대응.
 
 ### WS0. Starlight Luminous Atelier 3.0 비주얼·아이콘·이미지·모션 및 전역 메뉴·동선 재설계
 
@@ -183,7 +183,7 @@
 
 1. **자동화 단위·계약 테스트**:
    - `pnpm --filter @toonstudio/web exec vitest run` (수정한 모든 도메인·컴포넌트·스코어카드 테스트)
-   - `node scripts/verify-ui-ux-v2-contracts.mjs`
+   - `node scripts/verify-ui-ux-contracts.mjs`
    - `npx tsx scripts/verify-studio-competitor-capabilities.mts`
 2. **전체 사이트 실브라우저 재감사 (Playwright E2E)**:
    - 데스크톱 `32`개 라우트 + 모바일 `16`개 라우트 + 멀티 테마(`starlight`, `light`, `contrast`) + 에디터 실조작(펜 드로잉, 손떨림 보정 순환, 브러시 크기 스텝, 도구 유지 토글, `100%` 배율 리셋, `390px` 모바일 폭 가이드 토글, `?` 프리셋 1클릭 전환, 실행취소/다시실행) 전수 실행 후 전후 수치 비교 검증.

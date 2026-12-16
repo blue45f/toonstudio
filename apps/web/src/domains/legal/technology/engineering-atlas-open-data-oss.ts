@@ -133,8 +133,8 @@ const output = execFileSync(
 if (output.trim() !== "8") throw new Error("patch is broken: " + output); //~ 부피 8 이면 WASM 커널이 정상이다 ## volume 8 means the WASM kernel works
 `),
         explain: t(
-          "specialist-csp-compat.test.ts의 방식을 줄인 것입니다. 패치가 깨졌거나 업그레이드로 new Function이 되살아나면 이 실행이 오류로 끝나 알려 줍니다. Node 전용이라 구문만 검증합니다.",
-          "A reduction of the approach in specialist-csp-compat.test.ts. If a patch breaks or an upgrade brings new Function back, this run ends in an error and tells us. It is Node-only, so only the syntax is verified.",
+          "specialist-illustration-compat.test.ts의 방식을 줄인 것입니다. 패치가 깨졌거나 업그레이드로 new Function이 되살아나면 이 실행이 오류로 끝나 알려 줍니다. Node 전용이라 구문만 검증합니다.",
+          "A reduction of the approach in specialist-illustration-compat.test.ts. If a patch breaks or an upgrade brings new Function back, this run ends in an error and tells us. It is Node-only, so only the syntax is verified.",
         ),
         source: "apps/web/src/domains/creator/scene-3d/core-runtime/specialists/specialist-illustration-compat.test.ts",
         verify: "syntax",

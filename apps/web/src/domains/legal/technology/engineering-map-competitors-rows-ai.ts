@@ -159,7 +159,7 @@ export const COMPETITOR_ROWS_AI: readonly EngineeringMapRow[] = [
       "Learned (group-level record): a character bible and a rights check before publishing, plus the note that custom models need their training material's rights confirmed. No product-specific place of adoption is recorded (unconfirmed).",
     ),
     overlap: t("캐릭터 바이블과 게시 패키지의 권리 체크리스트.", "The character bible and the publish package's rights checklist."),
-    evidence: [COMPETITOR_BENCH, "docs/studio-commercial-manual-benchmark-2026-07-10.md", `${CREATOR}/studio-character-bible.ts`, `${CREATOR}/StudioPublicationRightsControls.tsx`],
+    evidence: [COMPETITOR_BENCH, "docs/studio-commercial-manual-benchmark-2026-07-10.md", `${CREATOR}/studio-character-bible.ts`, `${CREATOR}/workspace/StudioPublicationRightsControls.tsx`],
   }),
   row({
     id: "llamagen",
@@ -214,7 +214,7 @@ export const COMPETITOR_ROWS_AI: readonly EngineeringMapRow[] = [
       FEATURES,
       SUITE,
       "docs/studio-3d-startup-comprehensive-benchmark-2026-09-03.md",
-      `${CREATOR}/studio-scenario-layout.ts`,
+      `${CREATOR}/workspace/scenario-layout.ts`,
       `${CREATOR}/StudioScrollPreviewPanel.tsx`,
       `${AI}/studio-ai-emotion-bubble-matcher.ts`,
       `${CREATOR}/scene-3d/studio-3d-billboard-bubble-anchor.ts`,
@@ -233,7 +233,7 @@ export const COMPETITOR_ROWS_AI: readonly EngineeringMapRow[] = [
       "Learned (group-level record): a first version of scenario auto-layout linking story text to scene split, cuts, images and balloons. Not fully automatic; results are meant to be edited onward.",
     ),
     overlap: t("시나리오 자동 컷·말풍선 배치.", "Scenario-based automatic cut and balloon layout."),
-    evidence: [FEATURES, `${CREATOR}/studio-scenario-scenes.ts`, `${CREATOR}/studio-scenario-layout.ts`],
+    evidence: [FEATURES, `${CREATOR}/workspace/scenario-scenes.ts`, `${CREATOR}/workspace/scenario-layout.ts`],
   }),
   row({
     id: "wetoon",
@@ -248,7 +248,7 @@ export const COMPETITOR_ROWS_AI: readonly EngineeringMapRow[] = [
       "Learned (group-level record): multi-language dialogue translation with the user's own key, with overseas release in mind, and scenario auto-layout. No product-specific place of adoption is recorded (unconfirmed).",
     ),
     overlap: t("대사 번역 패널과 시나리오 자동 레이아웃.", "The dialogue translation panel and scenario auto-layout."),
-    evidence: [FEATURES, `${CREATOR}/lettering/studio-dialogue-translate.ts`, `${CREATOR}/studio-scenario-layout.ts`],
+    evidence: [FEATURES, `${CREATOR}/lettering/studio-dialogue-translate.ts`, `${CREATOR}/workspace/scenario-layout.ts`],
   }),
   listed({
     id: "comicai",

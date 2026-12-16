@@ -25,8 +25,8 @@ describe("palette, Brand Kit and clip product SQLite authority", () => {
   it("routes StudioPage AI palette and clip list/save/delete to queued repositories", () => {
     const page = source("../StudioCuttoonEditorHost.tsx");
 
-    expect(page).toMatch(/import\(\s*["']\.\/studio-palette-sqlite-repository["']\s*\)/u);
-    expect(page).toMatch(/import\(\s*["']\.\/studio-saved-clip-sqlite-repository["']\s*\)/u);
+    expect(page).toMatch(/import\(\s*["']\.\/color\/palette-sqlite-repository["']\s*\)/u);
+    expect(page).toMatch(/import\(\s*["']\.\/workspace\/saved-clip-sqlite-repository["']\s*\)/u);
     expect(page).toContain("clipMutationTailRef.current.then(run, run)");
     expect(page).toContain("repository.list()");
     expect(page).toContain("prepareStudioSavedClipElements(clip.els)");

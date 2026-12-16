@@ -10,8 +10,8 @@
 
 #![forbid(unsafe_code)]
 
-use alloc::vec;
-use alloc::vec::Vec;
+use crate::scratch_pool::{ensure_vec_len, with_fast_scratch_result};
+use crate::simd_compositor::{meijster_pass1_down_row_dispatch, meijster_pass1_up_row_dispatch};
 
 /// 커널 실행 오류 모델 (panic 없는 안정적 오류 코드 변환용).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -60,105 +60,97 @@ pub fn meijster_edt2d_sq_f32(
     let inf = (width as i64) + (height as i64);
     let inf_i32 = i32::try_from(inf).map_err(|_| FastKernelError::InvalidDimensions)?;
 
-    // Pass 1: 행 우선(row-major) 수직 1D 맨해튼 거리 스캔 (캐시 친화적 + 정확 동일 결과).
-    let mut g = vec![0i32; pixel_count];
+    // Pass 1~2: 영속 스크래치 풀에서 g, s, t 버퍼 재사용 (매 호출 힙 할당·해제 제거).
+    with_fast_scratch_result(|pool| {
+        let g = ensure_vec_len(&mut pool.i32_a, pixel_count, false);
 
-    // Top-to-bottom 스캔
-    for x in 0..w {
-        g[x] = if obstacle_mask[x] != 0 { 0 } else { inf_i32 };
-    }
-    for y in 1..h {
-        let row = y * w;
-        let prev = (y - 1) * w;
+        // Top-to-bottom 스캔
         for x in 0..w {
-            if obstacle_mask[row + x] != 0 {
-                g[row + x] = 0;
-            } else {
-                let candidate = g[prev + x].saturating_add(1);
-                g[row + x] = if candidate < inf_i32 {
-                    candidate
+            g[x] = if obstacle_mask[x] != 0 { 0 } else { inf_i32 };
+        }
+        for y in 1..h {
+            let row = y * w;
+            let prev = (y - 1) * w;
+            let (before, after) = g.split_at_mut(row);
+            meijster_pass1_down_row_dispatch(
+                &obstacle_mask[row..row + w],
+                &before[prev..prev + w],
+                &mut after[..w],
+                inf_i32,
+            );
+        }
+
+        // Bottom-to-top 스캔
+        for y in (0..h.saturating_sub(1)).rev() {
+            let row = y * w;
+            let (before, after) = g.split_at_mut(row + w);
+            meijster_pass1_up_row_dispatch(&mut before[row..row + w], &after[..w], inf_i32);
+        }
+
+        // Pass 2: 각 행에 대해 포물선 하한 포락선(lower envelope) O(W) 스캔.
+        let s = ensure_vec_len(&mut pool.usize_a, w, false);
+        let t = ensure_vec_len(&mut pool.i64_a, w, false);
+
+        for y in 0..h {
+            let row = y * w;
+            let g_row = &g[row..row + w];
+            let out_row = &mut out_dist_sq[row..row + w];
+
+            let mut q: usize = 0;
+            s[0] = 0;
+            t[0] = 0;
+
+            for u in 1..w {
+                let u64 = u as i64;
+                let gu = i64::from(g_row[u]);
+                while {
+                    let sq = s[q] as i64;
+                    let gsq = i64::from(g_row[s[q]]);
+                    let tq = t[q];
+                    let d_prev = (tq - sq) * (tq - sq) + gsq * gsq;
+                    let d_curr = (tq - u64) * (tq - u64) + gu * gu;
+                    d_prev > d_curr
+                } {
+                    if q == 0 {
+                        q = usize::MAX;
+                        break;
+                    }
+                    q -= 1;
+                }
+
+                if q == usize::MAX {
+                    q = 0;
+                    s[0] = u;
+                    t[0] = 0;
                 } else {
-                    inf_i32
+                    let sq = s[q] as i64;
+                    let gsq = i64::from(g_row[s[q]]);
+                    let sep = 1 + meijster_sep(sq, u64, gsq, gu);
+                    if sep < (w as i64) {
+                        q += 1;
+                        s[q] = u;
+                        t[q] = sep;
+                    }
+                }
+            }
+
+            for u in (0..w).rev() {
+                let u64 = u as i64;
+                while q > 0 && u64 < t[q] {
+                    q -= 1;
+                }
+                let sq = s[q] as i64;
+                let dx = u64 - sq;
+                let dy = i64::from(g_row[s[q]]);
+                let dist_sq = if dy >= inf {
+                    inf * inf
+                } else {
+                    dx * dx + dy * dy
                 };
+                out_row[u] = dist_sq as f32;
             }
         }
-    }
-
-    // Bottom-to-top 스캔
-    for y in (0..h.saturating_sub(1)).rev() {
-        let row = y * w;
-        let next = (y + 1) * w;
-        for x in 0..w {
-            let candidate = g[next + x].saturating_add(1);
-            if candidate < g[row + x] {
-                g[row + x] = candidate;
-            }
-        }
-    }
-
-    // Pass 2: 각 행에 대해 포물선 하한 포락선(lower envelope) O(W) 스캔.
-    let mut s = vec![0usize; w];
-    let mut t = vec![0i64; w];
-
-    for y in 0..h {
-        let row = y * w;
-        let g_row = &g[row..row + w];
-        let out_row = &mut out_dist_sq[row..row + w];
-
-        let mut q: usize = 0;
-        s[0] = 0;
-        t[0] = 0;
-
-        for u in 1..w {
-            let u64 = u as i64;
-            let gu = i64::from(g_row[u]);
-            while {
-                let sq = s[q] as i64;
-                let gsq = i64::from(g_row[s[q]]);
-                let tq = t[q];
-                let d_prev = (tq - sq) * (tq - sq) + gsq * gsq;
-                let d_curr = (tq - u64) * (tq - u64) + gu * gu;
-                d_prev > d_curr
-            } {
-                if q == 0 {
-                    q = usize::MAX;
-                    break;
-                }
-                q -= 1;
-            }
-
-            if q == usize::MAX {
-                q = 0;
-                s[0] = u;
-                t[0] = 0;
-            } else {
-                let sq = s[q] as i64;
-                let gsq = i64::from(g_row[s[q]]);
-                let sep = 1 + meijster_sep(sq, u64, gsq, gu);
-                if sep < (w as i64) {
-                    q += 1;
-                    s[q] = u;
-                    t[q] = sep;
-                }
-            }
-        }
-
-        for u in (0..w).rev() {
-            let u64 = u as i64;
-            while q > 0 && u64 < t[q] {
-                q -= 1;
-            }
-            let sq = s[q] as i64;
-            let dx = u64 - sq;
-            let dy = i64::from(g_row[s[q]]);
-            let dist_sq = if dy >= inf {
-                inf * inf
-            } else {
-                dx * dx + dy * dy
-            };
-            out_row[u] = dist_sq as f32;
-        }
-    }
+    });
 
     Ok(pixel_count)
 }
@@ -208,108 +200,116 @@ pub fn sdf_gap_close_flood_fill_u8(
         return Ok(0);
     }
 
-    // Phase A: 침식된 안전 코어(`dist_sq >= R^2`) 내부 4-연결 BFS.
-    let mut queue: Vec<u32> = Vec::with_capacity(pixel_count.min(65_536));
-    out_fill[seed_idx] = 1;
-    queue.push(seed_idx as u32);
+    // Phase A~B: 영속 스크래치 큐/프론티어 풀 재사용 (매 호출 힙 할당 제거).
+    with_fast_scratch_result(|pool| {
+        let queue = &mut pool.u32_a;
+        queue.clear();
+        let target_cap = pixel_count.min(65_536);
+        if queue.capacity() < target_cap {
+            queue.reserve(target_cap - queue.capacity());
+        }
+        out_fill[seed_idx] = 1;
+        queue.push(seed_idx as u32);
 
-    let mut head: usize = 0;
-    while head < queue.len() {
-        let cur = queue[head] as usize;
-        head += 1;
-        let x = cur % w;
-        let y = cur / w;
+        let mut head: usize = 0;
+        while head < queue.len() {
+            let cur = queue[head] as usize;
+            head += 1;
+            let x = cur % w;
+            let y = cur / w;
 
-        if x > 0 {
-            let n = cur - 1;
-            if out_fill[n] == 0 && lineart_mask[n] == 0 && dist_sq[n] >= threshold_sq {
-                out_fill[n] = 1;
-                queue.push(n as u32);
+            if x > 0 {
+                let n = cur - 1;
+                if out_fill[n] == 0 && lineart_mask[n] == 0 && dist_sq[n] >= threshold_sq {
+                    out_fill[n] = 1;
+                    queue.push(n as u32);
+                }
             }
-        }
-        if x + 1 < w {
-            let n = cur + 1;
-            if out_fill[n] == 0 && lineart_mask[n] == 0 && dist_sq[n] >= threshold_sq {
-                out_fill[n] = 1;
-                queue.push(n as u32);
+            if x + 1 < w {
+                let n = cur + 1;
+                if out_fill[n] == 0 && lineart_mask[n] == 0 && dist_sq[n] >= threshold_sq {
+                    out_fill[n] = 1;
+                    queue.push(n as u32);
+                }
             }
-        }
-        if y > 0 {
-            let n = cur - w;
-            if out_fill[n] == 0 && lineart_mask[n] == 0 && dist_sq[n] >= threshold_sq {
-                out_fill[n] = 1;
-                queue.push(n as u32);
+            if y > 0 {
+                let n = cur - w;
+                if out_fill[n] == 0 && lineart_mask[n] == 0 && dist_sq[n] >= threshold_sq {
+                    out_fill[n] = 1;
+                    queue.push(n as u32);
+                }
             }
-        }
-        if y + 1 < h {
-            let n = cur + w;
-            if out_fill[n] == 0 && lineart_mask[n] == 0 && dist_sq[n] >= threshold_sq {
-                out_fill[n] = 1;
-                queue.push(n as u32);
-            }
-        }
-    }
-
-    // Phase B: `ceil(R)` 단계 제한 4-연결 지오데식 팽창으로 내벽 경계 복구 (틈새 누출 차단).
-    let expand_steps = ceil_nonneg_f32(gap_close_radius_px);
-    if expand_steps > 0 {
-        let mut frontier: Vec<u32> = Vec::new();
-        for &idx_u32 in &queue {
-            let idx = idx_u32 as usize;
-            let x = idx % w;
-            let y = idx / w;
-            let has_open_neighbor = (x > 0 && out_fill[idx - 1] == 0 && lineart_mask[idx - 1] == 0)
-                || (x + 1 < w && out_fill[idx + 1] == 0 && lineart_mask[idx + 1] == 0)
-                || (y > 0 && out_fill[idx - w] == 0 && lineart_mask[idx - w] == 0)
-                || (y + 1 < h && out_fill[idx + w] == 0 && lineart_mask[idx + w] == 0);
-            if has_open_neighbor {
-                frontier.push(idx_u32);
+            if y + 1 < h {
+                let n = cur + w;
+                if out_fill[n] == 0 && lineart_mask[n] == 0 && dist_sq[n] >= threshold_sq {
+                    out_fill[n] = 1;
+                    queue.push(n as u32);
+                }
             }
         }
 
-        let mut next_frontier: Vec<u32> = Vec::new();
-        for _step in 0..expand_steps {
-            if frontier.is_empty() {
-                break;
-            }
-            next_frontier.clear();
-            for &idx_u32 in &frontier {
+        // Phase B: `ceil(R)` 단계 제한 4-연결 지오데식 팽창으로 내벽 경계 복구 (틈새 누출 차단).
+        let expand_steps = ceil_nonneg_f32(gap_close_radius_px);
+        if expand_steps > 0 {
+            let frontier = &mut pool.u32_b;
+            frontier.clear();
+            for &idx_u32 in queue.iter() {
                 let idx = idx_u32 as usize;
                 let x = idx % w;
                 let y = idx / w;
-
-                if x > 0 {
-                    let n = idx - 1;
-                    if out_fill[n] == 0 && lineart_mask[n] == 0 {
-                        out_fill[n] = 1;
-                        next_frontier.push(n as u32);
-                    }
-                }
-                if x + 1 < w {
-                    let n = idx + 1;
-                    if out_fill[n] == 0 && lineart_mask[n] == 0 {
-                        out_fill[n] = 1;
-                        next_frontier.push(n as u32);
-                    }
-                }
-                if y > 0 {
-                    let n = idx - w;
-                    if out_fill[n] == 0 && lineart_mask[n] == 0 {
-                        out_fill[n] = 1;
-                        next_frontier.push(n as u32);
-                    }
-                }
-                if y + 1 < h {
-                    let n = idx + w;
-                    if out_fill[n] == 0 && lineart_mask[n] == 0 {
-                        out_fill[n] = 1;
-                        next_frontier.push(n as u32);
-                    }
+                let has_open_neighbor = (x > 0 && out_fill[idx - 1] == 0 && lineart_mask[idx - 1] == 0)
+                    || (x + 1 < w && out_fill[idx + 1] == 0 && lineart_mask[idx + 1] == 0)
+                    || (y > 0 && out_fill[idx - w] == 0 && lineart_mask[idx - w] == 0)
+                    || (y + 1 < h && out_fill[idx + w] == 0 && lineart_mask[idx + w] == 0);
+                if has_open_neighbor {
+                    frontier.push(idx_u32);
                 }
             }
-            core::mem::swap(&mut frontier, &mut next_frontier);
+
+            let next_frontier = &mut pool.u32_c;
+            for _step in 0..expand_steps {
+                if frontier.is_empty() {
+                    break;
+                }
+                next_frontier.clear();
+                for &idx_u32 in frontier.iter() {
+                    let idx = idx_u32 as usize;
+                    let x = idx % w;
+                    let y = idx / w;
+
+                    if x > 0 {
+                        let n = idx - 1;
+                        if out_fill[n] == 0 && lineart_mask[n] == 0 {
+                            out_fill[n] = 1;
+                            next_frontier.push(n as u32);
+                        }
+                    }
+                    if x + 1 < w {
+                        let n = idx + 1;
+                        if out_fill[n] == 0 && lineart_mask[n] == 0 {
+                            out_fill[n] = 1;
+                            next_frontier.push(n as u32);
+                        }
+                    }
+                    if y > 0 {
+                        let n = idx - w;
+                        if out_fill[n] == 0 && lineart_mask[n] == 0 {
+                            out_fill[n] = 1;
+                            next_frontier.push(n as u32);
+                        }
+                    }
+                    if y + 1 < h {
+                        let n = idx + w;
+                        if out_fill[n] == 0 && lineart_mask[n] == 0 {
+                            out_fill[n] = 1;
+                            next_frontier.push(n as u32);
+                        }
+                    }
+                }
+                core::mem::swap(frontier, next_frontier);
+            }
         }
-    }
+    });
 
     // Phase C: 1px Halo-Free 트래핑 외곽 루프 (채색 본체 `1`과 4-연결로 맞닿은 선화 픽셀을 `2`로 마킹).
     let mut filled_count: usize = 0;

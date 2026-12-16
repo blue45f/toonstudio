@@ -8,6 +8,7 @@ import type {
 } from "react";
 
 import { pageDisplayName } from "./studio-page-meta";
+import { PAGE_REVIEW_STATUS_LABELS, PAGE_REVIEW_STATUS_TONES } from "./studio-page-review";
 import { shotTagBadgeText, shotTagBadgeTitle } from "./canvas/panel-shot-tags";
 
 import type { StudioPageOrganizerEntry } from "./project/page-organizer";
@@ -15,18 +16,14 @@ import type { PageState } from "./project/page-state";
 
 import { cn } from "@/shared/lib/utils";
 
-const REVIEW_STATUS_LABELS: Readonly<Record<string, string>> = {
-  draft: "작업 중",
-  "needs-review": "검토 요청",
-  "changes-requested": "수정 요청",
-  approved: "승인",
-};
-
-function reviewBadge(page: PageState): string | null {
+function reviewBadge(page: PageState): { readonly label: string; readonly tone: string } | null {
   const review = page.review;
   if (!review) return null;
-  const status = REVIEW_STATUS_LABELS[review.status] ?? review.status;
-  return review.locked ? `${status} · 잠금` : status;
+  const label = PAGE_REVIEW_STATUS_LABELS[review.status] ?? review.status;
+  return {
+    label: review.locked ? `${label} · 잠금` : label,
+    tone: PAGE_REVIEW_STATUS_TONES[review.status] ?? "border-line bg-raised text-fg-2",
+  };
 }
 
 export interface StudioPageOrganizerGridProps {
@@ -151,8 +148,16 @@ export function StudioPageOrganizerGrid({
                   </span>
                 ) : null}
                 {review ? (
-                  <span className="rounded bg-raised px-1.5 py-0.5 text-xs font-semibold text-fg-2">
-                    {review}
+                  <span className={cn("rounded border px-1.5 py-0.5 text-xs font-semibold", review.tone)}>
+                    {review.label}
+                  </span>
+                ) : null}
+                {page.review?.assignee ? (
+                  <span
+                    className="max-w-full truncate rounded bg-raised px-1.5 py-0.5 text-xs font-medium text-fg-2"
+                    title={`담당 ${page.review.assignee}`}
+                  >
+                    담당 {page.review.assignee}
                   </span>
                 ) : null}
               </div>

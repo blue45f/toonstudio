@@ -23,7 +23,7 @@ const sourcePaths = [
   "crates/studio-wasm64-fast-kernels/Cargo.toml", "crates/studio-wasm64-fast-kernels/src/lib.rs",
   "scripts/build-wasm64-drawing-core.mjs", "scripts/build-wasm64-fast-kernels.mjs", "scripts/build-wasm64-extended-suite.mjs",
   "scripts/build-wasm64-memory64.mjs", "scripts/lib/wasm64-extended-suite-smoke.mjs",
-  "scripts/lib/wasm64-memory64-abi-adapter.mjs", "scripts/lib/wasm64-wave3-smoke.mjs",
+  "scripts/lib/wasm64-memory64-abi-adapter.mjs", "scripts/lib/wasm64-slicer-audio-color-smoke.mjs",
   "packages/studio-hokusai-wasm/Cargo.toml", "packages/studio-hokusai-wasm/Cargo.lock",
   "packages/studio-hokusai-wasm/src/lib.rs", "scripts/studio-hokusai-wasm-release-contract.mjs",
   "scripts/verify-studio-hokusai-wasm.mjs",
@@ -41,40 +41,50 @@ function fixture(t) {
     assetName, Buffer.from([0, 97, 115, 109, 1, 0, 0, 0, 0, 2, 1, 97 + index]),
   ]));
   const source = collectStudioWasmSource(root);
+  const artifacts = STUDIO_WASM_ARTIFACTS.map(({ path, assetName }) => ({
+    path, assetName, sha256: sha256(bytes.get(assetName)), byteLength: bytes.get(assetName).length,
+  }));
+  const casBytes = new Map(artifacts.map((artifact) => [`${artifact.sha256}.wasm`, bytes.get(artifact.assetName)]));
   const manifest = {
-    schemaVersion: 1, releaseTag: `studio-wasm-${source.sha256}`, source,
-    artifacts: STUDIO_WASM_ARTIFACTS.map(({ path, assetName }) => ({
-      path, assetName, sha256: sha256(bytes.get(assetName)), byteLength: bytes.get(assetName).length,
-    })),
+    schemaVersion: 2,
+    storage: {
+      kind: "cloudflare-r2-cas",
+      origin: "https://www.toonstudio.cloud",
+      pathPrefix: "/assets/studio/wasm-cas",
+    },
+    source,
+    artifacts,
   };
   const save = (value = manifest) => write("config/studio-wasm-artifacts.json", `${JSON.stringify(value, null, 2)}\n`);
   const install = (artifact, contents = bytes.get(artifact.assetName)) => write(artifact.path, contents);
   const calls = [];
   const fetchImpl = async (url, options) => {
     calls.push({ url, options });
-    const assetName = new URL(url).pathname.split("/").at(-1);
-    assert.ok(bytes.has(assetName), url);
+    const casFileName = new URL(url).pathname.split("/").at(-1);
+    assert.ok(casBytes.has(casFileName), url);
     assert.equal(options.redirect, "manual");
     assert.equal(options.credentials, "omit");
-    return new Response(bytes.get(assetName), { headers: { "content-length": String(bytes.get(assetName).length) } });
+    assert.equal(options.headers?.["accept-encoding"], "identity");
+    return new Response(casBytes.get(casFileName), { headers: { "content-length": String(casBytes.get(casFileName).length) } });
   };
   save();
-  return { root, manifest, bytes, write, save, install, calls, fetchImpl };
+  return { root, manifest, bytes, casBytes, write, save, install, calls, fetchImpl };
 }
 
 const noNetwork = async () => { assert.fail("이 경로에서는 네트워크를 사용하면 안 됩니다."); };
 const absent = (f) => f.manifest.artifacts.every(({ path }) => !existsSync(join(f.root, path)));
 
-test("새 checkout에 고정 릴리스의 모든 필수 파일을 생성하고 출처를 그대로 유지한다", async (t) => {
+test("새 checkout에 R2 CAS의 모든 필수 파일을 생성하고 출처를 그대로 유지한다", async (t) => {
   const f = fixture(t), before = collectStudioWasmSource(f.root);
   const result = await materializeStudioWasm(f);
   assert.equal(STUDIO_WASM_ARTIFACTS.length, 11);
+  assert.equal(result.storageKind, "cloudflare-r2-cas");
   assert.equal(result.created, STUDIO_WASM_ARTIFACTS.length);
   assert.equal(result.verified, STUDIO_WASM_ARTIFACTS.length);
   assert.equal(f.calls.length, STUDIO_WASM_ARTIFACTS.length);
   for (const artifact of f.manifest.artifacts) {
     assert.ok(readFileSync(join(f.root, artifact.path)).equals(f.bytes.get(artifact.assetName)));
-    assert.ok(f.calls.some(({ url }) => url === `https://github.com/blue45f/toonstudio/releases/download/${f.manifest.releaseTag}/${artifact.assetName}`));
+    assert.ok(f.calls.some(({ url }) => url === `https://www.toonstudio.cloud/assets/studio/wasm-cas/${artifact.sha256}.wasm`));
   }
   assert.deepEqual(collectStudioWasmSource(f.root), before);
 });
@@ -84,7 +94,7 @@ test("유효한 로컬 파일은 재생성과 다운로드 없이 반복 사용�
   for (const artifact of f.manifest.artifacts) f.install(artifact);
   for (const checkOnly of [false, true]) {
     assert.deepEqual(await materializeStudioWasm({ root: f.root, checkOnly, fetchImpl: noNetwork }), {
-      releaseTag: f.manifest.releaseTag, created: 0, verified: STUDIO_WASM_ARTIFACTS.length,
+      storageKind: "cloudflare-r2-cas", created: 0, verified: STUDIO_WASM_ARTIFACTS.length,
     });
   }
 });
@@ -103,12 +113,18 @@ test("--check는 누락 파일을 만들거나 네트워크로 복구하지 않�
   assert.ok(absent(f));
 });
 
-test("스키마·태그·경로·해시·크기·중복·추가 URL을 검증 전에 거부한다", (t) => {
+test("스키마·저장소·경로·해시·크기·중복·추가 필드를 검증 전에 거부한다", (t) => {
   const f = fixture(t);
   const mutations = [
-    (m) => { m.schemaVersion = 2; },
-    (m) => { m.releaseTag = "../../malicious"; },
-    (m) => { m.releaseTag = `studio-wasm-${"0".repeat(64)}`; },
+    (m) => { m.schemaVersion = 1; },
+    (m) => { m.schemaVersion = 3; },
+    (m) => { m.releaseTag = `studio-wasm-${m.source.sha256}`; },
+    (m) => { m.storage = null; },
+    (m) => { m.storage.kind = "github-release"; },
+    (m) => { m.storage.origin = "https://example.invalid"; },
+    (m) => { m.storage.pathPrefix = "/other"; },
+    (m) => { m.storage.extra = "bad"; },
+    (m) => { m.source.sha256 = "bad"; },
     (m) => { m.artifacts[0].path = "../escape.wasm"; },
     (m) => { m.artifacts[0].assetName = "https://example.invalid/file"; },
     (m) => { m.artifacts[0].sha256 = "bad"; },
@@ -235,7 +251,7 @@ test("해시가 맞아도 WASM이 아닌 다운로드를 거부한다", async (t
 test("잘게 분할된 스트림도 정확한 순서로 고정 버퍼에 담아 검증한다", async (t) => {
   const f = fixture(t);
   const fetchImpl = async (url) => {
-    const bytes = f.bytes.get(new URL(url).pathname.split("/").at(-1));
+    const bytes = f.casBytes.get(new URL(url).pathname.split("/").at(-1));
     return new Response(new ReadableStream({ start(controller) {
       for (const byte of bytes) controller.enqueue(Uint8Array.of(byte));
       controller.close();
@@ -252,43 +268,17 @@ test("잘린 응답을 미리 할당한 버퍼의 0 바이트로 보충하지 �
   assert.ok(absent(f));
 });
 
-test("GitHub HTTPS 파일 CDN 리다이렉트는 바이트 검증 후 허용한다", async (t) => {
-  const f = fixture(t);
-  const fetchImpl = async (url, options) => {
-    const asset = new URL(url).pathname.split("/").at(-1);
-    if (new URL(url).origin === "https://github.com") {
-      return new Response(null, { status: 302, headers: { location: `https://release-assets.githubusercontent.com/releases/${asset}?signed=fixture` } });
-    }
-    return f.fetchImpl(url, options);
-  };
-  assert.equal((await materializeStudioWasm({ root: f.root, fetchImpl })).created, STUDIO_WASM_ARTIFACTS.length);
-});
-
-test("다른 호스트·HTTP·사용자 정보·비표준 포트·임의 GitHub 주소를 거부한다", async (t) => {
-  const credentialUrl = new URL("https://release-assets.githubusercontent.com/file");
-  credentialUrl.username = "fixture-user";
-  credentialUrl.password = "fixture-password";
-  for (const location of [
-    "https://github.com.attacker.invalid/file", "http://release-assets.githubusercontent.com/file",
-    credentialUrl.href, "https://release-assets.githubusercontent.com:8443/file",
-    "https://github.com/another/repository/file", "https://api.github.com/repos/blue45f/toonstudio",
-  ]) {
+test("R2 CAS 다운로드에서의 모든 HTTP 리다이렉트를 거부하고 게시하지 않는다", async (t) => {
+  for (const status of [301, 302, 303, 307, 308]) {
     const f = fixture(t);
-    await assert.rejects(materializeStudioWasm({ root: f.root, fetchImpl: async () => new Response(null, {
-      status: 302, headers: { location },
-    }) }), /허용하지 않은 다운로드 리다이렉트/u);
+    let calls = 0;
+    await assert.rejects(materializeStudioWasm({ root: f.root, fetchImpl: async (url) => {
+      calls += 1;
+      return new Response(null, { status, headers: { location: url } });
+    } }), /허용하지 않은 다운로드 리다이렉트/u);
+    assert.equal(calls, 1);
     assert.ok(absent(f));
   }
-});
-
-test("리다이렉트 순환을 제한한다", async (t) => {
-  const f = fixture(t);
-  let calls = 0;
-  await assert.rejects(materializeStudioWasm({ root: f.root, fetchImpl: async (url) => {
-    calls += 1;
-    return new Response(null, { status: 302, headers: { location: url } });
-  } }), /리다이렉트 횟수/u);
-  assert.equal(calls, 4);
 });
 
 test("응답과 본문 읽기의 제한 시간이 지나면 취소하고 게시하지 않는다", async (t) => {
@@ -310,7 +300,7 @@ test("다운로드 도중 소스나 매니페스트가 바뀌면 게시하지 �
     const f = fixture(t);
     const fetchImpl = async (url, options) => {
       const response = await f.fetchImpl(url, options);
-      if (manifestChanged) f.save({ ...f.manifest, releaseTag: "changed" });
+      if (manifestChanged) f.save({ ...f.manifest, storage: { ...f.manifest.storage, pathPrefix: "/changed" } });
       else f.write("crates/studio-wasm64-fast-kernels/src/lib.rs", "changed\n");
       return response;
     };
@@ -340,19 +330,20 @@ test("명령행의 알 수 없는 옵션과 잘못된 제한 시간을 거부한
 
 test("일시적 504·429 응답은 재시도해 복구하고 404는 즉시 중단한다", async (t) => {
   const f = fixture(t);
+  const targetCasFile = `${f.manifest.artifacts[0].sha256}.wasm`;
   const attemptsByAsset = new Map();
   const transientFetch = async (url, options) => {
-    const asset = String(url).split("/").at(-1);
-    const n = (attemptsByAsset.get(asset) ?? 0) + 1;
-    attemptsByAsset.set(asset, n);
-    if (asset === f.manifest.artifacts[0].assetName && n <= 2) {
+    const casFileName = String(url).split("/").at(-1);
+    const n = (attemptsByAsset.get(casFileName) ?? 0) + 1;
+    attemptsByAsset.set(casFileName, n);
+    if (casFileName === targetCasFile && n <= 2) {
       return new Response(null, { status: n === 1 ? 504 : 429 });
     }
     return f.fetchImpl(url, options);
   };
   const ok = await materializeStudioWasm({ root: f.root, fetchImpl: transientFetch, timeoutMs: 80 });
   assert.equal(ok.verified, STUDIO_WASM_ARTIFACTS.length);
-  assert.equal(attemptsByAsset.get(f.manifest.artifacts[0].assetName), 3);
+  assert.equal(attemptsByAsset.get(targetCasFile), 3);
 
   const persistent = fixture(t);
   let sticky504Calls = 0;

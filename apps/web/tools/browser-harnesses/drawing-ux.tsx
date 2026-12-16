@@ -59,7 +59,7 @@ function Harness() {
   }, []);
   const requestedCount = Number(new URLSearchParams(location.search).get("documentElements"));
   const documentElements = Number.isInteger(requestedCount) && requestedCount > 0 ? Math.min(20000, requestedCount) : 1;
-  const { recentColors } = useStudioRecentColors({ acquireRepository: acquireHistory, ownerScope: "drawing-ux-v2-fixture", onPersistenceUnavailable: () => setStorage("session-only") });
+  const { recentColors } = useStudioRecentColors({ acquireRepository: acquireHistory, ownerScope: "drawing-ux-fixture", onPersistenceUnavailable: () => setStorage("session-only") });
   const history = useStudioSharedColorHistory();
   const elements = useMemo(() => Array.from({ length: documentElements }, (_, index) => ({
     id: `shape-${index + 1}`, type: "draw", kind: "rect", mode: "pen", stroke: objectColor,

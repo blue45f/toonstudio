@@ -39,12 +39,12 @@ describe("사업계획서 페이지 (/business-plan)", () => {
   it("2026-11-25 웨이브 45~49 구현 마일스톤·보안 거버넌스와 /compare/studio 링크를 목표와 분리해 표시한다", () => {
     render(<BusinessPlanPage />);
 
-    expect(screen.getByText(/웨이브 45~49 구현 동기화 2026-11-25/)).toBeTruthy();
+    expect(screen.getByText(/핵심 엔진 구현 동기화 2026-11-25/)).toBeTruthy();
     const milestones = document.getElementById("psst-wave-milestones");
     expect(milestones).not.toBeNull();
     if (!milestones) throw new Error("마일스톤 영역이 없습니다.");
     const scope = within(milestones);
-    expect(scope.getByText("현재 구현 마일스톤 (2026-11-25 · 웨이브 45~49)")).toBeTruthy();
+    expect(scope.getByText("현재 구현 마일스톤 (2026-11-25 · 핵심 엔진)")).toBeTruthy();
     expect(scope.getByText("운영 매출·고객 검증 목표와 별개")).toBeTruthy();
     expect(scope.getByText("에디토리얼 테마·홈 구성")).toBeTruthy();
     expect(scope.getByText(/180° 카메라 앵글 리프레이밍/)).toBeTruthy();

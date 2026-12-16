@@ -588,6 +588,6 @@ describe("studio-denoise — 결정성 경계 계약", () => {
     expect(core).not.toMatch(/\bGPUDevice\b/u);
     // 계약 외 모듈을 import 하지 않는다.
     const imports = [...core.matchAll(/from\s+"([^"]+)"/gu)].map((m) => m[1]);
-    expect(imports).toEqual(["./studio-denoise-contract"]);
+    expect(imports).toEqual(["./denoise-contract"]);
   });
 });

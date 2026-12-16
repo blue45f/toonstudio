@@ -6,7 +6,7 @@ import { searchKmasReferences } from "../../server/kmas-reference";
 @Controller()
 export class KmasReferenceController {
   @Get("/kmas/references")
-  @Header("Cache-Control", "no-store")
+  @Header("Cache-Control", "public, max-age=300, s-maxage=1800, stale-while-revalidate=3600")
   async search(@Query() query: Record<string, unknown>) {
     try {
       return await searchKmasReferences(query);

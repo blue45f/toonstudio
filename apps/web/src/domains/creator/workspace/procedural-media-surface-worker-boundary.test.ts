@@ -4,14 +4,14 @@ import ts from "typescript";
 import { describe, expect, it } from "vitest";
 
 const files = {
-  client: "studio-procedural-media-surface-worker-client.ts",
-  host: "studio-procedural-media-surface-worker-host.ts",
-  protocol: "studio-procedural-media-surface-worker-protocol.ts",
-  entry: "studio-procedural-media-surface-provider.worker.ts",
+  client: "../studio-procedural-media-surface-worker-client.ts",
+  host: "../studio-procedural-media-surface-worker-host.ts",
+  protocol: "../studio-procedural-media-surface-worker-protocol.ts",
+  entry: "../studio-procedural-media-surface-provider.worker.ts",
 } as const;
 
 function source(name: keyof typeof files): string {
-  return readFileSync(new URL(`./${files[name]}`, import.meta.url), "utf8");
+  return readFileSync(new URL(files[name], import.meta.url), "utf8");
 }
 
 function analysis(name: keyof typeof files) {

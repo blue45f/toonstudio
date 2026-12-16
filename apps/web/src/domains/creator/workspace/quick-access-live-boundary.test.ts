@@ -24,7 +24,7 @@ describe("Studio Quick Access live boundary", () => {
       'import("./studio-quick-access-integration")',
     );
     expect(modalBoundariesSource).toContain(
-      'import("./StudioQuickAccessSurface")',
+      'import("../workspace/StudioQuickAccessSurface")',
     );
     expect(studioPageSource).not.toMatch(
       /^import\s+\{[^}]*loadStudioQuickAccessState[^}]*\}\s+from\s+"\.\/studio-quick-access-integration";/mu,

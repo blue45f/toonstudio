@@ -316,7 +316,7 @@ export function StudioTemplatesPage() {
   };
 
   return (
-    <div data-studio-illustrated-surface="templates" className="min-h-[70vh] bg-canvas">
+    <div data-studio-illustrated-surface="templates" className="min-h-[70dvh] bg-canvas">
       <Container size="wide" className="py-8 sm:py-12">
         <Link
           href="/create"

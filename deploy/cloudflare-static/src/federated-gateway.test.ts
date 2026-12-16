@@ -25,6 +25,13 @@ describe("federated Cloudflare gateway", () => {
       "https://www.toonstudio.cloud/api/titles?genre=fantasy",
     ))).toBe("public-read");
     expect(classifyFederatedRoute(new Request(
+      "https://www.toonstudio.cloud/api/titles/hero-1/reviews",
+    ))).toBe("core");
+    expect(classifyFederatedRoute(new Request(
+      "https://www.toonstudio.cloud/api/titles?genre=fantasy",
+      { headers: { cookie: "session=member-1" } },
+    ))).toBe("core");
+    expect(classifyFederatedRoute(new Request(
       "https://www.toonstudio.cloud/api/community/posts",
     ))).toBe("social");
     expect(classifyFederatedRoute(new Request(

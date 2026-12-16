@@ -24,6 +24,7 @@ pub mod extra_kernels;
 pub mod kernels;
 pub mod extended_kernels;
 pub mod pool_and_spatial_kernels;
+mod scratch_pool;
 pub mod simd_compositor;
 pub mod supergap_drawing_kernels;
 mod supergap_drawing_ffi;
@@ -131,19 +132,112 @@ pub(crate) fn count_to_i32(count: usize) -> i32 {
 #[allow(unsafe_code)]
 pub mod wasm_ffi {
     use ::alloc::alloc::{alloc as raw_alloc, dealloc as raw_dealloc, Layout};
+    use ::alloc::vec::Vec;
+    use core::cell::UnsafeCell;
     use core::mem;
     use core::ptr;
     use core::slice;
     use core::sync::atomic::{AtomicBool, Ordering};
 
     use crate::pool_and_spatial_kernels::{
-        batch_trs_obb_3d, spatial_hash_hit_test_2d, PoolSpatialError, RingSlabOffsetPool,
-        HALF_EXT_3D_STRIDE, MAT4_3D_STRIDE, SLAB_DEFAULT_CAP_BYTES, TRS_3D_STRIDE,
+        batch_trs_obb_3d, spatial_hash_hit_test_2d, PoolSpatialError, HALF_EXT_3D_STRIDE,
+        MAT4_3D_STRIDE, SLAB_DEFAULT_CAP_BYTES, TRS_3D_STRIDE,
     };
 
+    const SLAB_MAX_BYTES: usize = 16 * 1024 * 1024;
+    const SLAB_MIN_ALIGN: usize = 16;
+
+    struct FrameSlabState {
+        primary_ptr: usize,
+        primary_cap: usize,
+        cursor: usize,
+        overflow_bytes: usize,
+        overflow_chunks: Vec<(usize, Layout)>,
+        reset_count: u32,
+    }
+
+    impl FrameSlabState {
+        const fn new() -> Self {
+            Self {
+                primary_ptr: 0,
+                primary_cap: 0,
+                cursor: 0,
+                overflow_bytes: 0,
+                overflow_chunks: Vec::new(),
+                reset_count: 0,
+            }
+        }
+
+        #[inline]
+        fn used_bytes(&self) -> usize {
+            self.cursor.saturating_add(self.overflow_bytes)
+        }
+
+        unsafe fn alloc(&mut self, byte_len: usize, align: usize) -> *mut u8 {
+            if byte_len == 0 || byte_len > SLAB_MAX_BYTES {
+                return ptr::null_mut();
+            }
+            let eff_align = if align.is_power_of_two() {
+                align.clamp(SLAB_MIN_ALIGN, 4096)
+            } else {
+                SLAB_MIN_ALIGN
+            };
+            let mask = eff_align - 1;
+            if self.primary_ptr == 0 {
+                let Ok(layout) = Layout::from_size_align(SLAB_DEFAULT_CAP_BYTES, SLAB_MIN_ALIGN) else {
+                    return ptr::null_mut();
+                };
+                // SAFETY: 유효한 비-영 레이아웃이다.
+                let ptr = unsafe { raw_alloc(layout) };
+                if ptr.is_null() {
+                    return ptr::null_mut();
+                }
+                self.primary_ptr = ptr as usize;
+                self.primary_cap = SLAB_DEFAULT_CAP_BYTES;
+            }
+            if let Some(cur_addr) = self.primary_ptr.checked_add(self.cursor) {
+                if let Some(aligned_addr) = cur_addr.checked_add(mask).map(|v| v & !mask) {
+                    let aligned = aligned_addr - self.primary_ptr;
+                    if let Some(end) = aligned.checked_add(byte_len) {
+                        if end <= self.primary_cap {
+                            self.cursor = end;
+                            return aligned_addr as *mut u8;
+                        }
+                    }
+                }
+            }
+            let Ok(chunk_layout) = Layout::from_size_align(byte_len, eff_align) else {
+                return ptr::null_mut();
+            };
+            // SAFETY: 동일 프레임 내 기존 포인터와 겹치지 않도록 독립 오버플로 청크로 분리한다.
+            let chunk_ptr = unsafe { raw_alloc(chunk_layout) };
+            if chunk_ptr.is_null() {
+                return ptr::null_mut();
+            }
+            self.overflow_chunks.push((chunk_ptr as usize, chunk_layout));
+            self.overflow_bytes = self.overflow_bytes.saturating_add(byte_len);
+            chunk_ptr
+        }
+
+        unsafe fn reset(&mut self) -> u32 {
+            self.cursor = 0;
+            self.overflow_bytes = 0;
+            while let Some((addr, layout)) = self.overflow_chunks.pop() {
+                // SAFETY: `overflow_chunks` 각 원소는 `raw_alloc(layout)`으로 생성되었다.
+                unsafe { raw_dealloc(addr as *mut u8, layout) };
+            }
+            self.reset_count = self.reset_count.wrapping_add(1);
+            self.reset_count
+        }
+    }
+
+    #[repr(transparent)]
+    struct SyncSlabCell(UnsafeCell<FrameSlabState>);
+    // SAFETY: WASM 단일 스레드 + AtomicBool CAS 스핀락으로 단독 접근한다.
+    unsafe impl Sync for SyncSlabCell {}
+
     static SLAB_LOCK: AtomicBool = AtomicBool::new(false);
-    static mut SLAB_BASE_ADDR: usize = 0;
-    static mut SLAB_POOL: RingSlabOffsetPool = RingSlabOffsetPool::new(SLAB_DEFAULT_CAP_BYTES);
+    static SLAB_STATE: SyncSlabCell = SyncSlabCell(UnsafeCell::new(FrameSlabState::new()));
 
     #[inline]
     unsafe fn lock_slab() {
@@ -158,54 +252,38 @@ pub mod wasm_ffi {
         SLAB_LOCK.store(false, Ordering::Release);
     }
 
-    /// Zero-GC 고정 크기 링/범프 슬랩 할당자(`byte_len` 바이트, `align` 정렬).
+    /// Zero-GC 범프 + 오버플로 슬랩 할당자(`byte_len` 바이트, `align` 정렬, 프레임 내 포인터 비겹침 보장).
     #[no_mangle]
     pub unsafe extern "C" fn wasm_alloc_slab(byte_len: u32, align: u32) -> *mut u8 {
         if byte_len == 0 {
             return ptr::null_mut();
         }
         unsafe { lock_slab() };
-        let res = (|| {
-            let base = unsafe { SLAB_BASE_ADDR };
-            let buf_addr = if base == 0 {
-                let Ok(layout) = Layout::from_size_align(SLAB_DEFAULT_CAP_BYTES, 16) else {
-                    return ptr::null_mut();
-                };
-                let ptr = unsafe { raw_alloc(layout) };
-                if ptr.is_null() {
-                    return ptr::null_mut();
-                }
-                unsafe { SLAB_BASE_ADDR = ptr as usize };
-                ptr as usize
-            } else {
-                base
-            };
-            let pool = unsafe { &mut *core::ptr::addr_of_mut!(SLAB_POOL) };
-            let Some(off) = pool.alloc_range(byte_len as usize, align as usize) else {
-                return ptr::null_mut();
-            };
-            (buf_addr + off) as *mut u8
-        })();
+        let res = unsafe { (&mut *SLAB_STATE.0.get()).alloc(byte_len as usize, align as usize) };
         unsafe { unlock_slab() };
         res
     }
 
-    /// 사전 할당 슬랩 아레나 커서를 O(1)로 0으로 초기화한다.
+    /// 사전 할당 슬랩 아레나 커서와 오버플로 청크를 O(1)로 정리한다.
     #[no_mangle]
     pub unsafe extern "C" fn wasm_reset_arena() -> u32 {
         unsafe { lock_slab() };
-        let pool = unsafe { &mut *core::ptr::addr_of_mut!(SLAB_POOL) };
-        let count = pool.reset();
+        let count = unsafe { (&mut *SLAB_STATE.0.get()).reset() };
         unsafe { unlock_slab() };
         count
     }
 
-    /// 현재 슬랩 아레나 사용 바이트를 반환한다.
+    /// 사전 할당 슬랩 아레나 커서와 오버플로 청크를 O(1)로 정리한다 (`wasm_reset_arena` 호환 별칭).
+    #[no_mangle]
+    pub unsafe extern "C" fn wasm_reset_slab_arena() -> u32 {
+        unsafe { wasm_reset_arena() }
+    }
+
+    /// 현재 슬랩 아레나 사용 바이트(주 버퍼 + 오버플로 청크)를 반환한다.
     #[no_mangle]
     pub unsafe extern "C" fn wasm_slab_arena_used_bytes() -> u32 {
         unsafe { lock_slab() };
-        let pool = unsafe { &*core::ptr::addr_of!(SLAB_POOL) };
-        let used = pool.used_bytes() as u32;
+        let used = unsafe { (&*SLAB_STATE.0.get()).used_bytes().min(u32::MAX as usize) as u32 };
         unsafe { unlock_slab() };
         used
     }

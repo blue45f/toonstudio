@@ -54,7 +54,7 @@
 - **`creatorRootFiles` 상한(`2506 / 2506`) 엄수**: `apps/web/src/domains/creator/` 루트 직하단에 파일을 추가하지 않고 모든 신규 모듈은 `hybrid-dcc/`, `bg3d/`, `lift3d/` 등 도메인 하위 디렉터리에 둔다.
 - **소스 파일 크기 상한(`<= 800`줄) 엄수**: 신규 파일은 모두 `350`줄 이하의 응집도 높은 모듈로 작성하고, 기존 `800`줄 초과 파일(`StudioHybridDccPanel.tsx`, `StudioHybridDccViewportCore.tsx`, `StudioMannequinPoserPanel.tsx` 등)은 줄 수를 늘리지 않거나 보조 컴포넌트로 분리해 오히려 줄 수를 감축한다.
 - **스튜디오 초기 번들(`check:studio-eager-graph`) 엄수**: 3D·모델러 코드는 기존 지연 로드(lazy chunk) 경계 내부에서만 확장한다.
-- **UI/UX v2 계약(`verify-ui-ux-v2-contracts.mjs`) 엄수**: 정본 경로 사용(레거시 `/shaper` 링크 금지 → `/studio/assets/characters/new`), `min-h-11`(`44px`) 보장, 스피너 금지, 내부 구현 용어(`SQLite` 등) 사용자 노출 제거, Starlight OKLCH 시맨틱 토큰 및 `prefers-reduced-motion` 대응.
+- **UI/UX v2 계약(`verify-ui-ux-contracts.mjs`) 엄수**: 정본 경로 사용(레거시 `/shaper` 링크 금지 → `/studio/assets/characters/new`), `min-h-11`(`44px`) 보장, 스피너 금지, 내부 구현 용어(`SQLite` 등) 사용자 노출 제거, Starlight OKLCH 시맨틱 토큰 및 `prefers-reduced-motion` 대응.
 
 ### WS1. 하이브리드 DCC 모델러 레이아웃 · 모드 인지형 도구 정돈 · 44px 인체공학
 
@@ -169,7 +169,7 @@
    - 신규 프리미티브 빌더, 토폴로지 품질 요약, 스컬프트 강도·대칭(X/Y/Z) 커널 및 세션, DCC 패널/뷰포트/파일 도구(`.glb`/`.stl`), 공간 모델러 카테고리 필터·건축 프리셋, V13 에셋 카탈로그, 포즈 스튜디오, Lift3D 샘플 프리셋, Character Lab 테스트 전수 실행 및 통과.
 2. **아키텍처·디자인·보안 게이트**:
    - `pnpm validate:architecture` (`validate-documentation`, `validate-source-layout` `2506/2506`, `validate-app-boundaries`, `check-source-file-size`, `check-studio-eager-graph`)
-   - `node scripts/verify-ui-ux-v2-contracts.mjs`
+   - `node scripts/verify-ui-ux-contracts.mjs`
    - `pnpm typecheck:character-lab && pnpm test:character-lab`
    - `pnpm harness:verify` 및 `pnpm quality:secrets:changed`
 3. **실브라우저 전후 비교 재감사 (`Playwright`)**:

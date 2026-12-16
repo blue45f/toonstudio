@@ -49,7 +49,7 @@ describe("V12 in-place cutover data-discard policy", () => {
       'export const STUDIO_CREATOR_PACK_SQLITE_NAMESPACE = "studio-creator-pack-v12"',
     );
     expect(source("./creator-pack-product-runtime.ts")).toContain(
-      'export { STUDIO_CREATOR_PACK_SQLITE_NAMESPACE } from "./studio-community-pack-legacy-migration"',
+      'export { STUDIO_CREATOR_PACK_SQLITE_NAMESPACE } from "./community-pack-legacy-migration"',
     );
     expect(source("./translation-memory-sqlite-persistence.ts")).toContain(
       '"studio-translation-memory-v12"',
@@ -114,13 +114,16 @@ describe("V12 in-place cutover data-discard policy", () => {
     const brush = source("../brush/studio-brush-library-sqlite-repository.ts");
     const workspace = source("../studio-workspaces.ts");
     const page = source("../StudioCuttoonEditorHost.tsx");
+    const autosaveDiscovery = source("../save-first/autosave-discovery.ts");
     const filter = source("../filter/studio-filter-library-sqlite-repository.ts");
     expect(brush).toContain('options.legacyDataPolicy === "import-explicit"');
     expect(workspace).toContain(
       'options.legacyDataPolicy !== "import-explicit"',
     );
-    expect(page).toContain("allowLegacy: false");
+    expect(page).toContain("discoverStudioAutosaveRecovery(");
+    expect(autosaveDiscovery).toContain("allowLegacy: false");
     expect(page).not.toContain("allowLegacy: !workId && !remixId");
+    expect(autosaveDiscovery).not.toContain("allowLegacy: !workId && !remixId");
     expect(filter).toContain(
       'STUDIO_FILTER_LIBRARY_DATA_POLICY = "discard-existing-studio-data"',
     );

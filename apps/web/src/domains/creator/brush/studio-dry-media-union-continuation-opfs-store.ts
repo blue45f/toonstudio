@@ -1,4 +1,7 @@
 import {
+  OpfsStagingHandlePool,
+} from "../storage/opfs-staging-handle-pool";
+import {
   StudioOpfsSyncAccessError,
   probeStudioOpfsSyncAccessCapability,
   type StudioOpfsSyncAccessHandleLike,
@@ -511,6 +514,16 @@ function flush(handle: SyncHandle, label: string): void {
   }
 }
 
+function inspectHandleState(handle: SyncHandle, digest: string): DigestFileState {
+  const size = handle.getSize();
+  if (size === 0) return { status: "empty" };
+  if (!Number.isSafeInteger(size) || size < 0 || size > MAX_BLOB_BYTES) return { status: "corrupt" };
+  const bytes = readAll(handle, size);
+  return sha256HexPortable(bytes) === digest
+    ? { status: "valid", bytes }
+    : { status: "corrupt" };
+}
+
 async function inspectDigestFile(
   directory: StudioOpfsSyncDirectoryHandleLike,
   name: string,
@@ -519,15 +532,7 @@ async function inspectDigestFile(
   const handle = await openHandle(directory, name, false);
   if (!handle) return { status: "missing" };
   try {
-    const size = handle.getSize();
-    if (size === 0) return { status: "empty" };
-    if (!Number.isSafeInteger(size) || size < 0 || size > MAX_BLOB_BYTES) {
-      return { status: "corrupt" };
-    }
-    const bytes = readAll(handle, size);
-    return sha256HexPortable(bytes) === digest
-      ? { status: "valid", bytes }
-      : { status: "corrupt" };
+    return inspectHandleState(handle, digest);
   } finally {
     handle.close();
   }
@@ -549,34 +554,44 @@ async function removeIfPresent(
   }
 }
 
-async function writeVerifiedFile(
-  directory: StudioOpfsSyncDirectoryHandleLike,
-  name: string,
+function verifyOpenHandleFlush(
+  handle: SyncHandle,
+  expectedBytes: Uint8Array,
+  label: "staging" | "final",
+): Uint8Array {
+  flush(handle, label);
+  const afterSize = handle.getSize();
+  if (afterSize !== expectedBytes.byteLength || !bytesEqual(readAll(handle, afterSize), expectedBytes)) {
+    throw new StudioOpfsSyncAccessError(
+      "WRITE_FAILED",
+      `Dry-media CAS ${label} changed while becoming durable.`,
+    );
+  }
+  return expectedBytes;
+}
+
+function writeOpenVerifiedFile(
+  handle: SyncHandle,
   digest: string,
   bytes: Uint8Array,
   label: "staging" | "final",
-): Promise<void> {
-  const handle = await openHandle(directory, name, true);
-  if (!handle) throw new Error("unreachable dry-media CAS create");
-  try {
-    handle.truncate(0);
-    writeAll(handle, bytes, 0);
-    handle.truncate(bytes.byteLength);
-    flush(handle, label);
-    const size = handle.getSize();
-    if (
-      size !== bytes.byteLength
-      || !bytesEqual(readAll(handle, size), bytes)
-      || sha256HexPortable(bytes) !== digest
-    ) {
-      throw new StudioOpfsSyncAccessError(
-        "WRITE_FAILED",
-        `Dry-media CAS ${label} verification failed.`,
-      );
-    }
-  } finally {
-    handle.close();
+): Uint8Array {
+  handle.truncate(0);
+  writeAll(handle, bytes, 0);
+  handle.truncate(bytes.byteLength);
+  flush(handle, label);
+  const size = handle.getSize();
+  if (
+    size !== bytes.byteLength
+    || !bytesEqual(readAll(handle, size), bytes)
+    || sha256HexPortable(bytes) !== digest
+  ) {
+    throw new StudioOpfsSyncAccessError(
+      "WRITE_FAILED",
+      `Dry-media CAS ${label} verification failed.`,
+    );
   }
+  return bytes;
 }
 
 async function flushVerifiedFile(
@@ -593,32 +608,14 @@ async function flushVerifiedFile(
     );
   }
   try {
-    const size = handle.getSize();
-    if (!Number.isSafeInteger(size) || size <= 0 || size > MAX_BLOB_BYTES) {
+    const inspected = inspectHandleState(handle, digest);
+    if (inspected.status !== "valid") {
       throw new StudioOpfsSyncAccessError(
         "WRITE_FAILED",
-        `Dry-media CAS ${label} size failed verification.`,
+        `Dry-media CAS ${label} failed size or digest verification.`,
       );
     }
-    const before = readAll(handle, size);
-    if (sha256HexPortable(before) !== digest) {
-      throw new StudioOpfsSyncAccessError(
-        "WRITE_FAILED",
-        `Dry-media CAS ${label} digest failed verification.`,
-      );
-    }
-    flush(handle, label);
-    const afterSize = handle.getSize();
-    if (
-      afterSize !== size
-      || !bytesEqual(readAll(handle, afterSize), before)
-    ) {
-      throw new StudioOpfsSyncAccessError(
-        "WRITE_FAILED",
-        `Dry-media CAS ${label} changed while becoming durable.`,
-      );
-    }
-    return before;
+    return verifyOpenHandleFlush(handle, inspected.bytes, label);
   } finally {
     handle.close();
   }
@@ -628,27 +625,26 @@ async function ensureVerifiedPending(
   directory: StudioOpfsSyncDirectoryHandleLike,
   digest: string,
   bytes: Uint8Array,
-): Promise<Uint8Array> {
-  const name = pendingFileName(digest);
-  const current = await inspectDigestFile(directory, name, digest);
-  if (current.status === "valid") {
-    if (!bytesEqual(current.bytes, bytes)) {
-      throw new StudioOpfsSyncAccessError(
-        "WRITE_FAILED",
-        "Dry-media CAS staging digest collision.",
-      );
+  allowCreate = true,
+): Promise<Uint8Array | null> {
+  const handle = await openHandle(directory, pendingFileName(digest), allowCreate);
+  if (!handle) return null;
+  try {
+    const current = inspectHandleState(handle, digest);
+    if (current.status === "valid") {
+      if (!bytesEqual(current.bytes, bytes)) {
+        throw new StudioOpfsSyncAccessError(
+          "WRITE_FAILED",
+          "Dry-media CAS staging digest collision.",
+        );
+      }
+      return verifyOpenHandleFlush(handle, current.bytes, "staging");
     }
-    return flushVerifiedFile(directory, name, digest, "staging");
+    if (!allowCreate) return null;
+    return writeOpenVerifiedFile(handle, digest, bytes, "staging");
+  } finally {
+    handle.close();
   }
-  await writeVerifiedFile(directory, name, digest, bytes, "staging");
-  const verified = await inspectDigestFile(directory, name, digest);
-  if (verified.status !== "valid" || !bytesEqual(verified.bytes, bytes)) {
-    throw new StudioOpfsSyncAccessError(
-      "WRITE_FAILED",
-      "Dry-media CAS staging did not survive verification.",
-    );
-  }
-  return verified.bytes;
 }
 
 async function promoteVerifiedPending(
@@ -656,25 +652,23 @@ async function promoteVerifiedPending(
   digest: string,
   pendingBytes: Uint8Array,
 ): Promise<void> {
-  const finalName = finalFileName(digest);
-  const current = await inspectDigestFile(directory, finalName, digest);
-  if (current.status === "valid") {
-    if (!bytesEqual(current.bytes, pendingBytes)) {
-      throw new StudioOpfsSyncAccessError(
-        "WRITE_FAILED",
-        "Dry-media CAS immutable digest collision.",
-      );
+  const handle = await openHandle(directory, finalFileName(digest), true);
+  if (!handle) throw new Error("unreachable dry-media CAS final open");
+  try {
+    const current = inspectHandleState(handle, digest);
+    if (current.status === "valid") {
+      if (!bytesEqual(current.bytes, pendingBytes)) {
+        throw new StudioOpfsSyncAccessError(
+          "WRITE_FAILED",
+          "Dry-media CAS immutable digest collision.",
+        );
+      }
+      verifyOpenHandleFlush(handle, current.bytes, "final");
+      return;
     }
-    await flushVerifiedFile(directory, finalName, digest, "final");
-    return;
-  }
-  await writeVerifiedFile(directory, finalName, digest, pendingBytes, "final");
-  const verified = await inspectDigestFile(directory, finalName, digest);
-  if (verified.status !== "valid" || !bytesEqual(verified.bytes, pendingBytes)) {
-    throw new StudioOpfsSyncAccessError(
-      "WRITE_FAILED",
-      "Dry-media CAS final promotion did not survive verification.",
-    );
+    writeOpenVerifiedFile(handle, digest, pendingBytes, "final");
+  } finally {
+    handle.close();
   }
 }
 
@@ -732,6 +726,7 @@ class StudioDryMediaUnionOpfsCasStore implements StudioFreehandInputBinaryCasSto
   readonly kind = "opfs-sync-cas" as const;
   readonly #directories: Readonly<Record<StudioFreehandInputCasBlobKind, StudioOpfsSyncDirectoryHandleLike>>;
   readonly #staging: StudioOpfsSyncDirectoryHandleLike;
+  readonly #stagingHandles = new OpfsStagingHandlePool<SyncHandle>();
   #tail: Promise<void> = Promise.resolve();
   #closed = false;
 
@@ -765,33 +760,17 @@ class StudioDryMediaUnionOpfsCasStore implements StudioFreehandInputBinaryCasSto
         return;
       }
 
-      const existingPending = await inspectDigestFile(
+      const pendingBytes = await ensureVerifiedPending(
         directory,
-        pendingFileName(digest),
         digest,
+        ownedBytes,
+        final.status !== "corrupt",
       );
-      if (final.status === "corrupt" && existingPending.status !== "valid") {
-        if (existingPending.status !== "missing") {
-          await removeIfPresent(directory, pendingFileName(digest));
-        }
+      if (pendingBytes === null) {
+        await removeIfPresent(directory, pendingFileName(digest));
         throw new StudioOpfsSyncAccessError(
           "WRITE_FAILED",
           "Dry-media CAS found an unproven immutable final blob.",
-        );
-      }
-
-      const pendingBytes = existingPending.status === "valid"
-        ? await flushVerifiedFile(
-            directory,
-            pendingFileName(digest),
-            digest,
-            "staging",
-          )
-        : await ensureVerifiedPending(directory, digest, ownedBytes);
-      if (!bytesEqual(pendingBytes, ownedBytes)) {
-        throw new StudioOpfsSyncAccessError(
-          "WRITE_FAILED",
-          "Dry-media CAS staging digest collision.",
         );
       }
       await promoteVerifiedPending(directory, digest, pendingBytes);
@@ -831,8 +810,11 @@ class StudioDryMediaUnionOpfsCasStore implements StudioFreehandInputBinaryCasSto
     }
     const ownedBytes = bytes.slice();
     return this.#enqueue(async () => {
-      const handle = await openHandle(this.#staging, `${strokeId}.staging`, true);
-      if (!handle) throw new Error("unreachable dry-media staging create");
+      const handle = await this.#stagingHandles.acquire(strokeId, async () => {
+        const opened = await openHandle(this.#staging, `${strokeId}.staging`, true);
+        if (!opened) throw new Error("unreachable dry-media staging create");
+        return opened;
+      });
       try {
         const size = handle.getSize();
         if (BigInt(size) !== expectedByteOffset) {
@@ -841,8 +823,9 @@ class StudioDryMediaUnionOpfsCasStore implements StudioFreehandInputBinaryCasSto
         writeAll(handle, ownedBytes, size);
         handle.flush();
         return expectedByteOffset + BigInt(ownedBytes.byteLength);
-      } finally {
-        handle.close();
+      } catch (error) {
+        this.#stagingHandles.discardOnError(strokeId);
+        throw error;
       }
     });
   }
@@ -850,6 +833,7 @@ class StudioDryMediaUnionOpfsCasStore implements StudioFreehandInputBinaryCasSto
   async removeStaging(strokeId: string): Promise<void> {
     if (!SAFE_STROKE_ID.test(strokeId)) return;
     return this.#enqueue(async () => {
+      this.#stagingHandles.releaseOne(strokeId);
       try {
         await this.#staging.removeEntry(`${strokeId}.staging`);
       } catch (error) {
@@ -867,6 +851,7 @@ class StudioDryMediaUnionOpfsCasStore implements StudioFreehandInputBinaryCasSto
   async close(): Promise<void> {
     return this.#enqueue(async () => {
       this.#closed = true;
+      this.#stagingHandles.releaseAll();
     }, true);
   }
 

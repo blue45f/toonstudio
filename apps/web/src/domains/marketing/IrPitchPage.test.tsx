@@ -99,7 +99,7 @@ describe("투자 소개 목적별 페이지", () => {
   it("2026-11-25 웨이브 45~49 구현·보안 마일스톤과 /compare/studio 링크를 정직하게 동기화한다", () => {
     open("/ir");
     const milestones = screen.getByTestId("ir-wave-milestones");
-    expect(milestones.textContent).toContain("현재 구현 · 2026-11-25 (웨이브 45~49)");
+    expect(milestones.textContent).toContain("현재 구현 · 2026-11-25 (핵심 엔진)");
     expect(milestones.textContent).toContain("매출·고객 목표와 분리");
     expect(milestones.textContent).toContain("spectrum-editorial-theme.css");
     expect(milestones.textContent).toContain("180° 카메라 앵글 리프레이밍");

@@ -1,6 +1,14 @@
 import type { StudioWebGpuSurfaceBounds } from "./studio-webgpu-viewport";
 import type { StudioRasterImmutableTileFrame } from "../live/studio-crdt-raster-replay-runtime";
 import { renderStudioRasterTilesToCanvas2d } from "./studio-raster-tile-canvas2d";
+import {
+  createConfiguredSurfaceState, createScratchBufferSlot, ensureCanvasContextConfigured,
+  recordConfiguredSurfaceState, releaseScratchBufferSlot, resetConfiguredSurfaceState,
+  safeDestroyGpuBuffer as safeDestroyBuffer, safeDestroyGpuDevice as safeDestroyDevice,
+  safeDestroyGpuTexture as safeDestroyTexture, safeUnconfigureCanvasContext as safeUnconfigure,
+  StudioWebGpuPresentationBundleCache, writeGrowableGpuScratchBuffer,
+  type StudioWebGpuConfiguredSurfaceState, type StudioWebGpuScratchBufferSlot,
+} from "./studio-webgpu-presentation-cache";
 
 import {
   STUDIO_RASTER_MAX_ASSET_BYTES,
@@ -614,6 +622,9 @@ interface GpuState {
   readonly pipeline: GPURenderPipeline;
   readonly sampler: GPUSampler;
   readonly cache: Map<string, GpuTileCacheEntry>;
+  readonly configuredSurface: StudioWebGpuConfiguredSurfaceState;
+  readonly vertexBufferSlot: StudioWebGpuScratchBufferSlot;
+  readonly bundleCache: StudioWebGpuPresentationBundleCache;
   cacheBytes: number;
   sequence: number;
 }
@@ -622,41 +633,6 @@ interface ActiveRequest {
   readonly generation: number;
   readonly controller: AbortController;
   readonly removeExternalAbort: () => void;
-}
-
-function safeDestroyTexture(texture: GPUTexture): void {
-  try {
-    texture.destroy();
-  } catch {
-    // A lost device may already have invalidated the texture.
-  }
-}
-
-function safeDestroyBuffer(buffer: GPUBuffer | null): void {
-  if (!buffer) return;
-  try {
-    buffer.destroy();
-  } catch {
-    // A lost device may already have invalidated the buffer.
-  }
-}
-
-function safeDestroyDevice(device: GPUDevice | null): void {
-  if (!device) return;
-  try {
-    device.destroy();
-  } catch {
-    // Device teardown is best effort.
-  }
-}
-
-function safeUnconfigure(context: GPUCanvasContext | null): void {
-  if (!context || typeof context.unconfigure !== "function") return;
-  try {
-    context.unconfigure();
-  } catch {
-    // A detached canvas may already be unconfigured.
-  }
 }
 
 function safeCanvasContext(canvas: HTMLCanvasElement): CanvasRenderingContext2D | null {
@@ -997,14 +973,13 @@ export class StudioRasterTilePresenter {
         format: GPU_CANVAS_FORMAT,
         alphaMode: "premultiplied",
       });
+      const configuredSurface = createConfiguredSurfaceState();
+      recordConfiguredSurfaceState(configuredSurface, context, device, GPU_CANVAS_FORMAT, this.gpuCanvas.width, this.gpuCanvas.height);
       const state: GpuState = {
-        device,
-        context,
-        pipeline,
-        sampler,
-        cache: new Map(),
-        cacheBytes: 0,
-        sequence: 0,
+        device, context, pipeline, sampler, cache: new Map(),
+        configuredSurface, vertexBufferSlot: createScratchBufferSlot(),
+        bundleCache: new StudioWebGpuPresentationBundleCache(),
+        cacheBytes: 0, sequence: 0,
       };
       this.gpuState = state;
       initialized = true;
@@ -1122,26 +1097,29 @@ export class StudioRasterTilePresenter {
     throwIfAborted(signal);
     if (this.gpuState !== state) throw new Error("studio_raster_gpu_state_stale");
     this.resizeSelectedSurface(plan);
-    state.context.configure({
-      device: state.device,
-      format: GPU_CANVAS_FORMAT,
-      alphaMode: "premultiplied",
-    });
+    ensureCanvasContextConfigured(
+      state.configuredSurface,
+      state.context,
+      { device: state.device, format: GPU_CANVAS_FORMAT, alphaMode: "premultiplied" },
+      plan.physicalWidth,
+      plan.physicalHeight
+    );
     const protectedKeys = new Set(plan.tiles.map(({ key }) => key));
     const resources = plan.tiles.map((tile) => this.gpuResourceForTile(state, tile, protectedKeys));
     throwIfAborted(signal);
     const vertices = buildStudioRasterTileVertices(plan);
-    let vertexBuffer: GPUBuffer | null = null;
+    let ephemeralVertexBuffer: GPUBuffer | null = null;
     try {
+      let vertexBuffer: GPUBuffer | null = null;
       if (vertices.byteLength > 0) {
-        vertexBuffer = state.device.createBuffer({
-          label: `Studio CRDT raster vertices ${plan.generation}`,
-          size: vertices.byteLength,
-          usage: GPU_VERTEX_BUFFER_USAGE,
-          mappedAtCreation: true,
+        const upload = writeGrowableGpuScratchBuffer(state.vertexBufferSlot, state.device, {
+          label: "Studio CRDT raster vertices",
+          baseUsage: GPU_VERTEX_BUFFER_USAGE,
+          minBytes: Math.max(256, vertices.byteLength),
+          data: vertices,
         });
-        new Float32Array(vertexBuffer.getMappedRange()).set(vertices);
-        vertexBuffer.unmap();
+        vertexBuffer = upload.buffer;
+        if (!upload.pooled) ephemeralVertexBuffer = upload.buffer;
       }
       const encoder = state.device.createCommandEncoder({
         label: `Studio CRDT raster frame ${plan.generation}`,
@@ -1155,12 +1133,13 @@ export class StudioRasterTilePresenter {
           storeOp: "store",
         }],
       });
-      pass.setPipeline(state.pipeline);
-      if (vertexBuffer) pass.setVertexBuffer(0, vertexBuffer);
-      for (let index = 0; index < resources.length; index += 1) {
-        pass.setBindGroup(0, resources[index]!.bindGroup);
-        pass.draw(6, 1, index * 6, 0);
-      }
+      const bundleDraws = resources.map((resource, index) => ({
+        bindGroup: resource.bindGroup, texture: resource.texture, firstVertex: index * 6, vertexCount: 6,
+      }));
+      state.bundleCache.encodePass({
+        pass, device: state.device, pipeline: state.pipeline, format: GPU_CANVAS_FORMAT,
+        vertexBuffer, draws: bundleDraws, bundleLabel: "Studio CRDT raster presentation bundle",
+      });
       pass.end();
       state.device.queue.submit([encoder.finish()]);
       if (typeof state.device.queue.onSubmittedWorkDone === "function") {
@@ -1169,7 +1148,7 @@ export class StudioRasterTilePresenter {
       throwIfAborted(signal);
       if (this.gpuState !== state) throw new Error("studio_raster_gpu_state_stale");
     } finally {
-      safeDestroyBuffer(vertexBuffer);
+      safeDestroyBuffer(ephemeralVertexBuffer);
     }
   }
 
@@ -1194,6 +1173,9 @@ export class StudioRasterTilePresenter {
     for (const entry of state.cache.values()) safeDestroyTexture(entry.texture);
     state.cache.clear();
     state.cacheBytes = 0;
+    state.bundleCache.clear();
+    releaseScratchBufferSlot(state.vertexBufferSlot);
+    resetConfiguredSurfaceState(state.configuredSurface);
     safeUnconfigure(state.context);
     if (destroyDevice) safeDestroyDevice(state.device);
   }

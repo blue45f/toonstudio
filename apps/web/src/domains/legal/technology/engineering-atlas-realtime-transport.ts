@@ -90,8 +90,8 @@ export const ENGINEERING_ATLAS_REALTIME_TRANSPORT: readonly EngineeringAtlasEntr
           "The socket contract that the existing Cloudflare realtime adapter requires is implemented over WebTransport. With an endpoint it would go first in the provider chain, but there is no settings path that passes one, so it does not switch on.",
         ),
         paths: [
-          `${CREATOR}/studio-realtime-webtransport-socket.ts#StudioWebTransportSocket`,
-          `${CREATOR}/studio-realtime-webtransport-adapter.ts#createStudioRealtimeAdapterFactories`,
+          `${CREATOR}/live/realtime-webtransport-socket.ts#StudioWebTransportSocket`,
+          `${CREATOR}/live/realtime-webtransport-adapter.ts#createStudioRealtimeAdapterFactories`,
         ],
       },
       {
@@ -100,7 +100,7 @@ export const ENGINEERING_ATLAS_REALTIME_TRANSPORT: readonly EngineeringAtlasEntr
           "접속 상태 채널의 커서 발행 프레임만 데이터그램 후보로 분류하고, 전송 중 1개와 대기 중 최신 1개만 남깁니다. 옵션을 켜지 않으면 모든 프레임이 신뢰 스트림으로 갑니다.",
           "Only cursor publish frames of the presence channel are classed as datagram candidates, and just one in flight and the latest one waiting are kept. Unless the option is on, every frame goes over the reliable stream.",
         ),
-        paths: [`${CREATOR}/studio-realtime-webtransport-socket.ts#isStudioRealtimeVolatileFrame`],
+        paths: [`${CREATOR}/live/realtime-webtransport-socket.ts#isStudioRealtimeVolatileFrame`],
       },
       {
         feature: t("공동 작업실 · 지원하지 않을 때의 폴백", "Shared workroom · fallback when unsupported"),
@@ -109,8 +109,8 @@ export const ENGINEERING_ATLAS_REALTIME_TRANSPORT: readonly EngineeringAtlasEntr
           "Without WebTransport in the browser, the adapter factory throws a 'fallback required' error at once and the same attempt moves on to the next provider (WebSocket). A failed session setup or welcome handshake takes the same path.",
         ),
         paths: [
-          `${CREATOR}/studio-realtime-webtransport-adapter.ts#studioWebTransportClientSupported`,
-          `${CREATOR}/studio-realtime-provider-runtime.ts#StudioRealtimeProviderFallbackRequiredError`,
+          `${CREATOR}/live/realtime-webtransport-adapter.ts#studioWebTransportClientSupported`,
+          `${CREATOR}/live/realtime-provider-runtime.ts#StudioRealtimeProviderFallbackRequiredError`,
         ],
       },
       {
@@ -305,10 +305,10 @@ export function createReader(onMessage: (message: unknown) => void): (chunk: Uin
     },
     technologies: ["WebTransport", "HTTP/3 (QUIC)", "WebSocket", "datagram", "capability detection"],
     facts: [
-      { value: "4 B", label: t("스트림 프레임 앞의 길이 접두", "Length prefix in front of a stream frame"), source: `${CREATOR}/studio-realtime-webtransport-socket.ts` },
-      { value: "16 KiB", label: t("데이터그램 하나의 크기 상한", "Size cap of one datagram"), source: `${CREATOR}/studio-realtime-webtransport-socket.ts` },
-      { value: "32 MiB", label: t("스트림 프레임 위생 가드", "Stream-frame sanity guard"), source: `${CREATOR}/studio-realtime-webtransport-socket.ts` },
-      { value: "15", label: t("가짜 전송으로 검증하는 단위 테스트 수", "Unit tests run with a fake transport"), source: `${CREATOR}/studio-realtime-webtransport-adapter.test.ts` },
+      { value: "4 B", label: t("스트림 프레임 앞의 길이 접두", "Length prefix in front of a stream frame"), source: `${CREATOR}/live/realtime-webtransport-socket.ts` },
+      { value: "16 KiB", label: t("데이터그램 하나의 크기 상한", "Size cap of one datagram"), source: `${CREATOR}/live/realtime-webtransport-socket.ts` },
+      { value: "32 MiB", label: t("스트림 프레임 위생 가드", "Stream-frame sanity guard"), source: `${CREATOR}/live/realtime-webtransport-socket.ts` },
+      { value: "15", label: t("가짜 전송으로 검증하는 단위 테스트 수", "Unit tests run with a fake transport"), source: `${CREATOR}/live/realtime-webtransport-adapter.test.ts` },
     ],
     reviewedAt: "2026-10-07",
   },

@@ -232,7 +232,7 @@ export function StudioImmersiveHubPage() {
     : bt("2D 제작과 감상은 그대로 사용할 수 있으며, 지원되는 기기에서 AR/VR을 추가로 시작해요.", "2D creation and reading remain available; AR/VR is added on supported devices.");
 
   return (
-    <div data-studio-immersive-hub="true" className="min-h-[calc(100vh-4rem)] break-keep bg-canvas">
+    <div data-studio-immersive-hub="true" className="min-h-[calc(100dvh-4rem)] break-keep bg-canvas">
       <Container size="wide" className="pb-[calc(6.5rem+env(safe-area-inset-bottom))] pt-7 sm:py-12">
         <section className="grid items-center gap-7 lg:grid-cols-[1.05fr_0.95fr]" aria-labelledby="immersive-hub-title">
           <div>

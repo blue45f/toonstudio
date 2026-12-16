@@ -1,3 +1,7 @@
+/**
+ * [자료 안내] 벤치마크 근거 부록 덱(9슬라이드)이다. 현재 라우트 미연결 상태이며, 연결 전까지 발표 순서에 넣지 않는다. 수치 단일 출처는 스코어카드 함수이고, 근거 탐색은 /about/technology/benchmarks 허브를 쓴다. 게이트 표·경쟁사 표 넘침 확인 전 크게 띄우지 않는다.
+ */
+
 import {
   AbsoluteFill,
   interpolate,
@@ -12,6 +16,7 @@ import {
   BENCHMARK_DECK_CLIP_SLIDES,
   BENCHMARK_DECK_CLIP_WIDTH,
   BENCHMARK_DECK_SLIDE_DURATION_FRAMES,
+  BENCHMARK_DECK_TABLE_LAYOUT,
   slideIndexForBenchmarkDeckFrame,
   type BenchmarkDeckSlide,
 } from "./benchmark-presentation-slides";
@@ -118,11 +123,28 @@ function BarRows({ slide, progress }: { readonly slide: BenchmarkDeckSlide; read
 }
 
 function TableRows({ slide }: { readonly slide: BenchmarkDeckSlide }) {
-  const badgeHead = slide.visualKind === "gate-table" ? "구분" : "우위";
-  const colWidths =
-    slide.visualKind === "gate-table"
-      ? ["30%", "40%", "16%", "14%"]
-      : ["44%", "16%", "26%", "14%"];
+  const isGate = slide.visualKind === "gate-table";
+  const badgeHead = isGate ? "구분" : "우위";
+  const ratios =
+    slide.visualKind === "gate-table" ||
+    slide.visualKind === "metric-table" ||
+    slide.visualKind === "competitor-table"
+      ? BENCHMARK_DECK_TABLE_LAYOUT.columnRatios[slide.visualKind]
+      : BENCHMARK_DECK_TABLE_LAYOUT.columnRatios["metric-table"];
+  // 행이 많은 표(경쟁사 10행·게이트 9행)는 카드 높이 620px 안에 들어가도록 촘촘하게 그린다.
+  const dense = slide.tableRows.length >= BENCHMARK_DECK_TABLE_LAYOUT.denseRowThreshold;
+  const padY = dense
+    ? BENCHMARK_DECK_TABLE_LAYOUT.denseRowPaddingYPx
+    : BENCHMARK_DECK_TABLE_LAYOUT.rowPaddingYPx;
+  const fontSize = dense ? 16 : 17;
+  const headStyle = {
+    fontSize: 15,
+    fontWeight: 800,
+    letterSpacing: "0.04em",
+    padding: "0 12px 10px",
+    borderBottom: `2px solid ${ATELIER.border}`,
+    whiteSpace: "nowrap",
+  } as const;
   return (
     <table
       style={{
@@ -133,65 +155,29 @@ function TableRows({ slide }: { readonly slide: BenchmarkDeckSlide }) {
       }}
     >
       <colgroup>
-        {colWidths.map((width) => (
-          <col key={width} style={{ width }} />
+        {ratios.map((ratio, idx) => (
+          <col key={idx} style={{ width: `${ratio * 100}%` }} />
         ))}
       </colgroup>
       <thead>
         <tr>
-          <th
-            style={{
-              textAlign: "left",
-              fontSize: 15,
-              fontWeight: 800,
-              color: ATELIER.ink3,
-              letterSpacing: "0.04em",
-              padding: "0 12px 10px 0",
-              borderBottom: `2px solid ${ATELIER.border}`,
-            }}
-          >
+          <th style={{ ...headStyle, textAlign: "left", color: ATELIER.ink3, paddingLeft: 0 }}>
             {slide.tableHead[0]}
           </th>
           <th
             style={{
-              textAlign: "right",
-              fontSize: 15,
-              fontWeight: 800,
+              ...headStyle,
+              // 게이트 기준 열은 긴 문장이 줄바꿈되는 열이라 왼쪽 정렬로 맞춘다.
+              textAlign: isGate ? "left" : "right",
               color: ATELIER.ink3,
-              letterSpacing: "0.04em",
-              padding: "0 12px 10px",
-              borderBottom: `2px solid ${ATELIER.border}`,
-              whiteSpace: "nowrap",
             }}
           >
             {slide.tableHead[1]}
           </th>
-          <th
-            style={{
-              textAlign: "right",
-              fontSize: 15,
-              fontWeight: 800,
-              color: ATELIER.ink3,
-              letterSpacing: "0.04em",
-              padding: "0 0 10px 12px",
-              borderBottom: `2px solid ${ATELIER.border}`,
-              whiteSpace: "nowrap",
-            }}
-          >
+          <th style={{ ...headStyle, textAlign: "right", color: ATELIER.ink3, paddingRight: 0 }}>
             {slide.tableHead[2]}
           </th>
-          <th
-            style={{
-              textAlign: "right",
-              fontSize: 15,
-              fontWeight: 800,
-              color: ATELIER.forest,
-              letterSpacing: "0.04em",
-              padding: "0 0 10px 12px",
-              borderBottom: `2px solid ${ATELIER.border}`,
-              whiteSpace: "nowrap",
-            }}
-          >
+          <th style={{ ...headStyle, textAlign: "right", color: ATELIER.forest, paddingRight: 0 }}>
             {badgeHead}
           </th>
         </tr>
@@ -201,10 +187,11 @@ function TableRows({ slide }: { readonly slide: BenchmarkDeckSlide }) {
           <tr key={row.label} data-benchmark-table-row={row.label}>
             <td
               style={{
-                fontSize: 17,
+                fontSize,
                 fontWeight: 700,
+                lineHeight: 1.35,
                 color: ATELIER.ink,
-                padding: "9px 12px 9px 0",
+                padding: `${padY}px 12px ${padY}px 0`,
                 borderBottom: `1px solid ${ATELIER.border}`,
                 wordBreak: "keep-all",
               }}
@@ -213,24 +200,29 @@ function TableRows({ slide }: { readonly slide: BenchmarkDeckSlide }) {
             </td>
             <td
               style={{
-                fontSize: 17,
+                fontSize,
                 fontWeight: 600,
+                lineHeight: 1.35,
                 color: ATELIER.ink2,
-                textAlign: "right",
-                padding: "9px 12px",
+                textAlign: isGate ? "left" : "right",
+                padding: `${padY}px 12px`,
                 borderBottom: `1px solid ${ATELIER.border}`,
-                whiteSpace: "nowrap",
+                // 게이트 기준 문장("불일치 ≤ 0.5% · 차이 ≤ 0.005 · 평균 ≤ 0.0005")은
+                // 열 폭보다 길어 nowrap이면 잘린다. 어절 단위 줄바꿈을 허용한다.
+                whiteSpace: isGate ? "normal" : "nowrap",
+                wordBreak: "keep-all",
               }}
             >
               {row.base}
             </td>
             <td
               style={{
-                fontSize: 17,
+                fontSize,
                 fontWeight: 700,
+                lineHeight: 1.35,
                 color: ATELIER.ink,
                 textAlign: "right",
-                padding: "9px 0 9px 12px",
+                padding: `${padY}px 0 ${padY}px 12px`,
                 borderBottom: `1px solid ${ATELIER.border}`,
                 whiteSpace: "nowrap",
               }}
@@ -239,11 +231,12 @@ function TableRows({ slide }: { readonly slide: BenchmarkDeckSlide }) {
             </td>
             <td
               style={{
-                fontSize: 18,
+                fontSize: dense ? 17 : 18,
                 fontWeight: 900,
+                lineHeight: 1.35,
                 color: ATELIER.forest,
                 textAlign: "right",
-                padding: "9px 0 9px 12px",
+                padding: `${padY}px 0 ${padY}px 12px`,
                 borderBottom: `1px solid ${ATELIER.border}`,
                 whiteSpace: "nowrap",
               }}
@@ -454,6 +447,7 @@ export function BenchmarkDeckPresentationFrameView({
             display: "flex",
             flexDirection: "column",
             justifyContent: "space-between",
+            overflow: "hidden",
             transform: `scale(${(0.96 + 0.04 * cardSpring).toFixed(4)})`,
           }}
         >
@@ -648,6 +642,7 @@ export {
   BENCHMARK_DECK_CLIP_SLIDES,
   BENCHMARK_DECK_CLIP_WIDTH,
   BENCHMARK_DECK_SLIDE_DURATION_FRAMES,
+  BENCHMARK_DECK_TABLE_LAYOUT,
   BENCHMARK_DECK_TOTAL_FRAMES,
   frameForBenchmarkDeckSlideIndex,
   slideIndexForBenchmarkDeckFrame,

@@ -6,7 +6,7 @@ import { THREE_D_NEXTGEN_CARDS } from "./engineering-atlas-three-d-modern";
 import { THREE_D_RENDER_CARDS } from "./engineering-atlas-three-d-render";
 import { THREE_D_SUPERGAP_35_CARDS } from "./engineering-atlas-three-d-capability-35";
 import { THREE_D_WAVE4_CSM_MESHLET_CARDS } from "./engineering-atlas-three-d-csm-meshlet";
-import { THREE_D_WAVES5TO23_SPATIAL_CARDS } from "./engineering-atlas-three-d-waves5to23-spatial";
+import { THREE_D_ACOUSTICS_CLOTH_SPATIAL_CARDS } from "./engineering-atlas-three-d-acoustics-cloth-spatial";
 import { THREE_D_XR_CARDS } from "./engineering-atlas-three-d-xr";
 
 import type { EngineeringAtlasEntry } from "./engineering-atlas-types";
@@ -20,7 +20,7 @@ export const ENGINEERING_ATLAS_THREE_D: readonly EngineeringAtlasEntry[] = [
   ...THREE_D_NEXTGEN_CARDS,
   ...THREE_D_SUPERGAP_35_CARDS,
   ...THREE_D_WAVE4_CSM_MESHLET_CARDS,
-  ...THREE_D_WAVES5TO23_SPATIAL_CARDS,
+  ...THREE_D_ACOUSTICS_CLOTH_SPATIAL_CARDS,
   ...THREE_D_CHARACTER_CARDS,
   ...THREE_D_ASSET_CARDS,
   ...THREE_D_GEOMETRY_CARDS,

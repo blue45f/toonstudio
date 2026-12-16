@@ -8,7 +8,7 @@ import type { EngineeringMapRow } from "./engineering-map-types";
  * 쓰는 규칙은 engineering-map-competitors-kit.ts 머리말을 따른다.
  */
 
-const VIRTUAL_BENCH = `${CREATOR}/virtual-space/VIRTUAL_SPACE_BENCHMARK_2026-10-01.md`;
+const VIRTUAL_BENCH = `${CREATOR}/virtual-space/virtual-space-benchmark.md`;
 const OFFICE_BENCH = "docs/studio/virtual-studio-office-collaboration-benchmark-20260927.md";
 const CONTROL_ROOM = "docs/storyboard-control-room-benchmark-2026-09-09.md";
 const COMPETITOR_BENCH = "docs/studio-competitor-benchmark-2026-07-10.md";
@@ -231,7 +231,7 @@ export const COMPETITOR_ROWS_STORYBOARD: readonly EngineeringMapRow[] = [
       "Learned: rather than adding more generation, strengthen the operations layer where people control results by review status, shot data and assignee. No duplicate AI engine was built.",
     ),
     overlap: t("콘티 컨트롤 룸과 AI 스토리보드 디렉터.", "The Storyboard Control Room and the AI storyboard director."),
-    evidence: [CONTROL_ROOM, `${CREATOR}/studio-storyboard-control-room.ts`, `${CREATOR}/StudioStoryboardGridPanel.tsx`],
+    evidence: [CONTROL_ROOM, `${CREATOR}/planning/storyboard-control-room.ts`, `${CREATOR}/planning/StudioStoryboardGridPanel.tsx`],
   }),
   row({
     id: "canva-storyboard",
@@ -248,7 +248,7 @@ export const COMPETITOR_ROWS_STORYBOARD: readonly EngineeringMapRow[] = [
       "Learned: keep search, density control and touch access as simple as a consumer tool. Done differently: instead of competing on asset counts, production status, shot data and approvals come first.",
     ),
     overlap: t("콘티 컨트롤 룸의 검색·밀도 조절·보드 뷰.", "Search, density control and board view in the Storyboard Control Room."),
-    evidence: [CONTROL_ROOM, `${CREATOR}/StudioStoryboardGridPanel.tsx`],
+    evidence: [CONTROL_ROOM, `${CREATOR}/planning/StudioStoryboardGridPanel.tsx`],
   }),
   row({
     id: "studiobinder",
@@ -264,7 +264,7 @@ export const COMPETITOR_ROWS_STORYBOARD: readonly EngineeringMapRow[] = [
       "Learned: show the original order and per-status work queues separately, and treat assignee, status and lock as production-operations data.",
     ),
     overlap: t("콘티 컨트롤 룸의 시퀀스 뷰와 검토 큐 뷰.", "The Control Room's sequence view and review-queue view."),
-    evidence: [CONTROL_ROOM, `${CREATOR}/studio-storyboard-control-room.ts`],
+    evidence: [CONTROL_ROOM, `${CREATOR}/planning/storyboard-control-room.ts`],
   }),
   row({
     id: "storyboarder",
@@ -280,7 +280,7 @@ export const COMPETITOR_ROWS_STORYBOARD: readonly EngineeringMapRow[] = [
       "Learned: pages missing a shot type or camera angle tag can be found at once in the grid. The existing shot tags and 3D tools stay as they are.",
     ),
     overlap: t("콘티 컨트롤 룸의 샷 유형·카메라 앵글 태그와 누락 표시.", "Shot-type and camera-angle tags and missing-data flags in the Control Room."),
-    evidence: [CONTROL_ROOM, COMPETITOR_REGISTRY, `${CREATOR}/StudioStoryboardGridPanel.tsx`],
+    evidence: [CONTROL_ROOM, COMPETITOR_REGISTRY, `${CREATOR}/planning/StudioStoryboardGridPanel.tsx`],
   }),
   row({
     id: "milanote",
@@ -296,7 +296,7 @@ export const COMPETITOR_ROWS_STORYBOARD: readonly EngineeringMapRow[] = [
       "Learned: keep page order authoritative rather than free placement, and speed up browsing with search, density control and board view. The research desk took only the idea of building context before collecting.",
     ),
     overlap: t("콘티 컨트롤 룸의 보드 뷰와 리서치 데스크의 조사 렌즈.", "The Control Room's board view and the research desk's research lens."),
-    evidence: [CONTROL_ROOM, RESEARCH_DESK, `${CREATOR}/StudioStoryboardGridPanel.tsx`, "apps/web/src/domains/creator-resources/research-desk-session.ts"],
+    evidence: [CONTROL_ROOM, RESEARCH_DESK, `${CREATOR}/planning/StudioStoryboardGridPanel.tsx`, "apps/web/src/domains/creator-resources/research-desk-session.ts"],
   }),
   row({
     id: "animatic-app",
@@ -456,7 +456,7 @@ export const COMPETITOR_ROWS_DESIGN: readonly EngineeringMapRow[] = [
       "Learned: retry on reconnect but route failures and conflicts to the existing review flow. Project-center search ranks labels above descriptions, and the home search opens the shared search.",
     ),
     overlap: t("초안 저장 outbox와 프로젝트 센터 명령 검색.", "The draft-save outbox and the project-center command search."),
-    evidence: [OUTBOX_BENCH, PROJECT_CENTER, "docs/design/reference-design-audit-20260928.md", `${CREATOR}/studio-draft-save-outbox.ts`, `${CREATOR}/studio-project-center-search-model.ts`],
+    evidence: [OUTBOX_BENCH, PROJECT_CENTER, "docs/design/reference-design-audit-20260928.md", `${CREATOR}/workspace/draft-save-outbox.ts`, `${CREATOR}/project/project-center-search-model.ts`],
   }),
   row({
     id: "google-docs",
@@ -473,7 +473,7 @@ export const COMPETITOR_ROWS_DESIGN: readonly EngineeringMapRow[] = [
       "Learned: tell users honestly whether a queued save survives a reload. Done differently: the body stays in local OPFS/SQLite and only the server-send intent is kept in a content-free outbox.",
     ),
     overlap: t("초안 저장 센터의 서버 저장 예약(outbox) 표시.", "Server-save reservation (outbox) display in the draft-save center."),
-    evidence: [OUTBOX_BENCH, `${CREATOR}/studio-draft-save-outbox.ts`, `${CREATOR}/StudioDraftSaveCenter.tsx`],
+    evidence: [OUTBOX_BENCH, `${CREATOR}/workspace/draft-save-outbox.ts`, `${CREATOR}/workspace/StudioDraftSaveCenter.tsx`],
   }),
   row({
     id: "microsoft-365",
@@ -489,7 +489,7 @@ export const COMPETITOR_ROWS_DESIGN: readonly EngineeringMapRow[] = [
       "Learned: never collapse device recovery, the server-save reservation and server revisions into one 'saved' flag.",
     ),
     overlap: t("초안 저장 센터의 세 가지 저장 권위 분리.", "The draft-save center's separation of three save authorities."),
-    evidence: [OUTBOX_BENCH, `${CREATOR}/studio-draft-save-center-model.ts`],
+    evidence: [OUTBOX_BENCH, `${CREATOR}/workspace/draft-save-center-model.ts`],
   }),
   row({
     id: "linear",
@@ -540,9 +540,9 @@ export const COMPETITOR_ROWS_DESIGN: readonly EngineeringMapRow[] = [
     evidence: [
       "docs/studio-competitor-features.md",
       "docs/studio-asset-quality-benchmark-20260906.md",
-      `${CREATOR}/studio-panel-autofit.ts`,
-      `${CREATOR}/studio-similar-style.ts`,
-      `${CREATOR}/studio-gif-element.ts`,
+      `${CREATOR}/canvas/panel-autofit.ts`,
+      `${CREATOR}/ai/similar-style.ts`,
+      `${CREATOR}/workspace/gif-element.ts`,
     ],
   }),
   row({

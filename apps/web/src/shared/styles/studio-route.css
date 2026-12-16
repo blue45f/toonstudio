@@ -379,6 +379,23 @@ body[data-studio-app="true"] .route-stage::before,
   border: 2px solid var(--color-accent);
   cursor: pointer;
 }
+/* 손가락에서는 잡는 높이가 44px(pointer-coarse-targets.css)로 커진다. 트랙 그라디언트가
+   그 높이만큼 굵어지지 않게 가운데 0.28rem 띠로만 그리고, 손잡이는 28px로 키운다. */
+@media (pointer: coarse) {
+  [data-studio-editor="true"] input[type="range"].studio-range,
+  [data-studio-draw-options="true"] input[type="range"] {
+    background-size: 100% 0.28rem;
+    background-position: center;
+    background-repeat: no-repeat;
+  }
+  [data-studio-editor="true"] input[type="range"].studio-range::-webkit-slider-thumb,
+  [data-studio-draw-options="true"] input[type="range"]::-webkit-slider-thumb,
+  [data-studio-editor="true"] input[type="range"].studio-range::-moz-range-thumb,
+  [data-studio-draw-options="true"] input[type="range"]::-moz-range-thumb {
+    width: 1.75rem;
+    height: 1.75rem;
+  }
+}
 
 /* Main menu dropdown — inherits active document theme */
 [data-studio-main-menu="true"] [role="menu"] {

@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+/// <reference types="node" />
 
 import { readFileSync } from "node:fs";
 import path from "node:path";
@@ -239,7 +240,7 @@ describe("studio-wasm64-studio-bootstrap (단일 memory64 통합 부트스트랩
   it("StudioCuttoonEditorView는 정적 부트스트랩 import 없이 idle 콜백 내부에서만 동적 import를 수행한다", () => {
     const viewSrc = readFileSync(VIEW_PATH, "utf8");
     expect(viewSrc).not.toMatch(/^import\s+[^;]*studio-wasm64-studio-bootstrap/mu);
-    expect(viewSrc).toContain('import("../wasm64-runtime-bridge/studio-wasm64-studio-bootstrap")');
+    expect(viewSrc).toContain('import("../wasm64/runtime-bridge/studio-wasm64-studio-bootstrap")');
     expect(viewSrc).toContain("requestIdleCallback");
   });
 });

@@ -23,6 +23,8 @@ const FILTER_OPTIONS: ReadonlyArray<{
   { value: "content", label: "내용 있음" },
   { value: "empty", label: "빈 페이지" },
   { value: "annotated", label: "메모·샷 태그" },
+  // 검토 요청·수정 요청 상태만 모은다. 담당자는 자유 텍스트라 이름 검색과 함께 좁힌다.
+  { value: "awaiting-review", label: "내가 봐야 할 컷" },
   { value: "review", label: "검토 정보" },
 ];
 
@@ -178,7 +180,7 @@ export function StudioPageOrganizerToolbar({
         <div
           role="toolbar"
           aria-label="선택한 페이지 일괄 작업"
-          className="mx-3 mt-3 flex min-h-12 shrink-0 items-center gap-1 overflow-x-auto rounded-xl border border-accent/40 bg-accent-soft/30 px-2 py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:mx-4"
+          data-scroll-chips className="mx-3 mt-3 flex min-h-12 shrink-0 items-center gap-1 overflow-x-auto rounded-xl border border-accent/40 bg-accent-soft/30 px-2 py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:mx-4"
         >
           <strong className="shrink-0 px-1 text-xs tabular-nums text-accent">
             {selectedCount}개 선택

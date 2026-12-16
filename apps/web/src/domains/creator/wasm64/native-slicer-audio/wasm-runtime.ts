@@ -151,17 +151,38 @@ export function createWave3WasmRuntimeFromExports(
     throw new Error(`Wave-3 WASM 기능 비트마스크 불일치: actual=0x${wave3Caps.toString(16)}`);
   }
 
+  const MAX_RETAINED_WAVE3_SLAB_BYTES = 8 * 1024 * 1024;
   let disposed = false;
   let activeAllocations = 0;
   let totalAllocations = 0;
   let totalFrees = 0;
   let liveAllocatedBytes = 0;
   let peakAllocatedBytes = 0;
+  let slabPtr = 0;
+  let slabCap = 0;
+  let slabBusy = false;
+  let highWaterBytes = 0;
+
+  const allocHeap = (bytes: number): number => {
+    const raw = e.wasm_alloc(bytes) as number | bigint;
+    const ptr = typeof raw === "bigint" ? Number(raw) : raw >>> 0;
+    if (!Number.isSafeInteger(ptr) || ptr <= 0) throw new Error(`wasm_alloc 실패 (${bytes}B)`);
+    return ptr;
+  };
+
+  const releaseSlab = (): void => {
+    if (slabPtr === 0) return;
+    const p = slabPtr, c = slabCap;
+    slabPtr = 0;
+    slabCap = 0;
+    try { e.wasm_free(p, c); } catch { /* ignore cleanup error */ }
+  };
 
   interface ScopedArena {
     readonly alloc: (bytes: number) => number;
     readonly u8: (src: Uint8Array | Uint8ClampedArray) => number;
     readonly f32: (src: Float32Array) => number;
+    readonly f32Write: (count: number, write: (view: Float32Array) => void) => number;
     readonly u8Zero: (len: number) => number;
     readonly u32Zero: (len: number) => number;
     readonly u64Zero: (len: number) => number;
@@ -172,12 +193,31 @@ export function createWave3WasmRuntimeFromExports(
     if (disposed) {
       throw new Error("Wave-3 WASM 런타임이 이미 dispose되었습니다");
     }
-    const allocs: Array<readonly [number, number]> = [];
-    const alloc = (bytes: number): number => {
+    const useSlab = !slabBusy;
+    if (useSlab) slabBusy = true;
+    let slabCursor = 0;
+    let frameBytes = 0;
+    const allocs: Array<readonly [number, number, boolean]> = [];
+    const acquire = (bytes: number, zeroIfReused: boolean): number => {
       if (bytes <= 0) return 0;
-      const ptr = e.wasm_alloc(bytes) >>> 0;
-      if (ptr === 0) throw new Error(`wasm_alloc 실패 (${bytes}B)`);
-      allocs.push([ptr, bytes]);
+      const aligned = Math.ceil(bytes / 16) * 16;
+      if (useSlab && aligned <= MAX_RETAINED_WAVE3_SLAB_BYTES) {
+        frameBytes += aligned;
+        if (frameBytes <= MAX_RETAINED_WAVE3_SLAB_BYTES && frameBytes > highWaterBytes) {
+          highWaterBytes = frameBytes;
+        }
+      }
+      let ptr: number;
+      let heapOwned = false;
+      if (useSlab && slabPtr !== 0 && slabCursor + aligned <= slabCap) {
+        ptr = slabPtr + slabCursor;
+        slabCursor += aligned;
+        if (zeroIfReused) new Uint8Array(e.memory.buffer, ptr, bytes).fill(0);
+      } else {
+        ptr = allocHeap(bytes);
+        heapOwned = true;
+      }
+      allocs.push([ptr, bytes, heapOwned]);
       activeAllocations += 1;
       totalAllocations += 1;
       liveAllocatedBytes += bytes;
@@ -185,34 +225,39 @@ export function createWave3WasmRuntimeFromExports(
       return ptr;
     };
     const arena: ScopedArena = {
-      alloc,
+      alloc: (bytes) => acquire(bytes, true),
       u8: (src) => {
-        const ptr = alloc(src.byteLength);
+        const ptr = acquire(src.byteLength, false);
         if (ptr !== 0) new Uint8Array(e.memory.buffer, ptr, src.byteLength).set(src);
         return ptr;
       },
       f32: (src) => {
-        const ptr = alloc(src.byteLength);
+        const ptr = acquire(src.byteLength, false);
         if (ptr !== 0) new Float32Array(e.memory.buffer, ptr, src.length).set(src);
         return ptr;
       },
+      f32Write: (count, write) => {
+        const ptr = acquire(count * 4, false);
+        if (ptr !== 0) write(new Float32Array(e.memory.buffer, ptr, count));
+        return ptr;
+      },
       u8Zero: (len) => {
-        const ptr = alloc(len);
+        const ptr = acquire(len, false);
         if (ptr !== 0) new Uint8Array(e.memory.buffer, ptr, len).fill(0);
         return ptr;
       },
       u32Zero: (len) => {
-        const ptr = alloc(len * 4);
+        const ptr = acquire(len * 4, false);
         if (ptr !== 0) new Uint32Array(e.memory.buffer, ptr, len).fill(0);
         return ptr;
       },
       u64Zero: (len) => {
-        const ptr = alloc(len * 8);
+        const ptr = acquire(len * 8, false);
         if (ptr !== 0) new BigUint64Array(e.memory.buffer, ptr, len).fill(BigInt(0));
         return ptr;
       },
       f32Zero: (len) => {
-        const ptr = alloc(len * 4);
+        const ptr = acquire(len * 4, false);
         if (ptr !== 0) new Float32Array(e.memory.buffer, ptr, len).fill(0);
         return ptr;
       },
@@ -223,10 +268,31 @@ export function createWave3WasmRuntimeFromExports(
       for (let i = allocs.length - 1; i >= 0; i -= 1) {
         const entry = allocs[i];
         if (!entry) continue;
-        e.wasm_free(entry[0], entry[1]);
+        if (entry[2]) e.wasm_free(entry[0], entry[1]);
         activeAllocations -= 1;
         totalFrees += 1;
         liveAllocatedBytes -= entry[1];
+      }
+      if (useSlab) {
+        slabBusy = false;
+        if (disposed) {
+          releaseSlab();
+        } else if (highWaterBytes > slabCap && highWaterBytes <= MAX_RETAINED_WAVE3_SLAB_BYTES) {
+          releaseSlab();
+          const nextCap = Math.min(MAX_RETAINED_WAVE3_SLAB_BYTES, Math.max(4096, Math.ceil(highWaterBytes / 4096) * 4096));
+          try {
+            const p = allocHeap(nextCap);
+            if ((p % 16) === 0) {
+              slabPtr = p;
+              slabCap = nextCap;
+            } else {
+              e.wasm_free(p, nextCap);
+            }
+          } catch {
+            slabPtr = 0;
+            slabCap = 0;
+          }
+        }
       }
     }
   }
@@ -259,15 +325,16 @@ export function createWave3WasmRuntimeFromExports(
         const n = left.length;
         const pL = a.f32(left);
         const pR = a.f32(right);
-        const pParams = a.f32(
-          new Float32Array([
-            options.sampleRate ?? 48_000,
-            options.freqHz,
-            options.q ?? 0.70710678,
-            options.gainDb ?? 0,
-          ]),
-        );
-        const pState = a.f32(options.state ? new Float32Array(options.state) : new Float32Array(4));
+        const pParams = a.f32Write(4, (v) => {
+          v[0] = options.sampleRate ?? 48_000;
+          v[1] = options.freqHz;
+          v[2] = options.q ?? 0.70710678;
+          v[3] = options.gainDb ?? 0;
+        });
+        const pState = a.f32Write(4, (v) => {
+          if (options.state) v.set(options.state.subarray(0, 4));
+          else v.fill(0);
+        });
         const frames = checkFfiCode(
           e.wasm_audio_biquad_eq_stereo(pL, pR, n, biquadKindCode(options.kind), pParams, pState),
           "biquadEqStereo",
@@ -285,26 +352,24 @@ export function createWave3WasmRuntimeFromExports(
     mixAndMasterStereo(tracksPlanar, trackCount, frames, trackParams: readonly Wave3MixTrackParam[], dynamics: Wave3DynamicsOptions = {}) {
       return withArena((a) => {
         const pTracks = a.f32(tracksPlanar);
-        const flatTp = new Float32Array(trackCount * 3);
-        for (let i = 0; i < trackCount; i += 1) {
-          const p = trackParams[i] ?? { gain: 1, pan: 0, mute: false };
-          flatTp[i * 3] = p.gain;
-          flatTp[i * 3 + 1] = p.pan;
-          flatTp[i * 3 + 2] = p.mute ? 1 : 0;
-        }
-        const pTp = a.f32(flatTp);
-        const pDyn = a.f32(
-          new Float32Array([
-            dynamics.sampleRate ?? 48_000,
-            dynamics.thresholdDb ?? -18,
-            dynamics.ratio ?? 4,
-            dynamics.kneeDb ?? 6,
-            dynamics.attackMs ?? 5,
-            dynamics.releaseMs ?? 80,
-            dynamics.makeupDb ?? 0,
-            dynamics.limiterCeilingDb ?? -1,
-          ]),
-        );
+        const pTp = a.f32Write(trackCount * 3, (flatTp) => {
+          for (let i = 0; i < trackCount; i += 1) {
+            const p = trackParams[i] ?? { gain: 1, pan: 0, mute: false };
+            flatTp[i * 3] = p.gain;
+            flatTp[i * 3 + 1] = p.pan;
+            flatTp[i * 3 + 2] = p.mute ? 1 : 0;
+          }
+        });
+        const pDyn = a.f32Write(8, (v) => {
+          v[0] = dynamics.sampleRate ?? 48_000;
+          v[1] = dynamics.thresholdDb ?? -18;
+          v[2] = dynamics.ratio ?? 4;
+          v[3] = dynamics.kneeDb ?? 6;
+          v[4] = dynamics.attackMs ?? 5;
+          v[5] = dynamics.releaseMs ?? 80;
+          v[6] = dynamics.makeupDb ?? 0;
+          v[7] = dynamics.limiterCeilingDb ?? -1;
+        });
         const pOutL = a.f32Zero(frames);
         const pOutR = a.f32Zero(frames);
         const pMet = a.f32Zero(6);
@@ -336,15 +401,13 @@ export function createWave3WasmRuntimeFromExports(
         const pIr = a.f32(inRight);
         const pOl = a.f32Zero(n);
         const pOr = a.f32Zero(n);
-        const pCfg = a.f32(
-          new Float32Array([
-            options.sampleRate ?? 48_000,
-            options.roomSize ?? 0.65,
-            options.damping ?? 0.35,
-            options.wet ?? 0.3,
-            options.dry ?? 0.85,
-          ]),
-        );
+        const pCfg = a.f32Write(5, (v) => {
+          v[0] = options.sampleRate ?? 48_000;
+          v[1] = options.roomSize ?? 0.65;
+          v[2] = options.damping ?? 0.35;
+          v[3] = options.wet ?? 0.3;
+          v[4] = options.dry ?? 0.85;
+        });
         const frames = checkFfiCode(
           e.wasm_audio_schroeder_reverb_stereo(pIl, pIr, pOl, pOr, n, pCfg),
           "schroederReverbStereo",
@@ -476,16 +539,14 @@ export function createWave3WasmRuntimeFromExports(
     planWebtoonSmartSlices(rgba, width, height, config: Wave3SliceConfig = {}) {
       return withArena((a) => {
         const pImg = a.u8(rgba);
-        const pCfg = a.f32(
-          new Float32Array([
-            config.targetHeight ?? 1280,
-            config.minHeight ?? 640,
-            config.maxHeight ?? 2000,
-            config.searchWindow ?? 240,
-            config.inkL1Threshold ?? 28,
-            config.continuityWeight ?? 4.0,
-          ]),
-        );
+        const pCfg = a.f32Write(6, (v) => {
+          v[0] = config.targetHeight ?? 1280;
+          v[1] = config.minHeight ?? 640;
+          v[2] = config.maxHeight ?? 2000;
+          v[3] = config.searchWindow ?? 240;
+          v[4] = config.inkL1Threshold ?? 28;
+          v[5] = config.continuityWeight ?? 4.0;
+        });
         const nSpans = checkFfiCode(
           e.wasm_webtoon_plan_smart_slices(pImg, width, height, pCfg, 0, 0),
           "planWebtoonSmartSlices:size",
@@ -589,14 +650,12 @@ export function createWave3WasmRuntimeFromExports(
         const px = rgba.length >> 2;
         const pSrc = a.u8(rgba);
         const pDst = a.u8Zero(rgba.length);
-        const pCfg = a.f32(
-          new Float32Array([
-            options.gcrStrength ?? 0.8,
-            options.ucrStart ?? 0,
-            options.maxK ?? 0.95,
-            options.tacLimitPct ?? 300,
-          ]),
-        );
+        const pCfg = a.f32Write(4, (v) => {
+          v[0] = options.gcrStrength ?? 0.8;
+          v[1] = options.ucrStart ?? 0;
+          v[2] = options.maxK ?? 0.95;
+          v[3] = options.tacLimitPct ?? 300;
+        });
         const pSt = a.f32Zero(2);
         const done = checkFfiCode(
           e.wasm_color_rgba_to_cmyk_tac_batch(pSrc, pDst, px, pCfg, pSt),
@@ -643,6 +702,7 @@ export function createWave3WasmRuntimeFromExports(
 
     dispose() {
       disposed = true;
+      if (!slabBusy) releaseSlab();
     },
   };
 }

@@ -18,7 +18,7 @@ describe("durable save intent product wiring", () => {
   });
   it("uses the shared SQLite authority without a network or alternative database writer", () => {
     const persistence = source("studio-durable-save-intent-sqlite.ts");
-    expect(persistence).toContain('from "./studio-local-database-runtime"');
+    expect(persistence).toContain('from "./workspace/local-database-runtime"');
     for (const forbidden of ["fetch(", "sessionStorage", "localStorage", "indexedDB", "new Worker(", "setInterval("]) {
       expect(persistence).not.toContain(forbidden);
     }

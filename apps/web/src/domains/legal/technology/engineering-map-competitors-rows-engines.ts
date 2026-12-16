@@ -292,7 +292,7 @@ export const COMPETITOR_ROWS_ENGINES: readonly EngineeringMapRow[] = [
       "Conclusion: keep Konva as the authority for committed elements, transforms and layer navigation instead of swapping the editor body for a whiteboard tool. The long-term target was later taken over by a browser-native engine plan, with Konva remaining the recovery authority during the staged migration.",
     ),
     overlap: t("스튜디오 편집기의 확정 요소·레이어 탐색·내보내기 폴백 경로.", "Studio's committed elements, layer navigation and export fallback."),
-    evidence: [CANVAS_DECISION, "package.json", `${CREATOR}/StudioKonvaBubbleNode.tsx`],
+    evidence: [CANVAS_DECISION, "package.json", `${CREATOR}/workspace/StudioKonvaBubbleNode.tsx`],
   }),
   row({
     id: "fabric-js",

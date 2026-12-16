@@ -629,7 +629,7 @@ describe("renderStudioProceduralArtisticBrushInWorker", () => {
     ), "utf8");
 
     expect(client).toMatch(
-      /new URL\(\s*["']\.\/studio-procedural-artistic-brush\.worker\.ts["']/u,
+      /new URL\(\s*["']\.\/procedural-artistic-brush\.worker\.ts["']/u,
     );
     expect(client).toContain('type: "module"');
     expect(client).not.toContain(

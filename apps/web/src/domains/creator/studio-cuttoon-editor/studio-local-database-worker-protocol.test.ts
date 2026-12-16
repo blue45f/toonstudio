@@ -176,9 +176,11 @@ describe("Studio local database Worker protocol", () => {
     expect(isStudioLocalDatabaseWorkerMutationMethod("kvGet")).toBe(false);
     expect(isStudioLocalDatabaseWorkerMutationMethod("kvList")).toBe(false);
     expect(isStudioLocalDatabaseWorkerMutationMethod("listJournalEntries")).toBe(false);
-    expect(STUDIO_LOCAL_DATABASE_WORKER_METHODS).toHaveLength(41);
-    expect(STUDIO_LOCAL_DATABASE_WORKER_MUTATION_METHODS).toHaveLength(25);
-    expect(new Set(STUDIO_LOCAL_DATABASE_WORKER_MUTATION_METHODS).size).toBe(25);
+    expect(isStudioLocalDatabaseWorkerMutationMethod("inspectMaintenanceHealth")).toBe(false);
+    expect(isStudioLocalDatabaseWorkerMutationMethod("executeWalCheckpoint")).toBe(true);
+    expect(STUDIO_LOCAL_DATABASE_WORKER_METHODS).toHaveLength(43);
+    expect(STUDIO_LOCAL_DATABASE_WORKER_MUTATION_METHODS).toHaveLength(26);
+    expect(new Set(STUDIO_LOCAL_DATABASE_WORKER_MUTATION_METHODS).size).toBe(26);
   });
 });
 

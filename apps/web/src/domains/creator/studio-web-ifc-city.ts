@@ -66,7 +66,7 @@ async function loadStudioWebIfcRuntime(): Promise<StudioWebIfcRuntime> {
   cachedPromise = (async () => {
     if (isNodeHost()) {
       // Keep node:* and the node WASM resolver completely outside Vite's browser graph.
-      const nodeLoaderModuleId = "./studio-web-ifc-node-loader";
+      const nodeLoaderModuleId = "./workspace/web-ifc-node-loader";
       const { loadStudioWebIfcRuntimeFromNode } = await import(
         /* @vite-ignore */ nodeLoaderModuleId
       ) as typeof import("./workspace/web-ifc-node-loader");

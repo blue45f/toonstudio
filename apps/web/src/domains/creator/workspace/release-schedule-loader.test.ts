@@ -96,9 +96,9 @@ describe("Studio release schedule lazy boundary", () => {
     const loaderImports = moduleImports("./release-schedule-loader.ts");
     const studioImports = moduleImports("../StudioCuttoonEditorHost.tsx");
 
-    expect(loaderImports.valueImports).not.toContain("./studio-release-schedule");
-    expect(loaderImports.dynamicImports).toEqual(["./studio-release-schedule"]);
-    expect(studioImports.valueImports).not.toContain("./studio-release-schedule");
-    expect(studioImports.valueImports).toContain("./studio-release-schedule-loader");
+    expect(loaderImports.valueImports).not.toContain("./release-schedule");
+    expect(loaderImports.dynamicImports).toEqual(["./release-schedule"]);
+    expect(studioImports.valueImports).not.toContain("./workspace/release-schedule");
+    expect(studioImports.valueImports).toContain("./workspace/release-schedule-loader");
   });
 });

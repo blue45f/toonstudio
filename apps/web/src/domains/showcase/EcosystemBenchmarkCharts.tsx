@@ -28,6 +28,8 @@ import {
 } from "./ecosystem-benchmark-data";
 
 import { wrapSvgText } from "@/shared/lib/svg-text-wrap";
+import { ResponsiveTable } from "@/shared/components/ResponsiveTable";
+import { RESPONSIVE_TABLE_NUMERIC_CELL_CLASS } from "@/shared/components/responsive-table-tokens";
 import { cn } from "@/shared/lib/utils";
 
 export { P2pGpuComparisonChartView } from "./EcosystemP2pGpuChart";
@@ -306,9 +308,13 @@ export function CapabilityRadarChartView(props: {
         </div>
 
         <div className="space-y-3">
-          {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- 가로로 넘치는 비교 표를 키보드만으로 스크롤할 수 있어야 한다(WCAG 2.1.1). */}
-          <div tabIndex={0} role="region" aria-label={copy.radarTableRegionAria} className="eb-card eb-scroll-panel overflow-x-auto rounded-2xl">
-            <table data-testid="ecosystem-radar-table" className="w-full border-collapse text-left text-xs">
+          <ResponsiveTable
+            label={copy.radarTableRegionAria}
+            minWidth="compact"
+            wrapperClassName="eb-card eb-scroll-panel rounded-2xl"
+            tableTestId="ecosystem-radar-table"
+            tableClassName="text-xs"
+          >
               <thead>
                 <tr className="eb-linen border-b eb-divider">
                   <th scope="col" className="px-3.5 py-2.5 font-bold eb-ink">{copy.radarAxisCol}</th>
@@ -324,10 +330,10 @@ export function CapabilityRadarChartView(props: {
                   return (
                     <tr key={axis.id} className="border-b eb-divider last:border-b-0">
                       <th scope="row" className="px-3.5 py-2.5 font-semibold eb-ink">{pick(axis.fullLabel, locale)}</th>
-                      <td className="px-2.5 py-2.5 text-right font-bold tabular-nums eb-eyebrow">
+                      <td className={`${RESPONSIVE_TABLE_NUMERIC_CELL_CLASS} px-2.5 py-2.5 font-bold eb-eyebrow`}>
                         {cur === exp ? cur : `${cur}→${exp}`}
                       </td>
-                      <td className="px-2.5 py-2.5 text-right font-bold tabular-nums eb-muted">{selectedSite.radarScores[axis.id]}</td>
+                      <td className={`${RESPONSIVE_TABLE_NUMERIC_CELL_CLASS} px-2.5 py-2.5 font-bold eb-muted`}>{selectedSite.radarScores[axis.id]}</td>
                       <td className="px-3 py-2.5 text-right">
                         <span className={statusBadgeClass(axis.toonstudioStatus)}>
                           <span aria-hidden="true">{statusSymbol(axis.toonstudioStatus)}</span>
@@ -338,8 +344,7 @@ export function CapabilityRadarChartView(props: {
                   );
                 })}
               </tbody>
-            </table>
-          </div>
+          </ResponsiveTable>
 
           <article data-testid="ecosystem-radar-site-summary" className="eb-card rounded-2xl p-4 space-y-2 text-xs">
             <div className="flex flex-wrap items-center justify-between gap-2">

@@ -48,6 +48,10 @@ test("규칙 A + #4/#5/#9/#10: 이력·버전·접합·유니코드 우회를 �
     ["apps/web/src/domains/creator/StudioWave100Panel.tsx", "wave"],
     ["apps/web/src/domains/creator/studio-wave-2.ts", "wave"],
     ["apps/web/src/domains/creator/wave140tile.ts", "wave"],
+    ["apps/web/src/domains/legal/technology/engineering-atlas-drawing-waves5to24-craft.ts", "wave"],
+    ["apps/web/src/domains/creator/스튜디오-웨이브3-패널.tsx", "wave"],
+    ["apps/web/src/domains/creator/웨이브-4/engine.ts", "wave"],
+    ["apps/web/src/domains/creator/virtual-space/three/studio-virtual-space-three-phase2-5.test.ts", "phase"],
     ["apps/web/src/domains/creator/hybrid-dcc/studio-hybrid-dcc-wave.gating.test.ts", "wave"],
     ["scripts/audit-wave-live-wiring.mjs", "wave"],
     ["apps/web/src/domains/creator/milestone3-report.ts", "milestone"],
@@ -520,4 +524,29 @@ test("강화 규칙: animegan2-512-v2 허용, rNcNN·frozen-status·batch/stage�
   assert.equal(checkIntroducedPathHygiene("apps/web/src/domains/creator/grand-finale-panel.tsx")[0]?.rule, "marketing-hype");
   assert.deepEqual(checkIntroducedPathHygiene("docs/evidence/2026-10-08/audit.json"), []);
   assert.deepEqual(checkIntroducedPathHygiene("apps/web/public/fonts/pretendard-v1.woff2"), []);
+
+  // 순번·웨이브 번호 접두어 소스 파일 차단 및 8k/2d/SQL 마이그레이션 허용
+  assert.equal(checkIntroducedPathHygiene("apps/web/src/domains/creator/runtime-loopback-extensions/70-extensions.ts")[0]?.rule, "numbered-prefix");
+  assert.equal(checkIntroducedPathHygiene("scripts/04_build_helper.py")[0]?.rule, "numbered-prefix");
+  assert.deepEqual(checkIntroducedPathHygiene("apps/web/src/domains/creator/wasm64/8k-tile-streaming.ts"), []);
+  assert.deepEqual(checkIntroducedPathHygiene("deploy/federated-data-plane/d1/migrations/0001-analytics-buffer-initial.sql"), []);
+
+  // package.json 스크립트 키의 wave/웨이브/phase/vN/shaper 차단 및 의존성 버전 허용
+  assert.equal(checkLineHygiene("package.json", 12, '    "verify:studio-brush-v6-quality": "node scripts/verify-studio-brush-quality.mjs",')[0]?.rule, "package-script-version");
+  assert.equal(checkLineHygiene("package.json", 13, '    "wave3:smoke": "node scripts/smoke.mjs",')[0]?.rule, "package-script-version");
+  assert.equal(checkLineHygiene("apps/web/package.json", 14, '    "웨이브4:검증": "vitest run",')[0]?.rule, "package-script-version");
+  assert.deepEqual(checkLineHygiene("package.json", 15, '    "verify:studio-brush-quality": "node scripts/verify-studio-brush-quality.mjs",'), []);
+  assert.deepEqual(checkLineHygiene("package.json", 16, '    "webgl2-polyfill": "^2.1.0",'), []);
+});
+
+test("wave 규칙 정규식은 긴 반복 입력에서도 역추적 지연 없이 선형 시간에 동작한다", () => {
+  assert.equal(checkPathHygiene("apps/web/src/wave140-tile.ts")[0]?.rule, "wave");
+  assert.equal(checkPathHygiene("apps/web/src/waves1to3-panel.ts")[0]?.rule, "wave");
+  assert.equal(checkPathHygiene("apps/web/src/웨이브3-타일.ts")[0]?.rule, "wave");
+  assert.equal(checkPathHygiene("apps/web/src/웨이브테스트.ts")[0]?.rule, "wave");
+
+  const start = performance.now();
+  assert.deepEqual(checkPathHygiene(`apps/web/src/wave0${"a".repeat(20000)}가.ts`), []);
+  assert.deepEqual(checkPathHygiene(`apps/web/src/wave0${"0".repeat(20000)}가.ts`), []);
+  assert.ok(performance.now() - start < 500, "wave 정규식이 긴 입력에서 500ms 미만으로 끝나야 한다");
 });

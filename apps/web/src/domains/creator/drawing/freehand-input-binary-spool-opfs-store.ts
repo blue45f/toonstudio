@@ -1,4 +1,7 @@
 import {
+  OpfsStagingHandlePool,
+} from "../storage/opfs-staging-handle-pool";
+import {
   StudioOpfsSyncAccessError,
   probeStudioOpfsSyncAccessCapability,
   type StudioOpfsSyncAccessHandleLike,
@@ -177,6 +180,7 @@ implements StudioFreehandInputBinaryCasStore {
   readonly kind = "opfs-sync-cas" as const;
   readonly #directories: Readonly<Record<StudioFreehandInputCasBlobKind, StudioOpfsSyncDirectoryHandleLike>>;
   readonly #staging: StudioOpfsSyncDirectoryHandleLike;
+  readonly #stagingHandles = new OpfsStagingHandlePool<StudioFreehandInputCasSyncAccessHandle>();
   #operationTail: Promise<void> = Promise.resolve();
   #closed = false;
 
@@ -270,8 +274,11 @@ implements StudioFreehandInputBinaryCasStore {
     }
     const fileName = stagingFileName(strokeId);
     return this.#enqueue(async () => {
-      const handle = await openSyncHandle(this.#staging, fileName, true);
-      if (!handle) throw new Error("unreachable staging create result");
+      const handle = await this.#stagingHandles.acquire(strokeId, async () => {
+        const opened = await openSyncHandle(this.#staging, fileName, true);
+        if (!opened) throw new Error("unreachable staging create result");
+        return opened;
+      });
       try {
         const currentSize = handle.getSize();
         if (currentSize !== Number(expectedByteOffset)) {
@@ -283,8 +290,9 @@ implements StudioFreehandInputBinaryCasStore {
         writeAll(handle, bytes, currentSize);
         handle.flush();
         return expectedByteOffset + BigInt(bytes.byteLength);
-      } finally {
-        handle.close();
+      } catch (error) {
+        this.#stagingHandles.discardOnError(strokeId);
+        throw error;
       }
     });
   }
@@ -292,6 +300,7 @@ implements StudioFreehandInputBinaryCasStore {
   removeStaging(strokeId: string): Promise<void> {
     const fileName = stagingFileName(strokeId);
     return this.#enqueue(async () => {
+      this.#stagingHandles.releaseOne(strokeId);
       try {
         await this.#staging.removeEntry(fileName);
       } catch (error) {
@@ -309,6 +318,7 @@ implements StudioFreehandInputBinaryCasStore {
   close(): Promise<void> {
     return this.#enqueue(async () => {
       this.#closed = true;
+      this.#stagingHandles.releaseAll();
     }, true);
   }
 

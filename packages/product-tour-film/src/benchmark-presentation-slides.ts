@@ -61,6 +61,32 @@ export const BENCHMARK_DECK_CLIP_HEIGHT = 1080;
 export const BENCHMARK_DECK_CLIP_FPS = 30;
 export const BENCHMARK_DECK_SLIDE_DURATION_FRAMES = 180;
 
+/**
+ * 고정 캔버스 표 레이아웃 계약. 렌더러와 데이터 테스트가 같은 값을 공유해
+ * 셀 텍스트가 열 폭·카드 높이를 넘으면 테스트에서 먼저 걸린다.
+ * 표 폭 815px는 좌측 카드(그리드 1.08fr, 좌우 패딩 72, 카드 패딩 36) 기준 보수값이다.
+ */
+export const BENCHMARK_DECK_TABLE_LAYOUT = {
+  tableWidthPx: 815,
+  /** 카드 620px에서 패딩·머리말·테이크어웨이를 뺀 표 가용 높이 보수값. */
+  tableAvailableHeightPx: 440,
+  headerHeightPx: 26,
+  /** 행이 이 수 이상이면 촘촘한 행 높이(패딩 6px·글자 16px)를 쓴다. */
+  denseRowThreshold: 8,
+  denseRowPaddingYPx: 6,
+  rowPaddingYPx: 9,
+  lineHeightPx: 22,
+  maxTableRows: 10,
+  /** 종류별 열 비율 [라벨, 기준, 값, 배지]. 합은 1이다. */
+  columnRatios: {
+    "gate-table": [0.24, 0.44, 0.2, 0.12],
+    "metric-table": [0.38, 0.22, 0.26, 0.14],
+    "competitor-table": [0.42, 0.16, 0.28, 0.14],
+  },
+} as const;
+
+export type BenchmarkDeckTableKind = keyof typeof BENCHMARK_DECK_TABLE_LAYOUT.columnRatios;
+
 const BENCHMARK_HUB_ROUTE = "/about/technology/benchmarks";
 
 export const BENCHMARK_DECK_CLIP_SLIDES: readonly BenchmarkDeckSlide[] = [
@@ -86,7 +112,7 @@ export const BENCHMARK_DECK_CLIP_SLIDES: readonly BenchmarkDeckSlide[] = [
       { value: "9장", label: "벤치마크 발표 슬라이드 · 54초", status: "current" },
     ],
     takeaway: "게이트 기준·함수 계산값·실측을 구분해 표기한다. 측정하지 않은 수치는 목표라고 밝힌다.",
-    source: "studio-csp-benchmark-scorecard.ts · studio-webtoon-industry-benchmarks.ts 외 각 슬라이드 하단 표기",
+    source: "studio-illustration-benchmark-scorecard.ts · studio-webtoon-industry-benchmarks.ts 외 각 슬라이드 하단 표기",
     route: BENCHMARK_HUB_ROUTE,
   },
   {
@@ -169,7 +195,7 @@ export const BENCHMARK_DECK_CLIP_SLIDES: readonly BenchmarkDeckSlide[] = [
       { value: "기본 설정", label: "데스크톱 · 보정 3 · 습식 혼합", status: "gate" },
     ],
     takeaway: "지연·처리량·조작 이동·압축 4개 지표 모두 2.0× 목표를 넘는다.",
-    source: "studio-csp-benchmark-scorecard.ts · evaluateStudioCspBenchmarkScorecard 기본 설정 계산값",
+    source: "studio-illustration-benchmark-scorecard.ts · evaluateStudioCspBenchmarkScorecard 기본 설정 계산값",
     route: BENCHMARK_HUB_ROUTE,
   },
   {
@@ -198,7 +224,7 @@ export const BENCHMARK_DECK_CLIP_SLIDES: readonly BenchmarkDeckSlide[] = [
       { value: "2.15×", label: "임파스토 실측값 (라이브 측정)", status: "gate" },
     ],
     takeaway: "안료·종이·습식·선·톤 전 영역에서 2.15× 이상. 녹색 채도 실측 2.05×·캐시 적중 85.7%.",
-    source: "studio-csp-benchmark-scorecard.ts · measureLivePigmentEngineBenchmark 실측 포함",
+    source: "studio-illustration-benchmark-scorecard.ts · measureLivePigmentEngineBenchmark 실측 포함",
     route: BENCHMARK_HUB_ROUTE,
   },
   {
@@ -229,7 +255,7 @@ export const BENCHMARK_DECK_CLIP_SLIDES: readonly BenchmarkDeckSlide[] = [
       { value: "2.92×", label: "최고: 브러시 분류 통합", status: "current" },
     ],
     takeaway: "Magma·Kleki 실측: 프리셋 19종·틸트 확장 2.4×·와이어 압축 25.7×·스케치 연결 2.35.",
-    source: "studio-csp-benchmark-scorecard.ts · measureMagmaAndKlekiEngineBenchmark 실측 포함",
+    source: "studio-illustration-benchmark-scorecard.ts · measureMagmaAndKlekiEngineBenchmark 실측 포함",
     route: BENCHMARK_HUB_ROUTE,
   },
   {
@@ -260,7 +286,7 @@ export const BENCHMARK_DECK_CLIP_SLIDES: readonly BenchmarkDeckSlide[] = [
       { value: "1.68×", label: "가장 낮은 지연 우위 (Procreate 대비)", status: "gate" },
     ],
     takeaway: "종합 우위는 전 항목 2.0× 이상. 지연 우위만 보면 Procreate 대비 1.68×로 가장 낮다.",
-    source: "studio-csp-benchmark-scorecard.ts · competitorComparisons / webCompetitorComparisons",
+    source: "studio-illustration-benchmark-scorecard.ts · competitorComparisons / webCompetitorComparisons",
     route: BENCHMARK_HUB_ROUTE,
   },
   {

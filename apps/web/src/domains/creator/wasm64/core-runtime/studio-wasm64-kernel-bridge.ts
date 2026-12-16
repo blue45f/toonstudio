@@ -206,10 +206,21 @@ export interface WasmHybridRagQueryResult {
   };
 }
 
+const MAX_RETAINED_BRIDGE_STAGING_BYTES = 4 * 1024 * 1024;
+
+interface RetainedBridgeSlot {
+  ptr: WasmRawPtr;
+  offset: number;
+  cap: number;
+  busy: boolean;
+}
+
 export class StudioWasm64HybridRagBridge {
   readonly pointerBits: WasmAddressWidthBits;
   private readonly encoder = new TextEncoder();
   private readonly decoder = new TextDecoder("utf-8", { fatal: true });
+  private readonly utf8Slot: RetainedBridgeSlot = { ptr: 0, offset: 0, cap: 0, busy: false };
+  private readonly embSlot: RetainedBridgeSlot = { ptr: 0, offset: 0, cap: 0, busy: false };
   private handle: number;
 
   private constructor(
@@ -238,32 +249,96 @@ export class StudioWasm64HybridRagBridge {
     );
   }
 
+  private ensureRagSlot(slot: RetainedBridgeSlot, minBytes: number): { readonly ptr: WasmRawPtr; readonly offset: number; readonly cap: number } {
+    const targetCap = Math.max(256, minBytes);
+    if (slot.cap >= targetCap && slot.offset !== 0) {
+      return { ptr: slot.ptr, offset: slot.offset, cap: slot.cap };
+    }
+    if (slot.cap > 0) {
+      const oldPtr = slot.ptr;
+      const oldCap = slot.cap;
+      slot.ptr = 0;
+      slot.offset = 0;
+      slot.cap = 0;
+      this.exports.studio_rag_wasm_free(oldPtr, toAbiUsize(oldCap, this.pointerBits));
+    }
+    const abiCap = toAbiUsize(targetCap, this.pointerBits);
+    const ptr = this.exports.studio_rag_wasm_alloc(abiCap);
+    const offset = toSafeOffset(ptr);
+    if (offset === 0) throw new Error("WASM64 스테이징 버퍼 할당 실패");
+    slot.ptr = ptr;
+    slot.offset = offset;
+    slot.cap = targetCap;
+    return { ptr, offset, cap: targetCap };
+  }
+
   private withUtf8Buffer<T>(text: string, fn: (ptr: WasmRawPtr, len: WasmRawPtr) => T): T {
+    const worstBytes = text.length * 3;
+    if (!this.utf8Slot.busy && worstBytes <= MAX_RETAINED_BRIDGE_STAGING_BYTES) {
+      this.utf8Slot.busy = true;
+      try {
+        const { ptr, offset, cap } = this.ensureRagSlot(this.utf8Slot, Math.max(1, worstBytes));
+        const written =
+          text.length === 0
+            ? 0
+            : this.encoder.encodeInto(text, new Uint8Array(this.exports.memory.buffer, offset, cap)).written;
+        return fn(ptr, toAbiUsize(written, this.pointerBits));
+      } finally {
+        this.utf8Slot.busy = false;
+      }
+    }
     const encoded = this.encoder.encode(text);
-    const abiLen = toAbiUsize(encoded.byteLength, this.pointerBits);
-    const ptr = this.exports.studio_rag_wasm_alloc(abiLen);
+    const allocBytes = Math.max(1, encoded.byteLength);
+    const allocAbiLen = toAbiUsize(allocBytes, this.pointerBits);
+    const textAbiLen = toAbiUsize(encoded.byteLength, this.pointerBits);
+    const ptr = this.exports.studio_rag_wasm_alloc(allocAbiLen);
     const offset = toSafeOffset(ptr);
     if (offset === 0) throw new Error("WASM64 UTF-8 버퍼 할당 실패");
     try {
-      new Uint8Array(this.exports.memory.buffer, offset, encoded.byteLength).set(encoded);
-      return fn(ptr, abiLen);
+      if (encoded.byteLength > 0) {
+        new Uint8Array(this.exports.memory.buffer, offset, encoded.byteLength).set(encoded);
+      }
+      return fn(ptr, textAbiLen);
     } finally {
-      this.exports.studio_rag_wasm_free(ptr, abiLen);
+      this.exports.studio_rag_wasm_free(ptr, allocAbiLen);
     }
   }
 
   upsertDocument(doc: WasmHybridDocumentInput, embedding: Float32Array | readonly number[]): number {
-    const f32 = embedding instanceof Float32Array ? embedding : Float32Array.from(embedding);
-    const embBytesLen = f32.byteLength;
+    const embLen = embedding.length;
+    const embBytesLen = embLen * 4;
+    const abiEmbCount = toAbiUsize(embLen, this.pointerBits);
+    const docJson = JSON.stringify(doc);
+    if (!this.embSlot.busy && embBytesLen <= MAX_RETAINED_BRIDGE_STAGING_BYTES) {
+      this.embSlot.busy = true;
+      try {
+        const { ptr: embPtr, offset: embOffset } = this.ensureRagSlot(this.embSlot, Math.max(16, embBytesLen));
+        if (embLen > 0) new Float32Array(this.exports.memory.buffer, embOffset, embLen).set(embedding);
+        return this.withUtf8Buffer(docJson, (jsonPtr, jsonLen) => {
+          const count = this.exports.studio_rag_upsert_document(
+            this.handle,
+            jsonPtr,
+            jsonLen,
+            embPtr,
+            abiEmbCount,
+          );
+          if (count < 0) {
+            throw new Error(`WASM64 문서 색인 실패 (코드 ${count})`);
+          }
+          return count;
+        });
+      } finally {
+        this.embSlot.busy = false;
+      }
+    }
     const abiEmbBytes = toAbiUsize(embBytesLen, this.pointerBits);
-    const abiEmbCount = toAbiUsize(f32.length, this.pointerBits);
     const embPtr = this.exports.studio_rag_wasm_alloc(abiEmbBytes);
     const embOffset = toSafeOffset(embPtr);
     if (embOffset === 0) throw new Error("WASM64 임베딩 버퍼 할당 실패");
 
     try {
-      new Float32Array(this.exports.memory.buffer, embOffset, f32.length).set(f32);
-      return this.withUtf8Buffer(JSON.stringify(doc), (jsonPtr, jsonLen) => {
+      if (embLen > 0) new Float32Array(this.exports.memory.buffer, embOffset, embLen).set(embedding);
+      return this.withUtf8Buffer(docJson, (jsonPtr, jsonLen) => {
         const count = this.exports.studio_rag_upsert_document(
           this.handle,
           jsonPtr,
@@ -302,6 +377,18 @@ export class StudioWasm64HybridRagBridge {
   }
 
   dispose(): void {
+    if (this.utf8Slot.cap > 0) {
+      this.exports.studio_rag_wasm_free(this.utf8Slot.ptr, toAbiUsize(this.utf8Slot.cap, this.pointerBits));
+      this.utf8Slot.ptr = 0;
+      this.utf8Slot.offset = 0;
+      this.utf8Slot.cap = 0;
+    }
+    if (this.embSlot.cap > 0) {
+      this.exports.studio_rag_wasm_free(this.embSlot.ptr, toAbiUsize(this.embSlot.cap, this.pointerBits));
+      this.embSlot.ptr = 0;
+      this.embSlot.offset = 0;
+      this.embSlot.cap = 0;
+    }
     if (this.handle !== 0) {
       this.exports.studio_rag_destroy(this.handle);
       this.handle = 0;
@@ -314,6 +401,7 @@ interface RawCrdtWasmExports {
   readonly studio_crdt_pointer_width_bits: () => number;
   readonly studio_crdt_wasm_alloc: (len: WasmRawPtr) => WasmRawPtr;
   readonly studio_crdt_wasm_free: (ptr: WasmRawPtr, len: WasmRawPtr) => void;
+  readonly studio_crdt_input_staging_ptr?: (minBytes: WasmRawPtr) => WasmRawPtr;
   readonly studio_crdt_create: (localActorId: number) => number;
   readonly studio_crdt_destroy: (handle: number) => number;
   readonly studio_crdt_set_actor_mask: (handle: number, actorId: number, mask: number) => number;
@@ -356,6 +444,7 @@ export class StudioWasm64CrdtBridge {
   readonly pointerBits: WasmAddressWidthBits;
   private readonly encoder = new TextEncoder();
   private readonly decoder = new TextDecoder("utf-8", { fatal: true });
+  private readonly utf8Slot: RetainedBridgeSlot = { ptr: 0, offset: 0, cap: 0, busy: false };
   private handle: number;
 
   private constructor(
@@ -384,17 +473,71 @@ export class StudioWasm64CrdtBridge {
     );
   }
 
+  private ensureCrdtSlot(minBytes: number): { readonly ptr: WasmRawPtr; readonly offset: number; readonly cap: number } {
+    const targetCap = Math.max(256, minBytes);
+    if (this.utf8Slot.cap >= targetCap && this.utf8Slot.offset !== 0) {
+      return { ptr: this.utf8Slot.ptr, offset: this.utf8Slot.offset, cap: this.utf8Slot.cap };
+    }
+    if (this.utf8Slot.cap > 0) {
+      const oldPtr = this.utf8Slot.ptr;
+      const oldCap = this.utf8Slot.cap;
+      this.utf8Slot.ptr = 0;
+      this.utf8Slot.offset = 0;
+      this.utf8Slot.cap = 0;
+      this.exports.studio_crdt_wasm_free(oldPtr, toAbiUsize(oldCap, this.pointerBits));
+    }
+    const abiCap = toAbiUsize(targetCap, this.pointerBits);
+    const ptr = this.exports.studio_crdt_wasm_alloc(abiCap);
+    const offset = toSafeOffset(ptr);
+    if (offset === 0) throw new Error("WASM64 CRDT 버퍼 할당 실패");
+    this.utf8Slot.ptr = ptr;
+    this.utf8Slot.offset = offset;
+    this.utf8Slot.cap = targetCap;
+    return { ptr, offset, cap: targetCap };
+  }
+
   private withUtf8<T>(text: string, fn: (ptr: WasmRawPtr, len: WasmRawPtr) => T): T {
+    const worstBytes = text.length * 3;
+    if (!this.utf8Slot.busy && worstBytes <= MAX_RETAINED_BRIDGE_STAGING_BYTES) {
+      this.utf8Slot.busy = true;
+      try {
+        const minBytes = Math.max(1, worstBytes);
+        const stagingFn = this.exports.studio_crdt_input_staging_ptr;
+        if (typeof stagingFn === "function") {
+          const ptr = stagingFn(toAbiUsize(minBytes, this.pointerBits));
+          const offset = toSafeOffset(ptr);
+          if (offset !== 0) {
+            const written =
+              text.length === 0
+                ? 0
+                : this.encoder.encodeInto(text, new Uint8Array(this.exports.memory.buffer, offset, minBytes)).written;
+            return fn(ptr, toAbiUsize(written, this.pointerBits));
+          }
+        }
+        const { ptr, offset, cap } = this.ensureCrdtSlot(minBytes);
+        const written =
+          text.length === 0
+            ? 0
+            : this.encoder.encodeInto(text, new Uint8Array(this.exports.memory.buffer, offset, cap)).written;
+        return fn(ptr, toAbiUsize(written, this.pointerBits));
+      } finally {
+        this.utf8Slot.busy = false;
+      }
+    }
     const encoded = this.encoder.encode(text);
-    const abiLen = toAbiUsize(encoded.byteLength, this.pointerBits);
-    const ptr = this.exports.studio_crdt_wasm_alloc(abiLen);
+    const allocBytes = Math.max(1, encoded.byteLength);
+    const allocAbiLen = toAbiUsize(allocBytes, this.pointerBits);
+    const textAbiLen = toAbiUsize(encoded.byteLength, this.pointerBits);
+    const ptr = this.exports.studio_crdt_wasm_alloc(allocAbiLen);
     const offset = toSafeOffset(ptr);
     if (offset === 0) throw new Error("WASM64 CRDT 버퍼 할당 실패");
     try {
-      new Uint8Array(this.exports.memory.buffer, offset, encoded.byteLength).set(encoded);
-      return fn(ptr, abiLen);
+      if (encoded.byteLength > 0) {
+        new Uint8Array(this.exports.memory.buffer, offset, encoded.byteLength).set(encoded);
+      }
+      return fn(ptr, textAbiLen);
     } finally {
-      this.exports.studio_crdt_wasm_free(ptr, abiLen);
+      this.exports.studio_crdt_wasm_free(ptr, allocAbiLen);
     }
   }
 
@@ -460,6 +603,12 @@ export class StudioWasm64CrdtBridge {
   }
 
   dispose(): void {
+    if (this.utf8Slot.cap > 0) {
+      this.exports.studio_crdt_wasm_free(this.utf8Slot.ptr, toAbiUsize(this.utf8Slot.cap, this.pointerBits));
+      this.utf8Slot.ptr = 0;
+      this.utf8Slot.offset = 0;
+      this.utf8Slot.cap = 0;
+    }
     if (this.handle !== 0) {
       this.exports.studio_crdt_destroy(this.handle);
       this.handle = 0;

@@ -143,7 +143,7 @@ const STUDIO_PROJECT_HEALTH_RULES: readonly StudioProjectHealthRule[] = [
             count,
             `검토 상태가 없는 페이지 ${count}개`,
             "담당자와 승인 여부를 알 수 없어 역할 인계와 출고 판단이 불명확해요.",
-            "페이지 검토 상태를 초안·검토 대기·수정 요청·승인 중 하나로 지정하세요.",
+            "페이지 검토 상태를 작업 중·검토 요청·수정 요청·승인 중 하나로 지정하세요.",
           )
         : null;
     },

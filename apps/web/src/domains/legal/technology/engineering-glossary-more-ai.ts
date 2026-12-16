@@ -188,8 +188,8 @@ export const GLOSSARY_MORE_AI: readonly GlossaryTerm[] = [
       "Like choosing whether to cook one recipe on a gas stove (GPU) or an electric kettle (CPU): same dish, different time.",
     ),
     inToonstudio: t(
-      "StudioOnnxExecutionProvider는 ‘webgpu’ | ‘wasm’ 두 가지이고 기본은 webgpu 입니다(studio-onnx-inference-provider.ts). 세션 하나는 provider 하나만 쓰고 실패하면 닫습니다(fail-closed). 다만 5개 기능 래퍼(예: studio-onnx-teed.ts)는 webgpu가 실패하면 그 경로를 접고 wasm으로 다시 시도하는데, 이는 ADR-0018 §12(실패 뒤 두 번째 provider 금지)와 어긋나는 현재 구현이며 도감 카드가 그 사실을 적어 둡니다.",
-      "StudioOnnxExecutionProvider is ‘webgpu’ or ‘wasm’, defaulting to webgpu (studio-onnx-inference-provider.ts). One session uses a single provider and closes on failure (fail-closed). However, the five feature wrappers (for example studio-onnx-teed.ts) retire the webgpu route when it fails and retry on wasm, which conflicts with ADR-0018 section 12 (no second provider after a failure); this is the current implementation, and the atlas card records that fact.",
+      "StudioOnnxExecutionProvider는 ‘webgpu’ | ‘wasm’ 두 가지이고 기본은 webgpu 입니다(studio-onnx-inference-provider.ts). 세션 하나는 provider 하나만 쓰고 실패하면 닫습니다(fail-closed). 다만 5개 기능 래퍼(예: wasm64/onnx-teed.ts)는 webgpu가 실패하면 그 경로를 접고 wasm으로 다시 시도하는데, 이는 ADR-0018 §12(실패 뒤 두 번째 provider 금지)와 어긋나는 현재 구현이며 도감 카드가 그 사실을 적어 둡니다.",
+      "StudioOnnxExecutionProvider is ‘webgpu’ or ‘wasm’, defaulting to webgpu (studio-onnx-inference-provider.ts). One session uses a single provider and closes on failure (fail-closed). However, the five feature wrappers (for example wasm64/onnx-teed.ts) retire the webgpu route when it fails and retry on wasm, which conflicts with ADR-0018 section 12 (no second provider after a failure); this is the current implementation, and the atlas card records that fact.",
     ),
     chapters: ["on-device-inference", "browser-local-compute"],
     atlasIds: ["onnx-runtime-web-inference"],

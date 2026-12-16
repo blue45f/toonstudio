@@ -225,11 +225,11 @@ export const THREE_D_SUPERGAP_35_CARDS: readonly EngineeringAtlasEntry[] = [
         "Eyeballing 3D camera perspective over 2D roughs breaks vanishing lines, manually masking characters to sandwich speech balloons between foreground and background eats hours, and thousands of 3D props trigger draw-call bottlenecks.",
       ),
       t(
-        "wasm64-foveated-haptic-narrative의 foveated-instancing-and-haptic-brush.ts는 시선·펜촉 중심 타일만 1×1 LOD 0으로 먼저 그리는 포비에이티드 렌더링으로 셰이딩 작업을 75.38% 줄였고, 5,000개 3D 인스턴스를 64바이트 WebGPU 슬랩(WGSL_MULTI_INSTANCE_CULL_BATCH)으로 압축해 드로우콜을 99.02% 줄였습니다(4.74ms 실측).",
+        "wasm64/foveated-haptic-narrative의 foveated-instancing-and-haptic-brush.ts는 시선·펜촉 중심 타일만 1×1 LOD 0으로 먼저 그리는 포비에이티드 렌더링으로 셰이딩 작업을 75.38% 줄였고, 5,000개 3D 인스턴스를 64바이트 WebGPU 슬랩(WGSL_MULTI_INSTANCE_CULL_BATCH)으로 압축해 드로우콜을 99.02% 줄였습니다(4.74ms 실측).",
         "foveated-instancing-and-haptic-brush.ts prioritizes 1×1 LOD 0 tiles around gaze/pen focus for 75.38% shading reduction, and packs 5,000 3D instances into 64-byte WebGPU slabs (WGSL_MULTI_INSTANCE_CULL_BATCH) to cut draw calls by 99.02% in 4.74 ms.",
       ),
       t(
-        "wasm64-supergap-drawing-3d의 camera-pnp-motion-smear.ts와 webcam-vrm-3dgs-pnp-smear-split.ts는 세 가지 웹툰 특화 3D 연출 커널(#7~#9)을 제공합니다. ① solveCameraFromVanishingGuides는 2점·3점 러프 소실선에서 초점거리(24–135mm 클램프)·요/피치/롤·수평선을 1.0ms 미만으로 역산합니다. ② synthesizeMotionSmearAndSpeedlines는 3D 본 모션 벡터로 스미어 잔상 쿼드와 방사 집중선을 자동 생성합니다.",
+        "wasm64/camera-pnp-relight-sfx의 camera-pnp-motion-smear.ts와 webcam-vrm-3dgs-pnp-smear-split.ts는 세 가지 웹툰 특화 3D 연출 커널(#7~#9)을 제공합니다. ① solveCameraFromVanishingGuides는 2점·3점 러프 소실선에서 초점거리(24–135mm 클램프)·요/피치/롤·수평선을 1.0ms 미만으로 역산합니다. ② synthesizeMotionSmearAndSpeedlines는 3D 본 모션 벡터로 스미어 잔상 쿼드와 방사 집중선을 자동 생성합니다.",
         "camera-pnp-motion-smear.ts and webcam-vrm-3dgs-pnp-smear-split.ts add three webtoon-native 3D kernels (#7–#9): solveCameraFromVanishingGuides recovers 2/3-point focal length (clamped 24–135 mm), yaw/pitch/roll and horizon in <1.0 ms, while synthesizeMotionSmearAndSpeedlines extrudes 3D bone motion-vector smears and radial speedlines.",
       ),
       t(

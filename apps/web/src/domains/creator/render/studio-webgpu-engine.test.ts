@@ -3104,4 +3104,104 @@ describe("planStudioGpuDabs", () => {
       planStudioGpuDabs([completed, extended]).dabs
     );
   });
+
+  it("skips redundant configureContext during camera-only pan/zoom and caches presentation GPURenderBundle", async () => {
+    const neverLost = new Promise<GPUDeviceLostInfo>(() => undefined);
+    const fake = fakeGpuDevice(neverLost);
+    const executeBundles = vi.fn();
+    let bundleSeq = 0;
+    const createRenderBundleEncoder = vi.fn(() => ({
+      setPipeline: vi.fn(),
+      setVertexBuffer: vi.fn(),
+      setBindGroup: vi.fn(),
+      draw: vi.fn(),
+      finish: vi.fn(() => ({ bundleId: ++bundleSeq })),
+    }));
+    Object.assign(fake.device as unknown as Record<string, unknown>, { createRenderBundleEncoder });
+    const originalBeginRenderPass = fake.encoder.beginRenderPass as unknown as (
+      descriptor: GPURenderPassDescriptor
+    ) => GPURenderPassEncoder;
+    (fake.encoder as unknown as Record<string, unknown>).beginRenderPass = vi.fn(
+      (descriptor: GPURenderPassDescriptor) => {
+        const pass = originalBeginRenderPass(descriptor) as unknown as Record<string, unknown>;
+        if (descriptor.label === "Studio retained tile presentation") {
+          pass.executeBundles = executeBundles;
+        }
+        return pass as unknown as GPURenderPassEncoder;
+      }
+    );
+
+    const context = {
+      configure: vi.fn(),
+      unconfigure: vi.fn(),
+      getCurrentTexture: vi.fn(() => ({ createView: vi.fn(() => ({ view: true })) })),
+    } as unknown as GPUCanvasContext;
+    const gpu = {
+      requestAdapter: vi.fn(async () => ({ requestDevice: vi.fn(async () => fake.device) })),
+      getPreferredCanvasFormat: vi.fn(() => "bgra8unorm"),
+    } as unknown as GPU;
+    const onFrameReady = vi.fn((_receipt: StudioGpuFrameReceipt) => undefined);
+    const engine = new StudioWebGpuEngine({
+      canvas: fakeGpuCanvas(context),
+      canvas2dCanvas: fakeCanvas2d().canvas,
+      gpu,
+      retainReadbackSnapshot: false,
+      onFrameReady,
+    });
+    const ink = stroke({ id: "pan-stroke", points: [8, 12, 36, 12], pressures: [0.5, 0.8] });
+
+    engine.resize({ logicalWidth: 100, logicalHeight: 80 });
+    engine.render([ink], "pan:init");
+    await engine.initialize();
+    await vi.waitFor(() => expect(onFrameReady).toHaveBeenCalledWith(expect.objectContaining({
+      requestId: "pan:init",
+      backend: "webgpu",
+    })));
+    const configureCallsAfterInit = vi.mocked(context.configure).mock.calls.length;
+    expect(createRenderBundleEncoder).toHaveBeenCalledTimes(1);
+    expect(executeBundles).toHaveBeenCalledTimes(1);
+    const firstBundle = executeBundles.mock.calls[0]?.[0]?.[0];
+
+    // Viewport pan without backing physical pixel change must skip context.configure() and reuse cached GPURenderBundle.
+    engine.resize(
+      { logicalWidth: 100, logicalHeight: 80, offsetX: 16, offsetY: -8 },
+      { requestId: "pan:camera-only" }
+    );
+    await vi.waitFor(() => expect(onFrameReady).toHaveBeenCalledWith(expect.objectContaining({
+      requestId: "pan:camera-only",
+      backend: "webgpu",
+    })));
+    expect(context.configure).toHaveBeenCalledTimes(configureCallsAfterInit);
+    expect(createRenderBundleEncoder).toHaveBeenCalledTimes(1);
+    expect(executeBundles).toHaveBeenCalledTimes(2);
+    expect(executeBundles.mock.calls[1]?.[0]?.[0]).toBe(firstBundle);
+
+    // Zoom with unchanged physical pixel dimensions still skips context.configure(), while invalidating bundle for rebuilt tiles.
+    engine.resize(
+      { logicalWidth: 100, logicalHeight: 80, offsetX: 16, offsetY: -8, scaleX: 1.5, scaleY: 1.5 },
+      { requestId: "pan:zoom-only" }
+    );
+    await vi.waitFor(() => expect(onFrameReady).toHaveBeenCalledWith(expect.objectContaining({
+      requestId: "pan:zoom-only",
+      backend: "webgpu",
+    })));
+    expect(context.configure).toHaveBeenCalledTimes(configureCallsAfterInit);
+    expect(createRenderBundleEncoder).toHaveBeenCalledTimes(2);
+    expect(executeBundles).toHaveBeenCalledTimes(3);
+
+    // Physical size change must reconfigure context once.
+    engine.resize({ logicalWidth: 140, logicalHeight: 96 }, { requestId: "pan:physical-resize" });
+    await vi.waitFor(() => expect(onFrameReady).toHaveBeenCalledWith(expect.objectContaining({
+      requestId: "pan:physical-resize",
+      backend: "webgpu",
+    })));
+    expect(context.configure).toHaveBeenCalledTimes(configureCallsAfterInit + 1);
+
+    // After releaseSuspendedSurfaceBackingStores(), restoring same size must reconfigure once.
+    engine.suspend("pan:suspend");
+    expect(engine.releaseSuspendedSurfaceBackingStores()).toBe(true);
+    engine.resize({ logicalWidth: 140, logicalHeight: 96 }, { requestId: "pan:restored" });
+    expect(context.configure).toHaveBeenCalledTimes(configureCallsAfterInit + 2);
+    engine.dispose();
+  });
 });

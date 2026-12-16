@@ -74,12 +74,21 @@ function moduleEdges(relativePath: string): ModuleEdges {
 }
 
 const BROWSER_ORCHESTRATORS = [
-  "./studio-heal-clone-browser",
+  "./heal-clone-browser",
+  "../studio-magic-wand-browser",
+  "../render/studio-raster-retouch-region",
+  "../studio-quick-selection-browser",
+  "./retouch-browser",
+  "./smudge-browser",
+] as const;
+
+const PAGE_BROWSER_ORCHESTRATORS = [
+  "./workspace/heal-clone-browser",
   "./studio-magic-wand-browser",
   "./render/studio-raster-retouch-region",
   "./studio-quick-selection-browser",
-  "./studio-retouch-browser",
-  "./studio-smudge-browser",
+  "./workspace/retouch-browser",
+  "./workspace/smudge-browser",
 ] as const;
 
 describe("Studio pixel-edit brush runtime boundary", () => {
@@ -88,25 +97,25 @@ describe("Studio pixel-edit brush runtime boundary", () => {
     const runtimeLoaders = moduleEdges("../project/page-editor-runtime-loaders.ts");
     const runtime = moduleEdges("./pixel-edit-brush-runtime.ts");
 
-    expect(page.valueImports).toContain("./studio-page-editor-runtime-loaders");
+    expect(page.valueImports).toContain("./project/page-editor-runtime-loaders");
     expect(page.dynamicImports.filter(
-      (specifier) => specifier === "./studio-pixel-edit-brush-runtime"
+      (specifier) => specifier === "./workspace/pixel-edit-brush-runtime"
     )).toEqual([]);
-    expect(page.valueImports).not.toContain("./studio-pixel-edit-brush-runtime");
-    for (const specifier of BROWSER_ORCHESTRATORS) {
+    expect(page.valueImports).not.toContain("./workspace/pixel-edit-brush-runtime");
+    for (const specifier of PAGE_BROWSER_ORCHESTRATORS) {
       expect(page.valueImports).not.toContain(specifier);
     }
     expect(runtimeLoaders.dynamicImports.toSorted()).toEqual([
-      "./brush/studio-brush-library-sqlite-repository",
-      "./brush/studio-brush-slots-sqlite-repository",
-      "./studio-cuttoon-edit/studio-host-liquify-session-helpers",
-      "./studio-liquify-browser",
-      "./studio-pixel-edit-brush-runtime",
+      "../brush/studio-brush-library-sqlite-repository",
+      "../brush/studio-brush-slots-sqlite-repository",
+      "../cuttoon-edit/studio-host-liquify-session-helpers",
+      "../filter/liquify-browser",
+      "../workspace/pixel-edit-brush-runtime",
     ]);
     expect(runtime.valueImports.toSorted()).toEqual(BROWSER_ORCHESTRATORS.toSorted());
     expect(runtime.dynamicImports).toEqual([]);
     expect(runtimeLoaders.source).toContain(
-      "studioPixelEditBrushRuntimePromise ??= import(\"./studio-pixel-edit-brush-runtime\")"
+      "studioPixelEditBrushRuntimePromise ??= import(\"../workspace/pixel-edit-brush-runtime\")"
     );
   });
 
@@ -123,7 +132,7 @@ describe("Studio pixel-edit brush runtime boundary", () => {
     expect(source).toContain("runStudioDodgeBurnRetouch");
     expect(source).toContain("runStudioWetMixRetouch");
     expect(source).toContain("encodeStudioRetouchCanvasPng");
-    expect(source).not.toContain('await import("./studio-dodge-burn")');
+    expect(source).not.toContain('await import("./workspace/dodge-burn")');
     expect(source).not.toContain('await import("./brush/studio-wet-mix")');
   });
 

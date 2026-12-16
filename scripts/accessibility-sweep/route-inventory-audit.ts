@@ -9,7 +9,7 @@ import { classifyRouteDomain, type RouteDomainCategory } from "./route-domain-cl
 export { classifyRouteDomain, type RouteDomainCategory };
 
 export const OWNED_PATH_PREFIXES = [
-  "scripts/accessibility-sweep-20261107/",
+  "scripts/accessibility-sweep/",
   "docs/accessibility-sweep-20261107/",
 ] as const;
 

@@ -103,17 +103,17 @@ function verifyUpgradeResult(from, sql, target) {
 
 function analyticsUpgrades(definition) {
   const v1 = loadAnalyticsSnapshot(definition, "analytics-buffer-v1",
-    ["migrations/analytics-buffer-v1.sql", "migrations/traffic-analytics-v1.sql"], ANALYTICS_V1_SHA256);
+    ["migrations/0001-analytics-buffer-initial.sql", "migrations/0001-traffic-analytics-initial.sql"], ANALYTICS_V1_SHA256);
   const v2 = loadAnalyticsSnapshot(definition, "analytics-buffer-v2",
-    ["migrations/analytics-buffer-v2-snapshot.sql", "migrations/traffic-analytics-v2-snapshot.sql"],
+    ["migrations/0002-analytics-buffer-post-drop-snapshot.sql", "migrations/0002-traffic-analytics-post-drop-snapshot.sql"],
     ANALYTICS_V2_SHA256);
-  const v2Sql = readFileSync(resolve(D1_DIRECTORY, "migrations/analytics-buffer-v2.sql"), "utf8");
+  const v2Sql = readFileSync(resolve(D1_DIRECTORY, "migrations/0002-analytics-buffer-drop-unused-indexes.sql"), "utf8");
   const drops = parseUpgradeStatements(v2Sql);
   if (JSON.stringify(drops) !== JSON.stringify(ANALYTICS_UNUSED_INDEXES.map((name) => `DROP INDEX ${name}`))) {
     fail("analytics v2는 검토한 미사용 인덱스 6개만 제거할 수 있습니다.");
   }
   verifyUpgradeResult(v1, v2Sql, v2);
-  const v3Sql = readFileSync(resolve(D1_DIRECTORY, "migrations/analytics-buffer-v3.sql"), "utf8");
+  const v3Sql = readFileSync(resolve(D1_DIRECTORY, "migrations/0003-analytics-buffer-add-web-vital.sql"), "utf8");
   const creates = parseUpgradeStatements(v3Sql);
   const normalizedCreates = creates.map((statement) => statement.replace(/\s+/g, " "));
   if (creates.length !== 2

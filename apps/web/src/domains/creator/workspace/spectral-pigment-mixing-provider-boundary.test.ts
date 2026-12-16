@@ -71,7 +71,7 @@ const analysis = analyze();
 
 describe("Studio spectral pigment clean-room boundary", () => {
   it("depends only on the shared content hash primitive", () => {
-    expect(analysis.imports).toEqual(["./studio-sha256"]);
+    expect(analysis.imports).toEqual(["../studio-sha256"]);
     expect(source).not.toMatch(/\b(?:rebelle|corel|painter|vendor)\b/iu);
   });
 

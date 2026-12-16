@@ -1,11 +1,14 @@
 import { lastValueFrom, of, throwError } from "rxjs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { HEADERS_METADATA } from "@nestjs/common/constants";
+
 import {
   buildAnonymousCatalogCacheControl,
   catalogPublicCacheSeconds,
   CatalogPublicCacheInterceptor,
 } from "./catalog-public-cache.interceptor";
+import { KmasReferenceController } from "./kmas-reference.controller";
 
 import type { ExecutionContext } from "@nestjs/common";
 
@@ -130,5 +133,16 @@ describe("public catalog cache boundary", () => {
     await expect(
       lastValueFrom(new CatalogPublicCacheInterceptor().intercept(missingPathContext, { handle: () => of({ ok: true }) })),
     ).resolves.toEqual({ ok: true });
+  });
+
+  it("configures viewer-agnostic public SWR caching on KmasReferenceController", () => {
+    const headers = Reflect.getMetadata(
+      HEADERS_METADATA,
+      KmasReferenceController.prototype.search,
+    ) as Array<{ name: string; value: string }> | undefined;
+    expect(headers).toContainEqual({
+      name: "Cache-Control",
+      value: "public, max-age=300, s-maxage=1800, stale-while-revalidate=3600",
+    });
   });
 });

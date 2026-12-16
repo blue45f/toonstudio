@@ -51,7 +51,7 @@ async function visiblePurpleInk(page: Page): Promise<number> {
 
 test("Safari에서 내려받은 터치 원고를 새 로컬 프로젝트로 복원하고 새로고침 뒤에도 같은 획을 편집한다", async ({ page }, info) => {
   test.setTimeout(180_000);
-  const archive = resolve("e2e/fixtures/studio-import/ios-touch-v2.toonstudio");
+  const archive = resolve("e2e/fixtures/studio-import/ios-touch-project.toonstudio");
   const errors: string[] = [];
   page.on("pageerror", error => errors.push(error.name));
   await page.goto("/studio/import", { waitUntil: "domcontentloaded" });

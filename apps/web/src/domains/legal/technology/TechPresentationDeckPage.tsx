@@ -88,31 +88,11 @@ function SlideCardBody({
       </div>
 
       <div className="grid flex-1 items-center gap-5 lg:grid-cols-[1.15fr_0.85fr]">
-        <div className="grid gap-3">
-          <TechSlideVisualDiagram
-            visualKind={slide.visualKind}
-            title={pickDeckText(slide.title, locale)}
-            locale={locale}
-          />
-          <div className="grid gap-2 sm:grid-cols-2">
-            <div className="tech-ppt-surface-card rounded-xl px-3.5 py-2.5 text-xs leading-5">
-              <span className="tech-ppt-badge-current mr-2 inline-flex rounded-full px-2 py-0.5 text-xs font-extrabold">
-                {ko ? "현재 구현" : "Current"}
-              </span>
-              <span className="tech-ppt-ink-2 break-keep font-medium">
-                {pickDeckText(slide.implementationScope.current, locale)}
-              </span>
-            </div>
-            <div className="tech-ppt-surface-linen rounded-xl px-3.5 py-2.5 text-xs leading-5">
-              <span className="tech-ppt-badge-target mr-2 inline-flex rounded-full px-2 py-0.5 text-xs font-extrabold">
-                {ko ? "향후 목표" : "Target"}
-              </span>
-              <span className="tech-ppt-ink-2 break-keep font-medium">
-                {pickDeckText(slide.implementationScope.target, locale)}
-              </span>
-            </div>
-          </div>
-        </div>
+        <TechSlideVisualDiagram
+          visualKind={slide.visualKind}
+          title={pickDeckText(slide.title, locale)}
+          locale={locale}
+        />
 
         <div className="flex flex-col justify-between gap-4">
           <div className="grid gap-2">
@@ -133,42 +113,64 @@ function SlideCardBody({
                 key={metric.label.ko}
                 className="tech-ppt-surface-card flex flex-col justify-between gap-1.5 rounded-2xl p-3"
               >
-                <span className="tech-ppt-forest font-display text-base font-bold tabular-nums">
+                <span className="tech-ppt-forest font-display text-2xl font-bold tabular-nums">
                   {metric.value}
                 </span>
-                <span className="tech-ppt-ink-2 break-keep text-xs font-bold leading-4">
+                <span className="tech-ppt-ink-2 flex items-center gap-1.5 break-keep text-xs font-bold leading-4">
+                  <span
+                    aria-hidden="true"
+                    title={metric.status === "target" ? (ko ? "향후 목표" : "Target") : (ko ? "현재 구현" : "Current")}
+                    className={cx(
+                      "size-2.5 shrink-0 rounded-full",
+                      metric.status === "target" ? "tech-ppt-badge-target" : "tech-ppt-badge-current",
+                    )}
+                  />
                   {pickDeckText(metric.label, locale)}
-                </span>
-                <span
-                  className={cx(
-                    "mt-1 inline-flex w-fit rounded-full px-2 py-0.5 text-xs font-extrabold",
-                    metric.status === "target" ? "tech-ppt-badge-target" : "tech-ppt-badge-current",
-                  )}
-                >
-                  {metric.status === "target"
-                    ? (ko ? "향후 목표" : "Target")
-                    : (ko ? "현재 구현" : "Current")}
+                  <span className="sr-only">
+                    {metric.status === "target" ? (ko ? "(향후 목표)" : "(Target)") : (ko ? "(현재 구현)" : "(Current)")}
+                  </span>
                 </span>
               </li>
             ))}
           </ul>
 
-          <ul className="grid gap-2">
-            {slide.takeaways.map((item) => (
-              <li
-                key={item.ko}
-                className="tech-ppt-surface-linen flex items-start gap-2.5 rounded-xl px-3.5 py-2.5 text-xs leading-5 sm:text-[0.82rem]"
-              >
-                <span
-                  aria-hidden="true"
-                  className="tech-ppt-forest mt-1.5 size-1.5 shrink-0 rounded-full bg-current"
-                />
-                <span className="tech-ppt-ink break-keep font-medium">
-                  {pickDeckText(item, locale)}
+          {/* 한 화면에는 다이어그램·큰 숫자만 두고, 설명 문장은 접어 둔다(인쇄본은 펼친다). */}
+          <details open={isPrint || undefined} className="tech-ppt-surface-linen rounded-xl px-3.5 py-2.5">
+            <summary className="flex min-h-11 cursor-pointer list-none items-center text-xs font-extrabold">
+              {ko ? "상세 보기" : "Details"}
+            </summary>
+            <div className="grid gap-2 pb-1.5 text-xs leading-5">
+              <p className="break-keep">
+                <span className="tech-ppt-badge-current mr-2 inline-flex rounded-full px-2 py-0.5 font-extrabold">
+                  {ko ? "현재 구현" : "Current"}
                 </span>
-              </li>
-            ))}
-          </ul>
+                <span className="tech-ppt-ink-2 font-medium">
+                  {pickDeckText(slide.implementationScope.current, locale)}
+                </span>
+              </p>
+              <p className="break-keep">
+                <span className="tech-ppt-badge-target mr-2 inline-flex rounded-full px-2 py-0.5 font-extrabold">
+                  {ko ? "향후 목표" : "Target"}
+                </span>
+                <span className="tech-ppt-ink-2 font-medium">
+                  {pickDeckText(slide.implementationScope.target, locale)}
+                </span>
+              </p>
+              <ul className="grid gap-1.5">
+                {slide.takeaways.map((item) => (
+                  <li key={item.ko} className="flex items-start gap-2.5">
+                    <span
+                      aria-hidden="true"
+                      className="tech-ppt-forest mt-1.5 size-1.5 shrink-0 rounded-full bg-current"
+                    />
+                    <span className="tech-ppt-ink break-keep font-medium">
+                      {pickDeckText(item, locale)}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </details>
 
           <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
             <Link
@@ -400,19 +402,14 @@ export function TechPresentationDeckPage() {
                 <Presentation size={14} aria-hidden="true" />
                 {ko ? "10슬라이드 비주얼 PPT 발표 모드" : "10-Slide Visual PPT Deck Mode"}
               </span>
-              <span className="rounded-full border border-line bg-card px-2.5 py-0.5 text-xs font-bold text-fg-2">
-                {ko ? "16:9 편집 캔버스 · Remotion 동기화" : "16:9 Editorial Canvas · Remotion Ready"}
-              </span>
             </div>
             <h1 className="text-balance break-keep text-2xl font-bold tracking-tight text-fg sm:text-3xl">
               {ko
                 ? "ToonStudio 아키텍처 · 직군별 워크플로우 PPT 발표 덱"
                 : "ToonStudio Architecture & Role Workflow PPT Deck"}
             </h1>
-            <p className="max-w-3xl break-keep text-sm leading-6 text-fg-2">
-              {ko
-                ? "화살표(←/→)로 슬라이드를 넘기고, Space로 자동 넘김, F로 전체 화면, N으로 발표자 노트를 열 수 있습니다. 현재 구현과 향후 목표를 정직하게 분리해 기록했습니다."
-                : "Step with ←/→ arrows, press Space for timed advance, F for fullscreen, and N for speaker notes. Current implementation and future targets stay strictly separated."}
+            <p className="text-xs font-semibold text-fg-2">
+              {ko ? "←/→ 이동 · Space 자동 넘김 · F 전체 화면 · N 노트" : "←/→ Step · Space Auto · F Fullscreen · N Notes"}
             </p>
           </div>
 

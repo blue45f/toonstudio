@@ -940,4 +940,35 @@ describe("locked SAH-pool wipe", () => {
     expect(String(writtenFiles.get("corrupt-backup-meta.json"))).toContain("unit-test-corruption");
     expect(getLastStudioSqliteRecoveryReceipt()).toEqual(receipt);
   });
+
+  it("executes real quick_check and WAL checkpoints while preserving PRAGMA synchronous === 2", async () => {
+    const database = await openStudioLocalDatabase({ vfs: "memory" });
+    opened.push(database);
+    const { requireStudioLocalDatabaseMaintenanceDatabase } = await import(
+      "../workspace/local-database"
+    );
+    const maintenance = requireStudioLocalDatabaseMaintenanceDatabase(database);
+    await database.kvSet("documents", "chapter-1", "{\"title\":\"ep01\"}");
+
+    const statsBefore = await maintenance.inspectMaintenanceHealth();
+    expect(statsBefore.quickCheckPassed).toBe(true);
+    expect(statsBefore.synchronousMode).toBe(2);
+    expect(statsBefore.kvEntryCount).toBeGreaterThanOrEqual(1);
+
+    const passive = await maintenance.executeWalCheckpoint("PASSIVE");
+    expect(passive.mode).toBe("PASSIVE");
+    expect(passive.checkpointGeneration).toBe(1);
+
+    const truncated = await maintenance.executeWalCheckpoint("TRUNCATE");
+    expect(truncated.mode).toBe("TRUNCATE");
+    expect(truncated.checkpointGeneration).toBe(2);
+
+    const statsAfter = await maintenance.inspectMaintenanceHealth();
+    expect(statsAfter.synchronousMode).toBe(2);
+    expect(statsAfter.checkpointGeneration).toBe(2);
+
+    await expect(
+      maintenance.executeWalCheckpoint("INVALID_MODE" as unknown as "PASSIVE"),
+    ).rejects.toThrow(/unsupported wal checkpoint mode/);
+  });
 });

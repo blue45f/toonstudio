@@ -436,7 +436,7 @@ export function MarketFitLabPage() {
             </div>
 
             <div
-              className="flex max-w-full gap-1.5 overflow-x-auto py-0.5"
+              data-scroll-chips className="flex max-w-full gap-1.5 overflow-x-auto py-0.5"
               role="group"
               aria-label={t("제작 적합성 상태 필터", "Production fit status filter")}
             >

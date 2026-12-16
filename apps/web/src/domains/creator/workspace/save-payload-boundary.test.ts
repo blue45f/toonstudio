@@ -44,10 +44,10 @@ describe("studio save payload ownership boundary", () => {
     expect(saveStart).toBeGreaterThanOrEqual(0);
     const save = pipeline.slice(saveStart);
 
-    expect(page).not.toContain('from "./studio-save-payload"');
-    expect(pipeline).not.toContain('from "./studio-save-payload"');
+    expect(page).not.toContain('from "./workspace/save-payload"');
+    expect(pipeline).not.toContain('from "./workspace/save-payload"');
     expect(page).toContain('await runStudioPageSavePipeline(status, {');
-    expect(lazyRegistry.match(/import\("\.\/studio-save-payload"\)/gu)).toHaveLength(1);
+    expect(lazyRegistry.match(/import\("\.\/workspace\/save-payload"\)/gu)).toHaveLength(1);
     expect(save).toContain("await loadStudioSavePayloadRuntime()");
     expect(save).toContain("validateStudioPublishPreflight(");
     expect(save).toContain("publishComplianceResult.readyForDestinationReview");
@@ -75,7 +75,7 @@ describe("studio save payload ownership boundary", () => {
 
     const sharedTransport = save.slice(save.indexOf("if (workId && sharedDocument)"));
     expectTokenOrder(sharedTransport, [
-      'await import("./studio-shared-document-client")',
+      'await import("./workspace/shared-document-client")',
       "!saveScopeStillCurrent()",
       "authoritativeCrdtServerSequence === null",
       "buildStudioSharedSavePatch({",

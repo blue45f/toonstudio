@@ -2,7 +2,7 @@
  * 기능 중심 네이밍 래칫 게이트 — 순수 규칙 판정·diff 파서·기준선 평가 모듈.
  */
 import path from "node:path";
-import { EXEMPT_PREFIXES, INTRODUCED_EXEMPT_PREFIXES, SEALED_PROVENANCE_EXEMPT_FILES } from "./naming-hygiene-path-policy.mjs";
+import { EXEMPT_PREFIXES, INTRODUCED_EXEMPT_PREFIXES } from "./naming-hygiene-path-policy.mjs";
 
 export const DEFAULT_BASELINE = "config/naming-hygiene-ratchet.json";
 export const BASELINE_SCHEMA = "toonstudio.naming-hygiene-ratchet/1";
@@ -78,7 +78,7 @@ const WORK_WAVE_CTX = Object.freeze(new Set([
 const ZERO_WIDTH_PATTERN = /[\u00AD\u200B-\u200F\u202A-\u202E\u2060-\u206F\uFEFF]/gu;
 const NEEDS_UNICODE_NORMALIZE_RE = /[^\t\n\r\x20-\x7E]/u;
 const HAS_UPPERCASE_RE = /[A-Z]/u;
-const HISTORY_QUICK_RE = /wave|milestone|iteration|round|track|phase|sprint|nextgen|next gen|frozen|batch|tranche|stage|\br\d+(?:c|d|frz)/u;
+const HISTORY_QUICK_RE = /wave|웨이브|milestone|iteration|round|track|phase|sprint|nextgen|next gen|frozen|batch|tranche|stage|\br\d+(?:c|d|frz)/u;
 const VERSION_QUICK_RE = /v[2-9]/u;
 const BRAND_QUICK_RE = /nanobanana|nano banana|shapr|shaper|procreate|clipstudio|clip studio|csp|photoshop|sketchup|sketch up|zbrush|z brush|live2d|live 2d|figma|canva|notion|gathertown|gather|zep|sowork|so work|plotr|creco|tooning|gentoon|midjourney|mid journey|dalle|dall e|sora|kling|medibang|ibispaint|ibis paint|adobe illustrator|ideogram|recraft|hailuo|runway|firefly/u; // naming-hygiene-allow-test
 const EMPTY_TOKENS = Object.freeze([]);
@@ -106,6 +106,17 @@ const INTRODUCED_MARKETING_HYPE_TOKENS = Object.freeze(new Set([
   "supergap", "ultragap", "hypercore", "moonshot", "masterpiece",
   "miracle", "spectacle", "superpowers", "ultramax",
 ]));
+const NUMBERED_SOURCE_EXTENSIONS = Object.freeze(new Set([
+  ".ts", ".tsx", ".mts", ".cts", ".js", ".mjs", ".cjs", ".jsx", ".rs", ".py", ".wgsl",
+]));
+const NUMBERED_SOURCE_EXEMPT_DIR_RE = /(?:^|\/)(?:migrations|migration-archive|schema-apply|tests|__tests__|fixtures|__fixtures__|corpus|e2e)(?:\/|$)/u;
+const PKG_JSON_ENTRY_RE = /^\s*"([^"]+)"\s*:\s*"([^"]+)"/u;
+const PKG_DEP_SPEC_RE = /^(?:workspace:|catalog:|npm:|file:|link:|patch:|git\+|github:|https?:|[~^<>=\d*xX])/u;
+const PKG_META_KEYS = Object.freeze(new Set([
+  "name", "version", "description", "license", "author", "homepage", "repository",
+  "main", "module", "types", "typings", "packageManager", "type", "sideEffects",
+]));
+const PKG_SCRIPT_KEY_VIOLATION_RE = /(?:(?:^|[-:_])(?:waves?\d*|웨이브\d*|phases?\d+|shaper|v\d+)(?=$|[-:_])|waves?\d+|웨이브)/iu;
 
 export class UsageError extends Error {}
 export class BaselineError extends Error {}
@@ -164,12 +175,18 @@ function isHttpSecurityCsp(segTokens, prevSegTokens) {
 }
 
 const HISTORY_RULES = Object.freeze([
-  { id: "wave", ex: "wave140-tile-budget.ts → tile-streaming-budget.ts", reason: "작업 웨이브(waveN · 작업 이력 결합 wave) 식별자는 파일·폴더명에 넣을 수 없습니다.", match: (t) => t.some((x) => /^wave\d+[a-z]*$/u.test(x)) || hasPairMatch(t, "wave", /^\d+[a-z]?$/u) || (t.includes("wave") && hasCtx(t, WORK_WAVE_CTX)) },
+  { id: "wave", ex: "wave140-tile-budget.ts → tile-streaming-budget.ts", reason: "작업 웨이브(waveN · wavesNtoM · 웨이브N) 식별자는 파일·폴더명에 넣을 수 없습니다.", match: (t) => t.some((x) => /^(?:waves?\d[a-z0-9]*|웨이브[a-z가-힣0-9]*)$/u.test(x)) || hasPairMatch(t, "wave", /^\d+[a-z]?$/u) || hasPairMatch(t, "waves", /^\d+[a-z]?$/u) || ((t.includes("wave") || t.includes("waves")) && hasCtx(t, WORK_WAVE_CTX)) },
   { id: "milestone", ex: "milestone3-report.ts → release-readiness-report.ts", reason: "마일스톤 번호(milestoneN) 이력 명칭은 파일·폴더명에 넣을 수 없습니다.", match: (t) => t.some((x) => /^milestone\d+[a-z]*$/u.test(x)) || hasPairMatch(t, "milestone", /^\d+[a-z]?$/u) },
   { id: "iteration", ex: "iteration4-solver.ts → spline-constraint-solver.ts", reason: "반복 작업 번호(iterationN) 이력 명칭은 파일·폴더명에 넣을 수 없습니다.", match: (t) => t.some((x) => /^iteration\d+[a-z]*$/u.test(x)) || hasPairMatch(t, "iteration", /^\d+[a-z]?$/u) },
   { id: "round", ex: "round2-qa-check.ts → layout-regression-check.ts", reason: "작업 라운드 번호(roundN) 이력 명칭은 파일·폴더명에 넣을 수 없습니다.", match: (t) => t.some((x) => /^round\d+[a-z]*$/u.test(x)) || hasPairMatch(t, "round", /^\d+[a-z]?$/u) },
   { id: "track", ex: "track30-deploy-gate.mjs → deploy-lifecycle-gate.mjs", reason: "작업 트랙 번호(trackN)는 파일·폴더명에 넣을 수 없습니다.", match: (t) => t.some((x, idx) => (/^track\d+[a-z]*$/u.test(x) || (x === "track" && /^\d+[a-z]?$/u.test(t[idx + 1] ?? ""))) && !TECHNICAL_TRACK_PREFIXES.has(t[idx - 1] ?? "")) },
-  { id: "phase", ex: "phase2-balloon-adapter.ts → balloon-text-adapter.ts", reason: "작업 단계 번호(phaseN)는 파일·폴더명에 넣을 수 없습니다.", match: (t) => t.some((x, idx) => (/^phase\d+[a-z]*$/u.test(x) || (x === "phase" && /^\d+[a-z]?$/u.test(t[idx + 1] ?? ""))) && !TECHNICAL_PHASE_PREFIXES.has(t[idx - 1] ?? "")) },
+  { id: "phase", ex: "phase2-balloon-adapter.ts → balloon-text-adapter.ts", reason: "작업 단계 번호(phaseN · phaseN-M)는 파일·폴더명에 넣을 수 없습니다.", match: (t) => t.some((x, idx) => {
+    const glued = /^phases?\d+[a-z]*$/u.test(x);
+    const gluedRange = /^phases?\d+to\d+[a-z]*$/u.test(x) || (glued && /^\d+[a-z]?$/u.test(t[idx + 1] ?? ""));
+    const split = (x === "phase" || x === "phases") && /^\d+[a-z]?$/u.test(t[idx + 1] ?? "");
+    const splitRange = split && (/^\d+[a-z]?$/u.test(t[idx + 2] ?? "") || (t[idx + 2] === "to" && /^\d+[a-z]?$/u.test(t[idx + 3] ?? "")));
+    return (glued || gluedRange || split) && (!TECHNICAL_PHASE_PREFIXES.has(t[idx - 1] ?? "") || gluedRange || splitRange || x.startsWith("phases"));
+  }) },
   { id: "sprint", ex: "sprint12-canvas-ops.ts → canvas-batch-ops.ts", reason: "스프린트 번호(sprintN) 이력 명칭은 파일·폴더명에 넣을 수 없습니다.", match: (t) => t.some((x) => /^sprint\d+[a-z]*$/u.test(x)) || hasPairMatch(t, "sprint", /^\d+[a-z]?$/u) },
   { id: "nextgen", ex: "nextgen-brush-preview.tsx → procedural-brush-preview.tsx", reason: "세대 표현(nextgen) 대신 구체적 기능명을 사용하세요.", match: (t) => t.some((x) => x.includes("nextgen")) || hasPair(t, "next", "gen") },
   { id: "matrix-cell", ex: "panel-status-r3c06.ts → panel-extended-status.ts", reason: "매트릭스·체크리스트 셀 번호(rNcNN · rNfrz · rNd)는 파일·폴더명에 넣을 수 없습니다.", match: (t) => t.some((x) => /^r\d+(?:c\d+[a-z]*|(?:frz|d)\d*)$/u.test(x)) },
@@ -240,13 +257,11 @@ export function tokenizeSegment(segment) {
 }
 
 function isNormalizedExempt(normalized) {
-  if (SEALED_PROVENANCE_EXEMPT_FILES.has(normalized)) return true;
   if (EXEMPT_PREFIXES.some((prefix) => normalized.startsWith(prefix))) return true;
   return normalized.startsWith(".github/") && EXTERNAL_ACTION_VERSION_PATTERN.test(normalizeUnicode(normalized));
 }
 
 function isIntroducedExempt(normalized) {
-  if (SEALED_PROVENANCE_EXEMPT_FILES.has(normalized)) return true;
   if (INTRODUCED_EXEMPT_PREFIXES.some((prefix) => normalized.startsWith(prefix))) return true;
   return normalized.startsWith(".github/") && EXTERNAL_ACTION_VERSION_PATTERN.test(normalizeUnicode(normalized));
 }
@@ -456,6 +471,18 @@ export function checkIntroducedPathHygiene(filePath) {
         example: "wasm64-supergap-hub → wasm64-runtime-scheduler",
       });
     }
+    if (
+      isFile
+      && /^\d+[-_]/u.test(stem)
+      && NUMBERED_SOURCE_EXTENSIONS.has(path.extname(normalized).toLowerCase())
+      && !NUMBERED_SOURCE_EXEMPT_DIR_RE.test(normalized)
+    ) {
+      hits.push({
+        file: normalized, scope, segmentPath, category: "history-version", rule: "numbered-prefix",
+        reason: "소스 파일명 앞의 순번·웨이브 번호 접두어(NN-) 대신 구체적인 도메인·역할 이름을 사용하세요.",
+        example: "70-extensions.ts → fluid-motion-distill-extensions.ts",
+      });
+    }
   }
   return hits;
 }
@@ -474,6 +501,27 @@ export function checkLineHygiene(filePath, lineNumber, lineText) {
       reason: `신규·변경 코드 줄에 금지된 상표/제품명("${brandMatch[0]}")이 포함되었습니다.`,
       example: '"3D 셰이퍼" → "3D 캐릭터 스컬프터", "나노바나나" → "이미지 생성 엔진"', // naming-hygiene-allow-test
     });
+  }
+  if (normalized === "package.json" || normalized.endsWith("/package.json")) {
+    const pkgMatch = PKG_JSON_ENTRY_RE.exec(normLine);
+    if (pkgMatch) {
+      const scriptKey = pkgMatch[1];
+      const scriptVal = pkgMatch[2].trim();
+      if (
+        !PKG_META_KEYS.has(scriptKey)
+        && !scriptKey.startsWith("@")
+        && !scriptKey.startsWith(".")
+        && !scriptKey.startsWith("/")
+        && !PKG_DEP_SPEC_RE.test(scriptVal)
+        && PKG_SCRIPT_KEY_VIOLATION_RE.test(scriptKey)
+      ) {
+        violations.push({
+          file: normalized, line: lineNumber, category: "content-hygiene", rule: "package-script-version", match: scriptKey,
+          reason: `package.json 스크립트 키("${scriptKey}")에 웨이브·단계·버전·상표 표기를 넣을 수 없습니다.`,
+          example: '"verify:studio-brush-v6-quality" → "verify:studio-brush-quality"',
+        });
+      }
+    }
   }
   if (isBrushPresetDataFile(normalized)) {
     let matchedLabel = null;
@@ -501,106 +549,7 @@ export function checkLineHygiene(filePath, lineNumber, lineText) {
   return violations;
 }
 
-export function unquoteGitPath(raw) {
-  const trimmed = raw.replace(/\t$/u, "");
-  if (!trimmed.startsWith('"') || !trimmed.endsWith('"')) return trimmed;
-  const inner = trimmed.slice(1, -1);
-  const bytes = [];
-  for (let i = 0; i < inner.length; i += 1) {
-    if (inner[i] !== "\\") {
-      for (const b of Buffer.from(inner[i], "utf8")) bytes.push(b);
-      continue;
-    }
-    i += 1;
-    const next = inner[i];
-    if (next === undefined) break;
-    if (next >= "0" && next <= "7" && /^[0-7]{3}$/u.test(inner.slice(i, i + 3))) {
-      bytes.push(Number.parseInt(inner.slice(i, i + 3), 8));
-      i += 2;
-    } else {
-      const esc = { "\\": 92, '"': 34, a: 7, b: 8, f: 12, n: 10, r: 13, t: 9, v: 11 }[next];
-      bytes.push(esc ?? next.charCodeAt(0));
-    }
-  }
-  return Buffer.from(bytes).toString("utf8");
-}
-
-function parseDiffGitDstPath(line) {
-  const rest = line.slice("diff --git ".length);
-  if (rest.endsWith('"')) {
-    const quoted = [];
-    for (let i = 0; i < rest.length; i += 1) {
-      if (rest[i] !== '"') continue;
-      let j = i + 1;
-      while (j < rest.length && (rest[j] !== '"' || rest[j - 1] === "\\")) j += 1;
-      quoted.push(rest.slice(i, j + 1));
-      i = j;
-    }
-    const last = quoted.at(-1);
-    if (last) {
-      const decoded = unquoteGitPath(last);
-      return decoded.startsWith("b/") ? normalizePath(decoded.slice(2)) : normalizePath(decoded);
-    }
-  }
-  const mid = (rest.length - 5) / 2;
-  if (Number.isInteger(mid) && mid > 0 && rest.startsWith("a/") && rest.slice(2 + mid, 5 + mid) === " b/" && rest.slice(2, 2 + mid) === rest.slice(5 + mid)) {
-    return normalizePath(rest.slice(5 + mid));
-  }
-  const idx = rest.lastIndexOf(" b/");
-  return idx >= 0 ? normalizePath(rest.slice(idx + 3)) : null;
-}
-
-export function parseUnifiedDiff(diffText) {
-  const additions = [];
-  const seenFiles = new Set();
-  let currentFile = null;
-  let currentLine = 0;
-  let remOld = 0;
-  let remNew = 0;
-
-  for (const rawLine of diffText.split(/\r?\n/u)) {
-    if (remOld > 0 || remNew > 0) {
-      if (rawLine.startsWith("\\")) continue;
-      if (rawLine.startsWith("+")) {
-        if (currentFile) additions.push({ file: currentFile, line: currentLine, text: rawLine.slice(1) });
-        currentLine += 1;
-        remNew -= 1;
-      } else if (rawLine.startsWith("-")) {
-        remOld -= 1;
-      } else if (rawLine.startsWith(" ")) {
-        currentLine += 1;
-        remOld -= 1;
-        remNew -= 1;
-      } else {
-        return { additions, seenFiles, malformed: true };
-      }
-      continue;
-    }
-    if (rawLine.startsWith("diff --git ")) {
-      currentFile = null;
-      const dst = parseDiffGitDstPath(rawLine);
-      if (dst) seenFiles.add(dst);
-      continue;
-    }
-    if (rawLine.startsWith("+++ ")) {
-      const target = unquoteGitPath(rawLine.slice(4));
-      if (target === "/dev/null") { currentFile = null; continue; }
-      currentFile = target.startsWith("b/") ? normalizePath(target.slice(2)) : normalizePath(target);
-      seenFiles.add(currentFile);
-      continue;
-    }
-    if (rawLine.startsWith("@@ ")) {
-      const hunk = /^@@ -\d+(?:,(\d+))? \+(\d+)(?:,(\d+))? @@/u.exec(rawLine);
-      if (!hunk) return { additions, seenFiles, malformed: true };
-      remOld = hunk[1] === undefined ? 1 : Number.parseInt(hunk[1], 10);
-      currentLine = Number.parseInt(hunk[2], 10);
-      remNew = hunk[3] === undefined ? 1 : Number.parseInt(hunk[3], 10);
-    }
-  }
-  return { additions, seenFiles, malformed: remOld > 0 || remNew > 0 };
-}
-
-export const parseStagedDiffAdditions = (diffText) => parseUnifiedDiff(diffText).additions;
+export { unquoteGitPath, parseUnifiedDiff, parseStagedDiffAdditions } from "./naming-hygiene-diff.mjs";
 
 export function deriveLegacyDirsFromFiles(files) {
   const dirs = new Set();

@@ -94,7 +94,7 @@ test("finishing 두 job은 Core 예산의 타입 성공을 요구하고 browser 
   assert.equal(scripts["postbuild:bundle"], "pnpm run postbuild");
   assert.match(scripts["build:bundle"], /vite build --config apps\/web\/vite\.config\.ts/u);
   assert.match(scripts.postbuild, /generate-third-party-notices\.mjs/u);
-  assert.match(scripts.postbuild, /verify-static-csp\.mjs dist\/index\.html/u);
+  assert.match(scripts.postbuild, /verify-static-illustration\.mjs dist\/index\.html/u);
 });
 
 test("공유 영수증이 없으면 세 작업 모두 Core와 같은 실측 힙과 샤드 예산을 워커에 전달한다", () => {
@@ -114,6 +114,7 @@ test("공유 영수증이 없으면 세 작업 모두 Core와 같은 실측 힙�
     TOONSTUDIO_TYPECHECK_HIGH_MEMORY_HEAP_MB: "12800",
     TOONSTUDIO_TYPECHECK_HIGH_MEMORY_MAX_SOURCE_BYTES: String(12 * MIB),
     TOONSTUDIO_TYPECHECK_MAX_SOURCE_BYTES: String(3 * MIB),
+    TOONSTUDIO_TYPECHECK_MAX_ACTIVE_FILES: "180",
   });
   for (const [name, expected] of [["studio-finishing-quality", 2], ["feedback-community-validation", 1]]) {
     const fallbacks = steps(name).filter((step) => step.includes("node scripts/ci-shared-typecheck.mjs reuse-or-run"));

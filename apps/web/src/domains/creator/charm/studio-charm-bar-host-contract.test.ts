@@ -270,7 +270,7 @@ describe("참 바 호스트 계약: 명령 전달과 놓기", () => {
   });
 
   it("안정 핸들러는 인자를 모두 그대로 전달한다(7번째 인자도 잘리지 않는다)", () => {
-    const source = readFileSync(new URL(`${CREATOR}studio-stable-handlers.ts`, import.meta.url), "utf8");
+    const source = readFileSync(new URL(`${CREATOR}workspace/stable-handlers.ts`, import.meta.url), "utf8");
     expect(source).toContain("(...args: unknown[])");
     expect(source).toContain("[key](...args)");
   });

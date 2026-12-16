@@ -87,14 +87,14 @@ describe("Studio server-revision restore controller boundary", () => {
 
     expect(
       page.valueImports.filter(
-        (specifier) => specifier === "./studio-server-revision-restore-controller",
+        (specifier) => specifier === "./workspace/server-revision-restore-controller",
       ),
     ).toEqual([]);
     expect(
       page.dynamicImports.filter(
-        (specifier) => specifier === "./studio-server-revision-restore-controller",
+        (specifier) => specifier === "./workspace/server-revision-restore-controller",
       ),
-    ).toEqual(["./studio-server-revision-restore-controller"]);
+    ).toEqual(["./workspace/server-revision-restore-controller"]);
     expect(wrapper).toContain("await loadChunkWithReloadRecovery(");
     expect(wrapper).toContain("return restoreStudioServerRevision({");
     expect(wrapper).toContain("sharedDocumentRole: sharedDocument?.role ?? null");
@@ -123,16 +123,17 @@ describe("Studio server-revision restore controller boundary", () => {
     );
 
     expect(controller.valueImports).toEqual([
-      "./studio-checkpoints",
-      "./studio-creator-work-project",
+      "../studio-checkpoints",
+      "../studio-creator-work-project",
     ]);
-    expect(controller.valueImports).not.toContain("./StudioPage");
+    expect(controller.valueImports).not.toContain("../StudioPage");
+    expect(controller.valueImports).not.toContain("../StudioCuttoonEditorHost");
     expect(controller.valueImports).not.toContain("react");
     expect(controller.dynamicImports).toEqual([
       "@/platform/creator-client",
-      "./studio-shared-document-client",
-      "./studio-linked-3d-pass-cloud-project",
-      "./studio-shared-document-client",
+      "./shared-document-client",
+      "./linked-3d-pass-cloud-project",
+      "./shared-document-client",
     ]);
     expect(restore).toContain("saveNamedCheckpoint(studioServerRestoreCheckpointName(");
     expect(restore).toContain("studioRevisionProjectGenerationRef.current");

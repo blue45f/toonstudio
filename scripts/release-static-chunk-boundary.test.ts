@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 
 import { createStudioManualChunks } from "../apps/web/config/vite-manual-chunks";
 
-const leaves = ["studio-material-pressure-model", "studio-hand-feel-media-load-v1", "brush/studio-ink-pressure-model", "studio-color-utils", "studio-color-wheel"];
+const leaves = ["brush/material-pressure-model", "brush/hand-feel-media-load", "brush/studio-ink-pressure-model", "color/color-utils", "color/color-wheel"];
 const metadataLeaves = ["studio-project-version", "studio-revision-document-extensions", "studio-webtoon-canvas-presets", "studio-tool-search"];
 const lockResourceContract = "packages/contracts/src/studio-live-lock-resource.ts";
 const lockResourceFacade = "apps/web/src/domains/creator/contracts/studio-live-lock-resource.ts";

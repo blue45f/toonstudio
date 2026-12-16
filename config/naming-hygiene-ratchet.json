@@ -1,17 +1,16 @@
 {
   "schema": "toonstudio.naming-hygiene-ratchet/1",
   "note": "scripts/check-naming-hygiene.mjs 의 기능 중심 네이밍 래칫 기준선이다. legacyFiles 와 legacyDirectories 는 기준선 생성 시점의 기존 레거시 목록이며 절대 늘릴 수 없다. 레거시를 기능 중심 이름으로 정리한 뒤 `node scripts/check-naming-hygiene.mjs --tighten` 으로만 낮춘다.",
-  "totalLegacyFiles": 35,
-  "totalLegacyDirectories": 14,
+  "totalLegacyFiles": 23,
+  "totalLegacyDirectories": 13,
   "categoryCounts": {
-    "history-version": 25,
+    "history-version": 12,
     "competitor-brand": 24
   },
   "ruleCounts": {
-    "date-stamp": 6,
+    "date-stamp": 5,
     "shaper": 24,
-    "version-suffix": 13,
-    "wave": 6
+    "version-suffix": 7
   },
   "legacyDirectories": [
     "data/character-studio-assets/characters/shaper-academy-council",
@@ -26,18 +25,11 @@
     "data/character-studio-assets/characters/shaper-office-ceo",
     "data/character-studio-assets/characters/shaper-rofan-empress",
     "data/character-studio-assets/characters/shaper-thriller-detective",
-    "data/character-studio-assets/characters/toonstudio-kit-v2",
-    "data/studio-assets/delivery-20260906"
+    "data/character-studio-assets/characters/toonstudio-kit-v2"
   ],
   "legacyFiles": [
     "apps/web/src/domains/creator/assets/animegan2-face-paint-512-v2.LICENSE.md",
     "apps/web/src/domains/creator/assets/animegan2-face-paint-512-v2.onnx",
-    "crates/studio-wasm64-drawing-core/examples/bench_wave3_apple_silicon.rs",
-    "crates/studio-wasm64-drawing-core/src/wasm_ffi/wave2_native_kernels.rs",
-    "crates/studio-wasm64-drawing-core/src/wasm_ffi/wave3_native_kernels.rs",
-    "crates/studio-wasm64-drawing-core/src/wasm_ffi/wave3_slicer_color.rs",
-    "crates/studio-wasm64-drawing-core/tests/wave2_native_kernels_tests.rs",
-    "crates/studio-wasm64-drawing-core/tests/wave3_native_kernels_tests.rs",
     "data/character-studio-assets/characters/shaper-academy-council/shaper-academy-council.glb",
     "data/character-studio-assets/characters/shaper-apocalypse-sniper/shaper-apocalypse-sniper.glb",
     "data/character-studio-assets/characters/shaper-atelier-male-lead/shaper-atelier-male-lead.glb",
@@ -58,12 +50,6 @@
     "data/studio-assets/diversity-20260913-decisions.json",
     "data/studio-assets/diversity-20260913-models.tsv",
     "data/studio-assets/diversity-20260913-plan.json",
-    "data/studio-assets/premium-20260913-decisions.json",
-    "deploy/federated-data-plane/d1/migrations/analytics-buffer-v2-snapshot.sql",
-    "deploy/federated-data-plane/d1/migrations/analytics-buffer-v2.sql",
-    "deploy/federated-data-plane/d1/migrations/analytics-buffer-v3.sql",
-    "deploy/federated-data-plane/d1/migrations/traffic-analytics-v2-snapshot.sql",
-    "e2e/fixtures/studio-import/ios-touch-v2.toonstudio",
-    "scripts/verify-ui-ux-v2-contracts.mjs"
+    "data/studio-assets/premium-20260913-decisions.json"
   ]
 }

@@ -65,8 +65,8 @@ describe("Studio BG3D panel source boundary", () => {
     expect(bindingsSource).toContain('from "./StudioBg3dLtPanel"');
 
     const loaderImports = moduleImports("../workspace/background-3d-loader.ts");
-    expect(loaderImports.staticImports).not.toContain("./bg3d/StudioBackground3D");
-    expect(loaderImports.dynamicImports).toEqual(["./bg3d/StudioBackground3D"]);
+    expect(loaderImports.staticImports).not.toContain("../bg3d/StudioBackground3D");
+    expect(loaderImports.dynamicImports).toEqual(["../bg3d/StudioBackground3D"]);
   });
 
   it("does not create renderer back-edges or nested lazy boundaries in UI-only panels", () => {

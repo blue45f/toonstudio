@@ -476,7 +476,7 @@ jobs:
         if: ${{ steps.check_existing.outputs.exists == 'false' }}
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
-          path: .release/api-package
+          path: ~/.cache/toonstudio-api-package
           key: api-package-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pnpm-lock.yaml', 'apps/api/package.json', 'packages/*/package.json') }}
 
       - name: Install and build verified API runtime
@@ -494,35 +494,35 @@ jobs:
         run: |
           set -euo pipefail
           rm -rf .release/image
-          if [[ "${{ steps.api-package-cache.outputs.cache-hit }}" != "true" ]] || [[ ! -d .release/api-package/node_modules ]] || [[ ! -f .release/api-package/package.json ]]; then
-            rm -rf .release/api-package
-            pnpm --filter @webtoon-nest/api deploy --legacy --prod .release/api-package
+          API_PACKAGE_CACHE_DIR="$HOME/.cache/toonstudio-api-package"
+          if [[ "${{ steps.api-package-cache.outputs.cache-hit }}" != "true" ]] || [[ ! -d "$API_PACKAGE_CACHE_DIR/node_modules" ]] || [[ ! -f "$API_PACKAGE_CACHE_DIR/package.json" ]]; then
+            rm -rf "$API_PACKAGE_CACHE_DIR"
+            mkdir -p "$HOME/.cache"
+            pnpm --filter @webtoon-nest/api deploy --legacy --prod "$API_PACKAGE_CACHE_DIR"
           fi
           mkdir -p .release/image/apps/api
-          cp .release/api-package/package.json .release/image/apps/api/package.json
-          cp -a .release/api-package/node_modules .release/image/apps/api/node_modules
+          cp "$API_PACKAGE_CACHE_DIR/package.json" .release/image/apps/api/package.json
+          cp -a "$API_PACKAGE_CACHE_DIR/node_modules" .release/image/apps/api/node_modules
           find .release/image/apps/api/node_modules -exec touch -h -d '@0' {} +
           cp -a apps/api/dist .release/image/apps/api/dist
           cp -a apps/api/data .release/image/apps/api/data
-          mkdir -p .release/image/deploy/trust
+          mkdir -p .release/image/deploy/trust .release/image/deploy/core-api .release/image/crates
           cp deploy/trust/supabase-prod-ca-2021.crt .release/image/deploy/trust/supabase-prod-ca-2021.crt
-          cat > .release/image/Dockerfile <<'DOCKERFILE'
-          FROM node:24.16.0-bookworm-slim
-          ENV NODE_ENV=production
-          ENV NODE_OPTIONS=--max-old-space-size=320
-          ENV MALLOC_ARENA_MAX=2
-          ENV NODE_EXTRA_CA_CERTS=/app/deploy/trust/supabase-prod-ca-2021.crt
-          WORKDIR /app
-          COPY --chown=node:node deploy/trust /app/deploy/trust
-          COPY --chown=node:node apps/api/package.json /app/apps/api/package.json
-          COPY --chown=node:node apps/api/node_modules /app/apps/api/node_modules
-          COPY --chown=node:node apps/api/data /app/apps/api/data
-          COPY --chown=node:node apps/api/dist /app/apps/api/dist
-          COPY --chown=node:node RELEASE_SHA /app/RELEASE_SHA
-          USER node
-          EXPOSE 3000
-          CMD ["node", "apps/api/dist/apps/api/src/main.js"]
-          DOCKERFILE
+          cp deploy/core-api/entrypoint.sh .release/image/deploy/core-api/entrypoint.sh
+          chmod 0755 .release/image/deploy/core-api/entrypoint.sh
+          for crate in \
+            toonstudio-core-api \
+            toonstudio-rust-db \
+            studio-ai-stream-gateway \
+            studio-crdt-sync-kernel \
+            studio-glb-envelope \
+            studio-llm-hybrid-store \
+            studio-realtime-data-plane \
+            studio-unified-fabric; do
+            mkdir -p ".release/image/crates/$crate"
+            tar -C "crates/$crate" --exclude=target -cf - . | tar -C ".release/image/crates/$crate" -xf -
+          done
+          test -s .release/image/crates/toonstudio-core-api/Cargo.lock
           printf '%s\n' "$RELEASE_SHA" > .release/image/RELEASE_SHA
           test -s .release/image/apps/api/dist/apps/api/src/main.js
 
@@ -531,7 +531,7 @@ jobs:
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
         with:
           context: .release/image
-          file: .release/image/Dockerfile
+          file: deploy/core-api/Dockerfile
           platforms: linux/amd64
           push: true
           tags: ${{ env.IMAGE_NAME }}:${{ env.RELEASE_SHA }}
@@ -603,7 +603,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          ONPOD_INSTALL_SH_SHA256="79f9bb748e34faa3f778674c6237240cc4d126b258ecee1e51e683441da85fda"
+          ONPOD_INSTALL_SH_SHA256="961b226fd6ff59f51bbb8a9d0aa8040315add3b9d29e14bf1c0b518e662220ba"
           curl -fsSL https://onpod.ai/install.sh -o "$RUNNER_TEMP/onpod-install.sh"
           printf '%s  %s\n' "$ONPOD_INSTALL_SH_SHA256" "$RUNNER_TEMP/onpod-install.sh" | sha256sum -c -
           sh "$RUNNER_TEMP/onpod-install.sh"

@@ -165,11 +165,11 @@ export function shardForTarget(target) {
     || target.includes("/brush-lab/")
     || target.includes("/canvas/")
     || target.includes("/color/")
-    || target.includes("/export")
+    || target === "apps/web/src/domains/creator/export"
+    || target.includes("/creator/export/")
     || target.includes("/layer")
     || target.includes("/vector/")
     || target.includes("StudioColor")
-    || target.includes("StudioGroupUniformResize")
     || target.includes("StudioInspector")
     || target.includes("StudioSelection")
     || target.includes("useStudioAdjustmentLayerCommands")

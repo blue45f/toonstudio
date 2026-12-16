@@ -58,14 +58,18 @@ fn shrink_if_oversized<T>(storage: &mut Vec<T>) {
 pub struct KernelScratchPool {
     pub u8_a: Vec<u8>,
     pub u8_b: Vec<u8>,
+    pub u8_c: Vec<u8>,
     pub i8_a: Vec<i8>,
     pub i8_b: Vec<i8>,
     pub u16_a: Vec<u16>,
     pub i32_a: Vec<i32>,
     pub u32_a: Vec<u32>,
+    pub u32_b: Vec<u32>,
+    pub u64_a: Vec<u64>,
     pub f32_a: Vec<f32>,
     pub f32_b: Vec<f32>,
     pub f32_c: Vec<f32>,
+    pub f64_a: Vec<f64>,
     #[cfg(feature = "extended-3d")]
     pub stage_spatial_grid: Option<crate::atelier_stage_3d_kernel::SpatialHashGrid3D>,
     #[cfg(feature = "extended-3d")]
@@ -79,14 +83,18 @@ impl KernelScratchPool {
         Self {
             u8_a: Vec::new(),
             u8_b: Vec::new(),
+            u8_c: Vec::new(),
             i8_a: Vec::new(),
             i8_b: Vec::new(),
             u16_a: Vec::new(),
             i32_a: Vec::new(),
             u32_a: Vec::new(),
+            u32_b: Vec::new(),
+            u64_a: Vec::new(),
             f32_a: Vec::new(),
             f32_b: Vec::new(),
             f32_c: Vec::new(),
+            f64_a: Vec::new(),
             #[cfg(feature = "extended-3d")]
             stage_spatial_grid: None,
             #[cfg(feature = "extended-3d")]
@@ -103,6 +111,12 @@ impl KernelScratchPool {
     #[inline]
     pub fn slice_u8_b(&mut self, len: usize, zero_fill: bool) -> &mut [u8] {
         ensure_aligned_slice(&mut self.u8_b, len, zero_fill)
+    }
+
+    /// 세 번째 16바이트 정렬 `u8` 스크래치 슬라이스를 반환한다.
+    #[inline]
+    pub fn slice_u8_c(&mut self, len: usize, zero_fill: bool) -> &mut [u8] {
+        ensure_aligned_slice(&mut self.u8_c, len, zero_fill)
     }
 
     /// 16바이트 정렬 `u16` 스크래치 슬라이스를 반환한다.
@@ -123,6 +137,18 @@ impl KernelScratchPool {
         ensure_aligned_slice(&mut self.u32_a, len, zero_fill)
     }
 
+    /// 두 번째 16바이트 정렬 `u32` 스크래치 슬라이스를 반환한다.
+    #[inline]
+    pub fn slice_u32_b(&mut self, len: usize, zero_fill: bool) -> &mut [u32] {
+        ensure_aligned_slice(&mut self.u32_b, len, zero_fill)
+    }
+
+    /// 16바이트 정렬 `u64` 스크래치 슬라이스를 반환한다.
+    #[inline]
+    pub fn slice_u64_a(&mut self, len: usize, zero_fill: bool) -> &mut [u64] {
+        ensure_aligned_slice(&mut self.u64_a, len, zero_fill)
+    }
+
     /// 16바이트 정렬 `f32` 스크래치 슬라이스를 반환한다.
     #[inline]
     pub fn slice_f32_a(&mut self, len: usize, zero_fill: bool) -> &mut [f32] {
@@ -141,18 +167,28 @@ impl KernelScratchPool {
         ensure_aligned_slice(&mut self.f32_c, len, zero_fill)
     }
 
+    /// 16바이트 정렬 `f64` 스크래치 슬라이스를 반환한다.
+    #[inline]
+    pub fn slice_f64_a(&mut self, len: usize, zero_fill: bool) -> &mut [f64] {
+        ensure_aligned_slice(&mut self.f64_a, len, zero_fill)
+    }
+
     /// 상한(`MAX_RETAINED_SCRATCH_BYTES`)을 넘긴 버퍼만 회수한다.
     pub fn trim_oversized(&mut self) {
         shrink_if_oversized(&mut self.u8_a);
         shrink_if_oversized(&mut self.u8_b);
+        shrink_if_oversized(&mut self.u8_c);
         shrink_if_oversized(&mut self.i8_a);
         shrink_if_oversized(&mut self.i8_b);
         shrink_if_oversized(&mut self.u16_a);
         shrink_if_oversized(&mut self.i32_a);
         shrink_if_oversized(&mut self.u32_a);
+        shrink_if_oversized(&mut self.u32_b);
+        shrink_if_oversized(&mut self.u64_a);
         shrink_if_oversized(&mut self.f32_a);
         shrink_if_oversized(&mut self.f32_b);
         shrink_if_oversized(&mut self.f32_c);
+        shrink_if_oversized(&mut self.f64_a);
         #[cfg(feature = "extended-3d")]
         if self.stage_spatial_candidates.capacity() > 4096 {
             self.stage_spatial_candidates = Vec::new();
@@ -164,11 +200,12 @@ impl KernelScratchPool {
     pub fn retained_bytes(&self) -> usize {
         self.u8_a.capacity()
             + self.u8_b.capacity()
+            + self.u8_c.capacity()
             + self.i8_a.capacity()
             + self.i8_b.capacity()
             + self.u16_a.capacity() * 2
-            + self.i32_a.capacity() * 4
-            + self.u32_a.capacity() * 4
+            + (self.i32_a.capacity() + self.u32_a.capacity() + self.u32_b.capacity()) * 4
+            + (self.u64_a.capacity() + self.f64_a.capacity()) * 8
             + (self.f32_a.capacity() + self.f32_b.capacity() + self.f32_c.capacity()) * 4
     }
 }
@@ -217,26 +254,33 @@ thread_local! {
     static KERNEL_SCRATCH_POOL: RefCell<KernelScratchPool> = const { RefCell::new(KernelScratchPool::new()) };
 }
 
-/// 스크래치 풀을 대여해 실행한다. 재진입 시에만 임시 풀로 폴백해 패닉을 방지한다.
+/// 스크래치 풀을 대여해 결과값을 반환한다. 재진입 시에만 임시 풀로 폴백해 패닉을 방지한다.
 #[inline]
-pub fn with_kernel_scratch(mut f: impl FnMut(&mut KernelScratchPool)) {
+pub fn with_kernel_scratch_result<R>(f: impl FnOnce(&mut KernelScratchPool) -> R) -> R {
     #[cfg(target_family = "wasm")]
     {
         let mut lease = acquire_wasm_lease();
-        f(lease.pool_mut());
+        f(lease.pool_mut())
     }
     #[cfg(not(target_family = "wasm"))]
     {
         KERNEL_SCRATCH_POOL.with(|cell| {
             if let Ok(mut guard) = cell.try_borrow_mut() {
-                f(&mut guard);
+                let out = f(&mut guard);
                 guard.trim_oversized();
+                out
             } else {
                 let mut fallback = KernelScratchPool::new();
-                f(&mut fallback);
+                f(&mut fallback)
             }
-        });
+        })
     }
+}
+
+/// 스크래치 풀을 대여해 실행한다. 재진입 시에만 임시 풀로 폴백해 패닉을 방지한다.
+#[inline]
+pub fn with_kernel_scratch(mut f: impl FnMut(&mut KernelScratchPool)) {
+    with_kernel_scratch_result(|pool| f(pool));
 }
 
 /// 현재 풀에 유지 중인 총 바이트 용량을 조회한다.

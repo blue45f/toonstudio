@@ -452,7 +452,7 @@ export function BenchmarkResultsView() {
       </dl>
 
       <div className="lab-banner" data-testid="lab-wave37-competitor-parity-simulator">
-        <strong>Wave 37 경쟁사 1:1 패리티 물리·보간 실시간 R&amp;D 검증기 (Catmull 적응 스탬프 · 서브픽셀 AA · 원심 강모 · 모세관 링)</strong>
+        <strong>경쟁사 1:1 패리티 물리·보간 실시간 R&amp;D 검증기 (Catmull 적응 스탬프 · 서브픽셀 AA · 원심 강모 · 모세관 링)</strong>
         <div className="lab-button-row">
           <label htmlFor="lab-wave37-turn-rate-slider">
             선회 각속도(rad/s): <span className="lab-mono">{turnRateRadPerSec.toFixed(1)}</span>

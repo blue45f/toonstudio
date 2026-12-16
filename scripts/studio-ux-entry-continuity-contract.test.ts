@@ -100,7 +100,7 @@ describe("Studio conditional-entry continuity contract", () => {
         : "onRequestSelectImage: () => {";
       for (const [file, needle] of [
         [helperPath, handler],
-        [hostPath, 'from "./studio-cuttoon-edit/studio-host-wave6-surface-and-comment-helpers"'],
+        [hostPath, 'from "./cuttoon-edit/studio-host-surface-and-comment-helpers"'],
         [hostPath, "buildStudioLeftToolRailHandlers({"],
         [hostPath, "studioLeftToolRailHandlers={studioLeftToolRailHandlers}"],
       ] as const) {

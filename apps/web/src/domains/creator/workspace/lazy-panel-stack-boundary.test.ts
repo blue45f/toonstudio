@@ -80,9 +80,9 @@ const STACK_OPTIONAL_MODULES = [
   "./ai/StudioAiProvenancePanel",
   "./StudioAutoActionsPanel",
   "./bg3d/StudioBackground3D",
-  "./StudioCharacterBiblePanel",
+  "./character-platform/StudioCharacterBiblePanel",
   "./StudioCheckpointPanel",
-  "./StudioColorWheelOverlay",
+  "./color/StudioColorWheelOverlay",
   "./StudioCommentsPanelSession",
   "./StudioContinuityPanel",
   "./StudioPageReviewPanel",
@@ -92,14 +92,14 @@ const STACK_OPTIONAL_MODULES = [
   "./StudioPublishPreflightPanel",
   "./StudioQuickActionsMenu",
   "./StudioReferencePanel",
-  "./StudioScenarioAutoLayoutPanel",
+  "./workspace/StudioScenarioAutoLayoutPanel",
   "./StudioScrollPreviewPanel",
-  "./StudioStoryboardGridPanel",
+  "./planning/StudioStoryboardGridPanel",
   "./StudioTeamPanel",
   "./StudioTimelapsePanel",
   "./vrm/StudioVrmPoser",
-  "./scene3d/StudioTeamVrmCutEditorGate",
-  "./StudioWriterRoomPanel",
+  "./scene-3d/core-runtime/StudioTeamVrmCutEditorGate",
+  "./workspace/StudioWriterRoomPanel",
   "./WorkFxPanel",
 ] as const;
 
@@ -165,10 +165,10 @@ describe("Studio lazy panel stack boundary", () => {
       expect(previewStack.dynamicImports, `${optionalModule} must not bypass the registry`).not.toContain(optionalModule);
       expect(registry.valueImports, `${optionalModule} must remain optional`).not.toContain(optionalModule);
       if (optionalModule === "./bg3d/StudioBackground3D") {
-        expect(registry.valueImports).toContain("./studio-background-3d-loader");
+        expect(registry.valueImports).toContain("./workspace/background-3d-loader");
         expect(
-          background3dLoader.dynamicImports.filter((specifier) => specifier === optionalModule)
-        ).toEqual([optionalModule]);
+          background3dLoader.dynamicImports.filter((specifier) => specifier === "../bg3d/StudioBackground3D")
+        ).toEqual(["../bg3d/StudioBackground3D"]);
       } else {
         expect(
           registry.dynamicImports.filter((specifier) => specifier === optionalModule),

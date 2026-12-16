@@ -34,7 +34,7 @@ describe("Studio product UI preference authority", () => {
       .map((relativePath) => readFileSync(resolve(process.cwd(), relativePath), "utf8"))
       .join("\n");
     const viewport = [
-      readStudioCanvasViewportStack(import.meta.url, "./canvas/"),
+      readStudioCanvasViewportStack(import.meta.url, "../canvas/"),
       readFileSync(resolve(
         process.cwd(),
         "apps/web/src/domains/creator/canvas/StudioCanvasModalsBody.tsx",

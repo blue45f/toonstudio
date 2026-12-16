@@ -6,12 +6,14 @@ use std::collections::BTreeSet;
 use super::catalog_discovery::{
     get_author_detail, get_authors, get_calendar, get_insights, get_random, get_ranking, get_tags,
 };
+use super::catalog_stateless::{self, KmasCacheState};
 use crate::catalog_store::{
     platform_coverage, CatalogSnapshot, CatalogStore, CatalogTitle, GENRES, WEEK_DAYS,
 };
 use crate::config::ServerConfig;
 use crate::crypto::{format_iso8601_utc, unix_timestamp_ms};
 use crate::http_types::{HttpMethod, HttpRequest, HttpResponse};
+use crate::outbound_http::OutboundHttpClient;
 use crate::security_middleware::ApiError;
 use crate::storage::CoreStorage;
 
@@ -20,10 +22,16 @@ pub fn handle(
     config: &ServerConfig,
     storage: &dyn CoreStorage,
     catalog: &CatalogStore,
+    kmas: &KmasCacheState,
+    outbound: &dyn OutboundHttpClient,
+    rust_db_authoritative: bool,
 ) -> Result<Option<HttpResponse>, ApiError> {
+    if let Some(res) = catalog_stateless::handle(req, config, catalog, kmas, outbound)? {
+        return Ok(Some(res));
+    }
     let file = config.catalog_file.as_deref();
     match (&req.method, req.path.as_str()) {
-        (HttpMethod::Get, "/api/config") => {
+        (HttpMethod::Get, "/api/config") if rust_db_authoritative => {
             let mut res = HttpResponse::json(
                 200,
                 &serde_json::to_value(storage.get_app_config()).unwrap_or_else(|_| json!({})),
@@ -37,7 +45,7 @@ pub fn handle(
                 .strip_prefix("/api/titles/")
                 .and_then(|s| s.strip_suffix("/reviews"))
             {
-                if id.is_empty() || id.contains('/') {
+                if id.is_empty() || id.contains('/') || !rust_db_authoritative {
                     return Ok(None);
                 }
                 return Ok(Some(get_title_reviews(id, file, catalog)));

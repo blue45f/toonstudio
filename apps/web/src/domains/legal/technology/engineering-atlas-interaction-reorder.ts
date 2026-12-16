@@ -109,7 +109,7 @@ const LAYER_PANEL_REORDER_DND: EngineeringAtlasEntry = {
         "On drop, a single onAction call lets the layer-operations code reorder the flat array while keeping each group contiguous, and it commits only when something actually changed.",
       ),
       paths: [
-        `${CREATOR}/studio-layers.ts#reorderLayerSelectionToTarget`,
+        `${CREATOR}/layer/layers.ts#reorderLayerSelectionToTarget`,
         `${CREATOR}/layer/studio-layer-operations.ts`,
       ],
     },
@@ -365,7 +365,7 @@ const PAGE_STRIP_KEYBOARD_REORDER: EngineeringAtlasEntry = {
         "Each thumbnail button declares its key combinations with aria-keyshortcuts; Left/Right and Home/End move focus and Alt+Left/Right changes the order. The result is read out through role=status and focus returns once the new order has rendered.",
       ),
       paths: [
-        `${CREATOR}/StudioPageSequenceStrip.tsx`,
+        `${CREATOR}/project/StudioPageSequenceStrip.tsx`,
         `${CREATOR}/page/studio-page-strip-keyboard.ts#resolveStudioPageStripKeyAction`,
       ],
       route: "/studio",
@@ -378,7 +378,7 @@ const PAGE_STRIP_KEYBOARD_REORDER: EngineeringAtlasEntry = {
       ),
       paths: [
         `${CREATOR}/page/studio-page-strip-dnd.ts`,
-        `${CREATOR}/studio-page-dnd.ts#computeDropSlot`,
+        `${CREATOR}/project/page-dnd.ts#computeDropSlot`,
       ],
     },
     {
@@ -388,7 +388,7 @@ const PAGE_STRIP_KEYBOARD_REORDER: EngineeringAtlasEntry = {
         "Up, down, to-top and to-bottom buttons and bulk move for a multi-selection reorder pages without dragging. Dragging is locked while searching or filtering so a partially visible list cannot be mis-ordered.",
       ),
       paths: [
-        `${CREATOR}/StudioPageListPaneBase.tsx`,
+        `${CREATOR}/project/StudioPageListPaneBase.tsx`,
         `${CREATOR}/page/studio-page-management-controller.ts#reorderPage`,
       ],
     },
@@ -574,7 +574,7 @@ export function stripKeyAction(
     {
       value: "1,000 ms",
       label: t("순서 변경 뒤 포커스 복구를 포기하는 시간", "Time after which a pending focus restore is abandoned"),
-      source: `${CREATOR}/StudioPageSequenceStrip.tsx`,
+      source: `${CREATOR}/project/StudioPageSequenceStrip.tsx`,
     },
   ],
   reviewedAt: INTERACTION_REVIEWED_AT,

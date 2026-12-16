@@ -55,9 +55,9 @@ describe("Studio Layer Lift MediaPipe inference bridge", () => {
     );
 
     expect(source).not.toMatch(
-      /import\s+\{[^}]*getStudioLocalForegroundSegmenterRuntime[^}]*\}\s+from\s+["']\.\/studio-bg-remove["']/u,
+      /import\s+\{[^}]*getStudioLocalForegroundSegmenterRuntime[^}]*\}\s+from\s+["']\.\.\/workspace\/bg-remove["']/u,
     );
-    expect(source).toContain('await import("../studio-bg-remove")');
+    expect(source).toContain('await import("../workspace/bg-remove")');
   });
 
   it("keeps raw RGBA local, returns a defensive mask, and disposes resources", async () => {

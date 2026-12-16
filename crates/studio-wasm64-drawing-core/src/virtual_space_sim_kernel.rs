@@ -12,8 +12,8 @@ pub use crowd_and_stage::{
 };
 pub use ring_slab_and_spatial::{
     batch_transform_and_obb_3d, interpolate_stroke_catmull_rom_2d, spatial_hash_hit_test_2d,
-    RingSlabPool, BATCH_HALF_EXTENTS_STRIDE, BATCH_MAT4_OUT_STRIDE, BATCH_TRS_IN_STRIDE,
-    RING_SLAB_CAPACITY_BYTES,
+    FrameSlabTarget, RingSlabPool, BATCH_HALF_EXTENTS_STRIDE, BATCH_MAT4_OUT_STRIDE,
+    BATCH_TRS_IN_STRIDE, RING_SLAB_CAPACITY_BYTES,
 };
 
 use crate::DrawingCoreError;

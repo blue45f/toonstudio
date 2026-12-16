@@ -106,7 +106,7 @@ export const SQLITE_WASM_OPFS_SAH_POOL: EngineeringAtlasEntry = {
         "브러시 1만 개 규모 카탈로그를 SQL 인덱스로 검색·정렬하고 keyset 페이지로 이어서 보여줍니다.",
         "Searches and sorts a ten-thousand-brush catalog with SQL indexes and pages through it with keyset pagination.",
       ),
-      paths: [`${CREATOR}/brush/studio-brush-library-sqlite-repository.ts`, `${CREATOR}/studio-local-database.ts`],
+      paths: [`${CREATOR}/brush/studio-brush-library-sqlite-repository.ts`, `${CREATOR}/workspace/local-database.ts`],
       route: "/studio",
     },
     {
@@ -115,7 +115,7 @@ export const SQLITE_WASM_OPFS_SAH_POOL: EngineeringAtlasEntry = {
         "‘저장 대기’ 의도, 이름 있는 체크포인트, 자동저장의 SQLite 미러를 같은 DB에 기록합니다.",
         "Records save-pending intents, named checkpoints and the autosave SQLite mirror in the same database.",
       ),
-      paths: [`${CREATOR}/studio-durable-save-intent-sqlite.ts`, `${CREATOR}/studio-checkpoints.ts`, `${CREATOR}/studio-autosave-sqlite-store.ts`],
+      paths: [`${CREATOR}/studio-durable-save-intent-sqlite.ts`, `${CREATOR}/studio-checkpoints.ts`, `${CREATOR}/storage/autosave-sqlite-store.ts`],
       route: "/studio",
     },
     {
@@ -133,9 +133,9 @@ export const SQLITE_WASM_OPFS_SAH_POOL: EngineeringAtlasEntry = {
         "Stores per-workspace extras in key-value namespaces of the same database so they continue after a reload.",
       ),
       paths: [
-        `${CREATOR}/studio-animatic-sqlite-persistence.ts`,
-        `${CREATOR}/studio-translation-memory-sqlite-persistence.ts`,
-        `${CREATOR}/studio-production-bible-sqlite-persistence.ts`,
+        `${CREATOR}/timeline/animatic-sqlite-persistence.ts`,
+        `${CREATOR}/workspace/translation-memory-sqlite-persistence.ts`,
+        `${CREATOR}/workspace/production-bible-sqlite-persistence.ts`,
       ],
     },
   ],
@@ -178,7 +178,7 @@ export const SQLITE_WASM_OPFS_SAH_POOL: EngineeringAtlasEntry = {
       kind: "simplified",
       title: t("락을 훔치지 않는 750ms 핸드오프", "A 750 ms handoff that never steals the lock"),
       language: "ts",
-      source: `${CREATOR}/studio-local-database-worker-handoff.ts`,
+      source: `${CREATOR}/workspace/local-database-worker-handoff.ts`,
       ...sampleLines([
         ["const DELAYS_MS = [50, 100, 200, 400] as const; // 합계 750ms", "const DELAYS_MS = [50, 100, 200, 400] as const; // 750 ms in total"],
         "async function tryLock(name: string): Promise<(() => void) | null> {",
@@ -264,9 +264,9 @@ export const SQLITE_WASM_OPFS_SAH_POOL: EngineeringAtlasEntry = {
   },
   technologies: ["SQLite WASM", "OPFS", "Dedicated Worker", "Web Locks"],
   facts: [
-    { value: "v6", label: t("SQLite 스키마 버전(PRAGMA user_version 체인)", "SQLite schema version (PRAGMA user_version chain)"), source: `${CREATOR}/studio-local-database.ts` },
-    { value: "39", label: t("Worker가 받는 요청(RPC) 종류", "Kinds of requests (RPC) the Worker accepts"), source: `${CREATOR}/studio-local-database-worker-protocol.ts` },
-    { value: "50·100·200·400 ms", label: t("DB 락 핸드오프 재시도 간격(합계 750ms)", "DB lock handoff retry delays (750 ms in total)"), source: `${CREATOR}/studio-local-database-worker-handoff.ts` },
+    { value: "v6", label: t("SQLite 스키마 버전(PRAGMA user_version 체인)", "SQLite schema version (PRAGMA user_version chain)"), source: `${CREATOR}/workspace/local-database.ts` },
+    { value: "39", label: t("Worker가 받는 요청(RPC) 종류", "Kinds of requests (RPC) the Worker accepts"), source: `${CREATOR}/workspace/local-database-worker-protocol.ts` },
+    { value: "50·100·200·400 ms", label: t("DB 락 핸드오프 재시도 간격(합계 750ms)", "DB lock handoff retry delays (750 ms in total)"), source: `${CREATOR}/workspace/local-database-worker-handoff.ts` },
     { value: "2,105.8 ms", label: t("브러시 1만 개 삽입 시간(Chromium 140·macOS 1대, 2026-08-08)", "Time to insert 10,000 brushes (Chromium 140, one macOS machine, 2026-08-08)"), source: "tests/benchmarks/results/brush-library-opfs-browser.json" },
   ],
   reviewedAt: "2026-10-07",
@@ -342,7 +342,7 @@ export const AUTOSAVE_CRASH_RECOVERY_JOURNAL: EngineeringAtlasEntry = {
         "편집이 1.5초 멈추거나 펜을 뗄 때, 탭을 떠날 때 작품 상태를 저널에 체크포인트로 기록하고 다시 열면 복구를 제안합니다.",
         "Records a checkpoint when editing pauses for 1.5 s, at pen-up and when the tab is left, and offers recovery on the next open.",
       ),
-      paths: [`${CREATOR}/StudioCuttoonEditorHost.tsx`, `${CREATOR}/studio-autosave-opfs-session.ts#persistStudioAutosaveWithOpfsPrimary`],
+      paths: [`${CREATOR}/StudioCuttoonEditorHost.tsx`, `${CREATOR}/storage/autosave-opfs-session.ts#persistStudioAutosaveWithOpfsPrimary`],
       route: "/studio",
     },
     {
@@ -351,7 +351,7 @@ export const AUTOSAVE_CRASH_RECOVERY_JOURNAL: EngineeringAtlasEntry = {
         "A/B 슬롯 manifest, head 커밋, 쓰기 증표(lease)로 크래시와 동시 쓰기를 견디는 파일 저널입니다.",
         "A file journal with A/B manifests, head commits and a writer lease that withstands crashes and concurrent writes.",
       ),
-      paths: [`${CREATOR}/studio-opfs-recovery-journal.ts#StudioOpfsRecoveryJournal`, `${CREATOR}/studio-opfs-recovery-runtime.ts`],
+      paths: [`${CREATOR}/storage/opfs-recovery-journal.ts#StudioOpfsRecoveryJournal`, `${CREATOR}/studio-opfs-recovery-runtime.ts`],
     },
     {
       feature: t("스튜디오 · 실행 취소 이력", "Studio · undo history"),
@@ -359,7 +359,7 @@ export const AUTOSAVE_CRASH_RECOVERY_JOURNAL: EngineeringAtlasEntry = {
         "되돌리기 이력도 같은 방식의 저널(최대 128개 항목·64 MiB)에 남겨 새로고침 뒤에도 이어 쓸 수 있게 합니다.",
         "Undo history is kept in a journal of the same kind (up to 128 entries, 64 MiB) so it survives a reload.",
       ),
-      paths: [`${CREATOR}/studio-pages-history-durable-runtime.ts`],
+      paths: [`${CREATOR}/workspace/pages-history-durable-runtime.ts`],
       route: "/studio",
     },
     {
@@ -406,7 +406,7 @@ export const AUTOSAVE_CRASH_RECOVERY_JOURNAL: EngineeringAtlasEntry = {
       kind: "simplified",
       title: t("권위 순서: OPFS 저널 → SQLite → 고지", "Authority order: OPFS journal, SQLite, then notice"),
       language: "ts",
-      source: `${CREATOR}/studio-autosave-opfs-session.ts`,
+      source: `${CREATOR}/storage/autosave-opfs-session.ts`,
       ...sampleLines([
         'interface Receipt { authority: "opfs-journal" | "sqlite-fallback"; savedAt: string }',
         "type Write = (payload: string) => Promise<Receipt>;",
@@ -486,8 +486,8 @@ export const AUTOSAVE_CRASH_RECOVERY_JOURNAL: EngineeringAtlasEntry = {
   technologies: ["OPFS", "Web Locks", "SQLite WASM"],
   facts: [
     { value: "1,500 ms", label: t("편집이 멈춘 뒤 체크포인트까지의 지연", "Delay from the last edit to a checkpoint"), source: `${CREATOR}/StudioCuttoonEditorHost.tsx` },
-    { value: "30,000 ms", label: t("쓰기 증표(writer lease) 유효 시간", "Writer lease lifetime"), source: `${CREATOR}/studio-opfs-recovery-journal.ts` },
-    { value: "256 MiB · 1 GiB", label: t("자동저장 항목 하나 · 저널 전체 상한", "Autosave entry limit · whole journal limit"), source: `${CREATOR}/studio-autosave-opfs-session.ts` },
+    { value: "30,000 ms", label: t("쓰기 증표(writer lease) 유효 시간", "Writer lease lifetime"), source: `${CREATOR}/storage/opfs-recovery-journal.ts` },
+    { value: "256 MiB · 1 GiB", label: t("자동저장 항목 하나 · 저널 전체 상한", "Autosave entry limit · whole journal limit"), source: `${CREATOR}/storage/autosave-opfs-session.ts` },
   ],
   reviewedAt: "2026-10-07",
 };
@@ -563,7 +563,7 @@ export const WEB_LOCKS_BROADCASTCHANNEL_SINGLE_AUTHOR: EngineeringAtlasEntry = {
         "먼저 연 탭이 리더(저자)가 되고 다른 탭은 그릴 수는 있어도 저장은 안 되는 상태로 물러납니다. 리더 탭이 닫히면 대기하던 탭이 승계합니다.",
         "The first tab becomes the leader (author) and the others step back to a state where they can draw but nothing is saved. When the leader closes, a waiting tab takes over.",
       ),
-      paths: [`${CREATOR}/studio-autosave-document-leader.ts`, `${CREATOR}/studio-autosave-opfs-session.ts#openStudioAutosaveDocumentSession`],
+      paths: [`${CREATOR}/storage/autosave-document-leader.ts`, `${CREATOR}/storage/autosave-opfs-session.ts#openStudioAutosaveDocumentSession`],
       route: "/studio",
     },
     {
@@ -572,7 +572,7 @@ export const WEB_LOCKS_BROADCASTCHANNEL_SINGLE_AUTHOR: EngineeringAtlasEntry = {
         "SQLite를 여는 Worker가 탭 수명 동안 락 하나를 쥐고, 보조 탭은 세션 메모리로 물러납니다.",
         "The Worker that opens SQLite holds one lock for the tab’s lifetime; secondary tabs fall back to session memory.",
       ),
-      paths: [`${CREATOR}/studio-local-database-worker-lock.ts`, `${CREATOR}/studio-local-database-worker-handoff.ts`, `${CREATOR}/studio-local-database-ownership.ts`],
+      paths: [`${CREATOR}/workspace/local-database-worker-lock.ts`, `${CREATOR}/workspace/local-database-worker-handoff.ts`, `${CREATOR}/workspace/local-database-ownership.ts`],
     },
     {
       feature: t("스튜디오 · 여러 창의 작업공간 알림", "Studio · workspace notices across windows"),
@@ -580,7 +580,7 @@ export const WEB_LOCKS_BROADCASTCHANNEL_SINGLE_AUTHOR: EngineeringAtlasEntry = {
         "BroadcastChannel로 ‘작업공간이 바뀌었다’는 신호와 창 존재(15초 하트비트)를 알리고, 채널이 없으면 storage 이벤트로 내려갑니다.",
         "Sends ‘workspace changed’ signals and window presence (15 s heartbeat) over BroadcastChannel, falling back to storage events without it.",
       ),
-      paths: [`${CREATOR}/studio-workspace-sqlite-runtime.ts`, `${CREATOR}/studio-document-window-coordination.ts`],
+      paths: [`${CREATOR}/project/workspace-sqlite-runtime.ts`, `${CREATOR}/project/document-window-coordination.ts`],
     },
     {
       feature: t("복구 저널 · 쓰기 구간", "Recovery journal · the write section"),
@@ -588,7 +588,7 @@ export const WEB_LOCKS_BROADCASTCHANNEL_SINGLE_AUTHOR: EngineeringAtlasEntry = {
         "저널 파일에 기록하는 짧은 순간에만 toonstudio-opfs-recovery:<문서> 락을 잡아 쓰기를 한 줄로 세웁니다.",
         "Takes the toonstudio-opfs-recovery:<document> lock only for the short moment of writing, which lines the writes up.",
       ),
-      paths: [`${CREATOR}/studio-opfs-recovery-journal.ts`],
+      paths: [`${CREATOR}/storage/opfs-recovery-journal.ts`],
     },
   ],
   samples: [
@@ -684,9 +684,9 @@ export const WEB_LOCKS_BROADCASTCHANNEL_SINGLE_AUTHOR: EngineeringAtlasEntry = {
   },
   technologies: ["Web Locks", "BroadcastChannel", "OPFS", "Dedicated Worker"],
   facts: [
-    { value: "48", label: t("문서 락 이름에 쓰는 SHA-256 앞 글자 수", "Leading hex characters of the SHA-256 used in the document lock name"), source: `${CREATOR}/studio-autosave-document-leader.ts` },
-    { value: "15초 · 180초 · 32개", label: t("창 존재 하트비트 · 피어 보존 시간 · 최대 피어 수", "Window presence heartbeat · peer retention · maximum peers"), source: `${CREATOR}/studio-document-window-coordination.ts` },
-    { value: "750 ms", label: t("DB 락 핸드오프 대기 합계", "Total wait of the database lock handoff"), source: `${CREATOR}/studio-local-database-worker-handoff.ts` },
+    { value: "48", label: t("문서 락 이름에 쓰는 SHA-256 앞 글자 수", "Leading hex characters of the SHA-256 used in the document lock name"), source: `${CREATOR}/storage/autosave-document-leader.ts` },
+    { value: "15초 · 180초 · 32개", label: t("창 존재 하트비트 · 피어 보존 시간 · 최대 피어 수", "Window presence heartbeat · peer retention · maximum peers"), source: `${CREATOR}/project/document-window-coordination.ts` },
+    { value: "750 ms", label: t("DB 락 핸드오프 대기 합계", "Total wait of the database lock handoff"), source: `${CREATOR}/workspace/local-database-worker-handoff.ts` },
   ],
   reviewedAt: "2026-10-07",
 };

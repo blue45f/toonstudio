@@ -6,7 +6,7 @@ import { readStudioCanvasViewportStack } from "../canvas/read-studio-canvas-view
 import { readStudioCuttoonEditorSource } from "../studio-cuttoon-editor/read-studio-cuttoon-editor-source";
 
 const pageSource = readStudioCuttoonEditorSource();
-const viewportSource = readStudioCanvasViewportStack(import.meta.url, "./canvas/");
+const viewportSource = readStudioCanvasViewportStack(import.meta.url, "../canvas/");
 const proxySource = readFileSync(
   new URL("./StudioGroupUniformResizeProxy.tsx", import.meta.url),
   "utf8",
@@ -263,8 +263,8 @@ describe("Studio group uniform-resize runtime boundary", () => {
     );
     expect(
       viewResizeHelpersSource,
-      "shared bounds guard ownership must import finitePositiveGroupResizeBounds from studio-group-resize-bounds",
-    ).toMatch(/import\s*\{\s*finitePositiveGroupResizeBounds\s*\}\s*from\s*"\.\.\/studio-group-resize-bounds"/u);
+      "shared bounds guard ownership must import finitePositiveGroupResizeBounds from workspace/group-resize-bounds",
+    ).toMatch(/import\s*\{\s*finitePositiveGroupResizeBounds\s*\}\s*from\s*"\.\.\/workspace\/group-resize-bounds"/u);
 
     expectSourceToken(hostBegin, "validateStudioSelectionResizeBegin({", "resize begin validator");
     expectSourceToken(hostBegin, "currentCanvasResizeSelectionIds()", "resize begin");

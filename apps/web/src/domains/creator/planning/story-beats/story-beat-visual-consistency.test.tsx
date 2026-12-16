@@ -327,16 +327,16 @@ describe("Plotr Wave 4 — 아이디어→4컷 비주얼 웹툰 & 캐릭터 일�
 
   it("Wave 4 신규·수정 Plotr 모듈 전부 800줄 이하 · OKLCH 전용 · 무금지패턴 · 모션/접근성 가드레일을 준수한다", () => {
     const wave4Files = [
-      "plotr-types.ts",
-      "plotr-character-sheet-model.ts",
-      "plotr-visual-cut-renderer.ts",
-      "plotr-visual-canvas-export.ts",
+      "story-beat-types.ts",
+      "story-beat-character-sheet-model.ts",
+      "story-beat-visual-cut-renderer.ts",
+      "story-beat-visual-canvas-export.ts",
       "StoryPremiseToWebtoonBar.tsx",
-      "PlotrVisualCutPreviewCard.tsx",
-      "PlotrCharacterConsistencySheet.tsx",
-      "PlotrScriptHelperDrawer.tsx",
-      "PlotrCutStripAndAssetsPane.tsx",
-      "PlotrStoryAtelierWorkbench.tsx",
+      "StoryBeatVisualCutPreviewCard.tsx",
+      "StoryBeatCharacterConsistencySheet.tsx",
+      "StoryBeatScriptHelperDrawer.tsx",
+      "StoryBeatCutStripAndAssetsPane.tsx",
+      "StoryBeatStoryAtelierWorkbench.tsx",
     ];
     for (const name of wave4Files) {
       const src = readFileSync(resolve(__dirname, name), "utf8");
@@ -355,7 +355,7 @@ describe("Plotr Wave 4 — 아이디어→4컷 비주얼 웹툰 & 캐릭터 일�
       expect(src, name).not.toMatch(/\brgb\s*\(/u);
     }
 
-    const css = readFileSync(resolve(__dirname, "plotr-story-atelier.css"), "utf8");
+    const css = readFileSync(resolve(__dirname, "story-beat-story-atelier.css"), "utf8");
     expect(css.split("\n").length).toBeLessThanOrEqual(800);
     expect(css).toContain("color-mix(in oklch");
     expect(css).toContain("prefers-reduced-motion: reduce");

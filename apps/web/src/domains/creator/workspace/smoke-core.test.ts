@@ -406,7 +406,7 @@ describe("studio-smoke-core: 결정성", () => {
   it("엔진 소스에 Math.random / Date.now / performance.now 가 없다", () => {
     const dir = path.dirname(fileURLToPath(import.meta.url));
     const sources = readdirSync(dir).filter(
-      (name) => name.startsWith("studio-smoke-") && name.endsWith(".ts") && !name.endsWith(".test.ts"),
+      (name) => name.startsWith("smoke-") && name.endsWith(".ts") && !name.endsWith(".test.ts"),
     );
     expect(sources.length).toBeGreaterThanOrEqual(8);
     const offenders: string[] = [];

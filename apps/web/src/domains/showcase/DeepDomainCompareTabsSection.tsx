@@ -35,6 +35,7 @@ import {
 } from "./deep-domain-compare-data";
 import { startSafeViewTransition } from "./web-platform-enhancer";
 
+import { ResponsiveTable } from "@/shared/components/ResponsiveTable";
 import { cn } from "@/shared/lib/utils";
 
 export interface DeepDomainCompareTabsSectionProps {
@@ -508,8 +509,14 @@ function DeepDomainCompareContent(props: ContentProps): ReactElement {
             </button>
           </div>
         ) : (
-          <div className="overflow-x-auto rounded-2xl border border-line bg-card">
-            <table data-testid="deep-compare-table" className="w-full border-collapse text-left text-xs">
+          <ResponsiveTable
+            label={`${copy.tableCaptionPrefix}: ${pick(activeDomain.title, locale)}`}
+            minWidth="wide"
+            stickyFirstColumn
+            wrapperClassName="rounded-2xl border border-line bg-card"
+            tableTestId="deep-compare-table"
+            tableClassName="text-xs"
+          >
               <caption className="sr-only">
                 {copy.tableCaptionPrefix}: {pick(activeDomain.title, locale)}
               </caption>
@@ -580,8 +587,7 @@ function DeepDomainCompareContent(props: ContentProps): ReactElement {
                   </tr>
                 ))}
               </tbody>
-            </table>
-          </div>
+          </ResponsiveTable>
         )}
 
         {/* 선택 셀 상세 근거 바 */}

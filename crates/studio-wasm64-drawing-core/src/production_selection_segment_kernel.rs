@@ -3,6 +3,7 @@
 //! - `studio-shrink-selection.ts` 및 `studio-native-selection-raster-kernels.ts`의
 //!   전경/배경 위상 분할 알고리즘을 `#![deny(unsafe_code)]` 안전 Rust로 구현한다.
 
+use crate::scratch_arena::{ensure_aligned_slice, with_kernel_scratch_result};
 use crate::{checked_pixel_count, checked_rgba_len, DrawingCoreError};
 
 const GRABCUT_K: usize = 5;
@@ -12,35 +13,45 @@ const GC_FGD: u8 = 1;
 const GC_PR_BGD: u8 = 2;
 const GC_PR_FGD: u8 = 3;
 
-fn close_obstacle_gaps(obstacle: &[u8], width: usize, height: usize, radius: usize) -> Vec<u8> {
+fn close_obstacle_gaps_slices(
+    obstacle: &[u8],
+    buf: &mut [u8],
+    prev: &mut [i8],
+    out: &mut [u8],
+    width: usize,
+    height: usize,
+    radius: usize,
+) {
     let r = radius.min(16);
     if r == 0 {
-        return obstacle.to_vec();
+        out.copy_from_slice(obstacle);
+        return;
     }
     let pw = width + 2 * r;
     let ph = height + 2 * r;
-    let mut buf = vec![0u8; pw * ph];
     for y in 0..height {
         for x in 0..width {
             buf[(y + r) * pw + (x + r)] = obstacle[y * width + x];
         }
     }
     for _ in 0..r {
-        let prev = buf.clone();
+        for (dst, &src) in prev.iter_mut().zip(buf.iter()) {
+            *dst = if src > 0 { 1 } else { 0 };
+        }
         for y in 1..ph - 1 {
             for x in 1..pw - 1 {
                 let idx = y * pw + x;
-                if prev[idx] > 0 {
+                if prev[idx] != 0 {
                     continue;
                 }
-                if prev[idx - 1] > 0
-                    || prev[idx + 1] > 0
-                    || prev[idx - pw] > 0
-                    || prev[idx + pw] > 0
-                    || prev[idx - pw - 1] > 0
-                    || prev[idx - pw + 1] > 0
-                    || prev[idx + pw - 1] > 0
-                    || prev[idx + pw + 1] > 0
+                if prev[idx - 1] != 0
+                    || prev[idx + 1] != 0
+                    || prev[idx - pw] != 0
+                    || prev[idx + pw] != 0
+                    || prev[idx - pw - 1] != 0
+                    || prev[idx - pw + 1] != 0
+                    || prev[idx + pw - 1] != 0
+                    || prev[idx + pw + 1] != 0
                 {
                     buf[idx] = 255;
                 }
@@ -48,7 +59,9 @@ fn close_obstacle_gaps(obstacle: &[u8], width: usize, height: usize, radius: usi
         }
     }
     for _ in 0..r {
-        let prev = buf.clone();
+        for (dst, &src) in prev.iter_mut().zip(buf.iter()) {
+            *dst = if src > 0 { 1 } else { 0 };
+        }
         for y in 1..ph - 1 {
             for x in 1..pw - 1 {
                 let idx = y * pw + x;
@@ -69,7 +82,6 @@ fn close_obstacle_gaps(obstacle: &[u8], width: usize, height: usize, radius: usi
             }
         }
     }
-    let mut out = vec![0u8; width * height];
     for y in 0..height {
         for x in 0..width {
             let idx = y * width + x;
@@ -80,13 +92,16 @@ fn close_obstacle_gaps(obstacle: &[u8], width: usize, height: usize, radius: usi
             };
         }
     }
-    out
 }
 
-fn count_interior_holes(mask: &[u8], width: usize, height: usize) -> u32 {
+fn count_interior_holes_slices(
+    mask: &[u8],
+    visited: &mut [u8],
+    queue: &mut [u32],
+    width: usize,
+    height: usize,
+) -> u32 {
     let total = width * height;
-    let mut visited = vec![0u8; total];
-    let mut queue = vec![0usize; total];
     let dirs: [(isize, isize); 4] = [(1, 0), (-1, 0), (0, 1), (0, -1)];
     let mut holes = 0u32;
 
@@ -97,11 +112,11 @@ fn count_interior_holes(mask: &[u8], width: usize, height: usize) -> u32 {
         let mut head = 0usize;
         let mut tail = 0usize;
         visited[start] = 1;
-        queue[tail] = start;
+        queue[tail] = start as u32;
         tail += 1;
         let mut touches_border = false;
         while head < tail {
-            let curr = queue[head];
+            let curr = queue[head] as usize;
             head += 1;
             let cx = curr % width;
             let cy = curr / width;
@@ -117,7 +132,7 @@ fn count_interior_holes(mask: &[u8], width: usize, height: usize) -> u32 {
                 let nidx = ny as usize * width + nx as usize;
                 if mask[nidx] == 0 && visited[nidx] == 0 {
                     visited[nidx] = 1;
-                    queue[tail] = nidx;
+                    queue[tail] = nidx as u32;
                     tail += 1;
                 }
             }
@@ -160,191 +175,206 @@ pub fn compute_shrink_selection_inward_mask(
     let w = width as usize;
     let h = height as usize;
     let dirs: [(isize, isize); 4] = [(1, 0), (-1, 0), (0, 1), (0, -1)];
+    let r = (close_gap_radius as usize).min(16);
+    let padded = (w + 2 * r) * (h + 2 * r);
 
-    let mut boundary_indices = Vec::new();
-    let mut bg_sum_r = 0.0f64;
-    let mut bg_sum_g = 0.0f64;
-    let mut bg_sum_b = 0.0f64;
-    let mut bg_opaque = 0usize;
+    let (selected, holes) = with_kernel_scratch_result(|pool| {
+        let boundary_indices = &mut pool.u32_b;
+        boundary_indices.clear();
+        let mut bg_sum_r = 0.0f64;
+        let mut bg_sum_g = 0.0f64;
+        let mut bg_sum_b = 0.0f64;
+        let mut bg_opaque = 0usize;
 
-    for y in 0..h {
-        for x in 0..w {
-            let idx = y * w + x;
-            if lasso_mask[idx] == 0 {
-                continue;
+        for y in 0..h {
+            for x in 0..w {
+                let idx = y * w + x;
+                if lasso_mask[idx] == 0 {
+                    continue;
+                }
+                let mut on_border = x == 0 || x + 1 == w || y == 0 || y + 1 == h;
+                if !on_border {
+                    for &(dx, dy) in &dirs {
+                        let nidx = (y as isize + dy) as usize * w + (x as isize + dx) as usize;
+                        if lasso_mask[nidx] == 0 {
+                            on_border = true;
+                            break;
+                        }
+                    }
+                }
+                if on_border {
+                    boundary_indices.push(idx as u32);
+                    let off = idx * 4;
+                    if rgba[off + 3] > alpha_thresh {
+                        bg_sum_r += f64::from(rgba[off]);
+                        bg_sum_g += f64::from(rgba[off + 1]);
+                        bg_sum_b += f64::from(rgba[off + 2]);
+                        bg_opaque += 1;
+                    }
+                }
             }
-            let mut on_border = x == 0 || x + 1 == w || y == 0 || y + 1 == h;
-            if !on_border {
+        }
+
+        let ref_r = if bg_opaque > 0 { bg_sum_r / bg_opaque as f64 } else { 255.0 };
+        let ref_g = if bg_opaque > 0 { bg_sum_g / bg_opaque as f64 } else { 255.0 };
+        let ref_b = if bg_opaque > 0 { bg_sum_b / bg_opaque as f64 } else { 255.0 };
+        let tol = f64::from(color_tol);
+
+        let raw_obstacle = ensure_aligned_slice(&mut pool.u8_a, total, false);
+        for i in 0..total {
+            let off = i * 4;
+            let is_trans = rgba[off + 3] <= alpha_thresh;
+            let is_bg = if target_mode == 0 {
+                is_trans
+            } else {
+                let matches_color = bg_opaque > 0
+                    && (f64::from(rgba[off]) - ref_r)
+                        .abs()
+                        .max((f64::from(rgba[off + 1]) - ref_g).abs())
+                        .max((f64::from(rgba[off + 2]) - ref_b).abs())
+                        <= tol;
+                is_trans || matches_color
+            };
+            raw_obstacle[i] = if is_bg { 0 } else { 255 };
+        }
+
+        let closed_obstacle = ensure_aligned_slice(&mut pool.u8_b, total, false);
+        {
+            let buf = ensure_aligned_slice(&mut pool.u8_c, padded, true);
+            let prev = ensure_aligned_slice(&mut pool.i8_a, padded, false);
+            close_obstacle_gaps_slices(raw_obstacle, buf, prev, closed_obstacle, w, h, r);
+        }
+
+        let flooded = ensure_aligned_slice(&mut pool.i8_b, total, true);
+        let queue = ensure_aligned_slice(&mut pool.u32_a, total, false);
+        let mut head = 0usize;
+        let mut tail = 0usize;
+
+        for &b_idx_u32 in boundary_indices.iter() {
+            let b_idx = b_idx_u32 as usize;
+            if closed_obstacle[b_idx] == 0 && flooded[b_idx] == 0 {
+                flooded[b_idx] = 1;
+                queue[tail] = b_idx_u32;
+                tail += 1;
+            }
+        }
+        if !hole_seeds.is_empty() {
+            for y in 0..h {
+                for x in 0..w {
+                    let idx = y * w + x;
+                    if hole_seeds[idx] == 0 {
+                        continue;
+                    }
+                    for &(dx, dy) in &dirs {
+                        let nx = x as isize + dx;
+                        let ny = y as isize + dy;
+                        if nx < 0 || ny < 0 || nx >= w as isize || ny >= h as isize {
+                            continue;
+                        }
+                        let nidx = ny as usize * w + nx as usize;
+                        if lasso_mask[nidx] > 0 && closed_obstacle[nidx] == 0 && flooded[nidx] == 0 {
+                            flooded[nidx] = 1;
+                            queue[tail] = nidx as u32;
+                            tail += 1;
+                        }
+                    }
+                }
+            }
+        }
+
+        while head < tail {
+            let curr = queue[head] as usize;
+            head += 1;
+            let cx = curr % w;
+            let cy = curr / w;
+            for &(dx, dy) in &dirs {
+                let nx = cx as isize + dx;
+                let ny = cy as isize + dy;
+                if nx < 0 || ny < 0 || nx >= w as isize || ny >= h as isize {
+                    continue;
+                }
+                let nidx = ny as usize * w + nx as usize;
+                if lasso_mask[nidx] > 0 && closed_obstacle[nidx] == 0 && flooded[nidx] == 0 {
+                    flooded[nidx] = 1;
+                    queue[tail] = nidx as u32;
+                    tail += 1;
+                }
+            }
+        }
+
+        out_mask[..total].fill(0);
+        for i in 0..total {
+            if lasso_mask[i] > 0 && flooded[i] == 0 {
+                out_mask[i] = 255;
+            }
+        }
+
+        if cutout_holes {
+            let min_area = min_hole_area.max(1) as usize;
+            let seen = ensure_aligned_slice(&mut pool.u8_c, total, true);
+            let comp = queue;
+            for s in 0..total {
+                if out_mask[s] == 0 || raw_obstacle[s] > 0 || seen[s] != 0 {
+                    continue;
+                }
+                let mut ch = 0usize;
+                let mut ct = 0usize;
+                seen[s] = 1;
+                comp[ct] = s as u32;
+                ct += 1;
+                while ch < ct {
+                    let curr = comp[ch] as usize;
+                    ch += 1;
+                    let cx = curr % w;
+                    let cy = curr / w;
+                    for &(dx, dy) in &dirs {
+                        let nx = cx as isize + dx;
+                        let ny = cy as isize + dy;
+                        if nx < 0 || ny < 0 || nx >= w as isize || ny >= h as isize {
+                            continue;
+                        }
+                        let nidx = ny as usize * w + nx as usize;
+                        if out_mask[nidx] > 0 && raw_obstacle[nidx] == 0 && seen[nidx] == 0 {
+                            seen[nidx] = 1;
+                            comp[ct] = nidx as u32;
+                            ct += 1;
+                        }
+                    }
+                }
+                if ct >= min_area {
+                    for &p in &comp[..ct] {
+                        out_mask[p as usize] = 0;
+                    }
+                }
+            }
+        }
+
+        for i in 0..total {
+            if out_mask[i] > 0 && raw_obstacle[i] == 0 && closed_obstacle[i] > 0 {
+                let cx = i % w;
+                let cy = i / w;
                 for &(dx, dy) in &dirs {
-                    let nidx = (y as isize + dy) as usize * w + (x as isize + dx) as usize;
-                    if lasso_mask[nidx] == 0 {
-                        on_border = true;
+                    let nx = cx as isize + dx;
+                    let ny = cy as isize + dy;
+                    if nx >= 0
+                        && ny >= 0
+                        && nx < w as isize
+                        && ny < h as isize
+                        && flooded[ny as usize * w + nx as usize] > 0
+                    {
+                        out_mask[i] = 0;
                         break;
                     }
                 }
             }
-            if on_border {
-                boundary_indices.push(idx);
-                let off = idx * 4;
-                if rgba[off + 3] > alpha_thresh {
-                    bg_sum_r += f64::from(rgba[off]);
-                    bg_sum_g += f64::from(rgba[off + 1]);
-                    bg_sum_b += f64::from(rgba[off + 2]);
-                    bg_opaque += 1;
-                }
-            }
         }
-    }
 
-    let ref_r = if bg_opaque > 0 { bg_sum_r / bg_opaque as f64 } else { 255.0 };
-    let ref_g = if bg_opaque > 0 { bg_sum_g / bg_opaque as f64 } else { 255.0 };
-    let ref_b = if bg_opaque > 0 { bg_sum_b / bg_opaque as f64 } else { 255.0 };
-    let tol = f64::from(color_tol);
-
-    let mut raw_obstacle = vec![0u8; total];
-    for i in 0..total {
-        let off = i * 4;
-        let is_trans = rgba[off + 3] <= alpha_thresh;
-        let is_bg = if target_mode == 0 {
-            is_trans
-        } else {
-            let matches_color = bg_opaque > 0
-                && (f64::from(rgba[off]) - ref_r)
-                    .abs()
-                    .max((f64::from(rgba[off + 1]) - ref_g).abs())
-                    .max((f64::from(rgba[off + 2]) - ref_b).abs())
-                    <= tol;
-            is_trans || matches_color
-        };
-        raw_obstacle[i] = if is_bg { 0 } else { 255 };
-    }
-
-    let closed_obstacle = close_obstacle_gaps(&raw_obstacle, w, h, close_gap_radius as usize);
-    let mut flooded = vec![0u8; total];
-    let mut queue = vec![0usize; total];
-    let mut head = 0usize;
-    let mut tail = 0usize;
-
-    for &b_idx in &boundary_indices {
-        if closed_obstacle[b_idx] == 0 && flooded[b_idx] == 0 {
-            flooded[b_idx] = 255;
-            queue[tail] = b_idx;
-            tail += 1;
-        }
-    }
-    if !hole_seeds.is_empty() {
-        for y in 0..h {
-            for x in 0..w {
-                let idx = y * w + x;
-                if hole_seeds[idx] == 0 {
-                    continue;
-                }
-                for &(dx, dy) in &dirs {
-                    let nx = x as isize + dx;
-                    let ny = y as isize + dy;
-                    if nx < 0 || ny < 0 || nx >= w as isize || ny >= h as isize {
-                        continue;
-                    }
-                    let nidx = ny as usize * w + nx as usize;
-                    if lasso_mask[nidx] > 0 && closed_obstacle[nidx] == 0 && flooded[nidx] == 0 {
-                        flooded[nidx] = 255;
-                        queue[tail] = nidx;
-                        tail += 1;
-                    }
-                }
-            }
-        }
-    }
-
-    while head < tail {
-        let curr = queue[head];
-        head += 1;
-        let cx = curr % w;
-        let cy = curr / w;
-        for &(dx, dy) in &dirs {
-            let nx = cx as isize + dx;
-            let ny = cy as isize + dy;
-            if nx < 0 || ny < 0 || nx >= w as isize || ny >= h as isize {
-                continue;
-            }
-            let nidx = ny as usize * w + nx as usize;
-            if lasso_mask[nidx] > 0 && closed_obstacle[nidx] == 0 && flooded[nidx] == 0 {
-                flooded[nidx] = 255;
-                queue[tail] = nidx;
-                tail += 1;
-            }
-        }
-    }
-
-    out_mask[..total].fill(0);
-    for i in 0..total {
-        if lasso_mask[i] > 0 && flooded[i] == 0 {
-            out_mask[i] = 255;
-        }
-    }
-
-    if cutout_holes {
-        let min_area = min_hole_area.max(1) as usize;
-        let mut seen = vec![0u8; total];
-        let mut comp = vec![0usize; total];
-        for s in 0..total {
-            if out_mask[s] == 0 || raw_obstacle[s] > 0 || seen[s] != 0 {
-                continue;
-            }
-            let mut ch = 0usize;
-            let mut ct = 0usize;
-            seen[s] = 1;
-            comp[ct] = s;
-            ct += 1;
-            while ch < ct {
-                let curr = comp[ch];
-                ch += 1;
-                let cx = curr % w;
-                let cy = curr / w;
-                for &(dx, dy) in &dirs {
-                    let nx = cx as isize + dx;
-                    let ny = cy as isize + dy;
-                    if nx < 0 || ny < 0 || nx >= w as isize || ny >= h as isize {
-                        continue;
-                    }
-                    let nidx = ny as usize * w + nx as usize;
-                    if out_mask[nidx] > 0 && raw_obstacle[nidx] == 0 && seen[nidx] == 0 {
-                        seen[nidx] = 1;
-                        comp[ct] = nidx;
-                        ct += 1;
-                    }
-                }
-            }
-            if ct >= min_area {
-                for &p in &comp[..ct] {
-                    out_mask[p] = 0;
-                }
-            }
-        }
-    }
-
-    for i in 0..total {
-        if out_mask[i] > 0 && raw_obstacle[i] == 0 && closed_obstacle[i] > 0 {
-            let cx = i % w;
-            let cy = i / w;
-            for &(dx, dy) in &dirs {
-                let nx = cx as isize + dx;
-                let ny = cy as isize + dy;
-                if nx >= 0
-                    && ny >= 0
-                    && nx < w as isize
-                    && ny < h as isize
-                    && flooded[ny as usize * w + nx as usize] > 0
-                {
-                    out_mask[i] = 0;
-                    break;
-                }
-            }
-        }
-    }
-
-    let selected: u32 = out_mask[..total].iter().map(|&v| u32::from(v > 0)).sum();
-    let holes = count_interior_holes(&out_mask[..total], w, h);
+        let selected: u32 = out_mask[..total].iter().map(|&v| u32::from(v > 0)).sum();
+        let visited = ensure_aligned_slice(&mut pool.u8_a, total, true);
+        let hole_queue = ensure_aligned_slice(&mut pool.u32_a, total, false);
+        let holes = count_interior_holes_slices(&out_mask[..total], visited, hole_queue, w, h);
+        (selected, holes)
+    });
     Ok([selected, holes])
 }
 

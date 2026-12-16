@@ -445,17 +445,17 @@ describe("studio project canonical document boundary", () => {
 
   it("keeps project export and import on the established dynamic module contract", async () => {
     expect(projectArchiveSource).not.toMatch(
-      /import\s+[^;]*from\s+["']\.\/studio-project-document["']/u
+      /import\s+[^;]*from\s+["']\.\/project\/project-document["']/u
     );
     expect(projectArchiveSource).toContain("{ createStudioProjectDocumentEnvelope },");
-    expect(projectArchiveSource).toContain('import("./studio-project-document")');
+    expect(projectArchiveSource).toContain('import("./project/project-document")');
     expect(projectArchiveSource).toContain("{ serializeCanonicalStudioDocumentEnvelope },");
     expect(projectArchiveSource).toContain('import("./studio-document-envelope")');
     expect(projectArchiveSource).not.toMatch(
       /import\s+\{\s*(?:captureStudioProjectDocumentSession|planStudioProjectDocumentSessionExport)/u
     );
     expect(projectArchiveSource).toContain(
-      'import("./studio-project-document-session")'
+      'import("./project/project-document-session")'
     );
     expect(projectArchiveSource).toContain(
       "planStudioProjectDocumentSessionExport({"

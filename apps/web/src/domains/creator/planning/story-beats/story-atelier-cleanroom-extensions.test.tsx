@@ -407,7 +407,7 @@ describe("스토리 아틀리에 클린룸 확장 6대 기능 + 비주얼 카드
       "StoryThreeDBlockingStrip.tsx",
       "StoryVisualControlCards.tsx",
     ];
-    for (const file of [...newFiles, "plotr-consistency-and-batch.ts", "story-project-assets.ts"]) {
+    for (const file of [...newFiles, "story-beat-consistency-and-batch.ts", "story-project-assets.ts"]) {
       const code = readFileSync(resolve(__dirname, file), "utf8");
       expect(code, file).not.toMatch(/\bev_[0-9a-f]{8,}|REA\s+관찰/u);
     }

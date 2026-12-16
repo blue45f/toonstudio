@@ -5,13 +5,14 @@ use serde_json::{json, Value};
 use crate::config::ServerConfig;
 use crate::crypto::{format_iso8601_utc, unix_timestamp_ms};
 use crate::http_types::{HttpRequest, HttpResponse};
-use crate::security_middleware::ApiError;
+use crate::outbound_http::{OutboundHttpClient, OutboundRequest};
+use crate::security_middleware::{ApiError, EDGE_ORIGIN_AUTH_HEADER};
 use crate::storage::CoreStorage;
 
-pub const MIGRATED_RUST_MODULES: [(&str, &str); 16] = [
+pub const MIGRATED_RUST_MODULES: [(&str, &str); 20] = [
     ("health", "/api/health/*"),
     ("auth", "/api/auth/*"),
-    ("catalog", "/api/{config,titles,search,home,explore,tags,authors,random,calendar,insights,ranking,recommend,go,cover}"),
+    ("catalog", "/api/{config,titles,search,home,explore,tags,authors,random,calendar,insights,ranking,recommend,go,cover,kmas/references}"),
     ("studio-project-library", "/api/studio-project-library"),
     ("studio-project-graph", "/api/studio-project-graph/*"),
     ("studio-chunked-upload", "/api/creator/uploads/*"),
@@ -25,9 +26,13 @@ pub const MIGRATED_RUST_MODULES: [(&str, &str); 16] = [
     ("creator-analytics", "/api/creator/analytics"),
     ("operation-policy", "/api/production/operation-policy, /api/admin/production/operation-policy/*"),
     ("business-inquiry", "/api/business/inquiries, /api/admin/business-inquiries/*"),
+    ("learning", "/api/learning/*"),
+    ("research", "/api/research/*"),
+    ("creator-resources", "/api/creator-resources/*"),
+    ("studio-music", "/api/studio-music/*"),
 ];
 
-pub const REMAINING_NEST_MODULES: [(&str, &str); 45] = [
+pub const REMAINING_NEST_MODULES: [(&str, &str); 41] = [
     ("admin", "/api/admin/*"),
     ("admin-nestjs-quality", "/api/admin/nestjs-quality/*"),
     (
@@ -36,7 +41,7 @@ pub const REMAINING_NEST_MODULES: [(&str, &str); 45] = [
     ),
     ("admin-workspace", "/api/admin/workspace/*"),
     ("business-plan", "/api/business-plan/*"),
-    ("collaboration", "/api/collaboration/*"),
+    ("collaboration", "/api/collaborations/*"),
     ("commerce", "/api/commerce/*"),
     ("community", "/api/community/*"),
     ("corporate-billing", "/api/corporate-billing/*"),
@@ -44,59 +49,45 @@ pub const REMAINING_NEST_MODULES: [(&str, &str); 45] = [
     ("creator", "/api/creator/*"),
     ("creator-ecosystem", "/api/creator-ecosystem/*"),
     ("creator-intelligence", "/api/creator-intelligence/*"),
-    ("creator-marketplace", "/api/creator-marketplace/*"),
-    ("creator-resources", "/api/creator-resources/*"),
+    ("creator-marketplace", "/api/creator/marketplace/*"),
     ("creator-support", "/api/creator-support/*"),
-    ("customer-support", "/api/customer-support/*"),
+    (
+        "customer-support",
+        "/api/customer-support/*, /api/support/*",
+    ),
     ("education", "/api/education/*"),
     ("education-lti", "/api/education-lti/*"),
     ("final-submission", "/api/final-submission/*"),
     ("fortune", "/api/fortune/*"),
     ("incident-alerts", "/api/incident-alerts/*"),
-    ("integration-platform", "/api/integration-platform/*"),
+    ("integration-platform", "/api/integrations/*"),
     ("ip-governance", "/api/ip-governance/*"),
-    ("learning", "/api/learning/*"),
-    ("marketplace-settlement", "/api/marketplace-settlement/*"),
+    ("marketplace-settlement", "/api/marketplace/settlements/*"),
     ("meeting", "/api/meeting/*"),
-    ("membership-operations", "/api/membership-operations/*"),
-    ("membership-wallet", "/api/membership-wallet/*"),
-    ("messaging", "/api/messaging/*"),
+    ("membership-operations", "/api/membership/operations/*"),
+    ("membership-wallet", "/api/membership/*"),
+    ("messaging", "/api/messages/*"),
     ("organization-sso", "/api/auth/sso/*"),
     ("personal-cloud", "/api/personal-cloud/*"),
-    (
-        "production-collaboration",
-        "/api/production-collaboration/*",
-    ),
-    ("promotion", "/api/promotion/*"),
+    ("production-collaboration", "/api/production/*"),
+    ("promotion", "/api/promotions/*"),
     ("recruitment", "/api/recruitment/*"),
-    ("research", "/api/research/*"),
     ("studio-ecosystem", "/api/studio-ecosystem/*"),
-    ("studio-music", "/api/studio-music/*"),
     ("studio-realtime-ticket", "/api/studio-realtime/tickets"),
     ("studio-team-trash", "/api/studio-team-trash/*"),
-    (
-        "studio-virtual-space-access",
-        "/api/studio-virtual-space-access/*",
-    ),
-    (
-        "studio-virtual-space-booking",
-        "/api/studio-virtual-space-booking/*",
-    ),
-    (
-        "studio-virtual-space-decoration",
-        "/api/studio-virtual-space-decoration/*",
-    ),
-    ("supporter-payment", "/api/supporter-payment/*"),
-    (
-        "team-subscription-billing",
-        "/api/team-subscription-billing/*",
-    ),
+    ("studio-virtual-space-access", "/api/studio/space/access/*"),
+    ("studio-virtual-space-booking", "/api/studio/space/*"),
+    ("studio-virtual-space-decoration", "/api/studio/space/*"),
+    ("supporter-payment", "/api/supporter-payments/*"),
+    ("team-subscription-billing", "/api/team-subscriptions/*"),
 ];
 pub fn handle(
     req: &HttpRequest,
     config: &ServerConfig,
     storage: &dyn CoreStorage,
     rust_db_backend: &str,
+    rust_db_authoritative: bool,
+    outbound: &dyn OutboundHttpClient,
 ) -> Result<Option<HttpResponse>, ApiError> {
     if !req.method.is_read_only() {
         return Ok(None);
@@ -121,13 +112,56 @@ pub fn handle(
                     }),
                 ));
             }
+            if let Some(upstream) = config.legacy_api_upstream_url.as_deref() {
+                probe_upstream_ready(upstream, config, outbound)?;
+            }
             Ok(Some(no_store_json(200, &json!({ "status": "ready" }))))
         }
         "/api/health/capabilities" => Ok(Some(capabilities_response(config, storage))),
-        "/api/health/migration-ledger" => {
-            Ok(Some(migration_ledger_response(config, rust_db_backend)))
-        }
+        "/api/health/migration-ledger" => Ok(Some(migration_ledger_response(
+            config,
+            rust_db_backend,
+            rust_db_authoritative,
+        ))),
         _ => Ok(None),
+    }
+}
+
+fn probe_upstream_ready(
+    upstream: &str,
+    config: &ServerConfig,
+    outbound: &dyn OutboundHttpClient,
+) -> Result<(), ApiError> {
+    let mut headers = vec![("Accept".to_string(), "application/json".to_string())];
+    if let Some(secret) = config.edge_origin_secret.as_deref() {
+        headers.push((
+            EDGE_ORIGIN_AUTH_HEADER.to_string(),
+            String::from_utf8_lossy(secret).into_owned(),
+        ));
+    }
+    let res = outbound.execute(&OutboundRequest {
+        method: "GET".into(),
+        url: format!("{upstream}/api/health/ready"),
+        headers,
+        body: None,
+        timeout_ms: 2_000,
+        max_response_bytes: 32 * 1024,
+    });
+    match res {
+        Ok(r) if r.status == 200 => Ok(()),
+        _ => Err(ApiError::new(
+            503,
+            json!({
+                "code": "SERVICE_NOT_READY",
+                "status": "not_ready",
+                "error": "service_not_ready",
+                "capability": "service.readiness",
+                "retryable": true,
+                "retryAfterSeconds": 10,
+                "incidentId": "inc_legacy_upstream_not_ready",
+                "message": "This feature is temporarily unavailable",
+            }),
+        )),
     }
 }
 
@@ -168,7 +202,11 @@ fn capabilities_response(config: &ServerConfig, storage: &dyn CoreStorage) -> Ht
     no_store_json(200, &body)
 }
 
-fn migration_ledger_response(config: &ServerConfig, rust_db_backend: &str) -> HttpResponse {
+fn migration_ledger_response(
+    config: &ServerConfig,
+    rust_db_backend: &str,
+    rust_db_authoritative: bool,
+) -> HttpResponse {
     let migrated: Vec<Value> = MIGRATED_RUST_MODULES
         .iter()
         .map(|(name, prefix)| {
@@ -204,6 +242,7 @@ fn migration_ledger_response(config: &ServerConfig, rust_db_backend: &str) -> Ht
         &json!({
             "runtime": "toonstudio-core-api",
             "rustDbAdapter": rust_db_backend,
+            "rustDbAuthoritative": rust_db_authoritative,
             "stranglerUpstreamConfigured": config.legacy_api_upstream_url.is_some(),
             "totalModules": MIGRATED_RUST_MODULES.len() + REMAINING_NEST_MODULES.len(),
             "migratedCount": MIGRATED_RUST_MODULES.len(),

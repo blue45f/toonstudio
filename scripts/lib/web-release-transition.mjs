@@ -13,7 +13,22 @@ const MAX_FILES = 8192;
 const MAX_TOTAL_BYTES = 1024 * 1024 * 1024;
 const SIDECARS = ["/studio", "/sw.js", "/.vite/manifest.json", "/.vite/build-meta.json"];
 const CODE = /\.(?:m?js|css)$/u;
+const CF_ANALYTICS_BEACON_SUFFIX_RE =
+  /<script(?=(?:\s+[^>]*?\bsrc="https:\/\/static\.cloudflareinsights\.com\/beacon\.min\.js\/[A-Za-z0-9_-]+"))(?:\s+(?:type="module"|defer|async|crossorigin(?:="anonymous")?|integrity="sha512-[A-Za-z0-9+/=]+"|src="https:\/\/static\.cloudflareinsights\.com\/beacon\.min\.js\/[A-Za-z0-9_-]+"|data-cf-beacon='[^'<>\r\n]*'))+\s*><\/script>(?:\r?\n)?$/u;
 const hash = (bytes) => createHash("sha256").update(bytes).digest("hex");
+
+function stripInjectedCloudflareBeacon(bytes) {
+  const html = bytes.toString("utf8");
+  const bodyCloseIndex = html.lastIndexOf("</body>");
+  if (bodyCloseIndex < 0) return bytes;
+  const beforeBodyClose = html.slice(0, bodyCloseIndex);
+  const match = CF_ANALYTICS_BEACON_SUFFIX_RE.exec(beforeBodyClose);
+  if (!match) return bytes;
+  return Buffer.from(
+    beforeBodyClose.slice(0, match.index) + html.slice(bodyCloseIndex),
+    "utf8",
+  );
+}
 
 function requireCondition(value, message) {
   if (!value) throw new Error(message);
@@ -387,11 +402,14 @@ export async function verifyWebReleaseTransition({ previous, target, preview = f
     const comparisons = await pool([...expected.values()], async (file) => {
       for (const mode of ["canonical", "revalidated"]) {
         const bytes = await reader.read(file.path, mode);
+        const comparable = !preview && expectedType(file.path) === "html" && (bytes.length !== file.bytes || hash(bytes) !== file.sha256)
+          ? stripInjectedCloudflareBeacon(bytes)
+          : bytes;
         const check = reader.observations.at(-1);
         // 병렬 요청 중에도 반드시 이 경로·모드의 관측을 갱신한다.
         const own = check?.path === file.path && check.mode === mode ? check
           : reader.observations.findLast((item) => item.path === file.path && item.mode === mode);
-        if (bytes.length !== file.bytes || hash(bytes) !== file.sha256) {
+        if (comparable.length !== file.bytes || hash(comparable) !== file.sha256) {
           own.ok = false;
           own.reason = "배포 전/빌드 산출물과 실제 응답 바이트가 다릅니다.";
           throw new Error(`${file.path}: ${own.reason}`);

@@ -157,8 +157,8 @@ export function createExtendedWave5Ops(
           ),
           "wasm_promoted_brush_raster_tile",
         );
-        strokeTileInOut.set(arena.readF32(strokePtr, strokeTileInOut.length));
-        wetTileInOut.set(arena.readF32(wetPtr, wetTileInOut.length));
+        strokeTileInOut.set(arena.readF32(strokePtr, strokeTileInOut.length, strokeTileInOut));
+        wetTileInOut.set(arena.readF32(wetPtr, wetTileInOut.length, wetTileInOut));
         return touched;
       }),
 
@@ -168,6 +168,7 @@ export function createExtendedWave5Ops(
       gutterPx: number,
       linearTone: boolean,
       tintRgba?: RgbaColorInput | null,
+      targetOut?: Uint8ClampedArray,
     ): Uint8ClampedArray =>
       manager.withArena((arena) => {
         const surface = resolution + gutterPx * 2;
@@ -186,7 +187,7 @@ export function createExtendedWave5Ops(
           ),
           "wasm_rasterize_soft_falloff_stamp_rgba",
         );
-        return new Uint8ClampedArray(arena.readU8(outPtr, byteLen));
+        return arena.readU8Clamped(outPtr, byteLen, targetOut);
       }),
 
     colorRangeMaskRedmean: (
@@ -261,13 +262,14 @@ export function createExtendedWave5Ops(
           e.wasm_apply_color_to_alpha_rgba(ptr, px, kr, kg, kb, strength),
           "wasm_apply_color_to_alpha_rgba",
         );
-        rgba.set(arena.readU8(ptr, rgba.length));
+        arena.readU8Into(ptr, rgba.length, rgba);
       }),
 
     applyAlphaLockRgba: (
       lockSrc: Uint8Array | Uint8ClampedArray,
       before: Uint8Array | Uint8ClampedArray,
       edited: Uint8Array | Uint8ClampedArray,
+      targetOut?: Uint8ClampedArray,
     ): { readonly pixels: Uint8ClampedArray; readonly changedPixelCount: number } =>
       manager.withArena((arena) => {
         const px = lockSrc.length >>> 2;
@@ -280,7 +282,7 @@ export function createExtendedWave5Ops(
           "wasm_apply_alpha_lock_rgba",
         );
         return {
-          pixels: new Uint8ClampedArray(arena.readU8(oPtr, lockSrc.length)),
+          pixels: arena.readU8Clamped(oPtr, lockSrc.length, targetOut),
           changedPixelCount,
         };
       }),
@@ -359,7 +361,7 @@ export function createExtendedWave5Ops(
           e.wasm_apply_rgb_lut256_rgba(rgbaPtr, px, lutPtr, lumaIndexed ? 1 : 0),
           "wasm_apply_rgb_lut256_rgba",
         );
-        rgba.set(arena.readU8(rgbaPtr, rgba.length));
+        arena.readU8Into(rgbaPtr, rgba.length, rgba);
       }),
 
     applyTonalColorOpInPlace: (
@@ -376,7 +378,7 @@ export function createExtendedWave5Ops(
           e.wasm_apply_tonal_color_op_rgba(rgbaPtr, width, height, opKind, pPtr, params.length),
           "wasm_apply_tonal_color_op_rgba",
         );
-        rgba.set(arena.readU8(rgbaPtr, rgba.length));
+        arena.readU8Into(rgbaPtr, rgba.length, rgba);
       }),
 
     applySpatialPixelFilterRgba: (
@@ -385,6 +387,7 @@ export function createExtendedWave5Ops(
       height: number,
       filterKind: number,
       params: Float32Array | readonly number[],
+      targetOut?: Uint8ClampedArray,
     ): Uint8ClampedArray =>
       manager.withArena((arena) => {
         const byteLen = width * height * 4;
@@ -403,7 +406,7 @@ export function createExtendedWave5Ops(
           ),
           "wasm_apply_spatial_pixel_filter_rgba",
         );
-        return new Uint8ClampedArray(arena.readU8(dstPtr, byteLen));
+        return arena.readU8Clamped(dstPtr, byteLen, targetOut);
       }),
 
     computeHistogram256: (
@@ -433,15 +436,21 @@ export function createExtendedWave5Ops(
         };
       }),
 
-    srgbToCielabBatch: (rgba: Uint8Array | Uint8ClampedArray): Float32Array =>
+    srgbToCielabBatch: (
+      rgba: Uint8Array | Uint8ClampedArray,
+      targetOut?: Float32Array,
+    ): Float32Array =>
       manager.withArena((arena) => {
         const px = rgba.length >>> 2;
-        if (px === 0) return new Float32Array(0);
+        if (px === 0) return targetOut ? targetOut.subarray(0, 0) : new Float32Array(0);
         const inPtr = arena.copyU8(rgba.subarray(0, px * 4));
         const outPtr = arena.zeroF32(px * 4);
         assertFfiOk(e.wasm_cielab_batch_convert(inPtr, outPtr, px, 0), "wasm_cielab_batch_convert");
-        const laba = arena.readF32(outPtr, px * 4);
-        const lab3 = new Float32Array(px * 3);
+        const laba = arena.viewF32(outPtr, px * 4);
+        const lab3 =
+          targetOut && targetOut.length >= px * 3
+            ? (targetOut.length === px * 3 ? targetOut : targetOut.subarray(0, px * 3))
+            : new Float32Array(px * 3);
         for (let i = 0; i < px; i += 1) {
           lab3[i * 3] = laba[i * 4]!;
           lab3[i * 3 + 1] = laba[i * 4 + 1]!;
@@ -453,21 +462,22 @@ export function createExtendedWave5Ops(
     cielabToSrgbBatch: (
       labInterleaved: Float32Array,
       alphaSrc?: Uint8Array | Uint8ClampedArray | null,
+      targetOut?: Uint8ClampedArray,
     ): Uint8ClampedArray =>
       manager.withArena((arena) => {
         const px = Math.floor(labInterleaved.length / 3);
-        if (px === 0) return new Uint8ClampedArray(0);
-        const laba = new Float32Array(px * 4);
+        if (px === 0) return targetOut ? targetOut.subarray(0, 0) : new Uint8ClampedArray(0);
+        const inPtr = arena.zeroF32(px * 4);
+        const laba = arena.viewF32(inPtr, px * 4);
         for (let i = 0; i < px; i += 1) {
           laba[i * 4] = labInterleaved[i * 3]!;
           laba[i * 4 + 1] = labInterleaved[i * 3 + 1]!;
           laba[i * 4 + 2] = labInterleaved[i * 3 + 2]!;
           laba[i * 4 + 3] = alphaSrc ? (alphaSrc[i * 4 + 3] ?? 255) / 255 : 1;
         }
-        const inPtr = arena.copyF32(laba);
         const outPtr = arena.zeroU8(px * 4);
         assertFfiOk(e.wasm_cielab_batch_convert(inPtr, outPtr, px, 1), "wasm_cielab_batch_convert");
-        return new Uint8ClampedArray(arena.readU8(outPtr, px * 4));
+        return arena.readU8Clamped(outPtr, px * 4, targetOut);
       }),
 
     boxBlurRgbF32: (
@@ -479,14 +489,19 @@ export function createExtendedWave5Ops(
     ): void =>
       manager.withArena((arena) => {
         const len = width * height * 4;
-        const srcF32 = src instanceof Float32Array ? src : Float32Array.from(src);
-        const sPtr = arena.copyF32(srcF32.subarray(0, len));
+        let sPtr: number;
+        if (src instanceof Float32Array) {
+          sPtr = arena.copyF32(src.subarray(0, len));
+        } else {
+          sPtr = arena.zeroF32(len);
+          arena.viewF32(sPtr, len).set(src.subarray(0, len));
+        }
         const dPtr = arena.zeroF32(len);
         assertFfiOk(
           e.wasm_box_blur_rgb_f32(sPtr, dPtr, width, height, radius),
           "wasm_box_blur_rgb_f32",
         );
-        dst.set(arena.readF32(dPtr, len));
+        arena.readF32(dPtr, len, dst);
       }),
 
     smoothPolylineAroundAnchor: (
@@ -538,6 +553,7 @@ export function createExtendedWave5Ops(
       mode: 0 | 1 | 2 | 3,
       amount: number,
       scale: number,
+      targetOut?: Uint8ClampedArray,
     ): Uint8ClampedArray =>
       manager.withArena((arena) => {
         const byteLen = width * height * 4;
@@ -547,7 +563,7 @@ export function createExtendedWave5Ops(
           e.wasm_apply_geometric_distort_rgba(sPtr, dPtr, width, height, mode, amount, scale),
           "wasm_apply_geometric_distort_rgba",
         );
-        return new Uint8ClampedArray(arena.readU8(dPtr, byteLen));
+        return arena.readU8Clamped(dPtr, byteLen, targetOut);
       }),
 
     applyMeshLiquifyPoints: (

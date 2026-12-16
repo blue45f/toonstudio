@@ -208,6 +208,8 @@ export interface ExtendedNaturalMediaOps {
     height: number,
     iterations: number,
     params7: Float32Array | readonly number[],
+    targetRgbaOut?: Uint8ClampedArray,
+    targetWetnessOut?: Float32Array,
   ) => WasmCapillarySoakRawResult;
   readonly depositImpastoBristleRidgeInPlace: (
     rgba: Uint8Array | Uint8ClampedArray,
@@ -223,6 +225,7 @@ export interface ExtendedNaturalMediaOps {
     width: number,
     height: number,
     params5: Float32Array | readonly number[],
+    targetOut?: Uint8ClampedArray,
   ) => WasmImpastoSobelRawResult;
   readonly applyCrossMediaRgba: (
     mode: 0 | 1 | 2,
@@ -234,6 +237,7 @@ export interface ExtendedNaturalMediaOps {
     width: number,
     height: number,
     params9: Float32Array | readonly number[],
+    targetOut?: Uint8ClampedArray,
   ) => WasmCrossMediaRawResult;
   readonly scanAndSealPinholeBleed: (
     autoSeal: boolean,
@@ -242,6 +246,7 @@ export interface ExtendedNaturalMediaOps {
     width: number,
     height: number,
     opts9: Float32Array | readonly number[],
+    targetSealedOut?: Uint8ClampedArray,
   ) => WasmPinholeBleedRawResult;
   readonly stepDipPenNibFlexBatch: (
     state2: Float32Array,
@@ -318,12 +323,7 @@ export function createExtendedNaturalMediaOps(
           ),
           "wasm_composite_dual_brush_f32",
         );
-        const res = arena.readF32(outPtr, n);
-        if (target && target.length >= n) {
-          target.set(res, 0);
-          return target;
-        }
-        return res;
+        return arena.readF32(outPtr, n, target);
       }),
 
     simulateCapillarySoakRgba: (
@@ -334,6 +334,8 @@ export function createExtendedNaturalMediaOps(
       height,
       iterations,
       params7,
+      targetRgbaOut,
+      targetWetnessOut,
     ) =>
       manager.withArena((arena) => {
         const px = width * height;
@@ -362,8 +364,8 @@ export function createExtendedNaturalMediaOps(
         );
         const m = arena.readF32(outMetPtr, 5);
         return {
-          rgba: new Uint8ClampedArray(arena.readU8(outRgbaPtr, rgbaLen)),
-          wetness: arena.readF32(outWetPtr, px),
+          rgba: arena.readU8Clamped(outRgbaPtr, rgbaLen, targetRgbaOut),
+          wetness: arena.readF32(outWetPtr, px, targetWetnessOut),
           diffusedPixelCount: Math.round(m[0] ?? 0),
           wetEdgePixelCount: Math.round(m[1] ?? 0),
           meanInteriorOpticalDensity: m[2] ?? 0,
@@ -388,7 +390,15 @@ export function createExtendedNaturalMediaOps(
         return touched;
       }),
 
-    applyImpastoSobelReliefRgba: (srcRgba, effectiveHeight, rawHeight, width, height, params5) =>
+    applyImpastoSobelReliefRgba: (
+      srcRgba,
+      effectiveHeight,
+      rawHeight,
+      width,
+      height,
+      params5,
+      targetOut,
+    ) =>
       manager.withArena((arena) => {
         const px = width * height;
         const rgbaLen = px * 4;
@@ -414,7 +424,7 @@ export function createExtendedNaturalMediaOps(
         );
         const m = arena.readF32(outMetPtr, 5);
         return {
-          rgba: new Uint8ClampedArray(arena.readU8(outRgbaPtr, rgbaLen)),
+          rgba: arena.readU8Clamped(outRgbaPtr, rgbaLen, targetOut),
           litPixelCount: Math.round(m[0] ?? 0),
           highlightPixelCount: Math.round(m[1] ?? 0),
           shadowPixelCount: Math.round(m[2] ?? 0),
@@ -433,6 +443,7 @@ export function createExtendedNaturalMediaOps(
       width,
       height,
       params9,
+      targetOut,
     ) =>
       manager.withArena((arena) => {
         const px = width * height;
@@ -462,12 +473,20 @@ export function createExtendedNaturalMediaOps(
           "wasm_apply_cross_media_rgba",
         );
         return {
-          rgba: new Uint8ClampedArray(arena.readU8(outRgbaPtr, rgbaLen)),
+          rgba: arena.readU8Clamped(outRgbaPtr, rgbaLen, targetOut),
           metrics9: arena.readF32(outMetPtr, 9),
         };
       }),
 
-    scanAndSealPinholeBleed: (autoSeal, lineartRgba, flatRgba, width, height, opts9) =>
+    scanAndSealPinholeBleed: (
+      autoSeal,
+      lineartRgba,
+      flatRgba,
+      width,
+      height,
+      opts9,
+      targetSealedOut,
+    ) =>
       manager.withArena((arena) => {
         const px = width * height;
         const rgbaLen = px * 4;
@@ -504,7 +523,7 @@ export function createExtendedNaturalMediaOps(
           recordsF32: arena.readF32(recPtr, totalDefects * WASM_PINHOLE_BLEED_RECORD_STRIDE),
           recordCount: totalDefects,
           summaryU32,
-          sealedRgba: autoSeal ? new Uint8ClampedArray(arena.readU8(outRgbaPtr, rgbaLen)) : null,
+          sealedRgba: autoSeal ? arena.readU8Clamped(outRgbaPtr, rgbaLen, targetSealedOut) : null,
         };
       }),
 

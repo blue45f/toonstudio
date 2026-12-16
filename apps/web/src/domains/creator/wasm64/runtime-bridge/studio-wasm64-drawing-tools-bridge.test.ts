@@ -1,3 +1,4 @@
+/// <reference types="node" />
 import { readFileSync } from "node:fs";
 import path from "node:path";
 
@@ -23,7 +24,7 @@ import { inspectWasmBinaryMemorySection } from "./wasm64-memory64-abi-adapter";
 
 const MEMORY64_SUITE_PATH = path.resolve(
   import.meta.dirname,
-  "../../../../public/wasm/studio-wasm64-extended-suite-memory64.wasm",
+  "../../../../../public/wasm/studio-wasm64-extended-suite-memory64.wasm",
 );
 
 function makeTestPattern(width: number, height: number): Uint8ClampedArray {

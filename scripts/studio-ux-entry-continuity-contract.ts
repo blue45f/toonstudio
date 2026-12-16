@@ -321,7 +321,7 @@ const STUDIO_UX_ENTRY_CONTINUITY_PROMOTED_CONTRACTS: readonly StudioUxEntryConti
         }, {
           file: "apps/web/src/domains/creator/StudioCuttoonEditorHost.tsx",
           allOf: [
-            'from "./studio-cuttoon-edit/studio-host-wave6-surface-and-comment-helpers"',
+            'from "./cuttoon-edit/studio-host-surface-and-comment-helpers"',
             "buildStudioLeftToolRailHandlers({",
             "studioLeftToolRailHandlers={studioLeftToolRailHandlers}",
           ],
@@ -378,7 +378,7 @@ const STUDIO_UX_ENTRY_CONTINUITY_PROMOTED_CONTRACTS: readonly StudioUxEntryConti
         }, {
           file: "apps/web/src/domains/creator/StudioCuttoonEditorHost.tsx",
           allOf: [
-            'from "./studio-cuttoon-edit/studio-host-wave6-surface-and-comment-helpers"',
+            'from "./cuttoon-edit/studio-host-surface-and-comment-helpers"',
             "buildStudioLeftToolRailHandlers({",
             "studioLeftToolRailHandlers={studioLeftToolRailHandlers}",
           ],

@@ -3,13 +3,13 @@ import { collectStudioManifestClosure, type StudioViteManifest } from "./studio-
 // 스튜디오의 온라인 첫 사용 뒤에만 준비하며, 서비스 워커 설치 비용에는 포함하지 않는다.
 export const DRAWING_ROOTS = [
   "StudioRouter", "StudioMobileEditingDock", "StudioBrushStudio", "StudioInspectorAside", "StudioToolHintBubble", "StudioColorVisionHintPreview",
-  "StudioDraftSaveCenter", "StudioDurableSaveIntentPanel", "studio-legacy-editor-adapter", "studio-pages-history-durable-runtime",
-  "StudioPageThumbnails", "studio-lowlatency-predictor", "studio-procedural-foley-audio",
+  "StudioDraftSaveCenter", "StudioDurableSaveIntentPanel", "studio-legacy-editor-adapter", "pages-history-durable-runtime",
+  "StudioPageThumbnails", "lowlatency-predictor", "studio-procedural-foley-audio",
   "StudioDrawingClarityExport", "StudioExportMenuPanel", "StudioPromoHandoffSection", "StudioEnhancedExportMenuPanel",
-  "studio-export", "studio-capture-readiness", "studio-project-file", "studio-release-schedule",
-  "studio-publication-analytics", "studio-project-thumbnail", "studio-watermark-preferences-sqlite",
+  "studio-export", "capture-readiness", "project-file", "release-schedule",
+  "publication-analytics", "project-thumbnail", "watermark-preferences-sqlite",
   "studio-skia-document-font-source", "studio-skia-document-export", "studio-unified-preflight-contract",
-  "studio-autosave-sqlite-store", "studio-local-database-worker-client",
+  "autosave-sqlite-store", "local-database-worker-client",
 ];
 
 const SKIA_ENTRY = "../../packages/studio-engine-skia/src/index.ts";
@@ -41,9 +41,9 @@ export function collectStudioOfflineDrawingUrls(manifest: StudioViteManifest, em
   const urls = new Set([...roots, ...skiaDrawingEntries(manifest)].flatMap((key) => collectStudioManifestClosure(manifest, key)));
   // 저장 워커와 WASM은 정적 import 대신 별도 빌드 산출물로 나온다.
   for (const file of emittedFiles) {
-    if (/^(?:studio-local-database\.worker-[\w-]+\.js|sqlite3(?:-opfs-async-proxy|-worker1)?-[\w-]+\.(?:js|wasm))$/u.test(file)) urls.add(`/assets/${file}`);
+    if (/^(?:local-database\.worker-[\w-]+\.js|sqlite3(?:-opfs-async-proxy|-worker1)?-[\w-]+\.(?:js|wasm))$/u.test(file)) urls.add(`/assets/${file}`);
   }
-  if (![...urls].some((url) => /studio-local-database\.worker-/u.test(url))
+  if (![...urls].some((url) => /local-database\.worker-/u.test(url))
     || ![...urls].some((url) => /sqlite3-[\w-]+\.wasm$/u.test(url))) throw new Error("Offline storage worker/WASM missing");
   return [...urls].sort((left, right) => left.localeCompare(right));
 }

@@ -54,84 +54,84 @@ export {
 
 export {
   createFullStudioSupergapRuntimeHub,
-  createWave68To70ExtensionSubsystems,
-  registerWave68To70Extensions,
-} from "./70-extensions";
+  createFluidMotionDistillExtensions,
+  registerFluidMotionDistillExtensions,
+} from "./fluid-motion-distill-extensions";
 
 export {
-  createWave73To80ExtensionSubsystems,
-  registerWave73To80Extensions,
-} from "./80-extensions";
+  createInkRelightMultiviewHandoffExtensions,
+  registerInkRelightMultiviewHandoffExtensions,
+} from "./ink-relight-multiview-handoff-extensions";
 
 export {
-  createWave81To86ExtensionSubsystems,
-  registerWave81To86Extensions,
-} from "./86-extensions";
+  createParametricAudioDeltaMerchExtensions,
+  registerParametricAudioDeltaMerchExtensions,
+} from "./parametric-audio-delta-merch-extensions";
 
 export {
-  createWave87To92ExtensionSubsystems,
-  registerWave87To92Extensions,
-} from "./92-extensions";
+  createCausalMultiverseCurvilinearExtensions,
+  registerCausalMultiverseCurvilinearExtensions,
+} from "./causal-multiverse-curvilinear-extensions";
 
 export {
-  createWave93To98ExtensionSubsystems,
-  registerWave93To98Extensions,
-} from "./98-extensions";
+  createFederatedWebxrLipsyncC2paExtensions,
+  registerFederatedWebxrLipsyncC2paExtensions,
+} from "./federated-webxr-lipsync-c2pa-extensions";
 
 export {
-  createWave99To104ExtensionSubsystems,
-  registerWave99To104Extensions,
-} from "./104-extensions";
+  createSubframeScreentoneRecolorBalloonExtensions,
+  registerSubframeScreentoneRecolorBalloonExtensions,
+} from "./subframe-screentone-recolor-balloon-extensions";
 
 export {
-  createWave105To110ExtensionSubsystems,
-  registerWave105To110Extensions,
-} from "./110-extensions";
+  createVfxLoomisVerticalPacingExtensions,
+  registerVfxLoomisVerticalPacingExtensions,
+} from "./vfx-loomis-vertical-pacing-extensions";
 
 export {
-  createWave111To116ExtensionSubsystems,
-  registerWave111To116Extensions,
-} from "./116-extensions";
+  createNormalSumiNprFoleyRibbonExtensions,
+  registerNormalSumiNprFoleyRibbonExtensions,
+} from "./normal-sumi-npr-foley-ribbon-extensions";
 
 export {
-  createWave117To122ExtensionSubsystems,
-  registerWave117To122Extensions,
-} from "./122-extensions";
+  createVramForeshorteningXpbdBokehExtensions,
+  registerVramForeshorteningXpbdBokehExtensions,
+} from "./vram-foreshortening-xpbd-bokeh-extensions";
 
 export {
-  createWave123To128ExtensionSubsystems,
-  registerWave123To128Extensions,
-} from "./128-extensions";
+  createWardrobeCrosshatchImpositionVoiceExtensions,
+  registerWardrobeCrosshatchImpositionVoiceExtensions,
+} from "./wardrobe-crosshatch-imposition-voice-extensions";
 
 export {
-  createWave129To134ExtensionSubsystems,
-  registerWave129To134Extensions,
-} from "./134-extensions";
+  createRedlineBreakoutWatermarkAtmosphereExtensions,
+  registerRedlineBreakoutWatermarkAtmosphereExtensions,
+} from "./redline-breakout-watermark-atmosphere-extensions";
 
 export {
-  createWave135To140ExtensionSubsystems,
-  registerWave135To140Extensions,
-} from "./140-extensions";
+  createVanishingPigmentGazeSlicingExtensions,
+  registerVanishingPigmentGazeSlicingExtensions,
+} from "./vanishing-pigment-gaze-slicing-extensions";
 
 export {
-  createWave141To146ExtensionSubsystems,
-  registerWave141To146Extensions,
-} from "./146-extensions";
+  createAstronomyOledTypesetFastcdcExtensions,
+  registerAstronomyOledTypesetFastcdcExtensions,
+} from "./astronomy-oled-typeset-fastcdc-extensions";
 
 export {
-  createWave147To152ExtensionSubsystems,
-  registerWave147To152Extensions,
-} from "./152-extensions";
+  createHandPoseTailPreflightStylusExtensions,
+  registerHandPoseTailPreflightStylusExtensions,
+} from "./hand-pose-tail-preflight-stylus-extensions";
 
 export {
-  createWave153To158ExtensionSubsystems,
-  registerWave153To158Extensions,
-} from "./158-extensions";
+  createFacsAlttextBlendmodeWalExtensions,
+  registerFacsAlttextBlendmodeWalExtensions,
+} from "./facs-alttext-blendmode-wal-extensions";
 
 export {
-  createWave159To166ExtensionSubsystems,
-  registerWave159To166Extensions,
-} from "./166-extensions";
+  createArapTelemetryReflowCelSoundscapeExtensions,
+  registerArapTelemetryReflowCelSoundscapeExtensions,
+} from "./arap-telemetry-reflow-cel-soundscape-extensions";
 
 export {
   createFoundationalComputeRenderExtensions,

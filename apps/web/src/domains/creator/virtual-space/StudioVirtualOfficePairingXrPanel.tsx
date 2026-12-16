@@ -44,7 +44,7 @@ export function StudioVirtualOfficePairingXrPanel() {
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-3">
         <div>
           <h4 className="text-sm font-semibold text-accent">
-            Wave 2 · 원격 페어링 · 상태 모자 · 리셉션 매트릭스 · 3D XR 페데스탈
+            원격 페어링 · 상태 모자 · 리셉션 매트릭스 · 3D XR 페데스탈
           </h4>
           <p className="text-xs text-fg-2">
             Teemyco · Sococo · Tuple · Pop · Nooks · Virbela · Frame VR · Arthur

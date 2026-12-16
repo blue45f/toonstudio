@@ -197,8 +197,8 @@ export const LEARNING_PATHS: readonly LearningPath[] = [
   {
     id: "collaboration-production",
     title: "협업 제작 파이프라인",
-    summary: "역할과 권한을 정하고 동시 드로잉과 검수·승인, 외주 합의까지 팀 제작의 흐름을 만들어요.",
-    outcome: "분담표와 검수 기록이 갖춰진 팀 제작 한 회차",
+    summary: "역할과 권한을 정하고 동시 드로잉과 검수·승인, 외주 합의까지 팀 작업 흐름을 만들어요.",
+    outcome: "분담표와 검수 기록이 갖춰진 한 회차",
     level: "advanced",
     lessonIds: ["team-roles-permissions", "studio-co-drawing", "review-approval-flow", "outsourcing-communication"],
     recommendedGoals: ["studio", "publish"],

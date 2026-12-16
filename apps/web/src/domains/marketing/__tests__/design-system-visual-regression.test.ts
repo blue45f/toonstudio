@@ -1,3 +1,5 @@
+/// <reference types="node" />
+
 /**
  * 디자인 시스템 시각 회귀 자동 검증 테스트.
  *
@@ -68,7 +70,7 @@ describe("Calm Atelier 디자인 시스템 토큰 & Zero UI Slop 시각 회귀 �
       "domains/creator/canvas-chrome/StudioSpectralBlendPreviewChip.tsx",
       "domains/creator/canvas-chrome/studio-adaptive-floating-chrome.ts",
       "domains/creator/canvas-chrome/useAdaptiveFloatingChrome.ts",
-      "domains/creator/StudioDrawingWorkbenchControls.tsx",
+      "domains/creator/drawing/StudioDrawingWorkbenchControls.tsx",
       "domains/marketing/ir-interactive-moat.css",
       "domains/legal/technology/seminar-showcase/tech-seminar-remotion-compositions.tsx",
       "domains/legal/technology/seminar-showcase/tech-seminar-remotion-data.ts",
@@ -137,7 +139,7 @@ describe("Remotion 세미나 도식 컴포넌트 계약 회귀 가드", () => {
 
 describe(">= 82% 캔버스 뷰포트 가드 & 어댑티브 크롬 CLS 0 계약", () => {
   it("UI/UX v2 크롬 정본 상수(44px 상단바·48px 좌측 레일·82%/88%·7대 메뉴)와 산술 비율이 회귀하지 않는다", () => {
-    const chromeContractSource = readWebSrc("domains/creator/chrome/studio-ui-v2-chrome-contract.ts");
+    const chromeContractSource = readWebSrc("domains/creator/chrome/studio-ui-chrome-contract.ts");
     expect(chromeContractSource).toContain("desktopTopBarHeightPx: 44");
     expect(chromeContractSource).toContain("desktopLeftToolRailWidthPx: 48");
     expect(chromeContractSource).toContain("desktopMinCanvasAreaRatio: 0.82");

@@ -199,11 +199,11 @@ export const ENGINEERING_ATLAS_AI_COPILOT_STYLE: readonly EngineeringAtlasEntry[
         "Right before weekly deadlines, costly mistakes include character color/proportion drift across cuts, unlicensed reference pastes, weak first-10-second mobile pacing, and plot contradictions across 100+ episodes.",
       ),
       t(
-        "wasm64-publish-continuity-resilience의 continuity-diff-and-clipboard-guard.ts는 OKLCH 왕복 색차(ΔE)와 영역 비율 비교로 0-토큰 캐릭터 연속성 이탈 핀과 원클릭 보정 델타를 만들고, PNG, JPEG, WebP 바이너리 헤더에서 XMP, EXIF, C2PA, DoNotTrain, 상업 제한 메타데이터를 파싱해 붙여넣기 직전에 차단합니다.",
+        "wasm64/publish-continuity-resilience의 continuity-diff-and-clipboard-guard.ts는 OKLCH 왕복 색차(ΔE)와 영역 비율 비교로 0-토큰 캐릭터 연속성 이탈 핀과 원클릭 보정 델타를 만들고, PNG, JPEG, WebP 바이너리 헤더에서 XMP, EXIF, C2PA, DoNotTrain, 상업 제한 메타데이터를 파싱해 붙여넣기 직전에 차단합니다.",
         "continuity-diff-and-clipboard-guard.ts computes OKLCH ΔE and region-ratio drift pins with one-click correction deltas at 0 tokens, and inspects PNG, JPEG and WebP headers for XMP, EXIF, C2PA, DoNotTrain and commercial flags before paste.",
       ),
       t(
-        "wasm64-supergap-motion-audio의 Pillar C(#10, #11, #13)는 연재 편집·리텐션 QA를 밀리초 단위로 앞당깁니다. ① mobile-retention-heatmap.ts는 390×844·360×800 모바일 뷰포트에서 40컷 대사 과부하·빈 여백 지루함·시선 역행·10초 훅을 2ms 만에 분석합니다(극적 정적 여백은 예외 처리). ② dialogue-spreadsheet-binder.ts는 64컷 128말풍선의 다국어 리플로우·보이스 큐·결정론적 Undo/Redo·TSV를 7ms 안에 양방향 동기화합니다.",
+        "wasm64/dialogue-reflow-retention의 Pillar C(#10, #11, #13)는 연재 편집·리텐션 QA를 밀리초 단위로 앞당깁니다. ① mobile-retention-heatmap.ts는 390×844·360×800 모바일 뷰포트에서 40컷 대사 과부하·빈 여백 지루함·시선 역행·10초 훅을 2ms 만에 분석합니다(극적 정적 여백은 예외 처리). ② dialogue-spreadsheet-binder.ts는 64컷 128말풍선의 다국어 리플로우·보이스 큐·결정론적 Undo/Redo·TSV를 7ms 안에 양방향 동기화합니다.",
         "Pillar C (#10, #11, #13) accelerates editorial QA to milliseconds: mobile-retention-heatmap.ts analyzes 40 cuts on 390×844 and 360×800 mobile viewports in 2 ms (respecting dramatic pauses), and dialogue-spreadsheet-binder.ts bidirectionally syncs 64 cuts / 128 balloons with CJK/EN reflow, voice cues, undo/redo and TSV in 7 ms.",
       ),
       t(

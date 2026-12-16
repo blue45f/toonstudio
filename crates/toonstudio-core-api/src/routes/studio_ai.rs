@@ -101,6 +101,7 @@ pub fn handle(
     config: &ServerConfig,
     storage: &dyn CoreStorage,
     ai: &StudioAiRuntime,
+    rust_db_authoritative: bool,
 ) -> Result<Option<HttpResponse>, ApiError> {
     match (&req.method, req.path.as_str()) {
         (HttpMethod::Get, "/api/studio-ai/status") => Ok(Some(ai_status(ai))),
@@ -110,7 +111,7 @@ pub fn handle(
         | (HttpMethod::Get, "/api/studio-ai/openai-assist/free-quota-status") => {
             Ok(Some(free_quota_status(ai)))
         }
-        (HttpMethod::Get, "/api/studio/ai/monthly-credits/status") => {
+        (HttpMethod::Get, "/api/studio/ai/monthly-credits/status") if rust_db_authoritative => {
             Ok(Some(monthly_credits_status(ctx, config, storage)))
         }
         _ => Ok(None),

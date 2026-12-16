@@ -26,8 +26,12 @@ pub fn handle(
         return Ok(None);
     }
     if ctx.auth_user.is_none() {
-        return Err(ApiError::new(401, json!({ "message": "로그인이 필요해요." })));
-    }    let period_raw = req.query_first("period").unwrap_or("");
+        return Err(ApiError::new(
+            401,
+            json!({ "message": "로그인이 필요해요." }),
+        ));
+    }
+    let period_raw = req.query_first("period").unwrap_or("");
     let Some((period, days, seed_base)) = parse_period(period_raw) else {
         return Err(ApiError::new(
             400,
@@ -56,7 +60,8 @@ pub fn handle(
 }
 
 fn parse_period(raw: &str) -> Option<(&'static str, u64, u32)> {
-    match raw {        "7d" => Some(("7d", 7, 1107)),
+    match raw {
+        "7d" => Some(("7d", 7, 1107)),
         "30d" => Some(("30d", 30, 1130)),
         "90d" => Some(("90d", 90, 1190)),
         _ => None,
@@ -84,7 +89,8 @@ fn compute_delta_pct(current: f64, previous: f64) -> f64 {
 }
 
 fn normalize_shares(values: &[f64]) -> Vec<f64> {
-    let total: f64 = values.iter().sum();    if total <= 0.0 {
+    let total: f64 = values.iter().sum();
+    if total <= 0.0 {
         return vec![0.0; values.len()];
     }
     let raw: Vec<f64> = values.iter().map(|v| (v / total) * 100.0).collect();
@@ -113,7 +119,12 @@ fn compute_retention(episodes: &[(u32, &str, u64)]) -> (Vec<Value>, Vec<u32>) {
     let mut drop_offs = Vec::new();
     for (idx, &(ep, title, views)) in episodes.iter().enumerate() {
         let prev_views = if idx == 0 { views } else { episodes[idx - 1].2 } as f64;
-        let ret_pct = if first_views > 0.0 { (views as f64 / first_views) * 100.0 } else { 0.0 };        let drop_pct = if idx == 0 || prev_views <= 0.0 {
+        let ret_pct = if first_views > 0.0 {
+            (views as f64 / first_views) * 100.0
+        } else {
+            0.0
+        };
+        let drop_pct = if idx == 0 || prev_views <= 0.0 {
             0.0
         } else {
             ((prev_views - views as f64) / prev_views) * 100.0
@@ -144,11 +155,16 @@ fn mulberry32(seed: u32) -> impl FnMut() -> f64 {
     }
 }
 
-fn build_mock_analytics(period: &str, days: u64, seed_base: u32, series_id: Option<&str>) -> Value {    let resolved_id = match series_id {
+fn build_mock_analytics(period: &str, days: u64, seed_base: u32, series_id: Option<&str>) -> Value {
+    let resolved_id = match series_id {
         Some("series-starfall") => "series-starfall",
         _ => "series-midnight-diner",
     };
-    let ep_count: u32 = if resolved_id == "series-starfall" { 8 } else { 12 };
+    let ep_count: u32 = if resolved_id == "series-starfall" {
+        8
+    } else {
+        12
+    };
     let mut rand = mulberry32(seed_base + (resolved_id.len() as u32) * 131);
     let now_ms = unix_timestamp_ms();
     let scale = (days as f64) / 30.0;
@@ -161,9 +177,15 @@ fn build_mock_analytics(period: &str, days: u64, seed_base: u32, series_id: Opti
     for ep in 1..=ep_count {
         let base = 42_000.0 * (-0.055 * f64::from(ep - 1)).exp();
         let cliff = if ep == 7 { 0.62 } else { 1.0 };
-        let rebound = if ep > 7 { 1.0 + 0.04 * f64::from(ep - 7) } else { 1.0 };
+        let rebound = if ep > 7 {
+            1.0 + 0.04 * f64::from(ep - 7)
+        } else {
+            1.0
+        };
         let noise = 0.94 + rand() * 0.12;
-        let views = ((base * cliff * rebound * noise).round() * scale).round().max(120.0) as u64;
+        let views = ((base * cliff * rebound * noise).round() * scale)
+            .round()
+            .max(120.0) as u64;
         let likes = ((views as f64) * (0.055 + rand() * 0.02)).round() as u64;
         let comments = ((views as f64) * (0.006 + rand() * 0.004)).round() as u64;
         let new_subs = ((views as f64) * (0.004 + rand() * 0.003)).round() as u64;
@@ -179,8 +201,11 @@ fn build_mock_analytics(period: &str, days: u64, seed_base: u32, series_id: Opti
             "episode": ep, "title": ep_title, "publishedAt": pub_date,
             "views": views, "likes": likes, "comments": comments, "newSubscribers": new_subs,
         }));
-    }    let ret_refs: Vec<(u32, &str, u64)> =
-        ret_inputs.iter().map(|(e, t, v)| (*e, t.as_str(), *v)).collect();
+    }
+    let ret_refs: Vec<(u32, &str, u64)> = ret_inputs
+        .iter()
+        .map(|(e, t, v)| (*e, t.as_str(), *v))
+        .collect();
     let (retention, drop_off_episodes) = compute_retention(&ret_refs);
     let conv_val = if total_views > 0 {
         round1(((total_subs as f64) / (total_views as f64)) * 100.0)
@@ -203,7 +228,10 @@ fn build_mock_analytics(period: &str, days: u64, seed_base: u32, series_id: Opti
         ("external", "외부 유입", "External", 9.0),
         ("community", "커뮤니티", "Community", 5.0),
     ];
-    let jittered: Vec<f64> = src_defs.iter().map(|d| d.3 * (0.9 + rand() * 0.2)).collect();
+    let jittered: Vec<f64> = src_defs
+        .iter()
+        .map(|d| d.3 * (0.9 + rand() * 0.2))
+        .collect();
     let shares = normalize_shares(&jittered);
     let traffic_sources: Vec<Value> = src_defs
         .iter()
@@ -215,7 +243,8 @@ fn build_mock_analytics(period: &str, days: u64, seed_base: u32, series_id: Opti
                 "sharePct": shares[idx],
             })
         })
-        .collect();    json!({
+        .collect();
+    json!({
         "seriesId": resolved_id,
         "period": period,
         "generatedAt": format_iso8601_utc(now_ms),
@@ -252,7 +281,8 @@ fn event_source_and_medium(ev: &TrafficEventRecord) -> (String, String) {
         .map(str::trim)
         .filter(|s| !s.is_empty())
         .unwrap_or("direct")
-        .to_string();    let medium = ev
+        .to_string();
+    let medium = ev
         .metadata
         .get("medium")
         .and_then(Value::as_str)
@@ -289,7 +319,8 @@ fn build_real_analytics(
             .filter(|t| !t.slug.trim().is_empty())
             .map(|t| (t.slug.clone(), t.title.clone()))
             .collect()
-    });    let selected = match series_id {
+    });
+    let selected = match series_id {
         Some(target) => catalog
             .find_title(None, target)
             .filter(|t| !t.slug.trim().is_empty())
@@ -327,7 +358,8 @@ fn build_real_analytics(
         if !is_cur && !is_prev {
             continue;
         }
-        let matches = ev.path == detail_path || ev.path.starts_with(&read_prefix);        if !matches {
+        let matches = ev.path == detail_path || ev.path.starts_with(&read_prefix);
+        if !matches {
             continue;
         }
         if ev.path == detail_path {
@@ -338,7 +370,11 @@ fn build_real_analytics(
             }
         } else if let Ok(ep) = ev.path[read_prefix.len()..].parse::<u32>() {
             if ep >= 1 {
-                let target = if is_cur { &mut ep_views } else { &mut prev_ep_views };
+                let target = if is_cur {
+                    &mut ep_views
+                } else {
+                    &mut prev_ep_views
+                };
                 *target.entry(ep).or_insert(0) += 1;
             }
         }
@@ -359,9 +395,12 @@ fn build_real_analytics(
             "episode": ep, "title": label, "publishedAt": "", "views": views,
         }));
     }
-    let ret_refs: Vec<(u32, &str, u64)> =
-        ret_inputs.iter().map(|(e, t, v)| (*e, t.as_str(), *v)).collect();
-    let (retention, drop_off_episodes) = compute_retention(&ret_refs);    let total_views = detail_views + sum_ep;
+    let ret_refs: Vec<(u32, &str, u64)> = ret_inputs
+        .iter()
+        .map(|(e, t, v)| (*e, t.as_str(), *v))
+        .collect();
+    let (retention, drop_off_episodes) = compute_retention(&ret_refs);
+    let total_views = detail_views + sum_ep;
     let prev_total_views = prev_detail_views + prev_ep_views.values().sum::<u64>();
     let mut src_rows: Vec<((String, String), u64)> =
         src_counts.into_iter().filter(|&(_, v)| v > 0).collect();

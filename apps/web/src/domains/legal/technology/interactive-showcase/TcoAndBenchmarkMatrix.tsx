@@ -8,6 +8,7 @@ import {
 } from "./interactive-showcase-data";
 import { pickShowcaseText, showcaseBi } from "./interactive-showcase-models";
 
+import { ResponsiveTable } from "@/shared/components/ResponsiveTable";
 import { cx } from "@/shared/lib/cx";
 import { useBilingualI18nRevision } from "@/shared/lib/i18n-bilingual-copy";
 
@@ -103,8 +104,14 @@ export function TcoAndBenchmarkMatrix({ className }: TcoAndBenchmarkMatrixProps)
       </div>
 
       {/* 6개 엔지니어링 차원 고대비 비교 표 */}
-      <div className="mt-4 overflow-x-auto rounded-2xl border border-line bg-card/80">
-        <table className="w-full min-w-[720px] border-collapse text-left text-sm">
+      <ResponsiveTable
+        label={showcaseBi(
+          "6개 엔지니어링 차원 비교표",
+          "6-dimension engineering comparison table",
+        )}
+        wrapperClassName="mt-4 rounded-2xl border border-line bg-card/80"
+        tableClassName="text-sm"
+      >
           <caption className="sr-only">
             {showcaseBi(
               "ToonStudio의 로컬 우선 구조와 클라우드 종속형, 데스크톱 설치형 도구를 6가지 엔지니어링 지표로 비교",
@@ -182,8 +189,7 @@ export function TcoAndBenchmarkMatrix({ className }: TcoAndBenchmarkMatrixProps)
               );
             })}
           </tbody>
-        </table>
-      </div>
+      </ResponsiveTable>
     </section>
   );
 }

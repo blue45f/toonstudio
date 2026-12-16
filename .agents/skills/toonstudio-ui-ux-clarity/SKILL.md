@@ -76,7 +76,7 @@ description: DESIGN.md 정본을 기준으로 ToonStudio 전 화면의 UI/UX를 
 node scripts/check-anti-ai-slop.mjs
 
 # 2) UI/UX 디자인·경로·44px 타깃·무스피너 계약 검사
-node scripts/verify-ui-ux-v2-contracts.mjs
+node scripts/verify-ui-ux-contracts.mjs
 
 # 3) 신규 고아 UI 서피스 차단 검사
 pnpm run check:orphan-surfaces:gate

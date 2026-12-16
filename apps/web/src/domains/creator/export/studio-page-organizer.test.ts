@@ -63,6 +63,22 @@ describe("studio page organizer", () => {
     expect(PAGES.map((page) => page.id)).toEqual(["page-1", "page-2", "page-3", "page-4"]);
   });
 
+  it("collects cuts awaiting review or revision for the 내가 봐야 할 컷 filter", () => {
+    const entries = buildStudioPageOrganizerEntries([
+      { id: "draft", review: { status: "draft" }, elements: [] },
+      { id: "waiting", review: { status: "needs-review", assignee: "민지" }, elements: [] },
+      { id: "revise", review: { status: "changes-requested" }, elements: [] },
+      { id: "done", review: { status: "approved", locked: true }, elements: [] },
+      { id: "none", elements: [] },
+    ]);
+
+    expect(filterStudioPageOrganizerEntries(entries, "", "awaiting-review").map((entry) => entry.id))
+      .toEqual(["waiting", "revise"]);
+    // 담당자는 자유 텍스트라 이름 검색으로 내 몫만 좁힌다.
+    expect(filterStudioPageOrganizerEntries(entries, "민지", "awaiting-review").map((entry) => entry.id))
+      .toEqual(["waiting"]);
+  });
+
   it("enforces search budgets for hostile or unusually large pages", () => {
     const oversized = {
       id: "large",

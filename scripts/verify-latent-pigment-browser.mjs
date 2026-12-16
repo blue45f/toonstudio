@@ -33,9 +33,9 @@ const FIXTURE_EXPORTS = [
   ["pigment/toonstudio-pigment.ts", "*"],
   ["pigment/latent-pigment-table.ts", "bakeLatentPigmentTable, mixRgbLatentPigmentTable"],
   ["pigment/latent-pigment-shaders.ts", "latentPigmentWebGpuTableUpload"],
-  ["brush-studio-v6-engine.ts", "BRUSH_STUDIO_V6_RECIPES, createBrushStudioV6Program"],
-  ["brush-studio-v6-preview.ts", "renderBrushStudioV6Preview, attachBrushStudioV6LivePreview"],
-  ["brush-studio-v6-pigment-provider.ts", "brushStudioV6PigmentProviderForNode"],
+  ["brush-studio-engine.ts", "BRUSH_STUDIO_V6_RECIPES, createBrushStudioV6Program"],
+  ["brush-studio-preview-lab.ts", "renderBrushStudioV6Preview, attachBrushStudioV6LivePreview"],
+  ["brush-studio-pigment-provider.ts", "brushStudioV6PigmentProviderForNode"],
 ];
 const HTML = `<!doctype html>
 <html lang="ko"><head><meta charset="utf-8"><title>자체 안료 브러시 검증</title>

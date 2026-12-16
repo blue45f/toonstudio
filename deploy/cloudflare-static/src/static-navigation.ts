@@ -6,9 +6,29 @@ const EXPLICIT_HTML_ACCEPT = /(?:^|,)\s*(?:text\/html|application\/xhtml\+xml)(?
 const WILDCARD_OR_HTML_ACCEPT = /(?:^|,)\s*(?:text\/html|application\/xhtml\+xml|\*\/\*)(?=\s*(?:[;,]|$))/iu;
 const DOCUMENT_COMPATIBLE_DESTINATIONS = new Set(["document", "iframe", "empty"]);
 
+declare const __TOONSTUDIO_ROOT_PRELOAD_LINKS__: readonly string[] | undefined;
+
+const ROOT_FONT_PRELOAD_PATH = "/fonts/space-grotesk/v22/V8mDoQDjQSkFtoMM3T6r8E7mPbF4C_k3HqU.woff2";
 const ROOT_FONT_PRELOAD_LINK =
-  '</fonts/space-grotesk/v22/V8mDoQDjQSkFtoMM3T6r8E7mPbF4C_k3HqU.woff2>; rel=preload; as=font; type="font/woff2"; crossorigin';
+  `<${ROOT_FONT_PRELOAD_PATH}>; rel=preload; as=font; type="font/woff2"; crossorigin`;
 const ROOT_SPECULATION_RULES_HEADER = '"/speculation-rules.json"';
+
+function parseConfiguredPreloadLinks(value: unknown): readonly string[] {
+  if (!Array.isArray(value)) return [];
+  return value
+    .map((entry) => (typeof entry === "string" ? entry.trim() : ""))
+    .filter((entry) => entry.length > 0);
+}
+
+export function resolveConfiguredRootPreloadLinks(): readonly string[] {
+  const configured = typeof __TOONSTUDIO_ROOT_PRELOAD_LINKS__ === "undefined"
+    ? []
+    : parseConfiguredPreloadLinks(__TOONSTUDIO_ROOT_PRELOAD_LINKS__);
+  if (configured.length === 0) return [ROOT_FONT_PRELOAD_LINK];
+  return configured.some((entry) => entry.includes(`<${ROOT_FONT_PRELOAD_PATH}>`))
+    ? configured
+    : [ROOT_FONT_PRELOAD_LINK, ...configured];
+}
 
 const COOP_COEP_PREFIXES = ["/studio", "/draw-app"] as const;
 const NOINDEX_NOFOLLOW_PREFIXES = [
@@ -39,9 +59,43 @@ function matchesRoutePrefix(pathname: string, prefix: string): boolean {
   return pathname === prefix || pathname.startsWith(`${prefix}/`);
 }
 
-function applyRootHintHeaders(headers: Headers): void {
-  if (!headers.has("link")) {
-    headers.set("link", ROOT_FONT_PRELOAD_LINK);
+function readLinkTarget(linkValue: string): string | null {
+  const match = linkValue.match(/<([^>]+)>/u);
+  return match ? match[1] ?? null : null;
+}
+
+function collectExistingLinkInfo(existingHeader: string | null): {
+  readonly targets: Set<string>;
+  readonly entries: Set<string>;
+} {
+  const targets = new Set<string>();
+  const entries = new Set<string>();
+  if (!existingHeader) return { targets, entries };
+  for (const rawEntry of existingHeader.split(",")) {
+    const trimmed = rawEntry.trim();
+    if (!trimmed) continue;
+    entries.add(trimmed);
+    const target = readLinkTarget(trimmed);
+    if (target) targets.add(target);
+  }
+  return { targets, entries };
+}
+
+export function applyRootHintHeaders(
+  headers: Headers,
+  preloadLinks: readonly string[] = resolveConfiguredRootPreloadLinks(),
+): void {
+  const { targets, entries } = collectExistingLinkInfo(headers.get("link"));
+  for (const link of preloadLinks) {
+    const trimmed = link.trim();
+    if (!trimmed) continue;
+    const target = readLinkTarget(trimmed);
+    if (entries.has(trimmed) || (target !== null && targets.has(target))) {
+      continue;
+    }
+    headers.append("link", trimmed);
+    entries.add(trimmed);
+    if (target) targets.add(target);
   }
   if (!headers.has("speculation-rules")) {
     headers.set("speculation-rules", ROOT_SPECULATION_RULES_HEADER);

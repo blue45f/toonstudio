@@ -4,6 +4,7 @@
 //!   100% 안전 Rust로 제공하며, 복구·리퀴파이·플러드 스캔(`drawing_tools_pro_heal_liquify`) 및
 //!   스트로크 보정·들로네 삼각분할(`drawing_tools_pro_geom`)을 통합 재익스포트한다.
 
+use crate::scratch_arena::with_kernel_scratch_result;
 use crate::{checked_rgba_len, DrawingCoreError};
 
 pub use crate::drawing_tools_pro_geom::{
@@ -178,104 +179,110 @@ pub fn smudge_stroke_rgba_in_place(
     let r_ceil = safe_radius.ceil() as i64;
     let max_snap_w = (w_i.min(r_ceil * 2 + 2)).max(1) as usize;
     let max_snap_h = (h_i.min(r_ceil * 2 + 2)).max(1) as usize;
-    let mut snapshot = vec![0u8; max_snap_w * max_snap_h * 4];
-    let mut applied_dabs = 0usize;
+    let snap_bytes = max_snap_w * max_snap_h * 4;
+    with_kernel_scratch_result(|pool| {
+        let snapshot = pool.slice_u8_a(snap_bytes, true);
+        let mut applied_dabs = 0usize;
 
-    for i in 1..resampled.len() {
-        let prev = resampled[i - 1];
-        let curr = resampled[i];
-        let off_x = prev[0] - curr[0];
-        let off_y = prev[1] - curr[1];
-        let min_x = ((curr[0] - r_ceil as f64).floor() as i64).clamp(0, w_i - 1);
-        let max_x = ((curr[0] + r_ceil as f64).ceil() as i64).clamp(0, w_i - 1);
-        let min_y = ((curr[1] - r_ceil as f64).floor() as i64).clamp(0, h_i - 1);
-        let max_y = ((curr[1] + r_ceil as f64).ceil() as i64).clamp(0, h_i - 1);
-        if min_x > max_x || min_y > max_y {
-            continue;
-        }
-        let box_w = (max_x - min_x + 1) as usize;
-        let box_h = (max_y - min_y + 1) as usize;
-        let step_finger_mix = if finger_amount0 > 0.0 {
-            finger_amount0 * (1.0 - finger_decay).powi((i - 1) as i32)
-        } else {
-            0.0
-        };
+        for i in 1..resampled.len() {
+            let prev = resampled[i - 1];
+            let curr = resampled[i];
+            let off_x = prev[0] - curr[0];
+            let off_y = prev[1] - curr[1];
+            let min_x = ((curr[0] - r_ceil as f64).floor() as i64).clamp(0, w_i - 1);
+            let max_x = ((curr[0] + r_ceil as f64).ceil() as i64).clamp(0, w_i - 1);
+            let min_y = ((curr[1] - r_ceil as f64).floor() as i64).clamp(0, h_i - 1);
+            let max_y = ((curr[1] + r_ceil as f64).ceil() as i64).clamp(0, h_i - 1);
+            if min_x > max_x || min_y > max_y {
+                continue;
+            }
+            let box_w = (max_x - min_x + 1) as usize;
+            let box_h = (max_y - min_y + 1) as usize;
+            let step_finger_mix = if finger_amount0 > 0.0 {
+                finger_amount0 * (1.0 - finger_decay).powi((i - 1) as i32)
+            } else {
+                0.0
+            };
 
-        for sy in 0..box_h {
-            let dest_y = min_y + sy as i64;
-            for sx in 0..box_w {
-                let dest_x = min_x + sx as i64;
-                let src_x = ((dest_x as f64 + off_x).round() as i64).clamp(0, w_i - 1) as usize;
-                let src_y = ((dest_y as f64 + off_y).round() as i64).clamp(0, h_i - 1) as usize;
-                let src_idx = (src_y * w_u + src_x) * 4;
-                let out_idx = (sy * box_w + sx) * 4;
-                if step_finger_mix <= 1e-5 {
-                    snapshot[out_idx..out_idx + 4].copy_from_slice(&rgba[src_idx..src_idx + 4]);
-                } else {
-                    let base_a = f64::from(rgba[src_idx + 3]) / 255.0;
-                    let fg_a = fa / 255.0;
-                    let mixed_a = base_a + (fg_a - base_a) * step_finger_mix;
-                    if mixed_a > SMUDGE_PREMULTIPLY_EPSILON {
-                        let inv = 1.0 / mixed_a;
-                        for c in 0..3 {
-                            let fg_c = [fr, fg, fb][c];
-                            let v = (f64::from(rgba[src_idx + c]) * base_a * (1.0 - step_finger_mix)
-                                + fg_c * fg_a * step_finger_mix)
-                                * inv;
-                            snapshot[out_idx + c] = f64_to_u8_clamped_ties_even(v);
-                        }
+            for sy in 0..box_h {
+                let dest_y = min_y + sy as i64;
+                for sx in 0..box_w {
+                    let dest_x = min_x + sx as i64;
+                    let src_x = ((dest_x as f64 + off_x).round() as i64).clamp(0, w_i - 1) as usize;
+                    let src_y = ((dest_y as f64 + off_y).round() as i64).clamp(0, h_i - 1) as usize;
+                    let src_idx = (src_y * w_u + src_x) * 4;
+                    let out_idx = (sy * box_w + sx) * 4;
+                    if step_finger_mix <= 1e-5 {
+                        snapshot[out_idx..out_idx + 4].copy_from_slice(&rgba[src_idx..src_idx + 4]);
                     } else {
-                        snapshot[out_idx] = 0;
-                        snapshot[out_idx + 1] = 0;
-                        snapshot[out_idx + 2] = 0;
-                    }
-                    let a_val = f64::from(rgba[src_idx + 3])
-                        + (fa - f64::from(rgba[src_idx + 3])) * step_finger_mix;
-                    snapshot[out_idx + 3] = f64_to_u8_clamped_ties_even(a_val);
-                }
-            }
-        }
-
-        for sy in 0..box_h {
-            let dest_y = (min_y + sy as i64) as usize;
-            for sx in 0..box_w {
-                let dest_x = (min_x + sx as i64) as usize;
-                let weight = smudge_brush_weight(
-                    dest_x as f64 - curr[0],
-                    dest_y as f64 - curr[1],
-                    safe_radius,
-                    hardness,
-                );
-                if weight <= 0.0 {
-                    continue;
-                }
-                let amount = strength * weight;
-                if amount <= 0.0 {
-                    continue;
-                }
-                let dest_idx = (dest_y * w_u + dest_x) * 4;
-                let src_idx = (sy * box_w + sx) * 4;
-                let dest_alpha = f64::from(rgba[dest_idx + 3]) / 255.0;
-                let src_alpha = f64::from(snapshot[src_idx + 3]) / 255.0;
-                let out_alpha = dest_alpha + (src_alpha - dest_alpha) * amount;
-                if out_alpha > SMUDGE_PREMULTIPLY_EPSILON {
-                    let inv = 1.0 / out_alpha;
-                    for c in 0..3 {
-                        let dp = f64::from(rgba[dest_idx + c]) * dest_alpha;
-                        let sp = f64::from(snapshot[src_idx + c]) * src_alpha;
-                        rgba[dest_idx + c] =
-                            f64_to_u8_clamped_ties_even((dp + (sp - dp) * amount) * inv);
+                        let base_a = f64::from(rgba[src_idx + 3]) / 255.0;
+                        let fg_a = fa / 255.0;
+                        let mixed_a = base_a + (fg_a - base_a) * step_finger_mix;
+                        if mixed_a > SMUDGE_PREMULTIPLY_EPSILON {
+                            let inv = 1.0 / mixed_a;
+                            for c in 0..3 {
+                                let fg_c = [fr, fg, fb][c];
+                                let v = (f64::from(rgba[src_idx + c])
+                                    * base_a
+                                    * (1.0 - step_finger_mix)
+                                    + fg_c * fg_a * step_finger_mix)
+                                    * inv;
+                                snapshot[out_idx + c] = f64_to_u8_clamped_ties_even(v);
+                            }
+                        } else {
+                            snapshot[out_idx] = 0;
+                            snapshot[out_idx + 1] = 0;
+                            snapshot[out_idx + 2] = 0;
+                        }
+                        let a_val = f64::from(rgba[src_idx + 3])
+                            + (fa - f64::from(rgba[src_idx + 3])) * step_finger_mix;
+                        snapshot[out_idx + 3] = f64_to_u8_clamped_ties_even(a_val);
                     }
                 }
-                let a_lerp = f64::from(rgba[dest_idx + 3])
-                    + (f64::from(snapshot[src_idx + 3]) - f64::from(rgba[dest_idx + 3])) * amount;
-                rgba[dest_idx + 3] = f64_to_u8_clamped_ties_even(a_lerp);
             }
-        }
-        applied_dabs += 1;
-    }
 
-    Ok(applied_dabs)
+            for sy in 0..box_h {
+                let dest_y = (min_y + sy as i64) as usize;
+                for sx in 0..box_w {
+                    let dest_x = (min_x + sx as i64) as usize;
+                    let weight = smudge_brush_weight(
+                        dest_x as f64 - curr[0],
+                        dest_y as f64 - curr[1],
+                        safe_radius,
+                        hardness,
+                    );
+                    if weight <= 0.0 {
+                        continue;
+                    }
+                    let amount = strength * weight;
+                    if amount <= 0.0 {
+                        continue;
+                    }
+                    let dest_idx = (dest_y * w_u + dest_x) * 4;
+                    let src_idx = (sy * box_w + sx) * 4;
+                    let dest_alpha = f64::from(rgba[dest_idx + 3]) / 255.0;
+                    let src_alpha = f64::from(snapshot[src_idx + 3]) / 255.0;
+                    let out_alpha = dest_alpha + (src_alpha - dest_alpha) * amount;
+                    if out_alpha > SMUDGE_PREMULTIPLY_EPSILON {
+                        let inv = 1.0 / out_alpha;
+                        for c in 0..3 {
+                            let dp = f64::from(rgba[dest_idx + c]) * dest_alpha;
+                            let sp = f64::from(snapshot[src_idx + c]) * src_alpha;
+                            rgba[dest_idx + c] =
+                                f64_to_u8_clamped_ties_even((dp + (sp - dp) * amount) * inv);
+                        }
+                    }
+                    let a_lerp = f64::from(rgba[dest_idx + 3])
+                        + (f64::from(snapshot[src_idx + 3]) - f64::from(rgba[dest_idx + 3]))
+                            * amount;
+                    rgba[dest_idx + 3] = f64_to_u8_clamped_ties_even(a_lerp);
+                }
+            }
+            applied_dabs += 1;
+        }
+
+        Ok(applied_dabs)
+    })
 }
 
 /// 닷지·번·스펀지 모드.

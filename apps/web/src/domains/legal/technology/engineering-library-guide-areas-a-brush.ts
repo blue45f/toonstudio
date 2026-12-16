@@ -146,8 +146,8 @@ export const LIBRARY_AREA_BRUSH_ENGINES: LibraryGuideArea = {
         "It cannot replace natural media such as pencil or watercolor, or compound brushes (survey item E10). lazy-brush runs only in the precision smoothing mode, and the product applies it to every input device.",
       ),
       paths: [
-        `${DRAWING}/studio-perfect-freehand.ts`,
-        `${DRAWING}/studio-lazy-brush-stabilizer.ts`,
+        `${DRAWING}/workspace/perfect-freehand.ts`,
+        `${DRAWING}/workspace/lazy-brush-stabilizer.ts`,
         "docs/adr/0005-inking-pipeline-staged.md",
       ],
       license: "MIT",
@@ -210,8 +210,8 @@ export const LIBRARY_AREA_BRUSH_ENGINES: LibraryGuideArea = {
       ),
       paths: [
         `${DRAWING}/render/studio-vello-hub.ts`,
-        `${DRAWING}/studio-svg-product-provider-plan.ts`,
-        `${DRAWING}/studio-svg-vello-product-router.ts`,
+        `${DRAWING}/workspace/svg-product-provider-plan.ts`,
+        `${DRAWING}/workspace/svg-vello-product-router.ts`,
         "crates/studio-engine-vello/Cargo.toml",
       ],
       license: "Apache-2.0 OR MIT",
@@ -240,7 +240,7 @@ export const LIBRARY_AREA_BRUSH_ENGINES: LibraryGuideArea = {
       ),
       paths: [
         `${DRAWING}/brush/studio-p5-brush-standalone-runtime-adapter.ts`,
-        `${DRAWING}/studio-procedural-artistic-brush-provider.ts`,
+        `${DRAWING}/workspace/procedural-artistic-brush-provider.ts`,
         "patches/p5.brush@2.2.1.patch",
       ],
       license: "MIT",
@@ -270,8 +270,8 @@ export const LIBRARY_AREA_BRUSH_ENGINES: LibraryGuideArea = {
       ),
       paths: [
         `${DRAWING}/brush/stroke-sandbox/pigment/latent-pigment-mixer.ts`,
-        `${DRAWING}/brush/stroke-sandbox/brush-studio-v6-pigment-provider.ts`,
-        `${DRAWING}/brush/stroke-sandbox/brush-studio-v6-license-profile.ts`,
+        `${DRAWING}/brush/stroke-sandbox/brush-studio-pigment-provider.ts`,
+        `${DRAWING}/brush/stroke-sandbox/brush-studio-license-profile.ts`,
         "docs/features/latent-pigment-mixing.md",
       ],
       license: "Project license",

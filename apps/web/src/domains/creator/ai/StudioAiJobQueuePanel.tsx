@@ -323,6 +323,15 @@ export function StudioAiJobQueuePanel({
                   </p>
                 )}
 
+                {job.status === "failed" && (
+                  <p className="text-xs leading-relaxed text-fg-2 [word-break:keep-all]">
+                    실패한 작업의 결과는 원고에 적용되지 않았어요. 다시 생성하면 새 작업으로 시작해요.
+                    {job.estimatedCredits > 0
+                      ? " 위에 적힌 예상 크레딧은 실제 정산과 다를 수 있으니, 정산 내역은 크레딧 기록에서 확인해 주세요."
+                      : ""}
+                  </p>
+                )}
+
                 <div className="flex flex-wrap items-center gap-2 pt-0.5">
                   {job.status === "awaiting-confirmation" && onConfirm && (
                     <>

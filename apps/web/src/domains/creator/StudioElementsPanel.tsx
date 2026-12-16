@@ -133,7 +133,7 @@ function ElementTile({
         <Grip
           size={11}
           aria-hidden
-          className="absolute right-0.5 top-0.5 text-[oklch(0.35_0.02_65/0.55)] opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
+          className="absolute right-0.5 top-0.5 text-[oklch(0.35_0.02_65/0.55)] opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 pointer-coarse:opacity-60"
         />
       </div>
       <span className="studio-catalog-name mt-1 block w-full truncate text-center text-xs font-medium text-fg-2">
@@ -509,7 +509,7 @@ export function StudioElementsPanel({
                     <Grip
                       size={10}
                       aria-hidden
-                      className="shrink-0 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
+                      className="shrink-0 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 pointer-coarse:opacity-60"
                     />
                   </span>
                 </button>

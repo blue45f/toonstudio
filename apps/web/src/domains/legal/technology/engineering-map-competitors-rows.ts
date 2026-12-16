@@ -46,7 +46,7 @@ const DRAWING: readonly EngineeringMapRow[] = [
       "docs/studio-commercial-manual-benchmark-2026-07-10.md",
       "docs/studio-3d-startup-comprehensive-benchmark-2026-09-03.md",
       `${CREATOR}/drawing/DRAWING-BENCHMARK.md`,
-      `${CREATOR}/StudioPageOrganizerDialog.tsx`,
+      `${CREATOR}/project/StudioPageOrganizerDialog.tsx`,
       `${CREATOR}/ai/studio-ai-shading-assist.ts`,
       `${CREATOR}/bg3d/StudioBg3dLtPanel.tsx`,
       FIELD_NOTES,
@@ -334,7 +334,7 @@ const COLLAB: readonly EngineeringMapRow[] = [
       "docs/studio/virtual-studio-benchmark-20260920.md",
       "docs/studio/virtual-studio-office-collaboration-benchmark-20260927.md",
       "docs/technology/toonstudio-webrtc-realtime-media-2026-09-25.md",
-      `${CREATOR}/virtual-space/VIRTUAL_SPACE_BENCHMARK_2026-10-01.md`,
+      `${CREATOR}/virtual-space/virtual-space-benchmark.md`,
       `${CREATOR}/virtual-space/studio-virtual-space-world-manifest.ts`,
     ],
   }),
@@ -354,7 +354,7 @@ const COLLAB: readonly EngineeringMapRow[] = [
     overlap: t("가상 스튜디오의 월드 매니페스트(방·구역 선언)와 캐릭터 아틀라스.", "Virtual Studio world manifest (rooms and zones) and character atlas."),
     evidence: [
       "docs/studio/virtual-studio-benchmark-20260920.md",
-      `${CREATOR}/virtual-space/VIRTUAL_SPACE_BENCHMARK_2026-10-01.md`,
+      `${CREATOR}/virtual-space/virtual-space-benchmark.md`,
       `${CREATOR}/virtual-space/studio-virtual-space-world-manifest.ts`,
       `${CREATOR}/virtual-space/studio-virtual-space-character-atlas.ts`,
     ],
@@ -434,7 +434,7 @@ const THREE_D: readonly EngineeringMapRow[] = [
     ),
     overlap: t("3D 시네마틱 카메라 디렉터와 컷 연속성 도구.", "3D cinematic camera director and shot-continuity tools."),
     evidence: [
-      "docs/studio-3d-benchmark-productization-wave-2026-09-04.md",
+      "docs/studio-3d-benchmark-productization.md",
       "docs/studio-asset-library-upgrade-20260913.md",
       `${CREATOR}/scene-3d/studio-3d-camera-cinematic-director.ts`,
       `${CREATOR}/bg3d/studio-bg3d-shot-continuity.ts`,
@@ -500,7 +500,7 @@ const THREE_D: readonly EngineeringMapRow[] = [
     evidence: [
       FIELD_NOTES,
       "docs/studio-3d-webtoon-tool-benchmark-2026-07-19.md",
-      "docs/studio-3d-benchmark-productization-wave-2026-09-04.md",
+      "docs/studio-3d-benchmark-productization.md",
       `${CREATOR}/vrm/studio-vrm-full-body-ik.ts`,
     ],
   }),
@@ -545,7 +545,7 @@ const THREE_D: readonly EngineeringMapRow[] = [
     evidence: [
       "docs/studio-3d-webtoon-tool-benchmark-2026-07-19.md",
       "docs/studio-3d-startup-comprehensive-benchmark-2026-09-03.md",
-      "docs/studio-3d-benchmark-productization-wave-2026-09-04.md",
+      "docs/studio-3d-benchmark-productization.md",
       `${CREATOR}/scene-3d/studio-3d-webtoon-multipass-exporter.ts`,
       `${CREATOR}/bg3d/StudioBg3dMultiPassExporterPanel.tsx`,
     ],
@@ -568,7 +568,7 @@ const THREE_D: readonly EngineeringMapRow[] = [
       "docs/reports/shaper-competitive-benchmark-2026-09-12.md",
       "docs/studio-3d-webtoon-tool-benchmark-2026-07-19.md",
       "docs/webtoon-ai-generative-suite-benchmark-2026-09-03.md",
-      `${CREATOR}/character-platform/sculpt-workspace/character-shaper-catalog.ts`,
+      `${CREATOR}/character-platform/sculpt-workspace/character-sculpt-catalog.ts`,
     ],
   }),
   row({
@@ -614,8 +614,8 @@ const STORYBOARD: readonly EngineeringMapRow[] = [
     evidence: [
       "docs/storyboard-control-room-benchmark-2026-09-09.md",
       "docs/studio-competitor-benchmark-2026-07-10.md",
-      `${CREATOR}/studio-storyboard-control-room.ts`,
-      `${CREATOR}/StudioStoryboardGridPanel.tsx`,
+      `${CREATOR}/planning/storyboard-control-room.ts`,
+      `${CREATOR}/planning/StudioStoryboardGridPanel.tsx`,
     ],
   }),
   row({
@@ -638,7 +638,7 @@ const STORYBOARD: readonly EngineeringMapRow[] = [
     evidence: [
       "docs/storyboard-control-room-benchmark-2026-09-09.md",
       "docs/storyboard-bulk-review-operations-2026-09-09.md",
-      `${CREATOR}/studio-storyboard-control-room.ts`,
+      `${CREATOR}/planning/storyboard-control-room.ts`,
     ],
   }),
   row({

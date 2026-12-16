@@ -244,16 +244,16 @@ describe("studio procedural artistic brush product facade", () => {
       "utf8",
     );
     expect(source).toContain(
-      'import("./studio-procedural-artistic-brush-plan")',
+      'import("./procedural-artistic-brush-plan")',
     );
     expect(source).toContain(
-      'import("./studio-procedural-artistic-brush-worker-client")',
+      'import("./procedural-artistic-brush-worker-client")',
     );
     expect(source).toContain(
-      'import("./studio-procedural-artistic-brush-browser")',
+      'import("./procedural-artistic-brush-browser")',
     );
     expect(source).not.toMatch(
-      /import\s+\{[^}]*\}\s+from\s+"\.\/studio-procedural-artistic-brush-(?:plan|worker-client|browser)"/u,
+      /import\s+\{[^}]*\}\s+from\s+"\.\/procedural-artistic-brush-(?:plan|worker-client|browser)"/u,
     );
   });
 

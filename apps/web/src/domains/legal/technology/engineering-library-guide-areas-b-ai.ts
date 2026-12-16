@@ -118,7 +118,7 @@ export const LIBRARY_AREA_AI_ON_DEVICE: LibraryGuideArea = {
       paths: [
         `${CREATOR}/studio-onnx-inference-provider.ts`,
         `${CREATOR}/studio-onnx-runtime-assets.ts`,
-        `${CREATOR}/studio-onnx-model-registry.ts`,
+        `${CREATOR}/wasm64/onnx-model-registry.ts`,
       ],
       license: "MIT",
       status: "live",
@@ -144,9 +144,9 @@ export const LIBRARY_AREA_AI_ON_DEVICE: LibraryGuideArea = {
         "About 14.9 MB of SIMD WASM (10.5 MB of non-SIMD WASM on unsupported devices) comes from our origin, while model files are downloaded from Google storage at run time (only the embedder is pinned by SHA-256). It is not fully local, and we found no document comparing alternatives.",
       ),
       paths: [
-        `${CREATOR}/studio-mediapipe-vision-assets.ts`,
+        `${CREATOR}/workspace/mediapipe-vision-assets.ts`,
         `${CREATOR}/vrm/studio-vrm-webcam-tracking.ts`,
-        `${CREATOR}/studio-bg-remove.ts`,
+        `${CREATOR}/workspace/bg-remove.ts`,
       ],
       license: "Apache-2.0",
       status: "live",

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { performance } from "node:perf_hooks";
-import { runWave3Smoke } from "./wasm64-wave3-smoke.mjs";
+import { runSlicerAudioColorSmoke } from "./wasm64-slicer-audio-color-smoke.mjs";
 
 const EXPECTED_EXTENDED_3D_CAPABILITIES = 0x3f;
 const EXPECTED_ATELIER_STAGE_CAPABILITIES = 0x07;
@@ -571,7 +571,7 @@ export function runExtendedSuiteSmoke(e) {
       assert.ok(summary[3] > 0);
     }).ms;
 
-    Object.assign(timings, runWave3Smoke(e, arena, measure));
+    Object.assign(timings, runSlicerAudioColorSmoke(e, arena, measure));
     assert.equal(e.wasm_virtual_space_sim_capabilities(), 0x0f);
 
     const o2dBodies = arena.f32([

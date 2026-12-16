@@ -254,7 +254,7 @@ jobs:
       - name: 3D, AI, export and renderer contracts
         run: |
           pnpm run verify:studio-bg3d-physics
-          pnpm run verify:studio-character-shaper
+          pnpm run verify:studio-character-sculpt
           # 예시 점수는 평가기 계약만 확인한다. 실제 공급자·모델 품질 검증으로 취급하지 않는다.
           pnpm exec vitest run apps/web/src/domains/creator/ai/studio-ai-quality-benchmark.test.ts
           pnpm run verify:studio-ai-quality --input tests/benchmarks/fixtures/studio-ai-quality.example.json

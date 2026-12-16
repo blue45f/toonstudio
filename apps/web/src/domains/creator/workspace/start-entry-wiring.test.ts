@@ -36,7 +36,8 @@ describe("studio start entry wiring (A5)", () => {
     expect(source).toContain("STUDIO_START_GATEWAY_HREF");
     expect(source).not.toMatch(BARE_FORM_LINK);
     // 의도 딥링크(템플릿 프리셋)는 관문으로 돌리면 의도가 깨져 그대로 둔다.
-    expect(read("../studio-shell/StudioProjectLibraryFastStartStrip.tsx")).toContain("/studio/new?kind=webtoon&template=webtoon-vertical");
+    expect(read("../studio-shell/StudioProjectLibraryFastStartStrip.tsx")).toContain("StudioFormatVisualCardsGrid");
+    expect(read("../studio-shell/StudioFormatVisualCards.tsx")).toContain("/studio/new?kind=webtoon&template=webtoon-vertical");
   });
 
   it("온보딩 완료 기본 CTA는 양식 직행이 아니라 정문이다", () => {

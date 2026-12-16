@@ -2,11 +2,20 @@ export const PAGE_REVIEW_STATUSES = ["draft", "needs-review", "changes-requested
 
 export type PageReviewStatus = (typeof PAGE_REVIEW_STATUSES)[number];
 
+/** 페이지 검토 상태 라벨 정본. 배지·필터·검색·인사이트가 모두 이 표기를 쓴다. */
 export const PAGE_REVIEW_STATUS_LABELS: Record<PageReviewStatus, string> = {
   draft: "작업 중",
   "needs-review": "검토 요청",
   "changes-requested": "수정 요청",
   approved: "승인",
+};
+
+/** 페이지 검토 상태 배지 톤 정본(테두리·배경·글자색). 라벨과 함께 공유한다. */
+export const PAGE_REVIEW_STATUS_TONES: Record<PageReviewStatus, string> = {
+  draft: "border-line bg-panel/90 text-fg",
+  "needs-review": "border-cool/40 bg-cool/15 text-cool",
+  "changes-requested": "border-bad/40 bg-bad/15 text-bad",
+  approved: "border-good/40 bg-good/15 text-good",
 };
 
 export const PAGE_REVIEW_ASSIGNEE_MAX_LENGTH = 80;

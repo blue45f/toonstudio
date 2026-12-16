@@ -66,8 +66,8 @@ function livingInkReport() {
 test("원래 source harness 8개와 presentation/LivingInk, DOM·CSS 55개를 정확히 실행한다", () => {
   assert.deepEqual(SOURCE_GATE_IDS, [
     "gpu-committed-parity", "engine-webgpu-filter-parity", "canvaskit-quality-worker",
-    "dynamic-dual-tip-webgpu", "dynamic-dual-tip-webgpu-v2", "engine-webgpu-textured-brush",
-    "engine-webgpu-tile-provider", "engine-tile-storage-opfs-v2",
+    "dynamic-dual-tip-webgpu", "dynamic-dual-tip-webgpu-scripts", "engine-webgpu-textured-brush",
+    "engine-webgpu-tile-provider", "engine-tile-storage-opfs",
   ]);
   assert.equal(EXPECTED_HELPER_TESTS, 55);
   assert.equal(REGRESSION_GATES.length, 11);

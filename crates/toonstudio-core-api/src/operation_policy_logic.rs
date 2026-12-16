@@ -22,13 +22,17 @@ pub fn is_sha256_fingerprint(value: &str) -> bool {
 }
 
 pub fn is_hex64(value: &str) -> bool {
-    value.len() == 64 && value.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))
+    value.len() == 64
+        && value
+            .bytes()
+            .all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))
 }
 
 pub fn canonical_json_value(value: &Value) -> Value {
     match value {
         Value::Array(arr) => Value::Array(arr.iter().map(canonical_json_value).collect()),
-        Value::Object(map) => {            let mut keys: Vec<&String> = map.keys().collect();
+        Value::Object(map) => {
+            let mut keys: Vec<&String> = map.keys().collect();
             keys.sort();
             let mut out = serde_json::Map::with_capacity(map.len());
             for k in keys {
@@ -62,7 +66,8 @@ fn default_mode_profile(notice: &str) -> Value {
     })
 }
 
-fn pending_review() -> Value {    json!({
+fn pending_review() -> Value {
+    json!({
         "state": "pending",
         "approvedModes": [],
         "subjectDigest": "",
@@ -95,7 +100,8 @@ pub fn license_review_allows(
 ) -> bool {
     let Some(fp) = fingerprint.filter(|v| is_sha256_fingerprint(v)) else {
         return false;
-    };    if review.get("state").and_then(Value::as_str) != Some("approved") {
+    };
+    if review.get("state").and_then(Value::as_str) != Some("approved") {
         return false;
     }
     let has_mode = review
@@ -131,12 +137,17 @@ pub fn operation_transition_blockers(
         return vec!["현재 배포물과 일치하는 유료 운영 라이선스 검토 근거가 필요해요.".into()];
     }
     Vec::new()
-}pub fn resolve_operation_policy(
+}
+pub fn resolve_operation_policy(
     record: &crate::storage_domain_types::OperationPolicyStateRecord,
     fingerprint: Option<&str>,
     now_ms: u64,
 ) -> Value {
-    let mode = record.draft.get("mode").and_then(Value::as_str).unwrap_or("free");
+    let mode = record
+        .draft
+        .get("mode")
+        .and_then(Value::as_str)
+        .unwrap_or("free");
     let profile = &record.draft["profiles"][mode];
     let blockers = operation_transition_blockers(&record.draft, fingerprint, now_ms);
     let feat_entry = |key: &str| -> Value {
@@ -145,7 +156,12 @@ pub fn operation_transition_blockers(
             return json!({ "enabled": false, "reason": "운영 설정에서 비활성화되어 있어요." });
         }
         if key != "team-workspace" {
-            if !license_review_allows(&record.draft["featureReviews"][key], mode, fingerprint, now_ms) {
+            if !license_review_allows(
+                &record.draft["featureReviews"][key],
+                mode,
+                fingerprint,
+                now_ms,
+            ) {
                 return json!({ "enabled": false, "reason": "이 운영 모드의 라이선스 검토가 필요해요." });
             }
             return json!({ "enabled": false, "reason": "제공자·권한 경로의 연동 검증이 아직 완료되지 않았어요." });
@@ -181,7 +197,11 @@ pub fn build_operation_policy_preview(
     now_ms: u64,
 ) -> Value {
     let mut changes: Vec<String> = Vec::new();
-    let old_mode = record.draft.get("mode").and_then(Value::as_str).unwrap_or("free");
+    let old_mode = record
+        .draft
+        .get("mode")
+        .and_then(Value::as_str)
+        .unwrap_or("free");
     let new_mode = draft.get("mode").and_then(Value::as_str).unwrap_or("free");
     if old_mode != new_mode {
         changes.push(format!("운영 모드: {old_mode} → {new_mode}"));
@@ -196,7 +216,10 @@ pub fn build_operation_policy_preview(
     }
     if policy_digest(&record.draft["featureReviews"]) != policy_digest(&draft["featureReviews"]) {
         changes.push("기능별 라이선스 검토 근거 변경".into());
-    }    changes.push("기존 회원·작품·파일은 보존돼요. 결제·자동 가입·정기 청구는 활성화되지 않아요.".into());
+    }
+    changes.push(
+        "기존 회원·작품·파일은 보존돼요. 결제·자동 가입·정기 청구는 활성화되지 않아요.".into(),
+    );
     let digest = policy_digest(&json!({
         "revision": record.revision,
         "draft": draft,
@@ -225,9 +248,14 @@ pub fn validate_operation_policy_draft(value: &Value) -> Result<Value, &'static 
     if obj.len() != 5 || obj.get("schemaVersion").and_then(Value::as_i64) != Some(1) {
         return Err("운영 정책의 형식과 한도를 확인해주세요.");
     }
-    let Some(mode) = obj.get("mode").and_then(Value::as_str).filter(|m| *m == "free" || *m == "paid") else {
+    let Some(mode) = obj
+        .get("mode")
+        .and_then(Value::as_str)
+        .filter(|m| *m == "free" || *m == "paid")
+    else {
         return Err("운영 정책의 형식과 한도를 확인해주세요.");
-    };    let Some(profiles) = obj.get("profiles").and_then(Value::as_object) else {
+    };
+    let Some(profiles) = obj.get("profiles").and_then(Value::as_object) else {
         return Err("운영 정책의 형식과 한도를 확인해주세요.");
     };
     if profiles.len() != 2 {
@@ -256,7 +284,8 @@ pub fn validate_operation_policy_draft(value: &Value) -> Result<Value, &'static 
     }))
 }
 
-fn validate_mode_profile(value: Option<&Value>) -> Result<Value, &'static str> {    let Some(obj) = value.and_then(Value::as_object) else {
+fn validate_mode_profile(value: Option<&Value>) -> Result<Value, &'static str> {
+    let Some(obj) = value.and_then(Value::as_object) else {
         return Err("운영 정책의 형식과 한도를 확인해주세요.");
     };
     if obj.len() != 3 {
@@ -268,9 +297,18 @@ fn validate_mode_profile(value: Option<&Value>) -> Result<Value, &'static str> {
     if lim.len() != 3 {
         return Err("운영 정책의 형식과 한도를 확인해주세요.");
     }
-    let owned = lim.get("ownedWorkspaces").and_then(Value::as_i64).filter(|v| (1..=100).contains(v));
-    let projects = lim.get("projectsPerWorkspace").and_then(Value::as_i64).filter(|v| (1..=1000).contains(v));
-    let members = lim.get("membersPerWorkspace").and_then(Value::as_i64).filter(|v| (1..=1000).contains(v));
+    let owned = lim
+        .get("ownedWorkspaces")
+        .and_then(Value::as_i64)
+        .filter(|v| (1..=100).contains(v));
+    let projects = lim
+        .get("projectsPerWorkspace")
+        .and_then(Value::as_i64)
+        .filter(|v| (1..=1000).contains(v));
+    let members = lim
+        .get("membersPerWorkspace")
+        .and_then(Value::as_i64)
+        .filter(|v| (1..=1000).contains(v));
     let (Some(owned), Some(projects), Some(members)) = (owned, projects, members) else {
         return Err("운영 정책의 형식과 한도를 확인해주세요.");
     };
@@ -286,10 +324,15 @@ fn validate_mode_profile(value: Option<&Value>) -> Result<Value, &'static str> {
     let (Some(tw), Some(la), Some(ai)) = (tw, la, ai) else {
         return Err("운영 정책의 형식과 한도를 확인해주세요.");
     };
-    let notice = obj.get("notice").and_then(Value::as_str).map(str::trim).unwrap_or("");
+    let notice = obj
+        .get("notice")
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .unwrap_or("");
     if notice.is_empty() || notice.chars().count() > 500 {
         return Err("운영 정책의 형식과 한도를 확인해주세요.");
-    }    Ok(json!({
+    }
+    Ok(json!({
         "limits": {
             "ownedWorkspaces": owned,
             "projectsPerWorkspace": projects,
@@ -333,13 +376,18 @@ fn validate_license_review(value: Option<&Value>) -> Result<Value, &'static str>
             return Err("운영 정책의 형식과 한도를 확인해주세요.");
         }
         approved_modes.push(m.to_string());
-    }    let Some(digest) = obj.get("subjectDigest").and_then(Value::as_str) else {
+    }
+    let Some(digest) = obj.get("subjectDigest").and_then(Value::as_str) else {
         return Err("운영 정책의 형식과 한도를 확인해주세요.");
     };
     if digest.chars().count() > 71 || (!digest.is_empty() && !is_sha256_fingerprint(digest)) {
         return Err("운영 정책의 형식과 한도를 확인해주세요.");
     }
-    let Some(evidence) = obj.get("evidenceRef").and_then(Value::as_str).map(str::trim) else {
+    let Some(evidence) = obj
+        .get("evidenceRef")
+        .and_then(Value::as_str)
+        .map(str::trim)
+    else {
         return Err("운영 정책의 형식과 한도를 확인해주세요.");
     };
     if evidence.chars().count() > 512 {
@@ -350,7 +398,9 @@ fn validate_license_review(value: Option<&Value>) -> Result<Value, &'static str>
         Some(Value::String(ts)) if parse_iso8601_ms(ts).is_some() => Value::String(ts.clone()),
         _ => return Err("운영 정책의 형식과 한도를 확인해주세요."),
     };
-    if state == "approved" && (approved_modes.is_empty() || digest.is_empty() || evidence.is_empty()) {
+    if state == "approved"
+        && (approved_modes.is_empty() || digest.is_empty() || evidence.is_empty())
+    {
         return Err("승인에는 운영 모드·배포물 digest·검토 근거가 필요해요.");
     }
     Ok(json!({
@@ -412,7 +462,11 @@ pub fn parse_apply_request(
     else {
         return Err("미리보기와 변경 사유를 확인해주세요.");
     };
-    let reason = obj.get("reason").and_then(Value::as_str).map(str::trim).unwrap_or("");
+    let reason = obj
+        .get("reason")
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .unwrap_or("");
     let char_len = reason.chars().count();
     if !(5..=500).contains(&char_len) {
         return Err("미리보기와 변경 사유를 확인해주세요.");

@@ -16,7 +16,7 @@ describe("/studio asset-library V12 authority boundary", () => {
     const repository = source("./asset-library-sqlite-opfs-repository.ts");
     const casRuntime = source("../storage/studio-asset-cas-runtime.ts");
 
-    expect(model).toContain('import("./studio-asset-library-sqlite-opfs-repository")');
+    expect(model).toContain('import("./asset-library-sqlite-opfs-repository")');
     expect(model).toContain("getProductStudioAssetLibraryRepository");
     expect(model).toContain("createLegacyIndexedDbStudioAssetLibrary");
     expect(model).toContain("Product boot and the exported no-argument functions below never");
@@ -44,7 +44,7 @@ describe("/studio asset-library V12 authority boundary", () => {
     expect(page).toContain("renameStudioAssetMutation");
     expect(page).toContain("SQLite/OPFS 소재 서재를 열지 못해 현재 탭 메모리만 사용해요");
     expect(page).toContain("손상된 manifest나 누락된 blob을 일부만 불러오지 않았어요");
-    expect(page).not.toContain('const { saveAsset } = await import("./studio-asset-library");\n      await saveAsset({ name: file.name');
+    expect(page).not.toContain('const { saveAsset } = await import("../assets/asset-library");\n      await saveAsset({ name: file.name');
   });
 
   it("keeps binary payloads out of SQLite and commits the canonical manifest last", () => {

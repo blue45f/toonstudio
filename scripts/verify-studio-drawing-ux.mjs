@@ -11,11 +11,11 @@ import { chromium, firefox, webkit, expect } from "@playwright/test";
 const origin = process.argv[2] ?? "http://127.0.0.1:5219";
 if (!["127.0.0.1", "localhost", "[::1]"].includes(new URL(origin).hostname)) throw new Error("Use an isolated loopback fixture, never a production account.");
 const engines = (process.argv[3] ?? "chromium").split(",");
-const output = path.resolve("artifacts/drawing-ux-v2");
+const output = path.resolve("artifacts/drawing-ux");
 await fs.mkdir(output, { recursive: true });
 const report = { checks: [], errors: [], engines: [], storageModes: [], accessibility: [], performance: [], consoleErrors: [] };
 const isolated = await createStudioDrawingIsolatedOrigin(origin);
-const url = new URL("/tools/browser-harnesses/drawing-ux-v2.html", isolated.origin).href;
+const url = new URL("/tools/browser-harnesses/drawing-ux.html", isolated.origin).href;
 report.origin = isolated.origin;
 const options = { timeout: 45000 };
 // 콜드 Vite dev 서버는 하니스의 모듈 그래프를 처음 변환·최적화하느라 기본 탐색 한도(30초, load 대기)를 넘긴다

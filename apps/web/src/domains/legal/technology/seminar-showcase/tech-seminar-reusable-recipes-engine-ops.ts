@@ -55,7 +55,7 @@ export const SEMINAR_RECIPES_ENGINE_AND_OPS: readonly TechSeminarReusableRecipe[
       },
       {
         endpointOrSymbol: "@sqlite.org/sqlite-wasm · loadStudioLocalDatabaseWorkerSqlite",
-        methodOrKind: "apps/web/.../studio-local-database-worker-sqlite-loader.ts",
+        methodOrKind: "apps/web/.../local-database-worker-sqlite-loader.ts",
         requestOrInput: "DedicatedWorker 전역에 sqlite3ApiConfig로 opfs/opfs-wl 비활성화 후 dynamic import",
         responseOrOutput: "opfs-sahpool 전용 StudioSqliteApiHandle (단일 Worker 쓰기 권위)",
         errorContract: "중복 초기화 감지 시 즉시 throw, finally에서 sqlite3ApiConfig 정리",

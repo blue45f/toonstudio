@@ -176,8 +176,8 @@ export const ENGINEERING_ATLAS_WEB_PLATFORM_RUNTIME: readonly EngineeringAtlasEn
           ["}"],
         ]),
         explain: t(
-          "실제 구현(studio-crc32-worker-client.ts)을 줄인 교육용 예제입니다. 제한 시간 타이머와 결과 버퍼 검증은 생략했습니다. 핵심은 번호 대조, 취소 시 워커 종료, 소유권 이전의 세 가지입니다.",
-          "A teaching sample reduced from the real implementation (studio-crc32-worker-client.ts), leaving out the timers and result-buffer validation. The three essentials are id matching, Worker termination on abort and ownership transfer.",
+          "실제 구현(workspace/crc32-worker-client.ts)을 줄인 교육용 예제입니다. 제한 시간 타이머와 결과 버퍼 검증은 생략했습니다. 핵심은 번호 대조, 취소 시 워커 종료, 소유권 이전의 세 가지입니다.",
+          "A teaching sample reduced from the real implementation (workspace/crc32-worker-client.ts), leaving out the timers and result-buffer validation. The three essentials are id matching, Worker termination on abort and ownership transfer.",
         ),
         verify: "types",
       },

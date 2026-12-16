@@ -12,11 +12,11 @@ vi.mock("@/shared/lib/lazy-retry", () => ({
 vi.mock("../workspace/capture-readiness", () => ({}));
 
 const panels = [
-  { name: "StudioAssetMenuPanel", path: "./StudioAssetMenuPanel", preload: "preloadStudioAssetMenuPanel" },
-  { name: "StudioStockImagePanel", path: "./StudioStockImagePanel", preload: "preloadStudioStockImagePanel" },
-  { name: "StudioIntegrationsSettingsPanel", path: "./StudioIntegrationsSettingsPanel", preload: "preloadStudioIntegrationsSettingsPanel" },
-  { name: "StudioExportMenuPanel", path: "./export/StudioEnhancedExportMenuPanel", preload: "preloadStudioExportMenuPanel", exportName: "StudioEnhancedExportMenuPanel" },
-  { name: "StudioColorPopover", path: "./StudioColorPopover", preload: "preloadStudioColorPopover" },
+  { name: "StudioAssetMenuPanel", path: "../assets/StudioAssetMenuPanel", preload: "preloadStudioAssetMenuPanel" },
+  { name: "StudioStockImagePanel", path: "../StudioStockImagePanel", preload: "preloadStudioStockImagePanel" },
+  { name: "StudioIntegrationsSettingsPanel", path: "../StudioIntegrationsSettingsPanel", preload: "preloadStudioIntegrationsSettingsPanel" },
+  { name: "StudioExportMenuPanel", path: "../export/StudioEnhancedExportMenuPanel", preload: "preloadStudioExportMenuPanel", exportName: "StudioEnhancedExportMenuPanel" },
+  { name: "StudioColorPopover", path: "../StudioColorPopover", preload: "preloadStudioColorPopover" },
 ] as const;
 
 afterEach(() => {

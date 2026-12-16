@@ -1,3 +1,4 @@
+/// <reference types="node" />
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { performance } from "node:perf_hooks";
@@ -13,7 +14,7 @@ import {
   type OilBristleConfig,
 } from "./index";
 
-const REPO_ROOT = resolve(import.meta.dirname, "../../../../../..");
+const REPO_ROOT = resolve(import.meta.dirname, "../../../../../../..");
 const WASM64_PATH = resolve(
   REPO_ROOT,
   "apps/web/public/wasm/studio-wasm64-fast-kernels-memory64.wasm",

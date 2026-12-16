@@ -21,7 +21,7 @@ import {
   CLOUDFLARE_STATIC_MAX_FILE_BYTES,
 } from "../deploy/cloudflare-static/src/large-static-assets";
 
-import { prepareCloudflareStaticAssets, verifyCloudflareStaticHeaders } from "./prepare-cloudflare-static-assets.mts";
+import { extractImmediateRootPreloadLinks, prepareCloudflareStaticAssets, verifyCloudflareStaticHeaders } from "./prepare-cloudflare-static-assets.mts";
 
 const temporaryDirectories: string[] = [];
 
@@ -253,5 +253,65 @@ describe("Cloudflare static large asset preparation", () => {
         process.env.TOONSTUDIO_SIDECAR_CACHE_DIR = previous;
       }
     }
+  });
+
+  it("extracts immediate <head> preload links from Vite manifest and index.html without preloading deferred app-resources", async () => {
+    const dist = temporaryDist();
+    const original = readFileSync("apps/web/public/_headers", "utf8");
+    const headersPath = join(dist, "_headers");
+    writeFileSync(headersPath, original);
+    mkdirSync(join(dist, ".vite"), { recursive: true });
+    mkdirSync(join(dist, "assets"), { recursive: true });
+    writeFileSync(join(dist, "assets/SpectrumNavIcon-CSS123.css"), "body{}");
+    writeFileSync(join(dist, "assets/bootstrap-theme-deadbeef01.js"), "console.log(1);");
+    writeFileSync(
+      join(dist, ".vite/manifest.json"),
+      JSON.stringify({
+        "index.html": { file: "assets/index-ENTRY123.js", css: ["assets/index-CSS999.css"], isEntry: true },
+        "_SpectrumNavIcon-JS123.js": { file: "assets/SpectrumNavIcon-JS123.js", css: ["assets/SpectrumNavIcon-CSS123.css"] },
+      }),
+    );
+    writeFileSync(
+      join(dist, "index.html"),
+      [
+        "<!doctype html><html><head>",
+        '<script src="/bootstrap-compat.js"></script>',
+        '<script src="/assets/bootstrap-theme-deadbeef01.js" data-first-home="/assets/CreatorHome-123.js"></script>',
+        '<link rel="stylesheet" crossorigin href="/assets/SpectrumNavIcon-CSS123.css">',
+        '<template id="app-resources"><script type="module" crossorigin src="/assets/index-ENTRY123.js"></script><link rel="stylesheet" crossorigin href="/assets/index-CSS999.css"><link rel="modulepreload" crossorigin href="/assets/SpectrumNavIcon-JS123.js"></template>',
+        "</head><body></body></html>",
+      ].join(""),
+    );
+
+    expect(extractImmediateRootPreloadLinks(dist)).toEqual([
+      "</assets/bootstrap-theme-deadbeef01.js>; rel=preload; as=script; crossorigin",
+      "</assets/SpectrumNavIcon-CSS123.css>; rel=preload; as=style; crossorigin",
+    ]);
+
+    await prepareCloudflareStaticAssets(dist);
+    const prepared = readFileSync(headersPath, "utf8");
+    for (const line of prepared.split("\n")) expect(line.length).toBeLessThanOrEqual(2000);
+    expect(prepared).toContain("  Link: </assets/bootstrap-theme-deadbeef01.js>; rel=preload; as=script; crossorigin");
+    expect(prepared).toContain("  Link: </assets/SpectrumNavIcon-CSS123.css>; rel=preload; as=style; crossorigin");
+    expect(prepared).not.toContain("/assets/index-ENTRY123.js");
+    expect(prepared).not.toContain("/assets/index-CSS999.css");
+    expect(prepared).not.toContain("/assets/CreatorHome-123.js");
+
+    const syncedEdgeLinks = JSON.parse(readFileSync(join(dist, ".vite/edge-preload-links.json"), "utf8")) as string[];
+    expect(syncedEdgeLinks).toEqual([
+      '</fonts/space-grotesk/v22/V8mDoQDjQSkFtoMM3T6r8E7mPbF4C_k3HqU.woff2>; rel=preload; as=font; type="font/woff2"; crossorigin',
+      "</assets/bootstrap-theme-deadbeef01.js>; rel=preload; as=script; crossorigin",
+      "</assets/SpectrumNavIcon-CSS123.css>; rel=preload; as=style; crossorigin",
+    ]);
+
+    expect(() => verifyCloudflareStaticHeaders(dist)).not.toThrow();
+
+    // Idempotent when executed twice
+    await prepareCloudflareStaticAssets(dist);
+    expect(readFileSync(headersPath, "utf8")).toBe(prepared);
+
+    // Rejects stale unexpanded _headers when manifest.json exists
+    writeFileSync(headersPath, original);
+    expect(() => verifyCloudflareStaticHeaders(dist)).toThrow(/_headers/u);
   });
 });

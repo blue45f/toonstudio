@@ -281,13 +281,14 @@ function passingShards() {
   });
 }
 
-function runVerdict(shards, shardResult = "success") {
+function runVerdict(shards, shardResult = "success", runAttemptOverride = testRunAttempt) {
   const dir = mkdtempSync(join(tmpdir(), "toonstudio-assisted-verdict-"));
   const shardsDir = join(dir, "shards");
   mkdirSync(shardsDir, { recursive: true });
   try {
     for (const entry of shards) {
-      const shardDir = join(shardsDir, `studio-assisted-production-shard-${entry.shard}-${testRunId}-${testRunAttempt}`);
+      const attempt = entry.checkout?.runAttempt ?? testRunAttempt;
+      const shardDir = join(shardsDir, `studio-assisted-production-shard-${entry.shard}-${testRunId}-${attempt}`);
       mkdirSync(shardDir, { recursive: true });
       writeFileSync(join(shardDir, "checkout.json"), JSON.stringify(entry.checkout));
       writeFileSync(join(shardDir, "final-state.json"), JSON.stringify(entry.finalState));
@@ -300,7 +301,7 @@ function runVerdict(shards, shardResult = "success") {
         ASSISTED_EVIDENCE_DIR: dir,
         ASSISTED_CHECKOUT_HEAD: expectedHead,
         ASSISTED_RUN_ID: testRunId,
-        ASSISTED_RUN_ATTEMPT: testRunAttempt,
+        ASSISTED_RUN_ATTEMPT: runAttemptOverride,
         ASSISTED_SHARD_RESULT: shardResult,
       },
     });
@@ -358,4 +359,23 @@ test("샤드 누락·브라우저 실패·소스 불일치·중복 ID·재시도
   }
   const aborted = runVerdict(passingShards(), "failure");
   assert.notEqual(aborted.status, 0, "needs.shard.result=failure를 성공으로 판정했습니다.");
+});
+
+test("재실행(--failed) 시 이전 시도에 통과한 샤드 아티팩트와 최신 재실행 샤드를 함께 집계한다", () => {
+  const mixedAttemptShards = passingShards();
+  const staleFailedShard = structuredClone(mixedAttemptShards[3]);
+  staleFailedShard.checkout.runAttempt = "1";
+  staleFailedShard.finalState.browser = "failure";
+  mixedAttemptShards[3].checkout.runAttempt = "2";
+  const result = runVerdict([staleFailedShard, ...mixedAttemptShards], "success", "2");
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(result.output.shards, 8);
+  assert.equal(result.output.passed, 46);
+});
+
+test("현재 실행 시도보다 큰 attempt 번호의 아티팩트는 허용하지 않는다", () => {
+  const futureAttemptShards = passingShards();
+  futureAttemptShards[0].checkout.runAttempt = "3";
+  const result = runVerdict(futureAttemptShards, "success", "2");
+  assert.notEqual(result.status, 0, "미래 attempt 번호를 허용했습니다.");
 });

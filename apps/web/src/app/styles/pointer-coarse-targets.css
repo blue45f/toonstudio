@@ -19,6 +19,12 @@
  *   목록 행(div)은 터치 대상이 아니므로 모양을 바꾸지 않는다(예: /research 아이콘 칸 40×40이 40×44로 찌그러지던 것).
  * - 계약 시험: `pointer-coarse-target.contract.test.ts`. 시험이 `apps/web/src`의
  *   `(sm|md|lg):(min-h|h|size|w|min-w)-(5~10)` 사용을 훑어, 여기 없는 축소 클래스가 새로 쓰이면 실패한다.
+ *
+ * 아래쪽 규칙은 접두사 없이 처음부터 작게 잡은 기본 크기(`h-8`·`size-9`·`min-h-10` 등)까지 넓힌 것이다.
+ * `#main-content` 안 버튼은 sitewide-visual-ux.css의 높이 바닥이 이미 44px로 받치지만,
+ * 링크(a)·입력(input)·라벨·요약(summary), 폭(아이콘 버튼의 너비), 그리고 포털로 본문 밖에 뜨는
+ * 대화상자·메뉴·목록상자는 그 바닥 밖에 있었다. 몰입형 화면이 스스로 크기를 정하는
+ * `[data-own-control-size]` 범위만 면제한다(그 안쪽 바닥은 해당 화면 CSS 몫).
  */
 @media (pointer: coarse) {
   :is(
@@ -126,5 +132,155 @@
     [tabindex]:not([tabindex="-1"])
   ) {
     min-width: 2.75rem;
+  }
+
+  /*
+   * 접두사 없는 작은 기본 높이(`h-5`~`h-10`·`min-h-5`~`min-h-10` = 20~40px).
+   * 체크박스·라디오는 상자 자체가 커져 모양이 무너지므로 빼고 아래에서 24px 바닥만 준다.
+   */
+  :is(
+    [class~="h-5"],
+    [class~="h-6"],
+    [class~="h-7"],
+    [class~="h-8"],
+    [class~="h-9"],
+    [class~="h-10"],
+    [class~="min-h-5"],
+    [class~="min-h-6"],
+    [class~="min-h-7"],
+    [class~="min-h-8"],
+    [class~="min-h-9"],
+    [class~="min-h-10"]
+  ):is(
+    a[href],
+    button,
+    input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]),
+    select,
+    textarea,
+    summary,
+    label,
+    [role="button"],
+    [role="link"],
+    [role="tab"],
+    [role="option"],
+    [role="menuitem"],
+    [role="menuitemradio"],
+    [role="menuitemcheckbox"],
+    [role="radio"],
+    [role="checkbox"],
+    [role="switch"],
+    [tabindex]:not([tabindex="-1"])
+  ):where(:not([data-own-control-size], [data-own-control-size] *)) {
+    min-height: 2.75rem;
+  }
+
+  /* 접두사 없는 작은 기본 크기(`size-5`~`size-10`)는 폭·높이 모두 44px로 받친다. */
+  :is(
+    [class~="size-5"],
+    [class~="size-6"],
+    [class~="size-7"],
+    [class~="size-8"],
+    [class~="size-9"],
+    [class~="size-10"]
+  ):is(
+    a[href],
+    button,
+    input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]),
+    select,
+    textarea,
+    summary,
+    label,
+    [role="button"],
+    [role="link"],
+    [role="tab"],
+    [role="option"],
+    [role="menuitem"],
+    [role="menuitemradio"],
+    [role="menuitemcheckbox"],
+    [role="radio"],
+    [role="checkbox"],
+    [role="switch"],
+    [tabindex]:not([tabindex="-1"])
+  ):where(:not([data-own-control-size], [data-own-control-size] *)) {
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+  }
+
+  /*
+   * 접두사 없는 작은 기본 폭(`w-5`~`w-10`·`min-w-5`~`min-w-10`).
+   * 높이는 위 규칙이나 본문 바닥이 받쳐도 아이콘 버튼 너비가 32px로 남던 자리다.
+   */
+  :is(
+    [class~="w-5"],
+    [class~="w-6"],
+    [class~="w-7"],
+    [class~="w-8"],
+    [class~="w-9"],
+    [class~="w-10"],
+    [class~="min-w-5"],
+    [class~="min-w-6"],
+    [class~="min-w-7"],
+    [class~="min-w-8"],
+    [class~="min-w-9"],
+    [class~="min-w-10"]
+  ):is(
+    a[href],
+    button,
+    input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]),
+    select,
+    textarea,
+    summary,
+    label,
+    [role="button"],
+    [role="link"],
+    [role="tab"],
+    [role="option"],
+    [role="menuitem"],
+    [role="menuitemradio"],
+    [role="menuitemcheckbox"],
+    [role="radio"],
+    [role="checkbox"],
+    [role="switch"],
+    [tabindex]:not([tabindex="-1"])
+  ):where(:not([data-own-control-size], [data-own-control-size] *)) {
+    min-width: 2.75rem;
+  }
+
+  /*
+   * 포털로 `#main-content` 밖에 뜨는 대화상자·메뉴·목록상자 안쪽도 본문과 같은 44px 높이 바닥을 받는다.
+   * 크기 클래스가 아예 없는 작은 버튼(패딩만으로 높이를 정한 것)까지 여기서 잡힌다.
+   */
+  :is([role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"]) :is(
+    a[href],
+    button,
+    input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]),
+    select,
+    textarea,
+    summary,
+    label,
+    [role="button"],
+    [role="link"],
+    [role="tab"],
+    [role="option"],
+    [role="menuitem"],
+    [role="menuitemradio"],
+    [role="menuitemcheckbox"],
+    [role="radio"],
+    [role="checkbox"],
+    [role="switch"],
+    [tabindex]:not([tabindex="-1"])
+  ):where(:not([data-own-control-size], [data-own-control-size] *)) {
+    min-height: 2.75rem;
+  }
+
+  /* 슬라이더는 손잡이가 작아도 잡는 높이는 44px이어야 손가락으로 끌 수 있다. */
+  input[type="range"]:where(:not([data-own-control-size], [data-own-control-size] *)) {
+    min-height: 2.75rem;
+  }
+
+  /* 체크박스·라디오 상자는 44px로 키우면 모양이 무너지므로 WCAG 최소 24px 바닥만 준다(라벨이 함께 눌리는 자리는 라벨 규칙이 44px를 받친다). */
+  :is(input[type="checkbox"], input[type="radio"]):where(:not([data-own-control-size], [data-own-control-size] *)) {
+    min-width: 1.5rem;
+    min-height: 1.5rem;
   }
 }

@@ -129,7 +129,7 @@ function DependencyConvergenceSvg(props: {
       <line x1="252" y1="18" x2="252" y2="150" className="text-line-strong" stroke="currentColor" strokeWidth="1" strokeDasharray="3 3" />
 
       <text x="272" y="28" className="text-fg" fill="currentColor" fontSize="10.5" fontWeight="700">
-        {isEn ? "Wave 1 -> 4 Dependency Convergence & Rust Coverage" : "Wave 1 → 4 누적 중복 해소 · Rust/WASM64 전환 추이"}
+        {isEn ? "Cumulative Dependency Convergence & Rust Coverage" : "단계별 누적 중복 해소 · Rust/WASM64 전환 추이"}
       </text>
       <text x="618" y="28" textAnchor="end" className="text-fg-3" fill="currentColor" fontSize="9" fontWeight="600">
         {plan.maintainSafariWasm32Fallback

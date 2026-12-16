@@ -346,7 +346,7 @@ describe("StudioAiSuperSuiteModal — 색·토큰", () => {
   });
 
   it("공용 모달 계약·프리미티브를 그대로 쓴다", () => {
-    expect(modalSource).toContain('import { useStudioModalSheet } from "../useStudioModalSheet";');
+    expect(modalSource).toContain('import { useStudioModalSheet } from "../workspace/useStudioModalSheet";');
     expect(modalSource).toContain("useStudioModalSheet({");
     expect(modalSource).toContain('data-studio-modal-backdrop="true"');
     expect(modalSource).toContain("createPortal(content, document.body)");
@@ -354,7 +354,7 @@ describe("StudioAiSuperSuiteModal — 색·토큰", () => {
     expect(modalSource).toContain("studioWorkbenchTabPanelProps(idPrefix, activeTab)");
     // 클립보드는 반드시 공용 훅을 지난다 — 직접 호출은 성공 여부도, 타이머 정리도 못 한다.
     expect(modalSource).toContain(
-      'import { useStudioCopyFeedback } from "../use-studio-copy-feedback";'
+      'import { useStudioCopyFeedback } from "../workspace/use-studio-copy-feedback";'
     );
     expect(modalSource).not.toContain("navigator.clipboard");
     expect(modalSource).not.toContain("setTimeout(");

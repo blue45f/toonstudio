@@ -452,18 +452,24 @@ fn hydrate_kv_row(g: &mut crate::storage::StoreInner, ns: &str, k: &str, json_st
         }
         "me_rating" => {
             if let Ok(r) = serde_json::from_str::<MeRatingRecord>(json_str) {
-                g.me_ratings.insert((r.user_id.clone(), r.title_id.clone()), r);
+                g.me_ratings
+                    .insert((r.user_id.clone(), r.title_id.clone()), r);
             }
         }
         "me_read" => {
             if let Ok(r) = serde_json::from_str::<MeReadRecord>(json_str) {
-                g.me_reads.insert((r.user_id.clone(), r.title_id.clone()), r);
+                g.me_reads
+                    .insert((r.user_id.clone(), r.title_id.clone()), r);
             }
         }
         "me_sub" => {
             if let Ok(v) = serde_json::from_str::<Value>(json_str) {
-                if let (Some(u), Some(t)) = (v.get("userId").and_then(Value::as_str), v.get("titleId").and_then(Value::as_str)) {
-                    g.me_subscriptions.insert((u.to_string(), t.to_string()), "subscribed".into());
+                if let (Some(u), Some(t)) = (
+                    v.get("userId").and_then(Value::as_str),
+                    v.get("titleId").and_then(Value::as_str),
+                ) {
+                    g.me_subscriptions
+                        .insert((u.to_string(), t.to_string()), "subscribed".into());
                 }
             }
         }
@@ -476,8 +482,12 @@ fn hydrate_kv_row(g: &mut crate::storage::StoreInner, ns: &str, k: &str, json_st
         }
         "me_review_like" => {
             if let Ok(v) = serde_json::from_str::<Value>(json_str) {
-                if let (Some(u), Some(rid)) = (v.get("userId").and_then(Value::as_str), v.get("reviewId").and_then(Value::as_str)) {
-                    g.me_review_likes.insert((u.to_string(), rid.to_string()), "liked".into());
+                if let (Some(u), Some(rid)) = (
+                    v.get("userId").and_then(Value::as_str),
+                    v.get("reviewId").and_then(Value::as_str),
+                ) {
+                    g.me_review_likes
+                        .insert((u.to_string(), rid.to_string()), "liked".into());
                 }
             }
         }
@@ -508,8 +518,12 @@ fn hydrate_kv_row(g: &mut crate::storage::StoreInner, ns: &str, k: &str, json_st
         }
         "feedback_vote" => {
             if let Ok(v) = serde_json::from_str::<Value>(json_str) {
-                if let (Some(pid), Some(uid)) = (v.get("postId").and_then(Value::as_str), v.get("userId").and_then(Value::as_str)) {
-                    g.feedback_votes.insert((pid.to_string(), uid.to_string()), "1".into());
+                if let (Some(pid), Some(uid)) = (
+                    v.get("postId").and_then(Value::as_str),
+                    v.get("userId").and_then(Value::as_str),
+                ) {
+                    g.feedback_votes
+                        .insert((pid.to_string(), uid.to_string()), "1".into());
                 }
             }
         }

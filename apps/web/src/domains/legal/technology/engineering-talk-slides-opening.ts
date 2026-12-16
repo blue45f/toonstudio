@@ -147,6 +147,14 @@ export const OPENING_SLIDES = [
       t("함께 작업하면 ‘누가 무엇을 확정했는가’가 흐려집니다", "In teams, who committed what becomes unclear"),
       t("설치, 라이선스, 고사양 장비가 시작의 장벽이 됩니다", "Installs, licenses and high-end hardware block the first step"),
     ],
+    flow: [
+      t("대본", "Script"),
+      t("콘티", "Boards"),
+      t("드로잉", "Drawing"),
+      t("3D 밑그림", "3D underdrawing"),
+      t("검수", "Review"),
+      t("연재", "Release"),
+    ],
     question: t("그리던 파일을 다른 도구로 옮기다 레이어를 잃은 적 있으십니까?", "Have you ever lost layers moving a file between tools?"),
     art: {
       src: "/brand/illustrated-20260928/storyboard-640.webp",
@@ -181,8 +189,8 @@ export const OPENING_SLIDES = [
       { id: "publish", icon: "publish", title: t("발행·공유", "Publish and share"), body: t("내보내기·공유 링크·미리보기", "Export, share links and previews"), stack: ["WebCodecs"] },
     ],
     notes: t(
-      "6개 공간을 왼쪽 위부터 한 문장씩 소개합니다. 각각이 별도 앱이 아니라 같은 프로젝트, 권한, 저장 계약을 공유한다는 점이 핵심입니다. 타일 아래 칩은 그 공간을 떠받치는 기술이고, 근거는 studio-route-registry.ts입니다.\n비유: 한 건물 안의 6개 방입니다. 다음은 우리와 비슷한 제품들에게서 배운 점입니다. 질문이 나오면 ‘Renderer role ledger’ 카드를 엽니다.",
-      "Introduce the six spaces one sentence each, starting top-left. The key point: they are not separate apps; they share one project, permission and storage contract. The chips under each tile are the technology behind that space, and the basis is studio-route-registry.ts.\nAnalogy: six rooms in one building. Next, what we learned from similar products. If asked, open the ‘Renderer role ledger’ card.",
+      "6개 공간을 왼쪽 위부터 한 문장씩 소개합니다. 각각이 별도 앱이 아니라 같은 프로젝트, 권한, 저장 계약을 공유한다는 점이 핵심입니다. 타일 아래 칩은 그 공간을 떠받치는 기술이고, 근거는 workspace/route-registry.ts입니다.\n비유: 한 건물 안의 6개 방입니다. 다음은 우리와 비슷한 제품들에게서 배운 점입니다. 질문이 나오면 ‘Renderer role ledger’ 카드를 엽니다.",
+      "Introduce the six spaces one sentence each, starting top-left. The key point: they are not separate apps; they share one project, permission and storage contract. The chips under each tile are the technology behind that space, and the basis is workspace/route-registry.ts.\nAnalogy: six rooms in one building. Next, what we learned from similar products. If asked, open the ‘Renderer role ledger’ card.",
     ),
     chapterId: "product-intent",
     evidence: ["apps/web/src/domains/creator/workspace/route-registry.ts", "apps/web/src/app/routes/groups/creator.routes.tsx"],

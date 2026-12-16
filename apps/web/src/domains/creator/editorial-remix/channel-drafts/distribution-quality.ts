@@ -199,28 +199,12 @@ const SENTINEL_RESTORE_MAP: Readonly<Record<string, string>> = {
   [CONTACT_SENTINEL]: "[담당자 연락처 비식별화]",
 };
 
-const DEIDENTIFY_CACHE_LIMIT = 256;
-const deidentifyCache = new Map<string, string>();
-
 /**
  * 사내 기밀·개인정보 자동 비식별화 필터 (REQ-088).
- * 빠른 트리거 프리체크 + 단일 패스 센티넬 복원 + 256엔트리 LRU 캐시로 O(1) 재사용.
+ * 빠른 트리거 프리체크와 단일 패스 센티넬 복원으로 원문을 전역 캐시에 남기지 않고 즉시 비식별화한다.
  */
 export function deidentifyInternalDraftText(rawText: string): string {
-  if (!rawText) return rawText;
-  const cached = deidentifyCache.get(rawText);
-  if (cached !== undefined) {
-    deidentifyCache.delete(rawText);
-    deidentifyCache.set(rawText, cached);
-    return cached;
-  }
-
-  if (!DEIDENTIFY_FAST_TRIGGER_RE.test(rawText)) {
-    if (deidentifyCache.size >= DEIDENTIFY_CACHE_LIMIT) {
-      const oldest = deidentifyCache.keys().next().value;
-      if (oldest !== undefined) deidentifyCache.delete(oldest);
-    }
-    deidentifyCache.set(rawText, rawText);
+  if (!rawText || !DEIDENTIFY_FAST_TRIGGER_RE.test(rawText)) {
     return rawText;
   }
 
@@ -250,16 +234,9 @@ export function deidentifyInternalDraftText(rawText: string): string {
     .replace(/(?<!\d)01[016789][-.\s]?\d{3,4}[-.\s]?\d{4}(?!\d)/g, CONTACT_SENTINEL)
     .replace(/(?<!\d)0\d{1,2}[-.\s]\d{3,4}[-.\s]\d{4}(?!\d)/g, CONTACT_SENTINEL);
 
-  const restored = masked.includes("\uE000")
+  return masked.includes("\uE000")
     ? masked.replace(SENTINEL_RESTORE_RE, (tok) => SENTINEL_RESTORE_MAP[tok] ?? tok)
     : masked;
-
-  if (deidentifyCache.size >= DEIDENTIFY_CACHE_LIMIT) {
-    const oldest = deidentifyCache.keys().next().value;
-    if (oldest !== undefined) deidentifyCache.delete(oldest);
-  }
-  deidentifyCache.set(rawText, restored);
-  return restored;
 }
 
 const HAPSYO_EXPLICIT_RE =

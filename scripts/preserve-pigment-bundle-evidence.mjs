@@ -67,10 +67,10 @@ export function selectPigmentEvidenceFiles(manifest, audits) {
       }
     }
   }
-  const material = Object.entries(manifest).filter(([key, entry]) => entry.name === "brush-studio-v6-material-engine"
-    || /(?:^|\/)brush-studio-v6-material-engine\.[cm]?[jt]s$/u.test(key)
-    || /^_brush-studio-v6-material-engine-[^/]+\.(?:js|mjs)$/u.test(key)
-    || /(?:^|\/)brush-studio-v6-material-engine-[^/]+\.(?:js|mjs)$/u.test(entry.file));
+  const material = Object.entries(manifest).filter(([key, entry]) => entry.name === "brush-studio-material-engine"
+    || /(?:^|\/)brush-studio-material-engine\.[cm]?[jt]s$/u.test(key)
+    || /^_brush-studio-material-engine-[^/]+\.(?:js|mjs)$/u.test(key)
+    || /(?:^|\/)brush-studio-material-engine-[^/]+\.(?:js|mjs)$/u.test(entry.file));
   if (!material.length) throw new Error("manifest에서 material-engine entry를 찾지 못했습니다.");
   for (const [key, entry] of material) {
     add(entry.file, `material-engine:${key}`);

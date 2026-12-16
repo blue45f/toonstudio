@@ -360,7 +360,7 @@ export function StudioMulticoreVelloSchedulerPanel(props: StudioMulticoreVelloSc
             <h2 id={headingId} className="text-sm font-bold tracking-tight text-fg [word-break:keep-all]">
               {pick("CPU · Vello GPU · NPU 스케줄러 계획 시뮬레이터", "CPU · Vello GPU · NPU Scheduler Plan Simulator")}
             </h2>
-            <span className="rounded-md border border-line bg-raised px-2 py-0.5 font-mono text-xs font-semibold text-fg-2">Wave 53C</span>
+            <span className="rounded-md border border-line bg-raised px-2 py-0.5 font-mono text-xs font-semibold text-fg-2">Vello · Work-Stealing</span>
           </div>
           <p className="text-xs text-fg-2 [word-break:keep-all]">
             {pick(

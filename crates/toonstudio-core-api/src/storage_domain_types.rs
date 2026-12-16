@@ -27,7 +27,8 @@ pub struct MeReviewRecord {
     pub user_id: String,
     pub title_id: String,
     pub rating_x10: i32,
-    pub text: String,    pub tags: Vec<String>,
+    pub text: String,
+    pub tags: Vec<String>,
     pub spoiler: bool,
     pub hidden: bool,
     pub created_at: String,
@@ -57,7 +58,8 @@ pub struct CanonSnapshotRecord {
 #[serde(rename_all = "camelCase")]
 pub struct ComicWorldSnapshotRecord {
     pub owner_id: String,
-    pub revision: i64,    pub document: Value,
+    pub revision: i64,
+    pub document: Value,
     pub updated_at: Option<String>,
 }
 
@@ -90,7 +92,8 @@ pub enum CollectionMutationCommand {
     Rename {
         id: String,
         name: String,
-    },    Delete {
+    },
+    Delete {
         id: String,
     },
     SetItem {
@@ -120,7 +123,8 @@ pub struct MeMergeCollectionInput {
     pub name: String,
     pub emoji: String,
     pub title_ids: Vec<String>,
-}#[derive(Debug, Clone, Serialize, Deserialize)]
+}
+#[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct FeedbackPostRecord {
     pub id: String,
@@ -150,7 +154,8 @@ pub struct FeedbackReplyRecord {
 }
 
 #[derive(Debug, Clone, Default)]
-pub struct FeedbackListFilter {    pub category: String,
+pub struct FeedbackListFilter {
+    pub category: String,
     pub status: String,
     pub progress: String,
     pub query: String,
@@ -183,7 +188,8 @@ pub struct NewFeedbackReplyInput {
 #[derive(Debug, Clone)]
 pub struct FeedbackProgressUpdateInput {
     pub post_id: String,
-    pub user_id: String,    pub progress: String,
+    pub user_id: String,
+    pub progress: String,
     pub note: String,
     pub expected_progress: String,
 }
@@ -220,7 +226,8 @@ pub struct OperationPolicyAuditRecord {
     pub before_digest: String,
     pub after_digest: String,
     pub occurred_at: String,
-}#[derive(Debug, Clone, Serialize, Deserialize)]
+}
+#[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct OperationPolicyReceiptRecord {
     pub actor_user_id: String,
@@ -257,7 +264,8 @@ pub struct BusinessInquiryRecord {
     pub created_at: String,
     pub created_at_ms: u64,
     pub updated_at: String,
-}#[derive(Debug, Clone)]
+}
+#[derive(Debug, Clone)]
 pub struct NewBusinessInquiryInput {
     pub inquiry_type: String,
     pub organization: String,

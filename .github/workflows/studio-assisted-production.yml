@@ -268,7 +268,7 @@ jobs:
       - name: 샤드 검사 증거 내려받기
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
-          pattern: studio-assisted-production-shard-*-${{ github.run_id }}-${{ github.run_attempt }}
+          pattern: studio-assisted-production-shard-*-${{ github.run_id }}-*
           path: ${{ runner.temp }}/studio-assisted-production/shards
           merge-multiple: false
       - name: 정확한 46사례·재시도·누락·실패 검사
@@ -283,13 +283,16 @@ jobs:
           set -euo pipefail
           node --input-type=module <<'NODE'
           import assert from 'node:assert/strict';
-          import { readFileSync, writeFileSync } from 'node:fs';
+          import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
           import { basename, join } from 'node:path';
           const evidenceDir = process.env.ASSISTED_EVIDENCE_DIR;
           const shardsDir = join(evidenceDir, 'shards');
           const expectedHead = process.env.ASSISTED_CHECKOUT_HEAD;
           const runId = process.env.ASSISTED_RUN_ID;
           const runAttempt = process.env.ASSISTED_RUN_ATTEMPT;
+          const maxAttempt = Number(runAttempt);
+          assert.ok(Number.isInteger(maxAttempt) && maxAttempt >= 1, '유효한 실행 시도 번호가 필요합니다.');
+          const shardEntries = readdirSync(shardsDir, { withFileTypes: true }).filter((entry) => entry.isDirectory());
           assert.match(expectedHead ?? '', /^[0-9a-f]{40}$/u);
           const expected = new Map([
             ['studio-ai-drawing-layer.spec.ts', 8],
@@ -344,7 +347,16 @@ jobs:
             for (const nested of suite.suites ?? []) visit(nested, titles);
           }
           for (const shard of [1, 2, 3, 4, 5, 6, 7, 8]) {
-            const shardDir = join(shardsDir, `studio-assisted-production-shard-${shard}-${runId}-${runAttempt}`);
+            const prefix = `studio-assisted-production-shard-${shard}-${runId}-`;
+            const attempts = shardEntries
+              .map((entry) => entry.name)
+              .filter((name) => name.startsWith(prefix) && /^[1-9][0-9]*$/u.test(name.slice(prefix.length)))
+              .map((name) => Number(name.slice(prefix.length)))
+              .filter((n) => Number.isInteger(n) && n >= 1 && n <= maxAttempt)
+              .sort((a, b) => b - a);
+            assert.ok(attempts.length >= 1, `샤드 ${shard} 검사 아티팩트가 없습니다.`);
+            const attemptNum = attempts[0];
+            const shardDir = join(shardsDir, `${prefix}${attemptNum}`);
             const checkout = JSON.parse(readFileSync(join(shardDir, 'checkout.json'), 'utf8'));
             assert.equal(checkout.expectedHead, expectedHead);
             assert.equal(checkout.head, expectedHead);
@@ -352,7 +364,7 @@ jobs:
             assert.equal(checkout.scope, 'browser-only');
             assert.equal(checkout.fullTypeProof, false);
             assert.equal(checkout.runId, runId);
-            assert.equal(checkout.runAttempt, runAttempt);
+            assert.equal(checkout.runAttempt, String(attemptNum));
             const shaDigest = JSON.stringify(checkout.sha256);
             if (referenceSha256 === null) referenceSha256 = shaDigest;
             else assert.equal(shaDigest, referenceSha256, '샤드 간 검사 입력 파일이 다릅니다.');

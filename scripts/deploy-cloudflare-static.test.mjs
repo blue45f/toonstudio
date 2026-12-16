@@ -14,7 +14,7 @@ import { spawnSync } from "node:child_process";
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { resolveProductionCloudflareAuth } from "./deploy-cloudflare-static.mjs";
+import { resolveProductionCloudflareAuth, resolveWranglerPreloadDefineArgs } from "./deploy-cloudflare-static.mjs";
 
 const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const deployScript = join(repositoryRoot, "scripts/deploy-cloudflare-static.mjs");
@@ -804,5 +804,25 @@ describe("Cloudflare local production auth self-healing", () => {
       });
       expect(commands[6].args.slice(0, 5)).toEqual(["exec", "wrangler", "deploy", "--env-file", "/dev/null"]);
     }
+  });
+
+  it("injects build-time preload Link defines when dist/.vite/edge-preload-links.json exists", () => {
+    const fake = createFakeProcesses();
+    expect(resolveWranglerPreloadDefineArgs(fake.directory)).toEqual([]);
+
+    const preloadLinks = [
+      '</fonts/space-grotesk/v22/V8mDoQDjQSkFtoMM3T6r8E7mPbF4C_k3HqU.woff2>; rel=preload; as=font; type="font/woff2"; crossorigin',
+      "</assets/bootstrap-theme-deadbeef.js>; rel=preload; as=script; crossorigin",
+      "</assets/SpectrumNavIcon-css123.css>; rel=preload; as=style; crossorigin",
+    ];
+    const { result, commands } = runDeploy({}, [], {
+      "dist/.vite/edge-preload-links.json": JSON.stringify(preloadLinks),
+    }, fake);
+
+    expect(result.status).toBe(0);
+    expect(commands[5].args).toEqual(expect.arrayContaining([
+      "--define",
+      `__TOONSTUDIO_ROOT_PRELOAD_LINKS__:${JSON.stringify(preloadLinks)}`,
+    ]));
   });
 });

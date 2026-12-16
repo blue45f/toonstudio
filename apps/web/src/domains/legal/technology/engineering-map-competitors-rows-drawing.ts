@@ -21,7 +21,7 @@ const EMERGING_INTAKE = "docs/benchmarks/studio-emerging-research-intake-2026-09
 const RADAR = "docs/studio-commercial-clean-room-radar-2026-07-28.md";
 const MORPHOLOGY = "docs/studio/brush-material-morphology-2026-09.md";
 const OPEN_ENGINES = "docs/candidates/natural-media/commercial-open-engines.md";
-const OPEN_ENGINE_EVALUATION = `${CREATOR}/studio-commercial-open-engine-evaluation.ts`;
+const OPEN_ENGINE_EVALUATION = `${CREATOR}/workspace/commercial-open-engine-evaluation.ts`;
 const LABS_REFERENCES = "docs/engines/labs-brush-engine-references-2026-10-01.md";
 const V5_ARCHITECTURE = "docs/architecture/ToonStudio_최종공유본_초확장_멀티엔진_제품기능_UIUX_성능품질_아키텍처_V5_2026-08-07.md";
 
@@ -41,7 +41,7 @@ export const COMPETITOR_ROWS_DRAWING: readonly EngineeringMapRow[] = [
       "Learned: keep PSD structure where possible and keep corrections as a reorderable stack. Tilt and role-based collaboration were not confirmed in its docs, so they are not declared absent.",
     ),
     overlap: t("PSD 불러오기, 스마트 필터 패널, 전경·배경 이중 색상 우물.", "PSD import, the smart filters panel and the dual foreground/background color well."),
-    evidence: [WEB_DRAWING, UI_UX_MULTI, FILE_LIFECYCLE, EFFECTS, `${CREATOR}/studio-psd-import.ts`, `${CREATOR}/StudioSmartFiltersPanel.tsx`, `${CREATOR}/StudioDualColorWell.tsx`],
+    evidence: [WEB_DRAWING, UI_UX_MULTI, FILE_LIFECYCLE, EFFECTS, `${CREATOR}/studio-psd-import.ts`, `${CREATOR}/StudioSmartFiltersPanel.tsx`, `${CREATOR}/workspace/StudioDualColorWell.tsx`],
   }),
   row({
     id: "kleki",
@@ -63,8 +63,8 @@ export const COMPETITOR_ROWS_DRAWING: readonly EngineeringMapRow[] = [
     evidence: [
       WEB_DRAWING,
       UI_UX_MULTI,
-      `${CREATOR}/studio-web-drawing-competitive-kit.ts`,
-      `${CREATOR}/studio-web-drawing-coloring-kit.ts`,
+      `${CREATOR}/workspace/web-drawing-competitive-kit.ts`,
+      `${CREATOR}/workspace/web-drawing-coloring-kit.ts`,
       `${CREATOR}/studio-oss-brush-kernels.ts`,
       OPEN_ENGINES,
     ],
@@ -99,7 +99,7 @@ export const COMPETITOR_ROWS_DRAWING: readonly EngineeringMapRow[] = [
       "Learned: label recovery caches as temporary, and keep layered backup, save verification and external copies as separate protections. Its small entry points that open step by step were also a reference.",
     ),
     overlap: t("초안 저장 센터·체크포인트와 캔버스 집중 화면.", "The draft save center, checkpoints and the canvas-focus layout."),
-    evidence: [FILE_LIFECYCLE, UI_UX_MULTI, "docs/quality/drawing-stabilization-2026-09-26.md", INPUT_CENTER, `${CREATOR}/StudioCheckpointPanel.tsx`, `${CREATOR}/StudioDraftSaveCenter.tsx`],
+    evidence: [FILE_LIFECYCLE, UI_UX_MULTI, "docs/quality/drawing-stabilization-2026-09-26.md", INPUT_CENTER, `${CREATOR}/StudioCheckpointPanel.tsx`, `${CREATOR}/workspace/StudioDraftSaveCenter.tsx`],
   }),
   row({
     id: "concepts",
@@ -137,7 +137,7 @@ export const COMPETITOR_ROWS_DRAWING: readonly EngineeringMapRow[] = [
       "docs/studio-drawing-pressure-lab-2026-09-05.md",
       MORPHOLOGY,
       "docs/benchmarks/studio-competitor-registry.json",
-      `${CREATOR}/studio-pressure-curve-graph.ts`,
+      `${CREATOR}/workspace/pressure-curve-graph.ts`,
     ],
   }),
   row({
@@ -160,7 +160,7 @@ export const COMPETITOR_ROWS_DRAWING: readonly EngineeringMapRow[] = [
       EFFECTS,
       SELECTION,
       `${CREATOR}/StudioSmartFiltersPanel.tsx`,
-      `${CREATOR}/studio-multi-light-surface-provider.ts`,
+      `${CREATOR}/workspace/multi-light-surface-provider.ts`,
     ],
   }),
   row({
@@ -193,7 +193,7 @@ export const COMPETITOR_ROWS_DRAWING: readonly EngineeringMapRow[] = [
       "Learned: keep group-unit selection while exposing an ordered candidate stack for select-behind, plus additive and subtractive selection. No product-specific place of adoption is recorded.",
     ),
     overlap: t("요소 다중 선택의 후보 순서·뒤 고르기와 편집 가능한 벡터 선.", "The ordered candidate stack and select-behind for multi-selection, and editable vector strokes."),
-    evidence: ["docs/studio-selection-benchmark-2026-09-09.md", INTAKE, "docs/benchmarks/studio-competitor-registry.json", `${CREATOR}/studio-figma-selection-ux.ts`],
+    evidence: ["docs/studio-selection-benchmark-2026-09-09.md", INTAKE, "docs/benchmarks/studio-competitor-registry.json", `${CREATOR}/workspace/autolayout-selection-ux.ts`],
   }),
   row({
     id: "gimp",
@@ -227,7 +227,7 @@ export const COMPETITOR_ROWS_DRAWING: readonly EngineeringMapRow[] = [
       "Learned: show pixel intent in the main context bar instead of hiding it in a brush engine, clean 1px corners, and share symmetry through the document transform contract. Palette lock and dithering need document changes and come later.",
     ),
     overlap: t("픽셀 연필(정수 단단한 촉·픽셀 퍼펙트 정리·대칭).", "The pixel pencil (integer hard tips, pixel-perfect cleanup, symmetry)."),
-    evidence: [PIXEL, UI_UX_MULTI, `${CREATOR}/studio-pixel-pencil.ts`, `${CREATOR}/studio-pixel-art-mode.ts`],
+    evidence: [PIXEL, UI_UX_MULTI, `${CREATOR}/workspace/pixel-pencil.ts`, `${CREATOR}/workspace/pixel-art-mode.ts`],
   }),
   row({
     id: "piskel",
@@ -243,7 +243,7 @@ export const COMPETITOR_ROWS_DRAWING: readonly EngineeringMapRow[] = [
       "Learned: animation preview is valuable but belongs to the frame and timeline boundary, not the pixel-pencil stroke contract. Tile and wrap-around preview and sprite playback come later.",
     ),
     overlap: t("픽셀 연필과 프레임·타임라인 경계(후속 과제).", "The pixel pencil and the frame/timeline boundary (follow-up work)."),
-    evidence: [PIXEL, UI_UX_MULTI, `${CREATOR}/studio-pixel-pencil.ts`],
+    evidence: [PIXEL, UI_UX_MULTI, `${CREATOR}/workspace/pixel-pencil.ts`],
   }),
   row({
     id: "autodraw",
@@ -259,7 +259,7 @@ export const COMPETITOR_ROWS_DRAWING: readonly EngineeringMapRow[] = [
       "Learned: keep AI assistance optional rather than a default that clutters the screen. The doodle-to-clean-shape flow was a reference for promoting QuickShape.",
     ),
     overlap: t("도형 자동 보정(quick shape)과 선택형 AI 보조 켜기·끄기.", "Shape snapping (quick shape) and an opt-in toggle for AI assistance."),
-    evidence: [UI_UX_MULTI, `${CREATOR}/studio-creative-ux.ts`, `${CREATOR}/drawing/quick-shape.ts`],
+    evidence: [UI_UX_MULTI, `${CREATOR}/workspace/creative-ux.ts`, `${CREATOR}/drawing/quick-shape.ts`],
   }),
   row({
     id: "lospec",
@@ -275,7 +275,7 @@ export const COMPETITOR_ROWS_DRAWING: readonly EngineeringMapRow[] = [
       "Learned: palette lock and dither matrices belong in document and color policy, not hidden pen mutations. They are left as a follow-up to avoid export and replay mismatches.",
     ),
     overlap: t("픽셀 연필의 후속 과제(팔레트 잠금·디더링).", "The pixel pencil's follow-ups (palette lock, dithering)."),
-    evidence: [PIXEL, `${CREATOR}/studio-creative-ux.ts`],
+    evidence: [PIXEL, `${CREATOR}/workspace/creative-ux.ts`],
   }),
 
   /* ── 자연 매체·붓 ── */
@@ -293,7 +293,7 @@ export const COMPETITOR_ROWS_DRAWING: readonly EngineeringMapRow[] = [
       "Learned: judge by engine state such as pigment, water and paper height, and mix pigments only from user-supplied reflectance. Not adopted: importing commercial code, presets or paper scans (clean-room).",
     ),
     overlap: t("스펙트럼 혼색·부호 있는 임파스토 높이장·개별 섬유 붓털 제공자와 Hokusai 엔진.", "The spectral mixing, signed impasto height and individual-fiber bristle providers, and the Hokusai engine."),
-    evidence: [RADAR, INTAKE, MORPHOLOGY, "docs/brush-texture-competitive-analysis-2026-08-22.md", `${CREATOR}/studio-impasto-height-provider.ts`, `${CREATOR}/render/wet-ink-diffusion/studio-wet-ink-b-km.ts`],
+    evidence: [RADAR, INTAKE, MORPHOLOGY, "docs/brush-texture-competitive-analysis-2026-08-22.md", `${CREATOR}/brush/impasto-height-provider.ts`, `${CREATOR}/render/wet-ink-diffusion/studio-wet-ink-b-km.ts`],
   }),
   row({
     id: "artrage",
@@ -309,7 +309,7 @@ export const COMPETITOR_ROWS_DRAWING: readonly EngineeringMapRow[] = [
       "Learned (group-level record): keep state such as paint height, paper height and wetness age with the stroke. No product-specific adoption or exclusion is recorded.",
     ),
     overlap: t("오픈소스 자연 매체 브러시 엔진(Hokusai)과 임파스토 높이 제공자.", "The open-source natural-media brush engine (Hokusai) and the impasto height provider."),
-    evidence: [INTAKE, RADAR, "docs/benchmarks/studio-competitor-registry.json", `${CREATOR}/studio-impasto-height-provider.ts`],
+    evidence: [INTAKE, RADAR, "docs/benchmarks/studio-competitor-registry.json", `${CREATOR}/brush/impasto-height-provider.ts`],
   }),
   row({
     id: "mypaint",
@@ -325,7 +325,7 @@ export const COMPETITOR_ROWS_DRAWING: readonly EngineeringMapRow[] = [
       "Learned: its brush data is published as CC0, so 12 presets' settings are transcribed with source paths and unmapped inputs are recorded rather than hidden. The engine serves only as a libmypaint cross-check, with Hokusai as the first candidate (ADR 0006).",
     ),
     overlap: t("CC0 MyPaint 프리셋 가져오기(스탬프 브러시 엔진)와 브러시 입력 수명 주기 정리.", "Importing CC0 MyPaint presets (stamp brush engine) and the brush-input lifecycle."),
-    evidence: ["docs/benchmarks/studio-competitor-registry.json", "docs/adr/0006-natural-media-hokusai-first.md", "docs/engines/native-brush-probe-dirty-transfer-2026-09-19.md", `${CREATOR}/studio-cc0-mypaint-preset-import-v1.ts`],
+    evidence: ["docs/benchmarks/studio-competitor-registry.json", "docs/adr/0006-natural-media-hokusai-first.md", "docs/engines/native-brush-probe-dirty-transfer-2026-09-19.md", `${CREATOR}/assets/cc0-mypaint-preset-import.ts`],
   }),
   row({
     id: "infinite-painter",
@@ -341,7 +341,7 @@ export const COMPETITOR_ROWS_DRAWING: readonly EngineeringMapRow[] = [
       "Learned: build cost and order diagnostics first, and leave split before/after and tone-based quick masks as render-contract extensions. Brush feel such as speed-thinned coverage (dry brush) was also a reference.",
     ),
     overlap: t("효과 스택 진단과 필터 마스크, 손맛 매체 부하 모델.", "Effect-stack diagnostics and filter masks, and the hand-feel media-load model."),
-    evidence: [EFFECTS, INTAKE, "docs/benchmarks/studio-competitor-registry.json", `${CREATOR}/studio-hand-feel-media-load-v1.ts`, `${CREATOR}/studio-web-drawing-competitive-kit.ts`],
+    evidence: [EFFECTS, INTAKE, "docs/benchmarks/studio-competitor-registry.json", `${CREATOR}/brush/hand-feel-media-load.ts`, `${CREATOR}/workspace/web-drawing-competitive-kit.ts`],
   }),
   row({
     id: "picsart",
@@ -357,7 +357,7 @@ export const COMPETITOR_ROWS_DRAWING: readonly EngineeringMapRow[] = [
       "Learned: a tray that shows brushes as stroke-preview tiles instead of name lists. Only the information structure is taken, not names or screens (per code comments; no separate benchmark document).",
     ),
     overlap: t("브러시 트레이의 획 미리보기 타일과 종류별 묶음.", "The brush tray's stroke-preview tiles and category groups."),
-    evidence: [UI_UX_MULTI, `${CREATOR}/studio-creative-ux.ts`, `${CREATOR}/brush/studio-brush-visual.ts`, `${CREATOR}/brush/StudioBrushTray.tsx`],
+    evidence: [UI_UX_MULTI, `${CREATOR}/workspace/creative-ux.ts`, `${CREATOR}/brush/studio-brush-visual.ts`, `${CREATOR}/brush/StudioBrushTray.tsx`],
   }),
   row({
     id: "expresii",
@@ -389,7 +389,7 @@ export const COMPETITOR_ROWS_DRAWING: readonly EngineeringMapRow[] = [
       "Learned: take only the geometric intent from public behavior and build it as pure, deterministic functions. No source or assets are copied (clean-room). There is no benchmark document; code comments are the evidence.",
     ),
     overlap: t("웹 그리기 브러시 키트의 다중 에이전트·만화경 잉크.", "The web-drawing brush kit's multi-agent and kaleidoscope ink."),
-    evidence: [`${CREATOR}/studio-web-drawing-competitive-kit.ts`, `${CREATOR}/studio-web-drawing-assist-kit.ts`],
+    evidence: [`${CREATOR}/workspace/web-drawing-competitive-kit.ts`, `${CREATOR}/workspace/web-drawing-assist-kit.ts`],
   }),
   row({
     id: "enkava",

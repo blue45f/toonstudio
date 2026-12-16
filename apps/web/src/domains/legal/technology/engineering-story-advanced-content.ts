@@ -164,8 +164,8 @@ export const ENGINEERING_ADVANCED_CHAPTERS = [
       en: "When preview and document engines diverge implicitly, a fast line changes after pointer-up and cannot be reproduced by undo, replay, collaboration or export.",
     },
     decision: {
-      ko: "렌더러 역할 원장(primary, provider, reference, lab)이 authority마다 primary 소유자 하나를 선언하고, preview, live, commit, export는 획의 phase 계약(brush-studio-v5-runtime-types.ts)으로 나눕니다. normalized samples·brush revision, seed, material parameters를 commit receipt로 남기며, Worker와 GPU backend는 작업 전에 하나를 골라 이 계약 뒤에서 교체합니다.",
-      en: "The renderer role ledger (primary, provider, reference, lab) declares exactly one primary owner per authority, while preview, live, commit and export are phases of the stroke contract (brush-studio-v5-runtime-types.ts). Normalized samples, brush revision, seed and material parameters form the commit receipt, and a Worker or GPU backend is chosen before the job and stays replaceable behind that contract.",
+      ko: "렌더러 역할 원장(primary, provider, reference, lab)이 authority마다 primary 소유자 하나를 선언하고, preview, live, commit, export는 획의 phase 계약(brush/stroke-sandbox/brush-studio-runtime-types.ts)으로 나눕니다. normalized samples·brush revision, seed, material parameters를 commit receipt로 남기며, Worker와 GPU backend는 작업 전에 하나를 골라 이 계약 뒤에서 교체합니다.",
+      en: "The renderer role ledger (primary, provider, reference, lab) declares exactly one primary owner per authority, while preview, live, commit and export are phases of the stroke contract (brush/stroke-sandbox/brush-studio-runtime-types.ts). Normalized samples, brush revision, seed and material parameters form the commit receipt, and a Worker or GPU backend is chosen before the job and stays replaceable behind that contract.",
     },
     userValue: {
       ko: "획은 즉시 반응하면서도 저장, Undo, 재생, 내보내기에서 형태와 재료 특성이 유지되고, 저사양 기기에서는 사용자가 안전한 backend를 직접 고를 수 있습니다.",
@@ -387,8 +387,8 @@ export const ENGINEERING_ADVANCED_CHAPTERS = [
       en: "WebSocket rides TCP, so one packet waiting on retransmission blocks every message behind it (head-of-line blocking). Even disposable updates such as cursor positions queue behind messages whose ordering actually matters.",
     },
     decision: {
-      ko: "Cloudflare 어댑터가 받는 소켓 계약을 WebTransport로 구현하고(studio-realtime-webtransport-socket.ts), 와이어 프로토콜은 바꾸지 않았습니다. 신뢰 스트림은 4바이트 길이 접두와 JSON으로 WebSocket의 메시지 경계를 재현합니다. 능력 감지는 팩토리 생성 시점에 끝나서, API가 없는 브라우저는 네트워크 비용 없이 곧바로 WebSocket 팩토리로 넘어갑니다. 커서 전용 데이터그램 레인은 전송 중 1개와 대기 중인 최신 1개만 남기는 합치기까지 구현했지만, 서버의 ack 정책이 정해지기 전이라 기본값은 꺼짐입니다.",
-      en: "The socket contract the Cloudflare adapter consumes is implemented over WebTransport (studio-realtime-webtransport-socket.ts) without changing the wire protocol: reliable streams reproduce WebSocket message boundaries with a 4-byte length prefix plus JSON. Capability detection finishes at factory creation, so browsers without the API fall through to the WebSocket factory at zero network cost. A cursor-only datagram lane is implemented, including coalescing that keeps one in-flight and one latest pending frame, but it ships off until the server's ack policy is decided.",
+      ko: "Cloudflare 어댑터가 받는 소켓 계약을 WebTransport로 구현하고(live/realtime-webtransport-socket.ts), 와이어 프로토콜은 바꾸지 않았습니다. 신뢰 스트림은 4바이트 길이 접두와 JSON으로 WebSocket의 메시지 경계를 재현합니다. 능력 감지는 팩토리 생성 시점에 끝나서, API가 없는 브라우저는 네트워크 비용 없이 곧바로 WebSocket 팩토리로 넘어갑니다. 커서 전용 데이터그램 레인은 전송 중 1개와 대기 중인 최신 1개만 남기는 합치기까지 구현했지만, 서버의 ack 정책이 정해지기 전이라 기본값은 꺼짐입니다.",
+      en: "The socket contract the Cloudflare adapter consumes is implemented over WebTransport (live/realtime-webtransport-socket.ts) without changing the wire protocol: reliable streams reproduce WebSocket message boundaries with a 4-byte length prefix plus JSON. Capability detection finishes at factory creation, so browsers without the API fall through to the WebSocket factory at zero network cost. A cursor-only datagram lane is implemented, including coalescing that keeps one in-flight and one latest pending frame, but it ships off until the server's ack policy is decided.",
     },
     userValue: {
       ko: "지금 당장 사용자의 화면이 달라지지는 않습니다. 그게 정직한 상태입니다. 준비된 것은 클라이언트 소켓이며, 서버 종단이 생기고 브라우저 설정에서 어댑터로 엔드포인트를 넘기는 배선이 더해지면 소켓 코드를 새로 쓰지 않고도 휘발성 갱신이 TCP 줄서기에서 빠져나갈 길이 열립니다.",

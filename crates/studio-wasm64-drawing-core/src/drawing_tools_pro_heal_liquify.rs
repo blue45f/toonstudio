@@ -1,6 +1,7 @@
 //! 프로 드로잉 툴 — 복구·복제 도장, 리퀴파이 2D 변위 필드 역매핑, 유클리드 플러드 영역 스캔 커널.
 
 use crate::drawing_tools_pro_kernel::{clamp01, f64_to_u8_clamped_ties_even};
+use crate::scratch_arena::{ensure_aligned_slice, with_kernel_scratch_result};
 use crate::{checked_pixel_count, checked_rgba_len, DrawingCoreError};
 
 /// 복구 브러시·복제 도장 dab 좌표(`[src_x, src_y, dest_x, dest_y]`).
@@ -355,42 +356,51 @@ pub fn scan_flood_region_mask_euclidean(
     let tol = i64::from(tolerance.min(255));
     let tol2 = tol * tol * 3;
 
-    let mut visited = vec![0u8; pixels];
-    let mut stack = Vec::with_capacity(w_u.saturating_add(h_u).saturating_mul(2));
-    visited[start_pos] = 1;
-    stack.push(start_pos);
-    let mut matched_count = 0usize;
+    let matched_count = with_kernel_scratch_result(|pool| {
+        let visited = ensure_aligned_slice(&mut pool.u8_a, pixels, true);
+        let stack = &mut pool.u32_a;
+        stack.clear();
+        let cap_hint = w_u.saturating_add(h_u).saturating_mul(2);
+        if stack.capacity() < cap_hint {
+            stack.reserve(cap_hint - stack.capacity());
+        }
+        visited[start_pos] = 1;
+        stack.push(start_pos as u32);
+        let mut count = 0usize;
 
-    while let Some(pos) = stack.pop() {
-        let idx = pos * 4;
-        let dr = i64::from(rgba[idx]) - sr;
-        let dg = i64::from(rgba[idx + 1]) - sg;
-        let db = i64::from(rgba[idx + 2]) - sb;
-        let da = i64::from(rgba[idx + 3]) - sa;
-        if dr * dr + dg * dg + db * db + da * da > tol2 {
-            continue;
+        while let Some(pos_u32) = stack.pop() {
+            let pos = pos_u32 as usize;
+            let idx = pos * 4;
+            let dr = i64::from(rgba[idx]) - sr;
+            let dg = i64::from(rgba[idx + 1]) - sg;
+            let db = i64::from(rgba[idx + 2]) - sb;
+            let da = i64::from(rgba[idx + 3]) - sa;
+            if dr * dr + dg * dg + db * db + da * da > tol2 {
+                continue;
+            }
+            out_mask[pos] = 1;
+            count += 1;
+            let px = pos % w_u;
+            let py = pos / w_u;
+            if px > 0 && visited[pos - 1] == 0 {
+                visited[pos - 1] = 1;
+                stack.push((pos - 1) as u32);
+            }
+            if px + 1 < w_u && visited[pos + 1] == 0 {
+                visited[pos + 1] = 1;
+                stack.push((pos + 1) as u32);
+            }
+            if py > 0 && visited[pos - w_u] == 0 {
+                visited[pos - w_u] = 1;
+                stack.push((pos - w_u) as u32);
+            }
+            if py + 1 < h_u && visited[pos + w_u] == 0 {
+                visited[pos + w_u] = 1;
+                stack.push((pos + w_u) as u32);
+            }
         }
-        out_mask[pos] = 1;
-        matched_count += 1;
-        let px = pos % w_u;
-        let py = pos / w_u;
-        if px > 0 && visited[pos - 1] == 0 {
-            visited[pos - 1] = 1;
-            stack.push(pos - 1);
-        }
-        if px + 1 < w_u && visited[pos + 1] == 0 {
-            visited[pos + 1] = 1;
-            stack.push(pos + 1);
-        }
-        if py > 0 && visited[pos - w_u] == 0 {
-            visited[pos - w_u] = 1;
-            stack.push(pos - w_u);
-        }
-        if py + 1 < h_u && visited[pos + w_u] == 0 {
-            visited[pos + w_u] = 1;
-            stack.push(pos + w_u);
-        }
-    }
+        count
+    });
 
     Ok(matched_count)
 }

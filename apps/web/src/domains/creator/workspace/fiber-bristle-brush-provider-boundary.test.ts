@@ -74,8 +74,8 @@ visit(file);
 describe("Studio fiber bristle brush clean-room AST boundary", () => {
   it("allows only the portable integrity dependency and no dynamic loading", () => {
     expect(staticImports).toEqual([
-      "./studio-fiber-bristle-brush-integrity",
-      "./studio-sha256",
+      "./fiber-bristle-brush-integrity",
+      "../studio-sha256",
     ]);
     expect(dynamicImports).toEqual([]);
   });

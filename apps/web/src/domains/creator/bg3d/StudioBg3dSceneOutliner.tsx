@@ -521,7 +521,7 @@ export function StudioBg3dSceneOutliner({
                     </button>
                     <div className={cx(
                       "col-span-2 flex min-w-0 flex-wrap items-center justify-end",
-                      variant === "dock" && !selected && "xl:opacity-0 xl:group-hover:opacity-100 xl:group-focus-within:opacity-100",
+                      variant === "dock" && !selected && "xl:pointer-fine:opacity-0 xl:group-hover:opacity-100 xl:group-focus-within:opacity-100",
                     )}>
                       <button
                         type="button"

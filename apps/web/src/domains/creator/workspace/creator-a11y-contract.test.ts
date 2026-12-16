@@ -12,15 +12,15 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 
 // 이 계약이 지키는 파일들 (창작 게시판 + 스튜디오 공용 패널 프리미티브)
 const GUARDED_FILES = [
-  "CreateWorkPage.tsx",
+  "../CreateWorkPage.tsx",
   // 2026-10-27(30a4a87a·22b8d72f): 작품 페이지의 하위 섹션(댓글 스레드 포함)을 이 파일로 분리했다.
-  "publishing/CreateWorkPageSections.tsx",
-  "CreateGalleryPage.tsx",
-  "CreateSeriesPage.tsx",
-  "CreateChallengesPage.tsx",
-  "CreateFeaturedSections.tsx",
-  "creator-community-ui.tsx",
-  "studio-panel-ui.tsx",
+  "../publishing/CreateWorkPageSections.tsx",
+  "../CreateGalleryPage.tsx",
+  "../CreateSeriesPage.tsx",
+  "../CreateChallengesPage.tsx",
+  "../CreateFeaturedSections.tsx",
+  "../creator-community-ui.tsx",
+  "../studio-panel-ui.tsx",
 ] as const;
 
 // globals.css @theme 에 실존하지 않는(사일런트 no-op) 토큰 유틸리티들.
@@ -87,7 +87,7 @@ describe("창작 화면 a11y 계약", () => {
   });
 
   it("패널 칩/레인지/회독은 24px 시각 타깃과 판독 가능한 폰트를 유지한다", () => {
-    const panelUi = readGuarded("studio-panel-ui.tsx");
+    const panelUi = readGuarded("../studio-panel-ui.tsx");
     // 칩: 최소 높이 24px + 12px(text-xs) / 0.72rem 이상 라벨
     expect(panelUi).toMatch(/PANEL_CHIP_CLASS =\s*\n?\s*"[^"]*min-h-6[^"]*"/);
     expect(panelUi).toMatch(/PANEL_CHIP_CLASS =\s*\n?\s*"[^"]*(?:text-\[0\.72rem\]|text-xs)[^"]*"/);
@@ -101,7 +101,7 @@ describe("창작 화면 a11y 계약", () => {
   it("폼 컨트롤이 접근 가능한 이름(aria-label 또는 label 연결)을 가진다", () => {
     // 작품 페이지는 댓글 작성기를 공용 스레드 컴포넌트에 위임한다. 호출자가 번역된 이름을
     // 전달하고 실제 textarea owner가 그 값을 접근 가능한 이름으로 연결하는 양쪽 경계를 지킨다.
-    const workPageSections = readGuarded("publishing/CreateWorkPageSections.tsx");
+    const workPageSections = readGuarded("../publishing/CreateWorkPageSections.tsx");
     const commentComposer = readFileSync(
       join(HERE, "../../../shared/components/comments/threaded-comment-section.tsx"),
       "utf-8",
@@ -112,11 +112,11 @@ describe("창작 화면 a11y 계약", () => {
     );
     expect(commentComposer).toContain("aria-label={placeholder}");
     // 시리즈 생성/수정 폼 3필드
-    const communityUi = readGuarded("creator-community-ui.tsx");
+    const communityUi = readGuarded("../creator-community-ui.tsx");
     expect(communityUi).toContain('aria-label="시리즈 제목"');
     expect(communityUi).toContain('aria-label="시리즈 소개"');
     expect(communityUi).toContain('aria-label="시리즈 태그 (쉼표로 구분)"');
     // 갤러리 태그 필터 해제 버튼(X 아이콘)의 목적 명시. 갤러리 화면을 나누면서 컨트롤 부품이 소유한다.
-    expect(readFileSync(join(HERE, "publishing/GalleryControls.tsx"), "utf-8")).toContain("태그 필터 해제");
+    expect(readFileSync(join(HERE, "../publishing/GalleryControls.tsx"), "utf-8")).toContain("태그 필터 해제");
   });
 });

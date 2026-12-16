@@ -1,3 +1,4 @@
+/// <reference types="node" />
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
@@ -19,6 +20,10 @@ import {
   type TileBlendModeCode,
   type Wasm64ExecutableTier,
 } from "./index";
+import {
+  createExtendedSuiteArenaManager,
+  type RawExtendedSuiteExports,
+} from "./wasm64-extended-suite-arena";
 import {
   createStudioWasm64ExtendedSuiteFromBytes,
   loadStudioWasm64ExtendedSuiteRuntime,
@@ -675,6 +680,113 @@ describe("실물 studio-wasm64-extended-suite.wasm 전체 21종 확장 C-ABI 래
       expect(src.split("\n").length).toBeLessThanOrEqual(800);
       expect(src).not.toMatch(/\b(?:localStorage|sessionStorage)\b/u);
       expect(src).not.toMatch(/#[0-9a-fA-F]{3,8}\b/u);
+    }
+  });
+
+  it("지속 프레임 아레나 슬랩이 재사용되고 targetOut 무복사 readback이 기본 출력과 바이트 단위로 일치한다", async () => {
+    const memory = new WebAssembly.Memory({ initial: 4 });
+    let bumpPtr = 64;
+    let allocCalls = 0;
+    let freeCalls = 0;
+    const freeList: Array<[number, number]> = [];
+    const mockExports = {
+      memory,
+      wasm_alloc: (bytes: number): number => {
+        allocCalls += 1;
+        for (let i = 0; i < freeList.length; i += 1) {
+          const [p, cap] = freeList[i]!;
+          if (cap >= bytes) {
+            freeList.splice(i, 1);
+            return p;
+          }
+        }
+        const ptr = bumpPtr;
+        bumpPtr += (bytes + 15) & ~15;
+        return ptr;
+      },
+      wasm_free: (ptr: number, bytes: number): void => {
+        freeCalls += 1;
+        freeList.push([ptr, bytes]);
+      },
+    } as unknown as RawExtendedSuiteExports;
+
+    const manager = createExtendedSuiteArenaManager(mockExports);
+    try {
+      manager.withArena((arena) => {
+        const p = arena.copyU8(new Uint8Array([1, 2, 3, 4]));
+        new Uint8Array(memory.buffer, p, 4).fill(0x7f);
+      });
+      const allocsAfterWarmup = allocCalls;
+      const freesAfterWarmup = freeCalls;
+      expect(manager.getStats().activeAllocations).toBe(0);
+      expect(manager.getStats().totalAllocations).toBe(manager.getStats().totalFrees);
+
+      for (let i = 0; i < 4; i += 1) {
+        manager.withArena((arena) => {
+          const zeroed = arena.zeroU32(8);
+          expect(Array.from(arena.readU32(zeroed, 8))).toEqual([0, 0, 0, 0, 0, 0, 0, 0]);
+        });
+      }
+      expect(allocCalls).toBe(allocsAfterWarmup);
+      expect(freeCalls).toBe(freesAfterWarmup);
+    } finally {
+      manager.dispose();
+    }
+    expect(freeCalls).toBeGreaterThan(0);
+
+    const suite = await createStudioWasm64ExtendedSuiteFromBytes(
+      readPublicWasm("studio-wasm64-extended-suite.wasm"),
+    );
+    try {
+      const w = 16, h = 16, px = w * h;
+      const rgba = new Uint8ClampedArray(px * 4).fill(200);
+      const paper = new Float32Array(px).fill(0.4);
+      const rawH = new Float32Array(px).fill(0.2);
+
+      const soakDefault = suite.naturalMedia.simulateCapillarySoakRgba(rgba, paper, null, w, h, 2, [0.5, 0.2, 0.1, 0.2, 0.1, 0.2, 0.3]);
+      const targetSoakRgba = new Uint8ClampedArray(px * 4);
+      const targetSoakWet = new Float32Array(px);
+      const soakZeroCopy = suite.naturalMedia.simulateCapillarySoakRgba(rgba, paper, null, w, h, 2, [0.5, 0.2, 0.1, 0.2, 0.1, 0.2, 0.3], targetSoakRgba, targetSoakWet);
+      expect(soakZeroCopy.rgba).toBe(targetSoakRgba);
+      expect(soakZeroCopy.wetness).toBe(targetSoakWet);
+      expect(soakZeroCopy.rgba).toEqual(soakDefault.rgba);
+
+      const sobelDef = suite.naturalMedia.applyImpastoSobelReliefRgba(rgba, paper, rawH, w, h, [1, 0.5, 0.5, 0.5, 0.3]);
+      const targetSobel = new Uint8ClampedArray(px * 4);
+      const sobelZeroCopy = suite.naturalMedia.applyImpastoSobelReliefRgba(rgba, paper, rawH, w, h, [1, 0.5, 0.5, 0.5, 0.3], targetSobel);
+      expect(sobelZeroCopy.rgba).toBe(targetSobel);
+      expect(sobelZeroCopy.rgba).toEqual(sobelDef.rgba);
+
+      const crossDef = suite.naturalMedia.applyCrossMediaRgba(0, rgba, paper, null, null, null, w, h, [0.5, 0.5, 0.2, 0.2, 0.5, 0.2, 0.2, 0.1, 0.1]);
+      const targetCross = new Uint8ClampedArray(px * 4);
+      const crossZeroCopy = suite.naturalMedia.applyCrossMediaRgba(0, rgba, paper, null, null, null, w, h, [0.5, 0.5, 0.2, 0.2, 0.5, 0.2, 0.2, 0.1, 0.1], targetCross);
+      expect(crossZeroCopy.rgba).toBe(targetCross);
+      expect(crossZeroCopy.rgba).toEqual(crossDef.rgba);
+
+      const labOut = new Float32Array(px * 3);
+      const labDef = suite.wave5.srgbToCielabBatch(rgba);
+      const labZeroCopy = suite.wave5.srgbToCielabBatch(rgba, labOut);
+      expect(labZeroCopy).toBe(labOut);
+      expect(labZeroCopy).toEqual(labDef);
+
+      const srgbOut = new Uint8ClampedArray(px * 4);
+      const srgbDef = suite.wave5.cielabToSrgbBatch(labDef, rgba);
+      const srgbZeroCopy = suite.wave5.cielabToSrgbBatch(labDef, rgba, srgbOut);
+      expect(srgbZeroCopy).toBe(srgbOut);
+      expect(srgbZeroCopy).toEqual(srgbDef);
+
+      const distOut = new Uint8ClampedArray(px * 4);
+      const distDef = suite.wave5.applyGeometricDistortRgba(rgba, w, h, 0, 0.3, 1.0);
+      const distZeroCopy = suite.wave5.applyGeometricDistortRgba(rgba, w, h, 0, 0.3, 1.0, distOut);
+      expect(distZeroCopy).toBe(distOut);
+      expect(distZeroCopy).toEqual(distDef);
+
+      const stats = suite.getArenaStats();
+      expect(stats.activeAllocations).toBe(0);
+      expect(stats.liveAllocatedBytes).toBe(0);
+      expect(stats.totalAllocations).toBe(stats.totalFrees);
+    } finally {
+      suite.dispose();
     }
   });
 });
