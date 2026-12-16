@@ -29,8 +29,10 @@ import {
   r2RetryDelayMs,
   runPool,
   syncCloudflareR2Assets,
+  validateLiveEdgeOrigin,
   type R2LargeAssetUpload,
 } from "./sync-cloudflare-r2-assets.mts";
+import { DEFAULT_WEB_URL } from "./verify-production-post-deploy-smoke.mjs";
 
 const temporaryDirectories: string[] = [];
 
@@ -419,5 +421,104 @@ describe("R2 차분 해싱·캐시·동시성·네트워크 재시도 최적화"
     });
     expect(putAttempts).toBe(2);
     expect(uploads.map((item) => item.key)).toEqual(["vrm/retry.vrm"]);
+  });
+});
+
+describe("R2 목록 API 403 시 공개 R2 엣지 HEAD 전수 실측 및 fail-closed 검증", () => {
+  it("모든 R2 대상 파일이 공개 엣지 HEAD(200·r2/edge-cache·크기·MD5 ETag)와 일치하면 PUT 없이 통과한다", async () => {
+    const account = "c".repeat(32);
+    vi.stubEnv("CLOUDFLARE_ACCOUNT_ID", account);
+    vi.stubEnv("CLOUDFLARE_API_TOKEN", "workers-only-token");
+    const dist = temporaryDist();
+    smallFile(join(dist, "vrm/alpha.vrm"), "alpha-payload");
+    smallFile(join(dist, "assets/3d/chair.glb"), "chair-glb");
+    const alphaMd5 = await fileMd5(join(dist, "vrm/alpha.vrm"));
+    const chairMd5 = await fileMd5(join(dist, "assets/3d/chair.glb"));
+
+    const seenMethods: string[] = [];
+    vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
+      const method = init?.method ?? "GET";
+      seenMethods.push(`${method} ${new URL(url).pathname}`);
+      if (method === "GET") {
+        return new Response("forbidden", { status: 403 });
+      }
+      if (method === "HEAD" && url === `${DEFAULT_WEB_URL}/vrm/alpha.vrm`) {
+        return new Response(null, {
+          status: 200,
+          headers: {
+            "content-length": "13",
+            etag: `"${alphaMd5}"`,
+            "x-toonstudio-large-asset-source": "r2",
+          },
+        });
+      }
+      if (method === "HEAD" && url === `${DEFAULT_WEB_URL}/assets/3d/chair.glb`) {
+        return new Response(null, {
+          status: 200,
+          headers: {
+            "content-length": "9",
+            etag: `"${chairMd5.toUpperCase()}"`,
+            "x-toonstudio-large-asset-source": "edge-cache",
+          },
+        });
+      }
+      return new Response(null, { status: 404 });
+    });
+
+    const uploads = await syncCloudflareR2Assets("production", dist, false, {
+      liveEdgeOrigin: DEFAULT_WEB_URL,
+      hashCachePath: null,
+      networkRetryBaseMs: 1,
+    });
+    expect(uploads).toEqual([]);
+    expect(seenMethods.some((entry) => entry.startsWith("PUT "))).toBe(false);
+    expect(validateLiveEdgeOrigin(DEFAULT_WEB_URL)).toBe(DEFAULT_WEB_URL);
+  });
+
+  it("신규·변경·비-R2 출처 객체가 1건이라도 있거나 maxStorageBytes가 지정되면 fail-closed로 403을 거부한다", async () => {
+    const account = "d".repeat(32);
+    vi.stubEnv("CLOUDFLARE_ACCOUNT_ID", account);
+    vi.stubEnv("CLOUDFLARE_API_TOKEN", "workers-only-token");
+    const dist = temporaryDist();
+    smallFile(join(dist, "vrm/changed.vrm"), "new-bytes");
+    const md5 = await fileMd5(join(dist, "vrm/changed.vrm"));
+
+    vi.stubGlobal("fetch", async (_url: string, init?: RequestInit) => {
+      if ((init?.method ?? "GET") === "GET") return new Response("forbidden", { status: 403 });
+      return new Response(null, {
+        status: 200,
+        headers: {
+          "content-length": "9",
+          etag: `"${"0".repeat(32)}"`,
+          "x-toonstudio-large-asset-source": "r2",
+        },
+      });
+    });
+    await expect(
+      syncCloudflareR2Assets("production", dist, false, { liveEdgeOrigin: DEFAULT_WEB_URL, hashCachePath: null }),
+    ).rejects.toThrow(/Cloudflare API 403.*Workers R2 Storage:Edit/u);
+
+    vi.stubGlobal("fetch", async (_url: string, init?: RequestInit) => {
+      if ((init?.method ?? "GET") === "GET") return new Response("forbidden", { status: 403 });
+      return new Response(null, {
+        status: 200,
+        headers: {
+          "content-length": "9",
+          etag: `"${md5}"`,
+          "x-toonstudio-large-asset-source": "static-br",
+        },
+      });
+    });
+    await expect(
+      syncCloudflareR2Assets("production", dist, false, { liveEdgeOrigin: DEFAULT_WEB_URL, hashCachePath: null }),
+    ).rejects.toThrow(/Cloudflare API 403.*Workers R2 Storage:Edit/u);
+
+    await expect(
+      syncCloudflareR2Assets("production", dist, false, {
+        liveEdgeOrigin: DEFAULT_WEB_URL,
+        maxStorageBytes: 10_000,
+        hashCachePath: null,
+      }),
+    ).rejects.toThrow(/^Cloudflare API 403 for /u);
   });
 });

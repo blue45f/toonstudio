@@ -19,6 +19,7 @@ import {
   isPlaceholderCredentialValue,
   redactSensitiveText,
 } from "./lib/deploy-auth-env.mjs";
+import { DEFAULT_WEB_URL } from "./verify-production-post-deploy-smoke.mjs";
 
 const MODULE_PATH = realpathSync(fileURLToPath(import.meta.url));
 export const ROOT = resolve(dirname(MODULE_PATH), "..");
@@ -385,7 +386,12 @@ export async function runStaticWeb({ dryRun, syncWorkerSecrets, env }, {
     }
   }
 
-  run("pnpm", ["run", "sync:cloudflare-r2-assets"]);
+  run("pnpm", ["run", "sync:cloudflare-r2-assets"], {
+    env: {
+      ...env,
+      TOONSTUDIO_R2_LIVE_EDGE_ORIGIN: (env.TOONSTUDIO_R2_LIVE_EDGE_ORIGIN || DEFAULT_WEB_URL).trim(),
+    },
+  });
   run(
     "pnpm",
     [

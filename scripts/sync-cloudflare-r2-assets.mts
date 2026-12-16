@@ -67,6 +67,9 @@ export interface R2SyncOptions {
   readonly networkRetryBaseMs?: number;
   /** 명시했을 때만 업로드 전 버킷 저장량 상한을 강제한다. 계정 전체 과금을 보장하지 않는다. */
   readonly maxStorageBytes?: number;
+  /** R2 목록 API가 403일 때 기존 배포 R2 엣지 HEAD 실측(크기·MD5 ETag·R2 출처 헤더)으로 무변경 일치를 검증할 HTTPS 원점. */
+  readonly liveEdgeOrigin?: string | null;
+  readonly edgeProbeConcurrency?: number;
 }
 
 interface LocalMd5CacheEntry {
@@ -496,6 +499,110 @@ function resolveDefaultHashCachePath(distDirectory: string): string | null {
   return resolve(process.cwd(), "node_modules/.cache/toonstudio-r2-md5-cache.json");
 }
 
+const DEFAULT_EDGE_PROBE_CONCURRENCY = 32;
+const MAX_EDGE_PROBE_CONCURRENCY = 64;
+const EDGE_PROBE_ATTEMPTS = 4;
+const FORBIDDEN_RETIRED_EDGE_HOSTS = ["onrender.com", "vercel.app", "neon.tech", "supabase.co"] as const;
+
+export function validateLiveEdgeOrigin(raw: string | null | undefined): string | null {
+  const trimmed = raw?.trim();
+  if (!trimmed) return null;
+  let parsed: URL;
+  try {
+    parsed = new URL(trimmed);
+  } catch {
+    throw new Error("TOONSTUDIO_R2_LIVE_EDGE_ORIGIN은 유효한 HTTPS 원점이어야 합니다.");
+  }
+  if (
+    parsed.protocol !== "https:"
+    || parsed.username !== ""
+    || parsed.password !== ""
+    || parsed.pathname !== "/"
+    || parsed.search !== ""
+    || parsed.hash !== ""
+  ) {
+    throw new Error("TOONSTUDIO_R2_LIVE_EDGE_ORIGIN은 경로·쿼리·자격증명이 없는 HTTPS 원점이어야 합니다.");
+  }
+  const host = parsed.hostname.toLowerCase();
+  if (FORBIDDEN_RETIRED_EDGE_HOSTS.some((suffix) => host === suffix || host.endsWith(`.${suffix}`))) {
+    throw new Error(`TOONSTUDIO_R2_LIVE_EDGE_ORIGIN에 퇴역 호스트(${host})를 사용할 수 없습니다.`);
+  }
+  return parsed.origin;
+}
+
+function isCloudflareApiForbiddenError(error: unknown): error is Error {
+  return error instanceof Error && /^Cloudflare API 403 for /u.test(error.message);
+}
+
+export async function probeLiveEdgeR2Objects(
+  assets: readonly R2LargeAssetUpload[],
+  liveEdgeOrigin: string,
+  concurrency = DEFAULT_EDGE_PROBE_CONCURRENCY,
+  networkRetryBaseMs = DEFAULT_NETWORK_RETRY_BASE_MS,
+): Promise<Map<string, R2RemoteObject>> {
+  const origin = validateLiveEdgeOrigin(liveEdgeOrigin);
+  if (!origin) throw new Error("유효한 R2 공개 엣지 원점이 필요합니다.");
+  const remote = new Map<string, R2RemoteObject>();
+  if (assets.length === 0) return remote;
+
+  const width = Math.min(
+    clampConcurrency(concurrency, DEFAULT_EDGE_PROBE_CONCURRENCY, MAX_EDGE_PROBE_CONCURRENCY),
+    assets.length,
+  );
+  let nextIndex = 0;
+
+  async function probeSingleAsset(asset: R2LargeAssetUpload): Promise<void> {
+    const encodedKey = asset.key.split("/").map(encodeURIComponent).join("/");
+    const url = `${origin}/${encodedKey}`;
+    for (let attempt = 1; attempt <= EDGE_PROBE_ATTEMPTS; attempt += 1) {
+      let response: Response;
+      try {
+        response = await fetch(url, {
+          method: "HEAD",
+          redirect: "error",
+          headers: {
+            accept: "*/*",
+            "accept-encoding": "identity",
+            "sec-fetch-site": "same-origin",
+          },
+          signal: AbortSignal.timeout(15_000),
+        });
+      } catch (error) {
+        if (attempt === EDGE_PROBE_ATTEMPTS) throw error;
+        await sleep(Math.min(MAX_NETWORK_RETRY_DELAY_MS, networkRetryBaseMs * 2 ** (attempt - 1)));
+        continue;
+      }
+      await response.body?.cancel();
+      if ((response.status === 429 || response.status >= 500) && attempt < EDGE_PROBE_ATTEMPTS) {
+        await sleep(Math.min(MAX_NETWORK_RETRY_DELAY_MS, networkRetryBaseMs * attempt));
+        continue;
+      }
+      if (response.status !== 200) return;
+      const source = response.headers.get("x-toonstudio-large-asset-source")?.trim().toLowerCase() ?? "";
+      if (source !== "r2" && source !== "edge-cache") return;
+      const rawLength = response.headers.get("content-length")?.trim() ?? "";
+      if (!/^\d+$/u.test(rawLength)) return;
+      const size = Number(rawLength);
+      if (!Number.isSafeInteger(size) || size < 0) return;
+      const etag = normalizeEtag(response.headers.get("etag") ?? "");
+      if (!MD5_HEX_PATTERN.test(etag)) return;
+      remote.set(asset.key, { size, etag });
+      return;
+    }
+  }
+
+  await Promise.all(
+    Array.from({ length: width }, async () => {
+      while (nextIndex < assets.length) {
+        const asset = assets[nextIndex];
+        nextIndex += 1;
+        await probeSingleAsset(asset!);
+      }
+    }),
+  );
+  return remote;
+}
+
 export async function syncCloudflareR2Assets(
   mode: "dry-run" | "production",
   distDirectory = resolve(process.cwd(), "dist"),
@@ -513,10 +620,33 @@ export async function syncCloudflareR2Assets(
   }
   const token = useLocalOAuth ? readLocalWranglerOAuthToken() : process.env.CLOUDFLARE_API_TOKEN?.trim();
   if (!token) throw new Error("CLOUDFLARE_API_TOKEN is required for the R2 sync");
+  const liveEdgeOrigin = validateLiveEdgeOrigin(
+    options.liveEdgeOrigin === undefined ? process.env.TOONSTUDIO_R2_LIVE_EDGE_ORIGIN : options.liveEdgeOrigin,
+  );
   const networkRetryBaseMs = options.networkRetryBaseMs ?? DEFAULT_NETWORK_RETRY_BASE_MS;
   const uploadConcurrency = clampConcurrency(options.concurrency, DEFAULT_UPLOAD_CONCURRENCY, MAX_UPLOAD_CONCURRENCY);
   const accountId = await resolveAccountId(token, networkRetryBaseMs);
-  const remote = await listR2Objects(accountId, token, networkRetryBaseMs);
+
+  let remote: Map<string, R2RemoteObject>;
+  let listForbiddenError: Error | null = null;
+  try {
+    remote = await listR2Objects(accountId, token, networkRetryBaseMs);
+  } catch (error) {
+    if (!isCloudflareApiForbiddenError(error) || !liveEdgeOrigin || options.maxStorageBytes !== undefined) {
+      throw error;
+    }
+    listForbiddenError = error;
+    console.warn(
+      `R2 목록 API 권한 제한(HTTP 403) — 공개 R2 엣지(${liveEdgeOrigin}) HEAD 전수 실측으로 ${assets.length}개 객체 무결성을 확인합니다.`,
+    );
+    remote = await probeLiveEdgeR2Objects(
+      assets,
+      liveEdgeOrigin,
+      options.edgeProbeConcurrency ?? DEFAULT_EDGE_PROBE_CONCURRENCY,
+      networkRetryBaseMs,
+    );
+  }
+
   const hashCachePath = options.hashCachePath !== undefined
     ? options.hashCachePath
     : resolveDefaultHashCachePath(distDirectory);
@@ -525,6 +655,21 @@ export async function syncCloudflareR2Assets(
     hashCachePath,
   });
   const plan = planR2Uploads(assets, hashResult.localMd5, remote);
+
+  if (listForbiddenError) {
+    if (plan.uploads.length > 0) {
+      throw new Error(
+        `${listForbiddenError.message} (신규·변경 R2 객체 ${plan.uploads.length}건 업로드에는 Workers R2 Storage:Edit 권한이 필요합니다)`,
+      );
+    }
+    console.log(
+      `R2 production: ${plan.unchanged.length} unchanged via live R2 edge HEAD verification (0 to upload, `
+        + `hashed=${hashResult.hashedCount}, cacheHits=${hashResult.cacheHits}, `
+        + `finished in ${((Date.now() - startedAt) / 1_000).toFixed(1)}s)`,
+    );
+    return [];
+  }
+
   const storageBudget = planR2StorageBudget({
     remoteObjects: remote,
     uploads: plan.uploads,
