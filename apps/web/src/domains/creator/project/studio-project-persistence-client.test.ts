@@ -32,11 +32,11 @@ describe("프로젝트 문서 저장 클라이언트", () => {
   });
 
   it("조회 응답 스냅샷을 계약으로 검증해 돌려준다", async () => {
-    const fetchImpl = vi.fn(async () => jsonResponse(200, emptyMapSnapshot));
+    const fetchImpl = vi.fn<typeof fetch>(async () => jsonResponse(200, emptyMapSnapshot));
     const client = createStudioProjectPersistenceClient({
       ownerId: "owner-a",
       projectId: "project-1",
-      fetchImpl: fetchImpl as never,
+      fetchImpl,
     });
     await expect(client.load("story-structure-map")).resolves.toEqual(
       emptyMapSnapshot,
@@ -45,22 +45,22 @@ describe("프로젝트 문서 저장 클라이언트", () => {
   });
 
   it("저장은 기대 소유자와 기준 리비전을 함께 보낸다", async () => {
-    const fetchImpl = vi.fn(async () =>
+    const fetchImpl = vi.fn<typeof fetch>(async () =>
       jsonResponse(200, { ...emptyMapSnapshot, revision: 1 }),
     );
     const client = createStudioProjectPersistenceClient({
       ownerId: "owner-a",
       projectId: "project-1",
-      fetchImpl: fetchImpl as never,
+      fetchImpl,
     });
     await client.save("story-structure-map", 0, {
       version: 1,
       nodes: [],
       relations: [],
     });
-    const init = fetchImpl.mock.calls[0]?.[1] as { method: string; body: string };
-    expect(init.method).toBe("PUT");
-    expect(JSON.parse(init.body)).toEqual({
+    const init = fetchImpl.mock.calls[0]?.[1];
+    expect(init?.method).toBe("PUT");
+    expect(JSON.parse(String(init?.body))).toEqual({
       expectedOwnerId: "owner-a",
       baseRevision: 0,
       document: { version: 1, nodes: [], relations: [] },
@@ -69,13 +69,13 @@ describe("프로젝트 문서 저장 클라이언트", () => {
 
   it("충돌은 최신 스냅샷을 담은 오류로 알린다", async () => {
     const latest = { ...emptyMapSnapshot, revision: 3 };
-    const fetchImpl = vi.fn(async () =>
+    const fetchImpl = vi.fn<typeof fetch>(async () =>
       jsonResponse(409, { code: "project_document_revision_conflict", latest }),
     );
     const client = createStudioProjectPersistenceClient({
       ownerId: "owner-a",
       projectId: "project-1",
-      fetchImpl: fetchImpl as never,
+      fetchImpl,
     });
     const error = await client
       .save("story-structure-map", 1, { version: 1, nodes: [], relations: [] })
@@ -86,13 +86,13 @@ describe("프로젝트 문서 저장 클라이언트", () => {
   });
 
   it("다른 계정의 스냅샷은 인증 오류로 막는다", async () => {
-    const fetchImpl = vi.fn(async () =>
+    const fetchImpl = vi.fn<typeof fetch>(async () =>
       jsonResponse(200, { ...emptyMapSnapshot, ownerId: "owner-b" }),
     );
     const client = createStudioProjectPersistenceClient({
       ownerId: "owner-a",
       projectId: "project-1",
-      fetchImpl: fetchImpl as never,
+      fetchImpl,
     });
     const error = await client
       .load("story-structure-map")

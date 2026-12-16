@@ -1,3 +1,4 @@
+import { buildStudioProjectPersistenceCapabilitySql, buildStudioProjectPersistenceRuntimeAclSql } from "./studio-project-persistence-database-contract.mjs";
 import { expect, test } from "vitest";
 import { buildStoryAuthoringRuntimeAclSql, buildStoryAuthoringCapabilitySql } from "./story-authoring-database-contract.mjs";
 import { buildCharacterCanonCapabilitySql, buildCharacterCanonRuntimeAclSql } from "./character-canon-database-contract.mjs";
@@ -200,6 +201,7 @@ test("보호 기록 권한 적용은 개별 SQL과 실행 순서를 보존하며
     buildCharacterCanonRuntimeAclSql("webdex_runtime"), buildCharacterCanonCapabilitySql("webdex_runtime"),
     buildComicWorldRuntimeAclSql("webdex_runtime"), buildComicWorldCapabilitySql("webdex_runtime"),
     buildStoryAuthoringRuntimeAclSql("webdex_runtime"), buildStoryAuthoringCapabilitySql("webdex_runtime"),
+    buildStudioProjectPersistenceRuntimeAclSql("webdex_runtime"), buildStudioProjectPersistenceCapabilitySql("webdex_runtime"),
   ]);
   const stopped = [];
   expect(() => applyProtectedRecordRuntimeContracts((sql) => {

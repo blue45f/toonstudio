@@ -176,7 +176,7 @@ export function StudioDrawingClarityBar({ session: s, projectUtilities }: { read
   return <StudioDrawingPreviewContext.Provider value={previewContextValue}>
     {s.isMobile && !isTablet
       ? <StudioDrawingClarityMobileBar session={s} onOpenExpandedTools={openExpandedTools} onOpenShare={openShare} onExportTrigger={rememberExportTrigger} />
-      : <StudioDrawingClarityDesktopBar session={s} onOpenShare={openShare} onExportTrigger={rememberExportTrigger} />}
+      : <StudioDrawingClarityDesktopBar session={s} shareOpen={shareOpen} onOpenShare={openShare} onExportTrigger={rememberExportTrigger} />}
     {launch ? <StudioMobileExpandedToolsDialog projectId={`mobile-expanded-tools:${launch.scope}`} onClose={() => closeExpandedTools(launch)} /> : null}
     {clarity?.panel === "commands" ? (
       <Suspense fallback={null}><LazyStudioDrawingProjectTools session={s}>{projectUtilities}</LazyStudioDrawingProjectTools></Suspense>
@@ -212,10 +212,12 @@ export function StudioDrawingClarityBar({ session: s, projectUtilities }: { read
 
 function StudioDrawingClarityDesktopBar({
   session: s,
+  shareOpen,
   onOpenShare,
   onExportTrigger,
 }: {
   readonly session: StudioCuttoonEditorViewSession;
+  readonly shareOpen: boolean;
   readonly onOpenShare: (trigger: HTMLElement) => void;
   readonly onExportTrigger: (trigger: HTMLElement | null) => void;
 }) {
@@ -336,7 +338,7 @@ function StudioDrawingClarityDesktopBar({
           data-tooltip={bt("3 작화·채색·식자", "3 Draw, color & lettering")} data-tooltip-description={drawingBlocked ? undefined : bt("작화·채색·식자 도구로 바꿔요.", "Switches to drawing, coloring, and lettering tools.")}>
           <span>{bt("3 작화·채색·식자", "3 Draw & text")}</span>
         </button>
-        <button type="button" data-studio-workflow-stage="review" data-spectrum-domain="collab" className="studio-drawing-workflow-step" aria-pressed={shareOpen} onClick={(event) => runStageViewTransition(() => openShare(event.currentTarget), event)}
+        <button type="button" data-studio-workflow-stage="review" data-spectrum-domain="collab" className="studio-drawing-workflow-step" aria-pressed={shareOpen} onClick={(event) => runStageViewTransition(() => onOpenShare(event.currentTarget), event)}
           data-tooltip={bt("4 검수·연재 협업", "4 Review & collaboration")} data-tooltip-description={bt("공유·초대로 검토를 요청해요.", "Share and invite reviewers.")}>
           <span>{bt("4 검수·연재 협업", "4 Review")}</span>
         </button>
@@ -364,7 +366,7 @@ function StudioDrawingClarityDesktopBar({
               if (stageKey === "story") clarity.open("pages", trigger);
               else if (stageKey === "bg3d") s.studioLeftToolRailHandlers?.toggleBg3dEditor?.();
               else if (stageKey === "draw" && !drawingBlocked) s.activatePrimaryCanvasTool?.("draw", "pen");
-              else if (stageKey === "review") openShare(trigger);
+              else if (stageKey === "review") onOpenShare(trigger);
               else if (stageKey === "export") { onExportTrigger(trigger); s.setExportMenuOpen(true); }
             });
           }}

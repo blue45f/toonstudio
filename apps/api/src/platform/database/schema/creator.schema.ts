@@ -640,12 +640,8 @@ export const creatorWorkProductionWorkspaces = pgTable(
     revision: integer("revision").notNull().default(0),
     document: jsonb("document").$type<Record<string, unknown>>().notNull().default({}),
     updatedBy: text("updatedBy").references(() => users.id, { onDelete: "set null" }),
-    createdAt: timestamp("createdAt", { mode: "date", withTimezone: true })
-      .notNull()
-      .defaultNow(),
-    updatedAt: timestamp("updatedAt", { mode: "date", withTimezone: true })
-      .notNull()
-      .defaultNow(),
+    createdAt: timestamp("createdAt", { mode: "date", withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updatedAt", { mode: "date", withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
     index("idx_creator_work_production_updated_by").on(t.updatedBy, t.updatedAt.desc()),
@@ -897,14 +893,7 @@ export const creatorWorkTeamCommentThreads = pgTable(
         | { type: "frame"; pageId: string; frameId: string }
         | { type: "element"; pageId: string; elementId: string; frameId?: string }
         | { type: "point"; pageId: string; x: number; y: number }
-        | {
-            type: "region";
-            pageId: string;
-            x: number;
-            y: number;
-            width: number;
-            height: number;
-          }
+        | { type: "region"; pageId: string; x: number; y: number; width: number; height: number }
       >()
       .notNull(),
     status: text("status").notNull().default("open"),
