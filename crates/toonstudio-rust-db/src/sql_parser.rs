@@ -157,6 +157,13 @@ impl Parser {
         if self.consume_keyword("DELETE") {
             return self.parse_delete().map(SqlStatement::Delete);
         }
+        if self.consume_keyword("EXPLAIN") {
+            if self.consume_keyword("QUERY") {
+                self.expect_keyword("PLAN")?;
+            }
+            let inner = self.parse_statement()?;
+            return Ok(SqlStatement::Explain(Box::new(inner)));
+        }
         Err(ToonDbError::SqlSyntax(format!(
             "지원하지 않는 SQL 문장 시작: {:?}",
             self.peek()
@@ -410,12 +417,33 @@ impl Parser {
         Ok(cols)
     }
 
+    fn parse_index_columns(&mut self) -> Result<(Vec<String>, Vec<bool>), ToonDbError> {
+        self.expect_token(&Token::LParen)?;
+        let mut cols = Vec::new();
+        let mut desc = Vec::new();
+        loop {
+            cols.push(self.expect_ident()?);
+            let is_desc = if self.consume_keyword("DESC") {
+                true
+            } else {
+                let _ = self.consume_keyword("ASC");
+                false
+            };
+            desc.push(is_desc);
+            if !self.consume_if(&Token::Comma) {
+                break;
+            }
+        }
+        self.expect_token(&Token::RParen)?;
+        Ok((cols, desc))
+    }
+
     fn parse_create_index(&mut self, unique: bool) -> Result<CreateIndexStmt, ToonDbError> {
         let if_not_exists = self.consume_if_not_exists()?;
         let name = self.parse_table_name()?;
         self.expect_keyword("ON")?;
         let table = self.parse_table_name()?;
-        let columns = self.parse_paren_ident_list()?;
+        let (columns, descending) = self.parse_index_columns()?;
         if self.consume_keyword("WHERE") {
             let _ = self.parse_expr()?;
         }
@@ -425,6 +453,7 @@ impl Parser {
             name,
             table,
             columns,
+            descending,
         })
     }
 }
@@ -522,10 +551,13 @@ impl Parser {
     fn parse_select(&mut self) -> Result<SelectStmt, ToonDbError> {
         let distinct = self.consume_keyword("DISTINCT");
         let items = self.parse_select_items()?;
-        self.expect_keyword("FROM")?;
-        let from = self.parse_table_ref()?;
+        let from = if self.consume_keyword("FROM") {
+            Some(self.parse_table_ref()?)
+        } else {
+            None
+        };
         let mut joins = Vec::new();
-        loop {
+        while from.is_some() {
             let kind = if self.consume_keyword("INNER") {
                 self.expect_keyword("JOIN")?;
                 Some(JoinKind::Inner)

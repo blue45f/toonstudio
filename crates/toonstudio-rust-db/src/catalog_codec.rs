@@ -20,6 +20,7 @@ pub struct TableIndexSchema {
     pub name: String,
     pub unique: bool,
     pub columns: Vec<String>,
+    pub descending: Vec<bool>,
     pub root_page: PageId,
 }
 
@@ -84,8 +85,10 @@ impl TableSchema {
             fields.push(DbValue::Int64(i64::from(idx.unique)));
             fields.push(DbValue::Int64(i64::from(idx.root_page)));
             fields.push(DbValue::Int64(idx.columns.len() as i64));
-            for c in &idx.columns {
+            for (pos, c) in idx.columns.iter().enumerate() {
                 fields.push(DbValue::Text(c.clone()));
+                let desc = idx.descending.get(pos).copied().unwrap_or(false);
+                fields.push(DbValue::Int64(i64::from(desc)));
             }
         }
         encode_row(&fields)
@@ -163,13 +166,16 @@ impl TableSchema {
             let root_page = next_int(&fields, &mut idx)? as PageId;
             let n = next_bounded_count(&fields, &mut idx, 1_024, "인덱스 컬럼 수")?;
             let mut cols = Vec::with_capacity(n);
+            let mut desc = Vec::with_capacity(n);
             for _ in 0..n {
                 cols.push(next_text(&fields, &mut idx)?);
+                desc.push(next_int(&fields, &mut idx)? != 0);
             }
             indexes.push(TableIndexSchema {
                 name: iname,
                 unique,
                 columns: cols,
+                descending: desc,
                 root_page,
             });
         }

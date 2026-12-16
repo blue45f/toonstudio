@@ -637,13 +637,38 @@ impl PageBTreeCursor {
         root: PageId,
         prefix: &[u8],
     ) -> Result<Self, ToonDbError> {
+        Self::open_bounds(
+            pager,
+            root,
+            prefix,
+            None,
+            (!prefix.is_empty()).then_some(prefix),
+        )
+    }
+
+    pub fn open_range<D: PageDevice>(
+        pager: &mut PagerBufferPool<D>,
+        root: PageId,
+        start_key: &[u8],
+        end_exclusive: Option<&[u8]>,
+    ) -> Result<Self, ToonDbError> {
+        Self::open_bounds(pager, root, start_key, end_exclusive, None)
+    }
+
+    fn open_bounds<D: PageDevice>(
+        pager: &mut PagerBufferPool<D>,
+        root: PageId,
+        start_key: &[u8],
+        end_exclusive: Option<&[u8]>,
+        prefix_filter: Option<&[u8]>,
+    ) -> Result<Self, ToonDbError> {
         if root == 0 {
             return Ok(Self {
                 entries: Vec::new(),
                 cursor_idx: None,
             });
         }
-        let mut leaf_id = PagedBTree::find_leaf_page(pager, root, prefix)?;
+        let mut leaf_id = PagedBTree::find_leaf_page(pager, root, start_key)?;
         let mut collected = Vec::new();
         let mut hops = 0usize;
         while leaf_id != 0 {
@@ -655,19 +680,21 @@ impl PageBTreeCursor {
             }
             let buf = pager.read_page(leaf_id)?;
             let leaf = LeafPage::decode(&buf)?;
-            let mut reached_past_prefix = false;
+            let mut stop = false;
             for entry in &leaf.entries {
-                if entry.key.as_slice() < prefix {
+                if entry.key.as_slice() < start_key {
                     continue;
                 }
-                if !prefix.is_empty() && !entry.key.starts_with(prefix) {
-                    reached_past_prefix = true;
+                if prefix_filter.is_some_and(|p| !entry.key.starts_with(p))
+                    || end_exclusive.is_some_and(|end| entry.key.as_slice() >= end)
+                {
+                    stop = true;
                     break;
                 }
                 let val = read_leaf_value(pager, entry)?;
                 collected.push((entry.key.clone(), val));
             }
-            if reached_past_prefix {
+            if stop {
                 break;
             }
             leaf_id = leaf.next_leaf;

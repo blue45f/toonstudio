@@ -15,6 +15,7 @@ pub enum SqlStatement {
     Select(SelectStmt),
     Update(UpdateStmt),
     Delete(DeleteStmt),
+    Explain(Box<SqlStatement>),
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -44,6 +45,7 @@ pub struct CreateIndexStmt {
     pub name: String,
     pub table: String,
     pub columns: Vec<String>,
+    pub descending: Vec<bool>,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -75,7 +77,7 @@ pub enum ConflictAction {
 pub struct SelectStmt {
     pub distinct: bool,
     pub items: Vec<SelectItem>,
-    pub from: TableRef,
+    pub from: Option<TableRef>,
     pub joins: Vec<JoinClause>,
     pub where_clause: Option<SqlExpr>,
     pub group_by: Vec<SqlExpr>,

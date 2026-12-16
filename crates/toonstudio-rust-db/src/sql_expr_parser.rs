@@ -281,6 +281,7 @@ impl Parser {
             let mut star = false;
             if self.consume_if(&Token::Star) {
                 star = true;
+                self.expect_token(&Token::RParen)?;
             } else if !self.consume_if(&Token::RParen) {
                 loop {
                     args.push(self.parse_expr()?);
@@ -289,9 +290,7 @@ impl Parser {
                     }
                 }
                 self.expect_token(&Token::RParen)?;
-                return Ok(SqlExpr::Function { name, args, star });
             }
-            self.expect_token(&Token::RParen)?;
             return Ok(SqlExpr::Function { name, args, star });
         }
         if self.consume_if(&Token::Dot) {

@@ -111,6 +111,9 @@ impl CoreState {
         };
         let realtime_plane =
             RealtimeDataPlaneState::new(config.auth_session_secret.clone(), 128).ok();
+        let outbound = Arc::new(SystemOutboundHttpClient::with_trusted_origins(
+            config.legacy_api_upstream_url.as_deref(),
+        ));
         Ok(Self {
             config,
             storage,
@@ -118,7 +121,7 @@ impl CoreState {
             episodes: TitleEpisodesStore::default(),
             ai: StudioAiRuntime::from_env(),
             realtime_plane,
-            outbound: Arc::new(SystemOutboundHttpClient::new()),
+            outbound,
             learning: Arc::new(learning::LearningState::new()),
             research: Arc::new(research::ResearchState::new()),
             creator_resources: Arc::new(creator_resources::ResourceEngineState::new()),

@@ -7,11 +7,13 @@ use crate::record_codec::{
 };
 use crate::sql_ast::{BinaryOp, LiteralValue, SqlExpr, UnaryOp};
 use crate::storage_traits::ToonDbError;
+use crate::txn_clock::{format_strftime, format_utc_iso8601_ms, parse_utc_iso8601_ms};
 use std::cmp::Ordering;
 
 pub struct EvalScope<'a> {
     pub columns: &'a [(Option<String>, String, DbValue)],
     pub excluded: Option<&'a [(String, DbValue)]>,
+    pub txn_ts_ms: u64,
 }
 
 impl<'a> EvalScope<'a> {
@@ -60,7 +62,7 @@ pub fn eval_expr(
     params: &[DbValue],
 ) -> Result<DbValue, ToonDbError> {
     match expr {
-        SqlExpr::Literal(lit) => Ok(eval_literal(lit)),
+        SqlExpr::Literal(lit) => Ok(eval_literal(lit, scope.txn_ts_ms)),
         SqlExpr::Param(idx) => params.get(idx.saturating_sub(1)).cloned().ok_or_else(|| {
             ToonDbError::SqlSyntax(format!("바인딩 파라미터 ${idx}가 누락되었습니다"))
         }),
@@ -159,7 +161,7 @@ pub fn eval_expr(
         }
     }
 }
-fn eval_literal(lit: &LiteralValue) -> DbValue {
+fn eval_literal(lit: &LiteralValue, txn_ts_ms: u64) -> DbValue {
     match lit {
         LiteralValue::Null => DbValue::Null,
         LiteralValue::Bool(b) => DbValue::Int64(i64::from(*b)),
@@ -167,7 +169,7 @@ fn eval_literal(lit: &LiteralValue) -> DbValue {
         LiteralValue::Float(v) => DbValue::Float64(*v),
         LiteralValue::Text(s) => DbValue::Text(s.clone()),
         LiteralValue::Blob(b) => DbValue::Blob(b.clone()),
-        LiteralValue::CurrentTimestamp => DbValue::Text("2026-12-15T00:00:00.000Z".into()),
+        LiteralValue::CurrentTimestamp => DbValue::Text(format_utc_iso8601_ms(txn_ts_ms)),
     }
 }
 
@@ -372,7 +374,34 @@ fn eval_scalar_function(
             let b = coerce_to_f32_vec(&vals[1])?;
             Ok(DbValue::Float64(vector_distance_cos(&a, &b)?))
         }
-        "STRFTIME" => Ok(DbValue::Text("2026-12-15T00:00:00.000Z".into())),
+        "NOW" => {
+            if !vals.is_empty() {
+                return Err(ToonDbError::SqlSyntax(
+                    "now() 함수는 인자를 받지 않습니다".into(),
+                ));
+            }
+            Ok(DbValue::Text(format_utc_iso8601_ms(scope.txn_ts_ms)))
+        }
+        "STRFTIME" => {
+            let fmt = match vals.first() {
+                Some(DbValue::Text(s)) => s.as_str(),
+                Some(DbValue::Null) | None => return Ok(DbValue::Null),
+                _ => {
+                    return Err(ToonDbError::TypeMismatch(
+                        "strftime 포맷 인자는 문자열이어야 합니다".into(),
+                    ))
+                }
+            };
+            let ts_ms = match vals.get(1) {
+                None => scope.txn_ts_ms,
+                Some(DbValue::Text(s)) if s.eq_ignore_ascii_case("now") => scope.txn_ts_ms,
+                Some(DbValue::Text(s)) => parse_utc_iso8601_ms(s).unwrap_or(scope.txn_ts_ms),
+                Some(DbValue::Int64(sec)) => u64::try_from(*sec).unwrap_or(0).saturating_mul(1_000),
+                Some(DbValue::Null) => return Ok(DbValue::Null),
+                _ => scope.txn_ts_ms,
+            };
+            Ok(DbValue::Text(format_strftime(fmt, ts_ms)))
+        }
         _ => Err(ToonDbError::SqlSyntax(format!(
             "지원하지 않는 SQL 함수: {name}"
         ))),

@@ -220,7 +220,8 @@ fn hybrid_cutover_prevents_postgres_split_brain_and_verifies_upstream_session() 
 
     let mut cfg = base_config();
     cfg.legacy_api_upstream_url = Some(format!("http://{up_addr}"));
-    let (_app, handle) = spawn_server(cfg);
+    let (app, handle) = spawn_server(cfg);
+    app.state().catalog.seed_for_test(Vec::new());
     let mut client = KeepAliveClient::connect(handle.addr());
 
     let ledger = client.send("GET", "/api/health/migration-ledger", &[], &[]);
@@ -252,11 +253,17 @@ fn hybrid_cutover_prevents_postgres_split_brain_and_verifies_upstream_session() 
         assert_eq!(res.json()["upstreamHandled"], json!(path));
     }
 
-    // 잘못된/미정의 경로는 fail-closed 404 유지
+    // 잘못된/미정의 경로는 fail-closed 404 유지 (완전 이관된 6개 prefix의 미정의 하위 경로 포함)
     for bad in [
         "/api/titles/reviews",
         "/api/titles//reviews",
         "/api/unknown-domain/test",
+        "/api/go/a/b",
+        "/api/recommend/extra",
+        "/api/creator-resources/unknown",
+        "/api/learning/unknown",
+        "/api/research/unknown",
+        "/api/studio-music/unknown",
     ] {
         let res = client.send("GET", bad, &[], &[]);
         assert_eq!(
@@ -391,6 +398,37 @@ fn stateless_migrated_routes_roundtrip_over_http() {
     let kmas_missing = client.send("GET", "/api/kmas/references?q=test", &[], &[]);
     assert_eq!(kmas_missing.status, 503);
     assert_eq!(kmas_missing.json()["code"], json!("KMAS_NOT_CONFIGURED"));
+
+    let csrf_hdrs = [
+        ("Origin", "http://localhost:5173"),
+        ("x-toonstudio-csrf", "1"),
+    ];
+    let exist_res = client.send(
+        "POST",
+        "/api/research/existence-check",
+        &csrf_hdrs,
+        "{\"title\":\"테스트\"}".as_bytes(),
+    );
+    assert_eq!(exist_res.status, 401);
+    assert_eq!(exist_res.json()["code"], json!("RESEARCH_LOGIN_REQUIRED"));
+
+    let digest_res = client.send(
+        "POST",
+        "/api/research/trend-digest",
+        &csrf_hdrs,
+        "{\"genre\":\"판타지\"}".as_bytes(),
+    );
+    assert_eq!(digest_res.status, 401);
+    assert_eq!(digest_res.json()["code"], json!("RESEARCH_LOGIN_REQUIRED"));
+
+    let music_gen = client.send(
+        "POST",
+        "/api/studio-music/generate",
+        &csrf_hdrs,
+        "{\"prompt\":\"calm atelier\"}".as_bytes(),
+    );
+    assert_eq!(music_gen.status, 401);
+    assert_eq!(music_gen.json()["statusCode"], json!(401));
 
     handle.shutdown();
 }

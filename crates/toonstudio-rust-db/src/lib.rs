@@ -11,11 +11,14 @@ pub mod catalog_schema;
 pub mod check_predicate;
 pub mod checksum_crypto;
 pub mod hybrid_rag_bridge;
+pub mod index_planner;
+pub mod key_codec;
 pub mod mvcc_txn;
 pub mod mvcc_version;
 pub mod object_snapshot_sync;
 pub mod pager_buffer;
 pub mod record_codec;
+pub mod secondary_index;
 pub mod sql_ast;
 pub mod sql_eval;
 pub mod sql_executor;
@@ -24,6 +27,7 @@ pub mod sql_parser;
 pub mod sql_query_exec;
 pub mod sql_tokenizer;
 pub mod storage_traits;
+pub mod txn_clock;
 pub mod wal_journal;
 
 pub use btree_table_engine::{PageBTreeCursor, PagedBTree};
@@ -251,6 +255,10 @@ impl<D: PageDevice, W: WalJournalStore> ToonDb<D, W> {
 
     pub fn wal_stats(&self) -> Lsn {
         self.executor.storage().wal().current_lsn()
+    }
+
+    pub fn storage_mut(&mut self) -> &mut MvccStorageEngine<D, W> {
+        self.executor.storage_mut()
     }
 
     pub fn recovery_stats(&self) -> WalRecoveryStats {

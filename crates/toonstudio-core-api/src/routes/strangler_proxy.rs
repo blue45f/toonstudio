@@ -27,8 +27,6 @@ const STRANGLER_PREFIXES: &[(&str, &str)] = &[
     ("/api/auth/account-merge", "auth-account-merge"),
     ("/api/webhooks", "webhooks"),
     ("/api/cover", "catalog-cover"),
-    ("/api/go", "catalog-go"),
-    ("/api/recommend", "catalog-recommend"),
     ("/api/kmas", "catalog-kmas"),
     ("/api/studio-ai", "studio-ai"),
     ("/api/studio/ai", "studio-ai"),
@@ -52,7 +50,6 @@ const STRANGLER_PREFIXES: &[(&str, &str)] = &[
     ("/api/creator-intelligence", "creator-intelligence"),
     ("/api/creator-marketplace", "creator-marketplace"),
     ("/api/creator/marketplace", "creator-marketplace"),
-    ("/api/creator-resources", "creator-resources"),
     ("/api/creator-support", "creator-support"),
     ("/api/creator", "creator"),
     ("/api/customer-support", "customer-support"),
@@ -64,7 +61,6 @@ const STRANGLER_PREFIXES: &[(&str, &str)] = &[
     ("/api/incident-alerts", "incident-alerts"),
     ("/api/integrations", "integration-platform"),
     ("/api/ip-governance", "ip-governance"),
-    ("/api/learning", "learning"),
     ("/api/marketplace/settlements", "marketplace-settlement"),
     ("/api/meeting", "meeting"),
     ("/api/membership", "membership-wallet"),
@@ -73,10 +69,8 @@ const STRANGLER_PREFIXES: &[(&str, &str)] = &[
     ("/api/production", "production-collaboration"),
     ("/api/promotions", "promotion"),
     ("/api/recruitment", "recruitment"),
-    ("/api/research", "research"),
     ("/api/reviews", "reviews"),
     ("/api/studio-ecosystem", "studio-ecosystem"),
-    ("/api/studio-music", "studio-music"),
     ("/api/studio-realtime", "studio-realtime-ticket"),
     ("/api/studio-team-trash", "studio-team-trash"),
     ("/api/studio/space", "studio-virtual-space"),
@@ -731,6 +725,40 @@ mod tests {
         assert_eq!(
             identify_remaining_module_with_mode("/api/auth/login", false),
             Some("auth")
+        );
+    }
+
+    #[test]
+    fn migrated_stateless_prefixes_are_absent_and_partial_prefixes_remain() {
+        for removed in [
+            "/api/go/ridi",
+            "/api/recommend",
+            "/api/creator-resources/providers",
+            "/api/learning/youtube/search",
+            "/api/research/status",
+            "/api/studio-music/status",
+        ] {
+            assert_eq!(
+                identify_remaining_module_with_mode(removed, false),
+                None,
+                "{removed} must not fall through to strangler proxy"
+            );
+        }
+        assert_eq!(
+            identify_remaining_module("/api/cover"),
+            Some("catalog-cover")
+        );
+        assert_eq!(
+            identify_remaining_module("/api/kmas/book-webtoons"),
+            Some("catalog-kmas")
+        );
+        assert_eq!(
+            identify_remaining_module("/api/studio-ai/layered-stage"),
+            Some("studio-ai")
+        );
+        assert_eq!(
+            identify_remaining_module("/api/studio-project-graph/acoustic"),
+            Some("studio-project-graph")
         );
     }
 }

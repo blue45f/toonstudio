@@ -2,8 +2,11 @@
 //! SQL `SELECT`(JOIN · WHERE · GROUP BY · 집계 · ORDER BY · LIMIT), `UPDATE`, `DELETE` 실행기.
 
 use crate::catalog_codec::TableSchema;
+use crate::index_planner::{compute_scan_bounds, explain_statement_detail, plan_select_index};
 use crate::record_codec::{compare_values, encode_composite_key, DbValue};
-use crate::sql_ast::{DeleteStmt, JoinKind, SelectItem, SelectStmt, SqlExpr, UpdateStmt};
+use crate::sql_ast::{
+    DeleteStmt, JoinKind, SelectItem, SelectStmt, SqlExpr, SqlStatement, UpdateStmt,
+};
 use crate::sql_eval::{coerce_value_for_column, eval_expr, is_db_truthy, EvalScope};
 use crate::sql_executor::{
     check_unique_excluding, emit_rag_hook_for_row, validate_row_constraints, SqlExecutor,
@@ -28,35 +31,80 @@ impl<D: PageDevice, W: WalJournalStore> SqlDialectEngine for SqlExecutor<D, W> {
     }
 }
 impl<D: PageDevice, W: WalJournalStore> SqlExecutor<D, W> {
+    pub(crate) fn exec_explain(
+        &self,
+        txn_id: Option<TxnId>,
+        stmt: SqlStatement,
+        params: &[DbValue],
+    ) -> Result<ExecuteOutput, ToonDbError> {
+        let txn_ts_ms = self.storage.txn_begin_ts_ms(txn_id);
+        let plan_rows = explain_statement_detail(&stmt, params, txn_ts_ms, |tbl| {
+            self.storage.get_table(txn_id, tbl).cloned()
+        })?;
+        let rows = plan_rows
+            .into_iter()
+            .map(|(id, parent, detail)| {
+                vec![
+                    DbValue::Int64(id),
+                    DbValue::Int64(parent),
+                    DbValue::Text(detail),
+                ]
+            })
+            .collect();
+        Ok(ExecuteOutput::rows(
+            vec!["id".into(), "parent".into(), "detail".into()],
+            rows,
+        ))
+    }
+
     pub(crate) fn exec_select(
         &mut self,
         txn_id: Option<TxnId>,
         sel: SelectStmt,
         params: &[DbValue],
     ) -> Result<ExecuteOutput, ToonDbError> {
-        let base_schema = self
-            .storage
-            .get_table(txn_id, &sel.from.name)
-            .cloned()
-            .ok_or_else(|| ToonDbError::UnknownTable(sel.from.name.clone()))?;
-        let base_alias = sel
-            .from
-            .alias
-            .clone()
-            .unwrap_or_else(|| base_schema.name.clone());
-        let base_rows = self.storage.scan_table_rows(txn_id, &base_schema.name)?;
-
-        let mut joined_rows: Vec<Vec<(Option<String>, String, DbValue)>> = base_rows
-            .into_iter()
-            .map(|(_, row)| {
-                base_schema
-                    .columns
-                    .iter()
-                    .zip(row)
-                    .map(|(c, v)| (Some(base_alias.clone()), c.name.clone(), v))
-                    .collect()
-            })
-            .collect();
+        let txn_ts_ms = self.storage.txn_begin_ts_ms(txn_id);
+        let (base_schema, mut joined_rows) = if let Some(from) = &sel.from {
+            let schema = self
+                .storage
+                .get_table(txn_id, &from.name)
+                .cloned()
+                .ok_or_else(|| ToonDbError::UnknownTable(from.name.clone()))?;
+            let alias = from.alias.clone().unwrap_or_else(|| schema.name.clone());
+            let base_rows = if let Some(plan) =
+                plan_select_index(&schema, &alias, &sel, params, txn_ts_ms)?
+            {
+                let bounds = compute_scan_bounds(&plan)?;
+                self.storage
+                    .scan_table_via_index(txn_id, &schema.name, plan.index_idx, &bounds)?
+            } else {
+                self.storage.scan_table_rows(txn_id, &schema.name)?
+            };
+            let rows: Vec<ScopedRow> = base_rows
+                .into_iter()
+                .map(|(_, row)| {
+                    schema
+                        .columns
+                        .iter()
+                        .zip(row)
+                        .map(|(c, v)| (Some(alias.clone()), c.name.clone(), v))
+                        .collect()
+                })
+                .collect();
+            (schema, rows)
+        } else {
+            let empty_schema = TableSchema {
+                name: String::new(),
+                columns: Vec::new(),
+                primary_key: Vec::new(),
+                unique_sets: Vec::new(),
+                table_checks: Vec::new(),
+                indexes: Vec::new(),
+                root_page: 0,
+                next_rowid: 1,
+            };
+            (empty_schema, vec![Vec::new()])
+        };
 
         for join in &sel.joins {
             let r_schema = self
@@ -81,6 +129,7 @@ impl<D: PageDevice, W: WalJournalStore> SqlExecutor<D, W> {
                     let scope = EvalScope {
                         columns: &combined,
                         excluded: None,
+                        txn_ts_ms,
                     };
                     if is_db_truthy(&eval_expr(&join.on_expr, &scope, params)?) {
                         matched_any = true;
@@ -104,6 +153,7 @@ impl<D: PageDevice, W: WalJournalStore> SqlExecutor<D, W> {
                 let scope = EvalScope {
                     columns: &row,
                     excluded: None,
+                    txn_ts_ms,
                 };
                 if is_db_truthy(&eval_expr(where_expr, &scope, params)?) {
                     filtered.push(row);
@@ -114,7 +164,7 @@ impl<D: PageDevice, W: WalJournalStore> SqlExecutor<D, W> {
 
         let has_agg = sel.items.iter().any(item_has_aggregate) || !sel.group_by.is_empty();
         if has_agg {
-            return eval_grouped_select(&sel, &joined_rows, params);
+            return eval_grouped_select(&sel, &joined_rows, params, txn_ts_ms);
         }
 
         if !sel.order_by.is_empty() {
@@ -123,6 +173,7 @@ impl<D: PageDevice, W: WalJournalStore> SqlExecutor<D, W> {
                 let scope = EvalScope {
                     columns: &row,
                     excluded: None,
+                    txn_ts_ms,
                 };
                 let mut sort_vals = Vec::with_capacity(sel.order_by.len());
                 for ord in &sel.order_by {
@@ -140,6 +191,7 @@ impl<D: PageDevice, W: WalJournalStore> SqlExecutor<D, W> {
                 &EvalScope {
                     columns: &[],
                     excluded: None,
+                    txn_ts_ms,
                 },
                 params,
             )?
@@ -155,6 +207,7 @@ impl<D: PageDevice, W: WalJournalStore> SqlExecutor<D, W> {
                     &EvalScope {
                         columns: &[],
                         excluded: None,
+                        txn_ts_ms,
                     },
                     params,
                 )?
@@ -171,7 +224,14 @@ impl<D: PageDevice, W: WalJournalStore> SqlExecutor<D, W> {
             None => iter_rows.collect(),
         };
 
-        project_select_rows(&sel.items, &limited, &base_schema, sel.distinct, params)
+        project_select_rows(
+            &sel.items,
+            &limited,
+            &base_schema,
+            sel.distinct,
+            params,
+            txn_ts_ms,
+        )
     }
 }
 impl<D: PageDevice, W: WalJournalStore> SqlExecutor<D, W> {
@@ -188,6 +248,7 @@ impl<D: PageDevice, W: WalJournalStore> SqlExecutor<D, W> {
             .cloned()
             .ok_or_else(|| ToonDbError::UnknownTable(upd.table.clone()))?;
         let mut existing = self.storage.scan_table_rows(Some(txn_id), &schema.name)?;
+        let txn_ts_ms = self.storage.txn_begin_ts_ms(Some(txn_id));
         let mut affected = 0u64;
         let mut returning_rows = Vec::new();
 
@@ -202,6 +263,7 @@ impl<D: PageDevice, W: WalJournalStore> SqlExecutor<D, W> {
             let scope = EvalScope {
                 columns: &named,
                 excluded: None,
+                txn_ts_ms,
             };
             if let Some(where_expr) = &upd.where_clause {
                 if !is_db_truthy(&eval_expr(where_expr, &scope, params)?) {
@@ -216,7 +278,7 @@ impl<D: PageDevice, W: WalJournalStore> SqlExecutor<D, W> {
                 let val = eval_expr(expr, &scope, params)?;
                 next_row[cidx] = coerce_value_for_column(val, &schema.columns[cidx].col_type)?;
             }
-            validate_row_constraints(&schema, &next_row, params)?;
+            validate_row_constraints(&schema, &next_row, params, txn_ts_ms)?;
             check_unique_excluding(&schema, &existing, idx, &next_row)?;
             self.storage
                 .stage_row_write(txn_id, &schema.name, pk_bytes, next_row.clone())?;
@@ -229,6 +291,7 @@ impl<D: PageDevice, W: WalJournalStore> SqlExecutor<D, W> {
                     &next_row,
                     &upd.returning,
                     params,
+                    txn_ts_ms,
                 )?);
             }
         }
@@ -257,6 +320,7 @@ impl<D: PageDevice, W: WalJournalStore> SqlExecutor<D, W> {
             .cloned()
             .ok_or_else(|| ToonDbError::UnknownTable(del.table.clone()))?;
         let existing = self.storage.scan_table_rows(Some(txn_id), &schema.name)?;
+        let txn_ts_ms = self.storage.txn_begin_ts_ms(Some(txn_id));
         let mut affected = 0u64;
         let mut returning_rows = Vec::new();
 
@@ -270,6 +334,7 @@ impl<D: PageDevice, W: WalJournalStore> SqlExecutor<D, W> {
             let scope = EvalScope {
                 columns: &named,
                 excluded: None,
+                txn_ts_ms,
             };
             if let Some(where_expr) = &del.where_clause {
                 if !is_db_truthy(&eval_expr(where_expr, &scope, params)?) {
@@ -286,6 +351,7 @@ impl<D: PageDevice, W: WalJournalStore> SqlExecutor<D, W> {
                     &row,
                     &del.returning,
                     params,
+                    txn_ts_ms,
                 )?);
             }
         }
@@ -328,6 +394,7 @@ fn eval_grouped_select(
     sel: &SelectStmt,
     rows: &[ScopedRow],
     params: &[DbValue],
+    txn_ts_ms: u64,
 ) -> Result<ExecuteOutput, ToonDbError> {
     let mut groups: BTreeMap<Vec<u8>, Vec<&ScopedRow>> = BTreeMap::new();
     if sel.group_by.is_empty() {
@@ -337,6 +404,7 @@ fn eval_grouped_select(
             let scope = EvalScope {
                 columns: row,
                 excluded: None,
+                txn_ts_ms,
             };
             let mut key_vals = Vec::with_capacity(sel.group_by.len());
             for g in &sel.group_by {
@@ -367,7 +435,7 @@ fn eval_grouped_select(
         for item in &sel.items {
             match item {
                 SelectItem::Expr { expr, .. } => {
-                    out_row.push(eval_aggregate_expr(expr, &grp_rows, params)?);
+                    out_row.push(eval_aggregate_expr(expr, &grp_rows, params, txn_ts_ms)?);
                 }
                 SelectItem::Wildcard | SelectItem::QualifiedWildcard(_) => {
                     out_row.push(DbValue::Null);
@@ -383,17 +451,19 @@ fn eval_aggregate_expr(
     expr: &SqlExpr,
     grp_rows: &[&Vec<(Option<String>, String, DbValue)>],
     params: &[DbValue],
+    txn_ts_ms: u64,
 ) -> Result<DbValue, ToonDbError> {
     if let SqlExpr::Function { name, args, star } = expr {
         let upper = name.to_ascii_uppercase();
         if matches!(upper.as_str(), "COUNT" | "SUM" | "AVG" | "MIN" | "MAX") {
-            return eval_single_aggregate(&upper, args, *star, grp_rows, params);
+            return eval_single_aggregate(&upper, args, *star, grp_rows, params, txn_ts_ms);
         }
     }
     if let Some(first_row) = grp_rows.first() {
         let scope = EvalScope {
             columns: first_row,
             excluded: None,
+            txn_ts_ms,
         };
         eval_expr(expr, &scope, params)
     } else {
@@ -407,6 +477,7 @@ fn eval_single_aggregate(
     star: bool,
     grp_rows: &[&Vec<(Option<String>, String, DbValue)>],
     params: &[DbValue],
+    txn_ts_ms: u64,
 ) -> Result<DbValue, ToonDbError> {
     if func == "COUNT" && star {
         return Ok(DbValue::Int64(grp_rows.len() as i64));
@@ -419,6 +490,7 @@ fn eval_single_aggregate(
         let scope = EvalScope {
             columns: row,
             excluded: None,
+            txn_ts_ms,
         };
         let v = eval_expr(arg, &scope, params)?;
         if !v.is_null() {
@@ -471,6 +543,7 @@ fn project_select_rows(
     base_schema: &TableSchema,
     distinct: bool,
     params: &[DbValue],
+    txn_ts_ms: u64,
 ) -> Result<ExecuteOutput, ToonDbError> {
     let mut columns = Vec::new();
     let sample = rows.first();
@@ -506,6 +579,7 @@ fn project_select_rows(
         let scope = EvalScope {
             columns: row,
             excluded: None,
+            txn_ts_ms,
         };
         let mut out_row = Vec::with_capacity(columns.len());
         for item in items {
@@ -573,6 +647,7 @@ pub(crate) fn project_returning_row(
     row: &[DbValue],
     items: &[SelectItem],
     params: &[DbValue],
+    txn_ts_ms: u64,
 ) -> Result<Vec<DbValue>, ToonDbError> {
     let named: Vec<(Option<String>, String, DbValue)> = schema
         .columns
@@ -583,6 +658,7 @@ pub(crate) fn project_returning_row(
     let scope = EvalScope {
         columns: &named,
         excluded: None,
+        txn_ts_ms,
     };
     let mut out = Vec::new();
     for item in items {

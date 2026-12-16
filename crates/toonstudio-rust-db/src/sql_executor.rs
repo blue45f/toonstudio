@@ -162,6 +162,7 @@ impl<D: PageDevice, W: WalJournalStore> SqlExecutor<D, W> {
             SqlStatement::Select(sel) => self.exec_select(Some(txn_id), sel, params),
             SqlStatement::Update(upd) => self.exec_update(txn_id, upd, params, sink),
             SqlStatement::Delete(del) => self.exec_delete(txn_id, del, params, sink),
+            SqlStatement::Explain(inner) => self.exec_explain(Some(txn_id), *inner, params),
             SqlStatement::Pragma => Ok(ExecuteOutput::empty()),
             SqlStatement::Begin => Err(ToonDbError::TransactionAlreadyActive),
             SqlStatement::Commit | SqlStatement::Rollback => Err(ToonDbError::SqlSyntax(
@@ -233,10 +234,23 @@ impl<D: PageDevice, W: WalJournalStore> SqlExecutor<D, W> {
                 ci.name
             )));
         }
+        for col in &ci.columns {
+            if schema.col_index(col).is_none() {
+                return Err(ToonDbError::UnknownColumn(format!(
+                    "{}.{}",
+                    schema.name, col
+                )));
+            }
+        }
+        if ci.unique {
+            let rows = self.storage.scan_table_rows(Some(txn_id), &schema.name)?;
+            check_unique_tuple_slice(&schema, &ci.columns, &rows)?;
+        }
         schema.indexes.push(TableIndexSchema {
             name: ci.name,
             unique: ci.unique,
             columns: ci.columns,
+            descending: ci.descending,
             root_page: 0,
         });
         self.storage.put_table(txn_id, schema)?;
@@ -258,6 +272,7 @@ impl<D: PageDevice, W: WalJournalStore> SqlExecutor<D, W> {
             .ok_or_else(|| ToonDbError::UnknownTable(ins.table.clone()))?;
         let col_positions = resolve_insert_columns(&schema, ins.columns.as_deref())?;
         let mut existing = self.storage.scan_table_rows(Some(txn_id), &schema.name)?;
+        let txn_ts_ms = self.storage.txn_begin_ts_ms(Some(txn_id));
         let mut affected = 0u64;
         let mut returning_rows = Vec::new();
 
@@ -270,8 +285,9 @@ impl<D: PageDevice, W: WalJournalStore> SqlExecutor<D, W> {
                     expr_row.len()
                 )));
             }
-            let new_row = build_insert_row(&mut schema, &col_positions, expr_row, params)?;
-            validate_row_constraints(&schema, &new_row, params)?;
+            let new_row =
+                build_insert_row(&mut schema, &col_positions, expr_row, params, txn_ts_ms)?;
+            validate_row_constraints(&schema, &new_row, params, txn_ts_ms)?;
             let pk_bytes = compute_pk_bytes(&mut schema, &new_row)?;
             let conflict = find_conflict_row(&schema, &existing, &pk_bytes, &new_row)?;
 
@@ -300,6 +316,7 @@ impl<D: PageDevice, W: WalJournalStore> SqlExecutor<D, W> {
                             &new_row,
                             &ins.returning,
                             params,
+                            txn_ts_ms,
                         )?);
                     }
                     continue;
@@ -320,11 +337,12 @@ impl<D: PageDevice, W: WalJournalStore> SqlExecutor<D, W> {
                                     assignments,
                                     where_clause.as_ref(),
                                     params,
+                                    txn_ts_ms,
                                 )?;
                                 let Some(updated_row) = updated else {
                                     continue;
                                 };
-                                validate_row_constraints(&schema, &updated_row, params)?;
+                                validate_row_constraints(&schema, &updated_row, params, txn_ts_ms)?;
                                 check_unique_excluding(
                                     &schema,
                                     &existing,
@@ -346,6 +364,7 @@ impl<D: PageDevice, W: WalJournalStore> SqlExecutor<D, W> {
                                         &updated_row,
                                         &ins.returning,
                                         params,
+                                        txn_ts_ms,
                                     )?);
                                 }
                             }
@@ -378,6 +397,7 @@ impl<D: PageDevice, W: WalJournalStore> SqlExecutor<D, W> {
                         &new_row,
                         &ins.returning,
                         params,
+                        txn_ts_ms,
                     )?);
                 }
             }
@@ -420,11 +440,13 @@ fn build_insert_row(
     col_positions: &[usize],
     exprs: &[SqlExpr],
     params: &[DbValue],
+    txn_ts_ms: u64,
 ) -> Result<Vec<DbValue>, ToonDbError> {
     let mut row = vec![DbValue::Null; schema.columns.len()];
     let empty_scope = EvalScope {
         columns: &[],
         excluded: None,
+        txn_ts_ms,
     };
     let mut provided = vec![false; schema.columns.len()];
     for (&col_idx, expr) in col_positions.iter().zip(exprs.iter()) {
@@ -459,6 +481,7 @@ pub(crate) fn validate_row_constraints(
     schema: &TableSchema,
     row: &[DbValue],
     params: &[DbValue],
+    txn_ts_ms: u64,
 ) -> Result<(), ToonDbError> {
     let named: Vec<(Option<String>, String, DbValue)> = schema
         .columns
@@ -469,6 +492,7 @@ pub(crate) fn validate_row_constraints(
     let scope = EvalScope {
         columns: &named,
         excluded: None,
+        txn_ts_ms,
     };
     for (col, val) in schema.columns.iter().zip(row.iter()) {
         if col.not_null && val.is_null() {
@@ -601,6 +625,28 @@ fn rows_match_any_unique(unique_sets: &[Vec<usize>], a: &[DbValue], b: &[DbValue
     }
     false
 }
+fn check_unique_tuple_slice(
+    schema: &TableSchema,
+    cols: &[String],
+    rows: &[(Vec<u8>, Vec<DbValue>)],
+) -> Result<(), ToonDbError> {
+    let idxs: Vec<usize> = cols.iter().filter_map(|c| schema.col_index(c)).collect();
+    let mut seen = std::collections::BTreeSet::new();
+    for (_, row) in rows {
+        let vals: Vec<DbValue> = idxs.iter().map(|&i| row[i].clone()).collect();
+        if vals.iter().any(DbValue::is_null) {
+            continue;
+        }
+        if !seen.insert(encode_composite_key(&vals)?) {
+            return Err(ToonDbError::ConstraintViolation(format!(
+                "테이블 '{}' UNIQUE 인덱스 기존 데이터 중복",
+                schema.name
+            )));
+        }
+    }
+    Ok(())
+}
+
 fn apply_conflict_update(
     schema: &TableSchema,
     old_row: &[DbValue],
@@ -608,6 +654,7 @@ fn apply_conflict_update(
     assignments: &[(String, SqlExpr)],
     where_clause: Option<&SqlExpr>,
     params: &[DbValue],
+    txn_ts_ms: u64,
 ) -> Result<Option<Vec<DbValue>>, ToonDbError> {
     let existing_named: Vec<(Option<String>, String, DbValue)> = schema
         .columns
@@ -624,6 +671,7 @@ fn apply_conflict_update(
     let scope = EvalScope {
         columns: &existing_named,
         excluded: Some(&excluded_named),
+        txn_ts_ms,
     };
     if let Some(cond) = where_clause {
         if !is_db_truthy(&eval_expr(cond, &scope, params)?) {

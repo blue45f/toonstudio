@@ -22,6 +22,7 @@ pub struct DbFileHeader {
     pub catalog_root_page: PageId,
     pub next_txn_id: u64,
     pub last_commit_ts: u64,
+    pub last_clock_ms: u64,
 }
 impl Default for DbFileHeader {
     fn default() -> Self {
@@ -32,6 +33,7 @@ impl Default for DbFileHeader {
             catalog_root_page: 0,
             next_txn_id: 1,
             last_commit_ts: 0,
+            last_clock_ms: 0,
         }
     }
 }
@@ -46,8 +48,9 @@ impl DbFileHeader {
         buf[20..24].copy_from_slice(&self.catalog_root_page.to_le_bytes());
         buf[24..32].copy_from_slice(&self.next_txn_id.to_le_bytes());
         buf[32..40].copy_from_slice(&self.last_commit_ts.to_le_bytes());
-        let crc = crc32_ieee(&buf[0..40]);
-        buf[40..44].copy_from_slice(&crc.to_le_bytes());
+        buf[40..48].copy_from_slice(&self.last_clock_ms.to_le_bytes());
+        let crc = crc32_ieee(&buf[0..48]);
+        buf[48..52].copy_from_slice(&crc.to_le_bytes());
         buf
     }
 
@@ -57,8 +60,8 @@ impl DbFileHeader {
                 context: "유효하지 않은 데이터베이스 헤더 매직".into(),
             });
         }
-        let expected_crc = u32::from_le_bytes([buf[40], buf[41], buf[42], buf[43]]);
-        let actual_crc = crc32_ieee(&buf[0..40]);
+        let expected_crc = u32::from_le_bytes([buf[48], buf[49], buf[50], buf[51]]);
+        let actual_crc = crc32_ieee(&buf[0..48]);
         if expected_crc != actual_crc {
             return Err(ToonDbError::ChecksumMismatch {
                 expected: expected_crc,
@@ -81,6 +84,9 @@ impl DbFileHeader {
             ]),
             last_commit_ts: u64::from_le_bytes([
                 buf[32], buf[33], buf[34], buf[35], buf[36], buf[37], buf[38], buf[39],
+            ]),
+            last_clock_ms: u64::from_le_bytes([
+                buf[40], buf[41], buf[42], buf[43], buf[44], buf[45], buf[46], buf[47],
             ]),
         })
     }
