@@ -13,11 +13,11 @@ import {
 describe("studio-production-pipeline-orchestrator", () => {
   it("5단계 공정 정의가 모두 기능 그래프의 유효 노드에 연결되어 있다", () => {
     expect(STUDIO_FIVE_STAGE_DEFINITIONS.map((stage) => stage.shortLabelKo)).toEqual([
-      "1 콘티",
-      "2 3D/배경",
-      "3 작화/채색",
-      "4 식자",
-      "5 검수/출고",
+      "1 기획·콘티",
+      "2 3D·소재·리서치",
+      "3 작화·채색·식자",
+      "4 검수·연재 협업",
+      "5 출고·독자 발견",
     ]);
     const integrity = verifyFeatureGraphIntegrity();
     expect(integrity.ok).toBe(true);
@@ -63,8 +63,8 @@ describe("studio-production-pipeline-orchestrator", () => {
       balloonCount: 0,
     });
     expect(afterArtwork.stages[2]?.readiness).toBe("handoff-ready");
-    expect(afterArtwork.nextHandoff.id).toBe("move-to-lettering-stage");
-    expect(afterArtwork.singleLineSummaryKo).toContain("식자 공정으로 이동");
+    expect(afterArtwork.nextHandoff.id).toBe("move-to-review-stage");
+    expect(afterArtwork.singleLineSummaryKo).toContain("검수·연재 협업으로 넘기기");
 
     const readyToPublish = evaluateProductionPipeline({
       currentPath: "/studio/comic",
@@ -78,7 +78,7 @@ describe("studio-production-pipeline-orchestrator", () => {
       preflightChecked: false,
     });
     expect(readyToPublish.nextHandoff.id).toBe("open-publish-preflight");
-    expect(readyToPublish.singleLineSummaryKo).toContain("출고 프리플라이트 열기");
+    expect(readyToPublish.singleLineSummaryKo).toContain("출고 준비 열기");
   });
 
   it("원클릭 핸드오프가 Command Bus 이벤트, 라이브 명령 또는 라우트 이동, 루프 엔진 지표를 통합한다", () => {
@@ -101,7 +101,7 @@ describe("studio-production-pipeline-orchestrator", () => {
     bus.on("route:navigate-requested", (ev) => events.push(`nav:${ev.href}`));
 
     const onNavigate = vi.fn();
-    const letteringHandoff = resolveHandoffForStage("lettering")!;
+    const letteringHandoff = resolveHandoffForStage("review")!;
     const modeRoute = dispatchPipelineHandoff(letteringHandoff, {
       bus,
       source: "copilot",
@@ -109,12 +109,12 @@ describe("studio-production-pipeline-orchestrator", () => {
       onNavigate,
     });
     expect(modeRoute).toBe("route-navigate");
-    expect(onNavigate).toHaveBeenCalledWith("/studio/comic");
-    expect(bus.getHudSnapshot().lastPipelineHandoff?.handoffId).toBe("move-to-lettering-stage");
+    expect(onNavigate).toHaveBeenCalledWith("/production");
+    expect(bus.getHudSnapshot().lastPipelineHandoff?.handoffId).toBe("move-to-review-stage");
     expect(events).toEqual([
-      "handoff:move-to-lettering-stage:lettering",
-      "intent:comic-panel-layout:/studio/comic",
-      "nav:/studio/comic",
+      "handoff:move-to-review-stage:review",
+      "intent:virtual-studio-meeting:/production",
+      "nav:/production",
     ]);
 
     const liveExecuted: string[] = [];

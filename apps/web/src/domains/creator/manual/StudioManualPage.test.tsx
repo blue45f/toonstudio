@@ -102,7 +102,7 @@ describe("StudioManualPage", () => {
     renderManual("/studio/manual/episode-flow");
 
     expect(screen.getByRole("figure", { name: /화면에서 찾기 · 스튜디오 편집기/u })).toBeTruthy();
-    const plan = screen.getByRole("region", { name: "1~2단계: 기획과 콘티" });
+    const plan = screen.getByRole("region", { name: "1단계: 기획·콘티" });
     const steps = within(plan).getAllByRole("listitem");
     expect(steps).toHaveLength(4);
     const badge = (index: number) => steps[index]?.querySelector(".manual-screen-badge")?.textContent ?? null;
@@ -174,7 +174,7 @@ describe("StudioManualPage", () => {
     expect(screen.getByRole("link", { name: "매뉴얼 홈으로 돌아가기" }).getAttribute("href")).toBe("/studio/manual");
   });
 
-  it("exposes quick jump pills on home to the 6-stage flow, 5-stage checks, shortcuts table, and free credits", () => {
+  it("exposes quick jump pills on home to the 5-stage flow, 5-stage checks, shortcuts table, and free credits", () => {
     renderManual("/studio/manual");
     const quickNav = screen.getByRole("navigation", { name: "핵심 섹션·단축키 바로가기" });
     const links = within(quickNav).getAllByRole("link");

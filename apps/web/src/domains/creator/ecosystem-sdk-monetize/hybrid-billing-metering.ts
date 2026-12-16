@@ -1,5 +1,8 @@
 /**
- * 구독형 플랜 + 선택형 종량제 크레딧 하이브리드 요금·쿼터 미터링 엔진.
+ * 구독형 플랜 + 선택형 종량제 크레딧 하이브리드 요금·쿼터 **시뮬레이션** 엔진.
+ * 여기 숫자는 실제 요금이 아니다. 정식 요금 정본은 사업계획서 티어
+ * (개인 9,900원/팀 5석 29,000원/팀 15석 79,000원/제작사 990,000원, 부가세 별도, 과금 2027년 6월부터)이며
+ * 크레딧 단가는 예정 단가 10원/C로 맞춘다.
  * free-starter(₩0 영구 무료) 및 로컬·무료 AI 경로는 항상 0 크레딧 소비 불변식을 강제한다.
  */
 
@@ -74,21 +77,21 @@ export const CREDIT_PACK_CATALOG: readonly CreditPackSpec[] = Object.freeze([
     id: "pack-lite-100",
     nameKo: "라이트 100 크레딧 팩",
     credits: 100,
-    priceKrw: 4900,
+    priceKrw: 1000,
     descriptionKo: "마감 직전 단발성 고속 배치나 4K 인쇄 업스케일에 적합해요.",
   },
   {
     id: "pack-boost-500",
     nameKo: "부스트 500 크레딧 팩",
     credits: 500,
-    priceKrw: 19900,
+    priceKrw: 5000,
     descriptionKo: "다회차 동시 렌더링과 추가 아카이브 스토리지 확장에 적합해요.",
   },
   {
     id: "pack-studio-2000",
     nameKo: "스튜디오 2,000 크레딧 팩",
     credits: 2000,
-    priceKrw: 69000,
+    priceKrw: 20000,
     descriptionKo: "시즌 런칭·단행본 대량 마감용 대용량 종량제 팩이에요.",
   },
 ]);

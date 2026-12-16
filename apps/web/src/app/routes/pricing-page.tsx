@@ -59,7 +59,14 @@ const COPY = {
     "등급마다 저장공간, 크레딧, 협업 한도가 달라요. 자세한 한도는 멤버십 정책에서 확인하세요.",
     "Each tier has its own storage, credit, and collaboration limits. See the membership policy for the details.",
   ),
-  planCardsLabel: defineBilingualText("pricingPage", "planCardsLabel", "등급별로 들어 있는 것", "What each tier includes"),
+  planCardsLabel: defineBilingualText("pricingPage", "planCardsLabel", "베타 혜택 등급별로 들어 있는 것", "What each beta benefit tier includes"),
+  betaTierHeading: defineBilingualText("pricingPage", "betaTierHeading", "베타 혜택 등급", "Beta benefit tiers"),
+  betaTierNote: defineBilingualText(
+    "pricingPage",
+    "betaTierNote",
+    "요금제가 아니에요. 정식 요금은 아래 사업계획서 티어만 따라요.",
+    "Not a price plan. Regular pricing follows only the business-plan tiers below.",
+  ),
   freePrice: defineBilingualText("pricingPage", "freePrice", "무료", "No cost"),
   priceNotSet: defineBilingualText("pricingPage", "priceNotSet", "요금 미정", "Price not set"),
   storage: defineBilingualText("pricingPage", "storage", "저장공간", "Storage"),
@@ -72,7 +79,7 @@ const COPY = {
   notSupported: defineBilingualText("pricingPage", "notSupported", "미지원", "Not included"),
   // 등급 찾기가 고른 등급 하나에만 붙는 표시.
   matchedFit: defineBilingualText("pricingPage", "matchedFit", "내 작업에 맞음", "Fits your work"),
-  compareTitle: defineBilingualText("pricingPage", "compareTitle", "전체 등급 비교", "Compare all tiers"),
+  compareTitle: defineBilingualText("pricingPage", "compareTitle", "베타 혜택 등급 비교", "Compare beta benefit tiers"),
   compareTableLabel: defineBilingualText("pricingPage", "compareTableLabel", "등급 비교 표", "Tier comparison table"),
   compareCaption: defineBilingualText(
     "pricingPage",
@@ -272,6 +279,10 @@ export function PricingPage() {
           match={workstyleMatch}
           onChangeInput={setMatcherInput}
         />
+        <div className="mb-4 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+          <h2 className="text-base font-bold text-fg">{t(COPY.betaTierHeading)}</h2>
+          <p className="text-sm text-fg-2 [word-break:keep-all]">{t(COPY.betaTierNote)}</p>
+        </div>
         <div role="group" aria-label={t(COPY.planCardsLabel)} className="grid gap-6 sm:grid-cols-2 sm:gap-5 xl:grid-cols-4 xl:gap-4">
           {PLAN_ORDER.map((id) => {
             const plan = MEMBERSHIP_PLAN_POLICIES[id];
@@ -331,6 +342,8 @@ export function PricingPage() {
           })}
         </div>
       </SectionContainer>
+
+      <BusinessPlanPricingSection />
 
       <SectionContainer
         id="compare"
@@ -400,8 +413,6 @@ export function PricingPage() {
           </table>
         </div>
       </SectionContainer>
-
-      <BusinessPlanPricingSection />
 
       <SectionContainer
         id="team-pilot-demand-wrap"

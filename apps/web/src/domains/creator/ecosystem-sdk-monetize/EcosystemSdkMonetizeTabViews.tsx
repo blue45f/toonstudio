@@ -305,6 +305,12 @@ export function HybridBillingMeteringTabView({
 
   return (
     <div id="eco-tabpanel-billing" role="tabpanel" aria-labelledby="eco-tab-billing" className="mt-4 space-y-4">
+      <p className="eco-sdk-banner text-xs font-semibold" data-testid="billing-simulation-note">
+        {bt(
+          "시뮬레이션입니다. 실제 요금은 사업계획서 티어(개인 9,900원 · 팀 5석 29,000원 · 팀 15석 79,000원 · 제작사 990,000원, 부가세 별도, 과금 2027년 6월부터)이고, 크레딧은 예정 단가 10원/C로 계산해요. 결제하지 않아요.",
+          "Simulation only. Regular pricing follows the business plan (Personal KRW 9,900 · Team 5 KRW 29,000 · Team 15 KRW 79,000 · Studio KRW 990,000, VAT excluded, billing from June 2027); credits use the planned KRW 10/C rate. Nothing is charged.",
+        )}
+      </p>
       <div
         className="eco-sdk-banner flex flex-wrap items-center justify-between gap-2 text-xs"
         data-tone="good"
@@ -322,7 +328,7 @@ export function HybridBillingMeteringTabView({
 
       <div className="eco-sdk-card">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h4 className="text-sm font-bold text-fg">{bt("구독 티어 및 결제 주기 선택", "Subscription Tier & Billing Cycle")}</h4>
+          <h4 className="text-sm font-bold text-fg">{bt("시뮬레이션 구독 티어 · 주기", "Simulated Tier & Cycle")}</h4>
           <div className="flex gap-2">
             <button
               type="button"
@@ -375,9 +381,9 @@ export function HybridBillingMeteringTabView({
 
       <div className="grid gap-4 lg:grid-cols-2">
         <div className="eco-sdk-card">
-          <h4 className="text-sm font-bold text-fg">{bt("선택형 종량제 크레딧 팩", "Optional Pay-As-You-Go Credit Packs")}</h4>
+          <h4 className="text-sm font-bold text-fg">{bt("크레딧 팩 (예정 단가 10원/C)", "Credit Packs (planned KRW 10/C)")}</h4>
           <p className="mt-1 text-xs text-fg-2">
-            {bt("고속 클라우드 배치·추가 스토리지가 필요할 때만 충전해요. 초과 자동 결제는 없어요.", "Top up only when you want fast cloud batching or extra storage. No hidden overages.")}
+            {bt("시뮬레이션 수량이에요. 실제로 충전하거나 결제하지 않아요.", "Simulated quantities only. Nothing is topped up or charged.")}
           </p>
           <ul className="mt-3 space-y-2">
             {CREDIT_PACK_CATALOG.map((pack) => {

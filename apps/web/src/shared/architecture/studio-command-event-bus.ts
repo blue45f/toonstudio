@@ -105,8 +105,8 @@ export type StudioPipelineHandoffStageId =
   | "conti"
   | "spatial-3d"
   | "artwork"
-  | "lettering"
-  | "preflight";
+  | "review"
+  | "publish";
 
 export interface StudioPipelineHandoffRequestedEvent {
   readonly handoffId: string;

@@ -287,7 +287,7 @@ describe("HelpCenterPage", () => {
     const strip = within(roadmap).getByRole("list", { name: "5단계 웹툰 완성 공정" });
     const links = within(strip).getAllByRole("link");
     expect(links).toHaveLength(5);
-    expect(links.map((link) => link.textContent?.trim())).toEqual(["01 기획·콘티", "02 3D/배경", "03 작화/채색", "04 식자/오디오", "05 검수/출고"]);
+    expect(links.map((link) => link.textContent?.trim())).toEqual(["01 기획·콘티", "02 3D·소재·리서치", "03 작화·채색·식자", "04 검수·연재 협업", "05 출고·독자 발견"]);
     expect(links[0]?.getAttribute("href")).toBe("/studio/manual/episode-flow");
     expect(links[4]?.getAttribute("href")).toBe("/studio/manual/export");
     // 칸마다 단계 글리프(장식)를 그린다 — 이름은 이름표가 말한다.
