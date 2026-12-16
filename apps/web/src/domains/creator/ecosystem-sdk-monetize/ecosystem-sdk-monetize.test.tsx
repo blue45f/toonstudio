@@ -290,8 +290,8 @@ describe("2. 구독 + 종량제 크레딧 하이브리드 요금/쿼터 미터�
       ],
     });
     expect(ledger.subscriptionMonthlyKrw).toBe(11_900);
-    expect(ledger.creditPackPurchaseKrw).toBe(4_900);
-    expect(ledger.totalEstimatedMonthlyKrw).toBe(16_800);
+    expect(ledger.creditPackPurchaseKrw).toBe(1_000);
+    expect(ledger.totalEstimatedMonthlyKrw).toBe(12_900);
     expect(ledger.totalAvailableCredits).toBe(400);
     expect(ledger.creditsUsed).toBe(350);
     expect(ledger.creditsRemaining).toBe(50);
@@ -522,6 +522,8 @@ describe("4. 한글 UI 인터랙션 & TeamAccessGuide 지연 로딩 통합 검�
     render(<StudioEcosystemSdkMonetizePanel />);
     fireEvent.click(screen.getByRole("tab", { name: /2\. 구독 \+ 종량제 ₩0 미터링/ }));
 
+    expect(screen.getByTestId("billing-simulation-note").textContent).toContain("시뮬레이션입니다");
+    expect(screen.getByTestId("billing-simulation-note").textContent).toContain("10원/C");
     expect(screen.getByTestId("billing-free-invariant").textContent).toContain("차감 크레딧 0");
     expect(screen.getByTestId("billing-blocked-count").textContent).toBe("2건");
 
@@ -533,7 +535,7 @@ describe("4. 한글 UI 인터랙션 & TeamAccessGuide 지연 로딩 통합 검�
     // 라이트 100 크레딧 팩 1개 추가
     fireEvent.click(screen.getByTestId("pack-add-pack-lite-100"));
     expect(screen.getByTestId("pack-qty-pack-lite-100").textContent).toBe("1");
-    expect(screen.getByTestId("billing-total-krw").textContent).toBe("19,800원");
+    expect(screen.getByTestId("billing-total-krw").textContent).toBe("15,900원");
   });
 
   it("28. 탭 3에서 지분 100% 불변식·가스비 0원 블록 서명·변조 탐지 및 TeamAccessGuide lazyRetry 접이식 마운트를 검증한다", async () => {

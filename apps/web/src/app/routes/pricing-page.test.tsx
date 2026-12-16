@@ -37,9 +37,10 @@ describe("pricing page", () => {
     for (const plan of ["Free", "Creator", "Pro", "Team"]) {
       expect(screen.getByRole("article", { name: plan })).toBeTruthy();
     }
-    // 전체 등급 비교 표에서는 4개 등급을 모두 보여준다.
-    expect(screen.getByRole("heading", { name: "전체 등급 비교" })).toBeTruthy();
-    const table = screen.getByRole("table", { name: "전체 등급 비교" });
+    // 베타 혜택 등급 비교 표에서는 4개 등급을 모두 보여준다.
+    expect(screen.getByRole("heading", { name: "베타 혜택 등급" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "베타 혜택 등급 비교" })).toBeTruthy();
+    const table = screen.getByRole("table", { name: "베타 혜택 등급 비교" });
     for (const plan of ["Free", "Creator", "Pro", "Team"]) {
       expect(within(table).getByRole("columnheader", { name: plan })).toBeTruthy();
     }
@@ -155,7 +156,7 @@ describe("pricing polish integration", () => {
 
   it("비교 표에서도 네 등급의 실제 한도를 표시한다", () => {
     renderPricing();
-    const table = screen.getByRole("table", { name: "전체 등급 비교" });
+    const table = screen.getByRole("table", { name: "베타 혜택 등급 비교" });
     expect(within(table).getByText("10GB")).toBeTruthy();
     // "100"은 Free AI 토큰 100과 Team 협업 100 두 셀에 나온다.
     expect(within(table).getAllByText("100")).toHaveLength(2);
