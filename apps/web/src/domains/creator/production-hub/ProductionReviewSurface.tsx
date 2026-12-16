@@ -13,7 +13,11 @@ import {
 import { currentEpisodeHandoff, episodeHandoffHref } from "./handoff-next-process-model";
 import { buildCompareReviewPath } from "./review-request-model";
 import type { ProductionClientCommand } from "./production-api";
-import { deriveEpisodeApprovalGate, describeDecisionRevisionContext } from "./production-episode-room-model";
+import {
+  deriveEpisodeApprovalGate,
+  describeDecisionRevisionContext,
+  type EpisodeApprovalGate,
+} from "./production-episode-room-model";
 import {
   productionAssignmentName,
   reviewDecisionLabel,
@@ -28,6 +32,11 @@ import type { CreatorRoleLens } from "@/shared/lib/creator-role-contract";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { useApp } from "@/shared/lib/store";
 import { lazyRetry } from "@/shared/lib/lazy-retry";
+import { ReviewApprovalBoard, type ReviewApprovalCut } from "./ReviewApprovalBoard";
+import {
+  deriveCutReviewStatus,
+  evaluateReviewStages,
+} from "./review-approval-surface-model";
 import { ProductionReviewPolicyEditor } from "./ProductionReviewPolicyEditor";
 import { ProductionMyReviewTriageSection } from "./ProductionMyReviewTriageSection";
 import type { RoleTransitionSummary } from "./production-role-transition-model";
@@ -36,6 +45,62 @@ const ConsensusPreview = lazyRetry(() => import("./ProductionCreativeReviewConse
 const WalkthroughPreview = lazyRetry(() => import("./ProductionAsyncWalkthroughButlerSuite").then((module) => ({ default: module.ProductionAsyncWalkthroughButlerSuite })), "ProductionReviewWalkthroughPreview");
 const LazyReviewPlaylistPanel = lazyRetry(() => import("./ReviewPlaylistPanel").then((module) => ({ default: module.ReviewPlaylistPanel })), "ReviewPlaylistPanel");
 const LazyExternalReviewSection = lazyRetry(() => import("./ProductionExternalReviewSection").then((module) => ({ default: module.ProductionExternalReviewSection })), "ProductionExternalReviewSection");
+
+/**
+ * 회차 컷 배지 재료. 컷별 결정이 있으면 그 컷만 수정 요청으로 표시하고,
+ * 회차 게이트가 승인됐으면 전 컷 승인으로 본다. 제출본이 없으면 작업 중이다.
+ */
+function episodeReviewCuts(
+  aggregate: ProductionProjectAggregate,
+  episodeId: string,
+  gate: EpisodeApprovalGate,
+  cutLabel: (order: number) => string,
+): ReviewApprovalCut[] {
+  const latestByCutId = new Map<string, (typeof aggregate.cutPlans)[number]>();
+  for (const cut of aggregate.cutPlans) {
+    if (cut.episodeId !== episodeId) continue;
+    const current = latestByCutId.get(cut.cutId);
+    if (!current || cut.revision > current.revision) latestByCutId.set(cut.cutId, cut);
+  }
+  const deliverableIds = new Set(
+    aggregate.deliverables
+      .filter(
+        (deliverable) =>
+          deliverable.scope.id === episodeId ||
+          deliverable.scope.ancestors.some((ancestor) => ancestor.id === episodeId),
+      )
+      .map((deliverable) => deliverable.id),
+  );
+  const submitted = aggregate.submissions.some(
+    (submission) =>
+      deliverableIds.has(submission.deliverableId) && submission.status !== "superseded",
+  );
+  const latestDecisionByCutId = new Map<string, (typeof aggregate.reviewDecisions)[number]>();
+  for (const decision of aggregate.reviewDecisions) {
+    for (const scope of decision.evidenceScopeRefs) {
+      if (scope.kind !== "cut") continue;
+      const current = latestDecisionByCutId.get(scope.id);
+      if (!current || Date.parse(decision.createdAt) >= Date.parse(current.createdAt)) {
+        latestDecisionByCutId.set(scope.id, decision);
+      }
+    }
+  }
+  return [...latestByCutId.values()]
+    .sort((a, b) => a.order - b.order)
+    .map((cut) => {
+      const decision = latestDecisionByCutId.get(cut.cutId);
+      return {
+        id: cut.cutId,
+        label: cutLabel(cut.order),
+        status: deriveCutReviewStatus({
+          submitted,
+          approved: gate.approved,
+          changeRequested:
+            decision?.value === "request-changes" || decision?.value === "veto",
+        }),
+      };
+    });
+}
 
 /**
  * 검수 화면: 검수할 회차(승인 게이트 요약) → 원고 비교·주석 작업대 → 결정 기록 순서로 보여 준다.
@@ -156,15 +221,24 @@ export function ProductionReviewSurface({
                       </ProductionPill>
                     </div>
                     <p className="mt-2 text-xs text-fg-2">{bt(`검수 항목 ${approvedCount}/${gate.lanes.length} 승인`, `${approvedCount}/${gate.lanes.length} review lanes approved`)}</p>
-                    <ul className="mt-3 flex flex-wrap gap-1.5">
-                      {gate.lanes.map((lane) => (
-                        <li key={lane.lane}>
-                          <ProductionPill tone={lane.approved ? "success" : lane.changeRequested ? "danger" : "neutral"}>
-                            {reviewLaneLabel(lane.lane, bt)} · {lane.approved ? bt("승인", "OK") : lane.changeRequested ? bt("수정 요청", "Changes") : bt("대기", "Waiting")}
-                          </ProductionPill>
-                        </li>
-                      ))}
-                    </ul>
+                    <div className="mt-3">
+                      <ReviewApprovalBoard
+                        cuts={episodeReviewCuts(aggregate, episode.episodeId, gate, (order) =>
+                          bt(`${order}컷`, `Cut ${order}`),
+                        )}
+                        stages={evaluateReviewStages(
+                          "parallel",
+                          gate.lanes.map((lane) => ({
+                            id: lane.lane,
+                            label: reviewLaneLabel(lane.lane, bt),
+                            reviewerCount: lane.requiredApprovals,
+                            quorum: lane.requiredApprovals,
+                            approvals: lane.approvals,
+                            changeRequests: lane.changeRequested ? 1 : 0,
+                          })),
+                        )}
+                      />
+                    </div>
                     <p className="my-3 flex items-center gap-1 text-xs text-fg-2">
                       <MessageSquareMore className="size-3.5 shrink-0" aria-hidden="true" />
                       {openQuestions === null ? bt("현재 인계 패키지 확인 안 됨", "Current handoff package not confirmed")
