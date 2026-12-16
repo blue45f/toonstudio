@@ -318,4 +318,18 @@ describe("StudioAi3dGenerationPanel", () => {
     await act(async () => { resolveDownload?.(new Blob(["glb"])); });
     expect(downloadCreatorBlob).not.toHaveBeenCalled();
   });
+
+  it("실패한 작업은 실패 이유와 자동 환불 안내를 보여준다", async () => {
+    const failedJob: Studio3dGenerationJob = {
+      ...job, state: "failed", generation: 4, terminalReason: "provider geometry failed",
+    };
+    const client = mockedClient([failedJob]);
+    render(<StudioAi3dGenerationPanel client={client} />);
+    fireEvent.click(await screen.findByRole("button", { name: /텍스트 → 3D · 생성 실패/u }));
+    const issue = await screen.findByTestId("studio-ai-3d-terminal-issue");
+    expect(issue.textContent).toContain("실패 이유");
+    expect(issue.textContent).toContain("provider geometry failed");
+    expect(issue.textContent).toContain("자동으로 돌려줘요");
+    expect(issue.textContent).toContain("새 작업으로 시작해요");
+  });
 });

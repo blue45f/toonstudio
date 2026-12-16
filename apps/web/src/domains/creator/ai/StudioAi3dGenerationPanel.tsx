@@ -569,6 +569,16 @@ export function StudioAi3dGenerationPanel({
       >
         {job ? `${aiStatusText(STATE_LABEL_KEYS[job.state], STATE_LABELS[job.state])} · ${providerLabel(job.request.provider)} · ${aiStatusText("studio.aiStatus.gen3d.appBudget", { amount: job.estimatedCredits }, "앱 작업 예산 {amount}")}` : statusMessage}
       </div>
+      {job && (job.state === "failed" || job.state === "expired" || job.state === "cancelled") ? (
+        <div role="alert" data-testid="studio-ai-3d-terminal-issue" className="grid gap-1 rounded-lg border border-bad/30 bg-bad/10 p-2 text-xs leading-relaxed text-fg-2 [word-break:keep-all]">
+          {job.terminalReason && job.terminalReason !== "user-cancelled" ? (
+            <p><strong className="text-bad">{aiStatusText("studio.aiStatus.gen3d.failureReason", "실패 이유")}</strong> · {job.terminalReason}</p>
+          ) : null}
+          <p>{job.state === "cancelled" && job.terminalReason === "user-cancelled"
+            ? aiStatusText("studio.aiStatus.gen3d.userCancelled", "직접 취소한 작업이에요. 크레딧이 차감된 경우 이미 제출된 작업이라 돌려주지 않아요. 내 키로 실행한 작업은 크레딧 차감이 없어요.")
+            : aiStatusText("studio.aiStatus.gen3d.failureRefund", "크레딧이 차감된 작업이면 차감액을 자동으로 돌려줘요. 내 키로 실행한 작업은 크레딧 차감이 없어요. 다시 실행하면 새 작업으로 시작해요.")}</p>
+        </div>
+      ) : null}
       {error ? <p role="alert" className="rounded-lg border border-bad/30 bg-bad/10 p-2 text-xs text-bad">{error}</p> : null}
       {pollPaused && activeJobId ? <button type="button" disabled={busy} onClick={() => {
         setError(null); setPollPaused(false); setPollResume((value) => value + 1);

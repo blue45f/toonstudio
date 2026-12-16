@@ -6,7 +6,7 @@ import Link from "@/shared/navigation/router-link";
 
 import { COPY } from "./membership-copy";
 
-/** 운영 원칙 탭: 안전 한도·포인트 유효기간·크레딧 지급 같은 여섯 가지 원칙과 바로 가기. */
+/** 운영 원칙 탭: 안전 한도·포인트 유효기간·크레딧 지급 같은 여덟 가지 원칙과 바로 가기. */
 export function MembershipOpsPanel({ pointExpiryDays, formatter }: {
   readonly pointExpiryDays: number | null;
   readonly formatter: Intl.NumberFormat;
@@ -19,6 +19,8 @@ export function MembershipOpsPanel({ pointExpiryDays, formatter }: {
     t(COPY.opsItem4),
     t(COPY.opsItem5),
     t(COPY.opsItem6),
+    t(COPY.opsItem7),
+    t(COPY.opsItem8),
   ];
   return (
     <section className="rounded-3xl border border-line bg-panel p-4 sm:p-8" aria-labelledby="membership-ops-title">

@@ -244,6 +244,18 @@ export const COPY = {
     "멤버십 상향은 포인트를 자동 소모하지 않으며, 현재는 베타·프로모션·운영 정책으로 별도 부여돼요.",
     "Moving up a membership never auto-spends points; it is currently granted through beta, promotion, or operations policy.",
   ),
+  opsItem7: defineBilingualText(
+    "membershipPolicy",
+    "opsItem7",
+    "AI 생성이 실패로 끝나면 차감된 Studio Credit을 자동으로 돌려주고 실패 이유를 작업 화면에 보여줘요. 다시 실행하면 새 작업으로 시작해요. 내 API 키로 실행한 작업과 기기 내 작업은 처음부터 차감하지 않아요.",
+    "When an AI generation ends in failure, the charged Studio Credits are refunded automatically and the failure reason is shown on the job screen. Running again starts a new job. Work run with your own API key or on your device is never charged.",
+  ),
+  opsItem8: defineBilingualText(
+    "membershipPolicy",
+    "opsItem8",
+    "마켓 소재 구매는 AI 생성과 달라요. 실결제가 열리기 전까지 구매 차감에 문제가 생기면 자동 환불이 아니라 운영자 조정으로 복구해요.",
+    "Market asset purchases differ from AI generation. Until real payments open, a problem with a purchase charge is restored by operator adjustment, not by automatic refund.",
+  ),
   linkSettings: defineBilingualText("membershipPolicy", "linkSettings", "내 설정 보기", "My settings"),
   linkEvents: defineBilingualText("membershipPolicy", "linkEvents", "이벤트 혜택 보기", "Event benefits"),
 } as const;

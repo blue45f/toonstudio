@@ -29,10 +29,13 @@ import {
   type Studio3dGenerationStoredArtifact,
 } from "./studio-3d-generation-postgres-store";
 import {
+  STUDIO_3D_CREDIT_REFUNDER,
   STUDIO_3D_CREDIT_WALLET,
   beginStudio3dCreditCharge,
+  refundStudio3dTerminalJob,
   settleStudio3dCreditCharge,
   type Studio3dCreditCharge,
+  type Studio3dCreditRefunder,
   type Studio3dCreditWallet,
 } from "./studio-3d-credit-charge";
 import {
@@ -174,6 +177,7 @@ export class Studio3dGenerationService {
   constructor(
     @Optional() @Inject(STUDIO_3D_CREDIT_WALLET) private readonly creditWallet: Studio3dCreditWallet | null = null,
     @Optional() @Inject(PAID_OPERATIONS_SETTING_STORE) private readonly paidOperationsStore: PaidOperationsSettingStore | null = null,
+    @Optional() @Inject(STUDIO_3D_CREDIT_REFUNDER) private readonly creditRefunder: Studio3dCreditRefunder | null = null,
   ) {
     const databaseUrl = process.env.DATABASE_URL?.trim();
     if (databaseUrl) {
@@ -431,6 +435,19 @@ export class Studio3dGenerationService {
     }
   }
 
+  /**
+   * 실패·기한 만료·공급자 취소로 끝난 잡의 확정 차감을 자동 환불한다.
+   * 환불 실패가 잡 종료 응답을 가리지 않게 로그만 남기고, 다음 상태
+   * 조회(advance)에서 멱등하게 다시 시도한다.
+   */
+  async #refundTerminalJob(record: Studio3dGenerationJobRecord): Promise<void> {
+    try {
+      await refundStudio3dTerminalJob(this.creditRefunder, record);
+    } catch {
+      console.error("[studio-3d] credit refund failed", { jobId: record.id });
+    }
+  }
+
   async advance(
     userId: string,
     jobId: string,
@@ -438,7 +455,10 @@ export class Studio3dGenerationService {
     signal: AbortSignal = new AbortController().signal,
   ): Promise<Studio3dGenerationJobRecord> {
     let record = await this.get(userId, jobId);
-    if (["ready", "failed", "cancelled", "expired"].includes(record.state)) return record;
+    if (["ready", "failed", "cancelled", "expired"].includes(record.state)) {
+      await this.#refundTerminalJob(record);
+      return record;
+    }
     const sealed = await this.#identityStore.get(record.id);
     if (!sealed) throw new ServiceUnavailableException("3D generation provider identity is unavailable.");
     const identity = openIdentity(sealed);
@@ -461,16 +481,19 @@ export class Studio3dGenerationService {
         terminalReason: error.message.slice(0, 240),
       });
       await this.#identityStore.delete(record.id);
+      await this.#refundTerminalJob(terminal);
       return terminal;
     }
     const state = providerState(progress);
     if (/fail|error|reject|violation/iu.test(state)) {
-      return this.#ledger.transition({
+      const failed = await this.#ledger.transition({
         jobId: record.id,
         expectedGeneration: record.generation,
         state: "failed",
         terminalReason: state.slice(0, 240),
       });
+      await this.#refundTerminalJob(failed);
+      return failed;
     }
     if (!/complete|completed|succeed|success|ready|done|finished/iu.test(state)) {
       if (/texture/iu.test(state) && record.state === "generating-geometry") {

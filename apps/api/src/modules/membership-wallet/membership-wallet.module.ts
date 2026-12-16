@@ -20,6 +20,7 @@ import { PAID_OPERATIONS_SETTING_STORE } from "./paid-operations-gate";
 import { MembershipWalletService } from "./membership-wallet.service";
 import { PaidOperationsAdminService } from "./paid-operations-admin.service";
 import { MEMBERSHIP_REWARD_SERVICE } from "./membership-wallet.tokens";
+import { StudioCreditRefundService } from "./studio-credit-refund.service";
 
 @Module({
   controllers: [
@@ -38,6 +39,7 @@ import { MEMBERSHIP_REWARD_SERVICE } from "./membership-wallet.tokens";
     MarketplaceCreditPaymentService,
     StudioDecorationCreditPurchaseService,
     PaidOperationsAdminService,
+    StudioCreditRefundService,
     {
       provide: MEMBERSHIP_REWARD_SERVICE,
       useExisting: MembershipRewardDispatcherService,
@@ -54,6 +56,7 @@ import { MEMBERSHIP_REWARD_SERVICE } from "./membership-wallet.tokens";
     MarketplaceCreditPaymentService,
     StudioDecorationCreditPurchaseService,
     PaidOperationsAdminService,
+    StudioCreditRefundService,
     MEMBERSHIP_REWARD_SERVICE,
     PAID_OPERATIONS_SETTING_STORE,
   ],
