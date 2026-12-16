@@ -310,7 +310,7 @@ export function ProductionBoardTaskCard({
             data-board-no-drag
             onClick={() => onEditingTitleChange(true)}
             aria-label={bt(`${task.title} 제목 수정`, `Rename ${task.title}`)}
-            className="production-board-rename absolute right-12 top-1 flex min-h-11 min-w-11 items-center justify-center rounded-lg text-fg-3 opacity-0 outline-none hover:bg-raised hover:text-fg focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-accent group-hover:opacity-100"
+            className="production-board-rename absolute right-12 top-1 flex min-h-11 min-w-11 items-center justify-center rounded-lg text-fg-3 opacity-0 outline-none hover:bg-raised hover:text-fg focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-accent group-hover:opacity-100 pointer-coarse:opacity-100"
           >
             <Pencil size={15} aria-hidden="true" />
           </button>

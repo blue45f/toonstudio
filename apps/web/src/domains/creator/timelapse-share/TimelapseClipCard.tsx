@@ -217,7 +217,7 @@ export function TimelapseClipCard({ clip }: { readonly clip: TimelapseSharedClip
             </span>
           )}
           <span className="absolute inset-0 grid place-items-center bg-scrim/0 transition-colors group-hover:bg-scrim/25">
-            <span className="grid size-12 place-items-center rounded-full bg-scrim/55 text-on-scrim opacity-0 transition-opacity group-hover:opacity-100">
+            <span className="grid size-12 place-items-center rounded-full bg-scrim/55 text-on-scrim opacity-0 transition-opacity group-hover:opacity-100 pointer-coarse:opacity-100">
               <Play size={20} aria-hidden className="translate-x-[1px]" />
             </span>
           </span>
