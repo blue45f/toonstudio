@@ -11,6 +11,11 @@
  */
 import { useMemo, useState } from "react";
 import { StudioPlanningFlowPanel } from "./StudioPlanningFlowPanel";
+import { StudioSceneTaggingRhythmPanel } from "./StudioSceneTaggingRhythmPanel";
+import type {
+  BatchGenerationPlan,
+  TaggedScene,
+} from "./studio-scene-tagging";
 import { STRUCTURE_TEMPLATES } from "./studio-plotline-timeline";
 import {
   analyzeScriptForEditing,
@@ -53,6 +58,10 @@ export interface StudioPlanningDetailPanelProps {
   /** 켜면 같은 장면 카드·단계 상태를 공유하는 흐름 패널을 아래에 붙인다. */
   readonly showFlowPanel?: boolean;
   readonly workTitle?: string;
+  /** 일괄 생성 단위당 크레딧. 없으면 씬 태그 패널이 단위만 집계한다. */
+  readonly batchUnitCredit?: number | null;
+  readonly onSceneTagsChange?: (tagged: readonly TaggedScene[]) => void;
+  readonly onBatchPlanChange?: (plan: BatchGenerationPlan) => void;
 }
 
 const STATUS_DOT: Readonly<Record<StoryStageStatus, string>> = {
@@ -387,6 +396,16 @@ export function StudioPlanningDetailPanel(
           </ul>
         ) : null}
       </div>
+
+      {/* 씬 태그·리듬: 대본 장면 우선, 없으면 장면 카드 기준 */}
+      <StudioSceneTaggingRhythmPanel
+        script={script}
+        sceneCards={sceneCards}
+        characters={props.characters ?? []}
+        batchUnitCredit={props.batchUnitCredit ?? null}
+        onTagsChange={props.onSceneTagsChange}
+        onBatchPlanChange={props.onBatchPlanChange}
+      />
 
       {props.showFlowPanel ? (
         <StudioPlanningFlowPanel
