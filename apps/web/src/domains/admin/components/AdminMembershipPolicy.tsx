@@ -16,7 +16,7 @@ import {
   AdminSpinner,
   adminInputClass,
 } from "./admin-ui";
-import { formatNumber } from "@toonstudio/core/format";
+import { formatNumber } from "@/shared/lib/format";
 
 import { getCurrentUiLocale } from "@/shared/lib/i18n-bilingual-copy";
 import { useT } from "@/shared/lib/i18n";

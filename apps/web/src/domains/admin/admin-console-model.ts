@@ -1,4 +1,4 @@
-import { formatNumber } from "@toonstudio/core/format";
+import { formatNumber } from "@/shared/lib/format";
 import type { SharedAssetModerationQueueItem } from "@/platform/creator-client";
 import type { FanCafeScopeFilter } from "@/shared/lib/types";
 

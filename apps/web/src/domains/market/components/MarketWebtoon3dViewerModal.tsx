@@ -20,7 +20,7 @@ import type {
 import { useModalBackgroundInert } from "@/shared/lib/use-modal-background-inert";
 import { cn } from "@/shared/lib/utils";
 import Link from "@/shared/navigation/router-link";
-import { formatNumber } from "@toonstudio/core/format";
+import { formatNumber } from "@/shared/lib/format";
 
 export type RenderShadingMode =
   | "texture-color"

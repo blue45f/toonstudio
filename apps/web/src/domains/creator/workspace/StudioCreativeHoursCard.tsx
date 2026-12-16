@@ -32,7 +32,7 @@ import {
   computeCreativeWorkStatistics,
   type CreativeWorkTimeTrackerState,
 } from "./creative-work-time-tracker";
-import { formatNumber } from "@toonstudio/core/format";
+import { formatNumber } from "@/shared/lib/format";
 
 export interface StudioCreativeHoursCardProps {
   readonly tracker: CreativeWorkTimeTrackerState;

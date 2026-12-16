@@ -15,7 +15,7 @@ import {
 } from "../planning/story-adaptation";
 import { serializeStudioWriterRoomDocument } from "../studio-writer-room";
 import type { StudioStoryBeat } from "../planning/storyboard-planner";
-import { formatNumber } from "@toonstudio/core/format";
+import { formatNumber } from "@/shared/lib/format";
 
 const SceneOutline = lazy(() => import("../planning/StudioStorySceneOutline").then(module => ({ default: module.StudioStorySceneOutline })));
 const MoodboardExcerpt = lazy(() => import("../planning/StudioMoodboardScriptExcerpt").then(module => ({ default: module.StudioMoodboardScriptExcerpt })));

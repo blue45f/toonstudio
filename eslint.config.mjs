@@ -299,19 +299,6 @@ export default defineConfig(
       'import/resolver': { typescript: { project: 'tsconfig.json' }, node: true },
     },
   },
-  // 기존 platform client 일부가 인증·Creator 도메인 구현을 직접 참조하는 migration debt.
-  // 새 platform 파일에는 예외를 추가하지 않으며, capability별 API client 이전과 함께 이 목록을 줄인다.
-  {
-    files: [
-      'apps/web/src/platform/api.ts',
-      'apps/web/src/platform/api.test.ts',
-      'apps/web/src/platform/creator-client.ts',
-      'apps/web/src/platform/creator-client.test.ts',
-      'apps/web/src/platform/me-client.ts',
-      'apps/web/src/platform/me-client.test.ts',
-    ],
-    rules: { 'boundaries/element-types': 'off' },
-  },
 
   // apps/api — NestJS (Node). 데코레이터 + 빈 생성자/클래스 관용.
   {

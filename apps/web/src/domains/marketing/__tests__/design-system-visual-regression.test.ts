@@ -173,9 +173,9 @@ describe(">= 82% 캔버스 뷰포트 가드 & 어댑티브 크롬 CLS 0 계약",
     expect(adaptiveSource).toContain("evaluateCanvasViewportRatio");
     expect(adaptiveSource).not.toMatch(/display:\s*["']none["']/u);
 
-    // OAuth 복구 모듈 존재 및 서버 JWT TTL 미변경 확인
+    // 미사용 OAuth 복구 모듈 정리 확인
     expect(fs.existsSync(path.join(REPO_ROOT, "packages/core/src/auth/oauth-recovery-kit.ts"))).toBe(
-      true,
+      false,
     );
   });
 });

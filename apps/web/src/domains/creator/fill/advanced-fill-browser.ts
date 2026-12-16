@@ -16,7 +16,7 @@ import {
   type AdvancedFillRgba,
 } from "./advanced-fill";
 import type { StudioAdvancedFillSettings } from "./advanced-fill-settings";
-import { formatNumber } from "@toonstudio/core/format";
+import { formatNumber } from "@/shared/lib/format";
 
 export { softenStudioAdvancedFillEdges } from "./advanced-fill";
 

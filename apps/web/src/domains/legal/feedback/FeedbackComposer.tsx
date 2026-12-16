@@ -7,9 +7,9 @@ import { useApp } from "@/shared/lib/store";
 import {
   FEEDBACK_AREAS, FEEDBACK_AREA_LABELS, FEEDBACK_KINDS, FEEDBACK_KIND_LABELS, validateFeedbackInput,
 } from "@toonstudio/core/feedback";
-import { isFeedbackEntry } from "@toonstudio/core/feedback-response";
+import { isFeedbackEntry } from "./feedback-response";
 import { api, getApiErrorMessage } from "@/platform/api";
-import { formatNumber } from "@toonstudio/core/format";
+import { formatNumber } from "@/shared/lib/format";
 import { legalStatusText } from "../legal-status-i18n";
 
 interface Props {

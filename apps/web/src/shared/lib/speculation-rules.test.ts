@@ -6,8 +6,9 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   buildSpeculationRules,
   buildSpeculationRulesJson,
+  CATALOG_PRERENDER_URLS,
   runWhenDocumentActivated,
-  STUDIO_PRERENDER_URLS,
+  STUDIO_PREFETCH_URLS,
 } from "./speculation-rules";
 
 // 이 repo의 lib 테스트 환경에는 DOM 전역이 없다 — 모듈이 실제로 만지는 표면
@@ -46,23 +47,59 @@ afterEach(() => {
 });
 
 describe("buildSpeculationRules", () => {
-  it("list 규칙에 moderate eagerness로 담는다", () => {
-    const rules = buildSpeculationRules(["/studio"]);
-    expect(rules.prerender).toEqual([
-      { source: "list", urls: ["/studio"], eagerness: "moderate" },
+  it("/studio* 는 prefetch 에만 넣고 /catalog/* 만 moderate prerender 에 담는다", () => {
+    const rules = buildSpeculationRules(STUDIO_PREFETCH_URLS, CATALOG_PRERENDER_URLS);
+    expect(rules.prefetch).toEqual([
+      {
+        source: "document",
+        where: {
+          and: [
+            { href_matches: ["/studio", "/studio/*"] },
+            { not: { selector_matches: "[data-no-speculate]" } },
+          ],
+        },
+        eagerness: "moderate",
+      },
     ]);
-    expect(JSON.parse(buildSpeculationRulesJson(["/studio"]))).toEqual(rules);
+    expect(rules.prerender).toEqual([
+      {
+        source: "document",
+        where: {
+          and: [
+            { href_matches: "/catalog/*" },
+            { not: { selector_matches: "[data-no-speculate]" } },
+          ],
+        },
+        eagerness: "moderate",
+      },
+    ]);
+    expect(JSON.parse(buildSpeculationRulesJson(STUDIO_PREFETCH_URLS, CATALOG_PRERENDER_URLS))).toEqual(rules);
   });
 
-  it("외부 URL·중복·프로토콜 상대 경로는 버린다", () => {
-    const rules = buildSpeculationRules([
-      "/studio",
-      "/studio",
-      "https://example.com/studio",
-      "//example.com/studio",
-      "studio",
+  it("외부 URL·중복·프로토콜 상대 경로는 버리고 /studio 는 prerender 에서 제외한다", () => {
+    const rules = buildSpeculationRules(
+      [
+        "/studio",
+        "/studio",
+        "https://example.com/studio",
+        "//example.com/studio",
+        "studio",
+      ],
+      ["/studio", "/studio/*", "/catalog/titles"],
+    );
+    expect(rules.prefetch?.[0]).toEqual({
+      source: "document",
+      where: {
+        and: [
+          { href_matches: "/studio" },
+          { not: { selector_matches: "[data-no-speculate]" } },
+        ],
+      },
+      eagerness: "moderate",
+    });
+    expect(rules.prerender).toEqual([
+      { source: "list", urls: ["/catalog/titles"], eagerness: "moderate" },
     ]);
-    expect(rules.prerender[0].urls).toEqual(["/studio"]);
   });
 });
 
@@ -73,12 +110,15 @@ describe("installSpeculationRules", () => {
     const mod = await import("./speculation-rules");
     const installed = mod.installSpeculationRules({
       urls: ["/studio"],
+      prerenderUrls: ["/catalog/*"],
       isEnabled: () => true,
     });
     expect(installed).toBe(true);
     expect(fakeDocument.scripts).toHaveLength(1);
     expect(fakeDocument.scripts[0].type).toBe("speculationrules");
-    expect(JSON.parse(fakeDocument.scripts[0].textContent).prerender[0].urls).toEqual(["/studio"]);
+    const parsed = JSON.parse(fakeDocument.scripts[0].textContent);
+    expect(parsed.prefetch[0].where.and[0].href_matches).toEqual("/studio");
+    expect(parsed.prerender[0].where.and[0].href_matches).toEqual("/catalog/*");
     expect(
       mod.installSpeculationRules({ urls: ["/studio"], isEnabled: () => true }),
     ).toBe(false);
@@ -149,9 +189,10 @@ describe("프리렌더 활성화 경계", () => {
     // 페이지뷰가 집계되고 로컬 SQLite 소유 잠금을 숨은 문서가 쥔다(2026-10-23 감사).
     const policy = readFileSync(new URL("../../../../../config/http-response-headers.json", import.meta.url), "utf8");
     const main = readFileSync(new URL("../../app/main.tsx", import.meta.url), "utf8");
-    const rules = buildSpeculationRulesJson(STUDIO_PRERENDER_URLS);
+    const rules = buildSpeculationRulesJson(STUDIO_PREFETCH_URLS, CATALOG_PRERENDER_URLS);
     expect(policy).toContain(`'sha256-${createHash("sha256").update(rules).digest("base64")}'`);
-    expect(main).toContain("urls: STUDIO_PRERENDER_URLS,");
+    expect(main).toContain("urls: STUDIO_PREFETCH_URLS,");
+    expect(main).toContain("prerenderUrls: CATALOG_PRERENDER_URLS,");
     expect(main).toContain("runWhenDocumentActivated(bootApplication);");
     const bootStart = main.indexOf("function bootApplication(): void {");
     expect(bootStart).toBeGreaterThan(-1);

@@ -12,7 +12,7 @@ import { api, apiPath } from "@/platform/api";
 import { useT } from "@/shared/lib/i18n";
 
 import { ensureCollaborationAccountStatusI18n } from "../collaboration/public/collaboration-account-status-i18n";
-import { formatNumber } from "@toonstudio/core/format";
+import { formatNumber } from "@/shared/lib/format";
 
 ensureCollaborationAccountStatusI18n();
 

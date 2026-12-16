@@ -1590,6 +1590,17 @@ test("--max-active-files와 TOONSTUDIO_TYPECHECK_MAX_ACTIVE_FILES는 1 이상 �
 test("--engine 및 TOONSTUDIO_TYPECHECK_ENGINE 인자 검증과 tsgo fail-closed 실행을 검증한다", () => {
   assert.deepEqual(SUPPORTED_TYPECHECK_ENGINES, ["tsc", "tsgo"]);
   assert.equal(parseArguments([], {}).engine, "tsc");
+  assert.equal(parseArguments(["--changed-only"], { isTsgoExecutable: () => true }).engine, "tsgo");
+  assert.equal(parseArguments(["--changed-only"], { isTsgoExecutable: () => false }).engine, "tsc");
+  assert.equal(
+    parseArguments(["--changed-only"], { TOONSTUDIO_TYPECHECK_ENGINE: "tsc", isTsgoExecutable: () => true }).engine,
+    "tsc",
+  );
+  assert.equal(
+    parseArguments(["--changed-only", "--engine=tsc"], { isTsgoExecutable: () => true }).engine,
+    "tsc",
+  );
+  assert.equal(parseArguments(["--changed-only", "--list"], { isTsgoExecutable: () => true }).engine, "tsc");
   assert.equal(parseArguments(["--engine=tsgo"], {}).engine, "tsgo");
   assert.equal(parseArguments(["--engine", "tsgo"], {}).engine, "tsgo");
   assert.equal(parseArguments(["--engine=tsc"], { TOONSTUDIO_TYPECHECK_ENGINE: "tsgo" }).engine, "tsc");
@@ -1693,7 +1704,7 @@ test("--engine 및 TOONSTUDIO_TYPECHECK_ENGINE 인자 검증과 tsgo fail-closed
       const missingRes = spawnSync(
         process.execPath,
         [scriptPath, "--engine=tsgo", "--project", context.project, "--report", missingReport],
-        { encoding: "utf8", env: { ...process.env, PATH: join(root, "empty-path") } },
+        { encoding: "utf8", env: { ...process.env, TOONSTUDIO_TSGO_BIN: "", PATH: join(root, "empty-path") } },
       );
       assert.equal(missingRes.status, 2, `${missingRes.stdout}\n${missingRes.stderr}`);
       assert.match(missingRes.stderr, /tsgo 실행 파일/u);
@@ -1702,7 +1713,7 @@ test("--engine 및 TOONSTUDIO_TYPECHECK_ENGINE 인자 검증과 tsgo fail-closed
       const shardConflict = spawnSync(
         process.execPath,
         [scriptPath, "--engine=tsgo", "--runner-shard", "1/2", "--project", context.project, "--report", missingReport],
-        { encoding: "utf8", env: { ...process.env, PATH: binDir } },
+        { encoding: "utf8", env: { ...process.env, TOONSTUDIO_TSGO_BIN: "", PATH: binDir } },
       );
       assert.equal(shardConflict.status, 2);
 
@@ -1710,7 +1721,7 @@ test("--engine 및 TOONSTUDIO_TYPECHECK_ENGINE 인자 검증과 tsgo fail-closed
       const okRes = spawnSync(
         process.execPath,
         [scriptPath, "--engine=tsgo", "--project", context.project, "--report", okReportPath],
-        { encoding: "utf8", env: { ...process.env, PATH: `${binDir}:${process.env.PATH ?? ""}` } },
+        { encoding: "utf8", env: { ...process.env, TOONSTUDIO_TSGO_BIN: "", PATH: `${binDir}:${process.env.PATH ?? ""}` } },
       );
       assert.equal(okRes.status, 0, `${okRes.stdout}\n${okRes.stderr}`);
       const okReport = JSON.parse(readFileSync(okReportPath, "utf8"));
@@ -1728,6 +1739,7 @@ test("--engine 및 TOONSTUDIO_TYPECHECK_ENGINE 인자 검증과 tsgo fail-closed
           env: {
             ...process.env,
             TOONSTUDIO_TYPECHECK_ENGINE: "tsgo",
+            TOONSTUDIO_TSGO_BIN: "",
             PATH: `${binDir}:${process.env.PATH ?? ""}`,
           },
         },

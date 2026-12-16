@@ -319,6 +319,23 @@ export function runResolveWorkflowPlanCli({ rootDir, env = process.env } = {}) {
 }
 
 export function runWriteStepSummaryCli(env = process.env) {
+  const notes = [];
+  if (env.SCOPE_SUMMARY && env.SCOPE_SUMMARY !== "not-evaluated") {
+    notes.push(`변경 범위 분류: \`${env.SCOPE_SUMMARY}\``);
+  }
+  const jobStatuses = [
+    ["verify-cloudflare-r2-precheck", env.JOB_R2_PRECHECK_RESULT],
+    ["cloudflare-web", env.JOB_CLOUDFLARE_WEB_RESULT],
+    ["deploy-cloudflare-apex", env.JOB_APEX_RESULT],
+    ["build-api-container", env.JOB_BUILD_API_RESULT],
+    ["deploy-onpod-api", env.JOB_DEPLOY_ONPOD_RESULT],
+  ];
+  const failedJobs = jobStatuses
+    .filter(([, result]) => ["failure", "cancelled"].includes(String(result || "").trim().toLowerCase()))
+    .map(([name, result]) => `${name}(${result})`);
+  if (failedJobs.length > 0) {
+    notes.push(`실패한 배포 단계: \`${failedJobs.join(", ")}\` — 해당 잡의 Step Summary 및 로그에서 HTTP 상태와 조치 방법을 확인하세요.`);
+  }
   const summary = formatReleaseStepSummary({
     mode: (env.RESOLVED_MODE || "custom").trim(),
     releaseSha: (env.RELEASE_SHA || "").trim(),
@@ -330,9 +347,7 @@ export function runWriteStepSummaryCli(env = process.env) {
     previousApiImage: (env.PREVIOUS_API_IMAGE || "").trim(),
     smokeStatus: (env.SMOKE_STATUS || "skipped").trim(),
     smartNoop: parseBoolEnv(env.SMART_NOOP),
-    notes: env.SCOPE_SUMMARY && env.SCOPE_SUMMARY !== "not-evaluated"
-      ? [`변경 범위 분류: \`${env.SCOPE_SUMMARY}\``]
-      : [],
+    notes,
   });
   if (env.GITHUB_STEP_SUMMARY) {
     appendFileSync(env.GITHUB_STEP_SUMMARY, summary, "utf8");

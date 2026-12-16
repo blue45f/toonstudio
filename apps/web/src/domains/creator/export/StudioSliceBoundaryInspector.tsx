@@ -2,7 +2,7 @@ import { CheckCircle2, RotateCcw, Scissors, Compass, TriangleAlert } from "lucid
 import { useEffect, useMemo, useState } from "react";
 
 import { cx } from "@/shared/lib/cx";
-import { formatNumber } from "@toonstudio/core/format";
+import { formatNumber } from "@/shared/lib/format";
 import { planStripSlices, type ExportPreset, type StripSlice } from "./studio-export-presets";
 import {
   adjustSingleSliceBoundary,

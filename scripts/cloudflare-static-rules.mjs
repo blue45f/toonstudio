@@ -10,7 +10,7 @@ const WORKER_CSP_PATTERN = /("Content-Security-Policy":\s*)"[^"]*",/u;
 
 function mapPattern(source) {
   if (source === "/(.*)") return "/*";
-  return source.replace(/\/\(\.\*\)$/u, "/*");
+  return source.replaceAll("(.*)", "*");
 }
 
 function sourceRegExp(source) {
@@ -73,13 +73,37 @@ function sha256Token(text) {
 }
 
 /**
- * 공개 페이지가 주입하는 /studio 프리렌더 규칙 문자열. 앱의 `buildSpeculationRulesJson(STUDIO_PRERENDER_URLS)`
+ * 공개 페이지가 주입하는 안전 Speculation Rules 문자열(`/studio/*` prefetch + `/catalog/*` prerender, `/studio/*` prerender 금지).
+ * 앱의 `buildSpeculationRulesJson(STUDIO_PREFETCH_URLS, CATALOG_PRERENDER_URLS)`
  * (apps/web/src/shared/lib/speculation-rules.ts)와 바이트까지 같아야 하며 시험이 일치를 고정한다.
  * script-src 에 해시가 하나라도 있으면 'inline-speculation-rules' 키워드는 무시되므로(2026-10-23 Chromium 156
  * 실측: 키워드만으로는 프리렌더 요청조차 나가지 않음) 규칙 해시로 허용한다.
  */
 export const STUDIO_SPECULATION_RULES_JSON = JSON.stringify({
-  prerender: [{ source: "list", urls: ["/studio"], eagerness: "moderate" }],
+  prefetch: [
+    {
+      source: "document",
+      where: {
+        and: [
+          { href_matches: ["/studio", "/studio/*"] },
+          { not: { selector_matches: "[data-no-speculate]" } },
+        ],
+      },
+      eagerness: "moderate",
+    },
+  ],
+  prerender: [
+    {
+      source: "document",
+      where: {
+        and: [
+          { href_matches: "/catalog/*" },
+          { not: { selector_matches: "[data-no-speculate]" } },
+        ],
+      },
+      eagerness: "moderate",
+    },
+  ],
 });
 
 // 낡은 해시를 제거하기 전에 원본을 검사한다. 필수 해시가 빠져도 두 출력은 서로 일치할 수 있다.

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { assertFeedbackComments, assertFeedbackPage, isFeedbackComment, isFeedbackEntry, isFeedbackVote } from "./feedback-response";
 
-import type { FeedbackComment, FeedbackEntry } from "./feedback";
+import type { FeedbackComment, FeedbackEntry } from "@toonstudio/core/feedback";
 
 const entry: FeedbackEntry = {
   id: "post-1", category: "bug", title: "응답 검증", text: "초안을 안전하게 보존합니다.", tags: ["브러시"],

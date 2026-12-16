@@ -34,7 +34,7 @@ vi.mock("@/shared/fx", async (importOriginal) => ({
   playSfx: vi.fn(),
   triggerParticleBurst: vi.fn(),
 }));
-vi.mock("@toonstudio/core/carousel", () => ({
+vi.mock("@/shared/hooks/use-carousel", () => ({
   useCarousel: () => ({
     emblaRef: vi.fn(),
     selectedIndex: 0,

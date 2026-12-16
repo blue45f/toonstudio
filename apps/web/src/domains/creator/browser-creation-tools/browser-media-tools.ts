@@ -4,7 +4,11 @@
  * Speculation Rules, AudioWorklet 저지연 SFX/BGM 프로세서.
  */
 
-import { buildSpeculationRulesJson, STUDIO_PRERENDER_URLS } from "@/shared/lib/speculation-rules";
+import {
+  buildSpeculationRulesJson,
+  CATALOG_PRERENDER_URLS,
+  STUDIO_PREFETCH_URLS,
+} from "@/shared/lib/speculation-rules";
 
 import type { BrowserCreationRuntimeEnvironment } from "./browser-creation-capabilities";
 
@@ -333,28 +337,33 @@ export interface SpeculationRulesDocument {
   }[];
 }
 
-const SAFE_STUDIO_PATH_PATTERN = /^\/(?:studio|market|discover|learn)(?:\/[A-Za-z0-9._~/-]*)?$/u;
+const SAFE_STUDIO_PATH_PATTERN = /^\/(?:studio|catalog|market|discover|learn)(?:\/[A-Za-z0-9._~/-]*)?$/u;
+const SAFE_PRERENDER_PATH_PATTERN = /^\/(?:catalog|market|discover)(?:\/[A-Za-z0-9._~/-]*)?$/u;
 
 export function buildStudioSpeculationRulesSpec(options?: {
   readonly prerenderPaths?: readonly string[];
   readonly prefetchPaths?: readonly string[];
 }): SpeculationRulesDocument {
-  const sanitize = (paths: readonly string[] | undefined, defaults: readonly string[]): string[] => {
+  const sanitize = (
+    paths: readonly string[] | undefined,
+    defaults: readonly string[],
+    pattern: RegExp,
+  ): string[] => {
     const input = paths ?? defaults;
-    return [...new Set(input.filter((item) => SAFE_STUDIO_PATH_PATTERN.test(item)))];
+    return [...new Set(input.filter((item) => pattern.test(item)))];
   };
   return {
     prerender: [
       {
         source: "list",
-        urls: sanitize(options?.prerenderPaths, ["/studio", "/market/browse"]),
+        urls: sanitize(options?.prerenderPaths, ["/catalog/browse", "/market/browse"], SAFE_PRERENDER_PATH_PATTERN),
         eagerness: "conservative",
       },
     ],
     prefetch: [
       {
         source: "list",
-        urls: sanitize(options?.prefetchPaths, ["/studio/assets", "/learn"]),
+        urls: sanitize(options?.prefetchPaths, ["/studio", "/studio/assets", "/learn"], SAFE_STUDIO_PATH_PATTERN),
         eagerness: "moderate",
       },
     ],
@@ -396,7 +405,7 @@ export function injectSpeculationRules(
   if (!resolved.doc?.head) {
     return { applied: false, fallback: "link-prefetch" };
   }
-  const canonicalJson = buildSpeculationRulesJson(STUDIO_PRERENDER_URLS);
+  const canonicalJson = buildSpeculationRulesJson(STUDIO_PREFETCH_URLS, CATALOG_PRERENDER_URLS);
   if (resolved.scriptSupports?.("speculationrules") && JSON.stringify(spec) === canonicalJson) {
     const existing = resolved.doc.head.querySelector("script[data-toonstudio-speculation='true']");
     const script = existing ?? resolved.doc.createElement("script");

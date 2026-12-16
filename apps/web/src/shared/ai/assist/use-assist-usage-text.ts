@@ -1,6 +1,6 @@
 import "./ai-assist-i18n";
 
-import { formatNumber } from "@toonstudio/core/format";
+import { formatNumber } from "@/shared/lib/format";
 import { useCallback } from "react";
 
 import { useT } from "@/shared/lib/i18n";

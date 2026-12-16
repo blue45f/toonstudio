@@ -30,7 +30,7 @@ import {
   type StudioPublishThumbnailSlot,
 } from "./publishing/release-package/settings";
 import { StudioPublishPackageError, type StudioPublishPackageErrorCode } from "./publishing/publish-package-error";
-import { formatNumber } from "@toonstudio/core/format";
+import { formatNumber } from "@/shared/lib/format";
 
 export {
   DEFAULT_STUDIO_PUBLISH_PACKAGE_SETTINGS,

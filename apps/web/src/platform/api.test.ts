@@ -6,7 +6,7 @@ import {
   getAuthSession,
   persistSession,
   subscribeSessionSyncRequests,
-} from "@/domains/auth/public/session/auth-session-state";
+} from "./auth-session-bridge";
 
 describe("shared API authentication", () => {
   const originalFetch = globalThis.fetch;

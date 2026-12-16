@@ -23,7 +23,7 @@ import type {
 } from "./studio-raster-interchange";
 import type { StudioExportStageLike } from "../canvas/studio-stage-handle-types";
 import type { WatermarkSettings } from "../publishing/watermark";
-import { formatNumber } from "@toonstudio/core/format";
+import { formatNumber } from "@/shared/lib/format";
 
 export { bakeStudioPageGradeIntoCanvas, StudioPageGradeBakeUnavailableError } from "./studio-page-grade-bake";
 

@@ -4,7 +4,7 @@ import { useT } from "@/shared/lib/i18n";
 import "../studio-brush-canvas-status-i18n";
 import { downloadBlob } from "../export/studio-export";
 import { decodeStudioBrushOriginalSource, type StudioBrushOriginalSource } from "./studio-brush-original-source";
-import { formatNumber } from "@toonstudio/core/format";
+import { formatNumber } from "@/shared/lib/format";
 
 interface OriginalSourceActionProps {
   readonly source: StudioBrushOriginalSource;

@@ -11,7 +11,7 @@ import { feedbackTimeLabel } from "@toonstudio/core/feedback";
 import {
   assertFeedbackComments,
   isFeedbackComment,
-} from "@toonstudio/core/feedback-response";
+} from "./feedback-response";
 
 const ROOT_DRAFT = "root";
 const MAX_REPLY_DEPTH = 4;

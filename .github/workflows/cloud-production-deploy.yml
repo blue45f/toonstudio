@@ -151,11 +151,48 @@ jobs:
             echo "- **실행 유형:** $([[ "$ANY_LIVE" == "true" ]] && echo "운영 반영(선택된 단위만)" || echo "안전 드라이런/무변경 건너뛰기(운영 미변경)")"
           } >> "$GITHUB_STEP_SUMMARY"
 
-  cloudflare-web:
-    name: Build & deploy Cloudflare static web + R2
+  verify-cloudflare-r2-precheck:
+    name: Verify Cloudflare R2 permission before build & deploy
     needs: verify-release-gate
     if: >-
       github.ref == 'refs/heads/main' &&
+      needs.verify-release-gate.result == 'success' &&
+      needs.verify-release-gate.outputs.effective_deploy_web == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    environment: production-deploy
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ needs.verify-release-gate.outputs.release_sha }}
+          persist-credentials: false
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /scripts/
+            /package.json
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '24.16.0'
+
+      - name: Cloudflare R2 버킷 권한 사전 검증 (HTTP 200/403)
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          HAS_CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID != '' }}
+          HAS_CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN != '' }}
+        run: node scripts/check-cloud-deploy-credentials.mjs cloudflare --verify-r2
+
+  cloudflare-web:
+    name: Build & deploy Cloudflare static web + R2
+    needs:
+      - verify-release-gate
+      - verify-cloudflare-r2-precheck
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      needs.verify-release-gate.result == 'success' &&
+      (needs.verify-cloudflare-r2-precheck.result == 'success' || needs.verify-cloudflare-r2-precheck.result == 'skipped') &&
       (
         needs.verify-release-gate.outputs.effective_deploy_web == 'true' ||
         (needs.verify-release-gate.outputs.any_live_deploy == 'false' && needs.verify-release-gate.outputs.smart_noop != 'true')
@@ -448,9 +485,14 @@ jobs:
 
   build-api-container:
     name: Build & publish immutable Core API GHCR image
-    needs: verify-release-gate
+    needs:
+      - verify-release-gate
+      - verify-cloudflare-r2-precheck
     if: >-
+      always() &&
       github.ref == 'refs/heads/main' &&
+      needs.verify-release-gate.result == 'success' &&
+      (needs.verify-cloudflare-r2-precheck.result == 'success' || needs.verify-cloudflare-r2-precheck.result == 'skipped') &&
       (
         needs.verify-release-gate.outputs.effective_build_api_image == 'true' ||
         needs.verify-release-gate.outputs.effective_deploy_api_onpod == 'true'
@@ -600,11 +642,13 @@ jobs:
     name: Deploy Core API to Seoul onpod (toonstudio-api)
     needs:
       - verify-release-gate
+      - verify-cloudflare-r2-precheck
       - build-api-container
     if: >-
       always() &&
       github.ref == 'refs/heads/main' &&
       needs.verify-release-gate.result == 'success' &&
+      (needs.verify-cloudflare-r2-precheck.result == 'success' || needs.verify-cloudflare-r2-precheck.result == 'skipped') &&
       (needs.build-api-container.result == 'success' || needs.build-api-container.result == 'skipped') &&
       (
         needs.verify-release-gate.outputs.effective_deploy_api_onpod == 'true' ||
@@ -696,6 +740,7 @@ jobs:
     name: Post-deploy smoke & unified release summary
     needs:
       - verify-release-gate
+      - verify-cloudflare-r2-precheck
       - cloudflare-web
       - deploy-cloudflare-apex
       - build-api-container
@@ -759,6 +804,11 @@ jobs:
           SMOKE_STATUS: ${{ steps.post_smoke.outcome }}
           SMART_NOOP: ${{ needs.verify-release-gate.outputs.smart_noop }}
           SCOPE_SUMMARY: ${{ needs.verify-release-gate.outputs.scope_summary }}
+          JOB_R2_PRECHECK_RESULT: ${{ needs.verify-cloudflare-r2-precheck.result }}
+          JOB_CLOUDFLARE_WEB_RESULT: ${{ needs.cloudflare-web.result }}
+          JOB_APEX_RESULT: ${{ needs.deploy-cloudflare-apex.result }}
+          JOB_BUILD_API_RESULT: ${{ needs.build-api-container.result }}
+          JOB_DEPLOY_ONPOD_RESULT: ${{ needs.deploy-onpod-api.result }}
         run: |
           set -euo pipefail
           node scripts/lib/deploy-manifest-briefing.mjs --write-step-summary

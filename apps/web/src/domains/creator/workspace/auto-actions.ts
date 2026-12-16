@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 import { PAGE_GRADE_PRESETS, type PageGrade } from "../project/page-grade";
-import { formatNumber } from "@toonstudio/core/format";
+import { formatNumber } from "@/shared/lib/format";
 import { StudioAutoActionValidationError } from "./auto-actions-error";
 
 export const STUDIO_AUTO_ACTION_SET_KIND = "toonstudio-studio-auto-actions" as const;

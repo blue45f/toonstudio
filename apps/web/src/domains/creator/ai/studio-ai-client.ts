@@ -64,7 +64,7 @@ import { compileStudioAiImageReferencePromptContexts } from "./studio-ai-image-r
 import type { PaletteSuggestion } from "../color/palette-suggest";
 import type { ScenarioScenesPlan } from "../workspace/scenario-scenes";
 import type { StudioWriterRoomStage } from "../studio-writer-room";
-import { formatNumber } from "@toonstudio/core/format";
+import { formatNumber } from "@/shared/lib/format";
 
 import {
   dataUrlToBlob,

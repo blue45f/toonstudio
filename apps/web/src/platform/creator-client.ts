@@ -33,7 +33,7 @@ import type {
 } from "@/shared/lib/creator-role-contract";
 import { ensureArray } from "@/shared/lib/http-safe";
 import { projectRevisionComparisonValue } from "@/shared/lib/revision-comparison-projection";
-import { getAuthUserId } from "@/domains/auth/public/session/auth-session-store";
+import { getAuthUserId } from "@/platform/auth-session-bridge";
 import { api, isHttpError, toApiError } from "@/platform/api";
 import {
   validateSharedAssetCatalogItem,
@@ -949,7 +949,7 @@ export async function listSharedAssetCatalog(
 }
 
 export async function publishAsset(input: PublishAssetInput, signal?: AbortSignal): Promise<SharedAsset> {
-  const { createStudioSharedAssetPreview } = await import("@/domains/creator/workspace/shared-asset-preview"
+  const { createStudioSharedAssetPreview } = await import("@/shared/lib/studio-shared-asset-preview"
   );
   const preview = await createStudioSharedAssetPreview(input.dataUrl);
   return callOrThrow(

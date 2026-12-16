@@ -503,6 +503,7 @@
     "@types/react-dom": "^19.3.0",
     "@types/three": "^0.187.0",
     "@typescript/analyze-trace": "0.11.1",
+    "@typescript/native-preview": "7.0.0-dev.20260707.2",
     "@vitejs/plugin-react": "^6.3.1",
     "@vitest/coverage-v8": "4.1.12",
     "babel-plugin-react-compiler": "^1.0.0",

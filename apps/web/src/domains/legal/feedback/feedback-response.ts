@@ -1,6 +1,6 @@
-import { isFeedbackArea, isFeedbackKind, isFeedbackProgress } from "./feedback";
+import { isFeedbackArea, isFeedbackKind, isFeedbackProgress } from "@toonstudio/core/feedback";
 
-import type { FeedbackComment, FeedbackEntry, FeedbackPageResult } from "./feedback";
+import type { FeedbackComment, FeedbackEntry, FeedbackPageResult } from "@toonstudio/core/feedback";
 
 function record(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === "object" && !Array.isArray(value);

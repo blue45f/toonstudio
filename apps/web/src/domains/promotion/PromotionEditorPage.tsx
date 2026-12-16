@@ -28,7 +28,7 @@ import { LoadingState } from "@/shared/components/LoadingState";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { useApp, useHydrated } from "@/shared/lib/store";
 import { useDocumentTitle } from "@/shared/seo/use-document-title";
-import { formatNumber } from "@toonstudio/core/format";
+import { formatNumber } from "@/shared/lib/format";
 
 const SCOPE = "domains.promotion.PromotionEditorPage";
 

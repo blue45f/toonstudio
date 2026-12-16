@@ -5,7 +5,7 @@
  * 검증 실패는 throw가 아니라 StudioAiResult의 invalid_input으로 돌려주는 것이 이 모듈의 계약이다
  * (dataUrlToBlob만 기존 계약대로 data URL이 아니면 throw한다).
  */
-import { formatNumber } from "@toonstudio/core/format";
+import { formatNumber } from "@/shared/lib/format";
 import { aiErrorText } from "./studio-ai-error-i18n";
 
 import {

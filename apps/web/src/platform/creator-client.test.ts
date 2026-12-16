@@ -35,7 +35,7 @@ const { apiGet, apiPatch, apiPost, createStudioSharedAssetPreview, toApiError } 
   toApiError: vi.fn(async () => new Error("안전한 API 오류")),
 }));
 
-vi.mock("@/domains/creator/workspace/shared-asset-preview", () => ({
+vi.mock("@/shared/lib/studio-shared-asset-preview", () => ({
   createStudioSharedAssetPreview,
 }));
 

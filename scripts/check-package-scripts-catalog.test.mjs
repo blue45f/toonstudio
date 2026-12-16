@@ -342,3 +342,32 @@ test("실제 ToonStudio 저장소가 하드닝된 카탈로그 무결성 게이�
   assert.equal(report.scriptCatalog.categories, 6);
   assert.ok(report.scriptCatalog.directories >= 21);
 });
+
+test("tsgo 명령과 --tsBuildInfoFile/--tsbuildinfofile 출력 플래그는 오탐 없이 허용된다", () => {
+  const repo = minimalValidRepo({
+    "package.json": {
+      name: "demo-repo",
+      scripts: {
+        dev: "vite --config apps/web/vite.config.ts",
+        preview: "vite preview --config apps/web/vite.config.ts",
+        start: "vite preview --config apps/web/vite.config.ts",
+        "check:catalog": "node scripts/check.mjs",
+        "test:app": "pnpm --filter @demo/app run test",
+        "verify:all": "pnpm run check:catalog && pnpm run test:app",
+        "check:types": "tsgo -p tsconfig.json --noEmit --tsBuildInfoFile config/missing.tsbuildinfo",
+        "check:types-eq": "tsgo -p tsconfig.json --noEmit --tsbuildinfofile=scripts/out.tsbuildinfo",
+        "verify:core-api-origin": "node scripts/verify-core-api-origin.mjs",
+        "deploy:status:origin": "node scripts/verify-core-api-origin.mjs --origin=https://toonstudio-api.onpod.ai",
+      },
+      devDependencies: {
+        "@typescript/native-preview": "7.0.0-dev.20260707.2",
+        vite: "8.0.0",
+      },
+    },
+    "tsconfig.json": "{}\n",
+  });
+  withTempRepo(repo, (root) => {
+    const report = checkPackageScriptsCatalog({ root });
+    assert.equal(report.ok, true, JSON.stringify(report.violations, null, 2));
+  });
+});

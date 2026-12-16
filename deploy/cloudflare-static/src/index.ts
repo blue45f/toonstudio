@@ -1,8 +1,4 @@
 import {
-  getStaticPolicyDocument,
-  isPolicySlug,
-} from "../../../packages/core/src/legal-policy";
-import {
   API_LANE_HEADER,
   EDGE_CACHE_HEADER,
   EDGE_FALLBACK_HEADER,
@@ -41,6 +37,7 @@ import {
   type EdgeErrorDiagnosticsEnv,
   type EdgeErrorReporter,
 } from "./edge-error-diagnostics";
+import { handleEdgePolicyOrAnalyticsPrefetch } from "./edge-policy-routes";
 import {
   isPublicReadPath,
   runWithStaticPublicReadFallback,
@@ -131,7 +128,7 @@ export const COMMON_SECURITY_HEADERS = Object.freeze({
   "X-Content-Type-Options": "nosniff",
   "X-Frame-Options": "SAMEORIGIN",
   "Referrer-Policy": "strict-origin-when-cross-origin",
-  "Content-Security-Policy": "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'self'; form-action 'self' https://sharer.kakao.com https://*.tosspayments.com; script-src 'self' 'sha256-Af5E6eohECQemj/Cdp0xlMcOgjJ7adiP3+K6XHeNdbo=' 'sha256-GrX39s3Az4qEddGQLCYCCB+jrL9X7dvOAVgBXB8l6nM=' 'wasm-unsafe-eval' https://accounts.google.com https://t1.kakaocdn.net https://static.cloudflareinsights.com https://js.tosspayments.com; style-src 'self' 'unsafe-inline' https://accounts.google.com https://fonts.googleapis.com https://cdn.jsdelivr.net; font-src 'self' data: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; connect-src 'self' blob: https://api.artic.edu https://api.open-meteo.com https://openaccess-api.clevelandart.org https://commons.wikimedia.org https://ko.wikipedia.org https://accounts.google.com https://www.googleapis.com https://graph.microsoft.com https://openidconnect.googleapis.com https://api.dropboxapi.com https://content.dropboxapi.com https://1drv.com https://*.1drv.com https://storage.live.com https://*.storage.live.com https://onedrive.live.com https://*.onedrive.live.com https://sharepoint.com https://*.sharepoint.com https://sharepoint-df.com https://*.sharepoint-df.com https://queue.fal.run https://fal.media https://*.fal.media https://storage.googleapis.com https://api.unsplash.com https://images.unsplash.com https://api.openai.com https://api.anthropic.com https://api.groq.com/openai/v1/audio/transcriptions https://generativelanguage.googleapis.com https://openrouter.ai https://eu.openrouter.ai https://us.openrouter.ai https://api.z.ai https://api.deepseek.com https://ybsgfhofuvkhywbpytnl.supabase.co https://cdn.jsdelivr.net https://kapi.kakao.com https://cloudflareinsights.com https://toonspectrum-realtime.toonspectrum-realtime.workers.dev wss://toonspectrum-realtime.toonspectrum-realtime.workers.dev https://realtime.toonstudio.cloud wss://realtime.toonstudio.cloud https://*.tosspayments.com; frame-src 'self' https://accounts.google.com https://www.youtube-nocookie.com https://player.vimeo.com https://*.tosspayments.com; worker-src 'self' blob:; manifest-src 'self'; upgrade-insecure-requests; block-all-mixed-content",
+  "Content-Security-Policy": "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'self'; form-action 'self' https://sharer.kakao.com https://*.tosspayments.com; script-src 'self' 'sha256-Af5E6eohECQemj/Cdp0xlMcOgjJ7adiP3+K6XHeNdbo=' 'sha256-UC+dRrL5SKCMzn7uXv1SSzg7gv7LaHiBER9mP5hOy9A=' 'wasm-unsafe-eval' https://accounts.google.com https://t1.kakaocdn.net https://static.cloudflareinsights.com https://js.tosspayments.com; style-src 'self' 'unsafe-inline' https://accounts.google.com https://fonts.googleapis.com https://cdn.jsdelivr.net; font-src 'self' data: https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; connect-src 'self' blob: https://api.artic.edu https://api.open-meteo.com https://openaccess-api.clevelandart.org https://commons.wikimedia.org https://ko.wikipedia.org https://accounts.google.com https://www.googleapis.com https://graph.microsoft.com https://openidconnect.googleapis.com https://api.dropboxapi.com https://content.dropboxapi.com https://1drv.com https://*.1drv.com https://storage.live.com https://*.storage.live.com https://onedrive.live.com https://*.onedrive.live.com https://sharepoint.com https://*.sharepoint.com https://sharepoint-df.com https://*.sharepoint-df.com https://queue.fal.run https://fal.media https://*.fal.media https://storage.googleapis.com https://api.unsplash.com https://images.unsplash.com https://api.openai.com https://api.anthropic.com https://api.groq.com/openai/v1/audio/transcriptions https://generativelanguage.googleapis.com https://openrouter.ai https://eu.openrouter.ai https://us.openrouter.ai https://api.z.ai https://api.deepseek.com https://cdn.jsdelivr.net https://kapi.kakao.com https://cloudflareinsights.com https://toonspectrum-realtime.toonspectrum-realtime.workers.dev wss://toonspectrum-realtime.toonspectrum-realtime.workers.dev https://realtime.toonstudio.cloud wss://realtime.toonstudio.cloud https://*.tosspayments.com; frame-src 'self' https://accounts.google.com https://www.youtube-nocookie.com https://player.vimeo.com https://*.tosspayments.com; worker-src 'self' blob:; manifest-src 'self'; upgrade-insecure-requests; block-all-mixed-content",
   "Permissions-Policy": "camera=(self), microphone=(self), geolocation=(), cross-origin-isolated=(self)",
   "Strict-Transport-Security": "max-age=63072000; includeSubDomains",
 } as const);
@@ -168,31 +165,6 @@ function edgeLivenessResponse(request: Request): Response {
       ...COMMON_SECURITY_HEADERS,
     },
   });
-}
-
-function edgePolicyResponse(request: Request, requestUrl: URL): Response | null {
-  const prefix = "/api/legal/policies/";
-  if (!requestUrl.pathname.startsWith(prefix)) return null;
-  const method = request.method.toUpperCase();
-  if (method !== "GET" && method !== "HEAD") {
-    return withSecurityHeaders(new Response(null, {
-      status: 405,
-      headers: { allow: "GET, HEAD" },
-    }));
-  }
-  const slug = requestUrl.pathname.slice(prefix.length);
-  if (!isPolicySlug(slug) || slug.includes("/")) {
-    return jsonError(404, "policy_not_found");
-  }
-  const body = JSON.stringify(getStaticPolicyDocument(slug));
-  return withSecurityHeaders(new Response(method === "HEAD" ? null : body, {
-    status: 200,
-    headers: {
-      "content-type": "application/json; charset=utf-8",
-      "cache-control": "public, max-age=300, s-maxage=86400",
-      "x-toonstudio-policy-source": "first-party-release",
-    },
-  }));
 }
 
 const UTF8_ENCODER = new TextEncoder();
@@ -579,7 +551,10 @@ export function createCloudflareStaticGateway(
       return serveStaticNavigation(request, requestUrl, env.ASSETS);
     }
 
-    const policyResponse = edgePolicyResponse(request, requestUrl);
+    const policyResponse = handleEdgePolicyOrAnalyticsPrefetch(request, requestUrl, {
+      withSecurityHeaders,
+      jsonError,
+    });
     if (policyResponse) return policyResponse;
 
     const neisResponse = await neisCreatorResources.search(request, env);

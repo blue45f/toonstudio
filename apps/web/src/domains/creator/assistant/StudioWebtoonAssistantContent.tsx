@@ -89,7 +89,7 @@ import type {
 import { cn } from "@/shared/lib/utils";
 import { StudioContextualLearningPanel } from "./StudioContextualLearningPanel";
 import type { StudioAssistantLearningTool } from "./studio-contextual-learning";
-import { formatNumber } from "@toonstudio/core/format";
+import { formatNumber } from "@/shared/lib/format";
 
 export type AssistantActiveTab = "spec-slicer" | "scroll-pacing" | "tension-map" | "sfx-lexicon" | "color-harmony" | "focus-timer" | "croquis-pose" | "workflow-packs" | "learning";
 

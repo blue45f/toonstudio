@@ -378,11 +378,11 @@ describe("browser-creation-capabilities (브라우저 기능 탐지와 대체 �
 
   it("buildStudioSpeculationRulesSpec과 injectSpeculationRules는 안전 경로만 허용하고 비정본 규칙은 link prefetch로 폴백한다", () => {
     const spec = buildStudioSpeculationRulesSpec({
-      prerenderPaths: ["/studio", "https://evil.example/steal", "/admin/delete"],
-      prefetchPaths: ["/market/browse", "//protocol-relative.example"],
+      prerenderPaths: ["/studio", "/catalog/browse", "https://evil.example/steal", "/admin/delete"],
+      prefetchPaths: ["/studio/assets", "/market/browse", "//protocol-relative.example"],
     });
-    expect(spec.prerender[0].urls).toEqual(["/studio"]);
-    expect(spec.prefetch[0].urls).toEqual(["/market/browse"]);
+    expect(spec.prerender[0].urls).toEqual(["/catalog/browse"]);
+    expect(spec.prefetch[0].urls).toEqual(["/studio/assets", "/market/browse"]);
 
     const env = createBrowserCapabilityEnvironment();
     const applied = injectSpeculationRules(spec, env);
@@ -392,7 +392,7 @@ describe("browser-creation-capabilities (브라우저 기능 탐지와 대체 �
     const prefetchHrefs = Array.from(
       env.doc?.head.querySelectorAll("link[rel='prefetch']") ?? [],
     ).map((el) => el.getAttribute("href"));
-    expect(prefetchHrefs).toEqual(["/studio", "/market/browse"]);
+    expect(prefetchHrefs).toEqual(["/catalog/browse", "/studio/assets", "/market/browse"]);
 
     const unsupported = injectSpeculationRules(spec, {
       doc: env.doc,

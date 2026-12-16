@@ -1,5 +1,5 @@
 /**
- * @toonstudio/core/carousel — embla 기반 가로 캐러셀의 헤드리스 로직.
+ * @/shared/hooks/use-carousel — embla 기반 가로 캐러셀의 헤드리스 로직.
  *
  * 렌더링은 얇은 뷰가 담당하고, 캐러셀 행동
  * (스냅·관성 드래그·free-scroll·다음 카드 peek·화살표 활성/비활성·닷·키보드)은 전부 이 훅이
@@ -9,8 +9,6 @@
  *   peek(다음 카드 살짝 보이기)은 컨테이너 패딩/카드 폭으로 만들고, 여기선 트랙 동작만 책임진다.
  * - selectedIndex / snapCount / canPrev / canNext 를 구독해 화살표·닷·aria 를 구동.
  * - prefers-reduced-motion 이면 스크롤 애니메이션 시간을 0 으로 떨궈 즉시 점프(모션 민감 배려).
- *
- * React 를 **peer** 로만 쓴다(코어의 fx/hooks 와 동일 규칙). 비브라우저/SSR 에서도 안전.
  */
 
 import useEmblaCarousel from "embla-carousel-react";

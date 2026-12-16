@@ -267,7 +267,6 @@ export function canAutoLinkOAuthEmail(): boolean {
       "apps/api/src/server/oauth.ts",
       "apps/api/src/oauth-state-cookie.ts",
       "apps/api/src/modules/auth/auth.controller.ts",
-      "packages/core/src/auth/oauth-recovery-kit.ts",
     ],
     adoptionSteps: [
       {

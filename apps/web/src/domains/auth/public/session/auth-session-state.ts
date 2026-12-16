@@ -1,3 +1,4 @@
+import { registerAuthSessionBridge } from "@/platform/auth-session-bridge";
 import { invalidateOfflinePreviewScope } from "./offline-preview-scope";
 import {
   clientTokenExpiresAt,
@@ -244,3 +245,17 @@ export function handleUnauthorizedSession(): void {
 export function getLastUnauthorizedDropHadSession(): boolean {
   return lastUnauthorizedDropHadSession;
 }
+
+registerAuthSessionBridge({
+  getAuthSession,
+  getAuthSessionRevision,
+  getAuthUserId,
+  persistSession,
+  mergeCurrentSessionProfile,
+  handleUnauthorizedSession,
+  subscribeSessionListeners: (listener) => {
+    listeners.add(listener);
+    return () => listeners.delete(listener);
+  },
+  subscribeSessionSyncRequests,
+});

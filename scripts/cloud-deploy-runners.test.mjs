@@ -335,9 +335,43 @@ describe("클라우드 배포 실행기 및 정본 워크플로 정책 검증", 
         }),
       );
       const issues = validateReleaseWorkflows(dir);
-      assert.equal(issues.length, 2);
+    assert.equal(issues.length, 2);
       assert.ok(issues.some((i) => i.includes("forbidden (Cloudflare)")));
       assert.ok(issues.some((i) => i.includes("forbidden (Onpod)")));
     });
+  });
+
+  test("Cloudflare·onpod 배포 실패 시 실패 단계·HTTP 상태·조치 방법을 GITHUB_STEP_SUMMARY에 기록한다", async () => {
+    const { writeCloudflareFailureStepSummary } = await import("./cloud-deploy-cloudflare.mjs");
+    const { writeOnpodFailureStepSummary } = await import("./cloud-deploy-onpod.mjs");
+    const dir = mkdtempSync(join(tmpdir(), "deploy-failure-summary-"));
+    const cfSummary = join(dir, "cf-summary.md");
+    const onpodSummary = join(dir, "onpod-summary.md");
+    try {
+      writeCloudflareFailureStepSummary({
+        unit: "static-web",
+        step: "sync:cloudflare-r2-assets",
+        error: new Error("Cloudflare R2 업로드 실패 (HTTP 403)"),
+        env: { GITHUB_STEP_SUMMARY: cfSummary },
+      });
+      const cfText = readFileSync(cfSummary, "utf8");
+      assert.match(cfText, /실패 단계.*sync:cloudflare-r2-assets/u);
+      assert.match(cfText, /HTTP 상태.*403/u);
+      assert.match(cfText, /Workers R2 Storage:Edit/u);
+
+      writeOnpodFailureStepSummary({
+        appName: "toonstudio-api",
+        step: "deploy-onpod-api",
+        error: new Error("원점 /api/health/ready 응답 오류 (HTTP 502)"),
+        previousImage: "ghcr.io/blue45f/toonspectrum-core-api:0123456789abcdef0123456789abcdef01234567",
+        env: { GITHUB_STEP_SUMMARY: onpodSummary },
+      });
+      const onpodText = readFileSync(onpodSummary, "utf8");
+      assert.match(onpodText, /실패 단계.*deploy-onpod-api/u);
+      assert.match(onpodText, /HTTP 상태.*502/u);
+      assert.match(onpodText, /onpod app update toonstudio-api --image/u);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });

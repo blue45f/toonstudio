@@ -564,30 +564,30 @@ describe("provider-neutral CSP build contract", () => {
     }
   });
 
-  it("rejects a wildcard or a second Supabase tenant origin", () => {
+  it("rejects retired Supabase origins in connect-src", () => {
     const current = fixture();
-    const broadened = JSON.parse(JSON.stringify(current.responsePolicy));
-    const cspHeader = rootCspHeader(broadened);
+    const retired = JSON.parse(JSON.stringify(current.responsePolicy));
+    const cspHeader = rootCspHeader(retired);
     cspHeader.value = cspHeader.value.replace(
-      "https://ybsgfhofuvkhywbpytnl.supabase.co",
-      "https://*.supabase.co",
+      "connect-src 'self'",
+      "connect-src 'self' https://ybsgfhofuvkhywbpytnl.supabase.co",
     );
     expect(() => verifyStaticCspContract({
       html: current.html,
-      responsePolicy: broadened,
+      responsePolicy: retired,
       bootstrapCompatSource: current.bootstrapCompatSource,
-    })).toThrow("exact production Supabase origin");
+    })).toThrow("connect-src must not include retired supabase.co origins.");
 
-    const secondTenant = JSON.parse(JSON.stringify(current.responsePolicy));
-    const secondCsp = rootCspHeader(secondTenant);
-    secondCsp.value = secondCsp.value.replace(
-      "https://ybsgfhofuvkhywbpytnl.supabase.co",
-      "https://ybsgfhofuvkhywbpytnl.supabase.co https://attacker.supabase.co",
+    const wildcard = JSON.parse(JSON.stringify(current.responsePolicy));
+    const wildcardCsp = rootCspHeader(wildcard);
+    wildcardCsp.value = wildcardCsp.value.replace(
+      "connect-src 'self'",
+      "connect-src 'self' https://*.supabase.co",
     );
     expect(() => verifyStaticCspContract({
       html: current.html,
-      responsePolicy: secondTenant,
+      responsePolicy: wildcard,
       bootstrapCompatSource: current.bootstrapCompatSource,
-    })).toThrow("exact production Supabase origin");
+    })).toThrow("connect-src must not include retired supabase.co origins.");
   });
 });

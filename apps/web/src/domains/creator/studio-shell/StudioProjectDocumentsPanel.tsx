@@ -25,7 +25,7 @@ import {
 } from "../project/project-document-store";
 import { markStudioProjectOpened } from "../project/project-library-store";
 import { useStudioProjectDocuments } from "./useStudioProjectDocuments";
-import { formatNumber } from "@toonstudio/core/format";
+import { formatNumber } from "@/shared/lib/format";
 
 type Locale = string;
 type DocumentView = "active" | "archived" | "trash";

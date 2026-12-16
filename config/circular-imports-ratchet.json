@@ -216,7 +216,6 @@
     "packages/contracts/src/studio-bg3d-six-pass-bundle.ts",
     "packages/contracts/src/taxonomy.ts",
     "packages/contracts/src/types.ts",
-    "packages/core/src/carousel/index.ts",
     "packages/core/src/catalog/index.ts",
     "packages/core/src/community/index.ts",
     "packages/core/src/fortune/index.ts",

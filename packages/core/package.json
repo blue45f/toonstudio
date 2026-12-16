@@ -7,7 +7,6 @@
     "*.css"
   ],
   "dependencies": {
-    "embla-carousel-react": "^8.6.0",
     "korean-lunar-calendar": "0.4.0",
     "lunar-typescript": "1.8.8"
   },
@@ -22,7 +21,6 @@
       "default": "./src/index.ts"
     },
     "./feedback": "./src/feedback.ts",
-    "./feedback-response": "./src/feedback-response.ts",
     "./business-inquiry": "./src/business-inquiry.ts",
     "./supporter-payment": "./src/supporter-payment.ts",
     "./creator-support": "./src/creator-support.ts",
@@ -39,11 +37,6 @@
       "types": "./src/search-pagination.ts",
       "import": "./src/search-pagination.ts",
       "default": "./src/search-pagination.ts"
-    },
-    "./carousel": {
-      "types": "./src/carousel/index.ts",
-      "import": "./src/carousel/index.ts",
-      "default": "./src/carousel/index.ts"
     },
     "./collaboration": "./src/collaboration.ts",
     "./membership-wallet": "./src/membership-wallet.ts",
@@ -65,12 +58,6 @@
       "default": "./src/infrastructure-fabric.ts"
     },
     "./business": "./src/business.ts",
-    "./format": "./src/format.ts",
-    "./public-share-path": "./src/public-share-path.ts",
-    "./auth/oauth-recovery-kit": {
-      "types": "./src/auth/oauth-recovery-kit.ts",
-      "import": "./src/auth/oauth-recovery-kit.ts",
-      "default": "./src/auth/oauth-recovery-kit.ts"
-    }
+    "./public-share-path": "./src/public-share-path.ts"
   }
 }

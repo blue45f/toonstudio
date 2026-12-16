@@ -1,0 +1,13 @@
+{
+  "files": [],
+  "references": [
+    { "path": "./packages/core" },
+    { "path": "./packages/play-core" },
+    { "path": "./packages/product-tour-film" },
+    { "path": "./packages/studio-command-registry" },
+    { "path": "./packages/studio-engine-thorvg" },
+    { "path": "./packages/studio-project-model" },
+    { "path": "./packages/studio-engine-registry" },
+    { "path": "./packages/studio-engine-skia" }
+  ]
+}

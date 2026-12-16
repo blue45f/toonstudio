@@ -6,16 +6,18 @@ import path from "node:path";
 
 const REDIRECT_OP_RE = /^(?:\d*|&)(?:>>?|<|<>)$/u;
 const ATTACHED_REDIRECT_RE = /^(?:\d*|&)(?:>>?|<)(.+)$/u;
-const OUTPUT_FLAGS = new Set([
-  "-o", "--out", "--output", "--report", "--output-file", "--out-file", "--write-step-summary", "--generateTrace", "--tsBuildInfoFile",
+const OUTPUT_FLAGS_LOWER = new Set([
+  "-o", "--out", "--output", "--report", "--output-file", "--out-file", "--write-step-summary",
+  "--generatetrace", "--tsbuildinfofile", "--outdir", "--declarationdir",
 ]);
-const OUTPUT_FLAG_PREFIXES = [
-  "-o=", "--out=", "--output=", "--report=", "--output-file=", "--out-file=", "--write-step-summary=", "--tsBuildInfoFile=",
+const OUTPUT_FLAG_PREFIXES_LOWER = [
+  "-o=", "--out=", "--output=", "--report=", "--output-file=", "--out-file=",
+  "--write-step-summary=", "--tsbuildinfofile=", "--outdir=", "--declarationdir=",
 ];
 const NON_SUBCOMMAND_VALUE_FLAGS = new Set(["-e", "--eval", "-p", "--print", "--grep", "-g", "--reason", "-m"]);
 const SUBCOMMAND_RUNNERS = new Set([
   "node", "tsx", "pnpm", "npm", "npx", "vitest", "playwright", "python3", "python",
-  "sh", "bash", "zsh", "tsc", "vite", "vercel", "vc", "supabase", "neon", "neonctl", "render",
+  "sh", "bash", "zsh", "tsc", "tsgo", "vite", "vercel", "vc", "supabase", "neon", "neonctl", "render",
 ]);
 const SHELL_BINARIES = new Set(["sh", "bash", "zsh"]);
 const NESTED_COMMAND_WRAPPERS = new Set(["concurrently", "npm-run-all", "npm-run-all2", "run-p", "run-s"]);
@@ -31,7 +33,7 @@ const PNPM_TRUE_BUILTINS = new Set([
   "deploy", "doctor", "server", "setup", "root", "bin", "help", "init", "create", "approve-builds",
 ]);
 export const KNOWN_LOCAL_BINS = new Set([
-  "vitest", "tsc", "tsx", "eslint", "oxlint", "vite", "playwright", "wrangler", "knip",
+  "vitest", "tsc", "tsgo", "tsx", "eslint", "oxlint", "vite", "playwright", "wrangler", "knip",
   "drizzle-kit", "prettier", "turbo", "cap", "lhci", "type-coverage", "sonar-scanner",
   "secretlint", "commitlint", "husky", "lint-staged", "analyze-trace",
 ]);
@@ -405,7 +407,8 @@ function classifyPathCandidate(rawVal, segCwd) {
     rawVal.startsWith("http://") || rawVal.startsWith("https://")
     || rawVal.startsWith("/tmp/") || rawVal.startsWith("/dev/")
     || rawVal.startsWith("dist/") || rawVal.startsWith("node_modules/")
-    || rawVal.startsWith(".tstrace") || rawVal.startsWith("android/app/build/")
+    || rawVal.startsWith(".tstrace") || rawVal.startsWith(".tsbuild/") || rawVal.startsWith("android/app/build/")
+    || rawVal.toLowerCase().endsWith(".tsbuildinfo")
     || rawVal.includes("*") || rawVal.includes("$")
   ) {
     return null;
@@ -463,11 +466,12 @@ export function extractPathCandidates(segments, workspaceDirByName = new Map()) 
         skipNextAsOutput = false;
         continue;
       }
-      if (OUTPUT_FLAGS.has(val) || (pnpmInfo && PNPM_VALUE_FLAGS.has(val))) {
+      if (OUTPUT_FLAGS_LOWER.has(val.toLowerCase()) || (pnpmInfo && PNPM_VALUE_FLAGS.has(val))) {
         skipNextAsOutput = true;
         continue;
       }
-      if (OUTPUT_FLAG_PREFIXES.some((prefix) => val.startsWith(prefix))) continue;
+      const lowerVal = val.toLowerCase();
+      if (OUTPUT_FLAG_PREFIXES_LOWER.some((prefix) => lowerVal.startsWith(prefix))) continue;
       if (pnpmInfo && /^(?:-C|--dir|--prefix|-F|--filter|--filter-prod)=/u.test(val)) continue;
 
       let toInspect = val;

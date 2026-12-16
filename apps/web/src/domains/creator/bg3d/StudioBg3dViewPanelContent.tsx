@@ -34,7 +34,7 @@ import type { StudioBg3dProfessionalRuntimeReadiness } from "./studio-bg3d-profe
 import type { StudioBg3dSunRigConfig } from "./studio-bg3d-sun-rig";
 import type { StudioBg3dWorkbenchHostPorts } from "./studio-bg3d-workbench-host-ports";
 import type { ViewEditorSection } from "./StudioBackground3DTypes";
-import { formatNumber } from "@toonstudio/core/format";
+import { formatNumber } from "@/shared/lib/format";
 
 export type StudioBg3dBabylonDiagnosticBackend = "webgl2" | "webgpu";
 export type StudioBg3dBabylonDiagnosticState =
