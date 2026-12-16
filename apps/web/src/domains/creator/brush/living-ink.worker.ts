@@ -1,5 +1,6 @@
 /// <reference lib="webworker" />
 
+import { unpackLivingInkMarks } from "./living-ink-mark-transport";
 import {
   STUDIO_LIVING_INK_EXECUTION_LIMITS,
   STUDIO_LIVING_INK_EXECUTION_PROTOCOL_VERSION,
@@ -173,7 +174,19 @@ async function applyRequest(request: Extract<StudioLivingInkWorkerRequest, { typ
     queuedApplyRequests.delete(request.requestId);
     return;
   }
-  const parsedOperation = parseStudioLivingInkExecutionOperation(request.operation, config);
+  const raw = request.operation;
+  let decoded: unknown = raw;
+  if ((raw?.kind === "water" || raw?.kind === "ink") && !Array.isArray(raw.marks)
+    && raw.marks && typeof raw.marks === "object" && "binaryBytes" in raw.marks && raw.marks.binaryBytes instanceof Uint8Array) {
+    try {
+      const packet = { ...raw.marks, binaryBytes: raw.marks.binaryBytes };
+      decoded = { ...raw, marks: unpackLivingInkMarks(packet, raw.kind === "ink") };
+    } catch {
+      // 손상·만료된 패킷은 기존 연산 검증기가 거부한다.
+      decoded = null;
+    }
+  }
+  const parsedOperation = parseStudioLivingInkExecutionOperation(decoded, config);
   if (!parsedOperation.ok) {
     message(request.requestId, {
       type: "living-ink/error",

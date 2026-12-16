@@ -10,6 +10,10 @@
 
 import {
   SabByteRingBuffer,
+  createWorkerRing,
+  prepareWorkerBinary,
+  type WorkerBinaryPacket,
+  type WorkerBinarySource,
   collectUniqueTransferableBuffers,
   measureTransferablesByteLength,
   resolveOptimalWorkerPoolSize,
@@ -64,7 +68,8 @@ export interface ZeroCopyPoolOutboundMessage<TPayload> {
   readonly slotIndex: number;
   readonly transportMode: ZeroCopyTransportMode;
   readonly payload: TPayload;
-  readonly sabHeader?: { readonly seq: number; readonly byteOffset: number; readonly byteLength: number };
+  readonly binaryBytes?: Uint8Array;
+  readonly sabHeader?: WorkerBinaryPacket["sabHeader"];
 }
 
 export interface ZeroCopyPoolInboundMessage<TResult> {
@@ -107,10 +112,11 @@ export interface ZeroCopyTaskRequest<TPayload, TResult> {
   readonly payload: TPayload;
   readonly priority?: WorkerPoolTaskPriority;
   readonly transferables?: readonly Transferable[];
-  readonly binaryBytes?: Uint8Array;
+  /** payload에는 메타데이터만 담는다. 바이너리 소유권은 전송 시 워커로 넘어간다. */
+  readonly binaryBytes?: WorkerBinarySource;
   readonly signal?: AbortSignal;
   /** Worker 미지원·메인 스레드 청크 폴백 또는 로컬 실행기용 순수 함수 */
-  readonly fallbackExecute: (payload: TPayload, signal: AbortSignal) => Promise<TResult> | TResult;
+  readonly fallbackExecute: (payload: TPayload, signal: AbortSignal, binaryBytes?: Uint8Array) => Promise<TResult> | TResult;
 }
 
 export interface ZeroCopyWorkerPoolOptions {
@@ -141,6 +147,7 @@ function defaultNowMs(): number {
 
 interface InternalSlot {
   readonly slotIndex: number;
+  readonly ring: SabByteRingBuffer | null;
   worker: ZeroCopyPoolWorkerLike | null;
   activeTask: InternalTask<unknown, unknown> | null;
   pendingCount: number;
@@ -173,7 +180,6 @@ export class ZeroCopyWorkerPool {
   private readonly nowMs: () => number;
   private readonly chunkYieldBudgetMs: number;
   private readonly workerFactory: ((slotIndex: number) => ZeroCopyPoolWorkerLike) | null;
-  private readonly sabRing: SabByteRingBuffer | null;
   private readonly slots: InternalSlot[] = [];
   private readonly queue: InternalTask<unknown, unknown>[] = [];
   private readonly waitRoom: Array<() => void> = [];
@@ -206,32 +212,21 @@ export class ZeroCopyWorkerPool {
     this.crossOriginIsolated =
       typeof options.crossOriginIsolatedOverride === "boolean"
         ? options.crossOriginIsolatedOverride
-        : Boolean(g.crossOriginIsolated);
+        : g.crossOriginIsolated === true;
 
     const hasWorkerApi =
       !options.forceMainThreadFallback
       && typeof options.workerFactory === "function";
-    const canUseSab =
-      hasWorkerApi
-      && this.crossOriginIsolated
-      && typeof SharedArrayBuffer === "function"
-      && typeof Atomics === "object";
-
-    this.transportMode = !hasWorkerApi
-      ? "main-thread-chunked"
-      : canUseSab
-        ? "shared-array-buffer-ring"
-        : "transferable-array-buffer";
-
+    const capacity = options.sabRingCapacityBytes ?? 256 * 1024;
+    const ring = hasWorkerApi ? createWorkerRing(capacity, this.crossOriginIsolated) : null;
+    this.transportMode = !hasWorkerApi ? "main-thread-chunked"
+      : ring ? "shared-array-buffer-ring" : "transferable-array-buffer";
     this.workerFactory = hasWorkerApi ? (options.workerFactory ?? null) : null;
-    this.sabRing =
-      this.transportMode === "shared-array-buffer-ring"
-        ? new SabByteRingBuffer(options.sabRingCapacityBytes ?? 256 * 1024)
-        : null;
 
     for (let i = 0; i < this.workerCount; i += 1) {
       this.slots.push({
         slotIndex: i,
+        ring: !ring || i === 0 ? ring : createWorkerRing(capacity, this.crossOriginIsolated),
         worker: null,
         activeTask: null,
         pendingCount: 0,
@@ -277,7 +272,7 @@ export class ZeroCopyWorkerPool {
       throw new WorkerPoolAbortedError();
     }
 
-    if (this.queue.length >= this.maxQueueDepth) {
+    while (this.queue.length >= this.maxQueueDepth) {
       this.backpressureEvents += 1;
       if (this.backpressureMode === "reject") {
         throw new WorkerPoolBackpressureError(this.queue.length, this.maxQueueDepth);
@@ -303,6 +298,10 @@ export class ZeroCopyWorkerPool {
         }
       } else {
         await this.waitForQueueHeadroom(request.signal);
+        if (this.disposed || request.signal?.aborted) {
+          this.wakeWaiter();
+          throw new WorkerPoolAbortedError();
+        }
       }
     }
 
@@ -311,6 +310,7 @@ export class ZeroCopyWorkerPool {
 
     return new Promise<TResult>((resolve, reject) => {
       this.enqueueSeq += 1;
+      const onAbort = () => this.cancelQueuedOrActiveTask(task as InternalTask<unknown, unknown>);
       const task: InternalTask<TPayload, TResult> = {
         taskId: this.nextTaskId++,
         priorityRank: PRIORITY_RANK[request.priority ?? "normal"],
@@ -321,16 +321,16 @@ export class ZeroCopyWorkerPool {
         startedAtMs: 0,
         sabReservedBytes: 0,
         settled: false,
-        resolve,
-        reject,
+        resolve(value) {
+          request.signal?.removeEventListener("abort", onAbort);
+          resolve(value);
+        },
+        reject(error) {
+          request.signal?.removeEventListener("abort", onAbort);
+          reject(error);
+        },
       };
-
-      if (request.signal) {
-        const onAbort = () => {
-          this.cancelQueuedOrActiveTask(task as InternalTask<unknown, unknown>);
-        };
-        request.signal.addEventListener("abort", onAbort, { once: true });
-      }
+      request.signal?.addEventListener("abort", onAbort, { once: true });
 
       this.queue.push(task as InternalTask<unknown, unknown>);
       this.pump();
@@ -364,16 +364,14 @@ export class ZeroCopyWorkerPool {
   }
 
   getTelemetry(): ZeroCopyWorkerPoolTelemetry {
-    const activeWorkers = this.transportMode === "main-thread-chunked"
-      ? this.inlineActiveCount
-      : this.slots.filter((slot) => slot.activeTask !== null).length;
+    const activeWorkers = this.slots.filter((slot) => slot.activeTask !== null).length;
 
     return Object.freeze({
       workerCount: this.workerCount,
       transportMode: this.transportMode,
       crossOriginIsolated: this.crossOriginIsolated,
-      sabRingCapacityBytes: this.sabRing?.capacityBytes ?? 0,
-      sabRingUsedBytes: this.sabRing?.usedBytes() ?? 0,
+      sabRingCapacityBytes: this.slots.reduce((sum, slot) => sum + (slot.ring?.capacityBytes ?? 0), 0),
+      sabRingUsedBytes: this.slots.reduce((sum, slot) => sum + (slot.ring?.usedBytes() ?? 0), 0),
       queuedCount: this.queue.length,
       activeCount: activeWorkers,
       maxQueueDepth: this.maxQueueDepth,
@@ -421,6 +419,8 @@ export class ZeroCopyWorkerPool {
         slot.worker.terminate();
         slot.worker = null;
       }
+      slot.ring?.release(slot.ring.usedBytes());
+      slot.activeTask = null;
       slot.pendingCount = 0;
     }
     while (this.waitRoom.length > 0) {
@@ -486,7 +486,7 @@ export class ZeroCopyWorkerPool {
       const active = slot.activeTask;
       if (!active) return;
       const msg = event.data as Partial<ZeroCopyPoolInboundMessage<unknown>> | null;
-      if (!msg || msg.taskId !== active.taskId) return;
+      if (!msg || msg.taskId !== active.taskId || (msg.kind !== "task-result" && msg.kind !== "task-error")) return;
       this.completeSlotTask(
         slot,
         active,
@@ -496,6 +496,7 @@ export class ZeroCopyWorkerPool {
       );
     };
     worker.onerror = (event) => {
+      if (worker !== slot.worker) return;
       const active = slot.activeTask;
       if (slot.worker) {
         slot.worker.onmessage = null;
@@ -531,8 +532,8 @@ export class ZeroCopyWorkerPool {
     result: unknown,
     error?: Error,
   ): void {
-    if (task.sabReservedBytes > 0 && this.sabRing) {
-      this.sabRing.release(task.sabReservedBytes);
+    if (task.sabReservedBytes > 0) {
+      slot.ring?.release(task.sabReservedBytes);
       task.sabReservedBytes = 0;
     }
     const elapsed = Math.max(0, this.nowMs() - task.startedAtMs);
@@ -551,8 +552,8 @@ export class ZeroCopyWorkerPool {
         task.reject(error ?? new Error("Task failed"));
       }
     }
-    this.wakeWaiter();
     this.pump();
+    this.wakeWaiter();
   }
 
   private pump(): void {
@@ -577,10 +578,12 @@ export class ZeroCopyWorkerPool {
 
     // 메인 스레드 청크 분할 폴백
     while (this.inlineActiveCount < this.workerCount && this.queue.length > 0) {
+      const slot = this.slots.find((candidate) => !candidate.activeTask);
+      if (!slot) break;
       const nextTask = this.queue.shift();
       if (!nextTask) break;
       this.decrementPendingSlot(nextTask.assignedSlotIndex);
-      this.dispatchInlineChunked(nextTask);
+      this.dispatchInlineChunked(nextTask, slot);
     }
   }
 
@@ -595,51 +598,40 @@ export class ZeroCopyWorkerPool {
       return;
     }
 
-    const worker = this.ensureWorker(slot);
+    let worker: ZeroCopyPoolWorkerLike | null;
+    try {
+      worker = this.ensureWorker(slot);
+    } catch {
+      worker = null;
+    }
     if (!worker) {
-      this.dispatchInlineChunked(task);
+      this.dispatchInlineChunked(task, slot);
       return;
     }
 
     slot.activeTask = task;
     task.startedAtMs = this.nowMs();
 
-    let sabHeader: ZeroCopyPoolOutboundMessage<unknown>["sabHeader"];
-    let transferList: Transferable[] = [];
-
-    if (this.transportMode === "shared-array-buffer-ring" && this.sabRing && task.request.binaryBytes) {
-      const writeRes = this.sabRing.write(task.request.binaryBytes);
-      if (writeRes.ok) {
-        this.sabRingWrites += 1;
-        task.sabReservedBytes = task.request.binaryBytes.byteLength;
-        this.zeroCopyBytesTransferred += task.request.binaryBytes.byteLength;
-        sabHeader = {
-          seq: writeRes.seq,
-          byteOffset: writeRes.offset,
-          byteLength: task.request.binaryBytes.byteLength,
-        };
-      }
-    }
-
-    if (!sabHeader) {
-      transferList = collectUniqueTransferableBuffers(
-        task.request.payload,
-        task.request.transferables,
-      );
-      this.zeroCopyBytesTransferred += measureTransferablesByteLength(transferList);
-    }
-
-    const msg: ZeroCopyPoolOutboundMessage<unknown> = {
-      kind: "run-task",
-      taskId: task.taskId,
-      slotIndex: slot.slotIndex,
-      transportMode: this.transportMode,
-      payload: task.request.payload,
-      ...(sabHeader ? { sabHeader } : {}),
-    };
-
     try {
-      worker.postMessage(msg, transferList);
+      const source = task.request.binaryBytes;
+      const packet = source ? prepareWorkerBinary(source, slot.ring) : undefined;
+      const shared = packet?.sabHeader !== undefined;
+      task.sabReservedBytes = packet?.sabHeader?.byteLength ?? 0;
+      const transfers = collectUniqueTransferableBuffers(task.request.payload, task.request.transferables);
+      const buffer = packet?.binaryBytes.buffer;
+      if (buffer instanceof ArrayBuffer && !transfers.includes(buffer)) transfers.push(buffer);
+      const byteCount = measureTransferablesByteLength(transfers) + task.sabReservedBytes;
+      const msg: ZeroCopyPoolOutboundMessage<unknown> = {
+        kind: "run-task",
+        taskId: task.taskId,
+        slotIndex: slot.slotIndex,
+        transportMode: shared ? "shared-array-buffer-ring" : "transferable-array-buffer",
+        payload: task.request.payload,
+        ...packet,
+      };
+      worker.postMessage(msg, transfers);
+      this.zeroCopyBytesTransferred += byteCount;
+      if (shared) this.sabRingWrites += 1;
     } catch (error) {
       this.completeSlotTask(
         slot,
@@ -651,8 +643,7 @@ export class ZeroCopyWorkerPool {
     }
   }
 
-  private dispatchInlineChunked(task: InternalTask<unknown, unknown>): void {
-    const slot = this.slots[task.assignedSlotIndex] ?? this.slots[0]!;
+  private dispatchInlineChunked(task: InternalTask<unknown, unknown>, slot: InternalSlot): void {
     slot.activeTask = task;
     this.inlineActiveCount += 1;
     task.startedAtMs = this.nowMs();
@@ -675,7 +666,11 @@ export class ZeroCopyWorkerPool {
           return;
         }
         Promise.resolve()
-          .then(() => task.request.fallbackExecute(task.request.payload, signal))
+          .then(() => {
+            const source = task.request.binaryBytes;
+            const bytes = source ? prepareWorkerBinary(source, null).binaryBytes : undefined;
+            return task.request.fallbackExecute(task.request.payload, signal, bytes);
+          })
           .then((result) => {
             slot.activeTask = null;
             this.inlineActiveCount = Math.max(0, this.inlineActiveCount - 1);
@@ -701,8 +696,8 @@ export class ZeroCopyWorkerPool {
             }
           })
           .finally(() => {
-            this.wakeWaiter();
             this.pump();
+            this.wakeWaiter();
           });
       };
 

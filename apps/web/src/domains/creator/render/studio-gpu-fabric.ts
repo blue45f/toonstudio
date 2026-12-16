@@ -180,6 +180,12 @@ async function createFabricState(
       disposedByFabric: false,
       activeLeases: 0,
     };
+    // 디바이스를 추가 획득하지 않고 현재 epoch의 PSO만 지연 로드한다.
+    if (typeof device.createComputePipelineAsync === "function") {
+      void import("./studio-raster-pipelines").then(({ scheduleRasterPrewarm }) => {
+        if (!state.lost && !state.disposedByFabric) scheduleRasterPrewarm(device);
+      }).catch(() => undefined); // 선택적 예열 실패는 실제 GPU 소유권에 영향을 주지 않는다.
+    }
     const lostPromise = (device as { readonly lost?: Promise<GPUDeviceLostInfo> }).lost;
     if (lostPromise && typeof lostPromise.then === "function") {
       void lostPromise.then((info) => {

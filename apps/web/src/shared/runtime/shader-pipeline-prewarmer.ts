@@ -311,8 +311,7 @@ export class ShaderPipelinePrewarmer {
   private totalPrewarmMs = 0;
 
   constructor(options: ShaderPipelinePrewarmerOptions = {}) {
-    const detected = detectPreferredShaderBackend();
-    this.compiler = options.compiler ?? createDefaultCompilerAdapter(detected);
+    this.compiler = options.compiler ?? createDefaultCompilerAdapter(detectPreferredShaderBackend());
     this.nowMs = options.nowMs ?? defaultNowMs;
     const rawSlice = options.sliceBudgetMs ?? SHADER_PREWARM_DEFAULT_SLICE_BUDGET_MS;
     this.sliceBudgetMs = Math.max(1, Math.min(SHADER_PREWARM_MAX_SLICE_BUDGET_MS, rawSlice));
@@ -605,13 +604,14 @@ export class ShaderPipelinePrewarmer {
     if (this.disposed || this.paused) return;
     this.sliceRunning = true;
     const sliceStartedMs = this.nowMs();
+    let compiled = 0;
 
     try {
       while (!this.disposed && !this.paused && this.queue.length > 0) {
         const elapsedSliceMs = this.nowMs() - sliceStartedMs;
         const remainingIdleMs = Math.max(0, deadline.timeRemaining());
         const remainingSliceMs = this.sliceBudgetMs - elapsedSliceMs;
-        if (elapsedSliceMs > 0 && (remainingSliceMs <= 0.5 || (!deadline.didTimeout && remainingIdleMs <= 0.5))) {
+        if ((!deadline.didTimeout && remainingIdleMs <= 0.5) || (compiled > 0 && remainingSliceMs <= 0.5)) {
           break;
         }
 
@@ -620,12 +620,13 @@ export class ShaderPipelinePrewarmer {
 
         // 예상 컴파일 비용이 현재 슬라이스 남은 예산을 넘기면 이미 1건 이상 실행한 경우 다음 유휴 슬라이스로 양보한다.
         const est = next.spec.estimatedCompileMs ?? 4;
-        if (elapsedSliceMs > 0 && est > remainingSliceMs) {
+        if (compiled > 0 && est > remainingSliceMs) {
           this.queue.unshift(next);
           break;
         }
 
         await this.compileOne(next.spec, next.cacheKey);
+        compiled += 1;
       }
     } finally {
       this.sliceRunning = false;
@@ -706,6 +707,7 @@ export class ShaderPipelinePrewarmer {
       })
       .finally(() => {
         this.inflight.delete(cacheKey);
+        if (!this.sliceRunning && this.queue.length === 0 && this.inflight.size === 0) this.resolveDrainWaiters();
         this.emit();
       });
 

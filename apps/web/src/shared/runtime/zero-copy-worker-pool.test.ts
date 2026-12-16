@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { readWorkerBinary } from "./zero-copy-transport-buffers";
 
 import {
   SabByteRingBuffer,
@@ -257,6 +258,85 @@ describe("ZeroCopyWorkerPool", () => {
     const telemetry = pool.getTelemetry();
     expect(telemetry.chunkedFallbackSlices).toBe(3);
     expect(telemetry.completedTasks).toBe(3);
+    pool.dispose();
+  });
+});
+
+describe("워커 바이너리 대여 계약", () => {
+  function setup(isolated: boolean, maxWorkers = 1) {
+    const sent: ZeroCopyPoolOutboundMessage<number>[] = [];
+    const workers: ZeroCopyPoolWorkerLike[] = [];
+    const pool = new ZeroCopyWorkerPool({
+      crossOriginIsolatedOverride: isolated, hardwareConcurrency: 4, maxWorkers, sabRingCapacityBytes: 1024,
+      workerFactory(slot) {
+        const worker: ZeroCopyPoolWorkerLike = {
+          onmessage: null, onerror: null,
+          postMessage(value, transfer) { sent.push(structuredClone(value, { transfer }) as ZeroCopyPoolOutboundMessage<number>); },
+          terminate() { workers.splice(slot, 1); },
+        };
+        workers[slot] = worker;
+        return worker;
+      },
+    });
+    function receive(index: number) {
+      const msg = sent[index];
+      if (!msg?.binaryBytes) throw new Error("missing-binary");
+      return readWorkerBinary({ binaryBytes: msg.binaryBytes, sabHeader: msg.sabHeader });
+    }
+    function ack(index: number) {
+      const msg = sent[index];
+      if (!msg) throw new Error("missing-task");
+      workers[msg.slotIndex]?.onmessage?.({ data: { kind: "task-result", taskId: msg.taskId, result: receive(index)[0] } });
+    }
+    return { pool, sent, receive, ack };
+  }
+
+  it("늦게 끝나는 취소 작업은 응답 전까지 다른 슬롯이 덮어쓰지 않는다", async () => {
+    const { pool, receive, ack } = setup(true, 2);
+    const stop = new AbortController();
+    const submit = (n: number, signal?: AbortSignal) => pool.submit({
+      payload: n, signal, binaryBytes: { byteLength: 900, writeInto: (out) => out.fill(n) }, fallbackExecute: () => n,
+    });
+    const first = submit(1, stop.signal);
+    const second = submit(2);
+    stop.abort();
+    await expect(first).rejects.toBeInstanceOf(WorkerPoolAbortedError);
+    expect(pool.getTelemetry().sabRingUsedBytes).toBe(1800);
+    ack(1);
+    const third = submit(3);
+    expect(receive(0)[899]).toBe(1);
+    expect(receive(2)[899]).toBe(3);
+    expect(() => receive(1)).toThrow("stale-worker-binary");
+    ack(0);
+    ack(2);
+    expect(await Promise.all([second, third])).toEqual([2, 3]);
+    expect(pool.getTelemetry().sabRingUsedBytes).toBe(0);
+    pool.dispose();
+  });
+
+  it.each([false, true])("비격리 또는 용량 초과 전송도 같은 뷰와 실제 모드를 전달한다 (격리=%s)", async (isolated) => {
+    const { pool, receive, sent, ack } = setup(isolated);
+    const bytes = new Uint8Array(1100).fill(33);
+    const result = pool.submit({ payload: 1, binaryBytes: bytes, fallbackExecute: () => 0 });
+    expect(bytes.byteLength).toBe(0);
+    expect(sent[0]?.transportMode).toBe("transferable-array-buffer");
+    expect(receive(0).byteLength).toBe(1100);
+    ack(0);
+    expect(await result).toBe(33);
+    pool.dispose();
+  });
+
+  it("전송 실패와 인코더 예외 뒤에도 링을 재사용하고 별도 전송 객체를 보존한다", async () => {
+    const { pool, sent, ack } = setup(true);
+    await expect(pool.submit({ payload: () => 1, binaryBytes: new Uint8Array(800), fallbackExecute: () => 0 })).rejects.toThrow();
+    await expect(pool.submit({ payload: 1, binaryBytes: { byteLength: 4, writeInto() { throw new Error("encode"); } },
+      fallbackExecute: () => 0 })).rejects.toThrow("encode");
+    const side = new ArrayBuffer(32);
+    const next = pool.submit({ payload: { side }, binaryBytes: new Uint8Array(900).fill(4), fallbackExecute: () => 0 });
+    expect(side.byteLength).toBe(0);
+    expect(sent[0]?.binaryBytes?.buffer).toBeInstanceOf(SharedArrayBuffer);
+    ack(0);
+    expect(await next).toBe(4);
     pool.dispose();
   });
 });

@@ -162,3 +162,22 @@ describe("ShaderPipelinePrewarmer", () => {
     prewarmer.dispose();
   });
 });
+
+describe("드로잉 프레임의 유휴 시간 예산", () => {
+  it("예산 0인 첫 콜백에서는 컴파일을 양보하고 즉시 요청과 drain을 합친다", async () => {
+    const { scheduler, flushNext } = createDeterministicScheduler();
+    const compile = vi.fn();
+    const warmer = new ShaderPipelinePrewarmer({ scheduler, compiler: { backend: "webgpu", compile } });
+    const spec = BUILTIN_SHADER_PIPELINE_MANIFEST.at(-1);
+    if (!spec) throw new Error("missing-spec");
+    warmer.scheduleIdlePrewarm([spec]);
+    flushNext(0);
+    expect(compile).not.toHaveBeenCalled();
+    const request = warmer.ensureReady(spec);
+    const drain = warmer.drain();
+    await request;
+    expect((await drain).readyCount).toBe(1);
+    expect(compile).toHaveBeenCalledOnce();
+    warmer.dispose();
+  });
+});

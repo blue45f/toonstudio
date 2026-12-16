@@ -1,3 +1,4 @@
+/// <reference types="node" />
 /**
  * 제품 쪽 경계 테스트.
  *
@@ -18,9 +19,10 @@ import {
 } from "@toonstudio/studio-engine-registry/renderer-roles";
 import { describe, expect, it } from "vitest";
 
-// apps/web/src/domains/creator -> repository root
+// apps/web/src/domains/creator/render → 저장소 루트
 const REPO_ROOT = resolve(
   fileURLToPath(new URL(".", import.meta.url)),
+  "..",
   "..",
   "..",
   "..",

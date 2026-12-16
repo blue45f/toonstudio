@@ -6,6 +6,7 @@
  * - 모든 입·출력 `ArrayBuffer`는 `Transferable` 제로-카피 전송을 위해 정확한 길이의 독립 버퍼로 반환한다.
  */
 
+import { readWorkerBinary, type WorkerBinaryPacket } from "@/shared/runtime/zero-copy-transport-buffers";
 import {
   applyMasterFilterToRgba,
   measureRgbaFilterDiff,
@@ -49,9 +50,9 @@ export interface DirtyPixelBounds {
   readonly maxY: number;
 }
 
-export interface MasterFilterRgbaJobInput {
+export interface MasterFilterRgbaJobInput<Bytes = ArrayBuffer> {
   readonly type: "master-filter-rgba";
-  readonly rgba: ArrayBuffer;
+  readonly rgba: Bytes;
   readonly width: number;
   readonly height: number;
   readonly filterId: MasterFilterId;
@@ -59,31 +60,31 @@ export interface MasterFilterRgbaJobInput {
   readonly seed?: number;
 }
 
-export interface DieCutAlphaJobInput {
+export interface DieCutAlphaJobInput<Bytes = ArrayBuffer> {
   readonly type: "die-cut-alpha";
-  readonly rgba: ArrayBuffer;
+  readonly rgba: Bytes;
   readonly width: number;
   readonly height: number;
   readonly options: GoodsCutlineOptions;
 }
 
-export interface LightingExtractJobInput {
+export interface LightingExtractJobInput<Bytes = ArrayBuffer> {
   readonly type: "lighting-extract";
-  readonly rgba: ArrayBuffer;
+  readonly rgba: Bytes;
   readonly width: number;
   readonly height: number;
 }
 
-export interface WasmAlphaThresholdJobInput {
+export interface WasmAlphaThresholdJobInput<Bytes = ArrayBuffer> {
   readonly type: "wasm-alpha-threshold";
-  readonly rgba: ArrayBuffer;
+  readonly rgba: Bytes;
   readonly width: number;
   readonly height: number;
   readonly threshold?: number;
   readonly mode?: WasmPixelKernelMode;
 }
 
-export interface OffscreenStrokeRasterJobInput {
+export interface OffscreenStrokeRasterJobInput<Bytes = ArrayBuffer> {
   readonly type: "offscreen-stroke-raster";
   readonly width: number;
   readonly height: number;
@@ -92,16 +93,26 @@ export interface OffscreenStrokeRasterJobInput {
   readonly radiusPx: number;
   readonly hardness?: number;
   readonly spacing?: number;
-  readonly baseRgba?: ArrayBuffer;
+  readonly baseRgba?: Bytes;
   readonly targetSurfaceId?: string;
+  /** 워커가 소유한 표시 대상만 갱신한다. 이때는 RGBA·불투명 픽셀 수를 요청하지 않는다. */
+  readonly presentationOnly?: boolean;
 }
 
-export type StudioComputeJobInput =
-  | MasterFilterRgbaJobInput
-  | DieCutAlphaJobInput
-  | LightingExtractJobInput
-  | WasmAlphaThresholdJobInput
-  | OffscreenStrokeRasterJobInput;
+export type StudioComputeJobInput<Bytes = ArrayBuffer> =
+  | MasterFilterRgbaJobInput<Bytes>
+  | DieCutAlphaJobInput<Bytes>
+  | LightingExtractJobInput<Bytes>
+  | WasmAlphaThresholdJobInput<Bytes>
+  | OffscreenStrokeRasterJobInput<Bytes>;
+
+type WirePixels = ArrayBuffer | WorkerBinaryPacket;
+
+function pixelView(source: WirePixels): Uint8ClampedArray {
+  if (source instanceof ArrayBuffer) return new Uint8ClampedArray(source);
+  const bytes = readWorkerBinary(source);
+  return new Uint8ClampedArray(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+}
 
 export interface MasterFilterRgbaJobOutput {
   readonly type: "master-filter-rgba";
@@ -172,7 +183,8 @@ export type StudioWorkerInboundMessage =
       readonly version: typeof STUDIO_COMPUTE_WORKER_PROTOCOL_VERSION;
       readonly kind: "run-job";
       readonly jobId: number;
-      readonly input: StudioComputeJobInput;
+      readonly input: StudioComputeJobInput<WirePixels>;
+      readonly strokePacket?: WorkerBinaryPacket;
     }
   | {
       readonly version: typeof STUDIO_COMPUTE_WORKER_PROTOCOL_VERSION;
@@ -225,6 +237,7 @@ export type StudioWorkerOutboundMessage =
     };
 
 export interface StudioComputeExecutionContext {
+  readonly strokePacket?: WorkerBinaryPacket;
   readonly isCancelled?: () => boolean;
   readonly offscreenSurfaces?: ReadonlyMap<string, OffscreenCanvas>;
 }
@@ -320,15 +333,24 @@ interface InterpolatedDab {
   readonly alpha: number;
 }
 
-function buildStrokeDabs(input: OffscreenStrokeRasterJobInput): InterpolatedDab[] {
+function buildStrokeDabs(input: OffscreenStrokeRasterJobInput<WirePixels>, packet?: WorkerBinaryPacket): InterpolatedDab[] {
+  const bytes = packet ? readWorkerBinary(packet) : null;
+  if (bytes && bytes.byteLength % 24 !== 0) throw new RangeError("invalid-stroke-packet");
+  const values = bytes ? new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength) : null;
+  const length = values ? values.byteLength / 24 : input.points.length;
+  const point = (index: number) => values ? {
+    x: values.getFloat64(index * 24, true),
+    y: values.getFloat64(index * 24 + 8, true),
+    pressure: values.getFloat64(index * 24 + 16, true),
+  } : input.points[index];
   const baseRadius = Math.max(0.5, Number.isFinite(input.radiusPx) ? input.radiusPx : 4);
   const spacingRatio = Math.max(0.1, Math.min(2, Number.isFinite(input.spacing) ? (input.spacing ?? 0.35) : 0.35));
   const baseAlpha = clamp01((input.colorRgba[3] ?? 255) / 255);
   const dabs: InterpolatedDab[] = [];
 
-  if (input.points.length === 0 || baseAlpha <= 0) return dabs;
+  if (length === 0 || baseAlpha <= 0) return dabs;
 
-  const first = input.points[0];
+  const first = point(0);
   if (!first) return dabs;
   const firstPressure = clamp01(first.pressure ?? 1);
   dabs.push({
@@ -338,10 +360,12 @@ function buildStrokeDabs(input: OffscreenStrokeRasterJobInput): InterpolatedDab[
     alpha: baseAlpha * (0.25 + 0.75 * firstPressure),
   });
 
-  for (let i = 1; i < input.points.length; i += 1) {
-    const prev = input.points[i - 1];
-    const curr = input.points[i];
-    if (!prev || !curr) continue;
+  let previous = first;
+  for (let i = 1; i < length; i += 1) {
+    const prev = previous;
+    const curr = point(i);
+    if (!curr) continue;
+    previous = curr;
     const dx = curr.x - prev.x;
     const dy = curr.y - prev.y;
     const dist = Math.hypot(dx, dy);
@@ -365,8 +389,8 @@ function buildStrokeDabs(input: OffscreenStrokeRasterJobInput): InterpolatedDab[
 }
 
 function rasterizeOffscreenStroke(
-  input: OffscreenStrokeRasterJobInput,
-  offscreenSurfaces?: ReadonlyMap<string, OffscreenCanvas>,
+  input: OffscreenStrokeRasterJobInput<WirePixels>,
+  context?: StudioComputeExecutionContext,
 ): OffscreenStrokeRasterJobOutput {
   const start = nowMs();
   const width = Math.max(1, Math.min(8192, Math.floor(Number.isFinite(input.width) ? input.width : 1)));
@@ -376,23 +400,24 @@ function rasterizeOffscreenStroke(
   const srcR = clampByte(input.colorRgba[0] ?? 0);
   const srcG = clampByte(input.colorRgba[1] ?? 0);
   const srcB = clampByte(input.colorRgba[2] ?? 0);
-  const dabs = buildStrokeDabs(input);
+  const dabs = buildStrokeDabs(input, context?.strokePacket);
+  const base = input.baseRgba ? pixelView(input.baseRgba) : null;
+  const targetSurface = input.targetSurfaceId ? context?.offscreenSurfaces?.get(input.targetSurfaceId) : undefined;
+  if (input.presentationOnly && !targetSurface) throw new Error("missing-stroke-surface");
 
   // OffscreenCanvas 2D가 지원되는 브라우저/워커 런타임에서는 실제 OffscreenCanvas로 래스터화한다
   if (typeof OffscreenCanvas === "function") {
     try {
-      const targetSurface = input.targetSurfaceId
-        ? offscreenSurfaces?.get(input.targetSurfaceId)
-        : undefined;
       const canvas = targetSurface ?? new OffscreenCanvas(width, height);
       if (canvas.width !== width) canvas.width = width;
       if (canvas.height !== height) canvas.height = height;
       const ctx = canvas.getContext("2d");
       if (ctx) {
-        if (input.baseRgba && input.baseRgba.byteLength === byteLength) {
-          const baseCopy = new Uint8ClampedArray(byteLength);
-          baseCopy.set(new Uint8ClampedArray(input.baseRgba));
-          ctx.putImageData(new ImageData(baseCopy, width, height), 0, 0);
+        if (base && base.byteLength === byteLength) {
+          // ImageData는 공유 버퍼를 허용하지 않는다. 전송받은 전용 버퍼는 그대로 쓴다.
+          const data = base.buffer instanceof ArrayBuffer
+            ? new Uint8ClampedArray(base.buffer, base.byteOffset, base.byteLength) : new Uint8ClampedArray(base);
+          ctx.putImageData(new ImageData(data, width, height), 0, 0);
         } else {
           ctx.clearRect(0, 0, width, height);
         }
@@ -418,15 +443,15 @@ function rasterizeOffscreenStroke(
           maxY = Math.max(maxY, Math.min(height - 1, Math.ceil(dab.y + dab.radius)));
         }
 
-        const imageData = ctx.getImageData(0, 0, width, height);
+        const imageData = input.presentationOnly ? null : ctx.getImageData(0, 0, width, height);
         let paintedPixelCount = 0;
-        for (let i = 3; i < imageData.data.length; i += 4) {
+        for (let i = 3; imageData && i < imageData.data.length; i += 4) {
           if ((imageData.data[i] ?? 0) > 0) paintedPixelCount += 1;
         }
         const hasDirty = maxX >= minX && maxY >= minY;
         return {
           type: "offscreen-stroke-raster",
-          rgba: toExactArrayBuffer(imageData.data),
+          rgba: imageData ? toExactArrayBuffer(imageData.data) : new ArrayBuffer(0),
           width,
           height,
           dabCount: dabs.length,
@@ -438,15 +463,18 @@ function rasterizeOffscreenStroke(
           elapsedMs: Math.max(0, nowMs() - start),
         };
       }
-    } catch {
+    } catch (error) {
+      if (input.presentationOnly) throw error;
       // OffscreenCanvas 2D 생성 실패 시 아래 순수 RGBA 스탬핑 경로로 안전 폴백
     }
   }
 
+  if (input.presentationOnly) throw new Error("stroke-surface-unavailable");
+
   // JSDOM / Node / OffscreenCanvas 미지원 환경: 결정론적 방사형 소프트 브러시 Porter-Duff 합성
   const pixels = new Uint8ClampedArray(byteLength);
-  if (input.baseRgba && input.baseRgba.byteLength === byteLength) {
-    pixels.set(new Uint8ClampedArray(input.baseRgba));
+  if (base && base.byteLength === byteLength) {
+    pixels.set(base);
   }
 
   let minX = width;
@@ -525,7 +553,7 @@ function rasterizeOffscreenStroke(
  * `wasm-alpha-threshold`, `offscreen-stroke-raster`)을 실제 엔진과 Wasm SIMD128 커널로 실행한다.
  */
 export async function executeStudioComputeJob(
-  input: StudioComputeJobInput,
+  input: StudioComputeJobInput<WirePixels>,
   context?: StudioComputeExecutionContext,
 ): Promise<StudioComputeJobOutput> {
   const start = nowMs();
@@ -536,7 +564,7 @@ export async function executeStudioComputeJob(
 
   switch (input.type) {
     case "master-filter-rgba": {
-      const source = new Uint8ClampedArray(input.rgba);
+      const source = pixelView(input.rgba);
       const filtered = applyMasterFilterToRgba(
         source,
         input.width,
@@ -556,7 +584,7 @@ export async function executeStudioComputeJob(
     }
 
     case "die-cut-alpha": {
-      const source = new Uint8ClampedArray(input.rgba);
+      const source = pixelView(input.rgba);
       const alphaThreshold = input.options.alphaThreshold ?? 24;
       const wasmCount = await runWasmPixelKernel(source, "alpha-mask-count", alphaThreshold);
       if (context?.isCancelled?.()) {
@@ -578,7 +606,7 @@ export async function executeStudioComputeJob(
     }
 
     case "lighting-extract": {
-      const source = new Uint8ClampedArray(input.rgba);
+      const source = pixelView(input.rgba);
       const lumaPass = await runWasmPixelKernel(source, "luma", 204);
       if (context?.isCancelled?.()) {
         throw new Error("광원 추출 작업이 취소됐어요.");
@@ -594,7 +622,7 @@ export async function executeStudioComputeJob(
     }
 
     case "wasm-alpha-threshold": {
-      const source = new Uint8ClampedArray(input.rgba);
+      const source = pixelView(input.rgba);
       const mode: WasmPixelKernelMode = input.mode ?? "alpha-threshold";
       const threshold = input.threshold ?? 128;
       const result = await runWasmPixelKernel(source, mode, threshold);
@@ -612,7 +640,7 @@ export async function executeStudioComputeJob(
     }
 
     case "offscreen-stroke-raster": {
-      return rasterizeOffscreenStroke(input, context?.offscreenSurfaces);
+      return rasterizeOffscreenStroke(input, context);
     }
   }
 }
