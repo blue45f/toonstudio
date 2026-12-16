@@ -16,7 +16,8 @@ function staggerStyle(index: number): CSSProperties {
 }
 
 /**
- * A 밴드 — 어떻게 시작할까요. 세 갈래 중 "바로 그리기"가 주인공이다.
+ * A 밴드 — 어떻게 시작할까요. 주 이야기인 제작팀 협업·승인(2026-12-16 결정 1-A)을
+ * 첫 카드이자 주인공으로 두고, 바로 그리기·이야기 만들기가 뒤를 잇는다.
  * 폰은 가로 목록, 넓은 화면은 세 컷으로 나란히 배치한다.
  */
 export function HomeStartBand({ motionAllowed }: { readonly motionAllowed: boolean }) {
@@ -42,7 +43,8 @@ export function HomeStartBand({ motionAllowed }: { readonly motionAllowed: boole
       <ul className="hb-start-grid">
         {HOME_START_PATHS.map((path, index) => {
           const art = manuscriptCardArt(path.art);
-          const lead = path.id === "draw";
+          const lead = path.id === "together";
+          const quick = path.id === "draw";
           return (
             <li
               key={path.id}
@@ -56,12 +58,12 @@ export function HomeStartBand({ motionAllowed }: { readonly motionAllowed: boole
                 href={path.href}
                 prefetch={false}
                 className="hb-start-card min-h-11"
-                aria-busy={lead && quickDraw.state === "starting" ? true : undefined}
-                aria-describedby={lead && quickDraw.state === "blocked" ? noticeId : undefined}
-                onClick={lead ? quickDraw.onClick : undefined}
-                onMouseEnter={lead ? quickDraw.warm : undefined}
-                onFocus={lead ? quickDraw.warm : undefined}
-                onTouchStart={lead ? quickDraw.warm : undefined}
+                aria-busy={quick && quickDraw.state === "starting" ? true : undefined}
+                aria-describedby={quick && quickDraw.state === "blocked" ? noticeId : undefined}
+                onClick={quick ? quickDraw.onClick : undefined}
+                onMouseEnter={quick ? quickDraw.warm : undefined}
+                onFocus={quick ? quickDraw.warm : undefined}
+                onTouchStart={quick ? quickDraw.warm : undefined}
               >
                 <span className="hb-start-art" aria-hidden="true">
                   <picture>
