@@ -339,6 +339,47 @@ body,
   overscroll-behavior-x: contain;
 }
 
+/* 공통 표 프리미티브(ResponsiveTable): 스크롤 그림자·첫 열 고정·키보드 포커스·인쇄 */
+#main-content .responsive-table-wrap {
+  background-image:
+    linear-gradient(to right, var(--color-card) 30%, transparent),
+    linear-gradient(to left, var(--color-card) 30%, transparent),
+    radial-gradient(farthest-side at 0 50%, rgb(0 0 0 / 0.18), transparent),
+    radial-gradient(farthest-side at 100% 50%, rgb(0 0 0 / 0.18), transparent);
+  background-position: 0 0, 100% 0, 0 0, 100% 0;
+  background-repeat: no-repeat;
+  background-size: 2.5rem 100%, 2.5rem 100%, 0.875rem 100%, 0.875rem 100%;
+  background-attachment: local, local, scroll, scroll;
+}
+
+#main-content .responsive-table-wrap:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+#main-content .responsive-table-wrap[data-sticky-first-column="true"] :is(th, td):first-child {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background-color: var(--color-card);
+  box-shadow: 1px 0 0 var(--color-line);
+}
+
+@media print {
+  #main-content [data-responsive-table-wrap] {
+    overflow-x: visible;
+  }
+
+  #main-content .responsive-table-wrap {
+    background-image: none;
+  }
+
+  #main-content .responsive-table-wrap table {
+    min-width: 0;
+    width: 100%;
+  }
+}
+
 @media (max-width: 1023px) {
   :is(
     [data-role-journey-bar] a,
