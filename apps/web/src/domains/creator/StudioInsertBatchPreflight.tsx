@@ -185,9 +185,7 @@ function BatchThumbnail({ item }: { readonly item: BatchItem }) {
     );
   }
   return (
-    <span className="grid size-12 place-items-center rounded-lg border border-line bg-panel text-accent">
-      <LoaderCircle size={19} className="animate-spin" aria-hidden />
-    </span>
+    <span data-slot="skeleton" className="skeleton block size-12 rounded-lg border border-line" aria-hidden />
   );
 }
 

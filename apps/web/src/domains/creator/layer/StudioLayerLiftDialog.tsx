@@ -624,14 +624,10 @@ export function StudioLayerLiftDialog({
                     draggable={false}
                     className="max-h-[60dvh] max-w-full object-contain opacity-55"
                   />
-                  <div className="absolute inset-0 grid place-items-center bg-canvas/45">
+                  <div className="absolute inset-0 grid place-items-center bg-canvas/45" role={phase === "analyzing" ? "status" : undefined} aria-busy={phase === "analyzing"}>
                     <div className="max-w-[28rem] px-6 text-center">
                       {phase === "analyzing" ? (
-                        <Loader2
-                          size={32}
-                          className="mx-auto animate-spin text-accent motion-reduce:animate-none"
-                          aria-hidden
-                        />
+                        <span data-slot="skeleton" className="skeleton mx-auto block h-24 w-56 max-w-full rounded-xl" aria-hidden />
                       ) : phase === "error" ? (
                         <TriangleAlert size={32} className="mx-auto text-warn" aria-hidden />
                       ) : (

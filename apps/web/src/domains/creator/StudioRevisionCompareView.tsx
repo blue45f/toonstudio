@@ -17,6 +17,8 @@ import {
 } from "lucide-react";
 import { useEffect, useRef } from "react";
 
+import { LoadingState } from "@/shared/components/LoadingState";
+
 import {
   studioRevisionCurrentLocation,
   type StudioRevisionCompareLocation,
@@ -268,14 +270,11 @@ export function StudioRevisionCompareView({
 
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-3 sm:px-4">
         {loading ? (
-          <div role="status" aria-live="polite" className="grid min-h-64 place-items-center rounded-2xl border border-line bg-card/30 px-6 text-center">
-            <div>
-              <LoaderCircle size={26} className="mx-auto animate-spin text-accent" aria-hidden />
-              <p className="mt-3 text-sm font-semibold text-fg">두 버전을 안전하게 비교하는 중…</p>
-              <p className="mt-1 max-w-sm text-xs leading-relaxed text-fg-3">
-                선택한 버전과 현재 서버 기준만 불러와요. 이미지 원문과 비공개 AI 프롬프트는 비교 결과에 표시하지 않아요.
-              </p>
-            </div>
+          <div className="min-h-64 rounded-2xl border border-line bg-card/30 px-6 py-6">
+            <LoadingState variant="rows" rowCount={4} label="두 버전을 안전하게 비교하는 중" />
+            <p className="mt-4 text-xs leading-relaxed text-fg-3">
+              선택한 버전과 현재 서버 기준만 불러와요. 이미지 원문과 비공개 AI 프롬프트는 비교 결과에 표시하지 않아요.
+            </p>
           </div>
         ) : error ? (
           <div className="grid min-h-64 place-items-center rounded-2xl border border-bad/30 bg-bad/10 px-6 text-center">

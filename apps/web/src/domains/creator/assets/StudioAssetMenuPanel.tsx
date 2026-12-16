@@ -21,6 +21,7 @@ import {
   X,
 } from "lucide-react";
 import { Suspense, useEffect, useState } from "react";
+import { LoadingState } from "@/shared/components/LoadingState";
 
 import {
   LazyStudioBundleAssetLibraryPanel,
@@ -707,9 +708,7 @@ function LocalAssetGrid({
 
   if (assetsLoading) {
     return (
-      <div className="flex h-32 items-center justify-center text-fg-3">
-        <Loader2 className="h-5 w-5 animate-spin" />
-      </div>
+      <LoadingState variant="rows" rowCount={3} className="min-h-32 content-center px-2" label={localizeText(t, "소재를 불러오는 중", "studio.assetMenu.loading")} />
     );
   }
   if (assets.length === 0) {
@@ -1294,9 +1293,7 @@ function SharedAssetGrid({
 
   if (sharedLoading) {
     return (
-      <div className="flex h-32 items-center justify-center text-fg-3">
-        <Loader2 className="h-5 w-5 animate-spin" />
-      </div>
+      <LoadingState variant="rows" rowCount={3} className="min-h-32 content-center px-2" label={localizeText(t, "소재를 불러오는 중", "studio.assetMenu.loading")} />
     );
   }
   if (sharedError) {

@@ -82,4 +82,31 @@ describe("첫 진입 체크리스트", () => {
     );
     expect(screen.queryByRole("progressbar")).toBeNull();
   });
+
+  it("자동 확인과 직접 체크를 구분하고 직접 체크는 이 기기에 기억한다", () => {
+    const wired = [
+      { id: "create-work", label: "작품 만들기", href: "/studio/new", done: true, source: "auto" as const },
+      { id: "invite", label: "협업자 초대하기", href: "/team", source: "manual" as const },
+    ];
+    const view = render(
+      <MemoryRouter>
+        <FirstRunChecklist title="처음 시작 순서" skipLabel="건너뛰기" steps={wired} storageKey="test-wired" />
+      </MemoryRouter>,
+    );
+    expect(screen.getByText("자동 확인")).toBeTruthy();
+    expect(screen.getByRole("progressbar").getAttribute("aria-valuenow")).toBe("1");
+    const toggle = screen.getByRole("button", { name: "협업자 초대하기 직접 체크" });
+    expect(toggle.className).toContain("min-h-11");
+    expect(toggle.getAttribute("aria-pressed")).toBe("false");
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByRole("progressbar").getAttribute("aria-valuenow")).toBe("2");
+    view.unmount();
+    render(
+      <MemoryRouter>
+        <FirstRunChecklist title="처음 시작 순서" skipLabel="건너뛰기" steps={wired} storageKey="test-wired" />
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole("progressbar").getAttribute("aria-valuenow")).toBe("2");
+  });
 });

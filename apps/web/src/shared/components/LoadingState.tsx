@@ -8,6 +8,7 @@ import { cn } from "@/shared/lib/utils";
  *  - variant="skeleton" (기본): shimmer 스켈레톤 골격(DESIGN.md "스켈레톤 로딩, 스피너 금지" 준수).
  *    `skeleton` 유틸(@layer)의 --animate-shimmer 흐름을 그대로 사용.
  *  - variant="cards"   : 카드 그리드 스켈레톤(목록/그리드 라우트 폴백용).
+ *  - variant="rows"    : 행 목록 스켈레톤(버전·소재·댓글 같은 목록 패널용).
  *  - variant="pulse"   : 펄스 도트 3개(스피너 대용 — 좁은 인라인 컨텍스트/버튼 옆 등).
  *
  * 접근성: role="status" + aria-busy + sr-only 라벨(label). 시각 요소는 aria-hidden.
@@ -21,11 +22,13 @@ import { cn } from "@/shared/lib/utils";
  */
 export interface LoadingStateProps {
   /** 표현 방식. 기본 "skeleton". */
-  variant?: "skeleton" | "cards" | "pulse";
+  variant?: "skeleton" | "cards" | "rows" | "pulse";
   /** sr-only 상태 라벨(스크린리더). 기본 "불러오는 중". */
   label?: string;
   /** variant="cards" 일 때 카드 개수. 기본 8. */
   cardCount?: number;
+  /** variant="rows" 일 때 행 개수. 기본 3. */
+  rowCount?: number;
   /** 추가 클래스(루트). */
   className?: string;
 }
@@ -52,6 +55,7 @@ export function LoadingState({
   variant = "skeleton",
   label,
   cardCount = 8,
+  rowCount = 3,
   className,
 }: LoadingStateProps) {
   const t = useT();
@@ -98,6 +102,31 @@ export function LoadingState({
             </div>
           ))}
         </div>
+        <span className="sr-only">{resolvedLabel}</span>
+      </div>
+    );
+  }
+
+  if (variant === "rows") {
+    return (
+      <div
+        data-slot="loading-state"
+        data-variant={variant}
+        role="status"
+        aria-busy="true"
+        aria-label={resolvedLabel}
+        aria-live="polite"
+        className={cn("skeleton-group flex w-full flex-col gap-2", className)}
+      >
+        {Array.from({ length: rowCount }).map((_, i) => (
+          <div key={i} className="flex min-h-11 items-center gap-3" aria-hidden="true" data-skeleton-row>
+            <span data-slot="skeleton" className="skeleton size-10 shrink-0 rounded-xl" />
+            <span className="flex min-w-0 flex-1 flex-col gap-1.5">
+              <span data-slot="skeleton" className="skeleton block h-3.5 w-3/5" />
+              <span data-slot="skeleton" className="skeleton block h-3 w-2/5 opacity-80" />
+            </span>
+          </div>
+        ))}
         <span className="sr-only">{resolvedLabel}</span>
       </div>
     );

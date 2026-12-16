@@ -2,7 +2,7 @@ import { ArrowRight, FileUp, PlayCircle, Plus, ShieldCheck } from "lucide-react"
 import { motion, useReducedMotion } from "motion/react";
 import { useState } from "react";
 
-import { FirstRunChecklist } from "@/shared/components/feedback/first-run-checklist";
+import { FirstRunChecklist, type FirstRunChecklistStep } from "@/shared/components/feedback/first-run-checklist";
 import Link from "@/shared/navigation/router-link";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useT } from "@/shared/lib/i18n";
@@ -49,7 +49,14 @@ const COPY = {
 
 const HREFS = ["/studio/new", "/studio/import", "/production/projects/sample-project/overview"] as const;
 
-export function StudioProjectLibraryEmptyVisual({ locale }: { readonly locale: string }) {
+export function StudioProjectLibraryEmptyVisual({
+  locale,
+  checklistSteps,
+}: {
+  readonly locale: string;
+  /** 실제 진행 신호로 만든 단계. 없으면 시작 경로 안내를 보여준다. */
+  readonly checklistSteps?: readonly FirstRunChecklistStep[];
+}) {
   const t = useT();
   const bt = useBilingual("StudioProjectLibraryEmptyVisual");
   const copy = translateParallelBilingualCopy(t, "StudioProjectLibraryEmptyVisual", COPY);
@@ -98,8 +105,10 @@ export function StudioProjectLibraryEmptyVisual({ locale }: { readonly locale: s
       <FirstRunChecklist
         title={copy.checklistTitle}
         skipLabel={copy.checklistSkip}
+        autoLabel={bt("자동 확인", "Auto-checked")}
+        manualLabel={bt("직접 체크", "Check yourself")}
         storageKey="toonstudio:first-run-checklist:project-library"
-        steps={copy.routes.map(([number, title, body], index) => ({
+        steps={checklistSteps ?? copy.routes.map(([number, title, body], index) => ({
           id: number,
           label: title,
           description: body,

@@ -26,6 +26,7 @@ import {
 
 import { SiteDisclosure } from "@/domains/legal/public/site-disclosure";
 import { Container } from "@/shared/components/section";
+import { LoadingState } from "@/shared/components/LoadingState";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { introItemProps } from "@/shared/components/page-intro/page-intro-utils";
 import { cn } from "@/shared/lib/utils";
@@ -392,9 +393,8 @@ export function MarketOwnedResourcesPage() {
       </header>
 
       {!ready ? (
-        <div role="status" className="mt-8 rounded-2xl border border-line bg-card p-8 text-center">
-          <LoaderCircle size={32} className="mx-auto animate-spin text-accent" aria-hidden="true" />
-          <p className="mt-3 text-sm text-fg-2">{t("계정과 판매자 데이터를 확인하고 있어요.", "Checking your account and seller data.")}</p>
+        <div className="mt-8 rounded-2xl border border-line bg-card p-8">
+          <LoadingState variant="rows" rowCount={3} label={t("계정과 판매자 데이터를 확인하고 있어요.", "Checking your account and seller data.")} />
         </div>
       ) : !userId ? (
         <section className="mt-8 rounded-2xl border border-line bg-card p-8 text-center">
@@ -681,7 +681,7 @@ export function MarketOwnedResourcesPage() {
                     {openHistoryPkg === record.packageId ? (
                       <div className="rounded-xl border border-line bg-panel/70 px-3.5 py-2.5 text-xs">
                         {historyLoadingPkg === record.packageId ? (
-                          <p className="text-fg-3">{t("버전 이력을 불러오는 중…", "Loading release history…")}</p>
+                          <LoadingState variant="rows" rowCount={2} label={t("버전 이력을 불러오는 중…", "Loading release history…")} />
                         ) : (
                           <ul className="space-y-1.5">
                             {(historyByPkg[record.packageId] ?? []).map((rel) => (
